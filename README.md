@@ -10,6 +10,10 @@ cd asymetriskt_rpg
 godot --version
 ```
 
-The project is in planning. We'll agree on the Godot version and target platforms in RPG-02, then add `project.godot` and a playable test scene in RPG-03.
+The project is in planning. We'll agree on the Godot version in RPG-02, then add `project.godot` and a playable test scene in RPG-03.
 
 See [the task board](TASKS.md) to claim work and [the contributor guide](AGENTS.md) for repository conventions.
+
+## Planned builds
+
+A build script will create the `build/` folder at the repository root and export both a Linux executable and a Windows executable (`.exe`) into it. Each run will rebuild both binaries from the current local source. Git ignores the entire `build/` folder.
