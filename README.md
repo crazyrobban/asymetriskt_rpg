@@ -12,7 +12,7 @@ godot --version
 
 The project is in planning. We'll agree on the Godot version in RPG-02, then add `project.godot` and a playable test scene in RPG-03.
 
-See [the task board](TASKS.md) to claim work and [the contributor guide](AGENTS.md) for repository conventions.
+Discuss game design on the [idea board (in Swedish)](IDEAS.md), claim work on the [task board](TASKS.md), and see the [contributor guide](AGENTS.md) for repository conventions.
 
 ## Planned builds
 
