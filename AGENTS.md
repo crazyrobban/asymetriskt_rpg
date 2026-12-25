@@ -1,34 +1,31 @@
 # Repository Guidelines
 
-## Project Structure & Module Organization
+## Project and scope
 
-The `RPG_Projekt` workspace currently has no source files, tests, assets, or build configuration. Use the following layout as a starting point unless the chosen framework provides its own structure.
+Robert and Paul are building `asymetriskt_rpg`, a 3D medieval co-op RPG in Godot with an over-the-shoulder camera. The proposed first milestone is a shared quest playable from two computers. See [README.md](README.md) for setup and [TASKS.md](TASKS.md) for dependencies and completion checks.
 
-- Place application code in `src/` and group related files by feature.
-- Mirror source directories under `tests/` so contributors can find the checks for each feature.
-- Store shared resources in `assets/`, grouped by type, such as `assets/audio/` and `assets/textures/`.
+## Claiming work
 
-Keep generated builds and local caches out of version control. Add their specific paths to `.gitignore` when introducing the tools that create them.
+- Check the latest task board on `main` before starting. Pick an `Unclaimed` task whose dependencies are complete.
+- Set the owner to `Robert` or `Paul` and the status to `In progress`. Get the claim onto `main` so both creators can see it.
+- For blocked work, set `Blocked` and record the task ID and what you need under “Blockers and playtest notes.”
 
-## Build, Test, and Development Commands
+## Development and builds
 
-No build, run, or test commands are configured yet. When adding the first runnable feature, document the required tool versions and exact setup, run, build, and test commands in `README.md`. Verify them from a clean checkout.
+The repository is in planning. Run `godot --version` to check your installation. RPG-02 will establish the shared Godot version. RPG-03 will add `project.godot` and the first playable scene.
 
-In a Git checkout, run these checks from the repository root before committing.
+Once RPG-03 lands, open `project.godot` in Godot and press F5 to run the main scene. Verify this works from a fresh clone.
 
-- `git status --short` lists changed and untracked files.
-- `git diff --cached --check` flags whitespace errors and conflict markers in staged changes.
+The planned build script will export Linux and Windows executables from the current local source into `build/` at the repository root. No build script exists yet. Keep the script under version control and leave `build/`, `.godot/`, and export credentials out of Git.
 
-## Coding Style & Naming Conventions
+## Structure and style
 
-Follow the selected language’s standard formatter and indentation rules. Use consistent indentation within each file. For Markdown, use descriptive headings and spaces for nested lists. No formatter or linter is currently configured.
+When adding gameplay code, group related scenes and scripts by feature. Use `assets/` for shared resources and `tests/` for automated checks. For GDScript, use tabs for indentation, `snake_case` for files and functions, and `PascalCase` for classes. No formatter or linter is configured.
 
-## Testing Guidelines
+## Testing and pull requests
 
-No test framework or coverage threshold is defined. Adopt the chosen runner’s test discovery rules. Name tests after observable behavior, such as `test_inventory_rejects_duplicate_item`. For bug fixes, verify that the regression test fails before the fix and passes afterward.
+Use the task’s completion check as the acceptance test. No automated test runner or coverage threshold is configured. For multiplayer changes, run two instances and verify independent controls and cameras on both. Check that shared quest progress matches.
 
-## Commits & Pull Requests
+Before committing, run `git status --short` and `git diff --cached --check`. Use a short imperative subject such as `Add courtyard spawn points`.
 
-No Git history was available to establish a commit convention. Use short, imperative subjects such as `Add inventory capacity checks`. Keep each commit focused on one change.
-
-Describe the change and its purpose, link related issues, and list the checks you ran. Include screenshots for visible changes. If automated tests are unavailable, provide manual steps and the expected result.
+Reference the task ID in the pull request. Describe the change, how you tested it, and any remaining issues. Include screenshots for visual changes. Once the completion check passes, mark the task `Done` in the same pull request and retain the owner.
