@@ -1,0 +1,41 @@
+# Medieval Co-op RPG Tasks
+
+We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our proposed first milestone is a short quest that Robert and Paul can play together from separate computers.
+
+## How to claim work
+
+1. Check `TASKS.md` on [crazyrobban/asymetriskt_rpg](https://github.com/crazyrobban/asymetriskt_rpg). Pick an `Unclaimed` row and check its dependencies.
+2. Replace `Unclaimed` with `Robert` or `Paul`, set the status to `In progress`, and get the claim onto `main` so the other person sees it.
+3. If you're blocked, set the status to `Blocked` and add a note below with the task ID and what you need. To release a task, reset it to `Unclaimed` and `Open`.
+4. Reference the ID in your pull request. Once the completion check passes, mark the task `Done` in the same pull request and keep your name on it.
+
+## 1. Set up the project
+
+| ID | Task | Claimed by | Status | Depends on | Completion check |
+| --- | --- | --- | --- | --- | --- |
+| RPG-01 | Verify GitHub access for Robert and Paul | Unclaimed | Open | — | Both creators can clone the project and push a branch. |
+| RPG-02 | Agree on a Godot version and target platforms | Unclaimed | Open | — | The README lists the agreed Godot version, platforms, and setup steps. |
+| RPG-03 | Create the starter 3D project in Godot | Unclaimed | Open | 01, 02 | Both creators can open `project.godot` from a fresh clone and run the main 3D scene with F5. The `.godot/` cache stays ignored. |
+| RPG-04 | Choose how players connect | Unclaimed | Open | 02 | Document how players start and join a session and which machine controls shared game state. |
+
+## 2. Explore together
+
+| ID | Task | Claimed by | Status | Depends on | Completion check |
+| --- | --- | --- | --- | --- | --- |
+| RPG-05 | Block out a medieval courtyard | Unclaimed | Open | 03 | The scene has two spawn points, a gate, stairs, and solid walls. |
+| RPG-06 | Add third-person movement | Unclaimed | Open | 03 | A player can walk, sprint, turn, and stop against obstacles. |
+| RPG-07 | Build the over-the-shoulder camera | Unclaimed | Open | 05, 06 | The camera follows behind the character, rotates freely, and stays clear of walls at the gate. |
+| RPG-08 | Implement session creation and joining | Unclaimed | Open | 04, 05 | Two game instances join the same courtyard and spawn separate characters. |
+| RPG-09 | Synchronize players | Unclaimed | Open | 07, 08 | Both players see each other move and turn. Each controls only their own character and camera. |
+
+## 3. Complete a shared quest
+
+| ID | Task | Claimed by | Status | Depends on | Completion check |
+| --- | --- | --- | --- | --- | --- |
+| RPG-10 | Add a gatekeeper and a missing key | Unclaimed | Open | 05, 09 | Either player can accept the quest. Both see the same objective. |
+| RPG-11 | Synchronize key pickup and gate unlocking | Unclaimed | Open | 10 | Either player can collect the key. Simultaneous attempts award one key, and the gate opens for both. |
+| RPG-12 | Playtest on two computers | Unclaimed | Open | 11 | Complete the quest twice with a different player collecting the key each time. Log any bugs with reproduction steps. |
+
+## Blockers and playtest notes
+
+Add the task ID, what happened, and the next action. Link the GitHub issue if one exists.

@@ -1,2 +1,15 @@
 # asymetriskt_rpg
-The Co-op RPG code project made by Robert and Paul
+
+Robert and Paul are building a 3D medieval co-op RPG in Godot. Each player explores the world from an over-the-shoulder perspective.
+
+## Getting started
+
+```sh
+git clone https://github.com/crazyrobban/asymetriskt_rpg.git
+cd asymetriskt_rpg
+godot --version
+```
+
+The project is in planning. We'll agree on the Godot version and target platforms in RPG-02, then add `project.godot` and a playable test scene in RPG-03.
+
+See [the task board](TASKS.md) to claim work and [the contributor guide](AGENTS.md) for repository conventions.
