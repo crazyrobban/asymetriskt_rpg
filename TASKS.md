@@ -17,6 +17,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-02 | Agree on a Godot version and target platforms | Unclaimed | Open | — | The README lists the agreed Godot version, platforms, and setup steps. |
 | RPG-03 | Create the starter 3D project in Godot | Unclaimed | Open | 01, 02 | Both creators can open `project.godot` from a fresh clone and run the main 3D scene with F5. The `.godot/` cache stays ignored. |
 | RPG-04 | Choose how players connect | Unclaimed | Open | 02 | Document how players start and join a session and which machine controls shared game state. |
+| RPG-13 | Add a Godot build script for Windows and Linux | Unclaimed | Open | 03 | One documented command creates the Git-ignored `build/` folder and rebuilds both executables from the current local source. Verify the Windows `.exe` and Linux executable each launch on their target OS. |
 
 ## 2. Explore together
 
