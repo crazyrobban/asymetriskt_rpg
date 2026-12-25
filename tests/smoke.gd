@@ -1,0 +1,91 @@
+extends SceneTree
+
+var failed := false
+
+
+func _initialize() -> void:
+	run.call_deferred()
+	create_timer(12.0).timeout.connect(func(): quit(1))
+
+
+func check(condition: bool, message: String) -> void:
+	if not condition:
+		push_error(message)
+		failed = true
+
+
+func tap(key: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.pressed = down
+		root.push_input(event)
+		await process_frame
+
+
+func run() -> void:
+	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	await scene_changed
+	# Let the menu container lay out its keyboard focus neighbours.
+	await process_frame
+	await process_frame
+	var menu := current_scene
+	check(menu.get_node("Actions/Play").has_focus(), "Play should have initial focus")
+	await tap(KEY_DOWN)
+	await tap(KEY_ENTER)
+	check(menu.get_node("Help").visible, "Controls should open from the keyboard")
+	await tap(KEY_ESCAPE)
+	check(menu.get_node("Actions").visible, "Escape should close controls")
+	await tap(KEY_UP)
+	await tap(KEY_ENTER)
+	for i in 10:
+		await physics_frame
+	if not current_scene or not current_scene.has_node("Player"):
+		push_error("Enter should launch the level")
+		quit(1)
+		return
+
+	var player: CharacterBody3D = current_scene.get_node("Player")
+	check(player.is_on_floor(), "Player should stand on the plane")
+	check(root.get_camera_3d() != null, "Player camera should be active")
+	Input.action_press("move_forward")
+	for i in 24:
+		await physics_frame
+	var walk_speed := player.velocity.length()
+	check(player.position.z < -0.5 and walk_speed > 0.0, "Forward movement failed")
+	Input.action_press("sprint")
+	for i in 16:
+		await physics_frame
+	check(player.velocity.length() > walk_speed, "Sprint should be faster")
+	Input.action_release("sprint")
+	Input.action_release("move_forward")
+	for i in 24:
+		await physics_frame
+	check(player.velocity.is_zero_approx(), "Player should stop after releasing input")
+
+	# Turn the camera right by a quarter turn, then verify camera-relative movement.
+	var orbit: Node3D = player.get_node("Orbit")
+	if DisplayServer.get_name() == "headless":
+		orbit.rotation.y = -PI / 2.0
+	else:
+		var motion := InputEventMouseMotion.new()
+		motion.screen_relative = Vector2(PI / (2.0 * player.sensitivity), 0)
+		root.push_input(motion)
+		check(is_equal_approx(orbit.rotation.y, -PI / 2.0), "Mouse orbit failed")
+	Input.action_press("move_forward")
+	for i in 24:
+		await physics_frame
+	Input.action_release("move_forward")
+	check(player.position.x > 0.5, "Movement should follow camera yaw")
+
+	player.position = Vector3(52, 0, 0)
+	for i in 90:
+		await physics_frame
+	check(player.is_on_floor() and player.position.length() < 0.1, "Edge reset failed")
+	await tap(KEY_ESCAPE)
+	for i in 4:
+		await process_frame
+	check(current_scene != null and current_scene.has_node("Actions/Play"), "Menu return failed")
+	if not failed:
+		print("PASS: menu, controls, movement, camera, edge reset and return")
+	quit(1 if failed else 0)

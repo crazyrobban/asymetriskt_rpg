@@ -39,4 +39,8 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 
 ## Blockers and playtest notes
 
+**RPG-03** — The Godot 4.8 prototype opens at the main menu. Robert and Paul can each verify a fresh clone by pressing F5, selecting **Enter Test Level**, and returning with Esc.
+
+**RPG-06 and RPG-07** — Walking, sprinting, and shoulder-camera orbit are ready to try on the empty plane. Check wall collisions and camera clearance once the courtyard exists.
+
 Add the task ID, what happened, and the next action. Link the GitHub issue if one exists.

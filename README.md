@@ -2,17 +2,35 @@
 
 Robert and Paul are building a 3D medieval co-op RPG in Godot. Each player explores the world from an over-the-shoulder perspective.
 
-## Getting started
+## Run the prototype
+
+Open `project.godot` in Godot 4.8 and press **F5**. Choose **Enter Test Level** to load the single-player sandbox. The only terrain is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at the centre.
+
+| Input | Action |
+| --- | --- |
+| Mouse or arrow keys and Enter | Navigate the menu |
+| W A S D | Move relative to the camera |
+| Shift | Hold to sprint |
+| Mouse | Orbit the character |
+| Esc | Close controls or return to the menu |
+
+### From a fresh clone
 
 ```sh
 git clone https://github.com/crazyrobban/asymetriskt_rpg.git
 cd asymetriskt_rpg
 godot --version
+godot --headless --path . --import
+godot --path .
 ```
 
-The project is in planning. We'll agree on the Godot version in RPG-02, then add `project.godot` and a playable test scene in RPG-03.
+Run `godot --headless --path . --fixed-fps 60 --script tests/smoke.gd` to check menu navigation, movement, camera-relative steering, and respawning. Omit `--headless` to exercise mouse orbit as well.
+
+To try a mechanic directly, open `levels/test_level.tscn` and press **F6**. The reusable controller and camera are in `player/player.tscn`.
 
 Discuss game design on the [idea board (in Swedish)](IDEAS.md), claim work on the [task board](TASKS.md), and see the [contributor guide](AGENTS.md) for repository conventions.
+
+See [menu artwork and font credits](assets/menu/CREDITS.md).
 
 ## Planned builds
 

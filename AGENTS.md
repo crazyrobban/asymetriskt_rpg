@@ -12,9 +12,7 @@ Robert and Paul are building `asymetriskt_rpg`, a 3D medieval co-op RPG in Godot
 
 ## Development and builds
 
-The repository is in planning. Run `godot --version` to check your installation. RPG-02 will establish the shared Godot version. RPG-03 will add `project.godot` and the first playable scene.
-
-Once RPG-03 lands, open `project.godot` in Godot and press F5 to run the main scene. Verify this works from a fresh clone.
+The single-player prototype uses Godot 4.8. Open `project.godot` and press F5 for the main menu. Run `levels/test_level.tscn` with F6 to skip the menu. Keep the gridded plane clear for testing mechanics. The reusable character controller and camera live in `player/`.
 
 The planned build script will export Linux and Windows executables from the current local source into `build/` at the repository root. No build script exists yet. Keep the script under version control and leave `build/`, `.godot/`, and export credentials out of Git.
 
@@ -24,7 +22,7 @@ When adding gameplay code, group related scenes and scripts by feature. Use `ass
 
 ## Testing and pull requests
 
-Use the task’s completion check as the acceptance test. No automated test runner or coverage threshold is configured. For multiplayer changes, run two instances and verify independent controls and cameras on both. Check that shared quest progress matches.
+Use the task’s completion check as the acceptance test. After importing assets, run `godot --headless --path . --fixed-fps 60 --script tests/smoke.gd`. For multiplayer changes, run two instances and verify independent controls and cameras on both. Check that shared quest progress matches.
 
 Before committing, run `git status --short` and `git diff --cached --check`. Use a short imperative subject such as `Add courtyard spawn points`.
 
