@@ -25,6 +25,8 @@ Sneaking lowers your stance and slows your steps. The **Sneaking** indicator sta
 
 **Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. Quitting as the host ends the session for everyone.
 
+If the pointer escapes the embedded game on KDE Wayland, stop play and select **Run the game in a floating window without the toolbar** in Godot’s **Game** view. Press **F5** or **F6** again. Godot remembers this choice locally for the project. Switching back to the game restores camera control unless the inventory or a menu is open.
+
 ### Settings
 
 Open [Settings](docs/screenshots/settings.png) on the main menu. Use the arrows or click a value to change it. **Apply** saves preferences to `user://settings.cfg`. **Cancel** or **Esc** discards your changes.
@@ -171,7 +173,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflection alignment and obstacles, then run the entire road across both bridges |
-| `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
+| `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check capture across focus changes, inventory and menus. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows and cancelled attacks |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |

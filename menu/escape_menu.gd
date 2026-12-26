@@ -40,11 +40,8 @@ func _toggle() -> void:
 		controls_enabled.emit(false)
 		if not _online:
 			get_tree().paused = true
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		show()
 		%Resume.grab_focus()
-	else:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_fade = create_tween().set_trans(Tween.TRANS_SINE)
 	_fade.tween_property($Overlay, "modulate:a", 1.0 if _open else 0.0, FADE_SECONDS)
 	if not _open:
@@ -62,5 +59,4 @@ func _resume() -> void:
 func _quit() -> void:
 	if not _online:
 		get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	quit_requested.emit()

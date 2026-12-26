@@ -112,7 +112,6 @@ func open() -> void:
 	player.set_controls_enabled(false)
 	if not online:
 		get_tree().paused = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if not preview.model:
 		preview.display(player.character.get("name", "Player"), player.model.base_class, player.model.appearance)
 	$Screen/Hint.text = DEFAULT_HINT
@@ -128,7 +127,6 @@ func close() -> void:
 	$Screen.hide()
 	if not online:
 		get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# A click that closed the panel must not start an attack.
 	await get_tree().physics_frame
 	await get_tree().physics_frame

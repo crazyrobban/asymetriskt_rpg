@@ -107,7 +107,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-72 | Reflections in water | Robert | ![Done] | 68 | River surfaces reflect the sky and nearby scenery. Walk along a riverbank and across a bridge to check that reflections follow the camera without flickering or spilling onto land. |
 | RPG-73 | Multi-mesh grass | Robert | ![Done] | 30, 68 | Extend the valley’s existing MultiMesh grass batches to cover meadows and field edges. Verify that grass stays off roads and water and that the Grass effect setting toggles it without hiding crops or trees. |
 | RPG-74 | Randomized weather system | Unclaimed | Open | 03 | Weather changes at random intervals with gradual transitions between clear skies, clouds and rain. Verify that co-op players see the same weather and transitions. |
-| RPG-76 | Gameplay mouse capture | Robert | In progress | 37, 14 | Keep the cursor captured for camera movement after switching windows. Release it for inventory and menus and restore it when play resumes. Check editor play on KDE Wayland. |
+| RPG-76 | Gameplay mouse capture | Robert | ![Done] | 37, 14 | Keep the cursor captured for camera movement after switching windows. Release it for inventory and menus and restore it when play resumes. Check editor play on KDE Wayland. |
 
 ## 6. Assets
 
