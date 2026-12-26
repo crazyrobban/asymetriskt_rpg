@@ -182,9 +182,9 @@ func _clear_level() -> void:
 		$Screen.show()
 
 
-func _update_target(id: int, position: Vector3, heading: float, speed: float, jumping: bool) -> void:
+func _update_target(id: int, position: Vector3, heading: float, speed: float, jumping: bool, sneaking: bool) -> void:
 	if companions.has(id):
-		companions[id].update_target(position, heading, speed, jumping)
+		companions[id].update_target(position, heading, speed, jumping, sneaking)
 
 
 func _physics_process(delta: float) -> void:
@@ -195,7 +195,8 @@ func _physics_process(delta: float) -> void:
 		_send_interval = 0.05
 		var player: CharacterBody3D = level.player
 		var v := player.get_real_velocity()
-		session.send_pose(player.position, player.model.rotation.y, Vector2(v.x, v.z).length(), player.jumping)
+		session.send_pose(player.position, player.model.rotation.y, Vector2(v.x, v.z).length(),
+			player.jumping, player.sneaking)
 
 
 func _box(fill: Color, edge: Color, border := 1) -> StyleBoxFlat:

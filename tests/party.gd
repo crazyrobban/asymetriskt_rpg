@@ -89,7 +89,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, class models, synchronized motion, independent cameras and partial departure" % count)
+	print("PASS: %d players, class models, jumps, sneaking, synchronized motion, independent cameras and partial departure" % count)
 	quit()
 
 
@@ -164,6 +164,16 @@ func check_world() -> void:
 		if actor.jumping or absf(actor.position.y) > 0.05:
 			fail("Landing did not replicate")
 			return
+	# Each class should visibly crouch on every machine, then stand again.
+	for enabled in [true, false]:
+		Input.action_press("sneak")
+		await create_timer(0.45).timeout
+		Input.action_release("sneak")
+		for id in ids:
+			var actor: Node3D = player if id == local_id else lobby.companions[id]
+			if actor.sneaking != enabled or (actor.model.position.y < -0.2) != enabled:
+				fail("Sneak pose mismatch for %s" % session.players[id].name)
+				return
 	# Each player walks in a different cardinal direction.
 	player.get_node("Orbit").rotation.y = ids.find(local_id) * PI / 2.0
 	Input.action_press("move_forward")

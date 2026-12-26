@@ -115,6 +115,7 @@ theme_override_font_sizes/font_size = 21
 text = "W A S D     ·     Move
 Shift     ·     Sprint
 Space     ·     Jump (Rogue only)
+C     ·     Toggle sneak
 Mouse     ·     Look around
 Esc     ·     Main menu"
 horizontal_alignment = 1

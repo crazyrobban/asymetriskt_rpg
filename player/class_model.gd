@@ -22,6 +22,7 @@ var rig: Node3D
 var carries_staff: bool
 var phase := 0.0
 var gait := 0.0
+var crouch := 0.0
 var _jump := 0.0
 var _air_time := 0.0
 
@@ -33,9 +34,11 @@ func _init(base_class: String) -> void:
 	add_child(rig)
 
 
-func animate_motion(speed: float, delta: float, jumping: bool) -> void:
+func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool) -> void:
 	gait = move_toward(gait, clampf(speed / 5.0, 0.0, 1.0), delta * 6.0)
-	phase = fmod(phase + (7.0 + speed * 1.25) * delta, TAU)
+	crouch = move_toward(crouch, 1.0 if sneaking else 0.0, delta * 5.0)
+	var cadence := lerpf(7.0 + speed * 1.25, 6.0, crouch)
+	phase = fmod(phase + cadence * delta, TAU)
 	var swing := sin(phase) * gait
 	left_thigh.rotation.x = 0.63 * swing + 0.17 * gait
 	right_thigh.rotation.x = -0.63 * swing + 0.17 * gait
@@ -50,6 +53,33 @@ func animate_motion(speed: float, delta: float, jumping: bool) -> void:
 	cape.rotation.x = -0.42 * gait + 0.065 * sin(phase * 2.0) * gait
 	position.y = 0.055 * swing * swing
 	_animate_jump(jumping, delta)
+	_animate_sneak(swing)
+
+
+func _animate_sneak(swing: float) -> void:
+	left_thigh.rotation.z = -0.18 * crouch
+	right_thigh.rotation.z = 0.18 * crouch
+	if crouch == 0.0:
+		return
+	# Bend the knees under the hips and carry the torso low, even at rest.
+	position.y -= 0.27 * crouch
+	torso.rotation.x = lerpf(torso.rotation.x, -0.55, crouch)
+	cape.rotation.x = lerpf(cape.rotation.x, 0.19, crouch)
+	left_thigh.rotation.x = lerpf(left_thigh.rotation.x, 1.14 + 0.75 * swing, crouch)
+	right_thigh.rotation.x = lerpf(right_thigh.rotation.x, 1.14 - 0.75 * swing, crouch)
+	left_shin.rotation.x = lerpf(left_shin.rotation.x, -1.96 - 0.32 * swing, crouch)
+	right_shin.rotation.x = lerpf(right_shin.rotation.x, -1.96 + 0.32 * swing, crouch)
+	left_arm.rotation.z -= 0.35 * crouch
+	right_arm.rotation.z += 0.35 * crouch
+	left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.22 - 0.74 * swing, crouch)
+	left_forearm.rotation.x = lerpf(left_forearm.rotation.x, 1.04, crouch)
+	if carries_staff:
+		# Tilt the long staff clear of the ground.
+		right_arm.rotation.x = lerpf(right_arm.rotation.x, 1.04, crouch)
+		right_forearm.rotation.x = lerpf(right_forearm.rotation.x, 0.32, crouch)
+	else:
+		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.34 + 0.74 * swing, crouch)
+		right_forearm.rotation.x = lerpf(right_forearm.rotation.x, 1.04, crouch)
 
 
 func _animate_jump(jumping: bool, delta: float) -> void:

@@ -10,10 +10,13 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** t
 | --- | --- |
 | Mouse or arrow keys and Enter | Navigate the menu |
 | W A S D | Move relative to the camera |
-| Shift | Hold to sprint |
+| Shift | Hold to sprint while standing |
+| C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character |
 | Esc | Close controls, leave a session, or return to the menu |
+
+Sneaking lowers your stance and slows your steps. The **Sneaking** indicator stays visible until you toggle it off or leave the ground. A Rogue who jumps while sneaking resumes sneaking on landing. Other players see both poses in co-op.
 
 ### Create or select a character
 
@@ -59,7 +62,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 
 | Command | Checks |
 | --- | --- |
-| `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jump, landing and class restrictions |
+| `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |
 | `godot --headless --path . --script tests/party.gd -- 3` | Three players, class models, separate cameras, movement and a guest leaving mid-game |
