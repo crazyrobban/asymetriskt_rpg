@@ -31,6 +31,10 @@ func toggle(repeat := false) -> void:
 	root.push_input(event)
 
 
+func in_stance(current: Transform3D, ready: Transform3D) -> bool:
+	return current.basis.is_equal_approx(ready.basis) and current.origin.distance_to(ready.origin) < 0.019
+
+
 func run() -> void:
 	Slots.directory = saves.get_current_dir()
 	check(Slots.create(0, "Rook", "Rogue") == OK, "Could not create character")
@@ -66,14 +70,14 @@ func run() -> void:
 		toggle()
 		Input.action_release("block")
 		await frames(16)
-		check(human.weapon.global_transform.is_equal_approx(ready), item + " guard recovery")
+		check(in_stance(human.weapon.global_transform, ready), item + " guard recovery")
 		Input.action_press("attack")
 		await frames(4)
 		Input.action_release("attack")
 		toggle()
 		check(player.attack.weapon_id == id and not human.sheathed, "F interrupted " + item)
 		await frames(62)
-		check(human.weapon.global_transform.is_equal_approx(ready), item + " strike recovery")
+		check(in_stance(human.weapon.global_transform, ready), item + " strike recovery")
 		toggle()
 		toggle(true)
 		await frames(11)
@@ -95,7 +99,7 @@ func run() -> void:
 		await frames(28)
 		toggle()
 		await frames(33)
-		check(human.weapon.global_transform.is_equal_approx(ready), "Redraw " + item)
+		check(in_stance(human.weapon.global_transform, ready), "Redraw " + item)
 		toggle()
 		await frames(32)
 	panel.open()

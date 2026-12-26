@@ -1,16 +1,20 @@
 extends RefCounted
 
+const Arc := preload("res://player/weapon_arc.gd")
 const Grip := preload("res://player/grip_solver.gd")
 const Gear := preload("res://inventory/gear.gd")
 
 
-static func prepare(human, block: float) -> void:
+static func prepare(human, block: float, progress: float, move: int) -> void:
 	human.main_target = Transform3D.IDENTITY
 	human.left_target = Transform3D.IDENTITY
 	human.spacing = 0.0
-	if not human.drawn_id:
+	if not human.weapon_id or human.stow >= 1.0:
 		return
 	match human.weapon_id:
+		Gear.ITEMS.Axe:
+			var axe := Grip.frame(Vector3(0.39, 1.18, -0.41), Vector3(0.29, 0.88, -0.41), Vector3.FORWARD)
+			human.main_target = Arc.strike(axe, progress, move)
 		Gear.ITEMS.Greatsword:
 			human.spacing = 0.21
 			human.main_target = Grip.frame(Vector3(0.04, 1.14, -0.41), Vector3(0.38, 0.64, -0.73))

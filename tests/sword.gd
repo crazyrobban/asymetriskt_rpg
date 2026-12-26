@@ -80,7 +80,7 @@ func exercise(player: CharacterBody3D) -> void:
 			Input.action_press("attack")
 	Input.action_release("attack")
 	check(high and crossed, "Missing windup or follow-through")
-	check(blade.global_transform.is_equal_approx(ready), "Failed to return to ready pose")
+	check(blade.global_basis.is_equal_approx(ready.basis) and blade.global_position.distance_to(ready.origin) < 0.019, "Failed to return to ready pose")
 	check(imp.health == 30 and player.attack.progress == 1.0, "Expected exactly one hit")
 	for pos in [Vector3.BACK, Vector3.FORWARD * 2.3]:
 		imp.position = pos
@@ -167,7 +167,7 @@ func directional_attack(player: CharacterBody3D, key: String) -> void:
 			check(finish.z < windup.z - 0.45 and absf(finish.x) < 0.3, "Missing forward thrust")
 	check(imp.health == 30, "Expected one hit during " + key)
 	check(blade.global_basis.is_equal_approx(ready.basis)
-			and player.to_local(blade.global_position).distance_to(ready.origin) < 0.001,
+			and player.to_local(blade.global_position).distance_to(ready.origin) < 0.019,
 			"Did not return to ready after " + key)
 	imp.queue_free()
 

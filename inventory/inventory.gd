@@ -110,7 +110,9 @@ func _input(event: InputEvent) -> void:
 			_notice_until = Time.get_ticks_msec() + 1200
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if $Screen.visible and preview.model:
+		preview.model.animate_motion(0.0, delta, false, false)
 	$Prompt.visible = not $Screen.visible and not menu.visible and player.health > 0
 	if not $Prompt.visible:
 		return

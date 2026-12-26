@@ -39,7 +39,7 @@ static func attack_cooldown(weapon: int, rogue: bool) -> float:
 			return 0.53
 		Gear.ITEMS.Mace:
 			return 0.96
-		Gear.ITEMS.Sword:
+		Gear.ITEMS.Sword, Gear.ITEMS.Axe:
 			return 0.70 if rogue else 0.88
 	return 0.40 if rogue else 0.65
 
@@ -136,7 +136,12 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 	# Only the flanged head strikes. Keep the dagger trace inside its short blade.
 	var start_distance := Blade.GUARD
 	var end_distance := Blade.TIP
-	if weapon_id == Gear.ITEMS.Mace:
+	var edge := Vector3.ZERO
+	if weapon_id == Gear.ITEMS.Axe:
+		start_distance = 0.40
+		end_distance = 0.70
+		edge = Vector3(0.256, 0.54, 0)
+	elif weapon_id == Gear.ITEMS.Mace:
 		start_distance = 0.546
 		end_distance = 0.816
 	elif weapon_id == Gear.ITEMS.Dagger:
@@ -150,6 +155,10 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 		query.from = pose * (Vector3.UP * start_distance)
 		query.to = pose * tip
 		var hit := space.intersect_ray(query)
+		if hit.is_empty() and edge != Vector3.ZERO:
+			query.from = pose * (Vector3.UP * edge.y)
+			query.to = pose * edge
+			hit = space.intersect_ray(query)
 		if hit.is_empty() or not hit.collider.is_in_group("enemies"):
 			continue
 		var point: Vector3 = pose.affine_inverse() * hit.position

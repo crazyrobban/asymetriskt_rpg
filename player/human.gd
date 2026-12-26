@@ -143,13 +143,18 @@ func joint(bone: String) -> Node3D:
 	return control
 
 
-func apply_pose() -> void:
+func apply_pose(breath := 0.0) -> void:
+	# Offset from rest on every frame so the chest never drifts after a long idle.
+	for bone in ["Torso", "LeftArm", "RightArm"]:
+		var joint_id := skeleton.find_bone(bone)
+		var rest := skeleton.get_bone_rest(joint_id).origin
+		skeleton.set_bone_pose_position(joint_id, rest + Vector3.UP * breath * (1.0 if bone == "Torso" else 0.35))
 	for index in _drivers:
 		skeleton.set_bone_pose_rotation(index, _drivers[index].quaternion)
 	if main_target != Transform3D.IDENTITY:
-		Grip.fit(self, main_target, false, spacing)
+		Grip.fit(self, main_target.translated(Vector3.UP * breath * 1.35), false, spacing)
 	if left_target != Transform3D.IDENTITY:
-		Grip.fit(self, left_target, true, 0.0)
+		Grip.fit(self, left_target.translated(Vector3.UP * breath * 1.35), true, 0.0)
 	if weapon.visible:
 		_fit_weapon()
 
