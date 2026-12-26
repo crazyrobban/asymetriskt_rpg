@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://player/player.gd" id="1"]
 [ext_resource type="FontFile" path="res://assets/menu/cinzel.ttf" id="2"]
 
+[ext_resource type="Texture2D" path="res://player/block_shield.svg" id="3"]
+
 [sub_resource type="StyleBoxFlat" id="SneakPanel"]
 bg_color = Color(0.026, 0.064, 0.085, 0.9)
 border_width_top = 2
@@ -55,3 +57,11 @@ theme_override_styles/normal = SubResource("SneakPanel")
 text = "Sneaking"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="BlockShield" type="TextureRect" parent="."]
+visible = false
+offset_right = 48.0
+offset_bottom = 48.0
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1

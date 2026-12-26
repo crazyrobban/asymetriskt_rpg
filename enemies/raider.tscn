@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/raider.gd" id="1"]
+[ext_resource type="Script" path="res://enemies/detection.gd" id="2"]
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.34
+height = 1.86
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.25, 0.11, 0.055, 1)
+
+[sub_resource type="CylinderMesh" id="Handle"]
+material = SubResource("Wood")
+top_radius = 0.032
+bottom_radius = 0.028
+height = 0.88
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="Iron"]
+albedo_color = Color(0.17, 0.2, 0.27, 1)
+metallic = 0.45
+
+[sub_resource type="CylinderMesh" id="Head"]
+material = SubResource("Iron")
+top_radius = 0.115
+bottom_radius = 0.14
+height = 0.24
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="Brass"]
+albedo_color = Color(0.96, 0.57, 0.18, 1)
+
+[sub_resource type="CylinderMesh" id="Band"]
+material = SubResource("Brass")
+top_radius = 0.145
+bottom_radius = 0.145
+height = 0.04
+radial_segments = 8
+
+[node name="Raider" type="CharacterBody3D"]
+script = ExtResource("1")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.93, 0)
+shape = SubResource("Body")
+
+[node name="Detection" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Mace" type="Node3D" parent="."]
+position = Vector3(0, -0.325, -0.32)
+rotation_degrees = Vector3(-90, 0, 0)
+
+[node name="Handle" type="MeshInstance3D" parent="Mace"]
+mesh = SubResource("Handle")
+
+[node name="Head" type="MeshInstance3D" parent="Mace"]
+position = Vector3(0, 0.4, 0)
+mesh = SubResource("Head")
+
+[node name="Band" type="MeshInstance3D" parent="Mace"]
+position = Vector3(0, 0.4, 0)
+mesh = SubResource("Band")

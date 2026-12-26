@@ -25,6 +25,34 @@ func tap(key: Key) -> void:
 		await process_frame
 
 
+func check_blocking(player: CharacterBody3D) -> void:
+	var shield: TextureRect = player.get_node("BlockShield")
+	var start_health: int = player.health
+	check(not shield.visible, "Shield should start hidden")
+	player.take_damage(10)
+	check(player.health == start_health - 10, "Unblocked hit should deal full damage")
+
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_RIGHT
+	button.pressed = true
+	Input.parse_input_event(button)
+	Input.flush_buffered_events()
+	for i in 12:
+		await process_frame
+		player.take_damage(10)
+	check(player.health == start_health - 10, "Holding right mouse should block every hit")
+	var feet := root.get_camera_3d().unproject_position(player.global_position)
+	check(shield.visible and shield.position.y > feet.y, "Shield should appear below the player")
+
+	button.pressed = false
+	Input.parse_input_event(button)
+	Input.flush_buffered_events()
+	player.take_damage(10)
+	await process_frame
+	check(player.health == start_health - 20, "Releasing right mouse should restore damage")
+	check(not shield.visible, "Shield should hide after release")
+
+
 func run() -> void:
 	Slots.directory = saves.get_current_dir()
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
@@ -71,6 +99,7 @@ func run() -> void:
 	check(player.model.rig.scene_file_path == "res://player/rogue.glb", "Solo Rogue model missing")
 	check(player.is_on_floor(), "Player should stand on the plane")
 	check(root.get_camera_3d() != null, "Player camera should be active")
+	await check_blocking(player)
 	Input.action_press("move_forward")
 	for i in 24:
 		await physics_frame
@@ -112,5 +141,5 @@ func run() -> void:
 		await process_frame
 	check(current_scene != null and current_scene.has_node("Actions/Play"), "Menu return failed")
 	if not failed:
-		print("PASS: menu, controls, movement, camera, edge reset and return")
+		print("PASS: menu, controls, blocking, movement, camera, edge reset and return")
 	quit(1 if failed else 0)
