@@ -64,6 +64,16 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-39 | Dodging | Unclaimed | Open | 06, 38 | The player can dodge in a chosen direction to evade an incoming attack. Each dodge costs stamina exactly once. With insufficient stamina, the player cannot dodge and loses no stamina. |
 | RPG-40 | Shared player model and character customization | Robert | ![Done] | 24, 36 | All three classes use one rig and class-colored underwear. Customize body, face and hair, then verify appearance after restarting and in co-op. |
 | RPG-41 | Unarmed blocking animation | Robert | ![Done] | 26, 40 | Holding block raises both arms into a guard on all three classes. Releasing it restores normal motion in solo and co-op. |
+| RPG-44 | One-handed bladed weapon animations | Unclaimed | Open | 25, 40 | The character holds the blade in one hand, slashes and returns to a ready stance. The free hand stays clear of the blade. |
+| RPG-45 | One-handed blunt weapon animations | Unclaimed | Open | 25, 40 | The character draws the weapon back, swings through the target and recovers to a one-handed stance with a visible follow-through. |
+| RPG-46 | One-handed bladed weapon and shield animations | Unclaimed | Open | 25, 26, 40 | The blade clears the shield during a slash. Holding block raises the shield, and releasing it restores the ready stance. |
+| RPG-47 | One-handed blunt weapon and shield animations | Unclaimed | Open | 25, 26, 40 | The weapon clears the shield during the backswing and strike. The character can raise the shield to block and lower it to attack again. |
+| RPG-48 | Great axe animations | Unclaimed | Open | 25, 40 | Both hands stay on the haft through the windup, heavy chop and recovery to the ready stance. |
+| RPG-49 | Great sword animations | Unclaimed | Open | 25, 40 | Both hands stay on the hilt as the character turns into a sweeping cut and brings the sword back to the ready stance. |
+| RPG-50 | Single dagger animations | Unclaimed | Open | 25, 40 | The character makes a quick, close-range thrust and pulls the dagger back into a compact stance. The other hand stays free. |
+| RPG-51 | Dual dagger animations | Unclaimed | Open | 25, 40 | Attacks alternate between hands. Each dagger follows its own hand and both return to the ready stance without crossing through each other. |
+| RPG-52 | Staff animations | Unclaimed | Open | 25, 40 | The character holds the staff at rest, brings it forward to attack and returns to the ready stance without the shaft passing through the body. |
+| RPG-53 | Dual-wielded staff and one-handed blade animations | Unclaimed | Open | 25, 40 | The character holds one weapon in each hand. Verify that blade slashes and staff attacks clear the other weapon and return to the dual-wield stance. |
 
 ## 5. Game systems
 
@@ -75,7 +85,24 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-33 | HUD Interface | Unclaimed | Open | 24 | The in-game HUD shows the active character’s name and class. Verify that switching characters updates the HUD and that each co-op player sees their own details. |
 | RPG-37 | Escape menu | Robert | ![Done] | 03 | Press Esc during gameplay to fade the background darker, show Resume and Quit, and release the mouse cursor. Menu clicks must not trigger gameplay actions. Resume or Esc fades the scene back in and recaptures the mouse. Quit returns to the main menu with the cursor free. |
 | RPG-42 | Restore main menu layout at startup | Robert | ![Done] | 03 | Only the menu actions appear at startup. Controls opens separately and the character picker covers the full screen. |
-| RPG-43 | Cloth simulation for cloaks | Robert | ![Done] | 14 | An equipped cloak swings as the player runs and turns, then settles when they stop. Check that it stays attached at the shoulders and clears the legs across character sizes. |
+| RPG-43 | Cloth simulation for cloaks | Robert | In progress | 14 | An equipped cloak swings as the player runs and turns, then settles when they stop. Check that it stays attached at the shoulders and clears the legs across character sizes. |
+| RPG-54 | Gore, dismemberment and blood effects | Unclaimed | Open | 25 | Damaging hits can produce blood at the point of impact, and appropriate strikes can sever a limb. Verify that misses trigger neither effect and all co-op players see the same dismemberment. |
+| RPG-65 | Loot chests | Unclaimed | Open | 64 | Opening a chest shows its contents and prevents other players from viewing or taking its loot while the screen is open. If loot remains when the player closes the screen, another player can open the chest and see the remaining items. After the last item is taken, the chest stays visible until the looting player closes the screen, then disappears in a puff of smoke for everyone. |
+
+## 6. Assets
+
+| ID | Task | Claimed by | Status | Depends on | Completion check |
+| --- | --- | --- | --- | --- | --- |
+| RPG-55 | Low-level demon enemy | Robert | In progress | 03 | Create a small, bipedal, imp-like demon with red skin, horns and a hatchet. In Godot, verify that the standing idle and walking animations loop smoothly and that the attack animation swings the hatchet and returns to idle. |
+| RPG-56 | Placeholder sword | Unclaimed | Open | 40 | Fit a one-handed sword to the player model in Godot. Check that the hand wraps around the grip between the guard and pommel. |
+| RPG-57 | Placeholder axe | Unclaimed | Open | 40 | Fit a one-handed axe to the player model. Check that the hand grips the haft and the cutting edge faces the direction of the swing. |
+| RPG-58 | Placeholder greatsword | Unclaimed | Open | 40 | Verify that both hands fit on the grip and that the longer blade is easy to distinguish from the one-handed sword in the gameplay camera. |
+| RPG-59 | Placeholder greataxe | Unclaimed | Open | 40 | Check that the haft is long enough for a wide two-handed grip and that the axe head clears the upper hand. |
+| RPG-60 | Placeholder shield | Unclaimed | Open | 40 | Fit the shield to the off hand. Check that the face points outward and the rim clears the forearm in a blocking pose. |
+| RPG-61 | Placeholder staff | Unclaimed | Open | 40 | Fit the staff to the player model. Check that the hand closes around the shaft and the base clears the ground when held upright. |
+| RPG-62 | Placeholder dagger | Unclaimed | Open | 40 | Check that the grip fits either hand and the short blade is easy to distinguish from the sword in the gameplay camera. |
+| RPG-63 | Placeholder mace | Unclaimed | Open | 40 | Fit a one-handed mace to the player model. Check that the hand wraps around the grip and the blunt head is easy to distinguish from the axe in the gameplay camera. |
+| RPG-64 | Placeholder loot chest | Unclaimed | Open | 03 | Place the chest beside the player in Godot to check its scale. Verify that it sits flat on the ground and the lid can pivot open on its hinges without moving the base. From the gameplay camera, check that the chest glows and sparkling pixie dust drifts upward from it. |
 
 ## Blockers and playtest notes
 
