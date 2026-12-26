@@ -57,12 +57,23 @@ func _joint(bone: String) -> Node3D:
 
 
 func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
-		attack_progress := 1.0, blocking := false) -> void:
+		attack_progress := 1.0, blocking := false, move := Blade.Move.LEFT,
+		motion := Vector3.ZERO) -> void:
 	gait = move_toward(gait, clampf(speed / 5.0, 0.0, 1.0), delta * 6.0)
 	crouch = move_toward(crouch, 1.0 if sneaking else 0.0, delta * 5.0)
 	var cadence := lerpf(7.0 + speed * 1.25, 6.0, crouch)
 	phase = fmod(phase + cadence * delta, TAU)
 	var swing := sin(phase) * gait
+	var side_step := 0.0
+	if human and human.sword.visible:
+		# Sword users face the camera's heading while strafing or backing up.
+		var stride := global_basis.inverse() * motion
+		stride.y = 0.0
+		if not stride.is_zero_approx():
+			stride = stride.normalized()
+			# Widen the stance so the feet never cross on a side step.
+			side_step = swing * stride.x * 0.30 - absf(stride.x) * gait * 0.24
+			swing *= -stride.z
 	left_thigh.rotation.x = 0.63 * swing + 0.17 * gait
 	right_thigh.rotation.x = -0.63 * swing + 0.17 * gait
 	left_shin.rotation.x = -gait * (0.13 + maxf(0, cos(phase)) * 0.92)
@@ -78,6 +89,8 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	position.y = 0.055 * swing * swing
 	_animate_jump(jumping, delta)
 	_animate_sneak(swing)
+	left_thigh.rotation.z += side_step
+	right_thigh.rotation.z -= side_step
 	rig.position.z = 0.0
 	if attack_progress < Melee.RECOVERED and not (human and human.sword.visible):
 		_animate_punch(attack_progress)
@@ -85,7 +98,7 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		var brace := _animate_guard(blocking, attack_progress, delta)
 		right_hand.rotation = Vector3.ZERO
 		if human.sword.visible:
-			brace = maxf(brace, Blade.pose(self, attack_progress, swing, _guard))
+			brace = maxf(brace, Blade.pose(self, attack_progress, swing, _guard, move))
 		human.apply_pose()
 		var plant := maxf(crouch, brace)
 		if plant > 0.0 or _planted:

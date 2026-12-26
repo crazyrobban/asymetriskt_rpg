@@ -192,9 +192,9 @@ func _clear_level() -> void:
 		$Screen.show()
 
 
-func _show_attack(id: int, armed: bool) -> void:
+func _show_attack(id: int, armed: bool, move: int) -> void:
 	if companions.has(id):
-		companions[id].attack.start(armed)
+		companions[id].attack.start(armed, move)
 
 
 func _update_target(id: int, position: Vector3, heading: float, speed: float,

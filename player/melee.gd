@@ -10,6 +10,7 @@ const CONTACT_SPEED := 5.0
 const EFFECTIVE_MASS := 2.5
 
 var armed := false
+var move := Blade.Move.LEFT
 var _hit := false
 var _cancelled := false
 var _rogue: bool
@@ -22,7 +23,8 @@ func _init(base_class: String) -> void:
 	cooldown = 0.40 if _rogue else 0.65
 
 
-func start(with_sword: bool) -> void:
+func start(with_sword: bool, direction := Blade.Move.LEFT) -> void:
+	move = direction
 	armed = with_sword
 	_hit = false
 	_cancelled = false
@@ -72,8 +74,10 @@ func punch(player: CharacterBody3D, forward: Vector3) -> void:
 		closest.take_damage(DAMAGE, forward * CONTACT_SPEED, EFFECTIVE_MASS)
 
 
-func slash(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
-	if not armed or _cancelled or _hit or progress < Blade.WINDUP or progress > Blade.FOLLOW:
+func strike_with_blade(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
+	# Wait for the point to accelerate out of the chamber before a thrust can hit.
+	var contact := Blade.THRUST_CONTACT if move == Blade.Move.STAB else Blade.WINDUP
+	if not armed or _cancelled or _hit or progress < contact or progress > Blade.FOLLOW:
 		return
 	# Trace the sharp portion of the blade through the space between frames.
 	var space := player.get_world_3d().direct_space_state

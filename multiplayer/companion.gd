@@ -44,6 +44,7 @@ func update_target(destination: Vector3, heading: float, speed: float,
 
 
 func _physics_process(delta: float) -> void:
+	var motion := _target - position
 	var blend := 1.0 - exp(-18.0 * delta)
 	if position.distance_squared_to(_target) > 16.0:
 		position = _target
@@ -51,5 +52,6 @@ func _physics_process(delta: float) -> void:
 		position = position.lerp(_target, blend)
 	rotation.y = lerp_angle(rotation.y, _heading, blend)
 	attack.advance(delta)
-	model.animate_motion(_speed, delta, jumping, sneaking, attack.pose_progress(model.human.sword.visible), is_blocking)
+	model.animate_motion(_speed, delta, jumping, sneaking,
+			attack.pose_progress(model.human.sword.visible), is_blocking, attack.move, motion)
 	_tag.position.y = _tag_height - 0.38 * model.crouch

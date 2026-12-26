@@ -16,7 +16,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** t
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character |
-| Left mouse button | Slash with an equipped sword or punch when unarmed |
+| Left mouse button | [Attack with the sword](#sword-attacks) or punch when unarmed |
 | Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and block incoming damage. A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
 
@@ -33,13 +33,24 @@ Face the enemy, release block and left-click. Wait for the gold bar below your h
 | Attack | Damage | Rogue cooldown | Warrior and Mage cooldown |
 | --- | --- | --- | --- |
 | Punch within 1.5 metres | 20 | 0.40 s | 0.65 s |
-| Sword slash on blade contact | 30 | 0.70 s | 0.88 s |
+| Sword attack on blade contact | 30 | 0.70 s | 0.88 s |
 
-Press **I**, equip **Arming sword** and close the inventory. All three classes swing from high right to low left, hitting one enemy per swing. Unequip the sword to punch again. Changing weapons mid-swing cancels the strike and keeps the remaining cooldown.
+#### Sword attacks
+
+Press **I**, equip **Arming sword** and close the inventory. Aim with the camera. All three classes can use these attacks.
+
+| Input | Attack |
+| --- | --- |
+| **D** + left-click | Swing from left to right |
+| **A** + left-click or left-click while standing still | Swing from right to left |
+| **W** + left-click | Strike overhead |
+| **S** + left-click | Stab forward while stepping back |
+
+The direction locks when you click. On a diagonal, the sideways key takes priority. You can take short steps during the strike. Each attack hits at most one enemy and returns to the ready stance. Switching weapons mid-attack cancels the strike and keeps the remaining cooldown. Unequip the sword to punch again.
 
 You can practice both attacks in the solo and co-op test levels. Teammates see the animations and take no damage. Enemies appear only in Combat Practice.
 
-[Watch a sword fight](docs/screenshots/slash.mp4) · [Sword windup](docs/screenshots/slash.png) · [Edit the sword in Blender](tools/weapons/README.md)
+[All four attacks at half speed](docs/screenshots/directional.mp4) · [Fight an imp](docs/screenshots/slash.mp4) · [Sword windup](docs/screenshots/slash.png) · [Edit the sword in Blender](tools/weapons/README.md)
 
 A Demon Imp spawns near you every 30 seconds of active play, even if the raider is defeated or another imp is still alive. The upper right shows the nearest enemy’s health and the countdown. Each imp has 40 HP and deals 5 damage per unblocked hit. A punch makes the imp flinch, but its hatchet swing continues. Block as the hatchet comes down or step out of reach, then counter with two punches.
 
@@ -108,7 +119,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
-| `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Sword arc, free hand clearance, damage, misses, switching weapons and knockback |
+| `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, direction lock, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
@@ -117,7 +128,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Preview controls, class colors, skeletal animation, cosmetic edits and legacy saves |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |
-| `godot --headless --path . --script tests/party.gd -- 3` | Three players, replicated outfits, separate cameras, movement and a guest leaving mid-game |
+| `godot --headless --path . --script tests/party.gd -- 3` | Three players, replicated outfits and directional attacks, separate cameras, movement and a guest leaving mid-game |
 | `godot --headless --path . --script tests/party.gd` | Four players, the same gameplay checks, and refusal of a fifth connection |
 
 To try a mechanic directly as a Warrior, open `levels/test_level.tscn` and press **F6**. Models load at runtime. Use **F5** and select a character to try another class. The reusable controller and camera are in `player/player.tscn`.

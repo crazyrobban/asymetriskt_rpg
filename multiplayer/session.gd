@@ -3,10 +3,11 @@ extends Node
 signal changed
 signal started
 signal ended(reason: String)
-signal attack_received(id: int, armed: bool)
+signal attack_received(id: int, armed: bool, move: int)
 signal pose_received(id: int, position: Vector3, heading: float, speed: float,
 		jumping: bool, sneaking: bool, blocking: bool, equipment: int)
 
+const Blade := preload("res://player/one_handed_blade.gd")
 const Slots := preload("res://characters/slots.gd")
 const Mapping := preload("res://multiplayer/port_mapping.gd")
 const MAX_PLAYERS := 4
@@ -188,16 +189,16 @@ func _enter_level() -> void:
 		started.emit()
 
 
-func send_attack(armed: bool) -> void:
+func send_attack(armed: bool, move: int) -> void:
 	if state == State.PLAYING:
-		_receive_attack.rpc(armed)
+		_receive_attack.rpc(armed, move)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _receive_attack(armed: bool) -> void:
+func _receive_attack(armed: bool, move: int) -> void:
 	var sender := multiplayer.get_remote_sender_id()
-	if state == State.PLAYING and players.has(sender):
-		attack_received.emit(sender, armed)
+	if state == State.PLAYING and players.has(sender) and move in Blade.Move.values():
+		attack_received.emit(sender, armed, move)
 
 
 func send_pose(position: Vector3, heading: float, speed: float,
