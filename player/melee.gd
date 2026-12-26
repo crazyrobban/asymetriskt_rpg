@@ -44,6 +44,10 @@ func pose_progress(has_sword: bool) -> float:
 	return progress if not _cancelled and armed == has_sword else 1.0
 
 
+func locks_movement() -> bool:
+	return armed and not _cancelled and progress < Blade.READY
+
+
 func advance(delta: float) -> bool:
 	var previous := progress
 	progress = minf(1.0, progress + delta / cooldown)
