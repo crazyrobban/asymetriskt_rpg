@@ -58,6 +58,15 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-28 | Sneaking | Unclaimed | Open | 06, 18 | The player can enter and leave sneak mode. On the same approach, the player can get closer to an enemy before detection while sneaking than while walking. |
 | RPG-29 | Ranged weapons (bows and crossbows) | Unclaimed | Open | 18 | The player can aim and fire both a bow and a crossbow. Verify that arrows and bolts damage enemies they hit and stop at solid obstacles. |
 
+## 5. Game systems
+
+| ID | Task | Claimed by | Status | Depends on | Completion check |
+| --- | --- | --- | --- | --- | --- |
+| RPG-30 | Settings menu | Unclaimed | Open | 03 | The player can open Settings from the main menu, apply or cancel changes, and see saved preferences after restarting the game. |
+| RPG-31 | Display driver selection (DirectX 12, Vulkan, OpenGL) | Unclaimed | Open | 30 | Settings offers only drivers supported on the current system. Verify that the game uses the selected driver after restart and falls back safely if it becomes unavailable. |
+| RPG-32 | Multiplayer Messages | Unclaimed | Open | 08 | Players can send text messages to their party. Each connected player sees the sender’s name and message exactly once. |
+| RPG-33 | HUD Interface | Unclaimed | Open | 24 | The in-game HUD shows the active character’s name and class. Verify that switching characters updates the HUD and that each co-op player sees their own details. |
+
 ## Blockers and playtest notes
 
 **RPG-08** — Local parties of two, three, and four passed host-controlled start and movement checks on the test plane. A fifth connection was refused. Remaining players continued after a guest left. UPnP mapping and removal succeeded on the host router. Test an internet invite from a second network and repeat the spawn check in the courtyard once RPG-05 is ready.
