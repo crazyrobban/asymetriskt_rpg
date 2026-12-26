@@ -5,6 +5,7 @@ const Recoil := preload("res://enemies/imp_recoil.gd")
 # One 19-frame cycle at 30 fps covers two steps of 0.396 m.
 const WALK_SPEED := 1.25
 
+@onready var hit_sound: AudioStreamPlayer3D = $Model/HitFlesh
 @onready var animation: AnimationPlayer = $Model/AnimationPlayer
 @onready var rig: Skeleton3D = $Model/ImpRig/Skeleton3D
 @onready var recoil := Recoil.new(rig, animation.get_animation(&"Hit"))
@@ -18,6 +19,7 @@ func _ready() -> void:
 
 
 func _react_to_hit() -> void:
+	hit_sound.play()
 	recoil.play()
 
 
@@ -29,6 +31,8 @@ func _die(impulse: Vector3) -> void:
 	remains.name = "FallenImp"
 	get_tree().current_scene.add_child(remains)
 	$Model.reparent(remains)
+	# Play on the reparented model so removing the enemy cannot cut off the impact.
+	hit_sound.play()
 	remains.start(rig, impulse, velocity)
 	queue_free()
 

@@ -48,6 +48,8 @@ Press **I**, equip **Arming sword** and close the inventory. Aim with the camera
 
 The direction locks when you click. On a diagonal, the sideways key takes priority. You stop immediately, even when sprinting. When the sword returns to its ready stance, you move in the direction currently held. Release the movement keys during the attack to stay still. Each attack hits at most one enemy and returns to the ready stance. Switching weapons mid-attack cancels the strike and keeps the remaining cooldown. Unequip the sword to punch again.
 
+[Hear two misses and two imp hits](docs/screenshots/melee-sounds.mp4). Miss a punch or sword attack to hear one of 15 swing sounds. Hit a Demon Imp in Combat Practice to hear the flesh impact, including on the killing blow. The [combat audio folder](assets/audio/combat) also contains two armor impacts and a blade draw for future use.
+
 You can practice both attacks in the solo and co-op test levels. Teammates see the animations and take no damage. Enemies appear only in Combat Practice.
 
 [All four attacks at half speed](docs/screenshots/directional.mp4) · [Fight an imp](docs/screenshots/slash.mp4) · [Sword windup](docs/screenshots/slash.png) · [Edit the sword in Blender](tools/weapons/README.md)
@@ -118,6 +120,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | --- | --- |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
+| `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows and cancelled attacks |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |

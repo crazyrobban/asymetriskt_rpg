@@ -90,4 +90,5 @@ func run() -> void:
 			check(rig.get_bone_global_pose(index).is_equal_approx(poses.pop_front()), "Frozen pose moved")
 	if not failed:
 		print("PASS: punch, lateral throws, pause, weapon drop, no pickup, frozen remains and respawn")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

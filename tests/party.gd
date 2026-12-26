@@ -263,7 +263,13 @@ func check_world() -> void:
 		var stop := swordsman.position
 		if local_id == attacker:
 			Input.action_press("move_back" if key != "move_back" else "move_right")
-		await create_timer(0.33).timeout
+		await create_timer(0.19).timeout
+		for id in ids:
+			var actor: Node3D = player if id == local_id else lobby.companions[id]
+			if actor.get_node("SwingSound").playing != (id == attacker):
+				fail("Woosh did not match the swinging player")
+				return
+		await create_timer(0.14).timeout
 		Input.action_release("move_back")
 		if not swordsman.position.is_equal_approx(stop) or swordsman.attack.move != strokes[key]:
 			fail("Sword movement or direction changed during " + key)

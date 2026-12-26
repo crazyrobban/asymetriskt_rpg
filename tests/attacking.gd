@@ -57,6 +57,7 @@ func run() -> void:
 	await check_live_encounter()
 	if not failed:
 		print("PASS: class punches, cooldowns, guard, contact, misses and raider defeat")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
 
 

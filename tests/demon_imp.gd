@@ -116,4 +116,5 @@ func run() -> void:
 			"Player defeat should stop spawns and persist on screen")
 	if not failed:
 		print("PASS: timed imp spawns, pause, rig, chase, hit reaction, hatchet, blocking, dodge and defeat")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

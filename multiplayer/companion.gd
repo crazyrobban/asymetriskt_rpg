@@ -19,7 +19,7 @@ var is_blocking := false
 func _init(character: Dictionary, spawn: Vector3) -> void:
 	position = spawn
 	_target = spawn
-	attack = Melee.new(character.base_class)
+	attack = Melee.new(character.base_class, self)
 	model = ClassModel.new(character.base_class, character.get("appearance", {}))
 	add_child(model)
 	_tag.text = character.name
