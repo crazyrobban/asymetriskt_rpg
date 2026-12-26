@@ -149,15 +149,18 @@ func check_grip(actor: Model) -> void:
 		actor.animate_motion(4.0 if moving else 0.0, 0.15, false, moving)
 		var palm := rig.get_bone_global_pose(rig.find_bone("RightHand"))
 		var sword := human.weapon.global_transform
-		var grip := (rig.global_transform * palm).affine_inverse() * sword.origin
+		var handle := sword * (Vector3.DOWN * human.grip_slide)
+		var grip := (rig.global_transform * palm).affine_inverse() * handle
 		var offset: float = actor.appearance.fat * 0.000264
 		if actor.appearance.gender == "Female":
 			offset -= 0.016
 		check(grip.distance_to(Vector3(offset, -0.073, -0.024)) < 0.012, "Grip missed the fist")
 		check(sword.basis.get_scale().is_equal_approx(Vector3.ONE), "Weapon changed size")
 		if human.spacing > 0.0:
-			check_support(actor, sword.origin - sword.basis.y * human.spacing)
+			check_support(actor, handle - sword.basis.y * human.spacing)
 		var axis := (rig.global_basis * palm.basis * Vector3.FORWARD).normalized()
+		if actor.base_class == "Rogue" and human.weapon_id == Gear.ITEMS.Dagger:
+			axis = -axis
 		check(sword.basis.y.dot(axis) > 0.95, "Handle lost hand alignment")
 
 

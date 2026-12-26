@@ -7,10 +7,12 @@ const BRASS := Color("d5a252")
 
 
 var _back := false
+var _greatsword := false
 
 
 func _init(id: int) -> void:
 	name = "WeaponCarrier"
+	_greatsword = id == Gear.ITEMS.Greatsword
 	_back = bool(id & (Gear.HEAVY | Gear.ITEMS.Staff))
 	if _back:
 		_band(-0.08, 0.08, 0.037, 0.037, LEATHER)
@@ -44,8 +46,10 @@ func _init(id: int) -> void:
 func fit(look: Dictionary) -> void:
 	if _back:
 		var body := get_parent_node_3d()
-		global_transform = Transform3D(body.global_basis.orthonormalized() * Basis(Vector3.BACK, -0.63),
-				body.to_global(Vector3(-0.16, 1.00, 0.24)))
+		var angle := PI - 0.63 if _greatsword else -0.63
+		var mount := Vector3(0.32, 1.56, 0.26) if _greatsword else Vector3(-0.16, 1.00, 0.24)
+		global_transform = Transform3D(body.global_basis.orthonormalized() * Basis(Vector3.BACK, angle),
+				body.to_global(mount))
 		return
 	# Follow the hips but keep the fittings rigid on short and tall characters.
 	var width: float = 0.224 + 0.052 * look.fat / 100.0 + 0.021 * float(look.gender == "Female")

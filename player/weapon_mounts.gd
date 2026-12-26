@@ -18,16 +18,21 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 			human.main_target = Arc.strike(axe, progress, move)
 		Gear.ITEMS.Greatsword:
 			human.spacing = 0.21
-			var sword := Grip.frame(Vector3(0.04, 1.14, -0.41), Vector3(0.38, 0.64, -0.73))
+			var sword := Grip.frame(Vector3(0.20, 1.11, -0.38), Vector3(0.97, 0.27, -0.16), Vector3.FORWARD)
 			var guard := Grip.frame(Vector3(-0.15, 1.26, -0.45), Vector3(0.82, 0.58, -0.12))
 			human.main_target = Arc.strike(sword.interpolate_with(guard, block), progress, move, true)
+			if human.stow > 0.0:
+				_sheathe_sword(human)
 		Gear.ITEMS.Greataxe:
 			human.spacing = 0.38
 			var axe := Grip.frame(Vector3(0.03, 1.12, -0.4), Vector3(0.84, 0.57, -0.36), Vector3(-0.4, 0.7, -0.6))
 			var guard := Grip.frame(Vector3(0.0, 1.52, -0.48), Vector3(1, 0.22, 0), Vector3.FORWARD)
 			human.main_target = Arc.strike(axe.interpolate_with(guard, block), progress, move, true)
 		Gear.ITEMS.Staff:
-			human.main_target = Arc.staff(progress, move, block, 1.0)
+			human.spacing = 0.30
+			var staff := Grip.frame(Vector3(0, 1.16, -0.44), Vector3(0.78, 0.68, -0.24), Vector3.FORWARD)
+			var guard := Grip.frame(Vector3(0, 1.46, -0.48), Vector3(1, 0.12, 0), Vector3.FORWARD)
+			human.main_target = Arc.staff_swing(staff.interpolate_with(guard, block), progress, move)
 	match human.off_id:
 		Gear.ITEMS.Shield:
 			var point := Vector3(-0.43, 1.12, -0.32).lerp(Vector3(-0.12, 1.33, -0.47), block)
@@ -43,9 +48,9 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 			point = point.lerp(tucked, tuck)
 			human.left_target = Transform3D(Basis(Vector3.UP, yaw), point)
 		Gear.ITEMS.SecondDagger:
-			human.left_target = _knife(-1.0, left, progress, move, block)
+			human.left_target = _knife(-1.0, left, progress, move, block, human.reverse_grip)
 			if move <= Blade.Move.STAB or progress >= Blade.READY:
-				human.main_target = _knife(1.0, not left, progress, move, block)
+				human.main_target = _knife(1.0, not left, progress, move, block, human.reverse_grip)
 		Gear.ITEMS.Staff:
 			var blade := Grip.frame(Vector3(0.39, 1.08, -0.39), Vector3(0.37, 0.34, -0.86))
 			var guard := Grip.frame(Vector3(0.34, 1.28, -0.46), Vector3(0.2, 0.97, -0.1))
@@ -62,10 +67,34 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 				human.left_target = staff.interpolate_with(clear, power)
 
 
-static func _knife(side: float, active: bool, progress: float, move: int, block: float) -> Transform3D:
+static func _sheathe_sword(human) -> void:
+	# Lift with both hands, then release the pommel and roll the blade over the shoulder.
+	human.main_target.origin += Vector3(0.09, 0.47, 0.08) * smoothstep(0.0, 0.36, human.stow)
+	if human.stow <= 0.18:
+		return
+	var grip: Transform3D = human.main_target
+	var offset: Vector3 = grip.basis.y * 0.5 * human.spacing / human.scale
+	human.spacing = 0.0
+	var shoulder := Grip.frame(Vector3(0.53, 1.64, 0.03), Vector3(0.75, -0.33, 0.65), Vector3.UP)
+	var free := Grip.frame(Vector3(-0.34, 1.04, -0.24), Vector3.FORWARD)
+	var lift := smoothstep(0.18, 0.45, human.stow)
+	human.left_target = grip.translated(-offset).interpolate_with(free, lift)
+	human.main_target = grip.translated(offset).interpolate_with(shoulder, lift)
+	var back: Transform3D = human.carrier.global_transform
+	back.origin = human.skeleton.to_local(back.origin)
+	back.basis = human.skeleton.global_basis.orthonormalized().inverse() * back.basis
+	human.main_target = human.main_target.interpolate_with(back, smoothstep(0.45, 0.60, human.stow))
+
+
+static func _knife(side: float, active: bool, progress: float, move: int, block: float, reverse: bool) -> Transform3D:
 	var ready := Grip.frame(Vector3(0.35 * side, 1.11 - 0.09 * side, -0.39),
 			Vector3(0.32 * side, -0.36 * side, -0.87))
-	var guard := Grip.frame(Vector3(0.24 * side, 1.34, -0.41), Vector3(-0.27 * side, 0.94, -0.23))
+	if reverse:
+		ready = Grip.frame(Vector3(side * 0.38, 1.18 - side * 0.10, -0.34), Vector3(0.42 * side, -0.86, 0.41))
+	# Offset one blade towards the opponent so the edges cross without overlapping.
+	var angle := -1.0 if reverse else 1.0
+	var guard := Grip.frame(Vector3(0.173 * side, 1.38 - angle * 0.17, -0.47 - side * 0.034),
+			Vector3(-0.73 * side, 0.70 * angle, -0.08))
 	ready = ready.interpolate_with(guard, block)
 	if active:
 		return Arc.strike(ready, progress, move, false, side)
