@@ -13,6 +13,9 @@ var _turn_offset := 0.0
 
 
 func clear() -> void:
+	if is_instance_valid(target):
+		target.defeated.disconnect(clear)
+		target.tree_exiting.disconnect(clear)
 	target = null
 	_stride = Vector2.ZERO
 	hide()
@@ -60,6 +63,10 @@ func cycle() -> void:
 		return
 	clear()
 	target = next
+	# A kill can free the enemy before the next physics tick. Release it
+	# immediately so HUD updates and Tab never see a freed instance.
+	target.defeated.connect(clear)
+	target.tree_exiting.connect(clear)
 	_turn_offset = angle_difference(heading(), player.orbit.rotation.y)
 
 
