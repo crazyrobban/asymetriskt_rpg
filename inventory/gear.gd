@@ -9,6 +9,7 @@ const Slots := preload("res://characters/slots.gd")
 const REACH := 2.0
 const EDGE := 49.5
 
+var place_drop: Callable
 var worn := 0
 var ground: Dictionary[String, Vector3] = {}
 var _path := ""
@@ -52,7 +53,12 @@ func drop(item: String, origin: Vector3, heading: float) -> bool:
 	for radius in [1.25, 0.62, 1.8]:
 		for step in [-2, -1, -3, 0, 1, 2, 3, -4, 4, 5, -5, 6]:
 			var point: Vector3 = origin + Vector3.FORWARD.rotated(Vector3.UP, heading + step * PI / 6) * radius
-			point = point.clamp(Vector3(-EDGE, 0, -EDGE), Vector3(EDGE, 0, EDGE))
+			if place_drop.is_valid():
+				point = place_drop.call(point)
+				if not point.is_finite():
+					continue
+			else:
+				point = point.clamp(Vector3(-EDGE, 0, -EDGE), Vector3(EDGE, 0, EDGE))
 			if ground.values().any(func(other): return point.distance_to(other) < 0.48):
 				continue
 			next[item] = point

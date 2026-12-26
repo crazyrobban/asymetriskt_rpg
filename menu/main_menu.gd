@@ -3,6 +3,7 @@ extends Control
 const Slots := preload("res://characters/slots.gd")
 const LOBBY := "res://multiplayer/lobby.tscn"
 const PRACTICE := "res://levels/block_practice.tscn"
+const VALLEY := "res://levels/world/valley.tscn"
 const LEVEL := "res://levels/test_level.tscn"
 
 var destination := ""
@@ -10,6 +11,14 @@ var destination := ""
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var explore: Button = $Actions/Play.duplicate()
+	explore.name = "Explore"
+	explore.text = "Explore Valley"
+	$Actions.add_child(explore)
+	$Actions.move_child(explore, 1)
+	for button in $Actions.get_children():
+		button.custom_minimum_size.y = 51
+	explore.pressed.connect(_choose.bind(VALLEY))
 	$Actions/Play.pressed.connect(_choose.bind(LEVEL))
 	$Actions/Lobby.pressed.connect(_choose.bind(LOBBY))
 	$Actions/Practice.pressed.connect(_choose.bind(PRACTICE))
