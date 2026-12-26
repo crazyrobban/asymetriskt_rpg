@@ -28,6 +28,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-07 | Build the over-the-shoulder camera | Unclaimed | Open | 05, 06 | The camera follows behind the character, rotates freely, and stays clear of walls at the gate. |
 | RPG-08 | Implement session creation and joining | Robert | In progress | 04, 05 | Two game instances join the same courtyard and spawn separate characters. |
 | RPG-09 | Synchronize players | Unclaimed | Open | 07, 08 | Both players see each other move and turn. Each controls only their own character and camera. |
+| RPG-22 | Host migration | Unclaimed | Open | 08, 09 | Test both a host quitting and a host crash. In each case, pause play and show “Host migration in progress” while a remaining player takes over as host. Dismiss the message and resume from the last synchronized game state without crashes or desynchronization. |
 
 ## 3. Complete a shared quest
 
