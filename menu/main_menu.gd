@@ -1,5 +1,6 @@
 extends Control
 
+const Settings := preload("res://menu/settings/settings.gd")
 const Slots := preload("res://characters/slots.gd")
 const LOBBY := "res://multiplayer/lobby.tscn"
 const PRACTICE := "res://levels/block_practice.tscn"
@@ -16,8 +17,14 @@ func _ready() -> void:
 	explore.text = "Explore Valley"
 	$Actions.add_child(explore)
 	$Actions.move_child(explore, 1)
+	var settings: Button = $Actions/Play.duplicate()
+	settings.name = "Settings"
+	settings.text = "Settings"
+	$Actions.add_child(settings)
+	$Actions.move_child(settings, $Actions/Quit.get_index())
+	settings.pressed.connect(_open_settings)
 	for button in $Actions.get_children():
-		button.custom_minimum_size.y = 51
+		button.custom_minimum_size.y = 44
 	explore.pressed.connect(_choose.bind(VALLEY))
 	$Actions/Play.pressed.connect(_choose.bind(LEVEL))
 	$Actions/Lobby.pressed.connect(_choose.bind(LOBBY))
@@ -33,6 +40,22 @@ func _ready() -> void:
 	$Help.hide()
 	$Picker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_close_picker()
+
+
+func _open_settings() -> void:
+	$Actions.hide()
+	$Header.hide()
+	$Active.hide()
+	var panel := Settings.new()
+	panel.name = "Settings"
+	add_child(panel)
+	panel.closed.connect(func():
+		panel.queue_free()
+		$Actions.show()
+		$Header.show()
+		$Active.show()
+		$Actions/Settings.grab_focus()
+	)
 
 
 func _show_active() -> void:

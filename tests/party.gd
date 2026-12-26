@@ -149,6 +149,9 @@ func guest(nickname: String, invite: String) -> void:
 		if lobby.level or session.state != Session.State.IDLE:
 			fail("Host departure did not close the game")
 			return
+	# Let the session finish emitting its disconnect signal before scene teardown.
+	await process_frame
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit()
 
 
@@ -387,6 +390,7 @@ func check_world() -> void:
 		return
 	# With two peers, reverse roles and let Bleed finish the 40 HP raider.
 	if count == 2:
+		root.get_node("Preferences").values.gore = local_id == 1
 		await create_timer(0.9).timeout
 		if local_id == 1:
 			Input.action_press("sweep")
@@ -407,6 +411,9 @@ func check_world() -> void:
 		Input.action_release("move_back")
 		if raider.health != 10 or raider.bleed_ticks != 6 or not raider.has_node("Bleeding"):
 			fail("Guest stab did not apply shared Bleed")
+			return
+		if raider.get_node("Bleeding/Drops").emitting != (local_id == 1):
+			fail("Local gore preference did not match the bleed particles")
 			return
 		await create_timer(1.35).timeout
 		if raider.health != 5 or raider.bleed_ticks != 5:

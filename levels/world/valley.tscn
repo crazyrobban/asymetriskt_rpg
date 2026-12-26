@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://menu/settings/shadows.gd" id="Shadows"]
 [ext_resource type="Script" path="res://levels/world/valley.gd" id="1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
 [ext_resource type="FontFile" path="res://assets/menu/cinzel.ttf" id="3"]
@@ -37,6 +38,7 @@ rotation_degrees = Vector3(-37, -49, 0)
 light_color = Color(1, 0.91, 0.75, 1)
 light_energy = 0.65
 shadow_enabled = true
+script = ExtResource("Shadows")
 directional_shadow_max_distance = 80.0
 
 [node name="Player" parent="." instance=ExtResource("2")]

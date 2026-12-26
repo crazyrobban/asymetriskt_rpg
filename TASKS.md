@@ -92,7 +92,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
-| RPG-30 | Settings menu | Robert | In progress | 03 | The player can open Settings from the main menu, apply or cancel changes, and see saved preferences after restarting the game. |
+| RPG-30 | Settings menu | Robert | ![Done] | 03 | The player can open Settings from the main menu, apply or cancel changes, and see saved preferences after restarting the game. |
 | RPG-31 | Display driver selection (DirectX 12, Vulkan, OpenGL) | Unclaimed | Open | 30 | Settings offers only drivers supported on the current system. Verify that the game uses the selected driver after restart and falls back safely if it becomes unavailable. |
 | RPG-32 | Multiplayer Messages | Unclaimed | Open | 08 | Players can send text messages to their party. Each connected player sees the sender’s name and message exactly once. |
 | RPG-33 | HUD Interface | Unclaimed | Open | 24 | The in-game HUD shows the active character’s name and class. Verify that switching characters updates the HUD and that each co-op player sees their own details. |
