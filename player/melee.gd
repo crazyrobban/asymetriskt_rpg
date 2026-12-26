@@ -37,6 +37,8 @@ static func attack_cooldown(weapon: int, rogue: bool) -> float:
 	match weapon:
 		Gear.ITEMS.Dagger:
 			return 0.53
+		Gear.ITEMS.Greataxe:
+			return 1.20
 		Gear.ITEMS.Mace:
 			return 0.96
 		Gear.ITEMS.Sword, Gear.ITEMS.Axe:
@@ -141,6 +143,10 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 		start_distance = 0.40
 		end_distance = 0.70
 		edge = Vector3(0.256, 0.54, 0)
+	elif weapon_id == Gear.ITEMS.Greataxe:
+		start_distance = 0.69
+		end_distance = 1.216
+		edge = Vector3(0.317, 0.91, 0)
 	elif weapon_id == Gear.ITEMS.Mace:
 		start_distance = 0.546
 		end_distance = 0.816
@@ -156,7 +162,7 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 		query.to = pose * tip
 		var hit := space.intersect_ray(query)
 		if hit.is_empty() and edge != Vector3.ZERO:
-			query.from = pose * (Vector3.UP * edge.y)
+			query.from = pose * (Vector3(-edge.x if weapon_id == Gear.ITEMS.Greataxe else 0.0, edge.y, 0))
 			query.to = pose * edge
 			hit = space.intersect_ray(query)
 		if hit.is_empty() or not hit.collider.is_in_group("enemies"):

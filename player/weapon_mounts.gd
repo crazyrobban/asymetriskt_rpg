@@ -20,7 +20,9 @@ static func prepare(human, block: float, progress: float, move: int) -> void:
 			human.main_target = Grip.frame(Vector3(0.04, 1.14, -0.41), Vector3(0.38, 0.64, -0.73))
 		Gear.ITEMS.Greataxe:
 			human.spacing = 0.38
-			human.main_target = Grip.frame(Vector3(0.03, 1.12, -0.4), Vector3(0.84, 0.57, -0.36), Vector3(-0.4, 0.7, -0.6))
+			var axe := Grip.frame(Vector3(0.03, 1.12, -0.4), Vector3(0.84, 0.57, -0.36), Vector3(-0.4, 0.7, -0.6))
+			var guard := Grip.frame(Vector3(0.0, 1.52, -0.48), Vector3(1, 0.22, 0), Vector3.FORWARD)
+			human.main_target = Arc.strike(axe.interpolate_with(guard, block), progress, move, true)
 		Gear.ITEMS.Staff:
 			human.main_target = Grip.frame(Vector3(0.43, 1.14, -0.30), Vector3.UP)
 	match human.off_id:

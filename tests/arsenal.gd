@@ -7,6 +7,7 @@ const G := Gear.ITEMS
 const KITS := {
 	G.Sword: 0.962,
 	G.Axe: 0.70,
+	G.Greataxe: 1.216,
 	G.Sword | G.Shield: 0.962,
 	G.Axe | G.Shield: 0.70,
 	G.Mace: 0.816,
@@ -69,6 +70,11 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 		for i in 101:
 			model.animate_motion(0, 0, false, false, i * 0.01, false, move)
 			var pose := human.weapon.global_transform
+			if kit & Gear.HEAVY:
+				var left := rig.get_bone_global_pose(rig.find_bone("LeftHand"))
+				var palm_left := rig.to_global(left * human.grip_offset(-1.0))
+				var haft := pose * (Vector3.DOWN * human.spacing)
+				check(haft.distance_to(palm_left) < 0.006, label + " second grip " + str(i))
 			if human.off_id == G.Shield:
 				check_shield(model, length, label + " frame " + str(i))
 			var tip := pose * (Vector3.UP * length)
