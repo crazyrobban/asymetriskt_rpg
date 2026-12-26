@@ -51,7 +51,7 @@ func run() -> void:
 	check(not is_instance_valid(imp) and is_instance_valid(flesh), "Death cut off the impact")
 	await strike(null, true)
 	# Cancelling a windup must not produce either sound.
-	player.attack.start(true)
+	player.attack.start(Gear.ITEMS.Sword)
 	player.attack.cancel()
 	await strike(null, false, false)
 	AudioServer.remove_bus_effect(0, 0)

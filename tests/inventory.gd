@@ -6,7 +6,7 @@ const Slots := preload("res://characters/slots.gd")
 const Model := preload("res://player/class_model.gd")
 
 const OUTFIT := Gear.ALL & ~Gear.WEAPONS
-const REMAINING := (OUTFIT | Gear.ITEMS.Mace) & ~(Gear.ITEMS.Hat | Gear.ITEMS.Cape)
+const REMAINING := (OUTFIT | Gear.ITEMS.Dagger) & ~(Gear.ITEMS.Hat | Gear.ITEMS.Cape)
 var saves := DirAccess.create_temp("inventory")
 var failed := false
 
@@ -46,11 +46,11 @@ func run() -> void:
 		var button: Button = panel.rows.get_node(item + "/Equip")
 		button.pressed.emit()
 		check(panel.preview.model.human.skeleton.get_node(item).visible, "Preview missing " + item)
-		if item == "Mace" and "--capture" in OS.get_cmdline_user_args():
+		if item in ["Mace", "Dagger"] and "--capture" in OS.get_cmdline_user_args():
 			await process_frame
 			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png("res://docs/screenshots/mace.png")
-	check(panel.player.model.human.equipment == (OUTFIT | Gear.ITEMS.Mace), "Worn gear missing from player")
+			root.get_texture().get_image().save_png("res://docs/screenshots/" + item.to_lower() + ".png")
+	check(panel.player.model.human.equipment == (OUTFIT | Gear.ITEMS.Dagger), "Worn gear missing from player")
 	panel.rows.get_node("Hat/Equip").pressed.emit()
 	check(not panel.player.model.human.skeleton.get_node("Hat").visible, "Unequip did not remove hat")
 	panel.rows.get_node("Hat/Drop").pressed.emit()

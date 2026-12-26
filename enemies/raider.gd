@@ -2,13 +2,84 @@ extends "res://enemies/melee_enemy.gd"
 
 const ClassModel := preload("res://player/class_model.gd")
 
+const HEAD := Vector3(0, 0.755, -0.025)
+var helmet_on := true
+var helmet: Node3D = preload("res://assets/weapons/helm.glb").instantiate()
+var _armor_sound := AudioStreamPlayer3D.new()
 var _recoil := 0.0
 var model := ClassModel.new("Rogue", {}, true)
 
 
 func _ready() -> void:
 	add_child(model)
+	model.torso.add_child(preload("res://assets/weapons/cuirass.glb").instantiate())
+	model.torso.add_child(helmet)
+	helmet.position = HEAD
+	_armor_sound.stream = preload("res://assets/audio/combat/hit_armor.ogg")
+	add_child(_armor_sound)
 	$Mace.reparent(model.right_forearm, false)
+
+
+func head_center() -> Vector3:
+	return model.torso.to_global(HEAD)
+
+
+func touches_head(start: Vector3, end: Vector3) -> bool:
+	var centre := head_center()
+	var nearest := Geometry3D.get_closest_point_to_segment(centre, start, end)
+	# The main capsule extends beyond the visible face. Limit its upper
+	# cap to the head region in torso space, even when rotated onto the floor.
+	var local := model.torso.to_local(nearest)
+	return local.y >= 0.56 and nearest.distance_to(centre) <= 0.36
+
+
+func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEMS.Sword,
+		head := false) -> void:
+	if health <= 0:
+		return
+	if move != Blade.Move.SWEEP and move != Melee.PUNCH:
+		if weapon == Gear.ITEMS.Dagger:
+			if helmet_on or not head:
+				_armor_sound.play()
+				Reaction.flash(self, "ARMORED")
+			else:
+				Reaction.flash(self, "HEAD HIT!")
+				take_damage(45, hit_velocity, 0.6)
+			return
+		if weapon == Gear.ITEMS.Mace and helmet_on and move == Blade.Move.OVERHEAD \
+				and token > 0 and token == window_id and not consumed:
+			consumed = true
+			if state == State.PRONE:
+				indicator.set_process(false)
+				indicator.hide()
+			_knock_off_helmet()
+			take_damage(15, hit_velocity, 2.5)
+			return
+	super.apply_hit(move, token, hit_velocity, weapon, head)
+
+
+func _knock_off_helmet() -> void:
+	helmet_on = false
+	_armor_sound.play()
+	Reaction.flash(self, "HELMET OFF!")
+	# Only the helmet state matters for combat. Debris is cosmetic on each peer.
+	var shell := RigidBody3D.new()
+	shell.name = "FallenHelmet"
+	shell.collision_layer = 0
+	shell.collision_mask = 1
+	var shape := CollisionShape3D.new()
+	var hull := CylinderShape3D.new()
+	hull.radius = 0.22
+	hull.height = 0.4
+	shape.shape = hull
+	shell.add_child(shape)
+	get_parent().add_child(shell)
+	shell.global_transform = helmet.global_transform
+	helmet.reparent(shell)
+	shell.add_collision_exception_with(self)
+	shell.linear_velocity = -global_basis.x * 3.4 + Vector3.UP * 3.2
+	shell.angular_velocity = Vector3(5, 3, 7)
+	get_tree().create_timer(5.0).timeout.connect(shell.queue_free)
 
 
 func _react_to_hit() -> void:

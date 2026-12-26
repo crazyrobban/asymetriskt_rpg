@@ -1,8 +1,8 @@
 extends RefCounted
 ## Stable IDs identify the unique personal starter items in saves and on the wire.
 
-const ITEMS := {"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32, "Sword": 64, "Mace": 128}
-const WEAPONS := 64 | 128
+const ITEMS := {"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32, "Sword": 64, "Mace": 128, "Dagger": 256}
+const WEAPONS := ITEMS.Sword | ITEMS.Mace | ITEMS.Dagger
 const ALL := 63 | WEAPONS
 const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "Hands"}
 
@@ -39,6 +39,10 @@ func _init(character: Dictionary) -> void:
 
 func _valid(value: Variant) -> bool:
 	return (value is float or value is int) and is_finite(value) and absf(value) <= EDGE
+
+
+static func valid_weapon(bit: int) -> bool:
+	return bit in [0, ITEMS.Sword, ITEMS.Mace, ITEMS.Dagger]
 
 
 func toggle(item: String) -> bool:

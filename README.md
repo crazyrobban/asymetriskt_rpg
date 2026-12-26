@@ -16,7 +16,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Explore Valley** fo
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character |
-| **Q** | Sweep the legs with the arming sword |
+| **Q** | Sweep the legs with an equipped weapon |
 | Left mouse button | [Attack with the sword](#sword-attacks) or punch when unarmed |
 | Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and block incoming damage. A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
@@ -49,6 +49,16 @@ Face the enemy, release block and left-click. Wait for the gold bar below your h
 | --- | --- | --- | --- |
 | Punch within 1.5 metres | 20 | 0.40 s | 0.65 s |
 | Sword attack on blade contact | 30 | 0.70 s | 0.88 s |
+
+#### Knock off the raider's helmet
+
+1. Open **I**, equip **Flanged mace**, and close the inventory. In Combat Practice or co-op, face the armored raider at close range.
+2. Press **Q** to sweep its legs, or let a teammate knock it down. Start **W + left-click** while the two-second **PRONE** ring is filling. A connecting mace overhead deals 15 damage and knocks the helmet off once. A standing hit leaves it attached.
+3. Equip **Dagger** or have your teammate approach with one. Use **W + left-click** for a close head strike after the raider stands up. While it is still down, **S + left-click** aims low. A dagger hit on the exposed head deals 45 damage. The helmet blocks dagger hits before removal and the breastplate keeps blocking body hits afterward.
+
+The raider stays unhelmeted until defeated. A new raider starts fully armored. The host shares the armor state and damage, while each machine simulates the falling helmet.
+
+[Flanged mace](docs/screenshots/mace.png) · [Armored raider](docs/screenshots/great-helm.png) · [Helmet knockoff](docs/screenshots/helmet-off.png) · [Dagger](docs/screenshots/dagger.png) · [Blender sources](tools/weapons/README.md)
 
 #### Sword attacks
 
@@ -97,7 +107,7 @@ Godot stores each slot locally under `user://characters/`. Existing characters u
 
 ### Equip weapons and clothing
 
-Press **I** in the test level or Combat Practice. Each character starts with an arming sword, a brown hat, cape, shirt, gloves, pants and shoes in their bag. Use **Equip** or **Unequip** and drag the preview to inspect the fit. Clothing follows your body settings and animations. It has no armor bonuses.
+Press **I** in the test level or Combat Practice. Each character starts with an arming sword, a flanged mace, a dagger, a brown hat, cape, shirt, gloves, pants and shoes in their bag. Equipping one weapon returns the previous one to the bag. Use **Equip** or **Unequip** and drag the preview to inspect the fit. Clothing follows your body settings and animations. It has no armor bonuses.
 
 **Drop** places a labeled pouch on the ground, even for an equipped item. Close the inventory with **I** or **Esc**, walk within two metres and press **E** to collect it. The inventory shows the direction and distance to each drop.
 
@@ -144,9 +154,10 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows and cancelled attacks |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
+| `godot --headless --path . --fixed-fps 60 --script tests/helmet.gd` | Mace knockoff, armored body, exposed head and weapon reach across class and height settings |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Shared critical, guest stab and synchronized Bleed damage |
+| `godot --headless --path . --script tests/party.gd -- 2` | Shared critical, Bleed, respawn, guest helmet removal and host dagger head strike |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |

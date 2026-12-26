@@ -38,7 +38,7 @@ func reset_travel_drops() -> void:
 
 
 func _item_name(item: String) -> String:
-	return {"Sword": "Arming sword", "Mace": "Flanged mace"}.get(item, "Brown " + item.to_lower())
+	return {"Sword": "Arming sword", "Mace": "Flanged mace", "Dagger": "Dagger"}.get(item, "Brown " + item.to_lower())
 
 
 func _add_row(item: String) -> void:

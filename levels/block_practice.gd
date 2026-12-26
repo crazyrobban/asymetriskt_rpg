@@ -75,6 +75,10 @@ func _process(_delta: float) -> void:
 	var controls := "Left click to punch"
 	if player.model.human.weapon.visible:
 		controls = "Q  sweep    ·    Left click + W  overhead / A or D  swing / S  stab"
+	if player.model.human.mace.visible:
+		controls = "Q  sweep    ·    W + left click  overhead / knock off helm"
+	elif player.model.human.dagger.visible:
+		controls = "W + left click  head strike    ·    S + left click  stab"
 	$HUD/Controls.text = controls + "    ·    Hold right mouse to block    ·    R to reset"
 	$HUD/Cooldown.visible = player.attack.progress < 1.0 and player.health > 0
 	$HUD/Cooldown.value = player.attack.progress

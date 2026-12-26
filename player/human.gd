@@ -13,7 +13,11 @@ var _look: Dictionary
 var cloak: Cloak
 var sword: Node3D = Sword.instantiate()
 var mace: Node3D = preload("res://assets/weapons/mace.glb").instantiate()
+var dagger: Node3D = preload("res://assets/weapons/dagger.glb").instantiate()
 var weapon: Node3D = sword
+var weapon_id: int:
+	get:
+		return equipment & Gear.WEAPONS
 var _grip: Vector3
 var _feet: Array[int] = []
 
@@ -27,6 +31,8 @@ func _ready() -> void:
 	skeleton.add_child(sword)
 	mace.name = "Mace"
 	skeleton.add_child(mace)
+	dagger.name = "Dagger"
+	skeleton.add_child(dagger)
 	for side in ["LeftFoot", "RightFoot"]:
 		_feet.append(skeleton.find_bone(side))
 	for part in skeleton.get_children():
@@ -73,7 +79,12 @@ func apply(base_class: String, look: Dictionary) -> void:
 
 func wear(mask: int) -> void:
 	equipment = mask & Gear.ALL
-	weapon = mace if equipment & Gear.ITEMS.Mace else sword
+	if not Gear.valid_weapon(weapon_id):
+		equipment &= ~Gear.WEAPONS
+	match weapon_id:
+		Gear.ITEMS.Mace: weapon = mace
+		Gear.ITEMS.Dagger: weapon = dagger
+		_: weapon = sword
 	for item in Gear.ITEMS:
 		var worn := bool(equipment & Gear.ITEMS[item])
 		skeleton.get_node(item).visible = worn

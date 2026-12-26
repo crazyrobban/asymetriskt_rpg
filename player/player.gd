@@ -1,6 +1,6 @@
 extends CharacterBody3D
 
-signal attack_started(armed: bool, move: int, origin: Vector3)
+signal attack_started(weapon_id: int, move: int, origin: Vector3)
 
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
@@ -54,6 +54,7 @@ func _process(_delta: float) -> void:
 
 
 func _ready() -> void:
+	add_to_group("local_player")
 	# Running the test scene directly in the editor bypasses character selection.
 	var base_class: String = character.get("base_class", "Warrior")
 	attack = Melee.new(base_class, self)
@@ -86,11 +87,11 @@ func _physics_process(delta: float) -> void:
 		if weapon.visible and move == Blade.Move.STAB:
 			for enemy in get_tree().get_nodes_in_group("enemies"):
 				var offset: Vector3 = enemy.global_position - global_position
-				if enemy.opening() and offset.length() <= 2.2 and -orbit.global_basis.z.dot(offset.normalized()) > 0.75:
+				if enemy.state == enemy.State.PRONE and offset.length() <= 2.2 and -orbit.global_basis.z.dot(offset.normalized()) > 0.75:
 					move = Blade.Move.LOW_STAB
 					break
-		attack.start(weapon.visible, move)
-		attack_started.emit(attack.armed, attack.move, position)
+		attack.start(model.human.weapon_id, move)
+		attack_started.emit(model.human.weapon_id, attack.move, position)
 
 	var striking := attack.locks_movement()
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)
@@ -133,5 +134,5 @@ func _physics_process(delta: float) -> void:
 	model.animate_motion(Vector2(motion.x, motion.z).length(), delta, jumping, sneaking,
 			attack.pose_progress(weapon.visible), is_blocking, attack.move, motion)
 	if weapon.visible:
-		attack.strike_with_blade(self, previous, weapon.global_transform, delta)
+		attack.strike_with_weapon(self, previous, weapon.global_transform, delta)
 	orbit.position.y = _orbit_height - lift * 0.55 - 0.18 * model.crouch

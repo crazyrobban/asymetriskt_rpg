@@ -5,8 +5,9 @@ extends CharacterBody3D
 signal strike(result: String)
 signal defeated
 signal bleed_tick_due
-signal contact(move: int, token: int, hit_velocity: Vector3)
+signal contact(move: int, token: int, hit_velocity: Vector3, weapon: int, head: bool)
 
+const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const Reaction := preload("res://enemies/reaction.gd")
@@ -50,19 +51,25 @@ func opening() -> int:
 	return window_id if state == State.PRONE and not consumed and health > 0 else 0
 
 
-func receive_hit(move: int, token: int, hit_velocity: Vector3) -> void:
+func touches_head(_start: Vector3, _end: Vector3) -> bool:
+	return false
+
+
+func receive_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEMS.Sword,
+		head := false) -> void:
 	if move == Blade.Move.SWEEP and state in [State.PRONE, State.RISING]:
 		return
 	# Stabs qualify at contact, unlike overheads which lock in at windup.
 	if Blade.is_stab(move):
 		token = opening()
 	if contact.has_connections():
-		contact.emit(move, token, hit_velocity)
+		contact.emit(move, token, hit_velocity, weapon, head)
 	else:
-		apply_hit(move, token, hit_velocity)
+		apply_hit(move, token, hit_velocity, weapon, head)
 
 
-func apply_hit(move: int, token: int, hit_velocity: Vector3) -> void:
+func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEMS.Sword,
+		_head := false) -> void:
 	if health <= 0:
 		return
 	if move == Blade.Move.SWEEP:
@@ -88,7 +95,7 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3) -> void:
 		if state == State.PRONE:
 			_close_window()
 	take_damage(Blade.DAMAGE * (2 if critical else 1), hit_velocity, Blade.EFFECTIVE_MASS)
-	if health > 0 and Blade.is_stab(move) and token > 0 and token == window_id:
+	if health > 0 and weapon != Gear.ITEMS.Mace and Blade.is_stab(move) and token > 0 and token == window_id:
 		bleed_ticks = BLEED_TICKS
 		_bleed_elapsed = 0.0
 		_bleed_start_frame = Engine.get_physics_frames()
