@@ -53,3 +53,7 @@ Single isolated fantasy RPG inventory icon for use over a dark navy UI. One heav
 ## shield.png
 
 Single isolated fantasy RPG inventory icon for use over a dark navy UI. One rounded medieval heater shield, dark teal painted face with raised gold central diamond sigil, bronze studs, silver steel rim and pointed bottom. Show its face in three-quarter view.  Hand-painted semi-realistic medieval game art. Strong clean silhouette, warm highlights from upper left, subtle gold rim light, deep umber shadows, simplified forms readable at thumbnail scale. Portrait 2:3 canvas, centered with minimal padding. Genuine transparent background. No cropping, shadows on the ground, frame, text, hands, humans or other items.
+
+## staff.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. One tall walnut mage staff, slim wooden shaft with brass end caps and a faceted luminous turquoise crystal held between three gold prongs at its crown. Show the complete weapon on a diagonal from lower left to upper right. Hand-painted semi-realistic medieval game art. Strong clean silhouette, warm highlights from upper left, subtle gold rim light, deep umber shadows, simplified forms readable at thumbnail scale. Portrait 2:3 canvas, centered with minimal padding. Genuine transparent background. No cropping, shadows on the ground, frame, text, hands, humans or other items.
