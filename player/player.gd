@@ -1,7 +1,10 @@
 extends CharacterBody3D
 
 const Slots := preload("res://characters/slots.gd")
+const ClassModel := preload("res://player/class_model.gd")
+
 var character := Slots.active
+var model: ClassModel
 
 @export var walk_speed := 3.4
 @export var sprint_speed := 6.5
@@ -13,6 +16,9 @@ var character := Slots.active
 
 
 func _ready() -> void:
+	# Running the test scene directly in the editor bypasses character selection.
+	model = ClassModel.new(character.get("base_class", "Warrior"))
+	add_child(model)
 	shoulder.add_excluded_object(get_rid())
 
 
@@ -37,6 +43,6 @@ func _physics_process(delta: float) -> void:
 
 	if not direction.is_zero_approx():
 		var heading := atan2(-direction.x, -direction.z)
-		$Knight.rotation.y = lerp_angle($Knight.rotation.y, heading, 1.0 - exp(-16.0 * delta))
+		model.rotation.y = lerp_angle(model.rotation.y, heading, 1.0 - exp(-16.0 * delta))
 	var motion := get_real_velocity()
-	$Knight.animate_stride(Vector2(motion.x, motion.z).length(), delta)
+	model.animate_stride(Vector2(motion.x, motion.z).length(), delta)

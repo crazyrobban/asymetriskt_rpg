@@ -5,6 +5,7 @@ signal started
 signal ended(reason: String)
 signal pose_received(id: int, position: Vector3, heading: float, speed: float)
 
+const Slots := preload("res://characters/slots.gd")
 const Mapping := preload("res://multiplayer/port_mapping.gd")
 const MAX_PLAYERS := 4
 const TIMEOUT := 12.0
@@ -14,14 +15,14 @@ enum State { IDLE, CONNECTING, WAITING, READY, PLAYING }
 var state := State.IDLE
 var hosting := false
 # Only the host adds seats. Insertion order determines spawn positions at launch.
-var players: Dictionary[int, String] = {}
+var players: Dictionary[int, Dictionary] = {}
 var network_status := ""
 var public_address := ""
 var discovering := false
 var addresses: Array[String] = []
 var port := 0
 var _code := ""
-var _nickname := ""
+var _character: Dictionary = {}
 var _pending: Dictionary[int, float] = {}
 var _peer: ENetMultiplayerPeer
 var _mapper: Mapping
@@ -36,7 +37,7 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_disconnected)
 
 
-func host(nickname: String, use_upnp: bool) -> void:
+func host(character: Dictionary, use_upnp: bool) -> void:
 	if state != State.IDLE:
 		return
 	var peer := ENetMultiplayerPeer.new()
@@ -46,7 +47,7 @@ func host(nickname: String, use_upnp: bool) -> void:
 	_peer = peer
 	port = peer.host.get_local_port()
 	hosting = true
-	players[1] = nickname
+	players[1] = {"name": character.name, "base_class": character.base_class}
 	_code = Crypto.new().generate_random_bytes(6).hex_encode()
 	for address in IP.get_local_addresses():
 		if address.is_valid_ip_address() and ":" not in address and not address.begins_with("127."):
@@ -85,7 +86,7 @@ func invite(index: int) -> String:
 	return "%s:%d#%s" % [addresses[index], port, _code]
 
 
-func join(nickname: String, invitation: String) -> void:
+func join(character: Dictionary, invitation: String) -> void:
 	if state != State.IDLE:
 		return
 	var pieces := invitation.strip_edges().replace("#", ":").split(":")
@@ -99,7 +100,7 @@ func join(nickname: String, invitation: String) -> void:
 		ended.emit("Could not connect. Check the invite and try again.")
 		return
 	_peer = peer
-	_nickname = nickname
+	_character = character
 	_code = pieces[2]
 	state = State.CONNECTING
 	_deadline = TIMEOUT
@@ -129,20 +130,19 @@ func _on_connected(id: int) -> void:
 
 func _request_seat() -> void:
 	if state == State.CONNECTING:
-		_register.rpc_id(1, _code, _nickname)
+		_register.rpc_id(1, _code, _character.name, _character.base_class)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _register(code: String, nickname: String) -> void:
+func _register(code: String, nickname: String, base_class: String) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if not hosting or not _pending.erase(sender):
 		return
 	if state == State.PLAYING or players.size() >= MAX_PLAYERS or code != _code \
-			or nickname.length() > 16 or nickname.strip_edges().is_empty() \
-			or nickname != nickname.strip_escapes():
+			or not Slots.valid_name(nickname) or base_class not in Slots.CLASSES:
 		_peer.disconnect_peer(sender)
 		return
-	players[sender] = nickname
+	players[sender] = {"name": nickname, "base_class": base_class}
 	state = State.READY
 	_publish_roster()
 
@@ -223,7 +223,7 @@ func close(reason := "") -> void:
 	state = State.IDLE
 	hosting = false
 	_deadline = 0.0
-	_nickname = ""
+	_character = {}
 	_pending.clear()
 	players.clear()
 	addresses.clear()

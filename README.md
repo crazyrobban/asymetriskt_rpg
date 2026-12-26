@@ -22,9 +22,9 @@ Open **Characters** on the main menu. Solo and co-op also open the picker when y
 2. Select **Review character**. Choose **Edit character** to go back, or **Create character** to save. The name and base class are permanent.
 3. Select an occupied slot to play as that character. Return to **Characters** to switch.
 
-The four slots are local to this computer and user account. Godot stores them under `user://characters/`. The lobby uses the selected name. All three classes currently share the prototype character model and movement.
+The four slots are local to this computer and user account. Godot stores them under `user://characters/`. The lobby uses the selected name. In solo and co-op, the Warrior wears plate armor and a red cape, the Rogue wears a green hood and crossed daggers, and the Mage carries a crystal staff and wears a pointed hat. These placeholder models share movement and collision. The weapons are cosmetic.
 
-[Character creation](docs/screenshots/create-character.png) · [Character slots](docs/screenshots/characters.png)
+[Character creation](docs/screenshots/create-character.png) · [Character slots](docs/screenshots/characters.png) · [Class models from behind](docs/screenshots/classes-back.png) · [Front view](docs/screenshots/classes-front.png)
 
 ### Play together (2–4 players)
 
@@ -32,7 +32,7 @@ The four slots are local to this computer and user account. Godot stores them un
 2. The host chooses **Host** and selects **Create lobby**. Leave **Automatic port forwarding (UPnP)** enabled for internet play.
 3. Wait for the **Internet** address, then select **Copy invite**. Send the same invite privately to up to three guests. For the same network choose **Local**, or choose **This PC** for multiple instances on one computer.
 4. Each guest selects **Join**, pastes the full invite, and selects **Join lobby**.
-5. Once everyone appears in the roster, the host selects **Start test level**. You can start with one, two, or three guests. Each player controls one knight and camera.
+5. Once everyone appears in the roster, the host selects **Start test level**. You can start with one, two, or three guests. Each player controls one character and camera.
 
 New players can join only in the lobby. If a guest leaves during play, the others keep playing. If the last guest leaves, the host returns to the waiting lobby. Closing the host session disconnects all guests.
 
@@ -60,10 +60,10 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | --- | --- |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |
-| `godot --headless --path . --script tests/party.gd -- 3` | Three players, separate cameras, movement and a guest leaving mid-game |
+| `godot --headless --path . --script tests/party.gd -- 3` | Three players, class models, separate cameras, movement and a guest leaving mid-game |
 | `godot --headless --path . --script tests/party.gd` | Four players, the same gameplay checks, and refusal of a fifth connection |
 
-To try a mechanic directly, open `levels/test_level.tscn` and press **F6**. The reusable controller and camera are in `player/player.tscn`.
+To try a mechanic directly as a Warrior, open `levels/test_level.tscn` and press **F6**. Models load at runtime. Use **F5** and select a character to try another class. The reusable controller and camera are in `player/player.tscn`.
 
 Discuss game design on the [idea board (in Swedish)](IDEAS.md), claim work on the [task board](TASKS.md), and see the [contributor guide](AGENTS.md) for repository conventions.
 

@@ -59,7 +59,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-29 | Ranged weapons (bows and crossbows) | Unclaimed | Open | 18 | The player can aim and fire both a bow and a crossbow. Verify that arrows and bolts damage enemies they hit and stop at solid obstacles. |
 | RPG-34 | Leveling and XP | Unclaimed | Open | 24 | Characters earn XP and level up when they reach each XP threshold. Verify that each character retains its own level and XP after switching slots and restarting the game. |
 | RPG-35 | Perk tree | Unclaimed | Open | 34 | The perk tree shows which perks the character can unlock based on level and XP. Choosing a subclass adds its perks to the tree while keeping all base class perks available to unlock. |
-| RPG-36 | Add placeholder Rogue and Mage models | Robert | In progress | 24 | Warrior, Rogue and Mage are easy to tell apart from behind. Verify the selected model at rest and in motion, both locally and on other players’ screens. |
+| RPG-36 | Add placeholder Rogue and Mage models | Robert | Done | 24 | Warrior, Rogue and Mage are easy to tell apart from behind. Verify the selected model at rest and in motion, both locally and on other players’ screens. |
 
 ## 5. Game systems
 
