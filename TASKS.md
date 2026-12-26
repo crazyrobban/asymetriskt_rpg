@@ -86,6 +86,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-37 | Escape menu | Robert | ![Done] | 03 | Press Esc during gameplay to fade the background darker, show Resume and Quit, and release the mouse cursor. Menu clicks must not trigger gameplay actions. Resume or Esc fades the scene back in and recaptures the mouse. Quit returns to the main menu with the cursor free. |
 | RPG-42 | Restore main menu layout at startup | Robert | ![Done] | 03 | Only the menu actions appear at startup. Controls opens separately and the character picker covers the full screen. |
 | RPG-43 | Cloth simulation for cloaks | Robert | In progress | 14 | An equipped cloak swings as the player runs and turns, then settles when they stop. Check that it stays attached at the shoulders and clears the legs across character sizes. |
+| RPG-54 | Gore, dismemberment and blood effects | Unclaimed | Open | 25 | Damaging hits can produce blood at the point of impact, and appropriate strikes can sever a limb. Verify that misses trigger neither effect and all co-op players see the same dismemberment. |
 
 ## Blockers and playtest notes
 
