@@ -1,8 +1,10 @@
 extends SceneTree
 ## Starts a second, local Godot process. No router mapping is requested.
 
+const Slots := preload("res://characters/slots.gd")
 const Session := preload("res://multiplayer/session.gd")
 
+var saves := DirAccess.create_temp("lobby")
 var lobby: Node
 var session: Session
 var child := -1
@@ -21,13 +23,22 @@ func fail(message: String) -> void:
 
 
 func run() -> void:
+	var args := OS.get_cmdline_user_args()
+	Slots.directory = saves.get_current_dir()
+	var nickname := "Robert" if args.is_empty() else "Paul"
+	if Slots.create(0, nickname, "Warrior" if args.is_empty() else "Mage") != OK:
+		fail("Could not create test character")
+		return
 	change_scene_to_file("res://menu/main_menu.tscn")
 	await scene_changed
 	current_scene.get_node("Actions/Lobby").pressed.emit()
 	await scene_changed
 	lobby = current_scene
 	session = lobby.session
-	var args := OS.get_cmdline_user_args()
+	var identity := lobby.get_node("%Nickname")
+	if not identity is Label or not identity.text.contains(nickname) or not identity.text.contains(Slots.active.base_class):
+		fail("Lobby should show the selected character with a locked name and class")
+		return
 	if args.is_empty():
 		await test_host()
 	else:
@@ -35,7 +46,6 @@ func run() -> void:
 
 
 func test_host() -> void:
-	lobby.get_node("%Nickname").text = "Robert"
 	lobby.get_node("%Automatic").button_pressed = false
 	lobby.get_node("%Action").pressed.emit()
 	session.launch()
@@ -77,7 +87,6 @@ func test_host() -> void:
 
 func test_guest(invite: String) -> void:
 	lobby.get_node("%Join").button_pressed = true
-	lobby.get_node("%Nickname").text = "Paul"
 	lobby.get_node("%Invite").text = "invalid"
 	lobby.get_node("%Action").pressed.emit()
 	if session.state != Session.State.IDLE:

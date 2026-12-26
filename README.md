@@ -14,12 +14,24 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** t
 | Mouse | Orbit the character |
 | Esc | Close controls, leave a session, or return to the menu |
 
+### Create or select a character
+
+Open **Characters** on the main menu. Solo and co-op also open the picker when you have no active character.
+
+1. Choose one of four empty slots. Enter a name of 1–16 characters and select **Warrior**, **Rogue**, or **Mage**.
+2. Select **Review character**. Choose **Edit character** to go back, or **Create character** to save. The name and base class are permanent.
+3. Select an occupied slot to play as that character. Return to **Characters** to switch.
+
+The four slots are local to this computer and user account. Godot stores them under `user://characters/`. The lobby uses the selected name. All three classes currently share the prototype character model and movement.
+
+[Character creation](docs/screenshots/create-character.png) · [Character slots](docs/screenshots/characters.png)
+
 ### Play together (2–4 players)
 
-1. All players open **Co-op Lobby** on the same game version.
-2. The host chooses **Host**, enters a name, and selects **Create lobby**. Leave **Automatic port forwarding (UPnP)** enabled for internet play.
+1. All players open **Co-op Lobby** on the same game version. Choose a character if prompted.
+2. The host chooses **Host** and selects **Create lobby**. Leave **Automatic port forwarding (UPnP)** enabled for internet play.
 3. Wait for the **Internet** address, then select **Copy invite**. Send the same invite privately to up to three guests. For the same network choose **Local**, or choose **This PC** for multiple instances on one computer.
-4. Each guest selects **Join**, enters a name, pastes the full invite, and selects **Join lobby**.
+4. Each guest selects **Join**, pastes the full invite, and selects **Join lobby**.
 5. Once everyone appears in the roster, the host selects **Start test level**. You can start with one, two, or three guests. Each player controls one knight and camera.
 
 New players can join only in the lobby. If a guest leaves during play, the others keep playing. If the last guest leaves, the host returns to the waiting lobby. Closing the host session disconnects all guests.
@@ -42,10 +54,11 @@ godot --path .
 
 Run `godot --headless --path . --fixed-fps 60 --script tests/smoke.gd` to check menu navigation, movement, camera-relative steering, and respawning. Omit `--headless` to exercise mouse orbit as well.
 
-These local tests start separate Godot processes without requesting a router mapping.
+These local tests use temporary character saves and separate Godot processes. Multiplayer tests run without requesting a router mapping.
 
 | Command | Checks |
 | --- | --- |
+| `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |
 | `godot --headless --path . --script tests/party.gd -- 3` | Three players, separate cameras, movement and a guest leaving mid-game |
 | `godot --headless --path . --script tests/party.gd` | Four players, the same gameplay checks, and refusal of a fifth connection |

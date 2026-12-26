@@ -91,13 +91,13 @@ button_group = SubResource("Modes")
 text = "Join"
 
 [node name="NameLabel" type="Label" parent="Screen/Body/Setup"]
-text = "Character name"
+text = "Active character"
 
-[node name="Nickname" type="LineEdit" parent="Screen/Body/Setup"]
+[node name="Nickname" type="Label" parent="Screen/Body/Setup"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)
-placeholder_text = "Enter a name"
-max_length = 16
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.94, 0.79, 0.55, 1)
 
 [node name="Automatic" type="CheckBox" parent="Screen/Body/Setup"]
 unique_name_in_owner = true

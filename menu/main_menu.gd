@@ -1,17 +1,58 @@
 extends Control
 
+const Slots := preload("res://characters/slots.gd")
+const LOBBY := "res://multiplayer/lobby.tscn"
 const LEVEL := "res://levels/test_level.tscn"
+
+var destination := ""
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	$Actions/Play.pressed.connect(func(): get_tree().change_scene_to_file(LEVEL))
-	$Actions/Lobby.pressed.connect(func(): get_tree().change_scene_to_file("res://multiplayer/lobby.tscn"))
+	$Actions/Play.pressed.connect(_choose.bind(LEVEL))
+	$Actions/Lobby.pressed.connect(_choose.bind(LOBBY))
+	$Actions/Characters.pressed.connect(_choose.bind(""))
+	$Picker.selected.connect(_selected)
+	$Picker.cancelled.connect(_close_picker)
+	_show_active()
 	$Actions/Controls.pressed.connect(_show_help.bind(true))
 	$Actions/Quit.pressed.connect(get_tree().quit)
 	$Help/Back.pressed.connect(_show_help.bind(false))
 	$Actions/Play.grab_focus()
 	$Header.draw.connect(_draw_divider)
+
+
+func _show_active() -> void:
+	$Active.add_theme_font_override("font", ThemeDB.fallback_font)
+	if not Slots.active.is_empty():
+		$Active.text = "%s    ·    %s" % [Slots.active.name, Slots.active.base_class]
+
+
+func _choose(scene: String) -> void:
+	destination = scene
+	if not scene.is_empty() and not Slots.active.is_empty():
+		_selected()
+		return
+	$Actions.hide()
+	$Header.hide()
+	$Active.hide()
+	$Picker.open()
+
+
+func _selected() -> void:
+	if destination.is_empty():
+		_close_picker()
+	else:
+		get_tree().change_scene_to_file(destination)
+
+
+func _close_picker() -> void:
+	$Picker.hide()
+	$Header.show()
+	$Active.show()
+	$Actions.show()
+	_show_active()
+	$Actions/Play.grab_focus()
 
 
 func _show_help(enabled: bool) -> void:
@@ -24,8 +65,11 @@ func _show_help(enabled: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if $Help.visible and event.is_action_pressed("ui_cancel"):
-		_show_help(false)
+	if event.is_action_pressed("ui_cancel"):
+		if $Picker.visible:
+			$Picker.go_back()
+		elif $Help.visible:
+			_show_help(false)
 
 
 func _draw_divider() -> void:

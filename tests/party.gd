@@ -1,9 +1,11 @@
 extends SceneTree
 ## Real loopback peers. Run with -- 3 for a smaller party.
 
+const Slots := preload("res://characters/slots.gd")
 const Session := preload("res://multiplayer/session.gd")
 const NAMES := ["Robert", "Paul", "Astrid", "Björn"]
 
+var saves := DirAccess.create_temp("party")
 var lobby: Node
 var session: Session
 var children: Array[int] = []
@@ -24,11 +26,17 @@ func fail(message: String) -> void:
 
 
 func run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var nickname: String = args[1] if args.size() == 3 else NAMES[0]
+	Slots.directory = saves.get_current_dir()
+	if Slots.create(0, nickname, "Warrior") != OK:
+		push_error("Could not create test character")
+		quit(1)
+		return
 	change_scene_to_file("res://multiplayer/lobby.tscn")
 	await scene_changed
 	lobby = current_scene
 	session = lobby.session
-	var args := OS.get_cmdline_user_args()
 	if args.size():
 		count = args[0].to_int()
 	if args.size() == 3:
@@ -49,7 +57,6 @@ func spawn_guest(nickname: String) -> int:
 
 
 func host() -> void:
-	lobby.get_node("%Nickname").text = NAMES[0]
 	lobby.get_node("%Automatic").button_pressed = false
 	lobby.get_node("%Action").pressed.emit()
 	for i in range(1, count):
@@ -85,7 +92,9 @@ func host() -> void:
 
 
 func guest(nickname: String, invite: String) -> void:
-	session.join(nickname, invite)
+	lobby.get_node("%Join").button_pressed = true
+	lobby.get_node("%Invite").text = invite
+	lobby.get_node("%Action").pressed.emit()
 	while session.state == Session.State.CONNECTING:
 		await process_frame
 	if nickname == "Overflow":

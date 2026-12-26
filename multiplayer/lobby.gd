@@ -1,5 +1,6 @@
 extends Node
 
+const Slots := preload("res://characters/slots.gd")
 const Session := preload("res://multiplayer/session.gd")
 const Companion := preload("res://multiplayer/companion.gd")
 const SPAWNS := [
@@ -31,14 +32,10 @@ func _ready() -> void:
 	%Copy.pressed.connect(_copy)
 	%Address.item_selected.connect(func(_index): %Copy.text = "Copy invite")
 	%Invite.text_submitted.connect(func(_text): _submit())
-	%Nickname.text_submitted.connect(func(_text):
-		if %Join.button_pressed and %Invite.text.is_empty():
-			%Invite.grab_focus()
-		else:
-			_submit()
-	)
 	_set_mode(false)
-	%Nickname.grab_focus()
+	if not Slots.active.is_empty():
+		%Nickname.text = "%s    ·    %s" % [Slots.active.name, Slots.active.base_class]
+	%Host.grab_focus()
 
 
 func _set_mode(joining: bool) -> void:
@@ -59,10 +56,9 @@ func _submit() -> void:
 		return
 	if session.state != Session.State.IDLE:
 		return
-	var nickname: String = %Nickname.text.strip_edges().strip_escapes()
+	var nickname: String = Slots.active.get("name", "")
 	if nickname.is_empty():
-		%Status.text = "Enter a character name first."
-		%Nickname.grab_focus()
+		%Status.text = "Choose a character from the main menu first."
 	elif %Join.button_pressed:
 		session.join(nickname, %Invite.text)
 	else:

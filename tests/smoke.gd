@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Slots := preload("res://characters/slots.gd")
+var saves := DirAccess.create_temp("smoke")
 var failed := false
 
 
@@ -24,6 +26,7 @@ func tap(key: Key) -> void:
 
 
 func run() -> void:
+	Slots.directory = saves.get_current_dir()
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	await scene_changed
 	# Let the menu container lay out its keyboard focus neighbours.
@@ -33,12 +36,27 @@ func run() -> void:
 	check(menu.get_node("Actions/Play").has_focus(), "Play should have initial focus")
 	await tap(KEY_DOWN)
 	await tap(KEY_DOWN)
+	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
 	check(menu.get_node("Help").visible, "Controls should open from the keyboard")
 	await tap(KEY_ESCAPE)
 	check(menu.get_node("Actions").visible, "Escape should close controls")
 	await tap(KEY_UP)
 	await tap(KEY_UP)
+	await tap(KEY_UP)
+	await tap(KEY_ENTER)
+	var picker := menu.get_node("Picker")
+	check(picker.visible, "Play should prompt for a character")
+	await tap(KEY_ENTER)
+	picker.get_node("Name").text = "Astrid"
+	await tap(KEY_ENTER)
+	await tap(KEY_RIGHT)
+	await tap(KEY_ENTER)
+	check(not picker.get_node("Continue").disabled, "Choosing Rogue should enable review")
+	await tap(KEY_DOWN)
+	await tap(KEY_ENTER)
+	check(picker.get_node("Preview").visible, "Review must precede permanent creation")
+	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
 	for i in 10:
 		await physics_frame
@@ -48,6 +66,8 @@ func run() -> void:
 		return
 
 	var player: CharacterBody3D = current_scene.get_node("Player")
+	check(player.character.get("name") == "Astrid" and player.character.get("base_class") == "Rogue",
+		"Solo character should match selection")
 	check(player.is_on_floor(), "Player should stand on the plane")
 	check(root.get_camera_3d() != null, "Player camera should be active")
 	Input.action_press("move_forward")
@@ -70,6 +90,8 @@ func run() -> void:
 	if DisplayServer.get_name() == "headless":
 		orbit.rotation.y = -PI / 2.0
 	else:
+		# Ignore any physical mouse movement since the window captured the pointer.
+		orbit.rotation.y = 0.0
 		var motion := InputEventMouseMotion.new()
 		motion.screen_relative = Vector2(PI / (2.0 * player.sensitivity), 0)
 		root.push_input(motion)
