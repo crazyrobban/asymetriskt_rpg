@@ -6,9 +6,12 @@ const ClassModel := preload("res://player/class_model.gd")
 var character := Slots.active
 var model: ClassModel
 var jumping := false
+var sneaking := false
+var _sneak_enabled := false
 var _takeoff_y := 0.0
 
 @export var walk_speed := 3.4
+@export var sneak_speed := 1.65
 @export var sprint_speed := 6.5
 @export var jump_speed := 5.0
 @export var acceleration := 24.0
@@ -34,9 +37,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if Input.is_action_just_pressed("sneak"):
+		_sneak_enabled = not _sneak_enabled
 	var axis := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)
 	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	if _sneak_enabled:
+		speed = sneak_speed
 	var horizontal := Vector3(velocity.x, 0, velocity.z).move_toward(
 		direction * speed, acceleration * delta)
 	velocity.x = horizontal.x
@@ -50,12 +57,15 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor():
 		jumping = false
+	# Keep the toggle through jumps, but only grant stealth on the ground.
+	sneaking = _sneak_enabled and is_on_floor()
+	$SneakIndicator.visible = sneaking
 	# Let the Rogue rise in frame instead of locking the camera to the jump.
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0
-	orbit.position.y = _orbit_height - lift * 0.55
 
 	if not direction.is_zero_approx():
 		var heading := atan2(-direction.x, -direction.z)
 		model.rotation.y = lerp_angle(model.rotation.y, heading, 1.0 - exp(-16.0 * delta))
 	var motion := get_real_velocity()
-	model.animate_motion(Vector2(motion.x, motion.z).length(), delta, jumping)
+	model.animate_motion(Vector2(motion.x, motion.z).length(), delta, jumping, sneaking)
+	orbit.position.y = _orbit_height - lift * 0.55 - 0.18 * model.crouch

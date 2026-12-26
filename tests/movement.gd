@@ -1,6 +1,7 @@
 extends SceneTree
 ## Exercise the physical key bindings in the test level with isolated character saves.
 
+const Detection := preload("res://enemies/detection.gd")
 const Slots := preload("res://characters/slots.gd")
 var saves := DirAccess.create_temp("movement")
 var failed := false
@@ -42,8 +43,9 @@ func run() -> void:
 		await scene_changed
 		await frames(5)
 		await check_jump(current_scene.player, role == "Rogue")
+		await check_sneak(current_scene.player, role == "Rogue")
 	if not failed:
-		print("PASS: Space, Rogue jump pose, landing and class restrictions")
+		print("PASS: Rogue-only jumps, landing, C toggle, sneak poses, speed and detection range for all classes")
 	quit(1 if failed else 0)
 
 
@@ -71,3 +73,46 @@ func check_jump(player: CharacterBody3D, rogue: bool) -> void:
 	key(KEY_SPACE, false)
 	check(player.jumping, "Rogue should jump again after landing")
 	await frames(75)
+
+
+func check_sneak(player: CharacterBody3D, rogue: bool) -> void:
+	var observer := Detection.new()
+	current_scene.add_child(observer)
+	observer.position = Vector3(0, 0, -8)
+	observer.sight_range = 10.0
+	check(observer.in_detection_range(player), "Observer should detect a standing player")
+	key(KEY_C, true)
+	await frames(24)
+	key(KEY_C, false)
+	await frames(3)
+	check(player.sneaking and player.get_node("SneakIndicator").visible, "C should toggle sneak")
+	check(player.model.position.y < -0.2 and player.model.torso.rotation.x < -0.4,
+		"Sneak must visibly lower the body at rest")
+	check(not observer.in_detection_range(player), "Crouching should reduce detection range")
+	if rogue:
+		key(KEY_SPACE, true)
+		await frames(12)
+		key(KEY_SPACE, false)
+		check(player.jumping and not player.sneaking, "Stealth should pause while jumping")
+		await frames(70)
+		check(player.sneaking and player.is_on_floor(), "Landing should restore sneak")
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	await frames(24)
+	var knee: float = player.model.left_thigh.rotation.x
+	await frames(15)
+	check(absf(knee - player.model.left_thigh.rotation.x) > 0.02, "Sneak steps should animate")
+	check(player.velocity.length() < player.walk_speed and player.velocity.length() > 0.0,
+		"Sprint must not override sneak")
+	check(not observer.in_detection_range(player), "Distant sneaking player should stay hidden")
+	await frames(88)
+	check(observer.in_detection_range(player), "Nearby sneaking player should be detectable")
+	Input.action_release("sprint")
+	key(KEY_C, true)
+	await frames(2)
+	key(KEY_C, false)
+	await frames(18)
+	check(not player.sneaking and not player.get_node("SneakIndicator").visible, "C should exit sneak")
+	check(is_zero_approx(player.model.crouch) and is_equal_approx(player.velocity.length(), player.walk_speed),
+		"Leaving sneak should restore walking")
+	Input.action_release("move_forward")

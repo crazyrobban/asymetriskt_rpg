@@ -55,7 +55,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-25 | Attacking | Unclaimed | Open | 18 | The player can strike an enemy in melee range. A hit deals damage once per strike, and a miss deals none. |
 | RPG-26 | Blocking | Paul | In progress | 18 | Blocking reduces or prevents damage from an incoming attack. Releasing the block restores normal damage from the same attack. |
 | RPG-27 | Jumping (Rogue only) | Robert | Done | 06, 24 | A Rogue can jump from the ground, land, and jump again. Verify that the same input cannot make a Warrior or Mage jump. |
-| RPG-28 | Sneaking | Robert | In progress | 06, 18 | The player can enter and leave sneak mode. On the same approach, the player can get closer to an enemy before detection while sneaking than while walking. |
+| RPG-28 | Sneaking | Robert | Done | 06, 18 | The player can enter and leave sneak mode. On the same approach, the player can get closer to an enemy before detection while sneaking than while walking. |
 | RPG-29 | Ranged weapons (bows and crossbows) | Unclaimed | Open | 18 | The player can aim and fire both a bow and a crossbow. Verify that arrows and bolts damage enemies they hit and stop at solid obstacles. |
 | RPG-34 | Leveling and XP | Unclaimed | Open | 24 | Characters earn XP and level up when they reach each XP threshold. Verify that each character retains its own level and XP after switching slots and restarting the game. |
 | RPG-35 | Perk tree | Unclaimed | Open | 34 | The perk tree shows which perks the character can unlock based on level and XP. Choosing a subclass adds its perks to the tree while keeping all base class perks available to unlock. |
@@ -71,6 +71,8 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-33 | HUD Interface | Unclaimed | Open | 24 | The in-game HUD shows the active character’s name and class. Verify that switching characters updates the HUD and that each co-op player sees their own details. |
 
 ## Blockers and playtest notes
+
+**RPG-28** — All three classes passed the C-toggle and co-op pose checks. A test observer using `enemies/detection.gd` detects sneaking players at half the normal range. When RPG-18 adds enemies, use the same range check and repeat the approach test in game.
 
 **RPG-08** — Local parties of two, three, and four passed host-controlled start and movement checks on the test plane. A fifth connection was refused. Remaining players continued after a guest left. UPnP mapping and removal succeeded on the host router. Test an internet invite from a second network and repeat the spawn check in the courtyard once RPG-05 is ready.
 
