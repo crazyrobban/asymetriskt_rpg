@@ -33,6 +33,35 @@ Varje vapentyp får en egen stridsställning och en egen uppsättning rörelser 
 | Stavar | Stav (*staff*) |
 | Dolkar | En dolk (*dagger*) och dubbla dolkar (*dual daggers*) |
 
+### Riktningsstyrda attacker
+
+Rörelseriktningen när spelaren trycker på vänster musknapp avgör vilken attack som börjar. Spelaren kan sedan byta riktning utan att det pågående slaget ändras.
+
+| Styrning | Attack |
+| --- | --- |
+| Vänsterklick utan rörelse | Snabb grundattack |
+| W + vänsterklick | Slag eller hugg uppifrån |
+| A + vänsterklick | Svep åt vänster |
+| D + vänsterklick | Svep åt höger |
+| S + vänsterklick | Stick framåt medan spelaren backar |
+| Skift + W + vänsterklick | Anfall i full fart |
+
+Håll in vänster musknapp för att ladda attacken. Höger musknapp används för att blockera och Q för en specialförmåga.
+
+Vapnets bana avgör vad attacken träffar. Ett brett svep kan träffa flera fiender, medan ett stick kan nå en lucka i rustningen. Samma rörelse kan se olika ut beroende på vapnet. Med W och vänsterklick slår krigaren nedåt med en stridsklubba, medan en spelare med två dolkar stöter båda dolkarna nedåt.
+
+### Samspel i strid med stridsklubba och dolk
+
+En specialförmåga kan ge en medspelare ett kort tillfälle att utföra en reaktiv attack. Med rätt vapen och position kan medspelaren utnyttja öppningen med en vanlig riktningsstyrd attack.
+
+Tänk er två spelare som möter en riddare i tung plåtrustning. Dolken rår varken på hjälmen eller bröstplåten.
+
+1. **Fäll riddaren.** Spelaren med dolken trycker på Q och sveper undan benen på riddaren. Riddaren blir liggande (*prone*) i exempelvis tre sekunder.
+2. **Slå av hjälmen.** Så länge riddaren ligger ner får hjälmen ett gyllene sken på krigarens skärm när krigaren är nära nog att träffa. Med W och vänsterklick slår krigaren uppifrån med stridsklubban. Träffar slaget huvudet flyger hjälmen av.
+3. **Träffa det oskyddade huvudet.** Spelaren med dolken kan nu göra stor skada med ett välriktat stick i huvudet. Ett stick mot bröstplåten gör fortfarande ingen skada.
+
+Varje rustningsdel skyddar sin egen kroppsdel. När riddaren reser sig är huvudet fortfarande oskyddat, så spelarna kan dra nytta av samarbetet under resten av striden.
+
 ### Magikern som glaskanon
 
 Magikern ska vara en glaskanon av rang. Magin gör enorm skada och skapar kaos runt magikern, men magikern själv tål väldigt lite. Den som vill kunna ta fler smällar kan välja underklassen *Battle Mage*.
