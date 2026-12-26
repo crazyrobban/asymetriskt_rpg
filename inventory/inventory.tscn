@@ -80,7 +80,7 @@ offset_left = 632.0
 offset_top = 117.0
 offset_right = 1216.0
 offset_bottom = 575.0
-theme_override_constants/separation = 6
+theme_override_constants/separation = 3
 
 [node name="Hint" type="Label" parent="Screen"]
 offset_left = 632.0

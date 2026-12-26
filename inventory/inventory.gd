@@ -38,13 +38,13 @@ func reset_travel_drops() -> void:
 
 
 func _item_name(item: String) -> String:
-	return "Arming sword" if item == "Sword" else "Brown " + item.to_lower()
+	return {"Sword": "Arming sword", "Mace": "Flanged mace", "Dagger": "Dagger"}.get(item, "Brown " + item.to_lower())
 
 
 func _add_row(item: String) -> void:
 	var row := HBoxContainer.new()
 	row.name = item
-	row.custom_minimum_size.y = 60
+	row.custom_minimum_size.y = 46
 	row.add_theme_constant_override("separation", 14)
 	rows.add_child(row)
 	var icon := TextureRect.new()
@@ -53,22 +53,23 @@ func _add_row(item: String) -> void:
 	texture.region = Rect2(row.get_index() * 64, 0, 64, 64)
 	icon.texture = texture
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.custom_minimum_size = Vector2(60, 60)
+	icon.custom_minimum_size = Vector2(46, 46)
 	icon.name = "Icon"
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	row.add_child(icon)
 	var details := VBoxContainer.new()
 	details.name = "Details"
+	details.add_theme_constant_override("separation", 0)
 	details.alignment = BoxContainer.ALIGNMENT_CENTER
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(details)
 	var title := Label.new()
 	title.text = _item_name(item)
-	title.add_theme_font_size_override("font_size", 21)
+	title.add_theme_font_size_override("font_size", 18)
 	details.add_child(title)
 	var status := Label.new()
 	status.name = "Status"
-	status.add_theme_font_size_override("font_size", 15)
+	status.add_theme_font_size_override("font_size", 14)
 	details.add_child(status)
 	for action in ["Equip", "Drop"]:
 		var button := Button.new()
@@ -82,13 +83,13 @@ func _add_row(item: String) -> void:
 
 
 func _refresh() -> void:
-	if player.model.human.sword.visible != bool(gear.worn & Gear.ITEMS.Sword):
+	if (player.model.human.equipment & Gear.WEAPONS) != (gear.worn & Gear.WEAPONS):
 		player.attack.cancel()
 	player.model.human.wear(gear.worn)
 	if preview.model:
 		preview.model.human.wear(gear.worn)
 		preview.model.animate_motion(0.0, 0.0, false, false)
-		preview.camera.fov = 36.0 if preview.model.human.sword.visible else 30.0
+		preview.camera.fov = 36.0 if preview.model.human.weapon.visible else 30.0
 	var equipped := 0
 	for item in Gear.ITEMS:
 		var row := rows.get_node(item)

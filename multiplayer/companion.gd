@@ -31,9 +31,9 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	add_child(_tag)
 
 
-func start_attack(armed: bool, move: int, origin: Vector3) -> void:
-	attack.start(armed, move)
-	if armed:
+func start_attack(weapon_id: int, move: int, origin: Vector3) -> void:
+	attack.start(weapon_id, move)
+	if weapon_id != 0:
 		# Stop at the sender's position instead of easing through the windup.
 		position = origin
 		_target = origin
@@ -54,7 +54,7 @@ func update_target(destination: Vector3, heading: float, speed: float,
 	is_blocking = blocking
 	if equipment != model.human.equipment:
 		model.human.wear(equipment)
-		if model.human.sword.visible != attack.armed:
+		if model.human.weapon_id != attack.weapon_id:
 			attack.cancel()
 
 
@@ -68,5 +68,5 @@ func _physics_process(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, _heading, blend)
 	attack.advance(delta)
 	model.animate_motion(_speed, delta, jumping, sneaking,
-			attack.pose_progress(model.human.sword.visible), is_blocking, attack.move, motion)
+			attack.pose_progress(model.human.weapon.visible), is_blocking, attack.move, motion)
 	_tag.position.y = _tag_height - 0.38 * model.crouch
