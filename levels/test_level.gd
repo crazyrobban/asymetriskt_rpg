@@ -7,7 +7,6 @@ extends Node3D
 
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	escape_menu.controls_enabled.connect(player.set_controls_enabled)
 	if self == get_tree().current_scene:
 		escape_menu.quit_requested.connect(_quit_to_menu)

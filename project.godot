@@ -17,6 +17,7 @@ Preferences="*res://menu/settings/preferences.gd"
 display_server/driver.linuxbsd="wayland"
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/size/mode.editor_hint=2
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 
