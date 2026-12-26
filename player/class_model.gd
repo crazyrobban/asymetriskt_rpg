@@ -158,6 +158,7 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 				human.cloak.reset()
 			else:
 				human.cloak.advance(delta, speed, (0.04 - position.y) / human.scale.y)
+		human.fit_weapon(crouch)
 
 
 func _animate_guard(blocking: bool, attack_progress: float, delta: float) -> float:

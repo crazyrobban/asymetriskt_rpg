@@ -110,6 +110,23 @@ func reset() -> void:
 	_fabric.set_shader_parameter("points", points)
 
 
+func back_mount(socket: Vector3, angle: float) -> Transform3D:
+	# Tilt a rigid support plane with the drape, pivoting at mid-back.
+	# Work in metres so character proportions never stretch the weapon.
+	var size := _rig.global_basis.get_scale()
+	var span := (points[COLS / 2] - points[COUNT - 1 - COLS / 2]) * size
+	var pitch := clampf(atan2(-span.z, span.y), 0.0, 0.85)
+	var tilt := Basis(Vector3.RIGHT, -pitch)
+	var pivot := Vector3.UP * 1.16 * size.y
+	var depth := 0.0
+	for point in points:
+		depth = maxf(depth, tilt.z.dot(point * size - pivot))
+	# Allow 72 mm for the deepest fitting and 18 mm for the shader folds.
+	var offset := tilt * Vector3(socket.x * size.x, socket.y * size.y - pivot.y, depth + 0.095)
+	return _rig.global_transform.orthonormalized() * Transform3D(
+			tilt * Basis(Vector3.BACK, angle), pivot + offset)
+
+
 func advance(delta: float, speed: float, floor_y: float) -> void:
 	var frame := _rig.global_transform
 	# Respawns, remote corrections and long stalls should not fling the cloth.
