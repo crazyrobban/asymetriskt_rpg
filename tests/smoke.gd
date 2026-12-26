@@ -32,10 +32,12 @@ func run() -> void:
 	var menu := current_scene
 	check(menu.get_node("Actions/Play").has_focus(), "Play should have initial focus")
 	await tap(KEY_DOWN)
+	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
 	check(menu.get_node("Help").visible, "Controls should open from the keyboard")
 	await tap(KEY_ESCAPE)
 	check(menu.get_node("Actions").visible, "Escape should close controls")
+	await tap(KEY_UP)
 	await tap(KEY_UP)
 	await tap(KEY_ENTER)
 	for i in 10:

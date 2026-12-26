@@ -4,7 +4,7 @@ Robert and Paul are building a 3D medieval co-op RPG in Godot. Each player explo
 
 ## Run the prototype
 
-Open `project.godot` in Godot 4.8 and press **F5**. Choose **Enter Test Level** to load the single-player sandbox. The only terrain is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at the centre.
+Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** to play alone or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
 
 | Input | Action |
 | --- | --- |
@@ -12,7 +12,21 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Enter Test Level** 
 | W A S D | Move relative to the camera |
 | Shift | Hold to sprint |
 | Mouse | Orbit the character |
-| Esc | Close controls or return to the menu |
+| Esc | Close controls, leave a session, or return to the menu |
+
+### Play together
+
+1. Both players open **Co-op Lobby** on the same game version.
+2. The host chooses **Host**, enters a name, and selects **Create lobby**. Leave **Automatic port forwarding (UPnP)** enabled for internet play.
+3. Wait for the **Internet** address, then select **Copy invite**. Send it privately to your guest. For the same network choose **Local**, or choose **This PC** for two instances on one computer.
+4. The guest selects **Join**, enters a name, pastes the full invite, and selects **Join lobby**.
+5. Once both names appear, the host selects **Start test level**. Each player controls one knight and camera. If the guest leaves, the host returns to the waiting lobby. Closing the host session ends it for both players.
+
+The host controls admission and scene changes. Each client reports its own character movement. Invites contain the host's IPv4 address, UDP port and session code. Use this prototype with trusted friends. The connection is unencrypted.
+
+The host requests one [UPnP mapping](https://docs.godotengine.org/en/stable/classes/class_upnp.html) and removes it on normal exit. The requested lease is 24 hours, with a permanent mapping fallback for routers that require it. After a crash, check the router for a leftover rule. If the router cannot map the port, local invites still work. Firewalls and upstream NAT can prevent internet connections even if mapping succeeds. There is no relay.
+
+[Lobby preview](docs/screenshots/lobby.png) · [Two-player preview](docs/screenshots/coop.png)
 
 ### From a fresh clone
 
@@ -25,6 +39,8 @@ godot --path .
 ```
 
 Run `godot --headless --path . --fixed-fps 60 --script tests/smoke.gd` to check menu navigation, movement, camera-relative steering, and respawning. Omit `--headless` to exercise mouse orbit as well.
+
+Run `godot --headless --path . --script tests/lobby.gd` for a two-process loopback test. It checks invites, host-only start, movement, cameras, disconnection, and rejoining without requesting a router mapping.
 
 To try a mechanic directly, open `levels/test_level.tscn` and press **F6**. The reusable controller and camera are in `player/player.tscn`.
 
