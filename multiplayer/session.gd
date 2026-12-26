@@ -3,6 +3,7 @@ extends Node
 signal changed
 signal started
 signal ended(reason: String)
+signal punch_received(id: int)
 signal pose_received(id: int, position: Vector3, heading: float, speed: float, jumping: bool, sneaking: bool)
 
 const Slots := preload("res://characters/slots.gd")
@@ -182,6 +183,18 @@ func _enter_level() -> void:
 	if state == State.READY:
 		state = State.PLAYING
 		started.emit()
+
+
+func send_punch() -> void:
+	if state == State.PLAYING:
+		_receive_punch.rpc()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _receive_punch() -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if state == State.PLAYING and players.has(sender):
+		punch_received.emit(sender)
 
 
 func send_pose(position: Vector3, heading: float, speed: float, jumping: bool, sneaking: bool) -> void:

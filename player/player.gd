@@ -1,10 +1,14 @@
 extends CharacterBody3D
 
+signal punch_started
+
+const Punch := preload("res://player/punch.gd")
 const Slots := preload("res://characters/slots.gd")
 const ClassModel := preload("res://player/class_model.gd")
 
 var character := Slots.active
 var model: ClassModel
+var punch: Punch
 var jumping := false
 var sneaking := false
 var _sneak_enabled := false
@@ -12,7 +16,7 @@ var _takeoff_y := 0.0
 var health := 100
 var is_blocking: bool:
 	get:
-		return Input.is_action_pressed("block")
+		return Input.is_action_pressed("block") and punch.progress >= Punch.RECOVERED
 
 @export var walk_speed := 3.4
 @export var sneak_speed := 1.65
@@ -42,7 +46,9 @@ func _process(_delta: float) -> void:
 
 func _ready() -> void:
 	# Running the test scene directly in the editor bypasses character selection.
-	model = ClassModel.new(character.get("base_class", "Warrior"))
+	var base_class: String = character.get("base_class", "Warrior")
+	punch = Punch.new(base_class)
+	model = ClassModel.new(base_class)
 	add_child(model)
 	shoulder.add_excluded_object(get_rid())
 
@@ -84,6 +90,12 @@ func _physics_process(delta: float) -> void:
 	if not direction.is_zero_approx():
 		var heading := atan2(-direction.x, -direction.z)
 		model.rotation.y = lerp_angle(model.rotation.y, heading, 1.0 - exp(-16.0 * delta))
+	if punch.advance(delta):
+		punch.strike(self, -model.global_basis.z)
+	if Input.is_action_just_pressed("attack") and punch.progress >= 1.0 and not is_blocking and health > 0:
+		punch.start()
+		punch_started.emit()
+
 	var motion := get_real_velocity()
-	model.animate_motion(Vector2(motion.x, motion.z).length(), delta, jumping, sneaking)
+	model.animate_motion(Vector2(motion.x, motion.z).length(), delta, jumping, sneaking, punch.progress)
 	orbit.position.y = _orbit_height - lift * 0.55 - 0.18 * model.crouch

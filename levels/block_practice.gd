@@ -17,7 +17,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	$HUD/Hint.visible = raider.state == raider.State.IDLE
+	$HUD/Hint.visible = raider.state == raider.State.IDLE and raider.health > 0
+	$HUD/EnemyHealth.value = raider.health
+	$HUD/EnemyHP.text = "Raider   ·   %d / %d" % [raider.health, raider.MAX_HEALTH]
+	$HUD/Cooldown.visible = player.punch.progress < 1.0 and player.health > 0
+	$HUD/Cooldown.value = player.punch.progress
+	if raider.health == 0:
+		$ClearResult.stop()
+		result.text = "Raider defeated   ·   R to retry"
+		result.modulate = Color("fff0b0")
+		result.show()
 	$HUD/Health.value = player.health
 	$HUD/HP.text = "%d / 100" % player.health
 
@@ -27,6 +36,7 @@ func _on_strike(outcome: String) -> void:
 	result.modulate = Color("ffc5ab") if outcome.begins_with("-") else Color("fff0b0")
 	result.show()
 	if player.health == 0:
+		$ClearResult.stop()
 		player.set_physics_process(false)
 		player.shield.hide()
 		player.set_process(false)

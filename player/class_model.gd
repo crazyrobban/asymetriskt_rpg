@@ -1,6 +1,7 @@
 extends Node3D
 
 ## All three GLBs use the same articulated limb hierarchy.
+const Punch := preload("res://player/punch.gd")
 const MODELS := {
 	"Warrior": preload("res://player/knight.glb"),
 	"Rogue": preload("res://player/rogue.glb"),
@@ -34,7 +35,8 @@ func _init(base_class: String) -> void:
 	add_child(rig)
 
 
-func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool) -> void:
+func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
+		punch_progress := 1.0) -> void:
 	gait = move_toward(gait, clampf(speed / 5.0, 0.0, 1.0), delta * 6.0)
 	crouch = move_toward(crouch, 1.0 if sneaking else 0.0, delta * 5.0)
 	var cadence := lerpf(7.0 + speed * 1.25, 6.0, crouch)
@@ -54,6 +56,38 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool) -
 	position.y = 0.055 * swing * swing
 	_animate_jump(jumping, delta)
 	_animate_sneak(swing)
+	rig.position.z = 0.0
+	if punch_progress < Punch.RECOVERED:
+		_animate_punch(punch_progress)
+
+
+func _animate_punch(progress: float) -> void:
+	# The Mage jabs with the free hand and keeps the staff upright.
+	var arm := left_arm if carries_staff else right_arm
+	var forearm := left_forearm if carries_staff else right_forearm
+	var side := -1.0 if carries_staff else 1.0
+	var guard := smoothstep(0.0, 0.15, progress) * (1.0 - smoothstep(0.54, Punch.RECOVERED, progress))
+	var extension := smoothstep(0.14, Punch.IMPACT, progress) * (1.0 - smoothstep(0.38, 0.61, progress))
+	var windup := guard - extension
+	# Step into the blow without shifting the collision body or camera.
+	var step := extension * (1.0 - _jump) * (1.0 - crouch)
+	rig.position.z = -0.25 * extension
+	position.y -= 0.06 * step
+	var lead_leg := right_thigh if carries_staff else left_thigh
+	var lead_shin := right_shin if carries_staff else left_shin
+	var back_leg := left_thigh if carries_staff else right_thigh
+	lead_leg.rotation.x += 0.44 * step
+	lead_shin.rotation.x -= 0.68 * step
+	back_leg.rotation.x -= 0.35 * step
+	torso.rotation.y += side * (0.50 * extension - 0.29 * windup)
+	torso.rotation.x -= 0.32 * extension
+	arm.rotation.z = lerpf(arm.rotation.z, side * (0.48 * windup - 0.11 * extension), guard)
+	arm.rotation.x = lerpf(arm.rotation.x, 0.08 + 1.36 * extension - torso.rotation.x, guard)
+	forearm.rotation.x = lerpf(forearm.rotation.x, 1.91 - 1.78 * extension, guard)
+	if not carries_staff:
+		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.32 - 0.57 * extension, guard)
+		left_forearm.rotation.x = lerpf(left_forearm.rotation.x, 1.86, guard)
+	cape.rotation.x -= 0.21 * extension
 
 
 func _animate_sneak(swing: float) -> void:

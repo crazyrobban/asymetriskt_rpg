@@ -83,6 +83,12 @@ text = "Co-op Lobby"
 flat = true
 script = ExtResource("5")
 
+[node name="Practice" type="Button" parent="Actions"]
+custom_minimum_size = Vector2(0, 62)
+text = "Combat Practice"
+flat = true
+script = ExtResource("5")
+
 [node name="Characters" type="Button" parent="Actions"]
 custom_minimum_size = Vector2(0, 62)
 text = "Characters"
@@ -104,19 +110,20 @@ script = ExtResource("5")
 [node name="Help" type="VBoxContainer" parent="."]
 visible = false
 offset_left = 110.0
-offset_top = 339.0
+offset_top = 312.0
 offset_right = 566.0
 offset_bottom = 610.0
 theme_override_constants/separation = 18
 
 [node name="Keys" type="Label" parent="Help"]
-theme_override_constants/line_spacing = 10
+theme_override_constants/line_spacing = 8
 theme_override_font_sizes/font_size = 21
 text = "W A S D     ·     Move
 Shift     ·     Sprint
 Space     ·     Jump (Rogue only)
 C     ·     Toggle sneak
 Mouse     ·     Look around
+Left mouse     ·     Punch
 Right mouse     ·     Hold to block
 Esc     ·     Main menu"
 horizontal_alignment = 1
