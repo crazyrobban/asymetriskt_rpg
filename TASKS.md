@@ -51,7 +51,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-20 | Pickpocketing | Unclaimed | Open | 14, 17 | A successful attempt transfers the selected item from an NPC to the player exactly once. A failed attempt leaves both inventories unchanged. |
 | RPG-21 | Disarming traps | Unclaimed | Open | 03 | The player can disarm an active trap. Once disarmed, it no longer triggers when either player crosses it. |
 | RPG-23 | Public server list | Unclaimed | Open | 08 | The in-game browser lists public game servers using a directory hosted on Robert’s cloud server. Each entry shows the server name, the current number of players online, and whether a password is required. Verify that the count updates as players join and leave. |
-| RPG-24 | Player creation and four player slots | Unclaimed | Open | 03 | The player can create one character in each of four slots by naming the slot and choosing Warrior, Rogue, or Mage. After creation, the slot name and base class are permanent. Verify that both remain unchanged and cannot be edited after restarting the game. |
+| RPG-24 | Player creation and four player slots | Robert | In progress | 03 | The player can create one character in each of four slots by naming the slot and choosing Warrior, Rogue, or Mage. After creation, the slot name and base class are permanent. Verify that both remain unchanged and cannot be edited after restarting the game. |
 
 ## Blockers and playtest notes
 
