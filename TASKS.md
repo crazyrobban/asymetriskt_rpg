@@ -93,6 +93,13 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
 | RPG-55 | Low-level demon enemy | Unclaimed | Open | 03 | Create a small, bipedal, imp-like demon with red skin, horns and a hatchet. In Godot, verify that the standing idle and walking animations loop smoothly and that the attack animation swings the hatchet and returns to idle. |
+| RPG-56 | Placeholder sword | Unclaimed | Open | 40 | Fit a one-handed sword to the player model in Godot. Check that the hand wraps around the grip between the guard and pommel. |
+| RPG-57 | Placeholder axe | Unclaimed | Open | 40 | Fit a one-handed axe to the player model. Check that the hand grips the haft and the cutting edge faces the direction of the swing. |
+| RPG-58 | Placeholder greatsword | Unclaimed | Open | 40 | Verify that both hands fit on the grip and that the longer blade is easy to distinguish from the one-handed sword in the gameplay camera. |
+| RPG-59 | Placeholder greataxe | Unclaimed | Open | 40 | Check that the haft is long enough for a wide two-handed grip and that the axe head clears the upper hand. |
+| RPG-60 | Placeholder shield | Unclaimed | Open | 40 | Fit the shield to the off hand. Check that the face points outward and the rim clears the forearm in a blocking pose. |
+| RPG-61 | Placeholder staff | Unclaimed | Open | 40 | Fit the staff to the player model. Check that the hand closes around the shaft and the base clears the ground when held upright. |
+| RPG-62 | Placeholder dagger | Unclaimed | Open | 40 | Check that the grip fits either hand and the short blade is easy to distinguish from the sword in the gameplay camera. |
 
 ## Blockers and playtest notes
 
