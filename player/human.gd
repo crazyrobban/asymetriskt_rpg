@@ -61,7 +61,7 @@ func apply_pose() -> void:
 
 
 func plant_feet(weight: float) -> float:
-	# Level the soles in a crouch. Derive the drop from the lowest ankle at this height.
+	# Level the soles while crouching or bracing. Derive the drop from the lowest ankle at this height.
 	var lowest := INF
 	for index in _feet:
 		var shin := skeleton.get_bone_global_pose(skeleton.get_bone_parent(index))
