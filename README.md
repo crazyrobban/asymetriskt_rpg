@@ -25,7 +25,9 @@ Sneaking lowers your stance and slows your steps. The **Sneaking** indicator sta
 
 **Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. Quitting as the host ends the session for everyone.
 
-If the pointer escapes the embedded game on KDE Wayland, stop play and select **Run the game in a floating window without the toolbar** in Godot’s **Game** view. Press **F5** or **F6** again. Godot remembers this choice locally for the project. Switching back to the game restores camera control unless the inventory or a menu is open.
+**F5** and **F6** launch the game outside the editor so the pointer stays captured on KDE Wayland. The `window/size/mode.editor_hint` setting disables embedding only in the editor. The game still uses your saved display mode. After pulling this change, reopen the project to reload its settings.
+
+To check mouse capture, turn the camera through several full rotations, switch windows and return, then turn again. **I** and **Esc** should free the pointer until you close the inventory or resume play.
 
 ### Settings
 
