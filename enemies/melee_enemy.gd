@@ -4,11 +4,15 @@ extends CharacterBody3D
 
 signal strike(result: String)
 signal defeated
+signal bleed_tick_due
 signal contact(move: int, token: int, hit_velocity: Vector3)
 
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const Reaction := preload("res://enemies/reaction.gd")
+const Bleeding := preload("res://enemies/bleeding.tscn")
+const BLEED_TICKS := 6
+const BLEED_DAMAGE := 5
 const WINDOW := 2.0
 const RISE := 0.45
 
@@ -29,6 +33,10 @@ var window_id := 0
 var consumed := false
 var elapsed := 0.0
 var indicator: Control
+var bleed_ticks := 0
+var _bleed_elapsed := 0.0
+var _bleed_start_frame := 0
+var _bleeding: Node3D
 @onready var _height: float = $Collision.shape.height
 @onready var _radius: float = $Collision.shape.radius
 @onready var health := max_health
@@ -45,6 +53,9 @@ func opening() -> int:
 func receive_hit(move: int, token: int, hit_velocity: Vector3) -> void:
 	if move == Blade.Move.SWEEP and state in [State.PRONE, State.RISING]:
 		return
+	# Stabs qualify at contact, unlike overheads which lock in at windup.
+	if Blade.is_stab(move):
+		token = opening()
 	if contact.has_connections():
 		contact.emit(move, token, hit_velocity)
 	else:
@@ -77,6 +88,39 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3) -> void:
 		if state == State.PRONE:
 			_close_window()
 	take_damage(Blade.DAMAGE * (2 if critical else 1), hit_velocity, Blade.EFFECTIVE_MASS)
+	if health > 0 and Blade.is_stab(move) and token > 0 and token == window_id:
+		bleed_ticks = BLEED_TICKS
+		_bleed_elapsed = 0.0
+		_bleed_start_frame = Engine.get_physics_frames()
+		if not _bleeding:
+			_bleeding = Bleeding.instantiate()
+			add_child(_bleeding)
+		_update_bleed_visuals()
+
+
+func _update_bleed_visuals() -> void:
+	_bleeding.get_node("Drops").position.y = $Collision.position.y + _radius * 0.65
+	var label: Label3D = _bleeding.get_node("Status")
+	label.position.y = 2.65 if state == State.PRONE else _height + 0.36
+	if consumed:
+		label.position.y = _height * 0.8
+	label.text = "BLEEDING  %ds" % bleed_ticks
+
+
+func _stop_bleed() -> void:
+	bleed_ticks = 0
+	if _bleeding:
+		_bleeding.queue_free()
+		_bleeding = null
+
+
+func apply_bleed_tick() -> void:
+	if bleed_ticks == 0:
+		return
+	bleed_ticks -= 1
+	_lose_health(BLEED_DAMAGE, Vector3.ZERO)
+	if bleed_ticks == 0:
+		_stop_bleed()
 
 
 func _close_window() -> void:
@@ -101,17 +145,22 @@ func _fall(amount: float) -> void:
 func take_damage(amount: int, hit_velocity := Vector3.ZERO, effective_mass := 1.0) -> void:
 	if amount <= 0 or health == 0:
 		return
-	health = maxi(0, health - amount)
 	$Impact.restart()
+	_lose_health(amount, hit_velocity * effective_mass)
+	if health > 0:
+		_react_to_hit()
+
+
+func _lose_health(amount: int, impulse: Vector3) -> void:
+	health = maxi(0, health - amount)
 	if health == 0:
 		if state == State.PRONE:
 			_close_window()
 		set_physics_process(false)
 		$Collision.set_deferred("disabled", true)
-		_die(hit_velocity * effective_mass)
+		_stop_bleed()
+		_die(impulse)
 		defeated.emit()
-	else:
-		_react_to_hit()
 
 
 func _die(_impulse: Vector3) -> void:
@@ -119,6 +168,20 @@ func _die(_impulse: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if bleed_ticks > 0:
+		# Do not count the contact frame when the player processes before the enemy.
+		if multiplayer.is_server() and Engine.get_physics_frames() > _bleed_start_frame:
+			_bleed_elapsed += delta
+			while bleed_ticks > 0 and _bleed_elapsed >= 1.0 - 0.00001:
+				_bleed_elapsed -= 1.0
+				if bleed_tick_due.has_connections():
+					bleed_tick_due.emit()
+				else:
+					apply_bleed_tick()
+		if health == 0:
+			return
+		if bleed_ticks > 0:
+			_update_bleed_visuals()
 	if state in [State.PRONE, State.RISING]:
 		elapsed += delta
 		_animate(delta)

@@ -67,7 +67,9 @@ The direction locks when you click. On a diagonal, the sideways key takes priori
 
 Press **Q** in sword range to sweep a raider or imp off its feet. The sweep interrupts the enemy without dealing damage. A gold ring fills clockwise over **two seconds** above the fallen enemy. While **PRONE** is visible, start **W + left-click** to land a **60 HP** critical overhead. You or a teammate can finish the combo. The blade must connect, but it can land after the ring fills. Only the first successful critical uses the opening. Another sweep cannot extend it.
 
-[Prone timer](docs/screenshots/prone.png) · [Critical hit](docs/screenshots/critical.png)
+To inflict **Bleed**, land **S + left-click** while the enemy is still prone. The sword angles down for the stab. It deals the usual 30 damage, then 5 damage every second for six seconds, even after the enemy stands up. Red droplets and a countdown show the remaining duration. A second prone stab restarts the six seconds without stacking damage. The overhead opportunity stays open until used or expired.
+
+[Prone stab](docs/screenshots/prone-stab.png) · [Bleed after recovery](docs/screenshots/bleeding.png) · [Prone timer](docs/screenshots/prone.png) · [Critical hit](docs/screenshots/critical.png)
 
 In co-op, walk eight metres straight ahead from spawn to find a stationary practice raider. It respawns three seconds after defeat. The host resolves reported hits for the whole party. Teammates take no damage. Use Combat Practice solo to fight moving opponents.
 
@@ -142,8 +144,9 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows and cancelled attacks |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
+| `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Guest sweeps, host lands a critical, both see the result |
+| `godot --headless --path . --script tests/party.gd -- 2` | Shared critical, guest stab and synchronized Bleed damage |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |

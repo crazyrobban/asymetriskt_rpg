@@ -25,6 +25,12 @@ func _spawn() -> void:
 	raider.contact.connect(_contact)
 	if multiplayer.is_server():
 		raider.defeated.connect(_respawn)
+		raider.bleed_tick_due.connect(_bleed_tick.rpc)
+
+
+@rpc("authority", "call_local", "reliable")
+func _bleed_tick() -> void:
+	raider.apply_bleed_tick()
 
 
 func _respawn() -> void:
@@ -72,7 +78,9 @@ func _resolve(id: int, move: int, token: int) -> void:
 	if move == Blade.Move.SWEEP and raider.state in [raider.State.PRONE, raider.State.RISING]:
 		return
 	# Match the locally visible window at windup. A contact may arrive after expiry.
-	if token != started.window or raider.consumed:
+	if Blade.is_stab(move):
+		token = token if token == raider.opening() else 0
+	elif token != started.window or raider.consumed:
 		token = 0
 	_apply.rpc(move, token)
 

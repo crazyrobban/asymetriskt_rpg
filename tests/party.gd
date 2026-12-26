@@ -22,7 +22,7 @@ var count := 4
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(32.0).timeout.connect(func(): fail("Timed out"))
+	create_timer(39.0).timeout.connect(func(): fail("Timed out"))
 
 
 func fail(message: String) -> void:
@@ -385,6 +385,37 @@ func check_world() -> void:
 	if raider.health != 40 or not raider.consumed or not practice.has_node("CriticalHit"):
 		fail("Missing teammate critical hit")
 		return
+	# With two peers, reverse roles and let Bleed finish the 40 HP raider.
+	if count == 2:
+		await create_timer(0.9).timeout
+		if local_id == 1:
+			Input.action_press("sweep")
+		for i in 90:
+			await physics_frame
+			if raider.opening():
+				break
+		Input.action_release("sweep")
+		await create_timer(0.28).timeout
+		if local_id == attacker:
+			Input.action_press("move_back")
+			Input.action_press("attack")
+		for i in 60:
+			await physics_frame
+			if raider.bleed_ticks:
+				break
+		Input.action_release("attack")
+		Input.action_release("move_back")
+		if raider.health != 10 or raider.bleed_ticks != 6 or not raider.has_node("Bleeding"):
+			fail("Guest stab did not apply shared Bleed")
+			return
+		await create_timer(1.35).timeout
+		if raider.health != 5 or raider.bleed_ticks != 5:
+			fail("Bleed tick did not replicate exactly once")
+			return
+		await create_timer(1.0).timeout
+		if raider.health != 0 or raider.has_node("Bleeding"):
+			fail("Lethal Bleed did not end on both peers")
+			return
 
 
 func check_departure() -> void:

@@ -109,7 +109,7 @@ func punch(player: CharacterBody3D, forward: Vector3) -> void:
 
 func strike_with_blade(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
 	# Wait for the point to accelerate out of the chamber before a thrust can hit.
-	var contact := Blade.THRUST_CONTACT if move == Blade.Move.STAB else Blade.WINDUP
+	var contact := Blade.THRUST_CONTACT if Blade.is_stab(move) else Blade.WINDUP
 	if not armed or _cancelled or _hit or progress < contact or progress > Blade.FOLLOW:
 		return
 	# Trace the sharp portion of the blade through the space between frames.

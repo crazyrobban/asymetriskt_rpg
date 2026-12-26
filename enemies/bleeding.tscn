@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Blood"]
+albedo_color = Color(0.82, 0.016, 0.045, 1)
+roughness = 0.32
+
+[sub_resource type="SphereMesh" id="Drop"]
+material = SubResource("Blood")
+radius = 0.027
+height = 0.092
+radial_segments = 6
+rings = 3
+
+[node name="Bleeding" type="Node3D"]
+
+[node name="Drops" type="CPUParticles3D" parent="."]
+amount = 32
+lifetime = 0.62
+mesh = SubResource("Drop")
+particle_flag_align_y = true
+direction = Vector3(0, 1, 0)
+spread = 84.0
+gravity = Vector3(0, -9.8, 0)
+initial_velocity_min = 1.2
+initial_velocity_max = 2.6
+scale_amount_min = 0.45
+scale_amount_max = 1.2
+
+[node name="Status" type="Label3D" parent="."]
+billboard = 1
+no_depth_test = true
+fixed_size = true
+pixel_size = 0.0014
+font_size = 25
+outline_size = 8
+modulate = Color(1, 0.3, 0.26, 1)
+outline_modulate = Color(0.11, 0.015, 0.02, 1)
+text = "BLEEDING"
