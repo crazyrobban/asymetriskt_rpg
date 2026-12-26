@@ -69,11 +69,14 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-70 | Bleeding stab against prone enemies | Paul | ![Done] | 69 | Land a stab on a prone enemy. Show bleeding particles and deal 5 HP each second for six seconds in solo and co-op. |
 | RPG-69 | Sword sweep and prone reaction | Paul | ![Done] | 66 | Q knocks down an enemy and shows a two-second Prone timer. A solo or teammate overhead started in time can score one critical hit, including after expiry. Verify misses and recovery. |
 | RPG-66 | Directional attacks with movement locked | Paul | ![Done] | 25 | On left-click, use the held key to select the attack. **A** swings right to left, **D** swings left to right, **W** strikes overhead and **S** stabs forward. Stop movement immediately, even when sprinting. Keep the player in place through windup, strike and recovery. Changing keys must neither move the player nor change the attack. When the animation ends, resume movement only if a movement key is still held. Verify in solo and co-op. |
-| RPG-79 | Draw, sheathe and idle with weapons | Robert | ![Done] | 14, 40, 44 | Sheathe a sword, mace or dagger to resume the normal pose without unequipping it. Draw each weapon into a distinct ready stance and verify recovery after attacks and blocks in solo and co-op. |
+| RPG-79 | Draw, sheathe and idle with weapons | Robert | ![Done] | 14, 40, 44 | Sheathe a sword, mace or dagger to resume the normal pose without unequipping it. Draw each weapon into a distinct ready stance with subtle idle breathing. Verify that the stance and breathing return after attacks and blocks in solo and co-op. |
 
 ### Weapon attack animations
 
-Every weapon attack animation task (RPG-44 through RPG-53) requires four distinct attacks, viewed from the character’s perspective. Verify a **left-to-right swing**, a **right-to-left swing**, an **overhead attack** and a **forward stab**. Check that each attack returns to the ready stance and meets the weapon-specific requirements below.
+These checks apply to **all weapon animation tasks (RPG-44 through RPG-53)**, including tasks already marked Done.
+
+- **Idle stance and breathing** — Equip and draw the weapon. Check that the stance suits its weight, grip and any off-hand equipment. At rest, the chest and shoulders should rise and fall subtly in a smooth breathing loop while the hands keep their grip.
+- **Attacks and recovery** — Verify a **left-to-right swing**, a **right-to-left swing**, an **overhead attack** and a **forward stab** from the character’s perspective. After each attack, check that the character returns smoothly to the same stance and resumes breathing.
 
 See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) for the proposed controls.
 
