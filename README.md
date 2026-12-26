@@ -187,6 +187,14 @@ Equip the brown cape, sprint, turn sharply and stop. The cloak stays pinned at t
 
 [Arming sword](docs/screenshots/sword.png) · [Inventory](docs/screenshots/inventory.png) · [Clothing fit](docs/screenshots/clothing-fit.png) · [Picking up a drop](docs/screenshots/pickup.png)
 
+### Preview the loot chest
+
+Open `levels/loot_chest_preview.tscn` and press **F6**. The chest sits beside the player. Press **L** to open or close it, including halfway through a swing. Walk around it to check the hinges, golden glow and rising pixie dust.
+
+[Watch the preview](docs/screenshots/loot-chest.mp4) · [Inspect the open chest](docs/screenshots/loot-chest.png) · [Blender source](tools/loot/loot_chest.blend)
+
+Instance `loot/loot_chest.tscn` with its origin on the ground. Call `set_open(true)` to lift the lid or `set_open(false)` to lower it. The coins and gems are decorative. RPG-65 covers loot interaction and multiplayer access.
+
 ### Play together (2–4 players)
 
 1. All players open **Co-op Lobby** on the same game version. Choose a character if prompted.
@@ -242,6 +250,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder attachment, leg clearance, swing and settling across classes and body sizes |
+| `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, stats, grid placement, drag and drop, invalid moves and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
