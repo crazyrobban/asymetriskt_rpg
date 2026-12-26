@@ -1,12 +1,14 @@
 extends Node3D
 ## Visual replica only. Each machine has a single controllable Player and camera.
 
+const Footsteps := preload("res://player/footsteps.gd")
 const Dodge := preload("res://player/dodge.gd")
 const Melee := preload("res://player/melee.gd")
 const ClassModel := preload("res://player/class_model.gd")
 
 var model: ClassModel
 var attack: Melee
+var footsteps := Footsteps.new()
 var dodge := Dodge.new()
 var _tag := Label3D.new()
 var _tag_height: float
@@ -24,6 +26,7 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	attack = Melee.new(character.base_class, self)
 	model = ClassModel.new(character.base_class, character.get("appearance", {}))
 	add_child(model)
+	add_child(footsteps)
 	_tag.text = character.name
 	_tag_height = model.appearance.height / 100.0 + 0.30
 	_tag.font_size = 34
@@ -77,5 +80,8 @@ func _physics_process(delta: float) -> void:
 	attack.advance(delta)
 	model.animate_motion(_speed, delta, jumping, sneaking,
 			attack.pose_progress(model.human.weapon.visible), is_blocking, attack.move, motion, dodge)
+	# Use the replicated gait. A stalled position stream must not loop footsteps.
+	var moving := Vector2(motion.x, motion.z).length_squared() > 0.0001
+	footsteps.sync(model, _speed, sneaking, moving and not jumping and not dodge.active)
 	dodge.advance_pose(delta)
 	_tag.position.y = _tag_height - 0.38 * model.crouch

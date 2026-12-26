@@ -91,6 +91,7 @@ func run() -> void:
 			break
 	if not failed:
 		print("PASS: valley generation, seed replay, crops, woodland, village, barriers, reflections and six bridge crossings")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
 
 
@@ -122,6 +123,23 @@ func count_instances(land: Node, kind: String) -> int:
 
 
 func traverse(player: CharacterBody3D, plan: Layout) -> void:
+	var surfaces: Array[StringName] = []
+	var record := func(surface: StringName):
+		if surfaces.is_empty() or surfaces.back() != surface:
+			surfaces.append(surface)
+	player.footsteps.stepped.connect(record)
+	# Walk from the verge between two cottage paths onto the road.
+	player.position = Vector3(plan.town.x + 4.0, 3.1, plan.town.y + 5.0)
+	player.velocity = Vector3.ZERO
+	player.orbit.rotation.y = PI / 2.0
+	for i in 14:
+		await physics_frame
+	Input.action_press("move_forward")
+	for i in 68:
+		await physics_frame
+	Input.action_release("move_forward")
+	check(surfaces == [&"grass", &"dirt"], "Wrong verge footsteps %s" % [surfaces])
+	surfaces.clear()
 	player.position = plan.route_point(Layout.END) + Vector3.UP * 0.1
 	player.velocity = Vector3.ZERO
 	for i in 14:
@@ -142,6 +160,9 @@ func traverse(player: CharacterBody3D, plan: Layout) -> void:
 			break
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
+	player.footsteps.stepped.disconnect(record)
+	check(surfaces == [&"dirt", &"wood", &"dirt", &"wood", &"dirt"],
+			"Wrong bridge footsteps %s" % [surfaces])
 	print("Seed ", plan.seed_value, " reached ", player.position, ", airborne ticks ", airborne, ", elevation error ", max_error)
 	check(player.position.z <= -Layout.END, "Road blocked before the end")
 	check(airborne == 0 and max_error < 0.13, "Gap or step on the road")

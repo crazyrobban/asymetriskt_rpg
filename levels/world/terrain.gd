@@ -21,9 +21,7 @@ static func build(root: Node3D, plan: Layout, reflection: Texture2D) -> void:
 			heights.append(y)
 			var i := vertices.size()
 			vertices.append(Vector3(x, y, z))
-			var lateral := plan.road_distance(x, z) + maxf(0, absi(z) - Layout.END)
-			var lane := minf(lateral, plan.footpath(x, z) + 1.22)
-			road.append(Vector2(lane, plan.bank_distance(x, z)))
+			road.append(Vector2(plan.lane_distance(x, z), plan.bank_distance(x, z)))
 			vegetation.append(Vector2(plan.forest(x, z), float(plan.is_farm(x, z))))
 			if z < Layout.HALF_Z and x < Layout.HALF_X:
 				indices.append_array(PackedInt32Array([i, i + 1, i + WIDTH, i + WIDTH, i + 1, i + WIDTH + 1]))
@@ -41,6 +39,7 @@ static func build(root: Node3D, plan: Layout, reflection: Texture2D) -> void:
 	collision.shape = map
 	var body := StaticBody3D.new()
 	body.name = "Hills"
+	body.set_meta(&"footstep_surface", plan.footstep_surface)
 	body.add_child(collision)
 	ground.add_child(body)
 	for crossing in plan.crossings:

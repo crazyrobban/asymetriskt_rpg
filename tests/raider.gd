@@ -54,4 +54,5 @@ func run() -> void:
 	check(enemy.state == enemy.State.IDLE and hits.size() == 4, "Enemy should stop pursuit")
 	if not failed:
 		print("PASS: detection, stealth, chase, hit, block, release, dodge and escape")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

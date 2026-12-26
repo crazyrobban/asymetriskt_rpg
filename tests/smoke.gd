@@ -162,4 +162,5 @@ func run() -> void:
 	check(current_scene != null and current_scene.has_node("Actions/Play"), "Menu return failed")
 	if not failed:
 		print("PASS: menu, controls, blocking, movement, camera, edge reset and return")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

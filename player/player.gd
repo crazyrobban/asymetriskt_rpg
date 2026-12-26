@@ -4,6 +4,7 @@ signal attack_started(weapon_id: int, move: int, origin: Vector3)
 
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
+const Footsteps := preload("res://player/footsteps.gd")
 const Stamina := preload("res://player/stamina.gd")
 const Dodge := preload("res://player/dodge.gd")
 const Slots := preload("res://characters/slots.gd")
@@ -12,6 +13,7 @@ const ClassModel := preload("res://player/class_model.gd")
 var character := Slots.active
 var model: ClassModel
 var attack: Melee
+var footsteps := Footsteps.new()
 var stamina := Stamina.new()
 var dodge := Dodge.new()
 var _dodge_kind: Dodge.Kind
@@ -20,6 +22,7 @@ var sneaking := false
 var _sneak_enabled := false
 var _controls_enabled := true
 var _window_focused := true
+var _trauma_requested := false
 var _strike_heading := 0.0
 var _takeoff_y := 0.0
 var health := 100
@@ -88,6 +91,7 @@ func _ready() -> void:
 	attack = Melee.new(base_class, self)
 	model = ClassModel.new(base_class, character.get("appearance", {}))
 	add_child(model)
+	add_child(footsteps)
 	shoulder.add_excluded_object(get_rid())
 
 
@@ -202,8 +206,10 @@ func _physics_process(delta: float) -> void:
 	if punch_contact:
 		attack.punch(self, -model.global_basis.z)
 	var motion := get_real_velocity()
-	model.animate_motion(Vector2(motion.x, motion.z).length(), delta, jumping, sneaking,
+	var pace := Vector2(motion.x, motion.z).length()
+	model.animate_motion(pace, delta, jumping, sneaking,
 			attack.pose_progress(weapon.visible), is_blocking, attack.move, motion, dodge)
+	footsteps.sync(model, pace, sneaking, is_on_floor() and not dodge.active and _controls_enabled)
 	if weapon.visible:
 		attack.strike_with_weapon(self, previous, weapon.global_transform, delta)
 	orbit.position.y = _orbit_height - lift * 0.55 - 0.18 * model.crouch

@@ -46,6 +46,7 @@ func run() -> void:
 		await check_sneak(current_scene.player, role == "Rogue")
 	if not failed:
 		print("PASS: Rogue-only jumps, landing, C toggle, sneak poses, speed and detection range for all classes")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
 
 
