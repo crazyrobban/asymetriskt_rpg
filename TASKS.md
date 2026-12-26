@@ -118,6 +118,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-77 | Trauma feedback and multiplayer enemy health | Paul | ![Done] | 75 | A successful Trauma strike plays a sound and pink burst on both peers. Show raider HP from spawn through combat and after respawn. |
 | RPG-78 | Footstep sounds by surface | Robert | ![Done] | 06 | Walk from grass onto dirt, wood and stone. Each footfall should match the surface underfoot and the pace of walking, sprinting or sneaking. Check that footsteps stop while standing still or airborne and that nearby co-op players hear them too. |
 | RPG-80 | Recorded wood and water footsteps | Robert | ![Done] | 78 | Play recorded wood footsteps on bridge decks and splashes while wading in rivers. Verify that stepping back onto a dry bank restores dirt sounds. |
+| RPG-84 | Armor impacts and blade draws | Robert | In progress | 67, 71, 79 | Hear varied metal impacts on armor and a matching draw sound for the sword, dagger and greatsword. Check spatial audio, SFX mute and co-op playback. |
 
 ## 6. Assets
 
