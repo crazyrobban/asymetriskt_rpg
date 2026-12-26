@@ -64,6 +64,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-39 | Dodging | Unclaimed | Open | 06, 38 | The player can dodge in a chosen direction to evade an incoming attack. Each dodge costs stamina exactly once. With insufficient stamina, the player cannot dodge and loses no stamina. |
 | RPG-40 | Shared player model and character customization | Robert | ![Done] | 24, 36 | All three classes use one rig and class-colored underwear. Customize body, face and hair, then verify appearance after restarting and in co-op. |
 | RPG-41 | Unarmed blocking animation | Robert | ![Done] | 26, 40 | Holding block raises both arms into a guard on all three classes. Releasing it restores normal motion in solo and co-op. |
+| RPG-69 | Sword sweep and prone reaction | Paul | In progress | 66 | Q knocks down an enemy and shows a two-second Prone timer. A solo or teammate overhead started in time can score one critical hit, including after expiry. Verify misses and recovery. |
 | RPG-66 | Directional attacks with movement locked | Paul | ![Done] | 25 | On left-click, use the held key to select the attack. **A** swings right to left, **D** swings left to right, **W** strikes overhead and **S** stabs forward. Stop movement immediately, even when sprinting. Keep the player in place through windup, strike and recovery. Changing keys must neither move the player nor change the attack. When the animation ends, resume movement only if a movement key is still held. Verify in solo and co-op. |
 
 ### Weapon attack animations
