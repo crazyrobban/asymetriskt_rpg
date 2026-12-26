@@ -26,7 +26,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-05 | Block out a medieval courtyard | Unclaimed | Open | 03 | The scene has two spawn points, a gate, stairs, and solid walls. |
 | RPG-06 | Add third-person movement | Unclaimed | Open | 03 | A player can walk, sprint, turn, and stop against obstacles. |
 | RPG-07 | Build the over-the-shoulder camera | Unclaimed | Open | 05, 06 | The camera follows behind the character, rotates freely, and stays clear of walls at the gate. |
-| RPG-08 | Implement session creation and joining | Unclaimed | Open | 04, 05 | Two game instances join the same courtyard and spawn separate characters. |
+| RPG-08 | Implement session creation and joining | Robert | In progress | 04, 05 | Two game instances join the same courtyard and spawn separate characters. |
 | RPG-09 | Synchronize players | Unclaimed | Open | 07, 08 | Both players see each other move and turn. Each controls only their own character and camera. |
 
 ## 3. Complete a shared quest
@@ -48,6 +48,8 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-18 | Enemies | Unclaimed | Open | 03 | An enemy detects the player, gives chase, attacks within range, and stops pursuing when the player escapes. |
 
 ## Blockers and playtest notes
+
+**RPG-08** — Use the existing test level to verify the two-player lobby, UPnP hosting, and host-controlled start while the connection plan and courtyard are pending.
 
 **RPG-03** — Robert and Paul each cloned the repository and confirmed that the Godot prototype runs.
 
