@@ -123,7 +123,7 @@ Shift     ·     Sprint
 Space     ·     Jump (Rogue only)
 C     ·     Toggle sneak
 Mouse     ·     Look around
-Left mouse     ·     Attack
+Left mouse   ·   Attack      Q   ·   Sword sweep
 Right mouse     ·     Hold to block
 Esc     ·     Game menu"
 horizontal_alignment = 1

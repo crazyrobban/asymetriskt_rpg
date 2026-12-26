@@ -16,6 +16,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** t
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character |
+| **Q** | Sweep the legs with the arming sword |
 | Left mouse button | [Attack with the sword](#sword-attacks) or punch when unarmed |
 | Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and block incoming damage. A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
@@ -50,7 +51,11 @@ The direction locks when you click. On a diagonal, the sideways key takes priori
 
 [Hear two misses and two imp hits](docs/screenshots/melee-sounds.mp4). Miss a punch or sword attack to hear one of 15 swing sounds. Hit a Demon Imp in Combat Practice to hear the flesh impact, including on the killing blow. The [combat audio folder](assets/audio/combat) also contains two armor impacts and a blade draw for future use.
 
-You can practice both attacks in the solo and co-op test levels. Teammates see the animations and take no damage. Enemies appear only in Combat Practice.
+Press **Q** in sword range to sweep a raider or imp off its feet. The sweep interrupts the enemy without dealing damage. A gold ring fills clockwise over **two seconds** above the fallen enemy. While **PRONE** is visible, start **W + left-click** to land a **60 HP** critical overhead. You or a teammate can finish the combo. The blade must connect, but it can land after the ring fills. Only the first successful critical uses the opening. Another sweep cannot extend it.
+
+[Prone timer](docs/screenshots/prone.png) · [Critical hit](docs/screenshots/critical.png)
+
+In co-op, walk eight metres straight ahead from spawn to find a stationary practice raider. It respawns three seconds after defeat. The host resolves reported hits for the whole party. Teammates take no damage. Use Combat Practice solo to fight moving opponents.
 
 [All four attacks at half speed](docs/screenshots/directional.mp4) · [Fight an imp](docs/screenshots/slash.mp4) · [Sword windup](docs/screenshots/slash.png) · [Edit the sword in Blender](tools/weapons/README.md)
 
@@ -122,6 +127,8 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows and cancelled attacks |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
+| `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
+| `godot --headless --path . --script tests/party.gd -- 2` | Guest sweeps, host lands a critical, both see the result |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |

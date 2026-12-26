@@ -7,6 +7,7 @@ const SPAWNS := [
 	Vector3(-0.9, 0, 0), Vector3(0.9, 0, 0),
 	Vector3(-2.85, 0, -1.7), Vector3(2.85, 0, -1.7),
 ]
+const Practice := preload("res://multiplayer/practice.gd")
 const LEVEL := preload("res://levels/test_level.tscn")
 const GOLD := Color("f1c984")
 const IVORY := Color("f7edda")
@@ -164,6 +165,12 @@ func _start() -> void:
 	var local_id := multiplayer.get_unique_id()
 	level.get_node("Player").position = SPAWNS[ids.find(local_id)]
 	add_child(level)
+	var practice := Practice.new()
+	practice.name = "Practice"
+	level.add_child(practice)
+	if session.hosting:
+		level.player.attack_started.connect(practice.record.bind(local_id))
+		session.attack_received.connect(practice.record_remote)
 	level.inventory.online = true
 	level.escape_menu.configure_for_party(session.hosting)
 	level.escape_menu.quit_requested.connect(_quit_to_menu)

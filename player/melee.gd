@@ -3,6 +3,7 @@ extends RefCounted
 
 const SwingSound := preload("res://player/swing_sound.tscn")
 const Blade := preload("res://player/one_handed_blade.gd")
+const PUNCH := -1
 const IMPACT := 0.30
 const RECOVERED := 0.8
 const DAMAGE := 20
@@ -14,6 +15,7 @@ var armed := false
 var move := Blade.Move.LEFT
 var _swing: AudioStreamPlayer3D = SwingSound.instantiate()
 var _hit := false
+var _openings: Dictionary[int, int] = {}
 var _miss_pending := false
 var _cancelled := false
 var _rogue: bool
@@ -28,6 +30,13 @@ func _init(base_class: String, actor: Node3D) -> void:
 
 
 func start(with_sword: bool, direction := Blade.Move.LEFT) -> void:
+	# Snapshot each enemy's opening at windup. A late impact can still qualify,
+	# but another knockdown or another player's critical cannot reuse it.
+	_openings.clear()
+	if with_sword and direction == Blade.Move.OVERHEAD:
+		for enemy in _swing.get_tree().get_nodes_in_group("enemies"):
+			if enemy.opening() > 0:
+				_openings[enemy.get_instance_id()] = enemy.opening()
 	move = direction
 	armed = with_sword
 	_hit = false
@@ -95,7 +104,7 @@ func punch(player: CharacterBody3D, forward: Vector3) -> void:
 			distance = separation
 	if closest:
 		_hit = true
-		closest.take_damage(DAMAGE, forward * CONTACT_SPEED, EFFECTIVE_MASS)
+		closest.receive_hit(PUNCH, 0, forward * CONTACT_SPEED)
 
 
 func strike_with_blade(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
@@ -124,6 +133,7 @@ func strike_with_blade(player: CharacterBody3D, previous: Transform3D, current: 
 			continue
 		var point: Vector3 = pose.affine_inverse() * hit.position
 		var velocity := (current * point - previous * point) / delta
-		hit.collider.take_damage(Blade.DAMAGE, velocity, Blade.EFFECTIVE_MASS)
+		var token: int = _openings.get(hit.collider.get_instance_id(), 0)
+		hit.collider.receive_hit(move, token, velocity)
 		_hit = true
 		return

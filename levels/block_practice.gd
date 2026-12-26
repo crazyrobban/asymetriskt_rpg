@@ -63,7 +63,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	var enemy := _nearest_enemy(player.global_position)
-	$HUD/Hint.visible = enemy == raider and raider.state == raider.State.IDLE and not result.visible
+	$HUD/Hint.visible = enemy == raider and raider.state == raider.State.IDLE \
+			and player.position.distance_to(raider.position) > 3.0 and not result.visible
 	$HUD/EnemyHealth.visible = enemy != null
 	$HUD/EnemyHP.visible = enemy != null
 	if enemy:
@@ -73,7 +74,7 @@ func _process(_delta: float) -> void:
 	$HUD/NextImp.text = "Next imp in %d s" % ceili(imp_timer.time_left)
 	var controls := "Left click to punch"
 	if player.model.human.sword.visible:
-		controls = "Left click  +  A / D  swing left / right    ·    W  overhead    ·    S  stab"
+		controls = "Q  sweep    ·    Left click + W  overhead / A or D  swing / S  stab"
 	$HUD/Controls.text = controls + "    ·    Hold right mouse to block    ·    R to reset"
 	$HUD/Cooldown.visible = player.attack.progress < 1.0 and player.health > 0
 	$HUD/Cooldown.value = player.attack.progress

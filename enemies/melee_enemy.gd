@@ -4,8 +4,15 @@ extends CharacterBody3D
 
 signal strike(result: String)
 signal defeated
+signal contact(move: int, token: int, hit_velocity: Vector3)
 
-enum State { IDLE, CHASE, SWING, RECOVER }
+const Blade := preload("res://player/one_handed_blade.gd")
+const Melee := preload("res://player/melee.gd")
+const Reaction := preload("res://enemies/reaction.gd")
+const WINDOW := 2.0
+const RISE := 0.45
+
+enum State { IDLE, CHASE, SWING, RECOVER, PRONE, RISING }
 
 @export var target: CharacterBody3D
 @export var display_name := "Raider"
@@ -18,12 +25,75 @@ enum State { IDLE, CHASE, SWING, RECOVER }
 @export var recovery := 1.15
 
 var state := State.IDLE
+var window_id := 0
+var consumed := false
 var elapsed := 0.0
+var indicator: Control
+@onready var _height: float = $Collision.shape.height
+@onready var _radius: float = $Collision.shape.radius
 @onready var health := max_health
 
 
 @abstract func _animate(delta: float) -> void
 @abstract func _react_to_hit() -> void
+
+
+func opening() -> int:
+	return window_id if state == State.PRONE and not consumed and health > 0 else 0
+
+
+func receive_hit(move: int, token: int, hit_velocity: Vector3) -> void:
+	if move == Blade.Move.SWEEP and state in [State.PRONE, State.RISING]:
+		return
+	if contact.has_connections():
+		contact.emit(move, token, hit_velocity)
+	else:
+		apply_hit(move, token, hit_velocity)
+
+
+func apply_hit(move: int, token: int, hit_velocity: Vector3) -> void:
+	if health <= 0:
+		return
+	if move == Blade.Move.SWEEP:
+		# The host may have recovered a frame before a replica.
+		if state == State.PRONE:
+			_close_window()
+		window_id += 1
+		consumed = false
+		state = State.PRONE
+		elapsed = 0.0
+		velocity = Vector3.ZERO
+		_react_to_hit()
+		indicator = Reaction.new()
+		add_child(indicator)
+		return
+	if move == Melee.PUNCH:
+		take_damage(Melee.DAMAGE, hit_velocity, Melee.EFFECTIVE_MASS)
+		return
+	var critical := move == Blade.Move.OVERHEAD and token > 0 and token == window_id and not consumed
+	if critical:
+		consumed = true
+		Reaction.flash(self)
+		if state == State.PRONE:
+			_close_window()
+	take_damage(Blade.DAMAGE * (2 if critical else 1), hit_velocity, Blade.EFFECTIVE_MASS)
+
+
+func _close_window() -> void:
+	indicator.queue_free()
+	state = State.RISING
+	elapsed = 0.0
+
+
+func _fall(amount: float) -> void:
+	# Rotate around the body's centre, keeping the hit capsule over the torso.
+	var angle := -PI * 0.5 * amount
+	var centre := lerpf(_height * 0.5, _radius, amount)
+	$Model.rotation.x = angle
+	$Model.position = Vector3.UP * centre - $Model.basis.y * _height * 0.5
+	$Collision.rotation.x = angle
+	$Collision.position.y = centre
+	$Impact.position.y = lerpf(_height * 0.75, _radius, amount)
 
 
 # Pass the world velocity of the striking surface at contact. A sweeping
@@ -34,6 +104,8 @@ func take_damage(amount: int, hit_velocity := Vector3.ZERO, effective_mass := 1.
 	health = maxi(0, health - amount)
 	$Impact.restart()
 	if health == 0:
+		if state == State.PRONE:
+			_close_window()
 		set_physics_process(false)
 		$Collision.set_deferred("disabled", true)
 		_die(hit_velocity * effective_mass)
@@ -47,6 +119,19 @@ func _die(_impulse: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if state in [State.PRONE, State.RISING]:
+		elapsed += delta
+		_animate(delta)
+		if state == State.PRONE:
+			_fall(smoothstep(0.0, 0.23, elapsed))
+			if elapsed >= WINDOW - 0.00001:
+				_close_window()
+		else:
+			_fall(1.0 - smoothstep(0.0, RISE, elapsed))
+			if elapsed >= RISE:
+				state = State.IDLE
+				elapsed = 0.0
+		return
 	if not target or target.health <= 0:
 		state = State.IDLE
 		velocity = Vector3.ZERO

@@ -1,0 +1,82 @@
+extends Node3D
+## A stationary sparring partner in the co-op test level. As with movement,
+## peers report their own blade contact. Only the host awards the hit.
+
+const Raider := preload("res://enemies/raider.tscn")
+const Melee := preload("res://player/melee.gd")
+const Blade := preload("res://player/one_handed_blade.gd")
+var raider: CharacterBody3D
+var _pending := {}
+
+
+func _ready() -> void:
+	position = Vector3(0, 0, -8)
+	_spawn()
+
+
+@rpc("authority", "call_local", "reliable")
+func _spawn() -> void:
+	_pending.clear()
+	if raider:
+		raider.queue_free()
+	raider = Raider.instantiate()
+	raider.rotation.y = PI
+	add_child(raider)
+	raider.contact.connect(_contact)
+	if multiplayer.is_server():
+		raider.defeated.connect(_respawn)
+
+
+func _respawn() -> void:
+	await get_tree().create_timer(3.0).timeout
+	if multiplayer.has_multiplayer_peer():
+		_spawn.rpc()
+
+
+func record_remote(id: int, armed: bool, move: int, origin: Vector3) -> void:
+	record(armed, move, origin, id)
+
+
+func record(armed: bool, move: int, origin: Vector3, id: int) -> void:
+	_pending.erase(id)
+	if raider.health <= 0 or origin.distance_to(position) > 2.5:
+		return
+	# Allow a guest's last-moment input to arrive during the get-up animation.
+	var window: int = raider.opening()
+	if id != 1 and raider.state == raider.State.RISING:
+		window = raider.window_id
+	_pending[id] = {"move": move if armed else Melee.PUNCH, "tick": Engine.get_physics_frames(),
+			"window": window}
+
+
+func _contact(move: int, token: int, _velocity: Vector3) -> void:
+	if multiplayer.is_server():
+		_resolve(1, move, token)
+	else:
+		_report.rpc_id(1, move, token)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _report(move: int, token: int) -> void:
+	if multiplayer.is_server():
+		_resolve(multiplayer.get_remote_sender_id(), move, token)
+
+
+func _resolve(id: int, move: int, token: int) -> void:
+	if not _pending.has(id) or raider.health <= 0:
+		return
+	var started: Dictionary = _pending[id]
+	_pending.erase(id)
+	if move != started.move or Engine.get_physics_frames() - started.tick > Engine.physics_ticks_per_second:
+		return
+	if move == Blade.Move.SWEEP and raider.state in [raider.State.PRONE, raider.State.RISING]:
+		return
+	# Match the locally visible window at windup. A contact may arrive after expiry.
+	if token != started.window or raider.consumed:
+		token = 0
+	_apply.rpc(move, token)
+
+
+@rpc("authority", "call_local", "reliable")
+func _apply(move: int, token: int) -> void:
+	raider.apply_hit(move, token, Vector3.ZERO)
