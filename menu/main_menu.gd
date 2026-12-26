@@ -16,12 +16,14 @@ func _ready() -> void:
 	$Actions/Characters.pressed.connect(_choose.bind(""))
 	$Picker.selected.connect(_selected)
 	$Picker.cancelled.connect(_close_picker)
-	_show_active()
 	$Actions/Controls.pressed.connect(_show_help.bind(true))
 	$Actions/Quit.pressed.connect(get_tree().quit)
 	$Help/Back.pressed.connect(_show_help.bind(false))
-	$Actions/Play.grab_focus()
 	$Header.draw.connect(_draw_divider)
+	# Start on the home screen even if another panel was visible in the editor.
+	$Help.hide()
+	$Picker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_close_picker()
 
 
 func _show_active() -> void:
