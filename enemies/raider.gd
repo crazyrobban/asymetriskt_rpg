@@ -11,10 +11,8 @@ func _ready() -> void:
 	$Mace.reparent(model.right_forearm, false)
 
 
-func take_damage(amount: int) -> void:
-	if amount > 0 and health > 0:
-		_recoil = 1.0
-	super(amount)
+func _react_to_hit() -> void:
+	_recoil = 1.0
 
 
 func _animate(delta: float) -> void:

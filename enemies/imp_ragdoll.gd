@@ -1,0 +1,160 @@
+extends Node3D
+## Temporary physics rig. The skinned model keeps the final bone transforms
+## when the simulation is discarded, including the independent hatchet.
+
+const FLOOR_MASK := 2
+const SETTLE_TIME := 0.45
+
+
+# Guard against the joint solver injecting energy into light, fast-spinning
+# parts when several constraints hit their limits in the same physics tick.
+class Part extends RigidBody3D:
+	func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+		if state.angular_velocity.length_squared() > 400.0:
+			state.angular_velocity = state.angular_velocity.limit_length(20.0)
+
+
+var _rig: Skeleton3D
+var _bodies: Dictionary[int, RigidBody3D] = {}
+var _offsets: Dictionary[int, Vector3] = {}
+var _rest: Dictionary[int, Transform3D] = {}
+var _still := 0.0
+var _physics := Node3D.new()
+var _floor_contact := PhysicsMaterial.new()
+var _hatchet: RigidBody3D
+
+
+func start(rig: Skeleton3D, impulse: Vector3, motion: Vector3) -> void:
+	_rig = rig
+	add_child(_physics)
+	_floor_contact.friction = 0.7
+	# Body centres and shapes are in bone space, with +Y along each bone.
+	_part("Hips", 3.2, Vector3(0, 0.05, 0), _box(0.28, 0.19, 0.21))
+	_part("Spine", 4.0, Vector3(0, 0.13, 0), _box(0.32, 0.29, 0.23), 25)
+	var head := _part("Head", 2.1, Vector3(0, 0.16, -0.05), _capsule(0.17, 0.36), 38)
+	for side in [-1, 1]:
+		_shape(head, _capsule(0.055, 0.29), Vector3(0.22 * side, 0.265, 0.17))
+	for side in [".L", ".R"]:
+		_part("Arm" + side, 0.7, Vector3(0, 0.11, 0), _capsule(0.079, 0.34), 83)
+		_part("Elbow" + side, 0.65, Vector3(0, 0.15, 0), _capsule(0.072, 0.39), 50)
+		_part("Thigh" + side, 1.1, Vector3(0, 0.11, 0), _capsule(0.081, 0.34), 52)
+		_part("Shin" + side, 0.75, Vector3(0, 0.11, 0), _capsule(0.058, 0.30), 33)
+		_part("Foot" + side, 0.4, Vector3(0, 0.095, -0.025), _box(0.16, 0.23, 0.084), 24)
+	_part("Tail", 0.36, Vector3(0, 0.17, 0), _capsule(0.04, 0.37), 65)
+	_part("TailTip", 0.25, Vector3(0, 0.2, 0), _capsule(0.038, 0.45), 66)
+
+	_apply_impact(impulse, motion)
+	_drop_hatchet(motion)
+
+
+func _apply_impact(impulse: Vector3, motion: Vector3) -> void:
+	# Start the connected parts with one consistent velocity field. A blow
+	# above the centre of mass pitches the body in the direction of impact.
+	var mass := 0.0
+	var center := Vector3.ZERO
+	for body in _bodies.values():
+		mass += body.mass
+		center += body.global_position * body.mass
+	center /= mass
+	var speed := (impulse / mass).limit_length(9.0)
+	var spin := Vector3.UP.cross(speed * 3.25).limit_length(4.0)
+	for body in _bodies.values():
+		body.linear_velocity = motion * 0.1 + speed + spin.cross(body.global_position - center)
+		body.angular_velocity = spin
+
+
+func _drop_hatchet(motion: Vector3) -> void:
+	# The weapon is fully weighted to Hatchet. Give that bone an unjointed
+	# body, with the centre of mass toward the steel end of the handle.
+	_hatchet = _part("Hatchet", 0.85, Vector3(0, 0.235, -0.04), _box(0.06, 0.18, 0.23),
+			0.0, Vector3(0, 0.086, -0.04))
+	_shape(_hatchet, _capsule(0.029, 0.56), Vector3(0, -0.13, 0.04))
+	_hatchet.linear_velocity = motion + _rig.global_basis.x * 0.92
+	_hatchet.angular_velocity = _rig.global_basis * Vector3(2.5, 1.0, -3.2)
+
+
+func _part(bone: String, mass: float, center: Vector3, shape: Shape3D,
+		swing := 0.0, offset := Vector3.ZERO) -> RigidBody3D:
+	var index := _rig.find_bone(bone)
+	var pose := _rig.global_transform * _rig.get_bone_global_pose(index)
+	var body := Part.new()
+	body.name = bone.replace(".", "")
+	body.mass = mass
+	body.collision_layer = 0
+	body.collision_mask = FLOOR_MASK
+	body.angular_damp = 4.0
+	# Isotropic inertia avoids extreme axial spin on the thin tail sections.
+	body.inertia = Vector3.ONE * (mass * 0.013 + 0.0015)
+	body.continuous_cd = true
+	body.physics_material_override = _floor_contact
+	_shape(body, shape, offset)
+	_physics.add_child(body)
+	body.global_transform = pose.translated_local(center)
+	_bodies[index] = body
+	_offsets[index] = center
+	if swing > 0.0:
+		var parent := _bodies[_rig.get_bone_parent(index)]
+		var joint := ConeTwistJoint3D.new()
+		joint.swing_span = deg_to_rad(swing)
+		joint.twist_span = deg_to_rad(minf(swing, 32.0))
+		_physics.add_child(joint)
+		# ConeTwist uses X as its twist axis.
+		joint.global_transform = pose.rotated_local(Vector3.BACK, PI / 2.0)
+		joint.node_a = joint.get_path_to(parent)
+		joint.node_b = joint.get_path_to(body)
+	return body
+
+
+func _shape(body: RigidBody3D, shape: Shape3D, offset: Vector3) -> void:
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	collider.position = offset
+	body.add_child(collider)
+
+
+func _capsule(radius: float, height: float) -> CapsuleShape3D:
+	var shape := CapsuleShape3D.new()
+	shape.radius = radius
+	shape.height = height
+	return shape
+
+
+func _box(x: float, y: float, z: float) -> BoxShape3D:
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(x, y, z)
+	return shape
+
+
+func _physics_process(delta: float) -> void:
+	var world_to_rig := _rig.global_transform.affine_inverse()
+	var moving := false
+	# Parts were inserted parent first. Write the hatchet last so the hand
+	# no longer controls it, even while the arm is still falling.
+	for index in _bodies:
+		var body := _bodies[index]
+		var pose := body.global_transform.translated_local(-_offsets[index])
+		_rig.set_bone_global_pose(index, world_to_rig * pose)
+		if body.global_position.y < -8.0:
+			# The loose weapon can leave the test plane on its own.
+			if body == _hatchet:
+				body.freeze = true
+				continue
+			queue_free()
+			return
+		if not _rest.has(index) or _rest[index].origin.distance_to(body.global_position) > 0.018 \
+				or _rest[index].basis.get_rotation_quaternion().angle_to(body.global_basis.get_rotation_quaternion()) > 0.15:
+			moving = true
+	# Test displacement over a quiet interval. Small solver vibrations
+	# can keep jointed bodies awake even when the pose is stationary.
+	if moving:
+		_still = 0.0
+		for index in _bodies:
+			_rest[index] = _bodies[index].global_transform
+	else:
+		_still += delta
+	if _still >= SETTLE_TIME:
+		set_physics_process(false)
+		_physics.queue_free()
+		_bodies.clear()
+		_offsets.clear()
+		_rest.clear()

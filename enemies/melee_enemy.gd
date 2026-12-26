@@ -23,9 +23,12 @@ var elapsed := 0.0
 
 
 @abstract func _animate(delta: float) -> void
+@abstract func _react_to_hit() -> void
 
 
-func take_damage(amount: int) -> void:
+# Pass the world velocity of the striking surface at contact. A sweeping
+# weapon can travel across the attacker’s facing direction.
+func take_damage(amount: int, hit_velocity := Vector3.ZERO, effective_mass := 1.0) -> void:
 	if amount <= 0 or health == 0:
 		return
 	health = maxi(0, health - amount)
@@ -33,8 +36,14 @@ func take_damage(amount: int) -> void:
 	if health == 0:
 		set_physics_process(false)
 		$Collision.set_deferred("disabled", true)
-		hide()
+		_die(hit_velocity * effective_mass)
 		defeated.emit()
+	else:
+		_react_to_hit()
+
+
+func _die(_impulse: Vector3) -> void:
+	hide()
 
 
 func _physics_process(delta: float) -> void:

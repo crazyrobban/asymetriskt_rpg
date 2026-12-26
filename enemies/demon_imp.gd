@@ -1,5 +1,6 @@
 extends "res://enemies/melee_enemy.gd"
 
+const Ragdoll := preload("res://enemies/imp_ragdoll.gd")
 const Recoil := preload("res://enemies/imp_recoil.gd")
 # One 19-frame cycle at 30 fps covers two steps of 0.396 m.
 const WALK_SPEED := 1.25
@@ -14,13 +15,22 @@ func _ready() -> void:
 	rig.add_child(recoil)
 	animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	animation.play(&"Idle")
-	defeated.connect(queue_free)
 
 
-func take_damage(amount: int) -> void:
-	super(amount)
-	if amount > 0 and health > 0:
-		recoil.play()
+func _react_to_hit() -> void:
+	recoil.play()
+
+
+func _die(impulse: Vector3) -> void:
+	remove_from_group("enemies")
+	animation.pause()
+	recoil.active = false
+	var remains := Ragdoll.new()
+	remains.name = "FallenImp"
+	get_tree().current_scene.add_child(remains)
+	$Model.reparent(remains)
+	remains.start(rig, impulse, velocity)
+	queue_free()
 
 
 func _animate(_delta: float) -> void:

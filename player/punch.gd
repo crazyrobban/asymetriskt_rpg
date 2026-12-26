@@ -5,6 +5,8 @@ const IMPACT := 0.30
 const RECOVERED := 0.8
 const DAMAGE := 20
 const REACH := 1.5
+const CONTACT_SPEED := 5.0
+const EFFECTIVE_MASS := 2.5
 
 var cooldown: float
 var progress := 1.0
@@ -45,4 +47,4 @@ func strike(player: CharacterBody3D, forward: Vector3) -> void:
 			closest = enemy
 			distance = separation
 	if closest:
-		closest.take_damage(DAMAGE)
+		closest.take_damage(DAMAGE, forward * CONTACT_SPEED, EFFECTIVE_MASS)
