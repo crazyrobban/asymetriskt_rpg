@@ -2,6 +2,7 @@ extends "res://enemies/melee_enemy.gd"
 
 const ClassModel := preload("res://player/class_model.gd")
 
+const TraumaImpact := preload("res://enemies/trauma_impact.tscn")
 const HEAD := Vector3(0, 0.755, -0.025)
 var helmet_on := true
 var helmet: Node3D = preload("res://assets/weapons/helm.glb").instantiate()
@@ -53,6 +54,11 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEM
 				_armor_sound.play()
 				Reaction.flash(self, "ARMORED")
 			elif Blade.is_trauma(move):
+				# This hit has been confirmed locally or by the host. A lethal hit
+				# can hide the raider immediately, so let the effect finish separately.
+				var impact := TraumaImpact.instantiate()
+				impact.position = get_parent().to_local(head_center())
+				get_parent().add_child(impact)
 				start_trauma()
 				take_damage(Blade.TRAUMA_DAMAGE, hit_velocity, 0.6)
 			else:
