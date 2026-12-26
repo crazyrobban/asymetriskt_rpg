@@ -15,7 +15,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | --- | --- | --- | --- | --- | --- |
 | RPG-01 | Verify GitHub access for Robert and Paul | Robert | In progress | — | Both creators can clone the project and push a branch. |
 | RPG-02 | Agree on a Godot version and target platforms | Robert | In progress | — | The README lists the agreed Godot version, platforms, and setup steps. |
-| RPG-03 | Create the starter 3D project in Godot | Unclaimed | Open | 01, 02 | Both creators can open `project.godot` from a fresh clone and run the main 3D scene with F5. The `.godot/` cache stays ignored. |
+| RPG-03 | Create the starter 3D project in Godot | Robert and Paul | Done | 01, 02 | Both creators can open `project.godot` from a fresh clone and run the main 3D scene with F5. The `.godot/` cache stays ignored. |
 | RPG-04 | Choose how players connect | Unclaimed | Open | 02 | Document how players start and join a session and which machine controls shared game state. |
 | RPG-13 | Add a Godot build script for Windows and Linux | Unclaimed | Open | 03 | One documented command creates the Git-ignored `build/` folder and rebuilds both executables from the current local source. Verify the Windows `.exe` and Linux executable each launch on their target OS. |
 
@@ -39,7 +39,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 
 ## Blockers and playtest notes
 
-**RPG-03** — The Godot 4.8 prototype opens at the main menu. Robert and Paul can each verify a fresh clone by pressing F5, selecting **Enter Test Level**, and returning with Esc.
+**RPG-03** — Robert and Paul each cloned the repository and confirmed that the Godot prototype runs.
 
 **RPG-06 and RPG-07** — Walking, sprinting, and shoulder-camera orbit are ready to try on the empty plane. Check wall collisions and camera clearance once the courtyard exists.
 
