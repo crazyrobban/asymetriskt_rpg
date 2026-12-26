@@ -7,11 +7,23 @@ const Melee := preload("res://player/melee.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 var raider: CharacterBody3D
 var _pending := {}
+var _bar := preload("res://enemies/health_bar.tscn").instantiate()
+var _caption := Label.new()
 
 
 func _ready() -> void:
 	position = Vector3(0, 0, -8)
+	add_child(_bar)
+	_bar.add_child(_caption)
+	_caption.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_caption.add_theme_constant_override("outline_size", 4)
 	_spawn()
+
+
+func _process(_delta: float) -> void:
+	_bar.display(raider if raider.trauma_units > 0 else null, _caption)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -26,6 +38,12 @@ func _spawn() -> void:
 	if multiplayer.is_server():
 		raider.defeated.connect(_respawn)
 		raider.bleed_tick_due.connect(_bleed_tick.rpc)
+		raider.trauma_expired.connect(_end_trauma.rpc)
+
+
+@rpc("authority", "call_local", "reliable")
+func _end_trauma() -> void:
+	raider.end_trauma()
 
 
 @rpc("authority", "call_local", "reliable")

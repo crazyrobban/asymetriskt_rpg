@@ -12,7 +12,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Explore Valley** fo
 | W A S D | Move relative to the camera |
 | Shift | Hold to sprint while standing |
 | I | Open or close the inventory |
-| E | Pick up the nearest personal item within two metres |
+| E | Use [Trauma Attack](#dagger-trauma) when prompted, otherwise pick up the nearest personal item within two metres |
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character |
@@ -68,16 +68,27 @@ Face the enemy, release block and left-click. Wait for the gold bar below your h
 
 | Attack | Damage | Rogue cooldown | Warrior and Mage cooldown |
 | --- | --- | --- | --- |
-| Punch within 1.5 metres | 20 | 0.40 s | 0.65 s |
-| Sword attack on blade contact | 30 | 0.70 s | 0.88 s |
+| Punch within 1.5 metres | 5 | 0.40 s | 0.65 s |
+| Sword attack on blade contact | 10 | 0.70 s | 0.88 s |
+| Mace | 12 | 0.96 s | 0.96 s |
+| Dagger head strike | 15 | 0.53 s | 0.53 s |
+| Dagger Trauma Attack | 5 | 0.53 s | 0.53 s |
 
 #### Knock off the raider's helmet
 
 1. Open **I**, equip **Flanged mace**, and close the inventory. In Combat Practice or co-op, face the armored raider at close range.
-2. Press **Q** to sweep its legs, or let a teammate knock it down. Start **W + left-click** while the two-second **PRONE** ring is filling. A connecting mace overhead deals 15 damage and knocks the helmet off once. A standing hit leaves it attached.
-3. Equip **Dagger** or have your teammate approach with one. Use **W + left-click** for a close head strike after the raider stands up. While it is still down, **S + left-click** aims low. A dagger hit on the exposed head deals 45 damage. The helmet blocks dagger hits before removal and the breastplate keeps blocking body hits afterward.
+2. Press **Q** to sweep its legs, or let a teammate knock it down. Start **W + left-click** while the two-second **PRONE** ring is filling. A connecting mace overhead deals 5 damage and knocks the helmet off once. A standing hit leaves it attached.
+3. Equip **Dagger** or have your teammate approach with one. Use **W + left-click** for a close head strike after the raider stands up. While it is still down, **S + left-click** aims low. A dagger hit on the exposed head deals 15 damage. The helmet blocks dagger hits before removal and the breastplate keeps blocking body hits afterward.
 
 The raider stays unhelmeted until defeated. A new raider starts fully armored. The host shares the armor state and damage, while each machine simulates the falling helmet.
+
+#### Dagger Trauma
+
+With the helmet off, face the raider at close range and press **E** when **Trauma Attack** appears. The dagger aims low against a prone raider. You still need to hit the exposed head. The strike deals 5 damage and starts a five-second **TRAUMA** countdown.
+
+During the countdown, **65% of each direct hit** from anyone in the party builds the [pink meter](docs/screenshots/trauma.png). The opening strike adds 3.25. A teammate's 12-damage mace hit brings the total to 11.05. Land another E strike to renew the five seconds. The accumulated amount stays when the timer runs out.
+
+The raider dies when its HP falls **below** the pink meter, even after the countdown ends. At 11.05 Trauma, 12 HP is safe and 11 HP triggers **TRAUMA DEATH!** Bleed can cross that threshold without increasing Trauma. A fresh raider starts at zero.
 
 [Flanged mace](docs/screenshots/mace.png) · [Armored raider](docs/screenshots/great-helm.png) · [Helmet knockoff](docs/screenshots/helmet-off.png) · [Dagger](docs/screenshots/dagger.png) · [Blender sources](tools/weapons/README.md)
 
@@ -96,9 +107,9 @@ The direction locks when you click. On a diagonal, the sideways key takes priori
 
 [Hear two misses and two imp hits](docs/screenshots/melee-sounds.mp4). Miss a punch or sword attack to hear one of 15 swing sounds. Hit a Demon Imp in Combat Practice to hear the flesh impact, including on the killing blow. The [combat audio folder](assets/audio/combat) also contains two armor impacts and a blade draw for future use.
 
-Press **Q** in sword range to sweep a raider or imp off its feet. The sweep interrupts the enemy without dealing damage. A gold ring fills clockwise over **two seconds** above the fallen enemy. While **PRONE** is visible, start **W + left-click** to land a **60 HP** critical overhead. You or a teammate can finish the combo. The blade must connect, but it can land after the ring fills. Only the first successful critical uses the opening. Another sweep cannot extend it.
+Press **Q** in sword range to sweep a raider or imp off its feet. The sweep interrupts the enemy without dealing damage. A gold ring fills clockwise over **two seconds** above the fallen enemy. While **PRONE** is visible, start **W + left-click** to land a **20 HP** critical overhead. You or a teammate can finish the combo. The blade must connect, but it can land after the ring fills. Only the first successful critical uses the opening. Another sweep cannot extend it.
 
-To inflict **Bleed**, land **S + left-click** while the enemy is still prone. The sword angles down for the stab. It deals the usual 30 damage, then 5 damage every second for six seconds, even after the enemy stands up. Red droplets and a countdown show the remaining duration. A second prone stab restarts the six seconds without stacking damage. The overhead opportunity stays open until used or expired.
+To inflict **Bleed**, land **S + left-click** while the enemy is still prone. The sword angles down for the stab. It deals the usual 10 damage, then 2 damage every second for six seconds, even after the enemy stands up. Red droplets and a countdown show the remaining duration. A second prone stab restarts the six seconds without stacking damage. The overhead opportunity stays open until used or expired.
 
 [Prone stab](docs/screenshots/prone-stab.png) · [Bleed after recovery](docs/screenshots/bleeding.png) · [Prone timer](docs/screenshots/prone.png) · [Critical hit](docs/screenshots/critical.png)
 
@@ -106,7 +117,7 @@ In co-op, walk eight metres straight ahead from spawn to find a stationary pract
 
 [All four attacks at half speed](docs/screenshots/directional.mp4) · [Fight an imp](docs/screenshots/slash.mp4) · [Sword windup](docs/screenshots/slash.png) · [Edit the sword in Blender](tools/weapons/README.md)
 
-A Demon Imp spawns near you every 30 seconds of active play, even if the raider is defeated or another imp is still alive. The upper right shows the nearest enemy’s health and the countdown. Each imp has 40 HP and deals 5 damage per unblocked hit. A punch makes the imp flinch, but its hatchet swing continues. Block as the hatchet comes down or step out of reach, then counter with two punches.
+A Demon Imp spawns near you every 30 seconds of active play, even if the raider is defeated or another imp is still alive. The upper right shows the nearest enemy’s health and the countdown. Each imp has 40 HP and deals 5 damage per unblocked hit. A punch makes the imp flinch, but its hatchet swing continues. Block as the hatchet comes down or step out of reach, then counter with a punch or a weapon strike.
 
 A killing punch knocks the imp backwards. A finishing slash sends it in the direction the blade was moving. The imp drops its hatchet in either case. The body and weapon stay where they land until you reset or leave Combat Practice. The hatchet is scenery and cannot be picked up.
 
@@ -179,10 +190,11 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows and cancelled attacks |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
+| `godot --headless --path . --fixed-fps 60 --script tests/trauma.gd` | Dagger head contact, five-second timer, refresh, pink meter, exact threshold and Bleed deaths |
 | `godot --headless --path . --fixed-fps 60 --script tests/helmet.gd` | Mace knockoff, armored body, exposed head and weapon reach across class and height settings |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Shared critical, Bleed, respawn, guest helmet removal and host dagger head strike |
+| `godot --headless --path . --script tests/party.gd -- 2` | Shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared Trauma growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |

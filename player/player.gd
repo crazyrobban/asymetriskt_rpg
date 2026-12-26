@@ -88,6 +88,26 @@ func _unhandled_input(event: InputEvent) -> void:
 			deg_to_rad(-60), deg_to_rad(20))
 
 
+func trauma_move() -> int:
+	if not _controls_enabled or health <= 0 or not model.human.dagger.visible or is_blocking:
+		return -1
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.health <= 0 or enemy.get("helmet_on") != false:
+			continue
+		var offset: Vector3 = enemy.global_position - global_position
+		var low: bool = enemy.state == enemy.State.PRONE
+		if offset.length() <= (1.8 if low else 1.3) and -orbit.global_basis.z.dot(offset.normalized()) > 0.9:
+			return Blade.Move.LOW_TRAUMA if low else Blade.Move.TRAUMA
+	return -1
+
+
+func request_trauma() -> bool:
+	if trauma_move() < 0:
+		return false
+	_trauma_requested = true
+	return true
+
+
 func _physics_process(delta: float) -> void:
 	if _controls_enabled and Input.is_action_just_pressed("sneak"):
 		_sneak_enabled = not _sneak_enabled
@@ -98,11 +118,15 @@ func _physics_process(delta: float) -> void:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var punch_contact := attack.advance(delta)
 	var sweep := weapon.visible and Input.is_action_just_pressed("sweep")
-	if _controls_enabled and (sweep or Input.is_action_just_pressed("attack")) \
+	var trauma := trauma_move() if _trauma_requested else -1
+	_trauma_requested = false
+	if _controls_enabled and (trauma >= 0 or sweep or Input.is_action_just_pressed("attack")) \
 			and attack.progress >= 1.0 and not is_blocking and health > 0:
 		_strike_heading = orbit.rotation.y
 		var move := Blade.Move.SWEEP if sweep else Blade.select_move(axis)
-		if weapon.visible and move == Blade.Move.STAB:
+		if trauma >= 0:
+			move = trauma
+		elif weapon.visible and move == Blade.Move.STAB:
 			for enemy in get_tree().get_nodes_in_group("enemies"):
 				var offset: Vector3 = enemy.global_position - global_position
 				if enemy.state == enemy.State.PRONE and offset.length() <= 2.2 and -orbit.global_basis.z.dot(offset.normalized()) > 0.75:

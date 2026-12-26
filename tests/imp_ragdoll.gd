@@ -42,7 +42,7 @@ func run() -> void:
 		victims.append(imp)
 		rigs.append(imp.rig)
 	await frames(4)
-	victims[0].take_damage(20)
+	victims[0].take_damage(35)
 	await frames(24)
 	for victim in victims:
 		starts.append(victim.position)

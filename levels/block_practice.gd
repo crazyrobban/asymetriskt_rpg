@@ -65,12 +65,7 @@ func _process(_delta: float) -> void:
 	var enemy := _nearest_enemy(player.global_position)
 	$HUD/Hint.visible = enemy == raider and raider.state == raider.State.IDLE \
 			and player.position.distance_to(raider.position) > 3.0 and not result.visible
-	$HUD/EnemyHealth.visible = enemy != null
-	$HUD/EnemyHP.visible = enemy != null
-	if enemy:
-		$HUD/EnemyHealth.max_value = enemy.max_health
-		$HUD/EnemyHealth.value = enemy.health
-		$HUD/EnemyHP.text = "%s   ·   %d / %d" % [enemy.display_name, enemy.health, enemy.max_health]
+	$HUD/EnemyHealth.display(enemy, $HUD/EnemyHP)
 	$HUD/NextImp.text = "Next imp in %d s" % ceili(imp_timer.time_left)
 	var controls := "Left click to punch"
 	if player.model.human.weapon.visible:

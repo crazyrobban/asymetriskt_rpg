@@ -66,3 +66,14 @@ mesh = SubResource("Head")
 [node name="Band" type="MeshInstance3D" parent="Mace"]
 position = Vector3(0, 0.4, 0)
 mesh = SubResource("Band")
+
+[node name="Trauma" type="Label3D" parent="."]
+visible = false
+billboard = 1
+no_depth_test = true
+fixed_size = true
+pixel_size = 0.0014
+font_size = 25
+outline_size = 8
+modulate = Color(1, 0.47, 0.71, 1)
+outline_modulate = Color(0.08, 0.02, 0.06, 1)

@@ -70,6 +70,7 @@ func run() -> void:
 		check(Gear.footprint(item) == expected and gear.fits(item, gear.cells[item]), "Bad fit " + item)
 		var tile: Control = board.get_node(item)
 		check(tile.icon != null and tile.size == Vector2(expected) * board.CELL, "Missing tile " + item)
+	var damage := {"Sword": 10, "Mace": 12, "Dagger": 15}
 	var cooldowns := {"Sword": "0.70 s", "Mace": "0.96 s", "Dagger": "0.53 s"}
 	for item in cooldowns:
 		await mouse(board.get_node(item).get_global_rect().get_center())
@@ -77,7 +78,7 @@ func run() -> void:
 		var text := ""
 		for label in board.details.find_children("*", "Label", true, false):
 			text += label.text
-		check(text.contains("30") and text.contains(cooldowns[item]) and text.contains("6 cells"),
+		check(text.contains("Base damage   %d" % damage[item]) and text.contains(cooldowns[item]) and text.contains("6 cells"),
 				"Wrong stats for " + item)
 	await mouse(Vector2(815, 500))
 	check(not board.details.visible, "Stats did not close on exit")

@@ -22,7 +22,7 @@ var count := 4
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(52.0).timeout.connect(func(): fail("Timed out"))
+	create_timer(65.0).timeout.connect(func(): fail("Timed out"))
 
 
 func fail(message: String) -> void:
@@ -385,11 +385,12 @@ func check_world() -> void:
 	Input.action_release("attack")
 	Input.action_release("move_forward")
 	await create_timer(0.15).timeout
-	if raider.health != 40 or not raider.consumed or not practice.has_node("CriticalHit"):
+	if raider.health != 80 or not raider.consumed or not practice.has_node("CriticalHit"):
 		fail("Missing teammate critical hit")
 		return
-	# With two peers, reverse roles and let Bleed finish the 40 HP raider.
+	# With two peers, reverse roles and leave two ticks of health after the stab.
 	if count == 2:
+		raider.health = 14
 		root.get_node("Preferences").values.gore = local_id == 1
 		await create_timer(0.9).timeout
 		if local_id == 1:
@@ -409,14 +410,14 @@ func check_world() -> void:
 				break
 		Input.action_release("attack")
 		Input.action_release("move_back")
-		if raider.health != 10 or raider.bleed_ticks != 6 or not raider.has_node("Bleeding"):
+		if raider.health != 4 or raider.bleed_ticks != 6 or not raider.has_node("Bleeding"):
 			fail("Guest stab did not apply shared Bleed")
 			return
 		if raider.get_node("Bleeding/Drops").emitting != (local_id == 1):
 			fail("Local gore preference did not match the bleed particles")
 			return
 		await create_timer(1.35).timeout
-		if raider.health != 5 or raider.bleed_ticks != 5:
+		if raider.health != 2 or raider.bleed_ticks != 5:
 			fail("Bleed tick did not replicate exactly once")
 			return
 		await create_timer(1.0).timeout
@@ -454,7 +455,7 @@ func check_world() -> void:
 		await create_timer(0.8).timeout
 		Input.action_release("move_forward")
 		Input.action_release("attack")
-		if raider.helmet_on or raider.health != 85 or not practice.has_node("FallenHelmet"):
+		if raider.helmet_on or raider.health != 95 or not practice.has_node("FallenHelmet"):
 			fail("Guest mace did not expose head on both peers")
 			return
 		await create_timer(1.2).timeout
@@ -465,8 +466,57 @@ func check_world() -> void:
 		await create_timer(0.65).timeout
 		Input.action_release("move_forward")
 		Input.action_release("attack")
-		if raider.health != 40 or raider.helmet_on:
+		if raider.health != 80 or raider.helmet_on:
 			fail("Host dagger follow-up did not replicate")
+			return
+		if local_id == 1:
+			var key := InputEventKey.new()
+			key.physical_keycode = KEY_E
+			key.pressed = true
+			root.push_input(key)
+		await create_timer(0.65).timeout
+		if not raider.trauma_active or raider.trauma_units != 325 or raider.health != 75 \
+				or not practice._bar.visible or not practice._bar.get_node("Trauma").visible:
+			fail("Dagger Trauma did not replicate")
+			return
+		if local_id == attacker:
+			player.position = practice.position + Vector3.BACK * 1.26
+			Input.action_press("move_forward")
+			Input.action_press("attack")
+		await create_timer(0.8).timeout
+		Input.action_release("move_forward")
+		Input.action_release("attack")
+		if raider.trauma_units != 1105 or raider.health != 63:
+			fail("Guest mace did not build shared Trauma")
+			return
+		await create_timer(4.0).timeout
+		if raider.trauma_active or raider.trauma_units != 1105:
+			fail("Shared Trauma did not expire and retain its meter")
+			return
+		# Three dagger hits leave 18 HP. The guest's 12 damage crosses 11.05.
+		for i in 3:
+			if local_id == 1:
+				Input.action_press("move_forward")
+				Input.action_press("attack")
+			await create_timer(0.15).timeout
+			Input.action_release("move_forward")
+			Input.action_release("attack")
+			await create_timer(0.55).timeout
+		if raider.health != 18 or raider.trauma_units != 1105:
+			fail("Inactive Trauma changed during dagger hits")
+			return
+		if local_id == attacker:
+			Input.action_press("move_forward")
+			Input.action_press("attack")
+		await create_timer(0.7).timeout
+		Input.action_release("move_forward")
+		Input.action_release("attack")
+		if raider.health != 0 or practice._bar.visible or not practice.has_node("TraumaDeath"):
+			fail("Guest mace did not trigger shared Trauma death")
+			return
+		await create_timer(3.0).timeout
+		if not practice.raider.helmet_on or practice.raider.trauma_units != 0 or practice.raider.health != 100:
+			fail("Respawn retained Trauma")
 			return
 
 
