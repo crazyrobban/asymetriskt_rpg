@@ -12,6 +12,8 @@ var equipment := 0
 var _look: Dictionary
 var cloak: Cloak
 var sword: Node3D = Sword.instantiate()
+var mace: Node3D = preload("res://assets/weapons/mace.glb").instantiate()
+var weapon: Node3D = sword
 var _grip: Vector3
 var _feet: Array[int] = []
 
@@ -23,6 +25,8 @@ var _feet: Array[int] = []
 func _ready() -> void:
 	sword.name = "Sword"
 	skeleton.add_child(sword)
+	mace.name = "Mace"
+	skeleton.add_child(mace)
 	for side in ["LeftFoot", "RightFoot"]:
 		_feet.append(skeleton.find_bone(side))
 	for part in skeleton.get_children():
@@ -69,13 +73,14 @@ func apply(base_class: String, look: Dictionary) -> void:
 
 func wear(mask: int) -> void:
 	equipment = mask & Gear.ALL
+	weapon = mace if equipment & Gear.ITEMS.Mace else sword
 	for item in Gear.ITEMS:
 		var worn := bool(equipment & Gear.ITEMS[item])
 		skeleton.get_node(item).visible = worn
 		if Gear.COVERED.has(item):
 			skeleton.get_node(Gear.COVERED[item]).visible = not worn
-	if sword.visible:
-		_fit_sword()
+	if weapon.visible:
+		_fit_weapon()
 	var hat := bool(equipment & Gear.ITEMS.Hat)
 	if _look.hair != "Bald":
 		skeleton.get_node(_look.hair).visible = not hat
@@ -99,15 +104,15 @@ func joint(bone: String) -> Node3D:
 func apply_pose() -> void:
 	for index in _drivers:
 		skeleton.set_bone_pose_rotation(index, _drivers[index].quaternion)
-	if sword.visible:
-		_fit_sword()
+	if weapon.visible:
+		_fit_weapon()
 
 
-func _fit_sword() -> void:
+func _fit_weapon() -> void:
 	# Strip the character's non-uniform scale after placing the grip.
 	var palm := skeleton.global_transform * skeleton.get_bone_global_pose(_hand)
 	var hold := palm.translated_local(_grip).orthonormalized()
-	sword.global_transform = hold.rotated_local(Vector3.RIGHT, -PI / 2.0)
+	weapon.global_transform = hold.rotated_local(Vector3.RIGHT, -PI / 2.0)
 
 
 func plant_feet(weight: float) -> float:

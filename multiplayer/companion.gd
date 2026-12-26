@@ -54,7 +54,7 @@ func update_target(destination: Vector3, heading: float, speed: float,
 	is_blocking = blocking
 	if equipment != model.human.equipment:
 		model.human.wear(equipment)
-		if model.human.sword.visible != attack.armed:
+		if model.human.weapon.visible != attack.armed:
 			attack.cancel()
 
 
@@ -68,5 +68,5 @@ func _physics_process(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, _heading, blend)
 	attack.advance(delta)
 	model.animate_motion(_speed, delta, jumping, sneaking,
-			attack.pose_progress(model.human.sword.visible), is_blocking, attack.move, motion)
+			attack.pose_progress(model.human.weapon.visible), is_blocking, attack.move, motion)
 	_tag.position.y = _tag_height - 0.38 * model.crouch

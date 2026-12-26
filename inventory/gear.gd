@@ -1,8 +1,9 @@
 extends RefCounted
 ## Stable IDs identify the unique personal starter items in saves and on the wire.
 
-const ITEMS := {"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32, "Sword": 64}
-const ALL := 127
+const ITEMS := {"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32, "Sword": 64, "Mace": 128}
+const WEAPONS := 64 | 128
+const ALL := 63 | WEAPONS
 const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "Hands"}
 
 const Slots := preload("res://characters/slots.gd")
@@ -30,7 +31,8 @@ func _init(character: Dictionary) -> void:
 	for item in ITEMS:
 		var value: Variant = json.data.get(item)
 		if value is String and value == "worn":
-			worn |= ITEMS[item]
+			if not (ITEMS[item] & WEAPONS and worn & WEAPONS):
+				worn |= ITEMS[item]
 		elif value is Array and value.size() == 2 and _valid(value[0]) and _valid(value[1]):
 			ground[item] = Vector3(value[0], 0, value[1])
 
@@ -42,7 +44,11 @@ func _valid(value: Variant) -> bool:
 func toggle(item: String) -> bool:
 	if not ITEMS.has(item) or ground.has(item):
 		return false
-	return _commit(worn ^ ITEMS[item], ground)
+	var bit: int = ITEMS[item]
+	var next := worn ^ bit
+	if bit & WEAPONS and next & bit:
+		next = (worn & ~WEAPONS) | bit
+	return _commit(next, ground)
 
 
 func drop(item: String, origin: Vector3, heading: float) -> bool:
@@ -50,9 +56,9 @@ func drop(item: String, origin: Vector3, heading: float) -> bool:
 		return false
 	var next := ground.duplicate()
 	# Fan bundles out around the player and keep every drop on the test plane.
-	for radius in [1.25, 0.62, 1.8]:
-		for step in [-2, -1, -3, 0, 1, 2, 3, -4, 4, 5, -5, 6]:
-			var point: Vector3 = origin + Vector3.FORWARD.rotated(Vector3.UP, heading + step * PI / 6) * radius
+	for radius in [1.25, 0.62, 1.8, 1.98, 0.93]:
+		for step in range(-4, 20):
+			var point: Vector3 = origin + Vector3.FORWARD.rotated(Vector3.UP, heading + step * PI / 12) * radius
 			if place_drop.is_valid():
 				point = place_drop.call(point)
 				if not point.is_finite():

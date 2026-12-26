@@ -1,4 +1,8 @@
-# Arming sword
+# One-handed weapons
+
+The flanged mace in `mace.blend` uses the sword's grip origin. Its eight flanges span 0.546–0.750 m along Blender +Z. Open the source in Blender, edit the joined mesh, and export with the same command below using `mace.blend`.
+
+## Arming sword
 
 Edit `sword.blend` in Blender 5.3. Keep the centre of the grip at the origin with the tip 0.962 m along Blender +Z (Godot +Y) and the guard across X. The sword uses a single rigid mesh. The player rig fits the grip to the right palm after applying each pose and removes character scaling.
 

@@ -73,7 +73,7 @@ func _process(_delta: float) -> void:
 		$HUD/EnemyHP.text = "%s   ·   %d / %d" % [enemy.display_name, enemy.health, enemy.max_health]
 	$HUD/NextImp.text = "Next imp in %d s" % ceili(imp_timer.time_left)
 	var controls := "Left click to punch"
-	if player.model.human.sword.visible:
+	if player.model.human.weapon.visible:
 		controls = "Q  sweep    ·    Left click + W  overhead / A or D  swing / S  stab"
 	$HUD/Controls.text = controls + "    ·    Hold right mouse to block    ·    R to reset"
 	$HUD/Cooldown.visible = player.attack.progress < 1.0 and player.health > 0
