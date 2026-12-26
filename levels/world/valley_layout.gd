@@ -82,6 +82,20 @@ func footpath(x: float, z: float) -> float:
 	return INF
 
 
+func lane_distance(x: float, z: float) -> float:
+	var lateral := road_distance(x, z) + maxf(0.0, absf(z) - END)
+	return minf(lateral, footpath(x, z) + 1.22)
+
+
+func footstep_surface(point: Vector3, normal: Vector3) -> StringName:
+	# Match the middle of the blended sand and rock edges in ground.gdshader.
+	if lane_distance(point.x, point.z) <= 2.18 or bank_distance(point.x, point.z) < 5.55:
+		return &"dirt"
+	if normal.y < 0.745 or point.y > 17.0:
+		return &"stone"
+	return &"dirt" if is_farm(point.x, point.z) else &"grass"
+
+
 func road_height(z: float) -> float:
 	# Two floodplains, a broad village terrace and a saddle between peaks.
 	return 3.0 + 5.2 * smoothstep(crossings[1].y + 10, pass_at.y, z) * \

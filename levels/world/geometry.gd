@@ -94,7 +94,7 @@ func place(parent: Node3D, label: String, origin := Vector3.ZERO, at_waterline :
 	return prop
 
 
-static func solid(parent: Node3D, p: Vector3, size: Vector3, label: String) -> void:
+static func solid(parent: Node3D, p: Vector3, size: Vector3, label: String) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = label
 	var collision := CollisionShape3D.new()
@@ -104,3 +104,4 @@ static func solid(parent: Node3D, p: Vector3, size: Vector3, label: String) -> v
 	body.add_child(collision)
 	body.position = p
 	parent.add_child(body, true)
+	return body

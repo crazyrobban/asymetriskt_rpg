@@ -118,7 +118,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, outfits, punches, four sword attacks with movement lock, jumps, sneaking, class dodges, synchronized motion, independent cameras, shared sweep combo and guest departure" % count)
+	print("PASS: %d players, outfits, punches, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent cameras, shared sweep combo and guest departure" % count)
 	quit()
 
 
@@ -336,6 +336,10 @@ func check_world() -> void:
 				return
 	# The attacking guest moved away from spawn during the sword tests.
 	var walk_start := swordsman.position
+	var heard := {}
+	for id in ids:
+		var actor: Node3D = player if id == local_id else lobby.companions[id]
+		actor.footsteps.stepped.connect(func(surface): heard[id] = surface)
 	# Each player walks in a different cardinal direction.
 	player.get_node("Orbit").rotation.y = ids.find(local_id) * PI / 2.0
 	Input.action_press("move_forward")
@@ -351,6 +355,9 @@ func check_world() -> void:
 	for i in count:
 		var id: int = ids[i]
 		var actor: Node3D = player if id == local_id else lobby.companions[id]
+		if heard.get(id) != &"stone":
+			fail("Missing test-plane footsteps for %s" % id)
+			return
 		if actor.model.gait > 0.0:
 			fail("Stationary character should return to idle")
 			return
