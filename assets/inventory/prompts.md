@@ -45,3 +45,7 @@ Single isolated fantasy RPG inventory icon for use over a dark navy UI. One comp
 ## greatsword.png
 
 Single isolated fantasy RPG inventory icon for use over a dark navy UI. One imposing medieval two-handed greatsword with a long broad silver blade, a central navy steel fuller, gold quillons swept toward the blade, a long burgundy wrapped hilt, and gold pommel. Show the complete weapon on a diagonal from lower left to upper right. Hand-painted semi-realistic medieval game art. Strong clean silhouette, warm highlights from upper left, subtle gold rim light, deep umber shadows, simplified forms readable at thumbnail scale. Portrait 2:3 canvas, centered with minimal padding. Genuine transparent background. No cropping, shadows on the ground, frame, text, hands, humans or other items.
+
+## greataxe.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. One heavy medieval two-handed double-bitted greataxe with two broad symmetrical crescent steel blades with polished silver edges, a steel spike, brass collars and a long walnut shaft with oxblood leather grips. Show the complete weapon on a diagonal from lower left to upper right. Hand-painted semi-realistic medieval game art. Strong clean silhouette, warm highlights from upper left, subtle gold rim light, deep umber shadows, simplified forms readable at thumbnail scale. Portrait 2:3 canvas, centered with minimal padding. Genuine transparent background. No cropping, shadows on the ground, frame, text, hands, humans or other items.
