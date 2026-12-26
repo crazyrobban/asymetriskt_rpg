@@ -98,6 +98,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-43 | Cloth simulation for cloaks | Robert | ![Done] | 14 | An equipped cloak swings as the player runs and turns, then settles when they stop. Check that it stays attached at the shoulders and clears the legs across character sizes. |
 | RPG-54 | Gore, dismemberment and blood effects | Unclaimed | Open | 25 | Damaging hits can produce blood at the point of impact, and appropriate strikes can sever a limb. Verify that misses trigger neither effect and all co-op players see the same dismemberment. |
 | RPG-65 | Loot chests | Unclaimed | Open | 64 | Opening a chest shows its contents and prevents other players from viewing or taking its loot while the screen is open. If loot remains when the player closes the screen, another player can open the chest and see the remaining items. After the last item is taken, the chest stays visible until the looting player closes the screen, then disappears in a puff of smoke for everyone. |
+| RPG-67 | Melee sound effects | Robert | In progress | 25, 44, 55 | Import the combat sounds as Ogg Vorbis. Punches and sword strikes play a flesh impact when they hit the imp, including a killing blow. A missed attack plays one short woosh. |
 
 ## 6. Assets
 
