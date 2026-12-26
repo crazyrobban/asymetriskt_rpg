@@ -11,6 +11,10 @@ static func frame(point: Vector3, shaft: Vector3, edge := Vector3.RIGHT) -> Tran
 static func fit(human, target: Transform3D, left: bool, spacing: float) -> void:
 	var rig: Skeleton3D = human.skeleton
 	var local_axis: Vector3 = target.basis.y / human.scale
+	# A Rogue's knife exits the little-finger side of the fist.
+	var palm_axis := local_axis.normalized()
+	if human.reverse_grip:
+		palm_axis = -palm_axis
 	var hands := [rig.find_bone("LeftHand" if left else "RightHand")]
 	if spacing > 0.0:
 		hands.append(rig.find_bone("LeftHand"))
@@ -22,7 +26,7 @@ static func fit(human, target: Transform3D, left: bool, spacing: float) -> void:
 		for i in hands.size():
 			var side := -1.0 if left or i == 1 else 1.0
 			var offset := local_axis * spacing * (0.5 - i)
-			var excess := _reach(rig, hands[i], side, center + offset, local_axis.normalized(),
+			var excess := _reach(rig, hands[i], side, center + offset, palm_axis,
 					human.grip_offset(side), false)
 			center -= excess
 			if excess.length_squared() > 0.0000001:
@@ -32,7 +36,7 @@ static func fit(human, target: Transform3D, left: bool, spacing: float) -> void:
 	for i in hands.size():
 		var side := -1.0 if left or i == 1 else 1.0
 		_reach(rig, hands[i], side, center + local_axis * spacing * (0.5 - i),
-				local_axis.normalized(), human.grip_offset(side), true)
+				palm_axis, human.grip_offset(side), true)
 
 
 static func _reach(rig: Skeleton3D, hand: int, side: float, point: Vector3, axis: Vector3,

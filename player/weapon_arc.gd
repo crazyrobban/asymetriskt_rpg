@@ -27,7 +27,7 @@ static func strike(ready: Transform3D, progress: float, move: int, two_handed :=
 			shaft.x = -0.26
 		edge = Vector3.DOWN
 	elif move == Blade.Move.OVERHEAD:
-		var angle := lerpf(1.48, -0.49 if two_handed else -0.70, cut)
+		var angle := lerpf(1.48, -0.39 if two_handed else -0.70, cut)
 		point = Vector3(0.22 - 0.14 * cut, 1.78 - 0.88 * cut, -0.3 - 0.3 * sin(PI * cut))
 		if two_handed:
 			point.x = 0.03
@@ -56,6 +56,20 @@ static func strike(ready: Transform3D, progress: float, move: int, two_handed :=
 		else:
 			point.x -= 0.22
 	return ready.interpolate_with(Grip.frame(point, shaft, edge), power)
+
+
+static func staff_swing(ready: Transform3D, progress: float, move: int) -> Transform3D:
+	var pose := strike(ready, progress, move, true)
+	# Bring the lower hand past the left ribs when the long shaft points forward.
+	var shaft := pose.basis.y
+	var forward := smoothstep(0.35, 0.82, -shaft.z)
+	if forward > 0.0:
+		if move == Blade.Move.OVERHEAD or Blade.is_stab(move):
+			shaft.x = lerpf(shaft.x, 0.24, forward)
+			pose.origin.x = lerpf(pose.origin.x, -0.36 + shaft.x * 0.30, forward)
+		pose.origin.z -= 0.14 * forward
+		pose = Grip.frame(pose.origin, shaft, pose.basis.x)
+	return pose
 
 
 static func staff(progress: float, move: int, block: float, hand: float) -> Transform3D:

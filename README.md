@@ -119,13 +119,12 @@ The raider dies when its HP falls **below** the pink meter, even after the count
 
 Press **I** and equip a weapon to draw it. Press **F** to stow your gear at the hip or on your back while keeping it equipped. You can turn normally, punch and block with empty hands. Press **F** again to draw. Finish an attack or dodge and release block before switching.
 
-[Compare the stances from behind](docs/screenshots/weapon-stances.png). The sword points forward and up, the mace stays upright near the shoulder, and the dagger sits low with the free hand forward. Other players see the same changes in co-op.
+[Compare the drawn stances](docs/screenshots/weapon-guards.png) and [foot placement from behind](docs/screenshots/weapon-stances.png). The knees bend, the rear foot turns out and the chest rises gently with each breath. Blocking lowers the stance while keeping the feet planted.
 
-[Compare the axe, greatsword, greataxe and staff](docs/screenshots/weapon-guards.png) or [see paired weapons](docs/screenshots/weapon-pairs.png). Watch the chest and shoulders rise and fall while standing still. Each strike recovers to the same guard.
-
-- Equip a sword, axe or mace, then add a heater shield. Hold **right-click** to [raise the shield](docs/screenshots/shield-guard.png). It moves out of the way during swings.
-- Equip the dagger, then the off-hand dagger. For a sword and staff, equip both in either order. Normal clicks alternate hands. Each strike uses the active weapon’s reach and cooldown.
-- The greatsword and greataxe use both hands. The staff works alone in the right hand or in the left hand alongside a sword.
+- With a sword, axe or mace and shield, the shield-side foot leads. Hold **right-click** to [raise the guard](docs/screenshots/shield-guard.png).
+- The Rogue uses a reverse grip with one or two daggers. Equip **Dagger** followed by **Off-hand dagger**. All classes cross both blades when blocking.
+- The greatsword sweeps out to the character’s right at rest. Press **F** to [carry it point down](docs/screenshots/weapon-carry.png).
+- A staff uses both hands alone. Equip a sword as well to [move the staff to the left hand](docs/screenshots/weapon-pairs.png). Normal attacks alternate hands for both dual-wield combinations.
 
 #### Directional attacks
 
@@ -234,7 +233,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
 | `godot --headless --path . --script tests/party.gd -- 2` | Independent targeting, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
-| `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check grips, breathing, clearance, attack direction and recovery for 12 sets at both height limits |
+| `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check feet, grips, guard, breathing, clearance and recovery across three classes, 12 weapon sets and both height limits |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Strike an imp with both hands in turn and check movement lock and damage |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |

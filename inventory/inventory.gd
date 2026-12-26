@@ -43,7 +43,11 @@ func _refresh() -> void:
 		preview.model.human.stow = 1.0 if player.model.human.sheathed else 0.0
 		preview.model.animate_motion(0.0, 0.0, false, false)
 		var long_weapon := bool(gear.worn & (Gear.HEAVY | Gear.ITEMS.Staff))
-		preview.camera.fov = 44.0 if long_weapon else (36.0 if preview.model.human.weapon.visible else 30.0)
+		if gear.worn & Gear.ITEMS.Greatsword and not preview.model.human.sheathed:
+			# Leave room for the tip when rotating the side guard towards the camera.
+			preview.camera.fov = 55.0
+		else:
+			preview.camera.fov = 44.0 if long_weapon else (36.0 if preview.model.human.weapon.visible else 30.0)
 	board.refresh()
 	var drops := PackedStringArray()
 	for item in Gear.ITEMS:

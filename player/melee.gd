@@ -160,7 +160,8 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 		end_distance = 0.70
 		edge = Vector3(0.256, 0.54, 0)
 	elif weapon_id == Gear.ITEMS.Staff:
-		start_distance = 0.72
+		# Trace from the same distance above the striking hand in either grip.
+		start_distance = 0.72 - player.model.human.grip_slide
 		end_distance = 1.161
 	elif weapon_id == Gear.ITEMS.Greatsword:
 		start_distance = 0.18

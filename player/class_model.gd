@@ -141,8 +141,16 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		idle *= (1.0 - Arc.weight(attack_progress)) * (1.0 - human.stow)
 		human.apply_pose(0.006 * sin(_breath_phase) * idle)
 		var plant := 0.0 if dodging else maxf(crouch, brace)
+		var stance := 0.0
+		if human.weapon_id and not dodging and human.stow < 0.6:
+			stance = (1.0 - smoothstep(0.0, 0.6, human.stow)) * (1.0 - smoothstep(0.0, 0.65, gait))
+			stance *= (1.0 - crouch) * (1.0 - _jump)
+			# Low strikes and Trauma attacks use their own lunge.
+			if move >= Blade.Move.SWEEP:
+				stance *= 1.0 - Arc.weight(attack_progress)
+			plant = maxf(plant, stance)
 		if plant > 0.0 or _planted:
-			var drop := human.plant_feet(plant)
+			var drop := human.plant_feet(plant, stance, _guard)
 			position.y = lerpf(position.y, drop, plant)
 		_planted = plant > 0.0
 		if human.cloak:

@@ -2,6 +2,7 @@ extends Node3D
 ## Adapter between the Blender rig, the appearance schema and the motion controller.
 
 const Sword := preload("res://assets/weapons/sword.glb")
+const Footwork := preload("res://player/footwork.gd")
 const Grip := preload("res://player/grip_solver.gd")
 const Carrier := preload("res://player/weapon_carrier.gd")
 const Cloak := preload("res://player/cloak.gd")
@@ -28,6 +29,12 @@ var weapons := {
 var main_target := Transform3D.IDENTITY
 var left_target := Transform3D.IDENTITY
 var spacing := 0.0
+# A solo staff is gripped lower than the one carried alongside a sword.
+var grip_slide: float:
+	get: return 0.43 if weapon_id == Gear.ITEMS.Staff else 0.0
+var reverse_grip: bool:
+	get: return _rogue and weapon_id == Gear.ITEMS.Dagger
+var _rogue := false
 var off_weapon: Node3D
 var off_id: int:
 	get: return Gear.off_hand(equipment)
@@ -67,6 +74,7 @@ func _ready() -> void:
 
 
 func apply(base_class: String, look: Dictionary) -> void:
+	_rogue = base_class == "Rogue"
 	var female: bool = look.gender == "Female"
 	var skin := Color(Appearance.PALETTES.skin[look.skin])
 	var cloth := Color(Appearance.COLORS[base_class])
@@ -151,10 +159,18 @@ func apply_pose(breath := 0.0) -> void:
 		skeleton.set_bone_pose_position(joint_id, rest + Vector3.UP * breath * (1.0 if bone == "Torso" else 0.35))
 	for index in _drivers:
 		skeleton.set_bone_pose_rotation(index, _drivers[index].quaternion)
+	var rise := Vector3.UP * breath * 1.35
+	var main_rise := rise
+	if reverse_grip and main_target == Transform3D.IDENTITY and stow < 1.0:
+		# Preserve the animated point path on the single knife and special attacks.
+		var animated := _hold(false, Transform3D.IDENTITY)
+		main_rise = Vector3.ZERO # The animated hand already follows the chest.
+		main_target = Transform3D(skeleton.global_basis.orthonormalized().inverse() * animated.basis,
+				skeleton.to_local(animated.origin))
 	if main_target != Transform3D.IDENTITY:
-		Grip.fit(self, main_target.translated(Vector3.UP * breath * 1.35), false, spacing)
+		Grip.fit(self, main_target.translated(main_rise), false, spacing)
 	if left_target != Transform3D.IDENTITY:
-		Grip.fit(self, left_target.translated(Vector3.UP * breath * 1.35), true, 0.0)
+		Grip.fit(self, left_target.translated(rise), true, 0.0)
 	if stow > 0.6 and stow < 1.0:
 		# Once the carrier takes the weight, let go of the IK grips gradually.
 		var release := smoothstep(0.6, 1.0, stow)
@@ -179,7 +195,7 @@ func _hold(left: bool, target: Transform3D) -> Transform3D:
 
 
 func _fit_weapon() -> void:
-	var hold := _hold(false, main_target)
+	var hold := _hold(false, main_target).translated_local(Vector3.UP * grip_slide)
 	if off_weapon:
 		var second := _hold(true, left_target)
 		var back := skeleton.global_transform.orthonormalized()
@@ -194,17 +210,23 @@ func _fit_weapon() -> void:
 				back = back.rotated_local(Vector3.RIGHT, 2.25)
 		off_weapon.global_transform = second.interpolate_with(back, smoothstep(0.08, 0.81, stow))
 	# Turn the point toward the scabbard before transferring the grip to the belt.
+	carrier.visible = not (weapon_id & (Gear.HEAVY | Gear.ITEMS.Staff)) or stow > 0.5
 	var socket := carrier.global_transform
 	weapon.global_transform = Transform3D(hold.basis.slerp(socket.basis, smoothstep(0.26, 0.60, stow)),
 			hold.origin.lerp(socket.origin, smoothstep(0.50, 0.64, stow)))
 
 
-func plant_feet(weight: float) -> float:
+func plant_feet(weight: float, stance: float, guard: float) -> float:
+	var toes := Vector2.ZERO
+	if stance > 0.0:
+		# Keep the toe turn proportional when blending into crouch or a low strike.
+		toes = Footwork.plant(self, _feet, stance, guard) * (stance / weight)
 	# Level the soles while crouching or bracing. Derive the drop from the lowest ankle at this height.
 	var lowest := INF
-	for index in _feet:
+	for i in _feet.size():
+		var index: int = _feet[i]
 		var shin := skeleton.get_bone_global_pose(skeleton.get_bone_parent(index))
-		var level := shin.basis.get_rotation_quaternion().inverse()
+		var level := shin.basis.get_rotation_quaternion().inverse() * Quaternion(Vector3.UP, toes[i])
 		skeleton.set_bone_pose_rotation(index, Quaternion.IDENTITY.slerp(level, weight))
 		var ankle := skeleton.get_bone_global_pose(index).origin.y
 		var rest := skeleton.get_bone_global_rest(index).origin.y

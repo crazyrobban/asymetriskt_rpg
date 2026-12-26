@@ -86,7 +86,7 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 			# Lift the hilt above the brow, then fold forward over the leading knee.
 			turn = lerpf(-0.12, 0.20, cut)
 			lean = 0.11 - 0.48 * cut
-			arm = Vector3(2.28 - 1.49 * cut, -0.10, -0.23)
+			arm = Vector3(2.28 - 1.49 * cut + 0.11 * cut * cut, -0.10, -0.23)
 			elbow = 1.00 - 0.59 * cut
 			hand = Vector3(-0.94 - 0.58 * cut, -0.12, 0.04)
 			drive = smoothstep(0.0, 0.8, cut) * (1.0 - recover)
@@ -185,7 +185,7 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 			off_arm = Vector3(0.41, 0.1, -0.34)
 			off_elbow = 1.25
 		Gear.ITEMS.Greatsword:
-			turn = 0.19
+			turn = -0.36
 			bend = 0.31
 		Gear.ITEMS.Greataxe:
 			turn = -0.24
@@ -204,7 +204,6 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 			off_elbow = 1.05
 			if model.human.off_id == Gear.ITEMS.Shield:
 				# Lead with the shield and keep the mace head outside its upper rim.
-				turn = -0.46
 				bend = 0.32
 				arm.z = 0.42
 				elbow = 1.88
@@ -212,19 +211,18 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 			arm = Vector3(0.01, 0.20, 0.21)
 			elbow = 1.32
 			wrist = Vector3(-1.88, 0.4, 0.22)
+			if model.human.reverse_grip:
+				wrist = Vector3(-2.87, -0.22, 0.26)
 			turn = -0.43
 			bend = 0.43
 			off_arm = Vector3(0.88, -0.18, -0.22)
 			off_elbow = 1.21
+	if model.human.off_id == Gear.ITEMS.Shield:
+		turn = -0.38
 	var stow: float = model.human.stow
 	var ready := 1.0 - smoothstep(0.0, 0.6, stow)
 	var idle: float = ready * (1.0 - guard) * (1.0 - strike) * (1.0 - model.gait) * (1.0 - model._jump)
 	var plant: float = idle * (1.0 - model.crouch)
-	var lead := signf(turn) * 0.15
-	model.left_thigh.rotation += Vector3(bend - lead, 0, -0.14) * plant
-	model.right_thigh.rotation += Vector3(bend + lead, 0, 0.14) * plant
-	model.left_shin.rotation.x -= 2.0 * bend * plant
-	model.right_shin.rotation.x -= 2.0 * bend * plant
 	model.torso.rotation.y += turn * idle
 	model.torso.rotation.x -= 0.55 * bend * plant
 	# Keep looking along the aim direction when presenting one shoulder.
