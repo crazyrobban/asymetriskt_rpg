@@ -16,6 +16,8 @@ var armed: bool:
 	get:
 		return weapon_id != 0
 var weapon_id := 0
+var use_left := false
+var _next_offhand := 0
 var move := Blade.Move.LEFT
 var _swing: AudioStreamPlayer3D = SwingSound.instantiate()
 var _hit := false
@@ -37,14 +39,30 @@ static func attack_cooldown(weapon: int, rogue: bool) -> float:
 	match weapon:
 		Gear.ITEMS.Dagger:
 			return 0.53
+		Gear.ITEMS.Staff:
+			return 0.92
+		Gear.ITEMS.Greatsword:
+			return 1.10
+		Gear.ITEMS.Greataxe:
+			return 1.20
 		Gear.ITEMS.Mace:
 			return 0.96
-		Gear.ITEMS.Sword:
+		Gear.ITEMS.Sword, Gear.ITEMS.Axe:
 			return 0.70 if rogue else 0.88
 	return 0.40 if rogue else 0.65
 
 
-func start(weapon: int, direction := Blade.Move.LEFT) -> void:
+func begin(human, direction: int) -> void:
+	var off: int = human.off_id if human.drawn_id else 0
+	var paired := off in [Gear.ITEMS.SecondDagger, Gear.ITEMS.Staff]
+	var alternate := paired and direction <= Blade.Move.STAB
+	var left := alternate and _next_offhand == off
+	_next_offhand = off if alternate and not left else 0
+	start(Gear.ITEMS.Staff if left and off == Gear.ITEMS.Staff else human.drawn_id, direction, left)
+
+
+func start(weapon: int, direction := Blade.Move.LEFT, left := false) -> void:
+	use_left = left
 	weapon_id = weapon
 	# Snapshot each enemy's opening at windup. A late impact can still qualify,
 	# but another knockdown or another player's critical cannot reuse it.
@@ -136,7 +154,22 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 	# Only the flanged head strikes. Keep the dagger trace inside its short blade.
 	var start_distance := Blade.GUARD
 	var end_distance := Blade.TIP
-	if weapon_id == Gear.ITEMS.Mace:
+	var edge := Vector3.ZERO
+	if weapon_id == Gear.ITEMS.Axe:
+		start_distance = 0.40
+		end_distance = 0.70
+		edge = Vector3(0.256, 0.54, 0)
+	elif weapon_id == Gear.ITEMS.Staff:
+		start_distance = 0.72
+		end_distance = 1.161
+	elif weapon_id == Gear.ITEMS.Greatsword:
+		start_distance = 0.18
+		end_distance = 1.57
+	elif weapon_id == Gear.ITEMS.Greataxe:
+		start_distance = 0.69
+		end_distance = 1.216
+		edge = Vector3(0.317, 0.91, 0)
+	elif weapon_id == Gear.ITEMS.Mace:
 		start_distance = 0.546
 		end_distance = 0.816
 	elif weapon_id == Gear.ITEMS.Dagger:
@@ -150,6 +183,10 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 		query.from = pose * (Vector3.UP * start_distance)
 		query.to = pose * tip
 		var hit := space.intersect_ray(query)
+		if hit.is_empty() and edge != Vector3.ZERO:
+			query.from = pose * (Vector3(-edge.x if weapon_id == Gear.ITEMS.Greataxe else 0.0, edge.y, 0))
+			query.to = pose * edge
+			hit = space.intersect_ray(query)
 		if hit.is_empty() or not hit.collider.is_in_group("enemies"):
 			continue
 		var point: Vector3 = pose.affine_inverse() * hit.position

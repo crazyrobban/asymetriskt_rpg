@@ -36,8 +36,8 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	add_child(_tag)
 
 
-func start_attack(weapon_id: int, move: int, origin: Vector3) -> void:
-	attack.start(weapon_id, move)
+func start_attack(weapon_id: int, move: int, origin: Vector3, left: bool) -> void:
+	attack.start(weapon_id, move, left)
 	if weapon_id != 0:
 		# Stop at the sender's position instead of easing through the windup.
 		position = origin
@@ -67,7 +67,9 @@ func update_target(destination: Vector3, heading: float, speed: float,
 		if equipment != model.human.equipment:
 			model.human.wear(equipment)
 		model.human.sheathed = sheathed and model.human.weapon_id != 0
-		if model.human.drawn_id != attack.weapon_id:
+		var staff_strike := attack.use_left and attack.weapon_id == Melee.Gear.ITEMS.Staff
+		var active_id := model.human.off_id if staff_strike and not sheathed else model.human.drawn_id
+		if active_id != attack.weapon_id:
 			attack.cancel()
 
 
@@ -80,6 +82,7 @@ func _physics_process(delta: float) -> void:
 		position = position.lerp(_target, blend)
 	rotation.y = _heading if dodge.active else lerp_angle(rotation.y, _heading, blend)
 	attack.advance(delta)
+	model.striking_left = attack.use_left and attack.locks_movement()
 	model.animate_motion(_speed, delta, jumping, sneaking,
 			attack.pose_progress(model.human.drawn_id != 0), is_blocking, attack.move, motion, dodge)
 	# Use the replicated gait. A stalled position stream must not loop footsteps.

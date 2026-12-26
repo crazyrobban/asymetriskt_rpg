@@ -37,3 +37,23 @@ Single isolated fantasy RPG inventory icon for use over a dark navy UI. One medi
 ## dagger.png
 
 Single isolated fantasy RPG inventory icon for use over a dark navy UI. One short medieval dagger with a broad triangular silver steel double-edged blade, a central ridge, short downturned brass crossguard, brown leather wrapped grip almost as long as blade and a round gold pommel. Entire weapon shown, diagonal from handle at lower left to tip upper right. No scabbard. Hand-painted semi-realistic medieval game art, strong clean silhouette, rich warm highlights from upper left, subtle gold rim light, deep umber shadows in the creases and bold simplified forms readable at thumbnail scale. Vertical portrait canvas 2:3. Centered, complete object filling 90% of frame with minimal clear padding, no cropping. Genuinely transparent background, no cast shadow, no ground, no frame, no scenery, no glow, no text, no humans, no body parts, no other items.
+
+## axe.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. One compact medieval bearded hand axe. A single curved silver cutting edge on a blued steel head, brass collar and a short straight oak haft with a brown leather grip. Show the complete weapon on a diagonal from lower left to upper right. Hand-painted semi-realistic medieval game art. Strong clean silhouette, warm highlights from upper left, subtle gold rim light, deep umber shadows, simplified forms readable at thumbnail scale. Portrait 2:3 canvas, centered with minimal padding. Genuine transparent background. No cropping, shadows on the ground, frame, text, hands, humans or other items.
+
+## greatsword.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. One imposing medieval two-handed greatsword with a long broad silver blade, a central navy steel fuller, gold quillons swept toward the blade, a long burgundy wrapped hilt, and gold pommel. Show the complete weapon on a diagonal from lower left to upper right. Hand-painted semi-realistic medieval game art. Strong clean silhouette, warm highlights from upper left, subtle gold rim light, deep umber shadows, simplified forms readable at thumbnail scale. Portrait 2:3 canvas, centered with minimal padding. Genuine transparent background. No cropping, shadows on the ground, frame, text, hands, humans or other items.
+
+## greataxe.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. One heavy medieval two-handed double-bitted greataxe with two broad symmetrical crescent steel blades with polished silver edges, a steel spike, brass collars and a long walnut shaft with oxblood leather grips. Show the complete weapon on a diagonal from lower left to upper right. Hand-painted semi-realistic medieval game art. Strong clean silhouette, warm highlights from upper left, subtle gold rim light, deep umber shadows, simplified forms readable at thumbnail scale. Portrait 2:3 canvas, centered with minimal padding. Genuine transparent background. No cropping, shadows on the ground, frame, text, hands, humans or other items.
+
+## shield.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. One rounded medieval heater shield, dark teal painted face with raised gold central diamond sigil, bronze studs, silver steel rim and pointed bottom. Show its face in three-quarter view.  Hand-painted semi-realistic medieval game art. Strong clean silhouette, warm highlights from upper left, subtle gold rim light, deep umber shadows, simplified forms readable at thumbnail scale. Portrait 2:3 canvas, centered with minimal padding. Genuine transparent background. No cropping, shadows on the ground, frame, text, hands, humans or other items.
+
+## staff.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. One tall walnut mage staff, slim wooden shaft with brass end caps and a faceted luminous turquoise crystal held between three gold prongs at its crown. Show the complete weapon on a diagonal from lower left to upper right. Hand-painted semi-realistic medieval game art. Strong clean silhouette, warm highlights from upper left, subtle gold rim light, deep umber shadows, simplified forms readable at thumbnail scale. Portrait 2:3 canvas, centered with minimal padding. Genuine transparent background. No cropping, shadows on the ground, frame, text, hands, humans or other items.

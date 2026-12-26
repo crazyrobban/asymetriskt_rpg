@@ -6,8 +6,16 @@ const LEATHER := Color("47291f")
 const BRASS := Color("d5a252")
 
 
+var _back := false
+
+
 func _init(id: int) -> void:
 	name = "WeaponCarrier"
+	_back = bool(id & (Gear.HEAVY | Gear.ITEMS.Staff))
+	if _back:
+		_band(-0.08, 0.08, 0.037, 0.037, LEATHER)
+		_band(-0.09, -0.07, 0.04, 0.04, BRASS)
+		return
 	# A leather tab wraps inwards from the scabbard to the waistband.
 	var tab := BoxMesh.new()
 	tab.size = Vector3(0.096, 0.058, 0.114)
@@ -18,7 +26,7 @@ func _init(id: int) -> void:
 	strap.mesh = tab
 	strap.position = Vector3(-0.032, 0.216, -0.056)
 	add_child(strap)
-	if id == Gear.ITEMS.Mace:
+	if id in [Gear.ITEMS.Mace, Gear.ITEMS.Axe]:
 		# The haft hangs in a short leather frog, leaving the head exposed.
 		_band(0.186, 0.26, 0.045, 0.038, LEATHER)
 		_band(0.178, 0.181, 0.036, 0.036, Color("211514"))
@@ -34,6 +42,11 @@ func _init(id: int) -> void:
 
 
 func fit(look: Dictionary) -> void:
+	if _back:
+		var body := get_parent_node_3d()
+		global_transform = Transform3D(body.global_basis.orthonormalized() * Basis(Vector3.BACK, -0.63),
+				body.to_global(Vector3(-0.16, 1.00, 0.24)))
+		return
 	# Follow the hips but keep the fittings rigid on short and tall characters.
 	var width: float = 0.224 + 0.052 * look.fat / 100.0 + 0.021 * float(look.gender == "Female")
 	var hip := get_parent_node_3d().to_global(Vector3(-width, 1.045, -0.156))

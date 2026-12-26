@@ -48,6 +48,13 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 	var cut := smoothstep(WINDUP, FOLLOW, progress)
 	var recover := smoothstep(FOLLOW, READY, progress)
 	var weight := draw * (1.0 - recover)
+	# A mace hangs back in the windup, then carries the shoulder past impact.
+	var club: bool = model.human.weapon_id == Gear.ITEMS.Mace
+	var lateral := move == Move.LEFT or move == Move.RIGHT
+	if club and lateral:
+		cut = smoothstep(WINDUP + 0.035, FOLLOW, progress)
+		recover = smoothstep(FOLLOW + 0.05, READY, progress)
+		weight = draw * (1.0 - recover)
 	var through := maxf(0.0, sin(PI * cut))
 	var pitch := torso.rotation.x
 	var brace := _ready_pose(model, swing, guard, weight)
@@ -89,6 +96,10 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 				lean = -0.05 - 0.18 * cut
 				hand = Vector3(-1.43, 0.0, 0.0)
 				elbow = 1.15 - 1.05 * cut
+				if move == Move.OVERHEAD:
+					# Start above the brow, finishing on the existing exposed-head line.
+					arm.x += 0.63 * (1.0 - cut)
+					hand.x += 0.42 * (1.0 - cut)
 			elif model.human.mace.visible:
 				# Reach further down through the follow-through with the short haft.
 				lean -= 0.14 * cut
@@ -120,8 +131,26 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 			elbow = 0.98 - 0.44 * through - 0.32 * drop
 			hand = Vector3(-0.86 - 0.07 * through - 0.43 * cut, lerpf(-0.34, 0.45, cut), -0.26)
 
-	if model.human.mace.visible:
+	if model.human.weapon_id == Gear.ITEMS.Dagger:
+		if lateral:
+			turn *= 0.82
+			arm.z *= 0.65
+			elbow += 0.22 * (1.0 - through)
+		elif move == Move.STAB:
+			# Short chamber and early extension, with the point kept forward.
+			arm.x += 0.36 * (1.0 - cut)
+			elbow -= 0.26 * (1.0 - cut)
+	if model.human.weapon_id == Gear.ITEMS.Greatsword and lateral:
+		turn *= 1.24
+		lean *= 0.8
+	if club:
 		turn *= 1.12
+		if lateral:
+			var side := 1.0 if move == Move.LEFT else -1.0
+			arm.z += side * (0.18 - 0.36 * cut)
+			arm.x += 0.25 * (1.0 - cut)
+			elbow += 0.19 * (1.0 - cut)
+			lean -= 0.10 * cut
 	torso.rotation.y = lerpf(torso.rotation.y, turn, weight)
 	torso.rotation.x = lerpf(torso.rotation.x, lean + 0.65 * pitch, weight)
 	arm.x -= pitch * 0.65
@@ -150,6 +179,21 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 	var off_arm := Vector3(0.25, -0.12, -0.21)
 	var off_elbow := 1.16
 	match model.human.weapon_id:
+		Gear.ITEMS.Staff:
+			turn = 0.34
+			bend = 0.12
+			off_arm = Vector3(0.41, 0.1, -0.34)
+			off_elbow = 1.25
+		Gear.ITEMS.Greatsword:
+			turn = 0.19
+			bend = 0.31
+		Gear.ITEMS.Greataxe:
+			turn = -0.24
+			bend = 0.41
+		Gear.ITEMS.Axe:
+			turn = -0.32
+			bend = 0.28
+			off_arm = Vector3(0.57, -0.06, -0.31)
 		Gear.ITEMS.Mace:
 			arm = Vector3(0.03, -0.13, 0.28)
 			elbow = 1.74
@@ -158,6 +202,12 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 			bend = 0.23
 			off_arm = Vector3(0.64, -0.12, -0.16)
 			off_elbow = 1.05
+			if model.human.off_id == Gear.ITEMS.Shield:
+				# Lead with the shield and keep the mace head outside its upper rim.
+				turn = -0.46
+				bend = 0.32
+				arm.z = 0.42
+				elbow = 1.88
 		Gear.ITEMS.Dagger:
 			arm = Vector3(0.01, 0.20, 0.21)
 			elbow = 1.32
@@ -182,11 +232,14 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 	model.left_arm.rotation = model.left_arm.rotation.lerp(off_arm, idle)
 	model.left_forearm.rotation.x = lerpf(model.left_forearm.rotation.x, off_elbow, idle)
 	arm.x += 0.09 * swing
-	arm = arm.lerp(Vector3(0.68, 0.16, 0.23), guard)
+	var shield: bool = model.human.off_id == Gear.ITEMS.Shield
+	var raised := Vector3(0.44, -0.22, 0.41) if shield else Vector3(0.68, 0.16, 0.23)
+	arm = arm.lerp(raised, guard)
 	arm.x -= model.torso.rotation.x
 	model.right_arm.rotation = model.right_arm.rotation.lerp(arm, ready)
 	model.right_forearm.rotation.x = lerpf(model.right_forearm.rotation.x, lerpf(elbow, 1.02, guard), ready)
-	model.right_hand.rotation = wrist.lerp(Vector3(-0.55, 0.52, -0.12), guard) * ready
+	var parry := Vector3(-0.36, -0.12, 0.06) if shield else Vector3(-0.55, 0.52, -0.12)
+	model.right_hand.rotation = wrist.lerp(parry, guard) * ready
 
 	# Reach across the belt, then let go. Drawing plays the same arc in reverse.
 	var reach := smoothstep(0.0, 0.62, stow) * (1.0 - smoothstep(0.68, 1.0, stow))

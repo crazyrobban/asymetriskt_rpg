@@ -2,6 +2,8 @@ extends Node3D
 
 const Dodge := preload("res://player/dodge.gd")
 const DodgePose := preload("res://player/dodge_pose.gd")
+const Arc := preload("res://player/weapon_arc.gd")
+const Mounts := preload("res://player/weapon_mounts.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const Appearance := preload("res://characters/appearance.gd")
@@ -23,10 +25,13 @@ var appearance: Dictionary
 @onready var right_shin: Node3D = _joint("RightShin")
 @onready var left_forearm: Node3D = _joint("LeftForearm")
 @onready var right_forearm: Node3D = _joint("RightForearm")
+@onready var left_hand: Node3D = _joint("LeftHand") if human else null
 @onready var right_hand: Node3D = _joint("RightHand") if human else null
 @onready var cape: Node3D = null if human else _joint("Cape")
 
 var left_handed: bool
+var striking_left := false
+var _breath_phase := 0.0
 var phase := 0.0
 var gait := 0.0
 var crouch := 0.0
@@ -127,7 +132,14 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 				if stage != _blink_stage:
 					DodgePose.flash(self)
 		_blink_stage = stage
-		human.apply_pose()
+		left_hand.rotation = Vector3.ZERO
+		Mounts.prepare(human, _guard, attack_progress, move, striking_left)
+		_breath_phase = fmod(_breath_phase + TAU * delta / 3.6, TAU)
+		var idle := (1.0 - gait) * (1.0 - _jump) * (1.0 - _guard)
+		if not armed or dodging:
+			idle = 0.0
+		idle *= (1.0 - Arc.weight(attack_progress)) * (1.0 - human.stow)
+		human.apply_pose(0.006 * sin(_breath_phase) * idle)
 		var plant := 0.0 if dodging else maxf(crouch, brace)
 		if plant > 0.0 or _planted:
 			var drop := human.plant_feet(plant)

@@ -1,4 +1,4 @@
-# One-handed weapons
+# Weapon models
 
 The flanged mace in `mace.blend` uses the sword's grip origin. Its eight flanges span 0.546–0.750 m along Blender +Z. Open the source in Blender, edit the joined mesh, and export with the same command below using `mace.blend`.
 
@@ -17,3 +17,18 @@ godot --headless --path . --fixed-fps 60 --script tests/inventory.gd
 ```
 
 Commit the Blender source and `assets/weapons/sword.glb` together. Press **I** in a level, equip **Arming sword** and rotate the preview to inspect the grip with and without gloves.
+
+## Starter kit grip references
+
+The Blender models use metres. Each origin marks the primary grip, with the striking end pointing along Godot +Y. Re-export any source with the command above, replacing the filename. The axe edges point along local +X. The shield face points down local −Z.
+
+| Model | Grip and clearance |
+| --- | --- |
+| Axe | One fist on the lower wrap. The bearded edge extends 0.26 m from the haft. |
+| Greatsword | Second fist 0.21 m below the first. The tip is 1.57 m from the primary grip. |
+| Greataxe | Hands 0.38 m apart on the long wrapped section, below the double head. |
+| Shield | The left fist closes around a vertical handle behind the plate. |
+| Staff | The ferrule ends 0.812 m below the grip and the crystal extends 1.161 m above it. |
+| Dagger | Both hands use instances of the original dagger mesh, with mirrored palm offsets. |
+
+Run `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` to check the grips at both ends of the character size range.

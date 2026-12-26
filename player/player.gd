@@ -1,6 +1,6 @@
 extends CharacterBody3D
 
-signal attack_started(weapon_id: int, move: int, origin: Vector3)
+signal attack_started(weapon_id: int, move: int, origin: Vector3, left: bool)
 
 const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
@@ -164,8 +164,6 @@ func _physics_process(delta: float) -> void:
 	if not dodge.active and _controls_enabled and Input.is_action_just_pressed("sneak"):
 		_sneak_enabled = not _sneak_enabled
 	var drawn := model.human.drawn_id != 0
-	var weapon := model.human.weapon
-	var previous := weapon.global_transform
 	var axis := Vector2.ZERO
 	if _controls_enabled:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -186,8 +184,12 @@ func _physics_process(delta: float) -> void:
 				if enemy.state == enemy.State.PRONE and offset.length() <= 2.2 and forward.dot(offset.normalized()) > 0.75:
 					move = Blade.Move.LOW_STAB
 					break
-		attack.start(model.human.drawn_id, move)
-		attack_started.emit(model.human.drawn_id, attack.move, position)
+		attack.begin(model.human, move)
+		attack_started.emit(attack.weapon_id, attack.move, position, attack.use_left)
+
+	model.striking_left = attack.use_left and attack.locks_movement() and model.human.off_weapon != null
+	var weapon := model.human.off_weapon if model.striking_left else model.human.weapon
+	var previous := weapon.global_transform
 
 	var striking := attack.locks_movement()
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)

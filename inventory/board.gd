@@ -17,10 +17,10 @@ const POSITIONS := {
 	"Hat": Vector2(0, 0), "Cape": Vector2(130, 0),
 	"Shirt": Vector2(0, 110), "Gloves": Vector2(130, 110),
 	"Pants": Vector2(0, 220), "Sword": Vector2(130, 220),
-	"Shoes": Vector2(0, 330),
+	"Shoes": Vector2(0, 330), "Shield": Vector2(130, 330),
 }
 const SLOT_SIZE := Vector2(118, 102)
-const DROP := Rect2(Vector2(130, 330), SLOT_SIZE)
+const DROP := Rect2(0, 438, 248, 44)
 
 var gear: Gear
 var rogue: bool
@@ -32,8 +32,11 @@ var _inspecting := ""
 
 
 # The sword marks the shared weapon slot when it is empty.
-static func slot_position(item: String) -> Vector2:
-	return POSITIONS.Sword if Gear.ITEMS[item] & Gear.WEAPONS else POSITIONS[item]
+func slot_position(item: String) -> Vector2:
+	var id: int = Gear.ITEMS[item]
+	if id & Gear.SECONDARY or (id == Gear.ITEMS.Staff and gear.worn & Gear.ITEMS.Sword):
+		return POSITIONS.Shield
+	return POSITIONS.Sword if id & Gear.PRIMARY else POSITIONS[item]
 
 
 func setup(inventory: Gear, is_rogue: bool) -> void:
@@ -43,7 +46,8 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 	for item in Gear.ITEMS:
 		var tile := Tile.new()
 		tile.name = item
-		tile.icon = load("res://assets/inventory/%s.png" % item.to_lower())
+		var icon_name: String = "dagger" if item == "SecondDagger" else item.to_lower()
+		tile.icon = load("res://assets/inventory/%s.png" % icon_name)
 		tile.activated.connect(toggle.emit.bind(item))
 		tile.drop_requested.connect(drop.emit.bind(item))
 		tile.mouse_entered.connect(_inspect.bind(item))
@@ -110,7 +114,13 @@ func _inspect(item: String) -> void:
 	_line("%s    ·    %s" % [Gear.SLOTS[item], "Equipped" if tile.equipped else "In bag"])
 	_separator()
 	var bit: int = Gear.ITEMS[item]
-	if bit & Gear.WEAPONS:
+	if bit == Gear.ITEMS.Shield:
+		_line("Pair with a sword, axe or mace")
+		_line("Hold right mouse to block")
+	elif bit == Gear.ITEMS.SecondDagger:
+		_line("Equip a dagger first")
+		_line("Alternate hands on each attack")
+	elif bit & Gear.PRIMARY:
 		_line("Base damage   %d" % Blade.base_damage(bit))
 		_line("Cooldown   %.2f s" % Melee.attack_cooldown(bit, rogue))
 		match bit:
@@ -119,7 +129,13 @@ func _inspect(item: String) -> void:
 			Gear.ITEMS.Mace:
 				_line("Can knock off helmets")
 			Gear.ITEMS.Sword:
-				_line("One-handed blade")
+				_line("Pairs with a shield or staff")
+			Gear.ITEMS.Staff:
+				_line("Pair with a sword to alternate")
+			Gear.ITEMS.Axe:
+				_line("One hand, shield optional")
+			Gear.ITEMS.Greatsword, Gear.ITEMS.Greataxe:
+				_line("Uses both hands")
 	else:
 		_line("Armor        0")
 		_line("Cosmetic clothing")
@@ -129,6 +145,7 @@ func _inspect(item: String) -> void:
 	details.show()
 	details.reset_size()
 	details.position = tile.position + Vector2(tile.size.x + 10, 0)
+	details.position.x = minf(details.position.x, 1260 - global_position.x - details.size.x)
 	details.position.y = minf(details.position.y, 700 - global_position.y - details.size.y)
 
 
@@ -214,12 +231,8 @@ func _draw() -> void:
 				false, Color(0.75, 0.82, 0.93, 0.33))
 	draw_rect(DROP.grow(-2), Color("251f20"))
 	draw_rect(DROP.grow(-2), Color("825e48"), false)
-	draw_string(FONT, DROP.position + Vector2(0, 75), "Drop", HORIZONTAL_ALIGNMENT_CENTER,
+	draw_string(FONT, DROP.position + Vector2(0, 28), "Drop item", HORIZONTAL_ALIGNMENT_CENTER,
 			DROP.size.x, 17, GOLD)
-	var center := DROP.get_center() - Vector2(0, 18)
-	draw_line(center - Vector2(0, 14), center + Vector2(0, 9), GOLD, 2, true)
-	draw_polyline([center + Vector2(-9, 0), center + Vector2(0, 9), center + Vector2(9, 0)], GOLD, 2, true)
-	draw_line(center + Vector2(-13, 15), center + Vector2(13, 15), GOLD, 2, true)
 	for y in Gear.GRID.y:
 		for x in Gear.GRID.x:
 			var rect := Rect2(BAG + Vector2(x, y) * CELL, Vector2.ONE * CELL).grow(-2)
