@@ -57,6 +57,8 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-27 | Jumping (Rogue only) | Unclaimed | Open | 06, 24 | A Rogue can jump from the ground, land, and jump again. Verify that the same input cannot make a Warrior or Mage jump. |
 | RPG-28 | Sneaking | Unclaimed | Open | 06, 18 | The player can enter and leave sneak mode. On the same approach, the player can get closer to an enemy before detection while sneaking than while walking. |
 | RPG-29 | Ranged weapons (bows and crossbows) | Unclaimed | Open | 18 | The player can aim and fire both a bow and a crossbow. Verify that arrows and bolts damage enemies they hit and stop at solid obstacles. |
+| RPG-34 | Leveling and XP | Unclaimed | Open | 24 | Characters earn XP and level up when they reach each XP threshold. Verify that each character retains its own level and XP after switching slots and restarting the game. |
+| RPG-35 | Perk tree | Unclaimed | Open | 34 | The perk tree shows which perks the character can unlock based on level and XP. Choosing a subclass adds its perks to the tree while keeping all base class perks available to unlock. |
 
 ## 5. Game systems
 
