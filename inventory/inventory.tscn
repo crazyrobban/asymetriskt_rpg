@@ -4,6 +4,9 @@
 [ext_resource type="PackedScene" path="res://characters/portrait.tscn" id="2"]
 [ext_resource type="FontFile" path="res://assets/menu/cinzel.ttf" id="3"]
 
+[ext_resource type="Script" path="res://inventory/board.gd" id="4"]
+[ext_resource type="Texture2D" path="res://assets/menu/sigil.svg" id="5"]
+
 [sub_resource type="StyleBoxFlat" id="Normal"]
 bg_color = Color(0.042, 0.1, 0.14, 1)
 border_width_left = 1
@@ -52,48 +55,92 @@ text = "[I]   Inventory"
 visible = false
 offset_right = 1280.0
 offset_bottom = 720.0
-color = Color(0.012, 0.035, 0.066, 0.96)
+color = Color(0.023, 0.051, 0.078, 0.965)
 theme = SubResource("Skin")
 
 [node name="Portrait" parent="Screen" instance=ExtResource("2")]
+offset_left = 696.0
+offset_right = 1336.0
+
+[node name="Sigil" type="TextureRect" parent="Screen"]
+offset_left = 44.0
+offset_top = 18.0
+offset_right = 89.0
+offset_bottom = 69.0
+texture = ExtResource("5")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Title" type="Label" parent="Screen"]
-offset_left = 632.0
-offset_top = 36.0
-offset_right = 1000.0
-offset_bottom = 95.0
+offset_left = 105.0
+offset_top = 14.0
+offset_right = 700.0
+offset_bottom = 77.0
 theme_override_fonts/font = ExtResource("3")
 theme_override_font_sizes/font_size = 40
 text = "Inventory"
 
+[node name="Rule" type="ColorRect" parent="Screen"]
+offset_left = 44.0
+offset_top = 82.0
+offset_right = 768.0
+offset_bottom = 83.0
+color = Color(0.76, 0.57, 0.32, 0.65)
+
+[node name="Equipment" type="Label" parent="Screen"]
+offset_left = 46.0
+offset_top = 96.0
+theme_override_fonts/font = ExtResource("3")
+theme_override_colors/font_color = Color(0.95, 0.79, 0.52, 1)
+theme_override_font_sizes/font_size = 21
+text = "Equipment"
+
+[node name="Bag" type="Label" parent="Screen"]
+offset_left = 338.0
+offset_top = 96.0
+theme_override_fonts/font = ExtResource("3")
+theme_override_colors/font_color = Color(0.95, 0.79, 0.52, 1)
+theme_override_font_sizes/font_size = 21
+text = "Backpack"
+
 [node name="Count" type="Label" parent="Screen"]
-offset_left = 981.0
-offset_top = 53.0
-offset_right = 1216.0
-offset_bottom = 88.0
-modulate = Color(1, 0.8, 0.52, 1)
+offset_left = 510.0
+offset_top = 99.0
+offset_right = 767.0
+offset_bottom = 123.0
+modulate = Color(0.81, 0.87, 0.93, 1)
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="Rows" type="VBoxContainer" parent="Screen"]
-offset_left = 632.0
-offset_top = 117.0
-offset_right = 1216.0
-offset_bottom = 575.0
-theme_override_constants/separation = 6
+[node name="Ground" type="Label" parent="Screen"]
+offset_left = 46.0
+offset_top = 575.0
+offset_right = 766.0
+offset_bottom = 630.0
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1, 0.78, 0.5, 1)
+autowrap_mode = 2
 
 [node name="Hint" type="Label" parent="Screen"]
-offset_left = 632.0
-offset_top = 594.0
-offset_right = 1216.0
-offset_bottom = 627.0
+offset_left = 46.0
+offset_top = 632.0
+offset_right = 608.0
+offset_bottom = 679.0
 theme_override_font_sizes/font_size = 16
-modulate = Color(0.83, 0.86, 0.88, 1)
-text = "Dropped items are personal. Press E nearby to pick them up."
+modulate = Color(0.83, 0.88, 0.95, 1)
+vertical_alignment = 1
+autowrap_mode = 2
 
 [node name="Close" type="Button" parent="Screen"]
-offset_left = 1000.0
-offset_top = 633.0
-offset_right = 1216.0
-offset_bottom = 680.0
+offset_left = 612.0
+offset_top = 635.0
+offset_right = 766.0
+offset_bottom = 678.0
 text = "Close   [I / Esc]"
+
+[node name="Board" type="Control" parent="Screen"]
+offset_left = 44.0
+offset_top = 135.0
+offset_right = 768.0
+offset_bottom = 567.0
+script = ExtResource("4")

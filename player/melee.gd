@@ -29,6 +29,10 @@ func _init(base_class: String, actor: Node3D) -> void:
 	cooldown = 0.40 if _rogue else 0.65
 
 
+static func sword_cooldown(rogue: bool) -> float:
+	return 0.70 if rogue else 0.88
+
+
 func start(with_sword: bool, direction := Blade.Move.LEFT) -> void:
 	# Snapshot each enemy's opening at windup. A late impact can still qualify,
 	# but another knockdown or another player's critical cannot reuse it.
@@ -43,7 +47,7 @@ func start(with_sword: bool, direction := Blade.Move.LEFT) -> void:
 	_miss_pending = true
 	_cancelled = false
 	if armed:
-		cooldown = 0.70 if _rogue else 0.88
+		cooldown = sword_cooldown(_rogue)
 	else:
 		cooldown = 0.40 if _rogue else 0.65
 	progress = 0.0

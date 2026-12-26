@@ -2,8 +2,7 @@ extends CanvasLayer
 
 const Gear := preload("res://inventory/gear.gd")
 const Bundle := preload("res://inventory/bundle.gd")
-const ICONS := preload("res://inventory/items.svg")
-const DEFAULT_HINT := "Dropped items are personal. Press E nearby to pick them up."
+const DEFAULT_HINT := "Click to equip / remove  ·  Drag to move  ·  Right-click or Del to drop"
 
 @export var travel_kit := false
 var gear: Gear
@@ -15,70 +14,23 @@ var _notice_until := 0
 @onready var player: CharacterBody3D = $"../Player"
 @onready var menu: CanvasLayer = $"../EscapeMenu"
 @onready var preview := $Screen/Portrait
-@onready var rows := $Screen/Rows
+@onready var board := $Screen/Board
 
 
 func _ready() -> void:
-	gear = Gear.new(player.character)
-	if travel_kit:
-		# A fresh landscape cannot share saved drop coordinates with the test plane.
-		var equipped := gear.worn
-		gear = Gear.new({})
-		gear.worn = equipped
+	gear = Gear.new(player.character, travel_kit)
 	$Screen/Close.pressed.connect(close)
-	for item in Gear.ITEMS:
-		_add_row(item)
+	board.setup(gear, player.model.base_class == "Rogue")
+	board.toggle.connect(func(item): _finish(gear.toggle(item)))
+	board.drop.connect(func(item): _finish(gear.drop(item, player.position, player.model.rotation.y)))
+	board.move.connect(func(item, cell): _finish(gear.move_to_bag(item, cell)))
 	_refresh()
 
 
 func reset_travel_drops() -> void:
 	if travel_kit:
-		gear.ground.clear()
+		gear.recover_drops()
 		_refresh()
-
-
-func _item_name(item: String) -> String:
-	return "Arming sword" if item == "Sword" else "Brown " + item.to_lower()
-
-
-func _add_row(item: String) -> void:
-	var row := HBoxContainer.new()
-	row.name = item
-	row.custom_minimum_size.y = 60
-	row.add_theme_constant_override("separation", 14)
-	rows.add_child(row)
-	var icon := TextureRect.new()
-	var texture := AtlasTexture.new()
-	texture.atlas = ICONS
-	texture.region = Rect2(row.get_index() * 64, 0, 64, 64)
-	icon.texture = texture
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.custom_minimum_size = Vector2(60, 60)
-	icon.name = "Icon"
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	row.add_child(icon)
-	var details := VBoxContainer.new()
-	details.name = "Details"
-	details.alignment = BoxContainer.ALIGNMENT_CENTER
-	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(details)
-	var title := Label.new()
-	title.text = _item_name(item)
-	title.add_theme_font_size_override("font_size", 21)
-	details.add_child(title)
-	var status := Label.new()
-	status.name = "Status"
-	status.add_theme_font_size_override("font_size", 15)
-	details.add_child(status)
-	for action in ["Equip", "Drop"]:
-		var button := Button.new()
-		button.name = action
-		button.text = action
-		button.custom_minimum_size = Vector2(130 if action == "Equip" else 104, 45)
-		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		button.pressed.connect(_act.bind(item, action))
-		row.add_child(button)
 
 
 func _refresh() -> void:
@@ -89,49 +41,30 @@ func _refresh() -> void:
 		preview.model.human.wear(gear.worn)
 		preview.model.animate_motion(0.0, 0.0, false, false)
 		preview.camera.fov = 36.0 if preview.model.human.sword.visible else 30.0
-	var equipped := 0
+	board.refresh()
+	var drops := PackedStringArray()
 	for item in Gear.ITEMS:
-		var row := rows.get_node(item)
-		var dropped := gear.ground.has(item)
-		var worn := bool(gear.worn & Gear.ITEMS[item])
-		if worn:
-			equipped += 1
-		row.get_node("Equip").text = "Unequip" if worn else "Equip"
-		row.get_node("Equip").visible = not dropped
-		row.get_node("Drop").visible = not dropped
-		row.get_node("Icon").modulate.a = 0.4 if dropped else 1.0
-		var status: Label = row.get_node("Details/Status")
-		status.text = "Equipped" if worn else "In bag"
-		status.modulate = Color("98ebbd") if worn else Color("c2cbd8")
-		if dropped:
+		if gear.ground.has(item):
 			var offset := gear.ground[item] - player.position
 			var relative := offset.rotated(Vector3.UP, -player.orbit.rotation.y)
 			var direction := roundi(atan2(relative.x, -relative.z) / (PI / 4))
 			var arrows := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
-			status.text = "On ground   ·   %s  %.1f m" % [arrows[direction], offset.length()]
+			drops.append("%s  %s  %.1f m" % [item, arrows[direction], offset.length()])
 			if not bundles.has_node(item):
 				var bundle := Bundle.new(item)
 				bundle.position = gear.ground[item]
 				bundles.add_child(bundle)
 		elif bundles.has_node(item):
 			bundles.get_node(item).free()
-	$Screen/Count.text = "%d in bag    ·    %d equipped" % [
-			Gear.ITEMS.size() - gear.ground.size() - equipped, equipped]
+	$Screen/Ground.text = "" if drops.is_empty() else "Ground    ·    " + "      ".join(drops)
 
 
-func _act(item: String, action: String) -> void:
-	var ok: bool
-	if action == "Drop":
-		ok = gear.drop(item, player.position, player.model.rotation.y)
-	else:
-		ok = gear.toggle(item)
+func _finish(ok: bool) -> void:
 	if not ok:
-		$Screen/Hint.text = "Could not move item. Check your save folder or try another spot."
+		$Screen/Hint.text = "Could not move item. Check bag space, ground clearance or save access."
 		return
 	$Screen/Hint.text = DEFAULT_HINT
 	_refresh()
-	if action == "Drop":
-		$Screen/Close.grab_focus()
 
 
 func _input(event: InputEvent) -> void:
@@ -156,9 +89,9 @@ func _input(event: InputEvent) -> void:
 		if not item.is_empty():
 			if gear.pickup(item, player.position):
 				_refresh()
-				_notice = "Picked up " + _item_name(item).to_lower()
+				_notice = "Picked up " + Gear.item_name(item).to_lower()
 			else:
-				_notice = "Could not save pickup"
+				_notice = "Check bag space or save access"
 			_notice_until = Time.get_ticks_msec() + 1200
 
 
@@ -168,10 +101,10 @@ func _process(_delta: float) -> void:
 		return
 	var item := gear.nearest(player.position)
 	var text := "[I]   Inventory"
-	if not item.is_empty():
-		text = "[E]   Pick up %s      ·      " % _item_name(item).to_lower() + text
-	elif Time.get_ticks_msec() < _notice_until:
+	if Time.get_ticks_msec() < _notice_until:
 		text = _notice + "      ·      " + text
+	elif not item.is_empty():
+		text = "[E]   Pick up %s      ·      " % Gear.item_name(item).to_lower() + text
 	$Prompt.text = text
 
 
@@ -186,13 +119,12 @@ func open() -> void:
 	$Screen.show()
 	_refresh()
 	$Screen/Close.grab_focus()
-	for row in rows.get_children():
-		if row.get_node("Equip").visible:
-			row.get_node("Equip").grab_focus()
-			break
 
 
 func close() -> void:
+	if get_viewport().gui_is_dragging():
+		get_viewport().gui_cancel_drag()
+	board.details.hide()
 	$Screen.hide()
 	if not online:
 		get_tree().paused = false

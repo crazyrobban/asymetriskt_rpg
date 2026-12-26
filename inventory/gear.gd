@@ -3,6 +3,13 @@ extends RefCounted
 
 const ITEMS := {"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32, "Sword": 64}
 const ALL := 127
+const GRID := Vector2i(8, 8)
+const SLOTS := {
+	"Hat": "Head", "Shirt": "Chest", "Cape": "Back", "Gloves": "Gloves",
+	"Pants": "Pants", "Shoes": "Shoes", "Sword": "Weapon",
+}
+# Place tall items first to leave contiguous space for the smaller pieces.
+const PACK_ORDER := ["Shirt", "Pants", "Cape", "Sword", "Hat", "Gloves", "Shoes"]
 const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "Hands"}
 
 const Slots := preload("res://characters/slots.gd")
@@ -12,27 +19,93 @@ const EDGE := 49.5
 var place_drop: Callable
 var worn := 0
 var ground: Dictionary[String, Vector3] = {}
+var cells: Dictionary[String, Vector2i] = {}
 var _path := ""
 
 
-func _init(character: Dictionary) -> void:
-	# F6 runs without a character slot. Its kit lasts for the level.
-	if not character.has("slot"):
-		return
-	_path = Slots.slot_path(character.slot).path_join("inventory.json")
-	var file := FileAccess.open(_path, FileAccess.READ)
-	if not file:
-		return
-	var json := JSON.new()
-	if json.parse(file.get_as_text()) != OK or not json.data is Dictionary:
-		return
-	# A single entry per ID means gear is either worn, on the ground, or in the bag.
+func _init(character: Dictionary, travel := false) -> void:
+	var saved := {}
+	if character.has("slot"):
+		_path = Slots.slot_path(character.slot).path_join("inventory.json")
+		var file := FileAccess.open(_path, FileAccess.READ)
+		if file:
+			var data = JSON.parse_string(file.get_as_text())
+			if data is Dictionary:
+				saved = data
+	if travel:
+		_path = ""
+	# Legacy saves contain only worn flags and ground positions.
+	var layout = saved.get("cells", {})
 	for item in ITEMS:
-		var value: Variant = json.data.get(item)
+		var value = saved.get(item)
 		if value is String and value == "worn":
 			worn |= ITEMS[item]
-		elif value is Array and value.size() == 2 and _valid(value[0]) and _valid(value[1]):
+		elif not travel and value is Array and value.size() == 2 and _valid(value[0]) and _valid(value[1]):
 			ground[item] = Vector3(value[0], 0, value[1])
+		elif layout is Dictionary:
+			var point = layout.get(item)
+			if point is Array and point.size() == 2 and _valid(point[0]) and _valid(point[1]) \
+					and point[0] == floor(point[0]) and point[1] == floor(point[1]):
+				var cell := Vector2i(point[0], point[1])
+				if fits(item, cell):
+					cells[item] = cell
+	_fill_bag()
+
+
+static func item_name(item: String) -> String:
+	return "Arming sword" if item == "Sword" else "Brown " + item.to_lower()
+
+
+static func footprint(item: String) -> Vector2i:
+	return Vector2i(2, 2) if item in ["Hat", "Gloves", "Shoes"] else Vector2i(2, 3)
+
+
+func fits(item: String, cell: Vector2i) -> bool:
+	if not ITEMS.has(item):
+		return false
+	var area := Rect2i(cell, footprint(item))
+	if not Rect2i(Vector2i.ZERO, GRID).encloses(area):
+		return false
+	for other in cells:
+		if other != item and area.intersects(Rect2i(cells[other], footprint(other))):
+			return false
+	return true
+
+
+func _free_cell(item: String) -> Vector2i:
+	for y in GRID.y:
+		for x in GRID.x:
+			if fits(item, Vector2i(x, y)):
+				return Vector2i(x, y)
+	return -Vector2i.ONE
+
+
+func _fill_bag() -> void:
+	for item in PACK_ORDER:
+		if worn & ITEMS[item] or ground.has(item) or cells.has(item):
+			continue
+		var cell := _free_cell(item)
+		if cell.x < 0:
+			# Recover a corrupted or fragmented layout by packing the starter kit afresh.
+			cells.clear()
+			for piece in PACK_ORDER:
+				if not (worn & ITEMS[piece]) and not ground.has(piece):
+					cells[piece] = _free_cell(piece)
+			return
+		cells[item] = cell
+
+
+func recover_drops() -> void:
+	ground.clear()
+	_fill_bag()
+
+
+func move_to_bag(item: String, cell: Vector2i) -> bool:
+	if ground.has(item) or not fits(item, cell):
+		return false
+	var next := cells.duplicate()
+	next[item] = cell
+	return _commit(worn & ~ITEMS[item], ground, next)
 
 
 func _valid(value: Variant) -> bool:
@@ -42,7 +115,11 @@ func _valid(value: Variant) -> bool:
 func toggle(item: String) -> bool:
 	if not ITEMS.has(item) or ground.has(item):
 		return false
-	return _commit(worn ^ ITEMS[item], ground)
+	if worn & ITEMS[item]:
+		return move_to_bag(item, _free_cell(item))
+	var next := cells.duplicate()
+	next.erase(item)
+	return _commit(worn | ITEMS[item], ground, next)
 
 
 func drop(item: String, origin: Vector3, heading: float) -> bool:
@@ -62,7 +139,9 @@ func drop(item: String, origin: Vector3, heading: float) -> bool:
 			if ground.values().any(func(other): return point.distance_to(other) < 0.48):
 				continue
 			next[item] = point
-			return _commit(worn & ~ITEMS[item], next)
+			var layout := cells.duplicate()
+			layout.erase(item)
+			return _commit(worn & ~ITEMS[item], next, layout)
 	return false
 
 
@@ -82,19 +161,28 @@ func pickup(item: String, origin: Vector3) -> bool:
 		return false
 	var next := ground.duplicate()
 	next.erase(item)
-	return _commit(worn, next)
+	var cell := _free_cell(item)
+	if cell.x < 0:
+		return false
+	var layout := cells.duplicate()
+	layout[item] = cell
+	return _commit(worn, next, layout)
 
 
-func _commit(mask: int, drops: Dictionary[String, Vector3]) -> bool:
+func _commit(mask: int, drops: Dictionary[String, Vector3],
+		layout: Dictionary[String, Vector2i]) -> bool:
 	if not _path.is_empty():
-		var data := {}
+		var data := {"cells": {}}
 		for item in ITEMS:
 			if drops.has(item):
 				data[item] = [drops[item].x, drops[item].z]
 			elif mask & ITEMS[item]:
 				data[item] = "worn"
+		for item in layout:
+			data.cells[item] = [layout[item].x, layout[item].y]
 		if Slots.write_json(_path, data) != OK:
 			return false
 	worn = mask
 	ground = drops
+	cells = layout
 	return true

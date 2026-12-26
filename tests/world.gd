@@ -33,7 +33,7 @@ func run() -> void:
 	var panel: Node = level.inventory
 	var player: CharacterBody3D = level.player
 	panel.open()
-	panel.rows.get_node("Hat/Drop").pressed.emit()
+	panel.board.get_node("Hat").drop_requested.emit()
 	check(panel.gear.ground.has("Hat") and panel.gear.nearest(player.position) == "Hat",
 			"Cannot drop an item at the valley spawn")
 	check(not FileAccess.file_exists(Slots.slot_path(0).path_join("inventory.json")),
