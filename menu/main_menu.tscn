@@ -64,14 +64,20 @@ vertical_alignment = 1
 
 [node name="Actions" type="VBoxContainer" parent="."]
 offset_left = 110.0
-offset_top = 367.0
+offset_top = 346.0
 offset_right = 566.0
-offset_bottom = 566.0
+offset_bottom = 612.0
 theme_override_constants/separation = 6
 
 [node name="Play" type="Button" parent="Actions"]
 custom_minimum_size = Vector2(0, 62)
-text = "Enter Test Level"
+text = "Solo Test Level"
+flat = true
+script = ExtResource("5")
+
+[node name="Lobby" type="Button" parent="Actions"]
+custom_minimum_size = Vector2(0, 62)
+text = "Co-op Lobby"
 flat = true
 script = ExtResource("5")
 

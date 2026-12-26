@@ -49,7 +49,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 
 ## Blockers and playtest notes
 
-**RPG-08** — Use the existing test level to verify the two-player lobby, UPnP hosting, and host-controlled start while the connection plan and courtyard are pending.
+**RPG-08** — Two local instances passed invite, host-controlled start, movement, and reconnect checks on the test plane. UPnP mapping and removal succeeded on the host router. Test an internet invite from a second network and repeat the spawn check in the courtyard once RPG-05 is ready.
 
 **RPG-03** — Robert and Paul each cloned the repository and confirmed that the Godot prototype runs.
 

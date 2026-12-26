@@ -9,7 +9,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	if self == get_tree().current_scene and event.is_action_pressed("ui_cancel"):
 		get_tree().change_scene_to_file("res://menu/main_menu.tscn")
 
 

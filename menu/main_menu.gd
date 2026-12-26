@@ -6,6 +6,7 @@ const LEVEL := "res://levels/test_level.tscn"
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	$Actions/Play.pressed.connect(func(): get_tree().change_scene_to_file(LEVEL))
+	$Actions/Lobby.pressed.connect(func(): get_tree().change_scene_to_file("res://multiplayer/lobby.tscn"))
 	$Actions/Controls.pressed.connect(_show_help.bind(true))
 	$Actions/Quit.pressed.connect(get_tree().quit)
 	$Help/Back.pressed.connect(_show_help.bind(false))

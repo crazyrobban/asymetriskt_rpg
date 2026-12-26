@@ -1,0 +1,141 @@
+extends SceneTree
+## Starts a second, local Godot process. No router mapping is requested.
+
+const Session := preload("res://multiplayer/session.gd")
+
+var lobby: Node
+var session: Session
+var child := -1
+
+
+func _initialize() -> void:
+	run.call_deferred()
+	create_timer(18.0).timeout.connect(func(): fail("Lobby test timed out"))
+
+
+func fail(message: String) -> void:
+	push_error(message)
+	if child > 0 and OS.is_process_running(child):
+		OS.kill(child)
+	quit(1)
+
+
+func run() -> void:
+	change_scene_to_file("res://menu/main_menu.tscn")
+	await scene_changed
+	current_scene.get_node("Actions/Lobby").pressed.emit()
+	await scene_changed
+	lobby = current_scene
+	session = lobby.session
+	var args := OS.get_cmdline_user_args()
+	if args.is_empty():
+		await test_host()
+	else:
+		await test_guest(args[0])
+
+
+func test_host() -> void:
+	lobby.get_node("%Nickname").text = "Robert"
+	lobby.get_node("%Automatic").button_pressed = false
+	lobby.get_node("%Action").pressed.emit()
+	session.launch()
+	if session.state != Session.State.WAITING or not lobby.get_node("%Action").disabled:
+		fail("Empty lobby should wait for a guest")
+		return
+	var invite := session.invite(session.addresses.find("127.0.0.1"))
+	child = OS.create_process(OS.get_executable_path(), [
+		"--headless", "--path", ProjectSettings.globalize_path("res://"),
+		"--script", "tests/lobby.gd", "--", invite])
+	if child < 0:
+		fail("Could not start second Godot process")
+		return
+	while session.state != Session.State.READY:
+		await process_frame
+	if session.guest_name != "Paul" or lobby.get_node("%Action").disabled:
+		fail("Guest missing or start disabled")
+		return
+	await create_timer(0.35).timeout
+	lobby.get_node("%Action").pressed.emit()
+	await check_world(true)
+	while session.state == Session.State.PLAYING:
+		await process_frame
+	if session.state != Session.State.WAITING or lobby.level or session.guest_name != "":
+		fail("Guest departure should return host to waiting lobby")
+		return
+	# The host can welcome another guest, then end the session from the lobby.
+	while session.state != Session.State.READY:
+		await process_frame
+	lobby.get_node("%Back").pressed.emit()
+	while OS.is_process_running(child):
+		await process_frame
+	if OS.get_process_exit_code(child) != 0:
+		fail("Guest failed")
+		return
+	print("PASS: host start, independent cameras, shared movement and guest departure")
+	quit()
+
+
+func test_guest(invite: String) -> void:
+	lobby.get_node("%Join").button_pressed = true
+	lobby.get_node("%Nickname").text = "Paul"
+	lobby.get_node("%Invite").text = "invalid"
+	lobby.get_node("%Action").pressed.emit()
+	if session.state != Session.State.IDLE:
+		fail("Malformed invite accepted")
+		return
+	var wrong_digit := "a" if not invite.ends_with("a") else "b"
+	lobby.get_node("%Invite").text = invite.left(-1) + wrong_digit
+	lobby.get_node("%Action").pressed.emit()
+	while session.state == Session.State.CONNECTING:
+		await process_frame
+	if session.state != Session.State.IDLE:
+		fail("Wrong session code accepted")
+		return
+	await create_timer(0.25).timeout
+	lobby.get_node("%Invite").text = invite
+	lobby.get_node("%Action").pressed.emit()
+	while session.state == Session.State.CONNECTING:
+		await process_frame
+	session.launch()
+	if session.state != Session.State.READY or session.host_name != "Robert" or lobby.level:
+		fail("Guest should be connected and unable to start")
+		return
+	await session.started
+	await check_world(false)
+	await create_timer(0.5).timeout
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	root.push_input(escape)
+	await process_frame
+	if session.state != Session.State.IDLE:
+		fail("Guest could not leave")
+		return
+	await create_timer(0.35).timeout
+	lobby.get_node("%Action").pressed.emit()
+	await session.ended
+	if session.state != Session.State.IDLE or not lobby.get_node("%Setup").visible:
+		fail("Host departure should return guest to setup")
+		return
+	print("PASS: guest validation, controls, host-controlled transition and host departure")
+	quit()
+
+
+func check_world(is_host: bool) -> void:
+	await physics_frame
+	var player: CharacterBody3D = lobby.level.player
+	if root.get_camera_3d() != player.get_node("Orbit/Shoulder/Camera3D"):
+		fail("Camera belongs to wrong knight")
+		return
+	if is_host:
+		Input.action_press("move_forward")
+	else:
+		player.get_node("Orbit").rotation.y = -PI / 2.0
+		Input.action_press("move_forward")
+	await create_timer(0.7).timeout
+	Input.action_release("move_forward")
+	await create_timer(0.4).timeout
+	var host_pos: Vector3 = player.position if is_host else lobby.remote.position
+	var guest_pos: Vector3 = lobby.remote.position if is_host else player.position
+	if host_pos.z > -1 or guest_pos.x < 1.9 or absf(guest_pos.z) > 0.1 or absf(host_pos.x + 0.9) > 0.1:
+		fail("Unexpected host/guest positions %s %s" % [host_pos, guest_pos])
