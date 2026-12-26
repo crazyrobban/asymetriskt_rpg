@@ -46,14 +46,14 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-15 | Movement | Unclaimed | Open | 06 | The character transitions smoothly between idle, walking, and sprinting. Animations match movement speed through turns and stops. |
 | RPG-16 | Armor wearing (Appearance and stats) | Unclaimed | Open | 14 | Equipping armor changes the character’s appearance and stats. Removing it restores both to their previous values. |
 | RPG-17 | NPCs | Unclaimed | Open | 03 | The player can approach an NPC, start a conversation, and return to normal movement when it ends. |
-| RPG-18 | Enemies | Paul | In progress | 03 | An enemy detects the player, gives chase, attacks within range, and stops pursuing when the player escapes. |
+| RPG-18 | Enemies | Paul | Done | 03 | An enemy detects the player, gives chase, attacks within range, and stops pursuing when the player escapes. |
 | RPG-19 | Lockpicking | Unclaimed | Open | 03 | The player can pick a locked door or chest. Success unlocks it, while failure leaves it locked. |
 | RPG-20 | Pickpocketing | Unclaimed | Open | 14, 17 | A successful attempt transfers the selected item from an NPC to the player exactly once. A failed attempt leaves both inventories unchanged. |
 | RPG-21 | Disarming traps | Unclaimed | Open | 03 | The player can disarm an active trap. Once disarmed, it no longer triggers when either player crosses it. |
 | RPG-23 | Public server list | Unclaimed | Open | 08 | The in-game browser lists public game servers using a directory hosted on Robert’s cloud server. Each entry shows the server name, the current number of players online, and whether a password is required. Verify that the count updates as players join and leave. |
 | RPG-24 | Player creation and four player slots | Robert | Done | 03 | The player can create one character in each of four slots by naming the slot and choosing Warrior, Rogue, or Mage. After creation, the slot name and base class are permanent. Verify that both remain unchanged and cannot be edited after restarting the game. |
 | RPG-25 | Attacking | Unclaimed | Open | 18 | The player can strike an enemy in melee range. A hit deals damage once per strike, and a miss deals none. |
-| RPG-26 | Blocking | Paul | In progress | 18 | Blocking reduces or prevents damage from an incoming attack. Releasing the block restores normal damage from the same attack. |
+| RPG-26 | Blocking | Paul | Done | 18 | Blocking reduces or prevents damage from an incoming attack. Releasing the block restores normal damage from the same attack. |
 | RPG-27 | Jumping (Rogue only) | Robert | Done | 06, 24 | A Rogue can jump from the ground, land, and jump again. Verify that the same input cannot make a Warrior or Mage jump. |
 | RPG-28 | Sneaking | Robert | Done | 06, 18 | The player can enter and leave sneak mode. On the same approach, the player can get closer to an enemy before detection while sneaking than while walking. |
 | RPG-29 | Ranged weapons (bows and crossbows) | Unclaimed | Open | 18 | The player can aim and fire both a bow and a crossbow. Verify that arrows and bolts damage enemies they hit and stop at solid obstacles. |
@@ -71,6 +71,8 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-33 | HUD Interface | Unclaimed | Open | 24 | The in-game HUD shows the active character’s name and class. Verify that switching characters updates the HUD and that each co-op player sees their own details. |
 
 ## Blockers and playtest notes
+
+**RPG-18 and RPG-26** — Paul playtested the solo raider encounter in `levels/block_practice.tscn`. The automated encounter checks sneaking, pursuit, hits, blocking, release, dodging and escape. The regular test plane and co-op sessions remain enemy-free.
 
 **RPG-28** — All three classes passed the C-toggle and co-op pose checks. A test observer using `enemies/detection.gd` detects sneaking players at half the normal range. When RPG-18 adds enemies, use the same range check and repeat the approach test in game.
 

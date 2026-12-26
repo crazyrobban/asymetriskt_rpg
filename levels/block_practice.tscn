@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://levels/test_level.tscn" id="1"]
+[ext_resource type="Script" path="res://levels/block_practice.gd" id="2"]
+[ext_resource type="PackedScene" path="res://enemies/raider.tscn" id="3"]
+[ext_resource type="FontFile" path="res://assets/menu/cinzel.ttf" id="4"]
+
+[sub_resource type="StyleBoxFlat" id="Frame"]
+bg_color = Color(0.06, 0.035, 0.04, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.93, 0.73, 0.4, 1)
+
+[sub_resource type="StyleBoxFlat" id="Red"]
+bg_color = Color(0.63, 0.1, 0.14, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.93, 0.73, 0.4, 1)
+
+[sub_resource type="LabelSettings" id="Title"]
+font = ExtResource("4")
+font_size = 26
+font_color = Color(1, 0.93, 0.77, 1)
+outline_size = 6
+outline_color = Color(0.06, 0.06, 0.1, 0.9)
+
+[node name="BlockPractice" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Raider" parent="." node_paths=PackedStringArray("target") instance=ExtResource("3")]
+position = Vector3(4.5, 0, -10)
+rotation_degrees = Vector3(0, 156, 0)
+target = NodePath("../Player")
+
+[node name="ClearResult" type="Timer" parent="."]
+wait_time = 0.85
+one_shot = true
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Health" type="ProgressBar" parent="HUD"]
+offset_left = 32.0
+offset_top = 32.0
+offset_right = 302.0
+offset_bottom = 62.0
+theme_override_styles/background = SubResource("Frame")
+theme_override_styles/fill = SubResource("Red")
+value = 100.0
+show_percentage = false
+
+[node name="HP" type="Label" parent="HUD"]
+offset_left = 32.0
+offset_top = 32.0
+offset_right = 302.0
+offset_bottom = 62.0
+theme_override_constants/outline_size = 4
+text = "100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Controls" type="Label" parent="HUD"]
+offset_left = 32.0
+offset_top = 70.0
+theme_override_constants/outline_size = 5
+text = "Hold right mouse to block    ·    R to reset"
+
+[node name="Hint" type="Label" parent="HUD"]
+offset_top = 115.0
+offset_right = 1280.0
+text = "Approach the raider"
+label_settings = SubResource("Title")
+horizontal_alignment = 1
+
+[node name="Result" type="Label" parent="HUD"]
+visible = false
+offset_top = 115.0
+offset_right = 1280.0
+label_settings = SubResource("Title")
+horizontal_alignment = 1
