@@ -26,7 +26,11 @@ static func prepare(human, block: float, progress: float, move: int) -> void:
 	match human.off_id:
 		Gear.ITEMS.Shield:
 			var point := Vector3(-0.43, 1.12, -0.32).lerp(Vector3(-0.12, 1.33, -0.47), block)
-			human.left_target = Transform3D(Basis(Vector3.UP, lerpf(0.53, 0.06, block)), point)
+			# Turn the rim away before the backswing. Open the guard again after the cut.
+			var tuck := smoothstep(0.0, 0.15, progress) * (1.0 - smoothstep(0.76, 0.92, progress))
+			var yaw := lerpf(lerpf(0.53, 0.06, block), 1.48, tuck)
+			point = point.lerp(Vector3(-0.54, 1.02, 0.10), tuck)
+			human.left_target = Transform3D(Basis(Vector3.UP, yaw), point)
 		Gear.ITEMS.SecondDagger:
 			human.left_target = Grip.frame(Vector3(-0.38, 1.23, -0.39), Vector3(-0.38, 0.26, -0.87))
 		Gear.ITEMS.Staff:

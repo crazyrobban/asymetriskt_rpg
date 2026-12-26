@@ -199,11 +199,14 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 	model.left_arm.rotation = model.left_arm.rotation.lerp(off_arm, idle)
 	model.left_forearm.rotation.x = lerpf(model.left_forearm.rotation.x, off_elbow, idle)
 	arm.x += 0.09 * swing
-	arm = arm.lerp(Vector3(0.68, 0.16, 0.23), guard)
+	var shield: bool = model.human.off_id == Gear.ITEMS.Shield
+	var raised := Vector3(0.44, -0.22, 0.41) if shield else Vector3(0.68, 0.16, 0.23)
+	arm = arm.lerp(raised, guard)
 	arm.x -= model.torso.rotation.x
 	model.right_arm.rotation = model.right_arm.rotation.lerp(arm, ready)
 	model.right_forearm.rotation.x = lerpf(model.right_forearm.rotation.x, lerpf(elbow, 1.02, guard), ready)
-	model.right_hand.rotation = wrist.lerp(Vector3(-0.55, 0.52, -0.12), guard) * ready
+	var parry := Vector3(-0.36, -0.12, 0.06) if shield else Vector3(-0.55, 0.52, -0.12)
+	model.right_hand.rotation = wrist.lerp(parry, guard) * ready
 
 	# Reach across the belt, then let go. Drawing plays the same arc in reverse.
 	var reach := smoothstep(0.0, 0.62, stow) * (1.0 - smoothstep(0.68, 1.0, stow))

@@ -7,6 +7,8 @@ const G := Gear.ITEMS
 const KITS := {
 	G.Sword: 0.962,
 	G.Axe: 0.70,
+	G.Sword | G.Shield: 0.962,
+	G.Axe | G.Shield: 0.70,
 	G.Mace: 0.816,
 }
 var failed := {}
@@ -50,6 +52,15 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 			high = maxf(high, height)
 		check(high - low > 0.01 and high - low < 0.02, name + bone + " breathing")
 	var ready := human.weapon.global_transform
+	if human.off_id == G.Shield:
+		var rest := human.off_weapon.global_position
+		model.animate_motion(0, 0.5, false, false, 1.0, true)
+		var raised := human.off_weapon.global_position
+		check(raised.y > rest.y + 0.12 and absf(raised.x) < 0.24, name + " block")
+		check_shield(model, length, name + " block")
+		model.animate_motion(0, 0.5, false, false)
+		check(human.off_weapon.global_position.distance_to(rest) < 0.02, name + " lower")
+		ready = human.weapon.global_transform
 	for move in [Blade.Move.LEFT, Blade.Move.RIGHT, Blade.Move.OVERHEAD, Blade.Move.STAB]:
 		var label: String = name + Blade.Move.keys()[move]
 		var start: Vector3
@@ -57,6 +68,8 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 		for i in 101:
 			model.animate_motion(0, 0, false, false, i * 0.01, false, move)
 			var pose := human.weapon.global_transform
+			if human.off_id == G.Shield:
+				check_shield(model, length, label + " frame " + str(i))
 			var tip := pose * (Vector3.UP * length)
 			if i == 23:
 				start = tip
@@ -75,3 +88,14 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 			Blade.Move.STAB:
 				check(start.z - finish.z > 0.22, label + " thrust")
 		check(human.weapon.global_transform.is_equal_approx(ready), label + " recovery")
+
+
+func check_shield(model: Model, length: float, label: String) -> void:
+	var human := model.human
+	var relative := human.off_weapon.global_transform.affine_inverse() * human.weapon.global_transform
+	var plate := AABB(Vector3(-0.31, -0.44, -0.21), Vector3(0.62, 0.82, 0.17))
+	check(plate.intersects_segment(relative.origin, relative * (Vector3.UP * length)) == null,
+			label + " crossed shield")
+	if human.weapon_id == G.Axe:
+		check(plate.intersects_segment(relative * Vector3(0, 0.54, 0), relative * Vector3(0.26, 0.54, 0)) == null,
+				label + " axe edge crossed shield")
