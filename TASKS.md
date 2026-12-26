@@ -64,7 +64,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-39 | Dodging | Unclaimed | Open | 06, 38 | The player can dodge in a chosen direction to evade an incoming attack. Each dodge costs stamina exactly once. With insufficient stamina, the player cannot dodge and loses no stamina. |
 | RPG-40 | Shared player model and character customization | Robert | ![Done] | 24, 36 | All three classes use one rig and class-colored underwear. Customize body, face and hair, then verify appearance after restarting and in co-op. |
 | RPG-41 | Unarmed blocking animation | Robert | ![Done] | 26, 40 | Holding block raises both arms into a guard on all three classes. Releasing it restores normal motion in solo and co-op. |
-| RPG-44 | One-handed bladed weapon animations | Unclaimed | Open | 25, 40 | The character holds the blade in one hand, slashes and returns to a ready stance. The free hand stays clear of the blade. |
+| RPG-44 | One-handed bladed weapon animations | Robert | In progress | 25, 40 | The character holds the blade in one hand, slashes and returns to a ready stance. The free hand stays clear of the blade. |
 | RPG-45 | One-handed blunt weapon animations | Unclaimed | Open | 25, 40 | The character draws the weapon back, swings through the target and recovers to a one-handed stance with a visible follow-through. |
 | RPG-46 | One-handed bladed weapon and shield animations | Unclaimed | Open | 25, 26, 40 | The blade clears the shield during a slash. Holding block raises the shield, and releasing it restores the ready stance. |
 | RPG-47 | One-handed blunt weapon and shield animations | Unclaimed | Open | 25, 26, 40 | The weapon clears the shield during the backswing and strike. The character can raise the shield to block and lower it to attack again. |
@@ -94,7 +94,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
 | RPG-55 | Low-level demon enemy | Robert | ![Done] | 03 | Create a small, bipedal, imp-like demon with red skin, horns and a hatchet. In Godot, verify that the standing idle and walking animations loop smoothly and that the attack animation swings the hatchet and returns to idle. Verify that a new imp spawns every 30 seconds in Combat Practice. |
-| RPG-56 | Placeholder sword | Unclaimed | Open | 40 | Fit a one-handed sword to the player model in Godot. Check that the hand wraps around the grip between the guard and pommel. |
+| RPG-56 | Placeholder sword | Robert | In progress | 40 | Fit a one-handed sword to the player model in Godot. Check that the hand wraps around the grip between the guard and pommel. |
 | RPG-57 | Placeholder axe | Unclaimed | Open | 40 | Fit a one-handed axe to the player model. Check that the hand grips the haft and the cutting edge faces the direction of the swing. |
 | RPG-58 | Placeholder greatsword | Unclaimed | Open | 40 | Verify that both hands fit on the grip and that the longer blade is easy to distinguish from the one-handed sword in the gameplay camera. |
 | RPG-59 | Placeholder greataxe | Unclaimed | Open | 40 | Check that the haft is long enough for a wide two-handed grip and that the axe head clears the upper hand. |
