@@ -135,6 +135,9 @@ func run() -> void:
 		await physics_frame
 	check(player.is_on_floor() and player.position.length() < 0.1, "Edge reset failed")
 	await tap(KEY_ESCAPE)
+	check(paused and current_scene.escape_menu.visible, "Solo should pause on Escape")
+	await tap(KEY_DOWN)
+	await tap(KEY_ENTER)
 	for i in 4:
 		await process_frame
 	check(current_scene != null and current_scene.has_node("Actions/Play"), "Menu return failed")

@@ -125,7 +125,7 @@ C     ·     Toggle sneak
 Mouse     ·     Look around
 Left mouse     ·     Punch
 Right mouse     ·     Hold to block
-Esc     ·     Main menu"
+Esc     ·     Game menu"
 horizontal_alignment = 1
 
 [node name="Back" type="Button" parent="Help"]

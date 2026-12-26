@@ -1,0 +1,66 @@
+extends CanvasLayer
+
+signal controls_enabled(enabled: bool)
+signal quit_requested
+
+const FADE_SECONDS := 0.18
+
+var _online := false
+var _open := false
+var _fade: Tween
+
+
+func _ready() -> void:
+	%Resume.pressed.connect(_toggle)
+	%Quit.pressed.connect(_quit)
+	$Overlay.modulate.a = 0.0
+	hide()
+
+
+func configure_for_party(hosting: bool) -> void:
+	_online = true
+	%Heading.text = "Game Menu"
+	%Hint.text = "Play continues. Quitting ends the session for everyone." if hosting else \
+		"Play continues. Quitting leaves the party."
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_toggle()
+
+
+func _toggle() -> void:
+	if _fade:
+		_fade.kill()
+	_open = not _open
+	%Resume.disabled = not _open
+	%Quit.disabled = not _open
+	if _open:
+		controls_enabled.emit(false)
+		if not _online:
+			get_tree().paused = true
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		show()
+		%Resume.grab_focus()
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_fade = create_tween().set_trans(Tween.TRANS_SINE)
+	_fade.tween_property($Overlay, "modulate:a", 1.0 if _open else 0.0, FADE_SECONDS)
+	if not _open:
+		_fade.tween_callback(_resume)
+
+
+func _resume() -> void:
+	# Keep gameplay input locked until the click that closed the menu has cleared.
+	hide()
+	if not _online:
+		get_tree().paused = false
+	controls_enabled.emit(true)
+
+
+func _quit() -> void:
+	if not _online:
+		get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	quit_requested.emit()

@@ -16,9 +16,11 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** t
 | Mouse | Orbit the character |
 | Left mouse button | Punch once toward the direction your character faces |
 | Right mouse button | Hold to block incoming damage. A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
-| Esc | Close controls, leave a session, or return to the menu |
+| Esc | Open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
 
 Sneaking lowers your stance and slows your steps. The **Sneaking** indicator stays visible until you toggle it off or leave the ground. A Rogue who jumps while sneaking resumes sneaking on landing. Other players see both poses in co-op.
+
+**Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. Quitting as the host ends the session for everyone.
 
 ### Combat Practice
 
@@ -74,6 +76,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 
 | Command | Checks |
 | --- | --- |
+| `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, blocking and raider defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |

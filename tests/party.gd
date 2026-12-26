@@ -20,7 +20,7 @@ func _initialize() -> void:
 
 
 func fail(message: String) -> void:
-	push_error("%s, party %s" % [message, session.players.values()])
+	push_error("%s, party %s" % [message, session.players.values() if is_instance_valid(session) else []])
 	for pid in children:
 		if OS.is_process_running(pid):
 			OS.kill(pid)
@@ -82,7 +82,18 @@ func host() -> void:
 		await process_frame
 	await create_timer(0.45).timeout
 	check_departure()
-	lobby.get_node("%Back").pressed.emit()
+	var cancel := InputEventKey.new()
+	cancel.keycode = KEY_ESCAPE
+	cancel.pressed = true
+	root.push_input(cancel)
+	if paused or not lobby.level.escape_menu.visible:
+		fail("Host should be able to open the menu without pausing")
+		return
+	lobby.level.escape_menu.get_node("%Quit").pressed.emit()
+	await scene_changed
+	if not current_scene.has_node("Actions/Play"):
+		fail("Host should return to main menu")
+		return
 	for pid in children:
 		while OS.is_process_running(pid):
 			await process_frame
@@ -118,6 +129,10 @@ func guest(nickname: String, invite: String) -> void:
 		while session.players.size() == count:
 			await process_frame
 		check_departure()
+		var cancel := InputEventKey.new()
+		cancel.keycode = KEY_ESCAPE
+		cancel.pressed = true
+		root.push_input(cancel)
 		await session.ended
 		if lobby.level or session.state != Session.State.IDLE:
 			fail("Host departure did not close the game")

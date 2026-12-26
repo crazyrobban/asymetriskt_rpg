@@ -72,7 +72,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-31 | Display driver selection (DirectX 12, Vulkan, OpenGL) | Unclaimed | Open | 30 | Settings offers only drivers supported on the current system. Verify that the game uses the selected driver after restart and falls back safely if it becomes unavailable. |
 | RPG-32 | Multiplayer Messages | Unclaimed | Open | 08 | Players can send text messages to their party. Each connected player sees the sender’s name and message exactly once. |
 | RPG-33 | HUD Interface | Unclaimed | Open | 24 | The in-game HUD shows the active character’s name and class. Verify that switching characters updates the HUD and that each co-op player sees their own details. |
-| RPG-37 | Escape menu | Robert | In progress | 03 | Press Esc during gameplay to fade the background darker, show Resume and Quit, and release the mouse cursor. Menu clicks must not trigger gameplay actions. Resume or Esc fades the scene back in and recaptures the mouse. Quit returns to the main menu with the cursor free. |
+| RPG-37 | Escape menu | Robert | ![Done] | 03 | Press Esc during gameplay to fade the background darker, show Resume and Quit, and release the mouse cursor. Menu clicks must not trigger gameplay actions. Resume or Esc fades the scene back in and recaptures the mouse. Quit returns to the main menu with the cursor free. |
 
 ## Blockers and playtest notes
 

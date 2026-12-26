@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://menu/escape_menu.gd" id="1"]
+[ext_resource type="FontFile" path="res://assets/menu/cinzel.ttf" id="2"]
+[ext_resource type="Texture2D" path="res://assets/menu/sigil.svg" id="3"]
+[ext_resource type="Script" path="res://menu/menu_button.gd" id="4"]
+[ext_resource type="Shader" path="res://menu/escape_backdrop.gdshader" id="5"]
+
+[sub_resource type="ShaderMaterial" id="Shade"]
+shader = ExtResource("5")
+
+[sub_resource type="Theme" id="MenuTheme"]
+default_font = ExtResource("2")
+default_font_size = 24
+Label/colors/font_color = Color(1, 0.95, 0.82, 1)
+Label/colors/font_shadow_color = Color(0, 0, 0, 0.8)
+Label/constants/shadow_offset_y = 2
+
+[node name="EscapeMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+visible = false
+script = ExtResource("1")
+
+[node name="Overlay" type="ColorRect" parent="."]
+material = SubResource("Shade")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme = SubResource("MenuTheme")
+
+[node name="Panel" type="Control" parent="Overlay"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -290.0
+offset_top = -218.0
+offset_right = 290.0
+offset_bottom = 218.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Sigil" type="TextureRect" parent="Overlay/Panel"]
+offset_left = 244.0
+offset_right = 336.0
+offset_bottom = 92.0
+texture = ExtResource("3")
+expand_mode = 1
+
+[node name="Heading" type="Label" parent="Overlay/Panel"]
+unique_name_in_owner = true
+offset_top = 99.0
+offset_right = 580.0
+offset_bottom = 180.0
+theme_override_font_sizes/font_size = 54
+text = "Paused"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Actions" type="VBoxContainer" parent="Overlay/Panel"]
+offset_left = 62.0
+offset_top = 221.0
+offset_right = 518.0
+offset_bottom = 351.0
+theme_override_constants/separation = 6
+
+[node name="Resume" type="Button" parent="Overlay/Panel/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+text = "Resume"
+flat = true
+script = ExtResource("4")
+
+[node name="Quit" type="Button" parent="Overlay/Panel/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+text = "Quit"
+flat = true
+script = ExtResource("4")
+
+[node name="Hint" type="Label" parent="Overlay/Panel"]
+unique_name_in_owner = true
+offset_top = 388.0
+offset_right = 580.0
+offset_bottom = 420.0
+theme_override_colors/font_color = Color(0.94, 0.81, 0.59, 1)
+theme_override_font_sizes/font_size = 16
+text = "Quit returns to the main menu."
+horizontal_alignment = 1
+vertical_alignment = 1

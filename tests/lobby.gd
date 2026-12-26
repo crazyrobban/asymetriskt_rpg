@@ -86,6 +86,14 @@ func test_host() -> void:
 	quit()
 
 
+func press_escape() -> void:
+	for down in [true, false]:
+		var escape := InputEventKey.new()
+		escape.keycode = KEY_ESCAPE
+		escape.pressed = down
+		root.push_input(escape)
+
+
 func test_guest(invite: String) -> void:
 	lobby.get_node("%Join").button_pressed = true
 	lobby.get_node("%Invite").text = "invalid"
@@ -114,15 +122,40 @@ func test_guest(invite: String) -> void:
 	await session.started
 	await check_world(false)
 	await create_timer(0.5).timeout
-	var escape := InputEventKey.new()
-	escape.keycode = KEY_ESCAPE
-	escape.pressed = true
-	root.push_input(escape)
-	await process_frame
-	if session.state != Session.State.IDLE:
-		fail("Guest could not leave")
+	var menu: CanvasLayer = lobby.level.escape_menu
+	var player: CharacterBody3D = lobby.level.player
+	var start := player.position
+	press_escape()
+	if paused or session.state != Session.State.PLAYING or not menu.visible:
+		fail("Opening the menu should keep co-op running")
+		return
+	for action in ["attack", "move_forward", "sneak", "block"]:
+		Input.action_press(action)
+	await create_timer(0.3).timeout
+	if player.is_blocking or player.sneaking or player.punch.progress < 1.0 or player.position != start:
+		fail("Menu input reached gameplay")
+		return
+	for action in ["attack", "move_forward", "sneak", "block"]:
+		Input.action_release(action)
+	menu.get_node("%Resume").pressed.emit()
+	await create_timer(0.3).timeout
+	if menu.visible or session.state != Session.State.PLAYING:
+		fail("Co-op did not resume")
+		return
+	# Quit the level, then rejoin the waiting host from the main menu.
+	press_escape()
+	menu.get_node("%Quit").pressed.emit()
+	await scene_changed
+	if not current_scene.has_node("Actions/Lobby"):
+		fail("Guest should return to the main menu")
 		return
 	await create_timer(0.35).timeout
+	current_scene.get_node("Actions/Lobby").pressed.emit()
+	await scene_changed
+	lobby = current_scene
+	session = lobby.session
+	lobby.get_node("%Join").button_pressed = true
+	lobby.get_node("%Invite").text = invite
 	lobby.get_node("%Action").pressed.emit()
 	await session.ended
 	if session.state != Session.State.IDLE or not lobby.get_node("%Setup").visible:
