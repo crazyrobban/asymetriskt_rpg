@@ -273,33 +273,12 @@ tucked.ring("Head",[(1.642,.099,.11,0,-.006),(1.699,.104,.115,0,-.006),
             warp=lambda p,u,v: (p[0],p[1],p[2]+(.076*max(0,v)-.071*max(0,-v))*peak(p[2],1.642,.085)))
 tucked.finish()
 
-# Shoulder mantle with a clasp and a pleated, weighted back. The hem flares
-# behind the legs when running. The upper folds stay anchored to the torso.
+# The skinned mantle and clasp carry a simulated panel (player/cloak.gd).
 cape = Part("Cape")
 cape.ring("Torso",[(1.39,.257,.185),(1.402,.26,.184),(1.46,.222,.135),
                    (1.495,.136,.115),(1.509,.112,.103)],["Seams","Wool","Wool","Leather"],24,torso_shape)
 cape.ring("Torso",[(1.404,.014,.009,0,.18),(1.431,.032,.016,0,.158),
                    (1.457,.014,.009,0,.142)],"Trim",12,lambda p,u,v: torso_shape(p,0,1))
-
-
-def drape(p,u,v):
-    x,y,z = p
-    flare = max(0,(1.13-z)/.6)
-    return (x,y+.067*u*u+.018*cos(5*pi*u),z+.025*flare*u*u)
-
-
-def cape_shape(p,u,v):
-    z=p[2]
-    shapes = torso_shape(p,u,-1)
-    shapes["Stride"] = (0,-.24*max(0,(1.15-z)/.62),0)
-    return shapes
-
-
-cape.ring(lambda z: blend("Hips","Torso",(z-.94)/.38),
-          [(.53,.292,.028,0,-.345),(.547,.29,.028,0,-.34),(.57,.288,.028,0,-.335),
-           (.58,.286,.028,0,-.333),(.77,.274,.028,0,-.282),(1.005,.25,.03,0,-.218),
-           (1.18,.24,.036,0,-.188),(1.36,.231,.045,0,-.153),(1.445,.171,.033,0,-.094)],
-          ["Leather","Wool","Seams"]+["Wool"]*5,48,cape_shape,drape)
 cape.finish()
 
 # Face and hair are separate skinned parts. Allow jaw and nose changes independently.

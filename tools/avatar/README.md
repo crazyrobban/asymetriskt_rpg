@@ -7,6 +7,7 @@ blender --background --factory-startup -noaudio --python-exit-code 1 --python to
 godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script tests/appearance.gd
 godot --headless --path . --fixed-fps 60 --script tests/inventory.gd
+godot --headless --path . --fixed-fps 60 --script tests/cloak.gd
 ```
 
 The generator builds one skeleton, skin weights, material slots and shape keys in metres. Regenerating replaces the GLB. Keep changes in the generator. The player and preview use the same material overrides and geometry. The combat practice raider still uses the original hooded model.
@@ -20,6 +21,8 @@ The generator builds one skeleton, skin weights, material slots and shape keys i
 
 `fitted()` generates matching skin and clothing sections from the same rings, bone weights and shape keys. Adjust the extra radius per ring to change the fit. Register the covered section in `inventory/gear.gd` so equipping hides it. Preserve item names in saves and bit values in multiplayer. Keep the SVG icons in item order.
 
-The hat swaps tall hairstyles for the tucked mesh. The cape uses a separate `Stride` shape to clear the legs while moving. Check each item individually as well as the full outfit.
+The hat swaps tall hairstyles for the tucked mesh. Check each item individually as well as the full outfit.
+
+The cape mesh contains the shoulder mantle and clasp. Equipping it adds a simulated panel. Tune the shoulder pins, body clearance and motion in `player/cloak.gd`. Keep the 7 × 9 grid in sync with the point array and cell indices in `player/cloak.gdshader`, which draws the folds and trim. Check the seam at both height extremes after changing the mantle.
 
 Check both ends of each slider in the rotating preview. Test crouching and punching in-game, then run the party tests in the root README.
