@@ -7,6 +7,7 @@ const G := Gear.ITEMS
 const KITS := {
 	G.Sword: 0.962,
 	G.Axe: 0.70,
+	G.Dagger: 0.492,
 	G.Greataxe: 1.216,
 	G.Greatsword: 1.57,
 	G.Sword | G.Shield: 0.962,

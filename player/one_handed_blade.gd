@@ -96,6 +96,10 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 				lean = -0.05 - 0.18 * cut
 				hand = Vector3(-1.43, 0.0, 0.0)
 				elbow = 1.15 - 1.05 * cut
+				if move == Move.OVERHEAD:
+					# Start above the brow, finishing on the existing exposed-head line.
+					arm.x += 0.63 * (1.0 - cut)
+					hand.x += 0.42 * (1.0 - cut)
 			elif model.human.mace.visible:
 				# Reach further down through the follow-through with the short haft.
 				lean -= 0.14 * cut
@@ -127,6 +131,15 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 			elbow = 0.98 - 0.44 * through - 0.32 * drop
 			hand = Vector3(-0.86 - 0.07 * through - 0.43 * cut, lerpf(-0.34, 0.45, cut), -0.26)
 
+	if model.human.weapon_id == Gear.ITEMS.Dagger:
+		if lateral:
+			turn *= 0.82
+			arm.z *= 0.65
+			elbow += 0.22 * (1.0 - through)
+		elif move == Move.STAB:
+			# Short chamber and early extension, with the point kept forward.
+			arm.x += 0.36 * (1.0 - cut)
+			elbow -= 0.26 * (1.0 - cut)
 	if model.human.weapon_id == Gear.ITEMS.Greatsword and lateral:
 		turn *= 1.24
 		lean *= 0.8
