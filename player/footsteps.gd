@@ -22,6 +22,15 @@ const CLIPS := {
 		preload("res://assets/audio/footsteps/wood_03.ogg"),
 		preload("res://assets/audio/footsteps/wood_04.ogg"),
 	],
+	&"water": [
+		preload("res://assets/audio/footsteps/water_01.ogg"),
+		preload("res://assets/audio/footsteps/water_02.ogg"),
+		preload("res://assets/audio/footsteps/water_03.ogg"),
+		preload("res://assets/audio/footsteps/water_04.ogg"),
+		preload("res://assets/audio/footsteps/water_05.ogg"),
+		preload("res://assets/audio/footsteps/water_06.ogg"),
+		preload("res://assets/audio/footsteps/water_07.ogg"),
+	],
 	&"stone": [
 		preload("res://assets/audio/footsteps/stone_01.ogg"),
 		preload("res://assets/audio/footsteps/stone_02.ogg"),

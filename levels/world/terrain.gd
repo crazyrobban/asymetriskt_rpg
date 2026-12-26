@@ -50,14 +50,14 @@ static func _water(root: Node3D, plan: Layout, crossing: Vector2, reflection: Te
 	var vertices := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var indices := PackedInt32Array()
-	for x in range(-82, 83):
+	for x in range(-Layout.RIVER_END_X, Layout.RIVER_END_X + 1):
 		var z := plan.river_z(crossing, x)
 		var i := vertices.size()
 		# Let the rising banks occlude the edges of the ribbon.
-		for offset in [-5.75, 5.75]:
+		for offset in [-Layout.RIVER_HALF_WIDTH, Layout.RIVER_HALF_WIDTH]:
 			vertices.append(Vector3(x, Layout.WATER_LEVEL, z + offset))
 			uv.append(Vector2(x, offset))
-		if x < 82:
+		if x < Layout.RIVER_END_X:
 			indices.append_array(PackedInt32Array([i, i + 2, i + 1, i + 1, i + 2, i + 3]))
 	var stream := _surface(vertices, indices, uv, PackedVector2Array(), River)
 	stream.name = "River"
