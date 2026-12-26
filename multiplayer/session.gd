@@ -3,24 +3,26 @@ extends Node
 signal changed
 signal started
 signal ended(reason: String)
-signal pose_received(position: Vector3, heading: float, speed: float)
+signal pose_received(id: int, position: Vector3, heading: float, speed: float)
 
 const Mapping := preload("res://multiplayer/port_mapping.gd")
+const MAX_PLAYERS := 4
 const TIMEOUT := 12.0
 
 enum State { IDLE, CONNECTING, WAITING, READY, PLAYING }
 
 var state := State.IDLE
 var hosting := false
-var host_name := ""
-var guest_name := ""
+# Only the host adds seats. Insertion order determines spawn positions at launch.
+var players: Dictionary[int, String] = {}
 var network_status := ""
 var public_address := ""
 var discovering := false
 var addresses: Array[String] = []
 var port := 0
 var _code := ""
-var _guest_id := 0
+var _nickname := ""
+var _pending: Dictionary[int, float] = {}
 var _peer: ENetMultiplayerPeer
 var _mapper: Mapping
 var _deadline := 0.0
@@ -38,13 +40,13 @@ func host(nickname: String, use_upnp: bool) -> void:
 	if state != State.IDLE:
 		return
 	var peer := ENetMultiplayerPeer.new()
-	if peer.create_server(0, 1) != OK:
+	if peer.create_server(0, MAX_PLAYERS - 1) != OK:
 		ended.emit("Could not open a UDP port. Try again.")
 		return
 	_peer = peer
 	port = peer.host.get_local_port()
 	hosting = true
-	host_name = nickname
+	players[1] = nickname
 	_code = Crypto.new().generate_random_bytes(6).hex_encode()
 	for address in IP.get_local_addresses():
 		if address.is_valid_ip_address() and ":" not in address and not address.begins_with("127."):
@@ -97,7 +99,7 @@ func join(nickname: String, invitation: String) -> void:
 		ended.emit("Could not connect. Check the invite and try again.")
 		return
 	_peer = peer
-	guest_name = nickname
+	_nickname = nickname
 	_code = pieces[2]
 	state = State.CONNECTING
 	_deadline = TIMEOUT
@@ -106,59 +108,76 @@ func join(nickname: String, invitation: String) -> void:
 
 
 func _process(delta: float) -> void:
-	if _deadline <= 0.0:
-		return
-	_deadline -= delta
-	if _deadline <= 0.0:
-		if hosting:
-			multiplayer.multiplayer_peer.disconnect_peer(_guest_id)
-		else:
-			close("Connection timed out. Ask the host for a new invite.")
+	if state == State.CONNECTING:
+		_deadline -= delta
+		if _deadline <= 0.0:
+			close("No response. Check the invite and whether the party is full or already playing.")
+	for id in _pending.keys():
+		_pending[id] -= delta
+		if _pending[id] <= 0.0:
+			_pending.erase(id)
+			_peer.disconnect_peer(id)
 
 
 func _on_connected(id: int) -> void:
 	if hosting:
-		_guest_id = id
-		_deadline = TIMEOUT
+		if state == State.PLAYING or players.size() >= MAX_PLAYERS:
+			_peer.disconnect_peer(id)
+		else:
+			_pending[id] = TIMEOUT
 
 
 func _request_seat() -> void:
 	if state == State.CONNECTING:
-		_register.rpc_id(1, _code, guest_name)
+		_register.rpc_id(1, _code, _nickname)
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func _register(code: String, nickname: String) -> void:
 	var sender := multiplayer.get_remote_sender_id()
-	if not hosting or state != State.WAITING or sender != _guest_id:
+	if not hosting or not _pending.erase(sender):
 		return
-	if code != _code or nickname.length() > 16 \
-			or nickname.strip_edges().is_empty() or nickname != nickname.strip_escapes():
+	if state == State.PLAYING or players.size() >= MAX_PLAYERS or code != _code \
+			or nickname.length() > 16 or nickname.strip_edges().is_empty() \
+			or nickname != nickname.strip_escapes():
 		_peer.disconnect_peer(sender)
 		return
-	_deadline = 0.0
-	guest_name = nickname
+	players[sender] = nickname
 	state = State.READY
-	_accepted.rpc_id(sender, host_name)
+	_publish_roster()
+
+
+func _publish_roster() -> void:
+	for id in players:
+		if id != 1:
+			_sync_roster.rpc_id(id, players)
 	changed.emit()
 
 
 @rpc("authority", "call_remote", "reliable")
-func _accepted(nickname: String) -> void:
+func _sync_roster(roster: Dictionary) -> void:
+	if state == State.IDLE or not roster.has(multiplayer.get_unique_id()):
+		return
+	players.assign(roster)
 	if state == State.CONNECTING:
 		_deadline = 0.0
-		host_name = nickname
 		state = State.READY
-		changed.emit()
+	changed.emit()
 
 
 func launch() -> void:
 	if hosting and state == State.READY:
 		_peer.refuse_new_connections = true
-		_enter_level.rpc()
+		for id in _pending.keys():
+			_peer.disconnect_peer(id)
+		_pending.clear()
+		for id in players:
+			if id != 1:
+				_enter_level.rpc_id(id)
+		_enter_level()
 
 
-@rpc("authority", "call_local", "reliable")
+@rpc("authority", "call_remote", "reliable")
 func _enter_level() -> void:
 	if state == State.READY:
 		state = State.PLAYING
@@ -167,31 +186,34 @@ func _enter_level() -> void:
 
 func send_pose(position: Vector3, heading: float, speed: float) -> void:
 	if state == State.PLAYING:
-		_receive_pose.rpc_id(_guest_id if hosting else 1, position, heading, speed)
+		# Godot relays guest broadcasts through the host, preserving the sender ID.
+		_receive_pose.rpc(position, heading, speed)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _receive_pose(position: Vector3, heading: float, speed: float) -> void:
-	if state != State.PLAYING or multiplayer.get_remote_sender_id() != (_guest_id if hosting else 1):
+	var sender := multiplayer.get_remote_sender_id()
+	if state != State.PLAYING or not players.has(sender):
 		return
 	if position.is_finite() and is_finite(heading) and is_finite(speed):
-		pose_received.emit(position, heading, clampf(speed, 0.0, 10.0))
+		pose_received.emit(sender, position, heading, clampf(speed, 0.0, 10.0))
 
 
 func _on_disconnected(id: int) -> void:
-	if not hosting or id != _guest_id:
+	if not hosting:
 		return
-	_guest_id = 0
-	_deadline = 0.0
-	guest_name = ""
-	state = State.WAITING
-	_peer.refuse_new_connections = false
-	changed.emit()
+	_pending.erase(id)
+	if not players.erase(id):
+		return
+	if players.size() == 1:
+		state = State.WAITING
+		_peer.refuse_new_connections = false
+	_publish_roster()
 
 
 func _lost_host() -> void:
 	if state != State.IDLE:
-		close("Host disconnected or invite expired. Check the invite.")
+		close("Could not stay connected. Check the invite, host and available seats.")
 
 
 func close(reason := "") -> void:
@@ -201,9 +223,9 @@ func close(reason := "") -> void:
 	state = State.IDLE
 	hosting = false
 	_deadline = 0.0
-	_guest_id = 0
-	host_name = ""
-	guest_name = ""
+	_nickname = ""
+	_pending.clear()
+	players.clear()
 	addresses.clear()
 	public_address = ""
 	discovering = false

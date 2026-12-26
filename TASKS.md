@@ -26,8 +26,8 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-05 | Block out a medieval courtyard | Unclaimed | Open | 03 | The scene has two spawn points, a gate, stairs, and solid walls. |
 | RPG-06 | Add third-person movement | Unclaimed | Open | 03 | A player can walk, sprint, turn, and stop against obstacles. |
 | RPG-07 | Build the over-the-shoulder camera | Unclaimed | Open | 05, 06 | The camera follows behind the character, rotates freely, and stays clear of walls at the gate. |
-| RPG-08 | Implement session creation and joining | Robert | In progress | 04, 05 | Two game instances join the same courtyard and spawn separate characters. |
-| RPG-09 | Synchronize players | Unclaimed | Open | 07, 08 | Both players see each other move and turn. Each controls only their own character and camera. |
+| RPG-08 | Implement session creation and joining | Robert | In progress | 04, 05 | Parties of two to four players join the same courtyard and spawn separate characters. A fifth player cannot join. |
+| RPG-09 | Synchronize players | Unclaimed | Open | 07, 08 | Each player sees all other players move and turn. Each controls only their own character and camera. |
 | RPG-22 | Host migration | Unclaimed | Open | 08, 09 | Test both a host quitting and a host crash. In each case, pause play and show “Host migration in progress” while a remaining player takes over as host. Dismiss the message and resume from the last synchronized game state without crashes or desynchronization. |
 
 ## 3. Complete a shared quest
@@ -54,7 +54,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 
 ## Blockers and playtest notes
 
-**RPG-08** — Two local instances passed invite, host-controlled start, movement, and reconnect checks on the test plane. UPnP mapping and removal succeeded on the host router. Test an internet invite from a second network and repeat the spawn check in the courtyard once RPG-05 is ready.
+**RPG-08** — Local parties of two, three, and four passed host-controlled start and movement checks on the test plane. A fifth connection was refused. Remaining players continued after a guest left. UPnP mapping and removal succeeded on the host router. Test an internet invite from a second network and repeat the spawn check in the courtyard once RPG-05 is ready.
 
 **RPG-03** — Robert and Paul each cloned the repository and confirmed that the Godot prototype runs.
 
