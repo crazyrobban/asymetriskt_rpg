@@ -35,12 +35,16 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 - In maximized and fullscreen modes, resolution scales the 3D world while the interface stays sharp at desktop resolution.
 - **Shadows** can be disabled. **Low** uses one shadow map over a shorter range. **High** restores four cascades and each scene’s full shadow distance.
 - **Gore** defaults to on. Turn it off to hide blood droplets on your screen. Bleed damage and the status timer remain the same for everyone.
-- **Grass effect** saves your preference for a future effect.
+- **Grass effect** adds wind-blown grass to Explore Valley. Switch it off to reduce rendering work. Crops, flowers and swaying trees stay visible.
 - **Sound effects** controls combat sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
 
 ### Explore Valley
 
 Pick a character to start on the southern approach. Follow the road across the first bridge, past the windmill and through the village. Continue over the mountain pass to the second river. You can leave the road to explore the woods, meadows and fields. The mountains mark the boundary and the cottages have no interiors.
+
+[Watch the wind move through the valley](docs/screenshots/wind.mp4) · [See the woodland](docs/screenshots/woodland.png)
+
+Grass grows in patches across the meadows, along paths and around field edges. Each 16-metre tile uses a shared MultiMesh blade cluster. A vertex shader bends the tips as gusts pass. Spruce, fir, oak and birch crowns sway in the same gusts while the trunks stay rooted.
 
 The valley is a solo exploration level. **R** generates a new layout and returns dropped items to your bag. Your travel kit starts with your saved outfit. Equipment changes and drops here are temporary and do not change your saved inventory. **Esc** opens the game menu.
 
@@ -178,6 +182,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder attachment, leg clearance, swing and settling across classes and body sizes |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
+| `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Preview controls, class colors, skeletal animation, cosmetic edits and legacy saves |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |

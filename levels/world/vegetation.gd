@@ -1,8 +1,8 @@
 extends RefCounted
-## Cluster trees and grasses into shared GPU instance batches.
+## Cluster trees, crops and small props into shared GPU instance batches.
 const Layout := preload("res://levels/world/valley_layout.gd")
 const Geo := preload("res://levels/world/geometry.gd")
-const BARK := Color("63412f")
+const Trees := preload("res://levels/world/trees.gd")
 
 var _rng := RandomNumberGenerator.new()
 var _batches := {}
@@ -14,11 +14,12 @@ func build(root: Node3D, plan: Layout) -> void:
 	_rng.seed = plan.seed_value
 	_trunks.name = "Trunks"
 	root.add_child(_trunks)
+	var trees := Trees.new()
 	_meshes = {
-		"Spruce": _pine(Color("236151")), "Fir": _pine(Color("3d7557")),
-		"Oak": _oak(Color("82a03e")), "Birch": _oak(Color("ca9b36")),
-		"Boulder": _stone(), "Shrub": _shrub(), "Wheat": _tuft(true),
-		"Grass": _tuft(false), "Flowers": _flowers(), "Gravel": _gravel(),
+		"Spruce": trees.conifer(true), "Fir": trees.conifer(false),
+		"Oak": trees.broadleaf(false), "Birch": trees.broadleaf(true),
+		"Boulder": _stone(), "Shrub": _shrub(), "Wheat": _wheat(),
+		"Flowers": _flowers(), "Gravel": _gravel(),
 	}
 	for kind in _meshes:
 		_batches[kind] = {}
@@ -78,8 +79,6 @@ func build(root: Node3D, plan: Layout) -> void:
 			_add("Shrub" if roll < 0.07 else "Boulder", point, _rng.randf_range(0.45, 1.08))
 		elif roll < 0.20:
 			_add("Flowers", point, _rng.randf_range(0.5, 1.25))
-		else:
-			_add("Grass", point, _rng.randf_range(0.48, 1.4))
 	for kind in _meshes:
 		var tiles: Dictionary = _batches[kind]
 		for transforms in tiles.values():
@@ -93,7 +92,7 @@ func _settled(plan: Layout, x: float, z: float) -> bool:
 func _add(kind: String, p: Vector3, size: float) -> void:
 	var basis := Basis(Vector3.UP, _rng.randf_range(0, TAU)).scaled(Vector3.ONE * size)
 	# Cull distant ground cover by tile without making one node per tuft.
-	var cell := 32.0 if kind in ["Grass", "Flowers", "Gravel"] else 80.0
+	var cell := 32.0 if kind in ["Flowers", "Gravel"] else 80.0
 	var tile := Vector2i(floori(p.x / cell), floori(p.z / cell))
 	var tiles: Dictionary = _batches[kind]
 	if not tiles.has(tile):
@@ -111,31 +110,13 @@ func _flush(root: Node3D, kind: String, transforms: Array) -> void:
 	var node := MultiMeshInstance3D.new()
 	node.name = kind
 	node.multimesh = batch
-	if kind in ["Grass", "Flowers", "Gravel", "Wheat"]:
+	if kind in ["Spruce", "Fir", "Oak", "Birch"]:
+		node.extra_cull_margin = 1.0
+	if kind in ["Flowers", "Gravel", "Wheat"]:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if kind in ["Grass", "Flowers", "Gravel"]:
+	if kind in ["Flowers", "Gravel"]:
 		node.visibility_range_end = 80
 	root.add_child(node, true)
-
-
-func _pine(tint: Color) -> ArrayMesh:
-	var tree := Geo.new()
-	tree.box(Vector3.UP * 2.7, Vector3(0.39, 7.2, 0.39), BARK)
-	for i in 5:
-		var r := 2.13 - i * 0.30
-		tree.crown(Vector3.UP * (3.46 + i * 1.14), Vector3(r, 2.0, r), tint.lightened(0.033 * i), true, 9)
-	return tree.mesh()
-
-
-func _oak(tint: Color) -> ArrayMesh:
-	var tree := Geo.new()
-	tree.box(Vector3.UP * 1.85, Vector3(0.48, 5, 0.48), BARK)
-	for i in 6:
-		var p := Vector3(1.48, 4.0 + i * 0.34, 0).rotated(Vector3.UP, i * 2.38)
-		tree.beam(Vector3.UP * 2.03, p, 0.28, BARK)
-		tree.crown(p, Vector3(1.95, 1.75, 1.87), tint.darkened(0.032 * (5 - i)))
-	tree.crown(Vector3.UP * 6, Vector3(2.15, 1.9, 2.15), tint.lightened(0.06))
-	return tree.mesh()
 
 
 func _stone() -> ArrayMesh:
@@ -151,18 +132,17 @@ func _shrub() -> ArrayMesh:
 	return shrub.mesh()
 
 
-func _tuft(wheat: bool) -> ArrayMesh:
+func _wheat() -> ArrayMesh:
 	var tuft := Geo.new()
-	for i in (11 if wheat else 7):
+	for i in 11:
 		var p := Vector3(_rng.randf_range(-0.31, 0.31), -0.07, _rng.randf_range(-0.28, 0.28))
 		var w := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4) * 0.063
-		var tip := p + Vector3(0.13, _rng.randf_range(0.7, 1.06) if wheat else _rng.randf_range(0.24, 0.53), 0.07)
-		var tint := Color("e9b848") if wheat else Color("8ba032")
+		var tip := p + Vector3(0.13, _rng.randf_range(0.7, 1.06), 0.07)
+		var tint := Color("e9b848")
 		tuft.triangle(p - w, p + w, tip, tint)
 		tuft.triangle(p + w, p - w, tip, tint)
-		if wheat:
-			tuft.triangle(tip - w, tip + w, tip + Vector3.UP * 0.2, Color("ffe287"))
-			tuft.triangle(tip + w, tip - w, tip + Vector3.UP * 0.2, Color("ffe287"))
+		tuft.triangle(tip - w, tip + w, tip + Vector3.UP * 0.2, Color("ffe287"))
+		tuft.triangle(tip + w, tip - w, tip + Vector3.UP * 0.2, Color("ffe287"))
 	return tuft.mesh()
 
 
