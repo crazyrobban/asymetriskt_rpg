@@ -10,6 +10,9 @@ const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
 
 var _materials: Dictionary[String, StandardMaterial3D] = {}
+var _complexion := ShaderMaterial.new()
+var _blink_in := 2.2 + (get_instance_id() % 217) * 0.01
+var _blinking := false
 var _drivers: Dictionary[int, Node3D] = {}
 var equipment := 0
 var _look: Dictionary
@@ -29,9 +32,8 @@ var weapons := {
 var main_target := Transform3D.IDENTITY
 var left_target := Transform3D.IDENTITY
 var spacing := 0.0
-# A solo staff is gripped lower than the one carried alongside a sword.
-var grip_slide: float:
-	get: return 0.43 if weapon_id == Gear.ITEMS.Staff else 0.0
+# Sliding both hands down the shaft leaves the pommel outside the ribs.
+var grip_slide := 0.0
 var reverse_grip: bool:
 	get: return _rogue and weapon_id == Gear.ITEMS.Dagger
 var _rogue := false
@@ -53,10 +55,17 @@ var _feet: Array[int] = []
 @onready var skeleton: Skeleton3D = $Rig/Skeleton3D
 @onready var _hand := skeleton.find_bone("RightHand")
 @onready var _left := skeleton.find_bone("LeftHand")
+@onready var _hands: MeshInstance3D = $Rig/Skeleton3D/Hands
+@onready var _gloves: MeshInstance3D = $Rig/Skeleton3D/Gloves
+@onready var _face: MeshInstance3D = $Rig/Skeleton3D/Face
+@onready var _focus := _face.find_blend_shape_by_name("Focus")
+@onready var _blink := _face.find_blend_shape_by_name("Blink")
+@onready var _eye_size := _face.find_blend_shape_by_name("Eye_Size")
 @onready var _cape: MeshInstance3D = $Rig/Skeleton3D/Cape
 
 
 func _ready() -> void:
+	_complexion.shader = preload("res://player/complexion.gdshader")
 	for item in weapons:
 		weapons[item].name = item
 		skeleton.add_child(weapons[item])
@@ -70,7 +79,14 @@ func _ready() -> void:
 			var key := source.resource_name
 			if not _materials.has(key):
 				_materials[key] = source.duplicate()
-			part.set_surface_override_material(surface, _materials[key])
+			var material := _materials[key]
+			if key in ["Skin", "Binding", "Bra", "Hair", "Iris", "Ivory"]:
+				material.vertex_color_use_as_albedo = true
+				material.metallic_specular = 0.24
+			if part.name == &"Face" and key == "Skin":
+				part.set_surface_override_material(surface, _complexion)
+			else:
+				part.set_surface_override_material(surface, material)
 
 
 func apply(base_class: String, look: Dictionary) -> void:
@@ -81,12 +97,19 @@ func apply(base_class: String, look: Dictionary) -> void:
 	var width: float = Appearance.BUILDS[base_class].width
 	scale = Vector3(width, look.height / 180.0, (width + 1.0) / 2.0)
 	_materials.Skin.albedo_color = skin
+	_complexion.set_shader_parameter("skin", skin)
+	_complexion.set_shader_parameter("flush", look.flush / 100.0)
+	_complexion.set_shader_parameter("freckles", look.freckles / 100.0)
+	_complexion.set_shader_parameter("scar", Appearance.OPTIONS.scar.find(look.scar))
 	_materials.Cloth.albedo_color = cloth
 	_materials.Bra.albedo_color = cloth if female else skin
 	_materials.Binding.albedo_color = _materials.Trim.albedo_color if female else skin
 	_materials.Iris.albedo_color = Color(Appearance.PALETTES.eyes[look.eyes])
 	_materials.Hair.albedo_color = Color(Appearance.PALETTES.hair_color[look.hair_color])
-	_materials.Lip.albedo_color = skin.lerp(Color("872b30"), 0.43)
+	_materials.Lip.albedo_color = skin.lerp(Color("932e3b"), 0.22 + 0.0058 * look.lip_tint)
+	_materials.Crease.albedo_color = skin.darkened(0.66)
+	_materials.Concha.albedo_color = skin.lerp(Color("964237"), 0.25).darkened(0.08)
+	_materials.Lash.albedo_color = _materials.Hair.albedo_color.darkened(0.55)
 	for part in skeleton.get_children():
 		if not part is MeshInstance3D:
 			continue
@@ -103,6 +126,7 @@ func apply(base_class: String, look: Dictionary) -> void:
 	_grip = Vector3(shift - 0.005, -0.073, -0.024)
 	_look = look
 	wear(equipment)
+	pose_details(1.0, 0.0)
 
 
 func wear(mask: int) -> void:
@@ -113,6 +137,7 @@ func wear(mask: int) -> void:
 	if previous != weapon_id:
 		sheathed = false
 		stow = 0.0
+		grip_slide = 0.43 if weapon_id == Gear.ITEMS.Staff else 0.0
 		if carrier:
 			carrier.free()
 		if weapon_id:
@@ -140,6 +165,35 @@ func wear(mask: int) -> void:
 	if weapon.visible:
 		carrier.fit(_look)
 		fit_weapon()
+
+
+func pose_details(progress: float, guard: float) -> void:
+	var hand := _gloves if _gloves.visible else _hands
+	var fist := smoothstep(0.0, 0.14, progress) * (1.0 - smoothstep(0.52, 0.86, progress))
+	# Tighten the brow and lips just before contact, then ease back to the saved face.
+	var focus := maxf(fist, 0.72 * guard)
+	if weapon_id:
+		focus = maxf(focus, 0.28 * (1.0 - stow))
+	_face.set_blend_shape_value(_focus, focus)
+	var free := (1.0 - guard) * (1.0 - fist)
+	var release := smoothstep(0.60, 0.94, stow) if weapon_id else 1.0
+	var support := 0.0 if off_weapon or spacing > 0.0 else 0.56
+	hand.set_blend_shape_value(hand.find_blend_shape_by_name("Relax_Right"), release * free)
+	hand.set_blend_shape_value(hand.find_blend_shape_by_name("Relax_Left"), lerpf(support, 1.0, release) * free)
+
+
+func blink(delta: float) -> void:
+	# Character-local timing keeps this cosmetic motion out of gameplay RNG.
+	_blink_in -= delta
+	if _blink_in > 0.0 and not _blinking:
+		return
+	var t := -_blink_in
+	var closed := smoothstep(0.0, 0.065, t) * (1.0 - smoothstep(0.085, 0.19, t))
+	_face.set_blend_shape_value(_blink, closed)
+	_face.set_blend_shape_value(_eye_size, (1.0 - closed) * _look.eye_size / 100.0)
+	_blinking = t < 0.19
+	if not _blinking:
+		_blink_in = 3.2 + 0.021 * _look.brow_height + 0.007 * _look.jaw
 
 
 func joint(bone: String) -> Node3D:

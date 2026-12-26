@@ -15,6 +15,9 @@ static func fit(human, target: Transform3D, left: bool, spacing: float) -> void:
 	var palm_axis := local_axis.normalized()
 	if human.reverse_grip:
 		palm_axis = -palm_axis
+	# Keep the wrist behind the edge even when the arm and haft line up.
+	# The elbow can bias the twist without reversing the hand on the grip.
+	var edge: Vector3 = (target.basis.x / human.scale).slide(palm_axis).normalized()
 	var hands := [rig.find_bone("LeftHand" if left else "RightHand")]
 	if spacing > 0.0:
 		hands.append(rig.find_bone("LeftHand"))
@@ -26,7 +29,7 @@ static func fit(human, target: Transform3D, left: bool, spacing: float) -> void:
 		for i in hands.size():
 			var side := -1.0 if left or i == 1 else 1.0
 			var offset := local_axis * spacing * (0.5 - i)
-			var excess := _reach(rig, hands[i], side, center + offset, palm_axis,
+			var excess := _reach(rig, hands[i], side, center + offset, palm_axis, edge,
 					human.grip_offset(side), false)
 			center -= excess
 			if excess.length_squared() > 0.0000001:
@@ -36,11 +39,11 @@ static func fit(human, target: Transform3D, left: bool, spacing: float) -> void:
 	for i in hands.size():
 		var side := -1.0 if left or i == 1 else 1.0
 		_reach(rig, hands[i], side, center + local_axis * spacing * (0.5 - i),
-				palm_axis, human.grip_offset(side), true)
+				palm_axis, edge, human.grip_offset(side), true)
 
 
 static func _reach(rig: Skeleton3D, hand: int, side: float, point: Vector3, axis: Vector3,
-		grip: Vector3, apply: bool) -> Vector3:
+		edge: Vector3, grip: Vector3, apply: bool) -> Vector3:
 	var lower := rig.get_bone_parent(hand)
 	var upper := rig.get_bone_parent(lower)
 	var parent := rig.get_bone_global_pose(rig.get_bone_parent(upper)).basis
@@ -49,10 +52,8 @@ static func _reach(rig: Skeleton3D, hand: int, side: float, point: Vector3, axis
 	var b := rig.get_bone_rest(hand).origin
 	var pole := Vector3(0.78 * side, -1.0, 0.32)
 	# The local -Z axis passes through the fist. Aim +Y back along the wrist.
-	var across := (shoulder + pole * 0.24 - point).cross(-axis)
-	if across.length_squared() < 0.00001:
-		across = axis.cross(Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT)
-	across = across.normalized()
+	var guide := (shoulder + pole * 0.24 - point).slide(axis)
+	var across := axis.cross(guide.limit_length(0.20) - edge * 0.33).normalized()
 	var palm := Basis(across, across.cross(axis), -axis)
 	var reach := point - palm * grip - shoulder
 	if not apply:
@@ -60,7 +61,11 @@ static func _reach(rig: Skeleton3D, hand: int, side: float, point: Vector3, axis
 	var distance := maxf(0.001, reach.length())
 	var along := (distance * distance + a.length_squared() - b.length_squared()) / (2.0 * distance)
 	var line := reach / distance
-	var elbow := line * along + pole.slide(line).normalized() * sqrt(maxf(0, a.length_squared() - along * along))
+	# Transport the bend direction with the reach. Projecting a fixed pole
+	# onto a tucked shield arm can flip the elbow across the shoulder.
+	var swing := Quaternion(Vector3.FORWARD, line)
+	var bend := swing * Vector3(side * 0.78, -1.0, 0.0).normalized()
+	var elbow := line * along + bend * sqrt(maxf(0, a.length_squared() - along * along))
 	var arm := Basis(Quaternion((parent * a).normalized(), elbow.normalized())) * parent
 	var forearm := Basis(Quaternion((arm * b).normalized(), (reach - elbow).normalized())) * arm
 	rig.set_bone_pose_rotation(upper, (parent.inverse() * arm).get_rotation_quaternion())

@@ -4,17 +4,24 @@ const Appearance := preload("res://characters/appearance.gd")
 const Model := preload("res://player/class_model.gd")
 const PAGES := {
 	"Body": ["gender", "height", "fat", "fit", "skin"],
-	"Face": ["jaw", "nose", "eyes"],
+	"Face": ["jaw", "chin", "cheeks", "nose", "nose_width", "ears"],
+	"Eyes": ["eyes", "eye_size", "eye_spacing", "eye_tilt", "brow_height", "brow_angle"],
+	"Details": ["mouth", "lips", "lip_tint", "freckles", "flush", "scar"],
 	"Hair": ["hair", "hair_color", "beard"],
 }
 const LABELS := {
 	"fat": "Body fat", "fit": "Fitness", "jaw": "Jaw width", "nose": "Nose size",
+	"chin": "Chin length", "cheeks": "Cheekbones", "ears": "Ear size", "eye_tilt": "Eye tilt",
+	"lip_tint": "Lip tint", "nose_width": "Nose width", "eye_size": "Eye size",
+	"eye_spacing": "Eye spacing", "brow_height": "Brow height", "brow_angle": "Brow angle",
+	"mouth": "Mouth width", "lips": "Lip fullness", "flush": "Cheek warmth",
 	"eyes": "Eye color", "skin": "Skin tone", "beard": "Facial hair", "hair": "Hairstyle",
 }
 
 var options: Dictionary
 var model: Model
 var _page := "Body"
+var _time := 0.0
 
 
 func _ready() -> void:
@@ -28,9 +35,17 @@ func _ready() -> void:
 func open(nickname: String, role: String, draft: Dictionary) -> void:
 	model = $Portrait.display(nickname, role, draft)
 	options = model.appearance
-	$Tabs/Body.button_pressed = true
 	_show_page("Body")
 	show()
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or not model:
+		return
+	_time = fmod(_time + delta, 4.0)
+	var phase := _time * TAU / 4.0
+	model.human.apply_pose(0.004 * sin(phase))
+	model.human.blink(delta)
 
 
 func _reset() -> void:
@@ -41,6 +56,8 @@ func _reset() -> void:
 
 func _show_page(title: String) -> void:
 	_page = title
+	$Tabs.get_node(title).button_pressed = true
+	$Fields.add_theme_constant_override("separation", 11 if PAGES[title].size() == 6 else 19)
 	for child in $Fields.get_children():
 		$Fields.remove_child(child)
 		child.queue_free()
@@ -49,7 +66,7 @@ func _show_page(title: String) -> void:
 			continue
 		var row := HBoxContainer.new()
 		row.name = key
-		row.custom_minimum_size.y = 46
+		row.custom_minimum_size.y = 42
 		row.add_theme_constant_override("separation", 10)
 		$Fields.add_child(row)
 		_label(row, LABELS.get(key, key.capitalize()), 144)
