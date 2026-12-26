@@ -20,6 +20,7 @@ var sneaking := false
 var _sneak_enabled := false
 var _controls_enabled := true
 var _window_focused := true
+var _trauma_requested := false
 var _strike_heading := 0.0
 var _takeoff_y := 0.0
 var health := 100

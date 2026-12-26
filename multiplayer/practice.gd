@@ -23,7 +23,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	_bar.display(raider if raider.trauma_units > 0 else null, _caption)
+	_bar.display(raider, _caption)
 
 
 @rpc("authority", "call_local", "reliable")

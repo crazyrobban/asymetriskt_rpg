@@ -2,6 +2,7 @@ extends SceneTree
 ## Use real time so the mixer and the attack clock advance together.
 
 const Imp := preload("res://enemies/demon_imp.tscn")
+const Blade := preload("res://player/one_handed_blade.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Flesh := preload("res://assets/audio/combat/hit_flesh.ogg")
 var capture := AudioEffectCapture.new()
@@ -61,10 +62,30 @@ func run() -> void:
 	player.attack.start(Gear.ITEMS.Sword)
 	player.attack.cancel()
 	await strike(null, false, false)
+	await check_trauma_sound()
 	AudioServer.remove_bus_effect(0, 0)
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
-		print("PASS: audible punch and sword misses, imp impacts, killing blow and silent cancellation")
+		print("PASS: audible punch and sword misses, imp impacts, killing blow, silent cancellation and Trauma audio")
 	quit(1 if failed else 0)
+
+
+func check_trauma_sound() -> void:
+	var raider: CharacterBody3D = current_scene.raider
+	raider.target = null
+	raider.position = Vector3.FORWARD * 1.1
+	raider.apply_hit(Blade.Move.SWEEP, 0, Vector3.ZERO)
+	raider.apply_hit(Blade.Move.OVERHEAD, raider.opening(), Vector3.ZERO, Gear.ITEMS.Mace)
+	await create_timer(1.0).timeout
+	capture.clear_buffer()
+	raider.apply_hit(Blade.Move.LOW_TRAUMA, 0, Vector3.ZERO, Gear.ITEMS.Dagger, true)
+	var sound: AudioStreamPlayer3D = current_scene.get_node("TraumaImpact/Sound")
+	check(sound.bus == &"SFX" and sound.playing, "Missing 3D Trauma sound on SFX")
+	await create_timer(0.5).timeout
+	var peak := 0.0
+	for sample in capture.get_buffer(capture.get_frames_available()):
+		peak = maxf(peak, sample.length())
+	check(peak > 0.01, "Silent Trauma application")
 
 
 func strike(flesh: AudioStreamPlayer3D, expect_miss: bool, click := true) -> void:
