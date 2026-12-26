@@ -44,9 +44,9 @@ Press **I**, equip **Arming sword** and close the inventory. Aim with the camera
 | **D** + left-click | Swing from left to right |
 | **A** + left-click or left-click while standing still | Swing from right to left |
 | **W** + left-click | Strike overhead |
-| **S** + left-click | Stab forward while stepping back |
+| **S** + left-click | Stab forward in place |
 
-The direction locks when you click. On a diagonal, the sideways key takes priority. You can take short steps during the strike. Each attack hits at most one enemy and returns to the ready stance. Switching weapons mid-attack cancels the strike and keeps the remaining cooldown. Unequip the sword to punch again.
+The direction locks when you click. On a diagonal, the sideways key takes priority. You stop immediately, even when sprinting. When the sword returns to its ready stance, you move in the direction currently held. Release the movement keys during the attack to stay still. Each attack hits at most one enemy and returns to the ready stance. Switching weapons mid-attack cancels the strike and keeps the remaining cooldown. Unequip the sword to punch again.
 
 [Hear two misses and two imp hits](docs/screenshots/melee-sounds.mp4). Miss a punch or sword attack to hear one of 15 swing sounds. Hit a Demon Imp in Combat Practice to hear the flesh impact, including on the killing blow. The [combat audio folder](assets/audio/combat) also contains two armor impacts and a blade draw for future use.
 
@@ -122,7 +122,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows and cancelled attacks |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
-| `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, direction lock, free hand clearance, damage, misses, switching weapons and knockback |
+| `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
@@ -131,7 +131,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Preview controls, class colors, skeletal animation, cosmetic edits and legacy saves |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |
-| `godot --headless --path . --script tests/party.gd -- 3` | Three players, replicated outfits and directional attacks, separate cameras, movement and a guest leaving mid-game |
+| `godot --headless --path . --script tests/party.gd -- 3` | Three players, replicated outfits, directional attacks and movement locks, separate cameras, movement and a guest leaving mid-game |
 | `godot --headless --path . --script tests/party.gd` | Four players, the same gameplay checks, and refusal of a fifth connection |
 
 To try a mechanic directly as a Warrior, open `levels/test_level.tscn` and press **F6**. Models load at runtime. Use **F5** and select a character to try another class. The reusable controller and camera are in `player/player.tscn`.

@@ -45,8 +45,9 @@ func run() -> void:
 			await frames(24)
 			for key in DIRECTIONS:
 				await directional_attack(current_scene.player, key)
+			await sprint_attack(current_scene.player)
 	if not failed:
-		print("PASS: four directional sword attacks, free hand, contact, cooldown, misses, switching and imp knockback")
+		print("PASS: four directional sword attacks, movement lock and restart, free hand, contact, cooldown, misses, switching and imp knockback")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
 
@@ -126,7 +127,8 @@ func directional_attack(player: CharacterBody3D, key: String) -> void:
 	var ready := blade.global_transform
 	Input.action_press(key)
 	Input.action_press("attack")
-	await physics_frame
+	await player.attack_started
+	var stop := player.position
 	var windup := Vector3.ZERO
 	var finish := Vector3.ZERO
 	for i in 60:
@@ -150,9 +152,9 @@ func directional_attack(player: CharacterBody3D, key: String) -> void:
 		if player.attack.progress <= Blade.FOLLOW:
 			finish = tip
 		check(player.attack.move == DIRECTIONS[key], "Move changed during " + key)
-		if key == "move_back" and i == 20:
-			check(player.position.z > 0.1 and absf(player.model.rotation.y) < 0.01,
-					"Stab must face forward while backing up")
+		check(player.position.is_equal_approx(stop),
+				"Moved during attack or after key release: %s %s %s" % [key, i, player.position])
+		check(absf(player.model.rotation.y) < 0.01, "Lost facing during " + key)
 	match DIRECTIONS[key]:
 		Blade.Move.LEFT:
 			check(windup.x > 0.75 and finish.x < -0.75, "Missing right-to-left arc")
@@ -167,3 +169,29 @@ func directional_attack(player: CharacterBody3D, key: String) -> void:
 			and player.to_local(blade.global_position).distance_to(ready.origin) < 0.001,
 			"Did not return to ready after " + key)
 	imp.queue_free()
+
+
+func sprint_attack(player: CharacterBody3D) -> void:
+	Input.action_press("sprint")
+	Input.action_press("move_forward")
+	await frames(24)
+	check(is_equal_approx(-player.velocity.z, player.sprint_speed), "Sprint setup failed")
+	Input.action_press("attack")
+	await player.attack_started
+	var stop := player.position
+	await physics_frame
+	Input.action_release("attack")
+	Input.action_release("move_forward")
+	Input.action_press("move_right")
+	Input.action_press("jump")
+	check(player.attack.progress == 0.0, "Sprint attack did not start")
+	while player.attack.progress < Blade.READY:
+		check(player.position.is_equal_approx(stop) and not player.jumping,
+				"Sprint, jump or new input moved the attacker")
+		check(player.attack.move == Blade.Move.OVERHEAD, "Changed move during recovery")
+		await physics_frame
+	check(player.position.x > stop.x and is_equal_approx(player.position.z, stop.z),
+			"Expected only the newly held direction on return to ready")
+	Input.action_release("jump")
+	Input.action_release("move_right")
+	Input.action_release("sprint")
