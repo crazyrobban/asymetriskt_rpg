@@ -138,6 +138,7 @@ func run() -> void:
 	imp.queue_free()
 	await frames(4)
 	check(not is_instance_valid(lock_on.target) and not lock_on.visible, "Freed enemy kept lock")
+	check(current_scene.get_node("HUD/EnemyHP").text.begins_with("Raider"), "HUD kept the freed imp")
 	raider.position = Vector3.FORWARD * 15
 	tap(KEY_TAB)
 	check(not lock_on.target, "Acquired distant enemy")
