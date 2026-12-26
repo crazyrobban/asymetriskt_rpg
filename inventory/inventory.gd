@@ -21,7 +21,7 @@ func _ready() -> void:
 	gear = Gear.new(player.character, travel_kit)
 	$Screen/Close.pressed.connect(close)
 	board.setup(gear, player.model.base_class == "Rogue")
-	board.toggle.connect(func(item): _finish(gear.toggle(item)))
+	board.toggle.connect(_toggle)
 	board.drop.connect(func(item): _finish(gear.drop(item, player.position, player.model.rotation.y)))
 	board.move.connect(func(item, cell): _finish(gear.move_to_bag(item, cell)))
 	_refresh()
@@ -42,7 +42,8 @@ func _refresh() -> void:
 		preview.model.human.sheathed = player.model.human.sheathed
 		preview.model.human.stow = 1.0 if player.model.human.sheathed else 0.0
 		preview.model.animate_motion(0.0, 0.0, false, false)
-		preview.camera.fov = 36.0 if preview.model.human.weapon.visible else 30.0
+		var long_weapon := bool(gear.worn & (Gear.HEAVY | Gear.ITEMS.Staff))
+		preview.camera.fov = 44.0 if long_weapon else (36.0 if preview.model.human.weapon.visible else 30.0)
 	board.refresh()
 	var drops := PackedStringArray()
 	for item in Gear.ITEMS:
@@ -59,6 +60,16 @@ func _refresh() -> void:
 		elif bundles.has_node(item):
 			bundles.get_node(item).free()
 	$Screen/Ground.text = "" if drops.is_empty() else "Ground    ·    " + "      ".join(drops)
+
+
+func _toggle(item: String) -> void:
+	var main := Gear.main_hand(gear.worn)
+	if item == "Shield" and not main & Gear.SHIELD_PARTNERS:
+		$Screen/Hint.text = "Equip a sword, axe or mace before adding a shield."
+	elif item == "SecondDagger" and main != Gear.ITEMS.Dagger:
+		$Screen/Hint.text = "Equip a dagger before adding the second one."
+	else:
+		_finish(gear.toggle(item))
 
 
 func _finish(ok: bool) -> void:

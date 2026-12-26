@@ -42,7 +42,8 @@ func run() -> void:
 	await key(KEY_I)
 	check(paused and panel.get_node("Screen").visible, "Inventory should pause solo play")
 	check(panel.gear.cells.size() == Gear.ITEMS.size() and panel.gear.worn == 0, "Starter items missing")
-	for item in Gear.ITEMS:
+	for item in ["Hat", "Cape", "Shirt", "Gloves", "Pants", "Shoes", "Axe", "Greatsword",
+			"Greataxe", "Staff", "Sword", "Shield", "Mace", "Dagger", "SecondDagger"]:
 		var tile := panel.board.get_node(item) as Control
 		tile.activated.emit()
 		check(panel.preview.model.human.skeleton.get_node(item).visible, "Preview missing " + item)
@@ -50,6 +51,7 @@ func run() -> void:
 			await process_frame
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("res://docs/screenshots/" + item.to_lower() + ".png")
+	panel.board.get_node("SecondDagger").activated.emit()
 	check(panel.player.model.human.equipment == (OUTFIT | Gear.ITEMS.Dagger), "Worn gear missing from player")
 	panel.board.get_node("Hat").activated.emit()
 	check(not panel.player.model.human.skeleton.get_node("Hat").visible, "Unequip did not remove hat")
@@ -105,12 +107,17 @@ func check_fit() -> void:
 				var rig := actor.human
 				for item in Gear.ITEMS:
 					var bit: int = Gear.ITEMS[item]
-					if bit & Gear.WEAPONS:
+					if bit & Gear.PRIMARY:
 						rig.wear(bit)
 						check_grip(actor)
 						rig.wear(OUTFIT | bit)
 						check_grip(actor)
 						check(rig.weapon == rig.skeleton.get_node(item) and rig.weapon.visible, "Missing " + item)
+				for pair in [Gear.ITEMS.Sword | Gear.ITEMS.Shield, Gear.ITEMS.Sword | Gear.ITEMS.Staff,
+						Gear.ITEMS.Dagger | Gear.ITEMS.SecondDagger]:
+					rig.wear(OUTFIT | pair)
+					actor.animate_motion(0.0, 0.3, false, false)
+					check_support(actor, rig.off_weapon.global_position)
 				for item in Gear.ITEMS:
 					if Gear.ITEMS[item] & Gear.WEAPONS:
 						continue
@@ -148,5 +155,14 @@ func check_grip(actor: Model) -> void:
 			offset -= 0.016
 		check(grip.distance_to(Vector3(offset, -0.073, -0.024)) < 0.012, "Grip missed the fist")
 		check(sword.basis.get_scale().is_equal_approx(Vector3.ONE), "Weapon changed size")
+		if human.spacing > 0.0:
+			check_support(actor, sword.origin - sword.basis.y * human.spacing)
 		var axis := (rig.global_basis * palm.basis * Vector3.FORWARD).normalized()
 		check(sword.basis.y.dot(axis) > 0.95, "Handle lost hand alignment")
+
+
+func check_support(actor: Model, grip: Vector3) -> void:
+	var human := actor.human
+	var rig := human.skeleton
+	var palm := rig.global_transform * rig.get_bone_global_pose(rig.find_bone("LeftHand"))
+	check(grip.distance_to(palm * human.grip_offset(-1)) < 0.006, "Left grip missed " + str(human.equipment))

@@ -123,16 +123,18 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | --- | --- | --- | --- | --- | --- |
 | RPG-55 | Low-level demon enemy | Robert | ![Done] | 03 | Create a small, bipedal, imp-like demon with red skin, horns and a hatchet. In Godot, verify that the standing idle and walking animations loop smoothly and that the attack animation swings the hatchet and returns to idle. Verify that a new imp spawns every 30 seconds in Combat Practice. |
 | RPG-56 | Placeholder sword | Robert | ![Done] | 40 | Fit a one-handed sword to the player model in Godot. Check that the hand wraps around the grip between the guard and pommel. |
-| RPG-57 | Placeholder axe | Robert | In progress | 40 | Fit a one-handed axe to the player model. Check that the hand grips the haft and the cutting edge faces the direction of the swing. |
-| RPG-58 | Placeholder greatsword | Robert | In progress | 40 | Verify that both hands fit on the grip and that the longer blade is easy to distinguish from the one-handed sword in the gameplay camera. |
-| RPG-59 | Placeholder greataxe | Robert | In progress | 40 | Check that the haft is long enough for a wide two-handed grip and that the axe head clears the upper hand. |
-| RPG-60 | Placeholder shield | Robert | In progress | 40 | Fit the shield to the off hand. Check that the face points outward and the rim clears the forearm in a blocking pose. |
-| RPG-61 | Placeholder staff | Robert | In progress | 40 | Fit the staff to the player model. Check that the hand closes around the shaft and the base clears the ground when held upright. |
-| RPG-62 | Placeholder dagger | Robert | In progress | 40 | Check that the grip fits either hand and the short blade is easy to distinguish from the sword in the gameplay camera. |
+| RPG-57 | Placeholder axe | Robert | ![Done] | 40 | Fit a one-handed axe to the player model. Check that the hand grips the haft and the cutting edge faces the direction of the swing. |
+| RPG-58 | Placeholder greatsword | Robert | ![Done] | 40 | Verify that both hands fit on the grip and that the longer blade is easy to distinguish from the one-handed sword in the gameplay camera. |
+| RPG-59 | Placeholder greataxe | Robert | ![Done] | 40 | Check that the haft is long enough for a wide two-handed grip and that the axe head clears the upper hand. |
+| RPG-60 | Placeholder shield | Robert | ![Done] | 40 | Fit the shield to the off hand. Check that the face points outward and the rim clears the forearm in a blocking pose. |
+| RPG-61 | Placeholder staff | Robert | ![Done] | 40 | Fit the staff to the player model. Check that the hand closes around the shaft and the base clears the ground when held upright. |
+| RPG-62 | Placeholder dagger | Robert | ![Done] | 40 | Check that the grip fits either hand and the short blade is easy to distinguish from the sword in the gameplay camera. |
 | RPG-63 | Placeholder mace | Paul | ![Done] | 40 | Fit a one-handed mace to the player model. Check that the hand wraps around the grip and the blunt head is easy to distinguish from the axe in the gameplay camera. |
 | RPG-64 | Placeholder loot chest | Unclaimed | Open | 03 | Place the chest beside the player in Godot to check its scale. Verify that it sits flat on the ground and the lid can pivot open on its hinges without moving the base. From the gameplay camera, check that the chest glows and sparkling pixie dust drifts upward from it. |
 
 ## Blockers and playtest notes
+
+**RPG-62** — Reused the existing dagger model and icon. The same grip fits either hand. A second instance supplies the off-hand dagger.
 
 **RPG-18 and RPG-26** — Paul playtested the solo raider encounter in `levels/block_practice.tscn`. The automated encounter checks sneaking, pursuit, hits, blocking, release, dodging and escape. The regular test plane and co-op sessions remain enemy-free.
 

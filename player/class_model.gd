@@ -2,6 +2,7 @@ extends Node3D
 
 const Dodge := preload("res://player/dodge.gd")
 const DodgePose := preload("res://player/dodge_pose.gd")
+const Mounts := preload("res://player/weapon_mounts.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const Appearance := preload("res://characters/appearance.gd")
@@ -23,6 +24,7 @@ var appearance: Dictionary
 @onready var right_shin: Node3D = _joint("RightShin")
 @onready var left_forearm: Node3D = _joint("LeftForearm")
 @onready var right_forearm: Node3D = _joint("RightForearm")
+@onready var left_hand: Node3D = _joint("LeftHand") if human else null
 @onready var right_hand: Node3D = _joint("RightHand") if human else null
 @onready var cape: Node3D = null if human else _joint("Cape")
 
@@ -127,6 +129,8 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 				if stage != _blink_stage:
 					DodgePose.flash(self)
 		_blink_stage = stage
+		left_hand.rotation = Vector3.ZERO
+		Mounts.prepare(human, _guard)
 		human.apply_pose()
 		var plant := 0.0 if dodging else maxf(crouch, brace)
 		if plant > 0.0 or _planted:

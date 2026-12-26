@@ -2,6 +2,7 @@ extends Node3D
 ## Adapter between the Blender rig, the appearance schema and the motion controller.
 
 const Sword := preload("res://assets/weapons/sword.glb")
+const Grip := preload("res://player/grip_solver.gd")
 const Carrier := preload("res://player/weapon_carrier.gd")
 const Cloak := preload("res://player/cloak.gd")
 const Gear := preload("res://inventory/gear.gd")
@@ -15,10 +16,25 @@ var cloak: Cloak
 var sword: Node3D = Sword.instantiate()
 var mace: Node3D = preload("res://assets/weapons/mace.glb").instantiate()
 var dagger: Node3D = preload("res://assets/weapons/dagger.glb").instantiate()
+var weapons := {
+	"Sword": sword, "Mace": mace, "Dagger": dagger,
+	"Axe": preload("res://assets/weapons/axe.glb").instantiate(),
+	"Greatsword": preload("res://assets/weapons/greatsword.glb").instantiate(),
+	"Greataxe": preload("res://assets/weapons/greataxe.glb").instantiate(),
+	"Shield": preload("res://assets/weapons/shield.glb").instantiate(),
+	"Staff": preload("res://assets/weapons/staff.glb").instantiate(),
+	"SecondDagger": preload("res://assets/weapons/dagger.glb").instantiate(),
+}
+var main_target := Transform3D.IDENTITY
+var left_target := Transform3D.IDENTITY
+var spacing := 0.0
+var off_weapon: Node3D
+var off_id: int:
+	get: return Gear.off_hand(equipment)
 var weapon: Node3D = sword
 var weapon_id: int:
 	get:
-		return equipment & Gear.WEAPONS
+		return Gear.main_hand(equipment)
 var sheathed := false
 var drawn_id: int:
 	get: return 0 if sheathed else weapon_id
@@ -29,16 +45,14 @@ var _feet: Array[int] = []
 
 @onready var skeleton: Skeleton3D = $Rig/Skeleton3D
 @onready var _hand := skeleton.find_bone("RightHand")
+@onready var _left := skeleton.find_bone("LeftHand")
 @onready var _cape: MeshInstance3D = $Rig/Skeleton3D/Cape
 
 
 func _ready() -> void:
-	sword.name = "Sword"
-	skeleton.add_child(sword)
-	mace.name = "Mace"
-	skeleton.add_child(mace)
-	dagger.name = "Dagger"
-	skeleton.add_child(dagger)
+	for item in weapons:
+		weapons[item].name = item
+		skeleton.add_child(weapons[item])
 	for side in ["LeftFoot", "RightFoot"]:
 		_feet.append(skeleton.find_bone(side))
 	for part in skeleton.get_children():
@@ -86,7 +100,7 @@ func apply(base_class: String, look: Dictionary) -> void:
 func wear(mask: int) -> void:
 	var previous := weapon_id
 	equipment = mask & Gear.ALL
-	if not Gear.valid_weapon(weapon_id):
+	if not Gear.valid_loadout(equipment):
 		equipment &= ~Gear.WEAPONS
 	if previous != weapon_id:
 		sheathed = false
@@ -96,10 +110,11 @@ func wear(mask: int) -> void:
 		if weapon_id:
 			carrier = Carrier.new(weapon_id)
 			skeleton.add_child(carrier)
-	match weapon_id:
-		Gear.ITEMS.Mace: weapon = mace
-		Gear.ITEMS.Dagger: weapon = dagger
-		_: weapon = sword
+	weapon = weapons[Gear.ITEMS.find_key(weapon_id)] if weapon_id else sword
+	off_weapon = weapons[Gear.ITEMS.find_key(off_id)] if off_id else null
+	main_target = Transform3D.IDENTITY
+	left_target = Transform3D.IDENTITY
+	spacing = 0.0
 	for item in Gear.ITEMS:
 		var worn := bool(equipment & Gear.ITEMS[item])
 		skeleton.get_node(item).visible = worn
@@ -131,15 +146,42 @@ func joint(bone: String) -> Node3D:
 func apply_pose() -> void:
 	for index in _drivers:
 		skeleton.set_bone_pose_rotation(index, _drivers[index].quaternion)
+	if main_target != Transform3D.IDENTITY:
+		Grip.fit(self, main_target, false, spacing)
+	if left_target != Transform3D.IDENTITY:
+		Grip.fit(self, left_target, true, 0.0)
 	if weapon.visible:
 		_fit_weapon()
 
 
+func grip_offset(side: float) -> Vector3:
+	return Vector3(_grip.x * side, _grip.y, _grip.z)
+
+
+func _hold(left: bool, target: Transform3D) -> Transform3D:
+	var palm := skeleton.global_transform * skeleton.get_bone_global_pose(_left if left else _hand)
+	var hold := palm.translated_local(grip_offset(-1.0 if left else 1.0)).orthonormalized()
+	if target != Transform3D.IDENTITY:
+		hold.basis = skeleton.global_basis.orthonormalized() * target.basis
+		return hold
+	return hold.rotated_local(Vector3.RIGHT, -PI / 2.0)
+
+
 func _fit_weapon() -> void:
-	# Strip the character's non-uniform scale after placing the grip.
-	var palm := skeleton.global_transform * skeleton.get_bone_global_pose(_hand)
-	var hold := palm.translated_local(_grip).orthonormalized()
-	hold = hold.rotated_local(Vector3.RIGHT, -PI / 2.0)
+	var hold := _hold(false, main_target)
+	if off_weapon:
+		var second := _hold(true, left_target)
+		var back := skeleton.global_transform.orthonormalized()
+		back.origin = skeleton.to_global(Vector3(0.0, 1.18, 0.245))
+		match off_id:
+			Gear.ITEMS.Shield:
+				back.basis = back.basis.rotated(back.basis.y, PI)
+			Gear.ITEMS.Staff:
+				back = back.rotated_local(Vector3.BACK, -0.52)
+			Gear.ITEMS.SecondDagger:
+				back.origin = skeleton.to_global(Vector3(0.25, 1.03, -0.13))
+				back = back.rotated_local(Vector3.RIGHT, 2.25)
+		off_weapon.global_transform = second.interpolate_with(back, smoothstep(0.08, 0.81, stow))
 	# Turn the point toward the scabbard before transferring the grip to the belt.
 	var socket := carrier.global_transform
 	weapon.global_transform = Transform3D(hold.basis.slerp(socket.basis, smoothstep(0.26, 0.60, stow)),

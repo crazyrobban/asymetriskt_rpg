@@ -4,7 +4,7 @@ extends Control
 signal activated
 signal drop_requested
 
-const CELL := 54
+const CELL := 43
 
 var icon: Texture2D
 var equipped := false
