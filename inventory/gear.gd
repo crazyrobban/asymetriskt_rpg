@@ -1,8 +1,8 @@
 extends RefCounted
-## Stable IDs identify the six unique personal starter items in saves and on the wire.
+## Stable IDs identify the unique personal starter items in saves and on the wire.
 
-const ITEMS := {"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32}
-const ALL := 63
+const ITEMS := {"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32, "Sword": 64}
+const ALL := 127
 const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "Hands"}
 
 const Slots := preload("res://characters/slots.gd")

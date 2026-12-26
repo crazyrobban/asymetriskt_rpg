@@ -25,10 +25,14 @@ func _ready() -> void:
 	_refresh()
 
 
+func _item_name(item: String) -> String:
+	return "Arming sword" if item == "Sword" else "Brown " + item.to_lower()
+
+
 func _add_row(item: String) -> void:
 	var row := HBoxContainer.new()
 	row.name = item
-	row.custom_minimum_size.y = 68
+	row.custom_minimum_size.y = 60
 	row.add_theme_constant_override("separation", 14)
 	rows.add_child(row)
 	var icon := TextureRect.new()
@@ -36,6 +40,8 @@ func _add_row(item: String) -> void:
 	texture.atlas = ICONS
 	texture.region = Rect2(row.get_index() * 64, 0, 64, 64)
 	icon.texture = texture
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.custom_minimum_size = Vector2(60, 60)
 	icon.name = "Icon"
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	row.add_child(icon)
@@ -45,7 +51,7 @@ func _add_row(item: String) -> void:
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(details)
 	var title := Label.new()
-	title.text = "Brown " + item.to_lower()
+	title.text = _item_name(item)
 	title.add_theme_font_size_override("font_size", 21)
 	details.add_child(title)
 	var status := Label.new()
@@ -67,6 +73,8 @@ func _refresh() -> void:
 	player.model.human.wear(gear.worn)
 	if preview.model:
 		preview.model.human.wear(gear.worn)
+		preview.model.animate_motion(0.0, 0.0, false, false)
+		preview.camera.fov = 36.0 if preview.model.human.sword.visible else 30.0
 	var equipped := 0
 	for item in Gear.ITEMS:
 		var row := rows.get_node(item)
@@ -134,7 +142,7 @@ func _input(event: InputEvent) -> void:
 		if not item.is_empty():
 			if gear.pickup(item, player.position):
 				_refresh()
-				_notice = "Picked up brown " + item.to_lower()
+				_notice = "Picked up " + _item_name(item).to_lower()
 			else:
 				_notice = "Could not save pickup"
 			_notice_until = Time.get_ticks_msec() + 1200
@@ -147,7 +155,7 @@ func _process(_delta: float) -> void:
 	var item := gear.nearest(player.position)
 	var text := "[I]   Inventory"
 	if not item.is_empty():
-		text = "[E]   Pick up brown %s      ·      " % item.to_lower() + text
+		text = "[E]   Pick up %s      ·      " % _item_name(item).to_lower() + text
 	elif Time.get_ticks_msec() < _notice_until:
 		text = _notice + "      ·      " + text
 	$Prompt.text = text

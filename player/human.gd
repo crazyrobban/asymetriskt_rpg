@@ -1,6 +1,7 @@
 extends Node3D
 ## Adapter between the Blender rig, the appearance schema and the motion controller.
 
+const Sword := preload("res://assets/weapons/sword.glb")
 const Cloak := preload("res://player/cloak.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
@@ -10,13 +11,18 @@ var _drivers: Dictionary[int, Node3D] = {}
 var equipment := 0
 var _look: Dictionary
 var cloak: Cloak
+var sword: Node3D = Sword.instantiate()
+var _grip: Vector3
 var _feet: Array[int] = []
 
 @onready var skeleton: Skeleton3D = $Rig/Skeleton3D
+@onready var _hand := skeleton.find_bone("RightHand")
 @onready var _cape: MeshInstance3D = $Rig/Skeleton3D/Cape
 
 
 func _ready() -> void:
+	sword.name = "Sword"
+	skeleton.add_child(sword)
 	for side in ["LeftFoot", "RightFoot"]:
 		_feet.append(skeleton.find_bone(side))
 	for part in skeleton.get_children():
@@ -53,6 +59,10 @@ func apply(base_class: String, look: Dictionary) -> void:
 			part.set_blend_shape_value(i, amount)
 	if cloak:
 		cloak.free()
+	# Palm centre between the knuckles and thumb, in RightHand coordinates.
+	# Match the hand morphs in tools/avatar/build.py at 0.779 metres.
+	var shift: float = 0.0264 * look.fat / 100.0 - 0.016 * float(female)
+	_grip = Vector3(shift - 0.005, -0.073, -0.024)
 	_look = look
 	wear(equipment)
 
@@ -64,6 +74,8 @@ func wear(mask: int) -> void:
 		skeleton.get_node(item).visible = worn
 		if Gear.COVERED.has(item):
 			skeleton.get_node(Gear.COVERED[item]).visible = not worn
+	if sword.visible:
+		_fit_sword()
 	var hat := bool(equipment & Gear.ITEMS.Hat)
 	if _look.hair != "Bald":
 		skeleton.get_node(_look.hair).visible = not hat
@@ -87,6 +99,15 @@ func joint(bone: String) -> Node3D:
 func apply_pose() -> void:
 	for index in _drivers:
 		skeleton.set_bone_pose_rotation(index, _drivers[index].quaternion)
+	if sword.visible:
+		_fit_sword()
+
+
+func _fit_sword() -> void:
+	# Strip the character's non-uniform scale after placing the grip.
+	var palm := skeleton.global_transform * skeleton.get_bone_global_pose(_hand)
+	var hold := palm.translated_local(_grip).orthonormalized()
+	sword.global_transform = hold.rotated_local(Vector3.RIGHT, -PI / 2.0)
 
 
 func plant_feet(weight: float) -> float:

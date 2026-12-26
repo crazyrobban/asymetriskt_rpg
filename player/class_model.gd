@@ -19,6 +19,7 @@ var appearance: Dictionary
 @onready var right_shin: Node3D = _joint("RightShin")
 @onready var left_forearm: Node3D = _joint("LeftForearm")
 @onready var right_forearm: Node3D = _joint("RightForearm")
+@onready var right_hand: Node3D = _joint("RightHand") if human else null
 @onready var cape: Node3D = null if human else _joint("Cape")
 
 var left_handed: bool
@@ -81,6 +82,9 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		_animate_punch(punch_progress)
 	if human:
 		var brace := _animate_guard(blocking, punch_progress, delta)
+		right_hand.rotation = Vector3.ZERO
+		if human.sword.visible:
+			_ready_sword()
 		human.apply_pose()
 		var plant := maxf(crouch, brace)
 		if plant > 0.0 or was_planted:
@@ -88,6 +92,12 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 			position.y = lerpf(position.y, drop, plant)
 		if human.cloak:
 			human.cloak.advance(delta, speed, (0.04 - position.y) / human.scale.y)
+
+
+func _ready_sword() -> void:
+	right_arm.rotation = Vector3(0.27 - torso.rotation.x, -0.21, 0.19)
+	right_forearm.rotation = Vector3(1.02, 0.0, 0.0)
+	right_hand.rotation = Vector3(-0.45, -0.28, 0.3)
 
 
 func _animate_guard(blocking: bool, punch_progress: float, delta: float) -> float:

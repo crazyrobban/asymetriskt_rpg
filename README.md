@@ -54,7 +54,7 @@ Godot stores each slot locally under `user://characters/`. Existing characters u
 
 ### Try on clothing
 
-Press **I** in the test level or Combat Practice. Each character starts with a brown hat, cape, shirt, gloves, pants and shoes in their bag. Use **Equip** or **Unequip** and drag the preview to inspect the fit. Clothing follows your body settings and animations. It has no armor bonuses.
+Press **I** in the test level or Combat Practice. Each character starts with an arming sword, a brown hat, cape, shirt, gloves, pants and shoes in their bag. Use **Equip** or **Unequip** and drag the preview to inspect the fit. Clothing follows your body settings and animations. It has no armor bonuses.
 
 **Drop** places a labeled pouch on the ground, even for an equipped item. Close the inventory with **I** or **Esc**, walk within two metres and press **E** to collect it. The inventory shows the direction and distance to each drop.
 
@@ -62,7 +62,7 @@ Equipment and drop locations persist per character in `inventory.json`. Direct F
 
 Equip the brown cape, sprint, turn sharply and stop. The cloak stays pinned at the shoulders, swings through turns and settles behind you. Each co-op client simulates the fabric locally. It has no effect on movement or combat. [Watch the clip](docs/screenshots/cloak.mp4) · [Running screenshot](docs/screenshots/cloak.png)
 
-[Inventory](docs/screenshots/inventory.png) · [Clothing fit](docs/screenshots/clothing-fit.png) · [Picking up a drop](docs/screenshots/pickup.png)
+[Arming sword](docs/screenshots/sword.png) · [Inventory](docs/screenshots/inventory.png) · [Clothing fit](docs/screenshots/clothing-fit.png) · [Picking up a drop](docs/screenshots/pickup.png)
 
 ### Play together (2–4 players)
 
