@@ -10,6 +10,7 @@ const KITS := {
 	G.Sword | G.Shield: 0.962,
 	G.Axe | G.Shield: 0.70,
 	G.Mace: 0.816,
+	G.Mace | G.Shield: 0.816,
 }
 var failed := {}
 
@@ -96,6 +97,9 @@ func check_shield(model: Model, length: float, label: String) -> void:
 	var plate := AABB(Vector3(-0.31, -0.44, -0.21), Vector3(0.62, 0.82, 0.17))
 	check(plate.intersects_segment(relative.origin, relative * (Vector3.UP * length)) == null,
 			label + " crossed shield")
+	if human.weapon_id == G.Mace:
+		check(plate.grow(0.10).intersects_segment(relative * (Vector3.UP * 0.546),
+				relative * (Vector3.UP * 0.75)) == null, label + " mace head crossed shield")
 	if human.weapon_id == G.Axe:
 		check(plate.intersects_segment(relative * Vector3(0, 0.54, 0), relative * Vector3(0.26, 0.54, 0)) == null,
 				label + " axe edge crossed shield")

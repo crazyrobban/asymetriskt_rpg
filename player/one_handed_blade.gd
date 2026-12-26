@@ -175,6 +175,12 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 			bend = 0.23
 			off_arm = Vector3(0.64, -0.12, -0.16)
 			off_elbow = 1.05
+			if model.human.off_id == Gear.ITEMS.Shield:
+				# Lead with the shield and keep the mace head outside its upper rim.
+				turn = -0.46
+				bend = 0.32
+				arm.z = 0.42
+				elbow = 1.88
 		Gear.ITEMS.Dagger:
 			arm = Vector3(0.01, 0.20, 0.21)
 			elbow = 1.32
