@@ -3,10 +3,16 @@ extends "res://enemies/melee_enemy.gd"
 const ClassModel := preload("res://player/class_model.gd")
 
 const TraumaImpact := preload("res://enemies/trauma_impact.tscn")
+const ARMOR := [
+	preload("res://assets/audio/combat/hit_armor.ogg"),
+	preload("res://assets/audio/combat/hit_armor_2.ogg"),
+]
+const FLESH := preload("res://assets/audio/combat/hit_flesh.ogg")
 const HEAD := Vector3(0, 0.755, -0.025)
 var helmet_on := true
 var helmet: Node3D = preload("res://assets/weapons/helm.glb").instantiate()
-var _armor_sound := AudioStreamPlayer3D.new()
+var _next_armor := 0
+@onready var hit_sound: AudioStreamPlayer3D = $HitSound
 var _recoil := 0.0
 var model := ClassModel.new("Rogue", {}, true)
 
@@ -16,9 +22,6 @@ func _ready() -> void:
 	model.torso.add_child(preload("res://assets/weapons/cuirass.glb").instantiate())
 	model.torso.add_child(helmet)
 	helmet.position = HEAD
-	_armor_sound.stream = preload("res://assets/audio/combat/hit_armor.ogg")
-	_armor_sound.bus = &"SFX"
-	add_child(_armor_sound)
 	$Mace.reparent(model.right_forearm, false)
 
 
@@ -42,16 +45,34 @@ func touches_head(start: Vector3, end: Vector3) -> bool:
 	return local.y >= 0.56 and nearest.distance_to(centre) <= 0.36
 
 
+func _play_contact(head: bool, move: int) -> void:
+	# The host confirms contact before apply_hit runs on each peer. Sample the
+	# helmet before a blow removes it. Trauma supplies its own exposed-head cue.
+	if head and not helmet_on:
+		if Blade.is_trauma(move):
+			return
+		hit_sound.stream = FLESH
+		hit_sound.volume_db = 0.0
+	else:
+		hit_sound.stream = ARMOR[_next_armor]
+		# The first recording is about 6 dB louder than the second.
+		hit_sound.volume_db = -6.0 if _next_armor == 0 else 0.0
+		_next_armor = (_next_armor + 1) % ARMOR.size()
+	hit_sound.global_position = head_center() if head else model.torso.to_global(Vector3.UP * 0.34)
+	hit_sound.play()
+
+
 func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEMS.Sword,
 		head := false) -> void:
 	if health <= 0:
 		return
 	if Blade.is_trauma(move) and weapon != Gear.ITEMS.Dagger:
 		return
+	if move != Blade.Move.SWEEP:
+		_play_contact(head, move)
 	if move != Blade.Move.SWEEP and move != Melee.PUNCH:
 		if weapon == Gear.ITEMS.Dagger:
 			if helmet_on or not head:
-				_armor_sound.play()
 				Reaction.flash(self, "ARMORED")
 			elif Blade.is_trauma(move):
 				# This hit has been confirmed locally or by the host. A lethal hit
@@ -79,7 +100,6 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEM
 
 func _knock_off_helmet() -> void:
 	helmet_on = false
-	_armor_sound.play()
 	Reaction.flash(self, "HELMET OFF!")
 	# Only the helmet state matters for combat. Debris is cosmetic on each peer.
 	var shell := RigidBody3D.new()

@@ -1,6 +1,7 @@
 extends Node3D
 ## Visual replica only. Each machine has a single controllable Player and camera.
 
+const Brandish := preload("res://player/brandish.gd")
 const Footsteps := preload("res://player/footsteps.gd")
 const Dodge := preload("res://player/dodge.gd")
 const Melee := preload("res://player/melee.gd")
@@ -9,6 +10,7 @@ const ClassModel := preload("res://player/class_model.gd")
 var model: ClassModel
 var attack: Melee
 var footsteps := Footsteps.new()
+var brandish := Brandish.new()
 var dodge := Dodge.new()
 var _tag := Label3D.new()
 var _tag_height: float
@@ -27,6 +29,7 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	model = ClassModel.new(character.base_class, character.get("appearance", {}))
 	add_child(model)
 	add_child(footsteps)
+	add_child(brandish)
 	_tag.text = character.name
 	_tag_height = model.appearance.height / 100.0 + 0.30
 	_tag.font_size = 34
@@ -63,6 +66,7 @@ func update_target(destination: Vector3, heading: float, speed: float,
 	jumping = in_jump
 	sneaking = in_sneak
 	is_blocking = blocking
+	brandish.sync(equipment, sheathed)
 	if equipment != model.human.equipment or model.human.sheathed != sheathed:
 		if equipment != model.human.equipment:
 			model.human.wear(equipment)
