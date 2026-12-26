@@ -1,0 +1,152 @@
+extends SceneTree
+## Real loopback peers. Run with -- 3 for a smaller party.
+
+const Session := preload("res://multiplayer/session.gd")
+const NAMES := ["Robert", "Paul", "Astrid", "Björn"]
+
+var lobby: Node
+var session: Session
+var children: Array[int] = []
+var count := 4
+
+
+func _initialize() -> void:
+	run.call_deferred()
+	create_timer(32.0).timeout.connect(func(): fail("Timed out"))
+
+
+func fail(message: String) -> void:
+	push_error("%s, party %s" % [message, session.players.values()])
+	for pid in children:
+		if OS.is_process_running(pid):
+			OS.kill(pid)
+	quit(1)
+
+
+func run() -> void:
+	change_scene_to_file("res://multiplayer/lobby.tscn")
+	await scene_changed
+	lobby = current_scene
+	session = lobby.session
+	var args := OS.get_cmdline_user_args()
+	if args.size():
+		count = args[0].to_int()
+	if args.size() == 3:
+		await guest(args[1], args[2])
+	else:
+		await host()
+
+
+func spawn_guest(nickname: String) -> int:
+	var pid := OS.create_process(OS.get_executable_path(), [
+		"--headless", "--path", ProjectSettings.globalize_path("res://"),
+		"--script", "tests/party.gd", "--", str(count), nickname,
+		session.invite(session.addresses.find("127.0.0.1"))])
+	if pid < 0:
+		fail("Could not start guest")
+	children.append(pid)
+	return pid
+
+
+func host() -> void:
+	lobby.get_node("%Nickname").text = NAMES[0]
+	lobby.get_node("%Automatic").button_pressed = false
+	lobby.get_node("%Action").pressed.emit()
+	for i in range(1, count):
+		spawn_guest(NAMES[i])
+	while session.players.size() < count:
+		await process_frame
+	if count == 4:
+		if lobby.get_node("%Sharing").visible:
+			fail("Invites should be hidden when full")
+			return
+		var extra := spawn_guest("Overflow")
+		while OS.is_process_running(extra):
+			await process_frame
+		if OS.get_process_exit_code(extra) != 0 or session.players.size() != 4:
+			fail("Fifth player was not rejected cleanly")
+			return
+	await create_timer(0.35).timeout
+	lobby.get_node("%Action").pressed.emit()
+	await check_world()
+	while session.players.size() == count:
+		await process_frame
+	await create_timer(0.45).timeout
+	check_departure()
+	lobby.get_node("%Back").pressed.emit()
+	for pid in children:
+		while OS.is_process_running(pid):
+			await process_frame
+		if OS.get_process_exit_code(pid) != 0:
+			fail("A guest failed")
+			return
+	print("PASS: %d players, synchronized motion, independent cameras and partial departure" % count)
+	quit()
+
+
+func guest(nickname: String, invite: String) -> void:
+	session.join(nickname, invite)
+	while session.state == Session.State.CONNECTING:
+		await process_frame
+	if nickname == "Overflow":
+		if session.state != Session.State.IDLE:
+			fail("Fifth player admitted")
+			return
+		print("PASS: fifth player refused")
+		quit()
+		return
+	if session.state != Session.State.READY:
+		fail("Could not join")
+		return
+	await session.started
+	await check_world()
+	if nickname == "Paul":
+		await create_timer(0.45).timeout
+		session.close()
+	else:
+		while session.players.size() == count:
+			await process_frame
+		check_departure()
+		await session.ended
+		if lobby.level or session.state != Session.State.IDLE:
+			fail("Host departure did not close the game")
+			return
+	quit()
+
+
+func check_world() -> void:
+	await physics_frame
+	var player: CharacterBody3D = lobby.level.player
+	var local_id := session.multiplayer.get_unique_id()
+	var ids := session.players.keys()
+	if ids.size() != count or lobby.companions.size() != count - 1 \
+			or lobby.companions.has(local_id) or root.get_camera_3d() != player.get_node("Orbit/Shoulder/Camera3D"):
+		fail("Invalid roster, companions or local camera")
+		return
+	for i in count:
+		var id: int = ids[i]
+		var knight: Node3D = player if id == local_id else lobby.companions[id]
+		if not knight.position.is_equal_approx(lobby.SPAWNS[i]) \
+				or not lobby.get_node("%Slots").get_child(i).text.contains(session.players[id]):
+			fail("Spawn or roster mismatch")
+			return
+	# Each player walks in a different cardinal direction.
+	player.get_node("Orbit").rotation.y = ids.find(local_id) * PI / 2.0
+	Input.action_press("move_forward")
+	await create_timer(0.7).timeout
+	Input.action_release("move_forward")
+	await create_timer(0.5).timeout
+	for i in count:
+		var id: int = ids[i]
+		var knight: Node3D = player if id == local_id else lobby.companions[id]
+		var direction := Vector3.FORWARD.rotated(Vector3.UP, i * PI / 2.0)
+		var expected: Vector3 = lobby.SPAWNS[i] + direction * 2.38
+		if knight.position.distance_to(expected) > 0.4:
+			fail("Position mismatch for %s on %s" % [id, local_id])
+			return
+
+
+func check_departure() -> void:
+	if session.state != Session.State.PLAYING or lobby.companions.size() != count - 2 \
+			or session.players.size() != count - 1 or "Paul" in session.players.values():
+		fail("One departing guest disrupted the game")
