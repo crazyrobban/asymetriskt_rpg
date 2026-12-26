@@ -51,7 +51,8 @@ func run() -> void:
 	check(flesh.bus == &"SFX", "Impact is not routed to effects")
 	check(flesh.stream == Flesh, "Wrong imp impact clip")
 	await strike(flesh, false)
-	check(imp.health == 20, "Punch missed the imp")
+	check(imp.health == 35, "Punch missed the imp")
+	imp.health = 10
 	player.model.human.wear(Gear.ITEMS.Sword)
 	await strike(flesh, false)
 	check(not is_instance_valid(imp) and is_instance_valid(flesh), "Death cut off the impact")

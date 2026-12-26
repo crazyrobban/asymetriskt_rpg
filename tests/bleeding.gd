@@ -53,14 +53,14 @@ func run() -> void:
 		if enemy.health < 100:
 			break
 		await physics_frame
-	check(enemy.health == 70 and enemy.bleed_ticks == 6 and enemy.opening() > 0,
-			"Stab must deal 30 and apply Bleed without consuming the overhead")
+	check(enemy.health == 90 and enemy.bleed_ticks == 6 and enemy.opening() > 0,
+			"Stab must deal 10 and apply Bleed without consuming the overhead")
 	var drops := enemy.get_node_or_null("Bleeding/Drops")
 	check(drops != null and drops.emitting, "Missing bleed particles")
 	for frame in range(1, 421):
 		await physics_frame
 		var ticks := mini(6, floori(frame / 60.0))
-		if enemy.health != 70 - ticks * 5 or enemy.bleed_ticks != 6 - ticks:
+		if enemy.health != 90 - ticks * 2 or enemy.bleed_ticks != 6 - ticks:
 			check(false, "Unexpected bleed at frame %d, health %d" % [frame, enemy.health])
 			break
 		if frame == 24 and "--capture" in OS.get_cmdline_user_args():
@@ -72,7 +72,7 @@ func run() -> void:
 	check(not is_instance_valid(drops), "Particles outlived Bleed")
 	await stab()
 	await frames(60)
-	check(enemy.health == 10 and enemy.bleed_ticks == 0, "Standing stab applied Bleed")
+	check(enemy.health == 68 and enemy.bleed_ticks == 0, "Standing stab applied Bleed")
 	# Reapplication refreshes one timer. Bleed must stop on lethal damage.
 	root.get_node("Preferences").values.gore = false
 	enemy.health = 100
@@ -84,17 +84,17 @@ func run() -> void:
 	await frames(36)
 	enemy.receive_hit(Blade.Move.STAB, 0, Vector3.ZERO)
 	await frames(40)
-	check(enemy.health == 40 and enemy.get_node("Bleeding") == effect, "Bleed stacked")
+	check(enemy.health == 80 and enemy.get_node("Bleeding") == effect, "Bleed stacked")
 	await frames(25)
-	check(enemy.health == 35 and enemy.bleed_ticks == 5, "Refresh did not reset the timer")
-	enemy.health = 5
+	check(enemy.health == 78 and enemy.bleed_ticks == 5, "Refresh did not reset the timer")
+	enemy.health = 2
 	await frames(65)
 	check(enemy.health == 0 and not is_instance_valid(effect) and enemy.bleed_ticks == 0,
 			"Lethal tick left Bleed active")
 	await check_imp_stabs()
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
-		print("PASS: prone stab, particles, six 5 HP ticks, recovery, standing stab and imp hits at both height limits")
+		print("PASS: prone stab, particles, six 2 HP ticks, recovery, standing stab and imp hits at both height limits")
 	quit(1 if failed else 0)
 
 
@@ -113,10 +113,11 @@ func check_imp_stabs() -> void:
 			imp.position = Vector3.FORWARD * 1.15
 			imp.rotation.y = PI
 			current_scene.get_node("Imps").add_child(imp)
+			imp.health = 14
 			imp.receive_hit(Blade.Move.SWEEP, 0, Vector3.ZERO)
 			await frames(24)
 			await stab()
 			await frames(45)
-			check(imp.health == 10 and imp.bleed_ticks == 6, "%s %d missed prone imp" % [role, height])
+			check(imp.health == 4 and imp.bleed_ticks == 6, "%s %d missed prone imp" % [role, height])
 			await frames(110)
 			check(not is_instance_valid(imp), "%s %d imp survived Bleed" % [role, height])

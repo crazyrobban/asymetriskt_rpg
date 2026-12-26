@@ -5,6 +5,7 @@ extends CharacterBody3D
 signal strike(result: String)
 signal defeated
 signal bleed_tick_due
+signal trauma_expired
 signal contact(move: int, token: int, hit_velocity: Vector3, weapon: int, head: bool)
 
 const Gear := preload("res://inventory/gear.gd")
@@ -13,7 +14,9 @@ const Melee := preload("res://player/melee.gd")
 const Reaction := preload("res://enemies/reaction.gd")
 const Bleeding := preload("res://enemies/bleeding.tscn")
 const BLEED_TICKS := 6
-const BLEED_DAMAGE := 5
+const BLEED_DAMAGE := 2
+const TRAUMA_SECONDS := 5
+const TRAUMA_PERCENT := 65
 const WINDOW := 2.0
 const RISE := 0.45
 
@@ -34,6 +37,11 @@ var window_id := 0
 var consumed := false
 var elapsed := 0.0
 var indicator: Control
+# Store hundredths so equality with the lethal threshold is exact.
+var trauma_units := 0
+var trauma_remaining := 0.0
+var _trauma_start_frame := 0
+var trauma_active := false
 var bleed_ticks := 0
 var _bleed_elapsed := 0.0
 var _bleed_start_frame := 0
@@ -72,6 +80,8 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEM
 		_head := false) -> void:
 	if health <= 0:
 		return
+	if Blade.is_trauma(move):
+		return # Only exposed raider heads accept this attack.
 	if move == Blade.Move.SWEEP:
 		# The host may have recovered a frame before a replica.
 		if state == State.PRONE:
@@ -94,7 +104,7 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEM
 		Reaction.flash(self)
 		if state == State.PRONE:
 			_close_window()
-	take_damage(Blade.DAMAGE * (2 if critical else 1), hit_velocity, Blade.EFFECTIVE_MASS)
+	take_damage(Blade.base_damage(weapon) * (2 if critical else 1), hit_velocity, Blade.EFFECTIVE_MASS)
 	if health > 0 and weapon != Gear.ITEMS.Mace and Blade.is_stab(move) and token > 0 and token == window_id:
 		bleed_ticks = BLEED_TICKS
 		_bleed_elapsed = 0.0
@@ -151,11 +161,25 @@ func _fall(amount: float) -> void:
 	$Impact.position.y = lerpf(_height * 0.75, _radius, amount)
 
 
+func start_trauma() -> void:
+	trauma_active = true
+	trauma_remaining = TRAUMA_SECONDS
+	_trauma_start_frame = Engine.get_physics_frames()
+
+
+func end_trauma() -> void:
+	trauma_active = false
+	trauma_remaining = 0.0
+
+
 # Pass the world velocity of the striking surface at contact. A sweeping
 # weapon can travel across the attacker’s facing direction.
 func take_damage(amount: int, hit_velocity := Vector3.ZERO, effective_mass := 1.0) -> void:
 	if amount <= 0 or health == 0:
 		return
+	# Clients follow the host's ordered expiry event, even with frame drift.
+	if trauma_active:
+		trauma_units += amount * TRAUMA_PERCENT
 	$Impact.restart()
 	_lose_health(amount, hit_velocity * effective_mass)
 	if health > 0:
@@ -164,7 +188,12 @@ func take_damage(amount: int, hit_velocity := Vector3.ZERO, effective_mass := 1.
 
 func _lose_health(amount: int, impulse: Vector3) -> void:
 	health = maxi(0, health - amount)
+	# Damage over time also checks the threshold, but never builds Trauma.
+	if health > 0 and health * 100 < trauma_units:
+		health = 0
+		Reaction.flash(self, "TRAUMA DEATH!", Reaction.PINK)
 	if health == 0:
+		end_trauma()
 		if state == State.PRONE:
 			_close_window()
 		set_physics_process(false)
@@ -179,6 +208,13 @@ func _die(_impulse: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if trauma_active and Engine.get_physics_frames() > _trauma_start_frame:
+		trauma_remaining = maxf(0.0, trauma_remaining - delta)
+		if multiplayer.is_server() and trauma_remaining < 0.00001:
+			if trauma_expired.has_connections():
+				trauma_expired.emit()
+			else:
+				end_trauma()
 	if bleed_ticks > 0:
 		# Do not count the contact frame when the player processes before the enemy.
 		if multiplayer.is_server() and Engine.get_physics_frames() > _bleed_start_frame:

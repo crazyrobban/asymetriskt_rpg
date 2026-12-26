@@ -1,6 +1,7 @@
 extends Control
 ## Screen-space countdown pinned to the fallen enemy.
 
+const PINK := Color("ff78b6")
 const GOLD := Color("ffce66")
 const INK := Color("151420")
 const FONT := preload("res://assets/menu/cinzel.ttf")
@@ -48,23 +49,29 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, 300, 15, Color.WHITE)
 
 
-static func flash(enemy: Node3D, message := "CRITICAL HIT!") -> void:
+static func flash(enemy: Node3D, message := "CRITICAL HIT!", color := GOLD) -> void:
 	# Parent independently so a lethal strike cannot hide the feedback.
 	var label := Label3D.new()
-	label.name = "CriticalHit" if message == "CRITICAL HIT!" else "ArmorFeedback"
+	match message:
+		"CRITICAL HIT!": label.name = "CriticalHit"
+		"TRAUMA DEATH!": label.name = "TraumaDeath"
+		_: label.name = "ArmorFeedback"
 	label.text = message
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.fixed_size = true
 	label.pixel_size = 0.0016
 	label.font_size = 36
-	label.modulate = GOLD
+	label.modulate = color
 	label.outline_modulate = INK
 	label.outline_size = 10
 	enemy.get_parent().add_child(label)
-	label.global_position = enemy.global_position + Vector3.UP * 2.05
+	# Leave space above normal hit feedback for the countdown or a simultaneous kill.
+	var death := message == "TRAUMA DEATH!"
+	label.global_position = enemy.global_position + Vector3.UP * (2.65 if death else 2.05)
+	var rise := 0.35 if enemy.trauma_active and not death else 0.85
 	var tween := label.create_tween()
-	tween.tween_property(label, "position:y", label.position.y + 0.85, 1.0)
+	tween.tween_property(label, "position:y", label.position.y + rise, 1.0)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.5).set_delay(0.5)
 	tween.parallel().tween_property(label, "outline_modulate:a", 0.0, 0.5).set_delay(0.5)
 	tween.tween_callback(label.queue_free)

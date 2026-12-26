@@ -85,6 +85,8 @@ func _input(event: InputEvent) -> void:
 			open()
 	elif key == KEY_E and not $Screen.visible:
 		get_viewport().set_input_as_handled()
+		if player.request_trauma():
+			return
 		var item := gear.nearest(player.position)
 		if not item.is_empty():
 			if gear.pickup(item, player.position):
@@ -101,7 +103,9 @@ func _process(_delta: float) -> void:
 		return
 	var item := gear.nearest(player.position)
 	var text := "[I]   Inventory"
-	if Time.get_ticks_msec() < _notice_until:
+	if player.trauma_move() >= 0:
+		text = "[E]   Trauma Attack      ·      " + text
+	elif Time.get_ticks_msec() < _notice_until:
 		text = _notice + "      ·      " + text
 	elif not item.is_empty():
 		text = "[E]   Pick up %s      ·      " % Gear.item_name(item).to_lower() + text

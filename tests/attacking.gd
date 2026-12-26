@@ -95,14 +95,14 @@ func check_punch(player: CharacterBody3D, enemy: CharacterBody3D, role: String) 
 	await click()
 	await frames(4 if role == "Rogue" else 9)
 	check(arm.rotation.x > 1.35, "Punching arm should visibly extend")
-	check(enemy.health == 80, "Rapid clicks should produce one hit")
+	check(enemy.health == 95, "Rapid clicks should produce one hit")
 	check(current_scene.get_node("HUD/Cooldown").visible, "Cooldown bar missing")
 	await frames(17 if role == "Rogue" else 12)
 	# At 27 ticks (0.45 seconds) only the Rogue can attack again.
 	mouse(true)
 	await frames(50)
 	mouse(false)
-	var expected := 60 if role == "Rogue" else 80
+	var expected := 90 if role == "Rogue" else 95
 	check(enemy.health == expected, "Wrong cooldown or repeated attack on hold")
 	check(is_zero_approx(arm.rotation.x) and player.attack.progress == 1.0, "Recovery failed")
 
@@ -120,7 +120,7 @@ func check_misses(player: CharacterBody3D, enemy: CharacterBody3D) -> void:
 	await frames(42)
 	check(enemy.health == before, "Enemy moved away before contact")
 	enemy.position = Vector3.FORWARD * 1.2
-	enemy.health = 20
+	enemy.health = 5
 	await click()
 	await frames(42)
 	check(enemy.health == 0 and not enemy.visible and enemy.get_node("Collision").disabled,
@@ -135,10 +135,11 @@ func check_live_encounter() -> void:
 	var enemy: CharacterBody3D = current_scene.raider
 	player.position = enemy.position + Vector3.BACK * 4.0
 	await frames(75)
+	enemy.health = 25
 	for i in 5:
 		await click()
 		await frames(40)
-		check(enemy.health == 100 - 20 * (i + 1), "Live encounter damage mismatch")
+		check(enemy.health == 25 - 5 * (i + 1), "Live encounter damage mismatch")
 	var remaining: int = player.health
 	await frames(140)
 	check(remaining < 100 and player.health == remaining, "Only a live raider can strike")

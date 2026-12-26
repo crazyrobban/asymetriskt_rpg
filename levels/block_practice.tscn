@@ -4,22 +4,8 @@
 [ext_resource type="Script" path="res://levels/block_practice.gd" id="2"]
 [ext_resource type="PackedScene" path="res://enemies/raider.tscn" id="3"]
 [ext_resource type="FontFile" path="res://assets/menu/cinzel.ttf" id="4"]
-
-[sub_resource type="StyleBoxFlat" id="Frame"]
-bg_color = Color(0.06, 0.035, 0.04, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.93, 0.73, 0.4, 1)
-
-[sub_resource type="StyleBoxFlat" id="Red"]
-bg_color = Color(0.63, 0.1, 0.14, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.93, 0.73, 0.4, 1)
+[ext_resource type="PackedScene" path="res://enemies/health_bar.tscn" id="5"]
+[ext_resource type="StyleBox" path="res://enemies/bar_frame.tres" id="6"]
 
 [sub_resource type="StyleBoxFlat" id="Gold"]
 bg_color = Color(0.98, 0.75, 0.34, 1)
@@ -45,15 +31,9 @@ one_shot = true
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="Health" type="ProgressBar" parent="HUD"]
+[node name="Health" parent="HUD" instance=ExtResource("5")]
 offset_left = 32.0
-offset_top = 32.0
 offset_right = 302.0
-offset_bottom = 62.0
-theme_override_styles/background = SubResource("Frame")
-theme_override_styles/fill = SubResource("Red")
-value = 100.0
-show_percentage = false
 
 [node name="HP" type="Label" parent="HUD"]
 offset_left = 32.0
@@ -65,15 +45,7 @@ text = "100 / 100"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="EnemyHealth" type="ProgressBar" parent="HUD"]
-offset_left = 978.0
-offset_top = 32.0
-offset_right = 1248.0
-offset_bottom = 62.0
-theme_override_styles/background = SubResource("Frame")
-theme_override_styles/fill = SubResource("Red")
-value = 100.0
-show_percentage = false
+[node name="EnemyHealth" parent="HUD" instance=ExtResource("5")]
 
 [node name="EnemyHP" type="Label" parent="HUD"]
 offset_left = 978.0
@@ -90,7 +62,7 @@ offset_left = 32.0
 offset_top = 65.0
 offset_right = 302.0
 offset_bottom = 71.0
-theme_override_styles/background = SubResource("Frame")
+theme_override_styles/background = ExtResource("6")
 theme_override_styles/fill = SubResource("Gold")
 max_value = 1.0
 step = 0.001

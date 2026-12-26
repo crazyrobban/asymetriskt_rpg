@@ -55,12 +55,12 @@ func run() -> void:
 	await frames(7)
 	check(enemy.opening() == 0 and enemy.health == 100, "Window did not close before contact")
 	await frames(22)
-	check(enemy.health == 40 and enemy.consumed, "Late landing did not crit")
+	check(enemy.health == 80 and enemy.consumed, "Late landing did not crit")
 	var label := current_scene.get_node_or_null("CriticalHit")
 	check(label != null and label.text == "CRITICAL HIT!", "Missing critical feedback")
 	await capture("critical")
 	enemy.receive_hit(Blade.Move.OVERHEAD, token, Vector3.ZERO)
-	check(enemy.health == 10, "Two critical hits consumed one opening")
+	check(enemy.health == 70, "Two critical hits consumed one opening")
 	await frames(65)
 	check(not is_instance_valid(label), "Critical feedback did not expire")
 
@@ -86,7 +86,7 @@ func run() -> void:
 	enemy.health = 100
 	await overhead()
 	await frames(32)
-	check(enemy.health == 70, "Overhead after expiry should deal normal damage")
+	check(enemy.health == 90, "Overhead after expiry should deal normal damage")
 	await frames(32)
 	enemy.position = Vector3.FORWARD * 6
 	var imp := preload("res://enemies/demon_imp.tscn").instantiate()
@@ -103,6 +103,7 @@ func run() -> void:
 	await overhead()
 	await frames(54)
 	check(imp.opening() > 0 and imp.health == 40, "Miss consumed Prone")
+	imp.health = 20
 	player.position.x -= 3.0
 	await frames(2)
 	await overhead()

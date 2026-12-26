@@ -7,7 +7,7 @@ const Gear := preload("res://inventory/gear.gd")
 const PUNCH := -1
 const IMPACT := 0.30
 const RECOVERED := 0.8
-const DAMAGE := 20
+const DAMAGE := 5
 const REACH := 1.5
 const CONTACT_SPEED := 5.0
 const EFFECTIVE_MASS := 2.5
@@ -121,7 +121,7 @@ func punch(player: CharacterBody3D, forward: Vector3) -> void:
 
 func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
 	# Wait for the point to accelerate out of the chamber before a thrust can hit.
-	var contact := Blade.THRUST_CONTACT if Blade.is_stab(move) else Blade.WINDUP
+	var contact := Blade.THRUST_CONTACT if Blade.is_stab(move) or move == Blade.Move.LOW_TRAUMA else Blade.WINDUP
 	if not armed or _cancelled or _hit or progress < contact or progress > Blade.FOLLOW:
 		return
 	# Trace only the striking surface through the space between frames.

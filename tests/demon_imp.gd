@@ -95,7 +95,8 @@ func run() -> void:
 	imp.take_damage(imp.health)
 	player.position = Vector3.ZERO
 	second.position = Vector3(0, 0, -1.05)
-	for expected in [20, 0]:
+	second.health = 10
+	for expected in [5, 0]:
 		Input.action_press("attack")
 		await frames(2)
 		Input.action_release("attack")
