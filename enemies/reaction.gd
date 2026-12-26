@@ -69,7 +69,8 @@ static func flash(enemy: Node3D, message := "CRITICAL HIT!", color := GOLD) -> v
 	# Leave space above normal hit feedback for the countdown or a simultaneous kill.
 	var death := message == "TRAUMA DEATH!"
 	label.global_position = enemy.global_position + Vector3.UP * (2.65 if death else 2.05)
-	var rise := 0.35 if enemy.trauma_active and not death else 0.85
+	# A previous hit can still be rising when a teammate applies Trauma.
+	var rise := 0.35 if enemy.get("helmet_on") == false and not death else 0.85
 	var tween := label.create_tween()
 	tween.tween_property(label, "position:y", label.position.y + rise, 1.0)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.5).set_delay(0.5)

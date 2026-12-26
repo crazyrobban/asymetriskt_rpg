@@ -179,6 +179,9 @@ func check_world() -> void:
 				or not lobby.get_node("%Slots").get_child(i).text.contains(character.name):
 			fail("Spawn or roster mismatch")
 			return
+	if local_id == 1 and "--capture" in OS.get_cmdline_user_args():
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://docs/screenshots/party-health.png")
 	# Each peer equips a distinct item. A local drop should remove only that garment.
 	var inventory: Node = lobby.level.inventory
 	var own: String = inventory.Gear.ITEMS.keys()[ids.find(local_id)]
@@ -364,6 +367,10 @@ func check_world() -> void:
 		inventory.board.get_node("Sword").activated.emit()
 		inventory.close()
 	await create_timer(0.55).timeout
+	if not practice._bar.is_visible_in_tree() or practice._bar.value != 100 \
+			or practice._bar.get_node("Trauma").visible or not practice._caption.text.contains("100 / 100"):
+		fail("Missing enemy health before any hits")
+		return
 	if local_id == sweeper:
 		Input.action_press("sweep")
 	for i in 90:
@@ -385,6 +392,9 @@ func check_world() -> void:
 	Input.action_release("attack")
 	Input.action_release("move_forward")
 	await create_timer(0.15).timeout
+	if not practice._bar.visible or practice._bar.value != 80:
+		fail("Enemy HP did not update before Trauma")
+		return
 	if raider.health != 80 or not raider.consumed or not practice.has_node("CriticalHit"):
 		fail("Missing teammate critical hit")
 		return
@@ -474,7 +484,12 @@ func check_world() -> void:
 			key.physical_keycode = KEY_E
 			key.pressed = true
 			root.push_input(key)
-		await create_timer(0.65).timeout
+		await create_timer(0.35).timeout
+		var effect := practice.get_node_or_null("TraumaImpact")
+		if not effect or not effect.get_node("Sparks").emitting or not effect.get_node("Sound").playing:
+			fail("Trauma feedback missing on this peer")
+			return
+		await create_timer(0.30).timeout
 		if not raider.trauma_active or raider.trauma_units != 325 or raider.health != 75 \
 				or not practice._bar.visible or not practice._bar.get_node("Trauma").visible:
 			fail("Dagger Trauma did not replicate")
@@ -515,6 +530,9 @@ func check_world() -> void:
 			fail("Guest mace did not trigger shared Trauma death")
 			return
 		await create_timer(3.0).timeout
+		if not practice._bar.visible or practice._bar.value != 100 or practice._bar.get_node("Trauma").visible:
+			fail("Respawn did not restore the clean health bar")
+			return
 		if not practice.raider.helmet_on or practice.raider.trauma_units != 0 or practice.raider.health != 100:
 			fail("Respawn retained Trauma")
 			return

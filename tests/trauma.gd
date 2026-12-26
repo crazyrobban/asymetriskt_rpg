@@ -54,10 +54,13 @@ func run() -> void:
 	raider.apply_hit(Blade.Move.TRAUMA, 0, Vector3.ZERO, Gear.ITEMS.Dagger, false)
 	raider.apply_hit(Blade.Move.TRAUMA, 0, Vector3.ZERO, Gear.ITEMS.Sword, true)
 	check(raider.health == 95 and not raider.trauma_active, "Body hit or sword applied Trauma")
+	check(not current_scene.has_node("TraumaImpact"), "Rejected strike played Trauma feedback")
+	# The falling capsule can push the player back a different distance each run.
+	player.position = Vector3.ZERO
 	player.orbit.rotation.y = PI
 	check(player.trauma_move() < 0, "E targeted behind the player")
 	player.orbit.rotation.y = 0.0
-	await frames(10)
+	await frames(65)
 	check(current_scene.inventory.get_node("Prompt").text.contains("Trauma Attack"), "Missing E prompt")
 	press_e()
 	for i in 35:
@@ -66,7 +69,15 @@ func run() -> void:
 			break
 	check(raider.health == 90 and raider.trauma_units == 325, "First hit should add 3.25")
 	check(is_equal_approx(raider.trauma_remaining, 5.0), "Wrong initial duration")
-	await frames(30)
+	var impact := current_scene.get_node_or_null("TraumaImpact")
+	check(impact != null and impact.global_position.distance_to(raider.head_center()) < 0.1,
+			"Missing Trauma feedback at the exposed head")
+	await frames(9)
+	check(impact != null and impact.get_node("Sparks").emitting, "Missing pink particles")
+	if "--capture" in OS.get_cmdline_user_args():
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://docs/screenshots/trauma-impact.png")
+	await frames(21)
 	for i in 2:
 		Input.action_press("move_forward")
 		Input.action_press("attack")
@@ -76,6 +87,8 @@ func run() -> void:
 		await frames(35)
 	check(raider.health == 60 and raider.trauma_units == 2275, "Head strikes did not build Trauma")
 	await frames(50)
+	check(not is_instance_valid(impact) and not current_scene.has_node("TraumaImpact"),
+			"Impact persisted or a normal head strike triggered Trauma feedback")
 	var bar := current_scene.get_node("HUD/EnemyHealth")
 	check(bar.get_node("Trauma").visible and bar.get_node("Threshold").text.contains("22.75"),
 			"Missing pink meter")
@@ -93,7 +106,9 @@ func run() -> void:
 		check(raider.trauma_units == 2275 and bar.get_node("Trauma").visible, "Expired meter changed")
 		check(not raider.get_node("Trauma").visible, "Timer survived expiry")
 		press_e()
-		await frames(35)
+		await frames(20)
+		check(current_scene.has_node("TraumaImpact"), "Reapplication lacked feedback")
+		await frames(15)
 		check(raider.trauma_active and raider.trauma_units == 2600, "Reapplication lost Trauma")
 		# A prone sword stab builds Trauma once. Only its direct hit contributes.
 		raider.apply_hit(Blade.Move.SWEEP, 0, Vector3.ZERO)
@@ -145,5 +160,7 @@ func check_prone_refresh() -> void:
 	await frames(160)
 	player.position = raider.position + Vector3.BACK * 1.1
 	press_e()
-	await frames(120)
+	await frames(20)
+	check(current_scene.has_node("TraumaImpact"), "Active refresh lacked feedback")
+	await frames(100)
 	check(raider.trauma_active and raider.trauma_units == 650, "Refresh did not renew the timer")

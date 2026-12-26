@@ -80,7 +80,7 @@ The raider stays unhelmeted until defeated. A new raider starts fully armored. T
 
 #### Dagger Trauma
 
-With the helmet off, face the raider at close range and press **E** when **Trauma Attack** appears. The dagger aims low against a prone raider. You still need to hit the exposed head. The strike deals 5 damage and starts a five-second **TRAUMA** countdown.
+With the helmet off, face the raider at close range and press **E** when **Trauma Attack** appears. The dagger aims low against a prone raider. You still need to hit the exposed head. The strike deals 5 damage and starts a five-second **TRAUMA** countdown. Each successful application or refresh produces a [pink ring and sparks](docs/screenshots/trauma-impact.png) at the point of impact, with a low thud that follows the SFX volume setting.
 
 During the countdown, **65% of each direct hit** from anyone in the party builds the [pink meter](docs/screenshots/trauma.png). The opening strike adds 3.25. A teammate's 12-damage mace hit brings the total to 11.05. Land another E strike to renew the five seconds. The accumulated amount stays when the timer runs out.
 
@@ -109,7 +109,7 @@ To inflict **Bleed**, land **S + left-click** while the enemy is still prone. Th
 
 [Prone stab](docs/screenshots/prone-stab.png) · [Bleed after recovery](docs/screenshots/bleeding.png) · [Prone timer](docs/screenshots/prone.png) · [Critical hit](docs/screenshots/critical.png)
 
-In co-op, walk eight metres straight ahead from spawn to find a stationary practice raider. It respawns three seconds after defeat. The host resolves reported hits for the whole party. Teammates take no damage. Use Combat Practice solo to fight moving opponents.
+In co-op, walk eight metres straight ahead from spawn to find a stationary practice raider. The [raider’s health bar](docs/screenshots/party-health.png) appears in the upper right for everyone, even before the first hit. It hides on defeat and returns at full health when the raider respawns three seconds later. The host resolves reported hits for the whole party. Teammates take no damage. Use Combat Practice solo to fight moving opponents.
 
 [All four attacks at half speed](docs/screenshots/directional.mp4) · [Fight an imp](docs/screenshots/slash.mp4) · [Sword windup](docs/screenshots/slash.png) · [Edit the sword in Blender](tools/weapons/README.md)
 
@@ -184,13 +184,13 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflection alignment and obstacles, then run the entire road across both bridges |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
-| `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows and cancelled attacks |
+| `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows, cancelled attacks and the Trauma cue |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/trauma.gd` | Dagger head contact, five-second timer, refresh, pink meter, exact threshold and Bleed deaths |
 | `godot --headless --path . --fixed-fps 60 --script tests/helmet.gd` | Mace knockoff, armored body, exposed head and weapon reach across class and height settings |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared Trauma growth, expiry, death and reset |
+| `godot --headless --path . --script tests/party.gd -- 2` | Shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
