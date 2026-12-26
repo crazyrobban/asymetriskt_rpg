@@ -127,6 +127,9 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 			elbow = 0.98 - 0.44 * through - 0.32 * drop
 			hand = Vector3(-0.86 - 0.07 * through - 0.43 * cut, lerpf(-0.34, 0.45, cut), -0.26)
 
+	if model.human.weapon_id == Gear.ITEMS.Greatsword and lateral:
+		turn *= 1.24
+		lean *= 0.8
 	if club:
 		turn *= 1.12
 		if lateral:
@@ -163,6 +166,9 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 	var off_arm := Vector3(0.25, -0.12, -0.21)
 	var off_elbow := 1.16
 	match model.human.weapon_id:
+		Gear.ITEMS.Greatsword:
+			turn = 0.19
+			bend = 0.31
 		Gear.ITEMS.Greataxe:
 			turn = -0.24
 			bend = 0.41

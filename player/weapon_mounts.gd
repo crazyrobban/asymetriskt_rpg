@@ -17,7 +17,9 @@ static func prepare(human, block: float, progress: float, move: int) -> void:
 			human.main_target = Arc.strike(axe, progress, move)
 		Gear.ITEMS.Greatsword:
 			human.spacing = 0.21
-			human.main_target = Grip.frame(Vector3(0.04, 1.14, -0.41), Vector3(0.38, 0.64, -0.73))
+			var sword := Grip.frame(Vector3(0.04, 1.14, -0.41), Vector3(0.38, 0.64, -0.73))
+			var guard := Grip.frame(Vector3(-0.15, 1.26, -0.45), Vector3(0.82, 0.58, -0.12))
+			human.main_target = Arc.strike(sword.interpolate_with(guard, block), progress, move, true)
 		Gear.ITEMS.Greataxe:
 			human.spacing = 0.38
 			var axe := Grip.frame(Vector3(0.03, 1.12, -0.4), Vector3(0.84, 0.57, -0.36), Vector3(-0.4, 0.7, -0.6))

@@ -37,6 +37,8 @@ static func attack_cooldown(weapon: int, rogue: bool) -> float:
 	match weapon:
 		Gear.ITEMS.Dagger:
 			return 0.53
+		Gear.ITEMS.Greatsword:
+			return 1.10
 		Gear.ITEMS.Greataxe:
 			return 1.20
 		Gear.ITEMS.Mace:
@@ -143,6 +145,9 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 		start_distance = 0.40
 		end_distance = 0.70
 		edge = Vector3(0.256, 0.54, 0)
+	elif weapon_id == Gear.ITEMS.Greatsword:
+		start_distance = 0.18
+		end_distance = 1.57
 	elif weapon_id == Gear.ITEMS.Greataxe:
 		start_distance = 0.69
 		end_distance = 1.216

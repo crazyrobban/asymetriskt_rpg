@@ -8,6 +8,7 @@ const KITS := {
 	G.Sword: 0.962,
 	G.Axe: 0.70,
 	G.Greataxe: 1.216,
+	G.Greatsword: 1.57,
 	G.Sword | G.Shield: 0.962,
 	G.Axe | G.Shield: 0.70,
 	G.Mace: 0.816,
