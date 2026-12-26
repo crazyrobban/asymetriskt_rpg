@@ -37,6 +37,16 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-11 | Synchronize key pickup and gate unlocking | Unclaimed | Open | 10 | Either player can collect the key. Simultaneous attempts award one key, and the gate opens for both. |
 | RPG-12 | Playtest on two computers | Unclaimed | Open | 11 | Complete the quest twice with a different player collecting the key each time. Log any bugs with reproduction steps. |
 
+## 4. Gameplay mechanics
+
+| ID | Task | Claimed by | Status | Depends on | Completion check |
+| --- | --- | --- | --- | --- | --- |
+| RPG-14 | Inventory system | Unclaimed | Open | 03 | The player can pick up items, view them in the inventory, and drop them without losing or duplicating items. |
+| RPG-15 | Movement | Unclaimed | Open | 06 | The character transitions smoothly between idle, walking, and sprinting. Animations match movement speed through turns and stops. |
+| RPG-16 | Armor wearing (Appearance and stats) | Unclaimed | Open | 14 | Equipping armor changes the character’s appearance and stats. Removing it restores both to their previous values. |
+| RPG-17 | NPCs | Unclaimed | Open | 03 | The player can approach an NPC, start a conversation, and return to normal movement when it ends. |
+| RPG-18 | Enemies | Unclaimed | Open | 03 | An enemy detects the player, gives chase, attacks within range, and stops pursuing when the player escapes. |
+
 ## Blockers and playtest notes
 
 **RPG-03** — Robert and Paul each cloned the repository and confirmed that the Godot prototype runs.
