@@ -100,7 +100,7 @@ func punch(player: CharacterBody3D, forward: Vector3) -> void:
 	# Resolve just one target at contact, not when the button was pressed.
 	var closest: CharacterBody3D
 	var distance := REACH
-	for enemy in player.get_tree().get_nodes_in_group("enemies"):
+	for enemy in player.target_lock.aim_targets():
 		var offset: Vector3 = enemy.global_position - player.global_position
 		var separation := offset.length()
 		if enemy.health <= 0 or separation > distance or absf(offset.y) > 0.85:
