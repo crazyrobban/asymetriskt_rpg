@@ -1,6 +1,6 @@
 # asymetriskt_rpg
 
-Robert and Paul are building a 3D medieval co-op RPG in Godot. Each player explores the world from an over-the-shoulder perspective.
+Robert, Paul and Linus are building a 3D medieval co-op RPG in Godot. Each player explores the world from an over-the-shoulder perspective.
 
 ## Run the prototype
 
