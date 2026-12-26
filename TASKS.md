@@ -64,7 +64,16 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-39 | Dodging | Unclaimed | Open | 06, 38 | The player can dodge in a chosen direction to evade an incoming attack. Each dodge costs stamina exactly once. With insufficient stamina, the player cannot dodge and loses no stamina. |
 | RPG-40 | Shared player model and character customization | Robert | ![Done] | 24, 36 | All three classes use one rig and class-colored underwear. Customize body, face and hair, then verify appearance after restarting and in co-op. |
 | RPG-41 | Unarmed blocking animation | Robert | ![Done] | 26, 40 | Holding block raises both arms into a guard on all three classes. Releasing it restores normal motion in solo and co-op. |
-| RPG-44 | One-handed bladed weapon animations | Robert | ![Done] | 25, 40 | The character holds the blade in one hand, slashes and returns to a ready stance. The free hand stays clear of the blade. |
+
+### Weapon attack animations
+
+Every weapon attack animation task (RPG-44 through RPG-53) requires four distinct attacks, viewed from the character’s perspective. Verify a **left-to-right swing**, a **right-to-left swing**, an **overhead attack** and a **forward stab**. Check that each attack returns to the ready stance and meets the weapon-specific requirements below.
+
+See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) for the proposed controls.
+
+| ID | Task | Claimed by | Status | Depends on | Completion check |
+| --- | --- | --- | --- | --- | --- |
+| RPG-44 | One-handed bladed weapon animations | Robert | In progress | 25, 40 | The character holds the blade in one hand, slashes and returns to a ready stance. The free hand stays clear of the blade. |
 | RPG-45 | One-handed blunt weapon animations | Unclaimed | Open | 25, 40 | The character draws the weapon back, swings through the target and recovers to a one-handed stance with a visible follow-through. |
 | RPG-46 | One-handed bladed weapon and shield animations | Unclaimed | Open | 25, 26, 40 | The blade clears the shield during a slash. Holding block raises the shield, and releasing it restores the ready stance. |
 | RPG-47 | One-handed blunt weapon and shield animations | Unclaimed | Open | 25, 26, 40 | The weapon clears the shield during the backswing and strike. The character can raise the shield to block and lower it to attack again. |
