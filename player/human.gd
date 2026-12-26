@@ -1,18 +1,19 @@
 extends Node3D
 ## Adapter between the Blender rig, the appearance schema and the motion controller.
 
+const Cloak := preload("res://player/cloak.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
 
 var _materials: Dictionary[String, StandardMaterial3D] = {}
 var _drivers: Dictionary[int, Node3D] = {}
 var equipment := 0
-var _hair := ""
+var _look: Dictionary
+var cloak: Cloak
 var _feet: Array[int] = []
 
 @onready var skeleton: Skeleton3D = $Rig/Skeleton3D
 @onready var _cape: MeshInstance3D = $Rig/Skeleton3D/Cape
-@onready var _stride := _cape.find_blend_shape_by_name("Stride")
 
 
 func _ready() -> void:
@@ -50,7 +51,9 @@ func apply(base_class: String, look: Dictionary) -> void:
 			var key := String(part.mesh.get_blend_shape_name(i)).to_lower()
 			var amount := float(female) if key == "female" else float(look.get(key, 0)) / 100.0
 			part.set_blend_shape_value(i, amount)
-	_hair = look.hair
+	if cloak:
+		cloak.free()
+	_look = look
 	wear(equipment)
 
 
@@ -62,9 +65,14 @@ func wear(mask: int) -> void:
 		if Gear.COVERED.has(item):
 			skeleton.get_node(Gear.COVERED[item]).visible = not worn
 	var hat := bool(equipment & Gear.ITEMS.Hat)
-	if _hair != "Bald":
-		skeleton.get_node(_hair).visible = not hat
-	skeleton.get_node("Tucked").visible = hat and _hair != "Bald"
+	if _look.hair != "Bald":
+		skeleton.get_node(_look.hair).visible = not hat
+	skeleton.get_node("Tucked").visible = hat and _look.hair != "Bald"
+	if _cape.visible and not cloak:
+		cloak = Cloak.new(skeleton, _look)
+		_cape.add_child(cloak)
+	elif not _cape.visible and cloak:
+		cloak.free()
 
 
 func joint(bone: String) -> Node3D:
@@ -76,9 +84,7 @@ func joint(bone: String) -> Node3D:
 	return control
 
 
-func apply_pose(stride: float) -> void:
-	if _cape.visible:
-		_cape.set_blend_shape_value(_stride, stride)
+func apply_pose() -> void:
 	for index in _drivers:
 		skeleton.set_bone_pose_rotation(index, _drivers[index].quaternion)
 

@@ -60,6 +60,8 @@ Press **I** in the test level or Combat Practice. Each character starts with a b
 
 Equipment and drop locations persist per character in `inventory.json`. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
 
+Equip the brown cape, sprint, turn sharply and stop. The cloak stays pinned at the shoulders, swings through turns and settles behind you. Each co-op client simulates the fabric locally. It has no effect on movement or combat. [Watch the clip](docs/screenshots/cloak.mp4) · [Running screenshot](docs/screenshots/cloak.png)
+
 [Inventory](docs/screenshots/inventory.png) · [Clothing fit](docs/screenshots/clothing-fit.png) · [Picking up a drop](docs/screenshots/pickup.png)
 
 ### Play together (2–4 players)
@@ -100,6 +102,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
+| `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder attachment, leg clearance, swing and settling across classes and body sizes |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Preview controls, class colors, skeletal animation, cosmetic edits and legacy saves |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |

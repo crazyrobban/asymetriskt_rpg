@@ -186,6 +186,9 @@ func check_world() -> void:
 				or not actor.model.human.skeleton.get_node(item).visible:
 			fail("On %s, missing %s for %s" % [Slots.active.name, item, session.players[id].name])
 			return
+		if (item == "Cape") != is_instance_valid(actor.model.human.cloak):
+			fail("Cloth simulation missing or assigned to the wrong player")
+			return
 	# Leave the outfit on until slower peers have also sampled the pose.
 	await create_timer(0.35).timeout
 	inventory.rows.get_node(own + "/Drop").pressed.emit()
@@ -195,7 +198,7 @@ func check_world() -> void:
 		fail("Personal drops leaked across peers")
 		return
 	for companion in lobby.companions.values():
-		if companion.model.human.equipment != 0:
+		if companion.model.human.equipment != 0 or is_instance_valid(companion.model.human.cloak):
 			fail("Dropped item is still worn by a companion")
 			return
 	# A single guest punches. Check that the host and the other guests see it.

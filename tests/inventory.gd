@@ -108,11 +108,11 @@ func check_fit() -> void:
 							var value: float = float(gender == "Female") if shape == "Female" else size / 100.0
 							check(i >= 0 and cloth.get_blend_shape_value(i) == value, item + " missing " + shape)
 				actor.animate_motion(5.0, 0.3, false, false)
-				var cape := rig.skeleton.get_node("Cape") as MeshInstance3D
-				check(cape.get_blend_shape_value(cape.find_blend_shape_by_name("Stride")) > 0.9,
-						"Cape failed to follow movement")
+				check(is_instance_valid(rig.cloak) and rig.cloak.is_visible_in_tree(),
+						"Cape fabric did not equip")
 				check(not rig.skeleton.get_node("Bun").visible, "Hair through hat")
 				rig.wear(0)
+				check(not is_instance_valid(rig.cloak), "Unequipped cape still simulating")
 				check(rig.skeleton.get_node("Bun").visible, "Hair lost when removing hat")
 				for item in Gear.COVERED:
 					check(rig.skeleton.get_node(Gear.COVERED[item]).visible, "Missing underlying body")
