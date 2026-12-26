@@ -31,7 +31,7 @@ func _ready() -> void:
 	_section("Graphics", 81)
 	_choice("display", "Display mode", 119, prefs.MODES.keys())
 	_choice("resolution", "Resolution", 167, sizes)
-	_choice("grass", "Grass effect", 215, [false, true], true)
+	_choice("grass", "Grass effect", 215, [false, true])
 	_choice("shadows", "Shadows", 263, [false, true])
 	_choice("high_quality", "Shadow quality", 311, [false, true])
 	_choice("gore", "Gore", 359, [false, true])
@@ -47,10 +47,8 @@ func _ready() -> void:
 	set_process(false)
 
 
-func _choice(key: String, caption: String, y: int, options: Array, planned := false) -> void:
+func _choice(key: String, caption: String, y: int, options: Array) -> void:
 	_label(form, caption, Rect2(38, y, 250, 40), 20)
-	if planned:
-		_label(form, "Planned", Rect2(202, y, 90, 40), 13, GOLD)
 	var field := Choice.new()
 	field.name = key
 	_place(form, field, Rect2(286, y, 306, 40))

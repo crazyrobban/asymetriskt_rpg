@@ -1,0 +1,94 @@
+extends SceneTree
+## Exercise real valley batches without writing any player settings.
+
+const Valley := preload("res://levels/world/valley.tscn")
+const Layout := preload("res://levels/world/valley_layout.gd")
+const GrassWind := preload("res://levels/world/grass.gdshader")
+const TreeWind := preload("res://levels/world/tree.gdshader")
+# The headless display uses a dummy renderer with no MultiMesh buffer readback.
+var readback := DisplayServer.get_name() != "headless"
+var failed := false
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		push_error(message)
+		failed = true
+
+
+func run() -> void:
+	var prefs := root.get_node("Preferences")
+	prefs.values.grass = false
+	var level := Valley.instantiate()
+	level.world_seed = 681
+	root.add_child(level)
+	await process_frame
+	var meadow := level.get_node("Valley/Meadow")
+	check(not meadow.visible and meadow.get_child_count() == 0, "Disabled grass built batches")
+	prefs.values.grass = true
+	prefs.applied.emit()
+	var signature := inspect_valley(level)
+	var first := meadow.get_child(0)
+	prefs.values.grass = false
+	prefs.applied.emit()
+	check(not first.is_visible_in_tree(), "Grass was not hidden")
+	for kind in ["Spruce", "Fir", "Oak", "Birch", "Wheat", "Flowers"]:
+		var node: MultiMeshInstance3D = level.get_node("Valley/" + kind)
+		check(node.is_visible_in_tree(), "Grass toggle hid " + kind)
+		if kind not in ["Wheat", "Flowers"]:
+			check(node.multimesh.mesh.surface_get_material(0).shader == TreeWind, "Static " + kind)
+	prefs.values.grass = true
+	prefs.applied.emit()
+	check(first.is_visible_in_tree() and first == meadow.get_child(0), "Grass tiles were replaced")
+	for value in [42, 91273, 681]:
+		level.generate(value)
+		var replay := inspect_valley(level)
+		check((replay == signature) == (value == 681), "Layout or wind phase not seed-dependent")
+	if not failed:
+		print("PASS: grass batches, seed replay, wind materials and grass toggle")
+		if readback:
+			print("PASS: farm edges, clear paths and rivers, and per-instance wind phases")
+	quit(1 if failed else 0)
+
+
+func inspect_valley(level: Node) -> Array:
+	var meadow := level.get_node("Valley/Meadow")
+	var plan: Layout = level.plan
+	var count := 0
+	var edges := 0
+	var field_a := plan.fields[0].grow(2.0)
+	var field_b := plan.fields[1].grow(2.0)
+	var signature := []
+	var min_phase := 1.0
+	var max_phase := 0.0
+	for tile in meadow.get_children():
+		var batch: MultiMesh = tile.multimesh
+		check(batch.use_custom_data and batch.mesh.surface_get_material(0).shader == GrassWind,
+				"Missing wind data or shader")
+		check(tile.visibility_range_end > 0 and batch.instance_count <= 4096, "Unbounded tile")
+		count += batch.instance_count
+		if not readback:
+			signature.append(batch.instance_count)
+			continue
+		var phase := batch.get_instance_custom_data(0).r
+		min_phase = minf(min_phase, phase)
+		max_phase = maxf(max_phase, phase)
+		signature.append([batch.instance_count, batch.get_instance_transform(0), phase])
+		for i in batch.instance_count:
+			var p := batch.get_instance_transform(i).origin
+			if plan.road_distance(p.x, p.z) < Layout.ROAD_HALF or plan.footpath(p.x, p.z) < 1.12 \
+					or plan.bank_distance(p.x, p.z) < 5.0 or p.y <= Layout.WATER_LEVEL or plan.is_farm(p.x, p.z):
+				check(false, "Grass on a path, river or farm at %s, seed %d" % [p, plan.seed_value])
+				return []
+			if field_a.has_point(Vector2(p.x, p.z)) or field_b.has_point(Vector2(p.x, p.z)):
+				edges += 1
+	print("Seed ", plan.seed_value, " grass tufts ", count, ", tiles ", meadow.get_child_count())
+	check(count > 50000, "Insufficient meadow coverage")
+	if readback:
+		check(edges > 100, "Missing field edge grass")
+		check(max_phase - min_phase > 0.5, "Wind phases too similar")
+	return signature
