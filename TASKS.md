@@ -46,7 +46,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-15 | Movement | Unclaimed | Open | 06 | The character transitions smoothly between idle, walking, and sprinting. Animations match movement speed through turns and stops. |
 | RPG-16 | Armor wearing (Appearance and stats) | Unclaimed | Open | 14 | Equipping armor changes the character’s appearance and stats. Removing it restores both to their previous values. |
 | RPG-17 | NPCs | Unclaimed | Open | 03 | The player can approach an NPC, start a conversation, and return to normal movement when it ends. |
-| RPG-18 | Enemies | Unclaimed | Open | 03 | An enemy detects the player, gives chase, attacks within range, and stops pursuing when the player escapes. |
+| RPG-18 | Enemies | Paul | In progress | 03 | An enemy detects the player, gives chase, attacks within range, and stops pursuing when the player escapes. |
 | RPG-19 | Lockpicking | Unclaimed | Open | 03 | The player can pick a locked door or chest. Success unlocks it, while failure leaves it locked. |
 | RPG-20 | Pickpocketing | Unclaimed | Open | 14, 17 | A successful attempt transfers the selected item from an NPC to the player exactly once. A failed attempt leaves both inventories unchanged. |
 | RPG-21 | Disarming traps | Unclaimed | Open | 03 | The player can disarm an active trap. Once disarmed, it no longer triggers when either player crosses it. |
