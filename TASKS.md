@@ -62,6 +62,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-36 | Add placeholder Rogue and Mage models | Robert | ![Done] | 24 | Warrior, Rogue and Mage are easy to tell apart from behind. Verify the selected model at rest and in motion, both locally and on other players’ screens. |
 | RPG-38 | Stamina | Unclaimed | Open | 03 | Each player has a separate stamina pool. Spending stamina reduces it without going below zero. When the player stops spending stamina, it regenerates up to its maximum. |
 | RPG-39 | Dodging | Unclaimed | Open | 06, 38 | The player can dodge in a chosen direction to evade an incoming attack. Each dodge costs stamina exactly once. With insufficient stamina, the player cannot dodge and loses no stamina. |
+| RPG-40 | Shared player model and character customization | Robert | In progress | 24, 36 | All three classes use one rig and class-colored underwear. Customize body, face and hair, then verify appearance after restarting and in co-op. |
 
 ## 5. Game systems
 
