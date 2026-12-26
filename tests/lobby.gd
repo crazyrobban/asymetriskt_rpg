@@ -61,7 +61,7 @@ func test_host() -> void:
 		return
 	while session.state != Session.State.READY:
 		await process_frame
-	if session.guest_name != "Paul" or lobby.get_node("%Action").disabled:
+	if "Paul" not in session.players.values() or lobby.get_node("%Action").disabled:
 		fail("Guest missing or start disabled")
 		return
 	await create_timer(0.35).timeout
@@ -69,7 +69,7 @@ func test_host() -> void:
 	await check_world(true)
 	while session.state == Session.State.PLAYING:
 		await process_frame
-	if session.state != Session.State.WAITING or lobby.level or session.guest_name != "":
+	if session.state != Session.State.WAITING or lobby.level or session.players.size() != 1:
 		fail("Guest departure should return host to waiting lobby")
 		return
 	# The host can welcome another guest, then end the session from the lobby.
@@ -106,7 +106,7 @@ func test_guest(invite: String) -> void:
 	while session.state == Session.State.CONNECTING:
 		await process_frame
 	session.launch()
-	if session.state != Session.State.READY or session.host_name != "Robert" or lobby.level:
+	if session.state != Session.State.READY or session.players.get(1) != "Robert" or lobby.level:
 		fail("Guest should be connected and unable to start")
 		return
 	await session.started
@@ -144,7 +144,7 @@ func check_world(is_host: bool) -> void:
 	await create_timer(0.7).timeout
 	Input.action_release("move_forward")
 	await create_timer(0.4).timeout
-	var host_pos: Vector3 = player.position if is_host else lobby.remote.position
-	var guest_pos: Vector3 = lobby.remote.position if is_host else player.position
+	var host_pos: Vector3 = player.position if is_host else lobby.companions.values()[0].position
+	var guest_pos: Vector3 = lobby.companions.values()[0].position if is_host else player.position
 	if host_pos.z > -1 or guest_pos.x < 1.9 or absf(guest_pos.z) > 0.1 or absf(host_pos.x + 0.9) > 0.1:
 		fail("Unexpected host/guest positions %s %s" % [host_pos, guest_pos])

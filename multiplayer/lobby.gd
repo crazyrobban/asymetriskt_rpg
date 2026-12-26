@@ -2,6 +2,11 @@ extends Node
 
 const Slots := preload("res://characters/slots.gd")
 const Session := preload("res://multiplayer/session.gd")
+const Companion := preload("res://multiplayer/companion.gd")
+const SPAWNS := [
+	Vector3(-0.9, 0, 0), Vector3(0.9, 0, 0),
+	Vector3(-2.85, 0, -1.7), Vector3(2.85, 0, -1.7),
+]
 const LEVEL := preload("res://levels/test_level.tscn")
 const GOLD := Color("f1c984")
 const IVORY := Color("f7edda")
@@ -9,11 +14,7 @@ const INK := Color("101b25")
 
 @onready var session: Session = $Session
 var level: Node3D
-var remote: Node3D
-var _model: Node3D
-var _target: Vector3
-var _heading := 0.0
-var _speed := 0.0
+var companions: Dictionary[int, Companion] = {}
 var _send_interval := 0.0
 
 
@@ -44,7 +45,7 @@ func _set_mode(joining: bool) -> void:
 	if joining:
 		%Status.text = "Ask the host to copy their invite and send it to you."
 	elif %Automatic.button_pressed:
-		%Status.text = "Opens one UDP port on a compatible router while you host. Only share your invite with a friend."
+		%Status.text = "Opens one UDP port on a compatible router while you host. Share your invite privately with up to three guests."
 	else:
 		%Status.text = "Play on the same local network without opening a router port."
 
@@ -66,6 +67,10 @@ func _submit() -> void:
 
 func _refresh() -> void:
 	if session.state == Session.State.PLAYING:
+		for id in companions.keys():
+			if not session.players.has(id):
+				companions[id].queue_free()
+				companions.erase(id)
 		return
 	_clear_level()
 	%Setup.hide()
@@ -76,20 +81,21 @@ func _refresh() -> void:
 		%Status.text = "Connecting to the host…"
 		%Back.grab_focus()
 		return
-	%HostSlot.text = "   ◆    Host     ·     " + session.host_name
+	_show_roster()
 	var waiting := session.state == Session.State.WAITING
-	%GuestSlot.text = "   ◇    Waiting for a companion…" if waiting else "   ◆    Guest    ·     " + session.guest_name
-	%GuestSlot.modulate = Color("99aab9") if waiting else IVORY
-	%Sharing.visible = session.hosting and not session.discovering
+	var full := session.players.size() == Session.MAX_PLAYERS
+	%Sharing.visible = session.hosting and not session.discovering and not full
 	if session.hosting:
-		%Address.clear()
-		for ip in session.addresses:
-			var kind := "Local" if ip != "127.0.0.1" else "This PC"
-			if ip == session.public_address:
-				kind = "Internet"
-			%Address.add_item("%s   ·   %s" % [kind, ip])
+		# Keep the selected LAN interface when another guest joins.
+		if %Address.item_count != session.addresses.size():
+			%Address.clear()
+			for ip in session.addresses:
+				var kind := "Local" if ip != "127.0.0.1" else "This PC"
+				if ip == session.public_address:
+					kind = "Internet"
+				%Address.add_item("%s   ·   %s" % [kind, ip])
 		%Copy.text = "Copy invite"
-		%Status.text = session.network_status
+		%Status.text = "Party full. Everyone is ready to enter the test level." if full else session.network_status
 		%Action.disabled = waiting
 		%Action.text = "Start test level"
 		if waiting and session.discovering:
@@ -99,8 +105,24 @@ func _refresh() -> void:
 		else:
 			%Action.grab_focus()
 	else:
-		%Status.text = "You’re connected. The host can now start the test level for both players."
+		%Status.text = "You’re connected. Waiting for the host to start the test level."
 		%Back.grab_focus()
+
+
+func _show_roster() -> void:
+	var ids := session.players.keys()
+	%PartyCount.text = "Party   ·   %d / %d" % [ids.size(), Session.MAX_PLAYERS]
+	for index in Session.MAX_PLAYERS:
+		var slot: Label = %Slots.get_child(index)
+		if index >= ids.size():
+			slot.text = "   ◇    Open seat"
+			slot.modulate = Color("99aab9")
+			continue
+		var id: int = ids[index]
+		var role := "Host" if id == 1 else "Guest"
+		var you := "  (you)" if id == multiplayer.get_unique_id() else ""
+		slot.text = "   ◆    %s    ·    %s%s" % [role, session.players[id], you]
+		slot.modulate = GOLD if id == 1 else IVORY
 
 
 func _copy() -> void:
@@ -117,6 +139,7 @@ func _back() -> void:
 
 func _reset(reason: String) -> void:
 	_clear_level()
+	%Address.clear()
 	%Setup.show()
 	%Party.hide()
 	%Back.text = "Back to menu"
@@ -137,41 +160,32 @@ func _unhandled_input(event: InputEvent) -> void:
 func _start() -> void:
 	$Screen.hide()
 	level = LEVEL.instantiate()
-	var offset := Vector3(-0.9 if session.hosting else 0.9, 0, 0)
-	level.get_node("Player").position = offset
+	var ids := session.players.keys()
+	var local_id := multiplayer.get_unique_id()
+	level.get_node("Player").position = SPAWNS[ids.find(local_id)]
 	add_child(level)
-	# Only the local knight owns a controller, collision body and camera.
-	remote = Node3D.new()
-	_model = preload("res://player/knight.glb").instantiate()
-	_model.set_script(preload("res://player/knight.gd"))
-	remote.add_child(_model)
-	remote.name = "Companion"
-	_target = -offset
-	remote.position = _target
-	_heading = 0.0
-	_speed = 0.0
-	level.add_child(remote)
-	var tag := Label3D.new()
-	tag.text = session.guest_name if session.hosting else session.host_name
-	tag.position.y = 2.12
-	tag.font_size = 34
-	tag.modulate = IVORY
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	remote.add_child(tag)
+	for index in ids.size():
+		var id: int = ids[index]
+		if id == local_id:
+			continue
+		var companion := Companion.new(session.players[id], SPAWNS[index])
+		companion.name = "Companion_%d" % id
+		companions[id] = companion
+		level.add_child(companion)
 
 
 func _clear_level() -> void:
 	if level:
+		companions.clear()
 		level.queue_free()
 		level = null
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		$Screen.show()
 
 
-func _update_target(position: Vector3, heading: float, speed: float) -> void:
-	_target = position
-	_heading = heading
-	_speed = speed
+func _update_target(id: int, position: Vector3, heading: float, speed: float) -> void:
+	if companions.has(id):
+		companions[id].update_target(position, heading, speed)
 
 
 func _physics_process(delta: float) -> void:
@@ -183,13 +197,6 @@ func _physics_process(delta: float) -> void:
 		var player: CharacterBody3D = level.player
 		var v := player.get_real_velocity()
 		session.send_pose(player.position, player.get_node("Knight").rotation.y, Vector2(v.x, v.z).length())
-	var blend := 1.0 - exp(-18.0 * delta)
-	if remote.position.distance_squared_to(_target) > 16.0:
-		remote.position = _target
-	else:
-		remote.position = remote.position.lerp(_target, blend)
-	remote.rotation.y = lerp_angle(remote.rotation.y, _heading, blend)
-	_model.animate_stride(_speed, delta)
 
 
 func _box(fill: Color, edge: Color, border := 1) -> StyleBoxFlat:
@@ -225,10 +232,15 @@ func _style_screen() -> void:
 	$Screen.theme = theme
 	for button in [%Host, %Join, %Automatic, %Copy, %Action, %Back, %Address]:
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	for slot in [%HostSlot, %GuestSlot]:
+	var row := _box(Color("0b1621d9"), Color("756752"))
+	row.set_content_margin_all(5)
+	for index in Session.MAX_PLAYERS:
+		var slot := Label.new()
+		slot.custom_minimum_size.y = 37
+		slot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		slot.clip_text = true
-		slot.add_theme_stylebox_override("normal", field)
-	%HostSlot.modulate = GOLD
+		slot.add_theme_stylebox_override("normal", row)
+		%Slots.add_child(slot)
 	%Status.modulate = Color("c9d6e5")
 	%Action.add_theme_stylebox_override("normal", _box(Color("e5ba77"), GOLD))
 	%Action.add_theme_stylebox_override("hover", _box(GOLD, IVORY))
