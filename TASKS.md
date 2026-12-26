@@ -109,6 +109,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-74 | Randomized weather system | Unclaimed | Open | 03 | Weather changes at random intervals with gradual transitions between clear skies, clouds and rain. Verify that co-op players see the same weather and transitions. |
 | RPG-76 | Gameplay mouse capture | Robert | In progress | 37, 14 | Keep the cursor captured for camera movement after switching windows. Release it for inventory and menus and restore it when play resumes. Check editor play on KDE Wayland. |
 | RPG-77 | Trauma feedback and multiplayer enemy health | Paul | In progress | 75 | A successful Trauma strike plays a sound and pink burst on both peers. Show raider HP from spawn through combat and after respawn. |
+| RPG-78 | Footstep sounds by surface | Unclaimed | Open | 06 | Walk from grass onto dirt, wood and stone. Each footfall should match the surface underfoot and the pace of walking, sprinting or sneaking. Check that footsteps stop while standing still or airborne and that nearby co-op players hear them too. |
 
 ## 6. Assets
 
