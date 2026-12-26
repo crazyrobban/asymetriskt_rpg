@@ -30,9 +30,13 @@ Choose **Combat Practice** from the main menu to fight a raider with your select
 
 Face the raider within 1.5 metres, release block and left-click. Each punch deals 20 HP on contact. The gold bar below your health refills in 0.40 seconds for Rogues and 0.65 seconds for Warriors and Mages. Click again after it fills. Misses also use the cooldown.
 
-Punches animate in the solo and co-op test levels. The raider is exclusive to Combat Practice, and punches cannot hurt teammates.
+Punches animate in the solo and co-op test levels. Punches cannot hurt teammates. Both enemies appear only in Combat Practice.
 
-[Practice preview](docs/screenshots/raider.png) · [Warrior punch](docs/screenshots/punch.png)
+A Demon Imp spawns near you every 30 seconds of active play, even if the raider is defeated or another imp is still alive. The upper right shows the nearest enemy’s health and the countdown. Each imp has 40 HP and deals 5 damage per unblocked hit. A punch makes the imp flinch, but its hatchet swing continues. Block as the hatchet comes down or step out of reach, then counter with two punches.
+
+A killing punch knocks the imp backwards and it drops its hatchet. The body and weapon stay where they land until you reset or leave Combat Practice. The hatchet is scenery and cannot be picked up.
+
+[Imp encounter](docs/screenshots/imp-combat.mp4) · [Fallen imp and hatchet](docs/screenshots/imp-defeat.png) · [Blender source and export instructions](tools/imp/README.md) · [Practice preview](docs/screenshots/raider.png) · [Warrior punch](docs/screenshots/punch.png)
 
 ### Create or select a character
 
@@ -93,6 +97,8 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
+| `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
+| `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Preview controls, class colors, skeletal animation, cosmetic edits and legacy saves |

@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Spark"]
+shading_mode = 0
+albedo_color = Color(1, 0.78, 0.31, 1)
+
+[sub_resource type="BoxMesh" id="Fleck"]
+material = SubResource("Spark")
+size = Vector3(0.017, 0.095, 0.017)
+
+[node name="Impact" type="CPUParticles3D"]
+emitting = false
+amount = 13
+lifetime = 0.18
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Fleck")
+particle_flag_align_y = true
+direction = Vector3(0, 1, 0)
+spread = 180.0
+gravity = Vector3(0, -6, 0)
+initial_velocity_min = 1.7
+initial_velocity_max = 3.6
+scale_amount_min = 0.5
