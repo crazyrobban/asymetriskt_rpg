@@ -1,11 +1,13 @@
 extends Node3D
 ## Visual replica only. Each machine has a single controllable Player and camera.
 
+const Dodge := preload("res://player/dodge.gd")
 const Melee := preload("res://player/melee.gd")
 const ClassModel := preload("res://player/class_model.gd")
 
 var model: ClassModel
 var attack: Melee
+var dodge := Dodge.new()
 var _tag := Label3D.new()
 var _tag_height: float
 var _target: Vector3
@@ -41,7 +43,13 @@ func start_attack(weapon_id: int, move: int, origin: Vector3) -> void:
 
 
 func update_target(destination: Vector3, heading: float, speed: float,
-		in_jump: bool, in_sneak: bool, blocking: bool, equipment: int) -> void:
+		in_jump: bool, in_sneak: bool, blocking: bool, equipment: int,
+		dodge_move: int, dodge_phase: float) -> void:
+	dodge.move = dodge_move
+	dodge.phase = dodge_phase
+	if absi(dodge_move) == Dodge.Kind.BLINK and dodge_phase >= Dodge.BLINK_AT and position != destination:
+		position = destination
+		reset_physics_interpolation()
 	if attack.locks_movement():
 		destination.x = position.x
 		destination.z = position.z
@@ -65,8 +73,9 @@ func _physics_process(delta: float) -> void:
 		position = _target
 	else:
 		position = position.lerp(_target, blend)
-	rotation.y = lerp_angle(rotation.y, _heading, blend)
+	rotation.y = _heading if dodge.active else lerp_angle(rotation.y, _heading, blend)
 	attack.advance(delta)
 	model.animate_motion(_speed, delta, jumping, sneaking,
-			attack.pose_progress(model.human.weapon.visible), is_blocking, attack.move, motion)
+			attack.pose_progress(model.human.weapon.visible), is_blocking, attack.move, motion, dodge)
+	dodge.advance_pose(delta)
 	_tag.position.y = _tag_height - 0.38 * model.crouch

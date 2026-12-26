@@ -44,6 +44,13 @@ static func read(index: int) -> Dictionary:
 			data.data if saved and data.parse(saved.get_as_text()) == OK else {})
 	look.make_read_only()
 	character.appearance = look
+	# Progress is independent of the immutable name/class and editable appearance.
+	if record.base_class == "Mage":
+		var perks := FileAccess.open(folder.path_join("perks.json"), FileAccess.READ)
+		var progress := JSON.new()
+		if perks and progress.parse(perks.get_as_text()) == OK and progress.data is Dictionary:
+			var unlocked = progress.data.get("unlocked")
+			character.teleport_dodge = unlocked is Array and "teleport_dodge" in unlocked
 	character.make_read_only()
 	return character
 

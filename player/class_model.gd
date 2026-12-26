@@ -1,5 +1,7 @@
 extends Node3D
 
+const Dodge := preload("res://player/dodge.gd")
+const DodgePose := preload("res://player/dodge_pose.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const Appearance := preload("res://characters/appearance.gd")
@@ -31,6 +33,7 @@ var _guard := 0.0
 var _planted := false
 var _jump := 0.0
 var _air_time := 0.0
+var _blink_stage := 0
 
 
 func _init(role: String, options := {}, raider := false) -> void:
@@ -58,7 +61,11 @@ func _joint(bone: String) -> Node3D:
 
 func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		attack_progress := 1.0, blocking := false, move := Blade.Move.LEFT,
-		motion := Vector3.ZERO) -> void:
+		motion := Vector3.ZERO, dodge: Dodge = null) -> void:
+	var dodging := dodge != null and dodge.active
+	if dodging:
+		speed = 0.0
+		gait = 0.0
 	gait = move_toward(gait, clampf(speed / 5.0, 0.0, 1.0), delta * 6.0)
 	crouch = move_toward(crouch, 1.0 if sneaking else 0.0, delta * 5.0)
 	var cadence := lerpf(7.0 + speed * 1.25, 6.0, crouch)
@@ -99,14 +106,29 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		right_hand.rotation = Vector3.ZERO
 		if human.weapon.visible:
 			brace = maxf(brace, Blade.pose(self, attack_progress, swing, _guard, move))
+		rig.rotation.z = 0
+		rig.position.x = 0
+		torso.rotation.z = 0
+		rig.visible = true
+		var stage := 0
+		if dodging:
+			DodgePose.apply(self, dodge)
+			if absi(dodge.move) == Dodge.Kind.BLINK:
+				stage = 1 if dodge.phase < Dodge.BLINK_AT else 2
+				if stage != _blink_stage:
+					DodgePose.flash(self)
+		_blink_stage = stage
 		human.apply_pose()
-		var plant := maxf(crouch, brace)
+		var plant := 0.0 if dodging else maxf(crouch, brace)
 		if plant > 0.0 or _planted:
 			var drop := human.plant_feet(plant)
 			position.y = lerpf(position.y, drop, plant)
 		_planted = plant > 0.0
 		if human.cloak:
-			human.cloak.advance(delta, speed, (0.04 - position.y) / human.scale.y)
+			if dodging and absi(dodge.move) == Dodge.Kind.ROLL:
+				human.cloak.reset()
+			else:
+				human.cloak.advance(delta, speed, (0.04 - position.y) / human.scale.y)
 
 
 func _animate_guard(blocking: bool, attack_progress: float, delta: float) -> float:

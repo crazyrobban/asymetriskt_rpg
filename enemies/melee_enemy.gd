@@ -272,6 +272,8 @@ func _physics_process(delta: float) -> void:
 				# Check reach and facing at impact so stepping away can dodge a blow.
 				if distance > reach or -basis.z.dot(offset.normalized()) < 0.5:
 					strike.emit("Miss")
+				elif target.dodge.evading:
+					strike.emit("Dodged")
 				else:
 					target.take_damage(damage)
 					strike.emit("Blocked" if target.is_blocking else "-%d HP" % damage)

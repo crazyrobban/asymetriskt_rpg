@@ -4,12 +4,17 @@ signal attack_started(weapon_id: int, move: int, origin: Vector3)
 
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
+const Stamina := preload("res://player/stamina.gd")
+const Dodge := preload("res://player/dodge.gd")
 const Slots := preload("res://characters/slots.gd")
 const ClassModel := preload("res://player/class_model.gd")
 
 var character := Slots.active
 var model: ClassModel
 var attack: Melee
+var stamina := Stamina.new()
+var dodge := Dodge.new()
+var _dodge_kind: Dodge.Kind
 var jumping := false
 var sneaking := false
 var _sneak_enabled := false
@@ -20,7 +25,7 @@ var _takeoff_y := 0.0
 var health := 100
 var is_blocking: bool:
 	get:
-		return _controls_enabled and Input.is_action_pressed("block") and attack.progress >= Melee.RECOVERED
+		return _controls_enabled and not dodge.active and Input.is_action_pressed("block") and attack.progress >= Melee.RECOVERED
 
 @export var walk_speed := 3.4
 @export var sneak_speed := 1.65
@@ -38,15 +43,18 @@ var is_blocking: bool:
 func set_controls_enabled(enabled: bool) -> void:
 	_controls_enabled = enabled
 	if not enabled:
+		dodge.clear_taps()
 		shield.hide()
 
 
 func take_damage(amount: int) -> void:
-	if amount > 0 and not is_blocking:
+	if amount > 0 and not is_blocking and not dodge.evading:
 		health = maxi(0, health - amount)
 
 
 func _process(_delta: float) -> void:
+	$Stamina.visible = stamina.current < Stamina.MAXIMUM and _controls_enabled
+	$Stamina.value = stamina.current
 	shield.visible = is_blocking
 	if shield.visible:
 		var feet := get_viewport().get_camera_3d().unproject_position(global_position)
@@ -58,6 +66,8 @@ func _ready() -> void:
 	add_to_group("local_player")
 	# Running the test scene directly in the editor bypasses character selection.
 	var base_class: String = character.get("base_class", "Warrior")
+	_dodge_kind = Dodge.kind_for(base_class, character.get("teleport_dodge", false))
+	get_window().focus_exited.connect(dodge.clear_taps)
 	attack = Melee.new(base_class, self)
 	model = ClassModel.new(base_class, character.get("appearance", {}))
 	add_child(model)
@@ -65,14 +75,20 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _controls_enabled and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if not _controls_enabled:
+		return
+	if event.is_action_pressed("move_left"):
+		dodge.tap(-1)
+	elif event.is_action_pressed("move_right"):
+		dodge.tap(1)
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		orbit.rotate_y(-event.screen_relative.x * sensitivity)
 		shoulder.rotation.x = clampf(shoulder.rotation.x - event.screen_relative.y * sensitivity,
 			deg_to_rad(-60), deg_to_rad(20))
 
 
 func trauma_move() -> int:
-	if not _controls_enabled or health <= 0 or not model.human.dagger.visible or is_blocking:
+	if dodge.active or not _controls_enabled or health <= 0 or not model.human.dagger.visible or is_blocking:
 		return -1
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy.health <= 0 or enemy.get("helmet_on") != false:
@@ -92,7 +108,10 @@ func request_trauma() -> bool:
 
 
 func _physics_process(delta: float) -> void:
-	if _controls_enabled and Input.is_action_just_pressed("sneak"):
+	stamina.advance(delta)
+	var ready := _controls_enabled and is_on_floor() and health > 0 and not is_blocking and attack.progress >= 1.0
+	var slide := dodge.advance(delta, ready, _dodge_kind, orbit.rotation.y, stamina)
+	if not dodge.active and _controls_enabled and Input.is_action_just_pressed("sneak"):
 		_sneak_enabled = not _sneak_enabled
 	var weapon := model.human.weapon
 	var previous := weapon.global_transform
@@ -103,7 +122,7 @@ func _physics_process(delta: float) -> void:
 	var sweep := weapon.visible and Input.is_action_just_pressed("sweep")
 	var trauma := trauma_move() if _trauma_requested else -1
 	_trauma_requested = false
-	if _controls_enabled and (trauma >= 0 or sweep or Input.is_action_just_pressed("attack")) \
+	if not dodge.active and _controls_enabled and (trauma >= 0 or sweep or Input.is_action_just_pressed("attack")) \
 			and attack.progress >= 1.0 and not is_blocking and health > 0:
 		_strike_heading = orbit.rotation.y
 		var move := Blade.Move.SWEEP if sweep else Blade.select_move(axis)
@@ -125,28 +144,38 @@ func _physics_process(delta: float) -> void:
 		speed = sneak_speed
 	# Stop immediately, even at full sprint. Gravity still applies in midair.
 	var horizontal := Vector3.ZERO
-	if not striking:
+	if dodge.active:
+		# A blink crosses its full distance in one swept movement, so walls still stop it.
+		horizontal = slide / delta
+	elif not striking:
 		horizontal = Vector3(velocity.x, 0, velocity.z).move_toward(
 			direction * speed, acceleration * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if not is_on_floor():
 		velocity += get_gravity() * delta
-	elif not striking and _controls_enabled and character.get("base_class") == "Rogue" \
+	elif not dodge.active and not striking and _controls_enabled and character.get("base_class") == "Rogue" \
 			and Input.is_action_just_pressed("jump"):
 		_takeoff_y = position.y
 		jumping = true
 		velocity.y = jump_speed
 	move_and_slide()
+	if dodge.active:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if absi(dodge.move) == Dodge.Kind.BLINK and not slide.is_zero_approx():
+			reset_physics_interpolation()
 	if is_on_floor():
 		jumping = false
 	# Keep the toggle through jumps, but only grant stealth on the ground.
-	sneaking = _sneak_enabled and is_on_floor()
+	sneaking = not dodge.active and _sneak_enabled and is_on_floor()
 	$SneakIndicator.visible = sneaking
 	# Let the Rogue rise in frame instead of locking the camera to the jump.
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0
 
-	if weapon.visible or not direction.is_zero_approx():
+	if dodge.active:
+		model.rotation.y = dodge.heading
+	elif weapon.visible or not direction.is_zero_approx():
 		var heading := atan2(-direction.x, -direction.z)
 		if weapon.visible:
 			heading = _strike_heading if striking else orbit.rotation.y
@@ -157,7 +186,7 @@ func _physics_process(delta: float) -> void:
 		attack.punch(self, -model.global_basis.z)
 	var motion := get_real_velocity()
 	model.animate_motion(Vector2(motion.x, motion.z).length(), delta, jumping, sneaking,
-			attack.pose_progress(weapon.visible), is_blocking, attack.move, motion)
+			attack.pose_progress(weapon.visible), is_blocking, attack.move, motion, dodge)
 	if weapon.visible:
 		attack.strike_with_weapon(self, previous, weapon.global_transform, delta)
 	orbit.position.y = _orbit_height - lift * 0.55 - 0.18 * model.crouch

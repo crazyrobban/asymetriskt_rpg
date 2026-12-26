@@ -11,6 +11,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Explore Valley** fo
 | Mouse or arrow keys and Enter | Navigate the menu |
 | W A S D | Move relative to the camera |
 | Shift | Hold to sprint while standing |
+| Double-tap A or D | Dodge left or right relative to the camera |
 | I | Open or close the inventory |
 | E | Use [Trauma Attack](#dagger-trauma) when prompted, otherwise pick up the nearest personal item within two metres |
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
@@ -24,6 +25,21 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Explore Valley** fo
 Sneaking lowers your stance and slows your steps. The **Sneaking** indicator stays visible until you toggle it off or leave the ground. A Rogue who jumps while sneaking resumes sneaking on landing. Other players see both poses in co-op.
 
 **Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. Quitting as the host ends the session for everyone.
+
+### Dodging
+
+Tap **A** or **D** twice within 0.26 seconds while grounded. Aim with the camera before the second tap. Attacking, blocking and jumping prevent a dodge. During the middle of the move, incoming strikes miss.
+
+| Class | Dodge | Distance |
+| --- | --- | --- |
+| Warrior | Short sideways hop | 1.65 m |
+| Rogue | Combat roll | 3.1 m |
+| Mage | Sidestep | 1.9 m |
+| Mage with [Teleport Dodge](PERKS.md#mage) | Blink until the first obstacle | Up to 3.7 m |
+
+Each dodge spends 30 of your 100 stamina. The green bar appears when you spend stamina and hides when full. Recovery starts after one second at 20 per second. Below 30, the second tap leaves stamina untouched.
+
+[Watch all four dodges](docs/screenshots/dodges.mp4) · [Compare the poses](docs/screenshots/dodges.jpg)
 
 ### Settings
 
@@ -183,6 +199,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflection alignment and obstacles, then run the entire road across both bridges |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
+| `godot --headless --path . --fixed-fps 60 --script tests/dodge.gd` | Double taps, stamina, class poses, saved Mage perk, collision and evasion |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows and cancelled attacks |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
@@ -202,7 +219,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Preview controls, class colors, skeletal animation, cosmetic edits and legacy saves |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |
-| `godot --headless --path . --script tests/party.gd -- 3` | Three players, replicated outfits, directional attacks and movement locks, separate cameras, movement and a guest leaving mid-game |
+| `godot --headless --path . --script tests/party.gd -- 3` | Three players, replicated outfits, class dodges, directional attacks and movement locks, separate cameras, movement and a guest leaving mid-game |
 | `godot --headless --path . --script tests/party.gd` | Four players, the same gameplay checks, and refusal of a fifth connection |
 
 To try a mechanic directly as a Warrior, open `levels/test_level.tscn` and press **F6**. Models load at runtime. Use **F5** and select a character to try another class. The reusable controller and camera are in `player/player.tscn`.
