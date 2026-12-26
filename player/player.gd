@@ -1,6 +1,6 @@
 extends CharacterBody3D
 
-signal attack_started(armed: bool, move: int)
+signal attack_started(armed: bool, move: int, origin: Vector3)
 
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
@@ -82,26 +82,24 @@ func _physics_process(delta: float) -> void:
 			and attack.progress >= 1.0 and not is_blocking and health > 0:
 		_strike_heading = orbit.rotation.y
 		attack.start(sword.visible, Blade.select_move(axis))
-		attack_started.emit(attack.armed, attack.move)
+		attack_started.emit(attack.armed, attack.move, position)
 
-	# Keep the blade aimed through contact, even if the player changes direction.
-	var striking := sword.visible and attack.pose_progress(true) < Melee.RECOVERED
+	var striking := attack.locks_movement()
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)
 	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
 	if _sneak_enabled:
 		speed = sneak_speed
-	var rate := acceleration
-	if striking:
-		# Short combat steps keep a retreating thrust within reach.
-		speed = minf(speed, 0.85)
-		rate *= 2.0
-	var horizontal := Vector3(velocity.x, 0, velocity.z).move_toward(
-		direction * speed, rate * delta)
+	# Stop immediately, even at full sprint. Gravity still applies in midair.
+	var horizontal := Vector3.ZERO
+	if not striking:
+		horizontal = Vector3(velocity.x, 0, velocity.z).move_toward(
+			direction * speed, acceleration * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if not is_on_floor():
 		velocity += get_gravity() * delta
-	elif _controls_enabled and character.get("base_class") == "Rogue" and Input.is_action_just_pressed("jump"):
+	elif not striking and _controls_enabled and character.get("base_class") == "Rogue" \
+			and Input.is_action_just_pressed("jump"):
 		_takeoff_y = position.y
 		jumping = true
 		velocity.y = jump_speed

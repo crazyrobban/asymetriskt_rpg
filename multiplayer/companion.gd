@@ -31,8 +31,21 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	add_child(_tag)
 
 
+func start_attack(armed: bool, move: int, origin: Vector3) -> void:
+	attack.start(armed, move)
+	if armed:
+		# Stop at the sender's position instead of easing through the windup.
+		position = origin
+		_target = origin
+		_speed = 0.0
+
+
 func update_target(destination: Vector3, heading: float, speed: float,
 		in_jump: bool, in_sneak: bool, blocking: bool, equipment: int) -> void:
+	if attack.locks_movement():
+		destination.x = position.x
+		destination.z = position.z
+		speed = 0.0
 	_target = destination
 	_heading = heading
 	_speed = speed
@@ -41,6 +54,8 @@ func update_target(destination: Vector3, heading: float, speed: float,
 	is_blocking = blocking
 	if equipment != model.human.equipment:
 		model.human.wear(equipment)
+		if model.human.sword.visible != attack.armed:
+			attack.cancel()
 
 
 func _physics_process(delta: float) -> void:

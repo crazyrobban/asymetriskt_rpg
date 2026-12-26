@@ -106,7 +106,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, outfits, punches, four sword attacks, jumps, sneaking, synchronized motion, independent cameras and partial departure" % count)
+	print("PASS: %d players, outfits, punches, four sword attacks with movement lock, jumps, sneaking, synchronized motion, independent cameras and partial departure" % count)
 	quit()
 
 
@@ -237,6 +237,14 @@ func check_world() -> void:
 		"move_right": Blade.Move.RIGHT, "move_left": Blade.Move.LEFT,
 		"move_forward": Blade.Move.OVERHEAD, "move_back": Blade.Move.STAB,
 	}
+	# Start the first swing at a sprint. Replicas must stop interpolating too.
+	if local_id == attacker:
+		Input.action_press("sprint")
+		Input.action_press("move_forward")
+	await create_timer(0.35).timeout
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	var swordsman: Node3D = player if local_id == attacker else lobby.companions[attacker]
 	for key in strokes:
 		if local_id == attacker:
 			Input.action_press(key)
@@ -252,7 +260,24 @@ func check_world() -> void:
 					or (id == attacker and actor.model.right_hand.rotation.x > -0.55) or player.health != 100:
 				fail("Sword equipment or animation mismatch for " + key)
 				return
-		await create_timer(0.80).timeout
+		var stop := swordsman.position
+		if local_id == attacker:
+			Input.action_press("move_back" if key != "move_back" else "move_right")
+		await create_timer(0.33).timeout
+		Input.action_release("move_back")
+		if not swordsman.position.is_equal_approx(stop) or swordsman.attack.move != strokes[key]:
+			fail("Sword movement or direction changed during " + key)
+			return
+		# Only the final stab keeps a new direction held through recovery.
+		await create_timer(0.55).timeout
+		Input.action_release("move_right")
+		if key == "move_back":
+			if swordsman.position.x <= stop.x or not is_equal_approx(swordsman.position.z, stop.z):
+				fail("Held direction did not resume after the stab")
+				return
+		elif not swordsman.position.is_equal_approx(stop):
+			fail("Released movement resumed after " + key)
+			return
 	if local_id == attacker:
 		inventory.open()
 		inventory.rows.get_node("Sword/Equip").pressed.emit()
@@ -285,6 +310,8 @@ func check_world() -> void:
 			if actor.sneaking != enabled or (actor.model.position.y < -0.2) != enabled:
 				fail("Sneak pose mismatch for %s" % session.players[id].name)
 				return
+	# The attacking guest moved away from spawn during the sword tests.
+	var walk_start := swordsman.position
 	# Each player walks in a different cardinal direction.
 	player.get_node("Orbit").rotation.y = ids.find(local_id) * PI / 2.0
 	Input.action_press("move_forward")
@@ -304,7 +331,8 @@ func check_world() -> void:
 			fail("Stationary character should return to idle")
 			return
 		var direction := Vector3.FORWARD.rotated(Vector3.UP, i * PI / 2.0)
-		var expected: Vector3 = lobby.SPAWNS[i] + direction * 2.38
+		var start: Vector3 = walk_start if id == attacker else lobby.SPAWNS[i]
+		var expected := start + direction * 2.38
 		if actor.position.distance_to(expected) > 0.4:
 			fail("Position mismatch for %s on %s" % [id, local_id])
 			return
