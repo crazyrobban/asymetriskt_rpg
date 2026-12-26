@@ -55,3 +55,32 @@ static func strike(ready: Transform3D, progress: float, move: int, two_handed :=
 		else:
 			point.x -= 0.22
 	return ready.interpolate_with(Grip.frame(point, shaft, edge), power)
+
+
+static func staff(progress: float, move: int, block: float, hand: float) -> Transform3D:
+	# Keep the ferrule outside the hip even when the crystal crosses the centre line.
+	var rest := Vector3(hand * 0.45, 1.14, -0.32)
+	var point := rest.lerp(Vector3(0.1 * hand, 1.33, -0.51), block)
+	var shaft := Vector3.UP.slerp(Vector3(-0.88 * hand, 0.47, 0).normalized(), block)
+	var cut := smoothstep(Blade.WINDUP, Blade.FOLLOW, progress)
+	var power := weight(progress)
+	if power > 0.0:
+		var drive: Vector3
+		var aim: Vector3
+		if Blade.is_stab(move):
+			var thrust := smoothstep(Blade.WINDUP, Blade.FOLLOW - 0.09, progress)
+			var dip := 0.46 if move == Blade.Move.LOW_STAB else 0.0
+			drive = Vector3(hand * (0.46 - 0.2 * thrust), 1.13 - dip, -0.14 - 0.59 * thrust)
+			aim = Vector3(-0.26 * hand, -0.08 - dip, -1.0)
+		elif move == Blade.Move.OVERHEAD:
+			var angle := lerpf(1.34, -0.87, cut)
+			drive = Vector3(0.36 * hand, 1.77 - 0.79 * cut, -0.38 - 0.2 * sin(PI * cut))
+			aim = Vector3(-0.31 * hand, sin(angle), -cos(angle))
+		else:
+			var across := cos(PI * cut) * (-1.0 if move == Blade.Move.RIGHT else 1.0)
+			var low := move == Blade.Move.SWEEP
+			drive = Vector3(0.43 * hand + 0.23 * across, 0.81 if low else 1.19, -0.55 - 0.05 * sin(PI * cut))
+			aim = Vector3(0.94 * across - 0.38 * hand, -0.38 if low else 0.24 - 0.4 * cut, -1.0)
+		point = point.lerp(drive, power)
+		shaft = shaft.slerp(aim.normalized(), power)
+	return Grip.frame(point, shaft)

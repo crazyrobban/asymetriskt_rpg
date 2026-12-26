@@ -72,7 +72,7 @@ func _process(_delta: float) -> void:
 	$HUD/NextImp.text = "Next imp in %d s" % ceili(imp_timer.time_left)
 	var controls := "Left click to punch"
 	match player.model.human.drawn_id:
-		Gear.ITEMS.Sword, Gear.ITEMS.Axe, Gear.ITEMS.Greataxe, Gear.ITEMS.Greatsword:
+		Gear.ITEMS.Sword, Gear.ITEMS.Axe, Gear.ITEMS.Greataxe, Gear.ITEMS.Greatsword, Gear.ITEMS.Staff:
 			controls = "Q  sweep    ·    Left click + W  overhead / A or D  swing / S  stab"
 		Gear.ITEMS.Mace:
 			controls = "Q  sweep    ·    W + left click  overhead / knock off helm"

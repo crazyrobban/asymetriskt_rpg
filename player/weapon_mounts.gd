@@ -27,7 +27,7 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 			var guard := Grip.frame(Vector3(0.0, 1.52, -0.48), Vector3(1, 0.22, 0), Vector3.FORWARD)
 			human.main_target = Arc.strike(axe.interpolate_with(guard, block), progress, move, true)
 		Gear.ITEMS.Staff:
-			human.main_target = Grip.frame(Vector3(0.43, 1.14, -0.30), Vector3.UP)
+			human.main_target = Arc.staff(progress, move, block, 1.0)
 	match human.off_id:
 		Gear.ITEMS.Shield:
 			var point := Vector3(-0.43, 1.12, -0.32).lerp(Vector3(-0.12, 1.33, -0.47), block)

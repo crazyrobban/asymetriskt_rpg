@@ -92,7 +92,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-49 | Great sword animations | Robert | ![Done] | 25, 40 | Both hands stay on the hilt as the character turns into a sweeping cut and brings the sword back to the ready stance. |
 | RPG-50 | Single dagger animations | Robert | ![Done] | 25, 40 | The character makes a quick, close-range thrust and pulls the dagger back into a compact stance. The other hand stays free. |
 | RPG-51 | Dual dagger animations | Robert | ![Done] | 25, 40 | Attacks alternate between hands. Each dagger follows its own hand and both return to the ready stance without crossing through each other. |
-| RPG-52 | Staff animations | Robert | In progress | 25, 40 | The character holds the staff at rest, brings it forward to attack and returns to the ready stance without the shaft passing through the body. |
+| RPG-52 | Staff animations | Robert | ![Done] | 25, 40 | The character holds the staff at rest, brings it forward to attack and returns to the ready stance without the shaft passing through the body. |
 | RPG-53 | Dual-wielded staff and one-handed blade animations | Robert | In progress | 25, 40 | The character holds one weapon in each hand. Verify that blade slashes and staff attacks clear the other weapon and return to the dual-wield stance. |
 
 ## 5. Game systems

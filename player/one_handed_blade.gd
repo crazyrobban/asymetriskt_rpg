@@ -179,6 +179,11 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 	var off_arm := Vector3(0.25, -0.12, -0.21)
 	var off_elbow := 1.16
 	match model.human.weapon_id:
+		Gear.ITEMS.Staff:
+			turn = 0.34
+			bend = 0.12
+			off_arm = Vector3(0.41, 0.1, -0.34)
+			off_elbow = 1.25
 		Gear.ITEMS.Greatsword:
 			turn = 0.19
 			bend = 0.31

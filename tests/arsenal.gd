@@ -8,6 +8,7 @@ const KITS := {
 	G.Sword: 0.962,
 	G.Axe: 0.70,
 	G.Dagger: 0.492,
+	G.Staff: 1.161,
 	G.Dagger | G.SecondDagger: 0.492,
 	G.Greataxe: 1.216,
 	G.Greatsword: 1.57,
@@ -77,6 +78,13 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 		for i in 101:
 			model.animate_motion(0, 0, false, false, i * 0.01, false, move)
 			var pose := human.weapon.global_transform
+			if kit & G.Staff:
+				var pole := human.weapons.Staff as Node3D
+				var hip := rig.to_global(rig.get_bone_global_pose(rig.find_bone("Torso")).origin)
+				var neck := rig.to_global(rig.get_bone_global_pose(rig.find_bone("Head")).origin)
+				var ends := Geometry3D.get_closest_points_between_segments(hip, neck,
+						pole.to_global(Vector3.DOWN * 0.812), pole.to_global(Vector3.UP * 1.161))
+				check(ends[0].distance_to(ends[1]) > 0.20, label + " staff through body " + str(i))
 			if kit & Gear.HEAVY:
 				var left := rig.get_bone_global_pose(rig.find_bone("LeftHand"))
 				var palm_left := rig.to_global(left * human.grip_offset(-1.0))
