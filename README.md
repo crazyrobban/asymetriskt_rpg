@@ -50,7 +50,7 @@ The upper left shows the seed. To revisit the [pictured valley](docs/screenshots
 godot --path . levels/world/valley.tscn -- --seed=681
 ```
 
-[Watch the village approach](docs/screenshots/valley.mp4) · [See the farms from above](docs/screenshots/valley-farms.png)
+[Watch the village approach](docs/screenshots/valley.mp4) · [See the farms from above](docs/screenshots/valley-farms.png) · [Riverbank reflections](docs/screenshots/riverbank.png) · [View from the bridge](docs/screenshots/river-bridge.png)
 
 ### Combat Practice
 
@@ -163,7 +163,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | Command | Checks |
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
-| `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check obstacles and run the entire road across both bridges |
+| `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflection alignment and obstacles, then run the entire road across both bridges |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows and cancelled attacks |

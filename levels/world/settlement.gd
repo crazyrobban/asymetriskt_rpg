@@ -55,7 +55,7 @@ func _bridge(point: Vector2) -> void:
 				bridge.box(Vector3(x, 0.0, z), Vector3(0.7, 0.92, 0.8), STONE)
 				bridge.box(Vector3(x, 0.5, z), Vector3(0.82, 0.12, 0.92), STONE.lightened(0.25))
 		Geo.solid(_root, p + Vector3(x, 0.54, 0), Vector3(0.31, 1.1, length), "Railing")
-	bridge.place(_root, "TimberBridge", p)
+	bridge.place(_root, "TimberBridge", p, true)
 	Geo.solid(_root, p - Vector3.UP * 0.16, Vector3(4.6, 0.32, length), "Deck")
 
 

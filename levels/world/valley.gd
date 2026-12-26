@@ -27,7 +27,7 @@ func generate(value: int) -> void:
 	_land.name = "Valley"
 	add_child(_land)
 	plan = Layout.new(value)
-	Terrain.build(_land, plan)
+	Terrain.build(_land, plan, $RiverReflection.get_texture())
 	_sails = Village.new().build(_land, plan)
 	Vegetation.new().build(_land, plan)
 	var z := plan.crossings[0].y + 17.0

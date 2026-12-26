@@ -1,5 +1,6 @@
 shader_type spatial;
 
+#include "waterline.gdshaderinc"
 varying vec3 pos;
 
 float grain(vec2 p) {
@@ -14,6 +15,7 @@ void vertex() {
 
 void fragment() {
 	vec3 normal = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	clip_submerged(CAMERA_VISIBLE_LAYERS, pos.y);
 	NORMAL = faceforward(normal, VERTEX, normal);
 	vec3 world_normal = mat3(INV_VIEW_MATRIX) * NORMAL;
 	float speck = grain(floor(pos.xz * 19.0));

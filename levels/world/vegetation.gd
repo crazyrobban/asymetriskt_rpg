@@ -141,7 +141,7 @@ func _oak(tint: Color) -> ArrayMesh:
 func _stone() -> ArrayMesh:
 	var rock := Geo.new()
 	rock.crown(Vector3.ZERO, Vector3(1.28, 0.79, 1.11), Color("92938a"))
-	return rock.mesh()
+	return rock.mesh(true)
 
 
 func _shrub() -> ArrayMesh:
