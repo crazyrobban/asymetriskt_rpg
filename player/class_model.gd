@@ -1,6 +1,7 @@
 extends Node3D
 
-const Punch := preload("res://player/punch.gd")
+const Blade := preload("res://player/one_handed_blade.gd")
+const Melee := preload("res://player/melee.gd")
 const Appearance := preload("res://characters/appearance.gd")
 const Human := preload("res://player/human.gd")
 const BASE := preload("res://player/human.glb")
@@ -19,6 +20,7 @@ var appearance: Dictionary
 @onready var right_shin: Node3D = _joint("RightShin")
 @onready var left_forearm: Node3D = _joint("LeftForearm")
 @onready var right_forearm: Node3D = _joint("RightForearm")
+@onready var right_hand: Node3D = _joint("RightHand") if human else null
 @onready var cape: Node3D = null if human else _joint("Cape")
 
 var left_handed: bool
@@ -26,6 +28,7 @@ var phase := 0.0
 var gait := 0.0
 var crouch := 0.0
 var _guard := 0.0
+var _planted := false
 var _jump := 0.0
 var _air_time := 0.0
 
@@ -54,13 +57,23 @@ func _joint(bone: String) -> Node3D:
 
 
 func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
-		punch_progress := 1.0, blocking := false) -> void:
+		attack_progress := 1.0, blocking := false, move := Blade.Move.LEFT,
+		motion := Vector3.ZERO) -> void:
 	gait = move_toward(gait, clampf(speed / 5.0, 0.0, 1.0), delta * 6.0)
-	var was_planted := crouch > 0.0 or _guard > 0.0
 	crouch = move_toward(crouch, 1.0 if sneaking else 0.0, delta * 5.0)
 	var cadence := lerpf(7.0 + speed * 1.25, 6.0, crouch)
 	phase = fmod(phase + cadence * delta, TAU)
 	var swing := sin(phase) * gait
+	var side_step := 0.0
+	if human and human.sword.visible:
+		# Sword users face the camera's heading while strafing or backing up.
+		var stride := global_basis.inverse() * motion
+		stride.y = 0.0
+		if not stride.is_zero_approx():
+			stride = stride.normalized()
+			# Widen the stance so the feet never cross on a side step.
+			side_step = swing * stride.x * 0.30 - absf(stride.x) * gait * 0.24
+			swing *= -stride.z
 	left_thigh.rotation.x = 0.63 * swing + 0.17 * gait
 	right_thigh.rotation.x = -0.63 * swing + 0.17 * gait
 	left_shin.rotation.x = -gait * (0.13 + maxf(0, cos(phase)) * 0.92)
@@ -76,26 +89,32 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	position.y = 0.055 * swing * swing
 	_animate_jump(jumping, delta)
 	_animate_sneak(swing)
+	left_thigh.rotation.z += side_step
+	right_thigh.rotation.z -= side_step
 	rig.position.z = 0.0
-	if punch_progress < Punch.RECOVERED:
-		_animate_punch(punch_progress)
+	if attack_progress < Melee.RECOVERED and not (human and human.sword.visible):
+		_animate_punch(attack_progress)
 	if human:
-		var brace := _animate_guard(blocking, punch_progress, delta)
+		var brace := _animate_guard(blocking, attack_progress, delta)
+		right_hand.rotation = Vector3.ZERO
+		if human.sword.visible:
+			brace = maxf(brace, Blade.pose(self, attack_progress, swing, _guard, move))
 		human.apply_pose()
 		var plant := maxf(crouch, brace)
-		if plant > 0.0 or was_planted:
+		if plant > 0.0 or _planted:
 			var drop := human.plant_feet(plant)
 			position.y = lerpf(position.y, drop, plant)
+		_planted = plant > 0.0
 		if human.cloak:
 			human.cloak.advance(delta, speed, (0.04 - position.y) / human.scale.y)
 
 
-func _animate_guard(blocking: bool, punch_progress: float, delta: float) -> float:
-	# A punch can follow release immediately. Clear the guard before contact.
-	var punching := punch_progress < Punch.RECOVERED
-	var target := 1.0 if blocking and not punching else 0.0
+func _animate_guard(blocking: bool, attack_progress: float, delta: float) -> float:
+	# An attack can follow release immediately. Clear the guard before contact.
+	var attacking := attack_progress < Melee.RECOVERED
+	var target := 1.0 if blocking and not attacking else 0.0
 	var duration := 0.15 if blocking else 0.21
-	if punching:
+	if attacking:
 		duration = 0.09
 	_guard = move_toward(_guard, target, delta / duration)
 	if _guard == 0.0:
@@ -131,8 +150,8 @@ func _animate_punch(progress: float) -> void:
 	var arm := left_arm if left_handed else right_arm
 	var forearm := left_forearm if left_handed else right_forearm
 	var side := -1.0 if left_handed else 1.0
-	var guard := smoothstep(0.0, 0.15, progress) * (1.0 - smoothstep(0.54, Punch.RECOVERED, progress))
-	var extension := smoothstep(0.14, Punch.IMPACT, progress) * (1.0 - smoothstep(0.38, 0.61, progress))
+	var guard := smoothstep(0.0, 0.15, progress) * (1.0 - smoothstep(0.54, Melee.RECOVERED, progress))
+	var extension := smoothstep(0.14, Melee.IMPACT, progress) * (1.0 - smoothstep(0.38, 0.61, progress))
 	var windup := guard - extension
 	# Step into the blow without shifting the collision body or camera.
 	var step := extension * (1.0 - _jump) * (1.0 - crouch)

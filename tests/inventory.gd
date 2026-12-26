@@ -5,6 +5,7 @@ const Gear := preload("res://inventory/gear.gd")
 const Slots := preload("res://characters/slots.gd")
 const Model := preload("res://player/class_model.gd")
 
+const REMAINING := Gear.ALL & ~(Gear.ITEMS.Hat | Gear.ITEMS.Cape)
 var saves := DirAccess.create_temp("inventory")
 var failed := false
 
@@ -39,7 +40,7 @@ func run() -> void:
 	var panel: Node = current_scene.inventory
 	await key(KEY_I)
 	check(paused and panel.get_node("Screen").visible, "Inventory should pause solo play")
-	check(panel.rows.get_child_count() == 6 and panel.gear.worn == 0, "Starter items missing")
+	check(panel.rows.get_child_count() == Gear.ITEMS.size() and panel.gear.worn == 0, "Starter items missing")
 	for item in Gear.ITEMS:
 		var button: Button = panel.rows.get_node(item + "/Equip")
 		button.pressed.emit()
@@ -50,7 +51,7 @@ func run() -> void:
 	panel.rows.get_node("Hat/Drop").pressed.emit()
 	panel.rows.get_node("Cape/Drop").pressed.emit()
 	var gear: Gear = panel.gear
-	check(gear.worn == 60 and gear.ground.size() == 2, "Bag or equipped drop failed")
+	check(gear.worn == REMAINING and gear.ground.size() == 2, "Bag or equipped drop failed")
 	check(not gear.toggle("Hat") and not gear.drop("Cape", Vector3.ZERO, 0), "Duplicated a drop")
 	check(not gear.pickup("Hat", Vector3(3, 0, 3)), "Distant pickup accepted")
 	await key(KEY_ESCAPE)
@@ -65,9 +66,9 @@ func run() -> void:
 	await scene_changed
 	panel = current_scene.inventory
 	gear = panel.gear
-	check(gear.worn == 60 and gear.ground.has(remaining) and panel.bundles.get_child_count() == 1,
+	check(gear.worn == REMAINING and gear.ground.has(remaining) and panel.bundles.get_child_count() == 1,
 			"Reload lost or duplicated items")
-	check(panel.player.model.appearance.height == 160 and panel.player.model.human.equipment == 60,
+	check(panel.player.model.appearance.height == 160 and panel.player.model.human.equipment == REMAINING,
 			"Resizing should preserve the outfit")
 	await key(KEY_E)
 	check(gear.ground.is_empty() and panel.bundles.get_child_count() == 0, "Reloaded drop not collectible")
@@ -83,7 +84,7 @@ func run() -> void:
 	var broken := Gear.new({"slot": 3})
 	check(not broken.toggle("Shirt") and not broken.drop("Hat", Vector3.ZERO, 0)
 			and broken.ground.is_empty() and broken.worn == 0, "Failed write changed ownership")
-	check(other.ground.is_empty() and Gear.new(Slots.read(0)).worn == 60, "Save isolation failed")
+	check(other.ground.is_empty() and Gear.new(Slots.read(0)).worn == REMAINING, "Save isolation failed")
 	if not failed:
 		print("PASS: wardrobe fit, item ownership, equipment, drop, pickup, slot isolation and reload")
 	quit(1 if failed else 0)
@@ -97,8 +98,14 @@ func check_fit() -> void:
 						"fat": size, "fit": size, "hair": "Bun"})
 				root.add_child(actor)
 				var rig := actor.human
+				rig.wear(Gear.ITEMS.Sword)
+				check_grip(actor)
 				rig.wear(Gear.ALL)
+				check_grip(actor)
 				for item in Gear.ITEMS:
+					if item == "Sword":
+						check(rig.sword.is_visible_in_tree(), "Missing sword")
+						continue
 					var cloth: MeshInstance3D = rig.skeleton.get_node(item)
 					check(cloth.visible and cloth.skin != null, "Missing skinned " + item)
 					if Gear.COVERED.has(item):
@@ -112,8 +119,26 @@ func check_fit() -> void:
 						"Cape fabric did not equip")
 				check(not rig.skeleton.get_node("Bun").visible, "Hair through hat")
 				rig.wear(0)
+				check(not rig.sword.visible, "Unequipped sword still visible")
 				check(not is_instance_valid(rig.cloak), "Unequipped cape still simulating")
 				check(rig.skeleton.get_node("Bun").visible, "Hair lost when removing hat")
 				for item in Gear.COVERED:
 					check(rig.skeleton.get_node(Gear.COVERED[item]).visible, "Missing underlying body")
 				actor.free()
+
+
+func check_grip(actor: Model) -> void:
+	var human := actor.human
+	var rig := human.skeleton
+	for moving in [false, true]:
+		actor.animate_motion(4.0 if moving else 0.0, 0.15, false, moving)
+		var palm := rig.get_bone_global_pose(rig.find_bone("RightHand"))
+		var sword := human.sword.global_transform
+		var grip := (rig.global_transform * palm).affine_inverse() * sword.origin
+		var offset: float = actor.appearance.fat * 0.000264
+		if actor.appearance.gender == "Female":
+			offset -= 0.016
+		check(grip.distance_to(Vector3(offset, -0.073, -0.024)) < 0.012, "Grip missed the fist")
+		check(sword.basis.get_scale().is_equal_approx(Vector3.ONE), "Weapon changed size")
+		var axis := (rig.global_basis * palm.basis * Vector3.FORWARD).normalized()
+		check(sword.basis.y.dot(axis) > 0.95, "Handle lost hand alignment")

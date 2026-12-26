@@ -1,23 +1,25 @@
 extends CharacterBody3D
 
-signal punch_started
+signal attack_started(armed: bool, move: int)
 
-const Punch := preload("res://player/punch.gd")
+const Blade := preload("res://player/one_handed_blade.gd")
+const Melee := preload("res://player/melee.gd")
 const Slots := preload("res://characters/slots.gd")
 const ClassModel := preload("res://player/class_model.gd")
 
 var character := Slots.active
 var model: ClassModel
-var punch: Punch
+var attack: Melee
 var jumping := false
 var sneaking := false
 var _sneak_enabled := false
 var _controls_enabled := true
+var _strike_heading := 0.0
 var _takeoff_y := 0.0
 var health := 100
 var is_blocking: bool:
 	get:
-		return _controls_enabled and Input.is_action_pressed("block") and punch.progress >= Punch.RECOVERED
+		return _controls_enabled and Input.is_action_pressed("block") and attack.progress >= Melee.RECOVERED
 
 @export var walk_speed := 3.4
 @export var sneak_speed := 1.65
@@ -54,7 +56,7 @@ func _process(_delta: float) -> void:
 func _ready() -> void:
 	# Running the test scene directly in the editor bypasses character selection.
 	var base_class: String = character.get("base_class", "Warrior")
-	punch = Punch.new(base_class)
+	attack = Melee.new(base_class)
 	model = ClassModel.new(base_class, character.get("appearance", {}))
 	add_child(model)
 	shoulder.add_excluded_object(get_rid())
@@ -70,15 +72,31 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if _controls_enabled and Input.is_action_just_pressed("sneak"):
 		_sneak_enabled = not _sneak_enabled
+	var sword := model.human.sword
+	var previous := sword.global_transform
 	var axis := Vector2.ZERO
 	if _controls_enabled:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var punch_contact := attack.advance(delta)
+	if _controls_enabled and Input.is_action_just_pressed("attack") \
+			and attack.progress >= 1.0 and not is_blocking and health > 0:
+		_strike_heading = orbit.rotation.y
+		attack.start(sword.visible, Blade.select_move(axis))
+		attack_started.emit(attack.armed, attack.move)
+
+	# Keep the blade aimed through contact, even if the player changes direction.
+	var striking := sword.visible and attack.pose_progress(true) < Melee.RECOVERED
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)
 	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
 	if _sneak_enabled:
 		speed = sneak_speed
+	var rate := acceleration
+	if striking:
+		# Short combat steps keep a retreating thrust within reach.
+		speed = minf(speed, 0.85)
+		rate *= 2.0
 	var horizontal := Vector3(velocity.x, 0, velocity.z).move_toward(
-		direction * speed, acceleration * delta)
+		direction * speed, rate * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if not is_on_floor():
@@ -96,17 +114,18 @@ func _physics_process(delta: float) -> void:
 	# Let the Rogue rise in frame instead of locking the camera to the jump.
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0
 
-	if not direction.is_zero_approx():
+	if sword.visible or not direction.is_zero_approx():
 		var heading := atan2(-direction.x, -direction.z)
-		model.rotation.y = lerp_angle(model.rotation.y, heading, 1.0 - exp(-16.0 * delta))
-	if punch.advance(delta):
-		punch.strike(self, -model.global_basis.z)
-	if _controls_enabled and Input.is_action_just_pressed("attack") \
-			and punch.progress >= 1.0 and not is_blocking and health > 0:
-		punch.start()
-		punch_started.emit()
+		if sword.visible:
+			heading = _strike_heading if striking else orbit.rotation.y
+		var turn_speed := 24.0 if sword.visible else 16.0
+		model.rotation.y = lerp_angle(model.rotation.y, heading, 1.0 - exp(-turn_speed * delta))
 
+	if punch_contact:
+		attack.punch(self, -model.global_basis.z)
 	var motion := get_real_velocity()
 	model.animate_motion(Vector2(motion.x, motion.z).length(), delta, jumping, sneaking,
-			punch.progress, is_blocking)
+			attack.pose_progress(sword.visible), is_blocking, attack.move, motion)
+	if sword.visible:
+		attack.strike_with_blade(self, previous, sword.global_transform, delta)
 	orbit.position.y = _orbit_height - lift * 0.55 - 0.18 * model.crouch

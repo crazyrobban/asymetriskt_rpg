@@ -1,0 +1,13 @@
+# Arming sword
+
+Edit `sword.blend` in Blender 5.3. Keep the centre of the grip at the origin with the tip 0.962 m along Blender +Z (Godot +Y) and the guard across X. The sword uses a single rigid mesh. The player rig fits the grip to the right palm after applying each pose and removes character scaling.
+
+From the repository root, export the model and verify its grip on all three classes.
+
+```sh
+blender --background tools/weapons/sword.blend -noaudio --python-exit-code 1 --python tools/weapons/export.py
+godot --headless --path . --import
+godot --headless --path . --fixed-fps 60 --script tests/inventory.gd
+```
+
+Commit the Blender source and `assets/weapons/sword.glb` together. Press **I** in a level, equip **Arming sword** and rotate the preview to inspect the grip with and without gloves.

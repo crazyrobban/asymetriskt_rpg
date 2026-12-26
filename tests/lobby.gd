@@ -132,7 +132,7 @@ func test_guest(invite: String) -> void:
 	for action in ["attack", "move_forward", "sneak", "block"]:
 		Input.action_press(action)
 	await create_timer(0.3).timeout
-	if player.is_blocking or player.sneaking or player.punch.progress < 1.0 or player.position != start:
+	if player.is_blocking or player.sneaking or player.attack.progress < 1.0 or player.position != start:
 		fail("Menu input reached gameplay")
 		return
 	for action in ["attack", "move_forward", "sneak", "block"]:

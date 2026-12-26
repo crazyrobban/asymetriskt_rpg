@@ -46,7 +46,7 @@ func run() -> void:
 	await frames(24)
 	for victim in victims:
 		starts.append(victim.position)
-	player.punch.strike(player, Vector3.FORWARD)
+	player.attack.punch(player, Vector3.FORWARD)
 	for i in [1, 2]:
 		var strike := Vector3(-11 if i == 1 else 11, 2, 0)
 		var release := bone(rigs[i], "Hatchet")

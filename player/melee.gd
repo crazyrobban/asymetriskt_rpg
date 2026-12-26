@@ -1,0 +1,105 @@
+extends RefCounted
+## One cycle covers wind-up, contact and recovery. Replicas only use the clock.
+
+const Blade := preload("res://player/one_handed_blade.gd")
+const IMPACT := 0.30
+const RECOVERED := 0.8
+const DAMAGE := 20
+const REACH := 1.5
+const CONTACT_SPEED := 5.0
+const EFFECTIVE_MASS := 2.5
+
+var armed := false
+var move := Blade.Move.LEFT
+var _hit := false
+var _cancelled := false
+var _rogue: bool
+var cooldown: float
+var progress := 1.0
+
+
+func _init(base_class: String) -> void:
+	_rogue = base_class == "Rogue"
+	cooldown = 0.40 if _rogue else 0.65
+
+
+func start(with_sword: bool, direction := Blade.Move.LEFT) -> void:
+	move = direction
+	armed = with_sword
+	_hit = false
+	_cancelled = false
+	if armed:
+		cooldown = 0.70 if _rogue else 0.88
+	else:
+		cooldown = 0.40 if _rogue else 0.65
+	progress = 0.0
+
+
+func cancel() -> void:
+	# Changing weapons cancels the strike but keeps the remaining cooldown.
+	_cancelled = true
+
+
+func pose_progress(has_sword: bool) -> float:
+	return progress if not _cancelled and armed == has_sword else 1.0
+
+
+func advance(delta: float) -> bool:
+	var previous := progress
+	progress = minf(1.0, progress + delta / cooldown)
+	if is_equal_approx(progress, 1.0):
+		progress = 1.0
+	return not _cancelled and not armed and previous < IMPACT and progress >= IMPACT
+
+
+func punch(player: CharacterBody3D, forward: Vector3) -> void:
+	# Resolve just one target at contact, not when the button was pressed.
+	var closest: CharacterBody3D
+	var distance := REACH
+	for enemy in player.get_tree().get_nodes_in_group("enemies"):
+		var offset: Vector3 = enemy.global_position - player.global_position
+		var separation := offset.length()
+		if enemy.health <= 0 or separation > distance or absf(offset.y) > 0.85:
+			continue
+		offset.y = 0.0
+		if forward.dot(offset.normalized()) < 0.72:
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(player.global_position + Vector3.UP,
+			enemy.global_position + Vector3.UP, 1, [player.get_rid()])
+		var hit := player.get_world_3d().direct_space_state.intersect_ray(ray)
+		if hit.get("collider") == enemy:
+			closest = enemy
+			distance = separation
+	if closest:
+		closest.take_damage(DAMAGE, forward * CONTACT_SPEED, EFFECTIVE_MASS)
+
+
+func strike_with_blade(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
+	# Wait for the point to accelerate out of the chamber before a thrust can hit.
+	var contact := Blade.THRUST_CONTACT if move == Blade.Move.STAB else Blade.WINDUP
+	if not armed or _cancelled or _hit or progress < contact or progress > Blade.FOLLOW:
+		return
+	# Trace the sharp portion of the blade through the space between frames.
+	var space := player.get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.new()
+	query.exclude = [player.get_rid()]
+	query.collision_mask = 1
+	query.hit_from_inside = true
+	if previous.origin.distance_to(current.origin) > 2.0:
+		# A respawn must not sweep the sword across the map.
+		return
+	var tip := Vector3.UP * Blade.TIP
+	var distance := (current * tip).distance_to(previous * tip)
+	var samples := maxi(1, ceili(distance / 0.1))
+	for i in samples:
+		var pose := previous.interpolate_with(current, float(i + 1) / samples)
+		query.from = pose * (Vector3.UP * Blade.GUARD)
+		query.to = pose * (Vector3.UP * Blade.TIP)
+		var hit := space.intersect_ray(query)
+		if hit.is_empty() or not hit.collider.is_in_group("enemies"):
+			continue
+		var point: Vector3 = pose.affine_inverse() * hit.position
+		var velocity := (current * point - previous * point) / delta
+		hit.collider.take_damage(Blade.DAMAGE, velocity, Blade.EFFECTIVE_MASS)
+		_hit = true
+		return
