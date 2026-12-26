@@ -7,6 +7,7 @@ const G := Gear.ITEMS
 const KITS := {
 	G.Sword: 0.962,
 	G.Axe: 0.70,
+	G.Mace: 0.816,
 }
 var failed := {}
 

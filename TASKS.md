@@ -84,7 +84,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
 | RPG-44 | One-handed bladed weapon animations | Robert | ![Done] | 25, 40 | The character holds the blade in one hand, slashes and returns to a ready stance. The free hand stays clear of the blade. |
-| RPG-45 | One-handed blunt weapon animations | Robert | In progress | 25, 40 | The character draws the weapon back, swings through the target and recovers to a one-handed stance with a visible follow-through. |
+| RPG-45 | One-handed blunt weapon animations | Robert | ![Done] | 25, 40 | The character draws the weapon back, swings through the target and recovers to a one-handed stance with a visible follow-through. |
 | RPG-46 | One-handed bladed weapon and shield animations | Robert | In progress | 25, 26, 40 | The blade clears the shield during a slash. Holding block raises the shield, and releasing it restores the ready stance. |
 | RPG-47 | One-handed blunt weapon and shield animations | Robert | In progress | 25, 26, 40 | The weapon clears the shield during the backswing and strike. The character can raise the shield to block and lower it to attack again. |
 | RPG-48 | Great axe animations | Robert | In progress | 25, 40 | Both hands stay on the haft through the windup, heavy chop and recovery to the ready stance. |

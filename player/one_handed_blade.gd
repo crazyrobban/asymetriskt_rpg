@@ -48,6 +48,13 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 	var cut := smoothstep(WINDUP, FOLLOW, progress)
 	var recover := smoothstep(FOLLOW, READY, progress)
 	var weight := draw * (1.0 - recover)
+	# A mace hangs back in the windup, then carries the shoulder past impact.
+	var club: bool = model.human.weapon_id == Gear.ITEMS.Mace
+	var lateral := move == Move.LEFT or move == Move.RIGHT
+	if club and lateral:
+		cut = smoothstep(WINDUP + 0.035, FOLLOW, progress)
+		recover = smoothstep(FOLLOW + 0.05, READY, progress)
+		weight = draw * (1.0 - recover)
 	var through := maxf(0.0, sin(PI * cut))
 	var pitch := torso.rotation.x
 	var brace := _ready_pose(model, swing, guard, weight)
@@ -120,8 +127,14 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 			elbow = 0.98 - 0.44 * through - 0.32 * drop
 			hand = Vector3(-0.86 - 0.07 * through - 0.43 * cut, lerpf(-0.34, 0.45, cut), -0.26)
 
-	if model.human.mace.visible:
+	if club:
 		turn *= 1.12
+		if lateral:
+			var side := 1.0 if move == Move.LEFT else -1.0
+			arm.z += side * (0.18 - 0.36 * cut)
+			arm.x += 0.25 * (1.0 - cut)
+			elbow += 0.19 * (1.0 - cut)
+			lean -= 0.10 * cut
 	torso.rotation.y = lerpf(torso.rotation.y, turn, weight)
 	torso.rotation.x = lerpf(torso.rotation.x, lean + 0.65 * pitch, weight)
 	arm.x -= pitch * 0.65
