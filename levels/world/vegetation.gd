@@ -122,7 +122,7 @@ func _flush(root: Node3D, kind: String, transforms: Array) -> void:
 func _stone() -> ArrayMesh:
 	var rock := Geo.new()
 	rock.crown(Vector3.ZERO, Vector3(1.28, 0.79, 1.11), Color("92938a"))
-	return rock.mesh()
+	return rock.mesh(true)
 
 
 func _shrub() -> ArrayMesh:

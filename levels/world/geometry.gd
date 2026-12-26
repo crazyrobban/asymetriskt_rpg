@@ -1,5 +1,8 @@
 extends RefCounted
 ## Flat-shaded, vertex-coloured geometry. Build a mesh per prop type or landmark.
+const Layout := preload("res://levels/world/valley_layout.gd")
+const RiverProps := preload("res://levels/world/river_props.gdshader")
+
 var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _colors := PackedColorArray()
@@ -60,7 +63,7 @@ func crown(p: Vector3, radius: Vector3, tint: Color, pointed := false, sides := 
 		triangle(high[j], high[i], tip, color.lightened(0.08))
 
 
-func mesh() -> ArrayMesh:
+func mesh(at_waterline := false) -> ArrayMesh:
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = _vertices
@@ -68,6 +71,12 @@ func mesh() -> ArrayMesh:
 	data[Mesh.ARRAY_COLOR] = _colors
 	var result := ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+	if at_waterline:
+		var clipped := ShaderMaterial.new()
+		clipped.shader = RiverProps
+		clipped.set_shader_parameter("water_level", Layout.WATER_LEVEL)
+		result.surface_set_material(0, clipped)
+		return result
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
@@ -76,10 +85,10 @@ func mesh() -> ArrayMesh:
 	return result
 
 
-func place(parent: Node3D, label: String, origin := Vector3.ZERO) -> MeshInstance3D:
+func place(parent: Node3D, label: String, origin := Vector3.ZERO, at_waterline := false) -> MeshInstance3D:
 	var prop := MeshInstance3D.new()
 	prop.name = label
-	prop.mesh = mesh()
+	prop.mesh = mesh(at_waterline)
 	parent.add_child(prop)
 	prop.position = origin
 	return prop

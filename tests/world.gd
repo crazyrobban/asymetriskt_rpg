@@ -59,6 +59,7 @@ func run() -> void:
 				"Seed did not generate a repeatable, distinct layout")
 		last = plan.town
 		var land := level.get_node("Valley")
+		check_rivers(land, plan, level.get_node("RiverReflection"))
 		check(land.get_node("Trunks").get_child_count() > 200, "Missing woodland")
 		check(count_instances(land, "Wheat") > 1000, "Missing crops")
 		check(count_instances(land, "Flowers") > 100, "Missing meadow")
@@ -75,7 +76,7 @@ func run() -> void:
 			var ray := PhysicsRayQueryParameters3D.create(start, start + Vector3.DOWN * 8)
 			var hit := space.intersect_ray(ray)
 			check(not hit.is_empty() and hit.collider.name.begins_with("Deck"), "Missing bridge deck")
-			check(plan.height(point.x, point.y) < 2.26, "No water below bridge")
+			check(plan.height(point.x, point.y) < Layout.WATER_LEVEL, "No water below bridge")
 		for z in range(-Layout.END, Layout.END + 1):
 			var route := plan.route_point(z)
 			check(route == replay.route_point(z), "Road not repeatable")
@@ -89,8 +90,28 @@ func run() -> void:
 		if failed:
 			break
 	if not failed:
-		print("PASS: valley generation, seed replay, crops, woodland, village, barriers and six bridge crossings")
+		print("PASS: valley generation, seed replay, crops, woodland, village, barriers, reflections and six bridge crossings")
 	quit(1 if failed else 0)
+
+
+func check_rivers(land: Node, plan: Layout, reflection: SubViewport) -> void:
+	var camera := root.get_camera_3d()
+	var mirror := reflection.get_camera_3d()
+	var rivers := land.find_children("River*", "MeshInstance3D", false, false)
+	check(rivers.size() == plan.crossings.size(), "Missing river surface")
+	for river in rivers:
+		check(river.material_override.get_shader_parameter("reflection") == reflection.get_texture(),
+				"River is not using the shared reflection")
+		check((river.layers & camera.cull_mask) != 0 and (river.layers & mirror.cull_mask) == 0,
+				"River hidden from player or visible to its own reflection")
+	# Points on the water plane must line up in both views after the shader's Y flip.
+	var crossing := plan.crossings[0]
+	for offset in [Vector2(-6, 3), Vector2(4, -2)]:
+		var point := Vector3(crossing.x + offset.x, Layout.WATER_LEVEL, crossing.y + offset.y)
+		var screen := camera.unproject_position(point) / root.get_visible_rect().size
+		var reflected := mirror.unproject_position(point) / Vector2(reflection.size)
+		check(screen.distance_to(Vector2(reflected.x, 1.0 - reflected.y)) < 0.001,
+				"Reflection does not align with the water plane")
 
 
 func count_instances(land: Node, kind: String) -> int:

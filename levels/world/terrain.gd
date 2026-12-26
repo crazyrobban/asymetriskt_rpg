@@ -4,11 +4,12 @@ const Layout := preload("res://levels/world/valley_layout.gd")
 const Grass := preload("res://levels/world/grass.gd")
 const Ground := preload("res://levels/world/ground.gdshader")
 const River := preload("res://levels/world/river.gdshader")
+const Reflection := preload("res://levels/world/river_reflection.gd")
 const WIDTH := Layout.HALF_X * 2 + 1
 const DEPTH := Layout.HALF_Z * 2 + 1
 
 
-static func build(root: Node3D, plan: Layout) -> void:
+static func build(root: Node3D, plan: Layout, reflection: Texture2D) -> void:
 	var vertices := PackedVector3Array()
 	var road := PackedVector2Array()
 	var vegetation := PackedVector2Array()
@@ -28,6 +29,7 @@ static func build(root: Node3D, plan: Layout) -> void:
 				indices.append_array(PackedInt32Array([i, i + 1, i + WIDTH, i + WIDTH, i + 1, i + WIDTH + 1]))
 	var ground := _surface(vertices, indices, road, vegetation, Ground)
 	ground.name = "Terrain"
+	ground.material_override.set_shader_parameter("water_level", Layout.WATER_LEVEL)
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(ground)
 	var map := HeightMapShape3D.new()
@@ -42,23 +44,26 @@ static func build(root: Node3D, plan: Layout) -> void:
 	body.add_child(collision)
 	ground.add_child(body)
 	for crossing in plan.crossings:
-		_water(root, plan, crossing)
+		_water(root, plan, crossing, reflection)
 
 
-static func _water(root: Node3D, plan: Layout, crossing: Vector2) -> void:
+static func _water(root: Node3D, plan: Layout, crossing: Vector2, reflection: Texture2D) -> void:
 	var vertices := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var indices := PackedInt32Array()
 	for x in range(-82, 83):
 		var z := plan.river_z(crossing, x)
 		var i := vertices.size()
-		for offset in [-5.0, 5.0]:
+		# Let the rising banks occlude the edges of the ribbon.
+		for offset in [-5.75, 5.75]:
 			vertices.append(Vector3(x, Layout.WATER_LEVEL, z + offset))
 			uv.append(Vector2(x, offset))
 		if x < 82:
 			indices.append_array(PackedInt32Array([i, i + 2, i + 1, i + 1, i + 2, i + 3]))
 	var stream := _surface(vertices, indices, uv, PackedVector2Array(), River)
 	stream.name = "River"
+	stream.layers = Reflection.WATER_MASK
+	stream.material_override.set_shader_parameter("reflection", reflection)
 	stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(stream, true)
 
