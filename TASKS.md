@@ -7,15 +7,15 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 1. Check `TASKS.md` on [crazyrobban/asymetriskt_rpg](https://github.com/crazyrobban/asymetriskt_rpg). Pick an `Unclaimed` row and check its dependencies.
 2. Replace `Unclaimed` with `Robert` or `Paul`, set the status to `In progress`, and get the claim onto `main` so the other person sees it.
 3. If you're blocked, set the status to `Blocked` and add a note below with the task ID and what you need. To release a task, reset it to `Unclaimed` and `Open`.
-4. Reference the ID in your pull request. Once the completion check passes, mark the task `Done` in the same pull request and keep your name on it.
+4. Reference the ID in your pull request. Once the completion check passes, set the status to `![Done]` in the same pull request to display the green badge. Keep your name on the task.
 
 ## 1. Set up the project
 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
-| RPG-01 | Verify GitHub access for Robert and Paul | Robert | Done | — | Both creators can clone the project and push a branch. |
-| RPG-02 | Agree on a Godot version and target platforms | Robert | Done | — | The README lists the agreed Godot version, platforms, and setup steps. |
-| RPG-03 | Create the starter 3D project in Godot | Robert and Paul | Done | 01, 02 | Both creators can open `project.godot` from a fresh clone and run the main 3D scene with F5. The `.godot/` cache stays ignored. |
+| RPG-01 | Verify GitHub access for Robert and Paul | Robert | ![Done] | — | Both creators can clone the project and push a branch. |
+| RPG-02 | Agree on a Godot version and target platforms | Robert | ![Done] | — | The README lists the agreed Godot version, platforms, and setup steps. |
+| RPG-03 | Create the starter 3D project in Godot | Robert and Paul | ![Done] | 01, 02 | Both creators can open `project.godot` from a fresh clone and run the main 3D scene with F5. The `.godot/` cache stays ignored. |
 | RPG-04 | Choose how players connect | Unclaimed | Open | 02 | Document how players start and join a session and which machine controls shared game state. |
 | RPG-13 | Add a Godot build script for Windows and Linux | Unclaimed | Open | 03 | One documented command creates the Git-ignored `build/` folder and rebuilds both executables from the current local source. Verify the Windows `.exe` and Linux executable each launch on their target OS. |
 
@@ -46,20 +46,20 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-15 | Movement | Unclaimed | Open | 06 | The character transitions smoothly between idle, walking, and sprinting. Animations match movement speed through turns and stops. |
 | RPG-16 | Armor wearing (Appearance and stats) | Unclaimed | Open | 14 | Equipping armor changes the character’s appearance and stats. Removing it restores both to their previous values. |
 | RPG-17 | NPCs | Unclaimed | Open | 03 | The player can approach an NPC, start a conversation, and return to normal movement when it ends. |
-| RPG-18 | Enemies | Paul | Done | 03 | An enemy detects the player, gives chase, attacks within range, and stops pursuing when the player escapes. |
+| RPG-18 | Enemies | Paul | ![Done] | 03 | An enemy detects the player, gives chase, attacks within range, and stops pursuing when the player escapes. |
 | RPG-19 | Lockpicking | Unclaimed | Open | 03 | The player can pick a locked door or chest. Success unlocks it, while failure leaves it locked. |
 | RPG-20 | Pickpocketing | Unclaimed | Open | 14, 17 | A successful attempt transfers the selected item from an NPC to the player exactly once. A failed attempt leaves both inventories unchanged. |
 | RPG-21 | Disarming traps | Unclaimed | Open | 03 | The player can disarm an active trap. Once disarmed, it no longer triggers when either player crosses it. |
 | RPG-23 | Public server list | Unclaimed | Open | 08 | The in-game browser lists public game servers using a directory hosted on Robert’s cloud server. Each entry shows the server name, the current number of players online, and whether a password is required. Verify that the count updates as players join and leave. |
-| RPG-24 | Player creation and four player slots | Robert | Done | 03 | The player can create one character in each of four slots by naming the slot and choosing Warrior, Rogue, or Mage. After creation, the slot name and base class are permanent. Verify that both remain unchanged and cannot be edited after restarting the game. |
+| RPG-24 | Player creation and four player slots | Robert | ![Done] | 03 | The player can create one character in each of four slots by naming the slot and choosing Warrior, Rogue, or Mage. After creation, the slot name and base class are permanent. Verify that both remain unchanged and cannot be edited after restarting the game. |
 | RPG-25 | Attacking | Robert | In progress | 18 | The player can strike an enemy in melee range. A hit deals damage once per strike, and a miss deals none. |
-| RPG-26 | Blocking | Paul | Done | 18 | Blocking reduces or prevents damage from an incoming attack. Releasing the block restores normal damage from the same attack. |
-| RPG-27 | Jumping (Rogue only) | Robert | Done | 06, 24 | A Rogue can jump from the ground, land, and jump again. Verify that the same input cannot make a Warrior or Mage jump. |
-| RPG-28 | Sneaking | Robert | Done | 06, 18 | The player can enter and leave sneak mode. On the same approach, the player can get closer to an enemy before detection while sneaking than while walking. |
+| RPG-26 | Blocking | Paul | ![Done] | 18 | Blocking reduces or prevents damage from an incoming attack. Releasing the block restores normal damage from the same attack. |
+| RPG-27 | Jumping (Rogue only) | Robert | ![Done] | 06, 24 | A Rogue can jump from the ground, land, and jump again. Verify that the same input cannot make a Warrior or Mage jump. |
+| RPG-28 | Sneaking | Robert | ![Done] | 06, 18 | The player can enter and leave sneak mode. On the same approach, the player can get closer to an enemy before detection while sneaking than while walking. |
 | RPG-29 | Ranged weapons (bows and crossbows) | Unclaimed | Open | 18 | The player can aim and fire both a bow and a crossbow. Verify that arrows and bolts damage enemies they hit and stop at solid obstacles. |
 | RPG-34 | Leveling and XP | Unclaimed | Open | 24 | Characters earn XP and level up when they reach each XP threshold. Verify that each character retains its own level and XP after switching slots and restarting the game. |
 | RPG-35 | Perk tree | Unclaimed | Open | 34 | The perk tree shows which perks the character can unlock based on level and XP. Choosing a subclass adds its perks to the tree while keeping all base class perks available to unlock. |
-| RPG-36 | Add placeholder Rogue and Mage models | Robert | Done | 24 | Warrior, Rogue and Mage are easy to tell apart from behind. Verify the selected model at rest and in motion, both locally and on other players’ screens. |
+| RPG-36 | Add placeholder Rogue and Mage models | Robert | ![Done] | 24 | Warrior, Rogue and Mage are easy to tell apart from behind. Verify the selected model at rest and in motion, both locally and on other players’ screens. |
 
 ## 5. Game systems
 
@@ -84,3 +84,5 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 **RPG-06 and RPG-07** — Walking, sprinting, and shoulder-camera orbit are ready to try on the empty plane. Check wall collisions and camera clearance once the courtyard exists.
 
 Add the task ID, what happened, and the next action. Link the GitHub issue if one exists.
+
+[done]: docs/status/done.svg
