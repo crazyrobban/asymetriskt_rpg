@@ -16,7 +16,7 @@ var health := MAX_HEALTH
 var _recoil := 0.0
 var state := State.IDLE
 var elapsed := 0.0
-var model := ClassModel.new("Rogue")
+var model := ClassModel.new("Rogue", {}, true)
 
 
 func _ready() -> void:

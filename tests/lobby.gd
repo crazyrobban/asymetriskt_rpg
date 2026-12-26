@@ -61,7 +61,7 @@ func test_host() -> void:
 		return
 	while session.state != Session.State.READY:
 		await process_frame
-	var guest := {"name": "Paul", "base_class": "Mage"}
+	var guest := {"name": "Paul", "base_class": "Mage", "appearance": Slots.Appearance.normalize("Mage")}
 	if guest not in session.players.values() or lobby.get_node("%Action").disabled:
 		fail("Guest missing or start disabled")
 		return
@@ -115,7 +115,7 @@ func test_guest(invite: String) -> void:
 	while session.state == Session.State.CONNECTING:
 		await process_frame
 	session.launch()
-	var host := {"name": "Robert", "base_class": "Warrior"}
+	var host := {"name": "Robert", "base_class": "Warrior", "appearance": Slots.Appearance.normalize("Warrior")}
 	if session.state != Session.State.READY or session.players.get(1) != host or lobby.level:
 		fail("Guest should be connected and unable to start")
 		return

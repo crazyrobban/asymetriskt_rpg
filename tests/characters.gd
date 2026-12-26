@@ -67,6 +67,7 @@ func test_creation(picker: Node) -> void:
 		choice.button_pressed = true
 		choice.pressed.emit()
 		picker.get_node("Continue").pressed.emit()
+		picker.get_node("Preview/Fields/height/Slider").value = 165 + i
 		check(Slots.read(i).is_empty(), "Review saved the slot too early")
 		picker.get_node("Back").pressed.emit()
 		check(field.text == NAMES[i] and Slots.read(i).is_empty(), "Edit lost the draft")
@@ -84,6 +85,7 @@ func test_restart(picker: Node) -> void:
 		check(not picker.visible, "Occupied slot opened for editing")
 		check(Slots.active.is_read_only() and Slots.active.get("name") == NAMES[i] \
 				and Slots.active.get("base_class") == CLASSES[i], "Character data did not persist")
+		check(Slots.active.appearance.height == 165 + i, "Appearance did not persist across restart")
 		check(Slots.create(i, "Overwrite", "Mage") != OK, "Restart allowed overwrite")
 
 

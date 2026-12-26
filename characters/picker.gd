@@ -16,6 +16,8 @@ var page := Page.SLOTS
 var index := 0
 var _class := ""
 var _nickname := ""
+var _existing := false
+var _draft := {}
 
 
 func _ready() -> void:
@@ -33,8 +35,7 @@ func open() -> void:
 	$Heading.text = "Choose Character"
 	$Hint.text = "Select a character or create one in an empty slot."
 	$Name.hide()
-	$Preview.hide()
-	$Summary.hide()
+	_close_preview()
 	$Continue.hide()
 	$Back.position.y = 643
 	$Back.text = "Back to menu"
@@ -57,6 +58,15 @@ func open() -> void:
 			_caption(card, character.name, 217, 19)
 			_caption(card, character.base_class, 247, 16, GOLD)
 			card.pressed.connect(_select.bind(i))
+			var customize := Button.new()
+			customize.name = "Customize"
+			customize.text = "Customize"
+			customize.position.y = 301
+			customize.size = Vector2(214, 44)
+			customize.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			card.add_child(customize)
+			customize.pressed.connect(_customize.bind(i))
+			card.focus_neighbor_bottom = card.get_path_to(customize)
 		if not card.disabled and (not focus or i == Slots.active.get("slot", -1)):
 			focus = card
 	if focus:
@@ -77,13 +87,13 @@ func _edit(slot: int, reset := true) -> void:
 	page = Page.CREATE
 	index = slot
 	if reset:
+		_draft = {}
 		_class = ""
 		$Name.clear()
 	$Heading.text = "Create Character"
 	$Hint.text = "Slot %02d    ·    Enter a name and choose a class" % (index + 1)
 	$Name.show()
-	$Preview.hide()
-	$Summary.hide()
+	_close_preview()
 	$Continue.show()
 	$Continue.position.y = 580
 	$Back.position.y = 643
@@ -102,6 +112,8 @@ func _edit(slot: int, reset := true) -> void:
 
 
 func _choose(choice: String) -> void:
+	if _class != choice:
+		_draft = {}
 	_class = choice
 	_validate()
 
@@ -114,34 +126,74 @@ func _validate() -> void:
 		$Message.text = "Enter a name of 1–16 characters."
 
 
+func _customize(slot: int) -> void:
+	var record := Slots.read(slot)
+	if not record.has("name"):
+		open()
+		return
+	index = slot
+	_nickname = record.name
+	_class = record.base_class
+	_show_preview(record.appearance, true)
+
+
+func _show_preview(draft: Dictionary, existing: bool) -> void:
+	page = Page.REVIEW
+	_existing = existing
+	for item in [$Crest, $Heading, $Hint, $Name, $Cards]:
+		item.hide()
+	$Preview.open(_nickname, _class, draft)
+	$Message.position = Vector2(650, 540)
+	$Message.size.x = 550
+	$Message.text = "Only your name and class are permanent."
+	if existing:
+		$Message.text = "Changes apply to this slot only."
+	# Keep confirmation clear of the previous button to guard against double-clicks.
+	$Continue.position = Vector2(915, 619)
+	$Continue.size = Vector2(285, 54)
+	$Back.position = Vector2(650, 619)
+	$Back.size = Vector2(245, 54)
+	$Continue.disabled = false
+	$Continue.show()
+	$Continue.text = "Save appearance" if existing else "Create character"
+	$Back.text = "Cancel" if existing else "Edit character"
+	$Back.focus_neighbor_bottom = ^"../Continue"
+	$Back.grab_focus()
+
+
+func _close_preview() -> void:
+	$Preview.hide()
+	for item in [$Crest, $Heading, $Hint]:
+		item.show()
+	$Message.position = Vector2(0, 555 if page == Page.SLOTS else 534)
+	$Message.size.x = 1280
+	$Back.position.x = 480
+	$Back.size = Vector2(320, 45)
+	$Back.focus_neighbor_bottom = ^""
+	$Continue.position.x = 479
+	$Continue.size = Vector2(322, 54)
+
+
 func _advance() -> void:
 	if page == Page.CREATE:
 		_nickname = $Name.text.strip_edges()
-		page = Page.REVIEW
-		$Heading.text = "Confirm Character"
-		$Hint.text = "Slot %02d" % (index + 1)
-		$Name.hide()
-		$Cards.hide()
-		$Preview.texture = _portrait(_class)
-		$Preview.show()
-		$Summary.text = "%s    ·    %s" % [_nickname, _class]
-		$Summary.show()
-		$Message.text = "Once created, the name and class cannot be changed."
-		# A double-click on Review must never commit a permanent choice.
-		$Continue.position.y = 643
-		$Back.position.y = 580
-		$Continue.text = "Create character"
-		$Back.text = "Edit character"
-		$Back.grab_focus()
+		_show_preview(_draft, false)
 	elif page == Page.REVIEW:
-		var result := Slots.create(index, _nickname, _class)
+		if _existing:
+			if Slots.update_appearance(index, $Preview.options) == OK:
+				open()
+				$Message.text = "Appearance saved."
+			else:
+				$Message.text = "Could not save your appearance."
+			return
+		var result := Slots.create(index, _nickname, _class, $Preview.options)
 		if result == OK:
 			selected.emit()
 		elif Slots.read(index).has("name"):
 			open()
 			$Message.text = "This slot is already occupied. Choose another slot."
 		else:
-			$Message.text = "Could not save this character. Check your save folder and try again."
+			$Message.text = "Could not save this character. Check your save folder."
 
 
 func go_back() -> void:
@@ -151,7 +203,11 @@ func go_back() -> void:
 		Page.CREATE:
 			open()
 		Page.REVIEW:
-			_edit(index, false)
+			if _existing:
+				open()
+			else:
+				_draft = $Preview.options
+				_edit(index, false)
 
 
 func _clear_cards(top: float) -> void:

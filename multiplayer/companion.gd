@@ -19,10 +19,10 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	position = spawn
 	_target = spawn
 	punch = Punch.new(character.base_class)
-	model = ClassModel.new(character.base_class)
+	model = ClassModel.new(character.base_class, character.get("appearance", {}))
 	add_child(model)
 	_tag.text = character.name
-	_tag_height = 2.42 if character.base_class == "Mage" else 2.12
+	_tag_height = model.appearance.height / 100.0 + 0.30
 	_tag.font_size = 34
 	_tag.modulate = Color("f7edda")
 	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED

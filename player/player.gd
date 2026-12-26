@@ -55,7 +55,7 @@ func _ready() -> void:
 	# Running the test scene directly in the editor bypasses character selection.
 	var base_class: String = character.get("base_class", "Warrior")
 	punch = Punch.new(base_class)
-	model = ClassModel.new(base_class)
+	model = ClassModel.new(base_class, character.get("appearance", {}))
 	add_child(model)
 	shoulder.add_excluded_object(get_rid())
 
