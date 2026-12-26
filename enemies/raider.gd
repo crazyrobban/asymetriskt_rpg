@@ -21,6 +21,13 @@ func _ready() -> void:
 	$Mace.reparent(model.right_forearm, false)
 
 
+func _process(_delta: float) -> void:
+	$Trauma.visible = trauma_active
+	if trauma_active:
+		$Trauma.position.y = 2.98 if state == State.PRONE else 2.55
+		$Trauma.text = "TRAUMA — %ds" % maxi(1, ceili(trauma_remaining))
+
+
 func head_center() -> Vector3:
 	return model.torso.to_global(HEAD)
 
@@ -38,14 +45,19 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEM
 		head := false) -> void:
 	if health <= 0:
 		return
+	if Blade.is_trauma(move) and weapon != Gear.ITEMS.Dagger:
+		return
 	if move != Blade.Move.SWEEP and move != Melee.PUNCH:
 		if weapon == Gear.ITEMS.Dagger:
 			if helmet_on or not head:
 				_armor_sound.play()
 				Reaction.flash(self, "ARMORED")
+			elif Blade.is_trauma(move):
+				start_trauma()
+				take_damage(Blade.TRAUMA_DAMAGE, hit_velocity, 0.6)
 			else:
 				Reaction.flash(self, "HEAD HIT!")
-				take_damage(45, hit_velocity, 0.6)
+				take_damage(Blade.DAGGER_DAMAGE, hit_velocity, 0.6)
 			return
 		if weapon == Gear.ITEMS.Mace and helmet_on and move == Blade.Move.OVERHEAD \
 				and token > 0 and token == window_id and not consumed:
@@ -54,7 +66,7 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEM
 				indicator.set_process(false)
 				indicator.hide()
 			_knock_off_helmet()
-			take_damage(15, hit_velocity, 2.5)
+			take_damage(Blade.HELM_DAMAGE, hit_velocity, 2.5)
 			return
 	super.apply_hit(move, token, hit_velocity, weapon, head)
 

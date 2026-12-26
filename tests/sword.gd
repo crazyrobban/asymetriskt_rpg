@@ -81,7 +81,7 @@ func exercise(player: CharacterBody3D) -> void:
 	Input.action_release("attack")
 	check(high and crossed, "Missing windup or follow-through")
 	check(blade.global_transform.is_equal_approx(ready), "Failed to return to ready pose")
-	check(imp.health == 10 and player.attack.progress == 1.0, "Expected exactly one hit")
+	check(imp.health == 30 and player.attack.progress == 1.0, "Expected exactly one hit")
 	for pos in [Vector3.BACK, Vector3.FORWARD * 2.3]:
 		imp.position = pos
 		await frames(2)
@@ -89,7 +89,7 @@ func exercise(player: CharacterBody3D) -> void:
 		await frames(3)
 		Input.action_release("attack")
 		await frames(54)
-		check(imp.health == 10, "Hit an enemy behind or beyond reach")
+		check(imp.health == 30, "Hit an enemy behind or beyond reach")
 	imp.position = Vector3.FORWARD * 1.04
 	Input.action_press("attack")
 	await frames(5)
@@ -99,11 +99,12 @@ func exercise(player: CharacterBody3D) -> void:
 	panel.board.get_node("Sword").activated.emit()
 	panel.close()
 	await frames(55)
-	check(imp.health == 10 and not blade.visible, "Weapon change did not cancel the slash")
+	check(imp.health == 30 and not blade.visible, "Weapon change did not cancel the slash")
 	panel.open()
 	panel.board.get_node("Sword").activated.emit()
 	panel.close()
 	await frames(5)
+	imp.health = 10
 	var victim: Skeleton3D = imp.rig
 	Input.action_press("attack")
 	await frames(3)
@@ -164,7 +165,7 @@ func directional_attack(player: CharacterBody3D, key: String) -> void:
 			check(windup.y > 2.2 and finish.y < 0.7 and absf(finish.x) < 0.4, "Missing overhead cut")
 		Blade.Move.STAB:
 			check(finish.z < windup.z - 0.45 and absf(finish.x) < 0.3, "Missing forward thrust")
-	check(imp.health == 10, "Expected one hit during " + key)
+	check(imp.health == 30, "Expected one hit during " + key)
 	check(blade.global_basis.is_equal_approx(ready.basis)
 			and player.to_local(blade.global_position).distance_to(ready.origin) < 0.001,
 			"Did not return to ready after " + key)

@@ -111,11 +111,11 @@ func _inspect(item: String) -> void:
 	_separator()
 	var bit: int = Gear.ITEMS[item]
 	if bit & Gear.WEAPONS:
-		_line("Base damage   %d" % Blade.DAMAGE)
+		_line("Base damage   %d" % Blade.base_damage(bit))
 		_line("Cooldown   %.2f s" % Melee.attack_cooldown(bit, rogue))
 		match bit:
 			Gear.ITEMS.Dagger:
-				_line("Aim for exposed heads")
+				_line("E for Trauma on exposed heads")
 			Gear.ITEMS.Mace:
 				_line("Can knock off helmets")
 			Gear.ITEMS.Sword:

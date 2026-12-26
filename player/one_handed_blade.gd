@@ -1,7 +1,7 @@
 extends RefCounted
 ## Each move winds up, makes contact, then blends back into the moving guard.
 
-enum Move { LEFT, RIGHT, OVERHEAD, STAB, SWEEP, LOW_STAB }
+enum Move { LEFT, RIGHT, OVERHEAD, STAB, SWEEP, LOW_STAB, TRAUMA, LOW_TRAUMA }
 
 const WINDUP := 0.23
 const THRUST_CONTACT := 0.32
@@ -9,8 +9,26 @@ const FOLLOW := 0.59
 const READY := 0.92
 const GUARD := 0.13
 const TIP := 0.962
-const DAMAGE := 30
+const Gear := preload("res://inventory/gear.gd")
+const DAMAGE := 10
+const MACE_DAMAGE := 12
+const DAGGER_DAMAGE := 15
+const TRAUMA_DAMAGE := 5
+const HELM_DAMAGE := 5
 const EFFECTIVE_MASS := 1.55
+
+
+static func base_damage(weapon: int) -> int:
+	match weapon:
+		Gear.ITEMS.Mace:
+			return MACE_DAMAGE
+		Gear.ITEMS.Dagger:
+			return DAGGER_DAMAGE
+	return DAMAGE
+
+
+static func is_trauma(move: int) -> bool:
+	return move in [Move.TRAUMA, Move.LOW_TRAUMA]
 
 
 static func select_move(axis: Vector2) -> Move:
@@ -60,7 +78,7 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 					lerpf(-0.33, 0.44, cut))
 			elbow = 0.91 - 0.09 * through - 0.23 * cut
 			hand = Vector3(-1.04 - 0.31 * cut, lerpf(0.42, -0.48, cut), 0.24)
-		Move.OVERHEAD:
+		Move.OVERHEAD, Move.TRAUMA:
 			# Lift the hilt above the brow, then fold forward over the leading knee.
 			turn = lerpf(-0.12, 0.20, cut)
 			lean = 0.11 - 0.48 * cut
@@ -77,7 +95,7 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 			elif model.human.mace.visible:
 				# Reach further down through the follow-through with the short haft.
 				lean -= 0.14 * cut
-		Move.STAB, Move.LOW_STAB:
+		Move.STAB, Move.LOW_STAB, Move.LOW_TRAUMA:
 			# Chamber beside the hip. Extend the point before drawing it back.
 			var thrust := smoothstep(WINDUP, FOLLOW - 0.09, progress)
 			turn = lerpf(-0.25, 0.28, thrust)
@@ -85,7 +103,7 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 			arm = Vector3(0.05 + 1.39 * thrust, 0.60 - 0.89 * thrust, 0.09 - 0.22 * thrust)
 			elbow = 1.65 - 1.54 * thrust
 			hand = Vector3(-1.63, 0.0, 0.0)
-			if move == Move.LOW_STAB:
+			if move in [Move.LOW_STAB, Move.LOW_TRAUMA]:
 				# Lower the point to meet the prone capsule, without extending reach.
 				lean -= 0.25 * thrust
 				arm.x -= 0.19 * thrust
