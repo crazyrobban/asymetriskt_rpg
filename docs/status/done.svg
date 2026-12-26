@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="22" viewBox="0 0 72 22" role="img" aria-labelledby="title">
+  <title id="title">Done</title>
+  <rect width="72" height="22" rx="11" fill="#18783c"/>
+  <path d="M9 11.5l3.5 3.5 7-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="43" y="15.4" text-anchor="middle" fill="#fff" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="bold">Done</text>
+</svg>
