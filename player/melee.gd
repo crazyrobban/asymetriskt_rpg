@@ -3,6 +3,7 @@ extends RefCounted
 
 const SwingSound := preload("res://player/swing_sound.tscn")
 const Blade := preload("res://player/one_handed_blade.gd")
+const Gear := preload("res://inventory/gear.gd")
 const PUNCH := -1
 const IMPACT := 0.30
 const RECOVERED := 0.8
@@ -11,7 +12,10 @@ const REACH := 1.5
 const CONTACT_SPEED := 5.0
 const EFFECTIVE_MASS := 2.5
 
-var armed := false
+var armed: bool:
+	get:
+		return weapon_id != 0
+var weapon_id := 0
 var move := Blade.Move.LEFT
 var _swing: AudioStreamPlayer3D = SwingSound.instantiate()
 var _hit := false
@@ -26,30 +30,34 @@ var progress := 1.0
 func _init(base_class: String, actor: Node3D) -> void:
 	actor.add_child(_swing)
 	_rogue = base_class == "Rogue"
-	cooldown = 0.40 if _rogue else 0.65
+	cooldown = attack_cooldown(0, _rogue)
 
 
-static func sword_cooldown(rogue: bool) -> float:
-	return 0.70 if rogue else 0.88
+static func attack_cooldown(weapon: int, rogue: bool) -> float:
+	match weapon:
+		Gear.ITEMS.Dagger:
+			return 0.53
+		Gear.ITEMS.Mace:
+			return 0.96
+		Gear.ITEMS.Sword:
+			return 0.70 if rogue else 0.88
+	return 0.40 if rogue else 0.65
 
 
-func start(with_sword: bool, direction := Blade.Move.LEFT) -> void:
+func start(weapon: int, direction := Blade.Move.LEFT) -> void:
+	weapon_id = weapon
 	# Snapshot each enemy's opening at windup. A late impact can still qualify,
 	# but another knockdown or another player's critical cannot reuse it.
 	_openings.clear()
-	if with_sword and direction == Blade.Move.OVERHEAD:
+	if armed and direction == Blade.Move.OVERHEAD:
 		for enemy in _swing.get_tree().get_nodes_in_group("enemies"):
 			if enemy.opening() > 0:
 				_openings[enemy.get_instance_id()] = enemy.opening()
 	move = direction
-	armed = with_sword
 	_hit = false
 	_miss_pending = true
 	_cancelled = false
-	if armed:
-		cooldown = sword_cooldown(_rogue)
-	else:
-		cooldown = 0.40 if _rogue else 0.65
+	cooldown = attack_cooldown(weapon_id, _rogue)
 	progress = 0.0
 
 
@@ -58,8 +66,8 @@ func cancel() -> void:
 	_cancelled = true
 
 
-func pose_progress(has_sword: bool) -> float:
-	return progress if not _cancelled and armed == has_sword else 1.0
+func pose_progress(has_weapon: bool) -> float:
+	return progress if not _cancelled and armed == has_weapon else 1.0
 
 
 func locks_movement() -> bool:
@@ -111,33 +119,43 @@ func punch(player: CharacterBody3D, forward: Vector3) -> void:
 		closest.receive_hit(PUNCH, 0, forward * CONTACT_SPEED)
 
 
-func strike_with_blade(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
+func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
 	# Wait for the point to accelerate out of the chamber before a thrust can hit.
 	var contact := Blade.THRUST_CONTACT if Blade.is_stab(move) else Blade.WINDUP
 	if not armed or _cancelled or _hit or progress < contact or progress > Blade.FOLLOW:
 		return
-	# Trace the sharp portion of the blade through the space between frames.
+	# Trace only the striking surface through the space between frames.
 	var space := player.get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.new()
 	query.exclude = [player.get_rid()]
 	query.collision_mask = 1
 	query.hit_from_inside = true
 	if previous.origin.distance_to(current.origin) > 2.0:
-		# A respawn must not sweep the sword across the map.
+		# A respawn must not sweep the weapon across the map.
 		return
-	var tip := Vector3.UP * Blade.TIP
+	# Only the flanged head strikes. Keep the dagger trace inside its short blade.
+	var start_distance := Blade.GUARD
+	var end_distance := Blade.TIP
+	if weapon_id == Gear.ITEMS.Mace:
+		start_distance = 0.546
+		end_distance = 0.816
+	elif weapon_id == Gear.ITEMS.Dagger:
+		start_distance = 0.15
+		end_distance = 0.492
+	var tip := Vector3.UP * end_distance
 	var distance := (current * tip).distance_to(previous * tip)
 	var samples := maxi(1, ceili(distance / 0.1))
 	for i in samples:
 		var pose := previous.interpolate_with(current, float(i + 1) / samples)
-		query.from = pose * (Vector3.UP * Blade.GUARD)
-		query.to = pose * (Vector3.UP * Blade.TIP)
+		query.from = pose * (Vector3.UP * start_distance)
+		query.to = pose * tip
 		var hit := space.intersect_ray(query)
 		if hit.is_empty() or not hit.collider.is_in_group("enemies"):
 			continue
 		var point: Vector3 = pose.affine_inverse() * hit.position
 		var velocity := (current * point - previous * point) / delta
 		var token: int = _openings.get(hit.collider.get_instance_id(), 0)
-		hit.collider.receive_hit(move, token, velocity)
+		var head: bool = hit.collider.touches_head(query.from, query.to)
+		hit.collider.receive_hit(move, token, velocity, weapon_id, head)
 		_hit = true
 		return

@@ -22,7 +22,7 @@ var count := 4
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(39.0).timeout.connect(func(): fail("Timed out"))
+	create_timer(52.0).timeout.connect(func(): fail("Timed out"))
 
 
 func fail(message: String) -> void:
@@ -422,6 +422,51 @@ func check_world() -> void:
 		await create_timer(1.0).timeout
 		if raider.health != 0 or raider.has_node("Bleeding"):
 			fail("Lethal Bleed did not end on both peers")
+			return
+		# A fresh raider starts armored. The guest breaks its helm for the host.
+		for i in 240:
+			await physics_frame
+			if practice.raider != raider:
+				break
+		raider = practice.raider
+		if not raider.helmet_on or raider.health != 100:
+			fail("Respawn did not restore armor")
+			return
+		inventory.open()
+		inventory.board.get_node("Dagger" if local_id == 1 else "Mace").activated.emit()
+		inventory.close()
+		player.position = practice.position + Vector3.BACK * (1.1 if local_id == 1 else 1.26)
+		await create_timer(0.5).timeout
+		var other = lobby.companions[attacker if local_id == 1 else 1]
+		if not (other.model.human.mace.visible if local_id == 1 else other.model.human.dagger.visible):
+			fail("Mace or dagger did not replicate")
+			return
+		if local_id == attacker:
+			Input.action_press("sweep")
+		await create_timer(1.1).timeout
+		Input.action_release("sweep")
+		if not raider.opening():
+			fail("Mace sweep did not open a shared reaction")
+			return
+		if local_id == attacker:
+			Input.action_press("move_forward")
+			Input.action_press("attack")
+		await create_timer(0.8).timeout
+		Input.action_release("move_forward")
+		Input.action_release("attack")
+		if raider.helmet_on or raider.health != 85 or not practice.has_node("FallenHelmet"):
+			fail("Guest mace did not expose head on both peers")
+			return
+		await create_timer(1.2).timeout
+		if local_id == 1:
+			player.position = practice.position + Vector3.BACK * 1.1
+			Input.action_press("move_forward")
+			Input.action_press("attack")
+		await create_timer(0.65).timeout
+		Input.action_release("move_forward")
+		Input.action_release("attack")
+		if raider.health != 40 or raider.helmet_on:
+			fail("Host dagger follow-up did not replicate")
 			return
 
 

@@ -22,6 +22,12 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var enemy = get_parent()
+	var player = get_tree().get_first_node_in_group("local_player")
+	var hint := "W + LMB  Crit    S + LMB  Bleed"
+	if player and player.model.human.mace.visible:
+		hint = "W + LMB  Knock off helm" if enemy.get("helmet_on") else "W + LMB  Crit"
+	elif player and player.model.human.dagger.visible and enemy.get("helmet_on") != null:
+		hint = "Helmet protects head" if enemy.helmet_on else "S + LMB  Stab head"
 	var fill := clampf(enemy.elapsed / enemy.WINDOW, 0.0, 1.0)
 	draw_circle(Vector2.ZERO, 34, INK, true, -1.0, true)
 	draw_arc(Vector2.ZERO, 31, 0, TAU, 96, Color("685638"), 2, true)
@@ -36,17 +42,17 @@ func _draw() -> void:
 	var label := Vector2(-80, -42)
 	draw_string_outline(FONT, label, "PRONE", HORIZONTAL_ALIGNMENT_CENTER, 160, 22, 6, INK)
 	draw_string(FONT, label, "PRONE", HORIZONTAL_ALIGNMENT_CENTER, 160, 22, GOLD)
-	draw_string_outline(ThemeDB.fallback_font, Vector2(-150, 53), "W + LMB  Crit    S + LMB  Bleed",
+	draw_string_outline(ThemeDB.fallback_font, Vector2(-150, 53), hint,
 			HORIZONTAL_ALIGNMENT_CENTER, 300, 15, 5, INK)
-	draw_string(ThemeDB.fallback_font, Vector2(-150, 53), "W + LMB  Crit    S + LMB  Bleed",
+	draw_string(ThemeDB.fallback_font, Vector2(-150, 53), hint,
 			HORIZONTAL_ALIGNMENT_CENTER, 300, 15, Color.WHITE)
 
 
-static func flash(enemy: Node3D) -> void:
+static func flash(enemy: Node3D, message := "CRITICAL HIT!") -> void:
 	# Parent independently so a lethal strike cannot hide the feedback.
 	var label := Label3D.new()
-	label.name = "CriticalHit"
-	label.text = "CRITICAL HIT!"
+	label.name = "CriticalHit" if message == "CRITICAL HIT!" else "ArmorFeedback"
+	label.text = message
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.fixed_size = true

@@ -5,7 +5,8 @@ const Gear := preload("res://inventory/gear.gd")
 const Slots := preload("res://characters/slots.gd")
 const Model := preload("res://player/class_model.gd")
 
-const REMAINING := Gear.ALL & ~(Gear.ITEMS.Hat | Gear.ITEMS.Cape)
+const OUTFIT := Gear.ALL & ~Gear.WEAPONS
+const REMAINING := (OUTFIT | Gear.ITEMS.Dagger) & ~(Gear.ITEMS.Hat | Gear.ITEMS.Cape)
 var saves := DirAccess.create_temp("inventory")
 var failed := false
 
@@ -45,7 +46,11 @@ func run() -> void:
 		var tile := panel.board.get_node(item) as Control
 		tile.activated.emit()
 		check(panel.preview.model.human.skeleton.get_node(item).visible, "Preview missing " + item)
-	check(panel.player.model.human.equipment == Gear.ALL, "Worn gear missing from player")
+		if item in ["Mace", "Dagger"] and "--capture" in OS.get_cmdline_user_args():
+			await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("res://docs/screenshots/" + item.to_lower() + ".png")
+	check(panel.player.model.human.equipment == (OUTFIT | Gear.ITEMS.Dagger), "Worn gear missing from player")
 	panel.board.get_node("Hat").activated.emit()
 	check(not panel.player.model.human.skeleton.get_node("Hat").visible, "Unequip did not remove hat")
 	panel.board.get_node("Hat").drop_requested.emit()
@@ -98,13 +103,16 @@ func check_fit() -> void:
 						"fat": size, "fit": size, "hair": "Bun"})
 				root.add_child(actor)
 				var rig := actor.human
-				rig.wear(Gear.ITEMS.Sword)
-				check_grip(actor)
-				rig.wear(Gear.ALL)
-				check_grip(actor)
 				for item in Gear.ITEMS:
-					if item == "Sword":
-						check(rig.sword.is_visible_in_tree(), "Missing sword")
+					var bit: int = Gear.ITEMS[item]
+					if bit & Gear.WEAPONS:
+						rig.wear(bit)
+						check_grip(actor)
+						rig.wear(OUTFIT | bit)
+						check_grip(actor)
+						check(rig.weapon == rig.skeleton.get_node(item) and rig.weapon.visible, "Missing " + item)
+				for item in Gear.ITEMS:
+					if Gear.ITEMS[item] & Gear.WEAPONS:
 						continue
 					var cloth: MeshInstance3D = rig.skeleton.get_node(item)
 					check(cloth.visible and cloth.skin != null, "Missing skinned " + item)
@@ -119,7 +127,7 @@ func check_fit() -> void:
 						"Cape fabric did not equip")
 				check(not rig.skeleton.get_node("Bun").visible, "Hair through hat")
 				rig.wear(0)
-				check(not rig.sword.visible, "Unequipped sword still visible")
+				check(not rig.weapon.visible, "Unequipped sword still visible")
 				check(not is_instance_valid(rig.cloak), "Unequipped cape still simulating")
 				check(rig.skeleton.get_node("Bun").visible, "Hair lost when removing hat")
 				for item in Gear.COVERED:
@@ -133,7 +141,7 @@ func check_grip(actor: Model) -> void:
 	for moving in [false, true]:
 		actor.animate_motion(4.0 if moving else 0.0, 0.15, false, moving)
 		var palm := rig.get_bone_global_pose(rig.find_bone("RightHand"))
-		var sword := human.sword.global_transform
+		var sword := human.weapon.global_transform
 		var grip := (rig.global_transform * palm).affine_inverse() * sword.origin
 		var offset: float = actor.appearance.fat * 0.000264
 		if actor.appearance.gender == "Female":

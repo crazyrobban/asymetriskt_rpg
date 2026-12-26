@@ -1,15 +1,16 @@
 extends RefCounted
 ## Stable IDs identify the unique personal starter items in saves and on the wire.
 
-const ITEMS := {"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32, "Sword": 64}
-const ALL := 127
+const ITEMS := {"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32, "Sword": 64, "Mace": 128, "Dagger": 256}
+const WEAPONS := ITEMS.Sword | ITEMS.Mace | ITEMS.Dagger
+const ALL := 63 | WEAPONS
 const GRID := Vector2i(8, 8)
 const SLOTS := {
 	"Hat": "Head", "Shirt": "Chest", "Cape": "Back", "Gloves": "Gloves",
-	"Pants": "Pants", "Shoes": "Shoes", "Sword": "Weapon",
+	"Pants": "Pants", "Shoes": "Shoes", "Sword": "Weapon", "Mace": "Weapon", "Dagger": "Weapon",
 }
 # Place tall items first to leave contiguous space for the smaller pieces.
-const PACK_ORDER := ["Shirt", "Pants", "Cape", "Sword", "Hat", "Gloves", "Shoes"]
+const PACK_ORDER := ["Shirt", "Pants", "Cape", "Sword", "Mace", "Dagger", "Hat", "Gloves", "Shoes"]
 const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "Hands"}
 
 const Slots := preload("res://characters/slots.gd")
@@ -39,7 +40,8 @@ func _init(character: Dictionary, travel := false) -> void:
 	for item in ITEMS:
 		var value = saved.get(item)
 		if value is String and value == "worn":
-			worn |= ITEMS[item]
+			if not (ITEMS[item] & WEAPONS and worn & WEAPONS):
+				worn |= ITEMS[item]
 		elif not travel and value is Array and value.size() == 2 and _valid(value[0]) and _valid(value[1]):
 			ground[item] = Vector3(value[0], 0, value[1])
 		elif layout is Dictionary:
@@ -53,7 +55,8 @@ func _init(character: Dictionary, travel := false) -> void:
 
 
 static func item_name(item: String) -> String:
-	return "Arming sword" if item == "Sword" else "Brown " + item.to_lower()
+	return {"Sword": "Arming sword", "Mace": "Flanged mace", "Dagger": "Dagger"}.get(
+			item, "Brown " + item.to_lower())
 
 
 static func footprint(item: String) -> Vector2i:
@@ -112,14 +115,25 @@ func _valid(value: Variant) -> bool:
 	return (value is float or value is int) and is_finite(value) and absf(value) <= EDGE
 
 
+static func valid_weapon(bit: int) -> bool:
+	return bit in [0, ITEMS.Sword, ITEMS.Mace, ITEMS.Dagger]
+
+
 func toggle(item: String) -> bool:
 	if not ITEMS.has(item) or ground.has(item):
 		return false
-	if worn & ITEMS[item]:
+	var bit: int = ITEMS[item]
+	if worn & bit:
 		return move_to_bag(item, _free_cell(item))
 	var next := cells.duplicate()
 	next.erase(item)
-	return _commit(worn | ITEMS[item], ground, next)
+	var equipped := worn
+	if bit & WEAPONS and worn & WEAPONS:
+		# All weapons occupy 2 × 3. Swap in place even in a fragmented bag.
+		var previous: String = ITEMS.find_key(worn & WEAPONS)
+		next[previous] = cells[item]
+		equipped &= ~WEAPONS
+	return _commit(equipped | bit, ground, next)
 
 
 func drop(item: String, origin: Vector3, heading: float) -> bool:
@@ -127,9 +141,9 @@ func drop(item: String, origin: Vector3, heading: float) -> bool:
 		return false
 	var next := ground.duplicate()
 	# Fan bundles out around the player and keep every drop on the test plane.
-	for radius in [1.25, 0.62, 1.8]:
-		for step in [-2, -1, -3, 0, 1, 2, 3, -4, 4, 5, -5, 6]:
-			var point: Vector3 = origin + Vector3.FORWARD.rotated(Vector3.UP, heading + step * PI / 6) * radius
+	for radius in [1.25, 0.62, 1.8, 1.98, 0.93]:
+		for step in range(-4, 20):
+			var point: Vector3 = origin + Vector3.FORWARD.rotated(Vector3.UP, heading + step * PI / 12) * radius
 			if place_drop.is_valid():
 				point = place_drop.call(point)
 				if not point.is_finite():

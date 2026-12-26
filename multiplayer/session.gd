@@ -3,10 +3,11 @@ extends Node
 signal changed
 signal started
 signal ended(reason: String)
-signal attack_received(id: int, armed: bool, move: int, origin: Vector3)
+signal attack_received(id: int, weapon_id: int, move: int, origin: Vector3)
 signal pose_received(id: int, position: Vector3, heading: float, speed: float,
 		jumping: bool, sneaking: bool, blocking: bool, equipment: int)
 
+const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Slots := preload("res://characters/slots.gd")
 const Mapping := preload("res://multiplayer/port_mapping.gd")
@@ -189,16 +190,17 @@ func _enter_level() -> void:
 		started.emit()
 
 
-func send_attack(armed: bool, move: int, origin: Vector3) -> void:
+func send_attack(weapon_id: int, move: int, origin: Vector3) -> void:
 	if state == State.PLAYING:
-		_receive_attack.rpc(armed, move, origin)
+		_receive_attack.rpc(weapon_id, move, origin)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _receive_attack(armed: bool, move: int, origin: Vector3) -> void:
+func _receive_attack(weapon_id: int, move: int, origin: Vector3) -> void:
 	var sender := multiplayer.get_remote_sender_id()
-	if state == State.PLAYING and players.has(sender) and move in Blade.Move.values() and origin.is_finite():
-		attack_received.emit(sender, armed, move, origin)
+	if state == State.PLAYING and players.has(sender) and move in Blade.Move.values() \
+			and Gear.valid_weapon(weapon_id) and origin.is_finite():
+		attack_received.emit(sender, weapon_id, move, origin)
 
 
 func send_pose(position: Vector3, heading: float, speed: float,

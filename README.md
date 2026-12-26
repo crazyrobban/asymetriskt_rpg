@@ -16,7 +16,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Explore Valley** fo
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character |
-| **Q** | Sweep the legs with the arming sword |
+| **Q** | Sweep the legs with an equipped weapon |
 | Left mouse button | [Attack with the sword](#sword-attacks) or punch when unarmed |
 | Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and block incoming damage. A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
@@ -35,12 +35,16 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 - In maximized and fullscreen modes, resolution scales the 3D world while the interface stays sharp at desktop resolution.
 - **Shadows** can be disabled. **Low** uses one shadow map over a shorter range. **High** restores four cascades and each scene’s full shadow distance.
 - **Gore** defaults to on. Turn it off to hide blood droplets on your screen. Bleed damage and the status timer remain the same for everyone.
-- **Grass effect** saves your preference for a future effect.
+- **Grass effect** adds wind-blown grass to Explore Valley. Switch it off to reduce rendering work. Crops, flowers and swaying trees stay visible.
 - **Sound effects** controls combat sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
 
 ### Explore Valley
 
 Pick a character to start on the southern approach. Follow the road across the first bridge, past the windmill and through the village. Continue over the mountain pass to the second river. You can leave the road to explore the woods, meadows and fields. The mountains mark the boundary and the cottages have no interiors.
+
+[Watch the wind move through the valley](docs/screenshots/wind.mp4) · [See the woodland](docs/screenshots/woodland.png)
+
+Grass grows in patches across the meadows, along paths and around field edges. Each 16-metre tile uses a shared MultiMesh blade cluster. A vertex shader bends the tips as gusts pass. Spruce, fir, oak and birch crowns sway in the same gusts while the trunks stay rooted.
 
 The valley is a solo exploration level. **R** generates a new layout and returns dropped items to your bag. Your travel kit starts with your saved outfit. Equipment changes and drops here are temporary and do not change your saved inventory. **Esc** opens the game menu.
 
@@ -62,6 +66,16 @@ Face the enemy, release block and left-click. Wait for the gold bar below your h
 | --- | --- | --- | --- |
 | Punch within 1.5 metres | 20 | 0.40 s | 0.65 s |
 | Sword attack on blade contact | 30 | 0.70 s | 0.88 s |
+
+#### Knock off the raider's helmet
+
+1. Open **I**, equip **Flanged mace**, and close the inventory. In Combat Practice or co-op, face the armored raider at close range.
+2. Press **Q** to sweep its legs, or let a teammate knock it down. Start **W + left-click** while the two-second **PRONE** ring is filling. A connecting mace overhead deals 15 damage and knocks the helmet off once. A standing hit leaves it attached.
+3. Equip **Dagger** or have your teammate approach with one. Use **W + left-click** for a close head strike after the raider stands up. While it is still down, **S + left-click** aims low. A dagger hit on the exposed head deals 45 damage. The helmet blocks dagger hits before removal and the breastplate keeps blocking body hits afterward.
+
+The raider stays unhelmeted until defeated. A new raider starts fully armored. The host shares the armor state and damage, while each machine simulates the falling helmet.
+
+[Flanged mace](docs/screenshots/mace.png) · [Armored raider](docs/screenshots/great-helm.png) · [Helmet knockoff](docs/screenshots/helmet-off.png) · [Dagger](docs/screenshots/dagger.png) · [Blender sources](tools/weapons/README.md)
 
 #### Sword attacks
 
@@ -111,9 +125,10 @@ Godot stores each slot locally under `user://characters/`. Existing characters u
 ### Equip weapons and clothing
 
 Press **I** to open the inventory. Equipment slots sit to the left of an 8 × 8 backpack. Drag the character preview on the right to rotate it.
+Each character starts with an arming sword, a flanged mace, a dagger and six pieces of brown clothing. All three weapons share one slot. Equipping a different weapon puts the previous one in the vacated backpack cells.
 
-- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). The sword shows damage and the current class’s cooldown. Starter clothing is cosmetic.
-- Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. The hat, gloves and shoes take 2 × 2 cells. The shirt, pants, cape and arming sword take 2 × 3 cells.
+- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Each weapon shows base damage and the current class’s cooldown. Starter clothing is cosmetic.
+- Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. The hat, gloves and shoes take 2 × 2 cells. The shirt, pants, cape and all three weapons take 2 × 3 cells.
 - Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a labeled pouch. The inventory shows each drop’s direction and distance. Close with **I** or **Esc**, walk within two metres and press **E** to collect it.
 
 Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves automatically pack the items in your bag. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
@@ -160,9 +175,10 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows and cancelled attacks |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
+| `godot --headless --path . --fixed-fps 60 --script tests/helmet.gd` | Mace knockoff, armored body, exposed head and weapon reach across class and height settings |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Shared critical, guest stab and synchronized Bleed damage |
+| `godot --headless --path . --script tests/party.gd -- 2` | Shared critical, Bleed, respawn, guest helmet removal and host dagger head strike |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
@@ -170,6 +186,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder attachment, leg clearance, swing and settling across classes and body sizes |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, stats, grid placement, drag and drop, invalid moves and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
+| `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Preview controls, class colors, skeletal animation, cosmetic edits and legacy saves |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |

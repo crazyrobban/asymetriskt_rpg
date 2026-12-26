@@ -70,12 +70,15 @@ func run() -> void:
 		check(Gear.footprint(item) == expected and gear.fits(item, gear.cells[item]), "Bad fit " + item)
 		var tile: Control = board.get_node(item)
 		check(tile.icon != null and tile.size == Vector2(expected) * board.CELL, "Missing tile " + item)
-	await mouse(sword.get_global_rect().get_center())
-	check(board.details.visible, "Hover did not show the stats window")
-	var text := ""
-	for label in board.details.find_children("*", "Label", true, false):
-		text += label.text
-	check(text.contains("30") and text.contains("0.70 s") and text.contains("6 cells"), "Wrong sword stats")
+	var cooldowns := {"Sword": "0.70 s", "Mace": "0.96 s", "Dagger": "0.53 s"}
+	for item in cooldowns:
+		await mouse(board.get_node(item).get_global_rect().get_center())
+		check(board.details.visible, "Hover did not show stats for " + item)
+		var text := ""
+		for label in board.details.find_children("*", "Label", true, false):
+			text += label.text
+		check(text.contains("30") and text.contains(cooldowns[item]) and text.contains("6 cells"),
+				"Wrong stats for " + item)
 	await mouse(Vector2(815, 500))
 	check(not board.details.visible, "Stats did not close on exit")
 	var corner: Vector2 = board.global_position + board.BAG + Vector2(7, 7) * board.CELL
@@ -97,6 +100,15 @@ func run() -> void:
 	await mouse(last, MOUSE_BUTTON_LEFT, true)
 	await mouse(last, MOUSE_BUTTON_LEFT)
 	check(gear.worn == Gear.ITEMS.Sword, "Click did not equip")
+	var previous := "Sword"
+	for item in ["Mace", "Dagger", "Sword"]:
+		var vacated := gear.cells[item]
+		await drag(board.get_node(item), board.get_node(previous).get_global_rect().get_center())
+		check(gear.worn == Gear.ITEMS[item] and not gear.cells.has(item), "Could not equip " + item)
+		check(gear.cells.get(previous) == vacated, "Swap lost " + previous)
+		var saved := Gear.new(Slots.active)
+		check(saved.cells == gear.cells and saved.worn == gear.worn, "Reload lost " + item)
+		previous = item
 	await mouse(sword.get_global_rect().get_center())
 	await mouse(last, MOUSE_BUTTON_RIGHT, true)
 	await mouse(last, MOUSE_BUTTON_RIGHT)
@@ -104,8 +116,13 @@ func run() -> void:
 	var path := Slots.slot_path(0).path_join("inventory.json")
 	check(Slots.write_json(path, {"Cape": "worn", "Hat": [1.0, 0.0]}) == OK, "Legacy fixture failed")
 	var legacy := Gear.new(Slots.active)
-	check(legacy.cells.size() == 5 and legacy.worn == Gear.ITEMS.Cape and legacy.ground.has("Hat"),
+	check(legacy.cells.size() == Gear.ITEMS.size() - 2 and legacy.worn == Gear.ITEMS.Cape and legacy.ground.has("Hat"),
 			"Legacy inventory lost ownership")
+	check(Slots.write_json(path, {"Sword": "worn", "Mace": "worn", "Dagger": "worn"}) == OK,
+			"Could not write duplicate weapon fixture")
+	var repaired := Gear.new(Slots.active)
+	check(repaired.worn == Gear.ITEMS.Sword and repaired.cells.has("Mace") and repaired.cells.has("Dagger"),
+			"Conflicting weapon flags lost gear or equipped multiple weapons")
 	if not failed:
 		print("PASS: icons, hover stats, drag placement, bounds, equipment, drops and legacy saves")
 	quit(1 if failed else 0)

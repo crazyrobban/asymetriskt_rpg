@@ -68,6 +68,15 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 			elbow = 1.00 - 0.59 * cut
 			hand = Vector3(-0.94 - 0.58 * cut, -0.12, 0.04)
 			drive = smoothstep(0.0, 0.8, cut) * (1.0 - recover)
+			if model.human.dagger.visible:
+				# A compact high thrust reaches the face from close range.
+				arm = Vector3(1.58 + 0.27 * cut, 0.32 - 0.54 * cut, -0.16)
+				lean = -0.05 - 0.18 * cut
+				hand = Vector3(-1.43, 0.0, 0.0)
+				elbow = 1.15 - 1.05 * cut
+			elif model.human.mace.visible:
+				# Reach further down through the follow-through with the short haft.
+				lean -= 0.14 * cut
 		Move.STAB, Move.LOW_STAB:
 			# Chamber beside the hip. Extend the point before drawing it back.
 			var thrust := smoothstep(WINDUP, FOLLOW - 0.09, progress)
@@ -81,6 +90,10 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 				lean -= 0.25 * thrust
 				arm.x -= 0.19 * thrust
 				hand.x += 0.02 * thrust
+				if model.human.dagger.visible:
+					lean -= 0.21 * thrust
+					arm.x -= 0.33 * thrust
+					arm.y += 0.16 * thrust
 			drive = thrust * (1.0 - recover)
 		_:
 			# Forehand. Drop the cutting edge as it passes in front of the player.
@@ -92,6 +105,9 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 			elbow = 0.98 - 0.44 * through - 0.32 * drop
 			hand = Vector3(-0.86 - 0.07 * through - 0.43 * cut, lerpf(-0.34, 0.45, cut), -0.26)
 
+	if model.human.mace.visible:
+		turn *= 1.12
+		stance.x -= 0.14
 	torso.rotation.y = lerpf(torso.rotation.y, turn, weight)
 	torso.rotation.x = lerpf(pitch, lean + 0.65 * pitch, weight)
 	model.right_arm.rotation = stance.lerp(arm, weight)

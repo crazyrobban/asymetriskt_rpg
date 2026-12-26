@@ -34,13 +34,13 @@ func reset_travel_drops() -> void:
 
 
 func _refresh() -> void:
-	if player.model.human.sword.visible != bool(gear.worn & Gear.ITEMS.Sword):
+	if (player.model.human.equipment & Gear.WEAPONS) != (gear.worn & Gear.WEAPONS):
 		player.attack.cancel()
 	player.model.human.wear(gear.worn)
 	if preview.model:
 		preview.model.human.wear(gear.worn)
 		preview.model.animate_motion(0.0, 0.0, false, false)
-		preview.camera.fov = 36.0 if preview.model.human.sword.visible else 30.0
+		preview.camera.fov = 36.0 if preview.model.human.weapon.visible else 30.0
 	board.refresh()
 	var drops := PackedStringArray()
 	for item in Gear.ITEMS:

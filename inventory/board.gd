@@ -31,6 +31,11 @@ var _valid := false
 var _inspecting := ""
 
 
+# The sword marks the shared weapon slot when it is empty.
+static func slot_position(item: String) -> Vector2:
+	return POSITIONS.Sword if Gear.ITEMS[item] & Gear.WEAPONS else POSITIONS[item]
+
+
 func setup(inventory: Gear, is_rogue: bool) -> void:
 	gear = inventory
 	mouse_exited.connect(_clear_target)
@@ -46,6 +51,7 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 		tile.focus_entered.connect(_inspect.bind(item))
 		tile.focus_exited.connect(_dismiss.bind(item))
 		add_child(tile)
+	for item in POSITIONS:
 		var label := Label.new()
 		label.text = Gear.SLOTS[item]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -81,7 +87,7 @@ func refresh() -> void:
 			continue
 		tile.equipped = bool(gear.worn & Gear.ITEMS[item])
 		if tile.equipped:
-			tile.position = POSITIONS[item]
+			tile.position = slot_position(item)
 			tile.size = SLOT_SIZE
 		else:
 			tile.position = BAG + Vector2(gear.cells[item]) * CELL
@@ -103,10 +109,17 @@ func _inspect(item: String) -> void:
 	_line(Gear.item_name(item), GOLD, 21)
 	_line("%s    ·    %s" % [Gear.SLOTS[item], "Equipped" if tile.equipped else "In bag"])
 	_separator()
-	if item == "Sword":
-		_line("Damage      %d" % Blade.DAMAGE)
-		_line("Cooldown   %.2f s" % Melee.sword_cooldown(rogue))
-		_line("One-handed blade")
+	var bit: int = Gear.ITEMS[item]
+	if bit & Gear.WEAPONS:
+		_line("Base damage   %d" % Blade.DAMAGE)
+		_line("Cooldown   %.2f s" % Melee.attack_cooldown(bit, rogue))
+		match bit:
+			Gear.ITEMS.Dagger:
+				_line("Aim for exposed heads")
+			Gear.ITEMS.Mace:
+				_line("Can knock off helmets")
+			Gear.ITEMS.Sword:
+				_line("One-handed blade")
 	else:
 		_line("Armor        0")
 		_line("Cosmetic clothing")
@@ -155,7 +168,7 @@ func _can_drop_data(at: Vector2, data: Variant) -> bool:
 		_target = DROP
 		_valid = true
 	elif at.x < BAG.x:
-		_target = Rect2(POSITIONS[data.item], SLOT_SIZE)
+		_target = Rect2(slot_position(data.item), SLOT_SIZE)
 		_valid = not data.equipped and _target.has_point(at)
 	else:
 		var cell := _cell(at, data)

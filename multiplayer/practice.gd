@@ -39,11 +39,11 @@ func _respawn() -> void:
 		_spawn.rpc()
 
 
-func record_remote(id: int, armed: bool, move: int, origin: Vector3) -> void:
-	record(armed, move, origin, id)
+func record_remote(id: int, weapon: int, move: int, origin: Vector3) -> void:
+	record(weapon, move, origin, id)
 
 
-func record(armed: bool, move: int, origin: Vector3, id: int) -> void:
+func record(weapon: int, move: int, origin: Vector3, id: int) -> void:
 	_pending.erase(id)
 	if raider.health <= 0 or origin.distance_to(position) > 2.5:
 		return
@@ -51,24 +51,24 @@ func record(armed: bool, move: int, origin: Vector3, id: int) -> void:
 	var window: int = raider.opening()
 	if id != 1 and raider.state == raider.State.RISING:
 		window = raider.window_id
-	_pending[id] = {"move": move if armed else Melee.PUNCH, "tick": Engine.get_physics_frames(),
+	_pending[id] = {"weapon": weapon, "move": move if weapon else Melee.PUNCH, "tick": Engine.get_physics_frames(),
 			"window": window}
 
 
-func _contact(move: int, token: int, _velocity: Vector3) -> void:
+func _contact(move: int, token: int, _velocity: Vector3, _weapon: int, head: bool) -> void:
 	if multiplayer.is_server():
-		_resolve(1, move, token)
+		_resolve(1, move, token, head)
 	else:
-		_report.rpc_id(1, move, token)
+		_report.rpc_id(1, move, token, head)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _report(move: int, token: int) -> void:
+func _report(move: int, token: int, head: bool) -> void:
 	if multiplayer.is_server():
-		_resolve(multiplayer.get_remote_sender_id(), move, token)
+		_resolve(multiplayer.get_remote_sender_id(), move, token, head)
 
 
-func _resolve(id: int, move: int, token: int) -> void:
+func _resolve(id: int, move: int, token: int, head: bool) -> void:
 	if not _pending.has(id) or raider.health <= 0:
 		return
 	var started: Dictionary = _pending[id]
@@ -82,9 +82,9 @@ func _resolve(id: int, move: int, token: int) -> void:
 		token = token if token == raider.opening() else 0
 	elif token != started.window or raider.consumed:
 		token = 0
-	_apply.rpc(move, token)
+	_apply.rpc(move, token, started.weapon, head)
 
 
 @rpc("authority", "call_local", "reliable")
-func _apply(move: int, token: int) -> void:
-	raider.apply_hit(move, token, Vector3.ZERO)
+func _apply(move: int, token: int, weapon: int, head: bool) -> void:
+	raider.apply_hit(move, token, Vector3.ZERO, weapon, head)

@@ -65,8 +65,8 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	phase = fmod(phase + cadence * delta, TAU)
 	var swing := sin(phase) * gait
 	var side_step := 0.0
-	if human and human.sword.visible:
-		# Sword users face the camera's heading while strafing or backing up.
+	if human and human.weapon.visible:
+		# Armed players face the camera's heading while strafing or backing up.
 		var stride := global_basis.inverse() * motion
 		stride.y = 0.0
 		if not stride.is_zero_approx():
@@ -92,12 +92,12 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	left_thigh.rotation.z += side_step
 	right_thigh.rotation.z -= side_step
 	rig.position.z = 0.0
-	if attack_progress < Melee.RECOVERED and not (human and human.sword.visible):
+	if attack_progress < Melee.RECOVERED and not (human and human.weapon.visible):
 		_animate_punch(attack_progress)
 	if human:
 		var brace := _animate_guard(blocking, attack_progress, delta)
 		right_hand.rotation = Vector3.ZERO
-		if human.sword.visible:
+		if human.weapon.visible:
 			brace = maxf(brace, Blade.pose(self, attack_progress, swing, _guard, move))
 		human.apply_pose()
 		var plant := maxf(crouch, brace)

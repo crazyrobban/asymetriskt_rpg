@@ -1,6 +1,6 @@
 extends CharacterBody3D
 
-signal attack_started(armed: bool, move: int, origin: Vector3)
+signal attack_started(weapon_id: int, move: int, origin: Vector3)
 
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
@@ -54,6 +54,7 @@ func _process(_delta: float) -> void:
 
 
 func _ready() -> void:
+	add_to_group("local_player")
 	# Running the test scene directly in the editor bypasses character selection.
 	var base_class: String = character.get("base_class", "Warrior")
 	attack = Melee.new(base_class, self)
@@ -72,25 +73,25 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if _controls_enabled and Input.is_action_just_pressed("sneak"):
 		_sneak_enabled = not _sneak_enabled
-	var sword := model.human.sword
-	var previous := sword.global_transform
+	var weapon := model.human.weapon
+	var previous := weapon.global_transform
 	var axis := Vector2.ZERO
 	if _controls_enabled:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var punch_contact := attack.advance(delta)
-	var sweep := sword.visible and Input.is_action_just_pressed("sweep")
+	var sweep := weapon.visible and Input.is_action_just_pressed("sweep")
 	if _controls_enabled and (sweep or Input.is_action_just_pressed("attack")) \
 			and attack.progress >= 1.0 and not is_blocking and health > 0:
 		_strike_heading = orbit.rotation.y
 		var move := Blade.Move.SWEEP if sweep else Blade.select_move(axis)
-		if sword.visible and move == Blade.Move.STAB:
+		if weapon.visible and move == Blade.Move.STAB:
 			for enemy in get_tree().get_nodes_in_group("enemies"):
 				var offset: Vector3 = enemy.global_position - global_position
-				if enemy.opening() and offset.length() <= 2.2 and -orbit.global_basis.z.dot(offset.normalized()) > 0.75:
+				if enemy.state == enemy.State.PRONE and offset.length() <= 2.2 and -orbit.global_basis.z.dot(offset.normalized()) > 0.75:
 					move = Blade.Move.LOW_STAB
 					break
-		attack.start(sword.visible, move)
-		attack_started.emit(attack.armed, attack.move, position)
+		attack.start(model.human.weapon_id, move)
+		attack_started.emit(model.human.weapon_id, attack.move, position)
 
 	var striking := attack.locks_movement()
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)
@@ -120,18 +121,18 @@ func _physics_process(delta: float) -> void:
 	# Let the Rogue rise in frame instead of locking the camera to the jump.
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0
 
-	if sword.visible or not direction.is_zero_approx():
+	if weapon.visible or not direction.is_zero_approx():
 		var heading := atan2(-direction.x, -direction.z)
-		if sword.visible:
+		if weapon.visible:
 			heading = _strike_heading if striking else orbit.rotation.y
-		var turn_speed := 24.0 if sword.visible else 16.0
+		var turn_speed := 24.0 if weapon.visible else 16.0
 		model.rotation.y = lerp_angle(model.rotation.y, heading, 1.0 - exp(-turn_speed * delta))
 
 	if punch_contact:
 		attack.punch(self, -model.global_basis.z)
 	var motion := get_real_velocity()
 	model.animate_motion(Vector2(motion.x, motion.z).length(), delta, jumping, sneaking,
-			attack.pose_progress(sword.visible), is_blocking, attack.move, motion)
-	if sword.visible:
-		attack.strike_with_blade(self, previous, sword.global_transform, delta)
+			attack.pose_progress(weapon.visible), is_blocking, attack.move, motion)
+	if weapon.visible:
+		attack.strike_with_weapon(self, previous, weapon.global_transform, delta)
 	orbit.position.y = _orbit_height - lift * 0.55 - 0.18 * model.crouch
