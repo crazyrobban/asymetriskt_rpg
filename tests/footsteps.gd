@@ -37,6 +37,7 @@ func peak() -> float:
 
 func measure() -> int:
 	await frames(24)
+	capture.clear_buffer()
 	contacts.clear()
 	await frames(90)
 	return contacts.size()
@@ -82,13 +83,19 @@ func run() -> void:
 	Input.action_press("move_forward")
 	var walking := await measure()
 	check(peak() > 0.01 and contacts.has(&"stone"), "No audible stone steps")
+	var ground := current_scene.get_node("Ground")
+	ground.set_meta(&"footstep_surface", &"wood")
 	Input.action_press("sprint")
 	var running := await measure()
+	check(peak() > 0.01 and contacts.has(&"wood"), "No audible wood steps")
 	Input.action_release("sprint")
+	ground.set_meta(&"footstep_surface", &"water")
 	Input.action_press("sneak")
 	await frames(2)
 	Input.action_release("sneak")
 	var quiet := await measure()
+	check(peak() > 0.001 and contacts.has(&"water"), "No audible water steps")
+	ground.remove_meta(&"footstep_surface")
 	check(running > walking and walking > quiet and quiet > 0, "Cadence did not follow gait")
 	for voice in player.footsteps.voices:
 		check(voice.volume_db < -10.0, "Sneaking too loud")
@@ -113,5 +120,5 @@ func run() -> void:
 	AudioServer.remove_bus_effect(0, 0)
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
-		print("PASS: audible steps, SFX mute, no idle or air steps. Walk/sprint/sneak counts ", [walking, running, quiet])
+		print("PASS: stone, wood and water audio, SFX mute, no idle or air steps. Walk/sprint/sneak counts ", [walking, running, quiet])
 	quit(1 if failed else 0)

@@ -6,6 +6,8 @@ const END := 128
 const DECK := 7.0
 const ROAD_HALF := 2.4
 const WATER_LEVEL := 2.26
+const RIVER_HALF_WIDTH := 5.75
+const RIVER_END_X := 82
 
 var seed_value: int
 var town: Vector2
@@ -88,8 +90,12 @@ func lane_distance(x: float, z: float) -> float:
 
 
 func footstep_surface(point: Vector3, normal: Vector3) -> StringName:
+	# Foot rays hit the submerged terrain. The water mesh has no collision.
+	var bank := bank_distance(point.x, point.z)
+	if point.y < WATER_LEVEL and bank <= RIVER_HALF_WIDTH and absf(point.x) <= RIVER_END_X:
+		return &"water"
 	# Match the middle of the blended sand and rock edges in ground.gdshader.
-	if lane_distance(point.x, point.z) <= 2.18 or bank_distance(point.x, point.z) < 5.55:
+	if lane_distance(point.x, point.z) <= 2.18 or bank < 5.55:
 		return &"dirt"
 	if normal.y < 0.745 or point.y > 17.0:
 		return &"stone"

@@ -90,7 +90,7 @@ func run() -> void:
 		if failed:
 			break
 	if not failed:
-		print("PASS: valley generation, seed replay, crops, woodland, village, barriers, reflections and six bridge crossings")
+		print("PASS: valley generation, seed replay, crops, woodland, village, barriers, reflections, wading and bridge footsteps")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
 
@@ -139,6 +139,26 @@ func traverse(player: CharacterBody3D, plan: Layout) -> void:
 		await physics_frame
 	Input.action_release("move_forward")
 	check(surfaces == [&"grass", &"dirt"], "Wrong verge footsteps %s" % [surfaces])
+	# Wade beside each deck, crossing both shorelines on the actual height map.
+	for crossing in plan.crossings:
+		surfaces.clear()
+		player.position = Vector3(crossing.x + 4.0, 3.1, crossing.y + 8.0)
+		player.velocity = Vector3.ZERO
+		player.orbit.rotation.y = 0.0
+		for i in 14:
+			await physics_frame
+		Input.action_press("move_forward")
+		for i in 360:
+			await physics_frame
+			if player.position.z <= crossing.y - 7.5:
+				break
+		Input.action_release("move_forward")
+		check(surfaces.count(&"water") == 1 and surfaces.front() == &"grass" and surfaces.back() == &"grass",
+				"Wrong wading footsteps %s" % [surfaces])
+		# A stride can skip the narrow dirt strip. Check its dry edge directly.
+		var bank := Vector3(crossing.x + 4.0, 0, crossing.y - 5.4)
+		bank.y = plan.height(bank.x, bank.z)
+		check(plan.footstep_surface(bank, Vector3.UP) == &"dirt", "Dry bank played a splash")
 	surfaces.clear()
 	player.position = plan.route_point(Layout.END) + Vector3.UP * 0.1
 	player.velocity = Vector3.ZERO
