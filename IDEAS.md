@@ -37,6 +37,10 @@ Varje vapentyp får en egen stridsställning och en egen uppsättning rörelser 
 
 Magikern ska vara en glaskanon av rang. Magin gör enorm skada och skapar kaos runt magikern, men magikern själv tål väldigt lite. Den som vill kunna ta fler smällar kan välja underklassen *Battle Mage*.
 
+### Fiender som lär sig spelarens stridsstil
+
+Fiender skulle kunna lära sig känna igen mönster i hur spelaren slåss och anpassa sin taktik därefter. Om spelaren ofta gör två snabba hugg följda av ett tungt slag kan fienden till exempel börja väja efter det andra hugget.
+
 ## Spelvärlden
 
 ### Start i den senaste trygga zonen
