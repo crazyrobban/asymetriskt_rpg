@@ -252,6 +252,9 @@ func check_world() -> void:
 		inventory.close()
 	await create_timer(0.45).timeout
 	var swordsman: Node3D = player if local_id == attacker else lobby.companions[attacker]
+	if not swordsman.brandish.playing or swordsman.brandish.stream != swordsman.Brandish.SWORD:
+		fail("Missing guest sword draw on equip")
+		return
 	for stowed in [true, false]:
 		if local_id == attacker:
 			var toggle := InputEventKey.new()
@@ -259,6 +262,9 @@ func check_world() -> void:
 			toggle.pressed = true
 			root.push_input(toggle)
 		await create_timer(0.75).timeout
+		if swordsman.brandish.playing == stowed:
+			fail("Expected one guest draw and a silent sheathe")
+			return
 		var human = swordsman.model.human
 		if human.sheathed != stowed or human.weapon_id != inventory.Gear.ITEMS.Sword \
 				or human.weapon.global_position.is_equal_approx(human.carrier.global_position) != stowed:
@@ -554,6 +560,9 @@ func check_world() -> void:
 		await create_timer(0.8).timeout
 		Input.action_release("move_forward")
 		Input.action_release("attack")
+		if raider.hit_sound.stream != raider.ARMOR[0]:
+			fail("Guest helmet impact did not reach both peers")
+			return
 		if raider.helmet_on or raider.health != 95 or not practice.has_node("FallenHelmet"):
 			fail("Guest mace did not expose head on both peers")
 			return
@@ -565,6 +574,9 @@ func check_world() -> void:
 		await create_timer(0.65).timeout
 		Input.action_release("move_forward")
 		Input.action_release("attack")
+		if raider.hit_sound.stream != raider.FLESH:
+			fail("Host dagger hit on exposed head sounded armored")
+			return
 		if raider.health != 80 or raider.helmet_on:
 			fail("Host dagger follow-up did not replicate")
 			return

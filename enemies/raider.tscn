@@ -49,6 +49,13 @@ shape = SubResource("Body")
 [node name="Detection" type="Node3D" parent="."]
 script = ExtResource("2")
 
+[node name="HitSound" type="AudioStreamPlayer3D" parent="."]
+bus = &"SFX"
+position = Vector3(0, 1.34, 0)
+unit_size = 5.0
+max_db = 0.0
+max_distance = 23.0
+
 [node name="Impact" parent="." instance=ExtResource("3")]
 position = Vector3(0, 1.34, -0.28)
 

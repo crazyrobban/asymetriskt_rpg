@@ -5,6 +5,7 @@ signal attack_started(weapon_id: int, move: int, origin: Vector3, left: bool)
 const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
+const Brandish := preload("res://player/brandish.gd")
 const Footsteps := preload("res://player/footsteps.gd")
 const Stamina := preload("res://player/stamina.gd")
 const Dodge := preload("res://player/dodge.gd")
@@ -15,6 +16,7 @@ var character := Slots.active
 var model: ClassModel
 var attack: Melee
 var footsteps := Footsteps.new()
+var brandish := Brandish.new()
 var stamina := Stamina.new()
 var dodge := Dodge.new()
 var _dodge_kind: Dodge.Kind
@@ -96,6 +98,7 @@ func _ready() -> void:
 	model = ClassModel.new(base_class, character.get("appearance", {}))
 	add_child(model)
 	add_child(footsteps)
+	add_child(brandish)
 	shoulder.add_excluded_object(get_rid())
 
 
@@ -163,6 +166,7 @@ func _physics_process(delta: float) -> void:
 	var slide := dodge.advance(delta, ready, _dodge_kind, _aim_heading(), stamina)
 	if not dodge.active and _controls_enabled and Input.is_action_just_pressed("sneak"):
 		_sneak_enabled = not _sneak_enabled
+	brandish.sync(model.human.equipment, model.human.sheathed)
 	var drawn := model.human.drawn_id != 0
 	var axis := Vector2.ZERO
 	if _controls_enabled:
