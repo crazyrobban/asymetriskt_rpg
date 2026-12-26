@@ -71,6 +71,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-66 | Directional attacks with movement locked | Paul | ![Done] | 25 | On left-click, use the held key to select the attack. **A** swings right to left, **D** swings left to right, **W** strikes overhead and **S** stabs forward. Stop movement immediately, even when sprinting. Keep the player in place through windup, strike and recovery. Changing keys must neither move the player nor change the attack. When the animation ends, resume movement only if a movement key is still held. Verify in solo and co-op. |
 | RPG-79 | Draw, sheathe and idle with weapons | Robert | ![Done] | 14, 40, 44 | Sheathe a sword, mace or dagger to resume the normal pose without unequipping it. Draw each weapon into a distinct ready stance with subtle idle breathing. Verify that the stance and breathing return after attacks and blocks in solo and co-op. |
 | RPG-81 | Combat target lock | Paul | ![Done] | 39, 77, 79 | Tab selects or cycles enemies, middle click releases. Orbit, camera, attacks and dodges follow the selected enemy independently per player. Show a marker and release on death or distance. |
+| RPG-82 | Release defeated targets safely | Paul | In progress | 81 | A lethal hit in a group releases the lock and updates the HUD without accessing a freed enemy, including between physics ticks. |
 
 ### Weapon attack animations
 
