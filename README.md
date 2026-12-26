@@ -14,16 +14,21 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** t
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character |
+| Left mouse button | Punch once toward the direction your character faces |
 | Right mouse button | Hold to block incoming damage. A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Close controls, leave a session, or return to the menu |
 
 Sneaking lowers your stance and slows your steps. The **Sneaking** indicator stays visible until you toggle it off or leave the ground. A Rogue who jumps while sneaking resumes sneaking on landing. Other players see both poses in co-op.
 
-### Practice blocking
+### Combat Practice
 
-Run `levels/block_practice.tscn` with **F6** for a solo encounter. Walk toward the raider to draw it out. Hold right mouse through the mace swing to block, step away to dodge, or sprint away to escape. Each unblocked hit costs 10 HP. Press **R** to restart.
+Choose **Combat Practice** from the main menu to fight a raider with your selected character, or run `levels/block_practice.tscn` with **F6** as a Warrior. Walk toward the raider to draw it out. Hold right mouse through the mace swing to block, step away to dodge, or sprint away to escape. Each unblocked hit costs 10 HP. Press **R** to restart.
 
-[Practice preview](docs/screenshots/raider.png)
+Face the raider within 1.5 metres, release block and left-click. Each punch deals 20 HP on contact. The gold bar below your health refills in 0.40 seconds for Rogues and 0.65 seconds for Warriors and Mages. Click again after it fills. Misses also use the cooldown.
+
+Punches animate in the solo and co-op test levels. The raider is exclusive to Combat Practice, and punches cannot hurt teammates.
+
+[Practice preview](docs/screenshots/raider.png) · [Warrior punch](docs/screenshots/punch.png)
 
 ### Create or select a character
 
@@ -70,6 +75,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | Command | Checks |
 | --- | --- |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
+| `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, blocking and raider defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |

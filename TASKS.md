@@ -52,7 +52,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-21 | Disarming traps | Unclaimed | Open | 03 | The player can disarm an active trap. Once disarmed, it no longer triggers when either player crosses it. |
 | RPG-23 | Public server list | Unclaimed | Open | 08 | The in-game browser lists public game servers using a directory hosted on Robert’s cloud server. Each entry shows the server name, the current number of players online, and whether a password is required. Verify that the count updates as players join and leave. |
 | RPG-24 | Player creation and four player slots | Robert | ![Done] | 03 | The player can create one character in each of four slots by naming the slot and choosing Warrior, Rogue, or Mage. After creation, the slot name and base class are permanent. Verify that both remain unchanged and cannot be edited after restarting the game. |
-| RPG-25 | Attacking | Robert | In progress | 18 | The player can strike an enemy in melee range. A hit deals damage once per strike, and a miss deals none. |
+| RPG-25 | Attacking | Robert | ![Done] | 18 | The player can strike an enemy in melee range. A hit deals damage once per strike, and a miss deals none. |
 | RPG-26 | Blocking | Paul | ![Done] | 18 | Blocking reduces or prevents damage from an incoming attack. Releasing the block restores normal damage from the same attack. |
 | RPG-27 | Jumping (Rogue only) | Robert | ![Done] | 06, 24 | A Rogue can jump from the ground, land, and jump again. Verify that the same input cannot make a Warrior or Mage jump. |
 | RPG-28 | Sneaking | Robert | ![Done] | 06, 18 | The player can enter and leave sneak mode. On the same approach, the player can get closer to an enemy before detection while sneaking than while walking. |

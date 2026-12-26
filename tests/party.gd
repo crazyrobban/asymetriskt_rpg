@@ -89,7 +89,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, class models, jumps, sneaking, synchronized motion, independent cameras and partial departure" % count)
+	print("PASS: %d players, class models, punches, jumps, sneaking, synchronized motion, independent cameras and partial departure" % count)
 	quit()
 
 
@@ -147,6 +147,18 @@ func check_world() -> void:
 				or not lobby.get_node("%Slots").get_child(i).text.contains(character.name):
 			fail("Spawn or roster mismatch")
 			return
+	# A single guest punches. Check that the host and the other guests see it.
+	var attacker: int = ids[1]
+	if local_id == attacker:
+		Input.action_press("attack")
+	await create_timer(0.20).timeout
+	Input.action_release("attack")
+	for id in ids:
+		var actor: Node3D = player if id == local_id else lobby.companions[id]
+		if (actor.punch.progress < 1.0) != (id == attacker) or player.health != 100:
+			fail("Punch was not isolated to its sender")
+			return
+	await create_timer(0.5).timeout
 	# Every peer presses jump. Only the Rogue should leave the ground.
 	Input.action_press("jump")
 	await create_timer(0.35).timeout

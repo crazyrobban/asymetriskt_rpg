@@ -2,6 +2,7 @@ extends Control
 
 const Slots := preload("res://characters/slots.gd")
 const LOBBY := "res://multiplayer/lobby.tscn"
+const PRACTICE := "res://levels/block_practice.tscn"
 const LEVEL := "res://levels/test_level.tscn"
 
 var destination := ""
@@ -11,6 +12,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	$Actions/Play.pressed.connect(_choose.bind(LEVEL))
 	$Actions/Lobby.pressed.connect(_choose.bind(LOBBY))
+	$Actions/Practice.pressed.connect(_choose.bind(PRACTICE))
 	$Actions/Characters.pressed.connect(_choose.bind(""))
 	$Picker.selected.connect(_selected)
 	$Picker.cancelled.connect(_close_picker)

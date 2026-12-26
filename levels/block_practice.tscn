@@ -21,6 +21,9 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.93, 0.73, 0.4, 1)
 
+[sub_resource type="StyleBoxFlat" id="Gold"]
+bg_color = Color(0.98, 0.75, 0.34, 1)
+
 [sub_resource type="LabelSettings" id="Title"]
 font = ExtResource("4")
 font_size = 26
@@ -62,11 +65,42 @@ text = "100 / 100"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="EnemyHealth" type="ProgressBar" parent="HUD"]
+offset_left = 978.0
+offset_top = 32.0
+offset_right = 1248.0
+offset_bottom = 62.0
+theme_override_styles/background = SubResource("Frame")
+theme_override_styles/fill = SubResource("Red")
+value = 100.0
+show_percentage = false
+
+[node name="EnemyHP" type="Label" parent="HUD"]
+offset_left = 978.0
+offset_top = 32.0
+offset_right = 1248.0
+offset_bottom = 62.0
+theme_override_constants/outline_size = 4
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Cooldown" type="ProgressBar" parent="HUD"]
+visible = false
+offset_left = 32.0
+offset_top = 65.0
+offset_right = 302.0
+offset_bottom = 71.0
+theme_override_styles/background = SubResource("Frame")
+theme_override_styles/fill = SubResource("Gold")
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
 [node name="Controls" type="Label" parent="HUD"]
 offset_left = 32.0
-offset_top = 70.0
+offset_top = 78.0
 theme_override_constants/outline_size = 5
-text = "Hold right mouse to block    ·    R to reset"
+text = "Left click to punch    ·    Hold right mouse to block    ·    R to reset"
 
 [node name="Hint" type="Label" parent="HUD"]
 offset_top = 115.0

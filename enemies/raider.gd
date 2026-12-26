@@ -7,10 +7,13 @@ const REACH := 1.65
 const WINDUP := 0.85
 const RECOVERY := 1.15
 const DAMAGE := 10
+const MAX_HEALTH := 100
 
 enum State { IDLE, CHASE, SWING, RECOVER }
 
 @export var target: CharacterBody3D
+var health := MAX_HEALTH
+var _recoil := 0.0
 var state := State.IDLE
 var elapsed := 0.0
 var model := ClassModel.new("Rogue")
@@ -19,6 +22,18 @@ var model := ClassModel.new("Rogue")
 func _ready() -> void:
 	add_child(model)
 	$Mace.reparent(model.right_forearm, false)
+
+
+func take_damage(amount: int) -> void:
+	if amount <= 0 or health == 0:
+		return
+	health = maxi(0, health - amount)
+	_recoil = 1.0
+	$Impact.restart()
+	if health == 0:
+		set_physics_process(false)
+		$Collision.set_deferred("disabled", true)
+		hide()
 
 
 func _physics_process(delta: float) -> void:
@@ -58,6 +73,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	model.animate_motion(velocity.length(), delta, false, false)
 	_animate_attack()
+	model.torso.rotation.x += 0.34 * _recoil * (1.0 - smoothstep(0.55, 1.0, _recoil))
+	_recoil = move_toward(_recoil, 0.0, delta * 4.5)
 
 
 func _animate_attack() -> void:
