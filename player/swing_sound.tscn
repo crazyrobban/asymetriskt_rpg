@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_01.ogg" id="1_yihgj"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_02.ogg" id="2_jqha5"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_11.ogg" id="3_q2uaf"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_12.ogg" id="4_ah0re"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_13.ogg" id="5_hstba"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_14.ogg" id="6_qydu7"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_15.ogg" id="7_i0ojs"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_03.ogg" id="8_ndo0o"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_04.ogg" id="9_45j3q"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_05.ogg" id="10_r8a0p"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_06.ogg" id="11_aj135"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_07.ogg" id="12_l6kbs"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_08.ogg" id="13_wmmlv"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_09.ogg" id="14_4pov1"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_10.ogg" id="15_r8ktu"]
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_nusk2"]
+streams_count = 15
+stream_0/stream = ExtResource("1_yihgj")
+stream_1/stream = ExtResource("2_jqha5")
+stream_2/stream = ExtResource("8_ndo0o")
+stream_3/stream = ExtResource("9_45j3q")
+stream_4/stream = ExtResource("10_r8a0p")
+stream_5/stream = ExtResource("11_aj135")
+stream_6/stream = ExtResource("12_l6kbs")
+stream_7/stream = ExtResource("13_wmmlv")
+stream_8/stream = ExtResource("14_4pov1")
+stream_9/stream = ExtResource("15_r8ktu")
+stream_10/stream = ExtResource("3_q2uaf")
+stream_11/stream = ExtResource("4_ah0re")
+stream_12/stream = ExtResource("5_hstba")
+stream_13/stream = ExtResource("6_qydu7")
+stream_14/stream = ExtResource("7_i0ojs")
+
+[node name="SwingSound" type="AudioStreamPlayer3D" unique_id=907362684]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+stream = SubResource("AudioStreamRandomizer_nusk2")
+volume_db = -6.0
+unit_size = 5.0
+max_db = 0.0
+max_distance = 23.0

@@ -1,6 +1,7 @@
 extends RefCounted
-## One cycle covers wind-up, contact and recovery. Replicas only use the clock.
+## One cycle covers wind-up, contact and recovery. Replicas play the animation and sound without resolving damage.
 
+const SwingSound := preload("res://player/swing_sound.tscn")
 const Blade := preload("res://player/one_handed_blade.gd")
 const IMPACT := 0.30
 const RECOVERED := 0.8
@@ -11,14 +12,17 @@ const EFFECTIVE_MASS := 2.5
 
 var armed := false
 var move := Blade.Move.LEFT
+var _swing: AudioStreamPlayer3D = SwingSound.instantiate()
 var _hit := false
+var _miss_pending := false
 var _cancelled := false
 var _rogue: bool
 var cooldown: float
 var progress := 1.0
 
 
-func _init(base_class: String) -> void:
+func _init(base_class: String, actor: Node3D) -> void:
+	actor.add_child(_swing)
 	_rogue = base_class == "Rogue"
 	cooldown = 0.40 if _rogue else 0.65
 
@@ -27,6 +31,7 @@ func start(with_sword: bool, direction := Blade.Move.LEFT) -> void:
 	move = direction
 	armed = with_sword
 	_hit = false
+	_miss_pending = true
 	_cancelled = false
 	if armed:
 		cooldown = 0.70 if _rogue else 0.88
@@ -45,11 +50,25 @@ func pose_progress(has_sword: bool) -> float:
 
 
 func advance(delta: float) -> bool:
+	# The previous tick has resolved punch contact. For a sword, allow the
+	# full blade sweep near targets before deciding whether it missed.
+	if _miss_pending and not _cancelled and not _hit and progress >= IMPACT:
+		if not armed or progress >= Blade.FOLLOW or not _target_in_reach():
+			_swing.play()
+			_miss_pending = false
 	var previous := progress
 	progress = minf(1.0, progress + delta / cooldown)
 	if is_equal_approx(progress, 1.0):
 		progress = 1.0
 	return not _cancelled and not armed and previous < IMPACT and progress >= IMPACT
+
+
+func _target_in_reach() -> bool:
+	# Leave room for both actors to move during the rest of the swing.
+	for enemy in _swing.get_tree().get_nodes_in_group("enemies"):
+		if enemy.health > 0 and _swing.global_position.distance_squared_to(enemy.global_position) < 16.0:
+			return true
+	return false
 
 
 func punch(player: CharacterBody3D, forward: Vector3) -> void:
@@ -71,6 +90,7 @@ func punch(player: CharacterBody3D, forward: Vector3) -> void:
 			closest = enemy
 			distance = separation
 	if closest:
+		_hit = true
 		closest.take_damage(DAMAGE, forward * CONTACT_SPEED, EFFECTIVE_MASS)
 
 

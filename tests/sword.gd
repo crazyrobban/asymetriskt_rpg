@@ -47,6 +47,7 @@ func run() -> void:
 				await directional_attack(current_scene.player, key)
 	if not failed:
 		print("PASS: four directional sword attacks, free hand, contact, cooldown, misses, switching and imp knockback")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
 
 

@@ -19,7 +19,7 @@ var is_blocking := false
 func _init(character: Dictionary, spawn: Vector3) -> void:
 	position = spawn
 	_target = spawn
-	attack = Melee.new(character.base_class)
+	attack = Melee.new(character.base_class, self)
 	model = ClassModel.new(character.base_class, character.get("appearance", {}))
 	add_child(model)
 	_tag.text = character.name
@@ -41,6 +41,8 @@ func update_target(destination: Vector3, heading: float, speed: float,
 	is_blocking = blocking
 	if equipment != model.human.equipment:
 		model.human.wear(equipment)
+		if model.human.sword.visible != attack.armed:
+			attack.cancel()
 
 
 func _physics_process(delta: float) -> void:

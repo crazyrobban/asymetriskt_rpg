@@ -252,7 +252,13 @@ func check_world() -> void:
 					or (id == attacker and actor.model.right_hand.rotation.x > -0.55) or player.health != 100:
 				fail("Sword equipment or animation mismatch for " + key)
 				return
-		await create_timer(0.80).timeout
+		await create_timer(0.19).timeout
+		for id in ids:
+			var actor: Node3D = player if id == local_id else lobby.companions[id]
+			if actor.get_node("SwingSound").playing != (id == attacker):
+				fail("Woosh did not match the swinging player")
+				return
+		await create_timer(0.61).timeout
 	if local_id == attacker:
 		inventory.open()
 		inventory.rows.get_node("Sword/Equip").pressed.emit()
