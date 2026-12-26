@@ -35,7 +35,8 @@ bpy.ops.object.mode_set(mode="OBJECT")
 # Runtime material slots. The chest bands and straps use skin on the male shape.
 palette = dict(Skin="b97450", Cloth="a12a39", Trim="f3be64", Bra="a12a39",
                Binding="f3be64", Hair="462d24", Iris="558675", Ivory="fff4da",
-               Pupil="20191e", Lip="914841")
+               Pupil="20191e", Lip="914841", Linen="9a6037", Oak="774629",
+               Leather="57301e", Seams="be8141", Wool="83482d", Sole="382220")
 materials = {}
 for name, color in palette.items():
     material = bpy.data.materials.new(name)
@@ -132,7 +133,19 @@ def torso_shape(p, u, v):
     }
 
 
-body = Part("Body")
+# Split at shared cross sections. Each garment replaces the corresponding
+# skin, keeping exactly the same joints and shape deltas around every seam.
+body, legs, hands, feet = (Part(name) for name in ("Body","Legs","Hands","Feet"))
+shirt, pants, gloves, shoes = (Part(name) for name in ("Shirt","Pants","Gloves","Shoes"))
+neck = Part("Neck")
+
+
+def fitted(bare, dressed, bone_name, rows, skin, fabric, n, morph, ease):
+    bare.ring(bone_name, rows, skin, n, morph)
+    outer = [(z, w+e, d+e, *offset) for (z,w,d,*offset),e in zip(rows,ease,strict=True)]
+    dressed.ring(bone_name, outer, fabric, n, morph)
+
+
 # Anatomical torso and underwear share vertices, including along the top seam.
 def straps(i):
     return "Bra" if i in (3, 4, 9, 10, 15, 16, 21, 22) else "Skin"
@@ -142,15 +155,29 @@ def shoulder_straps(i):
     return "Bra" if i in (0, 1, 2, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 21, 22, 23) else "Skin"
 
 
-body.ring(lambda z: blend("Hips", "Torso", (z-.925)/.18),
-          [(.807,.125,.095),(.85,.179,.136),(.923,.186,.139),(.974,.176,.124),
+torso_rows = [(.807,.125,.095),(.85,.179,.136),(.923,.186,.139),(.974,.176,.124),
            (.986,.173,.123),(1.019,.164,.119),(1.027,.163,.119),(1.078,.153,.107),
            (1.163,.169,.118),(1.19,.175,.12),(1.204,.18,.122),
            (1.228,.184,.131),(1.298,.206,.15),(1.365,.218,.14),(1.379,.218,.137),
-           (1.419,.202,.11),(1.45,.181,.094),(1.483,.104,.079),(1.496,.07,.07)],
-          ["Cloth"]*3 + ["Trim","Cloth","Trim","Skin","Skin","Skin","Binding",
-                         "Bra","Bra","Bra","Binding",straps,straps,shoulder_straps,"Skin"],24,torso_shape)
-body.ring("Torso",[(1.429,.088,.074),(1.522,.069,.069),(1.602,.072,.077,0,.009)],"Skin")
+           (1.419,.202,.11),(1.45,.181,.094),(1.483,.104,.079),(1.496,.07,.07)]
+
+
+def waist(z):
+    return blend("Hips", "Torso", (z-.925)/.18)
+
+
+fitted(legs, pants, waist, torso_rows[:7], ["Cloth"]*3+["Trim","Cloth","Trim"],
+       ["Oak"]*3+["Seams","Leather","Seams"],24,torso_shape,[.009,.013,.012,.014,.017,.017,.014])
+fitted(body, shirt, waist, torso_rows[6:],
+       ["Skin","Skin","Skin","Binding","Bra","Bra","Bra","Binding",straps,straps,shoulder_straps,"Skin"],
+       ["Linen"]*11+["Oak"],24,torso_shape,[.012,.024,.016,.014,.014,.014,.014,.014,.015,.017,.017,.012,.01])
+shirt.ring("Torso",[(1.478,.107,.099),(1.5,.098,.09),(1.514,.095,.086)],["Oak","Seams"])
+# A short placket and buttons follow the front of the chest.
+for z,depth in [(1.31,.15),(1.359,.142),(1.399,.126)]:
+    shirt.ring("Torso",[(z-.009,.008,.006,0,depth+.014),(z,.012,.009,0,depth+.014),
+                        (z+.009,.008,.006,0,depth+.014)],"Trim",10,
+               lambda p,u,v: torso_shape(p,0,1))
+neck.ring("Torso",[(1.429,.088,.074),(1.522,.069,.069),(1.602,.072,.077,0,.009)],"Skin")
 
 for sign, side in SIDES:
     def arm_shape(p, u, v):
@@ -170,17 +197,21 @@ for sign, side in SIDES:
             return blend(side+"Hand",side+"Forearm",(z-.804)/.09)
         return blend(side+"Forearm",side+"Arm",(z-1.06)/.10)
 
-    def limb(rows, weights, morph, color="Skin", n=14):
-        body.ring(weights,[(z,w,d,x*sign,y) for z,w,d,x,y in rows],color,n,morph)
+    def mirror(rows):
+        return [(z,w,d,x*sign,y) for z,w,d,x,y in rows]
 
-    limb([(.727,.032,.038,.29,.066),(.745,.041,.055,.29,.067),(.787,.043,.059,.29,.063),
+    arm = mirror([(.727,.032,.038,.29,.066),(.745,.041,.055,.29,.067),(.787,.043,.059,.29,.063),
           (.838,.033,.036,.29,.045),(.883,.034,.037,.289,.039),(.978,.054,.056,.285,.017),
           (1.045,.061,.061,.278,.011),(1.086,.049,.048,.273,0),(1.112,.048,.053,.272,-.004),
           (1.149,.049,.049,.268,0),(1.247,.067,.073,.255,.007),(1.312,.066,.071,.244,0),
           (1.362,.078,.084,.233,0),(1.411,.085,.092,.218,0),
-          (1.456,.073,.074,.21,0),(1.474,.034,.04,.2,0)],arm_weights,arm_shape)
-    limb([(.76,.014,.013,.26,.1),(.792,.022,.023,.255,.092),(.822,.015,.017,.26,.067)],
-         side+"Hand",arm_shape,n=8)
+          (1.456,.073,.074,.21,0),(1.474,.034,.04,.2,0)])
+    fitted(hands,gloves,arm_weights,arm[:5],"Skin",["Leather","Leather","Oak","Leather"],
+           14,arm_shape,[.005,.007,.008,.012,.012])
+    fitted(body,shirt,arm_weights,arm[4:],"Skin",["Leather","Oak"]+["Linen"]*9,
+           14,arm_shape,[.009,.012,.017,.021,.022,.023,.021,.023,.021,.019,.016,.014])
+    thumb = mirror([(.76,.014,.013,.26,.1),(.792,.022,.023,.255,.092),(.822,.015,.017,.26,.067)])
+    fitted(hands,gloves,side+"Hand",thumb,"Skin","Leather",8,arm_shape,[.004]*3)
 
     def leg_shape(p, u, v):
         z=p[2]
@@ -199,21 +230,77 @@ for sign, side in SIDES:
             return blend(side+"Foot",side+"Shin",(z-.066)/.065)
         return blend(side+"Shin",side+"Thigh",(z-.429)/.11)
 
-    limb([(.055,.042,.053,.106,-.01),(.102,.042,.047,.106,0),(.148,.042,.043,.106,0),
+    leg = mirror([(.055,.042,.053,.106,-.01),(.102,.042,.047,.106,0),(.148,.042,.043,.106,0),
           (.225,.05,.056,.106,-.013),(.342,.067,.075,.106,-.022),(.422,.058,.061,.105,-.008),
           (.464,.057,.061,.105,.004),(.491,.059,.068,.105,.008),(.532,.061,.064,.105,.003),
           (.578,.071,.08,.105,.001),(.707,.09,.109,.105,.002),(.725,.092,.112,.105,.001),
           (.737,.094,.114,.105,0),(.783,.098,.122,.103,0),(.866,.104,.137,.093,-.012),
-          (.917,.09,.118,.089,-.007),(.957,.069,.091,.086,0)],leg_weights,leg_shape,
-          ["Skin"]*11 + ["Trim"] + ["Cloth"]*4,16)
-    limb([(.003,.056,.105,.105,.05),(.03,.061,.11,.105,.05),(.059,.055,.103,.105,.045),
-          (.092,.043,.07,.105,.007),(.11,.039,.043,.105,-.006)],side+"Foot",None,n=12)
+          (.917,.09,.118,.089,-.007),(.957,.069,.091,.086,0)])
+    fitted(legs,pants,leg_weights,leg[2:],["Skin"]*9+["Trim"]+["Cloth"]*4,
+           ["Leather","Leather"]+["Oak"]*12,16,leg_shape,
+           [.008,.011,.014,.016,.019,.019,.018,.016,.015,.015,.015,.013,.012,.01,.009])
+    feet.ring(leg_weights,leg[:3],"Skin",16,leg_shape)
+    shoes.ring(leg_weights,mirror([(.064,.061,.084,.106,.007),(.116,.059,.069,.106,.002),
+                                  (.128,.064,.071,.106,0),(.148,.064,.069,.106,0)]),
+               ["Leather","Oak","Seams"],16,leg_shape)
+    shoes.ring(side+"Foot",mirror([(.001,.071,.144,.105,.068),(.021,.072,.146,.105,.068),
+                                    (.032,.07,.143,.105,.068),(.072,.067,.136,.105,.065),
+                                    (.096,.059,.102,.105,.037),(.114,.055,.064,.105,.006)]),
+               ["Sole","Seams","Leather","Leather","Oak"])
+    feet.ring(side+"Foot",mirror([(.003,.056,.105,.105,.05),(.03,.061,.11,.105,.05),(.059,.055,.103,.105,.045),
+          (.092,.043,.07,.105,.007),(.11,.039,.043,.105,-.006)]),"Skin",12)
     for j in range(5):
         x=.078+j*.015
         y=.157-.006*j
-        limb([(.004,.008,.018,x,y),(.023,.011,.024,x,y),(.037-.002*j,.009,.019,x,y)],
-             side+"Foot",None,n=7)
-body.finish()
+        feet.ring(side+"Foot",mirror([(.004,.008,.018,x,y),(.023,.011,.024,x,y),(.037-.002*j,.009,.019,x,y)]),"Skin",7)
+for part in (body,legs,hands,feet,neck,shirt,pants,gloves,shoes):
+    part.finish()
+
+# A broad felt traveller's hat with a leather band. Tuck tall hair under it.
+hat = Part("Hat")
+hat.ring("Head",[(1.714,.13,.142),(1.729,.204,.212),(1.741,.207,.215),
+                  (1.748,.131,.142),(1.755,.128,.139),(1.779,.123,.137),
+                  (1.785,.122,.136),(1.859,.103,.109,-.012,-.01),
+                  (1.874,.074,.086,-.016,-.009)],
+         ["Oak","Seams","Oak","Leather","Leather","Seams","Oak","Oak"],24,
+         warp=lambda p,u,v: (p[0],p[1],p[2]+.025*u*u*peak(p[2],1.736,.021)))
+hat.ring("Head",[(1.755,.019,.009,0,.136),(1.769,.022,.011,0,.136),
+                 (1.782,.019,.009,0,.136)],"Trim",8)
+hat.finish()
+tucked = Part("Tucked")
+tucked.ring("Head",[(1.642,.099,.11,0,-.006),(1.699,.104,.115,0,-.006),
+                    (1.74,.105,.114,0,-.006)],"Hair",20,
+            warp=lambda p,u,v: (p[0],p[1],p[2]+(.076*max(0,v)-.071*max(0,-v))*peak(p[2],1.642,.085)))
+tucked.finish()
+
+# Shoulder mantle with a clasp and a pleated, weighted back. The hem flares
+# behind the legs when running. The upper folds stay anchored to the torso.
+cape = Part("Cape")
+cape.ring("Torso",[(1.39,.257,.185),(1.402,.26,.184),(1.46,.222,.135),
+                   (1.495,.136,.115),(1.509,.112,.103)],["Seams","Wool","Wool","Leather"],24,torso_shape)
+cape.ring("Torso",[(1.404,.014,.009,0,.18),(1.431,.032,.016,0,.158),
+                   (1.457,.014,.009,0,.142)],"Trim",12,lambda p,u,v: torso_shape(p,0,1))
+
+
+def drape(p,u,v):
+    x,y,z = p
+    flare = max(0,(1.13-z)/.6)
+    return (x,y+.067*u*u+.018*cos(5*pi*u),z+.025*flare*u*u)
+
+
+def cape_shape(p,u,v):
+    z=p[2]
+    shapes = torso_shape(p,u,-1)
+    shapes["Stride"] = (0,-.24*max(0,(1.15-z)/.62),0)
+    return shapes
+
+
+cape.ring(lambda z: blend("Hips","Torso",(z-.94)/.38),
+          [(.53,.292,.028,0,-.345),(.547,.29,.028,0,-.34),(.57,.288,.028,0,-.335),
+           (.58,.286,.028,0,-.333),(.77,.274,.028,0,-.282),(1.005,.25,.03,0,-.218),
+           (1.18,.24,.036,0,-.188),(1.36,.231,.045,0,-.153),(1.445,.171,.033,0,-.094)],
+          ["Leather","Wool","Seams"]+["Wool"]*5,48,cape_shape,drape)
+cape.finish()
 
 # Face and hair are separate skinned parts. Allow jaw and nose changes independently.
 def jaw(p, u, v):

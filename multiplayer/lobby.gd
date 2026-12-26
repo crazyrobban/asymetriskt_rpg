@@ -164,6 +164,7 @@ func _start() -> void:
 	var local_id := multiplayer.get_unique_id()
 	level.get_node("Player").position = SPAWNS[ids.find(local_id)]
 	add_child(level)
+	level.inventory.online = true
 	level.escape_menu.configure_for_party(session.hosting)
 	level.escape_menu.quit_requested.connect(_quit_to_menu)
 	level.player.punch_started.connect(session.send_punch)
@@ -197,9 +198,9 @@ func _show_punch(id: int) -> void:
 
 
 func _update_target(id: int, position: Vector3, heading: float, speed: float,
-		jumping: bool, sneaking: bool, blocking: bool) -> void:
+		jumping: bool, sneaking: bool, blocking: bool, equipment: int) -> void:
 	if companions.has(id):
-		companions[id].update_target(position, heading, speed, jumping, sneaking, blocking)
+		companions[id].update_target(position, heading, speed, jumping, sneaking, blocking, equipment)
 
 
 func _physics_process(delta: float) -> void:
@@ -211,7 +212,7 @@ func _physics_process(delta: float) -> void:
 		var player: CharacterBody3D = level.player
 		var v := player.get_real_velocity()
 		session.send_pose(player.position, player.model.rotation.y, Vector2(v.x, v.z).length(),
-			player.jumping, player.sneaking, player.is_blocking)
+			player.jumping, player.sneaking, player.is_blocking, level.inventory.gear.worn)
 
 
 func _box(fill: Color, edge: Color, border := 1) -> StyleBoxFlat:

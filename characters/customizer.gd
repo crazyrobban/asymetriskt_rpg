@@ -15,7 +15,6 @@ const LABELS := {
 var options: Dictionary
 var model: Model
 var _page := "Body"
-@onready var camera: Camera3D = $View/Stage/Camera
 
 
 func _ready() -> void:
@@ -24,26 +23,14 @@ func _ready() -> void:
 		var tab := _button($Tabs, title, tabs)
 		tab.pressed.connect(_show_page.bind(title))
 	$Reset.pressed.connect(_reset)
-	$Left.pressed.connect(func(): model.rotate_y(-PI / 6))
-	$Right.pressed.connect(func(): model.rotate_y(PI / 6))
-	$View.gui_input.connect(_rotate)
 
 
 func open(nickname: String, role: String, draft: Dictionary) -> void:
-	if model:
-		model.free()
-	model = Model.new(role, draft)
-	$View/Stage.add_child(model)
-	$Title.text = "%s   ·   %s" % [nickname, role]
+	model = $Portrait.display(nickname, role, draft)
 	options = model.appearance
 	$Tabs/Body.button_pressed = true
 	_show_page("Body")
 	show()
-
-
-func _rotate(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-		model.rotate_y(-event.relative.x * 0.012)
 
 
 func _reset() -> void:
@@ -166,7 +153,4 @@ func _change(key: String, value: Variant) -> void:
 func _refresh() -> void:
 	model.appearance = options
 	model.human.apply(model.base_class, options)
-	var face := _page != "Body"
-	var center: float = 1.655 * options.height / 180.0 if face else 1.02
-	camera.position = Vector3(0, center + (0.03 if face else 0.29), -1.26 if face else -4.65)
-	camera.look_at(Vector3(0, center, 0))
+	$Portrait.frame(_page != "Body", options.height)

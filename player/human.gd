@@ -1,12 +1,18 @@
 extends Node3D
 ## Adapter between the Blender rig, the appearance schema and the motion controller.
 
+const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
 
-@onready var skeleton: Skeleton3D = $Rig/Skeleton3D
 var _materials: Dictionary[String, StandardMaterial3D] = {}
 var _drivers: Dictionary[int, Node3D] = {}
+var equipment := 0
+var _hair := ""
 var _feet: Array[int] = []
+
+@onready var skeleton: Skeleton3D = $Rig/Skeleton3D
+@onready var _cape: MeshInstance3D = $Rig/Skeleton3D/Cape
+@onready var _stride := _cape.find_blend_shape_by_name("Stride")
 
 
 func _ready() -> void:
@@ -39,11 +45,26 @@ func apply(base_class: String, look: Dictionary) -> void:
 	for part in skeleton.get_children():
 		if not part is MeshInstance3D:
 			continue
-		part.visible = part.name in [&"Body", &"Face"] or part.name == look.hair or part.name == look.beard
+		part.visible = part.name in [&"Neck", &"Face"] or part.name == look.beard
 		for i in part.get_blend_shape_count():
 			var key := String(part.mesh.get_blend_shape_name(i)).to_lower()
 			var amount := float(female) if key == "female" else float(look.get(key, 0)) / 100.0
 			part.set_blend_shape_value(i, amount)
+	_hair = look.hair
+	wear(equipment)
+
+
+func wear(mask: int) -> void:
+	equipment = mask & Gear.ALL
+	for item in Gear.ITEMS:
+		var worn := bool(equipment & Gear.ITEMS[item])
+		skeleton.get_node(item).visible = worn
+		if Gear.COVERED.has(item):
+			skeleton.get_node(Gear.COVERED[item]).visible = not worn
+	var hat := bool(equipment & Gear.ITEMS.Hat)
+	if _hair != "Bald":
+		skeleton.get_node(_hair).visible = not hat
+	skeleton.get_node("Tucked").visible = hat and _hair != "Bald"
 
 
 func joint(bone: String) -> Node3D:
@@ -55,7 +76,9 @@ func joint(bone: String) -> Node3D:
 	return control
 
 
-func apply_pose() -> void:
+func apply_pose(stride: float) -> void:
+	if _cape.visible:
+		_cape.set_blend_shape_value(_stride, stride)
 	for index in _drivers:
 		skeleton.set_bone_pose_rotation(index, _drivers[index].quaternion)
 

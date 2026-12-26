@@ -1,0 +1,119 @@
+extends SceneTree
+## Use temporary slots for inventory actions, reloads and body shape checks.
+
+const Gear := preload("res://inventory/gear.gd")
+const Slots := preload("res://characters/slots.gd")
+const Model := preload("res://player/class_model.gd")
+
+var saves := DirAccess.create_temp("inventory")
+var failed := false
+
+
+func _initialize() -> void:
+	run.call_deferred()
+	create_timer(20.0).timeout.connect(func(): quit(1))
+
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		push_error(message)
+		failed = true
+
+
+func key(code: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = down
+		root.push_input(event)
+		await process_frame
+
+
+func run() -> void:
+	Slots.directory = saves.get_current_dir()
+	check_fit()
+	check(Slots.create(0, "Astrid", "Mage", {"height": 205, "gender": "Female"}) == OK, "Slot creation")
+	change_scene_to_file("res://levels/test_level.tscn")
+	await scene_changed
+	await physics_frame
+	var panel: Node = current_scene.inventory
+	await key(KEY_I)
+	check(paused and panel.get_node("Screen").visible, "Inventory should pause solo play")
+	check(panel.rows.get_child_count() == 6 and panel.gear.worn == 0, "Starter items missing")
+	for item in Gear.ITEMS:
+		var button: Button = panel.rows.get_node(item + "/Equip")
+		button.pressed.emit()
+		check(panel.preview.model.human.skeleton.get_node(item).visible, "Preview missing " + item)
+	check(panel.player.model.human.equipment == Gear.ALL, "Worn gear missing from player")
+	panel.rows.get_node("Hat/Equip").pressed.emit()
+	check(not panel.player.model.human.skeleton.get_node("Hat").visible, "Unequip did not remove hat")
+	panel.rows.get_node("Hat/Drop").pressed.emit()
+	panel.rows.get_node("Cape/Drop").pressed.emit()
+	var gear: Gear = panel.gear
+	check(gear.worn == 60 and gear.ground.size() == 2, "Bag or equipped drop failed")
+	check(not gear.toggle("Hat") and not gear.drop("Cape", Vector3.ZERO, 0), "Duplicated a drop")
+	check(not gear.pickup("Hat", Vector3(3, 0, 3)), "Distant pickup accepted")
+	await key(KEY_ESCAPE)
+	check(not paused and not current_scene.escape_menu.visible, "Esc should close only inventory")
+	await key(KEY_E)
+	check(gear.ground.size() == 1 and panel.bundles.get_child_count() == 1, "Expected exactly one pickup")
+	var remaining: String = gear.ground.keys()[0]
+	var picked := "Cape" if remaining == "Hat" else "Hat"
+	check(not gear.pickup(picked, Vector3.ZERO), "Same drop collected twice")
+	check(Slots.update_appearance(0, {"height": 160, "fit": 0, "fat": 100}) == OK, "Cannot resize")
+	reload_current_scene()
+	await scene_changed
+	panel = current_scene.inventory
+	gear = panel.gear
+	check(gear.worn == 60 and gear.ground.has(remaining) and panel.bundles.get_child_count() == 1,
+			"Reload lost or duplicated items")
+	check(panel.player.model.appearance.height == 160 and panel.player.model.human.equipment == 60,
+			"Resizing should preserve the outfit")
+	await key(KEY_E)
+	check(gear.ground.is_empty() and panel.bundles.get_child_count() == 0, "Reloaded drop not collectible")
+	check(Slots.create(1, "Paul", "Rogue") == OK, "Second slot")
+	var other := Gear.new(Slots.active)
+	check(other.worn == 0 and other.ground.is_empty(), "Slot inventories leaked")
+	for item in Gear.ITEMS:
+		check(other.drop(item, Vector3(49.8, 0, 49.8), 0), "Drop failed at edge")
+		check(absf(other.ground[item].x) <= Gear.EDGE and absf(other.ground[item].z) <= Gear.EDGE,
+				"Lost drop off edge")
+	for item in Gear.ITEMS:
+		check(other.pickup(item, Vector3(49.8, 0, 49.8)), "Edge pickup failed")
+	var broken := Gear.new({"slot": 3})
+	check(not broken.toggle("Shirt") and not broken.drop("Hat", Vector3.ZERO, 0)
+			and broken.ground.is_empty() and broken.worn == 0, "Failed write changed ownership")
+	check(other.ground.is_empty() and Gear.new(Slots.read(0)).worn == 60, "Save isolation failed")
+	if not failed:
+		print("PASS: wardrobe fit, item ownership, equipment, drop, pickup, slot isolation and reload")
+	quit(1 if failed else 0)
+
+
+func check_fit() -> void:
+	for role in Slots.CLASSES:
+		for gender in ["Male", "Female"]:
+			for size in [0, 100]:
+				var actor := Model.new(role, {"gender": gender, "height": 160 if size == 0 else 205,
+						"fat": size, "fit": size, "hair": "Bun"})
+				root.add_child(actor)
+				var rig := actor.human
+				rig.wear(Gear.ALL)
+				for item in Gear.ITEMS:
+					var cloth: MeshInstance3D = rig.skeleton.get_node(item)
+					check(cloth.visible and cloth.skin != null, "Missing skinned " + item)
+					if Gear.COVERED.has(item):
+						check(not rig.skeleton.get_node(Gear.COVERED[item]).visible, "Skin protrusion")
+						for shape in ["Fat", "Fit", "Female"]:
+							var i := cloth.find_blend_shape_by_name(shape)
+							var value: float = float(gender == "Female") if shape == "Female" else size / 100.0
+							check(i >= 0 and cloth.get_blend_shape_value(i) == value, item + " missing " + shape)
+				actor.animate_motion(5.0, 0.3, false, false)
+				var cape := rig.skeleton.get_node("Cape") as MeshInstance3D
+				check(cape.get_blend_shape_value(cape.find_blend_shape_by_name("Stride")) > 0.9,
+						"Cape failed to follow movement")
+				check(not rig.skeleton.get_node("Bun").visible, "Hair through hat")
+				rig.wear(0)
+				check(rig.skeleton.get_node("Bun").visible, "Hair lost when removing hat")
+				for item in Gear.COVERED:
+					check(rig.skeleton.get_node(Gear.COVERED[item]).visible, "Missing underlying body")
+				actor.free()

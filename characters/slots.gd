@@ -11,7 +11,7 @@ static var directory := "user://characters"
 static var active: Dictionary = {}
 
 
-static func _path(index: int) -> String:
+static func slot_path(index: int) -> String:
 	return directory.path_join("slot_%d" % (index + 1))
 
 
@@ -23,7 +23,7 @@ static func valid_name(value: String) -> bool:
 static func read(index: int) -> Dictionary:
 	if index < 0 or index >= COUNT:
 		return UNAVAILABLE
-	var folder := _path(index)
+	var folder := slot_path(index)
 	if not DirAccess.dir_exists_absolute(folder):
 		return {}
 	var file := FileAccess.open(folder.path_join("character.json"), FileAccess.READ)
@@ -64,7 +64,7 @@ static func create(index: int, nickname: String, base_class: String, options := 
 	if err != OK:
 		return err
 	# Reserving the directory prevents two game instances from writing the same slot.
-	var folder := _path(index)
+	var folder := slot_path(index)
 	if DirAccess.dir_exists_absolute(folder):
 		return ERR_ALREADY_EXISTS
 	err = DirAccess.make_dir_absolute(folder)
@@ -91,7 +91,7 @@ static func update_appearance(index: int, options: Dictionary) -> Error:
 	var character := read(index)
 	if not character.has("name"):
 		return ERR_DOES_NOT_EXIST
-	var err := _write_appearance(_path(index), character.base_class, options)
+	var err := _write_appearance(slot_path(index), character.base_class, options)
 	if err == OK and active.get("slot") == index and not select(index):
 		return ERR_FILE_CANT_READ
 	return err
@@ -100,11 +100,15 @@ static func update_appearance(index: int, options: Dictionary) -> Error:
 static func _write_appearance(folder: String, base_class: String, options: Dictionary) -> Error:
 	# Keep the immutable character record separate. Replace cosmetics only after writing.
 	var path := folder.path_join("appearance.json")
+	return write_json(path, Appearance.normalize(base_class, options))
+
+
+static func write_json(path: String, data: Dictionary) -> Error:
 	var temporary := path + ".%d.tmp" % OS.get_process_id()
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if not file:
 		return FileAccess.get_open_error()
-	var wrote := file.store_string(JSON.stringify(Appearance.normalize(base_class, options)))
+	var wrote := file.store_string(JSON.stringify(data))
 	file.close()
 	var err := DirAccess.rename_absolute(temporary, path) if wrote else ERR_FILE_CANT_WRITE
 	if err != OK:
