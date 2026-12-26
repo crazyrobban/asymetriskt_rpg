@@ -99,9 +99,13 @@ def ear(face, side):
                        (1.638,.012,.014,.096*side,-.006), (1.659,.013,.017,.098*side,-.009),
                        (1.672,.009,.012,.099*side,-.012), (1.675,.004,.006,.098*side,-.012)],
               "Skin", 14, size)
-    # Inner fold on the outer face of each ear.
-    face.ring("Head", [(1.631,.003,.006,.106*side,-.005), (1.65,.004,.011,.108*side,-.007),
-                       (1.664,.003,.007,.108*side,-.009)], "Concha", 14, size)
+    # Tuck the inner fold into the rim, leaving a separate lobe beneath it.
+    face.ring("Head", [(1.628,.002,.003,.107*side,-.003), (1.638,.003,.008,.107*side,-.004),
+                       (1.651,.003,.011,.109*side,-.008), (1.662,.002,.009,.110*side,-.011),
+                       (1.667,.001,.005,.108*side,-.012)], "Concha", 14, size)
+    face.ring("Head", [(1.634,.001,.002,.110*side,-.009), (1.644,.002,.003,.112*side,-.011),
+                       (1.652,.002,.003,.112*side,-.012), (1.661,.001,.002,.112*side,-.009)],
+              "Skin", 10, size)
 
 
 def eye(face, side):
@@ -119,7 +123,9 @@ def eye(face, side):
             "Eye_Spacing": (spread, -11.7*x*spread - .00047, 0),
             "Eye_Size": (.26*dx, -11.7*x*.26*dx + .0007, .39*(z-level)),
             "Eye_Tilt": (0, 0, .26 * side * dx),
-            "Blink": (0, -.002, level-z),
+            # Retract the eye behind the closing lid, including the glint.
+            # Otherwise a tilted corner can leave an ivory line at full blink.
+            "Blink": (0, -.009, level-z),
         }
 
     def globe(x, h):
@@ -127,7 +133,7 @@ def eye(face, side):
 
     def white(u, v, offset=0):
         x = center + .018*u
-        h = (.0119*v-.0058) * (1-.97*u*u) - .0010*side*u
+        h = (.0111*v-.0056) * (1-.97*u*u) - .0010*side*u
         return x, globe(x, h) + offset, level+h
 
     face.patch("Ivory", 20, 6, white, shape)
@@ -145,8 +151,8 @@ def eye(face, side):
 
     disc(.00585, "Lash", .0003)
     disc(.00515, "Iris", .00065)
-    disc(.0028, "Pupil", .001)
-    disc(.0012, "Spark", .0014, -.0018, .0021)
+    disc(.00315, "Pupil", .001)
+    disc(.0011, "Spark", .0014, -.0018, .0021)
     for upper in (False, True):
         def rim(u, v):
             x, y, z = white(u, float(upper))
@@ -177,6 +183,8 @@ def eye(face, side):
             "Eye_Spacing": (.006*side, -12.2*x*.006*side, 0),
             "Brow_Height": (0, -.001, .012),
             "Brow_Angle": (0, 0, .006*u*side),
+            # Draw the inner ends in and down as the fighter braces.
+            "Focus": (-.002*side, .0008, .004*u*side-.0028),
         }
 
     face.patch("Hair", 18, 3, brow, eyebrow)
@@ -190,6 +198,7 @@ def mouth(face):
             "Lips": (0, .002*(1-u*u), (z-1.597)*.86),
             "Jaw": (0, .003, -.003),
             "Female": (0, 0, .005),
+            "Focus": (.0016*u, -.0008*(1-u*u), -.0026*u*u-.20*(z-1.597)),
         }
 
     for band in (-1, 0, 1):

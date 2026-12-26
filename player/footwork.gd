@@ -3,43 +3,39 @@ extends RefCounted
 ## All lengths are in the unscaled rig so the stance follows character height.
 
 const Gear := preload("res://inventory/gear.gd")
+const G := Gear.ITEMS
+# Lateral step from the hip, signed half stride (+ leads left), and hip drop.
+# A fencer stands long and narrow. A chopping weapon needs a wider base.
+const STANCES := {
+	G.Sword: Vector3(0.135, -0.245, 0.116),
+	G.Mace: Vector3(0.175, 0.190, 0.115),
+	G.Axe: Vector3(0.195, 0.225, 0.146),
+	G.Sword | G.Shield: Vector3(0.155, 0.260, 0.137),
+	G.Mace | G.Shield: Vector3(0.190, 0.215, 0.150),
+	G.Axe | G.Shield: Vector3(0.210, 0.240, 0.166),
+	G.Greatsword: Vector3(0.205, 0.220, 0.145),
+	G.Greataxe: Vector3(0.245, 0.192, 0.175),
+	G.Dagger: Vector3(0.145, -0.270, 0.165),
+	G.Dagger | G.SecondDagger: Vector3(0.216, 0.206, 0.182),
+	G.Staff: Vector3(0.155, -0.235, 0.122),
+	G.Sword | G.Staff: Vector3(0.190, -0.185, 0.106),
+}
 
 
 static func plant(human, feet: Array[int], weight: float, block: float) -> Vector2:
-	# Spread beyond the hip, half-stride and hip drop in metres.
-	var spread := 0.145
-	var stride := 0.19
-	var drop := 0.105
-	var lead_left := true
-	match human.weapon_id:
-		Gear.ITEMS.Dagger:
-			spread = 0.16
-			stride = 0.23
-			drop = 0.147
-		Gear.ITEMS.Greatsword, Gear.ITEMS.Greataxe:
-			spread = 0.195
-			stride = 0.21
-			drop = 0.135
-		Gear.ITEMS.Staff:
-			spread = 0.16
-			stride = 0.20
-			drop = 0.11
-			lead_left = false
-		Gear.ITEMS.Sword:
-			lead_left = human.off_id == Gear.ITEMS.Shield
-	if human.off_id == Gear.ITEMS.Shield:
-		stride = 0.235
-		spread = 0.17
-		drop = 0.125
+	var stance: Vector3 = STANCES[human.equipment & Gear.WEAPONS]
+	var stride := absf(stance.y)
+	var lead_left := stance.y > 0.0
+	var drop := stance.z
 	# Keep the rear heel anchored as the body drives into a strike.
-	drop += 0.04 * block - 0.28 * human.position.z
+	drop += 0.04 * block - 0.28 * minf(human.position.z, 0.0) + 0.32 * absf(human.position.x)
 	var toes := Vector2.ZERO
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		var leading := (i == 0) == lead_left
-		toes[i] = -side * (0.13 if leading else 0.68)
+		toes[i] = -side * (0.11 + 0.09 * block if leading else 0.40 + 1.65 * stance.x)
 		var depth: float = (-stride if leading else stride) - human.position.z / human.scale.z
-		var offset := Vector3(side * spread, drop, depth)
+		var offset := Vector3(side * stance.x - human.position.x / human.scale.x, drop, depth)
 		_leg(human.skeleton, feet[i], offset, toes[i], weight)
 	return toes
 

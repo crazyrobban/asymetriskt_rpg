@@ -49,7 +49,10 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 	var recover := smoothstep(FOLLOW, READY, progress)
 	var weight := draw * (1.0 - recover)
 	# A mace hangs back in the windup, then carries the shoulder past impact.
-	var club: bool = model.human.weapon_id == Gear.ITEMS.Mace
+	var weapon: int = model.human.weapon_id
+	var club := weapon == Gear.ITEMS.Mace
+	var heavy := bool(weapon & Gear.HEAVY)
+	var staff := weapon == Gear.ITEMS.Staff
 	var lateral := move == Move.LEFT or move == Move.RIGHT
 	if club and lateral:
 		cut = smoothstep(WINDUP + 0.035, FOLLOW, progress)
@@ -97,9 +100,11 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 				hand = Vector3(-1.43, 0.0, 0.0)
 				elbow = 1.15 - 1.05 * cut
 				if move == Move.OVERHEAD:
-					# Start above the brow, finishing on the existing exposed-head line.
-					arm.x += 0.63 * (1.0 - cut)
-					hand.x += 0.42 * (1.0 - cut)
+					# Pass the exposed head first, then carry the point down through
+					# a shorter target. A focused Trauma strike stops at the brow.
+					var finish := smoothstep(0.48, 0.575, progress)
+					arm.x += 0.56 * (1.0 - cut) - 0.28 * finish
+					hand.x += 0.28 * (1.0 - cut) - 0.51 * finish
 			elif model.human.mace.visible:
 				# Reach further down through the follow-through with the short haft.
 				lean -= 0.14 * cut
@@ -140,9 +145,22 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 			# Short chamber and early extension, with the point kept forward.
 			arm.x += 0.36 * (1.0 - cut)
 			elbow -= 0.26 * (1.0 - cut)
-	if model.human.weapon_id == Gear.ITEMS.Greatsword and lateral:
-		turn *= 1.24
-		lean *= 0.8
+	if heavy or staff:
+		# Let the upper hand lead the long weapon past the ribs. It must not
+		# reach across a receding shoulder at the middle of the stroke.
+		if lateral:
+			if weapon == Gear.ITEMS.Greatsword:
+				turn *= 1.19
+			if weapon == Gear.ITEMS.Greataxe:
+				lean -= 0.09 * cut
+			turn += (0.39 if move == Move.RIGHT else 0.18) * through
+			lean *= 0.72
+		elif move == Move.OVERHEAD:
+			turn = lerpf(0.10, 0.51, cut)
+			lean = lerpf(0.12, -0.29, cut)
+		elif move == Move.STAB:
+			turn = lerpf(0.06 if staff else -0.12, 0.65, drive)
+			lean = -0.04 - 0.20 * drive
 	if club:
 		turn *= 1.12
 		if lateral:
@@ -160,6 +178,10 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 	model.left_arm.rotation = model.left_arm.rotation.lerp(Vector3(-0.52, 0.0, -0.49), weight)
 	model.left_forearm.rotation = model.left_forearm.rotation.lerp(Vector3(0.72, 0.0, 0.0), weight)
 	model.rig.position.z = -0.115 * drive
+	if move <= Move.STAB:
+		_transfer_weight(model, move, progress, weight, drive, heavy, staff)
+		if not heavy and not staff:
+			_recover_arm(model, weapon, move, progress, weight)
 	# Bend into the strike without fighting the running or jumping cycles.
 	var step: float = drive * (1.0 - model.crouch) * (1.0 - model._jump)
 	model.position.y -= (0.26 if move == Move.SWEEP else 0.10) * step
@@ -169,31 +191,82 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 	return maxf(step, brace)
 
 
+static func _recover_arm(model, weapon: int, move: Move, progress: float, weight: float) -> void:
+	# Return by a different path from the strike. Lift a heavy head, roll a
+	# cutting edge outwards, or tuck a free fist back towards the ribs.
+	var recover := smoothstep(FOLLOW, READY, progress)
+	var lift := sin(PI * recover)
+	var side := -1.0 if move == Move.RIGHT else 1.0
+	if not model.human.off_id:
+		model.left_arm.rotation.z -= 0.22 * weight
+		model.left_arm.rotation.x += 0.30 * lift
+		model.left_forearm.rotation.x += 0.28 * weight
+	if weapon == Gear.ITEMS.Mace:
+		model.right_arm.rotation.x += 0.29 * lift
+		model.right_arm.rotation.z += 0.16 * lift
+		model.right_hand.rotation.x -= 0.23 * lift
+	elif weapon == Gear.ITEMS.Sword and model.human.off_id != Gear.ITEMS.Staff:
+		model.right_forearm.rotation.x += 0.31 * lift
+		model.right_hand.rotation.z += 0.42 * side * lift
+		model.right_hand.rotation.y -= 0.22 * side * lift
+	elif weapon == Gear.ITEMS.Dagger and not model.human.off_id:
+		model.right_arm.rotation.z += 0.19 * lift
+		model.right_forearm.rotation.x += 0.36 * lift
+
+
+static func _transfer_weight(model, move: Move, progress: float, weight: float, drive: float,
+		heavy: bool, staff: bool) -> void:
+	# The hips load first. Transfer across the planted feet, letting the
+	# shoulders finish after the cutting edge and the gaze stay on the target.
+	var lead := smoothstep(WINDUP - 0.05, FOLLOW - 0.04, progress)
+	var settle := smoothstep(FOLLOW, READY, progress)
+	var coil := weight * (1.0 - lead)
+	var trailing := sin(PI * settle)
+	var side := -1.0 if move == Move.RIGHT else 1.0
+	var lateral := move == Move.LEFT or move == Move.RIGHT
+	var reach := 0.072 if heavy else 0.045
+	var ground: float = (1.0 - model.crouch) * (1.0 - model._jump)
+	var shift := 0.0
+	if lateral:
+		shift = side * reach * (1.0 - 2.0 * lead) * weight
+		model.torso.rotation.z = side * (0.09 * (2.0 * lead - 1.0) * weight + 0.05 * trailing)
+	elif move == Move.STAB:
+		shift = (0.036 if staff else -0.023) * drive
+	elif heavy:
+		shift = -0.045 * drive
+	model.rig.position.x = shift * ground
+	model.rig.position.z += ground * (reach * coil - 0.035 * trailing)
+	model.head.rotation.y -= model.torso.rotation.y * 0.70 * weight
+	model.head.rotation.x -= model.torso.rotation.x * 0.62 * weight
+	model.head.rotation.z -= model.torso.rotation.z * 0.72
+
+
 static func _ready_pose(model, swing: float, guard: float, strike: float) -> float:
-	# A forward sword point, a vertical mace close to the shoulder, or a low knife guard.
-	var arm := Vector3(0.42, -0.24, 0.18)
+	# The feet and the leading shoulder present the same side to the target.
+	var arm := Vector3(0.53, -0.1, 0.10)
 	var elbow := 0.87
-	var wrist := Vector3(-0.62, -0.33, 0.16)
-	var turn := 0.23
+	var wrist := Vector3(-0.95, -0.12, 0.12)
+	var turn := 0.39
 	var bend := 0.18
-	var off_arm := Vector3(0.25, -0.12, -0.21)
-	var off_elbow := 1.16
+	var off_arm := Vector3(-0.15, 0.08, -0.53)
+	var off_elbow := 1.20
 	match model.human.weapon_id:
 		Gear.ITEMS.Staff:
-			turn = 0.34
-			bend = 0.12
+			turn = 0.46
+			bend = 0.14
 			off_arm = Vector3(0.41, 0.1, -0.34)
 			off_elbow = 1.25
 		Gear.ITEMS.Greatsword:
-			turn = -0.36
-			bend = 0.31
-		Gear.ITEMS.Greataxe:
-			turn = -0.24
-			bend = 0.41
-		Gear.ITEMS.Axe:
-			turn = -0.32
+			turn = -0.42
 			bend = 0.28
-			off_arm = Vector3(0.57, -0.06, -0.31)
+		Gear.ITEMS.Greataxe:
+			turn = -0.28
+			bend = 0.44
+		Gear.ITEMS.Axe:
+			turn = -0.39
+			bend = 0.30
+			off_arm = Vector3(0.72, -0.06, -0.33)
+			off_elbow = 1.45
 		Gear.ITEMS.Mace:
 			arm = Vector3(0.03, -0.13, 0.28)
 			elbow = 1.74
@@ -212,13 +285,31 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 			elbow = 1.32
 			wrist = Vector3(-1.88, 0.4, 0.22)
 			if model.human.reverse_grip:
-				wrist = Vector3(-2.87, -0.22, 0.26)
-			turn = -0.43
-			bend = 0.43
+				arm = Vector3(0.28, 0.14, 0.34)
+				elbow = 1.41
+				wrist = Vector3(-2.75, -0.22, 0.26)
+			turn = 0.35
+			bend = 0.47
 			off_arm = Vector3(0.88, -0.18, -0.22)
 			off_elbow = 1.21
-	if model.human.off_id == Gear.ITEMS.Shield:
-		turn = -0.38
+	match model.human.off_id:
+		Gear.ITEMS.Shield:
+			turn = -0.42
+			if model.human.weapon_id == Gear.ITEMS.Sword:
+				# Keep the blade upright behind the shield's outside edge.
+				arm = Vector3(0.28, 0.02, 0.25)
+				elbow = 1.34
+				wrist = Vector3(-0.49, -0.21, 0.09)
+				bend = 0.26
+			elif model.human.weapon_id == Gear.ITEMS.Axe:
+				turn = -0.56
+				bend = 0.37
+		Gear.ITEMS.SecondDagger:
+			turn = -0.47
+			bend = 0.55
+		Gear.ITEMS.Staff:
+			turn = 0.17
+			bend = 0.12
 	var stow: float = model.human.stow
 	var ready := 1.0 - smoothstep(0.0, 0.6, stow)
 	var idle: float = ready * (1.0 - guard) * (1.0 - strike) * (1.0 - model.gait) * (1.0 - model._jump)
@@ -232,11 +323,21 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 	arm.x += 0.09 * swing
 	var shield: bool = model.human.off_id == Gear.ITEMS.Shield
 	var raised := Vector3(0.44, -0.22, 0.41) if shield else Vector3(0.68, 0.16, 0.23)
+	var parry := Vector3(-0.36, -0.12, 0.06) if shield else Vector3(-0.55, 0.52, -0.12)
+	var bent := 1.02
+	if model.human.weapon_id == Gear.ITEMS.Dagger:
+		# Keep the short blade close and the empty hand protecting the cheek.
+		raised = Vector3(0.95, 0.12, 0.26)
+		bent = 1.31
+		parry = Vector3(-0.96, 0.69, -0.29)
+	elif model.human.weapon_id == Gear.ITEMS.Mace:
+		raised.x = 0.36 if shield else 0.57
+		bent = 1.28
+		parry.y = -0.32 if shield else 0.34
 	arm = arm.lerp(raised, guard)
 	arm.x -= model.torso.rotation.x
 	model.right_arm.rotation = model.right_arm.rotation.lerp(arm, ready)
-	model.right_forearm.rotation.x = lerpf(model.right_forearm.rotation.x, lerpf(elbow, 1.02, guard), ready)
-	var parry := Vector3(-0.36, -0.12, 0.06) if shield else Vector3(-0.55, 0.52, -0.12)
+	model.right_forearm.rotation.x = lerpf(model.right_forearm.rotation.x, lerpf(elbow, bent, guard), ready)
 	model.right_hand.rotation = wrist.lerp(parry, guard) * ready
 
 	if model.human.weapon_id == Gear.ITEMS.Greatsword:

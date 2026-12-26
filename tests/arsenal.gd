@@ -33,26 +33,40 @@ func check(ok: bool, label: String) -> void:
 
 func run() -> void:
 	for role in ["Warrior", "Rogue", "Mage"]:
-		for height in [160, 205]:
-			var model := Model.new(role, {"height": height, "fat": 100 if height == 205 else 0})
-			root.add_child(model)
-			for kit in KITS:
-				model.human.wear(kit)
-				model.striking_left = false
-				check_kit(model, kit, KITS[kit])
-				if model.human.off_id in [G.SecondDagger, G.Staff]:
-					model.striking_left = true
-					check_kit(model, kit, KITS[kit])
-			model.free()
+		for gender in ["Male", "Female"]:
+			for height in [160, 205]:
+				check_build(role, gender, height)
 	if failed.is_empty():
 		print("PASS: 3 classes, %d weapon sets, footwork, breathing, four directions, grips and recovery" % KITS.size())
 	quit(0 if failed.is_empty() else 1)
 
 
+func check_build(role: String, gender: String, height: int) -> void:
+	var model := Model.new(role, {"height": height, "fat": 100 if height == 205 else 0,
+			"gender": gender, "fit": 0 if height == 205 else 100})
+	root.add_child(model)
+	var stances := {}
+	# Exercise both the uncovered palms and fitted gloves on the same sockets.
+	var outfit := (G.Shirt | G.Pants | G.Shoes | G.Gloves) if gender == "Female" else 0
+	for kit in KITS:
+		model.human.wear(kit | outfit)
+		model.striking_left = false
+		check_kit(model, kit, KITS[kit])
+		var rig := model.human.skeleton
+		var ankle := rig.get_bone_global_pose(rig.find_bone("LeftFoot")).origin.snappedf(0.005)
+		check(not stances.has(ankle), "Duplicate ready stance for " + str(kit))
+		stances[ankle] = kit
+		if model.human.off_id in [G.SecondDagger, G.Staff]:
+			model.striking_left = true
+			check_kit(model, kit, KITS[kit])
+	model.free()
+
+
 func check_kit(model: Model, kit: int, length: float) -> void:
 	var human := model.human
 	var rig := human.skeleton
-	var name := model.base_class + " " + str(kit) + (" left " if model.striking_left else " right ")
+	var name := "%s %s %d cm, %d %s " % [model.base_class, model.appearance.gender,
+			model.appearance.height, kit, "left" if model.striking_left else "right"]
 	for bone in ["Torso", "LeftArm", "RightArm"]:
 		var joint := rig.find_bone(bone)
 		var low := INF
@@ -63,6 +77,8 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 			low = minf(low, height)
 			high = maxf(high, height)
 		check(high - low > 0.01 and high - low < 0.02, name + bone + " breathing")
+	if human.off_id in [G.SecondDagger, G.Staff]:
+		check_parry(model, length, name)
 	var ready := human.weapon.global_transform
 	var second := human.off_weapon.global_transform if human.off_weapon else Transform3D.IDENTITY
 	check_stance(model, name)
@@ -102,9 +118,11 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 		var label: String = name + Blade.Move.keys()[move]
 		var start: Vector3
 		var finish: Vector3
+		var previous := {}
 		for i in 101:
 			model.animate_motion(0, 0, false, false, i * 0.01, false, move)
 			var pose := human.weapon.global_transform
+			check_continuity(rig, previous, label)
 			if i in [23, 41, 59]:
 				check_stance(model, label)
 			if human.off_weapon:
@@ -143,11 +161,12 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 				check(pair[0].distance_to(pair[1]) > 0.065, label + " crossed blades " + str(i))
 				if model.striking_left:
 					tip = other
-			if move == Blade.Move.OVERHEAD:
-				check(tip.y >= 0.0, label + " point below ground")
-				if kit == G.Greataxe:
-					var edge := pose * Vector3(0.268, 1.094, 0)
-					check(edge.y >= 0.0, label + " axe edge below ground")
+			check(tip.y >= 0.0, label + " point below ground")
+			if kit & Gear.HEAVY:
+				check_handle(model, tip, label)
+			if move == Blade.Move.OVERHEAD and kit == G.Greataxe:
+				var edge := pose * Vector3(0.268, 1.094, 0)
+				check(edge.y >= 0.0, label + " axe edge below ground")
 			if i == 41 and kit & (G.Axe | G.Greataxe):
 				var edge := pose.basis.x
 				if move == Blade.Move.LEFT:
@@ -193,6 +212,62 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 	for i in 30:
 		model.animate_motion(0, 1.0 / 60.0, false, false)
 	check(human.weapon.global_position.distance_to(ready.origin) < 0.025, name + " redraw")
+	check_travel(model, length, name)
+
+
+func check_travel(model: Model, length: float, label: String) -> void:
+	var human := model.human
+	for i in 112:
+		var speed := 6.5 if i < 36 else 0.0
+		model.animate_motion(speed, 1.0 / 60.0, false, i >= 44 and i < 88, 1.0, i >= 62 and i < 80)
+		if human.off_id == G.Shield:
+			check_shield(model, length, label + " moving")
+		var pose := human.weapon.global_transform
+		var tip := pose * (Vector3.UP * length)
+		check(tip.y > 0.0, label + " point below ground in motion")
+		if human.weapon_id & Gear.HEAVY:
+			check_handle(model, tip, label + " moving")
+
+
+func check_handle(model: Model, tip: Vector3, label: String) -> void:
+	var human := model.human
+	var rig := human.skeleton
+	var hip := rig.to_global(rig.get_bone_global_pose(rig.find_bone("Torso")).origin)
+	var neck := rig.to_global(rig.get_bone_global_pose(rig.find_bone("Head")).origin)
+	var length := 0.405 if human.weapon_id == G.Greatsword else 0.577
+	var pommel := human.weapon.to_global(Vector3.DOWN * length)
+	var near := Geometry3D.get_closest_points_between_segments(hip, neck, pommel, tip)
+	check(near[0].distance_to(near[1]) > 0.19, label + " handle through torso")
+
+
+func check_continuity(rig: Skeleton3D, previous: Dictionary, label: String) -> void:
+	# Sample both arms, including the supporting hand. A correct grip at each
+	# endpoint can still hide a wrist flip or an elbow popping through the chest.
+	for side in ["Left", "Right"]:
+		var wrist := rig.get_bone_global_pose(rig.find_bone(side + "Hand")).basis.get_rotation_quaternion()
+		var elbow := rig.get_bone_global_pose(rig.find_bone(side + "Forearm")).origin
+		var foot := rig.to_global(rig.get_bone_global_pose(rig.find_bone(side + "Foot")).origin)
+		if previous.has(side):
+			var last: Dictionary = previous[side]
+			check(wrist.angle_to(last.wrist) < deg_to_rad(35), label + " " + side + " wrist snap")
+			check(elbow.distance_to(last.elbow) < 0.13, label + " " + side + " elbow snap")
+			check(foot.distance_to(last.foot) < 0.003, label + " " + side + " planted foot slid")
+		else:
+			previous[side] = {"foot": foot}
+		previous[side].wrist = wrist
+		previous[side].elbow = elbow
+
+
+func check_parry(model: Model, length: float, label: String) -> void:
+	var human := model.human
+	var staff := human.off_id == G.Staff
+	for i in 48:
+		model.animate_motion(0, 1.0 / 120.0, false, false, 1.0, i < 21)
+		var a := human.weapon.global_transform
+		var b := human.off_weapon.global_transform
+		var pair := Geometry3D.get_closest_points_between_segments(a.origin, a * (Vector3.UP * length),
+				b * (Vector3.DOWN * (0.812 if staff else 0.0)), b * (Vector3.UP * (1.161 if staff else 0.492)))
+		check(pair[0].distance_to(pair[1]) > (0.10 if staff else 0.035), label + " parry overlap")
 
 
 func check_shield(model: Model, length: float, label: String) -> void:

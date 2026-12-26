@@ -127,6 +127,13 @@ class Part:
             for loop in mesh.loops:
                 x, y, z = self.points[loop.vertex_index]
                 uv.data[loop.index].uv = (.5+4*x, 4*(z-1.55)) if y > .025 else (.5+4*x, 2)
+            # Bake the soft shadow under the upper eyelid in the rest pose.
+            # The color remains attached to the iris as the eyelids narrow.
+            paint = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
+            for vertex, (x, y, z) in zip(paint.data, self.points):
+                h = min(1., max(0., (z-1.658)/.012))
+                shade = 1. - .57*h*h if z < 1.672 else .83
+                vertex.color = (shade, shade, shade, 1)
         elif hair:
             paint = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
             for vertex, (x, y, z) in zip(paint.data, self.points):
@@ -168,8 +175,15 @@ def skin_tint(part, p):
         shade, warm = .12*peak(z, 1.55, .082), .035
     elif part == "Body":
         shade = .11*peak(z, 1.22, .08) + .08*peak(z, 1.025, .04)
+        # Follow the rib cage and collarbones, without painting across a shoulder.
         if abs(x) > .21:
             shade = .06*peak(z, 1.11, .07)
+        elif y > .045:
+            sternum = peak(x, 0, .036) * peak(z, 1.32, .15)
+            collar = peak(z, 1.41+.22*abs(x), .029) * peak(abs(x), .08, .088)
+            shade += .13*sternum + .10*collar + .09*peak(abs(x), .13, .037)*peak(z, 1.19, .145)
+        elif y < -.05:
+            shade += .15*peak(x, 0, .052)*peak(z, 1.28, .23)
         warm = .11*peak(z, 1.11, .08) + .06*peak(z, 1.45, .05)
     elif part == "Legs":
         shade, warm = .12*peak(z, .73, .09), .09*peak(z, .48, .085)
@@ -184,11 +198,16 @@ def torso_shape(p, u, v):
     chest = peak(z, 1.31, .155)
     hips = peak(z, .925, .21)
     upper = peak(z, 1.39, .31)
+    # Define the chest and shoulder blades with the fitness slider. Reduce
+    # the effect along the centre seam so the placket stays against the shirt.
+    muscle = peak(abs(u), .46, .46)
+    relief = .018*peak(z, 1.304 if v > 0 else 1.36, .088)*muscle
+    relief += .009*peak(abs(u), .26, .26)*peak(z, 1.146, .112)
     return {
         "Female": (u*(.024*hips - .026*upper - .017*peak(z, 1.1, .2)),
                    .035*max(0, v)*chest + .01*hips*v, 0),
         "Fat": (.066*u*belly, (.068*v + .046*max(0, v))*belly, 0),
-        "Fit": (.041*u*upper, .032*v*upper + .019*max(0, v)*chest, 0),
+        "Fit": (.041*u*upper, (.032*upper + relief)*v + .019*max(0, v)*chest, 0),
     }
 
 
@@ -236,7 +255,8 @@ for z,depth in [(1.31,.15),(1.359,.142),(1.399,.126)]:
     shirt.ring("Torso",[(z-.009,.008,.006,0,depth+.014),(z,.012,.009,0,depth+.014),
                         (z+.009,.008,.006,0,depth+.014)],"Trim",10,
                lambda p,u,v: torso_shape(p,0,1))
-neck.ring("Torso",[(1.429,.088,.074),(1.522,.069,.069),(1.602,.072,.077,0,.009)],"Skin")
+neck.ring("Torso", [(1.429,.09,.078), (1.491,.076,.070), (1.531,.065,.067,0,.001),
+                    (1.563,.066,.070,0,.004), (1.602,.072,.077,0,.009)], "Skin", 20)
 
 for sign, side in SIDES:
     def arm_shape(p, u, v):

@@ -32,9 +32,8 @@ var weapons := {
 var main_target := Transform3D.IDENTITY
 var left_target := Transform3D.IDENTITY
 var spacing := 0.0
-# A solo staff is gripped lower than the one carried alongside a sword.
-var grip_slide: float:
-	get: return 0.43 if weapon_id == Gear.ITEMS.Staff else 0.0
+# Sliding both hands down the shaft leaves the pommel outside the ribs.
+var grip_slide := 0.0
 var reverse_grip: bool:
 	get: return _rogue and weapon_id == Gear.ITEMS.Dagger
 var _rogue := false
@@ -59,6 +58,7 @@ var _feet: Array[int] = []
 @onready var _hands: MeshInstance3D = $Rig/Skeleton3D/Hands
 @onready var _gloves: MeshInstance3D = $Rig/Skeleton3D/Gloves
 @onready var _face: MeshInstance3D = $Rig/Skeleton3D/Face
+@onready var _focus := _face.find_blend_shape_by_name("Focus")
 @onready var _blink := _face.find_blend_shape_by_name("Blink")
 @onready var _eye_size := _face.find_blend_shape_by_name("Eye_Size")
 @onready var _cape: MeshInstance3D = $Rig/Skeleton3D/Cape
@@ -80,7 +80,7 @@ func _ready() -> void:
 			if not _materials.has(key):
 				_materials[key] = source.duplicate()
 			var material := _materials[key]
-			if key in ["Skin", "Binding", "Bra", "Hair"]:
+			if key in ["Skin", "Binding", "Bra", "Hair", "Iris", "Ivory"]:
 				material.vertex_color_use_as_albedo = true
 				material.metallic_specular = 0.24
 			if part.name == &"Face" and key == "Skin":
@@ -126,7 +126,7 @@ func apply(base_class: String, look: Dictionary) -> void:
 	_grip = Vector3(shift - 0.005, -0.073, -0.024)
 	_look = look
 	wear(equipment)
-	pose_fingers(1.0, 0.0)
+	pose_details(1.0, 0.0)
 
 
 func wear(mask: int) -> void:
@@ -137,6 +137,7 @@ func wear(mask: int) -> void:
 	if previous != weapon_id:
 		sheathed = false
 		stow = 0.0
+		grip_slide = 0.43 if weapon_id == Gear.ITEMS.Staff else 0.0
 		if carrier:
 			carrier.free()
 		if weapon_id:
@@ -166,9 +167,14 @@ func wear(mask: int) -> void:
 		cloak.free()
 
 
-func pose_fingers(progress: float, guard: float) -> void:
+func pose_details(progress: float, guard: float) -> void:
 	var hand := _gloves if _gloves.visible else _hands
 	var fist := smoothstep(0.0, 0.14, progress) * (1.0 - smoothstep(0.52, 0.86, progress))
+	# Tighten the brow and lips just before contact, then ease back to the saved face.
+	var focus := maxf(fist, 0.72 * guard)
+	if weapon_id:
+		focus = maxf(focus, 0.28 * (1.0 - stow))
+	_face.set_blend_shape_value(_focus, focus)
 	var free := (1.0 - guard) * (1.0 - fist)
 	var release := smoothstep(0.60, 0.94, stow) if weapon_id else 1.0
 	var support := 0.0 if off_weapon or spacing > 0.0 else 0.56

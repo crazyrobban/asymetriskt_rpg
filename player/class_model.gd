@@ -109,6 +109,9 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	if attack_progress < Melee.RECOVERED and not armed:
 		_animate_punch(attack_progress)
 	if human:
+		rig.rotation.z = 0
+		rig.position.x = 0
+		torso.rotation.z = 0
 		var brace := _animate_guard(blocking, attack_progress, delta)
 		head.rotation = Vector3.ZERO
 		right_hand.rotation = Vector3.ZERO
@@ -120,9 +123,6 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 			human.stow = move_toward(human.stow, target, delta / 0.46)
 		if human.weapon_id and human.stow < 1.0:
 			brace = maxf(brace, Blade.pose(self, attack_progress, swing, _guard, move))
-		rig.rotation.z = 0
-		rig.position.x = 0
-		torso.rotation.z = 0
 		rig.visible = true
 		var stage := 0
 		if dodging:
@@ -134,12 +134,15 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		_blink_stage = stage
 		left_hand.rotation = Vector3.ZERO
 		Mounts.prepare(human, _guard, attack_progress, move, striking_left)
+		if armed and (gait > 0.0 or crouch > 0.0):
+			var carry := (1.0 - _guard) * (1.0 - Arc.weight(attack_progress)) * (1.0 - human.stow)
+			Mounts.travel(human, swing * carry, crouch * carry)
 		_breath_phase = fmod(_breath_phase + TAU * delta / 3.6, TAU)
 		var idle := (1.0 - gait) * (1.0 - _jump) * (1.0 - _guard)
 		if not armed or dodging:
 			idle = 0.0
 		idle *= (1.0 - Arc.weight(attack_progress)) * (1.0 - human.stow)
-		human.pose_fingers(attack_progress, _guard)
+		human.pose_details(attack_progress, _guard)
 		human.blink(delta)
 		human.apply_pose(0.006 * sin(_breath_phase) * idle)
 		var plant := 0.0 if dodging else maxf(crouch, brace)
@@ -174,7 +177,7 @@ func _animate_guard(blocking: bool, attack_progress: float, delta: float) -> flo
 		return 0.0
 
 	var weight := smoothstep(0.0, 1.0, _guard)
-	var lead := -1.0 if left_handed else 1.0
+	var lead := -1.0 if left_handed and not human.drawn_id else 1.0
 	torso.rotation.y = lerpf(torso.rotation.y, -0.24 * lead, weight)
 	torso.rotation.x = lerpf(torso.rotation.x, -0.18 - 0.26 * crouch, weight)
 	# Brace at rest and leave footwork to the running, crouching and jump cycles.

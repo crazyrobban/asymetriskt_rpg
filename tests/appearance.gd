@@ -116,6 +116,10 @@ func check_rig() -> void:
 	root.add_child(male)
 	check_morphs(male.human._face.mesh)
 	check_hands(male)
+	male.animate_motion(0, 0.1, false, false, 0.36)
+	check(male.human._face.get_blend_shape_value(male.human._focus) == 1, "Missing combat expression")
+	male.animate_motion(0, 0.2, false, false)
+	check(male.human._face.get_blend_shape_value(male.human._focus) == 0, "Combat expression stuck")
 	male.human._blink_in = 0.0
 	male.human.blink(0.073)
 	check(male.human._face.get_blend_shape_value(male.human._blink) == 1, "Blink never closed")
