@@ -1,21 +1,22 @@
 extends Node3D
 ## Visual replica only. Each machine has a single controllable Player and camera.
 
-var _model: Node3D
+const ClassModel := preload("res://player/class_model.gd")
+
+var model: ClassModel
 var _target: Vector3
 var _heading := 0.0
 var _speed := 0.0
 
 
-func _init(nickname: String, spawn: Vector3) -> void:
+func _init(character: Dictionary, spawn: Vector3) -> void:
 	position = spawn
 	_target = spawn
-	_model = preload("res://player/knight.glb").instantiate()
-	_model.set_script(preload("res://player/knight.gd"))
-	add_child(_model)
+	model = ClassModel.new(character.base_class)
+	add_child(model)
 	var tag := Label3D.new()
-	tag.text = nickname
-	tag.position.y = 2.12
+	tag.text = character.name
+	tag.position.y = 2.42 if character.base_class == "Mage" else 2.12
 	tag.font_size = 34
 	tag.modulate = Color("f7edda")
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -35,4 +36,4 @@ func _physics_process(delta: float) -> void:
 	else:
 		position = position.lerp(_target, blend)
 	rotation.y = lerp_angle(rotation.y, _heading, blend)
-	_model.animate_stride(_speed, delta)
+	model.animate_stride(_speed, delta)

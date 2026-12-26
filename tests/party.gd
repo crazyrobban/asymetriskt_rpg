@@ -4,6 +4,8 @@ extends SceneTree
 const Slots := preload("res://characters/slots.gd")
 const Session := preload("res://multiplayer/session.gd")
 const NAMES := ["Robert", "Paul", "Astrid", "Björn"]
+const CLASSES := {"Robert": "Mage", "Paul": "Rogue", "Astrid": "Warrior", "Björn": "Mage"}
+const MODELS := {"Mage": "mage.glb", "Rogue": "rogue.glb", "Warrior": "knight.glb"}
 
 var saves := DirAccess.create_temp("party")
 var lobby: Node
@@ -29,7 +31,7 @@ func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var nickname: String = args[1] if args.size() == 3 else NAMES[0]
 	Slots.directory = saves.get_current_dir()
-	if Slots.create(0, nickname, "Warrior") != OK:
+	if Slots.create(0, nickname, CLASSES.get(nickname, "Warrior")) != OK:
 		push_error("Could not create test character")
 		quit(1)
 		return
@@ -87,7 +89,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, synchronized motion, independent cameras and partial departure" % count)
+	print("PASS: %d players, class models, synchronized motion, independent cameras and partial departure" % count)
 	quit()
 
 
@@ -134,28 +136,44 @@ func check_world() -> void:
 		return
 	for i in count:
 		var id: int = ids[i]
-		var knight: Node3D = player if id == local_id else lobby.companions[id]
-		if not knight.position.is_equal_approx(lobby.SPAWNS[i]) \
-				or not lobby.get_node("%Slots").get_child(i).text.contains(session.players[id]):
+		var actor: Node3D = player if id == local_id else lobby.companions[id]
+		var character: Dictionary = session.players[id]
+		var expected_class: String = CLASSES[character.name]
+		var expected_model: String = "res://player/" + MODELS[expected_class]
+		if character.base_class != expected_class or actor.model.rig.scene_file_path != expected_model:
+			fail("Incorrect model for %s" % character.name)
+			return
+		if not actor.position.is_equal_approx(lobby.SPAWNS[i]) \
+				or not lobby.get_node("%Slots").get_child(i).text.contains(character.name):
 			fail("Spawn or roster mismatch")
 			return
 	# Each player walks in a different cardinal direction.
 	player.get_node("Orbit").rotation.y = ids.find(local_id) * PI / 2.0
 	Input.action_press("move_forward")
-	await create_timer(0.7).timeout
+	await create_timer(0.55).timeout
+	for id in ids:
+		var actor: Node3D = player if id == local_id else lobby.companions[id]
+		if actor.model.gait <= 0.0:
+			fail("Moving character should animate")
+			return
+	await create_timer(0.15).timeout
 	Input.action_release("move_forward")
 	await create_timer(0.5).timeout
 	for i in count:
 		var id: int = ids[i]
-		var knight: Node3D = player if id == local_id else lobby.companions[id]
+		var actor: Node3D = player if id == local_id else lobby.companions[id]
+		if actor.model.gait > 0.0:
+			fail("Stationary character should return to idle")
+			return
 		var direction := Vector3.FORWARD.rotated(Vector3.UP, i * PI / 2.0)
 		var expected: Vector3 = lobby.SPAWNS[i] + direction * 2.38
-		if knight.position.distance_to(expected) > 0.4:
+		if actor.position.distance_to(expected) > 0.4:
 			fail("Position mismatch for %s on %s" % [id, local_id])
 			return
 
 
 func check_departure() -> void:
 	if session.state != Session.State.PLAYING or lobby.companions.size() != count - 2 \
-			or session.players.size() != count - 1 or "Paul" in session.players.values():
+			or session.players.size() != count - 1 \
+			or session.players.values().any(func(character): return character.name == "Paul"):
 		fail("One departing guest disrupted the game")

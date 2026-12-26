@@ -61,7 +61,8 @@ func test_host() -> void:
 		return
 	while session.state != Session.State.READY:
 		await process_frame
-	if "Paul" not in session.players.values() or lobby.get_node("%Action").disabled:
+	var guest := {"name": "Paul", "base_class": "Mage"}
+	if guest not in session.players.values() or lobby.get_node("%Action").disabled:
 		fail("Guest missing or start disabled")
 		return
 	await create_timer(0.35).timeout
@@ -106,7 +107,8 @@ func test_guest(invite: String) -> void:
 	while session.state == Session.State.CONNECTING:
 		await process_frame
 	session.launch()
-	if session.state != Session.State.READY or session.players.get(1) != "Robert" or lobby.level:
+	var host := {"name": "Robert", "base_class": "Warrior"}
+	if session.state != Session.State.READY or session.players.get(1) != host or lobby.level:
 		fail("Guest should be connected and unable to start")
 		return
 	await session.started
@@ -134,7 +136,7 @@ func check_world(is_host: bool) -> void:
 	await physics_frame
 	var player: CharacterBody3D = lobby.level.player
 	if root.get_camera_3d() != player.get_node("Orbit/Shoulder/Camera3D"):
-		fail("Camera belongs to wrong knight")
+		fail("Camera belongs to wrong character")
 		return
 	if is_host:
 		Input.action_press("move_forward")
