@@ -5,7 +5,7 @@ signal started
 signal ended(reason: String)
 signal attack_received(id: int, weapon_id: int, move: int, origin: Vector3)
 signal pose_received(id: int, position: Vector3, heading: float, speed: float,
-		jumping: bool, sneaking: bool, blocking: bool, equipment: int, dodge_move: int, dodge_phase: float)
+		jumping: bool, sneaking: bool, blocking: bool, equipment: int, dodge_move: int, dodge_phase: float, sheathed: bool)
 
 const Dodge := preload("res://player/dodge.gd")
 const Gear := preload("res://inventory/gear.gd")
@@ -205,15 +205,15 @@ func _receive_attack(weapon_id: int, move: int, origin: Vector3) -> void:
 
 
 func send_pose(position: Vector3, heading: float, speed: float,
-		jumping: bool, sneaking: bool, blocking: bool, equipment: int, dodge_move: int, dodge_phase: float) -> void:
+		jumping: bool, sneaking: bool, blocking: bool, equipment: int, dodge_move: int, dodge_phase: float, sheathed: bool) -> void:
 	if state == State.PLAYING:
 		# Godot relays guest broadcasts through the host, preserving the sender ID.
-		_receive_pose.rpc(position, heading, speed, jumping, sneaking, blocking, equipment, dodge_move, dodge_phase)
+		_receive_pose.rpc(position, heading, speed, jumping, sneaking, blocking, equipment, dodge_move, dodge_phase, sheathed)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _receive_pose(position: Vector3, heading: float, speed: float,
-		jumping: bool, sneaking: bool, blocking: bool, equipment: int, dodge_move: int, dodge_phase: float) -> void:
+		jumping: bool, sneaking: bool, blocking: bool, equipment: int, dodge_move: int, dodge_phase: float, sheathed: bool) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if state != State.PLAYING or not players.has(sender):
 		return
@@ -225,7 +225,7 @@ func _receive_pose(position: Vector3, heading: float, speed: float,
 	if position.is_finite() and is_finite(heading) and is_finite(speed):
 		pose_received.emit(sender, position, heading, clampf(speed, 0.0, 10.0),
 			jumping and players[sender].base_class == "Rogue", sneaking and not jumping, blocking, equipment,
-			dodge_move, dodge_phase)
+			dodge_move, dodge_phase, sheathed)
 
 
 func _on_disconnected(id: int) -> void:

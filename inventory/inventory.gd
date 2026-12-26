@@ -39,6 +39,8 @@ func _refresh() -> void:
 	player.model.human.wear(gear.worn)
 	if preview.model:
 		preview.model.human.wear(gear.worn)
+		preview.model.human.sheathed = player.model.human.sheathed
+		preview.model.human.stow = 1.0 if player.model.human.sheathed else 0.0
 		preview.model.animate_motion(0.0, 0.0, false, false)
 		preview.camera.fov = 36.0 if preview.model.human.weapon.visible else 30.0
 	board.refresh()
@@ -109,6 +111,8 @@ func _process(_delta: float) -> void:
 		text = _notice + "      ·      " + text
 	elif not item.is_empty():
 		text = "[E]   Pick up %s      ·      " % Gear.item_name(item).to_lower() + text
+	elif player.model.human.weapon_id:
+		text = ("[F]   Draw" if player.model.human.sheathed else "[F]   Sheathe") + "      ·      " + text
 	$Prompt.text = text
 
 

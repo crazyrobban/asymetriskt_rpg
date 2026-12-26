@@ -50,10 +50,7 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 	var weight := draw * (1.0 - recover)
 	var through := maxf(0.0, sin(PI * cut))
 	var pitch := torso.rotation.x
-	var stance := Vector3(0.27 + swing * 0.09, -0.21, 0.19)
-	var wrist := Vector3(-0.45, -0.28, 0.3)
-	stance = stance.lerp(Vector3(0.68, 0.16, 0.23), guard)
-	wrist = wrist.lerp(Vector3(-0.55, 0.52, -0.12), guard)
+	var brace := _ready_pose(model, swing, guard, weight)
 
 	var turn: float
 	var lean: float
@@ -125,13 +122,12 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 
 	if model.human.mace.visible:
 		turn *= 1.12
-		stance.x -= 0.14
 	torso.rotation.y = lerpf(torso.rotation.y, turn, weight)
-	torso.rotation.x = lerpf(pitch, lean + 0.65 * pitch, weight)
-	model.right_arm.rotation = stance.lerp(arm, weight)
-	model.right_arm.rotation.x -= pitch * (1.0 - weight * 0.35)
-	model.right_forearm.rotation = Vector3(lerpf(1.02, elbow, weight), 0.0, 0.0)
-	model.right_hand.rotation = wrist.lerp(hand, weight)
+	torso.rotation.x = lerpf(torso.rotation.x, lean + 0.65 * pitch, weight)
+	arm.x -= pitch * 0.65
+	model.right_arm.rotation = model.right_arm.rotation.lerp(arm, weight)
+	model.right_forearm.rotation.x = lerpf(model.right_forearm.rotation.x, elbow, weight)
+	model.right_hand.rotation = model.right_hand.rotation.lerp(hand, weight)
 	model.left_arm.rotation = model.left_arm.rotation.lerp(Vector3(-0.52, 0.0, -0.49), weight)
 	model.left_forearm.rotation = model.left_forearm.rotation.lerp(Vector3(0.72, 0.0, 0.0), weight)
 	model.rig.position.z = -0.115 * drive
@@ -141,4 +137,62 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 	model.left_thigh.rotation.x += 0.52 * step
 	model.left_shin.rotation.x -= 0.74 * step
 	model.right_thigh.rotation.x -= 0.38 * step
-	return step
+	return maxf(step, brace)
+
+
+static func _ready_pose(model, swing: float, guard: float, strike: float) -> float:
+	# A forward sword point, a vertical mace close to the shoulder, or a low knife guard.
+	var arm := Vector3(0.42, -0.24, 0.18)
+	var elbow := 0.87
+	var wrist := Vector3(-0.62, -0.33, 0.16)
+	var turn := 0.23
+	var bend := 0.18
+	var off_arm := Vector3(0.25, -0.12, -0.21)
+	var off_elbow := 1.16
+	match model.human.weapon_id:
+		Gear.ITEMS.Mace:
+			arm = Vector3(0.03, -0.13, 0.28)
+			elbow = 1.74
+			wrist = Vector3(-0.32, 0.02, 0.14)
+			turn = -0.28
+			bend = 0.23
+			off_arm = Vector3(0.64, -0.12, -0.16)
+			off_elbow = 1.05
+		Gear.ITEMS.Dagger:
+			arm = Vector3(0.01, 0.20, 0.21)
+			elbow = 1.32
+			wrist = Vector3(-1.88, 0.4, 0.22)
+			turn = -0.43
+			bend = 0.43
+			off_arm = Vector3(0.88, -0.18, -0.22)
+			off_elbow = 1.21
+	var stow: float = model.human.stow
+	var ready := 1.0 - smoothstep(0.0, 0.6, stow)
+	var idle: float = ready * (1.0 - guard) * (1.0 - strike) * (1.0 - model.gait) * (1.0 - model._jump)
+	var plant: float = idle * (1.0 - model.crouch)
+	var lead := signf(turn) * 0.15
+	model.left_thigh.rotation += Vector3(bend - lead, 0, -0.14) * plant
+	model.right_thigh.rotation += Vector3(bend + lead, 0, 0.14) * plant
+	model.left_shin.rotation.x -= 2.0 * bend * plant
+	model.right_shin.rotation.x -= 2.0 * bend * plant
+	model.torso.rotation.y += turn * idle
+	model.torso.rotation.x -= 0.55 * bend * plant
+	# Keep looking along the aim direction when presenting one shoulder.
+	model.head.rotation = Vector3(0.55 * bend * plant, -turn * idle, 0.0)
+	model.left_arm.rotation = model.left_arm.rotation.lerp(off_arm, idle)
+	model.left_forearm.rotation.x = lerpf(model.left_forearm.rotation.x, off_elbow, idle)
+	arm.x += 0.09 * swing
+	arm = arm.lerp(Vector3(0.68, 0.16, 0.23), guard)
+	arm.x -= model.torso.rotation.x
+	model.right_arm.rotation = model.right_arm.rotation.lerp(arm, ready)
+	model.right_forearm.rotation.x = lerpf(model.right_forearm.rotation.x, lerpf(elbow, 1.02, guard), ready)
+	model.right_hand.rotation = wrist.lerp(Vector3(-0.55, 0.52, -0.12), guard) * ready
+
+	# Reach across the belt, then let go. Drawing plays the same arc in reverse.
+	var reach := smoothstep(0.0, 0.62, stow) * (1.0 - smoothstep(0.68, 1.0, stow))
+	model.torso.rotation.y = lerpf(model.torso.rotation.y, 0.84, reach)
+	model.torso.rotation.x *= 1.0 - reach
+	model.right_arm.rotation = model.right_arm.rotation.lerp(Vector3(0.14, 1.15, 0.21), reach)
+	model.right_forearm.rotation.x = lerpf(model.right_forearm.rotation.x, 0.98, reach)
+	model.left_arm.rotation.z -= 0.42 * reach
+	return plant
