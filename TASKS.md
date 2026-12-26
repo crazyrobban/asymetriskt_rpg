@@ -63,7 +63,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-38 | Stamina | Unclaimed | Open | 03 | Each player has a separate stamina pool. Spending stamina reduces it without going below zero. When the player stops spending stamina, it regenerates up to its maximum. |
 | RPG-39 | Dodging | Unclaimed | Open | 06, 38 | The player can dodge in a chosen direction to evade an incoming attack. Each dodge costs stamina exactly once. With insufficient stamina, the player cannot dodge and loses no stamina. |
 | RPG-40 | Shared player model and character customization | Robert | ![Done] | 24, 36 | All three classes use one rig and class-colored underwear. Customize body, face and hair, then verify appearance after restarting and in co-op. |
-| RPG-41 | Unarmed blocking animation | Robert | In progress | 26, 40 | Holding block raises both arms into a guard on all three classes. Releasing it restores normal motion in solo and co-op. |
+| RPG-41 | Unarmed blocking animation | Robert | ![Done] | 26, 40 | Holding block raises both arms into a guard on all three classes. Releasing it restores normal motion in solo and co-op. |
 
 ## 5. Game systems
 

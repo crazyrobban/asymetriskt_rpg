@@ -13,6 +13,7 @@ var _heading := 0.0
 var _speed := 0.0
 var jumping := false
 var sneaking := false
+var is_blocking := false
 
 
 func _init(character: Dictionary, spawn: Vector3) -> void:
@@ -30,12 +31,14 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	add_child(_tag)
 
 
-func update_target(destination: Vector3, heading: float, speed: float, in_jump: bool, in_sneak: bool) -> void:
+func update_target(destination: Vector3, heading: float, speed: float,
+		in_jump: bool, in_sneak: bool, blocking: bool) -> void:
 	_target = destination
 	_heading = heading
 	_speed = speed
 	jumping = in_jump
 	sneaking = in_sneak
+	is_blocking = blocking
 
 
 func _physics_process(delta: float) -> void:
@@ -46,5 +49,5 @@ func _physics_process(delta: float) -> void:
 		position = position.lerp(_target, blend)
 	rotation.y = lerp_angle(rotation.y, _heading, blend)
 	punch.advance(delta)
-	model.animate_motion(_speed, delta, jumping, sneaking, punch.progress)
+	model.animate_motion(_speed, delta, jumping, sneaking, punch.progress, is_blocking)
 	_tag.position.y = _tag_height - 0.38 * model.crouch

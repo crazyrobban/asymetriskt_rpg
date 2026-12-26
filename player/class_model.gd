@@ -25,6 +25,7 @@ var left_handed: bool
 var phase := 0.0
 var gait := 0.0
 var crouch := 0.0
+var _guard := 0.0
 var _jump := 0.0
 var _air_time := 0.0
 
@@ -53,9 +54,9 @@ func _joint(bone: String) -> Node3D:
 
 
 func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
-		punch_progress := 1.0) -> void:
+		punch_progress := 1.0, blocking := false) -> void:
 	gait = move_toward(gait, clampf(speed / 5.0, 0.0, 1.0), delta * 6.0)
-	var was_crouching := crouch > 0.0
+	var was_planted := crouch > 0.0 or _guard > 0.0
 	crouch = move_toward(crouch, 1.0 if sneaking else 0.0, delta * 5.0)
 	var cadence := lerpf(7.0 + speed * 1.25, 6.0, crouch)
 	phase = fmod(phase + cadence * delta, TAU)
@@ -64,10 +65,10 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	right_thigh.rotation.x = -0.63 * swing + 0.17 * gait
 	left_shin.rotation.x = -gait * (0.13 + maxf(0, cos(phase)) * 0.92)
 	right_shin.rotation.x = -gait * (0.13 + maxf(0, -cos(phase)) * 0.92)
-	left_arm.rotation.x = -0.56 * swing - 0.13 * gait
-	right_arm.rotation.x = 0.56 * swing - 0.13 * gait
-	left_forearm.rotation.x = 0.52 * gait
-	right_forearm.rotation.x = 0.52 * gait
+	left_arm.rotation = Vector3(-0.56 * swing - 0.13 * gait, 0, 0)
+	right_arm.rotation = Vector3(0.56 * swing - 0.13 * gait, 0, 0)
+	left_forearm.rotation = Vector3(0.52 * gait, 0, 0)
+	right_forearm.rotation = left_forearm.rotation
 	torso.rotation.y = 0.095 * swing
 	torso.rotation.x = -0.15 * gait
 	if cape:
@@ -79,10 +80,48 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	if punch_progress < Punch.RECOVERED:
 		_animate_punch(punch_progress)
 	if human:
+		var brace := _animate_guard(blocking, punch_progress, delta)
 		human.apply_pose()
-		if crouch > 0.0 or was_crouching:
-			var drop := human.plant_feet(crouch)
-			position.y = lerpf(position.y, drop, crouch)
+		var plant := maxf(crouch, brace)
+		if plant > 0.0 or was_planted:
+			var drop := human.plant_feet(plant)
+			position.y = lerpf(position.y, drop, plant)
+
+
+func _animate_guard(blocking: bool, punch_progress: float, delta: float) -> float:
+	# A punch can follow release immediately. Clear the guard before contact.
+	var punching := punch_progress < Punch.RECOVERED
+	var target := 1.0 if blocking and not punching else 0.0
+	var duration := 0.15 if blocking else 0.21
+	if punching:
+		duration = 0.09
+	_guard = move_toward(_guard, target, delta / duration)
+	if _guard == 0.0:
+		return 0.0
+
+	var weight := smoothstep(0.0, 1.0, _guard)
+	var lead := -1.0 if left_handed else 1.0
+	torso.rotation.y = lerpf(torso.rotation.y, -0.24 * lead, weight)
+	torso.rotation.x = lerpf(torso.rotation.x, -0.18 - 0.26 * crouch, weight)
+	# Brace at rest and leave footwork to the running, crouching and jump cycles.
+	var brace := weight * (1.0 - gait) * (1.0 - crouch) * (1.0 - _jump)
+	left_thigh.rotation.x += (0.18 + 0.14 * lead) * brace
+	right_thigh.rotation.x += (0.18 - 0.14 * lead) * brace
+	left_thigh.rotation.z -= 0.12 * brace
+	right_thigh.rotation.z += 0.12 * brace
+	left_shin.rotation.x -= 0.36 * brace
+	right_shin.rotation.x -= 0.36 * brace
+	# Lift both fists in front of the cheeks, with the lead arm slightly farther out.
+	for side in [-1, 1]:
+		var arm := left_arm if side < 0 else right_arm
+		var forearm := left_forearm if side < 0 else right_forearm
+		var forward := 0.08 if side == -lead else 0.0
+		arm.rotation.x = lerpf(arm.rotation.x, 1.22 + forward + 0.14 * crouch, weight)
+		arm.rotation.y = side * 0.31 * weight
+		arm.rotation.z = lerpf(arm.rotation.z, side * 0.17, weight)
+		forearm.rotation.x = lerpf(forearm.rotation.x, 1.96 - 2.0 * forward, weight)
+		forearm.rotation.z = -side * 0.46 * weight
+	return brace
 
 
 func _animate_punch(progress: float) -> void:

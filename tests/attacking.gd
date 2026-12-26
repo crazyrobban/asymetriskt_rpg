@@ -51,6 +51,7 @@ func run() -> void:
 		enemy.set_physics_process(false)
 		enemy.position = Vector3(0, 0, -1.25)
 		await frames(5)
+		await check_guard(current_scene.player)
 		await check_punch(current_scene.player, enemy, role)
 		await check_misses(current_scene.player, enemy)
 	await check_live_encounter()
@@ -59,9 +60,31 @@ func run() -> void:
 	quit(1 if failed else 0)
 
 
+func check_guard(player: CharacterBody3D) -> void:
+	var model: Node3D = player.model
+	var skeleton: Skeleton3D = model.human.skeleton
+	Input.action_press("block")
+	await frames(4)
+	check(player.is_blocking and model.left_arm.rotation.x > 0.0 and model.left_arm.rotation.x < 1.0,
+			"Guard should rise smoothly while protection starts immediately")
+	await frames(10)
+	for side in ["Left", "Right"]:
+		var wrist := skeleton.get_bone_global_pose(skeleton.find_bone(side + "Hand")).origin
+		var chin := skeleton.get_bone_global_pose(skeleton.find_bone("Head")).origin
+		check(wrist.y > chin.y - 0.08 and wrist.z < chin.z - 0.1, "Fists should protect the face")
+	Input.action_release("block")
+	await frames(4)
+	check(not player.is_blocking and model.right_forearm.rotation.x > 0.2,
+			"Release should drop protection before the arms finish lowering")
+	await frames(12)
+	for joint in [model.left_arm, model.right_arm, model.left_forearm, model.right_forearm]:
+		check(joint.rotation.is_zero_approx(), "Guard should return to idle")
+
+
 func check_punch(player: CharacterBody3D, enemy: CharacterBody3D, role: String) -> void:
 	var arm: Node3D = player.model.left_arm if role == "Mage" else player.model.right_arm
 	Input.action_press("block")
+	await frames(12)
 	await click()
 	Input.action_release("block")
 	check(player.punch.progress == 1.0, "Blocking should prevent an attack")

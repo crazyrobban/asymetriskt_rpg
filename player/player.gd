@@ -107,5 +107,6 @@ func _physics_process(delta: float) -> void:
 		punch_started.emit()
 
 	var motion := get_real_velocity()
-	model.animate_motion(Vector2(motion.x, motion.z).length(), delta, jumping, sneaking, punch.progress)
+	model.animate_motion(Vector2(motion.x, motion.z).length(), delta, jumping, sneaking,
+			punch.progress, is_blocking)
 	orbit.position.y = _orbit_height - lift * 0.55 - 0.18 * model.crouch

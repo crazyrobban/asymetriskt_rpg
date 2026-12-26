@@ -181,6 +181,19 @@ func check_world() -> void:
 			fail("Punch was not isolated to its sender")
 			return
 	await create_timer(0.5).timeout
+	# Only the guest who punched now guards. Verify both transitions on every peer.
+	if local_id == attacker:
+		Input.action_press("block")
+	for raised in [true, false]:
+		await create_timer(0.45).timeout
+		for id in ids:
+			var actor: Node3D = player if id == local_id else lobby.companions[id]
+			var expected_guard: bool = raised and id == attacker
+			if actor.is_blocking != expected_guard or (actor.model.left_forearm.rotation.x > 1.5) != expected_guard \
+					or (actor.model.right_forearm.rotation.x > 1.5) != expected_guard:
+				fail("Guard mismatch for %s" % session.players[id].name)
+				return
+		Input.action_release("block")
 	# Every peer presses jump. Only the Rogue should leave the ground.
 	Input.action_press("jump")
 	await create_timer(0.35).timeout
