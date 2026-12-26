@@ -124,11 +124,14 @@ Godot stores each slot locally under `user://characters/`. Existing characters u
 
 ### Equip weapons and clothing
 
-Press **I** in the test level or Combat Practice. Each character starts with an arming sword, a flanged mace, a dagger, a brown hat, cape, shirt, gloves, pants and shoes in their bag. Equipping one weapon returns the previous one to the bag. Use **Equip** or **Unequip** and drag the preview to inspect the fit. Clothing follows your body settings and animations. It has no armor bonuses.
+Press **I** to open the inventory. Equipment slots sit to the left of an 8 × 8 backpack. Drag the character preview on the right to rotate it.
+Each character starts with an arming sword, a flanged mace, a dagger and six pieces of brown clothing. All three weapons share one slot. Equipping a different weapon puts the previous one in the vacated backpack cells.
 
-**Drop** places a labeled pouch on the ground, even for an equipped item. Close the inventory with **I** or **Esc**, walk within two metres and press **E** to collect it. The inventory shows the direction and distance to each drop.
+- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Each weapon shows base damage and the current class’s cooldown. Starter clothing is cosmetic.
+- Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. The hat, gloves and shoes take 2 × 2 cells. The shirt, pants, cape and all three weapons take 2 × 3 cells.
+- Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a labeled pouch. The inventory shows each drop’s direction and distance. Close with **I** or **Esc**, walk within two metres and press **E** to collect it.
 
-Equipment and drop locations persist per character in `inventory.json`. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
+Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves automatically pack the items in your bag. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
 
 Equip the brown cape, sprint, turn sharply and stop. The cloak stays pinned at the shoulders, swings through turns and settles behind you. Each co-op client simulates the fabric locally. It has no effect on movement or combat. [Watch the clip](docs/screenshots/cloak.mp4) · [Running screenshot](docs/screenshots/cloak.png)
 
@@ -181,6 +184,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder attachment, leg clearance, swing and settling across classes and body sizes |
+| `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, stats, grid placement, drag and drop, invalid moves and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Preview controls, class colors, skeletal animation, cosmetic edits and legacy saves |

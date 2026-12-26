@@ -1,0 +1,79 @@
+extends Control
+## One focusable tile follows its item between the bag and the body.
+
+signal activated
+signal drop_requested
+
+const CELL := 54
+
+var icon: Texture2D
+var equipped := false
+var _held := false
+var _hovered := false
+
+
+func _ready() -> void:
+	focus_mode = FOCUS_ALL
+	mouse_filter = MOUSE_FILTER_PASS
+	mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	mouse_entered.connect(_hover.bind(true))
+	mouse_exited.connect(_hover.bind(false))
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
+
+
+func _hover(value: bool) -> void:
+	_hovered = value
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if not event.pressed and _held and Rect2(Vector2.ZERO, size).has_point(event.position):
+				activated.emit()
+			_held = event.pressed
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			drop_requested.emit()
+	elif event.is_action_pressed("ui_accept"):
+		activated.emit()
+		accept_event()
+	elif event is InputEventKey and event.keycode == KEY_DELETE and event.pressed and not event.echo:
+		drop_requested.emit()
+		accept_event()
+
+
+func _get_drag_data(at: Vector2) -> Variant:
+	_held = false
+	var preview := Control.new()
+	var image := TextureRect.new()
+	image.texture = icon
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	image.size = size - Vector2(8, 8)
+	image.position = Vector2(4, 4) - at
+	preview.add_child(image)
+	set_drag_preview(preview)
+	return {"item": str(name), "offset": at, "equipped": equipped}
+
+
+func _draw() -> void:
+	var bright := _hovered or has_focus()
+	var bounds := Rect2(Vector2.ZERO, size).grow(-2)
+	var fill := Color("393023") if equipped else Color("1a2830")
+	var edge := Color("cd9d56") if equipped else Color("657078")
+	draw_rect(bounds, fill.lightened(0.08) if bright else fill)
+	draw_rect(bounds, Color("ffd58c") if bright else edge, false, 1.5 if bright else 1.0)
+	var area := bounds.grow(-6)
+	if equipped:
+		area.size.y -= 21
+	else:
+		# Short marks keep the underlying cell dimensions legible.
+		for x in [bounds.position.x, bounds.end.x - 6]:
+			for y in range(CELL, int(size.y), CELL):
+				draw_line(Vector2(x, y), Vector2(x + 6, y), edge)
+		for y in [bounds.position.y, bounds.end.y - 6]:
+			draw_line(Vector2(size.x / 2, y), Vector2(size.x / 2, y + 6), edge)
+	var ratio := area.size / icon.get_size()
+	var scaled := icon.get_size() * minf(ratio.x, ratio.y)
+	draw_texture_rect(icon, Rect2(area.get_center() - scaled / 2, scaled), false)

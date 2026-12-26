@@ -25,7 +25,7 @@ func frames(count: int) -> void:
 func equip(item: String) -> void:
 	var panel = current_scene.inventory
 	panel.open()
-	panel.rows.get_node(item + "/Equip").pressed.emit()
+	panel.board.get_node(item).activated.emit()
 	panel.close()
 	await frames(3)
 

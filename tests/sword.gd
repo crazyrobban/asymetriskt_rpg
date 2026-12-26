@@ -96,12 +96,12 @@ func exercise(player: CharacterBody3D) -> void:
 	Input.action_release("attack")
 	var panel: Node = current_scene.inventory
 	panel.open()
-	panel.rows.get_node("Sword/Equip").pressed.emit()
+	panel.board.get_node("Sword").activated.emit()
 	panel.close()
 	await frames(55)
 	check(imp.health == 10 and not blade.visible, "Weapon change did not cancel the slash")
 	panel.open()
-	panel.rows.get_node("Sword/Equip").pressed.emit()
+	panel.board.get_node("Sword").activated.emit()
 	panel.close()
 	await frames(5)
 	var victim: Skeleton3D = imp.rig

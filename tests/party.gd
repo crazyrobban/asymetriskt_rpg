@@ -186,7 +186,7 @@ func check_world() -> void:
 	if paused or player._controls_enabled:
 		fail("Inventory should disable only local controls")
 		return
-	inventory.rows.get_node(own + "/Equip").pressed.emit()
+	inventory.board.get_node(own).activated.emit()
 	await create_timer(0.45).timeout
 	for i in count:
 		var id: int = ids[i]
@@ -201,7 +201,7 @@ func check_world() -> void:
 			return
 	# Leave the outfit on until slower peers have also sampled the pose.
 	await create_timer(0.35).timeout
-	inventory.rows.get_node(own + "/Drop").pressed.emit()
+	inventory.board.get_node(own).drop_requested.emit()
 	inventory.close()
 	await create_timer(0.45).timeout
 	if inventory.bundles.get_child_count() != 1 or not inventory.gear.ground.has(own):
@@ -239,7 +239,7 @@ func check_world() -> void:
 	# Only the attacking guest equips and swings a sword.
 	if local_id == attacker:
 		inventory.open()
-		inventory.rows.get_node("Sword/Equip").pressed.emit()
+		inventory.board.get_node("Sword").activated.emit()
 		inventory.close()
 	await create_timer(0.45).timeout
 	var strokes := {
@@ -295,7 +295,7 @@ func check_world() -> void:
 			return
 	if local_id == attacker:
 		inventory.open()
-		inventory.rows.get_node("Sword/Equip").pressed.emit()
+		inventory.board.get_node("Sword").activated.emit()
 		inventory.close()
 	await create_timer(0.4).timeout
 	# Every peer presses jump. Only the Rogue should leave the ground.
@@ -361,7 +361,7 @@ func check_world() -> void:
 		player.position = practice.position + Vector3.BACK * 1.3
 		player.orbit.rotation.y = 0.0
 		inventory.open()
-		inventory.rows.get_node("Sword/Equip").pressed.emit()
+		inventory.board.get_node("Sword").activated.emit()
 		inventory.close()
 	await create_timer(0.55).timeout
 	if local_id == sweeper:
@@ -433,7 +433,7 @@ func check_world() -> void:
 			fail("Respawn did not restore armor")
 			return
 		inventory.open()
-		inventory.rows.get_node("Dagger/Equip" if local_id == 1 else "Mace/Equip").pressed.emit()
+		inventory.board.get_node("Dagger" if local_id == 1 else "Mace").activated.emit()
 		inventory.close()
 		player.position = practice.position + Vector3.BACK * (1.1 if local_id == 1 else 1.26)
 		await create_timer(0.5).timeout

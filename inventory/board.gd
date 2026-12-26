@@ -1,0 +1,231 @@
+extends Control
+
+signal toggle(item: String)
+signal drop(item: String)
+signal move(item: String, cell: Vector2i)
+
+const Gear := preload("res://inventory/gear.gd")
+const Tile := preload("res://inventory/item_tile.gd")
+const Blade := preload("res://player/one_handed_blade.gd")
+const Melee := preload("res://player/melee.gd")
+const FONT := preload("res://assets/menu/cinzel.ttf")
+const CELL := Tile.CELL
+const BAG := Vector2(292, 0)
+const GOLD := Color("f1c782")
+const IVORY := Color("fff0d6")
+const POSITIONS := {
+	"Hat": Vector2(0, 0), "Cape": Vector2(130, 0),
+	"Shirt": Vector2(0, 110), "Gloves": Vector2(130, 110),
+	"Pants": Vector2(0, 220), "Sword": Vector2(130, 220),
+	"Shoes": Vector2(0, 330),
+}
+const SLOT_SIZE := Vector2(118, 102)
+const DROP := Rect2(Vector2(130, 330), SLOT_SIZE)
+
+var gear: Gear
+var rogue: bool
+var details := PanelContainer.new()
+var _description := VBoxContainer.new()
+var _target := Rect2()
+var _valid := false
+var _inspecting := ""
+
+
+# The sword marks the shared weapon slot when it is empty.
+static func slot_position(item: String) -> Vector2:
+	return POSITIONS.Sword if Gear.ITEMS[item] & Gear.WEAPONS else POSITIONS[item]
+
+
+func setup(inventory: Gear, is_rogue: bool) -> void:
+	gear = inventory
+	mouse_exited.connect(_clear_target)
+	rogue = is_rogue
+	for item in Gear.ITEMS:
+		var tile := Tile.new()
+		tile.name = item
+		tile.icon = load("res://assets/inventory/%s.png" % item.to_lower())
+		tile.activated.connect(toggle.emit.bind(item))
+		tile.drop_requested.connect(drop.emit.bind(item))
+		tile.mouse_entered.connect(_inspect.bind(item))
+		tile.mouse_exited.connect(_dismiss.bind(item))
+		tile.focus_entered.connect(_inspect.bind(item))
+		tile.focus_exited.connect(_dismiss.bind(item))
+		add_child(tile)
+	for item in POSITIONS:
+		var label := Label.new()
+		label.text = Gear.SLOTS[item]
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.position = POSITIONS[item] + Vector2(0, 75)
+		label.size = Vector2(SLOT_SIZE.x, 23)
+		label.mouse_filter = MOUSE_FILTER_IGNORE
+		label.add_theme_font_size_override("font_size", 15)
+		label.add_theme_color_override("font_color", GOLD)
+		add_child(label)
+	var border := StyleBoxFlat.new()
+	border.bg_color = Color("09141afa")
+	border.border_color = GOLD
+	border.set_border_width_all(1)
+	border.set_content_margin_all(16)
+	border.shadow_size = 8
+	border.shadow_color = Color(0, 0, 0, 0.6)
+	details.name = "Stats"
+	details.mouse_filter = MOUSE_FILTER_IGNORE
+	details.add_theme_stylebox_override("panel", border)
+	_description.mouse_filter = MOUSE_FILTER_IGNORE
+	details.add_child(_description)
+	add_child(details)
+	details.hide()
+
+
+func refresh() -> void:
+	details.hide()
+	var used := 0
+	for item in Gear.ITEMS:
+		var tile: Tile = get_node(item)
+		tile.visible = not gear.ground.has(item)
+		if not tile.visible:
+			continue
+		tile.equipped = bool(gear.worn & Gear.ITEMS[item])
+		if tile.equipped:
+			tile.position = slot_position(item)
+			tile.size = SLOT_SIZE
+		else:
+			tile.position = BAG + Vector2(gear.cells[item]) * CELL
+			tile.size = Vector2(Gear.footprint(item)) * CELL
+			used += Rect2i(Vector2i.ZERO, Gear.footprint(item)).get_area()
+		tile.queue_redraw()
+	$"../Count".text = "%d / %d cells" % [used, Gear.GRID.x * Gear.GRID.y]
+	queue_redraw()
+
+
+func _inspect(item: String) -> void:
+	if get_viewport().gui_is_dragging():
+		return
+	_inspecting = item
+	var tile: Tile = get_node(item)
+	for child in _description.get_children():
+		child.free()
+	var cells := Gear.footprint(item)
+	_line(Gear.item_name(item), GOLD, 21)
+	_line("%s    ·    %s" % [Gear.SLOTS[item], "Equipped" if tile.equipped else "In bag"])
+	_separator()
+	var bit: int = Gear.ITEMS[item]
+	if bit & Gear.WEAPONS:
+		_line("Base damage   %d" % Blade.DAMAGE)
+		_line("Cooldown   %.2f s" % Melee.attack_cooldown(bit, rogue))
+		match bit:
+			Gear.ITEMS.Dagger:
+				_line("Aim for exposed heads")
+			Gear.ITEMS.Mace:
+				_line("Can knock off helmets")
+			Gear.ITEMS.Sword:
+				_line("One-handed blade")
+	else:
+		_line("Armor        0")
+		_line("Cosmetic clothing")
+	_line("Bag size     %d × %d   (%d cells)" % [cells.x, cells.y, cells.x * cells.y])
+	_separator()
+	_line("Click to %s" % ("unequip" if tile.equipped else "equip"), GOLD)
+	details.show()
+	details.reset_size()
+	details.position = tile.position + Vector2(tile.size.x + 10, 0)
+	details.position.y = minf(details.position.y, 700 - global_position.y - details.size.y)
+
+
+func _separator() -> void:
+	var separator := HSeparator.new()
+	separator.mouse_filter = MOUSE_FILTER_IGNORE
+	_description.add_child(separator)
+
+
+func _line(text: String, color := IVORY, font_size := 16) -> void:
+	var label := Label.new()
+	label.text = text
+	label.mouse_filter = MOUSE_FILTER_IGNORE
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_size_override("font_size", font_size)
+	if font_size > 16:
+		label.add_theme_font_override("font", FONT)
+	_description.add_child(label)
+
+
+func _dismiss(item: String) -> void:
+	if item == _inspecting:
+		details.hide()
+
+
+func _cell(at: Vector2, data: Dictionary) -> Vector2i:
+	var offset: Vector2 = data.offset
+	if data.equipped:
+		offset = Vector2(Gear.footprint(data.item)) * CELL / 2
+	return Vector2i(((at - BAG - offset) / CELL).round())
+
+
+func _can_drop_data(at: Vector2, data: Variant) -> bool:
+	if not data is Dictionary or not Gear.ITEMS.has(data.get("item")):
+		return false
+	if DROP.has_point(at):
+		_target = DROP
+		_valid = true
+	elif at.x < BAG.x:
+		_target = Rect2(slot_position(data.item), SLOT_SIZE)
+		_valid = not data.equipped and _target.has_point(at)
+	else:
+		var cell := _cell(at, data)
+		_target = Rect2(BAG + Vector2(cell) * CELL, Vector2(Gear.footprint(data.item)) * CELL)
+		_valid = gear.fits(data.item, cell)
+	queue_redraw()
+	return _valid
+
+
+func _drop_data(at: Vector2, data: Variant) -> void:
+	if not _can_drop_data(at, data):
+		return
+	if DROP.has_point(at):
+		drop.emit(data.item)
+	elif at.x < BAG.x:
+		toggle.emit(data.item)
+	else:
+		move.emit(data.item, _cell(at, data))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_BEGIN or what == NOTIFICATION_DRAG_END:
+		details.hide()
+		_clear_target()
+
+
+func _clear_target() -> void:
+	_target = Rect2()
+	queue_redraw()
+
+
+func _draw() -> void:
+	if not gear:
+		return
+	var edge := Color("49505a")
+	for item in POSITIONS:
+		var rect := Rect2(POSITIONS[item], SLOT_SIZE).grow(-2)
+		draw_rect(rect, Color("11212c"))
+		draw_rect(rect, edge, false)
+		var texture: Texture2D = get_node(item).icon
+		var scaled := texture.get_size() * 61.0 / texture.get_height()
+		draw_texture_rect(texture, Rect2(rect.get_center() - scaled / 2 - Vector2(0, 10), scaled),
+				false, Color(0.75, 0.82, 0.93, 0.33))
+	draw_rect(DROP.grow(-2), Color("251f20"))
+	draw_rect(DROP.grow(-2), Color("825e48"), false)
+	draw_string(FONT, DROP.position + Vector2(0, 75), "Drop", HORIZONTAL_ALIGNMENT_CENTER,
+			DROP.size.x, 17, GOLD)
+	var center := DROP.get_center() - Vector2(0, 18)
+	draw_line(center - Vector2(0, 14), center + Vector2(0, 9), GOLD, 2, true)
+	draw_polyline([center + Vector2(-9, 0), center + Vector2(0, 9), center + Vector2(9, 0)], GOLD, 2, true)
+	draw_line(center + Vector2(-13, 15), center + Vector2(13, 15), GOLD, 2, true)
+	for y in Gear.GRID.y:
+		for x in Gear.GRID.x:
+			var rect := Rect2(BAG + Vector2(x, y) * CELL, Vector2.ONE * CELL).grow(-2)
+			draw_rect(rect, Color("10202a"))
+			draw_rect(rect, Color("31404a"), false)
+	if _target.has_area():
+		var color := Color("98ebbd") if _valid else Color("ff8470")
+		draw_rect(_target, Color(color, 0.3))
+		draw_rect(_target, color, false, 2)

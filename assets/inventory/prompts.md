@@ -1,0 +1,39 @@
+# Inventory icon prompts
+
+Generated with the built-in imagegen tool using transparent backgrounds. The game uses 320-pixel-high exports of the original renders.
+
+## hat.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. A single chestnut brown felt traveler's hat. Softly dented crown with dark brown leather band and one brass buckle, wide slightly turned-up brim. Dramatic three-quarter view from just above, no feather. Hand-painted semi-realistic medieval game art, strong clean silhouette, rich warm highlights from upper left, subtle gold rim light, deep umber shadows in the creases and bold simplified forms readable at thumbnail scale. Square canvas 1:1. Centered, complete object filling 90% of frame with minimal clear padding, no cropping. Genuinely transparent background, no cast shadow, no ground, no frame, no scenery, no glow, no text, no humans, no body parts, no other items.
+
+## cape.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. A single long chestnut brown wool traveler's cape with folded mantle, a small round brass clasp at the collar, flowing folds fanning toward the lower right. Three-quarter view showing exterior. No hood, no mannequin. Hand-painted semi-realistic medieval game art, strong clean silhouette, rich warm highlights from upper left, subtle gold rim light, deep umber shadows in the creases and bold simplified forms readable at thumbnail scale. Vertical portrait canvas 2:3. Centered, complete object filling 90% of frame with minimal clear padding, no cropping. Genuinely transparent background, no cast shadow, no ground, no frame, no scenery, no glow, no text, no humans, no body parts, no other items.
+
+## shirt.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. A single russet-brown medieval adventurer's shirt, thick woven fabric with a leather laced V-neck, dark leather hem, loose long sleeves gathered at cuffs and a brown leather belt with brass buckle. Front view on an invisible torso. Hand-painted semi-realistic medieval game art, strong clean silhouette, rich warm highlights from upper left, subtle gold rim light, deep umber shadows in the creases and bold simplified forms readable at thumbnail scale. Vertical portrait canvas 2:3. Centered, complete object filling 90% of frame with minimal clear padding, no cropping. Genuinely transparent background, no cast shadow, no ground, no frame, no scenery, no glow, no text, no humans, no body parts, no other items.
+
+## gloves.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. A matched pair of thick chestnut leather medieval gloves with sturdy flared gauntlet cuffs and small buckled wrist straps. Overlapping, one partly behind the other, fingers pointing down left, cuffs up right, clearly seen from the backs. Hand-painted semi-realistic medieval game art, strong clean silhouette, rich warm highlights from upper left, subtle gold rim light, deep umber shadows in the creases and bold simplified forms readable at thumbnail scale. Square canvas 1:1. Centered, complete object filling 90% of frame with minimal clear padding, no cropping. Genuinely transparent background, no cast shadow, no ground, no frame, no scenery, no glow, no text, no humans, no body parts, no other items.
+
+## pants.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. One pair of dark umber brown medieval wool trousers with reinforced leather knee patches, a leather belt with one brass buckle at waist. Front view, waist up top, two long legs to ankle cuffs at bottom. No boots, no feet. Hand-painted semi-realistic medieval game art, strong clean silhouette, rich warm highlights from upper left, subtle gold rim light, deep umber shadows in the creases and bold simplified forms readable at thumbnail scale. Vertical portrait canvas 2:3. Centered, complete object filling 90% of frame with minimal clear padding, no cropping. Genuinely transparent background, no cast shadow, no ground, no frame, no scenery, no glow, no text, no humans, no body parts, no other items.
+
+## shoes.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. A matched pair of sturdy chestnut brown medieval ankle boots with folded leather cuffs, warm brown stitching, dark soles and small brass buckles. Both pointing lower left, one just behind the other in a compact overlapping arrangement. Hand-painted semi-realistic medieval game art, strong clean silhouette, rich warm highlights from upper left, subtle gold rim light, deep umber shadows in the creases and bold simplified forms readable at thumbnail scale. Square canvas 1:1. Centered, complete object filling 90% of frame with minimal clear padding, no cropping. Genuinely transparent background, no cast shadow, no ground, no frame, no scenery, no glow, no text, no humans, no body parts, no other items.
+
+## sword.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. A single one-handed knight's arming sword with a straight silver steel double-edged blade, broad fuller, brass and steel straight crossguard, brown leather wrapped grip, round golden disk pommel. Entire sword shown, diagonal from hilt at lower left to tip upper right. No scabbard. Hand-painted semi-realistic medieval game art, strong clean silhouette, rich warm highlights from upper left, subtle gold rim light, deep umber shadows in the creases and bold simplified forms readable at thumbnail scale. Vertical portrait canvas 2:3. Centered, complete object filling 90% of frame with minimal clear padding, no cropping. Genuinely transparent background, no cast shadow, no ground, no frame, no scenery, no glow, no text, no humans, no body parts, no other items.
+
+## mace.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. One medieval flanged mace with six broad, angular dark steel flanges around a heavy head, brass caps, a straight metal shaft and a leather-wrapped brown handle with brass pommel. Entire weapon shown, diagonal from handle at lower left to tip upper right. No scabbard. Hand-painted semi-realistic medieval game art, strong clean silhouette, rich warm highlights from upper left, subtle gold rim light, deep umber shadows in the creases and bold simplified forms readable at thumbnail scale. Vertical portrait canvas 2:3. Centered, complete object filling 90% of frame with minimal clear padding, no cropping. Genuinely transparent background, no cast shadow, no ground, no frame, no scenery, no glow, no text, no humans, no body parts, no other items.
+
+## dagger.png
+
+Single isolated fantasy RPG inventory icon for use over a dark navy UI. One short medieval dagger with a broad triangular silver steel double-edged blade, a central ridge, short downturned brass crossguard, brown leather wrapped grip almost as long as blade and a round gold pommel. Entire weapon shown, diagonal from handle at lower left to tip upper right. No scabbard. Hand-painted semi-realistic medieval game art, strong clean silhouette, rich warm highlights from upper left, subtle gold rim light, deep umber shadows in the creases and bold simplified forms readable at thumbnail scale. Vertical portrait canvas 2:3. Centered, complete object filling 90% of frame with minimal clear padding, no cropping. Genuinely transparent background, no cast shadow, no ground, no frame, no scenery, no glow, no text, no humans, no body parts, no other items.

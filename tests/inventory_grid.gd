@@ -1,0 +1,128 @@
+extends SceneTree
+## Use a SubViewport so Godot tracks synthetic drag positions even without a desktop.
+
+const Gear := preload("res://inventory/gear.gd")
+const Slots := preload("res://characters/slots.gd")
+var saves := DirAccess.create_temp("grid")
+var viewport := SubViewport.new()
+var last := Vector2.ZERO
+var failed := false
+
+
+func _initialize() -> void:
+	run.call_deferred()
+	create_timer(15.0).timeout.connect(func(): quit(1))
+
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		push_error(message)
+		failed = true
+
+
+func mouse(point: Vector2, button := 0, down := false) -> void:
+	var event: InputEventMouse
+	if button:
+		event = InputEventMouseButton.new()
+		event.button_index = button
+		event.pressed = down
+	else:
+		event = InputEventMouseMotion.new()
+		event.relative = point - last
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	event.position = point
+	event.global_position = point
+	last = point
+	viewport.push_input(event, true)
+	await process_frame
+
+
+func drag(tile: Control, target: Vector2) -> void:
+	var start := tile.get_global_rect().get_center()
+	await mouse(start)
+	await mouse(start, MOUSE_BUTTON_LEFT, true)
+	await mouse(start + Vector2(14, 11), 0, true)
+	await mouse(target, 0, true)
+	check(viewport.gui_is_dragging(), "No drag started")
+	await mouse(target, MOUSE_BUTTON_LEFT)
+
+
+func run() -> void:
+	Slots.directory = saves.get_current_dir()
+	check(Slots.create(0, "Sigrid", "Rogue") == OK, "Could not create test slot")
+	change_scene_to_file("res://levels/test_level.tscn")
+	await scene_changed
+	await physics_frame
+	var panel: Node = current_scene.inventory
+	viewport.size = Vector2i(1280, 720)
+	viewport.process_mode = Node.PROCESS_MODE_ALWAYS
+	root.add_child(viewport)
+	panel.reparent(viewport)
+	viewport.notify_mouse_entered()
+	panel.open()
+	await process_frame
+	var gear: Gear = panel.gear
+	var board: Control = panel.board
+	var hat: Control = board.get_node("Hat")
+	var sword: Control = board.get_node("Sword")
+	for item in Gear.ITEMS:
+		var expected := Vector2i(2, 2) if item in ["Hat", "Gloves", "Shoes"] else Vector2i(2, 3)
+		check(Gear.footprint(item) == expected and gear.fits(item, gear.cells[item]), "Bad fit " + item)
+		var tile: Control = board.get_node(item)
+		check(tile.icon != null and tile.size == Vector2(expected) * board.CELL, "Missing tile " + item)
+	var cooldowns := {"Sword": "0.70 s", "Mace": "0.96 s", "Dagger": "0.53 s"}
+	for item in cooldowns:
+		await mouse(board.get_node(item).get_global_rect().get_center())
+		check(board.details.visible, "Hover did not show stats for " + item)
+		var text := ""
+		for label in board.details.find_children("*", "Label", true, false):
+			text += label.text
+		check(text.contains("30") and text.contains(cooldowns[item]) and text.contains("6 cells"),
+				"Wrong stats for " + item)
+	await mouse(Vector2(815, 500))
+	check(not board.details.visible, "Stats did not close on exit")
+	var corner: Vector2 = board.global_position + board.BAG + Vector2(7, 7) * board.CELL
+	await drag(hat, corner)
+	check(gear.cells.Hat == Vector2i(6, 6), "Move to last cells failed")
+	check(Gear.new(Slots.active).cells == gear.cells, "Bag layout changed on reload")
+	await drag(hat, sword.get_global_rect().get_center())
+	await drag(hat, board.global_position + board.POSITIONS.Shirt + board.SLOT_SIZE / 2)
+	check(gear.cells.Hat == Vector2i(6, 6) and gear.worn == 0, "Overlap or wrong slot accepted")
+	check(not gear.move_to_bag("Sword", Vector2i(7, 6)), "Overhang accepted")
+	await drag(hat, board.global_position + board.POSITIONS.Hat + board.SLOT_SIZE / 2)
+	check(gear.worn == Gear.ITEMS.Hat and not gear.cells.has("Hat"), "Could not drag to head")
+	await drag(hat, corner)
+	check(gear.worn == 0 and gear.cells.Hat == Vector2i(6, 6), "Could not drag back to bag")
+	await drag(hat, board.global_position + board.DROP.get_center())
+	check(gear.ground.has("Hat") and not gear.cells.has("Hat") and not hat.visible, "Drop zone failed")
+	check(not gear.move_to_bag("Hat", Vector2i(6, 6)), "Moved a dropped item without pickup")
+	await mouse(sword.get_global_rect().get_center())
+	await mouse(last, MOUSE_BUTTON_LEFT, true)
+	await mouse(last, MOUSE_BUTTON_LEFT)
+	check(gear.worn == Gear.ITEMS.Sword, "Click did not equip")
+	var previous := "Sword"
+	for item in ["Mace", "Dagger", "Sword"]:
+		var vacated := gear.cells[item]
+		await drag(board.get_node(item), board.get_node(previous).get_global_rect().get_center())
+		check(gear.worn == Gear.ITEMS[item] and not gear.cells.has(item), "Could not equip " + item)
+		check(gear.cells.get(previous) == vacated, "Swap lost " + previous)
+		var saved := Gear.new(Slots.active)
+		check(saved.cells == gear.cells and saved.worn == gear.worn, "Reload lost " + item)
+		previous = item
+	await mouse(sword.get_global_rect().get_center())
+	await mouse(last, MOUSE_BUTTON_RIGHT, true)
+	await mouse(last, MOUSE_BUTTON_RIGHT)
+	check(gear.ground.has("Sword") and not gear.worn, "Right-click did not drop")
+	var path := Slots.slot_path(0).path_join("inventory.json")
+	check(Slots.write_json(path, {"Cape": "worn", "Hat": [1.0, 0.0]}) == OK, "Legacy fixture failed")
+	var legacy := Gear.new(Slots.active)
+	check(legacy.cells.size() == Gear.ITEMS.size() - 2 and legacy.worn == Gear.ITEMS.Cape and legacy.ground.has("Hat"),
+			"Legacy inventory lost ownership")
+	check(Slots.write_json(path, {"Sword": "worn", "Mace": "worn", "Dagger": "worn"}) == OK,
+			"Could not write duplicate weapon fixture")
+	var repaired := Gear.new(Slots.active)
+	check(repaired.worn == Gear.ITEMS.Sword and repaired.cells.has("Mace") and repaired.cells.has("Dagger"),
+			"Conflicting weapon flags lost gear or equipped multiple weapons")
+	if not failed:
+		print("PASS: icons, hover stats, drag placement, bounds, equipment, drops and legacy saves")
+	quit(1 if failed else 0)

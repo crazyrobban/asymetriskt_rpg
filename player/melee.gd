@@ -30,7 +30,18 @@ var progress := 1.0
 func _init(base_class: String, actor: Node3D) -> void:
 	actor.add_child(_swing)
 	_rogue = base_class == "Rogue"
-	cooldown = 0.40 if _rogue else 0.65
+	cooldown = attack_cooldown(0, _rogue)
+
+
+static func attack_cooldown(weapon: int, rogue: bool) -> float:
+	match weapon:
+		Gear.ITEMS.Dagger:
+			return 0.53
+		Gear.ITEMS.Mace:
+			return 0.96
+		Gear.ITEMS.Sword:
+			return 0.70 if rogue else 0.88
+	return 0.40 if rogue else 0.65
 
 
 func start(weapon: int, direction := Blade.Move.LEFT) -> void:
@@ -46,14 +57,7 @@ func start(weapon: int, direction := Blade.Move.LEFT) -> void:
 	_hit = false
 	_miss_pending = true
 	_cancelled = false
-	if weapon_id == Gear.ITEMS.Dagger:
-		cooldown = 0.53
-	elif weapon_id == Gear.ITEMS.Mace:
-		cooldown = 0.96
-	elif armed:
-		cooldown = 0.70 if _rogue else 0.88
-	else:
-		cooldown = 0.40 if _rogue else 0.65
+	cooldown = attack_cooldown(weapon_id, _rogue)
 	progress = 0.0
 
 

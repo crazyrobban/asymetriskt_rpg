@@ -41,20 +41,20 @@ func run() -> void:
 	var panel: Node = current_scene.inventory
 	await key(KEY_I)
 	check(paused and panel.get_node("Screen").visible, "Inventory should pause solo play")
-	check(panel.rows.get_child_count() == Gear.ITEMS.size() and panel.gear.worn == 0, "Starter items missing")
+	check(panel.gear.cells.size() == Gear.ITEMS.size() and panel.gear.worn == 0, "Starter items missing")
 	for item in Gear.ITEMS:
-		var button: Button = panel.rows.get_node(item + "/Equip")
-		button.pressed.emit()
+		var tile := panel.board.get_node(item) as Control
+		tile.activated.emit()
 		check(panel.preview.model.human.skeleton.get_node(item).visible, "Preview missing " + item)
 		if item in ["Mace", "Dagger"] and "--capture" in OS.get_cmdline_user_args():
 			await process_frame
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("res://docs/screenshots/" + item.to_lower() + ".png")
 	check(panel.player.model.human.equipment == (OUTFIT | Gear.ITEMS.Dagger), "Worn gear missing from player")
-	panel.rows.get_node("Hat/Equip").pressed.emit()
+	panel.board.get_node("Hat").activated.emit()
 	check(not panel.player.model.human.skeleton.get_node("Hat").visible, "Unequip did not remove hat")
-	panel.rows.get_node("Hat/Drop").pressed.emit()
-	panel.rows.get_node("Cape/Drop").pressed.emit()
+	panel.board.get_node("Hat").drop_requested.emit()
+	panel.board.get_node("Cape").drop_requested.emit()
 	var gear: Gear = panel.gear
 	check(gear.worn == REMAINING and gear.ground.size() == 2, "Bag or equipped drop failed")
 	check(not gear.toggle("Hat") and not gear.drop("Cape", Vector3.ZERO, 0), "Duplicated a drop")
