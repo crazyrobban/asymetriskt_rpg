@@ -19,7 +19,7 @@ var jumping := false
 var sneaking := false
 var _sneak_enabled := false
 var _controls_enabled := true
-var _trauma_requested := false
+var _window_focused := true
 var _strike_heading := 0.0
 var _takeoff_y := 0.0
 var health := 100
@@ -42,9 +42,20 @@ var is_blocking: bool:
 
 func set_controls_enabled(enabled: bool) -> void:
 	_controls_enabled = enabled
+	_update_mouse_mode()
 	if not enabled:
 		dodge.clear_taps()
 		shield.hide()
+
+
+func _window_focus_changed(focused: bool) -> void:
+	_window_focused = focused
+	_update_mouse_mode()
+
+
+func _update_mouse_mode() -> void:
+	var capture := _window_focused and _controls_enabled
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
 
 
 func take_damage(amount: int) -> void:
@@ -64,6 +75,12 @@ func _process(_delta: float) -> void:
 
 func _ready() -> void:
 	add_to_group("local_player")
+	var window := get_window()
+	# Request capture even before the pointer enters. On Wayland has_focus()
+	# can still be false then. Release and re-request on actual focus changes.
+	window.focus_exited.connect(_window_focus_changed.bind(false))
+	window.focus_entered.connect(_window_focus_changed.bind(true))
+	_update_mouse_mode()
 	# Running the test scene directly in the editor bypasses character selection.
 	var base_class: String = character.get("base_class", "Warrior")
 	_dodge_kind = Dodge.kind_for(base_class, character.get("teleport_dodge", false))

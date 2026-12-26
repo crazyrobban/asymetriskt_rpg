@@ -20,6 +20,13 @@ func pointer(mode: Input.MouseMode) -> void:
 		check(Input.mouse_mode == mode, "Unexpected mouse capture state")
 
 
+func switch_windows(expected: Input.MouseMode) -> void:
+	root.focus_exited.emit()
+	pointer(Input.MOUSE_MODE_VISIBLE)
+	root.focus_entered.emit()
+	pointer(expected)
+
+
 func key(code: Key) -> void:
 	for down in [true, false]:
 		var event := InputEventKey.new()
@@ -56,11 +63,27 @@ func run() -> void:
 	player.position = raider.position + Vector3.BACK * 5.0
 	await create_timer(0.15).timeout
 	pointer(Input.MOUSE_MODE_CAPTURED)
+	switch_windows(Input.MOUSE_MODE_CAPTURED)
+	await key(KEY_I)
+	check(level.inventory.get_node("Screen").visible, "Inventory did not open")
+	pointer(Input.MOUSE_MODE_VISIBLE)
+	switch_windows(Input.MOUSE_MODE_VISIBLE)
+	await key(KEY_I)
+	# The inventory restores controls two physics ticks after closing.
+	# Losing focus during that delay must keep the cursor free.
+	root.focus_exited.emit()
+	await physics_frame
+	await physics_frame
+	await process_frame
+	pointer(Input.MOUSE_MODE_VISIBLE)
+	root.focus_entered.emit()
+	pointer(Input.MOUSE_MODE_CAPTURED)
 	await key(KEY_ESCAPE)
 	var frozen := raider.position
 	check(menu.visible and paused, "Esc should open and pause practice")
 	check(overlay.modulate.a > 0.0 and overlay.modulate.a < 1.0, "Opening should fade")
 	pointer(Input.MOUSE_MODE_VISIBLE)
+	switch_windows(Input.MOUSE_MODE_VISIBLE)
 	await key(KEY_R)
 	await click(Vector2(50, 450))
 	await create_timer(0.25).timeout
@@ -90,6 +113,7 @@ func run() -> void:
 	await create_timer(0.15).timeout
 	check(not paused and current_scene.has_node("Actions/Play"), "Quit should return to main menu")
 	pointer(Input.MOUSE_MODE_VISIBLE)
+	switch_windows(Input.MOUSE_MODE_VISIBLE)
 	if not failed:
-		print("PASS: Escape menu fades, pause, mouse buttons, keyboard resume and main menu return")
+		print("PASS: focus changes, inventory, Escape menu fades, pause, resume and main menu return")
 	quit(1 if failed else 0)
