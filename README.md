@@ -53,7 +53,9 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 - **Shadows** can be disabled. **Low** uses one shadow map over a shorter range. **High** restores four cascades and each scene’s full shadow distance.
 - **Gore** defaults to on. Turn it off to hide blood droplets on your screen. Bleed damage and the status timer remain the same for everyone.
 - **Grass effect** adds wind-blown grass to Explore Valley. Switch it off to reduce rendering work. Crops, flowers and swaying trees stay visible.
-- **Sound effects** controls combat sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
+- **Sound effects** controls footsteps and combat sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
+
+Footsteps follow the character’s stride. Sprint for faster, louder steps or sneak for quieter ones. In **Explore Valley**, walk from grass onto a dirt road and cross a wooden bridge to hear the surface change. The test and combat floors sound like stone. In co-op, footsteps come from each player’s position and fade out over 20 metres.
 
 ### Explore Valley
 
@@ -204,10 +206,11 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | Command | Checks |
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
-| `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflection alignment and obstacles, then run the entire road across both bridges |
+| `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify grass, dirt and wood footsteps along the route |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 60 --script tests/dodge.gd` | Double taps, stamina, class poses, saved Mage perk, collision and evasion |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
+| `godot --headless --path . --script tests/footsteps.gd` | Real-time footstep cadence, SFX mute, silence at rest and in the air, and nearby versus distant co-op audio |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows, cancelled attacks and the Trauma cue |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/trauma.gd` | Dagger head contact, five-second timer, refresh, pink meter, exact threshold and Bleed deaths |
