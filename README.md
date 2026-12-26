@@ -25,6 +25,19 @@ Sneaking lowers your stance and slows your steps. The **Sneaking** indicator sta
 
 **Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. Quitting as the host ends the session for everyone.
 
+### Settings
+
+Open [Settings](docs/screenshots/settings.png) on the main menu. Use the arrows or click a value to change it. **Apply** saves preferences to `user://settings.cfg`. **Cancel** or **Esc** discards your changes.
+
+Changing display mode or resolution opens a [10-second preview](docs/screenshots/display-confirmation.png). Choose **Keep** to save. **Revert**, **Esc** or letting the timer expire restores the previous display and leaves other edits pending.
+
+- **Windowed** resizes the window. **Bordered fullscreen** maximizes it with a frame. **Fullscreen** requests exclusive mode and **Borderless fullscreen** uses desktop fullscreen. Some desktops handle both fullscreen modes identically.
+- In maximized and fullscreen modes, resolution scales the 3D world while the interface stays sharp at desktop resolution.
+- **Shadows** can be disabled. **Low** uses one shadow map over a shorter range. **High** restores four cascades and each scene’s full shadow distance.
+- **Gore** defaults to on. Turn it off to hide blood droplets on your screen. Bleed damage and the status timer remain the same for everyone.
+- **Grass effect** saves your preference for a future effect.
+- **Sound effects** controls combat sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
+
 ### Explore Valley
 
 Pick a character to start on the southern approach. Follow the road across the first bridge, past the windmill and through the village. Continue over the mountain pass to the second river. You can leave the road to explore the woods, meadows and fields. The mountains mark the boundary and the cottages have no interiors.
@@ -139,6 +152,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 
 | Command | Checks |
 | --- | --- |
+| `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check obstacles and run the entire road across both bridges |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |

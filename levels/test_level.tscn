@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://menu/settings/shadows.gd" id="Shadows"]
 [ext_resource type="Script" path="res://levels/test_level.gd" id="1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
 [ext_resource type="Shader" path="res://levels/grid.gdshader" id="3"]
@@ -47,6 +48,7 @@ rotation_degrees = Vector3(-46, -56, 0)
 light_color = Color(1, 0.92, 0.8, 1)
 light_energy = 0.83
 shadow_enabled = true
+script = ExtResource("Shadows")
 directional_shadow_max_distance = 42.0
 
 [node name="Ground" type="StaticBody3D" parent="."]

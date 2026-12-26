@@ -32,6 +32,7 @@ func stab() -> void:
 
 
 func run() -> void:
+	root.get_node("Preferences").values.gore = true
 	change_scene_to_file("res://levels/block_practice.tscn")
 	await scene_changed
 	var player: CharacterBody3D = current_scene.player
@@ -73,10 +74,13 @@ func run() -> void:
 	await frames(60)
 	check(enemy.health == 10 and enemy.bleed_ticks == 0, "Standing stab applied Bleed")
 	# Reapplication refreshes one timer. Bleed must stop on lethal damage.
+	root.get_node("Preferences").values.gore = false
 	enemy.health = 100
 	enemy.receive_hit(Blade.Move.SWEEP, 0, Vector3.ZERO)
 	enemy.receive_hit(Blade.Move.STAB, 0, Vector3.ZERO)
 	var effect := enemy.get_node("Bleeding")
+	check(not effect.get_node("Drops").emitting and effect.get_node("Status").visible,
+			"Disabling gore should hide only the particles")
 	await frames(36)
 	enemy.receive_hit(Blade.Move.STAB, 0, Vector3.ZERO)
 	await frames(40)

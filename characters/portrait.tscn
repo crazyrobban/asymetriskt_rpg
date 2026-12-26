@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://menu/settings/shadows.gd" id="Shadows"]
 [ext_resource type="Script" path="res://characters/portrait.gd" id="1"]
 [ext_resource type="FontFile" path="res://assets/menu/cinzel.ttf" id="2"]
 
@@ -81,6 +82,7 @@ rotation_degrees = Vector3(-35, 143, 0)
 light_color = Color(1, 0.93, 0.83, 1)
 light_energy = 0.68
 shadow_enabled = true
+script = ExtResource("Shadows")
 directional_shadow_max_distance = 8.0
 
 [node name="Rim" type="DirectionalLight3D" parent="View/Stage"]

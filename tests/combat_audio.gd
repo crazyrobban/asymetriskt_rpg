@@ -27,6 +27,11 @@ func run() -> void:
 	current_scene.imp_timer.stop()
 	player = current_scene.player
 	swing = player.get_node("SwingSound")
+	# The player may have muted effects in their saved preferences.
+	check(swing.bus == &"SFX", "Swing is not routed to effects")
+	var sfx := AudioServer.get_bus_index("SFX")
+	AudioServer.set_bus_mute(sfx, false)
+	AudioServer.set_bus_volume_linear(sfx, 1.0)
 	var bank: AudioStreamRandomizer = swing.stream
 	check(bank.streams_count == 15 and not Flesh.loop, "Missing clips or looping impact")
 	for i in bank.streams_count:
@@ -43,6 +48,7 @@ func run() -> void:
 	imp.set_physics_process(false)
 	await physics_frame
 	var flesh: AudioStreamPlayer3D = imp.hit_sound
+	check(flesh.bus == &"SFX", "Impact is not routed to effects")
 	check(flesh.stream == Flesh, "Wrong imp impact clip")
 	await strike(flesh, false)
 	check(imp.health == 20, "Punch missed the imp")

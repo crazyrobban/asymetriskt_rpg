@@ -94,6 +94,10 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3) -> void:
 		_bleed_start_frame = Engine.get_physics_frames()
 		if not _bleeding:
 			_bleeding = Bleeding.instantiate()
+			# Gore is local. Keep the replicated damage and status timer for every player.
+			var drops: CPUParticles3D = _bleeding.get_node("Drops")
+			drops.emitting = get_node("/root/Preferences").values.gore
+			drops.visible = drops.emitting
 			add_child(_bleeding)
 		_update_bleed_visuals()
 
