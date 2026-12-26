@@ -4,7 +4,7 @@ Robert, Paul and Linus are building a 3D medieval co-op RPG in Godot. Each playe
 
 ## Run the prototype
 
-Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** to play alone or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
+Open `project.godot` in Godot 4.8 and press **F5**. Choose **Explore Valley** for a generated landscape, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
 
 | Input | Action |
 | --- | --- |
@@ -24,6 +24,20 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** t
 Sneaking lowers your stance and slows your steps. The **Sneaking** indicator stays visible until you toggle it off or leave the ground. A Rogue who jumps while sneaking resumes sneaking on landing. Other players see both poses in co-op.
 
 **Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. Quitting as the host ends the session for everyone.
+
+### Explore Valley
+
+Pick a character to start on the southern approach. Follow the road across the first bridge, past the windmill and through the village. Continue over the mountain pass to the second river. You can leave the road to explore the woods, meadows and fields. The mountains mark the boundary and the cottages have no interiors.
+
+The valley is a solo exploration level. **R** generates a new layout and returns dropped items to your bag. Your travel kit starts with your saved outfit. Equipment changes and drops here are temporary and do not change your saved inventory. **Esc** opens the game menu.
+
+The upper left shows the seed. To revisit the [pictured valley](docs/screenshots/valley.png), run the following command from the project root. Replace `681` with another seed to replay a different layout.
+
+```sh
+godot --path . levels/world/valley.tscn -- --seed=681
+```
+
+[Watch the village approach](docs/screenshots/valley.mp4) · [See the farms from above](docs/screenshots/valley-farms.png)
 
 ### Combat Practice
 
@@ -123,6 +137,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 
 | Command | Checks |
 | --- | --- |
+| `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check obstacles and run the entire road across both bridges |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time audio output for misses, imp hits, killing blows and cancelled attacks |

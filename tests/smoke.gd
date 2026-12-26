@@ -79,7 +79,7 @@ func run() -> void:
 	await process_frame
 	var menu := current_scene
 	check(menu.get_node("Actions/Play").has_focus(), "Play should have initial focus")
-	for i in 4:
+	for i in 5:
 		await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
 	check(menu.get_node("Help").visible and not menu.get_node("Actions").visible,
@@ -87,7 +87,7 @@ func run() -> void:
 	await tap(KEY_ESCAPE)
 	check(menu.get_node("Actions").visible and not menu.get_node("Help").visible,
 			"Escape should close controls")
-	for i in 4:
+	for i in 5:
 		await tap(KEY_UP)
 	await tap(KEY_ENTER)
 	var picker := menu.get_node("Picker")

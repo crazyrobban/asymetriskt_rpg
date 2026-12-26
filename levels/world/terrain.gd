@@ -1,0 +1,80 @@
+extends RefCounted
+
+const Layout := preload("res://levels/world/valley_layout.gd")
+const Ground := preload("res://levels/world/ground.gdshader")
+const River := preload("res://levels/world/river.gdshader")
+const WIDTH := Layout.HALF_X * 2 + 1
+const DEPTH := Layout.HALF_Z * 2 + 1
+
+
+static func build(root: Node3D, plan: Layout) -> void:
+	var vertices := PackedVector3Array()
+	var road := PackedVector2Array()
+	var vegetation := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var heights := PackedFloat32Array()
+	for z in range(-Layout.HALF_Z, Layout.HALF_Z + 1):
+		for x in range(-Layout.HALF_X, Layout.HALF_X + 1):
+			var y := plan.height(x, z)
+			heights.append(y)
+			var i := vertices.size()
+			vertices.append(Vector3(x, y, z))
+			var lateral := plan.road_distance(x, z) + maxf(0, absi(z) - Layout.END)
+			var lane := minf(lateral, plan.footpath(x, z) + 1.22)
+			road.append(Vector2(lane, plan.bank_distance(x, z)))
+			vegetation.append(Vector2(plan.forest(x, z), float(plan.is_farm(x, z))))
+			if z < Layout.HALF_Z and x < Layout.HALF_X:
+				indices.append_array(PackedInt32Array([i, i + 1, i + WIDTH, i + WIDTH, i + 1, i + WIDTH + 1]))
+	var ground := _surface(vertices, indices, road, vegetation, Ground)
+	ground.name = "Terrain"
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(ground)
+	var map := HeightMapShape3D.new()
+	map.map_width = WIDTH
+	map.map_depth = DEPTH
+	map.map_data = heights
+	var collision := CollisionShape3D.new()
+	collision.shape = map
+	var body := StaticBody3D.new()
+	body.name = "Hills"
+	body.add_child(collision)
+	ground.add_child(body)
+	for crossing in plan.crossings:
+		_water(root, plan, crossing)
+
+
+static func _water(root: Node3D, plan: Layout, crossing: Vector2) -> void:
+	var vertices := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for x in range(-82, 83):
+		var z := plan.river_z(crossing, x)
+		var i := vertices.size()
+		for offset in [-5.0, 5.0]:
+			vertices.append(Vector3(x, Layout.WATER_LEVEL, z + offset))
+			uv.append(Vector2(x, offset))
+		if x < 82:
+			indices.append_array(PackedInt32Array([i, i + 2, i + 1, i + 1, i + 2, i + 3]))
+	var stream := _surface(vertices, indices, uv, PackedVector2Array(), River)
+	stream.name = "River"
+	stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(stream, true)
+
+
+static func _surface(vertices: PackedVector3Array, indices: PackedInt32Array, uv: PackedVector2Array,
+		uv2: PackedVector2Array, shader: Shader) -> MeshInstance3D:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_INDEX] = indices
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	if not uv2.is_empty():
+		arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var result := MeshInstance3D.new()
+	result.mesh = mesh
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	result.material_override = material
+	return result

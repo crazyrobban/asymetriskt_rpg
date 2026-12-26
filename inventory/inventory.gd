@@ -5,6 +5,7 @@ const Bundle := preload("res://inventory/bundle.gd")
 const ICONS := preload("res://inventory/items.svg")
 const DEFAULT_HINT := "Dropped items are personal. Press E nearby to pick them up."
 
+@export var travel_kit := false
 var gear: Gear
 var online := false
 var _notice := ""
@@ -19,10 +20,21 @@ var _notice_until := 0
 
 func _ready() -> void:
 	gear = Gear.new(player.character)
+	if travel_kit:
+		# A fresh landscape cannot share saved drop coordinates with the test plane.
+		var equipped := gear.worn
+		gear = Gear.new({})
+		gear.worn = equipped
 	$Screen/Close.pressed.connect(close)
 	for item in Gear.ITEMS:
 		_add_row(item)
 	_refresh()
+
+
+func reset_travel_drops() -> void:
+	if travel_kit:
+		gear.ground.clear()
+		_refresh()
 
 
 func _item_name(item: String) -> String:

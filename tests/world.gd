@@ -1,0 +1,126 @@
+extends SceneTree
+## Walk the generated route using the real third-person controller and collision shapes.
+
+const Layout := preload("res://levels/world/valley_layout.gd")
+const Valley := preload("res://levels/world/valley.tscn")
+const Slots := preload("res://characters/slots.gd")
+var saves := DirAccess.create_temp("valley")
+var failed := false
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func check(ok: bool, message: String) -> void:
+	if not ok and not failed:
+		failed = true
+		push_error(message)
+
+
+func run() -> void:
+	Slots.directory = saves.get_current_dir()
+	check(Slots.create(0, "Rook", "Warrior") == OK, "Could not create test character")
+	change_scene_to_file("res://menu/main_menu.tscn")
+	await scene_changed
+	current_scene.get_node("Actions/Explore").pressed.emit()
+	await scene_changed
+	var level := current_scene
+	check(level.scene_file_path == Valley.resource_path, "Wrong exploration scene")
+	var old_seed: int = level.plan.seed_value
+	for i in 12:
+		await physics_frame
+	var panel: Node = level.inventory
+	var player: CharacterBody3D = level.player
+	panel.open()
+	panel.rows.get_node("Hat/Drop").pressed.emit()
+	check(panel.gear.ground.has("Hat") and panel.gear.nearest(player.position) == "Hat",
+			"Cannot drop an item at the valley spawn")
+	check(not FileAccess.file_exists(Slots.slot_path(0).path_join("inventory.json")),
+			"Travel kit changed the test plane inventory")
+	panel.close()
+	await physics_frame
+	await physics_frame
+	var key := InputEventKey.new()
+	key.keycode = KEY_R
+	key.pressed = true
+	root.push_input(key)
+	await physics_frame
+	check(old_seed != level.plan.seed_value and panel.gear.ground.is_empty(),
+			"New valley did not reset the layout and drops")
+	var last := Vector2.ZERO
+	for value in [681, 42, 91273]:
+		level.generate(value)
+		for i in 12:
+			await physics_frame
+		var plan: Layout = level.plan
+		var replay := Layout.new(value)
+		check(plan.town != last and plan.town == replay.town and plan.crossings == replay.crossings,
+				"Seed did not generate a repeatable, distinct layout")
+		last = plan.town
+		var land := level.get_node("Valley")
+		check(land.get_node("Trunks").get_child_count() > 200, "Missing woodland")
+		check(count_instances(land, "Wheat") > 1000, "Missing crops")
+		check(count_instances(land, "Flowers") > 100, "Missing meadow")
+		check(land.find_children("House*", "StaticBody3D", false, false).size() == 6, "Missing house walls")
+		var space: PhysicsDirectSpaceState3D = level.player.get_world_3d().direct_space_state
+		for field in plan.fields:
+			for corner in [field.position, field.end]:
+				check(is_equal_approx(plan.height(corner.x, corner.y), 3.0), "Uneven farm terrace")
+		var door := Vector3(plan.town.x, 4, plan.town.y)
+		var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(door, door + Vector3.RIGHT * 10))
+		check(not wall.is_empty() and wall.collider.name.begins_with("House"), "Village doorway is open")
+		for point in plan.crossings:
+			var start := Vector3(point.x, 6, point.y)
+			var ray := PhysicsRayQueryParameters3D.create(start, start + Vector3.DOWN * 8)
+			var hit := space.intersect_ray(ray)
+			check(not hit.is_empty() and hit.collider.name.begins_with("Deck"), "Missing bridge deck")
+			check(plan.height(point.x, point.y) < 2.26, "No water below bridge")
+		for z in range(-Layout.END, Layout.END + 1):
+			var route := plan.route_point(z)
+			check(route == replay.route_point(z), "Road not repeatable")
+			check(absf(plan.road_height(z + 1) - route.y) < 0.4, "Road too steep")
+			for side in [-1, 1]:
+				check(plan.height(side * 82, z) - plan.height(side * 78, z) > 8, "Gap in mountain perimeter")
+		for x in range(-78, 79):
+			for side in [-1, 1]:
+				check(plan.height(x, side * 149) - plan.height(x, side * 145) > 8, "Missing end barrier")
+		await traverse(level.player, plan)
+		if failed:
+			break
+	if not failed:
+		print("PASS: valley generation, seed replay, crops, woodland, village, barriers and six bridge crossings")
+	quit(1 if failed else 0)
+
+
+func count_instances(land: Node, kind: String) -> int:
+	var total := 0
+	for batch in land.find_children(kind + "*", "MultiMeshInstance3D", false, false):
+		total += batch.multimesh.instance_count
+	return total
+
+
+func traverse(player: CharacterBody3D, plan: Layout) -> void:
+	player.position = plan.route_point(Layout.END) + Vector3.UP * 0.1
+	player.velocity = Vector3.ZERO
+	for i in 14:
+		await physics_frame
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	var airborne := 0
+	var max_error := 0.0
+	for tick in 4200:
+		var p := player.position
+		var next := plan.route_point(p.z - 1.05)
+		player.orbit.rotation.y = atan2(p.x - next.x, p.z - next.z)
+		await physics_frame
+		if not player.is_on_floor():
+			airborne += 1
+		max_error = maxf(max_error, absf(p.y - plan.road_height(p.z)))
+		if player.position.z <= -Layout.END:
+			break
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	print("Seed ", plan.seed_value, " reached ", player.position, ", airborne ticks ", airborne, ", elevation error ", max_error)
+	check(player.position.z <= -Layout.END, "Road blocked before the end")
+	check(airborne == 0 and max_error < 0.13, "Gap or step on the road")
