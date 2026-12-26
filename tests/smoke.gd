@@ -94,7 +94,7 @@ func run() -> void:
 	var player: CharacterBody3D = current_scene.get_node("Player")
 	check(player.character.get("name") == "Astrid" and player.character.get("base_class") == "Rogue",
 		"Solo character should match selection")
-	check(player.model.rig.scene_file_path == "res://player/rogue.glb", "Solo Rogue model missing")
+	check(player.model.base_class == "Rogue" and player.model.rig.scene_file_path == "res://player/human.glb", "Solo Rogue model missing")
 	check(player.is_on_floor(), "Player should stand on the plane")
 	check(root.get_camera_3d() != null, "Player camera should be active")
 	await check_blocking(player)

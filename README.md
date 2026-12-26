@@ -37,12 +37,14 @@ Punches animate in the solo and co-op test levels. The raider is exclusive to Co
 Open **Characters** on the main menu. Solo and co-op also open the picker when you have no active character.
 
 1. Choose one of four empty slots. Enter a name of 1–16 characters and select **Warrior**, **Rogue**, or **Mage**.
-2. Select **Review character**. Choose **Edit character** to go back, or **Create character** to save. The name and base class are permanent.
-3. Select an occupied slot to play as that character. Return to **Characters** to switch.
+2. Select **Review character**. Use **Body** for gender, height (160–205 cm), body fat, fitness and skin tone. **Face** adjusts jaw width, nose size and eye color. **Hair** offers six styles including bald, seven colors and optional facial hair for male characters. Drag the preview to turn it.
+3. Choose **Edit character** to go back or **Create character** to save. Name and class are permanent. To change appearance later, open **Characters** and click **Customize** beneath a filled slot. Click the slot itself to play.
 
-The four slots are local to this computer and user account. Godot stores them under `user://characters/`. The lobby uses the selected name. In solo and co-op, the Warrior wears plate armor and a red cape, the Rogue wears a green hood and crossed daggers, and the Mage carries a crystal staff and wears a pointed hat. The models share a collision shape. The weapons are cosmetic.
+All three classes share one [low-poly rig](tools/avatar/README.md). Warriors start broad and tall (190 cm), Rogues in between (180 cm), and Mages lean (175 cm). Underwear is red for Warriors, green for Rogues and purple for Mages. Female characters wear a matching bra. Appearance is cosmetic and leaves stats, reach and collision unchanged.
 
-[Character creation](docs/screenshots/create-character.png) · [Character slots](docs/screenshots/characters.png) · [Class models from behind](docs/screenshots/classes-back.png) · [Front view](docs/screenshots/classes-front.png)
+Godot stores each slot locally under `user://characters/`. Existing characters use class defaults until you save a look. Joining a co-op session shares your selected appearance with the party.
+
+[Character slots](docs/screenshots/characters.png) · [Appearance editor](docs/screenshots/appearance.png) · [Class defaults](docs/screenshots/classes-front.png) · [Female examples](docs/screenshots/classes-female.png) · [Back view](docs/screenshots/classes-back.png)
 
 ### Play together (2–4 players)
 
@@ -80,6 +82,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, blocking and raider defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
+| `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Preview controls, class colors, skeletal animation, cosmetic edits and legacy saves |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |
 | `godot --headless --path . --script tests/party.gd -- 3` | Three players, class models, separate cameras, movement and a guest leaving mid-game |

@@ -5,7 +5,12 @@ const Slots := preload("res://characters/slots.gd")
 const Session := preload("res://multiplayer/session.gd")
 const NAMES := ["Robert", "Paul", "Astrid", "Björn"]
 const CLASSES := {"Robert": "Mage", "Paul": "Rogue", "Astrid": "Warrior", "Björn": "Mage"}
-const MODELS := {"Mage": "mage.glb", "Rogue": "rogue.glb", "Warrior": "knight.glb"}
+const LOOKS := {
+	"Robert": {"hair": "Bald", "beard": "Goatee"},
+	"Paul": {"height": 203, "fat": 87},
+	"Astrid": {"gender": "Female", "hair": "Ponytail", "skin": 4},
+	"Björn": {"hair": "Bob", "eyes": 0, "jaw": 98},
+}
 
 var saves := DirAccess.create_temp("party")
 var lobby: Node
@@ -31,7 +36,7 @@ func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var nickname: String = args[1] if args.size() == 3 else NAMES[0]
 	Slots.directory = saves.get_current_dir()
-	if Slots.create(0, nickname, CLASSES.get(nickname, "Warrior")) != OK:
+	if Slots.create(0, nickname, CLASSES.get(nickname, "Warrior"), LOOKS.get(nickname, {})) != OK:
 		push_error("Could not create test character")
 		quit(1)
 		return
@@ -154,8 +159,10 @@ func check_world() -> void:
 		var actor: Node3D = player if id == local_id else lobby.companions[id]
 		var character: Dictionary = session.players[id]
 		var expected_class: String = CLASSES[character.name]
-		var expected_model: String = "res://player/" + MODELS[expected_class]
-		if character.base_class != expected_class or actor.model.rig.scene_file_path != expected_model:
+		var expected := Slots.Appearance.normalize(expected_class, LOOKS[character.name])
+		if character.base_class != expected_class or actor.model.base_class != expected_class \
+				or actor.model.rig.scene_file_path != "res://player/human.glb" \
+				or actor.model.appearance != expected:
 			fail("Incorrect model for %s" % character.name)
 			return
 		if not actor.position.is_equal_approx(lobby.SPAWNS[i]) \

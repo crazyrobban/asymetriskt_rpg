@@ -48,7 +48,8 @@ func host(character: Dictionary, use_upnp: bool) -> void:
 	_peer = peer
 	port = peer.host.get_local_port()
 	hosting = true
-	players[1] = {"name": character.name, "base_class": character.base_class}
+	players[1] = {"name": character.name, "base_class": character.base_class,
+			"appearance": Slots.Appearance.normalize(character.base_class, character.get("appearance"))}
 	_code = Crypto.new().generate_random_bytes(6).hex_encode()
 	for address in IP.get_local_addresses():
 		if address.is_valid_ip_address() and ":" not in address and not address.begins_with("127."):
@@ -131,11 +132,11 @@ func _on_connected(id: int) -> void:
 
 func _request_seat() -> void:
 	if state == State.CONNECTING:
-		_register.rpc_id(1, _code, _character.name, _character.base_class)
+		_register.rpc_id(1, _code, _character.name, _character.base_class, _character.get("appearance", {}))
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _register(code: String, nickname: String, base_class: String) -> void:
+func _register(code: String, nickname: String, base_class: String, appearance: Dictionary) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if not hosting or not _pending.erase(sender):
 		return
@@ -143,7 +144,8 @@ func _register(code: String, nickname: String, base_class: String) -> void:
 			or not Slots.valid_name(nickname) or base_class not in Slots.CLASSES:
 		_peer.disconnect_peer(sender)
 		return
-	players[sender] = {"name": nickname, "base_class": base_class}
+	players[sender] = {"name": nickname, "base_class": base_class,
+			"appearance": Slots.Appearance.normalize(base_class, appearance)}
 	state = State.READY
 	_publish_roster()
 

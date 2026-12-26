@@ -1,6 +1,7 @@
 extends RefCounted
 ## Each slot is created once. Only a selection lives in memory between scenes.
 
+const Appearance := preload("res://characters/appearance.gd")
 const COUNT := 4
 const CLASSES := ["Warrior", "Rogue", "Mage"]
 const MAX_NAME := 16
@@ -36,6 +37,13 @@ static func read(index: int) -> Dictionary:
 			or record.get("base_class") not in CLASSES:
 		return UNAVAILABLE
 	var character := {"slot": index, "name": record.name, "base_class": record.base_class}
+	# Original saves without appearance data load the appropriate class defaults.
+	var saved := FileAccess.open(folder.path_join("appearance.json"), FileAccess.READ)
+	var data := JSON.new()
+	var look := Appearance.normalize(record.base_class,
+			data.data if saved and data.parse(saved.get_as_text()) == OK else {})
+	look.make_read_only()
+	character.appearance = look
 	character.make_read_only()
 	return character
 
@@ -48,7 +56,7 @@ static func select(index: int) -> bool:
 	return true
 
 
-static func create(index: int, nickname: String, base_class: String) -> Error:
+static func create(index: int, nickname: String, base_class: String, options := {}) -> Error:
 	nickname = nickname.strip_edges()
 	if index < 0 or index >= COUNT or not valid_name(nickname) or base_class not in CLASSES:
 		return ERR_INVALID_PARAMETER
@@ -70,9 +78,35 @@ static func create(index: int, nickname: String, base_class: String) -> Error:
 	var data := JSON.stringify({"name": nickname, "base_class": base_class})
 	var wrote := file.store_string(data)
 	file.close()
-	if not wrote or not select(index):
+	if not wrote or _write_appearance(folder, base_class, options) != OK or not select(index):
 		# Only clean up a failed write made by this call.
+		DirAccess.remove_absolute(folder.path_join("appearance.json"))
 		DirAccess.remove_absolute(path)
 		DirAccess.remove_absolute(folder)
 		return ERR_FILE_CANT_WRITE
 	return OK
+
+
+static func update_appearance(index: int, options: Dictionary) -> Error:
+	var character := read(index)
+	if not character.has("name"):
+		return ERR_DOES_NOT_EXIST
+	var err := _write_appearance(_path(index), character.base_class, options)
+	if err == OK and active.get("slot") == index and not select(index):
+		return ERR_FILE_CANT_READ
+	return err
+
+
+static func _write_appearance(folder: String, base_class: String, options: Dictionary) -> Error:
+	# Keep the immutable character record separate. Replace cosmetics only after writing.
+	var path := folder.path_join("appearance.json")
+	var temporary := path + ".%d.tmp" % OS.get_process_id()
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if not file:
+		return FileAccess.get_open_error()
+	var wrote := file.store_string(JSON.stringify(Appearance.normalize(base_class, options)))
+	file.close()
+	var err := DirAccess.rename_absolute(temporary, path) if wrote else ERR_FILE_CANT_WRITE
+	if err != OK:
+		DirAccess.remove_absolute(temporary)
+	return err
