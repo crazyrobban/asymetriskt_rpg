@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Layout := preload("res://levels/world/valley_layout.gd")
+const Grass := preload("res://levels/world/grass.gd")
 const Ground := preload("res://levels/world/ground.gdshader")
 const River := preload("res://levels/world/river.gdshader")
 const WIDTH := Layout.HALF_X * 2 + 1
@@ -33,6 +34,7 @@ static func build(root: Node3D, plan: Layout) -> void:
 	map.map_width = WIDTH
 	map.map_depth = DEPTH
 	map.map_data = heights
+	Grass.new().plant(root, plan, map)
 	var collision := CollisionShape3D.new()
 	collision.shape = map
 	var body := StaticBody3D.new()
