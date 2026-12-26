@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 signal attack_started(weapon_id: int, move: int, origin: Vector3)
 
+const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const Footsteps := preload("res://player/footsteps.gd")
@@ -98,6 +99,12 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _controls_enabled:
 		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
+		if key == KEY_F and model.human.weapon_id and health > 0 and not is_blocking \
+				and not dodge.active and attack.progress >= 1.0:
+			model.human.sheathed = not model.human.sheathed
+			get_viewport().set_input_as_handled()
 	if event.is_action_pressed("move_left"):
 		dodge.tap(-1)
 	elif event.is_action_pressed("move_right"):
@@ -109,7 +116,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func trauma_move() -> int:
-	if dodge.active or not _controls_enabled or health <= 0 or not model.human.dagger.visible or is_blocking:
+	if dodge.active or not _controls_enabled or health <= 0 or model.human.drawn_id != Gear.ITEMS.Dagger or is_blocking:
 		return -1
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy.health <= 0 or enemy.get("helmet_on") != false:
@@ -134,13 +141,14 @@ func _physics_process(delta: float) -> void:
 	var slide := dodge.advance(delta, ready, _dodge_kind, orbit.rotation.y, stamina)
 	if not dodge.active and _controls_enabled and Input.is_action_just_pressed("sneak"):
 		_sneak_enabled = not _sneak_enabled
+	var drawn := model.human.drawn_id != 0
 	var weapon := model.human.weapon
 	var previous := weapon.global_transform
 	var axis := Vector2.ZERO
 	if _controls_enabled:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var punch_contact := attack.advance(delta)
-	var sweep := weapon.visible and Input.is_action_just_pressed("sweep")
+	var sweep := drawn and Input.is_action_just_pressed("sweep")
 	var trauma := trauma_move() if _trauma_requested else -1
 	_trauma_requested = false
 	if not dodge.active and _controls_enabled and (trauma >= 0 or sweep or Input.is_action_just_pressed("attack")) \
@@ -149,14 +157,14 @@ func _physics_process(delta: float) -> void:
 		var move := Blade.Move.SWEEP if sweep else Blade.select_move(axis)
 		if trauma >= 0:
 			move = trauma
-		elif weapon.visible and move == Blade.Move.STAB:
+		elif drawn and move == Blade.Move.STAB:
 			for enemy in get_tree().get_nodes_in_group("enemies"):
 				var offset: Vector3 = enemy.global_position - global_position
 				if enemy.state == enemy.State.PRONE and offset.length() <= 2.2 and -orbit.global_basis.z.dot(offset.normalized()) > 0.75:
 					move = Blade.Move.LOW_STAB
 					break
-		attack.start(model.human.weapon_id, move)
-		attack_started.emit(model.human.weapon_id, attack.move, position)
+		attack.start(model.human.drawn_id, move)
+		attack_started.emit(model.human.drawn_id, attack.move, position)
 
 	var striking := attack.locks_movement()
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)
@@ -196,11 +204,11 @@ func _physics_process(delta: float) -> void:
 
 	if dodge.active:
 		model.rotation.y = dodge.heading
-	elif weapon.visible or not direction.is_zero_approx():
+	elif drawn or not direction.is_zero_approx():
 		var heading := atan2(-direction.x, -direction.z)
-		if weapon.visible:
+		if drawn:
 			heading = _strike_heading if striking else orbit.rotation.y
-		var turn_speed := 24.0 if weapon.visible else 16.0
+		var turn_speed := 24.0 if drawn else 16.0
 		model.rotation.y = lerp_angle(model.rotation.y, heading, 1.0 - exp(-turn_speed * delta))
 
 	if punch_contact:
@@ -208,8 +216,8 @@ func _physics_process(delta: float) -> void:
 	var motion := get_real_velocity()
 	var pace := Vector2(motion.x, motion.z).length()
 	model.animate_motion(pace, delta, jumping, sneaking,
-			attack.pose_progress(weapon.visible), is_blocking, attack.move, motion, dodge)
+			attack.pose_progress(drawn), is_blocking, attack.move, motion, dodge)
 	footsteps.sync(model, pace, sneaking, is_on_floor() and not dodge.active and _controls_enabled)
-	if weapon.visible:
+	if drawn:
 		attack.strike_with_weapon(self, previous, weapon.global_transform, delta)
 	orbit.position.y = _orbit_height - lift * 0.55 - 0.18 * model.crouch

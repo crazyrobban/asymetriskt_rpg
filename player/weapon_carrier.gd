@@ -1,0 +1,61 @@
+extends Node3D
+## Left hip mount. Weapon meshes share a grip origin and point along local +Y.
+
+const Gear := preload("res://inventory/gear.gd")
+const LEATHER := Color("47291f")
+const BRASS := Color("d5a252")
+
+
+func _init(id: int) -> void:
+	name = "WeaponCarrier"
+	# A leather tab wraps inwards from the scabbard to the waistband.
+	var tab := BoxMesh.new()
+	tab.size = Vector3(0.096, 0.058, 0.114)
+	var leather := StandardMaterial3D.new()
+	leather.albedo_color = LEATHER
+	tab.material = leather
+	var strap := MeshInstance3D.new()
+	strap.mesh = tab
+	strap.position = Vector3(-0.032, 0.216, -0.056)
+	add_child(strap)
+	if id == Gear.ITEMS.Mace:
+		# The haft hangs in a short leather frog, leaving the head exposed.
+		_band(0.186, 0.26, 0.045, 0.038, LEATHER)
+		_band(0.178, 0.181, 0.036, 0.036, Color("211514"))
+		_band(0.18, 0.196, 0.047, 0.047, BRASS)
+		_band(0.254, 0.27, 0.041, 0.041, BRASS)
+	else:
+		var length := 0.99 if id == Gear.ITEMS.Sword else 0.52
+		_band(0.15, length, 0.055, 0.018, LEATHER, 0.54)
+		_band(0.138, 0.141, 0.047, 0.047, Color("211514"), 0.54)
+		_band(0.14, 0.17, 0.059, 0.059, BRASS, 0.54)
+		_band(0.19, 0.20, 0.056, 0.056, BRASS, 0.54)
+		_band(length - 0.054, length + 0.006, 0.027, 0.017, BRASS, 0.54)
+
+
+func fit(look: Dictionary) -> void:
+	# Follow the hips but keep the fittings rigid on short and tall characters.
+	var width: float = 0.224 + 0.052 * look.fat / 100.0 + 0.021 * float(look.gender == "Female")
+	var hip := get_parent_node_3d().to_global(Vector3(-width, 1.045, -0.156))
+	var axis := Vector3(-0.09, -0.56, 0.82).normalized()
+	var across := axis.cross(Vector3.LEFT).normalized()
+	var mount := Basis(across, axis, across.cross(axis))
+	global_transform = Transform3D(get_parent_node_3d().global_basis.orthonormalized() * mount, hip)
+
+
+func _band(start: float, end: float, width: float, tip: float, color: Color, depth := 1.0) -> void:
+	var shape := CylinderMesh.new()
+	shape.radial_segments = 10
+	shape.rings = 1
+	shape.height = end - start
+	shape.bottom_radius = width
+	shape.top_radius = tip
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = 0.55 if color == BRASS else 0.0
+	shape.material = material
+	var part := MeshInstance3D.new()
+	part.mesh = shape
+	part.position.y = (start + end) / 2.0
+	part.scale.z = depth
+	add_child(part)

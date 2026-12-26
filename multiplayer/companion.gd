@@ -47,7 +47,7 @@ func start_attack(weapon_id: int, move: int, origin: Vector3) -> void:
 
 func update_target(destination: Vector3, heading: float, speed: float,
 		in_jump: bool, in_sneak: bool, blocking: bool, equipment: int,
-		dodge_move: int, dodge_phase: float) -> void:
+		dodge_move: int, dodge_phase: float, sheathed := false) -> void:
 	dodge.move = dodge_move
 	dodge.phase = dodge_phase
 	if absi(dodge_move) == Dodge.Kind.BLINK and dodge_phase >= Dodge.BLINK_AT and position != destination:
@@ -63,9 +63,11 @@ func update_target(destination: Vector3, heading: float, speed: float,
 	jumping = in_jump
 	sneaking = in_sneak
 	is_blocking = blocking
-	if equipment != model.human.equipment:
-		model.human.wear(equipment)
-		if model.human.weapon_id != attack.weapon_id:
+	if equipment != model.human.equipment or model.human.sheathed != sheathed:
+		if equipment != model.human.equipment:
+			model.human.wear(equipment)
+		model.human.sheathed = sheathed and model.human.weapon_id != 0
+		if model.human.drawn_id != attack.weapon_id:
 			attack.cancel()
 
 
@@ -79,7 +81,7 @@ func _physics_process(delta: float) -> void:
 	rotation.y = _heading if dodge.active else lerp_angle(rotation.y, _heading, blend)
 	attack.advance(delta)
 	model.animate_motion(_speed, delta, jumping, sneaking,
-			attack.pose_progress(model.human.weapon.visible), is_blocking, attack.move, motion, dodge)
+			attack.pose_progress(model.human.drawn_id != 0), is_blocking, attack.move, motion, dodge)
 	# Use the replicated gait. A stalled position stream must not loop footsteps.
 	var moving := Vector2(motion.x, motion.z).length_squared() > 0.0001
 	footsteps.sync(model, _speed, sneaking, moving and not jumping and not dodge.active)

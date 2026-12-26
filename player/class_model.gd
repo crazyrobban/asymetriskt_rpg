@@ -16,6 +16,7 @@ var appearance: Dictionary
 @onready var left_thigh: Node3D = _joint("LeftThigh")
 @onready var right_thigh: Node3D = _joint("RightThigh")
 @onready var torso: Node3D = _joint("Torso")
+@onready var head: Node3D = _joint("Head") if human else null
 @onready var left_arm: Node3D = _joint("LeftArm")
 @onready var right_arm: Node3D = _joint("RightArm")
 @onready var left_shin: Node3D = _joint("LeftShin")
@@ -72,7 +73,8 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	phase = fmod(phase + cadence * delta, TAU)
 	var swing := sin(phase) * gait
 	var side_step := 0.0
-	if human and human.weapon.visible:
+	var armed := human != null and human.drawn_id != 0
+	if armed:
 		# Armed players face the camera's heading while strafing or backing up.
 		var stride := global_basis.inverse() * motion
 		stride.y = 0.0
@@ -99,12 +101,19 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	left_thigh.rotation.z += side_step
 	right_thigh.rotation.z -= side_step
 	rig.position.z = 0.0
-	if attack_progress < Melee.RECOVERED and not (human and human.weapon.visible):
+	if attack_progress < Melee.RECOVERED and not armed:
 		_animate_punch(attack_progress)
 	if human:
 		var brace := _animate_guard(blocking, attack_progress, delta)
+		head.rotation = Vector3.ZERO
 		right_hand.rotation = Vector3.ZERO
-		if human.weapon.visible:
+		var target := 1.0 if human.sheathed else 0.0
+		# Combat and evasions take priority over finishing a draw.
+		if attack_progress < 1.0 or blocking or dodging:
+			human.stow = target
+		else:
+			human.stow = move_toward(human.stow, target, delta / 0.46)
+		if human.weapon_id and human.stow < 1.0:
 			brace = maxf(brace, Blade.pose(self, attack_progress, swing, _guard, move))
 		rig.rotation.z = 0
 		rig.position.x = 0

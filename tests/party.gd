@@ -251,6 +251,19 @@ func check_world() -> void:
 		inventory.board.get_node("Sword").activated.emit()
 		inventory.close()
 	await create_timer(0.45).timeout
+	var swordsman: Node3D = player if local_id == attacker else lobby.companions[attacker]
+	for stowed in [true, false]:
+		if local_id == attacker:
+			var toggle := InputEventKey.new()
+			toggle.physical_keycode = KEY_F
+			toggle.pressed = true
+			root.push_input(toggle)
+		await create_timer(0.75).timeout
+		var human = swordsman.model.human
+		if human.sheathed != stowed or human.weapon_id != inventory.Gear.ITEMS.Sword \
+				or human.weapon.global_position.is_equal_approx(human.carrier.global_position) != stowed:
+			fail("Guest sword draw or sheathe did not replicate")
+			return
 	var strokes := {
 		"move_right": Blade.Move.RIGHT, "move_left": Blade.Move.LEFT,
 		"move_forward": Blade.Move.OVERHEAD, "move_back": Blade.Move.STAB,
@@ -262,7 +275,6 @@ func check_world() -> void:
 	await create_timer(0.35).timeout
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
-	var swordsman: Node3D = player if local_id == attacker else lobby.companions[attacker]
 	for key in strokes:
 		if local_id == attacker:
 			Input.action_press(key)

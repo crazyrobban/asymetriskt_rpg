@@ -2,6 +2,7 @@ extends Node3D
 ## Adapter between the Blender rig, the appearance schema and the motion controller.
 
 const Sword := preload("res://assets/weapons/sword.glb")
+const Carrier := preload("res://player/weapon_carrier.gd")
 const Cloak := preload("res://player/cloak.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
@@ -18,6 +19,11 @@ var weapon: Node3D = sword
 var weapon_id: int:
 	get:
 		return equipment & Gear.WEAPONS
+var sheathed := false
+var drawn_id: int:
+	get: return 0 if sheathed else weapon_id
+var stow := 0.0
+var carrier: Carrier
 var _grip: Vector3
 var _feet: Array[int] = []
 
@@ -78,9 +84,18 @@ func apply(base_class: String, look: Dictionary) -> void:
 
 
 func wear(mask: int) -> void:
+	var previous := weapon_id
 	equipment = mask & Gear.ALL
 	if not Gear.valid_weapon(weapon_id):
 		equipment &= ~Gear.WEAPONS
+	if previous != weapon_id:
+		sheathed = false
+		stow = 0.0
+		if carrier:
+			carrier.free()
+		if weapon_id:
+			carrier = Carrier.new(weapon_id)
+			skeleton.add_child(carrier)
 	match weapon_id:
 		Gear.ITEMS.Mace: weapon = mace
 		Gear.ITEMS.Dagger: weapon = dagger
@@ -91,6 +106,7 @@ func wear(mask: int) -> void:
 		if Gear.COVERED.has(item):
 			skeleton.get_node(Gear.COVERED[item]).visible = not worn
 	if weapon.visible:
+		carrier.fit(_look)
 		_fit_weapon()
 	var hat := bool(equipment & Gear.ITEMS.Hat)
 	if _look.hair != "Bald":
@@ -123,7 +139,11 @@ func _fit_weapon() -> void:
 	# Strip the character's non-uniform scale after placing the grip.
 	var palm := skeleton.global_transform * skeleton.get_bone_global_pose(_hand)
 	var hold := palm.translated_local(_grip).orthonormalized()
-	weapon.global_transform = hold.rotated_local(Vector3.RIGHT, -PI / 2.0)
+	hold = hold.rotated_local(Vector3.RIGHT, -PI / 2.0)
+	# Turn the point toward the scabbard before transferring the grip to the belt.
+	var socket := carrier.global_transform
+	weapon.global_transform = Transform3D(hold.basis.slerp(socket.basis, smoothstep(0.26, 0.60, stow)),
+			hold.origin.lerp(socket.origin, smoothstep(0.50, 0.64, stow)))
 
 
 func plant_feet(weight: float) -> float:

@@ -17,8 +17,9 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Explore Valley** fo
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character |
-| **Q** | Sweep the legs with an equipped weapon |
-| Left mouse button | [Attack with the sword](#sword-attacks) or punch when unarmed |
+| **F** | Draw or sheathe the equipped weapon |
+| **Q** | Sweep the legs with a drawn weapon |
+| Left mouse button | [Attack](#sword-attacks) with the drawn weapon or punch with empty hands |
 | Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and block incoming damage. A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
 
@@ -106,6 +107,12 @@ The raider dies when its HP falls **below** the pink meter, even after the count
 
 [Flanged mace](docs/screenshots/mace.png) · [Armored raider](docs/screenshots/great-helm.png) · [Helmet knockoff](docs/screenshots/helmet-off.png) · [Dagger](docs/screenshots/dagger.png) · [Blender sources](tools/weapons/README.md)
 
+#### Weapon stances
+
+Press **I** and equip a weapon to draw it. Press **F** to carry it at your left hip without freeing the equipment slot. You can turn normally, punch and block with empty hands. Press **F** again to draw. Finish an attack or dodge and release block before switching.
+
+[Compare the stances from behind](docs/screenshots/weapon-stances.png). The sword points forward and up, the mace stays upright near the shoulder, and the dagger sits low with the free hand forward. Other players see the same changes in co-op.
+
 #### Sword attacks
 
 Press **I**, equip **Arming sword** and close the inventory. Aim with the camera. All three classes can use these attacks.
@@ -117,7 +124,7 @@ Press **I**, equip **Arming sword** and close the inventory. Aim with the camera
 | **W** + left-click | Strike overhead |
 | **S** + left-click | Stab forward in place |
 
-The direction locks when you click. On a diagonal, the sideways key takes priority. You stop immediately, even when sprinting. When the sword returns to its ready stance, you move in the direction currently held. Release the movement keys during the attack to stay still. Each attack hits at most one enemy and returns to the ready stance. Switching weapons mid-attack cancels the strike and keeps the remaining cooldown. Unequip the sword to punch again.
+The direction locks when you click. On a diagonal, the sideways key takes priority. You stop immediately, even when sprinting. When the sword returns to its ready stance, you move in the direction currently held. Release the movement keys during the attack to stay still. Each attack hits at most one enemy and returns to the ready stance. Switching weapons mid-attack cancels the strike and keeps the remaining cooldown. Sheathe or unequip the sword to punch again.
 
 [Hear two misses and two imp hits](docs/screenshots/melee-sounds.mp4). Miss a punch or sword attack to hear one of 15 swing sounds. Hit a Demon Imp in Combat Practice to hear the flesh impact, including on the killing blow. The [combat audio folder](assets/audio/combat) also contains two armor impacts and a blade draw for future use.
 
@@ -211,6 +218,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
 | `godot --headless --path . --script tests/party.gd -- 2` | Shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
+| `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe all three weapons, check idle poses and recovery, then punch with the weapon stowed |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
