@@ -1,7 +1,12 @@
 """Rebuild the shared player asset with Blender 5.3. All coordinates in metres, +Y forward."""
-from math import cos, sin, pi
+from math import atan2, cos, sin, pi
 from pathlib import Path
+import sys
 import bpy
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from face import sculpt, jaw
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -34,8 +39,8 @@ bpy.ops.object.mode_set(mode="OBJECT")
 
 # Runtime material slots. The chest bands and straps use skin on the male shape.
 palette = dict(Skin="b97450", Cloth="a12a39", Trim="f3be64", Bra="a12a39",
-               Binding="f3be64", Hair="462d24", Iris="558675", Ivory="fff4da",
-               Pupil="20191e", Lip="914841", Linen="9a6037", Oak="774629",
+               Binding="f3be64", Hair="462d24", Iris="558675", Ivory="ccc1b2", Spark="fff8ed", Concha="a26459",
+               Pupil="20191e", Lash="49282b", Lip="914841", Crease="512222", Linen="9a6037", Oak="774629",
                Leather="57301e", Seams="be8141", Wool="83482d", Sole="382220")
 materials = {}
 for name, color in palette.items():
@@ -53,7 +58,7 @@ class Part:
         self.points, self.faces, self.slots, self.weights = [], [], [], []
         self.keys = {}
 
-    def ring(self, bone_name, rows, colors, n=16, morph=None, warp=None):
+    def ring(self, bone_name, rows, colors, n=16, morph=None, warp=None, profile=None):
         """Cross sections are (z, radius X, radius Y, offset X, offset Y)."""
         prev = []
         for j, row in enumerate(rows):
@@ -64,13 +69,15 @@ class Part:
                 point = (x + rx*u, y + ry*v, z)
                 if warp:
                     point = warp(point, u, v)
+                changes = morph(point, u, v) if morph else {}
+                if profile:
+                    point, changes = profile(point, u, v)
                 idx = len(self.points)
                 indices.append(idx)
                 self.points.append(point)
                 self.weights.append(bone_name(z) if callable(bone_name) else {bone_name: 1})
-                if morph:
-                    for key, delta in morph(point, u, v).items():
-                        self.keys.setdefault(key, {})[idx] = delta
+                for key, delta in changes.items():
+                    self.keys.setdefault(key, {})[idx] = delta
             color = colors if isinstance(colors, str) else colors[max(0, j-1)]
             if prev:
                 for i in range(n):
@@ -84,6 +91,21 @@ class Part:
         self.faces.append(prev)
         self.slots.append(color if isinstance(color, str) else "Skin")
 
+    def patch(self, color, cols, rows, surface, morph):
+        """A front-facing parametric strip, ordered left to right and bottom to top."""
+        for j in range(rows+1):
+            for i in range(cols+1):
+                u, v = 2*i/cols-1, j/rows
+                p = surface(u, v)
+                k = len(self.points)
+                self.points.append(p)
+                self.weights.append({"Head": 1})
+                for key, delta in morph(p, u, v).items():
+                    self.keys.setdefault(key, {})[k] = delta
+                if i and j:
+                    self.faces.append((k-cols-2, k-1, k, k-cols-1))
+                    self.slots.append(color)
+
     def finish(self):
         mesh = bpy.data.meshes.new(self.name)
         mesh.from_pydata(self.points, [], self.faces)
@@ -94,8 +116,28 @@ class Part:
         used = list(dict.fromkeys(self.slots))
         for key in used:
             mesh.materials.append(materials[key])
+        hair = "Hair" in used and self.name != "Face"
         for face, color in zip(mesh.polygons, self.slots):
             face.material_index = used.index(color)
+            if hair or self.name in {"Face", "Body", "Neck", "Hands", "Legs", "Feet"}:
+                face.use_smooth = len(face.vertices) == 4
+        if self.name == "Face":
+            # Use a fixed projection in bind space, so pigment follows every morph.
+            uv = mesh.uv_layers.new(name="Complexion")
+            for loop in mesh.loops:
+                x, y, z = self.points[loop.vertex_index]
+                uv.data[loop.index].uv = (.5+4*x, 4*(z-1.55)) if y > .025 else (.5+4*x, 2)
+        elif hair:
+            paint = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
+            for vertex, (x, y, z) in zip(paint.data, self.points):
+                flow = atan2(x, y) + 1.3*(z-1.6)
+                strand = .78 + .09*cos(11*flow) + .065*sin(23*flow) + .05*cos(36*flow)
+                tone = strand*(.88 + .12*peak(z, 1.74, .17))
+                vertex.color = (tone, tone*.98, tone*.95, 1)
+        elif self.name in {"Body", "Neck", "Hands", "Legs", "Feet"}:
+            paint = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
+            for vertex, p in zip(paint.data, self.points):
+                vertex.color = skin_tint(self.name, p)
         for group in sorted({key for weights in self.weights for key in weights}):
             vg = obj.vertex_groups.new(name=group)
             for i, weights in enumerate(self.weights):
@@ -104,7 +146,7 @@ class Part:
         if self.keys:
             obj.shape_key_add(name="Basis")
             for name, changes in self.keys.items():
-                shape = obj.shape_key_add(name=name)
+                shape = obj.shape_key_add(name=name, from_mix=False)
                 for i, delta in changes.items():
                     shape.data[i].co[:] = [a+b for a, b in zip(self.points[i], delta)]
         obj.modifiers.new("Armature", "ARMATURE").object = rig
@@ -117,6 +159,23 @@ def blend(a, b, weight):
 
 def peak(z, center, width):
     return max(0, 1 - abs(z-center)/width)
+
+
+def skin_tint(part, p):
+    """Warm the extremities and paint soft contact shadows around joints."""
+    x, y, z = p
+    if part == "Neck":
+        shade, warm = .12*peak(z, 1.55, .082), .035
+    elif part == "Body":
+        shade = .11*peak(z, 1.22, .08) + .08*peak(z, 1.025, .04)
+        if abs(x) > .21:
+            shade = .06*peak(z, 1.11, .07)
+        warm = .11*peak(z, 1.11, .08) + .06*peak(z, 1.45, .05)
+    elif part == "Legs":
+        shade, warm = .12*peak(z, .73, .09), .09*peak(z, .48, .085)
+    else:
+        shade, warm = .03, .07
+    return (1-shade, (1-shade)*(1-warm), (1-shade)*(1-warm*.92), 1)
 
 
 def torso_shape(p, u, v):
@@ -200,7 +259,7 @@ for sign, side in SIDES:
     def mirror(rows):
         return [(z,w,d,x*sign,y) for z,w,d,x,y in rows]
 
-    arm = mirror([(.727,.032,.038,.29,.066),(.745,.041,.055,.29,.067),(.787,.043,.059,.29,.063),
+    arm = mirror([(.769,.015,.037,.309,.06),(.779,.02,.048,.311,.061),(.8,.033,.052,.296,.057),
           (.838,.033,.036,.29,.045),(.883,.034,.037,.289,.039),(.978,.054,.056,.285,.017),
           (1.045,.061,.061,.278,.011),(1.086,.049,.048,.273,0),(1.112,.048,.053,.272,-.004),
           (1.149,.049,.049,.268,0),(1.247,.067,.073,.255,.007),(1.312,.066,.071,.244,0),
@@ -211,7 +270,37 @@ for sign, side in SIDES:
     fitted(body,shirt,arm_weights,arm[4:],"Skin",["Leather","Oak"]+["Linen"]*9,
            14,arm_shape,[.009,.012,.017,.021,.022,.023,.021,.023,.021,.019,.016,.014])
     thumb = mirror([(.76,.014,.013,.26,.1),(.792,.022,.023,.255,.092),(.822,.015,.017,.26,.067)])
-    fitted(hands,gloves,side+"Hand",thumb,"Skin","Leather",8,arm_shape,[.004]*3)
+    def thumb_shape(p, u, v):
+        turn = peak(p[2], .76, .065)
+        return {**arm_shape(p, u, v), "Relax_"+side: (-sign*.006*turn, .013*turn, -.009*turn)}
+
+    fitted(hands,gloves,side+"Hand",thumb,"Skin","Leather",10,thumb_shape,[.004]*3)
+
+    # The four finger tubes curl around the same palm axis as the weapon socket.
+    # A separate shape per hand unfolds them as the grip is released.
+    for digit in range(4):
+        for part, material, ease in [(hands, "Skin", 0), (gloves, "Leather", .0018)]:
+            reach = [.076, .083, .077, .065][digit]
+            rows = [(0,.006), (.08,.011), (.26,.012), (.42,.0115),
+                    (.57,.012), (.72,.012), (.88,.013), (1,.015)]
+            def finger(t, u, v, r, relaxed):
+                y = .098 - digit*.024 + v*r
+                if relaxed:
+                    x = .303 - .03*(1-t)**2
+                    return (sign*x + u*r, y+(.0015-digit*.002)*(1-t), .796-reach*(1-t))
+                a = .60 - (1-t)*(3.76-.12*digit)
+                radius = .031 + sign*u*r
+                return (sign*(.285+radius*cos(a)), y, .779+radius*sin(a))
+
+            def curl(p, u, v):
+                t = p[2]
+                r = dict(rows)[t] + ease
+                q = finger(t, u, v, r, False)
+                opened = finger(t, u, v, r, True)
+                delta = tuple(a-b for a, b in zip(opened, q))
+                return q, {**arm_shape((q[0], q[1], .779), u, v), "Relax_"+side: delta}
+
+            part.ring(side+"Hand", [(t,r,r) for t,r in rows], material, 10, profile=curl)
 
     def leg_shape(p, u, v):
         z=p[2]
@@ -281,58 +370,31 @@ cape.ring("Torso",[(1.404,.014,.009,0,.18),(1.431,.032,.016,0,.158),
                    (1.457,.014,.009,0,.142)],"Trim",12,lambda p,u,v: torso_shape(p,0,1))
 cape.finish()
 
-# Face and hair are separate skinned parts. Allow jaw and nose changes independently.
-def jaw(p, u, v):
-    x,y,z = p
-    chin = peak(z,1.602,.073)
-    return {"Jaw": (x*.27*chin,.008*chin*v,-.004*chin),
-            "Female": (-x*.13*chin,0,.005*chin)}
-
-
-face = Part("Face")
-face.ring("Head",[(1.55,.032,.039,0,.053),(1.57,.062,.071,0,.026),
-                  (1.608,.085,.091,0,.009),(1.65,.093,.1,0,.002),
-                  (1.679,.092,.101,0,-.004),(1.694,.094,.108,0,-.003),
-                  (1.735,.095,.105,0,-.005),(1.769,.082,.09,0,-.009),
-                  (1.794,.054,.062,0,-.009),(1.803,.018,.026,0,-.01)],"Skin",20,jaw)
-for s,_ in SIDES:
-    face.ring("Head",[(1.604,.009,.014,.094*s,-.003),(1.646,.018,.022,.097*s,-.007),
-                      (1.672,.016,.018,.098*s,-.012),(1.681,.008,.01,.095*s,-.01)],"Skin",9)
-    # Almond eyes, colored irises, pupils and catchlights.
-    def eye(p, u, v):
-        x,y,z=p
-        return (x,y-(abs(x)-.037)*.4,z+.001*s*u)
-
-    x=.037*s
-    for color,w,d,h,y,dx,dz in [
-            ("Ivory",.021,.009,.008,.092,0,0),("Iris",.008,.005,.0075,.099,0,0),
-            ("Pupil",.0045,.002,.005,.103,0,0),("Ivory",.0022,.001,.002,.106,-.003,.003)]:
-        z=1.665+dz
-        face.ring("Head",[(z-h,w*.25,d*.5,x+dx,y),(z-h*.7,w*.66,d*.78,x+dx,y),
-                          (z,w,d,x+dx,y),(z+h*.7,w*.66,d*.78,x+dx,y),
-                          (z+h,w*.25,d*.5,x+dx,y)],color,12,warp=eye)
-    def brow(p,u,v):
-        x,y,z=p
-        return (x,y-(abs(x)-.038)*.46,z+.0035*u*s)
-    face.ring("Head",[(1.679,.024,.004,x,.096),(1.683,.028,.009,x,.098),
-                      (1.689,.023,.005,x,.098)],"Hair",9,warp=brow)
-face.ring("Head",[(1.618,.01,.01,0,.102),(1.625,.017,.016,0,.109),
-                  (1.638,.012,.018,0,.108),(1.676,.009,.009,0,.097)],"Skin",10,
-          lambda p,u,v: {"Nose": (.005*u,.014*peak(p[2],1.632,.045),0)})
-face.ring("Head",[(1.59,.01,.003,0,.101),(1.597,.027,.005,0,.1),
-                  (1.601,.017,.005,0,.102),(1.604,.008,.003,0,.1)],"Lip",10,jaw)
-face.finish()
+# Skin and facial hair share the same jaw, chin and mouth adjustments.
+sculpt(Part, SIDES)
 
 for style in ["Crop","Sweep","Bob","Ponytail","Bun"]:
     hair=Part(style)
     def cap(p,u,v):
         x,y,z=p
-        fringe=(.144 if style in ("Crop","Sweep") else .18)
+        fringe=(.095 if style in ("Crop","Sweep") else .115)
         t=max(0,(1.775-z)/.105)
-        return (x,y,z+t*((max(0,v)**.6)*.054 - max(0,-v)*fringe + .012*cos(u*9)))
-    hair.ring("Head",[(1.666,.098,.113,0,-.003),(1.732,.104,.114,0,-.006),
-                       (1.772,.089,.104,0,-.012),(1.801,.061,.071,0,-.012),
-                       (1.814,.022,.036,0,-.008)],"Hair",24,warp=cap)
+        return (x,y,z+t*((max(0,v)**.6)*.054 - max(0,-v)*fringe + .007*cos(u*9)))
+    hair.ring("Head",[(1.663,.088,.101,0,-.003),(1.667,.101,.114,0,-.004),
+                       (1.732,.105,.115,0,-.006),(1.772,.091,.105,0,-.012),
+                       (1.801,.061,.071,0,-.012),(1.814,.022,.036,0,-.008)],"Hair",40,warp=cap)
+    # Tapered locks break the cap silhouette at the temples and hairline.
+    for i in range(-4, 5):
+        a = i*.30
+        x, y = sin(a)*.1, cos(a)*.11
+        bottom = 1.72-.032*abs(sin(a))**3 + .005*sin(i*3+.4)
+        if style in ("Bun", "Ponytail", "Bob"):
+            bottom += .007-.012*abs(sin(a))**2
+        hair.ring("Head", [(bottom,.002,.003,x-.006,y-.001),
+                           (bottom+.017,.013,.008,x-.002,y),
+                           (1.761,.021,.014,x*.94+.005,y*.93),
+                           (1.793,.017,.02,x*.68+.009,y*.66-.009),
+                           (1.81,.006,.008,x*.4+.006,y*.32-.008)], "Hair", 9)
     if style=="Sweep":
         for i in range(-2,3):
             x=.031*i
@@ -355,8 +417,16 @@ for style in ["Crop","Sweep","Bob","Ponytail","Bun"]:
             bob=style=="Bob"
             hair.ring("Head",[(1.495 if bob else 1.584,.019 if bob else .004,.061 if bob else .01,.093*s,.023 if bob else .07),
                               (1.573 if bob else 1.652,.036 if bob else .012,.082 if bob else .016,.095*s,0 if bob else .058),
-                              (1.705,.028,.088 if bob else .022,.082*s,.005 if bob else .055),
+                              (1.667,.037 if bob else .018,.092 if bob else .017,.095*s,.004 if bob else .058),
+                              (1.705,.031,.088 if bob else .022,.084*s,.005 if bob else .055),
                               (1.766,.022,.046,.071*s,.026)],"Hair",10)
+            if bob:
+                for i in range(3):
+                    y = .065-.051*i
+                    hair.ring("Head", [(1.48+.014*i,.006,.013,.104*s,y+.012),
+                                       (1.556,.02,.034,.113*s,y),
+                                       (1.654,.021,.032,.109*s,y-.012),
+                                       (1.724,.012,.026,.084*s,y-.016)], "Hair", 10)
         if style=="Bob":
             hair.ring("Head",[(1.48,.096,.038,0,-.086),(1.579,.119,.065,0,-.071),
                               (1.696,.108,.073,0,-.052),(1.749,.082,.059,0,-.052)],"Hair",14)
@@ -365,20 +435,33 @@ for style in ["Crop","Sweep","Bob","Ponytail","Bun"]:
 for style in ["Mustache","Goatee","ShortBeard","FullBeard"]:
     beard=Part(style)
     for s,_ in SIDES:
-        beard.ring("Head",[(1.589,.005,.006,.039*s,.097),(1.605,.022,.012,.023*s,.103),
-                           (1.614,.02,.01,.018*s,.105),(1.619,.009,.008,.009*s,.105)],"Hair",9,jaw)
+        beard.ring("Head",[(1.587,.003,.004,.041*s,.092),(1.600,.012,.011,.033*s,.099),
+                           (1.608,.022,.013,.022*s,.103),(1.615,.018,.011,.018*s,.104),
+                           (1.619,.008,.006,.009*s,.102)],"Hair",14,jaw)
     if style!="Mustache":
         long=style=="FullBeard"
         beard.ring("Head",[(1.423 if long else 1.518,.012,.012,0,.114 if long else .079),
                            (1.49 if long else 1.552,.048 if long else .029,.042,0,.089 if long else .071),
                            (1.574,.045,.027,0,.086),(1.594,.035,.01,0,.091)],"Hair",12,jaw)
     if style in ("ShortBeard","FullBeard"):
-        beard.ring("Head",[(1.48 if long else 1.53,.042,.047,0,.085 if long else .049),
-                           (1.546,.074,.081,0,.035),(1.587,.092,.094,0,.014),
-                           (1.61,.093,.086,0,.004)],"Hair",16,jaw,
-                   lambda p,u,v: (p[0],p[1],p[2]+.066*abs(u)**3*max(0,(p[2]-1.54)/.07)))
+        beard.ring("Head",[(1.48 if long else 1.539,.038,.045,0,.079 if long else .05),
+                           (1.552,.068,.071,0,.044),(1.576,.085,.081,0,.031),
+                           (1.598,.092,.081,0,.023),(1.61,.093,.08,0,.012)],"Hair",28,jaw,
+                   lambda p,u,v: (p[0],p[1],p[2]+.051*abs(u)**3*max(0,(p[2]-1.54)/.07)))
+        for s, _ in SIDES:
+            beard.ring("Head",[(1.566,.013,.02,.081*s,.028),
+                               (1.618,.013,.028,.09*s,.024),
+                               (1.68,.007,.014,.093*s,.02)],"Hair",10,jaw)
+        for i in range(-3,4):
+            x = i*.019
+            z = (1.436 if long else 1.526) + (.079 if long else .021)*abs(i/3)
+            y = .105-.052*(i/3)**2
+            beard.ring("Head",[(z,.003,.004,x*.77,y),
+                               (z+.021,.015,.013,x*.88,y),
+                               (1.572,.019,.016,x,y-.002),
+                               (1.584+.02*abs(i/3),.008,.012,x,y-.01)],"Hair",9,jaw)
     beard.finish()
 
 bpy.ops.export_scene.gltf(filepath=str(Path(__file__).resolve().parents[2]/"player"/"human.glb"),
                           export_format="GLB",export_animations=False,export_yup=True,
-                          export_morph=True,export_morph_normal=True)
+                          export_morph=True,export_morph_normal=True,export_vertex_color="ACTIVE")

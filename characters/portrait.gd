@@ -28,6 +28,6 @@ func _rotate(event: InputEvent) -> void:
 
 
 func frame(face: bool, height_cm: int) -> void:
-	var center: float = 1.655 * height_cm / 180.0 if face else 1.02
-	camera.position = Vector3(0, center + (0.03 if face else 0.29), -1.26 if face else -4.65)
+	var center: float = 1.665 * height_cm / 180.0 if face else 1.02
+	camera.position = Vector3(0, center + (0.03 if face else 0.29), -0.84 * height_cm / 180.0 if face else -4.65)
 	camera.look_at(Vector3(0, center, 0))

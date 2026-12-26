@@ -8,8 +8,8 @@ const Session := preload("res://multiplayer/session.gd")
 const NAMES := ["Robert", "Paul", "Astrid", "Björn"]
 const CLASSES := {"Robert": "Mage", "Paul": "Rogue", "Astrid": "Warrior", "Björn": "Mage"}
 const LOOKS := {
-	"Robert": {"hair": "Bald", "beard": "Goatee"},
-	"Paul": {"height": 203, "fat": 87},
+	"Robert": {"hair": "Bald", "beard": "Goatee", "nose_width": 9, "scar": "NoseBridge"},
+	"Paul": {"height": 203, "fat": 87, "freckles": 76, "brow_angle": 81, "eye_spacing": 12},
 	"Astrid": {"gender": "Female", "hair": "Ponytail", "skin": 4},
 	"Björn": {"hair": "Bob", "eyes": 0, "jaw": 98},
 }

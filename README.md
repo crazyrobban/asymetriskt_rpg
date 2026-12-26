@@ -164,14 +164,14 @@ A killing punch knocks the imp backwards. A finishing slash sends it in the dire
 Open **Characters** on the main menu. Solo and co-op also open the picker when you have no active character.
 
 1. Choose one of four empty slots. Enter a name of 1–16 characters and select **Warrior**, **Rogue**, or **Mage**.
-2. Select **Review character**. Use **Body** for gender, height (160–205 cm), body fat, fitness and skin tone. **Face** adjusts jaw width, nose size and eye color. **Hair** offers six styles including bald, seven colors and optional facial hair for male characters. Drag the preview to turn it.
+2. Select **Review character**. Use **Body** for gender, height (160–205 cm), body fat, fitness and skin tone. **Face** shapes the jaw, chin, cheeks, nose and ears. **Eyes** adjusts the eyes and brows. **Details** sets mouth width, lip fullness and color, freckles, cheek warmth and a scar. **Hair** offers six styles including bald, seven colors and optional facial hair for male characters. Drag the preview to turn it.
 3. Choose **Edit character** to go back or **Create character** to save. Name and class are permanent. To change appearance later, open **Characters** and click **Customize** beneath a filled slot. Click the slot itself to play.
 
 All three classes share one [low-poly rig](tools/avatar/README.md). Warriors start broad and tall (190 cm), Rogues in between (180 cm), and Mages lean (175 cm). Underwear is red for Warriors, green for Rogues and purple for Mages. Female characters wear a matching bra. Appearance is cosmetic and leaves stats, reach and collision unchanged.
 
 Godot stores each slot locally under `user://characters/`. Existing characters use class defaults until you save a look. Joining a co-op session shares your selected appearance with the party.
 
-[Character slots](docs/screenshots/characters.png) · [Appearance editor](docs/screenshots/appearance.png) · [Class defaults](docs/screenshots/classes-front.png) · [Female examples](docs/screenshots/classes-female.png) · [Back view](docs/screenshots/classes-back.png)
+[Character slots](docs/screenshots/characters.png) · [Appearance editor](docs/screenshots/appearance.png) · [Facial details](docs/screenshots/facial-details.png) · [Class defaults](docs/screenshots/classes-front.png) · [Female examples](docs/screenshots/classes-female.png) · [Back view](docs/screenshots/classes-back.png)
 
 ### Equip weapons and clothing
 

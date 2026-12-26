@@ -139,6 +139,8 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		if not armed or dodging:
 			idle = 0.0
 		idle *= (1.0 - Arc.weight(attack_progress)) * (1.0 - human.stow)
+		human.pose_fingers(attack_progress, _guard)
+		human.blink(delta)
 		human.apply_pose(0.006 * sin(_breath_phase) * idle)
 		var plant := 0.0 if dodging else maxf(crouch, brace)
 		var stance := 0.0

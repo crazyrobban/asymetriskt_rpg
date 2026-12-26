@@ -17,6 +17,12 @@ The generator builds one skeleton, skin weights, material slots and shape keys i
 - For a new proportion, add a shape key in `build.py`, its lowercase key and default in the appearance schema, then add it to a page in `characters/customizer.gd`. A slider value of 100 applies the full shape.
 - Keep bone and material names aligned with `player/human.gd`. That script applies per-player colors and drives bones from `player/class_model.gd`. New clothing should share the skeleton and relevant body shape keys.
 
+## Faces and hands
+
+`face.py` generates the face, including the eyelids. Each shape starts from the basis with `from_mix=False`. Preserve the front projection in `build.py` when editing the head. The complexion shader uses those coordinates to keep freckles, scars and warmth attached to the skin. The hands and gloves share independent relaxation shapes for the left and right grips.
+
+In **Characters**, rotate a preview with all face sliders at their extremes. Check the nose and lips in profile and the brow line under each hairstyle. The appearance test checks combined mesh bounds, eye reopening, saved settings and hand closure.
+
 ## Clothing
 
 `fitted()` generates matching skin and clothing sections from the same rings, bone weights and shape keys. Adjust the extra radius per ring to change the fit. Register the covered section in `inventory/gear.gd` so equipping hides it. Preserve item names in saves and bit values in multiplayer. Keep the SVG icons in item order.
