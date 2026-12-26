@@ -78,10 +78,11 @@ func _physics_process(delta: float) -> void:
 	if _controls_enabled:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var punch_contact := attack.advance(delta)
-	if _controls_enabled and Input.is_action_just_pressed("attack") \
+	var sweep := sword.visible and Input.is_action_just_pressed("sweep")
+	if _controls_enabled and (sweep or Input.is_action_just_pressed("attack")) \
 			and attack.progress >= 1.0 and not is_blocking and health > 0:
 		_strike_heading = orbit.rotation.y
-		attack.start(sword.visible, Blade.select_move(axis))
+		attack.start(sword.visible, Blade.Move.SWEEP if sweep else Blade.select_move(axis))
 		attack_started.emit(attack.armed, attack.move, position)
 
 	var striking := attack.locks_movement()

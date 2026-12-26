@@ -87,26 +87,32 @@ func host() -> void:
 	while session.players.size() == count:
 		await process_frame
 	await create_timer(0.45).timeout
-	check_departure()
-	var cancel := InputEventKey.new()
-	cancel.keycode = KEY_ESCAPE
-	cancel.pressed = true
-	root.push_input(cancel)
-	if paused or not lobby.level.escape_menu.visible:
-		fail("Host should be able to open the menu without pausing")
-		return
-	lobby.level.escape_menu.get_node("%Quit").pressed.emit()
-	await scene_changed
-	if not current_scene.has_node("Actions/Play"):
-		fail("Host should return to main menu")
-		return
+	if count == 2:
+		if session.state != Session.State.WAITING or lobby.level:
+			fail("Last guest leaving should return the host to the lobby")
+			return
+		session.close()
+	else:
+		check_departure()
+		var cancel := InputEventKey.new()
+		cancel.keycode = KEY_ESCAPE
+		cancel.pressed = true
+		root.push_input(cancel)
+		if paused or not lobby.level.escape_menu.visible:
+			fail("Host should be able to open the menu without pausing")
+			return
+		lobby.level.escape_menu.get_node("%Quit").pressed.emit()
+		await scene_changed
+		if not current_scene.has_node("Actions/Play"):
+			fail("Host should return to main menu")
+			return
 	for pid in children:
 		while OS.is_process_running(pid):
 			await process_frame
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, outfits, punches, four sword attacks with movement lock, jumps, sneaking, synchronized motion, independent cameras and partial departure" % count)
+	print("PASS: %d players, outfits, punches, four sword attacks with movement lock, jumps, sneaking, synchronized motion, independent cameras, shared sweep combo and guest departure" % count)
 	quit()
 
 
@@ -342,6 +348,43 @@ func check_world() -> void:
 		if actor.position.distance_to(expected) > 0.4:
 			fail("Position mismatch for %s on %s" % [id, local_id])
 			return
+
+	# Reverse roles in a two-player session to exercise both RPC paths.
+	var sweeper := attacker if count == 2 else 1
+	var finisher := 1 if count == 2 else attacker
+	var practice: Node = lobby.level.get_node("Practice")
+	var raider: CharacterBody3D = practice.raider
+	if local_id in [1, attacker]:
+		player.position = practice.position + Vector3.BACK * 1.3
+		player.orbit.rotation.y = 0.0
+		inventory.open()
+		inventory.rows.get_node("Sword/Equip").pressed.emit()
+		inventory.close()
+	await create_timer(0.55).timeout
+	if local_id == sweeper:
+		Input.action_press("sweep")
+	for i in 90:
+		await physics_frame
+		if raider.opening():
+			break
+	await create_timer(0.22).timeout
+	Input.action_release("sweep")
+	if not raider.opening() or (local_id in [1, attacker] and not raider.indicator.visible):
+		fail("Missing shared Prone opening")
+		return
+	if local_id == finisher:
+		Input.action_press("move_forward")
+		Input.action_press("attack")
+	for i in 90:
+		await physics_frame
+		if raider.consumed:
+			break
+	Input.action_release("attack")
+	Input.action_release("move_forward")
+	await create_timer(0.15).timeout
+	if raider.health != 40 or not raider.consumed or not practice.has_node("CriticalHit"):
+		fail("Missing teammate critical hit")
+		return
 
 
 func check_departure() -> void:

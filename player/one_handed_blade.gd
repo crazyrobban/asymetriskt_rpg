@@ -1,7 +1,7 @@
 extends RefCounted
 ## Each move winds up, makes contact, then blends back into the moving guard.
 
-enum Move { LEFT, RIGHT, OVERHEAD, STAB }
+enum Move { LEFT, RIGHT, OVERHEAD, STAB, SWEEP }
 
 const WINDUP := 0.23
 const THRUST_CONTACT := 0.32
@@ -40,6 +40,14 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 	var hand: Vector3
 	var drive := through
 	match move:
+		Move.SWEEP:
+			# Dip into a low crossing cut at shin height.
+			turn = lerpf(-0.74, 0.84, cut)
+			lean = -0.28 - 0.42 * through
+			arm = Vector3(0.54 + 0.22 * through, lerpf(-0.65, 0.66, cut), lerpf(0.5, -0.48, cut))
+			elbow = 0.52 - 0.32 * through
+			hand = Vector3(-0.76, lerpf(-0.36, 0.36, cut), -0.20)
+			drive = weight
 		Move.RIGHT:
 			# Backhand. Draw across the chest and open the shoulder to the right.
 			turn = lerpf(0.78, -0.52, cut)
@@ -86,7 +94,7 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 	model.rig.position.z = -0.115 * drive
 	# Bend into the strike without fighting the running or jumping cycles.
 	var step: float = drive * (1.0 - model.crouch) * (1.0 - model._jump)
-	model.position.y -= 0.10 * step
+	model.position.y -= (0.26 if move == Move.SWEEP else 0.10) * step
 	model.left_thigh.rotation.x += 0.52 * step
 	model.left_shin.rotation.x -= 0.74 * step
 	model.right_thigh.rotation.x -= 0.38 * step
