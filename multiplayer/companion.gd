@@ -67,7 +67,9 @@ func update_target(destination: Vector3, heading: float, speed: float,
 		if equipment != model.human.equipment:
 			model.human.wear(equipment)
 		model.human.sheathed = sheathed and model.human.weapon_id != 0
-		if model.human.drawn_id != attack.weapon_id:
+		var staff_strike := attack.use_left and attack.weapon_id == Melee.Gear.ITEMS.Staff
+		var active_id := model.human.off_id if staff_strike and not sheathed else model.human.drawn_id
+		if active_id != attack.weapon_id:
 			attack.cancel()
 
 

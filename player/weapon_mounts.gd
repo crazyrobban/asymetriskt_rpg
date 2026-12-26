@@ -47,7 +47,19 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 			if move <= Blade.Move.STAB or progress >= Blade.READY:
 				human.main_target = _knife(1.0, not left, progress, move, block)
 		Gear.ITEMS.Staff:
-			human.left_target = Grip.frame(Vector3(-0.45, 1.12, -0.33), Vector3.UP)
+			var blade := Grip.frame(Vector3(0.39, 1.08, -0.39), Vector3(0.37, 0.34, -0.86))
+			var guard := Grip.frame(Vector3(0.34, 1.28, -0.46), Vector3(0.2, 0.97, -0.1))
+			blade = blade.interpolate_with(guard, block)
+			var power := Arc.weight(progress)
+			if left:
+				var clear := Grip.frame(Vector3(0.51, 1.09, 0.06), Vector3(0.65, 0.53, -0.22))
+				human.main_target = blade.interpolate_with(clear, power)
+				human.left_target = Arc.staff(progress, move, block, -1.0)
+			else:
+				human.main_target = Arc.strike(blade, progress, move)
+				var staff := Arc.staff(1.0, move, 0.0, -1.0)
+				var clear := Grip.frame(Vector3(-0.55, 1.09, 0.16), Vector3(-0.28, 1.0, 0.15))
+				human.left_target = staff.interpolate_with(clear, power)
 
 
 static func _knife(side: float, active: bool, progress: float, move: int, block: float) -> Transform3D:

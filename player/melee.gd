@@ -54,11 +54,11 @@ static func attack_cooldown(weapon: int, rogue: bool) -> float:
 
 func begin(human, direction: int) -> void:
 	var off: int = human.off_id if human.drawn_id else 0
-	var paired := off == Gear.ITEMS.SecondDagger
+	var paired := off in [Gear.ITEMS.SecondDagger, Gear.ITEMS.Staff]
 	var alternate := paired and direction <= Blade.Move.STAB
 	var left := alternate and _next_offhand == off
 	_next_offhand = off if alternate and not left else 0
-	start(human.drawn_id, direction, left)
+	start(Gear.ITEMS.Staff if left and off == Gear.ITEMS.Staff else human.drawn_id, direction, left)
 
 
 func start(weapon: int, direction := Blade.Move.LEFT, left := false) -> void:

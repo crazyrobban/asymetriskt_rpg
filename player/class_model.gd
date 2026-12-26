@@ -2,6 +2,7 @@ extends Node3D
 
 const Dodge := preload("res://player/dodge.gd")
 const DodgePose := preload("res://player/dodge_pose.gd")
+const Arc := preload("res://player/weapon_arc.gd")
 const Mounts := preload("res://player/weapon_mounts.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
@@ -137,7 +138,7 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		var idle := (1.0 - gait) * (1.0 - _jump) * (1.0 - _guard)
 		if not armed or dodging:
 			idle = 0.0
-		idle *= smoothstep(Blade.FOLLOW, Blade.READY, attack_progress) * (1.0 - human.stow)
+		idle *= (1.0 - Arc.weight(attack_progress)) * (1.0 - human.stow)
 		human.apply_pose(0.006 * sin(_breath_phase) * idle)
 		var plant := 0.0 if dodging else maxf(crouch, brace)
 		if plant > 0.0 or _planted:

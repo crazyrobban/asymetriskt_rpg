@@ -1,4 +1,4 @@
-# One-handed weapons
+# Weapon models
 
 The flanged mace in `mace.blend` uses the sword's grip origin. Its eight flanges span 0.546–0.750 m along Blender +Z. Open the source in Blender, edit the joined mesh, and export with the same command below using `mace.blend`.
 

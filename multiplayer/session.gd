@@ -201,7 +201,7 @@ func _receive_attack(weapon_id: int, move: int, origin: Vector3, left: bool) -> 
 	var sender := multiplayer.get_remote_sender_id()
 	if state == State.PLAYING and players.has(sender) and move in Blade.Move.values() \
 			and Gear.valid_weapon(weapon_id) and origin.is_finite() \
-			and (not left or weapon_id == Gear.ITEMS.Dagger):
+			and (not left or weapon_id in [Gear.ITEMS.Dagger, Gear.ITEMS.Staff]):
 		attack_received.emit(sender, weapon_id, move, origin, left)
 
 

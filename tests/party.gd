@@ -319,7 +319,7 @@ func check_world() -> void:
 		inventory.board.get_node("Sword").activated.emit()
 		inventory.close()
 	await create_timer(0.4).timeout
-	for pair in [["Dagger", "SecondDagger"]]:
+	for pair in [["Dagger", "SecondDagger"], ["Sword", "Staff"]]:
 		if local_id == attacker:
 			inventory.open()
 			for item in pair:
@@ -332,6 +332,10 @@ func check_world() -> void:
 			await create_timer(0.19).timeout
 			Input.action_release("attack")
 			var off: int = inventory.Gear.ITEMS[pair[1]]
+			var expected: int = off if left and pair[1] == "Staff" else inventory.Gear.ITEMS[pair[0]]
+			if swordsman.attack.weapon_id != expected:
+				fail("Wrong striking weapon for guest " + pair[1])
+				return
 			if swordsman.model.human.off_id != off or not swordsman.attack.locks_movement() \
 					or swordsman.model.striking_left != left:
 				fail("Wrong hand for guest " + pair[1])

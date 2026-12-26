@@ -155,6 +155,12 @@ func apply_pose(breath := 0.0) -> void:
 		Grip.fit(self, main_target.translated(Vector3.UP * breath * 1.35), false, spacing)
 	if left_target != Transform3D.IDENTITY:
 		Grip.fit(self, left_target.translated(Vector3.UP * breath * 1.35), true, 0.0)
+	if stow > 0.6 and stow < 1.0:
+		# Once the carrier takes the weight, let go of the IK grips gradually.
+		var release := smoothstep(0.6, 1.0, stow)
+		for index in _drivers:
+			var current := skeleton.get_bone_pose_rotation(index)
+			skeleton.set_bone_pose_rotation(index, current.slerp(_drivers[index].quaternion, release))
 	if weapon.visible:
 		_fit_weapon()
 
