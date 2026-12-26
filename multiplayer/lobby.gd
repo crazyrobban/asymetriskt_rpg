@@ -56,13 +56,12 @@ func _submit() -> void:
 		return
 	if session.state != Session.State.IDLE:
 		return
-	var nickname: String = Slots.active.get("name", "")
-	if nickname.is_empty():
+	if Slots.active.is_empty():
 		%Status.text = "Choose a character from the main menu first."
 	elif %Join.button_pressed:
-		session.join(nickname, %Invite.text)
+		session.join(Slots.active, %Invite.text)
 	else:
-		session.host(nickname, %Automatic.button_pressed)
+		session.host(Slots.active, %Automatic.button_pressed)
 
 
 func _refresh() -> void:
@@ -121,7 +120,7 @@ func _show_roster() -> void:
 		var id: int = ids[index]
 		var role := "Host" if id == 1 else "Guest"
 		var you := "  (you)" if id == multiplayer.get_unique_id() else ""
-		slot.text = "   ◆    %s    ·    %s%s" % [role, session.players[id], you]
+		slot.text = "   ◆    %s    ·    %s%s" % [role, session.players[id].name, you]
 		slot.modulate = GOLD if id == 1 else IVORY
 
 
@@ -196,7 +195,7 @@ func _physics_process(delta: float) -> void:
 		_send_interval = 0.05
 		var player: CharacterBody3D = level.player
 		var v := player.get_real_velocity()
-		session.send_pose(player.position, player.get_node("Knight").rotation.y, Vector2(v.x, v.z).length())
+		session.send_pose(player.position, player.model.rotation.y, Vector2(v.x, v.z).length())
 
 
 func _box(fill: Color, edge: Color, border := 1) -> StyleBoxFlat:
