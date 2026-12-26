@@ -3,7 +3,7 @@ extends Node
 signal changed
 signal started
 signal ended(reason: String)
-signal punch_received(id: int)
+signal attack_received(id: int, armed: bool)
 signal pose_received(id: int, position: Vector3, heading: float, speed: float,
 		jumping: bool, sneaking: bool, blocking: bool, equipment: int)
 
@@ -188,16 +188,16 @@ func _enter_level() -> void:
 		started.emit()
 
 
-func send_punch() -> void:
+func send_attack(armed: bool) -> void:
 	if state == State.PLAYING:
-		_receive_punch.rpc()
+		_receive_attack.rpc(armed)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _receive_punch() -> void:
+func _receive_attack(armed: bool) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if state == State.PLAYING and players.has(sender):
-		punch_received.emit(sender)
+		attack_received.emit(sender, armed)
 
 
 func send_pose(position: Vector3, heading: float, speed: float,

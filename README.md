@@ -16,7 +16,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** t
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character |
-| Left mouse button | Punch once toward the direction your character faces |
+| Left mouse button | Slash with an equipped sword or punch when unarmed |
 | Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and block incoming damage. A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
 
@@ -28,13 +28,22 @@ Sneaking lowers your stance and slows your steps. The **Sneaking** indicator sta
 
 Choose **Combat Practice** from the main menu to fight a raider with your selected character, or run `levels/block_practice.tscn` with **F6** as a Warrior. Walk toward the raider to draw it out. Hold right mouse through the mace swing to block, step away to dodge, or sprint away to escape. Each unblocked hit costs 10 HP. Press **R** to restart.
 
-Face the raider within 1.5 metres, release block and left-click. Each punch deals 20 HP on contact. The gold bar below your health refills in 0.40 seconds for Rogues and 0.65 seconds for Warriors and Mages. Click again after it fills. Misses also use the cooldown.
+Face the enemy, release block and left-click. Wait for the gold bar below your health to refill before attacking again. Misses also use the cooldown.
 
-Punches animate in the solo and co-op test levels. Punches cannot hurt teammates. Both enemies appear only in Combat Practice.
+| Attack | Damage | Rogue cooldown | Warrior and Mage cooldown |
+| --- | --- | --- | --- |
+| Punch within 1.5 metres | 20 | 0.40 s | 0.65 s |
+| Sword slash on blade contact | 30 | 0.70 s | 0.88 s |
+
+Press **I**, equip **Arming sword** and close the inventory. All three classes swing from high right to low left, hitting one enemy per swing. Unequip the sword to punch again. Changing weapons mid-swing cancels the strike and keeps the remaining cooldown.
+
+You can practice both attacks in the solo and co-op test levels. Teammates see the animations and take no damage. Enemies appear only in Combat Practice.
+
+[Watch a sword fight](docs/screenshots/slash.mp4) · [Sword windup](docs/screenshots/slash.png) · [Edit the sword in Blender](tools/weapons/README.md)
 
 A Demon Imp spawns near you every 30 seconds of active play, even if the raider is defeated or another imp is still alive. The upper right shows the nearest enemy’s health and the countdown. Each imp has 40 HP and deals 5 damage per unblocked hit. A punch makes the imp flinch, but its hatchet swing continues. Block as the hatchet comes down or step out of reach, then counter with two punches.
 
-A killing punch knocks the imp backwards and it drops its hatchet. The body and weapon stay where they land until you reset or leave Combat Practice. The hatchet is scenery and cannot be picked up.
+A killing punch knocks the imp backwards. A finishing slash sends it in the direction the blade was moving. The imp drops its hatchet in either case. The body and weapon stay where they land until you reset or leave Combat Practice. The hatchet is scenery and cannot be picked up.
 
 [Imp encounter](docs/screenshots/imp-combat.mp4) · [Fallen imp and hatchet](docs/screenshots/imp-defeat.png) · [Blender source and export instructions](tools/imp/README.md) · [Practice preview](docs/screenshots/raider.png) · [Warrior punch](docs/screenshots/punch.png)
 
@@ -52,7 +61,7 @@ Godot stores each slot locally under `user://characters/`. Existing characters u
 
 [Character slots](docs/screenshots/characters.png) · [Appearance editor](docs/screenshots/appearance.png) · [Class defaults](docs/screenshots/classes-front.png) · [Female examples](docs/screenshots/classes-female.png) · [Back view](docs/screenshots/classes-back.png)
 
-### Try on clothing
+### Equip weapons and clothing
 
 Press **I** in the test level or Combat Practice. Each character starts with an arming sword, a brown hat, cape, shirt, gloves, pants and shoes in their bag. Use **Equip** or **Unequip** and drag the preview to inspect the fit. Clothing follows your body settings and animations. It has no armor bonuses.
 
@@ -99,6 +108,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
+| `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Sword arc, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |

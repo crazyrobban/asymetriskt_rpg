@@ -25,7 +25,7 @@ func _ready() -> void:
 	session.started.connect(_start)
 	session.ended.connect(_reset)
 	session.pose_received.connect(_update_target)
-	session.punch_received.connect(_show_punch)
+	session.attack_received.connect(_show_attack)
 	%Join.toggled.connect(_set_mode)
 	%Automatic.toggled.connect(func(_value): _set_mode(false))
 	%Action.pressed.connect(_submit)
@@ -167,7 +167,7 @@ func _start() -> void:
 	level.inventory.online = true
 	level.escape_menu.configure_for_party(session.hosting)
 	level.escape_menu.quit_requested.connect(_quit_to_menu)
-	level.player.punch_started.connect(session.send_punch)
+	level.player.attack_started.connect(session.send_attack)
 	for index in ids.size():
 		var id: int = ids[index]
 		if id == local_id:
@@ -192,9 +192,9 @@ func _clear_level() -> void:
 		$Screen.show()
 
 
-func _show_punch(id: int) -> void:
+func _show_attack(id: int, armed: bool) -> void:
 	if companions.has(id):
-		companions[id].punch.start()
+		companions[id].attack.start(armed)
 
 
 func _update_target(id: int, position: Vector3, heading: float, speed: float,

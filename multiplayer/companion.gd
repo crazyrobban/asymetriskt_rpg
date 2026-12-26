@@ -1,11 +1,11 @@
 extends Node3D
 ## Visual replica only. Each machine has a single controllable Player and camera.
 
-const Punch := preload("res://player/punch.gd")
+const Melee := preload("res://player/melee.gd")
 const ClassModel := preload("res://player/class_model.gd")
 
 var model: ClassModel
-var punch: Punch
+var attack: Melee
 var _tag := Label3D.new()
 var _tag_height: float
 var _target: Vector3
@@ -19,7 +19,7 @@ var is_blocking := false
 func _init(character: Dictionary, spawn: Vector3) -> void:
 	position = spawn
 	_target = spawn
-	punch = Punch.new(character.base_class)
+	attack = Melee.new(character.base_class)
 	model = ClassModel.new(character.base_class, character.get("appearance", {}))
 	add_child(model)
 	_tag.text = character.name
@@ -50,6 +50,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		position = position.lerp(_target, blend)
 	rotation.y = lerp_angle(rotation.y, _heading, blend)
-	punch.advance(delta)
-	model.animate_motion(_speed, delta, jumping, sneaking, punch.progress, is_blocking)
+	attack.advance(delta)
+	model.animate_motion(_speed, delta, jumping, sneaking, attack.pose_progress(model.human.sword.visible), is_blocking)
 	_tag.position.y = _tag_height - 0.38 * model.crouch

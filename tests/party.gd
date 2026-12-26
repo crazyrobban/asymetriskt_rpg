@@ -105,7 +105,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, outfits, punches, jumps, sneaking, synchronized motion, independent cameras and partial departure" % count)
+	print("PASS: %d players, outfits, punches, sword slashes, jumps, sneaking, synchronized motion, independent cameras and partial departure" % count)
 	quit()
 
 
@@ -209,7 +209,7 @@ func check_world() -> void:
 	Input.action_release("attack")
 	for id in ids:
 		var actor: Node3D = player if id == local_id else lobby.companions[id]
-		if (actor.punch.progress < 1.0) != (id == attacker) or player.health != 100:
+		if (actor.attack.progress < 1.0) != (id == attacker) or player.health != 100:
 			fail("Punch was not isolated to its sender")
 			return
 	await create_timer(0.5).timeout
@@ -226,6 +226,29 @@ func check_world() -> void:
 				fail("Guard mismatch for %s" % session.players[id].name)
 				return
 		Input.action_release("block")
+	# Only the attacking guest equips and swings a sword.
+	if local_id == attacker:
+		inventory.open()
+		inventory.rows.get_node("Sword/Equip").pressed.emit()
+		inventory.close()
+	await create_timer(0.45).timeout
+	if local_id == attacker:
+		Input.action_press("attack")
+	await create_timer(0.22).timeout
+	Input.action_release("attack")
+	for id in ids:
+		var actor: Node3D = player if id == local_id else lobby.companions[id]
+		var swinging: bool = actor.attack.armed and actor.attack.progress < 1.0
+		if actor.model.human.sword.visible != (id == attacker) or swinging != (id == attacker) \
+				or (id == attacker and actor.model.right_arm.rotation.x < 0.6) or player.health != 100:
+			fail("Sword equipment or animation mismatch")
+			return
+	await create_timer(0.80).timeout
+	if local_id == attacker:
+		inventory.open()
+		inventory.rows.get_node("Sword/Equip").pressed.emit()
+		inventory.close()
+	await create_timer(0.4).timeout
 	# Every peer presses jump. Only the Rogue should leave the ground.
 	Input.action_press("jump")
 	await create_timer(0.35).timeout

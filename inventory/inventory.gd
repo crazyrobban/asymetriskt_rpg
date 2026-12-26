@@ -70,6 +70,8 @@ func _add_row(item: String) -> void:
 
 
 func _refresh() -> void:
+	if player.model.human.sword.visible != bool(gear.worn & Gear.ITEMS.Sword):
+		player.attack.cancel()
 	player.model.human.wear(gear.worn)
 	if preview.model:
 		preview.model.human.wear(gear.worn)
@@ -183,7 +185,7 @@ func close() -> void:
 	if not online:
 		get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	# A click that closed the panel must not start a punch.
+	# A click that closed the panel must not start an attack.
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	if not $Screen.visible and not menu.visible:

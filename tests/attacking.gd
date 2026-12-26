@@ -87,9 +87,9 @@ func check_punch(player: CharacterBody3D, enemy: CharacterBody3D, role: String) 
 	await frames(12)
 	await click()
 	Input.action_release("block")
-	check(player.punch.progress == 1.0, "Blocking should prevent an attack")
+	check(player.attack.progress == 1.0, "Blocking should prevent an attack")
 	await click()
-	check(player.punch.progress < 0.3 and enemy.health == 100, "Damage before contact")
+	check(player.attack.progress < 0.3 and enemy.health == 100, "Damage before contact")
 	await frames(2)
 	await click()
 	await frames(4 if role == "Rogue" else 9)
@@ -103,7 +103,7 @@ func check_punch(player: CharacterBody3D, enemy: CharacterBody3D, role: String) 
 	mouse(false)
 	var expected := 60 if role == "Rogue" else 80
 	check(enemy.health == expected, "Wrong cooldown or repeated attack on hold")
-	check(is_zero_approx(arm.rotation.x) and player.punch.progress == 1.0, "Recovery failed")
+	check(is_zero_approx(arm.rotation.x) and player.attack.progress == 1.0, "Recovery failed")
 
 
 func check_misses(player: CharacterBody3D, enemy: CharacterBody3D) -> void:

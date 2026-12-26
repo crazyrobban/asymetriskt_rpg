@@ -1,14 +1,14 @@
 extends CharacterBody3D
 
-signal punch_started
+signal attack_started(armed: bool)
 
-const Punch := preload("res://player/punch.gd")
+const Melee := preload("res://player/melee.gd")
 const Slots := preload("res://characters/slots.gd")
 const ClassModel := preload("res://player/class_model.gd")
 
 var character := Slots.active
 var model: ClassModel
-var punch: Punch
+var attack: Melee
 var jumping := false
 var sneaking := false
 var _sneak_enabled := false
@@ -17,7 +17,7 @@ var _takeoff_y := 0.0
 var health := 100
 var is_blocking: bool:
 	get:
-		return _controls_enabled and Input.is_action_pressed("block") and punch.progress >= Punch.RECOVERED
+		return _controls_enabled and Input.is_action_pressed("block") and attack.progress >= Melee.RECOVERED
 
 @export var walk_speed := 3.4
 @export var sneak_speed := 1.65
@@ -54,7 +54,7 @@ func _process(_delta: float) -> void:
 func _ready() -> void:
 	# Running the test scene directly in the editor bypasses character selection.
 	var base_class: String = character.get("base_class", "Warrior")
-	punch = Punch.new(base_class)
+	attack = Melee.new(base_class)
 	model = ClassModel.new(base_class, character.get("appearance", {}))
 	add_child(model)
 	shoulder.add_excluded_object(get_rid())
@@ -70,6 +70,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if _controls_enabled and Input.is_action_just_pressed("sneak"):
 		_sneak_enabled = not _sneak_enabled
+	var sword := model.human.sword
+	var previous := sword.global_transform
 	var axis := Vector2.ZERO
 	if _controls_enabled:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -99,14 +101,16 @@ func _physics_process(delta: float) -> void:
 	if not direction.is_zero_approx():
 		var heading := atan2(-direction.x, -direction.z)
 		model.rotation.y = lerp_angle(model.rotation.y, heading, 1.0 - exp(-16.0 * delta))
-	if punch.advance(delta):
-		punch.strike(self, -model.global_basis.z)
+	if attack.advance(delta):
+		attack.punch(self, -model.global_basis.z)
 	if _controls_enabled and Input.is_action_just_pressed("attack") \
-			and punch.progress >= 1.0 and not is_blocking and health > 0:
-		punch.start()
-		punch_started.emit()
+			and attack.progress >= 1.0 and not is_blocking and health > 0:
+		attack.start(sword.visible)
+		attack_started.emit(sword.visible)
 
 	var motion := get_real_velocity()
 	model.animate_motion(Vector2(motion.x, motion.z).length(), delta, jumping, sneaking,
-			punch.progress, is_blocking)
+			attack.pose_progress(sword.visible), is_blocking)
+	if sword.visible:
+		attack.slash(self, previous, sword.global_transform, delta)
 	orbit.position.y = _orbit_height - lift * 0.55 - 0.18 * model.crouch

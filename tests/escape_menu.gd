@@ -69,7 +69,7 @@ func run() -> void:
 	await click(menu.get_node("%Resume").get_global_rect().get_center())
 	await create_timer(0.25).timeout
 	check(not paused and not menu.visible and raider.position != frozen, "Resume should restart practice")
-	check(player.punch.progress == 1.0, "Menu click triggered a punch")
+	check(player.attack.progress == 1.0, "Menu click triggered a punch")
 	pointer(Input.MOUSE_MODE_CAPTURED)
 
 	await key(KEY_ESCAPE)
