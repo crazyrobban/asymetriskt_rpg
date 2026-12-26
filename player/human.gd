@@ -128,9 +128,6 @@ func wear(mask: int) -> void:
 		skeleton.get_node(item).visible = worn
 		if Gear.COVERED.has(item):
 			skeleton.get_node(Gear.COVERED[item]).visible = not worn
-	if weapon.visible:
-		carrier.fit(_look)
-		_fit_weapon()
 	var hat := bool(equipment & Gear.ITEMS.Hat)
 	if _look.hair != "Bald":
 		skeleton.get_node(_look.hair).visible = not hat
@@ -140,6 +137,9 @@ func wear(mask: int) -> void:
 		_cape.add_child(cloak)
 	elif not _cape.visible and cloak:
 		cloak.free()
+	if weapon.visible:
+		carrier.fit(_look)
+		fit_weapon()
 
 
 func joint(bone: String) -> Node3D:
@@ -177,8 +177,6 @@ func apply_pose(breath := 0.0) -> void:
 		for index in _drivers:
 			var current := skeleton.get_bone_pose_rotation(index)
 			skeleton.set_bone_pose_rotation(index, current.slerp(_drivers[index].quaternion, release))
-	if weapon.visible:
-		_fit_weapon()
 
 
 func grip_offset(side: float) -> Vector3:
@@ -194,7 +192,11 @@ func _hold(left: bool, target: Transform3D) -> Transform3D:
 	return hold.rotated_local(Vector3.RIGHT, -PI / 2.0)
 
 
-func _fit_weapon() -> void:
+func fit_weapon(crouch := 0.0) -> void:
+	if not weapon.visible:
+		return
+	if cloak and weapon_id & Gear.HEAVY and stow > 0.0:
+		carrier.fit_over_cloak(cloak, crouch)
 	var hold := _hold(false, main_target).translated_local(Vector3.UP * grip_slide)
 	if off_weapon:
 		var second := _hold(true, left_target)
@@ -209,12 +211,17 @@ func _fit_weapon() -> void:
 				back.origin = skeleton.to_global(Vector3(0.25, 1.03, -0.13))
 				back = back.rotated_local(Vector3.RIGHT, 2.25)
 		off_weapon.global_transform = second.interpolate_with(back, smoothstep(0.08, 0.81, stow))
-	# Turn the point toward the scabbard before transferring the grip to the belt.
-	carrier.visible = not (weapon_id & (Gear.HEAVY | Gear.ITEMS.Staff)) or stow > 0.5
 	var socket := carrier.global_transform
+	if cloak and weapon_id == Gear.ITEMS.Greataxe:
+		carrier.visible = stow >= 0.64
+		weapon.global_transform = carrier.stow_axe(hold, stow)
+		return
 	if weapon_id == Gear.ITEMS.Greatsword:
+		carrier.visible = stow >= 0.60
 		weapon.global_transform = hold.interpolate_with(socket, smoothstep(0.55, 0.60, stow))
 		return
+	carrier.visible = not (weapon_id & (Gear.HEAVY | Gear.ITEMS.Staff)) or stow > 0.5
+	# Turn the point toward the scabbard before transferring the grip to the belt.
 	weapon.global_transform = Transform3D(hold.basis.slerp(socket.basis, smoothstep(0.26, 0.60, stow)),
 			hold.origin.lerp(socket.origin, smoothstep(0.50, 0.64, stow)))
 

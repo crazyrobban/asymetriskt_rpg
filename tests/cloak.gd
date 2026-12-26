@@ -28,10 +28,47 @@ func run() -> void:
 			root.add_child(actor)
 			actor.human.wear(Gear.ALL)
 			exercise(actor, size)
+			for weapon in [Gear.ITEMS.Greatsword, Gear.ITEMS.Greataxe]:
+				check_carry(actor, weapon)
 			actor.free()
 	if not failed:
-		print("PASS: cloak attachment, inertia, leg clearance, settling, respawn and re-equipping")
+		print("PASS: cloak attachment, inertia, leg and heavy weapon clearance, settling, respawn and re-equipping")
 	quit(1 if failed else 0)
+
+
+func check_carry(actor: Model, weapon: int) -> void:
+	var human := actor.human
+	human.wear(weapon)
+	var bare := human.carrier.transform
+	var thickness := 0.072 if weapon == Gear.ITEMS.Greatsword else 0.0662
+	human.wear(weapon | Gear.ITEMS.Cape)
+	human.sheathed = true
+	for tick in 180:
+		var speed := 6.5 if tick >= 40 and tick < 100 else 0.0
+		if tick >= 80 and tick < 100:
+			actor.rotate_y(0.1)
+		actor.position -= actor.basis.z * speed * STEP
+		actor.animate_motion(speed, STEP, false, tick >= 105 and tick < 145)
+		if not human.carrier.visible:
+			check(human.stow < 1.0, "Missing carrier")
+			continue
+		check(human.weapon.global_transform.is_equal_approx(human.carrier.global_transform), "Loose weapon")
+		# Compare the cloth with the weapon's inner face, including the shader folds.
+		var to_weapon := human.weapon.global_transform.affine_inverse() * human.skeleton.global_transform
+		for point in human.cloak.points:
+			check((to_weapon * point).z + 0.018 * human.scale.z < -thickness, "Cloak through weapon")
+		if weapon == Gear.ITEMS.Greatsword:
+			check(human.weapon.to_global(Vector3.UP * 1.57).y > 0.0, "Stowed blade below floor")
+	human.wear(weapon)
+	check(human.carrier.transform.is_equal_approx(bare), "Removing cloak left weapon floating")
+	human.wear(weapon | Gear.ITEMS.Cape)
+	human.sheathed = false
+	for tick in 30:
+		actor.animate_motion(0.0, STEP, false, false)
+	check(human.stow == 0.0 and not human.carrier.visible, "Carrier visible after drawing")
+	var hand := human.skeleton.get_bone_global_pose(human.skeleton.find_bone("RightHand"))
+	var grip := human.skeleton.to_global(hand * human.grip_offset(1.0))
+	check(grip.distance_to(human.weapon.global_position) < 0.002, "Lost grip after drawing")
 
 
 func exercise(actor: Model, size: int) -> void:
