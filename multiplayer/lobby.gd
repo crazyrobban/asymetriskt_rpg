@@ -152,7 +152,7 @@ func _reset(reason: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	if not level and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_back()
 
@@ -164,6 +164,8 @@ func _start() -> void:
 	var local_id := multiplayer.get_unique_id()
 	level.get_node("Player").position = SPAWNS[ids.find(local_id)]
 	add_child(level)
+	level.escape_menu.configure_for_party(session.hosting)
+	level.escape_menu.quit_requested.connect(_quit_to_menu)
 	level.player.punch_started.connect(session.send_punch)
 	for index in ids.size():
 		var id: int = ids[index]
@@ -173,6 +175,11 @@ func _start() -> void:
 		companion.name = "Companion_%d" % id
 		companions[id] = companion
 		level.add_child(companion)
+
+
+func _quit_to_menu() -> void:
+	session.close()
+	get_tree().change_scene_to_file("res://menu/main_menu.tscn")
 
 
 func _clear_level() -> void:

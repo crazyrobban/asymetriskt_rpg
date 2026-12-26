@@ -12,11 +12,12 @@ var punch: Punch
 var jumping := false
 var sneaking := false
 var _sneak_enabled := false
+var _controls_enabled := true
 var _takeoff_y := 0.0
 var health := 100
 var is_blocking: bool:
 	get:
-		return Input.is_action_pressed("block") and punch.progress >= Punch.RECOVERED
+		return _controls_enabled and Input.is_action_pressed("block") and punch.progress >= Punch.RECOVERED
 
 @export var walk_speed := 3.4
 @export var sneak_speed := 1.65
@@ -29,6 +30,12 @@ var is_blocking: bool:
 @onready var _orbit_height := orbit.position.y
 @onready var shoulder: SpringArm3D = $Orbit/Shoulder
 @onready var shield: TextureRect = $BlockShield
+
+
+func set_controls_enabled(enabled: bool) -> void:
+	_controls_enabled = enabled
+	if not enabled:
+		shield.hide()
 
 
 func take_damage(amount: int) -> void:
@@ -54,16 +61,18 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if _controls_enabled and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		orbit.rotate_y(-event.screen_relative.x * sensitivity)
 		shoulder.rotation.x = clampf(shoulder.rotation.x - event.screen_relative.y * sensitivity,
 			deg_to_rad(-60), deg_to_rad(20))
 
 
 func _physics_process(delta: float) -> void:
-	if Input.is_action_just_pressed("sneak"):
+	if _controls_enabled and Input.is_action_just_pressed("sneak"):
 		_sneak_enabled = not _sneak_enabled
-	var axis := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var axis := Vector2.ZERO
+	if _controls_enabled:
+		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)
 	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
 	if _sneak_enabled:
@@ -74,7 +83,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = horizontal.z
 	if not is_on_floor():
 		velocity += get_gravity() * delta
-	elif character.get("base_class") == "Rogue" and Input.is_action_just_pressed("jump"):
+	elif _controls_enabled and character.get("base_class") == "Rogue" and Input.is_action_just_pressed("jump"):
 		_takeoff_y = position.y
 		jumping = true
 		velocity.y = jump_speed
@@ -92,7 +101,8 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = lerp_angle(model.rotation.y, heading, 1.0 - exp(-16.0 * delta))
 	if punch.advance(delta):
 		punch.strike(self, -model.global_basis.z)
-	if Input.is_action_just_pressed("attack") and punch.progress >= 1.0 and not is_blocking and health > 0:
+	if _controls_enabled and Input.is_action_just_pressed("attack") \
+			and punch.progress >= 1.0 and not is_blocking and health > 0:
 		punch.start()
 		punch_started.emit()
 
