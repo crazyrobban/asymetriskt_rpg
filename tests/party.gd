@@ -261,9 +261,16 @@ func check_world() -> void:
 			toggle.physical_keycode = KEY_F
 			toggle.pressed = true
 			root.push_input(toggle)
-		await create_timer(0.75).timeout
-		if swordsman.brandish.playing == stowed:
-			fail("Expected one guest draw and a silent sheathe")
+		# Listen halfway through the short draw clip. Sampling at the end of
+		# the pose can miss playback on a peer that started the transition early.
+		if not stowed:
+			await create_timer(0.375).timeout
+			if not swordsman.brandish.playing or swordsman.brandish.stream != swordsman.Brandish.SWORD:
+				fail("Missing guest sword draw after unsheathing")
+				return
+		await create_timer(0.75 if stowed else 0.375).timeout
+		if stowed and swordsman.brandish.playing:
+			fail("Guest sheathing should be silent")
 			return
 		var human = swordsman.model.human
 		if human.sheathed != stowed or human.weapon_id != inventory.Gear.ITEMS.Sword \
