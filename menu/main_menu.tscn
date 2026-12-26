@@ -115,6 +115,7 @@ theme_override_font_sizes/font_size = 21
 text = "W A S D     ·     Move
 Shift     ·     Sprint
 Mouse     ·     Look around
+Right mouse     ·     Hold to block
 Esc     ·     Main menu"
 horizontal_alignment = 1
 

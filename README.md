@@ -12,6 +12,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** t
 | W A S D | Move relative to the camera |
 | Shift | Hold to sprint |
 | Mouse | Orbit the character |
+| Right mouse button | Hold to block incoming damage. A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Close controls, leave a session, or return to the menu |
 
 ### Create or select a character
@@ -52,7 +53,7 @@ godot --headless --path . --import
 godot --path .
 ```
 
-Run `godot --headless --path . --fixed-fps 60 --script tests/smoke.gd` to check menu navigation, movement, camera-relative steering, and respawning. Omit `--headless` to exercise mouse orbit as well.
+Run `godot --headless --path . --fixed-fps 60 --script tests/smoke.gd` to check menu navigation, blocking against simulated hits, movement, camera-relative steering, and respawning. Omit `--headless` to exercise mouse orbit as well.
 
 These local tests use temporary character saves and separate Godot processes. Multiplayer tests run without requesting a router mapping.
 

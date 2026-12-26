@@ -53,7 +53,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-23 | Public server list | Unclaimed | Open | 08 | The in-game browser lists public game servers using a directory hosted on Robert’s cloud server. Each entry shows the server name, the current number of players online, and whether a password is required. Verify that the count updates as players join and leave. |
 | RPG-24 | Player creation and four player slots | Robert | Done | 03 | The player can create one character in each of four slots by naming the slot and choosing Warrior, Rogue, or Mage. After creation, the slot name and base class are permanent. Verify that both remain unchanged and cannot be edited after restarting the game. |
 | RPG-25 | Attacking | Unclaimed | Open | 18 | The player can strike an enemy in melee range. A hit deals damage once per strike, and a miss deals none. |
-| RPG-26 | Blocking | Paul | In progress | 18 | Blocking reduces or prevents damage from an incoming attack. Releasing the block restores normal damage from the same attack. |
+| RPG-26 | Blocking | Paul | Done | 18 | Blocking reduces or prevents damage from an incoming attack. Releasing the block restores normal damage from the same attack. |
 | RPG-27 | Jumping (Rogue only) | Robert | In progress | 06, 24 | A Rogue can jump from the ground, land, and jump again. Verify that the same input cannot make a Warrior or Mage jump. |
 | RPG-28 | Sneaking | Robert | In progress | 06, 18 | The player can enter and leave sneak mode. On the same approach, the player can get closer to an enemy before detection while sneaking than while walking. |
 | RPG-29 | Ranged weapons (bows and crossbows) | Unclaimed | Open | 18 | The player can aim and fire both a bow and a crossbow. Verify that arrows and bolts damage enemies they hit and stop at solid obstacles. |
@@ -71,6 +71,8 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-33 | HUD Interface | Unclaimed | Open | 24 | The in-game HUD shows the active character’s name and class. Verify that switching characters updates the HUD and that each co-op player sees their own details. |
 
 ## Blockers and playtest notes
+
+**RPG-26** — Simulated hits verified full damage before and after blocking and zero damage while holding the right mouse button. When RPG-18 adds enemies, route their hits through `player.take_damage(amount)` and repeat the check in combat.
 
 **RPG-08** — Local parties of two, three, and four passed host-controlled start and movement checks on the test plane. A fifth connection was refused. Remaining players continued after a guest left. UPnP mapping and removal succeeded on the host router. Test an internet invite from a second network and repeat the spawn check in the courtyard once RPG-05 is ready.
 

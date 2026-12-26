@@ -5,6 +5,10 @@ const ClassModel := preload("res://player/class_model.gd")
 
 var character := Slots.active
 var model: ClassModel
+var health := 100
+var is_blocking: bool:
+	get:
+		return Input.is_action_pressed("block")
 
 @export var walk_speed := 3.4
 @export var sprint_speed := 6.5
@@ -13,6 +17,20 @@ var model: ClassModel
 
 @onready var orbit: Node3D = $Orbit
 @onready var shoulder: SpringArm3D = $Orbit/Shoulder
+@onready var shield: TextureRect = $BlockShield
+
+
+func take_damage(amount: int) -> void:
+	if amount > 0 and not is_blocking:
+		health = maxi(0, health - amount)
+
+
+func _process(_delta: float) -> void:
+	shield.visible = is_blocking
+	if shield.visible:
+		var feet := get_viewport().get_camera_3d().unproject_position(global_position)
+		var below := feet + Vector2(-shield.size.x / 2.0, 16.0)
+		shield.position = below.clamp(Vector2.ZERO, get_viewport().get_visible_rect().size - shield.size)
 
 
 func _ready() -> void:

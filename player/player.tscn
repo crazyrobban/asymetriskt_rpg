@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://player/player.gd" id="1"]
+[ext_resource type="Texture2D" path="res://player/block_shield.svg" id="2"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule"]
 radius = 0.32
@@ -25,3 +26,11 @@ margin = 0.1
 [node name="Camera3D" type="Camera3D" parent="Orbit/Shoulder"]
 current = true
 fov = 58.0
+
+[node name="BlockShield" type="TextureRect" parent="."]
+visible = false
+offset_right = 48.0
+offset_bottom = 48.0
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
