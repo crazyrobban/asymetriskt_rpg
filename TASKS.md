@@ -87,6 +87,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-42 | Restore main menu layout at startup | Robert | ![Done] | 03 | Only the menu actions appear at startup. Controls opens separately and the character picker covers the full screen. |
 | RPG-43 | Cloth simulation for cloaks | Robert | In progress | 14 | An equipped cloak swings as the player runs and turns, then settles when they stop. Check that it stays attached at the shoulders and clears the legs across character sizes. |
 | RPG-54 | Gore, dismemberment and blood effects | Unclaimed | Open | 25 | Damaging hits can produce blood at the point of impact, and appropriate strikes can sever a limb. Verify that misses trigger neither effect and all co-op players see the same dismemberment. |
+| RPG-65 | Loot chests | Unclaimed | Open | 64 | Opening a chest shows its contents and prevents other players from viewing or taking its loot while the screen is open. If loot remains when the player closes the screen, another player can open the chest and see the remaining items. After the last item is taken, the chest stays visible until the looting player closes the screen, then disappears in a puff of smoke for everyone. |
 
 ## 6. Assets
 
