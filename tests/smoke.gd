@@ -53,8 +53,25 @@ func check_blocking(player: CharacterBody3D) -> void:
 	check(not shield.visible, "Shield should hide after release")
 
 
+func check_menu_layout() -> void:
+	# Reproduce the editor-saved scene with Help visible and picker anchors cleared.
+	var menu := preload("res://menu/main_menu.tscn").instantiate()
+	var picker: Control = menu.get_node("Picker")
+	menu.get_node("Help").show()
+	picker.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	picker.size = Vector2.ZERO
+	root.add_child(menu)
+	check(menu.get_node("Actions").visible and not menu.get_node("Help").visible,
+			"Controls text overlaps main menu actions at startup")
+	menu.get_node("Actions/Characters").pressed.emit()
+	check(picker.visible and picker.get_rect().is_equal_approx(Rect2(Vector2.ZERO, menu.size)),
+			"Character picker must cover the menu")
+	menu.free()
+
+
 func run() -> void:
 	Slots.directory = saves.get_current_dir()
+	check_menu_layout()
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	await scene_changed
 	# Let the menu container lay out its keyboard focus neighbours.
@@ -65,9 +82,11 @@ func run() -> void:
 	for i in 4:
 		await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
-	check(menu.get_node("Help").visible, "Controls should open from the keyboard")
+	check(menu.get_node("Help").visible and not menu.get_node("Actions").visible,
+			"Controls should replace the menu actions")
 	await tap(KEY_ESCAPE)
-	check(menu.get_node("Actions").visible, "Escape should close controls")
+	check(menu.get_node("Actions").visible and not menu.get_node("Help").visible,
+			"Escape should close controls")
 	for i in 4:
 		await tap(KEY_UP)
 	await tap(KEY_ENTER)

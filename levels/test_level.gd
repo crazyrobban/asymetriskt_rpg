@@ -2,6 +2,7 @@ extends Node3D
 
 @onready var player: CharacterBody3D = $Player
 @onready var spawn := player.transform
+@onready var inventory := $Inventory
 @onready var escape_menu := $EscapeMenu
 
 

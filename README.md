@@ -11,6 +11,8 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** t
 | Mouse or arrow keys and Enter | Navigate the menu |
 | W A S D | Move relative to the camera |
 | Shift | Hold to sprint while standing |
+| I | Open or close the inventory |
+| E | Pick up the nearest personal item within two metres |
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character |
@@ -45,6 +47,16 @@ All three classes share one [low-poly rig](tools/avatar/README.md). Warriors sta
 Godot stores each slot locally under `user://characters/`. Existing characters use class defaults until you save a look. Joining a co-op session shares your selected appearance with the party.
 
 [Character slots](docs/screenshots/characters.png) · [Appearance editor](docs/screenshots/appearance.png) · [Class defaults](docs/screenshots/classes-front.png) · [Female examples](docs/screenshots/classes-female.png) · [Back view](docs/screenshots/classes-back.png)
+
+### Try on clothing
+
+Press **I** in the test level or Combat Practice. Each character starts with a brown hat, cape, shirt, gloves, pants and shoes in their bag. Use **Equip** or **Unequip** and drag the preview to inspect the fit. Clothing follows your body settings and animations. It has no armor bonuses.
+
+**Drop** places a labeled pouch on the ground, even for an equipped item. Close the inventory with **I** or **Esc**, walk within two metres and press **E** to collect it. The inventory shows the direction and distance to each drop.
+
+Equipment and drop locations persist per character in `inventory.json`. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
+
+[Inventory](docs/screenshots/inventory.png) · [Clothing fit](docs/screenshots/clothing-fit.png) · [Picking up a drop](docs/screenshots/pickup.png)
 
 ### Play together (2–4 players)
 
@@ -82,10 +94,11 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
+| `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Preview controls, class colors, skeletal animation, cosmetic edits and legacy saves |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |
-| `godot --headless --path . --script tests/party.gd -- 3` | Three players, class models, separate cameras, movement and a guest leaving mid-game |
+| `godot --headless --path . --script tests/party.gd -- 3` | Three players, replicated outfits, separate cameras, movement and a guest leaving mid-game |
 | `godot --headless --path . --script tests/party.gd` | Four players, the same gameplay checks, and refusal of a fifth connection |
 
 To try a mechanic directly as a Warrior, open `levels/test_level.tscn` and press **F6**. Models load at runtime. Use **F5** and select a character to try another class. The reusable controller and camera are in `player/player.tscn`.

@@ -81,7 +81,7 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		_animate_punch(punch_progress)
 	if human:
 		var brace := _animate_guard(blocking, punch_progress, delta)
-		human.apply_pose()
+		human.apply_pose(maxf(gait, _jump))
 		var plant := maxf(crouch, brace)
 		if plant > 0.0 or was_planted:
 			var drop := human.plant_feet(plant)

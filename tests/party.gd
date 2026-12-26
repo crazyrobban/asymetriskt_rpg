@@ -105,7 +105,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, class models, punches, jumps, sneaking, synchronized motion, independent cameras and partial departure" % count)
+	print("PASS: %d players, outfits, punches, jumps, sneaking, synchronized motion, independent cameras and partial departure" % count)
 	quit()
 
 
@@ -168,6 +168,35 @@ func check_world() -> void:
 		if not actor.position.is_equal_approx(lobby.SPAWNS[i]) \
 				or not lobby.get_node("%Slots").get_child(i).text.contains(character.name):
 			fail("Spawn or roster mismatch")
+			return
+	# Each peer equips a distinct item. A local drop should remove only that garment.
+	var inventory: Node = lobby.level.inventory
+	var own: String = inventory.Gear.ITEMS.keys()[ids.find(local_id)]
+	inventory.open()
+	if paused or player._controls_enabled:
+		fail("Inventory should disable only local controls")
+		return
+	inventory.rows.get_node(own + "/Equip").pressed.emit()
+	await create_timer(0.45).timeout
+	for i in count:
+		var id: int = ids[i]
+		var actor: Node3D = player if id == local_id else lobby.companions[id]
+		var item: String = inventory.Gear.ITEMS.keys()[i]
+		if actor.model.human.equipment != inventory.Gear.ITEMS[item] \
+				or not actor.model.human.skeleton.get_node(item).visible:
+			fail("On %s, missing %s for %s" % [Slots.active.name, item, session.players[id].name])
+			return
+	# Leave the outfit on until slower peers have also sampled the pose.
+	await create_timer(0.35).timeout
+	inventory.rows.get_node(own + "/Drop").pressed.emit()
+	inventory.close()
+	await create_timer(0.45).timeout
+	if inventory.bundles.get_child_count() != 1 or not inventory.gear.ground.has(own):
+		fail("Personal drops leaked across peers")
+		return
+	for companion in lobby.companions.values():
+		if companion.model.human.equipment != 0:
+			fail("Dropped item is still worn by a companion")
 			return
 	# A single guest punches. Check that the host and the other guests see it.
 	var attacker: int = ids[1]

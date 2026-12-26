@@ -32,13 +32,15 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 
 
 func update_target(destination: Vector3, heading: float, speed: float,
-		in_jump: bool, in_sneak: bool, blocking: bool) -> void:
+		in_jump: bool, in_sneak: bool, blocking: bool, equipment: int) -> void:
 	_target = destination
 	_heading = heading
 	_speed = speed
 	jumping = in_jump
 	sneaking = in_sneak
 	is_blocking = blocking
+	if equipment != model.human.equipment:
+		model.human.wear(equipment)
 
 
 func _physics_process(delta: float) -> void:

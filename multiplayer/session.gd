@@ -5,7 +5,7 @@ signal started
 signal ended(reason: String)
 signal punch_received(id: int)
 signal pose_received(id: int, position: Vector3, heading: float, speed: float,
-		jumping: bool, sneaking: bool, blocking: bool)
+		jumping: bool, sneaking: bool, blocking: bool, equipment: int)
 
 const Slots := preload("res://characters/slots.gd")
 const Mapping := preload("res://multiplayer/port_mapping.gd")
@@ -201,21 +201,21 @@ func _receive_punch() -> void:
 
 
 func send_pose(position: Vector3, heading: float, speed: float,
-		jumping: bool, sneaking: bool, blocking: bool) -> void:
+		jumping: bool, sneaking: bool, blocking: bool, equipment: int) -> void:
 	if state == State.PLAYING:
 		# Godot relays guest broadcasts through the host, preserving the sender ID.
-		_receive_pose.rpc(position, heading, speed, jumping, sneaking, blocking)
+		_receive_pose.rpc(position, heading, speed, jumping, sneaking, blocking, equipment)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _receive_pose(position: Vector3, heading: float, speed: float,
-		jumping: bool, sneaking: bool, blocking: bool) -> void:
+		jumping: bool, sneaking: bool, blocking: bool, equipment: int) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if state != State.PLAYING or not players.has(sender):
 		return
 	if position.is_finite() and is_finite(heading) and is_finite(speed):
 		pose_received.emit(sender, position, heading, clampf(speed, 0.0, 10.0),
-			jumping and players[sender].base_class == "Rogue", sneaking and not jumping, blocking)
+			jumping and players[sender].base_class == "Rogue", sneaking and not jumping, blocking, equipment)
 
 
 func _on_disconnected(id: int) -> void:
