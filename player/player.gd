@@ -82,7 +82,14 @@ func _physics_process(delta: float) -> void:
 	if _controls_enabled and (sweep or Input.is_action_just_pressed("attack")) \
 			and attack.progress >= 1.0 and not is_blocking and health > 0:
 		_strike_heading = orbit.rotation.y
-		attack.start(sword.visible, Blade.Move.SWEEP if sweep else Blade.select_move(axis))
+		var move := Blade.Move.SWEEP if sweep else Blade.select_move(axis)
+		if sword.visible and move == Blade.Move.STAB:
+			for enemy in get_tree().get_nodes_in_group("enemies"):
+				var offset: Vector3 = enemy.global_position - global_position
+				if enemy.opening() and offset.length() <= 2.2 and -orbit.global_basis.z.dot(offset.normalized()) > 0.75:
+					move = Blade.Move.LOW_STAB
+					break
+		attack.start(sword.visible, move)
 		attack_started.emit(attack.armed, attack.move, position)
 
 	var striking := attack.locks_movement()

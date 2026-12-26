@@ -1,7 +1,7 @@
 extends RefCounted
 ## Each move winds up, makes contact, then blends back into the moving guard.
 
-enum Move { LEFT, RIGHT, OVERHEAD, STAB, SWEEP }
+enum Move { LEFT, RIGHT, OVERHEAD, STAB, SWEEP, LOW_STAB }
 
 const WINDUP := 0.23
 const THRUST_CONTACT := 0.32
@@ -18,6 +18,10 @@ static func select_move(axis: Vector2) -> Move:
 	if absf(axis.y) > absf(axis.x):
 		return Move.OVERHEAD if axis.y < 0.0 else Move.STAB
 	return Move.RIGHT if axis.x > 0.0 else Move.LEFT
+
+
+static func is_stab(move: int) -> bool:
+	return move == Move.STAB or move == Move.LOW_STAB
 
 
 static func pose(model, progress: float, swing: float, guard: float, move: Move) -> float:
@@ -64,7 +68,7 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 			elbow = 1.00 - 0.59 * cut
 			hand = Vector3(-0.94 - 0.58 * cut, -0.12, 0.04)
 			drive = smoothstep(0.0, 0.8, cut) * (1.0 - recover)
-		Move.STAB:
+		Move.STAB, Move.LOW_STAB:
 			# Chamber beside the hip. Extend the point before drawing it back.
 			var thrust := smoothstep(WINDUP, FOLLOW - 0.09, progress)
 			turn = lerpf(-0.25, 0.28, thrust)
@@ -72,6 +76,11 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 			arm = Vector3(0.05 + 1.39 * thrust, 0.60 - 0.89 * thrust, 0.09 - 0.22 * thrust)
 			elbow = 1.65 - 1.54 * thrust
 			hand = Vector3(-1.63, 0.0, 0.0)
+			if move == Move.LOW_STAB:
+				# Lower the point to meet the prone capsule, without extending reach.
+				lean -= 0.25 * thrust
+				arm.x -= 0.19 * thrust
+				hand.x += 0.02 * thrust
 			drive = thrust * (1.0 - recover)
 		_:
 			# Forehand. Drop the cutting edge as it passes in front of the player.

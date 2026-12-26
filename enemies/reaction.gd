@@ -36,10 +36,10 @@ func _draw() -> void:
 	var label := Vector2(-80, -42)
 	draw_string_outline(FONT, label, "PRONE", HORIZONTAL_ALIGNMENT_CENTER, 160, 22, 6, INK)
 	draw_string(FONT, label, "PRONE", HORIZONTAL_ALIGNMENT_CENTER, 160, 22, GOLD)
-	draw_string_outline(ThemeDB.fallback_font, Vector2(-80,53), "W + LMB",
-			HORIZONTAL_ALIGNMENT_CENTER, 160, 15, 5, INK)
-	draw_string(ThemeDB.fallback_font, Vector2(-80,53), "W + LMB",
-			HORIZONTAL_ALIGNMENT_CENTER, 160, 15, Color.WHITE)
+	draw_string_outline(ThemeDB.fallback_font, Vector2(-150, 53), "W + LMB  Crit    S + LMB  Bleed",
+			HORIZONTAL_ALIGNMENT_CENTER, 300, 15, 5, INK)
+	draw_string(ThemeDB.fallback_font, Vector2(-150, 53), "W + LMB  Crit    S + LMB  Bleed",
+			HORIZONTAL_ALIGNMENT_CENTER, 300, 15, Color.WHITE)
 
 
 static func flash(enemy: Node3D) -> void:
