@@ -416,6 +416,19 @@ func check_world() -> void:
 			or practice._bar.get_node("Trauma").visible or not practice._caption.text.contains("100 / 100"):
 		fail("Missing enemy health before any hits")
 		return
+	# Only the host locks on. The guest must keep its own camera and controls.
+	if count == 2:
+		if local_id == 1:
+			player.orbit.rotation.y = 0.45
+			var tab := InputEventKey.new()
+			tab.physical_keycode = KEY_TAB
+			tab.pressed = true
+			root.push_input(tab)
+		await create_timer(0.45).timeout
+		if (player.target_lock.target == raider) != (local_id == 1) \
+				or player.target_lock.visible != (local_id == 1) or absf(player.orbit.rotation.y) > 0.02:
+			fail("Local target lock or camera leaked between players")
+			return
 	if local_id == sweeper:
 		Input.action_press("sweep")
 	for i in 90:
@@ -476,6 +489,9 @@ func check_world() -> void:
 			fail("Bleed tick did not replicate exactly once")
 			return
 		await create_timer(1.0).timeout
+		if player.target_lock.target or player.target_lock.visible:
+			fail("Raider death did not release local lock")
+			return
 		if raider.health != 0 or raider.has_node("Bleeding"):
 			fail("Lethal Bleed did not end on both peers")
 			return

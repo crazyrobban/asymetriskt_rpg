@@ -18,6 +18,7 @@ func _quit_to_menu() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if player.position.y < -4.0:
+		player.target_lock.clear()
 		player.transform = spawn
 		player.velocity = Vector3.ZERO
 		player.reset_physics_interpolation()

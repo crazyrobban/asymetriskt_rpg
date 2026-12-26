@@ -37,6 +37,7 @@ var window_id := 0
 var consumed := false
 var elapsed := 0.0
 var indicator: Control
+var hit_feedback: Label3D
 # Store hundredths so equality with the lethal threshold is exact.
 var trauma_units := 0
 var trauma_remaining := 0.0

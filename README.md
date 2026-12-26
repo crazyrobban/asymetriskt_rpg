@@ -9,14 +9,16 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Explore Valley** fo
 | Input | Action |
 | --- | --- |
 | Mouse or arrow keys and Enter | Navigate the menu |
-| W A S D | Move relative to the camera |
+| W A S D | Move relative to the camera or your locked target |
+| Tab | [Lock onto an enemy](#target-lock) or cycle to the next one |
+| Middle mouse button | Release target lock and resume free camera movement |
 | Shift | Hold to sprint while standing |
 | Double-tap A or D | Dodge left or right relative to the camera |
 | I | Open or close the inventory |
 | E | Use [Trauma Attack](#dagger-trauma) when prompted, otherwise pick up the nearest personal item within two metres |
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
-| Mouse | Orbit the character |
+| Mouse | Orbit the character when unlocked |
 | **F** | Draw or sheathe the equipped weapon |
 | **Q** | Sweep the legs with a drawn weapon |
 | Left mouse button | [Attack](#sword-attacks) with the drawn weapon or punch with empty hands |
@@ -26,6 +28,12 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Explore Valley** fo
 Sneaking lowers your stance and slows your steps. The **Sneaking** indicator stays visible until you toggle it off or leave the ground. A Rogue who jumps while sneaking resumes sneaking on landing. Other players see both poses in co-op.
 
 **Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. Quitting as the host ends the session for everyone.
+
+### Target lock
+
+Press **Tab** to select the nearest enemy in view within 14 metres. If none are in view, the camera turns to the nearest enemy in range. A [gold diamond](docs/screenshots/target-lock.png) marks the target and the upper-right health bar follows your selection. Press **Tab** again to cycle through nearby enemies. **Middle-click** to release, or move more than 18 metres away. Defeating the enemy also releases the lock.
+
+Hold **A** or **D** to circle while facing the enemy. Use **W** to close the distance and **S** to retreat. Double-tap **A** or **D** to dodge sideways relative to the enemy. Directional attacks keep their usual inputs and commit to the target’s direction when the swing starts. You still need to get within reach. In co-op, each player controls their own lock and camera.
 
 ### Dodging
 
@@ -208,6 +216,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify grass, dirt and wood footsteps along the route |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
+| `godot --headless --path . --fixed-fps 60 --script tests/target_lock.gd` | Acquisition, switching, camera, orbit radius, approach, retreat, dodge, directional hits and release |
 | `godot --headless --path . --fixed-fps 60 --script tests/dodge.gd` | Double taps, stamina, class poses, saved Mage perk, collision and evasion |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --script tests/footsteps.gd` | Real-time footstep cadence, SFX mute, silence at rest and in the air, and nearby versus distant co-op audio |
@@ -217,7 +226,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/helmet.gd` | Mace knockoff, armored body, exposed head and weapon reach across class and height settings |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
+| `godot --headless --path . --script tests/party.gd -- 2` | Independent targeting, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe all three weapons, check idle poses and recovery, then punch with the weapon stowed |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
