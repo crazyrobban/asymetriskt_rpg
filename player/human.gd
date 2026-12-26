@@ -212,6 +212,9 @@ func _fit_weapon() -> void:
 	# Turn the point toward the scabbard before transferring the grip to the belt.
 	carrier.visible = not (weapon_id & (Gear.HEAVY | Gear.ITEMS.Staff)) or stow > 0.5
 	var socket := carrier.global_transform
+	if weapon_id == Gear.ITEMS.Greatsword:
+		weapon.global_transform = hold.interpolate_with(socket, smoothstep(0.55, 0.60, stow))
+		return
 	weapon.global_transform = Transform3D(hold.basis.slerp(socket.basis, smoothstep(0.26, 0.60, stow)),
 			hold.origin.lerp(socket.origin, smoothstep(0.50, 0.64, stow)))
 

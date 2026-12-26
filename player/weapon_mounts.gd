@@ -21,6 +21,8 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 			var sword := Grip.frame(Vector3(0.20, 1.11, -0.38), Vector3(0.97, 0.27, -0.16), Vector3.FORWARD)
 			var guard := Grip.frame(Vector3(-0.15, 1.26, -0.45), Vector3(0.82, 0.58, -0.12))
 			human.main_target = Arc.strike(sword.interpolate_with(guard, block), progress, move, true)
+			if human.stow > 0.0:
+				_sheathe_sword(human)
 		Gear.ITEMS.Greataxe:
 			human.spacing = 0.38
 			var axe := Grip.frame(Vector3(0.03, 1.12, -0.4), Vector3(0.84, 0.57, -0.36), Vector3(-0.4, 0.7, -0.6))
@@ -63,6 +65,25 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 				var staff := Arc.staff(1.0, move, 0.0, -1.0)
 				var clear := Grip.frame(Vector3(-0.55, 1.09, 0.16), Vector3(-0.28, 1.0, 0.15))
 				human.left_target = staff.interpolate_with(clear, power)
+
+
+static func _sheathe_sword(human) -> void:
+	# Lift with both hands, then release the pommel and roll the blade over the shoulder.
+	human.main_target.origin += Vector3(0.09, 0.47, 0.08) * smoothstep(0.0, 0.36, human.stow)
+	if human.stow <= 0.18:
+		return
+	var grip: Transform3D = human.main_target
+	var offset: Vector3 = grip.basis.y * 0.5 * human.spacing / human.scale
+	human.spacing = 0.0
+	var shoulder := Grip.frame(Vector3(0.53, 1.64, 0.03), Vector3(0.75, -0.33, 0.65), Vector3.UP)
+	var free := Grip.frame(Vector3(-0.34, 1.04, -0.24), Vector3.FORWARD)
+	var lift := smoothstep(0.18, 0.45, human.stow)
+	human.left_target = grip.translated(-offset).interpolate_with(free, lift)
+	human.main_target = grip.translated(offset).interpolate_with(shoulder, lift)
+	var back: Transform3D = human.carrier.global_transform
+	back.origin = human.skeleton.to_local(back.origin)
+	back.basis = human.skeleton.global_basis.orthonormalized().inverse() * back.basis
+	human.main_target = human.main_target.interpolate_with(back, smoothstep(0.45, 0.60, human.stow))
 
 
 static func _knife(side: float, active: bool, progress: float, move: int, block: float, reverse: bool) -> Transform3D:

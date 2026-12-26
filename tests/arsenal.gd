@@ -178,6 +178,12 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 	human.sheathed = true
 	for i in 30:
 		model.animate_motion(0, 1.0 / 60.0, false, false)
+		if kit == G.Greatsword:
+			check(human.weapon.to_global(Vector3.UP * length).y > 0.0, name + " sheathing below floor")
+			if human.stow < 0.55:
+				var hand := rig.get_bone_global_pose(rig.find_bone("RightHand"))
+				var palm := rig.to_global(hand * human.grip_offset(1.0))
+				check(palm.distance_to(human.weapon.global_position) < 0.002, name + " lost stow grip")
 	check(human.drawn_id == 0 and human.main_target == Transform3D.IDENTITY
 			and human.left_target == Transform3D.IDENTITY, name + " stow")
 	if kit == G.Greatsword:

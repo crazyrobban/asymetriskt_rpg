@@ -239,6 +239,8 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 	var parry := Vector3(-0.36, -0.12, 0.06) if shield else Vector3(-0.55, 0.52, -0.12)
 	model.right_hand.rotation = wrist.lerp(parry, guard) * ready
 
+	if model.human.weapon_id == Gear.ITEMS.Greatsword:
+		return plant
 	# Reach across the belt, then let go. Drawing plays the same arc in reverse.
 	var reach := smoothstep(0.0, 0.62, stow) * (1.0 - smoothstep(0.68, 1.0, stow))
 	model.torso.rotation.y = lerpf(model.torso.rotation.y, 0.84, reach)
