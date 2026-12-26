@@ -1,5 +1,8 @@
 extends CharacterBody3D
 
+const Slots := preload("res://characters/slots.gd")
+var character := Slots.active
+
 @export var walk_speed := 3.4
 @export var sprint_speed := 6.5
 @export var acceleration := 24.0

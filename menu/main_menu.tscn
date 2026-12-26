@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://assets/menu/sigil.svg" id="4"]
 [ext_resource type="Script" path="res://menu/menu_button.gd" id="5"]
 
+[ext_resource type="PackedScene" path="res://characters/picker.tscn" id="6"]
+
 [sub_resource type="Theme" id="MenuTheme"]
 default_font = ExtResource("3")
 default_font_size = 24
@@ -34,9 +36,9 @@ texture = ExtResource("2")
 
 [node name="Header" type="Control" parent="."]
 offset_left = 48.0
-offset_top = 92.0
+offset_top = 37.0
 offset_right = 628.0
-offset_bottom = 318.0
+offset_bottom = 263.0
 
 [node name="Sigil" type="TextureRect" parent="Header"]
 offset_left = 241.0
@@ -64,9 +66,9 @@ vertical_alignment = 1
 
 [node name="Actions" type="VBoxContainer" parent="."]
 offset_left = 110.0
-offset_top = 346.0
+offset_top = 300.0
 offset_right = 566.0
-offset_bottom = 612.0
+offset_bottom = 634.0
 theme_override_constants/separation = 6
 
 [node name="Play" type="Button" parent="Actions"]
@@ -78,6 +80,12 @@ script = ExtResource("5")
 [node name="Lobby" type="Button" parent="Actions"]
 custom_minimum_size = Vector2(0, 62)
 text = "Co-op Lobby"
+flat = true
+script = ExtResource("5")
+
+[node name="Characters" type="Button" parent="Actions"]
+custom_minimum_size = Vector2(0, 62)
+text = "Characters"
 flat = true
 script = ExtResource("5")
 
@@ -115,3 +123,15 @@ custom_minimum_size = Vector2(0, 62)
 text = "Back"
 flat = true
 script = ExtResource("5")
+
+[node name="Active" type="Label" parent="."]
+offset_left = 48.0
+offset_top = 261.0
+offset_right = 628.0
+offset_bottom = 291.0
+theme_override_colors/font_color = Color(0.94, 0.79, 0.56, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="Picker" parent="." instance=ExtResource("6")]
+visible = false

@@ -14,12 +14,24 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** t
 | Mouse | Orbit the character |
 | Esc | Close controls, leave a session, or return to the menu |
 
+### Create or select a character
+
+Open **Characters** on the main menu. Solo and co-op also open the picker when you have no active character.
+
+1. Choose one of four empty slots. Enter a name of 1–16 characters and select **Warrior**, **Rogue**, or **Mage**.
+2. Select **Review character**. Choose **Edit character** to go back, or **Create character** to save. The name and base class are permanent.
+3. Select an occupied slot to play as that character. Return to **Characters** to switch.
+
+The four slots are local to this computer and user account. Godot stores them under `user://characters/`. The lobby uses the selected name. All three classes currently share the prototype character model and movement.
+
+[Character creation](docs/screenshots/create-character.png) · [Character slots](docs/screenshots/characters.png)
+
 ### Play together
 
 1. Both players open **Co-op Lobby** on the same game version.
-2. The host chooses **Host**, enters a name, and selects **Create lobby**. Leave **Automatic port forwarding (UPnP)** enabled for internet play.
+2. The host chooses **Host** and selects **Create lobby**. Leave **Automatic port forwarding (UPnP)** enabled for internet play.
 3. Wait for the **Internet** address, then select **Copy invite**. Send it privately to your guest. For the same network choose **Local**, or choose **This PC** for two instances on one computer.
-4. The guest selects **Join**, enters a name, pastes the full invite, and selects **Join lobby**.
+4. The guest selects **Join**, pastes the full invite, and selects **Join lobby**.
 5. Once both names appear, the host selects **Start test level**. Each player controls one knight and camera. If the guest leaves, the host returns to the waiting lobby. Closing the host session ends it for both players.
 
 The host controls admission and scene changes. Each client reports its own character movement. Invites contain the host's IPv4 address, UDP port and session code. Use this prototype with trusted friends. The connection is unencrypted.
@@ -39,6 +51,8 @@ godot --path .
 ```
 
 Run `godot --headless --path . --fixed-fps 60 --script tests/smoke.gd` to check menu navigation, movement, camera-relative steering, and respawning. Omit `--headless` to exercise mouse orbit as well.
+
+Run `godot --headless --path . --script tests/characters.gd` to verify creation, save protection and selection after restarting Godot. The tests use temporary saves.
 
 Run `godot --headless --path . --script tests/lobby.gd` for a two-process loopback test. It checks invites, host-only start, movement, cameras, disconnection, and rejoining without requesting a router mapping.
 
