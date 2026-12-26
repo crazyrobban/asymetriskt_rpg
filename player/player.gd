@@ -5,13 +5,17 @@ const ClassModel := preload("res://player/class_model.gd")
 
 var character := Slots.active
 var model: ClassModel
+var jumping := false
+var _takeoff_y := 0.0
 
 @export var walk_speed := 3.4
 @export var sprint_speed := 6.5
+@export var jump_speed := 5.0
 @export var acceleration := 24.0
 @export var sensitivity := 0.0025
 
 @onready var orbit: Node3D = $Orbit
+@onready var _orbit_height := orbit.position.y
 @onready var shoulder: SpringArm3D = $Orbit/Shoulder
 
 
@@ -39,10 +43,19 @@ func _physics_process(delta: float) -> void:
 	velocity.z = horizontal.z
 	if not is_on_floor():
 		velocity += get_gravity() * delta
+	elif character.get("base_class") == "Rogue" and Input.is_action_just_pressed("jump"):
+		_takeoff_y = position.y
+		jumping = true
+		velocity.y = jump_speed
 	move_and_slide()
+	if is_on_floor():
+		jumping = false
+	# Let the Rogue rise in frame instead of locking the camera to the jump.
+	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0
+	orbit.position.y = _orbit_height - lift * 0.55
 
 	if not direction.is_zero_approx():
 		var heading := atan2(-direction.x, -direction.z)
 		model.rotation.y = lerp_angle(model.rotation.y, heading, 1.0 - exp(-16.0 * delta))
 	var motion := get_real_velocity()
-	model.animate_stride(Vector2(motion.x, motion.z).length(), delta)
+	model.animate_motion(Vector2(motion.x, motion.z).length(), delta, jumping)

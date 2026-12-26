@@ -11,6 +11,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **Solo Test Level** t
 | Mouse or arrow keys and Enter | Navigate the menu |
 | W A S D | Move relative to the camera |
 | Shift | Hold to sprint |
+| Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character |
 | Esc | Close controls, leave a session, or return to the menu |
 
@@ -22,7 +23,7 @@ Open **Characters** on the main menu. Solo and co-op also open the picker when y
 2. Select **Review character**. Choose **Edit character** to go back, or **Create character** to save. The name and base class are permanent.
 3. Select an occupied slot to play as that character. Return to **Characters** to switch.
 
-The four slots are local to this computer and user account. Godot stores them under `user://characters/`. The lobby uses the selected name. In solo and co-op, the Warrior wears plate armor and a red cape, the Rogue wears a green hood and crossed daggers, and the Mage carries a crystal staff and wears a pointed hat. These placeholder models share movement and collision. The weapons are cosmetic.
+The four slots are local to this computer and user account. Godot stores them under `user://characters/`. The lobby uses the selected name. In solo and co-op, the Warrior wears plate armor and a red cape, the Rogue wears a green hood and crossed daggers, and the Mage carries a crystal staff and wears a pointed hat. The models share a collision shape. The weapons are cosmetic.
 
 [Character creation](docs/screenshots/create-character.png) · [Character slots](docs/screenshots/characters.png) · [Class models from behind](docs/screenshots/classes-back.png) · [Front view](docs/screenshots/classes-front.png)
 
@@ -58,6 +59,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 
 | Command | Checks |
 | --- | --- |
+| `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jump, landing and class restrictions |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |
 | `godot --headless --path . --script tests/party.gd -- 3` | Three players, class models, separate cameras, movement and a guest leaving mid-game |

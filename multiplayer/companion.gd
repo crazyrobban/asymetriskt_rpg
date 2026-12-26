@@ -7,6 +7,7 @@ var model: ClassModel
 var _target: Vector3
 var _heading := 0.0
 var _speed := 0.0
+var jumping := false
 
 
 func _init(character: Dictionary, spawn: Vector3) -> void:
@@ -23,10 +24,11 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	add_child(tag)
 
 
-func update_target(destination: Vector3, heading: float, speed: float) -> void:
+func update_target(destination: Vector3, heading: float, speed: float, in_jump: bool) -> void:
 	_target = destination
 	_heading = heading
 	_speed = speed
+	jumping = in_jump
 
 
 func _physics_process(delta: float) -> void:
@@ -36,4 +38,4 @@ func _physics_process(delta: float) -> void:
 	else:
 		position = position.lerp(_target, blend)
 	rotation.y = lerp_angle(rotation.y, _heading, blend)
-	model.animate_stride(_speed, delta)
+	model.animate_motion(_speed, delta, jumping)
