@@ -5,6 +5,8 @@
 
 [ext_resource type="Texture2D" path="res://player/block_shield.svg" id="3"]
 
+[ext_resource type="Script" path="res://player/target_lock.gd" id="4"]
+
 [sub_resource type="StyleBoxFlat" id="SneakPanel"]
 bg_color = Color(0.026, 0.064, 0.085, 0.9)
 border_width_top = 2
@@ -58,6 +60,11 @@ margin = 0.1
 [node name="Camera3D" type="Camera3D" parent="Orbit/Shoulder"]
 current = true
 fov = 58.0
+
+[node name="TargetLock" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+script = ExtResource("4")
 
 [node name="SneakIndicator" type="Label" parent="."]
 visible = false

@@ -38,6 +38,7 @@ var is_blocking: bool:
 @export var acceleration := 24.0
 @export var sensitivity := 0.0025
 
+@onready var target_lock := $TargetLock
 @onready var orbit: Node3D = $Orbit
 @onready var _orbit_height := orbit.position.y
 @onready var shoulder: SpringArm3D = $Orbit/Shoulder
@@ -65,6 +66,8 @@ func _update_mouse_mode() -> void:
 func take_damage(amount: int) -> void:
 	if amount > 0 and not is_blocking and not dodge.evading:
 		health = maxi(0, health - amount)
+		if health == 0:
+			target_lock.clear()
 
 
 func _process(_delta: float) -> void:
@@ -96,6 +99,19 @@ func _ready() -> void:
 	shoulder.add_excluded_object(get_rid())
 
 
+func _input(event: InputEvent) -> void:
+	# Handle Tab before keyboard focus navigation, but leave menus in control.
+	if not _controls_enabled or health <= 0:
+		return
+	if event is InputEventKey and event.pressed and not event.echo \
+			and (event.physical_keycode == KEY_TAB or event.keycode == KEY_TAB):
+		target_lock.cycle()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE:
+		target_lock.clear()
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not _controls_enabled:
 		return
@@ -109,21 +125,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		dodge.tap(-1)
 	elif event.is_action_pressed("move_right"):
 		dodge.tap(1)
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and not target_lock.target and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		orbit.rotate_y(-event.screen_relative.x * sensitivity)
 		shoulder.rotation.x = clampf(shoulder.rotation.x - event.screen_relative.y * sensitivity,
 			deg_to_rad(-60), deg_to_rad(20))
 
 
+func _aim_heading() -> float:
+	return target_lock.heading() if target_lock.target else orbit.rotation.y
+
+
 func trauma_move() -> int:
 	if dodge.active or not _controls_enabled or health <= 0 or model.human.drawn_id != Gear.ITEMS.Dagger or is_blocking:
 		return -1
-	for enemy in get_tree().get_nodes_in_group("enemies"):
+	var forward := Vector3.FORWARD.rotated(Vector3.UP, _aim_heading())
+	for enemy in target_lock.aim_targets():
 		if enemy.health <= 0 or enemy.get("helmet_on") != false:
 			continue
 		var offset: Vector3 = enemy.global_position - global_position
 		var low: bool = enemy.state == enemy.State.PRONE
-		if offset.length() <= (1.8 if low else 1.3) and -orbit.global_basis.z.dot(offset.normalized()) > 0.9:
+		if offset.length() <= (1.8 if low else 1.3) and forward.dot(offset.normalized()) > 0.9:
 			return Blade.Move.LOW_TRAUMA if low else Blade.Move.TRAUMA
 	return -1
 
@@ -136,9 +157,10 @@ func request_trauma() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	target_lock.validate()
 	stamina.advance(delta)
 	var ready := _controls_enabled and is_on_floor() and health > 0 and not is_blocking and attack.progress >= 1.0
-	var slide := dodge.advance(delta, ready, _dodge_kind, orbit.rotation.y, stamina)
+	var slide := dodge.advance(delta, ready, _dodge_kind, _aim_heading(), stamina)
 	if not dodge.active and _controls_enabled and Input.is_action_just_pressed("sneak"):
 		_sneak_enabled = not _sneak_enabled
 	var drawn := model.human.drawn_id != 0
@@ -153,14 +175,15 @@ func _physics_process(delta: float) -> void:
 	_trauma_requested = false
 	if not dodge.active and _controls_enabled and (trauma >= 0 or sweep or Input.is_action_just_pressed("attack")) \
 			and attack.progress >= 1.0 and not is_blocking and health > 0:
-		_strike_heading = orbit.rotation.y
+		_strike_heading = _aim_heading()
 		var move := Blade.Move.SWEEP if sweep else Blade.select_move(axis)
 		if trauma >= 0:
 			move = trauma
 		elif drawn and move == Blade.Move.STAB:
-			for enemy in get_tree().get_nodes_in_group("enemies"):
+			var forward := Vector3.FORWARD.rotated(Vector3.UP, _strike_heading)
+			for enemy in target_lock.aim_targets():
 				var offset: Vector3 = enemy.global_position - global_position
-				if enemy.state == enemy.State.PRONE and offset.length() <= 2.2 and -orbit.global_basis.z.dot(offset.normalized()) > 0.75:
+				if enemy.state == enemy.State.PRONE and offset.length() <= 2.2 and forward.dot(offset.normalized()) > 0.75:
 					move = Blade.Move.LOW_STAB
 					break
 		attack.start(model.human.drawn_id, move)
@@ -173,9 +196,13 @@ func _physics_process(delta: float) -> void:
 		speed = sneak_speed
 	# Stop immediately, even at full sprint. Gravity still applies in midair.
 	var horizontal := Vector3.ZERO
+	if target_lock.target and (striking or dodge.active):
+		target_lock.stop()
 	if dodge.active:
 		# A blink crosses its full distance in one swept movement, so walls still stop it.
 		horizontal = slide / delta
+	elif target_lock.target and not striking:
+		horizontal = target_lock.walk(axis, speed, delta)
 	elif not striking:
 		horizontal = Vector3(velocity.x, 0, velocity.z).move_toward(
 			direction * speed, acceleration * delta)
@@ -202,8 +229,11 @@ func _physics_process(delta: float) -> void:
 	# Let the Rogue rise in frame instead of locking the camera to the jump.
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0
 
+	target_lock.track(delta)
 	if dodge.active:
 		model.rotation.y = dodge.heading
+	elif target_lock.target:
+		model.rotation.y = _strike_heading if striking else target_lock.heading()
 	elif drawn or not direction.is_zero_approx():
 		var heading := atan2(-direction.x, -direction.z)
 		if drawn:

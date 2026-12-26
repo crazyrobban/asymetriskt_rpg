@@ -124,6 +124,10 @@ func _process(_delta: float) -> void:
 		text = "[E]   Pick up %s      ·      " % Gear.item_name(item).to_lower() + text
 	elif player.model.human.weapon_id:
 		text = ("[F]   Draw" if player.model.human.sheathed else "[F]   Sheathe") + "      ·      " + text
+	if player.target_lock.target:
+		text = "[Tab]   Next    ·    [MMB]   Unlock      ·      " + text
+	elif player.target_lock.has_candidate():
+		text = "[Tab]   Target      ·      " + text
 	$Prompt.text = text
 
 

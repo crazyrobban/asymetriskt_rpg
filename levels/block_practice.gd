@@ -63,8 +63,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	var enemy := _nearest_enemy(player.global_position)
-	$HUD/Hint.visible = enemy == raider and raider.state == raider.State.IDLE \
+	var enemy: Enemy = player.target_lock.target
+	if not enemy or enemy.health <= 0:
+		enemy = _nearest_enemy(player.global_position)
+	$HUD/Hint.visible = not player.target_lock.target and enemy == raider and raider.state == raider.State.IDLE \
 			and player.position.distance_to(raider.position) > 3.0 and not result.visible
 	$HUD/EnemyHealth.display(enemy, $HUD/EnemyHP)
 	$HUD/NextImp.text = "Next imp in %d s" % ceili(imp_timer.time_left)

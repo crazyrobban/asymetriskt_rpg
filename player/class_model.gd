@@ -76,8 +76,8 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	var swing := sin(phase) * gait
 	var side_step := 0.0
 	var armed := human != null and human.drawn_id != 0
-	if armed:
-		# Armed players face the camera's heading while strafing or backing up.
+	if human and not motion.is_zero_approx():
+		# An unarmed player can also strafe or back away while locked on.
 		var stride := global_basis.inverse() * motion
 		stride.y = 0.0
 		if not stride.is_zero_approx():

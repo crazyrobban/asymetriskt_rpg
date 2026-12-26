@@ -52,6 +52,7 @@ func _draw() -> void:
 static func flash(enemy: Node3D, message := "CRITICAL HIT!", color := GOLD) -> void:
 	# Parent independently so a lethal strike cannot hide the feedback.
 	var label := Label3D.new()
+	enemy.hit_feedback = label
 	match message:
 		"CRITICAL HIT!": label.name = "CriticalHit"
 		"TRAUMA DEATH!": label.name = "TraumaDeath"
