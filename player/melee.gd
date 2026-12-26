@@ -16,6 +16,8 @@ var armed: bool:
 	get:
 		return weapon_id != 0
 var weapon_id := 0
+var use_left := false
+var _next_offhand := 0
 var move := Blade.Move.LEFT
 var _swing: AudioStreamPlayer3D = SwingSound.instantiate()
 var _hit := false
@@ -48,7 +50,17 @@ static func attack_cooldown(weapon: int, rogue: bool) -> float:
 	return 0.40 if rogue else 0.65
 
 
-func start(weapon: int, direction := Blade.Move.LEFT) -> void:
+func begin(human, direction: int) -> void:
+	var off: int = human.off_id if human.drawn_id else 0
+	var paired := off == Gear.ITEMS.SecondDagger
+	var alternate := paired and direction <= Blade.Move.STAB
+	var left := alternate and _next_offhand == off
+	_next_offhand = off if alternate and not left else 0
+	start(human.drawn_id, direction, left)
+
+
+func start(weapon: int, direction := Blade.Move.LEFT, left := false) -> void:
+	use_left = left
 	weapon_id = weapon
 	# Snapshot each enemy's opening at windup. A late impact can still qualify,
 	# but another knockdown or another player's critical cannot reuse it.

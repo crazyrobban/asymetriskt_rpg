@@ -3,7 +3,7 @@ extends Node
 signal changed
 signal started
 signal ended(reason: String)
-signal attack_received(id: int, weapon_id: int, move: int, origin: Vector3)
+signal attack_received(id: int, weapon_id: int, move: int, origin: Vector3, left: bool)
 signal pose_received(id: int, position: Vector3, heading: float, speed: float,
 		jumping: bool, sneaking: bool, blocking: bool, equipment: int, dodge_move: int, dodge_phase: float, sheathed: bool)
 
@@ -191,17 +191,18 @@ func _enter_level() -> void:
 		started.emit()
 
 
-func send_attack(weapon_id: int, move: int, origin: Vector3) -> void:
+func send_attack(weapon_id: int, move: int, origin: Vector3, left: bool) -> void:
 	if state == State.PLAYING:
-		_receive_attack.rpc(weapon_id, move, origin)
+		_receive_attack.rpc(weapon_id, move, origin, left)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _receive_attack(weapon_id: int, move: int, origin: Vector3) -> void:
+func _receive_attack(weapon_id: int, move: int, origin: Vector3, left: bool) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if state == State.PLAYING and players.has(sender) and move in Blade.Move.values() \
-			and Gear.valid_weapon(weapon_id) and origin.is_finite():
-		attack_received.emit(sender, weapon_id, move, origin)
+			and Gear.valid_weapon(weapon_id) and origin.is_finite() \
+			and (not left or weapon_id == Gear.ITEMS.Dagger):
+		attack_received.emit(sender, weapon_id, move, origin, left)
 
 
 func send_pose(position: Vector3, heading: float, speed: float,

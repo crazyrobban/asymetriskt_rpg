@@ -1,11 +1,12 @@
 extends RefCounted
 
+const Blade := preload("res://player/one_handed_blade.gd")
 const Arc := preload("res://player/weapon_arc.gd")
 const Grip := preload("res://player/grip_solver.gd")
 const Gear := preload("res://inventory/gear.gd")
 
 
-static func prepare(human, block: float, progress: float, move: int) -> void:
+static func prepare(human, block: float, progress: float, move: int, left: bool) -> void:
 	human.main_target = Transform3D.IDENTITY
 	human.left_target = Transform3D.IDENTITY
 	human.spacing = 0.0
@@ -42,6 +43,19 @@ static func prepare(human, block: float, progress: float, move: int) -> void:
 			point = point.lerp(tucked, tuck)
 			human.left_target = Transform3D(Basis(Vector3.UP, yaw), point)
 		Gear.ITEMS.SecondDagger:
-			human.left_target = Grip.frame(Vector3(-0.38, 1.23, -0.39), Vector3(-0.38, 0.26, -0.87))
+			human.left_target = _knife(-1.0, left, progress, move, block)
+			if move <= Blade.Move.STAB or progress >= Blade.READY:
+				human.main_target = _knife(1.0, not left, progress, move, block)
 		Gear.ITEMS.Staff:
 			human.left_target = Grip.frame(Vector3(-0.45, 1.12, -0.33), Vector3.UP)
+
+
+static func _knife(side: float, active: bool, progress: float, move: int, block: float) -> Transform3D:
+	var ready := Grip.frame(Vector3(0.35 * side, 1.11 - 0.09 * side, -0.39),
+			Vector3(0.32 * side, -0.36 * side, -0.87))
+	var guard := Grip.frame(Vector3(0.24 * side, 1.34, -0.41), Vector3(-0.27 * side, 0.94, -0.23))
+	ready = ready.interpolate_with(guard, block)
+	if active:
+		return Arc.strike(ready, progress, move, false, side)
+	var tucked := Grip.frame(Vector3(side * 0.53, 1.01, 0.06), Vector3(side, -0.65, -0.19))
+	return ready.interpolate_with(tucked, Arc.weight(progress))

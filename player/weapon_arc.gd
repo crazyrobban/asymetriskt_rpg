@@ -8,7 +8,7 @@ static func weight(progress: float) -> float:
 	return smoothstep(0.0, Blade.WINDUP, progress) * (1.0 - smoothstep(Blade.FOLLOW, Blade.READY, progress))
 
 
-static func strike(ready: Transform3D, progress: float, move: int, two_handed := false) -> Transform3D:
+static func strike(ready: Transform3D, progress: float, move: int, two_handed := false, hand := 1.0) -> Transform3D:
 	var power := weight(progress)
 	if power <= 0.0:
 		return ready
@@ -47,4 +47,11 @@ static func strike(ready: Transform3D, progress: float, move: int, two_handed :=
 			point.y -= 0.42
 		shaft = Vector3(across, -0.42 if low else 0.32 - 0.53 * cut, -0.16 - through)
 		edge = Vector3.UP.cross(shaft) * side
+	# Mirror the grip without reversing the direction requested by the player.
+	if hand < 0:
+		if Blade.is_stab(move) or move == Blade.Move.OVERHEAD:
+			point.x = -point.x
+			shaft.x = -shaft.x
+		else:
+			point.x -= 0.22
 	return ready.interpolate_with(Grip.frame(point, shaft, edge), power)

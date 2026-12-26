@@ -169,8 +169,8 @@ func _start() -> void:
 	practice.name = "Practice"
 	level.add_child(practice)
 	if session.hosting:
-		level.player.attack_started.connect(practice.record.bind(local_id))
-		session.attack_received.connect(practice.record_remote)
+		level.player.attack_started.connect(practice.record.bind(local_id).unbind(1))
+		session.attack_received.connect(practice.record_remote.unbind(1))
 	level.inventory.online = true
 	level.escape_menu.configure_for_party(session.hosting)
 	level.escape_menu.quit_requested.connect(_quit_to_menu)
@@ -199,9 +199,9 @@ func _clear_level() -> void:
 		$Screen.show()
 
 
-func _show_attack(id: int, weapon_id: int, move: int, origin: Vector3) -> void:
+func _show_attack(id: int, weapon_id: int, move: int, origin: Vector3, left: bool) -> void:
 	if companions.has(id):
-		companions[id].start_attack(weapon_id, move, origin)
+		companions[id].start_attack(weapon_id, move, origin, left)
 
 
 func _update_target(id: int, position: Vector3, heading: float, speed: float,

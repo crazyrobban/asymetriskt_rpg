@@ -8,6 +8,7 @@ const KITS := {
 	G.Sword: 0.962,
 	G.Axe: 0.70,
 	G.Dagger: 0.492,
+	G.Dagger | G.SecondDagger: 0.492,
 	G.Greataxe: 1.216,
 	G.Greatsword: 1.57,
 	G.Sword | G.Shield: 0.962,
@@ -34,7 +35,11 @@ func run() -> void:
 		root.add_child(model)
 		for kit in KITS:
 			model.human.wear(kit)
+			model.striking_left = false
 			check_kit(model, kit, KITS[kit])
+			if model.human.off_id == G.SecondDagger:
+				model.striking_left = true
+				check_kit(model, kit, KITS[kit])
 		model.free()
 	if failed.is_empty():
 		print("PASS: %d weapon sets, breathing, four directions, grips and recovery" % KITS.size())
@@ -44,7 +49,7 @@ func run() -> void:
 func check_kit(model: Model, kit: int, length: float) -> void:
 	var human := model.human
 	var rig := human.skeleton
-	var name := str(kit) + " "
+	var name := str(kit) + (" left " if model.striking_left else " right ")
 	for bone in ["Torso", "LeftArm", "RightArm"]:
 		var joint := rig.find_bone(bone)
 		var low := INF
@@ -80,6 +85,13 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 			if human.off_id == G.Shield:
 				check_shield(model, length, label + " frame " + str(i))
 			var tip := pose * (Vector3.UP * length)
+			if human.off_id == G.SecondDagger:
+				var off := human.off_weapon.global_transform
+				var other := off * (Vector3.UP * 0.492)
+				var pair := Geometry3D.get_closest_points_between_segments(pose.origin, tip, off.origin, other)
+				check(pair[0].distance_to(pair[1]) > 0.065, label + " crossed blades " + str(i))
+				if model.striking_left:
+					tip = other
 			if i == 23:
 				start = tip
 			if i == 59:

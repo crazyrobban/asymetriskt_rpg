@@ -29,6 +29,7 @@ var appearance: Dictionary
 @onready var cape: Node3D = null if human else _joint("Cape")
 
 var left_handed: bool
+var striking_left := false
 var _breath_phase := 0.0
 var phase := 0.0
 var gait := 0.0
@@ -131,7 +132,7 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 					DodgePose.flash(self)
 		_blink_stage = stage
 		left_hand.rotation = Vector3.ZERO
-		Mounts.prepare(human, _guard, attack_progress, move)
+		Mounts.prepare(human, _guard, attack_progress, move, striking_left)
 		_breath_phase = fmod(_breath_phase + TAU * delta / 3.6, TAU)
 		var idle := (1.0 - gait) * (1.0 - _jump) * (1.0 - _guard)
 		if not armed or dodging:

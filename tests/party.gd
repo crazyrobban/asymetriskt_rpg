@@ -118,7 +118,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, outfits, punches, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent cameras, shared sweep combo and guest departure" % count)
+	print("PASS: %d players, outfits, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent cameras, shared sweep combo and guest departure" % count)
 	quit()
 
 
@@ -319,6 +319,30 @@ func check_world() -> void:
 		inventory.board.get_node("Sword").activated.emit()
 		inventory.close()
 	await create_timer(0.4).timeout
+	for pair in [["Dagger", "SecondDagger"]]:
+		if local_id == attacker:
+			inventory.open()
+			for item in pair:
+				inventory.board.get_node(item).activated.emit()
+			inventory.close()
+		await create_timer(0.35).timeout
+		for left in [false, true]:
+			if local_id == attacker:
+				Input.action_press("attack")
+			await create_timer(0.19).timeout
+			Input.action_release("attack")
+			var off: int = inventory.Gear.ITEMS[pair[1]]
+			if swordsman.model.human.off_id != off or not swordsman.attack.locks_movement() \
+					or swordsman.model.striking_left != left:
+				fail("Wrong hand for guest " + pair[1])
+				return
+			await create_timer(0.86).timeout
+		if local_id == attacker:
+			inventory.open()
+			for i in [1, 0]:
+				inventory.board.get_node(pair[i]).activated.emit()
+			inventory.close()
+		await create_timer(0.3).timeout
 	# Every peer presses jump. Only the Rogue should leave the ground.
 	Input.action_press("jump")
 	await create_timer(0.35).timeout
