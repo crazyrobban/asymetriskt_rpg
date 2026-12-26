@@ -100,6 +100,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-60 | Placeholder shield | Unclaimed | Open | 40 | Fit the shield to the off hand. Check that the face points outward and the rim clears the forearm in a blocking pose. |
 | RPG-61 | Placeholder staff | Unclaimed | Open | 40 | Fit the staff to the player model. Check that the hand closes around the shaft and the base clears the ground when held upright. |
 | RPG-62 | Placeholder dagger | Unclaimed | Open | 40 | Check that the grip fits either hand and the short blade is easy to distinguish from the sword in the gameplay camera. |
+| RPG-63 | Placeholder mace | Unclaimed | Open | 40 | Fit a one-handed mace to the player model. Check that the hand wraps around the grip and the blunt head is easy to distinguish from the axe in the gameplay camera. |
 
 ## Blockers and playtest notes
 
