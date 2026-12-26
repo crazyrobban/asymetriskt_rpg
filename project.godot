@@ -18,6 +18,14 @@ window/stretch/aspect="keep"
 
 [input]
 
+jump={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":32)]
+}
+sneak={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":67)]
+}
 move_forward={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":87)]
