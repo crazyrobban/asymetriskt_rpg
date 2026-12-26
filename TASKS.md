@@ -64,6 +64,16 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-39 | Dodging | Unclaimed | Open | 06, 38 | The player can dodge in a chosen direction to evade an incoming attack. Each dodge costs stamina exactly once. With insufficient stamina, the player cannot dodge and loses no stamina. |
 | RPG-40 | Shared player model and character customization | Robert | ![Done] | 24, 36 | All three classes use one rig and class-colored underwear. Customize body, face and hair, then verify appearance after restarting and in co-op. |
 | RPG-41 | Unarmed blocking animation | Robert | ![Done] | 26, 40 | Holding block raises both arms into a guard on all three classes. Releasing it restores normal motion in solo and co-op. |
+| RPG-44 | One-handed bladed weapon animations | Unclaimed | Open | 25, 40 | The character holds the blade in one hand, slashes and returns to a ready stance. The free hand stays clear of the blade. |
+| RPG-45 | One-handed blunt weapon animations | Unclaimed | Open | 25, 40 | The character draws the weapon back, swings through the target and recovers to a one-handed stance with a visible follow-through. |
+| RPG-46 | One-handed bladed weapon and shield animations | Unclaimed | Open | 25, 26, 40 | The blade clears the shield during a slash. Holding block raises the shield, and releasing it restores the ready stance. |
+| RPG-47 | One-handed blunt weapon and shield animations | Unclaimed | Open | 25, 26, 40 | The weapon clears the shield during the backswing and strike. The character can raise the shield to block and lower it to attack again. |
+| RPG-48 | Great axe animations | Unclaimed | Open | 25, 40 | Both hands stay on the haft through the windup, heavy chop and recovery to the ready stance. |
+| RPG-49 | Great sword animations | Unclaimed | Open | 25, 40 | Both hands stay on the hilt as the character turns into a sweeping cut and brings the sword back to the ready stance. |
+| RPG-50 | Single dagger animations | Unclaimed | Open | 25, 40 | The character makes a quick, close-range thrust and pulls the dagger back into a compact stance. The other hand stays free. |
+| RPG-51 | Dual dagger animations | Unclaimed | Open | 25, 40 | Attacks alternate between hands. Each dagger follows its own hand and both return to the ready stance without crossing through each other. |
+| RPG-52 | Staff animations | Unclaimed | Open | 25, 40 | The character holds the staff at rest, brings it forward to attack and returns to the ready stance without the shaft passing through the body. |
+| RPG-53 | Dual-wielded staff and one-handed blade animations | Unclaimed | Open | 25, 40 | The character holds one weapon in each hand. Verify that blade slashes and staff attacks clear the other weapon and return to the dual-wield stance. |
 
 ## 5. Game systems
 
