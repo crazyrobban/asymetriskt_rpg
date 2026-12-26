@@ -1,4 +1,4 @@
-"""Export the rig and all three actions from the editable Blender file."""
+"""Export the rig and its actions from the editable Blender file."""
 from pathlib import Path
 
 import bpy

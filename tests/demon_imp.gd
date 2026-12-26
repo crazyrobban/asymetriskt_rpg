@@ -2,6 +2,7 @@ extends SceneTree
 ## Exercise real 30-second gameplay intervals with the physics clock at 60 Hz.
 
 var failed := false
+var head_back := 0.0
 
 
 func _initialize() -> void:
@@ -43,12 +44,29 @@ func run() -> void:
 	check(level.get_node("HUD/EnemyHP").text.begins_with("Demon Imp"), "Missing imp health")
 	var rig: Skeleton3D = imp.get_node("Model/ImpRig/Skeleton3D")
 	var axe := rig.find_bone("Hatchet")
+	var head := rig.find_bone("Head")
+	# SkeletonModifier3D restores the base pose after rendering. Sample the
+	# final pose while the recoil is applied, in skeleton space.
+	imp.recoil.modification_processed.connect(func():
+		head_back = maxf(head_back, rig.get_bone_global_pose(head).origin.z))
+	imp.take_damage(0)
+	check(not imp.recoil.active, "Zero damage triggered a flinch")
+	imp.take_damage(1)
+	await frames(9)
+	check(imp.recoil.active and anim.current_animation == "Walk", "Hit interrupted the walk")
+	check(head_back > 0.01, "Head did not recoil during chase")
+	await frames(20)
+	check(not imp.recoil.active, "Hit reaction did not finish")
 	while imp.state != imp.State.SWING:
 		await physics_frame
 	await frames(25)
 	check(anim.current_animation == "Attack" and rig.get_bone_global_pose(axe).origin.y > 1.0,
 			"Hatchet did not rise during windup")
 	check(player.health == 100, "Early damage")
+	imp.take_damage(1)
+	await frames(8)
+	check(imp.recoil.active and anim.current_animation == "Attack"
+			and anim.current_animation_position > 0.5, "Hit restarted the attack")
 	var hit: String = await imp.strike
 	check(hit == "-5 HP" and player.health == 95, "Expected one hit")
 	check(rig.get_bone_global_pose(axe).origin.z < -0.45, "Hatchet did not swing forward")
@@ -81,9 +99,10 @@ func run() -> void:
 		Input.action_press("attack")
 		await frames(2)
 		Input.action_release("attack")
-		await frames(40)
+		await frames(15)
 		if expected:
-			check(second.health == expected, "Punch missed imp")
+			check(second.health == expected and second.recoil.active, "Punch did not trigger recoil")
+		await frames(25)
 	check(imps.get_child_count() == 0, "Dead imps not removed")
 	check(level.raider.health == 100, "Raider took unintended damage")
 	level.raider.take_damage(100)
@@ -96,5 +115,5 @@ func run() -> void:
 	check(level.imp_timer.is_stopped() and level.result.text.begins_with("Defeated"),
 			"Player defeat should stop spawns and persist on screen")
 	if not failed:
-		print("PASS: timed imp spawns, pause, rig, chase, hatchet, blocking, dodge and defeat")
+		print("PASS: timed imp spawns, pause, rig, chase, hit reaction, hatchet, blocking, dodge and defeat")
 	quit(1 if failed else 0)

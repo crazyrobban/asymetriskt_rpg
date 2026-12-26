@@ -1,6 +1,8 @@
 # Demon Imp
 
-Edit `demon_imp.blend` in Blender 5.3. The file contains the skinned mesh, the hatchet and the 18-bone rig. Use the Action Editor on `ImpRig` to preview `Idle-loop`, `Walk-loop` and `Attack` at 30 fps. Godot strips the loop suffixes on import.
+Edit `demon_imp.blend` in Blender 5.3. The file contains the skinned mesh, the hatchet and the 18-bone rig. Use the Action Editor on `ImpRig` to preview `Idle-loop`, `Walk-loop`, `Attack` and `Hit` at 30 fps. Godot strips the loop suffixes on import.
+
+The 12-frame `Hit` action adds recoil to the current pose. Keep its first and last poses at rest. Animate rotation only and leave the hips and legs unkeyed so the feet stay on their original path. The modifier in `enemies/imp_recoil.gd` applies the animated rotations relative to each bone’s rest pose.
 
 Keep the swing in sync with `windup` in `enemies/demon_imp.tscn`. The hatchet makes contact at frame 22 (0.73 seconds). The walk covers 0.792 metres per cycle. The script adjusts playback speed to match the chase speed.
 

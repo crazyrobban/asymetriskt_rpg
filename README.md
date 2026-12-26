@@ -32,7 +32,7 @@ Face the raider within 1.5 metres, release block and left-click. Each punch deal
 
 Punches animate in the solo and co-op test levels. Punches cannot hurt teammates. Both enemies appear only in Combat Practice.
 
-A Demon Imp spawns near you every 30 seconds of active play, even if the raider is defeated or another imp is still alive. The upper right shows the nearest enemy’s health and the countdown. Each imp has 40 HP and deals 5 damage per unblocked hit. Block as the hatchet comes down or step out of reach, then counter with two punches.
+A Demon Imp spawns near you every 30 seconds of active play, even if the raider is defeated or another imp is still alive. The upper right shows the nearest enemy’s health and the countdown. Each imp has 40 HP and deals 5 damage per unblocked hit. A punch makes the imp flinch, but its hatchet swing continues. Block as the hatchet comes down or step out of reach, then counter with two punches.
 
 [Imp encounter](docs/screenshots/imp-combat.mp4) · [Blender source and export instructions](tools/imp/README.md) · [Practice preview](docs/screenshots/raider.png) · [Warrior punch](docs/screenshots/punch.png)
 
