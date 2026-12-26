@@ -2,6 +2,7 @@ extends SceneTree
 ## Real loopback peers. Run with -- 3 for a smaller party.
 
 const Blade := preload("res://player/one_handed_blade.gd")
+const Dodge := preload("res://player/dodge.gd")
 const Slots := preload("res://characters/slots.gd")
 const Session := preload("res://multiplayer/session.gd")
 const NAMES := ["Robert", "Paul", "Astrid", "Björn"]
@@ -41,6 +42,11 @@ func run() -> void:
 		push_error("Could not create test character")
 		quit(1)
 		return
+	if nickname == "Robert":
+		var path := Slots.slot_path(0).path_join("perks.json")
+		if Slots.write_json(path, {"unlocked": ["teleport_dodge"]}) != OK or not Slots.select(0):
+			fail("Cannot prepare the host's Mage")
+			return
 	change_scene_to_file("res://multiplayer/lobby.tscn")
 	await scene_changed
 	lobby = current_scene
@@ -112,7 +118,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, outfits, punches, four sword attacks with movement lock, jumps, sneaking, synchronized motion, independent cameras, shared sweep combo and guest departure" % count)
+	print("PASS: %d players, outfits, punches, four sword attacks with movement lock, jumps, sneaking, class dodges, synchronized motion, independent cameras, shared sweep combo and guest departure" % count)
 	quit()
 
 
@@ -351,6 +357,26 @@ func check_world() -> void:
 		if actor.position.distance_to(expected) > 0.4:
 			fail("Position mismatch for %s on %s" % [id, local_id])
 			return
+
+	# Each peer dodges in its own camera space. Only the host has the teleport perk.
+	var before: Vector3 = player.position
+	for down in [true, false, true, false]:
+		var tap := InputEventKey.new()
+		tap.physical_keycode = KEY_D
+		tap.pressed = down
+		root.push_input(tap)
+	await create_timer(0.22).timeout
+	for id in ids:
+		var actor: Node3D = player if id == local_id else lobby.companions[id]
+		var expected := Dodge.kind_for(session.players[id].base_class, id == 1)
+		if actor.dodge.move != expected or actor.dodge.phase <= 0.0:
+			fail("Dodge pose did not replicate for %s" % id)
+			return
+	await create_timer(0.65).timeout
+	var travel: Vector3 = player.orbit.basis.x * Dodge.DISTANCE[Dodge.kind_for(player.model.base_class, local_id == 1)]
+	if player.dodge.active or player.position.distance_to(before + travel) > 0.05 or player.stamina.current != 70:
+		fail("Wrong local dodge distance or cost")
+		return
 
 	# Reverse roles in a two-player session to exercise both RPC paths.
 	var sweeper := attacker if count == 2 else 1

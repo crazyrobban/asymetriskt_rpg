@@ -116,9 +116,10 @@ offset_bottom = 610.0
 theme_override_constants/separation = 18
 
 [node name="Keys" type="Label" parent="Help"]
-theme_override_constants/line_spacing = 8
-theme_override_font_sizes/font_size = 21
+theme_override_constants/line_spacing = 5
+theme_override_font_sizes/font_size = 20
 text = "W A S D     ·     Move
+Double-tap A or D     ·     Dodge
 Shift     ·     Sprint
 Space     ·     Jump (Rogue only)
 C     ·     Toggle sneak

@@ -12,6 +12,29 @@ border_color = Color(0.91, 0.71, 0.42, 0.93)
 corner_radius_bottom_left = 4
 corner_radius_bottom_right = 4
 
+[sub_resource type="StyleBoxFlat" id="EnergyTrack"]
+bg_color = Color(0.026, 0.064, 0.085, 0.93)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.88, 0.72, 0.4, 0.9)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="EnergyFill"]
+bg_color = Color(0.13, 0.68, 0.43, 1)
+expand_margin_left = -2.0
+expand_margin_top = -2.0
+expand_margin_right = -2.0
+expand_margin_bottom = -2.0
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
 [sub_resource type="CapsuleShape3D" id="Capsule"]
 radius = 0.32
 height = 1.86
@@ -65,3 +88,24 @@ offset_bottom = 48.0
 mouse_filter = 2
 texture = ExtResource("3")
 expand_mode = 1
+
+[node name="Stamina" type="ProgressBar" parent="."]
+visible = false
+offset_left = 32.0
+offset_top = 671.0
+offset_right = 247.0
+offset_bottom = 685.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("EnergyTrack")
+theme_override_styles/fill = SubResource("EnergyFill")
+show_percentage = false
+
+[node name="Title" type="Label" parent="Stamina"]
+offset_top = -26.0
+offset_right = 215.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.89, 0.66, 1)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("2")
+theme_override_font_sizes/font_size = 16
+text = "Stamina"

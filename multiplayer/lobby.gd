@@ -205,9 +205,11 @@ func _show_attack(id: int, weapon_id: int, move: int, origin: Vector3) -> void:
 
 
 func _update_target(id: int, position: Vector3, heading: float, speed: float,
-		jumping: bool, sneaking: bool, blocking: bool, equipment: int) -> void:
+		jumping: bool, sneaking: bool, blocking: bool, equipment: int,
+		dodge_move: int, dodge_phase: float) -> void:
 	if companions.has(id):
-		companions[id].update_target(position, heading, speed, jumping, sneaking, blocking, equipment)
+		companions[id].update_target(position, heading, speed, jumping, sneaking, blocking, equipment,
+				dodge_move, dodge_phase)
 
 
 func _physics_process(delta: float) -> void:
@@ -219,7 +221,8 @@ func _physics_process(delta: float) -> void:
 		var player: CharacterBody3D = level.player
 		var v := player.get_real_velocity()
 		session.send_pose(player.position, player.model.rotation.y, Vector2(v.x, v.z).length(),
-			player.jumping, player.sneaking, player.is_blocking, level.inventory.gear.worn)
+			player.jumping, player.sneaking, player.is_blocking, level.inventory.gear.worn,
+			player.dodge.move, player.dodge.phase)
 
 
 func _box(fill: Color, edge: Color, border := 1) -> StyleBoxFlat:
