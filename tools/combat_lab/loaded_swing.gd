@@ -107,23 +107,40 @@ func _diagonal_cut(model, pose: float) -> void:
 	model.torso.rotation += Vector3(0.65, 0.095, 0.10) * turn
 	model.head.rotation -= Vector3(0.47, 0.22, 0.065) * turn
 
-	# Bank the entire axe before contact so the cutting edge leads down and left.
-	var bank := smoothstep(0.274, 0.351, pose) * (1.0 - smoothstep(0.41, 0.554, pose))
-	var tuck := smoothstep(0.36, 0.457, pose) * (1.0 - smoothstep(LOW_LEFT, 0.755, pose))
-	var draw := smoothstep(0.383, 0.498, pose) * (1.0 - smoothstep(0.554, 0.675, pose))
-	# Guide the butt outside the ribs during the fastest part of the cut.
-	var clear := smoothstep(0.37, 0.409, pose) * (1.0 - smoothstep(0.433, 0.47, pose))
-	human.grip_slide += 0.17 * (tuck - draw) + 0.034 * clear
-	human.spacing -= 0.076 * tuck
+	# Keep the original lift until the axe crests beside the head.
+	var bank := smoothstep(0.274, 0.351, pose) * (1.0 - smoothstep(0.38, 0.48, pose))
 	var grip: Transform3D = human.main_target
-	grip.origin += Vector3(-0.49, 0.16, -0.15) * tuck
-	grip.origin += Vector3(0, 0.27, 0.59) * draw
-	grip.origin += Vector3(0, -0.032, -0.033) * clear
-	var yaw := 0.511 * draw - 0.435 * tuck
-	var tilt := -0.11 * tuck - 0.28 * draw
-	grip.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, 0.43 * bank) * grip.basis
-	grip.basis *= Basis(Vector3.BACK, tilt)
+	grip.basis = Basis(Vector3.FORWARD, 0.43 * bank) * grip.basis
 	human.main_target = grip
+	if pose < 0.335 or pose >= 0.907:
+		return
+
+	# Swing the haft and its cutting edge in the same inclined plane.
+	var blend := smoothstep(0.335, 0.38, pose) * (1.0 - smoothstep(0.762, 0.907, pose))
+	var arc := smoothstep(0.268, 0.484, pose)
+	var angle := lerpf(2.705, -0.924, arc)
+	var plane := Basis(Vector3.UP, -0.32) * Basis(Vector3.FORWARD, 0.738)
+	var high := plane.y
+	var shaft := -plane.z * cos(angle) + high * sin(angle)
+	var edge := -plane.z * sin(angle) - high * cos(angle)
+	var hands := Vector3(0.42, 1.77, -0.35)
+	hands += Vector3(-0.44, -0.134, -0.275) * smoothstep(0.339, 0.404, pose)
+	hands += Vector3(-0.49, -0.225, 0.414) * smoothstep(0.391, 0.479, pose)
+	var slash := Transform3D(Basis(edge, shaft, edge.cross(shaft)), hands)
+
+	# Lift clear on the left before returning to guard.
+	var recover := smoothstep(LOW_LEFT, 0.808, pose)
+	var clear := smoothstep(LOW_LEFT, 0.659, pose) * (1.0 - smoothstep(0.668, 0.763, pose))
+	var upright := Transform3D(Basis(Vector3.RIGHT, 2.14) * slash.basis,
+			Vector3(-0.07, 1.20, -0.56))
+	slash = slash.interpolate_with(upright, recover)
+	slash.origin.z -= 0.232 * clear
+	slash.basis = Basis(Vector3.UP, -0.18 * clear) * slash.basis
+	human.main_target = grip.interpolate_with(slash, blend)
+	human.spacing = lerpf(human.spacing, 0.405 - 0.054 * recover + 0.04 * sin(recover * PI), blend)
+	var draw := smoothstep(0.39, 0.425, pose) * (1.0 - smoothstep(0.44, 0.48, pose))
+	var slide := -0.058 + 0.074 * draw + 0.06 * recover + 0.095 * clear
+	human.grip_slide = lerpf(human.grip_slide, slide, blend)
 
 
 func _backswing(model, pose: float, step: Vector3) -> Vector3:

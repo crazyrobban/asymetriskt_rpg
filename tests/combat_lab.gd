@@ -73,6 +73,39 @@ func check_follow_through(lab, plant: Dictionary, point: Vector3) -> void:
 		check(heel.distance_to(plant.heel) < 0.003, "Rear heel did not settle before recovery")
 
 
+func check_slash(lab) -> void:
+	# Measure the leading edge used by melee collision in the raider's frame.
+	# The tip alone can pass behind the target while the edge drops vertically.
+	var edge := Vector3(0.317, 0.91, 0)
+	var weapon: Node3D = lab.model.human.weapon
+	var previous := Vector3.ZERO
+	var low := Vector3.ZERO
+	lab.playing = true
+	while lab.tick < 98:
+		var frame: int = lab.tick
+		await physics_frame
+		if frame == lab.tick: # Hitstop holds the same pose.
+			continue
+		var point: Vector3 = weapon.to_global(edge) - lab.target.global_position
+		if lab.tick == 65:
+			check(lab.contact_tick == 65 and point.distance_to(Vector3(0.26, 1.50, 0)) < 0.12,
+					"Slash must enter at the shoulder")
+		elif lab.tick == 66:
+			check(point.distance_to(Vector3(0, 1.22, 0)) < 0.13, "Edge missed the torso")
+		elif lab.tick == 67:
+			check(point.distance_to(Vector3(-0.31, 0.95, 0)) < 0.14, "Slash missed the opposite hip")
+		if lab.tick >= 64 and lab.tick <= 70:
+			var cut := point - previous
+			check(cut.x < -0.10 and cut.y < 0.40 * cut.x, "Broken diagonal at frame %d" % lab.tick)
+		if lab.tick == 73:
+			low = point
+		if lab.tick > 73 and lab.tick <= 79:
+			check(point.distance_to(low) < 0.06, "Late sweep in the low-left finish")
+		if lab.tick >= 80 and absf(point.x) < 0.4:
+			check(point.z > 0.5, "Recovery crossed back through target")
+		previous = point
+
+
 func check_styles(lab) -> void:
 	var panel = lab.hud
 	var human = lab.model.human
@@ -157,6 +190,8 @@ func run() -> void:
 		await physics_frame
 	var baseline: int = lab.contact_tick
 	check(baseline > 0 and lab.tick == 96, "Zero hold must preserve the offset swing")
+	panel.reset()
+	await check_slash(lab)
 	panel.reset()
 	await check_styles(lab)
 	var attack := Melee.new("Warrior", lab.actor)
