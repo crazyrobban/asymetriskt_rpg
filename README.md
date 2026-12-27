@@ -145,6 +145,15 @@ Press **I** and equip a weapon to draw it. Press **F** to stow your gear at the 
 - The greatsword sweeps out to the character’s right at rest. Press **F** to [carry it point down](docs/screenshots/weapon-carry.png).
 - A staff uses both hands alone. Equip a sword as well to [move the staff to the left hand](docs/screenshots/weapon-pairs.png). Normal attacks alternate hands for both dual-wield combinations.
 
+#### Greataxe combat lab
+
+Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6**. The Warrior starts with a looping overhead strike against a stationary raider. [See the impact frame](docs/screenshots/combat-lab.png).
+
+- Press **A / D / W / S** to play left, right, overhead or stab. **Space** pauses or resumes, **R** restarts and **Right arrow** advances one animation frame at 60 Hz, skipping any remaining hitstop. Right-drag to orbit and scroll to zoom.
+- Drag a phase slider to restart with the new duration. The timeline marks the six phase boundaries. The frame and contact clocks exclude hitstop. Try **0.25×** speed and compare the default **1.5 m** range with **2.8 m** for a miss. The trail follows the axe tip and turns gold on contact. The actual damage check sweeps the head and both edges.
+- **Save** stores all four timing profiles in `user://greataxe_lab.cfg`. **Load** replaces the four preview profiles. **Reset** restores the selected attack. Staging, playback, camera kick, hitstop and stagger are temporary preview controls. They never affect a co-op session.
+- To adopt a preset, copy its six millisecond values into [the matching attack profile](player/attack_timing.gd). The four defaults each total 1,200 ms. Keep that total for the existing inventory cooldown. Test with `tests/combat_lab.gd` and `tests/weapon_contact.gd` before sharing a change.
+
 #### Directional attacks
 
 Equip a weapon, close the inventory and aim with the camera. All three classes can try these four attacks with every weapon set.
@@ -266,6 +275,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
 | `godot --headless --path . --script tests/party.gd -- 2` | Independent targeting, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check planted feet, arm continuity, grips, breathing, parries, crouching and recovery with 12 weapon sets on all classes and both body types at both height limits |
+| `godot --headless --path . --fixed-fps 60 --script tests/combat_lab.gd` | Greataxe timings, local presets, hit and miss feedback, slow motion and frame stepping |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 56 directional attacks, including both hands of each paired set |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |

@@ -1,0 +1,265 @@
+extends CanvasLayer
+
+signal restart
+signal toggle
+signal step
+
+const Timing := preload("res://player/attack_timing.gd")
+const Blade := preload("res://player/one_handed_blade.gd")
+const GOLD := Color("efbd79")
+const MINT := Color("73e4c9")
+const MUTED := Color("abbcc7")
+const MOVES := ["A   Left", "D   Right", "W   Overhead", "S   Stab"]
+
+var save_path := "user://greataxe_lab.cfg"
+var move := Blade.Move.OVERHEAD
+var distance: HSlider
+var speed: HSlider
+var travel: HSlider
+var kick: HSlider
+var hitstop: HSlider
+var stagger: HSlider
+var trace: CheckBox
+var loop: CheckBox
+var _timings: Array[HSlider] = []
+var _buttons: Array[Button] = []
+var _presets := {}
+var _play: Button
+var _phase: Label
+var _contact: Label
+var _time: Label
+var _bar: ProgressBar
+var _message: Label
+var _loading := false
+
+
+func _ready() -> void:
+	var side := _panel(Rect2(18, 18, 334, 684))
+	_label(side, "COMBAT LAB     /     01", 14, GOLD)
+	_label(side, "Greataxe", 29)
+	_heading(side, "ATTACK TIMING    ·    ms")
+	for i in Timing.PHASES.size():
+		var slider := _slider(side, Timing.PHASES[i], 40, 800, 5, Timing.GREATAXE[move][i])
+		_timings.append(slider)
+		slider.value_changed.connect(_timing_changed.unbind(1))
+	_heading(side, "STAGING    ·    m")
+	distance = _slider(side, "Target range", 0.8, 2.8, 0.05, 1.5)
+	travel = _slider(side, "Forward step", 0, 0.6, 0.01, 0)
+	distance.value_changed.connect(restart.emit.unbind(1))
+	travel.value_changed.connect(restart.emit.unbind(1))
+	_heading(side, "IMPACT PREVIEW")
+	hitstop = _slider(side, "Hitstop  /  ms", 0, 200, 5, 80)
+	kick = _slider(side, "Camera  /  cm", 0, 10, 0.5, 3)
+	stagger = _slider(side, "Stagger  /  m", 0, 0.6, 0.01, 0.22)
+	_heading(side, "PLAYBACK")
+	speed = _slider(side, "Speed", 0.1, 2.0, 0.05, 1.0, "×")
+	var options := _row(side)
+	loop = _check(options, "Loop")
+	trace = _check(options, "Tip trail")
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(spacer)
+	_message = _label(side, "Local preview only", 14, MUTED)
+	var files := _row(side)
+	_button(files, "Reset", reset)
+	_button(files, "Load", load_timings)
+	_button(files, "Save", save_timings)
+	var top := _panel(Rect2(372, 18, 890, 70))
+	var directions := _row(top)
+	for i in MOVES.size():
+		var button := _button(directions, MOVES[i], select_move.bind(i))
+		button.toggle_mode = true
+		_buttons.append(button)
+	_buttons[move].button_pressed = true
+	var bottom := _panel(Rect2(372, 577, 890, 125))
+	var info := _row(bottom)
+	_phase = _label(info, "", 18, MINT)
+	_phase.custom_minimum_size.x = 180
+	_contact = _label(info, "", 16, GOLD)
+	_time = _label(info, "", 16, MUTED)
+	_time.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_bar = ProgressBar.new()
+	_bar.max_value = 1.0
+	_bar.step = 0.001
+	_bar.show_percentage = false
+	_bar.custom_minimum_size.y = 6
+	_bar.add_theme_stylebox_override("fill", _box(MINT))
+	_bar.add_theme_stylebox_override("background", _box(Color("33434d")))
+	bottom.add_child(_bar)
+	_bar.draw.connect(_mark_phases)
+	var controls := _row(bottom)
+	_play = _button(controls, "Pause    Space", toggle.emit)
+	_button(controls, "Restart    R", restart.emit)
+	_button(controls, "Step    →", step.emit)
+	_label(controls, "     RMB orbit   ·   Wheel zoom", 14, MUTED)
+
+
+func times() -> Array:
+	return _timings.map(func(slider): return int(slider.value))
+
+
+func _timing_changed() -> void:
+	if not _loading:
+		_presets[move] = times()
+		_bar.queue_redraw()
+		_message.text = "Unsaved timing changes"
+		restart.emit()
+
+
+func select_move(index: int) -> void:
+	move = index
+	_loading = true
+	for i in _buttons.size():
+		_buttons[i].set_pressed_no_signal(i == index)
+	var values: Array = _presets.get(move, Timing.GREATAXE[move])
+	for i in values.size():
+		_timings[i].value = values[i]
+	_loading = false
+	_bar.queue_redraw()
+	restart.emit()
+
+
+func reset() -> void:
+	_presets.erase(move)
+	select_move(move)
+	_message.text = "Current attack reset"
+
+
+func save_timings() -> void:
+	var config := ConfigFile.new()
+	for i in MOVES.size():
+		config.set_value("timings", Blade.Move.keys()[i], _presets.get(i, Timing.GREATAXE[i]))
+	_message.text = "Saved all four timings locally" if config.save(save_path) == OK else "Could not save timings"
+
+
+func load_timings() -> void:
+	var config := ConfigFile.new()
+	if config.load(save_path) != OK:
+		_message.text = "No saved timings found"
+		return
+	var profiles := {}
+	for i in MOVES.size():
+		var values = config.get_value("timings", Blade.Move.keys()[i], [])
+		if not values is Array or values.size() != _timings.size():
+			_message.text = "Invalid timing file"
+			return
+		for ms in values:
+			if not ms is int or ms < 40 or ms > 800 or ms % 5 != 0:
+				_message.text = "Invalid timing value"
+				return
+		profiles[i] = values
+	_presets = profiles
+	select_move(move)
+	_message.text = "Loaded all four timings"
+
+
+func display(playing: bool, tick: int, phase: String, result: String, progress: float, total: int) -> void:
+	_play.text = "Pause    Space" if playing else "Play    Space"
+	_phase.text = phase
+	_contact.text = result
+	_time.text = "Frame %03d      %d / %d ms" % [tick, roundi(progress * total), total]
+	_bar.value = progress
+
+
+func _mark_phases() -> void:
+	var durations := times()
+	var total: int = durations.reduce(func(a, b): return a + b)
+	var elapsed := 0
+	for i in durations.size() - 1:
+		elapsed += durations[i]
+		var x := _bar.size.x * elapsed / total
+		_bar.draw_line(Vector2(x, 0), Vector2(x, _bar.size.y), Color("101923"), 2.0)
+
+
+func _box(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(6)
+	return style
+
+
+func _panel(rect: Rect2) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.position = rect.position
+	panel.size = rect.size
+	var style := _box(Color("101923f5"))
+	style.set_content_margin_all(16)
+	style.set_border_width_all(1)
+	style.border_color = Color("384754")
+	panel.add_theme_stylebox_override("panel", style)
+	add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 4)
+	panel.add_child(column)
+	return column
+
+
+func _row(parent: Control) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	return row
+
+
+func _label(parent: Control, title: String, size: int, color := Color.WHITE) -> Label:
+	var label := Label.new()
+	label.text = title
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	parent.add_child(label)
+	return label
+
+
+func _heading(parent: Control, title: String) -> void:
+	var label := _label(parent, title, 13, GOLD)
+	label.custom_minimum_size.y = 27
+	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+
+
+func _button(parent: Control, title: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = title
+	button.focus_mode = Control.FOCUS_NONE
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 36
+	button.add_theme_stylebox_override("normal", _box(Color("263745")))
+	button.add_theme_stylebox_override("hover", _box(Color("385062")))
+	button.add_theme_stylebox_override("pressed", _box(Color("266357")))
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+func _check(parent: Control, title: String) -> CheckBox:
+	var check := CheckBox.new()
+	check.text = title
+	check.button_pressed = true
+	check.focus_mode = Control.FOCUS_NONE
+	check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(check)
+	return check
+
+
+func _slider(parent: Control, title: String, low: float, high: float, increment: float,
+		initial: float, suffix := "") -> HSlider:
+	var row := _row(parent)
+	row.custom_minimum_size.y = 25
+	_label(row, title, 14).custom_minimum_size.x = 116
+	var slider := HSlider.new()
+	slider.min_value = low
+	slider.max_value = high
+	slider.step = increment
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(slider)
+	var value := _label(row, "", 14, MINT)
+	value.custom_minimum_size.x = 46
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var update := func(number):
+		value.text = (str(int(number)) if increment >= 1 else str(snappedf(number, increment))) + suffix
+	slider.value_changed.connect(update)
+	slider.value = initial
+	update.call(initial)
+	return slider
