@@ -217,11 +217,27 @@ Godot stores each slot locally under `user://characters/`. Older saves keep your
 Press **I** to open the inventory. Equipment slots sit to the left of a 16 × 16 backpack. Drag the character preview on the right to rotate it.
 The starter kit includes six complete armor sets, robes, a hat, a cape, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
 
-- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Each weapon shows base damage and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The brown hat and cape are cosmetic.
+- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Every item shows its remaining durability. Weapons also show the damage breakdown and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The brown hat and cape are cosmetic.
 - Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. Headgear, handwear and footwear take 2 × 2 cells. Chest armor, pants, cape, shield and weapons take 2 × 3 cells.
 - Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a labeled pouch. The inventory shows each drop’s direction and distance. Close with **I** or **Esc**, walk within two metres and press **E** to collect it.
 
 Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves automatically pack the items in your bag. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
+
+#### Placeholder weapon stats
+
+Normal hits deal the sum of the three damage types. Both daggers use the same values. Special moves such as Trauma and helmet removal keep their own damage rules.
+
+| Weapon | Piercing | Slashing | Blunt | Base damage |
+| --- | ---: | ---: | ---: | ---: |
+| Arming sword | 4 | 6 | 0 | 10 |
+| Flanged mace | 0 | 0 | 12 | 12 |
+| Dagger or off-hand dagger | 12 | 3 | 0 | 15 |
+| Bearded axe | 0 | 8 | 2 | 10 |
+| Greatsword | 2 | 7 | 1 | 10 |
+| Greataxe | 0 | 7 | 3 | 10 |
+| Staff | 0 | 0 | 10 | 10 |
+
+Every item starts at **100 / 100 durability**. Only shields currently lose durability. Older saves convert each shield’s remaining durability to the same percentage on the new scale, rounded to the nearest point.
 
 #### Placeholder armor tiers
 
@@ -253,12 +269,12 @@ Equip a sword, axe or mace, then click either shield in the inventory. Hold **ri
 | --- | ---: | ---: | ---: |
 | No block | 0% | — | 10 |
 | Ordinary block | 50% | — | 5 |
-| [Wooden round shield](docs/screenshots/roundshield-stats.png) | 90% | 60 | 1 |
-| [Metal heater shield](docs/screenshots/shield-stats.png) | 98% | 120 | 0 |
+| [Wooden round shield](docs/screenshots/roundshield-stats.png) | 90% | 100 | 1 |
+| [Metal heater shield](docs/screenshots/shield-stats.png) | 98% | 100 | 0 |
 
 Body armor absorbs damage first. Blocking reduces the remaining damage, rounded to the nearest whole HP. For example, a steel breastplate absorbs 40 of a 100 HP hit. A wooden shield then reduces the remaining 60 to 6 HP. Each hit blocked with a drawn shield costs one durability, even if it causes no HP loss. Holding guard, dodging a hit and taking an unblocked hit cost no durability. The last point still protects you. A broken shield prevents blocking while drawn, so swap it, remove it or stow your gear. Repairs are planned for RPG-94.
 
-Durability stays with each character’s shield through swaps, drops and reloads. Existing shields become metal heater shields. Both shields start at full durability when loading an older save.
+Durability stays with each item through swaps, drops and reloads. Saves from before shield wear was introduced start with both shields at full durability.
 
 ### Preview the loot chest
 
@@ -319,7 +335,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
 | `godot --headless --path . --script tests/party.gd -- 2` | Replicated armor, independent targeting, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check planted feet, arm continuity, grips, breathing, parries, crouch transitions and recovery with 12 weapon sets on all classes and both body types at both height limits |
-| `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 56 directional attacks, including both hands of each paired set |
+| `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 68 directional attacks, including both hands of each paired set |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
@@ -329,7 +345,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder attachment, leg and weapon clearance, swing and settling across classes and body sizes |
 | `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |
 | `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Six full sets, mixed gear, previews, robe lock, damage, drops and saves |
-| `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, stats, grid placement, drag and drop, invalid moves and legacy saves |
+| `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, damage types, durability, grid placement, drag and drop, invalid moves and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Check facial sliders, skin, blinks, expressions, hands, outfit fit and saved appearances |

@@ -18,10 +18,23 @@ const ITEMS := {
 const SHIELD_PARTNERS := ITEMS.Sword | ITEMS.Mace | ITEMS.Axe
 const HEAVY := ITEMS.Greatsword | ITEMS.Greataxe
 const PRIMARY := SHIELD_PARTNERS | HEAVY | ITEMS.Dagger | ITEMS.Staff
+const DAGGER_DAMAGE := {"piercing": 12, "slashing": 3, "blunt": 0}
+const WEAPON_DAMAGE := {
+	ITEMS.Sword: {"piercing": 4, "slashing": 6, "blunt": 0},
+	ITEMS.Mace: {"piercing": 0, "slashing": 0, "blunt": 12},
+	ITEMS.Dagger: DAGGER_DAMAGE,
+	ITEMS.SecondDagger: DAGGER_DAMAGE,
+	ITEMS.Axe: {"piercing": 0, "slashing": 8, "blunt": 2},
+	ITEMS.Greatsword: {"piercing": 2, "slashing": 7, "blunt": 1},
+	ITEMS.Greataxe: {"piercing": 0, "slashing": 7, "blunt": 3},
+	ITEMS.Staff: {"piercing": 0, "slashing": 0, "blunt": 10},
+}
+const MAX_DURABILITY := 100
+const LEGACY_SHIELD_MAX := {"RoundShield": 60, "Shield": 120}
 const SHIELDS := ITEMS.Shield | ITEMS.RoundShield
 const SHIELD_STATS := {
-	"RoundShield": {"name": "Wooden round shield", "rating": 90, "durability": 60},
-	"Shield": {"name": "Metal heater shield", "rating": 98, "durability": 120},
+	"RoundShield": {"name": "Wooden round shield", "rating": 90},
+	"Shield": {"name": "Metal heater shield", "rating": 98},
 }
 const SECONDARY := SHIELDS | ITEMS.SecondDagger
 const WEAPONS := PRIMARY | SECONDARY
@@ -84,15 +97,16 @@ func _init(character: Dictionary, travel := false) -> void:
 	if travel:
 		_path = ""
 	var condition = saved.get("durability", {})
-	for item in SHIELD_STATS:
-		var maximum: int = SHIELD_STATS[item].durability
-		var value = condition.get(item) if condition is Dictionary else null
-		durability[item] = maximum
-		if (value is int or value is float) and is_finite(value):
-			durability[item] = int(clampf(value, 0, maximum))
-	# Legacy saves contain only worn flags and ground positions.
 	var layout = saved.get("cells", {})
 	for item in ITEMS:
+		durability[item] = MAX_DURABILITY
+		var remaining = condition.get(item) if condition is Dictionary else null
+		if (remaining is int or remaining is float) and is_finite(remaining):
+			# RPG-102 saved shield points without recording the old maximum.
+			var maximum: int = MAX_DURABILITY
+			if not saved.has("durability_max"):
+				maximum = LEGACY_SHIELD_MAX.get(item, MAX_DURABILITY)
+			durability[item] = roundi(clampf(remaining, 0, maximum) * MAX_DURABILITY / maximum)
 		var value = saved.get(item)
 		if value is String and value == "worn":
 			if valid_loadout(worn | ITEMS[item]):
@@ -110,7 +124,7 @@ func _init(character: Dictionary, travel := false) -> void:
 
 
 func wear_shield(item: String) -> void:
-	if durability[item] <= 0:
+	if not SHIELD_STATS.has(item) or durability[item] <= 0:
 		return
 	durability[item] -= 1
 	# Keep combat wear in memory if a save fails. The next inventory write retries it.
@@ -374,7 +388,7 @@ func _commit(mask: int, drops: Dictionary[String, Vector3],
 			return false
 		layout[item] = free
 	if not _path.is_empty():
-		var data := {"cells": {}, "durability": durability}
+		var data := {"cells": {}, "durability": durability, "durability_max": MAX_DURABILITY}
 		for item in ITEMS:
 			if drops.has(item):
 				data[item] = [drops[item].x, drops[item].z]

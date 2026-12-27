@@ -47,6 +47,12 @@ func run() -> void:
 		var tile := panel.board.get_node(item) as Control
 		tile.activated.emit()
 		check(panel.preview.model.human.skeleton.get_node(item).visible, "Preview missing " + item)
+		if item == "Dagger" and "--capture-stats" in OS.get_cmdline_user_args():
+			panel.board._inspect(item)
+			for i in 12:
+				await process_frame
+			RenderingServer.force_draw()
+			root.get_texture().get_image().save_png("res://docs/screenshots/item-stats.png")
 		if item in ["Mace", "Dagger"] and "--capture" in OS.get_cmdline_user_args():
 			await process_frame
 			await RenderingServer.frame_post_draw

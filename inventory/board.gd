@@ -163,19 +163,20 @@ func _inspect(item: String) -> void:
 		var stats: Dictionary = Gear.SHIELD_STATS[item]
 		var remaining := gear.durability[item]
 		_line("Armor while blocking   %d%%" % (stats.rating if remaining else 0))
-		_line("Durability   %d / %d" % [remaining, stats.durability])
 		if remaining:
 			_line("Pair with a sword, axe or mace")
 			_line("Hold right mouse to block")
 		else:
 			_line("Broken • Swap or remove to block", Color("ff9980"))
-	elif bit == Gear.ITEMS.SecondDagger:
-		_line("Equip a dagger first")
-		_line("Alternate hands on each attack")
-	elif bit & Gear.PRIMARY:
+	elif Gear.WEAPON_DAMAGE.has(bit):
+		var damage: Dictionary = Gear.WEAPON_DAMAGE[bit]
 		_line("Base damage   %d" % Blade.base_damage(bit))
+		_line("Piercing %d   ·   Slashing %d   ·   Blunt %d" % [damage.piercing, damage.slashing, damage.blunt], GOLD)
 		_line("Cooldown   %.2f s" % Melee.attack_cooldown(bit, rogue))
 		match bit:
+			Gear.ITEMS.SecondDagger:
+				_line("Equip a dagger first")
+				_line("Alternate hands on each attack")
 			Gear.ITEMS.Dagger:
 				_line("E for Trauma on exposed heads")
 			Gear.ITEMS.Mace:
@@ -191,6 +192,7 @@ func _inspect(item: String) -> void:
 	else:
 		_line("Armor        0")
 		_line("Cosmetic clothing")
+	_line("Durability   %d / %d" % [gear.durability[item], Gear.MAX_DURABILITY])
 	_line("Bag size     %d × %d   (%d cells)" % [cells.x, cells.y, cells.x * cells.y])
 	_separator()
 	if not Gear.locked(item, gear.worn):

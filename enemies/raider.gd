@@ -84,7 +84,7 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEM
 				take_damage(Blade.TRAUMA_DAMAGE, hit_velocity, 0.6)
 			else:
 				Reaction.flash(self, "HEAD HIT!")
-				take_damage(Blade.DAGGER_DAMAGE, hit_velocity, 0.6)
+				take_damage(Blade.base_damage(weapon), hit_velocity, 0.6)
 			return
 		if weapon == Gear.ITEMS.Mace and helmet_on and move == Blade.Move.OVERHEAD \
 				and token > 0 and token == window_id and not consumed:

@@ -70,16 +70,18 @@ func run() -> void:
 		check(Gear.footprint(item) == expected and gear.fits(item, gear.cells[item]), "Bad fit " + item)
 		var tile: Control = board.get_node(item)
 		check(tile.icon != null and tile.size == Vector2(expected) * board.CELL, "Missing tile " + item)
-	var damage := {"Sword": 10, "Mace": 12, "Dagger": 15}
-	var cooldowns := {"Sword": "0.70 s", "Mace": "0.96 s", "Dagger": "0.53 s"}
-	for item in cooldowns:
-		await mouse(board.get_node(item).get_global_rect().get_center())
+		check(gear.durability.get(item) == 100, "Starting durability for " + item)
+		await mouse(tile.get_global_rect().get_center())
 		check(board.details.visible, "Hover did not show stats for " + item)
 		var text := ""
 		for label in board.details.find_children("*", "Label", true, false):
 			text += label.text
-		check(text.contains("Base damage   %d" % damage[item]) and text.contains(cooldowns[item]) and text.contains("6 cells"),
-				"Wrong stats for " + item)
+		check(text.contains("Durability   100 / 100"), "Missing durability on " + item)
+		var bit: int = Gear.ITEMS[item]
+		if bit & (Gear.PRIMARY | Gear.ITEMS.SecondDagger):
+			check_weapon(item, text)
+		else:
+			check(not text.contains("Base damage"), "Unexpected damage on " + item)
 	await mouse(Vector2(815, 500))
 	check(not board.details.visible, "Stats did not close on exit")
 	var last_cell := Gear.GRID - Gear.footprint("Hat")
@@ -139,6 +141,42 @@ func run() -> void:
 	var repaired := Gear.new(Slots.active)
 	check(repaired.worn == Gear.ITEMS.Sword and repaired.cells.has("Mace") and repaired.cells.has("Dagger"),
 			"Conflicting weapon flags lost gear or equipped multiple weapons")
+	check_durability(path)
 	if not failed:
-		print("PASS: icons, hover stats, drag placement, bounds, equipment, drops and legacy saves")
+		print("PASS: icons, weapon damage, durability, drag placement, equipment, drops and legacy saves")
 	quit(1 if failed else 0)
+
+
+func check_weapon(item: String, text: String) -> void:
+	var stats: Dictionary = Gear.WEAPON_DAMAGE[Gear.ITEMS[item]]
+	var total := 0
+	for kind in ["piercing", "slashing", "blunt"]:
+		var points: int = stats[kind]
+		check(points >= 0 and text.contains("%s %d" % [kind.capitalize(), points]), item + " " + kind)
+		total += points
+	var expected := 10
+	if item in ["Dagger", "SecondDagger"]:
+		expected = 15
+		check(stats.piercing > stats.slashing and stats.slashing > 0 and stats.blunt == 0,
+				"Daggers should have mostly piercing damage and some slashing")
+	elif item == "Mace":
+		expected = 12
+	check(total == expected and text.contains("Base damage   %d" % total) and text.contains("6 cells"),
+			"Wrong damage or size for " + item)
+	var cooldowns := {"Sword": "0.70 s", "Mace": "0.96 s", "Dagger": "0.53 s", "SecondDagger": "0.53 s"}
+	if cooldowns.has(item):
+		check(text.contains(cooldowns[item]), "Wrong cooldown for " + item)
+
+
+func check_durability(path: String) -> void:
+	for values in [[60, 120, 100, 100], [30, 90, 50, 75], [0, 0, 0, 0]]:
+		var saved := {"RoundShield": values[0], "Shield": values[1]}
+		check(Slots.write_json(path, {"durability": saved}) == OK, "Legacy shield fixture")
+		var gear := Gear.new(Slots.active)
+		check(gear.durability.RoundShield == values[2] and gear.durability.Shield == values[3],
+				"Old shield wear did not convert to 100 points")
+		check(gear.durability.Sword == 100 and gear.durability.SteelPlate == 100, "Missing defaults")
+		gear.durability.Sword = 81
+		gear.durability.SteelPlate = 42
+		check(gear.toggle("Sword"), "Could not save durability")
+		check(Gear.new(Slots.active).durability == gear.durability, "Durability changed on reload")

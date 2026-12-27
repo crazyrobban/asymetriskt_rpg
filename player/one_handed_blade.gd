@@ -10,21 +10,16 @@ const READY := 0.92
 const GUARD := 0.13
 const TIP := 0.962
 const Gear := preload("res://inventory/gear.gd")
-const DAMAGE := 10
-const MACE_DAMAGE := 12
-const DAGGER_DAMAGE := 15
 const TRAUMA_DAMAGE := 5
 const HELM_DAMAGE := 5
 const EFFECTIVE_MASS := 1.55
 
 
 static func base_damage(weapon: int) -> int:
-	match weapon:
-		Gear.ITEMS.Mace:
-			return MACE_DAMAGE
-		Gear.ITEMS.Dagger:
-			return DAGGER_DAMAGE
-	return DAMAGE
+	if not Gear.WEAPON_DAMAGE.has(weapon):
+		return 0
+	var damage: Dictionary = Gear.WEAPON_DAMAGE[weapon]
+	return damage.piercing + damage.slashing + damage.blunt
 
 
 static func is_trauma(move: int) -> bool:

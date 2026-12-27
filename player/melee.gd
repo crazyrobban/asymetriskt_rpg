@@ -37,7 +37,7 @@ func _init(base_class: String, actor: Node3D) -> void:
 
 static func attack_cooldown(weapon: int, rogue: bool) -> float:
 	match weapon:
-		Gear.ITEMS.Dagger:
+		Gear.ITEMS.Dagger, Gear.ITEMS.SecondDagger:
 			return 0.53
 		Gear.ITEMS.Staff:
 			return 0.92

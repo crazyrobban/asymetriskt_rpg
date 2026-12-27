@@ -144,7 +144,7 @@ func _process(delta: float) -> void:
 			text = "Shield broken   ·   [I]   Change equipment"
 		elif player.is_blocking:
 			var stats: Dictionary = Gear.SHIELD_STATS[drawn_shield]
-			text = "Blocking   %d%%    ·    Shield   %d / %d" % [stats.rating, remaining, stats.durability]
+			text = "Blocking   %d%%    ·    Shield   %d / %d" % [stats.rating, remaining, Gear.MAX_DURABILITY]
 	$Prompt.text = text
 
 

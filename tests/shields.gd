@@ -29,7 +29,7 @@ func run() -> void:
 	var player: CharacterBody3D = panel.player
 	var gear: Gear = panel.gear
 	check(gear.worn == (G.Sword | G.Shield) and gear.cells.has("RoundShield"), "Legacy heater")
-	check(gear.durability == {"RoundShield": 60, "Shield": 120}, "Default durability")
+	check(gear.durability.RoundShield == 100 and gear.durability.Shield == 100, "Default durability")
 	for item in Gear.SHIELD_STATS:
 		var bit: int = G[item]
 		for partner in [G.Sword, G.Axe, G.Mace]:
@@ -38,7 +38,7 @@ func run() -> void:
 			check(not Gear.valid_loadout(invalid | bit), "Invalid off-hand pairing")
 		panel._toggle(item)
 		check(gear.worn == (G.Sword | bit) and player.model.human.off_weapon.visible, "Shield swap")
-		var maximum: int = Gear.SHIELD_STATS[item].durability
+		var maximum := Gear.MAX_DURABILITY
 		player.health = 100
 		player.take_damage(10)
 		check(player.health == 90 and gear.durability[item] == maximum, "Passive shield armor")
@@ -92,26 +92,26 @@ func run() -> void:
 		panel.close()
 		for i in 4:
 			await physics_frame
-	check(gear.durability.RoundShield == 59 and gear.durability.Shield == 119, "Swaps reset wear")
+	check(gear.durability.RoundShield == 99 and gear.durability.Shield == 99, "Swaps reset wear")
 	panel.board.get_node("Shield").drop_requested.emit()
 	var loaded := Gear.new(Slots.active)
-	check(loaded.ground.has("Shield") and loaded.durability.Shield == 119, "Drop lost wear")
-	check(gear.pickup("Shield", player.position) and gear.durability.Shield == 119, "Pickup repaired shield")
+	check(loaded.ground.has("Shield") and loaded.durability.Shield == 99, "Drop lost wear")
+	check(gear.pickup("Shield", player.position) and gear.durability.Shield == 99, "Pickup repaired shield")
 	panel._toggle("Shield")
 	# A raised shield mitigates what gets through the breastplate. Neither
 	# carrying the shield nor wearing armor should consume shield durability.
 	panel._toggle("SteelPlate")
 	player.health = 100
 	player.take_damage(100)
-	check(player.health == 40 and gear.durability.Shield == 119, "Only body armor applies at rest")
+	check(player.health == 40 and gear.durability.Shield == 99, "Only body armor applies at rest")
 	Input.action_press("block")
 	player.health = 100
 	player.take_damage(100)
-	check(player.health == 99 and gear.durability.Shield == 118, "Steel plate and heater shield")
+	check(player.health == 99 and gear.durability.Shield == 98, "Steel plate and heater shield")
 	panel._toggle("RoundShield")
 	player.health = 100
 	player.take_damage(100)
-	check(player.health == 94 and gear.durability.RoundShield == 58, "Steel plate and round shield")
+	check(player.health == 94 and gear.durability.RoundShield == 98, "Steel plate and round shield")
 	Input.action_release("block")
 	panel._toggle("Shield")
 	panel._toggle("SteelPlate")
@@ -119,7 +119,7 @@ func run() -> void:
 	player.position = raider.position + Vector3(0, 0, 1.3)
 	Input.action_press("block")
 	var outcome: String = await raider.strike
-	check(outcome == "Blocked" and gear.durability.Shield == 117, "Metal guard on a real strike")
+	check(outcome == "Blocked" and gear.durability.Shield == 97, "Metal guard on a real strike")
 	panel._toggle("RoundShield")
 	gear.durability.RoundShield = 1
 	outcome = await raider.strike
@@ -136,7 +136,7 @@ func run() -> void:
 	player.take_damage(10)
 	Input.action_release("block")
 	check(player.health == hp - 5, "Removing a broken shield should restore ordinary guard")
-	check(Slots.create(1, "Owl", "Mage") == OK and Gear.new(Slots.active).durability.RoundShield == 60,
+	check(Slots.create(1, "Owl", "Mage") == OK and Gear.new(Slots.active).durability.RoundShield == 100,
 			"Durability leaked across slots")
 	if not failed:
 		print("PASS: shield ratings, wear, breakage, real hits, swap, save, drop, pickup and slot isolation")
