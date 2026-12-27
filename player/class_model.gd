@@ -119,7 +119,7 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 				DodgePose.flash(self)
 	_blink_stage = stage
 	Mounts.prepare(human, _guard, attack_progress, move, striking_left)
-	if armed and (gait > 0.0 or crouch > 0.0):
+	if human.weapon_id and human.stow < 1.0 and (gait > 0.0 or crouch > 0.0):
 		var carry := (1.0 - Arc.weight(attack_progress)) * (1.0 - human.stow)
 		Mounts.travel(human, swing * carry * (1.0 - _guard), crouch * carry)
 	_breath_phase = fmod(_breath_phase + TAU * delta / 3.6, TAU)

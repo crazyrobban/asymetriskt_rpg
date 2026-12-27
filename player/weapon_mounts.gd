@@ -81,6 +81,45 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 				var clear := Grip.frame(Vector3(-0.55, 1.09, 0.16), Vector3(-0.28, 1.0, 0.15))
 				human.left_target = staff.interpolate_with(clear, power)
 
+	if human.stow > 0.0:
+		if human.weapon_id == Gear.ITEMS.Staff:
+			_raise_staff(human)
+		elif human.off_id & (Gear.SHIELDS | Gear.ITEMS.Staff):
+			_swing_left(human)
+
+
+static func _swing_left(human) -> void:
+	# Open the guard around the shoulder. The inner rim must pass the
+	# elbow before the shield can turn its face towards the back.
+	var side := Transform3D(Basis.IDENTITY, Vector3(-0.585, 1.28, 0.16))
+	if human.off_id & Gear.SHIELDS:
+		side.basis = Basis(Vector3.UP, 1.89)
+	var sweep := smoothstep(0.035, 0.46, human.stow)
+	human.left_target = human.left_target.interpolate_with(side, sweep)
+	human.left_target.origin.x -= 0.095 * sin(PI * sweep)
+	# Peel the forearm forward before the inside of the shield reaches
+	# the upper back. Holding it past release would trap the elbow.
+	var release := smoothstep(0.49, 0.715, human.stow)
+	human.left_target.origin += Vector3(0.12, -0.22, -0.31) * release
+
+
+static func _raise_staff(human) -> void:
+	if human.stow <= 0.10:
+		return
+	# Start at the two original grip positions. Release the lower hand
+	# and bring the long staff upright outside the right shoulder.
+	var grip: Transform3D = human.main_target
+	var offset: Vector3 = grip.basis.y * 0.5 * human.spacing / human.scale
+	human.spacing = 0.0
+	var free := Grip.frame(Vector3(-0.34, 1.04, -0.24), Vector3.FORWARD)
+	var side := Grip.frame(Vector3(0.59, 1.14, 0.15), Vector3.UP)
+	var lift := smoothstep(0.10, 0.46, human.stow)
+	human.left_target = grip.translated(-offset).interpolate_with(free, lift)
+	human.main_target = grip.translated(offset).interpolate_with(side, lift)
+	human.main_target.origin += Vector3(0.12, 0.08, -0.055) * sin(PI * lift)
+	human.main_target.origin += Vector3(-0.14, 0.08, 0.20) * smoothstep(0.46, 0.66, human.stow)
+	human.grip_slide = lerpf(0.43, 0.095, lift)
+
 
 static func _sheathe_heavy(human) -> void:
 	# Release the off hand. Lift the sword over the shoulder or take the axe around the side.

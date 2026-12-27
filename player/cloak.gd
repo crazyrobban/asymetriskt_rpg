@@ -31,7 +31,6 @@ var _fabric := ShaderMaterial.new()
 var _time := 0.0
 var _gravity := Vector3.DOWN * 9.81
 var _backed := false
-var _paired := false
 var _roll := 0.0
 var _floor := Plane(Vector3.UP, 0.04)
 var _sling: Sling
@@ -66,7 +65,6 @@ func tailor(family: int, gear: int) -> void:
 	if _sling:
 		_sling.hide()
 	_contact.hip_gear(Vector3.ZERO, Vector3.ZERO, 0.0)
-	_paired = bool(Gear.off_hand(gear) & (Gear.SHIELDS | Gear.ITEMS.Staff))
 	_backed = bool(gear & (Gear.HEAVY | Gear.ITEMS.Staff | Gear.SHIELDS))
 	_contact.shield = bool(gear & Gear.SHIELDS)
 	if not _backed:
@@ -82,7 +80,14 @@ func tailor(family: int, gear: int) -> void:
 	_fabric.set_shader_parameter("points", points)
 
 
-func sling(mount: Transform3D, id: int, paired: bool) -> void:
+func sling(mount: Transform3D, id: int, paired: bool, stow: float) -> void:
+	# Catch the moving grip as it rounds the shoulder. Keep the straps
+	# attached through the handoff, including a draw reversed mid-swing.
+	var catch := 0.57 if id == Gear.ITEMS.Greatsword else 0.505
+	if stow < catch:
+		if _sling:
+			_sling.hide()
+		return
 	if not _sling:
 		_sling = Sling.new()
 		add_child(_sling)
@@ -177,8 +182,6 @@ func advance(delta: float, speed: float, floor_y: float, stow := 0.0,
 	var axis := floor_axis / frame.basis.get_scale()
 	_floor = Plane(axis.normalized(), floor_y / axis.length())
 	_gravity = frame.basis.orthonormalized().transposed() * Vector3.DOWN * 9.81
-	if _sling and stow < (0.81 if _paired else 0.64):
-		_sling.hide()
 	_contact.tension = smoothstep(0.16, 0.6, stow) if _backed else 0.0
 	# Don't inject a correction, respawn or frame stall as a huge impulse.
 	if delta <= 0.0 or delta > 0.1 or frame.origin.distance_to(_last_frame.origin) > 1.5:

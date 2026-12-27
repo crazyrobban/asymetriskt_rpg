@@ -398,44 +398,11 @@ func _hold(left: bool, target: Transform3D) -> Transform3D:
 func fit_weapon(crouch := 0.0) -> void:
 	if not weapon.visible:
 		return
-	if cloak and weapon_id & (Gear.HEAVY | Gear.ITEMS.Staff) and stow > 0.0:
-		carrier.fit_over_cloak(cloak, crouch)
-		if stow >= 0.64:
-			cloak.sling(carrier.global_transform, weapon_id, false)
-	var hold := _hold(false, main_target).translated_local(Vector3.UP * grip_slide)
 	if off_weapon:
 		var second := _hold(true, left_target)
-		var back := skeleton.global_transform.orthonormalized()
-		var socket := Vector3(0.0, 1.18, 0.245)
-		back.origin = skeleton.to_global(socket)
-		if cloak and stow > 0.0 and off_id != Gear.ITEMS.SecondDagger:
-			var shield := bool(off_id & Gear.SHIELDS)
-			back = cloak.back_mount(socket, 0.0 if shield else -0.52, off_id, 0.063 if shield else 0.085)
-		match off_id:
-			Gear.ITEMS.Shield, Gear.ITEMS.RoundShield:
-				back = back.rotated_local(Vector3.UP, PI)
-			Gear.ITEMS.Staff:
-				if not cloak or stow <= 0.0:
-					back = back.rotated_local(Vector3.BACK, -0.52)
-			Gear.ITEMS.SecondDagger:
-				back.origin = skeleton.to_global(Vector3(0.25, 1.03, -0.13))
-				back = back.rotated_local(Vector3.RIGHT, 2.25)
-		if cloak and stow >= 0.81 and off_id != Gear.ITEMS.SecondDagger:
-			cloak.sling(back, off_id, true)
-		off_weapon.global_transform = second.interpolate_with(back, smoothstep(0.08, 0.81, stow))
-	var socket := carrier.global_transform
-	if cloak and weapon_id == Gear.ITEMS.Greataxe:
-		carrier.visible = stow >= 0.64
-		weapon.global_transform = carrier.stow_axe(hold, stow)
-		return
-	if weapon_id == Gear.ITEMS.Greatsword:
-		carrier.visible = stow >= 0.60
-		weapon.global_transform = hold.interpolate_with(socket, smoothstep(0.55, 0.60, stow))
-		return
-	carrier.visible = not (weapon_id & (Gear.HEAVY | Gear.ITEMS.Staff)) or stow > 0.5
-	# Turn the point toward the scabbard before transferring the grip to the belt.
-	weapon.global_transform = Transform3D(hold.basis.slerp(socket.basis, smoothstep(0.26, 0.60, stow)),
-			hold.origin.lerp(socket.origin, smoothstep(0.50, 0.64, stow)))
+		off_weapon.global_transform = carrier.secondary(second, off_id, stow, cloak)
+	var hold := _hold(false, main_target).translated_local(Vector3.UP * grip_slide)
+	weapon.global_transform = carrier.primary(hold, stow, cloak, crouch)
 
 
 func plant_feet(weight: float, stance: float, guard: float) -> float:

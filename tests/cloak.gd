@@ -37,6 +37,7 @@ func run() -> void:
 	check_contact()
 	check_rate()
 	check_roll()
+	check_handoff()
 	for gear in [G.Sword | G.Shield, G.Sword | G.RoundShield, G.Staff, G.Sword | G.Staff]:
 		check_mount(gear)
 	if not failed:
@@ -209,6 +210,44 @@ func check_rate() -> void:
 					var index := 2 * second + int(i == rate - 1)
 					check(hem.distance_to(reference[index]) < 0.02, "Hem drift at %d Hz" % rate)
 		actor.free()
+
+
+func check_handoff() -> void:
+	# Inspect the whole path between mounts. Straight interpolation
+	# cuts through the cloak and the inner edge of the arm mid-transfer.
+	var actor := Model.new("Rogue", {"height": 160, "fat": 0, "fit": 0})
+	root.add_child(actor)
+	var human := actor.human
+	for gear: int in [G.Sword | G.Shield, G.Axe | G.RoundShield, G.Sword | G.Staff, G.Staff]:
+		human.wear(G.SteelPlate | G.Cape | gear)
+		var shield := bool(gear & Gear.SHIELDS)
+		var item := human.off_weapon if human.off_weapon else human.weapon
+		var rig := human.skeleton
+		var elbow := rig.get_bone_parent(rig.find_bone("LeftHand"))
+		for tick in 96:
+			# Reverse once before reaching the mount, then finish a cycle.
+			human.sheathed = (tick >= 12 and tick < 30) or (tick >= 39 and tick < 67)
+			actor.animate_motion(1.4, STEP, false, true)
+			var to_item := item.global_transform.affine_inverse() * rig.global_transform
+			if shield:
+				var joint := to_item * rig.get_bone_global_pose(elbow).origin
+				check(joint.z > 0.045 or absf(joint.x) > 0.34, "Shield trapped the elbow")
+			else:
+				check(item.to_global(Vector3.DOWN * 0.812).y > 0.0, "Staff through floor")
+				if not human.off_weapon and human.carrier.visible:
+					check(item.global_transform.is_equal_approx(human.carrier.global_transform), "Floating staff fitting")
+			for point in human.cloak.points:
+				var p := to_item * point
+				if shield:
+					check(absf(p.x) > 0.31 or absf(p.y) > 0.42 or p.z > 0.043 or p.z < -0.19,
+							"Shield crossed the cloak in transit")
+				elif p.y > -0.82 and p.y < 1.17:
+					var width := 0.14 if p.y > 0.84 else 0.05
+					check(Vector2(p.x, p.z).length() > width, "Staff crossed the cloak in transit")
+			if failed:
+				break
+		check(not human.cloak.get_node("BackSling").visible, "Sling remained after reversing draw")
+	actor.free()
 
 
 func check_mount(gear: int) -> void:

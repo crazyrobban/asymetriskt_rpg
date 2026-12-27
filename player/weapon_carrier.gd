@@ -5,6 +5,7 @@ const Cloak := preload("res://player/cloak.gd")
 const Gear := preload("res://inventory/gear.gd")
 const LEATHER := Color("47291f")
 const BRASS := Color("d5a252")
+const BUCKLE := 0.81
 
 
 var _back := false
@@ -45,18 +46,75 @@ func _init(id: int) -> void:
 		_band(length - 0.054, length + 0.006, 0.027, 0.017, BRASS, 0.54)
 
 
-func fit_over_cloak(cloak: Cloak, crouch: float) -> void:
-	# Carry the long blade more diagonally as the hips lower.
-	var angle := _angle - 0.22 * crouch if _greatsword else _angle
-	global_transform = cloak.back_mount(_socket, angle, _item)
+func primary(hold: Transform3D, stow: float, cloak: Cloak, crouch: float) -> Transform3D:
+	if _back and cloak and stow > 0.0:
+		# Carry the long blade more diagonally as the hips lower.
+		var angle := _angle - 0.22 * crouch if _greatsword else _angle
+		global_transform = cloak.back_mount(_socket, angle, _item)
+	var socket := global_transform
+	var pose: Transform3D
+	if _item == Gear.ITEMS.Staff:
+		visible = stow >= BUCKLE
+		pose = _swing_to_back(hold, socket, stow, false)
+	elif _greatsword:
+		visible = stow >= 0.60
+		pose = hold.interpolate_with(socket, smoothstep(0.55, 0.60, stow))
+	elif _back and cloak:
+		visible = stow >= 0.78
+		pose = _stow_axe(hold, stow)
+	else:
+		# Turn the point towards the scabbard before sliding it home.
+		visible = not _back or stow >= 0.64
+		pose = Transform3D(hold.basis.slerp(socket.basis, smoothstep(0.26, 0.60, stow)),
+				hold.origin.lerp(socket.origin, smoothstep(0.50, 0.64, stow)))
+	if cloak and _back:
+		cloak.sling(pose, _item, false, stow)
+	return pose
 
 
-func stow_axe(hold: Transform3D, stow: float) -> Transform3D:
+func secondary(hold: Transform3D, id: int, stow: float, cloak: Cloak) -> Transform3D:
+	var body := get_parent_node_3d()
+	var mount := body.global_transform.orthonormalized()
+	if id == Gear.ITEMS.SecondDagger:
+		mount.origin = body.to_global(Vector3(0.25, 1.03, -0.13))
+		mount = mount.rotated_local(Vector3.RIGHT, 2.25)
+		return hold.interpolate_with(mount, smoothstep(0.08, BUCKLE, stow))
+	var socket := Vector3(0.0, 1.18, 0.245)
+	var shield := bool(id & Gear.SHIELDS)
+	var angle := 0.0 if shield else -0.52
+	if cloak and stow > 0.0:
+		mount = cloak.back_mount(socket, angle, id, 0.063 if shield else 0.085)
+	else:
+		mount.origin = body.to_global(socket)
+		mount = mount.rotated_local(Vector3.BACK, angle)
+	if shield:
+		mount = mount.rotated_local(Vector3.UP, PI)
+	var pose := _swing_to_back(hold, mount, stow, true)
+	if cloak:
+		cloak.sling(pose, id, true, stow)
+	return pose
+
+
+func _stow_axe(hold: Transform3D, stow: float) -> Transform3D:
 	# Swing around the right edge, then slide along the outside of the cloth.
 	var side := global_transform.rotated_local(Vector3.BACK, -_angle)
 	side.origin += side.basis.x * 0.75
-	var sweep := hold.interpolate_with(side, smoothstep(0.44, 0.51, stow))
-	return sweep.interpolate_with(global_transform, smoothstep(0.51, 0.64, stow))
+	var sweep := hold.interpolate_with(side, smoothstep(0.365, 0.53, stow))
+	return sweep.interpolate_with(global_transform, smoothstep(0.53, 0.78, stow))
+
+
+func _swing_to_back(hold: Transform3D, mount: Transform3D, stow: float, left: bool) -> Transform3D:
+	# Press the equipment into the sling from the side. The arc stays
+	# outside the cloak, even when the spine is pitched for a sprint.
+	if stow <= 0.37:
+		return hold
+	if stow >= BUCKLE:
+		return mount
+	var along := smoothstep(0.37, BUCKLE, stow)
+	var sweep := hold.interpolate_with(mount, along)
+	var arc := Vector3(-0.19 if left else 0.19, 0.105, 0.255 if left else 0.185) * sin(PI * along)
+	sweep.origin += get_parent_node_3d().global_basis.orthonormalized() * arc
+	return sweep
 
 
 func fit(look: Dictionary, cloak: Cloak = null, robe := false) -> void:
