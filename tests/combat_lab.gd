@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Melee := preload("res://player/melee.gd")
+const Style := preload("res://tools/combat_lab/loaded_swing.gd").Style
 const Timing := Melee.Timing
 const G := Melee.Gear.ITEMS
 const Move := Melee.Blade.Move
@@ -76,15 +77,15 @@ func check_styles(lab) -> void:
 	var panel = lab.hud
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
-	check(panel.compact.button_pressed and lab._offset.compact, "Compact must be the default")
+	check(panel.style == Style.ROTATIONAL and lab._offset.style == Style.ROTATIONAL, "Rotational default")
 	lab.playing = true
 	while lab.tick < 58:
 		await physics_frame
 	lab.playing = false
 	var raised: Transform3D = human.weapon.global_transform
-	panel.select_style(false)
+	panel.select_style(Style.EXTENDED)
 	await physics_frame
-	check(lab.tick == 58 and not lab.playing and not lab._offset.compact, "Paused comparison lost its frame")
+	check(lab.tick == 58 and not lab.playing and lab._offset.style == Style.EXTENDED, "Paused comparison lost its frame")
 	check(raised.is_equal_approx(human.weapon.global_transform), "Styles diverged during the backswing")
 	lab.playing = true
 	while lab.tick < 76:
@@ -94,7 +95,7 @@ func check_styles(lab) -> void:
 	lab.playing = false
 	var extended: Vector3 = human.weapon.to_global(Vector3.UP * 1.10)
 	var hit: int = lab.contact_tick
-	panel.select_style(true)
+	panel.select_style(Style.COMPACT)
 	await physics_frame
 	var compact: Vector3 = human.weapon.to_global(Vector3.UP * 1.10)
 	check(lab.tick == 76 and lab.contact_tick == hit and hit == 65 and lab.target.health == 90,
@@ -105,6 +106,27 @@ func check_styles(lab) -> void:
 	var upper := elbow - bone_position(rig, "LeftArm")
 	var lower := bone_position(rig, "LeftHand") - elbow
 	check(upper.angle_to(lower) > deg_to_rad(25), "Compact support arm locked out")
+	var compact_chest: Basis = human.get_node("Hips").basis * lab.model.torso.basis
+	panel.select_style(Style.ROTATIONAL)
+	await physics_frame
+	var rotated: Vector3 = human.weapon.to_global(Vector3.UP * 1.10)
+	for side in ["Left", "Right"]:
+		var hand := rig.get_bone_global_pose(rig.find_bone(side + "Hand"))
+		var palm := rig.to_global(hand * human.grip_offset(-1.0 if side == "Left" else 1.0))
+		var slide: float = human.grip_slide + (human.spacing if side == "Left" else 0.0)
+		check(palm.distance_to(human.weapon.to_global(Vector3.DOWN * slide)) < 0.006, "Lost " + side + " grip")
+	var chest: Basis = human.get_node("Hips").basis * lab.model.torso.basis
+	check(lab.tick == 76 and lab.contact_tick == hit and lab.target.health == 90, "Rotational comparison drift")
+	check(chest.get_euler().x > compact_chest.get_euler().x + 0.35 and
+			chest.get_euler().y > compact_chest.get_euler().y + 0.22, "Expected less lean and more turn")
+	check(rotated.x < compact.x - 0.5 and rotated.z > compact.z + 0.45 and
+			rotated.length() < compact.length() - 0.10, "Expected a closer finish outside the left leg")
+	check(rotated.y < 0.50 and bone_position(rig, "LeftArm").z - bone_position(rig, "RightArm").z > 0.40,
+			"Missing low blade or right shoulder lead")
+	for i in range(64, 67):
+		var cut: Vector3 = lab._points[i] - lab._points[i - 1]
+		check(-cut.y > absf(cut.x) * 2.0, "Rotational swing lost the vertical cut at impact")
+	panel.select_style(Style.COMPACT)
 	panel.reset()
 
 
@@ -246,6 +268,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: compact and extended comparison, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: all three overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

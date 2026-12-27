@@ -4,6 +4,7 @@ signal restart
 signal toggle
 signal step
 
+const Style := preload("res://tools/combat_lab/loaded_swing.gd").Style
 const Timing := preload("res://player/attack_timing.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 # The offset version adds a slow pull to the shared six-phase profile.
@@ -26,8 +27,8 @@ var trace: CheckBox
 var loop: CheckBox
 var offset_swing: CheckBox
 var bottom_hold: HSlider
-var compact: Button
-var extended: Button
+var style := Style.ROTATIONAL
+var _styles: Array[Button] = []
 var _timings: Array[HSlider] = []
 var _buttons: Array[Button] = []
 var _presets := {}
@@ -49,13 +50,16 @@ func _ready() -> void:
 	offset_swing = _check(title, "Offset swing")
 	offset_swing.toggled.connect(_toggle_offset.unbind(1))
 	var styles := _row(side)
-	compact = _button(styles, "1   Compact", select_style.bind(true))
-	extended = _button(styles, "2   Extended", select_style.bind(false))
+	styles.add_theme_constant_override("separation", 4)
 	var group := ButtonGroup.new()
-	for button in [compact, extended]:
+	for index in Style.values():
+		var title_text := "%d %s" % [index + 1, Style.keys()[index].capitalize()]
+		var button := _button(styles, title_text, select_style.bind(index))
+		button.add_theme_font_size_override("font_size", 14)
 		button.toggle_mode = true
 		button.button_group = group
-	compact.button_pressed = true
+		_styles.append(button)
+	_styles[style].button_pressed = true
 	_heading(side, "ATTACK TIMING    ·    ms")
 	for i in Timing.PHASES.size():
 		var slider := _slider(side, Timing.PHASES[i], 40, 800, 5, LAB_OVERHEAD[i])
@@ -120,16 +124,16 @@ func hold_ms() -> int:
 	return int(bottom_hold.value) if move == Blade.Move.OVERHEAD and offset_swing.button_pressed else 0
 
 
-func select_style(use_compact: bool) -> void:
+func select_style(index: Style) -> void:
 	if not offset_swing.button_pressed or move != Blade.Move.OVERHEAD:
 		return
-	var button := compact if use_compact else extended
-	button.button_pressed = true
+	style = index
+	_styles[style].button_pressed = true
 
 
 func _toggle_offset() -> void:
 	var show_offset := offset_swing.button_pressed and move == Blade.Move.OVERHEAD
-	compact.get_parent().visible = show_offset
+	_styles[0].get_parent().visible = show_offset
 	bottom_hold.get_parent().visible = show_offset
 	_bar.queue_redraw()
 	restart.emit()

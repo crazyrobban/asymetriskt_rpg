@@ -4,7 +4,8 @@ const Footwork := preload("res://player/footwork.gd")
 # At this pose the axe is gathered low on the left, before the solo recovery.
 const LOW_LEFT := 0.58
 const LOW_POSE := 0.17
-var compact := false
+enum Style { COMPACT, EXTENDED, ROTATIONAL }
+var style := Style.EXTENDED
 var start_ms := 0.0
 var duration_ms := 0
 var pull := 0.0
@@ -70,8 +71,10 @@ func apply(model, pose: float) -> Vector3:
 	var gather := smoothstep(0.48, LOW_LEFT, pose) * (1.0 - smoothstep(0.62, 0.76, pose))
 	model.human.spacing += 0.085 * gather
 	model.human.grip_slide -= 0.085 * gather
-	if compact and pose > 0.335:
+	if style != Style.EXTENDED and pose > 0.335:
 		_compact_cut(model, pose)
+	if style == Style.ROTATIONAL and pose > 0.365:
+		_rotational_finish(model, pose)
 	return step
 
 
@@ -92,6 +95,32 @@ func _compact_cut(model, pose: float) -> void:
 	human.main_target = grip
 	model.torso.rotation += Vector3(-0.075, 0.038, -0.025) * drive
 	model.head.rotation -= Vector3(-0.05, 0.026, 0.0) * drive
+
+
+func _rotational_finish(model, pose: float) -> void:
+	# Plant and turn the hips first. Let the axe descend through the target
+	# before sweeping out to the left on the weight of the follow-through.
+	var pivot := smoothstep(0.365, 0.48, pose) * (1.0 - smoothstep(LOW_LEFT, 0.76, pose))
+	var turn := smoothstep(0.38, 0.472, pose) * (1.0 - smoothstep(LOW_LEFT, 0.75, pose))
+	var sweep := smoothstep(0.415, 0.531, pose) * (1.0 - smoothstep(0.566, 0.684, pose))
+	var human = model.human
+	var hips: Node3D = human.get_node("Hips")
+	hips.rotation.y += 0.22 * pivot
+	model.torso.rotation += Vector3(0.65, 0.095, 0.10) * turn
+	model.head.rotation -= Vector3(0.47, 0.22, 0.065) * turn
+	# Guide the butt past the ribs before drawing the hands back on the left.
+	var tuck := smoothstep(0.381, 0.49, pose) * (1.0 - smoothstep(0.58, 0.755, pose))
+	var clear := smoothstep(0.383, 0.411, pose) * (1.0 - smoothstep(0.416, 0.455, pose))
+	human.grip_slide += 0.17 * tuck - 0.14 * sweep + 0.031 * clear
+	human.spacing -= 0.076 * tuck
+	var grip: Transform3D = human.main_target
+	grip.origin.x -= 0.514 * tuck
+	grip.origin.y += 0.18 * tuck + 0.186 * sweep - 0.026 * clear
+	grip.origin.z += 0.526 * sweep - 0.143 * tuck - 0.024 * clear
+	var yaw := 0.59 * sweep - 0.435 * tuck
+	var tilt := -0.108 * tuck - 0.199 * sweep
+	grip.basis = Basis(Vector3.UP, yaw) * grip.basis * Basis(Vector3.BACK, tilt)
+	human.main_target = grip
 
 
 func _backswing(model, pose: float, step: Vector3) -> Vector3:

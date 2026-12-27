@@ -21,9 +21,9 @@ var contact_tick := -1
 var _hold := 0.0
 var _credit := 0.0
 var _step_requested := false
-var _yaw := 1.52
-var _pitch := 0.16
-var _zoom := 8.2
+var _yaw := -1.85
+var _pitch := 0.19
+var _zoom := 8.6
 var _trail := ImmediateMesh.new()
 var _points := PackedVector3Array()
 var _trail_node := MeshInstance3D.new()
@@ -32,7 +32,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe comparison"
+	get_window().title = "Combat Lab | Greataxe rotational finish"
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
 	target.set_physics_process(false)
@@ -64,7 +64,7 @@ func restart() -> void:
 	target.model.animate_motion(0, 0, false, false)
 	model.overhead = _offset if hud.offset_swing.button_pressed else _standard
 	attack.start(G.Greataxe, hud.move, false, hud.times())
-	_offset.compact = hud.compact.button_pressed
+	_offset.style = hud.style
 	_offset.configure(attack.timing, hud.hold_ms())
 	model.animate_motion(0, 0, false, false, 0.0, false, hud.move)
 	_points.clear()
@@ -100,7 +100,7 @@ func step() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _offset.compact != hud.compact.button_pressed:
+	if _offset.style != hud.style:
 		_compare_style()
 	if _step_requested:
 		_step_requested = false
@@ -210,7 +210,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_SPACE: toggle()
 			KEY_RIGHT: step()
 			KEY_R: restart()
-			KEY_1, KEY_2: hud.select_style(event.keycode == KEY_1)
+			KEY_1: hud.select_style(LoadedSwing.Style.COMPACT)
+			KEY_2: hud.select_style(LoadedSwing.Style.EXTENDED)
+			KEY_3: hud.select_style(LoadedSwing.Style.ROTATIONAL)
 			KEY_A, KEY_D, KEY_W, KEY_S:
 				hud.select_move([KEY_A, KEY_D, KEY_W, KEY_S].find(event.keycode))
 				playing = true
