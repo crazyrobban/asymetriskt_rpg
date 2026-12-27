@@ -212,11 +212,89 @@ func study_pose(rig: Skeleton3D) -> Array[Transform3D]:
 	return bones
 
 
+func check_end_grip(lab) -> void:
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var panel = lab.hud
+	check(panel.style == Style.END_GRIP and is_equal_approx(panel.distance.value, 2.0),
+			"Expected end grip at two metres on launch")
+	check(panel.times() == panel.LAB_END_GRIP, "Missing extended recovery")
+	var previous := Vector3.ZERO
+	var plane := Plane()
+	var last_spacing := 0.50
+	var last_tick := -1
+	var speed := INF
+	var contact := Transform3D.IDENTITY
+	while lab.playing:
+		await physics_frame
+		if lab.tick == last_tick:
+			continue
+		last_tick = lab.tick
+		var weapon: Transform3D = human.weapon.global_transform
+		var edge := weapon * Vector3(0.317, 0.91, 0)
+		for point in [Vector3(0, 1.216, 0), Vector3(0.268, 1.094, 0), Vector3(-0.268, 1.094, 0)]:
+			check((weapon * point).y > 0.02, "Long axe clipped the floor")
+		# The mesh ends at -0.577 m. Both hands move 50 cm toward that end.
+		for side in ["Left", "Right"]:
+			var hand := rig.get_bone_global_pose(rig.find_bone(side + "Hand"))
+			var palm := rig.to_global(hand * human.grip_offset(-1.0 if side == "Left" else 1.0))
+			var along: float = -0.50 if side == "Left" else human.spacing - 0.50
+			check(palm.distance_to(weapon * (Vector3.UP * along)) < 0.002, "Lost end grip")
+		if lab.tick <= 52 or lab.tick >= 110:
+			check(is_equal_approx(human.spacing, 0.50), "Narrow end-grip guard")
+		elif lab.tick < 63:
+			check(human.spacing < last_spacing and last_spacing - human.spacing < 0.02, "Uneven slide")
+		elif lab.tick <= 80:
+			check(is_equal_approx(human.spacing, 0.41), "Hands moved during braking")
+		last_spacing = human.spacing
+		if lab.tick == 63:
+			plane = Plane(weapon.basis.z, edge)
+		if lab.tick >= 63 and lab.tick <= 79:
+			check(plane.normal.is_equal_approx(weapon.basis.z) and absf(plane.distance_to(edge)) < 0.001,
+					"End grip left the cutting plane")
+		if lab.tick == 68:
+			contact = weapon
+		if lab.tick >= 70 and lab.tick <= 79:
+			var delta := previous - edge
+			check(delta.y > delta.x and delta.x > 0 and delta.length() < speed, "Lost diagonal braking")
+			speed = delta.length()
+		if lab.tick == 79:
+			check(edge.x < -1.0 and edge.y < 0.12 and speed < 0.04, "Missing low end-grip finish")
+		previous = edge
+	check(lab.contact_tick == 68 and lab.target.health == 90, "Expected one end-grip contact")
+	check(lab.tick == 122, "End grip returned to guard too soon")
+	panel.distance.value = 2.65
+	lab.playing = true
+	while lab.playing:
+		await physics_frame
+	check(lab.contact_tick == -1 and lab.target.health == 100, "End grip reached too far")
+	panel.distance.value = 2.0
+	lab.playing = true
+	while lab.tick < 68:
+		await physics_frame
+	lab.playing = false
+	panel.select_style(Style.SLASH)
+	await physics_frame
+	check(lab.tick == 68 and not human.weapon.global_transform.is_equal_approx(contact), "Missing short grip")
+	panel.select_style(Style.END_GRIP)
+	await physics_frame
+	check(lab.tick == 68 and human.weapon.global_transform.is_equal_approx(contact), "End-grip replay drift")
+	panel._timings[5].value = 680
+	panel.save_timings()
+	panel.reset()
+	panel.load_timings()
+	check(panel.times()[5] == 680, "Lost saved end-grip recovery")
+	panel.select_style(Style.SLASH)
+	check(panel.times() == panel.LAB_OVERHEAD, "End grip changed original slash timings")
+	panel.distance.value = 1.5
+	lab.playing = true
+
+
 func check_braced_slash(lab) -> void:
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
 	check(lab.hud.style == Style.SLASH and is_equal_approx(lab.hud.distance.value, 1.5),
-			"Expected short-range slash on launch")
+			"Expected short-range slash for comparison")
 	var brace := Vector2.ZERO
 	var lock := Transform3D.IDENTITY
 	var previous := Vector3.ZERO
@@ -489,6 +567,7 @@ func run() -> void:
 	var panel = lab.hud
 	panel.save_path = saves.get_current_dir().path_join("preview.cfg")
 	panel.loop.button_pressed = false
+	await check_end_grip(lab)
 	check(panel.offset_swing.button_pressed and lab.attack.timing.total_ms == 1600, "Offset lab default")
 	await check_braced_slash(lab)
 	panel.select_style(Style.AXE)
@@ -632,6 +711,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

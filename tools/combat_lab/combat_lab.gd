@@ -37,7 +37,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Braced greataxe slash"
+	get_window().title = "Combat Lab | Greataxe grip comparison"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -79,7 +79,7 @@ func restart() -> void:
 	attack.start(G.Greataxe, hud.move, false, hud.times())
 	_offset.style = hud.style
 	_study = model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD \
-			and hud.style in [LoadedSwing.Style.BODY, LoadedSwing.Style.AXE, LoadedSwing.Style.SLASH]
+			and hud.style in [LoadedSwing.Style.BODY, LoadedSwing.Style.AXE, LoadedSwing.Style.SLASH, LoadedSwing.Style.END_GRIP]
 	model.human.fixed_grip_roll = Vector2.ZERO
 	_body_only = _study and hud.style == LoadedSwing.Style.BODY
 	model.human.weapon.visible = not _body_only
@@ -113,6 +113,8 @@ func _compare_style(keep_frame := false) -> void:
 	var frame := tick if keep_frame or not playing else 0
 	restart()
 	for i in frame:
+		if attack.progress >= 1.0:
+			break
 		_hold = 0.0
 		_advance(false)
 	if frame and not _body_only:
@@ -274,6 +276,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_4: hud.select_style(LoadedSwing.Style.BODY)
 			KEY_5: hud.select_style(LoadedSwing.Style.AXE)
 			KEY_6: hud.select_style(LoadedSwing.Style.SLASH)
+			KEY_7: hud.select_style(LoadedSwing.Style.END_GRIP)
 			KEY_A, KEY_D, KEY_W, KEY_S:
 				hud.select_move([KEY_A, KEY_D, KEY_W, KEY_S].find(event.keycode))
 				playing = true

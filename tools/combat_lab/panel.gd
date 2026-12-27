@@ -10,6 +10,7 @@ const Blade := preload("res://player/one_handed_blade.gd")
 # The offset version adds a slow pull to the shared six-phase profile.
 const DEFAULT_HOLD := 200
 const LAB_OVERHEAD := [180, 400, 195, 215, 145, 465]
+const LAB_END_GRIP := [180, 400, 195, 215, 210, 620]
 const GOLD := Color("efbd79")
 const MINT := Color("73e4c9")
 const MUTED := Color("abbcc7")
@@ -28,7 +29,7 @@ var front: CheckBox
 var loop: CheckBox
 var offset_swing: CheckBox
 var bottom_hold: HSlider
-var style := Style.SLASH
+var style := Style.END_GRIP
 var _impact: VBoxContainer
 var _study: VBoxContainer
 var _angles: Label
@@ -55,29 +56,29 @@ func _ready() -> void:
 	offset_swing = _check(title, "Offset swing")
 	offset_swing.toggled.connect(_toggle_offset.unbind(1))
 	var styles := GridContainer.new()
-	styles.columns = 3
+	styles.columns = 4
 	side.add_child(styles)
 	styles.add_theme_constant_override("h_separation", 4)
 	var group := ButtonGroup.new()
 	for index in Style.values():
-		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Finisher", "6 Slash"][index]
+		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Finisher", "6 Slash", "7 End grip"][index]
 		var button := _button(styles, title_text, select_style.bind(index))
 		button.add_theme_font_size_override("font_size", 13)
 		button.custom_minimum_size.y = 24
-		button.tooltip_text = ["Compact", "Extended", "Rotational", "Body only", "Overhead finisher", "Braced diagonal slash"][index]
+		button.tooltip_text = ["Compact", "Extended", "Rotational", "Body only", "Overhead finisher", "Braced diagonal slash", "Lower hand 8 cm from the butt"][index]
 		button.toggle_mode = true
 		button.button_group = group
 		_styles.append(button)
 	_styles[style].button_pressed = true
 	_heading(side, "ATTACK TIMING    ·    ms")
 	for i in Timing.PHASES.size():
-		var slider := _slider(side, Timing.PHASES[i], 40, 800, 5, LAB_OVERHEAD[i])
+		var slider := _slider(side, Timing.PHASES[i], 40, 800, 5, LAB_END_GRIP[i])
 		_timings.append(slider)
 		slider.value_changed.connect(_timing_changed.unbind(1))
 	bottom_hold = _slider(side, "Slow pull", 0, 400, 10, DEFAULT_HOLD)
 	bottom_hold.value_changed.connect(_timing_changed.unbind(1))
 	_heading(side, "STAGING    ·    m")
-	distance = _slider(side, "Target range", 0.8, 2.8, 0.05, 1.5)
+	distance = _slider(side, "Target range", 0.8, 2.8, 0.05, 2.0)
 	travel = _slider(side, "Forward step", 0, 0.6, 0.01, 0)
 	distance.value_changed.connect(restart.emit.unbind(1))
 	travel.value_changed.connect(restart.emit.unbind(1))
@@ -93,7 +94,7 @@ func _ready() -> void:
 	_heading(_study, "BODY ONLY    ·    NO CONTACT")
 	_angles = _label(_study, "", 15, MINT)
 	_step_height = _label(_study, "", 15)
-	_label(_study, "5   Finisher      6   Braced slash", 14, MUTED)
+	_label(_study, "5 Finisher    6 Slash    7 End grip", 14, MUTED)
 	_heading(side, "PLAYBACK")
 	speed = _slider(side, "Speed", 0.1, 2.0, 0.05, 1.0, "×")
 	var options := _row(side)
@@ -162,18 +163,31 @@ func select_style(index: Style) -> void:
 		return
 	style = index
 	_styles[style].button_pressed = true
+	_refresh_timings()
+	_bar.queue_redraw()
 
 
 func _toggle_offset() -> void:
 	var show_offset := offset_swing.button_pressed and move == Blade.Move.OVERHEAD
+	_refresh_timings()
 	_styles[0].get_parent().visible = show_offset
 	bottom_hold.get_parent().visible = show_offset
 	_bar.queue_redraw()
 	restart.emit()
 
 
-func _values(index: int) -> Array:
-	return _presets.get(index, LAB_OVERHEAD if index == Blade.Move.OVERHEAD else Timing.GREATAXE[index])
+# Keep the longer follow-through independent of the other overhead studies.
+func _profile() -> String:
+	if move == Blade.Move.OVERHEAD and offset_swing.button_pressed and style == Style.END_GRIP:
+		return "END_GRIP"
+	return Blade.Move.keys()[move]
+
+
+func _defaults() -> Dictionary:
+	var profiles := {"END_GRIP": LAB_END_GRIP}
+	for i in MOVES.size():
+		profiles[Blade.Move.keys()[i]] = LAB_OVERHEAD if i == Blade.Move.OVERHEAD else Timing.GREATAXE[i]
+	return profiles
 
 
 func times() -> Array:
@@ -182,7 +196,7 @@ func times() -> Array:
 
 func _timing_changed() -> void:
 	if not _loading:
-		_presets[move] = times()
+		_presets[_profile()] = times()
 		_bar.queue_redraw()
 		_message.text = "Unsaved timing changes"
 		restart.emit()
@@ -191,21 +205,25 @@ func _timing_changed() -> void:
 func select_move(index: int) -> void:
 	move = index
 	offset_swing.disabled = move != Blade.Move.OVERHEAD
-	_loading = true
 	for i in _buttons.size():
 		_buttons[i].set_pressed_no_signal(i == index)
-	var values: Array = _values(move)
+	_toggle_offset()
+
+
+func _refresh_timings() -> void:
+	_loading = true
+	var key := _profile()
+	var values: Array = _presets.get(key, _defaults()[key])
 	for i in values.size():
 		_timings[i].value = values[i]
 	_loading = false
-	_toggle_offset()
 
 
 func reset() -> void:
 	if move == Blade.Move.OVERHEAD:
 		_loading = true
 		bottom_hold.value = DEFAULT_HOLD
-	_presets.erase(move)
+	_presets.erase(_profile())
 	select_move(move)
 	_message.text = "Current attack reset"
 
@@ -213,9 +231,10 @@ func reset() -> void:
 func save_timings() -> void:
 	var config := ConfigFile.new()
 	config.set_value("offset", "hold_ms", int(bottom_hold.value))
-	for i in MOVES.size():
-		config.set_value("timings", Blade.Move.keys()[i], _values(i))
-	_message.text = "Saved all four timings locally" if config.save(save_path) == OK else "Could not save timings"
+	var defaults := _defaults()
+	for key in defaults:
+		config.set_value("timings", key, _presets.get(key, defaults[key]))
+	_message.text = "Saved timings locally" if config.save(save_path) == OK else "Could not save timings"
 
 
 func load_timings() -> void:
@@ -224,8 +243,9 @@ func load_timings() -> void:
 		_message.text = "No saved timings found"
 		return
 	var profiles := {}
-	for i in MOVES.size():
-		var values = config.get_value("timings", Blade.Move.keys()[i], [])
+	for key in _defaults():
+		# Older lab files only contain the four attack directions.
+		var values = config.get_value("timings", key, LAB_END_GRIP if key == "END_GRIP" else [])
 		if not values is Array or values.size() != _timings.size():
 			_message.text = "Invalid timing file"
 			return
@@ -233,7 +253,7 @@ func load_timings() -> void:
 			if not ms is int or ms < 40 or ms > 800 or ms % 5 != 0:
 				_message.text = "Invalid timing value"
 				return
-		profiles[i] = values
+		profiles[key] = values
 	var hold = config.get_value("offset", "hold_ms", 0)
 	if not hold is int or hold < 0 or hold > 400 or hold % 10 != 0:
 		_message.text = "Invalid slow pull duration"
@@ -242,7 +262,7 @@ func load_timings() -> void:
 	bottom_hold.value = hold
 	_presets = profiles
 	select_move(move)
-	_message.text = "Loaded all four timings"
+	_message.text = "Loaded timings"
 
 
 func display(playing: bool, tick: int, phase: String, result: String, progress: float, total: int) -> void:

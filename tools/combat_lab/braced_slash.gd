@@ -18,6 +18,15 @@ const ARC := [
 	[26, 186], [31, 147], [37, 109], [40, 85], [43, 53], [46, 12],
 	[49, -16], [51, -23], [55, -16], [62, 13], [73, 95], [84, 165], [92, 182],
 ]
+# Move both grips down together. The extra half metre of blade travel
+# needs a shallower rear load and a longer braking arc above the ground.
+const END_GRIP_OFFSET := 0.50
+const END_GRIP_ARC := [
+	[0, 182], [5, 186], [10, 194], [15, 207], [18, 213], [22, 210],
+	[26, 184], [31, 147], [37, 109], [40, 85], [43, 53], [46, 17],
+	[49, -4], [52, -13], [55, -17.5], [58, -15], [63, 13],
+	[73, 95], [84, 165], [92, 182],
+]
 # Absolute chest angles and handle anchor relative to the shoulders during
 # loading and recovery. Both release control before the front foot plants.
 const WINDUP := [
@@ -43,15 +52,16 @@ var turn := clip.find_track(^"Pelvis", Animation.TYPE_ROTATION_3D)
 var foot := clip.find_track(^"LeadFoot", Animation.TYPE_POSITION_3D)
 
 
-func apply(model, pose: float, pull: float) -> Vector3:
+func apply(model, pose: float, pull: float, end_grip: bool) -> Vector3:
 	var time := pose + 0.045 * smoothstep(0.0, 1.0, pull) * (1.0 - smoothstep(0.18, 0.32, pose))
 	var human = model.human
 	var rig: Skeleton3D = human.skeleton
 	var hips: Node3D = human.get_node("Hips")
 	hips.quaternion = clip.rotation_track_interpolate(turn, time)
 
-	var angle := deg_to_rad(_sample(ARC, time))
-	var brace := smoothstep(0.34, 0.365, time) * (1.0 - smoothstep(0.515, 0.61, time))
+	var angle := deg_to_rad(_sample(END_GRIP_ARC if end_grip else ARC, time))
+	var release := smoothstep(0.55, 0.63, time) if end_grip else smoothstep(0.515, 0.61, time)
+	var brace := smoothstep(0.34, 0.365, time) * (1.0 - release)
 	var rotation := Basis(NORMAL, angle - RAKE)
 	var cut := rotation * Basis.from_euler(CONTACT)
 	var chest := Basis.from_euler(_sample(WINDUP, time) * (PI / 180.0)).slerp(cut, brace)
@@ -79,7 +89,7 @@ func apply(model, pose: float, pull: float) -> Vector3:
 	# midpoint, so advance it by half the spacing to move only the top hand.
 	var slide := smoothstep(0.282, 0.365, time) * (1.0 - smoothstep(0.56, 0.83, time))
 	human.spacing = lerpf(WIDE_GRIP, CUT_GRIP, slide)
-	human.grip_slide = -human.spacing
+	human.grip_slide = (END_GRIP_OFFSET if end_grip else 0.0) - human.spacing
 	var palms: Vector3 = anchor + grip.y * (human.spacing * 0.5 - HANDLE_ANCHOR) / human.scale
 	human.main_target = Transform3D(grip, centre + palms)
 	human.fixed_grip_roll = Vector2(-36, -4) * (PI / 180.0)
