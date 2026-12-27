@@ -169,8 +169,8 @@ func _start() -> void:
 	practice.name = "Practice"
 	level.add_child(practice)
 	if session.hosting:
-		level.player.attack_started.connect(practice.record.bind(local_id).unbind(1))
-		session.attack_received.connect(practice.record_remote.unbind(1))
+		level.player.attack_started.connect(practice.record.bind(local_id))
+		session.attack_received.connect(practice.record_remote)
 	level.inventory.online = true
 	level.escape_menu.configure_for_party(session.hosting)
 	level.escape_menu.quit_requested.connect(_quit_to_menu)

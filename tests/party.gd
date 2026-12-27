@@ -724,6 +724,31 @@ func check_world() -> void:
 			fail("Respawn retained Trauma")
 			return
 
+		# The guest finishes a fresh raider with a sword. Both peers must
+		# display the same severed part and stain the guest's weapon.
+		root.get_node("Preferences").values.gore = true
+		raider = practice.raider
+		raider.health = 1
+		if local_id == attacker:
+			inventory.open()
+			inventory.board.get_node("Sword").activated.emit()
+			inventory.close()
+			player.position = practice.position + Vector3.BACK * 1.3
+		await create_timer(0.55).timeout
+		var wielder: Node = player if local_id == attacker else lobby.companions[attacker]
+		var edge: MeshInstance3D = wielder.model.human.sword.get_child(0)
+		var hits: int = edge.get_meta("blood_hits", 0)
+		if local_id == attacker:
+			Input.action_press("move_forward")
+			Input.action_press("attack")
+		await create_timer(0.75).timeout
+		Input.action_release("move_forward")
+		Input.action_release("attack")
+		if raider.severed != "Head" or not practice.has_node("RaiderRemains/Head") \
+				or edge.get_meta("blood_hits", 0) != hits + 1:
+			fail("Guest finishing blow did not replicate the head and blade stain")
+			return
+
 
 func check_departure() -> void:
 	if session.state != Session.State.PLAYING or lobby.companions.size() != count - 2 \

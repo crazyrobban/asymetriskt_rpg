@@ -3,6 +3,7 @@ extends Node3D
 ## peers report their own blade contact. Only the host awards the hit.
 
 const Raider := preload("res://enemies/raider.tscn")
+const Gear := preload("res://inventory/gear.gd")
 const Melee := preload("res://player/melee.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 var raider: CharacterBody3D
@@ -60,11 +61,11 @@ func _respawn() -> void:
 		_spawn.rpc()
 
 
-func record_remote(id: int, weapon: int, move: int, origin: Vector3) -> void:
-	record(weapon, move, origin, id)
+func record_remote(id: int, weapon: int, move: int, origin: Vector3, left: bool) -> void:
+	record(weapon, move, origin, left, id)
 
 
-func record(weapon: int, move: int, origin: Vector3, id: int) -> void:
+func record(weapon: int, move: int, origin: Vector3, left: bool, id: int) -> void:
 	_pending.erase(id)
 	if raider.health <= 0 or origin.distance_to(position) > 2.5:
 		return
@@ -73,23 +74,30 @@ func record(weapon: int, move: int, origin: Vector3, id: int) -> void:
 	if id != 1 and raider.state == raider.State.RISING:
 		window = raider.window_id
 	_pending[id] = {"weapon": weapon, "move": move if weapon else Melee.PUNCH, "tick": Engine.get_physics_frames(),
-			"window": window}
+			"window": window, "left": left}
 
 
-func _contact(move: int, token: int, _velocity: Vector3, _weapon: int, head: bool) -> void:
+func _contact(move: int, token: int, velocity: Vector3, _weapon: int, head: bool,
+		point: Vector3, axis: Vector3) -> void:
+	if not point.is_finite(): # Punches have no blade trace.
+		point = raider.global_position + Vector3.UP
 	if multiplayer.is_server():
-		_resolve(1, move, token, head)
+		_resolve(1, move, token, head, point, velocity, axis)
 	else:
-		_report.rpc_id(1, move, token, head)
+		_report.rpc_id(1, move, token, head, point, velocity, axis)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _report(move: int, token: int, head: bool) -> void:
+func _report(move: int, token: int, head: bool, point: Vector3, velocity: Vector3, axis: Vector3) -> void:
 	if multiplayer.is_server():
-		_resolve(multiplayer.get_remote_sender_id(), move, token, head)
+		_resolve(multiplayer.get_remote_sender_id(), move, token, head, point, velocity, axis)
 
 
-func _resolve(id: int, move: int, token: int, head: bool) -> void:
+func _resolve(id: int, move: int, token: int, head: bool, point: Vector3,
+		velocity: Vector3, axis: Vector3) -> void:
+	if not point.is_finite() or point.distance_to(raider.global_position) > 2.2 \
+			or not velocity.is_finite() or not axis.is_finite():
+		return
 	if not _pending.has(id) or raider.health <= 0:
 		return
 	var started: Dictionary = _pending[id]
@@ -103,9 +111,20 @@ func _resolve(id: int, move: int, token: int, head: bool) -> void:
 		token = token if token == raider.opening() else 0
 	elif token != started.window or raider.consumed:
 		token = 0
-	_apply.rpc(move, token, started.weapon, head)
+	# Resolve the posed limb once. Clients can be a few frames apart in the fall.
+	var wound := preload("res://enemies/gore/contact.gd").new()
+	wound.locate(raider, point, head)
+	_apply.rpc(move, token, started.weapon, head, id, started.left, wound.part,
+			point, velocity.limit_length(60.0), axis.normalized())
 
 
 @rpc("authority", "call_local", "reliable")
-func _apply(move: int, token: int, weapon: int, head: bool) -> void:
-	raider.apply_hit(move, token, Vector3.ZERO, weapon, head)
+func _apply(move: int, token: int, weapon: int, head: bool, id: int, left: bool, part: String,
+		point: Vector3, velocity: Vector3, axis: Vector3) -> void:
+	var actor: Node = get_parent().player if multiplayer.get_unique_id() == id \
+			else get_parent().get_node_or_null("Companion_%d" % id)
+	var blade: Node3D
+	if actor and weapon:
+		var key: String = "SecondDagger" if left and weapon == Gear.ITEMS.Dagger else Gear.ITEMS.find_key(weapon)
+		blade = actor.model.human.weapons.get(key)
+	raider.apply_hit(move, token, velocity, weapon, head, point, axis, blade, part)

@@ -1,0 +1,148 @@
+extends Node3D
+## Cosmetic traces never participate in melee, targeting or pickup queries.
+## The two combat arenas share the flat test floor on physics layer 2.
+
+const FLOOR := 2
+const WET := Color("8c0814")
+const DARK := Color("590610")
+var _source: RigidBody3D
+var _cut: Vector3
+var _last: Transform3D
+var _quiet := 0.0
+var _drip := 0.0
+var _droplets: Array[Dictionary] = []
+var _pool: Node3D
+var _growth := 0.0
+var _rng := RandomNumberGenerator.new()
+var _drop_mesh := SphereMesh.new()
+
+
+func _ready() -> void:
+	top_level = true
+	get_tree().create_timer(20.0, false).timeout.connect(queue_free)
+	global_transform = Transform3D.IDENTITY
+	_drop_mesh.radius = 1.0
+	_drop_mesh.height = 2.0
+	_drop_mesh.radial_segments = 8
+	_drop_mesh.rings = 4
+	_drop_mesh.material = wet_material(WET)
+	get_node("/root/Preferences").applied.connect(_settings)
+
+
+func _settings() -> void:
+	if not get_node("/root/Preferences").values.gore:
+		queue_free()
+
+
+static func wet_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.16
+	material.metallic_specular = 0.83
+	return material
+
+
+static func spray(parent: Node, point: Vector3, direction: Vector3, speed: float) -> void:
+	var fx = new()
+	fx.name = "BloodSpray"
+	parent.add_child(fx)
+	for i in 18:
+		var scatter := Vector3(fx._rng.randf_range(-1, 1), fx._rng.randf_range(-0.4, 1.1),
+				fx._rng.randf_range(-1, 1))
+		var velocity: Vector3 = direction * clampf(speed * 0.23, 1.5, 4.7) * fx._rng.randf_range(0.3, 1.1)
+		fx._drop(point, velocity + scatter * 0.83, fx._rng.randf_range(0.009, 0.024))
+
+
+static func ooze(parent: Node, source: RigidBody3D, cut: Vector3) -> void:
+	var fx = new()
+	fx.name = "BloodTrail"
+	parent.add_child(fx)
+	fx._source = source
+	fx._cut = source.to_local(cut)
+	fx._last = source.global_transform
+	fx._drip = 0.01
+
+
+func _drop(point: Vector3, velocity: Vector3, radius: float) -> void:
+	var drop := MeshInstance3D.new()
+	drop.mesh = _drop_mesh
+	drop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(drop)
+	drop.position = point
+	drop.scale = Vector3.ONE * radius
+	_droplets.append({"node": drop, "velocity": velocity, "radius": radius})
+
+
+func _spot(parent: Node3D, p: Vector3, radius: float, color: Color) -> void:
+	var spot := MeshInstance3D.new()
+	spot.mesh = _drop_mesh
+	spot.material_override = wet_material(color)
+	spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(spot)
+	spot.position = p
+	spot.rotation.y = _rng.randf_range(0, TAU)
+	spot.scale = Vector3(radius, 0.0035, radius * _rng.randf_range(0.58, 0.94))
+
+
+func _floor(point: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.35,
+			point - Vector3.UP * 2.5, FLOOR)
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func _spread(point: Vector3) -> void:
+	_drip = 0.0
+	var hit := _floor(point)
+	if hit.is_empty():
+		return
+	_pool = Node3D.new()
+	_pool.name = "Puddle"
+	add_child(_pool)
+	_pool.position = hit.position + Vector3.UP * 0.002
+	_spot(_pool, Vector3.ZERO, 0.19, DARK)
+	for i in 7:
+		var offset := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 7.0) * _rng.randf_range(0.08, 0.16)
+		_spot(_pool, offset, _rng.randf_range(0.05, 0.105), DARK)
+	_pool.scale = Vector3(0.03, 1, 0.03)
+
+
+func _physics_process(delta: float) -> void:
+	if _drip > 0:
+		if not is_instance_valid(_source):
+			# The imp freezes its final pose and retires its physics bodies.
+			_spread(_last * _cut)
+		else:
+			var now := _source.global_transform
+			var point := now * _cut
+			if _last.origin.distance_to(now.origin) > 0.012 or _last.basis.x.distance_to(now.basis.x) > 0.09:
+				_quiet = 0.0
+				_last = now
+			else:
+				_quiet += delta
+			_drip -= delta
+			if _drip <= 0.0:
+				_drop(point, Vector3.DOWN * 0.35, 0.014)
+				_drip = 0.14
+			if _source.sleeping or (_quiet > 0.36 and _source.linear_velocity.length() < 0.08):
+				_spread(point)
+	if _pool and _growth < 1:
+		_growth = minf(1.0, _growth + delta * 0.52)
+		var size := lerpf(0.03, 1.0, smoothstep(0, 1, _growth))
+		_pool.scale = Vector3(size, 1, size)
+	for i in range(_droplets.size() - 1, -1, -1):
+		var data := _droplets[i]
+		var drop: MeshInstance3D = data.node
+		var v: Vector3 = data.velocity + Vector3.DOWN * 12.0 * delta
+		data.velocity = v
+		drop.position += v * delta
+		var r: float = data.radius
+		var axis := Vector3.RIGHT if absf(v.normalized().y) > 0.98 else Vector3.UP
+		drop.basis = Basis.looking_at(v.normalized(), axis).scaled_local(Vector3(r, r, r * (1.0 + v.length())))
+		if drop.position.y <= 0.008:
+			var hit := _floor(drop.position)
+			if not hit.is_empty():
+				_spot(self, hit.position, r * 2.2, WET if i % 3 else DARK)
+			drop.queue_free()
+			_droplets.remove_at(i)
+	if _drip == 0.0 and _droplets.is_empty() and (not _pool or _growth >= 1.0):
+		set_physics_process(false)

@@ -40,6 +40,11 @@ func _refresh() -> void:
 	player.model.human.wear(gear.worn)
 	if preview.model:
 		preview.model.human.wear(gear.worn)
+		# The portrait shares the actual blade's stain, including off-hand daggers.
+		for item in ["Sword", "Greatsword", "Dagger", "SecondDagger", "Axe", "Greataxe"]:
+			if gear.worn & Gear.ITEMS[item]:
+				var mesh: MeshInstance3D = player.model.human.weapons[item].get_child(0)
+				preview.model.human.weapons[item].get_child(0).material_overlay = mesh.material_overlay
 		preview.model.human.sheathed = player.model.human.sheathed
 		preview.model.human.stow = 1.0 if player.model.human.sheathed else 0.0
 		preview.model.animate_motion(0.0, 0.0, false, false)

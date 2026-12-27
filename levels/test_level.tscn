@@ -52,6 +52,7 @@ script = ExtResource("Shadows")
 directional_shadow_max_distance = 42.0
 
 [node name="Ground" type="StaticBody3D" parent="."]
+collision_layer = 3
 
 [node name="Plane" type="MeshInstance3D" parent="Ground"]
 mesh = SubResource("Plane")

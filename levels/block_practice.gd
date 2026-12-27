@@ -11,8 +11,6 @@ const Enemy := preload("res://enemies/melee_enemy.gd")
 
 func _ready() -> void:
 	super()
-	# Only the floor interacts with fallen imps and their hatchets.
-	$Ground.set_collision_layer_value(2, true)
 	_track_enemy(raider)
 	imp_timer.timeout.connect(_spawn_imp)
 	$ClearResult.timeout.connect(result.hide)
