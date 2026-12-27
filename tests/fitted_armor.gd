@@ -3,12 +3,14 @@ extends SceneTree
 
 const Model := preload("res://player/class_model.gd")
 const Gear := preload("res://inventory/gear.gd")
+const Blade := preload("res://player/one_handed_blade.gd")
 const Wardrobe := preload("res://player/armor/wardrobe.gd")
 const KIT := Gear.ITEMS.Shirt | Gear.ITEMS.Gloves | Gear.ITEMS.Pants | Gear.ITEMS.Shoes
 const FULL := KIT | Gear.ITEMS.LeatherHelm
 # Shell, lining, origin in bind-pose millimetres, direction and allowed
 # clearance at that point. Raised badges and knee cups have more depth.
 const PROBES := [
+	["LeatherVest", "Shirt", Vector3(4, 1293, 0), Vector3.FORWARD, 27, 56],
 	["LeatherVest", "Shirt", Vector3(49, 1343, 0), Vector3.FORWARD, 10, 39],
 	["LeatherVest", "Shirt", Vector3(-60, 1126, 0), Vector3.FORWARD, 6, 32],
 	["LeatherVest", "Shirt", Vector3(-41, 1303, 0), Vector3.BACK, 10, 39],
@@ -21,6 +23,23 @@ const PROBES := [
 	["LeatherHelm", "Face", Vector3(16, 1717, 0), Vector3.FORWARD, 6, 30],
 	["Hat", "Face", Vector3(13, 1725, 0), Vector3.BACK, 17, 52],
 ]
+# Body fat, fitness and chest size. Cover the corners and two interpolated builds.
+const BUILDS := [
+	Vector3i(0, 0, 0), Vector3i(100, 0, 100), Vector3i(0, 100, 0),
+	Vector3i(100, 100, 100), Vector3i(26, 88, 45), Vector3i(41, 63, 82),
+]
+# Action, movement speed, weapon and attack direction.
+const MOTION := [
+	["walk", 1.9, 0, Blade.Move.LEFT],
+	["run", 6.2, 0, Blade.Move.LEFT],
+	["sneak", 1.55, 0, Blade.Move.LEFT],
+	["block", 0.0, 0, Blade.Move.LEFT],
+	["overhead", 0.0, Gear.ITEMS.Greatsword, Blade.Move.OVERHEAD],
+	["slash", 0.0, Gear.ITEMS.Sword, Blade.Move.RIGHT],
+	["stab", 0.0, Gear.ITEMS.Dagger, Blade.Move.STAB],
+]
+var samples := 0
+var measurements := 0
 var failed := false
 var surfaces := {}
 
@@ -38,18 +57,20 @@ func check(ok: bool, message: String) -> void:
 func run() -> void:
 	for role in ["Warrior", "Rogue", "Mage"]:
 		for gender in ["Male", "Female"]:
-			for size in [0, 100]:
-				var actor := Model.new(role, {"height": 160 if size == 0 else 205,
-						"gender": gender, "fat": size, "fit": size, "breast_size": size,
-						"hair": "Bun", "ears": size})
+			for build in BUILDS:
+				var actor := Model.new(role, {"height": 160 if build.x == 0 else 205,
+						"gender": gender, "fat": build.x, "fit": build.y, "breast_size": build.z,
+						"hair": "Bun", "ears": build.x})
 				root.add_child(actor)
 				if surfaces.is_empty():
 					check_fit(actor.human.skeleton)
 					check_splatter(actor)
 				check_outfit(actor)
+				if not failed:
+					check_motion(actor)
 				actor.free()
 	if not failed:
-		print("PASS: fitted armor clearances, all classes, joint motion, impact marks, cloak and independent slots")
+		print("PASS: %d clearances across %d poses, impact marks, cloak and independent slots" % [measurements, samples])
 	quit(1 if failed else 0)
 
 
@@ -66,7 +87,8 @@ func check_fit(rig: Skeleton3D) -> void:
 			var vertices := {"": arrays[Mesh.ARRAY_VERTEX]}
 			for i in shapes.size():
 				vertices[String(mesh.get_blend_shape_name(i))] = shapes[i][Mesh.ARRAY_VERTEX]
-			surfaces[name] = {"poses": vertices, "triangles": arrays[Mesh.ARRAY_INDEX]}
+			surfaces[name] = {"poses": vertices, "triangles": arrays[Mesh.ARRAY_INDEX],
+					"bones": arrays[Mesh.ARRAY_BONES], "weights": skin, "anchors": {}}
 			for i in range(0, skin.size(), 4):
 				var sum := skin[i] + skin[i + 1] + skin[i + 2] + skin[i + 3]
 				check(absf(sum - 1.0) < .001, "Invalid skin weights on " + name)
@@ -102,9 +124,65 @@ func extent(name: String, origin: Vector3, direction: Vector3, key: String, bust
 		if origin.y < minf(a.y, minf(b.y, c.y)) or origin.y > maxf(a.y, maxf(b.y, c.y)):
 			continue
 		var hit = Geometry3D.ray_intersects_triangle(origin, direction, a, b, c)
-		if hit != null:
-			far = maxf(far, origin.distance_to(hit))
+		if hit != null and origin.distance_to(hit) > far:
+			far = origin.distance_to(hit)
+			if key == "":
+				data.anchors[origin] = [i, Geometry3D.get_triangle_barycentric_coords(hit, a, b, c)]
 	return far
+
+
+# Follow the exact pair of triangles hit in the bind pose. An ordinary
+# world-space ray could hit the other arm when a player crosses their arms.
+func sample(layer: MeshInstance3D, origin: Vector3, outward: Vector3, bones: Array[Transform3D]) -> Array[Vector3]:
+	var data: Dictionary = surfaces[layer.name]
+	var anchor: Array = data.anchors[origin]
+	var point := Vector3.ZERO
+	var direction := Vector3.ZERO
+	for corner in 3:
+		var vertex: int = data.triangles[anchor[0] + corner]
+		var base: Vector3 = data.poses[""][vertex]
+		var pos := base
+		for i in layer.get_blend_shape_count():
+			var weight := layer.get_blend_shape_value(i)
+			if weight != 0.0:
+				var key: StringName = layer.mesh.get_blend_shape_name(i)
+				pos += (data.poses[key][vertex] - base) * weight
+		for j in range(vertex * 4, vertex * 4 + 4):
+			var pose := bones[data.bones[j]]
+			var amount: float = data.weights[j] * anchor[1][corner]
+			point += (pose * pos) * amount
+			direction += (pose.basis * outward) * amount
+	return [point, direction.normalized()]
+
+
+func check_motion(actor: Model) -> void:
+	var rig := actor.human.skeleton
+	var skin := actor.human._shirt.skin
+	for motion in MOTION:
+		var action: String = motion[0]
+		var gear := KIT | Gear.ITEMS.Hat if action == "sneak" else FULL
+		actor.human.wear(gear | motion[2])
+		for frame in 58:
+			var swing := frame / 58.0 if motion[2] else 1.0
+			actor.animate_motion(motion[1], 1.0 / 60, false, action == "sneak", swing,
+					action == "block", motion[3])
+			if frame not in [9, 16, 22, 28, 34, 41, 46, 53]:
+				continue
+			samples += 1
+			var bones: Array[Transform3D] = []
+			for i in skin.get_bind_count():
+				var bone := rig.find_bone(skin.get_bind_name(i))
+				bones.append(rig.get_bone_global_pose(bone) * skin.get_bind_pose(i))
+			for p in PROBES:
+				var layer: MeshInstance3D = rig.get_node(p[0])
+				if not layer.visible:
+					continue
+				var shell := sample(layer, p[2], p[3], bones)
+				var lining := sample(rig.get_node(p[1]), p[2], p[3], bones)
+				var gap := (shell[0] - lining[0]).dot(lining[1]) * 1000.0
+				measurements += 1
+				check(gap > 1.0 and gap < p[5] + 5.0, "%s at %s during %s frame %d has %.2f mm clearance"
+						% [p[0], p[2], action, frame, gap])
 
 
 func check_splatter(actor: Model) -> void:

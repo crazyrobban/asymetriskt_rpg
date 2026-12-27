@@ -41,7 +41,9 @@ godot --headless --path . --fixed-fps 60 --script tests/armor.gd
 godot --headless --path . --fixed-fps 60 --script tests/cloak.gd
 ```
 
-Add clearance probes for new panels in [fitted_armor.gd](../../tests/fitted_armor.gd). Check short and tall characters of both genders, mixed slots, a crouch, a high guard and a weapon on the back. [Watch the reference in motion](../../docs/screenshots/ranger-armor.mp4).
+Add probes for new panels in [fitted_armor.gd](../../tests/fitted_armor.gd). Aim each ray from inside the body through the lining and shell. Set its acceptable gap in millimetres. The test follows both triangles through movement and attacks using their actual blend shapes and bone weights.
+
+Inspect the space between probes on short and tall characters of both genders. Include mixed slots, a crouch, a high guard and a weapon on the back. [Watch the reference in motion](../../docs/screenshots/ranger-armor.mp4).
 
 For a side-by-side [fit sheet](../../docs/screenshots/ranger-fit.jpg), run `godot --path . --script tools/armor/preview.gd -- Shirt` with a display. The tool saves `build/armor-shirt.jpg`. Substitute another key from `Gear.SETS`, such as `IronScale`, to compare the same bodies and poses with the camera fixed.
 

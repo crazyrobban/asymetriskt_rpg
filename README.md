@@ -381,7 +381,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder attachment, leg and weapon clearance, swing and settling across classes and body sizes |
 | `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |
-| `godot --headless --path . --fixed-fps 60 --script tests/fitted_armor.gd` | Measured clearances on twelve body variants, joint corrections, mixed slots, cape attachment and impact marks in the inventory preview |
+| `godot --headless --path . --fixed-fps 60 --script tests/fitted_armor.gd` | Armor clearance on twelve body variants and 2,016 animated poses, mixed slots, cape attachment and impact marks in the inventory preview |
 | `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Six full sets, mixed gear, previews, robe lock, damage, drops and saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, damage types, durability, grid placement, drag and drop, invalid moves and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
