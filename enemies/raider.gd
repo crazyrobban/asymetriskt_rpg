@@ -9,6 +9,7 @@ const ARMOR := [
 ]
 const FLESH := preload("res://assets/audio/combat/hit_flesh.ogg")
 const HEAD := Vector3(0, 0.755, -0.025)
+var cuirass: Node3D = preload("res://assets/weapons/cuirass.glb").instantiate()
 var helmet_on := true
 var helmet: Node3D = preload("res://assets/weapons/helm.glb").instantiate()
 var _next_armor := 0
@@ -19,7 +20,7 @@ var model := ClassModel.new("Rogue", {}, true)
 
 func _ready() -> void:
 	add_child(model)
-	model.torso.add_child(preload("res://assets/weapons/cuirass.glb").instantiate())
+	model.torso.add_child(cuirass)
 	model.torso.add_child(helmet)
 	helmet.position = HEAD
 	$Mace.reparent(model.right_forearm, false)
@@ -62,8 +63,7 @@ func _play_contact(head: bool, move: int) -> void:
 	hit_sound.play()
 
 
-func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEMS.Sword,
-		head := false) -> void:
+func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, head: bool) -> void:
 	if health <= 0:
 		return
 	if Blade.is_trauma(move) and weapon != Gear.ITEMS.Dagger:
@@ -95,7 +95,7 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEM
 			_knock_off_helmet()
 			take_damage(Blade.HELM_DAMAGE, hit_velocity, 2.5)
 			return
-	super.apply_hit(move, token, hit_velocity, weapon, head)
+	super._damage_hit(move, token, hit_velocity, weapon, head)
 
 
 func _knock_off_helmet() -> void:

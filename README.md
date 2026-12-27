@@ -80,7 +80,7 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 - **Windowed** resizes the window. **Bordered fullscreen** maximizes it with a frame. **Fullscreen** requests exclusive mode and **Borderless fullscreen** uses desktop fullscreen. Some desktops handle both fullscreen modes identically.
 - In maximized and fullscreen modes, resolution scales the 3D world while the interface stays sharp at desktop resolution.
 - **Shadows** can be disabled. **Low** uses one shadow map over a shorter range. **High** restores four cascades and each scene’s full shadow distance.
-- **Gore** defaults to on. Turn it off to hide blood droplets on your screen. Bleed damage and the status timer remain the same for everyone.
+- **Gore** defaults to on. Turn it off to hide blood and dismemberment on your screen. Damage, Bleed and the status timer stay the same for everyone.
 - **Grass effect** adds wind-blown grass to North Road and Explore Valley. Switch it off to reduce rendering work. Crops, flowers and swaying trees stay visible.
 - **Sound effects** controls footsteps and combat sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
 
@@ -194,6 +194,12 @@ The direction locks when you click. On a diagonal, the sideways key takes priori
 [Hear two misses and two imp hits](docs/screenshots/melee-sounds.mp4). Miss a punch or sword attack to hear one of 15 swing sounds. Hit a Demon Imp in Combat Practice to hear the flesh impact, including on the killing blow. The raider’s cuirass and helmet alternate between two metal impact sounds. The blow that knocks the helmet off still rings. A later hit to the exposed head sounds like flesh.
 
 Equip a sword, dagger or greatsword and close the inventory to hear its draw. Press **F** to stow it silently and **F** again to hear the matching draw. Dual daggers play one cue when drawn together. Nearby players hear these [combat sounds](assets/audio/combat) in 3D. Adjust **Sound effects** in Settings.
+
+With **Gore** on, equip a sword in Combat Practice and land a side swing with **A** or **D** and left-click. Blood follows the swing, leaves a wet cut on the struck part and splatters on the floor. Swords, axes and daggers collect blood separately for up to eight damaging hits per blade. Stains last until the scene resets. Misses, sweeps and deflected hits leave the blade clean.
+
+A lethal side swing or overhead cut can sever the arm, leg or head it strikes. Try **W + left-click** for a finishing blow to the head. Severed pieces drip as they move and leave a small puddle when they settle. In co-op the host confirms the struck part. Each player’s game simulates the fall and splashes locally.
+
+[Impact](docs/screenshots/gore-hit.jpg) · [Angled cut](docs/screenshots/gore-cut.jpg) · [Bloodied sword](docs/screenshots/gore-blade.jpg) · [Raider](docs/screenshots/gore-body.jpg) · [Puddle](docs/screenshots/gore-pool.jpg) · [Imp](docs/screenshots/gore-imp.jpg)
 
 Press **Q** in sword range to sweep a raider or imp off its feet. The sweep interrupts the enemy without dealing damage. A gold ring fills clockwise over **two seconds** above the fallen enemy. While **PRONE** is visible, start **W + left-click** to land a **20 HP** critical overhead. You or a teammate can finish the combo. The blade must connect, but it can land after the ring fills. Only the first successful critical uses the opening. Another sweep cannot extend it.
 
@@ -350,9 +356,10 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/trauma.gd` | Dagger head contact, five-second timer, refresh, pink meter, exact threshold and Bleed deaths |
 | `godot --headless --path . --fixed-fps 60 --script tests/helmet.gd` | Mace knockoff, armored body, exposed head and weapon reach across class and height settings |
+| `godot --headless --path . --fixed-fps 60 --script tests/gore.gd` | Misses, blade stains, angled wounds, floor splatter, raider and imp dismemberment, puddles and the local Gore setting |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, shared XP and level-ups, replicated armor, independent targeting, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
+| `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, shared XP and level-ups, replicated armor, independent targeting, guest finishing blow and shared dismemberment, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check planted feet, arm continuity, grips, breathing, parries, crouch transitions and recovery with 12 weapon sets on all classes and both body types at both height limits |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 68 directional attacks, including both hands of each paired set |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |
