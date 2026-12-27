@@ -92,6 +92,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-45 | One-handed blunt weapon animations | Robert | ![Done] | 25, 40 | The character draws the weapon back, swings through the target and recovers to a one-handed stance with a visible follow-through. |
 | RPG-46 | One-handed bladed weapon and shield animations | Robert | ![Done] | 25, 26, 40 | The blade clears the shield during a slash. Holding block raises the shield, and releasing it restores the ready stance. |
 | RPG-47 | One-handed blunt weapon and shield animations | Robert | ![Done] | 25, 26, 40 | The weapon clears the shield during the backswing and strike. The character can raise the shield to block and lower it to attack again. |
+| RPG-98 | Author the greataxe overhead chop | Paul | In progress | 48, 86 | Check the coiled lift, weight transfer, two-handed chop and recovery across body sizes. Preserve other attacks. |
 | RPG-48 | Great axe animations | Robert | ![Done] | 25, 40 | Both hands stay on the haft through the windup, heavy chop and recovery to the ready stance. |
 | RPG-97 | Combat animation framework and greataxe testing panel | Paul | In progress | 48, 66, 86 | Tune four greataxe attacks, inspect contact and trajectory at reduced speed or frame by frame, and verify default combat and other weapons still work. |
 | RPG-49 | Great sword animations | Robert | ![Done] | 25, 40 | Both hands stay on the hilt as the character turns into a sweeping cut and brings the sword back to the ready stance. |
