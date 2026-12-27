@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const Wounds := preload("res://enemies/gore/wounds.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Bundle := preload("res://inventory/bundle.gd")
 const DEFAULT_HINT := "Click to equip / remove  ·  Drag to move  ·  Right-click or Del to drop"
@@ -19,6 +20,7 @@ var _notice_until := 0
 
 func _ready() -> void:
 	gear = Gear.new(player.character, travel_kit)
+	player.gear = gear
 	$Screen/Close.pressed.connect(close)
 	board.setup(gear, player.model.base_class == "Rogue")
 	board.toggle.connect(_toggle)
@@ -39,9 +41,15 @@ func _refresh() -> void:
 	player.model.human.wear(gear.worn)
 	if preview.model:
 		preview.model.human.wear(gear.worn)
+		# The portrait shares the actual blade's stain, including off-hand daggers.
+		for item in ["Sword", "Greatsword", "Dagger", "SecondDagger", "Axe", "Greataxe"]:
+			if gear.worn & Gear.ITEMS[item]:
+				var mesh: MeshInstance3D = player.model.human.weapons[item].get_child(0)
+				preview.model.human.weapons[item].get_child(0).material_overlay = mesh.material_overlay
 		preview.model.human.sheathed = player.model.human.sheathed
 		preview.model.human.stow = 1.0 if player.model.human.sheathed else 0.0
 		preview.model.animate_motion(0.0, 0.0, false, false)
+		Wounds.preview(player.model.human.skeleton, preview.model.human.skeleton)
 		var long_weapon := bool(gear.worn & (Gear.HEAVY | Gear.ITEMS.Staff))
 		if gear.worn & Gear.ITEMS.Greatsword and not preview.model.human.sheathed:
 			# Leave room for the tip when rotating the side guard towards the camera.
@@ -56,7 +64,7 @@ func _refresh() -> void:
 			var relative := offset.rotated(Vector3.UP, -player.orbit.rotation.y)
 			var direction := roundi(atan2(relative.x, -relative.z) / (PI / 4))
 			var arrows := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
-			drops.append("%s  %s  %.1f m" % [item, arrows[direction], offset.length()])
+			drops.append("%s  %s  %.1f m" % [Gear.item_name(item), arrows[direction], offset.length()])
 			if not bundles.has_node(item):
 				var bundle := Bundle.new(item)
 				bundle.position = gear.ground[item]
@@ -68,7 +76,9 @@ func _refresh() -> void:
 
 func _toggle(item: String) -> void:
 	var main := Gear.main_hand(gear.worn)
-	if item == "Shield" and not main & Gear.SHIELD_PARTNERS:
+	if Gear.locked(item, gear.worn):
+		$Screen/Hint.text = "Remove the robes to equip pants."
+	elif Gear.SHIELD_STATS.has(item) and not main & Gear.SHIELD_PARTNERS:
 		$Screen/Hint.text = "Equip a sword, axe or mace before adding a shield."
 	elif item == "SecondDagger" and main != Gear.ITEMS.Dagger:
 		$Screen/Hint.text = "Equip a dagger before adding the second one."
@@ -117,24 +127,32 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if $Screen.visible and preview.model:
 		preview.model.animate_motion(0.0, delta, false, false)
-	$Prompt.visible = not $Screen.visible and not menu.visible and player.health > 0
-	if not $Prompt.visible:
+	if $Screen.visible or menu.visible or player.health <= 0:
+		$Prompt.hide()
 		return
 	var item := gear.nearest(player.position)
-	var text := "[I]   Inventory"
-	if player.trauma_move() >= 0:
-		text = "[E]   Trauma Attack      ·      " + text
-	elif Time.get_ticks_msec() < _notice_until:
-		text = _notice + "      ·      " + text
-	elif not item.is_empty():
-		text = "[E]   Pick up %s      ·      " % Gear.item_name(item).to_lower() + text
-	elif player.model.human.weapon_id:
-		text = ("[F]   Draw" if player.model.human.sheathed else "[F]   Sheathe") + "      ·      " + text
+	var hints := PackedStringArray()
 	if player.target_lock.target:
-		text = "[Tab]   Next    ·    [MMB]   Unlock      ·      " + text
+		hints.append("[Tab]   Next    ·    [MMB]   Unlock")
 	elif player.target_lock.has_candidate():
-		text = "[Tab]   Target      ·      " + text
+		hints.append("[Tab]   Target")
+	if player.trauma_move() >= 0:
+		hints.append("[E]   Trauma Attack")
+	elif Time.get_ticks_msec() < _notice_until:
+		hints.append(_notice)
+	elif not item.is_empty():
+		hints.append("[E]   Pick up %s" % Gear.item_name(item).to_lower())
+	var text := "      ·      ".join(hints)
+	var drawn_shield: String = player.drawn_shield
+	if not drawn_shield.is_empty() and item.is_empty() and Time.get_ticks_msec() >= _notice_until:
+		var remaining := gear.durability[drawn_shield]
+		if remaining == 0:
+			text = "Shield broken   ·   [I]   Change equipment"
+		elif player.is_blocking:
+			var stats: Dictionary = Gear.SHIELD_STATS[drawn_shield]
+			text = "Blocking   %d%%    ·    Shield   %d / %d" % [stats.rating, remaining, Gear.MAX_DURABILITY]
 	$Prompt.text = text
+	$Prompt.visible = not text.is_empty()
 
 
 func open() -> void:

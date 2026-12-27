@@ -30,6 +30,7 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	attack = Melee.new(character.base_class, self)
 	model = ClassModel.new(character.base_class, character.get("appearance", {}))
 	add_child(model)
+	model.human.add_to_group("blood_targets")
 	add_child(footsteps)
 	add_child(brandish)
 	_tag.text = character.name

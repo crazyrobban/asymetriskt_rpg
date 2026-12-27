@@ -9,6 +9,7 @@ const Tile := preload("res://inventory/item_tile.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const FONT := preload("res://assets/menu/cinzel.ttf")
+const PART_ICONS := preload("res://assets/inventory/armor_parts.svg")
 const CELL := Tile.CELL
 const BAG := Vector2(292, 0)
 const GOLD := Color("f1c782")
@@ -22,6 +23,7 @@ const POSITIONS := {
 const SLOT_SIZE := Vector2(118, 102)
 const DROP := Rect2(0, 438, 248, 44)
 
+var _legs_label: Label
 var gear: Gear
 var rogue: bool
 var details := PanelContainer.new()
@@ -34,6 +36,8 @@ var _inspecting := ""
 # The sword marks the shared weapon slot when it is empty.
 func slot_position(item: String) -> Vector2:
 	var id: int = Gear.ITEMS[item]
+	if Gear.ARMOR.has(item):
+		return POSITIONS[Gear.slot(item)]
 	if id & Gear.SECONDARY or (id == Gear.ITEMS.Staff and gear.worn & Gear.ITEMS.Sword):
 		return POSITIONS.Shield
 	return POSITIONS.Sword if id & Gear.PRIMARY else POSITIONS[item]
@@ -47,7 +51,19 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 		var tile := Tile.new()
 		tile.name = item
 		var icon_name: String = "dagger" if item == "SecondDagger" else item.to_lower()
-		tile.icon = load("res://assets/inventory/%s.png" % icon_name)
+		if Gear.ARMOR.has(item):
+			tile.rating = Gear.ARMOR[item].rating
+		if tile.rating and Gear.slot(item) != "Shirt":
+			var atlas := AtlasTexture.new()
+			atlas.atlas = PART_ICONS
+			var column := Gear.SETS.keys().find(Gear.ARMOR[item].style)
+			var row := ["Hat", "Gloves", "Pants", "Shoes"].find(Gear.slot(item))
+			atlas.region = Rect2(column * 96, row * 96, 96, 96)
+			tile.icon = atlas
+		elif tile.rating and item != "Shirt":
+			tile.icon = load("res://assets/inventory/%s.svg" % icon_name)
+		else:
+			tile.icon = load("res://assets/inventory/%s.png" % icon_name)
 		tile.activated.connect(toggle.emit.bind(item))
 		tile.drop_requested.connect(drop.emit.bind(item))
 		tile.mouse_entered.connect(_inspect.bind(item))
@@ -57,6 +73,8 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 		add_child(tile)
 	for item in POSITIONS:
 		var label := Label.new()
+		if item == "Pants":
+			_legs_label = label
 		label.text = Gear.SLOTS[item]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.position = POSITIONS[item] + Vector2(0, 75)
@@ -83,6 +101,19 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 
 func refresh() -> void:
 	details.hide()
+	_legs_label.text = "Locked" if gear.worn & Gear.ITEMS.Robes else Gear.SLOTS.Pants
+	var styles := {}
+	for item in Gear.ARMOR:
+		if gear.worn & Gear.ITEMS[item]:
+			var piece: Dictionary = Gear.ARMOR[item]
+			styles[piece.style] = piece.tier
+	var title := "Unarmored"
+	if styles.size() == 1:
+		var style: String = styles.keys()[0]
+		title = "%s   ·   %s" % [Gear.item_name(style), styles[style]]
+	elif styles.size() > 1:
+		title = "Mixed armor"
+	$"../Armor".text = "%s   ·   %d%% protection" % [title, Gear.armor_rating(gear.worn)]
 	var used := 0
 	for item in Gear.ITEMS:
 		var tile: Tile = get_node(item)
@@ -111,19 +142,41 @@ func _inspect(item: String) -> void:
 		child.free()
 	var cells := Gear.footprint(item)
 	_line(Gear.item_name(item), GOLD, 21)
-	_line("%s    ·    %s" % [Gear.SLOTS[item], "Equipped" if tile.equipped else "In bag"])
+	var slot: String = "Chest + legs" if item == "Robes" else Gear.SLOTS[Gear.slot(item)]
+	_line("%s    ·    %s" % [slot, "Equipped" if tile.equipped else "In bag"])
 	_separator()
 	var bit: int = Gear.ITEMS[item]
-	if bit == Gear.ITEMS.Shield:
-		_line("Pair with a sword, axe or mace")
-		_line("Hold right mouse to block")
-	elif bit == Gear.ITEMS.SecondDagger:
-		_line("Equip a dagger first")
-		_line("Alternate hands on each attack")
-	elif bit & Gear.PRIMARY:
+	if Gear.ARMOR.has(item):
+		var armor: Dictionary = Gear.ARMOR[item]
+		_line("%s armor    ·    %d" % [armor.tier, armor.rating])
+		_line("Adds %d%% protection" % armor.rating)
+		if not tile.equipped and not Gear.locked(item, gear.worn):
+			var replace: int = Gear.SLOT_MASKS[armor.slot]
+			if item == "Robes":
+				replace |= Gear.SLOT_MASKS.Pants
+			_line("Total if equipped   %d%%" % Gear.armor_rating((gear.worn & ~replace) | bit))
+		if item == "Robes":
+			_line("Stores pants and locks the leg slot", GOLD)
+	elif Gear.locked(item, gear.worn):
+		_line("Remove robes to unlock this slot", GOLD)
+	elif bit & Gear.SHIELDS:
+		var stats: Dictionary = Gear.SHIELD_STATS[item]
+		var remaining := gear.durability[item]
+		_line("Armor while blocking   %d%%" % (stats.rating if remaining else 0))
+		if remaining:
+			_line("Pair with a sword, axe or mace")
+			_line("Hold right mouse to block")
+		else:
+			_line("Broken • Swap or remove to block", Color("ff9980"))
+	elif Gear.WEAPON_DAMAGE.has(bit):
+		var damage: Dictionary = Gear.WEAPON_DAMAGE[bit]
 		_line("Base damage   %d" % Blade.base_damage(bit))
+		_line("Piercing %d   ·   Slashing %d   ·   Blunt %d" % [damage.piercing, damage.slashing, damage.blunt], GOLD)
 		_line("Cooldown   %.2f s" % Melee.attack_cooldown(bit, rogue))
 		match bit:
+			Gear.ITEMS.SecondDagger:
+				_line("Equip a dagger first")
+				_line("Alternate hands on each attack")
 			Gear.ITEMS.Dagger:
 				_line("E for Trauma on exposed heads")
 			Gear.ITEMS.Mace:
@@ -139,14 +192,16 @@ func _inspect(item: String) -> void:
 	else:
 		_line("Armor        0")
 		_line("Cosmetic clothing")
+	_line("Durability   %d / %d" % [gear.durability[item], Gear.MAX_DURABILITY])
 	_line("Bag size     %d × %d   (%d cells)" % [cells.x, cells.y, cells.x * cells.y])
 	_separator()
-	_line("Click to %s" % ("unequip" if tile.equipped else "equip"), GOLD)
+	if not Gear.locked(item, gear.worn):
+		_line("Click to %s" % ("unequip" if tile.equipped else "equip"), GOLD)
 	details.show()
 	details.reset_size()
 	details.position = tile.position + Vector2(tile.size.x + 10, 0)
 	details.position.x = minf(details.position.x, 1260 - global_position.x - details.size.x)
-	details.position.y = minf(details.position.y, 700 - global_position.y - details.size.y)
+	details.position.y = minf(details.position.y, size.y - details.size.y)
 
 
 func _separator() -> void:
@@ -187,6 +242,8 @@ func _can_drop_data(at: Vector2, data: Variant) -> bool:
 	elif at.x < BAG.x:
 		_target = Rect2(slot_position(data.item), SLOT_SIZE)
 		_valid = not data.equipped and _target.has_point(at)
+		if Gear.locked(data.item, gear.worn):
+			_valid = false
 	else:
 		var cell := _cell(at, data)
 		_target = Rect2(BAG + Vector2(cell) * CELL, Vector2(Gear.footprint(data.item)) * CELL)
@@ -225,6 +282,10 @@ func _draw() -> void:
 		var rect := Rect2(POSITIONS[item], SLOT_SIZE).grow(-2)
 		draw_rect(rect, Color("11212c"))
 		draw_rect(rect, edge, false)
+		if item == "Pants" and gear.worn & Gear.ITEMS.Robes:
+			draw_rect(rect, Color("30261c"))
+			draw_string(FONT, rect.position + Vector2(0, 48), "Robes", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 16, GOLD)
+			continue
 		var texture: Texture2D = get_node(item).icon
 		var scaled := texture.get_size() * 61.0 / texture.get_height()
 		draw_texture_rect(texture, Rect2(rect.get_center() - scaled / 2 - Vector2(0, 10), scaled),

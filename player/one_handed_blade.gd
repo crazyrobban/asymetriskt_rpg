@@ -10,21 +10,16 @@ const READY := 0.92
 const GUARD := 0.13
 const TIP := 0.962
 const Gear := preload("res://inventory/gear.gd")
-const DAMAGE := 10
-const MACE_DAMAGE := 12
-const DAGGER_DAMAGE := 15
 const TRAUMA_DAMAGE := 5
 const HELM_DAMAGE := 5
 const EFFECTIVE_MASS := 1.55
 
 
 static func base_damage(weapon: int) -> int:
-	match weapon:
-		Gear.ITEMS.Mace:
-			return MACE_DAMAGE
-		Gear.ITEMS.Dagger:
-			return DAGGER_DAMAGE
-	return DAMAGE
+	if not Gear.WEAPON_DAMAGE.has(weapon):
+		return 0
+	var damage: Dictionary = Gear.WEAPON_DAMAGE[weapon]
+	return damage.piercing + damage.slashing + damage.blunt
 
 
 static func is_trauma(move: int) -> bool:
@@ -275,7 +270,7 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 			bend = 0.23
 			off_arm = Vector3(0.64, -0.12, -0.16)
 			off_elbow = 1.05
-			if model.human.off_id == Gear.ITEMS.Shield:
+			if model.human.off_id & Gear.SHIELDS:
 				# Lead with the shield and keep the mace head outside its upper rim.
 				bend = 0.32
 				arm.z = 0.42
@@ -293,7 +288,7 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 			off_arm = Vector3(0.88, -0.18, -0.22)
 			off_elbow = 1.21
 	match model.human.off_id:
-		Gear.ITEMS.Shield:
+		Gear.ITEMS.Shield, Gear.ITEMS.RoundShield:
 			turn = -0.42
 			if model.human.weapon_id == Gear.ITEMS.Sword:
 				# Keep the blade upright behind the shield's outside edge.
@@ -321,7 +316,7 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 	model.left_arm.rotation = model.left_arm.rotation.lerp(off_arm, idle)
 	model.left_forearm.rotation.x = lerpf(model.left_forearm.rotation.x, off_elbow, idle)
 	arm.x += 0.09 * swing
-	var shield: bool = model.human.off_id == Gear.ITEMS.Shield
+	var shield := bool(model.human.off_id & Gear.SHIELDS)
 	var raised := Vector3(0.44, -0.22, 0.41) if shield else Vector3(0.68, 0.16, 0.23)
 	var parry := Vector3(-0.36, -0.12, 0.06) if shield else Vector3(-0.55, 0.52, -0.12)
 	var bent := 1.02

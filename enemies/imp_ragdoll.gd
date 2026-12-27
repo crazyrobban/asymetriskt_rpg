@@ -22,6 +22,7 @@ var _still := 0.0
 var _physics := Node3D.new()
 var _floor_contact := PhysicsMaterial.new()
 var _hatchet: RigidBody3D
+var _joints: Dictionary[int, ConeTwistJoint3D] = {}
 
 
 func start(rig: Skeleton3D, impulse: Vector3, motion: Vector3) -> void:
@@ -95,6 +96,7 @@ func _part(bone: String, mass: float, center: Vector3, shape: Shape3D,
 	if swing > 0.0:
 		var parent := _bodies[_rig.get_bone_parent(index)]
 		var joint := ConeTwistJoint3D.new()
+		_joints[index] = joint
 		joint.swing_span = deg_to_rad(swing)
 		joint.twist_span = deg_to_rad(minf(swing, 32.0))
 		_physics.add_child(joint)
@@ -154,7 +156,32 @@ func _physics_process(delta: float) -> void:
 		_still += delta
 	if _still >= SETTLE_TIME:
 		set_physics_process(false)
+		var wounds := _rig.get_node_or_null("Cinder/Wounds")
+		if wounds:
+			wounds.settle()
 		_physics.queue_free()
+		_joints.clear()
 		_bodies.clear()
 		_offsets.clear()
 		_rest.clear()
+
+
+func neck_source() -> RigidBody3D:
+	return _bodies[_rig.find_bone("Head")]
+
+
+func sever(bone: int, travel: Vector3) -> void:
+	var joint := _joints[bone]
+	var body := _bodies[bone]
+	var point := joint.global_position
+	joint.free()
+	_joints.erase(bone)
+	preload("res://enemies/gore/sever.gd").split_skin(_rig, bone)
+	body.linear_velocity += travel.limit_length(3.0) + Vector3.UP * 1.8
+	preload("res://enemies/gore/blood.gd").ooze(self, body, point)
+	get_node("/root/Preferences").applied.connect(_gore_changed)
+
+
+func _gore_changed() -> void:
+	if not get_node("/root/Preferences").values.gore:
+		queue_free()

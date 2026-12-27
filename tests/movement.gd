@@ -9,7 +9,7 @@ var failed := false
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(20.0).timeout.connect(func(): quit(1))
+	create_timer(35.0).timeout.connect(func(): quit(1))
 
 
 func check(ok: bool, message: String) -> void:
@@ -44,8 +44,9 @@ func run() -> void:
 		await frames(5)
 		await check_jump(current_scene.player, role == "Rogue")
 		await check_sneak(current_scene.player, role == "Rogue")
+		await check_walk(current_scene.player)
 	if not failed:
-		print("PASS: Rogue-only jumps, landing, C toggle, sneak poses, speed and detection range for all classes")
+		print("PASS: Rogue-only jumps, landing, V walk toggle, C toggle, sneak poses, speed and detection range for all classes")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
 
@@ -86,7 +87,7 @@ func check_sneak(player: CharacterBody3D, rogue: bool) -> void:
 	await frames(24)
 	key(KEY_C, false)
 	await frames(3)
-	check(player.sneaking and player.get_node("SneakIndicator").visible, "C should toggle sneak")
+	check(player.sneaking and player.get_node("PaceIndicator").visible, "C should toggle sneak")
 	check(player.model.position.y < -0.2 and player.model.torso.rotation.x < -0.4,
 		"Sneak must visibly lower the body at rest")
 	check(not observer.in_detection_range(player), "Crouching should reduce detection range")
@@ -113,7 +114,58 @@ func check_sneak(player: CharacterBody3D, rogue: bool) -> void:
 	await frames(2)
 	key(KEY_C, false)
 	await frames(18)
-	check(not player.sneaking and not player.get_node("SneakIndicator").visible, "C should exit sneak")
+	check(not player.sneaking and not player.get_node("PaceIndicator").visible, "C should exit sneak")
 	check(is_zero_approx(player.model.crouch) and is_equal_approx(player.velocity.length(), player.walk_speed),
 		"Leaving sneak should restore walking")
 	Input.action_release("move_forward")
+
+
+func check_walk(player: CharacterBody3D) -> void:
+	var indicator: Label = player.get_node("PaceIndicator")
+	key(KEY_W, true)
+	await frames(12)
+	check(is_equal_approx(-player.velocity.z, player.walk_speed), "W should start at normal pace")
+	key(KEY_V, true)
+	await frames(19)
+	key(KEY_V, false)
+	check(is_equal_approx(-player.velocity.z, player.slow_walk_speed) and player.slow_walk_speed < player.walk_speed,
+		"V should slow forward movement without releasing W")
+	check(not player.sneaking and is_zero_approx(player.model.crouch) and indicator.visible
+		and indicator.text == "Walking", "Walking should stay upright with no stealth")
+	if "--capture" in OS.get_cmdline_user_args() and Slots.active.base_class == "Warrior":
+		RenderingServer.force_draw()
+		root.get_texture().get_image().save_png("res://docs/screenshots/walk-toggle.png")
+	key(KEY_W, false)
+	await frames(12)
+	check(player.velocity.is_zero_approx(), "Walk mode should stop on release")
+	current_scene.inventory.open()
+	key(KEY_V, true)
+	await frames(3)
+	key(KEY_V, false)
+	current_scene.inventory.close()
+	key(KEY_W, true)
+	await frames(12)
+	check(is_equal_approx(-player.velocity.z, player.slow_walk_speed), "Inventory should ignore V")
+	Input.action_press("sprint")
+	await frames(20)
+	check(is_equal_approx(-player.velocity.z, player.sprint_speed) and not indicator.visible,
+		"Sprint should temporarily override walking")
+	Input.action_release("sprint")
+	await frames(20)
+	check(is_equal_approx(-player.velocity.z, player.slow_walk_speed), "Release sprint to resume walking")
+	key(KEY_C, true)
+	await frames(15)
+	key(KEY_C, false)
+	check(player.sneaking and indicator.text == "Sneaking" and is_equal_approx(-player.velocity.z, player.sneak_speed),
+		"Sneak should override walking")
+	await frames(2)
+	key(KEY_C, true)
+	await frames(15)
+	key(KEY_C, false)
+	check(is_equal_approx(-player.velocity.z, player.slow_walk_speed), "Leave sneak to resume walking")
+	key(KEY_V, true)
+	await frames(12)
+	key(KEY_V, false)
+	check(is_equal_approx(-player.velocity.z, player.walk_speed) and not indicator.visible,
+		"Second V should restore normal movement")
+	key(KEY_W, false)

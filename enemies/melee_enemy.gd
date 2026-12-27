@@ -6,7 +6,11 @@ signal strike(result: String)
 signal defeated
 signal bleed_tick_due
 signal trauma_expired
-signal contact(move: int, token: int, hit_velocity: Vector3, weapon: int, head: bool)
+signal contact(move: int, token: int, hit_velocity: Vector3, weapon: int, head: bool, point: Vector3, axis: Vector3)
+
+const Gore := preload("res://enemies/gore/contact.gd")
+var severed := ""
+var jugular_cut := false
 
 const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
@@ -25,6 +29,7 @@ enum State { IDLE, CHASE, SWING, RECOVER, PRONE, RISING }
 @export var target: CharacterBody3D
 @export var display_name := "Raider"
 @export var max_health := 100
+@export var xp_reward := 0
 @export var damage := 10
 @export var chase_speed := 2.8
 @export var attack_distance := 1.3
@@ -65,20 +70,44 @@ func touches_head(_start: Vector3, _end: Vector3) -> bool:
 
 
 func receive_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEMS.Sword,
-		head := false) -> void:
+		head := false, point := Vector3.INF, axis := Vector3.ZERO, blade: Node3D = null) -> void:
 	if move == Blade.Move.SWEEP and state in [State.PRONE, State.RISING]:
 		return
 	# Stabs qualify at contact, unlike overheads which lock in at windup.
 	if Blade.is_stab(move):
 		token = opening()
 	if contact.has_connections():
-		contact.emit(move, token, hit_velocity, weapon, head)
+		contact.emit(move, token, hit_velocity, weapon, head, point, axis)
 	else:
-		apply_hit(move, token, hit_velocity, weapon, head)
+		apply_hit(move, token, hit_velocity, weapon, head, point, axis, blade)
 
 
 func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEMS.Sword,
-		_head := false) -> void:
+		head := false, point := Vector3.INF, axis := Vector3.ZERO, blade: Node3D = null, part := "") -> void:
+	if health <= 0:
+		return
+	var before := health
+	_damage_hit(move, token, hit_velocity, weapon, head)
+	# Damage is authoritative. A miss, an armored deflection or a knockdown
+	# never leaves a wound, stains the blade or dismembers a target.
+	if health >= before or move == Melee.PUNCH or not Gore.EDGES.has(weapon):
+		return
+	if not point.is_finite():
+		point = $Collision.global_position - global_basis.z * _radius
+	var wound := Gore.new()
+	wound.locate(self, point, head, part)
+	var cut := move in [Blade.Move.LEFT, Blade.Move.RIGHT, Blade.Move.OVERHEAD]
+	if health == 0 and cut:
+		if wound.part == "Neck":
+			jugular_cut = true
+		elif not wound.part in Gore.TRUNK:
+			severed = wound.part
+	if get_node("/root/Preferences").values.gore:
+		Gore.stain(blade, weapon)
+		wound.show_hit(self, point, hit_velocity, axis, blade)
+
+
+func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, _head: bool) -> void:
 	if health <= 0:
 		return
 	if Blade.is_trauma(move):
@@ -276,8 +305,10 @@ func _physics_process(delta: float) -> void:
 				elif target.dodge.evading:
 					strike.emit("Dodged")
 				else:
+					var before: int = target.health
 					target.take_damage(damage)
-					strike.emit("Blocked" if target.is_blocking else "-%d HP" % damage)
+					var lost: int = before - target.health
+					strike.emit("Blocked" if lost == 0 else "-%d HP" % lost)
 		State.RECOVER:
 			if elapsed >= recovery:
 				state = State.CHASE

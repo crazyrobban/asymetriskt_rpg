@@ -12,6 +12,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | W A S D | Move relative to the camera or your locked target |
 | Tab | [Lock onto an enemy](#target-lock) or cycle to the next one |
 | Middle mouse button | Release target lock and resume free camera movement |
+| V | Toggle a slower [upright walk](docs/screenshots/walk-toggle.png) for all movement directions |
 | Shift | Hold to sprint while standing |
 | Double-tap A or D | Dodge left or right relative to the camera |
 | I | Open or close the inventory |
@@ -24,14 +25,30 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | **F** | Draw or sheathe the equipped weapon |
 | **Q** | Sweep the legs with a drawn weapon |
 | Left mouse button | [Attack](#directional-attacks) with the drawn weapon or punch with empty hands |
-| Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and block incoming damage. A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
+| Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and [reduce incoming damage](#shield-blocking). A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
+
+Press **V** while holding **W** to slow down. Press **V** again to return to normal speed. Stopping, sprinting or sneaking preserves your selected pace.
 
 [Compare walking and sneaking](docs/screenshots/player-movement.mp4) for all three classes. Walking rolls from heel to toe, with the opposite arm swinging forward. Press **C** to shift your weight, bend your knees and take shorter steps on the balls of your feet. Both gaits adjust to your height, speed, turns and the slope underfoot.
 
 Sneaking slows you down. The **Sneaking** indicator stays visible until you toggle it off or leave the ground. A Rogue who jumps while sneaking resumes sneaking on landing. Other players see both poses in co-op.
 
 **Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. Quitting as the host ends the session for everyone.
+
+### Player HUD
+
+The [lower-left panel](docs/screenshots/player-hud.png) shows your selected character’s name, class, level, health, stamina, mana and XP. Mana stays at 100/100 until spell costs are implemented. Each co-op player sees their own character.
+
+The lower-right panel highlights **V** when walking and **Shift** when sprinting. **F** switches between **Draw** and **Sheathe** when you equip a weapon. **I** opens your inventory. The locked shortcuts for **K** Skills, **B** Spell Book and **P** Character are reserved for future screens.
+
+### Leveling and XP
+
+In Combat Practice, defeat a raider for **50 XP** or a Demon Imp for **20 XP**. Each co-op player earns **50 XP** when the shared practice raider falls, including kills from Bleed or Trauma. The reward appears above the HUD.
+
+Characters start at level 1. The gold XP bar shows progress toward the next level. Reaching level 2 costs 100 XP, reaching level 3 costs another 150 XP, and each subsequent level requires 50 more than the previous one. Extra XP carries over. For example, defeating a raider at 90/100 XP puts you at level 2 with 40/150 XP.
+
+Each reward saves your lifetime XP in `progression.json` in your character’s slot. Older characters start at level 1 with zero XP. Running a level directly with **F6** without a selected character keeps XP only for that session.
 
 ### Target lock
 
@@ -50,7 +67,7 @@ Tap **A** or **D** twice within 0.26 seconds while grounded. Aim with the camera
 | Mage | Sidestep | 1.9 m |
 | Mage with [Teleport Dodge](PERKS.md#mage) | Blink until the first obstacle | Up to 3.7 m |
 
-Each dodge spends 30 of your 100 stamina. The green bar appears when you spend stamina and hides when full. Recovery starts after one second at 20 per second. Below 30, the second tap leaves stamina untouched.
+Each dodge spends 30 of your 100 stamina. The green bar shows your remaining stamina even when full. Recovery starts after one second at 20 per second. Below 30, the second tap leaves stamina untouched.
 
 [Watch all four dodges](docs/screenshots/dodges.mp4) · [Compare the poses](docs/screenshots/dodges.jpg)
 
@@ -63,7 +80,7 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 - **Windowed** resizes the window. **Bordered fullscreen** maximizes it with a frame. **Fullscreen** requests exclusive mode and **Borderless fullscreen** uses desktop fullscreen. Some desktops handle both fullscreen modes identically.
 - In maximized and fullscreen modes, resolution scales the 3D world while the interface stays sharp at desktop resolution.
 - **Shadows** can be disabled. **Low** uses one shadow map over a shorter range. **High** restores four cascades and each scene’s full shadow distance.
-- **Gore** defaults to on. Turn it off to hide blood droplets on your screen. Bleed damage and the status timer remain the same for everyone.
+- **Gore** defaults to on. Turn it off to hide blood and dismemberment on your screen. Damage, Bleed and the status timer stay the same for everyone.
 - **Grass effect** adds wind-blown grass to North Road and Explore Valley. Switch it off to reduce rendering work. Crops, flowers and swaying trees stay visible.
 - **Sound effects** controls footsteps and combat sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
 
@@ -120,9 +137,9 @@ godot --path . levels/world/valley.tscn -- --seed=681
 
 ### Combat Practice
 
-Choose **Combat Practice** from the main menu to fight a raider with your selected character, or run `levels/block_practice.tscn` with **F6** as a Warrior. Walk toward the raider to draw it out. Hold right mouse through the mace swing to block, step away to dodge, or sprint away to escape. Each unblocked hit costs 10 HP. Press **R** to restart.
+Choose **Combat Practice** from the main menu to fight a raider with your selected character, or run `levels/block_practice.tscn` with **F6** as a Warrior. Walk toward the raider to draw it out. Hold right mouse through the mace swing to block, step away to dodge, or sprint away to escape. An unblocked raider hit costs 10 HP before armor. Press **R** to restart.
 
-Face the enemy, release block and left-click. Wait for the gold bar below your health to refill before attacking again. Misses also use the cooldown.
+Face the enemy, release block and left-click. Wait for the gold bar below the combat controls to refill before attacking again. Misses also use the cooldown.
 
 | Attack | Damage | Rogue cooldown | Warrior and Mage cooldown |
 | --- | --- | --- | --- |
@@ -192,6 +209,16 @@ The direction locks when you click. On a diagonal, the sideways key takes priori
 
 Equip a sword, dagger or greatsword and close the inventory to hear its draw. Press **F** to stow it silently and **F** again to hear the matching draw. Dual daggers play one cue when drawn together. Nearby players hear these [combat sounds](assets/audio/combat) in 3D. Adjust **Sound effects** in Settings.
 
+With **Gore** on, equip a sword in Combat Practice and land a side swing with **A** or **D** and left-click. Blood follows the swing, leaves a wet cut on the struck part and splatters on the floor. Swords, axes and daggers collect blood separately for up to eight damaging hits per blade. Stains last until the scene resets. Misses, sweeps and deflected hits leave the blade clean.
+
+A lethal side swing or overhead cut can sever the arm, leg or head it strikes. Try **W + left-click** for a finishing blow to the head. Severed pieces drip as they move and leave a small puddle when they settle. In co-op the host confirms the struck part. Each player’s game simulates the fall and splashes locally.
+
+A killing blade swing across the throat or lower head cuts the jugular and leaves the head attached. Higher hits can still decapitate. Try **W + left-click** with an arming sword from about **1.4 metres** away. The exact contact depends on your height and the enemy’s pose.
+
+The [spray](docs/screenshots/jugular-spray.jpg) can stain a player’s face, clothing or [armor](docs/screenshots/jugular-plate.jpg) within **two metres** of the wound. A droplet has to reach the player. Open **I** to see the [marks in the inventory portrait](docs/screenshots/jugular-inventory.jpg). The marks are cosmetic and clear when you turn Gore off or reload the scene.
+
+[Impact](docs/screenshots/gore-hit.jpg) · [Angled cut](docs/screenshots/gore-cut.jpg) · [Bloodied sword](docs/screenshots/gore-blade.jpg) · [Raider](docs/screenshots/gore-body.jpg) · [Puddle](docs/screenshots/gore-pool.jpg) · [Imp](docs/screenshots/gore-imp.jpg)
+
 Press **Q** in sword range to sweep a raider or imp off its feet. The sweep interrupts the enemy without dealing damage. A gold ring fills clockwise over **two seconds** above the fallen enemy. While **PRONE** is visible, start **W + left-click** to land a **20 HP** critical overhead. You or a teammate can finish the combo. The blade must connect, but it can land after the ring fills. Only the first successful critical uses the opening. Another sweep cannot extend it.
 
 To inflict **Bleed**, land **S + left-click** while the enemy is still prone. The sword angles down for the stab. It deals the usual 10 damage, then 2 damage every second for six seconds, even after the enemy stands up. Red droplets and a countdown show the remaining duration. A second prone stab restarts the six seconds without stacking damage. The overhead opportunity stays open until used or expired.
@@ -228,18 +255,67 @@ Godot stores each slot locally under `user://characters/`. Older saves keep your
 
 ### Equip weapons and clothing
 
-Press **I** to open the inventory. Equipment slots sit to the left of a 10 × 10 backpack. Drag the character preview on the right to rotate it.
-The [starter kit](docs/screenshots/starter-kit.png) includes six pieces of brown clothing, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and shield. Leave space for both items when switching from a pair to a two-handed weapon.
+Press **I** to open the inventory. Equipment slots sit to the left of a 16 × 16 backpack. Drag the character preview on the right to rotate it.
+The starter kit includes six complete armor sets, robes, a hat, a cape, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
 
-- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Each weapon shows base damage and the current class’s cooldown. Starter clothing is cosmetic.
-- Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. The hat, gloves and shoes take 2 × 2 cells. The shirt, pants, cape, shield and weapons take 2 × 3 cells.
+- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Every item shows its remaining durability. Weapons also show the damage breakdown and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The brown hat and cape are cosmetic.
+- Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. Headgear, handwear and footwear take 2 × 2 cells. Chest armor, pants, cape, shield and weapons take 2 × 3 cells.
 - Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a labeled pouch. The inventory shows each drop’s direction and distance. Close with **I** or **Esc**, walk within two metres and press **E** to collect it.
 
 Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves automatically pack the items in your bag. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
 
+#### Placeholder weapon stats
+
+Normal hits deal the sum of the three damage types. Both daggers use the same values. Special moves such as Trauma and helmet removal keep their own damage rules.
+
+| Weapon | Piercing | Slashing | Blunt | Base damage |
+| --- | ---: | ---: | ---: | ---: |
+| Arming sword | 4 | 6 | 0 | 10 |
+| Flanged mace | 0 | 0 | 12 | 12 |
+| Dagger or off-hand dagger | 12 | 3 | 0 | 15 |
+| Bearded axe | 0 | 8 | 2 | 10 |
+| Greatsword | 2 | 7 | 1 | 10 |
+| Greataxe | 0 | 7 | 3 | 10 |
+| Staff | 0 | 0 | 10 | 10 |
+
+Every item starts at **100 / 100 durability**. Only shields currently lose durability. Older saves convert each shield’s remaining durability to the same percentage on the new scale, rounded to the nearest point.
+
+#### Placeholder armor tiers
+
+On a new character, the first six backpack columns of items each hold [a matching set](docs/screenshots/armor-tiers.jpg). Click each piece to equip it or mix pieces from different sets. The inventory header shows the combined protection. Each point absorbs 1% of incoming damage. The game rounds the amount absorbed to the nearest HP and leaves at least 1 HP of damage on an unblocked hit. Weight classes do not change movement speed.
+
+| Tier | Set | Helmet | Chest | Gloves or gauntlets | Pants | Boots | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Light | Robes | — | 10 | — | Locked | — | 10% |
+| Light | Leather | 2 | 15 | 2 | 4 | 2 | 25% |
+| Medium | Iron chain mail | 3 | 20 | 3 | 6 | 3 | 35% |
+| Medium | Iron scale mail | 4 | 25 | 4 | 8 | 4 | 45% |
+| Heavy | Oriental (samurai) | 5 | 30 | 5 | 10 | 5 | 55% |
+| Heavy | Iron plate | 6 | 35 | 6 | 12 | 6 | 65% |
+| Heavy | Steel plate | 7 | 40 | 7 | 14 | 7 | 75% |
+
+Leather reuses the brown shirt, gloves, pants and shoes from existing saves. A leather helmet replaces the hat when equipped. [Robes](docs/screenshots/armor-inventory.png) return any equipped pants to the backpack and lock the leg slot until you remove or replace the robes. If the pants cannot fit, the swap leaves the current outfit intact. You can still wear a helmet, gloves or gauntlets, and boots from any set with robes.
+
+#### Cloak
+
 Equip the brown cape, sprint, turn sharply and stop. The cloak stays pinned at the shoulders, swings through turns and settles behind you. Press **F** to stow a greatsword or greataxe. The [back mount](docs/screenshots/cloak-clearance.png) tilts with the cloth as you run or crouch. Each co-op client simulates the fabric locally. It has no effect on movement or combat. [Watch the clip](docs/screenshots/cloak.mp4) · [Running screenshot](docs/screenshots/cloak.png)
 
 [Arming sword](docs/screenshots/sword.png) · [Inventory](docs/screenshots/inventory.png) · [Clothing fit](docs/screenshots/clothing-fit.png) · [Picking up a drop](docs/screenshots/pickup.png)
+
+### Shield blocking
+
+Equip a sword, axe or mace, then click either shield in the inventory. Hold **right mouse** to block. The HUD shows the active shield rating and remaining durability. Release the button to lower the shield and lose its protection immediately. Press **F** to stow your gear and use an ordinary guard.
+
+| Guard | Damage reduction | Starting durability | HP lost to a 10 HP hit without body armor |
+| --- | ---: | ---: | ---: |
+| No block | 0% | — | 10 |
+| Ordinary block | 50% | — | 5 |
+| [Wooden round shield](docs/screenshots/roundshield-stats.png) | 90% | 100 | 1 |
+| [Metal heater shield](docs/screenshots/shield-stats.png) | 98% | 100 | 0 |
+
+Body armor absorbs damage first. Blocking reduces the remaining damage, rounded to the nearest whole HP. For example, a steel breastplate absorbs 40 of a 100 HP hit. A wooden shield then reduces the remaining 60 to 6 HP. Each hit blocked with a drawn shield costs one durability, even if it causes no HP loss. Holding guard, dodging a hit and taking an unblocked hit cost no durability. The last point still protects you. A broken shield prevents blocking while drawn, so swap it, remove it or stow your gear. Repairs are planned for RPG-94.
+
+Durability stays with each item through swaps, drops and reloads. Saves from before shield wear was introduced start with both shields at full durability.
 
 ### Preview the loot chest
 
@@ -289,27 +365,33 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 240 --script tests/crowd.gd` | Lethal strike in a group, single-hit swings, health bar fallback and retargeting between physics ticks |
 | `godot --headless --path . --fixed-fps 60 --script tests/target_lock.gd` | Acquisition, switching, camera, orbit radius, approach, retreat, dodge, directional hits and release |
 | `godot --headless --path . --fixed-fps 60 --script tests/dodge.gd` | Double taps, stamina, class poses, saved Mage perk, collision and evasion |
-| `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
+| `godot --headless --path . --fixed-fps 60 --script tests/progression.gd` | Enemy rewards, thresholds, carryover, separate characters, restart and damaged save protection |
+| `godot --headless --path . --fixed-fps 60 --script tests/hud.gd` | Character switching, resource meters, movement and weapon hints, inventory and menu visibility |
+| `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, V walk toggle, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd` | Foot sliding, toe roll, gait timing, arm swing, planted turns, slopes, stops and quick restarts across three builds |
 | `godot --headless --path . --script tests/footsteps.gd` | Real-time footstep cadence, SFX mute, silence at rest and in the air, and nearby versus distant co-op audio |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time mixer checks for blade draws, SFX mute, armor, exposed heads, misses, imp hits, killing blows, cancellation and Trauma |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/trauma.gd` | Dagger head contact, five-second timer, refresh, pink meter, exact threshold and Bleed deaths |
 | `godot --headless --path . --fixed-fps 60 --script tests/helmet.gd` | Mace knockoff, armored body, exposed head and weapon reach across class and height settings |
+| `godot --headless --path . --fixed-fps 60 --script tests/jugular.gd` | Lethal throat cuts, intact raider and imp heads, spray range, moving armor, inventory portrait and local Gore setting |
+| `godot --headless --path . --fixed-fps 60 --script tests/gore.gd` | Misses, blade stains, angled wounds, floor splatter, raider and imp dismemberment, puddles and the local Gore setting |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Independent targeting, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
+| `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, shared XP and level-ups, replicated armor, independent targeting, guest finishing blow, shared dismemberment, jugular cuts and player splatter, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check planted feet, arm continuity, grips, breathing, parries, crouch transitions and recovery with 12 weapon sets on all classes and both body types at both height limits |
 | `godot --headless --path . --fixed-fps 60 --script tests/combat_lab.gd` | Greataxe timings, local presets, hit and miss feedback, slow motion and frame stepping |
-| `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 56 directional attacks, including both hands of each paired set |
+| `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 68 directional attacks, including both hands of each paired set |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
+| `godot --headless --path . --fixed-fps 60 --script tests/shields.gd` | Shield armor, durability, breakage, swaps, drops, legacy saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder attachment, leg and weapon clearance, swing and settling across classes and body sizes |
 | `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |
-| `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, stats, grid placement, drag and drop, invalid moves and legacy saves |
+| `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Six full sets, mixed gear, previews, robe lock, damage, drops and saves |
+| `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, damage types, durability, grid placement, drag and drop, invalid moves and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Check facial sliders, skin, blinks, expressions, hands, outfit fit and saved appearances |

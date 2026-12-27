@@ -27,7 +27,8 @@ The Blender models use metres. Each origin marks the primary grip, with the stri
 | Axe | One fist on the lower wrap. The bearded edge extends 0.26 m from the haft. |
 | Greatsword | Second fist 0.21 m below the first. The tip is 1.57 m from the primary grip. |
 | Greataxe | Hands 0.38 m apart on the long wrapped section, below the double head. |
-| Shield | The left fist closes around a vertical handle behind the plate. |
+| Metal heater shield (`shield.blend`) | The left fist closes around a vertical handle behind the plate. |
+| Wooden round shield (`round_shield.blend`) | The 0.61 m oak disk uses the same grip, with the iron boss facing local −Z in Godot. |
 | Staff | The ferrule ends 0.812 m below the grip and the crystal extends 1.161 m above it. |
 | Dagger | Both hands use instances of the original dagger mesh, with mirrored palm offsets. |
 

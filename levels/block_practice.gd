@@ -11,8 +11,6 @@ const Enemy := preload("res://enemies/melee_enemy.gd")
 
 func _ready() -> void:
 	super()
-	# Only the floor interacts with fallen imps and their hatchets.
-	$Ground.set_collision_layer_value(2, true)
 	_track_enemy(raider)
 	imp_timer.timeout.connect(_spawn_imp)
 	$ClearResult.timeout.connect(result.hide)
@@ -20,6 +18,7 @@ func _ready() -> void:
 
 func _track_enemy(enemy: Enemy) -> void:
 	enemy.strike.connect(_on_strike)
+	enemy.defeated.connect(player.gain_xp.bind(enemy.xp_reward), CONNECT_ONE_SHOT)
 	enemy.defeated.connect(_show_result.bind(enemy.display_name + " defeated"))
 
 
@@ -81,8 +80,6 @@ func _process(_delta: float) -> void:
 	$HUD/Controls.text = controls + "    ·    Hold right mouse to block    ·    R to reset"
 	$HUD/Cooldown.visible = player.attack.progress < 1.0 and player.health > 0
 	$HUD/Cooldown.value = player.attack.progress
-	$HUD/Health.value = player.health
-	$HUD/HP.text = "%d / 100" % player.health
 
 
 func _show_result(outcome: String) -> void:

@@ -4,9 +4,10 @@ extends Control
 signal activated
 signal drop_requested
 
-const CELL := 43
+const CELL := 28
 
 var icon: Texture2D
+var rating := 0
 var equipped := false
 var _held := false
 var _hovered := false
@@ -64,10 +65,14 @@ func _draw() -> void:
 	var edge := Color("cd9d56") if equipped else Color("657078")
 	draw_rect(bounds, fill.lightened(0.08) if bright else fill)
 	draw_rect(bounds, Color("ffd58c") if bright else edge, false, 1.5 if bright else 1.0)
-	var area := bounds.grow(-6)
+	var area := bounds.grow(-6 if equipped else -3)
 	if equipped:
 		area.size.y -= 21
 	else:
+		if rating:
+			area.size.y -= 14
+			draw_string(ThemeDB.fallback_font, Vector2(0, bounds.end.y - 3), "%d%%" % rating,
+					HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color("f1c782"))
 		# Short marks keep the underlying cell dimensions legible.
 		for x in [bounds.position.x, bounds.end.x - 6]:
 			for y in range(CELL, int(size.y), CELL):

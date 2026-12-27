@@ -5,31 +5,81 @@ const ITEMS := {
 	"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32,
 	"Sword": 64, "Mace": 128, "Dagger": 256, "Axe": 512, "Greatsword": 1024,
 	"Greataxe": 2048, "Staff": 4096, "Shield": 8192, "SecondDagger": 16384,
+	"Robes": 32768, "IronChain": 65536, "IronScale": 131072, "Oriental": 262144,
+	"IronPlate": 524288, "SteelPlate": 1048576,
+	"LeatherHelm": 1 << 21,
+	"ChainHelm": 1 << 22, "ChainGloves": 1 << 23, "ChainPants": 1 << 24, "ChainBoots": 1 << 25,
+	"ScaleHelm": 1 << 26, "ScaleGloves": 1 << 27, "ScalePants": 1 << 28, "ScaleBoots": 1 << 29,
+	"OrientalHelm": 1 << 30, "OrientalGloves": 1 << 31, "OrientalPants": 1 << 32, "OrientalBoots": 1 << 33,
+	"IronHelm": 1 << 34, "IronGloves": 1 << 35, "IronPants": 1 << 36, "IronBoots": 1 << 37,
+	"SteelHelm": 1 << 38, "SteelGloves": 1 << 39, "SteelPants": 1 << 40, "SteelBoots": 1 << 41,
+	"RoundShield": 1 << 42,
 }
 const SHIELD_PARTNERS := ITEMS.Sword | ITEMS.Mace | ITEMS.Axe
 const HEAVY := ITEMS.Greatsword | ITEMS.Greataxe
 const PRIMARY := SHIELD_PARTNERS | HEAVY | ITEMS.Dagger | ITEMS.Staff
-const SECONDARY := ITEMS.Shield | ITEMS.SecondDagger
-const WEAPONS := PRIMARY | SECONDARY
-const ALL := 63 | WEAPONS
-const GRID := Vector2i(10, 10)
-const SLOTS := {
-	"Hat": "Head", "Shirt": "Chest", "Cape": "Back", "Gloves": "Gloves",
-	"Pants": "Pants", "Shoes": "Shoes", "Sword": "Weapon", "Mace": "Weapon", "Dagger": "Weapon",
-	"Axe": "Weapon", "Greataxe": "Two hands", "Greatsword": "Two hands", "Staff": "Weapon",
-	"Shield": "Off hand", "SecondDagger": "Off hand",
+const DAGGER_DAMAGE := {"piercing": 12, "slashing": 3, "blunt": 0}
+const WEAPON_DAMAGE := {
+	ITEMS.Sword: {"piercing": 4, "slashing": 6, "blunt": 0},
+	ITEMS.Mace: {"piercing": 0, "slashing": 0, "blunt": 12},
+	ITEMS.Dagger: DAGGER_DAMAGE,
+	ITEMS.SecondDagger: DAGGER_DAMAGE,
+	ITEMS.Axe: {"piercing": 0, "slashing": 8, "blunt": 2},
+	ITEMS.Greatsword: {"piercing": 2, "slashing": 7, "blunt": 1},
+	ITEMS.Greataxe: {"piercing": 0, "slashing": 7, "blunt": 3},
+	ITEMS.Staff: {"piercing": 0, "slashing": 0, "blunt": 10},
 }
-# Place tall items first to leave contiguous space for the smaller pieces.
-const PACK_ORDER := ["Shirt", "Pants", "Cape", "Sword", "Mace", "Dagger", "Axe", "Greatsword",
-	"Greataxe", "Staff", "Shield", "SecondDagger", "Hat", "Gloves", "Shoes"]
+const MAX_DURABILITY := 100
+const LEGACY_SHIELD_MAX := {"RoundShield": 60, "Shield": 120}
+const SHIELDS := ITEMS.Shield | ITEMS.RoundShield
+const SHIELD_STATS := {
+	"RoundShield": {"name": "Wooden round shield", "rating": 90},
+	"Shield": {"name": "Metal heater shield", "rating": 98},
+}
+const SECONDARY := SHIELDS | ITEMS.SecondDagger
+const WEAPONS := PRIMARY | SECONDARY
+# Every set occupies one column in a new backpack. Keep the four existing
+# leather IDs for old saves and keep the wide-brimmed hat as a separate item.
+const SETS := {
+	"Shirt": ["LeatherHelm", "Shirt", "Gloves", "Pants", "Shoes"],
+	"IronChain": ["ChainHelm", "IronChain", "ChainGloves", "ChainPants", "ChainBoots"],
+	"IronScale": ["ScaleHelm", "IronScale", "ScaleGloves", "ScalePants", "ScaleBoots"],
+	"Oriental": ["OrientalHelm", "Oriental", "OrientalGloves", "OrientalPants", "OrientalBoots"],
+	"IronPlate": ["IronHelm", "IronPlate", "IronGloves", "IronPants", "IronBoots"],
+	"SteelPlate": ["SteelHelm", "SteelPlate", "SteelGloves", "SteelPants", "SteelBoots"],
+}
+const PIECES := ["Hat", "Shirt", "Gloves", "Pants", "Shoes"]
+const PROFILES := {
+	"Shirt": {"name": "Leather", "tier": "Light", "ratings": [2, 15, 2, 4, 2]},
+	"IronChain": {"name": "Iron chain mail", "tier": "Medium", "ratings": [3, 20, 3, 6, 3]},
+	"IronScale": {"name": "Iron scale mail", "tier": "Medium", "ratings": [4, 25, 4, 8, 4]},
+	"Oriental": {"name": "Oriental (samurai)", "tier": "Heavy", "ratings": [5, 30, 5, 10, 5]},
+	"IronPlate": {"name": "Iron plate", "tier": "Heavy", "ratings": [6, 35, 6, 12, 6]},
+	"SteelPlate": {"name": "Steel plate", "tier": "Heavy", "ratings": [7, 40, 7, 14, 7]},
+}
+const CLOTHES := ITEMS.Hat | ITEMS.Cape | ITEMS.Shirt | ITEMS.Gloves | ITEMS.Pants | ITEMS.Shoes
+const GRID := Vector2i(16, 16)
+const SLOTS := {
+	"Hat": "Head", "Shirt": "Chest", "Cape": "Back", "Gloves": "Hands",
+	"Pants": "Legs", "Shoes": "Feet", "Sword": "Weapon", "Mace": "Weapon", "Dagger": "Weapon",
+	"Axe": "Weapon", "Greataxe": "Two hands", "Greatsword": "Two hands", "Staff": "Weapon",
+	"Shield": "Off hand", "RoundShield": "Off hand", "SecondDagger": "Off hand",
+}
+static var ARMOR := _catalog()
+static var SLOT_MASKS := _slot_masks()
+static var ALL: int = WEAPONS | CLOTHES | SLOT_MASKS.Hat | SLOT_MASKS.Shirt | SLOT_MASKS.Gloves \
+		| SLOT_MASKS.Pants | SLOT_MASKS.Shoes
+static var PACK_ORDER := ARMOR.keys() + ["Cape", "Sword", "Mace", "Dagger", "Axe", "Greatsword",
+	"Greataxe", "Staff", "Shield", "RoundShield", "SecondDagger", "Hat"]
 const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "Hands"}
 
 const Slots := preload("res://characters/slots.gd")
 const REACH := 2.0
-const EDGE := 49.5
+const EDGE := 49.75
 
 var place_drop: Callable
 var worn := 0
+var durability: Dictionary[String, int] = {}
 var ground: Dictionary[String, Vector3] = {}
 var cells: Dictionary[String, Vector2i] = {}
 var _path := ""
@@ -46,9 +96,17 @@ func _init(character: Dictionary, travel := false) -> void:
 				saved = data
 	if travel:
 		_path = ""
-	# Legacy saves contain only worn flags and ground positions.
+	var condition = saved.get("durability", {})
 	var layout = saved.get("cells", {})
 	for item in ITEMS:
+		durability[item] = MAX_DURABILITY
+		var remaining = condition.get(item) if condition is Dictionary else null
+		if (remaining is int or remaining is float) and is_finite(remaining):
+			# RPG-102 saved shield points without recording the old maximum.
+			var maximum: int = MAX_DURABILITY
+			if not saved.has("durability_max"):
+				maximum = LEGACY_SHIELD_MAX.get(item, MAX_DURABILITY)
+			durability[item] = roundi(clampf(remaining, 0, maximum) * MAX_DURABILITY / maximum)
 		var value = saved.get(item)
 		if value is String and value == "worn":
 			if valid_loadout(worn | ITEMS[item]):
@@ -65,15 +123,68 @@ func _init(character: Dictionary, travel := false) -> void:
 	_fill_bag()
 
 
+func wear_shield(item: String) -> void:
+	if not SHIELD_STATS.has(item) or durability[item] <= 0:
+		return
+	durability[item] -= 1
+	# Keep combat wear in memory if a save fails. The next inventory write retries it.
+	if not _commit(worn, ground, cells):
+		push_warning("Could not save shield durability.")
+
+
+static func _catalog() -> Dictionary:
+	var entries := {}
+	var x := 0
+	for style in SETS:
+		var profile: Dictionary = PROFILES[style]
+		var handwear := "gloves" if style == "Shirt" else "gauntlets"
+		var names := ["helmet", "", handwear, "pants", "boots"]
+		var y := 0
+		for i in PIECES.size():
+			var piece: String = PIECES[i]
+			var title: String = profile.name if names[i].is_empty() else profile.name + " " + names[i]
+			entries[SETS[style][i]] = {"name": title, "tier": profile.tier, "rating": profile.ratings[i],
+					"style": style, "slot": piece, "cell": Vector2i(x, y)}
+			y += 3 if piece in ["Shirt", "Pants"] else 2
+		x += 2
+	entries.Robes = {"name": "Robes", "tier": "Light", "rating": 10, "style": "Robes",
+			"slot": "Shirt", "cell": Vector2i(x, 0)}
+	return entries
+
+
+static func _slot_masks() -> Dictionary:
+	var masks := {"Hat": ITEMS.Hat, "Shirt": 0, "Gloves": 0, "Pants": 0, "Shoes": 0}
+	for item in ARMOR:
+		masks[ARMOR[item].slot] |= ITEMS[item]
+	return masks
+
+
+static func slot(item: String) -> String:
+	return ARMOR[item].slot if ARMOR.has(item) else item
+
+
+static func armor_rating(mask: int) -> int:
+	var total := 0
+	for bits: int in SLOT_MASKS.values():
+		var bit := mask & bits
+		if bit and bit != ITEMS.Hat:
+			total += ARMOR[ITEMS.find_key(bit)].rating
+	return total
+
+
 static func item_name(item: String) -> String:
+	if ARMOR.has(item):
+		return ARMOR[item].name
+	if SHIELD_STATS.has(item):
+		return SHIELD_STATS[item].name
 	if ITEMS[item] & WEAPONS:
 		return {"Sword": "Arming sword", "Mace": "Flanged mace", "Axe": "Bearded axe",
-				"Shield": "Heater shield", "SecondDagger": "Off-hand dagger"}.get(item, item)
+				"SecondDagger": "Off-hand dagger"}.get(item, item)
 	return "Brown " + item.to_lower()
 
 
 static func footprint(item: String) -> Vector2i:
-	return Vector2i(2, 2) if item in ["Hat", "Gloves", "Shoes"] else Vector2i(2, 3)
+	return Vector2i(2, 2) if slot(item) in ["Hat", "Gloves", "Shoes"] else Vector2i(2, 3)
 
 
 func fits(item: String, cell: Vector2i, layout := cells) -> bool:
@@ -89,6 +200,8 @@ func fits(item: String, cell: Vector2i, layout := cells) -> bool:
 
 
 func _free_cell(item: String, layout := cells) -> Vector2i:
+	if ARMOR.has(item) and fits(item, ARMOR[item].cell, layout):
+		return ARMOR[item].cell
 	for y in GRID.y:
 		for x in GRID.x:
 			if fits(item, Vector2i(x, y), layout):
@@ -141,13 +254,27 @@ static func off_hand(mask: int) -> int:
 	return mask & WEAPONS & ~main_hand(mask)
 
 
+static func valid_armor(mask: int) -> bool:
+	for bits: int in SLOT_MASKS.values():
+		var equipped := mask & bits
+		if equipped & (equipped - 1):  # More than one item in this slot.
+			return false
+	return not (mask & ITEMS.Robes and mask & SLOT_MASKS.Pants)
+
+
+static func locked(item: String, mask: int) -> bool:
+	return slot(item) == "Pants" and mask & ITEMS.Robes
+
+
 static func valid_loadout(mask: int) -> bool:
+	if not valid_armor(mask):
+		return false
 	var main := main_hand(mask)
 	if not valid_weapon(main):
 		return false
 	match off_hand(mask):
 		0: return true
-		ITEMS.Shield: return bool(main & SHIELD_PARTNERS)
+		ITEMS.Shield, ITEMS.RoundShield: return bool(main & SHIELD_PARTNERS)
 		ITEMS.SecondDagger: return main == ITEMS.Dagger
 		ITEMS.Staff: return main == ITEMS.Sword
 	return false
@@ -162,7 +289,23 @@ func toggle(item: String) -> bool:
 	var next := cells.duplicate()
 	next.erase(item)
 	var equipped := worn | bit
-	if not valid_loadout(equipped):
+	if locked(item, worn):
+		return false
+	var slot_bits: int = SLOT_MASKS.get(slot(item), 0)
+	if slot_bits:
+		equipped = (worn & ~slot_bits) | bit
+		if worn & slot_bits:
+			var old: String = ITEMS.find_key(worn & slot_bits)
+			# Prefer the old set's column, then the matching space just vacated.
+			next[old] = ARMOR[old].cell if ARMOR.has(old) and fits(old, ARMOR[old].cell, next) else cells[item]
+		if bit == ITEMS.Robes and worn & SLOT_MASKS.Pants:
+			var pants: String = ITEMS.find_key(worn & SLOT_MASKS.Pants)
+			var free := _free_cell(pants, next)
+			if free.x < 0:
+				return false
+			next[pants] = free
+			equipped &= ~SLOT_MASKS.Pants
+	elif not valid_loadout(equipped):
 		var main := main_hand(worn)
 		var off := off_hand(worn)
 		if bit & SECONDARY or (bit == ITEMS.Staff and main == ITEMS.Sword):
@@ -187,7 +330,7 @@ func drop(item: String, origin: Vector3, heading: float) -> bool:
 		return false
 	var next := ground.duplicate()
 	# Fan bundles out around the player and keep every drop on the test plane.
-	for radius in [1.25, 0.84, 1.62, 1.99, 0.46]:
+	for radius in [1.25, 1.0, 1.5, 1.75, 1.99, 0.75, 0.5, 0.25]:
 		for step in range(-12, 60):
 			var point: Vector3 = origin + Vector3.FORWARD.rotated(Vector3.UP, heading + step * PI / 36) * radius
 			if place_drop.is_valid():
@@ -196,7 +339,7 @@ func drop(item: String, origin: Vector3, heading: float) -> bool:
 					continue
 			else:
 				point = point.clamp(Vector3(-EDGE, 0, -EDGE), Vector3(EDGE, 0, EDGE))
-			if ground.values().any(func(other): return point.distance_to(other) < 0.38):
+			if ground.values().any(func(other): return point.distance_to(other) < 0.24):
 				continue
 			next[item] = point
 			var layout := cells.duplicate()
@@ -245,7 +388,7 @@ func _commit(mask: int, drops: Dictionary[String, Vector3],
 			return false
 		layout[item] = free
 	if not _path.is_empty():
-		var data := {"cells": {}}
+		var data := {"cells": {}, "durability": durability, "durability_max": MAX_DURABILITY}
 		for item in ITEMS:
 			if drops.has(item):
 				data[item] = [drops[item].x, drops[item].z]

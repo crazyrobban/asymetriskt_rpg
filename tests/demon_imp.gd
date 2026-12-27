@@ -74,13 +74,13 @@ func run() -> void:
 	await frames(50)
 	check(anim.current_animation == "Idle", "Attack must return to idle")
 	var blocked: String = await imp.strike
-	check(blocked == "Blocked" and player.health == 95, "Block failed")
+	check(blocked == "-3 HP" and player.health == 92, "Block failed")
 	Input.action_release("block")
 	while imp.state != imp.State.SWING:
 		await physics_frame
 	player.position = Vector3(0, 0, 3)
 	var miss: String = await imp.strike
-	check(miss == "Miss" and player.health == 95, "Hit after leaving reach")
+	check(miss == "Miss" and player.health == 92, "Hit after leaving reach")
 	# Stay outside detection range until the next spawn, facing off the plane.
 	player.position = Vector3(48, 0, -48)
 	await frames(10)

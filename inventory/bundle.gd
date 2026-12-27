@@ -8,7 +8,7 @@ func _init(item: String) -> void:
 	_section(0.23, 0.25, 0.085, 0.085, "edbc70")
 	_section(0.25, 0.305, 0.06, 0.105, "a76238")
 	var label := Label3D.new()
-	label.text = item
+	label.text = preload("res://inventory/gear.gd").item_name(item)
 	label.position.y = 0.46
 	label.font_size = 36
 	label.modulate = Color("ffe4af")
@@ -21,8 +21,8 @@ func _section(low: float, high: float, bottom: float, top: float, color: String)
 	var shape := CylinderMesh.new()
 	shape.radial_segments = 10
 	shape.height = high - low
-	shape.bottom_radius = bottom
-	shape.top_radius = top
+	shape.bottom_radius = bottom * 0.7
+	shape.top_radius = top * 0.7
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(color)
 	shape.material = material

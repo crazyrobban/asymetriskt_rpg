@@ -2,6 +2,9 @@ extends CharacterBody3D
 
 signal attack_started(weapon_id: int, move: int, origin: Vector3, left: bool)
 
+const MAX_HEALTH := 100
+const MAX_MANA := 100
+const ORDINARY_BLOCK := 50
 const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
@@ -9,10 +12,12 @@ const Brandish := preload("res://player/brandish.gd")
 const Footsteps := preload("res://player/footsteps.gd")
 const Stamina := preload("res://player/stamina.gd")
 const Dodge := preload("res://player/dodge.gd")
+const Progression := preload("res://characters/progression.gd")
 const Slots := preload("res://characters/slots.gd")
 const ClassModel := preload("res://player/class_model.gd")
 
 var character := Slots.active
+var progression := Progression.new(character)
 var model: ClassModel
 var attack: Melee
 var footsteps := Footsteps.new()
@@ -22,6 +27,7 @@ var dodge := Dodge.new()
 var _dodge_kind: Dodge.Kind
 var jumping := false
 var sneaking := false
+var slow_walk_enabled := false
 var _sneak_enabled := false
 var _controls_enabled := true
 var _window_focused := true
@@ -29,18 +35,33 @@ var _trauma_requested := false
 var _strike_heading := 0.0
 var _takeoff_y := 0.0
 var _turn_rate := 0.0
-var health := 100
+var health := MAX_HEALTH
+# Placeholder until spells consume mana.
+var mana := MAX_MANA
+var gear: Gear
+var drawn_shield: String:
+	get:
+		if gear and model.human.drawn_id and model.human.off_id & Gear.SHIELDS:
+			return Gear.ITEMS.find_key(model.human.off_id)
+		return ""
 var is_blocking: bool:
 	get:
-		return _controls_enabled and not dodge.active and Input.is_action_pressed("block") and attack.phase_progress() >= Melee.RECOVERED
+		if not _controls_enabled or dodge.active or health <= 0 or attack.phase_progress() < Melee.RECOVERED:
+			return false
+		if not Input.is_action_pressed("block"):
+			return false
+		var item := drawn_shield
+		return item.is_empty() or gear.durability[item] > 0
 
 @export var walk_speed := 3.4
+@export var slow_walk_speed := 1.8
 @export var sneak_speed := 1.65
 @export var sprint_speed := 6.5
 @export var jump_speed := 5.0
 @export var acceleration := 24.0
 @export var sensitivity := 0.0025
 
+@onready var hud := $HUD
 @onready var target_lock := $TargetLock
 @onready var _capsule: CapsuleShape3D = $Collision.shape
 @onready var orbit: Node3D = $Orbit
@@ -51,8 +72,10 @@ var is_blocking: bool:
 
 func set_controls_enabled(enabled: bool) -> void:
 	_controls_enabled = enabled
+	hud.visible = enabled
 	_update_mouse_mode()
 	if not enabled:
+		$PaceIndicator.hide()
 		dodge.clear_taps()
 		shield.hide()
 
@@ -67,16 +90,33 @@ func _update_mouse_mode() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
 
 
+func gain_xp(amount: int) -> void:
+	var previous := progression.level
+	var before := progression.total_xp
+	progression.grant(amount)
+	if progression.total_xp > before:
+		hud.show_reward(amount, progression.level > previous)
+
+
 func take_damage(amount: int) -> void:
-	if amount > 0 and not is_blocking and not dodge.evading:
-		health = maxi(0, health - amount)
-		if health == 0:
-			target_lock.clear()
+	if amount <= 0 or health <= 0 or dodge.evading:
+		return
+	# Apply armor first. An active block reduces the remaining damage, even to zero.
+	var armor := Gear.armor_rating(model.human.equipment)
+	amount = maxi(1, amount - roundi(amount * armor / 100.0))
+	if is_blocking:
+		var rating := ORDINARY_BLOCK
+		var item := drawn_shield
+		if not item.is_empty():
+			rating = Gear.SHIELD_STATS[item].rating
+			gear.wear_shield(item)
+		amount = roundi(amount * (100 - rating) / 100.0)
+	health = maxi(0, health - amount)
+	if health == 0:
+		target_lock.clear()
 
 
 func _process(_delta: float) -> void:
-	$Stamina.visible = stamina.current < Stamina.MAXIMUM and _controls_enabled
-	$Stamina.value = stamina.current
 	shield.visible = is_blocking
 	if shield.visible:
 		var feet := get_viewport().get_camera_3d().unproject_position(global_position)
@@ -99,6 +139,7 @@ func _ready() -> void:
 	attack = Melee.new(base_class, self)
 	model = ClassModel.new(base_class, character.get("appearance", {}))
 	add_child(model)
+	model.human.add_to_group("blood_targets")
 	add_child(footsteps)
 	add_child(brandish)
 	shoulder.add_excluded_object(get_rid())
@@ -188,8 +229,11 @@ func _physics_process(delta: float) -> void:
 	stamina.advance(delta)
 	var ready := _controls_enabled and is_on_floor() and health > 0 and not is_blocking and attack.progress >= 1.0
 	var slide := dodge.advance(delta, ready, _dodge_kind, _aim_heading(), stamina)
-	if not dodge.active and _controls_enabled and Input.is_action_just_pressed("sneak"):
-		_sneak_enabled = not _sneak_enabled
+	if not dodge.active and _controls_enabled:
+		if Input.is_action_just_pressed("toggle_walk"):
+			slow_walk_enabled = not slow_walk_enabled
+		if Input.is_action_just_pressed("sneak"):
+			_sneak_enabled = not _sneak_enabled
 	brandish.sync(model.human.equipment, model.human.sheathed)
 	var drawn := model.human.drawn_id != 0
 	var axis := Vector2.ZERO
@@ -221,9 +265,12 @@ func _physics_process(delta: float) -> void:
 
 	var striking := attack.locks_movement()
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)
-	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var sprinting := Input.is_action_pressed("sprint")
+	var speed := slow_walk_speed if slow_walk_enabled else walk_speed
 	if _sneak_enabled:
 		speed = sneak_speed
+	elif sprinting:
+		speed = sprint_speed
 	# Stop immediately, even at full sprint. Gravity still applies in midair.
 	var horizontal := Vector3.ZERO
 	if target_lock.target and (striking or dodge.active):
@@ -255,7 +302,8 @@ func _physics_process(delta: float) -> void:
 		jumping = false
 	# Keep the toggle through jumps, but only grant stealth on the ground.
 	sneaking = not dodge.active and _sneak_enabled and is_on_floor()
-	$SneakIndicator.visible = sneaking
+	$PaceIndicator.visible = _controls_enabled and not dodge.active and is_on_floor() and (sneaking or (slow_walk_enabled and not sprinting))
+	$PaceIndicator.text = "Sneaking" if sneaking else "Walking"
 	# Let the Rogue rise in frame instead of locking the camera to the jump.
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0
 

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="32" viewBox="0 0 160 32">
+  <!-- Heart, lightning, water, experience and unavailable shortcut -->
+  <path fill="#ff8881" d="M16 29 4 17C-3 8 8-2 16 7 24-2 35 8 28 17Z"/>
+  <path fill="#be4547" d="M16 29 4 17C12 21 21 18 29 10Q31 14 28 17Z"/>
+  <path fill="#ffddd4" d="M5 13Q5 5 12 7Q8 8 5 13"/>
+  <path fill="#88e3ab" d="M48 2H59L50 13H60L40 31 45 18H36Z"/>
+  <path fill="#43a877" d="M45 18 55 15 40 31Z"/>
+  <path fill="#72c4ff" d="M80 1C76 9 69 14 69 19A11 11 0 0 0 91 19C91 13 83 7 80 1Z"/>
+  <path fill="#4180d1" d="M70 23Q82 27 89 13C98 28 76 37 70 23Z"/>
+  <path stroke="#e0f6ff" stroke-width="2.4" stroke-linecap="round" fill="none" d="M77 13Q73 17 74 21"/>
+  <path fill="#f3c675" d="M112 0 116 12 128 16 116 20 112 32 108 20 96 16 108 12Z"/>
+  <path fill="#ffefc2" d="M112 6 114 14 122 16 112 16Z"/>
+  <g fill="#c6c5bf">
+    <path d="M136 14V10A8 8 0 0 1 152 10V14H148V10A4 4 0 0 0 140 10V14Z"/>
+    <path fill-rule="evenodd" d="M133 13H155V29H133ZM143 21V25H145V21A2.5 2.5 0 1 0 143 21Z"/>
+  </g>
+</svg>

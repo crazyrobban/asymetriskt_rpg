@@ -23,7 +23,7 @@ var count := 4
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(65.0).timeout.connect(func(): fail("Timed out"))
+	create_timer(72.0).timeout.connect(func(): fail("Timed out"))
 
 
 func fail(message: String) -> void:
@@ -118,7 +118,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, outfits, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent cameras, shared sweep combo and guest departure" % count)
+	print("PASS: %d players, outfits, shields, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent HUDs, walking speeds and cameras, shared sweep combo and guest departure" % count)
 	quit()
 
 
@@ -169,6 +169,11 @@ func check_world() -> void:
 	if ids.size() != count or lobby.companions.size() != count - 1 \
 			or lobby.companions.has(local_id) or root.get_camera_3d() != player.get_node("Orbit/Shoulder/Camera3D"):
 		fail("Invalid roster, companions or local camera")
+		return
+	var hud: Control = player.hud
+	if not hud.is_visible_in_tree() or hud.nickname != session.players[local_id].name \
+			or hud.role != session.players[local_id].base_class:
+		fail("HUD did not match the local character")
 		return
 	for i in count:
 		var id: int = ids[i]
@@ -226,6 +231,37 @@ func check_world() -> void:
 		if companion.model.human.equipment != 0 or is_instance_valid(companion.model.human.cloak):
 			fail("Dropped item is still worn by a companion")
 			return
+	# Exercise the high equipment bits on the wire, including a full-length robe.
+	var armor := ["Robes", "SteelPlate", "Oriental", "IronScale"]
+	var local_style: String = armor[ids.find(local_id)]
+	var local_pieces: Array = inventory.Gear.SETS.get(local_style, [local_style])
+	for piece in local_pieces:
+		inventory._toggle(piece)
+	await create_timer(0.45).timeout
+	for i in count:
+		var actor: Node3D = player if ids[i] == local_id else lobby.companions[ids[i]]
+		var human = actor.model.human
+		var mask := 0
+		for piece in inventory.Gear.SETS.get(armor[i], [armor[i]]):
+			mask |= inventory.Gear.ITEMS[piece]
+			var part: MeshInstance3D = human.skeleton.get_node_or_null(piece)
+			if not part or not part.visible or not part.get_skin_reference():
+				fail("Missing replicated " + piece)
+				return
+		if human.equipment != mask or not is_instance_valid(human.armor) \
+				or human.armor.name != armor[i] or not human.armor.is_visible_in_tree() \
+				or human.armor.get_skin_reference() == null:
+			fail("Wrong armor on peer %s" % ids[i])
+			return
+	await create_timer(0.35).timeout
+	for piece in local_pieces:
+		inventory._toggle(piece)
+	await create_timer(0.45).timeout
+	for companion in lobby.companions.values():
+		if companion.model.human.equipment != 0 or is_instance_valid(companion.model.human.armor) \
+				or not companion.model.human.armor_parts.is_empty():
+			fail("Unequipped armor remained on a companion")
+			return
 	# A single guest punches. Check that the host and the other guests see it.
 	var attacker: int = ids[1]
 	if local_id == attacker:
@@ -248,9 +284,13 @@ func check_world() -> void:
 			var expected_guard: bool = raised and id == attacker
 			if actor.is_blocking != expected_guard or (actor.model.left_forearm.rotation.x > 1.5) != expected_guard \
 					or (actor.model.right_forearm.rotation.x > 1.5) != expected_guard:
-				fail("Guard mismatch for %s" % session.players[id].name)
+				fail("Guard mismatch for %s on %s (expected %s, got %s)" % [
+					session.players[id].name, Slots.active.name, expected_guard, actor.is_blocking])
 				return
-		Input.action_release("block")
+		# Let every peer sample the raised guard before the guest lowers it.
+		if raised:
+			await create_timer(0.2).timeout
+			Input.action_release("block")
 	# Only the attacking guest equips and swings a sword.
 	if local_id == attacker:
 		inventory.open()
@@ -283,6 +323,24 @@ func check_world() -> void:
 				or human.weapon.global_position.is_equal_approx(human.carrier.global_position) != stowed:
 			fail("Guest sword draw or sheathe did not replicate")
 			return
+	# Only the guest raises a shield. Both models must reach every peer.
+	for item in ["RoundShield", "Shield"]:
+		if local_id == attacker:
+			inventory._toggle(item)
+			Input.action_press("block")
+		await create_timer(0.45).timeout
+		for id in ids:
+			var actor: Node3D = player if id == local_id else lobby.companions[id]
+			var expected: int = inventory.Gear.ITEMS[item] if id == attacker else 0
+			if actor.model.human.off_id != expected or actor.is_blocking != (id == attacker) \
+					or actor.model.human.skeleton.get_node(item).visible != (id == attacker):
+				fail("Wrong shield or guard for %s" % session.players[id].name)
+				return
+		await create_timer(0.20).timeout
+	if local_id == attacker:
+		Input.action_release("block")
+		inventory._toggle("Shield")
+	await create_timer(0.4).timeout
 	var strokes := {
 		"move_right": Blade.Move.RIGHT, "move_left": Blade.Move.LEFT,
 		"move_forward": Blade.Move.OVERHEAD, "move_back": Blade.Move.STAB,
@@ -399,6 +457,9 @@ func check_world() -> void:
 	for id in ids:
 		var actor: Node3D = player if id == local_id else lobby.companions[id]
 		actor.footsteps.stepped.connect(func(surface): heard[id] = surface)
+	# Only the host selects slow walking. Guests keep their normal pace.
+	if local_id == 1:
+		Input.action_press("toggle_walk")
 	# Each player walks in a different cardinal direction.
 	player.get_node("Orbit").rotation.y = ids.find(local_id) * PI / 2.0
 	Input.action_press("move_forward")
@@ -408,9 +469,14 @@ func check_world() -> void:
 		if actor.model.gait <= 0.0:
 			fail("Moving character should animate")
 			return
+	Input.action_release("toggle_walk")
 	await create_timer(0.15).timeout
 	Input.action_release("move_forward")
+	if local_id == 1:
+		await physics_frame
+		Input.action_press("toggle_walk")
 	await create_timer(0.5).timeout
+	Input.action_release("toggle_walk")
 	for i in count:
 		var id: int = ids[i]
 		var actor: Node3D = player if id == local_id else lobby.companions[id]
@@ -422,7 +488,8 @@ func check_world() -> void:
 			return
 		var direction := Vector3.FORWARD.rotated(Vector3.UP, i * PI / 2.0)
 		var start: Vector3 = walk_start if id == attacker else lobby.SPAWNS[i]
-		var expected := start + direction * 2.38
+		var speed: float = player.slow_walk_speed if id == 1 else player.walk_speed
+		var expected := start + direction * speed * 0.7
 		if actor.position.distance_to(expected) > 0.4:
 			fail("Position mismatch for %s on %s" % [id, local_id])
 			return
@@ -542,6 +609,9 @@ func check_world() -> void:
 		if raider.health != 0 or raider.has_node("Bleeding"):
 			fail("Lethal Bleed did not end on both peers")
 			return
+		if hud.level != 1 or hud.values.w != 50:
+			fail("Each peer should get one reward for the Bleed defeat")
+			return
 		# A fresh raider starts armored. The guest breaks its helm for the host.
 		for i in 240:
 			await physics_frame
@@ -647,8 +717,56 @@ func check_world() -> void:
 		if not practice._bar.visible or practice._bar.value != 100 or practice._bar.get_node("Trauma").visible:
 			fail("Respawn did not restore the clean health bar")
 			return
+		if hud.level != 2 or hud.values.w != 0 or hud.limits.w != 150:
+			fail("Trauma defeat should level up each peer once, with no XP for respawning")
+			return
 		if not practice.raider.helmet_on or practice.raider.trauma_units != 0 or practice.raider.health != 100:
 			fail("Respawn retained Trauma")
+			return
+
+		# The guest finishes a fresh raider with a sword. Both peers must
+		# display the same severed part and stain the guest's weapon.
+		root.get_node("Preferences").values.gore = true
+		raider = practice.raider
+		raider.health = 1
+		if local_id == attacker:
+			inventory.open()
+			inventory.board.get_node("Sword").activated.emit()
+			inventory.close()
+			player.position = practice.position + Vector3.BACK * 1.3
+		await create_timer(0.55).timeout
+		var wielder: Node = player if local_id == attacker else lobby.companions[attacker]
+		var edge: MeshInstance3D = wielder.model.human.sword.get_child(0)
+		var hits: int = edge.get_meta("blood_hits", 0)
+		if local_id == attacker:
+			Input.action_press("move_forward")
+			Input.action_press("attack")
+		await create_timer(0.75).timeout
+		Input.action_release("move_forward")
+		Input.action_release("attack")
+		if raider.severed != "Head" or not practice.has_node("RaiderRemains/Head") \
+				or edge.get_meta("blood_hits", 0) != hits + 1:
+			fail("Guest finishing blow did not replicate the head and blade stain")
+			return
+
+		# Resolve a controlled low contact after the high finishing blow.
+		# Both peers should see the near player marked and the distant one clean.
+		player.position = practice.position + Vector3.BACK * (1.25 if local_id == 1 else 4.0)
+		await create_timer(3.2).timeout
+		raider = practice.raider
+		raider.health = 1
+		await create_timer(0.25).timeout
+		if local_id == 1:
+			var sword := preload("res://inventory/gear.gd").ITEMS.Sword
+			practice.record(sword, Blade.Move.RIGHT, player.position, false, 1)
+			raider.receive_hit(Blade.Move.RIGHT, 0, Vector3.RIGHT * 6.0, sword, true,
+					raider.model.torso.to_global(Vector3(0, 0.6, -0.15)), Vector3.UP)
+		await create_timer(0.85).timeout
+		var near_player: Node = player if local_id == 1 else lobby.companions[1]
+		if not raider.jugular_cut or not raider.severed.is_empty() \
+				or not near_player.model.human.find_child("Wounds", true, false) \
+				or wielder.model.human.find_child("Wounds", true, false):
+			fail("Jugular outcome or player splatter disagreed with the host")
 			return
 
 

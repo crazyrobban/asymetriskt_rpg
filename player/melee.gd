@@ -39,7 +39,7 @@ func _init(base_class: String, actor: Node3D) -> void:
 
 static func attack_cooldown(weapon: int, rogue: bool) -> float:
 	match weapon:
-		Gear.ITEMS.Dagger:
+		Gear.ITEMS.Dagger, Gear.ITEMS.SecondDagger:
 			return 0.53
 		Gear.ITEMS.Staff:
 			return 0.92
@@ -208,6 +208,8 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 		var velocity := (current * point - previous * point) / delta
 		var token: int = _openings.get(hit.collider.get_instance_id(), 0)
 		var head: bool = hit.collider.touches_head(query.from, query.to)
-		hit.collider.receive_hit(move, token, velocity, weapon_id, head)
+		var blade: Node3D = player.model.human.off_weapon if use_left else player.model.human.weapon
+		hit.collider.receive_hit(move, token, velocity, weapon_id, head, hit.position,
+				(query.to - query.from).normalized(), blade)
 		_hit = true
 		return

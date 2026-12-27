@@ -41,6 +41,7 @@ radial_segments = 8
 
 [node name="Raider" type="CharacterBody3D" groups=["enemies"]]
 script = ExtResource("1")
+xp_reward = 50
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.93, 0)

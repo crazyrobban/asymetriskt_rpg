@@ -40,7 +40,7 @@ func check_blocking(player: CharacterBody3D) -> void:
 	for i in 12:
 		await process_frame
 		player.take_damage(10)
-	check(player.health == start_health - 10, "Holding right mouse should block every hit")
+	check(player.health == start_health - 10 - 12 * 5, "An ordinary block should halve every hit")
 	var feet := root.get_camera_3d().unproject_position(player.global_position)
 	check(shield.visible and shield.position.y > feet.y, "Shield should appear below the player")
 
@@ -49,7 +49,7 @@ func check_blocking(player: CharacterBody3D) -> void:
 	Input.flush_buffered_events()
 	player.take_damage(10)
 	await process_frame
-	check(player.health == start_health - 20, "Releasing right mouse should restore damage")
+	check(player.health == start_health - 20 - 12 * 5, "Releasing right mouse should restore damage")
 	check(not shield.visible, "Shield should hide after release")
 
 

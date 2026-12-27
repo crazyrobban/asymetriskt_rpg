@@ -17,7 +17,7 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 		Gear.ITEMS.Axe:
 			var axe := Grip.frame(Vector3(0.42, 1.22, -0.28), Vector3(0.38, 0.89, 0.21), Vector3.FORWARD)
 			var guard := Grip.frame(Vector3(0.22, 1.30, -0.52), Vector3(-0.65, 0.77, -0.13), Vector3.FORWARD)
-			if human.off_id == Gear.ITEMS.Shield:
+			if human.off_id & Gear.SHIELDS:
 				axe = Grip.frame(Vector3(0.48, 1.07, -0.27), Vector3(0.73, 0.24, -0.66), Vector3.FORWARD)
 				guard = Grip.frame(Vector3(0.49, 1.31, -0.26), Vector3(0.24, 0.96, -0.15), Vector3.FORWARD)
 			human.main_target = Arc.strike(axe.interpolate_with(guard, block), progress, move)
@@ -43,7 +43,7 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 			var guard := Grip.frame(Vector3(0, 1.46, -0.48), Vector3(1, 0.12, 0), Vector3.FORWARD)
 			human.main_target = Arc.staff_swing(staff.interpolate_with(guard, block), progress, move)
 	match human.off_id:
-		Gear.ITEMS.Shield:
+		Gear.ITEMS.Shield, Gear.ITEMS.RoundShield:
 			var rest := Vector3(-0.35, 1.13, -0.44)
 			if human.weapon_id == Gear.ITEMS.Axe:
 				rest = Vector3(-0.48, 1.07, -0.26)

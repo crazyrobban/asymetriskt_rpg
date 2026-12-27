@@ -4,6 +4,7 @@ const Ragdoll := preload("res://enemies/imp_ragdoll.gd")
 const Recoil := preload("res://enemies/imp_recoil.gd")
 # One 19-frame cycle at 30 fps covers two steps of 0.396 m.
 const WALK_SPEED := 1.25
+var remains: Ragdoll
 
 @onready var hit_sound: AudioStreamPlayer3D = $Model/HitFlesh
 @onready var animation: AnimationPlayer = $Model/AnimationPlayer
@@ -27,7 +28,7 @@ func _die(impulse: Vector3) -> void:
 	remove_from_group("enemies")
 	animation.pause()
 	recoil.active = false
-	var remains := Ragdoll.new()
+	remains = Ragdoll.new()
 	remains.name = "FallenImp"
 	get_tree().current_scene.add_child(remains)
 	$Model.reparent(remains)

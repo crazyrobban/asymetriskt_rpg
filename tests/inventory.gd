@@ -5,7 +5,7 @@ const Gear := preload("res://inventory/gear.gd")
 const Slots := preload("res://characters/slots.gd")
 const Model := preload("res://player/class_model.gd")
 
-const OUTFIT := Gear.ALL & ~Gear.WEAPONS
+const OUTFIT := Gear.CLOTHES
 const REMAINING := (OUTFIT | Gear.ITEMS.Dagger) & ~(Gear.ITEMS.Hat | Gear.ITEMS.Cape)
 var saves := DirAccess.create_temp("inventory")
 var failed := false
@@ -43,10 +43,16 @@ func run() -> void:
 	check(paused and panel.get_node("Screen").visible, "Inventory should pause solo play")
 	check(panel.gear.cells.size() == Gear.ITEMS.size() and panel.gear.worn == 0, "Starter items missing")
 	for item in ["Hat", "Cape", "Shirt", "Gloves", "Pants", "Shoes", "Axe", "Greatsword",
-			"Greataxe", "Staff", "Sword", "Shield", "Mace", "Dagger", "SecondDagger"]:
+			"Greataxe", "Staff", "Sword", "Shield", "RoundShield", "Mace", "Dagger", "SecondDagger"]:
 		var tile := panel.board.get_node(item) as Control
 		tile.activated.emit()
 		check(panel.preview.model.human.skeleton.get_node(item).visible, "Preview missing " + item)
+		if item == "Dagger" and "--capture-stats" in OS.get_cmdline_user_args():
+			panel.board._inspect(item)
+			for i in 12:
+				await process_frame
+			RenderingServer.force_draw()
+			root.get_texture().get_image().save_png("res://docs/screenshots/item-stats.png")
 		if item in ["Mace", "Dagger"] and "--capture" in OS.get_cmdline_user_args():
 			await process_frame
 			await RenderingServer.frame_post_draw
@@ -113,13 +119,14 @@ func check_fit() -> void:
 						rig.wear(OUTFIT | bit)
 						check_grip(actor)
 						check(rig.weapon == rig.skeleton.get_node(item) and rig.weapon.visible, "Missing " + item)
-				for pair in [Gear.ITEMS.Sword | Gear.ITEMS.Shield, Gear.ITEMS.Sword | Gear.ITEMS.Staff,
+				for pair in [Gear.ITEMS.Sword | Gear.ITEMS.Shield, Gear.ITEMS.Sword | Gear.ITEMS.RoundShield,
+						Gear.ITEMS.Sword | Gear.ITEMS.Staff,
 						Gear.ITEMS.Dagger | Gear.ITEMS.SecondDagger]:
 					rig.wear(OUTFIT | pair)
 					actor.animate_motion(0.0, 0.3, false, false)
 					check_support(actor, rig.off_weapon.global_position)
 				for item in Gear.ITEMS:
-					if Gear.ITEMS[item] & Gear.WEAPONS:
+					if not Gear.ITEMS[item] & Gear.CLOTHES:
 						continue
 					var cloth: MeshInstance3D = rig.skeleton.get_node(item)
 					check(cloth.visible and cloth.skin != null, "Missing skinned " + item)

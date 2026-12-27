@@ -15,7 +15,7 @@ var heading := 0.0
 var columns: Array[Vector2] = []
 
 
-func update_bearings(plan: Route, p: Vector3, yaw: float, sneaking: bool, prompt: Label) -> void:
+func update_bearings(plan: Route, p: Vector3, yaw: float) -> void:
 	var nearest: Route.Junction
 	for choice in plan.junctions:
 		if p.distance_squared_to(choice.position) < RANGE * RANGE:
@@ -25,10 +25,6 @@ func update_bearings(plan: Route, p: Vector3, yaw: float, sneaking: bool, prompt
 	if nearest:
 		var distance := p.distance_to(nearest.position)
 		modulate.a = 1.0 - smoothstep(RANGE - 6, RANGE, distance)
-		var right_edge := get_viewport_rect().size.x * 0.5 + (SPACING * 1.5 + 28) * scale.x
-		var text_start := prompt.position.x + prompt.size.x - prompt.get_minimum_size().x
-		offset_top = -97 if sneaking or (prompt.visible and text_start < right_edge) else -40
-		offset_bottom = offset_top
 		if nearest != junction:
 			columns = _approach(nearest.turn, yaw)
 		if nearest != junction or not is_equal_approx(heading, yaw):
