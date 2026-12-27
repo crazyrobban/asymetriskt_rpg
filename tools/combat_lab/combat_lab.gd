@@ -80,6 +80,7 @@ func restart() -> void:
 	_offset.style = hud.style
 	_study = model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD \
 			and hud.style in [LoadedSwing.Style.BODY, LoadedSwing.Style.AXE, LoadedSwing.Style.SLASH]
+	model.human.fixed_grip_roll = Vector2.ZERO
 	_body_only = _study and hud.style == LoadedSwing.Style.BODY
 	model.human.weapon.visible = not _body_only
 	target.visible = not _body_only and not hud.front.button_pressed

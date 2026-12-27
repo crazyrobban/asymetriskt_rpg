@@ -81,7 +81,7 @@ func _ramp(x: float, width: float) -> float:
 
 func apply(model, pose: float) -> Vector3:
 	if style == Style.SLASH:
-		return _slash.apply(model, pose, pull, true)
+		return _slash.apply(model, pose, pull)
 	if style in [Style.BODY, Style.AXE]:
 		return _study.apply(model, pose, pull, style == Style.AXE)
 	var step := super.apply(model, pose)

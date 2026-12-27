@@ -40,6 +40,8 @@ var weapons := {
 	"Staff": preload("res://assets/weapons/staff.glb").instantiate(),
 	"SecondDagger": preload("res://assets/weapons/dagger.glb").instantiate(),
 }
+# Optional left and right palm rolls in radians. Zero lets the elbows guide the grip.
+var fixed_grip_roll := Vector2.ZERO
 var main_target := Transform3D.IDENTITY
 var left_target := Transform3D.IDENTITY
 var spacing := 0.0

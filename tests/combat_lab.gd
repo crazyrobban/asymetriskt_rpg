@@ -221,6 +221,10 @@ func check_braced_slash(lab) -> void:
 	var lock := Transform3D.IDENTITY
 	var previous := Vector3.ZERO
 	var contact_pose := Transform3D.IDENTITY
+	var normal := Vector3.ZERO
+	var plane_offset := 0.0
+	var grips := {}
+	var wrists := {}
 	var poses := {}
 	while lab.playing:
 		await physics_frame
@@ -230,6 +234,24 @@ func check_braced_slash(lab) -> void:
 		poses[lab.tick] = weapon
 		var edge := weapon * Vector3(0.317, 0.91, 0)
 		check(edge.y > 0 and (weapon * Vector3(-0.317, 0.91, 0)).y > 0, "Slash below floor")
+		if normal == Vector3.ZERO:
+			normal = weapon.basis.z
+		check(normal.is_equal_approx(weapon.basis.z), "Blade rolled during slash")
+		for side in ["Left", "Right"]:
+			var index := rig.find_bone(side + "Hand")
+			var hand := rig.get_bone_global_pose(index)
+			var palm := rig.to_global(hand * human.grip_offset(-1.0 if side == "Left" else 1.0))
+			var slide := -0.13 if side == "Left" else -0.43
+			check(palm.distance_to(weapon * (Vector3.DOWN * slide)) < 0.002, "Lost slash grip")
+			var grip := (weapon.basis.inverse() * hand.basis).get_rotation_quaternion()
+			var wrist := rig.get_bone_pose_rotation(index)
+			if not grips.has(side):
+				grips[side] = grip
+			# Allow for the Warrior's non-uniform skeleton scale.
+			check(grip.angle_to(grips[side]) < deg_to_rad(2), "Palm rolled around the haft")
+			if lab.tick >= 63 and lab.tick <= 74:
+				check(wrist.angle_to(wrists[side]) < deg_to_rad(2), "Wrist twisted during cut")
+			wrists[side] = wrist
 		if lab.tick >= 63 and lab.tick <= 74:
 			var chest: Basis = human.get_node("Hips").basis * lab.model.torso.basis
 			var local := Transform3D(chest, bone_position(rig, "Torso")).affine_inverse() * weapon
@@ -237,25 +259,24 @@ func check_braced_slash(lab) -> void:
 			if lab.tick == 63:
 				brace = bend
 				lock = local
-				check(human.get_node("Hips").rotation.y > 0.55 and chest.get_euler().y < -0.3,
+				plane_offset = normal.dot(edge)
+				check(human.get_node("Hips").rotation.y - chest.get_euler().y > deg_to_rad(32),
 						"Expected hips to lead the braced slash")
 			check(minf(bend.x, bend.y) > 85 and brace.distance_to(bend) < 9, "Elbows lost brace")
 			check(lock.origin.distance_to(local.origin) < 0.035 and lock.basis.is_equal_approx(local.basis),
 					"Axe rotated or extended independently of chest")
-			for side in ["Left", "Right"]:
-				var hand := rig.get_bone_global_pose(rig.find_bone(side + "Hand"))
-				var palm := rig.to_global(hand * human.grip_offset(-1.0 if side == "Left" else 1.0))
-				var slide: float = human.grip_slide + (human.spacing if side == "Left" else 0.0)
-				check(palm.distance_to(weapon * (Vector3.DOWN * slide)) < 0.006, "Lost slash grip")
+			check(absf(normal.dot(edge) - plane_offset) < 0.001, "Axe drifted off cutting plane")
+			if lab.tick > 63:
+				check(weapon.basis.x.dot((edge - previous).normalized()) > 0.9, "Edge turned away from cut")
 			if lab.tick == 68:
 				contact_pose = weapon
 				check(lab.contact_tick == 68 and absf(edge.x) < 0.1, "Missing slash contact")
 			if lab.tick >= 67:
 				var cut := previous - edge
-				check(cut.x > 0 and cut.y > cut.x * 0.6, "Late sweep in braced slash")
+				check(cut.x > 0 and cut.y > cut.x, "Late sweep in braced slash")
 			if lab.tick == 74:
 				var left := bone_position(rig, "LeftFoot")
-				check(chest.z.z < -0.4 and edge.x < left.x - 0.6 and edge.y < 0.18,
+				check(chest.get_euler().y > deg_to_rad(110) and edge.x < left.x - 0.6 and edge.y < 0.18,
 						"Missing low outside finish and shoulder turn")
 		previous = edge
 	check(lab.target.health == 90, "Expected one slash hit")
@@ -272,6 +293,7 @@ func check_braced_slash(lab) -> void:
 	lab.playing = false
 	lab.hud.select_style(Style.AXE)
 	await physics_frame
+	check(human.fixed_grip_roll == Vector2.ZERO, "Slash changed finisher grip")
 	check(lab.tick == 68 and not human.weapon.global_transform.is_equal_approx(contact_pose),
 			"Finisher unavailable in paused comparison")
 	lab.hud.select_style(Style.SLASH)
