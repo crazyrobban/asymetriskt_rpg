@@ -22,13 +22,16 @@ const STANCES := {
 }
 
 
-static func plant(human, feet: Array[int], weight: float, block: float) -> Vector2:
+static func plant(human, feet: Array[int], weight: float, block: float, step := Vector3.ZERO) -> Vector2:
 	var stance: Vector3 = STANCES[human.equipment & Gear.WEAPONS]
 	var stride := absf(stance.y)
 	var lead_left := stance.y > 0.0
 	var drop := stance.z
-	# Keep the rear heel anchored as the body drives into a strike.
-	drop += 0.04 * block - 0.28 * minf(human.position.z, 0.0) + 0.32 * absf(human.position.x)
+	# Authored offsets give hip drop, lead ankle lift and lead ankle travel.
+	if step != Vector3.ZERO:
+		drop += step.x
+	else:
+		drop += 0.04 * block - 0.28 * minf(human.position.z, 0.0) + 0.32 * absf(human.position.x)
 	var toes := Vector2.ZERO
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
@@ -36,6 +39,8 @@ static func plant(human, feet: Array[int], weight: float, block: float) -> Vecto
 		toes[i] = -side * (0.11 + 0.09 * block if leading else 0.40 + 1.65 * stance.x)
 		var depth: float = (-stride if leading else stride) - human.position.z / human.scale.z
 		var offset := Vector3(side * stance.x - human.position.x / human.scale.x, drop, depth)
+		if leading:
+			offset += Vector3(0, step.y, step.z)
 		_leg(human.skeleton, feet[i], offset, toes[i], weight)
 	return toes
 

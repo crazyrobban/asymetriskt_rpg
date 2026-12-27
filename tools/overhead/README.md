@@ -1,0 +1,23 @@
+# Greataxe overhead
+
+[Watch the hit and miss](../../docs/screenshots/greataxe-overhead.mp4) or inspect the [loaded stance](../../docs/screenshots/greataxe-lift.png). For a live view, open `tools/combat_lab/combat_lab.tscn` in Godot 4.8 and press **F6**, then **W**. Set **Forward step** to zero to isolate the authored footwork. That slider moves the entire preview actor.
+
+## Edit and rebuild
+
+The Blender source is [build.py](build.py). Run from the project root using Blender 5.3. The script starts from an empty scene and exports just the animated controls. Use a background process to keep other Blender work open.
+
+```sh
+blender --background --factory-startup -noaudio --python-exit-code 1 --python tools/overhead/build.py
+godot --headless --path . --import
+godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd
+godot --headless --path . --fixed-fps 60 --script tests/combat_lab.gd
+godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd
+```
+
+Commit the source and `player/greataxe_overhead.glb` together. Keep the AnimationLibrary import at 100 fps. Source frames 0 through 100 represent normalized pose progress. The six combat phase durations determine elapsed time in game. Frame 23 is the raised axe, 30 plants the lead foot, 41 brings the edge through, 57 settles the hips and 92 returns to guard.
+
+- **Body** translates the hips relative to the ready stance and rotates the chest. The leg solver converts vertical travel into knee bend.
+- **LeadFoot** lifts and advances the left ankle relative to its starting point. The rear ankle stays anchored.
+- **Haft** drives the midpoint of the palms and orients the shaft and edge. Godot adjusts hand spacing and solves arm reach for each body size.
+
+The animation is sampled before weapon collision on both the player and the visual replica. Only the local player traces the weapon. Contact feedback can briefly hold the pose in the lab. Hits and misses share the same follow-through.

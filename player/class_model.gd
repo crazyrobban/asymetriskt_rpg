@@ -4,6 +4,7 @@ const Dodge := preload("res://player/dodge.gd")
 const DodgePose := preload("res://player/dodge_pose.gd")
 const Arc := preload("res://player/weapon_arc.gd")
 const Mounts := preload("res://player/weapon_mounts.gd")
+const Overhead := preload("res://player/greataxe_overhead.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const Appearance := preload("res://characters/appearance.gd")
@@ -121,8 +122,11 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 			human.stow = target
 		else:
 			human.stow = move_toward(human.stow, target, delta / 0.46)
+		var chop := human.drawn_id == Blade.Gear.ITEMS.Greataxe and move == Blade.Move.OVERHEAD \
+				and attack_progress < Blade.READY
+		var base_pose := 1.0 if chop else attack_progress
 		if human.weapon_id and human.stow < 1.0:
-			brace = maxf(brace, Blade.pose(self, attack_progress, swing, _guard, move))
+			brace = maxf(brace, Blade.pose(self, base_pose, swing, _guard, move))
 		rig.visible = true
 		var stage := 0
 		if dodging:
@@ -133,7 +137,8 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 					DodgePose.flash(self)
 		_blink_stage = stage
 		left_hand.rotation = Vector3.ZERO
-		Mounts.prepare(human, _guard, attack_progress, move, striking_left)
+		Mounts.prepare(human, _guard, base_pose, move, striking_left)
+		var step := Overhead.apply(self, attack_progress) if chop else Vector3.ZERO
 		if armed and (gait > 0.0 or crouch > 0.0):
 			var carry := (1.0 - _guard) * (1.0 - Arc.weight(attack_progress)) * (1.0 - human.stow)
 			Mounts.travel(human, swing * carry, crouch * carry)
@@ -155,7 +160,7 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 				stance *= 1.0 - Arc.weight(attack_progress)
 			plant = maxf(plant, stance)
 		if plant > 0.0 or _planted:
-			var drop := human.plant_feet(plant, stance, _guard)
+			var drop := human.plant_feet(plant, stance, _guard, step)
 			position.y = lerpf(position.y, drop, plant)
 		_planted = plant > 0.0
 		if human.cloak:

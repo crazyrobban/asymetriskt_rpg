@@ -119,11 +119,28 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 		var start: Vector3
 		var finish: Vector3
 		var previous := {}
+		var chop: bool = kit == G.Greataxe and move == Blade.Move.OVERHEAD
+		var apex_height := 0.0
 		for i in 101:
 			model.animate_motion(0, 0, false, false, i * 0.01, false, move)
 			var pose := human.weapon.global_transform
-			check_continuity(rig, previous, label)
-			if i in [23, 41, 59]:
+			var expected_step := Vector3.ZERO
+			if chop:
+				var clip := Model.Overhead.clip
+				expected_step = clip.position_track_interpolate(Model.Overhead.lead, i * 0.01) * human.scale
+				if i == 23:
+					apex_height = model.position.y
+					check(expected_step.y > 0.06 and pose.basis.y.z > 0.3, label + " missing loaded lift")
+				if i >= 31 and i <= 71:
+					check(absf(expected_step.y) < 0.002 and absf(expected_step.z / human.scale.z + 0.14) < 0.002,
+							label + " lead foot must stay planted through impact")
+				if i == 57:
+					check(apex_height - model.position.y > 0.16 and model.torso.rotation.x < -0.75,
+							label + " missing weight transfer")
+				if i >= 92:
+					check(expected_step.length() < 0.002, label + " foot failed to return")
+			check_continuity(rig, previous, label, expected_step)
+			if i in [41, 59] or i == (31 if chop else 23):
 				check_stance(model, label)
 			if human.off_weapon:
 				var hand_l := rig.get_bone_global_pose(rig.find_bone("LeftHand"))
@@ -240,13 +257,15 @@ func check_handle(model: Model, tip: Vector3, label: String) -> void:
 	check(near[0].distance_to(near[1]) > 0.19, label + " handle through torso")
 
 
-func check_continuity(rig: Skeleton3D, previous: Dictionary, label: String) -> void:
+func check_continuity(rig: Skeleton3D, previous: Dictionary, label: String, step: Vector3) -> void:
 	# Sample both arms, including the supporting hand. A correct grip at each
 	# endpoint can still hide a wrist flip or an elbow popping through the chest.
 	for side in ["Left", "Right"]:
 		var wrist := rig.get_bone_global_pose(rig.find_bone(side + "Hand")).basis.get_rotation_quaternion()
 		var elbow := rig.get_bone_global_pose(rig.find_bone(side + "Forearm")).origin
 		var foot := rig.to_global(rig.get_bone_global_pose(rig.find_bone(side + "Foot")).origin)
+		if side == "Left":
+			foot -= step
 		if previous.has(side):
 			var last: Dictionary = previous[side]
 			check(wrist.angle_to(last.wrist) < deg_to_rad(35), label + " " + side + " wrist snap")

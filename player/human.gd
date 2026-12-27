@@ -366,11 +366,11 @@ func fit_weapon(crouch := 0.0) -> void:
 			hold.origin.lerp(socket.origin, smoothstep(0.50, 0.64, stow)))
 
 
-func plant_feet(weight: float, stance: float, guard: float) -> float:
+func plant_feet(weight: float, stance: float, guard: float, step := Vector3.ZERO) -> float:
 	var toes := Vector2.ZERO
 	if stance > 0.0:
 		# Keep the toe turn proportional when blending into crouch or a low strike.
-		toes = Footwork.plant(self, _feet, stance, guard) * (stance / weight)
+		toes = Footwork.plant(self, _feet, stance, guard, step) * (stance / weight)
 	# Level the soles while crouching or bracing. Derive the drop from the lowest ankle at this height.
 	var lowest := INF
 	for i in _feet.size():

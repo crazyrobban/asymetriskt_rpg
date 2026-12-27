@@ -154,6 +154,8 @@ Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6*
 - **Save** stores all four timing profiles in `user://greataxe_lab.cfg`. **Load** replaces the four preview profiles. **Reset** restores the selected attack. Staging, playback, camera kick, hitstop and stagger are temporary preview controls. They never affect a co-op session.
 - To adopt a preset, copy its six millisecond values into [the matching attack profile](player/attack_timing.gd). The four defaults each total 1,200 ms. Keep that total for the existing inventory cooldown. Test with `tests/combat_lab.gd` and `tests/weapon_contact.gd` before sharing a change.
 
+The greataxe overhead uses an original [Blender control animation](tools/overhead/README.md). [Watch the chop](docs/screenshots/greataxe-overhead.mp4) at full speed, then at half speed on a hit and a miss. The lead foot advances within the stance while the rear foot and player collision body stay in place.
+
 #### Directional attacks
 
 Equip a weapon, close the inventory and aim with the camera. All three classes can try these four attacks with every weapon set.
