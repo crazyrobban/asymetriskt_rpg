@@ -20,13 +20,17 @@ func plant(parent: Node3D, plan: Layout, terrain: HeightMapShape3D) -> void:
 	_map = terrain
 	for field in plan.fields:
 		_fields.append(field.grow(0.45))
+	follow_settings()
+
+
+func follow_settings() -> void:
 	get_node("/root/Preferences").applied.connect(_apply)
 	_apply()
 
 
 func _apply() -> void:
 	visible = get_node("/root/Preferences").values.grass
-	if not visible or _mesh:
+	if not visible or _mesh or not _plan:
 		return
 	_rng.seed = _plan.seed_value
 	_mesh = _blades()
@@ -92,13 +96,17 @@ func _tile(left: int, top: int, heights: PackedFloat32Array) -> void:
 					var hue := clampf(0.52 + patch * 0.23 - shade * 0.41 + _rng.randf_range(-0.18, 0.18), 0, 1)
 					variation.append(Color(_rng.randf(), hue, 0))
 	if not transforms.is_empty():
-		_upload(left, top, transforms, variation)
+		upload(left, top, transforms, variation)
 
 
-func _upload(left: int, top: int, transforms: Array[Transform3D], variation: PackedColorArray) -> void:
+func upload(left: int, top: int, transforms: Array[Transform3D], variation: PackedColorArray) -> void:
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.use_custom_data = true
+	if not _mesh:
+		# Standalone verge batches share the same blade geometry across replays.
+		_rng.seed = 73
+		_mesh = _blades()
 	batch.mesh = _mesh
 	batch.instance_count = transforms.size()
 	for i in transforms.size():

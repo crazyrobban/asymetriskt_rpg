@@ -11,28 +11,36 @@ const PLASTER := Color("efd6a4")
 
 var _rng := RandomNumberGenerator.new()
 var _root: Node3D
-var _plan: Layout
+
+
+func prepare(root: Node3D, world_seed: int) -> void:
+	_root = root
+	_rng.seed = world_seed
 
 
 func build(root: Node3D, plan: Layout) -> Node3D:
-	_plan = plan
-	_root = root
-	_rng.seed = plan.seed_value
+	prepare(root, plan.seed_value)
 	for point in plan.crossings:
-		_bridge(point)
+		bridge_at(point)
 	var village := Vector3(plan.town.x, 3, plan.town.y)
+	cottages(village)
+	for field in plan.fields:
+		fence_at(field)
+	for z in [-Layout.END, Layout.END, int(plan.town.y) + 18, int(plan.pass_at.y)]:
+		sign_at(plan.route_point(z) + Vector3(3.1, 0, 0))
+	var tower := village + Vector3(plan.forest_side * 18, 0, 20)
+	tower.y = plan.height(tower.x, tower.z)
+	return mill_at(tower)
+
+
+func cottages(village: Vector3) -> void:
 	for side in [-1, 1]:
 		for i in range(-1, 2):
 			var p := village + Vector3(side * _rng.randf_range(8.0, 9.5), 0, i * 10)
 			_house(p, -side, i == 0 or _rng.randf() > 0.62)
-	for field in plan.fields:
-		_fence(field)
-	for z in [-Layout.END, Layout.END, int(plan.town.y) + 18, int(plan.pass_at.y)]:
-		_sign(plan.route_point(z) + Vector3(3.1, 0, 0))
-	return _mill(village + Vector3(plan.forest_side * 18, 0, 20))
 
 
-func _bridge(point: Vector2) -> void:
+func bridge_at(point: Vector2) -> void:
 	var p := Vector3(point.x, 3.0, point.y)
 	var bridge := Geo.new()
 	var length := Layout.DECK * 2.0
@@ -111,7 +119,7 @@ func _window(house: Geo, p: Vector3, basis: Basis) -> void:
 	house.box(p + basis * Vector3(0, -0.72, 0.12), Vector3(1.52, 0.14, 0.3), WOOD, basis)
 
 
-func _fence(field: Rect2) -> void:
+func fence_at(field: Rect2) -> void:
 	var fence := Geo.new()
 	var x := field.position.x
 	for z in [field.position.y, field.end.y]:
@@ -125,8 +133,7 @@ func _fence(field: Rect2) -> void:
 	fence.place(_root, "FarmRails")
 
 
-func _mill(p: Vector3) -> Node3D:
-	p.y = _plan.height(p.x, p.z)
+func mill_at(p: Vector3) -> Node3D:
 	var tower := Geo.new()
 	tower.box(Vector3(0, 4, 0), Vector3(4.4, 9.2, 4.4), PLASTER)
 	for y in [0.48, 4.0, 8.4]:
@@ -149,7 +156,7 @@ func _mill(p: Vector3) -> Node3D:
 	return sails.place(_root, "Sails", p + Vector3(0, 7.52, 3.34))
 
 
-func _sign(p: Vector3) -> void:
+func sign_at(p: Vector3) -> void:
 	var signpost := Geo.new()
 	signpost.box(Vector3.UP * 1.56, Vector3(0.16, 3.6, 0.16), OAK)
 	signpost.box(Vector3(0, 3.16, 0), Vector3(1.33, 0.12, 0.14), WOOD)

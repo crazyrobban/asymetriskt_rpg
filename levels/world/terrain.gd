@@ -25,7 +25,7 @@ static func build(root: Node3D, plan: Layout, reflection: Texture2D) -> void:
 			vegetation.append(Vector2(plan.forest(x, z), float(plan.is_farm(x, z))))
 			if z < Layout.HALF_Z and x < Layout.HALF_X:
 				indices.append_array(PackedInt32Array([i, i + 1, i + WIDTH, i + WIDTH, i + 1, i + WIDTH + 1]))
-	var ground := _surface(vertices, indices, road, vegetation, Ground)
+	var ground := surface(vertices, indices, road, vegetation, Ground)
 	ground.name = "Terrain"
 	ground.material_override.set_shader_parameter("water_level", Layout.WATER_LEVEL)
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -43,23 +43,23 @@ static func build(root: Node3D, plan: Layout, reflection: Texture2D) -> void:
 	body.add_child(collision)
 	ground.add_child(body)
 	for crossing in plan.crossings:
-		_water(root, plan, crossing, reflection)
+		water(root, func(x): return plan.river_z(crossing, x), Layout.RIVER_END_X, reflection)
 
 
-static func _water(root: Node3D, plan: Layout, crossing: Vector2, reflection: Texture2D) -> void:
+static func water(root: Node3D, river_z: Callable, extent: int, reflection: Texture2D) -> void:
 	var vertices := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var indices := PackedInt32Array()
-	for x in range(-Layout.RIVER_END_X, Layout.RIVER_END_X + 1):
-		var z := plan.river_z(crossing, x)
+	for x in range(-extent, extent + 1):
+		var z: float = river_z.call(x)
 		var i := vertices.size()
 		# Let the rising banks occlude the edges of the ribbon.
 		for offset in [-Layout.RIVER_HALF_WIDTH, Layout.RIVER_HALF_WIDTH]:
 			vertices.append(Vector3(x, Layout.WATER_LEVEL, z + offset))
 			uv.append(Vector2(x, offset))
-		if x < Layout.RIVER_END_X:
+		if x < extent:
 			indices.append_array(PackedInt32Array([i, i + 2, i + 1, i + 1, i + 2, i + 3]))
-	var stream := _surface(vertices, indices, uv, PackedVector2Array(), River)
+	var stream := surface(vertices, indices, uv, PackedVector2Array(), River)
 	stream.name = "River"
 	stream.layers = Reflection.WATER_MASK
 	stream.material_override.set_shader_parameter("reflection", reflection)
@@ -67,7 +67,7 @@ static func _water(root: Node3D, plan: Layout, crossing: Vector2, reflection: Te
 	root.add_child(stream, true)
 
 
-static func _surface(vertices: PackedVector3Array, indices: PackedInt32Array, uv: PackedVector2Array,
+static func surface(vertices: PackedVector3Array, indices: PackedInt32Array, uv: PackedVector2Array,
 		uv2: PackedVector2Array, shader: Shader) -> MeshInstance3D:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)

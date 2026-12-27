@@ -4,6 +4,7 @@ const Settings := preload("res://menu/settings/settings.gd")
 const Slots := preload("res://characters/slots.gd")
 const LOBBY := "res://multiplayer/lobby.tscn"
 const PRACTICE := "res://levels/block_practice.tscn"
+const NORTH_ROAD := "res://levels/world/north_road/north_road.tscn"
 const VALLEY := "res://levels/world/valley.tscn"
 const LEVEL := "res://levels/test_level.tscn"
 
@@ -17,6 +18,12 @@ func _ready() -> void:
 	explore.text = "Explore Valley"
 	$Actions.add_child(explore)
 	$Actions.move_child(explore, 1)
+	var road: Button = $Actions/Play.duplicate()
+	road.name = "NorthRoad"
+	road.text = "North Road"
+	$Actions.add_child(road)
+	$Actions.move_child(road, 1)
+	road.pressed.connect(_choose.bind(NORTH_ROAD))
 	var settings: Button = $Actions/Play.duplicate()
 	settings.name = "Settings"
 	settings.text = "Settings"
@@ -24,7 +31,7 @@ func _ready() -> void:
 	$Actions.move_child(settings, $Actions/Quit.get_index())
 	settings.pressed.connect(_open_settings)
 	for button in $Actions.get_children():
-		button.custom_minimum_size.y = 44
+		button.custom_minimum_size.y = 39
 	explore.pressed.connect(_choose.bind(VALLEY))
 	$Actions/Play.pressed.connect(_choose.bind(LEVEL))
 	$Actions/Lobby.pressed.connect(_choose.bind(LOBBY))

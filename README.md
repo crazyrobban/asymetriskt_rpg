@@ -4,7 +4,7 @@ Robert, Paul and Linus are building a 3D medieval co-op RPG in Godot. Each playe
 
 ## Run the prototype
 
-Open `project.godot` in Godot 4.8 and press **F5**. Choose **Explore Valley** for a generated landscape, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
+Open `project.godot` in Godot 4.8 and press **F5**. Choose **North Road** for four connected zones, **Explore Valley** for a single valley, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
 
 | Input | Action |
 | --- | --- |
@@ -64,6 +64,25 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 - **Sound effects** controls footsteps and combat sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
 
 Footsteps follow the character’s stride. Sprint for faster, louder steps or sneak for quieter ones. In **Explore Valley**, walk from grass onto a dirt road and cross a wooden bridge. Wade through the river beside it to hear splashes until you reach dry ground. The test and combat floors sound like stone. In co-op, footsteps come from each player’s position and fade out over 20 metres.
+
+### North Road
+
+Choose **North Road** from the main menu for a solo journey through four connected zones. Each spans 500 × 800 metres. Follow the road north past the red banners. The first line of the HUD shows your current zone. Names, order and safety stay fixed while the seed changes road bends, terrain, vegetation and landmark positions.
+
+| Zone | What to look for |
+| --- | --- |
+| 01 · [Goldfields](docs/screenshots/north-road-goldfields.jpg) | Fenced wheat fields and hay bales |
+| 02 · [Alder Downs](docs/screenshots/north-road-barn.jpg) | Red barns, pasture and a wagon beside the road |
+| 03 · [Reedford](docs/screenshots/north-road-river.jpg) | Two [campsites](docs/screenshots/north-road-camp.jpg) and a timber bridge over the river |
+| 04 · [Highhaven](docs/screenshots/north-road-market.jpg) | A safe village with a windmill, cottages and two market stalls |
+
+All four zones stay loaded. Cross the passes in either direction without losing dropped gear. **R** starts a fresh route and returns drops to your travel kit. Your saved inventory stays unchanged. Danger labels describe the intended difficulty. Camps have no enemies yet and the market traders are placeholders.
+
+To replay the pictured route, run the following command. Change `--zone=1` to `2`, `3` or `4` to start at a later entrance. Omit `--seed=681` to randomize the layout.
+
+```sh
+godot --path . levels/world/north_road/north_road.tscn -- --seed=681 --zone=1
+```
 
 ### Explore Valley
 
@@ -231,6 +250,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | Command | Checks |
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
+| `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check three road layouts, cross the passes and bridge in both directions, and verify zone order, camp and vendor sites, and dropped gear |
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify footsteps on grass, dirt, bridge decks and in rivers |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 240 --script tests/crowd.gd` | Lethal strike in a group, single-hit swings, health bar fallback and retargeting between physics ticks |

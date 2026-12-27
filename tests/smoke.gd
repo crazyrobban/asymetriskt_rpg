@@ -79,15 +79,18 @@ func run() -> void:
 	await process_frame
 	var menu := current_scene
 	check(menu.get_node("Actions/Play").has_focus(), "Play should have initial focus")
-	for i in 5:
+	var steps := menu.get_node("Actions/Controls").get_index() - menu.get_node("Actions/Play").get_index()
+	for i in steps:
 		await tap(KEY_DOWN)
+		if i == 0:
+			check(menu.get_node("Actions/NorthRoad").has_focus(), "North Road should follow Play")
 	await tap(KEY_ENTER)
 	check(menu.get_node("Help").visible and not menu.get_node("Actions").visible,
 			"Controls should replace the menu actions")
 	await tap(KEY_ESCAPE)
 	check(menu.get_node("Actions").visible and not menu.get_node("Help").visible,
 			"Escape should close controls")
-	for i in 5:
+	for i in steps:
 		await tap(KEY_UP)
 	await tap(KEY_ENTER)
 	var picker := menu.get_node("Picker")

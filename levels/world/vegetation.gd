@@ -10,8 +10,8 @@ var _meshes := {}
 var _trunks := StaticBody3D.new()
 
 
-func build(root: Node3D, plan: Layout) -> void:
-	_rng.seed = plan.seed_value
+func prepare(root: Node3D, world_seed: int) -> void:
+	_rng.seed = world_seed
 	_trunks.name = "Trunks"
 	root.add_child(_trunks)
 	var trees := Trees.new()
@@ -23,11 +23,19 @@ func build(root: Node3D, plan: Layout) -> void:
 	}
 	for kind in _meshes:
 		_batches[kind] = {}
-	for field in plan.fields:
+
+
+func crops(fields: Array[Rect2]) -> void:
+	for field in fields:
 		for i in range(1, int(field.size.x / 0.7)):
 			for j in range(1, int(field.size.y / 0.52)):
 				var p := field.position + Vector2(0.7 * i, 0.52 * j)
-				_add("Wheat", Vector3(p.x, 3.0, p.y), _rng.randf_range(0.85, 1.24))
+				add_prop("Wheat", Vector3(p.x, 3.0, p.y), _rng.randf_range(0.85, 1.24))
+
+
+func build(root: Node3D, plan: Layout) -> void:
+	prepare(root, plan.seed_value)
+	crops(plan.fields)
 	# Keep trees apart without a quadratic search. Jitter inside each planting cell.
 	for i in range(-23, 24):
 		for j in range(-44, 45):
@@ -47,14 +55,7 @@ func build(root: Node3D, plan: Layout) -> void:
 			var kind := "Spruce" if _rng.randf() < 0.53 else "Fir"
 			if y < 9 and _rng.randf() < 0.33:
 				kind = "Birch" if _rng.randf() < 0.35 else "Oak"
-			_add(kind, p, scale)
-			var trunk := CollisionShape3D.new()
-			var shape := CylinderShape3D.new()
-			shape.radius = 0.24 * scale
-			shape.height = 5.4 * scale
-			trunk.shape = shape
-			trunk.position = p + Vector3.UP * 1.85 * scale
-			_trunks.add_child(trunk)
+			add_tree(kind, p, scale)
 	for i in 27000:
 		var z := _rng.randf_range(-134, 134)
 		var x := _rng.randf_range(-68, 68)
@@ -68,17 +69,32 @@ func build(root: Node3D, plan: Layout) -> void:
 		var roll := _rng.randf()
 		if distance < Layout.ROAD_HALF + 0.6 or plan.footpath(x, z) < 1.12:
 			if roll < 0.26:
-				_add("Gravel", point, _rng.randf_range(0.42, 1.28))
+				add_prop("Gravel", point, _rng.randf_range(0.42, 1.28))
 		elif bank < 5.6:
 			if bank > 3.6 and roll < 0.54:
-				_add("Boulder", point, _rng.randf_range(0.2, 0.82))
+				add_prop("Boulder", point, _rng.randf_range(0.2, 0.82))
 		elif point.y > 12:
 			if roll < 0.12:
-				_add("Boulder", point, _rng.randf_range(1.0, 3.8))
+				add_prop("Boulder", point, _rng.randf_range(1.0, 3.8))
 		elif distance > 4 and roll < 0.09 and not _settled(plan, x, z):
-			_add("Shrub" if roll < 0.07 else "Boulder", point, _rng.randf_range(0.45, 1.08))
+			add_prop("Shrub" if roll < 0.07 else "Boulder", point, _rng.randf_range(0.45, 1.08))
 		elif roll < 0.20:
-			_add("Flowers", point, _rng.randf_range(0.5, 1.25))
+			add_prop("Flowers", point, _rng.randf_range(0.5, 1.25))
+	finish(root)
+
+
+func add_tree(kind: String, p: Vector3, scale: float) -> void:
+	add_prop(kind, p, scale)
+	var trunk := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.24 * scale
+	shape.height = 5.4 * scale
+	trunk.shape = shape
+	trunk.position = p + Vector3.UP * 1.85 * scale
+	_trunks.add_child(trunk)
+
+
+func finish(root: Node3D) -> void:
 	for kind in _meshes:
 		var tiles: Dictionary = _batches[kind]
 		for transforms in tiles.values():
@@ -89,7 +105,7 @@ func _settled(plan: Layout, x: float, z: float) -> bool:
 	return absf(x - plan.town.x) < 43 and absf(z - plan.town.y) < 27
 
 
-func _add(kind: String, p: Vector3, size: float) -> void:
+func add_prop(kind: String, p: Vector3, size: float) -> void:
 	var basis := Basis(Vector3.UP, _rng.randf_range(0, TAU)).scaled(Vector3.ONE * size)
 	# Cull distant ground cover by tile without making one node per tuft.
 	var cell := 32.0 if kind in ["Flowers", "Gravel"] else 80.0
