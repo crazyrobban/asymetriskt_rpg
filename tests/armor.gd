@@ -34,6 +34,7 @@ func run() -> void:
 	check(Gear.armor_rating(gear.worn) == 19 and gear.cells.size() == Gear.ITEMS.size() - 2,
 			"Legacy shirt should be leather")
 	panel.open()
+	check_crests(panel)
 	panel._toggle("Sword")
 	panel._toggle("Shield")
 	for item in RATINGS:
@@ -88,8 +89,30 @@ func run() -> void:
 	check(not Gear.valid_loadout(Gear.ITEMS.Robes | Gear.ITEMS.Pants), "Invalid robe save")
 	check_sets(panel)
 	if not failed:
-		print("PASS: six full armor sets, mixed gear, previews, robe lock, damage, swaps, drops and saves")
+		print("PASS: six full armor sets, mixed gear, cloak crests, previews, robe lock, damage, swaps, drops and saves")
 	quit(1 if failed else 0)
+
+
+func check_crests(panel: Node) -> void:
+	var tile: Control = panel.board.get_node("Cape")
+	var plain: Texture2D = tile.icon
+	panel._toggle("Cape")
+	for item: String in RATINGS:
+		panel._toggle(item)
+		check(tile.icon.resource_path.ends_with("/cloaks/" + item.to_snake_case() + ".png"),
+				"Back slot shows the wrong crest for " + item)
+		check(maxi(tile.icon.get_width(), tile.icon.get_height()) == 256, "Cloak icon size for " + item)
+		panel.board._inspect("Cape")
+		var match_found := false
+		for label in panel.board.details.find_children("*", "Label", true, false):
+			match_found = match_found or label.text == "Crest   " + Gear.item_name(item)
+		check(match_found, "Tooltip lost the cloak style for " + item)
+	panel._toggle("SteelPlate")
+	check(tile.icon == plain, "Removing chest armor should restore the brown cape")
+	panel._toggle("Shirt")
+	panel._toggle("Pants")
+	panel._toggle("Cape")
+	check(tile.icon == plain and not tile.equipped, "Stored cape kept its crest")
 
 
 func check_sets(panel: Node) -> void:

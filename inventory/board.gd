@@ -9,6 +9,7 @@ const Tile := preload("res://inventory/item_tile.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const FONT := preload("res://assets/menu/cinzel.ttf")
+const PLAIN_CAPE := preload("res://assets/inventory/cape.png")
 const CELL := Tile.CELL
 const BAG := Vector2(292, 0)
 const GOLD := Color("f1c782")
@@ -52,7 +53,10 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 		var icon_name: String = "dagger" if item == "SecondDagger" else item.to_lower()
 		if Gear.ARMOR.has(item):
 			tile.rating = Gear.ARMOR[item].rating
-		if item == "Hat" or Gear.ARMOR.has(item):
+		if item == "Cape":
+			tile.icon = PLAIN_CAPE
+			tile.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		elif item == "Hat" or Gear.ARMOR.has(item):
 			var folder := "ranger" if item == "Hat" or item in Gear.SETS.Shirt else "armor"
 			tile.icon = load("res://assets/inventory/%s/%s.png" % [folder, item.to_snake_case()])
 			tile.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -93,6 +97,12 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 	details.hide()
 
 
+# The same cape takes its crest from the chest slot, even in a mixed set.
+func _cape_style() -> String:
+	var chest: int = gear.worn & Gear.SLOT_MASKS.Shirt
+	return Gear.ITEMS.find_key(chest) if chest and gear.worn & Gear.ITEMS.Cape else ""
+
+
 func refresh() -> void:
 	details.hide()
 	_legs_label.text = "Locked" if gear.worn & Gear.ITEMS.Robes else Gear.SLOTS.Pants
@@ -108,6 +118,9 @@ func refresh() -> void:
 	elif styles.size() > 1:
 		title = "Mixed armor"
 	$"../Armor".text = "%s   ·   %d%% protection" % [title, Gear.armor_rating(gear.worn)]
+	var cape := _cape_style()
+	$Cape.icon = PLAIN_CAPE if cape.is_empty() else load(
+			"res://assets/inventory/cloaks/%s.png" % cape.to_snake_case())
 	var used := 0
 	for item in Gear.ITEMS:
 		var tile: Tile = get_node(item)
@@ -135,7 +148,8 @@ func _inspect(item: String) -> void:
 	for child in _description.get_children():
 		child.free()
 	var cells := Gear.footprint(item)
-	_line(Gear.item_name(item), GOLD, 21)
+	var cape := _cape_style() if item == "Cape" else ""
+	_line(Gear.item_name(item) if cape.is_empty() else "Cloak", GOLD, 21)
 	var slot: String = "Chest + legs" if item == "Robes" else Gear.SLOTS[Gear.slot(item)]
 	_line("%s    ·    %s" % [slot, "Equipped" if tile.equipped else "In bag"])
 	_separator()
@@ -186,6 +200,8 @@ func _inspect(item: String) -> void:
 	else:
 		_line("Armor        0")
 		_line("Cosmetic clothing")
+		if item == "Cape":
+			_line("Matches your chest armor" if cape.is_empty() else "Crest   " + Gear.item_name(cape), GOLD)
 	_line("Durability   %d / %d" % [gear.durability[item], Gear.MAX_DURABILITY])
 	_line("Bag size     %d × %d   (%d cells)" % [cells.x, cells.y, cells.x * cells.y])
 	_separator()
