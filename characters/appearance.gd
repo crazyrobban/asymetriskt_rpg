@@ -8,7 +8,7 @@ const BUILDS := {
 	"Mage": {"height": 175, "fat": 12, "fit": 12, "width": 0.94, "hair": "Bun", "beard": "FullBeard"},
 }
 const LIMITS := {
-	"height": [160, 205], "fat": [0, 100], "fit": [0, 100],
+	"height": [160, 205], "fat": [0, 100], "fit": [0, 100], "breast_size": [0, 100],
 	"jaw": [0, 100], "chin": [0, 100], "cheeks": [0, 100], "nose": [0, 100],
 	"nose_width": [0, 100], "ears": [0, 100], "eye_size": [0, 100],
 	"eye_spacing": [0, 100], "eye_tilt": [0, 100], "brow_height": [0, 100],
@@ -31,7 +31,7 @@ const PALETTES := {
 static func normalize(base_class: String, data: Variant = {}) -> Dictionary:
 	var build: Dictionary = BUILDS[base_class]
 	var result := {
-		"height": build.height, "fat": build.fat, "fit": build.fit,
+		"height": build.height, "fat": build.fat, "fit": build.fit, "breast_size": 40,
 		"gender": "Male", "hair": build.hair, "beard": build.beard,
 		"jaw": 35, "chin": 48, "cheeks": 40, "nose": 40, "nose_width": 34, "ears": 42,
 		"eye_size": 46, "eye_spacing": 42, "eye_tilt": 48, "brow_height": 38, "brow_angle": 40,

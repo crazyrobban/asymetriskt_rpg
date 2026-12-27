@@ -1,0 +1,73 @@
+extends SceneTree
+## Render the game's real preset meshes and materials outside the editor.
+## Run with a graphics driver. See tools/avatar/README.md.
+
+const Portrait := preload("res://characters/portrait.gd")
+const Scene := preload("res://characters/portrait.tscn")
+const FACES := preload("res://characters/customizer.gd").FACES
+const OUTPUT := "res://build/portraits/"
+const SIZE := 1290
+const SHOTS := {
+	"Veteran": ["Warrior", {"fat": 15}, 0.59, 1.641, 1.129],
+	"Ranger": ["Rogue", {"gender": "Female", "skin": 1}, -0.65, 1.661, 1.158],
+	"Courtier": ["Mage", {"skin": 3}, 0.24, 1.683, 1.25],
+}
+
+
+func _initialize() -> void:
+	render.call_deferred()
+
+
+func render() -> void:
+	if DisplayServer.get_name() == "headless":
+		push_error("Portrait rendering needs a graphics driver. Omit --headless.")
+		quit(1)
+		return
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT)) != OK:
+		push_error("Cannot create " + OUTPUT)
+		quit(1)
+		return
+	var portrait := Scene.instantiate() as Portrait
+	root.add_child(portrait)
+	var stage := portrait.get_node("View/Stage") as SubViewport
+	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	stage.size = Vector2i.ONE * SIZE * 2
+	var backdrop := background(stage.size)
+	for title in SHOTS:
+		var shot: Array = SHOTS[title]
+		var actor := portrait.display(title, shot[0], FACES[title].merged(shot[1], true))
+		actor.rotation.y = shot[2]
+		var scale: float = actor.appearance.height / 180.0
+		var center := Vector3(-0.013 * signf(shot[2]), shot[3], 0) * scale
+		portrait.camera.fov = 20.0
+		portrait.camera.position = center + Vector3(0, -0.006, -shot[4]) * scale
+		portrait.camera.look_at(center)
+		for frame in 2:
+			await process_frame
+			RenderingServer.force_draw(false, 1.0 / 60.0)
+		var image := backdrop.duplicate() as Image
+		image.blend_rect(stage.get_texture().get_image(), Rect2i(Vector2i.ZERO, stage.size), Vector2i.ZERO)
+		image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
+		var path := OUTPUT + String(title).to_lower() + ".png"
+		if image.save_png(path) != OK:
+			push_error("Cannot save " + path)
+			quit(1)
+			return
+		print("Saved ", path)
+	portrait.free()
+	quit()
+
+
+func background(size: Vector2i) -> Image:
+	var texture := GradientTexture2D.new()
+	texture.width = size.x
+	texture.height = size.y
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.52, 0.46)
+	texture.fill_to = Vector2(1.14, 0.46)
+	texture.gradient = Gradient.new()
+	texture.gradient.offsets = PackedFloat32Array([0.0, 0.42, 1.0])
+	texture.gradient.colors = PackedColorArray([Color("526575"), Color("273849"), Color("080f17")])
+	var image := texture.get_image()
+	image.convert(Image.FORMAT_RGBA8)
+	return image

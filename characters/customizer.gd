@@ -3,14 +3,14 @@ extends ColorRect
 const Appearance := preload("res://characters/appearance.gd")
 const Model := preload("res://player/class_model.gd")
 const PAGES := {
-	"Body": ["gender", "height", "fat", "fit", "skin"],
+	"Body": ["gender", "height", "fat", "fit", "breast_size", "skin"],
 	"Face": ["jaw", "chin", "cheeks", "nose", "nose_width", "ears"],
 	"Eyes": ["eyes", "eye_size", "eye_spacing", "eye_tilt", "brow_height", "brow_angle"],
 	"Details": ["mouth", "lips", "lip_tint", "freckles", "flush", "scar"],
 	"Hair": ["hair", "hair_color", "beard"],
 }
 const LABELS := {
-	"fat": "Body fat", "fit": "Fitness", "jaw": "Jaw width", "nose": "Nose size",
+	"fat": "Body fat", "fit": "Fitness", "breast_size": "Breast size", "jaw": "Jaw width", "nose": "Nose size",
 	"chin": "Chin length", "cheeks": "Cheekbones", "ears": "Ear size", "eye_tilt": "Eye tilt",
 	"lip_tint": "Lip tint", "nose_width": "Nose width", "eye_size": "Eye size",
 	"eye_spacing": "Eye spacing", "brow_height": "Brow height", "brow_angle": "Brow angle",
@@ -18,6 +18,30 @@ const LABELS := {
 	"eyes": "Eye color", "skin": "Skin tone", "beard": "Facial hair", "hair": "Hairstyle",
 }
 
+# A preset changes the same individual settings as the face tabs. Characters
+# never depend on a preset name, so they keep their look if we edit one later.
+const FACES := {
+	"Veteran": {
+		"jaw": 60, "chin": 38, "cheeks": 63, "nose": 45, "nose_width": 67, "ears": 54,
+		"eyes": 5, "eye_size": 53, "eye_tilt": 83, "brow_height": 7, "brow_angle": 98,
+		"mouth": 46, "lips": 48, "lip_tint": 31, "freckles": 72, "flush": 46, "scar": "NoseBridge",
+		"hair": "Bald", "hair_color": 3, "beard": "Goatee",
+	},
+	"Ranger": {
+		"jaw": 29, "chin": 43, "cheeks": 65, "nose": 52, "nose_width": 27, "ears": 32,
+		"eyes": 3, "eye_size": 62, "eye_spacing": 49, "eye_tilt": 67, "brow_height": 32, "brow_angle": 67,
+		"mouth": 46, "lips": 56, "lip_tint": 52, "freckles": 59, "flush": 57, "scar": "RightCheek",
+		"hair": "Ponytail", "hair_color": 2, "beard": "ShortBeard",
+	},
+	"Courtier": {
+		"jaw": 43, "chin": 63, "cheeks": 37, "nose": 34, "nose_width": 69, "ears": 47,
+		"eyes": 1, "eye_size": 51, "eye_spacing": 57, "eye_tilt": 55, "brow_height": 61, "brow_angle": 66,
+		"mouth": 67, "lips": 79, "lip_tint": 37, "flush": 32,
+		"hair": "Bun", "hair_color": 0, "beard": "None",
+	},
+}
+
+var _original: Dictionary
 var options: Dictionary
 var model: Model
 var _page := "Body"
@@ -30,11 +54,18 @@ func _ready() -> void:
 		var tab := _button($Tabs, title, tabs)
 		tab.pressed.connect(_show_page.bind(title))
 	$Reset.pressed.connect(_reset)
+	var menu: PopupMenu = $Presets.get_popup()
+	for title in FACES:
+		menu.add_item(title)
+	menu.add_separator()
+	menu.add_item("Restore original face")
+	menu.index_pressed.connect(_use_face)
 
 
 func open(nickname: String, role: String, draft: Dictionary) -> void:
 	model = $Portrait.display(nickname, role, draft)
 	options = model.appearance
+	_original = options.duplicate()
 	_show_page("Body")
 	show()
 
@@ -46,6 +77,16 @@ func _process(delta: float) -> void:
 	var phase := _time * TAU / 4.0
 	model.human.apply_pose(0.004 * sin(phase))
 	model.human.blink(delta)
+
+
+func _use_face(index: int) -> void:
+	var face: Dictionary = FACES.values()[index] if index < FACES.size() else _original
+	var draft := face.duplicate()
+	for key in PAGES.Body:
+		draft[key] = options[key]
+	options = Appearance.normalize(model.base_class, draft)
+	model.rotation.y = 0.59
+	_show_page("Face")
 
 
 func _reset() -> void:
@@ -62,6 +103,8 @@ func _show_page(title: String) -> void:
 		$Fields.remove_child(child)
 		child.queue_free()
 	for key in PAGES[title]:
+		if key == "breast_size" and options.gender != "Female":
+			continue
 		if key == "beard" and options.gender == "Female":
 			continue
 		var row := HBoxContainer.new()
@@ -162,9 +205,12 @@ func _styles(row: Control, key: String) -> void:
 
 func _change(key: String, value: Variant) -> void:
 	options[key] = value
-	if options.gender == "Female":
-		options.beard = "None"
-	_refresh()
+	if key == "gender":
+		if value == "Female":
+			options.beard = "None"
+		_show_page(_page)
+	else:
+		_refresh()
 
 
 func _refresh() -> void:

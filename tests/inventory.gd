@@ -102,7 +102,7 @@ func check_fit() -> void:
 		for gender in ["Male", "Female"]:
 			for size in [0, 100]:
 				var actor := Model.new(role, {"gender": gender, "height": 160 if size == 0 else 205,
-						"fat": size, "fit": size, "hair": "Bun"})
+						"fat": size, "fit": size, "breast_size": size, "hair": "Bun"})
 				root.add_child(actor)
 				var rig := actor.human
 				for item in Gear.ITEMS:
@@ -123,6 +123,11 @@ func check_fit() -> void:
 						continue
 					var cloth: MeshInstance3D = rig.skeleton.get_node(item)
 					check(cloth.visible and cloth.skin != null, "Missing skinned " + item)
+					if item in ["Shirt", "Cape"]:
+						var key := cloth.find_blend_shape_by_name("Breast_Size")
+						var weight: float = size / 100.0 if gender == "Female" else 0.0
+						check(key >= 0 and cloth.get_blend_shape_value(key) == weight,
+								item + " did not fit the selected size")
 					if Gear.COVERED.has(item):
 						check(not rig.skeleton.get_node(Gear.COVERED[item]).visible, "Skin protrusion")
 						for shape in ["Fat", "Fit", "Female"]:
