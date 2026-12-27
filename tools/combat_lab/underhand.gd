@@ -2,13 +2,14 @@ extends "res://tools/combat_lab/braced_slash.gd"
 ## Follow the low end-grip cut with the opposite edge. All poses are sampled
 ## from the same join, including when stepping or switching styles mid-swing.
 const JOIN := 0.55
+const REAR_PLANT := 0.19
 const TIMES := [160, 195, 180, 185, 225, 790]
 const PHASES := ["Rear step", "Hip drive", "Lift", "Underhand", "High finish", "Recovery"]
-# Pose percent and angle in the original cutting plane. The hips start to
-# unwind well before the heavy head reverses, then the blade overtakes them.
+# The shaft tips up slightly as the legs compress, then trails the hands
+# as the hips begin to rise. The uppercut catches up through contact.
 const LIFT := [
-	[0, -17.5], [8, -16.8], [16, -16.0], [23, -14.5], [29, -11.0],
-	[33, -5], [37, 6], [41, 24], [45, 50], [49, 77],
+	[0, -17.5], [10, -15.6], [19, -13.6], [24, -14.4], [28, -15.3],
+	[32, -13], [36, -4], [40, 15], [45, 47], [49, 77],
 	[54, 100], [59, 110], [63, 112], [69, 106], [74, 100],
 ]
 
@@ -23,28 +24,39 @@ func rise(model, pose: float) -> Vector3:
 	var centre := rig.get_bone_global_rest(rig.find_bone("Torso")).origin
 	var base: Vector3 = human.position / human.scale
 	base.y = -step.x
-	# Take up the weight on the step, then turn through the strike.
-	var unwind := 0.17 * smoothstep(0.015, 0.25, pose) + 0.12 * smoothstep(0.15, 0.39, pose)
-	unwind += 0.71 * smoothstep(0.32, 0.535, pose)
-	var drive := smoothstep(0.155, 0.52, pose)
-	var settle := smoothstep(0.56, 0.68, pose)
+	# Load both legs as the right foot comes in. Shift onto the new base
+	# before pushing up through the knees and opening the hips.
+	var sink := smoothstep(0.0, REAR_PLANT, pose)
+	var drive := smoothstep(REAR_PLANT, 0.47, pose)
+	var compression := sink * (1.0 - smoothstep(REAR_PLANT, 0.305, pose))
+	var unwind := 0.19 * smoothstep(0.02, 0.25, pose) + 0.15 * smoothstep(0.18, 0.41, pose)
+	unwind += 0.66 * smoothstep(0.34, 0.535, pose)
 	var turn := lerpf(hips.rotation.y, deg_to_rad(-38), unwind)
-	var offset := base.lerp(Vector3(0.025, -0.035, -0.42), drive)
-	offset.y -= 0.026 * sin(PI * smoothstep(0.0, 0.30, pose))
-	offset.z += 0.045 * settle
-	# Keep the edge in its plane as the hips drive up and forward.
+	var stance := base + Vector3(0.065, 0, -0.045) * sink
+	var offset := stance.lerp(Vector3(0.025, -0.035, -0.42), drive)
+	offset.y -= 0.082 * compression
+	offset.z += 0.045 * smoothstep(0.56, 0.68, pose)
+
+	# Steepen the entire brace while the axe is low. Keep the opposite
+	# edge in that plane until it clears the target.
+	var steep := sink * (1.0 - smoothstep(0.505, 0.56, pose))
+	var tilt := Basis(Vector3.BACK, deg_to_rad(7.0) * steep)
+	var normal := tilt * NORMAL
 	var travel: Vector3 = (offset - base) * human.scale
-	offset -= NORMAL * travel.dot(NORMAL) * smoothstep(0.22, 0.33, pose) / human.scale
+	offset -= normal * travel.dot(normal) * smoothstep(0.24, 0.34, pose) / human.scale
 
 	var angle := deg_to_rad(_sample(LIFT, pose))
-	var rotation := Basis(NORMAL, angle - RAKE)
+	var rotation := tilt * Basis(NORMAL, angle - RAKE)
 	var chest := rotation * Basis.from_euler(CONTACT)
-	var pull := smoothstep(0.045, 0.20, pose) * (1.0 - smoothstep(0.205, 0.34, pose))
-	chest = Basis(Vector3.UP, -0.155 * pull) * chest
-	var shaft := Vector3.FORWARD * cos(angle) + UP_PLANE * sin(angle)
-	var grip := Basis(shaft.cross(NORMAL), shaft, NORMAL)
+	var lead := smoothstep(0.045, 0.29, pose) * (1.0 - smoothstep(0.31, 0.445, pose))
+	chest = Basis(Vector3.UP, -0.22 * lead) * chest
+	var shaft := Vector3.FORWARD * cos(angle) + tilt * UP_PLANE * sin(angle)
+	var grip := Basis(shaft.cross(normal), shaft, normal)
 	var anchor := rotation * Vector3(-0.045, 0.43, -0.50)
-	anchor += Vector3(-0.035, 0.015, 0.085) * pull
+	var pull := smoothstep(0.045, 0.20, pose) * (1.0 - smoothstep(0.205, 0.34, pose))
+	anchor += Vector3(-0.105, 0.015, 0.055) * pull
+	# Let the elbows absorb the first part of the leg drive so the blade trails.
+	anchor.y += 0.080 * compression
 	# The top hand moves up the haft to brake the long lever, then slides back.
 	var spacing := CUT_GRIP + 0.14 * smoothstep(0.0, 0.22, pose) - 0.09 * smoothstep(0.225, 0.37, pose)
 	var palms: Vector3 = (anchor + shaft * (spacing * 0.5 - HANDLE_ANCHOR)) / human.scale

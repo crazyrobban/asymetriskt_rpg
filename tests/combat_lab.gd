@@ -222,6 +222,9 @@ func check_combo(lab) -> void:
 	var plant := Vector3.ZERO
 	var low := Transform3D.IDENTITY
 	var high := Transform3D.IDENTITY
+	var initial_height := 0.0
+	var crouch_height := 0.0
+	var blade_height := 0.0
 	var edge := Vector3.ZERO
 	var plane := Plane()
 	var wrists := {}
@@ -236,6 +239,7 @@ func check_combo(lab) -> void:
 		edge = weapon * Vector3(-0.317, 0.91, 0)
 		if last == 79:
 			low = weapon
+			initial_height = bone_position(rig, "Hips").y
 			lead = bone_position(rig, "LeftFoot")
 			rear = bone_position(rig, "RightFoot")
 		if last < 80:
@@ -255,15 +259,26 @@ func check_combo(lab) -> void:
 			check(lead.distance_to(bone_position(rig, "LeftFoot")) < 0.003, "Lead foot drifted")
 		if last == 92:
 			check(bone_position(rig, "RightFoot").y > rear.y + 0.05, "Rear step never lifted")
-		if last == 101:
+		if last == 98:
 			plant = bone_position(rig, "RightFoot")
-			check(rear.z - plant.z > 0.20 and plant.y < 0.11, "Rear step did not plant")
+			check(absf(rear.z - plant.z - 0.42) < 0.02 and plant.y < 0.11 and plant.z > lead.z,
+					"Rear foot should plant just behind the lead foot")
+			crouch_height = bone_position(rig, "Hips").y
+			blade_height = (weapon * Vector3(0, 0.91, 0)).y
+			check(initial_height - crouch_height > 0.075, "Missing leg compression")
+		if last == 101:
 			var hip: float = human.get_node("Hips").rotation.y
 			check(hip < deg_to_rad(40) and edge.y < 0.65 and human.spacing > 0.54, "Axe failed to lag hips")
-		if last >= 101 and last <= 137:
+		if last == 108:
+			var hip_rise := bone_position(rig, "Hips").y - crouch_height
+			var blade_rise := (weapon * Vector3(0, 0.91, 0)).y - blade_height
+			check(hip_rise > 0.13 and blade_rise > 0.0 and blade_rise < 0.05, "Lost leg-driven lift")
+		if last >= 98 and last <= 137:
 			check(plant.distance_to(bone_position(rig, "RightFoot")) < 0.003, "Rear foot slipped")
 		if last == 114:
 			plane = Plane(weapon.basis.z, edge)
+			check(absf(plane.normal.angle_to(Vector3.RIGHT) - deg_to_rad(32)) < deg_to_rad(1),
+					"Underhand should be steeper than the diagonal opener")
 		if last >= 114 and last <= 124:
 			var movement := edge - before
 			check(movement.x > 0 and movement.y > 0 and -weapon.basis.x.dot(movement.normalized()) > 0.95,
@@ -272,7 +287,7 @@ func check_combo(lab) -> void:
 		if last == 132:
 			high = weapon
 			check(edge.x > 0.65 and edge.y > 2.2 and edge.z > 0.0, "Missing high right finish")
-	check(lab.opening_hit == 68 and lab.contact_tick == 114 and lab.target.health == 80, "Combo hit count")
+	check(lab.opening_hit == 68 and lab.contact_tick == 115 and lab.target.health == 80, "Combo hit count")
 	lab.restart()
 	while lab.tick < 132:
 		lab._advance(false)

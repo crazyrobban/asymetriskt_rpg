@@ -263,13 +263,13 @@ func roll_rear_foot(human, pose: float) -> void:
 	var stride := Vector3.ZERO
 	var swivel := 0.0
 	if rising:
-		var advance := smoothstep(0.015, 0.22, pose)
+		var advance := smoothstep(0.01, Underhand.REAR_PLANT, pose)
 		if pose >= 0.715:
 			return
 		var reset := smoothstep(0.60, 0.715, pose)
 		var planted := advance - reset
 		var lift := sin(PI * advance) + sin(PI * reset)
-		stride = Vector3(-0.06 * planted, 0.095 * lift, -0.26 * planted)
+		stride = Vector3(-0.06 * planted, 0.105 * lift, -0.435 * planted)
 		swivel = 0.48 * planted
 		roll = 1.0 - advance
 	if roll <= 0.0 and stride == Vector3.ZERO:
