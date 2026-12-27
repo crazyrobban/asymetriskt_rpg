@@ -2,15 +2,24 @@ extends RefCounted
 ## Sample the authored control rig on the same pose clock as weapon collision.
 ## Godot fits the two hands and legs after sampling to accommodate body sliders.
 const LIBRARY := preload("res://player/greataxe_overhead.glb")
-static var clip := LIBRARY.get_animation(&"Scene")
-static var pelvis := clip.find_track(^"Body", Animation.TYPE_POSITION_3D)
-static var chest := clip.find_track(^"Body", Animation.TYPE_ROTATION_3D)
-static var palms := clip.find_track(^"Haft", Animation.TYPE_POSITION_3D)
-static var shaft := clip.find_track(^"Haft", Animation.TYPE_ROTATION_3D)
-static var lead := clip.find_track(^"LeadFoot", Animation.TYPE_POSITION_3D)
+var clip: Animation
+var pelvis: int
+var chest: int
+var palms: int
+var shaft: int
+var lead: int
 
 
-static func apply(model, pose: float) -> Vector3:
+func _init(library: AnimationLibrary = LIBRARY) -> void:
+	clip = library.get_animation(&"Scene")
+	pelvis = clip.find_track(^"Body", Animation.TYPE_POSITION_3D)
+	chest = clip.find_track(^"Body", Animation.TYPE_ROTATION_3D)
+	palms = clip.find_track(^"Haft", Animation.TYPE_POSITION_3D)
+	shaft = clip.find_track(^"Haft", Animation.TYPE_ROTATION_3D)
+	lead = clip.find_track(^"LeadFoot", Animation.TYPE_POSITION_3D)
+
+
+func apply(model, pose: float) -> Vector3:
 	var human = model.human
 	var blend := smoothstep(0.0, 0.07, pose) * (1.0 - smoothstep(0.82, 0.92, pose))
 	var body := clip.position_track_interpolate(pelvis, pose)

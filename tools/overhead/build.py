@@ -2,12 +2,14 @@
 Positions are metres in player rig axes. Frames index pose percent, not wall time.
 """
 import math
+import sys
 from pathlib import Path
 
 import bpy
 from mathutils import Euler, Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
+OFFSET = '--offset' in sys.argv
 TO_BLENDER = Matrix.Rotation(math.pi / 2, 3, 'X')
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -40,7 +42,23 @@ haft = control('Haft')
 # Load the back leg, rise under the weight, then start the hips downhill
 # while the head of the axe is still behind the hands.
 # frame, pelvis displacement, torso pitch / yaw / bank in degrees
-for f, offset, angles in [
+# In the lab variant, dip over the rear leg, open the chest while
+# the hips shift forward, then fold deeply over the planted lead foot.
+load = [
+    (0, (0, 0, 0), (-14, -16, 0)),
+    (6, (.042, -.045, .045), (-20, -34, -6)),
+    (12, (.102, -.105, .11), (-22, -61, -12)),
+    (17, (.129, -.128, .135), (-11, -78, -14)),
+    (21, (.11, -.087, .105), (4, -81, -12)),
+    (25, (.061, -.023, .048), (16, -71, -9)),
+    (29, (-.01, .019, -.027), (19, -51, -6)),
+    (33, (-.065, -.028, -.096), (9, -23, -3)),
+    (37, (-.094, -.075, -.112), (-14, 3, 2)),
+    (41, (-.119, -.135, -.124), (-38, 21, 8)),
+    (49, (-.134, -.185, -.12), (-54, 32, 10)),
+    (57, (-.125, -.197, -.12), (-58, 34, 9)),
+    (64, (-.103, -.18, -.113), (-53, 29, 6)),
+] if OFFSET else [
     (0, (0, 0, 0), (-14, -16, 0)),
     (7, (.044, -.067, .055), (-23, -32, -6)),
     (15, (.078, -.025, .098), (-4, -41, -9)),
@@ -51,6 +69,8 @@ for f, offset, angles in [
     (49, (-.094, -.156, -.12), (-47, 28, 8)),
     (57, (-.09, -.164, -.12), (-51, 30, 8)),
     (64, (-.076, -.15, -.113), (-47, 26, 6)),
+]
+for f, offset, angles in load + [
     (73, (-.012, -.084, -.06), (-32, 9, 2)),
     (81, (.042, -.048, .03), (-23, -12, -4)),
     (92, (0, 0, 0), (-14, -16, 0)),
@@ -68,7 +88,22 @@ for f, lift, depth in [
 
 # Midpoint of the two palms. The cutting edge is tangent to the downswing.
 # Roll the head out to the weapon side on the way back to avoid retracing the cut.
-for f, point, tilt, side in [
+# Tip circles out past the right hip, then climbs beside the ear.
+# The backswing reverses low and the successive angular gaps widen.
+swing = [
+    (0, (.10, 1.21, -.40), 101, .65),
+    (5, (.265, 1.19, -.357), 121, 1.65),
+    (10, (.46, 1.075, -.22), 168, 1.4),
+    (14, (.545, 1.01, -.085), 195, .73),
+    (17, (.56, 1.038, -.02), 200, .4),
+    (20, (.57, 1.08, .02), 197, .29),
+    (23, (.58, 1.21, .03), 187, .24),
+    (28, (.55, 1.55, -.085), 157, .16),
+    (32, (.448, 1.782, -.226), 118, .105),
+    (36, (.307, 1.67, -.475), 76, -.005),
+    (39, (.18, 1.45, -.563), 43, -.065),
+    (41, (.092, 1.253, -.64), 21, -.102),
+] if OFFSET else [
     (0, (.10, 1.21, -.40), 101, .65),
     (7, (.235, 1.155, -.39), 78, .90),
     (14, (.346, 1.51, -.298), 104, .65),
@@ -77,9 +112,11 @@ for f, point, tilt, side in [
     (33, (.097, 1.73, -.475), 97, -.06),
     (38, (.04, 1.45, -.605), 49, -.09),
     (41, (.042, 1.253, -.64), 20, -.095),
+]
+for f, point, tilt, side in swing + [
     (46, (.115, 1.078, -.65), -3, -.09),
-    (53, (.164, .96, -.668), -11, -.04),
-    (60, (.185, .955, -.682), -12, .01),
+    (53, (.164, .96, -.668), -9 if OFFSET else -11, -.04),
+    (60, (.185, .955, -.682), -10 if OFFSET else -12, .01),
     (68, (.225, .978, -.70), -8, .26),
     (77, (.256, 1.06, -.584), 18, .78),
     (85, (.216, 1.17, -.453), 78, .92),
@@ -96,7 +133,7 @@ for f, point, tilt, side in [
 
 scene.frame_set(0)
 bpy.ops.export_scene.gltf(
-    filepath=str(ROOT / 'player/greataxe_overhead.glb'),
+    filepath=str(ROOT / ('tools/combat_lab/offset.glb' if OFFSET else 'player/greataxe_overhead.glb')),
     export_format='GLB', export_animation_mode='SCENE', export_frame_range=True,
     export_anim_scene_split_object=False, export_force_sampling=True, export_optimize_animation_size=False,
 )

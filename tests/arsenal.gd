@@ -59,10 +59,14 @@ func check_build(role: String, gender: String, height: int) -> void:
 		if model.human.off_id in [G.SecondDagger, G.Staff]:
 			model.striking_left = true
 			check_kit(model, kit, KITS[kit])
+	# Replay the lab-only clip through the same multi-size grip and stance checks.
+	model.human.wear(G.Greataxe | outfit)
+	model.overhead = Model.Overhead.new(preload("res://tools/combat_lab/offset.glb"))
+	check_kit(model, G.Greataxe, KITS[G.Greataxe], true)
 	model.free()
 
 
-func check_kit(model: Model, kit: int, length: float) -> void:
+func check_kit(model: Model, kit: int, length: float, offset := false) -> void:
 	var human := model.human
 	var rig := human.skeleton
 	var name := "%s %s %d cm, %d %s " % [model.base_class, model.appearance.gender,
@@ -115,7 +119,9 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 		ready = human.weapon.global_transform
 		second = human.off_weapon.global_transform
 	for move in [Blade.Move.LEFT, Blade.Move.RIGHT, Blade.Move.OVERHEAD, Blade.Move.STAB]:
-		var label: String = name + Blade.Move.keys()[move]
+		if offset and move != Blade.Move.OVERHEAD:
+			continue
+		var label: String = name + Blade.Move.keys()[move] + (" offset" if offset else "")
 		var start: Vector3
 		var finish: Vector3
 		var previous := {}
@@ -126,10 +132,19 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 			var pose := human.weapon.global_transform
 			var expected_step := Vector3.ZERO
 			if chop:
-				var clip := Model.Overhead.clip
-				expected_step = clip.position_track_interpolate(Model.Overhead.lead, i * 0.01) * human.scale
-				if i == 23:
+				var clip := model.overhead.clip
+				expected_step = clip.position_track_interpolate(model.overhead.lead, i * 0.01) * human.scale
+				if i == (29 if offset else 23):
 					apex_height = model.position.y
+				if offset and i == 17:
+					var rear := pose * Vector3(-0.268, 1.094, 0)
+					check(rear.z > 1.0 and rear.y > 0.0 and rear.y < 0.26, label + " low rear edge")
+				if offset and i in [28, 30, 32, 34]:
+					var head := rig.to_global(rig.get_bone_global_pose(rig.find_bone("Head")).origin)
+					var near := Geometry3D.get_closest_point_to_segment(head, pose * (Vector3.DOWN * 0.577),
+							pose * (Vector3.UP * length))
+					check(near.x > head.x + 0.22, label + " shaft must pass right of head")
+				if i == 23:
 					check(expected_step.y > 0.06 and pose.basis.y.z > 0.3, label + " missing loaded lift")
 				if i >= 31 and i <= 71:
 					check(absf(expected_step.y) < 0.002 and absf(expected_step.z / human.scale.z + 0.14) < 0.002,
@@ -192,7 +207,7 @@ func check_kit(model: Model, kit: int, length: float) -> void:
 					check(edge.x > 0.85, label + " cutting edge")
 				if move == Blade.Move.OVERHEAD:
 					check(edge.y < -0.85, label + " cutting edge")
-			if i == 23:
+			if i == (32 if offset else 23):
 				start = tip
 			if i == 59:
 				finish = tip

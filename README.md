@@ -147,12 +147,14 @@ Press **I** and equip a weapon to draw it. Press **F** to stow your gear at the 
 
 #### Greataxe combat lab
 
-Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6**. The Warrior starts with a looping overhead strike against a stationary raider. [See the impact frame](docs/screenshots/combat-lab.png).
+Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6**. The Warrior starts with a looping overhead strike against a stationary raider. [Watch the offset swing](docs/screenshots/greataxe-offset.mp4) or inspect the [low backswing](docs/screenshots/greataxe-backswing.png).
+
+- **Offset swing** previews a lab-only chop that sweeps low past the right hip before rising beside the shoulder. Uncheck it to compare the original motion at identical timings. Both previews start with a 1,500 ms overhead profile. **Reset** restores those times. The gameplay overhead still takes 1,200 ms.
 
 - Press **A / D / W / S** to play left, right, overhead or stab. **Space** pauses or resumes, **R** restarts and **Right arrow** advances one animation frame at 60 Hz, skipping any remaining hitstop. Right-drag to orbit and scroll to zoom.
 - Drag a phase slider to restart with the new duration. The timeline marks the six phase boundaries. The frame and contact clocks exclude hitstop. Try **0.25×** speed and compare the default **1.5 m** range with **2.8 m** for a miss. The trail follows the axe tip and turns gold on contact. The actual damage check sweeps the head and both edges.
 - **Save** stores all four timing profiles in `user://greataxe_lab.cfg`. **Load** replaces the four preview profiles. **Reset** restores the selected attack. Staging, playback, camera kick, hitstop and stagger are temporary preview controls. They never affect a co-op session.
-- To adopt a preset, copy its six millisecond values into [the matching attack profile](player/attack_timing.gd). The four defaults each total 1,200 ms. Keep that total for the existing inventory cooldown. Test with `tests/combat_lab.gd` and `tests/weapon_contact.gd` before sharing a change.
+- To adopt a preset, copy its six millisecond values into [the matching attack profile](player/attack_timing.gd). The four gameplay defaults each total 1,200 ms. Keep that total for the existing inventory cooldown. Test with `tests/combat_lab.gd` and `tests/weapon_contact.gd` before sharing a change.
 
 The greataxe overhead uses an original [Blender control animation](tools/overhead/README.md). [Watch the chop](docs/screenshots/greataxe-overhead.mp4) at full speed, then at half speed on a hit and a miss. The lead foot advances within the stance while the rear foot and player collision body stay in place.
 

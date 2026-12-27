@@ -12,15 +12,17 @@ const TIP := Vector3.UP * 1.216
 @onready var hud = $HUD
 @onready var camera: Camera3D = $Camera
 var model := Model.new("Warrior")
+var _standard := model.overhead
+var _offset := Model.Overhead.new(preload("res://tools/combat_lab/offset.glb"))
 var playing := true
 var tick := 0
 var contact_tick := -1
 var _hold := 0.0
 var _credit := 0.0
 var _step_requested := false
-var _yaw := 1.17
+var _yaw := 1.52
 var _pitch := 0.16
-var _zoom := 7.4
+var _zoom := 8.2
 var _trail := ImmediateMesh.new()
 var _points := PackedVector3Array()
 var _trail_node := MeshInstance3D.new()
@@ -29,6 +31,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
+	get_window().title = "Combat Lab | Greataxe overhead comparison"
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
 	target.set_physics_process(false)
@@ -58,6 +61,7 @@ func restart() -> void:
 	target.model.position = Vector3.ZERO
 	target.model.rotation = Vector3.ZERO
 	target.model.animate_motion(0, 0, false, false)
+	model.overhead = _offset if hud.offset_swing.button_pressed else _standard
 	attack.start(G.Greataxe, hud.move, false, hud.times())
 	model.animate_motion(0, 0, false, false, 0.0, false, hud.move)
 	_points.clear()
@@ -112,7 +116,8 @@ func _advance() -> void:
 	actor.position.z = -hud.travel.value * smoothstep(0.16, 0.42, pose)
 	model.animate_motion(0, STEP, false, false, pose, false, hud.move)
 	var current := model.human.weapon.global_transform
-	attack.strike_with_weapon(actor, previous, current, STEP)
+	if _blade_forward():
+		attack.strike_with_weapon(actor, previous, current, STEP)
 	_points.append(current * TIP)
 	_draw_trail()
 	# Resolve feedback only on actual contact. Neither the camera nor the
@@ -125,6 +130,13 @@ func _advance() -> void:
 		target.model.rotation.x = recoil * hud.stagger.value * 0.75
 		impulse = hud.kick.value * 0.01 * exp(-age * 20.0) * cos(age * 42.0)
 	_camera_pose(impulse)
+
+
+func _blade_forward() -> bool:
+	# The longer backswing is still behind the shoulder when the base
+	# contact window opens. Only trace once the axe starts descending.
+	return attack.move != Melee.Blade.Move.OVERHEAD or model.overhead != _offset \
+			or attack.phase_progress() >= 0.34
 
 
 func _contact(move: int, token: int, velocity: Vector3, weapon: int, head: bool) -> void:
@@ -140,7 +152,7 @@ func _update_readout() -> void:
 		result = "Hit at %d ms" % roundi(contact_tick * STEP * 1000)
 	elif attack.progress >= 1.0:
 		result = "Miss"
-	elif attack.in_contact_window():
+	elif _blade_forward() and attack.in_contact_window():
 		result = "Damage window open"
 	var phase := Melee.Timing.PHASES[attack.timing.phase_at(attack.progress)] as String
 	if _hold > 0:

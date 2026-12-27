@@ -6,6 +6,8 @@ signal step
 
 const Timing := preload("res://player/attack_timing.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
+# Give the longer path room to accelerate. The comparison uses the same clock.
+const LAB_OVERHEAD := [180, 300, 195, 215, 145, 465]
 const GOLD := Color("efbd79")
 const MINT := Color("73e4c9")
 const MUTED := Color("abbcc7")
@@ -21,6 +23,7 @@ var hitstop: HSlider
 var stagger: HSlider
 var trace: CheckBox
 var loop: CheckBox
+var offset_swing: CheckBox
 var _timings: Array[HSlider] = []
 var _buttons: Array[Button] = []
 var _presets := {}
@@ -36,10 +39,13 @@ var _loading := false
 func _ready() -> void:
 	var side := _panel(Rect2(18, 18, 334, 684))
 	_label(side, "COMBAT LAB     /     01", 14, GOLD)
-	_label(side, "Greataxe", 29)
+	var title := _row(side)
+	_label(title, "Greataxe", 29)
+	offset_swing = _check(title, "Offset swing")
+	offset_swing.toggled.connect(restart.emit.unbind(1))
 	_heading(side, "ATTACK TIMING    ·    ms")
 	for i in Timing.PHASES.size():
-		var slider := _slider(side, Timing.PHASES[i], 40, 800, 5, Timing.GREATAXE[move][i])
+		var slider := _slider(side, Timing.PHASES[i], 40, 800, 5, LAB_OVERHEAD[i])
 		_timings.append(slider)
 		slider.value_changed.connect(_timing_changed.unbind(1))
 	_heading(side, "STAGING    ·    m")
@@ -95,6 +101,10 @@ func _ready() -> void:
 	_label(controls, "     RMB orbit   ·   Wheel zoom", 14, MUTED)
 
 
+func _values(index: int) -> Array:
+	return _presets.get(index, LAB_OVERHEAD if index == Blade.Move.OVERHEAD else Timing.GREATAXE[index])
+
+
 func times() -> Array:
 	return _timings.map(func(slider): return int(slider.value))
 
@@ -109,10 +119,11 @@ func _timing_changed() -> void:
 
 func select_move(index: int) -> void:
 	move = index
+	offset_swing.disabled = move != Blade.Move.OVERHEAD
 	_loading = true
 	for i in _buttons.size():
 		_buttons[i].set_pressed_no_signal(i == index)
-	var values: Array = _presets.get(move, Timing.GREATAXE[move])
+	var values: Array = _values(move)
 	for i in values.size():
 		_timings[i].value = values[i]
 	_loading = false
@@ -129,7 +140,7 @@ func reset() -> void:
 func save_timings() -> void:
 	var config := ConfigFile.new()
 	for i in MOVES.size():
-		config.set_value("timings", Blade.Move.keys()[i], _presets.get(i, Timing.GREATAXE[i]))
+		config.set_value("timings", Blade.Move.keys()[i], _values(i))
 	_message.text = "Saved all four timings locally" if config.save(save_path) == OK else "Could not save timings"
 
 

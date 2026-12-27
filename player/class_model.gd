@@ -12,6 +12,7 @@ const Human := preload("res://player/human.gd")
 const BASE := preload("res://player/human.glb")
 const RAIDER := preload("res://player/rogue.glb")
 
+var overhead := Overhead.new()
 var rig: Node3D
 var human: Human
 var base_class: String
@@ -138,7 +139,7 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		_blink_stage = stage
 		left_hand.rotation = Vector3.ZERO
 		Mounts.prepare(human, _guard, base_pose, move, striking_left)
-		var step := Overhead.apply(self, attack_progress) if chop else Vector3.ZERO
+		var step := overhead.apply(self, attack_progress) if chop else Vector3.ZERO
 		if armed and (gait > 0.0 or crouch > 0.0):
 			var carry := (1.0 - _guard) * (1.0 - Arc.weight(attack_progress)) * (1.0 - human.stow)
 			Mounts.travel(human, swing * carry, crouch * carry)

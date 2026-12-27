@@ -1,6 +1,18 @@
 # Greataxe overhead
 
-[Watch the hit and miss](../../docs/screenshots/greataxe-overhead.mp4) or inspect the [loaded stance](../../docs/screenshots/greataxe-lift.png). For a live view, open `tools/combat_lab/combat_lab.tscn` in Godot 4.8 and press **F6**, then **W**. Set **Forward step** to zero to isolate the authored footwork. That slider moves the entire preview actor.
+[Watch the hit and miss](../../docs/screenshots/greataxe-overhead.mp4) or inspect the [loaded stance](../../docs/screenshots/greataxe-lift.png). For a live comparison, open `tools/combat_lab/combat_lab.tscn` in Godot 4.8 and press **F6**, then **W**. Set **Forward step** to zero to isolate the authored footwork. That slider moves the entire preview actor. Uncheck **Offset swing** to view the gameplay clip.
+
+## Offset swing in the lab
+
+The lab loads its own AnimationLibrary on the Warrior. It shares the gameplay grip solver and footwork. Only the overhead preview uses the longer, 1.5-second timing preset. The two versions use identical sliders so you can change the swing without changing its duration.
+
+The offset keys take the blade low behind the right hip at frame 17. The chest arches and the hips drive forward as the haft passes the right shoulder. The lab starts checking contact at pose 34% when the blade comes forward. The lead foot stays planted through the strike and the recovery returns to the shared ready stance.
+
+Run the following command to regenerate just `tools/combat_lab/offset.glb`, then import and test as below.
+
+```sh
+blender --background --factory-startup -noaudio --python-exit-code 1 --python tools/overhead/build.py -- --offset
+```
 
 ## Edit and rebuild
 
