@@ -1,0 +1,202 @@
+extends Node3D
+## F6 preview. Run the same rig and weapon sweep as Player, on a private 60 Hz clock.
+const Model := preload("res://player/class_model.gd")
+const Melee := preload("res://player/melee.gd")
+const G := Melee.Gear.ITEMS
+const STEP := 1.0 / 60.0
+const TIP := Vector3.UP * 1.216
+
+@onready var actor: CharacterBody3D = $Actor
+@onready var attack := Melee.new("Warrior", actor)
+@onready var target = $Target
+@onready var hud = $HUD
+@onready var camera: Camera3D = $Camera
+var model := Model.new("Warrior")
+var playing := true
+var tick := 0
+var contact_tick := -1
+var _hold := 0.0
+var _credit := 0.0
+var _step_requested := false
+var _yaw := 1.17
+var _pitch := 0.16
+var _zoom := 7.4
+var _trail := ImmediateMesh.new()
+var _points := PackedVector3Array()
+var _trail_node := MeshInstance3D.new()
+var _ink := StandardMaterial3D.new()
+var _direction := Vector3.ZERO
+
+
+func _ready() -> void:
+	actor.add_child(model)
+	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
+	target.set_physics_process(false)
+	target.contact.connect(_contact)
+	_ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ink.vertex_color_use_as_albedo = true
+	_trail_node.mesh = _trail
+	add_child(_trail_node)
+	_draw_rings()
+	hud.restart.connect(restart)
+	hud.toggle.connect(toggle)
+	hud.step.connect(step)
+	hud.trace.toggled.connect(func(on): _trail_node.visible = on)
+	restart()
+
+
+func restart() -> void:
+	tick = 0
+	contact_tick = -1
+	_hold = 0.0
+	_credit = 0.0
+	_step_requested = false
+	_direction = Vector3.ZERO
+	actor.position = Vector3.ZERO
+	target.position.z = -hud.distance.value
+	target.health = target.max_health
+	target.model.position = Vector3.ZERO
+	target.model.rotation = Vector3.ZERO
+	target.model.animate_motion(0, 0, false, false)
+	attack.start(G.Greataxe, hud.move, false, hud.times())
+	model.animate_motion(0, 0, false, false, 0.0, false, hud.move)
+	_points.clear()
+	_trail.clear_surfaces()
+	_points.append(model.human.weapon.global_transform * TIP)
+	_camera_pose(0.0)
+	_update_readout()
+
+
+func toggle() -> void:
+	if attack.progress >= 1.0:
+		restart()
+	playing = not playing
+	_update_readout()
+
+
+func step() -> void:
+	playing = false
+	if attack.progress >= 1.0:
+		restart()
+	_step_requested = true
+
+
+func _physics_process(delta: float) -> void:
+	if _step_requested:
+		_step_requested = false
+		_hold = 0.0 # Step to the next distinct animation frame even at impact.
+		_credit = 0.0
+		_advance()
+	elif playing:
+		_credit += delta * hud.speed.value
+		while _credit + 0.000001 >= STEP:
+			_credit -= STEP
+			if attack.progress >= 1.0:
+				if hud.loop.button_pressed:
+					restart()
+				else:
+					playing = false
+				break
+			_advance()
+	_update_readout()
+
+
+func _advance() -> void:
+	if _hold > 0.0:
+		_hold = maxf(0.0, _hold - STEP)
+		return
+	var previous := model.human.weapon.global_transform
+	tick += 1
+	attack.advance(STEP)
+	var pose := attack.pose_progress(true)
+	actor.position.z = -hud.travel.value * smoothstep(0.16, 0.42, pose)
+	model.animate_motion(0, STEP, false, false, pose, false, hud.move)
+	var current := model.human.weapon.global_transform
+	attack.strike_with_weapon(actor, previous, current, STEP)
+	_points.append(current * TIP)
+	_draw_trail()
+	# Resolve feedback only on actual contact. Neither the camera nor the
+	# simulated stagger changes the gameplay collision shape.
+	var age := (tick - contact_tick) * STEP
+	var impulse := 0.0
+	if contact_tick >= 0:
+		var recoil := sin(PI * clampf(age / 0.38, 0.0, 1.0))
+		target.model.position = _direction * hud.stagger.value * recoil
+		target.model.rotation.x = recoil * hud.stagger.value * 0.75
+		impulse = hud.kick.value * 0.01 * exp(-age * 20.0) * cos(age * 42.0)
+	_camera_pose(impulse)
+
+
+func _contact(move: int, token: int, velocity: Vector3, weapon: int, head: bool) -> void:
+	contact_tick = tick
+	_hold = hud.hitstop.value / 1000.0
+	_direction = Vector3(velocity.x, 0, minf(-1.0, velocity.z)).normalized()
+	target.apply_hit(move, token, velocity, weapon, head)
+
+
+func _update_readout() -> void:
+	var result := "No contact yet"
+	if contact_tick >= 0:
+		result = "Hit at %d ms" % roundi(contact_tick * STEP * 1000)
+	elif attack.progress >= 1.0:
+		result = "Miss"
+	elif attack.in_contact_window():
+		result = "Damage window open"
+	var phase := Melee.Timing.PHASES[attack.timing.phase_at(attack.progress)] as String
+	if _hold > 0:
+		phase = "Hitstop"
+	elif attack.progress >= 1.0:
+		phase = "Ready"
+	hud.display(playing, tick, phase, result, attack.progress, attack.timing.total_ms)
+
+
+func _camera_pose(impulse: float) -> void:
+	var centre := Vector3(0, 1.31, -0.8)
+	camera.position = centre + Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch)) * _zoom
+	camera.h_offset = -0.176 * _zoom
+	camera.look_at(centre)
+	camera.v_offset = impulse
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+		_yaw -= event.relative.x * 0.008
+		_pitch = clampf(_pitch + event.relative.y * 0.006, 0.03, 1.35)
+		_camera_pose(0.0)
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_zoom = clampf(_zoom + (-0.4 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 0.4), 3.0, 10.0)
+			_camera_pose(0.0)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_SPACE: toggle()
+			KEY_RIGHT: step()
+			KEY_R: restart()
+			KEY_A, KEY_D, KEY_W, KEY_S:
+				hud.select_move([KEY_A, KEY_D, KEY_W, KEY_S].find(event.keycode))
+				playing = true
+
+
+func _draw_trail() -> void:
+	_trail.clear_surfaces()
+	_trail.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, _ink)
+	for i in _points.size():
+		var hit := contact_tick >= 0 and i >= contact_tick
+		_trail.surface_set_color(Color("ffb25a") if hit else Color("58f3d4"))
+		_trail.surface_add_vertex(_points[i])
+	_trail.surface_end()
+
+
+func _draw_rings() -> void:
+	var rings := ImmediateMesh.new()
+	var guide := MeshInstance3D.new()
+	guide.mesh = rings
+	add_child(guide)
+	rings.surface_begin(Mesh.PRIMITIVE_LINES, _ink)
+	for radius in [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0]:
+		rings.surface_set_color(Color("57656c") if radius == floor(radius) else Color("414e55"))
+		for i in 144:
+			for j in [i, i + 1]:
+				var angle: float = TAU * j / 144.0
+				rings.surface_add_vertex(Vector3(sin(angle) * radius, 0.002, cos(angle) * radius - 0.8))
+	rings.surface_end()

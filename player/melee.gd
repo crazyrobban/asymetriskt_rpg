@@ -1,6 +1,7 @@
 extends RefCounted
 ## One cycle covers wind-up, contact and recovery. Replicas play the animation and sound without resolving damage.
 
+const Timing := preload("res://player/attack_timing.gd")
 const SwingSound := preload("res://player/swing_sound.tscn")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Gear := preload("res://inventory/gear.gd")
@@ -27,6 +28,7 @@ var _cancelled := false
 var _rogue: bool
 var cooldown: float
 var progress := 1.0
+var timing: Timing
 
 
 func _init(base_class: String, actor: Node3D) -> void:
@@ -61,7 +63,8 @@ func begin(human, direction: int) -> void:
 	start(Gear.ITEMS.Staff if left and off == Gear.ITEMS.Staff else human.drawn_id, direction, left)
 
 
-func start(weapon: int, direction := Blade.Move.LEFT, left := false) -> void:
+func start(weapon: int, direction := Blade.Move.LEFT, left := false,
+		preview_times: Array = []) -> void:
 	use_left = left
 	weapon_id = weapon
 	# Snapshot each enemy's opening at windup. A late impact can still qualify,
@@ -75,7 +78,9 @@ func start(weapon: int, direction := Blade.Move.LEFT, left := false) -> void:
 	_hit = false
 	_miss_pending = true
 	_cancelled = false
-	cooldown = attack_cooldown(weapon_id, _rogue)
+	var times := Timing.profile(weapon, move) if preview_times.is_empty() else preview_times
+	timing = Timing.new(times) if not times.is_empty() else null
+	cooldown = timing.total_ms / 1000.0 if timing else attack_cooldown(weapon_id, _rogue)
 	progress = 0.0
 
 
@@ -84,19 +89,23 @@ func cancel() -> void:
 	_cancelled = true
 
 
+func phase_progress() -> float:
+	return timing.pose_at(progress) if timing else progress
+
+
 func pose_progress(has_weapon: bool) -> float:
-	return progress if not _cancelled and armed == has_weapon else 1.0
+	return phase_progress() if not _cancelled and armed == has_weapon else 1.0
 
 
 func locks_movement() -> bool:
-	return armed and not _cancelled and progress < Blade.READY
+	return armed and not _cancelled and phase_progress() < Blade.READY
 
 
 func advance(delta: float) -> bool:
 	# The previous tick has resolved punch contact. For a sword, allow the
 	# full blade sweep near targets before deciding whether it missed.
-	if _miss_pending and not _cancelled and not _hit and progress >= IMPACT:
-		if not armed or progress >= Blade.FOLLOW or not _target_in_reach():
+	if _miss_pending and not _cancelled and not _hit and phase_progress() >= IMPACT:
+		if not armed or phase_progress() >= Blade.FOLLOW or not _target_in_reach():
 			_swing.play()
 			_miss_pending = false
 	var previous := progress
@@ -137,10 +146,15 @@ func punch(player: CharacterBody3D, forward: Vector3) -> void:
 		closest.receive_hit(PUNCH, 0, forward * CONTACT_SPEED)
 
 
-func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
+func in_contact_window() -> bool:
 	# Wait for the point to accelerate out of the chamber before a thrust can hit.
 	var contact := Blade.THRUST_CONTACT if Blade.is_stab(move) or move == Blade.Move.LOW_TRAUMA else Blade.WINDUP
-	if not armed or _cancelled or _hit or progress < contact or progress > Blade.FOLLOW:
+	var pose := phase_progress()
+	return armed and not _cancelled and not _hit and pose >= contact and pose <= Blade.FOLLOW
+
+
+func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
+	if not in_contact_window():
 		return
 	# Trace only the striking surface through the space between frames.
 	var space := player.get_world_3d().direct_space_state

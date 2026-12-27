@@ -31,7 +31,7 @@ var _takeoff_y := 0.0
 var health := 100
 var is_blocking: bool:
 	get:
-		return _controls_enabled and not dodge.active and Input.is_action_pressed("block") and attack.progress >= Melee.RECOVERED
+		return _controls_enabled and not dodge.active and Input.is_action_pressed("block") and attack.phase_progress() >= Melee.RECOVERED
 
 @export var walk_speed := 3.4
 @export var sneak_speed := 1.65
