@@ -30,9 +30,11 @@ static func toe_angle(stance: Vector3, side: float, block: float) -> float:
 static func plant(human, feet: Array[int], weight: float, block: float, step := Vector3.ZERO) -> Vector2:
 	var stance: Vector3 = STANCES[human.equipment & Gear.WEAPONS]
 	var drop := stance.z
+	var hips := Quaternion.IDENTITY
 	# Authored offsets give hip drop, lead ankle lift and lead ankle travel.
 	if step != Vector3.ZERO:
 		drop += step.x
+		hips = human.get_node("Hips").quaternion
 	else:
 		drop += 0.04 * block - 0.28 * minf(human.position.z, 0.0) + 0.32 * absf(human.position.x)
 	var toes := Vector2.ZERO
@@ -43,16 +45,20 @@ static func plant(human, feet: Array[int], weight: float, block: float, step := 
 		var offset := Vector3(side * stance.x - human.position.x / human.scale.x, drop, depth)
 		if side * stance.y < 0.0:
 			offset += Vector3(0, step.y, step.z)
-		_leg(human.skeleton, feet[i], offset, toes[i], weight)
+		_leg(human.skeleton, feet[i], offset, toes[i], weight, hips)
 	return toes
 
 
-static func _leg(rig: Skeleton3D, foot: int, offset: Vector3, yaw: float, weight: float) -> void:
+static func _leg(rig: Skeleton3D, foot: int, offset: Vector3, yaw: float, weight: float, hips: Quaternion) -> void:
 	var shin := rig.get_bone_parent(foot)
 	var thigh := rig.get_bone_parent(shin)
 	var upper := rig.get_bone_rest(shin).origin
 	var lower := rig.get_bone_rest(foot).origin
-	var pose := solve(upper + lower + offset, yaw, upper.length(), lower.length())
+	# A turning pelvis moves the hip socket. Keep the ankle target fixed
+	# in skeleton space, then express the solved thigh in pelvis space.
+	var socket := rig.get_bone_rest(thigh).origin
+	var pose := solve(upper + lower + offset + (socket - hips * socket), yaw, upper.length(), lower.length())
+	pose[0] = hips.inverse() * pose[0]
 	rig.set_bone_pose_rotation(thigh, rig.get_bone_pose_rotation(thigh).slerp(pose[0], weight))
 	rig.set_bone_pose_rotation(shin, rig.get_bone_pose_rotation(shin).slerp(pose[1], weight))
 

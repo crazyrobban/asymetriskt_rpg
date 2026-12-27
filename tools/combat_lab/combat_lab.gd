@@ -32,7 +32,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe bottom hold"
+	get_window().title = "Combat Lab | Greataxe hip drive"
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
 	target.set_physics_process(false)
@@ -162,7 +162,7 @@ func _update_readout() -> void:
 		result = "Damage window open"
 	var phase := Melee.Timing.PHASES[attack.timing.phase_at(attack.progress)] as String
 	if _offset.holding:
-		phase = "Bottom hold"
+		phase = "Slow pull"
 	elif _hold > 0:
 		phase = "Hitstop"
 	elif attack.progress >= 1.0:

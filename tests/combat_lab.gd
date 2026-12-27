@@ -48,7 +48,7 @@ func run() -> void:
 	check(lab.model.overhead.clip != offset_clip and lab.attack.timing.total_ms == 1500, "Compare at equal timing")
 	panel.offset_swing.button_pressed = true
 	check(lab.model.overhead.clip == offset_clip, "Restore offset swing")
-	check(panel.hold_ms() == 200, "Default bottom hold")
+	check(panel.hold_ms() == 200, "Default slow pull")
 	panel.bottom_hold.value = 0
 	lab.playing = true
 	while lab.playing:
@@ -68,7 +68,10 @@ func run() -> void:
 		var previous := Vector3.ZERO
 		var speed := 0.0
 		var low := Vector3.ZERO
-		var hips := 0.0
+		var hip_yaw := 0.0
+		var chest_yaw := 0.0
+		var rear_foot := Vector3.ZERO
+		var grip_height := 0.0
 		var held := 0
 		lab.playing = true
 		while lab.playing:
@@ -80,14 +83,28 @@ func run() -> void:
 				if lab.tick == 22:
 					check(point.z > 1.0 and point.y < 0.45, "Missing low backswing behind hip")
 				if lab._offset.holding:
+					var human = lab.model.human
+					var hips: Node3D = human.get_node("Hips")
+					var chest: float = (hips.basis * lab.model.torso.basis).get_euler().y
+					var rig: Skeleton3D = human.skeleton
+					var foot := rig.to_global(rig.get_bone_global_pose(rig.find_bone("RightFoot")).origin)
+					var grip: Vector3 = human.weapon.to_global(Vector3.DOWN * (human.grip_slide + human.spacing * 0.5))
 					if held == 0:
 						low = point
-						hips = lab.model.position.y
+						hip_yaw = hips.rotation.y
+						chest_yaw = chest
+						rear_foot = foot
+						grip_height = grip.y
+					else:
+						check(distance > 0.0001 and distance < 0.02, "Axe froze or jumped during pull")
 					held += 1
-					check(low.distance_to(point) < 0.025 and lab.contact_tick < 0, "Blade moved during strain")
-					if held == 9:
-						check(hips - lab.model.position.y > 0.004, "Missing compression")
-				if lab.tick >= 38 and lab.tick <= 58:
+					check(rear_foot.distance_to(foot) < 0.003, "Rear foot slipped during pull")
+					check(low.distance_to(point) < 0.055 and lab.contact_tick < 0, "Blade lifted too soon")
+					if held == 4:
+						check(hips.rotation.y - hip_yaw > 0.07 and absf(chest - chest_yaw) < 0.03, "Hips must lead")
+					if held == 12:
+						check(chest - chest_yaw > 0.16 and grip.y - grip_height > 0.10, "Missing torso and hand pull")
+				if lab.tick >= 34 and lab.tick <= 58:
 					check(distance >= speed * 0.96, "Lost momentum at frame %d" % lab.tick)
 				if lab.tick == 52:
 					check(point.x > 0.35 and point.y > 2.4 and lab.contact_tick == -1, "Shoulder clearance")
@@ -142,6 +159,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: bottom hold, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: hip-led slow pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

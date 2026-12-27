@@ -6,7 +6,7 @@ signal step
 
 const Timing := preload("res://player/attack_timing.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
-# The offset version adds a separate hold to the shared six-phase profile.
+# The offset version adds a slow pull to the shared six-phase profile.
 const DEFAULT_HOLD := 200
 const LAB_OVERHEAD := [180, 300, 195, 215, 145, 465]
 const GOLD := Color("efbd79")
@@ -50,7 +50,7 @@ func _ready() -> void:
 		var slider := _slider(side, Timing.PHASES[i], 40, 800, 5, LAB_OVERHEAD[i])
 		_timings.append(slider)
 		slider.value_changed.connect(_timing_changed.unbind(1))
-	bottom_hold = _slider(side, "Bottom hold", 0, 400, 10, DEFAULT_HOLD)
+	bottom_hold = _slider(side, "Slow pull", 0, 400, 10, DEFAULT_HOLD)
 	bottom_hold.value_changed.connect(_timing_changed.unbind(1))
 	_heading(side, "STAGING    ·    m")
 	distance = _slider(side, "Target range", 0.8, 2.8, 0.05, 1.5)
@@ -179,7 +179,7 @@ func load_timings() -> void:
 		profiles[i] = values
 	var hold = config.get_value("offset", "hold_ms", 0)
 	if not hold is int or hold < 0 or hold > 400 or hold % 10 != 0:
-		_message.text = "Invalid bottom hold"
+		_message.text = "Invalid slow pull duration"
 		return
 	_loading = true
 	bottom_hold.value = hold
