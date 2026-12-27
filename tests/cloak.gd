@@ -38,6 +38,7 @@ func run() -> void:
 	check_rate()
 	check_roll()
 	check_handoff()
+	check_sword_arc()
 	check_sprint()
 	for gear in [G.Sword | G.Shield, G.Sword | G.RoundShield, G.Staff, G.Sword | G.Staff]:
 		check_mount(gear)
@@ -232,6 +233,35 @@ func check_rate() -> void:
 					var index := 2 * second + int(i == rate - 1)
 					check(hem.distance_to(reference[index]) < 0.02, "Hem drift at %d Hz" % rate)
 		actor.free()
+
+
+func check_sword_arc() -> void:
+	# While crouched, the chest is well in front of the hip. The long
+	# pommel passes it twice on the way to and from the shoulder strap.
+	var actor := Model.new("Rogue", {"height": 160, "fat": 0, "fit": 12})
+	root.add_child(actor)
+	var human := actor.human
+	human.wear(G.SteelPlate | G.SteelHelm | G.SteelGloves | G.Cape | G.Greatsword)
+	var rig := human.skeleton
+	var spine := rig.find_bone("Torso")
+	var rest := rig.get_bone_global_rest(spine).affine_inverse()
+	var previous := Vector3.ZERO
+	for tick in range(-23, 67):
+		human.sheathed = tick >= 0 and tick < 32
+		actor.position -= actor.basis.z * 1.4 * STEP
+		actor.animate_motion(1.4, STEP, false, true)
+		var sword := human.weapon.global_transform
+		var point := rig.to_local(sword * (Vector3.UP * 1.57))
+		if tick >= 0:
+			check(point.distance_to(previous) < 0.65, "Greatsword jumped between hand and sling")
+			var chest := rig.get_bone_global_pose(spine) * rest
+			var to_sword := sword.affine_inverse() * rig.global_transform * chest
+			for i in range(11, 16):
+				var center := to_sword * (Vector3.UP * i * 0.1)
+				var hilt := Vector3.UP * clampf(center.y, -0.405, 0.14)
+				check(center.distance_to(hilt) > 0.20, "Greatsword grip crossed chest")
+		previous = point
+	actor.free()
 
 
 func check_handoff() -> void:

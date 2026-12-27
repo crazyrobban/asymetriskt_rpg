@@ -122,28 +122,45 @@ static func _raise_staff(human) -> void:
 
 
 static func _sheathe_heavy(human) -> void:
-	# Release the off hand. Lift the sword over the shoulder or take the axe around the side.
 	var axe: bool = human.weapon_id == Gear.ITEMS.Greataxe
-	if not axe:
-		human.main_target.origin += Vector3(0.09, 0.47, 0.08) * smoothstep(0.0, 0.36, human.stow)
-	if human.stow <= 0.18:
+	var release := 0.18 if axe else 0.055
+	if human.stow <= release:
 		return
 	var grip: Transform3D = human.main_target
 	var offset: Vector3 = grip.basis.y * 0.5 * human.spacing / human.scale
 	human.spacing = 0.0
-	var waypoint := Grip.frame(Vector3(0.53, 1.64, 0.03), Vector3(0.75, -0.33, 0.65), Vector3.UP)
-	if axe:
-		waypoint = Grip.frame(Vector3(0.62, 1.21, 0.08), Vector3.UP)
-	var free := Grip.frame(Vector3(-0.34, 1.04, -0.24), Vector3.FORWARD)
-	var lift := smoothstep(0.18, 0.45, human.stow)
-	human.left_target = grip.translated(-offset).interpolate_with(free, lift)
-	human.main_target = grip.translated(offset).interpolate_with(waypoint, lift)
 	var back: Transform3D = human.carrier.global_transform
 	back.origin = human.skeleton.to_local(back.origin)
 	back.basis = human.skeleton.global_basis.orthonormalized().inverse() * back.basis
+	var lift: float
+	var slide: float
+	var waypoint: Transform3D
 	if axe:
+		waypoint = Grip.frame(Vector3(0.62, 1.21, 0.08), Vector3.UP)
+		lift = smoothstep(release, 0.45, human.stow)
+		slide = smoothstep(0.45, 0.60, human.stow)
 		back.origin.x = 0.39
-	human.main_target = human.main_target.interpolate_with(back, smoothstep(0.45, 0.60, human.stow))
+	else:
+		# Roll the crossguard away from the elbow and swing the long
+		# pommel outside the breastplate before reaching over the shoulder.
+		waypoint = Grip.frame(Vector3(0.62, 1.57, -0.15), Vector3(0.36, -0.20, 0.91),
+				Vector3(-0.49, 0.95, 0.0))
+		lift = _arc(release, 0.335, human.stow)
+		slide = 1.0 - _arc(0.60, 0.335, human.stow)
+	var free := Grip.frame(Vector3(-0.34, 1.04, -0.24), Vector3.FORWARD)
+	human.left_target = grip.translated(-offset).interpolate_with(free, lift)
+	human.main_target = grip.translated(offset).interpolate_with(waypoint, lift)
+	if not axe:
+		human.main_target.origin += Vector3(0.08, 0.0, -0.11) * sin(PI * lift)
+	human.main_target = human.main_target.interpolate_with(back, slide)
+	if not axe:
+		human.main_target.origin += Vector3(0.045, 0.11, 0.035) * sin(PI * slide)
+
+
+# Ease at the hand and the sling while keeping the blade moving through the turn.
+static func _arc(start: float, turn: float, progress: float) -> float:
+	var t := clampf(inverse_lerp(start, turn, progress), 0.0, 1.0)
+	return t * t * (2.0 - t)
 
 
 static func _knife(side: float, active: bool, progress: float, move: int, block: float, reverse: bool) -> Transform3D:
@@ -173,7 +190,7 @@ static func travel(human, swing: float, crouch: float) -> void:
 		var step := swing * (0.55 if human.spacing > 0.0 else 1.0)
 		human.main_target.origin += Vector3(0.018, 0.032, -0.066) * step
 		human.main_target.basis = human.main_target.basis.rotated(Vector3.UP, 0.085 * step)
-		if human.spacing > 0.0:
+		if human.spacing > 0.0 or human.weapon_id == Gear.ITEMS.Greatsword:
 			# The rib cage leans over the knees even while blocking. Keep
 			# the whole shaft in front of it throughout the transition.
 			var room := 0.14 if human.weapon_id == Gear.ITEMS.Greataxe else 0.09
