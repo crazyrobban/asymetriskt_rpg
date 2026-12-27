@@ -80,6 +80,7 @@ func check_slash(lab) -> void:
 	var weapon: Node3D = lab.model.human.weapon
 	var previous := Vector3.ZERO
 	var low := Vector3.ZERO
+	var entry := Vector3.ZERO
 	lab.playing = true
 	while lab.tick < 98:
 		var frame: int = lab.tick
@@ -88,12 +89,16 @@ func check_slash(lab) -> void:
 			continue
 		var point: Vector3 = weapon.to_global(edge) - lab.target.global_position
 		if lab.tick == 65:
+			entry = point
 			check(lab.contact_tick == 65 and point.distance_to(Vector3(0.26, 1.50, 0)) < 0.12,
 					"Slash must enter at the shoulder")
 		elif lab.tick == 66:
 			check(point.distance_to(Vector3(0, 1.22, 0)) < 0.13, "Edge missed the torso")
 		elif lab.tick == 67:
 			check(point.distance_to(Vector3(-0.31, 0.95, 0)) < 0.14, "Slash missed the opposite hip")
+			var drop := entry.y - point.y
+			var across := entry.x - point.x
+			check(drop > across and across > 0.7 * drop, "Expected a steep shoulder-to-hip diagonal")
 		if lab.tick >= 64 and lab.tick <= 70:
 			var cut := point - previous
 			check(cut.x < -0.10 and cut.y < 0.40 * cut.x, "Broken diagonal at frame %d" % lab.tick)

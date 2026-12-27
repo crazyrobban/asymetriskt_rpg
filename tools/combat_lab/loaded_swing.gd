@@ -119,13 +119,16 @@ func _diagonal_cut(model, pose: float) -> void:
 	var blend := smoothstep(0.335, 0.38, pose) * (1.0 - smoothstep(0.762, 0.907, pose))
 	var arc := smoothstep(0.268, 0.484, pose)
 	var angle := lerpf(2.705, -0.924, arc)
-	var plane := Basis(Vector3.UP, -0.32) * Basis(Vector3.FORWARD, 0.738)
+	# Steepen the blade through the torso, then ease into the same low guard.
+	var incline := lerpf(0.57, 0.738, smoothstep(0.417, 0.46, pose))
+	var plane := Basis(Vector3.UP, -0.32) * Basis(Vector3.FORWARD, incline)
 	var high := plane.y
 	var shaft := -plane.z * cos(angle) + high * sin(angle)
 	var edge := -plane.z * sin(angle) - high * cos(angle)
 	var hands := Vector3(0.42, 1.77, -0.35)
-	hands += Vector3(-0.44, -0.134, -0.275) * smoothstep(0.339, 0.404, pose)
-	hands += Vector3(-0.49, -0.225, 0.414) * smoothstep(0.391, 0.479, pose)
+	hands += Vector3(-0.44, -0.134, -0.26) * smoothstep(0.339, 0.404, pose)
+	hands += Vector3(-0.49, -0.225, 0.399) * smoothstep(0.391, 0.479, pose)
+	hands.y += 0.026 * smoothstep(0.403, 0.438, pose) * (1.0 - smoothstep(0.438, 0.479, pose))
 	var slash := Transform3D(Basis(edge, shaft, edge.cross(shaft)), hands)
 
 	# Lift clear on the left before returning to guard.
