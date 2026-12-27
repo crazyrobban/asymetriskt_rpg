@@ -120,7 +120,7 @@ godot --path . levels/world/valley.tscn -- --seed=681
 
 ### Combat Practice
 
-Choose **Combat Practice** from the main menu to fight a raider with your selected character, or run `levels/block_practice.tscn` with **F6** as a Warrior. Walk toward the raider to draw it out. Hold right mouse through the mace swing to block, step away to dodge, or sprint away to escape. Each unblocked hit costs 10 HP. Press **R** to restart.
+Choose **Combat Practice** from the main menu to fight a raider with your selected character, or run `levels/block_practice.tscn` with **F6** as a Warrior. Walk toward the raider to draw it out. Hold right mouse through the mace swing to block, step away to dodge, or sprint away to escape. An unblocked raider hit costs 10 HP before armor. Press **R** to restart.
 
 Face the enemy, release block and left-click. Wait for the gold bar below your health to refill before attacking again. Misses also use the cooldown.
 
@@ -214,14 +214,32 @@ Godot stores each slot locally under `user://characters/`. Older saves keep your
 
 ### Equip weapons and clothing
 
-Press **I** to open the inventory. Equipment slots sit to the left of a 10 × 10 backpack. Drag the character preview on the right to rotate it.
-The [starter kit](docs/screenshots/starter-kit.png) includes six pieces of brown clothing, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
+Press **I** to open the inventory. Equipment slots sit to the left of a 16 × 16 backpack. Drag the character preview on the right to rotate it.
+The starter kit includes six complete armor sets, robes, a hat, a cape, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
 
-- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Each weapon shows base damage and the current class’s cooldown. Starter clothing is cosmetic.
-- Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. The hat, gloves and shoes take 2 × 2 cells. The shirt, pants, cape, shield and weapons take 2 × 3 cells.
+- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Each weapon shows base damage and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The brown hat and cape are cosmetic.
+- Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. Headgear, handwear and footwear take 2 × 2 cells. Chest armor, pants, cape, shield and weapons take 2 × 3 cells.
 - Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a labeled pouch. The inventory shows each drop’s direction and distance. Close with **I** or **Esc**, walk within two metres and press **E** to collect it.
 
 Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves automatically pack the items in your bag. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
+
+#### Placeholder armor tiers
+
+On a new character, the first six backpack columns of items each hold [a matching set](docs/screenshots/armor-tiers.jpg). Click each piece to equip it or mix pieces from different sets. The inventory header shows the combined protection. Each point absorbs 1% of incoming damage. The game rounds the amount absorbed to the nearest HP and leaves at least 1 HP of damage on an unblocked hit. Weight classes do not change movement speed.
+
+| Tier | Set | Helmet | Chest | Gloves or gauntlets | Pants | Boots | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Light | Robes | — | 10 | — | Locked | — | 10% |
+| Light | Leather | 2 | 15 | 2 | 4 | 2 | 25% |
+| Medium | Iron chain mail | 3 | 20 | 3 | 6 | 3 | 35% |
+| Medium | Iron scale mail | 4 | 25 | 4 | 8 | 4 | 45% |
+| Heavy | Oriental (samurai) | 5 | 30 | 5 | 10 | 5 | 55% |
+| Heavy | Iron plate | 6 | 35 | 6 | 12 | 6 | 65% |
+| Heavy | Steel plate | 7 | 40 | 7 | 14 | 7 | 75% |
+
+Leather reuses the brown shirt, gloves, pants and shoes from existing saves. A leather helmet replaces the hat when equipped. [Robes](docs/screenshots/armor-inventory.png) return any equipped pants to the backpack and lock the leg slot until you remove or replace the robes. If the pants cannot fit, the swap leaves the current outfit intact. You can still wear a helmet, gloves or gauntlets, and boots from any set with robes.
+
+#### Cloak
 
 Equip the brown cape, sprint, turn sharply and stop. The cloak stays pinned at the shoulders, swings through turns and settles behind you. Press **F** to stow a greatsword or greataxe. The [back mount](docs/screenshots/cloak-clearance.png) tilts with the cloth as you run or crouch. Each co-op client simulates the fabric locally. It has no effect on movement or combat. [Watch the clip](docs/screenshots/cloak.mp4) · [Running screenshot](docs/screenshots/cloak.png)
 
@@ -231,14 +249,14 @@ Equip the brown cape, sprint, turn sharply and stop. The cloak stays pinned at t
 
 Equip a sword, axe or mace, then click either shield in the inventory. Hold **right mouse** to block. The HUD shows the active shield rating and remaining durability. Release the button to lower the shield and lose its protection immediately. Press **F** to stow your gear and use an ordinary guard.
 
-| Guard | Damage reduction | Starting durability | HP lost to a 10 HP hit |
+| Guard | Damage reduction | Starting durability | HP lost to a 10 HP hit without body armor |
 | --- | ---: | ---: | ---: |
 | No block | 0% | — | 10 |
 | Ordinary block | 50% | — | 5 |
 | [Wooden round shield](docs/screenshots/roundshield-stats.png) | 90% | 60 | 1 |
 | [Metal heater shield](docs/screenshots/shield-stats.png) | 98% | 120 | 0 |
 
-Damage rounds to the nearest whole HP. Each hit blocked with a drawn shield costs one durability, even if it causes no HP loss. Holding guard, dodging a hit and taking an unblocked hit cost no durability. The last point still protects you. A broken shield prevents blocking while drawn, so swap it, remove it or stow your gear. Repairs are planned for RPG-94.
+Body armor absorbs damage first. Blocking reduces the remaining damage, rounded to the nearest whole HP. For example, a steel breastplate absorbs 40 of a 100 HP hit. A wooden shield then reduces the remaining 60 to 6 HP. Each hit blocked with a drawn shield costs one durability, even if it causes no HP loss. Holding guard, dodging a hit and taking an unblocked hit cost no durability. The last point still protects you. A broken shield prevents blocking while drawn, so swap it, remove it or stow your gear. Repairs are planned for RPG-94.
 
 Durability stays with each character’s shield through swaps, drops and reloads. Existing shields become metal heater shields. Both shields start at full durability when loading an older save.
 
@@ -299,7 +317,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/helmet.gd` | Mace knockoff, armored body, exposed head and weapon reach across class and height settings |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Independent targeting, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
+| `godot --headless --path . --script tests/party.gd -- 2` | Replicated armor, independent targeting, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check planted feet, arm continuity, grips, breathing, parries, crouch transitions and recovery with 12 weapon sets on all classes and both body types at both height limits |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 56 directional attacks, including both hands of each paired set |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |
@@ -310,6 +328,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder attachment, leg and weapon clearance, swing and settling across classes and body sizes |
 | `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |
+| `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Six full sets, mixed gear, previews, robe lock, damage, drops and saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, stats, grid placement, drag and drop, invalid moves and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |

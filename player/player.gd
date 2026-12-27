@@ -82,6 +82,9 @@ func _update_mouse_mode() -> void:
 func take_damage(amount: int) -> void:
 	if amount <= 0 or health <= 0 or dodge.evading:
 		return
+	# Apply armor first. An active block reduces the remaining damage, even to zero.
+	var armor := Gear.armor_rating(model.human.equipment)
+	amount = maxi(1, amount - roundi(amount * armor / 100.0))
 	if is_blocking:
 		var rating := ORDINARY_BLOCK
 		var item := drawn_shield

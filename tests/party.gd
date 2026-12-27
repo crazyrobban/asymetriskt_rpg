@@ -226,6 +226,37 @@ func check_world() -> void:
 		if companion.model.human.equipment != 0 or is_instance_valid(companion.model.human.cloak):
 			fail("Dropped item is still worn by a companion")
 			return
+	# Exercise the high equipment bits on the wire, including a full-length robe.
+	var armor := ["Robes", "SteelPlate", "Oriental", "IronScale"]
+	var local_style: String = armor[ids.find(local_id)]
+	var local_pieces: Array = inventory.Gear.SETS.get(local_style, [local_style])
+	for piece in local_pieces:
+		inventory._toggle(piece)
+	await create_timer(0.45).timeout
+	for i in count:
+		var actor: Node3D = player if ids[i] == local_id else lobby.companions[ids[i]]
+		var human = actor.model.human
+		var mask := 0
+		for piece in inventory.Gear.SETS.get(armor[i], [armor[i]]):
+			mask |= inventory.Gear.ITEMS[piece]
+			var part: MeshInstance3D = human.skeleton.get_node_or_null(piece)
+			if not part or not part.visible or not part.get_skin_reference():
+				fail("Missing replicated " + piece)
+				return
+		if human.equipment != mask or not is_instance_valid(human.armor) \
+				or human.armor.name != armor[i] or not human.armor.is_visible_in_tree() \
+				or human.armor.get_skin_reference() == null:
+			fail("Wrong armor on peer %s" % ids[i])
+			return
+	await create_timer(0.35).timeout
+	for piece in local_pieces:
+		inventory._toggle(piece)
+	await create_timer(0.45).timeout
+	for companion in lobby.companions.values():
+		if companion.model.human.equipment != 0 or is_instance_valid(companion.model.human.armor) \
+				or not companion.model.human.armor_parts.is_empty():
+			fail("Unequipped armor remained on a companion")
+			return
 	# A single guest punches. Check that the host and the other guests see it.
 	var attacker: int = ids[1]
 	if local_id == attacker:

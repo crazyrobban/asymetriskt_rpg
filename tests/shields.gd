@@ -98,11 +98,28 @@ func run() -> void:
 	check(loaded.ground.has("Shield") and loaded.durability.Shield == 119, "Drop lost wear")
 	check(gear.pickup("Shield", player.position) and gear.durability.Shield == 119, "Pickup repaired shield")
 	panel._toggle("Shield")
+	# A raised shield mitigates what gets through the breastplate. Neither
+	# carrying the shield nor wearing armor should consume shield durability.
+	panel._toggle("SteelPlate")
+	player.health = 100
+	player.take_damage(100)
+	check(player.health == 40 and gear.durability.Shield == 119, "Only body armor applies at rest")
+	Input.action_press("block")
+	player.health = 100
+	player.take_damage(100)
+	check(player.health == 99 and gear.durability.Shield == 118, "Steel plate and heater shield")
+	panel._toggle("RoundShield")
+	player.health = 100
+	player.take_damage(100)
+	check(player.health == 94 and gear.durability.RoundShield == 58, "Steel plate and round shield")
+	Input.action_release("block")
+	panel._toggle("Shield")
+	panel._toggle("SteelPlate")
 	var raider: Node = current_scene.raider
 	player.position = raider.position + Vector3(0, 0, 1.3)
 	Input.action_press("block")
 	var outcome: String = await raider.strike
-	check(outcome == "Blocked" and gear.durability.Shield == 118, "Metal guard on a real strike")
+	check(outcome == "Blocked" and gear.durability.Shield == 117, "Metal guard on a real strike")
 	panel._toggle("RoundShield")
 	gear.durability.RoundShield = 1
 	outcome = await raider.strike
