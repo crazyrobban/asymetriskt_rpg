@@ -1,12 +1,16 @@
 extends RefCounted
 
-const Person := preload("res://player/class_model.gd")
-const Gear := preload("res://inventory/gear.gd")
+const Highhaven := preload("res://levels/world/north_road/highhaven.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Village := preload("res://levels/world/settlement.gd")
-const Geo := preload("res://levels/world/geometry.gd")
-const BEAM := Color("593829")
-const WOOD := Color("a96e3e")
+const Geometry := preload("res://levels/world/geometry.gd")
+const Craft := preload("res://levels/world/architecture.gd")
+const Heraldry := preload("res://levels/world/north_road/heraldry.gd")
+const Market := preload("res://levels/world/north_road/market.gd")
+const Passages := preload("res://levels/world/north_road/passages.gd")
+const Wayside := preload("res://levels/world/north_road/wayside.gd")
+const BEAM := Craft.OAK
+const WOOD := Craft.PINE
 const STRAW := Color("d9a64a")
 const LINEN := Color("f6dfae")
 
@@ -18,14 +22,20 @@ func build(root: Node3D, plan: Route, zone: int) -> void:
 	_root = root
 	var buildings := Village.new()
 	buildings.prepare(root, plan.seed_value)
-	var entrance := plan.route_point(-zone * Route.LENGTH if zone else -Route.START - 9)
-	buildings.sign_at(entrance + Vector3.RIGHT * 4)
-	if zone > 0:
-		buildings.sign_at(entrance + Vector3.LEFT * 4)
+	Passages.new().build(root, plan, zone)
+	if Route.ZONES[zone].type == "Sanctuary":
+		Highhaven.lamps(root, plan, zone)
+	for trail in plan.byways:
+		for sight in trail.sights:
+			if Route.zone_at(sight.point.y) == zone:
+				Wayside.new().build(root, sight)
 	for site in plan.sites:
 		if Route.zone_at(site.point.y) != zone:
 			continue
 		var p := plan.route_point(site.point.y)
+		if site.kind in ["river", "market", "wagon", "gate"] or site == plan.sites.front():
+			var height := 31 if site.kind in ["market", "gate"] else 19
+			_flock(p + Vector3.UP * height, plan.random_stream("rooks", int(p.z)))
 		for field in site.fields:
 			buildings.fence_at(field)
 		match site.kind:
@@ -45,88 +55,154 @@ func build(root: Node3D, plan: Route, zone: int) -> void:
 			"river":
 				buildings.bridge_at(site.point)
 			"market":
-				buildings.cottages(p)
-				sails.append(buildings.mill_at(p + Vector3(site.side * 19, 0, 7)))
-				_stall(p + Vector3(-6, 0, 19), Color("a03527"), "Outfitter")
-				_stall(p + Vector3(6, 0, 19), Color("22645c"), "Provisions")
+				var town := Highhaven.new()
+				sails.append(town.build(root, buildings, p, site.side, plan.random_stream("market", zone)))
+			"well", "guardhouse", "orchard":
+				Highhaven.new().outskirts(root, buildings, site, p, plan.random_stream(site.kind, zone))
 			"pasture":
 				_hay(p + Vector3.RIGHT * site.side * 9)
 
 
+func _flock(p: Vector3, rng: RandomNumberGenerator) -> void:
+	# All birds in the flock share one draw. Four per-bird flight parameters
+	# travel in the vertex colour, keeping the animation off the scene thread.
+	var birds := Geometry.new()
+	var heading := rng.randf()
+	for i in rng.randi_range(3, 6):
+		var flight := Color(rng.randf(), rng.randf(), fposmod(heading + i * 0.077, 1.0), rng.randf())
+		var head := Vector3(0, 0.04, -0.39)
+		var tail := Vector3(0, 0.02, 0.4)
+		for side: int in [-1, 1]:
+			var shoulder := Vector3(side * 0.065, 0, -0.15)
+			var hip := shoulder + Vector3.BACK * 0.3
+			var elbow := Vector3(side * 0.47, 0, -0.18)
+			birds.quad(head, shoulder, hip, tail, flight)
+			birds.triangle(hip, tail, tail + Vector3.RIGHT * side * 0.137, flight)
+			birds.quad(shoulder, elbow, elbow + Vector3.BACK * 0.33, hip, flight)
+			birds.triangle(elbow, Vector3(side * 0.98, 0, 0.083), elbow + Vector3.BACK * 0.33, flight)
+	var flock := birds.place(_root, "Rooks", p)
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://levels/world/north_road/rooks.gdshader")
+	flock.material_override = material
+	flock.custom_aabb = AABB(Vector3(-28, -6, -28), Vector3(56, 12, 56))
+	flock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flock.visibility_range_end = 225
+
+
 func _hay(p: Vector3) -> void:
-	var hay := Geo.new()
-	for i in 3:
-		var center := Vector3(i - 1, 0.53, 0) if i < 2 else Vector3(-0.5, 1.53, 0)
-		hay.box(center, Vector3(0.98, 1, 1.8), STRAW.lightened(i * 0.06))
-		for z in [-0.5, 0.5]:
-			hay.box(center + Vector3(0, 0, z), Vector3(1, 1.02, 0.06), WOOD)
+	var hay := Craft.new()
+	hay.taper(Vector3.DOWN * 0.1, 1.24, 1.47, 0.91, STRAW.darkened(0.15))
+	for i in 6:
+		var w := 1.66 - i * 0.227
+		hay.taper(Vector3.UP * (0.65 + 0.235 * i), w, w - 0.33, 0.36, STRAW.darkened(0.048 * (i % 3)), 12)
+	hay.taper(Vector3.UP * 1.97, 0.09, 0.07, 0.83, BEAM)
+	for i in 6:
+		var out := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 6)
+		hay.beam(out * 1.67 + Vector3.UP * 0.55, Vector3.UP * 2.31, 0.044, BEAM)
 	hay.place(_root, "Hay", p)
-	Geo.solid(_root, p + Vector3(-0.5, 0.9, 0), Vector3(2, 1.8, 1.8), "Bales")
+	Craft.column(_root, p, 1.37, 1.75, "Haystack")
 
 
 func _barn(p: Vector3) -> void:
-	var barn := Geo.new()
-	var red := Color("a04b35")
+	var barn := Craft.new()
+	var red := Color("913825", 0.6)
+	var rim := Color("d6bc8e", 0.6)
 	barn.box(Vector3.UP * 1.9, Vector3(10, 4, 13), red)
-	for side in [-1, 1]:
-		var z: float = side * 6.54
+	barn.box(Vector3.UP * 0.14, Vector3(10.43, 0.61, 13.41), Craft.ASHLAR)
+	barn.box(Vector3.UP * 7.13, Vector3(0.26, 0.31, 14.68), BEAM)
+	for side: int in [-1, 1]:
+		var z := side * 6.54
 		barn.triangle(Vector3(-5 * side, 3.9, z), Vector3(5 * side, 3.9, z), Vector3(0, 7, z), red)
-		barn.box(Vector3(side * 2.7, 5.41, 0), Vector3(6.6, 0.32, 14), Color("42454a"),
+		barn.box(Vector3(side * 2.7, 5.41, 0), Vector3(6.88, 0.33, 14.33), Craft.SLATE,
 				Basis(Vector3.BACK, -side * 0.57))
-		barn.box(Vector3(0, 1.74, z), Vector3(4, 3.5, 0.22), BEAM)
-		for x in [-1.8, 1.8]:
-			barn.beam(Vector3(x, 0.2, z * 1.02), Vector3(-x, 3.3, z * 1.02), 0.16, WOOD)
+		barn.box(Vector3(0, 3.86, z), Vector3(10.72, 0.29, 0.42), rim)
+		barn.box(Vector3(0, 4.93, z), Vector3(1.86, 1.92, 0.24), BEAM)
+		for slat in range(-3, 4):
+			barn.box(Vector3(slat * 0.22, 4.89, z * 1.022), Vector3(0.165, 1.56, 0.09), WOOD)
+		for half: int in [-1, 1]:
+			barn.beam(Vector3(0, 7.1, z * 1.11), Vector3(half * 5.51, 3.61, z * 1.11), 0.21, rim)
+			barn.box(Vector3(half * 2.08, 1.92, z), Vector3(0.26, 3.82, 0.38), rim)
+			barn.box(Vector3(half * 1.01, 1.82, z * 1.022), Vector3(1.93, 3.72, 0.26), BEAM)
+			barn.beam(Vector3(0, 0.12, z * 1.045), Vector3(half * 1.94, 3.64, z * 1.045), 0.159, WOOD)
+			for y in [0.26, 3.48]:
+				barn.box(Vector3(half * 1.01, y, z * 1.045), Vector3(1.92, 0.16, 0.14), WOOD)
+			barn.lantern(Vector3(half * 2.5, 2.82, z * 1.045))
 		for i in range(-3, 4):
-			barn.box(Vector3(side * 5, 2, i * 2.1), Vector3(0.24, 4.1, 0.24), BEAM)
+			barn.box(Vector3(side * 5, 2, i * 2.13), Vector3(0.24, 4.1, 0.24), BEAM)
+			if i < 3:
+				barn.beam(Vector3(side * 5, 0.46, i * 2.13), Vector3(side * 5, 3.78, (i + 1) * 2.13), 0.16, BEAM)
+				barn.box(Vector3(side * 5.07, 2.79, i * 2.13 + 1.07), Vector3(0.17, 0.87, 0.81), BEAM)
+				for gap in [-0.18, 0.18]:
+					barn.box(Vector3(side * 5.17, 2.79, i * 2.13 + 1.07 + gap), Vector3(0.09, 0.65, 0.27), Craft.LIGHT)
 	barn.place(_root, "Barn", p)
-	Geo.solid(_root, p + Vector3.UP * 2, Vector3(10, 4, 13), "BarnWalls")
-	_hay(p + Vector3(1, 0, 9))
+	Craft.solid(_root, p + Vector3.UP * 2, Vector3(10.4, 4, 13.51), "BarnWalls")
+	_hay(p + Vector3(3.54, 0, 8.82))
 
 
 func _cart(p: Vector3) -> void:
-	var cart := Geo.new()
+	var cart := Craft.new()
 	cart.box(Vector3.UP * 0.86, Vector3(1.7, 0.18, 3.2), WOOD)
-	for side in [-1, 1]:
+	for side: int in [-1, 1]:
 		for i in 3:
 			cart.box(Vector3(side * 0.83, 1.02 + i * 0.23, 0), Vector3(0.09, 0.19, 3.2), WOOD)
 		cart.box(Vector3(side * 0.51, 0.72, 1.4), Vector3(0.13, 0.16, 4.5), BEAM)
 		for z in [-1, 1]:
 			var hub := Vector3(side, 0.67, z)
+			cart.box(hub, Vector3(0.21, 0.23, 0.23), Craft.IRON)
+			cart.box(Vector3(0.87 * side, 1.49, z), Vector3(0.12, 1.44, 0.11), BEAM)
 			for i in 12:
 				var spoke := Vector3.UP.rotated(Vector3.RIGHT, i * TAU / 12)
 				cart.beam(hub, hub + spoke * 0.63, 0.056, WOOD)
 				cart.beam(hub + spoke * 0.63, hub + spoke.rotated(Vector3.RIGHT, TAU / 12) * 0.63, 0.11, BEAM)
+	# Hoops and an open-backed canvas hood leave a view of the cargo.
+	for i in 11:
+		var pitch := (i - 5) * PI / 11
+		var point := Vector3(sin(pitch) * 0.95, 1.59 + cos(pitch) * 0.95, 0)
+		var orientation := Basis(Vector3.BACK, -pitch)
+		cart.box(point, Vector3(0.29, 0.078, 3.35), LINEN.darkened(0.042 * (i % 3)), orientation)
+		for z in [-1.65, 0, 1.65]:
+			cart.box(point + Vector3.BACK * z, Vector3(0.32, 0.13, 0.089), BEAM, orientation)
+	cart.lantern(Vector3(0.77, 1.65, 1.82), 0.74)
+	Market.barrel(cart, Vector3(-0.31, 0.94, 0.28), 1.03)
+	Market.barrel(cart, Vector3(0.31, 0.94, -0.5), 1.0)
 	cart.place(_root, "Wagon", p)
-	Geo.solid(_root, p + Vector3.UP * 0.8, Vector3(2, 1.6, 3.2), "Cart")
+	Craft.solid(_root, p + Vector3.UP * 1.19, Vector3(2, 2.38, 3.34), "Cart")
+	Craft.solid(_root, p + Vector3(0, 0.73, 2.61), Vector3(1.23, 0.17, 2.1), "Shafts")
 
 
 func _camp(p: Vector3) -> void:
-	var camp := Geo.new()
-	var flames := Geo.new()
+	var camp := Craft.new()
 	for i in 10:
 		var offset := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 10) * 0.79
 		camp.crown(offset, Vector3(0.26, 0.28, 0.26), Color("76716a"))
 	for i in 5:
 		var log_end := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 5) * 0.55
 		camp.beam(log_end, Vector3.UP * 0.73, 0.16, BEAM)
-		flames.crown(log_end * 0.45 + Vector3.UP * 0.5, Vector3(0.19, 0.6, 0.19), Color("ff7920"))
-	flames.crown(Vector3.UP * 0.67, Vector3(0.24, 0.78, 0.24), Color("ffdd61"))
-	for side in [-1, 1]:
-		camp.box(Vector3(side * 0.72, 1, -3.2), Vector3(2.6, 0.12, 3.3), LINEN,
-				Basis(Vector3.BACK, -side * 0.96))
-		camp.box(Vector3(side * 2, 0.2, 0), Vector3(0.42, 0.4, 2.1), WOOD)
+	camp.box(Vector3(0, 2.5, -3.2), Vector3(0.14, 0.17, 4.14), BEAM)
+	camp.box(Vector3(0, 0.04, -3.2), Vector3(2.69, 0.093, 3.14), Color("974437"))
+	var canvas := Color("ad633d")
+	for side: int in [-1, 1]:
+		var tilt := Basis(Vector3.BACK, -side * 1.04)
+		camp.box(Vector3(side * 0.754, 1.22, -3.2), Vector3(2.95, 0.079, 3.39), canvas, tilt)
+		for z in [-4.84, -1.56]:
+			camp.beam(Vector3(1.42 * side, 0, z), Vector3(-0.22 * side, 2.81, z), 0.14, BEAM)
+			camp.beam(Vector3(0.55 * side, 1.69, z), Vector3(2.13 * side, 0, z), 0.035, LINEN)
+			camp.box(Vector3(2.13 * side, 0.06, z), Vector3(0.12, 0.26, 0.12), BEAM)
+		for z in [-4.55, -1.80]:
+			camp.box(Vector3(side * 0.754, 1.24, z), Vector3(2.99, 0.098, 0.14), LINEN, tilt)
+		camp.triangle(Vector3(side * 1.38, 0, -1.49), Vector3(0, 2.31, -1.49),
+				Vector3(side * 0.95, 0, -1.49), LINEN)
+		for z in [-0.81, 0.81]:
+			camp.box(Vector3(side * 2.12, 0.21, z), Vector3(0.46, 0.43, 0.17), BEAM)
+		camp.box(Vector3(side * 2.12, 0.46, 0), Vector3(0.42, 0.15, 2.16), WOOD)
+		Craft.solid(_root, p + Vector3(side * 2.12, 0.26, 0), Vector3(0.43, 0.55, 2.12), "CampBench")
+	camp.triangle(Vector3(-1.39, 0, -4.78), Vector3(1.39, 0, -4.78), Vector3(0, 2.32, -4.78), canvas)
+	camp.lantern(Vector3(0, 2.04, -1.23), 0.77)
+	Market.barrel(camp, Vector3(-2.01, 0, -2.78), 1.21)
+	Craft.column(_root, p + Vector3(-2.01, 0, -2.78), 0.43, 1.19, "Supplies")
 	var fire := camp.place(_root, "Campfire", p)
-	Geo.solid(_root, p + Vector3(0, 0.8, -3.2), Vector3(2.8, 1.6, 3.3), "Tent")
-	var flame := flames.place(fire, "Flames")
-	var ember := ShaderMaterial.new()
-	ember.shader = preload("res://levels/world/north_road/fire.gdshader")
-	flame.material_override = ember
-	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var light := OmniLight3D.new()
-	light.light_color = Color("ff932e")
-	light.omni_range = 4
-	light.position.y = 1.1
-	fire.add_child(light)
+	Craft.solid(_root, p + Vector3(0, 0.8, -3.2), Vector3(2.8, 1.6, 3.3), "Tent")
+	Wayside.light_fire(fire, Vector3.ZERO, 0.83)
 	var marker := Marker3D.new()
 	marker.name = "Encounter"
 	marker.position.z = 2.5
@@ -134,42 +210,9 @@ func _camp(p: Vector3) -> void:
 	marker.add_to_group("encounter_sites")
 
 
-func _stall(p: Vector3, color: Color, service: String) -> void:
-	var stall := Geo.new()
-	for x in [-1.8, 1.8]:
-		for z in [-1, 1]:
-			stall.box(Vector3(x, 1.4, z), Vector3(0.14, 2.8, 0.14), BEAM)
-	for i in range(-4, 5):
-		var stripe := color if i % 2 == 0 else LINEN
-		stall.box(Vector3(i * 0.5, 2.85, 0), Vector3(0.5, 0.12, 3.1), stripe, Basis(Vector3.RIGHT, 0.15))
-		stall.box(Vector3(i * 0.5, 2.43, 1.49), Vector3(0.5, 0.36, 0.08), stripe)
-	stall.box(Vector3(0, 0.5, 1), Vector3(3.8, 1, 0.84), WOOD)
-	for h in [0.14, 0.92]:
-		stall.box(Vector3(0, h, 1), Vector3(3.91, 0.14, 0.96), BEAM)
-	for i in range(-4, 5):
-		stall.box(Vector3(i * 0.4, 0.54, 1.43), Vector3(0.37, 0.66, 0.05), WOOD.lightened(absf(i) * 0.03))
-	for i in range(-3, 4):
-		stall.crown(Vector3(i * 0.47, 1.18, 1), Vector3(0.21, 0.26, 0.22), STRAW if i % 2 else color)
-	var shop := stall.place(_root, service, p)
-	Geo.solid(_root, p + Vector3(0, 0.5, 1), Vector3(3.8, 1, 0.84), "Counter")
-	var vendor := Marker3D.new()
-	vendor.name = "Vendor"
-	shop.add_child(vendor)
-	vendor.add_to_group("vendor_sites")
-	# Placeholders for RPG-94. They have no combat, dialogue or trading logic.
-	var merchant := Person.new("Warrior") if service == "Outfitter" else Person.new("Rogue", {
-		"gender": "Female", "hair": "Bun", "hair_color": 2})
-	merchant.rotation.y = PI
-	vendor.add_child(merchant)
-	var clothes: int = Gear.ITEMS.Shirt | Gear.ITEMS.Pants | Gear.ITEMS.Shoes
-	merchant.human.wear(clothes | Gear.ITEMS.Hat if service == "Outfitter" else clothes)
-	merchant.animate_motion(0, 0, false, false)
-	Geo.solid(_root, p + Vector3.UP, Vector3(0.8, 2, 0.8), "Shopkeeper")
-
-
 func _shelter(p: Vector3, side: int) -> void:
 	# An open-fronted timber shelter faces the track. Only the walls block travel.
-	var hut := Geo.new()
+	var hut := Craft.new()
 	for x in [-2, 2]:
 		for z in [-2, 2]:
 			hut.box(Vector3(x, 1.6, z), Vector3(0.26, 3.4, 0.26), BEAM)
@@ -183,23 +226,25 @@ func _shelter(p: Vector3, side: int) -> void:
 		var tilt := Basis(Vector3.RIGHT, 0.55 * face)
 		for i in 8:
 			var center := Vector3(0, 4.12 - 0.19 * i, face * (0.15 + i * 0.31))
-			hut.box(center, Vector3(5.5, 0.16, 0.43), Color("4a3831").lightened(0.03 * (i % 3)), tilt)
+			hut.box(center, Vector3(5.5, 0.16, 0.43), Color("4a3831", 0.4).lightened(0.03 * (i % 3)), tilt)
 		hut.beam(Vector3(-2, 4.14, 0), Vector3(-2, 2.85, face * 2.1), 0.2, BEAM)
 		hut.beam(Vector3(2, 4.14, 0), Vector3(2, 2.85, face * 2.1), 0.2, BEAM)
-		Geo.solid(_root, p + Vector3(0, 1.4, face * 2), Vector3(4.2, 2.8, 0.28), "SideWall")
-	Geo.solid(_root, p + Vector3(side * 2, 1.4, 0), Vector3(0.28, 2.8, 4.2), "BackWall")
-	Geo.solid(_root, p + Vector3.UP * 3.15, Vector3(5.3, 0.25, 4.6), "Roof")
+		Craft.solid(_root, p + Vector3(0, 1.4, face * 2), Vector3(4.2, 2.8, 0.28), "SideWall")
+	Craft.solid(_root, p + Vector3(side * 2, 1.4, 0), Vector3(0.28, 2.8, 4.2), "BackWall")
+	Craft.solid(_root, p + Vector3.UP * 3.15, Vector3(5.3, 0.25, 4.6), "Roof")
 	for i in 3:
 		for j in 4 - i:
 			var log_pos := Vector3(j * 0.48 - 0.72 + i * 0.24, 0.22 + i * 0.4, 3.4)
 			hut.box(log_pos, Vector3(0.42, 0.42, 2.2), BEAM, Basis(Vector3.BACK, PI / 4))
 			hut.box(log_pos + Vector3.BACK * 1.11, Vector3(0.33, 0.33, 0.03), STRAW, Basis(Vector3.BACK, PI / 4))
-	Geo.solid(_root, p + Vector3(0, 0.54, 3.4), Vector3(1.95, 1.08, 2.2), "Woodpile")
+	Craft.solid(_root, p + Vector3(0, 0.54, 3.4), Vector3(1.95, 1.08, 2.2), "Woodpile")
+	hut.lantern(Vector3(-2.17 * side, 2.37, -1.76))
+	hut.lantern(Vector3(-2.17 * side, 2.37, 1.76))
 	hut.place(_root, "TrailShelter", p)
 
 
 func _cairn(p: Vector3) -> void:
-	var cairn := Geo.new()
+	var cairn := Craft.new()
 	for i in 6:
 		var width := 1.06 - i * 0.14
 		cairn.crown(Vector3(0, i * 0.32, 0), Vector3(width, 0.44, width * 0.79),
@@ -207,25 +252,43 @@ func _cairn(p: Vector3) -> void:
 	cairn.box(Vector3.UP * 2.5, Vector3(0.09, 2.3, 0.09), BEAM)
 	cairn.box(Vector3(0.35, 3.28, 0), Vector3(0.72, 0.49, 0.04), Color("be452b"))
 	cairn.place(_root, "Cairn", p)
-	Geo.solid(_root, p + Vector3.UP * 0.84, Vector3(1.25, 1.8, 1.25), "CairnBase")
+	Craft.solid(_root, p + Vector3.UP * 0.84, Vector3(1.25, 1.8, 1.25), "CairnBase")
 
 
 func _summit(p: Vector3) -> void:
-	var gate := Geo.new()
-	for side in [-1, 1]:
-		var x: float = 5.0 * side
-		var stone := Color("555463")
-		for i in 13:
-			var width := 2.9 if i in [0, 1, 8, 12] else 2.4
-			gate.box(Vector3(x, i * 0.64 + 0.28, 0), Vector3(width, 0.63, width), stone.lightened((i % 3) * 0.06))
-		for dx in [-0.95, 0.95]:
-			for z in [-0.95, 0.95]:
-				gate.box(Vector3(x + dx, 8.86, z), Vector3(0.84, 1.16, 0.84), stone)
-				gate.box(Vector3(x + dx, 9.5, z), Vector3(0.94, 0.16, 0.94), Color("dbe4e9"))
-		for face in [-1, 1]:
-			var front := Vector3(x, 4.3, face * 1.51)
-			gate.box(front + Vector3.UP * 2.5, Vector3(2.15, 0.13, 0.19), STRAW)
-			gate.box(front, Vector3(1.55, 4.92, 0.07), Color("86292d"))
-			gate.box(front + Vector3.BACK * face * 0.06, Vector3(0.84, 0.84, 0.08), STRAW, Basis(Vector3.BACK, PI / 4))
-		Geo.solid(_root, p + Vector3(x, 4.6, 0), Vector3(2.9, 9.3, 2.9), "GateTower")
+	var gate := Craft.new()
+	var stone := Color("555766", 0.2)
+	var snow := Color("dbe4e9")
+	var rim := Color("8f9099")
+	gate.arch(Vector3.UP * 3.67, 3.56, 0.77, 2.49, rim, 19, 5.19)
+	gate.box(Vector3.UP * 8.86, Vector3(9.84, 0.52, 2.69), stone)
+	gate.box(Vector3.UP * 9.18, Vector3(9.84, 0.27, 2.81), snow)
+	Craft.solid(_root, p + Vector3.UP * 8.03, Vector3(8.15, 2.43, 2.65), "Lintel")
+	for side: int in [-1, 1]:
+		var x := 5.16 * side
+		var footing := Vector3.RIGHT * x
+		gate.box(footing + Vector3.UP * 5.19, Vector3(3.21, 10.97, 3.24), stone)
+		for y in [0.57, 2.0, 7.82, 9.88, 10.49]:
+			var width := 3.96 if y > 9 else 3.56
+			gate.box(footing + Vector3.UP * y, Vector3(width, 0.42, width), rim)
+			gate.box(footing + Vector3.UP * (y + 0.24), Vector3(width + 0.15, 0.11, width + 0.14), snow)
+		for dx in [-1.4, 1.4]:
+			for z in [-1.4, 1.4]:
+				gate.box(Vector3(x + dx, 5.31, z), Vector3(0.65, 10.89, 0.65), stone.lightened(0.12))
+				gate.box(Vector3(x + dx, 11.18, z), Vector3(0.91, 1.22, 0.91), stone)
+				gate.box(Vector3(x + dx, 11.88, z), Vector3(1.02, 0.22, 1.05), snow)
+		for face: int in [-1, 1]:
+			var bar := Vector3(x, 8.86, face * 2.08)
+			gate.box(bar, Vector3(2.62, 0.15, 0.26), Craft.BRASS)
+			gate.box(bar - Vector3.BACK * face * 0.27, Vector3(0.21, 0.24, 0.81), BEAM)
+			Heraldry.banner(_root, p + bar, Vector2(1.89, 5.39), Color("832832"), PI if face < 0 else 0)
+			gate.lantern(Vector3(x, 2.7, face * 1.89), 1.48)
+			for j in 9:
+				var base := Vector3(side * (0.25 + 0.36 * j), 9.09, face * 1.39)
+				var h := 0.43 + 0.37 * sin(1.34 * j + side)
+				gate.taper(base - Vector3.UP * h, 0.011, 0.091, h, Color("b7d1db"), 5)
+		gate.taper(footing + Vector3.UP * 10.61, 0.59, 1.14, 0.89, Craft.IRON)
+		gate.taper(footing + Vector3.UP * 11.43, 1.22, 1.25, 0.19, Craft.BRASS)
+		Wayside.light_fire(_root, p + footing + Vector3.UP * 11.56, 1.91)
+		Craft.solid(_root, p + footing + Vector3.UP * 5.45, Vector3(3.57, 11.1, 3.62), "GateTower")
 	gate.place(_root, "SummitGate", p)

@@ -137,7 +137,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-94 | Sanctuary protection, services and checkpoints | Unclaimed | Open | 14, 17, 93 | Stop enemy pursuit at safe boundaries. Trade with vendors, repair equipment, rest and respawn at a discovered checkpoint. Verify services are present across seeds and cannot be used from hostile territory. |
 | RPG-95 | World map interface | Unclaimed | Open | 89 | Show fixed names, connections, discovery, safety, player location and known destinations. Walk forward and back across boundaries and verify the marker and discoveries update without exposing undiscovered encounters. |
 | RPG-96 | Multiplayer world and session state | Unclaimed | Open | 09, 11, 91, 93, 94, 95 | Share the host seed, zone identities, discoveries, enemies, loot and quest state. On two computers, verify independent cameras and movement, simultaneous travel in different zones, backtracking and late joining without duplicated rewards. |
-| RPG-99 | North Road scenery, passes and Highhaven | Robert | In progress | 89 | Vary scenery and road approaches by seed while preserving the map. Give crossings a clear identity in both directions and Highhaven a recognizable gateway and market. Check walkable routes, scenery clearance and reproducible layouts across seeds. |
+| RPG-99 | North Road scenery, multiple exits and Highhaven | Robert | ![Done] | 89 | Give several areas a choice of exits. Follow signed routes through Briar Glen or Ember Ridge, rejoin the main road, and reach Highhaven through its side gate. Vary scenery and approaches by seed. Check the market, safe boundaries, clear routes in both directions and reproducible layouts. |
 
 ## 6. Assets
 
@@ -154,6 +154,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-63 | Placeholder mace | Paul | ![Done] | 40 | Fit a one-handed mace to the player model. Check that the hand wraps around the grip and the blunt head is easy to distinguish from the axe in the gameplay camera. |
 | RPG-64 | Placeholder loot chest | Robert | ![Done] | 03 | Place the chest beside the player in Godot to check its scale. Verify that it sits flat on the ground and the lid can pivot open on its hinges without moving the base. From the gameplay camera, check that the chest glows and sparkling pixie dust drifts upward from it. |
 | RPG-87 | Character sculpt and skin detail | Robert | ![Done] | 40, 86 | Compare the face, beard and textured skin in the editor and game. Check muscle definition, the female-only breast size slider, fitted clothing, saves and co-op. |
+| RPG-100 | Female character shapes, walk and hairstyles | Robert | In progress | 15, 87 | Refine the female body, face and walk across all three classes. Try new hairstyles in motion and with a hat and cloak. Verify fitted outfits, saved characters and co-op appearances. |
 
 ## Blockers and playtest notes
 

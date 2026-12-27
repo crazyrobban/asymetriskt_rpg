@@ -2,15 +2,18 @@ extends RefCounted
 
 const Layout := preload("res://levels/world/valley_layout.gd")
 const Geo := preload("res://levels/world/geometry.gd")
-const OAK := Color("68422b")
-const BEAM := Color("49302a")
-const WOOD := Color("aa7542")
-const STONE := Color("858078")
-const GOLD := Color("edb259")
-const PLASTER := Color("efd6a4")
+const Craft := preload("res://levels/world/architecture.gd")
+const OAK := Color("68422b", 0.6)
+const BEAM := Color("422b21", 0.6)
+const WOOD := Color("aa7542", 0.6)
+const STONE := Color("807a73", 0.2)
+const GOLD := Color("de9f50", 0.0)
+const PLASTER := Color("dcc799")
+const ROOFS := [Color("7d3929", 0.4), Color("9b4524", 0.4), Craft.SLATE, Color("7d5235", 0.4)]
 
 var _rng := RandomNumberGenerator.new()
 var _root: Node3D
+var _smoke: QuadMesh
 
 
 func prepare(root: Node3D, world_seed: int) -> void:
@@ -37,18 +40,19 @@ func cottages(village: Vector3) -> void:
 	for side in [-1, 1]:
 		for i in range(-1, 2):
 			var p := village + Vector3(side * _rng.randf_range(8.0, 9.5), 0, i * 10)
-			_house(p, -side, i == 0 or _rng.randf() > 0.62)
+			house(p, -side, i == 0 or _rng.randf() > 0.62)
 
 
 func bridge_at(point: Vector2) -> void:
 	var p := Vector3(point.x, 3.0, point.y)
 	var bridge := Geo.new()
+	var fittings := Craft.new()
 	var length := Layout.DECK * 2.0
 	for i in 40:
 		var color := WOOD.lightened(_rng.randf_range(0, 0.19))
 		bridge.box(Vector3(0, -0.07, -Layout.DECK + 0.175 + i * 0.35),
 				Vector3(_rng.randf_range(4.54, 4.68), 0.15, 0.341), color)
-	for side in [-1, 1]:
+	for side: int in [-1, 1]:
 		var x: float = 2.08 * side
 		bridge.box(Vector3(x, -0.29, 0), Vector3(0.33, 0.36, length), BEAM)
 		for y in [0.46, 1.0]:
@@ -56,32 +60,46 @@ func bridge_at(point: Vector2) -> void:
 		for i in range(-3, 4):
 			var z := i * 2.27
 			bridge.box(Vector3(x, -0.34, z), Vector3(0.26, 3.16, 0.26), OAK)
-			bridge.box(Vector3(x, 1.23, z), Vector3(0.32, 0.13, 0.32), GOLD)
+			fittings.box(Vector3(x, 1.23, z), Vector3(0.32, 0.13, 0.32), Craft.BRASS)
+			fittings.box(Vector3(x, 0.96, z), Vector3(0.31, 0.21, 0.31), Craft.IRON)
+			fittings.box(Vector3(x - side * 0.166, 0.96, z), Vector3(0.07, 0.089, 0.089), Craft.BRASS)
 			if i < 3:
 				bridge.beam(Vector3(x, 0.18, z), Vector3(x, 0.96, z + 2.27), 0.11, OAK)
 			if absi(i) == 3:
-				bridge.box(Vector3(x, 0.0, z), Vector3(0.7, 0.92, 0.8), STONE)
-				bridge.box(Vector3(x, 0.5, z), Vector3(0.82, 0.12, 0.92), STONE.lightened(0.25))
+				fittings.box(Vector3(x, 0.0, z), Vector3(0.7, 0.92, 0.8), STONE)
+				fittings.box(Vector3(x, 0.5, z), Vector3(0.82, 0.12, 0.92), STONE.lightened(0.25))
+				fittings.box(Vector3(x, 1.88, z), Vector3(0.24, 2.57, 0.24), BEAM)
+				fittings.box(Vector3(x + side * 0.29, 2.98, z), Vector3(1.34, 0.144, 0.16), WOOD)
+				fittings.beam(Vector3(x, 2.39, z), Vector3(x + side * 0.55, 2.97, z), 0.124, BEAM)
+				fittings.lantern(Vector3(x + side * 0.84, 2.48, z), 1.29)
+				fittings.finial(Vector3(x, 3.14, z), 0.147)
+				Geo.solid(_root, p + Vector3(x, 1.34, z), Vector3(0.61, 2.69, 0.73), "LampPost")
 		Geo.solid(_root, p + Vector3(x, 0.54, 0), Vector3(0.31, 1.1, length), "Railing")
 	bridge.place(_root, "TimberBridge", p, true)
+	fittings.place(_root, "CrossingLanterns", p)
 	var deck := Geo.solid(_root, p - Vector3.UP * 0.16, Vector3(4.6, 0.32, length), "Deck")
 	deck.set_meta(&"footstep_surface", &"wood")
 
 
-func _house(p: Vector3, face: int, tall: bool) -> void:
+func house(p: Vector3, face: int, tall: bool) -> void:
 	var h := 5.3 if tall else 3.05
-	var roof: Color = [Color("8b3926"), Color("a64729"), Color("435363"), Color("975431")][_rng.randi_range(0, 3)]
-	var house := Geo.new()
-	house.box(Vector3(0, h / 2.0, 0), Vector3(6, h, 7.6), PLASTER.darkened(_rng.randf_range(0.0, 0.18)))
+	var roof: Color = ROOFS[_rng.randi_range(0, ROOFS.size() - 1)]
+	var plaster := PLASTER.lerp(Color("b3ad9c"), _rng.randf_range(0.0, 0.82))
+	var house := Craft.new()
+	house.box(Vector3(0, h / 2.0, 0), Vector3(6, h, 7.6), plaster)
 	house.box(Vector3(0, 0.13, 0), Vector3(6.28, 0.72, 7.88), STONE)
-	house.box(Vector3(1.7, h + 1.2, -2.2), Vector3(0.76, 3.9, 0.86), STONE)
-	house.box(Vector3(1.7, h + 3.1, -2.2), Vector3(0.94, 0.26, 1.05), BEAM)
+	var chimney := Vector3(1.7 * face, h + 1.2, _rng.randf_range(-2.87, -1.74))
+	house.box(chimney, Vector3(0.82, 3.98, 0.88), STONE)
+	house.box(chimney + Vector3.UP * 1.89, Vector3(0.97, 0.26, 1.05), BEAM)
+	house.taper(chimney + Vector3.UP * 2, 0.31, 0.22, 0.52, roof, 8)
+	house.taper(chimney + Vector3.UP * 2.48, 0.27, 0.28, 0.13, BEAM, 8)
+	house.box(Vector3(0, h + 2.87, 0), Vector3(0.32, 0.24, 8.82), roof.darkened(0.13))
 	for y in ([0.51, 2.86, h] if tall else [0.51, h]):
 		house.box(Vector3(0, y, 0), Vector3(6.32, 0.19, 7.92), BEAM)
 	for side in [-1, 1]:
 		var end: float = side * 3.82
 		house.triangle(Vector3(3 * side, h, end), Vector3(0, h + 2.6, end),
-				Vector3(-3 * side, h, end), PLASTER)
+				Vector3(-3 * side, h, end), plaster)
 		house.box(Vector3(0, h + 1.3, end), Vector3(0.18, 2.65, 0.18), BEAM)
 		for x in [-2.94, 0.0, 2.94]:
 			house.box(Vector3(x, h / 2, end), Vector3(0.18, h, 0.19), BEAM)
@@ -97,26 +115,79 @@ func _house(p: Vector3, face: int, tall: bool) -> void:
 			_window(house, Vector3(x, 1.71, end), Basis(Vector3.UP, PI if side < 0 else 0.0))
 		for y in ([1.71, 4.05] if tall else [1.71]):
 			_window(house, Vector3(face * 3.03, y, side * 2.35), Basis(Vector3.UP, face * PI / 2))
+		for x in [-1.47, 1.47]:
+			house.box(Vector3(x, h + 0.61, end), Vector3(0.13, 1.39, 0.15), BEAM)
+		house.box(Vector3(0, h + 1.15, end), Vector3(3.42, 0.15, 0.19), BEAM)
+		house.beam(Vector3(2.94 * face, 2.05, side * 0.89),
+				Vector3(4.01 * face, 2.54, side * 0.89), 0.12, OAK)
+		house.box(Vector3(3.19 * face, 1.14, side * 0.79), Vector3(0.21, 2.27, 0.15), BEAM)
+		house.box(Vector3(face * 3.34, 1.15 + side * 0.73, 0), Vector3(0.08, 0.091, 1.43), Craft.IRON)
+		if _rng.randf() < 0.75:
+			_flower_box(house, Vector3(face * 3.24, 0.84, side * 2.35))
 		if tall:
 			for x in [-1.46, 1.46]:
 				house.beam(Vector3(x - 1.42, 2.9, end), Vector3(x + 1.42, 5.28, end), 0.16, BEAM)
 				house.beam(Vector3(x + 1.42, 2.9, end), Vector3(x - 1.42, 5.28, end), 0.16, BEAM)
+		# The backs of the houses open onto the mill and chapel lanes.
+		var rear := -face * 3.03
+		_window(house, Vector3(rear, 1.71, side * 2.35), Basis(Vector3.UP, -face * PI / 2))
+		if tall:
+			house.beam(Vector3(rear, 2.88, 1.18 * side), Vector3(rear, h, 3.71 * side), 0.16, BEAM)
+	if tall:
+		_window(house, Vector3(-face * 3.03, 4.05, 0), Basis(Vector3.UP, -face * PI / 2))
 	house.box(Vector3(face * 3.14, 1.2, 0), Vector3(0.14, 2.4, 1.52), BEAM)
 	for i in range(-2, 3):
 		house.box(Vector3(face * 3.23, 1.11, i * 0.25), Vector3(0.09, 2.22, 0.23), WOOD)
 	house.box(Vector3(face * 3.31, 1.06, 0.42), Vector3(0.12, 0.16, 0.12), GOLD)
 	house.box(Vector3(face * 3.60, 2.6, 0), Vector3(1.35, 0.2, 2.4), roof, Basis(Vector3.BACK, -face * 0.26))
+	house.lantern(Vector3(face * 3.78, 2.13, 0), 0.73)
+	house.box(Vector3(face * 3.33, 0.064, 0), Vector3(0.49, 0.14, 1.76), STONE)
 	house.place(_root, "Cottage", p)
 	Geo.solid(_root, p + Vector3.UP * h / 2, Vector3(6.6, h + 0.3, 7.95), "House")
+	if tall:
+		_hearth(p + chimney + Vector3.UP * 2.51)
+
+
+func _hearth(p: Vector3) -> void:
+	if not _smoke:
+		_smoke = QuadMesh.new()
+		_smoke.size = Vector2(4, 6)
+		_smoke.subdivide_depth = 8
+		var draft := ShaderMaterial.new()
+		draft.shader = preload("res://levels/world/hearth.gdshader")
+		draft.set_shader_parameter("smoke", preload("res://levels/world/weathering.tres"))
+		_smoke.material = draft
+	var plume := MeshInstance3D.new()
+	plume.name = "Woodsmoke"
+	plume.mesh = _smoke
+	plume.position = p + Vector3.UP * 2.96
+	plume.extra_cull_margin = 2.4
+	plume.visibility_range_end = 145
+	plume.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_root.add_child(plume, true)
 
 
 func _window(house: Geo, p: Vector3, basis: Basis) -> void:
 	house.box(p, Vector3(1.24, 1.41, 0.15), BEAM, basis)
+	var shutter: Color = [Color("526b64"), Color("48605e"), Color("744733")][_rng.randi_range(0, 2)]
 	for x in [-0.24, 0.24]:
 		for y in [-0.27, 0.27]:
 			house.box(p + basis * Vector3(x, y, 0.1), Vector3(0.39, 0.46, 0.06), GOLD, basis)
-		house.box(p + basis * Vector3(x * 3.55, 0, 0.05), Vector3(0.39, 1.32, 0.09), Color("476560"), basis)
+		house.box(p + basis * Vector3(x * 3.55, 0, 0.05), Vector3(0.39, 1.32, 0.09), shutter, basis)
+		for y in [-0.48, 0.48]:
+			house.box(p + basis * Vector3(x * 3.55, y, 0.11), Vector3(0.37, 0.063, 0.035), BEAM, basis)
 	house.box(p + basis * Vector3(0, -0.72, 0.12), Vector3(1.52, 0.14, 0.3), WOOD, basis)
+	house.box(p + basis * Vector3(0, 0.73, 0.12), Vector3(1.43, 0.12, 0.27), BEAM, basis)
+
+
+func _flower_box(model: Craft, p: Vector3) -> void:
+	model.box(p, Vector3(0.43, 0.28, 1.45), OAK)
+	model.box(p + Vector3.UP * 0.112, Vector3(0.48, 0.07, 1.53), WOOD)
+	var petals: Color = [Color("ca5543"), Color("ffcf61"), Color("c990d9")][_rng.randi_range(0, 2)]
+	for i in 7:
+		var bud := p + Vector3(_rng.randf_range(-0.15, 0.15), _rng.randf_range(0.22, 0.35), 0.2 * (i - 3))
+		model.crown(bud - Vector3.UP * 0.1, Vector3(0.22, 0.21, 0.18), Color("52632b"), false, 5)
+		model.crown(bud + Vector3.UP * 0.09, Vector3(0.11, 0.087, 0.1), petals, false, 5)
 
 
 func fence_at(field: Rect2) -> void:
@@ -134,26 +205,42 @@ func fence_at(field: Rect2) -> void:
 
 
 func mill_at(p: Vector3) -> Node3D:
-	var tower := Geo.new()
-	tower.box(Vector3(0, 4, 0), Vector3(4.4, 9.2, 4.4), PLASTER)
-	for y in [0.48, 4.0, 8.4]:
-		tower.box(Vector3(0, y, 0), Vector3(4.68, 0.36, 4.68), OAK)
-	tower.crown(Vector3(0, 10.1, 0), Vector3(3.92, 2.8, 3.92), Color("99402b"), true, 10)
-	for side in [-1, 1]:
-		tower.box(Vector3(side * 2.15, 4.2, 2.17), Vector3(0.23, 8.5, 0.24), BEAM)
-		_window(tower, Vector3(side * 2.22, 5.85, 0), Basis(Vector3.UP, side * PI / 2))
-	tower.box(Vector3(0, 1.25, 2.26), Vector3(1.68, 2.55, 0.21), OAK)
+	var tower := Craft.new()
+	tower.taper(Vector3.DOWN * 0.62, 3.04, 2.67, 3.28, STONE, 12)
+	tower.taper(Vector3.UP * 2.36, 2.66, 2.02, 7.61, PLASTER, 12)
+	for i in 12:
+		var q := Basis(Vector3.UP, i * TAU / 12)
+		tower.beam(q * Vector3(0, 2.49, 2.59), q * Vector3(0, 9.84, 1.99), 0.15, OAK)
+		tower.beam(q * Vector3(0, 3.11, 2.44), q * Vector3(0, 4.07, 3.26), 0.17, BEAM)
+		tower.box(q * Vector3(0, 4.59, 3.26), Vector3(0.13, 1.14, 0.13), BEAM, q)
+		tower.box(q * Vector3(0, 5.09, 3.26), Vector3(1.81, 0.11, 0.12), WOOD, q)
+		if i % 3 == 0:
+			_window(tower, q * Vector3(0, 6.42, 2.25), q)
+	for ring in [[2.56, 2.8], [4.08, 3.63], [7.71, 2.39], [9.58, 2.61]]:
+		tower.taper(Vector3.UP * ring[0], ring[1], ring[1], 0.23, OAK, 12)
+	tower.taper(Vector3.UP * 9.78, 3.14, 1.28, 2.85, ROOFS[0], 12)
+	tower.taper(Vector3.UP * 12.63, 1.36, 0.2, 1.2, ROOFS[0], 12)
+	tower.finial(Vector3.UP * 13.77, 0.23)
+	tower.box(Vector3(0, 1.28, 2.81), Vector3(1.57, 2.55, 0.26), OAK)
+	tower.box(Vector3(0, 1.18, 2.95), Vector3(1.24, 2.35, 0.11), WOOD)
+	tower.box(Vector3(0, 8.67, 2.89), Vector3(0.48, 0.48, 2.21), OAK)
 	tower.place(_root, "Windmill", p)
-	Geo.solid(_root, p + Vector3.UP * 4, Vector3(4.66, 9, 4.66), "Mill")
-	var sails := Geo.new()
+	Craft.column(_root, p - Vector3.UP, 2.76, 11, "Mill")
+	var sails := Craft.new()
 	for i in 4:
 		var angle := Basis(Vector3.BACK, PI / 2 * i)
-		sails.box(angle * Vector3(0, 3, 0), Vector3(0.18, 6.2, 0.2), BEAM, angle)
-		sails.box(angle * Vector3(0.67, 3.95, 0), Vector3(1.22, 4.3, 0.08), Color("fff0c1"), angle)
-		for j in 6:
-			sails.box(angle * Vector3(0.62, 1.8 + j * 0.86, 0.05), Vector3(1.39, 0.08, 0.09), WOOD, angle)
-	sails.box(Vector3.ZERO, Vector3(0.68, 0.68, 0.62), OAK)
-	return sails.place(_root, "Sails", p + Vector3(0, 7.52, 3.34))
+		sails.box(angle * Vector3(0, 3.67, 0), Vector3(0.2, 7.39, 0.22), BEAM, angle)
+		sails.box(angle * Vector3(1.25, 4.82, 0), Vector3(0.12, 4.92, 0.13), WOOD, angle)
+		for j in 9:
+			var y := 2.37 + j * 0.6
+			sails.box(angle * Vector3(0.67, y, 0.103), Vector3(1.52, 0.058, 0.076), WOOD, angle)
+			if j < 8:
+				sails.box(angle * Vector3(0.61, y + 0.31, 0), Vector3(1.18, 0.588, 0.052),
+						Color("e7d2ab").darkened(0.032 * (j % 2)), angle)
+		sails.beam(angle * Vector3(0, 1.06, 0), angle * Vector3(1.3, 2.36, 0), 0.104, OAK)
+	sails.box(Vector3.ZERO, Vector3(0.68, 0.68, 0.63), OAK)
+	sails.box(Vector3.BACK * 0.35, Vector3(0.4, 0.4, 0.17), Craft.BRASS, Basis(Vector3.BACK, PI / 4))
+	return sails.place(_root, "Sails", p + Vector3(0, 8.67, 3.98))
 
 
 func sign_at(p: Vector3) -> void:

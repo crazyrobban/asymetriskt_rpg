@@ -4,7 +4,7 @@ Robert, Paul and Linus are building a 3D medieval co-op RPG in Godot. Each playe
 
 ## Run the prototype
 
-Open `project.godot` in Godot 4.8 and press **F5**. Choose **North Road** for six connected zones, **Explore Valley** for a single valley, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
+Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-road) for eight connected areas, **Explore Valley** for a single valley, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
 
 | Input | Action |
 | --- | --- |
@@ -19,6 +19,8 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **North Road** for si
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character when unlocked |
+| M | Hold to see the [North Road map](docs/screenshots/north-road-map.jpg) |
+| R | Generate a new layout in North Road or Explore Valley |
 | **F** | Draw or sheathe the equipped weapon |
 | **Q** | Sweep the legs with a drawn weapon |
 | Left mouse button | [Attack](#directional-attacks) with the drawn weapon or punch with empty hands |
@@ -62,33 +64,41 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 - In maximized and fullscreen modes, resolution scales the 3D world while the interface stays sharp at desktop resolution.
 - **Shadows** can be disabled. **Low** uses one shadow map over a shorter range. **High** restores four cascades and each scene’s full shadow distance.
 - **Gore** defaults to on. Turn it off to hide blood droplets on your screen. Bleed damage and the status timer remain the same for everyone.
-- **Grass effect** adds wind-blown grass to Explore Valley. Switch it off to reduce rendering work. Crops, flowers and swaying trees stay visible.
+- **Grass effect** adds wind-blown grass to North Road and Explore Valley. Switch it off to reduce rendering work. Crops, flowers and swaying trees stay visible.
 - **Sound effects** controls footsteps and combat sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
 
 Footstep sounds play when each foot lands. Sprint for faster, louder steps or sneak for quieter ones. In **Explore Valley**, walk from grass onto a dirt road and cross a wooden bridge. Wade through the river beside it to hear splashes until you reach dry ground. The test and combat floors sound like stone. In co-op, footsteps come from each player’s position and fade out over 20 metres.
 
 ### North Road
 
-Choose **North Road** from the main menu for a solo journey through six connected zones. The route extends 4.8 km from south to north. Each zone spans 500 × 800 metres. Follow the road north past the red banners. The first line of the HUD shows your current zone. Names, order and safety stay fixed while the seed changes road bends, terrain, vegetation and landmark positions.
+[Watch the 36-second journey](docs/screenshots/north-road.mp4) · [See the route map](docs/screenshots/north-road-map.jpg) · [Look over Highhaven](docs/screenshots/north-road-highhaven.jpg)
 
-| Zone | What to look for |
-| --- | --- |
-| 01 · [Goldfields](docs/screenshots/north-road-goldfields.jpg) | Fenced wheat fields and hay bales |
-| 02 · [Alder Downs](docs/screenshots/north-road-barn.jpg) | Red barns, pasture and a wagon beside the road |
-| 03 · [Reedford](docs/screenshots/north-road-river.jpg) | Two [campsites](docs/screenshots/north-road-camp.jpg) and a timber bridge over the river |
-| 04 · [Highhaven](docs/screenshots/north-road-market.jpg) | A safe village with a windmill, cottages and two market stalls |
-| 05 · [Thornwood](docs/screenshots/north-road-thornwood.jpg) | A [timber shelter](docs/screenshots/north-road-shelter.jpg), dense woods, a [river crossing](docs/screenshots/north-road-woodland-bridge.jpg) and a wildflower clearing |
-| 06 · [Frostgate Pass](docs/screenshots/north-road-frostgate.jpg) | Flagged cairns mark the [climb](docs/screenshots/north-road-climb.jpg) to two stone towers at the snowy summit |
+Choose **North Road** for solo exploration. At the [first fork](docs/screenshots/north-road-fork.jpg), continue north through Alder Downs or turn west into Briar Glen. Both routes reach Reedford. From there you can enter Highhaven through its [south gate](docs/screenshots/north-road-gatehouse.jpg) or take Ember Ridge to the [east gate](docs/screenshots/north-road-east-gate.jpg). Stay on the ridge to bypass the sanctuary and reach Thornwood directly.
 
-All six zones stay loaded. Cross the passes in either direction without losing dropped gear. **R** starts a fresh route and returns drops to your travel kit. Your saved inventory stays unchanged. Danger labels describe the intended difficulty. Camps have no enemies yet and the market traders are placeholders.
+Read the signs from any approach. At the [junction inside the east gate](docs/screenshots/north-road-east-fork.jpg), turn left for the market or right for Thornwood. Arrows turn with the camera. Hold **M** for a north-up map of your position, heading, forks, passes and the market. The map stretches east–west distances for readability.
 
-To replay the pictured route, run the following command. Use `--zone=1` through `--zone=6` to pick an entrance. Start in Thornwood with `--zone=5` or Frostgate Pass with `--zone=6`. Omit `--seed=681` to randomize the layout.
+| Area | Direct connections | Landmarks |
+| --- | --- | --- |
+| 01 · [Goldfields](docs/screenshots/north-road-goldfields.jpg) | Alder Downs, Briar Glen | Wheat, barley and flax fields |
+| 02 · [Alder Downs](docs/screenshots/north-road-barn.jpg) | Goldfields, Reedford, Briar Glen | Red barns, pastures and a covered wagon |
+| 03 · [Reedford](docs/screenshots/north-road-river.jpg) | Alder Downs, Highhaven, Briar Glen, Ember Ridge | Two [campsites](docs/screenshots/north-road-camp.jpg), a stone aqueduct and a timber bridge |
+| 04 · [Highhaven](docs/screenshots/north-road-market.jpg) | Reedford, Thornwood, Ember Ridge | Safe sanctuary with a market square, belfry, fountain, windmill and [apple orchard](docs/screenshots/north-road-orchard.jpg) |
+| 05 · [Thornwood](docs/screenshots/north-road-thornwood.jpg) | Highhaven, Frostgate Pass, Ember Ridge | A [timber shelter](docs/screenshots/north-road-shelter.jpg), [river crossing](docs/screenshots/north-road-woodland-bridge.jpg) and wildflower clearing |
+| 06 · [Frostgate Pass](docs/screenshots/north-road-frostgate.jpg) | Thornwood | Flagged cairns mark the [climb](docs/screenshots/north-road-climb.jpg) to the snowy summit |
+| 07 · [Briar Glen](docs/screenshots/north-road-briar-glen.jpg) | Goldfields, Alder Downs, Reedford | Flowering trees, a cider press, beehives and standing stones |
+| 08 · [Ember Ridge](docs/screenshots/north-road-ember-ridge.jpg) | Reedford, Highhaven, Thornwood | Beacon fires, quarry cranes and watchtowers |
+
+The world spans 4.8 km from south to north. All eight areas stay loaded, so you can retrace your steps and recover dropped gear. **R** generates a new layout and returns drops to your travel kit. Your saved inventory stays unchanged.
+
+Danger labels indicate planned difficulty. Camps have no enemies yet. The [Outfitter](docs/screenshots/north-road-outfitter.jpg) and [Provisions](docs/screenshots/north-road-provisions.jpg) merchants greet you at their counters. Trading is planned for RPG-94.
+
+To replay the pictured route, choose an area number with `--zone=1` through `--zone=8`. Start at `--zone=7` or `--zone=8` to try a three-way junction immediately. Omit `--seed=681` to randomize the terrain, bends, building plots, harvests and daylight.
 
 ```sh
 godot --path . levels/world/north_road/north_road.tscn -- --seed=681 --zone=1
 ```
 
-To edit the route, change [the zone profiles](levels/world/north_road/biomes.gd). Each zone sets its terrain, trees, fields and five ordered sites. A `river` site creates a channel and bridge. A `market` site adds cottages, a windmill and vendor stalls. Fields and bridges use the same low elevation, so place them on `LOWLAND` or `WOODS` terrain. Set the zone type to `Sanctuary` to mark it safe.
+Edit [the area profiles](levels/world/north_road/biomes.gd) to tune the six 500 × 800 m terrain sections and two side valleys. Each section has five sites. Keep fields and rivers on `LOWLAND` or `WOODS` terrain. Place side exits between sites, away from bridge landings. Use `Route.area_at(x, z)` to distinguish a side valley from the main road at the same latitude.
 
 ### Explore Valley
 
@@ -273,6 +283,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all six zones and both bridges in both directions while tracking camps, vendors and dropped gear |
+| `godot --headless --path . --fixed-fps 60 --script tests/byways.gd` | Check 64 seeds, four generated layouts, 24 junction approaches, map controls, scenery access, all 11 passes and Highhaven’s safe boundary. Travel both side roads and their connecting paths in both directions |
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify footsteps on grass, dirt, bridge decks and in rivers |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 240 --script tests/crowd.gd` | Lethal strike in a group, single-hit swings, health bar fallback and retargeting between physics ticks |
