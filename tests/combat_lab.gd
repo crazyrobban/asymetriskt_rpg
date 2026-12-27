@@ -151,7 +151,7 @@ func check_styles(lab) -> void:
 	var panel = lab.hud
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
-	check(panel.style == Style.ROTATIONAL and lab._offset.style == Style.ROTATIONAL, "Rotational default")
+	check(panel.style == Style.ROTATIONAL and lab._offset.style == Style.ROTATIONAL, "Rotational comparison")
 	lab.playing = true
 	while lab.tick < 52:
 		await physics_frame
@@ -205,6 +205,54 @@ func check_styles(lab) -> void:
 	panel.reset()
 
 
+func check_body_study(lab) -> void:
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var hips: Node3D = human.get_node("Hips")
+	var guard := bone_position(rig, "RightHand")
+	var foot := bone_position(rig, "LeftFoot")
+	var plant := Vector3.ZERO
+	var brace := Vector2.ZERO
+	check(lab.hud.style == Style.BODY and not human.weapon.visible and not lab.target.visible,
+			"Body study should start without axe or target")
+	while lab.tick < 70:
+		await physics_frame
+		var lead := bone_position(rig, "LeftFoot")
+		if lab.tick == 52:
+			check(lead.y > foot.y + 0.1, "Missing front leg lift")
+		if lab.tick == 60:
+			var chest: float = (hips.basis * lab.model.torso.basis).get_euler().y
+			check(hips.rotation.y > 0.15 and chest < -0.5, "Hips must open before chest")
+			check(bone_position(rig, "RightHand").y > 1.55, "Hands dropped before plant")
+		if lab.tick >= 63:
+			var bend := Vector2(elbow_bend(rig, "Right"), elbow_bend(rig, "Left"))
+			if lab.tick == 63:
+				plant = lead
+				brace = bend
+				check(absf(plant.y - foot.y) < 0.003 and plant.z < foot.z - 0.12, "Missing step")
+			check(lead.distance_to(plant) < 0.003, "Lead foot slid during body study")
+			check(bend.distance_to(brace) < 12, "Arms extended during body turn")
+	lab.playing = false
+	var hand := bone_position(rig, "RightHand")
+	check(hand.y < 1.10 and bone_position(rig, "RightArm").z < -0.5, "Missing shoulder drive")
+	check(lab.contact_tick == -1 and lab._points.is_empty(), "Unexpected contact or trail")
+	lab.hud.select_style(Style.ROTATIONAL)
+	await physics_frame
+	check(lab.tick == 70 and human.weapon.visible and lab.target.visible and lab.contact_tick == 65,
+			"Armed comparison lost contact or frame")
+	lab.hud.select_style(Style.BODY)
+	await physics_frame
+	check(lab.tick == 70 and hand.distance_to(bone_position(rig, "RightHand")) < 0.003,
+			"Body comparison lost pose")
+	check(lab.target.health == 100 and lab.contact_tick == -1 and not human.weapon.visible,
+			"Armed preview leaked into body study")
+	lab.playing = true
+	while lab.playing:
+		await physics_frame
+	check(lab.tick == 108 and guard.distance_to(bone_position(rig, "RightHand")) < 0.015,
+			"Body study did not return to guard")
+
+
 func run() -> void:
 	check_profile([40, 800, 40, 800, 40, 800])
 	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
@@ -214,6 +262,9 @@ func run() -> void:
 	panel.save_path = saves.get_current_dir().path_join("preview.cfg")
 	panel.loop.button_pressed = false
 	check(panel.offset_swing.button_pressed and lab.attack.timing.total_ms == 1600, "Offset lab default")
+	await check_body_study(lab)
+	panel.select_style(Style.ROTATIONAL)
+	lab.restart()
 	var offset_clip = lab.model.overhead.clip
 	panel.offset_swing.button_pressed = false
 	check(lab.model.overhead.clip != offset_clip and lab.attack.timing.total_ms == 1600, "Compare at equal timing")
@@ -345,6 +396,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: all three overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: body study, three armed overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

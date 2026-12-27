@@ -36,6 +36,24 @@ def key(obj, frame, location, basis=None):
         obj.keyframe_insert('rotation_quaternion', frame=frame)
 
 
+def export(path):
+    scene.frame_set(0)
+    bpy.ops.export_scene.gltf(
+        filepath=str(ROOT / path), export_format='GLB', export_animation_mode='SCENE',
+        export_frame_range=True, export_anim_scene_split_object=False,
+        export_force_sampling=True, export_optimize_animation_size=False,
+    )
+
+
+if '--body' in sys.argv:
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).parent))
+    from body_study import animate
+    animate(control, key)
+    export('tools/combat_lab/body_study.glb')
+    sys.exit(0)
+
+
 body = control('Body')
 foot = control('LeadFoot')
 haft = control('Haft')
@@ -143,9 +161,4 @@ for f, point, tilt, side in swing + finish + [
         x = y.cross(Vector((0, 0, -1)).cross(y)).normalized()
     key(haft, f, point, Matrix((x, y, x.cross(y))).transposed())
 
-scene.frame_set(0)
-bpy.ops.export_scene.gltf(
-    filepath=str(ROOT / ('tools/combat_lab/offset.glb' if OFFSET else 'player/greataxe_overhead.glb')),
-    export_format='GLB', export_animation_mode='SCENE', export_frame_range=True,
-    export_anim_scene_split_object=False, export_force_sampling=True, export_optimize_animation_size=False,
-)
+export('tools/combat_lab/offset.glb' if OFFSET else 'player/greataxe_overhead.glb')

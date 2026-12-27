@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://enemies/raider.tscn" id="2"]
 [ext_resource type="Script" path="res://tools/combat_lab/panel.gd" id="3"]
 
+[ext_resource type="Script" path="res://tools/combat_lab/actor.gd" id="4"]
+
 [sub_resource type="Environment" id="Studio"]
 background_mode = 1
 background_color = Color(0.06, 0.09, 0.12, 1)
@@ -48,6 +50,7 @@ mesh = SubResource("Floor")
 position = Vector3(0, -0.1, -0.8)
 
 [node name="Actor" type="CharacterBody3D" parent="."]
+script = ExtResource("4")
 
 [node name="Target" parent="." instance=ExtResource("2")]
 position = Vector3(0, 0, -1.5)

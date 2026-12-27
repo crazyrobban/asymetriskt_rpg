@@ -1,13 +1,14 @@
 extends Node3D
 ## F6 preview. Run the same rig and weapon sweep as Player, on a private 60 Hz clock.
 const LoadedSwing := preload("res://tools/combat_lab/loaded_swing.gd")
+const Actor := preload("res://tools/combat_lab/actor.gd")
 const Model := preload("res://player/class_model.gd")
 const Melee := preload("res://player/melee.gd")
 const G := Melee.Gear.ITEMS
 const STEP := 1.0 / 60.0
 const TIP := Vector3.UP * 1.216
 
-@onready var actor: CharacterBody3D = $Actor
+@onready var actor: Actor = $Actor
 @onready var attack := Melee.new("Warrior", actor)
 @onready var target = $Target
 @onready var hud = $HUD
@@ -21,7 +22,8 @@ var contact_tick := -1
 var _hold := 0.0
 var _credit := 0.0
 var _step_requested := false
-var _yaw := -0.42
+var _body_only := false
+var _yaw := -2.38
 var _pitch := 0.23
 var _zoom := 8.6
 var _trail := ImmediateMesh.new()
@@ -32,7 +34,8 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe planted strike"
+	get_window().title = "Combat Lab | Greataxe body study"
+	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
 	target.set_physics_process(false)
@@ -65,11 +68,16 @@ func restart() -> void:
 	model.overhead = _offset if hud.offset_swing.button_pressed else _standard
 	attack.start(G.Greataxe, hud.move, false, hud.times())
 	_offset.style = hud.style
+	_body_only = model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD and hud.style == LoadedSwing.Style.BODY
+	model.human.weapon.visible = not _body_only
+	target.visible = not _body_only
+	hud.set_study(_body_only)
 	_offset.configure(attack.timing, hud.hold_ms())
 	model.animate_motion(0, 0, false, false, 0.0, false, hud.move)
 	_points.clear()
 	_trail.clear_surfaces()
-	_points.append(model.human.weapon.global_transform * TIP)
+	if not _body_only:
+		_points.append(model.human.weapon.global_transform * TIP)
 	_camera_pose(0.0)
 	_update_readout()
 
@@ -81,7 +89,7 @@ func _compare_style() -> void:
 	for i in frame:
 		_hold = 0.0
 		_advance(false)
-	if frame:
+	if frame and not _body_only:
 		_draw_trail()
 
 
@@ -134,9 +142,14 @@ func _advance(draw_trail := true) -> void:
 	attack.advance(delta)
 	var pose := attack.pose_progress(true)
 	actor.position.z = -hud.travel.value * smoothstep(0.16, 0.42, pose)
-	model.animate_motion(0, STEP, false, false, pose, false, hud.move)
+	# Stay in the study's resting pose through the final guard frames.
+	var sample := minf(pose, Melee.Blade.READY - 0.0001) if _body_only else pose
+	model.animate_motion(0, STEP, false, false, sample, false, hud.move)
 	if model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD:
 		_offset.roll_rear_foot(model.human.skeleton, pose)
+	if _body_only:
+		_camera_pose(0.0)
+		return
 	var current := model.human.weapon.global_transform
 	if _blade_forward():
 		attack.strike_with_weapon(actor, previous, current, STEP)
@@ -162,16 +175,25 @@ func _blade_forward() -> bool:
 			or attack.phase_progress() >= 0.34
 
 
-func _contact(move: int, token: int, velocity: Vector3, weapon: int, head: bool) -> void:
+func _contact(move: int, token: int, velocity: Vector3, weapon: int, head: bool,
+		point: Vector3, axis: Vector3) -> void:
 	contact_tick = tick
 	_hold = hud.hitstop.value / 1000.0
 	_direction = Vector3(velocity.x, 0, minf(-1.0, velocity.z)).normalized()
-	target.apply_hit(move, token, velocity, weapon, head)
+	target.apply_hit(move, token, velocity, weapon, head, point, axis)
 
 
 func _update_readout() -> void:
 	var result := "No contact yet"
-	if contact_tick >= 0:
+	if _body_only:
+		var hips: Node3D = model.human.get_node("Hips")
+		var rig: Skeleton3D = model.human.skeleton
+		var foot := rig.find_bone("LeftFoot")
+		var height := rig.to_global(rig.get_bone_global_pose(foot).origin).y
+		height -= rig.get_bone_global_rest(foot).origin.y * model.human.scale.y
+		hud.show_motion(hips.rotation.y, (hips.basis * model.torso.basis).get_euler().y, height)
+		result = "Body only"
+	elif contact_tick >= 0:
 		result = "Hit at %d ms" % roundi(contact_tick * STEP * 1000)
 	elif attack.progress >= 1.0:
 		result = "Miss"
@@ -189,9 +211,10 @@ func _update_readout() -> void:
 
 
 func _camera_pose(impulse: float) -> void:
-	var centre := Vector3(0, 1.31, -0.8)
-	camera.position = centre + Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch)) * _zoom
-	camera.h_offset = -0.176 * _zoom
+	var centre := Vector3(0, 1.0, -0.05) if _body_only else Vector3(0, 1.31, -0.8)
+	var distance := _zoom * 0.635 if _body_only else _zoom
+	camera.position = centre + Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch)) * distance
+	camera.h_offset = -0.176 * distance
 	camera.look_at(centre)
 	camera.v_offset = impulse
 
@@ -213,6 +236,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_1: hud.select_style(LoadedSwing.Style.COMPACT)
 			KEY_2: hud.select_style(LoadedSwing.Style.EXTENDED)
 			KEY_3: hud.select_style(LoadedSwing.Style.ROTATIONAL)
+			KEY_4: hud.select_style(LoadedSwing.Style.BODY)
 			KEY_A, KEY_D, KEY_W, KEY_S:
 				hud.select_move([KEY_A, KEY_D, KEY_W, KEY_S].find(event.keycode))
 				playing = true

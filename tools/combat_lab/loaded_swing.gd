@@ -27,7 +27,8 @@ const BRACED_CUT := [
 	[0.5122, Vector3(-0.6933, 1.4015, -0.1965), Vector3(0.0086, -0.6267, -0.0135), Vector3(-0.028, 0.0247, -0.0504)],
 ]
 
-enum Style { COMPACT, EXTENDED, ROTATIONAL }
+enum Style { COMPACT, EXTENDED, ROTATIONAL, BODY }
+var _study := preload("res://tools/combat_lab/body_study.gd").new()
 var style := Style.EXTENDED
 var start_ms := 0.0
 var duration_ms := 0
@@ -78,6 +79,8 @@ func _ramp(x: float, width: float) -> float:
 
 
 func apply(model, pose: float) -> Vector3:
+	if style == Style.BODY:
+		return _study.apply(model, pose, pull)
 	var step := super.apply(model, pose)
 	if duration_ms and pose < 0.35:
 		step = _backswing(model, pose, step)
@@ -253,7 +256,7 @@ func roll_rear_foot(rig: Skeleton3D, pose: float) -> void:
 	var hips := rig.get_bone_global_pose(rig.get_bone_parent(thigh)).basis
 	var ankle := rig.get_bone_global_pose(foot)
 	var ball := rig.get_bone_rest(toes).origin
-	var pitch := (0.39 if style == Style.ROTATIONAL else 0.31) * roll
+	var pitch := (0.39 if style in [Style.ROTATIONAL, Style.BODY] else 0.31) * roll
 	var raised := ankle.basis * Basis(Vector3.RIGHT, -pitch)
 	var target := ankle * ball - raised * ball - rig.get_bone_global_pose(thigh).origin
 	var leg := Footwork.solve(target, ankle.basis.get_euler().y, rig.get_bone_rest(shin).origin.length(),

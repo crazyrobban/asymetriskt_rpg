@@ -27,7 +27,11 @@ var trace: CheckBox
 var loop: CheckBox
 var offset_swing: CheckBox
 var bottom_hold: HSlider
-var style := Style.ROTATIONAL
+var style := Style.BODY
+var _impact: VBoxContainer
+var _study: VBoxContainer
+var _angles: Label
+var _step_height: Label
 var _styles: Array[Button] = []
 var _timings: Array[HSlider] = []
 var _buttons: Array[Button] = []
@@ -55,7 +59,7 @@ func _ready() -> void:
 	for index in Style.values():
 		var title_text := "%d %s" % [index + 1, Style.keys()[index].capitalize()]
 		var button := _button(styles, title_text, select_style.bind(index))
-		button.add_theme_font_size_override("font_size", 14)
+		button.add_theme_font_size_override("font_size", 12)
 		button.toggle_mode = true
 		button.button_group = group
 		_styles.append(button)
@@ -72,10 +76,19 @@ func _ready() -> void:
 	travel = _slider(side, "Forward step", 0, 0.6, 0.01, 0)
 	distance.value_changed.connect(restart.emit.unbind(1))
 	travel.value_changed.connect(restart.emit.unbind(1))
-	_heading(side, "IMPACT PREVIEW")
-	hitstop = _slider(side, "Hitstop  /  ms", 0, 200, 5, 15)
-	kick = _slider(side, "Camera  /  cm", 0, 10, 0.5, 3)
-	stagger = _slider(side, "Stagger  /  m", 0, 0.6, 0.01, 0.22)
+	_impact = VBoxContainer.new()
+	_impact.add_theme_constant_override("separation", 1)
+	side.add_child(_impact)
+	_heading(_impact, "IMPACT PREVIEW")
+	hitstop = _slider(_impact, "Hitstop  /  ms", 0, 200, 5, 15)
+	kick = _slider(_impact, "Camera  /  cm", 0, 10, 0.5, 3)
+	stagger = _slider(_impact, "Stagger  /  m", 0, 0.6, 0.01, 0.22)
+	_study = VBoxContainer.new()
+	side.add_child(_study)
+	_heading(_study, "BODY ONLY    ·    NO CONTACT")
+	_angles = _label(_study, "", 15, MINT)
+	_step_height = _label(_study, "", 15)
+	_label(_study, "3   Compare with the greataxe", 14, MUTED)
 	_heading(side, "PLAYBACK")
 	speed = _slider(side, "Speed", 0.1, 2.0, 0.05, 1.0, "×")
 	var options := _row(side)
@@ -118,6 +131,18 @@ func _ready() -> void:
 	_button(controls, "Restart    R", restart.emit)
 	_button(controls, "Step    →", step.emit)
 	_label(controls, "     RMB orbit   ·   Wheel zoom", 14, MUTED)
+
+
+func set_study(active: bool) -> void:
+	_study.visible = active
+	_impact.visible = not active
+	distance.get_parent().visible = not active
+	trace.visible = not active
+
+
+func show_motion(hip: float, chest: float, foot_height: float) -> void:
+	_angles.text = "Hips  %+.0f°       Chest  %+.0f°" % [rad_to_deg(hip), rad_to_deg(chest)]
+	_step_height.text = "Front foot    %d cm up" % roundi(100 * foot_height) if foot_height > 0.005 else "Front foot    Planted"
 
 
 func hold_ms() -> int:
