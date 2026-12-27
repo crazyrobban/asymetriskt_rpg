@@ -5,6 +5,8 @@ extends "res://tools/armor/pattern.gd"
 
 const Forms := preload("res://tools/armor/forms.gd")
 var _arm: Tailor
+var _width: float
+var _opening: float
 
 
 @abstract func cut(forms: Forms) -> void
@@ -48,6 +50,30 @@ func _dome(p: Vector3) -> PackedVector3Array:
 		for k in range(1, data.size()):
 			data[k] = data[k].lerp(lower[k], outer)
 	return data
+
+
+func turn_sleeve(width: float, opening: float) -> void:
+	_width = width
+	_opening = opening
+	use(chart, _shoulder_wrap)
+
+
+# Turn the embroidered edge of the shoulder wrap onto the sleeve.
+# Following the deltoid here keeps the gold border in front of the
+# lining, including on the inside of a raised arm.
+func _shoulder_wrap(p: Vector3) -> PackedVector3Array:
+	var surface := _dome(p)
+	var t := (p.x - chart.width * 0.25) / _width
+	var rise := p.y + 298.0 - _opening * t * t
+	var edge := 1.0 - smoothstep(32.0, 96.0, rise)
+	if edge > 0.0:
+		var x := (PI * 0.5 + 1.36 * t) * _arm.radius
+		var sleeve := _arm.at(Vector3(x, 1335.0 + 21.0 * t * t + rise, p.z + 8.0))
+		var torso := _arm.weights.w
+		chart.weights = chart.weights.lerp(Vector4(torso, 1.0 - torso, 0.0, 0.0), edge)
+		for i in surface.size():
+			surface[i] = surface[i].lerp(sleeve[i], edge)
+	return surface
 
 
 func _collar(p: Vector3) -> PackedVector3Array:

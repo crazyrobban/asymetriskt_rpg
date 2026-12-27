@@ -52,6 +52,11 @@ func run() -> void:
 		if robe:
 			# The split skirts change from thigh to pelvis weights here.
 			probes.append_array([
+				# The inner troughs of the pleats sit over the quadriceps.
+				["Robes", "Pants", Vector3(128, 731, -9), Vector3.FORWARD, 4, 69],
+				["Robes", "Pants", Vector3(128, 761, -9), Vector3.FORWARD, 4, 66],
+				["Robes", "Pants", Vector3(-139, 761, -9), Vector3.FORWARD, 4, 67],
+				["Robes", "Pants", Vector3(-139, 798, -9), Vector3.FORWARD, 4, 67],
 				["Robes", "Pants", Vector3(104, 835, -9), Vector3.RIGHT, 8, 41],
 				["Robes", "Pants", Vector3(87, 875, -9), Vector3.BACK, 16, 47],
 				["Robes", "Pants", Vector3(105, 912, -9), Vector3.FORWARD, 7, 52],

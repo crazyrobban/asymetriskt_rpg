@@ -21,21 +21,22 @@ func cut(forms: Forms) -> void:
 	girdle(HIDE | SEWN, 36.0, EDGE, 49.0)
 	for s in [-1, 1]:
 		use(forms.sleeve(s, true))
-		band(1304, 192, 8, MAIL, 36, 12, 9)
-		band(1215, 27, 11, WOOL | TOOLED, 36, 3, 9)
-		band(1244, 16, 11, BARK | SEWN, 36, 2, 6)
+		band(1315, 214, 9, MAIL, 36, 15, 9)
+		band(1215, 27, 14, WOOL | TOOLED, 36, 3, 9)
+		band(1242, 22, 14, BARK | SEWN, 36, 3, 8)
 		pauldrons(forms, s)
+		turn_sleeve(191, 52)
 		var mid := chart.width * 0.25
 		panel(Vector2(400, 174), 32, 15, MAIL, func(u: float, v: float) -> Vector3:
 			var t := u * 2.0 - 1
 			var x := mid + t * (191.0 - 41.0 * v)
-			var y := lerpf(-298 + 69 * t * t, -89 - 32 * t * t, v)
-			return Vector3(x, y, 14 - 5 * v)
+			var y := lerpf(-298 + 52 * t * t, -89 - 32 * t * t, v)
+			return Vector3(x, y, 17 - 7 * v)
 		, 9)
-		panel(Vector2(382, 18), 30, 3, IRON | TOOLED, func(u: float, v: float) -> Vector3:
+		panel(Vector2(382, 18), 32, 3, IRON | TOOLED, func(u: float, v: float) -> Vector3:
 			var t := u * 2.0 - 1.0
-			return Vector3(mid + t * 191.0, -298.0 + 69.0 * t * t + 18.0 * v, 17.0)
-		, 7)
+			return Vector3(mid + t * 191.0, -298.0 + 52.0 * t * t + 18.0 * v, 22.0)
+		, 10)
 		# Soft shoulder bindings and a pair of steel brooches.
 		patch(Vector3(mid, -126, 16), Vector2(344, 55), HIDE | SEWN, 23, 12, 30)
 		for j in [-1, 1]:

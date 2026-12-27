@@ -80,6 +80,7 @@ func _sash() -> void:
 
 
 func _mantlet() -> void:
+	turn_sleeve(206, 53)
 	var mid := chart.width * 0.25
 	for j in 2:
 		var color := WOOL | TOOLED if j == 0 else FOLD | ETCHED
@@ -131,7 +132,7 @@ func _sleeve(forms: Forms, s: int) -> void:
 			prefix + "Hand", "Torso"], s), _bell)
 	chart.width = _forearm.width
 	# A gathered inner cuff where the undersleeve meets the hand.
-	band(913, 52, 4, FOLD | ETCHED, 36, 5, 6)
+	band(913, 52, 9, FOLD | ETCHED, 36, 5, 9)
 	# Wider over the back of the hand. Clear an equipped bracer inside.
 	panel(Vector2(chart.width, 228), 44, 21, WOOL, func(u: float, v: float) -> Vector3:
 		var x := (u - 0.5) * chart.width
@@ -144,7 +145,12 @@ func _sleeve(forms: Forms, s: int) -> void:
 		var t := 0.5 - 0.5 * cos(x / _forearm.radius)
 		return Vector3(x, 950.0 - 72.0 * t + 74.0 * v, 48.0 + 15.0 * t - 6.0 * v + 4.0 * sin(u * TAU * 7.0))
 	, 14, true)
-	band(1131, 30, 35, FOLD | TOOLED, 40, 4, 15)
+	# Gather the bell into the fitted undersleeve below the elbow.
+	panel(Vector2(chart.width, 51), 44, 5, FOLD, func(u: float, v: float) -> Vector3:
+		var x := (u - 0.5) * chart.width
+		return Vector3(x, 1130.0 + 43.0 * v, 2.0 + 31.0 * (1.0 - v * v))
+	, 4, true)
+	band(1131, 30, 35, FOLD | TOOLED, 44, 4, 15)
 
 
 # Take one waist-to-thigh profile per physique rather than wrapping
@@ -173,7 +179,11 @@ func _drape(p: Vector3) -> PackedVector3Array:
 	var ripple := (sin(17.0 * a + t * 0.94) + 0.36 * cos(29.0 * a - 3.0 * t)) * (6.0 + 9.0 * t)
 	# Extra ease over the seat is taken up when the player crouches.
 	var seat := smoothstep(808.0, 877.0, p.y) * maxf(0.0, -c)
-	var edge := p.z + ripple + 11.0 * seat
+	# Carry the folds over the front of the thighs. Fade the allowance
+	# out in both directions so the belt and free hem keep their cut.
+	var rise_over_leg := smoothstep(555, 725, p.y) * (1.0 - smoothstep(803, 942, p.y))
+	var thigh_front := smoothstep(0.08, 0.52, sin(a)) * smoothstep(0.24, 0.69, c)
+	var edge := p.z + ripple + 11.0 * seat + 18.5 * rise_over_leg * thigh_front
 	var x := s * (200.0 + 74.0 * t + edge)
 	var z := -5.0 + 40.0 * t - c * (145.0 + 46.0 * t + edge)
 	var base := Vector3(x, p.y, z)
