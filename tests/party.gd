@@ -364,6 +364,10 @@ func check_world() -> void:
 				or human.weapon.global_position.is_equal_approx(human.carrier.global_position) != stowed:
 			fail("Guest sword draw or sheathe did not replicate")
 			return
+		# A fast guest can start the next draw while another peer is still
+		# checking for silence. Keep the pose until every peer has sampled it.
+		if not await sync_pose("sword stowed" if stowed else "sword drawn"):
+			return
 	# Only the guest raises a shield. Both models must reach every peer.
 	for item in ["RoundShield", "Shield"]:
 		if local_id == attacker:
