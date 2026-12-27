@@ -5,6 +5,7 @@ signal toggle
 signal step
 
 const Style := preload("res://tools/combat_lab/loaded_swing.gd").Style
+const Underhand := preload("res://tools/combat_lab/underhand.gd")
 const Timing := preload("res://player/attack_timing.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 # The offset version adds a slow pull to the shared six-phase profile.
@@ -29,7 +30,8 @@ var front: CheckBox
 var loop: CheckBox
 var offset_swing: CheckBox
 var bottom_hold: HSlider
-var style := Style.END_GRIP
+var style := Style.COMBO
+var _join_ms := 0
 var _impact: VBoxContainer
 var _study: VBoxContainer
 var _angles: Label
@@ -61,11 +63,11 @@ func _ready() -> void:
 	styles.add_theme_constant_override("h_separation", 4)
 	var group := ButtonGroup.new()
 	for index in Style.values():
-		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Finisher", "6 Slash", "7 End grip"][index]
+		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Finisher", "6 Slash", "7 End grip", "8 Combo"][index]
 		var button := _button(styles, title_text, select_style.bind(index))
 		button.add_theme_font_size_override("font_size", 13)
 		button.custom_minimum_size.y = 24
-		button.tooltip_text = ["Compact", "Extended", "Rotational", "Body only", "Overhead finisher", "Braced diagonal slash", "Lower hand 8 cm from the butt"][index]
+		button.tooltip_text = ["Compact", "Extended", "Rotational", "Body only", "Overhead finisher", "Braced diagonal slash", "Lower hand 8 cm from the butt", "End grip into underhand"][index]
 		button.toggle_mode = true
 		button.button_group = group
 		_styles.append(button)
@@ -178,7 +180,7 @@ func _toggle_offset() -> void:
 
 # Keep the longer follow-through independent of the other overhead studies.
 func _profile() -> String:
-	if move == Blade.Move.OVERHEAD and offset_swing.button_pressed and style == Style.END_GRIP:
+	if move == Blade.Move.OVERHEAD and offset_swing.button_pressed and style in [Style.END_GRIP, Style.COMBO]:
 		return "END_GRIP"
 	return Blade.Move.keys()[move]
 
@@ -273,15 +275,27 @@ func display(playing: bool, tick: int, phase: String, result: String, progress: 
 	_bar.value = progress
 
 
+func show_combo(join_ms: int) -> void:
+	_join_ms = join_ms
+	_timings.back().editable = not join_ms
+	_timings.back().tooltip_text = "The underhand replaces solo recovery" if join_ms else ""
+	_bar.queue_redraw()
+
+
 func _mark_phases() -> void:
 	var durations := times()
 	durations[1] += hold_ms()
+	if _join_ms:
+		durations.pop_back()
+		durations[4] = _join_ms - durations[0] - durations[1] - durations[2] - durations[3]
+		durations.append_array(Underhand.TIMES)
 	var total: int = durations.reduce(func(a, b): return a + b)
 	var elapsed := 0
 	for i in durations.size() - 1:
 		elapsed += durations[i]
 		var x := _bar.size.x * elapsed / total
-		_bar.draw_line(Vector2(x, 0), Vector2(x, _bar.size.y), Color("101923"), 2.0)
+		var ink := GOLD if elapsed == _join_ms else Color("101923")
+		_bar.draw_line(Vector2(x, 0), Vector2(x, _bar.size.y), ink, 2.0)
 
 
 func _box(color: Color) -> StyleBoxFlat:

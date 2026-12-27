@@ -27,8 +27,10 @@ const BRACED_CUT := [
 	[0.5122, Vector3(-0.6933, 1.4015, -0.1965), Vector3(0.0086, -0.6267, -0.0135), Vector3(-0.028, 0.0247, -0.0504)],
 ]
 
-enum Style { COMPACT, EXTENDED, ROTATIONAL, BODY, AXE, SLASH, END_GRIP }
-var _slash := preload("res://tools/combat_lab/braced_slash.gd").new()
+enum Style { COMPACT, EXTENDED, ROTATIONAL, BODY, AXE, SLASH, END_GRIP, COMBO }
+const Underhand := preload("res://tools/combat_lab/underhand.gd")
+var _slash := Underhand.new()
+var rising := false
 var _study := preload("res://tools/combat_lab/body_study.gd").new()
 var style := Style.EXTENDED
 var start_ms := 0.0
@@ -38,23 +40,28 @@ var holding := false
 
 
 func configure(timing, extra_ms: int) -> void:
+	rising = false
 	duration_ms = extra_ms
 	pull = 0.0
 	holding = false
 	if not duration_ms:
 		return
-	# Invert the actual timing curve so edits to any slider keep the blade low.
+	start_ms = time_at(timing, LOW_POSE)
+	# The hips lead the low point, so frame zero must start before the pull.
+	pull = -start_ms / duration_ms
+
+
+static func time_at(timing, pose: float) -> float:
+	# Invert the timing curve when the user edits a phase slider.
 	var low := 0.0
 	var high := 1.0
 	for i in 20:
 		var mid := (low + high) * 0.5
-		if timing.pose_at(mid) < LOW_POSE:
+		if timing.pose_at(mid) < pose:
 			low = mid
 		else:
 			high = mid
-	start_ms = high * timing.total_ms
-	# The hips lead the low point, so frame zero must start before the pull.
-	pull = -start_ms / duration_ms
+	return high * timing.total_ms
 
 
 func swing_time_ms(elapsed: float) -> float:
@@ -80,8 +87,10 @@ func _ramp(x: float, width: float) -> float:
 
 
 func apply(model, pose: float) -> Vector3:
-	if style in [Style.SLASH, Style.END_GRIP]:
-		return _slash.apply(model, pose, pull, style == Style.END_GRIP)
+	if rising:
+		return _slash.rise(model, pose)
+	if style in [Style.SLASH, Style.END_GRIP, Style.COMBO]:
+		return _slash.apply(model, pose, pull, style != Style.SLASH)
 	if style in [Style.BODY, Style.AXE]:
 		return _study.apply(model, pose, pull, style == Style.AXE)
 	var step := super.apply(model, pose)
@@ -246,11 +255,24 @@ func _backswing(model, pose: float, step: Vector3) -> Vector3:
 	return step
 
 
-func roll_rear_foot(rig: Skeleton3D, pose: float) -> void:
+func roll_rear_foot(human, pose: float) -> void:
+	var rig: Skeleton3D = human.skeleton
 	# The stance solver planted both soles. Pivot the rear ankle around the
 	# ball of the foot without moving the toes or stretching the shin.
 	var roll := smoothstep(0.335, 0.47, pose) * (1.0 - smoothstep(LOW_LEFT, 0.72, pose))
-	if roll <= 0.0:
+	var stride := Vector3.ZERO
+	var swivel := 0.0
+	if rising:
+		var advance := smoothstep(0.015, 0.22, pose)
+		if pose >= 0.715:
+			return
+		var reset := smoothstep(0.60, 0.715, pose)
+		var planted := advance - reset
+		var lift := sin(PI * advance) + sin(PI * reset)
+		stride = Vector3(-0.06 * planted, 0.095 * lift, -0.26 * planted)
+		swivel = 0.48 * planted
+		roll = 1.0 - advance
+	if roll <= 0.0 and stride == Vector3.ZERO:
 		return
 	var toes := rig.find_bone("RightToes")
 	var foot := rig.get_bone_parent(toes)
@@ -259,10 +281,20 @@ func roll_rear_foot(rig: Skeleton3D, pose: float) -> void:
 	var hips := rig.get_bone_global_pose(rig.get_bone_parent(thigh)).basis
 	var ankle := rig.get_bone_global_pose(foot)
 	var ball := rig.get_bone_rest(toes).origin
-	var pitch := (0.39 if style in [Style.ROTATIONAL, Style.BODY, Style.AXE, Style.SLASH, Style.END_GRIP] else 0.31) * roll
-	var raised := ankle.basis * Basis(Vector3.RIGHT, -pitch)
-	var target := ankle * ball - raised * ball - rig.get_bone_global_pose(thigh).origin
-	var leg := Footwork.solve(target, ankle.basis.get_euler().y, rig.get_bone_rest(shin).origin.length(),
+	var pitch := (0.31 if style in [Style.COMPACT, Style.EXTENDED] else 0.39) * roll
+	var yaw := ankle.basis.get_euler().y + swivel
+	var sole := Basis(Vector3.UP, yaw) if rising else ankle.basis
+	var raised := sole * Basis(Vector3.RIGHT, -pitch)
+	var plant := ankle.origin
+	if rising:
+		# Use the planted lead foot's height even when the original rear
+		# ankle would be out of reach as the fighter drives forward.
+		var rest := rig.get_bone_global_rest(foot).origin
+		var stance := Footwork.stance_for(human.equipment)
+		plant = rest + Vector3(stance.x, 0, stance.y) - human.position / human.scale
+		plant.y = rig.get_bone_global_pose(rig.find_bone("LeftFoot")).origin.y
+	var target := plant + stride + sole * ball - raised * ball - rig.get_bone_global_pose(thigh).origin
+	var leg := Footwork.solve(target, yaw, rig.get_bone_rest(shin).origin.length(),
 			rig.get_bone_rest(foot).origin.length())
 	rig.set_bone_pose_rotation(thigh, hips.get_rotation_quaternion().inverse() * leg[0])
 	rig.set_bone_pose_rotation(shin, leg[1])

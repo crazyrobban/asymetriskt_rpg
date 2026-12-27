@@ -11,7 +11,7 @@ var saves := DirAccess.create_temp("combat_lab")
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(30).timeout.connect(func(): quit(1))
+	create_timer(45).timeout.connect(func(): quit(1))
 
 
 func check(ok: bool, label: String) -> void:
@@ -210,6 +210,89 @@ func study_pose(rig: Skeleton3D) -> Array[Transform3D]:
 	for bone in ["Hips", "Torso", "Head", "LeftFoot", "RightFoot"]:
 		bones.append(rig.global_transform * rig.get_bone_global_pose(rig.find_bone(bone)))
 	return bones
+
+
+func check_combo(lab) -> void:
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var panel = lab.hud
+	check(panel.style == Style.COMBO and lab._join_tick == 80, "Missing end-grip combo")
+	var lead := Vector3.ZERO
+	var rear := Vector3.ZERO
+	var plant := Vector3.ZERO
+	var low := Transform3D.IDENTITY
+	var high := Transform3D.IDENTITY
+	var edge := Vector3.ZERO
+	var plane := Plane()
+	var wrists := {}
+	var last := -1
+	while lab.playing:
+		await physics_frame
+		if lab.tick == last:
+			continue
+		last = lab.tick
+		var weapon: Transform3D = human.weapon.global_transform
+		var before := edge
+		edge = weapon * Vector3(-0.317, 0.91, 0)
+		if last == 79:
+			low = weapon
+			lead = bone_position(rig, "LeftFoot")
+			rear = bone_position(rig, "RightFoot")
+		if last < 80:
+			continue
+		for point in [Vector3(0, 1.216, 0), Vector3(0.268, 1.094, 0), Vector3(-0.268, 1.094, 0)]:
+			check((weapon * point).y > 0.02, "Underhand clipped the floor")
+		for side in ["Left", "Right"]:
+			var index := rig.find_bone(side + "Hand")
+			var hand := rig.get_bone_global_pose(index)
+			var palm := rig.to_global(hand * human.grip_offset(-1.0 if side == "Left" else 1.0))
+			var along: float = -0.50 if side == "Left" else human.spacing - 0.50
+			check(palm.distance_to(weapon * (Vector3.UP * along)) < 0.002, "Lost underhand grip")
+			var wrist := rig.get_bone_pose_rotation(index)
+			check(wrist.angle_to(wrists.get(side, wrist)) < deg_to_rad(15), "Underhand wrist snap")
+			wrists[side] = wrist
+		if last <= 137:
+			check(lead.distance_to(bone_position(rig, "LeftFoot")) < 0.003, "Lead foot drifted")
+		if last == 92:
+			check(bone_position(rig, "RightFoot").y > rear.y + 0.05, "Rear step never lifted")
+		if last == 101:
+			plant = bone_position(rig, "RightFoot")
+			check(rear.z - plant.z > 0.20 and plant.y < 0.11, "Rear step did not plant")
+			var hip: float = human.get_node("Hips").rotation.y
+			check(hip < deg_to_rad(40) and edge.y < 0.65 and human.spacing > 0.54, "Axe failed to lag hips")
+		if last >= 101 and last <= 137:
+			check(plant.distance_to(bone_position(rig, "RightFoot")) < 0.003, "Rear foot slipped")
+		if last == 114:
+			plane = Plane(weapon.basis.z, edge)
+		if last >= 114 and last <= 124:
+			var movement := edge - before
+			check(movement.x > 0 and movement.y > 0 and -weapon.basis.x.dot(movement.normalized()) > 0.95,
+					"Opposite edge did not lead the rise")
+			check(absf(plane.distance_to(edge)) < 0.002, "Underhand left its cutting plane")
+		if last == 132:
+			high = weapon
+			check(edge.x > 0.65 and edge.y > 2.2 and edge.z > 0.0, "Missing high right finish")
+	check(lab.opening_hit == 68 and lab.contact_tick == 114 and lab.target.health == 80, "Combo hit count")
+	lab.restart()
+	while lab.tick < 132:
+		lab._advance(false)
+	panel.front.button_pressed = true
+	check(high.is_equal_approx(human.weapon.global_transform) and lab.target.health == 100, "Combo replay drift")
+	panel.front.button_pressed = false
+	check(lab.target.health == 80, "Replay lost combo contacts")
+	panel.distance.value = 2.8
+	lab.playing = true
+	while lab.playing:
+		await physics_frame
+	check(lab.opening_hit == -1 and lab.contact_tick == -1 and lab.target.health == 100, "Combo miss")
+	panel.select_style(Style.END_GRIP)
+	panel.distance.value = 2.0
+	await physics_frame
+	while lab.tick < 79:
+		lab._advance(false)
+	check(low.is_equal_approx(human.weapon.global_transform), "Combo changed the opening slash")
+	lab.restart()
+	lab.playing = true
 
 
 func check_end_grip(lab) -> void:
@@ -567,6 +650,7 @@ func run() -> void:
 	var panel = lab.hud
 	panel.save_path = saves.get_current_dir().path_join("preview.cfg")
 	panel.loop.button_pressed = false
+	await check_combo(lab)
 	await check_end_grip(lab)
 	check(panel.offset_swing.button_pressed and lab.attack.timing.total_ms == 1600, "Offset lab default")
 	await check_braced_slash(lab)
@@ -711,6 +795,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

@@ -20,6 +20,9 @@ var _offset := LoadedSwing.new(preload("res://tools/combat_lab/offset.glb"))
 var playing := true
 var tick := 0
 var contact_tick := -1
+var opening_hit := -1
+var _join_tick := 0
+var _total_ms := 0
 var _hold := 0.0
 var _credit := 0.0
 var _step_requested := false
@@ -37,7 +40,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe grip comparison"
+	get_window().title = "Combat Lab | Greataxe combo"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -65,6 +68,7 @@ func restart() -> void:
 			child.queue_free()
 	tick = 0
 	contact_tick = -1
+	opening_hit = -1
 	_hold = 0.0
 	_credit = 0.0
 	_step_requested = false
@@ -79,13 +83,21 @@ func restart() -> void:
 	attack.start(G.Greataxe, hud.move, false, hud.times())
 	_offset.style = hud.style
 	_study = model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD \
-			and hud.style in [LoadedSwing.Style.BODY, LoadedSwing.Style.AXE, LoadedSwing.Style.SLASH, LoadedSwing.Style.END_GRIP]
+			and hud.style in [LoadedSwing.Style.BODY, LoadedSwing.Style.AXE, LoadedSwing.Style.SLASH,
+					LoadedSwing.Style.END_GRIP, LoadedSwing.Style.COMBO]
 	model.human.fixed_grip_roll = Vector2.ZERO
 	_body_only = _study and hud.style == LoadedSwing.Style.BODY
 	model.human.weapon.visible = not _body_only
 	target.visible = not _body_only and not hud.front.button_pressed
 	hud.set_study(_body_only)
 	_offset.configure(attack.timing, hud.hold_ms())
+	_join_tick = 0
+	_total_ms = attack.timing.total_ms + _offset.duration_ms
+	if _study and hud.style == LoadedSwing.Style.COMBO:
+		var join_ms := LoadedSwing.time_at(attack.timing, LoadedSwing.Underhand.JOIN) + _offset.duration_ms
+		_join_tick = ceili(join_ms / (STEP * 1000))
+		_total_ms = roundi(_join_tick * STEP * 1000) + Melee.Timing.new(LoadedSwing.Underhand.TIMES).total_ms
+	hud.show_combo(roundi(_join_tick * STEP * 1000))
 	# Replaying to the same tick must also reproduce idle chest motion.
 	model._breath_phase = 0.0
 	model.animate_motion(0, 0, false, false, 0.0, false, hud.move)
@@ -164,17 +176,25 @@ func _advance(draw_trail := true) -> void:
 	var previous := model.human.weapon.global_transform
 	tick += 1
 	var delta := STEP
-	if _offset.duration_ms:
+	# Start a fresh hit window without resetting the actor, target or trail.
+	if _join_tick and tick == _join_tick + 1:
+		_offset.rising = true
+		opening_hit = contact_tick
+		attack.start(G.Greataxe, hud.move, false, LoadedSwing.Underhand.TIMES)
+	if _offset.duration_ms and not _offset.rising:
 		var elapsed := _offset.swing_time_ms(tick * STEP * 1000.0)
 		delta = maxf(0.0, elapsed / 1000.0 - attack.progress * attack.cooldown)
 	attack.advance(delta)
 	var pose := attack.pose_progress(true)
-	actor.position.z = -hud.travel.value * smoothstep(0.16, 0.42, pose)
+	actor.position.z = -hud.travel.value * (1.0 if _offset.rising else smoothstep(0.16, 0.42, pose))
 	# Stay in the study's resting pose through the final guard frames.
 	var sample := minf(pose, Melee.Blade.READY - 0.0001) if _study else pose
+	if _join_tick and tick == _join_tick:
+		# A very short follow-through can skip past the low key in one tick.
+		sample = minf(sample, LoadedSwing.Underhand.JOIN)
 	model.animate_motion(0, STEP, false, false, sample, false, hud.move)
 	if model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD:
-		_offset.roll_rear_foot(model.human.skeleton, pose)
+		_offset.roll_rear_foot(model.human, pose)
 	if _body_only:
 		_camera_pose(0.0)
 		return
@@ -229,15 +249,21 @@ func _update_readout() -> void:
 		result = "Miss"
 	elif _blade_forward() and attack.in_contact_window():
 		result = "Damage window open"
-	var phase := Melee.Timing.PHASES[attack.timing.phase_at(attack.progress)] as String
+	var phases := LoadedSwing.Underhand.PHASES if _offset.rising else Melee.Timing.PHASES
+	var phase := phases[attack.timing.phase_at(attack.progress)] as String
+	if _offset.rising and target.visible:
+		var first := "hit" if opening_hit >= 0 else "miss"
+		var second := "miss" if attack.phase_progress() > Melee.Blade.FOLLOW else "..."
+		if contact_tick > _join_tick:
+			second = "hit"
+		result = "Cut %s   /   Rise %s" % [first, second]
 	if _offset.holding:
 		phase = "Slow pull"
 	elif _hold > 0:
 		phase = "Hitstop"
 	elif attack.progress >= 1.0:
 		phase = "Ready"
-	var total := attack.timing.total_ms + _offset.duration_ms
-	hud.display(playing, tick, phase, result, minf(tick * STEP * 1000.0 / total, 1.0), total)
+	hud.display(playing, tick, phase, result, minf(tick * STEP * 1000.0 / _total_ms, 1.0), _total_ms)
 
 
 func _camera_pose(impulse: float) -> void:
@@ -277,6 +303,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_5: hud.select_style(LoadedSwing.Style.AXE)
 			KEY_6: hud.select_style(LoadedSwing.Style.SLASH)
 			KEY_7: hud.select_style(LoadedSwing.Style.END_GRIP)
+			KEY_8: hud.select_style(LoadedSwing.Style.COMBO)
 			KEY_A, KEY_D, KEY_W, KEY_S:
 				hud.select_move([KEY_A, KEY_D, KEY_W, KEY_S].find(event.keycode))
 				playing = true
@@ -287,6 +314,8 @@ func _draw_trail() -> void:
 	_trail.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, _ink)
 	for i in _points.size():
 		var hit := contact_tick >= 0 and i >= contact_tick
+		if _offset.rising and i <= _join_tick:
+			hit = opening_hit >= 0 and i >= opening_hit
 		_trail.surface_set_color(Color("ffb25a") if hit else Color("58f3d4"))
 		_trail.surface_add_vertex(_points[i])
 	_trail.surface_end()
