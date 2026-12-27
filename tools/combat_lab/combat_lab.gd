@@ -32,7 +32,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe continuous pull"
+	get_window().title = "Combat Lab | Greataxe follow-through"
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
 	target.set_physics_process(false)
@@ -121,6 +121,8 @@ func _advance() -> void:
 	var pose := attack.pose_progress(true)
 	actor.position.z = -hud.travel.value * smoothstep(0.16, 0.42, pose)
 	model.animate_motion(0, STEP, false, false, pose, false, hud.move)
+	if model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD:
+		_offset.roll_rear_foot(model.human.skeleton, pose)
 	var current := model.human.weapon.global_transform
 	if _blade_forward():
 		attack.strike_with_weapon(actor, previous, current, STEP)

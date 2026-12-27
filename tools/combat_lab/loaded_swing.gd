@@ -1,5 +1,8 @@
 extends "res://player/greataxe_overhead.gd"
-## Lab-only hip-led pull around the lowest Blender backswing key.
+## Lab-only hip drive and footwork for the offset Blender clip.
+const Footwork := preload("res://player/footwork.gd")
+# At this pose the axe is gathered low on the left, before the solo recovery.
+const LOW_LEFT := 0.58
 const LOW_POSE := 0.17
 var start_ms := 0.0
 var duration_ms := 0
@@ -51,8 +54,25 @@ func _ramp(x: float, width: float) -> float:
 
 func apply(model, pose: float) -> Vector3:
 	var step := super.apply(model, pose)
-	if not duration_ms or pose >= 0.35:
-		return step
+	if duration_ms and pose < 0.35:
+		step = _backswing(model, pose, step)
+	# Start opening the pelvis before the axe crests. Preserve the authored
+	# chest orientation as the hips turn underneath it.
+	var drive := smoothstep(0.30, 0.48, pose) * (1.0 - smoothstep(LOW_LEFT, 0.77, pose))
+	if drive > 0.0:
+		var hips: Node3D = model.human.get_node("Hips")
+		var chest_pose: Basis = hips.basis * model.torso.basis
+		hips.rotation.y += 0.39 * drive
+		model.torso.basis = hips.basis.inverse() * chest_pose
+	# Recover leverage while still low. The upper hand slides up the haft
+	# without swapping hands or needing to come back to guard first.
+	var gather := smoothstep(0.48, LOW_LEFT, pose) * (1.0 - smoothstep(0.62, 0.76, pose))
+	model.human.spacing += 0.085 * gather
+	model.human.grip_slide -= 0.085 * gather
+	return step
+
+
+func _backswing(model, pose: float, step: Vector3) -> Vector3:
 	var strength := smoothstep(0.0, 150.0, duration_ms)
 	var drive := smoothstep(-0.10, 0.94, pull) * strength
 	var turn := smoothstep(0.16, 1.02, pull) * strength
@@ -82,3 +102,27 @@ func apply(model, pose: float) -> Vector3:
 	grip.basis = Basis.from_euler(angle * lever) * grip.basis
 	human.main_target = grip
 	return step
+
+
+func roll_rear_foot(rig: Skeleton3D, pose: float) -> void:
+	# The stance solver planted both soles. Pivot the rear ankle around the
+	# ball of the foot without moving the toes or stretching the shin.
+	var roll := smoothstep(0.335, 0.47, pose) * (1.0 - smoothstep(LOW_LEFT, 0.72, pose))
+	if roll <= 0.0:
+		return
+	var toes := rig.find_bone("RightToes")
+	var foot := rig.get_bone_parent(toes)
+	var shin := rig.get_bone_parent(foot)
+	var thigh := rig.get_bone_parent(shin)
+	var hips := rig.get_bone_global_pose(rig.get_bone_parent(thigh)).basis
+	var ankle := rig.get_bone_global_pose(foot)
+	var ball := rig.get_bone_rest(toes).origin
+	var pitch := 0.31 * roll
+	var raised := ankle.basis * Basis(Vector3.RIGHT, -pitch)
+	var target := ankle * ball - raised * ball - rig.get_bone_global_pose(thigh).origin
+	var leg := Footwork.solve(target, ankle.basis.get_euler().y, rig.get_bone_rest(shin).origin.length(),
+			rig.get_bone_rest(foot).origin.length())
+	rig.set_bone_pose_rotation(thigh, hips.get_rotation_quaternion().inverse() * leg[0])
+	rig.set_bone_pose_rotation(shin, leg[1])
+	rig.set_bone_pose_rotation(foot, (leg[0] * leg[1]).inverse() * raised.get_rotation_quaternion())
+	rig.set_bone_pose_rotation(toes, Quaternion(Vector3.RIGHT, pitch))

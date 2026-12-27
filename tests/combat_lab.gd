@@ -34,6 +34,43 @@ func check_profile(values: Array) -> void:
 	check(previous == 1.0, "Incomplete recovery")
 
 
+func bone_position(rig: Skeleton3D, bone: String) -> Vector3:
+	return rig.to_global(rig.get_bone_global_pose(rig.find_bone(bone)).origin)
+
+
+func check_follow_through(lab, plant: Dictionary, point: Vector3) -> void:
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var left := bone_position(rig, "LeftFoot")
+	var toes := bone_position(rig, "RightToes")
+	var heel := bone_position(rig, "RightFoot")
+	var hips := bone_position(rig, "Hips")
+	if lab.tick == 60:
+		plant.left = left
+		plant.toes = toes
+		plant.heel = heel
+		plant.hips = hips
+	check(left.distance_to(plant.left) < 0.003, "Lead foot slipped during chop")
+	check(toes.distance_to(plant.toes) < 0.003, "Rear toes slipped during heel lift")
+	var weapon: Transform3D = human.weapon.global_transform
+	var support := rig.get_bone_global_pose(rig.find_bone("LeftHand"))
+	var grip := rig.to_global(support * human.grip_offset(-1.0))
+	check(grip.distance_to(weapon * (Vector3.DOWN * (human.spacing + human.grip_slide))) < 0.006,
+			"Support hand lost the haft")
+	if lab.tick == 65:
+		check(lab.contact_tick == 65 and absf(point.x) < 0.12, "Overhead missed the center line")
+	if lab.tick == 80:
+		var lead := bone_position(rig, "LeftArm").z - bone_position(rig, "RightArm").z
+		check(lead > 0.30 and hips.y < plant.hips.y - 0.17 and hips.z < plant.hips.z - 0.12,
+				"Missing forward weight transfer and right shoulder lead")
+		check(heel.y > plant.heel.y + 0.03 and human.spacing > 0.35, "Missing heel lift or wider grip")
+		var edge := weapon * Vector3(0.268, 1.094, 0)
+		check(edge.y > 0.0 and edge.y < 0.20 and point.x < left.x - 0.15 and point.x > left.x - 0.33,
+				"Expected a low finish just outside the left foot")
+	if lab.tick == 88:
+		check(heel.distance_to(plant.heel) < 0.003, "Rear heel did not settle before recovery")
+
+
 func run() -> void:
 	check_profile([40, 800, 40, 800, 40, 800])
 	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
@@ -75,6 +112,7 @@ func run() -> void:
 		var rear_foot := Vector3.ZERO
 		var grip_height := 0.0
 		var held := 0
+		var plant := {}
 		lab.playing = true
 		while lab.playing:
 			await physics_frame
@@ -115,6 +153,10 @@ func run() -> void:
 					check(distance >= speed * 0.96, "Lost momentum at frame %d" % lab.tick)
 				if lab.tick == 58:
 					check(point.x > 0.35 and point.y > 2.4 and lab.contact_tick == -1, "Shoulder clearance")
+				if lab.tick >= 60 and lab.tick <= 88:
+					check_follow_through(lab, plant, point)
+				if lab.tick >= 62 and lab.tick <= 73 and lab.tick != lab.contact_tick:
+					check(point.x < previous.x and point.y < previous.y, "Cut turned back too early")
 				previous = point
 				speed = distance
 		check(lab.contact_tick > 0 and lab.target.health == 90, "Expected one hit for move %d" % move)
