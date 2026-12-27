@@ -23,7 +23,7 @@ var count := 4
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(65.0).timeout.connect(func(): fail("Timed out"))
+	create_timer(72.0).timeout.connect(func(): fail("Timed out"))
 
 
 func fail(message: String) -> void:
@@ -747,6 +747,26 @@ func check_world() -> void:
 		if raider.severed != "Head" or not practice.has_node("RaiderRemains/Head") \
 				or edge.get_meta("blood_hits", 0) != hits + 1:
 			fail("Guest finishing blow did not replicate the head and blade stain")
+			return
+
+		# Resolve a controlled low contact after the high finishing blow.
+		# Both peers should see the near player marked and the distant one clean.
+		player.position = practice.position + Vector3.BACK * (1.25 if local_id == 1 else 4.0)
+		await create_timer(3.2).timeout
+		raider = practice.raider
+		raider.health = 1
+		await create_timer(0.25).timeout
+		if local_id == 1:
+			var sword := preload("res://inventory/gear.gd").ITEMS.Sword
+			practice.record(sword, Blade.Move.RIGHT, player.position, false, 1)
+			raider.receive_hit(Blade.Move.RIGHT, 0, Vector3.RIGHT * 6.0, sword, true,
+					raider.model.torso.to_global(Vector3(0, 0.6, -0.15)), Vector3.UP)
+		await create_timer(0.85).timeout
+		var near_player: Node = player if local_id == 1 else lobby.companions[1]
+		if not raider.jugular_cut or not raider.severed.is_empty() \
+				or not near_player.model.human.find_child("Wounds", true, false) \
+				or wielder.model.human.find_child("Wounds", true, false):
+			fail("Jugular outcome or player splatter disagreed with the host")
 			return
 
 

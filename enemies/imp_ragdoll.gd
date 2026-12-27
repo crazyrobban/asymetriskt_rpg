@@ -166,6 +166,10 @@ func _physics_process(delta: float) -> void:
 		_rest.clear()
 
 
+func neck_source() -> RigidBody3D:
+	return _bodies[_rig.find_bone("Head")]
+
+
 func sever(bone: int, travel: Vector3) -> void:
 	var joint := _joints[bone]
 	var body := _bodies[bone]

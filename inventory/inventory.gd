@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const Wounds := preload("res://enemies/gore/wounds.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Bundle := preload("res://inventory/bundle.gd")
 const DEFAULT_HINT := "Click to equip / remove  ·  Drag to move  ·  Right-click or Del to drop"
@@ -48,6 +49,7 @@ func _refresh() -> void:
 		preview.model.human.sheathed = player.model.human.sheathed
 		preview.model.human.stow = 1.0 if player.model.human.sheathed else 0.0
 		preview.model.animate_motion(0.0, 0.0, false, false)
+		Wounds.preview(player.model.human.skeleton, preview.model.human.skeleton)
 		var long_weapon := bool(gear.worn & (Gear.HEAVY | Gear.ITEMS.Staff))
 		if gear.worn & Gear.ITEMS.Greatsword and not preview.model.human.sheathed:
 			# Leave room for the tip when rotating the side guard towards the camera.

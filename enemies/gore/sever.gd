@@ -24,11 +24,12 @@ static func _torso(source: Mesh, head: bool) -> ArrayMesh:
 	return result
 
 
-static func _copy(source: MeshInstance3D, parent: Node3D, mesh: Mesh) -> void:
+static func _copy(source: MeshInstance3D, parent: Node3D, mesh: Mesh) -> MeshInstance3D:
 	var piece := MeshInstance3D.new()
 	piece.mesh = mesh
 	parent.add_child(piece)
 	piece.global_transform = source.global_transform
+	return piece
 
 
 static func _cap(parent: Node3D, point: Vector3, radius: float) -> void:
@@ -51,6 +52,32 @@ func _settings() -> void:
 		queue_free()
 
 
+static func _fall(enemy) -> Node3D:
+	var remains = new()
+	remains.name = "RaiderRemains"
+	enemy.get_parent().add_child(remains)
+	var fallen := Node3D.new()
+	remains.add_child(fallen)
+	fallen.global_transform = enemy.model.global_transform
+	# Fall around the feet, starting at the actual prone or upright pose.
+	var rest := Transform3D(enemy.global_basis.rotated(enemy.global_basis.x, -PI / 2),
+			enemy.global_position + Vector3.UP * 0.185)
+	var tween := fallen.create_tween()
+	tween.tween_property(fallen, "global_transform", rest, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	remains.get_tree().create_timer(18.0, false).timeout.connect(remains.queue_free)
+	return fallen
+
+
+static func intact_raider(enemy) -> MeshInstance3D:
+	var fallen := _fall(enemy)
+	var torso: MeshInstance3D
+	for node: MeshInstance3D in enemy.model.rig.find_children("*", "MeshInstance3D", true, false):
+		var copy := _copy(node, fallen, node.mesh)
+		if node == enemy.model.torso:
+			torso = copy
+	return torso
+
+
 static func raider(enemy, part: String, velocity: Vector3) -> void:
 	var model = enemy.model
 	var head := part == "Head"
@@ -58,12 +85,8 @@ static func raider(enemy, part: String, velocity: Vector3) -> void:
 	if not root:
 		root = model.rig.find_child(part, true, false)
 	var cut := root.to_global(Vector3.UP * 0.55) if head else root.global_position
-	var remains = new()
-	remains.name = "RaiderRemains"
-	enemy.get_parent().add_child(remains)
-	var fallen := Node3D.new()
-	remains.add_child(fallen)
-	fallen.global_transform = model.global_transform
+	var fallen := _fall(enemy)
+	var remains := fallen.get_parent()
 	var loose := RigidBody3D.new()
 	loose.name = part
 	loose.collision_layer = 0
@@ -96,12 +119,6 @@ static func raider(enemy, part: String, velocity: Vector3) -> void:
 	loose.linear_velocity = velocity.limit_length(4.0) + Vector3.UP * 2.4
 	loose.angular_velocity = Vector3(4, 2, 6)
 	Blood.ooze(remains, loose, cut)
-	# Fall around the feet, starting at the actual prone or upright pose.
-	var rest := Transform3D(enemy.global_basis.rotated(enemy.global_basis.x, -PI / 2),
-			enemy.global_position + Vector3.UP * 0.185)
-	var tween := fallen.create_tween()
-	tween.tween_property(fallen, "global_transform", rest, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	remains.get_tree().create_timer(18.0, false).timeout.connect(remains.queue_free)
 
 
 # Keep each vertex on just one side of the disconnected imp joint. Remove

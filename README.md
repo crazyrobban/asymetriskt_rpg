@@ -199,6 +199,10 @@ With **Gore** on, equip a sword in Combat Practice and land a side swing with **
 
 A lethal side swing or overhead cut can sever the arm, leg or head it strikes. Try **W + left-click** for a finishing blow to the head. Severed pieces drip as they move and leave a small puddle when they settle. In co-op the host confirms the struck part. Each player’s game simulates the fall and splashes locally.
 
+A killing blade swing across the throat or lower head cuts the jugular and leaves the head attached. Higher hits can still decapitate. Try **W + left-click** with an arming sword from about **1.4 metres** away. The exact contact depends on your height and the enemy’s pose.
+
+The [spray](docs/screenshots/jugular-spray.jpg) can stain a player’s face, clothing or [armor](docs/screenshots/jugular-plate.jpg) within **two metres** of the wound. A droplet has to reach the player. Open **I** to see the [marks in the inventory portrait](docs/screenshots/jugular-inventory.jpg). The marks are cosmetic and clear when you turn Gore off or reload the scene.
+
 [Impact](docs/screenshots/gore-hit.jpg) · [Angled cut](docs/screenshots/gore-cut.jpg) · [Bloodied sword](docs/screenshots/gore-blade.jpg) · [Raider](docs/screenshots/gore-body.jpg) · [Puddle](docs/screenshots/gore-pool.jpg) · [Imp](docs/screenshots/gore-imp.jpg)
 
 Press **Q** in sword range to sweep a raider or imp off its feet. The sweep interrupts the enemy without dealing damage. A gold ring fills clockwise over **two seconds** above the fallen enemy. While **PRONE** is visible, start **W + left-click** to land a **20 HP** critical overhead. You or a teammate can finish the combo. The blade must connect, but it can land after the ring fills. Only the first successful critical uses the opening. Another sweep cannot extend it.
@@ -356,10 +360,11 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/trauma.gd` | Dagger head contact, five-second timer, refresh, pink meter, exact threshold and Bleed deaths |
 | `godot --headless --path . --fixed-fps 60 --script tests/helmet.gd` | Mace knockoff, armored body, exposed head and weapon reach across class and height settings |
+| `godot --headless --path . --fixed-fps 60 --script tests/jugular.gd` | Lethal throat cuts, intact raider and imp heads, spray range, moving armor, inventory portrait and local Gore setting |
 | `godot --headless --path . --fixed-fps 60 --script tests/gore.gd` | Misses, blade stains, angled wounds, floor splatter, raider and imp dismemberment, puddles and the local Gore setting |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, shared XP and level-ups, replicated armor, independent targeting, guest finishing blow and shared dismemberment, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
+| `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, shared XP and level-ups, replicated armor, independent targeting, guest finishing blow, shared dismemberment, jugular cuts and player splatter, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check planted feet, arm continuity, grips, breathing, parries, crouch transitions and recovery with 12 weapon sets on all classes and both body types at both height limits |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 68 directional attacks, including both hands of each paired set |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |
