@@ -1,6 +1,21 @@
 extends RefCounted
-## Lab-only rehearsal. The hands follow the chest, without a weapon trajectory.
+## Lab-only rehearsal. Both grips follow the same shoulder-driven hand path.
 const LIBRARY := preload("res://tools/combat_lab/body_study.glb")
+# Pose percent and angles in degrees. The second angle is relative to chest
+# pitch. Keep it nearly fixed through the cut so the shoulder drives the blade.
+# These keys only rotate the handle around the two palms.
+const HAFT := [
+	[0, Vector3(0, 76, 35)], [5, Vector3(22, 111, 58)],
+	[10, Vector3(42, 170, 52)], [14, Vector3(27, 204, 21)],
+	[18, Vector3(12, 214, 6)], [22, Vector3(9, 209, 4)],
+	[26, Vector3(10, 178, 7)], [30, Vector3(6, 148, 14)],
+	[34, Vector3(-5, 113, 19)], [37, Vector3(-12, 86, 22)],
+	[39, Vector3(-15, 69, 23)], [41, Vector3(-15, 56, 23)],
+	[43, Vector3(-15, 48, 22)], [46, Vector3(-15, 46, 20)],
+	[51, Vector3(-15, 46, 20)], [56, Vector3(-11, 45, 20)],
+	[65, Vector3(15, 58, 8)], [73, Vector3(32, 87, -13)],
+	[83, Vector3(4, 86, 15)], [92, Vector3(0, 76, 35)],
+]
 var clip := LIBRARY.get_animation(&"Scene")
 var shift := clip.find_track(^"Pelvis", Animation.TYPE_POSITION_3D)
 var turn := clip.find_track(^"Pelvis", Animation.TYPE_ROTATION_3D)
@@ -9,7 +24,7 @@ var brace := clip.find_track(^"Brace", Animation.TYPE_ROTATION_3D)
 var foot := clip.find_track(^"LeadFoot", Animation.TYPE_POSITION_3D)
 
 
-func apply(model, pose: float, pull: float) -> Vector3:
+func apply(model, pose: float, pull: float, armed: bool) -> Vector3:
 	# Continue opening the hip while the shared slow-pull clock creeps.
 	var time := pose + 0.045 * smoothstep(0.0, 1.0, pull) * (1.0 - smoothstep(0.18, 0.32, pose))
 	var human = model.human
@@ -31,8 +46,34 @@ func apply(model, pose: float, pull: float) -> Vector3:
 	var anchor := centre + shoulders * ((left + right) * 0.5)
 	var arms := shoulders * Basis(clip.rotation_track_interpolate(brace, time))
 	var palms := anchor - arms.z * 0.502
-	human.main_target = Transform3D(Basis(-arms.y, arms.x, arms.z) * Basis(Vector3.FORWARD, -0.64), palms)
-	human.spacing = 0.107
-	human.grip_slide = 0.0
+	var grip := Basis(-arms.y, arms.x, arms.z) * Basis(Vector3.FORWARD, -0.64)
+	if armed:
+		grip = _haft(time, shoulders)
+		# Leave room for the lower fist by the face and keep the upper elbow bent.
+		var tuck := smoothstep(0.31, 0.374, time) * (1.0 - smoothstep(0.418, 0.47, time))
+		palms -= grip.y * (0.036 * tuck)
+		palms.z -= 0.018 * tuck
+	human.main_target = Transform3D(grip, palms)
+	human.spacing = 0.26 if armed else 0.107
+	human.grip_slide = 0.028 if armed else 0.0
 	var lead := clip.position_track_interpolate(foot, time)
 	return Vector3(-offset.y, lead.y, lead.z)
+
+
+func _haft(time: float, shoulders: Basis) -> Basis:
+	var frame := clampf(time * 100.0, 0.0, HAFT.back()[0])
+	var i := 0
+	while i < HAFT.size() - 2 and frame > HAFT[i + 1][0]:
+		i += 1
+	var t := inverse_lerp(HAFT[i][0], HAFT[i + 1][0], frame)
+	var start: Vector3 = HAFT[i][1]
+	var before: Array = HAFT[maxi(0, i - 1)]
+	var after: Array = HAFT[mini(HAFT.size() - 1, i + 2)]
+	var at: float = HAFT[i][0]
+	var angles := start.cubic_interpolate_in_time(HAFT[i + 1][1], before[1], after[1], t,
+			HAFT[i + 1][0] - at, before[0] - at, after[0] - at) * (PI / 180.0)
+	var plane := Basis(Vector3.UP, angles.x) * Basis(Vector3.FORWARD, angles.z)
+	var elevation := shoulders.get_euler().x + angles.y
+	var shaft := -plane.z * cos(elevation) + plane.y * sin(elevation)
+	var edge := -plane.z * sin(elevation) - plane.y * cos(elevation)
+	return Basis(edge, shaft, edge.cross(shaft))

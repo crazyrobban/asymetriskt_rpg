@@ -27,7 +27,7 @@ var trace: CheckBox
 var loop: CheckBox
 var offset_swing: CheckBox
 var bottom_hold: HSlider
-var style := Style.BODY
+var style := Style.AXE
 var _impact: VBoxContainer
 var _study: VBoxContainer
 var _angles: Label
@@ -57,9 +57,10 @@ func _ready() -> void:
 	styles.add_theme_constant_override("separation", 4)
 	var group := ButtonGroup.new()
 	for index in Style.values():
-		var title_text := "%d %s" % [index + 1, Style.keys()[index].capitalize()]
+		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Axe"][index]
 		var button := _button(styles, title_text, select_style.bind(index))
 		button.add_theme_font_size_override("font_size", 12)
+		button.tooltip_text = ["Compact", "Extended", "Rotational", "Body only", "Body with greataxe"][index]
 		button.toggle_mode = true
 		button.button_group = group
 		_styles.append(button)
@@ -88,7 +89,7 @@ func _ready() -> void:
 	_heading(_study, "BODY ONLY    ·    NO CONTACT")
 	_angles = _label(_study, "", 15, MINT)
 	_step_height = _label(_study, "", 15)
-	_label(_study, "3   Compare with the greataxe", 14, MUTED)
+	_label(_study, "5   Same motion with the greataxe", 14, MUTED)
 	_heading(side, "PLAYBACK")
 	speed = _slider(side, "Speed", 0.1, 2.0, 0.05, 1.0, "×")
 	var options := _row(side)

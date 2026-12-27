@@ -22,8 +22,9 @@ var contact_tick := -1
 var _hold := 0.0
 var _credit := 0.0
 var _step_requested := false
+var _study := false
 var _body_only := false
-var _yaw := -2.38
+var _yaw := 1.93
 var _pitch := 0.23
 var _zoom := 8.6
 var _trail := ImmediateMesh.new()
@@ -34,7 +35,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe body study"
+	get_window().title = "Combat Lab | Body-driven greataxe"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -49,6 +50,7 @@ func _ready() -> void:
 	hud.toggle.connect(toggle)
 	hud.step.connect(step)
 	hud.trace.toggled.connect(func(on): _trail_node.visible = on)
+	hud.trace.button_pressed = false
 	restart()
 
 
@@ -68,11 +70,15 @@ func restart() -> void:
 	model.overhead = _offset if hud.offset_swing.button_pressed else _standard
 	attack.start(G.Greataxe, hud.move, false, hud.times())
 	_offset.style = hud.style
-	_body_only = model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD and hud.style == LoadedSwing.Style.BODY
+	_study = model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD \
+			and hud.style in [LoadedSwing.Style.BODY, LoadedSwing.Style.AXE]
+	_body_only = _study and hud.style == LoadedSwing.Style.BODY
 	model.human.weapon.visible = not _body_only
 	target.visible = not _body_only
 	hud.set_study(_body_only)
 	_offset.configure(attack.timing, hud.hold_ms())
+	# Replaying to the same tick must also reproduce idle chest motion.
+	model._breath_phase = 0.0
 	model.animate_motion(0, 0, false, false, 0.0, false, hud.move)
 	_points.clear()
 	_trail.clear_surfaces()
@@ -143,7 +149,7 @@ func _advance(draw_trail := true) -> void:
 	var pose := attack.pose_progress(true)
 	actor.position.z = -hud.travel.value * smoothstep(0.16, 0.42, pose)
 	# Stay in the study's resting pose through the final guard frames.
-	var sample := minf(pose, Melee.Blade.READY - 0.0001) if _body_only else pose
+	var sample := minf(pose, Melee.Blade.READY - 0.0001) if _study else pose
 	model.animate_motion(0, STEP, false, false, sample, false, hud.move)
 	if model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD:
 		_offset.roll_rear_foot(model.human.skeleton, pose)
@@ -211,8 +217,14 @@ func _update_readout() -> void:
 
 
 func _camera_pose(impulse: float) -> void:
-	var centre := Vector3(0, 1.0, -0.05) if _body_only else Vector3(0, 1.31, -0.8)
-	var distance := _zoom * 0.635 if _body_only else _zoom
+	var centre := Vector3(0, 1.31, -0.8)
+	var distance := _zoom
+	if _body_only:
+		centre = Vector3(0, 1.0, -0.05)
+		distance *= 0.635
+	elif _study:
+		centre = Vector3(0, 1.43, -0.42)
+		distance *= 0.915
 	camera.position = centre + Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch)) * distance
 	camera.h_offset = -0.176 * distance
 	camera.look_at(centre)
@@ -237,6 +249,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_2: hud.select_style(LoadedSwing.Style.EXTENDED)
 			KEY_3: hud.select_style(LoadedSwing.Style.ROTATIONAL)
 			KEY_4: hud.select_style(LoadedSwing.Style.BODY)
+			KEY_5: hud.select_style(LoadedSwing.Style.AXE)
 			KEY_A, KEY_D, KEY_W, KEY_S:
 				hud.select_move([KEY_A, KEY_D, KEY_W, KEY_S].find(event.keycode))
 				playing = true

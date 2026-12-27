@@ -205,7 +205,62 @@ func check_styles(lab) -> void:
 	panel.reset()
 
 
-func check_body_study(lab) -> void:
+func study_pose(rig: Skeleton3D) -> Array[Transform3D]:
+	var bones: Array[Transform3D] = []
+	for bone in ["Hips", "Torso", "Head", "LeftFoot", "RightFoot"]:
+		bones.append(rig.global_transform * rig.get_bone_global_pose(rig.find_bone(bone)))
+	return bones
+
+
+func check_armed_study(lab) -> Dictionary:
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var poses := {}
+	var previous := Vector3.ZERO
+	var guard: Transform3D = human.weapon.global_transform
+	check(lab.hud.style == Style.AXE and human.weapon.visible and lab.target.visible, "Default axe preview")
+	while lab.playing:
+		await physics_frame
+		if poses.has(lab.tick):
+			continue # Hitstop holds this frame.
+		poses[lab.tick] = study_pose(rig)
+		var weapon: Transform3D = human.weapon.global_transform
+		var edge := weapon * Vector3(0.317, 0.91, 0)
+		var tip := weapon * Vector3(0, 1.216, 0)
+		var head := bone_position(rig, "Head") + Vector3.UP * 0.1
+		var closest := Geometry3D.get_closest_point_to_segment(head, weapon * (Vector3.DOWN * 0.49), tip)
+		check(closest.distance_to(head) > 0.16, "Shaft crossed the head")
+		check(minf(edge.y, (weapon * Vector3(-0.317, 0.91, 0)).y) > 0 and tip.y > 0, "Axe below floor")
+		for side in ["Left", "Right"]:
+			var hand := rig.get_bone_global_pose(rig.find_bone(side + "Hand"))
+			var palm := rig.to_global(hand * human.grip_offset(-1.0 if side == "Left" else 1.0))
+			var slide: float = human.grip_slide + (human.spacing if side == "Left" else 0.0)
+			check(palm.distance_to(weapon * (Vector3.DOWN * slide)) < 0.006, "Lost " + side + " grip")
+			if lab.tick >= 63 and lab.tick <= 70:
+				check(elbow_bend(rig, side) > 25, "Arm locked during shoulder drive")
+		if lab.tick == 32:
+			check(tip.z > 1.25 and tip.y < 0.45, "Missing low backswing")
+		if lab.tick == 67:
+			check(lab.contact_tick == 67 and edge.distance_to(lab.target.position + Vector3(0.16, 1.5, 0)) < 0.10,
+					"Missed neck-height entry")
+		if lab.tick == 69:
+			check(edge.x < -0.15 and absf(edge.y - 0.72) < 0.10, "Missed opposite thigh")
+		if lab.tick >= 68 and lab.tick <= 74:
+			var cut := previous - edge
+			check(cut.x > 0 and cut.y > cut.x, "Axe swept sideways at frame %d" % lab.tick)
+		previous = edge
+	check(lab.target.health == 90 and lab.tick == 108, "Expected one hit and full recovery")
+	check(guard.origin.distance_to(human.weapon.global_position) < 0.015, "Axe failed to return to guard")
+	return poses
+
+
+func check_matching_pose(rig: Skeleton3D, armed: Dictionary, tick: int) -> void:
+	var pose := study_pose(rig)
+	for i in pose.size():
+		check(pose[i].is_equal_approx(armed[tick][i]), "Axe changed the body at frame %d" % tick)
+
+
+func check_body_study(lab, armed: Dictionary) -> void:
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
 	var hips: Node3D = human.get_node("Hips")
@@ -220,6 +275,7 @@ func check_body_study(lab) -> void:
 			"Body study should start without axe or target")
 	while lab.tick < 70:
 		await physics_frame
+		check_matching_pose(rig, armed, lab.tick)
 		var lead := bone_position(rig, "LeftFoot")
 		if lab.tick == 52:
 			check(lead.y > foot.y + 0.1, "Missing front leg lift")
@@ -259,6 +315,9 @@ func check_body_study(lab) -> void:
 	var hand := bone_position(rig, "RightHand")
 	check(hand.y < 1.10 and bone_position(rig, "RightArm").z < -0.5, "Missing shoulder drive")
 	check(lab.contact_tick == -1 and lab._points.is_empty(), "Unexpected contact or trail")
+	lab.hud.select_style(Style.AXE)
+	await physics_frame
+	check(lab.tick == 70 and human.weapon.visible and lab.contact_tick == 67, "Paused axe comparison lost frame")
 	lab.hud.select_style(Style.ROTATIONAL)
 	await physics_frame
 	check(lab.tick == 70 and human.weapon.visible and lab.target.visible and lab.contact_tick == 65,
@@ -275,6 +334,7 @@ func check_body_study(lab) -> void:
 	var last_drop := INF
 	while lab.tick < 74:
 		await physics_frame
+		check_matching_pose(rig, armed, lab.tick)
 		var hands := (bone_position(rig, "LeftHand") + bone_position(rig, "RightHand")) * 0.5
 		var descent := previous - hands
 		var angle := rad_to_deg(atan2(descent.x, descent.y))
@@ -289,6 +349,7 @@ func check_body_study(lab) -> void:
 	check(previous.y < 0.50, "Body study should finish low beside the lead leg")
 	while lab.playing:
 		await physics_frame
+		check_matching_pose(rig, armed, lab.tick)
 	check(lab.tick == 108 and guard.distance_to(bone_position(rig, "RightHand")) < 0.015,
 			"Body study did not return to guard")
 
@@ -302,7 +363,11 @@ func run() -> void:
 	panel.save_path = saves.get_current_dir().path_join("preview.cfg")
 	panel.loop.button_pressed = false
 	check(panel.offset_swing.button_pressed and lab.attack.timing.total_ms == 1600, "Offset lab default")
-	await check_body_study(lab)
+	var armed := await check_armed_study(lab)
+	panel.select_style(Style.BODY)
+	lab.restart()
+	lab.playing = true
+	await check_body_study(lab, armed)
 	panel.select_style(Style.ROTATIONAL)
 	lab.restart()
 	var offset_clip = lab.model.overhead.clip
@@ -436,6 +501,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: body study, three armed overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: matched body and axe studies, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
