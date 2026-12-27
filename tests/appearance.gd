@@ -87,6 +87,11 @@ func run() -> void:
 		for key in ["Heart", "Angular", "Round"]:
 			check(shape(view.model.human._face, "Contour_" + key) == float(key == choice),
 					"Contour " + key + " did not follow " + choice)
+	view.get_node("Fields/cheeks/Slider").value = 0
+	view.get_node("Fields/jaw/Slider").value = 0
+	check(is_equal_approx(shape(view.model.human._face, "Cheek_Pad"), -0.4) and
+			is_equal_approx(shape(view.model.human._face, "Jaw_Line"), -0.35),
+			"Narrow cheek and jaw adjustments were clamped to neutral")
 	view.get_node("Fields/nose/Slider").value = 66
 	view.get_node("Fields/jaw/Slider").value = 89
 	view.get_node("Fields/chin/Slider").value = 78
@@ -133,6 +138,15 @@ func run() -> void:
 		var shape: int = rig._face.find_blend_shape_by_name(key)
 		check(shape >= 0 and is_equal_approx(rig._face.get_blend_shape_value(shape),
 				expected[key.to_lower()] / 100.0), key + " morph did not follow its slider")
+	check(is_equal_approx(shape(rig._face, "Cheek_Pad"), 0.21) and
+			is_equal_approx(shape(rig._face, "Jaw_Line"), 0.54), "Wide cheek or jaw correction missing")
+	var lid_shape: Vector2 = rig._eyes.get_shader_parameter("lid_shape")
+	check(lid_shape.is_equal_approx(Vector2(0.39, -0.1)), "Eye shadow ignored size or tilt")
+	rig._blink_in = 0.0
+	rig.blink(0.073)
+	check_eyes(rig, 1.0, 0.46)
+	rig.blink(0.15)
+	check_eyes(rig, 0.0, 0.85)
 	check(rig._complexion.get_shader_parameter("scar") == 2 and
 			is_equal_approx(rig._complexion.get_shader_parameter("freckles"), 0.87), "Missing surface detail")
 	preview.walk.button_pressed = true
@@ -170,7 +184,8 @@ func run() -> void:
 	view.get_node("Fields/gender/Male").pressed.emit()
 	check(not view.has_node("Fields/breast_size"), "Gender change left the size control visible")
 	check_chest(view.model.human, 0.0)
-	check(shape(view.model.human._face, "Contour_Heart") == 0.0, "Saved female shape affected male face")
+	for key in ["Contour_Heart", "Cheek_Pad", "Jaw_Line", "Lid_Seal"]:
+		check(shape(view.model.human._face, key) == 0.0, key + " affected the male face")
 	view.get_node("Tabs/Hair").pressed.emit()
 	view.get_node("Fields/beard/Style").item_selected.emit(2)
 	picker.get_node("Continue").pressed.emit()
@@ -262,6 +277,10 @@ func check_rig() -> void:
 
 
 func check_eyes(rig: Node3D, closed: float, aperture: float) -> void:
+	var seal := closed if rig._eyes.get_shader_parameter("female") else 0.0
+	check(is_equal_approx(rig._eyes.get_shader_parameter("closed"), seal), "Eye shadow missed the blink")
+	for part: MeshInstance3D in [rig._face, rig._lids]:
+		check(is_equal_approx(shape(part, "Lid_Seal"), seal), str(part.name) + " missed the lid correction")
 	for part: MeshInstance3D in [rig._face, rig._lids, rig._sclera]:
 		var blink := part.find_blend_shape_by_name("Blink")
 		var size := part.find_blend_shape_by_name("Eye_Size")

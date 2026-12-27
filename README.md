@@ -206,7 +206,7 @@ Open **Characters** on the main menu. Solo and co-op also open the picker when y
 
 All three classes share one [player rig](tools/avatar/README.md). Warriors start broad and tall (190 cm), Rogues in between (180 cm), and Mages lean (175 cm). Fitness and body fat affect muscle definition. Underwear is red for Warriors, green for Rogues and purple for Mages. Female characters wear a matching bra. Clothes fit the selected build. Appearance leaves stats, reach and collision unchanged.
 
-To recreate the [Scout](docs/screenshots/female-turnaround.png), start with a Rogue, select **Female**, pick the second **Skin tone** swatch and choose **Face presets → Scout**.
+To recreate the [Scout](docs/screenshots/female-turnaround.png), start with a Rogue, select **Female**, pick the second **Skin tone** swatch and choose **Face presets → Scout**. [View the portrait](docs/screenshots/scout-portrait.png) or [watch the Scout turn and blink](docs/screenshots/scout-turn.mp4).
 
 Try [Long Braid, Twin Braids, Crown Braid, Loose Waves and Ringlets](docs/screenshots/hairstyles.jpg) on the Hair tab. Hats and helmets tuck the hair away until removed. Compare [walks and hairstyles in the studio](docs/screenshots/female-walk.mp4) or [watch all three classes in the valley](docs/screenshots/female-gameplay.mp4).
 

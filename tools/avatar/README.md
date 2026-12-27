@@ -19,17 +19,21 @@ godot --headless --path . --fixed-fps 60 --script tests/inventory.gd
 godot --headless --path . --fixed-fps 60 --script tests/cloak.gd
 ```
 
-Run the following command with a graphics driver. It saves 1290 × 1290 portraits of all eight presets and 1050 × 1440 full-body views of [Veteran](../../docs/screenshots/veteran-body.png) and [Scout](../../docs/screenshots/female-turnaround.png) under the ignored `build/portraits/` folder. The script uses the same scene, lighting and materials as the editor. On Linux, add `--display-driver x11` before `--script` if Wayland suspends the window.
+Run both commands with a graphics driver. On Linux, add `--display-driver x11` before `--script` if Wayland suspends the window.
 
 ```sh
 godot --path . --disable-render-loop --fixed-fps 60 --audio-driver Dummy --script tools/avatar/preview.gd
+godot --path . --disable-render-loop --fixed-fps 60 --audio-driver Dummy --script tests/eyelids.gd
 ```
+
+The preview uses the editor scene and lighting. It writes all eight portraits, full-body views of [Veteran](../../docs/screenshots/veteran-body.png) and [Scout](../../docs/screenshots/female-turnaround.png), and a [four-shape comparison](../../docs/screenshots/face-shapes.png) to `build/portraits/`. The eyelid test checks 990 closed-eye views across all three classes, including extreme slider settings and attack poses. It also checks that both eyes reopen.
 
 ## Shape and appearance
 
 - `anatomy.py` fits the source forms to the existing combat rig in metres, with +Y forward and Z up in Blender. `body.py` sculpts the head, body and corrective shapes. `panels.py` smooths the covered chest. `surface.py` subdivides the mesh and keeps high resolution at the cuffs while reducing finger and toe geometry.
 - `muscle.py` sculpts the torso and limbs. `body.py` finishes all eight combinations of gender, fitness and body fat before cutting clothing. `human.gd` interpolates between complete shapes so the surface normals follow the build. Keep the weights in `apply()` in sync with `finish_physiques()`.
 - `female_form.py` sculpts the neutral face after subdivision and shapes the four female builds before cutting clothing. Its [face shapes](../../docs/screenshots/face-shapes.png) combine with the individual sliders. Oval uses no extra weight. Heart, Round and Angular activate one `Contour_*` morph each.
+- Keep `Cheek_Pad` and `Jaw_Line` at zero for the neutral female face (cheeks 40, jaw 35). During a blink, drive `Lid_Seal` on both the face and lashes with the same weight as `Blink`. The eye mesh uses the red vertex channel to tell the shader which side faces the temple.
 - Define limits, palettes and stable style names in [appearance.gd](../../characters/appearance.gd). Append palette entries to preserve old saves. Add the control to [customizer.gd](../../characters/customizer.gd). A slider value of 100 applies the full shape. Presets save individual settings. Use **Warrior → Face presets → Veteran**, set **Body fat** to **15%**, then open **Details** for the [portrait](../../docs/screenshots/character-portrait.png).
 - The female form uses the `Breast_Size` shape on the covered torso, shirt and cape. Old saves default to 40%. A male draft has no control and always applies zero weight. Changing gender during editing keeps the selected size available if you switch back.
 - `face.py`, `features.py`, `groom.py` and `hair.py` build the eyes and hair. Project roots onto the face and interpolate the local morphs so brows and lashes follow eyelid motion. Keep `Focus`, `Blink` and both hands’ `Relax` and `Clench` controls independent of saved sliders.

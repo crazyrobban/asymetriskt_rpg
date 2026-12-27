@@ -12,6 +12,9 @@ const Armor := preload("res://player/armor.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
 
+# The neutral aperture and tilt in tools/avatar/body.py, DEFAULTS.
+const REST_LIDS := Vector2(0.46, 0.48)
+
 var _roots := StandardMaterial3D.new()
 var _complexion := ShaderMaterial.new()
 var _eyes := ShaderMaterial.new()
@@ -76,6 +79,8 @@ var _feet: Array[int] = []
 @onready var _focus := _face.find_blend_shape_by_name("Focus")
 @onready var _blink := _face.find_blend_shape_by_name("Blink")
 @onready var _eye_size := _face.find_blend_shape_by_name("Eye_Size")
+@onready var _seal := _face.find_blend_shape_by_name("Lid_Seal")
+@onready var _lash_seal := _lids.find_blend_shape_by_name("Lid_Seal")
 @onready var _body: MeshInstance3D = $Rig/Skeleton3D/Body
 @onready var _shirt: MeshInstance3D = $Rig/Skeleton3D/Shirt
 @onready var _legs: MeshInstance3D = $Rig/Skeleton3D/Legs
@@ -155,8 +160,12 @@ func apply(base_class: String, look: Dictionary) -> void:
 	_complexion.set_shader_parameter("lip_tint", look.lip_tint / 100.0)
 	_eyes.set_shader_parameter("iris", Color(Appearance.PALETTES.eyes[look.eyes]))
 	_eyes.set_shader_parameter("female", female)
+	var lids := Vector2(look.eye_size, look.eye_tilt) / 100.0
+	_eyes.set_shader_parameter("lid_shape", lids - REST_LIDS)
+	_eyes.set_shader_parameter("closed", 0.0)
 	var hair := Color(Appearance.PALETTES.hair_color[look.hair_color])
 	_hair.set_shader_parameter("tint", hair)
+	_hair.set_shader_parameter("female", female)
 	_beard.set_shader_parameter("tint", hair)
 	_complexion.set_shader_parameter("hair", hair)
 	_complexion.set_shader_parameter("has_hair", look.hair != "Bald")
@@ -187,6 +196,9 @@ func apply(base_class: String, look: Dictionary) -> void:
 	}
 	if female:
 		weights["contour_" + look.face_shape.to_lower()] = 1.0
+		# The correction is zero at the neutral sculpt. Old slots keep their slider values.
+		weights["cheek_pad"] = (look.cheeks - 40) / 100.0
+		weights["jaw_line"] = (look.jaw - 35) / 100.0
 	for part in skeleton.get_children():
 		if not part is MeshInstance3D:
 			continue
@@ -335,7 +347,11 @@ func blink(delta: float) -> void:
 		return
 	var t := -_blink_in
 	var closed := smoothstep(0.0, 0.065, t) * (1.0 - smoothstep(0.085, 0.19, t))
-	var aperture := lerpf(_look.eye_size / 100.0, 0.46, closed)
+	var aperture := lerpf(_look.eye_size / 100.0, REST_LIDS.x, closed)
+	if _look.gender == "Female":
+		_eyes.set_shader_parameter("closed", closed)
+		_face.set_blend_shape_value(_seal, closed)
+		_lids.set_blend_shape_value(_lash_seal, closed)
 	_face.set_blend_shape_value(_blink, closed)
 	_face.set_blend_shape_value(_eye_size, aperture)
 	_lids.set_blend_shape_value(_lids.find_blend_shape_by_name("Blink"), closed)

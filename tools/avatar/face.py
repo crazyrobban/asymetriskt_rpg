@@ -27,16 +27,22 @@ def eyes():
         uv = p[:, [0, 2]] / 0.012 + 0.5
         p += (0.0311 * side, 0.0914, 1.6851)
         keys = {
-            "Female": np.tile((-0.00019 * side, -0.01178, 0.00224), (len(p), 1)),
+            "Female": np.tile((0.00161 * side, -0.01092, 0.00224), (len(p), 1)),
             # Tuck the corneal bulge beneath the lid near full closure.
             "Blink": np.tile((0.0, -0.0038, 0.0), (len(p), 1)),
             "Eye_Spacing": np.tile((0.00702 * side, 0, 0), (len(p), 1)),
             "Eye_Size": sphere * (0.00215, 0.00024, 0.0010),
         }
-        keys["Female"][:, 0] += 0.00039 * sphere[:, 0]
+        # Extend the sclera under the outer canthus. Turn the back of
+        # the ellipsoid away from the thinner skin at the temple.
+        keys["Female"][:, 0] += 0.00250 * sphere[:, 0]
+        keys["Female"][:, 1] -= 0.00081 * sphere[:, 1] + 0.00164 * side * sphere[:, 0]
+        keys["Female"][:, 1] -= 0.00134 * ramp(0.44, 0.78, side * sphere[:, 0])
         for name, delta in keys.items():
             p -= delta * DEFAULTS.get(name, 0)
-        parts.append(rigid(p, f, "Iris", uv=uv[f], keys=keys))
+        # Mark the temple side of each eye in the bind pose, independent of head turns.
+        colors = np.tile(((side + 1) / 2, 1, 1, 1), (len(p), 1))
+        parts.append(rigid(p, f, "Iris", uv=uv[f], keys=keys, colors=colors))
     return join(parts)
 
 

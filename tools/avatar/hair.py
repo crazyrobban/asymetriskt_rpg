@@ -28,6 +28,18 @@ def hairline(a):
 def project(head, directions):
     centre = np.broadcast_to(np.array([0.0, 0.0, 1.68]), directions.shape)
     p, normal, keys = head.bind(centre, directions, ("Female",))
+    # Round the female hairline over the forehead, fading back to the
+    # original projection by the crown. The cap and every root row use
+    # this same angular shift so all of them follow the new contour.
+    theta = np.arctan2(directions[..., 0], directions[..., 1])
+    phi = np.arcsin(np.clip(directions[..., 2], -1, 1))
+    fall = 0.014 * bell(theta, 0.15) + 0.125 * bell(abs(theta) - 0.67, 0.215)
+    fall *= ramp(1.28, 0.59, phi) * ramp(0.02, 0.31, phi)
+    edge = fall > 0.0004
+    if edge.any():
+        shifted = radial(theta[edge], phi[edge] - fall[edge])
+        roots, _, offset = head.bind(centre[edge], shifted, ("Female",))
+        keys["Female"][edge] = roots + offset["Female"] - p[edge]
     return p, unit(0.55 * directions + 0.45 * normal), keys
 
 
@@ -94,6 +106,16 @@ def comb(head, rng, tied=False):
     lift *= ramp(-0.017, 0.122 if tied else 0.222, t + start * 0.115)
     lift -= (0.00092 if tied else 0.002) * ramp(0.102, 0.0, t)
     p += normal * lift[:, :, None]
+    if tied:
+        # Fan the drawn-back locks away from the centre of the forehead.
+        fan = np.sin(6.7 * t) * ramp(0.52, 0.24, t) * ramp(1.34, 0.75, phi[:, :1])
+        fan *= ramp(1.19, 0.48, abs(theta))
+        sweep = 0.008 * np.tanh(6 * theta) + 0.0016 * np.sin(19 * theta + 6 * t)
+        keys["Female"] += coords(fan * sweep, -0.35 * fan * abs(sweep), 0.002 * fan)
+        # Smooth the silhouette where the forehead curves up into the crown.
+        crest = ramp(1.735, 1.80, p[:, :, 2]) * ramp(-0.02, 0.073, p[:, :, 1])
+        narrow = ramp(0.026, 0.082, abs(p[:, :, 0]))
+        keys["Female"] -= normal * ((0.006 * narrow + 0.42 * (volume - 0.007)) * crest)[:, :, None]
     start_width = 0.36 if tied else 0.32
     width = rng.uniform(0.0075, 0.0153, theta.shape) * (start_width + 0.89 * np.sin(t * 2.87)) * (1 - 0.96 * t**4)
     locks = ribbons(p, normal, width, rng.uniform(0.29, 0.83, theta.shape), keys, fibers=9)
@@ -106,12 +128,14 @@ def comb(head, rng, tied=False):
         arch += 0.0048 * np.sin(t * 3.1 + 0.3) * np.sin(8 * t + phase) ** 2
     drift = 0.0026 * np.sin(t * 9 + phase) + 0.0018 * np.cos(17 * t + theta[select] * 3)
     path = p[select] + normal[select] * arch[:, :, None] + flow[select] * drift[:, :, None]
+    female = keys["Female"][select]
+    female -= normal[select] * (0.00175 * ramp(0.18, 0, t) * bell(theta[select], 0.53))[:, :, None]
     strands = ribbons(
         path,
         normal[select],
         (0.0004 + 0.00013 * np.sin(phase)) * (1.0 - 0.94 * t * t),
         r.uniform(0.4, 0.99, phase.shape),
-        {"Female": keys["Female"][select]},
+        {"Female": female},
         fibers=1,
     )
     fringe = join([flyaways(head, rng, tied), strands])
@@ -148,6 +172,8 @@ def flyaways(head, rng, tied):
     lift = volume * np.sin(2.09 * t) - 0.00027
     if not tied:
         lift += 0.003 * t
+    growth = 0.0026 * bell(theta, 0.58) * ramp(0.45, 0, t)
+    keys["Female"] -= normal * growth[:, :, None]
     path += normal * lift[:, :, None]
     width = rng.uniform(0.00017, 0.00072, theta.shape) * (0.29 + 0.78 * np.sin(3 * t)) * (1 - 0.92 * t**3)
     return ribbons(path, normal, width, rng.uniform(0.22, 0.75, theta.shape), keys, fibers=1)
@@ -190,7 +216,14 @@ def temples(head, rng):
     path += normal * height[:, :, None]
     width = rng.uniform(0.0006, 0.0026, side.shape) * (0.21 + np.sin(t * 3.08))
     width[1::3] *= 0.24
-    return ribbons(path, normal, width, rng.uniform(0.38, 0.92, side.shape), keys, fibers=5)
+    # Let the first few millimetres emerge more gradually over the forehead.
+    shade = rng.uniform(0.38, 0.92, side.shape)
+    locks = ribbons(path, normal, width, shade, keys, fibers=5)
+    lift = (0.0042 * bell(a, 0.28) + 0.00046) * ramp(0.32, 0, t)
+    target = path + keys["Female"] - normal * lift[:, :, None]
+    target[:, :, 2] += 0.0034 * bell(a, 0.25) * ramp(0.4, 0, t)
+    locks.keys["Female"] = ribbons(target, normal, 0.48 * width, shade).p - locks.p
+    return locks
 
 
 def fringe(rng):
@@ -208,7 +241,23 @@ def fringe(rng):
     path[:, :, 0] += side * 0.004 * np.sin(t * 18 + 5.1 * u) * t
     normal = unit(coords(side, 0.69, 0.2 - t))
     width = np.where(v < 0.31, 0.0026, 0.00054) * (1 - t**1.25 * 0.98)
-    return collar(ribbons(path, normal, width, 0.39 + 0.4 * u, fibers=5))
+    shade = 0.39 + 0.4 * u
+    locks = ribbons(path, normal, width, shade, fibers=5)
+
+    # Curve short wisps toward the ear and let a few fine locks fall
+    # alongside the cheek. Keep the rig and existing collar adjustment.
+    root = coords(side * (0.042 + 0.012 * v), 0.063, 1.745 + 0.014 * v)
+    b = coords(side * (0.071 + 0.011 * v), 0.096 - 0.021 * v, 1.745 - 0.015 * u)
+    c = coords(side * (0.071 + 0.008 * u), 0.039 + 0.019 * u, 1.668 - 0.046 * u)
+    tip = coords(side * (0.064 + 0.019 * v), 0.060 - 0.011 * v, 1.656 - 0.108 * u**1.5)
+    fringe = bezier(root, b, c, tip, t.size)
+    phase = 0.41 * side + 2.4 * v
+    fringe[:, :, 0] += side * t * (0.012 * np.sin(10.8 * t + phase) + 0.003 * np.sin(17 * t + 4.4 * u))
+    fringe[:, :, 1] += 0.015 * np.cos(t * 9.7 + 4.3 * u) * t
+    fine = (0.00033 + 0.00048 * v) * (1 - 0.96 * t**1.5)
+    fine[::4] *= 1.94
+    locks.keys["Female"] = ribbons(fringe, normal, fine, shade).p - locks.p
+    return collar(locks)
 
 
 def bob(rng):

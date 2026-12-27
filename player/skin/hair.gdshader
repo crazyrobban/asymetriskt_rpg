@@ -7,6 +7,7 @@ uniform sampler2D fibers : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 tint : source_color;
 uniform bool brow;
 uniform bool layered;
+uniform bool female;
 varying vec3 strand;
 varying float sheen;
 
@@ -63,6 +64,14 @@ void fragment() {
 		hue = mix(.96, hue, .72);
 		root = mix(.39, 1., root);
 		sheen *= 1.08 + .56 * sin(flow + band);
+		if (female) {
+			// Keep the shorter temple strands visible against dark roots.
+			float edge_root = 1.-smoothstep(.0,.185,t);
+			float filament = .11*cos(2.4*band-.5*flow)+.078*sin(4.29*band+flow);
+			value = mix(.83,value,.62) + filament*detail;
+			root = mix(root,1.12,.59)*1.077;
+			sheen *= 1.04-.21*edge_root-.18*value;
+		}
 	}
 	vec3 color = swatch(tint.rgb) * root * hue * value * (brow ? .617 : .514)
 			* vec3(1.02,.91+.085*seed,.72+.25*seed);
@@ -86,5 +95,11 @@ void light() {
 		float grazing = 1.-clamp(dot(NORMAL,VIEW),.0,1.);
 		float rim = grazing*grazing*max(.0,-dot(VIEW,LIGHT));
 		SPECULAR_LIGHT += radiance * rim * (.012+.091*sheen) * vec3(1.,.79,.65);
+		if (female) {
+			// A second, warmer highlight along the curved locks.
+			float highlight = pow(max(.0,1.0-(th-.11)*(th-.11)),17.);
+			SPECULAR_LIGHT += radiance * highlight * sheen * .224 * vec3(1.,.77,.67) * ndotl;
+			SPECULAR_LIGHT += radiance * rim * rim * (.037+.106*sheen) * vec3(1.,.75,.71);
+		}
 	}
 }

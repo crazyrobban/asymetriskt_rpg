@@ -8,6 +8,8 @@ const FACES := preload("res://characters/customizer.gd").FACES
 const OUTPUT := "res://build/portraits/"
 const FACE_SIZE := Vector2i(1290, 1290)
 const BODY_SIZE := Vector2i(1050, 1440)
+const CONTOUR_SIZE := Vector2i(320, 428)
+const CONTOURS := ["Oval", "Heart", "Angular", "Round"]
 const SHOTS := {
 	"Veteran": ["Warrior", {"fat": 15}, 0.59, 1.641, 1.129],
 	"Ranger": ["Rogue", {"gender": "Female", "skin": 1}, -0.65, 1.661, 1.158],
@@ -43,23 +45,40 @@ func render() -> void:
 		var shot: Array = SHOTS[title]
 		var actor := portrait.display(title, shot[0], FACES[title].merged(shot[1], true))
 		if title in ["Veteran", "Scout"]:
-			if not await save_shot(stage, background(BODY_SIZE * 2), title.to_lower() + "-body"):
+			var body := await capture(stage, background(BODY_SIZE * 2))
+			if not save_image(body, title.to_lower() + "-body"):
 				quit(1)
 				return
-		actor.rotation.y = shot[2]
-		var scale: float = actor.appearance.height / 180.0
-		var center := Vector3(-0.013 * signf(shot[2]), shot[3], 0) * scale
-		portrait.camera.fov = 20.0
-		portrait.camera.position = center + Vector3(0, -0.006, -shot[4]) * scale
-		portrait.camera.look_at(center)
-		if not await save_shot(stage, backdrop, String(title).to_lower()):
+		frame_face(portrait, shot)
+		var face := await capture(stage, backdrop)
+		if not save_image(face, String(title).to_lower()):
 			quit(1)
 			return
+	# Keep the lighting and framing identical. Only the contour changes.
+	var strip := Image.create_empty(CONTOUR_SIZE.x * CONTOURS.size(), CONTOUR_SIZE.y, false, Image.FORMAT_RGBA8)
+	var scout: Array = SHOTS.Scout
+	var draft: Dictionary = FACES.Scout.merged(scout[1], true)
+	backdrop = background(CONTOUR_SIZE * 2)
+	for i in CONTOURS.size():
+		draft.face_shape = CONTOURS[i]
+		portrait.display("Scout", scout[0], draft)
+		frame_face(portrait, scout)
+		var image := await capture(stage, backdrop)
+		strip.blit_rect(image, Rect2i(Vector2i.ZERO, CONTOUR_SIZE), Vector2i(i * CONTOUR_SIZE.x, 0))
 	portrait.free()
-	quit()
+	quit(0 if save_image(strip, "face-shapes") else 1)
 
 
-func save_shot(stage: SubViewport, backdrop: Image, title: String) -> bool:
+func frame_face(portrait: Portrait, shot: Array) -> void:
+	portrait.model.rotation.y = shot[2]
+	var scale: float = portrait.model.appearance.height / 180.0
+	var center := Vector3(-0.013 * signf(shot[2]), shot[3], 0) * scale
+	portrait.camera.fov = 20.0
+	portrait.camera.position = center + Vector3(0, -0.006, -shot[4]) * scale
+	portrait.camera.look_at(center)
+
+
+func capture(stage: SubViewport, backdrop: Image) -> Image:
 	stage.size = backdrop.get_size()
 	for frame in 2:
 		await process_frame
@@ -68,6 +87,10 @@ func save_shot(stage: SubViewport, backdrop: Image, title: String) -> bool:
 	image.blend_rect(stage.get_texture().get_image(), Rect2i(Vector2i.ZERO, stage.size), Vector2i.ZERO)
 	var size := stage.size / 2
 	image.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+	return image
+
+
+func save_image(image: Image, title: String) -> bool:
 	var path := OUTPUT + title + ".png"
 	if image.save_png(path) != OK:
 		push_error("Cannot save " + path)
