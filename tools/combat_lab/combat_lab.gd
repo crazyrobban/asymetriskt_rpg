@@ -1,5 +1,6 @@
 extends Node3D
 ## F6 preview. Run the same rig and weapon sweep as Player, on a private 60 Hz clock.
+const LoadedSwing := preload("res://tools/combat_lab/loaded_swing.gd")
 const Model := preload("res://player/class_model.gd")
 const Melee := preload("res://player/melee.gd")
 const G := Melee.Gear.ITEMS
@@ -13,7 +14,7 @@ const TIP := Vector3.UP * 1.216
 @onready var camera: Camera3D = $Camera
 var model := Model.new("Warrior")
 var _standard := model.overhead
-var _offset := Model.Overhead.new(preload("res://tools/combat_lab/offset.glb"))
+var _offset := LoadedSwing.new(preload("res://tools/combat_lab/offset.glb"))
 var playing := true
 var tick := 0
 var contact_tick := -1
@@ -31,7 +32,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe overhead comparison"
+	get_window().title = "Combat Lab | Greataxe bottom hold"
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
 	target.set_physics_process(false)
@@ -63,6 +64,7 @@ func restart() -> void:
 	target.model.animate_motion(0, 0, false, false)
 	model.overhead = _offset if hud.offset_swing.button_pressed else _standard
 	attack.start(G.Greataxe, hud.move, false, hud.times())
+	_offset.configure(attack.timing, hud.hold_ms())
 	model.animate_motion(0, 0, false, false, 0.0, false, hud.move)
 	_points.clear()
 	_trail.clear_surfaces()
@@ -111,7 +113,11 @@ func _advance() -> void:
 		return
 	var previous := model.human.weapon.global_transform
 	tick += 1
-	attack.advance(STEP)
+	var delta := STEP
+	if _offset.duration_ms:
+		var elapsed := _offset.swing_time_ms(tick * STEP * 1000.0)
+		delta = maxf(0.0, elapsed / 1000.0 - attack.progress * attack.cooldown)
+	attack.advance(delta)
 	var pose := attack.pose_progress(true)
 	actor.position.z = -hud.travel.value * smoothstep(0.16, 0.42, pose)
 	model.animate_motion(0, STEP, false, false, pose, false, hud.move)
@@ -155,11 +161,14 @@ func _update_readout() -> void:
 	elif _blade_forward() and attack.in_contact_window():
 		result = "Damage window open"
 	var phase := Melee.Timing.PHASES[attack.timing.phase_at(attack.progress)] as String
-	if _hold > 0:
+	if _offset.holding:
+		phase = "Bottom hold"
+	elif _hold > 0:
 		phase = "Hitstop"
 	elif attack.progress >= 1.0:
 		phase = "Ready"
-	hud.display(playing, tick, phase, result, attack.progress, attack.timing.total_ms)
+	var total := attack.timing.total_ms + _offset.duration_ms
+	hud.display(playing, tick, phase, result, minf(tick * STEP * 1000.0 / total, 1.0), total)
 
 
 func _camera_pose(impulse: float) -> void:

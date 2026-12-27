@@ -48,6 +48,14 @@ func run() -> void:
 	check(lab.model.overhead.clip != offset_clip and lab.attack.timing.total_ms == 1500, "Compare at equal timing")
 	panel.offset_swing.button_pressed = true
 	check(lab.model.overhead.clip == offset_clip, "Restore offset swing")
+	check(panel.hold_ms() == 200, "Default bottom hold")
+	panel.bottom_hold.value = 0
+	lab.playing = true
+	while lab.playing:
+		await physics_frame
+	var baseline: int = lab.contact_tick
+	check(baseline > 0 and lab.tick == 90, "Zero hold must preserve the offset swing")
+	panel.reset()
 	var attack := Melee.new("Warrior", lab.actor)
 	for move in Timing.GREATAXE:
 		var times := Timing.profile(G.Greataxe, move)
@@ -59,6 +67,9 @@ func run() -> void:
 		var clock := Timing.new(panel.LAB_OVERHEAD if overhead else times)
 		var previous := Vector3.ZERO
 		var speed := 0.0
+		var low := Vector3.ZERO
+		var hips := 0.0
+		var held := 0
 		lab.playing = true
 		while lab.playing:
 			await physics_frame
@@ -68,14 +79,24 @@ func run() -> void:
 				var distance := point.distance_to(previous)
 				if lab.tick == 22:
 					check(point.z > 1.0 and point.y < 0.45, "Missing low backswing behind hip")
-				if lab.tick >= 26 and lab.tick <= 46:
+				if lab._offset.holding:
+					if held == 0:
+						low = point
+						hips = lab.model.position.y
+					held += 1
+					check(low.distance_to(point) < 0.025 and lab.contact_tick < 0, "Blade moved during strain")
+					if held == 9:
+						check(hips - lab.model.position.y > 0.004, "Missing compression")
+				if lab.tick >= 38 and lab.tick <= 58:
 					check(distance >= speed * 0.96, "Lost momentum at frame %d" % lab.tick)
-				if lab.tick == 40:
+				if lab.tick == 52:
 					check(point.x > 0.35 and point.y > 2.4 and lab.contact_tick == -1, "Shoulder clearance")
 				previous = point
 				speed = distance
 		check(lab.contact_tick > 0 and lab.target.health == 90, "Expected one hit for move %d" % move)
-		check(lab.tick == (90 if overhead else 72) and not lab.attack.locks_movement(), "Recovery or frame count")
+		if overhead:
+			check(held == 12 and lab.contact_tick == baseline + 12, "Hold duration or contact delay")
+		check(lab.tick == (102 if overhead else 72) and not lab.attack.locks_movement(), "Recovery or frame count")
 	attack.start(G.Sword, Move.LEFT)
 	attack.advance(0.1)
 	check(attack.timing == null and attack.pose_progress(true) == attack.progress, "Sword fallback")
@@ -84,11 +105,12 @@ func run() -> void:
 	panel.select_move(Move.OVERHEAD)
 	panel._timings[1].value = 500
 	check(lab.attack.timing.total_ms == 1700 and lab.tick == 0, "Edited windup")
+	panel.bottom_hold.value = 300
 	panel.save_timings()
 	panel.reset()
-	check(lab.attack.timing.total_ms == 1500, "Reset")
+	check(lab.attack.timing.total_ms == 1500 and panel.hold_ms() == 200, "Reset")
 	panel.load_timings()
-	check(lab.attack.timing.total_ms == 1700, "Reload")
+	check(lab.attack.timing.total_ms == 1700 and panel.hold_ms() == 300, "Reload")
 	attack.start(G.Greataxe, Move.OVERHEAD)
 	check(attack.timing.total_ms == 1200, "Edited shared defaults")
 	panel.select_move(Move.LEFT)
@@ -117,9 +139,9 @@ func run() -> void:
 	while lab.playing:
 		await physics_frame
 	check(lab.actor.position.z == -0.25, "Preview travel")
-	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 102, "Miss")
+	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: bottom hold, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

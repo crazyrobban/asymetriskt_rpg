@@ -6,7 +6,8 @@ signal step
 
 const Timing := preload("res://player/attack_timing.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
-# Give the longer path room to accelerate. The comparison uses the same clock.
+# The offset version adds a separate hold to the shared six-phase profile.
+const DEFAULT_HOLD := 200
 const LAB_OVERHEAD := [180, 300, 195, 215, 145, 465]
 const GOLD := Color("efbd79")
 const MINT := Color("73e4c9")
@@ -24,6 +25,7 @@ var stagger: HSlider
 var trace: CheckBox
 var loop: CheckBox
 var offset_swing: CheckBox
+var bottom_hold: HSlider
 var _timings: Array[HSlider] = []
 var _buttons: Array[Button] = []
 var _presets := {}
@@ -42,12 +44,14 @@ func _ready() -> void:
 	var title := _row(side)
 	_label(title, "Greataxe", 29)
 	offset_swing = _check(title, "Offset swing")
-	offset_swing.toggled.connect(restart.emit.unbind(1))
+	offset_swing.toggled.connect(_toggle_offset.unbind(1))
 	_heading(side, "ATTACK TIMING    ·    ms")
 	for i in Timing.PHASES.size():
 		var slider := _slider(side, Timing.PHASES[i], 40, 800, 5, LAB_OVERHEAD[i])
 		_timings.append(slider)
 		slider.value_changed.connect(_timing_changed.unbind(1))
+	bottom_hold = _slider(side, "Bottom hold", 0, 400, 10, DEFAULT_HOLD)
+	bottom_hold.value_changed.connect(_timing_changed.unbind(1))
 	_heading(side, "STAGING    ·    m")
 	distance = _slider(side, "Target range", 0.8, 2.8, 0.05, 1.5)
 	travel = _slider(side, "Forward step", 0, 0.6, 0.01, 0)
@@ -101,6 +105,16 @@ func _ready() -> void:
 	_label(controls, "     RMB orbit   ·   Wheel zoom", 14, MUTED)
 
 
+func hold_ms() -> int:
+	return int(bottom_hold.value) if move == Blade.Move.OVERHEAD and offset_swing.button_pressed else 0
+
+
+func _toggle_offset() -> void:
+	bottom_hold.get_parent().visible = offset_swing.button_pressed and move == Blade.Move.OVERHEAD
+	_bar.queue_redraw()
+	restart.emit()
+
+
 func _values(index: int) -> Array:
 	return _presets.get(index, LAB_OVERHEAD if index == Blade.Move.OVERHEAD else Timing.GREATAXE[index])
 
@@ -127,11 +141,13 @@ func select_move(index: int) -> void:
 	for i in values.size():
 		_timings[i].value = values[i]
 	_loading = false
-	_bar.queue_redraw()
-	restart.emit()
+	_toggle_offset()
 
 
 func reset() -> void:
+	if move == Blade.Move.OVERHEAD:
+		_loading = true
+		bottom_hold.value = DEFAULT_HOLD
 	_presets.erase(move)
 	select_move(move)
 	_message.text = "Current attack reset"
@@ -139,6 +155,7 @@ func reset() -> void:
 
 func save_timings() -> void:
 	var config := ConfigFile.new()
+	config.set_value("offset", "hold_ms", int(bottom_hold.value))
 	for i in MOVES.size():
 		config.set_value("timings", Blade.Move.keys()[i], _values(i))
 	_message.text = "Saved all four timings locally" if config.save(save_path) == OK else "Could not save timings"
@@ -160,6 +177,12 @@ func load_timings() -> void:
 				_message.text = "Invalid timing value"
 				return
 		profiles[i] = values
+	var hold = config.get_value("offset", "hold_ms", 0)
+	if not hold is int or hold < 0 or hold > 400 or hold % 10 != 0:
+		_message.text = "Invalid bottom hold"
+		return
+	_loading = true
+	bottom_hold.value = hold
 	_presets = profiles
 	select_move(move)
 	_message.text = "Loaded all four timings"
@@ -175,6 +198,7 @@ func display(playing: bool, tick: int, phase: String, result: String, progress: 
 
 func _mark_phases() -> void:
 	var durations := times()
+	durations[1] += hold_ms()
 	var total: int = durations.reduce(func(a, b): return a + b)
 	var elapsed := 0
 	for i in durations.size() - 1:
@@ -201,7 +225,7 @@ func _panel(rect: Rect2) -> VBoxContainer:
 	panel.add_theme_stylebox_override("panel", style)
 	add_child(panel)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 4)
+	column.add_theme_constant_override("separation", 3)
 	panel.add_child(column)
 	return column
 
