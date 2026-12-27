@@ -6,7 +6,7 @@
 
 The lab loads its own AnimationLibrary on the Warrior. It shares the gameplay grip solver and footwork. Only the overhead preview uses the longer, 1.6-second timing preset. The offset preview adds a 200 ms **Slow pull** by default. Set it to zero for a direct comparison. Saved bottom hold values now control the slow pull. Presets without a duration load with zero extra time.
 
-**4 Body** opens by default. [Watch the rehearsal at full speed and 0.4×](../../docs/screenshots/greataxe-body-study.mp4). The hips turn first, the lead foot plants at frame 63 and the right shoulder comes through. The hand targets follow the chest at a fixed radius. The live readout shows the hip and chest angles and lead foot height. This preview skips contact, hitstop and the weapon trail. Pause with **Space** and switch between **3** and **4** to compare the same frame.
+**4 Body** opens by default. [Watch the rehearsal at full speed and 0.4×](../../docs/screenshots/greataxe-body-study.mp4). At the default timings the lead foot plants on frame 63 with the hips turned 41° forward and the chest still 32° back. The right shoulder drives down as the hips slow. From frames 65 to 70 the midpoint between the hands descends about 27° from vertical in front view. The hand targets follow the chest at a fixed radius. The live readout shows the hip and chest angles and lead foot height. This preview skips contact, hitstop and the weapon trail. Pause with **Space** and switch between **3** and **4** to compare the same frame.
 
 Edit the independent pelvis, chest, foot and arm keys in [body_study.py](body_study.py). Run this command from the project root and reimport in Godot to rebuild just the body clip.
 

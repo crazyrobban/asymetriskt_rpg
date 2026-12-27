@@ -210,6 +210,8 @@ func check_body_study(lab) -> void:
 	var rig: Skeleton3D = human.skeleton
 	var hips: Node3D = human.get_node("Hips")
 	var guard := bone_position(rig, "RightHand")
+	var high := Vector3.ZERO
+	var previous := Vector3.ZERO
 	var foot := bone_position(rig, "LeftFoot")
 	var plant := Vector3.ZERO
 	var brace := Vector2.ZERO
@@ -229,9 +231,23 @@ func check_body_study(lab) -> void:
 			if lab.tick == 63:
 				plant = lead
 				brace = bend
+				var yaw: float = (hips.basis * lab.model.torso.basis).get_euler().y
+				check(hips.rotation.y > deg_to_rad(37) and yaw < deg_to_rad(-26),
+						"Keep chest wound back as hips turn through the plant")
 				check(absf(plant.y - foot.y) < 0.003 and plant.z < foot.z - 0.12, "Missing step")
 			check(lead.distance_to(plant) < 0.003, "Lead foot slid during body study")
 			check(bend.distance_to(brace) < 12, "Arms extended during body turn")
+			var hands := (bone_position(rig, "LeftHand") + bone_position(rig, "RightHand")) * 0.5
+			if lab.tick == 65:
+				high = hands
+				check(high.y > 1.56, "Hands dropped too early")
+			elif lab.tick > 65:
+				check(hands.y < previous.y and hands.x < previous.x, "Hand path reversed")
+			if lab.tick == 70:
+				var cut := high - hands
+				var angle := rad_to_deg(atan2(cut.x, cut.y))
+				check(cut.y > 0.76 and angle > 20 and angle < 32, "Expected steep diagonal hand path")
+			previous = hands
 	lab.playing = false
 	var hand := bone_position(rig, "RightHand")
 	check(hand.y < 1.10 and bone_position(rig, "RightArm").z < -0.5, "Missing shoulder drive")
