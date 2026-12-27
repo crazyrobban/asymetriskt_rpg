@@ -10,7 +10,7 @@ const CLASSES := {"Robert": "Mage", "Paul": "Rogue", "Astrid": "Warrior", "Björ
 const LOOKS := {
 	"Robert": {"hair": "Bald", "beard": "Goatee", "nose_width": 9, "scar": "NoseBridge"},
 	"Paul": {"height": 203, "fat": 87, "freckles": 76, "brow_angle": 81, "eye_spacing": 12},
-	"Astrid": {"gender": "Female", "hair": "Ponytail", "skin": 4},
+	"Astrid": {"gender": "Female", "hair": "Ponytail", "skin": 4, "breast_size": 76},
 	"Björn": {"hair": "Bob", "eyes": 0, "jaw": 98},
 }
 
@@ -180,6 +180,12 @@ func check_world() -> void:
 				or actor.model.rig.scene_file_path != "res://player/human.glb" \
 				or actor.model.appearance != expected:
 			fail("Incorrect model for %s" % character.name)
+			return
+		var body := actor.model.human.skeleton.get_node("Body") as MeshInstance3D
+		var size := body.find_blend_shape_by_name("Breast_Size")
+		var weight: float = expected.breast_size / 100.0 if expected.gender == "Female" else 0.0
+		if size < 0 or not is_equal_approx(body.get_blend_shape_value(size), weight):
+			fail("Incorrect body shape for %s" % character.name)
 			return
 		if not actor.position.is_equal_approx(lobby.SPAWNS[i]) \
 				or not lobby.get_node("%Slots").get_child(i).text.contains(character.name):

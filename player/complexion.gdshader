@@ -1,57 +1,342 @@
 shader_type spatial;
 
-// Front projection baked in the rest pose. The pigment stays with each vertex
-// through facial morphs, skinning, turns and the inventory camera.
+#include "res://player/skin/palette.gdshaderinc"
+
+// UV follows the original seams. UV2 and COLOR carry bind-space landmarks
+// through the appearance morphs, skinning, turns and the inventory camera.
+uniform sampler2D face_map : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D lines : filter_linear_mipmap, repeat_disable;
+uniform sampler2D micro : filter_linear_mipmap, repeat_enable;
+uniform sampler2D anatomy : filter_linear_mipmap, repeat_disable;
+uniform float definition;
 uniform vec4 skin : source_color;
+uniform vec4 cloth : source_color;
+uniform bool female;
 uniform int scar;
+uniform vec4 hair : source_color;
+uniform bool has_hair;
+uniform int beard;
+varying float skin_area;
+varying float sheen;
 uniform float flush : hint_range(0.0, 1.0);
 uniform float freckles : hint_range(0.0, 1.0);
+uniform float lip_tint : hint_range(0.0, 1.0);
+
+#include "res://player/skin/outfit.gdshaderinc"
 
 float patch(vec2 p, vec2 center, vec2 radius) {
-	return 1.0 - smoothstep(0.0, 1.0, length((p-center)/radius));
+	vec2 t = (p-center)/radius;
+	return exp(-dot(t,t));
+}
+
+vec3 cell_noise(vec2 cell) {
+	vec3 r = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	r += dot(r, r.yzx + 33.33);
+	return fract((r.xxy + r.yzz) * r.zyx);
+}
+
+// A broken line inside each cell. Fade before the individual hairs are
+// smaller than a pixel so the jaw does not shimmer at gameplay distances.
+float stubble_fibers(vec2 uv) {
+	vec3 seed = cell_noise(floor(uv));
+	vec2 local = fract(uv)-(.292+.416*seed.xy);
+	float slope = .98-1.42*seed.z;
+	vec2 axis = normalize(vec2(slope,1.));
+	float along = dot(local,axis);
+	float across = dot(local,vec2(axis.y,-axis.x))+.079*along*along;
+	float width = max(.027, .49*length(fwidth(uv)));
+	float fade = 1.-smoothstep(.21,.56,width);
+	float mask = (1.-smoothstep(.14,.332,abs(along)))*fade;
+	return mask*(1.-smoothstep(.0,width+.026,abs(across)))*(.039/width);
 }
 
 float spots(vec2 p) {
-	vec2 cell = floor(p);
-	vec3 r = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
-	r += dot(r, r.yzx + 33.33);
-	r = fract((r.xxy + r.yzz) * r.zyx);
+	vec3 r = cell_noise(floor(p));
 	float d = length(fract(p) - (0.25 + 0.5 * r.xy));
 	float aa = max(fwidth(d), 0.018);
-	float size = 0.06 + 0.115 * r.z;
-	return (1.0 - smoothstep(size-aa, size+aa, d)) * smoothstep(0.22, 0.64, r.z);
+	float visibility = 1.0-smoothstep(.22,.85,length(fwidth(p)));
+	float size = 0.044 + 0.176 * r.z * r.z;
+	return visibility*(1.0 - smoothstep(size-aa, size+aa, d)) * smoothstep(0.15, 0.64, r.z);
+}
+
+float healed_cut(vec2 p, inout vec3 pigment) {
+	bool nose = scar == 3;
+	if (scar == 1) {
+		p.x = -p.x;
+	}
+	vec2 start = nose ? vec2(-17.0, -31.0) : vec2(60.0, -6.0);
+	vec2 cut = nose ? vec2(33.0, -8.0) : vec2(-19.0, -39.0);
+	float t = clamp(dot(p-start, cut) / dot(cut,cut), 0.0, 1.0);
+	float width = 4.0 * t * (1.0-t);
+	float line = dot(p-start, normalize(vec2(-cut.y, cut.x))) + 0.37*sin(9.0*t)+0.27*sin(23.*t);
+	float groove = (1.0-smoothstep(0.0, 1.6, abs(line)))*width;
+	float edge = (1.0-smoothstep(0.0, 1.4, abs(line-1.5*width)))*width;
+	pigment *= mix(vec3(1.0), vec3(0.89, 0.56, 0.47), groove);
+	pigment = mix(pigment, vec3(1.0, 0.82, 0.75), edge*0.25);
+	return 0.187*edge-0.414*groove;
 }
 
 void fragment() {
-	vec2 p = (UV - vec2(0.5, 0.58)) * vec2(250.0, -250.0);
+	vec2 p = (UV2-vec2(.5, 1.685))*1000.0;
 	vec2 side = vec2(abs(p.x), p.y);
-	float cheek = patch(side, vec2(53.0, -14.0), vec2(44.0, 28.0));
-	float bridge = patch(side, vec2(0.0, -16.0), vec2(26.0, 23.0));
-	float socket = patch(side, vec2(36.0, 9.0), vec2(38.0, 21.0));
-	float lip = patch(side, vec2(0.0, -68.0), vec2(27.0, 10.0));
-	float warm = flush * (cheek + 0.56 * bridge);
-	vec3 pigment = skin.rgb * (1.0 - 0.20 * socket - 0.18 * lip);
-	pigment *= mix(vec3(1.0), vec3(1.04, 0.77, 0.74), warm);
-	float marks = spots(p / 6.6) * min(1.0, 1.6 * (cheek + 0.58 * bridge));
-	pigment *= 1.0 - freckles * marks * vec3(0.30, 0.40, 0.44);
-	// A tapered, healed line with a pale rim. Measure in the bind-space UV.
-	if (scar > 0) {
-		bool nose = scar == 3;
-		vec2 local = p;
-		if (scar == 1) {
-			local.x = -local.x;
+	float front = smoothstep(0.57, 0.76, COLOR.g);
+	float ao = clamp(COLOR.r,0.0,1.0);
+	float h = UV2.y;
+	vec3 base_skin = swatch(skin.rgb);
+	vec3 pigment = base_skin;
+	vec3 grain = texture(micro,UV*14.75).rgb-.5;
+	vec3 mottling = texture(micro,UV*5.52).rgb-.5;
+	float relief = grain.r*.277 + .179*mottling.r;
+	float face = smoothstep(1.55,1.63,h);
+	pigment *= vec3(.965,.99,1.055);
+	pigment *= 1.0+(.065*grain.g+.124*grain.r+.06*mottling.g)*(1.0+.36*face);
+	pigment *= vec3(1.0,1.0+.033*mottling.g,1.0+.051*mottling.g);
+	float pale = smoothstep(.63,.84,base_skin.g);
+	pigment *= mix(vec3(1.),vec3(1.034,.962,.929),pale);
+	float gloss = 0.0;
+	float cavity = 0.0;
+	float smooth_lip = 0.0;
+	vec4 outfit = vec4(0.);
+	if (h > 1.55) {
+		vec2 atlas = (UV*2048.0 - vec2(1280.0,416.0))/vec2(768.0,1280.0);
+		vec2 edge = min(atlas, vec2(1.0)-atlas);
+		float mask = smoothstep(0.0,0.025,min(edge.x,edge.y))*smoothstep(1.558,1.603,h);
+		vec3 sample_color = swatch(texture(face_map,atlas).rgb);
+		vec3 average = female ? vec3(.91,.762,.672) : vec3(.857,.682,.563);
+		vec3 ratio = clamp(sample_color / average, vec3(.24), vec3(1.4));
+		pigment *= mix(vec3(1.0), ratio, mask*mix(.49, .96, front));
+		float cheek = patch(side, vec2(43.0,-29.0),vec2(27.0,24.0));
+		float bridge = patch(side, vec2(0,-32.0),vec2(15.0,23.0));
+		float socket = patch(side, vec2(31.0,0.0),vec2(25.0,15.0));
+		float lip = patch(side, vec2(0,-81),vec2(23.0,8.0));
+		float warm = flush*(cheek+.53*bridge);
+		float brow = patch(side,vec2(31.,4.),vec2(27.,7.));
+		pigment *= 1.0 - front*(.088*socket+.138*brow);
+		pigment *= mix(vec3(1.0),vec3(1.04, .82, .741),warm*front);
+		pigment *= mix(vec3(1.0),vec3(.89,.46,.54),lip*lip_tint*front);
+		// Use surface UVs so the size of each freckle follows the bridge of the nose.
+		vec2 local = UV*2048.0+vec2(grain.r,mottling.r)*2.1;
+		float specks = spots(local/8.87)+.68*spots(local/5.99)+.64*spots(local/3.8);
+		vec2 local_uv = vec2(p.x/180.0,-p.y/256.0)+.5;
+		vec3 folds = texture(lines,local_uv).rgb;
+		float character = front*(female ? .37 : .86);
+		pigment *= 1.0+(folds.g-.5)*character*.74;
+		pigment *= mix(vec3(1.),vec3(1.05,.93,.90),folds.b*front);
+		relief += (folds.r-.5)*.563*character*mask;
+		float ear = patch(side,vec2(84.,-29.),vec2(16.0,33.0));
+		vec2 local_ear = vec2(.83*(side.x-80.)-.56*((COLOR.g-.5)*333.33-6.),p.y+22.);
+		// Ear cartilage. The recessed canal sits below the tragus and
+		// the rim casts a soft shadow into the upper part of the bowl.
+		float hollow = patch(local_ear,vec2(-2.2,-4.),vec2(4.5,4.8))*smoothstep(65.,72.,side.x);
+		float ridge = patch(local_ear,vec2(7.5,1.),vec2(2.4,14.))*ear;
+		ridge += .51*patch(local_ear,vec2(-7.3,-1.),vec2(3.1,5.7))*ear;
+		ridge += patch(local_ear,vec2(3.4,-10.65),vec2(5.2,2.4))*ear;
+		float arc = local_ear.y-.49*local_ear.x;
+		ridge += .87*patch(vec2(local_ear.x,arc),vec2(2.,6.1),vec2(6.7,1.96))*ear;
+		float upper = patch(local_ear,vec2(6.,13.4),vec2(7.1,6.9))*ear;
+		float trench = patch(local_ear,vec2(11.,4.7),vec2(2.5,12.6))*ear;
+		pigment *= 1.-hollow*vec3(.492,.59,.65)+.42*ridge-.38*upper-.29*trench;
+		relief += .51*ridge-.21*hollow-.24*trench;
+		pigment *= mix(vec3(1.),vec3(1.056,.86,.784),ear);
+		pigment *= 1.-.37*ear*(1.0-ao);
+		cavity = ear*.73+hollow-.23*ridge+front*(.45*socket
+				+.8*patch(side,vec2(16.,-76.),vec2(18.,5.))
+				+.7*patch(side,vec2(10.,-55.),vec2(8.,4.)));
+		// Darken the recessed surfaces of the mouth and nostrils, including the
+		// part of the mouth cavity outside the face texture.
+		pigment *= 1.-.42*(1.-mask)*front*patch(side,vec2(0,-77),vec2(24,9));
+		float depth = (COLOR.g-.5)*333.33;
+		float nostril = patch(side,vec2(8.75,-47.9),vec2(5.15,3.57));
+		nostril *= smoothstep(111.,118.,depth)*(1.-smoothstep(126.,134.,depth));
+		nostril = smoothstep(.052,.51,nostril);
+		pigment *= 1.-(female ? .55 : .792)*nostril;
+		cavity += 1.38*nostril+.61*patch(side,vec2(7.9,-50.),vec2(7.,4.3))*front;
+		// Blend the roots into the skin using the same projected hairline
+		// as the strips. Uncovered temples keep a few dark follicles.
+		if (has_hair) {
+			float scalp = smoothstep(.255,.66,COLOR.b+.18*grain.b+.122*mottling.g);
+			float border = smoothstep(.23,.52,COLOR.b+.19*grain.g);
+			scalp = max(scalp,border*smoothstep(-.03,.22,grain.b)*.61);
+			pigment = mix(pigment,swatch(hair.rgb)*(.49+.58*grain.g),scalp*.88);
+			cavity += scalp*.91;
 		}
-		vec2 start = nose ? vec2(-22.0, -11.0) : vec2(64.0, 1.0);
-		vec2 cut = nose ? vec2(43.0, -12.0) : vec2(-20.0, -38.0);
-		float t = clamp(dot(local-start, cut) / dot(cut,cut), 0.0, 1.0);
-		float width = 4.0 * t * (1.0-t);
-		float line = dot(local-start, normalize(vec2(-cut.y, cut.x))) + 0.5*sin(9.0*t);
-		float groove = 1.0-smoothstep(0.0, 1.8, abs(line));
-		float edge = 1.0-smoothstep(0.0, 1.6, abs(line-1.6*width));
-		pigment = mix(pigment, pigment*vec3(0.85, 0.55, 0.51), groove*width);
-		pigment = mix(pigment, vec3(1.0, 0.82, 0.75), edge*width*0.25);
+		if (!female) {
+			float whiskers = (1.0-smoothstep(-81.0,-30.0,p.y+.49*(42.0-side.x)))*smoothstep(1.55,1.57,h);
+			float follicle = smoothstep(.19,.51,grain.b);
+			float beard_line = smoothstep(.48,.71,COLOR.g)*(1.-smoothstep(-81.,-21.,p.y-.23*(side.x-41.)));
+			float sideburn = patch(side,vec2(65.,-39.),vec2(9.,37.))*smoothstep(.54,.65,COLOR.g);
+			float stubble = smoothstep(1.55,1.569,h)*max(whiskers*front,max(beard_line,sideburn))*(1.0-lip);
+			// The side projection wraps from the cheek to below the ear.
+			vec2 local_skin = vec2(.73*p.x-sign(p.x)*227.*(COLOR.g-.5),p.y);
+			float bristle = stubble_fibers(.62*local_skin+.06*grain.rg);
+			float shadow = .108+.219*grain.b+.27*follicle+.47*bristle;
+			pigment *= 1.0-stubble*shadow*vec3(1.,.87,.77);
+			relief += .219*bristle*stubble;
+			cavity += .34*stubble;
+			relief += .054*stubble*grain.b;
+			// Grazing growth around the temples and occipital bone on a shaved scalp.
+			float hairline = smoothstep(1.663,1.728,h)*(1.-smoothstep(.462,.768,COLOR.g));
+			float temples = patch(side,vec2(63.,39.),vec2(14.,21.))*front;
+			hairline = max(hairline,.58*temples);
+			float shaved = stubble_fibers(.97*local_skin+.086*mottling.gb);
+			pigment *= 1.-hairline*(.44*grain.b+.35*follicle+.41+.36*shaved)*vec3(.42,.34,.298);
+			relief += hairline*.128*grain.b+.14*hairline*shaved;
+			// A soft transition into the short roots, with no solid outline.
+			if (beard > 0) {
+				float moustache = patch(side,vec2(12.,-59.7-.58*side.x),vec2(24.,10.));
+				float fringe = 0.0;
+				if (beard == 2) {
+					float base = -83.3-.0068*side.x*side.x;
+					fringe = (1.0-smoothstep(base-10.,base+2.,p.y+grain.g*12.0))*
+							(1.0-smoothstep(24.,37.,side.x+grain.b*11.0))*front;
+				} else if (beard > 2) {
+					fringe = smoothstep(.23,.66,COLOR.a+.142*grain.g+.11*grain.b);
+				}
+				float roots = clamp(moustache*front+fringe,0.0,1.0);
+				cavity += roots;
+				pigment = mix(pigment,swatch(hair.rgb)*(.37+.57*grain.b),roots*.80*smoothstep(1.552,1.58,h));
+				float curl = patch(side,vec2(11.,-70.8-.23*side.x),vec2(23.,7.));
+				float shade = .41*curl+.26*patch(side,vec2(28.,-78.),vec2(14.,9.));
+				pigment *= 1.-front*shade;
+				cavity += front*shade;
+			}
+		}
+		float marks = specks * min(1.0, 1.47*(cheek + .59*bridge));
+		pigment *= 1.0 - freckles*front*marks*vec3(.23,.353,.406);
+		smooth_lip = lip*front;
+		pigment *= 1.+front*patch(side,vec2(0.,-81.7),vec2(14.,4.8))*vec3(.079,.026,.067);
+		float wet_line = patch(side,vec2(0.,-74.),vec2(23.,2.9));
+		pigment *= 1.0-.39*wet_line*front;
+		float lip_lines = sin(6.3*p.x+.49*p.y+7.0*grain.g);
+		relief += .032*lip_lines*lip*front;
+		gloss = -.94*ear+front*(.54*bridge+.09*cheek+.33*lip+.26*patch(side,vec2(0.,42.),vec2(47.,28.)));
+		// Lower lid margin and the softer, rounded inner corner. These
+		// landmarks use the same coordinates on both sides of a blink.
+		float x = side.x-33.8;
+		float rim = side.y+6.3-.0118*x*x;
+		float water = (1.-smoothstep(.2,.99,abs(rim)))*smoothstep(17.,23.,side.x)*
+				(1.-smoothstep(40.,45.,side.x))*front;
+		float duct = patch(side,vec2(18.7,-3.3),vec2(3.1,2.1))*front;
+		float lid = patch(vec2(x,rim),vec2(.0,-1.34),vec2(12.,2.8))*front;
+		float roots = .76+.154*sin(7.*x+.91*p.y+14.*grain.g+3.*mottling.g);
+		pigment *= 1.+(.67*water+duct)*vec3(.17,-.071,-.124);
+		pigment *= 1.+lid*vec3(.087,-.056,-.118)*roots;
+		relief += .089*water+.09*duct+.099*lid*roots;
+		cavity = max(.0,cavity-water-duct);
+		gloss += .80*water+1.23*duct;
+		if (scar > 0 && front > .5) {
+			relief += healed_cut(p, pigment);
+		}
+	} else {
+		outfit = clothing(UV2,COLOR,grain.g+mottling.b);
 	}
-	ALBEDO = pigment;
-	ROUGHNESS = 0.74 - 0.11 * bridge;
-	SPECULAR = 0.24;
+	if (h < 1.55 && h > .18 && outfit.a == .0) {
+		vec2 rest = vec2(side.x/350.0,1.0-(h-.1)/1.5);
+		vec3 map = texture(anatomy,rest).rgb-.5;
+		float towards = smoothstep(.535,.727,COLOR.g);
+		float away = 1.0-smoothstep(.285,.475,COLOR.g);
+		float arm = (1.-COLOR.b)*smoothstep(.824,.903,h)*(1.-smoothstep(1.37,1.51,h));
+		towards = mix(towards,smoothstep(.494,.661,COLOR.g),arm);
+		away = mix(away,1.-smoothstep(.37,.514,COLOR.g),arm);
+		float muscle = map.r*towards + map.g*away;
+		float bone = map.b*mix(away,towards,step(.49,COLOR.g));
+		// The height field must be continuous where the two projections meet.
+		// A single texel step here becomes a bright line after differentiation.
+		bone *= 1.0-smoothstep(1.515,1.549,h);
+		float power = definition*(1.0-smoothstep(1.49,1.55,h));
+		float throat = smoothstep(1.388,1.446,h);
+		float shading = bone*(.33+.36*throat) + muscle*power*.69;
+		pigment *= 1.0+min(shading,.057);
+		relief += bone*(3.25+3.1*throat) + muscle*power*10.4;
+
+		// Sun exposure fades into the inner arms. Knuckles, elbows and
+		// kneecaps have a little extra warmth and variation in roughness.
+		float shoulder = patch(side, vec2(160.,-247.), vec2(132.,104.));
+		cavity += patch(side,vec2(168.,-342.),vec2(33.,69.))*(1.-ao);
+		float elbow = patch(side, vec2(262.,-574.), vec2(63.,67.));
+		float knee = patch(side, vec2(105.,-1200.), vec2(59.,62.));
+		float warm = .33*shoulder + elbow*(.38+.52*away) + .75*knee*towards;
+		pigment *= 1.0-warm*vec3(.039,.098,.126);
+		pigment *= 1.0 + grain.g*.067 + mottling.g*.061;
+		float marks = spots(UV*591. + .275*mottling.rr);
+		pigment *= 1.0-(.065+.297*freckles)*(.15+.85*shoulder)*marks*vec3(.33,.46,.54);
+
+		// A shallow cephalic vein branches toward the elbow on lean arms.
+		float x = side.x + 169.*(h-1.11) - 276. + 2.8*sin(39.*h)+1.2*sin(81.*h);
+		float branch = (x+418.*(h-1.08))*.48;
+		float vein = exp(-x*x/7.)+.64*exp(-branch*branch);
+		vein *= arm*towards*smoothstep(.928,1.04,h)*(1.-smoothstep(1.26,1.374,h));
+		vein *= smoothstep(.44,1.17,power);
+		pigment *= 1.-vein*vec3(.077,.021,.015);
+		relief += .64*vein;
+	}
+	// Keep the nail beds in the skin shader, attached as each finger bends.
+	if (outfit.a == .0 && (h < .12 || (h < .86 && COLOR.b < .09))) {
+		float nail = smoothstep(.19,.62,COLOR.a);
+		float edge = nail*(1.-nail);
+		pigment *= mix(vec3(1.),vec3(1.09,.967,.989),nail);
+		pigment = mix(pigment,vec3(.937,.702,.608),.27*nail);
+		pigment *= 1.-.52*edge;
+		gloss += nail;
+		relief = mix(relief,.13,nail)-.4*edge;
+	}
+	// Soften the shadow falling from the jaw to the sternum. This stays
+	// with the head's bind landmarks when the character or light moves.
+	float chin = patch(side,vec2(0.,-149.),vec2(75.,86.))*smoothstep(.28,.65,COLOR.g);
+	float neck = chin*(1.0-smoothstep(1.534,1.578,h));
+	float beard_shadow = beard > 1 ? patch(side,vec2(15.,-174.),vec2(51.,56.))*smoothstep(.49,.65,COLOR.g) : .0;
+	float shade = .509*neck + .251*beard_shadow + .17*patch(side,vec2(31.,-118.),vec2(32.,18.))*front;
+	shade += .133*patch(side,vec2(43.,-107.),vec2(30.,17.))*smoothstep(.45,.74,COLOR.g);
+	pigment *= vec3(1.)-shade*vec3(.87,1.05,1.12);
+	float rough = .48-.070*gloss+.085*grain.b+.054*mottling.b+.035*smooth_lip;
+	rough += .05*(1.-smoothstep(.33,.63,base_skin.r));
+	if (outfit.a > 0.) {
+		pigment = outfit.rgb;
+		rough = outfit.a;
+		ao = mix(ao,1.,.51);
+		relief *= .48;
+	}
+	// Surface gradient in view space, independent of UV island rotation and scale.
+	vec3 dx = dFdx(VERTEX);
+	vec3 dy = dFdy(VERTEX);
+	vec3 du = cross(dy,NORMAL);
+	vec3 dv = cross(NORMAL,dx);
+	float det = dot(dx,du);
+	vec3 grad = (dFdx(relief)*du + dFdy(relief)*dv)*.001;
+	NORMAL = normalize(NORMAL - grad*sign(det)/max(1e-10,abs(det)));
+	ALBEDO = pigment * mix(vec3(.32,.213,.18),vec3(1.0),ao);
+	ROUGHNESS = rough;
+	skin_area = 1.0-step(.1,outfit.a);
+	// Allow headroom for the sky, direct light and specular response together.
+	float diffuse = mix(.897,.767,smoothstep(.46,1.,base_skin.r));
+	ALBEDO = albedo_from_swatch(ALBEDO * mix(.91,diffuse,skin_area));
+	SPECULAR = .21;
+	sheen = (1.-.81*neck)*(1.-.21*smooth_lip)*mix(.16,1.,ao)*mix(.33,1.,skin_area);
+	sheen *= (1.-clamp(cavity,0.,.97))*mix(.69,1.,smoothstep(.19,.62,base_skin.r));
+}
+
+// A small, warm wrap at grazing angles and two widths of specular reflection.
+// Works in the Compatibility renderer, including levels without an environment.
+void light() {
+	float nl = dot(NORMAL,LIGHT);
+	float nv = max(.01,dot(NORMAL,VIEW));
+	vec3 half_vector = normalize(LIGHT+VIEW);
+	float nh = max(.0,dot(NORMAL,half_vector));
+	float vh = max(.0,dot(VIEW,half_vector));
+	vec3 radiance = LIGHT_COLOR * (ATTENUATION/PI);
+	vec3 wrap = skin_area * vec3(.177,.096,.065);
+	vec3 diffuse = max(vec3(0.),(vec3(nl)+wrap)/(1.+wrap));
+	DIFFUSE_LIGHT += radiance*diffuse;
+	float a = ROUGHNESS*ROUGHNESS;
+	float a2 = a*a;
+	float width = max(.01,1.0+(a2-1.0)*nh*nh);
+	float distribution = a2/(width*width);
+	float grazing = pow(1.0-vh,5.0);
+	float fresnel = mix(.049,.361,grazing);
+	float visibility = max(.0,nl) / ((nv+.21)*(max(.0,nl)+.21));
+	float spec = fresnel*visibility*(.25*distribution+.45*pow(nh,13.));
+	// Only lights behind the silhouette pick up the soft, fine hairs on skin.
+	float edge = skin_area * smoothstep(.27,.72,-dot(VIEW,LIGHT));
+	float fuzz = .42 * edge * pow(1.-clamp(nv,.0,1.),3.1) * smoothstep(-.16,.52,nl);
+	SPECULAR_LIGHT += radiance*sheen*(min(.86,spec)+fuzz);
 }

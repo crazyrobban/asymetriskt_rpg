@@ -34,7 +34,36 @@ func run() -> void:
 	picker.get_node("Cards").get_child(0).pressed.emit()
 	picker.get_node("Continue").pressed.emit()
 	var view := picker.get_node("Preview")
+	check(not view.has_node("Fields/breast_size"), "Male preset showed the breast size control")
+	var faces: PopupMenu = view.get_node("Presets").get_popup()
+	faces.index_pressed.emit(0)
+	check(view.options.scar == "NoseBridge" and view.options.beard == "Goatee" and
+			view.model.human.skeleton.get_node("Goatee").visible, "Veteran portrait was not applied")
+	faces.index_pressed.emit(faces.item_count - 1)
+	check(view.options == Appearance.normalize("Warrior"), "Restore did not reset the draft face")
+	view.get_node("Tabs/Body").pressed.emit()
 	view.get_node("Fields/gender/Female").pressed.emit()
+	var preview := view.get_node("Portrait")
+	var full: Transform3D = preview.camera.transform
+	var wheel := InputEventMouseButton.new()
+	wheel.pressed = true
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	preview.get_node("View").gui_input.emit(wheel)
+	var closer: Transform3D = preview.camera.transform
+	check(closer.origin.z > full.origin.z, "Could not zoom in on the body")
+	view.get_node("Fields/breast_size/Slider").value = 83
+	check(preview.camera.transform.is_equal_approx(closer), "Moving the slider reset the camera")
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	preview.get_node("View").gui_input.emit(wheel)
+	check(preview.camera.transform.is_equal_approx(full), "Could not zoom back out")
+	check_chest(view.model.human, 0.83)
+	for i in view.FACES.size():
+		faces.index_pressed.emit(i)
+		check(view.options.gender == "Female" and view.options.beard == "None" and
+				view.options.breast_size == 83, "Face preset replaced body settings")
+		check_chest(view.model.human, 0.83)
+	faces.index_pressed.emit(faces.item_count - 1)
+	view.get_node("Tabs/Body").pressed.emit()
 	view.get_node("Fields/height/Slider").value = 205
 	view.get_node("Fields/fit/Slider").value = 0
 	view.get_node("Fields/fat/Slider").value = 100
@@ -69,7 +98,7 @@ func run() -> void:
 	view.get_node("Fields/hair/Style").item_selected.emit(5)
 	view.get_node("Fields/hair_color/0").pressed.emit()
 	var expected := {"gender": "Female", "hair": "Ponytail", "beard": "None", "height": 205,
-			"fit": 0, "fat": 100, "jaw": 89, "nose": 66, "skin": 4, "eyes": 1, "hair_color": 0,
+			"fit": 0, "fat": 100, "breast_size": 83, "jaw": 89, "nose": 66, "skin": 4, "eyes": 1, "hair_color": 0,
 			"chin": 78, "cheeks": 61, "nose_width": 54, "ears": 11, "eye_size": 85,
 			"eye_spacing": 12, "eye_tilt": 38, "brow_height": 24, "brow_angle": 56,
 			"mouth": 77, "lips": 58, "lip_tint": 61, "freckles": 87, "flush": 71, "scar": "RightCheek"}
@@ -93,12 +122,20 @@ func run() -> void:
 	var customize := picker.get_node("Cards").get_child(0).get_node("Customize")
 	check(root.gui_get_focus_owner() == customize.get_parent(), "Current slot should be focused")
 	customize.pressed.emit()
+	faces.index_pressed.emit(0)
+	check(view.options.skin == expected.skin and view.options.height == 205 and
+			view.options.fit == 0 and view.options.fat == 100, "Preset changed saved body proportions")
+	faces.index_pressed.emit(faces.item_count - 1)
+	check(view.options == expected, "Restore ignored the original slot appearance")
 	view.get_node("Reset").pressed.emit()
 	check(view.options == Appearance.normalize("Warrior"), "Reset should restore class preset")
 	picker.go_back()
 	check(Slots.read(0).appearance == expected, "Cancel overwrote appearance")
 	picker.get_node("Cards").get_child(0).get_node("Customize").pressed.emit()
+	check(view.get_node("Fields/breast_size/Slider").value == 83, "Lost the saved size")
 	view.get_node("Fields/gender/Male").pressed.emit()
+	check(not view.has_node("Fields/breast_size"), "Gender change left the size control visible")
+	check_chest(view.model.human, 0.0)
 	view.get_node("Tabs/Hair").pressed.emit()
 	view.get_node("Fields/beard/Style").item_selected.emit(2)
 	picker.get_node("Continue").pressed.emit()
@@ -107,14 +144,46 @@ func run() -> void:
 			"Saved changes must update the active selection and persist")
 	check(Slots.active.name == "Astrid" and Slots.active.base_class == "Warrior", "Identity changed")
 	if not failed:
-		print("PASS: body, face morphs, skin, blink, fingers, clothing, legacy saves and appearance edits")
+		print("PASS: body, face, preview zoom, skin, blink, arms, fingers, clothing, legacy saves and appearance edits")
 	quit(1 if failed else 0)
 
 
+func check_chest(rig: Node3D, expected: float) -> void:
+	for name in ["Body", "Shirt", "Cape"]:
+		var part := rig.get_node("Rig/Skeleton3D/" + name) as MeshInstance3D
+		var index := part.find_blend_shape_by_name("Breast_Size")
+		check(index >= 0 and is_equal_approx(part.get_blend_shape_value(index), expected),
+				name + " did not follow breast size or gender")
+
+
+func check_volume(rig: Node3D) -> void:
+	# A named but empty shape would pass a weight check while the preview stayed still.
+	var forward := {}
+	for name in ["Body", "Shirt"]:
+		var part := rig.get_node("Rig/Skeleton3D/" + name) as MeshInstance3D
+		check(part.get_active_material(0) == rig._complexion, name + " ignored the instance material")
+		var index := part.find_blend_shape_by_name("Breast_Size")
+		var base: PackedVector3Array = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var target: PackedVector3Array = part.mesh.surface_get_blend_shape_arrays(0)[index][Mesh.ARRAY_VERTEX]
+		var depth := 0.0
+		for i in base.size():
+			var delta := target[i] - base[i]
+			if not delta.is_finite() or delta.length() > 0.10 or (
+					(base[i].y < 1.10 or base[i].y > 1.48) and delta.length() > 0.001):
+				check(false, name + " size distorted another body region")
+				return
+			depth = maxf(depth, -delta.z)
+		forward[name] = depth
+	check(forward.Body > 0.01 and absf(forward.Body - forward.Shirt) < 0.001,
+			"Changing size must move the body and fitted shirt together")
+
+
 func check_rig() -> void:
-	var male := Model.new("Mage")
+	var male := Model.new("Mage", {"eye_size": 100})
 	root.add_child(male)
 	check_morphs(male.human._face.mesh)
+	check_volume(male.human)
+	check_arm_motion()
 	check_hands(male)
 	male.animate_motion(0, 0.1, false, false, 0.36)
 	check(male.human._face.get_blend_shape_value(male.human._focus) == 1, "Missing combat expression")
@@ -122,17 +191,17 @@ func check_rig() -> void:
 	check(male.human._face.get_blend_shape_value(male.human._focus) == 0, "Combat expression stuck")
 	male.human._blink_in = 0.0
 	male.human.blink(0.073)
-	check(male.human._face.get_blend_shape_value(male.human._blink) == 1, "Blink never closed")
+	check_eyes(male.human, 1.0, 0.46)
 	male.human.blink(0.15)
-	check(male.human._face.get_blend_shape_value(male.human._blink) == 0 and
-			is_equal_approx(male.human._face.get_blend_shape_value(male.human._eye_size),
-			male.appearance.eye_size / 100.0), "Blink changed the user's eye shape")
+	check_eyes(male.human, 0.0, 1.0)
 	for role in Slots.CLASSES:
-		var actor := Model.new(role, {"gender": "Female", "hair": "Bob", "fit": 100})
+		var actor := Model.new(role, {"gender": "Female", "hair": "Bob", "fit": 100, "breast_size": 100})
 		root.add_child(actor)
 		var rig := actor.human
+		check_chest(rig, 1.0)
 		var cloth := Color(Appearance.COLORS[role])
-		check(rig._materials.Cloth.albedo_color == cloth and rig._materials.Bra.albedo_color == cloth,
+		check(rig._complexion.get_shader_parameter("cloth") == cloth and
+				rig._complexion.get_shader_parameter("female"),
 				"Class colors missing on " + role)
 		check(rig.skeleton.get_node("Bob").visible and not rig.skeleton.get_node("FullBeard").visible,
 				"Hair visibility mismatch")
@@ -148,9 +217,40 @@ func check_rig() -> void:
 		var sole := ankle.origin.y - rig.skeleton.get_bone_global_rest(foot).origin.y
 		check(absf(actor.position.y + sole * rig.scale.y) < 0.001, "Crouch lifted feet off floor")
 		actor.free()
-	check(male.human._materials.Bra.albedo_color == male.human._materials.Skin.albedo_color
+	check(not male.human._complexion.get_shader_parameter("female")
 			and male.human.skeleton.get_node("FullBeard").visible, "Appearance leaked across instances")
 	male.free()
+
+
+func check_eyes(rig: Node3D, closed: float, aperture: float) -> void:
+	for part: MeshInstance3D in [rig._face, rig._lids, rig._sclera]:
+		var blink := part.find_blend_shape_by_name("Blink")
+		var size := part.find_blend_shape_by_name("Eye_Size")
+		check(blink >= 0 and is_equal_approx(part.get_blend_shape_value(blink), closed),
+				str(part.name) + " fell out of sync during a blink")
+		check(size >= 0 and is_equal_approx(part.get_blend_shape_value(size), aperture),
+				str(part.name) + " has the wrong aperture")
+
+
+func check_arm_motion() -> void:
+	var actor := Model.new("Warrior", {"fit": 100, "fat": 4})
+	root.add_child(actor)
+	for outfit in [0, Gear.ITEMS.Shirt]:
+		actor.human.wear(outfit)
+		var part := actor.human._shirt if outfit else actor.human._body
+		var bend := part.find_blend_shape_by_name("Flex_Right")
+		var reach := part.find_blend_shape_by_name("Reach_Right")
+		var other := part.find_blend_shape_by_name("Flex_Left")
+		actor.animate_motion(0, 0.4, false, false, 1.0, true)
+		check(part.get_blend_shape_value(bend) > 0.65 and part.get_blend_shape_value(other) > 0.65,
+				"Guard should bend both elbows on " + part.name)
+		actor.animate_motion(0, 0.4, false, false, 0.35)
+		check(part.get_blend_shape_value(reach) > 0.6 and part.get_blend_shape_value(bend) < 0.3 and
+				part.get_blend_shape_value(other) > 0.6, "Punch should extend only the striking arm")
+		actor.animate_motion(0, 0.4, false, false)
+		check(part.get_blend_shape_value(reach) < 0.1 and part.get_blend_shape_value(other) < 0.1,
+				"Arm shape stuck after a punch")
+	actor.free()
 
 
 func check_hands(actor: Model) -> void:
@@ -159,14 +259,24 @@ func check_hands(actor: Model) -> void:
 		var hand := human._gloves if garment else human._hands
 		var right := hand.find_blend_shape_by_name("Relax_Right")
 		var left := hand.find_blend_shape_by_name("Relax_Left")
+		var closed := hand.find_blend_shape_by_name("Clench_Right")
+		var closed_left := hand.find_blend_shape_by_name("Clench_Left")
+		human.wear(garment)
+		actor.animate_motion(0, 0.3, false, false, 0.36)
+		check(hand.get_blend_shape_value(closed) == 1 and hand.get_blend_shape_value(closed_left) == 1,
+				"Punch left an open fist")
+		actor.animate_motion(0, 0.3, false, false, 1.0, true)
+		check(hand.get_blend_shape_value(closed) == 1 and hand.get_blend_shape_value(closed_left) == 1,
+				"Unarmed guard left an open fist")
 		human.wear(garment | Gear.ITEMS.Sword)
-		actor.animate_motion(0, 0.1, false, false)
+		actor.animate_motion(0, 0.3, false, false)
 		check(hand.get_blend_shape_value(right) == 0 and hand.get_blend_shape_value(left) > 0.3,
 				"Single weapon needs one free hand")
 		human.wear(garment | Gear.ITEMS.Greatsword)
 		actor.animate_motion(0, 0.1, false, false)
-		check(hand.get_blend_shape_value(right) == 0 and hand.get_blend_shape_value(left) == 0,
-				"Two handed grip is open")
+		check(hand.get_blend_shape_value(right) == 0 and hand.get_blend_shape_value(left) == 0 and
+				hand.get_blend_shape_value(closed) == 0 and hand.get_blend_shape_value(closed_left) == 0,
+				"Two-handed grip should hold the handle")
 		human.sheathed = true
 		actor.animate_motion(0, 0.5, false, false)
 		check(hand.get_blend_shape_value(right) == 1 and hand.get_blend_shape_value(left) == 1,
@@ -208,10 +318,11 @@ func check_legacy() -> void:
 	check(Slots.read(3).appearance == defaults, "Damaged cosmetics blocked a valid character")
 	Slots.update_appearance(3, {"skin": 1, "jaw": 72, "nose": 14})
 	var old := Slots.read(3).appearance as Dictionary
+	check(old.breast_size == 40, "Missing default for legacy appearance")
 	check(old.skin == 1 and old.jaw == 72 and old.nose == 14 and old.chin == defaults.chin
 			and old.scar == "None", "Legacy facial sliders or defaults lost")
 	Slots.update_appearance(3, {"height": 900, "skin": -100, "nose": NAN, "hair": "../bad", "scar": "../bad", "eye_size": INF,
-			"gender": "Female", "beard": "FullBeard", "base_class": "Mage"})
-	defaults.merge({"height": 205, "skin": 0, "gender": "Female"}, true)
+			"gender": "Female", "beard": "FullBeard", "breast_size": 400, "base_class": "Mage"})
+	defaults.merge({"height": 205, "skin": 0, "breast_size": 100, "gender": "Female"}, true)
 	check(Slots.read(3).appearance == defaults, "Unexpected fields were accepted")
 	check(FileAccess.get_file_as_string(identity) == record, "Permanent record was modified")

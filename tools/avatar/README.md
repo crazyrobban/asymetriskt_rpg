@@ -1,8 +1,15 @@
 # Shared player model
 
-The game uses the checked-in `player/human.glb`. Blender is only needed to change the mesh. Run from the repository root with Blender 5.3 and Godot 4.8.
+The game, inventory, character editor and co-op players use [human.glb](../../player/human.glb) with the materials in [human.gd](../../player/human.gd). Players need only Godot 4.8. The combat practice raider keeps its separate hooded model.
+
+## Rebuild the assets
+
+Run these commands from the repository root with Blender 5.3 and Godot 4.8. Change the generator and commit the regenerated assets. Blender includes the required NumPy version.
 
 ```sh
+# Bake skin relief, facial lines, muscle shading and hair fibres after changes to those maps.
+blender --background --factory-startup -noaudio --python-exit-code 1 --python tools/avatar/detail.py
+# Rebuild the mesh, rig, clothing, hair and morph targets.
 blender --background --factory-startup -noaudio --python-exit-code 1 --python tools/avatar/build.py
 godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script tests/appearance.gd
@@ -10,31 +17,37 @@ godot --headless --path . --fixed-fps 60 --script tests/inventory.gd
 godot --headless --path . --fixed-fps 60 --script tests/cloak.gd
 ```
 
-The generator builds one skeleton, skin weights, material slots and shape keys in metres. Regenerating replaces the GLB. Keep changes in the generator. The player and preview use the same material overrides and geometry. The combat practice raider still uses the original hooded model.
+To compare your changes with the [models in motion](../../docs/screenshots/character-motion.mp4), run the following command with a graphics driver. It saves fresh 1290 × 1290 renders of Veteran, Ranger and Courtier to the ignored `build/portraits/` folder. The script uses the same scene, lighting and materials as the editor. On Linux, add `--display-driver x11` before `--script` if Wayland suspends the window.
 
-- Define class presets, limits, colors and stable style names in `characters/appearance.gd`. Preserve existing IDs and append palette entries to keep saves compatible.
-- Add a hairstyle or beard as a named mesh weighted to the Head bone. Add its exact name to the matching options list. The editor builds the menu from that list.
-- For a new proportion, add a shape key in `build.py`, its lowercase key and default in the appearance schema, then add it to a page in `characters/customizer.gd`. A slider value of 100 applies the full shape.
-- Keep bone and material names aligned with `player/human.gd`. That script applies per-player colors and drives bones from `player/class_model.gd`. New clothing should share the skeleton and relevant body shape keys.
+```sh
+godot --path . --disable-render-loop --fixed-fps 60 --audio-driver Dummy --script tools/avatar/preview.gd
+```
 
-## Faces and hands
+## Shape and appearance
 
-`face.py` generates the face, including the eyelids. Each shape starts from the basis with `from_mix=False`. Preserve the front projection in `build.py` when editing the head. The complexion shader uses those coordinates to keep freckles, scars and warmth attached to the skin. The hands and gloves share independent relaxation shapes for the left and right grips.
+- `anatomy.py` fits the source forms to the existing combat rig in metres, with +Y forward and Z up in Blender. `body.py` sculpts the head, body and corrective shapes. `panels.py` smooths the covered chest. `surface.py` subdivides the mesh and keeps high resolution at the cuffs while reducing finger and toe geometry.
+- Define limits, palettes and stable style names in [appearance.gd](../../characters/appearance.gd). Append palette entries to preserve old saves. Add the control to [customizer.gd](../../characters/customizer.gd). A slider value of 100 applies the full shape. The three face presets store ordinary slider values. Use **Warrior → Face presets → Veteran**, set **Body fat** to **15%**, then open **Details** for the [portrait](../../docs/screenshots/character-portrait.png).
+- The female form uses the `Breast_Size` shape on the covered torso, shirt and cape. Old saves default to 40%. A male draft has no control and always applies zero weight. Changing gender during editing keeps the selected size available if you switch back.
+- `face.py`, `features.py`, `groom.py` and `hair.py` build the eyes and hair. Project roots onto the face and interpolate the local morphs so brows and lashes follow eyelid motion. Keep `Focus`, `Blink` and both hands’ `Relax` and `Clench` controls independent of saved sliders.
 
-In **Characters**, rotate a preview with all face sliders at their extremes. Check the nose and lips in profile and the brow line under each hairstyle. The appearance test checks combined mesh bounds, eye reopening, saved settings and hand closure.
+## Materials and clothing
 
-## Combat poses
+The first UV channel follows the source atlas. The second stores rest X + 0.5 and height. Vertex red stores occlusion and green encodes depth. Blue and alpha carry arm and strap masks, nail beds at the extremities, and scalp and beard coverage on the head. These coordinates keep scars, freckles, skin relief and seams attached to the moving mesh. Keep mipmaps enabled on the textures in `player/skin/`. The shaders use `palette.gdshaderinc` to convert swatch colors between Compatibility and linear renderers.
 
-Set the lead foot, stance width and hip height in `player/footwork.gd`. The upper body and weight transfer are in `player/one_handed_blade.gd`. Adjust hand targets in `player/weapon_mounts.gd` and attack paths in `player/weapon_arc.gd`. Keep the two hand positions on the same shaft when editing a long weapon.
+`wardrobe.py` cuts the shirt, gloves and pants from the same boundary loops as the skin. The build checks positions, weights and morphs on both sides of each cut. Register replacement sections in [gear.gd](../../inventory/gear.gd). Preserve item names, multiplayer bit values and icon ordering.
 
-The `Focus` and `Blink` shapes are driven at runtime. Keep them independent of saved sliders. Run `tests/arsenal.gd` and `tests/weapon_contact.gd` with the headless command above after changing a pose. Check the [animation comparison](../../docs/screenshots/weapon-motion.mp4) against the new movements.
+The body and shirt share the arm shapes in `muscle.py`. After solving hand positions, `human.gd` measures each elbow bend and shoulder lift to drive `Flex` and `Reach`. Test with a straight punch and a raised guard.
 
-## Clothing
+The hat swaps tall styles for tucked hair. The cape has a shoulder yoke, a clasp and a simulated panel. Its lift shapes follow the upper arms after the grip solver runs. Tune the pins and clearance in [cloak.gd](../../player/cloak.gd). Keep its 7 × 9 grid in sync with [cloak.gdshader](../../player/cloak.gdshader).
 
-`fitted()` generates matching skin and clothing sections from the same rings, bone weights and shape keys. Adjust the extra radius per ring to change the fit. Register the covered section in `inventory/gear.gd` so equipping hides it. Preserve item names in saves and bit values in multiplayer. Keep the SVG icons in item order.
+## Pose checks
 
-The hat swaps tall hairstyles for the tucked mesh. Check each item individually as well as the full outfit.
+Rotate the preview at both ends of each slider. Check the nose and lips in profile, the brow line under each hairstyle and garment seams during crouches and overhead attacks. Run the party checks in the [root README](../../README.md) to verify saved appearances on other peers.
 
-The cape mesh contains the shoulder mantle and clasp. Equipping it adds a simulated panel. Tune the shoulder pins, body clearance and motion in `player/cloak.gd`. Keep the 7 × 9 grid in sync with the point array and cell indices in `player/cloak.gdshader`, which draws the folds and trim. Check the seam at both height extremes after changing the mantle.
+Tune stance width and hip height in `player/footwork.gd`, upper-body motion in `player/one_handed_blade.gd`, hand targets in `player/weapon_mounts.gd` and attack paths in `player/weapon_arc.gd`. Check two-handed grips against the [animation comparison](../../docs/screenshots/weapon-motion.mp4). Run `tests/arsenal.gd` and `tests/weapon_contact.gd` with the headless command above.
 
-Check both ends of each slider in the rotating preview. Test crouching and punching in-game, then run the party tests in the root README.
+## Source assets
+
+The local `anatomy.npz` contains the HM08 body quads, UVs, selected adult targets, joint centres and weights adapted from [MakeHuman’s MPFB assets](https://github.com/makehumancommunity/mpfb2/tree/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data). The base mesh credits Data Collection AB, Joel Palmius and Jonas Hauquier. See the [asset license](https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/LICENSE.md) and [CC0 1.0](CC0.md). To refresh the archive with Python and NumPy, run `python3 tools/avatar/prepare_source.py /path/to/mpfb2/src/mpfb/data` using that revision.
+
+The two face maps are crops from the [MakeHuman System Assets CC0 pack](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html). Use the 2048 × 2048 diffuse files `middleage_lightskinned_male_diffuse.png` and `young_lightskinned_female_diffuse.png`. The shader maps their 768 × 1280 face regions from pixel (1280, 416) to `male.webp` and `female.webp` respectively. Use WebP quality 96 for each crop. The other textures are generated locally. A normal rebuild needs no external files or network connection.
