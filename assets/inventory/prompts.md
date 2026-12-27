@@ -1,6 +1,6 @@
 # Inventory icon prompts
 
-Generated with the built-in imagegen tool using transparent backgrounds. The game uses 320-pixel-high exports of the original renders.
+These prompts describe the original transparent icons generated with imagegen. The game now uses [Godot renders of the equipped models](../../tools/armor/README.md) for all five leather pieces and the Ranger hood. Those icons live in `ranger/`. The hat, shirt, gloves, pants and shoes prompts below are kept for reference.
 
 ## hat.png
 
