@@ -7,30 +7,34 @@ const NORMAL := Vector3(cos(SLANT), -sin(SLANT), 0)
 # The orientation of the chest and handle at a common point in the cut.
 const CONTACT := Vector3(-23, 51, -2) * (PI / 180.0)
 const RAKE := deg_to_rad(40.0)
-# One unwrapped angle controls the entire axe. No interpolation between
-# weapon transforms, no independent edge roll or aim towards the dummy.
+# The previous braced cut was keyed at this distance along the haft.
+const HANDLE_ANCHOR := 0.28
+const WIDE_GRIP := 0.50
+const CUT_GRIP := 0.41
+# One continuous angle for the axe within its plane. Turn the whole plane
+# around the right hip during the draw, then keep it fixed through the cut.
 const ARC := [
-	[0, 68], [5, 101], [10, 161], [15, 211], [18, 231], [22, 226],
+	[0, 182], [5, 186], [10, 195], [15, 222], [18, 231], [22, 226],
 	[26, 186], [31, 147], [37, 109], [40, 85], [43, 53], [46, 12],
-	[49, -16], [51, -23], [55, -16], [62, 13], [73, 55], [84, 76], [92, 68],
+	[49, -16], [51, -23], [55, -16], [62, 13], [73, 95], [84, 165], [92, 182],
 ]
-# Absolute chest angles and hand centre relative to the shoulders during
+# Absolute chest angles and handle anchor relative to the shoulders during
 # loading and recovery. Both release control before the front foot plants.
 const WINDUP := [
-	[0, Vector3(-9, -12, 0)], [9, Vector3(-19, -46, -15)],
-	[18, Vector3(-17, -84, -46)], [22, Vector3(-9, -82, -39)],
+	[0, Vector3(-12, -18, -6)], [9, Vector3(-18, -59, -18)],
+	[18, Vector3(-17, -92, -44)], [22, Vector3(-9, -87, -38)],
 	[27, Vector3(9, -73, 1)], [34, Vector3(25, -19, 17)],
 	[37, Vector3(25, 4, 22)], [54, Vector3(-27, 105, -43)],
 	[64, Vector3(-17, 63, -16)], [76, Vector3(-10, 12, 0)],
-	[85, Vector3(-9, -16, 0)], [92, Vector3(-9, -12, 0)],
+	[85, Vector3(-9, -16, 0)], [92, Vector3(-12, -18, -6)],
 ]
 const REACH := [
-	[0, Vector3(0.06, -0.18, -0.40)], [9, Vector3(0.06, -0.075, -0.285)],
+	[0, Vector3(0.045, -0.145, -0.32)], [9, Vector3(0.07, -0.07, -0.30)],
 	[18, Vector3(0.147, 0.038, -0.25)], [22, Vector3(0.16, 0.026, -0.25)],
-	[28, Vector3(0.20, 0.005, -0.27)], [34, Vector3(0.30, 0.078, -0.185)],
-	[37, Vector3(0.32, 0.092, -0.15)], [54, Vector3(0.245, 0.052, -0.245)],
-	[63, Vector3(0.155, -0.067, -0.345)], [73, Vector3(0.075, -0.155, -0.355)],
-	[84, Vector3(0.07, -0.165, -0.36)], [92, Vector3(0.06, -0.18, -0.40)],
+	[28, Vector3(0.255, -0.045, -0.255)], [34, Vector3(0.315, 0.07, -0.19)],
+	[37, Vector3(0.32, 0.092, -0.15)], [54, Vector3(0.27, 0.095, -0.23)],
+	[63, Vector3(0.19, 0.045, -0.34)], [73, Vector3(0.01, -0.06, -0.345)],
+	[84, Vector3(-0.015, -0.14, -0.295)], [92, Vector3(0.045, -0.145, -0.32)],
 ]
 
 var clip := Study.LIBRARY.get_animation(&"Scene")
@@ -47,7 +51,7 @@ func apply(model, pose: float, pull: float) -> Vector3:
 	hips.quaternion = clip.rotation_track_interpolate(turn, time)
 
 	var angle := deg_to_rad(_sample(ARC, time))
-	var brace := smoothstep(0.34, 0.37, time) * (1.0 - smoothstep(0.515, 0.61, time))
+	var brace := smoothstep(0.34, 0.365, time) * (1.0 - smoothstep(0.515, 0.61, time))
 	var rotation := Basis(NORMAL, angle - RAKE)
 	var cut := rotation * Basis.from_euler(CONTACT)
 	var chest := Basis.from_euler(_sample(WINDUP, time) * (PI / 180.0)).slerp(cut, brace)
@@ -58,7 +62,7 @@ func apply(model, pose: float, pull: float) -> Vector3:
 	var centre := rig.get_bone_global_rest(rig.find_bone("Torso")).origin
 	var left := rig.get_bone_rest(rig.find_bone("LeftArm")).origin
 	var right := rig.get_bone_rest(rig.find_bone("RightArm")).origin
-	var palms: Vector3 = chest * ((left + right) * 0.5 + _sample(REACH, time))
+	var anchor: Vector3 = chest * ((left + right) * 0.5 + _sample(REACH, time))
 	# Keep the brace in the cutting plane as the hips sink onto the lead leg.
 	var offset := clip.position_track_interpolate(shift, time)
 	offset.y -= 0.112 * smoothstep(0.06, 0.18, time) * (1.0 - smoothstep(0.20, 0.32, time))
@@ -66,12 +70,19 @@ func apply(model, pose: float, pull: float) -> Vector3:
 	offset -= NORMAL * travel.dot(NORMAL) * brace / human.scale
 	human.position = Vector3(offset.x, 0, offset.z) * human.scale
 	var locked := rotation * Vector3(-0.045, 0.43, -0.50)
-	palms = palms.lerp(locked / human.scale, brace)
+	anchor = anchor.lerp(locked / human.scale, brace)
+
 	var shaft := Vector3.FORWARD * cos(angle) + UP_PLANE * sin(angle)
-	human.main_target = Transform3D(Basis(shaft.cross(NORMAL), shaft, NORMAL), centre + palms)
-	human.fixed_grip_roll = Vector2(-35, 39) * (PI / 180.0)
-	human.spacing = 0.30
-	human.grip_slide = -0.43
+	var draw := 1.0 - smoothstep(0.0, 0.19, time) + smoothstep(0.71, 0.92, time)
+	var grip := Basis(Vector3.UP, deg_to_rad(110) * draw) * Basis(shaft.cross(NORMAL), shaft, NORMAL)
+	# Anchor the lower hand at the handle origin. The solver targets the
+	# midpoint, so advance it by half the spacing to move only the top hand.
+	var slide := smoothstep(0.282, 0.365, time) * (1.0 - smoothstep(0.56, 0.83, time))
+	human.spacing = lerpf(WIDE_GRIP, CUT_GRIP, slide)
+	human.grip_slide = -human.spacing
+	var palms: Vector3 = anchor + grip.y * (human.spacing * 0.5 - HANDLE_ANCHOR) / human.scale
+	human.main_target = Transform3D(grip, centre + palms)
+	human.fixed_grip_roll = Vector2(-36, -4) * (PI / 180.0)
 	var lead := clip.position_track_interpolate(foot, time)
 	return Vector3(-offset.y, lead.y, lead.z)
 

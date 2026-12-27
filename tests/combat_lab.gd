@@ -222,6 +222,7 @@ func check_braced_slash(lab) -> void:
 	var previous := Vector3.ZERO
 	var contact_pose := Transform3D.IDENTITY
 	var normal := Vector3.ZERO
+	var last_spacing := 0.50
 	var plane_offset := 0.0
 	var grips := {}
 	var wrists := {}
@@ -234,23 +235,40 @@ func check_braced_slash(lab) -> void:
 		poses[lab.tick] = weapon
 		var edge := weapon * Vector3(0.317, 0.91, 0)
 		check(edge.y > 0 and (weapon * Vector3(-0.317, 0.91, 0)).y > 0, "Slash below floor")
-		if normal == Vector3.ZERO:
+		var blade := weapon * Vector3(0, 0.91, 0)
+		if lab.tick <= 28:
+			check(blade.y <= 1.10, "Blade rose above waist on the draw")
+		if lab.tick == 12:
+			check(blade.x > 0.9 and blade.z > 0, "Axe did not pass the right hip")
+		if lab.tick == 28:
+			check(blade.z > 0.95 and blade.y < 0.45, "Missing low rear load")
+		if lab.tick == 32:
 			normal = weapon.basis.z
-		check(normal.is_equal_approx(weapon.basis.z), "Blade rolled during slash")
+		if lab.tick >= 32 and lab.tick <= 74:
+			check(normal.is_equal_approx(weapon.basis.z), "Blade rolled during lift or cut")
+		var spacing: float = human.spacing
+		if lab.tick <= 52 or lab.tick >= 100:
+			check(is_equal_approx(spacing, 0.50), "Missing wide starting grip")
+		elif lab.tick < 63:
+			check(spacing < last_spacing and last_spacing - spacing < 0.02, "Uneven hand slide")
+		elif lab.tick <= 76:
+			check(is_equal_approx(spacing, 0.41), "Grip moved during cut")
+		last_spacing = spacing
 		for side in ["Left", "Right"]:
 			var index := rig.find_bone(side + "Hand")
 			var hand := rig.get_bone_global_pose(index)
 			var palm := rig.to_global(hand * human.grip_offset(-1.0 if side == "Left" else 1.0))
-			var slide := -0.13 if side == "Left" else -0.43
-			check(palm.distance_to(weapon * (Vector3.DOWN * slide)) < 0.002, "Lost slash grip")
+			var along := 0.0 if side == "Left" else spacing
+			check(palm.distance_to(weapon * (Vector3.UP * along)) < 0.002, "Lost slash grip")
 			var grip := (weapon.basis.inverse() * hand.basis).get_rotation_quaternion()
 			var wrist := rig.get_bone_pose_rotation(index)
 			if not grips.has(side):
 				grips[side] = grip
 			# Allow for the Warrior's non-uniform skeleton scale.
 			check(grip.angle_to(grips[side]) < deg_to_rad(2), "Palm rolled around the haft")
-			if lab.tick >= 63 and lab.tick <= 74:
-				check(wrist.angle_to(wrists[side]) < deg_to_rad(2), "Wrist twisted during cut")
+			if wrists.has(side):
+				var limit := 2.0 if lab.tick >= 63 and lab.tick <= 74 else 15.0
+				check(wrist.angle_to(wrists[side]) < deg_to_rad(limit), "Wrist snapped during slash")
 			wrists[side] = wrist
 		if lab.tick >= 63 and lab.tick <= 74:
 			var chest: Basis = human.get_node("Hips").basis * lab.model.torso.basis
