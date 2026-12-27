@@ -23,6 +23,7 @@ var dodge := Dodge.new()
 var _dodge_kind: Dodge.Kind
 var jumping := false
 var sneaking := false
+var _slow_walk_enabled := false
 var _sneak_enabled := false
 var _controls_enabled := true
 var _window_focused := true
@@ -47,6 +48,7 @@ var is_blocking: bool:
 		return item.is_empty() or gear.durability[item] > 0
 
 @export var walk_speed := 3.4
+@export var slow_walk_speed := 1.8
 @export var sneak_speed := 1.65
 @export var sprint_speed := 6.5
 @export var jump_speed := 5.0
@@ -211,8 +213,11 @@ func _physics_process(delta: float) -> void:
 	stamina.advance(delta)
 	var ready := _controls_enabled and is_on_floor() and health > 0 and not is_blocking and attack.progress >= 1.0
 	var slide := dodge.advance(delta, ready, _dodge_kind, _aim_heading(), stamina)
-	if not dodge.active and _controls_enabled and Input.is_action_just_pressed("sneak"):
-		_sneak_enabled = not _sneak_enabled
+	if not dodge.active and _controls_enabled:
+		if Input.is_action_just_pressed("toggle_walk"):
+			_slow_walk_enabled = not _slow_walk_enabled
+		if Input.is_action_just_pressed("sneak"):
+			_sneak_enabled = not _sneak_enabled
 	brandish.sync(model.human.equipment, model.human.sheathed)
 	var drawn := model.human.drawn_id != 0
 	var axis := Vector2.ZERO
@@ -244,9 +249,12 @@ func _physics_process(delta: float) -> void:
 
 	var striking := attack.locks_movement()
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)
-	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var sprinting := Input.is_action_pressed("sprint")
+	var speed := slow_walk_speed if _slow_walk_enabled else walk_speed
 	if _sneak_enabled:
 		speed = sneak_speed
+	elif sprinting:
+		speed = sprint_speed
 	# Stop immediately, even at full sprint. Gravity still applies in midair.
 	var horizontal := Vector3.ZERO
 	if target_lock.target and (striking or dodge.active):
@@ -278,7 +286,8 @@ func _physics_process(delta: float) -> void:
 		jumping = false
 	# Keep the toggle through jumps, but only grant stealth on the ground.
 	sneaking = not dodge.active and _sneak_enabled and is_on_floor()
-	$SneakIndicator.visible = sneaking
+	$PaceIndicator.visible = not dodge.active and is_on_floor() and (sneaking or (_slow_walk_enabled and not sprinting))
+	$PaceIndicator.text = "Sneaking" if sneaking else "Walking"
 	# Let the Rogue rise in frame instead of locking the camera to the jump.
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0
 

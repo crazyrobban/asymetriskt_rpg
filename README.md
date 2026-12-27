@@ -12,6 +12,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | W A S D | Move relative to the camera or your locked target |
 | Tab | [Lock onto an enemy](#target-lock) or cycle to the next one |
 | Middle mouse button | Release target lock and resume free camera movement |
+| V | Toggle a slower [upright walk](docs/screenshots/walk-toggle.png) for all movement directions |
 | Shift | Hold to sprint while standing |
 | Double-tap A or D | Dodge left or right relative to the camera |
 | I | Open or close the inventory |
@@ -26,6 +27,8 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | Left mouse button | [Attack](#directional-attacks) with the drawn weapon or punch with empty hands |
 | Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and [reduce incoming damage](#shield-blocking). A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
+
+Press **V** while holding **W** to slow down. Press **V** again to return to normal speed. Stopping, sprinting or sneaking preserves your selected pace.
 
 [Compare walking and sneaking](docs/screenshots/player-movement.mp4) for all three classes. Walking rolls from heel to toe, with the opposite arm swinging forward. Press **C** to shift your weight, bend your knees and take shorter steps on the balls of your feet. Both gaits adjust to your height, speed, turns and the slope underfoot.
 
@@ -324,7 +327,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 240 --script tests/crowd.gd` | Lethal strike in a group, single-hit swings, health bar fallback and retargeting between physics ticks |
 | `godot --headless --path . --fixed-fps 60 --script tests/target_lock.gd` | Acquisition, switching, camera, orbit radius, approach, retreat, dodge, directional hits and release |
 | `godot --headless --path . --fixed-fps 60 --script tests/dodge.gd` | Double taps, stamina, class poses, saved Mage perk, collision and evasion |
-| `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
+| `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, V walk toggle, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd` | Foot sliding, toe roll, gait timing, arm swing, planted turns, slopes, stops and quick restarts across three builds |
 | `godot --headless --path . --script tests/footsteps.gd` | Real-time footstep cadence, SFX mute, silence at rest and in the air, and nearby versus distant co-op audio |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time mixer checks for blade draws, SFX mute, armor, exposed heads, misses, imp hits, killing blows, cancellation and Trauma |

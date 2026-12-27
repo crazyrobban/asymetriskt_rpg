@@ -120,7 +120,7 @@ theme_override_constants/line_spacing = 5
 theme_override_font_sizes/font_size = 20
 text = "W A S D     ·     Move
 Double-tap A or D     ·     Dodge
-Shift     ·     Sprint
+V   ·   Toggle walk      Shift   ·   Sprint
 Space     ·     Jump (Rogue only)
 C     ·     Toggle sneak
 Mouse     ·     Look around

@@ -118,7 +118,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, outfits, shields, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent cameras, shared sweep combo and guest departure" % count)
+	print("PASS: %d players, outfits, shields, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent walking speeds and cameras, shared sweep combo and guest departure" % count)
 	quit()
 
 
@@ -448,6 +448,9 @@ func check_world() -> void:
 	for id in ids:
 		var actor: Node3D = player if id == local_id else lobby.companions[id]
 		actor.footsteps.stepped.connect(func(surface): heard[id] = surface)
+	# Only the host selects slow walking. Guests keep their normal pace.
+	if local_id == 1:
+		Input.action_press("toggle_walk")
 	# Each player walks in a different cardinal direction.
 	player.get_node("Orbit").rotation.y = ids.find(local_id) * PI / 2.0
 	Input.action_press("move_forward")
@@ -457,9 +460,14 @@ func check_world() -> void:
 		if actor.model.gait <= 0.0:
 			fail("Moving character should animate")
 			return
+	Input.action_release("toggle_walk")
 	await create_timer(0.15).timeout
 	Input.action_release("move_forward")
+	if local_id == 1:
+		await physics_frame
+		Input.action_press("toggle_walk")
 	await create_timer(0.5).timeout
+	Input.action_release("toggle_walk")
 	for i in count:
 		var id: int = ids[i]
 		var actor: Node3D = player if id == local_id else lobby.companions[id]
@@ -471,7 +479,8 @@ func check_world() -> void:
 			return
 		var direction := Vector3.FORWARD.rotated(Vector3.UP, i * PI / 2.0)
 		var start: Vector3 = walk_start if id == attacker else lobby.SPAWNS[i]
-		var expected := start + direction * 2.38
+		var speed: float = player.slow_walk_speed if id == 1 else player.walk_speed
+		var expected := start + direction * speed * 0.7
 		if actor.position.distance_to(expected) > 0.4:
 			fail("Position mismatch for %s on %s" % [id, local_id])
 			return
