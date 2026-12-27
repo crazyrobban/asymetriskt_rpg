@@ -284,9 +284,13 @@ func check_world() -> void:
 			var expected_guard: bool = raised and id == attacker
 			if actor.is_blocking != expected_guard or (actor.model.left_forearm.rotation.x > 1.5) != expected_guard \
 					or (actor.model.right_forearm.rotation.x > 1.5) != expected_guard:
-				fail("Guard mismatch for %s" % session.players[id].name)
+				fail("Guard mismatch for %s on %s (expected %s, got %s)" % [
+					session.players[id].name, Slots.active.name, expected_guard, actor.is_blocking])
 				return
-		Input.action_release("block")
+		# Let every peer sample the raised guard before the guest lowers it.
+		if raised:
+			await create_timer(0.2).timeout
+			Input.action_release("block")
 	# Only the attacking guest equips and swings a sword.
 	if local_id == attacker:
 		inventory.open()
@@ -605,6 +609,9 @@ func check_world() -> void:
 		if raider.health != 0 or raider.has_node("Bleeding"):
 			fail("Lethal Bleed did not end on both peers")
 			return
+		if hud.level != 1 or hud.values.w != 50:
+			fail("Each peer should get one reward for the Bleed defeat")
+			return
 		# A fresh raider starts armored. The guest breaks its helm for the host.
 		for i in 240:
 			await physics_frame
@@ -709,6 +716,9 @@ func check_world() -> void:
 		await create_timer(3.0).timeout
 		if not practice._bar.visible or practice._bar.value != 100 or practice._bar.get_node("Trauma").visible:
 			fail("Respawn did not restore the clean health bar")
+			return
+		if hud.level != 2 or hud.values.w != 0 or hud.limits.w != 150:
+			fail("Trauma defeat should level up each peer once, with no XP for respawning")
 			return
 		if not practice.raider.helmet_on or practice.raider.trauma_units != 0 or practice.raider.health != 100:
 			fail("Respawn retained Trauma")

@@ -38,9 +38,17 @@ Sneaking slows you down. The **Sneaking** indicator stays visible until you togg
 
 ### Player HUD
 
-The [lower-left panel](docs/screenshots/player-hud.png) shows your selected character’s name, class, health, stamina, mana and XP. Health and stamina update during play. Mana starts at 100/100 and XP at 0/100 as temporary values until spell costs and leveling are implemented. Each co-op player sees their own character.
+The [lower-left panel](docs/screenshots/player-hud.png) shows your selected character’s name, class, level, health, stamina, mana and XP. Mana stays at 100/100 until spell costs are implemented. Each co-op player sees their own character.
 
 The lower-right panel highlights **V** when walking and **Shift** when sprinting. **F** switches between **Draw** and **Sheathe** when you equip a weapon. **I** opens your inventory. The locked shortcuts for **K** Skills, **B** Spell Book and **P** Character are reserved for future screens.
+
+### Leveling and XP
+
+In Combat Practice, defeat a raider for **50 XP** or a Demon Imp for **20 XP**. Each co-op player earns **50 XP** when the shared practice raider falls, including kills from Bleed or Trauma. The reward appears above the HUD.
+
+Characters start at level 1. The gold XP bar shows progress toward the next level. Reaching level 2 costs 100 XP, reaching level 3 costs another 150 XP, and each subsequent level requires 50 more than the previous one. Extra XP carries over. For example, defeating a raider at 90/100 XP puts you at level 2 with 40/150 XP.
+
+Each reward saves your lifetime XP in `progression.json` in your character’s slot. Older characters start at level 1 with zero XP. Running a level directly with **F6** without a selected character keeps XP only for that session.
 
 ### Target lock
 
@@ -333,6 +341,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 240 --script tests/crowd.gd` | Lethal strike in a group, single-hit swings, health bar fallback and retargeting between physics ticks |
 | `godot --headless --path . --fixed-fps 60 --script tests/target_lock.gd` | Acquisition, switching, camera, orbit radius, approach, retreat, dodge, directional hits and release |
 | `godot --headless --path . --fixed-fps 60 --script tests/dodge.gd` | Double taps, stamina, class poses, saved Mage perk, collision and evasion |
+| `godot --headless --path . --fixed-fps 60 --script tests/progression.gd` | Enemy rewards, thresholds, carryover, separate characters, restart and damaged save protection |
 | `godot --headless --path . --fixed-fps 60 --script tests/hud.gd` | Character switching, resource meters, movement and weapon hints, inventory and menu visibility |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, V walk toggle, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd` | Foot sliding, toe roll, gait timing, arm swing, planted turns, slopes, stops and quick restarts across three builds |
@@ -343,7 +352,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/helmet.gd` | Mace knockoff, armored body, exposed head and weapon reach across class and height settings |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, replicated armor, independent targeting, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
+| `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, shared XP and level-ups, replicated armor, independent targeting, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check planted feet, arm continuity, grips, breathing, parries, crouch transitions and recovery with 12 weapon sets on all classes and both body types at both height limits |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 68 directional attacks, including both hands of each paired set |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |

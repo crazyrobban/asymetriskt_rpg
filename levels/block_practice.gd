@@ -20,6 +20,7 @@ func _ready() -> void:
 
 func _track_enemy(enemy: Enemy) -> void:
 	enemy.strike.connect(_on_strike)
+	enemy.defeated.connect(player.gain_xp.bind(enemy.xp_reward), CONNECT_ONE_SHOT)
 	enemy.defeated.connect(_show_result.bind(enemy.display_name + " defeated"))
 
 

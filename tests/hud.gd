@@ -53,11 +53,10 @@ func run() -> void:
 		player.take_damage(18)
 		player.stamina.spend(30)
 		player.mana = 63
-		player.xp = 21
-		player.xp_goal = 150
+		player.gain_xp(121)
 		await process_frame
 		await process_frame
-		check(hud.values == Vector4i(82, 70, 63, 21) and hud.limits.w == 150, "Resource changes")
+		check(hud.level == 2 and hud.values == Vector4i(82, 70, 63, 21) and hud.limits.w == 150, "Resource changes")
 		await tap(KEY_V)
 		check(hud.walking, "Walk hint")
 		Input.action_press("sprint")
@@ -93,6 +92,8 @@ func capture() -> void:
 	await scene_changed
 	for item in ["Shirt", "Pants", "Gloves", "Shoes", "Cape", "Sword"]:
 		level.inventory._toggle(item)
+	level.player.gain_xp(90)
+	level.player.gain_xp(50)
 	level.player.take_damage(24)
 	level.player.stamina.spend(30)
 	for i in 24:

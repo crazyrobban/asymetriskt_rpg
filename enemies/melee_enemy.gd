@@ -25,6 +25,7 @@ enum State { IDLE, CHASE, SWING, RECOVER, PRONE, RISING }
 @export var target: CharacterBody3D
 @export var display_name := "Raider"
 @export var max_health := 100
+@export var xp_reward := 0
 @export var damage := 10
 @export var chase_speed := 2.8
 @export var attack_distance := 1.3

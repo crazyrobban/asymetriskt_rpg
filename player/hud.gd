@@ -18,6 +18,9 @@ const COLORS := [Color("dc5051"), Color("49be87"), Color("4c9fe9"), Color("edb95
 @onready var nickname: String = player.character.get("name", "Player")
 @onready var role: String = player.character.get("base_class", "Warrior")
 
+var level := 1
+var _reward := ""
+var _reward_time := 0.0
 var values := Vector4i.ZERO
 var limits := Vector4i.ZERO
 var weapon_action := ""
@@ -25,18 +28,33 @@ var walking := false
 var running := false
 
 
-func _process(_delta: float) -> void:
+func show_reward(amount: int, leveled_up: bool) -> void:
+	_reward = "+%d XP" % amount
+	if leveled_up:
+		_reward += "    ·    Level %d reached" % player.progression.level
+	_reward_time = 2.5
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
 	if not visible:
 		return
-	var current := Vector4i(player.health, floori(player.stamina.current), player.mana, player.xp)
-	var maximum := Vector4i(player.MAX_HEALTH, player.stamina.MAXIMUM, player.MAX_MANA, player.xp_goal)
+	if _reward_time > 0.0:
+		_reward_time -= delta
+		if _reward_time <= 0.0:
+			queue_redraw()
+	var progress = player.progression
+	var current := Vector4i(player.health, floori(player.stamina.current), player.mana, progress.xp)
+	var maximum := Vector4i(player.MAX_HEALTH, player.stamina.MAXIMUM, player.MAX_MANA, progress.xp_goal)
 	var action := ""
 	var human = player.model.human
 	if human.weapon_id:
 		action = "Draw" if human.sheathed else "Sheathe"
 	var sprint: bool = Input.is_action_pressed("sprint") and not player.sneaking
 	var walk: bool = player.slow_walk_enabled and not sprint and not player.sneaking
-	if current != values or maximum != limits or action != weapon_action or sprint != running or walk != walking:
+	if current != values or maximum != limits or level != progress.level \
+			or action != weapon_action or sprint != running or walk != walking:
+		level = progress.level
 		values = current
 		limits = maximum
 		weapon_action = action
@@ -53,10 +71,19 @@ func _draw() -> void:
 	while font_size > 10 and Title.get_string_size(nickname, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 198:
 		font_size -= 1
 	draw_string(Title, Vector2(53, 31), nickname, HORIZONTAL_ALIGNMENT_LEFT, 198, font_size, PAPER)
-	draw_string(Title, Vector2(252, 30), role, HORIZONTAL_ALIGNMENT_RIGHT, 80, 15, GOLD)
+	draw_string(Title, Vector2(252, 20), role, HORIZONTAL_ALIGNMENT_RIGHT, 80, 15, PAPER)
+	draw_string(get_theme_default_font(), Vector2(250, 38), "Level %d" % level, HORIZONTAL_ALIGNMENT_RIGHT, 82, 14, GOLD)
 	draw_line(Vector2(15, 46), Vector2(333, 46), Color("a6885888"))
 	for i in NAMES.size():
 		_meter(i, 63 + i * 27)
+
+	if player.progression.save_error != OK or _reward_time > 0.0:
+		var message := "XP not saved · Check character files" if player.progression.save_error != OK else _reward
+		var font := get_theme_default_font()
+		var width := font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		draw_rect(Rect2(0, -39, width + 30, 32), INK)
+		draw_rect(Rect2(0, -39, 3, 32), GOLD)
+		draw_string(font, Vector2(15, -17), message, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
 
 	if values.x <= 0:
 		return
@@ -99,7 +126,13 @@ func _meter(i: int, y: int) -> void:
 	for tick in range(1, 4):
 		draw_rect(Rect2(107 + tick * 36, y - 4, 1, 8), Color("0a141e66"))
 	var amount := "%d / %d" % [values[i], limits[i]]
-	draw_string(get_theme_default_font(), Vector2(257, y + 5), amount, HORIZONTAL_ALIGNMENT_RIGHT, 75, 14, PAPER)
+	var font := get_theme_default_font()
+	var font_size := 14
+	if font.get_string_size(amount, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 75:
+		amount = "%d/%d" % [values[i], limits[i]]
+		while font_size > 8 and font.get_string_size(amount, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 75:
+			font_size -= 1
+	draw_string(font, Vector2(257, y + 5), amount, HORIZONTAL_ALIGNMENT_RIGHT, 75, font_size, PAPER)
 
 
 func _hint(x: int, y: int, key: String, caption: String, state := Hint.READY) -> void:

@@ -12,10 +12,12 @@ const Brandish := preload("res://player/brandish.gd")
 const Footsteps := preload("res://player/footsteps.gd")
 const Stamina := preload("res://player/stamina.gd")
 const Dodge := preload("res://player/dodge.gd")
+const Progression := preload("res://characters/progression.gd")
 const Slots := preload("res://characters/slots.gd")
 const ClassModel := preload("res://player/class_model.gd")
 
 var character := Slots.active
+var progression := Progression.new(character)
 var model: ClassModel
 var attack: Melee
 var footsteps := Footsteps.new()
@@ -34,10 +36,8 @@ var _strike_heading := 0.0
 var _takeoff_y := 0.0
 var _turn_rate := 0.0
 var health := MAX_HEALTH
-# Per-player placeholders until spells and RPG-34 supply these values.
+# Placeholder until spells consume mana.
 var mana := MAX_MANA
-var xp := 0
-var xp_goal := 100
 var gear: Gear
 var drawn_shield: String:
 	get:
@@ -88,6 +88,14 @@ func _window_focus_changed(focused: bool) -> void:
 func _update_mouse_mode() -> void:
 	var capture := _window_focused and _controls_enabled
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
+
+
+func gain_xp(amount: int) -> void:
+	var previous := progression.level
+	var before := progression.total_xp
+	progression.grant(amount)
+	if progression.total_xp > before:
+		hud.show_reward(amount, progression.level > previous)
 
 
 func take_damage(amount: int) -> void:

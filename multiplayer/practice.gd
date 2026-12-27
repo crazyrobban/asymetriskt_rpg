@@ -35,6 +35,9 @@ func _spawn() -> void:
 	raider.rotation.y = PI
 	add_child(raider)
 	raider.contact.connect(_contact)
+	# Every peer applies the same host-confirmed hits and Bleed ticks.
+	# Each spawned raider pays the local character once, including on Trauma death.
+	raider.defeated.connect(get_parent().player.gain_xp.bind(raider.xp_reward), CONNECT_ONE_SHOT)
 	if multiplayer.is_server():
 		raider.defeated.connect(_respawn)
 		raider.bleed_tick_due.connect(_bleed_tick.rpc)
