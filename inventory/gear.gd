@@ -39,7 +39,7 @@ const SHIELD_STATS := {
 const SECONDARY := SHIELDS | ITEMS.SecondDagger
 const WEAPONS := PRIMARY | SECONDARY
 # Every set occupies one column in a new backpack. Keep the four existing
-# leather IDs for old saves and keep the wide-brimmed hat as a separate item.
+# leather IDs for old saves and keep the cosmetic hood under its original Hat ID.
 const SETS := {
 	"Shirt": ["LeatherHelm", "Shirt", "Gloves", "Pants", "Shoes"],
 	"IronChain": ["ChainHelm", "IronChain", "ChainGloves", "ChainPants", "ChainBoots"],
@@ -180,7 +180,7 @@ static func item_name(item: String) -> String:
 	if ITEMS[item] & WEAPONS:
 		return {"Sword": "Arming sword", "Mace": "Flanged mace", "Axe": "Bearded axe",
 				"SecondDagger": "Off-hand dagger"}.get(item, item)
-	return "Brown " + item.to_lower()
+	return "Ranger hood" if item == "Hat" else "Brown " + item.to_lower()
 
 
 static func footprint(item: String) -> Vector2i:

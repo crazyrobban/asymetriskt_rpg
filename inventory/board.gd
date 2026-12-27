@@ -53,14 +53,17 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 		var icon_name: String = "dagger" if item == "SecondDagger" else item.to_lower()
 		if Gear.ARMOR.has(item):
 			tile.rating = Gear.ARMOR[item].rating
-		if tile.rating and Gear.slot(item) != "Shirt":
+		if item == "Hat" or item in Gear.SETS.Shirt:
+			tile.icon = load("res://assets/inventory/ranger/%s.png" % item.to_snake_case())
+			tile.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		elif tile.rating and Gear.slot(item) != "Shirt":
 			var atlas := AtlasTexture.new()
 			atlas.atlas = PART_ICONS
 			var column := Gear.SETS.keys().find(Gear.ARMOR[item].style)
 			var row := ["Hat", "Gloves", "Pants", "Shoes"].find(Gear.slot(item))
 			atlas.region = Rect2(column * 96, row * 96, 96, 96)
 			tile.icon = atlas
-		elif tile.rating and item != "Shirt":
+		elif tile.rating:
 			tile.icon = load("res://assets/inventory/%s.svg" % icon_name)
 		else:
 			tile.icon = load("res://assets/inventory/%s.png" % icon_name)

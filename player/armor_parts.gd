@@ -3,7 +3,6 @@ extends MeshInstance3D
 ## underneath still handle fingers, knees and toe movement.
 const Gear := preload("res://inventory/gear.gd")
 const COLORS := {
-	"Shirt": ["80442a", "bf8845", "462719"],
 	"IronChain": ["697581", "b3bec6", "454c56"],
 	"IronScale": ["829bb4", "c0d3de", "354558"],
 	"Oriental": ["92262c", "e6b35a", "242435"],
@@ -99,7 +98,7 @@ func _helmet() -> void:
 	_section(center, 1.83, 1.842, Vector2(0.045, 0.056), Vector2.ZERO, _trim)
 	# Leave the face open. Only the rear and sides extend below the brow.
 	var skirt := brim * (1.3 if _style == "Oriental" else 1.0)
-	var base := 1.622 if _style == "Shirt" else 1.575
+	var base := 1.575
 	_section(center, base, 1.697, skirt, brim, _panel, 3)
 	_section(center, base - 0.012, base, skirt, skirt, _dark, 3)
 	match _style:
