@@ -139,6 +139,7 @@ func _ready() -> void:
 	attack = Melee.new(base_class, self)
 	model = ClassModel.new(base_class, character.get("appearance", {}))
 	add_child(model)
+	model.human.add_to_group("blood_targets")
 	add_child(footsteps)
 	add_child(brandish)
 	shoulder.add_excluded_object(get_rid())

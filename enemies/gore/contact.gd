@@ -36,7 +36,21 @@ var _distance := INF
 func locate(enemy, point: Vector3, head: bool, confirmed := "") -> void:
 	if enemy.has_method("head_center"):
 		var torso: MeshInstance3D = enemy.model.torso
-		var choice := "Head" if head else confirmed
+		# Only classify locally when the host hasn't already named the part.
+		# Measure in the animated torso frame so prone targets work too.
+		var local := torso.to_local(point)
+		var choice := confirmed
+		if choice.is_empty():
+			if local.y >= 0.46 and local.y <= 0.72 and absf(local.x) <= 0.22:
+				choice = "Neck"
+			elif head:
+				choice = "Head"
+		if choice == "Neck":
+			part = choice
+			center = torso.to_global(Vector3.UP * 0.55)
+			surface = torso
+			radius = 0.135
+			return
 		if choice == "Head":
 			_consider(point, "Head", RAIDER.Head, torso.global_transform, torso)
 			if enemy.helmet_on:
@@ -45,7 +59,7 @@ func locate(enemy, point: Vector3, head: bool, confirmed := "") -> void:
 			return
 		if choice in ["", "Torso"]:
 			_consider(point, "Torso", RAIDER.Torso, torso.global_transform, torso)
-			if torso.to_local(point).y > 0.04:
+			if local.y > 0.04:
 				surface = enemy.cuirass.get_child(0)
 		for side in ["Left", "Right"]:
 			for limb in ["Arm", "Forearm", "Thigh", "Shin"]:
@@ -61,6 +75,15 @@ func locate(enemy, point: Vector3, head: bool, confirmed := "") -> void:
 			if IMP.has(kind):
 				var frame := rig.global_transform * rig.get_bone_global_pose(i)
 				_consider(point, key, IMP[kind], frame, rig.get_node("Cinder"), i)
+		if part in ["Head", "Spine"]:
+			var head_id := rig.find_bone("Head")
+			var neck := rig.global_transform * rig.get_bone_global_pose(head_id)
+			var local := neck.affine_inverse() * point
+			if local.y >= -0.05 and local.y <= 0.12 and absf(local.x) <= 0.18:
+				part = "Neck"
+				bone = head_id
+				center = neck.origin
+				radius = 0.095
 
 
 func _consider(point: Vector3, key: String, segment: Array, frame: Transform3D,
@@ -103,7 +126,7 @@ static func _update_stain(edge: MeshInstance3D) -> void:
 	edge.material_overlay.set_shader_parameter("load_amount", 0.12 + hits * 0.11 if enabled else -1.0)
 
 
-func show_hit(enemy, point: Vector3, travel: Vector3, axis: Vector3, lethal_cut: bool) -> void:
+func show_hit(enemy, point: Vector3, travel: Vector3, axis: Vector3, blade: Node3D) -> void:
 	var normal := point - center
 	if normal.length_squared() < 0.00001:
 		normal = -enemy.global_basis.z
@@ -116,7 +139,25 @@ func show_hit(enemy, point: Vector3, travel: Vector3, axis: Vector3, lethal_cut:
 	if enemy.health > 0:
 		var tangent := direction if direction.slide(normal).length() > 0.2 else axis
 		Wounds.mark(surface, bone, origin, normal, tangent)
-	elif lethal_cut:
+	elif enemy.jugular_cut:
+		# Aim the first pulse out of the wound toward the wielder, then let
+		# gravity and the falling body carry the remaining drops to the floor.
+		var outward: Vector3 = -enemy.global_basis.z
+		if blade and blade.get_parent() is Skeleton3D:
+			outward = blade.get_parent().global_position - enemy.global_position
+			outward.y = 0.0
+		if outward.is_zero_approx():
+			outward = -enemy.global_basis.z
+		outward = outward.normalized()
+		var source: Node3D
+		if bone < 0:
+			surface = Sever.intact_raider(enemy)
+			source = surface
+		else:
+			source = enemy.remains.neck_source()
+		Wounds.mark(surface, bone, center + outward * radius, outward, travel)
+		Blood.jet(enemy.get_tree().current_scene, source, center + outward * radius, outward)
+	elif not enemy.severed.is_empty():
 		if bone < 0:
 			Sever.raider(enemy, part, travel)
 		else:

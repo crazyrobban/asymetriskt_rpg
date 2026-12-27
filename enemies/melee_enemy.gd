@@ -10,6 +10,7 @@ signal contact(move: int, token: int, hit_velocity: Vector3, weapon: int, head: 
 
 const Gore := preload("res://enemies/gore/contact.gd")
 var severed := ""
+var jugular_cut := false
 
 const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
@@ -96,11 +97,14 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEM
 	var wound := Gore.new()
 	wound.locate(self, point, head, part)
 	var cut := move in [Blade.Move.LEFT, Blade.Move.RIGHT, Blade.Move.OVERHEAD]
-	if health == 0 and cut and not wound.part in Gore.TRUNK:
-		severed = wound.part
+	if health == 0 and cut:
+		if wound.part == "Neck":
+			jugular_cut = true
+		elif not wound.part in Gore.TRUNK:
+			severed = wound.part
 	if get_node("/root/Preferences").values.gore:
 		Gore.stain(blade, weapon)
-		wound.show_hit(self, point, hit_velocity, axis, not severed.is_empty())
+		wound.show_hit(self, point, hit_velocity, axis, blade)
 
 
 func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, _head: bool) -> void:

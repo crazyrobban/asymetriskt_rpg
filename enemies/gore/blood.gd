@@ -2,9 +2,17 @@ extends Node3D
 ## Cosmetic traces never participate in melee, targeting or pickup queries.
 ## The two combat arenas share the flat test floor on physics layer 2.
 
+const Splatter := preload("res://enemies/gore/splatter.gd")
 const FLOOR := 2
+const JET_BURSTS := 18
+const JET_DURATION := 0.3
 const WET := Color("8c0814")
 const DARK := Color("590610")
+var _spray: Splatter
+var _neck: Node3D
+var _direction: Vector3
+var _elapsed := 0.0
+var _pulse := 0
 var _source: RigidBody3D
 var _cut: Vector3
 var _last: Transform3D
@@ -51,6 +59,31 @@ static func spray(parent: Node, point: Vector3, direction: Vector3, speed: float
 				fx._rng.randf_range(-1, 1))
 		var velocity: Vector3 = direction * clampf(speed * 0.23, 1.5, 4.7) * fx._rng.randf_range(0.3, 1.1)
 		fx._drop(point, velocity + scatter * 0.83, fx._rng.randf_range(0.009, 0.024))
+
+
+static func jet(parent: Node, neck: Node3D, point: Vector3, direction: Vector3) -> void:
+	var fx = new()
+	fx.name = "JugularSpray"
+	parent.add_child(fx)
+	fx._spray = Splatter.new(point)
+	fx._neck = neck
+	fx._cut = neck.to_local(point)
+	fx._direction = direction
+	# Replicas emit the same fan. A player can still move out of its path.
+	fx._rng.seed = hash(point.snapped(Vector3.ONE * 0.1))
+	fx._emit_pulse()
+
+
+func _emit_pulse() -> void:
+	var point := _neck.to_global(_cut)
+	var side := _direction.cross(Vector3.UP)
+	var pressure := 1.0 - 0.52 * _pulse / JET_BURSTS
+	for i in 4:
+		var speed := _rng.randf_range(4.5, 6.3) * pressure
+		var velocity := _direction * speed + side * _rng.randf_range(-1.35, 1.35)
+		velocity.y = _rng.randf_range(-0.15, 2.05)
+		_drop(point, velocity, _rng.randf_range(0.005, 0.014))
+	_pulse += 1
 
 
 static func ooze(parent: Node, source: RigidBody3D, cut: Vector3) -> void:
@@ -107,6 +140,11 @@ func _spread(point: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _spray:
+		_elapsed += delta
+		while _pulse < JET_BURSTS and _elapsed >= JET_DURATION * _pulse / JET_BURSTS and is_instance_valid(_neck):
+			_emit_pulse()
+		_spray.update(get_tree())
 	if _drip > 0:
 		if not is_instance_valid(_source):
 			# The imp freezes its final pose and retires its physics bodies.
@@ -134,7 +172,12 @@ func _physics_process(delta: float) -> void:
 		var drop: MeshInstance3D = data.node
 		var v: Vector3 = data.velocity + Vector3.DOWN * 12.0 * delta
 		data.velocity = v
-		drop.position += v * delta
+		var next := drop.position + v * delta
+		if _spray and _spray.intercept(drop.position, next):
+			drop.queue_free()
+			_droplets.remove_at(i)
+			continue
+		drop.position = next
 		var r: float = data.radius
 		var axis := Vector3.RIGHT if absf(v.normalized().y) > 0.98 else Vector3.UP
 		drop.basis = Basis.looking_at(v.normalized(), axis).scaled_local(Vector3(r, r, r * (1.0 + v.length())))
