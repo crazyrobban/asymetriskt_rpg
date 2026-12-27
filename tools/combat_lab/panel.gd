@@ -24,6 +24,7 @@ var kick: HSlider
 var hitstop: HSlider
 var stagger: HSlider
 var trace: CheckBox
+var front: CheckBox
 var loop: CheckBox
 var offset_swing: CheckBox
 var bottom_hold: HSlider
@@ -89,12 +90,15 @@ func _ready() -> void:
 	_heading(_study, "BODY ONLY    ·    NO CONTACT")
 	_angles = _label(_study, "", 15, MINT)
 	_step_height = _label(_study, "", 15)
-	_label(_study, "5   Same motion with the greataxe", 14, MUTED)
+	_label(_study, "5   Compare the armed finish", 14, MUTED)
 	_heading(side, "PLAYBACK")
 	speed = _slider(side, "Speed", 0.1, 2.0, 0.05, 1.0, "×")
 	var options := _row(side)
 	loop = _check(options, "Loop")
 	trace = _check(options, "Tip trail")
+	front = _check(options, "V Front")
+	front.button_pressed = false
+	front.tooltip_text = "Front view without the target or hitstop"
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(spacer)

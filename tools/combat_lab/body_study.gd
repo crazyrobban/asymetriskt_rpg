@@ -2,18 +2,19 @@ extends RefCounted
 ## Lab-only rehearsal. Both grips follow the same shoulder-driven hand path.
 const LIBRARY := preload("res://tools/combat_lab/body_study.glb")
 # Pose percent and angles in degrees. The second angle is relative to chest
-# pitch. Keep it nearly fixed through the cut so the shoulder drives the blade.
-# These keys only rotate the handle around the two palms.
+# pitch. Roll the edge into the cut as the shoulder turns, then lift clear
+# on the outside of the lead leg. These keys only rotate the handle.
 const HAFT := [
 	[0, Vector3(0, 76, 35)], [5, Vector3(22, 111, 58)],
 	[10, Vector3(42, 170, 52)], [14, Vector3(27, 204, 21)],
 	[18, Vector3(12, 214, 6)], [22, Vector3(9, 209, 4)],
 	[26, Vector3(10, 178, 7)], [30, Vector3(6, 148, 14)],
 	[34, Vector3(-5, 113, 19)], [37, Vector3(-12, 86, 22)],
-	[39, Vector3(-15, 69, 23)], [41, Vector3(-15, 56, 23)],
-	[43, Vector3(-15, 48, 22)], [46, Vector3(-15, 46, 20)],
-	[51, Vector3(-15, 46, 20)], [56, Vector3(-11, 45, 20)],
-	[65, Vector3(15, 58, 8)], [73, Vector3(32, 87, -13)],
+	[39, Vector3(-17, 69, 23)], [41, Vector3(-17, 56, 23)],
+	[43, Vector3(-18, 46, 22)], [45, Vector3(-12, 38, 19)],
+	[47, Vector3(3, 23, 12)], [49, Vector3(23, 7, 6)],
+	[51, Vector3(40, -2, 5)], [55, Vector3(42, 2, 6)],
+	[62, Vector3(44, 44, -7)], [67, Vector3(39, 63, -5)], [73, Vector3(36, 82, -13)],
 	[83, Vector3(4, 86, 15)], [92, Vector3(0, 76, 35)],
 ]
 var clip := LIBRARY.get_animation(&"Scene")
@@ -34,18 +35,28 @@ func apply(model, pose: float, pull: float, armed: bool) -> Vector3:
 	human.position = Vector3(offset.x, 0, offset.z) * human.scale
 	hips.quaternion = clip.rotation_track_interpolate(turn, time)
 	var shoulders := Basis(clip.rotation_track_interpolate(chest, time))
+	# The weight of the axe carries the right shoulder past the target.
+	# Keep the original short step, hip drive and unarmed rehearsal.
+	var finish := 0.0
+	if armed:
+		finish = smoothstep(0.409, 0.507, time) * (1.0 - smoothstep(0.54, 0.77, time))
+		var angles := shoulders.get_euler()
+		angles.x += deg_to_rad(19.0) * finish
+		angles.y += deg_to_rad(62.0) * finish
+		shoulders = Basis.from_euler(angles)
 	model.torso.basis = hips.basis.inverse() * shoulders
 	# Keep the gaze forward as the right shoulder comes around.
-	model.head.quaternion = Quaternion.IDENTITY.slerp(shoulders.get_rotation_quaternion().inverse(), 0.84)
+	model.head.quaternion = Quaternion.IDENTITY.slerp(shoulders.get_rotation_quaternion().inverse(), 0.84 - 0.19 * finish)
 
-	# Construct the two-hand brace in chest space. The midpoint moves on a
-	# fixed radius about the shoulders, so the torso carries the arms with it.
+	# The chest carries the two-hand brace. Fold the elbows as the blade
+	# passes the thigh so the handle comes back beside the lead leg.
 	var centre := rig.get_bone_global_rest(rig.find_bone("Torso")).origin
 	var left := rig.get_bone_rest(rig.find_bone("LeftArm")).origin
 	var right := rig.get_bone_rest(rig.find_bone("RightArm")).origin
 	var anchor := centre + shoulders * ((left + right) * 0.5)
 	var arms := shoulders * Basis(clip.rotation_track_interpolate(brace, time))
-	var palms := anchor - arms.z * 0.502
+	arms *= Basis(Vector3.RIGHT, deg_to_rad(26.0) * finish)
+	var palms := anchor - arms.z * (0.502 - 0.158 * finish)
 	var grip := Basis(-arms.y, arms.x, arms.z) * Basis(Vector3.FORWARD, -0.64)
 	if armed:
 		grip = _haft(time, shoulders)
@@ -55,7 +66,7 @@ func apply(model, pose: float, pull: float, armed: bool) -> Vector3:
 		palms.z -= 0.018 * tuck
 	human.main_target = Transform3D(grip, palms)
 	human.spacing = 0.26 if armed else 0.107
-	human.grip_slide = 0.028 if armed else 0.0
+	human.grip_slide = 0.028 - 0.19 * finish * (1.0 - smoothstep(0.54, 0.63, time)) if armed else 0.0
 	var lead := clip.position_track_interpolate(foot, time)
 	return Vector3(-offset.y, lead.y, lead.z)
 

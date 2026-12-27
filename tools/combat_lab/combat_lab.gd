@@ -1,6 +1,7 @@
 extends Node3D
 ## F6 preview. Run the same rig and weapon sweep as Player, on a private 60 Hz clock.
 const LoadedSwing := preload("res://tools/combat_lab/loaded_swing.gd")
+const Blood := preload("res://enemies/gore/blood.gd")
 const Actor := preload("res://tools/combat_lab/actor.gd")
 const Model := preload("res://player/class_model.gd")
 const Melee := preload("res://player/melee.gd")
@@ -24,7 +25,8 @@ var _credit := 0.0
 var _step_requested := false
 var _study := false
 var _body_only := false
-var _yaw := 1.93
+var _yaw := -0.54
+var _saved_view := Vector2.ZERO
 var _pitch := 0.23
 var _zoom := 8.6
 var _trail := ImmediateMesh.new()
@@ -51,10 +53,16 @@ func _ready() -> void:
 	hud.step.connect(step)
 	hud.trace.toggled.connect(func(on): _trail_node.visible = on)
 	hud.trace.button_pressed = false
+	hud.front.toggled.connect(_front_view)
 	restart()
 
 
 func restart() -> void:
+	# A replay or a switch to the front view should not inherit the last hit.
+	for child in get_children():
+		if child is Blood:
+			child.hide()
+			child.queue_free()
 	tick = 0
 	contact_tick = -1
 	_hold = 0.0
@@ -74,7 +82,7 @@ func restart() -> void:
 			and hud.style in [LoadedSwing.Style.BODY, LoadedSwing.Style.AXE]
 	_body_only = _study and hud.style == LoadedSwing.Style.BODY
 	model.human.weapon.visible = not _body_only
-	target.visible = not _body_only
+	target.visible = not _body_only and not hud.front.button_pressed
 	hud.set_study(_body_only)
 	_offset.configure(attack.timing, hud.hold_ms())
 	# Replaying to the same tick must also reproduce idle chest motion.
@@ -88,9 +96,20 @@ func restart() -> void:
 	_update_readout()
 
 
-func _compare_style() -> void:
-	# On pause, compare the same frame with the new grip and collision history.
-	var frame := 0 if playing else tick
+func _front_view(enabled: bool) -> void:
+	if enabled:
+		_saved_view = Vector2(_yaw, _pitch)
+		_yaw = PI
+		_pitch = 0.13
+	else:
+		_yaw = _saved_view.x
+		_pitch = _saved_view.y
+	# Match this pose with or without the target's collision history.
+	_compare_style(true)
+
+
+func _compare_style(keep_frame := false) -> void:
+	var frame := tick if keep_frame or not playing else 0
 	restart()
 	for i in frame:
 		_hold = 0.0
@@ -157,7 +176,7 @@ func _advance(draw_trail := true) -> void:
 		_camera_pose(0.0)
 		return
 	var current := model.human.weapon.global_transform
-	if _blade_forward():
+	if target.visible and _blade_forward():
 		attack.strike_with_weapon(actor, previous, current, STEP)
 	_points.append(current * TIP)
 	if draw_trail:
@@ -199,6 +218,8 @@ func _update_readout() -> void:
 		height -= rig.get_bone_global_rest(foot).origin.y * model.human.scale.y
 		hud.show_motion(hips.rotation.y, (hips.basis * model.torso.basis).get_euler().y, height)
 		result = "Body only"
+	elif hud.front.button_pressed:
+		result = "No target"
 	elif contact_tick >= 0:
 		result = "Hit at %d ms" % roundi(contact_tick * STEP * 1000)
 	elif attack.progress >= 1.0:
@@ -223,8 +244,8 @@ func _camera_pose(impulse: float) -> void:
 		centre = Vector3(0, 1.0, -0.05)
 		distance *= 0.635
 	elif _study:
-		centre = Vector3(0, 1.43, -0.42)
-		distance *= 0.915
+		centre = Vector3(0, 1.35, -0.42)
+		distance *= 0.88 if hud.front.button_pressed else 0.98
 	camera.position = centre + Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch)) * distance
 	camera.h_offset = -0.176 * distance
 	camera.look_at(centre)
@@ -243,6 +264,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_SPACE: toggle()
+			KEY_V: hud.front.button_pressed = not hud.front.button_pressed
 			KEY_RIGHT: step()
 			KEY_R: restart()
 			KEY_1: hud.select_style(LoadedSwing.Style.COMPACT)

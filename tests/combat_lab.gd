@@ -228,7 +228,7 @@ func check_armed_study(lab) -> Dictionary:
 		var edge := weapon * Vector3(0.317, 0.91, 0)
 		var tip := weapon * Vector3(0, 1.216, 0)
 		var head := bone_position(rig, "Head") + Vector3.UP * 0.1
-		var closest := Geometry3D.get_closest_point_to_segment(head, weapon * (Vector3.DOWN * 0.49), tip)
+		var closest := Geometry3D.get_closest_point_to_segment(head, weapon * (Vector3.DOWN * 0.577), tip)
 		check(closest.distance_to(head) > 0.16, "Shaft crossed the head")
 		check(minf(edge.y, (weapon * Vector3(-0.317, 0.91, 0)).y) > 0 and tip.y > 0, "Axe below floor")
 		for side in ["Left", "Right"]:
@@ -244,10 +244,26 @@ func check_armed_study(lab) -> Dictionary:
 			check(lab.contact_tick == 67 and edge.distance_to(lab.target.position + Vector3(0.16, 1.5, 0)) < 0.10,
 					"Missed neck-height entry")
 		if lab.tick == 69:
-			check(edge.x < -0.15 and absf(edge.y - 0.72) < 0.10, "Missed opposite thigh")
+			check(edge.x < -0.33 and absf(edge.y - 0.78) < 0.10, "Missed opposite thigh")
 		if lab.tick >= 68 and lab.tick <= 74:
 			var cut := previous - edge
-			check(cut.x > 0 and cut.y > cut.x, "Axe swept sideways at frame %d" % lab.tick)
+			var angle := rad_to_deg(atan2(cut.x, cut.y))
+			check(angle > 20 and angle < 55, "Lost diagonal at frame %d" % lab.tick)
+		if lab.tick == 74:
+			var foot := bone_position(rig, "LeftFoot")
+			var chest: Basis = human.get_node("Hips").basis * lab.model.torso.basis
+			check(chest.z.z < -0.3 and bone_position(rig, "RightArm").z < foot.z - 0.16,
+					"Opponent must see the right shoulder and upper back")
+			check(edge.x < foot.x - 0.55 and absf(edge.z - foot.z) < 0.45 and edge.y < 0.16,
+					"Expected a low finish outside the wielder's left foot")
+			lab.playing = false
+			lab.hud.front.button_pressed = true
+			check(lab.tick == 74 and not lab.target.visible and lab.contact_tick < 0,
+					"Front view lost the frame or retained a hit")
+			check(human.weapon.global_transform.is_equal_approx(weapon), "Front view changed the strike")
+			lab.hud.front.button_pressed = false
+			check(lab.tick == 74 and lab.target.visible and lab.contact_tick == 67, "Lost contact on return")
+			lab.playing = true
 		previous = edge
 	check(lab.target.health == 90 and lab.tick == 108, "Expected one hit and full recovery")
 	check(guard.origin.distance_to(human.weapon.global_position) < 0.015, "Axe failed to return to guard")
@@ -256,7 +272,10 @@ func check_armed_study(lab) -> Dictionary:
 
 func check_matching_pose(rig: Skeleton3D, armed: Dictionary, tick: int) -> void:
 	var pose := study_pose(rig)
+	# Only the armed chest and head turn farther during the cut and recovery.
 	for i in pose.size():
+		if i in [1, 2] and tick >= 66 and tick <= 92:
+			continue
 		check(pose[i].is_equal_approx(armed[tick][i]), "Axe changed the body at frame %d" % tick)
 
 
@@ -501,6 +520,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: matched body and axe studies, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
