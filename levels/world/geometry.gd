@@ -7,6 +7,8 @@ var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _colors := PackedColorArray()
 var _rng := RandomNumberGenerator.new()
+var _silhouette := PackedInt32Array()
+var keep_at_distance := false
 
 
 func _init() -> void:
@@ -16,6 +18,8 @@ func _init() -> void:
 func triangle(a: Vector3, b: Vector3, c: Vector3, tint: Color) -> void:
 	var normal := (b - a).cross(c - a).normalized()
 	for v in [a, c, b]:
+		if keep_at_distance:
+			_silhouette.append(_vertices.size())
 		_vertices.append(v)
 		_normals.append(normal)
 		_colors.append(tint)
@@ -70,11 +74,18 @@ func mesh(at_waterline := false) -> ArrayMesh:
 	data[Mesh.ARRAY_NORMAL] = _normals
 	data[Mesh.ARRAY_COLOR] = _colors
 	var result := ArrayMesh.new()
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+	var lods := {}
+	if not _silhouette.is_empty():
+		# Keep the distant outline in the same vertex buffer and let Godot
+		# select the index set using screen size and the viewport LOD setting.
+		data[Mesh.ARRAY_INDEX] = PackedInt32Array(range(_vertices.size()))
+		lods[0.095] = _silhouette
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], lods)
 	if at_waterline:
 		var clipped := ShaderMaterial.new()
 		clipped.shader = RiverProps
 		clipped.set_shader_parameter("water_level", Layout.WATER_LEVEL)
+		clipped.set_shader_parameter("grain", preload("res://levels/world/weathering.tres"))
 		result.surface_set_material(0, clipped)
 		return result
 	var mat := StandardMaterial3D.new()

@@ -2,6 +2,40 @@
 
 [ext_resource type="PackedScene" path="res://levels/world/valley.tscn" id="1"]
 [ext_resource type="Script" path="res://levels/world/north_road/north_road.gd" id="2"]
+[ext_resource type="Shader" path="res://levels/world/north_road/daylight.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://levels/world/weathering.tres" id="4"]
+
+[sub_resource type="ShaderMaterial" id="Daylight"]
+resource_local_to_scene = true
+shader = ExtResource("3")
+shader_parameter/clouds = ExtResource("4")
+
+[sub_resource type="Sky" id="Clouds"]
+resource_local_to_scene = true
+sky_material = SubResource("Daylight")
+
+[sub_resource type="Environment" id="Highlands"]
+resource_local_to_scene = true
+background_mode = 2
+sky = SubResource("Clouds")
+ambient_light_source = 2
+ambient_light_color = Color(0.69, 0.79, 0.91, 1)
+ambient_light_energy = 0.42
+ambient_light_sky_contribution = 0.0
+fog_enabled = true
+fog_light_color = Color(0.68, 0.75, 0.83, 1)
+fog_density = 0.0046
+fog_sun_scatter = 0.12
+fog_sky_affect = 0.0
 
 [node name="NorthRoad" instance=ExtResource("1")]
 script = ExtResource("2")
+
+[node name="WorldEnvironment" parent="." index="0"]
+environment = SubResource("Highlands")
+
+[node name="Sun" parent="." index="1"]
+rotation_degrees = Vector3(-34, -54, 0)
+light_color = Color(1, 0.86, 0.68, 1)
+light_energy = 0.62
+directional_shadow_max_distance = 125.0

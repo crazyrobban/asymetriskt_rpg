@@ -4,6 +4,9 @@ const Layout := preload("res://levels/world/valley_layout.gd")
 const Geo := preload("res://levels/world/geometry.gd")
 const Trees := preload("res://levels/world/trees.gd")
 
+const Herbs := preload("res://levels/world/herbs.gd")
+const CROPS := ["Wheat", "Barley", "Flax"]
+
 var _rng := RandomNumberGenerator.new()
 var _batches := {}
 var _meshes := {}
@@ -17,20 +20,24 @@ func prepare(root: Node3D, world_seed: int) -> void:
 	var trees := Trees.new()
 	_meshes = {
 		"Spruce": trees.conifer(true), "Fir": trees.conifer(false),
-		"Oak": trees.broadleaf(false), "Birch": trees.broadleaf(true),
-		"Boulder": _stone(), "Shrub": _shrub(), "Wheat": _wheat(),
-		"Flowers": _flowers(), "Gravel": _gravel(),
+		"Oak": trees.broadleaf(false), "Birch": trees.broadleaf(true), "Blossom": trees.broadleaf(false, true),
+		"Boulder": _stone(), "Shrub": trees.shrub(), "Reeds": Herbs.new().reeds(),
+		"Flowers": Herbs.new().flowers(), "Gravel": _gravel(),
 	}
+	for crop in CROPS:
+		_meshes[crop] = Herbs.new().sheaf(crop)
 	for kind in _meshes:
 		_batches[kind] = {}
 
 
-func crops(fields: Array[Rect2]) -> void:
-	for field in fields:
+func crops(fields: Array[Rect2], harvest: Array = []) -> void:
+	for k in fields.size():
+		var field := fields[k]
+		var crop: String = harvest[k] if not harvest.is_empty() else "Wheat"
 		for i in range(1, int(field.size.x / 0.7)):
 			for j in range(1, int(field.size.y / 0.52)):
 				var p := field.position + Vector2(0.7 * i, 0.52 * j)
-				add_prop("Wheat", Vector3(p.x, 3.0, p.y), _rng.randf_range(0.85, 1.24))
+				add_prop(crop, Vector3(p.x, 3.0, p.y), _rng.randf_range(0.85, 1.24))
 
 
 func build(root: Node3D, plan: Layout) -> void:
@@ -84,6 +91,9 @@ func build(root: Node3D, plan: Layout) -> void:
 
 
 func add_tree(kind: String, p: Vector3, scale: float) -> void:
+	if kind == "Apple" and not _meshes.has(kind):
+		_meshes[kind] = Trees.new().apple()
+		_batches[kind] = {}
 	add_prop(kind, p, scale)
 	var trunk := CollisionShape3D.new()
 	var shape := CylinderShape3D.new()
@@ -126,50 +136,28 @@ func _flush(root: Node3D, kind: String, transforms: Array) -> void:
 	var node := MultiMeshInstance3D.new()
 	node.name = kind
 	node.multimesh = batch
-	if kind in ["Spruce", "Fir", "Oak", "Birch"]:
-		node.extra_cull_margin = 1.0
-	if kind in ["Flowers", "Gravel", "Wheat"]:
+	if kind in ["Spruce", "Fir", "Oak", "Birch", "Blossom", "Apple"]:
+		node.extra_cull_margin = 5.0 if kind == "Blossom" else 1.0
+	if kind in CROPS or kind in ["Flowers", "Gravel", "Reeds"]:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if kind in ["Flowers", "Gravel"]:
-		node.visibility_range_end = 80
+		node.visibility_range_end = 76
+	elif kind in CROPS or kind in ["Reeds", "Shrub"]:
+		node.visibility_range_end = 187
+	else:
+		node.visibility_range_end = 385
+	node.visibility_range_end_margin = 8.0
 	root.add_child(node, true)
 
 
 func _stone() -> ArrayMesh:
 	var rock := Geo.new()
-	rock.crown(Vector3.ZERO, Vector3(1.28, 0.79, 1.11), Color("92938a"))
-	return rock.mesh(true)
-
-
-func _shrub() -> ArrayMesh:
-	var shrub := Geo.new()
-	shrub.crown(Vector3(0, 0.29, 0), Vector3(0.92, 0.68, 0.79), Color("708e31"))
-	shrub.crown(Vector3(0.68, 0.12, 0), Vector3(0.69, 0.52, 0.61), Color("96ac40"))
-	return shrub.mesh()
-
-
-func _wheat() -> ArrayMesh:
-	var tuft := Geo.new()
-	for i in 11:
-		var p := Vector3(_rng.randf_range(-0.31, 0.31), -0.07, _rng.randf_range(-0.28, 0.28))
-		var w := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4) * 0.063
-		var tip := p + Vector3(0.13, _rng.randf_range(0.7, 1.06), 0.07)
-		var tint := Color("e9b848")
-		tuft.triangle(p - w, p + w, tip, tint)
-		tuft.triangle(p + w, p - w, tip, tint)
-		tuft.triangle(tip - w, tip + w, tip + Vector3.UP * 0.2, Color("ffe287"))
-		tuft.triangle(tip + w, tip - w, tip + Vector3.UP * 0.2, Color("ffe287"))
-	return tuft.mesh()
-
-
-func _flowers() -> ArrayMesh:
-	var flowers := Geo.new()
-	for i in 4:
-		var p := Vector3(0.24 * i, 0, 0.15 * sin(i * 3.8))
-		var top := p + Vector3(0.04, _rng.randf_range(0.25, 0.50), 0)
-		flowers.beam(p - Vector3.UP * 0.05, top, 0.026, Color("627c2b"))
-		flowers.box(top, Vector3(0.104, 0.11, 0.1), Color("fff0b0") if i % 2 else Color("b497f1"))
-	return flowers.mesh()
+	rock.crown(Vector3.ZERO, Vector3(1.06, 0.81, 0.97), Color("777776"), false, 10)
+	rock.crown(Vector3(0.72, -0.16, 0.15), Vector3(0.57, 0.58, 0.73), Color("767065"), false, 6)
+	rock.crown(Vector3(-0.51, 0.06, -0.39), Vector3(0.68, 0.67, 0.75), Color("6c6965"), false, 7)
+	var mesh := rock.mesh(true)
+	mesh.surface_get_material(0).set_shader_parameter("rock", true)
+	return mesh
 
 
 func _gravel() -> ArrayMesh:
