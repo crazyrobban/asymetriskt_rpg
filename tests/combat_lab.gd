@@ -73,6 +73,13 @@ func check_follow_through(lab, plant: Dictionary, point: Vector3) -> void:
 		check(heel.distance_to(plant.heel) < 0.003, "Rear heel did not settle before recovery")
 
 
+func elbow_bend(rig: Skeleton3D, side: String) -> float:
+	var elbow := bone_position(rig, side + "Forearm")
+	var upper := elbow - bone_position(rig, side + "Arm")
+	var lower := bone_position(rig, side + "Hand") - elbow
+	return rad_to_deg(upper.angle_to(lower))
+
+
 func check_slash(lab) -> void:
 	# Measure the leading edge used by melee collision in the raider's frame.
 	# The tip alone can pass behind the target while the edge drops vertically.
@@ -81,12 +88,40 @@ func check_slash(lab) -> void:
 	var previous := Vector3.ZERO
 	var low := Vector3.ZERO
 	var entry := Vector3.ZERO
+	var rig: Skeleton3D = lab.model.human.skeleton
+	var stance := bone_position(rig, "LeftFoot")
+	var rear := bone_position(rig, "RightToes")
+	var plant := Vector3.ZERO
+	var loaded := Vector3.ZERO
+	var brace := Vector2.ZERO
 	lab.playing = true
 	while lab.tick < 98:
 		var frame: int = lab.tick
 		await physics_frame
 		if frame == lab.tick: # Hitstop holds the same pose.
 			continue
+		var foot := bone_position(rig, "LeftFoot")
+		if lab.tick == 52:
+			loaded = bone_position(rig, "Hips")
+			check(foot.y - stance.y > 0.10 and foot.y - stance.y < 0.15 and loaded.z > 0.04,
+					"Missing front knee lift and weight on rear leg")
+		if lab.tick >= 52 and lab.tick <= 76:
+			check(bone_position(rig, "RightToes").distance_to(rear) < 0.003, "Rear toes slipped")
+		if lab.tick == 62:
+			check(foot.y > stance.y + 0.005, "Front foot landed early")
+		if lab.tick == 63:
+			plant = foot
+			check(absf(foot.y - stance.y) < 0.003 and foot.z < stance.z - 0.12, "Missing plant")
+		if lab.tick >= 63 and lab.tick <= 76:
+			check(foot.distance_to(plant) < 0.003, "Front foot slid under load")
+		if lab.tick >= 63 and lab.tick <= 67:
+			var bend := Vector2(elbow_bend(rig, "Right"), elbow_bend(rig, "Left"))
+			if lab.tick == 63:
+				brace = bend
+			check(bend.x > 20 and bend.y > 20 and bend.distance_to(brace) < 12, "Elbows lost brace")
+		if lab.tick == 67:
+			var drive := loaded - bone_position(rig, "Hips")
+			check(drive.z > 0.25 and drive.y > 0.18, "Missing forward and downward weight transfer")
 		var point: Vector3 = weapon.to_global(edge) - lab.target.global_position
 		if lab.tick == 65:
 			entry = point
@@ -121,11 +156,11 @@ func check_styles(lab) -> void:
 	while lab.tick < 52:
 		await physics_frame
 	lab.playing = false
-	var raised: Transform3D = human.weapon.global_transform
+	var raised: Basis = human.weapon.global_basis
 	panel.select_style(Style.EXTENDED)
 	await physics_frame
 	check(lab.tick == 52 and not lab.playing and lab._offset.style == Style.EXTENDED, "Paused comparison lost its frame")
-	check(raised.is_equal_approx(human.weapon.global_transform), "Styles diverged during the backswing")
+	check(raised.is_equal_approx(human.weapon.global_basis), "Step changed the windup angle")
 	lab.playing = true
 	while lab.tick < 76:
 		await physics_frame
@@ -141,10 +176,7 @@ func check_styles(lab) -> void:
 			"Comparison must preserve the frame and compute one hit")
 	check(-extended.z > 2.25 and -compact.z < 2.12 and compact.z - extended.z > 0.16,
 			"Compact should finish closer than extended")
-	var elbow := bone_position(rig, "LeftForearm")
-	var upper := elbow - bone_position(rig, "LeftArm")
-	var lower := bone_position(rig, "LeftHand") - elbow
-	check(upper.angle_to(lower) > deg_to_rad(25), "Compact support arm locked out")
+	check(elbow_bend(rig, "Left") > 25, "Compact support arm locked out")
 	var compact_chest: Basis = human.get_node("Hips").basis * lab.model.torso.basis
 	panel.select_style(Style.ROTATIONAL)
 	await physics_frame
@@ -160,7 +192,7 @@ func check_styles(lab) -> void:
 			chest.get_euler().y > compact_chest.get_euler().y + 0.38, "Expected less lean and more turn")
 	check(rotated.x < compact.x - 0.10 and rotated.z > compact.z + 0.45 and
 			rotated.length() < compact.length() - 0.25, "Expected a closer finish outside the left leg")
-	check(rotated.y < 0.27 and bone_position(rig, "LeftArm").z - bone_position(rig, "RightArm").z > 0.40,
+	check(rotated.y < 0.36 and rotated.z < -1.44 and bone_position(rig, "LeftArm").z - bone_position(rig, "RightArm").z > 0.40,
 			"Missing low blade or right shoulder lead")
 	# Tip travel must already be diagonal before contact. Most of the
 	# lateral motion should be complete by the time the edge reaches knee height.

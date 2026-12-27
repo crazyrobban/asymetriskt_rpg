@@ -4,6 +4,29 @@ const Footwork := preload("res://player/footwork.gd")
 # At this pose the axe is gathered low on the left, before the solo recovery.
 const LOW_LEFT := 0.58
 const LOW_POSE := 0.17
+# Pose clock, palm midpoint, haft (yaw, elevation, bank), chest offset.
+# Both hands stay fixed on the shaft while the chest drives the cut.
+const BRACED_CUT := [
+	[0.30627, Vector3(0.344, 1.738, -0.104), Vector3(-0.01, 2.31, 0.29), Vector3.ZERO],
+	[0.31531, Vector3(0.354, 1.716, -0.145), Vector3(-0.09, 2.116, 0.33), Vector3.ZERO],
+	[0.32490, Vector3(0.36, 1.732, -0.197), Vector3(-0.18, 1.914, 0.355), Vector3.ZERO],
+	[0.3352, Vector3(0.3409, 1.7303, -0.2685), Vector3(-0.2762, 1.7207, 0.3676), Vector3(0.0004, -0.0072, -0.0019)],
+	[0.34624, Vector3(0.2966, 1.6927, -0.347), Vector3(-0.2799, 1.5137, 0.3749), Vector3(0.0975, 0.008, -0.0013)],
+	[0.35793, Vector3(0.2391, 1.6525, -0.4281), Vector3(-0.2875, 1.3065, 0.3637), Vector3(0.1869, 0.0176, -0.0031)],
+	[0.37014, Vector3(0.1617, 1.6043, -0.512), Vector3(-0.2974, 1.0786, 0.3306), Vector3(0.2364, 0.0235, -0.0081)],
+	[0.3828, Vector3(0.0597, 1.5471, -0.5855), Vector3(-0.3088, 0.8088, 0.2766), Vector3(0.219, 0.0245, -0.0207)],
+	[0.39577, Vector3(-0.0645, 1.4919, -0.6365), Vector3(-0.3257, 0.521, 0.2035), Vector3(0.1506, 0.0148, -0.0402)],
+	[0.40898, Vector3(-0.2038, 1.4502, -0.649), Vector3(-0.3573, 0.2359, 0.1228), Vector3(0.0623, -0.01, -0.0596)],
+	[0.42232, Vector3(-0.3475, 1.4179, -0.6157), Vector3(-0.3431, -0.0436, 0.0492), Vector3(-0.026, -0.0337, -0.0781)],
+	[0.43569, Vector3(-0.4812, 1.3937, -0.5364), Vector3(-0.2603, -0.2795, 0.0155), Vector3(-0.0904, -0.0377, -0.0902)],
+	[0.449, Vector3(-0.5808, 1.3816, -0.434), Vector3(-0.1649, -0.4594, 0.0054), Vector3(-0.1084, -0.0225, -0.0881)],
+	[0.46211, Vector3(-0.6404, 1.3828, -0.3346), Vector3(-0.0823, -0.572, 0.0044), Vector3(-0.0935, 0.0026, -0.076)],
+	[0.475, Vector3(-0.669, 1.3916, -0.2572), Vector3(-0.0241, -0.6201, 0.0007), Vector3(-0.0686, 0.0218, -0.0619)],
+	[0.48749, Vector3(-0.6826, 1.3985, -0.2118), Vector3(0.0044, -0.6296, -0.011), Vector3(-0.0436, 0.028, -0.0525)],
+	[0.49987, Vector3(-0.6894, 1.4008, -0.2004), Vector3(0.0077, -0.628, -0.0129), Vector3(-0.0329, 0.0266, -0.0505)],
+	[0.5122, Vector3(-0.6933, 1.4015, -0.1965), Vector3(0.0086, -0.6267, -0.0135), Vector3(-0.028, 0.0247, -0.0504)],
+]
+
 enum Style { COMPACT, EXTENDED, ROTATIONAL }
 var style := Style.EXTENDED
 var start_ms := 0.0
@@ -73,8 +96,27 @@ func apply(model, pose: float) -> Vector3:
 	model.human.grip_slide -= 0.085 * gather
 	if style != Style.EXTENDED and pose > 0.335:
 		_compact_cut(model, pose)
-	if style == Style.ROTATIONAL and pose > 0.274:
-		_diagonal_cut(model, pose)
+	if style == Style.ROTATIONAL:
+		step = _power_step(model, pose, step)
+		if pose > 0.274:
+			_diagonal_cut(model, pose)
+	return step
+
+
+func _power_step(model, pose: float, step: Vector3) -> Vector3:
+	# Load the rear leg, draw the front knee back, then stamp just before contact.
+	var human = model.human
+	var load_back := smoothstep(0.06, 0.18, pose) * (1.0 - smoothstep(0.25, 0.382, pose))
+	human.position += Vector3(0.086, 0, 0.083) * human.scale * load_back
+	var rise := smoothstep(0.12, 0.226, pose)
+	var plant := smoothstep(0.305, 0.37, pose)
+	if pose < 0.37:
+		step.y = 0.126 * rise * (1.0 - plant) * (0.85 + 0.15 * smoothstep(0.22, 0.30, pose))
+		var stride := smoothstep(0.245, 0.37, pose)
+		var travel := lerpf(0.056 * rise, -0.14, stride)
+		step.z = lerpf(travel, step.z, smoothstep(0.34, 0.37, pose))
+	# Sink into the planted leg as the shoulders come through.
+	step.x -= 0.049 * smoothstep(0.20, 0.31, pose) * (1.0 - smoothstep(0.33, 0.396, pose))
 	return step
 
 
@@ -116,20 +158,25 @@ func _diagonal_cut(model, pose: float) -> void:
 	var grip: Transform3D = human.main_target
 	grip.basis = Basis(Vector3.FORWARD, 0.43 * bank) * grip.basis
 	human.main_target = grip
-	if pose < 0.335 or pose >= 0.907:
+	if pose < 0.298 or pose >= 0.907:
 		return
 
-	# Swing the haft and its cutting edge in the same inclined plane.
-	var blend := smoothstep(0.335, 0.38, pose) * (1.0 - smoothstep(0.762, 0.907, pose))
-	var arc := smoothstep(0.268, 0.484, pose)
-	var angle := lerpf(2.705, -0.924, arc)
-	var plane := Basis(Vector3.UP, -0.312) * Basis(Vector3.FORWARD, 0.30)
-	var high := plane.y
-	var shaft := -plane.z * cos(angle) + high * sin(angle)
-	var edge := -plane.z * sin(angle) - high * cos(angle)
-	var hands := Vector3(0.42, 1.77, -0.35)
-	hands += Vector3(-0.516, -0.18, -0.243) * smoothstep(0.339, 0.404, pose)
-	hands += Vector3(-0.35, -0.083, 0.303) * smoothstep(0.395, 0.478, pose)
+	# Blend the lift into the braced pose before the crest. Keep the elbow
+	# bend through contact, easing the arms only as the weight settles.
+	var blend := smoothstep(0.298, 0.317, pose) * (1.0 - smoothstep(0.762, 0.907, pose))
+	var i := 0
+	while i < BRACED_CUT.size() - 2 and pose > BRACED_CUT[i + 1][0]:
+		i += 1
+	var t := clampf(inverse_lerp(BRACED_CUT[i][0], BRACED_CUT[i + 1][0], pose), 0.0, 1.0)
+	var release := smoothstep(LOW_LEFT, 0.693, pose)
+	var hands := _cut_key(i, t, 1).lerp(Vector3(-0.446, 1.507, -0.29), release)
+	var angles := _cut_key(i, t, 2).lerp(Vector3(-0.312, -0.924, 0.30), release)
+	var chest := _cut_key(i, t, 3) * blend * (1.0 - release)
+	model.torso.rotation += chest
+	model.head.rotation -= chest * 0.8
+	var plane := Basis(Vector3.UP, angles.x) * Basis(Vector3.FORWARD, angles.z)
+	var shaft := -plane.z * cos(angles.y) + plane.y * sin(angles.y)
+	var edge := -plane.z * sin(angles.y) - plane.y * cos(angles.y)
 	# The axe has a fixed length. Shorter characters raise their grip and
 	# choke up on the haft slightly to clear the floor at full extension.
 	var low := smoothstep(0.422, 0.477, pose)
@@ -148,12 +195,17 @@ func _diagonal_cut(model, pose: float) -> void:
 	slash.origin.x -= 0.022 * lift
 	slash.basis = Basis(Vector3.UP, 0.258 * lift - 0.18 * clear) * slash.basis
 	human.main_target = grip.interpolate_with(slash, blend)
-	var draw := smoothstep(0.37, 0.399, pose) * (1.0 - smoothstep(0.418, 0.474, pose))
-	var spacing := 0.405 - 0.036 * draw - 0.054 * recover - 0.078 * lift
+	var spacing := lerpf(0.353, 0.405, release) - 0.054 * recover - 0.078 * lift
 	human.spacing = lerpf(human.spacing, spacing, blend)
-	var slide := -0.058 + 0.113 * draw + 0.06 * recover + 0.095 * clear + 0.102 * lift
+	var slide := lerpf(-0.022, -0.058, release) + 0.06 * recover + 0.095 * clear + 0.102 * lift
 	slide -= maxf(0.0, 1.0 - human.scale.y) * 0.81 * low * (1.0 - recover)
 	human.grip_slide = lerpf(human.grip_slide, slide, blend)
+
+
+func _cut_key(i: int, t: float, channel: int) -> Vector3:
+	var start: Vector3 = BRACED_CUT[i][channel]
+	return start.cubic_interpolate(BRACED_CUT[i + 1][channel], BRACED_CUT[maxi(0, i - 1)][channel],
+			BRACED_CUT[mini(BRACED_CUT.size() - 1, i + 2)][channel], t)
 
 
 func _backswing(model, pose: float, step: Vector3) -> Vector3:
