@@ -8,6 +8,7 @@ import numpy as np
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import body_detail
 from lines import bake_lines
 from muscle import definition, landmarks
 
@@ -104,5 +105,6 @@ def fibers():
 if __name__ == "__main__":
     bake()
     bake_muscles()
+    save("body_detail", body_detail.bake())
     save("lines", bake_lines())
     fibers()

@@ -43,7 +43,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
 | RPG-14 | Inventory system | Robert | ![Done] | 03 | The player can pick up items, view them in the inventory, and drop them without losing or duplicating items. |
-| RPG-15 | Movement | Robert | In progress | 06 | Check smooth transitions between idle, walking, sneaking and sprinting. Feet should match travel speed through turns and stops. Verify the revised body proportions, posture and clothing in motion and in co-op. |
+| RPG-15 | Movement | Robert | ![Done] | 06 | Check smooth transitions between idle, walking, sneaking and sprinting. Feet should match travel speed through turns and stops. Verify the revised body proportions, posture and clothing in motion and in co-op. |
 | RPG-16 | Armor wearing (Appearance and stats) | Unclaimed | Open | 14 | Equipping armor changes the character’s appearance and stats. Removing it restores both to their previous values. |
 | RPG-17 | NPCs | Unclaimed | Open | 03 | The player can approach an NPC, start a conversation, and return to normal movement when it ends. |
 | RPG-18 | Enemies | Paul | ![Done] | 03 | An enemy detects the player, gives chase, attacks within range, and stops pursuing when the player escapes. |

@@ -43,7 +43,6 @@ const CLIPS := {
 
 var voices: Array[AudioStreamPlayer3D] = []
 var _banks: Dictionary[StringName, AudioStreamRandomizer] = {}
-var _left := false
 var _excluded: Array[RID] = []
 
 
@@ -70,20 +69,28 @@ func _ready() -> void:
 		voices.append(voice)
 
 
+func _ground_at(point: Vector3) -> Dictionary:
+	var start := Vector3(point.x, global_position.y + 0.48, point.z)
+	var query := PhysicsRayQueryParameters3D.create(start, start + Vector3.DOWN * 0.96, 1, _excluded)
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func ground_plane() -> Plane:
+	# Remote avatars have no CharacterBody3D from which to read the floor.
+	var hit := _ground_at(global_position)
+	if hit.is_empty():
+		return Plane(Vector3.UP, global_position)
+	return Plane(hit.normal, hit.position)
+
+
 func sync(model, speed: float, sneaking: bool, grounded: bool) -> void:
-	# The leading shin straightens at each extremum of the animated stride.
-	var left := cos(model.phase) < 0.0
-	if _left == left:
+	var contact: int = model.stride.touchdown
+	if contact < 0 or not grounded or speed < 0.35 or model.gait < 0.1:
 		return
-	_left = left
-	if not grounded or speed < 0.35 or model.gait < 0.1:
-		return
-	var voice := voices[0 if left else 1]
+	var voice := voices[contact]
 	var rig: Skeleton3D = model.human.skeleton
 	var foot := rig.to_global(rig.get_bone_global_pose(rig.find_bone(voice.name)).origin)
-	var start := Vector3(foot.x, global_position.y + 0.48, foot.z)
-	var query := PhysicsRayQueryParameters3D.create(start, start + Vector3.DOWN * 0.96, 1, _excluded)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var hit := _ground_at(foot)
 	if hit.is_empty():
 		return
 	var surface: Variant = hit.collider.get_meta(&"footstep_surface", &"stone")
