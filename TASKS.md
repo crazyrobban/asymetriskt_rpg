@@ -123,6 +123,19 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-80 | Recorded wood and water footsteps | Robert | ![Done] | 78 | Play recorded wood footsteps on bridge decks and splashes while wading in rivers. Verify that stepping back onto a dry bank restores dirt sounds. |
 | RPG-84 | Armor impacts and blade draws | Robert | ![Done] | 67, 71, 79 | Hear varied metal impacts on armor and a matching draw sound for the sword, dagger and greatsword. Check spatial audio, SFX mute and co-op playback. |
 
+### Connected world
+
+| ID | Task | Claimed by | Status | Depends on | Completion check |
+| --- | --- | --- | --- | --- | --- |
+| RPG-89 | Fixed world map and first four connected zones | Robert | In progress | 68, 72, 73 | Walk a continuous road through three distinct farmland zones into a fourth, safe sanctuary. Keep zone IDs, names, connections, danger and required landmarks fixed across sessions. Verify different seeds vary the layout, the same seed replays it, and walking back preserves it. Reserve sites for encounters and vendors. |
+| RPG-90 | Modular terrain and biome generation | Unclaimed | Open | 89 | Make terrain, field, water, vegetation and settlement rules configurable per zone. Generate a woodland and a mountain pass alongside the farmland profiles. Verify required crossings, landmark clearances and matching terrain edges over multiple seeds. |
+| RPG-91 | Seamless transitions and zone streaming | Unclaimed | Open | 90 | Preload approaching zones and unload distant ones. Walk through passes in both directions without loading screens, gaps, stalls or duplicate objects. Check that the active zone and its neighbors stay within a measured memory budget and that revisits restore changes. |
+| RPG-92 | Procedural points of interest | Unclaimed | Open | 90 | Place seeded camps, ruined structures and roadside encounters with stable IDs, clear patrol and loot sites, and paths to the road. Check that optional sites vary and never overlap roads, water, other landmarks or sanctuaries. |
+| RPG-93 | Enemy populations and patrols | Unclaimed | Open | 18, 92 | Populate encounter sites by zone difficulty. Check patrol, pursuit, return and defeat at a camp. Prevent hostile spawns in safe zones and preserve cleared camps on revisits within a session. |
+| RPG-94 | Sanctuary protection, services and checkpoints | Unclaimed | Open | 14, 17, 93 | Stop enemy pursuit at safe boundaries. Trade with vendors, repair equipment, rest and respawn at a discovered checkpoint. Verify services are present across seeds and cannot be used from hostile territory. |
+| RPG-95 | World map interface | Unclaimed | Open | 89 | Show fixed names, connections, discovery, safety, player location and known destinations. Walk forward and back across boundaries and verify the marker and discoveries update without exposing undiscovered encounters. |
+| RPG-96 | Multiplayer world and session state | Unclaimed | Open | 09, 11, 91, 93, 94, 95 | Share the host seed, zone identities, discoveries, enemies, loot and quest state. On two computers, verify independent cameras and movement, simultaneous travel in different zones, backtracking and late joining without duplicated rewards. |
+
 ## 6. Assets
 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
