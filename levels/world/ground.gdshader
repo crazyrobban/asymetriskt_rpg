@@ -1,6 +1,7 @@
 shader_type spatial;
 
 #include "waterline.gdshaderinc"
+uniform float route_length = 0.0;
 varying vec3 pos;
 
 float grain(vec2 p) {
@@ -33,7 +34,11 @@ void fragment() {
 	float rut = 1.0 - smoothstep(0.09,0.31,abs(road - 0.94));
 	vec3 sand = mix(vec3(0.76,0.61,0.4),vec3(0.65,0.47,0.29),rut);
 	sand += (speck - 0.5)*0.065 + variation*0.035;
-	ground = mix(sand,ground,smoothstep(1.84,2.52,road + 0.18*variation + speck*0.12));
+	float track = 1.0 - smoothstep(1.84,2.52,road + 0.18*variation + speck*0.12);
+	if (route_length > 0.0) {
+		track *= smoothstep(15.0, 22.0, min(-pos.z, route_length + pos.z) + variation);
+	}
+	ground = mix(ground,sand,track);
 	ALBEDO = ground + (speck - 0.5)*0.026;
 	ROUGHNESS = 0.94;
 }

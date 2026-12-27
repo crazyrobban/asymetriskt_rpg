@@ -25,16 +25,20 @@ func build(root: Node3D, route: Route, zone: int, reflection: Texture2D) -> void
 	for site in plan.sites:
 		if Route.zone_at(site.point.y) == zone:
 			plants.crops(site.fields)
-	if Route.zone_at(plan.crossing.y) == zone:
-		Terrain.water(root, plan.river_z, 224, reflection)
+	for crossing in plan.crossings:
+		if Route.zone_at(crossing.y) != zone:
+			continue
+		var river := plan.river_z.bind(crossing)
+		Terrain.water(root, river, 224, reflection)
 		for i in 310:
 			var x := _rng.randf_range(-158, 158)
-			if absf(x - plan.crossing.x) < 4:
+			if absf(x - crossing.x) < 4:
 				continue
-			var z := plan.river_z(x) + _rng.randf_range(4.6, 6.4) * (-1 if i % 2 else 1)
+			var z := plan.river_z(x, crossing) + _rng.randf_range(4.6, 6.4) * (-1 if i % 2 else 1)
 			plants.add_prop("Boulder", Vector3(x, _ground_y(x, z), z), _rng.randf_range(0.28, 1.1))
-	_woodland(plants, zone)
-	_verges(root, plants)
+	var profile: Dictionary = Route.ZONES[zone]
+	_woodland(plants, profile.trees)
+	_verges(root, plants, profile.terrain.scree)
 	plants.finish(root)
 
 
@@ -53,7 +57,7 @@ func _ground(root: Node3D) -> void:
 			var i := vertices.size()
 			vertices.append(Vector3(x, y, z))
 			_heights.append(y / STEP)
-			lanes.append(Vector2((x - center) / stretch, absf(z - plan.river_z(x))))
+			lanes.append(Vector2((x - center) / stretch, plan.bank_distance(x, z)))
 			cover.append(Vector2(plan.forest(x, z), float(plan.is_field(x, z))))
 			if row + 1 < ROWS and col + 1 < COLUMNS:
 				indices.append_array(PackedInt32Array([i, i + 1, i + COLUMNS,
@@ -61,6 +65,7 @@ func _ground(root: Node3D) -> void:
 	var ground := Terrain.surface(vertices, indices, lanes, cover, Terrain.Ground)
 	ground.name = "Terrain"
 	ground.material_override.set_shader_parameter("water_level", Layout.WATER_LEVEL)
+	ground.material_override.set_shader_parameter("route_length", float(Route.TOTAL))
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(ground)
 	var map := HeightMapShape3D.new()
@@ -93,30 +98,32 @@ func _ground_y(x: float, z: float) -> float:
 	return STEP * (a + (b - a) * u + (c - a) * v)
 
 
-func _woodland(plants: Vegetation, zone: int) -> void:
+func _woodland(plants: Vegetation, trees: Dictionary) -> void:
 	for row in range(3, Route.LENGTH, 6):
 		var z := _north + row + _rng.randf_range(-1.9, 1.9)
 		for col in range(-174, 175, 6):
 			var x := col + _rng.randf_range(-1.9, 1.9)
-			var side := absf(x - plan.road_x(z))
-			if side < 9 or absf(z - plan.river_z(x)) < 7:
+			var bank := plan.bank_distance(x, z)
+			if absf(x - plan.road_x(z)) < trees.clearance * plan.road_stretch(z) or bank < 7:
 				continue
-			if plan.reserved(x, z, 2.0):
+			if plan.reserved(x, z, 2.0) or plan.is_clearing(x, z):
 				continue
 			var shade := plan.forest(x, z)
-			var density := 0.24 if zone == 0 else 0.65
-			if zone == 2 and absf(z - plan.river_z(x)) < 22:
+			if bank < 22:
 				shade = 0.85
-			if _rng.randf() > shade * density:
+			if _rng.randf() > shade * trees.density:
 				continue
 			var point := Vector3(x, _ground_y(x, z), z)
-			var species := "Fir" if point.y > 8 else "Oak"
-			if _rng.randf() < 0.4:
-				species = "Spruce" if zone == 2 else "Birch"
+			if point.y > 24:
+				continue
+			var species: String = "Fir" if point.y > 8 else trees.species[0]
+			if trees.species.size() > 1 and _rng.randf() < 0.4:
+				var last: int = trees.species.size() - 1
+				species = trees.species[_rng.randi_range(1, last) if last > 1 else 1]
 			plants.add_tree(species, point, _rng.randf_range(0.78, 1.45))
 
 
-func _verges(root: Node3D, plants: Vegetation) -> void:
+func _verges(root: Node3D, plants: Vegetation, scree: float) -> void:
 	# Keep the dense animated blades near the road and cull in short sections.
 	var grass := Grass.new()
 	grass.name = "Verge"
@@ -129,7 +136,7 @@ func _verges(root: Node3D, plants: Vegetation) -> void:
 			var z := _north + row + _rng.randf_range(0.01, Grass.TILE - 0.01)
 			var offset := _rng.randf_range(-13, 13) if i < 1152 else _rng.randf_range(-42, 42)
 			var x := plan.road_x(z) + offset
-			var bank := absf(z - plan.river_z(x))
+			var bank := plan.bank_distance(x, z)
 			if bank < 6.5 or plan.reserved(x, z, 0.32):
 				continue
 			var p := Vector3(x, _ground_y(x, z), z)
@@ -139,11 +146,19 @@ func _verges(root: Node3D, plants: Vegetation) -> void:
 				continue
 			if absf(offset) < 2.7 * plan.road_stretch(z):
 				continue
+			# Scatter loose rock at the foot of the cliffs, away from the track.
+			if scree > 0 and p.y > 7 and p.y < plan.road_height(z) + 6 \
+					and absf(offset) > 5 and _rng.randf() < scree * 0.14:
+				var radius := _rng.randf_range(0.33, minf(3.1, absf(offset) * 0.14))
+				if absf(offset) > 3.2 * plan.road_stretch(z) + 1.6 * radius and not plan.reserved(x, z, radius * 1.6):
+					plants.add_prop("Boulder", p, radius)
+			if p.y > 19 or (p.y > 11 and _rng.randf() < smoothstep(11, 19, p.y)):
+				continue
 			if absf(offset) > 8 and _rng.randf() < 0.025 and not plan.reserved(x, z, 1.5):
 				plants.add_prop("Shrub", p, _rng.randf_range(0.56, 1.27))
 			if i < 1152 and _rng.randf() < smoothstep(9, 14, absf(offset)):
 				continue
-			if _rng.randf() < 0.018:
+			if _rng.randf() < (0.12 if plan.is_clearing(x, z) else 0.018):
 				plants.add_prop("Flowers", p, 0.92)
 			var basis := Basis(Vector3.UP, _rng.randf() * TAU)
 			transforms.append(Transform3D(basis.scaled(Vector3.ONE * _rng.randf_range(0.6, 1.2)), p))

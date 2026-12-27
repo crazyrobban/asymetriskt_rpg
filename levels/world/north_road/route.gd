@@ -1,18 +1,10 @@
 extends RefCounted
 ## The map is permanent. Only the terrain and placement of sites depend on the session.
-## Travel north along negative Z. All four zones use the same metre grid.
+## Travel north along negative Z. Every zone samples the same world coordinates.
 
 const Layout := preload("res://levels/world/valley_layout.gd")
-const ZONES := [
-	{"id": &"goldfields", "name": "Goldfields", "type": "Farmland", "danger": "Low",
-		"sites": ["wheat", "wheat", "pasture", "wheat", "wheat"]},
-	{"id": &"alder_downs", "name": "Alder Downs", "type": "Farmland", "danger": "Low",
-		"sites": ["barn", "pasture", "wagon", "barn", "pasture"]},
-	{"id": &"reedford", "name": "Reedford", "type": "Farmland", "danger": "Medium",
-		"sites": ["camp", "wheat", "river", "camp", "pasture"]},
-	{"id": &"highhaven", "name": "Highhaven", "type": "Sanctuary", "danger": "Safe",
-		"sites": ["market", "pasture", "wheat", "pasture", "pasture"]},
-]
+const Biomes := preload("res://levels/world/north_road/biomes.gd")
+const ZONES := Biomes.ZONES
 const WIDTH := 500
 const LENGTH := 800
 const TOTAL := LENGTH * len(ZONES)
@@ -21,7 +13,7 @@ const START := 24
 
 var seed_value: int
 var sites: Array[Dictionary] = []
-var crossing: Vector2
+var crossings: Array[Vector2] = []
 var _center := PackedFloat32Array()
 var _noise := FastNoiseLite.new()
 var _phase: float
@@ -35,6 +27,7 @@ func _init(session_seed: int) -> void:
 	rng.seed = session_seed
 	_phase = rng.randf_range(0, TAU)
 	for zone in ZONES:
+		assert(zone.sites.size() * INTERVAL == LENGTH)
 		for kind in zone.sites:
 			var x := rng.randi_range(-38, 38)
 			var z := -sites.size() * INTERVAL - rng.randi_range(65, 95)
@@ -43,8 +36,8 @@ func _init(session_seed: int) -> void:
 			if kind == "river":
 				# Odd Z puts both ends of the 14 m deck on terrain grid lines.
 				z |= 1
-				crossing = Vector2(x, z)
-			elif kind != "market":
+				crossings.append(Vector2(x, z))
+			elif zone.fields and kind != "market":
 				for direction in [-1, 1]:
 					if direction == side and kind != "wheat":
 						continue
@@ -90,16 +83,28 @@ func _pass_distance(z: float) -> float:
 
 
 func road_height(z: float) -> float:
-	return 3.0 + 5.0 * (1.0 - smoothstep(0, 32, _pass_distance(z)))
+	var edge := _pass_distance(z)
+	var rise: float = ZONES[zone_at(z)].terrain.rise
+	# All passes meet at 8 m. A long approach on either side keeps the summit walkable.
+	return 3.0 + 5.0 * (1.0 - smoothstep(0, 32, edge)) + rise * smoothstep(32, 310, edge)
 
 
 func route_point(z: float) -> Vector3:
 	return Vector3(road_x(z), road_height(z), z)
 
 
-func river_z(x: float) -> float:
+func river_z(x: float, crossing: Vector2) -> float:
 	var dx := x - crossing.x
 	return crossing.y + smoothstep(6, 40, absf(dx)) * (9 * sin(dx * 0.06 + _phase) + 4 * sin(dx * 0.11))
+
+
+func bank_distance(x: float, z: float) -> float:
+	# A river bends at most 13 m from its site. Its influence ends well inside
+	# the same interval, even when two consecutive sites both carry water.
+	var site := site_at(z)
+	if site.kind != "river":
+		return 32.0
+	return minf(32.0, absf(z - river_z(x, site.point)))
 
 
 func site_at(z: float) -> Dictionary:
@@ -123,6 +128,10 @@ func reserved(x: float, z: float, margin: float) -> bool:
 		if field.grow(margin).has_point(Vector2(x, z)):
 			return true
 	match site.kind:
+		"shelter":
+			return absf(across - 10) < 4.5 + margin and absf(along) < 5 + margin
+		"cairn", "gate":
+			return absf(absf(across) - 5) < 2 + margin and absf(along) < 3 + margin
 		"barn":
 			return absf(across - 14) < 6 + margin and absf(along) < 11 + margin
 		"wagon":
@@ -137,35 +146,59 @@ func reserved(x: float, z: float, margin: float) -> bool:
 	return false
 
 
+func is_clearing(x: float, z: float) -> bool:
+	var site := site_at(z)
+	return site.kind == "clearing" and Vector2(x, z).distance_to(site.point) < 20.0
+
+
 func forest(x: float, z: float) -> float:
 	var grove := _noise.get_noise_2d(x + 170, z - 140)
 	var edge := smoothstep(30, 140, absf(x))
-	return smoothstep(-0.15, 0.65, grove + edge * 0.45)
+	var canopy: float = ZONES[zone_at(z)].trees.canopy
+	var shade := smoothstep(-0.15, 0.65, grove + edge * 0.45)
+	return lerpf(shade, 1.0, canopy * smoothstep(0, 42, _pass_distance(z)))
 
 
 func height(x: float, z: float) -> float:
 	var side := absf(x - road_x(z))
 	var noise := _noise.get_noise_2d(x, z)
 	var site := site_at(z)
-	var terrace := maxf(absf(z - site.point.y) - 30, side - 56)
+	var zone: Dictionary = ZONES[zone_at(z)]
+	var edge := _pass_distance(z)
+	var blend := smoothstep(0, 50, edge)
+	var terrace := 24.0
+	if zone.fields or site.kind == "market":
+		terrace = maxf(absf(z - site.point.y) - 30, side - 56)
+	elif site.kind == "shelter":
+		terrace = maxf(absf(z - site.point.y) - 8, side - 16)
 	var rolling := smoothstep(0, 24, terrace) * smoothstep(5, 46, side)
+	rolling *= lerpf(1.0, zone.terrain.relief, blend)
 	var y := road_height(z) + rolling * maxf(0, 5.0 + 9.0 * noise)
-	var bank := absf(z - river_z(x))
+	var bank := bank_distance(x, z)
 	if bank < 20:
 		y = lerpf(1.35, lerpf(3.0, y, smoothstep(7, 20, bank)), smoothstep(3, 7, bank))
 	# Mountain saddles separate zones but leave the road open in both directions.
-	var pass_distance := _pass_distance(z)
-	var ridge := (1.0 - smoothstep(0, 60, pass_distance)) * smoothstep(7, 58, side)
+	var ridge := (1.0 - smoothstep(0, 60, edge)) * smoothstep(7, 58, side)
 	ridge *= smoothstep(0, 20, terrace)
-	var wall := maxf(absf(x) - 160, 16 - minf(-z, TOTAL + z))
+	# Keep the middle of the pass clear and vary the valley width with noise.
+	if zone.terrain.crags > 0.0:
+		var rock := _noise.get_noise_2d(x * 2.8, z * 2.8)
+		var width := 14.0 + 8.0 * _noise.get_noise_2d(x * 0.6, z * 0.3)
+		var ledge := smoothstep(width, width + 34.0 + noise * 17, side)
+		y += blend * ledge * float(zone.terrain.crags) * (1.0 + 0.68 * noise + 0.32 * rock)
+	var end_distance := minf(-z, TOTAL + z)
+	var wall := maxf(absf(x) - 160, 16 - end_distance)
+	y += (1.0 - smoothstep(0, 21, end_distance)) * (12.0 + noise * 15)
 	var peaks := maxf(ridge, smoothstep(0, 80, absf(x) - 156))
 	return y + peaks * (38 + noise * 26) + 3.0 * clampf(wall - 6, 0, 7)
 
 
 func footstep_surface(point: Vector3, normal: Vector3) -> StringName:
-	var bank := absf(point.z - river_z(point.x))
+	var bank := bank_distance(point.x, point.z)
 	if point.y < Layout.WATER_LEVEL and bank <= Layout.RIVER_HALF_WIDTH:
 		return &"water"
-	if absf(point.x - road_x(point.z)) < 2.2 * road_stretch(point.z) or bank < 5.55 or is_field(point.x, point.z):
+	var on_road := minf(-point.z, TOTAL + point.z) > 18 \
+			and absf(point.x - road_x(point.z)) < 2.2 * road_stretch(point.z)
+	if on_road or bank < 5.55 or is_field(point.x, point.z):
 		return &"dirt"
 	return &"stone" if normal.y < 0.745 or point.y > 17 else &"grass"
