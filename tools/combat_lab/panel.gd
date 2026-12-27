@@ -28,7 +28,7 @@ var front: CheckBox
 var loop: CheckBox
 var offset_swing: CheckBox
 var bottom_hold: HSlider
-var style := Style.AXE
+var style := Style.SLASH
 var _impact: VBoxContainer
 var _study: VBoxContainer
 var _angles: Label
@@ -54,14 +54,17 @@ func _ready() -> void:
 	_label(title, "Greataxe", 29)
 	offset_swing = _check(title, "Offset swing")
 	offset_swing.toggled.connect(_toggle_offset.unbind(1))
-	var styles := _row(side)
-	styles.add_theme_constant_override("separation", 4)
+	var styles := GridContainer.new()
+	styles.columns = 3
+	side.add_child(styles)
+	styles.add_theme_constant_override("h_separation", 4)
 	var group := ButtonGroup.new()
 	for index in Style.values():
-		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Axe"][index]
+		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Finisher", "6 Slash"][index]
 		var button := _button(styles, title_text, select_style.bind(index))
-		button.add_theme_font_size_override("font_size", 12)
-		button.tooltip_text = ["Compact", "Extended", "Rotational", "Body only", "Body with greataxe"][index]
+		button.add_theme_font_size_override("font_size", 13)
+		button.custom_minimum_size.y = 24
+		button.tooltip_text = ["Compact", "Extended", "Rotational", "Body only", "Overhead finisher", "Braced diagonal slash"][index]
 		button.toggle_mode = true
 		button.button_group = group
 		_styles.append(button)
@@ -74,7 +77,7 @@ func _ready() -> void:
 	bottom_hold = _slider(side, "Slow pull", 0, 400, 10, DEFAULT_HOLD)
 	bottom_hold.value_changed.connect(_timing_changed.unbind(1))
 	_heading(side, "STAGING    ·    m")
-	distance = _slider(side, "Target range", 0.8, 2.8, 0.05, 1.9)
+	distance = _slider(side, "Target range", 0.8, 2.8, 0.05, 1.5)
 	travel = _slider(side, "Forward step", 0, 0.6, 0.01, 0)
 	distance.value_changed.connect(restart.emit.unbind(1))
 	travel.value_changed.connect(restart.emit.unbind(1))
@@ -90,7 +93,7 @@ func _ready() -> void:
 	_heading(_study, "BODY ONLY    ·    NO CONTACT")
 	_angles = _label(_study, "", 15, MINT)
 	_step_height = _label(_study, "", 15)
-	_label(_study, "5   Compare the armed finish", 14, MUTED)
+	_label(_study, "5   Finisher      6   Braced slash", 14, MUTED)
 	_heading(side, "PLAYBACK")
 	speed = _slider(side, "Speed", 0.1, 2.0, 0.05, 1.0, "×")
 	var options := _row(side)

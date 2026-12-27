@@ -71,20 +71,27 @@ func apply(model, pose: float, pull: float, armed: bool) -> Vector3:
 	return Vector3(-offset.y, lead.y, lead.z)
 
 
-func _haft(time: float, shoulders: Basis) -> Basis:
-	var frame := clampf(time * 100.0, 0.0, HAFT.back()[0])
+static func sample_angles(keys: Array, time: float) -> Vector3:
+	var frame := clampf(time * 100.0, keys[0][0], keys.back()[0])
 	var i := 0
-	while i < HAFT.size() - 2 and frame > HAFT[i + 1][0]:
+	while i < keys.size() - 2 and frame > keys[i + 1][0]:
 		i += 1
-	var t := inverse_lerp(HAFT[i][0], HAFT[i + 1][0], frame)
-	var start: Vector3 = HAFT[i][1]
-	var before: Array = HAFT[maxi(0, i - 1)]
-	var after: Array = HAFT[mini(HAFT.size() - 1, i + 2)]
-	var at: float = HAFT[i][0]
-	var angles := start.cubic_interpolate_in_time(HAFT[i + 1][1], before[1], after[1], t,
-			HAFT[i + 1][0] - at, before[0] - at, after[0] - at) * (PI / 180.0)
-	var plane := Basis(Vector3.UP, angles.x) * Basis(Vector3.FORWARD, angles.z)
-	var elevation := shoulders.get_euler().x + angles.y
+	var t := inverse_lerp(keys[i][0], keys[i + 1][0], frame)
+	var start: Vector3 = keys[i][1]
+	var before: Array = keys[maxi(0, i - 1)]
+	var after: Array = keys[mini(keys.size() - 1, i + 2)]
+	var at: float = keys[i][0]
+	return start.cubic_interpolate_in_time(keys[i + 1][1], before[1], after[1], t,
+			keys[i + 1][0] - at, before[0] - at, after[0] - at) * (PI / 180.0)
+
+
+func _haft(time: float, shoulders: Basis) -> Basis:
+	var angles := sample_angles(HAFT, time)
+	return shaft_basis(angles.x, shoulders.get_euler().x + angles.y, angles.z)
+
+
+static func shaft_basis(yaw: float, elevation: float, bank: float) -> Basis:
+	var plane := Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, bank)
 	var shaft := -plane.z * cos(elevation) + plane.y * sin(elevation)
 	var edge := -plane.z * sin(elevation) - plane.y * cos(elevation)
 	return Basis(edge, shaft, edge.cross(shaft))

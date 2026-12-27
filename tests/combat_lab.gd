@@ -212,13 +212,81 @@ func study_pose(rig: Skeleton3D) -> Array[Transform3D]:
 	return bones
 
 
+func check_braced_slash(lab) -> void:
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	check(lab.hud.style == Style.SLASH and is_equal_approx(lab.hud.distance.value, 1.5),
+			"Expected short-range slash on launch")
+	var brace := Vector2.ZERO
+	var lock := Transform3D.IDENTITY
+	var previous := Vector3.ZERO
+	var contact_pose := Transform3D.IDENTITY
+	var poses := {}
+	while lab.playing:
+		await physics_frame
+		if poses.has(lab.tick):
+			continue
+		var weapon: Transform3D = human.weapon.global_transform
+		poses[lab.tick] = weapon
+		var edge := weapon * Vector3(0.317, 0.91, 0)
+		check(edge.y > 0 and (weapon * Vector3(-0.317, 0.91, 0)).y > 0, "Slash below floor")
+		if lab.tick >= 63 and lab.tick <= 74:
+			var chest: Basis = human.get_node("Hips").basis * lab.model.torso.basis
+			var local := Transform3D(chest, bone_position(rig, "Torso")).affine_inverse() * weapon
+			var bend := Vector2(elbow_bend(rig, "Left"), elbow_bend(rig, "Right"))
+			if lab.tick == 63:
+				brace = bend
+				lock = local
+				check(human.get_node("Hips").rotation.y > 0.55 and chest.get_euler().y < -0.3,
+						"Expected hips to lead the braced slash")
+			check(minf(bend.x, bend.y) > 85 and brace.distance_to(bend) < 9, "Elbows lost brace")
+			check(lock.origin.distance_to(local.origin) < 0.035 and lock.basis.is_equal_approx(local.basis),
+					"Axe rotated or extended independently of chest")
+			for side in ["Left", "Right"]:
+				var hand := rig.get_bone_global_pose(rig.find_bone(side + "Hand"))
+				var palm := rig.to_global(hand * human.grip_offset(-1.0 if side == "Left" else 1.0))
+				var slide: float = human.grip_slide + (human.spacing if side == "Left" else 0.0)
+				check(palm.distance_to(weapon * (Vector3.DOWN * slide)) < 0.006, "Lost slash grip")
+			if lab.tick == 68:
+				contact_pose = weapon
+				check(lab.contact_tick == 68 and absf(edge.x) < 0.1, "Missing slash contact")
+			if lab.tick >= 67:
+				var cut := previous - edge
+				check(cut.x > 0 and cut.y > cut.x * 0.6, "Late sweep in braced slash")
+			if lab.tick == 74:
+				var left := bone_position(rig, "LeftFoot")
+				check(chest.z.z < -0.4 and edge.x < left.x - 0.6 and edge.y < 0.18,
+						"Missing low outside finish and shoulder turn")
+		previous = edge
+	check(lab.target.health == 90, "Expected one slash hit")
+	lab.hud.distance.value = 2.05
+	lab.playing = true
+	while lab.playing:
+		await physics_frame
+		check(human.weapon.global_transform.is_equal_approx(poses[lab.tick]), "Target changed slash reach")
+	check(lab.contact_tick == -1 and lab.target.health == 100, "Slash reached too far")
+	lab.hud.distance.value = 1.5
+	lab.playing = true
+	while lab.tick < 68:
+		await physics_frame
+	lab.playing = false
+	lab.hud.select_style(Style.AXE)
+	await physics_frame
+	check(lab.tick == 68 and not human.weapon.global_transform.is_equal_approx(contact_pose),
+			"Finisher unavailable in paused comparison")
+	lab.hud.select_style(Style.SLASH)
+	await physics_frame
+	check(lab.tick == 68 and human.weapon.global_transform.is_equal_approx(contact_pose),
+			"Lost braced pose on return")
+
+
 func check_armed_study(lab) -> Dictionary:
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
 	var poses := {}
 	var previous := Vector3.ZERO
 	var guard: Transform3D = human.weapon.global_transform
-	check(lab.hud.style == Style.AXE and human.weapon.visible and lab.target.visible, "Default axe preview")
+	check(lab.hud.style == Style.AXE and human.weapon.visible and lab.target.visible, "Overhead finisher preview")
 	while lab.playing:
 		await physics_frame
 		if poses.has(lab.tick):
@@ -382,6 +450,10 @@ func run() -> void:
 	panel.save_path = saves.get_current_dir().path_join("preview.cfg")
 	panel.loop.button_pressed = false
 	check(panel.offset_swing.button_pressed and lab.attack.timing.total_ms == 1600, "Offset lab default")
+	await check_braced_slash(lab)
+	panel.select_style(Style.AXE)
+	panel.distance.value = 1.9
+	lab.playing = true
 	var armed := await check_armed_study(lab)
 	panel.select_style(Style.BODY)
 	lab.restart()
@@ -520,6 +592,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
