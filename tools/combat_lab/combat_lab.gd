@@ -32,7 +32,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe hip drive"
+	get_window().title = "Combat Lab | Greataxe continuous pull"
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
 	target.set_physics_process(false)

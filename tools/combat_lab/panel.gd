@@ -8,7 +8,7 @@ const Timing := preload("res://player/attack_timing.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 # The offset version adds a slow pull to the shared six-phase profile.
 const DEFAULT_HOLD := 200
-const LAB_OVERHEAD := [180, 300, 195, 215, 145, 465]
+const LAB_OVERHEAD := [180, 400, 195, 215, 145, 465]
 const GOLD := Color("efbd79")
 const MINT := Color("73e4c9")
 const MUTED := Color("abbcc7")

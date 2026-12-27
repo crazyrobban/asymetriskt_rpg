@@ -42,19 +42,21 @@ func run() -> void:
 	var panel = lab.hud
 	panel.save_path = saves.get_current_dir().path_join("preview.cfg")
 	panel.loop.button_pressed = false
-	check(panel.offset_swing.button_pressed and lab.attack.timing.total_ms == 1500, "Offset lab default")
+	check(panel.offset_swing.button_pressed and lab.attack.timing.total_ms == 1600, "Offset lab default")
 	var offset_clip = lab.model.overhead.clip
 	panel.offset_swing.button_pressed = false
-	check(lab.model.overhead.clip != offset_clip and lab.attack.timing.total_ms == 1500, "Compare at equal timing")
+	check(lab.model.overhead.clip != offset_clip and lab.attack.timing.total_ms == 1600, "Compare at equal timing")
 	panel.offset_swing.button_pressed = true
 	check(lab.model.overhead.clip == offset_clip, "Restore offset swing")
 	check(panel.hold_ms() == 200, "Default slow pull")
+	var ready_hips: Node3D = lab.model.human.get_node("Hips")
+	check(is_zero_approx(ready_hips.rotation.y), "Pelvis turned before the backswing")
 	panel.bottom_hold.value = 0
 	lab.playing = true
 	while lab.playing:
 		await physics_frame
 	var baseline: int = lab.contact_tick
-	check(baseline > 0 and lab.tick == 90, "Zero hold must preserve the offset swing")
+	check(baseline > 0 and lab.tick == 96, "Zero hold must preserve the offset swing")
 	panel.reset()
 	var attack := Melee.new("Warrior", lab.actor)
 	for move in Timing.GREATAXE:
@@ -80,7 +82,7 @@ func run() -> void:
 			if overhead:
 				var point: Vector3 = lab.model.human.weapon.to_global(Vector3.UP * 1.10)
 				var distance := point.distance_to(previous)
-				if lab.tick == 22:
+				if lab.tick == 26:
 					check(point.z > 1.0 and point.y < 0.45, "Missing low backswing behind hip")
 				if lab._offset.holding:
 					var human = lab.model.human
@@ -96,24 +98,29 @@ func run() -> void:
 						rear_foot = foot
 						grip_height = grip.y
 					else:
-						check(distance > 0.0001 and distance < 0.02, "Axe froze or jumped during pull")
+						check(point.z > previous.z and point.x < previous.x, "Axe reversed during pull")
+						check(distance > 0.004 and distance < 0.024, "Axe froze or jumped during pull")
+						# Give the entry and exit ramps room to ease into the slow arc.
+						if held >= 3 and held <= 10:
+							check(distance < 0.011, "Axe rushed through low point")
 					held += 1
 					check(rear_foot.distance_to(foot) < 0.003, "Rear foot slipped during pull")
-					check(low.distance_to(point) < 0.055 and lab.contact_tick < 0, "Blade lifted too soon")
+					check(low.distance_to(point) < 0.11 and lab.contact_tick < 0, "Blade lifted too soon")
 					if held == 4:
-						check(hips.rotation.y - hip_yaw > 0.07 and absf(chest - chest_yaw) < 0.03, "Hips must lead")
+						check(hips.rotation.y - hip_yaw > 0.13 and absf(chest - chest_yaw) < 0.03, "Hips must lead")
 					if held == 12:
-						check(chest - chest_yaw > 0.16 and grip.y - grip_height > 0.10, "Missing torso and hand pull")
-				if lab.tick >= 34 and lab.tick <= 58:
+						check(hips.rotation.y - hip_yaw > 0.48 and chest - chest_yaw > 0.29, "Weak body turn")
+						check(grip.y - grip_height > 0.15 and point.y - low.y < 0.05, "Axe should lag the hands")
+				if lab.tick >= 36 and lab.tick <= 64:
 					check(distance >= speed * 0.96, "Lost momentum at frame %d" % lab.tick)
-				if lab.tick == 52:
+				if lab.tick == 58:
 					check(point.x > 0.35 and point.y > 2.4 and lab.contact_tick == -1, "Shoulder clearance")
 				previous = point
 				speed = distance
 		check(lab.contact_tick > 0 and lab.target.health == 90, "Expected one hit for move %d" % move)
 		if overhead:
 			check(held == 12 and lab.contact_tick == baseline + 12, "Hold duration or contact delay")
-		check(lab.tick == (102 if overhead else 72) and not lab.attack.locks_movement(), "Recovery or frame count")
+		check(lab.tick == (108 if overhead else 72) and not lab.attack.locks_movement(), "Recovery or frame count")
 	attack.start(G.Sword, Move.LEFT)
 	attack.advance(0.1)
 	check(attack.timing == null and attack.pose_progress(true) == attack.progress, "Sword fallback")
@@ -125,7 +132,7 @@ func run() -> void:
 	panel.bottom_hold.value = 300
 	panel.save_timings()
 	panel.reset()
-	check(lab.attack.timing.total_ms == 1500 and panel.hold_ms() == 200, "Reset")
+	check(lab.attack.timing.total_ms == 1600 and panel.hold_ms() == 200, "Reset")
 	panel.load_timings()
 	check(lab.attack.timing.total_ms == 1700 and panel.hold_ms() == 300, "Reload")
 	attack.start(G.Greataxe, Move.OVERHEAD)
@@ -159,6 +166,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: hip-led slow pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

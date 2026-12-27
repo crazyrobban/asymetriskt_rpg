@@ -4,9 +4,9 @@
 
 ## Offset swing in the lab
 
-The lab loads its own AnimationLibrary on the Warrior. It shares the gameplay grip solver and footwork. Only the overhead preview uses the longer, 1.5-second timing preset. The offset preview adds a 200 ms **Slow pull** by default. Set it to zero for a direct comparison. Saved bottom hold values now control the slow pull. Presets without a duration load with zero extra time.
+The lab loads its own AnimationLibrary on the Warrior. It shares the gameplay grip solver and footwork. Only the overhead preview uses the longer, 1.6-second timing preset. The offset preview adds a 200 ms **Slow pull** by default. Set it to zero for a direct comparison. Saved bottom hold values now control the slow pull. Presets without a duration load with zero extra time.
 
-The lab finds the low point on the edited timing curve. The Warrior pushes off the rear leg, turns the hips and then opens the chest. The hands lift the haft while the axe head creeps through the low point. As the blade gathers speed, the pose blends back into the authored lift. The clock includes this extra time and excludes hitstop.
+The default windup takes 400 ms. The lab finds the low point on the edited timing curve and eases the blade into a continuous backward arc. The Warrior pushes off the rear leg, turns the hips and then opens the chest. The hands lift the haft while the axe head creeps through the low point. As the blade gathers speed, the pose blends back into the authored lift. The clock includes this extra time and excludes hitstop.
 
 The offset keys take the blade low behind the right hip at frame 17. The chest arches and the hips drive forward as the haft passes the right shoulder. The lab starts checking contact at pose 34% when the blade comes forward. The lead foot stays planted through the strike and the recovery returns to the shared ready stance.
 
