@@ -90,20 +90,21 @@ func check_slash(lab) -> void:
 		var point: Vector3 = weapon.to_global(edge) - lab.target.global_position
 		if lab.tick == 65:
 			entry = point
-			check(lab.contact_tick == 65 and point.distance_to(Vector3(0.26, 1.50, 0)) < 0.12,
-					"Slash must enter at the shoulder")
+			check(lab.contact_tick == 65 and point.distance_to(Vector3(0.17, 1.50, 0)) < 0.08,
+					"Slash must enter at the base of the neck")
 		elif lab.tick == 66:
-			check(point.distance_to(Vector3(0, 1.22, 0)) < 0.13, "Edge missed the torso")
+			check(point.distance_to(Vector3(0, 1.12, 0)) < 0.10, "Edge missed the torso")
 		elif lab.tick == 67:
-			check(point.distance_to(Vector3(-0.31, 0.95, 0)) < 0.14, "Slash missed the opposite hip")
+			check(point.distance_to(Vector3(-0.21, 0.77, 0)) < 0.11, "Slash missed the opposite upper thigh")
 			var drop := entry.y - point.y
 			var across := entry.x - point.x
-			check(drop > across and across > 0.7 * drop, "Expected a steep shoulder-to-hip diagonal")
+			check(absf(rad_to_deg(atan2(across, drop)) - 27.5) <= 2.5, "Expected a 25–30 degree cut from vertical")
 		if lab.tick >= 64 and lab.tick <= 70:
 			var cut := point - previous
 			check(cut.x < -0.10 and cut.y < 0.40 * cut.x, "Broken diagonal at frame %d" % lab.tick)
 		if lab.tick == 73:
 			low = point
+			check(low.y > 0.08 and low.y < 0.23 and low.x < -0.75, "Missing low follow-through")
 		if lab.tick > 73 and lab.tick <= 79:
 			check(point.distance_to(low) < 0.06, "Late sweep in the low-left finish")
 		if lab.tick >= 80 and absf(point.x) < 0.4:
@@ -156,16 +157,16 @@ func check_styles(lab) -> void:
 	var chest: Basis = human.get_node("Hips").basis * lab.model.torso.basis
 	check(lab.tick == 76 and lab.contact_tick == hit and lab.target.health == 90, "Rotational comparison drift")
 	check(chest.get_euler().x > compact_chest.get_euler().x + 0.35 and
-			chest.get_euler().y > compact_chest.get_euler().y + 0.22, "Expected less lean and more turn")
-	check(rotated.x < compact.x - 0.5 and rotated.z > compact.z + 0.45 and
+			chest.get_euler().y > compact_chest.get_euler().y + 0.38, "Expected less lean and more turn")
+	check(rotated.x < compact.x - 0.10 and rotated.z > compact.z + 0.45 and
 			rotated.length() < compact.length() - 0.25, "Expected a closer finish outside the left leg")
-	check(rotated.y < 0.50 and bone_position(rig, "LeftArm").z - bone_position(rig, "RightArm").z > 0.40,
+	check(rotated.y < 0.27 and bone_position(rig, "LeftArm").z - bone_position(rig, "RightArm").z > 0.40,
 			"Missing low blade or right shoulder lead")
 	# Tip travel must already be diagonal before contact. Most of the
 	# lateral motion should be complete by the time the edge reaches knee height.
 	for i in range(hit - 1, hit + 3):
 		var cut: Vector3 = lab._points[i] - lab._points[i - 1]
-		check(cut.y < -0.20 and cut.x < cut.y * 0.50 and absf(cut.x) < 1.15 * absf(cut.y),
+		check(cut.y < -0.20 and cut.x < cut.y * 0.25 and absf(cut.x) < 0.75 * absf(cut.y),
 				"Expected one downward diagonal through contact at frame %d" % i)
 	check(absf(lab._points[hit + 5].x - lab._points[76].x) < 0.17, "Blade swept sideways after the chop")
 	panel.select_style(Style.COMPACT)

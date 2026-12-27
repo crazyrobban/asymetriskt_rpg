@@ -21,7 +21,7 @@ var contact_tick := -1
 var _hold := 0.0
 var _credit := 0.0
 var _step_requested := false
-var _yaw := 0.53
+var _yaw := -0.42
 var _pitch := 0.23
 var _zoom := 8.6
 var _trail := ImmediateMesh.new()
@@ -32,7 +32,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe steep diagonal slash"
+	get_window().title = "Combat Lab | Greataxe neck-to-thigh slash"
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
 	target.set_physics_process(false)

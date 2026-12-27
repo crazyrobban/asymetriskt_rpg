@@ -103,7 +103,11 @@ func _diagonal_cut(model, pose: float) -> void:
 	var turn := smoothstep(0.36, 0.448, pose) * (1.0 - smoothstep(LOW_LEFT, 0.75, pose))
 	var human = model.human
 	var hips: Node3D = human.get_node("Hips")
-	hips.rotation.y += 0.22 * pivot
+	# Let the planted hip lead the shoulders through the exit.
+	var follow := smoothstep(0.39, 0.495, pose) * (1.0 - smoothstep(LOW_LEFT, 0.72, pose))
+	hips.rotation.y += 0.32 * pivot
+	model.torso.rotation.y += 0.13 * follow
+	model.head.rotation.y -= 0.10 * pivot + 0.49 * follow
 	model.torso.rotation += Vector3(0.65, 0.095, 0.10) * turn
 	model.head.rotation -= Vector3(0.47, 0.22, 0.065) * turn
 
@@ -119,30 +123,36 @@ func _diagonal_cut(model, pose: float) -> void:
 	var blend := smoothstep(0.335, 0.38, pose) * (1.0 - smoothstep(0.762, 0.907, pose))
 	var arc := smoothstep(0.268, 0.484, pose)
 	var angle := lerpf(2.705, -0.924, arc)
-	# Steepen the blade through the torso, then ease into the same low guard.
-	var incline := lerpf(0.57, 0.738, smoothstep(0.417, 0.46, pose))
-	var plane := Basis(Vector3.UP, -0.32) * Basis(Vector3.FORWARD, incline)
+	var plane := Basis(Vector3.UP, -0.312) * Basis(Vector3.FORWARD, 0.30)
 	var high := plane.y
 	var shaft := -plane.z * cos(angle) + high * sin(angle)
 	var edge := -plane.z * sin(angle) - high * cos(angle)
 	var hands := Vector3(0.42, 1.77, -0.35)
-	hands += Vector3(-0.44, -0.134, -0.26) * smoothstep(0.339, 0.404, pose)
-	hands += Vector3(-0.49, -0.225, 0.399) * smoothstep(0.391, 0.479, pose)
-	hands.y += 0.026 * smoothstep(0.403, 0.438, pose) * (1.0 - smoothstep(0.438, 0.479, pose))
+	hands += Vector3(-0.516, -0.18, -0.243) * smoothstep(0.339, 0.404, pose)
+	hands += Vector3(-0.35, -0.083, 0.303) * smoothstep(0.395, 0.478, pose)
+	# The axe has a fixed length. Shorter characters raise their grip and
+	# choke up on the haft slightly to clear the floor at full extension.
+	var low := smoothstep(0.422, 0.477, pose)
+	hands.y += maxf(0.0, 1.0 / human.scale.y - 0.947) * 1.49 * low
 	var slash := Transform3D(Basis(edge, shaft, edge.cross(shaft)), hands)
 
 	# Lift clear on the left before returning to guard.
 	var recover := smoothstep(LOW_LEFT, 0.808, pose)
-	var clear := smoothstep(LOW_LEFT, 0.659, pose) * (1.0 - smoothstep(0.668, 0.763, pose))
+	var clear := smoothstep(LOW_LEFT, 0.659, pose) * (1.0 - smoothstep(0.668, 0.793, pose))
 	var upright := Transform3D(Basis(Vector3.RIGHT, 2.14) * slash.basis,
 			Vector3(-0.07, 1.20, -0.56))
 	slash = slash.interpolate_with(upright, recover)
-	slash.origin.z -= 0.232 * clear
-	slash.basis = Basis(Vector3.UP, -0.18 * clear) * slash.basis
+	slash.origin.z -= 0.252 * clear
+	# Bring the head up outside the target before turning back into guard.
+	var lift := smoothstep(LOW_LEFT, 0.69, pose) * (1.0 - smoothstep(0.73, 0.806, pose))
+	slash.origin.x -= 0.022 * lift
+	slash.basis = Basis(Vector3.UP, 0.258 * lift - 0.18 * clear) * slash.basis
 	human.main_target = grip.interpolate_with(slash, blend)
-	human.spacing = lerpf(human.spacing, 0.405 - 0.054 * recover + 0.04 * sin(recover * PI), blend)
-	var draw := smoothstep(0.39, 0.425, pose) * (1.0 - smoothstep(0.44, 0.48, pose))
-	var slide := -0.058 + 0.074 * draw + 0.06 * recover + 0.095 * clear
+	var draw := smoothstep(0.37, 0.399, pose) * (1.0 - smoothstep(0.418, 0.474, pose))
+	var spacing := 0.405 - 0.036 * draw - 0.054 * recover - 0.078 * lift
+	human.spacing = lerpf(human.spacing, spacing, blend)
+	var slide := -0.058 + 0.113 * draw + 0.06 * recover + 0.095 * clear + 0.102 * lift
+	slide -= maxf(0.0, 1.0 - human.scale.y) * 0.81 * low * (1.0 - recover)
 	human.grip_slide = lerpf(human.grip_slide, slide, blend)
 
 
@@ -191,7 +201,7 @@ func roll_rear_foot(rig: Skeleton3D, pose: float) -> void:
 	var hips := rig.get_bone_global_pose(rig.get_bone_parent(thigh)).basis
 	var ankle := rig.get_bone_global_pose(foot)
 	var ball := rig.get_bone_rest(toes).origin
-	var pitch := 0.31 * roll
+	var pitch := (0.39 if style == Style.ROTATIONAL else 0.31) * roll
 	var raised := ankle.basis * Basis(Vector3.RIGHT, -pitch)
 	var target := ankle * ball - raised * ball - rig.get_bone_global_pose(thigh).origin
 	var leg := Footwork.solve(target, ankle.basis.get_euler().y, rig.get_bone_rest(shin).origin.length(),
