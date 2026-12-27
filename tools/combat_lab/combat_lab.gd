@@ -32,7 +32,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe follow-through"
+	get_window().title = "Combat Lab | Greataxe comparison"
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
 	target.set_physics_process(false)
@@ -64,6 +64,7 @@ func restart() -> void:
 	target.model.animate_motion(0, 0, false, false)
 	model.overhead = _offset if hud.offset_swing.button_pressed else _standard
 	attack.start(G.Greataxe, hud.move, false, hud.times())
+	_offset.compact = hud.compact.button_pressed
 	_offset.configure(attack.timing, hud.hold_ms())
 	model.animate_motion(0, 0, false, false, 0.0, false, hud.move)
 	_points.clear()
@@ -71,6 +72,17 @@ func restart() -> void:
 	_points.append(model.human.weapon.global_transform * TIP)
 	_camera_pose(0.0)
 	_update_readout()
+
+
+func _compare_style() -> void:
+	# On pause, compare the same frame with the new grip and collision history.
+	var frame := 0 if playing else tick
+	restart()
+	for i in frame:
+		_hold = 0.0
+		_advance(false)
+	if frame:
+		_draw_trail()
 
 
 func toggle() -> void:
@@ -88,6 +100,8 @@ func step() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _offset.compact != hud.compact.button_pressed:
+		_compare_style()
 	if _step_requested:
 		_step_requested = false
 		_hold = 0.0 # Step to the next distinct animation frame even at impact.
@@ -107,7 +121,7 @@ func _physics_process(delta: float) -> void:
 	_update_readout()
 
 
-func _advance() -> void:
+func _advance(draw_trail := true) -> void:
 	if _hold > 0.0:
 		_hold = maxf(0.0, _hold - STEP)
 		return
@@ -127,7 +141,8 @@ func _advance() -> void:
 	if _blade_forward():
 		attack.strike_with_weapon(actor, previous, current, STEP)
 	_points.append(current * TIP)
-	_draw_trail()
+	if draw_trail:
+		_draw_trail()
 	# Resolve feedback only on actual contact. Neither the camera nor the
 	# simulated stagger changes the gameplay collision shape.
 	var age := (tick - contact_tick) * STEP
@@ -195,6 +210,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_SPACE: toggle()
 			KEY_RIGHT: step()
 			KEY_R: restart()
+			KEY_1, KEY_2: hud.select_style(event.keycode == KEY_1)
 			KEY_A, KEY_D, KEY_W, KEY_S:
 				hud.select_move([KEY_A, KEY_D, KEY_W, KEY_S].find(event.keycode))
 				playing = true

@@ -26,6 +26,8 @@ var trace: CheckBox
 var loop: CheckBox
 var offset_swing: CheckBox
 var bottom_hold: HSlider
+var compact: Button
+var extended: Button
 var _timings: Array[HSlider] = []
 var _buttons: Array[Button] = []
 var _presets := {}
@@ -40,11 +42,20 @@ var _loading := false
 
 func _ready() -> void:
 	var side := _panel(Rect2(18, 18, 334, 684))
+	side.add_theme_constant_override("separation", 1)
 	_label(side, "COMBAT LAB     /     01", 14, GOLD)
 	var title := _row(side)
 	_label(title, "Greataxe", 29)
 	offset_swing = _check(title, "Offset swing")
 	offset_swing.toggled.connect(_toggle_offset.unbind(1))
+	var styles := _row(side)
+	compact = _button(styles, "1   Compact", select_style.bind(true))
+	extended = _button(styles, "2   Extended", select_style.bind(false))
+	var group := ButtonGroup.new()
+	for button in [compact, extended]:
+		button.toggle_mode = true
+		button.button_group = group
+	compact.button_pressed = true
 	_heading(side, "ATTACK TIMING    ·    ms")
 	for i in Timing.PHASES.size():
 		var slider := _slider(side, Timing.PHASES[i], 40, 800, 5, LAB_OVERHEAD[i])
@@ -109,8 +120,17 @@ func hold_ms() -> int:
 	return int(bottom_hold.value) if move == Blade.Move.OVERHEAD and offset_swing.button_pressed else 0
 
 
+func select_style(use_compact: bool) -> void:
+	if not offset_swing.button_pressed or move != Blade.Move.OVERHEAD:
+		return
+	var button := compact if use_compact else extended
+	button.button_pressed = true
+
+
 func _toggle_offset() -> void:
-	bottom_hold.get_parent().visible = offset_swing.button_pressed and move == Blade.Move.OVERHEAD
+	var show_offset := offset_swing.button_pressed and move == Blade.Move.OVERHEAD
+	compact.get_parent().visible = show_offset
+	bottom_hold.get_parent().visible = show_offset
 	_bar.queue_redraw()
 	restart.emit()
 

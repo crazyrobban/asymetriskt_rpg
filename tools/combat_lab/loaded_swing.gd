@@ -4,6 +4,7 @@ const Footwork := preload("res://player/footwork.gd")
 # At this pose the axe is gathered low on the left, before the solo recovery.
 const LOW_LEFT := 0.58
 const LOW_POSE := 0.17
+var compact := false
 var start_ms := 0.0
 var duration_ms := 0
 var pull := 0.0
@@ -69,7 +70,28 @@ func apply(model, pose: float) -> Vector3:
 	var gather := smoothstep(0.48, LOW_LEFT, pose) * (1.0 - smoothstep(0.62, 0.76, pose))
 	model.human.spacing += 0.085 * gather
 	model.human.grip_slide -= 0.085 * gather
+	if compact and pose > 0.335:
+		_compact_cut(model, pose)
 	return step
+
+
+func _compact_cut(model, pose: float) -> void:
+	# Diverge at the crest, then rejoin the shared return to guard.
+	var widen := smoothstep(0.335, 0.396, pose) * (1.0 - smoothstep(0.535, 0.705, pose))
+	var drive := smoothstep(0.355, 0.47, pose) * (1.0 - smoothstep(LOW_LEFT, 0.73, pose))
+	var human = model.human
+	human.spacing = lerpf(human.spacing, 0.425, widen)
+	human.grip_slide = lerpf(human.grip_slide, -0.07, widen)
+	# Pass the butt beside the ribs as the blade crosses to the left.
+	var cross_body := smoothstep(0.375, 0.445, pose) * (1.0 - smoothstep(0.61, 0.725, pose))
+	var grip: Transform3D = human.main_target
+	grip.origin += Vector3(0.048, -0.014, 0.138) * drive
+	# Keep room for the lower hand as the torso folds over the front leg.
+	grip.origin += Vector3(0.018, 0.0, -0.015) * smoothstep(0.48, LOW_LEFT, pose) * drive
+	grip.basis = Basis(Vector3.UP, 0.083 * cross_body) * grip.basis
+	human.main_target = grip
+	model.torso.rotation += Vector3(-0.075, 0.038, -0.025) * drive
+	model.head.rotation -= Vector3(-0.05, 0.026, 0.0) * drive
 
 
 func _backswing(model, pose: float, step: Vector3) -> Vector3:

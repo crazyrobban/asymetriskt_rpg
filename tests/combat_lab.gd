@@ -58,6 +58,7 @@ func check_follow_through(lab, plant: Dictionary, point: Vector3) -> void:
 	check(grip.distance_to(weapon * (Vector3.DOWN * (human.spacing + human.grip_slide))) < 0.006,
 			"Support hand lost the haft")
 	if lab.tick == 65:
+		check(human.spacing >= 0.40 and human.spacing <= 0.45, "Compact grip spacing")
 		check(lab.contact_tick == 65 and absf(point.x) < 0.12, "Overhead missed the center line")
 	if lab.tick == 80:
 		var lead := bone_position(rig, "LeftArm").z - bone_position(rig, "RightArm").z
@@ -69,6 +70,42 @@ func check_follow_through(lab, plant: Dictionary, point: Vector3) -> void:
 				"Expected a low finish just outside the left foot")
 	if lab.tick == 88:
 		check(heel.distance_to(plant.heel) < 0.003, "Rear heel did not settle before recovery")
+
+
+func check_styles(lab) -> void:
+	var panel = lab.hud
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	check(panel.compact.button_pressed and lab._offset.compact, "Compact must be the default")
+	lab.playing = true
+	while lab.tick < 58:
+		await physics_frame
+	lab.playing = false
+	var raised: Transform3D = human.weapon.global_transform
+	panel.select_style(false)
+	await physics_frame
+	check(lab.tick == 58 and not lab.playing and not lab._offset.compact, "Paused comparison lost its frame")
+	check(raised.is_equal_approx(human.weapon.global_transform), "Styles diverged during the backswing")
+	lab.playing = true
+	while lab.tick < 76:
+		await physics_frame
+		if lab.tick == 65:
+			check(human.spacing < 0.31, "Extended grip changed")
+	lab.playing = false
+	var extended: Vector3 = human.weapon.to_global(Vector3.UP * 1.10)
+	var hit: int = lab.contact_tick
+	panel.select_style(true)
+	await physics_frame
+	var compact: Vector3 = human.weapon.to_global(Vector3.UP * 1.10)
+	check(lab.tick == 76 and lab.contact_tick == hit and hit == 65 and lab.target.health == 90,
+			"Comparison must preserve the frame and compute one hit")
+	check(-extended.z > 2.25 and -compact.z < 2.12 and compact.z - extended.z > 0.16,
+			"Compact should finish closer than extended")
+	var elbow := bone_position(rig, "LeftForearm")
+	var upper := elbow - bone_position(rig, "LeftArm")
+	var lower := bone_position(rig, "LeftHand") - elbow
+	check(upper.angle_to(lower) > deg_to_rad(25), "Compact support arm locked out")
+	panel.reset()
 
 
 func run() -> void:
@@ -95,6 +132,7 @@ func run() -> void:
 	var baseline: int = lab.contact_tick
 	check(baseline > 0 and lab.tick == 96, "Zero hold must preserve the offset swing")
 	panel.reset()
+	await check_styles(lab)
 	var attack := Melee.new("Warrior", lab.actor)
 	for move in Timing.GREATAXE:
 		var times := Timing.profile(G.Greataxe, move)
@@ -208,6 +246,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: compact and extended comparison, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
