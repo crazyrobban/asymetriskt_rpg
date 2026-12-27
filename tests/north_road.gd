@@ -26,9 +26,27 @@ func run() -> void:
 	await scene_changed
 	var level := current_scene
 	var original: Route = level.plan
-	check(not Route.is_safe(-2399) and Route.is_safe(-2400), "Sanctuary boundary moved")
+	check(not Route.is_safe(-2399) and Route.is_safe(-2400) and Route.is_safe(-3199)
+			and not Route.is_safe(-3200), "Sanctuary boundary moved")
 	for n in 64:
 		var sample := Route.new(n + 1)
+		check(sample.crossings.size() == 2, "Wrong number of crossings")
+		var replay := Route.new(n + 1)
+		var fresh := Route.new(n + 2)
+		for index in range(4, 6):
+			var first := index * Route.LENGTH / Route.INTERVAL
+			var last := first + Route.LENGTH / Route.INTERVAL
+			var sites := sample.sites.slice(first, last)
+			check(sites == replay.sites.slice(first, last), "New zone did not replay")
+			check(sites != fresh.sites.slice(first, last), "New zone did not vary")
+		for crossing in sample.crossings:
+			check(sample.road_x(crossing.y) == crossing.x, "Off-centre bridge")
+			check(sample.height(crossing.x, crossing.y) < 2.26, "Dry river channel")
+			var bed := Vector3(crossing.x, sample.height(crossing.x, crossing.y), crossing.y)
+			check(sample.footstep_surface(bed, Vector3.UP) == &"water", "River missing splash surface")
+			for side in [-1, 1]:
+				check(is_equal_approx(sample.height(crossing.x, crossing.y + side * 7), 3),
+						"Bridge does not meet the bank")
 		for site in sample.sites:
 			for field: Rect2 in site.fields:
 				for x in [field.position.x, field.end.x]:
@@ -43,15 +61,35 @@ func run() -> void:
 		check(plan.sites == Route.new(id).sites and plan.sites != Route.new(id + 1).sites,
 				"Layout must replay and change with the seed")
 		var land := level.get_node("Valley")
-		check(land.get_child_count() == 4, "Expected four zones")
-		for index in 4:
+		check(land.get_child_count() == 6, "Expected six zones")
+		var previous_edge := PackedFloat32Array()
+		for index in Route.ZONES.size():
 			var zone := land.get_child(index)
 			check(zone.name == Route.ZONES[index].id, "Zone identity changed")
-			check(zone.has_node("Terrain") and zone.has_node("Wheat"), "Missing terrain or crops")
+			check(zone.has_node("Terrain") and zone.has_node("Wheat") == (index < 4), "Wrong crops")
+			# Rows are built from north to south. Check the full width of every join.
+			var map: HeightMapShape3D = zone.get_node("Terrain").get_child(0).get_child(0).shape
+			var heights := map.map_data
+			if index > 0:
+				check(previous_edge == heights.slice(heights.size() - map.map_width), "Mismatched terrain seam")
+			previous_edge = heights.slice(0, map.map_width)
+			for trunk in zone.get_node("Trunks").get_children():
+				var p: Vector3 = trunk.position
+				check(not plan.is_clearing(p.x, p.z), "Tree inside the clearing")
+				check(not plan.reserved(p.x, p.z, 2.0), "Tree inside a landmark at %s" % p)
+				check(absf(p.x - plan.road_x(p.z)) > 5 and plan.bank_distance(p.x, p.z) >= 7,
+						"Tree on road or river")
 			check(zone.has_node("Cottage") == (index == 3), "Unexpected village placement")
-			check(zone.has_node("River") == (index == 2), "Unexpected river placement")
+			check(zone.has_node("River") == (index in [2, 4]), "Unexpected river placement")
 			check(zone.has_node("Barn") == (index == 1), "Unexpected barn placement")
 		check(land.has_node("alder_downs/Wagon"), "Missing wagon")
+		check(land.has_node("thornwood/TrailShelter") and land.has_node("thornwood/Deck"),
+				"Missing shelter or woodland crossing")
+		check(land.has_node("frostgate/SummitGate") and land.has_node("frostgate/Cairn"),
+				"Missing summit landmarks")
+		check(land.get_node("thornwood/Trunks").get_child_count() >
+				land.get_node("goldfields/Trunks").get_child_count() * 2, "Sparse woodland")
+		check(land.get_node("frostgate/SummitGate").position.y > 28, "Summit too low")
 		check(get_nodes_in_group("encounter_sites").size() == 2, "Wrong number of camps")
 		for marker in get_nodes_in_group("encounter_sites"):
 			check(Route.zone_at(marker.global_position.z) == 2, "Camp outside Reedford")
@@ -71,7 +109,7 @@ func run() -> void:
 		if failed:
 			break
 	if not failed:
-		print("PASS: North Road identities, seed replay, landmarks, terrain, bridge and return journey")
+		print("PASS: North Road identities, seed replay, landmarks, seams, both bridges and return journey")
 	quit(1 if failed else 0)
 
 
@@ -86,8 +124,9 @@ func check_road(level: Node) -> void:
 		if hit.is_empty() or absf(hit.position.y - p.y) > 0.1:
 			check(false, "Road gap or obstacle at %s on seed %s, hit %s" % [p, plan.seed_value, hit])
 			return
-		if absf(p.z - plan.crossing.y) < 6:
-			check(hit.collider.name == "Deck", "Missing bridge deck")
+		for crossing in plan.crossings:
+			if absf(p.z - crossing.y) < 6:
+				check(hit.collider.name == "Deck", "Missing bridge deck")
 	print("Checked road collision for seed ", plan.seed_value)
 
 
@@ -102,7 +141,7 @@ func traverse(level: Node) -> void:
 	Input.action_press("move_forward")
 	Input.action_press("sprint")
 	for direction in [-1, 1]:
-		for tick in 36000:
+		for tick in Route.TOTAL * 12:
 			var next := plan.route_point(p.position.z + direction * 1.05)
 			p.orbit.rotation.y = atan2(p.position.x - next.x, p.position.z - next.z)
 			await physics_frame
@@ -124,6 +163,6 @@ func traverse(level: Node) -> void:
 			break
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
-	check(visited == [0, 1, 2, 3, 2, 1, 0], "Incorrect travel order")
+	check(visited == [0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0], "Incorrect travel order")
 	check(kit.ground.get("Hat") == dropped, "Lost dropped gear during travel")
 	check(market == level.get_node("Valley/highhaven/Outfitter"), "Revisit replaced the market")
