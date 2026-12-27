@@ -73,8 +73,8 @@ func apply(model, pose: float) -> Vector3:
 	model.human.grip_slide -= 0.085 * gather
 	if style != Style.EXTENDED and pose > 0.335:
 		_compact_cut(model, pose)
-	if style == Style.ROTATIONAL and pose > 0.365:
-		_rotational_finish(model, pose)
+	if style == Style.ROTATIONAL and pose > 0.274:
+		_diagonal_cut(model, pose)
 	return step
 
 
@@ -97,29 +97,32 @@ func _compact_cut(model, pose: float) -> void:
 	model.head.rotation -= Vector3(-0.05, 0.026, 0.0) * drive
 
 
-func _rotational_finish(model, pose: float) -> void:
-	# Plant and turn the hips first. Let the axe descend through the target
-	# before sweeping out to the left on the weight of the follow-through.
-	var pivot := smoothstep(0.365, 0.48, pose) * (1.0 - smoothstep(LOW_LEFT, 0.76, pose))
-	var turn := smoothstep(0.38, 0.472, pose) * (1.0 - smoothstep(LOW_LEFT, 0.75, pose))
-	var sweep := smoothstep(0.415, 0.531, pose) * (1.0 - smoothstep(0.566, 0.684, pose))
+func _diagonal_cut(model, pose: float) -> void:
+	# Open the hips at the crest and carry the shoulder through the same cut.
+	var pivot := smoothstep(0.315, 0.425, pose) * (1.0 - smoothstep(LOW_LEFT, 0.76, pose))
+	var turn := smoothstep(0.36, 0.448, pose) * (1.0 - smoothstep(LOW_LEFT, 0.75, pose))
 	var human = model.human
 	var hips: Node3D = human.get_node("Hips")
 	hips.rotation.y += 0.22 * pivot
 	model.torso.rotation += Vector3(0.65, 0.095, 0.10) * turn
 	model.head.rotation -= Vector3(0.47, 0.22, 0.065) * turn
-	# Guide the butt past the ribs before drawing the hands back on the left.
-	var tuck := smoothstep(0.381, 0.49, pose) * (1.0 - smoothstep(0.58, 0.755, pose))
-	var clear := smoothstep(0.383, 0.411, pose) * (1.0 - smoothstep(0.416, 0.455, pose))
-	human.grip_slide += 0.17 * tuck - 0.14 * sweep + 0.031 * clear
+
+	# Bank the entire axe before contact so the cutting edge leads down and left.
+	var bank := smoothstep(0.274, 0.351, pose) * (1.0 - smoothstep(0.41, 0.554, pose))
+	var tuck := smoothstep(0.36, 0.457, pose) * (1.0 - smoothstep(LOW_LEFT, 0.755, pose))
+	var draw := smoothstep(0.383, 0.498, pose) * (1.0 - smoothstep(0.554, 0.675, pose))
+	# Guide the butt outside the ribs during the fastest part of the cut.
+	var clear := smoothstep(0.37, 0.409, pose) * (1.0 - smoothstep(0.433, 0.47, pose))
+	human.grip_slide += 0.17 * (tuck - draw) + 0.034 * clear
 	human.spacing -= 0.076 * tuck
 	var grip: Transform3D = human.main_target
-	grip.origin.x -= 0.514 * tuck
-	grip.origin.y += 0.18 * tuck + 0.186 * sweep - 0.026 * clear
-	grip.origin.z += 0.526 * sweep - 0.143 * tuck - 0.024 * clear
-	var yaw := 0.59 * sweep - 0.435 * tuck
-	var tilt := -0.108 * tuck - 0.199 * sweep
-	grip.basis = Basis(Vector3.UP, yaw) * grip.basis * Basis(Vector3.BACK, tilt)
+	grip.origin += Vector3(-0.49, 0.16, -0.15) * tuck
+	grip.origin += Vector3(0, 0.27, 0.59) * draw
+	grip.origin += Vector3(0, -0.032, -0.033) * clear
+	var yaw := 0.511 * draw - 0.435 * tuck
+	var tilt := -0.11 * tuck - 0.28 * draw
+	grip.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, 0.43 * bank) * grip.basis
+	grip.basis *= Basis(Vector3.BACK, tilt)
 	human.main_target = grip
 
 

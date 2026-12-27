@@ -79,13 +79,13 @@ func check_styles(lab) -> void:
 	var rig: Skeleton3D = human.skeleton
 	check(panel.style == Style.ROTATIONAL and lab._offset.style == Style.ROTATIONAL, "Rotational default")
 	lab.playing = true
-	while lab.tick < 58:
+	while lab.tick < 52:
 		await physics_frame
 	lab.playing = false
 	var raised: Transform3D = human.weapon.global_transform
 	panel.select_style(Style.EXTENDED)
 	await physics_frame
-	check(lab.tick == 58 and not lab.playing and lab._offset.style == Style.EXTENDED, "Paused comparison lost its frame")
+	check(lab.tick == 52 and not lab.playing and lab._offset.style == Style.EXTENDED, "Paused comparison lost its frame")
 	check(raised.is_equal_approx(human.weapon.global_transform), "Styles diverged during the backswing")
 	lab.playing = true
 	while lab.tick < 76:
@@ -120,12 +120,16 @@ func check_styles(lab) -> void:
 	check(chest.get_euler().x > compact_chest.get_euler().x + 0.35 and
 			chest.get_euler().y > compact_chest.get_euler().y + 0.22, "Expected less lean and more turn")
 	check(rotated.x < compact.x - 0.5 and rotated.z > compact.z + 0.45 and
-			rotated.length() < compact.length() - 0.10, "Expected a closer finish outside the left leg")
+			rotated.length() < compact.length() - 0.25, "Expected a closer finish outside the left leg")
 	check(rotated.y < 0.50 and bone_position(rig, "LeftArm").z - bone_position(rig, "RightArm").z > 0.40,
 			"Missing low blade or right shoulder lead")
-	for i in range(64, 67):
+	# Tip travel must already be diagonal before contact. Most of the
+	# lateral motion should be complete by the time the edge reaches knee height.
+	for i in range(hit - 1, hit + 3):
 		var cut: Vector3 = lab._points[i] - lab._points[i - 1]
-		check(-cut.y > absf(cut.x) * 2.0, "Rotational swing lost the vertical cut at impact")
+		check(cut.y < -0.20 and cut.x < cut.y * 0.50 and absf(cut.x) < 1.15 * absf(cut.y),
+				"Expected one downward diagonal through contact at frame %d" % i)
+	check(absf(lab._points[hit + 5].x - lab._points[76].x) < 0.17, "Blade swept sideways after the chop")
 	panel.select_style(Style.COMPACT)
 	panel.reset()
 
