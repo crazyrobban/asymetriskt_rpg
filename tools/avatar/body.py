@@ -1,8 +1,8 @@
 """Proportions, controlled volume and garment cuts on the shared topology."""
 
 import numpy as np
-from anatomy import bell, data, fit_form, quads, ramp, skin_weights, uv
-from muscle import arm_shapes, definition, landmarks
+from anatomy import bell, data, fit_form, quads, ramp, relax_wrist, skin_weights, uv
+from muscle import arm_shapes, build_volume, definition, hinge_weights, knee_shapes, landmarks
 from panels import smooth_panel
 from surface import Surface, Topology, normals
 
@@ -34,18 +34,18 @@ def physique(gender, p, hand, rest):
     fat[:, 1] += 0.070 * front * waist * torso - 0.029 * back * waist * torso
     arm = ramp(0.16, 0.232, abs(x)) * ramp(1.51, 1.36, z)
     fat[:, 0] += sign * (0.038 - 0.0116 * hand) * arm
-    fit[:, 0] += sign * arm * 0.012 * bell(z - 1.33, 0.244)
+    fit[:, 0] += sign * arm * 0.009 * bell(z - 1.33, 0.244)
     # Broaden the rib cage and biceps gradually into the shoulder.
     cx = abs(x)
     fit[:, 0] += 0.017 * sign * bell(z - 1.355, 0.159) * ramp(0.071, 0.189, cx)
     fit[:, 1] += 0.014 * np.clip(y / 0.05, -1, 1) * arm * bell(z - 1.284, 0.135)
     fit[:, 1] -= 0.010 * back * bell(cx - 0.135, 0.069) * bell(z - 1.356, 0.159)
     # Part of the waist stays narrower on a trained build.
-    fit[:, 1] -= 0.006 * bell(cx - 0.104, 0.026) * bell(z - 1.135, 0.098) * front
-    fit[:, 1] -= 0.007 * bell(cx, 0.013) * bell(z - 1.253, 0.175) * front
+    fit[:, 1] -= 0.004 * bell(cx - 0.104, 0.036) * bell(z - 1.135, 0.098) * front
+    fit[:, 1] -= 0.005 * bell(cx, 0.014) * bell(z - 1.253, 0.175) * front
     if not female:
-        fit[:, 1] += 0.020 * front * bell(cx - 0.079, 0.081) * bell(z - 1.315, 0.059)
-        fit[:, 1] -= 0.006 * front * bell(cx - 0.091, 0.073) * bell(z - 1.252 - 0.22 * cx, 0.021)
+        fit[:, 1] += 0.009 * front * bell(cx - 0.079, 0.084) * bell(z - 1.315, 0.058)
+        fit[:, 1] -= 0.002 * front * bell(cx - 0.091, 0.073) * bell(z - 1.25 - 0.2 * cx, 0.023)
     # Reduce additive deformation at high fat and fitness, and preserve the wrist centre.
     fit *= 1 - hand[:, None]
     fat += ((sign * 0.0264)[:, None] * (1, 0, 0) - fat) * hand[:, None]
@@ -54,20 +54,20 @@ def physique(gender, p, hand, rest):
     # Keep eyes, eyebrows and ears aligned across all physiques.
     # Broaden the neck into the trapezius, independently of the face sliders.
     neck = ramp(0.14, 0.062, cx) * bell(z - 1.517, 0.078)
-    fit[:, 0] += 0.013 * sign * ramp(0.002, 0.047, cx) * neck
+    fit[:, 0] += 0.025 * sign * ramp(0.002, 0.047, cx) * neck
     fit[:, 1] += 0.010 * np.clip(y / 0.068, -1, 1) * neck
     # The upper trapezius passes behind the clavicle. Keep a flatter ridge
     # out at the deltoid and a readable hollow just behind the neck tendon.
     trap = bell(z - 1.478, 0.053) * bell(cx - 0.127, 0.063)
-    fit[:, 2] += 0.012 * trap * ramp(0.06, -0.035, y)
+    fit[:, 2] += 0.013 * trap * ramp(0.06, -0.035, y)
     fit[:, 2] -= 0.007 * trap * ramp(0.02, 0.068, y)
-    fit[:, 2] += 0.016 * bell(z - 1.475, 0.045) * bell(cx - 0.206, 0.044)
+    fit[:, 2] -= 0.003 * bell(z - 1.475, 0.045) * bell(cx - 0.206, 0.045)
     # The clavicular head of the deltoid thickens in front of the shoulder,
     # leaving a shallow hollow between the collarbone and the trapezius.
     ridge = bell(cx - 0.164, 0.069) * bell(z - 1.462, 0.045)
-    fit[:, 2] += 0.011 * ridge * ramp(-0.044, 0.033, y)
+    fit[:, 2] += 0.016 * ridge * ramp(-0.044, 0.033, y)
     fit[:, 1] += 0.007 * ridge * front
-    fit[:, 2] -= 0.004 * bell(cx - 0.112, 0.03) * bell(z - 1.502, 0.034)
+    fit[:, 2] -= 0.011 * bell(cx - 0.163, 0.028) * bell(z - 1.487, 0.037)
     mask = ramp(1.563, 1.486, z)[:, None]
     return fit * mask, fat * mask
 
@@ -83,7 +83,7 @@ def sculpt(topo):
     # underwear layer to lag behind the skinned mesh during posture changes.
     shorts = ramp(1.036, 0.956, z) * ramp(0.68, 0.75, z) * (1 - arm)
     wrap = ramp(1.16, 1.224, z) * ramp(1.433, 1.35, z) * ramp(0.0, 0.08, y) * (1 - arm)
-    opened = fit_form("male", data["male"], "open") - m
+    opened = relax_wrist(fit_form("male", data["male"], "open")) - m
     fist = fit_form("male", data["male"], "fist") - m
     mf, mb = physique("male", m, hand, m)
     ff, fb = physique("female", f, hand, m)
@@ -91,7 +91,7 @@ def sculpt(topo):
     for side in ("Left", "Right"):
         influence = (x > 0) if side == "Right" else (x < 0)
         mask = (influence * ramp(0.898, 0.857, z))[:, None]
-        deltas["Relax_" + side] = opened * mask
+        deltas["Relax_" + side] = opened * (influence * arm)[:, None]
         deltas["Clench_" + side] = fist * mask
     # The sports bra has its own volume control. Limit vertical travel so the
     # underband stays put and spread the strain into the straps.
@@ -100,10 +100,10 @@ def sculpt(topo):
     # Distribute the volume over a continuous, supported fabric panel. This
     # avoids projecting a single tip or distorting the underband at full size.
     radius = (np.hypot(x, 0.033) - 0.083) / 0.093
-    height = (z - 1.302 + 0.074 * abs(x)) / 0.089
-    panel = np.exp(-0.78 * radius**2 - 0.76 * height**2 - 0.18 * np.square(height**2)) * wrap
+    height = (z - 1.312 + 0.074 * abs(x)) / 0.104
+    panel = np.exp(-0.68 * radius**2 - 0.72 * height**2 - 0.10 * np.square(height**2)) * wrap
     size = (large - small) * (0.13, 0.17, 0.11)
-    size[:, 1] += 0.044 * panel
+    size[:, 1] += 0.039 * panel
     size[:, 0] += 0.007 * panel * ramp(0.039, 0.133, abs(x)) * np.sign(x)
     size = relax(topo, size, wrap, 12, 0.43)
     ff = relax(topo, ff, wrap, 11, 0.38)
@@ -307,12 +307,12 @@ def nail_beds(rest, keys):
     # Thumb to little finger. The last three columns are the radii of the
     # patch. Exclude the pads on the opposite side of each fingertip.
     points = [
-        (255, 104, 752, 5, 6, 8),
-        (289, 101, 716, 6, 5, 7),
-        (282, 78, 709, 6, 5, 7),
-        (278, 52, 720, 6, 5, 7),
-        (282, 29, 747, 5, 4, 6),
-        (81, 194, 27, 8, 8, 6),
+        (270, 114, 757, 8, 5, 9),
+        (283, 107, 718, 6, 6, 7),
+        (289, 83, 711, 6, 6, 7),
+        (300, 58, 723, 6, 5, 7),
+        (318, 39, 753, 5, 5, 6),
+        (81, 194, 27, 9, 8, 6),
         (102, 197, 26, 6, 7, 5),
         (118, 192, 26, 5, 6, 5),
         (134, 177, 24, 5, 6, 5),
@@ -323,6 +323,72 @@ def nail_beds(rest, keys):
         radius = ((abs(x) - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2
         beds = np.maximum(beds, ramp(1.45, 0.6, radius))
     return beds
+
+
+def fold_mask(rest):
+    x, y, z = rest.T
+    seam = bell(z - 0.841, 0.065) * bell(x, 0.029)
+    hollow = bell(z - 1.345, 0.045) * bell(abs(x) - 0.171, 0.034) * bell(y, 0.064)
+    return np.minimum(1, (seam + hollow) * 1.75)
+
+
+def relax_region(edges, points, mask, steps):
+    """Smooth only the edges around a compressed fold."""
+    pairs = np.concatenate((edges, edges[:, ::-1]))
+    a, b = pairs[mask[pairs[:, 0]] > 0.01].T
+    ids, index, count = np.unique(a, return_inverse=True, return_counts=True)
+    for _ in range(steps):
+        total = np.zeros((len(ids), points.shape[1]))
+        np.add.at(total, index, points[b])
+        points[ids] += (total / count[:, None] - points[ids]) * (0.50 * mask[ids, None])
+
+
+def soften_creases(surface, edges):
+    """Spread shoulder and hip rotation across the loops that meet in a crouch."""
+    x, y, z = surface.rest.T
+    waist = bell(z - 0.89, 0.129) * ramp(-0.028, 0.058, y) * ramp(0.236, 0.152, abs(x))
+    shoulder = bell(z - 1.335, 0.075) * bell(abs(x) - 0.167, 0.048)
+    for region, bones in (
+        (waist, ["Hips", "Torso", "LeftThigh", "RightThigh"]),
+        (shoulder, ["Torso", "LeftArm", "RightArm"]),
+    ):
+        points = np.column_stack([surface.weights[bone] for bone in bones])
+        influence = points.sum(axis=1)
+        relax_region(edges, points, region * ramp(0.99, 1, influence), 320)
+        points *= (influence / np.maximum(points.sum(axis=1), 1e-8))[:, None]
+        for bone, values in zip(bones, points.T):
+            surface.weights[bone][:] = values
+
+
+def finish_physiques(surface):
+    """Export the corners of the slider ranges with their own smooth normals.
+
+    Positions add linearly but normals do not. In particular, adding three
+    individually shaded deltas can turn the kneecap's normal inside out.
+    Interpolating finished physiques also keeps the fitted clothing in sync.
+    """
+    keys = surface.keys
+    keys["Female_Fit"] += keys["Female"] + keys["Fit"]
+    keys["Female_Fat"] += keys["Female"] + keys["Fat"]
+    keys["Female_Soft"] = keys["Female_Fat"] + 0.44 * (keys["Female_Fit"] - keys["Female"])
+    keys["Soft"] += keys["Fit"] + keys["Fat"]
+
+    # Let neighbouring loops share the change in volume at the two
+    # tightest folds before the skin is split into clothing slots.
+    mask = fold_mask(surface.rest)
+    builds = ("Fit", "Fat", "Soft", "Female", "Female_Fit", "Female_Fat", "Female_Soft")
+    targets = [surface.p, *(keys[k] for k in builds)]
+    points = np.column_stack(targets)
+    edges = Topology(surface.f, len(points)).edges
+    relax_region(edges, points, mask, 70)
+    soften_creases(surface, edges)
+    for target, result in zip(targets, np.split(points, len(targets), axis=1)):
+        target[:] = result
+
+    # Keep the inseam close on the trained build without creasing the
+    # centre loop. The displacement is zero on the midline itself.
+    x = surface.p[:, 0] + keys["Fit"][:, 0]
+    keys["Fit"][:, 0] -= 0.62 * x * bell(x, 0.026) * bell(surface.rest[:, 2] - 0.805, 0.063)
 
 
 def build_body(occlusion):
@@ -344,6 +410,9 @@ def build_body(occlusion):
     whole = Surface(p, quads, "Skin", skin, keys, uv, rest, colors).refine()
     carve(whole)
     smooth_panel(whole)
+    build_volume(whole)
+    finish_physiques(whole)
+    hinge_weights(whole)
     whole.normal = normals(whole.p, whole.f)
     # Prune negligible offsets on the *whole* mesh before cutting it.
     # Otherwise one side of a seam may retain a morph the other side lost.
@@ -369,4 +438,5 @@ def build_body(occlusion):
     whole.materials = materials
     result = {name: whole.region(parts == name) for name in np.unique(parts)}
     arm_shapes(result["Body"])
+    knee_shapes(result["Legs"])
     return result

@@ -64,6 +64,9 @@ func run() -> void:
 func check_guard(player: CharacterBody3D) -> void:
 	var model: Node3D = player.model
 	var skeleton: Skeleton3D = model.human.skeleton
+	var arms := [model.left_arm, model.right_arm, model.left_forearm, model.right_forearm,
+			model.left_hand, model.right_hand]
+	var rest := arms.map(func(joint: Node3D): return joint.basis)
 	Input.action_press("block")
 	await frames(4)
 	check(player.is_blocking and model.left_arm.rotation.x > 0.0 and model.left_arm.rotation.x < 1.0,
@@ -78,12 +81,13 @@ func check_guard(player: CharacterBody3D) -> void:
 	check(not player.is_blocking and model.right_forearm.rotation.x > 0.2,
 			"Release should drop protection before the arms finish lowering")
 	await frames(12)
-	for joint in [model.left_arm, model.right_arm, model.left_forearm, model.right_forearm]:
-		check(joint.rotation.is_zero_approx(), "Guard should return to idle")
+	for i in arms.size():
+		check(arms[i].basis.is_equal_approx(rest[i]), "Guard should return to idle")
 
 
 func check_punch(player: CharacterBody3D, enemy: CharacterBody3D, role: String) -> void:
 	var arm: Node3D = player.model.left_arm if role == "Mage" else player.model.right_arm
+	var rest := arm.basis
 	Input.action_press("block")
 	await frames(12)
 	await click()
@@ -104,7 +108,7 @@ func check_punch(player: CharacterBody3D, enemy: CharacterBody3D, role: String) 
 	mouse(false)
 	var expected := 90 if role == "Rogue" else 95
 	check(enemy.health == expected, "Wrong cooldown or repeated attack on hold")
-	check(is_zero_approx(arm.rotation.x) and player.attack.progress == 1.0, "Recovery failed")
+	check(arm.basis.is_equal_approx(rest) and player.attack.progress == 1.0, "Recovery failed")
 
 
 func check_misses(player: CharacterBody3D, enemy: CharacterBody3D) -> void:

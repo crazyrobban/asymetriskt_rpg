@@ -9,7 +9,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from anatomy import unit
+from anatomy import KNEE_LIFT, unit
 from body import build_body
 from face import details
 from surface import normals
@@ -37,8 +37,9 @@ bone("Head", 0, 1.53, "Torso")
 SIDES = [(-1, "Left"), (1, "Right")]
 for sign, side in SIDES:
     bone(side + "Thigh", sign * 0.105, 0.914, "Hips")
-    bone(side + "Shin", sign * 0.105, 0.485, side + "Thigh")
+    bone(side + "Shin", sign * 0.105, 0.485 + KNEE_LIFT, side + "Thigh")
     bone(side + "Foot", sign * 0.105, 0.092, side + "Shin")
+    bone(side + "Toes", sign * 0.105, 0.020, side + "Foot", 0.135)
     bone(side + "Arm", sign * 0.224, 1.416, "Torso")
     bone(side + "Forearm", sign * 0.272, 1.11, side + "Arm")
     bone(side + "Hand", sign * 0.29, 0.852, side + "Forearm", 0.04)

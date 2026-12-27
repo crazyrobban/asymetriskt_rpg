@@ -13,11 +13,12 @@ blender --background --factory-startup -noaudio --python-exit-code 1 --python to
 blender --background --factory-startup -noaudio --python-exit-code 1 --python tools/avatar/build.py
 godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script tests/appearance.gd
+godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd
 godot --headless --path . --fixed-fps 60 --script tests/inventory.gd
 godot --headless --path . --fixed-fps 60 --script tests/cloak.gd
 ```
 
-To compare your changes with the [models in motion](../../docs/screenshots/character-motion.mp4), run the following command with a graphics driver. It saves fresh 1290 × 1290 renders of Veteran, Ranger and Courtier to the ignored `build/portraits/` folder. The script uses the same scene, lighting and materials as the editor. On Linux, add `--display-driver x11` before `--script` if Wayland suspends the window.
+To compare your changes with the [models in motion](../../docs/screenshots/character-motion.mp4), run the following command with a graphics driver. It saves 1290 × 1290 portraits of Veteran, Ranger and Courtier and a 1050 × 1440 [full-body Veteran](../../docs/screenshots/veteran-body.png) to the ignored `build/portraits/` folder. The script uses the same scene, lighting and materials as the editor. On Linux, add `--display-driver x11` before `--script` if Wayland suspends the window.
 
 ```sh
 godot --path . --disable-render-loop --fixed-fps 60 --audio-driver Dummy --script tools/avatar/preview.gd
@@ -26,6 +27,7 @@ godot --path . --disable-render-loop --fixed-fps 60 --audio-driver Dummy --scrip
 ## Shape and appearance
 
 - `anatomy.py` fits the source forms to the existing combat rig in metres, with +Y forward and Z up in Blender. `body.py` sculpts the head, body and corrective shapes. `panels.py` smooths the covered chest. `surface.py` subdivides the mesh and keeps high resolution at the cuffs while reducing finger and toe geometry.
+- `muscle.py` sculpts the torso and limbs. `body.py` finishes all eight combinations of gender, fitness and body fat before cutting clothing. `human.gd` interpolates between complete shapes so the surface normals follow the build. Keep the weights in `apply()` in sync with `finish_physiques()`.
 - Define limits, palettes and stable style names in [appearance.gd](../../characters/appearance.gd). Append palette entries to preserve old saves. Add the control to [customizer.gd](../../characters/customizer.gd). A slider value of 100 applies the full shape. The three face presets store ordinary slider values. Use **Warrior → Face presets → Veteran**, set **Body fat** to **15%**, then open **Details** for the [portrait](../../docs/screenshots/character-portrait.png).
 - The female form uses the `Breast_Size` shape on the covered torso, shirt and cape. Old saves default to 40%. A male draft has no control and always applies zero weight. Changing gender during editing keeps the selected size available if you switch back.
 - `face.py`, `features.py`, `groom.py` and `hair.py` build the eyes and hair. Project roots onto the face and interpolate the local morphs so brows and lashes follow eyelid motion. Keep `Focus`, `Blink` and both hands’ `Relax` and `Clench` controls independent of saved sliders.
@@ -33,6 +35,8 @@ godot --path . --disable-render-loop --fixed-fps 60 --audio-driver Dummy --scrip
 ## Materials and clothing
 
 The first UV channel follows the source atlas. The second stores rest X + 0.5 and height. Vertex red stores occlusion and green encodes depth. Blue and alpha carry arm and strap masks, nail beds at the extremities, and scalp and beard coverage on the head. These coordinates keep scars, freckles, skin relief and seams attached to the moving mesh. Keep mipmaps enabled on the textures in `player/skin/`. The shaders use `palette.gdshaderinc` to convert swatch colors between Compatibility and linear renderers.
+
+`detail.py` bakes the small-scale muscle folds and hair masks from `body_detail.py` into `body_detail.png`. The shader samples this map using unposed coordinates, keeping the detail in place through a bend.
 
 `wardrobe.py` cuts the shirt, gloves and pants from the same boundary loops as the skin. The build checks positions, weights and morphs on both sides of each cut. Register replacement sections in [gear.gd](../../inventory/gear.gd). Preserve item names, multiplayer bit values and icon ordering.
 
@@ -43,6 +47,8 @@ The hat swaps tall styles for tucked hair. The cape has a shoulder yoke, a clasp
 ## Pose checks
 
 Rotate the preview at both ends of each slider. Check the nose and lips in profile, the brow line under each hairstyle and garment seams during crouches and overhead attacks. Run the party checks in the [root README](../../README.md) to verify saved appearances on other peers.
+
+[Walking and sneaking](../../docs/screenshots/player-movement.mp4) use `player/locomotion.gd`. One stride covers two steps. The left foot lands at phase 0 and the right at 0.5. Pass world velocity and the floor normal to `animate_motion()` for both local and remote players. The ankle rolls onto the toe bones before lift-off. `shape_knees()` drives a separate corrective shape per leg after the final stance. Check both bare feet and boots when moving a joint.
 
 Tune stance width and hip height in `player/footwork.gd`, upper-body motion in `player/one_handed_blade.gd`, hand targets in `player/weapon_mounts.gd` and attack paths in `player/weapon_arc.gd`. Check two-handed grips against the [animation comparison](../../docs/screenshots/weapon-motion.mp4). Run `tests/arsenal.gd` and `tests/weapon_contact.gd` with the headless command above.
 

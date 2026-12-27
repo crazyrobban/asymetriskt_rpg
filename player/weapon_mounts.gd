@@ -118,6 +118,9 @@ static func _knife(side: float, active: bool, progress: float, move: int, block:
 	var guard := Grip.frame(Vector3(0.173 * side, 1.38 - angle * 0.17, -0.47 - side * angle * 0.038),
 			Vector3(-0.73 * side, 0.70 * angle, -0.08))
 	ready = ready.interpolate_with(guard, block)
+	if reverse and side > 0.0:
+		# Roll the low point away from the rising knee en route to the cross.
+		ready.basis = ready.basis.rotated(Vector3.RIGHT, 0.44 * sin(PI * block))
 	if active:
 		return Arc.strike(ready, progress, move, false, Arc.Style.KNIFE, side)
 	var tucked := Grip.frame(Vector3(side * 0.53, 1.01, 0.06), Vector3(side, -0.65, -0.19))
@@ -131,9 +134,20 @@ static func travel(human, swing: float, crouch: float) -> void:
 		var step := swing * (0.55 if human.spacing > 0.0 else 1.0)
 		human.main_target.origin += Vector3(0.018, 0.032, -0.066) * step
 		human.main_target.basis = human.main_target.basis.rotated(Vector3.UP, 0.085 * step)
-		if human.weapon_id == Gear.ITEMS.Greataxe:
-			# Leave room for the lower grip when the chest leans over the knees.
-			human.main_target.origin.z -= 0.09 * crouch
+		if human.spacing > 0.0:
+			# The rib cage leans over the knees even while blocking. Keep
+			# the whole shaft in front of it throughout the transition.
+			var room := 0.14 if human.weapon_id == Gear.ITEMS.Greataxe else 0.09
+			human.main_target.origin.z -= room * crouch
 	if human.left_target != Transform3D.IDENTITY:
 		human.left_target.origin += Vector3(0.018, -0.031, 0.053) * swing
 		human.left_target.basis = human.left_target.basis.rotated(Vector3.UP, 0.065 * swing)
+		# The knees come well forward when sneaking. Keep both blades on
+		# the far side of the lead knee while entering and leaving a parry.
+		if human.off_id == Gear.ITEMS.SecondDagger:
+			human.main_target.origin.z -= 0.157 * crouch
+			human.left_target.origin.z -= 0.157 * crouch
+		elif human.off_id == Gear.ITEMS.Staff:
+			# Short characters need to raise the staff to clear the floor.
+			human.left_target.origin += Vector3(0, 0.143, -0.15) * crouch
+			human.main_target.origin.z -= 0.15 * crouch

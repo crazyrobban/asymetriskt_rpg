@@ -52,6 +52,7 @@ func check_build(role: String, gender: String, height: int) -> void:
 		model.human.wear(kit | outfit)
 		model.striking_left = false
 		check_kit(model, kit, KITS[kit])
+		check_lowering(model, kit)
 		var rig := model.human.skeleton
 		var ankle := rig.get_bone_global_pose(rig.find_bone("LeftFoot")).origin.snappedf(0.005)
 		check(not stances.has(ankle), "Duplicate ready stance for " + str(kit))
@@ -227,6 +228,34 @@ func check_travel(model: Model, length: float, label: String) -> void:
 		check(tip.y > 0.0, label + " point below ground in motion")
 		if human.weapon_id & Gear.HEAVY:
 			check_handle(model, tip, label + " moving")
+	if human.off_id in [G.SecondDagger, G.Staff] and not model.striking_left:
+		check_sneak_parry(model, length, label)
+
+
+func check_sneak_parry(model: Model, length: float, label: String) -> void:
+	var human := model.human
+	var rig := human.skeleton
+	var staff := human.off_id == G.Staff
+	for i in 152:
+		# Alternate the block independently of the gait. Catch the low
+		# point on both entry and release as each knee comes forward.
+		var dir := Vector3.LEFT if i < 76 else Vector3.FORWARD
+		model.animate_motion(1.65, 1.0 / 60.0, false, true, 1.0, i % 34 >= 17, 0, dir * 1.65)
+		var primary := human.weapon.global_transform
+		var second := human.off_weapon.global_transform
+		var low := second * (Vector3.DOWN * (0.812 if staff else 0.0))
+		var high := second * (Vector3.UP * (1.161 if staff else 0.492))
+		var tip := primary * (Vector3.UP * length)
+		var pair := Geometry3D.get_closest_points_between_segments(primary.origin, tip, low, high)
+		check(pair[0].distance_to(pair[1]) > (0.10 if staff else 0.035), label + " crouched parry overlap")
+		if staff:
+			check(low.y > 0.0, label + " staff below ground while sneaking")
+		else:
+			var hip := rig.to_global(rig.get_bone_global_pose(rig.find_bone("RightThigh")).origin)
+			var knee := rig.to_global(rig.get_bone_global_pose(rig.find_bone("RightShin")).origin)
+			var near := Geometry3D.get_closest_points_between_segments(hip, knee, primary.origin, tip)
+			check(near[0].distance_to(near[1]) > 0.10, label + " dagger crossed bent knee")
+	model.animate_motion(0.0, 0.5, false, false)
 
 
 func check_handle(model: Model, tip: Vector3, label: String) -> void:
@@ -295,6 +324,26 @@ func check_knives(model: Model, label: String) -> void:
 		var thumb := (rig.global_basis * -palm.basis.z).normalized()
 		var alignment := thumb.dot(knife.global_basis.y)
 		check(alignment < -0.95 if model.base_class == "Rogue" else alignment > 0.95, label + " grip direction")
+
+
+func check_lowering(model: Model, kit: int) -> void:
+	# The endpoints can look right while the in-between poses sink through
+	# the floor. A ready stance gathers the feet one at a time.
+	var rig := model.human.skeleton
+	for sneak in [true, false]:
+		var steps := {}
+		for tick in 20:
+			model.animate_motion(0.0, 1.0 / 60.0, false, sneak)
+			var floor_height := INF
+			for side in ["Left", "Right"]:
+				var heel := rig.global_transform * rig.get_bone_global_pose(rig.find_bone(side + "Foot"))
+				var toes := rig.global_transform * rig.get_bone_global_pose(rig.find_bone(side + "Toes"))
+				var contact := minf((heel * Vector3(0, -0.092, 0.068)).y, (toes * Vector3(0, -0.020, -0.074)).y)
+				if contact > 0.012:
+					steps[side] = true
+				floor_height = minf(floor_height, contact)
+			check(absf(floor_height) < 0.002, "Lost ground contact while toggling sneak with %d" % kit)
+		check(steps.size() == 2, "Slid into or out of a crouch with %d" % kit)
 
 
 func check_stance(model: Model, label: String) -> void:

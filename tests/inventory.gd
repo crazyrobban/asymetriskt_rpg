@@ -130,10 +130,7 @@ func check_fit() -> void:
 								item + " did not fit the selected size")
 					if Gear.COVERED.has(item):
 						check(not rig.skeleton.get_node(Gear.COVERED[item]).visible, "Skin protrusion")
-						for shape in ["Fat", "Fit", "Female"]:
-							var i := cloth.find_blend_shape_by_name(shape)
-							var value: float = float(gender == "Female") if shape == "Female" else size / 100.0
-							check(i >= 0 and cloth.get_blend_shape_value(i) == value, item + " missing " + shape)
+						check_build(cloth, size, gender == "Female")
 				actor.animate_motion(5.0, 0.3, false, false)
 				check(is_instance_valid(rig.cloak) and rig.cloak.is_visible_in_tree(),
 						"Cape fabric did not equip")
@@ -145,6 +142,26 @@ func check_fit() -> void:
 				for item in Gear.COVERED:
 					check(rig.skeleton.get_node(Gear.COVERED[item]).visible, "Missing underlying body")
 				actor.free()
+
+
+func check_build(cloth: MeshInstance3D, size: int, female: bool) -> void:
+	var keys := ["Fit", "Fat", "Female"]
+	var active := []
+	if cloth.name == &"Shoes":
+		# The leather boot uses three independent width adjustments.
+		if size == 100:
+			active.append_array(["Fit", "Fat"])
+		if female:
+			active.append("Female")
+	else:
+		keys.append_array(["Soft", "Female_Fit", "Female_Fat", "Female_Soft"])
+		if size == 100:
+			active.append("Female_Soft" if female else "Soft")
+		elif female:
+			active.append("Female")
+	for key in keys:
+		var i := cloth.find_blend_shape_by_name(key)
+		check(i >= 0 and cloth.get_blend_shape_value(i) == float(key in active), cloth.name + " missing " + key)
 
 
 func check_grip(actor: Model) -> void:
