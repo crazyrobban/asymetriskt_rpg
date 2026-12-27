@@ -9,6 +9,7 @@ const Tile := preload("res://inventory/item_tile.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const FONT := preload("res://assets/menu/cinzel.ttf")
+const PART_ICONS := preload("res://assets/inventory/armor_parts.svg")
 const CELL := Tile.CELL
 const BAG := Vector2(292, 0)
 const GOLD := Color("f1c782")
@@ -35,8 +36,8 @@ var _inspecting := ""
 # The sword marks the shared weapon slot when it is empty.
 func slot_position(item: String) -> Vector2:
 	var id: int = Gear.ITEMS[item]
-	if id & Gear.CHEST:
-		return POSITIONS.Shirt
+	if Gear.ARMOR.has(item):
+		return POSITIONS[Gear.slot(item)]
 	if id & Gear.SECONDARY or (id == Gear.ITEMS.Staff and gear.worn & Gear.ITEMS.Sword):
 		return POSITIONS.Shield
 	return POSITIONS.Sword if id & Gear.PRIMARY else POSITIONS[item]
@@ -52,7 +53,14 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 		var icon_name: String = "dagger" if item == "SecondDagger" else item.to_lower()
 		if Gear.ARMOR.has(item):
 			tile.rating = Gear.ARMOR[item].rating
-		if tile.rating and item != "Shirt":
+		if tile.rating and Gear.slot(item) != "Shirt":
+			var atlas := AtlasTexture.new()
+			atlas.atlas = PART_ICONS
+			var column := Gear.SETS.keys().find(Gear.ARMOR[item].style)
+			var row := ["Hat", "Gloves", "Pants", "Shoes"].find(Gear.slot(item))
+			atlas.region = Rect2(column * 96, row * 96, 96, 96)
+			tile.icon = atlas
+		elif tile.rating and item != "Shirt":
 			tile.icon = load("res://assets/inventory/%s.svg" % icon_name)
 		else:
 			tile.icon = load("res://assets/inventory/%s.png" % icon_name)
@@ -94,12 +102,18 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 func refresh() -> void:
 	details.hide()
 	_legs_label.text = "Locked" if gear.worn & Gear.ITEMS.Robes else Gear.SLOTS.Pants
-	var chest := gear.worn & Gear.CHEST
-	if chest:
-		var armor: Dictionary = Gear.ARMOR[Gear.ITEMS.find_key(chest)]
-		$"../Armor".text = "%s   ·   %s   ·   %d%% protection" % [armor.name, armor.tier, armor.rating]
-	else:
-		$"../Armor".text = "Unarmored   ·   0% protection"
+	var styles := {}
+	for item in Gear.ARMOR:
+		if gear.worn & Gear.ITEMS[item]:
+			var piece: Dictionary = Gear.ARMOR[item]
+			styles[piece.style] = piece.tier
+	var title := "Unarmored"
+	if styles.size() == 1:
+		var style: String = styles.keys()[0]
+		title = "%s   ·   %s" % [Gear.item_name(style), styles[style]]
+	elif styles.size() > 1:
+		title = "Mixed armor"
+	$"../Armor".text = "%s   ·   %d%% protection" % [title, Gear.armor_rating(gear.worn)]
 	var used := 0
 	for item in Gear.ITEMS:
 		var tile: Tile = get_node(item)
@@ -128,16 +142,22 @@ func _inspect(item: String) -> void:
 		child.free()
 	var cells := Gear.footprint(item)
 	_line(Gear.item_name(item), GOLD, 21)
-	_line("%s    ·    %s" % [Gear.SLOTS[item], "Equipped" if tile.equipped else "In bag"])
+	var slot: String = "Chest + legs" if item == "Robes" else Gear.SLOTS[Gear.slot(item)]
+	_line("%s    ·    %s" % [slot, "Equipped" if tile.equipped else "In bag"])
 	_separator()
 	var bit: int = Gear.ITEMS[item]
 	if Gear.ARMOR.has(item):
 		var armor: Dictionary = Gear.ARMOR[item]
 		_line("%s armor    ·    %d" % [armor.tier, armor.rating])
-		_line("Reduces incoming damage by %d%%" % armor.rating)
+		_line("Adds %d%% protection" % armor.rating)
+		if not tile.equipped and not Gear.locked(item, gear.worn):
+			var replace: int = Gear.SLOT_MASKS[armor.slot]
+			if item == "Robes":
+				replace |= Gear.SLOT_MASKS.Pants
+			_line("Total if equipped   %d%%" % Gear.armor_rating((gear.worn & ~replace) | bit))
 		if item == "Robes":
 			_line("Stores pants and locks the leg slot", GOLD)
-	elif item == "Pants" and gear.worn & Gear.ITEMS.Robes:
+	elif Gear.locked(item, gear.worn):
 		_line("Remove robes to unlock this slot", GOLD)
 	elif bit == Gear.ITEMS.Shield:
 		_line("Pair with a sword, axe or mace")
@@ -166,7 +186,7 @@ func _inspect(item: String) -> void:
 		_line("Cosmetic clothing")
 	_line("Bag size     %d × %d   (%d cells)" % [cells.x, cells.y, cells.x * cells.y])
 	_separator()
-	if item != "Pants" or not gear.worn & Gear.ITEMS.Robes:
+	if not Gear.locked(item, gear.worn):
 		_line("Click to %s" % ("unequip" if tile.equipped else "equip"), GOLD)
 	details.show()
 	details.reset_size()
@@ -213,7 +233,7 @@ func _can_drop_data(at: Vector2, data: Variant) -> bool:
 	elif at.x < BAG.x:
 		_target = Rect2(slot_position(data.item), SLOT_SIZE)
 		_valid = not data.equipped and _target.has_point(at)
-		if data.item == "Pants" and gear.worn & Gear.ITEMS.Robes:
+		if Gear.locked(data.item, gear.worn):
 			_valid = false
 	else:
 		var cell := _cell(at, data)

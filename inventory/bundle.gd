@@ -21,8 +21,8 @@ func _section(low: float, high: float, bottom: float, top: float, color: String)
 	var shape := CylinderMesh.new()
 	shape.radial_segments = 10
 	shape.height = high - low
-	shape.bottom_radius = bottom
-	shape.top_radius = top
+	shape.bottom_radius = bottom * 0.7
+	shape.top_radius = top * 0.7
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(color)
 	shape.material = material

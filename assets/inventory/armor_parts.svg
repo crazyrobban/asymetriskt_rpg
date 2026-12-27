@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="576" height="384" viewBox="0 0 576 384">
+ <defs>
+  <g id="gear" stroke-linejoin="round" stroke-width="4">
+   <path d="M22 104h51l-6 28 11 15-6 27-27 10-19-10-10-27 9-6 11 11-5-21z"/>
+   <path fill="none" d="M27 120h43m-39 13h36m-31 19 29-8m-21 7 6 22m5-25 6 21"/>
+   <path d="M20 200h56l7 75H56l-8-44-8 44H13z"/>
+   <path fill="none" d="M20 213h56M17 240l25 5m12 0 25-5m-64 14 25 6m16 0 25-6"/>
+   <path d="M34 297h46l-6 45 4 27H13v-13l24-17z"/>
+   <path fill="none" d="M34 310h44m-42 14h41m-45 19 16 15h28m-63 1h35"/>
+  </g>
+  <g id="helm" stroke-width="4" stroke-linejoin="round">
+   <path d="M12 43 20 17 48 6l28 11 8 26-9 38-18 7 1-28h14V43H24v17h14l1 28-18-7z"/>
+   <path d="M43 9h10v56H43zM14 34h68v9H14z"/>
+  </g>
+ </defs>
+ <g fill="#955434" stroke="#edba7f"><use xlink:href="#gear"/><use xlink:href="#helm"/></g>
+ <g transform="translate(96)" fill="#68747f" stroke="#ccdae1"><use xlink:href="#gear"/><use xlink:href="#helm"/></g>
+ <g transform="translate(192)" fill="#738eb0" stroke="#d7ecff"><use xlink:href="#gear"/><use xlink:href="#helm"/></g>
+ <g transform="translate(288)" fill="#9d3032" stroke="#f6bf66">
+  <use xlink:href="#gear"/><use xlink:href="#helm"/>
+  <path fill="#f6bf66" d="M3 4 48 30 93 4 67 34H29z"/>
+  <path d="M15 48 4 79h18l4-31m54 0 12 31H74l-4-31z"/>
+ </g>
+ <g transform="translate(384)" fill="#465060" stroke="#a9bacb"><use xlink:href="#gear"/><use xlink:href="#helm"/></g>
+ <g transform="translate(480)" fill="#abc6df" stroke="#ffe0a2"><use xlink:href="#gear"/><use xlink:href="#helm"/></g>
+</svg>

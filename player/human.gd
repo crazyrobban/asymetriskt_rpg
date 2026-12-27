@@ -6,6 +6,7 @@ const Footwork := preload("res://player/footwork.gd")
 const Grip := preload("res://player/grip_solver.gd")
 const Carrier := preload("res://player/weapon_carrier.gd")
 const Cloak := preload("res://player/cloak.gd")
+const ArmorPart := preload("res://player/armor_parts.gd")
 const Armor := preload("res://player/armor.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
@@ -20,6 +21,7 @@ var _blink_in := 2.2 + (get_instance_id() % 217) * 0.01
 var _blinking := false
 var _drivers: Dictionary[int, Node3D] = {}
 var armor: Armor
+var armor_parts: Dictionary[String, ArmorPart] = {}
 var equipment := 0
 var _look: Dictionary
 var _muscle_tone := 0.0
@@ -191,6 +193,9 @@ func apply(base_class: String, look: Dictionary) -> void:
 	_grip = Vector3(shift - 0.005, -0.073, -0.024)
 	if armor:
 		armor.free()
+	for part in armor_parts.values():
+		part.free()
+	armor_parts.clear()
 	_look = look
 	wear(equipment)
 
@@ -199,7 +204,8 @@ func wear(mask: int) -> void:
 	var previous := weapon_id
 	equipment = mask & Gear.ALL
 	if not Gear.valid_armor(equipment):
-		equipment &= ~Gear.CHEST
+		for bits: int in Gear.SLOT_MASKS.values():
+			equipment &= ~bits
 	if not Gear.valid_loadout(equipment):
 		equipment &= ~Gear.WEAPONS
 	if previous != weapon_id:
@@ -216,7 +222,7 @@ func wear(mask: int) -> void:
 	main_target = Transform3D.IDENTITY
 	left_target = Transform3D.IDENTITY
 	spacing = 0.0
-	var chest := equipment & Gear.CHEST
+	var chest: int = equipment & Gear.SLOT_MASKS.Shirt
 	if armor and Gear.ITEMS[armor.name] != chest:
 		armor.free()
 	if chest and chest != Gear.ITEMS.Shirt and not armor:
@@ -224,17 +230,17 @@ func wear(mask: int) -> void:
 		skeleton.add_child(armor)
 	_shirt.material_override = armor.lining if armor else null
 	for item in Gear.ITEMS:
-		if Gear.ITEMS[item] & Gear.CHEST and item != "Shirt":
-			continue
-		var worn := bool(chest) if item == "Shirt" else bool(equipment & Gear.ITEMS[item])
-		skeleton.get_node(item).visible = worn
-		if Gear.COVERED.has(item):
-			skeleton.get_node(Gear.COVERED[item]).visible = not worn
-	_complexion.set_shader_parameter("shirt", bool(chest))
-	_complexion.set_shader_parameter("pants", bool(equipment & Gear.ITEMS.Pants))
-	_complexion.set_shader_parameter("gloves", bool(equipment & Gear.ITEMS.Gloves))
-	_complexion.set_shader_parameter("boots", bool(equipment & Gear.ITEMS.Shoes))
-	var hat := bool(equipment & Gear.ITEMS.Hat)
+		if Gear.ITEMS[item] & (Gear.WEAPONS | Gear.ITEMS.Cape):
+			skeleton.get_node(item).visible = bool(equipment & Gear.ITEMS[item])
+	_shirt.visible = bool(chest)
+	_body.visible = not _shirt.visible
+	for slot in ["Hat", "Gloves", "Pants", "Shoes"]:
+		_wear_part(slot)
+	_complexion.set_shader_parameter("shirt", _shirt.visible)
+	_complexion.set_shader_parameter("pants", _pants.visible)
+	_complexion.set_shader_parameter("gloves", _gloves.visible)
+	_complexion.set_shader_parameter("boots", bool(equipment & Gear.SLOT_MASKS.Shoes))
+	var hat := bool(equipment & Gear.SLOT_MASKS.Hat)
 	var tied: bool = _look.hair in ["Ponytail", "Bun"]
 	skeleton.get_node("Tucked").visible = _look.hair != "Bald"
 	skeleton.get_node("Tied").visible = not hat and (tied or _look.hair == "Bob")
@@ -251,6 +257,25 @@ func wear(mask: int) -> void:
 		carrier.fit(_look)
 		fit_weapon()
 	pose_details(1.0, 0.0)
+
+
+func _wear_part(slot: String) -> void:
+	var bit: int = equipment & Gear.SLOT_MASKS[slot]
+	var base: MeshInstance3D = skeleton.get_node(slot)
+	var part: ArmorPart = armor_parts.get(slot)
+	if part and Gear.ITEMS[part.name] != bit:
+		part.free()
+		armor_parts.erase(slot)
+	if bit and bit != Gear.ITEMS[slot] and not part:
+		part = ArmorPart.new(Gear.ITEMS.find_key(bit), _shirt, _look)
+		skeleton.add_child(part)
+		armor_parts[slot] = part
+	if slot == "Hat":
+		base.visible = bit == Gear.ITEMS.Hat
+	else:
+		base.visible = bool(bit)
+		base.material_override = part.lining if part else null
+		skeleton.get_node(Gear.COVERED[slot]).visible = not base.visible
 
 
 func pose_details(progress: float, guard: float, curl := 0.0) -> void:

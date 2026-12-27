@@ -71,7 +71,7 @@ func take_damage(amount: int) -> void:
 	if amount > 0 and not is_blocking and not dodge.evading:
 		var rating := Gear.armor_rating(model.human.equipment)
 		var absorbed := roundi(amount * rating / 100.0)
-		health = maxi(0, health - (amount - absorbed))
+		health = maxi(0, health - maxi(1, amount - absorbed))
 		if health == 0:
 			target_lock.clear()
 

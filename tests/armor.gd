@@ -31,7 +31,7 @@ func run() -> void:
 	var panel: Node = current_scene.inventory
 	var player: CharacterBody3D = panel.player
 	var gear: Gear = panel.gear
-	check(Gear.armor_rating(gear.worn) == 15 and gear.cells.size() == Gear.ITEMS.size() - 2,
+	check(Gear.armor_rating(gear.worn) == 19 and gear.cells.size() == Gear.ITEMS.size() - 2,
 			"Legacy shirt should be leather")
 	panel.open()
 	panel._toggle("Sword")
@@ -62,7 +62,7 @@ func run() -> void:
 					"Drag target should be disabled")
 			check(panel.board._legs_label.text == "Locked", "Missing lock label")
 		else:
-			check(panel.board._legs_label.text == "Pants", "Lock survived armor swap")
+			check(panel.board._legs_label.text == "Legs", "Lock survived armor swap")
 		player.health = 100
 		player.take_damage(100)
 		check(player.health == RATINGS[item], "Incorrect protection " + item)
@@ -87,6 +87,50 @@ func run() -> void:
 	check(gear.toggle("Pants"), "Pants stayed locked after removal")
 	check(not Gear.valid_loadout(Gear.ITEMS.Shirt | Gear.ITEMS.IronPlate), "Two chest slots")
 	check(not Gear.valid_loadout(Gear.ITEMS.Robes | Gear.ITEMS.Pants), "Invalid robe save")
+	check_sets(panel)
 	if not failed:
-		print("PASS: seven armor ratings, combat feedback, previews, swaps, robe lock, drops and reload")
+		print("PASS: six full armor sets, mixed gear, previews, robe lock, damage, swaps, drops and saves")
 	quit(1 if failed else 0)
+
+
+func check_sets(panel: Node) -> void:
+	var gear: Gear = panel.gear
+	var player: CharacterBody3D = panel.player
+	var totals := {"Shirt": 25, "IronChain": 35, "IronScale": 45, "Oriental": 55, "IronPlate": 65, "SteelPlate": 75}
+	for style in totals:
+		var expected: int = Gear.ITEMS.Sword | Gear.ITEMS.Shield
+		for item in Gear.SETS[style]:
+			if not gear.worn & Gear.ITEMS[item]:
+				panel._toggle(item)
+			expected |= Gear.ITEMS[item]
+			var key := Gear.slot(item)
+			check(panel.board.get_node(item).position == panel.board.POSITIONS[key], "Slot for " + item)
+			for actor in [player.model, panel.preview.model]:
+				var node: MeshInstance3D = actor.human.skeleton.get_node(item)
+				check(node.visible and node.get_skin_reference() != null, "Missing " + item)
+		check(gear.worn == expected and Gear.armor_rating(expected) == totals[style], "Wrong total " + style)
+		check(gear.cells.size() + 7 == Gear.ITEMS.size(), "Lost piece in " + style)
+		var loaded := Gear.new(Slots.active)
+		check(loaded.worn == expected and loaded.cells == gear.cells, "Set did not persist " + style)
+		player.health = 100
+		player.take_damage(100)
+		check(player.health == totals[style], "Set failed to protect " + style)
+		panel._toggle("Robes")
+		check(gear.cells.has(Gear.SETS[style][3]) and not gear.worn & Gear.SLOT_MASKS.Pants, "Leg slot occupied")
+		for other in Gear.SETS:
+			var pants: String = Gear.SETS[other][3]
+			check(not gear.toggle(pants), "Robes allowed " + pants)
+		check(gear.worn == ((expected & ~Gear.SLOT_MASKS.Pants & ~Gear.SLOT_MASKS.Shirt) | Gear.ITEMS.Robes),
+				"Robes removed unrelated gear")
+	panel._toggle("IronScale")
+	panel._toggle("ChainPants")
+	panel._toggle("OrientalGloves")
+	check(Gear.armor_rating(gear.worn) == 50, "Mixed set did not add ratings")
+	panel._toggle("Hat")
+	check(Gear.armor_rating(gear.worn) == 43 and not player.model.human.armor_parts.has("Hat"),
+			"Cosmetic hat kept helmet protection")
+	panel.board.get_node("SteelBoots").drop_requested.emit()
+	check(gear.ground.has("SteelBoots") and Gear.armor_rating(gear.worn) == 36, "Boot drop")
+	check(gear.pickup("SteelBoots", player.position), "Boot pickup")
+	check(not Gear.valid_loadout(Gear.ITEMS.IronPants | Gear.ITEMS.ChainPants), "Two pairs of pants")
+	check(not Gear.valid_loadout(Gear.ITEMS.Hat | Gear.ITEMS.SteelHelm), "Hat and helmet")

@@ -66,7 +66,7 @@ func run() -> void:
 	var hat: Control = board.get_node("Hat")
 	var sword: Control = board.get_node("Sword")
 	for item in Gear.ITEMS:
-		var expected := Vector2i(2, 2) if item in ["Hat", "Gloves", "Shoes"] else Vector2i(2, 3)
+		var expected := Vector2i(2, 2) if Gear.slot(item) in ["Hat", "Gloves", "Shoes"] else Vector2i(2, 3)
 		check(Gear.footprint(item) == expected and gear.fits(item, gear.cells[item]), "Bad fit " + item)
 		var tile: Control = board.get_node(item)
 		check(tile.icon != null and tile.size == Vector2(expected) * board.CELL, "Missing tile " + item)

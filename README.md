@@ -214,26 +214,30 @@ Godot stores each slot locally under `user://characters/`. Older saves keep your
 
 ### Equip weapons and clothing
 
-Press **I** to open the inventory. Equipment slots sit to the left of a 12 × 12 backpack. Drag the character preview on the right to rotate it.
-The starter kit includes seven armor choices, a hat, cape, gloves, pants, shoes, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and shield. Leave space for both items when switching from a pair to a two-handed weapon.
+Press **I** to open the inventory. Equipment slots sit to the left of a 16 × 16 backpack. Drag the character preview on the right to rotate it.
+The starter kit includes six complete armor sets, robes, a hat, a cape, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and shield. Leave space for both items when switching from a pair to a two-handed weapon.
 
-- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Each weapon shows base damage and the current class’s cooldown. Chest armor reduces damage. The hat, cape, gloves, pants and shoes are cosmetic.
-- Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. The hat, gloves and shoes take 2 × 2 cells. Chest armor, pants, cape, shield and weapons take 2 × 3 cells.
+- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Each weapon shows base damage and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The brown hat and cape are cosmetic.
+- Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. Headgear, handwear and footwear take 2 × 2 cells. Chest armor, pants, cape, shield and weapons take 2 × 3 cells.
 - Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a labeled pouch. The inventory shows each drop’s direction and distance. Close with **I** or **Esc**, walk within two metres and press **E** to collect it.
 
 Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves automatically pack the items in your bag. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
 
 #### Placeholder armor tiers
 
-Choose one [chest piece](docs/screenshots/armor-tiers.jpg) in the inventory. Its rating is the percentage of incoming damage absorbed, rounded to the nearest whole HP per hit. For example, steel plate absorbs 4 HP of a 10 HP hit. Weight classes do not change movement speed.
+On a new character, the first six backpack columns of items each hold [a matching set](docs/screenshots/armor-tiers.jpg). Click each piece to equip it or mix pieces from different sets. The inventory header shows the combined protection. Each point absorbs 1% of incoming damage. The game rounds the amount absorbed to the nearest HP and leaves at least 1 HP of damage on an unblocked hit. Weight classes do not change movement speed.
 
-| Tier | Armor and protection |
-| --- | --- |
-| Light | Robes 10%, leather 15% |
-| Medium | Iron chain mail 20%, iron scale mail 25% |
-| Heavy | Oriental (samurai) 30%, iron plate 35%, steel plate 40% |
+| Tier | Set | Helmet | Chest | Gloves or gauntlets | Pants | Boots | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Light | Robes | — | 10 | — | Locked | — | 10% |
+| Light | Leather | 2 | 15 | 2 | 4 | 2 | 25% |
+| Medium | Iron chain mail | 3 | 20 | 3 | 6 | 3 | 35% |
+| Medium | Iron scale mail | 4 | 25 | 4 | 8 | 4 | 45% |
+| Heavy | Oriental (samurai) | 5 | 30 | 5 | 10 | 5 | 55% |
+| Heavy | Iron plate | 6 | 35 | 6 | 12 | 6 | 65% |
+| Heavy | Steel plate | 7 | 40 | 7 | 14 | 7 | 75% |
 
-Leather reuses the brown shirt from existing saves. [Robes](docs/screenshots/armor-inventory.png) return equipped pants to the backpack and lock the leg slot until you remove or replace the robes. If the pants cannot fit, the swap leaves the current outfit intact.
+Leather reuses the brown shirt, gloves, pants and shoes from existing saves. A leather helmet replaces the hat when equipped. [Robes](docs/screenshots/armor-inventory.png) return any equipped pants to the backpack and lock the leg slot until you remove or replace the robes. If the pants cannot fit, the swap leaves the current outfit intact. You can still wear a helmet, gloves or gauntlets, and boots from any set with robes.
 
 #### Cloak
 
@@ -308,7 +312,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder attachment, leg and weapon clearance, swing and settling across classes and body sizes |
 | `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |
-| `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | All seven ratings, chest swaps, fitted previews, leg lock, damage, drops and saves |
+| `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Six full sets, mixed gear, previews, robe lock, damage, drops and saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, stats, grid placement, drag and drop, invalid moves and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |

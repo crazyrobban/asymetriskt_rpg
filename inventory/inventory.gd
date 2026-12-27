@@ -68,7 +68,7 @@ func _refresh() -> void:
 
 func _toggle(item: String) -> void:
 	var main := Gear.main_hand(gear.worn)
-	if item == "Pants" and gear.worn & Gear.ITEMS.Robes:
+	if Gear.locked(item, gear.worn):
 		$Screen/Hint.text = "Remove the robes to equip pants."
 	elif item == "Shield" and not main & Gear.SHIELD_PARTNERS:
 		$Screen/Hint.text = "Equip a sword, axe or mace before adding a shield."

@@ -83,7 +83,7 @@ text = "Inventory"
 [node name="Armor" type="Label" parent="Screen"]
 offset_left = 360.0
 offset_top = 30.0
-offset_right = 768.0
+offset_right = 784.0
 offset_bottom = 62.0
 theme_override_colors/font_color = Color(0.95, 0.79, 0.52, 1)
 theme_override_font_sizes/font_size = 18
@@ -92,7 +92,7 @@ horizontal_alignment = 2
 [node name="Rule" type="ColorRect" parent="Screen"]
 offset_left = 44.0
 offset_top = 82.0
-offset_right = 768.0
+offset_right = 784.0
 offset_bottom = 83.0
 color = Color(0.76, 0.57, 0.32, 0.65)
 
@@ -115,7 +115,7 @@ text = "Backpack"
 [node name="Count" type="Label" parent="Screen"]
 offset_left = 510.0
 offset_top = 99.0
-offset_right = 767.0
+offset_right = 784.0
 offset_bottom = 123.0
 modulate = Color(0.81, 0.87, 0.93, 1)
 horizontal_alignment = 2
@@ -123,7 +123,7 @@ vertical_alignment = 1
 
 [node name="Ground" type="Label" parent="Screen"]
 offset_left = 338.0
-offset_top = 575.0
+offset_top = 588.0
 offset_right = 766.0
 offset_bottom = 630.0
 theme_override_font_sizes/font_size = 16
@@ -150,6 +150,6 @@ text = "Close   [I / Esc]"
 [node name="Board" type="Control" parent="Screen"]
 offset_left = 44.0
 offset_top = 135.0
-offset_right = 768.0
+offset_right = 784.0
 offset_bottom = 618.0
 script = ExtResource("4")
