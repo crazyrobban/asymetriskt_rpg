@@ -137,6 +137,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-94 | Sanctuary protection, services and checkpoints | Unclaimed | Open | 14, 17, 93 | Stop enemy pursuit at safe boundaries. Trade with vendors, repair equipment, rest and respawn at a discovered checkpoint. Verify services are present across seeds and cannot be used from hostile territory. |
 | RPG-95 | World map interface | Unclaimed | Open | 89 | Show fixed names, connections, discovery, safety, player location and known destinations. Walk forward and back across boundaries and verify the marker and discoveries update without exposing undiscovered encounters. |
 | RPG-96 | Multiplayer world and session state | Unclaimed | Open | 09, 11, 91, 93, 94, 95 | Share the host seed, zone identities, discoveries, enemies, loot and quest state. On two computers, verify independent cameras and movement, simultaneous travel in different zones, backtracking and late joining without duplicated rewards. |
+| RPG-99 | North Road scenery, passes and Highhaven | Robert | In progress | 89 | Vary scenery and road approaches by seed while preserving the map. Give crossings a clear identity in both directions and Highhaven a recognizable gateway and market. Check walkable routes, scenery clearance and reproducible layouts across seeds. |
 
 ## 6. Assets
 
