@@ -263,6 +263,23 @@ func check_body_study(lab) -> void:
 	check(lab.target.health == 100 and lab.contact_tick == -1 and not human.weapon.visible,
 			"Armed preview leaked into body study")
 	lab.playing = true
+	# The last few frames used to turn sideways after the initial chop.
+	var shoulder := bone_position(rig, "RightArm")
+	var last_drop := INF
+	while lab.tick < 74:
+		await physics_frame
+		var hands := (bone_position(rig, "LeftHand") + bone_position(rig, "RightHand")) * 0.5
+		var descent := previous - hands
+		var angle := rad_to_deg(atan2(descent.x, descent.y))
+		check(descent.y > 0 and descent.y < last_drop and angle > 14 and angle < 33,
+				"Follow-through lost its diagonal or slowdown at frame %d" % lab.tick)
+		var current := bone_position(rig, "RightArm")
+		check(current.y < shoulder.y and current.z < shoulder.z, "Shoulder stopped driving down and forward")
+		check(bone_position(rig, "LeftFoot").distance_to(plant) < 0.003, "Lead foot slipped at finish")
+		shoulder = current
+		previous = hands
+		last_drop = descent.y
+	check(previous.y < 0.50, "Body study should finish low beside the lead leg")
 	while lab.playing:
 		await physics_frame
 	check(lab.tick == 108 and guard.distance_to(bone_position(rig, "RightHand")) < 0.015,
