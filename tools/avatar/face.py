@@ -1,6 +1,8 @@
 """Eye inserts and hair attached to the face in the same rig space as body.py."""
 
 import numpy as np
+import braids
+import waves
 from anatomy import bell, ramp
 from body import DEFAULTS
 from features import beard, beard_line, brows, eyelashes, goatee, moustache
@@ -25,13 +27,13 @@ def eyes():
         uv = p[:, [0, 2]] / 0.012 + 0.5
         p += (0.0311 * side, 0.0914, 1.6851)
         keys = {
-            "Female": np.tile((-0.00146 * side, -0.01542, 0.0042), (len(p), 1)),
+            "Female": np.tile((-0.00019 * side, -0.01178, 0.00224), (len(p), 1)),
             # Tuck the corneal bulge beneath the lid near full closure.
             "Blink": np.tile((0.0, -0.0038, 0.0), (len(p), 1)),
             "Eye_Spacing": np.tile((0.00702 * side, 0, 0), (len(p), 1)),
             "Eye_Size": sphere * (0.00215, 0.00024, 0.0010),
         }
-        keys["Female"][:, 0] -= 0.00094 * sphere[:, 0]
+        keys["Female"][:, 0] += 0.00039 * sphere[:, 0]
         for name, delta in keys.items():
             p -= delta * DEFAULTS.get(name, 0)
         parts.append(rigid(p, f, "Iris", uv=uv[f], keys=keys))
@@ -59,6 +61,8 @@ def details(face):
         "Goatee": goatee(head, seed(157)),
     }
     parts.update(styles(head, seed(621)))
+    parts.update(braids.styles(head))
+    parts.update(waves.styles())
     parts["ShortBeard"] = beard(head, seed(837), False)
     parts["FullBeard"] = beard(head, seed(238), True)
     return parts

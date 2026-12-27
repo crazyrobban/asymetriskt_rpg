@@ -11,6 +11,7 @@ var _surface := SurfaceTool.new()
 var _bind := {}
 var _waist: Vector3
 var _chest: Vector3
+var _seat := 0.0
 var _bulk: float
 var lining := StandardMaterial3D.new()
 
@@ -27,6 +28,9 @@ func _init(item: String, shirt: MeshInstance3D, look: Dictionary) -> void:
 	# Half-width, front depth and back depth. Allow room for the combined morphs.
 	_waist = Vector3(0.18, 0.16, 0.114) + _bulk * Vector3(0.06, 0.072, 0.038)
 	_waist += female * Vector3(-0.012, -0.02, 0.026)
+	# Leave ease across the back of the fitted trousers as the hips
+	# flex. Keep the existing belt size and avoid widening the hem.
+	_seat = female * (0.023 + 0.031 * _bulk + 0.009 * fit)
 	_chest = Vector3(0.206, 0.178, 0.138) + fit * Vector3(0.02, 0.035, 0.02)
 	_chest += Vector3(0.015, 0.025, 0.01) * _bulk
 	_chest.y += female * (look.breast_size * 0.00042 - 0.012)
@@ -57,6 +61,11 @@ func _init(item: String, shirt: MeshInstance3D, look: Dictionary) -> void:
 	_surface.clear()
 
 
+func hair_clearance() -> Vector2:
+	# Front and back distances to the outside of the breastplate.
+	return Vector2(_chest.y, _chest.z) * 1.08
+
+
 func _robe() -> void:
 	_band(1.09, 1.34, _waist, _chest, CLOTH)
 	_band(1.34, 1.40, _chest, _chest * 0.94, CLOTH)
@@ -65,7 +74,14 @@ func _robe() -> void:
 	_band(1.04, 1.092, _waist * 1.04, _waist * 1.04, GOLD)
 	var hip := _waist + Vector3(0.05, 0.025, 0.047)
 	var hem := hip + Vector3(0.078, 0.07, 0.098)
-	_band(0.84, 1.04, hip, _waist, CLOTH)
+	hip.z += _seat
+	if _seat > 0.0:
+		var belt := hip.lerp(_waist, 0.40)
+		belt.z += 0.028
+		_band(0.92, 1.04, belt, _waist, CLOTH)
+		_band(0.84, 0.92, hip, belt, CLOTH)
+	else:
+		_band(0.84, 1.04, hip, _waist, CLOTH)
 	_band(0.53, 0.84, hip.lerp(hem, 0.52), hip, CLOTH)
 	_band(0.29, 0.53, hem, hip.lerp(hem, 0.52), CLOTH)
 	_band(0.265, 0.29, hem, hem, GOLD)
@@ -94,7 +110,17 @@ func _mail(scales: bool) -> void:
 			_shoulder(side, 1.46, 1.51, 0.088, 0.0, iron)
 	_band(0.99, 1.04, _waist * 1.06, _waist * 1.06, BELT)
 	var rim := _waist + Vector3(0.063, 0.048, 0.072)
-	_band(0.77, 0.99, rim, _waist, iron)
+	if _seat > 0.0:
+		# A ring above the thigh hinge follows the hip during a crouch.
+		var hip := rim.lerp(_waist, 0.43)
+		hip.z += _seat + 0.015
+		hip.y += 0.018
+		rim.z += 0.3 * _seat
+		rim.y += 0.021
+		_band(0.895, 0.99, hip, _waist * 1.055, iron)
+		_band(0.77, 0.895, rim, hip, iron)
+	else:
+		_band(0.77, 0.99, rim, _waist, iron)
 	_band(0.745, 0.77, rim, rim, iron.darkened(0.4))
 
 
@@ -125,7 +151,7 @@ func _plate(steel: bool) -> void:
 		var low := _waist.lerp(_chest, i * 0.2)
 		_band(1.01 + i * 0.05, 1.06 + i * 0.05, low * 1.09, low * 1.02, metal.darkened(0.15))
 	_band(0.975, 1.01, _waist * 1.11, _waist * 1.11, trim)
-	_band(0.86, 0.975, _waist + Vector3(0.061, 0.03, 0.065), _waist * 1.08, metal)
+	_band(0.86, 0.975, _waist + Vector3(0.061, 0.03, 0.065 + _seat), _waist * 1.08, metal)
 	for side in [-1, 1]:
 		_shoulder(side, 1.345, 1.37, 0.127, 0.125, trim)
 		_shoulder(side, 1.37, 1.475, 0.125, 0.105, metal)
@@ -154,6 +180,9 @@ func _band(low: float, high: float, bottom: Vector3, top: Vector3, color: Color,
 			# Round the chest corners out to clear the fitted shirt at the armpits.
 			if not shoulder and y > 1.10:
 				z = signf(z) * pow(absf(z), 0.60)
+			elif _seat > 0.0 and y < 0.99:
+				# The tops of both thigh guards sit outboard of centre.
+				z = signf(z) * pow(absf(z), 0.70)
 			var p := Vector3(shoulder + x * size.x, y, z * (size.y if z < 0 else size.z))
 			_skin_vertex(p, shoulder)
 			_surface.add_vertex(p)

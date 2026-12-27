@@ -6,6 +6,7 @@ const Footwork := preload("res://player/footwork.gd")
 const Grip := preload("res://player/grip_solver.gd")
 const Carrier := preload("res://player/weapon_carrier.gd")
 const Cloak := preload("res://player/cloak.gd")
+const HairMotion := preload("res://player/hair_motion.gd")
 const ArmorPart := preload("res://player/armor_parts.gd")
 const Armor := preload("res://player/armor.gd")
 const Gear := preload("res://inventory/gear.gd")
@@ -16,6 +17,7 @@ var _complexion := ShaderMaterial.new()
 var _eyes := ShaderMaterial.new()
 var _hair := ShaderMaterial.new()
 var _brows := ShaderMaterial.new()
+var _beard := ShaderMaterial.new()
 var _expressions: Dictionary[MeshInstance3D, int] = {}
 var _blink_in := 2.2 + (get_instance_id() % 217) * 0.01
 var _blinking := false
@@ -63,6 +65,7 @@ var _grip: Vector3
 var _feet: Array[int] = []
 
 @onready var skeleton: Skeleton3D = $Rig/Skeleton3D
+@onready var hair_motion := HairMotion.new(skeleton)
 @onready var _hand := skeleton.find_bone("RightHand")
 @onready var _left := skeleton.find_bone("LeftHand")
 @onready var _hands: MeshInstance3D = $Rig/Skeleton3D/Hands
@@ -89,8 +92,10 @@ func _ready() -> void:
 	_roots.roughness = 0.87
 	_eyes.shader = preload("res://player/skin/eye.gdshader")
 	_hair.shader = preload("res://player/skin/hair.gdshader")
+	_hair.set_shader_parameter("layered", true)
+	_beard.shader = _hair.shader
 	_brows.shader = _hair.shader
-	for material in [_hair, _brows]:
+	for material in [_hair, _brows, _beard]:
 		material.set_shader_parameter("fibers", preload("res://player/skin/fibers.png"))
 	_brows.set_shader_parameter("brow", true)
 	for item in weapons:
@@ -104,7 +109,7 @@ func _ready() -> void:
 			continue
 		# The head and scalp supply a stable silhouette for the fine hair
 		# cards. Keep shadows from longer hair, beards, fringe and hats.
-		if part.name in [&"Eyes", &"Lashes", &"Brows", &"Tied", &"Crop", &"Sweep"]:
+		if part.name in [&"Eyes", &"Lashes", &"Brows", &"Tied", &"Crop", &"Sweep", &"Parted"]:
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var focus := part.find_blend_shape_by_name("Focus")
 		if focus >= 0:
@@ -115,7 +120,8 @@ func _ready() -> void:
 				"Skin", "Bra", "Cloth", "Linen":
 					part.set_surface_override_material(surface, _complexion)
 				"Hair":
-					part.set_surface_override_material(surface, _hair)
+					var beard: bool = part.name in Appearance.OPTIONS.beard
+					part.set_surface_override_material(surface, _beard if beard else _hair)
 				"Brows":
 					part.set_surface_override_material(surface, _brows)
 				"Roots":
@@ -148,12 +154,18 @@ func apply(base_class: String, look: Dictionary) -> void:
 	_complexion.set_shader_parameter("female", female)
 	_complexion.set_shader_parameter("lip_tint", look.lip_tint / 100.0)
 	_eyes.set_shader_parameter("iris", Color(Appearance.PALETTES.eyes[look.eyes]))
+	_eyes.set_shader_parameter("female", female)
 	var hair := Color(Appearance.PALETTES.hair_color[look.hair_color])
 	_hair.set_shader_parameter("tint", hair)
+	_beard.set_shader_parameter("tint", hair)
 	_complexion.set_shader_parameter("hair", hair)
 	_complexion.set_shader_parameter("has_hair", look.hair != "Bald")
 	_complexion.set_shader_parameter("beard", Appearance.OPTIONS.beard.find(look.beard))
-	_brows.set_shader_parameter("tint", hair.darkened(0.19))
+	var brow := hair.darkened(0.19)
+	if female:
+		# Keep a defined arch even with silver or pale-blond hair.
+		brow = brow.lerp(Color("422b24"), 0.37 * hair.v)
+	_brows.set_shader_parameter("tint", brow)
 	_roots.albedo_color = hair.darkened(0.56)
 	var fit: float = look.fit / 100.0
 	var fat: float = look.fat / 100.0
@@ -173,6 +185,8 @@ func apply(base_class: String, look: Dictionary) -> void:
 		"breast_size": float(female) * look.breast_size / 100.0,
 		"soft": fit * fat,
 	}
+	if female:
+		weights["contour_" + look.face_shape.to_lower()] = 1.0
 	for part in skeleton.get_children():
 		if not part is MeshInstance3D:
 			continue
@@ -242,13 +256,25 @@ func wear(mask: int) -> void:
 	_complexion.set_shader_parameter("gloves", _gloves.visible)
 	_complexion.set_shader_parameter("boots", bool(equipment & Gear.SLOT_MASKS.Shoes))
 	var hat := bool(equipment & Gear.SLOT_MASKS.Hat)
+	var collar_height := 1.0 if _cape.visible else (0.68 if armor else 0.0)
 	var tied: bool = _look.hair in ["Ponytail", "Bun"]
+	var plait: bool = _look.hair in ["LongBraid", "TwinBraids", "CrownBraid"]
 	skeleton.get_node("Tucked").visible = _look.hair != "Bald"
 	skeleton.get_node("Tied").visible = not hat and (tied or _look.hair == "Bob")
 	skeleton.get_node("Fringe").visible = not hat and tied
+	if tied:
+		var fringe := skeleton.get_node("Fringe") as MeshInstance3D
+		fringe.set_blend_shape_value(fringe.find_blend_shape_by_name("Collar"), collar_height)
 	skeleton.get_node("Crop").visible = not hat and _look.hair in ["Crop", "Sweep"]
+	skeleton.get_node("Parted").visible = not hat and (plait or _look.hair in ["LooseWaves", "Ringlets"])
+	skeleton.get_node("Forelocks").visible = not hat and plait
 	if _look.hair != "Bald":
-		skeleton.get_node(_look.hair).visible = not hat
+		var style := skeleton.get_node(_look.hair) as MeshInstance3D
+		style.visible = not hat
+		var collar := style.find_blend_shape_by_name("Collar")
+		if collar >= 0:
+			style.set_blend_shape_value(collar, collar_height)
+	hair_motion.configure(_look, hat, _cape.visible, armor.hair_clearance() if armor else Vector2.ZERO)
 	if _cape.visible and not cloak:
 		cloak = Cloak.new(skeleton, _look)
 		_cape.add_child(cloak)

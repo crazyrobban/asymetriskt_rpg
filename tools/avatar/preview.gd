@@ -12,6 +12,11 @@ const SHOTS := {
 	"Veteran": ["Warrior", {"fat": 15}, 0.59, 1.641, 1.129],
 	"Ranger": ["Rogue", {"gender": "Female", "skin": 1}, -0.65, 1.661, 1.158],
 	"Courtier": ["Mage", {"skin": 3}, 0.24, 1.683, 1.25],
+	"Scout": ["Rogue", {"gender": "Female", "skin": 1}, 0.0, 1.649, 1.18],
+	"Warden": ["Warrior", {"gender": "Female", "skin": 2}, 0.59, 1.645, 1.24],
+	"Herbalist": ["Rogue", {"gender": "Female", "skin": 4}, -0.42, 1.638, 1.26],
+	"Seer": ["Mage", {"gender": "Female", "skin": 3}, 0.53, 1.637, 1.24],
+	"Skald": ["Warrior", {"gender": "Female", "skin": 1}, -0.57, 1.646, 1.26],
 }
 
 
@@ -37,8 +42,8 @@ func render() -> void:
 	for title in SHOTS:
 		var shot: Array = SHOTS[title]
 		var actor := portrait.display(title, shot[0], FACES[title].merged(shot[1], true))
-		if title == "Veteran":
-			if not await save_shot(stage, background(BODY_SIZE * 2), "veteran-body"):
+		if title in ["Veteran", "Scout"]:
+			if not await save_shot(stage, background(BODY_SIZE * 2), title.to_lower() + "-body"):
 				quit(1)
 				return
 		actor.rotation.y = shot[2]

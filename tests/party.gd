@@ -10,7 +10,7 @@ const CLASSES := {"Robert": "Mage", "Paul": "Rogue", "Astrid": "Warrior", "Björ
 const LOOKS := {
 	"Robert": {"hair": "Bald", "beard": "Goatee", "nose_width": 9, "scar": "NoseBridge"},
 	"Paul": {"height": 203, "fat": 87, "freckles": 76, "brow_angle": 81, "eye_spacing": 12},
-	"Astrid": {"gender": "Female", "hair": "Ponytail", "skin": 4, "breast_size": 76},
+	"Astrid": {"gender": "Female", "face_shape": "Heart", "hair": "LooseWaves", "skin": 4, "breast_size": 76},
 	"Björn": {"hair": "Bob", "eyes": 0, "jaw": 98},
 }
 
@@ -19,6 +19,31 @@ var lobby: Node
 var session: Session
 var children: Array[int] = []
 var count := 4
+var samples := PoseSamples.new()
+
+
+# Test-only acknowledgements. Each client must see the current outfit or
+# stance before any of the test drivers can replace it with the next one.
+class PoseSamples extends Node:
+	var seen := {}
+
+	@rpc("any_peer", "call_remote", "reliable")
+	func observed(label: String) -> void:
+		if not seen.has(label):
+			seen[label] = {}
+		seen[label][multiplayer.get_remote_sender_id()] = true
+
+
+func sync_pose(label: String) -> bool:
+	samples.observed.rpc(label)
+	var deadline := create_timer(3.0)
+	while samples.seen.get(label, {}).size() < count - 1:
+		if deadline.time_left <= 0.0:
+			fail("Not all peers observed " + label)
+			return false
+		await process_frame
+	await physics_frame
+	return true
 
 
 func _initialize() -> void:
@@ -51,6 +76,8 @@ func run() -> void:
 	await scene_changed
 	lobby = current_scene
 	session = lobby.session
+	samples.name = "PoseSamples"
+	lobby.add_child(samples)
 	if args.size():
 		count = args[0].to_int()
 	if args.size() == 3:
@@ -187,6 +214,16 @@ func check_world() -> void:
 		if size < 0 or not is_equal_approx(body.get_blend_shape_value(size), weight):
 			fail("Incorrect body shape for %s" % character.name)
 			return
+		if expected.gender == "Female":
+			var face := actor.model.human.skeleton.get_node("Face") as MeshInstance3D
+			for shape in ["Heart", "Round", "Angular"]:
+				var contour := face.find_blend_shape_by_name("Contour_" + shape)
+				if contour < 0 or face.get_blend_shape_value(contour) != float(shape == expected.face_shape):
+					fail("Incorrect face for %s" % character.name)
+					return
+			if not actor.model.human.skeleton.get_node(expected.hair).visible:
+				fail("Incorrect hair for %s" % character.name)
+				return
 		if not actor.position.is_equal_approx(lobby.SPAWNS[i]) \
 				or not lobby.get_node("%Slots").get_child(i).text.contains(character.name):
 			fail("Spawn or roster mismatch")
@@ -214,8 +251,8 @@ func check_world() -> void:
 		if (item == "Cape") != is_instance_valid(actor.model.human.cloak):
 			fail("Cloth simulation missing or assigned to the wrong player")
 			return
-	# Leave the outfit on until slower peers have also sampled the pose.
-	await create_timer(0.35).timeout
+	if not await sync_pose("first outfit"):
+		return
 	inventory.board.get_node(own).drop_requested.emit()
 	inventory.close()
 	await create_timer(0.45).timeout
@@ -224,8 +261,10 @@ func check_world() -> void:
 		return
 	for companion in lobby.companions.values():
 		if companion.model.human.equipment != 0 or is_instance_valid(companion.model.human.cloak):
-			fail("Dropped item is still worn by a companion")
+			fail("Expected an empty outfit on %s, got mask %d" % [Slots.active.name, companion.model.human.equipment])
 			return
+	if not await sync_pose("dropped outfit"):
+		return
 	# Exercise the high equipment bits on the wire, including a full-length robe.
 	var armor := ["Robes", "SteelPlate", "Oriental", "IronScale"]
 	var local_style: String = armor[ids.find(local_id)]
@@ -248,7 +287,12 @@ func check_world() -> void:
 				or human.armor.get_skin_reference() == null:
 			fail("Wrong armor on peer %s" % ids[i])
 			return
-	await create_timer(0.35).timeout
+		var style: String = actor.model.appearance.hair
+		if style != "Bald" and mask & inventory.Gear.SLOT_MASKS.Hat and human.skeleton.get_node(style).visible:
+			fail("Hair protruded through a replicated helmet on peer %s" % ids[i])
+			return
+	if not await sync_pose("armor"):
+		return
 	for piece in local_pieces:
 		inventory._toggle(piece)
 	await create_timer(0.45).timeout
@@ -257,6 +301,12 @@ func check_world() -> void:
 				or not companion.model.human.armor_parts.is_empty():
 			fail("Unequipped armor remained on a companion")
 			return
+		var style: String = companion.model.appearance.hair
+		if style != "Bald" and not companion.model.human.skeleton.get_node(style).visible:
+			fail("Missing %s after helmet removal" % style)
+			return
+	if not await sync_pose("helmet removal"):
+		return
 	# A single guest punches. Check that the host and the other guests see it.
 	var attacker: int = ids[1]
 	if local_id == attacker:
@@ -442,6 +492,8 @@ func check_world() -> void:
 			if actor.sneaking != enabled or (actor.model.position.y < -0.2) != enabled:
 				fail("Sneak pose mismatch for %s" % session.players[id].name)
 				return
+		if not await sync_pose("crouching" if enabled else "standing"):
+			return
 	# The attacking guest moved away from spawn during the sword tests.
 	var walk_start := swordsman.position
 	var heard := {}

@@ -90,7 +90,7 @@ void fragment() {
 	float relief = grain.r*.277 + .179*mottling.r;
 	float face = smoothstep(1.55,1.63,h);
 	pigment *= vec3(.965,.99,1.055);
-	pigment *= 1.0+(.065*grain.g+.124*grain.r+.06*mottling.g)*(1.0+.36*face);
+	pigment *= 1.0+(.065*grain.g+.124*grain.r+.06*mottling.g)*(1.0+.36*face)*(female ? .71 : 1.);
 	pigment *= vec3(1.0,1.0+.033*mottling.g,1.0+.051*mottling.g);
 	float pale = smoothstep(.63,.84,base_skin.g);
 	pigment *= mix(vec3(1.),vec3(1.034,.962,.929),pale);
@@ -112,7 +112,7 @@ void fragment() {
 		float lip = patch(side, vec2(0,-81),vec2(23.0,8.0));
 		float warm = flush*(cheek+.53*bridge);
 		float brow = patch(side,vec2(31.,4.),vec2(27.,7.));
-		pigment *= 1.0 - front*(.088*socket+.138*brow);
+		pigment *= 1.0 - front*(.088*socket+.138*brow)*(female ? .58 : 1.);
 		pigment *= mix(vec3(1.0),vec3(1.04, .82, .741),warm*front);
 		pigment *= mix(vec3(1.0),vec3(.89,.46,.54),lip*lip_tint*front);
 		// Use surface UVs so the size of each freckle follows the bridge of the nose.
@@ -150,8 +150,17 @@ void fragment() {
 		float nostril = patch(side,vec2(8.75,-47.9),vec2(5.15,3.57));
 		nostril *= smoothstep(111.,118.,depth)*(1.-smoothstep(126.,134.,depth));
 		nostril = smoothstep(.052,.51,nostril);
-		pigment *= 1.-(female ? .55 : .792)*nostril;
-		cavity += 1.38*nostril+.61*patch(side,vec2(7.9,-50.),vec2(7.,4.3))*front;
+		if (female) {
+			nostril *= 1.0-smoothstep(10.,15.4,side.x);
+			// A soft transition across the sides of the nose.
+			float wing = patch(side,vec2(13.,-42.),vec2(6.6,9.3))*front;
+			cavity += .51*wing;
+			float tint = patch(side,vec2(4.,-38.),vec2(13.,13.))*front;
+			pigment *= 1.+tint*vec3(.024,-.043,-.063);
+			pigment *= 1.+wing*vec3(.044,-.008,-.032);
+		}
+		pigment *= 1.-(female ? .34 : .792)*nostril;
+		cavity += (female ? 1.01 : 1.38)*nostril+.61*patch(side,vec2(7.9,-50.),vec2(7.,4.3))*front;
 		// Blend the roots into the skin using the same projected hairline
 		// as the strips. Uncovered temples keep a few dark follicles.
 		if (has_hair) {
@@ -208,6 +217,12 @@ void fragment() {
 		pigment *= 1.+front*patch(side,vec2(0.,-81.7),vec2(14.,4.8))*vec3(.079,.026,.067);
 		float wet_line = patch(side,vec2(0.,-74.),vec2(23.,2.9));
 		pigment *= 1.0-.39*wet_line*front;
+		if (female) {
+			// Occlude the folded edge of the lower lip at the corners.
+			float seal = front * patch(side,vec2(16.,-76.5),vec2(9.,2.5));
+			cavity += 1.65*seal;
+			pigment *= 1.0-.42*seal+.116*smooth_lip;
+		}
 		float lip_lines = sin(6.3*p.x+.49*p.y+7.0*grain.g);
 		relief += .032*lip_lines*lip*front;
 		gloss = -.94*ear+front*(.54*bridge+.09*cheek+.33*lip+.26*patch(side,vec2(0.,42.),vec2(47.,28.)));
@@ -250,6 +265,11 @@ void fragment() {
 		bone *= 1.0-smoothstep(1.515,1.549,h);
 		float power = min(1.,definition)*(1.0-smoothstep(1.49,1.55,h))*smoothstep(.10,.22,h);
 		float throat = smoothstep(1.388,1.446,h);
+		if (female) {
+			// Let the sculpt carry the silhouette at the neck and knee.
+			bone *= 1.0-.55*throat;
+			power *= .9-.21*legs-.31*throat;
+		}
 		float cut = (1.-detail.g/.75)*towards*power;
 		float shading = bone*(.38+.31*throat) + muscle*power*.82;
 		float limb = max(legs,arm);
@@ -349,6 +369,10 @@ void fragment() {
 	float beard_shadow = beard > 1 ? patch(side,vec2(15.,-174.),vec2(51.,56.))*smoothstep(.49,.65,COLOR.g) : .0;
 	float shade = .509*neck + .251*beard_shadow + .17*patch(side,vec2(31.,-118.),vec2(32.,18.))*front;
 	shade += .133*patch(side,vec2(43.,-107.),vec2(30.,17.))*smoothstep(.45,.74,COLOR.g);
+	if (female) {
+		shade -= .135*neck;
+		relief *= .76;
+	}
 	pigment *= vec3(1.)-shade*vec3(.87,1.05,1.12);
 	float rough = .48-.070*gloss+.085*grain.b+.054*mottling.b+.035*smooth_lip;
 	rough += .05*(1.-smoothstep(.33,.63,base_skin.r));
@@ -375,6 +399,9 @@ void fragment() {
 	SPECULAR = .21;
 	sheen = (1.-.81*neck)*(1.-.21*smooth_lip)*mix(.16,1.,ao)*mix(.33,1.,skin_area);
 	sheen *= (1.-clamp(cavity,0.,.97))*mix(.69,1.,smoothstep(.19,.62,base_skin.r));
+	if (female) {
+		sheen *= 1.-.36*skin_area+.74*smooth_lip;
+	}
 }
 
 // A small, warm wrap at grazing angles and two widths of specular reflection.

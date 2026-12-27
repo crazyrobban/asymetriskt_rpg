@@ -6,6 +6,7 @@ render_mode cull_disabled;
 uniform sampler2D fibers : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 tint : source_color;
 uniform bool brow;
+uniform bool layered;
 varying vec3 strand;
 varying float sheen;
 
@@ -51,6 +52,18 @@ void fragment() {
 	value = mix(.938,value,close);
 	root = mix(.877,root,close);
 	NORMAL = dot(NORMAL,VIEW)<0.0 ? -NORMAL : NORMAL;
+	if (layered) {
+		// Blend each broad lock with finer, irregular fibres. Fade the
+		// secondary strands as they become smaller than a pixel.
+		float flow = seed * 181.7 + 7.1 * t + sin(t * 11. + seed * 7.);
+		float wisp = 2. * band + .38 * sin(flow);
+		float sharp = close * (1.-smoothstep(.19,.62,fwidth(wisp)));
+		float lock = .89 + .12 * smoothstep(.02,.4,border);
+		value = mix(1.04, value, .78) * lock + .21 * sharp * cos(TAU * wisp);
+		hue = mix(.96, hue, .72);
+		root = mix(.39, 1., root);
+		sheen *= 1.08 + .56 * sin(flow + band);
+	}
 	vec3 color = swatch(tint.rgb) * root * hue * value * (brow ? .617 : .514)
 			* vec3(1.02,.91+.085*seed,.72+.25*seed);
 	ALBEDO = albedo_from_swatch(color);
@@ -69,4 +82,9 @@ void light() {
 	vec3 radiance = LIGHT_COLOR * (ATTENUATION/PI);
 	DIFFUSE_LIGHT += radiance * (.784*ndotl+.174*scatter);
 	SPECULAR_LIGHT += radiance * lobe * sheen * .108 * (ndotl+.205);
+	if (layered) {
+		float grazing = 1.-clamp(dot(NORMAL,VIEW),.0,1.);
+		float rim = grazing*grazing*max(.0,-dot(VIEW,LIGHT));
+		SPECULAR_LIGHT += radiance * rim * (.012+.091*sheen) * vec3(1.,.79,.65);
+	}
 }

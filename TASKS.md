@@ -159,7 +159,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-63 | Placeholder mace | Paul | ![Done] | 40 | Fit a one-handed mace to the player model. Check that the hand wraps around the grip and the blunt head is easy to distinguish from the axe in the gameplay camera. |
 | RPG-64 | Placeholder loot chest | Robert | ![Done] | 03 | Place the chest beside the player in Godot to check its scale. Verify that it sits flat on the ground and the lid can pivot open on its hinges without moving the base. From the gameplay camera, check that the chest glows and sparkling pixie dust drifts upward from it. |
 | RPG-87 | Character sculpt and skin detail | Robert | ![Done] | 40, 86 | Compare the face, beard and textured skin in the editor and game. Check muscle definition, the female-only breast size slider, fitted clothing, saves and co-op. |
-| RPG-100 | Female character shapes, walk and hairstyles | Robert | In progress | 15, 87 | Refine the female body, face and walk across all three classes. Try new hairstyles in motion and with a hat and cloak. Verify fitted outfits, saved characters and co-op appearances. |
+| RPG-100 | Female character shapes, walk and hairstyles | Robert | ![Done] | 15, 87 | Refine the female body, face and walk across all three classes. Try new hairstyles in motion and with a hat and cloak. Verify fitted outfits, saved characters and co-op appearances. |
 
 ## Blockers and playtest notes
 

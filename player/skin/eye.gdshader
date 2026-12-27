@@ -3,12 +3,13 @@ shader_type spatial;
 #include "res://player/skin/palette.gdshaderinc"
 
 uniform vec4 iris : source_color;
+uniform bool female;
 varying float reflection;
 
 void fragment() {
 	// Planar coordinates across the domed cornea. Keep the iris circular
 	// when the eye spacing and aperture change.
-	vec2 p = (UV - vec2(.5,.558)) * 2.071;
+	vec2 p = (UV - vec2(.5, female ? .548 : .558)) * (female ? 1.949 : 2.071);
 	float r = length(p);
 	float a = atan(p.y, p.x);
 	// Offset the radial strands with a less regular ring at the collarette.
@@ -17,7 +18,7 @@ void fragment() {
 			+.128*sin(74.*a+sin(36.*a)+r*7.+rings);
 	float fine = 1.-smoothstep(.075,.205,length(fwidth(p)));
 	float inner = r+.05*sin(25.*a+3.*sin(18.*a))+.055*rings;
-	vec3 color = mix(swatch(iris.rgb),vec3(.264,.297,.323),.299);
+	vec3 color = mix(swatch(iris.rgb),vec3(.264,.297,.323),female ? .48 : .299);
 	color *= 1.0+.51*p.y+fine*(fibres+.064*rings);
 	color = mix(color, vec3(.48,.34,.173), .51*(1.-smoothstep(.41,.67,inner)));
 	color *= 1.-.68*smoothstep(.76,1.01,r+.022*rings);
@@ -34,11 +35,18 @@ void fragment() {
 	float water = smoothstep(.69,1.06,p.y+.074*abs(p.x));
 	color = mix(color,vec3(.409,.168,.141),.56*water);
 	float shadow = mix(.046+.676*lid,.207+.656*lid,smoothstep(.94,1.37,r));
+	if (female) {
+		// Less overhang from the shallower brow.
+		shadow = mix(.261+.632*lid,.344+.477*lid,smoothstep(.94,1.37,r));
+	}
 	ALBEDO = albedo_from_swatch(color*shadow);
 
 	// Soft catchlight with two smaller tear-film glints. Let it follow
 	// the view across the cornea and go dark with the scene.
 	vec2 q = p + (VIEW.xy-NORMAL.xy)*vec2(.28,-.37);
+	if (female) {
+		q += vec2(-.04,.074);
+	}
 	vec2 glint = (q-vec2(.35,-.181))/vec2(.112,.064);
 	vec2 small = (q-vec2(.19,-.126))/.038;
 	vec2 strip = (q-vec2(.59,-.116))/vec2(.234,.041);

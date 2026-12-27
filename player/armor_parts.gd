@@ -43,9 +43,11 @@ func _init(item: String, shirt: MeshInstance3D, look: Dictionary) -> void:
 				_bone("LeftForearm" if side < 0 else "RightForearm")
 				_guard(side * (0.285 + look.fat * 0.00022), -0.028, 0.862, 1.018, 0.061, 0.074)
 		"Pants":
+			# Leave room at the outside of the fuller upper thigh.
+			var width := 1.05 if look.gender == "Female" else 0.95
 			for side in [-1, 1]:
 				_bone("LeftThigh" if side < 0 else "RightThigh")
-				_guard(side * 0.101, -0.016, 0.505, 0.775, 0.086, 0.109, 1.33)
+				_guard(side * 0.101, -0.016, 0.505, 0.775, 0.086, 0.109, 1.33, width)
 		"Shoes":
 			lining.albedo_color = _panel.darkened(0.25)
 			for side in [-1, 1]:
@@ -66,9 +68,10 @@ func _bone(key: String) -> void:
 	_surface.set_weights(PackedFloat32Array([1, 0, 0, 0]))
 
 
-func _guard(x: float, z: float, bottom: float, top: float, narrow: float, wide: float, depth := 1.12) -> void:
+func _guard(x: float, z: float, bottom: float, top: float, narrow: float, wide: float,
+		depth := 1.12, width := 0.95) -> void:
 	var center := Vector2(x, z)
-	var size := Vector2(0.95, depth) * _size
+	var size := Vector2(width, depth) * _size
 	var rows := 1
 	match _style:
 		"Oriental": rows = 4

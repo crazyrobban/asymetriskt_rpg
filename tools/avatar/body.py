@@ -1,10 +1,12 @@
 """Proportions, controlled volume and garment cuts on the shared topology."""
 
 import numpy as np
+
+import female_form
 from anatomy import bell, data, fit_form, quads, ramp, relax_wrist, skin_weights, uv
 from muscle import arm_shapes, build_volume, definition, hinge_weights, knee_shapes, landmarks
 from panels import smooth_panel
-from surface import Surface, Topology, normals
+from surface import Surface, Topology, normals, relax_region
 
 
 def relax(topo, p, mask, steps, strength):
@@ -332,17 +334,6 @@ def fold_mask(rest):
     return np.minimum(1, (seam + hollow) * 1.75)
 
 
-def relax_region(edges, points, mask, steps):
-    """Smooth only the edges around a compressed fold."""
-    pairs = np.concatenate((edges, edges[:, ::-1]))
-    a, b = pairs[mask[pairs[:, 0]] > 0.01].T
-    ids, index, count = np.unique(a, return_inverse=True, return_counts=True)
-    for _ in range(steps):
-        total = np.zeros((len(ids), points.shape[1]))
-        np.add.at(total, index, points[b])
-        points[ids] += (total / count[:, None] - points[ids]) * (0.50 * mask[ids, None])
-
-
 def soften_creases(surface, edges):
     """Spread shoulder and hip rotation across the loops that meet in a crouch."""
     x, y, z = surface.rest.T
@@ -360,7 +351,7 @@ def soften_creases(surface, edges):
             surface.weights[bone][:] = values
 
 
-def finish_physiques(surface):
+def finish_physiques(surface, edges):
     """Export the corners of the slider ranges with their own smooth normals.
 
     Positions add linearly but normals do not. In particular, adding three
@@ -372,6 +363,7 @@ def finish_physiques(surface):
     keys["Female_Fat"] += keys["Female"] + keys["Fat"]
     keys["Female_Soft"] = keys["Female_Fat"] + 0.44 * (keys["Female_Fit"] - keys["Female"])
     keys["Soft"] += keys["Fit"] + keys["Fat"]
+    female_form.physique(surface)
 
     # Let neighbouring loops share the change in volume at the two
     # tightest folds before the skin is split into clothing slots.
@@ -379,7 +371,6 @@ def finish_physiques(surface):
     builds = ("Fit", "Fat", "Soft", "Female", "Female_Fit", "Female_Fat", "Female_Soft")
     targets = [surface.p, *(keys[k] for k in builds)]
     points = np.column_stack(targets)
-    edges = Topology(surface.f, len(points)).edges
     relax_region(edges, points, mask, 70)
     soften_creases(surface, edges)
     for target, result in zip(targets, np.split(points, len(targets), axis=1)):
@@ -389,6 +380,9 @@ def finish_physiques(surface):
     # centre loop. The displacement is zero on the midline itself.
     x = surface.p[:, 0] + keys["Fit"][:, 0]
     keys["Fit"][:, 0] -= 0.62 * x * bell(x, 0.026) * bell(surface.rest[:, 2] - 0.805, 0.063)
+    for build in ("Female", "Female_Fit", "Female_Fat", "Female_Soft"):
+        x = surface.p[:, 0] + keys[build][:, 0]
+        keys[build][:, 0] -= 0.58 * x * bell(x, 0.031) * bell(surface.rest[:, 2] - 0.796, 0.058)
 
 
 def build_body(occlusion):
@@ -408,10 +402,12 @@ def build_body(occlusion):
     local = np.where(end, nail_beds(rest, keys), np.clip(0.5 + strap * 3.0, 0, 1))
     colors = np.stack((ao, np.clip(0.5 + 3 * y, 0, 1), zone, local), 1)
     whole = Surface(p, quads, "Skin", skin, keys, uv, rest, colors).refine()
+    edges = Topology(whole.f, len(whole.p)).edges
+    female_form.face(whole, DEFAULTS, edges)
     carve(whole)
     smooth_panel(whole)
     build_volume(whole)
-    finish_physiques(whole)
+    finish_physiques(whole, edges)
     hinge_weights(whole)
     whole.normal = normals(whole.p, whole.f)
     # Prune negligible offsets on the *whole* mesh before cutting it.

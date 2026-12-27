@@ -29,8 +29,14 @@ def brows(head, rng):
     lift = -0.00032 + (0.0014 + 0.0011 * rng.random(side.shape)) * np.sin(t * 2.49)
     path = p + normal * lift[:, :, None]
     female = Scalp(head.face, female=True)
-    target_height = height + 0.0072 + 0.0038 * progress - 0.00123 * thickness
-    target, direction, _ = female.bind(coords(x * 0.95 * side, 0.093, target_height))
+    target_height = height + 0.0062 + 0.0015 * progress - 0.00161 * thickness
+    target_height += 0.00031 * bell(progress - 0.69, 0.26) - 0.0017 * ramp(0.82, 1.16, progress)
+    # Keep the inside roots fine and irregular while the arch forms a smooth sweep.
+    inner = bell(progress - 0.068, 0.23)
+    target_height += inner * (0.00024 * thickness - 0.00037 * (1.0 - t))
+    target_height += 0.00048 * bell(progress - 0.76, 0.23)
+    target_x = x * 1.01 - inner * (0.00044 + 0.00038 * thickness + 0.00048 * np.cos(51 * u))
+    target, direction, _ = female.bind(coords(target_x * side, 0.093, target_height))
     keys["Female"] = target + direction * lift[:, :, None] * 0.84 - path
     width = rng.uniform(0.00014, 0.00051, side.shape) * (0.96 - t**2 * 0.92) * (1.0 - 0.49 * progress**2)
     return ribbons(path, normal, width, rng.uniform(0.41, 0.96, side.shape), keys, "Brows", 1)
@@ -75,6 +81,9 @@ def eyelashes(head, rng):
             path = root + coords(x, length * (1.65 * t - 0.40 * t * t) - 0.0002, z)
             if top:
                 keys["Blink"] = keys["Blink"] + coords(0, 0, -length * t * 1.41)
+                keys["Female"] = keys["Female"] + coords(
+                    side * 0.73 * length * u * t, 0.53 * length * t, 0.62 * length * t**2
+                )
             out = unit(coords(side * (u - 0.42), 0.63, -0.8 if top else 0.8))
             width = (0.00025 if top else 0.00018) * (1 - 0.96 * t)
             result.append(ribbons(path, out, width, 0.52, keys, "Lash", 1))
