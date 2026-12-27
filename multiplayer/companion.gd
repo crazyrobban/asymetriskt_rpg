@@ -17,6 +17,8 @@ var _tag_height: float
 var _target: Vector3
 var _heading := 0.0
 var _speed := 0.0
+var _floor_normal := Vector3.UP
+var _floor_gap := 0.0
 var jumping := false
 var sneaking := false
 var is_blocking := false
@@ -80,17 +82,27 @@ func update_target(destination: Vector3, heading: float, speed: float,
 func _physics_process(delta: float) -> void:
 	var motion := _target - position
 	var blend := 1.0 - exp(-18.0 * delta)
-	if position.distance_squared_to(_target) > 16.0:
+	var warped := motion.length_squared() > 16.0
+	if warped:
 		position = _target
+		motion = Vector3.ZERO
 	else:
 		position = position.lerp(_target, blend)
 	rotation.y = _heading if dodge.active else lerp_angle(rotation.y, _heading, blend)
 	attack.advance(delta)
 	model.striking_left = attack.use_left and attack.locks_movement()
-	model.animate_motion(_speed, delta, jumping, sneaking,
-			attack.pose_progress(model.human.drawn_id != 0), is_blocking, attack.move, motion, dodge)
-	# Use the replicated gait. A stalled position stream must not loop footsteps.
+	# Follow the transmitted pace, but keep the support foot in place during
+	# interpolation between packets. A stalled stream must not loop steps.
 	var moving := Vector2(motion.x, motion.z).length_squared() > 0.0001
+	if not jumping and (moving or warped or absf(motion.y) > 0.001):
+		var floor_plane := footsteps.ground_plane()
+		_floor_normal = floor_plane.normal
+		_floor_gap = clampf(floor_plane.distance_to(global_position) / maxf(0.89, _floor_normal.y), 0.0, 0.04)
+	model.animate_motion(_speed if moving else 0.0, delta, jumping, sneaking,
+			attack.pose_progress(model.human.drawn_id != 0), is_blocking, attack.move,
+			motion * blend / delta, dodge, _floor_normal)
+	if not jumping:
+		model.position.y -= _floor_gap
 	footsteps.sync(model, _speed, sneaking, moving and not jumping and not dodge.active)
 	dodge.advance_pose(delta)
 	_tag.position.y = _tag_height - 0.38 * model.crouch

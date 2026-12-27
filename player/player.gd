@@ -28,6 +28,7 @@ var _window_focused := true
 var _trauma_requested := false
 var _strike_heading := 0.0
 var _takeoff_y := 0.0
+var _turn_rate := 0.0
 var health := 100
 var is_blocking: bool:
 	get:
@@ -41,6 +42,7 @@ var is_blocking: bool:
 @export var sensitivity := 0.0025
 
 @onready var target_lock := $TargetLock
+@onready var _capsule: CapsuleShape3D = $Collision.shape
 @onready var orbit: Node3D = $Orbit
 @onready var _orbit_height := orbit.position.y
 @onready var shoulder: SpringArm3D = $Orbit/Shoulder
@@ -159,6 +161,28 @@ func request_trauma() -> bool:
 	return true
 
 
+func _face_movement(direction: Vector3, drawn: bool, striking: bool, delta: float) -> void:
+	if dodge.active:
+		model.rotation.y = dodge.heading
+	elif target_lock.target:
+		model.rotation.y = _strike_heading if striking else target_lock.heading()
+	elif drawn:
+		var aim := _strike_heading if striking else orbit.rotation.y
+		model.rotation.y = lerp_angle(model.rotation.y, aim, 1.0 - exp(-24.0 * delta))
+	elif not direction.is_zero_approx():
+		var heading := atan2(-direction.x, -direction.z)
+		if attack.progress >= 1.0:
+			# Limit the first tick of a walking pivot. A sharp reversal
+			# should carry the shoulders around without snapping the hands.
+			var angle := absf(angle_difference(model.rotation.y, heading))
+			var speed_limit := minf(10.4, angle * (1.0 - exp(-16.0 * delta)) / delta)
+			_turn_rate = move_toward(_turn_rate, speed_limit, 178.0 * delta)
+			model.rotation.y = rotate_toward(model.rotation.y, heading, _turn_rate * delta)
+			return
+		model.rotation.y = lerp_angle(model.rotation.y, heading, 1.0 - exp(-16.0 * delta))
+	_turn_rate = 0.0
+
+
 func _physics_process(delta: float) -> void:
 	target_lock.validate()
 	stamina.advance(delta)
@@ -236,23 +260,18 @@ func _physics_process(delta: float) -> void:
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0
 
 	target_lock.track(delta)
-	if dodge.active:
-		model.rotation.y = dodge.heading
-	elif target_lock.target:
-		model.rotation.y = _strike_heading if striking else target_lock.heading()
-	elif drawn or not direction.is_zero_approx():
-		var heading := atan2(-direction.x, -direction.z)
-		if drawn:
-			heading = _strike_heading if striking else orbit.rotation.y
-		var turn_speed := 24.0 if drawn else 16.0
-		model.rotation.y = lerp_angle(model.rotation.y, heading, 1.0 - exp(-turn_speed * delta))
+	_face_movement(direction, drawn, striking, delta)
 
 	if punch_contact:
 		attack.punch(self, -model.global_basis.z)
 	var motion := get_real_velocity()
 	var pace := Vector2(motion.x, motion.z).length()
+	var normal := get_floor_normal() if is_on_floor() else Vector3.UP
 	model.animate_motion(pace, delta, jumping, sneaking,
-			attack.pose_progress(drawn), is_blocking, attack.move, motion, dodge)
+			attack.pose_progress(drawn), is_blocking, attack.move, motion, dodge, normal)
+	# On a slope the capsule touches uphill from its centre. Bring the
+	# soles down to the plane under the centre without moving the collider.
+	model.position.y -= _capsule.radius * (1.0 / maxf(0.89, normal.y) - 1.0)
 	footsteps.sync(model, pace, sneaking, is_on_floor() and not dodge.active and _controls_enabled)
 	if drawn:
 		attack.strike_with_weapon(self, previous, weapon.global_transform, delta)

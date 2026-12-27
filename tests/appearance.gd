@@ -184,6 +184,7 @@ func check_rig() -> void:
 	check_morphs(male.human._face.mesh)
 	check_volume(male.human)
 	check_arm_motion()
+	check_moving_garments()
 	check_hands(male)
 	male.animate_motion(0, 0.1, false, false, 0.36)
 	check(male.human._face.get_blend_shape_value(male.human._focus) == 1, "Missing combat expression")
@@ -206,8 +207,11 @@ func check_rig() -> void:
 		check(rig.skeleton.get_node("Bob").visible and not rig.skeleton.get_node("FullBeard").visible,
 				"Hair visibility mismatch")
 		var body := rig.skeleton.get_node("Body") as MeshInstance3D
-		for shape in ["Female", "Fit"]:
-			check(body.get_blend_shape_value(body.find_blend_shape_by_name(shape)) == 1, shape + " missing")
+		var fat: float = actor.appearance.fat / 100.0
+		check(is_equal_approx(shape(body, "Female_Fit"), 1.0 - fat)
+				and is_equal_approx(shape(body, "Female_Soft"), fat), "Full fitness lost on " + role)
+		for key in ["Fit", "Fat", "Soft", "Female", "Female_Fat"]:
+			check(shape(body, key) == 0.0, "Double application of " + key)
 		actor.animate_motion(4.0, 0.1, false, false)
 		var pose := rig.skeleton.get_bone_pose_rotation(rig.skeleton.find_bone("LeftThigh"))
 		check(not pose.is_equal_approx(Quaternion.IDENTITY), "Walking did not animate the skeleton")
@@ -250,6 +254,33 @@ func check_arm_motion() -> void:
 		actor.animate_motion(0, 0.4, false, false)
 		check(part.get_blend_shape_value(reach) < 0.1 and part.get_blend_shape_value(other) < 0.1,
 				"Arm shape stuck after a punch")
+	actor.free()
+
+
+func shape(part: MeshInstance3D, key: String) -> float:
+	var index := part.find_blend_shape_by_name(key)
+	check(index >= 0, "Missing " + key + " on " + part.name)
+	return part.get_blend_shape_value(index) if index >= 0 else 0.0
+
+
+func check_moving_garments() -> void:
+	var actor := Model.new("Warrior")
+	root.add_child(actor)
+	var human := actor.human
+	for kit in [0, Gear.ITEMS.Shirt, Gear.ITEMS.Gloves, Gear.ALL & ~Gear.WEAPONS]:
+		human.wear(kit)
+		var hand := human._gloves if human._gloves.visible else human._hands
+		var sleeve := human._shirt if human._shirt.visible else human._body
+		var legs := human._pants if human._pants.visible else human._legs
+		var difference := 0.0
+		for i in 45:
+			actor.animate_motion(1.65, 1.0 / 60.0, false, true)
+			for key in ["Relax_Left", "Relax_Right"]:
+				check(is_equal_approx(shape(hand, key), shape(sleeve, key)), "Wrist split at the cuff")
+			difference = maxf(difference, absf(shape(legs, "Knee_Left") - shape(legs, "Knee_Right")))
+		check(difference > 0.25, legs.name + " knees did not bend independently")
+		actor.animate_motion(0.0, 0.4, false, false)
+		check(shape(legs, "Knee_Left") == 0.0 and shape(legs, "Knee_Right") == 0.0, "Stuck knee shape")
 	actor.free()
 
 

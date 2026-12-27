@@ -70,6 +70,8 @@ var _feet: Array[int] = []
 @onready var _eye_size := _face.find_blend_shape_by_name("Eye_Size")
 @onready var _body: MeshInstance3D = $Rig/Skeleton3D/Body
 @onready var _shirt: MeshInstance3D = $Rig/Skeleton3D/Shirt
+@onready var _legs: MeshInstance3D = $Rig/Skeleton3D/Legs
+@onready var _pants: MeshInstance3D = $Rig/Skeleton3D/Pants
 @onready var _cape: MeshInstance3D = $Rig/Skeleton3D/Cape
 
 
@@ -78,6 +80,7 @@ func _ready() -> void:
 	_complexion.set_shader_parameter("micro", preload("res://player/skin/relief.png"))
 	_complexion.set_shader_parameter("lines", preload("res://player/skin/lines.png"))
 	_complexion.set_shader_parameter("anatomy", preload("res://player/skin/anatomy.png"))
+	_complexion.set_shader_parameter("body_detail", preload("res://player/skin/body_detail.png"))
 	_roots.roughness = 0.87
 	_eyes.shader = preload("res://player/skin/eye.gdshader")
 	_hair.shader = preload("res://player/skin/hair.gdshader")
@@ -147,12 +150,23 @@ func apply(base_class: String, look: Dictionary) -> void:
 	_complexion.set_shader_parameter("beard", Appearance.OPTIONS.beard.find(look.beard))
 	_brows.set_shader_parameter("tint", hair.darkened(0.19))
 	_roots.albedo_color = hair.darkened(0.56)
+	var fit: float = look.fit / 100.0
+	var fat: float = look.fat / 100.0
+	# Interpolate complete physiques, including their normals. The male,
+	# untrained, lean form is the mesh basis. See body.py, finish_physiques.
+	var physique := {
+		"female": float(female) * (1.0 - fit) * (1.0 - fat),
+		"female_fit": float(female) * fit * (1.0 - fat),
+		"female_fat": float(female) * fat * (1.0 - fit),
+		"female_soft": float(female) * fit * fat,
+		"fit": float(not female) * fit * (1.0 - fat),
+		"fat": float(not female) * fat * (1.0 - fit),
+		"soft": float(not female) * fit * fat,
+	}
 	var weights := {
 		"female": float(female),
-		"female_fit": float(female) * look.fit / 100.0,
-		"female_fat": float(female) * look.fat / 100.0,
 		"breast_size": float(female) * look.breast_size / 100.0,
-		"soft": look.fit * look.fat / 10000.0,
+		"soft": fit * fat,
 	}
 	for part in skeleton.get_children():
 		if not part is MeshInstance3D:
@@ -160,9 +174,12 @@ func apply(base_class: String, look: Dictionary) -> void:
 		part.visible = part.name in [&"Neck", &"Face", &"Eyes", &"Brows", &"Lashes"] or part.name == look.beard
 		if part.name == &"Mustache":
 			part.visible = look.beard != "None"
+		var fitted: bool = part.find_blend_shape_by_name("Female_Soft") >= 0
 		for i in part.get_blend_shape_count():
 			var key := String(part.mesh.get_blend_shape_name(i)).to_lower()
 			var amount: float = weights.get(key, float(look.get(key, 0)) / 100.0)
+			if fitted:
+				amount = physique.get(key, amount)
 			part.set_blend_shape_value(i, amount)
 	if cloak:
 		cloak.free()
@@ -172,7 +189,6 @@ func apply(base_class: String, look: Dictionary) -> void:
 	_grip = Vector3(shift - 0.005, -0.073, -0.024)
 	_look = look
 	wear(equipment)
-	pose_details(1.0, 0.0)
 
 
 func wear(mask: int) -> void:
@@ -219,9 +235,10 @@ func wear(mask: int) -> void:
 	if weapon.visible:
 		carrier.fit(_look)
 		fit_weapon()
+	pose_details(1.0, 0.0)
 
 
-func pose_details(progress: float, guard: float) -> void:
+func pose_details(progress: float, guard: float, curl := 0.0) -> void:
 	var hand := _gloves if _gloves.visible else _hands
 	var fist := smoothstep(0.0, 0.14, progress) * (1.0 - smoothstep(0.52, 0.86, progress))
 	# Tighten the brow and lips just before contact, then ease back to the saved face.
@@ -231,12 +248,15 @@ func pose_details(progress: float, guard: float) -> void:
 	for part in _expressions:
 		if part.visible:
 			part.set_blend_shape_value(_expressions[part], focus)
-	var free := (1.0 - guard) * (1.0 - fist)
+	var free := (1.0 - guard) * (1.0 - fist) * (1.0 - curl)
 	var release := smoothstep(0.60, 0.94, stow) if weapon_id else 1.0
 	var support := 0.0 if off_weapon or spacing > 0.0 else 0.56
 	var empty_left := 1.0 if support > 0 else release
-	hand.set_blend_shape_value(hand.find_blend_shape_by_name("Relax_Right"), release * free)
-	hand.set_blend_shape_value(hand.find_blend_shape_by_name("Relax_Left"), lerpf(support, 1.0, release) * free)
+	# The wrist turns progressively from the lower forearm into the hand.
+	# Both sides of the cuff must follow the same morph, including clothing.
+	for part: MeshInstance3D in [hand, _body if _body.visible else _shirt]:
+		part.set_blend_shape_value(part.find_blend_shape_by_name("Relax_Right"), release * free)
+		part.set_blend_shape_value(part.find_blend_shape_by_name("Relax_Left"), lerpf(support, 1.0, release) * free)
 	hand.set_blend_shape_value(hand.find_blend_shape_by_name("Clench_Right"), release * (1.0 - free))
 	hand.set_blend_shape_value(hand.find_blend_shape_by_name("Clench_Left"), empty_left * (1.0 - free))
 
@@ -319,6 +339,16 @@ func _shape_arm(side: String, hand: int) -> void:
 				smoothstep(0.04, 0.65, arm.y))
 
 
+func shape_knees() -> void:
+	# Measure the final pose, including any planted weapon stance.
+	var part := _legs if _legs.visible else _pants
+	for i in _feet.size():
+		var shin := skeleton.get_bone_parent(_feet[i])
+		var angle := skeleton.get_bone_pose_rotation(shin).angle_to(Quaternion.IDENTITY)
+		var key := "Knee_Left" if i == 0 else "Knee_Right"
+		part.set_blend_shape_value(part.find_blend_shape_by_name(key), smoothstep(0.32, 1.99, angle))
+
+
 func grip_offset(side: float) -> Vector3:
 	return Vector3(_grip.x * side, _grip.y, _grip.z)
 
@@ -371,13 +401,13 @@ func plant_feet(weight: float, stance: float, guard: float, step := Vector3.ZERO
 	if stance > 0.0:
 		# Keep the toe turn proportional when blending into crouch or a low strike.
 		toes = Footwork.plant(self, _feet, stance, guard, step) * (stance / weight)
-	# Level the soles while crouching or bracing. Derive the drop from the lowest ankle at this height.
+	# Level the braced stance. Derive the drop from the lowest ankle at this height.
 	var lowest := INF
 	for i in _feet.size():
 		var index: int = _feet[i]
 		var shin := skeleton.get_bone_global_pose(skeleton.get_bone_parent(index))
 		var level := shin.basis.get_rotation_quaternion().inverse() * Quaternion(Vector3.UP, toes[i])
-		skeleton.set_bone_pose_rotation(index, Quaternion.IDENTITY.slerp(level, weight))
+		skeleton.set_bone_pose_rotation(index, skeleton.get_bone_pose_rotation(index).slerp(level, weight))
 		var ankle := skeleton.get_bone_global_pose(index).origin.y
 		var rest := skeleton.get_bone_global_rest(index).origin.y
 		lowest = minf(lowest, ankle - rest)

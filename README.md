@@ -4,7 +4,7 @@ Robert, Paul and Linus are building a 3D medieval co-op RPG in Godot. Each playe
 
 ## Run the prototype
 
-Open `project.godot` in Godot 4.8 and press **F5**. Choose **North Road** for four connected zones, **Explore Valley** for a single valley, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
+Open `project.godot` in Godot 4.8 and press **F5**. Choose **North Road** for six connected zones, **Explore Valley** for a single valley, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
 
 | Input | Action |
 | --- | --- |
@@ -25,7 +25,9 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose **North Road** for fo
 | Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and block incoming damage. A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
 
-Sneaking lowers your stance and slows your steps. The **Sneaking** indicator stays visible until you toggle it off or leave the ground. A Rogue who jumps while sneaking resumes sneaking on landing. Other players see both poses in co-op.
+[Compare walking and sneaking](docs/screenshots/player-movement.mp4) for all three classes. Walking rolls from heel to toe, with the opposite arm swinging forward. Press **C** to shift your weight, bend your knees and take shorter steps on the balls of your feet. Both gaits adjust to your height, speed, turns and the slope underfoot.
+
+Sneaking slows you down. The **Sneaking** indicator stays visible until you toggle it off or leave the ground. A Rogue who jumps while sneaking resumes sneaking on landing. Other players see both poses in co-op.
 
 **Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. Quitting as the host ends the session for everyone.
 
@@ -63,11 +65,11 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 - **Grass effect** adds wind-blown grass to Explore Valley. Switch it off to reduce rendering work. Crops, flowers and swaying trees stay visible.
 - **Sound effects** controls footsteps and combat sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
 
-Footsteps follow the character’s stride. Sprint for faster, louder steps or sneak for quieter ones. In **Explore Valley**, walk from grass onto a dirt road and cross a wooden bridge. Wade through the river beside it to hear splashes until you reach dry ground. The test and combat floors sound like stone. In co-op, footsteps come from each player’s position and fade out over 20 metres.
+Footstep sounds play when each foot lands. Sprint for faster, louder steps or sneak for quieter ones. In **Explore Valley**, walk from grass onto a dirt road and cross a wooden bridge. Wade through the river beside it to hear splashes until you reach dry ground. The test and combat floors sound like stone. In co-op, footsteps come from each player’s position and fade out over 20 metres.
 
 ### North Road
 
-Choose **North Road** from the main menu for a solo journey through four connected zones. Each spans 500 × 800 metres. Follow the road north past the red banners. The first line of the HUD shows your current zone. Names, order and safety stay fixed while the seed changes road bends, terrain, vegetation and landmark positions.
+Choose **North Road** from the main menu for a solo journey through six connected zones. The route extends 4.8 km from south to north. Each zone spans 500 × 800 metres. Follow the road north past the red banners. The first line of the HUD shows your current zone. Names, order and safety stay fixed while the seed changes road bends, terrain, vegetation and landmark positions.
 
 | Zone | What to look for |
 | --- | --- |
@@ -75,14 +77,18 @@ Choose **North Road** from the main menu for a solo journey through four connect
 | 02 · [Alder Downs](docs/screenshots/north-road-barn.jpg) | Red barns, pasture and a wagon beside the road |
 | 03 · [Reedford](docs/screenshots/north-road-river.jpg) | Two [campsites](docs/screenshots/north-road-camp.jpg) and a timber bridge over the river |
 | 04 · [Highhaven](docs/screenshots/north-road-market.jpg) | A safe village with a windmill, cottages and two market stalls |
+| 05 · [Thornwood](docs/screenshots/north-road-thornwood.jpg) | A [timber shelter](docs/screenshots/north-road-shelter.jpg), dense woods, a [river crossing](docs/screenshots/north-road-woodland-bridge.jpg) and a wildflower clearing |
+| 06 · [Frostgate Pass](docs/screenshots/north-road-frostgate.jpg) | Flagged cairns mark the [climb](docs/screenshots/north-road-climb.jpg) to two stone towers at the snowy summit |
 
-All four zones stay loaded. Cross the passes in either direction without losing dropped gear. **R** starts a fresh route and returns drops to your travel kit. Your saved inventory stays unchanged. Danger labels describe the intended difficulty. Camps have no enemies yet and the market traders are placeholders.
+All six zones stay loaded. Cross the passes in either direction without losing dropped gear. **R** starts a fresh route and returns drops to your travel kit. Your saved inventory stays unchanged. Danger labels describe the intended difficulty. Camps have no enemies yet and the market traders are placeholders.
 
-To replay the pictured route, run the following command. Change `--zone=1` to `2`, `3` or `4` to start at a later entrance. Omit `--seed=681` to randomize the layout.
+To replay the pictured route, run the following command. Use `--zone=1` through `--zone=6` to pick an entrance. Start in Thornwood with `--zone=5` or Frostgate Pass with `--zone=6`. Omit `--seed=681` to randomize the layout.
 
 ```sh
 godot --path . levels/world/north_road/north_road.tscn -- --seed=681 --zone=1
 ```
+
+To edit the route, change [the zone profiles](levels/world/north_road/biomes.gd). Each zone sets its terrain, trees, fields and five ordered sites. A `river` site creates a channel and bridge. A `market` site adds cottages, a windmill and vendor stalls. Fields and bridges use the same low elevation, so place them on `LOWLAND` or `WOODS` terrain. Set the zone type to `Sanctuary` to mark it safe.
 
 ### Explore Valley
 
@@ -203,6 +209,8 @@ Open **Characters** on the main menu. Solo and co-op also open the picker when y
 
 All three classes share one [player rig](tools/avatar/README.md). Warriors start broad and tall (190 cm), Rogues in between (180 cm), and Mages lean (175 cm). Fitness and body fat affect muscle definition. Underwear is red for Warriors, green for Rogues and purple for Mages. Female characters wear a matching bra. Clothes fit the selected build. Appearance leaves stats, reach and collision unchanged.
 
+For the [full-body Veteran](docs/screenshots/veteran-body.png), start with a male Warrior, choose **Face presets → Veteran**, then set [Body](docs/screenshots/veteran-editor.png) to **190 cm**, **15% body fat** and **88% fitness**.
+
 Godot stores each slot locally under `user://characters/`. Older saves keep your choices and default the new size setting to 40%. Joining a co-op session shares your selected appearance with the party.
 
 [Character slots](docs/screenshots/characters.png) · [Appearance editor](docs/screenshots/appearance.png) · [Facial details](docs/screenshots/facial-details.png) · [Veteran portrait](docs/screenshots/character-portrait.png) · [Watch the models turn](docs/screenshots/character-motion.mp4) · [Class defaults](docs/screenshots/classes-front.png) · [Female examples](docs/screenshots/classes-female.png) · [Back view](docs/screenshots/classes-back.png)
@@ -263,13 +271,14 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | Command | Checks |
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
-| `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check three road layouts, cross the passes and bridge in both directions, and verify zone order, camp and vendor sites, and dropped gear |
+| `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all six zones and both bridges in both directions while tracking camps, vendors and dropped gear |
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify footsteps on grass, dirt, bridge decks and in rivers |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 240 --script tests/crowd.gd` | Lethal strike in a group, single-hit swings, health bar fallback and retargeting between physics ticks |
 | `godot --headless --path . --fixed-fps 60 --script tests/target_lock.gd` | Acquisition, switching, camera, orbit radius, approach, retreat, dodge, directional hits and release |
 | `godot --headless --path . --fixed-fps 60 --script tests/dodge.gd` | Double taps, stamina, class poses, saved Mage perk, collision and evasion |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, C toggle, sneak poses, speed and detection range for each class |
+| `godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd` | Foot sliding, toe roll, gait timing, arm swing, planted turns, slopes, stops and quick restarts across three builds |
 | `godot --headless --path . --script tests/footsteps.gd` | Real-time footstep cadence, SFX mute, silence at rest and in the air, and nearby versus distant co-op audio |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time mixer checks for blade draws, SFX mute, armor, exposed heads, misses, imp hits, killing blows, cancellation and Trauma |
 | `godot --headless --path . --fixed-fps 60 --script tests/attacking.gd` | Punches, misses, cooldowns, guard transitions and raider defeat |
@@ -278,7 +287,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
 | `godot --headless --path . --script tests/party.gd -- 2` | Independent targeting, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
-| `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check planted feet, arm continuity, grips, breathing, parries, crouching and recovery with 12 weapon sets on all classes and both body types at both height limits |
+| `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check planted feet, arm continuity, grips, breathing, parries, crouch transitions and recovery with 12 weapon sets on all classes and both body types at both height limits |
 | `godot --headless --path . --fixed-fps 60 --script tests/combat_lab.gd` | Greataxe timings, local presets, hit and miss feedback, slow motion and frame stepping |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 56 directional attacks, including both hands of each paired set |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |
