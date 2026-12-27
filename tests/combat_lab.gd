@@ -212,7 +212,79 @@ func study_pose(rig: Skeleton3D) -> Array[Transform3D]:
 	return bones
 
 
-func check_combo(lab) -> void:
+func check_grip(human, wrists: Dictionary) -> void:
+	var rig: Skeleton3D = human.skeleton
+	var weapon: Transform3D = human.weapon.global_transform
+	for point in [Vector3(0, 1.216, 0), Vector3(0.268, 1.094, 0), Vector3(-0.268, 1.094, 0)]:
+		check((weapon * point).y > 0.02, "Combo clipped the floor")
+	for side in ["Left", "Right"]:
+		var index := rig.find_bone(side + "Hand")
+		var hand := rig.get_bone_global_pose(index)
+		var palm := rig.to_global(hand * human.grip_offset(-1.0 if side == "Left" else 1.0))
+		var along: float = -0.50 if side == "Left" else human.spacing - 0.50
+		check(palm.distance_to(weapon * (Vector3.UP * along)) < 0.002, "Lost combo grip")
+		var wrist := rig.get_bone_pose_rotation(index)
+		check(wrist.angle_to(wrists.get(side, wrist)) < deg_to_rad(15), "Combo wrist snap")
+		wrists[side] = wrist
+
+
+func check_triple(lab) -> Array[Transform3D]:
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var panel = lab.hud
+	check(panel.style == Style.TRIPLE and lab._finish_tick == 130, "Missing three-hit preview")
+	var shared: Array[Transform3D] = []
+	var wrists := {}
+	var plant := Vector3.ZERO
+	var loaded := 0.0
+	var last := -1
+	var before := Vector3.ZERO
+	while lab.playing:
+		await physics_frame
+		if last == lab.tick:
+			continue
+		last = lab.tick
+		var weapon: Transform3D = human.weapon.global_transform
+		if last <= 130:
+			shared.append(weapon)
+		if last < 129:
+			continue
+		check_grip(human, wrists)
+		var head := weapon * Vector3(0, 0.91, 0)
+		var left := bone_position(rig, "LeftFoot")
+		var hip := bone_position(rig, "Hips")
+		if last > 129 and last <= 145:
+			check(head.z > before.z and head.distance_to(before) < 0.12, "Axe stopped at the high join")
+		if last == 140:
+			loaded = hip.y
+		if last == 155:
+			check(left.y > 0.22 and bone_position(rig, "RightFoot").y > 0.20, "Missing jump")
+			check(hip.y > loaded + 0.23 and head.z > 0.25, "Axe did not trail the jump")
+		if last == 163:
+			plant = left
+			check(plant.y < 0.10 and plant.z < -0.74 and lab.target.health == 80, "Lead foot landing")
+		if last >= 163 and last <= 188:
+			check(left.distance_to(plant) < 0.003, "Lead foot slid after landing")
+		if last >= 165 and last <= 174:
+			check(absf(head.x) < 0.05 and head.y < before.y, "Lost vertical cut")
+		if last == 175:
+			check(hip.y < loaded and head.y < 0.45, "Missing compression on follow-through")
+		before = head
+	check(lab.opening_hit == 68 and lab.rising_hit == 115 and lab.contact_tick == 167
+			and lab.target.health == 70, "Triple contact windows")
+	check(last == 235 and lab.actor.position.is_equal_approx(Vector3.FORWARD * 0.33), "Bound recovery")
+	var guard: Transform3D = human.weapon.global_transform
+	panel.front.button_pressed = true
+	check(lab.target.health == 100 and guard.is_equal_approx(human.weapon.global_transform), "Triple replay")
+	panel.front.button_pressed = false
+	check(lab.target.health == 70, "Triple replay lost contact")
+	panel.select_style(Style.COMBO)
+	lab.restart()
+	lab.playing = true
+	return shared
+
+
+func check_combo(lab, shared: Array[Transform3D]) -> void:
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
 	var panel = lab.hud
@@ -235,6 +307,8 @@ func check_combo(lab) -> void:
 			continue
 		last = lab.tick
 		var weapon: Transform3D = human.weapon.global_transform
+		if last <= 130:
+			check(weapon.is_equal_approx(shared[last]), "Triple changed the combo at %d" % last)
 		var before := edge
 		edge = weapon * Vector3(-0.317, 0.91, 0)
 		if last == 79:
@@ -244,17 +318,7 @@ func check_combo(lab) -> void:
 			rear = bone_position(rig, "RightFoot")
 		if last < 80:
 			continue
-		for point in [Vector3(0, 1.216, 0), Vector3(0.268, 1.094, 0), Vector3(-0.268, 1.094, 0)]:
-			check((weapon * point).y > 0.02, "Underhand clipped the floor")
-		for side in ["Left", "Right"]:
-			var index := rig.find_bone(side + "Hand")
-			var hand := rig.get_bone_global_pose(index)
-			var palm := rig.to_global(hand * human.grip_offset(-1.0 if side == "Left" else 1.0))
-			var along: float = -0.50 if side == "Left" else human.spacing - 0.50
-			check(palm.distance_to(weapon * (Vector3.UP * along)) < 0.002, "Lost underhand grip")
-			var wrist := rig.get_bone_pose_rotation(index)
-			check(wrist.angle_to(wrists.get(side, wrist)) < deg_to_rad(15), "Underhand wrist snap")
-			wrists[side] = wrist
+		check_grip(human, wrists)
 		if last <= 137:
 			check(lead.distance_to(bone_position(rig, "LeftFoot")) < 0.003, "Lead foot drifted")
 		if last == 92:
@@ -665,7 +729,8 @@ func run() -> void:
 	var panel = lab.hud
 	panel.save_path = saves.get_current_dir().path_join("preview.cfg")
 	panel.loop.button_pressed = false
-	await check_combo(lab)
+	var shared := await check_triple(lab)
+	await check_combo(lab, shared)
 	await check_end_grip(lab)
 	check(panel.offset_swing.button_pressed and lab.attack.timing.total_ms == 1600, "Offset lab default")
 	await check_braced_slash(lab)
@@ -810,6 +875,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

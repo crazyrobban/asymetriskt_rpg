@@ -6,6 +6,7 @@ signal step
 
 const Style := preload("res://tools/combat_lab/loaded_swing.gd").Style
 const Underhand := preload("res://tools/combat_lab/underhand.gd")
+const Bound := preload("res://tools/combat_lab/bound.gd")
 const Timing := preload("res://player/attack_timing.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 # The offset version adds a slow pull to the shared six-phase profile.
@@ -30,7 +31,8 @@ var front: CheckBox
 var loop: CheckBox
 var offset_swing: CheckBox
 var bottom_hold: HSlider
-var style := Style.COMBO
+var style := Style.TRIPLE
+var _finish_ms := 0
 var _join_ms := 0
 var _impact: VBoxContainer
 var _study: VBoxContainer
@@ -58,16 +60,16 @@ func _ready() -> void:
 	offset_swing = _check(title, "Offset swing")
 	offset_swing.toggled.connect(_toggle_offset.unbind(1))
 	var styles := GridContainer.new()
-	styles.columns = 4
+	styles.columns = 3
 	side.add_child(styles)
 	styles.add_theme_constant_override("h_separation", 4)
 	var group := ButtonGroup.new()
 	for index in Style.values():
-		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Finisher", "6 Slash", "7 End grip", "8 Combo"][index]
+		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Finisher", "6 Slash", "7 End grip", "8 Combo", "9 Triple"][index]
 		var button := _button(styles, title_text, select_style.bind(index))
 		button.add_theme_font_size_override("font_size", 13)
 		button.custom_minimum_size.y = 24
-		button.tooltip_text = ["Compact", "Extended", "Rotational", "Body only", "Overhead finisher", "Braced diagonal slash", "Lower hand 8 cm from the butt", "End grip into underhand"][index]
+		button.tooltip_text = ["Compact", "Extended", "Rotational", "Body only", "Overhead finisher", "Braced diagonal slash", "Lower hand 8 cm from the butt", "End grip into underhand", "Slash, underhand and jumping overhead"][index]
 		button.toggle_mode = true
 		button.button_group = group
 		_styles.append(button)
@@ -180,7 +182,7 @@ func _toggle_offset() -> void:
 
 # Keep the longer follow-through independent of the other overhead studies.
 func _profile() -> String:
-	if move == Blade.Move.OVERHEAD and offset_swing.button_pressed and style in [Style.END_GRIP, Style.COMBO]:
+	if move == Blade.Move.OVERHEAD and offset_swing.button_pressed and style in [Style.END_GRIP, Style.COMBO, Style.TRIPLE]:
 		return "END_GRIP"
 	return Blade.Move.keys()[move]
 
@@ -275,7 +277,8 @@ func display(playing: bool, tick: int, phase: String, result: String, progress: 
 	_bar.value = progress
 
 
-func show_combo(join_ms: int) -> void:
+func show_combo(join_ms: int, finish_ms: int) -> void:
+	_finish_ms = finish_ms
 	_join_ms = join_ms
 	_timings.back().editable = not join_ms
 	_timings.back().tooltip_text = "The underhand replaces solo recovery" if join_ms else ""
@@ -289,12 +292,16 @@ func _mark_phases() -> void:
 		durations.pop_back()
 		durations[4] = _join_ms - durations[0] - durations[1] - durations[2] - durations[3]
 		durations.append_array(Underhand.TIMES)
+		if _finish_ms:
+			durations.pop_back()
+			durations[-1] += _finish_ms - durations.reduce(func(a, b): return a + b)
+			durations.append_array(Bound.FINISH_TIMES)
 	var total: int = durations.reduce(func(a, b): return a + b)
 	var elapsed := 0
 	for i in durations.size() - 1:
 		elapsed += durations[i]
 		var x := _bar.size.x * elapsed / total
-		var ink := GOLD if elapsed == _join_ms else Color("101923")
+		var ink := GOLD if elapsed in [_join_ms, _finish_ms] else Color("101923")
 		_bar.draw_line(Vector2(x, 0), Vector2(x, _bar.size.y), ink, 2.0)
 
 
@@ -339,7 +346,7 @@ func _label(parent: Control, title: String, size: int, color := Color.WHITE) -> 
 
 func _heading(parent: Control, title: String) -> void:
 	var label := _label(parent, title, 13, GOLD)
-	label.custom_minimum_size.y = 27
+	label.custom_minimum_size.y = 21
 	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 
 

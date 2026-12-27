@@ -27,9 +27,12 @@ const BRACED_CUT := [
 	[0.5122, Vector3(-0.6933, 1.4015, -0.1965), Vector3(0.0086, -0.6267, -0.0135), Vector3(-0.028, 0.0247, -0.0504)],
 ]
 
-enum Style { COMPACT, EXTENDED, ROTATIONAL, BODY, AXE, SLASH, END_GRIP, COMBO }
+enum Style { COMPACT, EXTENDED, ROTATIONAL, BODY, AXE, SLASH, END_GRIP, COMBO, TRIPLE }
 const Underhand := preload("res://tools/combat_lab/underhand.gd")
-var _slash := Underhand.new()
+const Bound := preload("res://tools/combat_lab/bound.gd")
+var _slash := Bound.new()
+var finish_frame := 0
+var _finish_drop := 0.0
 var rising := false
 var _study := preload("res://tools/combat_lab/body_study.gd").new()
 var style := Style.EXTENDED
@@ -41,6 +44,7 @@ var holding := false
 
 func configure(timing, extra_ms: int) -> void:
 	rising = false
+	finish_frame = 0
 	duration_ms = extra_ms
 	pull = 0.0
 	holding = false
@@ -87,9 +91,15 @@ func _ramp(x: float, width: float) -> float:
 
 
 func apply(model, pose: float) -> Vector3:
+	if finish_frame:
+		var step := _slash.finish(model, finish_frame)
+		# Both feet leave the floor. Keep the pelvis independent of which
+		# ankle the standing pose solver would otherwise level.
+		_finish_drop = step.x
+		return step
 	if rising:
 		return _slash.rise(model, pose)
-	if style in [Style.SLASH, Style.END_GRIP, Style.COMBO]:
+	if style in [Style.SLASH, Style.END_GRIP, Style.COMBO, Style.TRIPLE]:
 		return _slash.apply(model, pose, pull, style != Style.SLASH)
 	if style in [Style.BODY, Style.AXE]:
 		return _study.apply(model, pose, pull, style == Style.AXE)
@@ -255,14 +265,27 @@ func _backswing(model, pose: float, step: Vector3) -> Vector3:
 	return step
 
 
-func roll_rear_foot(human, pose: float) -> void:
+func roll_rear_foot(model, pose: float) -> void:
+	var human = model.human
 	var rig: Skeleton3D = human.skeleton
 	# The stance solver planted both soles. Pivot the rear ankle around the
 	# ball of the foot without moving the toes or stretching the shin.
 	var roll := smoothstep(0.335, 0.47, pose) * (1.0 - smoothstep(LOW_LEFT, 0.72, pose))
 	var stride := Vector3.ZERO
 	var swivel := 0.0
-	if rising:
+	if finish_frame:
+		if finish_frame >= Bound.GUARD_FRAME:
+			return
+		var stance := Footwork.stance_for(human.equipment)
+		model.position.y = -(stance.z + _finish_drop) * human.scale.y
+		var land := smoothstep(Bound.TAKEOFF, Bound.LAND + 3, finish_frame)
+		var reset := smoothstep(63, 78, finish_frame)
+		var lift := 0.045 * sin(PI * land) + 0.09 * sin(PI * reset)
+		stride = Vector3(-0.06, 0, -0.435 + 0.105 * land) * (1.0 - reset)
+		stride.y = lift
+		swivel = 0.48 * (1.0 - reset)
+		roll = smoothstep(12, 19, finish_frame) * (1.0 - smoothstep(28, 37, finish_frame))
+	elif rising:
 		var advance := smoothstep(0.01, Underhand.REAR_PLANT, pose)
 		if pose >= 0.715:
 			return
@@ -292,7 +315,10 @@ func roll_rear_foot(human, pose: float) -> void:
 		var rest := rig.get_bone_global_rest(foot).origin
 		var stance := Footwork.stance_for(human.equipment)
 		plant = rest + Vector3(stance.x, 0, stance.y) - human.position / human.scale
-		plant.y = rig.get_bone_global_pose(rig.find_bone("LeftFoot")).origin.y
+		if finish_frame:
+			plant.y = rest.y + stance.z + _finish_drop
+		else:
+			plant.y = rig.get_bone_global_pose(rig.find_bone("LeftFoot")).origin.y
 	var target := plant + stride + sole * ball - raised * ball - rig.get_bone_global_pose(thigh).origin
 	var leg := Footwork.solve(target, yaw, rig.get_bone_rest(shin).origin.length(),
 			rig.get_bone_rest(foot).origin.length())
