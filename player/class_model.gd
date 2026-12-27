@@ -85,7 +85,7 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	gait = move_toward(gait, target_gait, delta * (settle if target_gait < gait else 5.7))
 	crouch = move_toward(crouch, 1.0 if sneaking else 0.0, delta * 3.5)
 	_jump = move_toward(_jump, 1.0 if jumping else 0.0, delta * 8.0)
-	rig.rotation.z = 0.0
+	rig.quaternion = Quaternion.IDENTITY
 	var ground := 0.0 if dodging else 1.0 - _jump
 	var target := 1.0 if human.sheathed else 0.0
 	# Combat and evasions take priority over finishing a draw.
@@ -110,8 +110,9 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	stride.steady_head(head, 1.0 - Arc.weight(attack_progress))
 	rig.visible = true
 	var stage := 0
+	var roll := 0.0
 	if dodging:
-		DodgePose.apply(self, dodge)
+		roll = DodgePose.apply(self, dodge, floor_normal)
 		if absi(dodge.move) == Dodge.Kind.BLINK:
 			stage = 1 if dodge.phase < Dodge.BLINK_AT else 2
 			if stage != _blink_stage:
@@ -144,10 +145,13 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		position.y = lerpf(position.y, drop, plant)
 	human.shape_knees()
 	if human.cloak:
-		if dodging and absi(dodge.move) == Dodge.Kind.ROLL:
-			human.cloak.reset()
-		else:
-			human.cloak.advance(delta, speed, (0.04 - position.y) / human.scale.y)
+		if human.weapon.visible:
+			human.carrier.fold(roll, human.cloak)
+		# Keep the world floor under the cloth even when the Rogue
+		# tumbles about the hips or turns across a hillside.
+		var floor_point := global_position + Vector3.UP * (0.04 - position.y)
+		var plane := human.skeleton.global_transform.affine_inverse() * Plane(floor_normal, floor_point)
+		human.cloak.advance(delta, speed, plane.d, human.stow, plane.normal, roll)
 	human.fit_weapon(crouch)
 
 

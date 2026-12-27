@@ -45,12 +45,11 @@ func run() -> void:
 		for actor in [player.model, panel.preview.model]:
 			var rig = actor.human
 			check(not rig._body.visible and rig._shirt.visible, "Missing fitted shirt")
-			if item == "Shirt":
-				check(not is_instance_valid(rig.armor) and rig._shirt.material_override == null, "Old shell")
-			else:
-				check(rig.armor.name == item and rig.armor.visible and rig.armor.skin == rig._shirt.skin \
-						and rig.armor.get_skin_reference() != null,
-						"Missing fitted armor for " + item)
+			var mesh: MeshInstance3D = rig.outer_mesh("Shirt")
+			var name := "LeatherVest" if item == "Shirt" else String(item)
+			check(mesh.name == name and mesh.visible and mesh.skin == rig._shirt.skin \
+					and mesh.get_skin_reference() != null and rig._shirt.material_override == null,
+					"Missing fitted armor for " + item)
 		var loaded := Gear.new(Slots.active)
 		check(loaded.worn == gear.worn and loaded.cells == gear.cells, "Save changed " + item)
 		check(gear.cells.size() == Gear.ITEMS.size() - 3, "Lost gear swapping " + item)
@@ -76,7 +75,7 @@ func run() -> void:
 	check(result == "-6 HP" and player.health == 94, "Steel plate impact did not match HP")
 	panel.open()
 	panel.board.get_node("SteelPlate").drop_requested.emit()
-	check(gear.ground.has("SteelPlate") and not is_instance_valid(player.model.human.armor), "Drop failed")
+	check(gear.ground.has("SteelPlate") and not player.model.human.skeleton.get_node("SteelPlate").visible, "Drop failed")
 	player.take_damage(10)
 	check(player.health == 84, "Protection survived drop")
 	check(gear.pickup("SteelPlate", player.position), "Armor pickup failed")
@@ -127,7 +126,7 @@ func check_sets(panel: Node) -> void:
 	panel._toggle("OrientalGloves")
 	check(Gear.armor_rating(gear.worn) == 50, "Mixed set did not add ratings")
 	panel._toggle("Hat")
-	check(Gear.armor_rating(gear.worn) == 43 and not player.model.human.armor_parts.has("Hat"),
+	check(Gear.armor_rating(gear.worn) == 43 and not player.model.human.skeleton.get_node("SteelHelm").visible,
 			"Cosmetic hat kept helmet protection")
 	panel.board.get_node("SteelBoots").drop_requested.emit()
 	check(gear.ground.has("SteelBoots") and Gear.armor_rating(gear.worn) == 36, "Boot drop")

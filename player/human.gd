@@ -6,8 +6,6 @@ const Footwork := preload("res://player/footwork.gd")
 const Grip := preload("res://player/grip_solver.gd")
 const Carrier := preload("res://player/weapon_carrier.gd")
 const Cloak := preload("res://player/cloak.gd")
-const ArmorPart := preload("res://player/armor_parts.gd")
-const Armor := preload("res://player/armor.gd")
 const Wardrobe := preload("res://player/armor/wardrobe.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
@@ -21,8 +19,6 @@ var _expressions: Dictionary[MeshInstance3D, int] = {}
 var _blink_in := 2.2 + (get_instance_id() % 217) * 0.01
 var _blinking := false
 var _drivers: Dictionary[int, Node3D] = {}
-var armor: Armor
-var armor_parts: Dictionary[String, ArmorPart] = {}
 var equipment := 0
 var _look: Dictionary
 var _muscle_tone := 0.0
@@ -190,15 +186,11 @@ func apply(base_class: String, look: Dictionary) -> void:
 			part.set_blend_shape_value(i, amount)
 	if cloak:
 		cloak.free()
+		cloak = null
 	# Palm centre between the knuckles and thumb, in RightHand coordinates.
 	# Match the hand morphs in tools/avatar/anatomy.py at 0.779 metres.
 	var shift: float = 0.0264 * look.fat / 100.0 - 0.016 * float(female)
 	_grip = Vector3(shift - 0.005, -0.073, -0.024)
-	if armor:
-		armor.free()
-	for part in armor_parts.values():
-		part.free()
-	armor_parts.clear()
 	_look = look
 	wear(equipment)
 
@@ -226,24 +218,15 @@ func wear(mask: int) -> void:
 	left_target = Transform3D.IDENTITY
 	spacing = 0.0
 	var chest: int = equipment & Gear.SLOT_MASKS.Shirt
-	if armor and Gear.ITEMS[armor.name] != chest:
-		armor.free()
-	if chest and not Wardrobe.LAYERS.has(chest) and not armor:
-		armor = Armor.new(Gear.ITEMS.find_key(chest), _shirt, _look)
-		skeleton.add_child(armor)
-	_shirt.material_override = armor.lining if armor else null
 	for item in Gear.ITEMS:
 		if Gear.ITEMS[item] & (Gear.WEAPONS | Gear.ITEMS.Cape):
 			skeleton.get_node(item).visible = bool(equipment & Gear.ITEMS[item])
-	_shirt.visible = bool(chest)
-	_body.visible = not _shirt.visible
-	for slot in ["Hat", "Gloves", "Pants", "Shoes"]:
-		_wear_part(slot)
 	_wardrobe.dress(equipment, _complexion)
 	_complexion.set_shader_parameter("shirt", _shirt.visible)
 	_complexion.set_shader_parameter("pants", _pants.visible)
 	_complexion.set_shader_parameter("gloves", _gloves.visible)
 	_complexion.set_shader_parameter("boots", bool(equipment & Gear.SLOT_MASKS.Shoes))
+	_fit_visor()
 	var hat := bool(equipment & Gear.SLOT_MASKS.Hat)
 	var tied: bool = _look.hair in ["Ponytail", "Bun"]
 	skeleton.get_node("Tucked").visible = _look.hair != "Bald"
@@ -257,10 +240,11 @@ func wear(mask: int) -> void:
 		_cape.add_child(cloak)
 	elif not _cape.visible and cloak:
 		cloak.free()
+		cloak = null
 	if cloak:
-		cloak.use_ranger_colors(chest == Gear.ITEMS.Shirt)
+		cloak.tailor(Wardrobe.LAYERS[chest].family if chest else 0, equipment)
 	if weapon.visible:
-		carrier.fit(_look)
+		carrier.fit(_look, cloak, chest == Gear.ITEMS.Robes)
 		fit_weapon()
 	pose_details(1.0, 0.0)
 
@@ -269,28 +253,19 @@ func wear(mask: int) -> void:
 ## still be visible as linings beneath an independently animated shell.
 func outer_mesh(slot: String) -> MeshInstance3D:
 	var bit: int = equipment & Gear.SLOT_MASKS[slot]
-	if not bit:
-		return _face if slot == "Hat" else skeleton.get_node(Gear.COVERED[slot])
-	if Wardrobe.LAYERS.has(bit):
-		return skeleton.get_node(Wardrobe.LAYERS[bit][0])
-	return armor if slot == "Shirt" else armor_parts[slot]
+	if slot == "Pants" and equipment & Gear.ITEMS.Robes:
+		bit = Gear.ITEMS.Robes
+	if bit:
+		return skeleton.get_node(Wardrobe.LAYERS[bit].node_name)
+	return _face if slot == "Hat" else skeleton.get_node(Gear.COVERED[slot])
 
 
-func _wear_part(slot: String) -> void:
-	var bit: int = equipment & Gear.SLOT_MASKS[slot]
-	var base: MeshInstance3D = skeleton.get_node(slot)
-	var part: ArmorPart = armor_parts.get(slot)
-	if part and Gear.ITEMS[part.name] != bit:
-		part.free()
-		armor_parts.erase(slot)
-	if bit and not Wardrobe.LAYERS.has(bit) and not part:
-		part = ArmorPart.new(Gear.ITEMS.find_key(bit), _shirt, _look)
-		skeleton.add_child(part)
-		armor_parts[slot] = part
-	if slot != "Hat":
-		base.visible = bool(bit)
-		base.material_override = part.lining if part else null
-		skeleton.get_node(Gear.COVERED[slot]).visible = not base.visible
+func _fit_visor() -> void:
+	# Tuck the beard behind closed visors without changing the saved face.
+	var closed := bool(equipment & (Gear.ITEMS.IronHelm | Gear.ITEMS.SteelHelm))
+	if _look.beard != "None":
+		skeleton.get_node(_look.beard).visible = not closed
+		skeleton.get_node("Mustache").visible = not closed
 
 
 func pose_details(progress: float, guard: float, curl := 0.0) -> void:
@@ -423,21 +398,30 @@ func _hold(left: bool, target: Transform3D) -> Transform3D:
 func fit_weapon(crouch := 0.0) -> void:
 	if not weapon.visible:
 		return
-	if cloak and weapon_id & Gear.HEAVY and stow > 0.0:
+	if cloak and weapon_id & (Gear.HEAVY | Gear.ITEMS.Staff) and stow > 0.0:
 		carrier.fit_over_cloak(cloak, crouch)
+		if stow >= 0.64:
+			cloak.sling(carrier.global_transform, weapon_id, false)
 	var hold := _hold(false, main_target).translated_local(Vector3.UP * grip_slide)
 	if off_weapon:
 		var second := _hold(true, left_target)
 		var back := skeleton.global_transform.orthonormalized()
-		back.origin = skeleton.to_global(Vector3(0.0, 1.18, 0.245))
+		var socket := Vector3(0.0, 1.18, 0.245)
+		back.origin = skeleton.to_global(socket)
+		if cloak and stow > 0.0 and off_id != Gear.ITEMS.SecondDagger:
+			var shield := bool(off_id & Gear.SHIELDS)
+			back = cloak.back_mount(socket, 0.0 if shield else -0.52, off_id, 0.063 if shield else 0.085)
 		match off_id:
 			Gear.ITEMS.Shield, Gear.ITEMS.RoundShield:
-				back.basis = back.basis.rotated(back.basis.y, PI)
+				back = back.rotated_local(Vector3.UP, PI)
 			Gear.ITEMS.Staff:
-				back = back.rotated_local(Vector3.BACK, -0.52)
+				if not cloak or stow <= 0.0:
+					back = back.rotated_local(Vector3.BACK, -0.52)
 			Gear.ITEMS.SecondDagger:
 				back.origin = skeleton.to_global(Vector3(0.25, 1.03, -0.13))
 				back = back.rotated_local(Vector3.RIGHT, 2.25)
+		if cloak and stow >= 0.81 and off_id != Gear.ITEMS.SecondDagger:
+			cloak.sling(back, off_id, true)
 		off_weapon.global_transform = second.interpolate_with(back, smoothstep(0.08, 0.81, stow))
 	var socket := carrier.global_transform
 	if cloak and weapon_id == Gear.ITEMS.Greataxe:

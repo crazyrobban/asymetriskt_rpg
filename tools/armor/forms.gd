@@ -11,6 +11,15 @@ var shirt: MeshInstance3D
 var pants: MeshInstance3D
 var gloves: MeshInstance3D
 var shoes: MeshInstance3D
+# A chart's sample grid and bind order never change after finish().
+# Patterns compose their vertices one at a time and share that grid.
+var _chest: Tailor
+var _waist: Tailor
+var _shoulders: Dictionary[int, Tailor] = {}
+var _sleeves: Dictionary[int, Tailor] = {}
+var _hands: Dictionary[int, Tailor] = {}
+var _legs: Dictionary[int, Tailor] = {}
+var _feet: Dictionary[int, Tailor] = {}
 
 
 func _init(rig: Skeleton3D) -> void:
@@ -21,26 +30,35 @@ func _init(rig: Skeleton3D) -> void:
 
 
 func chest() -> Tailor:
+	if _chest:
+		return _chest
 	var form := Tailor.new(shirt.skin, VEST, ["Hips", "Torso", "LeftArm", "RightArm"])
 	form.measure(146, 975, 1475, 64, 37,
 			func(h: float): return Vector2(0, clampf((h - 1400) * 0.1, -24, 5)))
 	form.trace(pants, func(_p: Vector3, w: Vector4): return w.x + w.y > 0.38)
 	form.trace(shirt, func(_p: Vector3, w: Vector4): return w.x + w.y > 0.58)
 	form.finish(4)
+	_chest = form
 	return form
 
 
 func shoulder(side: int) -> Tailor:
+	if _shoulders.has(side):
+		return _shoulders[side]
 	var arm := "RightArm" if side > 0 else "LeftArm"
 	var form := Tailor.new(shirt.skin, VEST, ["Torso", arm, "Head"], side)
 	form.across_shoulder = true
 	form.measure(110, -244, -86, 56, 16, func(_x): return Vector2(1390, 7))
 	form.trace(shirt, func(p: Vector3, _w: Vector4): return p.x * side > 1250)
 	form.finish(3)
+	_shoulders[side] = form
 	return form
 
 
 func sleeve(side: int, upper: bool) -> Tailor:
+	var index := side * (2 if upper else 1)
+	if _sleeves.has(index):
+		return _sleeves[index]
 	var prefix := "Right" if side > 0 else "Left"
 	var shapes := VEST if upper else GLOVES
 	var form := Tailor.new(shirt.skin, shapes, [prefix + "Arm", prefix + "Forearm",
@@ -53,29 +71,39 @@ func sleeve(side: int, upper: bool) -> Tailor:
 	if not upper:
 		form.trace(gloves, arm)
 	form.finish(2)
+	_sleeves[index] = form
 	return form
 
 
 func hand(side: int) -> Tailor:
+	if _hands.has(side):
+		return _hands[side]
 	var prefix := "Right" if side > 0 else "Left"
 	var form := Tailor.new(shirt.skin, GLOVES, [prefix + "Hand", prefix + "Forearm"], side)
 	form.measure(37, 779, 903, 36, 16, func(h: float):
 		return Vector2(288, lerpf(-61, -33, smoothstep(805, 890, h))))
 	form.trace(gloves, func(p: Vector3, _w: Vector4): return p.x * side > 0)
 	form.finish(1)
+	_hands[side] = form
 	return form
 
 
 func waist() -> Tailor:
+	if _waist:
+		return _waist
 	var form := Tailor.new(shirt.skin, LEGS, ["Hips", "Torso", "LeftThigh", "RightThigh"])
 	form.measure(151, 927, 1050, 60, 13, func(_h): return Vector2(0, -17))
 	form.trace(shirt, func(_p: Vector3, w: Vector4): return w.x + w.y > 0.41)
 	form.trace(pants, func(_p, _w): return true)
 	form.finish(3)
+	_waist = form
 	return form
 
 
 func leg(side: int, upper: bool) -> Tailor:
+	var index := side * (2 if upper else 1)
+	if _legs.has(index):
+		return _legs[index]
 	var prefix := "Right" if side > 0 else "Left"
 	var bones := [prefix + "Thigh", prefix + "Shin"]
 	bones += ["Hips", "Torso"] if upper else [prefix + "Foot", prefix + "Toes"]
@@ -91,10 +119,13 @@ func leg(side: int, upper: bool) -> Tailor:
 		for surface in [0, 1, 2]:
 			form.trace(shoes, func(p: Vector3, _w: Vector4): return p.x * side > 0, surface)
 	form.finish(2)
+	_legs[index] = form
 	return form
 
 
 func foot(side: int) -> Tailor:
+	if _feet.has(side):
+		return _feet[side]
 	var prefix := "Right" if side > 0 else "Left"
 	var form := Tailor.new(shirt.skin, Tailor.PHYSIQUE,
 			[prefix + "Foot", prefix + "Shin", prefix + "Toes"], side)
@@ -102,4 +133,5 @@ func foot(side: int) -> Tailor:
 		return Vector2(112, lerpf(-68, 9, smoothstep(52, 126, h))))
 	form.trace(shoes, func(p: Vector3, _w: Vector4): return p.x * side > 0)
 	form.finish(1)
+	_feet[side] = form
 	return form

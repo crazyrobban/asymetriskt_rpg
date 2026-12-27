@@ -1,6 +1,6 @@
 @tool
 extends "res://tools/armor/pattern.gd"
-## Replace the broad cape bib only on the leather coat. The yoke covers
+## Replace the broad cape bib on fitted garments. The yoke covers
 ## the first row of the same simulated cloak, behind the shoulder guards.
 
 const Cut := preload("res://player/armor/cloak_cut.gd")

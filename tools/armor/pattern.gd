@@ -4,10 +4,14 @@ extends RefCounted
 ## Geometry and blend shapes are baked once at import, never in the game.
 
 const Tailor := preload("res://tools/armor/tailor.gd")
-# Material numbers match player/armor/saddlery.gdshader.
-enum { HIDE, OXBLOOD, BARK, TAN, WELT, BRASS, BRONZE, WOOL, FOLD, LINEN, IRON, VELVET }
+# The low nibble selects the substrate in saddlery and armory.
+# The other bits describe the work on the surface of that material.
+enum { HIDE, OXBLOOD, BARK, TAN, WELT, BRASS, BRONZE, WOOL, FOLD, LINEN, IRON, VELVET,
+		PLATE, EDGE, MAIL, GEM }
 const SEWN := 16
 const TOOLED := 32
+const CORDED := 64
+const ETCHED := 128
 
 var chart: Tailor
 var project: Callable
@@ -132,16 +136,16 @@ func stud(at: Vector3, r := 4.5, metal := BRASS, count := 8) -> void:
 		_indices.append_array(PackedInt32Array([a, b, tip] if chart.side > 0 else [b, a, tip]))
 
 
-func buckle(at: Vector3, size: Vector2, gauge: float, vertical := false) -> void:
+func buckle(at: Vector3, size: Vector2, gauge: float, vertical := false, metal := BRASS) -> void:
 	var w := size.x * 0.5
 	var h := size.y * 0.5
 	for s in [-1, 1]:
-		line(at + Vector3(-w, s * h, 0), at + Vector3(w, s * h, 0), gauge, BRASS, 5, gauge)
-		line(at + Vector3(s * w, -h, 0), at + Vector3(s * w, h, 0), gauge, BRASS, 5, gauge)
+		line(at + Vector3(-w, s * h, 0), at + Vector3(w, s * h, 0), gauge, metal, 5, gauge)
+		line(at + Vector3(s * w, -h, 0), at + Vector3(s * w, h, 0), gauge, metal, 5, gauge)
 		for t in [-1, 1]:
-			stud(at + Vector3(s * w, t * h, 0), gauge * 0.56, BRASS, 6)
+			stud(at + Vector3(s * w, t * h, 0), gauge * 0.56, metal, 6)
 	var pin := Vector3(0.0, h, 0.0) if vertical else Vector3(w, 0.0, 0.0)
-	line(at + Vector3(0, 0, -2), at + pin * 1.18 + Vector3(0, 0, 2), gauge * 0.65, BRASS, 3)
+	line(at + Vector3(0, 0, -2), at + pin * 1.18 + Vector3(0, 0, 2), gauge * 0.65, metal, 3)
 
 
 func _surface(points: PackedVector3Array) -> Array:
@@ -197,3 +201,68 @@ func bake(rig: Skeleton3D, slot: String) -> void:
 	part.skin = source.skin
 	part.skeleton = source.skeleton
 	part.visible = false
+
+
+## A raised bezel. An open centre leaves the lower metal or cloth visible.
+func ring(at: Vector3, radius: float, gauge: float, metal: int, count := 20, lift := 2.0) -> void:
+	panel(Vector2(TAU * radius, gauge), count, 3, metal, func(u: float, v: float) -> Vector3:
+		var r := radius - v * gauge
+		return at + Vector3(r * cos(TAU * u), r * sin(TAU * u), lift * sin(PI * v))
+	, 4, true)
+
+
+func diamond(at: Vector3, size: Vector2, style: int, peak := 3.0, thickness := 5.0) -> void:
+	panel(size, 6, 8, style, func(u: float, v: float) -> Vector3:
+		var t := 2 * u - 1
+		var k := 2 * v - 1
+		return at + Vector3(t * (0.50 - 0.483 * absf(k)) * size.x, k * size.y * 0.5,
+				peak * (1.0 - absf(t)) * (1.0 - absf(k)))
+	, thickness)
+
+
+## A stamped eight-pointed compass or sun. Triangular spokes with a
+## light-catching central arris, sitting under a raised jewel setting.
+func compass(at: Vector3, radius: float, rays := 8, style := EDGE) -> void:
+	for i in rays:
+		var axis := Vector2.from_angle(i * TAU / rays)
+		var across := axis.orthogonal()
+		var span := 1.0 if i % 2 == 0 else 0.73
+		panel(Vector2(15, radius), 2, 4, style, func(u: float, v: float) -> Vector3:
+			var width := lerpf(0.98 * PI / rays, 0.009, v) * (2 * u - 1)
+			var p := (axis * lerpf(0.24, span, v) + across * width) * radius
+			return at + Vector3(p.x, p.y, 3.5 * (1.0 - absf(2 * u - 1)) + (1.0 - v))
+		, 3)
+	ring(at + Vector3(0, 0, 5), radius * 0.345, radius * 0.187, style)
+	stud(at + Vector3(0, 0, 5), radius * 0.19, GEM, 12)
+
+
+## A row of pressed scales with a pointed lip and a raised central rib.
+## Neighbouring rows overlap with a half-pitch offset.
+func scales(at: Vector3, count: int, pitch: Vector2, style := PLATE) -> void:
+	for i in count:
+		var center := at + Vector3((i - 0.5 * (count - 1)) * pitch.x, 0, 0)
+		panel(pitch, 6, 4, style | CORDED, func(u: float, v: float) -> Vector3:
+			var t := 2.0 * u - 1.0
+			var edge := absf(t) * (0.13 + 0.24 * t * t)
+			var y := lerpf(edge, 1, v)
+			var x := t * (0.515 - 0.054 * pow(1 - v, 4))
+			var rib := 1.0 - absf(t)
+			var crown := (1.0 - v) * 0.142 + 0.064 * rib + 0.044 * pow(rib, 6)
+			return center + Vector3(pitch.x * x, y * pitch.y, crown * pitch.x)
+		, 4.5)
+
+
+## A five-petal family crest cut against a black lacquer roundel.
+func blossom(at: Vector3, radius: float) -> void:
+	ring(at, radius, radius, IRON, 24)
+	ring(at + Vector3(0, 0, 3), radius, radius * 0.081, EDGE, 24)
+	for i in 5:
+		var axis := Vector2.from_angle(PI * 0.5 + i * TAU / 5.0)
+		panel(Vector2(radius * 0.54, radius * 0.52), 4, 6, EDGE, func(u: float, v: float) -> Vector3:
+			var width := 0.49 * sin(PI * pow(v, 1.27)) + 0.035
+			var x := 2.0 * u - 1.0
+			var tip := 0.79 - 0.081 * pow(1.0 - absf(x), 4.0)
+			var pos := axis * lerpf(0.12, tip, v) + axis.orthogonal() * (width * x * 0.58)
+			return at + Vector3(pos.x * radius, pos.y * radius, 5.0 + 1.6 * (1.0 - absf(x)))
+		, 4)
+	stud(at + Vector3(0, 0, 5), radius * 0.116, EDGE, 10)

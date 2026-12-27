@@ -1,10 +1,13 @@
 extends SceneTree
 ## Drive the real skeleton through starts, turns and stops at both size limits.
 
+const Dodge := preload("res://player/dodge.gd")
 const Model := preload("res://player/class_model.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Cloak := preload("res://player/cloak.gd")
-const HEM := Cloak.COUNT - 4
+const Wind := preload("res://levels/world/wind.gd")
+const G := Gear.ITEMS
+const HEM := Cloak.HEM
 const STEP := 1.0 / 60.0
 
 var failed := false
@@ -31,8 +34,13 @@ func run() -> void:
 			for weapon in [Gear.ITEMS.Greatsword, Gear.ITEMS.Greataxe]:
 				check_carry(actor, weapon)
 			actor.free()
+	check_contact()
+	check_rate()
+	check_roll()
+	for gear in [G.Sword | G.Shield, G.Sword | G.RoundShield, G.Staff, G.Sword | G.Staff]:
+		check_mount(gear)
 	if not failed:
-		print("PASS: cloak attachment, inertia, leg and heavy weapon clearance, settling, respawn and re-equipping")
+		print("PASS: cloak drape, contact, wind, stowage, tumbles, frame rates, respawn and re-equipping")
 	quit(1 if failed else 0)
 
 
@@ -131,3 +139,163 @@ func check_legs(skeleton: Skeleton3D, cloth: Cloak, size: int) -> void:
 			var shin := Geometry3D.get_closest_point_to_segment(p, knee, ankle)
 			check(p.distance_to(thigh) > 0.15 + size * 0.0007, "Fabric inside thigh")
 			check(p.distance_to(shin) > 0.09 + size * 0.0003, "Fabric inside shin")
+
+
+func check_contact() -> void:
+	var actor := Model.new("Mage", {"gender": "Female"})
+	root.add_child(actor)
+	var human := actor.human
+	human.wear(G.IronScale | G.Cape)
+	var cloth := human.cloak
+	var body := human.skeleton
+	for s: int in [-1, 1]:
+		var thigh := body.find_bone("LeftThigh" if s < 0 else "RightThigh")
+		body.set_bone_pose_rotation(thigh, Quaternion(Vector3.RIGHT, -0.6))
+		for tick in 60:
+			cloth.advance(STEP, 0.0, 0.04)
+		var offset := cloth.points[HEM + 2 * s].z - cloth.points[HEM - 2 * s].z
+		check(offset > 0.085, "Raised leg should deflect its side independently")
+		check_legs(body, cloth, 0)
+		body.set_bone_pose_rotation(thigh, Quaternion.IDENTITY)
+		cloth.reset()
+	# Teleport into a low pose and deliberately stall. Pins stay attached,
+	# the hem respects the floor, and changing chest doesn't restart cloth.
+	actor.position.x += 8.0
+	cloth.advance(0.2, 0.0, 0.68)
+	for p in cloth.points:
+		check(p.y >= 0.679 and p.is_finite(), "Stall ignored floor")
+	human.wear(G.Cape | G.Robes)
+	check(human.cloak == cloth, "Chest swap discarded the drape")
+	check(Wind.at(body) == Vector3.ZERO, "Wind in a test room")
+	var preview := SubViewport.new()
+	preview.own_world_3d = true
+	root.add_child(preview)
+	var ground := Node3D.new()
+	preview.add_child(ground)
+	ground.add_to_group(Wind.GROUP)
+	check(Wind.at(body) == Vector3.ZERO, "Wind leaked between viewports")
+	ground.reparent(root)
+	var gust := 0.0
+	for i in 12:
+		actor.position.x = float(i)
+		gust = maxf(gust, Wind.at(body).length())
+	check(gust > 0.3, "Missing valley wind")
+	ground.free()
+	preview.free()
+	actor.free()
+
+
+func check_rate() -> void:
+	# Leave the pose fixed to measure integration error independently
+	# of frame sampling in the animation controller.
+	var reference := PackedVector3Array()
+	for rate: int in [60, 30, 120, 144]:
+		var actor := Model.new("Warrior", {"gender": "Female", "fat": 100, "fit": 100})
+		root.add_child(actor)
+		actor.human.wear(G.Cape | G.IronPlate)
+		var cloth := actor.human.cloak
+		var dt := 1.0 / rate
+		for second in 4:
+			for i in rate:
+				var speed := 6.5 if second == 1 else 0.0
+				actor.position -= actor.basis.z * speed * dt
+				cloth.advance(dt, speed, 0.04)
+				if (i + 1) % (rate / 2) != 0:
+					continue
+				var hem := cloth.points[HEM]
+				if rate == 60:
+					reference.append(hem)
+				else:
+					var index := 2 * second + int(i == rate - 1)
+					check(hem.distance_to(reference[index]) < 0.02, "Hem drift at %d Hz" % rate)
+		actor.free()
+
+
+func check_mount(gear: int) -> void:
+	var actor := Model.new("Mage", {"height": 205, "gender": "Female", "fat": 100, "fit": 100})
+	root.add_child(actor)
+	var human := actor.human
+	human.wear(G.Robes | G.Cape | gear)
+	human.sheathed = true
+	var cloth := human.cloak
+	var back := human.off_weapon if human.off_weapon else human.weapon
+	for tick in 151:
+		var speed := 6.5 if tick > 44 and tick < 115 else 0.0
+		if tick in range(72, 104):
+			actor.rotate_y(0.094)
+		actor.position -= actor.basis.z * speed * STEP
+		actor.animate_motion(speed, STEP, false, tick > 122)
+		if human.stow < 1.0:
+			continue
+		check(cloth.has_node("BackSling") and cloth.get_node("BackSling").visible, "Loose back mount")
+		var to_mount := back.global_transform.affine_inverse() * human.skeleton.global_transform
+		var to_hip := human.carrier.global_transform.affine_inverse() * human.skeleton.global_transform
+		for i in Cloak.COUNT:
+			var point := cloth.points[i]
+			if i >= Cloak.COLS:
+				var previous := cloth.points[i - Cloak.COLS]
+				check(point.distance_to(previous) < 0.155, "Stowed gear stretched the fabric")
+			var p := to_mount * point
+			# The shields face out and have a short handle on the inside.
+			if gear & Gear.SHIELDS:
+				if absf(p.x) < 0.33 and absf(p.y) < 0.44:
+					check(p.z > 0.05, "Shield handle through cloak")
+			elif absf(p.x) < 0.14:
+				check(-p.z > (0.134 if p.y > 0.80 else 0.064), "Staff through cloak")
+			if gear & G.Sword:
+				var q := to_hip * point
+				var nearest := Geometry3D.get_closest_point_to_segment(q, Vector3.UP * 0.14, Vector3.UP * 0.99)
+				check(q.distance_to(nearest) > 0.066, "Hip scabbard through cloak")
+	human.sheathed = false
+	for i in 31:
+		actor.animate_motion(0.0, STEP, false, false)
+	check(not cloth.get_node("BackSling").visible, "Empty strap after drawing")
+	actor.free()
+
+
+# Test the whole weapon, including the pommel, guard, axe edge or shield
+# rim. The grip or the blade tip alone can miss contact with the floor.
+func vertices(item: Node3D) -> PackedVector3Array:
+	var surface := PackedVector3Array()
+	for child: MeshInstance3D in item.find_children("*", "MeshInstance3D", true, false):
+		var local := item.global_transform.affine_inverse() * child.global_transform
+		for i in child.mesh.get_surface_count():
+			surface.append_array(local * child.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX])
+	check(not surface.is_empty(), "Missing weapon geometry")
+	return surface
+
+
+func check_roll() -> void:
+	var dodge := Dodge.new()
+	for size in [0, 100]:
+		var actor := Model.new("Rogue", {"height": 160 if size == 0 else 205,
+				"fat": size, "fit": size, "gender": "Male" if size == 0 else "Female"})
+		root.add_child(actor)
+		var human := actor.human
+		for gear in [G.Greatsword, G.Greataxe, G.Staff, G.Sword | G.Shield, G.Mace]:
+			human.wear(G.Robes | G.Cape | gear)
+			human.sheathed = true
+			var item := human.off_weapon if human.off_weapon else human.weapon
+			var surface := vertices(item)
+			for side: int in [-1, 1]:
+				var normal := Vector3(0.3, 1.0, 0.22 * side).normalized()
+				for i in 36:
+					actor.animate_motion(4.0, STEP, false, false, 1.0, false, 0, Vector3.ZERO, null, normal)
+				dodge.move = side * Dodge.Kind.ROLL
+				for tick in 39:
+					dodge.advance_pose(STEP)
+					actor.animate_motion(0.0, STEP, false, false, 1.0, false, 0, Vector3.ZERO, dodge, normal)
+					var floor_plane := item.global_transform.affine_inverse() * Plane(normal, 0.0)
+					for vertex in surface:
+						if floor_plane.distance_to(vertex) < -0.001:
+							check(false, "%s through ground at roll frame %d" % [item.name, tick])
+							break
+					var points := human.cloak.points
+					for i in Cloak.COUNT:
+						var p := points[i]
+						check(human.skeleton.to_global(p).dot(normal) > 0.0, "Cloak below slope")
+						if i >= Cloak.COLS:
+							check(p.distance_to(points[i - Cloak.COLS]) < 0.2, "Roll stretched fabric")
+			if failed:
+				break
+		actor.free()
