@@ -19,6 +19,31 @@ var lobby: Node
 var session: Session
 var children: Array[int] = []
 var count := 4
+var samples := PoseSamples.new()
+
+
+# Test-only acknowledgements. Each client must see the current outfit or
+# stance before any of the test drivers can replace it with the next one.
+class PoseSamples extends Node:
+	var seen := {}
+
+	@rpc("any_peer", "call_remote", "reliable")
+	func observed(label: String) -> void:
+		if not seen.has(label):
+			seen[label] = {}
+		seen[label][multiplayer.get_remote_sender_id()] = true
+
+
+func sync_pose(label: String) -> bool:
+	samples.observed.rpc(label)
+	var deadline := create_timer(3.0)
+	while samples.seen.get(label, {}).size() < count - 1:
+		if deadline.time_left <= 0.0:
+			fail("Not all peers observed " + label)
+			return false
+		await process_frame
+	await physics_frame
+	return true
 
 
 func _initialize() -> void:
@@ -51,6 +76,8 @@ func run() -> void:
 	await scene_changed
 	lobby = current_scene
 	session = lobby.session
+	samples.name = "PoseSamples"
+	lobby.add_child(samples)
 	if args.size():
 		count = args[0].to_int()
 	if args.size() == 3:
@@ -161,6 +188,40 @@ func guest(nickname: String, invite: String) -> void:
 	quit()
 
 
+# Exercise all five fitted pieces on one guest, before any personal drops.
+func check_leather(inventory: Node, player: Node, local_id: int, owner_id: int) -> bool:
+	var outfit: Array = inventory.Gear.SETS.Shirt + ["Cape"]
+	if local_id == owner_id:
+		for item in outfit:
+			inventory._toggle(item)
+	await create_timer(0.48).timeout
+	var actor: Node = player if local_id == owner_id else lobby.companions[owner_id]
+	var rig: Skeleton3D = actor.model.human.skeleton
+	for name in ["LeatherVest", "LeatherKnees", "LeatherBracers", "LeatherGaiters",
+			"LeatherHelm", "LeatherMantle"]:
+		var part := rig.get_node(name) as MeshInstance3D
+		if not part or not part.is_visible_in_tree() or not part.get_skin_reference():
+			fail("Missing fitted piece on peer " + name)
+			return false
+	var chest := rig.get_node("LeatherVest") as MeshInstance3D
+	var shirt := rig.get_node("Shirt") as MeshInstance3D
+	for key in ["Fat", "Fit", "Soft", "Female", "Female_Fit", "Female_Fat", "Female_Soft", "Breast_Size"]:
+		if not is_equal_approx(chest.get_blend_shape_value(chest.find_blend_shape_by_name(key)),
+				shirt.get_blend_shape_value(shirt.find_blend_shape_by_name(key))):
+			fail("Wrong fitted shape on peer " + key)
+			return false
+	if not await sync_pose("leather worn"):
+		return false
+	if local_id == owner_id:
+		for item in outfit:
+			inventory._toggle(item)
+	await create_timer(0.35).timeout
+	if rig.get_node("LeatherVest").visible or rig.get_node("LeatherMantle").visible:
+		fail("Fitted leather remained visible after removal")
+		return false
+	return await sync_pose("leather removed")
+
+
 func check_world() -> void:
 	await physics_frame
 	var player: CharacterBody3D = lobby.level.player
@@ -206,6 +267,15 @@ func check_world() -> void:
 	if paused or player._controls_enabled:
 		fail("Inventory should disable only local controls")
 		return
+	if not await sync_pose("inventory open"):
+		return
+	var wearer: int = ids[1]
+	for id in ids:
+		if session.players[id].appearance.gender == "Female":
+			wearer = id
+			break
+	if not await check_leather(inventory, player, local_id, wearer):
+		return
 	inventory.board.get_node(own).activated.emit()
 	await create_timer(0.45).timeout
 	for i in count:
@@ -219,8 +289,8 @@ func check_world() -> void:
 		if (item == "Cape") != is_instance_valid(actor.model.human.cloak):
 			fail("Cloth simulation missing or assigned to the wrong player")
 			return
-	# Leave the outfit on until slower peers have also sampled the pose.
-	await create_timer(0.35).timeout
+	if not await sync_pose("first outfit"):
+		return
 	inventory.board.get_node(own).drop_requested.emit()
 	inventory.close()
 	await create_timer(0.45).timeout
@@ -229,8 +299,10 @@ func check_world() -> void:
 		return
 	for companion in lobby.companions.values():
 		if companion.model.human.equipment != 0 or is_instance_valid(companion.model.human.cloak):
-			fail("Dropped item is still worn by a companion")
+			fail("Expected an empty outfit on %s, got mask %d" % [Slots.active.name, companion.model.human.equipment])
 			return
+	if not await sync_pose("dropped outfit"):
+		return
 	# Exercise the high equipment bits on the wire, including a full-length robe.
 	var armor := ["Robes", "SteelPlate", "Oriental", "IronScale"]
 	var local_style: String = armor[ids.find(local_id)]
@@ -253,7 +325,12 @@ func check_world() -> void:
 				or human.armor.get_skin_reference() == null:
 			fail("Wrong armor on peer %s" % ids[i])
 			return
-	await create_timer(0.35).timeout
+		var style: String = actor.model.appearance.hair
+		if style != "Bald" and mask & inventory.Gear.SLOT_MASKS.Hat and human.skeleton.get_node(style).visible:
+			fail("Hair protruded through a replicated helmet on peer %s" % ids[i])
+			return
+	if not await sync_pose("armor"):
+		return
 	for piece in local_pieces:
 		inventory._toggle(piece)
 	await create_timer(0.45).timeout
@@ -262,6 +339,12 @@ func check_world() -> void:
 				or not companion.model.human.armor_parts.is_empty():
 			fail("Unequipped armor remained on a companion")
 			return
+		var style: String = companion.model.appearance.hair
+		if style != "Bald" and not companion.model.human.skeleton.get_node(style).visible:
+			fail("Missing %s after helmet removal" % style)
+			return
+	if not await sync_pose("helmet removal"):
+		return
 	# A single guest punches. Check that the host and the other guests see it.
 	var attacker: int = ids[1]
 	if local_id == attacker:
@@ -322,6 +405,10 @@ func check_world() -> void:
 		if human.sheathed != stowed or human.weapon_id != inventory.Gear.ITEMS.Sword \
 				or human.weapon.global_position.is_equal_approx(human.carrier.global_position) != stowed:
 			fail("Guest sword draw or sheathe did not replicate")
+			return
+		# A fast guest can start the next draw while another peer is still
+		# checking for silence. Keep the pose until every peer has sampled it.
+		if not await sync_pose("sword stowed" if stowed else "sword drawn"):
 			return
 	# Only the guest raises a shield. Both models must reach every peer.
 	for item in ["RoundShield", "Shield"]:
@@ -451,6 +538,8 @@ func check_world() -> void:
 			if actor.sneaking != enabled or (actor.model.position.y < -0.2) != enabled:
 				fail("Sneak pose mismatch for %s" % session.players[id].name)
 				return
+		if not await sync_pose("crouching" if enabled else "standing"):
+			return
 	# The attacking guest moved away from spawn during the sword tests.
 	var walk_start := swordsman.position
 	var heard := {}
@@ -475,6 +564,8 @@ func check_world() -> void:
 	if local_id == 1:
 		await physics_frame
 		Input.action_press("toggle_walk")
+	if not await sync_pose("movement released"):
+		return
 	await create_timer(0.5).timeout
 	Input.action_release("toggle_walk")
 	for i in count:
@@ -494,6 +585,8 @@ func check_world() -> void:
 			fail("Position mismatch for %s on %s" % [id, local_id])
 			return
 
+	if not await sync_pose("idle"):
+		return
 	# Each peer dodges in its own camera space. Only the host has the teleport perk.
 	var before: Vector3 = player.position
 	for down in [true, false, true, false]:

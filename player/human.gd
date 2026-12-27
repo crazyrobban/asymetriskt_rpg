@@ -8,6 +8,7 @@ const Carrier := preload("res://player/weapon_carrier.gd")
 const Cloak := preload("res://player/cloak.gd")
 const ArmorPart := preload("res://player/armor_parts.gd")
 const Armor := preload("res://player/armor.gd")
+const Wardrobe := preload("res://player/armor/wardrobe.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
 
@@ -78,6 +79,7 @@ var _feet: Array[int] = []
 @onready var _legs: MeshInstance3D = $Rig/Skeleton3D/Legs
 @onready var _pants: MeshInstance3D = $Rig/Skeleton3D/Pants
 @onready var _cape: MeshInstance3D = $Rig/Skeleton3D/Cape
+@onready var _wardrobe := Wardrobe.new(skeleton)
 
 
 func _ready() -> void:
@@ -226,7 +228,7 @@ func wear(mask: int) -> void:
 	var chest: int = equipment & Gear.SLOT_MASKS.Shirt
 	if armor and Gear.ITEMS[armor.name] != chest:
 		armor.free()
-	if chest and chest != Gear.ITEMS.Shirt and not armor:
+	if chest and not Wardrobe.LAYERS.has(chest) and not armor:
 		armor = Armor.new(Gear.ITEMS.find_key(chest), _shirt, _look)
 		skeleton.add_child(armor)
 	_shirt.material_override = armor.lining if armor else null
@@ -237,6 +239,7 @@ func wear(mask: int) -> void:
 	_body.visible = not _shirt.visible
 	for slot in ["Hat", "Gloves", "Pants", "Shoes"]:
 		_wear_part(slot)
+	_wardrobe.dress(equipment, _complexion)
 	_complexion.set_shader_parameter("shirt", _shirt.visible)
 	_complexion.set_shader_parameter("pants", _pants.visible)
 	_complexion.set_shader_parameter("gloves", _gloves.visible)
@@ -254,10 +257,23 @@ func wear(mask: int) -> void:
 		_cape.add_child(cloak)
 	elif not _cape.visible and cloak:
 		cloak.free()
+	if cloak:
+		cloak.use_ranger_colors(chest == Gear.ITEMS.Shirt)
 	if weapon.visible:
 		carrier.fit(_look)
 		fit_weapon()
 	pose_details(1.0, 0.0)
+
+
+## Resolve the visible mesh for hit effects. The shirt and glove nodes can
+## still be visible as linings beneath an independently animated shell.
+func outer_mesh(slot: String) -> MeshInstance3D:
+	var bit: int = equipment & Gear.SLOT_MASKS[slot]
+	if not bit:
+		return _face if slot == "Hat" else skeleton.get_node(Gear.COVERED[slot])
+	if Wardrobe.LAYERS.has(bit):
+		return skeleton.get_node(Wardrobe.LAYERS[bit][0])
+	return armor if slot == "Shirt" else armor_parts[slot]
 
 
 func _wear_part(slot: String) -> void:
@@ -267,13 +283,11 @@ func _wear_part(slot: String) -> void:
 	if part and Gear.ITEMS[part.name] != bit:
 		part.free()
 		armor_parts.erase(slot)
-	if bit and bit != Gear.ITEMS[slot] and not part:
+	if bit and not Wardrobe.LAYERS.has(bit) and not part:
 		part = ArmorPart.new(Gear.ITEMS.find_key(bit), _shirt, _look)
 		skeleton.add_child(part)
 		armor_parts[slot] = part
-	if slot == "Hat":
-		base.visible = bit == Gear.ITEMS.Hat
-	else:
+	if slot != "Hat":
 		base.visible = bool(bit)
 		base.material_override = part.lining if part else null
 		skeleton.get_node(Gear.COVERED[slot]).visible = not base.visible
@@ -295,11 +309,14 @@ func pose_details(progress: float, guard: float, curl := 0.0) -> void:
 	var empty_left := 1.0 if support > 0 else release
 	# The wrist turns progressively from the lower forearm into the hand.
 	# Both sides of the cuff must follow the same morph, including clothing.
-	for part: MeshInstance3D in [hand, _body if _body.visible else _shirt]:
-		part.set_blend_shape_value(part.find_blend_shape_by_name("Relax_Right"), release * free)
-		part.set_blend_shape_value(part.find_blend_shape_by_name("Relax_Left"), lerpf(support, 1.0, release) * free)
-	hand.set_blend_shape_value(hand.find_blend_shape_by_name("Clench_Right"), release * (1.0 - free))
-	hand.set_blend_shape_value(hand.find_blend_shape_by_name("Clench_Left"), empty_left * (1.0 - free))
+	var sleeve := _body if _body.visible else _shirt
+	var left_relax := lerpf(support, 1.0, release) * free
+	_wardrobe.pose(hand, &"Relax_Right", release * free)
+	_wardrobe.pose(hand, &"Relax_Left", left_relax)
+	sleeve.set_blend_shape_value(sleeve.find_blend_shape_by_name("Relax_Right"), release * free)
+	sleeve.set_blend_shape_value(sleeve.find_blend_shape_by_name("Relax_Left"), left_relax)
+	_wardrobe.pose(hand, &"Clench_Right", release * (1.0 - free))
+	_wardrobe.pose(hand, &"Clench_Left", empty_left * (1.0 - free))
 
 
 func blink(delta: float) -> void:
@@ -372,8 +389,8 @@ func _shape_arm(side: String, hand: int) -> void:
 	var lift := smoothstep(-0.83, 0.20, arm.y)
 	var reach := lift * clampf(0.56 - 0.44 * arm.z, 0.18, 1.0)
 	var part := _body if _body.visible else _shirt
-	part.set_blend_shape_value(part.find_blend_shape_by_name("Flex_" + side), bend * _muscle_tone)
-	part.set_blend_shape_value(part.find_blend_shape_by_name("Reach_" + side), reach * _muscle_tone)
+	_wardrobe.pose(part, "Flex_" + side, bend * _muscle_tone)
+	_wardrobe.pose(part, "Reach_" + side, reach * _muscle_tone)
 	if _cape.visible:
 		_cape.set_blend_shape_value(_cape.find_blend_shape_by_name("Lift_" + side), lift)
 		_cape.set_blend_shape_value(_cape.find_blend_shape_by_name("Overhead_" + side),
@@ -387,7 +404,7 @@ func shape_knees() -> void:
 		var shin := skeleton.get_bone_parent(_feet[i])
 		var angle := skeleton.get_bone_pose_rotation(shin).angle_to(Quaternion.IDENTITY)
 		var key := "Knee_Left" if i == 0 else "Knee_Right"
-		part.set_blend_shape_value(part.find_blend_shape_by_name(key), smoothstep(0.32, 1.99, angle))
+		_wardrobe.pose(part, key, smoothstep(0.32, 1.99, angle))
 
 
 func grip_offset(side: float) -> Vector3:

@@ -22,9 +22,8 @@ func update(tree: SceneTree) -> void:
 		var torso := rig.find_bone("Torso")
 		var top := rig.get_bone_global_pose(head).origin
 		var base := rig.get_bone_global_pose(torso).origin
-		var shirt: MeshInstance3D = human.armor if human.armor else rig.get_node(
-				"Shirt" if rig.get_node("Shirt").visible else "Body")
-		var helmet: MeshInstance3D = human.armor_parts.get("Hat", rig.get_node("Face"))
+		var shirt: MeshInstance3D = human.outer_mesh("Shirt")
+		var helmet: MeshInstance3D = human.outer_mesh("Hat")
 		_region(rig, head, helmet, top + Vector3.UP * 0.065, 0.14)
 		_region(rig, torso, shirt, base.lerp(top, 0.60), 0.205)
 		_region(rig, torso, shirt, base.lerp(top, 0.15), 0.18)

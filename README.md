@@ -256,9 +256,9 @@ Godot stores each slot locally under `user://characters/`. Older saves keep your
 ### Equip weapons and clothing
 
 Press **I** to open the inventory. Equipment slots sit to the left of a 16 × 16 backpack. Drag the character preview on the right to rotate it.
-The starter kit includes six complete armor sets, robes, a hat, a cape, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
+The starter kit includes six complete armor sets, robes, a Ranger hood, a cape, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
 
-- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Every item shows its remaining durability. Weapons also show the damage breakdown and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The brown hat and cape are cosmetic.
+- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Every item shows its remaining durability. Weapons also show the damage breakdown and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The Ranger hood and cape are cosmetic.
 - Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. Headgear, handwear and footwear take 2 × 2 cells. Chest armor, pants, cape, shield and weapons take 2 × 3 cells.
 - Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a labeled pouch. The inventory shows each drop’s direction and distance. Close with **I** or **Esc**, walk within two metres and press **E** to collect it.
 
@@ -280,9 +280,9 @@ Normal hits deal the sum of the three damage types. Both daggers use the same va
 
 Every item starts at **100 / 100 durability**. Only shields currently lose durability. Older saves convert each shield’s remaining durability to the same percentage on the new scale, rounded to the nearest point.
 
-#### Placeholder armor tiers
+#### Armor sets and protection
 
-On a new character, the first six backpack columns of items each hold [a matching set](docs/screenshots/armor-tiers.jpg). Click each piece to equip it or mix pieces from different sets. The inventory header shows the combined protection. Each point absorbs 1% of incoming damage. The game rounds the amount absorbed to the nearest HP and leaves at least 1 HP of damage on an unblocked hit. Weight classes do not change movement speed.
+On a new character, the first six backpack columns of items each hold a matching set. Click each piece to equip it or mix pieces from different sets. The inventory header shows the combined protection. Each point absorbs 1% of incoming damage. The game rounds the amount absorbed to the nearest HP and leaves at least 1 HP of damage on an unblocked hit. Weight classes do not change movement speed.
 
 | Tier | Set | Helmet | Chest | Gloves or gauntlets | Pants | Boots | Total |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -294,13 +294,19 @@ On a new character, the first six backpack columns of items each hold [a matchin
 | Heavy | Iron plate | 6 | 35 | 6 | 12 | 6 | 65% |
 | Heavy | Steel plate | 7 | 40 | 7 | 14 | 7 | 75% |
 
-Leather reuses the brown shirt, gloves, pants and shoes from existing saves. A leather helmet replaces the hat when equipped. [Robes](docs/screenshots/armor-inventory.png) return any equipped pants to the backpack and lock the leg slot until you remove or replace the robes. If the pants cannot fit, the swap leaves the current outfit intact. You can still wear a helmet, gloves or gauntlets, and boots from any set with robes.
+[Robes](docs/screenshots/armor-inventory.png) return any equipped pants to the backpack and lock the leg slot until you remove or replace the robes. If the pants cannot fit, the swap leaves the current outfit intact. You can still wear a helmet, gloves or gauntlets, and boots from any set with robes.
+
+#### Ranger leather
+
+Open **I** and equip the five leather pieces in the first backpack column for **25% protection**. Drag the preview to see how the layered shoulders, belt, gloves, knee guards and boots fit your character. Swap the helmet for the **Ranger hood** to leave **23% protection**. Older saves keep the same items. The old wide-brimmed hat becomes the hood.
+
+[Compare the old and new models](docs/screenshots/ranger-comparison.jpg) · [See all three classes](docs/screenshots/ranger-armor.jpg) · [Watch the set in motion](docs/screenshots/ranger-armor.mp4) · [Fit another armor set](tools/armor/README.md)
 
 #### Cloak
 
-Equip the brown cape, sprint, turn sharply and stop. The cloak stays pinned at the shoulders, swings through turns and settles behind you. Press **F** to stow a greatsword or greataxe. The [back mount](docs/screenshots/cloak-clearance.png) tilts with the cloth as you run or crouch. Each co-op client simulates the fabric locally. It has no effect on movement or combat. [Watch the clip](docs/screenshots/cloak.mp4) · [Running screenshot](docs/screenshots/cloak.png)
+Equip **Brown cape** with the leather chest piece for a teal cloak with a gold crest. Other chest pieces keep the brown fabric. Sprint, turn sharply and stop. The cloak stays pinned at the shoulders, swings through turns and settles behind you. Press **F** to stow a greatsword or greataxe. The [back mount](docs/screenshots/cloak-clearance.png) tilts with the cloth as you run or crouch. Each co-op client simulates the fabric locally. It has no effect on movement or combat. [Watch the clip](docs/screenshots/cloak.mp4) · [Running screenshot](docs/screenshots/cloak.png)
 
-[Arming sword](docs/screenshots/sword.png) · [Inventory](docs/screenshots/inventory.png) · [Clothing fit](docs/screenshots/clothing-fit.png) · [Picking up a drop](docs/screenshots/pickup.png)
+[Arming sword](docs/screenshots/sword.png) · [Inventory](docs/screenshots/ranger-inventory.png) · [Clothing fit](docs/screenshots/ranger-fit.jpg) · [Picking up a drop](docs/screenshots/pickup.png)
 
 ### Shield blocking
 
@@ -378,7 +384,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/gore.gd` | Misses, blade stains, angled wounds, floor splatter, raider and imp dismemberment, puddles and the local Gore setting |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, shared XP and level-ups, replicated armor, independent targeting, guest finishing blow, shared dismemberment, jugular cuts and player splatter, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
+| `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, shared XP and level-ups, replicated fitted armor, independent targeting, guest finishing blow, shared dismemberment, jugular cuts and player splatter, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check planted feet, arm continuity, grips, breathing, parries, crouch transitions and recovery with 12 weapon sets on all classes and both body types at both height limits |
 | `godot --headless --path . --fixed-fps 60 --script tests/combat_lab.gd` | Greataxe timings, local presets, hit and miss feedback, slow motion and frame stepping |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 68 directional attacks, including both hands of each paired set |
@@ -390,6 +396,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder attachment, leg and weapon clearance, swing and settling across classes and body sizes |
 | `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |
+| `godot --headless --path . --fixed-fps 60 --script tests/fitted_armor.gd` | Armor clearance on twelve body variants and 2,016 animated poses, mixed slots, cape attachment and impact marks in the inventory preview |
 | `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Six full sets, mixed gear, previews, robe lock, damage, drops and saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, damage types, durability, grid placement, drag and drop, invalid moves and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
