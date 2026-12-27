@@ -6,7 +6,7 @@ const Landmarks := preload("res://levels/world/north_road/landmarks.gd")
 
 var plan: Route
 var current_zone := -1
-var _sails: Node3D
+var _sails: Array[Node3D] = []
 
 
 func _build(value: int) -> void:
@@ -14,6 +14,7 @@ func _build(value: int) -> void:
 	$Player/Orbit/Shoulder/Camera3D.far = 640
 	$RiverReflection/Camera3D.far = 640
 	plan = Route.new(value)
+	_sails.clear()
 	for index in Route.ZONES.size():
 		var zone := Node3D.new()
 		zone.name = Route.ZONES[index].id
@@ -21,9 +22,8 @@ func _build(value: int) -> void:
 		Landscape.new().build(zone, plan, index, $RiverReflection.get_texture())
 		var landmarks := Landmarks.new()
 		landmarks.build(zone, plan, index)
-		if landmarks.sails:
-			_sails = landmarks.sails
-	# Optional playtest start. All four zones still exist, including the road behind us.
+		_sails.append_array(landmarks.sails)
+	# Optional playtest start. All zones still exist, including the road behind us.
 	var start := 0
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--zone="):
@@ -36,7 +36,8 @@ func _build(value: int) -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
-	_sails.rotate_z(delta * 0.31)
+	for sail in _sails:
+		sail.rotate_z(delta * 0.31)
 	var index := Route.zone_at(player.position.z)
 	if index != current_zone:
 		current_zone = index

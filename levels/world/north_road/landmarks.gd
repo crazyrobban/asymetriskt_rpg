@@ -11,7 +11,7 @@ const STRAW := Color("d9a64a")
 const LINEN := Color("f6dfae")
 
 var _root: Node3D
-var sails: Node3D
+var sails: Array[Node3D] = []
 
 
 func build(root: Node3D, plan: Route, zone: int) -> void:
@@ -25,10 +25,17 @@ func build(root: Node3D, plan: Route, zone: int) -> void:
 	for site in plan.sites:
 		if Route.zone_at(site.point.y) != zone:
 			continue
-		var p := Vector3(site.point.x, 3, site.point.y)
+		var p := plan.route_point(site.point.y)
 		for field in site.fields:
 			buildings.fence_at(field)
 		match site.kind:
+			"shelter":
+				_shelter(p + Vector3.RIGHT * site.side * 10, site.side)
+			"cairn":
+				for side in [-1, 1]:
+					_cairn(p + Vector3.RIGHT * side * 5)
+			"gate":
+				_summit(p)
 			"barn":
 				_barn(p + Vector3.RIGHT * site.side * 14)
 			"wagon":
@@ -39,7 +46,7 @@ func build(root: Node3D, plan: Route, zone: int) -> void:
 				buildings.bridge_at(site.point)
 			"market":
 				buildings.cottages(p)
-				sails = buildings.mill_at(p + Vector3(site.side * 19, 0, 7))
+				sails.append(buildings.mill_at(p + Vector3(site.side * 19, 0, 7)))
 				_stall(p + Vector3(-6, 0, 19), Color("a03527"), "Outfitter")
 				_stall(p + Vector3(6, 0, 19), Color("22645c"), "Provisions")
 			"pasture":
@@ -158,3 +165,67 @@ func _stall(p: Vector3, color: Color, service: String) -> void:
 	merchant.human.wear(clothes | Gear.ITEMS.Hat if service == "Outfitter" else clothes)
 	merchant.animate_motion(0, 0, false, false)
 	Geo.solid(_root, p + Vector3.UP, Vector3(0.8, 2, 0.8), "Shopkeeper")
+
+
+func _shelter(p: Vector3, side: int) -> void:
+	# An open-fronted timber shelter faces the track. Only the walls block travel.
+	var hut := Geo.new()
+	for x in [-2, 2]:
+		for z in [-2, 2]:
+			hut.box(Vector3(x, 1.6, z), Vector3(0.26, 3.4, 0.26), BEAM)
+	for i in 10:
+		var y := 0.13 + i * 0.27
+		var plank := WOOD.darkened(0.11 * (i % 3))
+		hut.box(Vector3(side * 2, y, 0), Vector3(0.18, 0.25, 4), plank)
+		for z in [-2, 2]:
+			hut.box(Vector3(0, y, z), Vector3(4, 0.25, 0.18), plank)
+	for face in [-1, 1]:
+		var tilt := Basis(Vector3.RIGHT, 0.55 * face)
+		for i in 8:
+			var center := Vector3(0, 4.12 - 0.19 * i, face * (0.15 + i * 0.31))
+			hut.box(center, Vector3(5.5, 0.16, 0.43), Color("4a3831").lightened(0.03 * (i % 3)), tilt)
+		hut.beam(Vector3(-2, 4.14, 0), Vector3(-2, 2.85, face * 2.1), 0.2, BEAM)
+		hut.beam(Vector3(2, 4.14, 0), Vector3(2, 2.85, face * 2.1), 0.2, BEAM)
+		Geo.solid(_root, p + Vector3(0, 1.4, face * 2), Vector3(4.2, 2.8, 0.28), "SideWall")
+	Geo.solid(_root, p + Vector3(side * 2, 1.4, 0), Vector3(0.28, 2.8, 4.2), "BackWall")
+	Geo.solid(_root, p + Vector3.UP * 3.15, Vector3(5.3, 0.25, 4.6), "Roof")
+	for i in 3:
+		for j in 4 - i:
+			var log_pos := Vector3(j * 0.48 - 0.72 + i * 0.24, 0.22 + i * 0.4, 3.4)
+			hut.box(log_pos, Vector3(0.42, 0.42, 2.2), BEAM, Basis(Vector3.BACK, PI / 4))
+			hut.box(log_pos + Vector3.BACK * 1.11, Vector3(0.33, 0.33, 0.03), STRAW, Basis(Vector3.BACK, PI / 4))
+	Geo.solid(_root, p + Vector3(0, 0.54, 3.4), Vector3(1.95, 1.08, 2.2), "Woodpile")
+	hut.place(_root, "TrailShelter", p)
+
+
+func _cairn(p: Vector3) -> void:
+	var cairn := Geo.new()
+	for i in 6:
+		var width := 1.06 - i * 0.14
+		cairn.crown(Vector3(0, i * 0.32, 0), Vector3(width, 0.44, width * 0.79),
+				Color("666672").lightened(0.07 * (i % 3)))
+	cairn.box(Vector3.UP * 2.5, Vector3(0.09, 2.3, 0.09), BEAM)
+	cairn.box(Vector3(0.35, 3.28, 0), Vector3(0.72, 0.49, 0.04), Color("be452b"))
+	cairn.place(_root, "Cairn", p)
+	Geo.solid(_root, p + Vector3.UP * 0.84, Vector3(1.25, 1.8, 1.25), "CairnBase")
+
+
+func _summit(p: Vector3) -> void:
+	var gate := Geo.new()
+	for side in [-1, 1]:
+		var x: float = 5.0 * side
+		var stone := Color("555463")
+		for i in 13:
+			var width := 2.9 if i in [0, 1, 8, 12] else 2.4
+			gate.box(Vector3(x, i * 0.64 + 0.28, 0), Vector3(width, 0.63, width), stone.lightened((i % 3) * 0.06))
+		for dx in [-0.95, 0.95]:
+			for z in [-0.95, 0.95]:
+				gate.box(Vector3(x + dx, 8.86, z), Vector3(0.84, 1.16, 0.84), stone)
+				gate.box(Vector3(x + dx, 9.5, z), Vector3(0.94, 0.16, 0.94), Color("dbe4e9"))
+		for face in [-1, 1]:
+			var front := Vector3(x, 4.3, face * 1.51)
+			gate.box(front + Vector3.UP * 2.5, Vector3(2.15, 0.13, 0.19), STRAW)
+			gate.box(front, Vector3(1.55, 4.92, 0.07), Color("86292d"))
+			gate.box(front + Vector3.BACK * face * 0.06, Vector3(0.84, 0.84, 0.08), STRAW, Basis(Vector3.BACK, PI / 4))
+		Geo.solid(_root, p + Vector3(x, 4.6, 0), Vector3(2.9, 9.3, 2.9), "GateTower")
+	gate.place(_root, "SummitGate", p)

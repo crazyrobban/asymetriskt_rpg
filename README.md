@@ -4,7 +4,7 @@ Robert, Paul and Linus are building a 3D medieval co-op RPG in Godot. Each playe
 
 ## Run the prototype
 
-Open `project.godot` in Godot 4.8 and press **F5**. Choose **North Road** for four connected zones, **Explore Valley** for a single valley, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
+Open `project.godot` in Godot 4.8 and press **F5**. Choose **North Road** for six connected zones, **Explore Valley** for a single valley, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
 
 | Input | Action |
 | --- | --- |
@@ -69,7 +69,7 @@ Footstep sounds play when each foot lands. Sprint for faster, louder steps or sn
 
 ### North Road
 
-Choose **North Road** from the main menu for a solo journey through four connected zones. Each spans 500 × 800 metres. Follow the road north past the red banners. The first line of the HUD shows your current zone. Names, order and safety stay fixed while the seed changes road bends, terrain, vegetation and landmark positions.
+Choose **North Road** from the main menu for a solo journey through six connected zones. The route extends 4.8 km from south to north. Each zone spans 500 × 800 metres. Follow the road north past the red banners. The first line of the HUD shows your current zone. Names, order and safety stay fixed while the seed changes road bends, terrain, vegetation and landmark positions.
 
 | Zone | What to look for |
 | --- | --- |
@@ -77,14 +77,18 @@ Choose **North Road** from the main menu for a solo journey through four connect
 | 02 · [Alder Downs](docs/screenshots/north-road-barn.jpg) | Red barns, pasture and a wagon beside the road |
 | 03 · [Reedford](docs/screenshots/north-road-river.jpg) | Two [campsites](docs/screenshots/north-road-camp.jpg) and a timber bridge over the river |
 | 04 · [Highhaven](docs/screenshots/north-road-market.jpg) | A safe village with a windmill, cottages and two market stalls |
+| 05 · [Thornwood](docs/screenshots/north-road-thornwood.jpg) | A [timber shelter](docs/screenshots/north-road-shelter.jpg), dense woods, a [river crossing](docs/screenshots/north-road-woodland-bridge.jpg) and a wildflower clearing |
+| 06 · [Frostgate Pass](docs/screenshots/north-road-frostgate.jpg) | Flagged cairns mark the [climb](docs/screenshots/north-road-climb.jpg) to two stone towers at the snowy summit |
 
-All four zones stay loaded. Cross the passes in either direction without losing dropped gear. **R** starts a fresh route and returns drops to your travel kit. Your saved inventory stays unchanged. Danger labels describe the intended difficulty. Camps have no enemies yet and the market traders are placeholders.
+All six zones stay loaded. Cross the passes in either direction without losing dropped gear. **R** starts a fresh route and returns drops to your travel kit. Your saved inventory stays unchanged. Danger labels describe the intended difficulty. Camps have no enemies yet and the market traders are placeholders.
 
-To replay the pictured route, run the following command. Change `--zone=1` to `2`, `3` or `4` to start at a later entrance. Omit `--seed=681` to randomize the layout.
+To replay the pictured route, run the following command. Use `--zone=1` through `--zone=6` to pick an entrance. Start in Thornwood with `--zone=5` or Frostgate Pass with `--zone=6`. Omit `--seed=681` to randomize the layout.
 
 ```sh
 godot --path . levels/world/north_road/north_road.tscn -- --seed=681 --zone=1
 ```
+
+To edit the route, change [the zone profiles](levels/world/north_road/biomes.gd). Each zone sets its terrain, trees, fields and five ordered sites. A `river` site creates a channel and bridge. A `market` site adds cottages, a windmill and vendor stalls. Fields and bridges use the same low elevation, so place them on `LOWLAND` or `WOODS` terrain. Set the zone type to `Sanctuary` to mark it safe.
 
 ### Explore Valley
 
@@ -254,7 +258,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | Command | Checks |
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
-| `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check three road layouts, cross the passes and bridge in both directions, and verify zone order, camp and vendor sites, and dropped gear |
+| `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all six zones and both bridges in both directions while tracking camps, vendors and dropped gear |
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify footsteps on grass, dirt, bridge decks and in rivers |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 240 --script tests/crowd.gd` | Lethal strike in a group, single-hit swings, health bar fallback and retargeting between physics ticks |
