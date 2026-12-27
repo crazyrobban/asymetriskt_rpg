@@ -2,6 +2,8 @@
 
 [Ranger leather](../../docs/screenshots/ranger-armor.jpg) is the reference for a five-piece set. Each slot works alone. A character can wear leather gloves with plate armor, or swap the helmet for the cosmetic hood.
 
+![A Warrior and Rogue wearing the original and fitted sets under the same lighting](../../docs/screenshots/ranger-comparison.jpg)
+
 ## How the fit works
 
 Godot runs [fit_avatar.gd](fit_avatar.gd) when importing `player/human.glb`. [Forms](forms.gd) selects the shirt, trousers, gloves or shoes under a piece. [Tailor](tailor.gd) unwraps that surface, then interpolates the bone weights and shape changes at each point. It samples both garments at overlaps such as the boot cuff.

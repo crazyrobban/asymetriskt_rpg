@@ -286,7 +286,7 @@ On a new character, the first six backpack columns of items each hold a matching
 
 Open **I** and equip the five leather pieces in the first backpack column for **25% protection**. Drag the preview to see how the layered shoulders, belt, gloves, knee guards and boots fit your character. Swap the helmet for the **Ranger hood** to leave **23% protection**. Older saves keep the same items. The old wide-brimmed hat becomes the hood.
 
-[See all three classes](docs/screenshots/ranger-armor.jpg) · [Watch the set in motion](docs/screenshots/ranger-armor.mp4) · [Fit another armor set](tools/armor/README.md)
+[Compare the old and new models](docs/screenshots/ranger-comparison.jpg) · [See all three classes](docs/screenshots/ranger-armor.jpg) · [Watch the set in motion](docs/screenshots/ranger-armor.mp4) · [Fit another armor set](tools/armor/README.md)
 
 #### Cloak
 
