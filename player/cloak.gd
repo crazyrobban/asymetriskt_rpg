@@ -41,8 +41,9 @@ func _init(rig: Skeleton3D, look: Dictionary) -> void:
 	_rig = rig
 	var fit: float = look.fit / 100.0
 	var fat: float = look.fat / 100.0
-	_weave = Weave.new(fit, fat, look.gender == "Female")
-	_contact = Contact.new(rig, fit, fat)
+	var female: bool = look.gender == "Female"
+	_weave = Weave.new(fit, fat, female)
+	_contact = Contact.new(rig, fit, fat, female)
 	points.resize(COUNT)
 	_velocity.resize(COUNT)
 	_start.resize(COUNT)
@@ -200,18 +201,24 @@ func advance(delta: float, speed: float, floor_y: float, stow := 0.0,
 		var t := 1.0 - _pending / delta
 		var pins := _contact.torso if t >= 1.0 else before.interpolate_with(_contact.torso, t)
 		var body := frame if t >= 1.0 else _last_frame.interpolate_with(frame, t)
-		var motion := body.affine_inverse() * _sim_frame
+		var motion := _motion(body, STEP, speed)
 		_sim_frame = body
 		var relative := Vector3(motion.origin.x, 0, motion.origin.z) / STEP
-		if relative.length_squared() < 0.09:
-			# Preview and stationary animation rigs run in place.
-			relative = Vector3.BACK * speed
 		_step(pins, motion, air + relative.limit_length(7.5), floor_y)
 	_solved = points
 	_last_frame = frame
 	if _pending > 0.0000001:
-		_predict(frame.affine_inverse() * _sim_frame, floor_y)
+		_predict(_motion(frame, _pending, speed), floor_y)
 	_fabric.set_shader_parameter("points", points)
+
+
+func _motion(frame: Transform3D, dt: float, speed: float) -> Transform3D:
+	var motion := frame.affine_inverse() * _sim_frame
+	# An in-place preview has a stride but no forward translation.
+	# Give its cloth the same inertia and air speed as a travelling rig.
+	if Vector2(motion.origin.x, motion.origin.z).length() < 0.3 * dt:
+		motion.origin.z = speed * dt / frame.basis.z.length()
+	return motion
 
 
 func _turn(motion: Transform3D, dt: float) -> Basis:
@@ -308,5 +315,10 @@ func _step(pins: Transform3D, motion: Transform3D, air: Vector3, floor_y: float)
 	# an abrupt landing from folding a row over its neighbour.
 	for i in range(COLS, COUNT):
 		var p := _finish(i, points[i], floor_y)
-		_velocity[i] = ((p - _start[i]) / STEP).limit_length(4.85)
+		var v := ((p - _start[i]) / STEP).limit_length(4.85)
+		# A grazing heel can move faster than the character. Dissipate
+		# that impulse before it can throw the hem over the belt.
+		if v.y > 0.0:
+			v.y = minf(v.y * 0.85, 1.65)
+		_velocity[i] = v
 		points[i] = p

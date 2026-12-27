@@ -33,7 +33,7 @@ func _init(fit: float, fat: float, female: bool) -> void:
 			# gather on the inside of a turn and open on the outside.
 			var folds := cos(u * PI * 4.0 + 0.48 * t) * (0.009 + 0.012 * t)
 			var fall := 0.932 - 0.044 * u * u
-			var back := 0.187 + waist + 0.042 * t - (0.068 + 0.027 * t) * u * u + folds
+			var back := 0.158 + 0.3 * waist + 0.035 * t - (0.084 + 0.022 * t) * u * u + folds
 			var depth := lerpf(pin.z, back, smoothstep(0.0, 0.18, t))
 			var i := rest.size()
 			rest.append(Vector3(u * width, pin.y - fall * t, depth))

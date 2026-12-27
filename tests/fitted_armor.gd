@@ -180,9 +180,18 @@ func sample(layer: MeshInstance3D, origin: Vector3, outward: Vector3, bones: Arr
 	return [point, direction.normalized()]
 
 
-func check_motion(actor: Model, kit := FULL, probes := PROBES) -> void:
+func skin_pose(actor: Model) -> Array[Transform3D]:
 	var rig := actor.human.skeleton
 	var skin := actor.human._shirt.skin
+	var bones: Array[Transform3D] = []
+	for i in skin.get_bind_count():
+		var bone := rig.find_bone(skin.get_bind_name(i))
+		bones.append(rig.get_bone_global_pose(bone) * skin.get_bind_pose(i))
+	return bones
+
+
+func check_motion(actor: Model, kit := FULL, probes := PROBES) -> void:
+	var rig := actor.human.skeleton
 	for motion in MOTION:
 		var action: String = motion[0]
 		var gear := KIT | Gear.ITEMS.Hat if kit == FULL and action == "sneak" else kit
@@ -194,10 +203,7 @@ func check_motion(actor: Model, kit := FULL, probes := PROBES) -> void:
 			if frame not in [9, 16, 22, 28, 34, 41, 46, 53]:
 				continue
 			samples += 1
-			var bones: Array[Transform3D] = []
-			for i in skin.get_bind_count():
-				var bone := rig.find_bone(skin.get_bind_name(i))
-				bones.append(rig.get_bone_global_pose(bone) * skin.get_bind_pose(i))
+			var bones := skin_pose(actor)
 			for p in probes:
 				var layer: MeshInstance3D = rig.get_node(p[0])
 				if not layer.visible:

@@ -38,6 +38,7 @@ func run() -> void:
 	check_rate()
 	check_roll()
 	check_handoff()
+	check_sprint()
 	for gear in [G.Sword | G.Shield, G.Sword | G.RoundShield, G.Staff, G.Sword | G.Staff]:
 		check_mount(gear)
 	if not failed:
@@ -186,11 +187,31 @@ func check_contact() -> void:
 	actor.free()
 
 
+func check_sprint() -> void:
+	# A raised heel used to lift one corner of the long robe into the
+	# elbow, trapping the whole hem under a stowed staff for a stride.
+	var actor := Model.new("Rogue", {"height": 205, "fat": 100, "fit": 100})
+	root.add_child(actor)
+	actor.human.wear(G.Robes | G.Cape | G.Staff)
+	actor.human.sheathed = true
+	var cloth := actor.human.cloak
+	for tick in 225:
+		var speed := 0.0 if tick < 45 else 6.5
+		actor.position -= actor.basis.z * speed * STEP
+		actor.animate_motion(speed, STEP, false, false)
+		check(cloth.points[HEM].y < 0.90, "Hem trapped under staff")
+		for i in range(Cloak.COUNT - Cloak.COLS, Cloak.COUNT):
+			check(cloth.points[i].y < 1.02, "Corner caught on elbow")
+	actor.free()
+
+
 func check_rate() -> void:
 	# Leave the pose fixed to measure integration error independently
 	# of frame sampling in the animation controller.
 	var reference := PackedVector3Array()
-	for rate: int in [60, 30, 120, 144]:
+	for rate: int in [60, 30, 120, 144, 90]:
+		# Test one in-place preview at a non-integral step ratio.
+		var in_place := rate == 90
 		var actor := Model.new("Warrior", {"gender": "Female", "fat": 100, "fit": 100})
 		root.add_child(actor)
 		actor.human.wear(G.Cape | G.IronPlate)
@@ -199,7 +220,8 @@ func check_rate() -> void:
 		for second in 4:
 			for i in rate:
 				var speed := 6.5 if second == 1 else 0.0
-				actor.position -= actor.basis.z * speed * dt
+				if not in_place:
+					actor.position -= actor.basis.z * speed * dt
 				cloth.advance(dt, speed, 0.04)
 				if (i + 1) % (rate / 2) != 0:
 					continue
@@ -246,7 +268,8 @@ func check_handoff() -> void:
 					check(Vector2(p.x, p.z).length() > width, "Staff crossed the cloak in transit")
 			if failed:
 				break
-		check(not human.cloak.get_node("BackSling").visible, "Sling remained after reversing draw")
+		var sling := human.cloak.get_node_or_null("BackSling") as Node3D
+		check(sling != null and not sling.visible, "Sling remained after reversing draw")
 	actor.free()
 
 
@@ -288,7 +311,8 @@ func check_mount(gear: int) -> void:
 	human.sheathed = false
 	for i in 31:
 		actor.animate_motion(0.0, STEP, false, false)
-	check(not cloth.get_node("BackSling").visible, "Empty strap after drawing")
+	var sling := cloth.get_node_or_null("BackSling") as Node3D
+	check(sling != null and not sling.visible, "Empty strap after drawing")
 	actor.free()
 
 

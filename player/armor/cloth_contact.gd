@@ -1,9 +1,17 @@
 extends RefCounted
-## One-sided back contact in skeleton space. Each leg contributes two
-## capsules. A cloth point can slide past the outside of a raised leg
-## without being forced to the depth of the other boot.
+## One-sided back contact in skeleton space. Independent capsules
+## let the sheet slide over a bent elbow or a raised boot. The robe
+## adds another pair on each side for its split skirt.
 
 const Livery := preload("res://player/armor/livery.gd")
+
+
+# Depth beyond the shirt at the shoulder blades. The decorative
+# spine of a fluted cuirass stands proud of the chain or robe.
+const EASE := {
+	Livery.PLAIN: 0.0, Livery.RANGER: 0.031, Livery.CHAIN: 0.026, Livery.SCALE: 0.036,
+	Livery.SAMURAI: 0.037, Livery.IRON: 0.051, Livery.STEEL: 0.063, Livery.ROBE: 0.021,
+}
 
 
 class Capsule:
@@ -82,32 +90,42 @@ var _rest_inverse: Transform3D
 var _to_back: Transform3D
 var _bones := PackedInt32Array()
 var _legs: Array[Capsule] = []
+var _arms: Array[Capsule] = []
+var _skirt: Array[Capsule] = []
+var _bind: Array[Transform3D] = []
+var _sleeve: float
 var _hips: float
 var _depth: float
 var _thigh: float
 var _shin: float
 
 
-func _init(rig: Skeleton3D, fit: float, fat: float) -> void:
+func _init(rig: Skeleton3D, fit: float, fat: float, female: bool) -> void:
 	_rig = rig
 	_spine = rig.find_bone("Torso")
 	_rest_inverse = rig.get_bone_global_rest(_spine).affine_inverse()
 	for side in ["Left", "Right"]:
-		for part in ["Thigh", "Shin", "Foot"]:
-			_bones.append(rig.find_bone(side + part))
-		_legs.append(Capsule.new())
-		_legs.append(Capsule.new())
+		for part in ["Thigh", "Shin", "Foot", "Arm", "Forearm", "Hand"]:
+			var bone := rig.find_bone(side + part)
+			_bones.append(bone)
+			if part in ["Thigh", "Shin"]:
+				_bind.append(rig.get_bone_global_rest(bone).affine_inverse())
+		for i in 2:
+			_legs.append(Capsule.new())
+			_arms.append(Capsule.new())
+			_skirt.append(Capsule.new())
+	_sleeve = 0.101 + 0.017 * fit + 0.021 * fat
 	_bulk = 0.03 * fit + 0.012 * fat
-	_depth = 0.171 + 0.032 * fit + 0.046 * fat
-	_hips = 0.181 + 0.035 * fit + 0.058 * fat
-	_thigh = 0.168 + 0.022 * fit + 0.049 * fat
-	_shin = 0.113 + 0.011 * fit + 0.021 * fat
+	_depth = 0.135 + 0.009 * fit + 0.020 * fat
+	_hips = 0.171 + 0.013 * fit + 0.031 * fat + (0.014 if female else 0.0)
+	_thigh = 0.169 + 0.017 * fit + 0.044 * fat
+	_shin = 0.114 + 0.010 * fit + 0.014 * fat
 
 
 func pose(pace := 0.0) -> void:
 	torso = _rig.get_bone_global_pose(_spine) * _rest_inverse
 	_to_back = torso.affine_inverse()
-	_plate = 0.037 if family in [Livery.IRON, Livery.STEEL] else 0.011
+	_plate = EASE[family]
 	# Gear bears down on the cloth along a plane tangent to the back.
 	# Let the hips and knees take priority when they push into the plane.
 	tuck = smoothstep(0.28, 0.91, -torso.basis.y.z)
@@ -116,11 +134,32 @@ func pose(pace := 0.0) -> void:
 	_backstop = shoulder.z + 0.021
 	var robe := family == Livery.ROBE
 	for side in 2:
-		var hip := _rig.get_bone_global_pose(_bones[3 * side]).origin
-		var knee := _rig.get_bone_global_pose(_bones[3 * side + 1]).origin
-		var foot := _rig.get_bone_global_pose(_bones[3 * side + 2]).origin
-		_legs[2 * side].place(hip, knee, _thigh + (0.058 if robe else 0.0))
-		_legs[2 * side + 1].place(knee, foot, _shin + (0.121 if robe else 0.0))
+		var i := 6 * side
+		var j := 2 * side
+		var hip := _rig.get_bone_global_pose(_bones[i])
+		var knee := _rig.get_bone_global_pose(_bones[i + 1])
+		var foot := _rig.get_bone_global_pose(_bones[i + 2]).origin
+		_legs[j].place(hip.origin, knee.origin, _thigh + (0.047 if robe else 0.0))
+		_legs[j + 1].place(knee.origin, foot, _shin + (0.127 if robe else 0.0))
+		var arm := _rig.get_bone_global_pose(_bones[i + 3]).origin
+		var elbow := _rig.get_bone_global_pose(_bones[i + 4]).origin
+		var hand := _rig.get_bone_global_pose(_bones[i + 5]).origin
+		_arms[j].place(arm, elbow, _sleeve + 0.027)
+		_arms[j + 1].place(elbow, hand, _sleeve + (0.069 if robe else 0.0))
+		if robe:
+			_skirt_seam(j, hip * _bind[j], knee * _bind[j + 1])
+
+
+func _skirt_seam(j: int, thigh: Transform3D, shin: Transform3D) -> void:
+	# Two raised lengths of braid run down the back of the split
+	# skirt, well inside the calves. Follow each leg independently.
+	var x := -0.066 if j == 0 else 0.066
+	var upper := thigh * Vector3(x, 0.760, 0.064)
+	var fold := Vector3(x, 0.530, 0.111)
+	var knee := (thigh * fold).lerp(shin * fold, 0.40)
+	var low := shin * Vector3(x, 0.295, 0.132)
+	_skirt[j].place(upper, knee, 0.171)
+	_skirt[j + 1].place(knee, low, 0.171)
 
 
 # In this projection the sheath runs along the vertical/depth axes.
@@ -150,21 +189,33 @@ func resolve(p: Vector3, floor_y: float) -> Vector3:
 	if tension > 0.0:
 		var restraint := tension * (1.0 - tuck) * (smoothstep(0.61, 0.8, p.y) if shield else 1.0)
 		var limit := _backstop + (1.42 - p.y) * rake
-		p.z = lerpf(p.z, minf(p.z, limit), 0.17 * restraint)
+		# A compliant strap lets a heel lift the pack a little, without
+		# pinching the cloth between the weapon and the moving leg.
+		p.z = lerpf(p.z, minf(p.z, limit), 0.025 * restraint)
 	if p.y > 0.88:
+		# Let a backswing fold the edge in towards the spine.
+		var arm := 0 if p.x < 0.0 else 2
+		p = _arms[arm].slide(p)
+		p = _arms[arm + 1].slide(p)
 		var q := _to_back * p
 		# The high edge tucks under the shoulder seam and must fit the
 		# same attachment arc on a heavy cuirass as on a thin shirt.
 		var depth := lerpf(_depth + _plate, 0.156 + _bulk, smoothstep(1.28, 1.43, q.y))
-		depth -= 1.36 * q.x * q.x
+		depth -= 0.97 * q.x * q.x
 		if q.z < depth:
 			p += torso.basis.z * ((depth - q.z) * smoothstep(0.88, 1.1, q.y))
 	# During a roll the back becomes nearly horizontal. The shoulder
 	# seam is then above the knees, on the far side of the hip plane.
 	if p.y < 1.23 - 0.13 * tuck:
-		var hips := _hips + (0.036 if family == Livery.ROBE else 0.0)
-		var bulge := smoothstep(0.59, 0.87, p.y) * (1.0 - smoothstep(0.99, 1.22, p.y))
-		p.z = maxf(p.z, (0.052 + (hips - 0.052) * bulge) - 1.28 * p.x * p.x)
+		var hips := _hips + (0.029 if family == Livery.ROBE else 0.0)
+		if family == Livery.RANGER:
+			# The rear belt loops sit proud of the rotating hip.
+			hips += 0.029 * smoothstep(0.94, 1.03, p.y)
+		var bulge := smoothstep(0.59, 0.87, p.y) * (1.0 - smoothstep(1.06, 1.22, p.y))
+		p.z = maxf(p.z, (0.052 + (hips - 0.052) * bulge) - 0.88 * p.x * p.x)
+		if family == Livery.ROBE and p.y < 0.94:
+			for seam in _skirt:
+				p = seam.slide(p)
 		for leg in _legs:
 			p = leg.slide(p)
 	if _scabbard and p.x < -0.04:

@@ -2,6 +2,8 @@ extends "res://tests/fitted_armor.gd"
 ## Follow corresponding points on the imported garment and its lining.
 ## A flared cuff and skirt have more ease than a fitted metal guard.
 
+const Cloak := preload("res://player/cloak.gd")
+const TRIM := [Vector3(-28, 510, 0), Vector3(28, 510, 0), Vector3(-42, 680, 0), Vector3(42, 680, 0)]
 const Livery := preload("res://player/armor/livery.gd")
 # Set index (head to toe), lining, ray, minimum and maximum gap in mm.
 const FIT := [
@@ -68,6 +70,11 @@ func run() -> void:
 					root.add_child(actor)
 					if surfaces.is_empty():
 						check_fit(actor.human.skeleton, probes)
+						if robe:
+							for origin in TRIM:
+								check(extent(style, origin, Vector3.BACK, "", 0) > 0.0, "Missing robe trim")
+					if robe and role == "Mage":
+						check_hem(actor)
 					check_layers(actor, kit, style)
 					if not failed:
 						check_motion(actor, kit, probes)
@@ -77,6 +84,45 @@ func run() -> void:
 						return
 	print("PASS: %d clearances across %d poses, six outfits, mix-and-match and visors" % [measurements, samples])
 	quit()
+
+
+# Track the actual braid on both skirt panels. It sits behind the
+# calves, so contact with just the legs can leave a hole at the hem.
+func check_hem(actor: Model) -> void:
+	actor.human.wear(Gear.ITEMS.Robes | Gear.ITEMS.Cape)
+	var robe := actor.human.outer_mesh("Shirt")
+	var cloth := actor.human.cloak
+	var overlaps := 0
+	for tick in 154:
+		var speed := 6.5 if tick >= 52 and tick < 93 else 0.0
+		actor.position -= actor.basis.z * speed / 60.0
+		actor.animate_motion(speed, 1.0 / 60, false, false)
+		if tick < 36 or tick % 5 != 0:
+			continue
+		var bones := skin_pose(actor)
+		for origin in TRIM:
+			var seam := sample(robe, origin, Vector3.BACK, bones)[0]
+			var margin := hem_clearance(cloth.points, seam)
+			# The hem can lift clear of the braid during a sprint.
+			if is_finite(margin):
+				overlaps += 1
+				check(margin > 0.004, "Skirt through cloak at %s on frame %d" % [origin, tick])
+	check(overlaps > 16, "Cloak failed to cover the skirt at rest")
+	actor.position = Vector3.ZERO
+
+
+func hem_clearance(points: PackedVector3Array, seam: Vector3) -> float:
+	var from := seam - Vector3.BACK
+	for i in range(Cloak.COLS + 1, Cloak.COUNT):
+		if i % Cloak.COLS == 0:
+			continue
+		var a := points[i - Cloak.COLS]
+		var b := points[i - 1]
+		for c in [points[i], points[i - Cloak.COLS - 1]]:
+			var hit = Geometry3D.ray_intersects_triangle(from, Vector3.BACK, a, b, c)
+			if hit != null:
+				return hit.z - seam.z
+	return INF
 
 
 func check_layers(actor: Model, kit: int, style: String) -> void:
