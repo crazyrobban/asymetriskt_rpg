@@ -5,10 +5,14 @@ extends "res://tools/armor/coat.gd"
 
 var _bodice: Tailor
 var _forearm: Tailor
+var _hips := PackedVector3Array()
+var _leg: Tailor
+var _waist: Tailor
 
 
 func cut(forms: Forms) -> void:
 	_bodice = forms.chest()
+	_waist = forms.waist()
 	use(_bodice)
 	foundation(WOOL, 11)
 	use(chart, _pleats)
@@ -123,8 +127,8 @@ func _sleeve(forms: Forms, s: int) -> void:
 	band(1199, 28, 14, VELVET | TOOLED, 36, 3, 7)
 	_forearm = forms.sleeve(s, false)
 	var prefix := "Right" if s > 0 else "Left"
-	use(Tailor.new(forms.shirt.skin, Forms.VEST, [prefix+"Arm", prefix+"Forearm",
-			prefix+"Hand", "Torso"], s), _bell)
+	use(Tailor.new(forms.shirt.skin, Forms.VEST, [prefix + "Arm", prefix + "Forearm",
+			prefix + "Hand", "Torso"], s), _bell)
 	chart.width = _forearm.width
 	# A gathered inner cuff where the undersleeve meets the hand.
 	band(913, 52, 4, FOLD | ETCHED, 36, 5, 6)
@@ -143,39 +147,66 @@ func _sleeve(forms: Forms, s: int) -> void:
 	band(1131, 30, 35, FOLD | TOOLED, 40, 4, 15)
 
 
+# Take one waist-to-thigh profile per physique rather than wrapping
+# the whole skirt tightly to the legs. Its folds can then hang straight
+# from the outside of the seat, with less of the offset at the hem.
+func _measure_hips(leg: Tailor) -> void:
+	var outer := leg.at(Vector3(leg.width * 0.25, 840, 0))
+	var front := leg.at(Vector3(0, 796, 0))
+	var back := leg.at(Vector3(leg.width * 0.5, 872, 0))
+	_hips.clear()
+	for key in Forms.VEST:
+		var j := leg.keys.find(key) + 1
+		var ease := Vector3.ZERO
+		if j > 0:
+			ease.x = maxf(0.0, outer[j].x * leg.side)
+			ease.y = minf(0.0, front[j].z)
+			ease.z = maxf(0.0, back[j].z)
+		_hips.append(ease)
+
+
 func _drape(p: Vector3) -> PackedVector3Array:
 	var a := p.x / chart.radius
 	var t := clampf((935.0 - p.y) / 727.0, 0.0, 1.0)
 	var s := chart.side * sin(a)
 	var c := cos(a)
 	var ripple := (sin(17.0 * a + t * 0.94) + 0.36 * cos(29.0 * a - 3.0 * t)) * (6.0 + 9.0 * t)
-	var edge := p.z + ripple
+	# Extra ease over the seat is taken up when the player crouches.
+	var seat := smoothstep(808.0, 877.0, p.y) * maxf(0.0, -c)
+	var edge := p.z + ripple + 11.0 * seat
 	var x := s * (200.0 + 74.0 * t + edge)
 	var z := -5.0 + 40.0 * t - c * (145.0 + 46.0 * t + edge)
 	var base := Vector3(x, p.y, z)
-	var rise := smoothstep(875.0, 1003.0, p.y)
+	# Match the lining's hip and thigh weights, so folds at the seat
+	# follow the leg into a crouch and the waist turns with the torso.
+	var rise := smoothstep(855.0, 1003.0, p.y)
 	var knees := 1.0 - smoothstep(334.0, 680.0, p.y)
-	var waist := smoothstep(803.0, 993.0, p.y)
-	chart.weights = Vector4(waist, (1.0 - knees) * (1.0 - waist), knees, 0.0)
-	var body := _bodice.at(Vector3(p.x * chart.side, maxf(975.0, p.y), 13.0 + p.z))
+	var margin := 13.0 + 14.0 * (1.0 - smoothstep(940, 1020, p.y))
+	var body := _waist.at(Vector3(a * _waist.radius * chart.side, p.y, margin + p.z))
+	var belt := _waist.weights
+	var pelvis := Vector4(belt.x, belt.z + belt.w, 0, belt.y)
+	_leg.at(Vector3(a * _leg.radius, p.y, 0))
+	var limb := _leg.weights
+	var thigh := Vector4(limb.z, limb.x, limb.y, limb.w)
+	var binding := Vector4(0, 1.0 - knees, knees, 0)
+	chart.weights = binding.lerp(thigh, smoothstep(705, 826, p.y)).lerp(pelvis, rise)
 	var shift := 1.0 - t * 0.62
 	var result := PackedVector3Array([base.lerp(Vector3(body[0].x, p.y, body[0].z), rise)])
 	for i in chart.keys.size():
-		var key: String = chart.keys[i]
-		var delta := Vector3.ZERO
-		if key.begins_with("Female"):
-			delta += Vector3(1.0 * s, 0, 13.0 - 2.0 * c)
-		if key.ends_with("Fit") or key.ends_with("Soft"):
-			delta += Vector3(11.0 * s, 0, -c * 9.0)
-		if key.ends_with("Fat") or key.ends_with("Soft"):
-			delta += Vector3(25.0 * s, 0, -c * 32.0)
-		result.append((shift * delta).lerp(body[i + 1], rise))
+		var ease := _hips[i]
+		var depth := lerpf(ease.y, ease.z, 0.5 - 0.5 * c)
+		var delta := Vector3(ease.x * s, 0, depth)
+		var belt_delta := body[i + 1] if i < Tailor.PHYSIQUE.size() else Vector3.ZERO
+		result.append((shift * delta).lerp(belt_delta, rise))
 	return result
 
 
 func _skirt(forms: Forms, s: int) -> void:
+	_leg = forms.leg(s, true)
+	_measure_hips(_leg)
 	var prefix := "Right" if s > 0 else "Left"
-	use(Tailor.new(forms.shirt.skin, Forms.VEST, ["Hips", prefix+"Thigh", prefix+"Shin","Torso"], s), _drape)
+	use(Tailor.new(forms.shirt.skin, Forms.VEST, ["Hips", prefix + "Thigh",
+			prefix + "Shin", "Torso"], s), _drape)
 	chart.radius = _bodice.radius
 	var w := _bodice.width * 0.5
 	var seam := func(u: float, v: float) -> Vector3:

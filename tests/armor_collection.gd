@@ -47,6 +47,16 @@ func run() -> void:
 			var shell: String = style if robe else pieces[point[0]]
 			var limit: int = point[6] if robe and point.size() > 6 else point[5]
 			probes.append([shell, point[1], point[2], point[3], point[4], limit])
+		if robe:
+			# The split skirts change from thigh to pelvis weights here.
+			probes.append_array([
+				["Robes", "Pants", Vector3(104, 835, -9), Vector3.RIGHT, 8, 41],
+				["Robes", "Pants", Vector3(87, 875, -9), Vector3.BACK, 16, 47],
+				["Robes", "Pants", Vector3(105, 912, -9), Vector3.FORWARD, 7, 52],
+				["Robes", "Pants", Vector3(87, 912, -9), Vector3.BACK, 15, 44],
+				["Robes", "Pants", Vector3(105, 972, -9), Vector3.FORWARD, 10, 43],
+				["Robes", "Pants", Vector3(87, 972, -9), Vector3.BACK, 12, 31],
+			])
 		surfaces.clear()
 		for role in ["Warrior", "Rogue", "Mage"]:
 			for gender in ["Male", "Female"]:
