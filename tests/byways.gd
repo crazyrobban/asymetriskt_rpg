@@ -229,6 +229,7 @@ func check_directions(level: Node) -> void:
 	Input.flush_buffered_events()
 	await process_frame
 	await process_frame
+	check(not level.player.hud.visible, "Map should hide the player HUD")
 	check(level.route_map.visible and level.route_map.plan == plan and not level.directions.visible,
 			"Hold M did not show the current map")
 	key.pressed = false
@@ -236,6 +237,7 @@ func check_directions(level: Node) -> void:
 	Input.flush_buffered_events()
 	await process_frame
 	await process_frame
+	check(level.player.hud.visible, "Closing map should restore player HUD")
 	check(not level.route_map.visible and level.directions.visible, "Directions did not return after releasing M")
 
 

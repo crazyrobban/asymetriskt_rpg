@@ -36,6 +36,12 @@ Sneaking slows you down. The **Sneaking** indicator stays visible until you togg
 
 **Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. Quitting as the host ends the session for everyone.
 
+### Player HUD
+
+The [lower-left panel](docs/screenshots/player-hud.png) shows your selected character’s name, class, health, stamina, mana and XP. Health and stamina update during play. Mana starts at 100/100 and XP at 0/100 as temporary values until spell costs and leveling are implemented. Each co-op player sees their own character.
+
+The lower-right panel highlights **V** when walking and **Shift** when sprinting. **F** switches between **Draw** and **Sheathe** when you equip a weapon. **I** opens your inventory. The locked shortcuts for **K** Skills, **B** Spell Book and **P** Character are reserved for future screens.
+
 ### Target lock
 
 Press **Tab** to select the nearest enemy in view within 14 metres. If none are in view, the camera turns to the nearest enemy in range. A [gold diamond](docs/screenshots/target-lock.png) marks the target and the upper-right health bar follows your selection. Press **Tab** again to cycle through nearby enemies. **Middle-click** to release, or move more than 18 metres away. Defeating the enemy also releases the lock.
@@ -53,7 +59,7 @@ Tap **A** or **D** twice within 0.26 seconds while grounded. Aim with the camera
 | Mage | Sidestep | 1.9 m |
 | Mage with [Teleport Dodge](PERKS.md#mage) | Blink until the first obstacle | Up to 3.7 m |
 
-Each dodge spends 30 of your 100 stamina. The green bar appears when you spend stamina and hides when full. Recovery starts after one second at 20 per second. Below 30, the second tap leaves stamina untouched.
+Each dodge spends 30 of your 100 stamina. The green bar shows your remaining stamina even when full. Recovery starts after one second at 20 per second. Below 30, the second tap leaves stamina untouched.
 
 [Watch all four dodges](docs/screenshots/dodges.mp4) · [Compare the poses](docs/screenshots/dodges.jpg)
 
@@ -125,7 +131,7 @@ godot --path . levels/world/valley.tscn -- --seed=681
 
 Choose **Combat Practice** from the main menu to fight a raider with your selected character, or run `levels/block_practice.tscn` with **F6** as a Warrior. Walk toward the raider to draw it out. Hold right mouse through the mace swing to block, step away to dodge, or sprint away to escape. An unblocked raider hit costs 10 HP before armor. Press **R** to restart.
 
-Face the enemy, release block and left-click. Wait for the gold bar below your health to refill before attacking again. Misses also use the cooldown.
+Face the enemy, release block and left-click. Wait for the gold bar below the combat controls to refill before attacking again. Misses also use the cooldown.
 
 | Attack | Damage | Rogue cooldown | Warrior and Mage cooldown |
 | --- | --- | --- | --- |
@@ -327,6 +333,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 240 --script tests/crowd.gd` | Lethal strike in a group, single-hit swings, health bar fallback and retargeting between physics ticks |
 | `godot --headless --path . --fixed-fps 60 --script tests/target_lock.gd` | Acquisition, switching, camera, orbit radius, approach, retreat, dodge, directional hits and release |
 | `godot --headless --path . --fixed-fps 60 --script tests/dodge.gd` | Double taps, stamina, class poses, saved Mage perk, collision and evasion |
+| `godot --headless --path . --fixed-fps 60 --script tests/hud.gd` | Character switching, resource meters, movement and weapon hints, inventory and menu visibility |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, V walk toggle, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd` | Foot sliding, toe roll, gait timing, arm swing, planted turns, slopes, stops and quick restarts across three builds |
 | `godot --headless --path . --script tests/footsteps.gd` | Real-time footstep cadence, SFX mute, silence at rest and in the air, and nearby versus distant co-op audio |
@@ -336,7 +343,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/helmet.gd` | Mace knockoff, armored body, exposed head and weapon reach across class and height settings |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Replicated armor, independent targeting, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
+| `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, replicated armor, independent targeting, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check planted feet, arm continuity, grips, breathing, parries, crouch transitions and recovery with 12 weapon sets on all classes and both body types at both height limits |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 68 directional attacks, including both hands of each paired set |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |

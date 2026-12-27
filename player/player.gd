@@ -2,6 +2,8 @@ extends CharacterBody3D
 
 signal attack_started(weapon_id: int, move: int, origin: Vector3, left: bool)
 
+const MAX_HEALTH := 100
+const MAX_MANA := 100
 const ORDINARY_BLOCK := 50
 const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
@@ -23,7 +25,7 @@ var dodge := Dodge.new()
 var _dodge_kind: Dodge.Kind
 var jumping := false
 var sneaking := false
-var _slow_walk_enabled := false
+var slow_walk_enabled := false
 var _sneak_enabled := false
 var _controls_enabled := true
 var _window_focused := true
@@ -31,7 +33,11 @@ var _trauma_requested := false
 var _strike_heading := 0.0
 var _takeoff_y := 0.0
 var _turn_rate := 0.0
-var health := 100
+var health := MAX_HEALTH
+# Per-player placeholders until spells and RPG-34 supply these values.
+var mana := MAX_MANA
+var xp := 0
+var xp_goal := 100
 var gear: Gear
 var drawn_shield: String:
 	get:
@@ -55,6 +61,7 @@ var is_blocking: bool:
 @export var acceleration := 24.0
 @export var sensitivity := 0.0025
 
+@onready var hud := $HUD
 @onready var target_lock := $TargetLock
 @onready var _capsule: CapsuleShape3D = $Collision.shape
 @onready var orbit: Node3D = $Orbit
@@ -65,8 +72,10 @@ var is_blocking: bool:
 
 func set_controls_enabled(enabled: bool) -> void:
 	_controls_enabled = enabled
+	hud.visible = enabled
 	_update_mouse_mode()
 	if not enabled:
+		$PaceIndicator.hide()
 		dodge.clear_taps()
 		shield.hide()
 
@@ -100,8 +109,6 @@ func take_damage(amount: int) -> void:
 
 
 func _process(_delta: float) -> void:
-	$Stamina.visible = stamina.current < Stamina.MAXIMUM and _controls_enabled
-	$Stamina.value = stamina.current
 	shield.visible = is_blocking
 	if shield.visible:
 		var feet := get_viewport().get_camera_3d().unproject_position(global_position)
@@ -215,7 +222,7 @@ func _physics_process(delta: float) -> void:
 	var slide := dodge.advance(delta, ready, _dodge_kind, _aim_heading(), stamina)
 	if not dodge.active and _controls_enabled:
 		if Input.is_action_just_pressed("toggle_walk"):
-			_slow_walk_enabled = not _slow_walk_enabled
+			slow_walk_enabled = not slow_walk_enabled
 		if Input.is_action_just_pressed("sneak"):
 			_sneak_enabled = not _sneak_enabled
 	brandish.sync(model.human.equipment, model.human.sheathed)
@@ -250,7 +257,7 @@ func _physics_process(delta: float) -> void:
 	var striking := attack.locks_movement()
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)
 	var sprinting := Input.is_action_pressed("sprint")
-	var speed := slow_walk_speed if _slow_walk_enabled else walk_speed
+	var speed := slow_walk_speed if slow_walk_enabled else walk_speed
 	if _sneak_enabled:
 		speed = sneak_speed
 	elif sprinting:
@@ -286,7 +293,7 @@ func _physics_process(delta: float) -> void:
 		jumping = false
 	# Keep the toggle through jumps, but only grant stealth on the ground.
 	sneaking = not dodge.active and _sneak_enabled and is_on_floor()
-	$PaceIndicator.visible = not dodge.active and is_on_floor() and (sneaking or (_slow_walk_enabled and not sprinting))
+	$PaceIndicator.visible = _controls_enabled and not dodge.active and is_on_floor() and (sneaking or (slow_walk_enabled and not sprinting))
 	$PaceIndicator.text = "Sneaking" if sneaking else "Walking"
 	# Let the Rogue rise in frame instead of locking the camera to the jump.
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0

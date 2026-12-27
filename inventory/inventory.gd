@@ -120,23 +120,22 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if $Screen.visible and preview.model:
 		preview.model.animate_motion(0.0, delta, false, false)
-	$Prompt.visible = not $Screen.visible and not menu.visible and player.health > 0
-	if not $Prompt.visible:
+	if $Screen.visible or menu.visible or player.health <= 0:
+		$Prompt.hide()
 		return
 	var item := gear.nearest(player.position)
-	var text := "[I]   Inventory"
-	if player.trauma_move() >= 0:
-		text = "[E]   Trauma Attack      ·      " + text
-	elif Time.get_ticks_msec() < _notice_until:
-		text = _notice + "      ·      " + text
-	elif not item.is_empty():
-		text = "[E]   Pick up %s      ·      " % Gear.item_name(item).to_lower() + text
-	elif player.model.human.weapon_id:
-		text = ("[F]   Draw" if player.model.human.sheathed else "[F]   Sheathe") + "      ·      " + text
+	var hints := PackedStringArray()
 	if player.target_lock.target:
-		text = "[Tab]   Next    ·    [MMB]   Unlock      ·      " + text
+		hints.append("[Tab]   Next    ·    [MMB]   Unlock")
 	elif player.target_lock.has_candidate():
-		text = "[Tab]   Target      ·      " + text
+		hints.append("[Tab]   Target")
+	if player.trauma_move() >= 0:
+		hints.append("[E]   Trauma Attack")
+	elif Time.get_ticks_msec() < _notice_until:
+		hints.append(_notice)
+	elif not item.is_empty():
+		hints.append("[E]   Pick up %s" % Gear.item_name(item).to_lower())
+	var text := "      ·      ".join(hints)
 	var drawn_shield: String = player.drawn_shield
 	if not drawn_shield.is_empty() and item.is_empty() and Time.get_ticks_msec() >= _notice_until:
 		var remaining := gear.durability[drawn_shield]
@@ -146,6 +145,7 @@ func _process(delta: float) -> void:
 			var stats: Dictionary = Gear.SHIELD_STATS[drawn_shield]
 			text = "Blocking   %d%%    ·    Shield   %d / %d" % [stats.rating, remaining, Gear.MAX_DURABILITY]
 	$Prompt.text = text
+	$Prompt.visible = not text.is_empty()
 
 
 func open() -> void:

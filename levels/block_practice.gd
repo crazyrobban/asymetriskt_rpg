@@ -81,8 +81,6 @@ func _process(_delta: float) -> void:
 	$HUD/Controls.text = controls + "    ·    Hold right mouse to block    ·    R to reset"
 	$HUD/Cooldown.visible = player.attack.progress < 1.0 and player.health > 0
 	$HUD/Cooldown.value = player.attack.progress
-	$HUD/Health.value = player.health
-	$HUD/HP.text = "%d / 100" % player.health
 
 
 func _show_result(outcome: String) -> void:

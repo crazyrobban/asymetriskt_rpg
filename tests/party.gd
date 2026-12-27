@@ -118,7 +118,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, outfits, shields, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent walking speeds and cameras, shared sweep combo and guest departure" % count)
+	print("PASS: %d players, outfits, shields, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent HUDs, walking speeds and cameras, shared sweep combo and guest departure" % count)
 	quit()
 
 
@@ -169,6 +169,11 @@ func check_world() -> void:
 	if ids.size() != count or lobby.companions.size() != count - 1 \
 			or lobby.companions.has(local_id) or root.get_camera_3d() != player.get_node("Orbit/Shoulder/Camera3D"):
 		fail("Invalid roster, companions or local camera")
+		return
+	var hud: Control = player.hud
+	if not hud.is_visible_in_tree() or hud.nickname != session.players[local_id].name \
+			or hud.role != session.players[local_id].base_class:
+		fail("HUD did not match the local character")
 		return
 	for i in count:
 		var id: int = ids[i]

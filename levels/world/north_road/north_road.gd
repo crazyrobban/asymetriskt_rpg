@@ -18,7 +18,8 @@ func _ready() -> void:
 	directions.name = "Directions"
 	directions.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	$HUD.add_child(directions)
-	directions.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	directions.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	directions.position.y = 116
 	$HUD.add_child(route_map)
 	route_map.set_anchors_preset(Control.PRESET_CENTER_LEFT)
 	var half_height := route_map.size.y * 0.5
@@ -102,13 +103,14 @@ func _process(delta: float) -> void:
 	for sail in _sails:
 		sail.rotate_z(delta * 0.31)
 	route_map.visible = $HUD.visible and Input.is_key_pressed(KEY_M)
+	player.hud.visible = $HUD.visible and not route_map.visible
 	$HUD/Name.visible = not route_map.visible
 	$HUD/Seed.visible = not route_map.visible
 	if route_map.visible:
 		directions.hide()
 		route_map.locate(plan, player.position, player.orbit.rotation.y)
 	else:
-		directions.update_bearings(plan, player.position, player.orbit.rotation.y, player.sneaking, $Inventory/Prompt)
+		directions.update_bearings(plan, player.position, player.orbit.rotation.y)
 	var index := Route.area_at(player.position.x, player.position.z)
 	if index != current_zone:
 		current_zone = index
