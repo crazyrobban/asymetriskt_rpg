@@ -6,6 +6,7 @@ const Blade := preload("res://player/one_handed_blade.gd")
 const RANGE := {
 	G.Sword: 1.30, G.Axe: 1.18, G.Mace: 1.25, G.Dagger: 0.99,
 	G.Sword | G.Shield: 1.30, G.Axe | G.Shield: 1.18, G.Mace | G.Shield: 1.25,
+	G.Sword | G.RoundShield: 1.30, G.Axe | G.RoundShield: 1.18, G.Mace | G.RoundShield: 1.25,
 	G.Greatsword: 1.60, G.Greataxe: 1.62,
 	G.Staff: 1.52, G.Dagger | G.SecondDagger: 0.99, G.Sword | G.Staff: 1.40,
 }

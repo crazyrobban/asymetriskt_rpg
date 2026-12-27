@@ -30,6 +30,7 @@ var weapons := {
 	"Axe": preload("res://assets/weapons/axe.glb").instantiate(),
 	"Greatsword": preload("res://assets/weapons/greatsword.glb").instantiate(),
 	"Greataxe": preload("res://assets/weapons/greataxe.glb").instantiate(),
+	"RoundShield": preload("res://assets/weapons/round_shield.glb").instantiate(),
 	"Shield": preload("res://assets/weapons/shield.glb").instantiate(),
 	"Staff": preload("res://assets/weapons/staff.glb").instantiate(),
 	"SecondDagger": preload("res://assets/weapons/dagger.glb").instantiate(),
@@ -373,7 +374,7 @@ func fit_weapon(crouch := 0.0) -> void:
 		var back := skeleton.global_transform.orthonormalized()
 		back.origin = skeleton.to_global(Vector3(0.0, 1.18, 0.245))
 		match off_id:
-			Gear.ITEMS.Shield:
+			Gear.ITEMS.Shield, Gear.ITEMS.RoundShield:
 				back.basis = back.basis.rotated(back.basis.y, PI)
 			Gear.ITEMS.Staff:
 				back = back.rotated_local(Vector3.BACK, -0.52)

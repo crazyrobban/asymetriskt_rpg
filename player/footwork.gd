@@ -22,13 +22,20 @@ const STANCES := {
 }
 
 
+static func stance_for(equipment: int) -> Vector3:
+	var kit := equipment & Gear.WEAPONS
+	if kit & Gear.SHIELDS:
+		kit = (kit & ~Gear.SHIELDS) | G.Shield
+	return STANCES[kit]
+
+
 static func toe_angle(stance: Vector3, side: float, block: float) -> float:
 	var leading := side * stance.y < 0.0
 	return -side * (0.11 + 0.09 * block if leading else 0.40 + 1.65 * stance.x)
 
 
 static func plant(human, feet: Array[int], weight: float, block: float) -> Vector2:
-	var stance: Vector3 = STANCES[human.equipment & Gear.WEAPONS]
+	var stance: Vector3 = stance_for(human.equipment)
 	var drop := stance.z
 	# Keep the rear heel anchored as the body drives into a strike.
 	drop += 0.04 * block - 0.28 * minf(human.position.z, 0.0) + 0.32 * absf(human.position.x)

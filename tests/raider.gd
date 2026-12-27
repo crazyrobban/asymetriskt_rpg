@@ -40,15 +40,15 @@ func run() -> void:
 	check(hits == ["-10 HP"] and player.health == 90, "First strike should hit once")
 	Input.action_press("block")
 	await enemy.strike
-	check(hits.back() == "Blocked" and player.health == 90, "Block should stop a strike")
+	check(hits.back() == "-5 HP" and player.health == 85, "Ordinary guard should halve damage")
 	Input.action_release("block")
 	await enemy.strike
-	check(hits.back() == "-10 HP" and player.health == 80, "Release should restore damage")
+	check(hits.back() == "-10 HP" and player.health == 75, "Release should restore damage")
 	while enemy.state != enemy.State.SWING:
 		await physics_frame
 	Input.action_press("move_back")
 	await enemy.strike
-	check(hits.back() == "Miss" and player.health == 80, "Moving out of reach should dodge")
+	check(hits.back() == "Miss" and player.health == 75, "Moving out of reach should dodge")
 	Input.action_press("sprint")
 	await create_timer(3.6).timeout
 	check(enemy.state == enemy.State.IDLE and hits.size() == 4, "Enemy should stop pursuit")

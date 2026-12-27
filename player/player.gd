@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 signal attack_started(weapon_id: int, move: int, origin: Vector3, left: bool)
 
+const ORDINARY_BLOCK := 50
 const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
@@ -30,9 +31,20 @@ var _strike_heading := 0.0
 var _takeoff_y := 0.0
 var _turn_rate := 0.0
 var health := 100
+var gear: Gear
+var drawn_shield: String:
+	get:
+		if gear and model.human.drawn_id and model.human.off_id & Gear.SHIELDS:
+			return Gear.ITEMS.find_key(model.human.off_id)
+		return ""
 var is_blocking: bool:
 	get:
-		return _controls_enabled and not dodge.active and Input.is_action_pressed("block") and attack.progress >= Melee.RECOVERED
+		if not _controls_enabled or dodge.active or health <= 0 or attack.progress < Melee.RECOVERED:
+			return false
+		if not Input.is_action_pressed("block"):
+			return false
+		var item := drawn_shield
+		return item.is_empty() or gear.durability[item] > 0
 
 @export var walk_speed := 3.4
 @export var sneak_speed := 1.65
@@ -68,10 +80,18 @@ func _update_mouse_mode() -> void:
 
 
 func take_damage(amount: int) -> void:
-	if amount > 0 and not is_blocking and not dodge.evading:
-		health = maxi(0, health - amount)
-		if health == 0:
-			target_lock.clear()
+	if amount <= 0 or health <= 0 or dodge.evading:
+		return
+	if is_blocking:
+		var rating := ORDINARY_BLOCK
+		var item := drawn_shield
+		if not item.is_empty():
+			rating = Gear.SHIELD_STATS[item].rating
+			gear.wear_shield(item)
+		amount = roundi(amount * (100 - rating) / 100.0)
+	health = maxi(0, health - amount)
+	if health == 0:
+		target_lock.clear()
 
 
 func _process(_delta: float) -> void:

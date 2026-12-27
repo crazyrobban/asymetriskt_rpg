@@ -118,7 +118,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, outfits, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent cameras, shared sweep combo and guest departure" % count)
+	print("PASS: %d players, outfits, shields, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent cameras, shared sweep combo and guest departure" % count)
 	quit()
 
 
@@ -283,6 +283,24 @@ func check_world() -> void:
 				or human.weapon.global_position.is_equal_approx(human.carrier.global_position) != stowed:
 			fail("Guest sword draw or sheathe did not replicate")
 			return
+	# Only the guest raises a shield. Both models must reach every peer.
+	for item in ["RoundShield", "Shield"]:
+		if local_id == attacker:
+			inventory._toggle(item)
+			Input.action_press("block")
+		await create_timer(0.45).timeout
+		for id in ids:
+			var actor: Node3D = player if id == local_id else lobby.companions[id]
+			var expected: int = inventory.Gear.ITEMS[item] if id == attacker else 0
+			if actor.model.human.off_id != expected or actor.is_blocking != (id == attacker) \
+					or actor.model.human.skeleton.get_node(item).visible != (id == attacker):
+				fail("Wrong shield or guard for %s" % session.players[id].name)
+				return
+		await create_timer(0.20).timeout
+	if local_id == attacker:
+		Input.action_release("block")
+		inventory._toggle("Shield")
+	await create_timer(0.4).timeout
 	var strokes := {
 		"move_right": Blade.Move.RIGHT, "move_left": Blade.Move.LEFT,
 		"move_forward": Blade.Move.OVERHEAD, "move_back": Blade.Move.STAB,

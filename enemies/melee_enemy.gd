@@ -276,8 +276,10 @@ func _physics_process(delta: float) -> void:
 				elif target.dodge.evading:
 					strike.emit("Dodged")
 				else:
+					var before: int = target.health
 					target.take_damage(damage)
-					strike.emit("Blocked" if target.is_blocking else "-%d HP" % damage)
+					var lost: int = before - target.health
+					strike.emit("Blocked" if lost == 0 else "-%d HP" % lost)
 		State.RECOVER:
 			if elapsed >= recovery:
 				state = State.CHASE

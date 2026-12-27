@@ -43,7 +43,7 @@ func run() -> void:
 	check(paused and panel.get_node("Screen").visible, "Inventory should pause solo play")
 	check(panel.gear.cells.size() == Gear.ITEMS.size() and panel.gear.worn == 0, "Starter items missing")
 	for item in ["Hat", "Cape", "Shirt", "Gloves", "Pants", "Shoes", "Axe", "Greatsword",
-			"Greataxe", "Staff", "Sword", "Shield", "Mace", "Dagger", "SecondDagger"]:
+			"Greataxe", "Staff", "Sword", "Shield", "RoundShield", "Mace", "Dagger", "SecondDagger"]:
 		var tile := panel.board.get_node(item) as Control
 		tile.activated.emit()
 		check(panel.preview.model.human.skeleton.get_node(item).visible, "Preview missing " + item)
@@ -113,7 +113,8 @@ func check_fit() -> void:
 						rig.wear(OUTFIT | bit)
 						check_grip(actor)
 						check(rig.weapon == rig.skeleton.get_node(item) and rig.weapon.visible, "Missing " + item)
-				for pair in [Gear.ITEMS.Sword | Gear.ITEMS.Shield, Gear.ITEMS.Sword | Gear.ITEMS.Staff,
+				for pair in [Gear.ITEMS.Sword | Gear.ITEMS.Shield, Gear.ITEMS.Sword | Gear.ITEMS.RoundShield,
+						Gear.ITEMS.Sword | Gear.ITEMS.Staff,
 						Gear.ITEMS.Dagger | Gear.ITEMS.SecondDagger]:
 					rig.wear(OUTFIT | pair)
 					actor.animate_motion(0.0, 0.3, false, false)

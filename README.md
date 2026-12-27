@@ -24,7 +24,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | **F** | Draw or sheathe the equipped weapon |
 | **Q** | Sweep the legs with a drawn weapon |
 | Left mouse button | [Attack](#directional-attacks) with the drawn weapon or punch with empty hands |
-| Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and block incoming damage. A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
+| Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and [reduce incoming damage](#shield-blocking). A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
 
 [Compare walking and sneaking](docs/screenshots/player-movement.mp4) for all three classes. Walking rolls from heel to toe, with the opposite arm swinging forward. Press **C** to shift your weight, bend your knees and take shorter steps on the balls of your feet. Both gaits adjust to your height, speed, turns and the slope underfoot.
@@ -215,7 +215,7 @@ Godot stores each slot locally under `user://characters/`. Older saves keep your
 ### Equip weapons and clothing
 
 Press **I** to open the inventory. Equipment slots sit to the left of a 10 × 10 backpack. Drag the character preview on the right to rotate it.
-The [starter kit](docs/screenshots/starter-kit.png) includes six pieces of brown clothing, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and shield. Leave space for both items when switching from a pair to a two-handed weapon.
+The [starter kit](docs/screenshots/starter-kit.png) includes six pieces of brown clothing, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
 
 - Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Each weapon shows base damage and the current class’s cooldown. Starter clothing is cosmetic.
 - Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. The hat, gloves and shoes take 2 × 2 cells. The shirt, pants, cape, shield and weapons take 2 × 3 cells.
@@ -226,6 +226,21 @@ Backpack positions, equipment and drop locations persist per character in `inven
 Equip the brown cape, sprint, turn sharply and stop. The cloak stays pinned at the shoulders, swings through turns and settles behind you. Press **F** to stow a greatsword or greataxe. The [back mount](docs/screenshots/cloak-clearance.png) tilts with the cloth as you run or crouch. Each co-op client simulates the fabric locally. It has no effect on movement or combat. [Watch the clip](docs/screenshots/cloak.mp4) · [Running screenshot](docs/screenshots/cloak.png)
 
 [Arming sword](docs/screenshots/sword.png) · [Inventory](docs/screenshots/inventory.png) · [Clothing fit](docs/screenshots/clothing-fit.png) · [Picking up a drop](docs/screenshots/pickup.png)
+
+### Shield blocking
+
+Equip a sword, axe or mace, then click either shield in the inventory. Hold **right mouse** to block. The HUD shows the active shield rating and remaining durability. Release the button to lower the shield and lose its protection immediately. Press **F** to stow your gear and use an ordinary guard.
+
+| Guard | Damage reduction | Starting durability | HP lost to a 10 HP hit |
+| --- | ---: | ---: | ---: |
+| No block | 0% | — | 10 |
+| Ordinary block | 50% | — | 5 |
+| [Wooden round shield](docs/screenshots/roundshield-stats.png) | 90% | 60 | 1 |
+| [Metal heater shield](docs/screenshots/shield-stats.png) | 98% | 120 | 0 |
+
+Damage rounds to the nearest whole HP. Each hit blocked with a drawn shield costs one durability, even if it causes no HP loss. Holding guard, dodging a hit and taking an unblocked hit cost no durability. The last point still protects you. A broken shield prevents blocking while drawn, so swap it, remove it or stow your gear. Repairs are planned for RPG-94.
+
+Durability stays with each character’s shield through swaps, drops and reloads. Existing shields become metal heater shields. Both shields start at full durability when loading an older save.
 
 ### Preview the loot chest
 
@@ -291,6 +306,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
+| `godot --headless --path . --fixed-fps 60 --script tests/shields.gd` | Shield armor, durability, breakage, swaps, drops, legacy saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder attachment, leg and weapon clearance, swing and settling across classes and body sizes |
 | `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |

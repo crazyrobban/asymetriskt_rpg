@@ -114,9 +114,16 @@ func _inspect(item: String) -> void:
 	_line("%s    ·    %s" % [Gear.SLOTS[item], "Equipped" if tile.equipped else "In bag"])
 	_separator()
 	var bit: int = Gear.ITEMS[item]
-	if bit == Gear.ITEMS.Shield:
-		_line("Pair with a sword, axe or mace")
-		_line("Hold right mouse to block")
+	if bit & Gear.SHIELDS:
+		var stats: Dictionary = Gear.SHIELD_STATS[item]
+		var remaining := gear.durability[item]
+		_line("Armor while blocking   %d%%" % (stats.rating if remaining else 0))
+		_line("Durability   %d / %d" % [remaining, stats.durability])
+		if remaining:
+			_line("Pair with a sword, axe or mace")
+			_line("Hold right mouse to block")
+		else:
+			_line("Broken • Swap or remove to block", Color("ff9980"))
 	elif bit == Gear.ITEMS.SecondDagger:
 		_line("Equip a dagger first")
 		_line("Alternate hands on each attack")
@@ -146,7 +153,7 @@ func _inspect(item: String) -> void:
 	details.reset_size()
 	details.position = tile.position + Vector2(tile.size.x + 10, 0)
 	details.position.x = minf(details.position.x, 1260 - global_position.x - details.size.x)
-	details.position.y = minf(details.position.y, 700 - global_position.y - details.size.y)
+	details.position.y = minf(details.position.y, size.y - details.size.y)
 
 
 func _separator() -> void:

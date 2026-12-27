@@ -464,7 +464,7 @@ func pose(model, speed: float, delta: float, motion: Vector3, ground: float, nor
 	_ready = stance_weight
 	_guard = model._guard
 	if _ready > 0.0:
-		_stance = Footwork.STANCES[model.human.equipment & Footwork.Gear.WEAPONS]
+		_stance = Footwork.stance_for(model.human.equipment)
 	# Orient both soles to the local ground plane. Ease across triangle
 	# boundaries and limit the tilt on sharp edges such as stairs.
 	var floor_tilt := Vector3(normal.x, 0, normal.z).limit_length(0.45)

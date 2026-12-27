@@ -5,11 +5,17 @@ const ITEMS := {
 	"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32,
 	"Sword": 64, "Mace": 128, "Dagger": 256, "Axe": 512, "Greatsword": 1024,
 	"Greataxe": 2048, "Staff": 4096, "Shield": 8192, "SecondDagger": 16384,
+	"RoundShield": 1 << 42,  # Bits 15–41 are reserved for the RPG-101 armor sets.
 }
 const SHIELD_PARTNERS := ITEMS.Sword | ITEMS.Mace | ITEMS.Axe
 const HEAVY := ITEMS.Greatsword | ITEMS.Greataxe
 const PRIMARY := SHIELD_PARTNERS | HEAVY | ITEMS.Dagger | ITEMS.Staff
-const SECONDARY := ITEMS.Shield | ITEMS.SecondDagger
+const SHIELDS := ITEMS.Shield | ITEMS.RoundShield
+const SHIELD_STATS := {
+	"RoundShield": {"name": "Wooden round shield", "rating": 90, "durability": 60},
+	"Shield": {"name": "Metal heater shield", "rating": 98, "durability": 120},
+}
+const SECONDARY := SHIELDS | ITEMS.SecondDagger
 const WEAPONS := PRIMARY | SECONDARY
 const ALL := 63 | WEAPONS
 const GRID := Vector2i(10, 10)
@@ -17,11 +23,11 @@ const SLOTS := {
 	"Hat": "Head", "Shirt": "Chest", "Cape": "Back", "Gloves": "Gloves",
 	"Pants": "Pants", "Shoes": "Shoes", "Sword": "Weapon", "Mace": "Weapon", "Dagger": "Weapon",
 	"Axe": "Weapon", "Greataxe": "Two hands", "Greatsword": "Two hands", "Staff": "Weapon",
-	"Shield": "Off hand", "SecondDagger": "Off hand",
+	"Shield": "Off hand", "RoundShield": "Off hand", "SecondDagger": "Off hand",
 }
 # Place tall items first to leave contiguous space for the smaller pieces.
 const PACK_ORDER := ["Shirt", "Pants", "Cape", "Sword", "Mace", "Dagger", "Axe", "Greatsword",
-	"Greataxe", "Staff", "Shield", "SecondDagger", "Hat", "Gloves", "Shoes"]
+	"Greataxe", "Staff", "Shield", "RoundShield", "SecondDagger", "Hat", "Gloves", "Shoes"]
 const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "Hands"}
 
 const Slots := preload("res://characters/slots.gd")
@@ -30,6 +36,7 @@ const EDGE := 49.5
 
 var place_drop: Callable
 var worn := 0
+var durability: Dictionary[String, int] = {}
 var ground: Dictionary[String, Vector3] = {}
 var cells: Dictionary[String, Vector2i] = {}
 var _path := ""
@@ -46,6 +53,13 @@ func _init(character: Dictionary, travel := false) -> void:
 				saved = data
 	if travel:
 		_path = ""
+	var condition = saved.get("durability", {})
+	for item in SHIELD_STATS:
+		var maximum: int = SHIELD_STATS[item].durability
+		var value = condition.get(item) if condition is Dictionary else null
+		durability[item] = maximum
+		if (value is int or value is float) and is_finite(value):
+			durability[item] = int(clampf(value, 0, maximum))
 	# Legacy saves contain only worn flags and ground positions.
 	var layout = saved.get("cells", {})
 	for item in ITEMS:
@@ -65,10 +79,21 @@ func _init(character: Dictionary, travel := false) -> void:
 	_fill_bag()
 
 
+func wear_shield(item: String) -> void:
+	if durability[item] <= 0:
+		return
+	durability[item] -= 1
+	# Keep combat wear in memory if a save fails. The next inventory write retries it.
+	if not _commit(worn, ground, cells):
+		push_warning("Could not save shield durability.")
+
+
 static func item_name(item: String) -> String:
+	if SHIELD_STATS.has(item):
+		return SHIELD_STATS[item].name
 	if ITEMS[item] & WEAPONS:
 		return {"Sword": "Arming sword", "Mace": "Flanged mace", "Axe": "Bearded axe",
-				"Shield": "Heater shield", "SecondDagger": "Off-hand dagger"}.get(item, item)
+				"SecondDagger": "Off-hand dagger"}.get(item, item)
 	return "Brown " + item.to_lower()
 
 
@@ -147,7 +172,7 @@ static func valid_loadout(mask: int) -> bool:
 		return false
 	match off_hand(mask):
 		0: return true
-		ITEMS.Shield: return bool(main & SHIELD_PARTNERS)
+		ITEMS.Shield, ITEMS.RoundShield: return bool(main & SHIELD_PARTNERS)
 		ITEMS.SecondDagger: return main == ITEMS.Dagger
 		ITEMS.Staff: return main == ITEMS.Sword
 	return false
@@ -245,7 +270,7 @@ func _commit(mask: int, drops: Dictionary[String, Vector3],
 			return false
 		layout[item] = free
 	if not _path.is_empty():
-		var data := {"cells": {}}
+		var data := {"cells": {}, "durability": durability}
 		for item in ITEMS:
 			if drops.has(item):
 				data[item] = [drops[item].x, drops[item].z]

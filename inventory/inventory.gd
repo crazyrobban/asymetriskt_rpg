@@ -19,6 +19,7 @@ var _notice_until := 0
 
 func _ready() -> void:
 	gear = Gear.new(player.character, travel_kit)
+	player.gear = gear
 	$Screen/Close.pressed.connect(close)
 	board.setup(gear, player.model.base_class == "Rogue")
 	board.toggle.connect(_toggle)
@@ -56,7 +57,7 @@ func _refresh() -> void:
 			var relative := offset.rotated(Vector3.UP, -player.orbit.rotation.y)
 			var direction := roundi(atan2(relative.x, -relative.z) / (PI / 4))
 			var arrows := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
-			drops.append("%s  %s  %.1f m" % [item, arrows[direction], offset.length()])
+			drops.append("%s  %s  %.1f m" % [Gear.item_name(item), arrows[direction], offset.length()])
 			if not bundles.has_node(item):
 				var bundle := Bundle.new(item)
 				bundle.position = gear.ground[item]
@@ -68,7 +69,7 @@ func _refresh() -> void:
 
 func _toggle(item: String) -> void:
 	var main := Gear.main_hand(gear.worn)
-	if item == "Shield" and not main & Gear.SHIELD_PARTNERS:
+	if Gear.SHIELD_STATS.has(item) and not main & Gear.SHIELD_PARTNERS:
 		$Screen/Hint.text = "Equip a sword, axe or mace before adding a shield."
 	elif item == "SecondDagger" and main != Gear.ITEMS.Dagger:
 		$Screen/Hint.text = "Equip a dagger before adding the second one."
@@ -134,6 +135,14 @@ func _process(delta: float) -> void:
 		text = "[Tab]   Next    ·    [MMB]   Unlock      ·      " + text
 	elif player.target_lock.has_candidate():
 		text = "[Tab]   Target      ·      " + text
+	var drawn_shield: String = player.drawn_shield
+	if not drawn_shield.is_empty() and item.is_empty() and Time.get_ticks_msec() >= _notice_until:
+		var remaining := gear.durability[drawn_shield]
+		if remaining == 0:
+			text = "Shield broken   ·   [I]   Change equipment"
+		elif player.is_blocking:
+			var stats: Dictionary = Gear.SHIELD_STATS[drawn_shield]
+			text = "Blocking   %d%%    ·    Shield   %d / %d" % [stats.rating, remaining, stats.durability]
 	$Prompt.text = text
 
 
