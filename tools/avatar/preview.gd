@@ -6,7 +6,8 @@ const Portrait := preload("res://characters/portrait.gd")
 const Scene := preload("res://characters/portrait.tscn")
 const FACES := preload("res://characters/customizer.gd").FACES
 const OUTPUT := "res://build/portraits/"
-const SIZE := 1290
+const FACE_SIZE := Vector2i(1290, 1290)
+const BODY_SIZE := Vector2i(1050, 1440)
 const SHOTS := {
 	"Veteran": ["Warrior", {"fat": 15}, 0.59, 1.641, 1.129],
 	"Ranger": ["Rogue", {"gender": "Female", "skin": 1}, -0.65, 1.661, 1.158],
@@ -28,34 +29,46 @@ func render() -> void:
 		quit(1)
 		return
 	var portrait := Scene.instantiate() as Portrait
+	portrait.allow_zoom = true
 	root.add_child(portrait)
 	var stage := portrait.get_node("View/Stage") as SubViewport
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	stage.size = Vector2i.ONE * SIZE * 2
-	var backdrop := background(stage.size)
+	var backdrop := background(FACE_SIZE * 2)
 	for title in SHOTS:
 		var shot: Array = SHOTS[title]
 		var actor := portrait.display(title, shot[0], FACES[title].merged(shot[1], true))
+		if title == "Veteran":
+			if not await save_shot(stage, background(BODY_SIZE * 2), "veteran-body"):
+				quit(1)
+				return
 		actor.rotation.y = shot[2]
 		var scale: float = actor.appearance.height / 180.0
 		var center := Vector3(-0.013 * signf(shot[2]), shot[3], 0) * scale
 		portrait.camera.fov = 20.0
 		portrait.camera.position = center + Vector3(0, -0.006, -shot[4]) * scale
 		portrait.camera.look_at(center)
-		for frame in 2:
-			await process_frame
-			RenderingServer.force_draw(false, 1.0 / 60.0)
-		var image := backdrop.duplicate() as Image
-		image.blend_rect(stage.get_texture().get_image(), Rect2i(Vector2i.ZERO, stage.size), Vector2i.ZERO)
-		image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
-		var path := OUTPUT + String(title).to_lower() + ".png"
-		if image.save_png(path) != OK:
-			push_error("Cannot save " + path)
+		if not await save_shot(stage, backdrop, String(title).to_lower()):
 			quit(1)
 			return
-		print("Saved ", path)
 	portrait.free()
 	quit()
+
+
+func save_shot(stage: SubViewport, backdrop: Image, title: String) -> bool:
+	stage.size = backdrop.get_size()
+	for frame in 2:
+		await process_frame
+		RenderingServer.force_draw(false, 1.0 / 60.0)
+	var image := backdrop.duplicate() as Image
+	image.blend_rect(stage.get_texture().get_image(), Rect2i(Vector2i.ZERO, stage.size), Vector2i.ZERO)
+	var size := stage.size / 2
+	image.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+	var path := OUTPUT + title + ".png"
+	if image.save_png(path) != OK:
+		push_error("Cannot save " + path)
+		return false
+	print("Saved ", path)
+	return true
 
 
 func background(size: Vector2i) -> Image:

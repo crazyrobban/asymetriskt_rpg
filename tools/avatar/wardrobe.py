@@ -2,7 +2,7 @@
 
 import numpy as np
 from anatomy import bell, ramp
-from body import relax
+from body import fold_mask, relax
 from surface import Surface, Topology, join, normals, rigid, strips
 
 
@@ -25,8 +25,20 @@ def garment(part, name):
     elif name == "Pants":
         ease = 0.011 + 0.004 * bell(z - 0.24 + 0.02 * np.sin(29 * x), 0.018)
         ease += 0.004 * bell(z - 0.453 + 0.019 * np.cos(31 * x), 0.022)
+        # Cloth flattens at the front of the hip and back of the knee.
+        ease *= 1 - 0.8 * ramp(0.01, 0.056, y) * bell(z - 0.892, 0.091)
+        ease *= 1 - 0.62 * ramp(-0.006, -0.049, y) * bell(z - 0.49, 0.066)
+        # Reduce the allowance at the inseam so the legs can pass each other.
+        ease *= 0.18 + 0.82 * ramp(0.010, 0.048, abs(x))
     else:
         ease = 0.0018 + 0.003 * ramp(0.835, 0.893, z)
+    # Bridge the navel and spine with fabric and keep
+    # clearance in narrow folds where outward offsets would cross.
+    if name == "Shirt":
+        centre = bell(z - 1.07, 0.037) * bell(x, 0.023) * ramp(0.06, 0.1, y)
+        centre += bell(z - 1.21, 0.17) * bell(x, 0.031) * ramp(-0.02, -0.07, y)
+        normal = normal + ((0, 1, 0) * np.sign(y[:, None]) - normal) * np.minimum(1, 2 * centre[:, None])
+    inside *= 1 - fold_mask(part.rest)
     p = relax(topo, p, inside, 5, 0.25) + normal * (ease * inside)[:, None]
     return Surface(
         p, part.f, "Linen", part.weights, part.keys, part.uv, part.rest, part.colors, normals(p, part.f)
@@ -224,7 +236,9 @@ def boot(sign, side):
         shape,
     )
     shin = ramp(0.065, 0.14, shoe.p[:, 2])
-    shoe.weights = {side + "Foot": 1 - shin, side + "Shin": shin}
+    # Flex the leather over the ball of the foot as the heel comes up.
+    toes = ramp(0.101, 0.165, shoe.p[:, 1]) * (1 - shin)
+    shoe.weights = {side + "Foot": 1 - shin - toes, side + "Shin": shin, side + "Toes": toes}
     return shoe
 
 

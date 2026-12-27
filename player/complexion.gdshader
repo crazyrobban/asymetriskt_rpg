@@ -8,6 +8,7 @@ uniform sampler2D face_map : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D lines : filter_linear_mipmap, repeat_disable;
 uniform sampler2D micro : filter_linear_mipmap, repeat_enable;
 uniform sampler2D anatomy : filter_linear_mipmap, repeat_disable;
+uniform sampler2D body_detail : filter_linear_mipmap, repeat_disable;
 uniform float definition;
 uniform vec4 skin : source_color;
 uniform vec4 cloth : source_color;
@@ -230,24 +231,64 @@ void fragment() {
 	} else {
 		outfit = clothing(UV2,COLOR,grain.g+mottling.b);
 	}
-	if (h < 1.55 && h > .18 && outfit.a == .0) {
+	if (h < 1.55 && outfit.a == .0) {
 		vec2 rest = vec2(side.x/350.0,1.0-(h-.1)/1.5);
 		vec3 map = texture(anatomy,rest).rgb-.5;
+		vec3 detail = texture(body_detail,rest).rgb;
 		float towards = smoothstep(.535,.727,COLOR.g);
 		float away = 1.0-smoothstep(.285,.475,COLOR.g);
 		float arm = (1.-COLOR.b)*smoothstep(.824,.903,h)*(1.-smoothstep(1.37,1.51,h));
 		towards = mix(towards,smoothstep(.494,.661,COLOR.g),arm);
 		away = mix(away,1.-smoothstep(.37,.514,COLOR.g),arm);
+		float legs = 1.-smoothstep(.69,.77,h);
+		towards = mix(towards,smoothstep(.438,.58,COLOR.g),legs);
+		away = mix(away,1.-smoothstep(.318,.444,COLOR.g),legs);
 		float muscle = map.r*towards + map.g*away;
 		float bone = map.b*mix(away,towards,step(.49,COLOR.g));
 		// The height field must be continuous where the two projections meet.
 		// A single texel step here becomes a bright line after differentiation.
 		bone *= 1.0-smoothstep(1.515,1.549,h);
-		float power = definition*(1.0-smoothstep(1.49,1.55,h));
+		float power = min(1.,definition)*(1.0-smoothstep(1.49,1.55,h))*smoothstep(.10,.22,h);
 		float throat = smoothstep(1.388,1.446,h);
-		float shading = bone*(.33+.36*throat) + muscle*power*.69;
-		pigment *= 1.0+min(shading,.057);
-		relief += bone*(3.25+3.1*throat) + muscle*power*10.4;
+		float cut = (1.-detail.g/.75)*towards*power;
+		float shading = bone*(.38+.31*throat) + muscle*power*.82;
+		float limb = max(legs,arm);
+		pigment *= 1.0+min(shading,.059)-(.81+.32*limb)*cut;
+		// Warm the outside of the limbs and soften the light in the
+		// creases where the arms and legs meet the body.
+		float inner = 1.-smoothstep(42.,117.,side.x);
+		float pocket = inner*legs + arm*(1.-smoothstep(172.,232.,side.x));
+		pigment *= 1.-vec3(.052,.126,.184)*limb-vec3(.126,.184,.198)*pocket;
+		pigment *= 1.0-vec3(.017,.048,.095)*power;
+		cavity += .29*pocket;
+		relief += bone*(3.25+3.1*throat) + muscle*power*(13.9+7.5*limb)-5.9*cut;
+		cavity += cut;
+
+		// Colour and surface relief share the same landmarks, even as the
+		// shoulder and rib cage move relative to one another.
+		vec2 local = vec2(side.x, h*1000.);
+		vec2 navel = local-vec2(0.,1083.);
+		navel.y += .035*navel.x*navel.x;
+		float hollow = patch(navel,vec2(0.),vec2(10.2,7.25))*towards;
+		float rim = patch(navel,vec2(0.,-4.),vec2(14.,9.))*towards;
+		pigment *= 1.-hollow*vec3(.59,.77,.78);
+		relief += 3.9*rim-6.1*hollow;
+		cavity += hollow;
+		if (!female) {
+			vec2 center = (local-vec2(112.,1306.))*vec2(1.,1.16);
+			float radius = length(center)+1.4*grain.b;
+			float aureole = (1.-smoothstep(10.,17.,radius))*towards;
+			float point = (1.-smoothstep(1.8,5.3,radius))*towards;
+			pigment *= 1.-aureole*vec3(.225,.399,.381);
+			relief += .88*aureole+2.83*point;
+			cavity += .21*aureole;
+			float strands = mix(detail.r,detail.b,step(0.,p.x));
+			float growth = mix(towards,.82,limb)*smoothstep(.13,.25,h);
+			float density = min(.69,.85*strands*growth);
+			pigment = mix(pigment,swatch(hair.rgb)*.39,density);
+			relief += .77*density;
+			gloss -= .78*density;
+		}
 
 		// Sun exposure fades into the inner arms. Knuckles, elbows and
 		// kneecaps have a little extra warmth and variation in roughness.
@@ -255,27 +296,48 @@ void fragment() {
 		cavity += patch(side,vec2(168.,-342.),vec2(33.,69.))*(1.-ao);
 		float elbow = patch(side, vec2(262.,-574.), vec2(63.,67.));
 		float knee = patch(side, vec2(105.,-1200.), vec2(59.,62.));
-		float warm = .33*shoulder + elbow*(.38+.52*away) + .75*knee*towards;
-		pigment *= 1.0-warm*vec3(.039,.098,.126);
+		float warm = .43*shoulder + elbow*(.28+.57*away) + .82*knee*towards;
+		gloss -= (.74*knee+.43*elbow)*towards + .34*arm;
+		cavity += .28*(knee + elbow)*towards;
+		pigment *= 1.0-warm*vec3(.062,.156,.184);
 		pigment *= 1.0 + grain.g*.067 + mottling.g*.061;
 		float marks = spots(UV*591. + .275*mottling.rr);
 		pigment *= 1.0-(.065+.297*freckles)*(.15+.85*shoulder)*marks*vec3(.33,.46,.54);
 
 		// A shallow cephalic vein branches toward the elbow on lean arms.
-		float x = side.x + 169.*(h-1.11) - 276. + 2.8*sin(39.*h)+1.2*sin(81.*h);
+		float x = side.x + 169.*(h-1.11) - 268. + 2.8*sin(39.*h)+1.2*sin(81.*h);
 		float branch = (x+418.*(h-1.08))*.48;
-		float vein = exp(-x*x/7.)+.64*exp(-branch*branch);
-		vein *= arm*towards*smoothstep(.928,1.04,h)*(1.-smoothstep(1.26,1.374,h));
-		vein *= smoothstep(.44,1.17,power);
-		pigment *= 1.-vein*vec3(.077,.021,.015);
-		relief += .64*vein;
+		float vein = exp(-x*x/10.)+.77*exp(-branch*branch);
+		float fork = x-19.+4.*sin(53.*h);
+		vein += .71*exp(-fork*fork/6.)*(1.-smoothstep(1.016,1.105,h));
+		vein *= arm*towards*smoothstep(.862,.965,h)*(1.-smoothstep(1.26,1.374,h));
+		// Fade the lower leg branches before they reach the kneecap.
+		float channel = side.x-102.+105.*(h-.345)+3.6*sin(43.*h+sign(p.x));
+		float split = channel-8.+211.*(h-.328);
+		vein += (.66*exp(-channel*channel/6.)+.42*exp(-split*split/5.))
+				*towards*smoothstep(.165,.291,h)*(1.-smoothstep(.338,.468,h));
+		vein *= smoothstep(.37,1.08,power);
+		pigment *= 1.-vein*vec3(.097,.024,.021);
+		relief += 2.24*vein;
+		if (h < .15) {
+			// Bind-space depth lets the tendons spread over the instep
+			// and follow the toe hinge, even with a changing shoe size.
+			float depth = (COLOR.g-.5)/3.;
+			float dorsum = smoothstep(.018,.035,h)*(1.-smoothstep(.085,.15,h));
+			dorsum *= smoothstep(.025,.088,depth);
+			float tendon = (side.x-99.)/(9.5+37.*depth)-1.2*depth;
+			float ridge = cos(TAU*tendon)*dorsum;
+			pigment *= 1.+.055*ridge;
+			relief += .85*ridge;
+			pigment *= 1.-(1.-smoothstep(.0,.046,h))*vec3(.11,.193,.208);
+		}
 	}
 	// Keep the nail beds in the skin shader, attached as each finger bends.
 	if (outfit.a == .0 && (h < .12 || (h < .86 && COLOR.b < .09))) {
-		float nail = smoothstep(.19,.62,COLOR.a);
+		float nail = smoothstep(.145,.53,COLOR.a);
 		float edge = nail*(1.-nail);
 		pigment *= mix(vec3(1.),vec3(1.09,.967,.989),nail);
-		pigment = mix(pigment,vec3(.937,.702,.608),.27*nail);
+		pigment = mix(pigment,vec3(.965,.764,.685),.48*nail);
 		pigment *= 1.-.52*edge;
 		gloss += nail;
 		relief = mix(relief,.13,nail)-.4*edge;

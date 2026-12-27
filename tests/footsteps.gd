@@ -56,6 +56,11 @@ func check_companion(distance: float, audible: bool) -> void:
 		await frames(3)
 	check(contacts.size() >= 2, "Companion produced no stride")
 	check((peak() > 0.01) == audible, "Unexpected companion volume at %s metres" % distance)
+	# Stop sending poses without a final zero-speed packet.
+	await frames(36)
+	contacts.clear()
+	await frames(24)
+	check(contacts.is_empty() and guest.model.gait == 0.0, "Companion kept walking at its last position")
 	guest.queue_free()
 	await frames(30)
 

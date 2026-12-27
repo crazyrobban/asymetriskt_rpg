@@ -22,19 +22,21 @@ const STANCES := {
 }
 
 
+static func toe_angle(stance: Vector3, side: float, block: float) -> float:
+	var leading := side * stance.y < 0.0
+	return -side * (0.11 + 0.09 * block if leading else 0.40 + 1.65 * stance.x)
+
+
 static func plant(human, feet: Array[int], weight: float, block: float) -> Vector2:
 	var stance: Vector3 = STANCES[human.equipment & Gear.WEAPONS]
-	var stride := absf(stance.y)
-	var lead_left := stance.y > 0.0
 	var drop := stance.z
 	# Keep the rear heel anchored as the body drives into a strike.
 	drop += 0.04 * block - 0.28 * minf(human.position.z, 0.0) + 0.32 * absf(human.position.x)
 	var toes := Vector2.ZERO
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
-		var leading := (i == 0) == lead_left
-		toes[i] = -side * (0.11 + 0.09 * block if leading else 0.40 + 1.65 * stance.x)
-		var depth: float = (-stride if leading else stride) - human.position.z / human.scale.z
+		toes[i] = toe_angle(stance, side, block)
+		var depth: float = side * stance.y - human.position.z / human.scale.z
 		var offset := Vector3(side * stance.x - human.position.x / human.scale.x, drop, depth)
 		_leg(human.skeleton, feet[i], offset, toes[i], weight)
 	return toes
@@ -45,18 +47,18 @@ static func _leg(rig: Skeleton3D, foot: int, offset: Vector3, yaw: float, weight
 	var thigh := rig.get_bone_parent(shin)
 	var upper := rig.get_bone_rest(shin).origin
 	var lower := rig.get_bone_rest(foot).origin
-	var target := upper + lower + offset
-	var length := target.length()
-	var a := upper.length()
-	var b := lower.length()
+	var pose := solve(upper + lower + offset, yaw, upper.length(), lower.length())
+	rig.set_bone_pose_rotation(thigh, rig.get_bone_pose_rotation(thigh).slerp(pose[0], weight))
+	rig.set_bone_pose_rotation(shin, rig.get_bone_pose_rotation(shin).slerp(pose[1], weight))
+
+
+static func solve(target: Vector3, yaw: float, a: float, b: float) -> Array[Quaternion]:
 	# Solve the triangle in the plane through the ankle and toe direction.
+	var length := maxf(target.length(), 0.0001)
 	var hip_angle := acos(clampf((a * a + length * length - b * b) / (2.0 * a * length), -1.0, 1.0))
 	var knee_angle := acos(clampf((length * length - a * a - b * b) / (2.0 * a * b), -1.0, 1.0))
 	var up := -target.normalized()
 	var right := up.cross(Vector3.BACK.rotated(Vector3.UP, yaw)).normalized()
 	var line := Basis(right, up, right.cross(up))
 	var pose := line * Basis(Vector3.RIGHT, hip_angle)
-	var hip := rig.get_bone_pose_rotation(thigh).slerp(pose.get_rotation_quaternion(), weight)
-	var knee := rig.get_bone_pose_rotation(shin).slerp(Quaternion(Vector3.RIGHT, -knee_angle), weight)
-	rig.set_bone_pose_rotation(thigh, hip)
-	rig.set_bone_pose_rotation(shin, knee)
+	return [pose.get_rotation_quaternion(), Quaternion(Vector3.RIGHT, -knee_angle)]

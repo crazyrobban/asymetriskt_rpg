@@ -177,7 +177,7 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 	model.right_hand.rotation = model.right_hand.rotation.lerp(hand, weight)
 	model.left_arm.rotation = model.left_arm.rotation.lerp(Vector3(-0.52, 0.0, -0.49), weight)
 	model.left_forearm.rotation = model.left_forearm.rotation.lerp(Vector3(0.72, 0.0, 0.0), weight)
-	model.rig.position.z = -0.115 * drive
+	model.rig.position.z -= 0.115 * drive
 	if move <= Move.STAB:
 		_transfer_weight(model, move, progress, weight, drive, heavy, staff)
 		if not heavy and not staff:
@@ -229,16 +229,16 @@ static func _transfer_weight(model, move: Move, progress: float, weight: float, 
 	var shift := 0.0
 	if lateral:
 		shift = side * reach * (1.0 - 2.0 * lead) * weight
-		model.torso.rotation.z = side * (0.09 * (2.0 * lead - 1.0) * weight + 0.05 * trailing)
+		model.torso.rotation.z += side * (0.09 * (2.0 * lead - 1.0) * weight + 0.05 * trailing)
 	elif move == Move.STAB:
 		shift = (0.036 if staff else -0.023) * drive
 	elif heavy:
 		shift = -0.045 * drive
-	model.rig.position.x = shift * ground
+	model.rig.position.x += shift * ground
 	model.rig.position.z += ground * (reach * coil - 0.035 * trailing)
 	model.head.rotation.y -= model.torso.rotation.y * 0.70 * weight
 	model.head.rotation.x -= model.torso.rotation.x * 0.62 * weight
-	model.head.rotation.z -= model.torso.rotation.z * 0.72
+	model.head.rotation.z -= model.torso.rotation.z * 0.72 * weight
 
 
 static func _ready_pose(model, swing: float, guard: float, strike: float) -> float:

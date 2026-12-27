@@ -58,13 +58,22 @@ vec4 clothing(vec2 rest, vec4 regions, float grain) {
 		edge = piping(h-.971,.0021);
 		color *= 1.-.21*piping(h-.979,.004);
 	} else if (!arm) {
-		float hem = .703+.009*cos(x*28.0);
-		float waist = 1.021-.012*front+.041*x;
+		float hem = .726-.005*cos((x-.095)*29.0);
+		float waist = 1.022-.016*front+.054*x;
 		if (h > hem && h < waist) {
-			color = swatch(cloth.rgb)*(.82+.13*smoothstep(hem,hem+.055,h));
-			color *= 1.-.25*smoothstep(waist-.041,waist-.038,h);
-			edge = piping(h-hem-.009,.0023)+piping(waist-h-.012,.0031);
-			edge += .61*piping(waist-h-.037,.0018);
+			// A turned hem, doubled waistband and stitched front panels.
+			float panel = x-.052+.032*(1.-smoothstep(.829,.926,h));
+			float seam = front*smoothstep(.839,.889,h)*(1.-smoothstep(.959,.977,h));
+			float stitch = .5+.5*sin(h*1084.);
+			float line = seam*(piping(panel,.0011)+.53*piping(x,.0014));
+			float trim = piping(h-hem-.014,.011)+piping(waist-h-.021,.019);
+			color = swatch(cloth.rgb)*vec3(.756,.692,.738)*(.86+.14*smoothstep(hem,hem+.068,h));
+			color *= 1.-.20*trim-.33*line;
+			color *= .88+.12*smoothstep(.0,.049,abs(panel));
+			color *= 1.+.39*seam*piping(panel-.0033,.0013)*stitch;
+			edge = piping(h-hem-.012,.0035)+piping(waist-h-.010,.0026);
+			edge += .76*piping(waist-h-.035,.0023);
+			rough = .70;
 		} else if (female && h > 1.16) {
 			float rise = smoothstep(.42,.82,regions.g);
 			float top = mix(1.345,1.385,rise)+.016*smoothstep(.024,.116,x)-.051*smoothstep(.135,.19,x);

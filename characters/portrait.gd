@@ -7,6 +7,7 @@ var model: Model
 var _face_page := false
 var _zoom := 0
 @onready var camera: Camera3D = $View/Stage/Camera
+@onready var _pedestal: ShaderMaterial = $View/Stage/Base.material_override
 
 
 func _ready() -> void:
@@ -29,6 +30,17 @@ func display(nickname: String, role: String, draft: Dictionary) -> Model:
 	return model
 
 
+func _process(_delta: float) -> void:
+	if not is_visible_in_tree() or not is_instance_valid(model) or _zoom > 0:
+		return
+	var rig := model.human.skeleton
+	for side in ["Left", "Right"]:
+		var foot := rig.global_transform * rig.get_bone_global_pose(rig.find_bone(side + "Foot"))
+		var heel := foot * Vector3(0, -0.092, 0.025)
+		var toe := foot * Vector3(0, -0.092, -0.155)
+		_pedestal.set_shader_parameter(side.to_lower() + "_sole", Vector4(heel.x, heel.z, toe.x, toe.z))
+
+
 func _preview_input(event: InputEvent) -> void:
 	if not model:
 		return
@@ -49,10 +61,13 @@ func frame(face: bool, height_cm: int) -> void:
 		_face_page = face
 		_zoom = 3 if face else 0
 	if _zoom == 0:
+		var aim := 1.02
 		if allow_zoom:
+			# Leave room for the pedestal and the tallest hairstyles.
 			camera.fov = 30.0
-		camera.position = Vector3(0, 1.31, -4.65)
-		camera.look_at(Vector3(0, 1.02, 0))
+			aim = clampf(height_cm / 200.0 - 0.061, 0.805, 0.972)
+		camera.position = Vector3(0, aim + 0.29, -4.65)
+		camera.look_at(Vector3(0, aim, 0))
 		return
 	# Camera distance and height in metres for the 180 cm rig.
 	var center := 1.645

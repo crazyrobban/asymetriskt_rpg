@@ -18,6 +18,7 @@ with np.load(Path(__file__).with_name("anatomy.npz")) as source:
 
 SIDES = [(-1, "Left"), (1, "Right")]
 FINGERS = ("thumb", "index", "middle", "ring", "pinky")
+KNEE_LIFT = 0.032
 
 
 def unit(a):
@@ -59,9 +60,9 @@ def fingers(p, j, side, sign, wrist, female, hand_pose):
         y = 0.095 - 0.021 * k
         lengths = np.linalg.norm(np.diff(digit[k + 1], axis=0), axis=1)
         if hand_pose == "open":
-            root = np.array([sign * (cx + 0.022), y, 0.786 + 0.003 * k])
-            angles = [0.11 + 0.06 * k, 0.36 + 0.07 * k, 0.55 + 0.08 * k]
-            steps = [np.array([-sign * np.sin(a), 0.085 - 0.047 * k, -np.cos(a)]) for a in angles]
+            root = np.array([sign * (cx + 0.022), y, 0.781 + 0.004 * k])
+            angles = [0.015 + 0.032 * k, 0.395 + 0.087 * k, 1.07 + 0.064 * k]
+            steps = [np.array([-sign * np.sin(a), 0.094 - 0.064 * k, -np.cos(a)]) for a in angles]
             paths.append(root + np.vstack((np.zeros(3), np.cumsum(steps * lengths[:, None], 0))))
         elif hand_pose == "fist":
             # Fold the last joints back into the palm. The little finger starts
@@ -96,10 +97,10 @@ def fingers(p, j, side, sign, wrist, female, hand_pose):
     if hand_pose == "open":
         thumb = np.array(
             [
-                [cx - 0.006, 0.081, 0.823],
-                [cx - 0.016, 0.093, 0.798],
-                [cx - 0.021, 0.102, 0.77],
-                [cx - 0.019, 0.108, 0.744],
+                [cx - 0.006, 0.085, 0.823],
+                [cx - 0.015, 0.103, 0.799],
+                [cx - 0.016, 0.116, 0.772],
+                [cx - 0.010, 0.115, 0.751],
             ]
         )
     thumb[:, 0] *= sign
@@ -122,6 +123,22 @@ def fingers(p, j, side, sign, wrist, female, hand_pose):
             result[region] += shaped * weight[region, None]
             w = w + weight
     return result, w
+
+
+def relax_wrist(open_hand):
+    """Turn the thumb inwards and let the fingers hang away from the thigh.
+
+    Only the open-hand morph does this. Grips and fists retain their sockets.
+    """
+    x, y, z = open_hand.copy().T
+    sign = np.sign(x)
+    amount = ramp(1.025, 0.845, z) * ramp(0.193, 0.237, abs(x))
+    angle = 0.59 * amount
+    axis = 0.060 - 0.039 * ramp(0.779, 0.985, z)
+    across, along = abs(x) - 0.29, y - axis
+    open_hand[:, 0] += sign * (0.018 * amount + across * (np.cos(angle) - 1) - along * np.sin(angle))
+    open_hand[:, 1] += 0.011 * amount + along * (np.cos(angle) - 1) + across * np.sin(angle)
+    return open_hand
 
 
 def fit_form(gender, p, hand_pose="grip"):
@@ -189,7 +206,8 @@ def skin_weights():
         for bone, parts in (
             ("Thigh", ["thigh"]),
             ("Shin", ["calf"]),
-            ("Foot", ["foot", "ball"]),
+            ("Foot", ["foot"]),
+            ("Toes", ["ball"]),
             ("Arm", ["upperarm"]),
             ("Forearm", ["lowerarm"]),
         ):
