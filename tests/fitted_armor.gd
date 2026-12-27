@@ -45,10 +45,11 @@ func run() -> void:
 				root.add_child(actor)
 				if surfaces.is_empty():
 					check_fit(actor.human.skeleton)
+					check_splatter(actor)
 				check_outfit(actor)
 				actor.free()
 	if not failed:
-		print("PASS: fitted armor clearances, all classes, joint motion, cloak and independent slots")
+		print("PASS: fitted armor clearances, all classes, joint motion, impact marks, cloak and independent slots")
 	quit(1 if failed else 0)
 
 
@@ -104,6 +105,34 @@ func extent(name: String, origin: Vector3, direction: Vector3, key: String, bust
 		if hit != null:
 			far = maxf(far, origin.distance_to(hit))
 	return far
+
+
+func check_splatter(actor: Model) -> void:
+	var human := actor.human
+	var rig := human.skeleton
+	human.wear(FULL)
+	human.add_to_group("blood_targets")
+	var head := rig.get_bone_global_pose(rig.find_bone("Head")).origin
+	var torso := rig.get_bone_global_pose(rig.find_bone("Torso")).origin
+	var spray := preload("res://enemies/gore/splatter.gd").new(human.global_position)
+	spray.update(self)
+	for point: Vector3 in [head + Vector3.UP * 0.065, torso.lerp(head, 0.6)]:
+		var center := rig.to_global(point)
+		check(spray.intercept(center + Vector3.FORWARD, center), "Missed armor impact")
+	human.remove_from_group("blood_targets")
+	var portrait := Model.new(actor.base_class, actor.appearance)
+	root.add_child(portrait)
+	portrait.human.wear(FULL)
+	preload("res://enemies/gore/wounds.gd").preview(rig, portrait.human.skeleton)
+	for name in ["LeatherHelm", "LeatherVest"]:
+		check(rig.get_node(name).material_overlay != null, "Missing splash on " + name)
+		check(portrait.human.skeleton.get_node(name).material_overlay != null, "Portrait " + name)
+	portrait.free()
+	human.wear(Gear.ITEMS.Hat)
+	check(human.outer_mesh("Hat") == rig.get_node("Hat"), "Hood did not replace helmet")
+	check(human.outer_mesh("Shirt") == rig.get_node("Body"), "Stale vest target")
+	check(not rig.get_node("Face").material_overlay and not rig.get_node("Shirt").material_overlay,
+			"Stain went through leather")
 
 
 func check_outfit(actor: Model) -> void:

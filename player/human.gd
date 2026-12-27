@@ -265,6 +265,17 @@ func wear(mask: int) -> void:
 	pose_details(1.0, 0.0)
 
 
+## Resolve the visible mesh for hit effects. The shirt and glove nodes can
+## still be visible as linings beneath an independently animated shell.
+func outer_mesh(slot: String) -> MeshInstance3D:
+	var bit: int = equipment & Gear.SLOT_MASKS[slot]
+	if not bit:
+		return _face if slot == "Hat" else skeleton.get_node(Gear.COVERED[slot])
+	if Wardrobe.LAYERS.has(bit):
+		return skeleton.get_node(Wardrobe.LAYERS[bit][0])
+	return armor if slot == "Shirt" else armor_parts[slot]
+
+
 func _wear_part(slot: String) -> void:
 	var bit: int = equipment & Gear.SLOT_MASKS[slot]
 	var base: MeshInstance3D = skeleton.get_node(slot)
