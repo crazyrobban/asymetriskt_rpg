@@ -181,10 +181,6 @@ func hip_gear(start: Vector3, end: Vector3, radius: float, head := 0.0) -> void:
 		_head = null
 
 
-func has_scabbard() -> bool:
-	return _scabbard != null
-
-
 func resolve(p: Vector3, floor_y: float) -> Vector3:
 	if tension > 0.0:
 		var restraint := tension * (1.0 - tuck) * (smoothstep(0.61, 0.8, p.y) if shield else 1.0)

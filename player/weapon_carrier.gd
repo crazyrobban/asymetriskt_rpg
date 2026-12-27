@@ -1,6 +1,7 @@
 extends Node3D
 ## Hip and back mounts. Weapon meshes share a grip origin and point along local +Y.
 
+const BackMount := preload("res://player/armor/back_mount.gd")
 const Cloak := preload("res://player/cloak.gd")
 const Gear := preload("res://inventory/gear.gd")
 const LEATHER := Color("47291f")
@@ -26,6 +27,9 @@ func _init(id: int) -> void:
 	if _back:
 		_angle = PI - 0.63 if _greatsword else -0.63
 		_socket = Vector3(0.32, 1.56, 0.26) if _greatsword else Vector3(-0.16, 1.00, 0.24)
+		if id == Gear.ITEMS.Greataxe:
+			# Carry the wide blade beside the helm, even on a short neck.
+			_socket.x = -0.058
 		_band(-0.08, 0.08, 0.037, 0.037, LEATHER)
 		_band(-0.09, -0.07, 0.04, 0.04, BRASS)
 		return
@@ -46,11 +50,11 @@ func _init(id: int) -> void:
 		_band(length - 0.054, length + 0.006, 0.027, 0.017, BRASS, 0.54)
 
 
-func primary(hold: Transform3D, stow: float, cloak: Cloak, crouch: float) -> Transform3D:
-	if _back and cloak and stow > 0.0:
+func primary(hold: Transform3D, stow: float, mount: BackMount, crouch: float) -> Transform3D:
+	if _back and stow > 0.0:
 		# Carry the long blade more diagonally as the hips lower.
 		var angle := _angle - 0.22 * crouch if _greatsword else _angle
-		global_transform = cloak.back_mount(_socket, angle, _item)
+		global_transform = mount.place(_socket, angle, _item)
 	var socket := global_transform
 	var pose: Transform3D
 	if _item == Gear.ITEMS.Staff:
@@ -59,20 +63,20 @@ func primary(hold: Transform3D, stow: float, cloak: Cloak, crouch: float) -> Tra
 	elif _greatsword:
 		visible = stow >= 0.60
 		pose = hold.interpolate_with(socket, smoothstep(0.55, 0.60, stow))
-	elif _back and cloak:
+	elif _back:
 		visible = stow >= 0.78
 		pose = _stow_axe(hold, stow)
 	else:
 		# Turn the point towards the scabbard before sliding it home.
-		visible = not _back or stow >= 0.64
+		visible = true
 		pose = Transform3D(hold.basis.slerp(socket.basis, smoothstep(0.26, 0.60, stow)),
 				hold.origin.lerp(socket.origin, smoothstep(0.50, 0.64, stow)))
-	if cloak and _back:
-		cloak.sling(pose, _item, false, stow)
+	if _back:
+		mount.attach(pose, _item, false, stow)
 	return pose
 
 
-func secondary(hold: Transform3D, id: int, stow: float, cloak: Cloak) -> Transform3D:
+func secondary(hold: Transform3D, id: int, stow: float, rack: BackMount) -> Transform3D:
 	var body := get_parent_node_3d()
 	var mount := body.global_transform.orthonormalized()
 	if id == Gear.ITEMS.SecondDagger:
@@ -82,16 +86,15 @@ func secondary(hold: Transform3D, id: int, stow: float, cloak: Cloak) -> Transfo
 	var socket := Vector3(0.0, 1.18, 0.245)
 	var shield := bool(id & Gear.SHIELDS)
 	var angle := 0.0 if shield else -0.52
-	if cloak and stow > 0.0:
-		mount = cloak.back_mount(socket, angle, id, 0.063 if shield else 0.085)
+	if stow > 0.0:
+		mount = rack.place(socket, angle, id, 0.063 if shield else 0.085)
 	else:
 		mount.origin = body.to_global(socket)
 		mount = mount.rotated_local(Vector3.BACK, angle)
 	if shield:
 		mount = mount.rotated_local(Vector3.UP, PI)
 	var pose := _swing_to_back(hold, mount, stow, true)
-	if cloak:
-		cloak.sling(pose, id, true, stow)
+	rack.attach(pose, id, true, stow)
 	return pose
 
 

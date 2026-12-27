@@ -36,9 +36,10 @@ func run() -> void:
 			actor.free()
 	check_contact()
 	check_rate()
-	check_roll()
+	for cape: int in [0, G.Cape]:
+		check_roll(cape)
+		check_sword_arc(cape)
 	check_handoff()
-	check_sword_arc()
 	check_sprint()
 	for gear in [G.Sword | G.Shield, G.Sword | G.RoundShield, G.Staff, G.Sword | G.Staff]:
 		check_mount(gear)
@@ -50,7 +51,15 @@ func run() -> void:
 func check_carry(actor: Model, weapon: int) -> void:
 	var human := actor.human
 	human.wear(weapon)
+	# The uncovered support follows the torso now. Compare at rest on
+	# both sides of the swap, never against a drawn weapon stance.
+	human.sheathed = true
+	for tick in 45:
+		actor.animate_motion(0.0, STEP, false, false)
 	var bare := human.carrier.transform
+	human.sheathed = false
+	for tick in 45:
+		actor.animate_motion(0.0, STEP, false, false)
 	var thickness := 0.072 if weapon == Gear.ITEMS.Greatsword else 0.0662
 	human.wear(weapon | Gear.ITEMS.Cape)
 	human.sheathed = true
@@ -235,13 +244,13 @@ func check_rate() -> void:
 		actor.free()
 
 
-func check_sword_arc() -> void:
+func check_sword_arc(cape: int) -> void:
 	# While crouched, the chest is well in front of the hip. The long
 	# pommel passes it twice on the way to and from the shoulder strap.
 	var actor := Model.new("Rogue", {"height": 160, "fat": 0, "fit": 12})
 	root.add_child(actor)
 	var human := actor.human
-	human.wear(G.SteelPlate | G.SteelHelm | G.SteelGloves | G.Cape | G.Greatsword)
+	human.wear(G.SteelPlate | G.SteelHelm | G.SteelGloves | cape | G.Greatsword)
 	var rig := human.skeleton
 	var spine := rig.find_bone("Torso")
 	var rest := rig.get_bone_global_rest(spine).affine_inverse()
@@ -251,7 +260,9 @@ func check_sword_arc() -> void:
 		actor.position -= actor.basis.z * 1.4 * STEP
 		actor.animate_motion(1.4, STEP, false, true)
 		var sword := human.weapon.global_transform
-		var point := rig.to_local(sword * (Vector3.UP * 1.57))
+		var tip := sword * (Vector3.UP * 1.57)
+		check(tip.y > 0.0, "Crouched greatsword through ground")
+		var point := rig.to_local(tip)
 		if tick >= 0:
 			check(point.distance_to(previous) < 0.65, "Greatsword jumped between hand and sling")
 			var chest := rig.get_bone_global_pose(spine) * rest
@@ -298,7 +309,7 @@ func check_handoff() -> void:
 					check(Vector2(p.x, p.z).length() > width, "Staff crossed the cloak in transit")
 			if failed:
 				break
-		var sling := human.cloak.get_node_or_null("BackSling") as Node3D
+		var sling := human.skeleton.get_node_or_null("BackSling") as Node3D
 		check(sling != null and not sling.visible, "Sling remained after reversing draw")
 	actor.free()
 
@@ -319,7 +330,8 @@ func check_mount(gear: int) -> void:
 		actor.animate_motion(speed, STEP, false, tick > 122)
 		if human.stow < 1.0:
 			continue
-		check(cloth.has_node("BackSling") and cloth.get_node("BackSling").visible, "Loose back mount")
+		var buckle := human.skeleton.get_node_or_null("BackSling") as Node3D
+		check(buckle != null and buckle.visible, "Loose back mount")
 		var to_mount := back.global_transform.affine_inverse() * human.skeleton.global_transform
 		var to_hip := human.carrier.global_transform.affine_inverse() * human.skeleton.global_transform
 		for i in Cloak.COUNT:
@@ -341,7 +353,7 @@ func check_mount(gear: int) -> void:
 	human.sheathed = false
 	for i in 31:
 		actor.animate_motion(0.0, STEP, false, false)
-	var sling := cloth.get_node_or_null("BackSling") as Node3D
+	var sling := human.skeleton.get_node_or_null("BackSling") as Node3D
 	check(sling != null and not sling.visible, "Empty strap after drawing")
 	actor.free()
 
@@ -358,7 +370,7 @@ func vertices(item: Node3D) -> PackedVector3Array:
 	return surface
 
 
-func check_roll() -> void:
+func check_roll(cape: int) -> void:
 	var dodge := Dodge.new()
 	for size in [0, 100]:
 		var actor := Model.new("Rogue", {"height": 160 if size == 0 else 205,
@@ -366,7 +378,7 @@ func check_roll() -> void:
 		root.add_child(actor)
 		var human := actor.human
 		for gear in [G.Greatsword, G.Greataxe, G.Staff, G.Sword | G.Shield, G.Mace]:
-			human.wear(G.Robes | G.Cape | gear)
+			human.wear(G.Robes | cape | gear)
 			human.sheathed = true
 			var item := human.off_weapon if human.off_weapon else human.weapon
 			var surface := vertices(item)
@@ -383,6 +395,8 @@ func check_roll() -> void:
 						if floor_plane.distance_to(vertex) < -0.001:
 							check(false, "%s through ground at roll frame %d" % [item.name, tick])
 							break
+					if not cape:
+						continue
 					var points := human.cloak.points
 					for i in Cloak.COUNT:
 						var p := points[i]

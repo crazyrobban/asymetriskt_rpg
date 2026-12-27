@@ -2,7 +2,6 @@ extends MeshInstance3D
 ## A tailored wool sheet simulated locally on each observer. Pin the
 ## shoulder seam to the final animated torso, then fit the weapon carrier.
 
-const Sling := preload("res://player/armor/back_sling.gd")
 const Weave := preload("res://player/armor/cloth_weave.gd")
 const Contact := preload("res://player/armor/cloth_contact.gd")
 const Livery := preload("res://player/armor/livery.gd")
@@ -31,9 +30,8 @@ var _fabric := ShaderMaterial.new()
 var _time := 0.0
 var _gravity := Vector3.DOWN * 9.81
 var _backed := false
-var _roll := 0.0
-var _floor := Plane(Vector3.UP, 0.04)
-var _sling: Sling
+var rake: float:
+	get: return _contact.rake
 
 
 func _init(rig: Skeleton3D, look: Dictionary) -> void:
@@ -63,8 +61,6 @@ func _init(rig: Skeleton3D, look: Dictionary) -> void:
 
 
 func tailor(family: int, gear: int) -> void:
-	if _sling:
-		_sling.hide()
 	_contact.hip_gear(Vector3.ZERO, Vector3.ZERO, 0.0)
 	_backed = bool(gear & (Gear.HEAVY | Gear.ITEMS.Staff | Gear.SHIELDS))
 	_contact.shield = bool(gear & Gear.SHIELDS)
@@ -81,22 +77,8 @@ func tailor(family: int, gear: int) -> void:
 	_fabric.set_shader_parameter("points", points)
 
 
-func sling(mount: Transform3D, id: int, paired: bool, stow: float) -> void:
-	# Catch the moving grip as it rounds the shoulder. Keep the straps
-	# attached through the handoff, including a draw reversed mid-swing.
-	var catch := 0.57 if id == Gear.ITEMS.Greatsword else 0.505
-	if stow < catch:
-		if _sling:
-			_sling.hide()
-		return
-	if not _sling:
-		_sling = Sling.new()
-		add_child(_sling)
-	_sling.show()
-	var stand_off := _contact.torso.basis.z * 0.035
-	var left := _rig.to_global(points[2] + stand_off)
-	var right := _rig.to_global(points[COLS - 3] + stand_off)
-	_sling.fit(mount, id, left, right, paired)
+func anchor(left: bool) -> Vector3:
+	return points[2 if left else COLS - 3] + _contact.torso.basis.z * 0.035
 
 
 func avoid_sheath(transform: Transform3D, length: float, head := 0.0) -> void:
@@ -122,66 +104,10 @@ func reset(floor_y := 0.04) -> void:
 	_fabric.set_shader_parameter("points", points)
 
 
-func roll_clearance(stow: float) -> float:
-	if _backed and stow > 0.5:
-		return 0.34 if _contact.shield else 0.275
-	return 0.15 if _contact.has_scabbard() else 0.04
-
-
-func back_mount(socket: Vector3, angle: float, item: int, padding := 0.095) -> Transform3D:
-	# Tilt a rigid support plane with the drape, pivoting at mid-back.
-	# Work in metres so character proportions never stretch the weapon.
-	var size := _rig.global_basis.get_scale()
-	# Find the shallowest plane at the shoulder which clears the lower
-	# cloth. A shield only spans the upper portion of the sheet.
-	var pivot := Vector3.UP * 1.36 * size.y
-	var edge := points[COLS / 2].z * size.z + 0.056
-	var slope := _contact.rake * size.z / size.y
-	var cutoff := 0.68 if _contact.shield else 0.0
-	for point in points:
-		if point.y > 1.16 or point.y < cutoff:
-			continue
-		var required := (point.z * size.z - edge) / (pivot.y - point.y * size.y)
-		slope = maxf(slope, required)
-	# During a deep tuck a long weapon needs to lie lengthwise along
-	# the spine. Pivot at the strap instead of swinging its tip through
-	# the floor as the character rolls over the opposite shoulder.
-	var fold := _roll
-	var pitch := lerpf(atan(minf(slope, 0.52)), PI * 0.5, fold)
-	var tilt := Basis(Vector3.RIGHT, -pitch)
-	var sword := item == Gear.ITEMS.Greatsword
-	var reach := 0.49 if sword else (0.0 if _contact.shield else -0.20)
-	socket.x *= 1.0 - fold
-	angle = lerpf(angle, PI if sword else 0.0, fold)
-	var depth := 0.0
-	for point in points:
-		if point.y >= cutoff:
-			depth = maxf(depth, tilt.z.dot(point * size - pivot))
-	var along := lerpf(socket.y * size.y - pivot.y, reach, fold)
-	var offset := tilt * Vector3(socket.x * size.x, along, depth + padding)
-	if fold < 0.5 and (sword or item == Gear.ITEMS.Staff):
-		# Swing the tip uphill in the plane of the rack. Projecting the
-		# floor into that plane also handles a short wearer on a slope.
-		var n := tilt.inverse() * _floor.normal
-		var span := 1.57 if sword else 0.82
-		var range_y := span * maxf(0.001, Vector2(n.x, n.y).length())
-		var height := _floor.distance_to(pivot + offset)
-		if height < range_y:
-			var required := atan2(n.x, n.y) + acos(clampf(height / range_y, -1.0, 1.0))
-			var swing := (PI if sword else 0.0) - angle
-			angle -= clampf(required - swing, 0.0, 0.52)
-	return _rig.global_transform.orthonormalized() * Transform3D(
-			tilt * Basis(Vector3.BACK, angle), pivot + offset)
-
-
 func advance(delta: float, speed: float, floor_y: float, stow := 0.0,
-		floor_axis := Vector3.UP, roll := 0.0) -> void:
+		floor_axis := Vector3.UP) -> void:
 	var frame := _rig.global_transform
 	_contact.floor_axis = floor_axis
-	_roll = roll
-	# Weapon mounts use metre coordinates and cloth uses the scaled rig.
-	var axis := floor_axis / frame.basis.get_scale()
-	_floor = Plane(axis.normalized(), floor_y / axis.length())
 	_gravity = frame.basis.orthonormalized().transposed() * Vector3.DOWN * 9.81
 	_contact.tension = smoothstep(0.16, 0.6, stow) if _backed else 0.0
 	# Don't inject a correction, respawn or frame stall as a huge impulse.

@@ -39,10 +39,10 @@ static func apply(model, dodge: Dodge, floor_normal: Vector3) -> float:
 			var tuck := weight * (0.53 + 0.08 * absf(sin(angle)))
 			model.position.y = hip * (1.0 - cos(angle) - tuck)
 			model.torso.rotation = model.torso.rotation.lerp(Vector3(-1.32, 0, 0), weight)
-			if model.human.cloak:
+			if model.human.cloak or model.human.weapon.visible:
 				# Roll on the outside of the pack instead of through it.
 				# Only the visual rig moves. The camera and collider stay upright.
-				var back: float = model.human.cloak.roll_clearance(model.human.stow)
+				var back: float = model.human.rack.roll_clearance(model.human.stow)
 				model.position.y += back * weight * smoothstep(-0.55, 0.50, -cos(angle))
 				var up: Vector3 = model.global_basis.inverse() * floor_normal
 				var bank := Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, up.normalized()), weight)

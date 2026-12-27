@@ -35,7 +35,7 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 			var axe := Grip.frame(Vector3(0.10, 1.21, -0.40), Vector3(0.54, 0.83, 0.16), Vector3.FORWARD)
 			var guard := Grip.frame(Vector3(0.0, 1.52, -0.48), Vector3(1, 0.22, 0), Vector3.FORWARD)
 			human.main_target = Arc.strike(axe.interpolate_with(guard, block), progress, move, true)
-			if human.cloak and human.stow > 0.0:
+			if human.stow > 0.0:
 				_sheathe_heavy(human)
 		Gear.ITEMS.Staff:
 			human.spacing = 0.30

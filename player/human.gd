@@ -4,6 +4,7 @@ extends Node3D
 const Sword := preload("res://assets/weapons/sword.glb")
 const Footwork := preload("res://player/footwork.gd")
 const Grip := preload("res://player/grip_solver.gd")
+const BackMount := preload("res://player/armor/back_mount.gd")
 const Carrier := preload("res://player/weapon_carrier.gd")
 const Cloak := preload("res://player/cloak.gd")
 const Wardrobe := preload("res://player/armor/wardrobe.gd")
@@ -75,6 +76,7 @@ var _feet: Array[int] = []
 @onready var _legs: MeshInstance3D = $Rig/Skeleton3D/Legs
 @onready var _pants: MeshInstance3D = $Rig/Skeleton3D/Pants
 @onready var _cape: MeshInstance3D = $Rig/Skeleton3D/Cape
+@onready var rack := BackMount.new(skeleton)
 @onready var _wardrobe := Wardrobe.new(skeleton)
 
 
@@ -241,8 +243,10 @@ func wear(mask: int) -> void:
 	elif not _cape.visible and cloak:
 		cloak.free()
 		cloak = null
+	var family := Wardrobe.LAYERS[chest].family if chest else 0
 	if cloak:
-		cloak.tailor(Wardrobe.LAYERS[chest].family if chest else 0, equipment)
+		cloak.tailor(family, equipment)
+	rack.fit(_look, family, equipment, cloak)
 	if weapon.visible:
 		carrier.fit(_look, cloak, chest == Gear.ITEMS.Robes)
 		fit_weapon()
@@ -400,9 +404,9 @@ func fit_weapon(crouch := 0.0) -> void:
 		return
 	if off_weapon:
 		var second := _hold(true, left_target)
-		off_weapon.global_transform = carrier.secondary(second, off_id, stow, cloak)
+		off_weapon.global_transform = carrier.secondary(second, off_id, stow, rack)
 	var hold := _hold(false, main_target).translated_local(Vector3.UP * grip_slide)
-	weapon.global_transform = carrier.primary(hold, stow, cloak, crouch)
+	weapon.global_transform = carrier.primary(hold, stow, rack, crouch)
 
 
 func plant_feet(weight: float, stance: float, guard: float) -> float:

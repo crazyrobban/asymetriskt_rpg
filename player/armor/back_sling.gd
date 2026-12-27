@@ -1,5 +1,5 @@
 extends Node3D
-## A buckled pair of straps between the cloak yoke and a stowed grip.
+## A buckled pair of straps between the shoulders and a stowed grip.
 ## Only the transforms change through a stride. The swept leather and
 ## brass meshes are shared by all characters.
 

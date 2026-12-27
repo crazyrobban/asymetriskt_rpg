@@ -144,14 +144,18 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		var drop := human.plant_feet(plant, stance, _guard)
 		position.y = lerpf(position.y, drop, plant)
 	human.shape_knees()
-	if human.cloak:
-		if human.weapon.visible:
-			human.carrier.fold(roll, human.cloak)
+	if human.weapon.visible:
+		human.carrier.fold(roll, human.cloak)
+	var carrying := human.weapon.visible and human.stow > 0.0
+	if human.cloak or carrying:
 		# Keep the world floor under the cloth even when the Rogue
 		# tumbles about the hips or turns across a hillside.
 		var floor_point := global_position + Vector3.UP * (0.04 - position.y)
 		var plane := human.skeleton.global_transform.affine_inverse() * Plane(floor_normal, floor_point)
-		human.cloak.advance(delta, speed, plane.d, human.stow, plane.normal, roll)
+		if human.cloak:
+			human.cloak.advance(delta, speed, plane.d, human.stow, plane.normal)
+		if carrying:
+			human.rack.orient(plane, roll)
 	human.fit_weapon(crouch)
 
 
