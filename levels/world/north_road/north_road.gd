@@ -3,10 +3,53 @@ extends "res://levels/world/exploration.gd"
 const Route := preload("res://levels/world/north_road/route.gd")
 const Landscape := preload("res://levels/world/north_road/landscape.gd")
 const Landmarks := preload("res://levels/world/north_road/landmarks.gd")
+const Wayfinder := preload("res://levels/world/north_road/wayfinder.gd")
+const RouteMap := preload("res://levels/world/north_road/route_map.gd")
 
 var plan: Route
 var current_zone := -1
 var _sails: Array[Node3D] = []
+var directions := Wayfinder.new()
+var route_map := RouteMap.new()
+
+
+func _ready() -> void:
+	super()
+	directions.name = "Directions"
+	directions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$HUD.add_child(directions)
+	directions.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	$HUD.add_child(route_map)
+	route_map.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	var half_height := route_map.size.y * 0.5
+	route_map.offset_top = -half_height
+	route_map.offset_bottom = half_height
+	route_map.pivot_offset = Vector2(0, half_height)
+	get_viewport().size_changed.connect(_fit_hud)
+	_fit_hud()
+
+
+func _fit_hud() -> void:
+	var viewport := get_viewport().get_visible_rect().size
+	if viewport.y <= 0 or viewport.x <= 0:
+		return
+	var ratio := minf(1, minf(viewport.y / 720.0, viewport.x / 1280.0))
+	route_map.offset_left = 22 * ratio
+	route_map.offset_right = route_map.offset_left + RouteMap.CENTER * 2
+	route_map.scale = Vector2.ONE * ratio * 0.91
+	directions.scale = Vector2.ONE * minf(1, viewport.x / 880.0)
+
+
+func _daylight() -> void:
+	var sky: ShaderMaterial = $WorldEnvironment.environment.sky.sky_material
+	var day := plan.random_stream("clouds", 0)
+	sky.set_shader_parameter("offset", Vector2(day.randf(), day.randf()))
+	sky.set_shader_parameter("cover", day.randf_range(0.44, 0.56))
+	var sunlight := plan.random_stream("sun", 0)
+	var high := sunlight.randf()
+	var azimuth := sunlight.randf_range(46, 91) * (-1 if sunlight.randf() > 0.5 else 1)
+	$Sun.rotation_degrees = Vector3(-lerpf(23, 56, high), azimuth, 0)
+	$Sun.light_color = Color("ffcd95").lerp(Color("fff1de"), high)
 
 
 func _build(value: int) -> void:
@@ -14,23 +57,43 @@ func _build(value: int) -> void:
 	$Player/Orbit/Shoulder/Camera3D.far = 640
 	$RiverReflection/Camera3D.far = 640
 	plan = Route.new(value)
+	_daylight()
 	_sails.clear()
+	# Terrain sampling can run independently. Commit meshes, nodes and physics
+	# on the scene thread in map order, regardless of which worker finished first.
+	var strips: Array[Landscape] = []
+	var jobs: Array[int] = []
 	for index in Route.ZONES.size():
+		var strip := Landscape.new(plan, index)
+		strips.append(strip)
+		jobs.append(WorkerThreadPool.add_task(strip.sample, true, "North Road terrain"))
+	for index in strips.size():
 		var zone := Node3D.new()
 		zone.name = Route.ZONES[index].id
 		_land.add_child(zone)
-		Landscape.new().build(zone, plan, index, $RiverReflection.get_texture())
 		var landmarks := Landmarks.new()
 		landmarks.build(zone, plan, index)
 		_sails.append_array(landmarks.sails)
+		WorkerThreadPool.wait_for_task_completion(jobs[index])
+		strips[index].build(zone, $RiverReflection.get_texture())
+		strips[index] = null
 	# Optional playtest start. All zones still exist, including the road behind us.
 	var start := 0
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--zone="):
-			start = clampi(argument.trim_prefix("--zone=").to_int() - 1, 0, Route.ZONES.size() - 1)
-	var z := -Route.START - start * Route.LENGTH
-	spawn.origin = plan.route_point(z) + Vector3.UP * 0.12
-	player.orbit.rotation.y = atan2(spawn.origin.x - plan.road_x(z - 3), 3)
+			start = clampi(argument.trim_prefix("--zone=").to_int() - 1, 0, Route.AREAS.size() - 1)
+	if start >= Route.ZONES.size():
+		var trail := plan.byways[start - Route.ZONES.size()]
+		var distance := trail.road.get_closest_offset(trail.fork) - Route.START
+		var entry := trail.road.sample_baked(distance)
+		var ahead := trail.road.sample_baked(distance + 3)
+		spawn.origin = trail.point(entry)
+		player.orbit.rotation.y = atan2(entry.x - ahead.x, entry.y - ahead.y)
+	else:
+		var z := -Route.START - start * Route.LENGTH
+		spawn.origin = plan.route_point(z)
+		player.orbit.rotation.y = atan2(spawn.origin.x - plan.road_x(z - 3), 3)
+	spawn.origin += Vector3.UP * 0.12
 	current_zone = -1
 
 
@@ -38,10 +101,19 @@ func _process(delta: float) -> void:
 	super(delta)
 	for sail in _sails:
 		sail.rotate_z(delta * 0.31)
-	var index := Route.zone_at(player.position.z)
+	route_map.visible = $HUD.visible and Input.is_key_pressed(KEY_M)
+	$HUD/Name.visible = not route_map.visible
+	$HUD/Seed.visible = not route_map.visible
+	if route_map.visible:
+		directions.hide()
+		route_map.locate(plan, player.position, player.orbit.rotation.y)
+	else:
+		directions.update_bearings(plan, player.position, player.orbit.rotation.y, player.sneaking, $Inventory/Prompt)
+	var index := Route.area_at(player.position.x, player.position.z)
 	if index != current_zone:
 		current_zone = index
-		var zone: Dictionary = Route.ZONES[index]
+		var zone: Dictionary = Route.AREAS[index]
 		$HUD/Name.text = "%02d   %s" % [index + 1, zone.name]
-		var status: String = "Safe" if Route.is_safe(player.position.z) else zone.danger + " danger"
-		$HUD/Seed.text = "%s   ·   %s   ·   Seed %d   ·   R   New route" % [zone.type, status, world_seed]
+		var status: String = "Safe" if zone.type == "Sanctuary" else zone.danger + " danger"
+		$HUD/Seed.text = "%s   ·   %s   ·   Seed %d   ·   Hold M for map   ·   R to reroll" % [
+				zone.type, status, world_seed]

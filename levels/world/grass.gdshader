@@ -19,11 +19,12 @@ void vertex() {
 	float fade = smoothstep(23.0, far_edge, distance(CAMERA_POSITION_WORLD, base));
 	VERTEX.y -= fade * (height + 0.18);
 	vec3 hue = mix(vec3(0.31, 0.49, 0.15), vec3(0.68, 0.71, 0.25), INSTANCE_CUSTOM.y);
+	hue = mix(hue, mix(vec3(0.46, 0.36, 0.16), vec3(0.83, 0.64, 0.29), INSTANCE_CUSTOM.y), INSTANCE_CUSTOM.z);
 	pigment = hue * (0.58 + 0.52 * tip + wind.x * 0.10 + flutter * 0.035);
 }
 
 void fragment() {
-	ALBEDO = pigment;
+	ALBEDO = OUTPUT_IS_SRGB ? pigment : pow(max(pigment, vec3(0.0)), vec3(2.2));
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 }

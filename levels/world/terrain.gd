@@ -68,7 +68,7 @@ static func water(root: Node3D, river_z: Callable, extent: int, reflection: Text
 
 
 static func surface(vertices: PackedVector3Array, indices: PackedInt32Array, uv: PackedVector2Array,
-		uv2: PackedVector2Array, shader: Shader) -> MeshInstance3D:
+		uv2: PackedVector2Array, shader: Shader, colors := PackedColorArray()) -> MeshInstance3D:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -76,11 +76,15 @@ static func surface(vertices: PackedVector3Array, indices: PackedInt32Array, uv:
 	arrays[Mesh.ARRAY_TEX_UV] = uv
 	if not uv2.is_empty():
 		arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	if not colors.is_empty():
+		arrays[Mesh.ARRAY_COLOR] = colors
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var result := MeshInstance3D.new()
 	result.mesh = mesh
 	var material := ShaderMaterial.new()
 	material.shader = shader
+	if shader == Ground:
+		material.set_shader_parameter("grain", preload("res://levels/world/weathering.tres"))
 	result.material_override = material
 	return result
