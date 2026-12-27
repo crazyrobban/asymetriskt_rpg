@@ -267,7 +267,7 @@ func check_moving_garments() -> void:
 	var actor := Model.new("Warrior")
 	root.add_child(actor)
 	var human := actor.human
-	for kit in [0, Gear.ITEMS.Shirt, Gear.ITEMS.Gloves, Gear.ALL & ~Gear.WEAPONS]:
+	for kit in [0, Gear.ITEMS.Shirt, Gear.ITEMS.Gloves, Gear.CLOTHES]:
 		human.wear(kit)
 		var hand := human._gloves if human._gloves.visible else human._hands
 		var sleeve := human._shirt if human._shirt.visible else human._body

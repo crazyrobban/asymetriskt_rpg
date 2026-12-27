@@ -8,7 +8,7 @@ func _init(item: String) -> void:
 	_section(0.23, 0.25, 0.085, 0.085, "edbc70")
 	_section(0.25, 0.305, 0.06, 0.105, "a76238")
 	var label := Label3D.new()
-	label.text = item
+	label.text = preload("res://inventory/gear.gd").item_name(item)
 	label.position.y = 0.46
 	label.font_size = 36
 	label.modulate = Color("ffe4af")

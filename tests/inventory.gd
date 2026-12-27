@@ -5,7 +5,7 @@ const Gear := preload("res://inventory/gear.gd")
 const Slots := preload("res://characters/slots.gd")
 const Model := preload("res://player/class_model.gd")
 
-const OUTFIT := Gear.ALL & ~Gear.WEAPONS
+const OUTFIT := Gear.CLOTHES
 const REMAINING := (OUTFIT | Gear.ITEMS.Dagger) & ~(Gear.ITEMS.Hat | Gear.ITEMS.Cape)
 var saves := DirAccess.create_temp("inventory")
 var failed := false
@@ -119,7 +119,7 @@ func check_fit() -> void:
 					actor.animate_motion(0.0, 0.3, false, false)
 					check_support(actor, rig.off_weapon.global_position)
 				for item in Gear.ITEMS:
-					if Gear.ITEMS[item] & Gear.WEAPONS:
+					if not Gear.ITEMS[item] & Gear.CLOTHES:
 						continue
 					var cloth: MeshInstance3D = rig.skeleton.get_node(item)
 					check(cloth.visible and cloth.skin != null, "Missing skinned " + item)

@@ -56,7 +56,7 @@ func _refresh() -> void:
 			var relative := offset.rotated(Vector3.UP, -player.orbit.rotation.y)
 			var direction := roundi(atan2(relative.x, -relative.z) / (PI / 4))
 			var arrows := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
-			drops.append("%s  %s  %.1f m" % [item, arrows[direction], offset.length()])
+			drops.append("%s  %s  %.1f m" % [Gear.item_name(item), arrows[direction], offset.length()])
 			if not bundles.has_node(item):
 				var bundle := Bundle.new(item)
 				bundle.position = gear.ground[item]
@@ -68,7 +68,9 @@ func _refresh() -> void:
 
 func _toggle(item: String) -> void:
 	var main := Gear.main_hand(gear.worn)
-	if item == "Shield" and not main & Gear.SHIELD_PARTNERS:
+	if item == "Pants" and gear.worn & Gear.ITEMS.Robes:
+		$Screen/Hint.text = "Remove the robes to equip pants."
+	elif item == "Shield" and not main & Gear.SHIELD_PARTNERS:
 		$Screen/Hint.text = "Equip a sword, axe or mace before adding a shield."
 	elif item == "SecondDagger" and main != Gear.ITEMS.Dagger:
 		$Screen/Hint.text = "Equip a dagger before adding the second one."

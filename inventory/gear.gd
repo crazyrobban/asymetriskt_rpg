@@ -5,22 +5,40 @@ const ITEMS := {
 	"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32,
 	"Sword": 64, "Mace": 128, "Dagger": 256, "Axe": 512, "Greatsword": 1024,
 	"Greataxe": 2048, "Staff": 4096, "Shield": 8192, "SecondDagger": 16384,
+	"Robes": 32768, "IronChain": 65536, "IronScale": 131072, "Oriental": 262144,
+	"IronPlate": 524288, "SteelPlate": 1048576,
 }
 const SHIELD_PARTNERS := ITEMS.Sword | ITEMS.Mace | ITEMS.Axe
 const HEAVY := ITEMS.Greatsword | ITEMS.Greataxe
 const PRIMARY := SHIELD_PARTNERS | HEAVY | ITEMS.Dagger | ITEMS.Staff
 const SECONDARY := ITEMS.Shield | ITEMS.SecondDagger
 const WEAPONS := PRIMARY | SECONDARY
-const ALL := 63 | WEAPONS
-const GRID := Vector2i(10, 10)
+# Keep the original shirt ID so equipped leather survives save upgrades.
+const ARMOR := {
+	"Robes": {"name": "Robes", "tier": "Light", "rating": 10},
+	"Shirt": {"name": "Leather", "tier": "Light", "rating": 15},
+	"IronChain": {"name": "Iron chain mail", "tier": "Medium", "rating": 20},
+	"IronScale": {"name": "Iron scale mail", "tier": "Medium", "rating": 25},
+	"Oriental": {"name": "Oriental (samurai)", "tier": "Heavy", "rating": 30},
+	"IronPlate": {"name": "Iron plate", "tier": "Heavy", "rating": 35},
+	"SteelPlate": {"name": "Steel plate", "tier": "Heavy", "rating": 40},
+}
+const CHEST := ITEMS.Shirt | ITEMS.Robes | ITEMS.IronChain | ITEMS.IronScale \
+		| ITEMS.Oriental | ITEMS.IronPlate | ITEMS.SteelPlate
+const CLOTHES := ITEMS.Hat | ITEMS.Cape | ITEMS.Shirt | ITEMS.Gloves | ITEMS.Pants | ITEMS.Shoes
+const ALL := CLOTHES | WEAPONS | CHEST
+const GRID := Vector2i(12, 12)
 const SLOTS := {
 	"Hat": "Head", "Shirt": "Chest", "Cape": "Back", "Gloves": "Gloves",
 	"Pants": "Pants", "Shoes": "Shoes", "Sword": "Weapon", "Mace": "Weapon", "Dagger": "Weapon",
 	"Axe": "Weapon", "Greataxe": "Two hands", "Greatsword": "Two hands", "Staff": "Weapon",
 	"Shield": "Off hand", "SecondDagger": "Off hand",
+	"Robes": "Chest + legs", "IronChain": "Chest", "IronScale": "Chest",
+	"Oriental": "Chest", "IronPlate": "Chest", "SteelPlate": "Chest",
 }
 # Place tall items first to leave contiguous space for the smaller pieces.
-const PACK_ORDER := ["Shirt", "Pants", "Cape", "Sword", "Mace", "Dagger", "Axe", "Greatsword",
+const PACK_ORDER := ["Robes", "Shirt", "IronChain", "IronScale", "Oriental", "IronPlate", "SteelPlate",
+	"Pants", "Cape", "Sword", "Mace", "Dagger", "Axe", "Greatsword",
 	"Greataxe", "Staff", "Shield", "SecondDagger", "Hat", "Gloves", "Shoes"]
 const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "Hands"}
 
@@ -65,7 +83,14 @@ func _init(character: Dictionary, travel := false) -> void:
 	_fill_bag()
 
 
+static func armor_rating(mask: int) -> int:
+	var chest := mask & CHEST
+	return ARMOR[ITEMS.find_key(chest)].rating if chest else 0
+
+
 static func item_name(item: String) -> String:
+	if ARMOR.has(item):
+		return ARMOR[item].name
 	if ITEMS[item] & WEAPONS:
 		return {"Sword": "Arming sword", "Mace": "Flanged mace", "Axe": "Bearded axe",
 				"Shield": "Heater shield", "SecondDagger": "Off-hand dagger"}.get(item, item)
@@ -141,7 +166,16 @@ static func off_hand(mask: int) -> int:
 	return mask & WEAPONS & ~main_hand(mask)
 
 
+static func valid_armor(mask: int) -> bool:
+	var chest := mask & CHEST
+	if chest & (chest - 1):  # More than one chest item.
+		return false
+	return not (mask & ITEMS.Robes and mask & ITEMS.Pants)
+
+
 static func valid_loadout(mask: int) -> bool:
+	if not valid_armor(mask):
+		return false
 	var main := main_hand(mask)
 	if not valid_weapon(main):
 		return false
@@ -162,7 +196,19 @@ func toggle(item: String) -> bool:
 	var next := cells.duplicate()
 	next.erase(item)
 	var equipped := worn | bit
-	if not valid_loadout(equipped):
+	if bit == ITEMS.Pants and worn & ITEMS.Robes:
+		return false
+	if bit & CHEST:
+		equipped = (worn & ~CHEST) | bit
+		if worn & CHEST:
+			next[ITEMS.find_key(worn & CHEST)] = cells[item]
+		if bit == ITEMS.Robes and worn & ITEMS.Pants:
+			var free := _free_cell("Pants", next)
+			if free.x < 0:
+				return false
+			next.Pants = free
+			equipped &= ~ITEMS.Pants
+	elif not valid_loadout(equipped):
 		var main := main_hand(worn)
 		var off := off_hand(worn)
 		if bit & SECONDARY or (bit == ITEMS.Staff and main == ITEMS.Sword):
@@ -187,7 +233,7 @@ func drop(item: String, origin: Vector3, heading: float) -> bool:
 		return false
 	var next := ground.duplicate()
 	# Fan bundles out around the player and keep every drop on the test plane.
-	for radius in [1.25, 0.84, 1.62, 1.99, 0.46]:
+	for radius in [1.27, 0.91, 1.63, 1.99, 0.55]:
 		for step in range(-12, 60):
 			var point: Vector3 = origin + Vector3.FORWARD.rotated(Vector3.UP, heading + step * PI / 36) * radius
 			if place_drop.is_valid():
@@ -196,7 +242,7 @@ func drop(item: String, origin: Vector3, heading: float) -> bool:
 					continue
 			else:
 				point = point.clamp(Vector3(-EDGE, 0, -EDGE), Vector3(EDGE, 0, EDGE))
-			if ground.values().any(func(other): return point.distance_to(other) < 0.38):
+			if ground.values().any(func(other): return point.distance_to(other) < 0.34):
 				continue
 			next[item] = point
 			var layout := cells.duplicate()

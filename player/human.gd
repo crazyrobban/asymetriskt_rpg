@@ -6,6 +6,7 @@ const Footwork := preload("res://player/footwork.gd")
 const Grip := preload("res://player/grip_solver.gd")
 const Carrier := preload("res://player/weapon_carrier.gd")
 const Cloak := preload("res://player/cloak.gd")
+const Armor := preload("res://player/armor.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
 
@@ -18,6 +19,7 @@ var _expressions: Dictionary[MeshInstance3D, int] = {}
 var _blink_in := 2.2 + (get_instance_id() % 217) * 0.01
 var _blinking := false
 var _drivers: Dictionary[int, Node3D] = {}
+var armor: Armor
 var equipment := 0
 var _look: Dictionary
 var _muscle_tone := 0.0
@@ -187,6 +189,8 @@ func apply(base_class: String, look: Dictionary) -> void:
 	# Match the hand morphs in tools/avatar/anatomy.py at 0.779 metres.
 	var shift: float = 0.0264 * look.fat / 100.0 - 0.016 * float(female)
 	_grip = Vector3(shift - 0.005, -0.073, -0.024)
+	if armor:
+		armor.free()
 	_look = look
 	wear(equipment)
 
@@ -194,6 +198,8 @@ func apply(base_class: String, look: Dictionary) -> void:
 func wear(mask: int) -> void:
 	var previous := weapon_id
 	equipment = mask & Gear.ALL
+	if not Gear.valid_armor(equipment):
+		equipment &= ~Gear.CHEST
 	if not Gear.valid_loadout(equipment):
 		equipment &= ~Gear.WEAPONS
 	if previous != weapon_id:
@@ -210,12 +216,21 @@ func wear(mask: int) -> void:
 	main_target = Transform3D.IDENTITY
 	left_target = Transform3D.IDENTITY
 	spacing = 0.0
+	var chest := equipment & Gear.CHEST
+	if armor and Gear.ITEMS[armor.name] != chest:
+		armor.free()
+	if chest and chest != Gear.ITEMS.Shirt and not armor:
+		armor = Armor.new(Gear.ITEMS.find_key(chest), _shirt, _look)
+		skeleton.add_child(armor)
+	_shirt.material_override = armor.lining if armor else null
 	for item in Gear.ITEMS:
-		var worn := bool(equipment & Gear.ITEMS[item])
+		if Gear.ITEMS[item] & Gear.CHEST and item != "Shirt":
+			continue
+		var worn := bool(chest) if item == "Shirt" else bool(equipment & Gear.ITEMS[item])
 		skeleton.get_node(item).visible = worn
 		if Gear.COVERED.has(item):
 			skeleton.get_node(Gear.COVERED[item]).visible = not worn
-	_complexion.set_shader_parameter("shirt", bool(equipment & Gear.ITEMS.Shirt))
+	_complexion.set_shader_parameter("shirt", bool(chest))
 	_complexion.set_shader_parameter("pants", bool(equipment & Gear.ITEMS.Pants))
 	_complexion.set_shader_parameter("gloves", bool(equipment & Gear.ITEMS.Gloves))
 	_complexion.set_shader_parameter("boots", bool(equipment & Gear.ITEMS.Shoes))

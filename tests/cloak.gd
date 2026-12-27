@@ -26,7 +26,7 @@ func run() -> void:
 			var actor := Model.new(role, {"height": 160 if size == 0 else 205,
 					"fat": size, "fit": size, "gender": "Female" if role == "Warrior" else "Male"})
 			root.add_child(actor)
-			actor.human.wear(Gear.ALL)
+			actor.human.wear(Gear.CLOTHES)
 			exercise(actor, size)
 			for weapon in [Gear.ITEMS.Greatsword, Gear.ITEMS.Greataxe]:
 				check_carry(actor, weapon)

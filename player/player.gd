@@ -69,7 +69,9 @@ func _update_mouse_mode() -> void:
 
 func take_damage(amount: int) -> void:
 	if amount > 0 and not is_blocking and not dodge.evading:
-		health = maxi(0, health - amount)
+		var rating := Gear.armor_rating(model.human.equipment)
+		var absorbed := roundi(amount * rating / 100.0)
+		health = maxi(0, health - (amount - absorbed))
 		if health == 0:
 			target_lock.clear()
 

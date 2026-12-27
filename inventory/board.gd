@@ -22,6 +22,7 @@ const POSITIONS := {
 const SLOT_SIZE := Vector2(118, 102)
 const DROP := Rect2(0, 438, 248, 44)
 
+var _legs_label: Label
 var gear: Gear
 var rogue: bool
 var details := PanelContainer.new()
@@ -34,6 +35,8 @@ var _inspecting := ""
 # The sword marks the shared weapon slot when it is empty.
 func slot_position(item: String) -> Vector2:
 	var id: int = Gear.ITEMS[item]
+	if id & Gear.CHEST:
+		return POSITIONS.Shirt
 	if id & Gear.SECONDARY or (id == Gear.ITEMS.Staff and gear.worn & Gear.ITEMS.Sword):
 		return POSITIONS.Shield
 	return POSITIONS.Sword if id & Gear.PRIMARY else POSITIONS[item]
@@ -47,7 +50,12 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 		var tile := Tile.new()
 		tile.name = item
 		var icon_name: String = "dagger" if item == "SecondDagger" else item.to_lower()
-		tile.icon = load("res://assets/inventory/%s.png" % icon_name)
+		if Gear.ARMOR.has(item):
+			tile.rating = Gear.ARMOR[item].rating
+		if tile.rating and item != "Shirt":
+			tile.icon = load("res://assets/inventory/%s.svg" % icon_name)
+		else:
+			tile.icon = load("res://assets/inventory/%s.png" % icon_name)
 		tile.activated.connect(toggle.emit.bind(item))
 		tile.drop_requested.connect(drop.emit.bind(item))
 		tile.mouse_entered.connect(_inspect.bind(item))
@@ -57,6 +65,8 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 		add_child(tile)
 	for item in POSITIONS:
 		var label := Label.new()
+		if item == "Pants":
+			_legs_label = label
 		label.text = Gear.SLOTS[item]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.position = POSITIONS[item] + Vector2(0, 75)
@@ -83,6 +93,13 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 
 func refresh() -> void:
 	details.hide()
+	_legs_label.text = "Locked" if gear.worn & Gear.ITEMS.Robes else Gear.SLOTS.Pants
+	var chest := gear.worn & Gear.CHEST
+	if chest:
+		var armor: Dictionary = Gear.ARMOR[Gear.ITEMS.find_key(chest)]
+		$"../Armor".text = "%s   ·   %s   ·   %d%% protection" % [armor.name, armor.tier, armor.rating]
+	else:
+		$"../Armor".text = "Unarmored   ·   0% protection"
 	var used := 0
 	for item in Gear.ITEMS:
 		var tile: Tile = get_node(item)
@@ -114,7 +131,15 @@ func _inspect(item: String) -> void:
 	_line("%s    ·    %s" % [Gear.SLOTS[item], "Equipped" if tile.equipped else "In bag"])
 	_separator()
 	var bit: int = Gear.ITEMS[item]
-	if bit == Gear.ITEMS.Shield:
+	if Gear.ARMOR.has(item):
+		var armor: Dictionary = Gear.ARMOR[item]
+		_line("%s armor    ·    %d" % [armor.tier, armor.rating])
+		_line("Reduces incoming damage by %d%%" % armor.rating)
+		if item == "Robes":
+			_line("Stores pants and locks the leg slot", GOLD)
+	elif item == "Pants" and gear.worn & Gear.ITEMS.Robes:
+		_line("Remove robes to unlock this slot", GOLD)
+	elif bit == Gear.ITEMS.Shield:
 		_line("Pair with a sword, axe or mace")
 		_line("Hold right mouse to block")
 	elif bit == Gear.ITEMS.SecondDagger:
@@ -141,7 +166,8 @@ func _inspect(item: String) -> void:
 		_line("Cosmetic clothing")
 	_line("Bag size     %d × %d   (%d cells)" % [cells.x, cells.y, cells.x * cells.y])
 	_separator()
-	_line("Click to %s" % ("unequip" if tile.equipped else "equip"), GOLD)
+	if item != "Pants" or not gear.worn & Gear.ITEMS.Robes:
+		_line("Click to %s" % ("unequip" if tile.equipped else "equip"), GOLD)
 	details.show()
 	details.reset_size()
 	details.position = tile.position + Vector2(tile.size.x + 10, 0)
@@ -187,6 +213,8 @@ func _can_drop_data(at: Vector2, data: Variant) -> bool:
 	elif at.x < BAG.x:
 		_target = Rect2(slot_position(data.item), SLOT_SIZE)
 		_valid = not data.equipped and _target.has_point(at)
+		if data.item == "Pants" and gear.worn & Gear.ITEMS.Robes:
+			_valid = false
 	else:
 		var cell := _cell(at, data)
 		_target = Rect2(BAG + Vector2(cell) * CELL, Vector2(Gear.footprint(data.item)) * CELL)
@@ -225,6 +253,10 @@ func _draw() -> void:
 		var rect := Rect2(POSITIONS[item], SLOT_SIZE).grow(-2)
 		draw_rect(rect, Color("11212c"))
 		draw_rect(rect, edge, false)
+		if item == "Pants" and gear.worn & Gear.ITEMS.Robes:
+			draw_rect(rect, Color("30261c"))
+			draw_string(FONT, rect.position + Vector2(0, 48), "Robes", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 16, GOLD)
+			continue
 		var texture: Texture2D = get_node(item).icon
 		var scaled := texture.get_size() * 61.0 / texture.get_height()
 		draw_texture_rect(texture, Rect2(rect.get_center() - scaled / 2 - Vector2(0, 10), scaled),

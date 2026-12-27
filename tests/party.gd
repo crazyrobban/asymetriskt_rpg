@@ -226,6 +226,25 @@ func check_world() -> void:
 		if companion.model.human.equipment != 0 or is_instance_valid(companion.model.human.cloak):
 			fail("Dropped item is still worn by a companion")
 			return
+	# Exercise the high equipment bits on the wire, including a full-length robe.
+	var armor := ["Robes", "SteelPlate", "Oriental", "IronScale"]
+	inventory._toggle(armor[ids.find(local_id)])
+	await create_timer(0.45).timeout
+	for i in count:
+		var actor: Node3D = player if ids[i] == local_id else lobby.companions[ids[i]]
+		var human = actor.model.human
+		if human.equipment != inventory.Gear.ITEMS[armor[i]] or not is_instance_valid(human.armor) \
+				or human.armor.name != armor[i] or not human.armor.is_visible_in_tree() \
+				or human.armor.get_skin_reference() == null:
+			fail("Wrong armor on peer %s" % ids[i])
+			return
+	await create_timer(0.35).timeout
+	inventory._toggle(armor[ids.find(local_id)])
+	await create_timer(0.45).timeout
+	for companion in lobby.companions.values():
+		if companion.model.human.equipment != 0 or is_instance_valid(companion.model.human.armor):
+			fail("Unequipped armor remained on a companion")
+			return
 	# A single guest punches. Check that the host and the other guests see it.
 	var attacker: int = ids[1]
 	if local_id == attacker:

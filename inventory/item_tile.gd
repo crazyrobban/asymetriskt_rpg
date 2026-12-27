@@ -4,9 +4,10 @@ extends Control
 signal activated
 signal drop_requested
 
-const CELL := 43
+const CELL := 36
 
 var icon: Texture2D
+var rating := 0
 var equipped := false
 var _held := false
 var _hovered := false
@@ -68,6 +69,10 @@ func _draw() -> void:
 	if equipped:
 		area.size.y -= 21
 	else:
+		if rating:
+			area.size.y -= 17
+			draw_string(ThemeDB.fallback_font, Vector2(0, bounds.end.y - 6), "%d%%" % rating,
+					HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Color("f1c782"))
 		# Short marks keep the underlying cell dimensions legible.
 		for x in [bounds.position.x, bounds.end.x - 6]:
 			for y in range(CELL, int(size.y), CELL):
