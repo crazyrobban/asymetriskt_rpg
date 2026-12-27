@@ -75,6 +75,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-82 | Release defeated targets safely | Paul | ![Done] | 81 | A lethal hit in a group releases the lock and updates the HUD without accessing a freed enemy, including between physics ticks. |
 | RPG-83 | Combat stances and weapon grips | Robert | ![Done] | 49, 50, 51, 52, 79 | Check staggered feet, a right-swept greatsword carried point down on the back, Rogue reverse grips, crossed dagger blocks and two hands on a solo staff. |
 | RPG-85 | Cloak clearance for heavy weapons | Robert | ![Done] | 43, 83 | Verify that a stowed greatsword and greataxe stay outside the cloak at rest, while moving and across body sizes. |
+| RPG-88 | Set initial stats for all placeholder weapons and armor | Unclaimed | Open | 14 | Verify that every item has a durability value, every shield and piece of clothing has an armor rating, and every weapon has separate piercing, slashing and blunt damage values. These stats are placeholders for playtesting. |
 
 ### Weapon attack animations
 
