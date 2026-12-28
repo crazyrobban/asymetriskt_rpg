@@ -4,6 +4,7 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 
 ## Available in the lab
 
+- [x] [Heavy into the opposite grip](README.md#heavy-into-the-opposite-grip). Compare the low handoff after a hit and a miss from either stance. In Playtest, queue an underhand to keep the current grip or let the stance change finish.
 - [x] [Directional openers in Playtest](README.md#directional-attacks-in-playtest). Test A and D with both buttons. A fresh buffered attack remembers its side. A combo keeps its existing grip.
 - [x] [Grip change into a light](README.md#grip-change-into-a-light). Compare the lower path, shorter step and earlier draw with the heavy transfer. Check shaft clearance from the side and recovery on hit and miss.
 - [x] [Grip change into a heavy](README.md#grip-change-into-a-heavy). Check the passing hand and forward step during the draw, then the opposite guard after a hit and a miss.

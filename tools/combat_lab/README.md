@@ -26,10 +26,20 @@ Strafing alone keeps your grip. **W** and **S** take priority over A and D for o
 
 1. In **Playback**, choose **Combat idle**. Turn on **Target → Solo stance view** for a close view of the fighter. Drag in the arena to orbit and use the wheel to zoom.
 2. Pause with **Space** and switch between [**Right grip**](../../docs/screenshots/greataxe-idle-right.png) and [**Left grip**](../../docs/screenshots/greataxe-idle-left.png) in the top bar. The pose stays on the same frame. The hand nearer the blade and the leading foot should swap sides together.
-3. Press **F2**. Walk, attack and let the fighter recover. Try the heavy → underhand → overhead combo. The grip stays the same through the backhand and the return to guard. Press **R** to restart with the selected starting grip.
+3. Press **F2**. Walk, attack and let the fighter recover. Try the heavy → underhand → overhead combo. The grip stays the same through the backhand and the combo return to guard. Press **R** to restart with the selected starting grip.
 4. To change the test stance in Playtest, press **Esc** and use the same selector. This restarts the drill. **Save** and **Load** preserve the stance with the other settings. **Reset tuning** restores the right grip.
 
 The selector stages a grip instantly. Left grip reflects the existing rig and clips. Movement and parry inputs stay relative to your view. The separate handoff animation remains available in the [studies view](../../README.md#earlier-animation-comparisons).
+
+## Heavy into the opposite grip
+
+Choose **Playback → Heavy → Grip change**. The first heavy uses the selected grip. At the bottom of the diagonal the supporting hand slides toward the butt, the other hand passes outside it, and the feet exchange the lead. The fighter settles in the opposite guard. Select **Heavy** for the original recovery.
+
+- At **0.55×**, try the stationary target at **2 m** and **3.5 m**. The low switch takes **850 ms** after the follow-through by default. A miss carries farther and adds the heavy miss penalty, initially **300 ms**. Adjust **Low recovery** in the preview.
+- Enable **Low switch in Playtest** and press **F2**. Right-click once, let the swing finish, then click without a direction to use the new grip. A fresh attack can be buffered while the stance settles. Movement returns once both feet are planted.
+- Right-click during the mint chain window to take the existing underhand instead. It keeps the original grip. Uncheck **Low switch in Playtest** to restore normal recovery. This checkbox is session-only and off on a normal launch. The duration is saved with the preset.
+
+![The low handoff after the diagonal heavy](../../docs/screenshots/greataxe-low-transfer.png)
 
 ## Grip change into a light
 

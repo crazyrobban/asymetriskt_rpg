@@ -78,6 +78,7 @@ var _hold := 0
 var _start := Vector3.ZERO
 var _jump_scale := 1.0
 var jump_preview := false
+var low_finish := false
 var study_openers := false
 var dodge := Dodge.new()
 var _evade := Vector3.ZERO
@@ -218,6 +219,9 @@ func reset() -> void:
 
 func _idle() -> void:
 	swing.walk_joints.clear()
+	if swing.low_transfer:
+		swing.low_transfer._relax(model.human, 0.0)
+		swing.low_transfer = null
 	if swing.transfer:
 		swing.transfer.cancel(model.human)
 		swing.transfer = null
@@ -369,7 +373,8 @@ func recovery_span() -> Vector2i:
 
 
 func _return_ms() -> float:
-	return attack.timing.durations[-1] + (tuning.values.miss if swing.missed_heavy else 0.0)
+	var duration: float = tuning.values.low_ms if swing.low_transfer else attack.timing.durations[-1]
+	return duration + (tuning.values.miss if swing.missed_heavy else 0.0)
 
 
 # X is the number of frames accepting a fresh action, Y the frames in which
@@ -380,7 +385,10 @@ func recovery_leads(span: Vector2i) -> Vector2i:
 		return Vector2i.ZERO
 	var key: String = MOVE_KEYS[action]
 	var move_ticks := Tuning.frames(tuning.values[key])
-	if action == Action.KICK:
+	if swing.low_transfer:
+		# The passing step owns both feet until the new stance is planted.
+		move_ticks = 0
+	elif action == Action.KICK:
 		move_ticks = mini(move_ticks, KICK_DURATION - 44)
 	elif action == Action.BASH:
 		var landed := SteppingBash.FRONT_LAND if swing.bash is SteppingBash else Bash.LAND
@@ -421,14 +429,25 @@ func _recover_move() -> void:
 
 func _attack_side(axis: Vector2) -> Tuning.Grip:
 	if axis.x == 0.0:
-		return grip
+		return opposite_grip() if swing.low_transfer else grip
 	return Tuning.Grip.LEFT if axis.x < 0 else Tuning.Grip.RIGHT
 
 
-func strike_side() -> Tuning.Grip:
-	if not swing.transfer:
-		return grip
+func opposite_grip() -> Tuning.Grip:
 	return Tuning.Grip.RIGHT if grip == Tuning.Grip.LEFT else Tuning.Grip.LEFT
+
+
+func strike_side() -> Tuning.Grip:
+	return opposite_grip() if swing.transfer else grip
+
+
+func _change_grip() -> void:
+	grip = opposite_grip()
+	grip_space.basis = Basis.FLIP_X if grip == Tuning.Grip.LEFT else Basis.IDENTITY
+	if not demonstration and has_knight():
+		# Refresh the intercept in the new grip without restarting the drill.
+		guard.right_angle = -1.0
+		knight.aim_guard(guard, grip_space.global_transform, tuning.values.right_parry == 0)
 
 
 func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
@@ -635,15 +654,13 @@ func _pose(pose: float) -> void:
 		_stride_with_grip(_recovery_velocity, model.overhead.apply(model, pose))
 		return
 	model.animate_motion(0, STEP, false, false, pose, false, MOVE)
-	if swing.transfer:
+	if swing.low_transfer:
+		swing.low_transfer.settle(model)
+	elif swing.transfer:
 		swing.transfer.settle(model)
 		if swing.transfer.t >= 1.0:
-			grip = strike_side()
+			_change_grip()
 			swing.transfer = null
-			if not demonstration and has_knight():
-				# Refresh the intercept in the new grip without restarting the drill.
-				guard.right_angle = -1.0
-				knight.aim_guard(guard, grip_space.global_transform, tuning.values.right_parry == 0)
 	elif action in [Action.PARRY, Action.KICK]:
 		if guard.direction == Vector2.RIGHT:
 			guard.plant_right(model.human.skeleton)
@@ -706,7 +723,12 @@ func _physics_process(_delta: float) -> void:
 				swing.recovery = minf(1.0, frame * STEP * 1000 / duration)
 				_pose(lerpf(Swing.Underhand.JOIN, 0.915, swing.recovery))
 				if swing.recovery >= 1.0:
-					_idle()
+					if swing.low_transfer:
+						_change_grip()
+						_idle()
+						_pose(0.0)
+					else:
+						_idle()
 			Action.DRAW:
 				swing.rise_frame = frame - Swing.LIGHT_LOAD
 				_pose(0.0)
@@ -799,6 +821,8 @@ func _cut() -> void:
 			_rise(not hit)
 		else:
 			swing.missed_heavy = not hit
+			if low_finish:
+				swing.low_transfer = Swing.LowTransfer.new(model, not hit)
 			action = Action.RETURN
 			frame = 0
 		return
@@ -1072,10 +1096,10 @@ func _can_turn() -> bool:
 
 func _show_input() -> void:
 	var hands: String = SIDES[grip]
-	if swing.transfer:
-		hands += " → " + SIDES[strike_side()]
+	if swing.transfer or swing.low_transfer:
+		hands += " → " + SIDES[opposite_grip()]
 	var title := "ATTACK"
-	var move := _move_label(action, strike_side())
+	var move := "Low grip change" if swing.low_transfer else _move_label(action, strike_side())
 	var state := "Committed"
 	if action == Action.IDLE:
 		var axis := _axis()

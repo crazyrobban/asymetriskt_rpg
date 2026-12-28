@@ -60,6 +60,7 @@ func _ready() -> void:
 
 func _make_indicators() -> void:
 	add_child(indicators)
+	indicators.hide()
 	indicators.add_theme_stylebox_override("panel", _box(Color("091623ed"), 9))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)

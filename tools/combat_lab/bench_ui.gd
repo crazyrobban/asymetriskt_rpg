@@ -10,18 +10,20 @@ const BG := Color("101b27")
 const WELL := Color("162432")
 const MOVES := ["Combat idle", "Light cut", "Heavy", "Overhead", "Underhand", "Shaft bash",
 		"Parry", "Grip change", "Light  →  Heavy", "Light  →  Backhand", "Heavy  →  Underhand", "Rising  →  Finisher",
-		"Front kick", "Dodge", "Jumping overhead", "Grip change → Heavy", "Grip change → Light"]
+		"Front kick", "Dodge", "Jumping overhead", "Grip change → Heavy", "Grip change → Light", "Heavy → Grip change"]
 const KICK_PREVIEW := 12
 const DODGE_PREVIEW := 13
 const JUMP_PREVIEW := 14
 const TRANSFER_PREVIEW := 15
 const LIGHT_TRANSFER_PREVIEW := 16
-const TRANSFER_PREVIEWS := [TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW]
+const LOW_PREVIEW := 17
+const TRANSFER_PREVIEWS := [TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW]
+var low_live: CheckBox
 var transfer_hint: Label
 var regular_timing := Control.new()
 var transfer_timing := Control.new()
 var hide_partner: CheckBox
-const MOVE_ORDER := [0, 1, 2, 4, 3, 5, 6, KICK_PREVIEW, DODGE_PREVIEW, JUMP_PREVIEW, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW]
+const MOVE_ORDER := [0, 1, 2, 4, 3, 5, 6, KICK_PREVIEW, DODGE_PREVIEW, JUMP_PREVIEW, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW]
 const BINDINGS := ["WASD", "LMB", "RMB", "Q", "W + L / R", "S + L / R", "WASD + E", "E again", "WASD + Space"]
 var comparisons := OS.get_cmdline_user_args().has("--studies")
 var follow: CheckBox
@@ -237,10 +239,10 @@ func _library() -> void:
 		btn.visible = i < 12 if comparisons else i in MOVE_ORDER
 		if not comparisons and btn.visible:
 			var row := MOVE_ORDER.find(i)
-			btn.position.y = 41 + 40 * row if row < BINDINGS.size() else 439 + 41 * (row - BINDINGS.size())
-			btn.size.y = 37
+			btn.position.y = 39 + 37 * row if row < BINDINGS.size() else 405 + 39 * (row - BINDINGS.size())
+			btn.size.y = 34
 			if row < BINDINGS.size():
-				var hint := text_at(btn, Rect2(90, 0, 94, 37), BINDINGS[row], 12, MUTED)
+				var hint := text_at(btn, Rect2(90, 0, 94, 34), BINDINGS[row], 12, MUTED)
 				hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 				hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	studies = options(side, Rect2(12, 521, 194, 34), ["Attack variants"] + STUDIES, Callable(self, "select_study"))
@@ -251,7 +253,7 @@ func _library() -> void:
 		text_at(side, Rect2(18, 316, 180, 28), "TRANSITIONS", 13, GOLD)
 		text_at(side, Rect2(18, 492, 180, 25), "ANIMATION STUDIES", 13, GOLD)
 	else:
-		text_at(side, Rect2(18, 408, 185, 24), "PLAYBACK PREVIEWS", 13, GOLD)
+		text_at(side, Rect2(18, 375, 185, 24), "PLAYBACK PREVIEWS", 13, GOLD)
 		text_at(side, Rect2(18, 562, 186, 42), "L / R = either mouse button\nKick follows a successful parry.", 12, MUTED)
 	notice = text_at(side, Rect2(16, 606, 190, 41), "Local settings", 13, MUTED)
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -291,6 +293,8 @@ func _inspector() -> void:
 	parameter(transfer_timing, 36, "light_transfer_ms", "Transfer duration", 350, 600, 25, " ms")
 	parameter(transfer_timing, 97, "light_overlap_ms", "Windup overlap", 75, 300, 25, " ms")
 	parameter(transfer_timing, 158, "light_advance", "Step forward", 0.15, 0.35, 0.01, " m")
+	parameter(transfer_timing, 36, "low_ms", "Low recovery", 650, 1150, 25, " ms")
+	low_live = check(pages[0], Rect2(0, 100, 246, 34), "Low switch in Playtest", false)
 	transfer_hint = text_at(transfer_timing, Rect2(0, 224, 246, 132), "", 14, MUTED)
 	transfer_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hide_partner = check(transfer_timing, Rect2(0, 360, 246, 34), "Hide target for close-up", false)

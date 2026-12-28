@@ -9,8 +9,8 @@ const Playback := preload("res://tools/combat_lab/play_stage.tscn")
 const Studies := preload("res://tools/combat_lab/preview_stage.tscn")
 const Parry := preload("res://tools/combat_lab/parry_lab.tscn")
 const OPENER := [A.IDLE, A.LIGHT, A.HEAVY, A.OVERHEAD, A.DRAW, A.BASH, A.PARRY,
-		A.IDLE, A.LIGHT, A.LIGHT, A.HEAVY, A.DRAW, A.PARRY, A.DODGE, A.DRAW, A.HEAVY, A.LIGHT]
-const FIELDS := [1, 0, 1, 2, 3, 1, 1, 1, 0, 0, 3, 3, 1, 1, 3, 1, 0]
+		A.IDLE, A.LIGHT, A.LIGHT, A.HEAVY, A.DRAW, A.PARRY, A.DODGE, A.DRAW, A.HEAVY, A.LIGHT, A.HEAVY]
+const FIELDS := [1, 0, 1, 2, 3, 1, 1, 1, 0, 0, 3, 3, 1, 1, 3, 1, 0, 1]
 const ACTION_PROFILE := {A.LIGHT: 0, A.HEAVY: 1, A.OVERHEAD: 2, A.FINISH: 2, A.RISE: 3}
 const STEP := 1.0 / 60.0
 @export var start_playing := false
@@ -73,6 +73,9 @@ func _ready() -> void:
 	hide_partner.toggled.connect(func(_on):
 		_orbit()
 		_refresh())
+	low_live.toggled.connect(func(on):
+		live.low_finish = on
+		_refresh())
 	_trail_node.hide()
 	_preview = demo
 	choose(2)
@@ -124,10 +127,13 @@ func _show_stage(stage) -> void:
 		fixed_title.text = MOVES[selection]
 		var quick := selection == LIGHT_TRANSFER_PREVIEW
 		for key in Tune.TRANSFER:
-			knobs[key][0].get_parent().visible = not quick
+			knobs[key][0].get_parent().visible = selection == TRANSFER_PREVIEW
 		for key in Tune.LIGHT_TRANSFER:
 			knobs[key][0].get_parent().visible = quick
 		transfer_hint.text = "More overlap starts the draw earlier in the hand change. Both hands settle before acceleration.\n\nChoose %s to edit the shared strike timings." % MOVES[1 if selection == LIGHT_TRANSFER_PREVIEW else 2]
+		knobs.low_ms[0].get_parent().visible = selection == LOW_PREVIEW
+		if selection == LOW_PREVIEW:
+			transfer_hint.text = "The axe stays low as the hands trade places. A miss adds the usual extra recovery.\n\nIn Playtest, queuing the underhand still takes priority."
 		fixed_title.show()
 	picker.visible = not fixed and not transfer
 	solo_idle.visible = stage == demo and selection == 0
@@ -229,7 +235,7 @@ func choose(index: int) -> void:
 	_show_stage(_preview)
 	inspect_profile(FIELDS[index])
 	var previous_range: float = tuning.values.range
-	if index in [0, 1, 2, 3, 4, 6, 8, 10, 11, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW] and (previous_range == 1.15 or (leaving_bash and previous_range == 1.6)):
+	if index in [0, 1, 2, 3, 4, 6, 8, 10, 11, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW] and (previous_range == 1.15 or (leaving_bash and previous_range == 1.6)):
 		tuning.values.range = 2.0
 	if index in [9, JUMP_PREVIEW]:
 		tuning.values.range = 2.5
@@ -244,7 +250,7 @@ func choose(index: int) -> void:
 		notice.text = "Staged at %.2f m" % tuning.values.range
 	if index in [0, 5, 6, 7, KICK_PREVIEW, DODGE_PREVIEW]:
 		show_tab(3 if tuning.values.knight and active == demo else 2)
-	elif index in [1, 2, 3, 4, 10, 11, JUMP_PREVIEW, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW]:
+	elif index in [1, 2, 3, 4, 10, 11, JUMP_PREVIEW, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW]:
 		show_tab(0)
 	_sync()
 	_playback_help()
@@ -467,6 +473,7 @@ func restart() -> void:
 		demo.reset()
 		_sync()
 		demo.drill = opponent.selected
+		demo.low_finish = selection == LOW_PREVIEW
 		demo.study_openers = comparisons and selection in [3, 4, 9, 11]
 		demo.jump_preview = selection == JUMP_PREVIEW or (comparisons and tuning.values.finisher == Tune.Finisher.JUMP)
 		if selection in [6, KICK_PREVIEW, DODGE_PREVIEW]:
@@ -478,7 +485,7 @@ func restart() -> void:
 		if right_side:
 			demo._threat = 1
 		if not _knight_preview():
-			demo.request(OPENER[selection], Vector2.LEFT if right_side else Vector2.RIGHT, selection in TRANSFER_PREVIEWS)
+			demo.request(OPENER[selection], Vector2.LEFT if right_side else Vector2.RIGHT, selection in [TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW])
 		demo._view()
 	elif active == legacy:
 		_setup_study()
@@ -539,6 +546,8 @@ func _sync() -> void:
 	follow.position.y = 350 if profile == 1 else 305
 	heavy_style.visible = comparisons and profile == 1 and active is Lab
 	heavy_style.select(int(tuning.values.heavy_style))
+	low_live.visible = (active == demo and selection == LOW_PREVIEW) or (testing and profile == 1 and not comparisons)
+	low_live.position.y = 350 if testing else 102
 	var row_height := 43 if profile == 1 else 49
 	knobs.hold[0].get_parent().position.y = 6 * row_height
 	knobs.miss[0].get_parent().position.y = 7 * row_height
@@ -587,7 +596,7 @@ func _set_knob(id: String, number: float) -> void:
 
 
 func adjust(key: String, value: float) -> void:
-	if (key in Tune.TRANSFER or key in Tune.LIGHT_TRANSFER) and not running and active == demo and selection in TRANSFER_PREVIEWS:
+	if (key in Tune.TRANSFER or key in Tune.LIGHT_TRANSFER or key == "low_ms") and not running and active == demo and selection in TRANSFER_PREVIEWS:
 		tuning.values[key] = value
 		seek(_elapsed)
 		notice.text = "Unsaved changes"
@@ -694,6 +703,7 @@ func preset(which: int) -> void:
 		return
 	if which == 2:
 		tuning.reset()
+		low_live.button_pressed = false
 	elif not comparisons:
 		tuning.use_moveset()
 	_sync()
@@ -1017,6 +1027,10 @@ func _refresh() -> void:
 				phase.text = "Grip + windup" if demo.frame > demo._delay else "Grip change"
 			elif a == A.IDLE:
 				status.text = "Left grip" if demo.grip == Tune.Grip.LEFT else "Right grip"
+		if active.swing.low_transfer:
+			section.text = "Right → Left" if active.grip == Tune.Grip.RIGHT else "Left → Right"
+			phase.text = "Carry through" if active.swing.recovery < 0.18 else ("Low grip change" if active.swing.recovery < 0.68 else "Settle into guard")
+			status.text = "Hit" if active.hit else "Miss"
 		if active == demo and selection == 0 and not demo.target.visible:
 			status.text = "Right foot forward" if demo.grip == Tune.Grip.LEFT else "Left foot forward"
 		if not status.text and active.queued:
@@ -1055,7 +1069,10 @@ func _refresh() -> void:
 					var split := track.limits.y
 					track.phases[4] = split - track.phases[0] - track.phases[1] - track.phases[2] - track.phases[3]
 					var extra: float = tuning.values.miss if a == A.RETURN and active.swing.missed_heavy else 0.0
-					track.phases[5] = Tune.frames(timing.durations[5] + extra)
+					var low: bool = active.swing.low_transfer != null or (a == A.HEAVY and active.low_finish)
+					track.phases[5] = Tune.frames((tuning.values.low_ms if low else timing.durations[5]) + extra)
+					if low:
+						track.names[5] = "Low grip change"
 					track.total = split + int(track.phases[5])
 					if a == A.RETURN:
 						track.cursor += split

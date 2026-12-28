@@ -4,6 +4,8 @@ const Grounded := preload("res://tools/combat_lab/grounded_overhead.gd")
 var grounded: Grounded
 const Transfer := preload("res://tools/combat_lab/attack_transfer.gd")
 var transfer: Transfer
+const LowTransfer := preload("res://tools/combat_lab/low_transfer.gd")
+var low_transfer: LowTransfer
 var extend_arm := false
 var draw_entry := false
 var direct := false
@@ -39,6 +41,8 @@ func _blend_stride(model) -> void:
 
 
 func apply(model, pose: float) -> Vector3:
+	if low_transfer:
+		return low_transfer.prepare(model, light.cut(model, 0.0, idle_tick), recovery)
 	if grounded:
 		return grounded.pose(model, light.cut(model, 0.0, idle_tick))
 	if style == Style.AXE:

@@ -375,6 +375,92 @@ func check_light_transfer() -> void:
 	b.preset(2)
 
 
+func check_low_transfer() -> void:
+	var d = b.demo
+	var h = d.model.human
+	var rig: Skeleton3D = h.skeleton
+	b.choose(2)
+	b.seek(70)
+	var strike := stance_points()
+	b.library[b.LOW_PREVIEW].pressed.emit()
+	check(b.knobs.low_ms[0].is_visible_in_tree() and not b.live.low_finish, "Low transfer preview leaked")
+	b.seek(70)
+	check(strike[0].distance_to(stance_points()[0]) < 0.001, "Low transfer changed the heavy strike")
+	for side in [0, 1]:
+		b.select_grip(side)
+		b.adjust("range", 2.0 if side == 0 else 3.5)
+		b.seek(d._join)
+		check(d.action == A.RETURN and d.hit == (side == 0), "Expected heavy join")
+		var frames := 51 if d.hit else 69
+		check(b.timeline.total == d._join + frames, "Low switch recovery timeline")
+		var start := stance_points()
+		var last := start[0]
+		var released := false
+		var caught_low := false
+		var elbows := []
+		for tick in range(1, frames):
+			b.step()
+			var points := stance_points()
+			var weapon: Transform3D = h.weapon.global_transform
+			var support: Vector3 = h._hold(false, h.main_target).origin
+			var free: Vector3 = h._hold(true, h.left_target).origin
+			var gap := (free - weapon.origin).cross(weapon.basis.y).length()
+			check((support - weapon.origin).cross(weapon.basis.y).length() < 0.003, "Support hand left low grip")
+			check(support.distance_to(free) > 0.15, "Hands met on shaft")
+			check(points[0].distance_to(last) < 0.12, "Axe snapped during low switch")
+			check(minf(points[3].y, points[4].y) < 0.102, "Both feet airborne during low switch")
+			if tick == 6:
+				check(absf(points[0].x) > absf(start[0].x) + 0.05, "Heavy did not carry through")
+			if gap > 0.12:
+				released = true
+			if released and gap < 0.003 and points[0].y < 0.65:
+				caught_low = true
+			var next_elbows := []
+			for bone in ["LeftHand", "RightHand"]:
+				var elbow := rig.get_bone_parent(rig.find_bone(bone))
+				var point := rig.to_global(rig.get_bone_global_pose(elbow).origin)
+				if elbows:
+					check(point.distance_to(elbows[next_elbows.size()]) < 0.14, "Elbow flipped during exchange")
+				next_elbows.append(point)
+			elbows = next_elbows
+			last = points[0]
+		check(caught_low, "Grip closed too late")
+		b.step()
+		check(d.action == A.IDLE and d.grip == 1 - side, "Opposite idle missing")
+		check(last.distance_to(stance_points()[0]) < 0.02, "Guard snapped at mirroring")
+	b.seek(104)
+	b.knobs.low_ms[0].value = 950
+	check(not b.running and b.timeline.cursor == 104, "Low timing edit lost frame")
+	b.choose(2)
+	b.seek(103)
+	check(not d.swing.low_transfer, "Regular recovery replaced")
+	b.choose(b.LOW_PREVIEW)
+	b.preset(2)
+	b.low_live.button_pressed = true
+	b.mode(true)
+	var live = b.live
+	live.reset()
+	click(MOUSE_BUTTON_RIGHT)
+	advance(104)
+	check(live.swing.low_transfer != null and live.hud.move_label.text == "Low grip change", "Live low option")
+	advance(21)
+	click(MOUSE_BUTTON_LEFT)
+	check(live.buffered_label() == "Left light" and live.buffered == A.LIGHT, "Wrong post-switch buffer")
+	advance(10)
+	check(live.grip == Lab.Tuning.Grip.LEFT and live.action == A.LIGHT and not live.swing.transfer,
+			"Buffered light repeated the transfer")
+	live.reset()
+	click(MOUSE_BUTTON_RIGHT)
+	advance(70)
+	click(MOUSE_BUTTON_RIGHT)
+	advance(15)
+	check(live.action == A.RISE and live.grip == Lab.Tuning.Grip.RIGHT and not live.swing.low_transfer,
+			"Low transfer interrupted underhand")
+	b.mode(false)
+	b.preset(2)
+	b.choose(2)
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
 	await scene_changed
@@ -393,6 +479,7 @@ func run() -> void:
 		check_stances()
 		check_transfer()
 		check_light_transfer()
+		check_low_transfer()
 		check_recovery_panel()
 		check_moveset()
 		check_knight()
