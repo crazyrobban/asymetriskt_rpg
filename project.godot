@@ -23,6 +23,11 @@ window/stretch/aspect="keep"
 
 [input]
 
+dimension_door={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":49)]
+}
+
 jump={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":32)]

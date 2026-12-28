@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 signal attack_started(weapon_id: int, move: int, origin: Vector3, left: bool)
 
+const Door := preload("res://spells/dimension_door.gd")
 const MAX_HEALTH := 100
 const MAX_MANA := 100
 const ORDINARY_BLOCK := 50
@@ -36,7 +37,12 @@ var _strike_heading := 0.0
 var _takeoff_y := 0.0
 var _turn_rate := 0.0
 var health := MAX_HEALTH
-# Placeholder until spells consume mana.
+var door: Door
+var in_door := false
+var focusing: bool:
+	get: return door != null and door.channeling
+var spell_ready: bool:
+	get: return door != null and door.armed
 var mana := MAX_MANA
 var gear: Gear
 var drawn_shield: String:
@@ -46,7 +52,7 @@ var drawn_shield: String:
 		return ""
 var is_blocking: bool:
 	get:
-		if not _controls_enabled or dodge.active or health <= 0 or attack.progress < Melee.RECOVERED:
+		if spell_ready or not _controls_enabled or dodge.active or health <= 0 or attack.progress < Melee.RECOVERED:
 			return false
 		if not Input.is_action_pressed("block"):
 			return false
@@ -75,12 +81,16 @@ func set_controls_enabled(enabled: bool) -> void:
 	hud.visible = enabled
 	_update_mouse_mode()
 	if not enabled:
+		if door:
+			door.cancel()
 		$PaceIndicator.hide()
 		dodge.clear_taps()
 		shield.hide()
 
 
 func _window_focus_changed(focused: bool) -> void:
+	if not focused and door:
+		door.cancel()
 	_window_focused = focused
 	_update_mouse_mode()
 
@@ -114,6 +124,8 @@ func take_damage(amount: int) -> void:
 	health = maxi(0, health - amount)
 	if health == 0:
 		target_lock.clear()
+		if door:
+			door.cancel()
 
 
 func _process(_delta: float) -> void:
@@ -142,12 +154,20 @@ func _ready() -> void:
 	model.human.add_to_group("blood_targets")
 	add_child(footsteps)
 	add_child(brandish)
+	if base_class == "Mage":
+		door = Door.new()
+		add_child(door)
 	shoulder.add_excluded_object(get_rid())
 
 
 func _input(event: InputEvent) -> void:
 	# Handle Tab before keyboard focus navigation, but leave menus in control.
 	if not _controls_enabled or health <= 0:
+		return
+	if door and door.handle(event, self):
+		get_viewport().set_input_as_handled()
+		return
+	if spell_ready:
 		return
 	if event is InputEventKey and event.pressed and not event.echo \
 			and (event.physical_keycode == KEY_TAB or event.keycode == KEY_TAB):
@@ -161,6 +181,8 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _controls_enabled:
 		return
+	if spell_ready and not event is InputEventMouseMotion:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
 		if key == KEY_F and model.human.weapon_id and health > 0 and not is_blocking \
@@ -172,9 +194,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("move_right"):
 		dodge.tap(1)
 	if event is InputEventMouseMotion and not target_lock.target and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		orbit.rotate_y(-event.screen_relative.x * sensitivity)
-		shoulder.rotation.x = clampf(shoulder.rotation.x - event.screen_relative.y * sensitivity,
-			deg_to_rad(-60), deg_to_rad(20))
+		look(event.screen_relative)
+
+
+func look(motion: Vector2) -> void:
+	orbit.rotate_y(-motion.x * sensitivity)
+	shoulder.rotation.x = clampf(shoulder.rotation.x - motion.y * sensitivity,
+			deg_to_rad(-60), deg_to_rad(55 if spell_ready else 20))
 
 
 func _aim_heading() -> float:
@@ -182,7 +208,7 @@ func _aim_heading() -> float:
 
 
 func trauma_move() -> int:
-	if dodge.active or not _controls_enabled or health <= 0 or model.human.drawn_id != Gear.ITEMS.Dagger or is_blocking:
+	if spell_ready or dodge.active or not _controls_enabled or health <= 0 or model.human.drawn_id != Gear.ITEMS.Dagger or is_blocking:
 		return -1
 	var forward := Vector3.FORWARD.rotated(Vector3.UP, _aim_heading())
 	for enemy in target_lock.aim_targets():
@@ -225,11 +251,15 @@ func _face_movement(direction: Vector3, drawn: bool, striking: bool, delta: floa
 
 
 func _physics_process(delta: float) -> void:
+	if door:
+		door.advance(self, delta)
 	target_lock.validate()
 	stamina.advance(delta)
-	var ready := _controls_enabled and is_on_floor() and health > 0 and not is_blocking and attack.progress >= 1.0
+	var ready := not spell_ready and _controls_enabled and is_on_floor() and health > 0 and not is_blocking and attack.progress >= 1.0
 	var slide := dodge.advance(delta, ready, _dodge_kind, _aim_heading(), stamina)
-	if not dodge.active and _controls_enabled:
+	if focusing:
+		_sneak_enabled = false
+	elif not dodge.active and _controls_enabled:
 		if Input.is_action_just_pressed("toggle_walk"):
 			slow_walk_enabled = not slow_walk_enabled
 		if Input.is_action_just_pressed("sneak"):
@@ -237,13 +267,13 @@ func _physics_process(delta: float) -> void:
 	brandish.sync(model.human.equipment, model.human.sheathed)
 	var drawn := model.human.drawn_id != 0
 	var axis := Vector2.ZERO
-	if _controls_enabled:
+	if _controls_enabled and not focusing:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var punch_contact := attack.advance(delta)
 	var sweep := drawn and Input.is_action_just_pressed("sweep")
 	var trauma := trauma_move() if _trauma_requested else -1
 	_trauma_requested = false
-	if not dodge.active and _controls_enabled and (trauma >= 0 or sweep or Input.is_action_just_pressed("attack")) \
+	if not spell_ready and not dodge.active and _controls_enabled and (trauma >= 0 or sweep or Input.is_action_just_pressed("attack")) \
 			and attack.progress >= 1.0 and not is_blocking and health > 0:
 		_strike_heading = _aim_heading()
 		var move := Blade.Move.SWEEP if sweep else Blade.select_move(axis)
@@ -273,6 +303,8 @@ func _physics_process(delta: float) -> void:
 		speed = sprint_speed
 	# Stop immediately, even at full sprint. Gravity still applies in midair.
 	var horizontal := Vector3.ZERO
+	if focusing:
+		velocity = Vector3.ZERO
 	if target_lock.target and (striking or dodge.active):
 		target_lock.stop()
 	if dodge.active:
@@ -287,12 +319,15 @@ func _physics_process(delta: float) -> void:
 	velocity.z = horizontal.z
 	if not is_on_floor():
 		velocity += get_gravity() * delta
-	elif not dodge.active and not striking and _controls_enabled and character.get("base_class") == "Rogue" \
+	elif not focusing and not dodge.active and not striking and _controls_enabled and character.get("base_class") == "Rogue" \
 			and Input.is_action_just_pressed("jump"):
 		_takeoff_y = position.y
 		jumping = true
 		velocity.y = jump_speed
-	move_and_slide()
+	var previous_feet := global_position
+	if not focusing:
+		move_and_slide()
+		Door.travel(self, previous_feet)
 	if dodge.active:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -308,11 +343,11 @@ func _physics_process(delta: float) -> void:
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0
 
 	target_lock.track(delta)
-	_face_movement(direction, drawn, striking, delta)
+	_face_movement(direction, drawn or focusing, striking, delta)
 
 	if punch_contact:
 		attack.punch(self, -model.global_basis.z)
-	var motion := get_real_velocity()
+	var motion := Vector3.ZERO if focusing else get_real_velocity()
 	var pace := Vector2(motion.x, motion.z).length()
 	var normal := get_floor_normal() if is_on_floor() else Vector3.UP
 	model.animate_motion(pace, delta, jumping, sneaking,
