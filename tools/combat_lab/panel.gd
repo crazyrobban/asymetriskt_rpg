@@ -39,6 +39,7 @@ var offset_swing: CheckBox
 var bottom_hold: HSlider
 var style := Style.LIGHT
 var light_button: Button
+var low_guard: CheckBox
 var chain: CheckBox
 var miss_chain: CheckBox
 var rise_chain: CheckBox
@@ -126,7 +127,13 @@ func _ready() -> void:
 	_angles = _label(_study, "", 15, MINT)
 	_step_height = _label(_study, "", 15)
 	_label(_study, "5 Finish    6 Slash    7 Grip", 14, MUTED)
-	_heading(side, "PLAYBACK")
+	var playback := _row(side)
+	_heading(playback, "PLAYBACK")
+	low_guard = _check(playback, "I  Low guard")
+	low_guard.add_theme_font_size_override("font_size", 14)
+	low_guard.button_pressed = false
+	low_guard.tooltip_text = "Compare a lower ready stance. Turn Loop off to stay in guard."
+	low_guard.toggled.connect(restart.emit.unbind(1))
 	speed = _slider(side, "Speed", 0.1, 2.0, 0.05, 1.0, "×")
 	var options := _row(side)
 	loop = _check(options, "Loop")
@@ -155,6 +162,8 @@ func _ready() -> void:
 	deep_draw = _check(directions, "B  Deep draw")
 	deep_draw.tooltip_text = "Draw the backhand down and back. Turn off to compare the original windup."
 	steep_cut = _check(directions, "T  Steep")
+	deep_draw.hide()
+	steep_cut.hide()
 	steep_cut.tooltip_text = "Lead with the hips and lift the blade on a steeper path."
 	for option in [rise_chain, deep_draw, steep_cut]:
 		option.add_theme_font_size_override("font_size", 14)
@@ -281,6 +290,7 @@ func _refresh_timings() -> void:
 	_loading = true
 	var key := _profile()
 	light_button.get_parent().visible = key == "LIGHT"
+	low_guard.visible = key == "LIGHT"
 	_target_panel.visible = key == "LIGHT"
 	rise_chain.visible = key == "LIGHT"
 	deep_draw.visible = rise_chain.visible and rise_chain.button_pressed

@@ -46,7 +46,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe | Steep backhand"
+	get_window().title = "Combat Lab | Greataxe | Combat idle"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -105,6 +105,7 @@ func restart() -> void:
 	target.visible = not _body_only and not hud.front.button_pressed
 	hud.set_study(_body_only)
 	_offset.configure(attack.timing, hud.hold_ms())
+	_offset.light.low_guard = _light and hud.low_guard.button_pressed
 	_join_tick = 0
 	_finish_tick = 0
 	_total_ms = attack.timing.total_ms + _offset.duration_ms
@@ -162,7 +163,7 @@ func _swing_light() -> void:
 
 
 func _combat_idle() -> void:
-	_offset.idle_tick = (_offset.idle_tick + 1) % LoadedSwing.Light.IDLE_TICKS
+	_offset.idle_tick = (_offset.idle_tick + 1) % _offset.light.idle_ticks
 	model.animate_motion(0, STEP, false, false, 0.0, false, hud.move)
 	if hud.loop.button_pressed and not _offset.idle_tick:
 		_swing_light()
@@ -393,7 +394,7 @@ func _update_readout() -> void:
 			action = "F   Light   /   Heavy follows a hit"
 		elif hud.miss_chain.button_pressed:
 			action = "F   Light   /   Heavy follows a miss"
-		hud.display(playing, 0, "Combat idle", action, 0.0, _total_ms)
+		hud.display(playing, 0, "Low guard" if _offset.light.low_guard else "Combat idle", action, 0.0, _total_ms)
 		return
 	var result := "No contact yet"
 	if _body_only:
@@ -502,6 +503,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_J: hud.select_style(LoadedSwing.Style.DRIVE)
 			KEY_L: hud.select_style(LoadedSwing.Style.LIGHT)
 			KEY_F: _swing_light()
+			KEY_I:
+				if _light:
+					hud.low_guard.button_pressed = not hud.low_guard.button_pressed
 			KEY_T:
 				if hud.steep_cut.visible:
 					hud.steep_cut.button_pressed = not hud.steep_cut.button_pressed

@@ -4,6 +4,8 @@ extends "res://tools/combat_lab/braced_slash.gd"
 const Timing := preload("res://player/attack_timing.gd")
 const TIMES := [75, 155, 110, 150, 100, 310]
 const IDLE_TICKS := 156
+# Two 3.6 s breaths at 60 Hz, in phase with the shared character rig.
+const LOW_GUARD_TICKS := 432
 # Metres added at the grip midpoint, measured from the end of the light.
 # Carry its outgoing velocity into a low draw, then drive the hands out
 # before the shaft squares up for the existing rising cut.
@@ -52,6 +54,9 @@ const ELEVATION := [
 ]
 const BANK := [[0, 56], [12, 50], [24, 43], [35, 51], [45, 50], [57, 55], [70, 61], [83, 60], [91, 56]]
 
+var low_guard := false
+var idle_ticks: int:
+	get: return LOW_GUARD_TICKS if low_guard else IDLE_TICKS
 var contact_pose := -1.0
 var resistance := 0.0
 var heavy_tick := 0
@@ -259,22 +264,43 @@ func cut(model, pose: float, idle_tick: int) -> Vector3:
 	var hips: Node3D = human.get_node("Hips")
 	# Preserve the current breathing pose on input and ease it out as
 	# the weight shifts. The feet stay planted throughout.
-	var phase := TAU * idle_tick / IDLE_TICKS
+	var phase := TAU * idle_tick / idle_ticks
 	var idle := 1.0 - smoothstep(0.0, 0.17, pose)
 	var breath := sin(phase) * idle
 	var sway := (sin(phase) + 0.25 * sin(2.0 * phase)) * idle
+	# Keep the existing attack keys. The guard fades out during preparation
+	# and settles back in as the weapon returns from the cut.
+	var guard := idle + smoothstep(0.71, 0.91, pose) if low_guard else 0.0
+	var carry := Vector3.ZERO
+	var hands := Vector3.ZERO
+	var roll := 0.0
+	var elevation := 0.0
+	var follow := sway
+	if low_guard:
+		# Transfer pressure between the feet over two breaths. Start at the
+		# neutral pose so recovery and the beginning of the loop match.
+		var settle := (1.0 - cos(phase)) * 0.5 * idle
+		sway = sin(phase) * idle
+		breath = (0.72 * sin(2.0 * phase) + 0.14 * sin(4.0 * phase)) * idle
+		follow = (sin(phase - 0.18) + sin(0.18)) * idle
+		carry = Vector3(-0.016 * guard, -0.042 * guard, -0.024 * guard - 0.025 * settle)
+		hands = Vector3(0.004, -0.084, 0.066) * guard
+		hands += Vector3(-0.009 * sway + 0.003 * follow, 0.005 * settle, 0.012 * settle)
+		roll = 14.0 * guard + 0.75 * settle
+		elevation = 8.0 * guard - 0.85 * settle
 	var offset: Vector3 = _motion(SHIFT, pose, true)
 	offset += Vector3(0.019 * sway, 0.011 * breath, -0.009 * sway)
 	var angles: Vector3 = _motion(CHEST, pose, true)
 	angles += Vector3(1.7 * breath, -2.0 * sway, 0.7 * breath)
+	angles += Vector3(-3.0, -5.0, 1.0) * guard
 	var chest := Basis.from_euler(angles * (PI / 180.0))
-	hips.rotation.y = deg_to_rad(_motion(HIP, pose, true) - 1.5 * sway)
+	hips.rotation.y = deg_to_rad(_motion(HIP, pose, true) - 1.5 * sway - 3.0 * guard)
 	model.torso.basis = hips.basis.inverse() * chest
 	model.head.quaternion = Quaternion.IDENTITY.slerp(chest.get_rotation_quaternion().inverse(), 0.83)
-	human.position = Vector3(offset.x, 0, offset.z) * human.scale
+	human.position = Vector3(offset.x + carry.x, 0, offset.z + carry.z) * human.scale
 
-	var angle := deg_to_rad(_motion(ELEVATION, pose) + 1.25 * sway)
-	var bank := deg_to_rad(_motion(BANK, pose) + 0.9 * breath)
+	var angle := deg_to_rad(_motion(ELEVATION, pose) + 1.25 * follow + elevation)
+	var bank := deg_to_rad(_motion(BANK, pose) + 0.9 * breath + roll)
 	var normal := Vector3.RIGHT.rotated(Vector3.FORWARD, bank)
 	var shaft := Vector3.FORWARD * cos(angle) + Vector3.UP.rotated(Vector3.FORWARD, bank) * sin(angle)
 	var grip := Basis(shaft.cross(normal), shaft, normal)
@@ -283,8 +309,8 @@ func cut(model, pose: float, idle_tick: int) -> Vector3:
 		# Counter the pelvis travel in the hand targets. The same two-hand
 		# IK solver now folds the elbows while the torso continues forward.
 		palms += _motion(SHIFT, pose) - offset
-	human.main_target = Transform3D(grip, centre + palms / human.scale)
+	human.main_target = Transform3D(grip, centre + (palms + hands) / human.scale)
 	human.spacing = SPACING
 	human.grip_slide = LOWER - SPACING
 	human.fixed_grip_roll = Vector2(7, 12) * (PI / 180.0)
-	return Vector3(-offset.y, 0, 0)
+	return Vector3(-offset.y - carry.y, 0, 0)

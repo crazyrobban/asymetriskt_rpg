@@ -10,7 +10,12 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 
 These are animation previews. The lab currently chooses the follow-up from the selected options.
 
-## Finish the playable sequence first
+## Review combat idle first
+
+- [x] Add a [lower guard](../../docs/screenshots/greataxe-guard.mp4) alongside the original. Check the grip, planted feet, idle loop and light attack from either side of the weight shift.
+- [ ] Choose the starting stance. In **L Light**, turn **Loop** off and compare with **I** from the shoulder camera and **V Front**. Check target visibility and whether the axe feels supported during both breaths. Try **F** at different points in the shift before judging the recovery.
+
+## Finish the playable sequence
 
 - [ ] **Manual chaining.** Give the player separate light and heavy inputs in the lab. Accept one queued follow-up during a visible timing window. Keep automatic replay for comparison.
 - [ ] **Recovery.** Try releasing the controls after each attack, on hits and misses. Let the axe slow under its own weight before returning to guard. A queued attack must never cut a committed heavy short.

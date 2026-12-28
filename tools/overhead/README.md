@@ -8,7 +8,9 @@ Track the remaining attacks, finisher comparison and animation polish in the [gr
 
 The lab loads its own AnimationLibrary on the Warrior. It shares the gameplay grip solver and footwork. The overhead studies use 1,600 ms by default, except for the 1,820 ms end-grip swing. The offset preview adds a 200 ms **Slow pull** by default. Set it to zero for a direct comparison. Saved bottom hold values now control the slow pull. Presets without a duration load with zero extra time.
 
-[**L Light**](../../docs/screenshots/greataxe-light.mp4) opens by default at 2 m. Switch **Loop** off to watch the guard and press **F** to attack. With **Loop** on it plays automatically after 2.6 s in guard.
+[**L Light**](../../docs/screenshots/greataxe-light.mp4) opens by default at 2 m. Switch **Loop** off to watch the guard and press **F** to attack.
+
+Press [**I Low guard**](../../docs/screenshots/greataxe-guard.mp4) to compare the two ready stances. The fighter keeps the wide grip, draws the hands closer to the body and bends the knees. Weight shifts between planted feet over two breaths. Use **V Front** for an unobstructed view. Turn **H**, **M** and **U** off and press **F** to see a single light return to guard. With **Loop** on, the light starts after a full idle cycle (2.6 s in the original guard or 7.2 s in low guard).
 
 [Watch the recoil and grip slide](../../docs/screenshots/greataxe-chain.mp4). **H Hit → heavy** automatically chains a successful light into the default **7 Grip** heavy. The transition takes 200–400 ms from contact to the start of the heavy windup, depending on resistance. Lower resistance gives the axe more time to travel across the body and come back. At the default 75%, look for the elbow bend on frames 26–29, the grip slide on frames 30–49 and the second hit on frame 109. Press **H** to disable the hit follow-up.
 

@@ -581,6 +581,59 @@ func check_light_rise(lab) -> void:
 	panel.hitstop.value = hitstop
 
 
+func check_low_guard(lab) -> void:
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var panel = lab.hud
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_I
+	var old: Transform3D = human.weapon.global_transform
+	var chest_height := bone_position(rig, "Torso").y
+	lab._unhandled_input(key)
+	check(panel.low_guard.button_pressed and lab._idle, "Missing low guard")
+	var rest: Transform3D = human.weapon.global_transform
+	var blade := Vector3(0, 0.91, 0)
+	check((old * blade).y - (rest * blade).y > 0.25
+			and chest_height - bone_position(rig, "Torso").y > 0.025, "Guard did not settle")
+	var left := bone_position(rig, "LeftFoot")
+	var right := bone_position(rig, "RightFoot")
+	var hips := bone_position(rig, "Hips")
+	var sway := 0.0
+	var wrists := {}
+	var last := rest * blade
+	var cycle: int = lab._offset.light.idle_ticks
+	for i in cycle:
+		lab._combat_idle()
+		check_grip(human, wrists, 0.455)
+		check(left.distance_to(bone_position(rig, "LeftFoot")) < 0.003
+				and right.distance_to(bone_position(rig, "RightFoot")) < 0.003, "Low guard foot slide")
+		var head: Vector3 = human.weapon.global_transform * blade
+		check(head.distance_to(last) < 0.005, "Low guard jumped between frames")
+		last = head
+		sway = maxf(sway, hips.distance_to(bone_position(rig, "Hips")))
+	check(sway > 0.015 and sway < 0.05, "Low guard weight transfer")
+	check(lab._idle and lab._offset.idle_tick == 0 and rest.is_equal_approx(human.weapon.global_transform),
+			"Low guard loop seam")
+	for start in [cycle / 4, cycle * 3 / 4]:
+		lab.restart()
+		for i in start:
+			lab._combat_idle()
+		var before: Transform3D = human.weapon.global_transform
+		lab._swing_light()
+		wrists.clear()
+		for i in 54:
+			lab._advance(false)
+			check_grip(human, wrists, 0.455)
+			if i == 0:
+				check((before * blade).distance_to(human.weapon.global_transform * blade) < 0.05,
+						"Low guard snapped on input")
+		check(lab.contact_tick == 26 and lab.attack.progress == 1.0, "Low guard changed light timing")
+		check(rest.origin.distance_to(human.weapon.global_position) < 0.012, "Light lost low guard")
+	lab._unhandled_input(key)
+	check(old.is_equal_approx(human.weapon.global_transform), "Original guard not restored")
+
+
 func check_light(lab) -> void:
 	var panel = lab.hud
 	var human = lab.model.human
@@ -592,6 +645,10 @@ func check_light(lab) -> void:
 	panel.chain.button_pressed = false
 	panel.miss_chain.button_pressed = false
 	panel.resistance.value = 0
+	var stop: float = panel.hitstop.value
+	panel.hitstop.value = 0
+	check_low_guard(lab)
+	panel.hitstop.value = stop
 	var rest: Transform3D = human.weapon.global_transform
 	var left := bone_position(rig, "LeftFoot")
 	var right := bone_position(rig, "RightFoot")
@@ -1454,6 +1511,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: low guard, steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
