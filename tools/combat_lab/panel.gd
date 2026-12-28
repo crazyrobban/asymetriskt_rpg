@@ -186,7 +186,8 @@ func _ready() -> void:
 		_buttons.append(button)
 	_buttons[move].button_pressed = true
 	heavy_rise = _check(directions, "U  Underhand")
-	heavy_rise.tooltip_text = "Follow the heavy with an underhand. Turn off to preview the solo heavy."
+	heavy_rise.button_pressed = false
+	heavy_rise.tooltip_text = "Off returns through low left guard. On follows the cut with the underhand."
 	heavy_rise.toggled.connect(restart.emit.unbind(1))
 	_range_button = _button(directions, "M   Try 2.60 m", switch_range)
 	_range_button.tooltip_text = "Compare a hit at 2 m and a missed opener at 2.60 m with Forward step at zero."
@@ -430,8 +431,9 @@ func show_combo(join_ms: int, finish_ms: int, rise_times := Underhand.TIMES) -> 
 	_chain_ms = 0
 	_finish_ms = finish_ms
 	_join_ms = join_ms
-	_timings.back().editable = not join_ms
-	_timings.back().tooltip_text = "The underhand replaces solo recovery" if join_ms else ""
+	var solo := style == Style.GUARD_HEAVY and not heavy_rise.button_pressed
+	_timings.back().editable = not join_ms or solo
+	_timings.back().tooltip_text = "The underhand replaces solo recovery" if join_ms and not solo else ""
 	_bar.queue_redraw()
 
 

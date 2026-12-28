@@ -900,8 +900,11 @@ func check_heavy_rise(lab) -> void:
 	var rig: Skeleton3D = human.skeleton
 	var key := InputEventKey.new()
 	key.pressed = true
+	check(not panel.heavy_rise.button_pressed and panel.heavy_rise.visible, "Expected solo heavy on startup")
+	key.keycode = KEY_U
+	lab._unhandled_input(key)
 	key.keycode = KEY_M
-	check(panel.heavy_rise.button_pressed and panel.heavy_rise.visible, "Underhand follow-up missing")
+	check(panel.heavy_rise.button_pressed, "Underhand follow-up missing")
 	var previous: Array[Transform3D] = []
 	var hit_ms := 0
 	var stop: float = panel.hitstop.value
@@ -978,6 +981,62 @@ func check_heavy_rise(lab) -> void:
 	lab.playing = true
 
 
+func check_heavy_return(lab) -> void:
+	var panel = lab.hud
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var stop: float = panel.hitstop.value
+	panel.hitstop.value = 0
+	lab.playing = false
+	for missed in [false, true]:
+		panel.distance.value = 2.6 if missed else 2.0
+		lab.restart(108)
+		await physics_frame
+		await physics_frame
+		lab._swing_heavy()
+		lab.playing = false
+		var wrists := {}
+		var lead := Vector3.ZERO
+		var bottom := Vector3.ZERO
+		var lift := 0.0
+		var guard := false
+		for i in 150:
+			lab._advance(false)
+			var blade: Vector3 = human.weapon.global_transform * Vector3(0, 0.91, 0)
+			var foot := bone_position(rig, "LeftFoot")
+			if lab.tick == lab._return_tick:
+				lead = foot
+				bottom = blade
+			if lab.tick >= lab._return_tick:
+				check_grip(human, wrists, human.spacing + human.grip_slide)
+				var t: float = lab._offset.recovery
+				if t <= 0.5:
+					check(foot.distance_to(lead) < 0.003, "Lead foot moved before the weight transfer")
+				if lab.tick == 95 and missed:
+					check(blade.x < bottom.x - 0.12 and blade.z > bottom.z + 0.12, "Lost the missed cut's carry")
+				if t > 0.42 and t < 0.48:
+					guard = blade.x < -0.4 and blade.y < 0.9 and human.spacing > 0.52
+				lift = maxf(lift, foot.y - lead.y)
+			if lab.attack.progress >= 1.0:
+				break
+		check(guard and lift > 0.035, "Expected low left guard and corrective step")
+		check(lab.tick == (136 if missed else 118), "Expected 620 ms recovery and 300 ms miss penalty")
+		check(lab.contact_tick == (-1 if missed else 68) and lab.target.health == (100 if missed else 90),
+				"Recovery changed heavy contact")
+		var end: Transform3D = human.weapon.global_transform
+		lab.playing = true
+		lab._physics_process(lab.STEP)
+		lab.playing = false
+		check(lab._idle and (end * lab.TIP).distance_to(human.weapon.global_transform * lab.TIP) < 0.01,
+				"Solo heavy did not settle into the current idle pose")
+	panel.hitstop.value = stop
+	panel.distance.value = 2.0
+	lab.restart()
+	await physics_frame
+	await physics_frame
+	lab.playing = true
+
+
 func check_guard_heavy(lab) -> void:
 	var panel = lab.hud
 	var human = lab.model.human
@@ -1024,11 +1083,13 @@ func check_guard_heavy(lab) -> void:
 				check(human.spacing <= spacing + 0.001 and human.spacing >= 0.499, "Hands slid apart")
 				check(lead[i].distance_to(bone_position(rig, "LeftFoot")) < 0.003
 						and right.distance_to(bone_position(rig, "RightFoot")) < 0.003, "Changed the heavy footwork")
-			elif pose <= 0.72:
+			elif lab.tick <= lab._return_tick:
 				check((original[i] * lab.TIP).distance_to(weapon * lab.TIP) < 0.01,
 						"Guard changed the slow pull or cut")
 			yaw = hips.rotation.y
 			spacing = human.spacing
+			if lab.attack.progress >= 1.0:
+				break
 		check(lab.contact_tick == hit and lab.attack.progress >= 1.0, "Heavy timing changed")
 		var end: Transform3D = human.weapon.global_transform
 		lab._physics_process(lab.STEP)
@@ -1781,6 +1842,7 @@ func run() -> void:
 	panel.save_path = saves.get_current_dir().path_join("preview.cfg")
 	panel.loop.button_pressed = false
 	await check_heavy_rise(lab)
+	await check_heavy_return(lab)
 	check_guard_heavy(lab)
 	await check_light(lab)
 	await check_drive(lab)
@@ -1931,6 +1993,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: heavy hit and longer miss into underhand, heavy from low guard, grip handoff and original cut timing, front foot push-off, rear-first landing, power bash, contact-only hop, stagger, original shaft bash from both grips, grip changes in both directions, low guard, steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: low left recovery on hit and miss, heavy hit and longer miss into underhand, heavy from low guard, grip handoff and original cut timing, front foot push-off, rear-first landing, power bash, contact-only hop, stagger, original shaft bash from both grips, grip changes in both directions, low guard, steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

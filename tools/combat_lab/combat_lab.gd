@@ -8,6 +8,7 @@ const Model := preload("res://player/class_model.gd")
 const Melee := preload("res://player/melee.gd")
 const G := Melee.Gear.ITEMS
 const STEP := 1.0 / 60.0
+const MISS_RETURN_MS := 300
 const TIP := Vector3.UP * 1.216
 
 @onready var actor: Actor = $Actor
@@ -26,6 +27,8 @@ var tick := 0
 var contact_tick := -1
 var opening_hit := -1
 var _join_tick := 0
+var _return_tick := 0
+var _return_progress := 0.0
 var _finish_tick := 0
 var rising_hit := -1
 var _total_ms := 0
@@ -122,14 +125,19 @@ func restart(guard_tick := 0) -> void:
 	_offset.light.low_guard = _idle and hud.low_guard.button_pressed
 	_offset.idle_tick = guard_tick
 	_join_tick = 0
+	_return_tick = 0
 	_finish_tick = 0
 	_total_ms = attack.timing.total_ms + _offset.duration_ms
-	if _study and (hud.style == LoadedSwing.Style.COMBO or _offset.triple \
-			or (_guard_heavy and hud.heavy_rise.button_pressed)):
+	if _study and (hud.style == LoadedSwing.Style.COMBO or _offset.triple or _guard_heavy):
 		var join_ms := LoadedSwing.time_at(attack.timing, LoadedSwing.Underhand.JOIN) + _offset.duration_ms
 		_join_tick = ceili(join_ms / (STEP * 1000))
 		_total_ms = roundi(_join_tick * STEP * 1000) + Melee.Timing.new(LoadedSwing.Underhand.TIMES).total_ms
-	hud.show_combo(roundi(_join_tick * STEP * 1000), roundi(_finish_tick * STEP * 1000))
+	if _guard_heavy and not hud.heavy_rise.button_pressed:
+		_return_tick = _join_tick
+		_join_tick = 0
+		_set_return_duration(false)
+	else:
+		hud.show_combo(roundi(_join_tick * STEP * 1000), roundi(_finish_tick * STEP * 1000))
 	# Replaying to the same tick must also reproduce idle chest motion.
 	model._breath_phase = fmod(guard_tick * STEP * TAU / 3.6, TAU)
 	model.animate_motion(0, 0, false, false, 0.0, false, hud.move)
@@ -415,6 +423,13 @@ func _physics_process(delta: float) -> void:
 	_update_readout()
 
 
+func _set_return_duration(missed: bool) -> void:
+	var start := roundi(_return_tick * STEP * 1000)
+	var duration: int = attack.timing.durations[-1] + (MISS_RETURN_MS if missed else 0)
+	_total_ms = start + duration
+	hud.show_combo(start, 0, [duration])
+
+
 func _advance(draw_trail := true) -> void:
 	if _hold > 0.0:
 		_hold = maxf(0.0, _hold - STEP)
@@ -451,7 +466,17 @@ func _advance(draw_trail := true) -> void:
 	var heavy_tick := _offset.light.heavy_tick
 	if heavy_tick:
 		_offset.light.frame = tick
-	if _offset.duration_ms and not _offset.rising:
+	if _return_tick and tick > _return_tick:
+		if tick == _return_tick + 1:
+			_return_progress = attack.progress
+			_offset.missed_heavy = contact_tick < 0
+			_set_return_duration(_offset.missed_heavy)
+		# Stretch only the remaining cooldown. Never open a second damage window.
+		var duration := _total_ms - roundi(_return_tick * STEP * 1000)
+		_offset.recovery = minf(1.0, (tick - _return_tick) * STEP * 1000 / duration)
+		var progress := lerpf(_return_progress, 1.0, _offset.recovery)
+		delta = maxf(0.0, progress - attack.progress) * attack.cooldown
+	elif _offset.duration_ms and not _offset.rising:
 		var elapsed := _offset.swing_time_ms(maxi(0, tick - heavy_tick) * STEP * 1000.0)
 		delta = maxf(0.0, elapsed / 1000.0 - attack.progress * attack.cooldown)
 	attack.advance(delta)
@@ -471,7 +496,7 @@ func _advance(draw_trail := true) -> void:
 		# Finish the live sweep before redirecting the blade. Keep the low pose
 		# even when a short timing profile steps past it.
 		sample = Melee.Blade.FOLLOW
-	if _join_tick and not _offset.light_rise and tick == _join_tick:
+	if not _offset.light_rise and (tick == _join_tick or tick == _return_tick):
 		# A very short follow-through can skip past the low key in one tick.
 		sample = minf(sample, LoadedSwing.Underhand.JOIN)
 	model.animate_motion(0, STEP, false, false, sample, false, hud.move)
@@ -481,7 +506,7 @@ func _advance(draw_trail := true) -> void:
 		_camera_pose(0.0)
 		return
 	var current := model.human.weapon.global_transform
-	if target.visible and _blade_forward() and attack.in_contact_window():
+	if _offset.recovery == 0.0 and target.visible and _blade_forward() and attack.in_contact_window():
 		if _light and not heavy_tick and not _offset.light_rise:
 			_trace_light(previous, current, previous_pose, sample)
 			current = model.human.weapon.global_transform
@@ -585,7 +610,7 @@ func _update_readout() -> void:
 	if _idle and _guard_heavy:
 		var prompt := "E   Heavy now" if hud.loop.button_pressed else "E   Start heavy"
 		hud.display(playing, 0, "Low guard" if _offset.light.low_guard else "Combat idle",
-				prompt + ("   /   Underhand queued" if _join_tick else "   /   7   Original heavy"), 0.0, _total_ms)
+				prompt + ("   /   Underhand queued" if _join_tick else "   /   Low left recovery"), 0.0, _total_ms)
 		return
 	if _idle and change.frame:
 		var action := "Left to right" if change.left else "Right to left"
@@ -675,6 +700,12 @@ func _update_readout() -> void:
 					result += "   /   Jump ready"
 				elif tick >= _join_tick + LoadedSwing.Bound.RISE_TICKS:
 					result += "   /   No jump"
+	if _offset.recovery > 0.0:
+		phase = "Brake" if _offset.recovery < 0.26 else "Low left guard"
+		if _offset.recovery > 0.56:
+			phase = "Return to idle"
+		if _offset.missed_heavy:
+			result = "Miss   /   +%d ms recovery" % MISS_RETURN_MS
 	if _offset.holding:
 		phase = "Slow pull"
 	elif _hold > 0:

@@ -17,6 +17,57 @@ const LIFT := [
 ]
 
 
+# Share the low catch with the rising cut. Keep the rear toes down and
+# transfer weight back before the front foot comes home.
+func recover(model, light, idle_tick: int, t: float, missed: bool) -> Vector3:
+	var human = model.human
+	var hips: Node3D = human.get_node("Hips")
+	var rig: Skeleton3D = human.skeleton
+	var centre := rig.get_bone_global_rest(rig.find_bone("Torso")).origin
+	var idle: Vector3 = light.cut(model, 0.0, idle_tick)
+	var pelvis := hips.quaternion
+	var chest: Quaternion = pelvis * model.torso.quaternion
+	var head: Quaternion = model.head.quaternion
+	var shift: Vector3 = human.position
+	var grip: Transform3D = human.main_target
+	var roll: Vector2 = human.fixed_grip_roll
+
+	var brake := minf(1.0, t / (0.32 if missed else 0.26))
+	var step := rise(model, 0.08 * brake, missed)
+	var lead := smoothstep(0.14 if missed else 0.06, 0.80, t)
+	var gather := smoothstep(0.22 if missed else 0.12, 0.65, t)
+	var settle := smoothstep(0.39, 1.0, t)
+	var body: Quaternion = hips.quaternion * model.torso.quaternion
+	var low := Quaternion.from_euler(Vector3(-20, 35, -6) * (PI / 180.0))
+	hips.quaternion = hips.quaternion.slerp(pelvis, lead)
+	var turn := body.slerp(low, gather).slerp(chest, settle)
+	model.torso.quaternion = hips.quaternion.inverse() * turn
+	model.head.quaternion = Quaternion.IDENTITY.slerp(turn.inverse(), lerpf(0.54, 0.83, gather)).slerp(head, settle)
+	human.position = human.position.lerp(shift, lead)
+	var plant := smoothstep(0.50, 0.85, t)
+	step = Vector3(lerpf(step.x, idle.x, lead), 0.052 * sin(PI * plant), step.z * (1.0 - plant))
+
+	# Draw the butt in along the belt. The upper hand slides for leverage
+	# while the edge stays outboard, then the shaft comes across the front.
+	var low_shaft := Vector3(-0.15, 0.015, -1.0).normalized()
+	var normal := Vector3(-0.78, -0.63, 0).cross(low_shaft).normalized()
+	var low_grip := Basis(low_shaft.cross(normal), low_shaft, normal)
+	var target: Transform3D = human.main_target
+	target.origin = target.origin.lerp(centre + Vector3(-0.31, 0.14, -0.335) / human.scale, gather)
+	target.origin = target.origin.lerp(grip.origin, smoothstep(0.36, 0.94, t))
+	target.basis = target.basis.slerp(low_grip, gather).slerp(grip.basis, settle)
+	# Leave room between the lower fist and the ribs while the elbow folds.
+	var tuck := smoothstep(0.10, 0.39, t) * (1.0 - smoothstep(0.40, 0.82, t))
+	target.origin.z -= 0.09 * tuck / human.scale.z
+	human.main_target = target
+	var slide := smoothstep(0.16, 0.72, t)
+	human.spacing = lerpf(human.spacing, light.SPACING, slide)
+	human.grip_slide = lerpf(END_GRIP_OFFSET, light.LOWER, settle) - human.spacing
+	human.fixed_grip_roll = human.fixed_grip_roll.lerp(roll, smoothstep(0.25, 0.96, t))
+	human.fixed_grip_roll.x += deg_to_rad(20) * tuck
+	return step
+
+
 func rise(model, pose: float, missed_heavy := false) -> Vector3:
 	if pose >= 0.79:
 		return apply(model, pose, 0.0, true)

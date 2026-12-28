@@ -14,6 +14,7 @@ These are animation previews. The lab currently chooses the follow-up from the s
 
 - [x] Add a [lower guard](../../docs/screenshots/greataxe-guard.mp4) alongside the original. Check the grip, planted feet, idle loop and light attack from either side of the weight shift.
 - [x] Use the low guard as the preferred stance. Keep the original for comparison with **I**.
+- [x] **Solo heavy recovery.** [Compare hit and miss](../../docs/screenshots/greataxe-low-return.mp4). Leave **U Underhand** off in **E Heavy** and press **M** to switch ranges. Check the low left guard, widening grip and front foot reset. The miss takes 300 ms longer.
 - [x] **Heavy into underhand.** [Compare hit and miss](../../docs/screenshots/greataxe-missed-heavy.mp4). In **E Heavy**, enable **U Underhand** and press **M** to switch ranges. Check that the hit follows through and the miss carries farther outside the left leg with 200 ms more windup. Compare with **8 Combo**.
 - [x] **Idle into diagonal heavy.** [Compare E Heavy with 7 Grip](../../docs/screenshots/greataxe-guard-heavy.mp4). Turn off **Loop** and press **E** during either half of the weight shift. Check the hip lead, hand slide, original lead foot lift and return to low guard.
 - [x] **Grip changes.** Press [**G**](../../docs/screenshots/greataxe-swap.mp4) from guard to switch the leading hand in either direction. Verify continuous support, clearance between hands, a forward-facing edge and planted feet.
@@ -28,7 +29,7 @@ These are animation previews. The lab currently chooses the follow-up from the s
 | --- | --- | --- |
 | Light hits | Recoil into diagonal heavy | Absorb impact and recover |
 | Light misses | Draw low into heavy underhand | Complete the light recovery |
-| Diagonal heavy | Carry the low finish into the underhand | Brake and recover |
+| Diagonal heavy | Carry the low finish into the underhand | Return through low left guard, with extra time on a miss |
 | Underhand hits | Overhead finisher | Recover from the high position |
 | Underhand misses | No finisher | Stay grounded and recover |
 | Overhead | Start a new attack after recovery | Return to guard |

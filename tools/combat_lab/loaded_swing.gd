@@ -40,6 +40,7 @@ var finish_frame := 0
 var _finish_drop := 0.0
 var rising := false
 var missed_heavy := false
+var recovery := 0.0
 var confirmed := false
 var light_rise := false
 var deep_draw := false
@@ -70,6 +71,7 @@ func configure(timing, extra_ms: int) -> void:
 	light.heavy_tick = 0
 	rising = false
 	missed_heavy = false
+	recovery = 0.0
 	confirmed = false
 	light_rise = false
 	rise_frame = 0
@@ -125,6 +127,8 @@ func _ramp(x: float, width: float) -> float:
 
 func apply(model, pose: float) -> Vector3:
 	if style == Style.GUARD_HEAVY:
+		if recovery > 0.0:
+			return _slash.recover(model, light, idle_tick, recovery, missed_heavy)
 		if rising:
 			if pose < 0.79:
 				return _slash.rise(model, pose, missed_heavy)
@@ -375,6 +379,8 @@ func roll_rear_foot(model, pose: float) -> void:
 		stride.y = lift
 		swivel = 0.48 * (1.0 - reset)
 		roll = smoothstep(8, 16, finish_frame) * (1.0 - smoothstep(28, 37 + delay, recovery))
+	elif recovery > 0.0:
+		roll = 1.0 - smoothstep(0.06, 0.48, recovery)
 	elif stepping:
 		var advance := smoothstep(0.01, Underhand.REAR_PLANT, pose)
 		if light_rise:
