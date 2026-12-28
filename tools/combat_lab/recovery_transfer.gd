@@ -13,7 +13,7 @@ var _slide: float
 var _lower: float
 var _height: float
 var _feet: Array[Transform3D] = []
-enum Entry { LOW, HIGH, RECOIL, LIGHT_MISS }
+enum Entry { LOW, HIGH, RECOIL, LIGHT_MISS, OVERHEAD }
 var entry: Entry
 var high: bool:
 	get: return entry == Entry.HIGH
@@ -68,6 +68,8 @@ func prepare(model, idle: Vector3, progress: float) -> Vector3:
 	_end_hips = (MIRROR * hips.basis * MIRROR).get_rotation_quaternion()
 
 	_t = progress
+	if entry == Entry.OVERHEAD:
+		return _from_overhead(model)
 	if entry == Entry.LIGHT_MISS:
 		return _from_light_miss(model)
 	if entry == Entry.RECOIL:
@@ -75,6 +77,44 @@ func prepare(model, idle: Vector3, progress: float) -> Vector3:
 	if high:
 		return _from_rise(model)
 	return _from_low(model)
+
+
+# The overhead ends with both fists near the butt. Draw the blade
+# straight back first, then bring it off centre as the knees extend.
+func _from_overhead(model) -> Vector3:
+	var human = model.human
+	var hips: Node3D = human.get_node("Hips")
+	var pull := 1.0 - pow(1.0 - minf(_t / 0.77, 1.0), 2)
+	var stand := 0.34 * pull + 0.66 * smoothstep(0.0, 0.86, _t)
+	var turn := smoothstep(0.12, 0.97, _t)
+	var height := lerpf(_height, _end_height, stand)
+	human.position = _shift.lerp(_end_shift, stand)
+	human.position.x += 0.045 * sin(PI * stand)
+	hips.quaternion = _hips.slerp(_end_hips, stand)
+	var chest := _chest.slerp(_end_chest, 0.39 * pull + 0.61 * turn)
+	model.torso.quaternion = hips.quaternion.inverse() * chest
+	model.head.quaternion = _head.slerp(_end_head, stand)
+
+	# Steer the haft around the advancing knee. Take the new upper
+	# grip while the head is still low, then slide to full guard width.
+	var gather := 0.27 * pull + 0.73 * smoothstep(0.02, 0.70, _t)
+	var lift := smoothstep(0.42, 1.0, _t)
+	var mount := _weapon.origin.lerp(Vector3(-0.15, 0.81, -0.57), gather).lerp(_end_mount, lift)
+	var axis := _weapon.basis.y.slerp(Vector3(-0.58, -0.12, -0.81).normalized(), smoothstep(0.02, 0.80, _t))
+	axis = axis.slerp(_end_grip.y, lift)
+	var shaft := _weapon.basis.slerp(_end_grip, smoothstep(0.08, 0.96, _t))
+	shaft = Basis(Quaternion(shaft.y, axis)) * shaft
+	var slide := smoothstep(0.15, 0.66, _t)
+	var support := lerpf(_slide, Light.LOWER, slide)
+	var free := lerpf(_lower, 0.055, smoothstep(0.22, 0.62, _t))
+	free = lerpf(free, Light.LOWER - Light.SPACING, smoothstep(0.63, 0.97, _t))
+	var clear := smoothstep(0.09, 0.31, _t) * (1.0 - smoothstep(0.40, 0.63, _t))
+	_release = smoothstep(0.06, 0.19, _t) * (1.0 - smoothstep(0.52, 0.66, _t))
+	var arc := Vector3(-0.21, 0.105, 0.0) * clear
+	var roll := _roll.lerp(_end_roll, smoothstep(0.08, 0.94, _t))
+	# Turn the forearms out as the tightly spaced hands separate.
+	roll += Vector2(-0.80, 1.10) * smoothstep(0.04, 0.40, _t) * (1.0 - smoothstep(0.68, 0.98, _t))
+	return _hands(human, height, shaft, mount, support, free, arc, roll)
 
 
 # Fold the elbows on the struck side first. Pull the wide grip back
@@ -280,7 +320,7 @@ func settle(model) -> void:
 	var human = model.human
 	_relax(human, _release)
 	var rig: Skeleton3D = human.skeleton
-	if entry == Entry.LIGHT_MISS:
+	if entry in [Entry.LIGHT_MISS, Entry.OVERHEAD]:
 		var hand := rig.find_bone("LeftHand")
 		var wrist := rig.get_bone_pose_rotation(hand)
 		rig.set_bone_pose_rotation(hand, wrist.slerp(Quaternion.IDENTITY, 0.85 * _release))
@@ -295,10 +335,15 @@ func settle(model) -> void:
 		var foot := rig.find_bone("LeftFoot" if i == 0 else "RightFoot")
 		var shin := rig.get_bone_parent(foot)
 		var step := smoothstep(0.49, 0.89, _t) if i == 0 else smoothstep(0.04, 0.46, _t)
+		var advancing := entry == Entry.OVERHEAD and i == 1
+		if advancing:
+			# The rear foot is already airborne during the follow-through.
+			step = 0.4 * minf(_t / 0.43, 1.0) + 0.6 * smoothstep(0.0, 0.43, _t)
 		var rest := rig.get_bone_global_rest(foot).origin
 		var goal: Vector3 = (rest + Vector3(side * stance.x, 0, -side * stance.y)) * human.scale
 		var ankle := _feet[i].origin.lerp(goal, step)
-		ankle.y += (0.036 if entry in [Entry.RECOIL, Entry.LIGHT_MISS] else 0.054) * sin(PI * step)
+		if not advancing:
+			ankle.y += (0.036 if entry in [Entry.RECOIL, Entry.LIGHT_MISS] else 0.054) * sin(PI * step)
 		var offset: Vector3 = (ankle - model.position - human.position) / human.scale - rest
 		var toe := Basis(Vector3.UP, -Feet.toe_angle(stance, -side, 0.0))
 		var sole := _feet[i].basis.slerp(toe, step)

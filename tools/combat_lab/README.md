@@ -31,6 +31,16 @@ Strafing alone keeps your grip. **W** and **S** take priority over A and D for o
 
 The selector stages a grip instantly. Left grip reflects the existing rig and clips. Movement and parry inputs stay relative to your view. The separate handoff animation remains available in the [studies view](../../README.md#earlier-animation-comparisons).
 
+## Grounded overhead into the opposite grip
+
+Choose **Overhead → Grip change** in Playback. The fighter finishes the chop with the hands near the butt, pulls the axe back while stepping through with the rear foot, then changes hands low and widens the grip into the opposite guard. Select **Overhead** to compare the original recovery.
+
+- Compare **2 m** with **3.5 m** against the stationary target. A hit and a miss use the same **Overhead recovery**, initially **850 ms**. The duration is saved with the preset. The existing hitstop still applies on contact.
+- Enable **Overhead switch in Playtest** and press **F2**. Hold **W** and click either mouse button. Release W and click during the blue buffer to start a new attack from the opposite side once the hands have switched.
+- For the combo, press **Q**, then right-click in the mint window. If the underhand connects, the grounded overhead ends with the same switch. The jumping preview is unchanged. The switch is off on a normal launch.
+
+![The low exchange after the grounded overhead](../../docs/screenshots/greataxe-overhead-transfer.png)
+
 ## Missed light into the opposite grip
 
 Choose **Light miss → Grip change** in Playback. The stationary target starts at **3.5 m**. The axe travels across and down while the fighter keeps a wide grip. Watch the hands pass at the bottom of the arc, then catch the shaft low as the feet exchange the lead. **Miss recovery** defaults to **700 ms** after the follow-up window. The preset stores this duration.

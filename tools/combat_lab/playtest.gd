@@ -82,6 +82,7 @@ var low_finish := false
 var high_finish := false
 var recoil_finish := false
 var miss_finish := false
+var overhead_finish := false
 var study_openers := false
 var dodge := Dodge.new()
 var _evade := Vector3.ZERO
@@ -358,6 +359,17 @@ func light_switch_start() -> int:
 	return maxi(maxi(outcome_tick + 1, brake), _close_frame)
 
 
+func overhead_switch_start() -> int:
+	if not swing.grounded or action not in [Action.OVERHEAD, Action.FINISH]:
+		return -1
+	if swing.regrip:
+		return _join
+	if not overhead_finish or _walking_out:
+		return -1
+	var timing = attack.timing
+	return Tuning.frames(timing.total_ms - timing.durations[-1])
+
+
 func _light_move() -> String:
 	if outcome_tick < 0:
 		return "Heavy / underhand"
@@ -376,7 +388,7 @@ func recovery_span() -> Vector2i:
 		Action.LIGHT, Action.RISE, Action.OVERHEAD, Action.FINISH:
 			if queued or (action == Action.LIGHT and reacting and outcome_tick < 0):
 				return Vector2i.ZERO
-			var change := light_switch_start()
+			var change := light_switch_start() if action == Action.LIGHT else overhead_switch_start()
 			if change >= 0:
 				return Vector2i(change, change + Tuning.frames(_return_ms()))
 			var timing = attack.timing
@@ -396,6 +408,8 @@ func recovery_span() -> Vector2i:
 
 
 func _return_ms() -> float:
+	if swing.grounded:
+		return tuning.values.overhead_switch_ms
 	if action == Action.LIGHT:
 		return tuning.values.recoil_ms if hit else tuning.values.miss_switch_ms
 	if swing.regrip and swing.regrip.high:
@@ -856,6 +870,11 @@ func _cut() -> void:
 		if pose >= Melee.Blade.FOLLOW:
 			_draw(false)
 			return
+	var overhead_change := overhead_switch_start()
+	if overhead_change >= 0 and frame >= overhead_change:
+		_join = frame
+		swing.regrip = Swing.RecoveryTransfer.new(model, false, Swing.RecoveryTransfer.Entry.OVERHEAD)
+		return
 	var change := light_switch_start()
 	if change >= 0 and frame >= change and not swing.transfer:
 		_join = frame
@@ -1097,6 +1116,9 @@ func _view() -> void:
 		Action.BASH:
 			state = "Plant feet" if frame == 0 and model.gait > 0 else swing.bash.phase()
 			amount = float(frame) / swing.bash.duration()
+		Action.OVERHEAD, Action.FINISH when swing.regrip:
+			state = "Overhead grip change"
+			amount = swing.recovery
 		Action.LIGHT when swing.regrip:
 			state = "Recoil grip change" if hit else "Miss grip change"
 			amount = swing.recovery
@@ -1161,7 +1183,9 @@ func _show_input() -> void:
 	var move := _move_label(action, strike_side())
 	if swing.regrip:
 		move = "High grip change" if swing.regrip.high else "Low grip change"
-		if action == Action.LIGHT:
+		if swing.grounded:
+			move = "Overhead grip change"
+		elif action == Action.LIGHT:
 			move = "Recoil grip change" if hit else "Miss grip change"
 	var state := "Committed"
 	if action == Action.IDLE:

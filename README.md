@@ -227,6 +227,7 @@ Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6*
 
 - In [**Playback**](docs/screenshots/greataxe-moveset.png), choose a move. Drag the phase bar to scrub the current attack, press **Space** to pause or **Right** to advance one frame. Drag in the arena to orbit and scroll to zoom.
 - Under **Heavy → Timing**, enable **Chain into underhand** and **Finish on underhand hit** to watch the full combo. The underhand and overhead use the same timing controls as their standalone versions. **Jumping overhead** is a separate playback example at 2.5 m. It has no Playtest binding.
+- [**Overhead → Grip change**](tools/combat_lab/README.md#grounded-overhead-into-the-opposite-grip) uses one recovery after hits and misses. Enable **Overhead switch in Playtest** to try it from idle or a successful underhand.
 - [**Light miss → Grip change**](tools/combat_lab/README.md#missed-light-into-the-opposite-grip) carries the axe through a low change of hands. Enable **Miss switch in Playtest** and miss at 3.5 m. The existing underhand takes priority if queued.
 - [**Light hit → Grip change**](tools/combat_lab/README.md#light-hit-into-the-opposite-grip) uses recoil to change hands after a hit. Enable **Hit switch in Playtest** and left-click once. A queued heavy takes priority. Hit and miss switches are independent.
 - [**Underhand → Grip change**](tools/combat_lab/README.md#underhand-into-the-opposite-grip) previews the hand change on the descent. Enable **High switch in Playtest** and press **Q**. A queued overhead still takes priority on a hit.

@@ -4,6 +4,7 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 
 ## Available in the lab
 
+- [x] [Grounded overhead into the opposite grip](README.md#grounded-overhead-into-the-opposite-grip). Compare hit and miss from both grips. Check the step through, low hand change, buffered attack and grounded finisher after an underhand.
 - [x] [Missed light into the opposite grip](README.md#missed-light-into-the-opposite-grip). Check continuous travel across the body and a low catch from both sides. Try a last-moment underhand and a buffered attack from the new side.
 - [x] [Light hit into the opposite grip](README.md#light-hit-into-the-opposite-grip). Check the wide grip on recoil, the catch from either side and the queued heavy. With the miss switch off, a miss keeps the original grip and underhand follow-up.
 - [x] [Underhand into the opposite grip](README.md#underhand-into-the-opposite-grip). Check the high carry, catch on the descent, longer miss and queued overhead from both grips.

@@ -776,6 +776,105 @@ func check_missed_light_switch() -> void:
 	b.choose(2)
 
 
+func check_overhead_switch() -> void:
+	var d = b.demo
+	var h = d.model.human
+	var rig: Skeleton3D = h.skeleton
+	b.choose(3)
+	b.seek(57)
+	var original := stance_points()
+	b.library[b.OVERHEAD_PREVIEW].pressed.emit()
+	check(b.knobs.overhead_switch_ms[0].is_visible_in_tree() and not b.live.overhead_finish,
+			"Overhead switch preview leaked")
+	b.seek(57)
+	check(original[0].distance_to(stance_points()[0]) < 0.001, "Overhead strike changed")
+	for side in [0, 1]:
+		b.select_grip(side)
+		var path: Array[Vector3] = []
+		for missed in [false, true]:
+			b.adjust("range", 3.5 if missed else 2.0)
+			b.seek(57)
+			check(d.hit != missed and d.swing.regrip != null, "Overhead switch contact")
+			check(d.recovery_span() == Vector2i(57, 108) and b.timeline.total == 108,
+					"Hit and miss must share the overhead recovery")
+			var start := stance_points()
+			var last := start[0]
+			var released := false
+			var caught := false
+			var elbows := []
+			for tick in range(1, 51):
+				b.step()
+				var points := stance_points()
+				var local: Vector3 = points[0] - d.actor.position
+				if missed:
+					check(local.distance_to(path[tick - 1]) < 0.002, "Overhead hit and miss paths diverged")
+				else:
+					path.append(local)
+				var axe: Transform3D = h.weapon.global_transform
+				var support: Vector3 = h._hold(false, h.main_target).origin
+				var free: Vector3 = h._hold(true, h.left_target).origin
+				var gap := (free - axe.origin).cross(axe.basis.y).length()
+				check(points[0].distance_to(last) < 0.11, "Overhead transfer snapped")
+				check((support - axe.origin).cross(axe.basis.y).length() < 0.003, "Lost overhead support")
+				check(free.distance_to(support) > 0.13, "Overhead fists crossed")
+				check(minf(points[3].y, points[4].y) < 0.11, "Both feet airborne in overhead recovery")
+				if tick == 16:
+					check(points[0].z > start[0].z + 0.22 and points[0].y < 0.60, "Lifted before pulling in")
+				if gap > 0.16:
+					released = true
+				if released and gap < 0.004 and points[0].y < 1.0 and (free - support).dot(axe.basis.y) > 0.34:
+					caught = true
+				var next_elbows := []
+				for bone in ["LeftHand", "RightHand"]:
+					var hand := rig.find_bone(bone)
+					var elbow := rig.get_bone_parent(hand)
+					var point := rig.to_global(rig.get_bone_global_pose(elbow).origin)
+					if elbows:
+						check(point.distance_to(elbows[next_elbows.size()]) < 0.10, "Overhead elbow flip")
+					check(rig.get_bone_pose_rotation(hand).angle_to(Quaternion.IDENTITY) < deg_to_rad(65),
+							"Overhead wrist twisted")
+					next_elbows.append(point)
+				elbows = next_elbows
+				last = points[0]
+			b.step()
+			check(caught and d.action == A.IDLE and d.grip == 1 - side, "Missing opposite guard after overhead")
+			check(last.distance_to(stance_points()[0]) < 0.02, "Overhead idle snap")
+	b.seek(80)
+	b.knobs.overhead_switch_ms[0].value = 950
+	check(b.timeline.cursor == 80 and b.timeline.total == 114, "Overhead recovery slider lost time")
+	b.choose(3)
+	b.seek(75)
+	check(not d.swing.regrip, "Original overhead recovery lost")
+	b.preset(2)
+	b.choose(b.OVERHEAD_PREVIEW)
+	b.overhead_live.button_pressed = true
+	b.mode(true)
+	var live = b.live
+	for side in [0, 1]:
+		b.tuning.values.grip = side
+		live.reset()
+		live.request(A.OVERHEAD)
+		advance(101)
+		check(live.swing.regrip != null and live.hud.move_label.text == "Overhead grip change",
+				"Overhead switch missing in Playtest")
+		click(MOUSE_BUTTON_LEFT)
+		check(live.buffered == A.LIGHT and live.buffered_label() == ("Left light" if side == 0 else "Right light"),
+				"Wrong buffered side after overhead")
+		advance(10)
+		check(live.action == A.LIGHT and live.grip == 1 - side and not live.swing.transfer, "Repeated overhead switch")
+		live.reset()
+		send(KEY_Q)
+		advance(48)
+		click(MOUSE_BUTTON_RIGHT)
+		advance(90)
+		check(live.action == A.FINISH and live.swing.regrip != null and live.grip == side, "Chained overhead recovery")
+		advance(45)
+		check(live.action == A.IDLE and live.grip == 1 - side, "Chained overhead did not switch")
+	b.mode(false)
+	b.preset(2)
+	b.choose(2)
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
 	await scene_changed
@@ -798,6 +897,7 @@ func run() -> void:
 		check_high_transfer()
 		check_recoil_transfer()
 		check_missed_light_switch()
+		check_overhead_switch()
 		check_recovery_panel()
 		check_moveset()
 		check_knight()
