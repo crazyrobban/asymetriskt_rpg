@@ -173,7 +173,11 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(spacer)
-	_message = _label(side, "Local preview only", 14, MUTED)
+	var switcher := _row(side)
+	_message = _label(switcher, "Local preview", 14, MUTED)
+	var playtest := _button(switcher, "F2   Playtest", open_playtest)
+	playtest.custom_minimum_size.y = 25
+	playtest.add_theme_font_size_override("font_size", 14)
 	var files := _row(side)
 	_button(files, "Reset", reset)
 	_button(files, "Load", load_timings)
@@ -254,6 +258,10 @@ func switch_range() -> void:
 
 func _range_changed(value: float) -> void:
 	_range_button.text = "M   Try 2.00 m" if value > 2.3 else "M   Try 2.60 m"
+
+
+func open_playtest() -> void:
+	get_tree().change_scene_to_file("res://tools/combat_lab/playtest.tscn")
 
 
 func open_parry() -> void:

@@ -321,7 +321,7 @@ func _backswing(model, pose: float, step: Vector3) -> Vector3:
 	return step
 
 
-func _rise_from_light(model, pose: float) -> Vector3:
+func _rise_from_light(model, pose: float, from_idle := false) -> Vector3:
 	var step := _slash.link(model, pose, 0.0, true, true, confirmed)
 	if pose < 0.22:
 		# The light already has a wide grip. Slide straight to the underhand's
@@ -335,7 +335,8 @@ func _rise_from_light(model, pose: float) -> Vector3:
 	if rise_frame < 8:
 		# Match the low position while the rear foot starts forward.
 		var t := inverse_lerp(-LIGHT_LOAD, 8, rise_frame)
-		step = light.blend_rise(model, step, Light.Timing.Blade.FOLLOW, smoothstep(0.0, 1.0, t))
+		var source := 0.0 if from_idle else Light.Timing.Blade.FOLLOW
+		step = light.blend_rise(model, step, source, smoothstep(0.0, 1.0, t))
 	elif not confirmed and pose > 0.75:
 		step = light.blend_rise(model, step, 0.0, 1.0 - smoothstep(0.75, 0.915, pose))
 	if deep_draw:

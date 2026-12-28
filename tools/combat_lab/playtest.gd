@@ -1,0 +1,550 @@
+extends Node3D
+## Interactive 60 Hz rehearsal. No changes to the game's input map, player or AI.
+const Melee := preload("res://player/melee.gd")
+const G := Melee.Gear.ITEMS
+const Model := preload("res://player/class_model.gd")
+const Swing := preload("res://tools/combat_lab/play_swing.gd")
+const Guard := preload("res://tools/combat_lab/play_guard.gd")
+const LabPanel := preload("res://tools/combat_lab/panel.gd")
+const Preview := preload("res://tools/combat_lab/combat_lab.gd")
+const Bash := preload("res://tools/combat_lab/shaft_bash.gd")
+const STEP := 1.0 / 60.0
+const MOVE := Melee.Blade.Move.OVERHEAD
+const LIMIT := 8.0
+const TIP := Vector3.UP * 1.216
+enum Action { IDLE, LIGHT, HEAVY, OVERHEAD, BASH, PARRY, DRAW, RISE, JUMP, RETURN }
+enum Target { STILL, RETREAT, SPAR }
+const NAMES := ["Combat idle", "Light cut", "Diagonal heavy", "Overhead", "Shaft bash",
+		"Parry", "Backhand draw", "Underhand", "Jumping overhead", "Low left guard"]
+const DRILLS := ["Stationary", "Retreat", "Parry drill"]
+const DIRECTIONS := [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]
+const KEYS := ["D", "A", "W", "S"]
+
+@onready var actor = $Actor
+@onready var target = $Target
+@onready var camera: Camera3D = $Camera
+@onready var hud = $HUD
+@onready var attack := Melee.new("Warrior", actor)
+var model := Model.new("Warrior")
+var swing := Swing.new(preload("res://tools/combat_lab/offset.glb"))
+var guard := Guard.new()
+var action := Action.IDLE
+var drill := Target.STILL
+var frame := 0
+var queued := false
+var hit := false
+var locked := true
+var _join := 0
+var _delay := 0
+var _linked_at := 0
+var _hold := 0
+var _start := Vector3.ZERO
+var _dummy_start := Vector3.ZERO
+var _push := Vector3.ZERO
+var _yaw := 0.0
+var _pitch := 0.24
+var _zoom := 4.5
+var _spar := 0
+var _threat := 0
+var _stagger := 0
+var _recoil := 0
+var _clock := 0
+var _paused := false
+var _result := ""
+var _message_time := 0
+
+
+func _ready() -> void:
+	get_window().title = "Combat Lab | Great axe | Playtest"
+	actor.model = model
+	actor.add_child(model)
+	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
+	target.set_physics_process(false)
+	target.contact.connect(_contact)
+	guard.style = Guard.Style.SIMPLE
+	guard.aim(Vector3(-0.6, 1.6, -0.5), Vector3(-0.19, 1.22, -0.5), Vector3(0, 1, -0.5))
+	_arena()
+	reset()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	get_window().focus_exited.connect(_release)
+
+
+func _exit_tree() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _release() -> void:
+	_paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.request.text = "Click to resume     ·     F2   Animation preview"
+
+
+func _arena() -> void:
+	var floor_mesh := $Studio/Floor as MeshInstance3D
+	floor_mesh.mesh = floor_mesh.mesh.duplicate()
+	floor_mesh.mesh.top_radius = LIMIT + 0.6
+	floor_mesh.mesh.bottom_radius = LIMIT + 0.6
+	floor_mesh.position.z = 0.0
+	var lines := ImmediateMesh.new()
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.vertex_color_use_as_albedo = true
+	lines.surface_begin(Mesh.PRIMITIVE_LINES, ink)
+	for radius in range(1, int(LIMIT) + 1):
+		lines.surface_set_color(Color("cbac76") if radius == LIMIT else Color("50616c"))
+		for i in 128:
+			for n in [i, i + 1]:
+				var a: float = TAU * n / 128.0
+				lines.surface_add_vertex(Vector3(radius * cos(a), 0.002, radius * sin(a)))
+	lines.surface_end()
+	var rings := MeshInstance3D.new()
+	rings.mesh = lines
+	add_child(rings)
+
+
+func reset() -> void:
+	for child in get_children():
+		if child is Preview.Blood:
+			child.queue_free()
+	target.position = Vector3.ZERO
+	target.rotation.y = PI
+	target.health = target.max_health
+	target.model.position = Vector3.ZERO
+	actor.position = Vector3.BACK * 2.0
+	actor.rotation.y = 0
+	locked = true
+	_yaw = 0
+	_spar = 0
+	_threat = 0
+	_recoil = 0
+	_stagger = 0
+	_hold = 0
+	_result = ""
+	_message_time = 0
+	_idle()
+	_walk(Vector2.ZERO)
+	_view()
+
+
+func _idle() -> void:
+	action = Action.IDLE
+	frame = 0
+	queued = false
+	model.overhead = swing
+	swing.configure(null, 0)
+	swing.style = Swing.Style.LIGHT
+	swing.direct = false
+	swing.gather = 0.0
+	swing.light.low_guard = true
+	swing.idle_tick = _clock
+
+
+func _axis() -> Vector2:
+	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F2:
+			get_tree().change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
+			return
+		if event.keycode == KEY_ESCAPE:
+			_release()
+			return
+	if _paused:
+		if event is InputEventMouseButton and event.pressed:
+			_paused = false
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		return
+	if event is InputEventMouseMotion:
+		if not locked:
+			_yaw -= event.screen_relative.x * 0.003
+		_pitch = clampf(_pitch + event.screen_relative.y * 0.003, -0.06, 0.95)
+	elif event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT: request(left_action(_axis()))
+			MOUSE_BUTTON_RIGHT: request(Action.HEAVY)
+			MOUSE_BUTTON_MIDDLE: locked = false
+			MOUSE_BUTTON_WHEEL_UP: _zoom = maxf(2.6, _zoom - 0.35)
+			MOUSE_BUTTON_WHEEL_DOWN: _zoom = minf(6.5, _zoom + 0.35)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var axis := _axis()
+		match event.keycode:
+			KEY_TAB: locked = not locked
+			KEY_H: hud.keys.visible = not hud.keys.visible
+			KEY_R: reset()
+			KEY_T:
+				drill = (drill + 1) % DRILLS.size() as Target
+				reset()
+			KEY_Q:
+				if axis.x > 0.0:
+					request(Action.DRAW)
+			KEY_SPACE:
+				if not axis.is_zero_approx():
+					request(Action.PARRY, axis)
+
+
+static func left_action(axis: Vector2) -> Action:
+	if axis.y < 0:
+		return Action.OVERHEAD
+	if axis.y > 0:
+		return Action.BASH
+	return Action.LIGHT
+
+
+func _window() -> bool:
+	match action:
+		Action.LIGHT: return attack.phase_progress() >= 0.08 and attack.phase_progress() < Melee.Blade.FOLLOW
+		Action.HEAVY: return attack.phase_progress() >= 0.20 and frame - _delay < _join
+		Action.RISE: return attack.phase_progress() >= 0.18 and frame < _join
+	return false
+
+
+func request(next: Action, axis := Vector2.ZERO) -> void:
+	if action != Action.IDLE:
+		if not queued and _window() and (next == Action.HEAVY or (action == Action.RISE and next == Action.OVERHEAD)):
+			queued = true
+		return
+	_start = actor.position
+	_delay = 0
+	hit = false
+	actor.rotation.y = _heading()
+	match next:
+		Action.LIGHT: _begin(next, Swing.Light.TIMES)
+		Action.HEAVY: _heavy(false)
+		Action.OVERHEAD:
+			swing.style = Swing.Style.AXE
+			_begin(next, LabPanel.LAB_OVERHEAD, LabPanel.DEFAULT_HOLD)
+		Action.BASH:
+			action = next
+			swing.bash.start(true, true)
+		Action.PARRY:
+			action = next
+			model.overhead = guard
+			guard.direction = Vector2(signf(axis.x), 0) if absf(axis.x) >= absf(axis.y) else Vector2(0, signf(axis.y))
+			guard.recoil = -1
+		Action.DRAW: _draw(true)
+
+
+func _begin(next: Action, times: Array, extra := 0) -> void:
+	action = next
+	frame = 0
+	queued = false
+	hit = false
+	attack.start(G.Greataxe, MOVE, false, times)
+	swing.prepare_pull(attack.timing, extra)
+
+
+func _heavy(linked: bool) -> void:
+	if linked:
+		swing.light.chain_heavy(frame, frame, attack.timing)
+		_linked_at = frame
+		_delay = swing.light.heavy_tick - frame
+	else:
+		swing.style = Swing.Style.GUARD_HEAVY
+	_begin(Action.HEAVY, LabPanel.LAB_END_GRIP, LabPanel.DEFAULT_HOLD)
+	_join = ceili((Swing.time_at(attack.timing, Swing.Underhand.JOIN) + swing.duration_ms) / (STEP * 1000))
+
+
+func _draw(direct: bool) -> void:
+	action = Action.DRAW
+	frame = 0
+	queued = false
+	swing.direct = direct
+	swing.light_rise = true
+	swing.deep_draw = true
+	swing.steep_cut = true
+	swing.rise_frame = -Swing.LIGHT_LOAD
+
+
+func _rise(missed_heavy: bool) -> void:
+	swing.missed_heavy = missed_heavy
+	swing.rising = true
+	swing.rise_frame = 0
+	var times := Swing.Underhand.MISS_TIMES if missed_heavy else Swing.Underhand.TIMES
+	_begin(Action.RISE, times)
+	_join = Swing.Bound.RISE_TICKS + (12 if missed_heavy else 0)
+
+
+func _heading() -> float:
+	if not locked:
+		return _yaw
+	var to_target: Vector3 = target.position - actor.position
+	return atan2(-to_target.x, -to_target.z)
+
+
+func _walk(axis: Vector2) -> void:
+	actor.rotation.y = _heading()
+	var velocity: Vector3 = actor.basis * Vector3(axis.x, 0, axis.y) * 2.65
+	var next: Vector3 = (actor.position + velocity * STEP).limit_length(LIMIT)
+	var away: Vector3 = next - target.position
+	if away.length() < 0.86:
+		next = target.position + away.normalized() * 0.86
+	velocity = (next - actor.position) / STEP
+	actor.position = next
+	if locked:
+		actor.rotation.y = _heading()
+	if velocity.length() > 0.02 or model.gait > 0.01:
+		# Sample the combat grip before the walking rig sets its usual carry.
+		# Keep the solved stride, then fit the arms around that same wide grip.
+		var human = model.human
+		var guard_step := swing.light.cut(model, 0.0, _clock)
+		var palms: Transform3D = human.main_target
+		model.animate_motion(velocity.length(), STEP, false, false, 1.0, false, MOVE, velocity)
+		palms.origin.y -= guard_step.x * (1.0 - 0.55 * model.gait)
+		human.main_target = palms
+		human.spacing = Swing.Light.SPACING
+		human.grip_slide = Swing.Light.LOWER - human.spacing
+		human.Grip.fit(human, palms, false, human.spacing)
+		human.fit_weapon()
+	else:
+		swing.idle_tick = _clock
+		_pose(0.0)
+
+
+func _pose(pose: float) -> void:
+	model.animate_motion(0, STEP, false, false, minf(pose, Melee.Blade.READY - 0.0001), false, MOVE)
+	if action == Action.PARRY:
+		if guard.direction == Vector2.RIGHT:
+			guard.plant_right(model.human.skeleton)
+	elif action == Action.BASH:
+		swing.bash.roll_feet(model.human)
+	else:
+		swing.roll_rear_foot(model, pose)
+
+
+func _physics_process(_delta: float) -> void:
+	if _paused:
+		return
+	if _hold > 0:
+		_hold -= 1
+		return
+	_clock = (_clock + 1) % swing.light.idle_ticks
+	swing.idle_tick = _clock
+	_message_time = maxi(0, _message_time - 1)
+	if action == Action.IDLE:
+		_walk(_axis())
+	else:
+		frame += 1
+		match action:
+			Action.PARRY:
+				guard.clock = _clock
+				guard.age = frame
+				if guard.recoil >= 0:
+					guard.recoil += 1
+				_pose(0.0)
+				if frame >= 60:
+					_idle()
+			Action.BASH: _bash()
+			Action.RETURN:
+				var duration := LabPanel.LAB_END_GRIP[-1] + (Preview.MISS_RETURN_MS if swing.missed_heavy else 0)
+				swing.recovery = minf(1.0, frame * STEP * 1000 / duration)
+				_pose(lerpf(Swing.Underhand.JOIN, 0.915, swing.recovery))
+				if swing.recovery >= 1.0:
+					_idle()
+			Action.DRAW:
+				swing.rise_frame = frame - Swing.LIGHT_LOAD
+				_pose(0.0)
+				if swing.rise_frame == 0:
+					_rise(false)
+			_: _cut()
+	_opponent()
+	_view()
+
+
+func _cut() -> void:
+	var previous: Transform3D = model.human.weapon.global_transform
+	var delta := STEP
+	var local_frame := frame - _delay if action == Action.HEAVY else frame
+	if _delay and action == Action.HEAVY:
+		swing.light.frame = _linked_at + frame
+	if swing.duration_ms:
+		var elapsed := swing.swing_time_ms(maxi(0, local_frame) * STEP * 1000)
+		delta = maxf(0.0, elapsed * 0.001 - attack.progress * attack.cooldown)
+	attack.advance(delta)
+	var pose := attack.phase_progress()
+	if action in [Action.LIGHT, Action.HEAVY, Action.OVERHEAD] and pose < 0.19:
+		# Facing is committed before the edge starts moving quickly.
+		var turn := 0.10 * (1.0 - smoothstep(0.08, 0.19, pose))
+		actor.rotation.y = rotate_toward(actor.rotation.y, _heading(), turn)
+	if action == Action.HEAVY and local_frame >= _join:
+		pose = Swing.Underhand.JOIN
+	if action == Action.LIGHT and queued and not hit:
+		pose = minf(pose, Melee.Blade.FOLLOW)
+	if action == Action.RISE:
+		swing.rise_frame = frame
+		swing.confirmed = queued and hit
+		if swing.confirmed:
+			swing.gather = smoothstep(0.45, 0.59, pose)
+	elif action == Action.JUMP:
+		swing.finish_frame = frame
+		var jump := Swing.Bound.bound(frame, true)
+		var travel: Vector3 = _start + actor.basis * jump
+		actor.position = Vector3(travel.x, 0, travel.z).limit_length(LIMIT) + Vector3.UP * travel.y
+	_pose(pose)
+	if attack.in_contact_window() and pose >= (0.23 if action == Action.LIGHT else 0.34):
+		attack.strike_with_weapon(actor, previous, model.human.weapon.global_transform, STEP)
+	if action == Action.LIGHT and queued:
+		if hit:
+			_heavy(true)
+			return
+		if pose >= Melee.Blade.FOLLOW:
+			_draw(false)
+			return
+	if action == Action.HEAVY and local_frame >= _join:
+		swing.style = Swing.Style.GUARD_HEAVY
+		swing.light.heavy_tick = 0
+		swing.light.contact_pose = -1.0
+		if queued:
+			_rise(not hit)
+		else:
+			swing.missed_heavy = not hit
+			action = Action.RETURN
+			frame = 0
+		return
+	if action == Action.RISE and frame == _join:
+		if hit and queued:
+			swing.style = Swing.Style.DRIVE
+			swing.light_rise = true
+			_start = actor.position
+			_begin(Action.JUMP, swing.finish_times)
+			return
+		queued = false
+	if attack.progress >= 1.0:
+		_idle()
+
+
+func _contact(move: int, token: int, velocity: Vector3, weapon: int, head: bool,
+		point: Vector3, axis: Vector3) -> void:
+	hit = true
+	_hold = 1
+	_recoil = 18
+	target.health = target.max_health
+	target.apply_hit(move, token, velocity, weapon, head, point, axis)
+	if action == Action.LIGHT:
+		swing.light.contact_pose = attack.phase_progress()
+		swing.light.resistance = 0.75
+	_note(NAMES[action] + " hit")
+
+
+func _bash() -> void:
+	var bash := swing.bash
+	var previous: Transform3D = model.human.weapon.global_transform
+	bash.frame = frame
+	if bash.hopping():
+		var hop: Vector3 = _start + actor.basis * bash.retreat()
+		actor.position = Vector3(hop.x, 0, hop.z).limit_length(LIMIT) + Vector3.UP * hop.y
+	_pose(0.0)
+	if bash.touches(previous, model.human.weapon.global_transform, target.get_node("Collision")):
+		bash.contact = frame
+		bash.resistance = 0.75
+		_dummy_start = target.position
+		_push = -actor.basis.z * 0.66
+		_recoil = 20
+		_hold = 1
+		_note("Shaft contact")
+	if bash.hopping():
+		var t := minf(1.0, (frame - bash.contact) / 17.0)
+		target.position = (_dummy_start + _push * (1.0 - pow(1.0 - t, 3))).limit_length(LIMIT - 1.0)
+	if frame >= Bash.TOTAL:
+		_idle()
+
+
+func _note(message: String) -> void:
+	_result = message
+	_message_time = 52
+
+
+func _opponent() -> void:
+	var offset: Vector3 = actor.position - target.position
+	offset.y = 0
+	target.rotation.y = atan2(-offset.x, -offset.z)
+	var speed := 0.0
+	if drill == Target.RETREAT and offset.length() < 3.2 and _recoil == 0 and action != Action.BASH:
+		var last: Vector3 = target.position
+		target.position = (last - offset.normalized() * 0.85 * STEP).limit_length(LIMIT - 1.0)
+		speed = last.distance_to(target.position) / STEP
+	target.model.animate_motion(speed, STEP, false, false)
+	if drill == Target.SPAR:
+		_sparring(offset)
+	target.model.torso.rotation.x = 0.24 * sin(_recoil * PI / 20.0)
+	_recoil = maxi(0, _recoil - 1)
+
+
+func _sparring(offset: Vector3) -> void:
+	# Cue a practice blow from each direction. This timing drill leaves
+	# blade-on-shaft collision to the dedicated paired parry scene.
+	if _stagger:
+		_stagger -= 1
+		return
+	_spar += 1
+	var raise := smoothstep(24, 66, _spar) * (1.0 - smoothstep(66, 83, _spar))
+	target.model.right_arm.rotation.x += 2.45 * raise
+	target.model.right_arm.rotation.z = [-0.75, 0.75, 0.0, -0.24][_threat] * raise
+	if _spar == 78 and offset.length() <= 2.5:
+		var facing: bool = actor.basis.z.dot(offset.normalized()) > 0.45
+		if action == Action.PARRY and guard.direction == DIRECTIONS[_threat] and facing \
+				and frame >= Guard.ACTIVE and frame <= Guard.END:
+			guard.recoil = 0
+			_stagger = 30
+			_recoil = 20
+			_note("Parried")
+		else:
+			_note("Incoming hit")
+	if _spar >= 132:
+		_spar = 0
+		_threat = (_threat + 1) % DIRECTIONS.size()
+
+
+func _view() -> void:
+	if locked:
+		_yaw = _heading()
+	var orbit := Basis(Vector3.UP, _yaw + (0.32 if locked else 0.0))
+	var centre: Vector3 = actor.position + orbit * Vector3(0.54, 1.13, -0.8)
+	camera.position = centre + orbit * Vector3(0, sin(_pitch), cos(_pitch)) * _zoom
+	camera.look_at(centre)
+	hud.status.text = NAMES[action]
+	hud.range_text.text = "%s   ·   %.2f m   ·   %s" % [DRILLS[drill],
+			actor.position.distance_to(target.position), "Locked" if locked else "Free"]
+	hud.feedback.text = _result if _message_time > 0 else ""
+	var state := "Ready"
+	var amount := 0.0
+	match action:
+		Action.IDLE: state = "Moving" if model.gait > 0.1 else "Ready"
+		Action.PARRY:
+			state = "%s + Space    /    %s" % [KEYS[DIRECTIONS.find(guard.direction)],
+					"Active" if frame >= Guard.ACTIVE and frame <= Guard.END else "Parry"]
+			amount = frame / 60.0
+		Action.DRAW:
+			state = "Load"
+			amount = float(frame) / Swing.LIGHT_LOAD
+		Action.BASH:
+			state = swing.bash.phase()
+			amount = float(frame) / Bash.TOTAL
+		Action.RETURN:
+			state = "Hit recovery" if hit else "Miss recovery    +300 ms"
+			amount = swing.recovery
+		_:
+			var stages := Swing.Underhand.PHASES if action == Action.RISE else Melee.Timing.PHASES
+			state = stages[attack.timing.phase_at(attack.progress)]
+			amount = attack.progress
+			if not hit and attack.phase_progress() > Melee.Blade.FOLLOW:
+				hud.feedback.text = "Miss"
+	hud.phase.text = state
+	hud.bar.value = amount
+	var hint := "Committed"
+	if action == Action.RETURN:
+		hint = "Returning to guard"
+	elif action == Action.IDLE:
+		hint = "LMB   Light     /     RMB   Heavy     /     T   Change target"
+	elif queued:
+		hint = "Underhand queued"
+		if action == Action.LIGHT:
+			hint = "Heavy queued    /    Backhand on miss"
+		elif action == Action.RISE:
+			hint = "Jump queued    /    Requires a hit"
+	elif _window():
+		hint = "RMB   Queue follow-up"
+	if drill == Target.SPAR and _spar >= 24 and _spar < 78:
+		hint = "%s + Space    /    %s" % [KEYS[_threat], "Parry now" if _spar >= 56 and _spar < 68 else "Get ready"]
+	hud.request.text = hint

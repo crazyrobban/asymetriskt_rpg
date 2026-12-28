@@ -1,5 +1,7 @@
 # Greataxe overhead
 
+Use **F2** to switch between preview and [playtest](../combat_lab/playtest.tscn). See [playtest controls](../../README.md#greataxe-combat-lab) for attack inputs and the manual follow-up window.
+
 [Watch the hit and miss](../../docs/screenshots/greataxe-overhead.mp4) or inspect the [loaded stance](../../docs/screenshots/greataxe-lift.png). For a live comparison, open `tools/combat_lab/combat_lab.tscn` in Godot 4.8 and press **F6**, then **W**. Set **Forward step** to zero to isolate the authored footwork. That slider moves the entire preview actor. Uncheck **Offset swing** to view the gameplay clip.
 
 ## Offset swing in the lab

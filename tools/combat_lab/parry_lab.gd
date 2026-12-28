@@ -414,7 +414,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_camera()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_SPACE: toggle()
+			KEY_SPACE:
+				if Input.is_action_pressed("move_right"):
+					manual()
+				else:
+					toggle()
 			KEY_RIGHT: step()
 			KEY_1: select(false)
 			KEY_2: select(true)

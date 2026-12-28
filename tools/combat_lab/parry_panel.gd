@@ -73,9 +73,9 @@ func refresh(lab) -> void:
 	_angle.text = "Guard   %d° from vertical" % roundi(rad_to_deg(lab.guard.angle))
 	_time.text = "Frame %03d   /   %d" % [_tick, lab.duration()]
 	_status.text = "Horizontal swing" if lab.sword else "Diagonal strike"
-	_readout.text = "Automatic timing    /    M to try it yourself" if lab.automatic else "Press D + RMB or F in the green window"
+	_readout.text = "Automatic timing    /    M to try it yourself" if lab.automatic else "Press D + Space or F in the green window"
 	if lab.guard.style == lab.Guard.Style.KICK and not lab.automatic:
-		_readout.text = "D + RMB or F to parry, then Q to kick"
+		_readout.text = "D + Space or F to parry, then Q to kick"
 	if lab.input_tick >= 0:
 		_status.text = "Intercept"
 		_readout.text = "Committed on frame %d" % lab.input_tick

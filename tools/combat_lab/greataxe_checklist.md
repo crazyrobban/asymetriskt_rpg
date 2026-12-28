@@ -8,7 +8,7 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 - [x] Light hit into diagonal heavy using recoil. Light miss into either the original diagonal heavy or the rising backhand.
 - [x] Committed diagonal heavy into underhand, with a high finish. The jumping overhead requires an underhand hit.
 
-These are animation previews. The lab currently chooses the follow-up from the selected options.
+Use **F2** for the [playable lab](playtest.tscn). The preview still plays selected follow-ups automatically. The playable lab accepts one follow-up during the displayed window.
 
 ## Next playtest before adding transitions
 
@@ -17,6 +17,7 @@ Pause new transition work, including the underhand return to idle, until playtes
 - [ ] **Test the current moves first.** In **E Heavy**, leave **Forward step** at zero. Use **M** to compare 2.00 m and 2.60 m, then try 2.80 m. Repeat with **U Underhand** off and on. Record which cuts reach, how exposed a miss feels and when you want to move, defend or follow up.
 - [ ] **Compare reach.** Repeat at the same distances with **Forward step** at 0.30 m. Check whether the heavy already reaches far enough and whether the extra travel crowds the target. The slider previews displacement only.
 - [ ] **Test footwork if extra reach helps.** Try a 25–40 cm front-foot step on the heavy. Drive from the rear leg, plant just before impact and let the rear heel lift. Save the rear-foot passing step for the underhand. Start with 30 cm for the heavy, 50 cm for the underhand and 100 cm for the jump. Check foot sliding, overshoot and recovery at the new position. These distances are trial values.
+- [ ] **Playtest current bindings.** Press **T** to compare stationary and retreating targets, then try the timing drill. Check whether **D + Q** feels natural and whether straight and strafing clicks give the intended attack. The new directional parry poses still need review.
 - [ ] **Test commitment against a moving opponent.** Once movement and lock-on are playable, compare walking back, dodging back and sidestepping at close range and near the edge of reach. Try switching to light or parry during preparation, taper steering through early windup and stop tracking once committed. Record when a dodge succeeds and whether a miss leaves time to counter.
 - [ ] **Choose the next transition from playtest notes.** For each awkward exchange, note the attack, hit or miss, range, intended next action and timing. Check whether adjusting reach or the input window resolves it before authoring another animation.
 
@@ -31,7 +32,7 @@ Pause new transition work, including the underhand return to idle, until playtes
 
 ## Finish the playable sequence
 
-- [ ] **Manual chaining.** Give the player separate light and heavy inputs in the lab. Accept one queued follow-up during a visible timing window. Keep automatic replay for comparison.
+- [x] **Manual chaining.** In playtest, left-click for light and right-click for heavy. Press right click once during the displayed window to queue a follow-up. Verify hit and miss branches and check recovery with no queued input.
 - [ ] **Recovery.** Try releasing the controls after each attack, on hits and misses. Let the axe slow under its own weight before returning to guard. A queued attack must never cut a committed heavy short.
 - [ ] **Attack choices.** Play the routes below from guard. Check early, on-time and late inputs. Each accepted input should trigger one attack.
 

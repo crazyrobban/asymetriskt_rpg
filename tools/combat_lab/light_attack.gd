@@ -256,6 +256,7 @@ func blend_rise(model, step: Vector3, source: float, weight: float) -> Vector3:
 	var grip: Transform3D = human.main_target
 	var roll: Vector2 = human.fixed_grip_roll
 	var spacing: float = human.spacing
+	var lower: float = spacing + human.grip_slide
 	hips.quaternion = Quaternion.IDENTITY
 	var start := cut(model, source, 0)
 	var lead := weight + 0.4 * weight * (1.0 - weight) if source > 0.0 else weight
@@ -267,7 +268,7 @@ func blend_rise(model, step: Vector3, source: float, weight: float) -> Vector3:
 	human.main_target = human.main_target.interpolate_with(grip, weight)
 	human.fixed_grip_roll = human.fixed_grip_roll.lerp(roll, weight)
 	human.spacing = lerpf(SPACING, spacing, weight)
-	human.grip_slide = lerpf(LOWER, END_GRIP_OFFSET, weight) - human.spacing
+	human.grip_slide = lerpf(LOWER, lower, weight) - human.spacing
 	return start.lerp(step, lead)
 
 

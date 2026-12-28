@@ -741,6 +741,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_camera_pose(0.0)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_F2: hud.open_playtest()
 			KEY_Y: hud.open_parry()
 			KEY_SPACE: toggle()
 			KEY_V: hud.front.button_pressed = not hud.front.button_pressed

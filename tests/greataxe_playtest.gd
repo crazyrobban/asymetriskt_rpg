@@ -1,0 +1,165 @@
+extends SceneTree
+
+const Lab := preload("res://tools/combat_lab/playtest.gd")
+const A := Lab.Action
+var lab
+var failures := 0
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		push_error(message)
+
+
+func key(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	lab._input(event)
+
+
+func click(button: MouseButton) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = true
+	lab._input(event)
+
+
+func advance(count: int) -> void:
+	for i in count:
+		lab._physics_process(Lab.STEP)
+
+
+func stage(distance: float) -> void:
+	lab.reset()
+	lab.actor.position.z = distance
+	lab._paused = false
+	await physics_frame
+	await physics_frame
+
+
+func run() -> void:
+	change_scene_to_file("res://tools/combat_lab/playtest.tscn")
+	await scene_changed
+	lab = current_scene
+	lab.set_physics_process(false)
+	await stage(2.0)
+	var start: Vector3 = lab.model.human.weapon.global_transform * Lab.TIP
+	Input.action_press("move_right")
+	advance(1)
+	var moving: Vector3 = lab.model.human.weapon.global_transform * Lab.TIP
+	check(start.distance_to(moving) < 0.15, "Axe snapped on entering walk")
+	advance(14)
+	check(lab.actor.position.x > 0.4, "Strafe failed")
+	key(KEY_Q)
+	check(lab.action == A.DRAW, "D + Q")
+	Input.action_release("move_right")
+	advance(160)
+	check(lab.action == A.IDLE, "Direct backhand failed to recover")
+	for axis in ["move_left", "move_right", "move_forward", "move_back"]:
+		Input.action_press(axis)
+		lab.reset()
+		click(MOUSE_BUTTON_LEFT)
+		var expected := A.LIGHT
+		if axis == "move_forward":
+			expected = A.OVERHEAD
+		if axis == "move_back":
+			expected = A.BASH
+		check(lab.action == expected, "LMB with " + axis)
+		lab.reset()
+		click(MOUSE_BUTTON_RIGHT)
+		check(lab.action == A.HEAVY, "RMB with " + axis)
+		lab.reset()
+		key(KEY_SPACE)
+		check(lab.action == A.PARRY, "Parry with " + axis)
+		Input.action_release(axis)
+		advance(61)
+		check(lab.action == A.IDLE, "Parry recovery")
+	key(KEY_SPACE)
+	check(lab.action == A.IDLE, "Space alone")
+	for row in [
+		[A.LIGHT, 2.0, [A.HEAVY, A.RISE, A.JUMP]],
+		[A.LIGHT, 2.5, [A.DRAW, A.RISE, A.JUMP]],
+		[A.HEAVY, 2.0, [A.RISE, A.JUMP]],
+		[A.HEAVY, 2.6, [A.RISE, A.JUMP]],
+		[A.HEAVY, 3.2, [A.RISE]],
+		[A.DRAW, 2.0, [A.RISE, A.JUMP]],
+		[A.DRAW, 3.2, [A.RISE]],
+	]:
+		await stage(row[1])
+		lab.request(row[0])
+		var sequence := []
+		var previous: int = lab.action
+		for i in 330:
+			if lab._window() and not lab.queued:
+				click(MOUSE_BUTTON_RIGHT)
+				click(MOUSE_BUTTON_RIGHT)
+			advance(1)
+			if lab.action == A.IDLE:
+				break
+			if previous != lab.action:
+				sequence.append(lab.action)
+				previous = lab.action
+		check(lab.action == A.IDLE and sequence == row[2], "Wrong chain %s for %s" % [sequence, row])
+	for distance in [2.0, 2.6]:
+		await stage(distance)
+		click(MOUSE_BUTTON_RIGHT)
+		click(MOUSE_BUTTON_RIGHT)
+		check(not lab.queued, "Input before window was buffered")
+		advance(85)
+		check(lab.action == A.RETURN and lab.hit == (distance == 2.0), "Unqueued heavy recovery")
+		advance(40)
+		check((lab.action == A.IDLE) == (distance == 2.0), "Miss recovery time")
+	await stage(2.0)
+	click(MOUSE_BUTTON_LEFT)
+	advance(57)
+	check(lab.action == A.IDLE and lab.hit, "Light failed to stop after one hit")
+	lab.request(A.OVERHEAD)
+	advance(114)
+	check(lab.action == A.IDLE and lab.hit, "Overhead did not land and recover")
+	await stage(1.15)
+	lab.actor.position = Vector3.RIGHT * 1.15
+	lab.request(A.BASH)
+	advance(54)
+	check(lab.actor.position.x > 1.5 and lab.target.position.x < -0.5, "Bash along rotated facing")
+	await stage(2.0)
+	key(KEY_T)
+	advance(45)
+	check(lab.actor.position.distance_to(lab.target.position) > 2.4, "Target did not retreat")
+	key(KEY_T)
+	for i in 4:
+		for tick in 180:
+			if lab._spar == 61:
+				break
+			advance(1)
+		lab.request(A.PARRY, Lab.DIRECTIONS[i])
+		advance(17)
+		check(lab._stagger == 30 and lab.guard.recoil == 0, "Parry direction %d" % i)
+		advance(84)
+	advance(61)
+	lab.request(A.PARRY, Vector2.LEFT)
+	advance(17)
+	check(lab._stagger == 0 and lab.guard.recoil == -1, "Wrong parry direction succeeded")
+	key(KEY_TAB)
+	check(not lab.locked, "Free camera")
+	key(KEY_ESCAPE)
+	var frozen: int = lab.frame
+	advance(2)
+	check(lab.frame == frozen, "Escape did not pause")
+	click(MOUSE_BUTTON_LEFT)
+	check(not lab._paused, "Mouse capture failed")
+	key(KEY_F2)
+	await scene_changed
+	check(current_scene.has_method("_swing_heavy"), "Could not return to animation lab")
+	current_scene.hud.open_playtest()
+	await scene_changed
+	check(current_scene is Lab, "Could not return to playtest")
+	if not failures:
+		print("PASS: playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
+	quit(1 if failures else 0)

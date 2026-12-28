@@ -197,6 +197,23 @@ Press **I** and equip a weapon to draw it. Press **F** to stow your gear at the 
 
 See the [great axe completion and improvement checklist](tools/combat_lab/greataxe_checklist.md) for the remaining attacks, transitions and playtests.
 
+Press **F2** in the [Combat Lab](tools/combat_lab/combat_lab.tscn) to switch between animation previews and the [playable great axe lab](docs/screenshots/greataxe-playtest.png). Open [playtest.tscn](tools/combat_lab/playtest.tscn) with **F6** to go straight to play. These bindings apply only in the playable lab.
+
+| Input | Playtest action |
+| --- | --- |
+| WASD, Tab, middle mouse | Move, toggle target lock, release lock |
+| Mouse, wheel | Look around when unlocked, adjust zoom |
+| Left click, right click | Light, heavy. A and D keep the same right-grip attacks. |
+| W + left click, S + left click | Standing overhead, shaft bash. W and S take priority over strafing. |
+| D + Q | Direct rising backhand |
+| Direction + Space | Parry. Space alone does nothing. Dodging is disabled. |
+| T, R | Cycle stationary, retreating and parry targets, reset the encounter |
+| H, Esc | Hide the key guide, pause and release the mouse. Click to resume. |
+
+Right-click once when **Queue follow-up** appears. A light hit leads into the diagonal heavy. A missed light leads into the rising backhand. A heavy leads into the underhand, with extra windup on a miss. During the rise, queue with right click or W + left click. Only a hit unlocks the jumping overhead. Skip the input to recover. Try the bash at 1.15 m, light at 2 m and missed light at 2.5 m.
+
+In the parry drill, stay within 2.5 m and face the opponent. Use the displayed direction and tap Space on **Parry now**. D uses the existing sweep against blows from the left. The other directions use provisional poses. This drill checks timing and facing. The paired **Y** preview tests actual blade contact against the shaft.
+
 Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6**. The lab opens on [**E Heavy**](docs/screenshots/greataxe-guard-heavy.mp4) in low guard with the dummy 2 m away. With **Loop** on, the fighter spends 1.25 s in guard before each swing. Turn it off and press **E** at any point in the weight shift. The hips turn first, the hands slide from 64 cm to 50 cm apart, and the axe joins **7 Grip** before the slow pull. Press **7** for the original heavy and **E** to return.
 
 **E Heavy** starts with [solo recovery through low left guard](docs/screenshots/greataxe-low-return.mp4). With **Forward step** at zero, press **M** to compare a hit at 2.00 m with a miss at 2.60 m. Watch the upper hand slide up the shaft as the rear heel settles, then the front foot steps back. **Recovery** sets the return time from the low finish, initially 620 ms. A miss carries farther and takes another 300 ms.
@@ -215,7 +232,7 @@ In manual mode, press **Q** after the parry input to queue the kick or within th
 
 Press **C** to cycle through the [simple counter-sweep without a kick](docs/screenshots/greataxe-simple-parry.mp4), the [downward parry](docs/screenshots/greataxe-down-parry.mp4), the [full counter-sweep](docs/screenshots/greataxe-counter-sweep.mp4), the original parry and the front kick. The two short sweeps include the stagger.
 
-Press **M** for manual timing. Hold **D** and right-click during the green window, or tap **F**. A deflection requires both timely input and contact between the blade and the clear shaft between the hands. Press **Space** to pause, **Right Arrow** to step, or **R** to replay. Drag with the left mouse button to orbit. The drill previews one parry direction and has no gameplay damage or riposte.
+Press **M** for manual timing. Hold **D** and press **Space** or right-click during the green window, or tap **F**. A deflection requires both timely input and contact between the blade and the clear shaft between the hands. Press **Space** to pause, **Right Arrow** to step, or **R** to replay. Drag with the left mouse button to orbit. The drill previews one parry direction and has no gameplay damage or riposte.
 
 Press **Q** from guard in **L Light**. The [front foot push-off](docs/screenshots/greataxe-push-off.mp4) starts enabled. On contact the lead leg compresses, the heel rolls up and the fighter hops back low. The rear foot lands five frames before the lead foot. Toggle **K** to compare the [previous power bash](docs/screenshots/greataxe-power-bash.mp4) at the same distance. Toggle **P** to compare the [original shove](docs/screenshots/greataxe-bash.mp4). Try **1.15 m** for contact or **1.60 m** for a miss against the standard target. Use **G** to switch grips before either test. Only the shaft between the hands can push the dummy, with no cutting damage or automatic follow-up. **Tip trail** tracks the middle of the shaft.
 
