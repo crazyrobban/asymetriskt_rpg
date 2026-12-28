@@ -47,11 +47,20 @@ func run() -> void:
 						seam = check_band(part, seam)
 		else:
 			check_ground(land.get_node("Terrain"))
+		var mirror := level.get_node("RiverReflection") as SubViewport
+		var point: Vector2 = level.plan.crossings[0]
+		mirror.splash(Vector3(point.x + 4.0, 1.35, point.y))
+		await process_frame
 		var light := lighting(level)
 		var old_land: WeakRef = weakref(land)
 		level.generate(42)
 		await process_frame
 		check(old_land.get_ref() == null, "Old landscape retained after reroll")
+		var rivers: Array[Node] = level.get_node("Valley").find_children("River*", "MeshInstance3D", true, false)
+		check(rivers.size() == 2, "River count changed on reroll")
+		for stream in rivers:
+			for ring in stream.material_override.get_shader_parameter("rings"):
+				check(ring == Vector4.ZERO, "Reroll retained a wake from the previous river")
 		check(lighting(level) != light, "Lighting never changes with the seed")
 		level.generate(681)
 		for tick in 5:

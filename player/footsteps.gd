@@ -2,6 +2,7 @@ extends Node3D
 ## Each shoe has a voice so the previous impact can decay during a sprint.
 
 signal stepped(surface: StringName)
+signal splashed(point: Vector3)
 
 const CLIPS := {
 	&"grass": [
@@ -100,4 +101,6 @@ func sync(model, speed: float, sneaking: bool, grounded: bool) -> void:
 	voice.stream = _banks.get(surface, _banks.stone)
 	voice.volume_db = -16.0 if sneaking else lerpf(-7.0, -3.0, smoothstep(3.4, 6.5, speed))
 	voice.play()
+	if surface == &"water":
+		splashed.emit(hit.position)
 	stepped.emit(surface)

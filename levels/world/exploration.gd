@@ -8,6 +8,7 @@ var _land: Node3D
 
 func _ready() -> void:
 	super()
+	player.footsteps.splashed.connect($RiverReflection.splash)
 	# A scene-local Sky nested in the inherited Environment leaks radiance
 	# textures on Compatibility. Give each trip a single sky of its own.
 	var sky := Sky.new()
@@ -56,7 +57,7 @@ func generate(value: int) -> void:
 	_land.name = "Valley"
 	add_child(_land)
 	world_seed = value
-	$RiverReflection.bounds.clear()
+	$RiverReflection.reset_rivers()
 	_daylight(value)
 	_build(value)
 	player.transform = spawn
