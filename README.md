@@ -40,7 +40,7 @@ Sneaking slows you down. The **Sneaking** indicator stays visible until you togg
 
 The [lower-left panel](docs/screenshots/player-hud.png) shows your selected character’s name, class, level, health, stamina, mana and XP. Mana stays at 100/100 until spell costs are implemented. Each co-op player sees their own character.
 
-The lower-right panel highlights **V** when walking and **Shift** when sprinting. **F** switches between **Draw** and **Sheathe** when you equip a weapon. **I** opens your inventory. The locked shortcuts for **K** Skills, **B** Spell Book and **P** Character are reserved for future screens.
+The lower-right panel highlights **V** when walking and **Shift** when sprinting. **F** switches between **Draw** and **Sheathe** when you equip a weapon. **I** opens your inventory. The locked shortcuts for **K** Skills, **B** [Spell Book](SPELL_BOOK.md) and **P** Character are reserved for future screens.
 
 ### Leveling and XP
 
