@@ -70,6 +70,11 @@ func run() -> void:
 		check(Gear.footprint(item) == expected and gear.fits(item, gear.cells[item]), "Bad fit " + item)
 		var tile: Control = board.get_node(item)
 		check(tile.icon != null and tile.size == Vector2(expected) * board.CELL, "Missing tile " + item)
+		if Gear.ARMOR.has(item) or item == "Hat":
+			check(tile.icon.resource_path.ends_with("/" + item.to_snake_case() + ".png"),
+					"Missing fitted render for " + item)
+			check(maxi(tile.icon.get_width(), tile.icon.get_height()) == 256,
+					"Incorrect icon dimensions for " + item)
 		check(gear.durability.get(item) == 100, "Starting durability for " + item)
 		await mouse(tile.get_global_rect().get_center())
 		check(board.details.visible, "Hover did not show stats for " + item)

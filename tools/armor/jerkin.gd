@@ -1,13 +1,7 @@
 @tool
-extends "res://tools/armor/pattern.gd"
+extends "res://tools/armor/coat.gd"
 ## The ranger's hardened breast and back, three floating lames, belt,
 ## shoulder harness and overlapping spaulders.
-
-const Forms := preload("res://tools/armor/forms.gd")
-
-
-var _arm: Tailor
-
 
 func cut(forms: Forms) -> void:
 	use(forms.chest())
@@ -25,23 +19,6 @@ func cut(forms: Forms) -> void:
 		_spaulder()
 	use(Tailor.new(forms.shirt.skin, Forms.VEST, ["Torso", "Head"]), _collar)
 	_gorget()
-
-
-func _hem(x: float) -> float:
-	var a := x / chart.radius
-	return 1223.0 - 57.0 * pow(absf(cos(a)), 6.0)
-
-
-func _neckline(x: float) -> float:
-	var a := acos(clampf(absf(cos(x / chart.radius)), 0.0, 1.0))
-	return 1438.0 + 34.0 * smoothstep(0.0, 0.72, a) - 183.0 * smoothstep(0.76, 1.55, a)
-
-
-func _shell(x: float, y: float) -> float:
-	var front := maxf(0, cos(x / chart.radius))
-	var chest := smoothstep(1150, 1260, y) * (1.0 - smoothstep(1360, 1460, y))
-	# Bridge the sternum instead of pulling the hide into every hollow.
-	return 14.0 + chest * (6.0 + 10.0 * pow(front, 12.0))
 
 
 func _corselet() -> void:
@@ -155,29 +132,6 @@ func _lames() -> void:
 					18 + 5 * i), 4.3)
 
 
-func _dome(p: Vector3) -> PackedVector3Array:
-	# Turn the top shell down over the two arm lames past the deltoid.
-	var data := chart.at(p)
-	var q := data[0]
-	var t := smoothstep(224, 317, -p.y)
-	q.y -= t * (q.y - 1322) * 0.81
-	# As the edge turns down its outward normal turns towards the arm.
-	q.x += chart.side * (p.z - 25.0) * t * 0.85
-	q.z *= 1.0 - t * 0.59
-	data[0] = q
-	# At the turned edge, transition to the arm's binding. A simple
-	# projection of the shoulder alone pulls the lip inwards on a high guard.
-	var outer := smoothstep(224, 291, -p.y) * (1.0 - smoothstep(1425, 1510, q.y))
-	if outer > 0:
-		var a := atan2(q.x * chart.side - 212.0, -q.z)
-		var lower := _arm.at(Vector3(a * _arm.radius, q.y, 0))
-		var w := _arm.weights
-		chart.weights = chart.weights.lerp(Vector4(w.w, 1.0 - w.w, 0.0, 0.0), outer)
-		for k in range(1, data.size()):
-			data[k] = data[k].lerp(lower[k], outer)
-	return data
-
-
 func _spaulder() -> void:
 	var mid := chart.width * 0.25
 	# The suspension strap runs over the shoulder and under the cap.
@@ -196,33 +150,6 @@ func _spaulder() -> void:
 		stud(Vector3(mid + t * 215, -292.0 + 83.0 * t * t, 35.0), 4.8)
 	for s in [-1, 1]:
 		stud(Vector3(mid + s * 152, -151, 24), 6.5)
-
-
-func _collar(p: Vector3) -> PackedVector3Array:
-	var a := p.x / 104.0
-	var s := sin(a)
-	var c := cos(a)
-	var t := p.y / 100.0
-	var slope := pow(absf(s), 1.48)
-	var neck := smoothstep(0.33, 1.0, t)
-	var y := lerpf(1444 + 66 * slope + 11 * maxf(0, -c), 1550 + 13 * slope, t)
-	var x := lerpf(131, 75, neck) + p.z
-	var z := lerpf(117, 71, t) + p.z
-	var pos := Vector3(s * x, y, 4 - c * z)
-	chart.weights = Vector4(1.0 - neck * 0.22, neck * 0.22, 0.0, 0.0)
-	var data := PackedVector3Array([pos])
-	var female := Vector3(-s * lerpf(19, 21, neck), -7 * slope, maxf(0, c) * 17 + 3 * c)
-	var fit := Vector3(s * lerpf(14, 4, neck), 2 * slope, -c * lerpf(23, 3, neck))
-	for shape: String in chart.keys:
-		var shift := Vector3.ZERO
-		if shape.begins_with("Female"):
-			shift = female
-		if shape.ends_with("Fit") or shape.ends_with("Soft"):
-			shift += fit * (0.62 if shape.begins_with("Female") else 1.0)
-		if shape.ends_with("Fat") or shape.ends_with("Soft"):
-			shift += Vector3(3 * s, 0, -3 * c)
-		data.append(shift)
-	return data
 
 
 func _gorget() -> void:

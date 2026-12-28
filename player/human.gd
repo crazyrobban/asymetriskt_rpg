@@ -4,25 +4,27 @@ extends Node3D
 const Sword := preload("res://assets/weapons/sword.glb")
 const Footwork := preload("res://player/footwork.gd")
 const Grip := preload("res://player/grip_solver.gd")
+const BackMount := preload("res://player/armor/back_mount.gd")
 const Carrier := preload("res://player/weapon_carrier.gd")
 const Cloak := preload("res://player/cloak.gd")
-const ArmorPart := preload("res://player/armor_parts.gd")
-const Armor := preload("res://player/armor.gd")
+const HairMotion := preload("res://player/hair_motion.gd")
 const Wardrobe := preload("res://player/armor/wardrobe.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
+
+# The neutral aperture and tilt in tools/avatar/body.py, DEFAULTS.
+const REST_LIDS := Vector2(0.46, 0.48)
 
 var _roots := StandardMaterial3D.new()
 var _complexion := ShaderMaterial.new()
 var _eyes := ShaderMaterial.new()
 var _hair := ShaderMaterial.new()
 var _brows := ShaderMaterial.new()
+var _beard := ShaderMaterial.new()
 var _expressions: Dictionary[MeshInstance3D, int] = {}
 var _blink_in := 2.2 + (get_instance_id() % 217) * 0.01
 var _blinking := false
 var _drivers: Dictionary[int, Node3D] = {}
-var armor: Armor
-var armor_parts: Dictionary[String, ArmorPart] = {}
 var equipment := 0
 var _look: Dictionary
 var _muscle_tone := 0.0
@@ -64,6 +66,7 @@ var _grip: Vector3
 var _feet: Array[int] = []
 
 @onready var skeleton: Skeleton3D = $Rig/Skeleton3D
+@onready var hair_motion := HairMotion.new(skeleton)
 @onready var _hand := skeleton.find_bone("RightHand")
 @onready var _left := skeleton.find_bone("LeftHand")
 @onready var _hands: MeshInstance3D = $Rig/Skeleton3D/Hands
@@ -74,11 +77,14 @@ var _feet: Array[int] = []
 @onready var _focus := _face.find_blend_shape_by_name("Focus")
 @onready var _blink := _face.find_blend_shape_by_name("Blink")
 @onready var _eye_size := _face.find_blend_shape_by_name("Eye_Size")
+@onready var _seal := _face.find_blend_shape_by_name("Lid_Seal")
+@onready var _lash_seal := _lids.find_blend_shape_by_name("Lid_Seal")
 @onready var _body: MeshInstance3D = $Rig/Skeleton3D/Body
 @onready var _shirt: MeshInstance3D = $Rig/Skeleton3D/Shirt
 @onready var _legs: MeshInstance3D = $Rig/Skeleton3D/Legs
 @onready var _pants: MeshInstance3D = $Rig/Skeleton3D/Pants
 @onready var _cape: MeshInstance3D = $Rig/Skeleton3D/Cape
+@onready var rack := BackMount.new(skeleton)
 @onready var _wardrobe := Wardrobe.new(skeleton)
 
 
@@ -91,8 +97,10 @@ func _ready() -> void:
 	_roots.roughness = 0.87
 	_eyes.shader = preload("res://player/skin/eye.gdshader")
 	_hair.shader = preload("res://player/skin/hair.gdshader")
+	_hair.set_shader_parameter("layered", true)
+	_beard.shader = _hair.shader
 	_brows.shader = _hair.shader
-	for material in [_hair, _brows]:
+	for material in [_hair, _brows, _beard]:
 		material.set_shader_parameter("fibers", preload("res://player/skin/fibers.png"))
 	_brows.set_shader_parameter("brow", true)
 	for item in weapons:
@@ -106,7 +114,7 @@ func _ready() -> void:
 			continue
 		# The head and scalp supply a stable silhouette for the fine hair
 		# cards. Keep shadows from longer hair, beards, fringe and hats.
-		if part.name in [&"Eyes", &"Lashes", &"Brows", &"Tied", &"Crop", &"Sweep"]:
+		if part.name in [&"Eyes", &"Lashes", &"Brows", &"Tied", &"Crop", &"Sweep", &"Parted"]:
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var focus := part.find_blend_shape_by_name("Focus")
 		if focus >= 0:
@@ -117,7 +125,8 @@ func _ready() -> void:
 				"Skin", "Bra", "Cloth", "Linen":
 					part.set_surface_override_material(surface, _complexion)
 				"Hair":
-					part.set_surface_override_material(surface, _hair)
+					var beard: bool = part.name in Appearance.OPTIONS.beard
+					part.set_surface_override_material(surface, _beard if beard else _hair)
 				"Brows":
 					part.set_surface_override_material(surface, _brows)
 				"Roots":
@@ -150,12 +159,22 @@ func apply(base_class: String, look: Dictionary) -> void:
 	_complexion.set_shader_parameter("female", female)
 	_complexion.set_shader_parameter("lip_tint", look.lip_tint / 100.0)
 	_eyes.set_shader_parameter("iris", Color(Appearance.PALETTES.eyes[look.eyes]))
+	_eyes.set_shader_parameter("female", female)
+	var lids := Vector2(look.eye_size, look.eye_tilt) / 100.0
+	_eyes.set_shader_parameter("lid_shape", lids - REST_LIDS)
+	_eyes.set_shader_parameter("closed", 0.0)
 	var hair := Color(Appearance.PALETTES.hair_color[look.hair_color])
 	_hair.set_shader_parameter("tint", hair)
+	_hair.set_shader_parameter("female", female)
+	_beard.set_shader_parameter("tint", hair)
 	_complexion.set_shader_parameter("hair", hair)
 	_complexion.set_shader_parameter("has_hair", look.hair != "Bald")
 	_complexion.set_shader_parameter("beard", Appearance.OPTIONS.beard.find(look.beard))
-	_brows.set_shader_parameter("tint", hair.darkened(0.19))
+	var brow := hair.darkened(0.19)
+	if female:
+		# Keep a defined arch even with silver or pale-blond hair.
+		brow = brow.lerp(Color("422b24"), 0.37 * hair.v)
+	_brows.set_shader_parameter("tint", brow)
 	_roots.albedo_color = hair.darkened(0.56)
 	var fit: float = look.fit / 100.0
 	var fat: float = look.fat / 100.0
@@ -175,6 +194,11 @@ func apply(base_class: String, look: Dictionary) -> void:
 		"breast_size": float(female) * look.breast_size / 100.0,
 		"soft": fit * fat,
 	}
+	if female:
+		weights["contour_" + look.face_shape.to_lower()] = 1.0
+		# The correction is zero at the neutral sculpt. Old slots keep their slider values.
+		weights["cheek_pad"] = (look.cheeks - 40) / 100.0
+		weights["jaw_line"] = (look.jaw - 35) / 100.0
 	for part in skeleton.get_children():
 		if not part is MeshInstance3D:
 			continue
@@ -190,15 +214,11 @@ func apply(base_class: String, look: Dictionary) -> void:
 			part.set_blend_shape_value(i, amount)
 	if cloak:
 		cloak.free()
+		cloak = null
 	# Palm centre between the knuckles and thumb, in RightHand coordinates.
 	# Match the hand morphs in tools/avatar/anatomy.py at 0.779 metres.
 	var shift: float = 0.0264 * look.fat / 100.0 - 0.016 * float(female)
 	_grip = Vector3(shift - 0.005, -0.073, -0.024)
-	if armor:
-		armor.free()
-	for part in armor_parts.values():
-		part.free()
-	armor_parts.clear()
 	_look = look
 	wear(equipment)
 
@@ -226,41 +246,48 @@ func wear(mask: int) -> void:
 	left_target = Transform3D.IDENTITY
 	spacing = 0.0
 	var chest: int = equipment & Gear.SLOT_MASKS.Shirt
-	if armor and Gear.ITEMS[armor.name] != chest:
-		armor.free()
-	if chest and not Wardrobe.LAYERS.has(chest) and not armor:
-		armor = Armor.new(Gear.ITEMS.find_key(chest), _shirt, _look)
-		skeleton.add_child(armor)
-	_shirt.material_override = armor.lining if armor else null
 	for item in Gear.ITEMS:
 		if Gear.ITEMS[item] & (Gear.WEAPONS | Gear.ITEMS.Cape):
 			skeleton.get_node(item).visible = bool(equipment & Gear.ITEMS[item])
-	_shirt.visible = bool(chest)
-	_body.visible = not _shirt.visible
-	for slot in ["Hat", "Gloves", "Pants", "Shoes"]:
-		_wear_part(slot)
 	_wardrobe.dress(equipment, _complexion)
 	_complexion.set_shader_parameter("shirt", _shirt.visible)
 	_complexion.set_shader_parameter("pants", _pants.visible)
 	_complexion.set_shader_parameter("gloves", _gloves.visible)
 	_complexion.set_shader_parameter("boots", bool(equipment & Gear.SLOT_MASKS.Shoes))
+	_fit_visor()
 	var hat := bool(equipment & Gear.SLOT_MASKS.Hat)
+	var shell := Wardrobe.hair_clearance(chest, _look)
+	var collar_height := 1.0 if _cape.visible else (0.68 if shell.x > 0.0 else 0.0)
 	var tied: bool = _look.hair in ["Ponytail", "Bun"]
+	var plait: bool = _look.hair in ["LongBraid", "TwinBraids", "CrownBraid"]
 	skeleton.get_node("Tucked").visible = _look.hair != "Bald"
 	skeleton.get_node("Tied").visible = not hat and (tied or _look.hair == "Bob")
 	skeleton.get_node("Fringe").visible = not hat and tied
+	if tied:
+		var fringe := skeleton.get_node("Fringe") as MeshInstance3D
+		fringe.set_blend_shape_value(fringe.find_blend_shape_by_name("Collar"), collar_height)
 	skeleton.get_node("Crop").visible = not hat and _look.hair in ["Crop", "Sweep"]
+	skeleton.get_node("Parted").visible = not hat and (plait or _look.hair in ["LooseWaves", "Ringlets"])
+	skeleton.get_node("Forelocks").visible = not hat and plait
 	if _look.hair != "Bald":
-		skeleton.get_node(_look.hair).visible = not hat
+		var style := skeleton.get_node(_look.hair) as MeshInstance3D
+		style.visible = not hat
+		var collar := style.find_blend_shape_by_name("Collar")
+		if collar >= 0:
+			style.set_blend_shape_value(collar, collar_height)
+	hair_motion.configure(_look, hat, _cape.visible, shell)
 	if _cape.visible and not cloak:
 		cloak = Cloak.new(skeleton, _look)
 		_cape.add_child(cloak)
 	elif not _cape.visible and cloak:
 		cloak.free()
+		cloak = null
+	var family := Wardrobe.LAYERS[chest].family if chest else 0
 	if cloak:
-		cloak.use_ranger_colors(chest == Gear.ITEMS.Shirt)
+		cloak.tailor(family, equipment)
+	rack.fit(_look, family, equipment, cloak)
 	if weapon.visible:
-		carrier.fit(_look)
+		carrier.fit(_look, cloak, chest == Gear.ITEMS.Robes)
 		fit_weapon()
 	pose_details(1.0, 0.0)
 
@@ -269,28 +296,19 @@ func wear(mask: int) -> void:
 ## still be visible as linings beneath an independently animated shell.
 func outer_mesh(slot: String) -> MeshInstance3D:
 	var bit: int = equipment & Gear.SLOT_MASKS[slot]
-	if not bit:
-		return _face if slot == "Hat" else skeleton.get_node(Gear.COVERED[slot])
-	if Wardrobe.LAYERS.has(bit):
-		return skeleton.get_node(Wardrobe.LAYERS[bit][0])
-	return armor if slot == "Shirt" else armor_parts[slot]
+	if slot == "Pants" and equipment & Gear.ITEMS.Robes:
+		bit = Gear.ITEMS.Robes
+	if bit:
+		return skeleton.get_node(Wardrobe.LAYERS[bit].node_name)
+	return _face if slot == "Hat" else skeleton.get_node(Gear.COVERED[slot])
 
 
-func _wear_part(slot: String) -> void:
-	var bit: int = equipment & Gear.SLOT_MASKS[slot]
-	var base: MeshInstance3D = skeleton.get_node(slot)
-	var part: ArmorPart = armor_parts.get(slot)
-	if part and Gear.ITEMS[part.name] != bit:
-		part.free()
-		armor_parts.erase(slot)
-	if bit and not Wardrobe.LAYERS.has(bit) and not part:
-		part = ArmorPart.new(Gear.ITEMS.find_key(bit), _shirt, _look)
-		skeleton.add_child(part)
-		armor_parts[slot] = part
-	if slot != "Hat":
-		base.visible = bool(bit)
-		base.material_override = part.lining if part else null
-		skeleton.get_node(Gear.COVERED[slot]).visible = not base.visible
+func _fit_visor() -> void:
+	# Tuck the beard behind closed visors without changing the saved face.
+	var closed := bool(equipment & (Gear.ITEMS.IronHelm | Gear.ITEMS.SteelHelm))
+	if _look.beard != "None":
+		skeleton.get_node(_look.beard).visible = not closed
+		skeleton.get_node("Mustache").visible = not closed
 
 
 func pose_details(progress: float, guard: float, curl := 0.0) -> void:
@@ -326,7 +344,11 @@ func blink(delta: float) -> void:
 		return
 	var t := -_blink_in
 	var closed := smoothstep(0.0, 0.065, t) * (1.0 - smoothstep(0.085, 0.19, t))
-	var aperture := lerpf(_look.eye_size / 100.0, 0.46, closed)
+	var aperture := lerpf(_look.eye_size / 100.0, REST_LIDS.x, closed)
+	if _look.gender == "Female":
+		_eyes.set_shader_parameter("closed", closed)
+		_face.set_blend_shape_value(_seal, closed)
+		_lids.set_blend_shape_value(_lash_seal, closed)
 	_face.set_blend_shape_value(_blink, closed)
 	_face.set_blend_shape_value(_eye_size, aperture)
 	_lids.set_blend_shape_value(_lids.find_blend_shape_by_name("Blink"), closed)
@@ -423,35 +445,11 @@ func _hold(left: bool, target: Transform3D) -> Transform3D:
 func fit_weapon(crouch := 0.0) -> void:
 	if not weapon.visible:
 		return
-	if cloak and weapon_id & Gear.HEAVY and stow > 0.0:
-		carrier.fit_over_cloak(cloak, crouch)
-	var hold := _hold(false, main_target).translated_local(Vector3.UP * grip_slide)
 	if off_weapon:
 		var second := _hold(true, left_target)
-		var back := skeleton.global_transform.orthonormalized()
-		back.origin = skeleton.to_global(Vector3(0.0, 1.18, 0.245))
-		match off_id:
-			Gear.ITEMS.Shield, Gear.ITEMS.RoundShield:
-				back.basis = back.basis.rotated(back.basis.y, PI)
-			Gear.ITEMS.Staff:
-				back = back.rotated_local(Vector3.BACK, -0.52)
-			Gear.ITEMS.SecondDagger:
-				back.origin = skeleton.to_global(Vector3(0.25, 1.03, -0.13))
-				back = back.rotated_local(Vector3.RIGHT, 2.25)
-		off_weapon.global_transform = second.interpolate_with(back, smoothstep(0.08, 0.81, stow))
-	var socket := carrier.global_transform
-	if cloak and weapon_id == Gear.ITEMS.Greataxe:
-		carrier.visible = stow >= 0.64
-		weapon.global_transform = carrier.stow_axe(hold, stow)
-		return
-	if weapon_id == Gear.ITEMS.Greatsword:
-		carrier.visible = stow >= 0.60
-		weapon.global_transform = hold.interpolate_with(socket, smoothstep(0.55, 0.60, stow))
-		return
-	carrier.visible = not (weapon_id & (Gear.HEAVY | Gear.ITEMS.Staff)) or stow > 0.5
-	# Turn the point toward the scabbard before transferring the grip to the belt.
-	weapon.global_transform = Transform3D(hold.basis.slerp(socket.basis, smoothstep(0.26, 0.60, stow)),
-			hold.origin.lerp(socket.origin, smoothstep(0.50, 0.64, stow)))
+		off_weapon.global_transform = carrier.secondary(second, off_id, stow, rack)
+	var hold := _hold(false, main_target).translated_local(Vector3.UP * grip_slide)
+	weapon.global_transform = carrier.primary(hold, stow, rack, crouch)
 
 
 func plant_feet(weight: float, stance: float, guard: float) -> float:

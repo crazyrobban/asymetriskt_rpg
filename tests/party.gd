@@ -1,6 +1,8 @@
 extends SceneTree
 ## Real loopback peers. Run with -- 3 for a smaller party.
 
+const Livery := preload("res://player/armor/livery.gd")
+const Cloth := preload("res://player/cloak.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Dodge := preload("res://player/dodge.gd")
 const Slots := preload("res://characters/slots.gd")
@@ -10,7 +12,7 @@ const CLASSES := {"Robert": "Mage", "Paul": "Rogue", "Astrid": "Warrior", "Björ
 const LOOKS := {
 	"Robert": {"hair": "Bald", "beard": "Goatee", "nose_width": 9, "scar": "NoseBridge"},
 	"Paul": {"height": 203, "fat": 87, "freckles": 76, "brow_angle": 81, "eye_spacing": 12},
-	"Astrid": {"gender": "Female", "hair": "Ponytail", "skin": 4, "breast_size": 76},
+	"Astrid": {"gender": "Female", "face_shape": "Heart", "hair": "LooseWaves", "skin": 4, "breast_size": 76},
 	"Björn": {"hair": "Bob", "eyes": 0, "jaw": 98},
 }
 
@@ -198,7 +200,7 @@ func check_leather(inventory: Node, player: Node, local_id: int, owner_id: int) 
 	var actor: Node = player if local_id == owner_id else lobby.companions[owner_id]
 	var rig: Skeleton3D = actor.model.human.skeleton
 	for name in ["LeatherVest", "LeatherKnees", "LeatherBracers", "LeatherGaiters",
-			"LeatherHelm", "LeatherMantle"]:
+			"LeatherHelm", "CloakYoke"]:
 		var part := rig.get_node(name) as MeshInstance3D
 		if not part or not part.is_visible_in_tree() or not part.get_skin_reference():
 			fail("Missing fitted piece on peer " + name)
@@ -216,10 +218,48 @@ func check_leather(inventory: Node, player: Node, local_id: int, owner_id: int) 
 		for item in outfit:
 			inventory._toggle(item)
 	await create_timer(0.35).timeout
-	if rig.get_node("LeatherVest").visible or rig.get_node("LeatherMantle").visible:
+	if rig.get_node("LeatherVest").visible or rig.get_node("CloakYoke").visible:
 		fail("Fitted leather remained visible after removal")
 		return false
 	return await sync_pose("leather removed")
+
+
+# Simultaneously dress every participant before any item has been dropped.
+# A material shared between peers would give everybody the last crest.
+func check_cloaks(inventory: Node, player: Node, ids: Array, local_id: int) -> bool:
+	var sets := ["IronPlate", "IronChain", "Robes", "SteelPlate"]
+	var style: String = sets[ids.find(local_id)]
+	var outfit: Array = inventory.Gear.SETS.get(style, [style]) + ["Cape"]
+	for item in outfit:
+		inventory._toggle(item)
+	await create_timer(0.48).timeout
+	var fabrics := {}
+	for i in ids.size():
+		var actor: Node = player if ids[i] == local_id else lobby.companions[ids[i]]
+		var human = actor.model.human
+		var drape := human.cloak as Cloth
+		var chest: MeshInstance3D = human.outer_mesh("Shirt")
+		if chest.name != sets[i] or not drape or not drape.is_visible_in_tree() \
+				or not human.skeleton.get_node("CloakYoke").visible:
+			fail("Missing cloak or fitted chest on " + str(ids[i]))
+			return false
+		var dye := drape.material_override as ShaderMaterial
+		if fabrics.has(dye) or dye.get_shader_parameter("family") != Livery.OUTFITS[sets[i]] \
+				or not drape.points[Cloth.HEM].is_finite():
+			fail("Shared cloth state or incorrect crest on " + str(ids[i]))
+			return false
+		fabrics[dye] = true
+	if not await sync_pose("cloaks"):
+		return false
+	for item in outfit:
+		inventory._toggle(item)
+	await create_timer(0.36).timeout
+	for id in ids:
+		var actor: Node = player if id == local_id else lobby.companions[id]
+		if is_instance_valid(actor.model.human.cloak) or actor.model.human.equipment:
+			fail("Stale cloth on " + str(id))
+			return false
+	return await sync_pose("cloaks removed")
 
 
 func check_world() -> void:
@@ -253,6 +293,16 @@ func check_world() -> void:
 		if size < 0 or not is_equal_approx(body.get_blend_shape_value(size), weight):
 			fail("Incorrect body shape for %s" % character.name)
 			return
+		if expected.gender == "Female":
+			var face := actor.model.human.skeleton.get_node("Face") as MeshInstance3D
+			for shape in ["Heart", "Round", "Angular"]:
+				var contour := face.find_blend_shape_by_name("Contour_" + shape)
+				if contour < 0 or face.get_blend_shape_value(contour) != float(shape == expected.face_shape):
+					fail("Incorrect face for %s" % character.name)
+					return
+			if not actor.model.human.skeleton.get_node(expected.hair).visible:
+				fail("Incorrect hair for %s" % character.name)
+				return
 		if not actor.position.is_equal_approx(lobby.SPAWNS[i]) \
 				or not lobby.get_node("%Slots").get_child(i).text.contains(character.name):
 			fail("Spawn or roster mismatch")
@@ -275,6 +325,8 @@ func check_world() -> void:
 			wearer = id
 			break
 	if not await check_leather(inventory, player, local_id, wearer):
+		return
+	if not await check_cloaks(inventory, player, ids, local_id):
 		return
 	inventory.board.get_node(own).activated.emit()
 	await create_timer(0.45).timeout
@@ -320,9 +372,9 @@ func check_world() -> void:
 			if not part or not part.visible or not part.get_skin_reference():
 				fail("Missing replicated " + piece)
 				return
-		if human.equipment != mask or not is_instance_valid(human.armor) \
-				or human.armor.name != armor[i] or not human.armor.is_visible_in_tree() \
-				or human.armor.get_skin_reference() == null:
+		var chest: MeshInstance3D = human.outer_mesh("Shirt")
+		if human.equipment != mask or chest.name != armor[i] or not chest.is_visible_in_tree() \
+				or chest.get_skin_reference() == null:
 			fail("Wrong armor on peer %s" % ids[i])
 			return
 		var style: String = actor.model.appearance.hair
@@ -335,10 +387,14 @@ func check_world() -> void:
 		inventory._toggle(piece)
 	await create_timer(0.45).timeout
 	for companion in lobby.companions.values():
-		if companion.model.human.equipment != 0 or is_instance_valid(companion.model.human.armor) \
-				or not companion.model.human.armor_parts.is_empty():
+		var human = companion.model.human
+		if human.equipment != 0 or human.outer_mesh("Shirt").name != &"Body":
 			fail("Unequipped armor remained on a companion")
 			return
+		for layer in human.Wardrobe.LAYERS.values():
+			if human.skeleton.get_node(layer.node_name).visible:
+				fail("Still wearing " + layer.node_name)
+				return
 		var style: String = companion.model.appearance.hair
 		if style != "Bald" and not companion.model.human.skeleton.get_node(style).visible:
 			fail("Missing %s after helmet removal" % style)

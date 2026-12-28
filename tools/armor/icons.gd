@@ -5,16 +5,22 @@ extends SceneTree
 const Gear := preload("res://inventory/gear.gd")
 const Portrait := preload("res://characters/portrait.tscn")
 const Wardrobe := preload("res://player/armor/wardrobe.gd")
-const OUTPUT := "res://assets/inventory/ranger"
-# Item, framing height, vertical span, yaw, elevation.
-const VIEWS := [
-	["Shirt", 1.237, 0.94, -0.24, 0.12],
-	["Gloves", 0.91, 0.54, 0.8, 0.16],
-	["Pants", 0.59, 1.08, -0.28, 0.09],
-	["Shoes", 0.22, 0.63, 0.72, 0.28],
-	["LeatherHelm", 1.70, 0.36, -0.67, 0.21],
-	["Hat", 1.64, 0.59, -0.47, 0.10],
-]
+const OUTPUT := "res://assets/inventory"
+const MANNEQUIN := {"height": 180, "fit": 62, "fat": 20}
+# Slot, framing height, vertical span, yaw, elevation.
+const VIEWS := {
+	"Shirt": [1.237, 0.94, -0.24, 0.12],
+	"Gloves": [0.91, 0.54, 0.80, 0.16],
+	"Pants": [0.59, 1.08, -0.28, 0.09],
+	"Shoes": [0.22, 0.63, 0.72, 0.28],
+	"Hat": [1.70, 0.62, -0.61, 0.19],
+}
+const SPECIAL := {
+	"LeatherHelm": [1.70, 0.36, -0.67, 0.21],
+	"Hat": [1.64, 0.59, -0.47, 0.10],
+	"Robes": [0.87, 1.58, -0.32, 0.13],
+	"OrientalHelm": [1.71, 0.76, -0.43, 0.16],
+}
 
 
 func _initialize() -> void:
@@ -26,7 +32,23 @@ func render() -> void:
 		push_error("Run the icon renderer with a display driver")
 		quit(1)
 		return
-	DirAccess.make_dir_recursive_absolute(OUTPUT)
+	for folder in ["ranger", "armor", "cloaks"]:
+		DirAccess.make_dir_recursive_absolute(OUTPUT.path_join(folder))
+	var styles := OS.get_cmdline_user_args()
+	var items: Array[String] = []
+	var cloaks: Array[String] = []
+	for style: String in Gear.SETS.keys() + ["Robes"]:
+		if styles.is_empty() or styles.has("Cape") or styles.has(style):
+			cloaks.append(style)
+		if not styles.is_empty() and not styles.has(style):
+			continue
+		items.append_array(Gear.SETS.get(style, [style]))
+		if style == "Shirt":
+			items.append("Hat")
+	if items.is_empty() and cloaks.is_empty():
+		push_error("Pass a Gear.SETS key, Robes or Cape")
+		quit(1)
+		return
 	var studio := Portrait.instantiate()
 	root.add_child(studio)
 	var stage: SubViewport = studio.get_node("View/Stage")
@@ -36,18 +58,19 @@ func render() -> void:
 	stage.get_node("Edge").light_energy = 1.9
 	stage.size = Vector2i(1024, 1024)
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var camera: Camera3D = studio.camera
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	for view in VIEWS:
-		var actor = studio.display("Rook", "Rogue", {"height": 180, "fit": 62, "fat": 20})
-		var item: String = view[0]
+	studio.camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	for item: String in items:
+		var actor = studio.display("Rook", "Rogue", MANNEQUIN)
+		var slot := Gear.slot(item)
+		var view: Array = SPECIAL.get(item, VIEWS[slot])
 		var bit: int = Gear.ITEMS[item]
 		var skeleton: Skeleton3D = actor.human.skeleton
 		actor.human.wear(bit)
 		skeleton.reset_bone_poses()
 		for part in skeleton.get_children():
-			part.visible = part.name == item or part.name == Wardrobe.LAYERS[bit][0]
-		if item == "Gloves":
+			var lining: bool = (part.name == slot and slot != "Hat") or (item == "Robes" and part.name == "Pants")
+			part.visible = lining or part.name == Wardrobe.LAYERS[bit].node_name
+		if slot == "Gloves":
 			# Move the two bracers into the same square, clear of the body.
 			for s: int in [-1, 1]:
 				var arm := skeleton.find_bone("RightArm" if s > 0 else "LeftArm")
@@ -55,27 +78,76 @@ func render() -> void:
 				var offset := Vector3(-s * .157, s * .017, s * .016)
 				var delta := skeleton.get_bone_global_rest(parent).basis.inverse() * offset
 				skeleton.set_bone_pose_position(arm, skeleton.get_bone_pose_position(arm) + delta)
-		var aim := Vector3(0, view[1], -0.02 if item != "Shoes" else -0.051)
-		camera.size = view[2]
-		camera.position = aim + Vector3(sin(view[3]), view[4], -cos(view[3])) * 2.5
-		camera.look_at(aim)
-		for frame in 2:
-			await process_frame
-			RenderingServer.force_draw(false, 1.0 / 60.0)
-		var render_icon := stage.get_texture().get_image()
-		var rect := render_icon.get_used_rect().grow(12)
-		if not Rect2i(Vector2i.ZERO, stage.size).encloses(rect) or rect.get_area() < 10000:
-			push_error("Invalid icon framing for " + item + " " + str(rect))
+		var depth := -0.051 if slot == "Shoes" else -0.02
+		var folder := "ranger" if item == "Hat" or item in Gear.SETS.Shirt else "armor"
+		var path := OUTPUT.path_join(folder).path_join(item.to_snake_case() + ".png")
+		if not await _capture(stage, studio.camera, view, depth, path):
 			quit(1)
 			return
-		var icon := render_icon.get_region(rect)
-		var scale := 256.0 / rect.size[rect.size.max_axis_index()]
-		icon.fix_alpha_edges()
-		icon.resize(roundi(rect.size.x * scale), roundi(rect.size.y * scale), Image.INTERPOLATE_LANCZOS)
-		var path := OUTPUT.path_join(item.to_snake_case() + ".png")
-		if icon.save_png(path) != OK:
+	for chest in cloaks:
+		# Let the cloth fall against this cuirass before hiding the rest
+		# of the figure. The Back tile shows the same crest as the preview.
+		var actor = studio.display("Rook", "Rogue", MANNEQUIN)
+		actor.rotation.y = PI + 0.22
+		actor.human.wear(Gear.ITEMS.Cape | Gear.ITEMS[chest])
+		var skeleton: Skeleton3D = actor.human.skeleton
+		skeleton.reset_bone_poses()
+		actor.human.cloak.reset()
+		for frame in 60:
+			actor.human.cloak.advance(1.0 / 60.0, 0.0, 0.04)
+		for part in skeleton.get_children():
+			part.visible = part.name == "Cape" or part.name == "CloakYoke"
+		var view := [1.01, 1.32, 0.0, 0.11]
+		var path := OUTPUT.path_join("cloaks").path_join(chest.to_snake_case() + ".png")
+		if not await _capture(stage, studio.camera, view, -0.16, path):
 			quit(1)
 			return
-		print("Rendered ", path)
 	studio.free()
 	quit()
+
+
+func _capture(stage: SubViewport, camera: Camera3D, view: Array, depth: float, path: String) -> bool:
+	var aim := Vector3(0, view[0], depth)
+	camera.size = view[1]
+	camera.position = aim + Vector3(sin(view[2]), view[3], -cos(view[2])) * 2.5
+	camera.look_at(aim)
+	for frame in 2:
+		await process_frame
+		RenderingServer.force_draw(false, 1.0 / 60.0)
+	var render_icon := stage.get_texture().get_image()
+	var rect := render_icon.get_used_rect().grow(12)
+	if not Rect2i(Vector2i.ZERO, stage.size).encloses(rect) or rect.get_area() < 10000:
+		push_error("Invalid icon framing for " + path + " " + str(rect))
+		return false
+	var icon := render_icon.get_region(rect)
+	var scale := 256.0 / rect.size[rect.size.max_axis_index()]
+	icon.fix_alpha_edges()
+	icon.resize(roundi(rect.size.x * scale), roundi(rect.size.y * scale), Image.INTERPOLATE_LANCZOS)
+	if _unchanged(icon, path):
+		print("Up to date ", path)
+		return true
+	if icon.save_png(path) != OK:
+		return false
+	print("Rendered ", path)
+	return true
+
+
+# Rasterization can round a few channels differently on successive
+# renders. Avoid rewriting PNGs and invalidating the import cache for that.
+func _unchanged(icon: Image, path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var previous := Image.new()
+	if previous.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+		return false
+	if previous.get_size() != icon.get_size() or previous.get_format() != icon.get_format():
+		return false
+	var a := previous.get_data()
+	var b := icon.get_data()
+	var difference := 0
+	for i in a.size():
+		var step := absi(a[i] - b[i])
+		difference += step
+		if step > 1 or difference > 32:
+			return false
+	return true

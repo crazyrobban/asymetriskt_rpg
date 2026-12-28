@@ -24,13 +24,15 @@ func check(ok: bool, label: String) -> void:
 
 
 func run() -> void:
-	for role in ["Warrior", "Rogue", "Mage"]:
-		var look := {"height": 190, "fit": 88, "fat": 15}
-		if role == "Rogue":
-			look = {"gender": "Female", "height": 160, "fit": 100}
-		elif role == "Mage":
-			look = {"height": 205, "fat": 100}
-		var model := Model.new(role, look)
+	for build in [
+		["Warrior", {"height": 190, "fit": 88, "fat": 15}],
+		["Mage", {"height": 205, "fat": 100}],
+		["Rogue", {"gender": "Female", "height": 160, "fit": 100, "hair": "TwinBraids"}],
+		["Warrior", {"gender": "Female", "height": 205, "fat": 100, "hair": "LongBraid"}],
+		["Mage", {"gender": "Female", "hair": "LooseWaves"}],
+	]:
+		var role: String = build[0]
+		var model := Model.new(role, build[1])
 		var controller := Node3D.new()
 		root.add_child(controller)
 		controller.add_child(model)
@@ -38,6 +40,10 @@ func run() -> void:
 			model.human.wear(OUTFIT)
 		check_crouch(model)
 		var walk := cycle(model, 3.4, false)
+		if model.appearance.gender == "Female":
+			cycle(model, 1.8, false)
+			var slow := cycle(model, 1.35, false)
+			check(slow.y < walk.y and slow.z < walk.z, "Short steps should reduce rise and cadence")
 		var quiet := cycle(model, 1.65, true)
 		var run_height := cycle(model, 6.5, false)
 		check(quiet.x < walk.x - 0.1 and quiet.y < walk.y, role + " sneak should stay lower and bob less")
@@ -88,7 +94,7 @@ func cycle(model: Model, speed: float, sneak: bool, normal := Vector3.UP) -> Vec
 	var rig := model.human.skeleton
 	var controller := model.get_parent() as Node3D
 	controller.position = Vector3.ZERO
-	var label := "%s %s m/s %s " % [model.base_class, speed, normal]
+	var label := "%s %s %s m/s %s " % [model.appearance.gender, model.base_class, speed, normal]
 	var last := [Vector3.ZERO, Vector3.ZERO]
 	var held := [false, false]
 	var previous := -1
@@ -98,6 +104,9 @@ func cycle(model: Model, speed: float, sneak: bool, normal := Vector3.UP) -> Vec
 	var low := INF
 	var high := -INF
 	var flex := 0.0
+	var hip_roll := 0.0
+	var head_roll := 0.0
+	var check_walk: bool = model.appearance.gender == "Female" and not sneak and speed <= 3.4 and normal == Vector3.UP
 	var velocity := Vector3.FORWARD * speed
 	var travel := velocity
 	travel.y = -velocity.dot(normal) / normal.y
@@ -108,6 +117,9 @@ func cycle(model: Model, speed: float, sneak: bool, normal := Vector3.UP) -> Vec
 			continue
 		high = maxf(high, model.position.y)
 		low = minf(low, model.position.y)
+		if check_walk:
+			hip_roll = maxf(hip_roll, absf(bone(rig, "Hips").basis.orthonormalized().x.y))
+			head_roll = maxf(head_roll, absf(bone(rig, "Head").basis.orthonormalized().x.y))
 		var bottom := INF
 		for i in 2:
 			var foot := bone(rig, SIDES[i] + "Foot")
@@ -130,6 +142,9 @@ func cycle(model: Model, speed: float, sneak: bool, normal := Vector3.UP) -> Vec
 				check(previous != i, label + "consecutive strikes on the same foot")
 				previous = i
 				contacts += 1
+				if check_walk:
+					var width := (foot.origin.x - controller.position.x) * (-1 if i == 0 else 1) / model.rig.scale.x
+					check(width > 0.05 and width < 0.08, label + "footfall crossed or spread too wide")
 				if speed == 3.4:
 					var lead := bone(rig, SIDES[1 - i] + "Hand")
 					var rear := bone(rig, SIDES[i] + "Hand")
@@ -141,6 +156,8 @@ func cycle(model: Model, speed: float, sneak: bool, normal := Vector3.UP) -> Vec
 		if bottom > 0.002:
 			flight += 1
 	check(contacts >= 5 and plants > 4, label + "too few ground contacts")
+	if check_walk:
+		check(hip_roll > 0.05 and head_roll < 0.02, label + "weight should transfer under a steady head")
 	check(flex > 0.12, label + "toes never bent at push-off")
 	check(flight > 20 if speed > 5.0 else flight == 0, label + "only a sprint should have a flight phase")
 	return Vector3(high, high - low, contacts)

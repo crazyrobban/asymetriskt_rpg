@@ -14,21 +14,27 @@ blender --background --factory-startup -noaudio --python-exit-code 1 --python to
 godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script tests/appearance.gd
 godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd
+godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd
 godot --headless --path . --fixed-fps 60 --script tests/inventory.gd
 godot --headless --path . --fixed-fps 60 --script tests/cloak.gd
 ```
 
-To compare your changes with the [models in motion](../../docs/screenshots/character-motion.mp4), run the following command with a graphics driver. It saves 1290 × 1290 portraits of Veteran, Ranger and Courtier and a 1050 × 1440 [full-body Veteran](../../docs/screenshots/veteran-body.png) to the ignored `build/portraits/` folder. The script uses the same scene, lighting and materials as the editor. On Linux, add `--display-driver x11` before `--script` if Wayland suspends the window.
+Run both commands with a graphics driver. On Linux, add `--display-driver x11` before `--script` if Wayland suspends the window.
 
 ```sh
 godot --path . --disable-render-loop --fixed-fps 60 --audio-driver Dummy --script tools/avatar/preview.gd
+godot --path . --disable-render-loop --fixed-fps 60 --audio-driver Dummy --script tests/eyelids.gd
 ```
+
+The preview uses the editor scene and lighting. It writes all eight portraits, full-body views of [Veteran](../../docs/screenshots/veteran-body.png) and [Scout](../../docs/screenshots/female-turnaround.png), and a [four-shape comparison](../../docs/screenshots/face-shapes.png) to `build/portraits/`. The eyelid test checks 990 closed-eye views across all three classes, including extreme slider settings and attack poses. It also checks that both eyes reopen.
 
 ## Shape and appearance
 
 - `anatomy.py` fits the source forms to the existing combat rig in metres, with +Y forward and Z up in Blender. `body.py` sculpts the head, body and corrective shapes. `panels.py` smooths the covered chest. `surface.py` subdivides the mesh and keeps high resolution at the cuffs while reducing finger and toe geometry.
 - `muscle.py` sculpts the torso and limbs. `body.py` finishes all eight combinations of gender, fitness and body fat before cutting clothing. `human.gd` interpolates between complete shapes so the surface normals follow the build. Keep the weights in `apply()` in sync with `finish_physiques()`.
-- Define limits, palettes and stable style names in [appearance.gd](../../characters/appearance.gd). Append palette entries to preserve old saves. Add the control to [customizer.gd](../../characters/customizer.gd). A slider value of 100 applies the full shape. The three face presets store ordinary slider values. Use **Warrior → Face presets → Veteran**, set **Body fat** to **15%**, then open **Details** for the [portrait](../../docs/screenshots/character-portrait.png).
+- `female_form.py` sculpts the neutral face after subdivision and shapes the four female builds before cutting clothing. Its [face shapes](../../docs/screenshots/face-shapes.png) combine with the individual sliders. Oval uses no extra weight. Heart, Round and Angular activate one `Contour_*` morph each.
+- Keep `Cheek_Pad` and `Jaw_Line` at zero for the neutral female face (cheeks 40, jaw 35). During a blink, drive `Lid_Seal` on both the face and lashes with the same weight as `Blink`. The eye mesh uses the red vertex channel to tell the shader which side faces the temple.
+- Define limits, palettes and stable style names in [appearance.gd](../../characters/appearance.gd). Append palette entries to preserve old saves. Add the control to [customizer.gd](../../characters/customizer.gd). A slider value of 100 applies the full shape. Presets save individual settings. Use **Warrior → Face presets → Veteran**, set **Body fat** to **15%**, then open **Details** for the [portrait](../../docs/screenshots/character-portrait.png).
 - The female form uses the `Breast_Size` shape on the covered torso, shirt and cape. Old saves default to 40%. A male draft has no control and always applies zero weight. Changing gender during editing keeps the selected size available if you switch back.
 - `face.py`, `features.py`, `groom.py` and `hair.py` build the eyes and hair. Project roots onto the face and interpolate the local morphs so brows and lashes follow eyelid motion. Keep `Focus`, `Blink` and both hands’ `Relax` and `Clench` controls independent of saved sliders.
 
@@ -42,13 +48,19 @@ The first UV channel follows the source atlas. The second stores rest X + 0.5 an
 
 The body and shirt share the arm shapes in `muscle.py`. After solving hand positions, `human.gd` measures each elbow bend and shoulder lift to drive `Flex` and `Reach`. Test with a straight punch and a raised guard.
 
-The hat swaps tall styles for tucked hair. The cape has a shoulder yoke, a clasp and a simulated panel. Its lift shapes follow the upper arms after the grip solver runs. Tune the pins and clearance in [cloak.gd](../../player/cloak.gd). Keep its 7 × 9 grid in sync with [cloak.gdshader](../../player/cloak.gdshader).
+The cape has a shoulder yoke, a clasp and a simulated panel. Its lift shapes follow the upper arms after the grip solver runs. Tune the pins and clearance in [cloak.gd](../../player/cloak.gd). Keep its 7 × 9 grid in sync with [cloak.gdshader](../../player/cloak.gdshader).
+
+## Hair motion
+
+`braids.py` weaves the plaits and `waves.py` builds the [loose styles](../../docs/screenshots/hairstyles.jpg). Pin roots to Head and bind moving ends in `hair_rig.py`. Match the active chain lengths in [hair_motion.gd](../../player/hair_motion.gd). Hats and helmets switch to tucked hair and reset the springs.
+
+The chains follow head acceleration locally on each peer. They use the torso, armor and cape as clearance guides. Check [hair in motion](../../docs/screenshots/female-walk.mp4) from behind with and without a cape. Try **Preview walk** in the customizer and rotate the character while the hair settles.
 
 ## Pose checks
 
-Rotate the preview at both ends of each slider. Check the nose and lips in profile, the brow line under each hairstyle and garment seams during crouches and overhead attacks. Run the party checks in the [root README](../../README.md) to verify saved appearances on other peers.
+Rotate the preview at both ends of each slider. Check the nose and lips in profile, the brow line under each hairstyle and garment seams during crouches and overhead attacks. The locomotion test exercises five characters across the three class builds, including female walks at 1.35, 1.8 and 3.4 m/s. Run the party checks in the [root README](../../README.md) to verify saved appearances on other peers.
 
-[Walking and sneaking](../../docs/screenshots/player-movement.mp4) use `player/locomotion.gd`. One stride covers two steps. The left foot lands at phase 0 and the right at 0.5. Pass world velocity and the floor normal to `animate_motion()` for both local and remote players. The ankle rolls onto the toe bones before lift-off. `shape_knees()` drives a separate corrective shape per leg after the final stance. Check both bare feet and boots when moving a joint.
+[Walking and sneaking](../../docs/screenshots/player-movement.mp4) use `player/locomotion.gd`. One stride covers two steps. The left foot lands at phase 0 and the right at 0.5. Pass world velocity and the floor normal to `animate_motion()` for both local and remote players. The female walk narrows the footfalls and transfers weight across the pelvis. It blends out during turns, shuffles and sprints. The ankle rolls onto the toe bones before lift-off. `shape_knees()` drives a separate corrective shape per leg after the final stance. Check both bare feet and boots when moving a joint.
 
 Tune stance width and hip height in `player/footwork.gd`, upper-body motion in `player/one_handed_blade.gd`, hand targets in `player/weapon_mounts.gd` and attack paths in `player/weapon_arc.gd`. Check two-handed grips against the [animation comparison](../../docs/screenshots/weapon-motion.mp4). Run `tests/arsenal.gd` and `tests/weapon_contact.gd` with the headless command above.
 

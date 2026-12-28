@@ -1,9 +1,14 @@
 extends SceneTree
 ## Exercise creation through the UI, then open the saves in a fresh Godot process.
 
+const Appearance := preload("res://characters/appearance.gd")
 const Slots := preload("res://characters/slots.gd")
 const NAMES := ["Sigrid", "Åke", "Elin", "Ragnar"]
 const CLASSES := ["Warrior", "Rogue", "Mage", "Warrior"]
+const FACES := {
+	0: {"face_shape": "Angular", "jaw": 18, "cheeks": 72, "eye_tilt": 63},
+	2: {"face_shape": "Heart", "jaw": 82, "cheeks": 22, "eye_tilt": 14},
+}
 
 var saves: DirAccess
 var failed := false
@@ -11,7 +16,6 @@ var failed := false
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(15.0).timeout.connect(func(): quit(1))
 
 
 func check(condition: bool, message: String) -> void:
@@ -35,7 +39,15 @@ func run() -> void:
 		var child := OS.create_process(OS.get_executable_path(), [
 			"--headless", "--path", ProjectSettings.globalize_path("res://"),
 			"--script", "tests/characters.gd", "--", Slots.directory])
+		# With --fixed-fps, 15 simulated seconds can elapse before the child
+		# starts. Use real time so the parent keeps the temporary saves alive.
+		var deadline := Time.get_ticks_msec() + 15000
 		while child > 0 and OS.is_process_running(child):
+			if Time.get_ticks_msec() >= deadline:
+				OS.kill(child)
+				push_error("Character restart check timed out")
+				quit(1)
+				return
 			await process_frame
 		check(child > 0 and OS.get_process_exit_code(child) == 0, "Restart check failed")
 		test_damaged_save()
@@ -43,7 +55,7 @@ func run() -> void:
 		test_restart(picker)
 	if not failed:
 		print("PASS: character creation, validation and save protection" if saves else
-			"PASS: four permanent slots loaded and selected after restart")
+			"PASS: four permanent slots and customized faces loaded and selected after restart")
 	quit(1 if failed else 0)
 
 
@@ -67,7 +79,17 @@ func test_creation(picker: Node) -> void:
 		choice.button_pressed = true
 		choice.pressed.emit()
 		picker.get_node("Continue").pressed.emit()
-		picker.get_node("Preview/Fields/height/Slider").value = 165 + i
+		var preview := picker.get_node("Preview")
+		preview.get_node("Fields/height/Slider").value = 165 + i
+		if i in FACES:
+			preview.get_node("Fields/gender/Female").pressed.emit()
+			preview.get_node("Tabs/Face").pressed.emit()
+			var shape := Appearance.OPTIONS.face_shape.find(FACES[i].face_shape)
+			preview.get_node("Fields/face_shape/Style").item_selected.emit(shape)
+			preview.get_node("Fields/jaw/Slider").value = FACES[i].jaw
+			preview.get_node("Fields/cheeks/Slider").value = FACES[i].cheeks
+			preview.get_node("Tabs/Eyes").pressed.emit()
+			preview.get_node("Fields/eye_tilt/Slider").value = FACES[i].eye_tilt
 		check(Slots.read(i).is_empty(), "Review saved the slot too early")
 		picker.get_node("Back").pressed.emit()
 		check(field.text == NAMES[i] and Slots.read(i).is_empty(), "Edit lost the draft")
@@ -85,7 +107,12 @@ func test_restart(picker: Node) -> void:
 		check(not picker.visible, "Occupied slot opened for editing")
 		check(Slots.active.is_read_only() and Slots.active.get("name") == NAMES[i] \
 				and Slots.active.get("base_class") == CLASSES[i], "Character data did not persist")
-		check(Slots.active.appearance.height == 165 + i, "Appearance did not persist across restart")
+		var look: Dictionary = Slots.active.get("appearance", {})
+		check(look.get("height") == 165 + i, "Appearance did not persist across restart")
+		if i in FACES:
+			check(look.get("gender") == "Female", "Lost female appearance after restart")
+			for key in FACES[i]:
+				check(look.get(key) == FACES[i][key], "%s lost %s after restart" % [NAMES[i], key])
 		check(Slots.create(i, "Overwrite", "Mage") != OK, "Restart allowed overwrite")
 
 

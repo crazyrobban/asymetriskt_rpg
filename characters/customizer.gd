@@ -2,9 +2,11 @@ extends ColorRect
 
 const Appearance := preload("res://characters/appearance.gd")
 const Model := preload("res://player/class_model.gd")
+const PREVIEW_SPEED := 1.8  # Upright walking pace in metres per second.
+const STARTING_HAIR := {"Warrior": "LongBraid", "Rogue": "TwinBraids", "Mage": "LooseWaves"}
 const PAGES := {
 	"Body": ["gender", "height", "fat", "fit", "breast_size", "skin"],
-	"Face": ["jaw", "chin", "cheeks", "nose", "nose_width", "ears"],
+	"Face": ["face_shape", "jaw", "chin", "cheeks", "nose", "nose_width", "ears"],
 	"Eyes": ["eyes", "eye_size", "eye_spacing", "eye_tilt", "brow_height", "brow_angle"],
 	"Details": ["mouth", "lips", "lip_tint", "freckles", "flush", "scar"],
 	"Hair": ["hair", "hair_color", "beard"],
@@ -16,6 +18,7 @@ const LABELS := {
 	"eye_spacing": "Eye spacing", "brow_height": "Brow height", "brow_angle": "Brow angle",
 	"mouth": "Mouth width", "lips": "Lip fullness", "flush": "Cheek warmth",
 	"eyes": "Eye color", "skin": "Skin tone", "beard": "Facial hair", "hair": "Hairstyle",
+	"face_shape": "Face shape", "hair_color": "Hair color",
 }
 
 # A preset changes the same individual settings as the face tabs. Characters
@@ -39,6 +42,29 @@ const FACES := {
 		"mouth": 67, "lips": 79, "lip_tint": 37, "flush": 32,
 		"hair": "Bun", "hair_color": 0, "beard": "None",
 	},
+	"Scout": {
+		"face_shape": "Oval", "eyes": 3, "hair": "Ponytail", "hair_color": 1, "beard": "None",
+	},
+	"Warden": {
+		"face_shape": "Angular", "jaw": 51, "chin": 47, "cheeks": 71, "nose": 58, "nose_width": 42,
+		"eyes": 5, "eye_tilt": 60, "brow_height": 28, "brow_angle": 69, "mouth": 51, "lips": 46,
+		"scar": "LeftCheek", "freckles": 26, "hair": "LongBraid", "hair_color": 4, "beard": "None",
+	},
+	"Herbalist": {
+		"face_shape": "Round", "jaw": 32, "chin": 41, "cheeks": 58, "nose": 28, "nose_width": 65,
+		"eyes": 1, "eye_size": 58, "eye_spacing": 54, "brow_height": 54, "mouth": 59, "lips": 66,
+		"freckles": 66, "flush": 57, "hair": "Ringlets", "hair_color": 1, "beard": "None",
+	},
+	"Seer": {
+		"face_shape": "Heart", "jaw": 35, "chin": 51, "cheeks": 60, "nose": 43, "nose_width": 30,
+		"eyes": 4, "eye_size": 63, "eye_tilt": 68, "brow_height": 49, "brow_angle": 55,
+		"lips": 55, "lip_tint": 63, "hair": "LooseWaves", "hair_color": 6, "beard": "None",
+	},
+	"Skald": {
+		"face_shape": "Oval", "jaw": 41, "chin": 46, "cheeks": 49, "nose": 40, "nose_width": 36,
+		"eyes": 2, "eye_size": 50, "eye_tilt": 46, "brow_height": 47, "brow_angle": 44,
+		"lips": 49, "freckles": 56, "hair": "CrownBraid", "hair_color": 2, "beard": "None",
+	},
 }
 
 var _original: Dictionary
@@ -46,6 +72,7 @@ var options: Dictionary
 var model: Model
 var _page := "Body"
 var _time := 0.0
+var _starting_style := false
 
 
 func _ready() -> void:
@@ -66,6 +93,7 @@ func open(nickname: String, role: String, draft: Dictionary) -> void:
 	model = $Portrait.display(nickname, role, draft)
 	options = model.appearance
 	_original = options.duplicate()
+	_starting_style = draft.is_empty()
 	_show_page("Body")
 	show()
 
@@ -73,13 +101,19 @@ func open(nickname: String, role: String, draft: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree() or not model:
 		return
+	var walking: bool = $Portrait.walk.button_pressed
+	if walking or model.gait > 0.0:
+		model.animate_motion(PREVIEW_SPEED if walking else 0.0, delta, false, false)
+		return
 	_time = fmod(_time + delta, 4.0)
 	var phase := _time * TAU / 4.0
 	model.human.apply_pose(0.004 * sin(phase))
 	model.human.blink(delta)
+	model.human.hair_motion.advance(delta, 0.0)
 
 
 func _use_face(index: int) -> void:
+	_starting_style = false
 	var face: Dictionary = FACES.values()[index] if index < FACES.size() else _original
 	var draft := face.duplicate()
 	for key in PAGES.Body:
@@ -90,6 +124,7 @@ func _use_face(index: int) -> void:
 
 
 func _reset() -> void:
+	_starting_style = true
 	options = Appearance.normalize(model.base_class)
 	model.rotation.y = 0
 	_show_page(_page)
@@ -98,18 +133,20 @@ func _reset() -> void:
 func _show_page(title: String) -> void:
 	_page = title
 	$Tabs.get_node(title).button_pressed = true
-	$Fields.add_theme_constant_override("separation", 11 if PAGES[title].size() == 6 else 19)
+	var contour: bool = title == "Face" and options.gender == "Female"
+	var gap := 11 if PAGES[title].size() >= 6 else 19
+	$Fields.add_theme_constant_override("separation", 7 if contour else gap)
 	for child in $Fields.get_children():
 		$Fields.remove_child(child)
 		child.queue_free()
 	for key in PAGES[title]:
-		if key == "breast_size" and options.gender != "Female":
+		if key in ["breast_size", "face_shape"] and options.gender != "Female":
 			continue
 		if key == "beard" and options.gender == "Female":
 			continue
 		var row := HBoxContainer.new()
 		row.name = key
-		row.custom_minimum_size.y = 42
+		row.custom_minimum_size.y = 38 if contour else 42
 		row.add_theme_constant_override("separation", 10)
 		$Fields.add_child(row)
 		_label(row, LABELS.get(key, key.capitalize()), 144)
@@ -195,17 +232,27 @@ func _styles(row: Control, key: String) -> void:
 	var field := OptionButton.new()
 	field.name = "Style"
 	field.size_flags_horizontal = SIZE_EXPAND_FILL
+	row.add_child(field)
+	field.add_theme_constant_override("arrow_margin", 12)
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var box := field.get_theme_stylebox(state).duplicate() as StyleBox
+		box.content_margin_left = 12.0
+		field.add_theme_stylebox_override(state, box)
 	var choices: Array = Appearance.OPTIONS[key]
 	for choice in choices:
 		field.add_item(choice.capitalize())
 	field.select(choices.find(options[key]))
 	field.item_selected.connect(func(i): _change(key, choices[i]))
-	row.add_child(field)
 
 
 func _change(key: String, value: Variant) -> void:
 	options[key] = value
+	if key == "hair":
+		_starting_style = false
 	if key == "gender":
+		# A fresh draft may suggest a style. Respect explicit choices and saved slots.
+		if _starting_style:
+			options.hair = STARTING_HAIR[model.base_class] if value == "Female" else Appearance.BUILDS[model.base_class].hair
 		if value == "Female":
 			options.beard = "None"
 		_show_page(_page)
@@ -216,4 +263,6 @@ func _change(key: String, value: Variant) -> void:
 func _refresh() -> void:
 	model.appearance = options
 	model.human.apply(model.base_class, options)
-	$Portrait.frame(_page != "Body", options.height)
+	if model.gait == 0.0:
+		model.animate_motion(0.0, 0.0, false, false)
+	$Portrait.frame(_page != "Body", options.height, _page == "Hair")
