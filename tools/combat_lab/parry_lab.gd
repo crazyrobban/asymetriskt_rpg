@@ -33,6 +33,8 @@ var _pitch := 0.18
 var _range := 6.65
 var _credit := 0.0
 var _stop := 0
+var _shaft_point: Vector3
+var _blade_point: Vector3
 var _caught_grip: Transform3D
 var _caught_spacing: float
 var _caught_slide: float
@@ -46,7 +48,7 @@ var _lead: float
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Great axe | Parry from the left"
+	get_window().title = "Combat Lab | Great axe | Left counter-sweep"
 	defender.overhead = guard
 	add_child(defender)
 	defender.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -124,6 +126,7 @@ func in_window(frame: int) -> bool:
 func parry() -> void:
 	if input_tick < 0 and tick <= ARRIVAL + 1:
 		input_tick = tick
+		guard.arrival = clampi(ARRIVAL - tick, Guard.ACTIVE, Guard.END)
 
 
 func _defend(delta: float) -> void:
@@ -146,7 +149,7 @@ func advance() -> void:
 	_defend(STEP)
 	if contact >= 0:
 		_deflect(tick - contact)
-		marker.visible = tick - contact <= 2
+		marker.visible = tick - contact <= (5 if guard.sweeping else 2)
 	else:
 		_swing(_progress(tick), STEP)
 		if in_window(input_tick) and guard.age >= Guard.ACTIVE and guard.age <= Guard.END:
@@ -178,9 +181,11 @@ func _intercept(previous: Transform3D, incoming: Transform3D) -> void:
 			var caught_pose := lerpf(_progress(tick - 1), _progress(tick), t)
 			_swing(caught_pose)
 			_capture()
+			_shaft_point = bar.affine_inverse() * pair[0]
+			_blade_point = attacker.human.weapon.global_transform.affine_inverse() * pair[1]
 			marker.global_position = pair[0].lerp(pair[1], 0.5)
 			marker.show()
-			_stop = 4
+			_stop = 1 if guard.sweeping else 4
 			return
 
 
@@ -204,6 +209,9 @@ func _deflect(age: int) -> void:
 	var human := attacker.human
 	var hips: Node3D = human.get_node("Hips")
 	var beat := 1.0 - pow(1.0 - minf(1.0, age / 13.0), 2)
+	if guard.sweeping:
+		var guide := 0.19 if sword else 0.32
+		beat = guide * smoothstep(0, 7, age) + (1.0 - guide) * smoothstep(4, 16, age)
 	var recover := smoothstep(13, 48, age)
 	_swing(0.0, STEP)
 	if recover >= 1.0:
@@ -227,6 +235,35 @@ func _deflect(age: int) -> void:
 	attacker.position.y = human.plant_feet(1.0, 1.0, 0.0, foot_step)
 	human.shape_knees()
 	human.fit_weapon()
+	if guard.sweeping and age < 10:
+		_guide_blade(age)
+
+
+func _guide_blade(age: int) -> void:
+	# Keep the edge riding the moving shaft before it slips free. Move
+	# the grip target and re-solve the arms so neither hand leaves the hilt.
+	var human := attacker.human
+	var haft := defender.human.weapon.global_transform
+	var point := haft * _shaft_point
+	var blade := human.weapon.global_transform
+	var edge := blade * _blade_point
+	# The sword can slide along its length. Carry the axe at its edge.
+	if sword:
+		edge = Geometry3D.get_closest_point_to_segment(point, blade * Vector3(0, 0.18, 0), blade * Vector3(0, 1.57, 0))
+	var normal := Vector3(-cos(guard.angle), sin(guard.angle), 0.0)
+	var correction := (point + normal * 0.035 - edge) * (1.0 - smoothstep(5, 10, age))
+	var basis := human.skeleton.global_basis
+	if sword:
+		# With extended arms, redirect the tip by turning the hilt.
+		var lever := edge - blade.origin
+		var rotation := Quaternion(lever.normalized(), (lever + correction).normalized())
+		var axes := basis.orthonormalized()
+		human.main_target.basis = axes.inverse() * Basis(rotation) * axes * human.main_target.basis
+	else:
+		human.main_target.origin += basis.inverse() * correction
+	Guard.Grip.fit(human, human.main_target, false, human.spacing)
+	human.fit_weapon()
+	marker.global_position = point
 
 
 func _camera() -> void:
@@ -245,6 +282,11 @@ func _physics_process(delta: float) -> void:
 			_stop -= 1
 		else:
 			advance()
+
+
+func toggle_sweep() -> void:
+	guard.sweeping = not guard.sweeping
+	restart()
 
 
 func toggle_mode() -> void:
@@ -295,6 +337,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_1: select(false)
 			KEY_2: select(true)
 			KEY_M: toggle_mode()
+			KEY_C: toggle_sweep()
 			KEY_F: manual()
 			KEY_R: restart()
 			KEY_Y: leave()

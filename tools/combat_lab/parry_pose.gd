@@ -14,6 +14,9 @@ var recoil := -1
 var angle := 0.0
 var intercept := Vector3.ZERO
 var _stride := Vector2.ZERO
+var sweeping := true
+var arrival := 16
+var _pivot := 0.0
 
 
 func aim(before: Vector3, point: Vector3, after: Vector3) -> void:
@@ -31,8 +34,11 @@ func apply(model, _pose: float) -> Vector3:
 	light.low_guard = true
 	var step := light.cut(model, 0.0, clock)
 	_stride = Vector2.ZERO
+	_pivot = 0.0
 	if age < 0:
 		return step
+	if sweeping:
+		return _counter_sweep(model, step)
 	var human = model.human
 	var hips: Node3D = human.get_node("Hips")
 	var release := smoothstep(25, 45, age) if recoil < 0 else smoothstep(12, 34, recoil)
@@ -56,11 +62,68 @@ func apply(model, _pose: float) -> Vector3:
 	var mid := intercept + Vector3(0.108, -0.05, 0.09) * (0.65 - sweep)
 	mid += Vector3(0.06, -0.04, 0.085) * impact + Vector3(-0.095, 0.13, -0.06) * beat
 	var tilt := angle + 0.08 * impact - 0.18 * beat
-	var shaft_axis := Vector3(sin(tilt), cos(tilt), -0.10)
+	return _fit(human, step, mid, tilt, brace)
+
+
+# Time the right plant, hip turn, shoulders and shaft in that order.
+# Commit to the predicted crossing on input. A miss completes the same
+# sweep without the extra load from the opposing blade.
+func _counter_sweep(model, step: Vector3) -> Vector3:
+	var human = model.human
+	var hips: Node3D = human.get_node("Hips")
+	var t := age - arrival
+	var flat := 1.0 - smoothstep(0.15, 0.85, angle)
+	var release := smoothstep(20, 57, t) if recoil >= 0 else smoothstep(13, 44, t)
+	var plant := smoothstep(0, arrival - 4, age)
+	var gather := smoothstep(0.18, 0.95, release)
+	var load_leg := plant * (1.0 - smoothstep(-4, 5, t))
+	var drive := smoothstep(-8 - 2 * flat, 6, t)
+	var turn := smoothstep(-6 - 3 * flat, 10, t)
+	var follow := 0.78 * smoothstep(0, 13, t) + 0.22 * smoothstep(5, 23, t)
+	var brace := smoothstep(0, arrival - 1, age) * (1.0 - release)
+	var impact := smoothstep(0, 2, recoil) * (1.0 - smoothstep(2, 8, recoil))
+	var support := plant * (1.0 - release)
+	_stride = Vector2((0.245 + 0.020 * flat) * (plant - gather),
+			0.07 * (sin(PI * plant) + sin(PI * gather)))
+	_pivot = smoothstep(-4, 6, t) * (1.0 - smoothstep(0.0, 0.5, release))
+
+	# Sink over the right knee. Push back across the stance as the rear
+	# heel turns, leaving the left foot planted through the exchange.
+	step.x += (0.105 + 0.025 * flat) * load_leg + (0.044 + 0.026 * flat) * support
+	step.x += 0.018 * impact + 0.035 * follow * support
+	human.position += Vector3((0.225 - 0.144 * drive) * support,
+			0, 0.045 * load_leg - 0.042 * drive * support)
+	var body: Basis = hips.basis * model.torso.basis
+	hips.rotation.y = lerpf(hips.rotation.y, -0.37 + 1.22 * drive, support)
+	var chest := Basis.from_euler(Vector3(-0.22 + 0.12 * turn - 0.16 * flat * follow,
+			-0.24 + 1.42 * turn + 0.17 * follow, -0.12 * load_leg + 0.10 * follow))
+	body = body.slerp(chest, brace)
+	model.torso.basis = hips.basis.inverse() * body
+	model.head.quaternion = Quaternion.IDENTITY.slerp(body.get_rotation_quaternion().inverse(), 0.84)
+
+	# Sweep through the intercept. Lift against the diagonal and carry
+	# the horizontal cut farther left and lower, ready for a backhand.
+	var wind := 1.0 - smoothstep(-9, 0, t)
+	var sweep := smoothstep(-4, 11, t) - smoothstep(-4, 11, 0)
+	var mid := intercept + Vector3(0.19, -0.105, 0.055) * wind
+	mid += flat * Vector3(0.045, 0.065, 0.012)
+	mid += Vector3(-0.40, 0.18 - 0.20 * flat, 0.055) * sweep
+	mid += Vector3(0, -0.012, 0.026) * impact
+	var tilt := angle + 0.22 * wind - (0.24 + 0.26 * flat) * follow
+	return _fit(human, step, mid, tilt, brace)
+
+
+func _fit(human, step: Vector3, mid: Vector3, tilt: float, brace: float) -> Vector3:
+	var reach := smoothstep(0, 10, age - arrival) if sweeping else 0.0
+	var shaft_axis := Vector3(sin(tilt), cos(tilt), -0.10 - 0.22 * reach)
 	# The combat foot solver lowers the rig by this stance depth.
 	var drop: float = Footwork.stance_for(human.equipment).z + step.x
 	var local: Vector3 = (mid - human.position) / human.scale + Vector3.UP * drop
-	var grip := Grip.frame(local, shaft_axis, shaft_axis.cross(Vector3.FORWARD))
+	var edge := shaft_axis.cross(Vector3.FORWARD)
+	if sweeping:
+		var bank := 0.29 * (1.0 - smoothstep(0.15, 0.85, angle))
+		edge = edge.rotated(shaft_axis.normalized(), bank)
+	var grip := Grip.frame(local, shaft_axis, edge)
 	human.main_target = human.main_target.interpolate_with(grip, brace)
 	return step
 
@@ -74,9 +137,16 @@ func plant_right(rig: Skeleton3D) -> void:
 	var hip := rig.get_bone_global_pose(thigh).origin
 	var flat := rig.get_bone_global_pose(foot)
 	var ankle := flat.origin + Vector3(_stride.x, _stride.y, 0)
-	var leg := Footwork.solve(ankle - hip, flat.basis.get_euler().y,
+	var foot_basis := flat.basis
+	if _pivot > 0.0:
+		var toes := rig.find_bone("RightToes")
+		var ball := rig.get_bone_rest(toes).origin
+		foot_basis = Basis(Vector3.UP, 0.38 * _pivot) * flat.basis * Basis(Vector3.RIGHT, -0.30 * _pivot)
+		ankle += flat.basis * ball - foot_basis * ball
+		rig.set_bone_pose_rotation(toes, Quaternion(Vector3.RIGHT, 0.30 * _pivot))
+	var leg := Footwork.solve(ankle - hip, foot_basis.get_euler().y,
 			rig.get_bone_rest(shin).origin.length(), rig.get_bone_rest(foot).origin.length())
 	var pelvis := rig.get_bone_global_pose(rig.get_bone_parent(thigh)).basis
 	rig.set_bone_pose_rotation(thigh, pelvis.get_rotation_quaternion().inverse() * leg[0])
 	rig.set_bone_pose_rotation(shin, leg[1])
-	rig.set_bone_pose_rotation(foot, (leg[0] * leg[1]).inverse() * flat.basis.get_rotation_quaternion())
+	rig.set_bone_pose_rotation(foot, (leg[0] * leg[1]).inverse() * foot_basis.get_rotation_quaternion())

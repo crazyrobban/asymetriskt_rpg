@@ -36,6 +36,10 @@ func trial(lab, sword: bool) -> void:
 	var right := joint(rig, "RightFoot")
 	var wrists := {}
 	var arrival := Vector3.ZERO
+	var plant := Vector3.ZERO
+	var loaded := 0.0
+	var turn := 0.0
+	var intercept := Vector3.ZERO
 	var edge := Vector3(0, 1.10, 0) if sword else Vector3(0.317, 0.91, 0)
 	for frame in range(1, lab.TOTAL + 1):
 		lab.advance()
@@ -52,6 +56,34 @@ func trial(lab, sword: bool) -> void:
 			check(rotation.angle_to(wrists.get(side, rotation)) < deg_to_rad(16), "Wrist snap")
 			wrists[side] = rotation
 		var point: Vector3 = lab.attacker.human.weapon.global_transform * edge
+		if lab.guard.sweeping:
+			var torso := rig.get_bone_global_pose(rig.find_bone("Torso")).basis.get_euler().y
+			var knee := rig.get_bone_pose_rotation(rig.find_bone("RightShin")).get_angle()
+			var toes := joint(rig, "RightToes")
+			var centre: Vector3 = haft * (Vector3.UP * lab.Guard.CENTRE)
+			if frame == lab.ARRIVAL - 4:
+				plant = toes
+				loaded = knee
+				check(loaded > deg_to_rad(80), "Missing right leg compression")
+			if frame >= lab.ARRIVAL - 4 and frame <= lab.ARRIVAL + 17:
+				check(toes.distance_to(plant) < 0.003, "Rear pivot slid")
+				check(knee > deg_to_rad(15), "Right knee locked")
+			if frame == lab.ARRIVAL:
+				turn = torso
+				intercept = centre
+				check(lab._stop == 1, "Sweep stalled on contact")
+			if frame > lab.ARRIVAL and frame <= lab.ARRIVAL + 5:
+				var blade: Transform3D = lab.attacker.human.weapon.global_transform
+				var a := blade * (Vector3.UP * 0.18 if sword else Vector3(-0.317, 0.91, 0))
+				var b := blade * (Vector3.UP * 1.57 if sword else Vector3(0.317, 0.91, 0))
+				var pair := Geometry3D.get_closest_points_between_segments(
+						centre - haft.basis.y * 0.24, centre + haft.basis.y * 0.24, a, b)
+				check(pair[0].distance_to(pair[1]) <= 0.055, "Blade bounced off the shaft")
+			if frame == lab.ARRIVAL + 9:
+				check(loaded - knee > deg_to_rad(35), "Leg failed to drive the sweep")
+				check(torso - turn > deg_to_rad(40), "Stopped turning before contact")
+				check(centre.x < intercept.x - 0.19, "No counter-sweep")
+				check(centre.y < 1.15 if sword else centre.y > 1.49, "Incorrect finish height")
 		if frame == lab.ARRIVAL:
 			check(lab.contact == frame and lab.separation <= 0.054, "Expected shaft contact")
 			check(lab.marker.visible and absf((haft.affine_inverse() * lab.marker.position).y
@@ -63,7 +95,7 @@ func trial(lab, sword: bool) -> void:
 			check(point.x < arrival.x - 0.35, "Incoming weapon did not deflect")
 	check(joint(rig, "RightFoot").distance_to(right) < 0.003, "Incomplete recovery")
 	key(lab, KEY_M)
-	for press in [47, 48, 54, 59, 60, -1]:
+	for press in [-1] + range(47, 61):
 		lab.restart()
 		while lab.tick < lab.ARRIVAL + 6:
 			if lab.tick == press:
@@ -88,8 +120,11 @@ func run() -> void:
 	check(lab.automatic, "Expected demo")
 	key(lab, KEY_RIGHT)
 	check(not lab.playing and lab.tick == 1, "Single step")
-	for sword in [false, true]:
-		trial(lab, sword)
+	for sweeping in [true, false]:
+		check(lab.guard.sweeping == sweeping, "Compare counter-sweep and original")
+		for sword in [false, true]:
+			trial(lab, sword)
+		key(lab, KEY_C)
 	key(lab, KEY_M)
 	for i in lab.START:
 		lab.advance()
@@ -114,6 +149,6 @@ func run() -> void:
 	await scene_changed
 	check(current_scene.name == "CombatLab", "Return to attack lab")
 	if not failed:
-		print("PASS: parry angles, grip, step, swept contact, deflection, manual timing, misses and lab navigation")
+		print("PASS: active counter-sweep, toe pivot, original parry, parry angles, grip, step, swept contact, deflection, manual timing, misses and lab navigation")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

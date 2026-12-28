@@ -12,6 +12,7 @@ var _readout: Label
 var _time: Label
 var _pause: Button
 var _mode: Button
+var _sweep: Button
 var _axe: Button
 var _sword: Button
 var _bar: Control
@@ -21,9 +22,10 @@ var _hit := -1
 
 func setup(lab) -> void:
 	var top := _row(_strip(18, 68))
-	_text(top, "COMBAT LAB     /     LEFT PARRY", 16, GOLD, 288)
-	_axe = _button(top, "1   Diagonal axe", lab.select.bind(false), true)
-	_sword = _button(top, "2   Horizontal greatsword", lab.select.bind(true), true)
+	_text(top, "COMBAT LAB    /    LEFT PARRY", 16, GOLD, 240)
+	_axe = _button(top, "1   Great axe", lab.select.bind(false), true)
+	_sword = _button(top, "2   Greatsword", lab.select.bind(true), true)
+	_sweep = _button(top, "", lab.toggle_sweep, true)
 	_mode = _button(top, "", lab.toggle_mode, true)
 	_button(top, "Y   Attack lab", lab.leave)
 	var rows := _strip(572, 130)
@@ -66,9 +68,11 @@ func refresh(lab) -> void:
 	_axe.button_pressed = not lab.sword
 	_sword.button_pressed = lab.sword
 	_mode.button_pressed = lab.automatic
+	_sweep.text = "C   Counter-sweep" if lab.guard.sweeping else "C   Original"
+	_sweep.button_pressed = lab.guard.sweeping
 	_angle.text = "Guard   %d° from vertical" % roundi(rad_to_deg(lab.guard.angle))
 	_time.text = "Frame %03d   /   %d" % [_tick, lab.TOTAL]
-	_status.text = "Incoming left"
+	_status.text = "Horizontal swing" if lab.sword else "Diagonal strike"
 	_readout.text = "Automatic timing    /    M to try it yourself" if lab.automatic else "Press D + RMB or F in the green window"
 	if lab.input_tick >= 0:
 		_status.text = "Intercept"
@@ -77,6 +81,8 @@ func refresh(lab) -> void:
 		_status.text = "Parry now"
 	if _hit >= 0:
 		_status.text = "Deflected" if _tick - _hit < 19 else "Recover"
+		if lab.guard.sweeping:
+			_status.text = "Counter-sweep" if _tick - _hit < 13 else ("Finish" if _tick - _hit < 21 else "Recover")
 		_readout.text = "Shaft contact   /   Frame %d" % _hit
 	elif _tick > lab.ARRIVAL + 5:
 		_status.text = "Missed"
