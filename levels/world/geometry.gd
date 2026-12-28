@@ -110,6 +110,7 @@ func mesh(at_waterline := false) -> ArrayMesh:
 	if at_waterline:
 		var clipped := ShaderMaterial.new()
 		clipped.shader = RiverProps
+		clipped.set_shader_parameter("timber", preload("res://assets/world/oak.png"))
 		clipped.set_shader_parameter("water_level", Layout.WATER_LEVEL)
 		clipped.set_shader_parameter("grain", preload("res://levels/world/weathering.tres"))
 		result.surface_set_material(0, clipped)

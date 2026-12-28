@@ -1,0 +1,90 @@
+extends SceneTree
+## Inspect the actual generated chunks, their boundaries and GPU materials.
+## The dummy renderer cannot read index, texture or vertex buffers back.
+
+const Road := preload("res://levels/world/north_road/north_road.tscn")
+const Strip := preload("res://levels/world/north_road/landscape.gd")
+const Valley := preload("res://levels/world/valley.tscn")
+const Slots := preload("res://characters/slots.gd")
+var saves := DirAccess.create_temp("landscape")
+var readback := DisplayServer.get_name() != "headless"
+var failed := false
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func check(ok: bool, message: String) -> void:
+	if not ok and not failed:
+		failed = true
+		push_error(message)
+
+
+func run() -> void:
+	Slots.directory = saves.get_current_dir()
+	check(Slots.create(0, "Finch", "Rogue") == OK and Slots.select(0), "Cannot create local slot")
+	for scene in [Road, Valley]:
+		var level = scene.instantiate()
+		level.world_seed = 681
+		root.add_child(level)
+		current_scene = level
+		# Let the weathering texture reach the GPU before replacing the scene.
+		for tick in 12:
+			await process_frame
+		var land := level.get_node("Valley") as Node3D
+		if scene == Road:
+			# Travel south, in increasing Z, following the mesh vertex order.
+			var seam := {}
+			for i in range(land.get_child_count() - 1, -1, -1):
+				var terrain := land.get_child(i).get_node("Terrain") as MeshInstance3D
+				check_ground(terrain)
+				var parts := [terrain] + terrain.find_children("Band*", "MeshInstance3D", false, false)
+				check(parts.size() * Strip.BAND == Strip.ROWS - 1, "Missing terrain rows")
+				for part: MeshInstance3D in parts:
+					check(part.material_override == terrain.material_override, "Duplicated terrain material")
+					if readback:
+						seam = check_band(part, seam)
+		else:
+			check_ground(land.get_node("Terrain"))
+		await preload("res://tests/audio_cleanup.gd").drain(self)
+	if not failed:
+		print("PASS: terrain bands, material sharing and ground contact maps")
+		if readback:
+			print("PASS: rendered vertices, normals, cavity and texture readback at every join")
+	quit(1 if failed else 0)
+
+
+func check_ground(terrain: MeshInstance3D) -> void:
+	var material := terrain.material_override as ShaderMaterial
+	for uniform in ["shade_map", "sod", "soil", "crag_map"]:
+		check(material.get_shader_parameter(uniform) is Texture2D, "Missing terrain input " + uniform)
+	var shade: Texture2D = material.get_shader_parameter("shade_map")
+	var area: Vector4 = material.get_shader_parameter("bounds")
+	check(shade.get_size().aspect() == Vector2(area.z, area.w).aspect(), "Contact map stretched")
+	if readback:
+		var image := shade.get_image()
+		check(image.get_format() == Image.FORMAT_R8 and image.has_mipmaps(), "Contact texture cost changed")
+		var pixels := image.get_data()
+		var shade_found := false
+		for i in range(0, pixels.size(), 13):
+			if pixels[i] < 190:
+				shade_found = true
+				break
+		check(pixels.has(255) and shade_found, "Expected exposed terrain and shaded foundations")
+
+
+func check_band(part: MeshInstance3D, seam: Dictionary) -> Dictionary:
+	var data := part.mesh.surface_get_arrays(0)
+	var columns := Strip.COLUMNS
+	var count := columns * (Strip.BAND + 1)
+	check(count < 65536 and data[Mesh.ARRAY_VERTEX].size() == count, "Index no longer fits 16 bits")
+	check(data[Mesh.ARRAY_INDEX].size() == (columns - 1) * Strip.BAND * 6, "Missing terrain triangles")
+	var edge := {}
+	for channel in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR]:
+		var buffer = data[channel]
+		if not seam.is_empty():
+			check(seam[channel] == buffer.slice(0, columns), "Mismatched surface channel %d at %s" %
+					[channel, part.get_path()])
+		edge[channel] = buffer.slice(count - columns)
+	return edge

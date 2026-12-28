@@ -1,33 +1,66 @@
 shader_type spatial;
 #include "waterline.gdshaderinc"
+#include "relief.gdshaderinc"
+
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+uniform sampler2D timber : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D crag_map : repeat_enable, filter_linear_mipmap;
 uniform bool rock = false;
 varying vec3 world;
-varying vec2 planar;
+varying vec3 axis;
+varying float height;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec3 axis = abs(mat3(MODEL_MATRIX) * NORMAL);
-	planar = axis.y > max(axis.x, axis.z) ? world.xz : (axis.x > axis.z ? world.zy : world.xy);
+	axis = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	height = VERTEX.y;
 }
 
 void fragment() {
 	clip_submerged(CAMERA_VISIBLE_LAYERS, world.y);
 	vec3 tint = COLOR.rgb;
+	float relief = 0.0;
+	float damp = 1.0 - smoothstep(water_level - 0.05, water_level + 0.32, world.y);
 	if (rock) {
-		float strata = texture(grain, planar * vec2(0.14, 0.27)).r;
-		float detail = texture(grain, planar * 1.19).r;
-		float wet = 1.0 - smoothstep(water_level - 0.06, water_level + 0.4, world.y + 0.2 * (strata - 0.5));
-		float moss = smoothstep(0.59, 0.78, strata * 0.79 + detail * 0.21);
-		tint = mix(tint, vec3(0.26, 0.32, 0.16), moss * 0.68);
-		tint *= 0.53 + 0.46 * strata + 0.39 * detail - wet * 0.23;
-		ROUGHNESS = 0.94 - wet * 0.58;
+		// Project the same geology as the cliffs at a finer scale. Wrap
+		// the texture continuously over each ledge and over its cap.
+		vec3 weight = axis * axis;
+		weight *= weight;
+		weight /= dot(weight, vec3(1.0));
+		vec3 q = world * 0.52;
+		vec3 strata = texture(crag_map, q.zy).rgb * weight.x
+				+ texture(crag_map, q.xz).rgb * weight.y
+				+ texture(crag_map, q.xy).rgb * weight.z;
+		vec2 layer = world.xz + world.y * vec2(-0.43, 0.93);
+		float rough = texture(grain, layer * 0.29).r;
+		float fleck = texture(grain, layer * 1.67).r;
+		float moss = smoothstep(0.536, 0.744, rough + 0.23 * (fleck - 0.5) + 0.087 * axis.y);
+		float snow = smoothstep(23.0, 32.0, world.y) *
+				smoothstep(0.44, 0.82, axis.y + 0.43 * (rough - 0.5) + 0.35 * (fleck - 0.5));
+		tint *= max(vec3(0.23), strata * 2.45 - 0.16);
+		tint = mix(tint, vec3(0.25, 0.288, 0.124) * (0.32 + fleck * 1.4), moss * 0.68);
+		tint = mix(tint, vec3(0.81, 0.851, 0.89) + (fleck - 0.5) * 0.11, snow);
+		tint *= mix(0.57, 1.0, smoothstep(-0.17, 0.51, height)) * (1.0 - 0.29 * damp);
+		relief = (strata.r * 0.041 + fleck * 0.012) * (1.0 - snow * 0.88);
+		ROUGHNESS = 0.93 - damp * 0.64;
 	} else {
-		// Timber runs across the deck but along the side rails.
-		vec2 planks = abs(world.y - 3.0) < 0.19 ? planar : planar.yx;
-		float wood = texture(grain, planks * vec2(0.094, 1.8)).r;
-		tint *= 0.73 + 0.44 * wood;
-		ROUGHNESS = 0.9;
+		// Planks run across the deck, rails along it and pilings vertically.
+		vec3 f = abs(axis);
+		vec2 p = f.y > max(f.x, f.z) ? world.xz : (f.x > f.z ? world.zy : world.xy);
+		bool deck = abs(world.y - 3.0) < 0.19;
+		if (!deck) {
+			p = p.yx;
+		}
+		float seam = dot(COLOR.rgb, vec3(41.0, 3.0, 11.0));
+		float shift = deck ? floor((world.z - MODEL_MATRIX[3].z + 7.0) / 0.35) : seam;
+		vec2 uv = p * vec2(0.36, 0.83) + fract(shift * vec2(0.371, 0.781));
+		vec3 wood = texture(timber, uv).rgb;
+		float stain = texture(grain, p * vec2(0.28, 0.93)).r;
+		tint *= 0.29 + wood * vec3(1.28, 1.41, 1.53) + 0.25 * stain;
+		tint *= 1.0 - 0.36 * damp;
+		relief = wood.r * 0.014;
+		ROUGHNESS = 0.91 - 0.39 * damp;
 	}
+	NORMAL = relief_normal(VERTEX, NORMAL, relief * (1.0 - smoothstep(11.0, 48.0, -VERTEX.z)));
 	ALBEDO = OUTPUT_IS_SRGB ? tint : pow(tint, vec3(2.2));
 }

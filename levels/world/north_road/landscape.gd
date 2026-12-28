@@ -10,6 +10,7 @@ const Vegetation := preload("res://levels/world/vegetation.gd")
 const STEP := 2
 const COLUMNS := Route.WIDTH / STEP + 1
 const ROWS := Route.LENGTH / STEP + 1
+const BAND := (ROWS - 1) / 4
 
 class Tile:
 	var index: Vector2i
@@ -23,6 +24,7 @@ var zone: int
 var _rng := RandomNumberGenerator.new()
 var _heights := PackedFloat32Array()
 var _vertices := PackedVector3Array()
+var _normals := PackedVector3Array()
 var _lanes := PackedVector2Array()
 var _cover := PackedVector2Array()
 var _tints := PackedColorArray()
@@ -40,7 +42,7 @@ func _init(route: Route, index: int) -> void:
 # All zones have identical topology. Build the indices once on the main thread.
 static func _grid() -> PackedInt32Array:
 	var indices := PackedInt32Array()
-	for row in ROWS - 1:
+	for row in BAND:
 		for col in COLUMNS - 1:
 			var i := row * COLUMNS + col
 			indices.append_array(PackedInt32Array([i, i + 1, i + COLUMNS,
@@ -52,6 +54,7 @@ static func _grid() -> PackedInt32Array:
 func sample() -> void:
 	_rng = plan.random_stream("verge", zone)
 	_ground()
+	_normals = Terrain.grid_normals(_vertices, COLUMNS, _tints, plan.height)
 	_verges(Route.ZONES[zone].terrain.scree)
 	_rng = plan.random_stream("wildflowers", zone)
 	for trail in plan.byways:
@@ -115,7 +118,8 @@ func build(root: Node3D, reflection: Reflection, plant_meshes: Dictionary) -> vo
 	for site in plan.sites:
 		if site.kind == "orchard" and Route.zone_at(site.point.y) == zone:
 			_orchard(plants, site)
-	plants.finish(root)
+	var bounds := Rect2(-Route.WIDTH * 0.5, _north, Route.WIDTH, Route.LENGTH)
+	plants.finish(root, bounds)
 
 
 func _orchard(plants: Vegetation, site: Dictionary) -> void:
@@ -170,12 +174,22 @@ func _ground() -> void:
 				_tints[i] = Color(0, 0, alpine)
 
 
+func _terrain_band(row: int) -> MeshInstance3D:
+	# A band fits 16-bit indices. Only its last row is duplicated in the
+	# next mesh. Normals and colours are computed across the whole strip.
+	var first := row * COLUMNS
+	var last := first + (BAND + 1) * COLUMNS
+	var part := Terrain.surface(_vertices.slice(first, last), _indices, _lanes.slice(first, last),
+			_cover.slice(first, last), Terrain.Ground, _tints.slice(first, last), _normals.slice(first, last))
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return part
+
+
 func _install_ground(root: Node3D) -> void:
-	var ground := Terrain.surface(_vertices, _indices, _lanes, _cover, Terrain.Ground, _tints)
+	var ground := _terrain_band(0)
 	ground.name = "Terrain"
 	ground.material_override.set_shader_parameter("water_level", Layout.WATER_LEVEL)
 	ground.material_override.set_shader_parameter("route_length", float(Route.TOTAL))
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(ground)
 	var map := HeightMapShape3D.new()
 	map.map_width = COLUMNS
@@ -186,10 +200,16 @@ func _install_ground(root: Node3D) -> void:
 	# Uniform scale keeps the height field aligned with the two-metre render grid.
 	collision.scale = Vector3.ONE * STEP
 	var body := StaticBody3D.new()
+	body.name = "Hills"
 	body.position.z = _north + Route.LENGTH / 2
 	body.set_meta(&"footstep_surface", plan.footstep_surface)
 	body.add_child(collision)
 	ground.add_child(body)
+	for row in range(BAND, ROWS - 1, BAND):
+		var part := _terrain_band(row)
+		part.material_override = ground.material_override
+		part.name = "Band%d" % row
+		ground.add_child(part)
 
 
 func _ground_y(x: float, z: float) -> float:

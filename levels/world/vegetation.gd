@@ -5,6 +5,7 @@ const Geo := preload("res://levels/world/geometry.gd")
 const Trees := preload("res://levels/world/trees.gd")
 
 const Reflection := preload("res://levels/world/river_reflection.gd")
+const Scree := preload("res://levels/world/scree.gd")
 const Herbs := preload("res://levels/world/herbs.gd")
 const CROPS := ["Wheat", "Barley", "Flax"]
 
@@ -32,7 +33,7 @@ func _build_meshes(library: Dictionary) -> void:
 	library.merge({
 		"Spruce": trees.conifer(true), "Fir": trees.conifer(false),
 		"Oak": trees.broadleaf(false), "Birch": trees.broadleaf(true), "Blossom": trees.broadleaf(false, true),
-		"Boulder": _stone(), "Shrub": trees.shrub(), "Reeds": Herbs.new().reeds(),
+		"Boulder": Scree.new().build(), "Shrub": trees.shrub(), "Reeds": Herbs.new().reeds(),
 		"Flowers": Herbs.new().flowers(), "Gravel": _gravel(),
 	})
 	for crop in CROPS:
@@ -96,7 +97,8 @@ func build(root: Node3D, plan: Layout) -> void:
 			add_prop("Shrub" if roll < 0.07 else "Boulder", point, _rng.randf_range(0.45, 1.08))
 		elif roll < 0.20:
 			add_prop("Flowers", point, _rng.randf_range(0.5, 1.25))
-	finish(root)
+	var edge := Vector2(Layout.HALF_X, Layout.HALF_Z)
+	finish(root, Rect2(-edge, edge * 2))
 
 
 func add_tree(kind: String, p: Vector3, scale: float) -> void:
@@ -113,7 +115,9 @@ func add_tree(kind: String, p: Vector3, scale: float) -> void:
 	_trunks.add_child(trunk)
 
 
-func finish(root: Node3D) -> void:
+func finish(root: Node3D, bounds: Rect2) -> void:
+	var shade := preload("res://levels/world/ground_shade.gd").new()
+	shade.bake(root, bounds, _batches)
 	for kind in _meshes:
 		var tiles: Dictionary = _batches[kind]
 		for transforms in tiles.values():
@@ -161,18 +165,6 @@ func _flush(root: Node3D, kind: String, transforms: Array) -> void:
 		node.visibility_range_end = 385
 	node.visibility_range_end_margin = 8.0
 	root.add_child(node, true)
-
-
-func _stone() -> ArrayMesh:
-	var rock := Geo.new()
-	rock.keep_at_distance = true
-	rock.crown(Vector3.ZERO, Vector3(1.06, 0.81, 0.97), Color("777776"), false, 10)
-	rock.keep_at_distance = false
-	rock.crown(Vector3(0.72, -0.16, 0.15), Vector3(0.57, 0.58, 0.73), Color("767065"), false, 6)
-	rock.crown(Vector3(-0.51, 0.06, -0.39), Vector3(0.68, 0.67, 0.75), Color("6c6965"), false, 7)
-	var mesh := rock.mesh(true)
-	mesh.surface_get_material(0).set_shader_parameter("rock", true)
-	return mesh
 
 
 func _gravel() -> ArrayMesh:
