@@ -25,6 +25,10 @@ var move := Blade.Move.OVERHEAD
 var distance: HSlider
 var speed: HSlider
 var travel: HSlider
+var enemy_height: HSlider
+var enemy_width: HSlider
+var resistance: HSlider
+var _target_panel: Control
 var kick: HSlider
 var hitstop: HSlider
 var stagger: HSlider
@@ -129,6 +133,16 @@ func _ready() -> void:
 		button.toggle_mode = true
 		_buttons.append(button)
 	_buttons[move].button_pressed = true
+	var target_settings := _panel(Rect2(372, 96, 890, 58))
+	_target_panel = target_settings.get_parent()
+	var sliders := _row(target_settings)
+	_label(sliders, "TARGET", 13, GOLD)
+	enemy_height = _slider(sliders, "Height", 60, 150, 5, 100, "%")
+	enemy_width = _slider(sliders, "Width", 55, 160, 5, 100, "%")
+	resistance = _slider(sliders, "Resistance", 0, 100, 5, 75, "%")
+	resistance.tooltip_text = "0% allows the full swing. Higher resistance brakes the axe on contact."
+	enemy_height.value_changed.connect(restart.emit.unbind(1))
+	enemy_width.value_changed.connect(restart.emit.unbind(1))
 	var bottom := _panel(Rect2(372, 577, 890, 125))
 	var info := _row(bottom)
 	_phase = _label(info, "", 18, MINT)
@@ -226,6 +240,7 @@ func _refresh_timings() -> void:
 	_loading = true
 	var key := _profile()
 	light_button.visible = key == "LIGHT"
+	_target_panel.visible = light_button.visible
 	bottom_hold.get_parent().visible = move == Blade.Move.OVERHEAD and offset_swing.button_pressed and key != "LIGHT"
 	var values: Array = _presets.get(key, _defaults()[key])
 	for i in values.size():
@@ -389,7 +404,8 @@ func _slider(parent: Control, title: String, low: float, high: float, increment:
 		initial: float, suffix := "") -> HSlider:
 	var row := _row(parent)
 	row.custom_minimum_size.y = 25
-	_label(row, title, 14).custom_minimum_size.x = 116
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label(row, title, 14).custom_minimum_size.x = 84 if parent is HBoxContainer else 116
 	var slider := HSlider.new()
 	slider.min_value = low
 	slider.max_value = high

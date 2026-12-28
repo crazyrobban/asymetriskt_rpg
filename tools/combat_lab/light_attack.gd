@@ -40,6 +40,27 @@ const ELEVATION := [
 ]
 const BANK := [[0, 56], [12, 50], [24, 43], [35, 51], [45, 50], [57, 55], [70, 61], [83, 60], [91, 56]]
 
+var contact_pose := -1.0
+var resistance := 0.0
+
+
+# At zero resistance the original cut still carries through.
+# Sample the shaft and body independently, then return directly to guard
+# so the arrested edge never has to catch up with the missed swing.
+func _motion(keys: Array, pose: float, body := false):
+	if contact_pose < 0.0 or resistance <= 0.0:
+		return _sample(keys, pose)
+	var travel := maxf(0.0, pose - contact_pose)
+	# Pose units along the cut. Allow the torso to turn about ten times
+	# farther along the curve than the haft at full resistance.
+	var limit := 0.044 if body else 0.0035
+	var decay := 0.044 if body else 0.014
+	var stopped := contact_pose + limit * (1.0 - exp(-travel / decay))
+	var recover := smoothstep(maxf(0.50, contact_pose + 0.045), 0.91, pose)
+	var braked = lerp(_sample(keys, stopped), _sample(keys, 0.0), recover)
+	var carry := pow(1.0 - resistance, 2.5)
+	return lerp(braked, _sample(keys, pose), carry)
+
 
 func cut(model, pose: float, idle_tick: int) -> Vector3:
 	var human = model.human
@@ -52,22 +73,26 @@ func cut(model, pose: float, idle_tick: int) -> Vector3:
 	var idle := 1.0 - smoothstep(0.0, 0.17, pose)
 	var breath := sin(phase) * idle
 	var sway := (sin(phase) + 0.25 * sin(2.0 * phase)) * idle
-	var offset: Vector3 = _sample(SHIFT, pose)
+	var offset: Vector3 = _motion(SHIFT, pose, true)
 	offset += Vector3(0.019 * sway, 0.011 * breath, -0.009 * sway)
-	var angles: Vector3 = _sample(CHEST, pose)
+	var angles: Vector3 = _motion(CHEST, pose, true)
 	angles += Vector3(1.7 * breath, -2.0 * sway, 0.7 * breath)
 	var chest := Basis.from_euler(angles * (PI / 180.0))
-	hips.rotation.y = deg_to_rad(_sample(HIP, pose) - 1.5 * sway)
+	hips.rotation.y = deg_to_rad(_motion(HIP, pose, true) - 1.5 * sway)
 	model.torso.basis = hips.basis.inverse() * chest
 	model.head.quaternion = Quaternion.IDENTITY.slerp(chest.get_rotation_quaternion().inverse(), 0.83)
 	human.position = Vector3(offset.x, 0, offset.z) * human.scale
 
-	var angle := deg_to_rad(_sample(ELEVATION, pose) + 1.25 * sway)
-	var bank := deg_to_rad(_sample(BANK, pose) + 0.9 * breath)
+	var angle := deg_to_rad(_motion(ELEVATION, pose) + 1.25 * sway)
+	var bank := deg_to_rad(_motion(BANK, pose) + 0.9 * breath)
 	var normal := Vector3.RIGHT.rotated(Vector3.FORWARD, bank)
 	var shaft := Vector3.FORWARD * cos(angle) + Vector3.UP.rotated(Vector3.FORWARD, bank) * sin(angle)
 	var grip := Basis(shaft.cross(normal), shaft, normal)
-	var palms: Vector3 = _sample(PALMS, pose) + Vector3(0.009 * sway, 0.009 * breath, -0.006 * breath)
+	var palms: Vector3 = _motion(PALMS, pose) + Vector3(0.009 * sway, 0.009 * breath, -0.006 * breath)
+	if contact_pose >= 0.0 and resistance > 0.0:
+		# Counter the pelvis travel in the hand targets. The same two-hand
+		# IK solver now folds the elbows while the torso continues forward.
+		palms += _motion(SHIFT, pose) - offset
 	human.main_target = Transform3D(grip, centre + palms / human.scale)
 	human.spacing = SPACING
 	human.grip_slide = LOWER - SPACING

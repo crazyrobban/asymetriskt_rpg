@@ -12,6 +12,8 @@ const TIP := Vector3.UP * 1.216
 @onready var actor: Actor = $Actor
 @onready var attack := Melee.new("Warrior", actor)
 @onready var target = $Target
+@onready var _collision: CollisionShape3D = $Target/Collision
+@onready var _base_shape: CapsuleShape3D = _collision.shape
 @onready var hud = $HUD
 @onready var camera: Camera3D = $Camera
 var model := Model.new("Warrior")
@@ -44,11 +46,13 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe | Cross-body light"
+	get_window().title = "Combat Lab | Greataxe | Light impact"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
 	target.set_physics_process(false)
+	_collision.shape = _base_shape.duplicate()
+	hud.resistance.value_changed.connect(_adjust_resistance)
 	target.contact.connect(_contact)
 	_ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_ink.vertex_color_use_as_albedo = true
@@ -94,6 +98,7 @@ func restart() -> void:
 					LoadedSwing.Style.DRIVE, LoadedSwing.Style.LIGHT]
 	_light = _study and hud.style == LoadedSwing.Style.LIGHT
 	_idle = _light
+	_size_target()
 	model.human.fixed_grip_roll = Vector2.ZERO
 	_body_only = _study and hud.style == LoadedSwing.Style.BODY
 	model.human.weapon.visible = not _body_only
@@ -119,6 +124,31 @@ func restart() -> void:
 	if not _body_only:
 		_points.append(model.human.weapon.global_transform * TIP)
 	_camera_pose(0.0)
+	_update_readout()
+
+
+func _size_target() -> void:
+	var height: float = hud.enemy_height.value * 0.01 if _light else 1.0
+	var width: float = hud.enemy_width.value * 0.01 if _light else 1.0
+	target.model.scale = Vector3(width, height, width)
+	var capsule: CapsuleShape3D = _collision.shape
+	capsule.radius = _base_shape.radius * width
+	capsule.height = _base_shape.height * height
+	_collision.position.y = capsule.height * 0.5
+
+
+func _adjust_resistance(value: float) -> void:
+	if not _light or contact_tick < 0:
+		return
+	# Resample the affected trail while scrubbing without replaying damage,
+	# hit sounds or the hitstop timer.
+	_offset.light.resistance = value * 0.01
+	for frame in range(contact_tick, tick + 1):
+		var pose := attack.timing.pose_at(minf(1.0, frame * STEP / attack.cooldown))
+		actor.position = Vector3.FORWARD * hud.travel.value * smoothstep(0.16, 0.42, pose)
+		model.animate_motion(0, 0, false, false, minf(pose, Melee.Blade.READY - 0.0001), false, hud.move)
+		_points[frame] = model.human.weapon.global_transform * TIP
+	_draw_trail()
 	_update_readout()
 
 
@@ -215,6 +245,7 @@ func _advance(draw_trail := true) -> void:
 		_hold = maxf(0.0, _hold - STEP)
 		return
 	var previous := model.human.weapon.global_transform
+	var previous_pose := attack.pose_progress(true) if _light else 0.0
 	tick += 1
 	var delta := STEP
 	# Start a fresh hit window without resetting the actor, target or trail.
@@ -247,8 +278,12 @@ func _advance(draw_trail := true) -> void:
 		_camera_pose(0.0)
 		return
 	var current := model.human.weapon.global_transform
-	if target.visible and _blade_forward():
-		attack.strike_with_weapon(actor, previous, current, STEP)
+	if target.visible and _blade_forward() and attack.in_contact_window():
+		if _light:
+			_trace_light(previous, current, previous_pose, sample)
+			current = model.human.weapon.global_transform
+		else:
+			attack.strike_with_weapon(actor, previous, current, STEP)
 	_points.append(current * TIP)
 	if draw_trail:
 		_draw_trail()
@@ -262,6 +297,23 @@ func _advance(draw_trail := true) -> void:
 		target.model.rotation.x = recoil * hud.stagger.value * 0.75
 		impulse = hud.kick.value * 0.01 * exp(-age * 20.0) * cos(age * 42.0)
 	_camera_pose(impulse)
+
+
+func _trace_light(previous: Transform3D, current: Transform3D, start: float, end: float) -> void:
+	# A fast edge can cover most of a torso in one tick. Resolve the first
+	# contact along the sweep before drawing that frame or applying hitstop.
+	var count := maxi(1, ceili((previous * TIP).distance_to(current * TIP) / 0.05))
+	var from := previous
+	for i in count:
+		var t := float(i + 1) / count
+		var to := previous.interpolate_with(current, t)
+		attack.strike_with_weapon(actor, from, to, STEP / count)
+		if contact_tick == tick:
+			_offset.light.contact_pose = lerpf(start, end, t)
+			_offset.light.resistance = hud.resistance.value * 0.01
+			model.animate_motion(0, 0, false, false, end, false, hud.move)
+			return
+		from = to
 
 
 func _blade_forward() -> bool:
@@ -298,6 +350,8 @@ func _update_readout() -> void:
 		result = "No target"
 	elif contact_tick >= 0:
 		result = "Hit at %d ms" % roundi(contact_tick * STEP * 1000)
+		if _light:
+			result += "   /   %d%% resistance" % roundi(_offset.light.resistance * 100)
 	elif attack.progress >= 1.0:
 		result = "Miss"
 	elif _blade_forward() and attack.in_contact_window():

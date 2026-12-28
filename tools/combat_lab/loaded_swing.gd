@@ -29,7 +29,7 @@ const BRACED_CUT := [
 
 enum Style { COMPACT, EXTENDED, ROTATIONAL, BODY, AXE, SLASH, END_GRIP, COMBO, TRIPLE, LEAP, DRIVE, LIGHT }
 const Light := preload("res://tools/combat_lab/light_attack.gd")
-var _light := Light.new()
+var light := Light.new()
 var idle_tick := 0
 const Underhand := preload("res://tools/combat_lab/underhand.gd")
 const Bound := preload("res://tools/combat_lab/bound.gd")
@@ -53,6 +53,7 @@ var holding := false
 
 func configure(timing, extra_ms: int) -> void:
 	idle_tick = 0
+	light.contact_pose = -1.0
 	rising = false
 	finish_frame = 0
 	duration_ms = extra_ms
@@ -102,7 +103,7 @@ func _ramp(x: float, width: float) -> float:
 
 func apply(model, pose: float) -> Vector3:
 	if style == Style.LIGHT:
-		return _light.cut(model, pose, idle_tick)
+		return light.cut(model, pose, idle_tick)
 	if finish_frame:
 		var step := _slash.finish(model, finish_frame, leap, style == Style.DRIVE)
 		# Both feet leave the floor. Keep the pelvis independent of which

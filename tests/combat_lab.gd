@@ -229,12 +229,80 @@ func check_grip(human, wrists: Dictionary, lower := 0.50) -> void:
 		wrists[side] = wrist
 
 
+func check_light_impact(lab) -> void:
+	var panel = lab.hud
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var collision: CollisionShape3D = lab.target.get_node("Collision")
+	var capsule: CapsuleShape3D = collision.shape
+	var reference: Array[Transform3D] = []
+	var last_travel := INF
+	var hitstop: float = panel.hitstop.value
+	lab.playing = false
+	panel.hitstop.value = 0
+	# Same cut, same range. Compare the full miss to free travel and then
+	# check that progressively harder targets arrest the edge sooner.
+	for settings in [[60, 60, 100, -1], [100, 100, 0, 26], [100, 100, 35, 26],
+			[100, 100, 75, 26], [100, 100, 100, 26], [150, 160, 100, 25]]:
+		panel.enemy_height.value = settings[0]
+		panel.enemy_width.value = settings[1]
+		panel.resistance.value = settings[2]
+		lab.restart()
+		await physics_frame
+		await physics_frame
+		check(is_equal_approx(capsule.height, 1.86 * lab.target.model.scale.y)
+				and is_equal_approx(capsule.radius, 0.34 * lab.target.model.scale.x)
+				and is_equal_approx(collision.position.y, capsule.height * 0.5), "Target shape lost scale")
+		lab._swing_light()
+		lab.playing = false
+		var wrists := {}
+		var at_hit := Vector3.ZERO
+		var chest := 0.0
+		var elbow := 0.0
+		var hips: Node3D = human.get_node("Hips")
+		for frame in range(1, 55):
+			lab._advance(false)
+			var weapon: Transform3D = human.weapon.global_transform
+			check_grip(human, wrists, 0.455)
+			if settings[3] < 0:
+				reference.append(weapon)
+			elif frame < settings[3] or settings[2] == 0:
+				check(weapon.is_equal_approx(reference[frame - 1]), "Light drift before resistance")
+			var edge := weapon * Vector3(0.317, 0.91, 0)
+			if frame == lab.contact_tick:
+				at_hit = edge
+				chest = (hips.basis * lab.model.torso.basis).get_euler().y
+				elbow = elbow_bend(rig, "Right")
+			if frame == 31 and settings[0] == 100:
+				var travel := at_hit.distance_to(edge)
+				check(travel < last_travel, "More resistance should reduce edge travel")
+				last_travel = travel
+				if settings[2] == 75:
+					check(travel > 0.025 and travel < 0.15, "Expected short travel after impact")
+					var turn: float = (hips.basis * lab.model.torso.basis).get_euler().y - chest
+					check(turn > deg_to_rad(7) and elbow_bend(rig, "Right") > elbow + 5.0,
+							"Stopped the body or locked the arms on contact")
+					panel.resistance.value = 0
+					check(reference[frame - 1].is_equal_approx(human.weapon.global_transform),
+							"Removing resistance did not restore the full swing")
+					panel.resistance.value = 75
+					check(weapon.is_equal_approx(human.weapon.global_transform)
+							and lab.tick == frame and lab.target.health == 90, "Impact replay drift")
+		check(lab.contact_tick == settings[3] and lab.target.health == (100 if settings[3] < 0 else 90),
+				"Unexpected size-dependent light contact")
+		check(reference.back().is_equal_approx(human.weapon.global_transform), "Impact lost guard")
+	panel.hitstop.value = hitstop
+	panel.resistance.value = 75
+
+
 func check_light(lab) -> void:
 	var panel = lab.hud
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
 	check(panel.style == Style.LIGHT and lab._idle and panel.hold_ms() == 0
 			and lab._total_ms == 900, "Expected light guard on startup")
+	check(panel.resistance.value == 75, "Expected default resistance")
+	panel.resistance.value = 0
 	var rest: Transform3D = human.weapon.global_transform
 	var left := bone_position(rig, "LeftFoot")
 	var right := bone_position(rig, "RightFoot")
@@ -304,9 +372,11 @@ func check_light(lab) -> void:
 		await physics_frame
 	check(lab.contact_tick == -1 and lab.target.health == 100, "Light reached too far")
 	panel.loop.button_pressed = false
-	panel.select_style(Style.DRIVE)
 	panel.distance.value = 2.0
+	await check_light_impact(lab)
+	panel.select_style(Style.DRIVE)
 	lab.restart()
+	check(lab.target.model.scale.is_equal_approx(Vector3.ONE), "Target size leaked into the combo")
 	lab.playing = true
 
 
@@ -1089,6 +1159,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
