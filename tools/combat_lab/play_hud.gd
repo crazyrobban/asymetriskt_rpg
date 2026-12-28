@@ -36,7 +36,7 @@ func _ready() -> void:
 	_text(list, "CONTROLS                         H   Hide", 14, GOLD)
 	for row in ["WASD    Move     ·     Tab    Lock", "Mouse wheel    Zoom",
 			"LMB    Light      F    Heavy", "A / D + LMB or F    Left / right side", "W + LMB    Overhead", "S + LMB    Shaft bash",
-			"Q    Underhand", "WASD + RMB    Parry", "E alone after parry    Kick", "WASD + Space    Dodge", "T    Target       R    Reset",
+			"Q    Underhand", "WASD + RMB    Parry", "RMB again after parry    Kick", "WASD + Space    Dodge", "T    Target       R    Reset",
 			"F2    Animation preview", "C    Timing guide", "Esc    Release mouse"]:
 		_text(list, row, 15, MUTED)
 	var lower := _card(Vector2(747, 600), 509)

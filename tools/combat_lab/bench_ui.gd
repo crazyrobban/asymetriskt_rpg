@@ -36,7 +36,7 @@ var regular_timing := Control.new()
 var transfer_timing := Control.new()
 var hide_partner: CheckBox
 const MOVE_ORDER := [0, 1, 2, 4, 3, 5, 6, KICK_PREVIEW, DODGE_PREVIEW, JUMP_PREVIEW, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW, HIGH_PREVIEW, RECOIL_PREVIEW, MISS_PREVIEW, OVERHEAD_PREVIEW]
-const BINDINGS := ["WASD", "LMB", "F", "Q", "W + LMB", "S + LMB", "WASD + RMB", "E", "WASD + Space"]
+const BINDINGS := ["WASD", "LMB", "F", "Q", "W + LMB", "S + LMB", "WASD + RMB", "RMB again", "WASD + Space"]
 var comparisons := OS.get_cmdline_user_args().has("--studies")
 var follow: CheckBox
 var fixed_title: Label
@@ -282,7 +282,7 @@ func _library() -> void:
 		text_at(side, Rect2(18, 492, 180, 25), "ANIMATION STUDIES", 13, GOLD)
 	else:
 		text_at(side, Rect2(18, 324, 185, 24), "PLAYBACK PREVIEWS", 13, GOLD)
-		text_at(side, Rect2(18, 582, 186, 42), "After a successful parry,\ntap E alone to kick.", 12, MUTED)
+		text_at(side, Rect2(18, 582, 186, 42), "After a successful parry,\nright-click again to kick.", 12, MUTED)
 	notice = text_at(side, Rect2(16, 606 if comparisons else 619, 190, 39), "Local settings", 13, MUTED)
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 

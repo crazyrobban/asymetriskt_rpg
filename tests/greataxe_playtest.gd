@@ -23,10 +23,10 @@ func key(code: Key) -> void:
 	lab._input(event)
 
 
-func click(button: MouseButton) -> void:
+func click(button: MouseButton, pressed := true) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = button
-	event.pressed = true
+	event.pressed = pressed
 	lab._input(event)
 
 
@@ -667,14 +667,24 @@ func check_moveset() -> void:
 		var axis: String = ["move_right", "move_left", "move_forward", "move_back"][i]
 		Input.action_press(axis)
 		click(MOUSE_BUTTON_RIGHT)
+		if i % 2 == 0:
+			Input.action_release(axis)
+		advance(16)
+		if i >= 2:
+			# Click one tick early and keep the button down through contact.
+			click(MOUSE_BUTTON_RIGHT, false)
+			click(MOUSE_BUTTON_RIGHT)
+		check(not lab.queued and lab.buffered == A.IDLE, "Early right-click was buffered")
+		advance(1)
+		check(lab.can_kick() and lab.hud.key_hint.text == ("RMB / LMB / F" if lab.refined else "RMB"), "Missing kick reaction window")
+		click(MOUSE_BUTTON_RIGHT, false)
+		key(KEY_E)
+		check(not lab.queued, "Hold, release or E triggered a kick")
+		check(lab._axis().is_zero_approx() == (i % 2 == 0), "Unexpected movement state")
+		click(MOUSE_BUTTON_RIGHT)
+		click(MOUSE_BUTTON_RIGHT, false)
 		Input.action_release(axis)
-		key(KEY_E)
-		check(not lab.queued, "Kick queued before successful parry")
-		advance(17)
-		check(lab.can_kick() and lab.hud.key_hint.text == ("E / LMB / F" if lab.refined else "E"), "Missing kick reaction window")
-		check(lab._axis().is_zero_approx(), "Release the parry direction before testing E")
-		key(KEY_E)
-		check(lab.queued, "E alone did not queue the kick")
+		check(lab.queued and lab.follow == A.IDLE, "Fresh right-click did not queue the kick")
 		advance(30)
 		check(lab.action == A.KICK and lab.hit, "Parry kick missed in rotated stance")
 		if i == 1:
@@ -690,7 +700,7 @@ func check_moveset() -> void:
 	lab._spar = 61
 	lab.request(A.PARRY, Vector2.RIGHT)
 	advance(17 + Lab.KICK_WINDOW)
-	key(KEY_E)
+	click(MOUSE_BUTTON_RIGHT)
 	check(not lab.queued, "Late kick accepted")
 	await stage(2.0)
 	lab._spar = 68
@@ -715,7 +725,7 @@ func check_recovery() -> void:
 			lab._threat = 1
 			lab.request(A.PARRY, Vector2.LEFT)
 			advance(17)
-			key(KEY_E)
+			click(MOUSE_BUTTON_RIGHT)
 		else:
 			lab.request(move)
 		for tick in 180:

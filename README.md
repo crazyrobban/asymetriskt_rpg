@@ -253,7 +253,7 @@ The following controls apply in Playtest.
 | S + left-click | Shaft bash. W and S take priority over strafing. |
 | Q | Underhand from guard, after a heavy or after a confirmed light miss |
 | Direction + right-click | Parry |
-| E alone after a successful parry | Queue a front kick while the prompt is visible |
+| Right-click again after a successful parry | Kick with or without a movement key while the prompt is visible |
 | Direction + Space | Dodge in the chosen direction |
 | T, R | T cycles dummy drills or opens the knight settings. R resets the encounter. |
 | C, H | Toggle the timing and grip indicators or the controls list. |
@@ -261,7 +261,7 @@ The following controls apply in Playtest.
 
 The guide assumes a stationary opponent directly ahead. Press **F** when the green bar appears to queue the next attack. A heavy leads into the underhand with extra windup on a miss. An underhand hit unlocks the grounded overhead. Skip the input to recover. Try the bash at 1.6 m, light at 2 m and missed light at 2.5 m.
 
-In the [parry drill](docs/screenshots/greataxe-moveset-play.png), stay within 2.5 m and face the opponent. Hold the displayed direction and right-click on **Parry now**. Tap **E** alone after a successful parry for the kick. The default window is 16 combat frames. Use **A + right-click** for [attacks from the right](docs/screenshots/greataxe-right-parry.png) and **D + right-click** for attacks from the left. For the dummy in Playback, **Parry** and **Front kick** let you choose the incoming side under **Target**. In the studies view, choose **From right · Previous** to compare the original pose. The forward and backward parries still use provisional poses. The drill checks timing, direction, range and facing. Changing the distance or size can move the weapons away from their calibrated visual contact point.
+In the [parry drill](docs/screenshots/greataxe-moveset-play.png), stay within 2.5 m and face the opponent. Hold the displayed direction and right-click on **Parry now**. After a successful parry, right-click again to kick. Holding the button or pressing it before contact will not queue the kick. The default window is 16 combat frames. Use **A + right-click** for [attacks from the right](docs/screenshots/greataxe-right-parry.png) and **D + right-click** for attacks from the left. For the dummy in Playback, **Parry** and **Front kick** let you choose the incoming side under **Target**. In the studies view, choose **From right · Previous** to compare the original pose. The forward and backward parries still use provisional poses. The drill checks timing, direction, range and facing. Changing the distance or size can move the weapons away from their calibrated visual contact point.
 
 ##### Earlier animation comparisons
 

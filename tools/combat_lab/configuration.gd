@@ -2,7 +2,7 @@ extends Panel
 ## The workbench owns the shared tuning resource. This page only edits it.
 const Tune := preload("res://tools/combat_lab/tuning.gd")
 const ACTIONS := ["Parry", "Dodge", "Light cut", "Heavy diagonal", "Underhand", "Backhand study", "Overhead", "Shaft bash", "Front kick", "Input buffer", "Cancellations", "Health & damage", "Knight behaviour", "Attack mix", "Knight defence"]
-const KEYS := ["Direction + RMB", "Direction + Space", "Left click", "F", "Q  /  After a missed light", "Playback only", "W + left click", "S + left click", "E after parry", "All attacks", "Great axe   /   Playtest", "Active sparring", "Great axe", "Great axe", "Active sparring"]
+const KEYS := ["Direction + RMB", "Direction + Space", "Left click", "F", "Q  /  After a missed light", "Playback only", "W + left click", "S + left click", "Right-click again after parry", "All attacks", "Great axe   /   Playtest", "Active sparring", "Great axe", "Great axe", "Active sparring"]
 const PREVIEWS := [6, 13, 1, 2, 4, 9, 3, 5, 12, 2, 2]
 const PROFILES := [-1, -1, 0, 1, 3, 4, 2, -1, -1, -1, -1, -1, -1, -1, -1]
 const MOVEMENT := ["", "", "move_light", "move_heavy", "move_rise", "move_rise", "move_overhead", "move_bash", "move_kick", ""]
@@ -167,7 +167,7 @@ func _build() -> void:
 			"Follow-up":
 				_field("kick_window", "Counter after a successful parry", 0)
 				_field("stagger", "Opponent stagger", 1)
-				_note("Tap E alone to kick. The refined moveset also allows a light (LMB) or heavy (F). The counter window starts on contact and cannot exceed successful recovery. Stagger delays the next practice blow.")
+				_note("Right-click again after contact to kick, with or without movement. Holding or clicking early cannot queue a kick. The refined moveset also allows a light (LMB) or heavy (F).")
 			"Recovery":
 				_field("parry_success", "After a successful parry", 0)
 				_field("parry_fail", "After a failed parry", 1)
@@ -665,7 +665,7 @@ func _refresh_chart() -> void:
 	if windup:
 		hint = "Try both inputs at half speed. Watch the guide change from two options to one. Enable them under Rules."
 	elif action == 0:
-		hint = "Use the Parry drill in Playtest. Hold the indicated direction and right-click. After a catch, tap E alone to kick."
+		hint = "Use the Parry drill in Playtest. Hold the indicated direction and right-click. After a catch, right-click again to kick."
 	elif action == 1:
 		hint = "Use the Parry drill and press a direction + Space just before the incoming blow."
 	elif action in [2, 3, 4, 5]:

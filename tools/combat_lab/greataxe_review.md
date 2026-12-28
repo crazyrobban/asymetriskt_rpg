@@ -4,7 +4,7 @@ Use this sheet after each development pass. A tick means you have tried the move
 
 **Pass 1 · motion** — Compare the wider light draw and 5.8 cm slide, reduced heavy hand travel with more shoulder turn, and earlier rising edge. The two steps still cover up to 88 cm, shortened at close range. Bash and defence retain the established choreography.
 
-**Pass 2 · chains** — On a light hit try LMB during recoil. On a miss use Q or F instead. After a successful parry release direction and try LMB, F or E. Compare the timing of the counter with the opponent's recovery. The rising edge now carries into the grounded overhead before the step.
+**Pass 2 · chains** — On a light hit try LMB during recoil. On a miss use Q or F instead. After a successful parry release direction and try LMB, F or a fresh RMB press. Compare the timing of the counter with the opponent's recovery. The rising edge now carries into the grounded overhead before the step.
 
 **Pass 3 · grip** — Hold the opposite A or D through the end of the cut to recover on that side. Release before the return to keep the current grip. Compare with forced returns on the Recovery tabs. During a blue buffer press A or D with LMB or F and release immediately. Watch the grip indicator, then click without direction to verify persistence.
 
@@ -41,7 +41,7 @@ Try the same exchange at **2 m**, **2.5 m** and **3.5 m** as needed. Record the 
 - [ ] **Light miss → underhand** — Press **Q** or press F in the mint window. Follow the axe across and down into the rising cut. Watch for an abrupt stop or reversal.
 - [ ] **Heavy → underhand** — Compare a hit and a miss. A hit should carry through. A miss should travel farther and leave the attacker exposed longer.
 - [ ] **Underhand → grounded overhead** — Compare a hit and a miss. Only a hit should unlock the finisher. Look for the upper body starting forward while the axe still travels back.
-- [ ] **Parry → kick** — Release movement and tap **E** alone after a catch. Check that the axe clears the leg and that the opponent ends up within useful heavy range. Try a failed parry too.
+- [ ] **Parry → kick** — Hold right-click through contact and confirm the kick waits. Release the mouse button and right-click again while the prompt is visible. Try with and without a direction. Check that the axe clears the leg and that the opponent ends up within useful heavy range. Try a failed parry too.
 - [ ] **No follow-up** — Release the controls after each attack, bash, parry, kick and dodge. Watch for a snap into idle or a delay after the fighter looks ready. Try moving and queuing a fresh attack near recovery.
 - [ ] **Additional routes** — Compare a second light after a hit and a regular attack after parry. Record whether each deserves a dedicated transition. A second light after a miss remains an open design question.
 

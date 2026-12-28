@@ -315,7 +315,7 @@ func mode(play: bool) -> void:
 		if _live_dirty:
 			live.reset()
 			_live_dirty = false
-		keys.text = "A / D + LMB or F    Attack side\nWASD move   ·   Tab lock   ·   Esc tune\nQ underhand   ·   E alone after parry\nT target   ·   R reset   ·   C guide"
+		keys.text = "A / D + LMB or F    Attack side\nWASD move   ·   Tab lock   ·   Esc tune\nQ underhand   ·   RMB again to kick\nT target   ·   R reset   ·   C guide"
 		capture()
 	else:
 		release()
@@ -451,7 +451,7 @@ func _playback_help() -> void:
 	elif active == demo and selection == 6:
 		keys.text = "Opponent for knight attacks.\nTarget for dummy direction.\nA + RMB from right · D + RMB from left"
 	elif active == demo and selection == KICK_PREVIEW:
-		keys.text = "In Playtest, select Parry drill with T.\nParry with direction + RMB.\nTap E alone when Front kick appears."
+		keys.text = "In Playtest, select Parry drill with T.\nParry with direction + RMB.\nRight-click again after a catch."
 	elif active == demo and selection in TRANSFER_PREVIEWS:
 		keys.text = "Choose the starting grip above.\nSpace pauses. Right arrow steps.\nCompare with %s." % MOVES[4 if selection == HIGH_PREVIEW else FIELDS[selection] + 1]
 	elif active == demo and selection == JUMP_PREVIEW:

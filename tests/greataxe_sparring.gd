@@ -112,10 +112,25 @@ func defend(contact: int) -> void:
 		player.reset()
 		bot.request(A.LIGHT)
 		advance(contact - 14)
-		player.request(A.PARRY, direction)
+		var side := "move_right" if direction == Vector2.RIGHT else "move_left"
+		var button := InputEventMouseButton.new()
+		button.button_index = MOUSE_BUTTON_RIGHT
+		Input.action_press(side)
+		button.pressed = true
+		b._input(button)
+		Input.action_release(side)
 		advance(14)
 		check(player.can_kick() == (direction == Vector2.RIGHT), "Directional parry")
 		check(duel.damage.x == (0 if direction == Vector2.RIGHT else 12), "Parry damage")
+		button.pressed = false
+		b._input(button)
+		check(not player.queued, "Releasing the held parry initiated a kick")
+		button.pressed = true
+		b._input(button)
+		button.pressed = false
+		b._input(button)
+		advance(8)
+		check((player.action == A.KICK) == (direction == Vector2.RIGHT), "Kick must require a successful parry")
 	player.reset()
 	bot.request(A.LIGHT)
 	advance(contact - 8)

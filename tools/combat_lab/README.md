@@ -22,10 +22,10 @@ Use **Playtest** to feel when control returns after a strike. Use **Playback** t
 | W or S with left-click | Grounded overhead or shaft bash |
 | Q | Underhand |
 | Direction + right-click | Parry |
-| E alone | Kick after a successful parry |
+| Right-click again | Kick after a successful parry |
 | Direction + Space | Dodge |
 
-You can release the movement key before tapping **E**. You can also keep moving. In either case the kick requires a successful parry and an open counter window. **F** stays heavy with W or S held.
+Wait for the parry to connect, then **right-click again** during the counter window to kick. You can keep holding the movement key or release it. Holding the mouse button through contact, releasing it or clicking early never queues a kick. **E** is unbound in Playtest. **F** stays heavy with W or S held.
 
 ![Follow-up prompt after a successful parry](../../docs/screenshots/greataxe-kick-keys.png)
 
@@ -108,7 +108,7 @@ Select **Balanced** for the following checks. Start at half speed with the stati
 | During preparation press **direction + right-click**, **S + left-click** or **direction + Space** | Parry, bash or dodge replaces the opener. The first strike never lands. The checkboxes enable each choice individually. |
 | Start right, press **A + F**, then **Space** while still holding A | The fighter dodges left, finishes changing hands and lands in left guard. Repeat from left guard with D. |
 | Land a light, then respond in the mint window | Left-click repeats the light after recoil. F leads to the heavy. At 3.5 m, miss instead and use **Q** or **F** for the rising cut. |
-| After a successful parry, release direction and press **E**, left-click or **F** | Compare a kick, light or heavy against the same stagger. **Parry → Follow-up** controls their shared window. |
+| After a successful parry, try a fresh right-click, left-click or **F** | Compare a kick, light or heavy against the same stagger. **Parry → Follow-up** controls their shared window. |
 
 ### Defensive cancels in windup
 
@@ -133,7 +133,7 @@ Press **F3** during Playback or Playtest. Configuration pauses the session. Pick
 ### Try a longer parry window
 
 1. Select **Parry → Timing**. Change **Active parry window** from 12 to 18 frames (200 to 300 ms). Gold marks preparation, mint marks the active window and blue marks recovery.
-2. Click **Start drill**. This starts a fresh Playtest at the practice distance with the current opponent. Hold the indicated direction and right-click. After a catch, tap **E** alone to kick. Press **R** to restart.
+2. Click **Start drill**. This starts a fresh Playtest at the practice distance with the current opponent. Hold the indicated direction and right-click. After a catch, right-click again to kick. Press **R** to restart.
 3. Press **F3**. Under **Follow-up**, adjust the kick window and opponent stagger. Under **Recovery**, compare successful and failed recovery. Shortening successful recovery can shorten the kick window. Press **Esc** to continue.
 4. Choose **Dodge** to change push-off, evasion, distance and landing time. Try **direction + Space**. **Preview** automatically times the defence against the incoming blow. **Start drill** leaves timing to you.
 
@@ -267,7 +267,7 @@ Holding **W** while left-clicking selects another overhead. Holding **S** while 
 ### Front kick into heavy
 
 1. Pause and open **Opponent**. Choose **Knight**, **Great axe**, **Heavy diagonal**, **From right**. Resume, face the knight and stay within 2.5 m.
-2. At **Parry now**, press **A + right-click**, then release A. When the kick cue appears, tap **E** alone.
+2. At **Parry now**, press **A + right-click**, then release A. When the kick cue appears, right-click again.
 3. As the foot returns, hold **A** or **D**. When **BUFFER** appears, press **F** once. Look for **NEXT · Diagonal heavy**. The kick should finish before the heavy starts. Check whether the pushback left the knight in reach.
 4. Try **Front kick** at **0**, **100** and **200 ms**. Press **R** before each attempt. Compare how easily you can reposition after planting the foot.
 

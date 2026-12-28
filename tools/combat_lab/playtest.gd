@@ -361,9 +361,15 @@ func _input(event: InputEvent) -> void:
 				var axis := _axis()
 				request(left_click_action(axis), axis)
 			MOUSE_BUTTON_RIGHT:
-				var axis := _axis()
-				if not axis.is_zero_approx():
-					request(Action.PARRY, axis)
+				# Only a new press during the counter window can kick. Never
+				# buffer an early press or poll a held button on contact.
+				if action == Action.PARRY:
+					if can_kick():
+						request(Action.KICK)
+				else:
+					var axis := _axis()
+					if not axis.is_zero_approx():
+						request(Action.PARRY, axis)
 			MOUSE_BUTTON_MIDDLE: locked = false
 			MOUSE_BUTTON_WHEEL_UP: _zoom = maxf(2.6, _zoom - 0.35)
 			MOUSE_BUTTON_WHEEL_DOWN: _zoom = minf(6.5, _zoom + 0.35)
@@ -379,7 +385,6 @@ func _input(event: InputEvent) -> void:
 				reset()
 			KEY_Q: request(Action.DRAW)
 			KEY_F: request(Action.HEAVY, axis)
-			KEY_E: request(Action.KICK)
 			KEY_SPACE:
 				if not axis.is_zero_approx():
 					request(Action.DODGE, axis)
@@ -1557,7 +1562,7 @@ func _view() -> void:
 		if queued:
 			hint = (NAMES[follow] if follow != Action.IDLE else "Kick") + " queued"
 		elif can_kick():
-			hint = "E   Kick     /     LMB / F   Counter" if refined else "E   Front kick"
+			hint = "RMB   Kick     /     LMB / F   Counter" if refined else "RMB   Front kick"
 		else:
 			hint = "Parry"
 	elif queued:
@@ -1723,7 +1728,7 @@ func _guide() -> void:
 		if queued:
 			hud.guide(point, "QUEUED", NAMES[follow] if follow != Action.IDLE else "Front kick", hud.BLUE)
 		elif can_kick():
-			hud.guide(point, "E / LMB / F" if refined else "E", "Kick / Light / Heavy" if refined else "Front kick", hud.MINT, 1.0 - float(guard.recoil) / defence.kick_window)
+			hud.guide(point, "RMB / LMB / F" if refined else "RMB", "Kick / Light / Heavy" if refined else "Front kick", hud.MINT, 1.0 - float(guard.recoil) / defence.kick_window)
 		elif guard.recoil >= 0:
 			hud.guide(point, "PARRIED", "Opening", hud.BLUE)
 		elif _parrying():
