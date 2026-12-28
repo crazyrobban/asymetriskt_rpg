@@ -3,6 +3,7 @@ extends Node3D
 
 signal stepped(surface: StringName)
 signal splashed(point: Vector3)
+signal planted(point: Vector3, normal: Vector3, forward: Vector3, surface: StringName, shoe: int)
 
 const CLIPS := {
 	&"grass": [
@@ -97,6 +98,7 @@ func sync(model, speed: float, sneaking: bool, grounded: bool) -> void:
 	var surface: Variant = hit.collider.get_meta(&"footstep_surface", &"stone")
 	if surface is Callable:
 		surface = surface.call(hit.position, hit.normal)
+		planted.emit(hit.position, hit.normal, -model.global_basis.z, surface, contact)
 	voice.global_position = hit.position + Vector3.UP * 0.08
 	voice.stream = _banks.get(surface, _banks.stone)
 	voice.volume_db = -16.0 if sneaking else lerpf(-7.0, -3.0, smoothstep(3.4, 6.5, speed))

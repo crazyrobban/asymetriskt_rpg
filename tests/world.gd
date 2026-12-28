@@ -61,6 +61,7 @@ func run() -> void:
 		last = plan.town
 		var land := level.get_node("Valley")
 		check_rivers(land, plan, level.get_node("RiverReflection"))
+		check(level._tracks.multimesh.visible_instance_count == 0, "Tracks persisted on reroll")
 		check(land.get_node("Trunks").get_child_count() > 200, "Missing woodland")
 		check(count_instances(land, "Wheat") > 1000, "Missing crops")
 		check(count_instances(land, "Flowers") > 100, "Missing meadow")
@@ -154,6 +155,9 @@ func traverse(player: CharacterBody3D, plan: Layout) -> void:
 	Input.action_release("move_forward")
 	check(surfaces == [&"grass", &"dirt"], "Wrong verge footsteps %s" % [surfaces])
 	check(contacts.is_empty(), "A dry footstep left a wake")
+	var tracks: MultiMeshInstance3D = current_scene._tracks
+	check(tracks.multimesh.visible_instance_count > 0, "Dirt footsteps left no prints")
+	check_tracks(tracks)
 	# Wade beside each deck, crossing both shorelines on the actual height map.
 	for crossing in plan.crossings:
 		surfaces.clear()
@@ -209,6 +213,7 @@ func traverse(player: CharacterBody3D, plan: Layout) -> void:
 	player.footsteps.stepped.disconnect(record)
 	player.footsteps.splashed.disconnect(splash)
 	check(contacts.is_empty(), "Bridge footsteps left ripples in the river")
+	check(tracks.multimesh.visible_instance_count == tracks.CAPACITY, "Footprint pool was not reused")
 	for ring in water.get_shader_parameter("rings"):
 		check(ring == Vector4.ZERO, "Wake did not expire after leaving the river")
 	check(surfaces == [&"dirt", &"wood", &"dirt", &"wood", &"dirt"],
@@ -216,3 +221,20 @@ func traverse(player: CharacterBody3D, plan: Layout) -> void:
 	print("Seed ", plan.seed_value, " reached ", player.position, ", airborne ticks ", airborne, ", elevation error ", max_error)
 	check(player.position.z <= -Layout.END, "Road blocked before the end")
 	check(airborne == 0 and max_error < 0.13, "Gap or step on the road")
+
+
+func check_tracks(tracks) -> void:
+	tracks.clear()
+	var p := Vector3(1, 3, 5)
+	for material in [&"water", &"grass", &"wood", &"stone"]:
+		tracks.plant(p, Vector3.UP, Vector3.FORWARD, material, 1)
+	check(tracks.multimesh.visible_instance_count == 0, "A dry boot print appeared on the wrong surface")
+	var normal := Vector3(0, 0.96, 0.28)
+	tracks.plant(p + Vector3.UP * 30, normal, Vector3.FORWARD, &"stone", 0)
+	check(tracks.multimesh.visible_instance_count == 1, "No tracks in high snow")
+	if DisplayServer.get_name() != "headless":
+		var foot: Transform3D = tracks.multimesh.get_instance_transform(0)
+		check(foot.basis.y.is_equal_approx(normal), "Boot floated above the slope")
+	tracks._process(tracks.LIFETIME + 0.05)
+	check(tracks.multimesh.visible_instance_count == 0 and not tracks.is_processing(),
+			"Old prints are still updating")

@@ -7,10 +7,13 @@ var _land: Node3D
 var _grass := preload("res://levels/world/grass.gd").material()
 var _trail := Vector3.ZERO
 var _drift: MeshInstance3D
+@onready var _tracks := preload("res://levels/world/tracks.gd").new()
 
 
 func _ready() -> void:
 	super()
+	add_child(_tracks)
+	player.footsteps.planted.connect(_tracks.plant)
 	player.footsteps.splashed.connect($RiverReflection.splash)
 	_drift = preload("res://levels/world/wind.gd").airborne($Player/Orbit/Shoulder/Camera3D)
 	get_node("/root/Preferences").applied.connect(_detail_setting)
@@ -67,6 +70,7 @@ func generate(value: int) -> void:
 	_land.name = "Valley"
 	add_child(_land)
 	world_seed = value
+	_tracks.clear()
 	$RiverReflection.reset_rivers()
 	_daylight(value)
 	_build(value)
