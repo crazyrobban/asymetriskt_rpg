@@ -36,7 +36,17 @@ const WINDUP_KEYS := [
 	"parry_rise_pct", "dodge_rise_pct",
 	"parry_overhead_pct", "dodge_overhead_pct",
 	"parry_bash_pct", "dodge_bash_pct",]
+const SPARRING := [
+	"player_hp", "bot_hp", "player_power", "bot_power", "endless",
+	"auto_reset", "bot_pressure", "bot_reaction", "bot_range", "bot_speed",
+	"bot_min", "bot_max", "bot_retreat", "bot_seed", "bot_light",
+	"bot_heavy", "bot_overhead", "bot_chain", "bot_right"]
 const BASE := {
+	"player_hp": 150, "bot_hp": 150, "player_power": 100, "bot_power": 100,
+	"endless": 0, "auto_reset": 1, "bot_pressure": 60, "bot_reaction": 350,
+	"bot_range": 200, "bot_speed": 100, "bot_min": 500, "bot_max": 1500,
+	"bot_retreat": 20, "bot_seed": 42, "bot_light": 50, "bot_heavy": 35,
+	"bot_overhead": 15, "bot_chain": 40, "bot_right": 40,
 	"parry_light_pct": 40, "dodge_light_pct": 25,
 	"parry_heavy_pct": 40, "dodge_heavy_pct": 25,
 	"parry_rise_pct": 40, "dodge_rise_pct": 25,
@@ -69,6 +79,12 @@ const BASE := {
 	"drill": 0.0, "speed": 1.0, "range": 2.0, "hold": 200.0, "miss": 300.0, "step": 0.0,
 	"resistance": 75.0, "hitstop": 15.0, "height": 100.0, "width": 100.0}
 const BOUNDS := {
+	"player_hp": Vector2(25, 500), "bot_hp": Vector2(25, 500), "player_power": Vector2(0, 250),
+	"bot_power": Vector2(0, 250), "endless": Vector2(0, 1), "auto_reset": Vector2(0, 1),
+	"bot_pressure": Vector2(0, 100), "bot_reaction": Vector2(0, 1200), "bot_range": Vector2(100, 260),
+	"bot_speed": Vector2(25, 150), "bot_min": Vector2(0, 3000), "bot_max": Vector2(0, 3000),
+	"bot_retreat": Vector2(0, 100), "bot_seed": Vector2(1, 999), "bot_light": Vector2(0, 100),
+	"bot_heavy": Vector2(0, 100), "bot_overhead": Vector2(0, 100), "bot_chain": Vector2(0, 100), "bot_right": Vector2(0, 100),
 	"parry_light_pct": Vector2(0, 100), "dodge_light_pct": Vector2(0, 100),
 	"parry_heavy_pct": Vector2(0, 100), "dodge_heavy_pct": Vector2(0, 100),
 	"parry_rise_pct": Vector2(0, 100), "dodge_rise_pct": Vector2(0, 100),
@@ -103,7 +119,7 @@ const BOUNDS := {
 	"knight_attack": Vector2(0, 2), "knight_side": Vector2(0, 1), "right_parry": Vector2(0, 1),
 	"finisher": Vector2(0, 1), "bash_style": Vector2(0, 1), "rise_style": Vector2(0, 3),
 	"heavy_style": Vector2(0, 2), "cut_style": Vector2(0, 2), "hit_ms": Vector2(50, 600), "miss_ms": Vector2(50, 600), "early": Vector2(0, 1),
-	"drill": Vector2(0, 2), "speed": Vector2(0.1, 2), "range": Vector2(0.9, 3.5), "hold": Vector2(0, 400),
+	"drill": Vector2(0, 3), "speed": Vector2(0.1, 2), "range": Vector2(0.9, 3.5), "hold": Vector2(0, 400),
 	"miss": Vector2(0, 600), "step": Vector2(0, 0.6), "resistance": Vector2(0, 100),
 	"hitstop": Vector2(0, 200), "height": Vector2(60, 150), "width": Vector2(55, 160)}
 var values := BASE.duplicate()
@@ -247,7 +263,7 @@ func load_slot(slot: int) -> bool:
 		settings.erase("weighted")
 	if not settings.has("refined"):
 		settings.refined = 0
-	for key in WINDUP_KEYS + PACKAGE + DEFENCE + SWITCHES + OPPONENT + RECOVERY + TRANSFER + LIGHT_TRANSFER + ["grip", "low_ms", "high_ms", "high_miss", "recoil_ms", "miss_switch_ms", "overhead_switch_ms"]:
+	for key in SPARRING + WINDUP_KEYS + PACKAGE + DEFENCE + SWITCHES + OPPONENT + RECOVERY + TRANSFER + LIGHT_TRANSFER + ["grip", "low_ms", "high_ms", "high_miss", "recoil_ms", "miss_switch_ms", "overhead_switch_ms"]:
 		if not settings.has(key):
 			settings[key] = BASE[key]
 	# Older slots have only the percentage-based queue.
@@ -265,11 +281,13 @@ func _apply(settings: Dictionary, curves: Array, input: Dictionary) -> bool:
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(value) \
 				or value < BOUNDS[key].x or value > BOUNDS[key].y:
 			return false
-	for key in WINDUP_KEYS + PACKAGE + DEFENCE + SWITCHES + ["drill", "early"]:
+	for key in SPARRING + WINDUP_KEYS + PACKAGE + DEFENCE + SWITCHES + ["drill", "early"]:
 		if key != "dodge_distance":
 			if settings[key] != int(settings[key]):
 				return false
 			settings[key] = int(settings[key])
+	if settings.bot_min > settings.bot_max or settings.bot_light + settings.bot_heavy + settings.bot_overhead == 0:
+		return false
 	if settings.kick_window > settings.parry_success:
 		return false
 	if settings.knight_weapon == 1 and settings.knight_attack > 1:
@@ -334,6 +352,9 @@ func import_profile(filename: String) -> bool:
 		return false
 	# Both older v1 layouts lack all ten windup settings. Reject a
 	# partially populated group instead of silently repairing an edit.
+	if not SPARRING.any(func(key): return settings.has(key)):
+		for key in SPARRING:
+			settings[key] = BASE[key]
 	var base_count := 0
 	for field in BASE:
 		if settings.has(field):

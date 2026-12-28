@@ -33,10 +33,16 @@ enum Action { IDLE, LIGHT, HEAVY, OVERHEAD, BASH, PARRY, DRAW, RISE, JUMP, RETUR
 const MOVE_KEYS := {Action.LIGHT: "move_light", Action.RETURN: "move_heavy",
 	Action.RISE: "move_rise", Action.OVERHEAD: "move_overhead", Action.FINISH: "move_overhead",
 	Action.KICK: "move_kick", Action.BASH: "move_bash"}
-enum Target { STILL, RETREAT, SPAR }
+enum Target { STILL, RETREAT, SPAR, ACTIVE }
+const Sparring := preload("res://tools/combat_lab/sparring.gd")
+var duel: Sparring
+var cpu := false
+var steering := Vector2.ZERO
+var fighting: bool:
+	get: return cpu or (drill == Target.ACTIVE and not demonstration)
 const NAMES := ["Combat idle", "Light cut", "Diagonal heavy", "Overhead", "Shaft bash",
 		"Parry", "Underhand draw", "Underhand", "Jumping overhead", "Low left guard", "Grounded overhead", "Front kick", "Dodge"]
-const DRILLS := ["Stationary", "Retreat", "Parry drill"]
+const DRILLS := ["Stationary", "Retreat", "Parry drill", "Active sparring"]
 const DIRECTIONS := [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]
 const KEYS := ["D", "A", "W", "S"]
 
@@ -44,7 +50,25 @@ const KEYS := ["D", "A", "W", "S"]
 @onready var target = $Target
 @onready var camera: Camera3D = $Camera
 @onready var hud = $HUD
-@onready var attack := Melee.new("Warrior", actor)
+@onready var attack := LabMelee.new("Warrior", actor)
+
+
+# Both fighters share the regular weapon sweep and impact windows. During
+# sparring test each segment against the opponent's current upright capsule.
+# The physics world can still hold its previous pose during a multi-tick step.
+class LabMelee extends Melee:
+	var opponent: CollisionShape3D
+
+	func _weapon_trace(space: PhysicsDirectSpaceState3D, query: PhysicsRayQueryParameters3D) -> Dictionary:
+		if opponent == null:
+			return super._weapon_trace(space, query)
+		var shape: CapsuleShape3D = opponent.shape
+		var half := Vector3.UP * (shape.height * 0.5 - shape.radius)
+		var points := Geometry3D.get_closest_points_between_segments(query.from, query.to,
+				opponent.global_position - half, opponent.global_position + half)
+		if points[0].distance_squared_to(points[1]) > shape.radius * shape.radius:
+			return {}
+		return {"collider": opponent.get_parent(), "position": points[0]}
 # The stance belongs to the fighter, independent of the current clip,
 # last swing direction and the temporary handoff in the legacy studies.
 var grip := Tuning.Grip.RIGHT
@@ -125,12 +149,21 @@ func _ready() -> void:
 	actor.model = model
 	actor.add_child(grip_space)
 	grip_space.add_child(model)
-	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
+	if cpu:
+		model.human.wear(G.Greataxe | G.IronChain | G.ChainHelm | G.ChainPants | G.ChainBoots | G.ChainGloves)
+		target.collision_layer = 0
+	else:
+		model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
 	target.set_physics_process(false)
 	_base_shape = target.get_node("Collision").shape
 	target.get_node("Collision").shape = _base_shape.duplicate()
 	target.contact.connect(_contact)
 	guard.style = Guard.Style.SIMPLE
+	if cpu:
+		hud.hide()
+		set_process_input(false)
+		set_physics_process(false)
+		return
 	_arena()
 	reset()
 	if embedded:
@@ -193,7 +226,7 @@ func grip_axis(axis: Vector2) -> Vector2:
 func reset() -> void:
 	dodge_wait = 0
 	attack.cancel()
-	grip = int(tuning.values.grip) as Tuning.Grip
+	grip = Tuning.Grip.RIGHT if cpu else int(tuning.values.grip) as Tuning.Grip
 	grip_space.basis = Basis.FLIP_X if grip == Tuning.Grip.LEFT else Basis.IDENTITY
 	buffered = Action.IDLE
 	_recovery_velocity = Vector3.ZERO
@@ -207,11 +240,15 @@ func reset() -> void:
 	actor.position = Vector3.BACK * tuning.values.range
 	var height: float = tuning.values.height * 0.01
 	var width: float = tuning.values.width * 0.01
+	if fighting:
+		height = 1.0
+		width = 1.0
 	target.model.scale = Vector3(width, height, width)
 	var collision: CollisionShape3D = target.get_node("Collision")
 	collision.shape.radius = _base_shape.radius * width
 	collision.shape.height = _base_shape.height * height
 	collision.position.y = collision.shape.height * 0.5
+	attack.opponent = collision if fighting else null
 	actor.rotation.y = 0
 	locked = true
 	_yaw = 0
@@ -220,7 +257,11 @@ func reset() -> void:
 	guard.right_angle = -1.0
 	guard.aim(Vector3(-0.6, 1.6, -0.5), Vector3(-0.19, 1.22, -0.5), Vector3(0, 1, -0.5))
 	target.model.visible = tuning.values.knight == 0
-	if not target.model.visible:
+	if fighting:
+		target.model.hide()
+		if knight != null:
+			knight.hide()
+	elif not target.model.visible:
 		if knight == null:
 			knight = Knight.new()
 			target.add_child(knight)
@@ -236,6 +277,11 @@ func reset() -> void:
 	_result = ""
 	_message_time = 0
 	_idle()
+	if not cpu:
+		if fighting and duel == null:
+			duel = Sparring.new(self)
+		if duel != null:
+			duel.reset(self)
 	_walk(Vector2.ZERO)
 	_view()
 
@@ -283,6 +329,8 @@ func _idle() -> void:
 
 
 func _axis() -> Vector2:
+	if cpu:
+		return steering
 	if demonstration:
 		return Vector2.ZERO
 	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -639,6 +687,8 @@ func can_cancel(next: Action, axis := Vector2.ZERO) -> bool:
 		return false
 	if next in [Action.DODGE, Action.PARRY] and axis.is_zero_approx():
 		return false
+	if fighting and duel != null and duel.finished:
+		return false
 	if next == Action.DODGE and dodge_wait > 0:
 		return false
 	if next in [Action.LIGHT, Action.HEAVY] and _attack_side(axis) != grip:
@@ -681,6 +731,8 @@ func _dodge_switch(axis: Vector2) -> void:
 
 
 func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
+	if fighting and duel != null and duel.finished:
+		return
 	if next == Action.DODGE and dodge_wait > 0 and not demonstration and tuning.values.refined:
 		_note("Dodge cooling down")
 		return
@@ -989,6 +1041,13 @@ func _pose(pose: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if _paused:
 		return
+	if fighting:
+		duel.tick(self)
+	else:
+		_step()
+
+
+func _step() -> void:
 	if _hold > 0:
 		_hold -= 1
 		return
@@ -1051,9 +1110,10 @@ func _physics_process(_delta: float) -> void:
 		var next := buffered
 		buffered = Action.IDLE
 		request(next, _buffer_axis)
-	if target.visible:
-		_opponent()
-	_view()
+	if not fighting:
+		if target.visible:
+			_opponent()
+		_view()
 
 
 func _return_to_guard(ticks: int) -> void:
@@ -1203,11 +1263,13 @@ func _cut() -> void:
 
 func _contact(move: int, token: int, velocity: Vector3, weapon: int, head: bool,
 		point: Vector3, axis: Vector3) -> void:
+	if fighting and not duel.contact(self):
+		return
 	hit = true
 	_hold = roundi(tuning.values.hitstop * 0.06)
 	_recoil = 18
 	target.health = target.max_health
-	if not seeking:
+	if not seeking and not fighting:
 		target.apply_hit(move, token, velocity, weapon, head, point, axis)
 	if action == Action.LIGHT:
 		swing.light.contact_pose = attack.phase_progress()
@@ -1249,6 +1311,8 @@ func _kick() -> void:
 			_push = -actor.basis.z * kick.PUSH
 			_recoil = 20
 			_hold = roundi(tuning.values.hitstop * 0.06)
+			if fighting:
+				duel.contact(self)
 			_note("Kick connected")
 	if kick.impact >= 0:
 		var t := smoothstep(0, 28, frame - kick.impact)
@@ -1347,6 +1411,8 @@ func _bash() -> void:
 		_push = -actor.basis.z * bash.push_distance()
 		_recoil = 20
 		_hold = roundi(tuning.values.hitstop * 0.06)
+		if fighting:
+			duel.contact(self)
 		_note("Shaft contact")
 	if bash.contact >= 0:
 		var t := minf(1.0, (frame - bash.contact) / 17.0)
@@ -1421,6 +1487,8 @@ func _sparring(offset: Vector3) -> void:
 
 
 func _view() -> void:
+	if cpu:
+		return
 	if locked:
 		_yaw = _heading()
 	var orbit := Basis(Vector3.UP, _yaw + (0.32 if locked else 0.0))

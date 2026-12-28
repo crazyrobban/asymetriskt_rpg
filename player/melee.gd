@@ -171,6 +171,10 @@ func in_contact_window() -> bool:
 	return armed and not _cancelled and not _hit and pose >= contact and pose <= Blade.FOLLOW
 
 
+func _weapon_trace(space: PhysicsDirectSpaceState3D, query: PhysicsRayQueryParameters3D) -> Dictionary:
+	return space.intersect_ray(query)
+
+
 func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
 	if not in_contact_window():
 		return
@@ -215,11 +219,11 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 		var pose := previous.interpolate_with(current, float(i + 1) / samples)
 		query.from = pose * (Vector3.UP * start_distance)
 		query.to = pose * tip
-		var hit := space.intersect_ray(query)
+		var hit := _weapon_trace(space, query)
 		if hit.is_empty() and edge != Vector3.ZERO:
 			query.from = pose * (Vector3(-edge.x if weapon_id == Gear.ITEMS.Greataxe else 0.0, edge.y, 0))
 			query.to = pose * edge
-			hit = space.intersect_ray(query)
+			hit = _weapon_trace(space, query)
 		if hit.is_empty() or not hit.collider.is_in_group("enemies"):
 			continue
 		var point: Vector3 = pose.affine_inverse() * hit.position

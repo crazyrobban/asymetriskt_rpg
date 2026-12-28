@@ -241,6 +241,18 @@ func _close_config() -> void:
 	_refresh()
 
 
+func start_sparring() -> void:
+	if config.visible:
+		_config_running = false
+		_close_config()
+	tuning.values.drill = Lab.Target.ACTIVE
+	live.drill = Lab.Target.ACTIVE
+	mode(true)
+	_sync_opponent()
+	restart()
+	capture()
+
+
 func start_drill() -> void:
 	_config_running = false
 	_close_config()
@@ -505,14 +517,23 @@ func _sync_opponent() -> void:
 	parry_title.text = "LEFT PARRY" if left else "RIGHT PARRY"
 	if parry_side.item_count > 2:
 		parry_side.set_item_text(2, "From left   ·   Previous" if left else "From right   ·   Previous")
-	var enabled: bool = v.knight == 1
+	var duel: bool = testing and v.drill == Lab.Target.ACTIVE
+	var enabled: bool = v.knight == 1 and not duel
 	var defensive: bool = active == demo and selection in [6, KICK_PREVIEW, DODGE_PREVIEW]
 	parry_side.visible = not enabled and defensive and selection != DODGE_PREVIEW
 	opponent.disabled = enabled or defensive
-	opponent.select(Lab.Target.SPAR if opponent.disabled else int(v.drill))
+	opponent.set_item_disabled(Lab.Target.ACTIVE, not testing)
+	var drill := int(v.drill)
+	if not testing and drill == Lab.Target.ACTIVE:
+		drill = Lab.Target.STILL
+	opponent.select(Lab.Target.SPAR if opponent.disabled else drill)
 	var overhead: bool = v.knight_attack == Knight.OVERHEAD
 	var sides := ["Overhead   ·   W + E"] if overhead else ["From left   ·   D + E", "From right   ·   A + E"]
-	var lists := [["Training dummy", "Knight"], Knight.WEAPONS, Knight.ATTACKS[int(v.knight_weapon)], sides,
+	var choices := ["Training dummy", "Knight"]
+	if testing:
+		choices.append("Active sparring")
+	var lists := [choices, ["Great axe"] if duel else Knight.WEAPONS,
+			["Mixed attacks"] if duel else Knight.ATTACKS[int(v.knight_weapon)], ["Mixed sides"] if duel else sides,
 			["Adapt to incoming angle", "Previous fixed angle"]]
 	for i in Tune.OPPONENT.size():
 		var key: String = Tune.OPPONENT[i]
@@ -525,8 +546,15 @@ func _sync_opponent() -> void:
 		field.disabled = (i > 0 and not enabled) or items.size() == 1
 		if key == "right_parry":
 			field.disabled = not enabled or overhead or Knight.guard_side(v) != 1
-		field.select(0 if key == "knight_side" and overhead else int(v[key]))
-	if not enabled:
+		if duel:
+			field.select(2 if i == 0 else 0)
+		else:
+			field.select(0 if key == "knight_side" and overhead else int(v[key]))
+	for key in ["height", "width"]:
+		knobs[key][0].editable = not duel
+	if duel:
+		rival_hint.text = "F3 → Opponent to tune the knight. Basic hits never interrupt a swing."
+	elif not enabled:
 		rival_hint.text = "Choose Knight to set up a two-handed attack. Use Target to change the dummy drill."
 	elif testing:
 		rival_hint.text = "The knight repeats this attack. Press Esc to change it. Directions are from your point of view."
@@ -542,6 +570,12 @@ func select_grip(index: int) -> void:
 
 
 func select_opponent(index: int, key: String) -> void:
+	if key == "knight" and testing:
+		if index == 2:
+			target_changed(Lab.Target.ACTIVE)
+			return
+		if tuning.values.drill == Lab.Target.ACTIVE:
+			tuning.values.drill = Lab.Target.STILL
 	_stage_setting(index, key)
 	notice.text = "Opponent updated"
 
@@ -585,8 +619,8 @@ func restart() -> void:
 	_path.clear()
 	_trail.clear_surfaces()
 	if testing:
-		live.reset()
 		live.drill = int(tuning.values.drill)
+		live.reset()
 		_refresh()
 		return
 	_demo_dirty = false
@@ -874,9 +908,13 @@ func target_changed(index: int) -> void:
 	opponent.select(index)
 	tuning.values.drill = float(index)
 	live.drill = index
-	demo.drill = index
+	demo.drill = Lab.Target.STILL if index == Lab.Target.ACTIVE else index
+	if index != Lab.Target.ACTIVE:
+		tuning.values.knight = 0
+	_sync_opponent()
 	_demo_dirty = true
-	live.reset()
+	if not testing:
+		live.reset()
 	restart()
 
 func toggle() -> void:
@@ -1105,7 +1143,7 @@ func _input(event: InputEvent) -> void:
 				release()
 				show_tab(3)
 			else:
-				target_changed((opponent.selected + 1) % 3)
+				target_changed((opponent.selected + 1) % Lab.DRILLS.size())
 		elif tap and event.keycode == KEY_C:
 			guide.button_pressed = not guide.button_pressed
 		elif tap and event.keycode == KEY_H:

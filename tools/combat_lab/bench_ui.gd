@@ -372,7 +372,7 @@ func _inspector() -> void:
 				Callable(self, "select_opponent").bind(key))
 	rival_hint = text_at(pages[3], Rect2(0, 327, 246, 73), "", 13, MINT)
 	rival_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	opponent = options(pages[2], Rect2(0, 0, 246, 34), ["Stationary", "Retreating", "Parry drill"], Callable(self, "target_changed"))
+	opponent = options(pages[2], Rect2(0, 0, 246, 34), ["Stationary", "Retreating", "Parry drill", "Active sparring"], Callable(self, "target_changed"))
 	parameter(pages[2], 48, "range", "Starting distance", 0.9, 3.5, 0.05, " m")
 	var sides := ["From right   ·   A + E", "From left   ·   D + E"]
 	if comparisons:

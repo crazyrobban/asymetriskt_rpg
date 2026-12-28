@@ -10,7 +10,7 @@ Use this sheet after each development pass. A tick means you have tried the move
 
 **Pass 4 · cancellations** — With Balanced selected, try a single replacement during preparation or a defensive cancel in early windup. A committed chain or replacement cannot be cancelled. Try dodging while the hands exchange during an opener and during the middle of an ordinary opposite-side return. Default dodge cooldown begins on landing and lasts 21 ticks, plus 9 on cancellation. It only limits another dodge. Stamina is outside this lab pass.
 
-**Compare versions** — Open **F3 → Cancellations → Rules**. Select **Previous moveset** for the d83d625 baseline or **Refined moveset** for this pass. Press **Esc** then **R** in Playtest. Keep speed and distance unchanged between attempts. Unchecked boxes are for your playtest.
+**Compare versions** — Open **F3 → Combat rules → Cancellations → Rules**. Select **Previous moveset** for the d83d625 baseline or **Refined moveset** for this pass. Press **Esc** then **R** in Playtest. Keep speed and distance unchanged between attempts. Unchecked boxes are for your playtest.
 
 **Please decide** whether holding A or D at recovery makes strafing change grip too often. Turn off **A / D selects recovery grip** to compare. Also try the default 350 ms dodge cooldown against the 500 ms cancel dodge. Does the longer delay discourage repeated dodging without making the fighter feel stuck?
 
@@ -59,7 +59,7 @@ Use the first five minutes drills, then try the edge cases. **The main question 
 
 - [ ] **Windup timing** — From a right grip at half speed, right-click and watch the blue cue. Try direction + Space while both options show. Reset, repeat and use direction + E when only parry remains. On the default heavy, both work at frame 16, only parry works at 21 and neither works at 22.
 - [ ] **Late parry** — Compare a parry during preparation with one near 40% windup. Watch the feet and the shaft as the body unwinds. Against the knight, check whether up to 100 ms of added startup feels fair. The active window should stay the same length.
-- [ ] **Per-attack settings** — Open **F3 → Cancellations → Windup**, pick one attack and try 0% and 100%. Compare the other attacks. Reset this tab before returning to the defaults. For bash, watch the short drive before the foot plants. Contact ends the option immediately.
+- [ ] **Per-attack settings** — Open **F3 → Combat rules → Cancellations → Windup**, pick one attack and try 0% and 100%. Compare the other attacks. Reset this tab before returning to the defaults. For bash, watch the short drive before the foot plants. Contact ends the option immediately.
 - [ ] **Allowed targets** — During heavy preparation, separately try **direction + E**, **left-click**, **S + click** and **direction + Space**. Watch for a believable transition out of the partial draw. Check that the abandoned strike deals no damage.
 - [ ] **Grip lock** — During a light and heavy grip exchange, try parry, light and bash. None should interrupt the handoff. Once both hands are secured, try again if preparation or windup time remains. Check for unwanted delayed actions.
 - [ ] **Dodge exception** — Dodge early, midway and late in the exchange. Repeat from both grips, sideways and backwards, including a dodge against the direction of the switch. Feet should respond promptly. The supporting hand should retain the axe. Land in the originally intended grip.
@@ -74,8 +74,15 @@ Open **Cancels** beside **Recovery**. Keep the same attack timings, range and sp
 - [ ] **Commitment** — Compare Committed, Deliberate and Balanced. Try to parry early in preparation and again just after windup begins. Which preset makes the point of commitment easiest to feel?
 - [ ] **Recovery** — Compare Balanced with Responsive. Try a light during a heavy return. Watch for an immediate replacement versus a buffered action. Check for an abrupt change in foot position.
 - [ ] **Repeated inputs** — Choose Free combat and use heavy → light → bash. Then turn repeats off and compare. Can you avoid the consequences of a bad swing too easily?
-- [ ] **Individual transitions** — In **F3 → Cancellations → Transitions**, choose Heavy diagonal and change only the parry blend. Try 3 and 10 ticks. Watch the shaft and front foot. Check that dodge timing stays unchanged.
+- [ ] **Individual transitions** — In **F3 → Combat rules → Cancellations → Transitions**, choose Heavy diagonal and change only the parry blend. Try 3 and 10 ticks. Watch the shaft and front foot. Check that dodge timing stays unchanged.
 - [ ] **Sharing** — Save a custom setup, load another preset, then restore yours. Export the JSON with your feedback. Include the starting attack, replacement and the first frame that felt wrong.
+
+## 6 · Active sparring
+
+- [ ] **Trade hits** — Start a heavy just before the knight's light. Check whether the heavy continues after damage. Watch both health bars.
+- [ ] **Cancel under pressure** — In F3 → Opponent → Attack mix, isolate heavy attacks from your right. Compare Balanced with Committed using A + E during your own heavy windup. Note whether the cue is readable at normal speed.
+- [ ] **Spacing** — Try 1.6 m, 2 m and 2.4 m. Watch whether the blade passes behind you at close range. Check the knight's steps after a shaft bash and a parry into kick.
+- [ ] **Repeatability** — Turn on unlimited health in Combat rules → Health & damage → Rounds. Press R between tests. Export the profile with feedback so the seed, spacing and timing settings travel together.
 
 ## Automated checks
 

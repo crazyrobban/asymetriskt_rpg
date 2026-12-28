@@ -1,13 +1,16 @@
 extends Panel
 ## The workbench owns the shared tuning resource. This page only edits it.
 const Tune := preload("res://tools/combat_lab/tuning.gd")
-const ACTIONS := ["Parry", "Dodge", "Light cut", "Heavy diagonal", "Underhand", "Backhand study", "Overhead", "Shaft bash", "Front kick", "Input buffer", "Cancellations"]
-const KEYS := ["Direction + E", "Direction + Space", "Left click", "Right click", "Q  /  After a missed light", "Playback only", "W + click", "S + click", "Parry → E", "All attacks", "Great axe   /   Playtest"]
+const ACTIONS := ["Parry", "Dodge", "Light cut", "Heavy diagonal", "Underhand", "Backhand study", "Overhead", "Shaft bash", "Front kick", "Input buffer", "Cancellations", "Health & damage", "Knight behaviour", "Attack mix"]
+const KEYS := ["Direction + E", "Direction + Space", "Left click", "Right click", "Q  /  After a missed light", "Playback only", "W + click", "S + click", "Parry → E", "All attacks", "Great axe   /   Playtest", "Active sparring", "Great axe", "Great axe"]
 const PREVIEWS := [6, 13, 1, 2, 4, 9, 3, 5, 12, 2, 2]
-const PROFILES := [-1, -1, 0, 1, 3, 4, 2, -1, -1, -1, -1]
+const PROFILES := [-1, -1, 0, 1, 3, 4, 2, -1, -1, -1, -1, -1, -1, -1]
 const MOVEMENT := ["", "", "move_light", "move_heavy", "move_rise", "move_rise", "move_overhead", "move_bash", "move_kick", ""]
 const CHAINS := ["", "", "Heavy on hit   /   Underhand on miss", "Heavy → Underhand", "Underhand → Overhead", "Backhand → Overhead"]
-const GROUPS := {0: "DEFENCE", 2: "ATTACKS", 9: "SHARED"}
+const SECTIONS := ["Actions", "Combat rules", "Opponent"]
+const FIRST := [0, 9, 12]
+var _sections := []
+var _section_label: Label
 const MINT := Color("71e4c4")
 const GOLD := Color("f4c27a")
 const MUTED := Color("a6baca")
@@ -39,18 +42,20 @@ func setup(workbench) -> void:
 	add_theme_stylebox_override("panel", host.box(Color("0b151f"), 0))
 	host.place(host.canvas, self, Rect2(0, 62, 1280, 658))
 	_panel(self, Rect2(0, 0, 230, 658), Color("101b27"))
-	var y := 12
+	host.text_at(self, Rect2(21, 10, 190, 24), "WORKSPACE", 12, GOLD)
+	for i in SECTIONS.size():
+		var section: Button = host.button_at(self, Rect2(12, 41 + i * 41, 206, 36),
+				"  " + SECTIONS[i], select_action.bind(FIRST[i]))
+		section.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_sections.append(section)
+	_section_label = host.text_at(self, Rect2(21, 170, 190, 26), "", 12, GOLD)
 	for i in ACTIONS.size():
 		if i == 5 and not host.comparisons:
 			continue
-		if GROUPS.has(i):
-			host.text_at(self, Rect2(21, y, 190, 27), GROUPS[i], 12, GOLD)
-			y += 33
-		var b: Button = host.button_at(self, Rect2(12, y, 206, 39), "  " + ACTIONS[i], select_action.bind(i))
+		var b: Button = host.button_at(self, Rect2(12, 201, 206, 36), "  " + ACTIONS[i], select_action.bind(i))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_navigation.append(b)
 		b.set_meta("action", i)
-		y += 42
 	host.text_at(self, Rect2(21, 579, 193, 26), "F2    Switch modes", 14, MUTED)
 	host.text_at(self, Rect2(21, 605, 193, 26), "Esc   Return to session", 14, MUTED)
 	host.place(self, _content, Rect2(254, 0, 1002, 568))
@@ -102,8 +107,18 @@ func select_tab(index: int) -> void:
 func _build() -> void:
 	_clear(_body)
 	_fields.clear()
-	for i in _navigation.size():
-		host.tint(_navigation[i], _navigation[i].get_meta("action") == action)
+	var section := 2 if action >= 12 else (1 if action >= 9 else 0)
+	_section_label.text = ["MOVESET", "SHARED RULES", "ACTIVE SPARRING"][section]
+	for i in _sections.size():
+		host.tint(_sections[i], i == section)
+	var y := 201
+	for button in _navigation:
+		var id: int = button.get_meta("action")
+		button.visible = id >= FIRST[section] and (section == 2 or id < FIRST[section + 1])
+		if button.visible:
+			button.position.y = y
+			y += 41
+			host.tint(button, id == action)
 	host.text_at(_body, Rect2(0, 17, 332, 40), ACTIONS[action], 26)
 	var binding: Label = host.text_at(_body, Rect2(330, 23, 307, 30), KEYS[action], 15, MUTED)
 	binding.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -118,6 +133,12 @@ func _build() -> void:
 		_tabs = ["Queue"]
 	elif action == 10:
 		_tabs = ["Rules", "Timers"]
+	elif action == 11:
+		_tabs = ["Damage", "Rounds"]
+	elif action == 12:
+		_tabs = ["Movement", "Tempo"]
+	elif action == 13:
+		_tabs = ["Attacks"]
 	if action == 10 or OPENERS.has(action):
 		_tabs.append("Windup")
 	if action == 10:
@@ -129,7 +150,9 @@ func _build() -> void:
 	host.button_at(_body, Rect2(508, 73, 134, 37), "Reset this tab", _reset_tab)
 	_panel(_body, Rect2(0, 127, 642, 430))
 	var topic: String = _tabs[tab]
-	if topic == "Transitions":
+	if action >= 11:
+		_sparring_fields()
+	elif topic == "Transitions":
 		_matrix()
 	elif topic == "Windup":
 		_windup_fields()
@@ -174,6 +197,80 @@ func _build() -> void:
 	else:
 		_recovery()
 	_refresh_chart()
+
+
+func _sparring_fields() -> void:
+	match _tabs[tab]:
+		"Damage":
+			_field("player_hp", "Your starting health", 0, 5, " HP")
+			_field("bot_hp", "Knight starting health", 1, 5, " HP")
+			_field("player_power", "Your damage", 2, 5, "%")
+			_field("bot_power", "Knight damage", 3, 5, "%")
+			_note("Basic hits never interrupt either fighter. Damage changes apply on contact. Starting health applies on reset.")
+		"Rounds":
+			_field("hitstop", "Attacker hitstop", 0, 5, " ms")
+			_field("stagger", "Knight stagger after a parry", 1)
+			_round_option("endless", "Unlimited health   ·   track damage taken", 321)
+			_round_option("auto_reset", "Restart two seconds after a knockout", 377)
+			_note("Hitstop briefly holds the attacker on impact. Only a successful parry staggers the knight. Press R to restart at any time.")
+		"Movement":
+			_field("bot_range", "Preferred distance", 0, 5, " cm")
+			_field("bot_speed", "Movement speed", 1, 5, "%")
+			_field("bot_retreat", "Step back after attacking", 2, 5, "%")
+			_field("bot_seed", "Random seed", 3, 1, "")
+			_note("Higher distances can put the knight out of reach. Reset with R to repeat the random choices from this seed. Your movement and contact still affect the fight.")
+		"Tempo":
+			_field("bot_pressure", "Aggression", 0, 5, "%")
+			_field("bot_reaction", "Reaction in range", 1, 25, " ms")
+			_field("bot_min", "Minimum pause", 2, 25, " ms")
+			_field("bot_max", "Maximum pause", 3, 25, " ms")
+			_note("Pause starts after recovery. Once in range and ready, the knight rolls aggression every 250 ms. At 0% the knight follows without attacking.")
+		"Attacks":
+			_field("bot_light", "Light cut", 0, 1, " weight")
+			_field("bot_heavy", "Heavy diagonal", 1, 1, " weight")
+			_field("bot_overhead", "Grounded overhead", 2, 1, " weight")
+			_field("bot_chain", "Attempt a follow-up", 3, 5, "%")
+			_field("bot_right", "Cuts from your right", 4, 5, "%")
+			_note("Weights are relative. Set two to zero to isolate one opener. Direction applies to light and heavy cuts. The knight can queue one follow-up during a chain window.")
+
+
+func _round_option(key: String, title: String, y: int) -> void:
+	var box: CheckBox = host.check(_body, Rect2(21, y, 600, 42), title, bool(tune.values[key]))
+	_fields[key] = [box]
+	box.toggled.connect(func(on):
+		tune.values[key] = int(on)
+		_changed()
+		_refresh_chart())
+
+
+func _sparring_chart() -> void:
+	var v := tune.values
+	_panel(_chart, Rect2(0, 20, 342, 316))
+	host.text_at(_chart, Rect2(22, 38, 300, 23), "ACTIVE SPARRING   /   GREAT AXE", 13, GOLD)
+	if action == 11:
+		_detail("Health", "Unlimited" if v.endless else "%d vs %d" % [v.player_hp, v.bot_hp], 79)
+		_detail("Light damage", "%d vs %d" % [roundi(0.12 * v.player_power), roundi(0.12 * v.bot_power)], 122)
+		_detail("Heavy damage", "%d vs %d" % [roundi(0.28 * v.player_power), roundi(0.28 * v.bot_power)], 165)
+		_detail("Overhead damage", "%d vs %d" % [roundi(0.32 * v.player_power), roundi(0.32 * v.bot_power)], 208)
+		_detail("Basic hit interrupt", "Off", 262)
+	else:
+		var total := float(v.bot_light + v.bot_heavy + v.bot_overhead)
+		var bar_x := 22.0
+		for i in 3:
+			var ratio: float = [v.bot_light, v.bot_heavy, v.bot_overhead][i] / total
+			var w := ratio * 298
+			_panel(_chart, Rect2(bar_x, 82, w, 10), [MINT, GOLD, BLUE][i])
+			bar_x += w
+			_detail(["Light cut", "Heavy diagonal", "Overhead"][i], "%.1f%%" % (ratio * 100), 108 + i * 38)
+		_detail("Follow-up", "%d%%" % v.bot_chain, 222)
+		_detail("Between attacks", "%d – %d ms" % [v.bot_min, v.bot_max], 265)
+	_panel(_chart, Rect2(0, 351, 342, 206))
+	host.text_at(_chart, Rect2(22, 369, 298, 26), "PRACTICE ROUND", 13, GOLD)
+	var hint: Label = host.text_at(_chart, Rect2(22, 400, 298, 78),
+			"Start a fresh round or press Esc to return. Use C for parry cues and T to cycle targets.", 15, MUTED)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var start: Button = host.button_at(_chart, Rect2(22, 491, 298, 43), "Start sparring", host.start_sparring)
+	host.tint(start, true)
 
 
 func _pick_windup(index: int) -> void:
@@ -413,7 +510,7 @@ func _field(key: String, title: String, row: int, step := 1.0, unit := " frames"
 		value = tune.values[key]
 	if key == "kick_window":
 		limits.y = tune.values.parry_success
-	var y := 143 + (66 if action == 10 and tab == 1 else 80) * row
+	var y := 143 + (66 if (action == 10 and tab == 1) or action == 13 else 80) * row
 	host.text_at(_body, Rect2(24, y, 311, 26), title, 16)
 	var label: Label = host.text_at(_body, Rect2(336, y, 282, 26), "", 15, MINT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -444,6 +541,17 @@ func _fractions() -> Vector2:
 
 
 func _adjust(value: float, key: String) -> void:
+	if key in ["bot_light", "bot_heavy", "bot_overhead"]:
+		var v := tune.values
+		if v.bot_light + v.bot_heavy + v.bot_overhead - v[key] + value == 0:
+			value = 1
+			_fields[key][0].set_value_no_signal(value)
+	if key in ["bot_min", "bot_max"]:
+		var other := "bot_max" if key == "bot_min" else "bot_min"
+		if (key == "bot_min" and value > tune.values[other]) or (key == "bot_max" and value < tune.values[other]):
+			tune.values[other] = roundi(value)
+			_fields[other][0].set_value_no_signal(value)
+			_label(other)
 	if key == "duration":
 		tune.profiles[PROFILES[action]][5] = roundi(value)
 	elif key in ["open", "close"]:
@@ -470,6 +578,9 @@ func _changed() -> void:
 
 func _refresh_chart() -> void:
 	_clear(_chart)
+	if action >= 11:
+		_sparring_chart()
+		return
 	_panel(_chart, Rect2(0, 20, 342, 316))
 	host.text_at(_chart, Rect2(22, 38, 290, 23), "TIMING   /   60 FPS", 13, GOLD)
 	var v := tune.values

@@ -12,6 +12,28 @@ Use **Playtest** to feel when control returns after a strike. Use **Playback** t
 
 ![Overhead recovery with the buffer open, the movement band about to start, and the recovery controls on the right](../../docs/screenshots/greataxe-recovery.png)
 
+## Fight the active knight
+
+Press **F3 → Opponent → Start sparring**. You can also choose **Active sparring** under **Tuning → Opponent** in Playtest. **Esc** pauses for tuning. **R** starts a fresh round. **C** toggles the input guide. **F2** switches back to Playback. The stationary dummy, retreating target and scripted parry drill remain available. Use **Opponent → Knight** for a repeated axe or greatsword attack.
+
+![The active great axe knight with two health bars and the incoming parry direction](../../docs/screenshots/greataxe-sparring.png)
+
+Both fighters can deal damage in one exchange. A basic hit leaves the other fighter's swing, queued follow-up and recovery intact. Hitstop holds the attacker briefly. A successful parry slows the knight and opens the usual counter window. A dodge protects you during its evasion frames. The knight attacks and moves but does not parry, dodge or cancel in this version.
+
+| F3 section | What to try |
+| --- | --- |
+| Actions | Tune individual parry, dodge, attack, follow-up and recovery windows. |
+| Combat rules | Compare cancellation rules and input buffering. In **Health & damage**, adjust starting HP and each fighter's damage. **Rounds** controls unlimited health, auto reset, hitstop and parry stagger. |
+| Opponent | Adjust preferred distance, movement speed, retreats, reaction time, aggression and pauses. Use **Attack mix** to isolate a move, side or follow-up. |
+
+![Active knight attack weights and resulting probabilities](../../docs/screenshots/greataxe-attack-mix.png)
+
+**Try a repeatable cancellation test.** Set light and overhead weights to zero, follow-up to 0%, cuts from your right to 100%, and aggression to 100%. Start at half speed and 2 m. Begin your own heavy, then try **A + E** during windup. Repeat with **R** and compare Balanced and Committed. Keep the same seed. Movement and contact can still change the sequence. To practise the other side, set cuts from your right to 0% and use **D + E**. **W + E** covers overheads and **S + E** covers the rising cut. The sparring cue shows the direction during the attack. Use the scripted drill for precise timing prompts.
+
+**Round defaults.** Each fighter starts with 150 HP. Light, heavy, underhand and overhead hits deal 12, 28, 22 and 32 damage respectively. Bash deals 6 and kick deals 8. At zero HP the round ends and resets after two combat seconds. Unlimited health shows cumulative damage taken. Starting HP and seed apply on reset. Use **Save** for a local slot or **Export JSON** to share the whole setup, including the knight. Older profiles use the new sparring defaults.
+
+Both fighters use standard body size. Attack range follows the axe head. At 2 m, two simultaneous overhead steps can carry both blades past their targets. Compare 2.4 m to see the same exchange connect.
+
 ## Compare cancellation presets
 
 In Playtest press **Esc** to pause, then **Cancels** beside **Tuning** and **Recovery**. Select a combat rule preset, click the arena to resume and press **R** for a fresh attempt. In Playback select an attack, then open **Cancels** to scrub its windows. For a useful first comparison, try **right-click → early left-click → direction + Space** with Committed, Balanced and Free combat.
@@ -31,7 +53,7 @@ These presets change only cancellation rules. They preserve the attack timings, 
 - **Rules** controls the master switch, individual replacement actions, grip-change dodges, recovery cancels and multiple replacements. Switching off **Another attack** still allows enabled defences.
 - **Windows** lets you select a starting attack and replacement. The preparation and windup sliders each open at the start of their phase. Set either to zero to close that phase. **Transition blend** controls how long the old pose fades into the new one. It ends by the new move's contact or commitment point. Dodge travel starts immediately.
 - **Timers** sets the normal dodge cooldown, the extra cooldown for a cancel dodge, maximum parry delay, recovery threshold and repeat cap. The actual extra parry delay scales with windup progress. Recovery and repeat settings take effect when their switches are enabled.
-- **F3 → Cancellations → Transitions** shows all replacement options for one attack together. Mint values are enabled. A checked row still needs its global switch. **Reset this tab** restores the selected attack's local settings.
+- **F3 → Combat rules → Cancellations → Transitions** shows all replacement options for one attack together. Mint values are enabled. A checked row still needs its global switch. **Reset this tab** restores the selected attack's local settings.
 
 ![Per-attack cancellation matrix](../../docs/screenshots/greataxe-cancel-matrix.png)
 
@@ -39,7 +61,7 @@ While **Cancels** is visible, the timeline replaces the chain track with coloure
 
 ## Try the refined moveset
 
-Press **F3 → Cancellations → Rules**. Choose **Previous moveset** to compare the original motion and input rules with the same timing sliders. Choose **Refined moveset** to restore the new package. Press **Esc**, then **R** in Playtest for a fresh attempt. Profiles from before cancellations open with the previous moveset. Later profiles keep their saved windup values. Switching versions keeps your timings.
+Press **F3 → Combat rules → Cancellations → Rules**. Choose **Previous moveset** to compare the original motion and input rules with the same timing sliders. Choose **Refined moveset** to restore the new package. Press **Esc**, then **R** in Playtest for a fresh attempt. Profiles from before cancellations open with the previous moveset. Later profiles keep their saved windup values. Switching versions keeps your timings.
 
 ![Great axe cancellation settings](../../docs/screenshots/greataxe-cancellation-rules.png)
 
@@ -55,7 +77,7 @@ Select **Balanced** for the following checks. Start at half speed with the stati
 
 ### Defensive cancels in windup
 
-Open **F3 → Cancellations → Windup** and pick an attack, or open **Windup** on that attack's page. Set parry and dodge independently from 0% (preparation only) to 100% (all of windup). The settings apply immediately when you resume and are included in presets and JSON. **Reset this tab** resets the selected attack.
+Open **F3 → Combat rules → Cancellations → Windup** and pick an attack, or open **Windup** on that attack's page. Set parry and dodge independently from 0% (preparation only) to 100% (all of windup). The settings apply immediately when you resume and are included in presets and JSON. **Reset this tab** resets the selected attack.
 
 ![Heavy diagonal windup controls](../../docs/screenshots/greataxe-windup.png)
 
@@ -85,7 +107,7 @@ Press **F3** during Playback or Playtest. Configuration pauses the session. Pick
 - **Light cut → Follow-up** has separate reaction windows for hits and misses. Select **Queue early** to use an opening and closing percentage instead.
 - **Heavy diagonal → Follow-up** controls the window for an underhand. **Underhand → Follow-up** controls the overhead, which requires a hit. The rising follow-up after a missed light uses the underhand settings. **Preview follow-up** automatically queues the move.
 - **Recovery** controls how long it takes to return to guard and when movement can start. Movement counts back from the end. Grip changes have separate durations and Playtest switches. For kick and bash, planted steps determine the total duration, so only movement timing is adjustable.
-- **Input buffer** queues one new action near the end of attack recovery. Sliders show requested milliseconds or whole frames. Combat runs at 60 ticks per second, so the timing bars show the effective rounded intervals.
+- **Combat rules → Input buffer** queues one new action near the end of attack recovery. Sliders show requested milliseconds or whole frames. Combat runs at 60 ticks per second, so the timing bars show the effective rounded intervals.
 
 ### Save a test profile
 
@@ -103,7 +125,7 @@ Use **Export JSON** to give the current settings a filename, for example `Paul -
 
 The strip below the fighters shows your current **GRIP**, the selected attack and the attack **STATE**. **Can turn** means facing can still adjust. The **CANCEL** cue shows which replacements are legal. Turning can remain available after the cancellation window closes. **C** toggles the strip and the timing guide.
 
-Strafing in idle keeps your grip. In the refined version, holding A or D when recovery starts selects the return grip, unless a combo takes priority. Disable **A / D selects recovery grip** in **F3 → Cancellations** if you prefer to strafe without changing hands. The per-attack switches force an opposite return even without a direction. **W** and **S** take priority over A and D for overhead and bash. **R** restores the starting grip. To tune the two transfers, switch to **Playback** with **F2** and choose either grip change preview. Changes apply to the next Playtest opener. The step shortens when the opponent is very close.
+Strafing in idle keeps your grip. In the refined version, holding A or D when recovery starts selects the return grip, unless a combo takes priority. Disable **A / D selects recovery grip** in **F3 → Combat rules → Cancellations** if you prefer to strafe without changing hands. The per-attack switches force an opposite return even without a direction. **W** and **S** take priority over A and D for overhead and bash. **R** restores the starting grip. To tune the two transfers, switch to **Playback** with **F2** and choose either grip change preview. Changes apply to the next Playtest opener. The step shortens when the opponent is very close.
 
 ![Switching from right grip into a left heavy in Playtest](../../docs/screenshots/greataxe-directional-play.png)
 
