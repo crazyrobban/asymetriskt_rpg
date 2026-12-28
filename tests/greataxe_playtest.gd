@@ -43,7 +43,11 @@ func stage(distance: float) -> void:
 	await physics_frame
 
 
-func check_weighted_cut() -> void:
+func check_power_cut(style: int) -> void:
+	var explosive := style == Lab.Swing.Light.Cut.EXPLOSIVE
+	lab.tuning.profiles[0] = lab.tuning.light_times_for(style)
+	lab.tuning.values.cut_style = style
+	var previous_speed := 0.0
 	await stage(2.5)
 	click(MOUSE_BUTTON_LEFT)
 	var human = lab.model.human
@@ -72,7 +76,17 @@ func check_weighted_cut() -> void:
 			loaded_yaw = hips.rotation.y
 			loaded_depth = depth
 			loaded_z = human.position.z
-		if tick == 18:
+		if explosive and tick == 20:
+			check(depth > 1.05 and depth < 1.10, "Explosive backswing depth")
+			check(hips.rotation.y - loaded_yaw > deg_to_rad(17), "Pelvis should turn under a loaded chest")
+			check((hips.basis * lab.model.torso.basis).get_euler().y < deg_to_rad(-77), "Chest unwound too early")
+		var speed := edge.distance_to(prev) / Lab.STEP
+		if explosive and tick in range(22, 30):
+			check(speed > previous_speed, "Edge slowed before contact on tick %d" % tick)
+		if explosive and tick == 30:
+			check(speed < previous_speed, "Speed should peak at contact")
+		previous_speed = speed
+		if not explosive and tick == 18:
 			check(depth > 0.96 and depth > loaded_depth + 0.06, "Light lost the deeper load")
 			check(hips.rotation.y - loaded_yaw > deg_to_rad(10), "Hips stopped leading the blade")
 		if tick == 22:
@@ -201,7 +215,8 @@ func run() -> void:
 	await scene_changed
 	lab = current_scene
 	lab.set_physics_process(false)
-	await check_weighted_cut()
+	await check_power_cut(Lab.Swing.Light.Cut.WEIGHTED)
+	await check_power_cut(Lab.Swing.Light.Cut.EXPLOSIVE)
 	await check_reactions()
 	await check_reaction_limits()
 	lab.tuning.values.early = 1.0
@@ -318,6 +333,6 @@ func run() -> void:
 	await scene_changed
 	check(current_scene is Lab, "Could not return to playtest")
 	if not failures:
-		print("PASS: weighted cut, grip, impact, late hit and miss windows, handoffs, early queue, timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
+		print("PASS: weighted and explosive cuts, grip, impact, late hit and miss windows, handoffs, early queue, timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failures else 0)

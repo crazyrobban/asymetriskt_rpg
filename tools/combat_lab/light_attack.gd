@@ -99,7 +99,36 @@ const CUT_BANK := [
 	[57, 55], [70, 61], [83, 60], [91, 56],
 ]
 
-var weighted := false
+# Unwind the hips earlier under the weighted cut's shoulder turn. Keep the
+# hands travelling back past the end of windup while the feet stay planted.
+const EXPLOSIVE_TIMES := [75, 245, 95, 125, 100, 310]
+const DRIVE_HIP := [
+	[0, -13], [7, -34], [15, -55], [20, -46], [24, -30], [28, -12],
+	[35, 20], [42, 34], [48, 32], [53, 27], [65, 15], [80, -8], [91, -13],
+]
+const DRIVE_PALMS := [
+	[0, Vector3(0.035, 0.286, -0.384)], [9, Vector3(0.176, 0.269, -0.257)],
+	[21, Vector3(0.305, 0.363, 0.012)], [27, Vector3(0.387, 0.391, 0.003)],
+	[32, Vector3(0.437, 0.422, -0.172)], [36, Vector3(0.269, 0.421, -0.342)],
+	[41, Vector3(-0.062, 0.347, -0.465)], [46, Vector3(-0.283, 0.206, -0.429)],
+	[53, Vector3(-0.344, 0.167, -0.362)], [61, Vector3(-0.31, 0.164, -0.321)],
+	[72, Vector3(-0.15, 0.2, -0.325)], [83, Vector3(0.009, 0.276, -0.381)],
+	[91, Vector3(0.035, 0.286, -0.384)],
+]
+const DRIVE_ELEVATION := [
+	[0, 72], [9, 94], [21, 143], [26, 158], [30, 141], [35, 94], [38, 63],
+	[41, 30.5], [46, -4], [51, -19], [56, -23], [64, -13], [74, 30], [84, 66], [91, 72],
+]
+
+enum Cut { ORIGINAL, WEIGHTED, EXPLOSIVE }
+const CUT_TIMES := [TIMES, WEIGHTED_TIMES, EXPLOSIVE_TIMES]
+const HIP_TRACKS := [HIP, CUT_HIP, DRIVE_HIP]
+const HAND_TRACKS := [PALMS, CUT_PALMS, DRIVE_PALMS]
+const SHAFT_TRACKS := [ELEVATION, CUT_ELEVATION, DRIVE_ELEVATION]
+
+var style := Cut.ORIGINAL
+var weighted: bool:
+	get: return style != Cut.ORIGINAL
 var low_guard := false
 var idle_ticks: int:
 	get: return LOW_GUARD_TICKS if low_guard else IDLE_TICKS
@@ -378,17 +407,17 @@ func cut(model, pose: float, idle_tick: int) -> Vector3:
 	angles += Vector3(1.7 * breath, -2.0 * sway, 0.7 * breath)
 	angles += Vector3(-3.0, -5.0, 1.0) * guard
 	var chest := Basis.from_euler(angles * (PI / 180.0))
-	hips.rotation.y = deg_to_rad(_motion(CUT_HIP if weighted else HIP, pose, true) - 1.5 * sway - 3.0 * guard)
+	hips.rotation.y = deg_to_rad(_motion(HIP_TRACKS[style], pose, true) - 1.5 * sway - 3.0 * guard)
 	model.torso.basis = hips.basis.inverse() * chest
 	model.head.quaternion = Quaternion.IDENTITY.slerp(chest.get_rotation_quaternion().inverse(), 0.83)
 	human.position = Vector3(offset.x + carry.x, 0, offset.z + carry.z) * human.scale
 
-	var angle := deg_to_rad(_motion(CUT_ELEVATION if weighted else ELEVATION, pose) + 1.25 * follow + elevation)
+	var angle := deg_to_rad(_motion(SHAFT_TRACKS[style], pose) + 1.25 * follow + elevation)
 	var bank := deg_to_rad(_motion(CUT_BANK if weighted else BANK, pose) + 0.9 * breath + roll)
 	var normal := Vector3.RIGHT.rotated(Vector3.FORWARD, bank)
 	var shaft := Vector3.FORWARD * cos(angle) + Vector3.UP.rotated(Vector3.FORWARD, bank) * sin(angle)
 	var grip := Basis(shaft.cross(normal), shaft, normal)
-	var palms: Vector3 = _motion(CUT_PALMS if weighted else PALMS, pose) + Vector3(0.009 * sway, 0.009 * breath, -0.006 * breath)
+	var palms: Vector3 = _motion(HAND_TRACKS[style], pose) + Vector3(0.009 * sway, 0.009 * breath, -0.006 * breath)
 	if contact_pose >= 0.0 and pose >= contact_pose and resistance > 0.0:
 		# Counter the pelvis travel in the hand targets. The same two-hand
 		# IK solver now folds the elbows while the torso continues forward.

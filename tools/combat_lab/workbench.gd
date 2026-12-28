@@ -266,9 +266,7 @@ func _setup_study() -> void:
 	if variant >= 19:
 		p.offset_swing.button_pressed = false
 		p.select_move(variant - 19)
-	p._presets["LIGHT"] = tuning.profiles[0].duplicate()
-	if tuning.values.weighted == 1 and p._presets["LIGHT"][1] == Clips.Light.WEIGHTED_TIMES[1]:
-		p._presets["LIGHT"][1] = Clips.Light.TIMES[1]
+	p._presets["LIGHT"] = tuning.light_times_for(Clips.Light.Cut.ORIGINAL)
 	p._presets["END_GRIP"] = tuning.profiles[1].duplicate()
 	p._presets["OVERHEAD"] = tuning.profiles[2].duplicate()
 	p._refresh_timings()
@@ -334,12 +332,8 @@ func inspect_profile(index: int) -> void:
 
 
 func select_light(index: int) -> void:
-	var current: Array = Clips.Light.WEIGHTED_TIMES if tuning.values.weighted == 1 else Clips.Light.TIMES
-	var next: Array = Clips.Light.WEIGHTED_TIMES if index else Clips.Light.TIMES
-	# Switch the stock windup with the style, preserving custom timing edits.
-	if tuning.profiles[0][1] == current[1]:
-		tuning.profiles[0][1] = next[1]
-	adjust("weighted", float(index))
+	tuning.profiles[0] = tuning.light_times_for(index)
+	adjust("cut_style", index)
 
 
 func _sync() -> void:
@@ -357,7 +351,7 @@ func _sync() -> void:
 			_set_knob(key, tuning.values[key])
 	speed.value = tuning.values.speed
 	light_style.visible = profile == 0 and active is Lab
-	light_style.select(int(tuning.values.weighted))
+	light_style.select(int(tuning.values.cut_style))
 	knobs.hold[0].get_parent().visible = profile in [1, 2]
 	knobs.miss[0].get_parent().visible = profile == 1
 	var late: bool = profile == 0 and tuning.values.early == 0

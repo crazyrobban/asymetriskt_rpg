@@ -5,13 +5,13 @@ const Timing := preload("res://player/attack_timing.gd")
 const Underhand := preload("res://tools/combat_lab/underhand.gd")
 const Swing := preload("res://tools/combat_lab/loaded_swing.gd")
 const PROFILES := ["Light", "Heavy", "Overhead", "Underhand"]
-const DEFAULTS := [PanelData.Light.WEIGHTED_TIMES, PanelData.LAB_END_GRIP, PanelData.LAB_OVERHEAD, Underhand.TIMES]
+const DEFAULTS := [PanelData.Light.EXPLOSIVE_TIMES, PanelData.LAB_END_GRIP, PanelData.LAB_OVERHEAD, Underhand.TIMES]
 const OPEN := [0.08, 0.20, 0.0, 0.18]
 const REACTIONS := ["hit_ms", "miss_ms", "early"]
-const BASE := {"weighted": 1.0, "hit_ms": 250.0, "miss_ms": 350.0, "early": 0.0,
+const BASE := {"cut_style": PanelData.Light.Cut.EXPLOSIVE, "hit_ms": 250.0, "miss_ms": 350.0, "early": 0.0,
 	"drill": 0.0, "speed": 1.0, "range": 2.0, "hold": 200.0, "miss": 300.0, "step": 0.0,
 	"resistance": 75.0, "hitstop": 15.0, "height": 100.0, "width": 100.0}
-const BOUNDS := {"weighted": Vector2(0, 1), "hit_ms": Vector2(50, 600), "miss_ms": Vector2(50, 600), "early": Vector2(0, 1),
+const BOUNDS := {"cut_style": Vector2(0, 2), "hit_ms": Vector2(50, 600), "miss_ms": Vector2(50, 600), "early": Vector2(0, 1),
 	"drill": Vector2(0, 2), "speed": Vector2(0.1, 2), "range": Vector2(0.9, 3.5), "hold": Vector2(0, 400),
 	"miss": Vector2(0, 600), "step": Vector2(0, 0.6), "resistance": Vector2(0, 100),
 	"hitstop": Vector2(0, 200), "height": Vector2(60, 150), "width": Vector2(55, 160)}
@@ -25,6 +25,17 @@ var path := "user://greataxe_workbench.cfg"
 
 static func frames(ms: float) -> int:
 	return ceili(ms * 0.06 - 0.0001)
+
+
+# Swap stock phase durations but keep the user's custom slider values.
+func light_times_for(style: int) -> Array:
+	var times: Array = profiles[0].duplicate()
+	var current: Array = PanelData.Light.CUT_TIMES[int(values.cut_style)]
+	var target: Array = PanelData.Light.CUT_TIMES[style]
+	for i in times.size():
+		if times[i] == current[i]:
+			times[i] = target[i]
+	return times
 
 
 func end_tick(profile: int, timing) -> int:
@@ -78,8 +89,9 @@ func load_slot(slot: int) -> bool:
 	var input = file.get_value(section, "windows", {})
 	if not settings is Dictionary or not curves is Array or not input is Dictionary:
 		return false
-	if not settings.has("weighted"):
-		settings.weighted = 0.0
+	if not settings.has("cut_style"):
+		settings.cut_style = settings.get("weighted", 0.0)
+		settings.erase("weighted")
 	# Older slots have only the percentage-based queue.
 	for key in REACTIONS:
 		if not settings.has(key):
@@ -89,6 +101,9 @@ func load_slot(slot: int) -> bool:
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(value) \
 				or value < BOUNDS[key].x or value > BOUNDS[key].y:
 			return false
+	if settings.cut_style != int(settings.cut_style):
+		return false
+	settings.cut_style = int(settings.cut_style)
 	if curves.size() != DEFAULTS.size():
 		return false
 	for curve in curves:
