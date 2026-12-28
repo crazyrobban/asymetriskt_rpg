@@ -284,11 +284,11 @@ func _inspector() -> void:
 	window_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for i in Tune.OPPONENT.size():
 		var key: String = Tune.OPPONENT[i]
-		var y := 76 * i
-		text_at(pages[3], Rect2(0, y, 246, 22), ["PARTNER", "WEAPON", "ATTACK", "INCOMING DIRECTION"][i], 12, GOLD)
-		rivals[key] = options(pages[3], Rect2(0, y + 26, 246, 35), [],
+		var y := 65 * i
+		text_at(pages[3], Rect2(0, y, 246, 22), ["PARTNER", "WEAPON", "ATTACK", "INCOMING DIRECTION", "RIGHT PARRY"][i], 12, GOLD)
+		rivals[key] = options(pages[3], Rect2(0, y + 22, 246, 33), [],
 				Callable(self, "select_opponent").bind(key))
-	rival_hint = text_at(pages[3], Rect2(0, 304, 246, 93), "", 14, MINT)
+	rival_hint = text_at(pages[3], Rect2(0, 327, 246, 73), "", 13, MINT)
 	rival_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	opponent = options(pages[2], Rect2(0, 0, 246, 34), ["Stationary", "Retreating", "Parry drill"], Callable(self, "target_changed"))
 	parameter(pages[2], 48, "range", "Starting distance", 0.9, 3.5, 0.05, " m")

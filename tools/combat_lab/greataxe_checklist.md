@@ -10,6 +10,8 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 
 - [x] [Knight parry preview](../../docs/screenshots/greataxe-knight.png) and [repeatable Playtest attacks](../../docs/screenshots/greataxe-knight-play.png). Switch weapons and directions in **Opponent**. Scrub to frame 78 to compare shaft contact at the stock distances.
 
+- [x] **Opponent → Right parry** adapts the shaft and stance to each incoming path. Compare the deeper brace against the [great axe diagonal](../../docs/screenshots/greataxe-adaptive-axe.png) with the more upright shaft and greater torso rotation against the [horizontal sword cut](../../docs/screenshots/greataxe-adaptive-sword.png). Choose **Previous fixed angle** to compare without moving the playhead.
+
 ### Earlier versions and comparisons
 
 Open the [studies view](../../README.md#earlier-animation-comparisons) for the comparison selectors below.

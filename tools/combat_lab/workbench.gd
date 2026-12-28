@@ -348,7 +348,8 @@ func _sync_opponent() -> void:
 	opponent.select(Lab.Target.SPAR if opponent.disabled else int(v.drill))
 	var overhead: bool = v.knight_attack == Knight.OVERHEAD
 	var sides := ["Overhead   ·   W + E"] if overhead else ["From left   ·   D + E", "From right   ·   A + E"]
-	var lists := [["Training dummy", "Knight"], Knight.WEAPONS, Knight.ATTACKS[int(v.knight_weapon)], sides]
+	var lists := [["Training dummy", "Knight"], Knight.WEAPONS, Knight.ATTACKS[int(v.knight_weapon)], sides,
+			["Adapt to incoming angle", "Previous fixed angle"]]
 	for i in Tune.OPPONENT.size():
 		var key: String = Tune.OPPONENT[i]
 		var field: OptionButton = rivals[key]
@@ -358,13 +359,15 @@ func _sync_opponent() -> void:
 			for item in items:
 				field.add_item(item)
 		field.disabled = (i > 0 and not enabled) or items.size() == 1
+		if key == "right_parry":
+			field.disabled = not enabled or overhead or v.knight_side != 1
 		field.select(0 if key == "knight_side" and overhead else int(v[key]))
 	if not enabled:
 		rival_hint.text = "Choose Knight to set up a two-handed attack. Use Target to change the dummy drill."
 	elif testing:
 		rival_hint.text = "The knight repeats this attack. Press Esc to change it. Directions are from your point of view."
 	else:
-		rival_hint.text = "Preview Parry, Front kick or Dodge against this attack. Press F2 to try it yourself."
+		rival_hint.text = "Pause to compare at the same frame. Press F2 to try this attack in Playtest."
 
 
 func select_opponent(index: int, key: String) -> void:

@@ -76,6 +76,47 @@ func check_moveset() -> void:
 	b.preset(2)
 
 
+func check_right_guard() -> void:
+	var human = b.demo.model.human
+	var rig: Skeleton3D = human.skeleton
+	var load: Array[float] = []
+	var twist: Array[float] = []
+	var transfer: Array[float] = []
+	b.choose(6)
+	b.rivals.knight.item_selected.emit(1)
+	for sample in [[0, 0, 51.0], [0, 2, 26.8], [1, 0, 7.0]]:
+		b.rivals.knight_weapon.item_selected.emit(sample[0])
+		b.rivals.knight_attack.item_selected.emit(sample[1])
+		b.seek(71)
+		var hips: Node3D = human.get_node("Hips")
+		load.append(rig.to_global(rig.get_bone_global_pose(rig.find_bone("Hips")).origin).y)
+		var start: float = human.position.x
+		for i in range(72, 94):
+			b.step()
+			var bar: Transform3D = human.weapon.global_transform
+			check((bar * Lab.TIP).y > 0.05, "Adaptive parry clipped the ground")
+			if i == 78:
+				var tilt := rad_to_deg(atan2(bar.basis.y.x, -bar.basis.y.y))
+				check(absf(tilt - sample[2]) < 1 and bar.basis.y.z > 0.4, "Wrong right guard tilt")
+			if i == 86:
+				twist.append((hips.basis * b.demo.model.torso.basis).get_euler().y)
+				transfer.append(human.position.x - start)
+	check(load[0] + 0.05 < load[2], "Descending cut needs more compression")
+	check(twist[2] < twist[0] - 0.18 and transfer[2] > transfer[0] + 0.08, "Missing lateral drive")
+	b.seek(78)
+	b.rivals.right_parry.item_selected.emit(1)
+	var old: Vector3 = human.weapon.global_basis.y
+	check(b.timeline.cursor == 78 and absf(rad_to_deg(atan2(old.x, -old.y)) - 35.1) < 1, "Fixed comparison")
+	b.rivals.knight_weapon.item_selected.emit(0)
+	check(old.is_equal_approx(human.weapon.global_basis.y), "Fixed parry changed with weapon")
+	b.rivals.right_parry.item_selected.emit(0)
+	b.choose(b.KICK_PREVIEW)
+	advance(116)
+	check(b.demo.action == A.KICK and b.demo.hit, "Adaptive parry lost its kick")
+	b.preset(2)
+	check(b.demo.guard.right_angle < 0 and b.rivals.right_parry.disabled, "Dummy inherited knight guard")
+
+
 func check_knight() -> void:
 	b.choose(6)
 	b.rivals.knight.item_selected.emit(1)
@@ -126,6 +167,7 @@ func check_knight() -> void:
 	b.live.request(A.PARRY, Vector2.LEFT)
 	advance(17)
 	check(b.live.can_kick() and b.live.knight.deflected == 0, "Manual knight parry")
+	check(absf(rad_to_deg(b.live.guard.right_angle) - 7.0) < 1.0, "Live sword parry angle")
 	advance(180)
 	check(b.live._threat == 1 and b.live._result == "Incoming hit", "Repeat the selected attack")
 	send(KEY_F2)
@@ -157,6 +199,7 @@ func run() -> void:
 	else:
 		check_moveset()
 		check_knight()
+		check_right_guard()
 		# Exercise the preserved style controls separately.
 		b.comparisons = true
 	b.choose(2)

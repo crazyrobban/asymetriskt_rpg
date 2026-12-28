@@ -76,15 +76,18 @@ func _lead_foot() -> float:
 	return rig.get_bone_global_pose(rig.find_bone("LeftFoot")).origin.z + human.position.z / human.scale.z
 
 
-func aim_guard(guard, distance: float) -> void:
-	if threat != 0:
+func aim_guard(guard, distance: float, adapt_right: bool) -> void:
+	if threat == 2 or (threat == 1 and not adapt_right):
 		return
 	var edge := Vector3(0, 1.10, 0) if weapon else Vector3(0.317, 0.91, 0)
 	var points: Array[Vector3] = []
 	for i in range(CONTACT - 1, CONTACT + 2):
 		pose(i)
 		points.append(model.human.weapon.global_transform * edge - Vector3.BACK * distance)
-	guard.aim(points[0], points[1], points[2])
+	if threat == 1:
+		guard.aim_right(points[0], points[1], points[2])
+	else:
+		guard.aim(points[0], points[1], points[2])
 	model._breath_phase = 0.0
 	pose(0)
 

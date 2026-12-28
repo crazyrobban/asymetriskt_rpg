@@ -169,6 +169,7 @@ func reset() -> void:
 	_yaw = 0
 	_spar = 0
 	_threat = first_threat
+	guard.right_angle = -1.0
 	guard.aim(Vector3(-0.6, 1.6, -0.5), Vector3(-0.19, 1.22, -0.5), Vector3(0, 1, -0.5))
 	target.model.visible = tuning.values.knight == 0
 	if not target.model.visible:
@@ -177,7 +178,7 @@ func reset() -> void:
 			target.add_child(knight)
 		knight.show()
 		knight.configure(tuning.values, target.model.scale)
-		knight.aim_guard(guard, tuning.values.range)
+		knight.aim_guard(guard, tuning.values.range, tuning.values.right_parry == 0)
 		_threat = knight.threat
 	elif knight != null:
 		knight.hide()
