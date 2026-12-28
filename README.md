@@ -16,6 +16,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | Shift | Hold to sprint while standing |
 | Double-tap A or D | Dodge left or right relative to the camera |
 | I | Open or close the inventory |
+| 1 | Ready [Dimension Door](#dimension-door) or cancel it (Mage only) |
 | E | Use [Trauma Attack](#dagger-trauma) when prompted, otherwise pick up the nearest personal item within two metres |
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
@@ -38,9 +39,23 @@ Sneaking slows you down. The **Sneaking** indicator stays visible until you togg
 
 ### Player HUD
 
-The [lower-left panel](docs/screenshots/player-hud.png) shows your selected character’s name, class, level, health, stamina, mana and XP. Mana stays at 100/100 until spell costs are implemented. Each co-op player sees their own character.
+The [lower-left panel](docs/screenshots/player-hud.png) shows your selected character’s name, class, level, health, stamina, mana and XP. A Mage spends mana while channeling Dimension Door. Each co-op player sees their own character.
 
 The lower-right panel highlights **V** when walking and **Shift** when sprinting. **F** switches between **Draw** and **Sheathe** when you equip a weapon. **I** opens your inventory. The locked shortcuts for **K** Skills, **B** [Spell Book](SPELL_BOOK.md) and **P** Character are reserved for future screens.
+
+### Dimension Door
+
+Choose a **Mage** and press **1** to preview a pointed doorway. No staff or perk is required. You can try placement solo. To walk through a pair, start a co-op session with a second player of any class.
+
+1. Stand on clear ground, aim at the first location and **hold left-click**. The first opening stays fixed. The Mage cannot move, dodge, sneak, jump or fight while channeling.
+2. Keep holding the button and move the mouse away from the first opening. Turn to place the second door to either side or look up to suspend it in the air. Scroll up to move it farther away and down to bring it closer. The wheel sets a range of **2–20 metres** from the Mage.
+3. When the HUD says **Linked**, have a teammate walk into either door. They appear at the other opening and must step clear before returning. An airborne exit drops them under gravity.
+4. Aim back at the first door. The second opening disappears and travel stops until the openings are separated again. Solid obstacles stop the arch, including when you turn quickly.
+5. Release left-click to close the pair. Press **1** or right-click to cancel. Losing focus, opening a menu, dying or running out of mana also ends the spell.
+
+Channeling costs **4 mana per second**. A full bar lasts 25 seconds. Mana recovers at **5 per second** after a two-second break. The prototype transports players only.
+
+[Placement preview](docs/screenshots/door-preview.jpg) · [Linked on North Road](docs/screenshots/door-pair.jpg) · [Airborne exit](docs/screenshots/door-hover.jpg)
 
 ### Leveling and XP
 
@@ -422,6 +437,8 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/target_lock.gd` | Acquisition, switching, camera, orbit radius, approach, retreat, dodge, directional hits and release |
 | `godot --headless --path . --fixed-fps 60 --script tests/dodge.gd` | Double taps, stamina, class poses, saved Mage perk, collision and evasion |
 | `godot --headless --path . --fixed-fps 60 --script tests/progression.gd` | Enemy rewards, thresholds, carryover, separate characters, restart and damaged save protection |
+| `godot --headless --path . --fixed-fps 60 --script tests/dimension_door.gd` | Mage restriction, aim, elevation, wheel, overlap, thin obstacles, movement lock, mana and cancellation. Omit `--headless` to test captured mouse events. |
+| `godot --headless --path . --script tests/door_party.gd -- 2` | A Mage channels while a Rogue travels both ways. Check independent cameras, re-entry protection and synchronized closure. |
 | `godot --headless --path . --fixed-fps 60 --script tests/hud.gd` | Character switching, resource meters, movement and weapon hints, inventory and menu visibility |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, V walk toggle, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd` | Foot sliding, toe roll, gait timing, arm swing, planted turns, slopes, stops and quick restarts across three builds |

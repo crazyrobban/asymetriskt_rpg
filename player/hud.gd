@@ -24,6 +24,7 @@ var _reward_time := 0.0
 var values := Vector4i.ZERO
 var limits := Vector4i.ZERO
 var weapon_action := ""
+var _spell_hint := ""
 var walking := false
 var running := false
 
@@ -42,6 +43,11 @@ func _process(delta: float) -> void:
 	if _reward_time > 0.0:
 		_reward_time -= delta
 		if _reward_time <= 0.0:
+			queue_redraw()
+	if player.door:
+		var hint := _door_hint()
+		if hint != _spell_hint:
+			_spell_hint = hint
 			queue_redraw()
 	var progress = player.progression
 	var current := Vector4i(player.health, floori(player.stamina.current), player.mana, progress.xp)
@@ -98,6 +104,27 @@ func _draw() -> void:
 	_hint(140, 55, "K", "Skills", Hint.LOCKED)
 	_hint(227, 55, "B", "Spell Book", Hint.LOCKED)
 	_hint(352, 55, "P", "Character", Hint.LOCKED)
+
+
+	if player.door:
+		draw_set_transform(Vector2(size.x - 486, size.y - 153))
+		_frame(464, 38)
+		_hint(18, 8, "1", _spell_hint, Hint.ACTIVE if player.spell_ready else Hint.READY)
+
+
+func _door_hint() -> String:
+	var door = player.door
+	if not door.armed:
+		return "Dimension Door" if player.mana > 0 else "Dimension Door   ·   Recovering mana"
+	if not door.channeling:
+		if not door.entrance.visible or not player.is_on_floor():
+			return "No room for a door   ·   Right-click to cancel"
+		return "Hold LMB to open   ·   Wheel for range   ·   RMB cancel"
+	if not door.linked:
+		return "Path blocked   ·   Aim away from the obstacle" if door.blocked else "Move mouse to link   ·   Wheel for range"
+	var status := "Obstructed" if door.blocked else "Linked"
+	var range_m := player.global_position.distance_to(door.exit.global_position)
+	return "%s   ·   %.1f m   ·   Wheel for range   ·   Release LMB" % [status, range_m]
 
 
 func _frame(w: int, h: int) -> void:
