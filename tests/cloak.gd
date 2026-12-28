@@ -43,9 +43,62 @@ func run() -> void:
 	check_sprint()
 	for gear in [G.Sword | G.Shield, G.Sword | G.RoundShield, G.Staff, G.Sword | G.Staff]:
 		check_mount(gear)
+	await check_scenery()
 	if not failed:
-		print("PASS: cloak drape, contact, wind, stowage, tumbles, frame rates, respawn and re-equipping")
+		print("PASS: cloak drape, body and scenery contact, wind, stowage, tumbles, frame rates, respawn and re-equipping")
 	quit(1 if failed else 0)
+
+
+# Match the level builders. A rotated static body may own many colliders
+# such as tree trunks, each at a different offset.
+func check_scenery() -> void:
+	var scenery := StaticBody3D.new()
+	scenery.rotation.y = 0.47
+	var wall := BoxShape3D.new()
+	wall.size = Vector3(3.0, 3.0, 0.12)
+	var tree := CylinderShape3D.new()
+	tree.radius = 0.28
+	tree.height = 3.0
+	var rock := SphereShape3D.new()
+	rock.radius = 0.28
+	for shape: Shape3D in [wall, tree, rock]:
+		var part := CollisionShape3D.new()
+		part.shape = shape
+		part.position = Vector3(6.0 * scenery.get_child_count(), 0.73, 0)
+		scenery.add_child(part)
+	root.add_child(scenery)
+	await physics_frame
+	await physics_frame
+	var actor := Model.new("Warrior", {"height": 205, "fit": 100, "fat": 100})
+	root.add_child(actor)
+	actor.human.wear(G.Robes | G.Cape)
+	var cloth := actor.human.cloak
+	var body := actor.human.skeleton
+	for part: CollisionShape3D in scenery.get_children():
+		var extent := wall.size.z * 0.5 if part.shape == wall else tree.radius
+		actor.position = part.to_global(Vector3(0, -0.73, -extent - 0.322))
+		var gap := INF
+		var widest := 0.0
+		for tick in 156:
+			var spin := smoothstep(35, 56, tick) - 1.0
+			spin += smoothstep(80, 112, tick) - smoothstep(145, 155, tick)
+			actor.rotation.y = scenery.rotation.y + 1.54 * spin
+			actor.animate_motion(0.0, STEP, false, tick >= 105 and tick < 133)
+			var to_solid := part.global_transform.affine_inverse() * body.global_transform
+			for i in range(Cloak.COLS, Cloak.COUNT):
+				var p := to_solid * cloth.points[i]
+				var distance := -p.z
+				if part.shape == tree:
+					distance = Vector2(p.x, p.z).length()
+				elif part.shape == rock:
+					distance = p.length()
+				gap = minf(gap, distance - extent)
+				if i % Cloak.COLS:
+					widest = maxf(widest, cloth.points[i].distance_to(cloth.points[i - 1]))
+		check(gap > 0.009 and gap < 0.032, "Missing contact or cloth through " + part.shape.get_class())
+		check(widest < 0.15, "Fold snapped around " + part.shape.get_class())
+	actor.free()
+	scenery.free()
 
 
 func check_carry(actor: Model, weapon: int) -> void:

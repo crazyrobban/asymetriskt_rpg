@@ -3,6 +3,7 @@ extends RefCounted
 ## let the sheet slide over a bent elbow or a raised boot. The robe
 ## adds another pair on each side for its split skirt.
 
+const Obstacles := preload("res://player/armor/cloth_obstacles.gd")
 const Livery := preload("res://player/armor/livery.gd")
 
 
@@ -79,6 +80,7 @@ var tuck := 0.0
 var rake := 0.1
 var tension := 0.0
 var shield := false
+var _scenery := Obstacles.new()
 var _scabbard: Capsule
 var _head: Capsule
 var _plate: float
@@ -123,6 +125,7 @@ func _init(rig: Skeleton3D, fit: float, fat: float, female: bool) -> void:
 
 
 func pose(pace := 0.0) -> void:
+	_scenery.sample(_rig)
 	torso = _rig.get_bone_global_pose(_spine) * _rest_inverse
 	_to_back = torso.affine_inverse()
 	_plate = EASE[family]
@@ -182,6 +185,7 @@ func hip_gear(start: Vector3, end: Vector3, radius: float, head := 0.0) -> void:
 
 
 func resolve(p: Vector3, floor_y: float) -> Vector3:
+	var incoming := p
 	if tension > 0.0:
 		var restraint := tension * (1.0 - tuck) * (smoothstep(0.61, 0.8, p.y) if shield else 1.0)
 		var limit := _backstop + (1.42 - p.y) * rake
@@ -218,4 +222,6 @@ func resolve(p: Vector3, floor_y: float) -> Vector3:
 		p.x = _scabbard.contact(Vector3(p.z, p.y, p.x))
 		if _head:
 			p.x = _head.contact(Vector3(p.z, p.y, p.x))
+	if _scenery.count:
+		p = _scenery.project(incoming, p)
 	return p + floor_axis * maxf(0.0, floor_y - floor_axis.dot(p))

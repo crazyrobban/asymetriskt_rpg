@@ -296,7 +296,7 @@ Equip the five leather pieces in the first pair of backpack columns for **25% pr
 
 Equip **Brown cape** in the Back slot. Its [color and crest](docs/screenshots/cloak-livery.jpg) follow the chest piece, even in a mixed set. Try a blue sun with steel plate or a [purple moon and stars with robes](docs/screenshots/cloak-inventory.png). Remove the chest piece or put the cape back in your pack to restore the brown fabric.
 
-Sprint, turn sharply, crouch and stop. The shoulders stay pinned as the cloth moves around the legs and settles. Out in the valley, gusts catch the folds. Press **F** to stow a greatsword, greataxe, staff or shield and watch the straps and fabric move together. Each co-op client simulates the cloth locally. It adds no armor or movement penalty.
+Sprint, turn sharply, crouch and stop. The shoulders stay pinned as the cloth moves around the legs and settles. Out in the valley, gusts catch the folds. Back up to a village wall or turn beside a tree to see the hem slide over it. Press **F** to stow a greatsword, greataxe, staff or shield and watch the straps and fabric move together. Each co-op client simulates the cloth locally. It adds no armor or movement penalty.
 
 [Arming sword](docs/screenshots/sword.png) · [Inventory](docs/screenshots/ranger-inventory.png) · [Clothing fit](docs/screenshots/ranger-fit.jpg) · [Picking up a drop](docs/screenshots/pickup.png)
 
@@ -385,7 +385,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
 | `godot --headless --path . --fixed-fps 60 --script tests/shields.gd` | Shield armor, durability, breakage, swaps, drops, legacy saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
-| `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder pins, wind, contact, weapon draws and stows, rolling, slopes, settling, frame rates and respawns |
+| `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder pins, wind, body and scenery contact, weapon draws and stows, rolling, slopes, settling, frame rates and respawns |
 | `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |
 | `godot --headless --path . --fixed-fps 60 --script tests/fitted_armor.gd` | Armor clearance on twelve body variants and 2,016 animated poses, mixed slots, cape attachment and impact marks in the inventory preview |
 | `godot --headless --path . --fixed-fps 60 --script tests/armor_collection.gd` | Measure 290,304 clearances across 12,096 poses for chain, scale, samurai, both plate sets and robes. Check mixed outfits, visors and the moving robe hem |

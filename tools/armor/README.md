@@ -37,7 +37,9 @@ The Back slot holds one cape. Its chest piece supplies the [colors and crest](..
 
 [ClothWeave](../../player/armor/cloth_weave.gd) cuts an 11 × 13 grid. [Cloak](../../player/cloak.gd) pins the top row after animation, solves stretch, shear and bending constraints at 60 Hz and predicts between steps. Keep the point count and row stride in [cloak.gdshader](../../player/cloak.gdshader) in sync with the grid.
 
-Each client applies gravity, motion and [valley wind](../../levels/world/wind.gd) locally. Contact uses the animated body, skirt, hip gear and a ground plane. [BackMount](../../player/armor/back_mount.gd) fits rigid gear outside the resulting folds. The solver skips cloth self-collision and scenery such as trees and walls.
+Each client applies gravity, motion and [valley wind](../../levels/world/wind.gd) locally. Contact uses the animated body, skirt, hip gear and a ground plane. [BackMount](../../player/armor/back_mount.gd) fits rigid gear outside the resulting folds.
+
+[ClothObstacles](../../player/armor/cloth_obstacles.gd) checks up to 12 nearby shapes on collision layer 1 in one query per physics pose. Use a static box for a wall, a cylinder for a tree trunk or a sphere for a boulder. Multiple shapes can share a static body. The solver skips cloth self-collision and arbitrary scenery meshes.
 
 ## Rebuild and verify
 
