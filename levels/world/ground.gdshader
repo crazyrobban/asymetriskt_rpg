@@ -8,7 +8,7 @@ uniform sampler2D crag_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D shade_map : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform vec4 bounds;
 uniform float route_length = 0.0;
-uniform sampler2D grain : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 varying vec3 pos;
 
 void vertex() {

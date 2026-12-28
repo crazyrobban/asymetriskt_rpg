@@ -22,6 +22,7 @@ func _stalk(p: Vector3, top: Vector3, width: float, tint: Color) -> void:
 
 func _blossom(p: Vector3, radius: float, shade: Color) -> void:
 	var turn := Basis(Vector3.UP, _rng.randf() * TAU) * Basis(Vector3.RIGHT, _rng.randf_range(0.13, 0.86))
+	var curved := shade.a < 0.9
 	var petals := _rng.randi_range(5, 8)
 	for j in petals:
 		var dir := turn * Vector3.RIGHT.rotated(Vector3.UP, TAU * j / petals)
@@ -30,12 +31,28 @@ func _blossom(p: Vector3, radius: float, shade: Color) -> void:
 		var bud := p + dir * radius * 0.67 + rise * 0.76
 		var tip := p + dir * radius + rise
 		var color := shade.darkened(_rng.randf_range(0, 0.15))
-		triangle(p, bud + across, tip, color)
-		triangle(p, tip, bud - across, color.lightened(0.09))
-	var c := p + turn.y * radius * 0.19
-	var u := turn.x * radius * 0.32
-	var v := turn.z * radius * 0.32
-	quad(c - u - v, c + u - v, c + u + v, c - u + v, Color("f6ae22", 0.64 if shade.a < 0.9 else 1.0))
+		if curved:
+			# Curl the wide ends of the meadow flowers up toward the sun.
+			var rim := across * 0.7
+			var edge := tip - rise * 0.09
+			quad(p, bud + across, edge + rim, tip, color)
+			quad(p, tip, edge - rim, bud - across, color.lightened(0.11))
+		else:
+			# Dense flax fields keep their two-triangle petals.
+			triangle(p, bud + across, tip, color)
+			triangle(p, tip, bud - across, color.lightened(0.09))
+	var heart := Color("f6ae22", 0.64 if curved else 1.0)
+	var c := p + turn.y * radius * 0.21
+	var u := turn.x * radius * 0.31
+	if not curved:
+		var v := turn.z * radius * 0.31
+		quad(c - u - v, c + u - v, c + u + v, c - u + v, heart)
+	else:
+		var tip := c + turn.y * radius * 0.17
+		for i in 6:
+			var end := u.rotated(turn.y, TAU / 6.0)
+			triangle(c + u, c + end, tip, heart)
+			u = end
 
 
 func _distant_flower(p: Vector3, radius: float, shade: Color) -> void:

@@ -2,7 +2,7 @@ extends RefCounted
 ## Bake one channel of soft ground contact when a zone is built. No per-frame
 ## work, decal nodes or extra passes. The source shapes stay in world metres.
 
-const PIXELS := 1.5
+const PIXELS := 1.0
 const RADII := {
 	"Spruce": 2.67, "Fir": 2.7, "Oak": 2.49, "Birch": 1.9, "Blossom": 2.31,
 	"Apple": 1.9, "Boulder": 1.89, "Shrub": 1.28,
