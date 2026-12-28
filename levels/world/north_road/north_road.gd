@@ -1,11 +1,15 @@
 extends "res://levels/world/exploration.gd"
 
+const Inn := preload("res://levels/world/tavern/inn.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Landscape := preload("res://levels/world/north_road/landscape.gd")
 const Landmarks := preload("res://levels/world/north_road/landmarks.gd")
 const Wayfinder := preload("res://levels/world/north_road/wayfinder.gd")
 const RouteMap := preload("res://levels/world/north_road/route_map.gd")
 
+@export var visit_tavern := false
+var tavern: Inn
+var party_index := -1
 var plan: Route
 var current_zone := -1
 var _sails: Array[Node3D] = []
@@ -26,6 +30,7 @@ func _ready() -> void:
 	sky.sky_material = material
 	$WorldEnvironment.environment.sky = sky
 	super()
+	$HUD/Travel.shared = party_seed > 0
 	_ambient = $WorldEnvironment.environment.ambient_light_energy
 	_sun = $Sun.light_energy
 	_fog = $WorldEnvironment.environment.fog_density
@@ -71,6 +76,7 @@ func _build(value: int) -> void:
 	# The distant landscape is already hidden in the valley fog.
 	$Player/Orbit/Shoulder/Camera3D.far = 640
 	$RiverReflection/Camera3D.far = 640
+	$Sun.light_cull_mask &= ~Inn.INSIDE
 	plan = Route.new(value)
 	_daylight()
 	_sails.clear()
@@ -94,6 +100,7 @@ func _build(value: int) -> void:
 		if index == Route.zone_at(plan.cave.entrance.z):
 			plan.cave.build(zone)
 		strips[index] = null
+	tavern = _land.get_node("highhaven/AmberHart")
 	# Optional playtest start. All zones still exist, including the road behind us.
 	var start := 0
 	var cave_start := false
@@ -102,7 +109,10 @@ func _build(value: int) -> void:
 			start = clampi(argument.trim_prefix("--zone=").to_int() - 1, 0, Route.AREAS.size() - 1)
 		elif argument == "--cave":
 			cave_start = true
-	if cave_start:
+	if visit_tavern or party_seed or "--tavern" in OS.get_cmdline_user_args():
+		spawn.origin = tavern.arrival(party_index)
+		player.orbit.rotation.y = tavern.rotation.y
+	elif cave_start:
 		spawn.origin = plan.cave.entrance + Vector3.LEFT * 8.0
 		player.orbit.rotation.y = -PI / 2.0
 	elif start >= Route.ZONES.size():
@@ -117,6 +127,7 @@ func _build(value: int) -> void:
 		spawn.origin = plan.route_point(z)
 		player.orbit.rotation.y = atan2(spawn.origin.x - plan.road_x(z - 3), 3)
 	spawn.origin += Vector3.UP * 0.12
+	tavern.open_for_business(self)
 	current_zone = -1
 
 
@@ -126,17 +137,24 @@ func _process(delta: float) -> void:
 	var darkness := 0.0
 	if plan.cave.contains(p.x, p.z) and p.y < plan.height(p.x, p.z) - 1.0:
 		darkness = smoothstep(4.0, 9.0, plan.cave.entrance.y - p.y)
-	$WorldEnvironment.environment.ambient_light_energy = lerpf(_ambient, 0.003, darkness)
-	$WorldEnvironment.environment.fog_density = lerpf(_fog, 0.0, darkness)
-	$Sun.light_energy = lerpf(_sun, 0.0, darkness)
+	var indoors := tavern.shelter(p)
+	$WorldEnvironment.environment.ambient_light_energy = lerpf(lerpf(_ambient, 0.115, indoors), 0.003, darkness)
+	$WorldEnvironment.environment.fog_density = lerpf(_fog, 0.0, maxf(indoors, darkness))
+	$Sun.light_energy = lerpf(_sun, 0.0, maxf(indoors, darkness))
+	# Even a zero-energy light renders its four outdoor shadow maps.
+	$Sun.visible = indoors < 1.0
 	for sail in _sails:
 		sail.rotate_z(delta * 0.31)
+	if tavern.service.ordering:
+		$HUD.hide()
 	route_map.visible = $HUD.visible and Input.is_key_pressed(KEY_M)
 	player.show_game_hud($HUD.visible and not route_map.visible)
-	$HUD/Travel.visible = not route_map.visible
+	$HUD/Travel.visible = not route_map.visible and indoors < 0.86
 	if route_map.visible:
 		directions.hide()
 		route_map.locate(plan, player.position, player.orbit.rotation.y)
+	elif not $HUD/Travel.visible:
+		directions.hide()
 	else:
 		directions.update_bearings(plan, player.position, player.orbit.rotation.y)
 	var index := Route.area_at(player.position.x, player.position.z)

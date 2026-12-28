@@ -86,7 +86,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	_equipped()
 	trauma_ready = _recovery >= 1.0 and player.trauma_move() >= 0
-	hotbar.visible = values.x > 0 and not player.spell_ready
+	hotbar.visible = values.x > 0 and not player.spell_ready and not player.hands_busy
 	if hotbar.visible:
 		hotbar.sync(player, trauma_ready, delta)
 
@@ -116,7 +116,7 @@ func _equipped() -> void:
 
 
 func _draw() -> void:
-	if not limits.x:
+	if not limits.x or player.seated:
 		return
 	draw_set_transform(Vector2(20, size.y - (151 if compact else 190)))
 	_identity()
@@ -124,7 +124,7 @@ func _draw() -> void:
 		_meter(i, 53 + i * 21 if compact else 66 + i * 27)
 	if player.progression.save_error != OK or _reward_time > 0.0:
 		_reward_banner()
-	if values.x <= 0:
+	if values.x <= 0 or player.hands_busy:
 		return
 	if _spell_hint:
 		draw_set_transform(Vector2(size.x - 436, size.y - 168))

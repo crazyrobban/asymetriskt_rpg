@@ -23,7 +23,7 @@ func _draw() -> void:
 		var inner := Vector2(center.x + side * 155, center.y)
 		var shadow := Color(GOLD, 0)
 		var light := Color(GOLD, 0.16)
-		var rise := Vector2(0, 26)
+		var rise := Vector2(0, minf(center.y + 1.0, 26.0))
 		draw_polygon([center - rise, inner - rise, tip, inner + rise, center + rise],
 			[light, light, shadow, light, light])
 		for offset in [-rise, rise]:

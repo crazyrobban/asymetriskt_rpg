@@ -247,6 +247,18 @@ offset_bottom = 625.0
 theme_override_fonts/font = ExtResource("5")
 theme_override_font_sizes/font_size = 22
 
+[node name="Tavern" type="Button" parent="Screen"]
+unique_name_in_owner = true
+visible = false
+offset_left = 327.0
+offset_top = 570.0
+offset_right = 570.0
+offset_bottom = 625.0
+theme_override_fonts/font = ExtResource("5")
+theme_override_font_sizes/font_size = 22
+text = "Visit tavern"
+tooltip_text = "Travel together to the Amber Hart in Highhaven."
+
 [node name="Back" type="Button" parent="Screen"]
 unique_name_in_owner = true
 offset_left = 72.0

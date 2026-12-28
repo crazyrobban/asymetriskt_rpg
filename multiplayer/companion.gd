@@ -19,6 +19,7 @@ var _heading := 0.0
 var _speed := 0.0
 var _floor_normal := Vector3.UP
 var _floor_gap := 0.0
+var seated := false
 var jumping := false
 var sneaking := false
 var is_blocking := false
@@ -38,9 +39,14 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	add_child(brandish)
 
 
+func reported_position() -> Vector3:
+	# Validate interactions against the received pose before interpolation.
+	return _target
+
+
 func name_position() -> Vector3:
 	var height: float = model.appearance.height / 100.0 - 0.38 * model.crouch
-	return global_position + Vector3.UP * (height + 0.15)
+	return global_position + Vector3.UP * (height + 0.15 + (model.position.y if seated else 0.0))
 
 
 func start_attack(weapon_id: int, move: int, origin: Vector3, left: bool) -> void:
@@ -82,6 +88,8 @@ func update_target(destination: Vector3, heading: float, speed: float,
 
 
 func _physics_process(delta: float) -> void:
+	if seated:
+		return
 	var motion := _target - position
 	var blend := 1.0 - exp(-18.0 * delta)
 	var warped := motion.length_squared() > 16.0

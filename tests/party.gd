@@ -117,7 +117,7 @@ func host() -> void:
 			fail("Fifth player was not rejected cleanly")
 			return
 	await create_timer(0.35).timeout
-	lobby.get_node("%Action").pressed.emit()
+	start_destination()
 	await check_world()
 	while session.players.size() == count:
 		await process_frame
@@ -147,8 +147,16 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, outfits, torches, shields, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent HUDs and skill slots, live co-op menus, walking speeds and cameras, shared sweep combo and guest departure" % count)
+	report_success()
 	quit()
+
+
+func start_destination() -> void:
+	lobby.get_node("%Action").pressed.emit()
+
+
+func report_success() -> void:
+	print("PASS: %d players, outfits, torches, shields, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent HUDs and skill slots, live co-op menus, walking speeds and cameras, shared sweep combo and guest departure" % count)
 
 
 func guest(nickname: String, invite: String) -> void:

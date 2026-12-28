@@ -4,7 +4,7 @@ Robert, Paul and Linus are building a 3D medieval co-op RPG in Godot. Each playe
 
 ## Run the prototype
 
-Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-road) for eight connected areas, **Explore Valley** for a single valley, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
+Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-road) for eight connected areas, [Visit Tavern](#the-amber-hart) to start in Highhaven, **Explore Valley** for a single valley, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
 
 | Input | Action |
 | --- | --- |
@@ -20,12 +20,14 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | **K** | Preview moves and assign active skills to **Q** and **E** |
 | **B** | Open the spell book |
 | **F** | Interact or pick up the nearest personal item within two metres |
+| **1** / **2** at the bar | Buy one ale / buy a round for the party |
+| **G** | Drink a tankard you’re carrying, standing or seated |
 | 1 | Ready [Dimension Door](#dimension-door) or cancel it (Mage only) |
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character when unlocked |
 | M | Hold to see the [North Road map](docs/screenshots/north-road-map.jpg) |
-| R | Generate a new layout in North Road or Explore Valley |
+| R | Generate a new layout in solo North Road or Explore Valley |
 | **H** | Draw or sheathe the equipped weapon |
 | **Q** | Use the first active skill (default **Sweep** with a drawn weapon) |
 | **E** | Use the second active skill (default [Trauma Attack](#dagger-trauma) with a dagger) |
@@ -134,7 +136,7 @@ Read the signs from any approach. At the [junction inside the east gate](docs/sc
 | 01 · [Goldfields](docs/screenshots/north-road-goldfields.jpg) | Alder Downs, Briar Glen | Wheat, barley and flax fields |
 | 02 · [Alder Downs](docs/screenshots/north-road-barn.jpg) | Goldfields, Reedford, Briar Glen | Red barns, pastures and a covered wagon |
 | 03 · [Reedford](docs/screenshots/north-road-river.jpg) | Alder Downs, Highhaven, Briar Glen, Ember Ridge | Two [campsites](docs/screenshots/north-road-camp.jpg), a stone aqueduct and a timber bridge |
-| 04 · [Highhaven](docs/screenshots/north-road-market.jpg) | Reedford, Thornwood, Ember Ridge | Safe sanctuary with a market square, belfry, fountain, windmill and [apple orchard](docs/screenshots/north-road-orchard.jpg) |
+| 04 · [Highhaven](docs/screenshots/north-road-market.jpg) | Reedford, Thornwood, Ember Ridge | Safe sanctuary with a [tavern](#the-amber-hart), market square, belfry, fountain, windmill and [apple orchard](docs/screenshots/north-road-orchard.jpg) |
 | 05 · [Thornwood](docs/screenshots/north-road-thornwood.jpg) | Highhaven, Frostgate Pass, Ember Ridge | A [timber shelter](docs/screenshots/north-road-shelter.jpg), [river crossing](docs/screenshots/north-road-woodland-bridge.jpg) and wildflower clearing |
 | 06 · [Frostgate Pass](docs/screenshots/north-road-frostgate.jpg) | Thornwood | Flagged cairns mark the [climb](docs/screenshots/north-road-climb.jpg) to the snowy summit |
 | 07 · [Briar Glen](docs/screenshots/north-road-briar-glen.jpg) | Goldfields, Alder Downs, Reedford | Flowering trees, a cider press, beehives and standing stones |
@@ -155,6 +157,20 @@ godot --path . levels/world/north_road/north_road.tscn -- --seed=681 --zone=1
 Use `--cave` instead of `--zone=1` to start near the cave for a playtest.
 
 Edit [the area profiles](levels/world/north_road/biomes.gd) to tune the six 500 × 800 m terrain sections and two side valleys. Each section has five sites. Keep fields and rivers on `LOWLAND` or `WOODS` terrain. Place side exits between sites, away from bridge landings. Use `Route.area_at(x, z)` to distinguish a side valley from the main road at the same latitude.
+
+### The Amber Hart
+
+[Watch a four-player visit](docs/screenshots/amber-hart.mp4) (37 seconds) · [The five residents](docs/screenshots/amber-hart.jpg) · [Astrid at the bar](docs/screenshots/amber-hart-astrid.jpg) · [A round for four](docs/screenshots/amber-hart-round.jpg) · [Sharing a table](docs/screenshots/amber-hart-toast.jpg) · [Art sources](tools/tavern/README.md)
+
+From the North Road, look for the gold stag on the windmill side of Highhaven’s main street. The doors swing open as you approach. **Visit Tavern** starts you outside the same building. In the **Co-op Lobby** the host can take everyone there together. All players get the same road layout. Rerolling is disabled in co-op.
+
+- Press **F** at the bar to talk to Astrid. Choose **1** for your own Honeygold Ale or **2** to buy one per party member, including yourself. Click the buttons to order with the mouse. **Esc** leaves the bar without cancelling a paid order.
+- Astrid slides each foamy tankard onto a coaster. Look for **Yours** in co-op. Press **F** nearby to take it, then **G** when you want to drink. Finish your ale before ordering another. A new round needs everyone’s mug to be empty.
+- Press **F** beside a free chair to sit or stand. Look around with the mouse. Four regulars keep their seats, leaving twelve for visitors.
+
+Ale costs **2 copper** per mug. The buyer pays for the whole order. Until the game has a shared currency system, each character gets a separate 24-copper tavern purse for the current world. Leaving the building preserves your tab. Starting a new world resets it.
+
+To start outside the door on a repeatable layout, run `godot --path . levels/world/tavern/visit.tscn -- --seed=667`.
 
 ### Explore Valley
 
@@ -367,7 +383,7 @@ To inflict **Bleed**, land **S + left-click** while the enemy is still prone. Th
 
 [Prone stab](docs/screenshots/prone-stab.png) · [Bleed after recovery](docs/screenshots/bleeding.png) · [Prone timer](docs/screenshots/prone.png) · [Critical hit](docs/screenshots/critical.png)
 
-In co-op, walk eight metres straight ahead from spawn to find a stationary practice raider. The [raider’s health bar](docs/screenshots/party-health.png) appears in the upper right for everyone, even before the first hit. It hides on defeat and returns at full health when the raider respawns three seconds later. The host resolves reported hits for the whole party. Teammates take no damage. Use Combat Practice solo to fight moving opponents.
+In the co-op test level, walk eight metres straight ahead from spawn to find a stationary practice raider. The [raider’s health bar](docs/screenshots/party-health.png) appears in the upper right for everyone, even before the first hit. It hides on defeat and returns at full health when the raider respawns three seconds later. The host resolves reported hits for the whole party. Teammates take no damage. Use Combat Practice solo to fight moving opponents.
 
 [All four attacks at half speed](docs/screenshots/directional.mp4) · [Fight an imp](docs/screenshots/slash.mp4) · [Sword windup](docs/screenshots/slash.png) · [Edit the sword in Blender](tools/weapons/README.md)
 
@@ -497,7 +513,7 @@ Instance `loot/loot_chest.tscn` with its origin on the ground. Call `set_open(tr
 2. The host chooses **Host** and selects **Create lobby**. Leave **Automatic port forwarding (UPnP)** enabled for internet play.
 3. Wait for the **Internet** address, then select **Copy invite**. Send the same invite privately to up to three guests. For the same network choose **Local**, or choose **This PC** for multiple instances on one computer.
 4. Each guest selects **Join**, pastes the full invite into the masked field and selects **Join lobby**. Use **Cancel connection** to stop waiting.
-5. Once everyone appears in the roster, the host selects **Start test level**. You can start with one, two, or three guests. Each player controls one character and camera.
+5. Once everyone appears in the roster, the host selects **Start test level** for practice or **Visit tavern** for [Highhaven](#the-amber-hart). You can start with one, two, or three guests. Each player controls one character and camera.
 
 During play the party panel shows each teammate’s portrait, class, activity, distance and direction. Class symbols identify [nearby teammates](docs/screenshots/party-health.png) when they stand close together. New players can join only in the lobby. If a guest leaves during play, the others keep playing. If the last guest leaves, the host returns to the waiting lobby. Closing the host session disconnects all guests.
 
@@ -527,6 +543,11 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all six zones and both bridges in both directions while tracking camps, vendors and dropped gear |
 | `godot --headless --path . --fixed-fps 60 --script tests/cave.gd -- --seed=681` | Check 64 cave layouts, traverse the cave, rotate the camera near walls and equip the torch |
 | `godot --headless --path . --fixed-fps 60 --script tests/byways.gd` | Check 64 seeds, four generated layouts, 24 junction approaches, map controls, scenery access, all 11 passes and Highhaven’s safe boundary. Travel both side roads and their connecting paths in both directions |
+| `godot --headless --path . --fixed-fps 60 --script tests/tavern.gd -- --seed=667` | Walk from the street, reach all free chairs, order, check hand contact and clothing motion, toast, leave during a pour, return for the mug and reroll. Repeat with seed 669 for the opposite side. |
+| `godot --path . --disable-render-loop --audio-driver Dummy --script tests/tavern_portrait.gd` | Check Astrid’s custom portrait from 15 viewpoints for each of her four expressions. |
+| `godot --headless --path . --script tests/tavern_party.gd -- 2` | Share a layout, move and look independently, contest a seat, buy a round as a guest and disconnect. |
+| `godot --headless --path . --script tests/tavern_party.gd -- 3` | Pause host networking for eleven seconds during arrival, then serve a round and share a table. |
+| `godot --headless --path . --script tests/tavern_party.gd -- 4` | Serve four separate mugs, drink together and release the departing guest’s chair and order mid-round. |
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify footsteps on grass, dirt, bridge decks and in rivers |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 240 --script tests/crowd.gd` | Lethal strike in a group, single-hit swings, health bar fallback and retargeting between physics ticks |

@@ -3,6 +3,7 @@ extends "res://levels/test_level.gd"
 const Layout := preload("res://levels/world/valley_layout.gd")
 
 @export var world_seed := 0
+var party_seed := 0
 var _land: Node3D
 
 
@@ -11,6 +12,8 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--seed="):
 			world_seed = argument.trim_prefix("--seed=").to_int()
+	if party_seed:
+		world_seed = party_seed
 	generate(world_seed if world_seed != 0 else randi_range(1, 999999))
 
 
@@ -62,5 +65,5 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
+	if not party_seed and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
 		generate(1 + (world_seed + randi_range(0, 999997)) % 999999)

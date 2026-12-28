@@ -45,7 +45,7 @@ func reset_travel_drops() -> void:
 func _refresh() -> void:
 	if (player.model.human.equipment & Gear.WEAPONS) != (gear.worn & Gear.WEAPONS):
 		player.attack.cancel()
-	player.model.human.wear(gear.worn)
+	player.refresh_gear()
 	_update_view()
 
 

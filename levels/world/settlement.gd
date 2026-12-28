@@ -36,9 +36,11 @@ func build(root: Node3D, plan: Layout) -> Node3D:
 	return mill_at(tower)
 
 
-func cottages(village: Vector3) -> void:
+func cottages(village: Vector3, inn_side := 0) -> void:
 	for side in [-1, 1]:
 		for i in range(-1, 2):
+			if side == inn_side and i >= 0:
+				continue # Two adjoining plots in Highhaven belong to the tavern.
 			var p := village + Vector3(side * _rng.randf_range(8.0, 9.5), 0, i * 10)
 			house(p, -side, i == 0 or _rng.randf() > 0.62)
 
