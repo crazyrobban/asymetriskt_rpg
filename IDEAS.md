@@ -62,6 +62,30 @@ Tänk er två spelare som möter en riddare i tung plåtrustning. Dolken rår va
 
 Varje rustningsdel skyddar sin egen kroppsdel. När riddaren reser sig är huvudet fortfarande oskyddat, så spelarna kan dra nytta av samarbetet under resten av striden.
 
+### Dold strukturskada hos fiender
+
+Varje fiende skulle kunna ha ett dolt värde för strukturskada (*structural damage*) vid sidan av sina hälsopoäng. Ju mer strukturskada fienden samlar på sig, desto lättare tappar den balansen och desto längre tid tar det att återfå fotfästet. Spelarna läser av det på hållningen, andningen och de allt fler snedstegen. Någon mätare visas aldrig.
+
+En första skala att prova är 0–100 %. Vid 25 % börjar fienden vackla längre och kan knuffas längre bak. Vid 50 % blir det lättare att slå sönder skadad rustning, vid 75 % ökar risken för fall och förlorade lemmar och vid 90 % öppnar sig fler tillfällen för avslutande slag.
+
+**Pareringar och motattacker.** En lyckad parering får fienden att vackla en kort stund (*stagger*). Ju mer kraft fienden lagt i slaget, desto mer strukturskada kan pareringen ge. Hur länge öppningen varar beror på fiendens grundstabilitet, slaget och den samlade strukturskadan. Spelaren väljer själv hur öppningen ska utnyttjas med sina vanliga attacker.
+
+Som första speltest kan vi parera samma hugg från en tungt rustad riddare vid tre olika tillfällen.
+
+| Riddarens skick | Tid ur balans | Vad hinner spelaren göra? |
+| --- | --- | --- |
+| Stadig i början av striden | 0,4 s | Ta ett steg undan eller stöta med skaftet |
+| Märkbart ostadig | 0,7 s | Få in ett snabbt hugg |
+| Nära att falla | 1,1 s | Försöka hinna med ett tungt hugg |
+
+En perk kan låta spelaren välja en försvagning som en lyckad parering också ger fienden, till exempel långsammare återhämtning av uthållighet eller minskat skydd från rustningen. Den som satsar på pareringar kan låsa upp en andra effekt. Effekterna har egen varaktighet så att de även hjälper mot fiender som snabbt återfår balansen.
+
+**Skador på enskilda kroppsdelar.** Vi håller reda på skador på varje kroppsdel och rustningsdel för sig. Slag mot benen kan få riddaren att vackla utan att skada hjälmen. Vid hög strukturskada blir det lättare att slå omkull riddaren, krossa en redan skadad rustningsdel eller hugga av en skadad, oskyddad lem. Var slaget träffar och vilket vapen som används avgör vad som kan hända.
+
+**Samspel mellan vapen.** Båda spelarna bidrar till samma fiendes strukturskada. En sköldstöt kan ge mycket strukturskada men kosta fienden få hälsopoäng. Ett tvåhandssvärd ger en blandning av båda, medan ett spjutstick kan nå en lucka i rustningen på avstånd. En spelare med stridshammare kan få riddaren ur balans och slå sönder armskyddet. Medspelaren med tvåhandsyxa kan då rikta ett tungt hugg mot den blottade armen. En dolk bygger upp lite strukturskada men är farlig när en lucka väl finns.
+
+**Att testa i co-op.** Kan två spelare hålla en fiende ur balans hela striden? Prova i så fall att ge fienden ett kort motstånd mot nya avbrott när den återfår fotfästet.
+
 ### Magikern som glaskanon
 
 Magikern ska vara en glaskanon av rang. Magin gör enorm skada och skapar kaos runt magikern, men magikern själv tål väldigt lite. Den som vill kunna ta fler smällar kan välja underklassen *Battle Mage*.
