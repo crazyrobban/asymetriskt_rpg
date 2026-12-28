@@ -4,6 +4,9 @@ const Skills := preload("res://characters/skill_slots.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Imp := preload("res://enemies/demon_imp.tscn")
 const Enemy := preload("res://enemies/melee_enemy.gd")
+# Stagger approach times and leave separate lanes to the player.
+const PACK := [Vector3(0.8, 0, -4.95), Vector3(-4.8, 0, -4.55), Vector3(6.9, 0, -4.16)]
+const PACK_LIMIT := 6
 
 @onready var raider := $Raider
 @onready var result: Label = $HUD/Result
@@ -34,12 +37,25 @@ func _nearest_enemy(point: Vector3) -> Enemy:
 	return nearest
 
 
-func _spawn_imp() -> void:
+func _spawn_pack() -> void:
+	if player.health <= 0 or get_tree().paused:
+		return
+	var room := PACK_LIMIT - $Imps.get_child_count()
+	if room <= 0:
+		_show_result("Defeat an imp to call more")
+		return
+	# Bring a second pack in from the opposite side to avoid the same lanes.
+	var facing := -1.0 if room <= PACK.size() else 1.0
+	for i in mini(room, PACK.size()):
+		_spawn_imp(PACK[i] * facing, i == 1)
+
+
+func _spawn_imp(start := Vector3(4, 0, -5.2), dodge_first := false) -> void:
 	if player.health <= 0:
 		return
 	# Prefer the open side of the shoulder camera. Rotate around the player
 	# when the edge of the practice plane or another enemy is in the way.
-	var offset: Vector3 = player.orbit.global_basis * Vector3(4, 0, -5.2)
+	var offset: Vector3 = player.orbit.global_basis * start
 	for i in 12:
 		var point := player.global_position + offset.rotated(Vector3.UP, i * TAU / 12)
 		point.y = 0.0
@@ -48,7 +64,8 @@ func _spawn_imp() -> void:
 		var other := _nearest_enemy(point)
 		if other and point.distance_to(other.global_position) < 1.0:
 			continue
-		var imp: Enemy = Imp.instantiate()
+		var imp := Imp.instantiate()
+		imp.dodge_next = dodge_first
 		imp.target = player
 		imp.position = to_local(point)
 		imp.rotation.y = atan2(point.x - player.position.x, point.z - player.position.z)
@@ -58,8 +75,13 @@ func _spawn_imp() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
-		get_tree().reload_current_scene()
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	match event.physical_keycode:
+		KEY_G:
+			_spawn_pack()
+		KEY_R:
+			get_tree().reload_current_scene()
 
 
 func _process(_delta: float) -> void:

@@ -36,7 +36,7 @@ one_shot = true
 [node name="Guide" type="Control" parent="HUD"]
 offset_left = 20.0
 offset_top = 20.0
-offset_right = 476.0
+offset_right = 556.0
 offset_bottom = 113.0
 mouse_filter = 2
 script = ExtResource("7")
@@ -56,7 +56,7 @@ vertical_alignment = 1
 visible = false
 offset_left = 37.0
 offset_top = 66.0
-offset_right = 459.0
+offset_right = 539.0
 offset_bottom = 72.0
 theme_override_styles/background = ExtResource("6")
 theme_override_styles/fill = SubResource("Gold")
@@ -67,7 +67,7 @@ show_percentage = false
 [node name="Controls" type="Label" parent="HUD"]
 offset_left = 37.0
 offset_top = 76.0
-offset_right = 459.0
+offset_right = 539.0
 offset_bottom = 103.0
 theme_override_colors/font_color = Color(1, 0.93, 0.83, 1)
 theme_override_font_sizes/font_size = 15
