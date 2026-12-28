@@ -581,6 +581,55 @@ func check_light_rise(lab) -> void:
 	panel.hitstop.value = hitstop
 
 
+func check_push_off(lab) -> void:
+	var panel = lab.hud
+	var rig: Skeleton3D = lab.model.human.skeleton
+	var knee := rig.find_bone("LeftShin")
+	for settings in [[1.15, 75, false], [1.15, 0, true], [0.8, 100, true], [1.6, 75, false]]:
+		panel.distance.value = settings[0]
+		panel.resistance.value = settings[1]
+		lab.restart()
+		if settings[2]:
+			lab._swap_grip()
+			for i in lab._offset.grip_change.TICKS:
+				lab._combat_idle()
+		var rear := bone_position(rig, "RightFoot")
+		var front := bone_position(rig, "LeftFoot")
+		var toes := Vector3.ZERO
+		var loaded := 0.0
+		var peak := 0.0
+		var travel: Vector3 = Vector3.BACK * (0.30 + settings[1] * 0.0016)
+		lab._shaft_bash()
+		for i in range(1, lab.Bash.TOTAL + 1):
+			lab._advance(false)
+			var tip := bone_position(rig, "LeftToes")
+			var back := bone_position(rig, "RightFoot")
+			var ankle := bone_position(rig, "LeftFoot")
+			var bend := rig.get_bone_pose_rotation(knee).get_angle()
+			peak = maxf(peak, lab.actor.position.y)
+			if i == 16:
+				toes = tip
+			if settings[0] == 1.6:
+				check(back.distance_to(rear) < 0.003 and lab.actor.position.is_zero_approx(), "Hop on miss")
+				continue
+			if i >= 16 and i <= lab.Bash.RELEASE:
+				check(tip.distance_to(toes) < 0.002, "Lead toe slid during push-off")
+			if i == 21:
+				loaded = bend
+			if i == lab.Bash.RELEASE:
+				check(loaded > deg_to_rad(90) and loaded - bend > deg_to_rad(24), "Weak leg drive")
+				check(ankle.y > front.y + 0.04 and back.y > rear.y + 0.02, "Missing heel roll")
+			if i >= lab.Bash.CATCH:
+				check(back.distance_to(rear + travel) < 0.002, "Rear foot slipped on landing")
+			if i == lab.Bash.CATCH:
+				check(tip.y > toes.y + 0.025, "Both feet landed together")
+			if i >= lab.Bash.SETTLE:
+				check(ankle.distance_to(front + travel) < 0.002, "Front foot failed to settle")
+		if settings[0] != 1.6:
+			check(peak > 0.02 and peak < 0.04, "Push-off should stay low")
+		check(lab._idle and lab._offset.grip_change.left == settings[2], "Push-off lost guard")
+
+
 func check_power_bash(lab) -> void:
 	var panel = lab.hud
 	var rig: Skeleton3D = lab.model.human.skeleton
@@ -644,6 +693,11 @@ func check_shaft_bash(lab) -> void:
 	panel.low_guard.button_pressed = true
 	panel.stagger.value = 0.22
 	check(panel.power.button_pressed, "Expected power bash by default")
+	check(panel.push_off.button_pressed, "Expected front foot push-off by default")
+	check_push_off(lab)
+	key.keycode = KEY_K
+	lab._unhandled_input(key)
+	check(not panel.push_off.button_pressed, "Cannot switch to previous hop")
 	check_power_bash(lab)
 	lab.restart()
 	key.keycode = KEY_P
@@ -709,6 +763,7 @@ func check_shaft_bash(lab) -> void:
 	panel.resistance.value = 0
 	panel.stagger.value = stagger
 	panel.power.button_pressed = true
+	panel.push_off.button_pressed = true
 	panel.low_guard.button_pressed = false
 	lab.restart()
 	lab.playing = true
@@ -1718,6 +1773,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: power bash, contact-only hop, stagger, original shaft bash from both grips, grip changes in both directions, low guard, steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: front foot push-off, rear-first landing, power bash, contact-only hop, stagger, original shaft bash from both grips, grip changes in both directions, low guard, steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

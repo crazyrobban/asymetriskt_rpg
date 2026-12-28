@@ -48,7 +48,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe | Power bash"
+	get_window().title = "Combat Lab | Greataxe | Front foot push-off"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -177,7 +177,7 @@ func _shaft_bash() -> void:
 	_idle = false
 	playing = true
 	_reset_spacing()
-	_bash.start(hud.power.button_pressed)
+	_bash.start(hud.power.button_pressed, hud.push_off.button_pressed)
 	_points[0] = Bash.midpoint(model.human.weapon.global_transform)
 	hud.show_bash(true)
 
@@ -269,6 +269,7 @@ func _swing_light() -> void:
 func _pose_idle(delta: float) -> void:
 	model.animate_motion(0, delta, false, false, 0.0, false, hud.move)
 	_offset.grip_change.finish(model.human)
+	_bash.roll_feet(model.human)
 
 
 func _combat_idle() -> void:
@@ -513,6 +514,7 @@ func _update_readout() -> void:
 	hud.grip_button.disabled = hud.light_button.disabled
 	hud.bash_button.disabled = hud.light_button.disabled
 	hud.power.disabled = _bash.frame >= 0
+	hud.push_off.disabled = hud.power.disabled or not hud.power.button_pressed
 	if _bash.frame >= 0:
 		var result := "Shaft between hands" if target.visible else "No target"
 		if _bash.contact >= 0:
@@ -657,6 +659,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_L: hud.select_style(LoadedSwing.Style.LIGHT)
 			KEY_F: _swing_light()
 			KEY_Q: _shaft_bash()
+			KEY_K:
+				if _light and _bash.frame < 0 and hud.power.button_pressed:
+					hud.push_off.button_pressed = not hud.push_off.button_pressed
 			KEY_P:
 				if _light and _bash.frame < 0:
 					hud.power.button_pressed = not hud.power.button_pressed

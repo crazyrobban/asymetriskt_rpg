@@ -2,17 +2,23 @@ extends RefCounted
 ## Lab-only shove from either guard. The shaft between the palms pushes
 ## the opponent. The axe head and the butt do not score a cutting hit.
 const Light := preload("res://tools/combat_lab/light_attack.gd")
+const Footwork := preload("res://player/footwork.gd")
 const TOTAL := 48
 const DRIVE := 11
 const EXTEND := 21
 const RESET := 28
 const TAKEOFF := 24
 const LAND := 37
+# The lower hop releases the lead toes last and lands the rear foot first.
+const RELEASE := 26
+const CATCH := 35
+const SETTLE := 40
 const CENTRE := Light.SPACING * 0.5 - Light.LOWER
 const SPAN := Light.SPACING * 0.5 - 0.06
 const RADIUS := 0.03
 
 var power := false
+var push_off := false
 var frame := -1
 var contact := -1
 var resistance := 0.0
@@ -20,8 +26,9 @@ var depth := 0.0
 var compression := 0.0
 
 
-func start(powered: bool) -> void:
+func start(powered: bool, use_legs: bool) -> void:
 	power = powered
+	push_off = powered and use_legs
 	frame = 0
 	contact = -1
 	resistance = 0.0
@@ -34,6 +41,12 @@ func phase() -> String:
 	if frame <= EXTEND:
 		return "Shaft bash"
 	if hopping():
+		if push_off:
+			if frame < RELEASE:
+				return "Push off"
+			if frame < CATCH:
+				return "Low hop"
+			return "Rear foot lands" if frame < SETTLE else "Settle"
 		if frame < TAKEOFF:
 			return "Push off"
 		return "Hop back" if frame < LAND else "Land"
@@ -46,12 +59,66 @@ func hopping() -> bool:
 	return power and contact >= 0
 
 
+func retreat_distance() -> float:
+	return lerpf(0.30, 0.46, resistance)
+
+
 func retreat() -> Vector3:
-	# The entire rig travels together. The foot solver takes care of the
-	# lead foot catching up and the knees absorbing the landing.
+	if push_off:
+		# The rear foot reaches back before the front toes release.
+		var air := clampf(float(frame - RELEASE) / (CATCH - RELEASE), 0.0, 1.0)
+		return Vector3(0, 0.112 * air * (1.0 - air), retreat_distance() * smoothstep(23, CATCH, frame))
 	var t := clampf(float(frame - TAKEOFF) / (LAND - TAKEOFF), 0.0, 1.0)
-	var distance := lerpf(0.30, 0.46, resistance)
-	return Vector3(0, 0.26 * t * (1.0 - t), distance * t)
+	return Vector3(0, 0.26 * t * (1.0 - t), retreat_distance() * t)
+
+
+func _push_step(human, step: Vector3, reset: float) -> Vector3:
+	# Sink into the plant, then extend through the lead knee. Let the
+	# hips ride over the catching foot before settling back into guard.
+	var load_leg := smoothstep(maxi(contact, 16), 22, frame) * (1.0 - smoothstep(21, RELEASE, frame))
+	var extend := smoothstep(21, RELEASE, frame) * (1.0 - smoothstep(RELEASE, CATCH, frame))
+	var absorb := smoothstep(CATCH - 1, SETTLE - 1, frame) * (1.0 - smoothstep(SETTLE - 1, TOTAL, frame))
+	step.x += 0.068 * load_leg - 0.055 * extend + 0.087 * absorb
+	# Lead ankle travels independently of the rear foot. Cancel root
+	# travel while planted, then tuck the front foot in after push-off.
+	var tuck := sin(PI * reset) * (1.0 - smoothstep(30, SETTLE, frame))
+	step.z += (retreat_distance() * reset - retreat().z + 0.125 * tuck) / human.scale.z
+	human.position.z += (0.17 * smoothstep(19, 30, frame) * (1.0 - smoothstep(30, 42, frame))
+			+ 0.06 * absorb) * human.scale.z
+	return step
+
+
+func roll_feet(human) -> void:
+	if not push_off or not hopping() or frame <= 21 or frame >= SETTLE:
+		return
+	var rig: Skeleton3D = human.skeleton
+	var roll := smoothstep(21, RELEASE, frame) * (1.0 - smoothstep(RELEASE, SETTLE, frame))
+	var reach := smoothstep(21, RELEASE, frame) * (1.0 - smoothstep(RELEASE, CATCH, frame))
+	_roll_foot(rig, "Left", -0.43 * roll, 0.0)
+	_roll_foot(rig, "Right", -0.13 * reach, 0.016 * reach)
+
+
+# Roll the heel around the ball of the foot without dragging the toes.
+# Solve again from the posed hip so the pivot also works in either grip.
+func _roll_foot(rig: Skeleton3D, side: String, pitch: float, lift: float) -> void:
+	if is_zero_approx(pitch):
+		return
+	var foot := rig.find_bone(side + "Foot")
+	var toes := rig.find_bone(side + "Toes")
+	var shin := rig.get_bone_parent(foot)
+	var thigh := rig.get_bone_parent(shin)
+	var hip := rig.get_bone_global_pose(thigh).origin
+	var flat := rig.get_bone_global_pose(foot)
+	var ball := rig.get_bone_rest(toes).origin
+	var tilt := flat.basis * Basis(Vector3.RIGHT, pitch)
+	var ankle := flat * ball - tilt * ball + Vector3.UP * lift
+	var leg := Footwork.solve(ankle - hip, flat.basis.get_euler().y,
+			rig.get_bone_rest(shin).origin.length(), rig.get_bone_rest(foot).origin.length())
+	var pelvis := rig.get_bone_global_pose(rig.get_bone_parent(thigh)).basis
+	rig.set_bone_pose_rotation(thigh, pelvis.get_rotation_quaternion().inverse() * leg[0])
+	rig.set_bone_pose_rotation(shin, leg[1])
+	rig.set_bone_pose_rotation(foot, (leg[0] * leg[1]).inverse() * tilt.get_rotation_quaternion())
+	rig.set_bone_pose_rotation(toes, Quaternion(Vector3.RIGHT, -pitch))
 
 
 func pose(model, step: Vector3) -> Vector3:
@@ -60,7 +127,9 @@ func pose(model, step: Vector3) -> Vector3:
 	var rig: Skeleton3D = human.skeleton
 	var centre := rig.get_bone_global_rest(rig.find_bone("Torso")).origin
 	var plant := smoothstep(5, 16, frame)
-	var reset := smoothstep(TAKEOFF, LAND, frame) if hopping() else smoothstep(30, 43, frame)
+	var reset := smoothstep(30, 43, frame)
+	if hopping():
+		reset = smoothstep(RELEASE, SETTLE, frame) if push_off else smoothstep(TAKEOFF, LAND, frame)
 	var crouch := smoothstep(0, 10, frame) * (1.0 - smoothstep(10, 19, frame))
 	var drive := smoothstep(8, 19, frame) * (1.0 - smoothstep(23, 42, frame))
 	var press := smoothstep(DRIVE, EXTEND, frame) * (1.0 - smoothstep(23, 38, frame))
@@ -81,11 +150,17 @@ func pose(model, step: Vector3) -> Vector3:
 	if power:
 		var launch := smoothstep(9, 18, frame)
 		var thrust := launch * (1.0 - smoothstep(21, 33 if hopping() else 42, frame))
-		press = smoothstep(12, 20, frame) * (1.0 - smoothstep(22, 36 if hopping() else 41, frame))
+		var pull := smoothstep(22, 36 if hopping() else 41, frame)
+		if push_off and hopping():
+			pull = smoothstep(25, 38, frame)
+		press = smoothstep(12, 20, frame) * (1.0 - pull)
 		step.x += 0.047 * crouch + 0.025 * thrust
 		human.position.z += (0.054 * crouch - 0.055 * thrust) * human.scale.z
 		lean += 6.0 * crouch - 8.0 * thrust
-		if hopping():
+		if push_off and hopping():
+			step = _push_step(human, step, reset)
+			lean += 9.0 * sin(PI * reset) - 6.0 * sin(PI * smoothstep(CATCH - 1, TOTAL, frame))
+		elif hopping():
 			var land := smoothstep(LAND - 2, LAND + 3, frame) * (1.0 - smoothstep(LAND + 3, TOTAL, frame))
 			var lift := smoothstep(21, 26, frame) * (1.0 - smoothstep(26, LAND, frame))
 			step.x += 0.072 * land - 0.045 * lift
