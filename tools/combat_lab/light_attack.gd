@@ -145,7 +145,7 @@ func link_heavy(model, pose: float, pull: float) -> Vector3:
 
 # The hips reverse while the axe is still travelling back. Move the
 # shared handle target so both wrists stay braced around the same shaft.
-func draw_backhand(model, frame: int) -> void:
+func draw_backhand(model, frame: int, steep: bool) -> void:
 	if frame >= 48:
 		return
 	var human = model.human
@@ -156,16 +156,55 @@ func draw_backhand(model, frame: int) -> void:
 	var twist: Basis = Basis(Vector3.UP, 0.18 * chest) * hips.basis * model.torso.basis
 	hips.rotation.y += 0.15 * pelvis
 	model.torso.basis = hips.basis.inverse() * twist
-	var shift := Vector3(0.075, 0, 0.18) * chest
+	var shift := Vector3(0.075, 0, 0.34 if steep else 0.18) * chest
 	human.position += shift
 	var draw: Vector3 = _sample(DRAW, frame * 0.01)
 	human.main_target.origin += (draw - shift) / human.scale
 	# Pivot near the head to lift the butt clear of the hip while
 	# keeping both palms on one rigid handle.
-	var grip: Basis = Basis(Vector3.UP, 0.58 * axe) * human.main_target.basis
-	var tilt := Basis(grip.y.cross(Vector3.DOWN).normalized(), 0.17 * axe)
+	# A steeper backhand folds in beside the leg instead of circling wide.
+	var sweep := 0.34 if steep else 0.58
+	if steep:
+		human.main_target.origin.z += 0.155 * axe / human.scale.z
+	var grip: Basis = Basis(Vector3.UP, sweep * axe) * human.main_target.basis
+	var tilt := Basis(grip.y.cross(Vector3.DOWN).normalized(), (0.11 if steep else 0.17) * axe)
 	human.main_target.basis = tilt * grip
 	human.main_target.origin += (grip.y - human.main_target.basis.y) * 1.24 / human.scale
+
+
+# Ticks relative to the underhand start. Sink during the rear step,
+# then raise the hips ahead of the hands. Meet the original high finish.
+func steep_backhand(model, step: Vector3, tick: int) -> Vector3:
+	if tick <= 5 or tick >= 50:
+		return step
+	var human = model.human
+	var compression := smoothstep(5, 11, tick) * (1.0 - smoothstep(11, 18, tick))
+	var drive := smoothstep(11, 23, tick) * (1.0 - smoothstep(23, 38, tick))
+	var lift := 0.11 * drive - 0.035 * compression
+	step.x -= lift
+	var straighten := smoothstep(13, 30, tick) * (1.0 - smoothstep(30, 43, tick))
+	model.torso.basis *= Basis(Vector3.RIGHT, 0.16 * straighten)
+
+	# Raise the butt while the head trails. Rotate the edge and the
+	# two hand targets together into the steeper cutting plane.
+	var lag := smoothstep(12, 22, tick) * (1.0 - smoothstep(23, 34, tick))
+	var rising := smoothstep(16, 29, tick) * (1.0 - smoothstep(29, 39, tick))
+	var plane := smoothstep(15, 33, tick) * (1.0 - smoothstep(41, 50, tick))
+	var grip: Basis = human.main_target.basis
+	var tilt := Basis(Vector3.BACK, deg_to_rad(15.0) * plane)
+	var trail := Basis(grip.y.cross(Vector3.DOWN).normalized(), 0.11 * lag)
+	var next := tilt * trail * grip
+	var lever: float = END_GRIP_OFFSET - human.spacing * 0.5 + 0.91
+	var offset := (grip.y - next.y) * lever
+	offset.z += 0.10 * smoothstep(22, 33, tick) * (1.0 - smoothstep(34, 39, tick))
+	offset.y += 0.16 * rising - lift * human.scale.y
+	# Move the head toward the centreline on both sides of contact.
+	# The pivot height is in rig space, measured in metres.
+	var height: float = human.main_target.origin.y * human.scale.y + grip.y.y * lever
+	offset.x += (1.53 - height) * 0.31 * plane
+	human.main_target.basis = next
+	human.main_target.origin += offset / human.scale
+	return step
 
 
 # Crossfade the body and shaft targets before solving the arms. The lower

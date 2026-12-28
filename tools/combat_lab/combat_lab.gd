@@ -46,7 +46,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe | Backhand windup"
+	get_window().title = "Combat Lab | Greataxe | Steep backhand"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -306,6 +306,7 @@ func _advance(draw_trail := true) -> void:
 		if hud.rise_chain.button_pressed:
 			_offset.light_rise = true
 			_offset.deep_draw = hud.deep_draw.button_pressed
+			_offset.steep_cut = hud.steep_cut.button_pressed
 			_join_tick = tick + LoadedSwing.LIGHT_LOAD
 			var join_ms := roundi(_join_tick * STEP * 1000)
 			_total_ms = join_ms + Melee.Timing.new(LoadedSwing.Underhand.TIMES).total_ms
@@ -501,6 +502,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_J: hud.select_style(LoadedSwing.Style.DRIVE)
 			KEY_L: hud.select_style(LoadedSwing.Style.LIGHT)
 			KEY_F: _swing_light()
+			KEY_T:
+				if hud.steep_cut.visible:
+					hud.steep_cut.button_pressed = not hud.steep_cut.button_pressed
 			KEY_B:
 				if _light and hud.rise_chain.button_pressed:
 					hud.deep_draw.button_pressed = not hud.deep_draw.button_pressed

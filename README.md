@@ -188,7 +188,9 @@ Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6*
 
 Press [**U Miss → underhand**](docs/screenshots/greataxe-rise.mp4) in **L Light**, then **F** to strike. At **2.50 m** with standard target size, the light misses, the heavy underhand connects and the fighter jumps into the overhead. Try **2.80 m** to see a missed underhand recover to guard. **M** restores the previous miss transition. **H** still controls the follow-up on a light hit.
 
-With **U** selected, **B Deep draw** switches between the two backhand windups. [Compare them at half speed](docs/screenshots/greataxe-draw.mp4). Press **F** after switching to replay the light. The deeper draw takes the axe head down and back alongside the left leg as the hips start the return. Both versions use the same light attack, rising strike and jump timing.
+With **U** selected, **B Deep draw** switches between the two backhand windups. [Compare them at half speed](docs/screenshots/greataxe-draw.mp4). Press **F** after switching to replay the light. The deeper draw takes the axe head down and back alongside the left leg as the hips start the return. Switch **T** off to compare just the windups.
+
+With **U** and **B** enabled, press [**T Steep**](docs/screenshots/greataxe-steep.mp4) to compare the two rising cuts. Press **F** after each switch. The steeper cut drives the hips up first and keeps the head low for a few more frames. At 2.50 m it hits on frame 88, one frame earlier than the previous cut. Both reach the same high finish and land the jumping overhead on frame 143.
 
 The jumping overhead in **9 Triple**, **0 Leap** and **J Drive** also needs an underhand hit. **V Front** removes the target, so the fighter stays grounded. Orbit with the right mouse button to see a jump from the front with the target present.
 

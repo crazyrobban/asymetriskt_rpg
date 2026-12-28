@@ -426,6 +426,58 @@ func check_light_chain(lab) -> void:
 	panel.hitstop.value = hitstop
 
 
+func check_steep_backhand(lab, finish: Transform3D) -> void:
+	var panel = lab.hud
+	var human = lab.model.human
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_T
+	lab._unhandled_input(key)
+	check(panel.steep_cut.visible and panel.steep_cut.button_pressed, "Missing steep backhand")
+	for distance in [2.5, 2.8]:
+		panel.distance.value = distance
+		lab.restart()
+		await physics_frame
+		await physics_frame
+		lab._swing_light()
+		lab.playing = false
+		var wrists := {}
+		var tip := Vector3.ZERO
+		var low := Vector3.ZERO
+		var pelvis := 0.0
+		var entry := Vector3.ZERO
+		for i in range(1, 216 if distance == 2.5 else 158):
+			lab._advance(false)
+			check_grip(human, wrists, human.spacing + human.grip_slide)
+			var weapon: Transform3D = human.weapon.global_transform
+			var head := weapon * Vector3(0, 0.91, 0)
+			var previous := tip
+			tip = weapon * Vector3(0, 1.216, 0)
+			if i > 36 and i <= 92:
+				check(tip.distance_to(previous) > 0.005, "Steep backhand paused")
+			if i == 64:
+				low = head
+				pelvis = bone_position(human.skeleton, "Hips").y
+			if i == 70:
+				check(bone_position(human.skeleton, "Hips").y > pelvis + 0.075
+						and head.y - low.y < 0.035, "Hips must lift before the blade")
+			if i == 87:
+				entry = head
+			if i == 92:
+				var arc := head - entry
+				var angle := rad_to_deg(atan2(arc.y, arc.x))
+				check(angle > 69 and angle < 76 and arc.y > 1.0, "Lost steep rising cut")
+			if i == 102 and distance == 2.5:
+				check(weapon.is_equal_approx(finish), "Steep backhand changed high finish")
+			if distance == 2.8:
+				check(lab._finish_tick == 0 and lab.actor.position.y == 0.0, "Jump after miss")
+		if distance == 2.5:
+			check(lab.rising_hit == 88 and lab.contact_tick == 143 and lab.target.health == 80,
+					"Steep underhand and jump contact")
+		else:
+			check(lab.target.health == 100 and lab.attack.progress == 1.0, "Steep miss recovery")
+
+
 func check_light_rise(lab) -> void:
 	var panel = lab.hud
 	var human = lab.model.human
@@ -458,6 +510,10 @@ func check_light_rise(lab) -> void:
 	check(lab.contact_tick == 89, "Original underhand timing changed")
 	lab._unhandled_input(key)
 	check(panel.deep_draw.button_pressed, "Cannot select the deeper windup")
+	key.keycode = KEY_T
+	lab._unhandled_input(key)
+	check(not panel.steep_cut.button_pressed, "Cannot restore the previous deep draw")
+	var finish := Transform3D.IDENTITY
 	for distance in [2.5, 2.8]:
 		panel.distance.value = distance
 		lab.restart()
@@ -476,6 +532,8 @@ func check_light_rise(lab) -> void:
 			var weapon: Transform3D = human.weapon.global_transform
 			var tip := weapon * Vector3(0, 1.216, 0)
 			var head := weapon * Vector3(0, 0.91, 0)
+			if i == 102 and distance == 2.5:
+				finish = weapon
 			if distance == 2.5 and (i <= 36 or (i >= 84 and i <= 89)):
 				check(weapon.is_equal_approx(original[i - 1]), "Windup changed light or rising strike")
 			if i > 36 and i < 84:
@@ -508,6 +566,7 @@ func check_light_rise(lab) -> void:
 		else:
 			check(lab._finish_tick == 0 and peak == 0.0 and lab.contact_tick == -1
 					and lab.target.health == 100, "Missed underhand allowed a jump")
+	await check_steep_backhand(lab, finish)
 	key.keycode = KEY_M
 	lab._unhandled_input(key)
 	check(panel.miss_chain.button_pressed and not panel.rise_chain.button_pressed,
@@ -1395,6 +1454,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
