@@ -37,7 +37,11 @@ Select **Overhead** or **Overhead → Grip change** in Playback. Pause and toggl
 
 ![Extended arms at overhead contact](../../docs/screenshots/greataxe-overhead-chop.png)
 
-Choose **Overhead → Grip change** in Playback. The fighter finishes the chop with the hands near the butt, pulls the axe back while stepping through with the rear foot, then changes hands low and widens the grip into the opposite guard. Select **Overhead** to compare the original recovery.
+After the chop, the fighter shifts weight onto the rear heel and draws the axe in low with both hands. **Overhead** returns to the starting guard. **Overhead → Grip change** adds a step through and a low hand exchange into the opposite guard.
+
+Pause at frame **62** with default timing. Leave **Previous overhead** off and toggle **Previous recovery** to compare the rear foot, hips and elbow bend while keeping the same strike. Both comparisons are Playback only.
+
+![Both hands drawing the axe back before the grip change](../../docs/screenshots/greataxe-overhead-pull.png)
 
 - Compare **2 m** with **3.5 m** against the stationary target. A hit and a miss use the same **Overhead recovery**, initially **850 ms**. The duration is saved with the preset. The existing hitstop still applies on contact.
 - Enable **Overhead switch in Playtest** and press **F2**. Hold **W** and click either mouse button. Release W and click during the blue buffer to start a new attack from the opposite side once the hands have switched.

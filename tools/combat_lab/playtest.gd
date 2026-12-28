@@ -84,6 +84,7 @@ var recoil_finish := false
 var miss_finish := false
 var overhead_finish := false
 var extended_overhead := true
+var pull_overhead := true
 var study_openers := false
 var dodge := Dodge.new()
 var _evade := Vector3.ZERO
@@ -566,6 +567,7 @@ func _grounded(next: Action) -> void:
 	var idle := next == Action.OVERHEAD
 	swing.grounded = Swing.Grounded.new(model, _start.distance_to(target.position), idle or swing.two_step, idle)
 	swing.grounded.extended = extended_overhead
+	swing.grounded.pull_back = pull_overhead and extended_overhead
 	_begin(next, tuning.profiles[2])
 
 
@@ -876,6 +878,7 @@ func _cut() -> void:
 	if overhead_change >= 0 and frame >= overhead_change:
 		_join = frame
 		swing.regrip = Swing.RecoveryTransfer.new(model, false, Swing.RecoveryTransfer.Entry.OVERHEAD)
+		swing.regrip.pull_back = swing.grounded.pull_back
 		return
 	var change := light_switch_start()
 	if change >= 0 and frame >= change and not swing.transfer:

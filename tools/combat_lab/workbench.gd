@@ -73,11 +73,12 @@ func _ready() -> void:
 	hide_partner.toggled.connect(func(_on):
 		_orbit()
 		_refresh())
-	previous_overhead.toggled.connect(func(_on):
-		if running:
-			restart()
-		else:
-			seek(_elapsed - _segment))
+	for comparison in [previous_overhead, previous_recovery]:
+		comparison.toggled.connect(func(_on):
+			if running:
+				restart()
+			else:
+				seek(_elapsed - _segment))
 	overhead_live.toggled.connect(func(on):
 		live.overhead_finish = on
 		_refresh())
@@ -510,6 +511,7 @@ func restart() -> void:
 		demo.recoil_finish = selection == RECOIL_PREVIEW
 		demo.miss_finish = selection == MISS_PREVIEW
 		demo.overhead_finish = selection == OVERHEAD_PREVIEW
+		demo.pull_overhead = not (selection in [3, OVERHEAD_PREVIEW] and previous_recovery.button_pressed)
 		demo.extended_overhead = not (selection in [3, OVERHEAD_PREVIEW] and previous_overhead.button_pressed)
 		demo.study_openers = comparisons and selection in [3, 4, 9, 11]
 		demo.jump_preview = selection == JUMP_PREVIEW or (comparisons and tuning.values.finisher == Tune.Finisher.JUMP)
@@ -584,7 +586,10 @@ func _sync() -> void:
 	heavy_style.visible = comparisons and profile == 1 and active is Lab
 	heavy_style.select(int(tuning.values.heavy_style))
 	previous_overhead.visible = active == demo and selection in [3, OVERHEAD_PREVIEW]
-	previous_overhead.position.y = 150 if selection == OVERHEAD_PREVIEW else 310
+	previous_overhead.position.y = 140 if selection == OVERHEAD_PREVIEW else 310
+	previous_recovery.visible = previous_overhead.visible
+	previous_recovery.disabled = previous_overhead.button_pressed
+	previous_recovery.position.y = previous_overhead.position.y + 38
 	overhead_live.visible = (active == demo and selection == OVERHEAD_PREVIEW) or (testing and profile == 2 and not comparisons)
 	overhead_live.position.y = 315 if testing else 102
 	miss_live.visible = (active == demo and selection == MISS_PREVIEW) or (testing and profile == 0 and not comparisons)

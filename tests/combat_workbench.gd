@@ -776,6 +776,42 @@ func check_missed_light_switch() -> void:
 	b.choose(2)
 
 
+func check_overhead_pull() -> void:
+	var d = b.demo
+	var h = d.model.human
+	for preview in [3, b.OVERHEAD_PREVIEW]:
+		b.choose(preview)
+		b.adjust("range", 2.0)
+		b.seek(45)
+		var impact := stance_points()
+		b.previous_recovery.button_pressed = true
+		check(b.previous_recovery.is_visible_in_tree() and d.swing.grounded.extended and not d.swing.grounded.pull_back,
+				"Previous recovery replaced the extended chop")
+		check(impact[0].distance_to(stance_points()[0]) < 0.001, "Recovery changed the chop")
+		b.seek(62)
+		var old := stance_points()
+		b.previous_recovery.button_pressed = false
+		var loaded := stance_points()
+		check(b.timeline.cursor == 62 and d.swing.grounded.pull_back, "Lost recovery comparison frame")
+		check(loaded[5].z > old[5].z + 0.11 and loaded[5].z > impact[5].z + 0.15,
+				"Missing rearward weight transfer")
+		check(loaded[4].y < 0.11 and loaded[4].z > impact[4].z - 0.01, "Rear foot stepped before taking weight")
+		check(loaded[3].distance_to(impact[3]) < 0.005, "Lead foot shifted during draw")
+		check(loaded[2].z - loaded[5].z > impact[2].z - impact[5].z + 0.20, "Arms stayed extended during draw")
+		var axe: Transform3D = h.weapon.global_transform
+		var free: Vector3 = h._hold(true, h.left_target).origin
+		check((free - axe.origin).cross(axe.basis.y).length() < 0.004 and loaded[0].y < 0.55,
+				"Lifted or released the haft before drawing back")
+		b.seek(57)
+		var last := stance_points()
+		for tick in range(58, 91):
+			b.step()
+			var points := stance_points()
+			check(points[0].distance_to(last[0]) < 0.11, "Overhead pull snapped")
+			check(minf(points[3].y, points[4].y) < 0.11, "Overhead pull lost ground contact")
+			last = points
+
+
 func check_overhead_switch() -> void:
 	var d = b.demo
 	var h = d.model.human
@@ -904,6 +940,7 @@ func run() -> void:
 		check_high_transfer()
 		check_recoil_transfer()
 		check_missed_light_switch()
+		check_overhead_pull()
 		check_overhead_switch()
 		check_recovery_panel()
 		check_moveset()

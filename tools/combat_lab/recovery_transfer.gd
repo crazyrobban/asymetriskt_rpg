@@ -17,6 +17,7 @@ enum Entry { LOW, HIGH, RECOIL, LIGHT_MISS, OVERHEAD }
 var entry: Entry
 var high: bool:
 	get: return entry == Entry.HIGH
+var pull_back := false
 var _miss: bool
 var _t: float
 var _end_height: float
@@ -90,6 +91,9 @@ func _from_overhead(model) -> Vector3:
 	var height := lerpf(_height, _end_height, stand)
 	human.position = _shift.lerp(_end_shift, stand)
 	human.position.x += 0.045 * sin(PI * stand)
+	if pull_back:
+		# Finish loading the back foot before passing it through.
+		human.position.z += 0.045 * sin(PI * minf(_t / 0.41, 1.0))
 	hips.quaternion = _hips.slerp(_end_hips, stand)
 	var chest := _chest.slerp(_end_chest, 0.39 * pull + 0.61 * turn)
 	model.torso.quaternion = hips.quaternion.inverse() * chest
@@ -98,6 +102,8 @@ func _from_overhead(model) -> Vector3:
 	# Steer the haft around the advancing knee. Take the new upper
 	# grip while the head is still low, then slide to full guard width.
 	var gather := 0.27 * pull + 0.73 * smoothstep(0.02, 0.70, _t)
+	if pull_back:
+		gather = 0.40 * (1.0 - pow(1.0 - minf(_t / 0.28, 1.0), 2)) + 0.60 * smoothstep(0.09, 0.72, _t)
 	var lift := smoothstep(0.42, 1.0, _t)
 	var mount := _weapon.origin.lerp(Vector3(-0.15, 0.81, -0.57), gather).lerp(_end_mount, lift)
 	var axis := _weapon.basis.y.slerp(Vector3(-0.58, -0.12, -0.81).normalized(), smoothstep(0.02, 0.80, _t))
@@ -108,8 +114,8 @@ func _from_overhead(model) -> Vector3:
 	var support := lerpf(_slide, Light.LOWER, slide)
 	var free := lerpf(_lower, 0.055, smoothstep(0.22, 0.62, _t))
 	free = lerpf(free, Light.LOWER - Light.SPACING, smoothstep(0.63, 0.97, _t))
-	var clear := smoothstep(0.09, 0.31, _t) * (1.0 - smoothstep(0.40, 0.63, _t))
-	_release = smoothstep(0.06, 0.19, _t) * (1.0 - smoothstep(0.52, 0.66, _t))
+	var clear := smoothstep(0.16 if pull_back else 0.09, 0.34 if pull_back else 0.31, _t) * (1.0 - smoothstep(0.40, 0.63, _t))
+	_release = smoothstep(0.14 if pull_back else 0.06, 0.23 if pull_back else 0.19, _t) * (1.0 - smoothstep(0.52, 0.66, _t))
 	var arc := Vector3(-0.21, 0.105, 0.0) * clear
 	var roll := _roll.lerp(_end_roll, smoothstep(0.08, 0.94, _t))
 	# Turn the forearms out as the tightly spaced hands separate.
@@ -335,7 +341,9 @@ func settle(model) -> void:
 		var foot := rig.find_bone("LeftFoot" if i == 0 else "RightFoot")
 		var shin := rig.get_bone_parent(foot)
 		var step := smoothstep(0.49, 0.89, _t) if i == 0 else smoothstep(0.04, 0.46, _t)
-		var advancing := entry == Entry.OVERHEAD and i == 1
+		if pull_back:
+			step = smoothstep(0.56, 0.94, _t) if i == 0 else smoothstep(0.14, 0.54, _t)
+		var advancing := entry == Entry.OVERHEAD and i == 1 and not pull_back
 		if advancing:
 			# The rear foot is already airborne during the follow-through.
 			step = 0.4 * minf(_t / 0.43, 1.0) + 0.6 * smoothstep(0.0, 0.43, _t)

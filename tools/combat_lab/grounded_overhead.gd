@@ -61,6 +61,7 @@ const CHOP := [
 ]
 
 var extended := true
+var pull_back := true
 var distance: float
 var tick := 0.0
 var _from_guard: bool
@@ -109,7 +110,7 @@ func pose(model, guard: Vector3) -> Vector3:
 	# From guard, bring the haft up the right side before joining the
 	# same backswing. A chained strike already starts at the crest.
 	var entry := 0.0 if _from_guard else 1.0 - smoothstep(0, 14, tick)
-	var settle := smoothstep(68, 99, tick)
+	var settle := smoothstep(65, 103, tick) if pull_back else smoothstep(68, 99, tick)
 	if _from_guard:
 		settle += 1.0 - smoothstep(0, 18, tick)
 	var body: Vector3 = Slash._sample(PELVIS, t)
@@ -120,6 +121,11 @@ func pose(model, guard: Vector3) -> Vector3:
 	body.z += 0.143 * compact + 0.105 * inside
 	body.x += 0.16 * inside
 	body.y += 0.089 * compact
+	# Sit onto the rear heel before drawing in the hands. The hips
+	# return to centre as the rear leg unloads for the step into guard.
+	var rock := smoothstep(46, 61, tick) * (1.0 - smoothstep(64, 90, tick)) if pull_back else 0.0
+	body.z += 0.167 * rock
+	body.y += 0.028 * rock
 	body += (_entry - PELVIS[1][1]) * entry
 	human.position = Vector3(body.x, 0, body.z).lerp(human.position, settle)
 	var turn := deg_to_rad(Slash._sample(TURN, t)) + (_turn - deg_to_rad(-46)) * entry
@@ -147,6 +153,9 @@ func pose(model, guard: Vector3) -> Vector3:
 	var handle: Vector3 = Slash._sample(HANDLE, t) + (_handle - HANDLE[1][1]) * entry
 	handle = handle.lerp(Slash._sample(BUTT_HAND, t) + shaft * Slash.HANDLE_ANCHOR, arc)
 	handle += Vector3(-0.098, 0.0, -0.012) * trail
+	# Keep both hands on the low haft until the load is close to the waist.
+	var draw := smoothstep(51, 65, tick) * (1.0 - smoothstep(69, 89, tick)) if pull_back else 0.0
+	handle += Vector3(0, -0.02, 0.078) * draw
 	var palms: Vector3 = (handle + shaft * (spacing * 0.5 - Slash.HANDLE_ANCHOR)) / human.scale
 	human.main_target = Transform3D(grip, centre + palms).interpolate_with(human.main_target, settle)
 	var roll := _roll.lerp(Vector2(-84, 51) * (PI / 180.0), smoothstep(1, 25, tick))
@@ -167,7 +176,8 @@ func pose(model, guard: Vector3) -> Vector3:
 
 
 func rear_foot(human) -> void:
-	if tick >= 65:
+	var landed := 80 if pull_back else 65
+	if tick >= landed:
 		return
 	var rig: Skeleton3D = human.skeleton
 	var foot := rig.find_bone("RightFoot")
@@ -175,7 +185,7 @@ func rear_foot(human) -> void:
 	var shin := rig.get_bone_parent(foot)
 	var thigh := rig.get_bone_parent(shin)
 	var stance := Feet.stance_for(human.equipment)
-	var follow := smoothstep(46, 65, tick)
+	var follow := smoothstep(62 if pull_back else 46, landed, tick)
 	var plant := rig.get_bone_global_rest(foot).origin + Vector3(stance.x, 0, stance.y)
 	# Gather the rear leg under the hips while the axe travels back.
 	# Hold the ball of the foot there until the front knee takes the load.
@@ -190,7 +200,7 @@ func rear_foot(human) -> void:
 	if _old_stance:
 		plant += Vector3(-0.06, 0, -0.435) * (1.0 - follow)
 		yaw += 0.48 * (1.0 - follow)
-	var pitch := 0.53 * smoothstep(19, 38, tick) * (1.0 - smoothstep(46, 63, tick))
+	var pitch := 0.53 * smoothstep(19, 38, tick) * (1.0 - smoothstep(46, 56 if pull_back else 63, tick))
 	var flat := Basis(Vector3.UP, yaw)
 	var tilt := flat * Basis(Vector3.RIGHT, -pitch)
 	var ball := rig.get_bone_rest(toes).origin
