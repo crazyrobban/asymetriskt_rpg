@@ -1,5 +1,6 @@
 extends "res://levels/test_level.gd"
 
+const Skills := preload("res://characters/skill_slots.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Imp := preload("res://enemies/demon_imp.tscn")
 const Enemy := preload("res://enemies/melee_enemy.gd")
@@ -67,19 +68,29 @@ func _process(_delta: float) -> void:
 		enemy = _nearest_enemy(player.global_position)
 	$HUD/Hint.visible = not player.target_lock.target and enemy == raider and raider.state == raider.State.IDLE \
 			and player.position.distance_to(raider.position) > 3.0 and not result.visible
-	$HUD/EnemyHealth.display(enemy, $HUD/EnemyHP)
+	$HUD/EnemyHealth.display(enemy, $HUD/EnemyHP, player)
 	$HUD/NextImp.text = "Next imp in %d s" % ceili(imp_timer.time_left)
-	var controls := "Left click to punch"
-	match player.model.human.drawn_id:
-		Gear.ITEMS.Sword, Gear.ITEMS.Axe, Gear.ITEMS.Greataxe, Gear.ITEMS.Greatsword, Gear.ITEMS.Staff:
-			controls = "Q  sweep    ·    Left click + W  overhead / A or D  swing / S  stab"
-		Gear.ITEMS.Mace:
-			controls = "Q  sweep    ·    W + left click  overhead / knock off helm"
-		Gear.ITEMS.Dagger:
-			controls = "W + left click  head strike    ·    S + left click  stab"
-	$HUD/Controls.text = controls + "    ·    Hold right mouse to block    ·    R to reset"
+	$HUD/Controls.text = _controls(enemy)
 	$HUD/Cooldown.visible = player.attack.progress < 1.0 and player.health > 0
 	$HUD/Cooldown.value = player.attack.progress
+
+
+func _controls(enemy: Enemy) -> String:
+	var weapon: int = player.model.human.drawn_id
+	if not weapon:
+		var action := "H  Draw weapon" if player.model.human.weapon_id else "I  Equip a weapon"
+		return "Left mouse  Punch      ·      " + action
+	var sweep: String = player.skill_slots.key_for(Skills.SWEEP)
+	var trauma: String = player.skill_slots.key_for(Skills.TRAUMA)
+	if weapon == Gear.ITEMS.Dagger and enemy and enemy.get("helmet_on") == false:
+		if not trauma:
+			return "K  Assign Trauma Attack to Q or E"
+		return trauma + "  Trauma Attack     ·     Face the exposed head"
+	if not sweep:
+		return "K  Assign Sweep to Q or E     ·     Left mouse  Attack"
+	if weapon == Gear.ITEMS.Mace and enemy and enemy.get("helmet_on") == true:
+		return sweep + "  Sweep, then W + left mouse to knock off the helm"
+	return sweep + "  Sweep    ·    W + click  Overhead    ·    S + click  Stab"
 
 
 func _show_result(outcome: String) -> void:

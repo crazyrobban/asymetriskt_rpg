@@ -1,5 +1,10 @@
 extends Node3D
-## A small, non-colliding leather pouch. The name floats above the bundle.
+## Only the pouch selected by Interact gets a full name. Use small marks for
+## nearby alternatives so a pile of drops cannot obscure the fight.
+
+const Gear := preload("res://inventory/gear.gd")
+var label := Label3D.new()
+
 
 func _init(item: String) -> void:
 	name = item
@@ -7,14 +12,18 @@ func _init(item: String) -> void:
 	_section(0.17, 0.23, 0.165, 0.08, "6c3921")
 	_section(0.23, 0.25, 0.085, 0.085, "edbc70")
 	_section(0.25, 0.305, 0.06, 0.105, "a76238")
-	var label := Label3D.new()
-	label.text = preload("res://inventory/gear.gd").item_name(item)
-	label.position.y = 0.46
-	label.font_size = 36
-	label.modulate = Color("ffe4af")
+	highlight(false)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.visibility_range_end = 10
 	add_child(label)
+
+
+func highlight(selected: bool) -> void:
+	label.text = Gear.item_name(name) if selected else "◆"
+	label.position.y = 0.80 if selected else 0.39
+	label.font_size = 30 if selected else 19
+	label.modulate = Color("ffe4af") if selected else Color("f5c376")
+	label.outline_size = 8 if selected else 4
 
 
 func _section(low: float, high: float, bottom: float, top: float, color: String) -> void:

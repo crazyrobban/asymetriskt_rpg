@@ -55,9 +55,13 @@ sprint={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194325)]
 }
-sweep={
+skill_q={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":81)]
+}
+skill_e={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":69)]
 }
 attack={
 "deadzone": 0.2,

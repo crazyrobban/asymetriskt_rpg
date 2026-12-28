@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const Skills := preload("res://characters/skill_slots.gd")
+const Nav := preload("res://interface/navigation.gd")
 const Wounds := preload("res://enemies/gore/wounds.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Bundle := preload("res://inventory/bundle.gd")
@@ -8,21 +10,27 @@ const DEFAULT_HINT := "Click to equip / remove  ·  Drag to move  ·  Right-clic
 @export var travel_kit := false
 var gear: Gear
 var online := false
+var _focused: Bundle
 var _notice := ""
 var _notice_until := 0
 
 @onready var bundles := $"../Drops"
 @onready var player: CharacterBody3D = $"../Player"
 @onready var menu: CanvasLayer = $"../EscapeMenu"
+@onready var screen := $Screen
 @onready var preview := $Screen/Portrait
-@onready var board := $Screen/Board
+@onready var board := $Screen/Kit/Board
 
 
 func _ready() -> void:
 	gear = Gear.new(player.character, travel_kit)
 	player.gear = gear
-	$Screen/Close.pressed.connect(close)
-	board.setup(gear, player.model.base_class == "Rogue")
+	screen.navigation.closed.connect(close)
+	screen.navigation.selected.connect(open)
+	screen.sheet.inspect.connect(_inspect_equipment)
+	if player.hud.compact:
+		$Prompt.position.y += 72
+	board.setup(gear, player.model.base_class == "Rogue", player.skill_slots)
 	board.toggle.connect(_toggle)
 	board.drop.connect(func(item): _finish(gear.drop(item, player.position, player.model.rotation.y)))
 	board.move.connect(func(item, cell): _finish(gear.move_to_bag(item, cell)))
@@ -39,8 +47,14 @@ func _refresh() -> void:
 	if (player.model.human.equipment & Gear.WEAPONS) != (gear.worn & Gear.WEAPONS):
 		player.attack.cancel()
 	player.model.human.wear(gear.worn)
-	if preview.model:
-		preview.model.human.wear(gear.worn)
+	_update_view()
+
+
+func _update_view() -> void:
+	# Opening a read-only page must not re-fit the live character mid-attack.
+	if preview.model and screen.visible and preview.visible:
+		if preview.model.human.equipment != gear.worn:
+			preview.model.human.wear(gear.worn)
 		# The portrait shares the actual blade's stain, including off-hand daggers.
 		for item in ["Sword", "Greatsword", "Dagger", "SecondDagger", "Axe", "Greataxe"]:
 			if gear.worn & Gear.ITEMS[item]:
@@ -50,70 +64,61 @@ func _refresh() -> void:
 		preview.model.human.stow = 1.0 if player.model.human.sheathed else 0.0
 		preview.model.animate_motion(0.0, 0.0, false, false)
 		Wounds.preview(player.model.human.skeleton, preview.model.human.skeleton)
-		var long_weapon := bool(gear.worn & (Gear.HEAVY | Gear.ITEMS.Staff))
-		if gear.worn & Gear.ITEMS.Greatsword and not preview.model.human.sheathed:
-			# Leave room for the tip when rotating the side guard towards the camera.
-			preview.camera.fov = 55.0
-		else:
-			preview.camera.fov = 44.0 if long_weapon else (36.0 if preview.model.human.weapon.visible else 30.0)
 	board.refresh()
-	var drops := PackedStringArray()
+	screen.refresh(board)
+	$Screen/Kit/Ground.display(gear, player.position, player.orbit.rotation.y)
 	for item in Gear.ITEMS:
 		if gear.ground.has(item):
-			var offset := gear.ground[item] - player.position
-			var relative := offset.rotated(Vector3.UP, -player.orbit.rotation.y)
-			var direction := roundi(atan2(relative.x, -relative.z) / (PI / 4))
-			var arrows := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
-			drops.append("%s  %s  %.1f m" % [Gear.item_name(item), arrows[direction], offset.length()])
 			if not bundles.has_node(item):
 				var bundle := Bundle.new(item)
 				bundle.position = gear.ground[item]
 				bundles.add_child(bundle)
 		elif bundles.has_node(item):
 			bundles.get_node(item).free()
-	$Screen/Ground.text = "" if drops.is_empty() else "Ground    ·    " + "      ".join(drops)
 
 
 func _toggle(item: String) -> void:
 	var main := Gear.main_hand(gear.worn)
 	if Gear.locked(item, gear.worn):
-		$Screen/Hint.text = "Remove the robes to equip pants."
+		$Screen/Kit/Hint.text = "Remove the robes to equip pants."
 	elif Gear.SHIELD_STATS.has(item) and not main & Gear.SHIELD_PARTNERS:
-		$Screen/Hint.text = "Equip a sword, axe or mace before adding a shield."
+		$Screen/Kit/Hint.text = "Equip a sword, axe or mace before adding a shield."
 	elif item == "SecondDagger" and main != Gear.ITEMS.Dagger:
-		$Screen/Hint.text = "Equip a dagger before adding the second one."
+		$Screen/Kit/Hint.text = "Equip a dagger before adding the second one."
 	else:
 		_finish(gear.toggle(item))
 
 
 func _finish(ok: bool) -> void:
 	if not ok:
-		$Screen/Hint.text = "Could not move item. Check bag space, ground clearance or save access."
+		$Screen/Kit/Hint.text = "Could not move item. Check bag space, ground clearance or save access."
 		return
-	$Screen/Hint.text = DEFAULT_HINT
+	$Screen/Kit/Hint.text = DEFAULT_HINT
 	_refresh()
 
 
 func _input(event: InputEvent) -> void:
-	if menu.visible or player.health <= 0:
+	if menu.visible or (player.health <= 0 and not screen.visible):
 		return
-	if $Screen.visible and event.is_action_pressed("ui_cancel"):
+	if screen.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
 		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
-	if key == KEY_I:
+	var page := Nav.KEYS.find(key)
+	if page >= 0:
 		get_viewport().set_input_as_handled()
-		if $Screen.visible:
+		if screen.visible and screen.page == page:
 			close()
 		else:
-			open()
-	elif key == KEY_E and not $Screen.visible:
+			open(page)
+	elif screen.visible and screen.page == Nav.Page.SKILLS and key in Skills.KEYS:
 		get_viewport().set_input_as_handled()
-		if player.request_trauma():
-			return
+		screen.skills.assign_selected(Skills.KEYS.find(key))
+	elif key == KEY_F and not screen.visible:
+		get_viewport().set_input_as_handled()
 		var item := gear.nearest(player.position)
 		if not item.is_empty():
 			if gear.pickup(item, player.position):
@@ -124,25 +129,33 @@ func _input(event: InputEvent) -> void:
 			_notice_until = Time.get_ticks_msec() + 1200
 
 
-func _process(delta: float) -> void:
-	if $Screen.visible and preview.model:
-		preview.model.animate_motion(0.0, delta, false, false)
-	if $Screen.visible or menu.visible or player.health <= 0:
+func _process(_delta: float) -> void:
+	if online and screen.visible and player.health <= 0:
+		close()
+	if screen.visible or menu.visible or player.health <= 0 or not player.hud.visible:
 		$Prompt.hide()
 		return
 	var item := gear.nearest(player.position)
+	var focus: Bundle = bundles.get_node_or_null(item) if item else null
+	if focus != _focused:
+		if is_instance_valid(_focused):
+			_focused.highlight(false)
+		_focused = focus
+		if _focused:
+			_focused.highlight(true)
 	var hints := PackedStringArray()
 	if player.target_lock.target:
 		hints.append("[Tab]   Next    ·    [MMB]   Unlock")
 	elif player.target_lock.has_candidate():
 		hints.append("[Tab]   Target")
-	if player.trauma_move() >= 0:
-		hints.append("[E]   Trauma Attack")
-	elif Time.get_ticks_msec() < _notice_until:
+	var trauma_key: String = player.skill_slots.key_for(Skills.TRAUMA)
+	if not trauma_key.is_empty() and player.hud.trauma_ready:
+		hints.append("[%s]   Trauma Attack" % trauma_key)
+	if Time.get_ticks_msec() < _notice_until:
 		hints.append(_notice)
 	elif not item.is_empty():
-		hints.append("[E]   Pick up %s" % Gear.item_name(item).to_lower())
-	var text := "      ·      ".join(hints)
+		hints.append("[F]   Pick up %s" % Gear.item_name(item).to_lower())
+	var text := "\n".join(hints)
 	var drawn_shield: String = player.drawn_shield
 	if not drawn_shield.is_empty() and item.is_empty() and Time.get_ticks_msec() >= _notice_until:
 		var remaining := gear.durability[drawn_shield]
@@ -151,31 +164,49 @@ func _process(delta: float) -> void:
 		elif player.is_blocking:
 			var stats: Dictionary = Gear.SHIELD_STATS[drawn_shield]
 			text = "Blocking   %d%%    ·    Shield   %d / %d" % [stats.rating, remaining, Gear.MAX_DURABILITY]
-	$Prompt.text = text
+	if $Prompt.text != text:
+		$Prompt.text = text
+		$Prompt.reset_size()
 	$Prompt.visible = not text.is_empty()
 
 
-func open() -> void:
-	player.set_controls_enabled(false)
-	if not online:
-		get_tree().paused = true
-	if not preview.model:
-		preview.display(player.character.get("name", "Player"), player.model.base_class, player.model.appearance)
-	$Screen/Hint.text = DEFAULT_HINT
-	$Screen.show()
-	_refresh()
-	$Screen/Close.grab_focus()
+func _inspect_equipment(item: String) -> void:
+	open(Nav.Page.INVENTORY)
+	if not item.is_empty():
+		board.get_node(item).grab_focus()
 
 
-func close() -> void:
+func _leave_page() -> void:
 	if get_viewport().gui_is_dragging():
 		get_viewport().gui_cancel_drag()
 	board.details.hide()
-	$Screen.hide()
+
+
+func open(page := Nav.Page.INVENTORY) -> void:
+	if screen.visible:
+		if page == screen.page:
+			return
+		_leave_page()
+	else:
+		player.set_controls_enabled(false)
+		if not online:
+			get_tree().paused = true
+	$Prompt.hide()
+	$Screen/Kit/Hint.text = DEFAULT_HINT
+	screen.display(page, player, online)
+	if page != Nav.Page.SPELL_BOOK:
+		_update_view()
+
+
+func close() -> void:
+	if not screen.visible:
+		return
+	_leave_page()
+	screen.hide()
 	if not online:
 		get_tree().paused = false
 	# A click that closed the panel must not start an attack.
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	if not $Screen.visible and not menu.visible:
+	if not screen.visible and not menu.visible:
 		player.set_controls_enabled(true)

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="64" viewBox="0 0 1152 64">
+  <!-- One monochrome 64 px cell per mark. The UI supplies the gilding. -->
+  <g fill="#fff">
+    <!-- Greathelm -->
+    <path d="M7 25 12 13 29 5v18L8 30zm50 0-5-12-17-8v18l21 7zM29 30l-19 5 4 15 13 9-2-18-8-3 12-1zm6 0 19 5-4 15-13 9 2-18 8-3-12-1zM32 2l4 4-2 42-2 13-2-13-2-42z"/>
+    <!-- Buckled satchel -->
+    <g transform="translate(64)" fill-rule="evenodd">
+      <path d="M20 14l4-9h16l4 9 9 2 4 17-17 3v-6H24v6L7 33l4-17zm5 0h14l-2-5H27zm3 20h8v9h-8zm-18 3 14 3v7h16v-7l14-3v17l-7 4H17l-7-4z"/>
+      <path d="M3 32l4 4v16l-4-3zm58 0-4 4v16l4-3z"/>
+    </g>
+    <!-- Paired swords -->
+    <g transform="translate(128)">
+      <path id="blade" d="M56 5l-3 13-30 27-4-4L46 10zm-46 29 20 20-9-3-4-4-8 9-3-3 8-9-4-4zM5 53l5 5-6 2-2-3z"/>
+      <path d="m8 5 10 5 12 14-6 6-13-12zm29 33 5-5 5 6-5 5zm17-4-20 20 9-3 4-4 8 9 3-3-8-9 4-4zm5 19-5 5 6 2 2-3z"/>
+    </g>
+    <!-- Open folio -->
+    <g transform="translate(192)">
+      <path d="M9 10q11-1 21 6v33Q20 42 9 43zm46 0q-11-1-21 6v33q10-7 21-6zM3 18h3v29q16 0 26 7 10-7 26-7V18h3v34q-19-1-29 7-10-8-29-7z"/>
+    </g>
+    <!-- Warrior -->
+    <g transform="translate(256)">
+      <path d="M6 17 26 9v5L12 21q1 18 14 29l2 7Q7 46 6 17zM58 17 38 9v5l14 7Q51 39 38 50l-2 7q21-11 22-40z"/>
+      <path d="m32 1 4 5-2 3v9h12l-5 6-6-2v22l-3 17-3-17V22l-6 2-5-6h12V9l-2-3z"/>
+    </g>
+    <!-- Rogue -->
+    <g transform="translate(320)">
+      <path d="M32 4Q13 11 6 45l10-4q5-17 16-25 11 8 16 25l10 4Q51 11 32 4z"/>
+      <path d="m20 31 10 4-3 2-6-2zm24 0-10 4 3 2 6-2zM18 45l14-6 14 6-14 14zm-5-1 4 6L2 58zm38 0-4 6 15 8z"/>
+    </g>
+    <!-- Mage -->
+    <g transform="translate(384)">
+      <path d="M32 1l4 17 13 5-13 3-4 12-4-12-13-3 13-5zM10 10Q6 35 28 41l4 21 4-21q22-6 18-31 13 27-14 35l-8 17-8-17Q-3 37 10 10z"/>
+    </g>
+    <!-- Star -->
+    <path transform="translate(448)" d="m32 1 4 22 17-12-11 17 21 4-21 4 11 17-17-12-4 22-4-22-17 12 11-17-21-4 21-4-11-17 17 12z"/>
+    <!-- Winged step -->
+    <g transform="translate(512)">
+      <path d="M3 11q24 6 38 20l-7 6L13 26zm47 5 9 3-23 23 14 3-2 6-21 4-7-7zM8 29l21 9-5 5-10-4zM1 42l18 3-5 4z"/>
+    </g>
+    <!-- Shield -->
+    <g transform="translate(576)" fill-rule="evenodd">
+      <path d="M6 14 32 4l26 10q-2 34-26 46Q8 48 6 14zm6 4q2 25 20 36 18-11 20-36L32 10zM32 15l15 6q-1 17-15 26z"/>
+    </g>
+    <!-- Strike -->
+    <g transform="translate(640)">
+      <path d="M58 5 54 20 26 44l-6-6 24-28zM9 29l26 26-10-3-7-6L7 59l-4-4 12-12-5-6z"/>
+      <path d="M6 7Q20 29 56 33 19 32 6 7z"/>
+    </g>
+    <!-- Stealth -->
+    <g transform="translate(704)">
+      <path fill-rule="evenodd" d="M2 32Q32-4 62 32 32 68 2 32zm7 0q23 24 46 0Q32 8 9 32zM32 21a11 11 0 1 1-11 11q1-5 4-7a6 6 0 0 0 10 7q3-5-3-11z"/>
+    </g>
+    <!-- Leaping chevrons -->
+    <path transform="translate(768)" d="M32 6 5 29l27-11 27 11zm0 20L9 47l19-9 4 22 4-22 19 9z"/>
+    <!-- Target -->
+    <g transform="translate(832)">
+      <path d="M32 1 42 22 63 32 42 42 32 63 22 42 1 32 22 22zm0 14-6 11-11 6 11 6 6 11 6-11 11-6-11-6z" fill-rule="evenodd"/>
+      <circle cx="32" cy="32" r="5"/>
+    </g>
+    <!-- A fire and a crown -->
+    <g transform="translate(896)">
+      <path d="M14 49Q0 38 21 20q-1 10 3 12Q36 18 25 2q23 10 17 28l7-9q14 27-10 29 9-9-4-20Q36 39 27 42l-3-5q-5 7 1 12zM5 57l25-6 29 5-2 5-26-6-24 7z"/>
+    </g>
+    <path transform="translate(960)" d="M4 13l16 16L32 5l12 24 16-16-7 29H11zm8 33h40l-2 7H14z"/>
+    <!-- Sweeping cut and a dagger with a drop -->
+    <g transform="translate(1024)">
+      <path d="M3 32C17 17 42 13 55 18 42 19 29 24 20 33L5 39zm56-8C42 36 18 41 2 41c13 7 37 4 52-5l-3 8Q62 39 61 24zM30 50l17-5-7 6-14 3z"/>
+      <path d="M37 9l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+    </g>
+    <g transform="translate(1088)">
+      <path d="M8 56l10-20 18-17 8 8-17 18zm18-40 3-4 23 23-5 3-7-10-6-5zM38 18l9-10-1-4 8-2 8 8-3 8-4-1-9 9z"/>
+      <path d="M52 39C53 44 61 49 61 54c0 11-18 11-18 0 0-5 7-10 9-15zm3 18q-6 2-8-4 0 10 8 4" fill-rule="evenodd"/>
+    </g>
+  </g>
+</svg>

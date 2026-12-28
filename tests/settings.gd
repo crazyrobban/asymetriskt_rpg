@@ -59,7 +59,8 @@ func run() -> void:
 
 func edit() -> void:
 	var ui := open_settings()
-	check(ui.draft.gore and ui.form.get_node("display").has_focus(), "Defaults or focus wrong")
+	check(ui.draft.gore and not ui.draft.compact_hud and ui.form.get_node("display").has_focus(),
+			"Full HUD should be the default")
 	ui.form.get_node("music").value = 0
 	ui.form.get_node("Cancel").pressed.emit()
 	await process_frame
@@ -93,6 +94,7 @@ func edit() -> void:
 	ui.form.get_node("shadows").pressed.emit()
 	check(ui.form.get_node("high_quality").disabled, "Quality should be disabled without shadows")
 	ui.form.get_node("grass").pressed.emit()
+	ui.form.get_node("compact_hud").pressed.emit()
 	ui.form.get_node("sfx").value = 0
 	ui.form.get_node("music").value = 37
 	ui.form.get_node("resolution").pressed.emit()
@@ -118,6 +120,7 @@ func verify_restart() -> void:
 	root.add_child(level)
 	var sun: DirectionalLight3D = level.get_node("Sun")
 	check(not sun.shadow_enabled, "New scene ignored disabled shadows")
+	check(ui.draft.compact_hud and level.player.hud.compact, "Compact HUD did not survive a restart")
 	ui.form.get_node("shadows").pressed.emit()
 	ui.form.get_node("sfx").value = 50
 	ui.form.get_node("Apply").pressed.emit()

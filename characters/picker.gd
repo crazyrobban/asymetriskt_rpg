@@ -12,6 +12,7 @@ const INK := Color("091722")
 
 enum Page { SLOTS, CREATE, REVIEW }
 
+var return_label := "Back to menu"
 var page := Page.SLOTS
 var index := 0
 var _class := ""
@@ -38,7 +39,7 @@ func open() -> void:
 	_close_preview()
 	$Continue.hide()
 	$Back.position.y = 643
-	$Back.text = "Back to menu"
+	$Back.text = return_label
 	$Message.text = ""
 	_clear_cards(214)
 	var focus: Button

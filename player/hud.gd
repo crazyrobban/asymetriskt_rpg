@@ -1,31 +1,42 @@
 extends Control
-## Local player's overlay. Both corners use the project's 1280 × 720 canvas.
+## The local player owns the overlays. Only redraw when a number, pose or short-lived effect changes.
 
-enum Hint { READY, ACTIVE, DISABLED, LOCKED }
-
-const Title := preload("res://assets/menu/cinzel.ttf")
-const Crest := preload("res://assets/menu/sigil.svg")
-const Icons := preload("res://player/hud_icons.svg")
-const INK := Color("0d1924ef")
-const GOLD := Color("edc688")
-const TRIM := Color("ac8a56")
-const PAPER := Color("fff1d7")
-const MUTED := Color("b0b4b6")
+const Style := preload("res://interface/style.gd")
+const Gear := preload("res://inventory/gear.gd")
+const Tile := preload("res://inventory/item_tile.gd")
+const Melee := preload("res://player/melee.gd")
+const Blade := preload("res://player/one_handed_blade.gd")
+const Dodge := preload("res://player/dodge.gd")
 const NAMES := ["Health", "Stamina", "Mana", "XP"]
-const COLORS := [Color("dc5051"), Color("49be87"), Color("4c9fe9"), Color("edb952")]
 
+@onready var compact: bool = get_node("/root/Preferences").values.compact_hud
 @onready var player: CharacterBody3D = get_parent()
 @onready var nickname: String = player.character.get("name", "Player")
 @onready var role: String = player.character.get("base_class", "Warrior")
+@onready var hotbar := $Hotbar
 
 var level := 1
-var _reward := ""
-var _reward_time := 0.0
 var values := Vector4i.ZERO
 var limits := Vector4i.ZERO
 var weapon_action := ""
 var walking := false
 var running := false
+var trauma_ready := false
+var _reward := ""
+var _reward_time := 0.0
+var _damage := 0.0
+var _recent_health := 0
+var _equipment := -1
+var _weapon := ""
+var _offhand := ""
+var _icon: Texture2D
+var _second: Texture2D
+var _block := false
+var _sneak := false
+var _durability := -1
+var _recovery := 1.0
+var _cooldown := 0.0
+var _base_damage := 0
 
 
 func show_reward(amount: int, leveled_up: bool) -> void:
@@ -39,113 +50,179 @@ func show_reward(amount: int, leveled_up: bool) -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	if _reward_time > 0.0:
-		_reward_time -= delta
-		if _reward_time <= 0.0:
-			queue_redraw()
 	var progress = player.progression
 	var current := Vector4i(player.health, floori(player.stamina.current), player.mana, progress.xp)
 	var maximum := Vector4i(player.MAX_HEALTH, player.stamina.MAXIMUM, player.MAX_MANA, progress.xp_goal)
-	var action := ""
-	var human = player.model.human
-	if human.weapon_id:
-		action = "Draw" if human.sheathed else "Sheathe"
+	if current.x < values.x:
+		_recent_health = values.x
+		_damage = 0.85
+	if _reward_time > 0.0 or _damage > 0.0:
+		_reward_time = maxf(0.0, _reward_time - delta)
+		_damage = maxf(0.0, _damage - delta)
+		queue_redraw()
 	var sprint: bool = Input.is_action_pressed("sprint") and not player.sneaking
 	var walk: bool = player.slow_walk_enabled and not sprint and not player.sneaking
-	if current != values or maximum != limits or level != progress.level \
-			or action != weapon_action or sprint != running or walk != walking:
+	if current != values or maximum != limits or level != progress.level or sprint != running \
+			or walk != walking or _sneak != player.sneaking or _block != player.is_blocking:
 		level = progress.level
 		values = current
 		limits = maximum
-		weapon_action = action
 		running = sprint
 		walking = walk
+		_sneak = player.sneaking
+		_block = player.is_blocking
+		queue_redraw()
+	_equipped()
+	trauma_ready = _recovery >= 1.0 and player.trauma_move() >= 0
+	hotbar.visible = values.x > 0
+	if hotbar.visible:
+		hotbar.sync(player, trauma_ready, delta)
+
+
+func _equipped() -> void:
+	var human = player.model.human
+	var action := ""
+	if human.weapon_id:
+		action = "Draw" if human.sheathed else "Sheathe"
+	if _equipment != human.equipment or action != weapon_action:
+		_equipment = human.equipment
+		weapon_action = action
+		_weapon = Gear.ITEMS.find_key(human.weapon_id) if human.weapon_id else ""
+		_offhand = Gear.ITEMS.find_key(human.off_id) if human.off_id else ""
+		_icon = Tile.weapon_icon(_weapon) if _weapon else null
+		_second = Tile.weapon_icon(_offhand) if _offhand else null
+		_cooldown = Melee.attack_cooldown(human.drawn_id, role == "Rogue")
+		_base_damage = Blade.base_damage(human.drawn_id) if human.drawn_id else Melee.DAMAGE
+		queue_redraw()
+	var condition := -1
+	if player.gear and _offhand in Gear.SHIELD_STATS:
+		condition = player.gear.durability[_offhand]
+	if _durability != condition or _recovery != player.attack.progress:
+		_durability = condition
+		_recovery = player.attack.progress
 		queue_redraw()
 
 
 func _draw() -> void:
-	draw_set_transform(Vector2(22, size.y - 184))
-	_frame(348, 162)
-	draw_texture_rect(Crest, Rect2(13, 7, 33, 33), false)
-	var font_size := 21
-	while font_size > 10 and Title.get_string_size(nickname, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 198:
-		font_size -= 1
-	draw_string(Title, Vector2(53, 31), nickname, HORIZONTAL_ALIGNMENT_LEFT, 198, font_size, PAPER)
-	draw_string(Title, Vector2(252, 20), role, HORIZONTAL_ALIGNMENT_RIGHT, 80, 15, PAPER)
-	draw_string(get_theme_default_font(), Vector2(250, 38), "Level %d" % level, HORIZONTAL_ALIGNMENT_RIGHT, 82, 14, GOLD)
-	draw_line(Vector2(15, 46), Vector2(333, 46), Color("a6885888"))
+	if not limits.x:
+		return
+	draw_set_transform(Vector2(20, size.y - (151 if compact else 190)))
+	_identity()
 	for i in NAMES.size():
-		_meter(i, 63 + i * 27)
-
+		_meter(i, 53 + i * 21 if compact else 66 + i * 27)
 	if player.progression.save_error != OK or _reward_time > 0.0:
-		var message := "XP not saved · Check character files" if player.progression.save_error != OK else _reward
-		var font := get_theme_default_font()
-		var width := font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		draw_rect(Rect2(0, -39, width + 30, 32), INK)
-		draw_rect(Rect2(0, -39, 3, 32), GOLD)
-		draw_string(font, Vector2(15, -17), message, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
-
+		_reward_banner()
 	if values.x <= 0:
 		return
-	draw_set_transform(Vector2(size.x - 486, size.y - 110))
-	_frame(464, 88)
-	_hint(18, 12, "V", "Toggle walk", Hint.ACTIVE if walking else Hint.READY)
-	_hint(158, 12, "Shift", "Hold to run", Hint.ACTIVE if running else Hint.READY)
-	_hint(326, 12, "F", weapon_action if weapon_action else "Sheathe",
-		Hint.DISABLED if weapon_action.is_empty() else Hint.READY)
-	draw_line(Vector2(16, 44), Vector2(448, 44), Color("a6885888"))
-	_hint(18, 55, "I", "Inventory")
-	_hint(140, 55, "K", "Skills", Hint.LOCKED)
-	_hint(227, 55, "B", "Spell Book", Hint.LOCKED)
-	_hint(352, 55, "P", "Character", Hint.LOCKED)
+	draw_set_transform(Vector2(size.x - 436, size.y - (94 if compact else 166)))
+	_loadout()
+	if not compact:
+		_shortcuts()
 
 
-func _frame(w: int, h: int) -> void:
-	var corners := PackedVector2Array([Vector2(9, 0), Vector2(w - 9, 0), Vector2(w, 9),
-		Vector2(w, h - 9), Vector2(w - 9, h), Vector2(9, h), Vector2(0, h - 9), Vector2(0, 9)])
-	draw_colored_polygon(corners, INK)
-	corners.append(corners[0])
-	draw_polyline(corners, Color("10161ccc"), 3, true)
-	draw_polyline(corners, TRIM, 1, true)
-	for x in [9, w - 9]:
-		draw_circle(Vector2(x, 9), 1.5, GOLD, true, -1, true)
-		draw_circle(Vector2(x, h - 9), 1.5, GOLD, true, -1, true)
+func _identity() -> void:
+	var border := Style.RED if values.x <= 25 else Style.BRASS
+	if compact:
+		Style.panel(self, Rect2(0, 0, 300, 131), border)
+		Style.mark(self, Style.role_icon(role), Vector2(26, 20), 25, Style.ROLE[role])
+		Style.nameplate(self, nickname, 49, 20, 148, 18, Style.TITLE)
+		Style.text(self, "Lv %d" % level, 202, 20, 81, 15, Style.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+		Style.rule(self, 17, 38, 266)
+		return
+	Style.panel(self, Rect2(0, 0, 373, 170), border)
+	var center := Vector2(36, 26)
+	Style.diamond(self, center, 24, Style.BRASS)
+	Style.diamond(self, center, 22, Style.INK)
+	Style.diamond(self, center, 20, Color(Style.ROLE[role], 0.2))
+	Style.mark(self, Style.role_icon(role), center, 26)
+	Style.nameplate(self, nickname, 69, 26, 185 if level >= 100 else 201, 22, Style.TITLE)
+	Style.text(self, role, 276, 16, 79, 14, Style.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	Style.text(self, "Level %d" % level, 254, 35, 101, 15, Style.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	Style.rule(self, 17, 49, 338)
 
 
 func _meter(i: int, y: int) -> void:
-	draw_texture_rect_region(Icons, Rect2(15, y - 9, 18, 18), Rect2(i * 32, 0, 32, 32))
-	draw_string(get_theme_default_font(), Vector2(41, y + 5), NAMES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PAPER)
-	var ratio := clampf(float(values[i]) / maxi(1, limits[i]), 0, 1)
-	draw_rect(Rect2(105, y - 6, 148, 12), Color("070d13"))
-	draw_rect(Rect2(105, y - 6, 148, 12), Color("72634c"), false)
-	var width := roundi(144 * ratio)
-	if width > 0:
-		draw_rect(Rect2(107, y - 4, width, 8), COLORS[i])
-		draw_rect(Rect2(107, y - 4, width, 2), COLORS[i].lightened(0.35))
-		draw_rect(Rect2(107, y + 2, width, 2), COLORS[i].darkened(0.28))
-	for tick in range(1, 4):
-		draw_rect(Rect2(107 + tick * 36, y - 4, 1, 8), Color("0a141e66"))
-	var amount := "%d / %d" % [values[i], limits[i]]
+	draw_texture_rect_region(Style.RESOURCES, Rect2(16, y - 10, 20, 20), Rect2(i * 32, 0, 32, 32))
+	var low := (i == 0 and values.x <= 25) or (i == 1 and values.y < Dodge.COST)
+	if not compact:
+		Style.text(self, NAMES[i], 44, y, 72, 15, Style.RED if low else Style.PAPER)
+	var ratio := float(values[i]) / limits[i]
+	var text := "%d / %d" % [values[i], limits[i]]
 	var font := get_theme_default_font()
-	var font_size := 14
-	if font.get_string_size(amount, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 75:
-		amount = "%d/%d" % [values[i], limits[i]]
-		while font_size > 8 and font.get_string_size(amount, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 75:
-			font_size -= 1
-	draw_string(font, Vector2(257, y + 5), amount, HORIZONTAL_ALIGNMENT_RIGHT, 75, font_size, PAPER)
+	var pixels := Style.fit(font, text, 83, 14)
+	var width := maxf(83, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x)
+	var right := 283 if compact else 356
+	var left := 46 if compact else 119
+	var area := Rect2(left, y - 5, right - left - 7 - width, 10)
+	Style.bar(self, area, ratio, Style.TINT[i])
+	if i == 0 and _damage > 0.0 and _recent_health > values.x:
+		var start := roundf(area.size.x * ratio)
+		var loss := area.size.x * (_recent_health - values.x) / limits.x
+		var amount := smoothstep(0.0, 0.6, _damage)
+		draw_rect(Rect2(area.position + Vector2(start, 0), Vector2(loss * amount, 10)),
+				Color("ffc79d", 0.42 + 0.58 * amount))
+	if i == 1:
+		# The notch shows the next dodge's stamina cost.
+		var x := area.position.x + area.size.x * Dodge.COST / limits.y
+		draw_rect(Rect2(x - 1, y - 5, 2, 10), Style.INK)
+		Style.diamond(self, Vector2(x, y - 6), 3.5, Style.RED if low else Style.GOLD)
+	Style.text(self, text, right - width, y, width, pixels, Style.RED if low and compact else Style.PAPER,
+			HORIZONTAL_ALIGNMENT_RIGHT)
 
 
-func _hint(x: int, y: int, key: String, caption: String, state := Hint.READY) -> void:
-	var active := state == Hint.ACTIVE
-	var disabled := state == Hint.LOCKED or state == Hint.DISABLED
-	var width := 48 if key == "Shift" else 23
-	var edge := Color("70777c") if disabled else GOLD
-	var font := get_theme_default_font()
-	draw_rect(Rect2(x, y, width, 22), GOLD if active else Color("ffffff0b"))
-	draw_rect(Rect2(x, y, width, 22), edge, false)
-	draw_string(font, Vector2(x, y + 16), key, HORIZONTAL_ALIGNMENT_CENTER, width, 14,
-		INK if active else (MUTED if disabled else GOLD))
-	draw_string(font, Vector2(x + width + 7, y + 16), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
-		MUTED if disabled else PAPER)
-	if state == Hint.LOCKED:
-		draw_texture_rect_region(Icons, Rect2(x + 16, y + 13, 12, 12), Rect2(128, 0, 32, 32))
+func _reward_banner() -> void:
+	var error: bool = player.progression.save_error != OK
+	var message := "Could not save XP" if error else _reward
+	var alpha := 1.0 if error else smoothstep(0.0, 0.45, _reward_time)
+	var accent := Color(Style.RED if error else Style.GOLD, alpha)
+	var width := get_theme_default_font().get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+	draw_rect(Rect2(0, -47, width + 60, 39), Color(Style.INK, alpha * 0.93))
+	draw_rect(Rect2(0, -47, 3, 39), accent)
+	Style.mark(self, Style.Mark.STAR, Vector2(24, -27), 25, accent)
+	Style.text(self, message, 45, -27, width + 2, 17, accent)
+
+
+func _loadout() -> void:
+	Style.panel(self, Rect2(0, 0, 416, 74 if compact else 146))
+	if _icon:
+		draw_texture_rect(_icon, Rect2(10, 7, 52, 52), false)
+		if _second:
+			draw_texture_rect(_second, Rect2(41, 22, 38, 38), false)
+	else:
+		Style.mark(self, Style.Mark.GUARD, Vector2(42, 33), 42)
+	var title := Gear.item_name(_weapon) if _weapon else "Unarmed"
+	var detail := "%d damage   ·   %.2f s" % [_base_damage, _cooldown]
+	if weapon_action == "Draw":
+		detail = "Stowed   ·   Punch %d" % Melee.DAMAGE
+	elif _durability >= 0:
+		detail = "Shield   ·   %d / %d" % [_durability, Gear.MAX_DURABILITY] if _durability else "Shield broken"
+	elif _offhand:
+		detail = "+ " + Gear.item_name(_offhand)
+	Style.text(self, title, 87, 22, 209, 18, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
+	Style.text(self, detail, 87, 46, 209, 14, Style.RED if not _durability else Style.DIM)
+	if weapon_action:
+		_hint(309, 33, "H", weapon_action)
+	else:
+		Style.text(self, "Punch", 318, 33, 75, 15, Style.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	if not compact:
+		Style.rule(self, 17, 66, 382)
+	if _recovery < 1.0:
+		Style.bar(self, Rect2(17, 64, 382, 4), _recovery, Style.GOLD)
+
+
+func _shortcuts() -> void:
+	_hint(17, 86, "V", "Walk", walking)
+	_hint(105, 86, "Shift", "Sprint", running)
+	_hint(228, 86, "C", "Sneak", _sneak)
+	_hint(311, 86, "RMB", "Block", _block)
+	draw_line(Vector2(17, 105), Vector2(399, 105), Color("a6885888"))
+	_hint(17, 124, "P", "Character")
+	_hint(128, 124, "I", "Inventory")
+	_hint(235, 124, "K", "Skills")
+	_hint(311, 124, "B", "Spell Book")
+
+
+func _hint(x: int, y: int, code: String, caption: String, active := false) -> void:
+	var width := 22 if code.length() == 1 else 45
+	Style.key(self, code, x, y, width, active)
+	Style.text(self, caption, x + width + 6, y, 83, 14, Style.GOLD if active else Style.PAPER)

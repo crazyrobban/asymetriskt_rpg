@@ -16,8 +16,7 @@ func _build(value: int) -> void:
 	var z := plan.crossings[0].y + 17.0
 	spawn.origin = plan.route_point(z) + Vector3.UP * 0.12
 	player.orbit.rotation.y = atan2(spawn.origin.x - plan.town.x, 23.0)
-	$HUD/Name.text = plan.village_name + " Valley"
-	$HUD/Seed.text = "Seed %d    ·    R   New valley" % value
+	$HUD/Travel.valley(plan.village_name, value)
 
 
 func _process(delta: float) -> void:

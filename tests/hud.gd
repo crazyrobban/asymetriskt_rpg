@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Skills := preload("res://characters/skill_slots.gd")
 const Slots := preload("res://characters/slots.gd")
 var saves := DirAccess.create_temp("hud")
 var failed := false
@@ -50,6 +51,9 @@ func run() -> void:
 		check(hud.values == Vector4i(100, 100, 100, 0) and hud.limits == Vector4i(100, 100, 100, 100),
 			"Initial resources, including full stamina")
 		check(hud.weapon_action.is_empty(), "Unarmed shortcut should be disabled")
+		var keys: Control = hud.hotbar
+		check(keys.ids == PackedStringArray([Skills.SWEEP, Skills.TRAUMA])
+				and keys.hints == PackedStringArray(["Equip weapon", "Equip dagger"]), "Unarmed hotbar")
 		player.take_damage(18)
 		player.stamina.spend(30)
 		player.mana = 63
@@ -67,13 +71,26 @@ func run() -> void:
 		await tap(KEY_I)
 		check(not hud.visible and current_scene.inventory.get_node("Screen").visible, "Inventory hides HUD")
 		current_scene.inventory._toggle("Sword")
+		current_scene.inventory._toggle("Shield")
 		await tap(KEY_I)
 		await physics_frame
 		await physics_frame
 		await process_frame
 		check(hud.visible and hud.weapon_action == "Sheathe" and hud.walking, "Resume equipped")
-		await tap(KEY_F)
-		check(hud.weapon_action == "Draw", "Sheathing changes the hint")
+		check(hud._weapon == "Sword" and hud._offhand == "Shield" and hud._durability == 100,
+				"Weapon and shield condition")
+		check(keys.available == [true, false] and keys.hints[1] == "Equip dagger", "Skill readiness")
+		Input.action_press("block")
+		await process_frame
+		await process_frame
+		check(keys.hints[0] == "Lower guard" and not keys.available[0], "Guard restricts Sweep")
+		player.take_damage(10)
+		Input.action_release("block")
+		await process_frame
+		await process_frame
+		check(hud._durability == 99 and keys.available[0], "Live shield wear and guard release")
+		await tap(KEY_H)
+		check(hud.weapon_action == "Draw" and keys.hints[0] == "H to draw", "Sheathing changes the hints")
 		await tap(KEY_ESCAPE)
 		check(not hud.visible, "Menu hides HUD")
 		await tap(KEY_ESCAPE)

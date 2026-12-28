@@ -65,11 +65,23 @@ func run() -> void:
 	panel.board.get_node("Cape").drop_requested.emit()
 	var gear: Gear = panel.gear
 	check(gear.worn == REMAINING and gear.ground.size() == 2, "Bag or equipped drop failed")
+	var list: Control = panel.get_node("Screen/Kit/Ground")
+	var first: String = list._items[list._index]
+	check(list.is_visible_in_tree() and list.get_node("Next").visible and first == gear.nearest(panel.player.position),
+			"Ground list should start on the item F will collect")
+	list.get_node("Next").pressed.emit()
+	check(list._items[list._index] != first, "Browse other drops")
+	list.get_node("Previous").pressed.emit()
+	check(list._items[list._index] == first, "Browse back to nearest drop")
 	check(not gear.toggle("Hat") and not gear.drop("Cape", Vector3.ZERO, 0), "Duplicated a drop")
 	check(not gear.pickup("Hat", Vector3(3, 0, 3)), "Distant pickup accepted")
 	await key(KEY_ESCAPE)
 	check(not paused and not current_scene.escape_menu.visible, "Esc should close only inventory")
-	await key(KEY_E)
+	await process_frame
+	check(panel.bundles.get_node(first).label.text == Gear.item_name(first) and
+			panel.bundles.get_children().filter(func(drop): return drop.label.text == "◆").size() == 1,
+			"The F target alone should have a nameplate")
+	await key(KEY_F)
 	check(gear.ground.size() == 1 and panel.bundles.get_child_count() == 1, "Expected exactly one pickup")
 	var remaining: String = gear.ground.keys()[0]
 	var picked := "Cape" if remaining == "Hat" else "Hat"
@@ -83,8 +95,9 @@ func run() -> void:
 			"Reload lost or duplicated items")
 	check(panel.player.model.appearance.height == 160 and panel.player.model.human.equipment == REMAINING,
 			"Resizing should preserve the outfit")
-	await key(KEY_E)
+	await key(KEY_F)
 	check(gear.ground.is_empty() and panel.bundles.get_child_count() == 0, "Reloaded drop not collectible")
+	check(not panel.get_node("Screen/Kit/Ground").visible, "Ground list still shown with no drops")
 	check(Slots.create(1, "Paul", "Rogue") == OK, "Second slot")
 	var other := Gear.new(Slots.active)
 	check(other.worn == 0 and other.ground.is_empty(), "Slot inventories leaked")

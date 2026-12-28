@@ -43,9 +43,9 @@ func run() -> void:
 	enemy.position = Vector3.FORWARD * 1.3
 	enemy.rotation.y = PI
 	await frames(5)
-	Input.action_press("sweep")
+	Input.action_press("skill_q")
 	await frames(3)
-	Input.action_release("sweep")
+	Input.action_release("skill_q")
 	await frames(55)
 	check(enemy.opening() > 0, "Sweep did not land")
 	await stab()

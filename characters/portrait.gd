@@ -7,6 +7,10 @@ var model: Model
 var _face_page := false
 var _hair_page := false
 var _zoom := 0
+var _full_fov := 30.0
+var _moving := false
+var _inspecting := false
+var _aim := 0.0
 @onready var walk: Button = $Actions/Walk
 @onready var camera: Camera3D = $View/Stage/Camera
 @onready var _base: MeshInstance3D = $View/Stage/Base
@@ -58,11 +62,33 @@ func _preview_input(event: InputEvent) -> void:
 	if allow_zoom and event is InputEventMouseButton and event.pressed:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			var step := 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
-			_zoom = clampi(_zoom + step, 0, 4)
+			var wide := _inspecting and _full_fov > 34.0
+			_zoom = clampi(_zoom + step, 0, 5 if wide else 4)
 			frame(_face_page, model.appearance.height, _hair_page)
 			accept_event()
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		model.rotate_y(-event.relative.x * $View.scale.x * 0.012)
+
+
+func inspect(full_fov: float, moving := false, low_arc := false) -> void:
+	# Leave the chosen zoom alone while replacing gear. Give the first frame
+	# of a move its full arc, then allow closer inspection even when paused.
+	if moving != _moving:
+		_zoom = 0
+	elif _zoom > 0:
+		_zoom = maxi(0, _zoom + int(full_fov > 34.0) - int(_full_fov > 34.0))
+	_moving = moving
+	_inspecting = true
+	_full_fov = full_fov
+	# Lift the aim as the view opens out so the plinth stays near the floor.
+	# A combat roll needs the space below the feet for a long weapon.
+	_aim = 1.02 if moving else clampf(model.appearance.height / 200.0 - 0.061, 0.805, 0.912)
+	if not low_arc:
+		_aim += clampf((_full_fov - (38.0 if moving else 31.0)) * 0.022, 0.0, 0.45)
+	allow_zoom = true
+	$Actions/Rotate.text = "Drag to rotate  ·  Scroll to zoom"
+	$Actions/Rotate.add_theme_font_size_override("font_size", 16)
+	frame(false, model.appearance.height)
 
 
 func frame(face: bool, height_cm: int, hair := false) -> void:
@@ -72,11 +98,18 @@ func frame(face: bool, height_cm: int, hair := false) -> void:
 		_face_page = face
 		_hair_page = hair
 		_zoom = 2 if hair else (3 if face else 0)
-	if _zoom == 0:
+	# Long weapons need an intermediate full-body stop before the torso zoom.
+	if _inspecting:
+		queue_redraw()
+	var wide := _inspecting and _full_fov > 34.0
+	var step := _zoom - 1 if wide else _zoom
+	if step <= 0:
 		var aim := 1.02
-		if allow_zoom:
+		camera.fov = _full_fov if _zoom == 0 else clampf(height_cm * 0.152, 26.0, 32.0)
+		if _inspecting and _zoom == 0:
+			aim = _aim
+		elif allow_zoom:
 			# Leave room for the pedestal and the tallest hairstyles.
-			camera.fov = 30.0
 			aim = clampf(height_cm / 200.0 - 0.061, 0.805, 0.912)
 		camera.position = Vector3(0, aim + 0.29, -4.65)
 		camera.look_at(Vector3(0, aim, 0))
@@ -86,7 +119,7 @@ func frame(face: bool, height_cm: int, hair := false) -> void:
 	var distance := 1.11
 	var pitch := 0.02
 	camera.fov = 20.0
-	match _zoom:
+	match step:
 		1:
 			center = 1.29
 			distance = 2.55
@@ -109,3 +142,19 @@ func frame(face: bool, height_cm: int, hair := false) -> void:
 			camera.fov = 17.0
 	camera.position = Vector3(0, center + pitch, -distance) * height_cm / 180.0
 	camera.look_at(Vector3.UP * center * height_cm / 180.0)
+
+
+func _draw() -> void:
+	if not _inspecting:
+		return
+	# Project a soft contact shadow onto the painted stone under the turntable.
+	var floor_center := Vector3.DOWN * 0.08
+	var point := camera.unproject_position(floor_center)
+	var center: Vector2 = $View.position + point * $View.scale
+	if center.y > 623:
+		return
+	var edge := camera.unproject_position(floor_center + Vector3.RIGHT * 0.49)
+	var radius: float = point.distance_to(edge) * $View.scale.x
+	draw_set_transform(center, 0, Vector2(1, 0.28))
+	for i in 20:
+		draw_circle(Vector2.ZERO, radius * (1.7 - 0.046 * i), Color(0.01, 0.025, 0.043, 0.052))

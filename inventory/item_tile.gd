@@ -13,14 +13,26 @@ var _held := false
 var _hovered := false
 
 
+static func weapon_icon(item: String) -> Texture2D:
+	var icon_name := "dagger" if item == "SecondDagger" else item.to_lower()
+	return load("res://assets/inventory/%s.png" % icon_name)
+
+
 func _ready() -> void:
 	focus_mode = FOCUS_ALL
+	visibility_changed.connect(_clear_pointer)
 	mouse_filter = MOUSE_FILTER_PASS
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	mouse_entered.connect(_hover.bind(true))
 	mouse_exited.connect(_hover.bind(false))
 	focus_entered.connect(queue_redraw)
 	focus_exited.connect(queue_redraw)
+
+
+func _clear_pointer() -> void:
+	if not is_visible_in_tree():
+		_held = false
+		_hover(false)
 
 
 func _hover(value: bool) -> void:
