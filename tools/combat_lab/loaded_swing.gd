@@ -97,9 +97,11 @@ func apply(model, pose: float) -> Vector3:
 		# ankle the standing pose solver would otherwise level.
 		_finish_drop = step.x
 		return step
+	if style == Style.TRIPLE:
+		return _slash.link(model, pose, pull, rising)
 	if rising:
 		return _slash.rise(model, pose)
-	if style in [Style.SLASH, Style.END_GRIP, Style.COMBO, Style.TRIPLE]:
+	if style in [Style.SLASH, Style.END_GRIP, Style.COMBO]:
 		return _slash.apply(model, pose, pull, style != Style.SLASH)
 	if style in [Style.BODY, Style.AXE]:
 		return _study.apply(model, pose, pull, style == Style.AXE)
@@ -273,6 +275,7 @@ func roll_rear_foot(model, pose: float) -> void:
 	var roll := smoothstep(0.335, 0.47, pose) * (1.0 - smoothstep(LOW_LEFT, 0.72, pose))
 	var stride := Vector3.ZERO
 	var swivel := 0.0
+	var stepping := rising or (style == Style.TRIPLE and pose > Underhand.JOIN + Bound.STRIDE_START)
 	if finish_frame:
 		if finish_frame >= Bound.GUARD_FRAME:
 			return
@@ -284,9 +287,11 @@ func roll_rear_foot(model, pose: float) -> void:
 		stride = Vector3(-0.06, 0, -0.435 + 0.105 * land) * (1.0 - reset)
 		stride.y = lift
 		swivel = 0.48 * (1.0 - reset)
-		roll = smoothstep(12, 19, finish_frame) * (1.0 - smoothstep(28, 37, finish_frame))
-	elif rising:
+		roll = smoothstep(8, 16, finish_frame) * (1.0 - smoothstep(28, 37, finish_frame))
+	elif stepping:
 		var advance := smoothstep(0.01, Underhand.REAR_PLANT, pose)
+		if style == Style.TRIPLE:
+			advance = smoothstep(Bound.STRIDE_START, Bound.STRIDE_PLANT, Bound.stride_phase(pose, rising))
 		if pose >= 0.715:
 			return
 		var reset := smoothstep(0.60, 0.715, pose)
@@ -306,10 +311,10 @@ func roll_rear_foot(model, pose: float) -> void:
 	var ball := rig.get_bone_rest(toes).origin
 	var pitch := (0.31 if style in [Style.COMPACT, Style.EXTENDED] else 0.39) * roll
 	var yaw := ankle.basis.get_euler().y + swivel
-	var sole := Basis(Vector3.UP, yaw) if rising else ankle.basis
+	var sole := Basis(Vector3.UP, yaw) if stepping else ankle.basis
 	var raised := sole * Basis(Vector3.RIGHT, -pitch)
 	var plant := ankle.origin
-	if rising:
+	if stepping:
 		# Use the planted lead foot's height even when the original rear
 		# ankle would be out of reach as the fighter drives forward.
 		var rest := rig.get_bone_global_rest(foot).origin

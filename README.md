@@ -180,7 +180,7 @@ Press **I** and equip a weapon to draw it. Press **F** to stow your gear at the 
 
 #### Greataxe combat lab
 
-Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6**. The lab opens on [**9 Triple**](docs/screenshots/greataxe-triple.mp4) with the dummy 2 m away. The underhand carries the axe back over the right shoulder as the knees bend. The fighter jumps 33 cm forward and plants the left foot four frames before the overhead hits on frame 167. Press **V** for a clear view without the target.
+Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6**. The lab opens on [**9 Triple**](docs/screenshots/greataxe-triple.mp4) with the dummy 2 m away. The rear foot starts forward as the diagonal cut descends. The knees bend while the underhand is still rising. As the fighter arches back, the top hand slides down to within 14 cm of the lower hand. The fighter jumps 39 cm forward and plants the left foot four frames before the overhead hits on frame 167. Press **V** for a clear view without the target.
 
 Press [**8 Combo**](docs/screenshots/greataxe-combo.mp4) to compare the original two swings. At the low finish of the diagonal slash, the right foot steps forward about 42 cm. Both knees bend and the hips drive upwards while the axe stays low. The opposite edge follows a steeper path to the high finish. The two swings hit on frames 68 and 115. Press **V** to inspect the step and the high finish from the front.
 

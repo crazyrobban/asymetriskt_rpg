@@ -237,6 +237,9 @@ func check_triple(lab) -> Array[Transform3D]:
 	var wrists := {}
 	var plant := Vector3.ZERO
 	var loaded := 0.0
+	var rear := Vector3.ZERO
+	var rising_hip := 0.0
+	var spacing := 0.46
 	var last := -1
 	var before := Vector3.ZERO
 	while lab.playing:
@@ -245,34 +248,57 @@ func check_triple(lab) -> Array[Transform3D]:
 			continue
 		last = lab.tick
 		var weapon: Transform3D = human.weapon.global_transform
-		if last <= 130:
+		if last <= 120:
 			shared.append(weapon)
-		if last < 129:
+		if last < 68:
 			continue
 		check_grip(human, wrists)
 		var head := weapon * Vector3(0, 0.91, 0)
 		var left := bone_position(rig, "LeftFoot")
 		var hip := bone_position(rig, "Hips")
+		if last == 68:
+			rear = bone_position(rig, "RightFoot")
+		if last >= 74 and last <= 94:
+			var foot := bone_position(rig, "RightFoot")
+			check(foot.z < rear.z and foot.y > 0.10, "Rear step stalled across the low join")
+			rear = foot
+		if last == 80:
+			check(rear.z < 0.06 and head.y < before.y, "Rear step should overlap the descending blade")
+		if last == 98:
+			check(bone_position(rig, "RightFoot").y < 0.10 and hip.y < 0.43, "Missing loaded plant")
+		if last == 121:
+			rising_hip = hip.y
+		if last == 125:
+			check(hip.y < rising_hip - 0.025 and head.y > before.y, "Jump load must overlap the rise")
+		if last >= 131 and last <= 152:
+			check(human.spacing < spacing, "Top hand stopped sliding in the windup")
+			spacing = human.spacing
+		if last >= 152 and last <= 180:
+			check(absf(human.spacing - 0.14) < 0.001, "Close grip opened during the finisher")
+		if last == 150:
+			var chest: Basis = human.get_node("Hips").basis * lab.model.torso.basis
+			check(chest.get_euler().x > deg_to_rad(38), "Missing back arch during the jump")
 		if last > 129 and last <= 145:
 			check(head.z > before.z and head.distance_to(before) < 0.12, "Axe stopped at the high join")
-		if last == 140:
+		if last == 137:
 			loaded = hip.y
-		if last == 155:
-			check(left.y > 0.22 and bone_position(rig, "RightFoot").y > 0.20, "Missing jump")
-			check(hip.y > loaded + 0.23 and head.z > 0.25, "Axe did not trail the jump")
+			check(loaded < 0.62, "Missing compression before takeoff")
+		if last == 154:
+			check(left.y > 0.28 and bone_position(rig, "RightFoot").y > 0.20, "Missing jump")
+			check(hip.y > loaded + 0.31 and head.z > 0.25, "Axe did not trail the jump")
 		if last == 163:
 			plant = left
-			check(plant.y < 0.10 and plant.z < -0.74 and lab.target.health == 80, "Lead foot landing")
+			check(plant.y < 0.10 and plant.z < -0.80 and lab.target.health == 80, "Lead foot landing")
 		if last >= 163 and last <= 188:
 			check(left.distance_to(plant) < 0.003, "Lead foot slid after landing")
 		if last >= 165 and last <= 174:
 			check(absf(head.x) < 0.05 and head.y < before.y, "Lost vertical cut")
 		if last == 175:
-			check(hip.y < loaded and head.y < 0.45, "Missing compression on follow-through")
+			check(hip.y < loaded - 0.035 and head.y < 0.45, "Missing compression on follow-through")
 		before = head
 	check(lab.opening_hit == 68 and lab.rising_hit == 115 and lab.contact_tick == 167
 			and lab.target.health == 70, "Triple contact windows")
-	check(last == 235 and lab.actor.position.is_equal_approx(Vector3.FORWARD * 0.33), "Bound recovery")
+	check(last == 235 and lab.actor.position.is_equal_approx(Vector3.FORWARD * 0.39), "Bound recovery")
 	var guard: Transform3D = human.weapon.global_transform
 	panel.front.button_pressed = true
 	check(lab.target.health == 100 and guard.is_equal_approx(human.weapon.global_transform), "Triple replay")
@@ -307,7 +333,7 @@ func check_combo(lab, shared: Array[Transform3D]) -> void:
 			continue
 		last = lab.tick
 		var weapon: Transform3D = human.weapon.global_transform
-		if last <= 130:
+		if last < shared.size():
 			check(weapon.is_equal_approx(shared[last]), "Triple changed the combo at %d" % last)
 		var before := edge
 		edge = weapon * Vector3(-0.317, 0.91, 0)

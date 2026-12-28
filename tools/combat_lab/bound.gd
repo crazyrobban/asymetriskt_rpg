@@ -1,30 +1,34 @@
 extends "res://tools/combat_lab/underhand.gd"
-## Third swing only. The first 50 ticks of the rising attack are shared with
-## the two-hit combo. Key times below are 60 Hz ticks from that moving pose.
+## Triple only. Overlap the footwork with the outgoing cuts before taking
+## over the weapon at the crest. Keys use 60 Hz ticks from that moving pose.
 const RISE_TICKS := 50
-const FINISH_TIMES := [150, 135, 180, 215, 230, 840]
+const FINISH_TIMES := [100, 150, 215, 215, 230, 840]
 const FINISH_PHASES := ["Gather", "Push off", "Bound", "Overhead", "Follow-through", "Recovery"]
 const GUARD_FRAME := 94
-const TAKEOFF := 17
+const TAKEOFF := 15
 const LAND := 33
-const DISTANCE := 0.33
+const DISTANCE := 0.39
+const CLOSE_GRIP := 0.14
+const STRIDE_START := -0.10
+const STRIDE_PLANT := 0.175
 
 # Bend under the moving head, then drive the hips ahead of the chest.
 # The -1 keys preserve the incoming velocity from the underhand.
 # Local pelvis displacement, with positive Y denoting knee compression.
 const PELVIS := [
-	[-1, Vector3(-0.022, 0.001, -0.42)], [0, Vector3(-0.015, 0.005, -0.42)], [4, Vector3(0.013, 0.044, -0.394)],
-	[10, Vector3(0.031, 0.142, -0.342)], [13, Vector3(0.023, 0.108, -0.337)],
-	[17, Vector3(0.005, -0.035, -0.363)], [24, Vector3(-0.021, -0.044, -0.365)],
-	[33, Vector3(-0.055, -0.013, -0.34)], [39, Vector3(-0.087, 0.129, -0.408)],
-	[45, Vector3(-0.096, 0.189, -0.443)], [54, Vector3(-0.091, 0.166, -0.434)],
+	[-1, Vector3(-0.022, 0.087, -0.42)], [0, Vector3(-0.015, 0.101, -0.42)], [4, Vector3(0.013, 0.154, -0.407)],
+	[7, Vector3(0.033, 0.174, -0.383)], [11, Vector3(0.037, 0.096, -0.385)],
+	[15, Vector3(0.01, -0.043, -0.425)], [19, Vector3(-0.006, -0.051, -0.41)],
+	[24, Vector3(-0.025, -0.052, -0.389)],
+	[30, Vector3(-0.044, -0.047, -0.363)], [33, Vector3(-0.055, -0.017, -0.36)], [39, Vector3(-0.087, 0.15, -0.417)],
+	[45, Vector3(-0.096, 0.215, -0.445)], [54, Vector3(-0.091, 0.176, -0.434)],
 	[64, Vector3(-0.072, 0.119, -0.368)], [77, Vector3(-0.082, 0.061, -0.218)],
 	[89, Vector3(-0.005, 0.008, -0.039)], [94, Vector3.ZERO],
 ]
-const HIP_TURN := [[0, -38], [11, -42], [18, -28], [31, 7], [42, 26], [54, 25], [76, 8], [94, 0]]
+const HIP_TURN := [[0, -38], [7, -42], [16, -26], [31, 7], [42, 26], [54, 25], [76, 8], [94, 0]]
 const CHEST := [
-	[-1, Vector3(14, 12.5, 24)], [0, Vector3(16.3, 10.7, 23)], [5, Vector3(25, 1, 21)], [13, Vector3(29, -16, 12)],
-	[20, Vector3(33, -21, 6)], [26, Vector3(26, -13, 3)], [32, Vector3(5, 0, 0)],
+	[-1, Vector3(14, 12.5, 24)], [0, Vector3(16.3, 10.7, 23)], [5, Vector3(28, 1, 21)], [13, Vector3(36, -16, 12)],
+	[20, Vector3(40, -21, 6)], [26, Vector3(31, -13, 3)], [32, Vector3(6, 0, 0)],
 	[38, Vector3(-28, 12, -3)], [45, Vector3(-50, 20, -7)],
 	[54, Vector3(-47, 19, -6)], [66, Vector3(-31, 9, -4)], [84, Vector3(-12, -18, -6)],
 ]
@@ -40,10 +44,32 @@ const HANDLE := [
 	[12, Vector3(0.217, 0.646, 0.147)], [20, Vector3(0.228, 0.694, 0.135)],
 	[26, Vector3(0.215, 0.748, 0.044)], [31, Vector3(0.15, 0.761, -0.198)],
 	[35, Vector3(0.051, 0.622, -0.507)], [39, Vector3(0.061, 0.293, -0.745)],
-	[45, Vector3(0.081, 0.049, -0.77)], [51, Vector3(0.073, 0.057, -0.738)],
+	[45, Vector3(0.081, 0.072, -0.77)], [51, Vector3(0.073, 0.057, -0.738)],
 	[62, Vector3(0.051, 0.137, -0.564)], [74, Vector3(0.102, 0.205, -0.436)],
 	[89, Vector3(0.195, 0.229, -0.34)],
 ]
+
+
+# Use a single stride curve across the two pose clocks. Before the low
+# join, negative values refer to the end of the opening diagonal.
+static func stride_phase(pose: float, rising: bool) -> float:
+	return pose if rising else minf(pose - JOIN, 0.0)
+
+
+func link(model, pose: float, pull: float, rising: bool) -> Vector3:
+	var step := rise(model, pose) if rising else apply(model, pose, pull, true)
+	var phase := stride_phase(pose, rising)
+	# Bring the crouch forward with the step. The elbows absorb the change
+	# in height so the blade still follows the original diagonal.
+	var earlier := smoothstep(STRIDE_START, STRIDE_PLANT, phase)
+	var original := smoothstep(0, REAR_PLANT, phase)
+	var drop := 0.082 * (earlier - original)
+	step.x += drop
+	model.human.main_target.origin.y += drop
+	# Start loading for the jump before the underhand has peaked.
+	if rising:
+		step.x += 0.14 * smoothstep(0.45, 0.59, phase)
+	return step
 
 
 static func flight(frame: int) -> float:
@@ -82,17 +108,21 @@ func finish(model, frame: int) -> Vector3:
 	var normal := Vector3.RIGHT.rotated(Vector3.FORWARD, bank)
 	var shaft := Vector3.FORWARD * cos(angle) + Vector3.UP.rotated(Vector3.FORWARD, bank) * sin(angle)
 	var grip := Basis(shaft.cross(normal), shaft, normal)
-	var spacing := 0.46 - 0.10 * smoothstep(25, 40, frame) + 0.14 * smoothstep(49, 72, frame)
+	# Slide just the upper hand as the blade travels back. The lower palm
+	# stays 8 cm from the butt, even when the grip widens in recovery.
+	var spacing := lerpf(0.46, CLOSE_GRIP, smoothstep(0, 22, frame))
+	spacing = lerpf(spacing, WIDE_GRIP, smoothstep(50, 77, frame))
 	var palms: Vector3 = (_sample(HANDLE, time) + shaft * (spacing * 0.5 - HANDLE_ANCHOR)) / human.scale
 	human.main_target = Transform3D(grip, centre + palms).interpolate_with(human.main_target, settle)
 	# Settle the palms during the gather, then lock both wrists
 	# throughout the descent. Release the grip only on the way to guard.
-	var brace := smoothstep(0, 14, frame) * (1.0 - smoothstep(69, 90, frame))
-	human.fixed_grip_roll += Vector2(-48, 30) * (PI / 180.0) * brace
+	var release := 1.0 - smoothstep(69, 90, frame)
+	human.fixed_grip_roll.x -= deg_to_rad(48) * smoothstep(0, 14, frame) * release
+	human.fixed_grip_roll.y += deg_to_rad(55) * smoothstep(0, 20, frame) * release
 	human.spacing = spacing
 	human.grip_slide = END_GRIP_OFFSET - spacing
 
-	var lead := smoothstep(14, 32, frame)
+	var lead := smoothstep(6, LAND, frame)
 	var reset := smoothstep(79, GUARD_FRAME, frame)
-	var lift := 0.115 * sin(PI * lead) + 0.085 * sin(PI * reset)
+	var lift := 0.15 * sin(PI * lead) + 0.085 * sin(PI * reset)
 	return Vector3(offset.y, lift, lerpf(-0.116 - 0.105 * lead, guard.z, reset))
