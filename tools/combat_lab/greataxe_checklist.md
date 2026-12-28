@@ -4,6 +4,12 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 
 ## Available in the lab
 
+- [x] [Current moveset](../../docs/screenshots/greataxe-moveset.png). W or S with either mouse button selects the grounded overhead or shaft bash. Q starts the weighted underhand. Use direction + E to parry, then E again to kick on success. Direction + Space dodges. The jumping overhead is playback only.
+
+### Earlier versions and comparisons
+
+Open the [studies view](../../README.md#earlier-animation-comparisons) for the comparison selectors below.
+
 - [x] [Shared playback and playtest controls](../../README.md#greataxe-combat-lab) with combat speed, adjustable input windows, frame stepping and three local presets.
 - [x] Combat idle, wide-grip light cut and contact response to target size and resistance.
 - [x] [Explosive light cut](../../docs/screenshots/greataxe-explosive-light.png). Compare against **Weighted light cut** at normal speed and half speed. Watch the hips unwind while the blade still travels back, then check the acceleration through contact at 2 m.
@@ -18,7 +24,7 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 - [x] [Weighted long step](../../docs/screenshots/greataxe-weighted-step.png). Compare against **Grounded long step** at 2.5 m. Both use the same timing and 88 cm stride. Orbit to the front to see the right-leg load, then watch from the side for the hip extension and the left knee catching the weight after the blade peaks. Enable **Finish on underhand hit** to inspect the transition.
 - [x] [Grounded long step](../../docs/screenshots/greataxe-grounded.png). Compare against **Two-step underhand** at 0.5×. The long version advances up to 88 cm in the same time. Look for hip extension during the second step, a low left foot and a planted right toe. All three attacks hit the stationary dummy from 2.5 m. The underhand reaches at 3.2 m and misses at 3.3 m.
 - [x] [Two-step underhand](../../docs/screenshots/greataxe-two-step.png). Compare against **Previous underhand** in **Heavy → Underhand**. With the default stationary target both connect at 1.5 m and 2 m. At 2.8 m only the two-step version reaches. Both miss at 2.9 m. Check for a planted left foot before impact and a stable guard at the new position. Try **Finish on underhand hit** to inspect the high finish.
-- [x] Committed diagonal heavy into underhand, with a high finish. Both overhead finishers require an underhand hit.
+- [x] Committed diagonal heavy into underhand, with a high finish. The chained overhead requires an underhand hit. The grounded version can also start from guard.
 
 Use **F2** to switch between Playback and [Playtest](playtest.tscn). Playback queues selected follow-ups automatically. Playtest accepts one follow-up during the displayed window. Use **Esc** to tune and click the arena to resume. Open [the original preview](preview_stage.tscn) for the comparison shortcuts below.
 
@@ -30,7 +36,7 @@ Pause new transition work, including the underhand return to idle, until playtes
 - [ ] **Test the current moves first.** In **E Heavy**, leave **Forward step** at zero. Use **M** to compare 2.00 m and 2.60 m, then try 2.80 m. Repeat with **U Underhand** off and on. Record which cuts reach, how exposed a miss feels and when you want to move, defend or follow up.
 - [ ] **Compare reach.** Repeat at the same distances with **Forward step** at 0.30 m. Check whether the heavy already reaches far enough and whether the extra travel crowds the target. The slider previews displacement only.
 - [ ] **Test footwork if extra reach helps.** Try a 25–40 cm front-foot step on the heavy. Drive from the rear leg, plant just before impact and let the rear heel lift. Check how a 30 cm heavy step and 100 cm jump would combine with the 40 cm and 88 cm underhand variants. Check foot sliding, overshoot and recovery at the new position. These distances are trial values.
-- [ ] **Playtest current bindings.** Press **T** to compare stationary and retreating targets, then try the timing drill. Check whether **D + Q** feels natural and whether straight and strafing clicks give the intended attack. The new directional parry poses still need review.
+- [ ] **Playtest current bindings.** Press **T** to compare stationary and retreating targets, then try the timing drill. Check **Q** from guard and after a missed light. Test both mouse buttons with W and S, then compare direction + E with direction + Space. The new directional parry poses still need review.
 - [ ] **Test commitment against a moving opponent.** Once movement and lock-on are playable, compare walking back, dodging back and sidestepping at close range and near the edge of reach. Try switching to light or parry during preparation, taper steering through early windup and stop tracking once committed. Record when a dodge succeeds and whether a miss leaves time to counter.
 - [ ] **Choose the next transition from playtest notes.** For each awkward exchange, note the attack, hit or miss, range, intended next action and timing. Check whether adjusting reach or the input window resolves it before authoring another animation.
 

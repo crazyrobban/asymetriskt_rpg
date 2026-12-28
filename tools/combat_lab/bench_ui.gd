@@ -8,8 +8,17 @@ const GOLD := Color("f4c27a")
 const MINT := Color("71e4c4")
 const BG := Color("101b27")
 const WELL := Color("162432")
-const MOVES := ["Combat idle", "Light cut", "Diagonal heavy", "Overhead", "Backhand", "Shaft bash",
-		"Parry", "Grip change", "Light  →  Heavy", "Light  →  Backhand", "Heavy  →  Underhand", "Rising  →  Finisher"]
+const MOVES := ["Combat idle", "Light cut", "Heavy", "Overhead", "Underhand", "Shaft bash",
+		"Parry", "Grip change", "Light  →  Heavy", "Light  →  Backhand", "Heavy  →  Underhand", "Rising  →  Finisher",
+		"Front kick", "Dodge", "Jumping overhead"]
+const KICK_PREVIEW := 12
+const DODGE_PREVIEW := 13
+const JUMP_PREVIEW := 14
+const MOVE_ORDER := [0, 1, 2, 4, 3, 5, 6, KICK_PREVIEW, DODGE_PREVIEW, JUMP_PREVIEW]
+const BINDINGS := ["WASD", "LMB", "RMB", "Q", "W + L / R", "S + L / R", "WASD + E", "E again", "WASD + Space"]
+var comparisons := OS.get_cmdline_user_args().has("--studies")
+var follow: CheckBox
+var fixed_title: Label
 const STUDIES := ["1   Compact", "2   Extended", "3   Rotational", "4   Body only", "5   Finish", "6   Slash",
 		"7   End grip", "8   Original combo", "9   Triple", "0   High leap", "J   Landing drive", "Light → Heavy on miss",
 		"Original backhand", "Deep backhand", "Steep backhand", "Original bash", "Power bash", "Rear landing",
@@ -210,10 +219,25 @@ func _library() -> void:
 		var btn := button_at(side, Rect2(12, y, 194, 31), "  " + MOVES[i], Callable(self, "choose").bind(i))
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		library.append(btn)
-	text_at(side, Rect2(18, 316, 180, 28), "TRANSITIONS", 13, GOLD)
-	text_at(side, Rect2(18, 492, 180, 25), "ANIMATION STUDIES", 13, GOLD)
+		btn.visible = i < 12 if comparisons else i in MOVE_ORDER
+		if not comparisons and btn.visible:
+			var row := MOVE_ORDER.find(i)
+			btn.position.y = 44 + 43 * row if i != JUMP_PREVIEW else 477
+			btn.size.y = 37
+			if i != JUMP_PREVIEW:
+				var hint := text_at(btn, Rect2(90, 0, 94, 37), BINDINGS[row], 12, MUTED)
+				hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	studies = options(side, Rect2(12, 521, 194, 34), ["Attack variants"] + STUDIES, Callable(self, "select_study"))
 	parries = options(side, Rect2(12, 563, 194, 34), ["Paired parries"] + PARRIES, Callable(self, "select_parry"))
+	studies.visible = comparisons
+	parries.visible = comparisons
+	if comparisons:
+		text_at(side, Rect2(18, 316, 180, 28), "TRANSITIONS", 13, GOLD)
+		text_at(side, Rect2(18, 492, 180, 25), "ANIMATION STUDIES", 13, GOLD)
+	else:
+		text_at(side, Rect2(18, 444, 185, 24), "PLAYBACK ONLY", 13, GOLD)
+		text_at(side, Rect2(18, 522, 186, 72), "L / R = either mouse button\nKick follows a successful parry.\nUse T for the parry drill.", 12, MUTED)
 	notice = text_at(side, Rect2(16, 606, 190, 41), "Local settings", 13, MUTED)
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -221,7 +245,7 @@ func _library() -> void:
 func _inspector() -> void:
 	var side := surface(Rect2(998, 62, 282, 658), BG)
 	text_at(side, Rect2(18, 10, 246, 29), "TUNING", 13, GOLD)
-	picker = options(side, Rect2(18, 42, 246, 33), Tune.PROFILES, Callable(self, "inspect_profile"))
+	picker = options(side, Rect2(18, 42, 246, 33), Tune.PROFILES if comparisons else Tune.PROFILES.slice(0, 4), Callable(self, "inspect_profile"))
 	for i in 3:
 		tabs.append(button_at(side, Rect2(18 + i * 83, 87, 80, 31), ["Timing", "Chain", "Target"][i], show_tab.bind(i)))
 		var page := Control.new()
@@ -234,6 +258,9 @@ func _inspector() -> void:
 	finisher = options(pages[0], Rect2(0, 341, 246, 32), ["Jumping overhead", "Grounded overhead"],
 			func(index): call("adjust", "finisher", index))
 	finish_chain = check(pages[0], Rect2(0, 374, 246, 30), "Finish on underhand hit", false)
+	follow = check(pages[0], Rect2(0, 359, 246, 30), "Chain into underhand", false)
+	follow.toggled.connect(func(_on): call("restart"))
+	finish_chain.toggled.connect(func(_on): call("restart"))
 	heavy_style = options(pages[0], Rect2(0, 364, 246, 34), ["Previous diagonal", "Explosive diagonal", "Extended follow-through"], Callable(self, "select_heavy"))
 	parameter(pages[0], 294, "hold", "Slow pull", 0, 400, 10, " ms")
 	parameter(pages[0], 343, "miss", "Extra on heavy miss", 0, 600, 10, " ms")
@@ -256,6 +283,7 @@ func _inspector() -> void:
 	parameter(pages[2], 210, "hitstop", "Hitstop", 0, 200, 5, " ms")
 	parameter(pages[2], 264, "height", "Height", 60, 150, 5, "%")
 	parameter(pages[2], 318, "width", "Width", 55, 160, 5, "%")
+	fixed_title = text_at(side, picker.get_rect(), "", 16, MINT)
 	bash_style = options(side, picker.get_rect(), ["Bash  ·  Previous hop", "Bash  ·  Explosive drive"], Callable(self, "select_bash"))
 	bash_help = text_at(pages[2], Rect2(0, 101, 246, 46), "", 14, MINT)
 	guide = check(side, Rect2(12, 540, 138, 32), "Input guide", true)

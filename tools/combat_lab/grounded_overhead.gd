@@ -43,7 +43,8 @@ const HANDLE := [
 ]
 
 var distance: float
-var tick := 0
+var tick := 0.0
+var _from_guard: bool
 var travelled := 0.0
 var _entry: Vector3
 var _chest: Basis
@@ -54,7 +55,8 @@ var _old_stance: bool
 var _close: float
 
 
-func _init(model, gap: float, stepped: bool) -> void:
+func _init(model, gap: float, stepped: bool, from_guard := false) -> void:
+	_from_guard = from_guard
 	var human = model.human
 	var hips: Node3D = human.get_node("Hips")
 	var rig: Skeleton3D = human.skeleton
@@ -71,7 +73,7 @@ func _init(model, gap: float, stepped: bool) -> void:
 	_close = 1.0 - smoothstep(1.10, 1.71, gap)
 
 
-func advance(frame: int) -> float:
+func advance(frame: float) -> float:
 	tick = frame
 	travelled = distance * smoothstep(PUSH, 38, tick)
 	return travelled
@@ -83,8 +85,12 @@ func pose(model, guard: Vector3) -> Vector3:
 	var rig: Skeleton3D = human.skeleton
 	var centre := rig.get_bone_global_rest(rig.find_bone("Torso")).origin
 	var t := tick * 0.01
-	var entry := 1.0 - smoothstep(0, 14, tick)
+	# From guard, bring the haft up the right side before joining the
+	# same backswing. A chained strike already starts at the crest.
+	var entry := 0.0 if _from_guard else 1.0 - smoothstep(0, 14, tick)
 	var settle := smoothstep(68, 99, tick)
+	if _from_guard:
+		settle += 1.0 - smoothstep(0, 18, tick)
 	var body: Vector3 = Slash._sample(PELVIS, t)
 	var compact := _close * smoothstep(26, 35, tick) * (1.0 - smoothstep(37, 45, tick))
 	body.z += 0.143 * compact
@@ -115,7 +121,7 @@ func pose(model, guard: Vector3) -> Vector3:
 	human.fixed_grip_roll = roll.lerp(human.fixed_grip_roll, smoothstep(62, 92, tick))
 	var shorten := 0.135 * _close * smoothstep(2, 22, tick) * (1.0 - smoothstep(44, 72, tick))
 	human.grip_slide = lerpf(Slash.END_GRIP_OFFSET - spacing - shorten, human.grip_slide, settle)
-	human.spacing = spacing
+	human.spacing = lerpf(spacing, human.spacing, settle) if _from_guard else spacing
 	# Lift the lead foot with the falling chest. Subtract the root's
 	# remaining travel so the sole stays fixed through impact.
 	var front := smoothstep(PUSH, PLANT, tick)

@@ -162,7 +162,8 @@ func bone_position(rig: Skeleton3D, bone: String) -> Vector3:
 
 
 func check_stepped_underhand(style: int) -> void:
-	lab.tuning.values.finisher = Lab.Tuning.Finisher.JUMP
+	lab.demonstration = true
+	lab.jump_preview = true
 	var weighted := style == Lab.Tuning.Rise.WEIGHTED
 	var grounded := weighted or style == Lab.Tuning.Rise.GROUNDED
 	lab.tuning.values.rise_style = style
@@ -261,6 +262,8 @@ func check_stepped_underhand(style: int) -> void:
 		for tick in 50:
 			advance(1)
 			check(bone_position(rig, "RightToes").distance_to(rear_toes) < 0.005, "Close-range toe slide")
+	lab.demonstration = false
+	lab.jump_preview = false
 	lab.tuning.reset()
 
 
@@ -403,7 +406,7 @@ func check_guide() -> void:
 	advance(1)
 	check(not hud.cue.visible, "Guide did not hide")
 	key(KEY_C)
-	for row in [[1.1, "S + LMB"], [2.4, "RMB"], [2.55, "D + Q"], [3.0, "W"]]:
+	for row in [[1.1, "S + L/R"], [2.4, "RMB"], [2.55, "Q"], [3.0, "Q"], [3.4, "W"]]:
 		await stage(row[0])
 		advance(1)
 		check(hud.cue.visible and hud.key_hint.text == row[1], "Wrong range suggestion")
@@ -546,11 +549,82 @@ func check_grounded_overhead() -> void:
 	lab.tuning.reset()
 
 
+func check_moveset() -> void:
+	lab.tuning.reset()
+	lab.tuning.values.hitstop = 0.0
+	# Even an older preset with the leap selected cannot bind it in playtest.
+	lab.tuning.values.finisher = Lab.Tuning.Finisher.JUMP
+	for button in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		await stage(2.0)
+		key(KEY_Q)
+		check(lab.action == A.DRAW, "Q alone must start underhand")
+		advance(61)
+		check(lab.action == A.RISE and lab.hit and lab.swing.two_step, "Direct underhand must use the long step")
+		Input.action_press("move_forward")
+		click(button)
+		Input.action_release("move_forward")
+		advance(5)
+		check(lab.action == A.FINISH and lab.swing.grounded != null, "Grounded chain from either W click")
+		await stage(2.0)
+		Input.action_press("move_forward")
+		click(button)
+		Input.action_release("move_forward")
+		advance(40)
+		check(lab.action == A.OVERHEAD and lab.swing.grounded != null and lab.hit, "Grounded overhead from guard")
+		check(is_equal_approx(lab.actor.position.z, 1.64) and is_zero_approx(lab.actor.position.y), "Missing grounded step")
+	await stage(2.0)
+	click(MOUSE_BUTTON_RIGHT)
+	advance(62)
+	key(KEY_Q)
+	advance(18)
+	check(lab.action == A.RISE, "Q should chain heavy into underhand")
+	await stage(2.0)
+	key(KEY_E)
+	check(lab.action == A.IDLE, "Kick was available from idle")
+	lab.drill = Lab.Target.SPAR
+	for i in 4:
+		await stage(2.0)
+		lab.actor.position = Vector3.RIGHT * 2.0
+		lab._threat = i
+		lab._spar = 61
+		var axis: String = ["move_right", "move_left", "move_forward", "move_back"][i]
+		Input.action_press(axis)
+		key(KEY_E)
+		Input.action_release(axis)
+		key(KEY_E)
+		check(not lab.queued, "Kick queued before successful parry")
+		advance(17)
+		check(lab.can_kick() and lab.hud.key_hint.text == "E", "Missing kick reaction window")
+		key(KEY_E)
+		advance(30)
+		check(lab.action == A.KICK and lab.hit, "Parry kick missed in rotated stance")
+		advance(38)
+		check(lab.action == A.IDLE and lab.target.position.x < -0.8, "Missing kick pushback or recovery")
+	await stage(2.0)
+	lab._spar = 61
+	lab.request(A.PARRY, Vector2.RIGHT)
+	advance(17 + Lab.KICK_WINDOW)
+	key(KEY_E)
+	check(not lab.queued, "Late kick accepted")
+	await stage(2.0)
+	lab._spar = 68
+	Input.action_press("move_left")
+	key(KEY_SPACE)
+	Input.action_release("move_left")
+	advance(10)
+	check(lab._result == "Dodged" and lab.dodge.evading, "Missing dodge evasion")
+	advance(14)
+	check(lab.action == A.IDLE and lab.actor.position.x < -1.6, "Dodge travel and recovery")
+	lab.drill = Lab.Target.STILL
+	lab.tuning.reset()
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/play_stage.tscn")
 	await scene_changed
 	lab = current_scene
 	lab.set_physics_process(false)
+	await check_moveset()
 	await check_grounded_overhead()
 	await check_stepping_bash()
 	await check_diagonals()
@@ -573,10 +647,10 @@ func run() -> void:
 	advance(14)
 	check(lab.actor.position.x > 0.4, "Strafe failed")
 	key(KEY_Q)
-	check(lab.action == A.DRAW, "D + Q")
+	check(lab.action == A.DRAW, "Q while strafing")
 	Input.action_release("move_right")
 	advance(160)
-	check(lab.action == A.IDLE, "Direct backhand failed to recover")
+	check(lab.action == A.IDLE, "Direct underhand failed to recover")
 	for axis in ["move_left", "move_right", "move_forward", "move_back"]:
 		Input.action_press(axis)
 		lab.reset()
@@ -589,9 +663,14 @@ func run() -> void:
 		check(lab.action == expected, "LMB with " + axis)
 		lab.reset()
 		click(MOUSE_BUTTON_RIGHT)
-		check(lab.action == A.HEAVY, "RMB with " + axis)
+		check(lab.action == (A.HEAVY if expected == A.LIGHT else expected), "RMB with " + axis)
 		lab.reset()
 		key(KEY_SPACE)
+		check(lab.action == A.DODGE, "Dodge with " + axis)
+		advance(Lab.DODGE_TICKS)
+		check(lab.action == A.IDLE and lab.actor.position.distance_to(lab.target.position) >= 0.859, "Dodge recovery")
+		lab.reset()
+		key(KEY_E)
 		check(lab.action == A.PARRY, "Parry with " + axis)
 		Input.action_release(axis)
 		advance(61)
@@ -606,7 +685,8 @@ func run() -> void:
 		[A.HEAVY, 3.2, [A.RISE, A.FINISH]],
 		[A.HEAVY, 3.4, [A.RISE]],
 		[A.DRAW, 2.0, [A.RISE, A.FINISH]],
-		[A.DRAW, 3.2, [A.RISE]],
+		[A.DRAW, 3.2, [A.RISE, A.FINISH]],
+		[A.DRAW, 3.4, [A.RISE]],
 	]:
 		await stage(row[1])
 		lab.request(row[0])

@@ -66,15 +66,15 @@ static func _leg(rig: Skeleton3D, side: String, point: Vector3, basis: Basis, li
 	rig.set_bone_pose_rotation(foot, (upper * angles[1]).inverse() * basis.get_rotation_quaternion())
 
 
-func step_in(model) -> void:
+func step_in(model, start := Transform3D.IDENTITY) -> void:
 	var t := frame
 	var rig: Skeleton3D = model.human.skeleton
 	var step := smoothstep(0, 12, t)
 	var chamber := smoothstep(11, 20, t) * (1.0 - smoothstep(30, 41, t))
 	var thrust := smoothstep(16, 24, t) * (1.0 - smoothstep(25, 33, t))
 	var plant := smoothstep(20, 33, t)
-	var right := joint(model, "RightFoot")
-	var left := joint(model, "LeftFoot")
+	var right := start.inverse() * joint(model, "RightFoot")
+	var left := start.inverse() * joint(model, "LeftFoot")
 	var back := rig.get_bone_global_pose(rig.find_bone("RightFoot")).basis
 	var front := rig.get_bone_global_pose(rig.find_bone("LeftFoot")).basis
 	var travel := advance * smoothstep(4, 23, t)
@@ -87,7 +87,7 @@ func step_in(model) -> void:
 	var toes := rig.find_bone("RightToes")
 	rig.set_bone_pose_rotation(toes, rig.get_bone_pose_rotation(toes).slerp(Quaternion.IDENTITY, step))
 	left.z -= advance * plant
-	var hip := joint(model, "LeftThigh")
+	var hip := start.inverse() * joint(model, "LeftThigh")
 	if t == 11:
 		_plant = left - hip
 	if t > 11 and t < 20:
@@ -96,8 +96,8 @@ func step_in(model) -> void:
 		left = left.lerp(hip + Vector3(-0.02, -0.21, -0.39), chamber)
 	left = left.lerp(Vector3(0.02, 1.02, -advance - 0.82), thrust)
 	front = front.slerp(Basis(Vector3.RIGHT, -0.32 + 1.90 * thrust), chamber)
-	_leg(rig, "Right", right, back)
-	_leg(rig, "Left", left, front, 1.02 * chamber)
+	_leg(rig, "Right", start * right, back)
+	_leg(rig, "Left", start * left, front, 1.02 * chamber)
 	model.human.shape_knees()
 
 

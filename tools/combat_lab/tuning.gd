@@ -4,6 +4,7 @@ const PanelData := preload("res://tools/combat_lab/panel.gd")
 const Timing := preload("res://player/attack_timing.gd")
 const Underhand := preload("res://tools/combat_lab/underhand.gd")
 const Swing := preload("res://tools/combat_lab/loaded_swing.gd")
+const OVERHEAD := preload("res://tools/combat_lab/grounded_overhead.gd")
 const PROFILES := ["Light", "Heavy", "Overhead", "Underhand", "Backhand"]
 enum Finisher { JUMP, GROUNDED }
 enum Bash { HOP, STEP }
@@ -12,7 +13,7 @@ const Rise := Underhand.Stride
 const RISE_TIMES := [Underhand.TIMES, Underhand.TWO_STEP_TIMES, Underhand.TWO_STEP_TIMES, Underhand.TWO_STEP_TIMES]
 const EXPLOSIVE_TIMES := [180, 460, 175, 175, 210, 620]
 const HEAVY_TIMES := [PanelData.LAB_END_GRIP, EXPLOSIVE_TIMES, EXPLOSIVE_TIMES]
-const DEFAULTS := [PanelData.Light.EXPLOSIVE_TIMES, HEAVY_TIMES[Heavy.EXTENDED], PanelData.LAB_OVERHEAD, Underhand.TWO_STEP_TIMES, Underhand.TIMES]
+const DEFAULTS := [PanelData.Light.EXPLOSIVE_TIMES, HEAVY_TIMES[Heavy.EXTENDED], OVERHEAD.TIMES, Underhand.TWO_STEP_TIMES, Underhand.TIMES]
 const OPEN := [0.08, 0.20, 0.0, 0.18, 0.18]
 const REACTIONS := ["hit_ms", "miss_ms", "early"]
 const BASE := {"finisher": Finisher.GROUNDED, "bash_style": Bash.STEP, "rise_style": Rise.WEIGHTED,
@@ -82,6 +83,17 @@ func bounds(profile: int, timing, delay := 0) -> Vector2i:
 		first = clampi(roundi(end * fractions.x), 0, end - 1)
 		end = clampi(roundi(end * fractions.y), first + 1, end)
 	return Vector2i(first + delay, end + delay)
+
+
+# Keep custom slider values when opening a comparison preset in the moveset.
+func use_moveset() -> void:
+	profiles[0] = light_times_for(BASE.cut_style)
+	profiles[1] = heavy_times_for(BASE.heavy_style)
+	if profiles[2] == PanelData.LAB_OVERHEAD:
+		profiles[2] = OVERHEAD.TIMES.duplicate()
+	profiles[3] = rise_times_for(BASE.rise_style)
+	for key in ["cut_style", "heavy_style", "rise_style", "finisher", "bash_style"]:
+		values[key] = BASE[key]
 
 
 func reset() -> void:

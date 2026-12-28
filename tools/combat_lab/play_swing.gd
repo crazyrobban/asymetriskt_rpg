@@ -3,6 +3,7 @@ extends "res://tools/combat_lab/loaded_swing.gd"
 const Grounded := preload("res://tools/combat_lab/grounded_overhead.gd")
 var grounded: Grounded
 var extend_arm := false
+var draw_entry := false
 var direct := false
 var gather := 0.0
 var _last_rise_pose := 0.0
@@ -67,6 +68,10 @@ func apply(model, pose: float) -> Vector3:
 			movement.x += _transfer_weight(model, _last_rise_pose, blend)
 			if finish_frame:
 				_finish_drop = movement.x
+	if draw_entry and not finish_frame and rise_frame < 8:
+		# Blend into the same low two-step lift from guard or a light miss.
+		var blend := smoothstep(-LIGHT_LOAD, 8, rise_frame)
+		movement = light.blend_rise(model, movement, 0.0 if direct else draw_source, blend)
 	return movement
 
 

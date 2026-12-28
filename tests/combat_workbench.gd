@@ -35,6 +35,35 @@ func click(button: MouseButton) -> void:
 	b._input(e)
 
 
+func check_moveset() -> void:
+	check(not b.studies.visible and not b.parries.visible and not b.heavy_style.visible, "Studies in default library")
+	check(b.picker.item_count == 4, "Duplicate underhand tuning")
+	for i in b.library.size():
+		check(b.library[i].visible == (i in b.MOVE_ORDER), "Unexpected moveset button %d" % i)
+	b.choose(2)
+	b.follow.button_pressed = true
+	check(b.finish_chain.is_visible_in_tree(), "Missing finisher switch")
+	b.finish_chain.button_pressed = true
+	advance(150)
+	check(b.demo.action == A.FINISH, "Heavy preview lost grounded combo")
+	b.choose(3)
+	advance(38)
+	check(b.demo.swing.grounded != null and b.demo.hit, "Overhead preview")
+	b.choose(b.KICK_PREVIEW)
+	advance(50)
+	check(b.demo.action == A.KICK and b.demo.hit, "No parry kick preview")
+	b.choose(b.DODGE_PREVIEW)
+	advance(12)
+	check(b.demo.action == A.DODGE and b.demo._result == "Dodged", "No dodge preview")
+	b.choose(b.JUMP_PREVIEW)
+	advance(88)
+	check(b.demo.action == A.JUMP, "No jumping preview")
+	b.mode(true)
+	check(not b.live.jump_preview and b.live.drill == Lab.Target.STILL, "Playback override leaked into playtest")
+	b.mode(false)
+	b.preset(2)
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
 	await scene_changed
@@ -43,6 +72,10 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	check(b.active == b.demo and not b.testing, "Default mode")
+	if not b.comparisons:
+		check_moveset()
+		# Exercise the preserved style controls separately.
+		b.comparisons = true
 	b.choose(2)
 	check(b.heavy_style.is_visible_in_tree() and b.demo.swing.light.explosive_heavy, "Heavy selector")
 	check(b.heavy_style.selected == Lab.Tuning.Heavy.EXTENDED and b.demo.swing.extend_arm, "Extended finish default")
@@ -74,6 +107,7 @@ func run() -> void:
 	b.seek(12)
 	send(KEY_F2)
 	check(b.active == b.live and b.testing and b._captured, "No live stage")
+	check(not b.follow.visible and not b.finish_chain.visible, "Playback chain toggles in live stage")
 	click(MOUSE_BUTTON_RIGHT)
 	check(b.live.swing.extend_arm and b.live.swing.light.explosive_heavy and b.live.attack.timing.durations[1] == 495, "Lost shared heavy style or windup")
 	check(b.live._open_frame == open and b.live._close_frame == close, "Lost window")

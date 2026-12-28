@@ -16,14 +16,18 @@ const Guard := preload("res://tools/combat_lab/play_guard.gd")
 const Preview := preload("res://tools/combat_lab/combat_lab.gd")
 const SteppingBash := preload("res://tools/combat_lab/stepping_bash.gd")
 const Bash := preload("res://tools/combat_lab/shaft_bash.gd")
+const Dodge := preload("res://player/dodge.gd")
+const KICK_WINDOW := 16
+const KICK_DURATION := 56
+const DODGE_TICKS := 24
 const STEP := 1.0 / 60.0
 const MOVE := Melee.Blade.Move.OVERHEAD
 const LIMIT := 8.0
 const TIP := Vector3.UP * 1.216
-enum Action { IDLE, LIGHT, HEAVY, OVERHEAD, BASH, PARRY, DRAW, RISE, JUMP, RETURN, FINISH }
+enum Action { IDLE, LIGHT, HEAVY, OVERHEAD, BASH, PARRY, DRAW, RISE, JUMP, RETURN, FINISH, KICK, DODGE }
 enum Target { STILL, RETREAT, SPAR }
 const NAMES := ["Combat idle", "Light cut", "Diagonal heavy", "Overhead", "Shaft bash",
-		"Parry", "Backhand draw", "Underhand", "Jumping overhead", "Low left guard", "Grounded overhead"]
+		"Parry", "Underhand draw", "Underhand", "Jumping overhead", "Low left guard", "Grounded overhead", "Front kick", "Dodge"]
 const DRILLS := ["Stationary", "Retreat", "Parry drill"]
 const DIRECTIONS := [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]
 const KEYS := ["D", "A", "W", "S"]
@@ -56,6 +60,11 @@ var _drift_rate := 1.0
 var _hold := 0
 var _start := Vector3.ZERO
 var _jump_scale := 1.0
+var jump_preview := false
+var study_openers := false
+var dodge := Dodge.new()
+var _evade := Vector3.ZERO
+var _overhead_clock := Melee.Timing.new(Swing.Grounded.TIMES)
 var _dummy_start := Vector3.ZERO
 var _push := Vector3.ZERO
 var _yaw := 0.0
@@ -166,6 +175,11 @@ func _idle() -> void:
 	swing.configure(null, 0)
 	swing.style = Swing.Style.LIGHT
 	swing.direct = false
+	swing.draw_entry = false
+	guard.kick.frame = -1
+	model.position.x = 0.0
+	model.position.z = 0.0
+	dodge.move = 0
 	swing.gather = 0.0
 	swing.grounded = null
 	swing.light.low_guard = true
@@ -199,8 +213,8 @@ func _input(event: InputEvent) -> void:
 		_pitch = clampf(_pitch + event.screen_relative.y * 0.003, -0.06, 0.95)
 	elif event is InputEventMouseButton and event.pressed:
 		match event.button_index:
-			MOUSE_BUTTON_LEFT: request(left_action(_axis()))
-			MOUSE_BUTTON_RIGHT: request(Action.HEAVY)
+			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
+				request(mouse_action(_axis(), event.button_index))
 			MOUSE_BUTTON_MIDDLE: locked = false
 			MOUSE_BUTTON_WHEEL_UP: _zoom = maxf(2.6, _zoom - 0.35)
 			MOUSE_BUTTON_WHEEL_DOWN: _zoom = minf(6.5, _zoom + 0.35)
@@ -214,20 +228,23 @@ func _input(event: InputEvent) -> void:
 			KEY_T:
 				drill = (drill + 1) % DRILLS.size() as Target
 				reset()
-			KEY_Q:
-				if axis.x > 0.0:
-					request(Action.DRAW)
+			KEY_Q: request(Action.DRAW)
+			KEY_E:
+				if can_kick():
+					request(Action.KICK)
+				elif not axis.is_zero_approx():
+					request(Action.PARRY, axis)
 			KEY_SPACE:
 				if not axis.is_zero_approx():
-					request(Action.PARRY, axis)
+					request(Action.DODGE, axis)
 
 
-static func left_action(axis: Vector2) -> Action:
+static func mouse_action(axis: Vector2, button: MouseButton) -> Action:
 	if axis.y < 0:
 		return Action.OVERHEAD
 	if axis.y > 0:
 		return Action.BASH
-	return Action.LIGHT
+	return Action.LIGHT if button == MOUSE_BUTTON_LEFT else Action.HEAVY
 
 
 # Both the countdown and input acceptance use these same 60 Hz ticks.
@@ -265,7 +282,7 @@ func _resolve_light() -> void:
 
 func _light_move() -> String:
 	if outcome_tick < 0:
-		return "Heavy / backhand"
+		return "Heavy / underhand"
 	return "Diagonal heavy" if hit else "Rising underhand"
 
 
@@ -274,8 +291,13 @@ func _window() -> bool:
 
 
 func request(next: Action, axis := Vector2.ZERO) -> void:
+	if next == Action.KICK:
+		if can_kick():
+			queued = true
+		return
 	if action != Action.IDLE:
-		if not queued and _window() and (next == Action.HEAVY or (action == Action.RISE and next == Action.OVERHEAD)):
+		var underhand := next == Action.DRAW and (action == Action.HEAVY or (action == Action.LIGHT and outcome_tick >= 0 and not hit))
+		if _window() and (next == Action.HEAVY or underhand or (action == Action.RISE and next == Action.OVERHEAD)):
 			queued = true
 		return
 	_start = actor.position
@@ -293,8 +315,16 @@ func request(next: Action, axis := Vector2.ZERO) -> void:
 			_set_window(0)
 		Action.HEAVY: _heavy(false)
 		Action.OVERHEAD:
-			swing.style = Swing.Style.AXE
-			_begin(next, tuning.profiles[2], int(tuning.values.hold))
+			if demonstration and study_openers:
+				swing.style = Swing.Style.AXE
+				_begin(next, Tuning.PanelData.LAB_OVERHEAD, int(tuning.values.hold))
+			else:
+				_grounded(next)
+		Action.DODGE:
+			action = next
+			dodge.phase = 0.0
+			dodge.move = -Dodge.Kind.HOP if axis.x < 0 else Dodge.Kind.HOP
+			_evade = actor.basis * Vector3(axis.x, 0, axis.y).normalized()
 		Action.BASH:
 			action = next
 			if tuning.values.bash_style == Tuning.Bash.STEP:
@@ -308,6 +338,13 @@ func request(next: Action, axis := Vector2.ZERO) -> void:
 			guard.direction = Vector2(signf(axis.x), 0) if absf(axis.x) >= absf(axis.y) else Vector2(0, signf(axis.y))
 			guard.recoil = -1
 		Action.DRAW: _draw(true)
+
+
+func _grounded(next: Action) -> void:
+	_start = actor.position
+	var idle := next == Action.OVERHEAD
+	swing.grounded = Swing.Grounded.new(model, _start.distance_to(target.position), idle or swing.two_step, idle)
+	_begin(next, tuning.profiles[2])
 
 
 func _begin(next: Action, times: Array, extra := 0) -> void:
@@ -342,10 +379,17 @@ func _draw(direct: bool) -> void:
 	swing.draw_source = Melee.Blade.FOLLOW
 	if not direct and reacting and frame_at_input > outcome_tick:
 		swing.draw_source = attack.phase_progress()
-	swing.light_rise = true
-	swing.deep_draw = true
-	swing.steep_cut = true
 	swing.rise_frame = -Swing.LIGHT_LOAD
+	if demonstration and study_openers:
+		swing.light_rise = true
+		swing.deep_draw = true
+		swing.steep_cut = true
+		return
+	swing.style = Swing.Style.GUARD_HEAVY
+	swing.rising = true
+	swing.draw_entry = true
+	swing.light.contact_pose = -1.0
+	swing.rise_style = tuning.values.rise_style
 
 
 func _rise(missed_heavy: bool) -> void:
@@ -411,10 +455,10 @@ func _walk(axis: Vector2) -> void:
 
 func _pose(pose: float) -> void:
 	model.animate_motion(0, STEP, false, false, minf(pose, Melee.Blade.READY - 0.0001), false, MOVE)
-	if action == Action.PARRY:
+	if action in [Action.PARRY, Action.KICK]:
 		if guard.direction == Vector2.RIGHT:
 			guard.plant_right(model.human.skeleton)
-	elif action == Action.FINISH:
+	elif swing.grounded:
 		swing.grounded.rear_foot(model.human)
 	elif action == Action.BASH:
 		swing.bash.roll_feet(model.human)
@@ -446,8 +490,16 @@ func _physics_process(_delta: float) -> void:
 				_heavy(true)
 			else:
 				_draw(false)
+		if action == Action.PARRY and queued and guard.recoil >= 6:
+			action = Action.KICK
+			queued = false
+			_start = actor.position
+			guard.kick.reset(clampf(_start.distance_to(target.position), guard.kick.GAP, 2.32))
+			frame = 0
 		frame += 1
 		match action:
+			Action.KICK: _kick()
+			Action.DODGE: _dodge()
 			Action.PARRY:
 				guard.clock = _clock
 				guard.age = frame
@@ -490,7 +542,7 @@ func _cut() -> void:
 		# Facing is committed before the edge starts moving quickly.
 		var turn := 0.10 * (1.0 - smoothstep(0.08, 0.19, pose))
 		actor.rotation.y = rotate_toward(actor.rotation.y, _heading(), turn)
-	if action in [Action.LIGHT, Action.HEAVY, Action.OVERHEAD] and tuning.values.step > 0.0:
+	if action in [Action.LIGHT, Action.HEAVY] and tuning.values.step > 0.0:
 		var drive := smoothstep(0.16, 0.42, pose)
 		if _delay and action == Action.HEAVY:
 			drive = 1.0
@@ -505,11 +557,13 @@ func _cut() -> void:
 			swing.stride_progress = smoothstep(0.0 if swing.long_step else 0.045, 0.43, pose)
 			actor.position = (_start - actor.basis.z * swing.travelled).limit_length(LIMIT)
 		swing.confirmed = queued and hit
-		if swing.confirmed and tuning.values.finisher == Tuning.Finisher.JUMP:
+		if swing.confirmed and demonstration and jump_preview:
 			var gather := smoothstep(0.45, 0.59, pose)
 			swing.gather = minf(gather, swing.gather + 0.12) if swing.two_step else gather
-	elif action == Action.FINISH:
-		var step: float = swing.grounded.advance(frame)
+	elif swing.grounded:
+		# Map adjusted phase durations back to the authored 60 Hz keys.
+		var tick := Swing.time_at(_overhead_clock, pose) * 0.06
+		var step: float = swing.grounded.advance(tick)
 		actor.position = (_start - actor.basis.z * step).limit_length(LIMIT)
 	elif action == Action.JUMP:
 		swing.finish_frame = frame
@@ -546,10 +600,8 @@ func _cut() -> void:
 		return
 	if action == Action.RISE and frame == _join:
 		if hit and queued:
-			if tuning.values.finisher == Tuning.Finisher.GROUNDED:
-				_start = actor.position
-				swing.grounded = Swing.Grounded.new(model, _start.distance_to(target.position), swing.two_step)
-				_begin(Action.FINISH, Swing.Grounded.TIMES)
+			if not (demonstration and jump_preview):
+				_grounded(Action.FINISH)
 				return
 			swing.style = Swing.Style.DRIVE
 			swing.light_rise = true
@@ -578,6 +630,67 @@ func _contact(move: int, token: int, velocity: Vector3, weapon: int, head: bool,
 		swing.light.contact_pose = attack.phase_progress()
 		swing.light.resistance = tuning.values.resistance * 0.01
 	_note(NAMES[action] + " hit")
+
+
+func can_kick() -> bool:
+	return action == Action.PARRY and not queued and guard.recoil >= 0 and guard.recoil < KICK_WINDOW
+
+
+func _kick() -> void:
+	var kick := guard.kick
+	kick.frame = frame
+	guard.age += 1
+	guard.clock = _clock
+	guard.recoil += 1
+	# Solve the step relative to the parry, then transfer travel to the actor.
+	actor.position = _start
+	model.position.x = 0.0
+	_pose(0.0)
+	kick.step_in(model, actor.global_transform)
+	actor.position = (_start + actor.basis.z * model.position.z).limit_length(LIMIT)
+	model.position.z = 0.0
+	if frame >= 17 and frame <= 25 and kick.impact < 0:
+		var shape: CollisionShape3D = target.get_node("Collision")
+		var capsule: CapsuleShape3D = shape.shape
+		var half := Vector3.UP * (capsule.height * 0.5 - capsule.radius)
+		var points := Geometry3D.get_closest_points_between_segments(
+				kick.joint(model, "LeftFoot"), kick.joint(model, "LeftToes"),
+				shape.global_position - half, shape.global_position + half)
+		if points[0].distance_to(points[1]) <= capsule.radius + 0.05:
+			kick.impact = frame
+			hit = true
+			_dummy_start = target.position
+			_push = -actor.basis.z * kick.PUSH
+			_recoil = 20
+			_hold = roundi(tuning.values.hitstop * 0.06)
+			_note("Kick connected")
+	if kick.impact >= 0:
+		var t := smoothstep(0, 28, frame - kick.impact)
+		target.position = (_dummy_start + _push * t).limit_length(LIMIT - 1.0)
+	elif frame == 26:
+		_note("Kick missed")
+	if frame >= KICK_DURATION:
+		_idle()
+
+
+func _dodge() -> void:
+	dodge.phase = float(frame) / DODGE_TICKS
+	var next := (_start + _evade * dodge._distance(dodge.phase)).limit_length(LIMIT)
+	var away: Vector3 = next - target.position
+	if away.length() < 0.86:
+		next = target.position + away.normalized() * 0.86
+	actor.position = next
+	# Borrow the Warrior hop's legs, retaining the great axe guard and
+	# easing the feet out of the wide stance at takeoff and back on landing.
+	model.animate_motion(0, STEP, false, false, 0.0, false, MOVE, Vector3.ZERO, dodge)
+	var plant := 1.0 - smoothstep(0, 5, frame) + smoothstep(18, DODGE_TICKS, frame)
+	if plant > 0.0:
+		var step := swing.light.cut(model, 0.0, _clock)
+		var drop: float = model.human.plant_feet(plant, plant, 0.0, step)
+		model.position.y = lerpf(model.position.y, drop, plant)
+		model.human.shape_knees()
+	if frame >= DODGE_TICKS:
+		_idle()
 
 
 func _bash() -> void:
@@ -637,7 +750,9 @@ func _sparring(offset: Vector3) -> void:
 	target.model.right_arm.rotation.z = [-0.75, 0.75, 0.0, -0.24][_threat] * raise
 	if _spar == 78 and offset.length() <= 2.5:
 		var facing: bool = actor.basis.z.dot(offset.normalized()) > 0.45
-		if action == Action.PARRY and guard.direction == DIRECTIONS[_threat] and facing \
+		if action == Action.DODGE and dodge.evading:
+			_note("Dodged")
+		elif action == Action.PARRY and guard.direction == DIRECTIONS[_threat] and facing \
 				and frame >= Guard.ACTIVE and frame <= Guard.END:
 			guard.recoil = 0
 			_stagger = 30
@@ -666,9 +781,15 @@ func _view() -> void:
 	match action:
 		Action.IDLE: state = "Moving" if model.gait > 0.1 else "Ready"
 		Action.PARRY:
-			state = "%s + Space    /    %s" % [KEYS[DIRECTIONS.find(guard.direction)],
+			state = "%s + E    /    %s" % [KEYS[DIRECTIONS.find(guard.direction)],
 					"Active" if frame >= Guard.ACTIVE and frame <= Guard.END else "Parry"]
 			amount = frame / 60.0
+		Action.KICK:
+			state = "Kick" if frame <= 25 else "Recover"
+			amount = float(frame) / KICK_DURATION
+		Action.DODGE:
+			state = "Evading" if dodge.evading else "Dodge"
+			amount = dodge.phase
 		Action.DRAW:
 			state = "Load"
 			amount = float(frame) / Swing.LIGHT_LOAD
@@ -680,7 +801,7 @@ func _view() -> void:
 			amount = swing.recovery
 		_:
 			var stages := Swing.Underhand.PHASES if action == Action.RISE else Melee.Timing.PHASES
-			if action == Action.FINISH:
+			if swing.grounded:
 				stages = Swing.Grounded.PHASES
 			state = stages[attack.timing.phase_at(attack.progress)]
 			amount = attack.progress
@@ -693,6 +814,8 @@ func _view() -> void:
 		hint = "Returning to guard"
 	elif action == Action.IDLE:
 		hint = "LMB   Light     /     RMB   Heavy     /     T   Change target"
+	elif action == Action.PARRY:
+		hint = "Kick queued" if queued else ("E   Front kick" if can_kick() else "Parry")
 	elif queued:
 		hint = "Underhand queued"
 		if action == Action.LIGHT:
@@ -702,9 +825,21 @@ func _view() -> void:
 	elif _window():
 		hint = "RMB   " + _light_move() if action == Action.LIGHT else "RMB   Queue follow-up"
 	if drill == Target.SPAR and _spar >= 24 and _spar < 78:
-		hint = "%s + Space    /    %s" % [KEYS[_threat], "Parry now" if _spar >= 56 and _spar < 68 else "Get ready"]
+		hint = "%s + E    /    %s" % [KEYS[_threat], "Parry now" if _spar >= 56 and _spar < 68 else "Get ready"]
 	hud.request.text = hint
 	_guide()
+
+
+func _follow_key() -> String:
+	# A held W or S changes both mouse buttons. Offer an input that
+	# actually works with the current movement, even mid-chain.
+	if _axis().y != 0:
+		if action == Action.HEAVY or (action == Action.LIGHT and outcome_tick >= 0 and not hit):
+			return "Q"
+		if action == Action.RISE and _axis().y < 0:
+			return "W + L/R"
+		return "RMB only"
+	return "RMB" if action == Action.LIGHT and reacting else "RMB NOW"
 
 
 func _guide() -> void:
@@ -723,7 +858,11 @@ func _guide() -> void:
 		_opener_guide(point)
 		return
 	if action == Action.PARRY:
-		if guard.recoil >= 0:
+		if queued:
+			hud.guide(point, "QUEUED", "Front kick", hud.BLUE)
+		elif can_kick():
+			hud.guide(point, "E", "Front kick", hud.MINT, 1.0 - float(guard.recoil) / KICK_WINDOW)
+		elif guard.recoil >= 0:
 			hud.guide(point, "PARRIED", "Opening", hud.BLUE)
 		elif frame >= Guard.ACTIVE and frame <= Guard.END:
 			hud.guide(point, "PARRY", "Active", hud.MINT)
@@ -737,14 +876,14 @@ func _guide() -> void:
 			return
 		move = _light_move()
 	elif action == Action.RISE:
-		move = "Jump" if tuning.values.finisher == Tuning.Finisher.JUMP else "Overhead"
+		move = "Jump" if demonstration and jump_preview else "Overhead"
 		if not hit:
 			move += " on hit"
 	if queued:
 		hud.guide(point, "QUEUED", move, hud.BLUE)
 	elif _window():
 		var left := float(_close_frame - frame) / maxf(1, _close_frame - _open_frame)
-		hud.guide(point, "RMB" if action == Action.LIGHT and reacting else "RMB NOW", move, hud.MINT, left)
+		hud.guide(point, _follow_key(), move, hud.MINT, left)
 	elif action == Action.LIGHT and reacting:
 		hud.guide(point, "RECOVERING", "Return to guard", Color("bdc9d2"))
 	elif frame < _open_frame:
@@ -762,7 +901,7 @@ func _opener_guide(point: Vector2) -> void:
 		if distance > 2.5:
 			hud.guide(point, "W", "Move closer", hud.GOLD)
 			return
-		var key: String = KEYS[_threat] + " + Space"
+		var key: String = KEYS[_threat] + " + E"
 		if _spar < 56:
 			hud.guide(point, key, "Get ready", hud.GOLD, (_spar - 24) / 32.0)
 		elif _spar < 68:
@@ -771,17 +910,17 @@ func _opener_guide(point: Vector2) -> void:
 			hud.guide(point, "LATE", "Wait for next", hud.RED)
 	# Conservative ranges measured with a centred, stationary dummy.
 	# A retreating target can still move away after the player commits.
-	elif distance > 2.6:
+	elif distance > 3.2:
 		hud.guide(point, "W", "Move closer", hud.GOLD)
+	elif _axis().y < 0 and distance <= 2.35:
+		hud.guide(point, "W + L/R", "Overhead", hud.MINT)
+	elif _axis().y > 0 and distance > 1.75:
+		hud.guide(point, "Q", "Underhand", hud.MINT)
 	elif distance < (1.75 if tuning.values.bash_style == Tuning.Bash.STEP else 1.35):
-		hud.guide(point, "S + LMB", "Shaft bash", hud.MINT)
-	elif distance > 2.5:
-		hud.guide(point, "D + Q", "Backhand", hud.MINT)
+		hud.guide(point, "S + L/R", "Shaft bash", hud.MINT)
+	elif distance > 2.5 or _axis().y < 0:
+		hud.guide(point, "Q", "Underhand", hud.MINT)
 	elif distance > 2.35:
-		hud.guide(point, "RMB", "Heavy", hud.MINT)
-	elif _axis().y < 0:
-		hud.guide(point, "W + LMB", "Overhead", hud.MINT)
-	elif _axis().y > 0:
 		hud.guide(point, "RMB", "Heavy", hud.MINT)
 	else:
 		hud.guide(point, "LMB", "Light     /     RMB  Heavy", hud.MINT)

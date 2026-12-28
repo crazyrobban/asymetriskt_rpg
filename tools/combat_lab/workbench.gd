@@ -8,9 +8,9 @@ const Playback := preload("res://tools/combat_lab/play_stage.tscn")
 const Studies := preload("res://tools/combat_lab/preview_stage.tscn")
 const Parry := preload("res://tools/combat_lab/parry_lab.tscn")
 const OPENER := [A.IDLE, A.LIGHT, A.HEAVY, A.OVERHEAD, A.DRAW, A.BASH, A.PARRY,
-		A.IDLE, A.LIGHT, A.LIGHT, A.HEAVY, A.DRAW]
-const FIELDS := [1, 0, 1, 2, 4, 1, 1, 1, 0, 0, 3, 4]
-const ACTION_PROFILE := {A.LIGHT: 0, A.HEAVY: 1, A.OVERHEAD: 2, A.RISE: 3}
+		A.IDLE, A.LIGHT, A.LIGHT, A.HEAVY, A.DRAW, A.PARRY, A.DODGE, A.DRAW]
+const FIELDS := [1, 0, 1, 2, 3, 1, 1, 1, 0, 0, 3, 3, 1, 1, 3]
+const ACTION_PROFILE := {A.LIGHT: 0, A.HEAVY: 1, A.OVERHEAD: 2, A.FINISH: 2, A.RISE: 3}
 const STEP := 1.0 / 60.0
 @export var start_playing := false
 var demo
@@ -104,12 +104,21 @@ func _stage(scene: PackedScene, is_demo := false):
 func _show_stage(stage) -> void:
 	active = stage
 	var bash_preview: bool = stage == demo and selection == 5
-	bash_style.visible = bash_preview
+	var fixed: bool = bash_preview or (stage == demo and selection in [0, 6, KICK_PREVIEW, DODGE_PREVIEW])
+	bash_style.visible = bash_preview and comparisons
 	bash_help.visible = bash_preview
-	picker.visible = not bash_preview
-	knobs.step[0].get_parent().visible = not bash_preview
-	tabs[0].disabled = bash_preview
-	tabs[1].disabled = bash_preview
+	fixed_title.visible = fixed and not bash_style.visible
+	if fixed_title.visible:
+		fixed_title.text = MOVES[selection]
+	picker.visible = not fixed
+	var drill_preview: bool = stage == demo and selection in [6, KICK_PREVIEW, DODGE_PREVIEW]
+	opponent.disabled = drill_preview
+	opponent.select(Lab.Target.SPAR if drill_preview else int(tuning.values.drill))
+	knobs.step[0].get_parent().visible = not fixed
+	tabs[0].disabled = fixed
+	tabs[1].disabled = fixed
+	if fixed:
+		show_tab(2)
 	for item in _views:
 		_views[item].visible = item == active
 		_views[item].get_child(0).render_target_update_mode = SubViewport.UPDATE_ALWAYS if item == active else SubViewport.UPDATE_DISABLED
@@ -134,10 +143,11 @@ func mode(play: bool) -> void:
 		_preview_running = running
 		_saved_profile = profile
 		_show_stage(live)
+		_sync()
 		if _live_dirty:
 			live.reset()
 			_live_dirty = false
-		keys.text = "WASD move   ·   Tab lock   ·   Esc tune\nLMB light   ·   RMB heavy   ·   D + Q rise\nW / S + LMB overhead / bash\nDirection + Space parry   ·   T target"
+		keys.text = "WASD move   ·   Tab lock   ·   Esc tune\nQ underhand   ·   E after parry kicks\nMove + E parry   ·   Move + Space dodge\nT target   ·   R reset   ·   C guide"
 		capture()
 	else:
 		release()
@@ -183,6 +193,8 @@ func choose(index: int) -> void:
 		mode(false)
 	var leaving_bash := selection == 5
 	selection = index
+	follow.set_pressed_no_signal(false)
+	finish_chain.set_pressed_no_signal(false)
 	studies.select(0)
 	parries.select(0)
 	_preview = legacy if index == 7 else demo
@@ -191,8 +203,10 @@ func choose(index: int) -> void:
 	var previous_range: float = tuning.values.range
 	if index in [0, 1, 2, 3, 4, 6, 8, 10, 11] and (previous_range == 1.15 or (leaving_bash and previous_range == 1.6)):
 		tuning.values.range = 2.0
-	if index == 9:
+	if index in [9, JUMP_PREVIEW]:
 		tuning.values.range = 2.5
+	elif index in [6, KICK_PREVIEW, DODGE_PREVIEW]:
+		tuning.values.range = 2.0
 	elif index == 5:
 		tuning.values.range = 1.6 if tuning.values.bash_style == Tune.Bash.STEP else 1.15
 	elif index in [8, 11] and (tuning.values.range > 2.4 or tuning.values.range < 1.4):
@@ -200,9 +214,9 @@ func choose(index: int) -> void:
 	_live_dirty = _live_dirty or previous_range != tuning.values.range
 	if previous_range != tuning.values.range:
 		notice.text = "Staged at %.2f m" % tuning.values.range
-	if index in [0, 5, 6, 7]:
+	if index in [0, 5, 6, 7, KICK_PREVIEW, DODGE_PREVIEW]:
 		show_tab(2)
-	elif index in [10, 11]:
+	elif index in [1, 2, 3, 4, 10, 11, JUMP_PREVIEW]:
 		show_tab(0)
 	_sync()
 	_playback_help()
@@ -258,7 +272,11 @@ func select_parry(index: int) -> void:
 
 func _playback_help() -> void:
 	keys.text = "Drag to orbit   ·   Wheel to zoom\nSpace pause   ·   Right arrow step\nScrub across the phase bar\nF11 clean view    ·    − / + speed"
-	if active == pair:
+	if active == demo and selection == KICK_PREVIEW:
+		keys.text = "In Playtest, select Parry drill with T.\nParry with direction + E.\nPress E again when Front kick appears."
+	elif active == demo and selection == JUMP_PREVIEW:
+		keys.text = "Playback only. The jump follows an\nunderhand hit. Playtest always uses\nthe grounded overhead."
+	elif active == pair:
 		keys.text = "1 Axe    2 Sword    M Manual timing\nD + Space parry    Q Kick\nDrag to orbit   ·   Wheel to zoom"
 	elif active == legacy:
 		keys.text = "Drag to orbit   ·   Wheel to zoom\nSpace play / pause   ·   R restart\nV Front view    G Swap grip in light studies"
@@ -312,7 +330,7 @@ func restart() -> void:
 	_trail.clear_surfaces()
 	if testing:
 		live.reset()
-		live.drill = opponent.selected
+		live.drill = int(tuning.values.drill)
 		_refresh()
 		return
 	_demo_dirty = false
@@ -323,6 +341,13 @@ func restart() -> void:
 		demo._clock = 0
 		demo.model._breath_phase = 0.0
 		demo.reset()
+		_sync()
+		demo.drill = opponent.selected
+		demo.study_openers = comparisons and selection in [3, 4, 9, 11]
+		demo.jump_preview = selection == JUMP_PREVIEW or (comparisons and tuning.values.finisher == Tune.Finisher.JUMP)
+		if selection in [6, KICK_PREVIEW, DODGE_PREVIEW]:
+			demo.drill = Lab.Target.SPAR
+			demo._spar = 68 if selection == DODGE_PREVIEW else 61
 		demo.request(OPENER[selection], Vector2.RIGHT)
 		demo._view()
 	elif active == legacy:
@@ -372,29 +397,35 @@ func _sync() -> void:
 	bash_style.select(int(tuning.values.bash_style))
 	bash_help.text = ("Drive up to 58 cm\nTwo steps back on contact" if tuning.values.bash_style == Tune.Bash.STEP
 			else "Short step in place\nLow hop back on contact")
-	rise_style.visible = profile == 3 and active is Lab
+	rise_style.visible = comparisons and profile == 3 and active is Lab
 	rise_style.select(int(tuning.values.rise_style))
-	finisher.visible = profile in [3, 4] and active is Lab
+	finisher.visible = comparisons and profile in [3, 4] and active is Lab
 	finisher.select(int(tuning.values.finisher))
-	finish_chain.visible = rise_style.visible and not testing and selection == 10
-	heavy_style.visible = profile == 1 and active is Lab
+	finish_chain.visible = active == demo and ((selection == 10 and profile == 3) or
+			(not comparisons and ((selection == 4 and profile == 3) or (selection == 2 and profile in [1, 3] and follow.button_pressed))))
+	finish_chain.position.y = 374 if comparisons else (379 if profile == 1 else 305)
+	follow.visible = not comparisons and active == demo and selection in [1, 2] and profile == FIELDS[selection]
+	follow.text = "Chain into underhand" if selection == 2 else "Follow hit or miss"
+	follow.position.y = 350 if profile == 1 else 305
+	heavy_style.visible = comparisons and profile == 1 and active is Lab
 	heavy_style.select(int(tuning.values.heavy_style))
-	var row_height := 45 if heavy_style.visible else 49
+	var row_height := 43 if profile == 1 else 49
 	knobs.hold[0].get_parent().position.y = 6 * row_height
 	knobs.miss[0].get_parent().position.y = 7 * row_height
 	for i in 6:
 		var id := "phase%d" % i
 		knobs[id][0].get_parent().position.y = i * row_height
 		var names := Tune.Underhand.PHASES if profile in [3, 4] else Tune.Timing.PHASES
-		knobs[id][3].text = names[i]
+		knobs[id][3].text = Tune.OVERHEAD.PHASES[i] if profile == 2 else names[i]
 		_set_knob(id, tuning.profiles[profile][i])
 	for key in tuning.values:
 		if knobs.has(key):
 			_set_knob(key, tuning.values[key])
 	speed.value = tuning.values.speed
-	light_style.visible = profile == 0 and active is Lab
+	light_style.visible = comparisons and profile == 0 and active is Lab
 	light_style.select(int(tuning.values.cut_style))
-	knobs.hold[0].get_parent().visible = profile in [1, 2]
+	knobs.hold[0].get_parent().visible = profile == 1
+	knobs.step[0].get_parent().visible = picker.visible and profile in [0, 1]
 	knobs.miss[0].get_parent().visible = profile == 1
 	var late: bool = profile == 0 and tuning.values.early == 0
 	queue_mode.visible = profile == 0
@@ -519,10 +550,12 @@ func preset(which: int) -> void:
 		return
 	if which == 2:
 		tuning.reset()
+	elif not comparisons:
+		tuning.use_moveset()
 	_sync()
-	opponent.select(int(tuning.values.drill))
+	opponent.select(Lab.Target.SPAR if opponent.disabled else int(tuning.values.drill))
 	demo.drill = opponent.selected
-	live.drill = opponent.selected
+	live.drill = int(tuning.values.drill)
 	_demo_dirty = true
 	live.reset()
 	restart()
@@ -598,6 +631,8 @@ func _tick() -> void:
 				demo._hold = 0
 			else:
 				_elapsed -= 1
+		if selection == KICK_PREVIEW and demo.can_kick():
+			demo.request(A.KICK)
 		if _auto_chain() and demo._window() and not demo.queued:
 			demo.request(A.HEAVY)
 		demo._physics_process(STEP)
@@ -640,6 +675,10 @@ func _tick() -> void:
 
 func _auto_chain() -> bool:
 	match selection:
+		1: return follow.button_pressed and demo.action == A.LIGHT
+		2: return (follow.button_pressed and demo.action == A.HEAVY) or (finish_chain.button_pressed and follow.button_pressed and demo.action == A.RISE)
+		4: return finish_chain.button_pressed and demo.action == A.RISE
+		JUMP_PREVIEW: return demo.action == A.RISE
 		8, 9: return demo.action == A.LIGHT
 		10: return demo.action == A.HEAVY or (finish_chain.button_pressed and demo.action == A.RISE and demo.hit)
 		11: return demo.action == A.RISE
@@ -745,6 +784,8 @@ func _input(event: InputEvent) -> void:
 		KEY_R: restart()
 		KEY_C: guide.button_pressed = not guide.button_pressed
 		KEY_Y:
+			if not comparisons:
+				return
 			if active == pair:
 				choose(2)
 			else:
@@ -761,7 +802,7 @@ func _input(event: InputEvent) -> void:
 				_orbit()
 			elif active == legacy and event.keycode in [KEY_G, KEY_P, KEY_K, KEY_Q, KEY_B, KEY_T, KEY_I]:
 				legacy._unhandled_input(event)
-			elif not testing:
+			elif not testing and comparisons:
 				var number := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_J].find(event.keycode)
 				if number >= 0:
 					studies.select(number + 1)
@@ -789,15 +830,15 @@ func _refresh() -> void:
 			elif ACTION_PROFILE.has(a):
 				inspect_profile(_action_profile(active))
 			if testing:
-				highlight({A.LIGHT: 1, A.HEAVY: 2, A.OVERHEAD: 3, A.RISE: 4 if active.swing.light_rise else 10, A.DRAW: 4,
-						A.BASH: 5, A.PARRY: 6, A.RETURN: 2, A.FINISH: 11, A.JUMP: 11}.get(a, 0))
+				highlight({A.LIGHT: 1, A.HEAVY: 2, A.OVERHEAD: 3, A.RISE: 4, A.DRAW: 4,
+						A.BASH: 5, A.PARRY: 6, A.RETURN: 2, A.FINISH: 3, A.JUMP: JUMP_PREVIEW, A.KICK: KICK_PREVIEW, A.DODGE: DODGE_PREVIEW}.get(a, 0))
 			else:
 				highlight(selection)
 		section.text = Lab.NAMES[a]
 		phase.text = active.hud.phase.text
 		status.text = active.hud.feedback.text
 		if not status.text and active.queued:
-			status.text = "Follow-up queued"
+			status.text = "Kick queued" if a == A.PARRY else "Follow-up queued"
 		if not status.text:
 			status.text = "%.2f m  ·  %s" % [active.actor.position.distance_to(active.target.position),
 					Lab.DRILLS[active.drill]]
@@ -811,7 +852,7 @@ func _refresh() -> void:
 			phases[0] += delay
 			phases[1] += active.swing.duration_ms * 0.06
 			track.names = PackedStringArray(Tune.Underhand.PHASES if a == A.RISE else Tune.Timing.PHASES)
-			if a == A.FINISH:
+			if active.swing.grounded:
 				track.names = PackedStringArray(Lab.Swing.Grounded.PHASES)
 			track.phases = phases
 			track.total = delay + Tune.frames(timing.total_ms + active.swing.duration_ms)
@@ -843,11 +884,19 @@ func _refresh() -> void:
 				A.DRAW: track.total = Clips.LIGHT_LOAD
 				A.BASH: track.total = active.swing.bash.duration()
 				A.PARRY: track.total = 60
+				A.KICK: track.total = Lab.KICK_DURATION
+				A.DODGE: track.total = Lab.DODGE_TICKS
 				_:
 					track.total = active.swing.light.idle_ticks
 					track.cursor = active._clock
 			track.names = PackedStringArray([section.text])
 			track.phases = PackedFloat32Array([track.total])
+			if a == A.KICK:
+				track.names = PackedStringArray(["Step", "Lift", "Kick", "Recover"])
+				track.phases = PackedFloat32Array([11, 6, 8, Lab.KICK_DURATION - 25])
+			if a == A.DODGE:
+				track.names = PackedStringArray(["Push", "Evade", "Land"])
+				track.phases = PackedFloat32Array([2, 16, Lab.DODGE_TICKS - 18])
 			if a == A.BASH and active.swing.bash is Lab.SteppingBash:
 				if active.frame >= Lab.Bash.EXTEND and active.swing.bash.contact < 0:
 					track.names = PackedStringArray(["Load", "Drive", "Bash", "Overextended", "Recover"])

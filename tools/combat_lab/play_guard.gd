@@ -29,4 +29,5 @@ func apply(model, pose: float) -> Vector3:
 	hips.rotation.y += turn * brace
 	model.torso.rotation.y += 0.45 * turn * brace
 	model.head.rotation.y -= turn * brace
-	return _fit(human, step, mid, tilt, brace)
+	step = _fit(human, step, mid, tilt, brace)
+	return kick.coil(model, step) if kick.frame >= 0 else step
