@@ -202,7 +202,7 @@ func choose(index: int) -> void:
 		notice.text = "Staged at %.2f m" % tuning.values.range
 	if index in [0, 5, 6, 7]:
 		show_tab(2)
-	elif index == 10:
+	elif index in [10, 11]:
 		show_tab(0)
 	_sync()
 	_playback_help()
@@ -374,7 +374,9 @@ func _sync() -> void:
 			else "Short step in place\nLow hop back on contact")
 	rise_style.visible = profile == 3 and active is Lab
 	rise_style.select(int(tuning.values.rise_style))
-	jump_chain.visible = rise_style.visible and not testing and selection == 10
+	finisher.visible = profile in [3, 4] and active is Lab
+	finisher.select(int(tuning.values.finisher))
+	finish_chain.visible = rise_style.visible and not testing and selection == 10
 	heavy_style.visible = profile == 1 and active is Lab
 	heavy_style.select(int(tuning.values.heavy_style))
 	var row_height := 45 if heavy_style.visible else 49
@@ -639,7 +641,7 @@ func _tick() -> void:
 func _auto_chain() -> bool:
 	match selection:
 		8, 9: return demo.action == A.LIGHT
-		10: return demo.action == A.HEAVY or (jump_chain.button_pressed and demo.action == A.RISE and demo.hit)
+		10: return demo.action == A.HEAVY or (finish_chain.button_pressed and demo.action == A.RISE and demo.hit)
 		11: return demo.action == A.RISE
 	return false
 
@@ -788,7 +790,7 @@ func _refresh() -> void:
 				inspect_profile(_action_profile(active))
 			if testing:
 				highlight({A.LIGHT: 1, A.HEAVY: 2, A.OVERHEAD: 3, A.RISE: 4 if active.swing.light_rise else 10, A.DRAW: 4,
-						A.BASH: 5, A.PARRY: 6, A.RETURN: 2}.get(a, 0))
+						A.BASH: 5, A.PARRY: 6, A.RETURN: 2, A.FINISH: 11, A.JUMP: 11}.get(a, 0))
 			else:
 				highlight(selection)
 		section.text = Lab.NAMES[a]
@@ -800,7 +802,7 @@ func _refresh() -> void:
 			status.text = "%.2f m  ·  %s" % [active.actor.position.distance_to(active.target.position),
 					Lab.DRILLS[active.drill]]
 		track.cursor = active.frame
-		if a in [A.HEAVY, A.RETURN, A.LIGHT, A.RISE, A.OVERHEAD, A.JUMP]:
+		if a in [A.HEAVY, A.RETURN, A.LIGHT, A.RISE, A.OVERHEAD, A.JUMP, A.FINISH]:
 			var delay: int = active._delay if a in [A.HEAVY, A.RETURN] else 0
 			var timing = active.attack.timing
 			var phases := PackedFloat32Array()
@@ -809,6 +811,8 @@ func _refresh() -> void:
 			phases[0] += delay
 			phases[1] += active.swing.duration_ms * 0.06
 			track.names = PackedStringArray(Tune.Underhand.PHASES if a == A.RISE else Tune.Timing.PHASES)
+			if a == A.FINISH:
+				track.names = PackedStringArray(Lab.Swing.Grounded.PHASES)
 			track.phases = phases
 			track.total = delay + Tune.frames(timing.total_ms + active.swing.duration_ms)
 			if a in [A.HEAVY, A.RETURN, A.LIGHT, A.RISE]:

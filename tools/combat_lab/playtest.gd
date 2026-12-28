@@ -20,10 +20,10 @@ const STEP := 1.0 / 60.0
 const MOVE := Melee.Blade.Move.OVERHEAD
 const LIMIT := 8.0
 const TIP := Vector3.UP * 1.216
-enum Action { IDLE, LIGHT, HEAVY, OVERHEAD, BASH, PARRY, DRAW, RISE, JUMP, RETURN }
+enum Action { IDLE, LIGHT, HEAVY, OVERHEAD, BASH, PARRY, DRAW, RISE, JUMP, RETURN, FINISH }
 enum Target { STILL, RETREAT, SPAR }
 const NAMES := ["Combat idle", "Light cut", "Diagonal heavy", "Overhead", "Shaft bash",
-		"Parry", "Backhand draw", "Underhand", "Jumping overhead", "Low left guard"]
+		"Parry", "Backhand draw", "Underhand", "Jumping overhead", "Low left guard", "Grounded overhead"]
 const DRILLS := ["Stationary", "Retreat", "Parry drill"]
 const DIRECTIONS := [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]
 const KEYS := ["D", "A", "W", "S"]
@@ -167,6 +167,7 @@ func _idle() -> void:
 	swing.style = Swing.Style.LIGHT
 	swing.direct = false
 	swing.gather = 0.0
+	swing.grounded = null
 	swing.light.low_guard = true
 	swing.light.explosive_heavy = false
 	swing.idle_tick = _clock
@@ -411,6 +412,8 @@ func _pose(pose: float) -> void:
 	if action == Action.PARRY:
 		if guard.direction == Vector2.RIGHT:
 			guard.plant_right(model.human.skeleton)
+	elif action == Action.FINISH:
+		swing.grounded.rear_foot(model.human)
 	elif action == Action.BASH:
 		swing.bash.roll_feet(model.human)
 	else:
@@ -500,9 +503,12 @@ func _cut() -> void:
 			swing.stride_progress = smoothstep(0.0 if swing.long_step else 0.045, 0.43, pose)
 			actor.position = (_start - actor.basis.z * swing.travelled).limit_length(LIMIT)
 		swing.confirmed = queued and hit
-		if swing.confirmed:
+		if swing.confirmed and tuning.values.finisher == Tuning.Finisher.JUMP:
 			var gather := smoothstep(0.45, 0.59, pose)
 			swing.gather = minf(gather, swing.gather + 0.12) if swing.two_step else gather
+	elif action == Action.FINISH:
+		var step: float = swing.grounded.advance(frame)
+		actor.position = (_start - actor.basis.z * step).limit_length(LIMIT)
 	elif action == Action.JUMP:
 		swing.finish_frame = frame
 		var jump := Swing.Bound.bound(frame, true)
@@ -538,6 +544,11 @@ func _cut() -> void:
 		return
 	if action == Action.RISE and frame == _join:
 		if hit and queued:
+			if tuning.values.finisher == Tuning.Finisher.GROUNDED:
+				_start = actor.position
+				swing.grounded = Swing.Grounded.new(model, _start.distance_to(target.position), swing.two_step)
+				_begin(Action.FINISH, Swing.Grounded.TIMES)
+				return
 			swing.style = Swing.Style.DRIVE
 			swing.light_rise = true
 			_start = actor.position
@@ -667,6 +678,8 @@ func _view() -> void:
 			amount = swing.recovery
 		_:
 			var stages := Swing.Underhand.PHASES if action == Action.RISE else Melee.Timing.PHASES
+			if action == Action.FINISH:
+				stages = Swing.Grounded.PHASES
 			state = stages[attack.timing.phase_at(attack.progress)]
 			amount = attack.progress
 			if not hit and attack.phase_progress() > Melee.Blade.FOLLOW:
@@ -683,7 +696,7 @@ func _view() -> void:
 		if action == Action.LIGHT:
 			hint = _light_move() + " queued"
 		elif action == Action.RISE:
-			hint = "Jump queued    /    Requires a hit"
+			hint = "Overhead queued    /    Requires a hit"
 	elif _window():
 		hint = "RMB   " + _light_move() if action == Action.LIGHT else "RMB   Queue follow-up"
 	if drill == Target.SPAR and _spar >= 24 and _spar < 78:
@@ -722,7 +735,9 @@ func _guide() -> void:
 			return
 		move = _light_move()
 	elif action == Action.RISE:
-		move = "Jump" if hit else "Jump on hit"
+		move = "Jump" if tuning.values.finisher == Tuning.Finisher.JUMP else "Overhead"
+		if not hit:
+			move += " on hit"
 	if queued:
 		hud.guide(point, "QUEUED", move, hud.BLUE)
 	elif _window():
@@ -733,7 +748,7 @@ func _guide() -> void:
 	elif frame < _open_frame:
 		hud.guide(point, "WAIT", "Next   RMB", hud.GOLD, float(frame) / _open_frame)
 	elif action == Action.RISE and not hit:
-		hud.guide(point, "MISS", "No jump", hud.RED)
+		hud.guide(point, "MISS", "No finisher", hud.RED)
 
 
 func _opener_guide(point: Vector2) -> void:

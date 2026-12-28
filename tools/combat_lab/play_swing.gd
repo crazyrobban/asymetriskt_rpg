@@ -1,11 +1,15 @@
 extends "res://tools/combat_lab/loaded_swing.gd"
 ## Playtest-only entries to clips which normally follow another cut.
+const Grounded := preload("res://tools/combat_lab/grounded_overhead.gd")
+var grounded: Grounded
 var direct := false
 var gather := 0.0
 var _last_rise_pose := 0.0
 
 
 func apply(model, pose: float) -> Vector3:
+	if grounded:
+		return grounded.pose(model, light.cut(model, 0.0, idle_tick))
 	if style == Style.AXE:
 		var step := super.apply(model, pose)
 		var weight := smoothstep(0.0, 0.125, pose) * (1.0 - smoothstep(0.72, 0.915, pose))

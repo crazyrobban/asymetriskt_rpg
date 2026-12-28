@@ -9,7 +9,7 @@ const MINT := Color("71e4c4")
 const BG := Color("101b27")
 const WELL := Color("162432")
 const MOVES := ["Combat idle", "Light cut", "Diagonal heavy", "Overhead", "Backhand", "Shaft bash",
-		"Parry", "Grip change", "Light  →  Heavy", "Light  →  Backhand", "Heavy  →  Underhand", "Rising  →  Jump"]
+		"Parry", "Grip change", "Light  →  Heavy", "Light  →  Backhand", "Heavy  →  Underhand", "Rising  →  Finisher"]
 const STUDIES := ["1   Compact", "2   Extended", "3   Rotational", "4   Body only", "5   Finish", "6   Slash",
 		"7   End grip", "8   Original combo", "9   Triple", "0   High leap", "J   Landing drive", "Light → Heavy on miss",
 		"Original backhand", "Deep backhand", "Steep backhand", "Original bash", "Power bash", "Rear landing",
@@ -37,7 +37,8 @@ var heavy_style: OptionButton
 var rise_style: OptionButton
 var bash_style: OptionButton
 var bash_help: Label
-var jump_chain: CheckBox
+var finish_chain: CheckBox
+var finisher: OptionButton
 var window_help: Label
 var controls: Label
 var keys: Label
@@ -229,8 +230,10 @@ func _inspector() -> void:
 	for i in 6:
 		parameter(pages[0], i * 49, "phase%d" % i, Tune.Timing.PHASES[i], 40, 1000, 5, " ms")
 	light_style = options(pages[0], Rect2(0, 306, 246, 34), ["Previous light cut", "Weighted light cut", "Explosive light cut"], Callable(self, "select_light"))
-	rise_style = options(pages[0], Rect2(0, 306, 246, 34), ["Previous underhand", "Two-step underhand", "Grounded long step", "Weighted long step"], Callable(self, "select_rise"))
-	jump_chain = check(pages[0], Rect2(0, 350, 246, 32), "Jump on underhand hit", false)
+	rise_style = options(pages[0], Rect2(0, 300, 246, 32), ["Previous underhand", "Two-step underhand", "Grounded long step", "Weighted long step"], Callable(self, "select_rise"))
+	finisher = options(pages[0], Rect2(0, 341, 246, 32), ["Jumping overhead", "Grounded overhead"],
+			func(index): call("adjust", "finisher", index))
+	finish_chain = check(pages[0], Rect2(0, 374, 246, 30), "Finish on underhand hit", false)
 	heavy_style = options(pages[0], Rect2(0, 364, 246, 34), ["Previous diagonal", "Explosive diagonal"], Callable(self, "select_heavy"))
 	parameter(pages[0], 294, "hold", "Slow pull", 0, 400, 10, " ms")
 	parameter(pages[0], 343, "miss", "Extra on heavy miss", 0, 600, 10, " ms")

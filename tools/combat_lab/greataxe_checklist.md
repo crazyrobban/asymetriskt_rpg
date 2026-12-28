@@ -13,10 +13,11 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 - [x] Light hit into diagonal heavy using recoil. Light miss into either the original diagonal heavy or the rising backhand.
 - [x] [Explosive diagonal](../../docs/screenshots/greataxe-explosive-heavy.png). Compare against **Previous diagonal** in **Heavy → Timing**. Check leg compression, rear-foot push and blade acceleration through the 2 m target. Both versions use the same low finish for the underhand.
 - [x] [Explosive shaft bash](../../docs/screenshots/greataxe-explosive-bash.png). In **Shaft bash**, compare **Explosive drive** with **Previous hop**. Watch the left plant before impact, then the right and left retreat steps. At 1.6 m and default resistance the fighter advances 58 cm, retreats 93 cm and can reach the stationary target with a heavy. At 2 m a miss keeps the advance. Check **S + left click** from a walk as well as from guard.
-- [x] [Weighted long step](../../docs/screenshots/greataxe-weighted-step.png). Compare against **Grounded long step** at 2.5 m. Both use the same timing and 88 cm stride. Orbit to the front to see the right-leg load, then watch from the side for the hip extension and the left knee catching the weight after the blade peaks. Enable **Jump on underhand hit** to inspect the transition.
+- [x] [Grounded overhead](../../docs/screenshots/greataxe-grounded-overhead.png) from the rising cut. At 2.5 m, watch the rear foot gather as the axe travels back. The lead foot advances 36 cm with the downswing and plants before impact. At 2 m the step shortens to 26 cm and the hands move up the haft. Both connect against the stationary target.
+- [x] [Weighted long step](../../docs/screenshots/greataxe-weighted-step.png). Compare against **Grounded long step** at 2.5 m. Both use the same timing and 88 cm stride. Orbit to the front to see the right-leg load, then watch from the side for the hip extension and the left knee catching the weight after the blade peaks. Enable **Finish on underhand hit** to inspect the transition.
 - [x] [Grounded long step](../../docs/screenshots/greataxe-grounded.png). Compare against **Two-step underhand** at 0.5×. The long version advances up to 88 cm in the same time. Look for hip extension during the second step, a low left foot and a planted right toe. All three attacks hit the stationary dummy from 2.5 m. The underhand reaches at 3.2 m and misses at 3.3 m.
-- [x] [Two-step underhand](../../docs/screenshots/greataxe-two-step.png). Compare against **Previous underhand** in **Heavy → Underhand**. With the default stationary target both connect at 1.5 m and 2 m. At 2.8 m only the two-step version reaches. Both miss at 2.9 m. Check for a planted left foot before impact and a stable guard at the new position. Try **Jump on underhand hit** to inspect the high finish.
-- [x] Committed diagonal heavy into underhand, with a high finish. The jumping overhead requires an underhand hit.
+- [x] [Two-step underhand](../../docs/screenshots/greataxe-two-step.png). Compare against **Previous underhand** in **Heavy → Underhand**. With the default stationary target both connect at 1.5 m and 2 m. At 2.8 m only the two-step version reaches. Both miss at 2.9 m. Check for a planted left foot before impact and a stable guard at the new position. Try **Finish on underhand hit** to inspect the high finish.
+- [x] Committed diagonal heavy into underhand, with a high finish. Both overhead finishers require an underhand hit.
 
 Use **F2** to switch between Playback and [Playtest](playtest.tscn). Playback queues selected follow-ups automatically. Playtest accepts one follow-up during the displayed window. Use **Esc** to tune and click the arena to resume. Open [the original preview](preview_stage.tscn) for the comparison shortcuts below.
 
@@ -24,7 +25,7 @@ Use **F2** to switch between Playback and [Playtest](playtest.tscn). Playback qu
 
 Pause new transition work, including the underhand return to idle, until playtests show which choices players need and where they regain control.
 
-- [ ] **Check the finisher at close range.** After the long step from 2 m, the underhand connects but the jumping overhead can overshoot even without extra forward travel. Compare against 2.5 m before revising the overhead.
+- [ ] **Check the jumping variant at close range.** After the long step from 2 m, the underhand connects but the jumping overhead can overshoot even without extra forward travel. Compare against 2.5 m before revising the overhead.
 - [ ] **Test the current moves first.** In **E Heavy**, leave **Forward step** at zero. Use **M** to compare 2.00 m and 2.60 m, then try 2.80 m. Repeat with **U Underhand** off and on. Record which cuts reach, how exposed a miss feels and when you want to move, defend or follow up.
 - [ ] **Compare reach.** Repeat at the same distances with **Forward step** at 0.30 m. Check whether the heavy already reaches far enough and whether the extra travel crowds the target. The slider previews displacement only.
 - [ ] **Test footwork if extra reach helps.** Try a 25–40 cm front-foot step on the heavy. Drive from the rear leg, plant just before impact and let the rear heel lift. Check how a 30 cm heavy step and 100 cm jump would combine with the 40 cm and 88 cm underhand variants. Check foot sliding, overshoot and recovery at the new position. These distances are trial values.
@@ -69,8 +70,8 @@ Pause new transition work, including the underhand return to idle, until playtes
 
 ## Decide the overhead finisher
 
-- [ ] Compare the existing [jumping overhead](../../docs/screenshots/greataxe-drive.mp4) with a grounded forward step from the **same underhand high finish**. Keep the jump available for comparison. Start the step during the windup and plant the foot as the weight comes down.
-- [ ] Use the same target, starting distance and shoulder camera. Compare reach, overshooting at close range, impact weight, camera motion and recovery. Try a target that moves away after the underhand connects. Choose the default after playing both. Keep the underhand hit requirement for both trials.
+- [ ] Compare **Grounded overhead** with [Jumping overhead](../../docs/screenshots/greataxe-drive.mp4) in **Heavy → Underhand** with **Finish on underhand hit** enabled. Check whether the front knee takes the weight naturally as the blade accelerates.
+- [ ] Use the same target, starting distance and shoulder camera. Compare reach, overshooting at close range, impact weight, camera motion and recovery. Try a target that moves away after the underhand connects. Reassess the grounded default after playing both. Keep the underhand hit requirement for both trials.
 
 ## Bring the package into gameplay
 

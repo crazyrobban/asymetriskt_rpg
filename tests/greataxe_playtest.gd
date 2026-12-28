@@ -119,6 +119,7 @@ func bone_position(rig: Skeleton3D, bone: String) -> Vector3:
 
 
 func check_stepped_underhand(style: int) -> void:
+	lab.tuning.values.finisher = Lab.Tuning.Finisher.JUMP
 	var weighted := style == Lab.Tuning.Rise.WEIGHTED
 	var grounded := weighted or style == Lab.Tuning.Rise.GROUNDED
 	lab.tuning.values.rise_style = style
@@ -455,11 +456,59 @@ func check_stepping_bash() -> void:
 	lab.tuning.reset()
 
 
+func check_grounded_overhead() -> void:
+	lab.tuning.reset()
+	lab.tuning.values.hitstop = 0.0
+	for distance in [2.0, 2.5]:
+		await stage(distance)
+		click(MOUSE_BUTTON_RIGHT)
+		advance(60)
+		click(MOUSE_BUTTON_RIGHT)
+		advance(69 if distance == 2.0 else 62)
+		click(MOUSE_BUTTON_RIGHT)
+		advance(1 if distance == 2.0 else 8)
+		check(lab.action == A.FINISH and lab.frame == 0, "Underhand hit to grounded overhead")
+		var human = lab.model.human
+		var rig: Skeleton3D = human.skeleton
+		var start: Vector3 = lab.actor.position
+		var step := 0.26 if distance == 2.0 else 0.36
+		var toe := Vector3.ZERO
+		var front := bone_position(rig, "LeftFoot")
+		var edge := Vector3(0.317, 0.91, 0)
+		var entry: Vector3 = human.weapon.global_transform * edge
+		for tick in range(1, 106):
+			advance(1)
+			var left := bone_position(rig, "LeftFoot")
+			var blade: Vector3 = human.weapon.global_transform * edge
+			check(is_zero_approx(lab.actor.position.y), "Grounded overhead left the ground")
+			if tick == 1:
+				check(blade.distance_to(entry) < 0.12, "Pop at the crest of the underhand")
+			if tick == 16:
+				toe = bone_position(rig, "RightToes")
+			if tick > 16 and tick <= 46:
+				check(bone_position(rig, "RightToes").distance_to(toe) < 0.005, "Rear pivot slid during overhead")
+			if tick == 25:
+				check(left.y - front.y > 0.05 and left.z < front.z - 0.09 and human.spacing < 0.17, "Step and grip during load")
+			if tick == 32:
+				check(absf(front.z - left.z - step) < 0.005 and absf(left.y - front.y) < 0.005 and not lab.hit, "Plant before impact")
+				front = left
+			if tick > 32:
+				check(front.distance_to(left) < 0.005, "Lead foot drifted after landing")
+			if tick == 41:
+				check(lab.hit, "Grounded overhead failed to connect")
+			if tick == 46:
+				var chest: Basis = human.get_node("Hips").basis * lab.model.torso.basis
+				check(chest.get_euler().x < -1.0 and blade.y > 0 and blade.y < 0.15, "Overhead follow-through")
+		check(lab.action == A.IDLE and is_equal_approx(start.z - lab.actor.position.z, step), "Lost overhead advance on recovery")
+	lab.tuning.reset()
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/play_stage.tscn")
 	await scene_changed
 	lab = current_scene
 	lab.set_physics_process(false)
+	await check_grounded_overhead()
 	await check_stepping_bash()
 	await check_diagonals()
 	await check_stepped_underhand(Lab.Tuning.Rise.TWO_STEP)
@@ -506,13 +555,13 @@ func run() -> void:
 	key(KEY_SPACE)
 	check(lab.action == A.IDLE, "Space alone")
 	for row in [
-		[A.LIGHT, 2.0, [A.HEAVY, A.RISE, A.JUMP]],
-		[A.LIGHT, 2.5, [A.DRAW, A.RISE, A.JUMP]],
-		[A.HEAVY, 2.0, [A.RISE, A.JUMP]],
-		[A.HEAVY, 2.6, [A.RISE, A.JUMP]],
-		[A.HEAVY, 3.2, [A.RISE, A.JUMP]],
+		[A.LIGHT, 2.0, [A.HEAVY, A.RISE, A.FINISH]],
+		[A.LIGHT, 2.5, [A.DRAW, A.RISE, A.FINISH]],
+		[A.HEAVY, 2.0, [A.RISE, A.FINISH]],
+		[A.HEAVY, 2.6, [A.RISE, A.FINISH]],
+		[A.HEAVY, 3.2, [A.RISE, A.FINISH]],
 		[A.HEAVY, 3.4, [A.RISE]],
-		[A.DRAW, 2.0, [A.RISE, A.JUMP]],
+		[A.DRAW, 2.0, [A.RISE, A.FINISH]],
 		[A.DRAW, 3.2, [A.RISE]],
 	]:
 		await stage(row[1])

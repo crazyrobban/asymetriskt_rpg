@@ -113,6 +113,7 @@ func run() -> void:
 	old.erase("heavy_style")
 	old.erase("rise_style")
 	old.erase("bash_style")
+	old.erase("finisher")
 	old.weighted = 1.0
 	file.set_value("0", "settings", old)
 	var curves: Array = file.get_value("0", "profiles")
@@ -123,6 +124,7 @@ func run() -> void:
 	file.save(b.tuning.path)
 	check(b.tuning.load_slot(0) and b.tuning.values.cut_style == 1, "Previous weighted preset changed")
 	check(b.tuning.values.bash_style == Lab.Tuning.Bash.HOP, "Old presets must retain the hop")
+	check(b.tuning.values.finisher == Lab.Tuning.Finisher.JUMP, "Old presets must retain the jump")
 	check(b.tuning.values.heavy_style == 0, "Old presets must retain previous heavy style")
 	check(b.tuning.values.rise_style == 0 and b.tuning.profiles[4] == Lab.Swing.Underhand.TIMES, "Lost old rise preset")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(b.tuning.path))
@@ -196,12 +198,19 @@ func run() -> void:
 	advance(150)
 	check(b.demo.swing.rise_style == Lab.Tuning.Rise.GROUNDED and is_equal_approx(b.demo.actor.position.z, 1.72), "Lost 88 cm comparison")
 	b.select_rise(Lab.Tuning.Rise.WEIGHTED)
-	b.jump_chain.button_pressed = true
+	check(b.finisher.is_visible_in_tree() and b.finisher.selected == Lab.Tuning.Finisher.GROUNDED, "Grounded finisher selector")
+	b.finish_chain.button_pressed = true
+	advance(150)
+	check(b.demo.action == A.FINISH, "Grounded playback chain")
+	advance(50)
+	check(b.demo.action == A.FINISH and b.demo.hit, "Grounded playback missed the target")
+	b.finisher.item_selected.emit(Lab.Tuning.Finisher.JUMP)
 	advance(150)
 	check(b.demo.action == A.JUMP, "Playback failed to chain on the underhand hit")
 	advance(50)
 	check(b.demo.action == A.JUMP and b.demo.hit, "Finisher overstepped the target")
-	b.jump_chain.button_pressed = false
+	b.finish_chain.button_pressed = false
+	b.finisher.item_selected.emit(Lab.Tuning.Finisher.GROUNDED)
 	b.restart()
 	advance(86)
 	check(b.demo.action == A.RISE and b.demo.swing.missed_heavy and b.demo._join == 62, "Miss into rise")
