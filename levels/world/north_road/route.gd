@@ -145,7 +145,7 @@ func _init(session_seed: int) -> void:
 				ZONES[zone_at(trail.exits[1].y)].name, ZONES[zone_at(trail.exits[2].y)].name,
 				ZONES[zone_at(trail.exits[0].y)].name))
 	var cave_z := -3760.0
-	var cave_x := road_x(cave_z) + 35.0
+	var cave_x := roundf((road_x(cave_z) + 35.0) / 2.0) * 2.0
 	cave = Cave.new(Vector3(cave_x, height(cave_x, cave_z), cave_z),
 			random_stream("cave", 0).randi())
 
@@ -510,14 +510,15 @@ func terrain_height(row: Section, x: float, bank: float, trail_offset: float) ->
 	y += peaks * (1.0 + noise * 0.68) + 3.0 * clampf(wall - 6, 0, 7)
 	if row.trail and x * row.trail.side >= -40.0:
 		y = row.trail.ground(x, z, y, noise, trail_offset)
-	if cave and absf(z - cave.entrance.z) < 70.0:
-		y = lerpf(cave.entrance.y, y, smoothstep(4.0, 16.0, cave.distance(x, z)))
+	if cave and absf(z - cave.entrance.z) < 30.0:
+		var local := Vector2(x - cave.entrance.x, z - cave.entrance.z)
+		var apron := Rect2(-4, -6, 20, 12)
+		var gap := local.distance_to(local.clamp(apron.position, apron.end))
+		y = lerpf(cave.entrance.y, y, smoothstep(2.0, 14.0, gap))
 	return y
 
 
 func footstep_surface(point: Vector3, normal: Vector3) -> StringName:
-	if cave and cave.contains(point.x, point.z):
-		return &"stone"
 	var bank := bank_distance(point.x, point.z)
 	if point.y < Layout.WATER_LEVEL and bank <= Layout.RIVER_HALF_WIDTH:
 		return &"water"

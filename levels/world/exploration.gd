@@ -48,7 +48,9 @@ func _drop_point(p: Vector3) -> Vector3:
 	ray.from = start
 	ray.to = start + Vector3.DOWN * 1.85
 	var ground := space.intersect_ray(ray)
-	if ground.is_empty() or ground.position.y < Layout.WATER_LEVEL:
+	if ground.is_empty():
+		return Vector3.INF
+	if ground.position.y < Layout.WATER_LEVEL and not ground.collider.get_meta(&"dry_underground", false):
 		return Vector3.INF
 	return ground.position
 
