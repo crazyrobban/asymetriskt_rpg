@@ -315,7 +315,7 @@ func mode(play: bool) -> void:
 		if _live_dirty:
 			live.reset()
 			_live_dirty = false
-		keys.text = "A / D + click    Left / right attack\nWASD move   ·   Tab lock   ·   Esc tune\nQ underhand   ·   E after parry kicks\nT target   ·   R reset   ·   C guide"
+		keys.text = "A / D + LMB or F    Attack side\nWASD move   ·   Tab lock   ·   Esc tune\nQ underhand   ·   E alone after parry\nT target   ·   R reset   ·   C guide"
 		capture()
 	else:
 		release()
@@ -449,9 +449,9 @@ func _playback_help() -> void:
 	elif _knight_preview():
 		keys.text = "Opponent sets the incoming attack.\nDrag to orbit   ·   Wheel to zoom\nSpace pause   ·   Right arrow step"
 	elif active == demo and selection == 6:
-		keys.text = "Opponent for knight attacks.\nTarget for dummy direction.\nA + E from right   ·   D + E from left"
+		keys.text = "Opponent for knight attacks.\nTarget for dummy direction.\nA + RMB from right · D + RMB from left"
 	elif active == demo and selection == KICK_PREVIEW:
-		keys.text = "In Playtest, select Parry drill with T.\nParry with direction + E.\nPress E again when Front kick appears."
+		keys.text = "In Playtest, select Parry drill with T.\nParry with direction + RMB.\nTap E alone when Front kick appears."
 	elif active == demo and selection in TRANSFER_PREVIEWS:
 		keys.text = "Choose the starting grip above.\nSpace pauses. Right arrow steps.\nCompare with %s." % MOVES[4 if selection == HIGH_PREVIEW else FIELDS[selection] + 1]
 	elif active == demo and selection == JUMP_PREVIEW:
@@ -528,7 +528,7 @@ func _sync_opponent() -> void:
 		drill = Lab.Target.STILL
 	opponent.select(Lab.Target.SPAR if opponent.disabled else drill)
 	var overhead: bool = v.knight_attack == Knight.OVERHEAD
-	var sides := ["Overhead   ·   W + E"] if overhead else ["From left   ·   D + E", "From right   ·   A + E"]
+	var sides := ["Overhead   ·   W + RMB"] if overhead else ["From left   ·   D + RMB", "From right   ·   A + RMB"]
 	var choices := ["Training dummy", "Knight"]
 	if testing:
 		choices.append("Active sparring")
@@ -754,7 +754,7 @@ func _sync() -> void:
 	for id in ["open", "close"]:
 		knobs[id][0].get_parent().visible = limit > 0 and not late
 	if late:
-		window_help.text = "Wait for contact or a confirmed miss, then right-click while the mint bar is visible. Try 2 m for a hit or 2.5 m for a miss. Changes apply on the next cut."
+		window_help.text = "Wait for contact or a confirmed miss, then press F while the mint bar is visible. Try 2 m for a hit or 2.5 m for a miss. Changes apply on the next cut."
 	elif limit:
 		window_help.text = "Drag the mint handles under the timeline. Percentages cover the time from the attack start to its next transition. The strike stays committed."
 	else:

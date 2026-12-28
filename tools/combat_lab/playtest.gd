@@ -357,9 +357,13 @@ func _input(event: InputEvent) -> void:
 		_pitch = clampf(_pitch + event.screen_relative.y * 0.003, -0.06, 0.95)
 	elif event is InputEventMouseButton and event.pressed:
 		match event.button_index:
-			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
+			MOUSE_BUTTON_LEFT:
 				var axis := _axis()
-				request(mouse_action(axis, event.button_index), axis)
+				request(left_click_action(axis), axis)
+			MOUSE_BUTTON_RIGHT:
+				var axis := _axis()
+				if not axis.is_zero_approx():
+					request(Action.PARRY, axis)
 			MOUSE_BUTTON_MIDDLE: locked = false
 			MOUSE_BUTTON_WHEEL_UP: _zoom = maxf(2.6, _zoom - 0.35)
 			MOUSE_BUTTON_WHEEL_DOWN: _zoom = minf(6.5, _zoom + 0.35)
@@ -374,22 +378,19 @@ func _input(event: InputEvent) -> void:
 				drill = (drill + 1) % DRILLS.size() as Target
 				reset()
 			KEY_Q: request(Action.DRAW)
-			KEY_E:
-				if can_kick():
-					request(Action.KICK)
-				elif not axis.is_zero_approx():
-					request(Action.PARRY, axis)
+			KEY_F: request(Action.HEAVY, axis)
+			KEY_E: request(Action.KICK)
 			KEY_SPACE:
 				if not axis.is_zero_approx():
 					request(Action.DODGE, axis)
 
 
-static func mouse_action(axis: Vector2, button: MouseButton) -> Action:
+static func left_click_action(axis: Vector2) -> Action:
 	if axis.y < 0:
 		return Action.OVERHEAD
 	if axis.y > 0:
 		return Action.BASH
-	return Action.LIGHT if button == MOUSE_BUTTON_LEFT else Action.HEAVY
+	return Action.LIGHT
 
 
 # Both the countdown and input acceptance use these same 60 Hz ticks.
@@ -775,7 +776,7 @@ func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 	hit = false
 	actor.rotation.y = _heading()
 	# Only an opener can change hands. A buffered request carries the axis
-	# from the click, and a chain has already been handled above.
+	# from the input, and a chain has already been handled above.
 	var change := switch_grip if demonstration else _attack_side(axis) != grip
 	if not demonstration and next in [Action.LIGHT, Action.HEAVY] and model.gait > 0.0:
 		swing.leave_stride(model, change)
@@ -1506,7 +1507,7 @@ func _view() -> void:
 	match action:
 		Action.IDLE: state = "Moving" if model.gait > 0.1 else "Ready"
 		Action.PARRY:
-			state = "%s + E    /    %s" % [KEYS[DIRECTIONS.find(grip_axis(guard.direction))],
+			state = "%s + RMB    /    %s" % [KEYS[DIRECTIONS.find(grip_axis(guard.direction))],
 					"Active" if _parrying() else "Parry"]
 			amount = float(frame) / defence_total()
 		Action.KICK:
@@ -1547,16 +1548,16 @@ func _view() -> void:
 	if preparing():
 		hint = "Preparation"
 	elif windup_depth() >= 0.0 and can_cancel(Action.PARRY, Vector2.LEFT):
-		hint = "Direction + E   Parry"
+		hint = "Direction + RMB   Parry"
 	elif action == Action.RETURN or swing.regrip:
 		hint = "Returning to guard"
 	elif action == Action.IDLE:
-		hint = "LMB   Light     /     RMB   Heavy     /     T   Change target"
+		hint = "LMB   Light     /     F   Heavy     /     T   Change target"
 	elif action == Action.PARRY:
 		if queued:
 			hint = (NAMES[follow] if follow != Action.IDLE else "Kick") + " queued"
 		elif can_kick():
-			hint = "E   Kick     /     Click   Counter" if refined else "E   Front kick"
+			hint = "E   Kick     /     LMB / F   Counter" if refined else "E   Front kick"
 		else:
 			hint = "Parry"
 	elif queued:
@@ -1566,9 +1567,9 @@ func _view() -> void:
 		elif action == Action.RISE:
 			hint = "Overhead queued    /    Requires a hit"
 	elif _window():
-		hint = "RMB   " + _light_move() if action == Action.LIGHT else "RMB   Queue follow-up"
+		hint = "F   " + _light_move() if action == Action.LIGHT else "F   Queue follow-up"
 	if sparring and _spar >= 24 and _spar < Knight.CONTACT:
-		hint = "%s + E    /    %s" % [KEYS[_threat], "Parry now" if _spar >= _parry_cue().x and _spar < _parry_cue().y else "Get ready"]
+		hint = "%s + RMB    /    %s" % [KEYS[_threat], "Parry now" if _spar >= _parry_cue().x and _spar < _parry_cue().y else "Get ready"]
 	hud.request.text = hint
 	if not demonstration:
 		_show_input()
@@ -1597,8 +1598,8 @@ func _attack_options() -> PackedStringArray:
 	if axis.y == 0:
 		if can_cancel(Action.LIGHT, axis):
 			options.append("Light")
-		if can_cancel(Action.HEAVY, axis):
-			options.append("Heavy")
+	if can_cancel(Action.HEAVY, axis):
+		options.append("Heavy")
 	if can_cancel(Action.BASH):
 		options.append("Bash")
 	return options
@@ -1620,7 +1621,7 @@ func _show_input() -> void:
 	if action == Action.IDLE:
 		var axis := _axis()
 		title = "INPUT"
-		move = SIDES[_attack_side(axis)] + " side" if axis.y == 0 else NAMES[mouse_action(axis, MOUSE_BUTTON_LEFT)]
+		move = SIDES[_attack_side(axis)] + " side" if axis.y == 0 else NAMES[left_click_action(axis)]
 		state = "Ready"
 	elif _can_turn():
 		state = "Can turn"
@@ -1657,15 +1658,7 @@ func _show_input() -> void:
 
 
 func _follow_key() -> String:
-	# A held W or S changes both mouse buttons. Offer an input that
-	# actually works with the current movement, even mid-chain.
-	if _axis().y != 0:
-		if action == Action.HEAVY or (action == Action.LIGHT and outcome_tick >= 0 and not hit):
-			return "Q"
-		if action == Action.RISE and _axis().y < 0:
-			return "W + L/R"
-		return "RMB only"
-	return "RMB" if action == Action.LIGHT and reacting else "RMB NOW"
+	return "F" if action == Action.LIGHT and reacting else "F NOW"
 
 
 func _guide() -> void:
@@ -1695,7 +1688,7 @@ func _guide() -> void:
 		var parry := can_cancel(Action.PARRY, Vector2.RIGHT)
 		var evade := can_cancel(Action.DODGE, Vector2.RIGHT)
 		if options.is_empty() and windup and (parry or evade):
-			var keys := "E / Space" if parry and evade else ("E" if parry else "Space")
+			var keys := "RMB / Space" if parry and evade else ("RMB" if parry else "Space")
 			var label := "Parry / Dodge" if parry and evade else ("Parry" if parry else "Dodge")
 			hud.guide(point, "DIR + " + keys, label, hud.BLUE)
 			return
@@ -1730,7 +1723,7 @@ func _guide() -> void:
 		if queued:
 			hud.guide(point, "QUEUED", NAMES[follow] if follow != Action.IDLE else "Front kick", hud.BLUE)
 		elif can_kick():
-			hud.guide(point, "E / L / R" if refined else "E", "Kick / Light / Heavy" if refined else "Front kick", hud.MINT, 1.0 - float(guard.recoil) / defence.kick_window)
+			hud.guide(point, "E / LMB / F" if refined else "E", "Kick / Light / Heavy" if refined else "Front kick", hud.MINT, 1.0 - float(guard.recoil) / defence.kick_window)
 		elif guard.recoil >= 0:
 			hud.guide(point, "PARRIED", "Opening", hud.BLUE)
 		elif _parrying():
@@ -1756,13 +1749,13 @@ func _guide() -> void:
 	elif _window():
 		var left := float(_close_frame - frame) / maxf(1, _close_frame - _open_frame)
 		if refined and action == Action.LIGHT and hit and _axis().y == 0:
-			hud.guide(point, "LMB / RMB", "Light / Heavy", hud.MINT, left)
+			hud.guide(point, "LMB / F", "Light / Heavy", hud.MINT, left)
 		else:
 			hud.guide(point, _follow_key(), move, hud.MINT, left)
 	elif action == Action.LIGHT and reacting:
 		hud.guide(point, "RECOVERING", "Return to guard", Color("bdc9d2"))
 	elif frame < _open_frame:
-		hud.guide(point, "WAIT", "Next   RMB", hud.GOLD, float(frame) / _open_frame)
+		hud.guide(point, "WAIT", "Next   F", hud.GOLD, float(frame) / _open_frame)
 	elif action == Action.RISE and not hit:
 		hud.guide(point, "MISS", "No finisher", hud.RED)
 
@@ -1776,7 +1769,7 @@ func _opener_guide(point: Vector2) -> void:
 		if distance > 2.5:
 			hud.guide(point, "W", "Move closer", hud.GOLD)
 			return
-		var key: String = KEYS[_threat] + " + E"
+		var key: String = KEYS[_threat] + " + RMB"
 		var cue := _parry_cue()
 		if _spar < cue.x:
 			hud.guide(point, key, "Get ready", hud.GOLD, float(_spar - 24) / maxi(1, cue.x - 24))
@@ -1789,14 +1782,14 @@ func _opener_guide(point: Vector2) -> void:
 	elif distance > 3.2:
 		hud.guide(point, "W", "Move closer", hud.GOLD)
 	elif _axis().y < 0 and distance <= 2.35:
-		hud.guide(point, "W + L/R", "Overhead", hud.MINT)
+		hud.guide(point, "W + LMB", "Overhead", hud.MINT)
 	elif _axis().y > 0 and distance > 1.75:
 		hud.guide(point, "Q", "Underhand", hud.MINT)
 	elif distance < (1.75 if tuning.values.bash_style == Tuning.Bash.STEP else 1.35):
-		hud.guide(point, "S + L/R", "Shaft bash", hud.MINT)
+		hud.guide(point, "S + LMB", "Shaft bash", hud.MINT)
 	elif distance > 2.5 or _axis().y < 0:
 		hud.guide(point, "Q", "Underhand", hud.MINT)
 	elif distance > 2.35:
-		hud.guide(point, "RMB", "Heavy", hud.MINT)
+		hud.guide(point, "F", "Heavy", hud.MINT)
 	else:
-		hud.guide(point, "LMB", "Light     /     RMB  Heavy", hud.MINT)
+		hud.guide(point, "LMB", "Light     /     F  Heavy", hud.MINT)

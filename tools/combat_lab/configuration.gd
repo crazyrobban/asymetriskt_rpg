@@ -2,7 +2,7 @@ extends Panel
 ## The workbench owns the shared tuning resource. This page only edits it.
 const Tune := preload("res://tools/combat_lab/tuning.gd")
 const ACTIONS := ["Parry", "Dodge", "Light cut", "Heavy diagonal", "Underhand", "Backhand study", "Overhead", "Shaft bash", "Front kick", "Input buffer", "Cancellations", "Health & damage", "Knight behaviour", "Attack mix", "Knight defence"]
-const KEYS := ["Direction + E", "Direction + Space", "Left click", "Right click", "Q  /  After a missed light", "Playback only", "W + click", "S + click", "Parry → E", "All attacks", "Great axe   /   Playtest", "Active sparring", "Great axe", "Great axe", "Active sparring"]
+const KEYS := ["Direction + RMB", "Direction + Space", "Left click", "F", "Q  /  After a missed light", "Playback only", "W + left click", "S + left click", "E after parry", "All attacks", "Great axe   /   Playtest", "Active sparring", "Great axe", "Great axe", "Active sparring"]
 const PREVIEWS := [6, 13, 1, 2, 4, 9, 3, 5, 12, 2, 2]
 const PROFILES := [-1, -1, 0, 1, 3, 4, 2, -1, -1, -1, -1, -1, -1, -1, -1]
 const MOVEMENT := ["", "", "move_light", "move_heavy", "move_rise", "move_rise", "move_overhead", "move_bash", "move_kick", ""]
@@ -163,11 +163,11 @@ func _build() -> void:
 			"Timing":
 				_field("parry_start", "Preparation", 0)
 				_field("parry_active", "Active parry window", 1)
-				_note("Press direction + E before contact. The incoming strike must land during the mint window. The guide adjusts to these timings.")
+				_note("Press direction + RMB before contact. The incoming strike must land during the mint window. The guide adjusts to these timings.")
 			"Follow-up":
 				_field("kick_window", "Counter after a successful parry", 0)
 				_field("stagger", "Opponent stagger", 1)
-				_note("Tap E to kick, or click for a light or heavy in the refined moveset. The counter window starts on contact and cannot exceed successful recovery. Stagger delays the next practice blow.")
+				_note("Tap E alone to kick. The refined moveset also allows a light (LMB) or heavy (F). The counter window starts on contact and cannot exceed successful recovery. Stagger delays the next practice blow.")
 			"Recovery":
 				_field("parry_success", "After a successful parry", 0)
 				_field("parry_fail", "After a failed parry", 1)
@@ -311,7 +311,7 @@ func _windup_fields() -> void:
 		_windup_attack = action
 		host.text_at(_body, Rect2(24, 149, 594, 38), "DEFENSIVE CANCELS   /   FROM IDLE", 13, GOLD)
 	var name_key: String = OPENERS[_windup_attack]
-	_field("parry_%s_pct" % name_key, "Parry   ·   Direction + E", 1, 1, "%")
+	_field("parry_%s_pct" % name_key, "Parry   ·   Direction + RMB", 1, 1, "%")
 	_field("dodge_%s_pct" % name_key, "Dodge   ·   Direction + Space", 2, 1, "%")
 	host.text_at(_body, Rect2(24, 396, 598, 30), "0% ends at preparation. 100% covers the full windup.", 15, INK)
 	var phase: String = {4: "Underhand uses hip drive.", 7: "Bash uses drive until plant or contact."}.get(_windup_attack, "Edit attack replacements under Cancellations → Transitions.")
@@ -422,12 +422,12 @@ func _chain() -> void:
 		if tune.values.early == 0:
 			_field("hit_ms", "Hit → Light or heavy" if tune.values.refined else "Hit → Heavy", 1, 50, " ms")
 			_field("miss_ms", "Miss → Underhand", 2, 50, " ms")
-			_note("Right-click after contact for a heavy, or after a miss for a rising backhand. Each window starts when the outcome is known.")
+			_note("Press F after contact for a heavy, or after a miss for a rising backhand. Each window starts when the outcome is known.")
 			return
 	var offset := 1 if action == 2 else 0
 	_field("open", "Accept input from", offset, 1, "%")
 	_field("close", "Accept input until", offset + 1, 1, "%")
-	_note("Right-click in the window. The percentages cover the time to the transition. " + ("The overhead requires a hit." if action in [4, 5] else "The next attack waits for the current strike to finish."))
+	_note("Press F in the window. The percentages cover the time to the transition. " + ("The overhead requires a hit." if action in [4, 5] else "The next attack waits for the current strike to finish."))
 
 
 func _queue_mode(index: int) -> void:
@@ -665,7 +665,7 @@ func _refresh_chart() -> void:
 	if windup:
 		hint = "Try both inputs at half speed. Watch the guide change from two options to one. Enable them under Rules."
 	elif action == 0:
-		hint = "Use the Parry drill in Playtest. Follow the direction cue and press E. Tap E again to kick after a catch."
+		hint = "Use the Parry drill in Playtest. Hold the indicated direction and right-click. After a catch, tap E alone to kick."
 	elif action == 1:
 		hint = "Use the Parry drill and press a direction + Space just before the incoming blow."
 	elif action in [2, 3, 4, 5]:

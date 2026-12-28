@@ -80,7 +80,7 @@ func _refresh() -> void:
 	elif _stagger:
 		cue = "Knight staggered"
 	elif player.hud.guide_enabled and _attacking(bot) and not bot.attack._hit and bot.attack.phase_progress() < 0.6:
-		cue = "%s   ·   %s + E" % [bot.NAMES[bot.action], bot.KEYS[_direction(bot)]]
+		cue = "%s   ·   %s + RMB" % [bot.NAMES[bot.action], bot.KEYS[_direction(bot)]]
 	score.decision = defence.message if v.bot_debug and v.bot_defend and not finished else ""
 	score.update_score(health, maximum, damage, bool(v.endless), cue)
 

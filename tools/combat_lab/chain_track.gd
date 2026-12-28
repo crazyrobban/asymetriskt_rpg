@@ -173,9 +173,9 @@ func _draw_windows(font: Font, ink: Color) -> void:
 				continue
 			draw_rect(Rect2(x - 4, 46, 8, 24), MINT)
 			draw_line(Vector2(x, 53), Vector2(x, 63), ink, 2)
-		var caption := "RMB   /   " + reaction if reaction else "RMB   /   CHAIN"
+		var caption := "F   /   " + reaction if reaction else "F   /   CHAIN"
 		if font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > b - a - 10:
-			caption = "RMB"
+			caption = "F"
 		if b - a > 35:
 			draw_string(font, Vector2(a, 62), caption, HORIZONTAL_ALIGNMENT_CENTER, b - a, 11, Color.WHITE)
 	if leads != Vector2i.ZERO:

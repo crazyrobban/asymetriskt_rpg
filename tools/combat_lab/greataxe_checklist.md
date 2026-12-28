@@ -16,9 +16,9 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 
 - [x] [Recovery controls and playtest drills](README.md). Compare the blue input buffer and gold movement bands after each attack. Set both values to zero to test the original lockout.
 
-- [x] [Current moveset](../../docs/screenshots/greataxe-moveset.png). W or S with either mouse button selects the grounded overhead or shaft bash. Q starts the weighted underhand. Use direction + E to parry, then E again to kick on success. Direction + Space dodges. The jumping overhead is playback only.
+- [x] [Current moveset](../../docs/screenshots/greataxe-moveset.png). W or S with left-click selects the grounded overhead or shaft bash. Q starts the weighted underhand. Use direction + right-click to parry, then E alone to kick on success. Direction + Space dodges. The jumping overhead is playback only.
 
-- [x] [Right-side parry](../../docs/screenshots/greataxe-right-parry.png). Use **A + E** against a blow from the right. Check the left step and hip drive, the low axe head and the butt turning toward the opponent. Press **E** again after contact and watch the right foot support the kick.
+- [x] [Right-side parry](../../docs/screenshots/greataxe-right-parry.png). Use **A + right-click** against a blow from the right. Check the left step and hip drive, the low axe head and the butt turning toward the opponent. Tap **E** alone after a catch and watch the right foot support the kick.
 
 - [x] [Knight parry preview](../../docs/screenshots/greataxe-knight.png) and [repeatable Playtest attacks](../../docs/screenshots/greataxe-knight-play.png). Switch weapons and directions in **Opponent**. Scrub to frame 78 to compare shaft contact at the stock distances.
 
@@ -54,7 +54,7 @@ Pause new transition work, including the underhand return to idle, until playtes
 - [ ] **Test the current moves first.** In **E Heavy**, leave **Forward step** at zero. Use **M** to compare 2.00 m and 2.60 m, then try 2.80 m. Repeat with **U Underhand** off and on. Record which cuts reach, how exposed a miss feels and when you want to move, defend or follow up.
 - [ ] **Compare reach.** Repeat at the same distances with **Forward step** at 0.30 m. Check whether the heavy already reaches far enough and whether the extra travel crowds the target. The slider previews displacement only.
 - [ ] **Test footwork if extra reach helps.** Try a 25–40 cm front-foot step on the heavy. Drive from the rear leg, plant just before impact and let the rear heel lift. Check how a 30 cm heavy step and 100 cm jump would combine with the 40 cm and 88 cm underhand variants. Check foot sliding, overshoot and recovery at the new position. These distances are trial values.
-- [ ] **Playtest current bindings.** Press **T** to compare stationary and retreating targets, then try the timing drill. Check **Q** from guard and after a missed light. Test both mouse buttons with W and S, then compare direction + E with direction + Space. The new directional parry poses still need review.
+- [ ] **Playtest current bindings.** Press **T** to compare stationary and retreating targets, then try the timing drill. Check **Q** from guard and after a missed light. Test W and S with left-click, then compare direction + right-click with direction + Space. Release movement after a catch and tap E to kick. The new directional parry poses still need review.
 - [ ] **Test commitment against a moving opponent.** Once movement and lock-on are playable, compare walking back, dodging back and sidestepping at close range and near the edge of reach. Try switching to light or parry during preparation, taper steering through early windup and stop tracking once committed. Record when a dodge succeeds and whether a miss leaves time to counter.
 - [ ] **Choose the next transition from playtest notes.** For each awkward exchange, note the attack, hit or miss, range, intended next action and timing. Check whether adjusting reach or the input window resolves it before authoring another animation.
 
@@ -69,7 +69,7 @@ Pause new transition work, including the underhand return to idle, until playtes
 
 ## Finish the playable sequence
 
-- [x] **Manual chaining.** In playtest, left-click for light and right-click for heavy. Press right click once during the displayed window to queue a follow-up. Verify hit and miss branches and check recovery with no queued input.
+- [x] **Manual chaining.** In playtest, left-click for light and press F for heavy. Press F once during the displayed window to queue a follow-up. Verify hit and miss branches and check recovery with no queued input.
 - [ ] **Recovery.** Try releasing the controls after each attack, on hits and misses. Let the axe slow under its own weight before returning to guard. A queued attack must never cut a committed heavy short.
 - [ ] **Attack choices.** Play the routes below from guard. Check early, on-time and late inputs. Each accepted input should trigger one attack.
 

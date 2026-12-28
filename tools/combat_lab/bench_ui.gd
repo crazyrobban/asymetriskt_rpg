@@ -36,7 +36,7 @@ var regular_timing := Control.new()
 var transfer_timing := Control.new()
 var hide_partner: CheckBox
 const MOVE_ORDER := [0, 1, 2, 4, 3, 5, 6, KICK_PREVIEW, DODGE_PREVIEW, JUMP_PREVIEW, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW, HIGH_PREVIEW, RECOIL_PREVIEW, MISS_PREVIEW, OVERHEAD_PREVIEW]
-const BINDINGS := ["WASD", "LMB", "RMB", "Q", "W + L / R", "S + L / R", "WASD + E", "E again", "WASD + Space"]
+const BINDINGS := ["WASD", "LMB", "F", "Q", "W + LMB", "S + LMB", "WASD + RMB", "E", "WASD + Space"]
 var comparisons := OS.get_cmdline_user_args().has("--studies")
 var follow: CheckBox
 var fixed_title: Label
@@ -228,7 +228,7 @@ func build() -> void:
 	text_at(top, Rect2(20, 0, 155, 58), "COMBAT LAB", 20, GOLD)
 	text_at(top, Rect2(160, 0, 110, 58), "/  Great axe", 17)
 	grip_picker = options(top, Rect2(270, 10, 118, 38), ["Right grip", "Left grip"], Callable(self, "select_grip"))
-	grip_picker.tooltip_text = "Starting grip. A or D + click selects a side in Playtest. R restores this grip."
+	grip_picker.tooltip_text = "Starting grip. A or D with LMB or F selects a side in Playtest. R restores this grip."
 	for i in 2:
 		modes.append(button_at(top, Rect2(406 + i * 143, 10, 138, 38), ["Playback", "Playtest"][i], Callable(self, "mode").bind(i == 1)))
 	config_button = button_at(top, Rect2(692, 10, 155, 38), "Configuration   F3", Callable(self, "configure"))
@@ -282,7 +282,7 @@ func _library() -> void:
 		text_at(side, Rect2(18, 492, 180, 25), "ANIMATION STUDIES", 13, GOLD)
 	else:
 		text_at(side, Rect2(18, 324, 185, 24), "PLAYBACK PREVIEWS", 13, GOLD)
-		text_at(side, Rect2(18, 582, 186, 42), "L / R = either mouse button\nKick follows a successful parry.", 12, MUTED)
+		text_at(side, Rect2(18, 582, 186, 42), "After a successful parry,\ntap E alone to kick.", 12, MUTED)
 	notice = text_at(side, Rect2(16, 606 if comparisons else 619, 190, 39), "Local settings", 13, MUTED)
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -374,7 +374,7 @@ func _inspector() -> void:
 	rival_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	opponent = options(pages[2], Rect2(0, 0, 246, 34), ["Stationary", "Retreating", "Parry drill", "Active sparring"], Callable(self, "target_changed"))
 	parameter(pages[2], 48, "range", "Starting distance", 0.9, 3.5, 0.05, " m")
-	var sides := ["From right   ·   A + E", "From left   ·   D + E"]
+	var sides := ["From right   ·   A + RMB", "From left   ·   D + RMB"]
 	if comparisons:
 		sides.append("From right   ·   Previous")
 	solo_idle = check(pages[2], Rect2(0, 105, 246, 34), "Solo stance view", true)

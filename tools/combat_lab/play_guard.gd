@@ -66,7 +66,7 @@ func _sample_action(model, pose: float) -> Vector3:
 	return kick.coil(model, step) if kick.frame >= 0 else step
 
 
-# A + E, incoming on our weapon side. Plant the left foot before
+# A + RMB, incoming on our weapon side. Plant the left foot before
 # driving the left hip and shoulder through the extended butt of the axe.
 func _weapon_side(model, step: Vector3) -> Vector3:
 	var human = model.human

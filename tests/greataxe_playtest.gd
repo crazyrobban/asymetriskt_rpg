@@ -53,7 +53,7 @@ func check_diagonals() -> void:
 		lab.tuning.values.heavy_style = style
 		lab.tuning.values.hitstop = 0.0
 		await stage(2.0)
-		click(MOUSE_BUTTON_RIGHT)
+		key(KEY_F)
 		var human = lab.model.human
 		var rig: Skeleton3D = human.skeleton
 		var hips: Node3D = human.get_node("Hips")
@@ -126,13 +126,13 @@ func check_heavy_extension() -> void:
 				lab._clock = 0
 				lab.model._breath_phase = 0.0
 				await stage(distance)
-				click(MOUSE_BUTTON_RIGHT)
+				key(KEY_F)
 				var human = lab.model.human
 				var rig: Skeleton3D = human.skeleton
 				var last := 0.0
 				for tick in range(1, 115):
 					if chain and tick == 61:
-						click(MOUSE_BUTTON_RIGHT)
+						key(KEY_F)
 					advance(1)
 					if tick < 65:
 						continue
@@ -169,9 +169,9 @@ func check_stepped_underhand(style: int) -> void:
 	lab.tuning.values.rise_style = style
 	lab.tuning.values.hitstop = 0.0
 	await stage(2.0)
-	click(MOUSE_BUTTON_RIGHT)
+	key(KEY_F)
 	advance(60)
-	click(MOUSE_BUTTON_RIGHT)
+	key(KEY_F)
 	advance(20)
 	check(lab.action == A.RISE and lab.frame == 0, "Lost heavy to underhand handoff")
 	var human = lab.model.human
@@ -241,12 +241,12 @@ func check_stepped_underhand(style: int) -> void:
 		previous = edge
 	check(lab.action == A.IDLE and is_equal_approx(lab.actor.position.z, 1.12 if grounded else 1.6), "Lost forward travel in recovery")
 	await stage(1.5)
-	click(MOUSE_BUTTON_RIGHT)
+	key(KEY_F)
 	advance(60)
-	click(MOUSE_BUTTON_RIGHT)
+	key(KEY_F)
 	advance(69)
 	check(lab.action == A.RISE and lab.hit and lab.actor.position.z >= (1.09 if grounded else 1.39), "Overstepped close target")
-	click(MOUSE_BUTTON_RIGHT)
+	key(KEY_F)
 	advance(1)
 	var hand := rig.find_bone("LeftHand")
 	var wrist := rig.get_bone_pose_rotation(hand)
@@ -254,9 +254,9 @@ func check_stepped_underhand(style: int) -> void:
 	check(lab.action == A.JUMP and wrist.angle_to(rig.get_bone_pose_rotation(hand)) < deg_to_rad(10), "Late jump handoff")
 	if weighted:
 		await stage(1.2)
-		click(MOUSE_BUTTON_RIGHT)
+		key(KEY_F)
 		advance(60)
-		click(MOUSE_BUTTON_RIGHT)
+		key(KEY_F)
 		advance(42)
 		var rear_toes := bone_position(rig, "RightToes")
 		for tick in 50:
@@ -346,16 +346,16 @@ func check_reactions() -> void:
 		var distance := 2.0 if landed else 2.5
 		var duration := 15 if landed else 21
 		var move := "Diagonal heavy" if landed else "Rising underhand"
-		var key := "RMB"
+		var expected_key := "F"
 		if landed and lab.tuning.values.refined:
 			move = "Light / Heavy"
-			key = "LMB / RMB"
+			expected_key = "LMB / F"
 		for input in [-1, 0, duration - 1]:
 			await stage(distance)
 			click(MOUSE_BUTTON_LEFT)
 			advance(8)
-			click(MOUSE_BUTTON_RIGHT)
-			check(not lab.queued and lab.hud.key_hint.text == ("DIR + E / Space" if lab.refined else "AIM"), "Light queued while turning")
+			key(KEY_F)
+			check(not lab.queued and lab.hud.key_hint.text == ("DIR + RMB / Space" if lab.refined else "AIM"), "Light queued while turning")
 			advance(12)
 			check(not lab.queued and lab.hud.key_hint.text == "COMMITTED", "Light queued before resolution")
 			for i in 55:
@@ -369,12 +369,12 @@ func check_reactions() -> void:
 			check(lab._close_frame - lab.frame == duration, "Incorrect reaction length")
 			advance(lab._hold)
 			for i in (duration if input < 0 else input):
-				check(lab._window() and lab.hud.key_hint.text == key, "Reaction bar out of sync")
+				check(lab._window() and lab.hud.key_hint.text == expected_key, "Reaction bar out of sync")
 				var before: float = lab.attack.progress
 				advance(1)
 				check(lab.attack.progress > before, "Light froze during reaction")
 			var tip: Vector3 = lab.model.human.weapon.global_transform * Lab.TIP
-			click(MOUSE_BUTTON_RIGHT)
+			key(KEY_F)
 			if input < 0:
 				check(not lab.queued and lab.hud.key_hint.text == "RECOVERING", "Expired light input accepted")
 				advance(48)
@@ -419,7 +419,7 @@ func check_guide() -> void:
 	advance(1)
 	check(not hud.cue.visible, "Guide did not hide")
 	key(KEY_C)
-	for row in [[1.1, "S + L/R"], [2.4, "RMB"], [2.55, "Q"], [3.0, "Q"], [3.4, "W"]]:
+	for row in [[1.1, "S + LMB"], [2.4, "F"], [2.55, "Q"], [3.0, "Q"], [3.4, "W"]]:
 		await stage(row[0])
 		advance(1)
 		check(hud.cue.visible and hud.key_hint.text == row[1], "Wrong range suggestion")
@@ -428,10 +428,10 @@ func check_guide() -> void:
 	advance(4)
 	check(hud.key_hint.text == ("CANCEL" if lab.refined else "WAIT") and not lab._window(), "Premature light cue")
 	advance(1)
-	check(hud.key_hint.text == "RMB NOW" and hud.cue_bar.value == 1.0, "Opening cue")
+	check(hud.key_hint.text == "F NOW" and hud.cue_bar.value == 1.0, "Opening cue")
 	advance(10)
 	check(hud.cue_bar.value < 0.8 and hud.cue_bar.value > 0.5, "Countdown did not drain")
-	click(MOUSE_BUTTON_RIGHT)
+	key(KEY_F)
 	advance(1)
 	check(hud.key_hint.text == "QUEUED", "Light follow-up confirmation")
 	for i in 145:
@@ -440,9 +440,9 @@ func check_guide() -> void:
 			var early: bool = lab.attack.phase_progress() < (0.20 if lab.action == A.HEAVY else 0.18)
 			if not lab.queued and lab.frame > 0 and lab.frame < lab._close_frame:
 				check(lab._window() == (not early), "Guide changed the input timing")
-				check((hud.key_hint.text == "RMB NOW") == lab._window(), "Guide out of sync")
+				check((hud.key_hint.text == "F NOW") == lab._window(), "Guide out of sync")
 			if lab._window() and lab.action == A.HEAVY and not lab.queued:
-				click(MOUSE_BUTTON_RIGHT)
+				key(KEY_F)
 	check(lab.action == A.RISE and not lab.queued, "Unexpected automatic follow-up")
 	await stage(2.0)
 
@@ -490,7 +490,7 @@ func check_stepping_bash() -> void:
 			check(lab.target.position.z < -0.25, "No pushback")
 			await physics_frame
 			await physics_frame
-			click(MOUSE_BUTTON_RIGHT)
+			key(KEY_F)
 			advance(85)
 			check(lab.hit, "Bash put the target beyond heavy reach")
 		else:
@@ -531,11 +531,11 @@ func check_grounded_overhead() -> void:
 	lab.tuning.values.hitstop = 0.0
 	for distance in [2.0, 2.5]:
 		await stage(distance)
-		click(MOUSE_BUTTON_RIGHT)
+		key(KEY_F)
 		advance(60)
-		click(MOUSE_BUTTON_RIGHT)
+		key(KEY_F)
 		advance(69 if distance == 2.0 else 62)
-		click(MOUSE_BUTTON_RIGHT)
+		key(KEY_F)
 		advance(1 if distance == 2.0 else 8)
 		check(lab.action == A.FINISH and lab.frame == 0, "Underhand hit to grounded overhead")
 		var human = lab.model.human
@@ -595,7 +595,7 @@ func check_weapon_side_parry() -> void:
 	var plant := Vector3.ZERO
 	var intercept := Vector3.ZERO
 	Input.action_press("move_left")
-	key(KEY_E)
+	click(MOUSE_BUTTON_RIGHT)
 	Input.action_release("move_left")
 	for tick in range(1, 61):
 		advance(1)
@@ -632,26 +632,25 @@ func check_moveset() -> void:
 	lab.tuning.values.hitstop = 0.0
 	# Even an older preset with the leap selected cannot bind it in playtest.
 	lab.tuning.values.finisher = Lab.Tuning.Finisher.JUMP
-	for button in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-		await stage(2.0)
-		key(KEY_Q)
-		check(lab.action == A.DRAW, "Q alone must start underhand")
-		advance(61)
-		check(lab.action == A.RISE and lab.hit and lab.swing.two_step, "Direct underhand must use the long step")
-		Input.action_press("move_forward")
-		click(button)
-		Input.action_release("move_forward")
-		advance(5)
-		check(lab.action == A.FINISH and lab.swing.grounded != null, "Grounded chain from either W click")
-		await stage(2.0)
-		Input.action_press("move_forward")
-		click(button)
-		Input.action_release("move_forward")
-		advance(40)
-		check(lab.action == A.OVERHEAD and lab.swing.grounded != null and lab.hit, "Grounded overhead from guard")
-		check(is_equal_approx(lab.actor.position.z, 1.64) and is_zero_approx(lab.actor.position.y), "Missing grounded step")
 	await stage(2.0)
-	click(MOUSE_BUTTON_RIGHT)
+	key(KEY_Q)
+	check(lab.action == A.DRAW, "Q alone must start underhand")
+	advance(61)
+	check(lab.action == A.RISE and lab.hit and lab.swing.two_step, "Direct underhand must use the long step")
+	Input.action_press("move_forward")
+	click(MOUSE_BUTTON_LEFT)
+	Input.action_release("move_forward")
+	advance(5)
+	check(lab.action == A.FINISH and lab.swing.grounded != null, "Grounded chain from W + left-click")
+	await stage(2.0)
+	Input.action_press("move_forward")
+	click(MOUSE_BUTTON_LEFT)
+	Input.action_release("move_forward")
+	advance(40)
+	check(lab.action == A.OVERHEAD and lab.swing.grounded != null and lab.hit, "Grounded overhead from guard")
+	check(is_equal_approx(lab.actor.position.z, 1.64) and is_zero_approx(lab.actor.position.y), "Missing grounded step")
+	await stage(2.0)
+	key(KEY_F)
 	advance(62)
 	key(KEY_Q)
 	advance(18)
@@ -667,13 +666,15 @@ func check_moveset() -> void:
 		lab._spar = 61
 		var axis: String = ["move_right", "move_left", "move_forward", "move_back"][i]
 		Input.action_press(axis)
-		key(KEY_E)
+		click(MOUSE_BUTTON_RIGHT)
 		Input.action_release(axis)
 		key(KEY_E)
 		check(not lab.queued, "Kick queued before successful parry")
 		advance(17)
-		check(lab.can_kick() and lab.hud.key_hint.text == ("E / L / R" if lab.refined else "E"), "Missing kick reaction window")
+		check(lab.can_kick() and lab.hud.key_hint.text == ("E / LMB / F" if lab.refined else "E"), "Missing kick reaction window")
+		check(lab._axis().is_zero_approx(), "Release the parry direction before testing E")
 		key(KEY_E)
+		check(lab.queued, "E alone did not queue the kick")
 		advance(30)
 		check(lab.action == A.KICK and lab.hit, "Parry kick missed in rotated stance")
 		if i == 1:
@@ -739,7 +740,7 @@ func check_recovery() -> void:
 				click(MOUSE_BUTTON_LEFT)
 				check(lab.buffered == A.LIGHT and lab.hud.key_hint.text == "NEXT", "Missing buffered move")
 			if left == 4:
-				click(MOUSE_BUTTON_RIGHT)
+				key(KEY_F)
 			advance(1)
 		Input.action_release("move_right")
 		check(lab.actor.position.x > start + 0.1, "No early strafe for %d" % move)
@@ -755,7 +756,7 @@ func check_recovery() -> void:
 	# direction now selects a different recovery with its own duration.
 	Input.action_press("move_right")
 	advance(104)
-	click(MOUSE_BUTTON_RIGHT)
+	key(KEY_F)
 	check(lab.buffered == A.IDLE and is_zero_approx(lab.actor.position.x), "Zero settings did not restore lock")
 	Input.action_release("move_right")
 	advance(1)
@@ -764,7 +765,7 @@ func check_recovery() -> void:
 	lab.request(A.OVERHEAD)
 	advance(101)
 	Input.action_press("move_left")
-	key(KEY_E)
+	click(MOUSE_BUTTON_RIGHT)
 	Input.action_release("move_left")
 	advance(5)
 	check(lab.action == A.PARRY and lab.guard.direction == Vector2.LEFT, "Lost buffered defense direction")
@@ -778,16 +779,22 @@ func check_recovery() -> void:
 	check(lab.action == A.IDLE and lab.buffered == A.IDLE, "Reset kept buffered attack")
 
 
-func side_click(side: String, button: MouseButton) -> void:
+func strike(light: bool) -> void:
+	if light:
+		click(MOUSE_BUTTON_LEFT)
+	else:
+		key(KEY_F)
+
+
+func side_attack(side: String, light: bool) -> void:
 	Input.action_press(side)
-	click(button)
+	strike(light)
 	Input.action_release(side)
 
 
 func check_directional_openers() -> void:
 	var rig: Skeleton3D = lab.model.human.skeleton
-	for button in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-		var light: bool = button == MOUSE_BUTTON_LEFT
+	for light in [true, false]:
 		for start in [Lab.Tuning.Grip.RIGHT, Lab.Tuning.Grip.LEFT]:
 			lab.tuning.values.grip = start
 			await stage(2.0)
@@ -795,7 +802,7 @@ func check_directional_openers() -> void:
 			var key_from := "move_right" if left else "move_left"
 			var key_to := "move_left" if left else "move_right"
 			var dest := Lab.Tuning.Grip.LEFT if left else Lab.Tuning.Grip.RIGHT
-			side_click(key_from, button)
+			side_attack(key_from, light)
 			check(lab.swing.transfer == null and lab._delay == 0, "Same-side opener changed grip")
 			lab.reset()
 			Input.action_press(key_to)
@@ -803,14 +810,14 @@ func check_directional_openers() -> void:
 			check(lab.grip == start and lab.action == A.IDLE, "Strafing alone switched hands")
 			var head := bone_position(rig, "Head")
 			var rear := bone_position(rig, "RightFoot")
-			click(button)
+			strike(light)
 			Input.action_release(key_to)
 			check(head.distance_to(bone_position(rig, "Head")) < 0.04, "Head snapped on grip change")
 			check(rear.distance_to(bone_position(rig, "LeftFoot")) < 0.04, "Passing foot snapped")
 			Input.action_press(key_from)
 			advance(5)
 			Input.action_release(key_from)
-			check(lab.strike_side() == dest and lab.grip == start, "Click direction was overwritten")
+			check(lab.strike_side() == dest and lab.grip == start, "Attack direction was overwritten")
 			check(lab._delay == (8 if light else 18), "Incorrect transfer timing")
 			if lab.refined:
 				check(lab.hud.key_hint.text == "DIR + SPACE" and lab.hud.state_label.text == "Dodge only", "Switch dodge cue")
@@ -822,22 +829,25 @@ func check_directional_openers() -> void:
 			check(lab.hud.state_label.text == "Committed" and lab.hud.grip_label.text == Lab.SIDES[dest], "Commit cue")
 			advance(110)
 			check(lab.action == A.IDLE and lab.grip == dest, "New grip lost during recovery")
-			click(button)
-			check(lab.strike_side() == dest and not lab.swing.transfer, "Neutral click reset stance")
+			strike(light)
+			check(lab.strike_side() == dest and not lab.swing.transfer, "Neutral attack reset stance")
 			key(KEY_R)
 			check(lab.grip == start and lab.tuning.values.grip == start, "Reset lost starting grip")
 			for vertical in ["move_forward", "move_back"]:
 				Input.action_press(vertical)
-				side_click(key_to, button)
+				side_attack(key_to, light)
 				Input.action_release(vertical)
-				check(not lab.swing.transfer and lab.action == (A.OVERHEAD if vertical == "move_forward" else A.BASH),
-						"W/S lost priority")
+				if light:
+					check(not lab.swing.transfer and lab.action == (A.OVERHEAD if vertical == "move_forward" else A.BASH),
+							"W/S lost priority for left-click")
+				else:
+					check(lab.action == A.HEAVY and lab.strike_side() == dest, "F lost its chosen side")
 				lab.reset()
 	lab.tuning.reset()
 	await stage(2.0)
 	lab.request(A.OVERHEAD)
 	advance(101)
-	side_click("move_left", MOUSE_BUTTON_RIGHT)
+	side_attack("move_left", false)
 	check(lab.buffered_label() == "Left heavy" and lab.hud.move_title.text == "NEXT", "Lost buffered side")
 	Input.action_press("move_right")
 	advance(6)
@@ -847,7 +857,7 @@ func check_directional_openers() -> void:
 	key(KEY_R)
 	check(lab.grip_space.basis == Basis.IDENTITY and lab.swing.transfer == null, "Reset during transfer")
 	await stage(0.94)
-	side_click("move_left", MOUSE_BUTTON_RIGHT)
+	side_attack("move_left", false)
 	advance(36)
 	check(lab.actor.position.distance_to(lab.target.position) >= 0.859, "Transfer stepped inside target")
 
@@ -855,24 +865,24 @@ func check_directional_openers() -> void:
 func check_directional_combos() -> void:
 	for distance in [2.0, 3.5]:
 		await stage(distance)
-		side_click("move_left", MOUSE_BUTTON_LEFT)
+		side_attack("move_left", true)
 		for tick in 60:
 			if lab._window():
 				break
 			advance(1)
 		check(lab._window() and lab.hit == (distance == 2.0), "Transferred light contact")
-		side_click("move_right", MOUSE_BUTTON_RIGHT)
+		side_attack("move_right", false)
 		advance(lab._hold + 1)
 		check(lab.action == (A.HEAVY if distance == 2.0 else A.DRAW), "Wrong follow-up after switched light")
 		check(not lab.swing.transfer and lab.grip == Lab.Tuning.Grip.LEFT, "Light chain switched hands")
 	await stage(2.0)
-	side_click("move_left", MOUSE_BUTTON_RIGHT)
+	side_attack("move_left", false)
 	var sequence := []
 	for tick in 350:
 		if lab.action not in sequence:
 			sequence.append(lab.action)
 		if lab._window() and not lab.queued:
-			side_click("move_right", MOUSE_BUTTON_RIGHT)
+			side_attack("move_right", false)
 		advance(1)
 	check(sequence == [A.HEAVY, A.RISE, A.FINISH, A.IDLE] and lab.grip == Lab.Tuning.Grip.LEFT,
 			"Direction interrupted the transferred heavy combo")
@@ -927,8 +937,8 @@ func run() -> void:
 			expected = A.BASH
 		check(lab.action == expected, "LMB with " + axis)
 		lab.reset()
-		click(MOUSE_BUTTON_RIGHT)
-		check(lab.action == (A.HEAVY if expected == A.LIGHT else expected), "RMB with " + axis)
+		key(KEY_F)
+		check(lab.action == A.HEAVY, "F with " + axis)
 		lab.reset()
 		key(KEY_SPACE)
 		check(lab.action == A.DODGE, "Dodge with " + axis)
@@ -936,12 +946,16 @@ func run() -> void:
 		check(lab.action == A.IDLE and lab.actor.position.distance_to(lab.target.position) >= 0.859, "Dodge recovery")
 		lab.reset()
 		key(KEY_E)
+		check(lab.action == A.IDLE, "E must not start a parry or kick from idle")
+		click(MOUSE_BUTTON_RIGHT)
 		check(lab.action == A.PARRY, "Parry with " + axis)
 		Input.action_release(axis)
 		advance(61)
 		check(lab.action == A.IDLE, "Parry recovery")
 	key(KEY_SPACE)
 	check(lab.action == A.IDLE, "Space alone")
+	click(MOUSE_BUTTON_RIGHT)
+	check(lab.action == A.IDLE, "Right-click alone must not attack or select a parry direction")
 	for row in [
 		[A.LIGHT, 2.0, [A.HEAVY, A.RISE, A.FINISH]],
 		[A.LIGHT, 2.5, [A.DRAW, A.RISE, A.FINISH]],
@@ -959,8 +973,8 @@ func run() -> void:
 		var previous: int = lab.action
 		for i in 330:
 			if lab._window() and not lab.queued:
-				click(MOUSE_BUTTON_RIGHT)
-				click(MOUSE_BUTTON_RIGHT)
+				key(KEY_F)
+				key(KEY_F)
 			advance(1)
 			if lab.action == A.IDLE:
 				break
@@ -970,8 +984,8 @@ func run() -> void:
 		check(lab.action == A.IDLE and sequence == row[2], "Wrong chain %s for %s" % [sequence, row])
 	for distance in [2.0, 2.6]:
 		await stage(distance)
-		click(MOUSE_BUTTON_RIGHT)
-		click(MOUSE_BUTTON_RIGHT)
+		key(KEY_F)
+		key(KEY_F)
 		check(not lab.queued, "Input before window was buffered")
 		advance(85)
 		check(lab.action == A.RETURN and lab.hit == (distance == 2.0), "Unqueued heavy recovery")
