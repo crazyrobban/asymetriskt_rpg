@@ -71,6 +71,9 @@ func run() -> void:
 	await tap(KEY_B)
 	check_page(Nav.Page.SPELL_BOOK)
 	check(not portrait.model, "Spell Book allocated a model")
+	check(not screen.spell_book.get_node("Ready").visible, "Non-caster received a spell")
+	await tap(KEY_1)
+	check_page(Nav.Page.SPELL_BOOK)
 	player.mana = 63
 	await frames(2)
 	check(screen.spell_book._mana == 63, "Mana not updated")
@@ -180,4 +183,32 @@ func check_mage() -> void:
 		page.demo.advance(panel.preview.model, 0.05)
 	await tap(KEY_P)
 	check(panel.preview.model.rig.visible and panel.preview.model.human.equipment == 0, "Stuck blink")
-	await tap(KEY_P)
+	await tap(KEY_B)
+	check_page(Nav.Page.SPELL_BOOK)
+	var player: CharacterBody3D = panel.player
+	var ready: Button = panel.screen.spell_book.get_node("Ready")
+	check(ready.is_visible_in_tree() and not ready.disabled, "Mage could not ready Dimension Door")
+	player.mana = 0
+	await frames(2)
+	await tap(KEY_1)
+	check(ready.disabled and not player.spell_ready and paused, "Empty mana should keep the book open")
+	player.mana = 80
+	await frames(2)
+	ready.pressed.emit()
+	await frames(5)
+	check(not paused and player.spell_ready and not player.focusing and player.mana == 80,
+			"Ready should only preview a doorway")
+	check(not player.hud.hotbar.visible and player.hud._spell_hint == "Aim the first door",
+			"Stale skill slots during spell preview")
+	await tap(KEY_B)
+	check(not player.spell_ready and paused, "Opening a page did not cancel Dimension Door")
+	await tap(KEY_1)
+	check(not paused and player.spell_ready, "Spell Book shortcut did not return to casting")
+	await tap(KEY_1)
+	check(not player.spell_ready and player.hud.hotbar.visible, "Cancelling did not restore Q and E")
+	await tap(KEY_B)
+	ready.pressed.emit()
+	root.focus_exited.emit()
+	await frames(5)
+	check(not player.spell_ready and not player.focusing, "Spell armed after losing focus")
+	root.focus_entered.emit()

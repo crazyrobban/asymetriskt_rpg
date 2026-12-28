@@ -28,8 +28,8 @@ func _ready() -> void:
 	screen.navigation.closed.connect(close)
 	screen.navigation.selected.connect(open)
 	screen.sheet.inspect.connect(_inspect_equipment)
-	if player.hud.compact:
-		$Prompt.position.y += 72
+	screen.spell_book.prepare_requested.connect(_prepare_spell)
+	$Prompt.position.y = 687 - player.hud.loadout_height
 	board.setup(gear, player.model.base_class == "Rogue", player.skill_slots)
 	board.toggle.connect(_toggle)
 	board.drop.connect(func(item): _finish(gear.drop(item, player.position, player.model.rotation.y)))
@@ -117,7 +117,10 @@ func _input(event: InputEvent) -> void:
 	elif screen.visible and screen.page == Nav.Page.SKILLS and key in Skills.KEYS:
 		get_viewport().set_input_as_handled()
 		screen.skills.assign_selected(Skills.KEYS.find(key))
-	elif key == KEY_F and not screen.visible:
+	elif screen.visible and screen.page == Nav.Page.SPELL_BOOK and event.is_action_pressed("dimension_door"):
+		get_viewport().set_input_as_handled()
+		screen.spell_book.request_spell()
+	elif key == KEY_F and not screen.visible and not player.spell_ready:
 		get_viewport().set_input_as_handled()
 		var item := gear.nearest(player.position)
 		if not item.is_empty():
@@ -132,7 +135,7 @@ func _input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if online and screen.visible and player.health <= 0:
 		close()
-	if screen.visible or menu.visible or player.health <= 0 or not player.hud.visible:
+	if screen.visible or menu.visible or player.health <= 0 or not player.hud.visible or player.spell_ready:
 		$Prompt.hide()
 		return
 	var item := gear.nearest(player.position)
@@ -168,6 +171,14 @@ func _process(_delta: float) -> void:
 		$Prompt.text = text
 		$Prompt.reset_size()
 	$Prompt.visible = not text.is_empty()
+
+
+func _prepare_spell() -> void:
+	if not screen.visible or screen.page != Nav.Page.SPELL_BOOK:
+		return
+	# Release the menu click before arming. Only the next click can channel.
+	await close()
+	player.ready_spell_from_book()
 
 
 func _inspect_equipment(item: String) -> void:

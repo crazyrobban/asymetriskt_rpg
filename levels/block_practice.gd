@@ -76,6 +76,10 @@ func _process(_delta: float) -> void:
 
 
 func _controls(enemy: Enemy) -> String:
+	if player.focusing:
+		return "Release left mouse to close the doors"
+	if player.spell_ready:
+		return "Right mouse to cancel aiming and return to combat"
 	var weapon: int = player.model.human.drawn_id
 	if not weapon:
 		var action := "H  Draw weapon" if player.model.human.weapon_id else "I  Equip a weapon"

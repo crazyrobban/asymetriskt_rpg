@@ -15,7 +15,7 @@ const AQUA := Color("8ed9de")
 const RED := Color("ff9987")
 const TINT := [Color("dc5051"), Color("49be87"), Color("4c9fe9"), Color("edb952")]
 const ROLE := {"Warrior": Color("e78b70"), "Rogue": Color("70d3ac"), "Mage": Color("bbabff")}
-enum Mark { HELM, BAG, SWORDS, BOOK, WARRIOR, ROGUE, MAGE, STAR, STEP, GUARD, BLADE, EYE, JUMP, TARGET, FIRE, CROWN, SWEEP, TRAUMA }
+enum Mark { HELM, BAG, SWORDS, BOOK, WARRIOR, ROGUE, MAGE, STAR, STEP, GUARD, BLADE, EYE, JUMP, TARGET, FIRE, CROWN, SWEEP, TRAUMA, DOOR }
 
 
 static func role_icon(role: String) -> int:

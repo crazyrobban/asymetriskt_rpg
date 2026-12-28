@@ -114,7 +114,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-31 | Display driver selection (DirectX 12, Vulkan, OpenGL) | Unclaimed | Open | 30 | Settings offers only drivers supported on the current system. Verify that the game uses the selected driver after restart and falls back safely if it becomes unavailable. |
 | RPG-32 | Multiplayer Messages | Unclaimed | Open | 08 | Players can send text messages to their party. Each connected player sees the sender’s name and message exactly once. |
 | RPG-33 | HUD Interface | Robert | ![Done] | 24 | Show the active character’s name, class, health, stamina, mana and an XP bar. Show key hints for walking (V), running (hold Shift), drawing or sheathing a weapon (H) and inventory (I). Show Skills (K), Spell Book (B) and Character (P) shortcuts. Verify that switching characters updates the HUD and each co-op player sees their own details. |
-| RPG-110 | Character, Skills and Spell Book screens, HUD and lobby | Robert | In progress | 08, 24, 33, 34, 37 | Open Character (P), Skills (K) and Spell Book (B) from play. Inspect gear and preview moves. Assign, swap and clear placeholder Sweep and Trauma Attack on Q/E per character. Check F pickup, H draw, the empty spell book, live HUD, safe return to play and four-player lobby controls. |
+| RPG-110 | Character, Skills and Spell Book screens, HUD and lobby | Robert | In progress | 08, 24, 33, 34, 37 | Open Character (P), Skills (K) and Spell Book (B) from play. Inspect gear and preview moves. Assign, swap and clear placeholder Sweep and Trauma Attack on Q/E per character. Check F pickup, H draw, the Mage spell and empty book states, live HUD, safe return to play and four-player lobby controls. |
+| RPG-111 | Dimension Door prototype | Robert | ![Done] | 24, 33 | Only a Mage can ready the spell and hold the mouse to channel. Place a fixed entrance and steer a hovering exit with mouse aim and wheel distance. Verify solid obstruction, close-door suppression, two-way player travel without loops, movement lock, mana exhaustion and release in solo and co-op. |
 | RPG-37 | Escape menu | Robert | ![Done] | 03 | Press Esc during gameplay to fade the background darker, show Resume and Quit, and release the mouse cursor. Menu clicks must not trigger gameplay actions. Resume or Esc fades the scene back in and recaptures the mouse. Quit returns to the main menu with the cursor free. |
 | RPG-42 | Restore main menu layout at startup | Robert | ![Done] | 03 | Only the menu actions appear at startup. Controls opens separately and the character picker covers the full screen. |
 | RPG-43 | Cloth simulation for cloaks | Robert | ![Done] | 14 | An equipped cloak swings as the player runs and turns, then settles when they stop. Check that it stays attached at the shoulders and clears the legs across character sizes. |
@@ -167,6 +168,10 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-100 | Female character shapes, walk and hairstyles | Robert | ![Done] | 15, 87 | Refine the female body, face and walk across all three classes. Try new hairstyles in motion and with a hat and cloak. Verify fitted outfits, saved characters and co-op appearances. |
 
 ## Blockers and playtest notes
+
+**RPG-111** — [Dimension Door controls and screenshots](README.md#dimension-door). The Mage stays in place during the cast, so use a second character to try travel. Two local instances passed a round trip and an airborne crossing. The prototype only transports players.
+
+**North Road renderer (RPG-110)** — Reproduced the four OpenGL texture warnings from RPG-111 without portals. A single sky per trip cleared the warnings on seed 681 with Dimension Door and kept texture memory steady over two loads of seed 713253.
 
 **RPG-62** — Reused the existing dagger model and icon. The same grip fits either hand. A second instance supplies the off-hand dagger.
 

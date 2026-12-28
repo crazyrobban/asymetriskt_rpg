@@ -91,7 +91,7 @@ func run() -> void:
 func spawn_guest(nickname: String) -> int:
 	var pid := OS.create_process(OS.get_executable_path(), [
 		"--headless", "--path", ProjectSettings.globalize_path("res://"),
-		"--script", "tests/party.gd", "--", str(count), nickname,
+		"--script", get_script().resource_path, "--", str(count), nickname,
 		session.invite(session.addresses.find("127.0.0.1"))])
 	if pid < 0:
 		fail("Could not start guest")

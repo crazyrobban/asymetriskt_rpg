@@ -20,6 +20,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | **K** | Preview moves and assign active skills to **Q** and **E** |
 | **B** | Open the spell book |
 | **F** | Interact or pick up the nearest personal item within two metres |
+| 1 | Ready [Dimension Door](#dimension-door) or cancel it (Mage only) |
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character when unlocked |
@@ -46,7 +47,7 @@ Press **P**, **I**, **K** or **B** during play. Use the tabs to switch pages. Pr
 
 - **[Character](docs/screenshots/character-sheet.png)** shows your level, resources, next XP goal, damage, armor and block reduction. Select an equipment slot to inspect that item in the inventory.
 - **[Skills](docs/screenshots/skills.png)** lets you drag **Sweep** or **Trauma Attack** to **Q** or **E**. You can also select a skill and press its new key or click a slot. Moving a bound skill swaps the slots. Right-click a slot or focus it and press **Delete** to clear it. An empty slot does nothing.
-- **[Spell Book](docs/screenshots/spell-book.png)** shows mana and “No spells found yet”. The spells in [the design notes](SPELL_BOOK.md) are still ideas.
+- **[Spell Book](docs/screenshots/spell-book.png)** shows your current mana. Mages can read about [Dimension Door](#dimension-door) and ready it directly from the book. Other classes see “No spells found yet”.
 
 Both active skills are marked **Placeholder** so you can test the slots before learning skills. Basic moves are for practice previews only. Drag to rotate and scroll to zoom. You can pause the demonstration or watch at half speed. A sample weapon appears if the move needs one. Previews leave your gear and resources unchanged.
 
@@ -54,11 +55,25 @@ Each character keeps its own `skill_slots.json` beside its progression save. Ope
 
 ### Player HUD
 
-The [lower-left panel](docs/screenshots/player-hud.png) shows your name, class, level, health, stamina, mana and XP. The notch on the stamina meter marks the cost of one dodge. Mana stays at 100/100 until spell costs are implemented.
+The [lower-left panel](docs/screenshots/player-hud.png) shows your name, class, level, health, stamina, mana and XP. The notch on the stamina meter marks the cost of one dodge. Each player sees their own resources. Channeling Dimension Door drains the Mage’s mana.
 
 Choose **Settings → Compact HUD** to keep the meters, skills and equipment while hiding the shortcut rows. The full HUD is on by default.
 
 The middle slots show your current skills, cooldowns and what you need to use each one. The right panel shows equipment, shield condition and shortcuts. Active movement and block controls light up. [Combat Practice](docs/screenshots/practice-hud.png) adds enemy health, helmet status, range and attack hints. On North Road, use the compass, area name and danger rating to get your bearings.
+
+### Dimension Door
+
+Choose a **Mage** and press **1** or select **Ready spell** in the [spell book](docs/screenshots/mage-book.png) to preview a pointed doorway. No staff or perk is required. You can try placement solo. To walk through a pair, start a co-op session with a second player of any class.
+
+1. Stand on clear ground, aim at the first location and **hold left-click**. The first opening stays fixed. The Mage cannot move, dodge, sneak, jump or fight while channeling.
+2. Keep holding the button and move the mouse away from the first opening. Turn to place the second door to either side or look up to suspend it in the air. Scroll up to move it farther away and down to bring it closer. The wheel sets a range of **2–20 metres** from the Mage.
+3. When the HUD says **Linked**, have a teammate walk into either door. They appear at the other opening and must step clear before returning. An airborne exit drops them under gravity.
+4. Aim back at the first door. The second opening disappears and travel stops until the openings are separated again. Solid obstacles stop the arch, including when you turn quickly.
+5. Release left-click to close the pair. Press **1** or right-click to cancel. Losing focus, opening a menu, dying or running out of mana also ends the spell.
+
+Channeling costs **4 mana per second**. A full bar lasts 25 seconds. Mana recovers at **5 per second** after a two-second break. The prototype transports players only.
+
+[Placement preview](docs/screenshots/door-preview.jpg) · [Linked on North Road](docs/screenshots/door-pair.jpg) · [Airborne exit](docs/screenshots/door-hover.jpg)
 
 ### Leveling and XP
 
@@ -389,6 +404,8 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/hud.gd` | Resources, weapon and shield condition, skill readiness and movement hints |
 | `godot --headless --path . --fixed-fps 60 --script tests/journal.gd` | Character pages, equipment links, preview isolation, pause and mouse controls |
 | `godot --headless --path . --fixed-fps 60 --script tests/skill_slots.gd` | Q/E drag, click and keyboard assignment, swapping, clearing, saves, F interaction and H draw |
+| `godot --headless --path . --fixed-fps 60 --script tests/dimension_door.gd` | Mage restriction, aim, elevation, wheel, overlap, thin obstacles, movement lock, mana and cancellation. Omit `--headless` to test captured mouse events. |
+| `godot --headless --path . --script tests/door_party.gd -- 2` | A Mage channels while a Rogue travels both ways. Check independent cameras, re-entry protection and synchronized closure. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, V walk toggle, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd` | Foot sliding, toe roll, gait timing, arm swing, planted turns, slopes, stops and quick restarts across three builds |
 | `godot --headless --path . --script tests/footsteps.gd` | Real-time footstep cadence, SFX mute, silence at rest and in the air, and nearby versus distant co-op audio |

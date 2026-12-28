@@ -1,5 +1,6 @@
 extends Node
 
+const Door := preload("res://spells/dimension_door.gd")
 const Slots := preload("res://characters/slots.gd")
 const Session := preload("res://multiplayer/session.gd")
 const Companion := preload("res://multiplayer/companion.gd")
@@ -20,6 +21,7 @@ var level: Node3D
 var companions: Dictionary[int, Companion] = {}
 var _send_interval := 0.0
 var _copy_timer := Timer.new()
+var _last_pair: Array = []
 
 
 func _ready() -> void:
@@ -298,6 +300,7 @@ func _quit_to_menu() -> void:
 
 func _clear_level() -> void:
 	if level:
+		_last_pair.clear()
 		companions.clear()
 		level.queue_free()
 		level = null
@@ -318,6 +321,40 @@ func _update_target(id: int, position: Vector3, heading: float, speed: float,
 				dodge_move, dodge_phase, sheathed)
 
 
+# The caster sweeps locally at physics rate. Send only changes at the pose
+# cadence, ordered with the reliable close so a late update cannot reopen it.
+func _send_door(door: Door) -> void:
+	if not door or not door.channeling:
+		if not _last_pair.is_empty():
+			_last_pair.clear()
+			_door_changed.rpc(false, Vector3.ZERO, 0.0, Vector3.ZERO, 0.0)
+		return
+	var state := [door.entrance.global_position, door.entrance.global_rotation.y,
+			door.exit.global_position, door.exit.global_rotation.y]
+	if state != _last_pair:
+		_last_pair = state
+		_door_changed.rpc(true, state[0], state[1], state[2], state[3])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _door_changed(active: bool, a: Vector3, yaw_a: float, b: Vector3, yaw_b: float) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not level or not companions.has(id):
+		return
+	var caster := companions[id]
+	if not caster.door:
+		return
+	if not active:
+		caster.door.cancel()
+		return
+	if not a.is_finite() or not b.is_finite() or not is_finite(yaw_a) or not is_finite(yaw_b):
+		return
+	# Allow for the last movement packet still being interpolated.
+	if maxf(a.distance_to(caster.global_position), b.distance_to(caster.global_position)) > Door.MAX_RANGE + 2.0:
+		return
+	caster.door.replicate(a, yaw_a, b, yaw_b)
+
+
 func _physics_process(delta: float) -> void:
 	if not level:
 		return
@@ -325,7 +362,8 @@ func _physics_process(delta: float) -> void:
 	if _send_interval <= 0.0:
 		_send_interval = 0.05
 		var player: CharacterBody3D = level.player
-		var v := player.get_real_velocity()
+		_send_door(player.door)
+		var v := Vector3.ZERO if player.focusing else player.get_real_velocity()
 		session.send_pose(player.position, player.model.rotation.y, Vector2(v.x, v.z).length(),
 			player.jumping, player.sneaking, player.is_blocking, level.inventory.gear.worn,
 			player.dodge.move, player.dodge.phase, player.model.human.sheathed)

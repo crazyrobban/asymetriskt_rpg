@@ -6,6 +6,7 @@ const Gear := preload("res://inventory/gear.gd")
 const Tile := preload("res://inventory/item_tile.gd")
 const Melee := preload("res://player/melee.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
+const Door := preload("res://spells/dimension_door.gd")
 const Dodge := preload("res://player/dodge.gd")
 const NAMES := ["Health", "Stamina", "Mana", "XP"]
 
@@ -19,6 +20,11 @@ var level := 1
 var values := Vector4i.ZERO
 var limits := Vector4i.ZERO
 var weapon_action := ""
+var loadout_height: int:
+	get: return (74 if compact else 146) + (36 if player.door else 0)
+
+var _spell_hint := ""
+var _spell_range := 0.0
 var walking := false
 var running := false
 var trauma_ready := false
@@ -50,6 +56,12 @@ func show_reward(amount: int, leveled_up: bool) -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	var hint := _door_hint() if player.spell_ready else ""
+	var reach: float = player.door.distance if player.spell_ready else 0.0
+	if hint != _spell_hint or reach != _spell_range:
+		_spell_hint = hint
+		_spell_range = reach
+		queue_redraw()
 	var progress = player.progression
 	var current := Vector4i(player.health, floori(player.stamina.current), player.mana, progress.xp)
 	var maximum := Vector4i(player.MAX_HEALTH, player.stamina.MAXIMUM, player.MAX_MANA, progress.xp_goal)
@@ -74,7 +86,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	_equipped()
 	trauma_ready = _recovery >= 1.0 and player.trauma_move() >= 0
-	hotbar.visible = values.x > 0
+	hotbar.visible = values.x > 0 and not player.spell_ready
 	if hotbar.visible:
 		hotbar.sync(player, trauma_ready, delta)
 
@@ -114,7 +126,11 @@ func _draw() -> void:
 		_reward_banner()
 	if values.x <= 0:
 		return
-	draw_set_transform(Vector2(size.x - 436, size.y - (94 if compact else 166)))
+	if _spell_hint:
+		draw_set_transform(Vector2(size.x - 436, size.y - 168))
+		_casting()
+		return
+	draw_set_transform(Vector2(size.x - 436, size.y - 20 - loadout_height))
 	_loadout()
 	if not compact:
 		_shortcuts()
@@ -183,7 +199,7 @@ func _reward_banner() -> void:
 
 
 func _loadout() -> void:
-	Style.panel(self, Rect2(0, 0, 416, 74 if compact else 146))
+	Style.panel(self, Rect2(0, 0, 416, loadout_height))
 	if _icon:
 		draw_texture_rect(_icon, Rect2(10, 7, 52, 52), false)
 		if _second:
@@ -204,13 +220,62 @@ func _loadout() -> void:
 		_hint(309, 33, "H", weapon_action)
 	else:
 		Style.text(self, "Punch", 318, 33, 75, 15, Style.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	if not compact:
+	if not compact or player.door:
 		Style.rule(self, 17, 66, 382)
+	if player.door:
+		Style.key(self, "1", 17, 86, 22, false, values.z > 0)
+		Style.mark(self, Style.Mark.DOOR, Vector2(63, 86), 23, Style.AQUA)
+		Style.text(self, "Dimension Door", 87, 86, 177, 16)
+		var spell := "%d mana/s" % Door.DRAIN if values.z else "Recovering mana"
+		Style.text(self, spell, 242, 86, 157, 15, Style.AQUA, HORIZONTAL_ALIGNMENT_RIGHT)
+		if not compact:
+			Style.rule(self, 17, 102, 382)
 	if _recovery < 1.0:
 		Style.bar(self, Rect2(17, 64, 382, 4), _recovery, Style.GOLD)
 
 
+func _door_hint() -> String:
+	var door: Door = player.door
+	if not door.channeling:
+		if not player.is_on_floor():
+			return "Stand on solid ground"
+		if not door.entrance.visible:
+			return "No room for a door"
+		return "Aim the first door"
+	if door.blocked:
+		return "Path blocked"
+	if not door.linked:
+		return "Aim away to link"
+	var meters := player.global_position.distance_to(door.exit.global_position)
+	return "Linked   ·   %.1f m" % meters
+
+
+func _casting() -> void:
+	var door: Door = player.door
+	var blocked := door.blocked or not door.entrance.visible or (not player.is_on_floor() and not door.channeling)
+	var color := Style.RED if blocked else Style.AQUA
+	Style.panel(self, Rect2(0, 0, 416, 148), color)
+	Style.mark(self, Style.Mark.DOOR, Vector2(44, 37), 44, color)
+	Style.text(self, "Dimension Door", 82, 25, 236, 20, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
+	Style.text(self, _spell_hint, 82, 52, 220, 16, color)
+	Style.text(self, "%d mana" % values.z, 294, 24, 102, 16, Style.AQUA, HORIZONTAL_ALIGNMENT_RIGHT)
+	Style.text(self, "%d mana/s" % Door.DRAIN, 284, 51, 112, 14, Style.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	Style.bar(self, Rect2(18, 75, 380, 5), float(values.z) / limits.z, Style.TINT[2])
+	var action := "Release to close" if door.channeling else "Hold to open"
+	Style.key(self, "LMB", 17, 101, 45, door.channeling)
+	Style.text(self, action, 72, 101, 172, 15)
+	Style.key(self, "Wheel", 235, 101, 61)
+	Style.text(self, "%.1f m" % _spell_range, 307, 101, 90, 15)
+	Style.key(self, "1 / RMB", 17, 129, 75)
+	Style.text(self, "Cancel", 102, 129, 104, 15)
+	var time := ceili(values.z / Door.DRAIN)
+	var duration := "%d s remaining" % time if door.channeling else "Up to %d s" % time
+	Style.text(self, duration, 223, 129, 173, 15, Style.AQUA, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
 func _shortcuts() -> void:
+	if player.door:
+		draw_set_transform(Vector2(size.x - 436, size.y - 166))
 	_hint(17, 86, "V", "Walk", walking)
 	_hint(105, 86, "Shift", "Sprint", running)
 	_hint(228, 86, "C", "Sneak", _sneak)
