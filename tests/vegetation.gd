@@ -49,7 +49,11 @@ func run() -> void:
 				var arrays := mesh.surface_get_arrays(0)
 				check(arrays[Mesh.ARRAY_VERTEX].size() == arrays[Mesh.ARRAY_TEX_UV].size(),
 						"Unmapped tree branches on " + kind)
-				check(arrays[Mesh.ARRAY_INDEX].size() < arrays[Mesh.ARRAY_VERTEX].size(),
+				var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+				var last := -1
+				for index in indices:
+					last = maxi(last, index)
+				check(last >= 0 and last < arrays[Mesh.ARRAY_VERTEX].size() - 1,
 						"Tree proxy included in close-up mesh on " + kind)
 	prefs.values.grass = true
 	prefs.applied.emit()

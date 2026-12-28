@@ -3,6 +3,7 @@ extends RefCounted
 const Layout := preload("res://levels/world/valley_layout.gd")
 const RiverProps := preload("res://levels/world/river_props.gdshader")
 
+var _indices := PackedInt32Array()
 var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _colors := PackedColorArray()
@@ -19,27 +20,38 @@ func _init() -> void:
 	_rng.seed = 681
 
 
+# Quads share all four corner attributes. Keep hard edges between faces,
+# and select distant detail by index so it needs no second vertex buffer.
 func triangle(a: Vector3, b: Vector3, c: Vector3, tint: Color) -> void:
+	var start := _vertices.size()
 	var normal := (b - a).cross(c - a).normalized()
-	for v in [a, c, b]:
-		if keep_at_distance:
-			_silhouette.append(_vertices.size())
+	for v in [a, b, c]:
 		_vertices.append(v)
 		_normals.append(normal)
 		_colors.append(tint)
+	_face(PackedInt32Array([start, start + 2, start + 1]))
 
 
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tint: Color) -> void:
-	triangle(a, b, c, tint)
-	triangle(a, c, d, tint)
+	var start := _vertices.size()
+	var normal := (b - d).cross(c - a).normalized()
+	for v in [a, b, c, d]:
+		_vertices.append(v)
+		_normals.append(normal)
+		_colors.append(tint)
+	_face(PackedInt32Array([start, start + 2, start + 1, start, start + 3, start + 2]))
 
 
-# Texture the preceding quad in the same clockwise order as triangle().
-# Most props only need vertex colours, so leave their UV channel empty.
+func _face(indices: PackedInt32Array) -> void:
+	_indices.append_array(indices)
+	if keep_at_distance:
+		_silhouette.append_array(indices)
+
+
+# Most props only need vertex colours. Leave their UV channel empty.
 func map_quad(start: Vector2, end: Vector2) -> void:
-	_uv.resize(_vertices.size() - 6)
-	_uv.append_array(PackedVector2Array([start, end, Vector2(end.x, start.y),
-			start, Vector2(start.x, end.y), end]))
+	_uv.resize(_vertices.size() - 4)
+	_uv.append_array(PackedVector2Array([start, Vector2(end.x, start.y), end, Vector2(start.x, end.y)]))
 
 
 func box(p: Vector3, size: Vector3, tint: Color, basis := Basis.IDENTITY) -> void:
@@ -83,7 +95,7 @@ func crown(p: Vector3, radius: Vector3, tint: Color, pointed := false, sides := 
 func begin_proxy(size := 0.145) -> void:
 	_proxy_size = size
 	keep_at_distance = false
-	_proxy_start = _vertices.size()
+	_proxy_start = _indices.size()
 
 
 func mesh(at_waterline := false) -> ArrayMesh:
@@ -97,15 +109,13 @@ func mesh(at_waterline := false) -> ArrayMesh:
 		data[Mesh.ARRAY_TEX_UV] = _uv
 	var result := ArrayMesh.new()
 	var lods := {}
-	# Godot chooses an index set by projected error in pixels. All LODs
-	# share one material, vertex buffer and MultiMesh transform buffer.
-	if not _silhouette.is_empty() or _proxy_start >= 0:
-		var count := _vertices.size() if _proxy_start < 0 else _proxy_start
-		data[Mesh.ARRAY_INDEX] = PackedInt32Array(range(count))
-		if not _silhouette.is_empty():
-			lods[detail_size] = _silhouette
-		if _proxy_start >= 0:
-			lods[_proxy_size] = PackedInt32Array(range(_proxy_start, _vertices.size()))
+	if not _silhouette.is_empty():
+		lods[detail_size] = _silhouette
+	if _proxy_start >= 0:
+		data[Mesh.ARRAY_INDEX] = _indices.slice(0, _proxy_start)
+		lods[_proxy_size] = _indices.slice(_proxy_start)
+	else:
+		data[Mesh.ARRAY_INDEX] = _indices
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], lods)
 	if at_waterline:
 		var clipped := ShaderMaterial.new()
