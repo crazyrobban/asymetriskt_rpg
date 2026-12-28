@@ -437,6 +437,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Check facial sliders, skin, blinks, expressions, hands, outfit fit and saved appearances |
+| `godot --path . --disable-render-loop --audio-driver Dummy --script tests/eyelids.gd` | Use a graphics driver to check all 990 closed-eye views and confirm both eyes reopen in close-up |
 | `godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd` | Check hair meshes, hat changes, braid clearance, walking, spring damping and teleport recovery |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, character switching, masked invites, retries, host-only start, leaving and rejoining |

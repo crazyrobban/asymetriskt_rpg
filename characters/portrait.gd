@@ -105,7 +105,9 @@ func frame(face: bool, height_cm: int, hair := false) -> void:
 	var step := _zoom - 1 if wide else _zoom
 	if step <= 0:
 		var aim := 1.02
-		camera.fov = _full_fov if _zoom == 0 else clampf(height_cm * 0.152, 26.0, 32.0)
+		# Fixed portraits can set their own lens before displaying a character.
+		if allow_zoom:
+			camera.fov = _full_fov if _zoom == 0 else clampf(height_cm * 0.152, 26.0, 32.0)
 		if _inspecting and _zoom == 0:
 			aim = _aim
 		elif allow_zoom:
