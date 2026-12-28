@@ -2,6 +2,7 @@ extends "res://tools/combat_lab/loaded_swing.gd"
 ## Playtest-only entries to clips which normally follow another cut.
 const Grounded := preload("res://tools/combat_lab/grounded_overhead.gd")
 var grounded: Grounded
+var extend_arm := false
 var direct := false
 var gather := 0.0
 var _last_rise_pose := 0.0
@@ -17,6 +18,8 @@ func apply(model, pose: float) -> Vector3:
 	if direct and light_rise and not finish_frame:
 		return _rise_from_light(model, pose if rising else 0.0, true)
 	var movement := super.apply(model, pose)
+	if extend_arm and not finish_frame:
+		_open_elbow(model.human, pose)
 	if style == Style.GUARD_HEAVY and rising and gather > 0.0:
 		# The normal rise keeps its longer brake on a miss. Only gather
 		# for takeoff after the player asks for a jump and the rise hits.
@@ -65,6 +68,20 @@ func apply(model, pose: float) -> Vector3:
 			if finish_frame:
 				_finish_drop = movement.x
 	return movement
+
+
+# The top hand travels up the haft only once the braced cut has passed
+# through contact. Keep the lower fist and the cutting edge on their paths.
+func _open_elbow(human, pose: float) -> void:
+	var weight := smoothstep(0.45, Underhand.JOIN, pose)
+	if recovery > 0.0:
+		weight = 1.0 - smoothstep(0.04, 0.54, recovery)
+	elif rising:
+		weight = 1.0 - smoothstep(0.0, 0.205, pose)
+	var slide := 0.333 * weight
+	human.main_target.origin += human.main_target.basis.y * (0.5 * slide) / human.scale
+	human.spacing += slide
+	human.grip_slide -= slide
 
 
 func _transfer_weight(model, pose: float, blend: float) -> float:

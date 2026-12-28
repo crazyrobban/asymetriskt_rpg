@@ -114,6 +114,49 @@ func check_diagonals() -> void:
 	lab.tuning.reset()
 
 
+func check_heavy_extension() -> void:
+	lab.tuning.reset()
+	lab.tuning.values.hitstop = 0.0
+	for chain in [false, true]:
+		for distance in [2.0, 2.8]:
+			var original: Array[Transform3D] = []
+			for style in [Lab.Tuning.Heavy.EXPLOSIVE, Lab.Tuning.Heavy.EXTENDED]:
+				lab.tuning.values.heavy_style = style
+				# Match guard sway and breathing on both passes.
+				lab._clock = 0
+				lab.model._breath_phase = 0.0
+				await stage(distance)
+				click(MOUSE_BUTTON_RIGHT)
+				var human = lab.model.human
+				var rig: Skeleton3D = human.skeleton
+				var last := 0.0
+				for tick in range(1, 115):
+					if chain and tick == 61:
+						click(MOUSE_BUTTON_RIGHT)
+					advance(1)
+					if tick < 65:
+						continue
+					var weapon: Transform3D = human.weapon.global_transform
+					if style == Lab.Tuning.Heavy.EXPLOSIVE:
+						original.append(weapon)
+						continue
+					var reference := original[tick - 65]
+					check(reference.origin.distance_to(weapon.origin) < 0.001 and reference.basis.is_equal_approx(weapon.basis),
+							"Right arm changed the axe path at %d" % tick)
+					var reach := bone_position(rig, "RightHand").distance_to(bone_position(rig, "RightArm"))
+					if tick == 69:
+						check(reach < 0.30 and lab.hit == (distance == 2.0), "Brace changed before impact")
+					if tick > 69 and tick <= 80:
+						check(reach > last, "Right arm failed to open through the low finish")
+					if tick == 80:
+						check(reach > 0.56 and reach < 0.59, "Expected a soft elbow at full reach")
+						check(lab.action == (A.RISE if chain else A.RETURN), "Lost heavy handoff")
+					if tick > 65:
+						check(absf(reach - last) < 0.065, "Right hand jumped at %d" % tick)
+					last = reach
+	lab.tuning.reset()
+
+
 func bone_position(rig: Skeleton3D, bone: String) -> Vector3:
 	return rig.to_global(rig.get_bone_global_pose(rig.find_bone(bone)).origin)
 
@@ -511,6 +554,7 @@ func run() -> void:
 	await check_grounded_overhead()
 	await check_stepping_bash()
 	await check_diagonals()
+	await check_heavy_extension()
 	await check_stepped_underhand(Lab.Tuning.Rise.TWO_STEP)
 	await check_stepped_underhand(Lab.Tuning.Rise.GROUNDED)
 	await check_stepped_underhand(Lab.Tuning.Rise.WEIGHTED)
@@ -633,6 +677,6 @@ func run() -> void:
 	await scene_changed
 	check(current_scene is Lab, "Could not return to playtest")
 	if not failures:
-		print("PASS: staggered bash drive, two-step retreat, both heavy diagonals, underhand weight transfer and follow-through, planted feet, weighted and explosive cuts, grip, impact, late hit and miss windows, handoffs, early queue, timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
+		print("PASS: right arm follow-through, staggered bash drive, two-step retreat, both heavy diagonals, underhand weight transfer and follow-through, planted feet, weighted and explosive cuts, grip, impact, late hit and miss windows, handoffs, early queue, timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failures else 0)

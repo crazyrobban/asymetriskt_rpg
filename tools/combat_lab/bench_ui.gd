@@ -234,7 +234,7 @@ func _inspector() -> void:
 	finisher = options(pages[0], Rect2(0, 341, 246, 32), ["Jumping overhead", "Grounded overhead"],
 			func(index): call("adjust", "finisher", index))
 	finish_chain = check(pages[0], Rect2(0, 374, 246, 30), "Finish on underhand hit", false)
-	heavy_style = options(pages[0], Rect2(0, 364, 246, 34), ["Previous diagonal", "Explosive diagonal"], Callable(self, "select_heavy"))
+	heavy_style = options(pages[0], Rect2(0, 364, 246, 34), ["Previous diagonal", "Explosive diagonal", "Extended follow-through"], Callable(self, "select_heavy"))
 	parameter(pages[0], 294, "hold", "Slow pull", 0, 400, 10, " ms")
 	parameter(pages[0], 343, "miss", "Extra on heavy miss", 0, 600, 10, " ms")
 	text_at(pages[1], Rect2(0, 0, 246, 22), "FOLLOW-UP INPUT", 13, GOLD)

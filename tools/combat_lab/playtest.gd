@@ -170,6 +170,7 @@ func _idle() -> void:
 	swing.grounded = null
 	swing.light.low_guard = true
 	swing.light.explosive_heavy = false
+	swing.extend_arm = false
 	swing.idle_tick = _clock
 
 
@@ -319,7 +320,8 @@ func _begin(next: Action, times: Array, extra := 0) -> void:
 
 
 func _heavy(linked: bool) -> void:
-	swing.light.explosive_heavy = tuning.values.heavy_style == Tuning.Heavy.EXPLOSIVE
+	swing.light.explosive_heavy = tuning.values.heavy_style != Tuning.Heavy.PREVIOUS
+	swing.extend_arm = tuning.values.heavy_style == Tuning.Heavy.EXTENDED
 	if linked:
 		_linked_at = roundi(attack.progress * attack.timing.total_ms * 0.06)
 		swing.light.chain_heavy(_linked_at, _linked_at, attack.timing)

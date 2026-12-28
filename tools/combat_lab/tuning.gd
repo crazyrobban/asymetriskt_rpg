@@ -7,19 +7,20 @@ const Swing := preload("res://tools/combat_lab/loaded_swing.gd")
 const PROFILES := ["Light", "Heavy", "Overhead", "Underhand", "Backhand"]
 enum Finisher { JUMP, GROUNDED }
 enum Bash { HOP, STEP }
-enum Heavy { PREVIOUS, EXPLOSIVE }
+enum Heavy { PREVIOUS, EXPLOSIVE, EXTENDED }
 const Rise := Underhand.Stride
 const RISE_TIMES := [Underhand.TIMES, Underhand.TWO_STEP_TIMES, Underhand.TWO_STEP_TIMES, Underhand.TWO_STEP_TIMES]
-const HEAVY_TIMES := [PanelData.LAB_END_GRIP, [180, 460, 175, 175, 210, 620]]
-const DEFAULTS := [PanelData.Light.EXPLOSIVE_TIMES, HEAVY_TIMES[Heavy.EXPLOSIVE], PanelData.LAB_OVERHEAD, Underhand.TWO_STEP_TIMES, Underhand.TIMES]
+const EXPLOSIVE_TIMES := [180, 460, 175, 175, 210, 620]
+const HEAVY_TIMES := [PanelData.LAB_END_GRIP, EXPLOSIVE_TIMES, EXPLOSIVE_TIMES]
+const DEFAULTS := [PanelData.Light.EXPLOSIVE_TIMES, HEAVY_TIMES[Heavy.EXTENDED], PanelData.LAB_OVERHEAD, Underhand.TWO_STEP_TIMES, Underhand.TIMES]
 const OPEN := [0.08, 0.20, 0.0, 0.18, 0.18]
 const REACTIONS := ["hit_ms", "miss_ms", "early"]
 const BASE := {"finisher": Finisher.GROUNDED, "bash_style": Bash.STEP, "rise_style": Rise.WEIGHTED,
-	"heavy_style": Heavy.EXPLOSIVE, "cut_style": PanelData.Light.Cut.EXPLOSIVE, "hit_ms": 250.0, "miss_ms": 350.0, "early": 0.0,
+	"heavy_style": Heavy.EXTENDED, "cut_style": PanelData.Light.Cut.EXPLOSIVE, "hit_ms": 250.0, "miss_ms": 350.0, "early": 0.0,
 	"drill": 0.0, "speed": 1.0, "range": 2.0, "hold": 200.0, "miss": 300.0, "step": 0.0,
 	"resistance": 75.0, "hitstop": 15.0, "height": 100.0, "width": 100.0}
 const BOUNDS := {"finisher": Vector2(0, 1), "bash_style": Vector2(0, 1), "rise_style": Vector2(0, 3),
-	"heavy_style": Vector2(0, 1), "cut_style": Vector2(0, 2), "hit_ms": Vector2(50, 600), "miss_ms": Vector2(50, 600), "early": Vector2(0, 1),
+	"heavy_style": Vector2(0, 2), "cut_style": Vector2(0, 2), "hit_ms": Vector2(50, 600), "miss_ms": Vector2(50, 600), "early": Vector2(0, 1),
 	"drill": Vector2(0, 2), "speed": Vector2(0.1, 2), "range": Vector2(0.9, 3.5), "hold": Vector2(0, 400),
 	"miss": Vector2(0, 600), "step": Vector2(0, 0.6), "resistance": Vector2(0, 100),
 	"hitstop": Vector2(0, 200), "height": Vector2(60, 150), "width": Vector2(55, 160)}
