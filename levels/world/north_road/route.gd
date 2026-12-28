@@ -5,6 +5,7 @@ extends RefCounted
 const Layout := preload("res://levels/world/valley_layout.gd")
 const Biomes := preload("res://levels/world/north_road/biomes.gd")
 const Byway := preload("res://levels/world/north_road/byway.gd")
+const Cave := preload("res://levels/world/north_road/cave.gd")
 const ZONES := Biomes.ZONES
 const AREAS := ZONES + Biomes.BYWAYS
 const WIDTH := 500
@@ -81,6 +82,7 @@ var crossings: Array[Vector2] = []
 var passes: Array[Pass] = []
 var byways: Array[Byway] = []
 var junctions: Array[Junction] = []
+var cave: Cave
 var _center := PackedFloat32Array()
 var _grade := PackedFloat32Array()
 var _noise := FastNoiseLite.new()
@@ -142,6 +144,10 @@ func _init(session_seed: int) -> void:
 		junctions.append(Junction.new(trail.point(trail.fork), -trail.side,
 				ZONES[zone_at(trail.exits[1].y)].name, ZONES[zone_at(trail.exits[2].y)].name,
 				ZONES[zone_at(trail.exits[0].y)].name))
+	var cave_z := -3760.0
+	var cave_x := road_x(cave_z) + 35.0
+	cave = Cave.new(Vector3(cave_x, height(cave_x, cave_z), cave_z),
+			random_stream("cave", 0).randi())
 
 
 func _site_order(zone: Dictionary) -> Array:
@@ -363,6 +369,8 @@ func paving(x: float, z: float) -> float:
 
 # Clearance for roadside props, in local coordinates facing the road.
 func reserved(x: float, z: float, margin: float) -> bool:
+	if cave and cave.distance(x, z) < margin + 5.0:
+		return true
 	if absf(minf(-z, TOTAL + z) - MILESTONE) < 0.9 + margin \
 			and absf(x - road_x(z) - MILESTONE_OFFSET) < 1.6 + margin:
 		return true
@@ -501,11 +509,15 @@ func terrain_height(row: Section, x: float, bank: float, trail_offset: float) ->
 	var peaks := maxf(ridge, outer)
 	y += peaks * (1.0 + noise * 0.68) + 3.0 * clampf(wall - 6, 0, 7)
 	if row.trail and x * row.trail.side >= -40.0:
-		return row.trail.ground(x, z, y, noise, trail_offset)
+		y = row.trail.ground(x, z, y, noise, trail_offset)
+	if cave and absf(z - cave.entrance.z) < 70.0:
+		y = lerpf(cave.entrance.y, y, smoothstep(4.0, 16.0, cave.distance(x, z)))
 	return y
 
 
 func footstep_surface(point: Vector3, normal: Vector3) -> StringName:
+	if cave and cave.contains(point.x, point.z):
+		return &"stone"
 	var bank := bank_distance(point.x, point.z)
 	if point.y < Layout.WATER_LEVEL and bank <= Layout.RIVER_HALF_WIDTH:
 		return &"water"

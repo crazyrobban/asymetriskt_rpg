@@ -144,6 +144,8 @@ The world spans 4.8 km from south to north. All eight areas stay loaded, so you 
 
 Danger labels indicate planned difficulty. Camps have no enemies yet. The [Outfitter](docs/screenshots/north-road-outfitter.jpg) and [Provisions](docs/screenshots/north-road-provisions.jpg) merchants greet you at their counters. Trading is planned for RPG-94.
 
+Thornwood has a small cave east of the road, marked on the map. Its three connected chambers and passages vary with the world seed. Walk inside and back out without a loading screen. This early solo prototype has no enemies or loot.
+
 To replay the pictured route, choose an area number with `--zone=1` through `--zone=8`. Start at `--zone=7` or `--zone=8` to try a three-way junction immediately. Omit `--seed=681` to randomize the terrain, bends, building plots, harvests and daylight.
 
 ```sh
@@ -396,6 +398,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all six zones and both bridges in both directions while tracking camps, vendors and dropped gear |
+| `godot --headless --path . --fixed-fps 60 --script tests/cave.gd -- --seed=681` | Check 64 cave layouts and walk the player into every chamber and back through the generated collision |
 | `godot --headless --path . --fixed-fps 60 --script tests/byways.gd` | Check 64 seeds, four generated layouts, 24 junction approaches, map controls, scenery access, all 11 passes and Highhaven’s safe boundary. Travel both side roads and their connecting paths in both directions |
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify footsteps on grass, dirt, bridge decks and in rivers |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |

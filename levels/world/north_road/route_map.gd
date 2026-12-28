@@ -98,6 +98,9 @@ func _draw() -> void:
 		var dot := _project(Vector2(fork.position.x, fork.position.z))
 		draw_circle(dot, 5.2, INK)
 		draw_circle(dot, 3.1, TEXT)
+	var cave := _project(Vector2(plan.cave.entrance.x, plan.cave.entrance.z))
+	_diamond(cave, 4.5, TEXT)
+	_caption("Cave", cave + Vector2(18, -8), 12, TEXT)
 	_mark(_marker, _yaw)
 	_legend()
 

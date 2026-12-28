@@ -85,6 +85,8 @@ func _build(value: int) -> void:
 		_sails.append_array(landmarks.sails)
 		WorkerThreadPool.wait_for_task_completion(jobs[index])
 		strips[index].build(zone, $RiverReflection.get_texture())
+		if index == Route.zone_at(plan.cave.entrance.z):
+			plan.cave.build(zone)
 		strips[index] = null
 	# Optional playtest start. All zones still exist, including the road behind us.
 	var start := 0
