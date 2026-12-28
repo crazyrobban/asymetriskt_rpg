@@ -219,6 +219,8 @@ Press **I** and equip a weapon to draw it. Press **H** to stow your gear at the 
 
 #### Greataxe combat lab
 
+Start with the [recovery playtest guide](tools/combat_lab/README.md) to compare movement and input buffering after a kick or grounded overhead.
+
 See the [great axe completion and improvement checklist](tools/combat_lab/greataxe_checklist.md) for the remaining attacks, transitions and playtests.
 
 Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6**. Switch between **Playback** and **Playtest** with **F2** or the top tabs. [playtest.tscn](tools/combat_lab/playtest.tscn) opens the same lab directly in Playtest.

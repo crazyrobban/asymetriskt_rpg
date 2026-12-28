@@ -1,0 +1,51 @@
+# Great axe combat lab
+
+Use **Playtest** to feel when control returns after a strike. Use **Playback** to scrub the animation and compare the timing bands. Recovery settings apply to both modes and only affect the lab.
+
+## Start here
+
+1. Open [combat_lab.tscn](combat_lab.tscn) in Godot 4.8 and press **F6**. From the project root you can also run `godot --path . tools/combat_lab/combat_lab.tscn`.
+2. Press **F2** to switch modes. In Playtest, **Esc** pauses and frees the mouse. Click **Recovery** above the tuning panel on the right.
+3. Enable **Input guide**. Start at **0.50×** combat speed. Click the arena to resume. Press **R** between attempts to restore the starting distance and clear any queued input.
+
+![Overhead recovery with the buffer open, the movement band about to start, and the recovery controls on the right](../../docs/screenshots/greataxe-recovery.png)
+
+## Two tests to try
+
+### Overhead into light
+
+1. With the stationary dummy at 2 m, hold **W**, click either mouse button once and release **W**. The fighter steps into a grounded overhead.
+2. Hold **D** during the downswing. The fighter should finish the strike before easing into a right strafe during the gold **MOVE** band.
+3. When **BUFFER** appears above the dummy, left-click once. **NEXT** should show **Light cut**. The light attack starts automatically when the overhead finishes.
+4. Repeat with **Input buffer** and **Overhead** both at **0 ms**. An early click is now ignored and strafing waits until the end. Restore the values and compare again at **1.00×**.
+
+Holding **W** while clicking selects another overhead. Holding **S** selects a bash. Use **A** or **D** to move sideways while choosing a regular light or heavy attack.
+
+### Front kick into heavy
+
+1. Pause and open **Opponent**. Choose **Knight**, **Great axe**, **Heavy diagonal**, **From right**. Resume, face the knight and stay within 2.5 m.
+2. At **Parry now**, press **A + E**, then release both keys. When **Front kick** appears, tap **E** again.
+3. As the foot returns, hold **A** or **D**. When **BUFFER** appears, right-click once. Look for **NEXT · Diagonal heavy**. The kick should finish before the heavy starts. Check whether the pushback left the knight in reach.
+4. Try **Front kick** at **0**, **100** and **200 ms**. Press **R** before each attempt. Compare how easily you can reposition after planting the foot.
+
+## Tune the controls
+
+The sliders count backwards from the end of recovery. Larger values open earlier. **0 ms** disables that feature. The simulation runs at 60 combat frames per second, so windows round up to a whole frame. Half speed gives you twice as much real time.
+
+| Control | Default | What to watch |
+| --- | ---: | --- |
+| Input buffer | 175 ms | Blue band. One fresh input is remembered. The last valid press wins. |
+| Light cut | 200 ms | How quickly you can strafe after passing up a combo |
+| Heavy diagonal | 125 ms | Return through low guard. A miss still takes longer. |
+| Underhand | 150 ms | Movement after the high finish |
+| Overhead | 125 ms | Grounded opener and grounded combo finisher |
+| Front kick | 200 ms | Repositioning once the kicking leg comes back |
+| Shaft bash | 100 ms | Movement after the retreat steps |
+
+- **RECOVERING** counts down to the first available control. **WASD** means you can move. **BUFFER** means you can queue an attack, directional parry or dodge. **NEXT** confirms the stored action. You can release the keys after pressing them.
+- Movement uses held keys and builds up to walking speed. The gold band shows when movement can start. Recovery controls never shorten the strike or bypass the kick landing or bash footwork.
+- The mint **Chain** window still controls special follow-ups. For example, right-click during a missed light's reaction window for an underhand. Right-click during the later blue band for a fresh heavy. A kick still requires a successful parry.
+- In Playback, select a move, open **Recovery**, pause with **Space** and drag the timeline. **Right arrow** advances one frame. Some bands appear only after the outcome is known. Playback shows timing, while Playtest accepts your inputs.
+- **Save** and **Load** keep recovery, timing, opponent and speed together in local presets A–C. Save to a spare slot before experimenting. **Reset tuning** resets all lab settings.
+
+See the [full control list](../../README.md#greataxe-combat-lab) and [animation checklist](greataxe_checklist.md).

@@ -26,6 +26,9 @@ const MOVE := Melee.Blade.Move.OVERHEAD
 const LIMIT := 8.0
 const TIP := Vector3.UP * 1.216
 enum Action { IDLE, LIGHT, HEAVY, OVERHEAD, BASH, PARRY, DRAW, RISE, JUMP, RETURN, FINISH, KICK, DODGE }
+const MOVE_KEYS := {Action.LIGHT: "move_light", Action.RETURN: "move_heavy",
+	Action.RISE: "move_rise", Action.OVERHEAD: "move_overhead", Action.FINISH: "move_overhead",
+	Action.KICK: "move_kick", Action.BASH: "move_bash"}
 enum Target { STILL, RETREAT, SPAR }
 const NAMES := ["Combat idle", "Light cut", "Diagonal heavy", "Overhead", "Shaft bash",
 		"Parry", "Underhand draw", "Underhand", "Jumping overhead", "Low left guard", "Grounded overhead", "Front kick", "Dodge"]
@@ -48,6 +51,10 @@ var sparring: bool:
 var drill := Target.STILL
 var frame := 0
 var queued := false
+var buffered := Action.IDLE
+var _buffer_axis := Vector2.ZERO
+var _recovery_velocity := Vector3.ZERO
+var _walking_out := false
 var hit := false
 var locked := true
 var _join := 0
@@ -149,6 +156,8 @@ func opponent_name() -> String:
 
 
 func reset() -> void:
+	buffered = Action.IDLE
+	_recovery_velocity = Vector3.ZERO
 	for child in get_children():
 		if child is Preview.Blood:
 			child.queue_free()
@@ -193,6 +202,7 @@ func reset() -> void:
 
 
 func _idle() -> void:
+	_walking_out = false
 	action = Action.IDLE
 	frame = 0
 	queued = false
@@ -315,6 +325,80 @@ func _window() -> bool:
 	return action in [Action.LIGHT, Action.HEAVY, Action.RISE] and frame >= _open_frame and frame < _close_frame
 
 
+# All windows run on combat ticks. The end is exclusive. A heavy becomes
+# RETURN at the low guard and starts its own local recovery clock.
+func recovery_span() -> Vector2i:
+	match action:
+		Action.LIGHT, Action.RISE, Action.OVERHEAD, Action.FINISH:
+			if queued or (action == Action.LIGHT and reacting and outcome_tick < 0):
+				return Vector2i.ZERO
+			var timing = attack.timing
+			var extra := extra_ticks if action == Action.LIGHT else 0.0
+			var end := ceili(timing.total_ms * 0.06 + extra - 0.0001)
+			var start := ceili((timing.total_ms - timing.durations[-1]) * 0.06 + extra - 0.0001)
+			if action in [Action.LIGHT, Action.RISE]:
+				start = maxi(start, _close_frame)
+			return Vector2i(start, end)
+		Action.RETURN:
+			return Vector2i(0, Tuning.frames(_return_ms()))
+		Action.KICK:
+			return Vector2i(26, KICK_DURATION)
+		Action.BASH:
+			return Vector2i(34, swing.bash.duration())
+	return Vector2i.ZERO
+
+
+func _return_ms() -> float:
+	return attack.timing.durations[-1] + (tuning.values.miss if swing.missed_heavy else 0.0)
+
+
+# X is the number of frames accepting a fresh action, Y the frames in which
+# footwork can resume. Never cut into a strike, a chain or a planted step.
+func recovery_leads(span: Vector2i) -> Vector2i:
+	var available := maxi(0, span.y - span.x)
+	if not available:
+		return Vector2i.ZERO
+	var key: String = MOVE_KEYS[action]
+	var move_ticks := Tuning.frames(tuning.values[key])
+	if action == Action.KICK:
+		move_ticks = mini(move_ticks, KICK_DURATION - 44)
+	elif action == Action.BASH:
+		var landed := SteppingBash.FRONT_LAND if swing.bash is SteppingBash else Bash.LAND
+		move_ticks = mini(move_ticks, span.y - landed)
+	return Vector2i(mini(available, Tuning.frames(tuning.values.buffer_ms)), mini(available, move_ticks))
+
+
+func can_buffer() -> bool:
+	var span := recovery_span()
+	return frame < span.y and frame >= span.y - recovery_leads(span).x
+
+
+func _recover_move() -> void:
+	_recovery_velocity = Vector3.ZERO
+	if demonstration:
+		return
+	var span := recovery_span()
+	var lead := recovery_leads(span).y
+	var remaining := span.y - frame
+	if remaining <= 0 or remaining > lead:
+		return
+	var axis := _axis()
+	if axis.is_zero_approx():
+		return
+	# Rebase the authored step on the moving actor. Otherwise a late
+	# strafe would snap back to the original path on the following tick.
+	var weight := smoothstep(0, lead, lead - remaining + 1)
+	var offset: Vector3 = actor.basis.inverse() * (actor.position - _start)
+	_recovery_velocity = _translate(axis * weight)
+	if not _recovery_velocity.is_zero_approx():
+		if not _walking_out:
+			# Seed the walk from the wide armed stance before the first step.
+			model.stride.pose(model, 0.0, 0.0, Vector3.ZERO, 1.0, Vector3.UP, 1.0)
+			_walking_out = true
+		actor.rotation.y = rotate_toward(actor.rotation.y, _heading(), 0.05)
+	_start = actor.position - actor.basis * offset
+
+
 func request(next: Action, axis := Vector2.ZERO) -> void:
 	if next == Action.KICK:
 		if can_kick():
@@ -324,6 +408,11 @@ func request(next: Action, axis := Vector2.ZERO) -> void:
 		var underhand := next == Action.DRAW and (action == Action.HEAVY or (action == Action.LIGHT and outcome_tick >= 0 and not hit))
 		if _window() and (next == Action.HEAVY or underhand or (action == Action.RISE and next == Action.OVERHEAD)):
 			queued = true
+		elif can_buffer() and not demonstration and next in [Action.LIGHT, Action.HEAVY, Action.DRAW,
+				Action.OVERHEAD, Action.BASH, Action.PARRY, Action.DODGE]:
+			buffered = next
+			_buffer_axis = axis
+			_view()
 		return
 	_start = actor.position
 	_delay = 0
@@ -449,8 +538,7 @@ func _heading() -> float:
 	return atan2(-to_target.x, -to_target.z)
 
 
-func _walk(axis: Vector2) -> void:
-	actor.rotation.y = _heading()
+func _translate(axis: Vector2) -> Vector3:
 	var velocity: Vector3 = actor.basis * Vector3(axis.x, 0, axis.y) * 2.65
 	var next: Vector3 = (actor.position + velocity * STEP).limit_length(LIMIT)
 	var away: Vector3 = next - target.position
@@ -458,28 +546,45 @@ func _walk(axis: Vector2) -> void:
 		next = target.position + away.normalized() * 0.86
 	velocity = (next - actor.position) / STEP
 	actor.position = next
+	return velocity
+
+
+func _walk(axis: Vector2) -> void:
+	actor.rotation.y = _heading()
+	var velocity := _translate(axis)
 	if locked:
 		actor.rotation.y = _heading()
 	if velocity.length() > 0.02 or model.gait > 0.01:
-		# Sample the combat grip before the walking rig sets its usual carry.
-		# Keep the solved stride, then fit the arms around that same wide grip.
-		var human = model.human
-		var guard_step := swing.light.cut(model, 0.0, _clock)
-		var palms: Transform3D = human.main_target
-		model.animate_motion(velocity.length(), STEP, false, false, 1.0, false, MOVE, velocity)
-		palms.origin.y -= guard_step.x * (1.0 - 0.55 * model.gait)
-		human.main_target = palms
-		human.spacing = Swing.Light.SPACING
-		human.grip_slide = Swing.Light.LOWER - human.spacing
-		human.Grip.fit(human, palms, false, human.spacing)
-		human.fit_weapon()
+		_stride_with_grip(velocity, swing.light.cut(model, 0.0, _clock))
 	else:
 		swing.idle_tick = _clock
 		_pose(0.0)
 
 
+# Use one armed stride solver throughout the transition to idle movement.
+# Carry the sampled recovery grip over the walk instead of snapping to guard.
+func _stride_with_grip(velocity: Vector3, step: Vector3) -> void:
+	var human = model.human
+	var palms: Transform3D = human.main_target
+	var spacing: float = human.spacing
+	var slide: float = human.grip_slide
+	var roll: Vector2 = human.fixed_grip_roll
+	model.animate_motion(velocity.length(), STEP, false, false, 1.0, false, MOVE, velocity)
+	palms.origin.y -= step.x * (1.0 - 0.55 * model.gait)
+	human.main_target = palms
+	human.spacing = spacing
+	human.grip_slide = slide
+	human.fixed_grip_roll = roll
+	human.Grip.fit(human, palms, false, spacing)
+	human.fit_weapon()
+
+
 func _pose(pose: float) -> void:
-	model.animate_motion(0, STEP, false, false, minf(pose, Melee.Blade.READY - 0.0001), false, MOVE)
+	pose = minf(pose, Melee.Blade.READY - 0.0001)
+	if _walking_out:
+		_stride_with_grip(_recovery_velocity, model.overhead.apply(model, pose))
+		return
+	model.animate_motion(0, STEP, false, false, pose, false, MOVE)
 	if action in [Action.PARRY, Action.KICK]:
 		if guard.direction == Vector2.RIGHT:
 			guard.plant_right(model.human.skeleton)
@@ -499,6 +604,7 @@ func _physics_process(_delta: float) -> void:
 	if _hold > 0:
 		_hold -= 1
 		return
+	_recover_move()
 	_clock = (_clock + 1) % swing.light.idle_ticks
 	swing.idle_tick = _clock
 	_message_time = maxi(0, _message_time - 1)
@@ -537,7 +643,7 @@ func _physics_process(_delta: float) -> void:
 					_idle()
 			Action.BASH: _bash()
 			Action.RETURN:
-				var duration: float = tuning.profiles[1][-1] + (tuning.values.miss if swing.missed_heavy else 0)
+				var duration := _return_ms()
 				swing.recovery = minf(1.0, frame * STEP * 1000 / duration)
 				_pose(lerpf(Swing.Underhand.JOIN, 0.915, swing.recovery))
 				if swing.recovery >= 1.0:
@@ -548,6 +654,10 @@ func _physics_process(_delta: float) -> void:
 				if swing.rise_frame == 0:
 					_rise(false)
 			_: _cut()
+	if action == Action.IDLE and buffered != Action.IDLE:
+		var next := buffered
+		buffered = Action.IDLE
+		request(next, _buffer_axis)
 	_opponent()
 	_view()
 
@@ -673,8 +783,11 @@ func _kick() -> void:
 	actor.position = _start
 	model.position.x = 0.0
 	_pose(0.0)
-	kick.step_in(model, actor.global_transform, guard.weapon_side)
-	actor.position = (_start + actor.basis.z * model.position.z).limit_length(LIMIT)
+	if not _walking_out:
+		kick.step_in(model, actor.global_transform, guard.weapon_side)
+		actor.position = (_start + actor.basis.z * model.position.z).limit_length(LIMIT)
+	else:
+		actor.position = (_start - actor.basis.z * kick.advance).limit_length(LIMIT)
 	model.position.z = 0.0
 	if frame >= 17 and frame <= 25 and kick.impact < 0:
 		var shape: CollisionShape3D = target.get_node("Collision")
@@ -898,6 +1011,26 @@ func _guide() -> void:
 		point.x = screen.x * 0.5
 	if action == Action.IDLE:
 		_opener_guide(point)
+		return
+	var span := recovery_span()
+	if span.y > frame and frame >= span.x:
+		var leads := recovery_leads(span)
+		var left := span.y - frame
+		var moving := left <= leads.y
+		if buffered != Action.IDLE:
+			hud.guide(point, "NEXT", NAMES[buffered], hud.BLUE, float(left) / maxi(1, leads.x))
+			return
+		if left <= leads.x:
+			hud.guide(point, "BUFFER", "Move + queue" if moving else "Queue next", hud.BLUE, float(left) / leads.x)
+			return
+		if moving:
+			hud.guide(point, "WASD", "Move now", hud.MINT, float(left) / leads.y)
+			return
+		var first := maxi(leads.x, leads.y)
+		var wait := left - first
+		var label := "Ready" if first == 0 else ("Buffer" if leads.x >= leads.y else "Move")
+		hud.guide(point, "RECOVERING", "%s in %d ms" % [label, roundi(wait / 0.06)],
+				hud.GOLD, float(wait) / maxi(1, span.y - span.x - first))
 		return
 	if action == Action.PARRY:
 		if queued:

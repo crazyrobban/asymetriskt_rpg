@@ -6,6 +6,10 @@ signal edited(bounds: Vector2i)
 const MINT := Color("71e4c4")
 const GOLD := Color("f6c478")
 const MUTED := Color("a6bbce")
+const BUFFER := Color("78bcff")
+const MOVE := Color("efb769")
+var leads := Vector2i.ZERO
+var ready_tick := 0
 const COLORS := ["435770", "55678a", "426f90", "b67e46", "367c79", "44586b"]
 var total := 1
 var cursor := 0
@@ -60,6 +64,18 @@ func _draw() -> void:
 			caption = "RMB"
 		if b - a > 35:
 			draw_string(font, Vector2(a, 62), caption, HORIZONTAL_ALIGNMENT_CENTER, b - a, 11, Color.WHITE)
+	if leads != Vector2i.ZERO:
+		var right := _x(ready_tick)
+		var left := _x(ready_tick - maxi(leads.x, leads.y))
+		var available := left - _x(bounds.y) - 12
+		if leads.x:
+			draw_rect(Rect2(_x(ready_tick - leads.x), 48, right - _x(ready_tick - leads.x), 9), BUFFER)
+			if available >= 54:
+				draw_string(font, Vector2(left - 58, 56), "BUFFER", HORIZONTAL_ALIGNMENT_RIGHT, 52, 10, BUFFER)
+		if leads.y:
+			draw_rect(Rect2(_x(ready_tick - leads.y), 60, right - _x(ready_tick - leads.y), 9), MOVE)
+			if available >= 54:
+				draw_string(font, Vector2(left - 58, 69), "MOVE", HORIZONTAL_ALIGNMENT_RIGHT, 52, 10, MOVE)
 	var head := _x(clampi(cursor, 0, total))
 	draw_line(Vector2(head, 8), Vector2(head, 73), GOLD, 2)
 	draw_colored_polygon(PackedVector2Array([Vector2(head - 5, 4), Vector2(head + 5, 4), Vector2(head, 12)]), GOLD)
@@ -71,7 +87,7 @@ func _gui_input(event: InputEvent) -> void:
 		if not event.pressed:
 			return
 		_drag = 2
-		if limits.y and event.position.y >= 44:
+		if limits.y and event.position.y >= 44 and event.position.x <= _x(limits.y) + 6:
 			_drag = 0 if event.position.x < _x((bounds.x + bounds.y) * 0.5) else 1
 	elif not event is InputEventMouseMotion or _drag == -1:
 		return

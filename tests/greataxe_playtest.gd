@@ -672,11 +672,84 @@ func check_moveset() -> void:
 	lab.tuning.reset()
 
 
+func check_recovery() -> void:
+	lab.tuning.values.hitstop = 0
+	for move in [A.OVERHEAD, A.KICK, A.LIGHT, A.HEAVY, A.DRAW, A.BASH]:
+		lab.drill = Lab.Target.SPAR if move == A.KICK else Lab.Target.STILL
+		await stage(1.6 if move == A.BASH else 2.0)
+		if move == A.KICK:
+			lab._spar = 61
+			lab._threat = 1
+			lab.request(A.PARRY, Vector2.LEFT)
+			advance(17)
+			key(KEY_E)
+		else:
+			lab.request(move)
+		for tick in 180:
+			var span: Vector2i = lab.recovery_span()
+			if span.y - lab.frame == 16:
+				break
+			advance(1)
+		var recovery: int = lab.action
+		check(recovery in Lab.MOVE_KEYS, "No late recovery for %d" % move)
+		var lead: int = lab.recovery_leads(lab.recovery_span()).y
+		var start: float = lab.actor.position.x
+		Input.action_press("move_right")
+		for left in range(16, 0, -1):
+			check(lab.action == recovery, "Buffer interrupted %d" % move)
+			if left >= lead:
+				check(is_equal_approx(start, lab.actor.position.x), "Moved before release %d" % move)
+			if left == 12:
+				click(MOUSE_BUTTON_LEFT)
+				check(not lab.can_buffer() and lab.buffered == A.IDLE, "Early press leaked into buffer")
+			if left == 11:
+				check(lab.can_buffer() and lab.hud.key_hint.text == "BUFFER", "Buffer cue")
+				click(MOUSE_BUTTON_LEFT)
+				check(lab.buffered == A.LIGHT and lab.hud.key_hint.text == "NEXT", "Missing buffered move")
+			if left == 4:
+				click(MOUSE_BUTTON_RIGHT)
+			advance(1)
+		Input.action_release("move_right")
+		check(lab.actor.position.x > start + 0.1, "No early strafe for %d" % move)
+		check(lab.action == A.HEAVY and lab.frame == 0 and lab.buffered == A.IDLE, "Last press did not fire at ready")
+		advance(1)
+		check(lab.frame == 1 and not lab.queued, "Buffer fired twice")
+	lab.drill = Lab.Target.STILL
+	await stage(2.0)
+	lab.tuning.values.buffer_ms = 0
+	lab.tuning.values.move_overhead = 0
+	lab.request(A.OVERHEAD)
+	Input.action_press("move_left")
+	advance(104)
+	click(MOUSE_BUTTON_RIGHT)
+	check(lab.buffered == A.IDLE and is_zero_approx(lab.actor.position.x), "Zero settings did not restore lock")
+	Input.action_release("move_left")
+	advance(1)
+	check(lab.action == A.IDLE, "Overhead duration changed")
+	lab.tuning.reset()
+	lab.request(A.OVERHEAD)
+	advance(101)
+	Input.action_press("move_left")
+	key(KEY_E)
+	Input.action_release("move_left")
+	advance(5)
+	check(lab.action == A.PARRY and lab.guard.direction == Vector2.LEFT, "Lost buffered defense direction")
+	await stage(2.0)
+	lab.request(A.OVERHEAD)
+	advance(101)
+	key(KEY_Q)
+	check(lab.buffered == A.DRAW, "Underhand buffer")
+	lab.reset()
+	advance(10)
+	check(lab.action == A.IDLE and lab.buffered == A.IDLE, "Reset kept buffered attack")
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/play_stage.tscn")
 	await scene_changed
 	lab = current_scene
 	lab.set_physics_process(false)
+	await check_recovery()
 	await check_weapon_side_parry()
 	await check_moveset()
 	await check_grounded_overhead()

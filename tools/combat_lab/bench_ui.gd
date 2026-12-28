@@ -257,6 +257,19 @@ func _inspector() -> void:
 		var page := Control.new()
 		place(side, page, Rect2(18, 134, 246, 407))
 		pages.append(page)
+	tabs.append(button_at(side, Rect2(149, 6, 115, 30), "Recovery", show_tab.bind(4)))
+	var recovery := Control.new()
+	place(side, recovery, Rect2(18, 134, 246, 407))
+	pages.append(recovery)
+	text_at(recovery, Rect2(0, 0, 246, 20), "QUEUE BEFORE READY", 12, Track.BUFFER)
+	parameter(recovery, 23, "buffer_ms", "Input buffer", 0, 350, 25, " ms")
+	text_at(recovery, Rect2(0, 75, 246, 20), "MOVE BEFORE READY", 12, Track.MOVE)
+	var moves := ["Light cut", "Heavy diagonal", "Underhand", "Overhead", "Front kick", "Shaft bash"]
+	for i in moves.size():
+		var key: String = Tune.RECOVERY[i + 1]
+		parameter(recovery, 98 + 44 * i, key, moves[i], 0, Tune.BOUNDS[key].y, 25, " ms")
+	var help := text_at(recovery, Rect2(0, 362, 246, 44), "Larger values open earlier. Set to 0 ms to wait for full recovery.", 13, MUTED)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for i in 6:
 		parameter(pages[0], i * 49, "phase%d" % i, Tune.Timing.PHASES[i], 40, 1000, 5, " ms")
 	light_style = options(pages[0], Rect2(0, 306, 246, 34), ["Previous light cut", "Weighted light cut", "Explosive light cut"], Callable(self, "select_light"))

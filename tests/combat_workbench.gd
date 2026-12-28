@@ -117,6 +117,27 @@ func check_right_guard() -> void:
 	check(b.demo.guard.right_angle < 0 and b.rivals.right_parry.disabled, "Dummy inherited knight guard")
 
 
+func check_recovery_panel() -> void:
+	b.choose(3)
+	b.tabs[4].pressed.emit()
+	b.seek(96)
+	check(b.pages[4].visible and b.timeline.leads == Vector2i(11, 8), "Recovery defaults")
+	b.knobs.buffer_ms[0].value = 250
+	b.knobs.move_overhead[0].value = 50
+	check(b.timeline.cursor == 96 and b.timeline.leads == Vector2i(15, 3), "Paused recovery adjustment")
+	b.mode(true)
+	b.speed.value = 0.5
+	b.live.request(A.OVERHEAD)
+	advance(184)
+	check(b.live.can_buffer() and b.timeline.leads == Vector2i(15, 3), "Half-speed recovery")
+	click(MOUSE_BUTTON_LEFT)
+	check(b.live.buffered == A.LIGHT, "Live buffer not shared")
+	advance(28)
+	check(b.live.action == A.LIGHT, "Queued attack did not execute")
+	b.mode(false)
+	b.preset(2)
+
+
 func check_knight() -> void:
 	b.choose(6)
 	b.rivals.knight.item_selected.emit(1)
@@ -197,6 +218,7 @@ func run() -> void:
 		check(b.demo.guard.previous_right and b.demo.can_kick() and b.demo.model.human.weapon.global_basis.y.y > 0.8, "Previous right parry")
 		b.select_parry_side(0)
 	else:
+		check_recovery_panel()
 		check_moveset()
 		check_knight()
 		check_right_guard()
@@ -261,6 +283,8 @@ func run() -> void:
 	b.tuning.path = "user://test_lab_%d.cfg" % Time.get_ticks_usec()
 	b.knobs.hit_ms[0].value = 150
 	b.knobs.miss_ms[0].value = 550
+	b.knobs.buffer_ms[0].value = 225
+	b.knobs.move_kick[0].value = 75
 	b.select_light(1)
 	b.preset(0)
 	b.preset(2)
@@ -268,11 +292,12 @@ func run() -> void:
 	b.preset(1)
 	check(b.speed.value == 0.5 and b.tuning.profiles[1][1] == 495 and b.tuning.windows.has(1), "Preset round trip")
 	check(b.tuning.values.hit_ms == 150 and b.tuning.values.miss_ms == 550, "Lost reaction presets")
+	check(b.tuning.values.buffer_ms == 225 and b.tuning.values.move_kick == 75, "Lost recovery preset")
 	check(b.tuning.values.cut_style == 1, "Saved light style did not load")
 	var file := ConfigFile.new()
 	file.load(b.tuning.path)
 	var old: Dictionary = file.get_value("0", "settings")
-	for key in Lab.Tuning.OPPONENT:
+	for key in Lab.Tuning.OPPONENT + Lab.Tuning.RECOVERY:
 		old.erase(key)
 	old.erase("cut_style")
 	old.erase("heavy_style")

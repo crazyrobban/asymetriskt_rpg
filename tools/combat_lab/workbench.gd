@@ -114,7 +114,8 @@ func _show_stage(stage) -> void:
 	picker.visible = not fixed
 	tabs[3].disabled = not stage is Lab
 	_sync_opponent()
-	if tabs[3].disabled and pages[3].visible:
+	tabs[4].disabled = not stage is Lab
+	if tabs[3].disabled and (pages[3].visible or pages[4].visible):
 		show_tab(2)
 	knobs.step[0].get_parent().visible = not fixed
 	tabs[0].disabled = fixed
@@ -536,6 +537,15 @@ func _set_knob(id: String, number: float) -> void:
 
 
 func adjust(key: String, value: float) -> void:
+	if key in Tune.RECOVERY:
+		tuning.values[key] = value
+		_set_knob(key, value)
+		if key == "buffer_ms" and not live.can_buffer():
+			live.buffered = A.IDLE
+		live._view()
+		_refresh()
+		notice.text = "Recovery updated"
+		return
 	if key in Tune.REACTIONS:
 		tuning.values[key] = value
 		_reaction_changed()
@@ -908,6 +918,7 @@ func _refresh() -> void:
 		return
 	transport.text = ("Pause" if running else "Resume") if testing else ("Pause" if running else "Play")
 	var track := timeline
+	track.leads = Vector2i.ZERO
 	track.reaction = ""
 	track.bounds = Vector2i.ZERO
 	track.limits = Vector2i.ZERO
@@ -1011,6 +1022,17 @@ func _refresh() -> void:
 			track.phases = PackedFloat32Array([48, defend - 48, Knight.CONTACT - defend, Knight.TOTAL - Knight.CONTACT])
 			if a == A.IDLE:
 				phase.text = "Incoming" if _elapsed < Knight.CONTACT else "Ready"
+		var span: Vector2i = active.recovery_span()
+		track.leads = active.recovery_leads(span)
+		track.ready_tick = track.cursor + span.y - active.frame
+		if active.buffered != A.IDLE:
+			status.text = "Next  ·  " + Lab.NAMES[active.buffered]
+		if span.y > active.frame and active.frame >= span.x:
+			var left: int = span.y - active.frame
+			if left <= track.leads.y:
+				phase.text = "Move + buffer" if left <= track.leads.x else "Move now"
+			elif left <= track.leads.x:
+				phase.text = "Buffer open"
 	elif active == pair:
 		section.text = "Paired parry"
 		phase.text = pair.panel._status.text

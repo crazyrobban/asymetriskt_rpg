@@ -4,6 +4,8 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 
 ## Available in the lab
 
+- [x] [Recovery controls and playtest drills](README.md). Compare the blue input buffer and gold movement bands after each attack. Set both values to zero to test the original lockout.
+
 - [x] [Current moveset](../../docs/screenshots/greataxe-moveset.png). W or S with either mouse button selects the grounded overhead or shaft bash. Q starts the weighted underhand. Use direction + E to parry, then E again to kick on success. Direction + Space dodges. The jumping overhead is playback only.
 
 - [x] [Right-side parry](../../docs/screenshots/greataxe-right-parry.png). Use **A + E** against a blow from the right. Check the left step and hip drive, the low axe head and the butt turning toward the opponent. Press **E** again after contact and watch the right foot support the kick.
