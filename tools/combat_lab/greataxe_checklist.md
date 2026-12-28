@@ -4,8 +4,9 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 
 ## Available in the lab
 
+- [x] [Directional openers in Playtest](README.md#directional-attacks-in-playtest). Test A and D with both buttons. A fresh buffered attack remembers its side. A combo keeps its existing grip.
 - [x] [Grip change into a light](README.md#grip-change-into-a-light). Compare the lower path, shorter step and earlier draw with the heavy transfer. Check shaft clearance from the side and recovery on hit and miss.
-- [x] [Grip change into a heavy](README.md#grip-change-into-a-heavy). Check the passing hand and forward step during the draw, then the opposite guard after a hit and a miss. Playback only.
+- [x] [Grip change into a heavy](README.md#grip-change-into-a-heavy). Check the passing hand and forward step during the draw, then the opposite guard after a hit and a miss.
 - [x] [Persistent grip and mirrored combat idle](README.md#compare-the-two-grips). Compare the lead foot and the higher hand in solo view. Verify the stance after a complete heavy combo and after restarting Playtest.
 
 - [x] [Recovery controls and playtest drills](README.md). Compare the blue input buffer and gold movement bands after each attack. Set both values to zero to test the original lockout.
@@ -85,7 +86,7 @@ Pause new transition work, including the underhand return to idle, until playtes
 - [x] **Front foot push-off.** [Compare both hops in slow motion](../../docs/screenshots/greataxe-push-off.mp4). With **P** and **K** enabled, check that the front toes stay planted through heel lift and the rear foot catches the landing five frames early. Turn **K** off to compare the same retreat distance.
 - [x] **Power bash.** [Compare contact, a miss and the original shove](../../docs/screenshots/greataxe-power-bash.mp4). With **P** enabled, check the hop, short stagger and final spacing. A miss keeps the rear foot planted.
 - [x] **Shaft bash from guard.** Turn **P** off for the original version. [Compare both grips and a miss](../../docs/screenshots/greataxe-bash.mp4). At standard size, test **Q** at 1.15 m and 1.60 m. Check that the fighter keeps the same grip and the shove causes no blade damage.
-- [ ] **Left-handed attacks.** Test opening from left guard and keeping that grip through a chain. The current lab returns to right guard before either opening attack.
+- [x] **Left-handed attacks in Playtest.** Open from left guard and keep that grip through a chain. The older standalone study still returns to right guard.
 
 ## Decide the overhead finisher
 

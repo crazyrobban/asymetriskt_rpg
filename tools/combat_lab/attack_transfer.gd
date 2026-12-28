@@ -10,6 +10,8 @@ var t := 0.0
 var travelled := 0.0
 var _drop := 0.0
 var _guard: Transform3D
+var _ankles: Array[Vector3] = []
+var _walk_height := 0.0
 
 
 func _init(settings: Dictionary, light: bool) -> void:
@@ -30,6 +32,19 @@ func delay(draw_ms: float) -> int:
 	# Leave both hands on the shaft before acceleration even with a
 	# shortened preparation. The heavy needs its grip before the low pull.
 	return duration - mini(floori(draw_ms * 0.06), overlap)
+
+
+# A strafe can end on either foot. Sample the old rig before reflection,
+# then ease from those ankles into the passing step without delaying input.
+func from_walk(model, space: Node3D) -> void:
+	if model.gait <= 0.0:
+		return
+	var rig: Skeleton3D = model.human.skeleton
+	for name in ["RightFoot", "LeftFoot"]:
+		var ankle := rig.get_bone_global_pose(rig.find_bone(name)).origin
+		_ankles.append(Basis.FLIP_X * space.to_local(rig.to_global(ankle)))
+	_walk_height = model.position.y
+	model.gait = 0.0
 
 
 func cancel(human) -> void:
@@ -72,6 +87,9 @@ func settle(model) -> void:
 	var hips: Quaternion = human.get_node("Hips").quaternion
 	var depth: float = stance.y * human.scale.z
 	var drop := stance.z + _drop
+	var plant := smoothstep(0.0, 0.42, t)
+	if not _ankles.is_empty():
+		drop = lerpf(-_walk_height / human.scale.y, drop, plant)
 	model.position.y = -drop * human.scale.y
 	# The back foot comes through first. Only adjust the support foot
 	# after touchdown if the chosen distance differs from a stance length.
@@ -86,6 +104,10 @@ func settle(model) -> void:
 		var z := lerpf(-side * depth, side * depth - distance, progress) + travelled
 		var offset := Vector3(side * stance.x, drop, 0.0)
 		offset += (Vector3(0, lift * sin(PI * progress), z) - human.position) / human.scale
+		if not _ankles.is_empty() and plant < 1.0:
+			var start := _ankles[0 if lead else 1] + Vector3.BACK * travelled
+			var initial: Vector3 = (start - model.position - human.position) / human.scale
+			offset = (initial - rig.get_bone_global_rest(foot).origin).lerp(offset, plant)
 		var yaw := lerpf(-Feet.toe_angle(stance, -side, 0), Feet.toe_angle(stance, side, 0),
 				stride if lead else smoothstep(0.47, 0.98, t))
 		Feet._leg(rig, foot, offset, yaw, 1.0, hips)

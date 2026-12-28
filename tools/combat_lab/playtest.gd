@@ -24,6 +24,8 @@ const DODGE_TICKS := 24
 const STEP := 1.0 / 60.0
 const MOVE := Melee.Blade.Move.OVERHEAD
 const LIMIT := 8.0
+const TURN_END := 0.19
+const SIDES := ["Right", "Left"]
 const TIP := Vector3.UP * 1.216
 enum Action { IDLE, LIGHT, HEAVY, OVERHEAD, BASH, PARRY, DRAW, RISE, JUMP, RETURN, FINISH, KICK, DODGE }
 const MOVE_KEYS := {Action.LIGHT: "move_light", Action.RETURN: "move_heavy",
@@ -111,7 +113,7 @@ func _ready() -> void:
 	reset()
 	if embedded:
 		for item in hud.get_children():
-			if item != hud.cue:
+			if item != hud.cue and item != hud.indicators:
 				item.hide()
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -215,6 +217,7 @@ func reset() -> void:
 
 
 func _idle() -> void:
+	swing.walk_joints.clear()
 	if swing.transfer:
 		swing.transfer.cancel(model.human)
 		swing.transfer = null
@@ -265,7 +268,8 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
-				request(mouse_action(_axis(), event.button_index))
+				var axis := _axis()
+				request(mouse_action(axis, event.button_index), axis)
 			MOUSE_BUTTON_MIDDLE: locked = false
 			MOUSE_BUTTON_WHEEL_UP: _zoom = maxf(2.6, _zoom - 0.35)
 			MOUSE_BUTTON_WHEEL_DOWN: _zoom = minf(6.5, _zoom + 0.35)
@@ -415,6 +419,18 @@ func _recover_move() -> void:
 	_start = actor.position - actor.basis * offset
 
 
+func _attack_side(axis: Vector2) -> Tuning.Grip:
+	if axis.x == 0.0:
+		return grip
+	return Tuning.Grip.LEFT if axis.x < 0 else Tuning.Grip.RIGHT
+
+
+func strike_side() -> Tuning.Grip:
+	if not swing.transfer:
+		return grip
+	return Tuning.Grip.RIGHT if grip == Tuning.Grip.LEFT else Tuning.Grip.LEFT
+
+
 func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 	if next == Action.KICK:
 		if can_kick():
@@ -434,8 +450,17 @@ func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 	_delay = 0
 	hit = false
 	actor.rotation.y = _heading()
-	if demonstration and switch_grip and next in [Action.LIGHT, Action.HEAVY]:
+	# Only an opener can change hands. A buffered request carries the axis
+	# from the click, and a chain has already been handled above.
+	var change := switch_grip if demonstration else _attack_side(axis) != grip
+	if not demonstration and next in [Action.LIGHT, Action.HEAVY] and model.gait > 0.0:
+		swing.leave_stride(model, change)
+	if change and next in [Action.LIGHT, Action.HEAVY]:
 		swing.transfer = Swing.Transfer.new(tuning.values, next == Action.LIGHT)
+		if not demonstration:
+			swing.transfer.from_walk(model, grip_space)
+			var gap: float = actor.position.distance_to(target.position)
+			swing.transfer.distance = minf(swing.transfer.distance, maxf(0.0, gap - 0.86))
 		grip_space.basis = Basis.IDENTITY if grip == Tuning.Grip.LEFT else Basis.FLIP_X
 	match next:
 		Action.LIGHT:
@@ -613,8 +638,12 @@ func _pose(pose: float) -> void:
 	if swing.transfer:
 		swing.transfer.settle(model)
 		if swing.transfer.t >= 1.0:
-			grip = Tuning.Grip.RIGHT if grip == Tuning.Grip.LEFT else Tuning.Grip.LEFT
+			grip = strike_side()
 			swing.transfer = null
+			if not demonstration and has_knight():
+				# Refresh the intercept in the new grip without restarting the drill.
+				guard.right_angle = -1.0
+				knight.aim_guard(guard, grip_space.global_transform, tuning.values.right_parry == 0)
 	elif action in [Action.PARRY, Action.KICK]:
 		if guard.direction == Vector2.RIGHT:
 			guard.plant_right(model.human.skeleton)
@@ -694,13 +723,14 @@ func _physics_process(_delta: float) -> void:
 
 
 func _cut() -> void:
+	swing.walk_tick = frame
 	var previous: Transform3D = model.human.weapon.global_transform
 	var delta := STEP
 	var local_frame := frame - _delay if action in [Action.LIGHT, Action.HEAVY] else frame
 	if swing.transfer:
 		if local_frame <= 0:
 			delta = 0.0
-		actor.position = _start - actor.basis.z * swing.transfer.advance_step(frame)
+		actor.position = (_start - actor.basis.z * swing.transfer.advance_step(frame)).limit_length(LIMIT)
 		if frame == swing.transfer.duration:
 			_start = actor.position
 	elif _delay and action == Action.HEAVY and swing.style == Swing.Style.LIGHT:
@@ -712,9 +742,9 @@ func _cut() -> void:
 		delta = maxf(0.0, elapsed * 0.001 - attack.progress * attack.cooldown)
 	attack.advance(delta)
 	var pose := attack.phase_progress()
-	if action in [Action.LIGHT, Action.HEAVY, Action.OVERHEAD] and pose < 0.19:
+	if _can_turn():
 		# Facing is committed before the edge starts moving quickly.
-		var turn := 0.10 * (1.0 - smoothstep(0.08, 0.19, pose))
+		var turn := 0.10 * (1.0 - smoothstep(0.08, TURN_END, pose))
 		actor.rotation.y = rotate_toward(actor.rotation.y, _heading(), turn)
 	if not swing.transfer and action in [Action.LIGHT, Action.HEAVY] and tuning.values.step > 0.0:
 		var drive := smoothstep(0.16, 0.42, pose)
@@ -1019,7 +1049,56 @@ func _view() -> void:
 	if sparring and _spar >= 24 and _spar < Knight.CONTACT:
 		hint = "%s + E    /    %s" % [KEYS[_threat], "Parry now" if _spar >= 56 and _spar < 68 else "Get ready"]
 	hud.request.text = hint
+	if not demonstration:
+		_show_input()
 	_guide()
+
+
+func _move_label(move: Action, side: Tuning.Grip) -> String:
+	if move in [Action.LIGHT, Action.HEAVY]:
+		return SIDES[side] + (" light" if move == Action.LIGHT else " heavy")
+	if move == Action.RETURN:
+		return "Low right guard" if side == Tuning.Grip.LEFT else "Low left guard"
+	return NAMES[move]
+
+
+func buffered_label() -> String:
+	return _move_label(buffered, _attack_side(_buffer_axis))
+
+
+func _can_turn() -> bool:
+	return action in [Action.LIGHT, Action.HEAVY, Action.OVERHEAD] and attack.phase_progress() < TURN_END
+
+
+func _show_input() -> void:
+	var hands: String = SIDES[grip]
+	if swing.transfer:
+		hands += " → " + SIDES[strike_side()]
+	var title := "ATTACK"
+	var move := _move_label(action, strike_side())
+	var state := "Committed"
+	if action == Action.IDLE:
+		var axis := _axis()
+		title = "INPUT"
+		move = SIDES[_attack_side(axis)] + " side" if axis.y == 0 else NAMES[mouse_action(axis, MOUSE_BUTTON_LEFT)]
+		state = "Ready"
+	elif _can_turn():
+		state = "Can turn"
+	else:
+		var span := recovery_span()
+		if span.y > frame and frame >= span.x:
+			state = "Recovery"
+	if buffered != Action.IDLE:
+		title = "NEXT"
+		move = buffered_label()
+	elif queued:
+		title = "CHAIN"
+		match action:
+			Action.LIGHT: move = _light_move() if outcome_tick >= 0 else "Hit / miss"
+			Action.HEAVY: move = "Underhand"
+			Action.RISE: move = "Overhead on hit"
+			Action.PARRY: move = "Front kick"
+	hud.show_input(hands, title, move, state)
 
 
 func _follow_key() -> String:
@@ -1055,7 +1134,7 @@ func _guide() -> void:
 		var left := span.y - frame
 		var moving := left <= leads.y
 		if buffered != Action.IDLE:
-			hud.guide(point, "NEXT", NAMES[buffered], hud.BLUE, float(left) / maxi(1, leads.x))
+			hud.guide(point, "NEXT", buffered_label(), hud.BLUE, float(left) / maxi(1, leads.x))
 			return
 		if left <= leads.x:
 			hud.guide(point, "BUFFER", "Move + queue" if moving else "Queue next", hud.BLUE, float(left) / leads.x)
@@ -1081,10 +1160,13 @@ func _guide() -> void:
 		return
 	if action not in [Action.LIGHT, Action.HEAVY, Action.RISE]:
 		return
+	if swing.transfer and not _window() and not queued:
+		hud.guide(point - Vector2(0, 38), "SWITCHING", _move_label(action, strike_side()), hud.BLUE, 1.0 - swing.transfer.t)
+		return
 	var move := "Underhand"
 	if action == Action.LIGHT:
 		if reacting and outcome_tick < 0:
-			hud.guide(point, "COMMITTED", "Light cut", hud.GOLD)
+			hud.guide(point, "AIM" if _can_turn() else "COMMITTED", _move_label(action, grip), hud.GOLD)
 			return
 		move = _light_move()
 	elif action == Action.RISE:

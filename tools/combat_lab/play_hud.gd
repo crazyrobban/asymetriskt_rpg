@@ -17,6 +17,11 @@ var cue_bar: ProgressBar
 var _key_box: StyleBoxFlat
 var _fill: StyleBoxFlat
 var guide_enabled := true
+var indicators := PanelContainer.new()
+var grip_label: Label
+var move_label: Label
+var state_label: Label
+var move_title: Label
 const BLUE := Color("9bceff")
 const RED := Color("ffac93")
 
@@ -30,7 +35,7 @@ func _ready() -> void:
 	var list := keys.get_child(0)
 	_text(list, "CONTROLS                         H   Hide", 14, GOLD)
 	for row in ["WASD    Move     ·     Tab    Lock", "Mouse wheel    Zoom",
-			"LMB    Light      RMB    Heavy", "W + LMB / RMB    Overhead", "S + LMB / RMB    Shaft bash",
+			"LMB    Light      RMB    Heavy", "A / D + click    Left / right side", "W + LMB / RMB    Overhead", "S + LMB / RMB    Shaft bash",
 			"Q    Underhand", "WASD + E    Parry", "E after parry    Kick", "WASD + Space    Dodge", "T    Target       R    Reset",
 			"F2    Animation preview", "C    Timing guide", "Esc    Release mouse"]:
 		_text(list, row, 15, MUTED)
@@ -50,6 +55,39 @@ func _ready() -> void:
 	lower.add_child(bar)
 	request = _text(lower, "", 15, MINT)
 	_make_cue()
+	_make_indicators()
+
+
+func _make_indicators() -> void:
+	add_child(indicators)
+	indicators.add_theme_stylebox_override("panel", _box(Color("091623ed"), 9))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	indicators.add_child(row)
+	_text(row, "GRIP", 12, MUTED)
+	grip_label = _text(row, "", 15, MINT)
+	grip_label.custom_minimum_size.x = 98
+	move_title = _text(row, "ATTACK", 12, MUTED)
+	move_label = _text(row, "", 15, Color.WHITE)
+	move_label.custom_minimum_size.x = 141
+	_text(row, "STATE", 12, MUTED)
+	state_label = _text(row, "", 15, GOLD)
+	state_label.custom_minimum_size.x = 106
+
+
+func show_input(grip: String, title: String, move: String, state: String) -> void:
+	indicators.visible = guide_enabled
+	if not guide_enabled:
+		return
+	grip_label.text = grip
+	move_title.text = title
+	move_label.text = move
+	state_label.text = state
+	state_label.add_theme_color_override("font_color", GOLD if state == "Committed" else MINT)
+	indicators.reset_size()
+	var screen := get_viewport().get_visible_rect().size
+	var x := (screen.x - indicators.size.x) * 0.5 if screen.x < 1100 else 24.0
+	indicators.position = Vector2(x, screen.y - indicators.size.y - 12)
 
 
 func _make_cue() -> void:

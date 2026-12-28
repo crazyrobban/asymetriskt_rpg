@@ -201,7 +201,7 @@ func build() -> void:
 	text_at(top, Rect2(20, 0, 155, 58), "COMBAT LAB", 20, GOLD)
 	text_at(top, Rect2(160, 0, 110, 58), "/  Great axe", 17)
 	grip_picker = options(top, Rect2(270, 10, 118, 38), ["Right grip", "Left grip"], Callable(self, "select_grip"))
-	grip_picker.tooltip_text = "Player stance for Playback and Playtest. Changing grip restarts a live drill."
+	grip_picker.tooltip_text = "Starting grip. A or D + click selects a side in Playtest. R restores this grip."
 	for i in 2:
 		modes.append(button_at(top, Rect2(406 + i * 143, 10, 138, 38), ["Playback", "Playtest"][i], Callable(self, "mode").bind(i == 1)))
 	text_at(top, Rect2(702, 9, 40, 40), "F2", 13, MUTED)
@@ -251,7 +251,7 @@ func _library() -> void:
 		text_at(side, Rect2(18, 316, 180, 28), "TRANSITIONS", 13, GOLD)
 		text_at(side, Rect2(18, 492, 180, 25), "ANIMATION STUDIES", 13, GOLD)
 	else:
-		text_at(side, Rect2(18, 408, 185, 24), "PLAYBACK ONLY", 13, GOLD)
+		text_at(side, Rect2(18, 408, 185, 24), "PLAYBACK PREVIEWS", 13, GOLD)
 		text_at(side, Rect2(18, 562, 186, 42), "L / R = either mouse button\nKick follows a successful parry.", 12, MUTED)
 	notice = text_at(side, Rect2(16, 606, 190, 41), "Local settings", 13, MUTED)
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

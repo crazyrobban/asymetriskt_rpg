@@ -10,11 +10,23 @@ Use **Playtest** to feel when control returns after a strike. Use **Playback** t
 
 ![Overhead recovery with the buffer open, the movement band about to start, and the recovery controls on the right](../../docs/screenshots/greataxe-recovery.png)
 
+## Directional attacks in Playtest
+
+1. Start with **Start right** in the top bar. Hold **A** and left-click. The fighter switches to the left grip during the light draw. Release A as soon as you click. After recovery, click again without moving to attack from the left immediately.
+2. Hold **D** and right-click to switch back with a heavy. During the mint follow-up window, hold **A** and right-click. The underhand keeps the right grip. Chain another right-click for the grounded overhead if the underhand hits.
+3. Skip a combo and wait for the blue **BUFFER** cue. Press **A + right-click** and release A. **NEXT** should show **Left heavy**. The fighter changes grip when recovery ends.
+
+The strip below the fighters shows your current **GRIP**, the selected attack and the attack **STATE**. **Can turn** means facing can still adjust. The attack and side are fixed from the click. **Committed** means facing is locked. **C** toggles the strip and the timing guide.
+
+Strafing alone keeps your grip. **W** and **S** take priority over A and D for overhead and bash. **R** restores the starting grip. To tune the two transfers, switch to **Playback** with **F2** and choose either grip change preview. Changes apply to the next Playtest opener. The step shortens when the opponent is very close.
+
+![Switching from right grip into a left heavy in Playtest](../../docs/screenshots/greataxe-directional-play.png)
+
 ## Compare the two grips
 
 1. In **Playback**, choose **Combat idle**. Turn on **Target → Solo stance view** for a close view of the fighter. Drag in the arena to orbit and use the wheel to zoom.
 2. Pause with **Space** and switch between [**Right grip**](../../docs/screenshots/greataxe-idle-right.png) and [**Left grip**](../../docs/screenshots/greataxe-idle-left.png) in the top bar. The pose stays on the same frame. The hand nearer the blade and the leading foot should swap sides together.
-3. Press **F2**. Walk, attack and let the fighter recover. Try the heavy → underhand → overhead combo. The grip stays the same through the backhand and the return to guard. Press **R** to restart with the same grip.
+3. Press **F2**. Walk, attack and let the fighter recover. Try the heavy → underhand → overhead combo. The grip stays the same through the backhand and the return to guard. Press **R** to restart with the selected starting grip.
 4. To change the test stance in Playtest, press **Esc** and use the same selector. This restarts the drill. **Save** and **Load** preserve the stance with the other settings. **Reset tuning** restores the right grip.
 
 The selector stages a grip instantly. Left grip reflects the existing rig and clips. Movement and parry inputs stay relative to your view. The separate handoff animation remains available in the [studies view](../../README.md#earlier-animation-comparisons).
@@ -25,7 +37,7 @@ Choose **Playback → Grip change → Light** with **Right grip** selected. The 
 
 - Try **400 ms** for the transfer, **275 ms** of overlap and **0.27 m** of forward travel. The transfer adds eight frames at 60 Hz. The hands close before the light cut accelerates.
 - Use **Hide target for close-up**, pause with **Space** and step with **Right arrow**. Compare the hand change around frames 12–18 with **Grip change → Heavy**. Each preview has independent settings.
-- Select **Light cut** for the original entry and shared swing timings. The grip change is available in Playback only.
+- Select **Light cut** for the original entry and shared swing timings. The same transfer plays when a light opener changes sides in Playtest.
 
 ![The lower hand transfer as the right foot comes through](../../docs/screenshots/greataxe-grip-light.png)
 
@@ -36,7 +48,7 @@ Choose **Playback → Grip change → Heavy** with **Right grip** selected. The 
 - Set speed to **0.65×** and enable **Hide target for close-up**. The target still registers hits. Press **Space** to pause and **Right arrow** to advance one frame.
 - Under **Timing**, try **550 ms** for the transfer, **250 ms** of overlap and **0.40 m** of forward travel. This adds 300 ms to the standard heavy. Reduce overlap to delay the draw. Very short heavy preparations automatically limit the overlap so both hands close before the pull.
 - Adjust **Step forward** to change how far the fighter advances during the transfer. Any extra **Forward travel** set on the original heavy still applies during the strike.
-- Select **Heavy** for the original entry and shared attack timings. The grip change is a Playback experiment. Playtest keeps the selected stance.
+- Select **Heavy** for the original entry and shared attack timings. The same transfer plays when a heavy opener changes sides in Playtest.
 
 ![The new lead hand closing on the shaft during the left windup](../../docs/screenshots/greataxe-grip-heavy.png)
 

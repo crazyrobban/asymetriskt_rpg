@@ -9,6 +9,33 @@ var draw_entry := false
 var direct := false
 var gather := 0.0
 var _last_rise_pose := 0.0
+var walk_tick := 0
+var walk_joints: Array[Quaternion] = []
+var _walk_shift: Vector3
+var _walk_grip: Vector3
+
+
+func leave_stride(model, changing: bool) -> void:
+	var human = model.human
+	var reflect := Basis.FLIP_X if changing else Basis.IDENTITY
+	_walk_shift = reflect * human.position
+	_walk_grip = human.main_target.origin
+	walk_joints.clear()
+	walk_tick = 0
+	for joint in [human.get_node("Hips"), model.torso, model.head]:
+		# Reflect a rotation on both sides to keep a proper joint basis.
+		walk_joints.append((reflect * joint.basis * reflect).get_rotation_quaternion())
+
+
+func _blend_stride(model) -> void:
+	var weight := smoothstep(0, 10, walk_tick)
+	var human = model.human
+	var joints := [human.get_node("Hips"), model.torso, model.head]
+	for i in joints.size():
+		joints[i].quaternion = walk_joints[i].slerp(joints[i].quaternion, weight)
+	human.position = _walk_shift.lerp(human.position, weight)
+	if weight >= 1.0:
+		walk_joints.clear()
 
 
 func apply(model, pose: float) -> Vector3:
@@ -21,8 +48,15 @@ func apply(model, pose: float) -> Vector3:
 	if direct and light_rise and not finish_frame:
 		return _rise_from_light(model, pose if rising else 0.0, true)
 	var movement := super.apply(model, pose)
+	if not walk_joints.is_empty() and transfer:
+		# The handoff reflects the guard centre and separates the palms.
+		model.human.main_target.origin = _walk_grip.lerp(model.human.main_target.origin, smoothstep(0, 10, walk_tick))
 	if transfer:
-		return transfer.prepare(model, movement)
+		movement = transfer.prepare(model, movement)
+	if not walk_joints.is_empty():
+		_blend_stride(model)
+	if transfer:
+		return movement
 	if extend_arm and not finish_frame:
 		_open_elbow(model.human, pose)
 	if style == Style.GUARD_HEAVY and rising and gather > 0.0:

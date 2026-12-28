@@ -175,7 +175,7 @@ func mode(play: bool) -> void:
 		if _live_dirty:
 			live.reset()
 			_live_dirty = false
-		keys.text = "WASD move   ·   Tab lock   ·   Esc tune\nQ underhand   ·   E after parry kicks\nMove + E parry   ·   Move + Space dodge\nT target   ·   R reset   ·   C guide"
+		keys.text = "A / D + click    Left / right attack\nWASD move   ·   Tab lock   ·   Esc tune\nQ underhand   ·   E after parry kicks\nT target   ·   R reset   ·   C guide"
 		capture()
 	else:
 		release()
@@ -366,6 +366,8 @@ func _knight_preview() -> bool:
 
 func _sync_opponent() -> void:
 	var v := tuning.values
+	grip_picker.set_item_text(0, "Start right" if testing else "Right grip")
+	grip_picker.set_item_text(1, "Start left" if testing else "Left grip")
 	grip_picker.select(int(v.grip))
 	var left: bool = v.grip == Tune.Grip.LEFT
 	parry_title.text = "LEFT PARRY" if left else "RIGHT PARRY"
@@ -1003,8 +1005,12 @@ func _refresh() -> void:
 			else:
 				highlight(selection)
 		section.text = Lab.NAMES[a]
+		if testing and a == A.RETURN and active.grip == Tune.Grip.LEFT:
+			section.text = "Low right guard"
 		phase.text = active.hud.phase.text
 		status.text = active.hud.feedback.text
+		if testing and active.swing.transfer:
+			phase.text = "Grip + windup" if active.frame > active._delay else "Grip change"
 		if active == demo and selection in TRANSFER_PREVIEWS:
 			section.text = "Right → Left" if tuning.values.grip == Tune.Grip.RIGHT else "Left → Right"
 			if demo.swing.transfer:
@@ -1099,7 +1105,7 @@ func _refresh() -> void:
 		track.leads = active.recovery_leads(span)
 		track.ready_tick = track.cursor + span.y - active.frame
 		if active.buffered != A.IDLE:
-			status.text = "Next  ·  " + Lab.NAMES[active.buffered]
+			status.text = "Next  ·  " + active.buffered_label()
 		if span.y > active.frame and active.frame >= span.x:
 			var left: int = span.y - active.frame
 			if left <= track.leads.y:

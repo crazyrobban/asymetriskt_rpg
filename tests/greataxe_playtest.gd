@@ -344,6 +344,8 @@ func check_reactions() -> void:
 			click(MOUSE_BUTTON_LEFT)
 			advance(8)
 			click(MOUSE_BUTTON_RIGHT)
+			check(not lab.queued and lab.hud.key_hint.text == "AIM", "Light queued while turning")
+			advance(12)
 			check(not lab.queued and lab.hud.key_hint.text == "COMMITTED", "Light queued before resolution")
 			for i in 55:
 				if lab._window():
@@ -744,11 +746,112 @@ func check_recovery() -> void:
 	check(lab.action == A.IDLE and lab.buffered == A.IDLE, "Reset kept buffered attack")
 
 
+func side_click(side: String, button: MouseButton) -> void:
+	Input.action_press(side)
+	click(button)
+	Input.action_release(side)
+
+
+func check_directional_openers() -> void:
+	var rig: Skeleton3D = lab.model.human.skeleton
+	for button in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		var light: bool = button == MOUSE_BUTTON_LEFT
+		for start in [Lab.Tuning.Grip.RIGHT, Lab.Tuning.Grip.LEFT]:
+			lab.tuning.values.grip = start
+			await stage(2.0)
+			var left: bool = start == Lab.Tuning.Grip.RIGHT
+			var key_from := "move_right" if left else "move_left"
+			var key_to := "move_left" if left else "move_right"
+			var dest := Lab.Tuning.Grip.LEFT if left else Lab.Tuning.Grip.RIGHT
+			side_click(key_from, button)
+			check(lab.swing.transfer == null and lab._delay == 0, "Same-side opener changed grip")
+			lab.reset()
+			Input.action_press(key_to)
+			advance(16)
+			check(lab.grip == start and lab.action == A.IDLE, "Strafing alone switched hands")
+			var head := bone_position(rig, "Head")
+			var rear := bone_position(rig, "RightFoot")
+			click(button)
+			Input.action_release(key_to)
+			check(head.distance_to(bone_position(rig, "Head")) < 0.04, "Head snapped on grip change")
+			check(rear.distance_to(bone_position(rig, "LeftFoot")) < 0.04, "Passing foot snapped")
+			Input.action_press(key_from)
+			advance(5)
+			Input.action_release(key_from)
+			check(lab.strike_side() == dest and lab.grip == start, "Click direction was overwritten")
+			check(lab._delay == (8 if light else 18), "Incorrect transfer timing")
+			check(lab.hud.key_hint.text == "SWITCHING" and lab.hud.state_label.text == "Can turn", "Switch cue")
+			check(lab.hud.move_label.text == Lab.SIDES[dest] + (" light" if light else " heavy"), "Requested side")
+			advance(26 if light else 65)
+			check(lab.grip == dest and lab.swing.transfer == null, "Wrong grip after handoff")
+			check(lab.hud.state_label.text == "Committed" and lab.hud.grip_label.text == Lab.SIDES[dest], "Commit cue")
+			advance(110)
+			check(lab.action == A.IDLE and lab.grip == dest, "New grip lost during recovery")
+			click(button)
+			check(lab.strike_side() == dest and not lab.swing.transfer, "Neutral click reset stance")
+			key(KEY_R)
+			check(lab.grip == start and lab.tuning.values.grip == start, "Reset lost starting grip")
+			for vertical in ["move_forward", "move_back"]:
+				Input.action_press(vertical)
+				side_click(key_to, button)
+				Input.action_release(vertical)
+				check(not lab.swing.transfer and lab.action == (A.OVERHEAD if vertical == "move_forward" else A.BASH),
+						"W/S lost priority")
+				lab.reset()
+	lab.tuning.reset()
+	await stage(2.0)
+	lab.request(A.OVERHEAD)
+	advance(101)
+	side_click("move_left", MOUSE_BUTTON_RIGHT)
+	check(lab.buffered_label() == "Left heavy" and lab.hud.move_title.text == "NEXT", "Lost buffered side")
+	Input.action_press("move_right")
+	advance(6)
+	Input.action_release("move_right")
+	check(lab.action == A.HEAVY and lab.strike_side() == Lab.Tuning.Grip.LEFT and lab.swing.transfer != null,
+			"Buffer resampled held direction")
+	key(KEY_R)
+	check(lab.grip_space.basis == Basis.IDENTITY and lab.swing.transfer == null, "Reset during transfer")
+	await stage(0.94)
+	side_click("move_left", MOUSE_BUTTON_RIGHT)
+	advance(36)
+	check(lab.actor.position.distance_to(lab.target.position) >= 0.859, "Transfer stepped inside target")
+
+
+func check_directional_combos() -> void:
+	for distance in [2.0, 3.5]:
+		await stage(distance)
+		side_click("move_left", MOUSE_BUTTON_LEFT)
+		for tick in 60:
+			if lab._window():
+				break
+			advance(1)
+		check(lab._window() and lab.hit == (distance == 2.0), "Transferred light contact")
+		side_click("move_right", MOUSE_BUTTON_RIGHT)
+		advance(lab._hold + 1)
+		check(lab.action == (A.HEAVY if distance == 2.0 else A.DRAW), "Wrong follow-up after switched light")
+		check(not lab.swing.transfer and lab.grip == Lab.Tuning.Grip.LEFT, "Light chain switched hands")
+	await stage(2.0)
+	side_click("move_left", MOUSE_BUTTON_RIGHT)
+	var sequence := []
+	for tick in 350:
+		if lab.action not in sequence:
+			sequence.append(lab.action)
+		if lab._window() and not lab.queued:
+			side_click("move_right", MOUSE_BUTTON_RIGHT)
+		advance(1)
+	check(sequence == [A.HEAVY, A.RISE, A.FINISH, A.IDLE] and lab.grip == Lab.Tuning.Grip.LEFT,
+			"Direction interrupted the transferred heavy combo")
+	lab.tuning.reset()
+	lab.reset()
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/play_stage.tscn")
 	await scene_changed
 	lab = current_scene
 	lab.set_physics_process(false)
+	await check_directional_openers()
+	await check_directional_combos()
 	await check_recovery()
 	await check_weapon_side_parry()
 	await check_moveset()

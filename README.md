@@ -242,7 +242,8 @@ The following controls apply in Playtest.
 | --- | --- |
 | WASD, Tab, middle mouse | Move, toggle target lock, release lock |
 | Mouse, wheel | Look around when unlocked, adjust zoom |
-| Left click, right click | Light, heavy. A and D keep the same right-grip attacks. |
+| Left click, right click | Light or heavy from the current grip. |
+| A or D + either click | [Open from the left or right](tools/combat_lab/README.md#directional-attacks-in-playtest). Change grip during the draw if needed. Follow-ups keep their grip. |
 | W + either mouse button | Grounded overhead from guard or after an underhand hit |
 | S + either mouse button | Shaft bash. W and S take priority over strafing. |
 | Q | Underhand from guard, after a heavy or after a confirmed light miss |
@@ -250,7 +251,7 @@ The following controls apply in Playtest.
 | E again after a successful parry | Queue a front kick while the prompt is visible |
 | Direction + Space | Dodge in the chosen direction |
 | T, R | T cycles dummy drills or opens the knight settings. R resets the encounter. |
-| C, H | Toggle the timing guide above the opponent or the controls list. |
+| C, H | Toggle the timing and grip indicators or the controls list. |
 | Esc | Pause and release the mouse. Click to resume. |
 
 The guide assumes a stationary opponent directly ahead. Right-click without W or S when the green bar appears to queue the next attack. A heavy leads into the underhand with extra windup on a miss. An underhand hit unlocks the grounded overhead. Skip the input to recover. Try the bash at 1.6 m, light at 2 m and missed light at 2.5 m.
