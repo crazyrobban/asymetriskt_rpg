@@ -376,7 +376,7 @@ The host controls admission and scene changes. Each client reports its own chara
 
 The host requests one [UPnP mapping](https://docs.godotengine.org/en/stable/classes/class_upnp.html) and removes it on normal exit. The requested lease is 24 hours, with a permanent mapping fallback for routers that require it. After a crash, check the router for a leftover rule. If the router cannot map the port, local invites still work. Firewalls and upstream NAT can prevent internet connections even if mapping succeeds. There is no relay.
 
-[Lobby setup](docs/screenshots/lobby.png) · [Full party](docs/screenshots/lobby-party.png) · [Four-player preview](docs/screenshots/coop.png)
+[Watch four players join and use a portal](docs/screenshots/party-preview.mp4) (19 seconds) · [Lobby setup](docs/screenshots/lobby.png) · [Full party](docs/screenshots/lobby-party.png) · [Party HUD](docs/screenshots/coop.png)
 
 ### From a fresh clone
 
