@@ -144,7 +144,7 @@ The world spans 4.8 km from south to north. All eight areas stay loaded, so you 
 
 Danger labels indicate planned difficulty. Camps have no enemies yet. The [Outfitter](docs/screenshots/north-road-outfitter.jpg) and [Provisions](docs/screenshots/north-road-provisions.jpg) merchants greet you at their counters. Trading is planned for RPG-94.
 
-Thornwood has a small underground cave east of the road, marked on the map. Its descending entrance and three connected chambers vary with the world seed. The cave is almost completely dark: press **T** to equip or put away a temporary torch. Walk inside and back out without a loading screen. This early solo prototype has no enemies or loot; the torch is not yet an inventory item or synchronized in co-op.
+Thornwood has a small underground cave east of the road, marked on the map. Its descending entrance and three connected chambers vary with the world seed. The cave is almost completely dark: open the inventory with **I** and equip the torch from your bag. It occupies the off hand, replacing a shield or other off-hand item and leaving no room for a two-handed weapon. Walk inside and back out without a loading screen. This early solo cave prototype has no enemies or loot; the shared multiplayer world is still planned.
 
 To replay the pictured route, choose an area number with `--zone=1` through `--zone=8`. Start at `--zone=7` or `--zone=8` to try a three-way junction immediately. Omit `--seed=681` to randomize the terrain, bends, building plots, harvests and daylight.
 
@@ -511,7 +511,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all six zones and both bridges in both directions while tracking camps, vendors and dropped gear |
-| `godot --headless --path . --fixed-fps 60 --script tests/cave.gd -- --seed=681` | Check 64 cave layouts and walk the player into every chamber and back through the generated collision |
+| `godot --headless --path . --fixed-fps 60 --script tests/cave.gd -- --seed=681` | Check 64 cave layouts, traverse the cave, rotate the camera near walls and equip the torch |
 | `godot --headless --path . --fixed-fps 60 --script tests/byways.gd` | Check 64 seeds, four generated layouts, 24 junction approaches, map controls, scenery access, all 11 passes and Highhaven’s safe boundary. Travel both side roads and their connecting paths in both directions |
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify footsteps on grass, dirt, bridge decks and in rivers |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
@@ -550,7 +550,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/fitted_armor.gd` | Armor clearance on twelve body variants and 2,016 animated poses, mixed slots, cape attachment and impact marks in the inventory preview |
 | `godot --headless --path . --fixed-fps 60 --script tests/armor_collection.gd` | Measure 290,304 clearances across 12,096 poses for chain, scale, samurai, both plate sets and robes. Check mixed outfits, visors and the moving robe hem |
 | `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Six full sets, mixed gear, cloak icons and tooltips, previews, robe lock, damage, drops and saves |
-| `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, damage types, durability, grid placement, drag and drop, invalid moves and legacy saves |
+| `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, damage types, durability, grid placement, torch hand conflicts, drops and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Check facial sliders, skin, blinks, expressions, hands, outfit fit and saved appearances |

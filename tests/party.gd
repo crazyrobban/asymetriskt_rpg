@@ -147,7 +147,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, outfits, shields, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent HUDs and skill slots, live co-op menus, walking speeds and cameras, shared sweep combo and guest departure" % count)
+	print("PASS: %d players, outfits, torches, shields, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent HUDs and skill slots, live co-op menus, walking speeds and cameras, shared sweep combo and guest departure" % count)
 	quit()
 
 
@@ -462,6 +462,28 @@ func check_world() -> void:
 			fail("Missing %s after helmet removal" % style)
 			return
 	if not await sync_pose("helmet removal"):
+		return
+	inventory._toggle("Torch")
+	await create_timer(0.45).timeout
+	for id in ids:
+		var actor: Node3D = player if id == local_id else lobby.companions[id]
+		var human = actor.model.human
+		var torch = human.weapons.Torch
+		var hand: int = human.skeleton.find_bone("LeftHand")
+		var grip: Vector3 = human.skeleton.to_global(human.skeleton.get_bone_global_pose(hand).origin)
+		if human.equipment != inventory.Gear.ITEMS.Torch or not torch.is_visible_in_tree() \
+				or not torch.light.is_visible_in_tree() or torch.global_position.distance_to(grip) > 0.15:
+			fail("Torch equipment or light did not replicate on peer %s" % id)
+			return
+	if not await sync_pose("torches worn"):
+		return
+	inventory._toggle("Torch")
+	await create_timer(0.45).timeout
+	for actor in lobby.companions.values():
+		if actor.model.human.weapons.Torch.visible:
+			fail("Unequipped torch remained visible on a companion")
+			return
+	if not await sync_pose("torches removed"):
 		return
 	# A single guest punches. Check that the host and the other guests see it.
 	var attacker: int = ids[1]

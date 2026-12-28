@@ -23,7 +23,7 @@ const STANCES := {
 
 
 static func stance_for(equipment: int) -> Vector3:
-	var kit := equipment & Gear.WEAPONS
+	var kit := equipment & Gear.WEAPONS & ~G.Torch
 	if kit & Gear.SHIELDS:
 		kit = (kit & ~Gear.SHIELDS) | G.Shield
 	return STANCES[kit]

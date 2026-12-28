@@ -4,6 +4,7 @@ extends SceneTree
 const Gear := preload("res://inventory/gear.gd")
 const Slots := preload("res://characters/slots.gd")
 const Model := preload("res://player/class_model.gd")
+const Footwork := preload("res://player/footwork.gd")
 
 const OUTFIT := Gear.CLOTHES
 const REMAINING := (OUTFIT | Gear.ITEMS.Dagger) & ~(Gear.ITEMS.Hat | Gear.ITEMS.Cape)
@@ -34,6 +35,7 @@ func key(code: Key) -> void:
 func run() -> void:
 	Slots.directory = saves.get_current_dir()
 	check_fit()
+	check_torch_motion()
 	check(Slots.create(0, "Astrid", "Mage", {"height": 205, "gender": "Female"}) == OK, "Slot creation")
 	change_scene_to_file("res://levels/test_level.tscn")
 	await scene_changed
@@ -114,6 +116,25 @@ func run() -> void:
 	if not failed:
 		print("PASS: wardrobe fit, item ownership, equipment, drop, pickup, slot isolation and reload")
 	quit(1 if failed else 0)
+
+
+func check_torch_motion() -> void:
+	for weapon in [Gear.ITEMS.Sword, Gear.ITEMS.Mace, Gear.ITEMS.Axe, Gear.ITEMS.Dagger]:
+		check(Footwork.stance_for(weapon | Gear.ITEMS.Torch) == Footwork.stance_for(weapon),
+				"Torch changed the main-hand stance")
+	for role in ["Mage", "Rogue"]:
+		var actor := Model.new(role)
+		root.add_child(actor)
+		var rig := actor.human
+		rig.wear(Gear.ITEMS.Torch | (Gear.ITEMS.Dagger if role == "Rogue" else 0))
+		for progress in [0.2, 0.5, 1.0]:
+			actor.animate_motion(3.0, 0.1, false, false, progress)
+			var hand := rig.skeleton.find_bone("LeftHand")
+			var palm: Vector3 = rig.skeleton.to_global(rig.skeleton.get_bone_global_pose(hand).origin)
+			var torch: Node3D = rig.weapons.Torch
+			check(torch.visible and torch.global_position.distance_to(palm) < 0.15,
+					"Torch left the hand during %s attack or movement" % role)
+		actor.free()
 
 
 func check_fit() -> void:

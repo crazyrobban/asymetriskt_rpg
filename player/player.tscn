@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://player/hud.gd" id="5"]
 
 [ext_resource type="Script" path="res://interface/hotbar.gd" id="6"]
+[ext_resource type="Script" path="res://player/camera_arm.gd" id="7"]
+[ext_resource type="Script" path="res://player/camera_clearance.gd" id="8"]
 
 [sub_resource type="StyleBoxFlat" id="PacePanel"]
 bg_color = Color(0.026, 0.064, 0.085, 0.9)
@@ -37,10 +39,12 @@ position = Vector3(0.74, 0, 0)
 rotation = Vector3(-0.2, 0, 0)
 spring_length = 3.5
 margin = 0.1
+script = ExtResource("7")
 
 [node name="Camera3D" type="Camera3D" parent="Orbit/Shoulder"]
 current = true
 fov = 58.0
+script = ExtResource("8")
 
 [node name="TargetLock" type="Control" parent="."]
 visible = false

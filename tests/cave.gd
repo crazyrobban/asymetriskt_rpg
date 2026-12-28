@@ -2,6 +2,7 @@ extends SceneTree
 
 const Route := preload("res://levels/world/north_road/route.gd")
 const Cave := preload("res://levels/world/north_road/cave.gd")
+const Gear := preload("res://inventory/gear.gd")
 var failed := false
 
 
@@ -136,6 +137,7 @@ func run() -> void:
 	await walk_slope(player, cave, -1)
 	check(player.position.x <= cave.entrance.x - 4,
 			"Player cannot walk back up the cave slope: %s" % player.position)
+	await check_camera(player, cave, space)
 	var chamber: Vector2i = cave.chambers.back()
 	player.position = cave.entrance + Vector3(chamber.x * Cave.CELL, 0, chamber.y * Cave.CELL)
 	player.position.y = cave.floor_height(player.position.x) + 0.12
@@ -145,28 +147,70 @@ func run() -> void:
 	level._process(0)
 	check(level.get_node("WorldEnvironment").environment.ambient_light_energy < 0.004
 			and level.get_node("Sun").light_energy < 0.001, "Cave is not dark")
-	check(level._torch_hint.visible and level._torch_hint.text == "T: Equip torch",
-			"Torch control hint is missing near the cave")
-	check(not level.torch.visible, "Torch should start unequipped")
+	var torch: Node3D = player.model.human.weapons.Torch
+	check(not torch.visible and level.inventory.gear.cells.has("Torch"), "Torch should start in inventory")
 	var key := InputEventKey.new()
 	key.keycode = KEY_T
 	key.pressed = true
-	level._unhandled_input(key)
-	check(level.torch.visible and level.torch.light.light_energy > 0.0, "Torch did not light")
-	level._process(0)
-	check(level._torch_hint.text == "T: Put away torch", "Torch control hint did not update")
-	level._unhandled_input(key)
-	check(not level.torch.visible, "Torch did not switch off")
+	root.push_input(key)
+	check(not torch.visible and not level.inventory.gear.worn & Gear.ITEMS.Torch,
+			"T must not equip the torch")
+	level.inventory._toggle("Torch")
+	player.model.animate_motion(0.0, 0.1, false, false)
+	check(torch.visible and torch.light.light_energy > 0.0
+			and player.model.human.off_id == Gear.ITEMS.Torch, "Inventory did not equip and light torch")
+	var hand: int = player.model.human.skeleton.find_bone("LeftHand")
+	var hand_position: Vector3 = player.model.human.skeleton.to_global(
+			player.model.human.skeleton.get_bone_global_pose(hand).origin)
+	check(torch.global_position.distance_to(hand_position) < 0.15, "Torch is not in the left hand")
+	level.inventory._toggle("Sword")
+	player.model.human.sheathed = true
+	player.model.animate_motion(0.0, 1.0, false, false)
+	check(torch.visible and torch.light.is_visible_in_tree()
+			and player.model.human.off_id == Gear.ITEMS.Torch, "Sheathing weapon put away the torch")
+	level.inventory._toggle("Torch")
+	check(not torch.visible and level.inventory.gear.cells.has("Torch"), "Unequipping did not put out torch")
 	player.position = cave.entrance + Vector3(-8, 0.12, 0)
 	level._process(0)
 	check(level.get_node("WorldEnvironment").environment.ambient_light_energy > 0.4,
 			"Daylight did not return after leaving the cave")
-	player.position = cave.entrance + Vector3(-30, 0.12, 0)
-	level._process(0)
-	check(not level._torch_hint.visible, "Torch control hint remains visible far from the cave")
 	if not failed:
 		print("PASS: underground cave seeds, collision, player traversal, darkness and torch")
 	quit(1 if failed else 0)
+
+
+func check_camera(player: CharacterBody3D, cave: Cave, space: PhysicsDirectSpaceState3D) -> void:
+	var camera: Camera3D = player.shoulder.get_node("Camera3D")
+	var size := root.get_visible_rect().size
+	for direction in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var boundary := Vector2i.ZERO
+		for cell: Vector2i in cave.cells:
+			if cell.x > 8 and not cave.cells.has(cell + direction):
+				boundary = cell
+				break
+		var point := cave.entrance + Vector3(boundary.x * Cave.CELL, 0, boundary.y * Cave.CELL)
+		point += Vector3(direction.x, 0, direction.y) * 1.4
+		point.y = cave.floor_height(point.x) + 0.12
+		player.position = point
+		for pitch in [-1.04, -0.2, 0.34]:
+			player.shoulder.rotation.x = pitch
+			for i in 16:
+				player.orbit.rotation.y = TAU * i / 16.0
+				for j in 3:
+					await physics_frame
+				for fraction in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+					var end := camera.project_position(size * fraction, camera.near + 0.01)
+					var ray := PhysicsRayQueryParameters3D.create(player.orbit.global_position, end, 1, [player.get_rid()])
+					ray.hit_back_faces = true
+					check(space.intersect_ray(ray).is_empty(),
+							"Camera crossed cave rock at %s, pitch %s, angle %s" % [direction, pitch, i])
+	player.position = cave.entrance + Vector3(-8, 0.12, 0)
+	player.orbit.rotation.y = 0.0
+	player.shoulder.rotation.x = -0.2
+	for i in 12:
+		await physics_frame
+	check(player.orbit.global_position.distance_to(camera.global_position) > 3.0,
+			"Camera failed to return to its outdoor distance")
 
 
 func walk_slope(player: CharacterBody3D, cave: Cave, direction: int) -> void:
