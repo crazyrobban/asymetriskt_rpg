@@ -180,6 +180,8 @@ Press **I** and equip a weapon to draw it. Press **F** to stow your gear at the 
 
 #### Greataxe combat lab
 
+See the [great axe completion and improvement checklist](tools/combat_lab/greataxe_checklist.md) for the remaining attacks, transitions and playtests.
+
 Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6**. The lab opens on [**L Light**](docs/screenshots/greataxe-light.mp4) with the dummy 2 m away. Turn **Loop** off to stay in combat idle and press **F** to begin. With **Loop** on, the fighter cuts after each 2.6 s idle cycle.
 
 [Watch the light hit lead into a heavy](docs/screenshots/greataxe-chain.mp4). **H Hit → heavy** starts enabled. At 75% resistance, the light connects on frame 26. The hips turn back as the hands slide down the shaft from 64 cm to 50 cm apart. The heavy starts on frame 41 and connects on frame 109. Press **H** to toggle this transition.

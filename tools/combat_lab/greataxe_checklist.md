@@ -1,0 +1,48 @@
+# Great axe completion and improvement checklist
+
+Start with one light and one heavy opener. The goal is to play a whole exchange, choose whether to follow up, and recover to a usable guard. Keep the [existing lab previews](../overhead/README.md) for comparison.
+
+## Available in the lab
+
+- [x] Combat idle, wide-grip light cut and contact response to target size and resistance.
+- [x] Light hit into diagonal heavy using recoil. Light miss into either the original diagonal heavy or the rising backhand.
+- [x] Committed diagonal heavy into underhand, with a high finish. The jumping overhead requires an underhand hit.
+
+These are animation previews. The lab currently chooses the follow-up from the selected options.
+
+## Finish the playable sequence first
+
+- [ ] **Manual chaining.** Give the player separate light and heavy inputs in the lab. Accept one queued follow-up during a visible timing window. Keep automatic replay for comparison.
+- [ ] **Recovery.** Try releasing the controls after each attack, on hits and misses. Let the axe slow under its own weight before returning to guard. A queued attack must never cut a committed heavy short.
+- [ ] **Attack choices.** Play the routes below from guard. Check early, on-time and late inputs. Each accepted input should trigger one attack.
+
+| Current attack | Proposed next heavy input | No input |
+| --- | --- | --- |
+| Light hits | Recoil into diagonal heavy | Absorb impact and recover |
+| Light misses | Draw low into heavy underhand | Complete the light recovery |
+| Diagonal heavy | Carry the low finish into the underhand | Brake and recover |
+| Underhand hits | Overhead finisher | Recover from the high position |
+| Underhand misses | No finisher | Stay grounded and recover |
+| Overhead | Start a new attack after recovery | Return to guard |
+
+- [ ] **Repeat lights.** Test a second controlled light after recoil. After a miss, try returning to guard before the next light. Decide whether a separate return cut adds enough value.
+- [ ] **Shaft bash.** Add a short, two-handed push from guard. Check close-range contact, displacement and return to guard.
+- [ ] **Grip changes.** Test right-to-left and left-to-right changes when opening from guard. Keep the grip through chained attacks. Check hand clearance and blade orientation during each change.
+
+## Decide the overhead finisher
+
+- [ ] Compare the existing [jumping overhead](../../docs/screenshots/greataxe-drive.mp4) with a grounded forward step from the **same underhand high finish**. Keep the jump available for comparison. Start the step during the windup and plant the foot as the weight comes down.
+- [ ] Use the same target, starting distance and shoulder camera. Compare reach, overshooting at close range, impact weight, camera motion and recovery. Try a target that moves away after the underhand connects. Choose the default after playing both. Keep the underhand hit requirement for both trials.
+
+## Bring the package into gameplay
+
+- [ ] Connect the chosen attacks to movement, targeting, blocking, dodging and hit reactions. Check when control returns after every recovery.
+- [ ] Check blade contact against damage timing, grip, foot placement and ground clearance across body sizes. Confirm the step or jump moves the character correctly near walls and on slopes.
+- [ ] Verify both players see the same attack, grip, travel and hit result in co-op. Run the combat regressions and check other weapons.
+
+## Polish after the full sequence is playable
+
+- [ ] **Earlier backhand lift.** Compare against [T Steep](../../docs/screenshots/greataxe-steep.mp4) with **L**, **U** and **B** selected. Try starting the rise 3–4 frames earlier at 60 fps and reducing sideways travel by 15–20% during the initial lift. Treat these as trial values. The hips should still rise faster than the axe. Keep the head moving through the bottom, preserve the steep cut through contact and match the high finish.
+- [ ] At standard target size, replay at 2.50 m for an underhand hit and 2.80 m for a miss. Watch at normal speed first, then inspect the tip trail at half speed.
+
+Leave the spinning attack and additional directional openers for a later expansion.

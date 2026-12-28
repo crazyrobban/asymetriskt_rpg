@@ -4,6 +4,8 @@
 
 ## Offset swing in the lab
 
+Track the remaining attacks, finisher comparison and animation polish in the [great axe checklist](../combat_lab/greataxe_checklist.md).
+
 The lab loads its own AnimationLibrary on the Warrior. It shares the gameplay grip solver and footwork. The overhead studies use 1,600 ms by default, except for the 1,820 ms end-grip swing. The offset preview adds a 200 ms **Slow pull** by default. Set it to zero for a direct comparison. Saved bottom hold values now control the slow pull. Presets without a duration load with zero extra time.
 
 [**L Light**](../../docs/screenshots/greataxe-light.mp4) opens by default at 2 m. Switch **Loop** off to watch the guard and press **F** to attack. With **Loop** on it plays automatically after 2.6 s in guard.
