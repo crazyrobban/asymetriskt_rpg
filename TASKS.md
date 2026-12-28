@@ -81,6 +81,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-88 | Set initial stats for all placeholder weapons and armor | Unclaimed | ![Done] | 14 | Verify that every item has a durability value, every shield and piece of clothing has an armor rating, and every weapon has separate piercing, slashing and blunt damage values. These stats are placeholders for playtesting. |
 | RPG-102 | Wooden round shield and metal heater shield | Robert | ![Done] | 14, 26, 60 | Equip either shield with a sword, axe or mace. Verify high shield armor applies only while actively blocking with the shield raised. Each blocked hit wears down that shield. At zero durability it gives no protection. Check inventory stats, swaps, drops, saves and co-op appearance. |
 | RPG-104 | Split placeholder weapon damage and standardize durability | Robert | ![Done] | 88, 101, 102 | Show piercing, slashing and blunt damage for every weapon, including both daggers. Verify the values add up to the damage dealt by a normal hit. Every item starts at 100 durability. Check shield wear and saved inventories. |
+| RPG-114 | Demon Imp movement, defense and appearance | Robert | In progress | 18, 25, 55 | Give the imp a faster pursuit, a backward dodge against incoming attacks and a visible guard against smaller weapons. Greatswords and greataxes must break through. Keep its size, improve the silhouette and face, and check rendering cost in packs. |
 
 ### Weapon attack animations
 
