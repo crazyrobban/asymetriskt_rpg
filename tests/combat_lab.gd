@@ -249,6 +249,7 @@ func check_light(lab) -> void:
 	var wrists := {}
 	var before := Vector3.ZERO
 	var loaded_hips := Vector3.ZERO
+	var drawn_elbow := 0.0
 	var last := -1
 	while not lab._idle:
 		await physics_frame
@@ -263,21 +264,25 @@ func check_light(lab) -> void:
 		var edge := weapon * Vector3(0.317, 0.91, 0)
 		if last == 14:
 			loaded_hips = bone_position(rig, "Hips")
+			drawn_elbow = elbow_bend(rig, "Right")
 			var hips: Node3D = human.get_node("Hips")
 			var chest: Basis = hips.basis * lab.model.torso.basis
 			var blade := weapon * Vector3(0, 0.91, 0)
-			check(rad_to_deg(chest.get_euler().y) < -55.0 and blade.z > 0.24,
+			check(rad_to_deg(chest.get_euler().y) < -55.0 and blade.z > 0.35,
 					"Light cut lost its shoulder turn or backswing")
 		if last >= 23 and last <= 30:
 			check(weapon.basis.x.dot((edge - before).normalized()) > 0.95, "Light edge misaligned")
 		if last == 26:
-			check(loaded_hips.z - bone_position(rig, "Hips").z > 0.28
-					and elbow_bend(rig, "Right") > 65.0, "Light cut lost its braced weight transfer")
+			var bend := elbow_bend(rig, "Right")
+			check(loaded_hips.z - bone_position(rig, "Hips").z > 0.28 and bend > 65.0,
+					"Light cut lost its braced weight transfer")
+			check(drawn_elbow - bend > 25.0, "Upper arm stayed rigid through the light cut")
 			check(lab.contact_tick == 26 and lab.target.health == 90, "Light contact timing")
 			lab._unhandled_input(key)
 		if last == 33:
 			var head := weapon * Vector3(0, 0.91, 0)
-			check(head.y > 0.62 and absf(head.x) < 0.7, "Light overshot the brake")
+			check(head.y > 0.62 and head.x < -0.74 and head.x > -0.88,
+					"Light should finish across the body above knee height")
 		before = edge
 	check(last == 54 and rest.origin.distance_to(human.weapon.global_position) < 0.003,
 			"Light did not return to guard")
