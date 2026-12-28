@@ -5,13 +5,15 @@ const Timing := preload("res://player/attack_timing.gd")
 const Underhand := preload("res://tools/combat_lab/underhand.gd")
 const Swing := preload("res://tools/combat_lab/loaded_swing.gd")
 const PROFILES := ["Light", "Heavy", "Overhead", "Underhand"]
-const DEFAULTS := [PanelData.Light.EXPLOSIVE_TIMES, PanelData.LAB_END_GRIP, PanelData.LAB_OVERHEAD, Underhand.TIMES]
+enum Heavy { PREVIOUS, EXPLOSIVE }
+const HEAVY_TIMES := [PanelData.LAB_END_GRIP, [180, 460, 175, 175, 210, 620]]
+const DEFAULTS := [PanelData.Light.EXPLOSIVE_TIMES, HEAVY_TIMES[Heavy.EXPLOSIVE], PanelData.LAB_OVERHEAD, Underhand.TIMES]
 const OPEN := [0.08, 0.20, 0.0, 0.18]
 const REACTIONS := ["hit_ms", "miss_ms", "early"]
-const BASE := {"cut_style": PanelData.Light.Cut.EXPLOSIVE, "hit_ms": 250.0, "miss_ms": 350.0, "early": 0.0,
+const BASE := {"heavy_style": Heavy.EXPLOSIVE, "cut_style": PanelData.Light.Cut.EXPLOSIVE, "hit_ms": 250.0, "miss_ms": 350.0, "early": 0.0,
 	"drill": 0.0, "speed": 1.0, "range": 2.0, "hold": 200.0, "miss": 300.0, "step": 0.0,
 	"resistance": 75.0, "hitstop": 15.0, "height": 100.0, "width": 100.0}
-const BOUNDS := {"cut_style": Vector2(0, 2), "hit_ms": Vector2(50, 600), "miss_ms": Vector2(50, 600), "early": Vector2(0, 1),
+const BOUNDS := {"heavy_style": Vector2(0, 1), "cut_style": Vector2(0, 2), "hit_ms": Vector2(50, 600), "miss_ms": Vector2(50, 600), "early": Vector2(0, 1),
 	"drill": Vector2(0, 2), "speed": Vector2(0.1, 2), "range": Vector2(0.9, 3.5), "hold": Vector2(0, 400),
 	"miss": Vector2(0, 600), "step": Vector2(0, 0.6), "resistance": Vector2(0, 100),
 	"hitstop": Vector2(0, 200), "height": Vector2(60, 150), "width": Vector2(55, 160)}
@@ -29,9 +31,17 @@ static func frames(ms: float) -> int:
 
 # Swap stock phase durations but keep the user's custom slider values.
 func light_times_for(style: int) -> Array:
-	var times: Array = profiles[0].duplicate()
-	var current: Array = PanelData.Light.CUT_TIMES[int(values.cut_style)]
-	var target: Array = PanelData.Light.CUT_TIMES[style]
+	return _style_times(0, PanelData.Light.CUT_TIMES, values.cut_style, style)
+
+
+func heavy_times_for(style: int) -> Array:
+	return _style_times(1, HEAVY_TIMES, values.heavy_style, style)
+
+
+func _style_times(profile: int, defaults: Array, source: int, style: int) -> Array:
+	var times: Array = profiles[profile].duplicate()
+	var current: Array = defaults[source]
+	var target: Array = defaults[style]
 	for i in times.size():
 		if times[i] == current[i]:
 			times[i] = target[i]
@@ -89,6 +99,8 @@ func load_slot(slot: int) -> bool:
 	var input = file.get_value(section, "windows", {})
 	if not settings is Dictionary or not curves is Array or not input is Dictionary:
 		return false
+	if not settings.has("heavy_style"):
+		settings.heavy_style = Heavy.PREVIOUS
 	if not settings.has("cut_style"):
 		settings.cut_style = settings.get("weighted", 0.0)
 		settings.erase("weighted")
@@ -101,9 +113,10 @@ func load_slot(slot: int) -> bool:
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(value) \
 				or value < BOUNDS[key].x or value > BOUNDS[key].y:
 			return false
-	if settings.cut_style != int(settings.cut_style):
+	if settings.cut_style != int(settings.cut_style) or settings.heavy_style != int(settings.heavy_style):
 		return false
 	settings.cut_style = int(settings.cut_style)
+	settings.heavy_style = int(settings.heavy_style)
 	if curves.size() != DEFAULTS.size():
 		return false
 	for curve in curves:

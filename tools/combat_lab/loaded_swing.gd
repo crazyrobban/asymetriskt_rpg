@@ -354,7 +354,8 @@ func roll_rear_foot(model, pose: float) -> void:
 	var rig: Skeleton3D = human.skeleton
 	# The stance solver planted both soles. Pivot the rear ankle around the
 	# ball of the foot without moving the toes or stretching the shin.
-	var roll := smoothstep(0.335, 0.47, pose) * (1.0 - smoothstep(LOW_LEFT, 0.72, pose))
+	var push := light.explosive_heavy and not rising and not finish_frame and recovery == 0.0
+	var roll := smoothstep(0.292 if push else 0.335, 0.435 if push else 0.47, pose) * (1.0 - smoothstep(LOW_LEFT, 0.72, pose))
 	var stride := Vector3.ZERO
 	var swivel := 0.0
 	var stepping := rising or light_rise or (triple and pose > Underhand.JOIN + Bound.STRIDE_START)
@@ -411,13 +412,15 @@ func roll_rear_foot(model, pose: float) -> void:
 	var ankle := rig.get_bone_global_pose(foot)
 	var ball := rig.get_bone_rest(toes).origin
 	var pitch := (0.31 if style in [Style.COMPACT, Style.EXTENDED] else 0.39) * roll
+	if push:
+		pitch += 0.19 * smoothstep(0.422, 0.492, pose) * (1.0 - smoothstep(0.515, 0.55, pose))
 	var yaw := ankle.basis.get_euler().y + swivel
 	var sole := Basis(Vector3.UP, yaw) if stepping else ankle.basis
 	var raised := sole * Basis(Vector3.RIGHT, -pitch)
 	var plant := ankle.origin
-	if stepping:
-		# Use the planted lead foot's height even when the original rear
-		# ankle would be out of reach as the fighter drives forward.
+	# Once the lead foot lands, use its ground height to keep the pivot
+	# on the ball of the rear foot as the hip drives past the ankle.
+	if stepping or (push and pose >= 0.375):
 		var rest := rig.get_bone_global_rest(foot).origin
 		var stance := Footwork.stance_for(human.equipment)
 		plant = rest + Vector3(stance.x, 0, stance.y) - human.position / human.scale

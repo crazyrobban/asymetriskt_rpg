@@ -44,6 +44,11 @@ func run() -> void:
 	await physics_frame
 	check(b.active == b.demo and not b.testing, "Default mode")
 	b.choose(2)
+	check(b.heavy_style.is_visible_in_tree() and b.demo.swing.light.explosive_heavy, "Heavy selector")
+	check(b.tuning.profiles[1] == [180, 460, 175, 175, 210, 620], "Explosive heavy timings")
+	b.heavy_style.item_selected.emit(0)
+	check(not b.demo.swing.light.explosive_heavy and b.tuning.profiles[1] == [180, 400, 195, 215, 210, 620], "Previous diagonal")
+	b.heavy_style.item_selected.emit(1)
 	b.speed.value = 0.5
 	advance(40)
 	check(b.demo.frame == 20, "Playback rate")
@@ -54,6 +59,9 @@ func run() -> void:
 	check(b.demo.frame == 14 and not b.running, "Scrub")
 	b.knobs.phase1[0].value = 495
 	check(b.demo.attack.timing.durations[1] == 495, "Playback windup not applied")
+	b.select_heavy(0)
+	b.select_heavy(1)
+	check(b.tuning.profiles[1][1] == 495, "Heavy comparison erased custom windup")
 	b.show_tab(1)
 	b.knobs.open[0].value = 32
 	b.knobs.close[0].value = 79
@@ -64,7 +72,7 @@ func run() -> void:
 	send(KEY_F2)
 	check(b.active == b.live and b.testing and b._captured, "No live stage")
 	click(MOUSE_BUTTON_RIGHT)
-	check(b.live.attack.timing.durations[1] == 495, "Lost shared windup")
+	check(b.live.swing.light.explosive_heavy and b.live.attack.timing.durations[1] == 495, "Lost shared heavy style or windup")
 	check(b.live._open_frame == open and b.live._close_frame == close, "Lost window")
 	advance((open - 1) * 2)
 	click(MOUSE_BUTTON_RIGHT)
@@ -102,6 +110,7 @@ func run() -> void:
 	file.load(b.tuning.path)
 	var old: Dictionary = file.get_value("0", "settings")
 	old.erase("cut_style")
+	old.erase("heavy_style")
 	old.weighted = 1.0
 	file.set_value("0", "settings", old)
 	var curves: Array = file.get_value("0", "profiles")
@@ -109,6 +118,7 @@ func run() -> void:
 	file.set_value("0", "profiles", curves)
 	file.save(b.tuning.path)
 	check(b.tuning.load_slot(0) and b.tuning.values.cut_style == 1, "Previous weighted preset changed")
+	check(b.tuning.values.heavy_style == 0, "Old presets must retain previous heavy style")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(b.tuning.path))
 	b.preset(2)
 	b.mode(false)

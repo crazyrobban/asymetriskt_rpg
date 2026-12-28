@@ -43,6 +43,77 @@ func stage(distance: float) -> void:
 	await physics_frame
 
 
+func check_diagonals() -> void:
+	var finish := Transform3D.IDENTITY
+	var old_peak := 0.0
+	var previous_load := 0.0
+	for style in [Lab.Tuning.Heavy.PREVIOUS, Lab.Tuning.Heavy.EXPLOSIVE]:
+		var explosive: bool = style == Lab.Tuning.Heavy.EXPLOSIVE
+		lab.tuning.profiles[1] = lab.tuning.heavy_times_for(style)
+		lab.tuning.values.heavy_style = style
+		lab.tuning.values.hitstop = 0.0
+		await stage(2.0)
+		click(MOUSE_BUTTON_RIGHT)
+		var human = lab.model.human
+		var rig: Skeleton3D = human.skeleton
+		var hips: Node3D = human.get_node("Hips")
+		var toe := rig.find_bone("RightToes")
+		var rear := rig.to_global(rig.get_bone_global_pose(toe).origin)
+		var front := Vector3.ZERO
+		var previous := Vector3.ZERO
+		var speed := 0.0
+		var wrists := {}
+		var contact := 0
+		check(lab._join == 80, "Changed the low handoff timing")
+		for tick in range(1, 81):
+			advance(1)
+			var weapon: Transform3D = human.weapon.global_transform
+			var edge := weapon * Vector3(0.317, 0.91, 0)
+			var travel := edge.distance_to(previous)
+			if lab.hit and contact == 0:
+				contact = tick
+			if not explosive:
+				if tick == 30:
+					previous_load = rig.to_global(rig.get_bone_global_pose(rig.find_bone("Hips")).origin).y
+				if tick > 60:
+					old_peak = maxf(old_peak, travel)
+			else:
+				if tick == 32:
+					var load := rig.to_global(rig.get_bone_global_pose(rig.find_bone("Hips")).origin).y
+					check(previous_load - load > 0.03, "Missing leg compression")
+				if tick == 60:
+					check(hips.rotation.y > 0.18 and (hips.basis * lab.model.torso.basis).get_euler().y < -0.65,
+							"Hips failed to lead the loaded shoulders")
+					check(edge.z - lab.actor.position.z > 1.0, "Axe accelerated too soon")
+				if tick >= 58 and tick <= 69:
+					check(travel > speed, "Blade speed dipped at %d" % tick)
+				if tick == 69:
+					check(travel > old_peak * 1.15, "Missing acceleration through contact")
+				if tick >= 64:
+					var foot := rig.to_global(rig.get_bone_global_pose(rig.find_bone("LeftFoot")).origin)
+					if tick == 64:
+						front = foot
+					check(front.distance_to(foot) < 0.003, "Front foot slid through the cut")
+					check(rear.distance_to(rig.to_global(rig.get_bone_global_pose(toe).origin)) < 0.003, "Rear toe slide")
+				if tick in range(66, 73):
+					check(edge.x < previous.x and edge.y < previous.y and weapon.basis.x.dot((edge - previous).normalized()) > 0.96,
+							"Lost braced diagonal through contact")
+				if tick >= 35:
+					for side in ["Left", "Right"]:
+						var n := rig.find_bone(side + "Hand")
+						var wrist := rig.get_bone_pose_rotation(n)
+						check(wrist.angle_to(wrists.get(side, wrist)) < deg_to_rad(15), "Heavy wrist snap")
+						wrists[side] = wrist
+			speed = travel
+			previous = edge
+		check(contact == (69 if explosive else 68), "Unexpected heavy impact timing")
+		if explosive:
+			check(finish.is_equal_approx(human.weapon.global_transform), "Lost the shared underhand entry")
+		else:
+			finish = human.weapon.global_transform
+	lab.tuning.reset()
+
+
 func check_power_cut(style: int) -> void:
 	var explosive := style == Lab.Swing.Light.Cut.EXPLOSIVE
 	lab.tuning.profiles[0] = lab.tuning.light_times_for(style)
@@ -215,6 +286,7 @@ func run() -> void:
 	await scene_changed
 	lab = current_scene
 	lab.set_physics_process(false)
+	await check_diagonals()
 	await check_power_cut(Lab.Swing.Light.Cut.WEIGHTED)
 	await check_power_cut(Lab.Swing.Light.Cut.EXPLOSIVE)
 	await check_reactions()
@@ -333,6 +405,6 @@ func run() -> void:
 	await scene_changed
 	check(current_scene is Lab, "Could not return to playtest")
 	if not failures:
-		print("PASS: weighted and explosive cuts, grip, impact, late hit and miss windows, handoffs, early queue, timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
+		print("PASS: both heavy diagonals, planted feet, weighted and explosive cuts, grip, impact, late hit and miss windows, handoffs, early queue, timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failures else 0)

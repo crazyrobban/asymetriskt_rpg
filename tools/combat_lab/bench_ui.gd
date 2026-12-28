@@ -33,6 +33,7 @@ var clock: Label
 var window_label: Label
 var queue_mode: OptionButton
 var light_style: OptionButton
+var heavy_style: OptionButton
 var window_help: Label
 var controls: Label
 var keys: Label
@@ -224,6 +225,7 @@ func _inspector() -> void:
 	for i in 6:
 		parameter(pages[0], i * 49, "phase%d" % i, Tune.Timing.PHASES[i], 40, 1000, 5, " ms")
 	light_style = options(pages[0], Rect2(0, 306, 246, 34), ["Previous light cut", "Weighted light cut", "Explosive light cut"], Callable(self, "select_light"))
+	heavy_style = options(pages[0], Rect2(0, 364, 246, 34), ["Previous diagonal", "Explosive diagonal"], Callable(self, "select_heavy"))
 	parameter(pages[0], 294, "hold", "Slow pull", 0, 400, 10, " ms")
 	parameter(pages[0], 343, "miss", "Extra on heavy miss", 0, 600, 10, " ms")
 	text_at(pages[1], Rect2(0, 0, 246, 22), "FOLLOW-UP INPUT", 13, GOLD)

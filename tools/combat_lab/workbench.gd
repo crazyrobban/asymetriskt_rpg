@@ -267,7 +267,7 @@ func _setup_study() -> void:
 		p.offset_swing.button_pressed = false
 		p.select_move(variant - 19)
 	p._presets["LIGHT"] = tuning.light_times_for(Clips.Light.Cut.ORIGINAL)
-	p._presets["END_GRIP"] = tuning.profiles[1].duplicate()
+	p._presets["END_GRIP"] = tuning.heavy_times_for(Tune.Heavy.PREVIOUS)
 	p._presets["OVERHEAD"] = tuning.profiles[2].duplicate()
 	p._refresh_timings()
 	p.bottom_hold.value = tuning.values.hold
@@ -336,13 +336,24 @@ func select_light(index: int) -> void:
 	adjust("cut_style", index)
 
 
+func select_heavy(index: int) -> void:
+	tuning.profiles[1] = tuning.heavy_times_for(index)
+	adjust("heavy_style", index)
+
+
 func _sync() -> void:
 	_updating = true
 	var timing := Tune.Timing.new(tuning.profiles[profile])
 	var limit := tuning.end_tick(profile, timing)
 	var bounds := tuning.bounds(profile, timing)
+	heavy_style.visible = profile == 1 and active is Lab
+	heavy_style.select(int(tuning.values.heavy_style))
+	var row_height := 45 if heavy_style.visible else 49
+	knobs.hold[0].get_parent().position.y = 6 * row_height
+	knobs.miss[0].get_parent().position.y = 7 * row_height
 	for i in 6:
 		var id := "phase%d" % i
+		knobs[id][0].get_parent().position.y = i * row_height
 		var names := Tune.Underhand.PHASES if profile == 3 else Tune.Timing.PHASES
 		knobs[id][3].text = names[i]
 		_set_knob(id, tuning.profiles[profile][i])

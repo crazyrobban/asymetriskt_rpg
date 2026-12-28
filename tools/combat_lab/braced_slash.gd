@@ -46,6 +46,9 @@ const REACH := [
 	[84, Vector3(-0.015, -0.14, -0.295)], [92, Vector3(0.045, -0.145, -0.32)],
 ]
 
+# The guard and linked light both use this solver. Other studies keep the
+# original leg, shoulder and shaft timing.
+var explosive_heavy := false
 var clip := Study.LIBRARY.get_animation(&"Scene")
 var shift := clip.find_track(^"Pelvis", Animation.TYPE_POSITION_3D)
 var turn := clip.find_track(^"Pelvis", Animation.TYPE_ROTATION_3D)
@@ -57,11 +60,25 @@ func apply(model, pose: float, pull: float, end_grip: bool) -> Vector3:
 	var human = model.human
 	var rig: Skeleton3D = human.skeleton
 	var hips: Node3D = human.get_node("Hips")
-	hips.quaternion = clip.rotation_track_interpolate(turn, time)
+	var leg_time := time
+	var axe_time := time
+	var load := 0.0
+	if explosive_heavy:
+		# Sink into the rear leg, push through the ball of the foot and
+		# plant the lead foot before the shoulders bring the edge through.
+		load = smoothstep(0.06, 0.175, time) * (1.0 - smoothstep(0.20, 0.29, time))
+		var drive := smoothstep(0.265, 0.335, time) * (1.0 - smoothstep(0.36, 0.435, time))
+		var unwind := smoothstep(0.17, 0.213, time) * (1.0 - smoothstep(0.22, 0.265, time))
+		leg_time += 0.008 * unwind + 0.019 * drive
+		# Let the head trail the hands, then catch up along the same arc.
+		# Rejoin the original path before contact and the low left finish.
+		axe_time -= 0.012 * smoothstep(0.18, 0.262, time) * (1.0 - smoothstep(0.278, 0.388, time))
+	hips.quaternion = clip.rotation_track_interpolate(turn, leg_time)
 
-	var angle := deg_to_rad(_sample(END_GRIP_ARC if end_grip else ARC, time))
+	var angle := deg_to_rad(_sample(END_GRIP_ARC if end_grip else ARC, axe_time))
 	var release := smoothstep(0.55, 0.63, time) if end_grip else smoothstep(0.515, 0.61, time)
-	var brace := smoothstep(0.34, 0.365, time) * (1.0 - release)
+	var brace := smoothstep(0.284, 0.375, time) if explosive_heavy else smoothstep(0.34, 0.365, time)
+	brace *= 1.0 - release
 	var rotation := Basis(NORMAL, angle - RAKE)
 	var cut := rotation * Basis.from_euler(CONTACT)
 	var chest := Basis.from_euler(_sample(WINDUP, time) * (PI / 180.0)).slerp(cut, brace)
@@ -74,7 +91,12 @@ func apply(model, pose: float, pull: float, end_grip: bool) -> Vector3:
 	var right := rig.get_bone_rest(rig.find_bone("RightArm")).origin
 	var anchor: Vector3 = chest * ((left + right) * 0.5 + _sample(REACH, time))
 	# Keep the brace in the cutting plane as the hips sink onto the lead leg.
-	var offset := clip.position_track_interpolate(shift, time)
+	var offset := clip.position_track_interpolate(shift, leg_time)
+	if explosive_heavy:
+		offset.y -= 0.038 * load
+		# Brake above the front knee without pulling the planted rear toes
+		# forward. Settle back onto the shared underhand entry by pose 0.55.
+		offset.z += 0.012 * smoothstep(0.457, 0.50, time) * (1.0 - smoothstep(0.51, 0.55, time))
 	offset.y -= 0.112 * smoothstep(0.06, 0.18, time) * (1.0 - smoothstep(0.20, 0.32, time))
 	var travel: Vector3 = (offset - clip.position_track_interpolate(shift, 0.43)) * human.scale
 	offset -= NORMAL * travel.dot(NORMAL) * brace / human.scale
@@ -93,7 +115,7 @@ func apply(model, pose: float, pull: float, end_grip: bool) -> Vector3:
 	var palms: Vector3 = anchor + grip.y * (human.spacing * 0.5 - HANDLE_ANCHOR) / human.scale
 	human.main_target = Transform3D(grip, centre + palms)
 	human.fixed_grip_roll = Vector2(-36, -4) * (PI / 180.0)
-	var lead := clip.position_track_interpolate(foot, time)
+	var lead := clip.position_track_interpolate(foot, leg_time)
 	return Vector3(-offset.y, lead.y, lead.z)
 
 
