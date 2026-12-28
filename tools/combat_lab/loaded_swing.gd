@@ -51,7 +51,7 @@ var rise_style := Underhand.Stride.PREVIOUS
 var two_step: bool:
 	get: return rise_style != Underhand.Stride.PREVIOUS
 var long_step: bool:
-	get: return rise_style == Underhand.Stride.GROUNDED
+	get: return rise_style in [Underhand.Stride.GROUNDED, Underhand.Stride.WEIGHTED]
 var weight_delay := 0.0
 var stride_length := 0.0
 var stride_progress := 0.0
@@ -417,6 +417,8 @@ func roll_rear_foot(model, pose: float) -> void:
 		if long_step:
 			# Push through the ball of the foot without lifting the toes.
 			roll += 0.92 * smoothstep(0.285, 0.41, pose) * (1.0 - smoothstep(0.43, 0.57, pose))
+			if rise_style == Underhand.Stride.WEIGHTED:
+				roll += 0.44 * smoothstep(0.30, 0.415, pose) * (1.0 - smoothstep(0.465, 0.537, pose))
 	elif stepping:
 		var advance := smoothstep(0.01, Underhand.REAR_PLANT, pose)
 		if light_rise:

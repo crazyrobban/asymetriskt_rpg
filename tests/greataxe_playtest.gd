@@ -119,7 +119,8 @@ func bone_position(rig: Skeleton3D, bone: String) -> Vector3:
 
 
 func check_stepped_underhand(style: int) -> void:
-	var grounded := style == Lab.Tuning.Rise.GROUNDED
+	var weighted := style == Lab.Tuning.Rise.WEIGHTED
+	var grounded := weighted or style == Lab.Tuning.Rise.GROUNDED
 	lab.tuning.values.rise_style = style
 	lab.tuning.values.hitstop = 0.0
 	await stage(2.0)
@@ -133,6 +134,7 @@ func check_stepped_underhand(style: int) -> void:
 	var left := bone_position(rig, "LeftFoot")
 	var right := bone_position(rig, "RightFoot")
 	var toes := bone_position(rig, "RightToes")
+	var high_hips := Vector3.ZERO
 	var wrists := {}
 	var load := 0.0
 	var low := 0.0
@@ -164,6 +166,17 @@ func check_stepped_underhand(style: int) -> void:
 				check(bone_position(rig, "Hips").y - load > 0.11, "Hips waited for second plant")
 			else:
 				check(front.y > left.y + 0.06, "Missing second step")
+		if weighted:
+			var hips := bone_position(rig, "Hips")
+			if tick == 24:
+				check(hips.x - lab.actor.position.x > 0.08, "Weight never crossed onto the right leg")
+			if tick == 40:
+				check(hips.y - load > 0.49, "Lost underhand hip extension")
+			if tick == 45:
+				high_hips = hips
+			if tick == 54:
+				check(hips.x - lab.actor.position.x < -0.07 and high_hips.z - hips.z > 0.05 and
+						high_hips.y - hips.y > 0.05, "Body did not follow through onto the left leg")
 		if grounded and tick == 40:
 			check(rear.y > right.y + 0.035, "Heel did not roll through the strike")
 		if grounded and tick in range(32, 45):
@@ -194,6 +207,16 @@ func check_stepped_underhand(style: int) -> void:
 	var wrist := rig.get_bone_pose_rotation(hand)
 	advance(1)
 	check(lab.action == A.JUMP and wrist.angle_to(rig.get_bone_pose_rotation(hand)) < deg_to_rad(10), "Late jump handoff")
+	if weighted:
+		await stage(1.2)
+		click(MOUSE_BUTTON_RIGHT)
+		advance(60)
+		click(MOUSE_BUTTON_RIGHT)
+		advance(42)
+		var rear_toes := bone_position(rig, "RightToes")
+		for tick in 50:
+			advance(1)
+			check(bone_position(rig, "RightToes").distance_to(rear_toes) < 0.005, "Close-range toe slide")
 	lab.tuning.reset()
 
 
@@ -372,6 +395,7 @@ func run() -> void:
 	await check_diagonals()
 	await check_stepped_underhand(Lab.Tuning.Rise.TWO_STEP)
 	await check_stepped_underhand(Lab.Tuning.Rise.GROUNDED)
+	await check_stepped_underhand(Lab.Tuning.Rise.WEIGHTED)
 	await check_power_cut(Lab.Swing.Light.Cut.WEIGHTED)
 	await check_power_cut(Lab.Swing.Light.Cut.EXPLOSIVE)
 	await check_reactions()
@@ -491,6 +515,6 @@ func run() -> void:
 	await scene_changed
 	check(current_scene is Lab, "Could not return to playtest")
 	if not failures:
-		print("PASS: both heavy diagonals, planted feet, weighted and explosive cuts, grip, impact, late hit and miss windows, handoffs, early queue, timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
+		print("PASS: both heavy diagonals, underhand weight transfer and follow-through, planted feet, weighted and explosive cuts, grip, impact, late hit and miss windows, handoffs, early queue, timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failures else 0)

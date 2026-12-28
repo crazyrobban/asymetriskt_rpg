@@ -183,7 +183,7 @@ func run() -> void:
 	check(b.demo.action == A.DRAW and b.demo.frame == 6, "Scrub offset after late reaction")
 	b.knobs.range[0].value = 2.6
 	b.choose(10)
-	check(b.rise_style.is_visible_in_tree() and b.rise_style.selected == Lab.Tuning.Rise.GROUNDED, "Missing underhand selector")
+	check(b.rise_style.is_visible_in_tree() and b.rise_style.selected == Lab.Tuning.Rise.WEIGHTED, "Missing underhand selector")
 	b.select_rise(0)
 	advance(115)
 	check(b.tuning.profiles[3] == Lab.Swing.Underhand.TIMES and is_equal_approx(b.demo.actor.position.z, 2.6), "Previous rise changed")
@@ -191,6 +191,9 @@ func run() -> void:
 	advance(150)
 	check(is_equal_approx(b.demo.actor.position.z, 2.2), "Lost 40 cm comparison")
 	b.select_rise(Lab.Tuning.Rise.GROUNDED)
+	advance(150)
+	check(b.demo.swing.rise_style == Lab.Tuning.Rise.GROUNDED and is_equal_approx(b.demo.actor.position.z, 1.72), "Lost 88 cm comparison")
+	b.select_rise(Lab.Tuning.Rise.WEIGHTED)
 	b.jump_chain.button_pressed = true
 	advance(150)
 	check(b.demo.action == A.JUMP, "Playback failed to chain on the underhand hit")

@@ -1,7 +1,7 @@
 extends "res://tools/combat_lab/braced_slash.gd"
 ## Follow the low end-grip cut with the opposite edge. All poses are sampled
 ## from the same join, including when stepping or switching styles mid-swing.
-enum Stride { PREVIOUS, TWO_STEP, GROUNDED }
+enum Stride { PREVIOUS, TWO_STEP, GROUNDED, WEIGHTED }
 const JOIN := 0.55
 const REAR_PLANT := 0.19
 const TIMES := [160, 195, 180, 185, 225, 790]
@@ -75,7 +75,7 @@ func recover(model, light, idle_tick: int, t: float, missed: bool) -> Vector3:
 
 
 func rise(model, pose: float, missed_heavy := false, stride := Stride.PREVIOUS) -> Vector3:
-	var long_step := stride == Stride.GROUNDED
+	var long_step := stride in [Stride.GROUNDED, Stride.WEIGHTED]
 	var two_step := stride != Stride.PREVIOUS
 	if pose >= 0.79:
 		return apply(model, pose, 0.0, true)

@@ -2,6 +2,7 @@ extends "res://tools/combat_lab/loaded_swing.gd"
 ## Playtest-only entries to clips which normally follow another cut.
 var direct := false
 var gather := 0.0
+var _last_rise_pose := 0.0
 
 
 func apply(model, pose: float) -> Vector3:
@@ -21,7 +22,10 @@ func apply(model, pose: float) -> Vector3:
 		model.human.main_target.origin.z -= shift / model.human.scale.z
 	if two_step:
 		var human = model.human
-		var recenter := 0.75 * minf(stride_length, Underhand.ADVANCE)
+		# At close range the feet advance less, but the hips must stay
+		# over the planted stance even when there is no space to step.
+		var weighted := rise_style == Underhand.Stride.WEIGHTED
+		var recenter := 0.75 * (Underhand.ADVANCE if weighted else minf(stride_length, Underhand.ADVANCE))
 		if finish_frame:
 			# A late jump input may only have started the gather at the crest.
 			# Finish loading over the first few frames without moving the axe.
@@ -48,4 +52,33 @@ func apply(model, pose: float) -> Vector3:
 			if long_step:
 				var draw := smoothstep(0.08, 0.325, pose) * (1.0 - smoothstep(0.39, 0.54, pose))
 				human.position.z += weight_delay * draw
+		if weighted and finish_frame < 10:
+			if not finish_frame:
+				_last_rise_pose = pose
+			# Carry the last visible pose through the gather even on a late jump.
+			var blend := 1.0 - smoothstep(0, 10, finish_frame)
+			movement.x += _transfer_weight(model, _last_rise_pose, blend)
+			if finish_frame:
+				_finish_drop = movement.x
 	return movement
+
+
+func _transfer_weight(model, pose: float, blend: float) -> float:
+	var human = model.human
+	var hips: Node3D = human.get_node("Hips")
+	var chest: Basis = hips.basis * model.torso.basis
+	# Cross onto the right foot as it lands. The knee starts opening while
+	# the left foot skims forward, before the edge begins its fast lift.
+	var load := smoothstep(0.055, 0.22, pose) * (1.0 - smoothstep(0.235, 0.41, pose)) * blend
+	var push := smoothstep(0.205, 0.378, pose) * (1.0 - smoothstep(0.432, 0.53, pose)) * blend
+	# The front knee catches the body after the axe reaches its high point.
+	var carry := smoothstep(0.425, 0.575, pose) * (1.0 - smoothstep(0.575, 0.745, pose)) * blend
+	human.position.x += 0.19 * load - 0.095 * carry
+	human.position.z -= 0.055 * load + 0.12 * carry
+	# The elbows absorb the initial rise so the blade still trails the hips.
+	human.main_target.origin.y -= 0.025 * push * (1.0 - smoothstep(0.29, 0.39, pose)) / human.scale.y
+	hips.rotation.y -= 0.155 * load + 0.17 * carry
+	chest = Basis(Vector3.RIGHT, 0.10 * push - 0.19 * carry) * chest
+	chest = Basis(Vector3.BACK, -0.12 * load + 0.08 * carry) * chest
+	model.torso.basis = hips.basis.inverse() * chest
+	return 0.03 * load - 0.060 * push + 0.067 * carry
