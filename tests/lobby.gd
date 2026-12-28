@@ -136,6 +136,19 @@ func test_guest(invite: String) -> void:
 	if not field.secret or not field.has_focus() or not lobby.get_node("%Paste").is_visible_in_tree():
 		fail("Join mode should focus a masked invite field")
 		return
+	# Only exercise the OS button on a headless display. Never read or
+	# replace a contributor's desktop clipboard during a test run.
+	if DisplayServer.get_name() == "headless":
+		lobby.get_node("%Paste").pressed.emit()
+	lobby._replace_invite("  " + invite + "\n")
+	if field.text != invite or field.caret_column != invite.length() or not field.secret:
+		fail("Pasting must replace a masked invite and leave it editable")
+		return
+	for bad in ["", "one\ntwo", "a".repeat(81)]:
+		lobby._replace_invite(bad)
+		if field.text != invite:
+			fail("Empty, multiline or oversized clipboard content replaced the invite")
+			return
 	field.text = "invalid"
 	lobby.get_node("%Action").pressed.emit()
 	if session.state != Session.State.IDLE or not field.has_focus() or not field.editable:

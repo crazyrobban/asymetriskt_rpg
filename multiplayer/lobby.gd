@@ -104,8 +104,23 @@ func _set_mode(joining: bool) -> void:
 
 func _paste() -> void:
 	%Invite.grab_focus()
-	%Invite.select_all()
-	%Invite.paste()
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		%Status.text = "Clipboard unavailable. Type the host invite to join."
+		return
+	_replace_invite(DisplayServer.clipboard_get())
+
+
+func _replace_invite(value: String) -> void:
+	var field: LineEdit = %Invite
+	var invite := value.strip_edges()
+	if invite.is_empty() or invite.length() > field.max_length or invite != invite.strip_escapes():
+		%Status.text = "Copy one full invite from the host, then try again."
+		return
+	field.text = invite
+	field.deselect()
+	field.caret_column = field.text.length()
+	%Status.modulate = Style.DIM
+	%Status.text = "Invite pasted. Select Join lobby to connect."
 
 
 func _submit() -> void:
