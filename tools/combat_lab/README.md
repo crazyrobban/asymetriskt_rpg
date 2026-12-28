@@ -33,6 +33,10 @@ The selector stages a grip instantly. Left grip reflects the existing rig and cl
 
 ## Grounded overhead into the opposite grip
 
+Select **Overhead** or **Overhead → Grip change** in Playback. Pause and toggle **Previous overhead** in **Timing** to compare poses at the same frame. With the default timing and a stationary target at 2 m, check frame 24 for the high windup and frame 37 for the arm extension. Playtest and the underhand combo always use the new chop. At close range the fighter grips farther up the shaft and cuts more steeply.
+
+![Extended arms at overhead contact](../../docs/screenshots/greataxe-overhead-chop.png)
+
 Choose **Overhead → Grip change** in Playback. The fighter finishes the chop with the hands near the butt, pulls the axe back while stepping through with the rear foot, then changes hands low and widens the grip into the opposite guard. Select **Overhead** to compare the original recovery.
 
 - Compare **2 m** with **3.5 m** against the stationary target. A hit and a miss use the same **Overhead recovery**, initially **850 ms**. The duration is saved with the preset. The existing hitstop still applies on contact.

@@ -42,6 +42,25 @@ const HANDLE := [
 	[81, Vector3(0.121, 0.209, -0.398)], [94, Vector3(0.175, 0.246, -0.331)]
 ]
 
+# Track the butt hand through the chop. Keeping the hand arc independent
+# of the haft rotation lets the blade trail the shoulders without folding
+# both elbows into the face as the shaft passes vertical.
+const BUTT_HAND := [
+	[12, Vector3(0.13, 0.74, 0.06)], [17, Vector3(0.04, 0.90, 0.22)],
+	[21, Vector3(-0.02, 0.96, 0.24)], [25, Vector3(-0.025, 0.99, 0.13)],
+	[29, Vector3(-0.052, 0.96, -0.16)], [32, Vector3(-0.06, 0.80, -0.516)],
+	[34, Vector3(-0.063, 0.59, -0.72)], [36, Vector3(-0.074, 0.30, -0.829)],
+	[38, Vector3(-0.086, 0.035, -0.814)], [40, Vector3(-0.084, -0.07, -0.803)],
+	[45, Vector3(-0.09, -0.11, -0.838)], [49, Vector3(-0.078, -0.10, -0.81)],
+	[57, Vector3(0.01, -0.008, -0.66)], [65, Vector3(0.075, 0.107, -0.48)],
+	[77, Vector3(0.11, 0.21, -0.25)]
+]
+const CHOP := [
+	[12, 135], [20, 167], [25, 177], [28, 170], [31, 142],
+	[34, 88], [37, 32], [40, 5], [45, -3.4], [49, -3.5], [57, -8], [68, -5], [80, 14]
+]
+
+var extended := true
 var distance: float
 var tick := 0.0
 var _from_guard: bool
@@ -53,6 +72,7 @@ var _handle: Vector3
 var _roll: Vector2
 var _old_stance: bool
 var _close: float
+var _inside: float
 
 
 func _init(model, gap: float, stepped: bool, from_guard := false) -> void:
@@ -70,6 +90,7 @@ func _init(model, gap: float, stepped: bool, from_guard := false) -> void:
 	_roll = human.fixed_grip_roll
 	_old_stance = not stepped
 	distance = clampf(gap - 0.86, 0.0, ADVANCE)
+	_inside = 1.0 - pow(clampf((gap - 1.10) / 0.90, 0.0, 1.0), 1.8)
 	_close = 1.0 - smoothstep(1.10, 1.71, gap)
 
 
@@ -93,12 +114,18 @@ func pose(model, guard: Vector3) -> Vector3:
 		settle += 1.0 - smoothstep(0, 18, tick)
 	var body: Vector3 = Slash._sample(PELVIS, t)
 	var compact := _close * smoothstep(26, 35, tick) * (1.0 - smoothstep(37, 45, tick))
-	body.z += 0.143 * compact
+	# A short-range finisher needs a steeper entry. Keep weight over
+	# the planted leg and let the blade trail the hands a little longer.
+	var inside := _inside * smoothstep(21, 35, tick) * (1.0 - smoothstep(39, 55, tick)) if extended else 0.0
+	body.z += 0.143 * compact + 0.105 * inside
+	body.x += 0.16 * inside
 	body.y += 0.089 * compact
 	body += (_entry - PELVIS[1][1]) * entry
 	human.position = Vector3(body.x, 0, body.z).lerp(human.position, settle)
 	var turn := deg_to_rad(Slash._sample(TURN, t)) + (_turn - deg_to_rad(-46)) * entry
 	var chest := Basis.from_euler(Slash._sample(CHEST, t) * (PI / 180.0))
+	var arc := smoothstep(10, 18, tick) * (1.0 - smoothstep(57, 78, tick)) if extended else 0.0
+	chest = Basis(Vector3.RIGHT, -0.19 * arc * (1.0 - smoothstep(23, 31, tick))) * chest
 	var delta := _chest * Basis.from_euler(CHEST[1][1] * (PI / 180.0)).inverse()
 	chest = Basis.IDENTITY.slerp(delta, entry) * chest
 	chest = chest.slerp(hips.basis * model.torso.basis, settle)
@@ -108,6 +135,9 @@ func pose(model, guard: Vector3) -> Vector3:
 	model.head.quaternion = Quaternion.IDENTITY.slerp(chest.get_rotation_quaternion().inverse(), look)
 
 	var angle := deg_to_rad(Slash._sample(ANGLE, t))
+	angle = lerpf(angle, deg_to_rad(Slash._sample(CHOP, t)), arc)
+	var trail := inside * (1.0 - smoothstep(36, 44, tick))
+	angle += deg_to_rad(26) * trail
 	var bank := deg_to_rad(36.9) * (1.0 - smoothstep(1, 29, tick))
 	var normal := Vector3.RIGHT.rotated(Vector3.FORWARD, bank)
 	var shaft := Vector3.FORWARD * cos(angle) + Vector3.UP.rotated(Vector3.FORWARD, bank) * sin(angle)
@@ -115,11 +145,16 @@ func pose(model, guard: Vector3) -> Vector3:
 	var spacing := lerpf(0.46, 0.15, smoothstep(0, 21, tick))
 	spacing = lerpf(spacing, human.spacing, smoothstep(54, 95, tick))
 	var handle: Vector3 = Slash._sample(HANDLE, t) + (_handle - HANDLE[1][1]) * entry
+	handle = handle.lerp(Slash._sample(BUTT_HAND, t) + shaft * Slash.HANDLE_ANCHOR, arc)
+	handle += Vector3(-0.098, 0.0, -0.012) * trail
 	var palms: Vector3 = (handle + shaft * (spacing * 0.5 - Slash.HANDLE_ANCHOR)) / human.scale
 	human.main_target = Transform3D(grip, centre + palms).interpolate_with(human.main_target, settle)
 	var roll := _roll.lerp(Vector2(-84, 51) * (PI / 180.0), smoothstep(1, 25, tick))
+	roll.x += deg_to_rad(13.0) * trail
 	human.fixed_grip_roll = roll.lerp(human.fixed_grip_roll, smoothstep(62, 92, tick))
 	var shorten := 0.135 * _close * smoothstep(2, 22, tick) * (1.0 - smoothstep(44, 72, tick))
+	if extended:
+		shorten += 0.30 * _inside * smoothstep(2, 22, tick) * (1.0 - smoothstep(40, 67, tick))
 	human.grip_slide = lerpf(Slash.END_GRIP_OFFSET - spacing - shorten, human.grip_slide, settle)
 	human.spacing = lerpf(spacing, human.spacing, settle) if _from_guard else spacing
 	# Lift the lead foot with the falling chest. Subtract the root's

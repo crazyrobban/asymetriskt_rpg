@@ -504,6 +504,17 @@ func check_stepping_bash() -> void:
 	lab.tuning.reset()
 
 
+func check_chop_arms(rig: Skeleton3D) -> void:
+	for side in ["Left", "Right"]:
+		var hand := rig.find_bone(side + "Hand")
+		var elbow := rig.get_bone_parent(hand)
+		var upper := rig.get_bone_parent(elbow)
+		var joint := rig.get_bone_global_pose(elbow).origin
+		var forearm := rig.get_bone_global_pose(hand).origin - joint
+		var arm := rig.get_bone_global_pose(upper).origin - joint
+		check(arm.angle_to(forearm) > deg_to_rad(150), "Folded " + side + " elbow on overhead contact")
+
+
 func check_grounded_overhead() -> void:
 	lab.tuning.reset()
 	lab.tuning.values.hitstop = 0.0
@@ -525,7 +536,15 @@ func check_grounded_overhead() -> void:
 		var edge := Vector3(0.317, 0.91, 0)
 		var entry: Vector3 = human.weapon.global_transform * edge
 		for tick in range(1, 106):
+			var before_hit: bool = lab.hit
 			advance(1)
+			if lab.hit and not before_hit:
+				check_chop_arms(rig)
+			if tick == 23:
+				var arch: Basis = human.get_node("Hips").basis * lab.model.torso.basis
+				check(arch.get_euler().x > 0.20 and arch.get_euler().x < 0.50, "Lost overhead back arch")
+				for hand in ["LeftHand", "RightHand"]:
+					check(bone_position(rig, hand).y > bone_position(rig, "Head").y + 0.28, "Hands below overhead load")
 			var left := bone_position(rig, "LeftFoot")
 			var blade: Vector3 = human.weapon.global_transform * edge
 			check(is_zero_approx(lab.actor.position.y), "Grounded overhead left the ground")

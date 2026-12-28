@@ -781,6 +781,13 @@ func check_overhead_switch() -> void:
 	var h = d.model.human
 	var rig: Skeleton3D = h.skeleton
 	b.choose(3)
+	b.seek(38)
+	var extended := stance_points()
+	b.previous_overhead.button_pressed = true
+	check(b.timeline.cursor == 38 and not d.swing.grounded.extended, "Previous overhead comparison lost frame")
+	check(extended[0].distance_to(stance_points()[0]) > 0.25, "Overhead still tucked at impact")
+	b.previous_overhead.button_pressed = false
+	check(extended[0].distance_to(stance_points()[0]) < 0.001, "Overhead comparison failed to reset")
 	b.seek(57)
 	var original := stance_points()
 	b.library[b.OVERHEAD_PREVIEW].pressed.emit()

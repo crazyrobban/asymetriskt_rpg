@@ -24,6 +24,7 @@ const RECOIL_PREVIEW := 19
 const MISS_PREVIEW := 20
 const OVERHEAD_PREVIEW := 21
 var overhead_live: CheckBox
+var previous_overhead: CheckBox
 var miss_live: CheckBox
 var recoil_live: CheckBox
 var high_live: CheckBox
@@ -311,6 +312,7 @@ func _inspector() -> void:
 	parameter(transfer_timing, 36, "recoil_ms", "Recoil recovery", 425, 800, 25, " ms")
 	parameter(transfer_timing, 36, "miss_switch_ms", "Miss recovery", 550, 950, 25, " ms")
 	parameter(transfer_timing, 36, "overhead_switch_ms", "Overhead recovery", 650, 1150, 25, " ms")
+	previous_overhead = check(pages[0], Rect2(0, 150, 246, 34), "Previous overhead", false)
 	overhead_live = check(pages[0], Rect2(0, 100, 246, 34), "Overhead switch in Playtest", false)
 	miss_live = check(pages[0], Rect2(0, 100, 246, 34), "Miss switch in Playtest", false)
 	recoil_live = check(pages[0], Rect2(0, 100, 246, 34), "Hit switch in Playtest", false)

@@ -73,6 +73,11 @@ func _ready() -> void:
 	hide_partner.toggled.connect(func(_on):
 		_orbit()
 		_refresh())
+	previous_overhead.toggled.connect(func(_on):
+		if running:
+			restart()
+		else:
+			seek(_elapsed - _segment))
 	overhead_live.toggled.connect(func(on):
 		live.overhead_finish = on
 		_refresh())
@@ -505,6 +510,7 @@ func restart() -> void:
 		demo.recoil_finish = selection == RECOIL_PREVIEW
 		demo.miss_finish = selection == MISS_PREVIEW
 		demo.overhead_finish = selection == OVERHEAD_PREVIEW
+		demo.extended_overhead = not (selection in [3, OVERHEAD_PREVIEW] and previous_overhead.button_pressed)
 		demo.study_openers = comparisons and selection in [3, 4, 9, 11]
 		demo.jump_preview = selection == JUMP_PREVIEW or (comparisons and tuning.values.finisher == Tune.Finisher.JUMP)
 		if selection in [6, KICK_PREVIEW, DODGE_PREVIEW]:
@@ -577,6 +583,8 @@ func _sync() -> void:
 	follow.position.y = 350 if profile == 1 else 305
 	heavy_style.visible = comparisons and profile == 1 and active is Lab
 	heavy_style.select(int(tuning.values.heavy_style))
+	previous_overhead.visible = active == demo and selection in [3, OVERHEAD_PREVIEW]
+	previous_overhead.position.y = 150 if selection == OVERHEAD_PREVIEW else 310
 	overhead_live.visible = (active == demo and selection == OVERHEAD_PREVIEW) or (testing and profile == 2 and not comparisons)
 	overhead_live.position.y = 315 if testing else 102
 	miss_live.visible = (active == demo and selection == MISS_PREVIEW) or (testing and profile == 0 and not comparisons)

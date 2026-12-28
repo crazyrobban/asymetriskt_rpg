@@ -83,6 +83,7 @@ var high_finish := false
 var recoil_finish := false
 var miss_finish := false
 var overhead_finish := false
+var extended_overhead := true
 var study_openers := false
 var dodge := Dodge.new()
 var _evade := Vector3.ZERO
@@ -564,6 +565,7 @@ func _grounded(next: Action) -> void:
 	_start = actor.position
 	var idle := next == Action.OVERHEAD
 	swing.grounded = Swing.Grounded.new(model, _start.distance_to(target.position), idle or swing.two_step, idle)
+	swing.grounded.extended = extended_overhead
 	_begin(next, tuning.profiles[2])
 
 
