@@ -256,7 +256,7 @@ In **Combat Practice**, press **G** to call three imps. Press **G** again to bri
 
 Each [Demon Imp](BEASTIARY.md) has **40 HP**, chases at **3.5 m/s** and deals **5 damage** with an unblocked hatchet strike. You can outsprint it. Check the target panel in the upper right for its range and stance.
 
-- **Guarding** means the imp can catch a sword, axe, mace, dagger or staff on its hatchet. Listen for the clang. Attack from behind, sweep low or break through with a greatsword or greataxe.
+- **Guarding** means the imp can catch a sword, axe, mace, dagger or staff on its hatchet. When it blocks, you hear a clang and your weapon bounces back. Attack from behind, sweep low or break through with a greatsword or greataxe.
 - **Dodging** means the imp hops back up to 1.35 m. A long weapon can still catch it. Pin it against another imp or the edge of the arena to deny the retreat.
 - Both defenses share a **2.2-second cooldown**. Follow up quickly or step out of reach once the imp commits to its chop. A punch makes it flinch without cancelling the chop.
 
@@ -433,7 +433,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
-| `godot --headless --path . --fixed-fps 60 --script tests/imp_combat.gd` | Pack pursuit, shared mesh, hitbox, guard, backstep, great weapons, flanking and ledges |
+| `godot --headless --path . --fixed-fps 60 --script tests/imp_combat.gd` | Pack pursuit, shared mesh, hitbox, guard, weapon recoil, backstep, great weapons, flanking and ledges |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
 | `godot --headless --path . --fixed-fps 60 --script tests/shields.gd` | Shield armor, durability, breakage, swaps, drops, legacy saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |

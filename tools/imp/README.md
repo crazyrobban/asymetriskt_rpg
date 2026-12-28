@@ -11,7 +11,7 @@ Edit `demon_imp.blend` in Blender 5.3. Keep the 18-bone `ImpRig` and the single 
 
 Preview actions on `ImpRig` at 30 fps. Godot imports `Idle-loop` and `Walk-loop` as `Idle` and `Walk`. One 12-frame stride covers 1.4 metres at 3.5 m/s. Keep `Attack` contact on frame 22 to match `windup` in [the scene](../../enemies/demon_imp.tscn).
 
-`Guard` covers frontal strikes from 0.08 to 0.50 seconds. A successful block plays `Deflect` at contact. `Backstep` lands on frame 9. Keep the root in place so [the controller](../../enemies/demon_imp.gd) can check footing and move the collision capsule.
+`Guard` covers frontal strikes from 0.08 to 0.50 seconds. A successful block plays `Deflect` at contact. The attacker's weapon recoils along its incoming arc while the original cooldown continues. `Backstep` lands on frame 9. Keep the root in place so [the controller](../../enemies/demon_imp.gd) can check footing and move the collision capsule.
 
 The 12-frame `Hit` action adds recoil to the current pose. Keep its first and last poses at rest. Animate rotation only and leave the hips and legs unkeyed so the feet stay on their original path. The modifier in `enemies/imp_recoil.gd` applies the animated rotations relative to each bone’s rest pose.
 
@@ -59,4 +59,4 @@ The lineup keeps the camera and positions fixed with AI off and animations runni
 
 To reproduce the baseline, run the same script by absolute path in a checkout of `37825a9`. The updated model uses one surface and 7,349 imported vertices, down from 20 surfaces and 14,670 vertices.
 
-Use `live=3` or `live=6` for eight seconds of combat with AI, spawning, sword attacks and impacts. Three six-imp trials gave a median frame time of 2.75 ms and a worst frame of 10.93 ms. Arena loading is separate. Preparing the OpenGL shaders there added about 45 ms on this system and reduced the hitch on first contact.
+Use `live=3` or `live=6` for eight seconds of combat with AI, spawning, sword attacks and impacts. Three six-imp trials gave a median frame time of 2.75 ms and a worst frame of 10.65 ms. Arena loading is separate. Preparing the OpenGL shaders there added about 45 ms on this system and reduced the hitch on first contact.
