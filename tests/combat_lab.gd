@@ -440,6 +440,24 @@ func check_light_rise(lab) -> void:
 	lab._unhandled_input(key)
 	check(panel.rise_chain.button_pressed and not panel.miss_chain.button_pressed
 			and panel.chain.button_pressed, "Underhand should only replace the miss branch")
+	# Compare the two windups at the same range and with identical timing.
+	check(panel.deep_draw.visible and panel.deep_draw.button_pressed, "Missing deep draw option")
+	key.keycode = KEY_B
+	lab._unhandled_input(key)
+	check(not panel.deep_draw.button_pressed, "Cannot restore the original windup")
+	panel.distance.value = 2.5
+	lab.restart()
+	await physics_frame
+	await physics_frame
+	lab._swing_light()
+	lab.playing = false
+	var original: Array[Transform3D] = []
+	for i in 89:
+		lab._advance(false)
+		original.append(human.weapon.global_transform)
+	check(lab.contact_tick == 89, "Original underhand timing changed")
+	lab._unhandled_input(key)
+	check(panel.deep_draw.button_pressed, "Cannot select the deeper windup")
 	for distance in [2.5, 2.8]:
 		panel.distance.value = distance
 		lab.restart()
@@ -451,8 +469,23 @@ func check_light_rise(lab) -> void:
 		var wrists := {}
 		var peak := 0.0
 		var spacing := 0.64
+		var start := Vector3.ZERO
+		var previous_tip := Vector3.ZERO
 		for i in range(1, 216 if distance == 2.5 else 158):
 			lab._advance(false)
+			var weapon: Transform3D = human.weapon.global_transform
+			var tip := weapon * Vector3(0, 1.216, 0)
+			var head := weapon * Vector3(0, 0.91, 0)
+			if distance == 2.5 and (i <= 36 or (i >= 84 and i <= 89)):
+				check(weapon.is_equal_approx(original[i - 1]), "Windup changed light or rising strike")
+			if i > 36 and i < 84:
+				check(tip.distance_to(previous_tip) > 0.005, "Axe stopped in the backhand windup")
+			if i == 36:
+				start = head
+			if i == 60:
+				check(head.z > start.z + 0.25 and head.y < start.y - 0.30,
+						"Backhand must draw down and back from the light finish")
+			previous_tip = tip
 			check_grip(human, wrists, human.spacing + human.grip_slide)
 			peak = maxf(peak, lab.actor.position.y)
 			if i >= 36 and i <= 72:
@@ -1362,6 +1395,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

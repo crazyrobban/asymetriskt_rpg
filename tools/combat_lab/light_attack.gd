@@ -4,6 +4,16 @@ extends "res://tools/combat_lab/braced_slash.gd"
 const Timing := preload("res://player/attack_timing.gd")
 const TIMES := [75, 155, 110, 150, 100, 310]
 const IDLE_TICKS := 156
+# Metres added at the grip midpoint, measured from the end of the light.
+# Carry its outgoing velocity into a low draw, then drive the hands out
+# before the shaft squares up for the existing rising cut.
+const DRAW := [
+	[-1, Vector3(-0.013, -0.010, -0.008)], [0, Vector3.ZERO],
+	[3, Vector3(0.016, 0.002, 0.039)], [8, Vector3(-0.024, -0.061, 0.129)],
+	[14, Vector3(-0.067, -0.098, 0.229)], [20, Vector3(-0.088, -0.049, 0.318)],
+	[25, Vector3(-0.074, -0.022, 0.381)], [30, Vector3(-0.052, -0.021, 0.385)],
+	[39, Vector3(-0.035, -0.011, 0.147)], [48, Vector3.ZERO], [50, Vector3.ZERO],
+]
 const MISS_GATHER := 21
 const SPACING := 0.64
 const LOWER := 0.455
@@ -131,6 +141,31 @@ func link_heavy(model, pose: float, pull: float) -> Vector3:
 	human.spacing = lerpf(SPACING, WIDE_GRIP, slide)
 	human.grip_slide = lerpf(LOWER, END_GRIP_OFFSET, slide) - human.spacing
 	return light_step.lerp(step, lead)
+
+
+# The hips reverse while the axe is still travelling back. Move the
+# shared handle target so both wrists stay braced around the same shaft.
+func draw_backhand(model, frame: int) -> void:
+	if frame >= 48:
+		return
+	var human = model.human
+	var hips: Node3D = human.get_node("Hips")
+	var pelvis := smoothstep(0, 17, frame) * (1.0 - smoothstep(17, 40, frame))
+	var chest := smoothstep(1, 21, frame) * (1.0 - smoothstep(21, 44, frame))
+	var axe := smoothstep(2, 23, frame) * (1.0 - smoothstep(23, 48, frame))
+	var twist: Basis = Basis(Vector3.UP, 0.18 * chest) * hips.basis * model.torso.basis
+	hips.rotation.y += 0.15 * pelvis
+	model.torso.basis = hips.basis.inverse() * twist
+	var shift := Vector3(0.075, 0, 0.18) * chest
+	human.position += shift
+	var draw: Vector3 = _sample(DRAW, frame * 0.01)
+	human.main_target.origin += (draw - shift) / human.scale
+	# Pivot near the head to lift the butt clear of the hip while
+	# keeping both palms on one rigid handle.
+	var grip: Basis = Basis(Vector3.UP, 0.58 * axe) * human.main_target.basis
+	var tilt := Basis(grip.y.cross(Vector3.DOWN).normalized(), 0.17 * axe)
+	human.main_target.basis = tilt * grip
+	human.main_target.origin += (grip.y - human.main_target.basis.y) * 1.24 / human.scale
 
 
 # Crossfade the body and shaft targets before solving the arms. The lower

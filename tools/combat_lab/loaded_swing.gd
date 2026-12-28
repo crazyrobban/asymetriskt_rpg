@@ -39,6 +39,7 @@ var _finish_drop := 0.0
 var rising := false
 var confirmed := false
 var light_rise := false
+var deep_draw := false
 var rise_frame := 0
 const LIGHT_LOAD := 16
 var drive: bool:
@@ -317,6 +318,8 @@ func _rise_from_light(model, pose: float) -> Vector3:
 		step = light.blend_rise(model, step, Light.Timing.Blade.FOLLOW, smoothstep(0.0, 1.0, t))
 	elif not confirmed and pose > 0.75:
 		step = light.blend_rise(model, step, 0.0, 1.0 - smoothstep(0.75, 0.915, pose))
+	if deep_draw:
+		light.draw_backhand(model, rise_frame + LIGHT_LOAD)
 	return step
 
 

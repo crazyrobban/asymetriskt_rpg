@@ -42,6 +42,7 @@ var light_button: Button
 var chain: CheckBox
 var miss_chain: CheckBox
 var rise_chain: CheckBox
+var deep_draw: CheckBox
 var _chain_ms := 0
 var _heavy_phases: Array = []
 var _finish_ms := 0
@@ -150,6 +151,9 @@ func _ready() -> void:
 	rise_chain = _check(directions, "U  Miss → underhand")
 	rise_chain.button_pressed = false
 	rise_chain.tooltip_text = "A missed light leads to an underhand. Only a hit unlocks the jump."
+	deep_draw = _check(directions, "B  Deep draw")
+	deep_draw.tooltip_text = "Draw the backhand down and back. Turn off to compare the original windup."
+	deep_draw.toggled.connect(restart.emit.unbind(1))
 	rise_chain.toggled.connect(_choose_miss.bind(miss_chain))
 	miss_chain.toggled.connect(_choose_miss.bind(rise_chain))
 	var target_settings := _panel(Rect2(372, 96, 890, 58))
@@ -189,6 +193,7 @@ func _ready() -> void:
 func _choose_miss(enabled: bool, other: CheckBox) -> void:
 	if enabled:
 		other.set_pressed_no_signal(false)
+	deep_draw.visible = rise_chain.button_pressed
 	restart.emit()
 
 
@@ -267,6 +272,7 @@ func _refresh_timings() -> void:
 	light_button.get_parent().visible = key == "LIGHT"
 	_target_panel.visible = key == "LIGHT"
 	rise_chain.visible = key == "LIGHT"
+	deep_draw.visible = rise_chain.visible and rise_chain.button_pressed
 	bottom_hold.get_parent().visible = move == Blade.Move.OVERHEAD and offset_swing.button_pressed and key != "LIGHT"
 	var values: Array = _presets.get(key, _defaults()[key])
 	for i in values.size():

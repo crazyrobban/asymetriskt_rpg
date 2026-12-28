@@ -188,6 +188,8 @@ Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6*
 
 Press [**U Miss → underhand**](docs/screenshots/greataxe-rise.mp4) in **L Light**, then **F** to strike. At **2.50 m** with standard target size, the light misses, the heavy underhand connects and the fighter jumps into the overhead. Try **2.80 m** to see a missed underhand recover to guard. **M** restores the previous miss transition. **H** still controls the follow-up on a light hit.
 
+With **U** selected, **B Deep draw** switches between the two backhand windups. [Compare them at half speed](docs/screenshots/greataxe-draw.mp4). Press **F** after switching to replay the light. The deeper draw takes the axe head down and back alongside the left leg as the hips start the return. Both versions use the same light attack, rising strike and jump timing.
+
 The jumping overhead in **9 Triple**, **0 Leap** and **J Drive** also needs an underhand hit. **V Front** removes the target, so the fighter stays grounded. Orbit with the right mouse button to see a jump from the front with the target present.
 
 [Compare light impacts and a miss](docs/screenshots/greataxe-impact.mp4). **Height** and **Width** resize the raider and its collision capsule. **Resistance** starts at 75%. On contact the axe slows while the shoulders carry forward and the elbows bend. With **H** off, pause with **Space** near frame 31 and drag **Resistance** down to 0% to see the full swing at that frame. To test a miss, set both size sliders to 60% at 2 m. The original follow-through plays whenever the blade misses.
