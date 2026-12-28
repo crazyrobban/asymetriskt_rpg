@@ -279,6 +279,7 @@ func request(next: Action, axis := Vector2.ZERO) -> void:
 	actor.rotation.y = _heading()
 	match next:
 		Action.LIGHT:
+			swing.light.weighted = tuning.values.weighted == 1
 			reacting = tuning.values.early == 0
 			outcome_tick = -1
 			extra_ticks = 0.0

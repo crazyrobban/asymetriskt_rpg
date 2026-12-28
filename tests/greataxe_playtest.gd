@@ -43,6 +43,59 @@ func stage(distance: float) -> void:
 	await physics_frame
 
 
+func check_weighted_cut() -> void:
+	await stage(2.5)
+	click(MOUSE_BUTTON_LEFT)
+	var human = lab.model.human
+	var hips: Node3D = human.get_node("Hips")
+	var rig: Skeleton3D = human.skeleton
+	var prev := Vector3.ZERO
+	var wrists := {}
+	var loaded_yaw := 0.0
+	var loaded_depth := 0.0
+	var loaded_z := 0.0
+	var butt := 0.0
+	for tick in range(1, 40):
+		advance(1)
+		var weapon: Transform3D = human.weapon.global_transform
+		var edge := weapon * Vector3(0.317, 0.91, 0)
+		var depth: float = (weapon * Vector3(0, 0.91, 0)).z - lab.actor.position.z
+		for side in ["Left", "Right"]:
+			var index := rig.find_bone(side + "Hand")
+			var palm := rig.to_global(rig.get_bone_global_pose(index) * human.grip_offset(-1.0 if side == "Left" else 1.0))
+			var along := -0.455 if side == "Left" else 0.185
+			check(palm.distance_to(weapon * (Vector3.UP * along)) < 0.002, "Light lost grip")
+			var wrist := rig.get_bone_pose_rotation(index)
+			check(wrist.angle_to(wrists.get(side, wrist)) < deg_to_rad(15), "Light wrist snap")
+			wrists[side] = wrist
+		if tick == 15:
+			loaded_yaw = hips.rotation.y
+			loaded_depth = depth
+			loaded_z = human.position.z
+		if tick == 18:
+			check(depth > 0.96 and depth > loaded_depth + 0.06, "Light lost the deeper load")
+			check(hips.rotation.y - loaded_yaw > deg_to_rad(10), "Hips stopped leading the blade")
+		if tick == 22:
+			butt = (weapon * (Vector3.DOWN * 0.455)).x
+		if tick in range(26, 33):
+			check(weapon.basis.x.dot((edge - prev).normalized()) > 0.94, "Light edge turned off the cut")
+		if tick == 29:
+			check(butt - (weapon * (Vector3.DOWN * 0.455)).x > 0.5, "Lower hand failed to pull across")
+			check(loaded_z - human.position.z > 0.35, "Missing weight transfer")
+		prev = edge
+	check(not lab.hit and lab.outcome_tick == 39, "Missed light timing")
+	for distance in [2.0, 2.4]:
+		await stage(distance)
+		click(MOUSE_BUTTON_LEFT)
+		advance(29 if distance == 2.0 else 30)
+		check(lab.hit and lab.outcome_tick == lab.frame, "Weighted reach or timing")
+		if distance == 2.0:
+			var impact: Vector3 = human.weapon.global_transform * Vector3(0, 0.91, 0)
+			advance(lab._hold + 3)
+			var carry := impact.distance_to(human.weapon.global_transform * Vector3(0, 0.91, 0))
+			check(carry > 0.12 and carry < 0.26, "Expected controlled carry into recoil")
+
+
 func check_reactions() -> void:
 	for landed in [true, false]:
 		var distance := 2.0 if landed else 2.5
@@ -148,6 +201,7 @@ func run() -> void:
 	await scene_changed
 	lab = current_scene
 	lab.set_physics_process(false)
+	await check_weighted_cut()
 	await check_reactions()
 	await check_reaction_limits()
 	lab.tuning.values.early = 1.0
@@ -264,6 +318,6 @@ func run() -> void:
 	await scene_changed
 	check(current_scene is Lab, "Could not return to playtest")
 	if not failures:
-		print("PASS: late hit and miss windows, handoffs, early queue, timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
+		print("PASS: weighted cut, grip, impact, late hit and miss windows, handoffs, early queue, timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failures else 0)

@@ -56,6 +56,50 @@ const ELEVATION := [
 ]
 const BANK := [[0, 56], [12, 58], [24, 57], [35, 53], [45, 50], [57, 55], [70, 61], [83, 60], [91, 56]]
 
+# Compact power cut. Lead with the pelvis, then the shoulders. The shaft
+# continues to load on the right while the belt starts to turn left.
+const WEIGHTED_TIMES := [75, 205, 110, 150, 100, 310]
+const CUT_HIP := [
+	[0, -13], [7, -32], [17, -55], [22, -46], [28, -17], [35, 18],
+	[42, 34], [48, 32], [53, 27], [65, 15], [80, -8], [91, -13],
+]
+const CUT_CHEST := [
+	[0, Vector3(-8, -20, -3)], [8, Vector3(-8, -43, -7)],
+	[21, Vector3(0, -83, -11)], [26, Vector3(1, -77, -9)],
+	[32, Vector3(-5, -42, -3)], [38, Vector3(-14, 8, 6)],
+	[43, Vector3(-24, 42, 3)], [49, Vector3(-30, 57, -6)],
+	[54, Vector3(-30, 52, -9)], [62, Vector3(-25, 39, -7)],
+	[74, Vector3(-13, 6, 0)], [86, Vector3(-8, -17, -2)], [91, Vector3(-8, -20, -3)],
+]
+const CUT_SHIFT := [
+	[0, Vector3(0, -0.02, -0.015)], [12, Vector3(0.094, -0.111, 0.080)],
+	[20, Vector3(0.125, -0.164, 0.135)], [26, Vector3(0.082, -0.123, 0.064)],
+	[33, Vector3(-0.027, -0.057, -0.153)], [42, Vector3(-0.10, -0.119, -0.290)],
+	[49, Vector3(-0.118, -0.151, -0.292)], [57, Vector3(-0.101, -0.139, -0.245)],
+	[72, Vector3(-0.053, -0.074, -0.09)], [88, Vector3(-0.002, -0.021, -0.015)],
+	[91, Vector3(0, -0.02, -0.015)],
+]
+# Keep the hands off the right shoulder, then pull the butt left across
+# the belt. Meet the original low finish for the rising backhand.
+const CUT_PALMS := [
+	[0, Vector3(0.035, 0.286, -0.384)], [9, Vector3(0.176, 0.269, -0.257)],
+	[21, Vector3(0.305, 0.363, -0.018)], [27, Vector3(0.371, 0.391, -0.038)],
+	[32, Vector3(0.420, 0.422, -0.196)], [36, Vector3(0.254, 0.421, -0.362)],
+	[41, Vector3(-0.062, 0.347, -0.465)], [46, Vector3(-0.283, 0.206, -0.429)],
+	[53, Vector3(-0.344, 0.167, -0.362)], [61, Vector3(-0.31, 0.164, -0.321)],
+	[72, Vector3(-0.15, 0.2, -0.325)], [83, Vector3(0.009, 0.276, -0.381)],
+	[91, Vector3(0.035, 0.286, -0.384)],
+]
+const CUT_ELEVATION := [
+	[0, 72], [9, 94], [22, 143], [26, 154], [30, 139], [35, 88],
+	[41, 30], [46, -4], [51, -19], [56, -23], [64, -13], [74, 30], [84, 66], [91, 72],
+]
+const CUT_BANK := [
+	[0, 56], [12, 65], [24, 66], [34, 65], [42, 61], [49, 54],
+	[57, 55], [70, 61], [83, 60], [91, 56],
+]
+
+var weighted := false
 var low_guard := false
 var idle_ticks: int:
 	get: return LOW_GUARD_TICKS if low_guard else IDLE_TICKS
@@ -286,6 +330,11 @@ func _motion(keys: Array, pose: float, body := false):
 	var limit := 0.044 if body else 0.0035
 	var decay := 0.044 if body else 0.014
 	var stopped := contact_pose + limit * (1.0 - exp(-travel / decay))
+	# Let a yielding target take a little more of the crossing arc, then
+	# ease back into recoil. A fully resistant target still checks the edge.
+	if weighted and not body:
+		var give := (1.0 - resistance) * 0.024
+		stopped += give * (1.0 - exp(-travel / 0.019)) * (1.0 - 0.55 * smoothstep(0.04, 0.115, travel))
 	var recover := smoothstep(maxf(0.50, contact_pose + 0.045), 0.91, pose)
 	var braked = lerp(_sample(keys, stopped), _sample(keys, 0.0), recover)
 	var carry := pow(1.0 - resistance, 2.5)
@@ -323,27 +372,27 @@ func cut(model, pose: float, idle_tick: int) -> Vector3:
 		hands += Vector3(-0.009 * sway + 0.003 * follow, 0.005 * settle, 0.012 * settle)
 		roll = 14.0 * guard + 0.75 * settle
 		elevation = 8.0 * guard - 0.85 * settle
-	var offset: Vector3 = _motion(SHIFT, pose, true)
+	var offset: Vector3 = _motion(CUT_SHIFT if weighted else SHIFT, pose, true)
 	offset += Vector3(0.019 * sway, 0.011 * breath, -0.009 * sway)
-	var angles: Vector3 = _motion(CHEST, pose, true)
+	var angles: Vector3 = _motion(CUT_CHEST if weighted else CHEST, pose, true)
 	angles += Vector3(1.7 * breath, -2.0 * sway, 0.7 * breath)
 	angles += Vector3(-3.0, -5.0, 1.0) * guard
 	var chest := Basis.from_euler(angles * (PI / 180.0))
-	hips.rotation.y = deg_to_rad(_motion(HIP, pose, true) - 1.5 * sway - 3.0 * guard)
+	hips.rotation.y = deg_to_rad(_motion(CUT_HIP if weighted else HIP, pose, true) - 1.5 * sway - 3.0 * guard)
 	model.torso.basis = hips.basis.inverse() * chest
 	model.head.quaternion = Quaternion.IDENTITY.slerp(chest.get_rotation_quaternion().inverse(), 0.83)
 	human.position = Vector3(offset.x + carry.x, 0, offset.z + carry.z) * human.scale
 
-	var angle := deg_to_rad(_motion(ELEVATION, pose) + 1.25 * follow + elevation)
-	var bank := deg_to_rad(_motion(BANK, pose) + 0.9 * breath + roll)
+	var angle := deg_to_rad(_motion(CUT_ELEVATION if weighted else ELEVATION, pose) + 1.25 * follow + elevation)
+	var bank := deg_to_rad(_motion(CUT_BANK if weighted else BANK, pose) + 0.9 * breath + roll)
 	var normal := Vector3.RIGHT.rotated(Vector3.FORWARD, bank)
 	var shaft := Vector3.FORWARD * cos(angle) + Vector3.UP.rotated(Vector3.FORWARD, bank) * sin(angle)
 	var grip := Basis(shaft.cross(normal), shaft, normal)
-	var palms: Vector3 = _motion(PALMS, pose) + Vector3(0.009 * sway, 0.009 * breath, -0.006 * breath)
+	var palms: Vector3 = _motion(CUT_PALMS if weighted else PALMS, pose) + Vector3(0.009 * sway, 0.009 * breath, -0.006 * breath)
 	if contact_pose >= 0.0 and pose >= contact_pose and resistance > 0.0:
 		# Counter the pelvis travel in the hand targets. The same two-hand
 		# IK solver now folds the elbows while the torso continues forward.
-		palms += _motion(SHIFT, pose) - offset
+		palms += _motion(CUT_SHIFT if weighted else SHIFT, pose) - offset
 	human.main_target = Transform3D(grip, centre + (palms + hands) / human.scale)
 	human.spacing = SPACING
 	human.grip_slide = LOWER - SPACING
