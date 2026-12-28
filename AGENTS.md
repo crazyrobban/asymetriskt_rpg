@@ -2,12 +2,12 @@
 
 ## Project and scope
 
-Robert and Paul are building `asymetriskt_rpg`, a 3D medieval co-op RPG in Godot with an over-the-shoulder camera. The proposed first milestone is a shared quest playable from two computers. See [README.md](README.md) for setup and [TASKS.md](TASKS.md) for dependencies and completion checks.
+Robert, Paul and Linus are building `asymetriskt_rpg`, a 3D medieval co-op RPG in Godot with an over-the-shoulder camera. The proposed first milestone is a shared quest playable from two computers. See [README.md](README.md) for setup and [TASKS.md](TASKS.md) for dependencies and completion checks.
 
 ## Task and branch workflow
 
 1. Always synchronize with the latest `main` before starting a task. Never overwrite another contributor’s uncommitted changes. Use a separate worktree if needed.
-2. Pick an `Unclaimed` task with completed dependencies. Set the owner to `Robert` or `Paul` and the status to `In progress`. Push the claim to `main` so both creators see it.
+2. Pick an `Unclaimed` task with completed dependencies. Set the owner to `Robert`, `Paul` or `Linus` and the status to `In progress`. Push the claim to `main` so the whole team can see it.
 3. Automatically create a feature branch from updated `main` for each task. Use `<owner>/RPG-<number>-<short-description>`, for example `robert/RPG-13-build-script`.
 4. Automatically commit and push completed work to that feature branch. If blocked, set `Blocked` and record the task ID and blocker under “Blockers and playtest notes.”
 
