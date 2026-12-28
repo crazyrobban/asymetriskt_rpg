@@ -14,7 +14,9 @@ Press [**I Low guard**](../../docs/screenshots/greataxe-guard.mp4) to compare th
 
 Press **Y** to open the [left parry drill](../../docs/screenshots/greataxe-left-parry.mp4) or return to the attack lab. Select **1** for a diagonal great axe or **2** for a horizontal greatsword. Both come from the defender's left. Watch the same step to the right with a different shaft angle calculated from each incoming path. The gold dot marks weapon contact.
 
-The [downward parry](../../docs/screenshots/greataxe-down-parry.mp4) starts enabled. Watch the upper hand press forward and down as the lower hand draws back toward the hip. The shaft guides the incoming blade outside the left leg. The diagonal axe starts higher and travels farther down than the greatsword. Press **C** to cycle through the [counter-sweep](../../docs/screenshots/greataxe-counter-sweep.mp4), the original parry and the downward parry.
+The [simple counter-sweep](../../docs/screenshots/greataxe-simple-parry.mp4) starts enabled. The defender steps right, turns just enough to clear the blade and begins returning to guard. A successful parry makes the attacker recoil and shift weight onto the rear leg. The gold band and countdown show the half-second stagger in simulation time. A miss leaves the attack uninterrupted.
+
+Press **C** to cycle through the [downward parry](../../docs/screenshots/greataxe-down-parry.mp4), the [full counter-sweep](../../docs/screenshots/greataxe-counter-sweep.mp4), the original parry and the simple counter-sweep. Only the simple version includes the stagger. In the downward version the upper hand presses forward and down, guiding the incoming blade outside the left leg.
 
 Press **M** for manual timing. Hold **D** and right-click during the green window, or tap **F**. A deflection requires both timely input and contact between the blade and the clear shaft between the hands. Press **Space** to pause, **Right Arrow** to step, or **R** to replay. Drag with the left mouse button to orbit. The drill previews one parry direction and has no gameplay damage or riposte.
 

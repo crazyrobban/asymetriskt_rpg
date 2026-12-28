@@ -10,6 +10,7 @@ const STEP := 1.0 / 60.0
 const ARRIVAL := 70
 const START := ARRIVAL - 16
 const TOTAL := 142
+const STAGGER_FRAMES := 30
 const AXE_PATH := [[0, 0.0], [15, 0.0], [38, 0.17], [54, 0.29], [64, 0.389],
 	[70, 0.439], [76, 0.489], [88, 0.556], [119, 0.84], [138, 0.915], [142, 0.915]]
 const SWORD_PATH := [[0, 0.0], [18, 0.0], [46, 0.17], [55, 0.23], [64, 0.323],
@@ -48,7 +49,7 @@ var _lead: float
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Great axe | Downward parry"
+	get_window().title = "Combat Lab | Great axe | Simple parry"
 	defender.overhead = guard
 	add_child(defender)
 	defender.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -203,6 +204,12 @@ func _capture() -> void:
 	_stride = rig.get_bone_global_pose(rig.find_bone("LeftFoot")).origin.z + _shift.z / human.scale.z - _lead
 
 
+func stagger_remaining() -> int:
+	if not guard.simple or contact < 0:
+		return 0
+	return maxi(0, STAGGER_FRAMES - (tick - contact))
+
+
 func _deflect(age: int) -> void:
 	# Leave the attacker's feet committed. Carry the blade out to the
 	# defender's left, then let the attacker pull it back into guard.
@@ -213,6 +220,8 @@ func _deflect(age: int) -> void:
 		var guide := 0.19 if sword else 0.32
 		beat = guide * smoothstep(0, 7, age) + (1.0 - guide) * smoothstep(4, 16, age)
 	var recover := smoothstep(19 if guard.downward else 13, 48, age)
+	if guard.simple:
+		recover = smoothstep(15, STAGGER_FRAMES + 9, age)
 	_swing(0.0, STEP)
 	if recover >= 1.0:
 		return
@@ -222,6 +231,9 @@ func _deflect(age: int) -> void:
 	if guard.downward:
 		deflection = Vector3(-0.20, -0.33, 0.04) if sword else Vector3(-0.84, -0.58, 0.18)
 		shift = Vector3(0.18, -0.14, 0.08)
+	elif guard.simple:
+		deflection = Vector3(0.13, -0.53, 0.04)
+		shift = Vector3(0.11, 0.05, 0.06)
 	target.basis = Basis.from_euler(deflection * beat) * target.basis
 	target.origin += shift * beat
 	human.main_target = target.interpolate_with(human.main_target, recover)
@@ -232,10 +244,21 @@ func _deflect(age: int) -> void:
 	attacker.head.quaternion = _head.slerp(attacker.head.quaternion, recover)
 	hips.quaternion = _hips.slerp(hips.quaternion, recover)
 	human.position = _shift.lerp(human.position, recover)
-	human.apply_pose()
-	var stance := Guard.Footwork.stance_for(human.equipment)
 	var drop := lerpf(_drop, -attacker.position.y / human.scale.y, recover)
 	var gather := smoothstep(18, 38, age)
+	if guard.simple:
+		# The weapon goes first. The shoulders recoil, then the knees
+		# take the weight as the attacker pulls the lead foot back.
+		var recoil := smoothstep(3, 12, age) * (1.0 - smoothstep(13, 26, age))
+		var catch := smoothstep(5, 17, age) * (1.0 - smoothstep(18, STAGGER_FRAMES, age))
+		human.position += Vector3(0.05, 0.0, 0.14) * catch
+		drop += (0.085 if sword else 0.045) * catch
+		hips.rotate_y(-0.14 * catch)
+		attacker.torso.quaternion = Quaternion.from_euler(Vector3(0.20, -0.08, -0.17) * recoil) * attacker.torso.quaternion
+		attacker.head.rotate_x(-0.14 * recoil)
+		gather = smoothstep(9, 25, age)
+	human.apply_pose()
+	var stance := Guard.Footwork.stance_for(human.equipment)
 	var foot_step := Vector3(drop - stance.z, absf(_stride) * 0.42 * sin(PI * gather), _stride * (1.0 - gather))
 	attacker.position.y = human.plant_feet(1.0, 1.0, 0.0, foot_step)
 	human.shape_knees()

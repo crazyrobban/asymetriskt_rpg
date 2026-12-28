@@ -14,8 +14,10 @@ var recoil := -1
 var angle := 0.0
 var intercept := Vector3.ZERO
 var _stride := Vector2.ZERO
-enum Style { DOWN, SWEEP, ORIGINAL }
-var style := Style.DOWN
+enum Style { SIMPLE, DOWN, SWEEP, ORIGINAL }
+var style := Style.SIMPLE
+var simple: bool:
+	get: return style == Style.SIMPLE
 var sweeping: bool:
 	get: return style != Style.ORIGINAL
 var downward: bool:
@@ -79,12 +81,18 @@ func _counter_sweep(model, step: Vector3) -> Vector3:
 	var t := age - arrival
 	var flat := 1.0 - smoothstep(0.15, 0.85, angle)
 	var release := smoothstep(20, 57, t) if recoil >= 0 else smoothstep(13, 44, t)
+	if simple and recoil >= 0:
+		release = smoothstep(10, 42, t)
 	var plant := smoothstep(0, arrival - 4, age)
 	var gather := smoothstep(0.18, 0.95, release)
 	var load_leg := plant * (1.0 - smoothstep(-4, 5, t))
 	var drive := smoothstep(-8 - 2 * flat, 6, t)
 	var turn := smoothstep(-6 - 3 * flat, 10, t)
 	var follow := 0.78 * smoothstep(0, 13, t) + 0.22 * smoothstep(5, 23, t)
+	if simple and t > 0:
+		# Keep the initial interception. Brake the turn once the cut is clear.
+		turn -= 0.25 * smoothstep(0, 10, t)
+		follow *= 0.45
 	var brace := smoothstep(0, arrival - 1, age) * (1.0 - release)
 	var impact := smoothstep(0, 2, recoil) * (1.0 - smoothstep(2, 8, recoil))
 	var sink := smoothstep(0, 15, t) if downward else 0.0
@@ -100,7 +108,7 @@ func _counter_sweep(model, step: Vector3) -> Vector3:
 	human.position += Vector3((0.225 - 0.144 * drive) * support,
 			0, 0.045 * load_leg - 0.042 * drive * support)
 	var body: Basis = hips.basis * model.torso.basis
-	hips.rotation.y = lerpf(hips.rotation.y, -0.37 + 1.22 * drive, support)
+	hips.rotation.y = lerpf(hips.rotation.y, -0.37 + 1.22 * drive - (0.18 * smoothstep(0, 7, t) if simple else 0.0), support)
 	var chest := Basis.from_euler(Vector3(-0.22 + 0.12 * turn - 0.16 * flat * follow - (0.46 - 0.15 * flat) * sink,
 			-0.24 + 1.42 * turn + 0.17 * follow, -0.12 * load_leg + 0.10 * follow - 0.17 * sink))
 	body = body.slerp(chest, brace)
@@ -113,7 +121,10 @@ func _counter_sweep(model, step: Vector3) -> Vector3:
 	var sweep := smoothstep(-4, 11, t) - smoothstep(-4, 11, 0)
 	var mid := intercept + Vector3(0.19, -0.105, 0.055) * wind
 	mid += flat * Vector3(0.045, 0.065, 0.012)
-	mid += Vector3(-0.40, 0.18 - 0.20 * flat, 0.055) * sweep
+	if simple and t > 0:
+		mid += Vector3(-0.29, 0.08 - 0.11 * flat, 0.015) * sweep
+	else:
+		mid += Vector3(-0.40, 0.18 - 0.20 * flat, 0.055) * sweep
 	mid += Vector3(0, -0.012, 0.026) * impact
 	var tilt := angle + 0.22 * wind - (0.24 + 0.26 * flat) * follow
 	if downward and t > 0:

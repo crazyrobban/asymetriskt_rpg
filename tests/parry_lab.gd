@@ -45,6 +45,9 @@ func trial(lab, sword: bool) -> void:
 	var rig: Skeleton3D = human.skeleton
 	var left := joint(rig, "LeftFoot")
 	var right := joint(rig, "RightFoot")
+	var enemy: Skeleton3D = lab.attacker.human.skeleton
+	var enemy_hips := Vector3.ZERO
+	var enemy_support := Vector3.ZERO
 	var wrists := {}
 	var arrival := Vector3.ZERO
 	var plant := Vector3.ZERO
@@ -54,6 +57,19 @@ func trial(lab, sword: bool) -> void:
 	var edge := Vector3(0, 1.10, 0) if sword else Vector3(0.317, 0.91, 0)
 	for frame in range(1, lab.TOTAL + 1):
 		lab.advance()
+		var elapsed: int = frame - lab.ARRIVAL
+		var expected := 0
+		if lab.guard.simple and elapsed >= 0:
+			expected = maxi(0, 30 - elapsed)
+			if elapsed == 0:
+				enemy_hips = joint(enemy, "Hips")
+				enemy_support = joint(enemy, "RightFoot")
+			if elapsed == 17:
+				var retreat := enemy_hips - joint(enemy, "Hips")
+				check(retreat.z > 0.10 and retreat.y > 0.03, "Missing stagger weight transfer")
+			if expected > 0:
+				check(joint(enemy, "RightFoot").distance_to(enemy_support) < 0.003, "Rear foot slipped during stagger")
+		check(lab.stagger_remaining() == expected, "Unexpected stagger duration or style")
 		var haft: Transform3D = human.weapon.global_transform
 		check(is_equal_approx(lab.guard.angle, angle), "Tracked after committing")
 		check(joint(rig, "LeftFoot").distance_to(left) < 0.003, "Support foot slid")
@@ -92,7 +108,11 @@ func trial(lab, sword: bool) -> void:
 				check(pair[0].distance_to(pair[1]) <= 0.055, "Blade bounced off the shaft")
 			if frame == lab.ARRIVAL + 9:
 				check(loaded - knee > deg_to_rad(35), "Leg failed to drive the sweep")
-				check(torso - turn > deg_to_rad(40), "Stopped turning before contact")
+				if lab.guard.simple:
+					check(torso - turn > deg_to_rad(20) and torso - turn < deg_to_rad(40), "Expected a shorter turn")
+					check(centre.x > intercept.x - 0.26, "Simple sweep carried too far")
+				else:
+					check(torso - turn > deg_to_rad(40), "Stopped turning before contact")
 				check(centre.x < intercept.x - 0.19, "No counter-sweep")
 				if lab.guard.downward:
 					check(centre.y < intercept.y - 0.15, "Shaft did not press down")
@@ -121,11 +141,13 @@ func trial(lab, sword: bool) -> void:
 				key(lab, KEY_F)
 			lab.advance()
 		check((lab.contact >= 0) == (press >= 48 and press <= 59), "Manual window %d" % press)
+		if lab.guard.simple:
+			check((lab.stagger_remaining() > 0) == (lab.contact >= 0), "Manual stagger needs contact")
 	key(lab, KEY_M)
 	lab.attacker.position.x = -3.0
 	for i in 80:
 		lab.advance()
-	check(lab.contact < 0, "Timing alone awarded a parry")
+	check(lab.contact < 0 and lab.stagger_remaining() == 0, "Timing alone awarded a parry or stagger")
 	lab.attacker.position.x = 0
 
 
@@ -139,8 +161,8 @@ func run() -> void:
 	check(lab.automatic, "Expected demo")
 	key(lab, KEY_RIGHT)
 	check(not lab.playing and lab.tick == 1, "Single step")
-	for style in [lab.Guard.Style.DOWN, lab.Guard.Style.SWEEP, lab.Guard.Style.ORIGINAL]:
-		check(lab.guard.style == style, "Compare downward, counter-sweep and original")
+	for style in [lab.Guard.Style.SIMPLE, lab.Guard.Style.DOWN, lab.Guard.Style.SWEEP, lab.Guard.Style.ORIGINAL]:
+		check(lab.guard.style == style, "Cycle through all four parries")
 		for sword in [false, true]:
 			trial(lab, sword)
 		key(lab, KEY_C)
@@ -168,6 +190,6 @@ func run() -> void:
 	await scene_changed
 	check(current_scene.name == "CombatLab", "Return to attack lab")
 	if not failed:
-		print("PASS: downward guide, lead leg clearance, active counter-sweep, toe pivot, original parry, parry angles, grip, step, swept contact, deflection, manual timing, misses and lab navigation")
+		print("PASS: short sweep, 0.5 s stagger on contact, downward guide, lead leg clearance, active counter-sweep, toe pivot, original parry, parry angles, grip, step, swept contact, deflection, manual timing, misses and lab navigation")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

@@ -68,7 +68,7 @@ func refresh(lab) -> void:
 	_axe.button_pressed = not lab.sword
 	_sword.button_pressed = lab.sword
 	_mode.button_pressed = lab.automatic
-	_sweep.text = ["C   Downward", "C   Counter-sweep", "C   Original"][lab.guard.style]
+	_sweep.text = ["C   Simple", "C   Downward", "C   Counter-sweep", "C   Original"][lab.guard.style]
 	_sweep.button_pressed = lab.guard.sweeping
 	_angle.text = "Guard   %d° from vertical" % roundi(rad_to_deg(lab.guard.angle))
 	_time.text = "Frame %03d   /   %d" % [_tick, lab.TOTAL]
@@ -85,6 +85,13 @@ func refresh(lab) -> void:
 			var action := "Guide down" if lab.guard.downward else "Counter-sweep"
 			_status.text = action if _tick - _hit < 13 else ("Finish" if _tick - _hit < 21 else "Recover")
 		_readout.text = "Shaft contact   /   Frame %d" % _hit
+		if lab.guard.simple:
+			var remaining: int = lab.stagger_remaining()
+			_status.text = "Short sweep" if _tick - _hit < 8 else "Recover"
+			if remaining > 0:
+				_readout.text = "Opponent staggered    /    %.2f s left" % (remaining * lab.STEP)
+			else:
+				_readout.text = "Opponent steady"
 	elif _tick > lab.ARRIVAL + 5:
 		_status.text = "Missed"
 		_readout.text = "No input"
@@ -101,6 +108,8 @@ func _timeline(lab) -> void:
 	_bar.draw_rect(Rect2(0, 7, _bar.size.x, 6), Color("33434d"))
 	_bar.draw_rect(Rect2(0, 7, unit * _tick, 6), Color("697f90"))
 	_bar.draw_rect(Rect2(unit * (lab.ARRIVAL - lab.Guard.END), 5, unit * (lab.Guard.END - lab.Guard.ACTIVE), 10), MINT)
+	if lab.guard.simple and _hit >= 0:
+		_bar.draw_rect(Rect2(unit * _hit, 5, unit * lab.STAGGER_FRAMES, 10), GOLD)
 	_bar.draw_rect(Rect2(unit * lab.ARRIVAL, 3, 3, 14), GOLD)
 	_bar.draw_rect(Rect2(unit * _tick - 2, 1, 4, 18), Color.WHITE)
 
