@@ -31,6 +31,17 @@ Strafing alone keeps your grip. **W** and **S** take priority over A and D for o
 
 The selector stages a grip instantly. Left grip reflects the existing rig and clips. Movement and parry inputs stay relative to your view. The separate handoff animation remains available in the [studies view](../../README.md#earlier-animation-comparisons).
 
+## Underhand into the opposite grip
+
+Choose **Underhand → Grip change** in Playback. Both hands carry the blade over the shoulder. As the shaft drops toward the chest, the lower hand passes around the supporting fist and takes the upper grip. The feet exchange the lead as the fighter settles into the opposite guard. Select **Underhand** for the original recovery.
+
+- Try **2 m** for a hit and **3.5 m** for a miss against the stationary target. At **0.55×** watch how far the blade travels behind the shoulder. **High recovery** starts at 950 ms. **Extra on miss** adds 250 ms by default. Both sliders are saved with the preset.
+- Enable **High switch in Playtest**, press **F2**, then **Q**. Let the swing finish to change sides. Click without a direction during the blue buffer to attack from the new guard.
+- Right-click during the mint chain window to queue the grounded overhead. A hit takes the overhead in the original grip. A miss still takes the longer recovery.
+- The high and low switches are independent and start off on a normal launch. With both enabled, a heavy chained into an underhand changes grip only after the underhand if the overhead does not follow.
+
+![Underhand descending into the opposite grip](../../docs/screenshots/greataxe-high-transfer.png)
+
 ## Heavy into the opposite grip
 
 Choose **Playback → Heavy → Grip change**. The first heavy uses the selected grip. At the bottom of the diagonal the supporting hand slides toward the butt, the other hand passes outside it, and the feet exchange the lead. The fighter settles in the opposite guard. Select **Heavy** for the original recovery.

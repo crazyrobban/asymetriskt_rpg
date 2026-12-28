@@ -433,7 +433,7 @@ func check_low_transfer() -> void:
 	check(not b.running and b.timeline.cursor == 104, "Low timing edit lost frame")
 	b.choose(2)
 	b.seek(103)
-	check(not d.swing.low_transfer, "Regular recovery replaced")
+	check(not d.swing.regrip, "Regular recovery replaced")
 	b.choose(b.LOW_PREVIEW)
 	b.preset(2)
 	b.low_live.button_pressed = true
@@ -442,7 +442,7 @@ func check_low_transfer() -> void:
 	live.reset()
 	click(MOUSE_BUTTON_RIGHT)
 	advance(104)
-	check(live.swing.low_transfer != null and live.hud.move_label.text == "Low grip change", "Live low option")
+	check(live.swing.regrip != null and live.hud.move_label.text == "Low grip change", "Live low option")
 	advance(21)
 	click(MOUSE_BUTTON_LEFT)
 	check(live.buffered_label() == "Left light" and live.buffered == A.LIGHT, "Wrong post-switch buffer")
@@ -454,8 +454,116 @@ func check_low_transfer() -> void:
 	advance(70)
 	click(MOUSE_BUTTON_RIGHT)
 	advance(15)
-	check(live.action == A.RISE and live.grip == Lab.Tuning.Grip.RIGHT and not live.swing.low_transfer,
+	check(live.action == A.RISE and live.grip == Lab.Tuning.Grip.RIGHT and not live.swing.regrip,
 			"Low transfer interrupted underhand")
+	b.mode(false)
+	b.preset(2)
+	b.choose(2)
+
+
+func check_high_transfer() -> void:
+	var d = b.demo
+	var h = d.model.human
+	var rig: Skeleton3D = h.skeleton
+	b.choose(4)
+	b.seek(60)
+	var original := stance_points()
+	b.library[b.HIGH_PREVIEW].pressed.emit()
+	check(b.knobs.high_ms[0].is_visible_in_tree() and not b.live.high_finish, "High transfer preview leaked")
+	b.seek(60)
+	check(original[0].distance_to(stance_points()[0]) < 0.001, "High transfer changed underhand")
+	for side in [0, 1]:
+		for missed in [false, true]:
+			b.select_grip(side)
+			b.adjust("range", 3.5 if missed else 2.0)
+			b.restart()
+			b.seek(Lab.Swing.LIGHT_LOAD + 50)
+			check(d.action == A.RETURN and d.hit != missed and d.swing.regrip and d.swing.regrip.high,
+					"Missing underhand recovery")
+			var frames := 72 if missed else 57
+			check(b.timeline.total == 50 + frames and b.timeline.cursor == 50, "High switch recovery timeline")
+			var start := stance_points()[0]
+			var last := start
+			var peak := start.y
+			var released := false
+			var caught := false
+			var elbows := []
+			for tick in range(1, frames):
+				b.step()
+				var points := stance_points()
+				var weapon: Transform3D = h.weapon.global_transform
+				var support: Vector3 = h._hold(false, h.main_target).origin
+				var free: Vector3 = h._hold(true, h.left_target).origin
+				var gap := (free - weapon.origin).cross(weapon.basis.y).length()
+				check((support - weapon.origin).cross(weapon.basis.y).length() < 0.003, "Lost high support")
+				check(free.distance_to(support) > 0.15, "High hand collision")
+				check(points[0].distance_to(last) < 0.125, "High switch snapped")
+				check(minf(points[3].y, points[4].y) < 0.105, "Both feet airborne in high transfer")
+				peak = maxf(peak, points[0].y)
+				if tick == 10:
+					check(points[0].z > start.z + (0.32 if missed else 0.13), "Lost momentum at crest")
+				if gap > 0.12:
+					check(points[0].y < last.y and support.y < 1.4, "Changed hands before lowering the axe")
+					released = true
+				if released and gap < 0.003:
+					caught = true
+				var next_elbows := []
+				for bone in ["LeftHand", "RightHand"]:
+					var elbow := rig.get_bone_parent(rig.find_bone(bone))
+					var point := rig.to_global(rig.get_bone_global_pose(elbow).origin)
+					if elbows:
+						check(point.distance_to(elbows[next_elbows.size()]) < 0.12, "High switch elbow flip")
+					next_elbows.append(point)
+				elbows = next_elbows
+				last = points[0]
+			check(peak > start.y + 0.06 and caught, "Missing rise or catch")
+			b.step()
+			check(d.action == A.IDLE and d.grip == 1 - side, "Missing opposite guard after underhand")
+			check(last.distance_to(stance_points()[0]) < 0.02, "Snap into mirrored guard")
+	b.seek(82)
+	b.knobs.high_miss[0].value = 350
+	check(not b.running and b.timeline.cursor == 82 and b.timeline.total == 128, "High miss edit lost frame")
+	b.choose(4)
+	b.seek(90)
+	check(d.action == A.RISE and not d.swing.regrip, "Lost original underhand recovery")
+	b.preset(2)
+	b.choose(b.HIGH_PREVIEW)
+	b.high_live.button_pressed = true
+	b.mode(true)
+	var live = b.live
+	live.reset()
+	send(KEY_Q)
+	advance(80)
+	check(live.action == A.RETURN and live.hud.move_label.text == "High grip change", "High switch in Playtest")
+	advance(38)
+	click(MOUSE_BUTTON_LEFT)
+	check(live.buffered_label() == "Left light" and live.buffered == A.LIGHT, "Wrong grip in high buffer")
+	advance(10)
+	check(live.grip == Lab.Tuning.Grip.LEFT and live.action == A.LIGHT and not live.swing.transfer,
+			"Repeated switch after underhand")
+	live.reset()
+	send(KEY_Q)
+	advance(48)
+	click(MOUSE_BUTTON_RIGHT)
+	advance(24)
+	check(live.action == A.FINISH and not live.swing.regrip, "High transfer interrupted overhead")
+	b.tuning.values.range = 3.5
+	live.reset()
+	send(KEY_Q)
+	advance(48)
+	click(MOUSE_BUTTON_RIGHT)
+	advance(24)
+	check(not live.hit and live.action == A.RETURN and live.swing.regrip and live.swing.regrip.high,
+			"Overhead queue bypassed high recovery on miss")
+	b.tuning.values.range = 2.0
+	b.low_live.button_pressed = true
+	live.reset()
+	click(MOUSE_BUTTON_RIGHT)
+	advance(70)
+	click(MOUSE_BUTTON_RIGHT)
+	advance(75)
+	check(live.action == A.RETURN and live.swing.regrip and live.swing.regrip.high,
+			"Heavy chain used the low recovery after the underhand")
 	b.mode(false)
 	b.preset(2)
 	b.choose(2)
@@ -480,6 +588,7 @@ func run() -> void:
 		check_transfer()
 		check_light_transfer()
 		check_low_transfer()
+		check_high_transfer()
 		check_recovery_panel()
 		check_moveset()
 		check_knight()
