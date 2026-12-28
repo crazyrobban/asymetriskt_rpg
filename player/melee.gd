@@ -25,6 +25,7 @@ var _hit := false
 var _openings: Dictionary[int, int] = {}
 var _miss_pending := false
 var _cancelled := false
+var _deflected_at := -1.0
 var _rogue: bool
 var cooldown: float
 var progress := 1.0
@@ -78,6 +79,7 @@ func start(weapon: int, direction := Blade.Move.LEFT, left := false,
 	_hit = false
 	_miss_pending = true
 	_cancelled = false
+	_deflected_at = -1.0
 	var times := Timing.profile(weapon, move) if preview_times.is_empty() else preview_times
 	timing = Timing.new(times) if not times.is_empty() else null
 	cooldown = timing.total_ms / 1000.0 if timing else attack_cooldown(weapon_id, _rogue)
@@ -93,8 +95,24 @@ func phase_progress() -> float:
 	return timing.pose_at(progress) if timing else progress
 
 
+func deflect() -> void:
+	var pose := phase_progress()
+	if armed and not _cancelled and not _hit and pose >= Blade.WINDUP and pose <= Blade.FOLLOW:
+		_deflected_at = pose
+
+
 func pose_progress(has_weapon: bool) -> float:
-	return phase_progress() if not _cancelled and armed == has_weapon else 1.0
+	if _cancelled or armed != has_weapon:
+		return 1.0
+	if _deflected_at < 0.0:
+		return phase_progress()
+	# Recoil along the incoming arc, easing back to the ready pose. Only the
+	# visual clock reverses. Keep the hit, cooldown and movement lock intact.
+	var pose := phase_progress()
+	if pose >= RECOVERED:
+		return 1.0
+	var remaining := (RECOVERED - pose) / (RECOVERED - _deflected_at)
+	return _deflected_at * remaining * remaining
 
 
 func locks_movement() -> bool:

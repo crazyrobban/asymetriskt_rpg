@@ -2,6 +2,8 @@ extends Node3D
 
 const Blood := preload("res://enemies/gore/blood.gd")
 
+static var _cap_mesh: SphereMesh
+
 
 # The raider's head shares the torso mesh. Partition its indexed surfaces at
 # the neck without changing the imported mesh used by the next spawn.
@@ -33,12 +35,15 @@ static func _copy(source: MeshInstance3D, parent: Node3D, mesh: Mesh) -> MeshIns
 
 
 static func _cap(parent: Node3D, point: Vector3, radius: float) -> void:
+	# At this scale two default spheres cost more triangles than a whole imp.
+	if not _cap_mesh:
+		_cap_mesh = SphereMesh.new()
+		_cap_mesh.radial_segments = 16
+		_cap_mesh.rings = 8
+		_cap_mesh.material = Blood.wet_material(Blood.DARK)
 	var cap := MeshInstance3D.new()
-	var flesh := SphereMesh.new()
-	flesh.radius = radius
-	flesh.height = radius * 2
-	flesh.material = Blood.wet_material(Blood.DARK)
-	cap.mesh = flesh
+	cap.mesh = _cap_mesh
+	cap.scale = Vector3.ONE * (radius / _cap_mesh.radius)
 	parent.add_child(cap)
 	cap.global_position = point
 
@@ -121,10 +126,29 @@ static func raider(enemy, part: String, velocity: Vector3) -> void:
 	Blood.ooze(remains, loose, cut)
 
 
-# Keep each vertex on just one side of the disconnected imp joint. Remove
-# bridging triangles so the original skin cannot stretch across the gap.
+# Only the mesh depends on the cut. Poses, attachments and wounds belong
+# to individual imps. A weak reference lets the last body release its mesh.
 static func split_skin(rig: Skeleton3D, joint: int) -> void:
 	var body: MeshInstance3D = rig.get_node("Cinder")
+	var variants: Dictionary = body.mesh.get_meta(&"_imp_cuts", {})
+	var mesh: Mesh = variants[joint].get_ref() if variants.has(joint) else null
+	if not mesh:
+		mesh = _cut_mesh(body, rig, joint)
+		variants[joint] = weakref(mesh)
+		body.mesh.set_meta(&"_imp_cuts", variants)
+	body.mesh = mesh
+	var point := (rig.global_transform * rig.get_bone_global_pose(joint)).origin
+	for bone in [joint, rig.get_bone_parent(joint)]:
+		var attachment := BoneAttachment3D.new()
+		rig.add_child(attachment)
+		attachment.bone_idx = bone
+		attachment.transform = rig.get_bone_global_pose(bone)
+		_cap(attachment, point, 0.082 if rig.get_bone_name(joint) == &"Head" else 0.057)
+
+
+# Keep each vertex on just one side of the disconnected imp joint. Remove
+# bridging triangles so the original skin cannot stretch across the gap.
+static func _cut_mesh(body: MeshInstance3D, rig: Skeleton3D, joint: int) -> Mesh:
 	var detached := {}
 	for i in body.skin.get_bind_count():
 		var bone := rig.find_bone(body.skin.get_bind_name(i))
@@ -140,36 +164,46 @@ static func split_skin(rig: Skeleton3D, joint: int) -> void:
 		var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
 		var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
 		var side := PackedByteArray()
+		var blended := false
 		for j in range(0, weights.size(), 4):
+			if weights[j] == 1.0:
+				side.append(int(detached.has(bones[j])))
+				continue
 			var amount := 0.0
+			var fixed := 0.0
 			for k in range(j, j + 4):
 				if detached.has(bones[k]):
 					amount += weights[k]
-			var loose := amount > 0.5
+				else:
+					fixed += weights[k]
+			var loose := amount > fixed
 			side.append(int(loose))
-			if amount > 0.0 and amount < 1.0:
+			if amount > 0.0 and fixed > 0.0:
+				blended = true
 				for k in range(j, j + 4):
 					if detached.has(bones[k]) != loose:
 						weights[k] = 0.0
 					else:
-						weights[k] /= amount if loose else 1.0 - amount
+						weights[k] /= amount if loose else fixed
 		var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-		var kept := PackedInt32Array()
+		var kept := 0
 		for j in range(0, indices.size(), 3):
 			var first := side[indices[j]]
-			if first == side[indices[j + 1]] and first == side[indices[j + 2]]:
-				kept.append_array(indices.slice(j, j + 3))
-		if kept.is_empty():
+			if first != side[indices[j + 1]] or first != side[indices[j + 2]]:
+				continue
+			if kept != j:
+				indices[kept] = indices[j]
+				indices[kept + 1] = indices[j + 1]
+				indices[kept + 2] = indices[j + 2]
+			kept += 3
+		# Already separate pieces can keep the original mesh and its LODs.
+		if not blended and kept == indices.size() and body.mesh.get_surface_count() == 1:
+			return body.mesh
+		if not kept:
 			continue
-		a[Mesh.ARRAY_INDEX] = kept
+		indices.resize(kept)
+		a[Mesh.ARRAY_INDEX] = indices
 		a[Mesh.ARRAY_WEIGHTS] = weights
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		result.surface_set_material(result.get_surface_count() - 1, body.mesh.surface_get_material(i))
-	body.mesh = result
-	var point := (rig.global_transform * rig.get_bone_global_pose(joint)).origin
-	for bone in [joint, rig.get_bone_parent(joint)]:
-		var attachment := BoneAttachment3D.new()
-		rig.add_child(attachment)
-		attachment.bone_idx = bone
-		attachment.transform = rig.get_bone_global_pose(bone)
-		_cap(attachment, point, 0.082 if rig.get_bone_name(joint) == &"Head" else 0.057)
+	return result
