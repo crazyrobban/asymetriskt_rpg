@@ -5,7 +5,9 @@ signal toggle
 signal step
 signal swing
 signal swap_grip
+signal shaft_bash
 
+const Bash := preload("res://tools/combat_lab/shaft_bash.gd")
 const Light := preload("res://tools/combat_lab/light_attack.gd")
 const Style := preload("res://tools/combat_lab/loaded_swing.gd").Style
 const Underhand := preload("res://tools/combat_lab/underhand.gd")
@@ -42,6 +44,8 @@ var style := Style.LIGHT
 var light_button: Button
 var low_guard: CheckBox
 var grip_button: Button
+var bash_button: Button
+var _bashing := false
 var chain: CheckBox
 var miss_chain: CheckBox
 var rise_chain: CheckBox
@@ -208,6 +212,8 @@ func _ready() -> void:
 	_play = _button(controls, "Pause    Space", toggle.emit)
 	_button(controls, "Restart    R", restart.emit)
 	_button(controls, "Step    →", step.emit)
+	bash_button = _button(controls, "Q  Shaft bash", shaft_bash.emit)
+	bash_button.tooltip_text = "A short shove from guard. Try a target range of 1.1 m."
 	_label(controls, "     RMB orbit   ·   Wheel zoom", 14, MUTED)
 
 
@@ -298,6 +304,7 @@ func _refresh_timings() -> void:
 	light_button.get_parent().visible = key == "LIGHT"
 	low_guard.visible = key == "LIGHT"
 	grip_button.visible = low_guard.visible
+	bash_button.visible = low_guard.visible
 	_target_panel.visible = key == "LIGHT"
 	rise_chain.visible = key == "LIGHT"
 	deep_draw.visible = rise_chain.visible and rise_chain.button_pressed
@@ -380,10 +387,17 @@ func show_combo(join_ms: int, finish_ms: int) -> void:
 	_bar.queue_redraw()
 
 
+func show_bash(active: bool) -> void:
+	_bashing = active
+	_bar.queue_redraw()
+
+
 func _mark_phases() -> void:
 	var durations := times()
 	durations[1] += hold_ms()
-	if _chain_ms:
+	if _bashing:
+		durations = [Bash.DRIVE, Bash.EXTEND - Bash.DRIVE, Bash.RESET - Bash.EXTEND, Bash.TOTAL - Bash.RESET]
+	elif _chain_ms:
 		durations = [_chain_ms] + _heavy_phases
 	elif _join_ms:
 		if style == Style.LIGHT:

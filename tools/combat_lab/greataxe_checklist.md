@@ -32,7 +32,7 @@ These are animation previews. The lab currently chooses the follow-up from the s
 | Overhead | Start a new attack after recovery | Return to guard |
 
 - [ ] **Repeat lights.** Test a second controlled light after recoil. After a miss, try returning to guard before the next light. Decide whether a separate return cut adds enough value.
-- [ ] **Shaft bash.** Add a short, two-handed push from guard. Check close-range contact, displacement and return to guard.
+- [x] **Shaft bash from guard.** [Compare both grips and a miss](../../docs/screenshots/greataxe-bash.mp4). At standard size, test **Q** at 1.15 m and 1.60 m. Check that the fighter keeps the same grip and the shove causes no blade damage.
 - [ ] **Left-handed attacks.** Test opening from left guard and keeping that grip through a chain. The current lab returns to right guard before the light attack.
 
 ## Decide the overhead finisher

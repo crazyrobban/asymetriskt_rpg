@@ -1,6 +1,7 @@
 extends Node3D
 ## F6 preview. Run the same rig and weapon sweep as Player, on a private 60 Hz clock.
 const LoadedSwing := preload("res://tools/combat_lab/loaded_swing.gd")
+const Bash := preload("res://tools/combat_lab/shaft_bash.gd")
 const Blood := preload("res://enemies/gore/blood.gd")
 const Actor := preload("res://tools/combat_lab/actor.gd")
 const Model := preload("res://player/class_model.gd")
@@ -19,6 +20,7 @@ const TIP := Vector3.UP * 1.216
 var model := Model.new("Warrior")
 var _standard := model.overhead
 var _offset := LoadedSwing.new(preload("res://tools/combat_lab/offset.glb"))
+var _bash := _offset.bash
 var playing := true
 var tick := 0
 var contact_tick := -1
@@ -46,7 +48,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe | Grip change"
+	get_window().title = "Combat Lab | Greataxe | Shaft bash"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -64,6 +66,7 @@ func _ready() -> void:
 	hud.step.connect(step)
 	hud.swing.connect(_swing_light)
 	hud.swap_grip.connect(_swap_grip)
+	hud.shaft_bash.connect(_shaft_bash)
 	hud.trace.toggled.connect(func(on): _trail_node.visible = on)
 	hud.trace.button_pressed = false
 	hud.front.toggled.connect(_front_view)
@@ -106,6 +109,7 @@ func restart() -> void:
 	target.visible = not _body_only and not hud.front.button_pressed
 	hud.set_study(_body_only)
 	_offset.configure(attack.timing, hud.hold_ms())
+	hud.show_bash(false)
 	_offset.light.low_guard = _light and hud.low_guard.button_pressed
 	_join_tick = 0
 	_finish_tick = 0
@@ -134,6 +138,9 @@ func _size_target() -> void:
 	capsule.radius = _base_shape.radius * width
 	capsule.height = _base_shape.height * height
 	_collision.position.y = capsule.height * 0.5
+	# Angle the practice mace away from the fighter at shoving distance.
+	var close := 1.0 - smoothstep(1.40, 1.75, hud.distance.value)
+	target.model.right_forearm.rotation.y = -1.15 * close if _light else 0.0
 
 
 func _adjust_resistance(value: float) -> void:
@@ -153,6 +160,65 @@ func _adjust_resistance(value: float) -> void:
 		_points[frame] = model.human.weapon.global_transform * TIP
 	_draw_trail()
 	_update_readout()
+
+
+func _shaft_bash() -> void:
+	if not _idle or _offset.grip_change.frame:
+		return
+	_idle = false
+	playing = true
+	_bash.start()
+	_points[0] = Bash.midpoint(model.human.weapon.global_transform)
+	hud.show_bash(true)
+
+
+func _advance_bash(draw_trail: bool) -> void:
+	var previous := model.human.weapon.global_transform
+	_bash.frame += 1
+	_bash.compression = 0.0
+	_offset.idle_tick = (_offset.idle_tick + 1) % _offset.light.idle_ticks
+	_pose_idle(STEP)
+	var current := model.human.weapon.global_transform
+	if target.visible and _bash.touches(previous, current, _collision):
+		_bash.contact = _bash.frame
+		_bash.resistance = hud.resistance.value * 0.01
+		_hold = hud.hitstop.value * 0.001
+	if _bash.contact >= 0:
+		_bash_feedback(current)
+	_points.append(Bash.midpoint(model.human.weapon.global_transform))
+	if draw_trail:
+		_draw_trail()
+	if _bash.frame == Bash.TOTAL:
+		_bash.frame = -1
+		_idle = true
+		_points.clear()
+		_points.append(current * TIP)
+		_trail.clear_surfaces()
+		_camera_pose(0.0)
+		hud.show_bash(false)
+
+
+func _bash_feedback(weapon: Transform3D) -> void:
+	var age := _bash.frame - _bash.contact
+	var push := 1.0 - pow(1.0 - clampf(age / 10.0, 0.0, 1.0), 3)
+	push *= 1.0 - smoothstep(27, Bash.TOTAL, _bash.frame)
+	var travel: float = hud.stagger.value * (1.75 - _bash.resistance) * push
+	target.position.z = -hud.distance.value - travel
+	var stagger := push * (1.0 - smoothstep(7, 23, age))
+	target.model.torso.rotation.x = 0.22 * stagger
+	target.model.left_thigh.rotation.x = -0.36 * stagger
+	target.model.right_thigh.rotation.x = 0.27 * stagger
+	target.model.right_shin.rotation.x = -0.32 * stagger
+	target.model.left_arm.rotation.z = 0.24 * stagger
+	target.model.right_arm.rotation.z = -0.24 * stagger
+	_camera_pose(hud.kick.value * 0.01 * exp(-age * 0.35) * cos(age * 0.7))
+
+	# Limit extension to the travel of the target instead of letting the
+	# shaft pass through the torso when contact occurs early in the push.
+	_bash.compression = maxf(0.0, -Bash.midpoint(weapon).z - _bash.depth - travel)
+	_bash.compression *= 1.0 - smoothstep(Bash.RESET, Bash.TOTAL, _bash.frame)
+	if _bash.compression > 0.0:
+		_pose_idle(0.0)
 
 
 func _swap_grip() -> void:
@@ -200,8 +266,8 @@ func _front_view(enabled: bool) -> void:
 	else:
 		_yaw = _saved_view.x
 		_pitch = _saved_view.y
-	# Guard changes have no collision history to replay.
-	if _idle:
+	# Keep the current hand and pose when orbiting the guard or shove.
+	if _idle or _bash.frame >= 0:
 		target.visible = not enabled
 		_camera_pose(0.0)
 		return
@@ -277,6 +343,9 @@ func _physics_process(delta: float) -> void:
 func _advance(draw_trail := true) -> void:
 	if _hold > 0.0:
 		_hold = maxf(0.0, _hold - STEP)
+		return
+	if _bash.frame >= 0:
+		_advance_bash(draw_trail)
 		return
 	var previous := model.human.weapon.global_transform
 	var previous_pose := attack.pose_progress(true) if _light else 0.0
@@ -418,6 +487,16 @@ func _update_readout() -> void:
 	var change := _offset.grip_change
 	hud.light_button.disabled = not _idle or change.frame > 0
 	hud.grip_button.disabled = hud.light_button.disabled
+	hud.bash_button.disabled = hud.light_button.disabled
+	if _bash.frame >= 0:
+		var result := "Shaft between hands" if target.visible else "No target"
+		if _bash.contact >= 0:
+			result = "Push   /   Frame %d" % _bash.contact
+		elif target.visible and _bash.frame >= Bash.EXTEND:
+			result = "Miss   /   Move closer"
+		hud.display(playing, _bash.frame, "Hitstop" if _hold > 0 else _bash.phase(), result,
+				float(_bash.frame) / Bash.TOTAL, roundi(Bash.TOTAL * STEP * 1000))
+		return
 	if _idle and change.frame:
 		var action := "Left to right" if change.left else "Right to left"
 		if change.queued:
@@ -547,6 +626,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_J: hud.select_style(LoadedSwing.Style.DRIVE)
 			KEY_L: hud.select_style(LoadedSwing.Style.LIGHT)
 			KEY_F: _swing_light()
+			KEY_Q: _shaft_bash()
 			KEY_G: _swap_grip()
 			KEY_I:
 				if _light:
@@ -576,7 +656,9 @@ func _draw_trail() -> void:
 	_trail.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, _ink)
 	for i in _points.size():
 		var hit := contact_tick >= 0 and i >= contact_tick
-		if _offset.light.heavy_tick:
+		if _bash.frame >= 0:
+			hit = _bash.contact >= 0 and i >= _bash.contact
+		elif _offset.light.heavy_tick:
 			hit = opening_hit >= 0 and opening_hit <= i and i <= _offset.light.heavy_tick
 			hit = hit or (contact_tick > opening_hit and i >= contact_tick)
 		elif _offset.rising and i <= _join_tick:
