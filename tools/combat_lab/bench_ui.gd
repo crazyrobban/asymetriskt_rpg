@@ -35,6 +35,8 @@ var queue_mode: OptionButton
 var light_style: OptionButton
 var heavy_style: OptionButton
 var rise_style: OptionButton
+var bash_style: OptionButton
+var bash_help: Label
 var jump_chain: CheckBox
 var window_help: Label
 var controls: Label
@@ -251,6 +253,8 @@ func _inspector() -> void:
 	parameter(pages[2], 210, "hitstop", "Hitstop", 0, 200, 5, " ms")
 	parameter(pages[2], 264, "height", "Height", 60, 150, 5, "%")
 	parameter(pages[2], 318, "width", "Width", 55, 160, 5, "%")
+	bash_style = options(side, picker.get_rect(), ["Bash  ·  Previous hop", "Bash  ·  Explosive drive"], Callable(self, "select_bash"))
+	bash_help = text_at(pages[2], Rect2(0, 101, 246, 46), "", 14, MINT)
 	guide = check(side, Rect2(12, 540, 138, 32), "Input guide", true)
 	trail = check(side, Rect2(146, 540, 124, 32), "Tip trail", false)
 	keys = text_at(side, Rect2(18, 575, 250, 80), "", 12, MUTED)

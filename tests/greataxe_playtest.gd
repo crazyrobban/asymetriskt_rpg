@@ -387,11 +387,80 @@ func check_guide() -> void:
 	await stage(2.0)
 
 
+func check_stepping_bash() -> void:
+	lab.tuning.values.hitstop = 0.0
+	var rig: Skeleton3D = lab.model.human.skeleton
+	for distance in [0.9, 1.6, 1.85, 2.0]:
+		await stage(distance)
+		var connects: bool = distance < 2.0
+		var pivot := bone_position(rig, "RightToes")
+		var front := Vector3.ZERO
+		var rear := Vector3.ZERO
+		var impact := 0.0
+		lab.request(A.BASH)
+		for tick in range(1, Lab.SteppingBash.END + 1):
+			advance(1)
+			var left := bone_position(rig, "LeftFoot")
+			var right := bone_position(rig, "RightFoot")
+			check(right.z - left.z > 0.32 and right.x - left.x > 0.4, "Lost stagger on frame %d" % tick)
+			check(is_zero_approx(lab.actor.position.y), "Unexpected hop")
+			if tick <= Lab.SteppingBash.PLANT:
+				check(bone_position(rig, "RightToes").distance_to(pivot) < 0.003, "Rear toes slid during drive")
+			if tick == Lab.SteppingBash.PLANT:
+				front = left
+				check(lab.swing.bash.contact < 0, "Shove before plant")
+			if tick == Lab.Bash.EXTEND:
+				impact = lab.actor.position.z
+				check((lab.swing.bash.contact >= 0) == connects, "Wrong shaft contact")
+				if distance >= 1.6:
+					check(is_equal_approx(distance - impact, 0.58), "Missing forward drive")
+			if tick >= Lab.SteppingBash.PLANT and tick <= Lab.SteppingBash.REAR_LAND:
+				check(left.distance_to(front) < 0.003, "Front foot slid before rear plant")
+			if tick == Lab.SteppingBash.REAR_LAND:
+				rear = right
+			if tick > Lab.SteppingBash.REAR_LAND:
+				check(right.distance_to(rear) < 0.003, "Rear foot slid during front step")
+			if connects and tick == 31:
+				check(right.y > left.y + 0.05, "Rear step missing")
+			if connects and tick == 45:
+				check(left.y > right.y + 0.05, "Lead step missing")
+		check(lab.action == A.IDLE, "Bash failed to recover")
+		if connects:
+			check(is_equal_approx(lab.actor.position.z - impact, 0.93), "Wrong retreat distance")
+			check(lab.target.position.z < -0.25, "No pushback")
+			await physics_frame
+			await physics_frame
+			click(MOUSE_BUTTON_RIGHT)
+			advance(85)
+			check(lab.hit, "Bash put the target beyond heavy reach")
+		else:
+			check(is_equal_approx(lab.actor.position.z, impact) and lab.target.position.is_zero_approx(), "Retreat or push on miss")
+	for axis in ["move_back", "move_forward", "move_left", "move_right"]:
+		await stage(2.0)
+		Input.action_press(axis)
+		advance(19)
+		Input.action_release(axis)
+		Input.action_press("move_back")
+		click(MOUSE_BUTTON_LEFT)
+		Input.action_release("move_back")
+		var started := false
+		for i in 68:
+			advance(1)
+			if lab.action != A.BASH or lab.frame == 0:
+				continue
+			started = true
+			var separation := bone_position(rig, "RightFoot") - bone_position(rig, "LeftFoot")
+			check(lab.actor.basis.z.dot(separation) > 0.32, "Lost lead foot after " + axis)
+		check(started and lab.action == A.IDLE, "Bash from movement failed to finish")
+	lab.tuning.reset()
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/play_stage.tscn")
 	await scene_changed
 	lab = current_scene
 	lab.set_physics_process(false)
+	await check_stepping_bash()
 	await check_diagonals()
 	await check_stepped_underhand(Lab.Tuning.Rise.TWO_STEP)
 	await check_stepped_underhand(Lab.Tuning.Rise.GROUNDED)
@@ -515,6 +584,6 @@ func run() -> void:
 	await scene_changed
 	check(current_scene is Lab, "Could not return to playtest")
 	if not failures:
-		print("PASS: both heavy diagonals, underhand weight transfer and follow-through, planted feet, weighted and explosive cuts, grip, impact, late hit and miss windows, handoffs, early queue, timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
+		print("PASS: staggered bash drive, two-step retreat, both heavy diagonals, underhand weight transfer and follow-through, planted feet, weighted and explosive cuts, grip, impact, late hit and miss windows, handoffs, early queue, timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failures else 0)

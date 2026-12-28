@@ -103,6 +103,13 @@ func _stage(scene: PackedScene, is_demo := false):
 
 func _show_stage(stage) -> void:
 	active = stage
+	var bash_preview: bool = stage == demo and selection == 5
+	bash_style.visible = bash_preview
+	bash_help.visible = bash_preview
+	picker.visible = not bash_preview
+	knobs.step[0].get_parent().visible = not bash_preview
+	tabs[0].disabled = bash_preview
+	tabs[1].disabled = bash_preview
 	for item in _views:
 		_views[item].visible = item == active
 		_views[item].get_child(0).render_target_update_mode = SubViewport.UPDATE_ALWAYS if item == active else SubViewport.UPDATE_DISABLED
@@ -174,6 +181,7 @@ func release() -> void:
 func choose(index: int) -> void:
 	if testing:
 		mode(false)
+	var leaving_bash := selection == 5
 	selection = index
 	studies.select(0)
 	parries.select(0)
@@ -181,12 +189,12 @@ func choose(index: int) -> void:
 	_show_stage(_preview)
 	inspect_profile(FIELDS[index])
 	var previous_range: float = tuning.values.range
-	if index in [0, 1, 2, 3, 4, 6, 8, 10, 11] and previous_range == 1.15:
+	if index in [0, 1, 2, 3, 4, 6, 8, 10, 11] and (previous_range == 1.15 or (leaving_bash and previous_range == 1.6)):
 		tuning.values.range = 2.0
 	if index == 9:
 		tuning.values.range = 2.5
 	elif index == 5:
-		tuning.values.range = 1.15
+		tuning.values.range = 1.6 if tuning.values.bash_style == Tune.Bash.STEP else 1.15
 	elif index in [8, 11] and (tuning.values.range > 2.4 or tuning.values.range < 1.4):
 		tuning.values.range = 2.0
 	_live_dirty = _live_dirty or previous_range != tuning.values.range
@@ -333,6 +341,14 @@ func inspect_profile(index: int) -> void:
 	_sync()
 
 
+func select_bash(index: int) -> void:
+	# Keep custom distances. Stage each stock preview within its reach.
+	if tuning.values.range in [1.15, 1.6]:
+		tuning.values.range = 1.6 if index == Tune.Bash.STEP else 1.15
+		_live_dirty = true
+	adjust("bash_style", index)
+
+
 func select_light(index: int) -> void:
 	tuning.profiles[0] = tuning.light_times_for(index)
 	adjust("cut_style", index)
@@ -353,6 +369,9 @@ func _sync() -> void:
 	var timing := Tune.Timing.new(tuning.profiles[profile])
 	var limit := tuning.end_tick(profile, timing)
 	var bounds := tuning.bounds(profile, timing)
+	bash_style.select(int(tuning.values.bash_style))
+	bash_help.text = ("Drive up to 58 cm\nTwo steps back on contact" if tuning.values.bash_style == Tune.Bash.STEP
+			else "Short step in place\nLow hop back on contact")
 	rise_style.visible = profile == 3 and active is Lab
 	rise_style.select(int(tuning.values.rise_style))
 	jump_chain.visible = rise_style.visible and not testing and selection == 10
@@ -818,13 +837,20 @@ func _refresh() -> void:
 		else:
 			match a:
 				A.DRAW: track.total = Clips.LIGHT_LOAD
-				A.BASH: track.total = Lab.Bash.TOTAL
+				A.BASH: track.total = active.swing.bash.duration()
 				A.PARRY: track.total = 60
 				_:
 					track.total = active.swing.light.idle_ticks
 					track.cursor = active._clock
 			track.names = PackedStringArray([section.text])
 			track.phases = PackedFloat32Array([track.total])
+			if a == A.BASH and active.swing.bash is Lab.SteppingBash:
+				if active.frame >= Lab.Bash.EXTEND and active.swing.bash.contact < 0:
+					track.names = PackedStringArray(["Load", "Drive", "Bash", "Overextended", "Recover"])
+					track.phases = PackedFloat32Array(Lab.SteppingBash.DRIVE_PHASES + Lab.SteppingBash.MISS_PHASES)
+				else:
+					track.names = PackedStringArray(["Load", "Drive", "Bash", "Brace", "Rear step", "Front step", "Settle"])
+					track.phases = PackedFloat32Array(Lab.SteppingBash.DRIVE_PHASES + Lab.SteppingBash.HIT_PHASES)
 			if not testing and _finished:
 				track.total = maxi(1, _elapsed - _segment)
 				track.cursor = track.total

@@ -14,6 +14,7 @@ const Model := preload("res://player/class_model.gd")
 const Swing := preload("res://tools/combat_lab/play_swing.gd")
 const Guard := preload("res://tools/combat_lab/play_guard.gd")
 const Preview := preload("res://tools/combat_lab/combat_lab.gd")
+const SteppingBash := preload("res://tools/combat_lab/stepping_bash.gd")
 const Bash := preload("res://tools/combat_lab/shaft_bash.gd")
 const STEP := 1.0 / 60.0
 const MOVE := Melee.Blade.Move.OVERHEAD
@@ -294,6 +295,10 @@ func request(next: Action, axis := Vector2.ZERO) -> void:
 			_begin(next, tuning.profiles[2], int(tuning.values.hold))
 		Action.BASH:
 			action = next
+			if tuning.values.bash_style == Tuning.Bash.STEP:
+				swing.bash = SteppingBash.new(actor.position.distance_to(target.position))
+			else:
+				swing.bash = Bash.new()
 			swing.bash.start(true, true)
 		Action.PARRY:
 			action = next
@@ -423,6 +428,12 @@ func _physics_process(_delta: float) -> void:
 	_message_time = maxi(0, _message_time - 1)
 	if action == Action.IDLE:
 		_walk(_axis())
+	elif action == Action.BASH and swing.bash is SteppingBash and frame == 0 and model.gait > 0.0:
+		# Let the walk solver finish its last stride before the bash takes
+		# over both feet. Keep the attack clock at the start of the load.
+		model.gait = move_toward(model.gait, 0.0, 0.10)
+		_walk(Vector2.ZERO)
+		_start = actor.position
 	else:
 		# Start the follow-up on this tick, without replaying the last light pose.
 		if action == Action.LIGHT and reacting and queued:
@@ -560,22 +571,23 @@ func _bash() -> void:
 	var bash := swing.bash
 	var previous: Transform3D = model.human.weapon.global_transform
 	bash.frame = frame
-	if bash.hopping():
-		var hop: Vector3 = _start + actor.basis * bash.retreat()
-		actor.position = Vector3(hop.x, 0, hop.z).limit_length(LIMIT) + Vector3.UP * hop.y
+	var travel: Vector3 = _start + actor.basis * bash.travel()
+	actor.position = Vector3(travel.x, 0, travel.z).limit_length(LIMIT) + Vector3.UP * travel.y
 	_pose(0.0)
 	if bash.touches(previous, model.human.weapon.global_transform, target.get_node("Collision")):
 		bash.contact = frame
 		bash.resistance = tuning.values.resistance * 0.01
 		_dummy_start = target.position
-		_push = -actor.basis.z * 0.66
+		_push = -actor.basis.z * bash.push_distance()
 		_recoil = 20
 		_hold = roundi(tuning.values.hitstop * 0.06)
 		_note("Shaft contact")
-	if bash.hopping():
+	if bash.contact >= 0:
 		var t := minf(1.0, (frame - bash.contact) / 17.0)
 		target.position = (_dummy_start + _push * (1.0 - pow(1.0 - t, 3))).limit_length(LIMIT - 1.0)
-	if frame >= Bash.TOTAL:
+	if frame == Bash.EXTEND and bash.contact < 0:
+		_note("Bash missed")
+	if frame >= bash.duration():
 		_idle()
 
 
@@ -648,8 +660,8 @@ func _view() -> void:
 			state = "Load"
 			amount = float(frame) / Swing.LIGHT_LOAD
 		Action.BASH:
-			state = swing.bash.phase()
-			amount = float(frame) / Bash.TOTAL
+			state = "Plant feet" if frame == 0 and model.gait > 0 else swing.bash.phase()
+			amount = float(frame) / swing.bash.duration()
 		Action.RETURN:
 			state = "Hit recovery" if hit else "Miss recovery    +%d ms" % tuning.values.miss
 			amount = swing.recovery
@@ -744,7 +756,7 @@ func _opener_guide(point: Vector2) -> void:
 	# A retreating target can still move away after the player commits.
 	elif distance > 2.6:
 		hud.guide(point, "W", "Move closer", hud.GOLD)
-	elif distance < 1.35:
+	elif distance < (1.75 if tuning.values.bash_style == Tuning.Bash.STEP else 1.35):
 		hud.guide(point, "S + LMB", "Shaft bash", hud.MINT)
 	elif distance > 2.5:
 		hud.guide(point, "D + Q", "Backhand", hud.MINT)

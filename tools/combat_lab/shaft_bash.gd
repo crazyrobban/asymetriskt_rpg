@@ -35,6 +35,18 @@ func start(powered: bool, use_legs: bool) -> void:
 	compression = 0.0
 
 
+func duration() -> int:
+	return TOTAL
+
+
+func travel() -> Vector3:
+	return retreat() if hopping() else Vector3.ZERO
+
+
+func push_distance() -> float:
+	return 0.66
+
+
 func phase() -> String:
 	if frame < DRIVE:
 		return "Brace"
@@ -100,8 +112,8 @@ func roll_feet(human) -> void:
 
 # Roll the heel around the ball of the foot without dragging the toes.
 # Solve again from the posed hip so the pivot also works in either grip.
-func _roll_foot(rig: Skeleton3D, side: String, pitch: float, lift: float) -> void:
-	if is_zero_approx(pitch):
+func _roll_foot(rig: Skeleton3D, side: String, pitch: float, lift: float, depth_offset := 0.0) -> void:
+	if is_zero_approx(pitch) and is_zero_approx(lift) and is_zero_approx(depth_offset):
 		return
 	var foot := rig.find_bone(side + "Foot")
 	var toes := rig.find_bone(side + "Toes")
@@ -111,7 +123,7 @@ func _roll_foot(rig: Skeleton3D, side: String, pitch: float, lift: float) -> voi
 	var flat := rig.get_bone_global_pose(foot)
 	var ball := rig.get_bone_rest(toes).origin
 	var tilt := flat.basis * Basis(Vector3.RIGHT, pitch)
-	var ankle := flat * ball - tilt * ball + Vector3.UP * lift
+	var ankle := flat * ball - tilt * ball + Vector3(0, lift, depth_offset)
 	var leg := Footwork.solve(ankle - hip, flat.basis.get_euler().y,
 			rig.get_bone_rest(shin).origin.length(), rig.get_bone_rest(foot).origin.length())
 	var pelvis := rig.get_bone_global_pose(rig.get_bone_parent(thigh)).basis
@@ -123,9 +135,6 @@ func _roll_foot(rig: Skeleton3D, side: String, pitch: float, lift: float) -> voi
 
 func pose(model, step: Vector3) -> Vector3:
 	var human = model.human
-	var hips: Node3D = human.get_node("Hips")
-	var rig: Skeleton3D = human.skeleton
-	var centre := rig.get_bone_global_rest(rig.find_bone("Torso")).origin
 	var plant := smoothstep(5, 16, frame)
 	var reset := smoothstep(30, 43, frame)
 	if hopping():
@@ -167,6 +176,15 @@ func pose(model, step: Vector3) -> Vector3:
 			# Shift the centre of mass back over the feet before takeoff.
 			human.position.z += (0.20 * drive * smoothstep(19, 30, frame) + 0.04 * land) * human.scale.z
 			lean += 12.0 * sin(PI * reset) - 7.0 * land
+	_brace(model, drive, press, brace, lean, crouch, recoil)
+	return step
+
+
+func _brace(model, drive: float, press: float, brace: float, lean: float, crouch: float, recoil: float) -> void:
+	var human = model.human
+	var hips: Node3D = human.get_node("Hips")
+	var rig: Skeleton3D = human.skeleton
+	var centre := rig.get_bone_global_rest(rig.find_bone("Torso")).origin
 	var chest: Quaternion = hips.quaternion * model.torso.quaternion
 	hips.rotation.y = lerpf(hips.rotation.y, deg_to_rad(-5.0 + 10.0 * drive), brace)
 	var square := Basis.from_euler(Vector3(lean, -9.0 + 12.0 * press, 0) * (PI / 180.0))
@@ -188,7 +206,6 @@ func pose(model, step: Vector3) -> Vector3:
 	# At very close range the elbows fold and the hips give way together.
 	human.position.z += 0.45 * compression
 	human.main_target.origin.z += 0.55 * compression / human.scale.z
-	return step
 
 
 static func midpoint(weapon: Transform3D) -> Vector3:

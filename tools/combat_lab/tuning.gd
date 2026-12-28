@@ -5,6 +5,7 @@ const Timing := preload("res://player/attack_timing.gd")
 const Underhand := preload("res://tools/combat_lab/underhand.gd")
 const Swing := preload("res://tools/combat_lab/loaded_swing.gd")
 const PROFILES := ["Light", "Heavy", "Overhead", "Underhand", "Backhand"]
+enum Bash { HOP, STEP }
 enum Heavy { PREVIOUS, EXPLOSIVE }
 const Rise := Underhand.Stride
 const RISE_TIMES := [Underhand.TIMES, Underhand.TWO_STEP_TIMES, Underhand.TWO_STEP_TIMES, Underhand.TWO_STEP_TIMES]
@@ -12,11 +13,11 @@ const HEAVY_TIMES := [PanelData.LAB_END_GRIP, [180, 460, 175, 175, 210, 620]]
 const DEFAULTS := [PanelData.Light.EXPLOSIVE_TIMES, HEAVY_TIMES[Heavy.EXPLOSIVE], PanelData.LAB_OVERHEAD, Underhand.TWO_STEP_TIMES, Underhand.TIMES]
 const OPEN := [0.08, 0.20, 0.0, 0.18, 0.18]
 const REACTIONS := ["hit_ms", "miss_ms", "early"]
-const BASE := {"rise_style": Rise.WEIGHTED,
+const BASE := {"bash_style": Bash.STEP, "rise_style": Rise.WEIGHTED,
 	"heavy_style": Heavy.EXPLOSIVE, "cut_style": PanelData.Light.Cut.EXPLOSIVE, "hit_ms": 250.0, "miss_ms": 350.0, "early": 0.0,
 	"drill": 0.0, "speed": 1.0, "range": 2.0, "hold": 200.0, "miss": 300.0, "step": 0.0,
 	"resistance": 75.0, "hitstop": 15.0, "height": 100.0, "width": 100.0}
-const BOUNDS := {"rise_style": Vector2(0, 3),
+const BOUNDS := {"bash_style": Vector2(0, 1), "rise_style": Vector2(0, 3),
 	"heavy_style": Vector2(0, 1), "cut_style": Vector2(0, 2), "hit_ms": Vector2(50, 600), "miss_ms": Vector2(50, 600), "early": Vector2(0, 1),
 	"drill": Vector2(0, 2), "speed": Vector2(0.1, 2), "range": Vector2(0.9, 3.5), "hold": Vector2(0, 400),
 	"miss": Vector2(0, 600), "step": Vector2(0, 0.6), "resistance": Vector2(0, 100),
@@ -107,6 +108,8 @@ func load_slot(slot: int) -> bool:
 	var input = file.get_value(section, "windows", {})
 	if not settings is Dictionary or not curves is Array or not input is Dictionary:
 		return false
+	if not settings.has("bash_style"):
+		settings.bash_style = Bash.HOP
 	if not settings.has("rise_style"):
 		settings.rise_style = Rise.PREVIOUS
 		# Older presets used one profile for both rising attacks.
@@ -128,7 +131,7 @@ func load_slot(slot: int) -> bool:
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(value) \
 				or value < BOUNDS[key].x or value > BOUNDS[key].y:
 			return false
-	for key in ["cut_style", "heavy_style", "rise_style"]:
+	for key in ["cut_style", "heavy_style", "rise_style", "bash_style"]:
 		if settings[key] != int(settings[key]):
 			return false
 		settings[key] = int(settings[key])
