@@ -41,6 +41,10 @@ const KEYS := ["D", "A", "W", "S"]
 @onready var camera: Camera3D = $Camera
 @onready var hud = $HUD
 @onready var attack := Melee.new("Warrior", actor)
+# The stance belongs to the fighter, independent of the current clip,
+# last swing direction and the temporary handoff in the legacy studies.
+var grip := Tuning.Grip.RIGHT
+var grip_space := Node3D.new()
 var model := Model.new("Warrior")
 var swing := Swing.new(preload("res://tools/combat_lab/offset.glb"))
 var guard := Guard.new()
@@ -95,7 +99,8 @@ var _message_time := 0
 func _ready() -> void:
 	get_window().title = "Combat Lab | Great axe | Playtest"
 	actor.model = model
-	actor.add_child(model)
+	actor.add_child(grip_space)
+	grip_space.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
 	target.set_physics_process(false)
 	_base_shape = target.get_node("Collision").shape
@@ -155,7 +160,15 @@ func opponent_name() -> String:
 	return Knight.WEAPONS[knight.weapon] if has_knight() else DRILLS[drill]
 
 
+# Map between player-relative controls and the authored right-handed pose.
+# This reflection is its own inverse. Movement and camera stay in actor space.
+func grip_axis(axis: Vector2) -> Vector2:
+	return Vector2(-axis.x, axis.y) if grip == Tuning.Grip.LEFT else axis
+
+
 func reset() -> void:
+	grip = int(tuning.values.grip) as Tuning.Grip
+	grip_space.basis = Basis.FLIP_X if grip == Tuning.Grip.LEFT else Basis.IDENTITY
 	buffered = Action.IDLE
 	_recovery_velocity = Vector3.ZERO
 	for child in get_children():
@@ -187,7 +200,7 @@ func reset() -> void:
 			target.add_child(knight)
 		knight.show()
 		knight.configure(tuning.values, target.model.scale)
-		knight.aim_guard(guard, tuning.values.range, tuning.values.right_parry == 0)
+		knight.aim_guard(guard, grip_space.global_transform, tuning.values.right_parry == 0)
 		_threat = knight.threat
 	elif knight != null:
 		knight.hide()
@@ -437,7 +450,7 @@ func request(next: Action, axis := Vector2.ZERO) -> void:
 		Action.DODGE:
 			action = next
 			dodge.phase = 0.0
-			dodge.move = -Dodge.Kind.HOP if axis.x < 0 else Dodge.Kind.HOP
+			dodge.move = -Dodge.Kind.HOP if grip_axis(axis).x < 0 else Dodge.Kind.HOP
 			_evade = actor.basis * Vector3(axis.x, 0, axis.y).normalized()
 		Action.BASH:
 			action = next
@@ -449,6 +462,7 @@ func request(next: Action, axis := Vector2.ZERO) -> void:
 		Action.PARRY:
 			action = next
 			model.overhead = guard
+			axis = grip_axis(axis)
 			guard.direction = Vector2(signf(axis.x), 0) if absf(axis.x) >= absf(axis.y) else Vector2(0, signf(axis.y))
 			guard.recoil = -1
 		Action.DRAW: _draw(true)
@@ -658,7 +672,8 @@ func _physics_process(_delta: float) -> void:
 		var next := buffered
 		buffered = Action.IDLE
 		request(next, _buffer_axis)
-	_opponent()
+	if target.visible:
+		_opponent()
 	_view()
 
 
@@ -784,7 +799,7 @@ func _kick() -> void:
 	model.position.x = 0.0
 	_pose(0.0)
 	if not _walking_out:
-		kick.step_in(model, actor.global_transform, guard.weapon_side)
+		kick.step_in(model, grip_space.global_transform, guard.weapon_side)
 		actor.position = (_start + actor.basis.z * model.position.z).limit_length(LIMIT)
 	else:
 		actor.position = (_start - actor.basis.z * kick.advance).limit_length(LIMIT)
@@ -901,7 +916,7 @@ func _sparring(offset: Vector3) -> void:
 		var facing: bool = actor.basis.z.dot(offset.normalized()) > 0.45
 		if action == Action.DODGE and dodge.evading:
 			_note("Dodged")
-		elif action == Action.PARRY and guard.direction == DIRECTIONS[_threat] and facing \
+		elif action == Action.PARRY and grip_axis(guard.direction) == DIRECTIONS[_threat] and facing \
 				and frame >= Guard.ACTIVE and frame <= Guard.END:
 			guard.recoil = 0
 			if has_knight():
@@ -936,7 +951,7 @@ func _view() -> void:
 	match action:
 		Action.IDLE: state = "Moving" if model.gait > 0.1 else "Ready"
 		Action.PARRY:
-			state = "%s + E    /    %s" % [KEYS[DIRECTIONS.find(guard.direction)],
+			state = "%s + E    /    %s" % [KEYS[DIRECTIONS.find(grip_axis(guard.direction))],
 					"Active" if frame >= Guard.ACTIVE and frame <= Guard.END else "Parry"]
 			amount = frame / 60.0
 		Action.KICK:

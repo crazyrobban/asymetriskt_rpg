@@ -10,7 +10,16 @@ Use **Playtest** to feel when control returns after a strike. Use **Playback** t
 
 ![Overhead recovery with the buffer open, the movement band about to start, and the recovery controls on the right](../../docs/screenshots/greataxe-recovery.png)
 
-## Two tests to try
+## Compare the two grips
+
+1. In **Playback**, choose **Combat idle**. Turn on **Target → Solo stance view** for a close view of the fighter. Drag in the arena to orbit and use the wheel to zoom.
+2. Pause with **Space** and switch between [**Right grip**](../../docs/screenshots/greataxe-idle-right.png) and [**Left grip**](../../docs/screenshots/greataxe-idle-left.png) in the top bar. The pose stays on the same frame. The hand nearer the blade and the leading foot should swap sides together.
+3. Press **F2**. Walk, attack and let the fighter recover. Try the heavy → underhand → overhead combo. The grip stays the same through the backhand and the return to guard. Press **R** to restart with the same grip.
+4. To change the test stance in Playtest, press **Esc** and use the same selector. This restarts the drill. **Save** and **Load** preserve the stance with the other settings. **Reset tuning** restores the right grip.
+
+The selector stages a grip instantly. Left grip reflects the existing rig and clips. Movement and parry inputs stay relative to your view. Automatic grip changes during attack preparation are still pending. The separate handoff animation remains available in the [studies view](../../README.md#earlier-animation-comparisons).
+
+## Two recovery tests to try
 
 ### Overhead into light
 

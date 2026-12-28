@@ -67,6 +67,9 @@ func _ready() -> void:
 	trail.toggled.connect(func(on):
 		_trail_node.visible = on
 		legacy.hud.trace.button_pressed = on)
+	solo_idle.toggled.connect(func(_on):
+		_orbit()
+		_refresh())
 	_trail_node.hide()
 	_preview = demo
 	choose(2)
@@ -112,6 +115,8 @@ func _show_stage(stage) -> void:
 	if fixed_title.visible:
 		fixed_title.text = MOVES[selection]
 	picker.visible = not fixed
+	solo_idle.visible = stage == demo and selection == 0
+	grip_picker.visible = stage is Lab
 	tabs[3].disabled = not stage is Lab
 	_sync_opponent()
 	tabs[4].disabled = not stage is Lab
@@ -146,7 +151,7 @@ func mode(play: bool) -> void:
 		_preview_running = running
 		_saved_profile = profile
 		if parry_side.visible:
-			var first := 0 if parry_side.selected == 1 else 1
+			var first := _dummy_side()
 			if first != live.first_threat and live.drill == Lab.Target.SPAR:
 				_live_dirty = true
 			live.first_threat = first
@@ -280,7 +285,9 @@ func select_parry(index: int) -> void:
 
 func _playback_help() -> void:
 	keys.text = "Drag to orbit   ·   Wheel to zoom\nSpace pause   ·   Right arrow step\nScrub across the phase bar\nF11 clean view    ·    − / + speed"
-	if _knight_preview():
+	if active == demo and selection == 0:
+		keys.text = "Change grip at the top to compare.\nSpace pauses on the same pose.\nDrag to orbit   ·   Wheel to zoom\nF2 carries this stance into Playtest."
+	elif _knight_preview():
 		keys.text = "Opponent sets the incoming attack.\nDrag to orbit   ·   Wheel to zoom\nSpace pause   ·   Right arrow step"
 	elif active == demo and selection == 6:
 		keys.text = "Opponent for knight attacks.\nTarget for dummy direction.\nA + E from right   ·   D + E from left"
@@ -342,6 +349,11 @@ func _knight_preview() -> bool:
 
 func _sync_opponent() -> void:
 	var v := tuning.values
+	grip_picker.select(int(v.grip))
+	var left: bool = v.grip == Tune.Grip.LEFT
+	parry_title.text = "LEFT PARRY" if left else "RIGHT PARRY"
+	if parry_side.item_count > 2:
+		parry_side.set_item_text(2, "From left   ·   Previous" if left else "From right   ·   Previous")
 	var enabled: bool = v.knight == 1
 	var defensive: bool = active == demo and selection in [6, KICK_PREVIEW, DODGE_PREVIEW]
 	parry_side.visible = not enabled and defensive and selection != DODGE_PREVIEW
@@ -361,7 +373,7 @@ func _sync_opponent() -> void:
 				field.add_item(item)
 		field.disabled = (i > 0 and not enabled) or items.size() == 1
 		if key == "right_parry":
-			field.disabled = not enabled or overhead or v.knight_side != 1
+			field.disabled = not enabled or overhead or Knight.guard_side(v) != 1
 		field.select(0 if key == "knight_side" and overhead else int(v[key]))
 	if not enabled:
 		rival_hint.text = "Choose Knight to set up a two-handed attack. Use Target to change the dummy drill."
@@ -371,8 +383,20 @@ func _sync_opponent() -> void:
 		rival_hint.text = "Pause to compare at the same frame. Press F2 to try this attack in Playtest."
 
 
+func select_grip(index: int) -> void:
+	if index == tuning.values.grip or not active is Lab:
+		return
+	_stage_setting(index, "grip")
+	notice.text = grip_picker.get_item_text(index) + "   ·   Stance set"
+
+
 func select_opponent(index: int, key: String) -> void:
-	var compare := _knight_preview() and not running and key != "knight"
+	_stage_setting(index, key)
+	notice.text = "Opponent updated"
+
+
+func _stage_setting(index: int, key: String) -> void:
+	var compare := not testing and (key == "grip" or (_knight_preview() and key != "knight"))
 	var stock := Knight.mark(tuning.values).x if tuning.values.knight else 2.0
 	var stage_attack := (testing or selection in [6, KICK_PREVIEW, DODGE_PREVIEW]) and is_equal_approx(tuning.values.range, stock)
 	tuning.values[key] = index
@@ -384,13 +408,20 @@ func select_opponent(index: int, key: String) -> void:
 	_sync_opponent()
 	_demo_dirty = testing
 	_live_dirty = not testing
-	if compare:
-		seek(_elapsed)
+	if compare and (not running or (selection == 0 and key == "grip")):
+		var resume_after_seek := running
+		seek(_elapsed - _segment)
+		running = resume_after_seek
 	else:
 		restart()
 	if not testing:
 		_playback_help()
-	notice.text = "Opponent updated"
+
+
+func _dummy_side() -> int:
+	if parry_side.selected == 2:
+		return 0 if tuning.values.grip == Tune.Grip.LEFT else 1
+	return 1 - parry_side.selected
 
 
 func select_parry_side(index: int) -> void:
@@ -423,8 +454,8 @@ func restart() -> void:
 			demo.drill = Lab.Target.SPAR
 			if not _knight_preview():
 				demo._spar = 68 if selection == DODGE_PREVIEW else 61
-		var right_side: bool = parry_side.visible and parry_side.selected != 1
-		demo.guard.previous_right = right_side and parry_side.selected == 2
+		demo.guard.previous_right = parry_side.visible and parry_side.selected == 2
+		var right_side: bool = parry_side.visible and _dummy_side() == 1
 		if right_side:
 			demo._threat = 1
 		if not _knight_preview():
@@ -741,7 +772,11 @@ func _tick() -> void:
 			elif demo.action != A.RETURN:
 				_segment = _elapsed - demo.frame
 		if selection == 0 and _elapsed >= demo.swing.light.idle_ticks:
-			_finished = 1
+			if loop.button_pressed and not _replaying:
+				_elapsed = 0
+				_path.clear()
+			else:
+				_finished = 1
 		if trail.button_pressed and not _replaying:
 			_path.append(demo.model.human.weapon.global_transform * Lab.TIP)
 			_trail.clear_surfaces()
@@ -807,13 +842,19 @@ func _orbit() -> void:
 	if testing:
 		return
 	var centre := Vector3(0, 1.16, -0.75)
+	var distance := _distance
 	if active == demo:
-		centre.z = demo.actor.position.z * 0.55
+		demo.target.visible = selection != 0 or not solo_idle.button_pressed
+		if demo.target.visible:
+			centre.z = demo.actor.position.z * 0.55
+		else:
+			centre = demo.actor.position + Vector3.UP * 0.99
+			distance *= 0.62
 	elif active == pair:
 		centre.z = -1.02
 	active.camera.h_offset = 0
 	active.camera.fov = 43.0
-	active.camera.position = centre + Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch)) * _distance
+	active.camera.position = centre + Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch)) * distance
 	active.camera.look_at(centre)
 
 
@@ -940,6 +981,8 @@ func _refresh() -> void:
 		section.text = Lab.NAMES[a]
 		phase.text = active.hud.phase.text
 		status.text = active.hud.feedback.text
+		if active == demo and not demo.target.visible:
+			status.text = "Right foot forward" if demo.grip == Tune.Grip.LEFT else "Left foot forward"
 		if not status.text and active.queued:
 			status.text = "Kick queued" if a == A.PARRY else "Follow-up queued"
 		if not status.text:

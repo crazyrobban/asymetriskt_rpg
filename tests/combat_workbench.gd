@@ -203,6 +203,77 @@ func check_knight() -> void:
 	b.preset(2)
 
 
+func stance_points() -> Array[Vector3]:
+	var human = b.demo.model.human
+	var rig: Skeleton3D = human.skeleton
+	var points: Array[Vector3] = [human.weapon.global_transform * Lab.TIP]
+	for bone in ["LeftHand", "RightHand", "LeftFoot", "RightFoot", "Hips", "Head"]:
+		points.append(rig.to_global(rig.get_bone_global_pose(rig.find_bone(bone)).origin))
+	return points
+
+
+func check_stances() -> void:
+	b.choose(0)
+	check(b.demo.grip == Lab.Tuning.Grip.RIGHT and not b.demo.target.visible, "Default solo stance")
+	for tick in [0, 105, 311]:
+		b.select_grip(Lab.Tuning.Grip.RIGHT)
+		b.seek(tick)
+		var right := stance_points()
+		b.grip_picker.item_selected.emit(Lab.Tuning.Grip.LEFT)
+		var left := stance_points()
+		check(b.timeline.cursor == tick and not b.running, "Grip comparison changed the idle clock")
+		for i in right.size():
+			check(left[i].distance_to(Basis.FLIP_X * right[i]) < 0.001, "Idle mirror %d at %d" % [i, tick])
+	b.running = true
+	advance(b.demo.swing.light.idle_ticks - 311 + 2)
+	check(b.timeline.cursor == 2 and b.running, "Idle paused between loops")
+	b.solo_idle.button_pressed = false
+	check(b.demo.target.visible, "Unable to inspect idle with target")
+	b.solo_idle.button_pressed = true
+	b.mode(true)
+	check(b.live.grip == Lab.Tuning.Grip.LEFT and b.live.target.visible, "Live stance or target lost")
+	for move in [A.LIGHT, A.HEAVY, A.DRAW, A.OVERHEAD, A.BASH]:
+		b.live.reset()
+		b.live.request(move)
+		advance(165)
+		check(b.live.action == A.IDLE and b.live.grip == Lab.Tuning.Grip.LEFT, "Lost grip after %d" % move)
+		check((b.live.model.human.weapon.global_transform * Lab.TIP).x < -1, "Returned to wrong guard")
+	b.live.reset()
+	b.live.request(A.HEAVY)
+	var sequence := []
+	for i in 320:
+		if b.live.action not in sequence:
+			sequence.append(b.live.action)
+		if b.live._window() and not b.live.queued:
+			b.live.request(A.HEAVY)
+		advance(1)
+	check(sequence == [A.HEAVY, A.RISE, A.FINISH, A.IDLE] and b.live.grip == Lab.Tuning.Grip.LEFT, "Lost left grip combo")
+	b.live.reset()
+	Input.action_press("move_right")
+	advance(8)
+	Input.action_release("move_right")
+	check(b.live.actor.position.x > 0.2, "Left grip reversed movement")
+	send(KEY_R)
+	check(b.live.grip == Lab.Tuning.Grip.LEFT, "Restart cleared stance")
+	send(KEY_F2)
+	b.choose(6)
+	b.select_opponent(1, "knight")
+	for side in 2:
+		b.select_opponent(side, "knight_side")
+		b.seek(78)
+		check(b.demo.can_kick() and b.demo._threat == side, "Parry changed incoming side")
+		check(b.demo.guard.weapon_side == (side == 0), "Wrong weapon side in left stance")
+		check(b.demo.grip_axis(b.demo.guard.direction) == Lab.DIRECTIONS[side], "Reversed parry prompt")
+	b.tuning.path = "user://test_grip_%d.cfg" % Time.get_ticks_usec()
+	b.preset(0)
+	b.preset(2)
+	check(b.grip_picker.selected == 0 and b.demo.grip == Lab.Tuning.Grip.RIGHT, "Grip default")
+	b.preset(1)
+	check(b.grip_picker.selected == 1 and b.demo.grip == Lab.Tuning.Grip.LEFT, "Grip preset")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(b.tuning.path))
+	b.preset(2)
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
 	await scene_changed
@@ -218,6 +289,7 @@ func run() -> void:
 		check(b.demo.guard.previous_right and b.demo.can_kick() and b.demo.model.human.weapon.global_basis.y.y > 0.8, "Previous right parry")
 		b.select_parry_side(0)
 	else:
+		check_stances()
 		check_recovery_panel()
 		check_moveset()
 		check_knight()
@@ -297,7 +369,7 @@ func run() -> void:
 	var file := ConfigFile.new()
 	file.load(b.tuning.path)
 	var old: Dictionary = file.get_value("0", "settings")
-	for key in Lab.Tuning.OPPONENT + Lab.Tuning.RECOVERY:
+	for key in Lab.Tuning.OPPONENT + Lab.Tuning.RECOVERY + ["grip"]:
 		old.erase(key)
 	old.erase("cut_style")
 	old.erase("heavy_style")

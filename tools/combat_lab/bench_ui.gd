@@ -27,6 +27,9 @@ const PARRIES := ["Front kick", "Simple sweep", "Downward guide", "Counter-sweep
 var canvas := Control.new()
 var screen := Control.new()
 var timeline := Track.new()
+var solo_idle: CheckBox
+var grip_picker: OptionButton
+var parry_title: Label
 var picker: OptionButton
 var studies: OptionButton
 var parries: OptionButton
@@ -189,7 +192,9 @@ func build() -> void:
 	_fit()
 	var top := surface(Rect2(0, 0, 1280, 58), BG)
 	text_at(top, Rect2(20, 0, 155, 58), "COMBAT LAB", 20, GOLD)
-	text_at(top, Rect2(174, 0, 167, 58), "/    Great axe", 17)
+	text_at(top, Rect2(160, 0, 110, 58), "/  Great axe", 17)
+	grip_picker = options(top, Rect2(270, 10, 118, 38), ["Right grip", "Left grip"], Callable(self, "select_grip"))
+	grip_picker.tooltip_text = "Player stance for Playback and Playtest. Changing grip restarts a live drill."
 	for i in 2:
 		modes.append(button_at(top, Rect2(406 + i * 143, 10, 138, 38), ["Playback", "Playtest"][i], Callable(self, "mode").bind(i == 1)))
 	text_at(top, Rect2(702, 9, 40, 40), "F2", 13, MUTED)
@@ -298,7 +303,9 @@ func _inspector() -> void:
 	for i in Tune.OPPONENT.size():
 		var key: String = Tune.OPPONENT[i]
 		var y := 65 * i
-		text_at(pages[3], Rect2(0, y, 246, 22), ["PARTNER", "WEAPON", "ATTACK", "INCOMING DIRECTION", "RIGHT PARRY"][i], 12, GOLD)
+		var title := text_at(pages[3], Rect2(0, y, 246, 22), ["PARTNER", "WEAPON", "ATTACK", "INCOMING DIRECTION", "RIGHT PARRY"][i], 12, GOLD)
+		if key == "right_parry":
+			parry_title = title
 		rivals[key] = options(pages[3], Rect2(0, y + 22, 246, 33), [],
 				Callable(self, "select_opponent").bind(key))
 	rival_hint = text_at(pages[3], Rect2(0, 327, 246, 73), "", 13, MINT)
@@ -308,6 +315,7 @@ func _inspector() -> void:
 	var sides := ["From right   ·   A + E", "From left   ·   D + E"]
 	if comparisons:
 		sides.append("From right   ·   Previous")
+	solo_idle = check(pages[2], Rect2(0, 105, 246, 34), "Solo stance view", true)
 	parry_side = options(pages[2], Rect2(0, 106, 246, 34), sides, Callable(self, "select_parry_side"))
 	parameter(pages[2], 102, "step", "Forward travel", 0, 0.6, 0.01, " m")
 	parameter(pages[2], 156, "resistance", "Resistance", 0, 100, 5, "%")

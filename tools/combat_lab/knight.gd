@@ -41,7 +41,13 @@ static func mark(settings: Dictionary) -> Vector2:
 	var index := int(settings.knight_attack)
 	if settings.knight_weapon:
 		return SWORD_MARKS[index]
-	return AXE_MARKS[index][0 if index == OVERHEAD else int(settings.knight_side)]
+	return AXE_MARKS[index][0 if index == OVERHEAD else guard_side(settings)]
+
+
+# The calibrated intercept depends on the defender's grip. Keep the
+# knight's actual approach and its input cue on the selected world side.
+static func guard_side(settings: Dictionary) -> int:
+	return int(settings.knight_side) ^ int(settings.grip)
 
 
 func _ready() -> void:
@@ -76,15 +82,16 @@ func _lead_foot() -> float:
 	return rig.get_bone_global_pose(rig.find_bone("LeftFoot")).origin.z + human.position.z / human.scale.z
 
 
-func aim_guard(guard, distance: float, adapt_right: bool) -> void:
-	if threat == 2 or (threat == 1 and not adapt_right):
+func aim_guard(guard, defender: Transform3D, adapt_weapon_side: bool) -> void:
+	var weapon_side := (threat == 1) != (defender.basis.determinant() < 0.0)
+	if threat == 2 or (weapon_side and not adapt_weapon_side):
 		return
 	var edge := Vector3(0, 1.10, 0) if weapon else Vector3(0.317, 0.91, 0)
 	var points: Array[Vector3] = []
 	for i in range(CONTACT - 1, CONTACT + 2):
 		pose(i)
-		points.append(model.human.weapon.global_transform * edge - Vector3.BACK * distance)
-	if threat == 1:
+		points.append(defender.affine_inverse() * (model.human.weapon.global_transform * edge))
+	if weapon_side:
 		guard.aim_right(points[0], points[1], points[2])
 	else:
 		guard.aim(points[0], points[1], points[2])
