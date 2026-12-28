@@ -894,12 +894,84 @@ func check_low_guard(lab) -> void:
 	check(old.is_equal_approx(human.weapon.global_transform), "Original guard not restored")
 
 
+func check_guard_heavy(lab) -> void:
+	var panel = lab.hud
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var hips: Node3D = human.get_node("Hips")
+	var change = lab._offset.grip_change
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_E
+	check(panel.style == Style.GUARD_HEAVY and lab._idle and lab._offset.light.low_guard,
+			"Expected a heavy from low guard on startup")
+	var stop: float = panel.hitstop.value
+	panel.hitstop.value = 0
+	panel.select_style(Style.END_GRIP)
+	lab.restart()
+	var original: Array[Transform3D] = []
+	var lead: Array[Vector3] = []
+	while lab.attack.progress < 1.0:
+		lab._advance(false)
+		original.append(human.weapon.global_transform)
+		lead.append(bone_position(rig, "LeftFoot"))
+	var hit: int = lab.contact_tick
+	check(hit > 0, "Original heavy missed")
+	panel.select_style(Style.GUARD_HEAVY)
+	for start in [108, 324]:
+		lab.restart(start)
+		var right := bone_position(rig, "RightFoot")
+		var before: Transform3D = human.weapon.global_transform
+		var yaw := hips.rotation.y
+		var spacing: float = human.spacing
+		var wrists := {}
+		check_grip(human, wrists, 0.455)
+		lab._unhandled_input(key)
+		check(not lab._idle and lab._guard_start == start, "Heavy restarted the guard")
+		for i in original.size():
+			lab._advance(false)
+			var pose: float = lab.attack.pose_progress(true)
+			var weapon: Transform3D = human.weapon.global_transform
+			check_grip(human, wrists, human.spacing + human.grip_slide)
+			if i == 0:
+				check((before * lab.TIP).distance_to(weapon * lab.TIP) < 0.025, "Snap leaving low guard")
+			if pose < 0.165:
+				check(hips.rotation.y <= yaw + 0.001, "Hips reversed in the draw")
+				check(human.spacing <= spacing + 0.001 and human.spacing >= 0.499, "Hands slid apart")
+				check(lead[i].distance_to(bone_position(rig, "LeftFoot")) < 0.003
+						and right.distance_to(bone_position(rig, "RightFoot")) < 0.003, "Changed the heavy footwork")
+			elif pose <= 0.72:
+				check((original[i] * lab.TIP).distance_to(weapon * lab.TIP) < 0.01,
+						"Guard changed the slow pull or cut")
+			yaw = hips.rotation.y
+			spacing = human.spacing
+		check(lab.contact_tick == hit and lab.attack.progress >= 1.0, "Heavy timing changed")
+		var end: Transform3D = human.weapon.global_transform
+		lab._physics_process(lab.STEP)
+		check(lab._idle and (end * lab.TIP).distance_to(human.weapon.global_transform * lab.TIP) < 0.01,
+				"Heavy recovery jumped back to idle")
+	panel.select_style(Style.LIGHT)
+	lab.restart()
+	lab._swap_grip()
+	for i in change.TICKS:
+		lab._combat_idle()
+	lab._unhandled_input(key)
+	check(change.frame and change.left and lab._idle, "Heavy skipped the handoff")
+	for i in change.TICKS - 1:
+		lab._combat_idle()
+	check(lab._guard_heavy and not change.left and not lab._idle and lab.tick == 0, "Heavy handoff failed")
+	panel.select_style(Style.LIGHT)
+	panel.low_guard.button_pressed = false
+	panel.hitstop.value = stop
+	lab.restart()
+
+
 func check_light(lab) -> void:
 	var panel = lab.hud
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
 	check(panel.style == Style.LIGHT and lab._idle and panel.hold_ms() == 0
-			and lab._total_ms == 900, "Expected light guard on startup")
+			and lab._total_ms == 900, "Expected light guard in L Light")
 	check(panel.resistance.value == 75, "Expected default resistance")
 	check(panel.chain.button_pressed and panel.miss_chain.button_pressed, "Expected both follow-ups")
 	panel.chain.button_pressed = false
@@ -1624,6 +1696,7 @@ func run() -> void:
 	var panel = lab.hud
 	panel.save_path = saves.get_current_dir().path_join("preview.cfg")
 	panel.loop.button_pressed = false
+	check_guard_heavy(lab)
 	await check_light(lab)
 	await check_drive(lab)
 	await check_leap(lab)
@@ -1773,6 +1846,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: front foot push-off, rear-first landing, power bash, contact-only hop, stagger, original shaft bash from both grips, grip changes in both directions, low guard, steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: heavy from low guard, grip handoff and original cut timing, front foot push-off, rear-first landing, power bash, contact-only hop, stagger, original shaft bash from both grips, grip changes in both directions, low guard, steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

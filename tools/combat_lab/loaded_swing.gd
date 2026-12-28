@@ -27,7 +27,7 @@ const BRACED_CUT := [
 	[0.5122, Vector3(-0.6933, 1.4015, -0.1965), Vector3(0.0086, -0.6267, -0.0135), Vector3(-0.028, 0.0247, -0.0504)],
 ]
 
-enum Style { COMPACT, EXTENDED, ROTATIONAL, BODY, AXE, SLASH, END_GRIP, COMBO, TRIPLE, LEAP, DRIVE, LIGHT }
+enum Style { COMPACT, EXTENDED, ROTATIONAL, BODY, AXE, SLASH, END_GRIP, COMBO, TRIPLE, LEAP, DRIVE, LIGHT, GUARD_HEAVY }
 const Light := preload("res://tools/combat_lab/light_attack.gd")
 var light := Light.new()
 var bash := preload("res://tools/combat_lab/shaft_bash.gd").new()
@@ -122,6 +122,8 @@ func _ramp(x: float, width: float) -> float:
 
 
 func apply(model, pose: float) -> Vector3:
+	if style == Style.GUARD_HEAVY:
+		return light.from_guard(model, pose, pull, idle_tick)
 	if style == Style.LIGHT and not light_rise:
 		if light.heavy_tick:
 			return light.link_heavy(model, pose, pull)

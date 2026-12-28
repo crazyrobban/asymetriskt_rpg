@@ -103,6 +103,26 @@ func link_heavy(model, pose: float, pull: float) -> Vector3:
 			# Ease out the last few degrees of the cut as the knees settle.
 			source += 0.022 * (1.0 - exp(-10.0 * t))
 	var light_step := cut(model, source, 0)
+	return _blend_heavy(model, pose, pull, light_step, weight, missed, t)
+
+
+# Keep breathing and shifting until the hips take the load. Finish
+# the hand slide before the slow pull, then use the exact end-grip cut.
+func from_guard(model, pose: float, pull: float, idle_tick: int) -> Vector3:
+	const JOIN := 0.165
+	if pose >= JOIN and pose <= 0.72:
+		return apply(model, pose, pull, true)
+	var guard := cut(model, 0.0, idle_tick)
+	if pose > 0.72:
+		var finish := 1.0 - smoothstep(0.72, 0.915, pose)
+		return _blend_heavy(model, pose, pull, guard, finish)
+	var t := pose / JOIN
+	return _blend_heavy(model, pose, pull, guard, smoothstep(0, 0.88, t), false, t, true)
+
+
+func _blend_heavy(model, pose: float, pull: float, light_step: Vector3, weight: float,
+		missed := false, t := 0.0, opening := false) -> Vector3:
+	var returning := pose > 0.72
 	if weight <= 0.0:
 		return light_step
 	var human = model.human
@@ -119,6 +139,13 @@ func link_heavy(model, pose: float, pull: float) -> Vector3:
 	var hands := weight
 	var shaft := weight
 	var slide := weight
+	if opening:
+		lead = smoothstep(0, 0.71, t)
+		hands = smoothstep(0.02, 0.92, t)
+		# The guard already has a turned pelvis. Keep winding from
+		# that angle instead of unwinding towards the old first key.
+		shaft = 1.0 - pow(1.0 - smoothstep(0.025, 1.0, t), 1.60)
+		slide = smoothstep(0.11, 0.95, t)
 	if missed:
 		# Turn the pelvis first. Draw the haft inward while the weight of the
 		# head keeps it low on the left. Keep leverage until the head follows.
@@ -127,6 +154,10 @@ func link_heavy(model, pose: float, pull: float) -> Vector3:
 		shaft = smoothstep(0.12, 1.0, t)
 		slide = smoothstep(0.25, 0.96, t)
 	hips.quaternion = pelvis.slerp(hips.quaternion, lead)
+	if opening:
+		var load := sin(PI * pow(t, 0.72)) ** 2
+		hips.quaternion *= Quaternion(Vector3.UP, -0.215 * load)
+		light_step.x += 0.052 * smoothstep(0.0, 0.39, t)
 	var curve := sin(PI * t) ** 2 if missed else 0.0
 	if missed:
 		hips.quaternion *= Quaternion(Vector3.UP, -0.10 * curve)
@@ -136,8 +167,9 @@ func link_heavy(model, pose: float, pull: float) -> Vector3:
 	# Blend the shaft before solving both hands. The lower hand seats
 	# near the butt while the upper hand comes down to the wide heavy grip.
 	var target := grip.interpolate_with(human.main_target, shaft)
-	if missed:
+	if opening or missed:
 		target.origin = grip.origin.lerp(human.main_target.origin, hands)
+	if missed:
 		target.origin += Vector3(0.025, 0.005, 0.125) * curve / human.scale
 		target.basis = Basis(Vector3.RIGHT, -0.21 * curve * t) * target.basis
 		light_step.x += 0.028 * sin(PI * minf(t * 1.6, 1.0)) ** 2

@@ -14,6 +14,7 @@ These are animation previews. The lab currently chooses the follow-up from the s
 
 - [x] Add a [lower guard](../../docs/screenshots/greataxe-guard.mp4) alongside the original. Check the grip, planted feet, idle loop and light attack from either side of the weight shift.
 - [x] Use the low guard as the preferred stance. Keep the original for comparison with **I**.
+- [x] **Idle into diagonal heavy.** [Compare E Heavy with 7 Grip](../../docs/screenshots/greataxe-guard-heavy.mp4). Turn off **Loop** and press **E** during either half of the weight shift. Check the hip lead, hand slide, original lead foot lift and return to low guard.
 - [x] **Grip changes.** Press [**G**](../../docs/screenshots/greataxe-swap.mp4) from guard to switch the leading hand in either direction. Verify continuous support, clearance between hands, a forward-facing edge and planted feet.
 
 ## Finish the playable sequence
@@ -40,7 +41,7 @@ These are animation previews. The lab currently chooses the follow-up from the s
 - [x] **Front foot push-off.** [Compare both hops in slow motion](../../docs/screenshots/greataxe-push-off.mp4). With **P** and **K** enabled, check that the front toes stay planted through heel lift and the rear foot catches the landing five frames early. Turn **K** off to compare the same retreat distance.
 - [x] **Power bash.** [Compare contact, a miss and the original shove](../../docs/screenshots/greataxe-power-bash.mp4). With **P** enabled, check the hop, short stagger and final spacing. A miss keeps the rear foot planted.
 - [x] **Shaft bash from guard.** Turn **P** off for the original version. [Compare both grips and a miss](../../docs/screenshots/greataxe-bash.mp4). At standard size, test **Q** at 1.15 m and 1.60 m. Check that the fighter keeps the same grip and the shove causes no blade damage.
-- [ ] **Left-handed attacks.** Test opening from left guard and keeping that grip through a chain. The current lab returns to right guard before the light attack.
+- [ ] **Left-handed attacks.** Test opening from left guard and keeping that grip through a chain. The current lab returns to right guard before either opening attack.
 
 ## Decide the overhead finisher
 

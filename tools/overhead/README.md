@@ -8,7 +8,9 @@ Track the remaining attacks, finisher comparison and animation polish in the [gr
 
 The lab loads its own AnimationLibrary on the Warrior. It shares the gameplay grip solver and footwork. The overhead studies use 1,600 ms by default, except for the 1,820 ms end-grip swing. The offset preview adds a 200 ms **Slow pull** by default. Set it to zero for a direct comparison. Saved bottom hold values now control the slow pull. Presets without a duration load with zero extra time.
 
-[**L Light**](../../docs/screenshots/greataxe-light.mp4) opens by default at 2 m. Switch **Loop** off to watch the guard and press **F** to attack.
+The lab opens on [**E Heavy**](../../docs/screenshots/greataxe-guard-heavy.mp4) in low guard with the dummy 2 m away. With **Loop** on, the fighter spends 1.25 s in guard before each swing. Turn it off and press **E** at any point in the weight shift. The hips turn first, the hands slide from 64 cm to 50 cm apart, and the axe joins **7 Grip** before the slow pull. Press **7** for the original heavy and **E** to return.
+
+Select [**L Light**](../../docs/screenshots/greataxe-light.mp4) for the light attack, grip changes and shaft bash. Press **F** for a light or **E** for a heavy from guard. From the left grip, the fighter switches back to the right before either attack.
 
 Press [**I Low guard**](../../docs/screenshots/greataxe-guard.mp4) to compare the two ready stances. The fighter keeps the wide grip, draws the hands closer to the body and bends the knees. Weight shifts between planted feet over two breaths. Use **V Front** for an unobstructed view. Turn **H**, **M** and **U** off and press **F** to see a single light return to guard. With **Loop** on, the light starts after a full idle cycle (2.6 s in the original guard or 7.2 s in low guard).
 

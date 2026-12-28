@@ -34,6 +34,10 @@ var _credit := 0.0
 var _step_requested := false
 var _study := false
 var _light := false
+var _guard_heavy := false
+var _idle_frames := 0
+var _guard_start := 0
+var _heavy_queued := false
 var _idle := false
 var _body_only := false
 var _yaw := -0.54
@@ -48,7 +52,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe | Front foot push-off"
+	get_window().title = "Combat Lab | Greataxe | Heavy from guard"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -65,6 +69,7 @@ func _ready() -> void:
 	hud.toggle.connect(toggle)
 	hud.step.connect(step)
 	hud.swing.connect(_swing_light)
+	hud.heavy.connect(_swing_heavy)
 	hud.swap_grip.connect(_swap_grip)
 	hud.shaft_bash.connect(_shaft_bash)
 	hud.trace.toggled.connect(func(on): _trail_node.visible = on)
@@ -73,7 +78,7 @@ func _ready() -> void:
 	restart()
 
 
-func restart() -> void:
+func restart(guard_tick := 0) -> void:
 	# A replay or a switch to the front view should not inherit the last hit.
 	for child in get_children():
 		if child is Blood:
@@ -99,9 +104,13 @@ func restart() -> void:
 	_study = model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD \
 			and hud.style in [LoadedSwing.Style.BODY, LoadedSwing.Style.AXE, LoadedSwing.Style.SLASH,
 					LoadedSwing.Style.END_GRIP, LoadedSwing.Style.COMBO, LoadedSwing.Style.TRIPLE, LoadedSwing.Style.LEAP,
-					LoadedSwing.Style.DRIVE, LoadedSwing.Style.LIGHT]
+					LoadedSwing.Style.DRIVE, LoadedSwing.Style.LIGHT, LoadedSwing.Style.GUARD_HEAVY]
 	_light = _study and hud.style == LoadedSwing.Style.LIGHT
-	_idle = _light
+	_guard_heavy = _study and hud.style == LoadedSwing.Style.GUARD_HEAVY
+	_idle = _light or _guard_heavy
+	_idle_frames = 0
+	_guard_start = guard_tick
+	_heavy_queued = false
 	_size_target()
 	model.human.fixed_grip_roll = Vector2.ZERO
 	_body_only = _study and hud.style == LoadedSwing.Style.BODY
@@ -110,7 +119,8 @@ func restart() -> void:
 	hud.set_study(_body_only)
 	_offset.configure(attack.timing, hud.hold_ms())
 	hud.show_bash(false)
-	_offset.light.low_guard = _light and hud.low_guard.button_pressed
+	_offset.light.low_guard = _idle and hud.low_guard.button_pressed
+	_offset.idle_tick = guard_tick
 	_join_tick = 0
 	_finish_tick = 0
 	_total_ms = attack.timing.total_ms + _offset.duration_ms
@@ -120,7 +130,7 @@ func restart() -> void:
 		_total_ms = roundi(_join_tick * STEP * 1000) + Melee.Timing.new(LoadedSwing.Underhand.TIMES).total_ms
 	hud.show_combo(roundi(_join_tick * STEP * 1000), roundi(_finish_tick * STEP * 1000))
 	# Replaying to the same tick must also reproduce idle chest motion.
-	model._breath_phase = 0.0
+	model._breath_phase = fmod(guard_tick * STEP * TAU / 3.6, TAU)
 	model.animate_motion(0, 0, false, false, 0.0, false, hud.move)
 	_points.clear()
 	_trail.clear_surfaces()
@@ -172,7 +182,7 @@ func _reset_spacing() -> void:
 
 
 func _shaft_bash() -> void:
-	if not _idle or _offset.grip_change.frame:
+	if not _light or not _idle or _offset.grip_change.frame:
 		return
 	_idle = false
 	playing = true
@@ -244,15 +254,40 @@ func _bash_feedback(weapon: Transform3D) -> void:
 
 
 func _swap_grip() -> void:
-	if not _idle or _offset.grip_change.frame:
+	if not _light or not _idle or _offset.grip_change.frame:
 		return
 	_offset.grip_change.frame = 1
 	_pose_idle(0.0)
 	playing = true
 
 
+func _swing_heavy() -> void:
+	if not hud.offset_swing.button_pressed or hud.move != Melee.Blade.Move.OVERHEAD:
+		return
+	if _light and _idle:
+		var change := _offset.grip_change
+		if change.frame or change.left:
+			hud.select_style(LoadedSwing.Style.LIGHT)
+			if not change.frame:
+				_heavy_queued = true
+				_swap_grip()
+			return
+	if not _guard_heavy:
+		var from_idle := _idle
+		hud.select_style(LoadedSwing.Style.GUARD_HEAVY)
+		restart(_offset.idle_tick if from_idle else 0)
+		if not from_idle:
+			playing = true
+			return
+	if _idle:
+		_guard_start = _offset.idle_tick
+		_idle = false
+		playing = true
+		_points[0] = model.human.weapon.global_transform * TIP
+
+
 func _swing_light() -> void:
-	if not _idle or _offset.grip_change.frame:
+	if not _light or not _idle or _offset.grip_change.frame:
 		return
 	_reset_spacing()
 	# Existing strikes open from the right. Complete the return handoff
@@ -277,6 +312,14 @@ func _combat_idle() -> void:
 	change.advance()
 	_offset.idle_tick = (_offset.idle_tick + 1) % _offset.light.idle_ticks
 	_pose_idle(STEP)
+	if _guard_heavy:
+		_idle_frames += 1
+		if hud.loop.button_pressed and _idle_frames >= 75:
+			_swing_heavy()
+		return
+	if _heavy_queued and not change.frame:
+		_swing_heavy()
+		return
 	if not change.frame and (change.queued or (hud.loop.button_pressed and not _offset.idle_tick)):
 		change.queued = false
 		_swing_light()
@@ -303,7 +346,10 @@ func _compare_style(keep_frame := false) -> void:
 	var frame := tick if keep_frame or not playing else 0
 	var idle_tick := _offset.idle_tick
 	var was_idle := _idle
-	restart()
+	var start := _guard_start if keep_frame and _guard_heavy else 0
+	restart(start)
+	if _guard_heavy and frame:
+		_idle = false
 	if _light and (keep_frame or frame):
 		_idle = was_idle and frame == 0
 		_offset.idle_tick = idle_tick
@@ -344,6 +390,7 @@ func _physics_process(delta: float) -> void:
 			_update_readout()
 			return
 		if _idle:
+			_guard_start = _offset.idle_tick
 			_reset_spacing()
 			_points[0] = model.human.weapon.global_transform * TIP
 			_idle = false
@@ -356,7 +403,9 @@ func _physics_process(delta: float) -> void:
 				_combat_idle()
 				continue
 			if attack.progress >= 1.0:
-				if _light or hud.loop.button_pressed:
+				if _guard_heavy:
+					restart(_offset.idle_tick)
+				elif _light or hud.loop.button_pressed:
 					restart()
 				else:
 					playing = false
@@ -375,6 +424,8 @@ func _advance(draw_trail := true) -> void:
 	var previous := model.human.weapon.global_transform
 	var previous_pose := attack.pose_progress(true) if _light else 0.0
 	tick += 1
+	if _guard_heavy:
+		_offset.idle_tick = (_guard_start + tick) % _offset.light.idle_ticks
 	var delta := STEP
 	# Start a fresh hit window without resetting the actor, target or trail.
 	if _join_tick and tick == _join_tick + 1:
@@ -524,9 +575,16 @@ func _update_readout() -> void:
 		hud.display(playing, _bash.frame, "Hitstop" if _hold > 0 else _bash.phase(), result,
 				float(_bash.frame) / Bash.TOTAL, roundi(Bash.TOTAL * STEP * 1000))
 		return
+	if _idle and _guard_heavy:
+		var prompt := "E   Heavy now" if hud.loop.button_pressed else "E   Start heavy"
+		hud.display(playing, 0, "Low guard" if _offset.light.low_guard else "Combat idle",
+				prompt + "   /   7   Original heavy", 0.0, _total_ms)
+		return
 	if _idle and change.frame:
 		var action := "Left to right" if change.left else "Right to left"
-		if change.queued:
+		if _heavy_queued:
+			action += "   /   Heavy queued"
+		elif change.queued:
 			action += "   /   Light queued"
 		hud.display(playing, change.frame, "Grip change", action,
 				float(change.frame) / change.TICKS, roundi(change.TICKS * STEP * 1000))
@@ -537,7 +595,7 @@ func _update_readout() -> void:
 				"+%.2f m separation   /   Q repeat   /   R reset" % gain, 0.0, _total_ms)
 		return
 	if _idle and change.left:
-		hud.display(playing, 0, "Left grip", "G   Swap back     /     F   Swap then strike", 0.0, _total_ms)
+		hud.display(playing, 0, "Left grip", "G   Swap back     /     F   Light     /     E   Heavy", 0.0, _total_ms)
 		return
 	if _idle:
 		var action := "Auto swing   /   F to strike now" if hud.loop.button_pressed else "F to strike"
@@ -658,6 +716,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_0: hud.select_style(LoadedSwing.Style.LEAP)
 			KEY_J: hud.select_style(LoadedSwing.Style.DRIVE)
 			KEY_L: hud.select_style(LoadedSwing.Style.LIGHT)
+			KEY_E: _swing_heavy()
 			KEY_F: _swing_light()
 			KEY_Q: _shaft_bash()
 			KEY_K:
@@ -668,7 +727,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					hud.power.button_pressed = not hud.power.button_pressed
 			KEY_G: _swap_grip()
 			KEY_I:
-				if _light:
+				if _light or _guard_heavy:
 					hud.low_guard.button_pressed = not hud.low_guard.button_pressed
 			KEY_T:
 				if hud.steep_cut.visible:

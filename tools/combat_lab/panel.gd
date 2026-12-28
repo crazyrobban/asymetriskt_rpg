@@ -4,6 +4,7 @@ signal restart
 signal toggle
 signal step
 signal swing
+signal heavy
 signal swap_grip
 signal shaft_bash
 
@@ -40,7 +41,7 @@ var front: CheckBox
 var loop: CheckBox
 var offset_swing: CheckBox
 var bottom_hold: HSlider
-var style := Style.LIGHT
+var style := Style.GUARD_HEAVY
 var light_button: Button
 var low_guard: CheckBox
 var grip_button: Button
@@ -78,7 +79,7 @@ func _ready() -> void:
 	var side := _panel(Rect2(18, 18, 334, 684))
 	side.add_theme_constant_override("separation", 1)
 	var header := _row(side)
-	_label(header, "COMBAT LAB     /     01", 14, GOLD)
+	_label(header, "COMBAT LAB", 14, GOLD)
 	var parry := _button(header, "Y   Parry lab", open_parry)
 	parry.custom_minimum_size.y = 20
 	parry.add_theme_font_size_override("font_size", 13)
@@ -92,6 +93,15 @@ func _ready() -> void:
 	styles.add_theme_constant_override("h_separation", 4)
 	var group := ButtonGroup.new()
 	for index in Style.values():
+		if index == Style.GUARD_HEAVY:
+			var opener := _button(header, "E   Heavy", heavy.emit)
+			opener.custom_minimum_size.y = 20
+			opener.add_theme_font_size_override("font_size", 13)
+			opener.tooltip_text = "Heavy from guard. Compare with 7 Grip."
+			opener.toggle_mode = true
+			opener.button_group = group
+			_styles.append(opener)
+			continue
 		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Finish", "6 Slash", "7 Grip", "8 Combo", "9 Triple", "0 Leap", "J Drive", "L Light"][index]
 		var button := _button(styles, title_text, select_style.bind(index))
 		button.add_theme_font_size_override("font_size", 13)
@@ -103,7 +113,7 @@ func _ready() -> void:
 	_styles[style].button_pressed = true
 	_heading(side, "ATTACK TIMING    ·    ms")
 	for i in Timing.PHASES.size():
-		var slider := _slider(side, Timing.PHASES[i], 40, 800, 5, Light.TIMES[i])
+		var slider := _slider(side, Timing.PHASES[i], 40, 800, 5, LAB_END_GRIP[i])
 		_timings.append(slider)
 		slider.value_changed.connect(_timing_changed.unbind(1))
 	bottom_hold = _slider(side, "Slow pull", 0, 400, 10, DEFAULT_HOLD)
@@ -143,7 +153,7 @@ func _ready() -> void:
 	_heading(playback, "PLAYBACK")
 	low_guard = _check(playback, "I  Low guard")
 	low_guard.add_theme_font_size_override("font_size", 14)
-	low_guard.button_pressed = false
+	low_guard.button_pressed = true
 	low_guard.tooltip_text = "Compare a lower ready stance. Turn Loop off to stay in guard."
 	low_guard.toggled.connect(restart.emit.unbind(1))
 	grip_button = _button(playback, "G  Swap grip", swap_grip.emit)
@@ -225,6 +235,7 @@ func _ready() -> void:
 	push_off = _check(controls, "K  Push-off")
 	push_off.tooltip_text = "Load the front leg and land rear foot first. Off restores the previous power hop."
 	_label(controls, "RMB orbit   ·   Wheel zoom", 14, MUTED)
+	_refresh_timings()
 
 
 func open_parry() -> void:
@@ -272,6 +283,7 @@ func _toggle_offset() -> void:
 	var show_offset := offset_swing.button_pressed and move == Blade.Move.OVERHEAD
 	_refresh_timings()
 	_styles[0].get_parent().visible = show_offset
+	_styles[Style.GUARD_HEAVY].visible = show_offset
 	_bar.queue_redraw()
 	restart.emit()
 
@@ -280,7 +292,7 @@ func _toggle_offset() -> void:
 func _profile() -> String:
 	if move == Blade.Move.OVERHEAD and offset_swing.button_pressed and style == Style.LIGHT:
 		return "LIGHT"
-	if move == Blade.Move.OVERHEAD and offset_swing.button_pressed and style in [Style.END_GRIP, Style.COMBO, Style.TRIPLE, Style.LEAP, Style.DRIVE]:
+	if move == Blade.Move.OVERHEAD and offset_swing.button_pressed and style in [Style.GUARD_HEAVY, Style.END_GRIP, Style.COMBO, Style.TRIPLE, Style.LEAP, Style.DRIVE]:
 		return "END_GRIP"
 	return Blade.Move.keys()[move]
 
@@ -316,11 +328,11 @@ func _refresh_timings() -> void:
 	_loading = true
 	var key := _profile()
 	light_button.get_parent().visible = key == "LIGHT"
-	low_guard.visible = key == "LIGHT"
-	grip_button.visible = low_guard.visible
-	bash_button.visible = low_guard.visible
-	power.visible = low_guard.visible
-	push_off.visible = low_guard.visible
+	low_guard.visible = key == "LIGHT" or (key == "END_GRIP" and style == Style.GUARD_HEAVY)
+	grip_button.visible = key == "LIGHT"
+	bash_button.visible = key == "LIGHT"
+	power.visible = key == "LIGHT"
+	push_off.visible = key == "LIGHT"
 	_target_panel.visible = key == "LIGHT"
 	rise_chain.visible = key == "LIGHT"
 	deep_draw.visible = rise_chain.visible and rise_chain.button_pressed
