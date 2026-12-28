@@ -82,7 +82,7 @@ func _build(value: int) -> void:
 		spawn.origin = plan.route_point(z)
 		player.orbit.rotation.y = atan2(spawn.origin.x - plan.road_x(z - 3), 3)
 	spawn.origin += Vector3.UP * 0.12
-	current_zone = -1
+	_update_area(spawn.origin, true)
 
 
 func _process(delta: float) -> void:
@@ -97,7 +97,11 @@ func _process(delta: float) -> void:
 		route_map.locate(plan, player.position, player.orbit.rotation.y)
 	else:
 		directions.update_bearings(plan, player.position, player.orbit.rotation.y)
-	var index := Route.area_at(player.position.x, player.position.z)
-	if index != current_zone:
+	_update_area(player.position)
+
+
+func _update_area(point: Vector3, refresh := false) -> void:
+	var index := Route.area_at(point.x, point.z)
+	if refresh or index != current_zone:
 		current_zone = index
 		$HUD/Travel.area(index, Route.AREAS[index], world_seed)

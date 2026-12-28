@@ -23,9 +23,14 @@ func run() -> void:
 	change_scene_to_file("res://menu/main_menu.tscn")
 	await scene_changed
 	current_scene.get_node("Actions/NorthRoad").pressed.emit()
+	check(root.has_node("Departure"), "No loading card on departure")
 	await scene_changed
 	var level := current_scene
 	var original: Route = level.plan
+	check(level.get_node("HUD/Travel")._seed == level.world_seed, "Empty HUD on arrival")
+	for tick in 22:
+		await physics_frame
+	check(not root.has_node("Departure"), "Loading card did not clear")
 	check(not Route.is_safe(-2399) and Route.is_safe(-2400) and Route.is_safe(-3199)
 			and not Route.is_safe(-3200), "Sanctuary boundary moved")
 	for n in 64:

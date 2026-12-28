@@ -1,5 +1,6 @@
 extends Control
 
+const Departure := preload("res://menu/departure.gd")
 const Settings := preload("res://menu/settings/settings.gd")
 const Slots := preload("res://characters/slots.gd")
 const LOBBY := "res://multiplayer/lobby.tscn"
@@ -85,6 +86,9 @@ func _choose(scene: String) -> void:
 func _selected() -> void:
 	if destination.is_empty():
 		_close_picker()
+	elif destination in [NORTH_ROAD, VALLEY]:
+		if not get_tree().root.has_node("Departure"):
+			Departure.new().depart(get_tree(), destination, destination == NORTH_ROAD)
 	else:
 		get_tree().change_scene_to_file(destination)
 
