@@ -170,7 +170,22 @@ func _ground() -> void:
 
 
 func _install_ground(root: Node3D) -> void:
-	var ground := Terrain.surface(_vertices, _indices, _lanes, _cover, Terrain.Ground, _tints)
+	var indices := _indices
+	var opening := Route.zone_at(plan.cave.entrance.z) == zone
+	var left := roundi((plan.cave.entrance.x - 2.0 + Route.WIDTH * 0.5) / STEP)
+	var right := left + 8
+	var north := roundi((plan.cave.entrance.z - 4.0 - _north) / STEP)
+	var south := north + 4
+	if opening:
+		indices = PackedInt32Array()
+		for row in ROWS - 1:
+			for col in COLUMNS - 1:
+				if row >= north and row < south and col >= left and col < right:
+					continue
+				var i := row * COLUMNS + col
+				indices.append_array(PackedInt32Array([i, i + 1, i + COLUMNS,
+						i + COLUMNS, i + 1, i + COLUMNS + 1]))
+	var ground := Terrain.surface(_vertices, indices, _lanes, _cover, Terrain.Ground, _tints)
 	ground.name = "Terrain"
 	ground.material_override.set_shader_parameter("water_level", Layout.WATER_LEVEL)
 	ground.material_override.set_shader_parameter("route_length", float(Route.TOTAL))
@@ -188,7 +203,33 @@ func _install_ground(root: Node3D) -> void:
 	body.position.z = _north + Route.LENGTH / 2
 	body.set_meta(&"footstep_surface", plan.footstep_surface)
 	body.add_child(collision)
+	if opening:
+		collision.disabled = true
+		for region in [Rect2i(0, 0, COLUMNS - 1, north),
+				Rect2i(0, south, COLUMNS - 1, ROWS - 1 - south),
+				Rect2i(0, north, left, south - north),
+				Rect2i(right, north, COLUMNS - 1 - right, south - north)]:
+			_add_collision_region(body, region)
 	ground.add_child(body)
+
+
+func _add_collision_region(body: StaticBody3D, region: Rect2i) -> void:
+	var heights := PackedFloat32Array()
+	var width := region.size.x + 1
+	var depth := region.size.y + 1
+	for row in range(region.position.y, region.end.y + 1):
+		var start := row * COLUMNS + region.position.x
+		heights.append_array(_heights.slice(start, start + width))
+	var map := HeightMapShape3D.new()
+	map.map_width = width
+	map.map_depth = depth
+	map.map_data = heights
+	var collision := CollisionShape3D.new()
+	collision.shape = map
+	collision.scale = Vector3.ONE * STEP
+	collision.position = Vector3((region.position.x + region.size.x * 0.5) * STEP - Route.WIDTH * 0.5,
+			0, _north + (region.position.y + region.size.y * 0.5) * STEP - body.position.z)
+	body.add_child(collision)
 
 
 func _ground_y(x: float, z: float) -> float:
