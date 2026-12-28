@@ -19,6 +19,7 @@ enum State { IDLE, CONNECTING, WAITING, READY, PLAYING }
 
 var state := State.IDLE
 var hosting := false
+var tavern_seed := 0
 # Only the host adds seats. Insertion order determines spawn positions at launch.
 var players: Dictionary[int, Dictionary] = {}
 var network_status := ""
@@ -29,6 +30,8 @@ var port := 0
 var _code := ""
 var _character: Dictionary = {}
 var _pending: Dictionary[int, float] = {}
+var _loading: Dictionary[int, ENetPacketPeer] = {}
+var _first_pose_frame := 0
 var _peer: ENetMultiplayerPeer
 var _mapper: Mapping
 var _deadline := 0.0
@@ -176,21 +179,32 @@ func _sync_roster(roster: Dictionary) -> void:
 	changed.emit()
 
 
-func launch() -> void:
+func launch(visit_tavern := false) -> void:
 	if hosting and state == State.READY:
 		_peer.refuse_new_connections = true
 		for id in _pending.keys():
 			_peer.disconnect_peer(id)
 		_pending.clear()
+		var road_seed := randi_range(1, 999999) if visit_tavern else 0
 		for id in players:
 			if id != 1:
-				_enter_level.rpc_id(id)
-		_enter_level()
+				_enter_level.rpc_id(id, road_seed)
+		_enter_level(road_seed)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _enter_level() -> void:
-	if state == State.READY:
+func _enter_level(road_seed: int) -> void:
+	if state == State.READY and road_seed >= 0 and road_seed <= 999999:
+		tavern_seed = road_seed
+		if tavern_seed:
+			# Terrain generation and the first shader builds can block polling
+			# for several seconds. Allow that pause on direct connections only.
+			for id in players:
+				if (hosting and id != 1) or (not hosting and id == 1):
+					_loading[id] = _peer.get_peer(id)
+					_loading[id].set_timeout(32, 30000, 60000)
+			_peer.host.flush()
+			_first_pose_frame = Engine.get_process_frames() + 2
 		state = State.PLAYING
 		started.emit()
 
@@ -211,7 +225,7 @@ func _receive_attack(weapon_id: int, move: int, origin: Vector3, left: bool) -> 
 
 func send_pose(position: Vector3, heading: float, speed: float,
 		jumping: bool, sneaking: bool, blocking: bool, equipment: int, dodge_move: int, dodge_phase: float, sheathed: bool) -> void:
-	if state == State.PLAYING:
+	if state == State.PLAYING and Engine.get_process_frames() >= _first_pose_frame:
 		# Godot relays guest broadcasts through the host, preserving the sender ID.
 		_receive_pose.rpc(position, heading, speed, jumping, sneaking, blocking, equipment, dodge_move, dodge_phase, sheathed)
 
@@ -228,6 +242,11 @@ func _receive_pose(position: Vector3, heading: float, speed: float,
 	if kind != 0 and kind != Dodge.kind_for(players[sender].base_class, kind == Dodge.Kind.BLINK):
 		return
 	if position.is_finite() and is_finite(heading) and is_finite(speed):
+		# The peer is drawing its level and sending poses again. Restore
+		# ENet's normal disconnect detection for the rest of play.
+		if _loading.has(sender) and Engine.get_process_frames() >= _first_pose_frame:
+			_loading[sender].set_timeout(0, 0, 0)
+			_loading.erase(sender)
 		pose_received.emit(sender, position, heading, clampf(speed, 0.0, 10.0),
 			jumping and players[sender].base_class == "Rogue", sneaking and not jumping, blocking, equipment,
 			dodge_move, dodge_phase, sheathed)
@@ -237,6 +256,7 @@ func _on_disconnected(id: int) -> void:
 	if not hosting:
 		return
 	_pending.erase(id)
+	_loading.erase(id)
 	if not players.erase(id):
 		return
 	if players.size() == 1:
@@ -255,6 +275,9 @@ func close(reason := "") -> void:
 		_mapper.close()
 		_mapper = null
 	state = State.IDLE
+	tavern_seed = 0
+	_loading.clear()
+	_first_pose_frame = 0
 	hosting = false
 	_deadline = 0.0
 	_character = {}

@@ -1,0 +1,274 @@
+extends Node3D
+## The Amber Hart. Local +Z points through the door towards the main road.
+
+const Contact := preload("res://levels/world/tavern/contact.gd")
+const Craft := preload("res://levels/world/architecture.gd")
+const Signs := preload("res://levels/world/north_road/heraldry.gd")
+const Service := preload("res://levels/world/tavern/service.gd")
+const Patron := preload("res://levels/world/tavern/patron.gd")
+const Keeper := preload("res://levels/world/tavern/keeper.gd")
+const Soundscape := preload("res://levels/world/tavern/soundscape.gd")
+const Firelight := preload("res://levels/world/tavern/firelight.gd")
+const FINISH := preload("res://assets/tavern/finish.tres")
+const MUG := preload("res://assets/tavern/stein.res")
+const CHAIR := preload("res://assets/tavern/chair.res")
+const TABLE := preload("res://assets/tavern/table.res")
+const DOOR := preload("res://assets/tavern/door.res")
+const CHANDELIER := preload("res://assets/tavern/chandelier.res")
+const TABLES := [
+	Vector3(-4.01, 0, 2.10), Vector3(4.01, 0, 2.10),
+	Vector3(-5.26, 0, -2.27), Vector3(5.26, 0, -2.27),
+]
+const FIREPLACE := Transform3D(Basis(Vector3(0, 0, -1), Vector3.UP, Vector3.RIGHT), Vector3(-7.53, 0, 0))
+const INSIDE := 1 << 12
+const THRESHOLD := Vector3(0, 0, 4.8)
+const BAR := Vector3(0, 0, -2.04)
+const KEEPER := Vector3(0, 0, -3.08)
+
+var service: Service
+var keeper: Keeper
+var _company: Node3D
+var room := Node3D.new()
+var chairs: Array[Transform3D] = []
+var firelight := Firelight.new()
+var sounds := Soundscape.new()
+var contact := Contact.new()
+var _leaves: Array[MeshInstance3D] = []
+var _opening := 0.0
+var _visitor: Node3D
+
+
+func _ready() -> void:
+	room.name = "Taproom"
+	add_child(room)
+	firelight.name = "Firelight"
+	room.add_child(firelight)
+	sounds.name = "Sounds"
+	add_child(sounds)
+	_front()
+	_furnish()
+	_walls()
+	contact.name = "ContactShadows"
+	contact.bake(self)
+	room.add_child(contact)
+	firelight.kindle(FIREPLACE)
+	for light in firelight.find_children("*", "Light3D", true, false):
+		light.layers = INSIDE
+	_indoors(room)
+	room.hide()
+	_visitor = get_tree().get_first_node_in_group("local_player")
+
+
+func _indoors(parent: Node3D) -> void:
+	for part in parent.find_children("*", "GeometryInstance3D", true, false):
+		part.layers = INSIDE
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+# The room is sealed when the doors close. Load the five human rigs only on
+# approach, well before they are visible. A second radius avoids churn while
+# exploring the streets. Network reservations outlive the local visuals.
+func _populate(immediate := true) -> void:
+	if not _company:
+		_company = Node3D.new()
+		_company.name = "Residents"
+		room.add_child(_company)
+		keeper = Keeper.new()
+		keeper.position = KEEPER
+		_company.add_child(keeper)
+		_fit_resident(keeper)
+		_indoors(keeper)
+		if not immediate:
+			return
+	# Spread skinning allocations over the approach, except on a direct visit.
+	while _company.get_child_count() <= Patron.REGULARS.size():
+		var index: int = Patron.REGULARS.keys()[_company.get_child_count() - 1]
+		var frame := Node3D.new()
+		frame.name = "Regular%d" % index
+		frame.transform = chairs[index]
+		_company.add_child(frame)
+		var guest := Patron.new(index, piece(frame, "Ale", MUG, Vector3.ZERO, 0.2))
+		frame.add_child(guest)
+		_fit_resident(guest)
+		_indoors(frame)
+		if not immediate:
+			return
+
+
+# These five residents never change outfits. Avoid allocating skinned vertex
+# buffers for every unused hairstyle and suit of armour. Keep the two base
+# garments that drive the shared rig's elbow and knee shape corrections.
+static func _fit_resident(actor: Node3D) -> void:
+	for part in actor.human.skeleton.get_children():
+		if part is MeshInstance3D and not part.visible and part.name not in [&"Shirt", &"Pants"]:
+			part.mesh = null
+
+
+func open_for_business(level: Node3D) -> void:
+	if to_local(level.spawn.origin).length_squared() < 47.0 * 47.0:
+		_populate()
+	service = Service.new(level)
+	add_child(service)
+
+
+func arrival(index: int) -> Vector3:
+	var x := 0.0 if index < 0 else (index - 1.5) * 1.14
+	return to_global(Vector3(x, 0.0, 10.35 + absf(x) * 0.32))
+
+
+func at_bar(p: Vector3) -> bool:
+	return absf(p.y) < 0.3 and absf(p.x) < 2.43 and p.z > -1.49 and p.z < 0.04
+
+
+func can_take(p: Vector3, index: int) -> bool:
+	return at_bar(p) and absf(p.x - serving_place(index).x) < 1.96
+
+
+func can_sit(p: Vector3, index: int) -> bool:
+	if index < 0 or index >= chairs.size() or Patron.REGULARS.has(index):
+		return false
+	var offset := chairs[index].inverse() * p
+	return absf(offset.y) < 0.3 and offset.z > -0.38 and offset.length_squared() < 1.44 * 1.44
+
+
+func _front() -> void:
+	var facade := piece(self, "Facade", preload("res://assets/tavern/facade.res"), Vector3.ZERO, 0.18)
+	facade.layers = 1
+	facade.visibility_range_end = 395
+	Signs.inscription(self, "The Amber Hart", Vector3(0, 3.42, 5.25), 2.76, 0.54, 0)
+	for s in [-1, 1]:
+		var leaf := piece(self, "Door", DOOR, Vector3(1.384 * s, 0, THRESHOLD.z), 0.3)
+		leaf.layers = 1
+		leaf.rotation.y = 0.0 if s < 0 else PI
+		_leaves.append(leaf)
+		for edge in [-1, 1]:
+			var p := Vector3(4.545 * s + 0.075 * edge, 2.351, 6.149)
+			Signs.inscription(self, "Tavern", p, 0.965, 0.272, PI * edge / 2)
+		var lantern := OmniLight3D.new()
+		lantern.name = "Porch"
+		lantern.position = Vector3(s * 1.54, 2.43, 5.81)
+		lantern.light_color = Color("ffa44d")
+		lantern.light_energy = 1.33
+		lantern.omni_range = 2.78
+		lantern.distance_fade_enabled = true
+		lantern.distance_fade_begin = 20
+		add_child(lantern, true)
+
+
+func _furnish() -> void:
+	piece(room, "Floor", preload("res://assets/tavern/hall.res"), Vector3.ZERO)
+	piece(room, "Beams", preload("res://assets/tavern/rafters.res"), Vector3.ZERO)
+	piece(room, "Bar", preload("res://assets/tavern/bar.res"), BAR)
+	piece(room, "Taps", preload("res://assets/tavern/shelves.res"), Vector3(0, 0, -4.65))
+	piece(room, "Mantel", preload("res://assets/tavern/mantel.res"), Vector3.ZERO).transform = FIREPLACE
+	piece(room, "Logs", preload("res://assets/tavern/hearth.res"), Vector3.ZERO).transform = FIREPLACE
+	var wheel := Vector3(0, 2.93, 1.03)
+	piece(room, "Chandelier", CHANDELIER, wheel)
+	firelight.chandelier(wheel)
+	for i in TABLES.size():
+		var p: Vector3 = TABLES[i]
+		var table := piece(room, "Table", TABLE, p, 0.27)
+		var food := preload("res://assets/tavern/supper.res")
+		var board := preload("res://assets/tavern/game.res")
+		var detail := piece(table, "PlaceSetting", food if i % 2 == 0 else board, Vector3.ZERO)
+		detail.rotation.y = PI if i > 1 else 0.0
+		firelight.table(p)
+		Craft.column(self, p, 0.822, 0.805, "Table")
+		# Turn the back chairs diagonally to leave a walkable aisle along
+		# the bar, even with a full-width character collision capsule.
+		var angle := signf(-p.x) * PI / 4.0 if i >= 2 else 0.0
+		for j in 4:
+			# Give the fireplace and wall barrels another handspan of clearance.
+			var corner := (i == 2 and j == 3) or (i == 3 and j == 1)
+			var turn := Basis(Vector3.UP, (angle * 1.42 if corner else angle) + j * PI * 0.5)
+			var base := p + turn.z * 1.183
+			var chair := Transform3D(turn, base)
+			chairs.append(chair)
+			piece(room, "Chair%d" % (chairs.size() - 1), CHAIR, base, 0.26).basis = turn
+			var seat := Craft.solid(self, base + Vector3.UP * 0.241, Vector3(0.552, 0.49, 0.544), "Seat")
+			seat.basis = turn
+			var back := Craft.solid(self, chair * Vector3(0, 0.747, 0.277), Vector3(0.536, 0.56, 0.133), "Back")
+			back.basis = turn
+
+
+func _walls() -> void:
+	# Player, camera and item rays use the same surfaces. The sloped oak
+	# sill bridges the small gap between the paving and the floor.
+	var floorboards := Craft.solid(self, Vector3(0, -0.084, 0), Vector3(15.36, 0.168, 9.56), "Floorboards")
+	floorboards.set_meta(&"footstep_surface", &"wood")
+	var sill := Craft.solid(self, Vector3(0, -0.066, 5.11), Vector3(2.84, 0.082, 0.83), "Sill")
+	sill.rotation.x = deg_to_rad(4.0)
+	sill.set_meta(&"footstep_surface", &"wood")
+	Craft.solid(self, Vector3(0, 3.85, 0), Vector3(15.59, 0.49, 9.78), "Ceiling")
+	Craft.solid(self, Vector3(0, 2.0, -4.75), Vector3(15.58, 4.0, 0.42), "Rear")
+	Craft.solid(self, Vector3(0, 3.49, 4.78), Vector3(2.84, 1.37, 0.52), "Lintel")
+	for s in [-1, 1]:
+		Craft.solid(self, Vector3(7.573 * s, 2.0, 0), Vector3(0.58, 4.0, 9.65), "Gable")
+		Craft.solid(self, Vector3(s * 4.562, 2.0, 4.775), Vector3(6.415, 4.0, 0.54), "Front")
+		Craft.solid(self, Vector3(s * 3.03, 0.51, -3.37), Vector3(0.36, 1.03, 2.57), "Return")
+		Craft.column(self, Vector3(6.94, 0, 1.12 * s), 0.36, 0.82, "Barrel")
+	# Low rails hold the camera above the work surface. A separate tall
+	# volume protects the staff side from jumps and teleport targets.
+	Craft.solid(self, BAR + Vector3.UP * 0.531, Vector3(6.39, 1.062, 1.114), "Counter")
+	Craft.solid(self, Vector3(0, 1.82, -3.583), Vector3(6.18, 3.66, 2.14), "Staff")
+	Craft.solid(self, Vector3(-6.984, 1.83, 0), Vector3(1.262, 3.69, 3.325), "Fireplace")
+
+
+static func piece(parent: Node3D, label: String, mesh: ArrayMesh, p: Vector3, bias := 0.32) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = label
+	part.mesh = mesh
+	part.material_override = FINISH
+	part.lod_bias = bias
+	part.position = p
+	parent.add_child(part, true)
+	part.layers = INSIDE
+	return part
+
+
+static func serving_place(index: int) -> Vector3:
+	return BAR + Vector3((index - 1.5) * 0.72, 1.049, 0.334)
+
+
+func shelter(point: Vector3) -> float:
+	var p := to_local(point)
+	if absf(p.x) > 7.59 or p.z < -4.68 or p.y > 4.05 or p.y < -0.25:
+		return 0.0
+	return 1.0 - smoothstep(3.95, 5.06, p.z)
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(_visitor):
+		_visitor = get_tree().get_first_node_in_group("local_player")
+		if not _visitor:
+			return
+	var p := to_local(_visitor.global_position)
+	var distance := p.length_squared()
+	if distance < 47.0 * 47.0 and (not _company or _company.get_child_count() <= Patron.REGULARS.size()):
+		_populate(distance < 15.0 * 15.0)
+	elif _company and distance > 74.0 * 74.0:
+		keeper = null
+		_company.queue_free()
+		_company = null
+	var indoors := shelter(_visitor.global_position)
+	sounds.ambience(delta, p, _opening, indoors)
+	if distance > 33.0 * 33.0 and _opening == 0.0:
+		room.hide()
+		return
+	var opening := _near_door(p)
+	if not opening and distance < 33.0 * 33.0:
+		for guest in get_tree().get_nodes_in_group("tavern_guests"):
+			if _near_door(to_local(guest.global_position)):
+				opening = true
+				break
+	if opening and _opening == 0.0:
+		sounds.opening()
+	_opening = move_toward(_opening, 1.0 if opening else 0.0, 2.74 * delta)
+	room.visible = indoors > 0.0 or _opening > 0.0
+	var angle := smoothstep(0.0, 1.0, _opening) * 2.12
+	_leaves[0].rotation.y = -angle
+	_leaves[1].rotation.y = PI + angle
+
+
+func _near_door(p: Vector3) -> bool:
+	return absf(p.x) < 3.55 and absf(p.z - THRESHOLD.z) < 4.23

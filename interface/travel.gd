@@ -4,6 +4,7 @@ extends Control
 const Style := preload("res://interface/style.gd")
 const DIRECTIONS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 const RISK := {"Safe": Style.AQUA, "Low": Color("a6dbb9"), "Medium": Style.GOLD, "High": Style.RED}
+var shared := false
 var bearing := 0.0
 var _title := ""
 var _subtitle := ""
@@ -36,6 +37,9 @@ func face(yaw: float) -> void:
 
 
 func _draw() -> void:
+	# Keep the party list clear and never advertise a solo-only reroll.
+	if shared:
+		draw_set_transform(Vector2(906, 57))
 	Style.panel(self, Rect2(20, 20, 334, 73))
 	Style.mark(self, Style.Mark.CROWN if _danger == "Safe" else Style.Mark.STAR,
 			Vector2(58, 56), 42, RISK.get(_danger, Style.GOLD))
@@ -45,14 +49,19 @@ func _draw() -> void:
 	if _danger:
 		var warning := "Safe" if _danger == "Safe" else _danger + " danger"
 		Style.text(self, warning, 221, 70, 115, 15, RISK[_danger], HORIZONTAL_ALIGNMENT_RIGHT)
-	var left := 909 if _map else 1030
-	Style.panel(self, Rect2(left, 20, 1260 - left, 46))
+	if shared:
+		draw_set_transform(Vector2(84, 0))
+	var left := 906 if shared else (909 if _map else 1030)
+	Style.panel(self, Rect2(left, 20, (1176 if shared else 1260) - left, 46))
 	Style.text(self, "Seed %d" % _seed, left + 18, 43, 122, 15, Style.DIM)
 	if _map:
 		Style.key(self, "M", 1051, 43, 23)
 		Style.text(self, "Map (hold)", 1080, 43, 81, 14)
-	Style.key(self, "R", 1164, 43, 23)
-	Style.text(self, "Reroll", 1195, 43, 56, 15)
+	if shared:
+		draw_set_transform(Vector2.ZERO)
+	else:
+		Style.key(self, "R", 1164, 43, 23)
+		Style.text(self, "Reroll", 1195, 43, 56, 15)
 	_compass()
 
 

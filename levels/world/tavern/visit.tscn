@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://levels/world/north_road/north_road.tscn" id="1"]
+
+[node name="NorthRoad" instance=ExtResource("1")]
+visit_tavern = true

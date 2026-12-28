@@ -4,6 +4,7 @@ const Settings := preload("res://menu/settings/settings.gd")
 const Slots := preload("res://characters/slots.gd")
 const LOBBY := "res://multiplayer/lobby.tscn"
 const PRACTICE := "res://levels/block_practice.tscn"
+const TAVERN := "res://levels/world/tavern/visit.tscn"
 const NORTH_ROAD := "res://levels/world/north_road/north_road.tscn"
 const VALLEY := "res://levels/world/valley.tscn"
 const LEVEL := "res://levels/test_level.tscn"
@@ -24,14 +25,22 @@ func _ready() -> void:
 	$Actions.add_child(road)
 	$Actions.move_child(road, 1)
 	road.pressed.connect(_choose.bind(NORTH_ROAD))
+	var tavern: Button = $Actions/Play.duplicate()
+	tavern.name = "Tavern"
+	tavern.text = "Visit Tavern"
+	$Actions.add_child(tavern)
+	$Actions.move_child(tavern, 2)
+	tavern.pressed.connect(_choose.bind(TAVERN))
 	var settings: Button = $Actions/Play.duplicate()
 	settings.name = "Settings"
 	settings.text = "Settings"
 	$Actions.add_child(settings)
 	$Actions.move_child(settings, $Actions/Quit.get_index())
 	settings.pressed.connect(_open_settings)
+	$Actions.add_theme_constant_override("separation", 2)
 	for button in $Actions.get_children():
-		button.custom_minimum_size.y = 39
+		button.add_theme_font_size_override("font_size", 22)
+		button.custom_minimum_size.y = 37
 	explore.pressed.connect(_choose.bind(VALLEY))
 	$Actions/Play.pressed.connect(_choose.bind(LEVEL))
 	$Actions/Lobby.pressed.connect(_choose.bind(LOBBY))

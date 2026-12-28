@@ -321,9 +321,7 @@ func pose_details(progress: float, guard: float, curl := 0.0) -> void:
 	var focus := maxf(fist, 0.72 * guard)
 	if weapon_id:
 		focus = maxf(focus, 0.28 * (1.0 - stow))
-	for part in _expressions:
-		if part.visible:
-			part.set_blend_shape_value(_expressions[part], focus)
+	set_focus(focus)
 	var free := (1.0 - guard) * (1.0 - fist) * (1.0 - curl)
 	var release := smoothstep(0.60, 0.94, stow) if weapon_id else 1.0
 	var support := 0.0 if off_weapon or spacing > 0.0 else 0.56
@@ -342,6 +340,15 @@ func pose_details(progress: float, guard: float, curl := 0.0) -> void:
 	_wardrobe.pose(hand, &"Clench_Left", 0.65 if off_id == Gear.ITEMS.Torch else empty_left * (1.0 - free))
 
 
+# Keep brows, lashes and facial hair attached as the mouth and eyelids move.
+# Positive weights tense the face. The opposite direction softens the brow
+# and raises the corners of the mouth for a greeting.
+func set_focus(amount: float) -> void:
+	for part in _expressions:
+		if part.visible:
+			part.set_blend_shape_value(_expressions[part], amount)
+
+
 func blink(delta: float) -> void:
 	# Character-local timing keeps this cosmetic motion out of gameplay RNG.
 	_blink_in -= delta
@@ -354,6 +361,9 @@ func blink(delta: float) -> void:
 		_eyes.set_shader_parameter("closed", closed)
 		_face.set_blend_shape_value(_seal, closed)
 		_lids.set_blend_shape_value(_lash_seal, closed)
+	else:
+		# A smile slightly widens this lid shape. Close the gap at the inner corner.
+		closed *= 1.0 + 0.16 * maxf(0.0, -_face.get_blend_shape_value(_focus))
 	_face.set_blend_shape_value(_blink, closed)
 	_face.set_blend_shape_value(_eye_size, aperture)
 	_lids.set_blend_shape_value(_lids.find_blend_shape_by_name("Blink"), closed)

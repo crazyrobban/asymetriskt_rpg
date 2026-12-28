@@ -6,6 +6,7 @@ const Village := preload("res://levels/world/settlement.gd")
 const Wayside := preload("res://levels/world/north_road/wayside.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Craft := preload("res://levels/world/architecture.gd")
+const Inn := preload("res://levels/world/tavern/inn.gd")
 const Market := preload("res://levels/world/north_road/market.gd")
 const Heraldry := preload("res://levels/world/north_road/heraldry.gd")
 const Flow := preload("res://levels/world/north_road/fountain.gdshader")
@@ -55,7 +56,12 @@ static func lamps(root: Node3D, plan: Route, zone: int) -> void:
 func build(root: Node3D, village: Village, p: Vector3, side: int, rng: RandomNumberGenerator) -> Node3D:
 	_root = root
 	_rng = rng
-	village.cottages(p)
+	village.cottages(p, side)
+	var tavern := Inn.new()
+	tavern.name = "AmberHart"
+	tavern.position = p + Vector3(side * 10.36, 0.044, 5)
+	tavern.rotation.y = -side * PI / 2.0
+	root.add_child(tavern)
 	var mill := p + Vector3(side * 21, 0, 5)
 	var sails := village.mill_at(mill)
 	_chapel(p + Vector3(-side * 20.25, 0, 0))

@@ -39,6 +39,7 @@ func _ready() -> void:
 	%Join.toggled.connect(_set_mode)
 	%Automatic.toggled.connect(func(_value): _set_mode(false))
 	%Action.pressed.connect(_submit)
+	%Tavern.pressed.connect(session.launch.bind(true))
 	%Back.pressed.connect(_back)
 	%Copy.pressed.connect(_copy)
 	%Paste.pressed.connect(_paste)
@@ -153,6 +154,7 @@ func _refresh() -> void:
 	%Party.show()
 	%Back.text = "Leave lobby"
 	%Action.visible = session.hosting
+	_destinations(session.hosting and session.state == Session.State.READY)
 	_show_roster()
 	var full := session.players.size() == Session.MAX_PLAYERS
 	%Sharing.visible = session.hosting and not session.discovering and not full
@@ -161,8 +163,13 @@ func _refresh() -> void:
 	if session.hosting:
 		_host_controls(full)
 	else:
-		%Status.text = "Connected. The host can start the test level when the party is ready."
+		%Status.text = "Connected. The host can start practice or take the party to Highhaven."
 		%Back.grab_focus()
+
+
+func _destinations(ready: bool) -> void:
+	%Tavern.visible = ready
+	%Action.offset_right = 315.0 if ready else 570.0
 
 
 func _connecting(active: bool) -> void:
@@ -192,7 +199,7 @@ func _host_controls(full: bool) -> void:
 				kind = "Internet"
 			%Address.add_item("%s   ·   %s" % [kind, ip])
 		_reset_copy()
-	%Status.text = "Party full. Everyone is ready to enter the test level." if full else session.network_status
+	%Status.text = "Party full. Choose a destination when everyone is ready." if full else session.network_status
 	var waiting := session.state == Session.State.WAITING
 	%Action.disabled = waiting
 	%Action.text = "Waiting for a guest" if waiting else "Start test level"
@@ -258,6 +265,7 @@ func _reset(reason: String) -> void:
 	%Party.hide()
 	%Back.text = "Back to menu"
 	%Action.show()
+	_destinations(false)
 	_set_mode(%Join.button_pressed)
 	if not reason.is_empty():
 		%Status.text = reason
@@ -280,17 +288,25 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _start() -> void:
 	$Screen.hide()
-	level = LEVEL.instantiate()
 	var ids := session.players.keys()
 	var local_id := multiplayer.get_unique_id()
-	level.get_node("Player").position = SPAWNS[ids.find(local_id)]
+	var visiting := session.tavern_seed > 0
+	if visiting:
+		var road := load("res://levels/world/north_road/north_road.tscn") as PackedScene
+		level = road.instantiate()
+		level.party_seed = session.tavern_seed
+		level.party_index = ids.find(local_id)
+	else:
+		level = LEVEL.instantiate()
+		level.get_node("Player").position = SPAWNS[ids.find(local_id)]
 	add_child(level)
-	var practice := Practice.new()
-	practice.name = "Practice"
-	level.add_child(practice)
-	if session.hosting:
-		level.player.attack_started.connect(practice.record.bind(local_id))
-		session.attack_received.connect(practice.record_remote)
+	if not visiting:
+		var practice := Practice.new()
+		practice.name = "Practice"
+		level.add_child(practice)
+		if session.hosting:
+			level.player.attack_started.connect(practice.record.bind(local_id))
+			session.attack_received.connect(practice.record_remote)
 	level.inventory.online = true
 	level.escape_menu.configure_for_party(session.hosting)
 	level.escape_menu.quit_requested.connect(_quit_to_menu)
@@ -299,10 +315,15 @@ func _start() -> void:
 		var id: int = ids[index]
 		if id == local_id:
 			continue
-		var companion := Companion.new(session.players[id], SPAWNS[index])
+		var entry: Vector3 = level.tavern.arrival(index) if visiting else SPAWNS[index]
+		var companion := Companion.new(session.players[id], entry)
 		companion.name = "Companion_%d" % id
 		companions[id] = companion
 		level.add_child(companion)
+		if visiting:
+			companion.add_to_group("tavern_guests")
+	if visiting:
+		level.tavern.service.party(self)
 	var party := PartyHUD.new()
 	level.player.hud.add_child(party)
 	party.follow(self)
@@ -378,7 +399,7 @@ func _physics_process(delta: float) -> void:
 		_send_interval = 0.05
 		var player: CharacterBody3D = level.player
 		_send_door(player.door)
-		var v := Vector3.ZERO if player.focusing else player.get_real_velocity()
+		var v := Vector3.ZERO if player.focusing or player.seated else player.get_real_velocity()
 		session.send_pose(player.position, player.model.rotation.y, Vector2(v.x, v.z).length(),
-			player.jumping, player.sneaking, player.is_blocking, level.inventory.gear.worn,
+			player.jumping, player.sneaking, player.is_blocking, player.model.human.equipment,
 			player.dodge.move, player.dodge.phase, player.model.human.sheathed)

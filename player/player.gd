@@ -28,6 +28,9 @@ var brandish := Brandish.new()
 var stamina := Stamina.new()
 var dodge := Dodge.new()
 var _dodge_kind: Dodge.Kind
+var seated := false
+var hands_busy := false
+var _return_sheathed := false
 var jumping := false
 var sneaking := false
 var slow_walk_enabled := false
@@ -53,7 +56,7 @@ var drawn_shield: String:
 		return ""
 var is_blocking: bool:
 	get:
-		if spell_ready or not _controls_enabled or dodge.active or health <= 0 or attack.phase_progress() < Melee.RECOVERED:
+		if hands_busy or spell_ready or not _controls_enabled or dodge.active or health <= 0 or attack.phase_progress() < Melee.RECOVERED:
 			return false
 		if not Input.is_action_pressed("block"):
 			return false
@@ -94,8 +97,46 @@ func set_controls_enabled(enabled: bool) -> void:
 		dodge.clear_taps()
 
 
+func set_resting(sit: bool, carry: bool) -> void:
+	# Presentation only. Inventory and the saved loadout stay intact. Leave
+	# long weapons and cloaks off the seat, and keep both hands free of gear.
+	var busy := sit or carry
+	if seated == sit and hands_busy == busy:
+		return
+	if busy and not hands_busy:
+		_return_sheathed = model.human.sheathed
+	if sit or seated:
+		velocity = Vector3.ZERO
+		orbit.position.y = _orbit_height
+	seated = sit
+	hands_busy = busy
+	target_lock.clear()
+	dodge.clear_taps()
+	attack.cancel()
+	if door:
+		door.cancel()
+	if busy:
+		_sneak_enabled = false
+		sneaking = false
+		$PaceIndicator.hide()
+	refresh_gear()
+	if not busy:
+		model.human.sheathed = _return_sheathed and model.human.weapon_id != 0
+		model.human.stow = 1.0 if model.human.sheathed else 0.0
+	hud.queue_redraw()
+
+
+func refresh_gear() -> void:
+	var worn := gear.worn
+	if hands_busy:
+		worn &= ~Gear.WEAPONS
+	if seated:
+		worn &= ~Gear.ITEMS.Cape
+	model.human.wear(worn)
+
+
 func ready_spell_from_book() -> void:
-	if door and _controls_enabled and _window_focused:
+	if not hands_busy and door and _controls_enabled and _window_focused:
 		door.prepare(self)
 
 
@@ -173,7 +214,7 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	# Handle Tab before keyboard focus navigation, but leave menus in control.
-	if not _controls_enabled or health <= 0:
+	if hands_busy or not _controls_enabled or health <= 0:
 		return
 	if door and door.handle(event, self):
 		get_viewport().set_input_as_handled()
@@ -192,7 +233,7 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _controls_enabled:
 		return
-	if spell_ready and not event is InputEventMouseMotion:
+	if (hands_busy or spell_ready) and not event is InputEventMouseMotion:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
@@ -266,11 +307,14 @@ func _physics_process(delta: float) -> void:
 		door.advance(self, delta)
 	target_lock.validate()
 	stamina.advance(delta)
-	var ready := not spell_ready and _controls_enabled and is_on_floor() and health > 0 and not is_blocking and attack.progress >= 1.0
+	if seated:
+		attack.advance(delta)
+		return
+	var ready := not hands_busy and not spell_ready and _controls_enabled and is_on_floor() and health > 0 and not is_blocking and attack.progress >= 1.0
 	var slide := dodge.advance(delta, ready, _dodge_kind, _aim_heading(), stamina)
 	if focusing:
 		_sneak_enabled = false
-	elif not dodge.active and _controls_enabled:
+	elif not hands_busy and not dodge.active and _controls_enabled:
 		if Input.is_action_just_pressed("toggle_walk"):
 			slow_walk_enabled = not slow_walk_enabled
 		if Input.is_action_just_pressed("sneak"):
@@ -281,10 +325,10 @@ func _physics_process(delta: float) -> void:
 	if _controls_enabled and not focusing:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var punch_contact := attack.advance(delta)
-	var skill := skill_slots.pressed() if _controls_enabled and not spell_ready else ""
+	var skill := skill_slots.pressed() if _controls_enabled and not hands_busy and not spell_ready else ""
 	var sweep := drawn and skill == SkillSlots.SWEEP
 	var trauma := trauma_move() if skill == SkillSlots.TRAUMA else -1
-	if not spell_ready and not dodge.active and _controls_enabled and (trauma >= 0 or sweep or Input.is_action_just_pressed("attack")) \
+	if not hands_busy and not spell_ready and not dodge.active and _controls_enabled and (trauma >= 0 or sweep or Input.is_action_just_pressed("attack")) \
 			and attack.progress >= 1.0 and not is_blocking and health > 0:
 		_strike_heading = _aim_heading()
 		var move := Blade.Move.SWEEP if sweep else Blade.select_move(axis)
@@ -306,7 +350,7 @@ func _physics_process(delta: float) -> void:
 
 	var striking := attack.locks_movement()
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)
-	var sprinting := Input.is_action_pressed("sprint")
+	var sprinting := not hands_busy and Input.is_action_pressed("sprint")
 	var speed := slow_walk_speed if slow_walk_enabled else walk_speed
 	if _sneak_enabled:
 		speed = sneak_speed
@@ -330,7 +374,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = horizontal.z
 	if not is_on_floor():
 		velocity += get_gravity() * delta
-	elif not focusing and not dodge.active and not striking and _controls_enabled and character.get("base_class") == "Rogue" \
+	elif not hands_busy and not focusing and not dodge.active and not striking and _controls_enabled and character.get("base_class") == "Rogue" \
 			and Input.is_action_just_pressed("jump"):
 		_takeoff_y = position.y
 		jumping = true
