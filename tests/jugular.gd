@@ -50,7 +50,7 @@ func run() -> void:
 	check(not human.find_child("Wounds", true, false), "Decals appeared before blood arrived")
 	for i in 60:
 		await physics_frame
-	var plate: MeshInstance3D = human.armor
+	var plate: MeshInstance3D = human.outer_mesh("Shirt")
 	var marks := plate.get_node("Wounds")
 	check(marks._marks.size() > 0 and marks._marks.size() <= 6 and plate.material_overlay != null,
 			"Spray left no marks on the equipped armor")
@@ -61,7 +61,7 @@ func run() -> void:
 	var moved: Vector3 = plate.material_overlay.get_shader_parameter("centers")[0]
 	check(absf(moved.x - center.x - 2.0) < 0.05, "Decals failed to follow the player")
 	inventory.open()
-	var portrait: MeshInstance3D = inventory.preview.model.human.armor
+	var portrait: MeshInstance3D = inventory.preview.model.human.outer_mesh("Shirt")
 	check(portrait.material_overlay != null and portrait.material_overlay != plate.material_overlay,
 			"Stains were not projected into the inventory portrait")
 	inventory.close()

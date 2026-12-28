@@ -19,6 +19,7 @@ uniform bool has_hair;
 uniform int beard;
 varying float skin_area;
 varying float sheen;
+varying float soft_skin;
 uniform float flush : hint_range(0.0, 1.0);
 uniform float freckles : hint_range(0.0, 1.0);
 uniform float lip_tint : hint_range(0.0, 1.0);
@@ -89,8 +90,15 @@ void fragment() {
 	vec3 mottling = texture(micro,UV*5.52).rgb-.5;
 	float relief = grain.r*.277 + .179*mottling.r;
 	float face = smoothstep(1.55,1.63,h);
+	soft_skin = female ? smoothstep(1.515,1.599,h) : 0.;
+	// Ease fine grain into the smoother planes of the face.
+	float variation = (.065*grain.g+.124*grain.r+.06*mottling.g)*(1.0+.36*face);
+	if (female) {
+		relief *= 1.0-.49*soft_skin;
+		variation *= .71-.257*soft_skin;
+	}
 	pigment *= vec3(.965,.99,1.055);
-	pigment *= 1.0+(.065*grain.g+.124*grain.r+.06*mottling.g)*(1.0+.36*face);
+	pigment *= 1.0+variation;
 	pigment *= vec3(1.0,1.0+.033*mottling.g,1.0+.051*mottling.g);
 	float pale = smoothstep(.63,.84,base_skin.g);
 	pigment *= mix(vec3(1.),vec3(1.034,.962,.929),pale);
@@ -111,8 +119,17 @@ void fragment() {
 		float socket = patch(side, vec2(31.0,0.0),vec2(25.0,15.0));
 		float lip = patch(side, vec2(0,-81),vec2(23.0,8.0));
 		float warm = flush*(cheek+.53*bridge);
+		if (female) {
+			float pad = patch(side,vec2(48.,-32.),vec2(22.,16.));
+			warm = flush*(.78*cheek+.58*pad+.41*bridge);
+			float planes = patch(side,vec2(52.,-16.),vec2(18.,11.));
+			pigment *= 1.+front*planes*vec3(.044,.045,.045);
+			// Give the lower lid a gradual transition into the cheek.
+			float eye_bag = patch(side,vec2(31.,-13.),vec2(23.,10.));
+			pigment *= 1.+front*eye_bag*vec3(.07,.111,.109);
+		}
 		float brow = patch(side,vec2(31.,4.),vec2(27.,7.));
-		pigment *= 1.0 - front*(.088*socket+.138*brow);
+		pigment *= 1.0 - front*(.088*socket+.138*brow)*(female ? .58 : 1.);
 		pigment *= mix(vec3(1.0),vec3(1.04, .82, .741),warm*front);
 		pigment *= mix(vec3(1.0),vec3(.89,.46,.54),lip*lip_tint*front);
 		// Use surface UVs so the size of each freckle follows the bridge of the nose.
@@ -120,7 +137,7 @@ void fragment() {
 		float specks = spots(local/8.87)+.68*spots(local/5.99)+.64*spots(local/3.8);
 		vec2 local_uv = vec2(p.x/180.0,-p.y/256.0)+.5;
 		vec3 folds = texture(lines,local_uv).rgb;
-		float character = front*(female ? .37 : .86);
+		float character = front*(female ? .31 : .86);
 		pigment *= 1.0+(folds.g-.5)*character*.74;
 		pigment *= mix(vec3(1.),vec3(1.05,.93,.90),folds.b*front);
 		relief += (folds.r-.5)*.563*character*mask;
@@ -150,14 +167,37 @@ void fragment() {
 		float nostril = patch(side,vec2(8.75,-47.9),vec2(5.15,3.57));
 		nostril *= smoothstep(111.,118.,depth)*(1.-smoothstep(126.,134.,depth));
 		nostril = smoothstep(.052,.51,nostril);
-		pigment *= 1.-(female ? .55 : .792)*nostril;
-		cavity += 1.38*nostril+.61*patch(side,vec2(7.9,-50.),vec2(7.,4.3))*front;
+		if (female) {
+			nostril *= 1.0-smoothstep(10.,15.4,side.x);
+			// A soft transition across the sides of the nose.
+			float wing = patch(side,vec2(14.,-42.),vec2(6.4,8.2))*front;
+			float arch = side.x+.052*(side.y+42.)*(side.y+42.);
+			float rim = patch(vec2(arch,side.y),vec2(17.,-43.),vec2(1.94,8.5))*front;
+			float base = patch(side,vec2(14.1,-48.),vec2(6.4,3.8))*front;
+			float tip = patch(side,vec2(2.,-42.),vec2(9.,9.1))*front;
+			gloss += .69*tip*sqrt(tip)-.49*bridge;
+			cavity += .72*wing+.61*rim+.53*base+.31*bridge;
+			pigment *= 1.-base*vec3(.052,.109,.149)-rim*vec3(.102,.159,.186);
+			pigment *= 1.+tip*vec3(.054,-.02,-.018)+wing*vec3(.06,-.015,-.038);
+		}
+		pigment *= 1.-(female ? .34 : .792)*nostril;
+		cavity += (female ? 1.01 : 1.38)*nostril+.61*patch(side,vec2(7.9,-50.),vec2(7.,4.3))*front;
 		// Blend the roots into the skin using the same projected hairline
 		// as the strips. Uncovered temples keep a few dark follicles.
 		if (has_hair) {
-			float scalp = smoothstep(.255,.66,COLOR.b+.18*grain.b+.122*mottling.g);
-			float border = smoothstep(.23,.52,COLOR.b+.19*grain.g);
-			scalp = max(scalp,border*smoothstep(-.03,.22,grain.b)*.61);
+			float scalp;
+			if (female) {
+				// Follow the rounded temple roots. Leave a few fine baby hairs along the edge.
+				float temple = patch(side,vec2(54.,48.),vec2(16.,32.));
+				float hairline = COLOR.b+.284*temple*front;
+				scalp = smoothstep(.34,.645,hairline+.078*grain.b+.044*mottling.g);
+				float strand = stubble_fibers(vec2(p.x-.33*p.y*sign(p.x),p.y)*vec2(.82,.32));
+				scalp = max(scalp,.6*strand*smoothstep(.23,.51,hairline));
+			} else {
+				scalp = smoothstep(.255,.66,COLOR.b+.18*grain.b+.122*mottling.g);
+				float border = smoothstep(.23,.52,COLOR.b+.19*grain.g);
+				scalp = max(scalp,border*smoothstep(-.03,.22,grain.b)*.61);
+			}
 			pigment = mix(pigment,swatch(hair.rgb)*(.49+.58*grain.g),scalp*.88);
 			cavity += scalp*.91;
 		}
@@ -207,10 +247,28 @@ void fragment() {
 		smooth_lip = lip*front;
 		pigment *= 1.+front*patch(side,vec2(0.,-81.7),vec2(14.,4.8))*vec3(.079,.026,.067);
 		float wet_line = patch(side,vec2(0.,-74.),vec2(23.,2.9));
-		pigment *= 1.0-.39*wet_line*front;
+		pigment *= 1.0-(female ? .27 : .39)*wet_line*front;
+		if (female) {
+			// Occlude the folded edge of the lower lip at the corners.
+			float seal = front * patch(side,vec2(16.,-76.5),vec2(9.,2.5));
+			cavity += 1.65*seal;
+			// Follow the Cupid's bow with a narrow, warm vermilion border.
+			float bow = 67.2+.013*side.x*side.x-.98*exp(-.108*(side.x-5.7)*(side.x-5.7));
+			float rim = side.y + bow;
+			float center = front*(1.-smoothstep(15.,25.,side.x));
+			float margin = center*exp(-.14*rim*rim);
+			float upper_lip = front*patch(side,vec2(6.,-70.6),vec2(16.5,3.8));
+			float philtrum = front*patch(side,vec2(4.,-62.2),vec2(13.9,5.3));
+			pigment *= 1.-.33*seal-.069*philtrum;
+			pigment *= 1.-margin*vec3(.067,.234,.192);
+			pigment *= 1.+upper_lip*vec3(.279,.131,.148);
+			pigment *= 1.-smooth_lip*vec3(.036,.012,.048);
+			cavity += .68*philtrum+.19*margin;
+			relief += .033*margin;
+		}
 		float lip_lines = sin(6.3*p.x+.49*p.y+7.0*grain.g);
 		relief += .032*lip_lines*lip*front;
-		gloss = -.94*ear+front*(.54*bridge+.09*cheek+.33*lip+.26*patch(side,vec2(0.,42.),vec2(47.,28.)));
+		gloss += -.94*ear+front*(.54*bridge+.09*cheek+.33*lip+.26*patch(side,vec2(0.,42.),vec2(47.,28.)));
 		// Lower lid margin and the softer, rounded inner corner. These
 		// landmarks use the same coordinates on both sides of a blink.
 		float x = side.x-33.8;
@@ -225,6 +283,27 @@ void fragment() {
 		relief += .089*water+.09*duct+.099*lid*roots;
 		cavity = max(.0,cavity-water-duct);
 		gloss += .80*water+1.23*duct;
+		if (female) {
+			// A softly shaded lash bed. The bend follows the lid margin
+			// in rest coordinates and travels with the skin during a blink.
+			float arch = side.x-39.;
+			float height = side.y-14.9+.010*arch*arch+.026*pow(max(0.,arch),2.);
+			float roots_mask = patch(vec2(arch,height),vec2(-7.,0.),vec2(23.,3.7))*front;
+			pigment *= 1.-roots_mask*vec3(.39,.412,.45);
+			float bend = side.y-2.27+.021*x*x+.014*x;
+			float line = patch(vec2(x,bend),vec2(2.,.06),vec2(15.,1.24))*front;
+			float fold = patch(vec2(x,bend),vec2(.2,4.9),vec2(15.,1.7))*front;
+			pigment *= 1.-line*vec3(.58,.65,.66)-fold*vec3(.072,.103,.119);
+			pigment *= 1.-lid*vec3(.24,.23,.20);
+			gloss += .48*water;
+			relief += .24*lid;
+			float fold_lower = patch(vec2(x,rim+.053*x),vec2(.4,-3.85),vec2(14.,.95))*front;
+			pigment *= 1.-.219*fold_lower;
+			pigment *= 1.+water*vec3(.21,.105,.085);
+			relief -= .22*fold_lower;
+			gloss -= .56*line;
+			cavity += .65*line;
+		}
 		if (scar > 0 && front > .5) {
 			relief += healed_cut(p, pigment);
 		}
@@ -250,6 +329,11 @@ void fragment() {
 		bone *= 1.0-smoothstep(1.515,1.549,h);
 		float power = min(1.,definition)*(1.0-smoothstep(1.49,1.55,h))*smoothstep(.10,.22,h);
 		float throat = smoothstep(1.388,1.446,h);
+		if (female) {
+			// Let the sculpt carry the silhouette at the neck and knee.
+			bone *= 1.0-.55*throat;
+			power *= .9-.21*legs-.31*throat;
+		}
 		float cut = (1.-detail.g/.75)*towards*power;
 		float shading = bone*(.38+.31*throat) + muscle*power*.82;
 		float limb = max(legs,arm);
@@ -349,8 +433,15 @@ void fragment() {
 	float beard_shadow = beard > 1 ? patch(side,vec2(15.,-174.),vec2(51.,56.))*smoothstep(.49,.65,COLOR.g) : .0;
 	float shade = .509*neck + .251*beard_shadow + .17*patch(side,vec2(31.,-118.),vec2(32.,18.))*front;
 	shade += .133*patch(side,vec2(43.,-107.),vec2(30.,17.))*smoothstep(.45,.74,COLOR.g);
+	if (female) {
+		shade -= .185*neck;
+		relief *= .76;
+	}
 	pigment *= vec3(1.)-shade*vec3(.87,1.05,1.12);
 	float rough = .48-.070*gloss+.085*grain.b+.054*mottling.b+.035*smooth_lip;
+	if (female) {
+		rough += soft_skin*(.026-.043*grain.b-.028*mottling.b-.048*smooth_lip);
+	}
 	rough += .05*(1.-smoothstep(.33,.63,base_skin.r));
 	if (outfit.a > 0.) {
 		pigment = outfit.rgb;
@@ -375,6 +466,9 @@ void fragment() {
 	SPECULAR = .21;
 	sheen = (1.-.81*neck)*(1.-.21*smooth_lip)*mix(.16,1.,ao)*mix(.33,1.,skin_area);
 	sheen *= (1.-clamp(cavity,0.,.97))*mix(.69,1.,smoothstep(.19,.62,base_skin.r));
+	if (female) {
+		sheen *= 1.-.36*skin_area+.166*soft_skin+.47*smooth_lip;
+	}
 }
 
 // A small, warm wrap at grazing angles and two widths of specular reflection.
@@ -388,6 +482,13 @@ void light() {
 	vec3 radiance = LIGHT_COLOR * (ATTENUATION/PI);
 	vec3 wrap = skin_area * vec3(.177,.096,.065);
 	vec3 diffuse = max(vec3(0.),(vec3(nl)+wrap)/(1.+wrap));
+	// Soften the terminator over the face. Red light travels a little
+	// farther through skin than green or blue light.
+	if (soft_skin > 0.) {
+		vec3 spread = vec3(.148,.107,.081);
+		vec3 scattered = .5*(nl+sqrt(nl*nl+spread));
+		diffuse = mix(diffuse,scattered*.975,soft_skin*.62);
+	}
 	DIFFUSE_LIGHT += radiance*diffuse;
 	float a = ROUGHNESS*ROUGHNESS;
 	float a2 = a*a;

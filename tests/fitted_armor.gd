@@ -74,8 +74,8 @@ func run() -> void:
 	quit(1 if failed else 0)
 
 
-func check_fit(rig: Skeleton3D) -> void:
-	for probe in PROBES:
+func check_fit(rig: Skeleton3D, probes := PROBES) -> void:
+	for probe in probes:
 		for name in [probe[0], probe[1]]:
 			if surfaces.has(name):
 				continue
@@ -94,12 +94,33 @@ func check_fit(rig: Skeleton3D) -> void:
 				check(absf(sum - 1.0) < .001, "Invalid skin weights on " + name)
 	for physique in ["", "Fit", "Fat", "Soft", "Female", "Female_Fit", "Female_Fat", "Female_Soft"]:
 		for bust in (2 if physique.begins_with("Female") else 1):
-			for p in PROBES:
-				var shell := extent(p[0], p[2], p[3], physique, bust)
-				var lining := extent(p[1], p[2], p[3], physique, bust)
+			for p in probes:
+				var origin: Vector3 = p[2]
+				if physique != "":
+					origin += morph_shift(p[1], origin, physique, bust)
+				var shell := extent(p[0], origin, p[3], physique, bust)
+				var lining := extent(p[1], origin, p[3], physique, bust)
 				var gap := shell - lining
 				check(lining > 0 and gap >= p[4] and gap <= p[5],
 						"%s at %s on %s/%d has %.2f mm clearance" % [p[0], p[2], physique, bust, gap])
+
+
+# Move the ray with its point on the lining. In particular, the band
+# behind the knee travels farther than its own width between physiques.
+func morph_shift(name: String, origin: Vector3, key: String, bust: int) -> Vector3:
+	var data: Dictionary = surfaces[name]
+	var anchor: Array = data.anchors[origin]
+	var base: PackedVector3Array = data.poses[""]
+	if not data.poses.has("Female_Soft"):
+		key = "Female" if key.begins_with("Female") else ""
+	var shift := Vector3.ZERO
+	for i in 3:
+		var j: int = data.triangles[anchor[0] + i]
+		var delta: Vector3 = data.poses[key][j] - base[j]
+		if bust and data.poses.has("Breast_Size"):
+			delta += data.poses.Breast_Size[j] - base[j]
+		shift += delta * anchor[1][i]
+	return shift * 1000.0
 
 
 func extent(name: String, origin: Vector3, direction: Vector3, key: String, bust: int) -> float:
@@ -121,7 +142,11 @@ func extent(name: String, origin: Vector3, direction: Vector3, key: String, bust
 		var a := points[indices[i]] * 1000
 		var b := points[indices[i + 1]] * 1000
 		var c := points[indices[i + 2]] * 1000
-		if origin.y < minf(a.y, minf(b.y, c.y)) or origin.y > maxf(a.y, maxf(b.y, c.y)):
+		if direction.y == 0.0 and (origin.y < minf(a.y, minf(b.y, c.y))
+				or origin.y > maxf(a.y, maxf(b.y, c.y))):
+			continue
+		if direction.x == 0.0 and (origin.x < minf(a.x, minf(b.x, c.x))
+				or origin.x > maxf(a.x, maxf(b.x, c.x))):
 			continue
 		var hit = Geometry3D.ray_intersects_triangle(origin, direction, a, b, c)
 		if hit != null and origin.distance_to(hit) > far:
@@ -155,12 +180,21 @@ func sample(layer: MeshInstance3D, origin: Vector3, outward: Vector3, bones: Arr
 	return [point, direction.normalized()]
 
 
-func check_motion(actor: Model) -> void:
+func skin_pose(actor: Model) -> Array[Transform3D]:
 	var rig := actor.human.skeleton
 	var skin := actor.human._shirt.skin
+	var bones: Array[Transform3D] = []
+	for i in skin.get_bind_count():
+		var bone := rig.find_bone(skin.get_bind_name(i))
+		bones.append(rig.get_bone_global_pose(bone) * skin.get_bind_pose(i))
+	return bones
+
+
+func check_motion(actor: Model, kit := FULL, probes := PROBES) -> void:
+	var rig := actor.human.skeleton
 	for motion in MOTION:
 		var action: String = motion[0]
-		var gear := KIT | Gear.ITEMS.Hat if action == "sneak" else FULL
+		var gear := KIT | Gear.ITEMS.Hat if kit == FULL and action == "sneak" else kit
 		actor.human.wear(gear | motion[2])
 		for frame in 58:
 			var swing := frame / 58.0 if motion[2] else 1.0
@@ -169,11 +203,8 @@ func check_motion(actor: Model) -> void:
 			if frame not in [9, 16, 22, 28, 34, 41, 46, 53]:
 				continue
 			samples += 1
-			var bones: Array[Transform3D] = []
-			for i in skin.get_bind_count():
-				var bone := rig.find_bone(skin.get_bind_name(i))
-				bones.append(rig.get_bone_global_pose(bone) * skin.get_bind_pose(i))
-			for p in PROBES:
+			var bones := skin_pose(actor)
+			for p in probes:
 				var layer: MeshInstance3D = rig.get_node(p[0])
 				if not layer.visible:
 					continue
@@ -217,12 +248,12 @@ func check_outfit(actor: Model) -> void:
 	var human := actor.human
 	var rig := human.skeleton
 	var cape: MeshInstance3D = rig.get_node("Cape")
-	var mantle: MeshInstance3D = rig.get_node("LeatherMantle")
+	var mantle: MeshInstance3D = rig.get_node("CloakYoke")
 	human.wear(FULL | Gear.ITEMS.Cape)
 	check(mantle.visible and cape.layers == 0 and human.cloak.is_visible_in_tree(), "Missing cape yoke")
 	check(Gear.armor_rating(human.equipment) == 25, "Leather rating changed")
 	for bit: int in Wardrobe.LAYERS:
-		var part: MeshInstance3D = rig.get_node(Wardrobe.LAYERS[bit][0])
+		var part: MeshInstance3D = rig.get_node(Wardrobe.LAYERS[bit].node_name)
 		check(part.visible == bool(FULL & bit), "Wrong layer " + part.name)
 		check(part.skin == human._shirt.skin and part.get_skin_reference() != null, "Skin " + part.name)
 		check(part.get_active_material(0) is ShaderMaterial, "Finish " + part.name)
@@ -239,10 +270,10 @@ func check_outfit(actor: Model) -> void:
 				check(j >= 0 and is_equal_approx(part.get_blend_shape_value(i), source.get_blend_shape_value(j)),
 						"%s lost %s" % [part.name, key])
 	human.wear(Gear.ITEMS.IronPlate | Gear.ITEMS.Gloves | Gear.ITEMS.Hat | Gear.ITEMS.Cape)
-	check(not mantle.visible and cape.layers != 0 and human.cloak.is_visible_in_tree(), "Stale mantle")
+	check(mantle.visible and cape.layers == 0 and human.cloak.is_visible_in_tree(), "Missing plate mantle")
 	check(rig.get_node("Hat").visible and not rig.get_node("LeatherHelm").visible, "Stale helmet")
 	check(rig.get_node("LeatherBracers").visible and not rig.get_node("LeatherVest").visible, "Mixed set")
 	human.wear(0)
 	for layer in Wardrobe.LAYERS.values():
-		check(not rig.get_node(layer[0]).visible, "Still wearing " + layer[0])
+		check(not rig.get_node(layer.node_name).visible, "Still wearing " + layer.node_name)
 	check(human._shirt.get_active_material(0) == human._complexion, "Stale dye")

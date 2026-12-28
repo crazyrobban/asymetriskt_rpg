@@ -335,7 +335,7 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 	model.right_forearm.rotation.x = lerpf(model.right_forearm.rotation.x, lerpf(elbow, bent, guard), ready)
 	model.right_hand.rotation = wrist.lerp(parry, guard) * ready
 
-	if model.human.weapon_id == Gear.ITEMS.Greatsword:
+	if model.human.weapon_id in [Gear.ITEMS.Greatsword, Gear.ITEMS.Staff]:
 		return plant
 	# Reach across the belt, then let go. Drawing plays the same arc in reverse.
 	var reach := smoothstep(0.0, 0.62, stow) * (1.0 - smoothstep(0.68, 1.0, stow))

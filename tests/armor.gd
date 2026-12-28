@@ -34,6 +34,7 @@ func run() -> void:
 	check(Gear.armor_rating(gear.worn) == 19 and gear.cells.size() == Gear.ITEMS.size() - 2,
 			"Legacy shirt should be leather")
 	panel.open()
+	check_crests(panel)
 	panel._toggle("Sword")
 	panel._toggle("Shield")
 	for item in RATINGS:
@@ -45,12 +46,11 @@ func run() -> void:
 		for actor in [player.model, panel.preview.model]:
 			var rig = actor.human
 			check(not rig._body.visible and rig._shirt.visible, "Missing fitted shirt")
-			if item == "Shirt":
-				check(not is_instance_valid(rig.armor) and rig._shirt.material_override == null, "Old shell")
-			else:
-				check(rig.armor.name == item and rig.armor.visible and rig.armor.skin == rig._shirt.skin \
-						and rig.armor.get_skin_reference() != null,
-						"Missing fitted armor for " + item)
+			var mesh: MeshInstance3D = rig.outer_mesh("Shirt")
+			var name := "LeatherVest" if item == "Shirt" else String(item)
+			check(mesh.name == name and mesh.visible and mesh.skin == rig._shirt.skin \
+					and mesh.get_skin_reference() != null and rig._shirt.material_override == null,
+					"Missing fitted armor for " + item)
 		var loaded := Gear.new(Slots.active)
 		check(loaded.worn == gear.worn and loaded.cells == gear.cells, "Save changed " + item)
 		check(gear.cells.size() == Gear.ITEMS.size() - 3, "Lost gear swapping " + item)
@@ -76,7 +76,7 @@ func run() -> void:
 	check(result == "-6 HP" and player.health == 94, "Steel plate impact did not match HP")
 	panel.open()
 	panel.board.get_node("SteelPlate").drop_requested.emit()
-	check(gear.ground.has("SteelPlate") and not is_instance_valid(player.model.human.armor), "Drop failed")
+	check(gear.ground.has("SteelPlate") and not player.model.human.skeleton.get_node("SteelPlate").visible, "Drop failed")
 	player.take_damage(10)
 	check(player.health == 84, "Protection survived drop")
 	check(gear.pickup("SteelPlate", player.position), "Armor pickup failed")
@@ -89,8 +89,30 @@ func run() -> void:
 	check(not Gear.valid_loadout(Gear.ITEMS.Robes | Gear.ITEMS.Pants), "Invalid robe save")
 	check_sets(panel)
 	if not failed:
-		print("PASS: six full armor sets, mixed gear, previews, robe lock, damage, swaps, drops and saves")
+		print("PASS: six full armor sets, mixed gear, cloak crests, previews, robe lock, damage, swaps, drops and saves")
 	quit(1 if failed else 0)
+
+
+func check_crests(panel: Node) -> void:
+	var tile: Control = panel.board.get_node("Cape")
+	var plain: Texture2D = tile.icon
+	panel._toggle("Cape")
+	for item: String in RATINGS:
+		panel._toggle(item)
+		check(tile.icon.resource_path.ends_with("/cloaks/" + item.to_snake_case() + ".png"),
+				"Back slot shows the wrong crest for " + item)
+		check(maxi(tile.icon.get_width(), tile.icon.get_height()) == 256, "Cloak icon size for " + item)
+		panel.board._inspect("Cape")
+		var match_found := false
+		for label in panel.board.details.find_children("*", "Label", true, false):
+			match_found = match_found or label.text == "Crest   " + Gear.item_name(item)
+		check(match_found, "Tooltip lost the cloak style for " + item)
+	panel._toggle("SteelPlate")
+	check(tile.icon == plain, "Removing chest armor should restore the brown cape")
+	panel._toggle("Shirt")
+	panel._toggle("Pants")
+	panel._toggle("Cape")
+	check(tile.icon == plain and not tile.equipped, "Stored cape kept its crest")
 
 
 func check_sets(panel: Node) -> void:
@@ -127,7 +149,7 @@ func check_sets(panel: Node) -> void:
 	panel._toggle("OrientalGloves")
 	check(Gear.armor_rating(gear.worn) == 50, "Mixed set did not add ratings")
 	panel._toggle("Hat")
-	check(Gear.armor_rating(gear.worn) == 43 and not player.model.human.armor_parts.has("Hat"),
+	check(Gear.armor_rating(gear.worn) == 43 and not player.model.human.skeleton.get_node("SteelHelm").visible,
 			"Cosmetic hat kept helmet protection")
 	panel.board.get_node("SteelBoots").drop_requested.emit()
 	check(gear.ground.has("SteelBoots") and Gear.armor_rating(gear.worn) == 36, "Boot drop")

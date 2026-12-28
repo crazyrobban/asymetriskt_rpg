@@ -96,29 +96,35 @@ position = Vector3(0, -0.04, 0)
 material_override = SubResource("Stone")
 mesh = SubResource("Pedestal")
 
-[node name="Left" type="Button" parent="."]
-offset_left = 148.0
+[node name="Actions" type="HBoxContainer" parent="."]
+offset_left = 60.0
 offset_top = 625.0
-offset_right = 202.0
+offset_right = 620.0
 offset_bottom = 668.0
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Left" type="Button" parent="Actions"]
+custom_minimum_size = Vector2(54, 43)
 text = "↶"
 tooltip_text = "Turn left"
 theme_override_font_sizes/font_size = 26
 
-[node name="Rotate" type="Label" parent="."]
-offset_left = 202.0
-offset_top = 625.0
-offset_right = 478.0
-offset_bottom = 668.0
+[node name="Rotate" type="Label" parent="Actions"]
+custom_minimum_size = Vector2(256, 43)
 horizontal_alignment = 1
 vertical_alignment = 1
 text = "Drag to rotate"
 
-[node name="Right" type="Button" parent="."]
-offset_left = 478.0
-offset_top = 625.0
-offset_right = 532.0
-offset_bottom = 668.0
+[node name="Right" type="Button" parent="Actions"]
+custom_minimum_size = Vector2(54, 43)
 text = "↷"
 tooltip_text = "Turn right"
 theme_override_font_sizes/font_size = 26
+
+[node name="Walk" type="Button" parent="Actions"]
+visible = false
+custom_minimum_size = Vector2(142, 43)
+toggle_mode = true
+text = "Preview walk"
+tooltip_text = "Switch between walking and standing while trying a look."

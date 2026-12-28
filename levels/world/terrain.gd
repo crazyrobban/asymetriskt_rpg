@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Layout := preload("res://levels/world/valley_layout.gd")
+const Wind := preload("res://levels/world/wind.gd")
 const Grass := preload("res://levels/world/grass.gd")
 const Ground := preload("res://levels/world/ground.gdshader")
 const River := preload("res://levels/world/river.gdshader")
@@ -30,6 +31,7 @@ static func build(root: Node3D, plan: Layout, reflection: Texture2D) -> void:
 	ground.material_override.set_shader_parameter("water_level", Layout.WATER_LEVEL)
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(ground)
+	ground.add_to_group(Wind.GROUP)
 	var map := HeightMapShape3D.new()
 	map.map_width = WIDTH
 	map.map_depth = DEPTH

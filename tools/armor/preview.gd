@@ -26,12 +26,13 @@ func _initialize() -> void:
 func render() -> void:
 	var args := OS.get_cmdline_user_args()
 	var style := args[0] if not args.is_empty() else "Shirt"
-	if not Gear.SETS.has(style) or DisplayServer.get_name() == "headless":
-		push_error("Use a display and one of these sets: " + str(Gear.SETS.keys()))
+	if (not Gear.SETS.has(style) and style != "Robes") or DisplayServer.get_name() == "headless":
+		push_error("Use a display and one of these sets: " + str(Gear.SETS.keys() + ["Robes"]))
 		quit(1)
 		return
-	var mask := 0
-	for item: String in Gear.SETS[style]:
+	var cloak := args.has("--cape")
+	var mask := Gear.ITEMS.Cape if cloak else 0
+	for item: String in Gear.SETS.get(style, [style]):
 		mask |= Gear.ITEMS[item]
 	var studio := Portrait.instantiate()
 	root.add_child(studio)
@@ -61,7 +62,7 @@ func render() -> void:
 			var actor = studio.display("Fit", p[0], {"gender": p[1], "height": p[2],
 					"fit": p[3], "fat": p[4], "breast_size": p[5]})
 			actor.human.wear(mask)
-			actor.rotation.y = ANGLES[col] if row else 0.13
+			actor.rotation.y = ANGLES[col] if row else (0.13 - PI if cloak else 0.13)
 			caption.text = ACTIONS[col] if row else "%s %s  ·  %d cm" % [p[1], p[0], p[2]]
 			for i in (29 if row == 1 and col == 3 else 41):
 				actor.animate_motion(SPEEDS[col] if row else 0.0, 1.0 / 60.0, false,
@@ -81,7 +82,7 @@ func render() -> void:
 			view.resize(CELL.x, CELL.y, Image.INTERPOLATE_LANCZOS)
 			sheet.blit_rect(view, Rect2i(Vector2i.ZERO, CELL), CELL * Vector2i(col, row))
 	studio.free()
-	var path := "res://build/armor-%s.jpg" % style.to_snake_case()
+	var path := "res://build/armor-%s%s.jpg" % [style.to_snake_case(), "-cloak" if cloak else ""]
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if sheet.save_jpg(path, 0.95) != OK:
 		push_error("Could not save " + path)

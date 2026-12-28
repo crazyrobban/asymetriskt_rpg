@@ -92,6 +92,18 @@ def bezier(a, b, c, d, samples):
     return a * (1 - t) ** 3 + b * 3 * t * (1 - t) ** 2 + c * 3 * t * t * (1 - t) + d * t**3
 
 
+def curve(points, steps):
+    """Interpolate through a row of control points or a batch of such rows."""
+    p = np.asarray(points, dtype=float)
+    padded = np.concatenate((p[..., :1, :], p, p[..., -1:, :]), axis=-2)
+    t = np.linspace(0, 1, steps, endpoint=False)[:, None]
+    parts = []
+    for i in range(p.shape[-2] - 1):
+        a, b, c, d = (padded[..., j : j + 1, :] for j in range(i, i + 4))
+        parts.append(b + 0.5 * t * ((c - a) + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))))
+    return np.concatenate([*parts, p[..., -1:, :]], axis=-2)
+
+
 def coords(x, y, z):
     return np.stack(np.broadcast_arrays(x, y, z), axis=-1)
 

@@ -60,6 +60,13 @@ vec4 clothing(vec2 rest, vec4 regions, float grain) {
 	} else if (!arm) {
 		float hem = .726-.005*cos((x-.095)*29.0);
 		float waist = 1.022-.016*front+.054*x;
+		vec3 dye = swatch(cloth.rgb);
+		if (female) {
+			// Follow the hip line and compensate for the rise at the inseam.
+			hem = .765+.008*smoothstep(.01,.152,x);
+			waist = 1.024-.012*front+.012*smoothstep(.02,.117,x);
+			dye = dye*.83 + vec3(.042,.012,.014);
+		}
 		if (h > hem && h < waist) {
 			// A turned hem, doubled waistband and stitched front panels.
 			float panel = x-.052+.032*(1.-smoothstep(.829,.926,h));
@@ -67,24 +74,34 @@ vec4 clothing(vec2 rest, vec4 regions, float grain) {
 			float stitch = .5+.5*sin(h*1084.);
 			float line = seam*(piping(panel,.0011)+.53*piping(x,.0014));
 			float trim = piping(h-hem-.014,.011)+piping(waist-h-.021,.019);
-			color = swatch(cloth.rgb)*vec3(.756,.692,.738)*(.86+.14*smoothstep(hem,hem+.068,h));
+			color = dye*vec3(.756,.692,.738)*(.86+.14*smoothstep(hem,hem+.068,h));
+			if (female) {
+				// A flat seam joins the back panels below the waistband.
+				float back = (1.-smoothstep(.24,.45,regions.g)) * smoothstep(.042,.069,waist-h);
+				line += back * piping(x,.0015);
+				color *= 1.+.21*back*piping(x-.0037,.0011)*stitch;
+			}
 			color *= 1.-.20*trim-.33*line;
 			color *= .88+.12*smoothstep(.0,.049,abs(panel));
 			color *= 1.+.39*seam*piping(panel-.0033,.0013)*stitch;
-			edge = piping(h-hem-.012,.0035)+piping(waist-h-.010,.0026);
+			edge = piping(h-hem-.012,female ? .0023 : .0035)+piping(waist-h-.010,.0026);
 			edge += .76*piping(waist-h-.035,.0023);
 			rough = .70;
 		} else if (female && h > 1.16) {
-			float rise = smoothstep(.42,.82,regions.g);
-			float top = mix(1.345,1.385,rise)+.016*smoothstep(.024,.116,x)-.051*smoothstep(.135,.19,x);
+			float rise = smoothstep(.40,.64,regions.g);
+			float top = mix(1.333,1.344,rise)+.016*smoothstep(.04,.115,x)-.047*smoothstep(.14,.184,x);
 			float strap = abs(regions.a-.5)/3.;
-			float panel = min(h-1.165, max(top-h, min(.021-strap,1.555-h)));
+			// Round the transition where each shoulder strap meets the panel.
+			float band = min(.017-strap,1.555-h);
+			float join = max(.0,.028-abs(top-h-band));
+			float lower = h-1.209+.021*smoothstep(.072,.18,x);
+			float panel = min(lower,max(top-h,band)+.25*join*join/.028);
 			if (panel < 0.) {
 				return vec4(0.);
 			}
-			color = swatch(cloth.rgb)*(.79+.16*smoothstep(.0,.018,panel));
-			color *= .8+.2*smoothstep(1.193,1.198,h);
-			edge = piping(panel-.006,.0025)+piping(h-1.19,.0021);
+			color = dye*(.71+.14*smoothstep(.0,.018,panel));
+			color *= .79+.21*smoothstep(.025,.031,lower);
+			edge = piping(panel-.006,.0025)+piping(lower-.025,.0021);
 		} else {
 			return vec4(0.);
 		}

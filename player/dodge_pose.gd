@@ -3,7 +3,7 @@ extends RefCounted
 const Dodge := preload("res://player/dodge.gd")
 
 
-static func apply(model, dodge: Dodge) -> void:
+static func apply(model, dodge: Dodge, floor_normal: Vector3) -> float:
 	var t := dodge.phase
 	var side := signi(dodge.move)
 	var weight := smoothstep(0.0, 0.22, t) * (1.0 - smoothstep(0.72, 1.0, t))
@@ -39,6 +39,16 @@ static func apply(model, dodge: Dodge) -> void:
 			var tuck := weight * (0.53 + 0.08 * absf(sin(angle)))
 			model.position.y = hip * (1.0 - cos(angle) - tuck)
 			model.torso.rotation = model.torso.rotation.lerp(Vector3(-1.32, 0, 0), weight)
+			if model.human.cloak or model.human.weapon.visible:
+				# Roll on the outside of the pack instead of through it.
+				# Only the visual rig moves. The camera and collider stay upright.
+				var back: float = model.human.rack.roll_clearance(model.human.stow)
+				model.position.y += back * weight * smoothstep(-0.55, 0.50, -cos(angle))
+				var up: Vector3 = model.global_basis.inverse() * floor_normal
+				var bank := Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, up.normalized()), weight)
+				var lift: Vector3 = Vector3.UP * model.position.y
+				model.rig.position = bank * (model.rig.position + lift) - lift
+				model.rig.quaternion = bank * Quaternion(Vector3.BACK, angle)
 			for leg in [lead, trail]:
 				leg.rotation = leg.rotation.lerp(Vector3(1.94, 0, 0), weight)
 			for knee in [front_knee, back_knee]:
@@ -59,6 +69,7 @@ static func apply(model, dodge: Dodge) -> void:
 			model.torso.rotation.x -= 0.2 * weight
 			if absi(dodge.move) == Dodge.Kind.BLINK:
 				model.rig.visible = t < 0.30 or t > 0.55
+	return weight if absi(dodge.move) == Dodge.Kind.ROLL else 0.0
 
 
 static func flash(model: Node3D) -> void:
