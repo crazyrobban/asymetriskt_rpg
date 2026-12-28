@@ -14,14 +14,6 @@ var route_map := RouteMap.new()
 
 
 func _ready() -> void:
-	# A scene-local Sky nested in the inherited Environment leaks radiance
-	# textures on Compatibility. Give each trip a single sky of its own.
-	var sky := Sky.new()
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://levels/world/north_road/daylight.gdshader")
-	material.set_shader_parameter("clouds", preload("res://levels/world/weathering.tres"))
-	sky.sky_material = material
-	$WorldEnvironment.environment.sky = sky
 	super()
 	directions.name = "Directions"
 	directions.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -49,23 +41,10 @@ func _fit_hud() -> void:
 	directions.scale = Vector2.ONE * minf(1, viewport.x / 880.0)
 
 
-func _daylight() -> void:
-	var sky: ShaderMaterial = $WorldEnvironment.environment.sky.sky_material
-	var day := plan.random_stream("clouds", 0)
-	sky.set_shader_parameter("offset", Vector2(day.randf(), day.randf()))
-	sky.set_shader_parameter("cover", day.randf_range(0.44, 0.56))
-	var sunlight := plan.random_stream("sun", 0)
-	var high := sunlight.randf()
-	var azimuth := sunlight.randf_range(46, 91) * (-1 if sunlight.randf() > 0.5 else 1)
-	$Sun.rotation_degrees = Vector3(-lerpf(23, 56, high), azimuth, 0)
-	$Sun.light_color = Color("ffcd95").lerp(Color("fff1de"), high)
-
-
 func _build(value: int) -> void:
 	# The distant landscape is already hidden in the valley fog.
 	$Player/Orbit/Shoulder/Camera3D.far = 640
 	plan = Route.new(value)
-	_daylight()
 	_sails.clear()
 	# Terrain sampling can run independently. Commit meshes, nodes and physics
 	# on the scene thread in map order, regardless of which worker finished first.

@@ -47,12 +47,30 @@ func run() -> void:
 						seam = check_band(part, seam)
 		else:
 			check_ground(land.get_node("Terrain"))
+		var light := lighting(level)
+		var old_land: WeakRef = weakref(land)
+		level.generate(42)
+		await process_frame
+		check(old_land.get_ref() == null, "Old landscape retained after reroll")
+		check(lighting(level) != light, "Lighting never changes with the seed")
+		level.generate(681)
+		for tick in 5:
+			await process_frame
+		check(lighting(level) == light, "Lighting did not replay")
 		await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
-		print("PASS: terrain bands, material sharing and ground contact maps")
+		print("PASS: terrain bands, ground contact maps, daylight replay and reroll cleanup")
 		if readback:
 			print("PASS: rendered vertices, normals, cavity and texture readback at every join")
 	quit(1 if failed else 0)
+
+
+func lighting(level: Node) -> Array:
+	var environment: Environment = level.get_node("WorldEnvironment").environment
+	var sky := environment.sky.sky_material as ShaderMaterial
+	check(sky != null and sky.get_shader_parameter("clouds") is Texture2D, "Missing cloud layers")
+	return [level.get_node("Sun").rotation, environment.fog_light_color,
+			sky.get_shader_parameter("offset"), sky.get_shader_parameter("cover")]
 
 
 func check_ground(terrain: MeshInstance3D) -> void:
