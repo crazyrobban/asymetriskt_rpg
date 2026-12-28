@@ -48,7 +48,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe | Shaft bash"
+	get_window().title = "Combat Lab | Greataxe | Power bash"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -162,12 +162,22 @@ func _adjust_resistance(value: float) -> void:
 	_update_readout()
 
 
+# Leave the landing visible in guard until the next trial. Re-stage
+# without restarting the guard animation or changing hands.
+func _reset_spacing() -> void:
+	if actor.position.z > 0.0:
+		actor.position = Vector3.ZERO
+		target.position.z = -hud.distance.value
+		_pose_idle(0.0)
+
+
 func _shaft_bash() -> void:
 	if not _idle or _offset.grip_change.frame:
 		return
 	_idle = false
 	playing = true
-	_bash.start()
+	_reset_spacing()
+	_bash.start(hud.power.button_pressed)
 	_points[0] = Bash.midpoint(model.human.weapon.global_transform)
 	hud.show_bash(true)
 
@@ -176,6 +186,8 @@ func _advance_bash(draw_trail: bool) -> void:
 	var previous := model.human.weapon.global_transform
 	_bash.frame += 1
 	_bash.compression = 0.0
+	if _bash.hopping():
+		actor.position = _bash.retreat()
 	_offset.idle_tick = (_offset.idle_tick + 1) % _offset.light.idle_ticks
 	_pose_idle(STEP)
 	var current := model.human.weapon.global_transform
@@ -203,12 +215,22 @@ func _bash_feedback(weapon: Transform3D) -> void:
 	var push := 1.0 - pow(1.0 - clampf(age / 10.0, 0.0, 1.0), 3)
 	push *= 1.0 - smoothstep(27, Bash.TOTAL, _bash.frame)
 	var travel: float = hud.stagger.value * (1.75 - _bash.resistance) * push
-	target.position.z = -hud.distance.value - travel
 	var stagger := push * (1.0 - smoothstep(7, 23, age))
+	var catch_step := 0.0
+	if _bash.power:
+		# The chest recoils first, then a short stumbling step arrests the push.
+		var impulse := 1.0 - pow(1.0 - clampf(age / 17.0, 0.0, 1.0), 2)
+		travel = minf(1.0, hud.stagger.value * (4.5 - 2.0 * _bash.resistance)) * impulse
+		stagger = smoothstep(0, 5, age) * (1.0 - smoothstep(9, 24, age))
+		catch_step = smoothstep(5, 13, age) * (1.0 - smoothstep(13, 24, age))
+	target.position.z = -hud.distance.value - travel
 	target.model.torso.rotation.x = 0.22 * stagger
 	target.model.left_thigh.rotation.x = -0.36 * stagger
 	target.model.right_thigh.rotation.x = 0.27 * stagger
 	target.model.right_shin.rotation.x = -0.32 * stagger
+	target.model.left_thigh.rotation.x += 0.52 * catch_step
+	target.model.left_shin.rotation.x = -0.29 * catch_step
+	target.model.right_thigh.rotation.x -= 0.44 * catch_step
 	target.model.left_arm.rotation.z = 0.24 * stagger
 	target.model.right_arm.rotation.z = -0.24 * stagger
 	_camera_pose(hud.kick.value * 0.01 * exp(-age * 0.35) * cos(age * 0.7))
@@ -232,6 +254,7 @@ func _swap_grip() -> void:
 func _swing_light() -> void:
 	if not _idle or _offset.grip_change.frame:
 		return
+	_reset_spacing()
 	# Existing strikes open from the right. Complete the return handoff
 	# before starting their clock, never during an attack or a follow-up.
 	if _offset.grip_change.left:
@@ -320,6 +343,7 @@ func _physics_process(delta: float) -> void:
 			_update_readout()
 			return
 		if _idle:
+			_reset_spacing()
 			_points[0] = model.human.weapon.global_transform * TIP
 			_idle = false
 		_advance()
@@ -488,6 +512,7 @@ func _update_readout() -> void:
 	hud.light_button.disabled = not _idle or change.frame > 0
 	hud.grip_button.disabled = hud.light_button.disabled
 	hud.bash_button.disabled = hud.light_button.disabled
+	hud.power.disabled = _bash.frame >= 0
 	if _bash.frame >= 0:
 		var result := "Shaft between hands" if target.visible else "No target"
 		if _bash.contact >= 0:
@@ -503,6 +528,11 @@ func _update_readout() -> void:
 			action += "   /   Light queued"
 		hud.display(playing, change.frame, "Grip change", action,
 				float(change.frame) / change.TICKS, roundi(change.TICKS * STEP * 1000))
+		return
+	if _idle and actor.position.z > 0.0:
+		var gain: float = actor.position.z - target.position.z - hud.distance.value
+		hud.display(playing, 0, "Left grip" if change.left else "Right grip",
+				"+%.2f m separation   /   Q repeat   /   R reset" % gain, 0.0, _total_ms)
 		return
 	if _idle and change.left:
 		hud.display(playing, 0, "Left grip", "G   Swap back     /     F   Swap then strike", 0.0, _total_ms)
@@ -627,6 +657,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_L: hud.select_style(LoadedSwing.Style.LIGHT)
 			KEY_F: _swing_light()
 			KEY_Q: _shaft_bash()
+			KEY_P:
+				if _light and _bash.frame < 0:
+					hud.power.button_pressed = not hud.power.button_pressed
 			KEY_G: _swap_grip()
 			KEY_I:
 				if _light:

@@ -581,6 +581,58 @@ func check_light_rise(lab) -> void:
 	panel.hitstop.value = hitstop
 
 
+func check_power_bash(lab) -> void:
+	var panel = lab.hud
+	var rig: Skeleton3D = lab.model.human.skeleton
+	for settings in [[1.15, 75, false], [1.15, 100, true], [0.8, 0, true], [1.60, 75, false]]:
+		panel.distance.value = settings[0]
+		panel.resistance.value = settings[1]
+		lab.restart()
+		if settings[2]:
+			lab._swap_grip()
+			for i in lab._offset.grip_change.TICKS:
+				lab._combat_idle()
+		var start: float = lab.target.position.z
+		var back := bone_position(rig, "RightFoot")
+		var lift := 0.0
+		var stagger := 0.0
+		var retreat := 0.0
+		lab._shaft_bash()
+		for i in range(1, lab.Bash.TOTAL + 1):
+			lab._advance(false)
+			var foot := bone_position(rig, "RightFoot")
+			var root: Vector3 = lab.actor.position
+			lift = maxf(lift, foot.y - back.y)
+			stagger = maxf(stagger, lab.target.model.torso.rotation.x)
+			check(root.z >= retreat and root.y >= 0.0, "Hop reversed or sank below ground")
+			retreat = root.z
+			if i <= lab.Bash.TAKEOFF or lab._bash.contact < 0:
+				check(root.is_zero_approx(), "Hop before push off or on miss")
+			if i >= lab.Bash.LAND:
+				check(is_zero_approx(root.y), "Failed to land")
+			if lab._bash.contact >= 0:
+				var shaft: Vector3 = lab.Bash.midpoint(lab.model.human.weapon.global_transform)
+				check(shaft.z - lab.target.position.z > 0.332, "Power bash passed through target")
+		check(lab._idle and lab._offset.grip_change.left == settings[2], "Power bash lost grip")
+		check(lab.target.health == 100 and lab.contact_tick == -1, "Power bash cut the target")
+		var push: float = start - lab.target.position.z
+		if settings[0] == 1.6:
+			check(lab._bash.contact < 0 and push == 0 and stagger == 0 and lift < 0.003, "Miss caused recoil")
+			continue
+		check(lift > 0.055 and lift < 0.09 and stagger > 0.15, "Expected short hop and stagger")
+		check(is_zero_approx(lab.target.model.torso.rotation.x), "Target never recovered")
+		check(is_equal_approx(push, 0.22 * (4.5 - settings[1] * 0.02)), "Push distance")
+		check(is_equal_approx(retreat, 0.30 + settings[1] * 0.0016), "Hop distance")
+		lab._combat_idle()
+		check(is_equal_approx(lab.actor.position.z, retreat), "Landing snapped back")
+		if settings[2]:
+			lab._shaft_bash()
+		else:
+			lab._swing_light()
+		check(lab.actor.position.is_zero_approx() and is_equal_approx(lab.target.position.z, start),
+				"Next trial inherited spacing")
+
+
 func check_shaft_bash(lab) -> void:
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
@@ -591,6 +643,13 @@ func check_shaft_bash(lab) -> void:
 	var stagger: float = panel.stagger.value
 	panel.low_guard.button_pressed = true
 	panel.stagger.value = 0.22
+	check(panel.power.button_pressed, "Expected power bash by default")
+	check_power_bash(lab)
+	lab.restart()
+	key.keycode = KEY_P
+	lab._unhandled_input(key)
+	check(not panel.power.button_pressed, "Cannot switch to the original bash")
+	key.keycode = KEY_Q
 	var light_push := 0.0
 	for settings in [[1.15, 0, false], [1.15, 100, true], [0.8, 75, false], [1.6, 75, true]]:
 		panel.distance.value = settings[0]
@@ -649,6 +708,7 @@ func check_shaft_bash(lab) -> void:
 	panel.distance.value = 2.0
 	panel.resistance.value = 0
 	panel.stagger.value = stagger
+	panel.power.button_pressed = true
 	panel.low_guard.button_pressed = false
 	lab.restart()
 	lab.playing = true
@@ -1658,6 +1718,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: shaft bash from both grips, grip changes in both directions, low guard, steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: power bash, contact-only hop, stagger, original shaft bash from both grips, grip changes in both directions, low guard, steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

@@ -45,6 +45,7 @@ var light_button: Button
 var low_guard: CheckBox
 var grip_button: Button
 var bash_button: Button
+var power: CheckBox
 var _bashing := false
 var chain: CheckBox
 var miss_chain: CheckBox
@@ -214,7 +215,9 @@ func _ready() -> void:
 	_button(controls, "Step    →", step.emit)
 	bash_button = _button(controls, "Q  Shaft bash", shaft_bash.emit)
 	bash_button.tooltip_text = "A short shove from guard. Try a target range of 1.1 m."
-	_label(controls, "     RMB orbit   ·   Wheel zoom", 14, MUTED)
+	power = _check(controls, "P  Power")
+	power.tooltip_text = "Drive harder and hop back on contact. Off restores the original shove."
+	_label(controls, "RMB orbit   ·   Wheel zoom", 14, MUTED)
 
 
 func _toggle_draw(enabled: bool) -> void:
@@ -305,6 +308,7 @@ func _refresh_timings() -> void:
 	low_guard.visible = key == "LIGHT"
 	grip_button.visible = low_guard.visible
 	bash_button.visible = low_guard.visible
+	power.visible = low_guard.visible
 	_target_panel.visible = key == "LIGHT"
 	rise_chain.visible = key == "LIGHT"
 	deep_draw.visible = rise_chain.visible and rise_chain.button_pressed
