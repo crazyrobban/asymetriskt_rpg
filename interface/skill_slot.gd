@@ -36,9 +36,11 @@ func _init(id: int) -> void:
 func display(assigned: String) -> void:
 	skill = assigned
 	accessibility_name = key_label + ", " + Skills.NAMES.get(skill, "Empty")
-	tooltip_text = "Assign the selected skill to " + key_label
+	# The panel already explains the controls. A second popup covers the
+	# other key and the assignment confirmation on small windows.
+	accessibility_description = "Assign the selected active skill."
 	if skill:
-		tooltip_text += "\nRight-click or press Delete to clear."
+		accessibility_description += " Right-click or press Delete to clear."
 	queue_redraw()
 
 

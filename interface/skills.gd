@@ -238,6 +238,8 @@ func _draw() -> void:
 		Style.text(self, error, 910, 620, 316, 16, Style.RED)
 	else:
 		var hint := "Drag a skill here or select it and press Q or E."
+		if not demo.action in PLACEHOLDERS:
+			hint = "Basic moves are for preview only."
 		var text := _message if _message else hint
 		if get_viewport().gui_is_dragging():
 			text = "Drop on Q or E to move or swap skills."
