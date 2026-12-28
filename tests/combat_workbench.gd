@@ -677,6 +677,105 @@ func check_recoil_transfer() -> void:
 	b.choose(2)
 
 
+func check_missed_light_switch() -> void:
+	var d = b.demo
+	var h = d.model.human
+	var rig: Skeleton3D = h.skeleton
+	b.library[b.MISS_PREVIEW].pressed.emit()
+	check(b.knobs.miss_switch_ms[0].is_visible_in_tree() and not b.live.miss_finish, "Miss switch preview leaked")
+	for side in [0, 1]:
+		b.select_grip(side)
+		b.seek(39)
+		var start := stance_points()[0]
+		check(not d.hit and d._window() and b.timeline.total == 102, "Miss window or timing")
+		var last := start
+		var released := false
+		var caught := false
+		var elbows := []
+		for tick in range(40, 102):
+			b.step()
+			var points := stance_points()
+			var axe: Transform3D = h.weapon.global_transform
+			var support: Vector3 = h._hold(false, h.main_target).origin
+			var free: Vector3 = h._hold(true, h.left_target).origin
+			var gap := (free - axe.origin).cross(axe.basis.y).length()
+			check(points[0].distance_to(last) < 0.12, "Miss switch jumped")
+			if tick <= 83:
+				check(absf(points[0].x) > absf(last.x) and points[0].y <= last.y + 0.004,
+						"Miss returned toward idle before the low pass")
+			if tick < 60:
+				check(d._window() and not d.swing.regrip and gap < 0.003, "Released during underhand window")
+			elif tick == 60:
+				check(d.swing.regrip != null and d.recovery_span() == Vector2i(60, 102), "Miss switch deadline")
+			if tick == 82:
+				check(absf(points[0].x) > absf(start.x) + 0.25 and points[0].y < start.y - 0.06,
+						"Miss did not carry across and down")
+			check((support - axe.origin).cross(axe.basis.y).length() < 0.003, "Lost supporting hand on miss")
+			check(free.distance_to(support) > 0.20, "Hands collided during miss switch")
+			check(minf(points[3].y, points[4].y) < 0.11, "Feet airborne during miss switch")
+			if gap > 0.18:
+				released = true
+			if released and gap < 0.004 and points[0].y < 0.65 and (free - support).dot(axe.basis.y) > 0.63:
+				caught = true
+			var next_elbows := []
+			for bone in ["LeftHand", "RightHand"]:
+				var hand := rig.find_bone(bone)
+				var elbow := rig.get_bone_parent(hand)
+				var point := rig.to_global(rig.get_bone_global_pose(elbow).origin)
+				if elbows:
+					check(point.distance_to(elbows[next_elbows.size()]) < 0.13, "Miss elbow flip")
+				check(rig.get_bone_pose_rotation(hand).angle_to(Quaternion.IDENTITY) < deg_to_rad(65), "Miss wrist twist")
+				next_elbows.append(point)
+			elbows = next_elbows
+			last = points[0]
+		b.step()
+		check(caught and d.action == A.IDLE and d.grip == 1 - side, "Missing low catch or opposite guard")
+		check(last.distance_to(stance_points()[0]) < 0.025, "Snap into opposite idle")
+	b.seek(77)
+	b.knobs.miss_switch_ms[0].value = 800
+	check(b.timeline.cursor == 77 and b.timeline.total == 108, "Miss recovery slider lost frame")
+	b.adjust("range", 2.0)
+	b.seek(55)
+	check(d.hit and not d.swing.regrip, "Miss recovery triggered on hit")
+	b.preset(2)
+	b.choose(b.MISS_PREVIEW)
+	b.miss_live.button_pressed = true
+	b.mode(true)
+	var live = b.live
+	for ms in [50, 350, 600]:
+		b.tuning.values.miss_ms = ms
+		live.reset()
+		click(MOUSE_BUTTON_LEFT)
+		advance(38 + Lab.Tuning.frames(ms))
+		check(not live.hit and live._window() and not live.swing.regrip, "Lost last miss input tick")
+		var blade: Transform3D = live.model.human.weapon.global_transform
+		click(MOUSE_BUTTON_RIGHT)
+		advance(1)
+		check(live.action == A.DRAW and not live.swing.regrip, "Late underhand lost to grip change")
+		check((blade * Lab.TIP).distance_to(live.model.human.weapon.global_transform * Lab.TIP) < 0.10,
+				"Miss snapped into underhand")
+		advance(18)
+		check(live.action == A.RISE and live.grip == 0 and live.swing.miss_carry == 0.0, "Carry leaked into rise")
+	b.tuning.values.miss_ms = 350
+	live.reset()
+	click(MOUSE_BUTTON_LEFT)
+	advance(96)
+	check(live.hud.move_label.text == "Miss grip change", "Missing Playtest miss switch")
+	click(MOUSE_BUTTON_LEFT)
+	check(live.buffered_label() == "Left light" and live.buffered == A.LIGHT, "Wrong miss buffer")
+	advance(8)
+	check(live.grip == 1 and live.action == A.LIGHT and not live.swing.transfer, "Miss switched twice")
+	b.recoil_live.button_pressed = true
+	b.tuning.values.range = 2.0
+	live.reset()
+	click(MOUSE_BUTTON_LEFT)
+	advance(55)
+	check(live.hit and live.hud.move_label.text == "Recoil grip change", "Miss switch replaced hit switch")
+	b.mode(false)
+	b.preset(2)
+	b.choose(2)
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
 	await scene_changed
@@ -698,6 +797,7 @@ func run() -> void:
 		check_low_transfer()
 		check_high_transfer()
 		check_recoil_transfer()
+		check_missed_light_switch()
 		check_recovery_panel()
 		check_moveset()
 		check_knight()

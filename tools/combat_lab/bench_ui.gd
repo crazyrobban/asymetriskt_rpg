@@ -11,7 +11,7 @@ const WELL := Color("162432")
 const MOVES := ["Combat idle", "Light cut", "Heavy", "Overhead", "Underhand", "Shaft bash",
 		"Parry", "Grip change", "Light  →  Heavy", "Light  →  Backhand", "Heavy  →  Underhand", "Rising  →  Finisher",
 		"Front kick", "Dodge", "Jumping overhead", "Grip change → Heavy", "Grip change → Light", "Heavy → Grip change",
-		"Underhand → Grip change", "Light hit → Grip change"]
+		"Underhand → Grip change", "Light hit → Grip change", "Light miss → Grip change"]
 const KICK_PREVIEW := 12
 const DODGE_PREVIEW := 13
 const JUMP_PREVIEW := 14
@@ -20,15 +20,17 @@ const LIGHT_TRANSFER_PREVIEW := 16
 const LOW_PREVIEW := 17
 const HIGH_PREVIEW := 18
 const RECOIL_PREVIEW := 19
+const MISS_PREVIEW := 20
+var miss_live: CheckBox
 var recoil_live: CheckBox
 var high_live: CheckBox
-const TRANSFER_PREVIEWS := [TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW, HIGH_PREVIEW, RECOIL_PREVIEW]
+const TRANSFER_PREVIEWS := [TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW, HIGH_PREVIEW, RECOIL_PREVIEW, MISS_PREVIEW]
 var low_live: CheckBox
 var transfer_hint: Label
 var regular_timing := Control.new()
 var transfer_timing := Control.new()
 var hide_partner: CheckBox
-const MOVE_ORDER := [0, 1, 2, 4, 3, 5, 6, KICK_PREVIEW, DODGE_PREVIEW, JUMP_PREVIEW, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW, HIGH_PREVIEW, RECOIL_PREVIEW]
+const MOVE_ORDER := [0, 1, 2, 4, 3, 5, 6, KICK_PREVIEW, DODGE_PREVIEW, JUMP_PREVIEW, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW, HIGH_PREVIEW, RECOIL_PREVIEW, MISS_PREVIEW]
 const BINDINGS := ["WASD", "LMB", "RMB", "Q", "W + L / R", "S + L / R", "WASD + E", "E again", "WASD + Space"]
 var comparisons := OS.get_cmdline_user_args().has("--studies")
 var follow: CheckBox
@@ -244,9 +246,9 @@ func _library() -> void:
 		btn.visible = i < 12 if comparisons else i in MOVE_ORDER
 		if not comparisons and btn.visible:
 			var row := MOVE_ORDER.find(i)
-			btn.position.y = 39 + 35 * row if row < BINDINGS.size() else 385 + 33 * (row - BINDINGS.size())
-			btn.size.y = 33 if row < BINDINGS.size() else 31
-			if i in [HIGH_PREVIEW, RECOIL_PREVIEW]:
+			btn.position.y = 36 + 34 * row if row < BINDINGS.size() else 369 + 30 * (row - BINDINGS.size())
+			btn.size.y = 32 if row < BINDINGS.size() else 29
+			if i in [HIGH_PREVIEW, RECOIL_PREVIEW, MISS_PREVIEW]:
 				btn.add_theme_font_size_override("font_size", 13)
 			if row < BINDINGS.size():
 				var hint := text_at(btn, Rect2(90, 0, 94, 34), BINDINGS[row], 12, MUTED)
@@ -260,7 +262,7 @@ func _library() -> void:
 		text_at(side, Rect2(18, 316, 180, 28), "TRANSITIONS", 13, GOLD)
 		text_at(side, Rect2(18, 492, 180, 25), "ANIMATION STUDIES", 13, GOLD)
 	else:
-		text_at(side, Rect2(18, 357, 185, 24), "PLAYBACK PREVIEWS", 13, GOLD)
+		text_at(side, Rect2(18, 343, 185, 24), "PLAYBACK PREVIEWS", 13, GOLD)
 		text_at(side, Rect2(18, 582, 186, 42), "L / R = either mouse button\nKick follows a successful parry.", 12, MUTED)
 	notice = text_at(side, Rect2(16, 606 if comparisons else 619, 190, 39), "Local settings", 13, MUTED)
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -304,6 +306,8 @@ func _inspector() -> void:
 	parameter(transfer_timing, 36, "high_ms", "High recovery", 750, 1250, 25, " ms")
 	parameter(transfer_timing, 97, "high_miss", "Extra on miss", 50, 500, 25, " ms")
 	parameter(transfer_timing, 36, "recoil_ms", "Recoil recovery", 425, 800, 25, " ms")
+	parameter(transfer_timing, 36, "miss_switch_ms", "Miss recovery", 550, 950, 25, " ms")
+	miss_live = check(pages[0], Rect2(0, 100, 246, 34), "Miss switch in Playtest", false)
 	recoil_live = check(pages[0], Rect2(0, 100, 246, 34), "Hit switch in Playtest", false)
 	high_live = check(pages[0], Rect2(0, 160, 246, 34), "High switch in Playtest", false)
 	low_live = check(pages[0], Rect2(0, 100, 246, 34), "Low switch in Playtest", false)

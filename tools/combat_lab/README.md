@@ -31,13 +31,23 @@ Strafing alone keeps your grip. **W** and **S** take priority over A and D for o
 
 The selector stages a grip instantly. Left grip reflects the existing rig and clips. Movement and parry inputs stay relative to your view. The separate handoff animation remains available in the [studies view](../../README.md#earlier-animation-comparisons).
 
+## Missed light into the opposite grip
+
+Choose **Light miss → Grip change** in Playback. The stationary target starts at **3.5 m**. The axe travels across and down while the fighter keeps a wide grip. Watch the hands pass at the bottom of the arc, then catch the shaft low as the feet exchange the lead. **Miss recovery** defaults to **700 ms** after the follow-up window. The preset stores this duration.
+
+- Enable **Miss switch in Playtest**, press **F2**, then left-click once. On a miss, let the mint window expire to change grip. During the blue buffer, left-click without a direction to start the next cut on the new side.
+- Right-click or press **Q** during the mint window to take the existing underhand from the original grip. **Chain** controls the reaction window separately from the recovery slider.
+- Enable **Hit switch in Playtest** separately to try both outcomes. For the original miss recovery, turn off **Miss switch in Playtest** or compare **Light cut** in Playback at the same distance. Both switches start off on a normal launch.
+
+![The low catch during a missed light](../../docs/screenshots/greataxe-miss-transfer.png)
+
 ## Light hit into the opposite grip
 
 Choose **Light hit → Grip change** in Playback. At **2 m** against the stationary target, the fighter keeps the wide 64 cm grip through impact, draws the shaft back and opens the lower hand to pass around the supporting fist. The feet exchange the lead as the fighter catches the axe in the opposite guard.
 
 - Try **0.50×** speed and vary **Resistance** in the Target tab. The switch starts from the actual recoil once the follow-up window closes and the blade has slowed. **Recoil recovery** defaults to **550 ms** and is saved with the preset.
 - Enable **Hit switch in Playtest**, press **F2** and left-click once. On a hit, let the mint window expire. Left-click during the blue buffer to cut from the new side. Right-click during the mint window to take the original heavy in the current grip.
-- Try **3.5 m** to miss. The grip stays the same and the existing underhand follow-up remains available. Choose **Light cut** for the original Playback recovery. The Playtest switch is off on a normal launch.
+- Try **3.5 m** to miss. With only the hit switch enabled, the grip stays the same and the existing underhand follow-up remains available. Choose **Light cut** for the original Playback recovery. The Playtest switch is off on a normal launch.
 
 ![Light attack recovering from impact into the opposite grip](../../docs/screenshots/greataxe-recoil-transfer.png)
 

@@ -13,7 +13,7 @@ var _slide: float
 var _lower: float
 var _height: float
 var _feet: Array[Transform3D] = []
-enum Entry { LOW, HIGH, RECOIL }
+enum Entry { LOW, HIGH, RECOIL, LIGHT_MISS }
 var entry: Entry
 var high: bool:
 	get: return entry == Entry.HIGH
@@ -68,6 +68,8 @@ func prepare(model, idle: Vector3, progress: float) -> Vector3:
 	_end_hips = (MIRROR * hips.basis * MIRROR).get_rotation_quaternion()
 
 	_t = progress
+	if entry == Entry.LIGHT_MISS:
+		return _from_light_miss(model)
 	if entry == Entry.RECOIL:
 		return _from_light(model)
 	if high:
@@ -111,6 +113,44 @@ func _from_light(model) -> Vector3:
 	var arc := (-shaft.z * 0.370 + shaft.x * 0.055) * clear
 	var roll := _roll.lerp(_end_roll, transfer)
 	roll += Vector2(0.12, 1.77) * smoothstep(0.06, 0.38, _t) * (1.0 - smoothstep(0.56, 0.91, _t))
+	return _hands(human, height, shaft, mount, support, free, arc, roll)
+
+
+# Carry the wide cut around the lead knee. The hands pass while the
+# head is still low and moving across, before it rises into guard.
+func _from_light_miss(model) -> Vector3:
+	var human = model.human
+	var hips: Node3D = human.get_node("Hips")
+	var across := _t * (2.0 - _t)
+	var settle := smoothstep(0.27, 1.0, _t)
+	var brake := sin(PI * smoothstep(0.0, 0.82, _t))
+	var height := lerpf(_height, _end_height, settle) - 0.027 * brake
+	human.position = _shift.lerp(_end_shift, smoothstep(0.12, 0.88, _t))
+	human.position += Vector3(-0.025, 0, 0.050) * brake
+	hips.quaternion = Quaternion(Vector3.UP, 0.105 * brake) * _hips.slerp(_end_hips, across)
+	var chest := Quaternion(Vector3.UP, 0.15 * brake) * _chest.slerp(_end_chest, settle)
+	model.torso.quaternion = hips.quaternion.inverse() * chest
+	model.head.quaternion = _head.slerp(_end_head, settle)
+
+	var draw := 0.45 * across + 0.55 * smoothstep(0.0, 0.88, _t)
+	var lift := smoothstep(0.55, 1.0, _t)
+	var side := Vector3(-0.88, -0.28, -0.39).normalized()
+	var axis := _weapon.basis.y.slerp(side, draw).slerp(_end_grip.y, lift)
+	# Roll the edge independently so the shaft never scoops upwards
+	# while the lower hand is reaching past the supporting hand.
+	var shaft := _weapon.basis.slerp(_end_grip, smoothstep(0.14, 0.98, _t))
+	shaft = Basis(Quaternion(shaft.y, axis)) * shaft
+	var mount := _weapon.origin.lerp(Vector3(-0.225, 0.78, -0.475), draw)
+	mount = mount.lerp(_end_mount, lift)
+	var slide := smoothstep(0.11, 0.65, _t)
+	var support := lerpf(_slide, Light.LOWER, slide)
+	var free := lerpf(_lower, Light.LOWER - Light.SPACING, slide)
+	var clear := smoothstep(0.10, 0.37, _t) * (1.0 - smoothstep(0.43, 0.65, _t))
+	_release = smoothstep(0.06, 0.21, _t) * (1.0 - smoothstep(0.54, 0.65, _t))
+	var arc := Vector3(-0.25, 0.205, -0.07) * clear
+	var roll := _roll.lerp(_end_roll, smoothstep(0.10, 0.95, _t))
+	roll.y += 1.52 * smoothstep(0.035, 0.45, _t) * (1.0 - smoothstep(0.76, 1.0, _t))
+	roll.x -= 0.5 * clear
 	return _hands(human, height, shaft, mount, support, free, arc, roll)
 
 
@@ -240,7 +280,11 @@ func settle(model) -> void:
 	var human = model.human
 	_relax(human, _release)
 	var rig: Skeleton3D = human.skeleton
-	if entry == Entry.RECOIL:
+	if entry == Entry.LIGHT_MISS:
+		var hand := rig.find_bone("LeftHand")
+		var wrist := rig.get_bone_pose_rotation(hand)
+		rig.set_bone_pose_rotation(hand, wrist.slerp(Quaternion.IDENTITY, 0.85 * _release))
+	elif entry == Entry.RECOIL:
 		_clear_ribs(rig)
 	var stance := Feet.stance_for(human.equipment)
 	var hips: Quaternion = human.get_node("Hips").quaternion
@@ -254,7 +298,7 @@ func settle(model) -> void:
 		var rest := rig.get_bone_global_rest(foot).origin
 		var goal: Vector3 = (rest + Vector3(side * stance.x, 0, -side * stance.y)) * human.scale
 		var ankle := _feet[i].origin.lerp(goal, step)
-		ankle.y += (0.036 if entry == Entry.RECOIL else 0.054) * sin(PI * step)
+		ankle.y += (0.036 if entry in [Entry.RECOIL, Entry.LIGHT_MISS] else 0.054) * sin(PI * step)
 		var offset: Vector3 = (ankle - model.position - human.position) / human.scale - rest
 		var toe := Basis(Vector3.UP, -Feet.toe_angle(stance, -side, 0.0))
 		var sole := _feet[i].basis.slerp(toe, step)

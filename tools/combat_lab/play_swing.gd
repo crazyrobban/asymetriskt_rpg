@@ -6,6 +6,7 @@ const Transfer := preload("res://tools/combat_lab/attack_transfer.gd")
 var transfer: Transfer
 const RecoveryTransfer := preload("res://tools/combat_lab/recovery_transfer.gd")
 var regrip: RecoveryTransfer
+var miss_carry := 0.0
 var extend_arm := false
 var draw_entry := false
 var direct := false
@@ -114,7 +115,24 @@ func apply(model, pose: float) -> Vector3:
 		# Blend into the same low two-step lift from guard or a light miss.
 		var blend := smoothstep(-LIGHT_LOAD, 8, rise_frame)
 		movement = light.blend_rise(model, movement, 0.0 if direct else draw_source, blend)
+	if miss_carry > 0.0:
+		# Fade the extra travel into the original draw if the player chains.
+		var weight := 1.0 - smoothstep(-LIGHT_LOAD, 0, rise_frame) if draw_entry else 1.0
+		_carry_miss(model, miss_carry * weight)
 	return movement
+
+
+func _carry_miss(model, amount: float) -> void:
+	var human = model.human
+	var hips: Node3D = human.get_node("Hips")
+	hips.rotation.y += 0.07 * amount
+	model.torso.rotation.y += 0.05 * amount
+	var grip: Transform3D = human.main_target
+	var dip := 0.042 * minf(1.0, amount / 0.30) + 0.012 * amount
+	var turn := Basis(Vector3.UP, 0.175 * amount) * Basis(Vector3.RIGHT, -dip)
+	grip.basis = turn * grip.basis
+	grip.origin += Vector3(-0.037, -0.018, 0.038) * amount / human.scale
+	human.main_target = grip
 
 
 # The top hand travels up the haft only once the braced cut has passed
