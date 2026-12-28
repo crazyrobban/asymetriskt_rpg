@@ -9,8 +9,8 @@ const Playback := preload("res://tools/combat_lab/play_stage.tscn")
 const Studies := preload("res://tools/combat_lab/preview_stage.tscn")
 const Parry := preload("res://tools/combat_lab/parry_lab.tscn")
 const OPENER := [A.IDLE, A.LIGHT, A.HEAVY, A.OVERHEAD, A.DRAW, A.BASH, A.PARRY,
-		A.IDLE, A.LIGHT, A.LIGHT, A.HEAVY, A.DRAW, A.PARRY, A.DODGE, A.DRAW, A.HEAVY]
-const FIELDS := [1, 0, 1, 2, 3, 1, 1, 1, 0, 0, 3, 3, 1, 1, 3, 1]
+		A.IDLE, A.LIGHT, A.LIGHT, A.HEAVY, A.DRAW, A.PARRY, A.DODGE, A.DRAW, A.HEAVY, A.LIGHT]
+const FIELDS := [1, 0, 1, 2, 3, 1, 1, 1, 0, 0, 3, 3, 1, 1, 3, 1, 0]
 const ACTION_PROFILE := {A.LIGHT: 0, A.HEAVY: 1, A.OVERHEAD: 2, A.FINISH: 2, A.RISE: 3}
 const STEP := 1.0 / 60.0
 @export var start_playing := false
@@ -117,11 +117,17 @@ func _show_stage(stage) -> void:
 	fixed_title.visible = fixed and not bash_style.visible
 	if fixed_title.visible:
 		fixed_title.text = MOVES[selection]
-	var transfer: bool = stage == demo and selection == TRANSFER_PREVIEW
+	var transfer: bool = stage == demo and selection in TRANSFER_PREVIEWS
 	regular_timing.visible = not transfer
 	transfer_timing.visible = transfer
 	if transfer:
-		fixed_title.text = "Grip change → Heavy"
+		fixed_title.text = MOVES[selection]
+		var quick := selection == LIGHT_TRANSFER_PREVIEW
+		for key in Tune.TRANSFER:
+			knobs[key][0].get_parent().visible = not quick
+		for key in Tune.LIGHT_TRANSFER:
+			knobs[key][0].get_parent().visible = quick
+		transfer_hint.text = "More overlap starts the draw earlier in the hand change. Both hands settle before acceleration.\n\nChoose %s to edit the shared strike timings." % MOVES[1 if selection == LIGHT_TRANSFER_PREVIEW else 2]
 		fixed_title.show()
 	picker.visible = not fixed and not transfer
 	solo_idle.visible = stage == demo and selection == 0
@@ -223,7 +229,7 @@ func choose(index: int) -> void:
 	_show_stage(_preview)
 	inspect_profile(FIELDS[index])
 	var previous_range: float = tuning.values.range
-	if index in [0, 1, 2, 3, 4, 6, 8, 10, 11, TRANSFER_PREVIEW] and (previous_range == 1.15 or (leaving_bash and previous_range == 1.6)):
+	if index in [0, 1, 2, 3, 4, 6, 8, 10, 11, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW] and (previous_range == 1.15 or (leaving_bash and previous_range == 1.6)):
 		tuning.values.range = 2.0
 	if index in [9, JUMP_PREVIEW]:
 		tuning.values.range = 2.5
@@ -238,7 +244,7 @@ func choose(index: int) -> void:
 		notice.text = "Staged at %.2f m" % tuning.values.range
 	if index in [0, 5, 6, 7, KICK_PREVIEW, DODGE_PREVIEW]:
 		show_tab(3 if tuning.values.knight and active == demo else 2)
-	elif index in [1, 2, 3, 4, 10, 11, JUMP_PREVIEW, TRANSFER_PREVIEW]:
+	elif index in [1, 2, 3, 4, 10, 11, JUMP_PREVIEW, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW]:
 		show_tab(0)
 	_sync()
 	_playback_help()
@@ -302,8 +308,8 @@ func _playback_help() -> void:
 		keys.text = "Opponent for knight attacks.\nTarget for dummy direction.\nA + E from right   ·   D + E from left"
 	elif active == demo and selection == KICK_PREVIEW:
 		keys.text = "In Playtest, select Parry drill with T.\nParry with direction + E.\nPress E again when Front kick appears."
-	elif active == demo and selection == TRANSFER_PREVIEW:
-		keys.text = "The top menu sets the starting grip.\nSpace pauses. Right arrow steps.\nChoose Heavy to compare the original."
+	elif active == demo and selection in TRANSFER_PREVIEWS:
+		keys.text = "The top menu sets the starting grip.\nSpace pauses. Right arrow steps.\nChoose %s to compare the original." % MOVES[1 if selection == LIGHT_TRANSFER_PREVIEW else 2]
 	elif active == demo and selection == JUMP_PREVIEW:
 		keys.text = "Playback only. The jump follows an\nunderhand hit. Playtest always uses\nthe grounded overhead."
 	elif active == pair:
@@ -470,7 +476,7 @@ func restart() -> void:
 		if right_side:
 			demo._threat = 1
 		if not _knight_preview():
-			demo.request(OPENER[selection], Vector2.LEFT if right_side else Vector2.RIGHT, selection == TRANSFER_PREVIEW)
+			demo.request(OPENER[selection], Vector2.LEFT if right_side else Vector2.RIGHT, selection in TRANSFER_PREVIEWS)
 		demo._view()
 	elif active == legacy:
 		_setup_study()
@@ -579,7 +585,7 @@ func _set_knob(id: String, number: float) -> void:
 
 
 func adjust(key: String, value: float) -> void:
-	if key in Tune.TRANSFER and not running and active == demo and selection == TRANSFER_PREVIEW:
+	if (key in Tune.TRANSFER or key in Tune.LIGHT_TRANSFER) and not running and active == demo and selection in TRANSFER_PREVIEWS:
 		tuning.values[key] = value
 		seek(_elapsed)
 		notice.text = "Unsaved changes"
@@ -669,7 +675,7 @@ func _window_changed() -> void:
 		if stage.action == A.LIGHT and stage.reacting:
 			continue
 		if _action_profile(stage) == profile and profile != 2:
-			stage._set_window(profile, stage._delay if stage.action in [A.HEAVY, A.RETURN] else 0)
+			stage._set_window(profile, stage._delay if stage.action in [A.LIGHT, A.HEAVY, A.RETURN] else 0)
 			stage._view()
 	_orbit()
 	_sync()
@@ -861,7 +867,7 @@ func _orbit() -> void:
 	var distance := _distance
 	if active == demo:
 		demo.target.visible = selection != 0 or not solo_idle.button_pressed
-		if selection == TRANSFER_PREVIEW:
+		if selection in TRANSFER_PREVIEWS:
 			demo.target.visible = not hide_partner.button_pressed
 		if demo.target.visible:
 			centre.z = demo.actor.position.z * 0.55
@@ -999,7 +1005,7 @@ func _refresh() -> void:
 		section.text = Lab.NAMES[a]
 		phase.text = active.hud.phase.text
 		status.text = active.hud.feedback.text
-		if active == demo and selection == TRANSFER_PREVIEW:
+		if active == demo and selection in TRANSFER_PREVIEWS:
 			section.text = "Right → Left" if tuning.values.grip == Tune.Grip.RIGHT else "Left → Right"
 			if demo.swing.transfer:
 				phase.text = "Grip + windup" if demo.frame > demo._delay else "Grip change"
@@ -1014,7 +1020,7 @@ func _refresh() -> void:
 					active.opponent_name()]
 		track.cursor = active.frame
 		if a in [A.HEAVY, A.RETURN, A.LIGHT, A.RISE, A.OVERHEAD, A.JUMP, A.FINISH]:
-			var delay: int = active._delay if a in [A.HEAVY, A.RETURN] else 0
+			var delay: int = active._delay if a in [A.LIGHT, A.HEAVY, A.RETURN] else 0
 			var timing = active.attack.timing
 			var phases := PackedFloat32Array()
 			for i in 6:
@@ -1033,7 +1039,7 @@ func _refresh() -> void:
 					if active.outcome_tick >= 0:
 						track.reaction = active._light_move()
 						track.phases[4 if active.hit else 5] += active.extra_ticks
-						track.total = ceili(timing.total_ms * 0.06 + active.extra_ticks - 0.0001)
+						track.total = delay + ceili(timing.total_ms * 0.06 + active.extra_ticks - 0.0001)
 						status.text = "Hit" if active.hit else "Miss"
 						if not active._window() and not active.queued:
 							status.text += "  ·  Recovering"

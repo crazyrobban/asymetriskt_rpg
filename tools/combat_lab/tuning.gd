@@ -20,7 +20,9 @@ const REACTIONS := ["hit_ms", "miss_ms", "early"]
 const OPPONENT := ["knight", "knight_weapon", "knight_attack", "knight_side", "right_parry"]
 const RECOVERY := ["buffer_ms", "move_light", "move_heavy", "move_rise", "move_overhead", "move_kick", "move_bash"]
 const TRANSFER := ["transfer_ms", "overlap_ms", "advance"]
-const BASE := {"transfer_ms": 550.0, "overlap_ms": 250.0, "advance": 0.40,
+const LIGHT_TRANSFER := ["light_transfer_ms", "light_overlap_ms", "light_advance"]
+const BASE := {"light_transfer_ms": 400.0, "light_overlap_ms": 275.0, "light_advance": 0.27,
+	"transfer_ms": 550.0, "overlap_ms": 250.0, "advance": 0.40,
 	"grip": Grip.RIGHT, "buffer_ms": 175.0, "move_light": 200.0, "move_heavy": 125.0, "move_rise": 150.0,
 	"move_overhead": 125.0, "move_kick": 200.0, "move_bash": 100.0,
 	"knight": 0, "knight_weapon": 0, "knight_attack": 0, "knight_side": 1, "right_parry": 0,
@@ -28,7 +30,9 @@ const BASE := {"transfer_ms": 550.0, "overlap_ms": 250.0, "advance": 0.40,
 	"heavy_style": Heavy.EXTENDED, "cut_style": PanelData.Light.Cut.EXPLOSIVE, "hit_ms": 250.0, "miss_ms": 350.0, "early": 0.0,
 	"drill": 0.0, "speed": 1.0, "range": 2.0, "hold": 200.0, "miss": 300.0, "step": 0.0,
 	"resistance": 75.0, "hitstop": 15.0, "height": 100.0, "width": 100.0}
-const BOUNDS := {"transfer_ms": Vector2(400, 800), "overlap_ms": Vector2(50, 250), "advance": Vector2(0.20, 0.50),
+const BOUNDS := {"light_transfer_ms": Vector2(350, 600), "light_overlap_ms": Vector2(75, 300),
+	"light_advance": Vector2(0.15, 0.35),
+	"transfer_ms": Vector2(400, 800), "overlap_ms": Vector2(50, 250), "advance": Vector2(0.20, 0.50),
 	"grip": Vector2(0, 1), "buffer_ms": Vector2(0, 350), "move_light": Vector2(0, 300),
 	"move_heavy": Vector2(0, 300), "move_rise": Vector2(0, 300), "move_overhead": Vector2(0, 300),
 	"move_kick": Vector2(0, 200), "move_bash": Vector2(0, 125),
@@ -152,7 +156,7 @@ func load_slot(slot: int) -> bool:
 	if not settings.has("cut_style"):
 		settings.cut_style = settings.get("weighted", 0.0)
 		settings.erase("weighted")
-	for key in OPPONENT + RECOVERY + TRANSFER + ["grip"]:
+	for key in OPPONENT + RECOVERY + TRANSFER + LIGHT_TRANSFER + ["grip"]:
 		if not settings.has(key):
 			settings[key] = BASE[key]
 	# Older slots have only the percentage-based queue.

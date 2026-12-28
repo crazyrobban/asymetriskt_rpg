@@ -19,6 +19,16 @@ Use **Playtest** to feel when control returns after a strike. Use **Playback** t
 
 The selector stages a grip instantly. Left grip reflects the existing rig and clips. Movement and parry inputs stay relative to your view. The separate handoff animation remains available in the [studies view](../../README.md#earlier-animation-comparisons).
 
+## Grip change into a light
+
+Choose **Playback → Grip change → Light** with **Right grip** selected. The right hand supports the axe while the left takes the higher grip. Watch the shaft pass forward of the face as the right foot steps through. The fighter finishes in left guard.
+
+- Try **400 ms** for the transfer, **275 ms** of overlap and **0.27 m** of forward travel. The transfer adds eight frames at 60 Hz. The hands close before the light cut accelerates.
+- Use **Hide target for close-up**, pause with **Space** and step with **Right arrow**. Compare the hand change around frames 12–18 with **Grip change → Heavy**. Each preview has independent settings.
+- Select **Light cut** for the original entry and shared swing timings. The grip change is available in Playback only.
+
+![The lower hand transfer as the right foot comes through](../../docs/screenshots/greataxe-grip-light.png)
+
 ## Grip change into a heavy
 
 Choose **Playback → Grip change → Heavy** with **Right grip** selected. The right hand supports the shaft while the left passes outside it and takes the upper grip. The right foot steps through as the torso winds left. The strike finishes in left combat idle. The top selector sets the starting grip for each replay. Choose **Left grip** to reverse the sequence.

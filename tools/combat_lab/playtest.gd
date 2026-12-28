@@ -322,11 +322,11 @@ func _resolve_light() -> void:
 	# recoil or low return over any time still needed for a late input.
 	var timing = attack.timing
 	var brake := 0.48 if hit else Melee.Blade.FOLLOW
-	_drift_start = maxi(frame, Tuning.frames(Swing.time_at(timing, brake)))
+	_drift_start = maxi(frame, _delay + Tuning.frames(Swing.time_at(timing, brake)))
 	var span := _close_frame - _drift_start
 	if span > 0:
-		var from_pose := timing.pose_at(_drift_start / (timing.total_ms * 0.06))
-		var end := Swing.time_at(timing, from_pose + 0.04) * 0.06
+		var from_pose := timing.pose_at((_drift_start - _delay) / (timing.total_ms * 0.06))
+		var end := _delay + Swing.time_at(timing, from_pose + 0.04) * 0.06
 		_drift_rate = clampf((end - _drift_start) / span, 0.001, 1.0)
 		extra_ticks = span * (1.0 - _drift_rate)
 
@@ -349,7 +349,7 @@ func recovery_span() -> Vector2i:
 			if queued or (action == Action.LIGHT and reacting and outcome_tick < 0):
 				return Vector2i.ZERO
 			var timing = attack.timing
-			var extra := extra_ticks if action == Action.LIGHT else 0.0
+			var extra := extra_ticks + _delay if action == Action.LIGHT else 0.0
 			var end := ceili(timing.total_ms * 0.06 + extra - 0.0001)
 			var start := ceili((timing.total_ms - timing.durations[-1]) * 0.06 + extra - 0.0001)
 			if action in [Action.LIGHT, Action.RISE]:
@@ -434,6 +434,9 @@ func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 	_delay = 0
 	hit = false
 	actor.rotation.y = _heading()
+	if demonstration and switch_grip and next in [Action.LIGHT, Action.HEAVY]:
+		swing.transfer = Swing.Transfer.new(tuning.values, next == Action.LIGHT)
+		grip_space.basis = Basis.IDENTITY if grip == Tuning.Grip.LEFT else Basis.FLIP_X
 	match next:
 		Action.LIGHT:
 			swing.light.style = int(tuning.values.cut_style) as Swing.Light.Cut
@@ -442,11 +445,8 @@ func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 			extra_ticks = 0.0
 			_drift_rate = 1.0
 			_begin(next, tuning.profiles[0])
-			_set_window(0)
+			_set_window(0, _delay)
 		Action.HEAVY:
-			if demonstration and switch_grip:
-				swing.transfer = Swing.Transfer.new(tuning.values)
-				grip_space.basis = Basis.IDENTITY if grip == Tuning.Grip.LEFT else Basis.FLIP_X
 			_heavy(false)
 		Action.OVERHEAD:
 			if demonstration and study_openers:
@@ -489,6 +489,10 @@ func _begin(next: Action, times: Array, extra := 0) -> void:
 	hit = false
 	attack.start(G.Greataxe, MOVE, false, times)
 	swing.prepare_pull(attack.timing, extra)
+	if swing.transfer:
+		var limit := Melee.Blade.WINDUP if next == Action.LIGHT else 0.105
+		_delay = swing.transfer.delay(Swing.time_at(attack.timing, limit))
+		_pose(0.0)
 
 
 func _heavy(linked: bool) -> void:
@@ -501,13 +505,6 @@ func _heavy(linked: bool) -> void:
 	else:
 		swing.style = Swing.Style.GUARD_HEAVY
 	_begin(Action.HEAVY, tuning.profiles[1], int(tuning.values.hold))
-	if swing.transfer:
-		# Overlap the last part of the transfer with the draw. Even at
-		# extreme phase settings both hands must close before the pull.
-		var ticks := swing.transfer.duration
-		var draw := floori(Swing.time_at(attack.timing, 0.105) * 0.06)
-		_delay = ticks - mini(draw, roundi(tuning.values.overlap_ms * 0.06))
-		_pose(0.0)
 	_set_window(1, _delay)
 	_join = _windup_end
 
@@ -699,7 +696,7 @@ func _physics_process(_delta: float) -> void:
 func _cut() -> void:
 	var previous: Transform3D = model.human.weapon.global_transform
 	var delta := STEP
-	var local_frame := frame - _delay if action == Action.HEAVY else frame
+	var local_frame := frame - _delay if action in [Action.LIGHT, Action.HEAVY] else frame
 	if swing.transfer:
 		if local_frame <= 0:
 			delta = 0.0

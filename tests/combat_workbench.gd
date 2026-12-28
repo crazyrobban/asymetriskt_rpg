@@ -323,6 +323,58 @@ func check_transfer() -> void:
 	b.preset(2)
 
 
+func check_light_transfer() -> void:
+	b.choose(b.TRANSFER_PREVIEW)
+	b.seek(18)
+	var heavy_peak := stance_points()[0].y
+	b.library[b.LIGHT_TRANSFER_PREVIEW].pressed.emit()
+	var d = b.demo
+	check(d.action == A.LIGHT and d._delay == 8, "Unexpected light entry time")
+	check(b.knobs.light_advance[0].is_visible_in_tree() and not b.knobs.advance[0].is_visible_in_tree(),
+			"Light transfer shares heavy controls")
+	var start := stance_points()
+	var last := start[0]
+	var peak := last.y
+	for tick in range(1, 25):
+		advance(1)
+		var points := stance_points()
+		var h = d.model.human
+		var weapon: Transform3D = h.weapon.global_transform
+		var palm: Vector3 = h._hold(true, h.left_target).origin
+		check((palm - weapon.origin).cross(weapon.basis.y).length() < 0.003, "Light support hand lost shaft")
+		check((points[6] - palm).cross(weapon.basis.y).length() > 0.23, "Light shaft crossed face")
+		check(last.distance_to(points[0]) < 0.31, "Light axe jumped during transfer")
+		peak = maxf(peak, points[0].y)
+		last = points[0]
+		if tick == 12:
+			check(d.attack.progress > 0 and points[3].y > start[3].y + 0.025, "No overlap with light step")
+			check(points[4].distance_to(start[4]) < 0.002, "Light support foot slid")
+	check(peak < heavy_peak - 0.10, "Light transfer too high")
+	check(d.swing.transfer == null and d.grip == Lab.Tuning.Grip.LEFT, "Light handoff incomplete")
+	check(is_equal_approx(d.actor.position.z, 1.73) and d.attack.phase_progress() < Lab.Melee.Blade.WINDUP,
+			"Light step or draw timing")
+	b.seek(24)
+	check(last.distance_to(stance_points()[0]) < 0.001, "Light transfer seek")
+	b.seek(40)
+	check(d.hit and d._window() and b.timeline.total == d.recovery_span().y, "Light hit timeline")
+	b.seek(100)
+	check(d.action == A.IDLE and stance_points()[0].x < -1, "Light hit returned to wrong guard")
+	b.select_grip(Lab.Tuning.Grip.LEFT)
+	b.adjust("range", 3.5)
+	b.seek(12)
+	b.knobs.light_overlap_ms[0].value = 150
+	check(d.frame == 12 and d._delay == 15 and not b.running, "Light overlap seek")
+	b.seek(55)
+	check(not d.hit and d._window() and b.timeline.total == d.recovery_span().y, "Light miss timeline")
+	b.seek(120)
+	check(d.action == A.IDLE and d.grip == Lab.Tuning.Grip.RIGHT, "Reverse light miss recovery")
+	b.choose(b.TRANSFER_PREVIEW)
+	check(d._delay == 18, "Light timing changed heavy transfer")
+	b.choose(1)
+	check(d._delay == 0 and d.swing.transfer == null, "Regular light entry changed")
+	b.preset(2)
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
 	await scene_changed
@@ -340,6 +392,7 @@ func run() -> void:
 	else:
 		check_stances()
 		check_transfer()
+		check_light_transfer()
 		check_recovery_panel()
 		check_moveset()
 		check_knight()

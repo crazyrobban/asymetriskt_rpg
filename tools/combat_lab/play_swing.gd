@@ -2,7 +2,7 @@ extends "res://tools/combat_lab/loaded_swing.gd"
 ## Playtest-only entries to clips which normally follow another cut.
 const Grounded := preload("res://tools/combat_lab/grounded_overhead.gd")
 var grounded: Grounded
-const Transfer := preload("res://tools/combat_lab/heavy_transfer.gd")
+const Transfer := preload("res://tools/combat_lab/attack_transfer.gd")
 var transfer: Transfer
 var extend_arm := false
 var draw_entry := false

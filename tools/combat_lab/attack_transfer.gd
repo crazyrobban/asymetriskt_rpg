@@ -2,17 +2,34 @@ extends "res://tools/combat_lab/grip_change.gd"
 ## Work in the destination stance throughout. Local left is the old upper
 ## hand and local right is the new upper hand, even in a mirrored preview.
 const Feet := preload("res://player/footwork.gd")
+var quick: bool
 var duration: int
+var overlap: int
 var distance: float
 var t := 0.0
 var travelled := 0.0
 var _drop := 0.0
+var _guard: Transform3D
 
 
-func _init(settings: Dictionary) -> void:
+func _init(settings: Dictionary, light: bool) -> void:
 	left = true
-	duration = roundi(settings.transfer_ms * 0.06)
-	distance = settings.advance
+	quick = light
+	if quick:
+		duration = roundi(settings.light_transfer_ms * 0.06)
+		# Round the additional time once on the 60 Hz combat clock.
+		overlap = duration - roundi((settings.light_transfer_ms - settings.light_overlap_ms) * 0.06)
+		distance = settings.light_advance
+	else:
+		duration = roundi(settings.transfer_ms * 0.06)
+		overlap = roundi(settings.overlap_ms * 0.06)
+		distance = settings.advance
+
+
+func delay(draw_ms: float) -> int:
+	# Leave both hands on the shaft before acceleration even with a
+	# shortened preparation. The heavy needs its grip before the low pull.
+	return duration - mini(floori(draw_ms * 0.06), overlap)
 
 
 func cancel(human) -> void:
@@ -26,11 +43,23 @@ func advance_step(tick: int) -> float:
 
 
 func prepare(model, movement: Vector3) -> Vector3:
+	if quick:
+		# The torso can already be winding up when the shaft passes the
+		# face. Keep the head of the axe forward until it clears the cheek.
+		var human = model.human
+		var grip: Transform3D = human.main_target
+		if t == 0.0:
+			_guard = grip
+		var draw := smoothstep(0.52, 0.96, t)
+		grip.basis = _guard.basis.slerp(grip.basis, draw)
+		grip.origin.z = lerpf(_guard.origin.z, grip.origin.z, draw)
+		grip.origin.y -= 0.15 * sin(PI * t) ** 2 / human.scale.y
+		human.main_target = grip
 	var step := pose(model, movement, TICKS * t)
 	# Load the supporting leg, then move the hips over the new stance
 	# while the free hand closes around the upper part of the handle.
 	var load := smoothstep(0.0, 0.32, t) * (1.0 - smoothstep(0.35, 0.81, t))
-	model.human.position.x += 0.085 * load
+	model.human.position.x += (0.055 if quick else 0.085) * load
 	_drop = step.x
 	return step
 
@@ -46,14 +75,14 @@ func settle(model) -> void:
 	model.position.y = -drop * human.scale.y
 	# The back foot comes through first. Only adjust the support foot
 	# after touchdown if the chosen distance differs from a stance length.
-	var stride := smoothstep(0.14, 0.72, t)
-	var settle_foot := smoothstep(0.73, 1.0, t)
+	var stride := smoothstep(0.08, 0.66, t) if quick else smoothstep(0.14, 0.72, t)
+	var settle_foot := smoothstep(0.67 if quick else 0.73, 1.0, t)
 	for side in [-1.0, 1.0]:
 		var lead: bool = side < 0
 		var foot := rig.find_bone("LeftFoot" if lead else "RightFoot")
 		var shin := rig.get_bone_parent(foot)
 		var progress := stride if lead else settle_foot
-		var lift := 0.080 if lead else minf(0.045, absf(distance - 2 * depth) * 0.28)
+		var lift := (0.055 if quick else 0.080) if lead else minf(0.045, absf(distance - 2 * depth) * 0.28)
 		var z := lerpf(-side * depth, side * depth - distance, progress) + travelled
 		var offset := Vector3(side * stance.x, drop, 0.0)
 		offset += (Vector3(0, lift * sin(PI * progress), z) - human.position) / human.scale

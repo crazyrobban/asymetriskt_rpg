@@ -4,6 +4,7 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 
 ## Available in the lab
 
+- [x] [Grip change into a light](README.md#grip-change-into-a-light). Compare the lower path, shorter step and earlier draw with the heavy transfer. Check shaft clearance from the side and recovery on hit and miss.
 - [x] [Grip change into a heavy](README.md#grip-change-into-a-heavy). Check the passing hand and forward step during the draw, then the opposite guard after a hit and a miss. Playback only.
 - [x] [Persistent grip and mirrored combat idle](README.md#compare-the-two-grips). Compare the lead foot and the higher hand in solo view. Verify the stance after a complete heavy combo and after restarting Playtest.
 
