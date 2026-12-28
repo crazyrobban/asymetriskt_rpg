@@ -1,0 +1,267 @@
+extends SceneTree
+## Exercise the same 60 Hz Playtest requests as the live workbench.
+const Lab := preload("res://tools/combat_lab/playtest.gd")
+const A := Lab.Action
+var lab: Lab
+var failures := 0
+var checks := 0
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func check(ok: bool, message: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		push_error(message)
+
+
+func advance(n := 1) -> void:
+	for i in n:
+		lab._physics_process(Lab.STEP)
+
+
+func stage(side: int, distance := 2.0) -> void:
+	lab.tuning.reset()
+	lab.tuning.values.grip = side
+	lab.tuning.values.hitstop = 0
+	lab.tuning.values.range = distance
+	lab.drill = Lab.Target.STILL
+	lab.reset()
+	lab._paused = false
+
+
+func finish() -> void:
+	for i in 270:
+		if lab.action == A.IDLE:
+			return
+		advance()
+	check(false, "Did not return to guard")
+
+
+func exchange(side: int, cut: int, fraction: float, length: int, direction: Vector2) -> void:
+	stage(side, 3.5)
+	var axis := Vector2.LEFT if side == 0 else Vector2.RIGHT
+	if length < 0:
+		lab.tuning.values.merge({"dodge_start": 1, "dodge_active": 2, "dodge_land": 2}, true)
+	elif length > 0:
+		lab.tuning.values.merge({"dodge_start": 12, "dodge_active": 30, "dodge_land": 24}, true)
+	lab.request(cut, axis)
+	advance(floori(fraction * lab.swing.transfer.duration))
+	for move in [A.PARRY, A.LIGHT, A.BASH, A.HEAVY]:
+		lab.request(move, axis)
+		check(lab.action == cut and not lab.queued and lab.buffered == A.IDLE, "Interrupted handoff")
+	var start: Vector3 = lab.actor.position
+	lab.request(A.DODGE, direction)
+	check(lab.action == A.DODGE and lab.swing.evade_open != null, "Missing switch dodge")
+	if lab.action != A.DODGE:
+		return
+	var human = lab.model.human
+	var old: Vector3 = human.weapon.global_transform * Lab.TIP
+	var peak := 0.0
+	for tick in lab.defence_total():
+		advance()
+		var mount: Transform3D = human.weapon.global_transform
+		var point := mount * Lab.TIP
+		check(point.is_finite() and human.weapon.visible and not lab.hit, "Lost axe or phantom hit")
+		if lab.action == A.DODGE:
+			var palm: Vector3 = human._hold(true, human.left_target).origin
+			check((palm - mount.origin).cross(mount.basis.y).length() < 0.003, "Supporting hand released")
+		peak = maxf(peak, point.distance_to(old))
+		old = point
+	if length == 0:
+		check(peak < 0.55, "Switch discontinuity %.3f at %.2f of %d" % [peak, fraction, cut])
+	var travel: Vector3 = lab.actor.position - start
+	var goal := Vector3(direction.x, 0, direction.y) * 1.65
+	check(travel.distance_to(goal) < 0.001, "Dodge steered by mirrored attack")
+	check(lab.action == A.IDLE and lab.grip == 1 - side, "Did not land in new grip")
+	check(lab.dodge_wait == 30, "Wrong dodge cost")
+	lab.request(A.DODGE, direction)
+	check(lab.action == A.IDLE, "Chained cooldown dodge")
+	lab.request(A.LIGHT)
+	check(lab.action == A.LIGHT and not lab.swing.transfer, "Wrong grip after landing")
+
+
+func cancellation(side: int) -> void:
+	var axis := Vector2.LEFT if side == 0 else Vector2.RIGHT
+	for opener in [A.HEAVY, A.LIGHT, A.OVERHEAD, A.DRAW, A.BASH]:
+		for move in [A.PARRY, A.LIGHT, A.BASH, A.DODGE]:
+			if opener == move:
+				continue
+			stage(side)
+			lab.request(opener)
+			advance(3)
+			lab.request(move, Vector2.ZERO if move == A.LIGHT else axis)
+			check(lab.action == move and lab.grip == side, "Missing %d to %d" % [opener, move])
+			advance()
+			lab.request(A.DODGE if move != A.DODGE else A.BASH, axis)
+			check(lab.action == move and lab.committed_chain, "Cancelled replacement")
+			finish()
+			check(not lab.committed_chain and lab.grip == side, "Lock leaked after recovery")
+		stage(side)
+		lab.request(opener)
+		for i in 80:
+			if not lab.preparing():
+				break
+			advance()
+		var current := lab.action
+		lab.request(A.DODGE, axis)
+		check(lab.action == current, "Dodge after commitment")
+	stage(side)
+	lab.request(A.HEAVY)
+	lab.request(A.LIGHT, axis)
+	check(lab.action == A.HEAVY and not lab.swing.transfer, "Opposite-grip cancel")
+	lab.request(A.LIGHT)
+	for i in 80:
+		if lab._window():
+			break
+		advance()
+	lab.request(A.HEAVY)
+	advance()
+	check(lab.action == A.HEAVY and lab.committed_chain, "Replacement lost normal chain")
+	lab.request(A.DODGE, axis)
+	check(lab.action == A.HEAVY, "Cancelled a linked attack")
+	stage(side)
+	lab.request(A.DODGE, axis)
+	finish()
+	check(lab.dodge_wait == 21, "Normal cooldown")
+	advance(20)
+	lab.request(A.DODGE, axis)
+	check(lab.action == A.IDLE, "Dodge one tick early")
+	advance()
+	lab.request(A.DODGE, -axis)
+	check(lab.action == A.DODGE, "Dodge late")
+	stage(side)
+	lab.request(A.HEAVY, axis)
+	advance(9)
+	lab.request(A.DODGE, axis)
+	advance(3)
+	lab.reset()
+	advance(40)
+	check(lab.action == A.IDLE and lab.grip == side and not lab.swing.evade_open and lab.dodge_wait == 0, "Reset kept transfer")
+
+
+func limits(side: int) -> void:
+	var axis := Vector2.LEFT if side == 0 else Vector2.RIGHT
+	stage(side)
+	lab.tuning.profiles[1][0] = 550
+	lab.tuning.values.overlap_ms = 50
+	lab.request(A.HEAVY, axis)
+	advance(lab.swing.transfer.duration)
+	check(lab.grip == 1 - side and lab.preparing(), "Lock did not end at catch")
+	lab.request(A.LIGHT, axis)
+	check(lab.action == A.LIGHT and not lab.swing.transfer, "Post-catch replacement failed")
+	finish()
+	stage(side)
+	for key in Lab.Tuning.CANCEL_KEYS:
+		lab.tuning.values[key] = 0
+	lab.request(A.HEAVY)
+	advance(2)
+	for move in [A.PARRY, A.LIGHT, A.BASH, A.DODGE]:
+		lab.request(move, -axis)
+		check(lab.action == A.HEAVY and not lab.queued, "Disabled replacement")
+	stage(side)
+	lab.tuning.values.auto_return = 0
+	lab.request(A.OVERHEAD)
+	var key := "move_left" if side == 0 else "move_right"
+	Input.action_press(key)
+	advance(105)
+	Input.action_release(key)
+	check(lab.action == A.IDLE and lab.grip == side, "Strafing changed grip with auto return disabled")
+	stage(side)
+	lab.request(A.PARRY, axis)
+	advance(17)
+	for move in [A.LIGHT, A.HEAVY, A.KICK]:
+		lab.request(move)
+		check(not lab.queued and lab.action == A.PARRY, "Failed parry granted a counter")
+	stage(side)
+	lab.tuning.values.refined = 0
+	lab.request(A.HEAVY, axis)
+	advance(8)
+	lab.request(A.DODGE, axis)
+	check(lab.action == A.HEAVY and lab.swing.transfer != null, "Previous version accepted a cancel")
+
+
+func routes(side: int) -> void:
+	for next in [A.LIGHT, A.HEAVY, A.KICK]:
+		stage(side)
+		lab.drill = Lab.Target.SPAR
+		lab._spar = 61
+		lab._threat = 1
+		lab.request(A.PARRY, Vector2.LEFT)
+		advance(17)
+		check(lab.can_kick(), "No catch")
+		lab.request(next)
+		advance(7)
+		check(lab.action == next and lab.grip == side, "Wrong counter")
+		finish()
+	for distance in [2.0, 3.5]:
+		stage(side, distance)
+		lab.request(A.LIGHT)
+		for i in 75:
+			if lab._window():
+				break
+			advance()
+		lab.request(A.LIGHT)
+		check(lab.queued == (distance == 2.0), "Light repeat requires contact")
+		advance(5)
+		if distance == 2.0:
+			check(lab.action == A.LIGHT and lab.frame <= 5 and not lab.hit, "Repeat kept previous hit")
+			finish()
+			check(lab.hit, "Repeat failed to connect")
+		else:
+			lab.request(A.DRAW)
+			advance()
+			check(lab.action == A.DRAW, "Miss lost underhand")
+	for row in [[A.LIGHT, 2.0], [A.LIGHT, 3.5], [A.HEAVY, 2.0], [A.DRAW, 2.0], [A.OVERHEAD, 2.0]]:
+		for escape in [false, true]:
+			stage(side, row[1])
+			var key := "move_left" if side == 0 else "move_right"
+			lab.request(row[0])
+			Input.action_press(key)
+			for i in 180:
+				if lab.swing.regrip:
+					break
+				advance()
+			Input.action_release(key)
+			check(lab.swing.regrip != null, "Missing recovery for %s" % str(row))
+			if not lab.swing.regrip:
+				continue
+			if escape:
+				advance(14)
+				lab.request(A.DODGE, Vector2.DOWN)
+				check(lab.action == A.DODGE, "Recovery switch refused dodge")
+			else:
+				for i in 100:
+					if lab.can_buffer():
+						break
+					advance()
+				lab.request(A.HEAVY, Vector2.LEFT if side == 0 else Vector2.RIGHT)
+				advance(12)
+				check(lab.action == A.HEAVY and not lab.swing.transfer, "Buffered twice")
+			finish()
+			check(lab.grip == 1 - side, "Lost automatic grip")
+
+
+func run() -> void:
+	change_scene_to_file("res://tools/combat_lab/play_stage.tscn")
+	await scene_changed
+	lab = current_scene
+	lab.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	for side in 2:
+		limits(side)
+		cancellation(side)
+		routes(side)
+		for cut in [A.LIGHT, A.HEAVY]:
+			for fraction in [0.0, 0.5, 0.95]:
+				for direction in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]:
+					exchange(side, cut, fraction, 0, direction)
+			for length in [-1, 1]:
+				exchange(side, cut, 0.35, length, Vector2.DOWN)
+	print("Great axe transitions: %d checks, %d failures" % [checks, failures])
+	await preload("res://tests/audio_cleanup.gd").drain(self)
+	quit(int(failures > 0))

@@ -12,6 +12,26 @@ Use **Playtest** to feel when control returns after a strike. Use **Playback** t
 
 ![Overhead recovery with the buffer open, the movement band about to start, and the recovery controls on the right](../../docs/screenshots/greataxe-recovery.png)
 
+## Try the refined moveset
+
+Press **F3 → Cancellations → Rules**. Choose **Previous moveset** to compare the original motion and input rules with the same timing sliders. Choose **Refined moveset** to restore the new package. Press **Esc**, then **R** in Playtest for a fresh attempt. Older presets and JSON profiles open with the previous rules. Switching versions keeps your timings.
+
+![Great axe cancellation settings](../../docs/screenshots/greataxe-cancellation-rules.png)
+
+Start at half speed with the stationary target 2 m away. Return to normal speed to judge responsiveness. The input guide uses combat time, so reducing the speed also gives you longer to react.
+
+| Try this in Playtest | What to watch |
+| --- | --- |
+| Right-click, then immediately left-click during **CANCEL** | The heavy draw becomes a light in the current grip. Try dodging during that light. The replacement stays committed. |
+| During preparation press **direction + E**, **S + either click** or **direction + Space** | Parry, bash or dodge replaces the opener. The first strike never lands. The checkboxes enable each choice individually. |
+| Start right, press **A + right-click**, then **Space** while still holding A | The fighter dodges left, finishes changing hands and lands in left guard. Repeat from left guard with D. |
+| Land a light, then click in the mint window | Left-click repeats the light after recoil. Right-click leads to the heavy. At 3.5 m, miss instead and use **Q** or right-click for the rising cut. |
+| After a successful parry, release direction and press **E**, left-click or right-click | Compare a kick, light or heavy against the same stagger. **Parry → Follow-up** controls their shared window. |
+
+Preparation ends at windup. A direct underhand includes the low draw and initial rear step. A bash commits when forward drive starts. You can replace an opener once. A replacement can still earn a regular follow-up. Linked attacks stay committed. During a grip change the only escape is a dodge, including the middle of an unchained recovery switch. The default overlapping draw can use up preparation before the hands finish switching.
+
+**Cancellations → Cooldown** sets the delay after landing in 60 Hz ticks. The default is 21 ticks (350 ms), plus 9 ticks for a cancel (500 ms total). Other actions are available on landing. Set both to zero to test without a delay. Use **Save** or **Export JSON** to retain the selected version, rules and cooldowns.
+
 ## Configuration and sharing
 
 Press **F3** during Playback or Playtest. Configuration pauses the session. Pick an action and change the sliders. The timing bars update as you drag. Press **Esc** or **F3** to return. Paused Playback recalculates the current frame. During a fight, new attack and defence timings take effect on the next action. The movement and input buffer controls can update the current recovery. Nothing here changes the main game.
@@ -46,9 +66,9 @@ Use **Export JSON** to give the current settings a filename, for example `Paul -
 2. Hold **D** and right-click to switch back with a heavy. During the mint follow-up window, hold **A** and right-click. The underhand keeps the right grip. Chain another right-click for the grounded overhead if the underhand hits.
 3. Skip a combo and wait for the blue **BUFFER** cue. Press **A + right-click** and release A. **NEXT** should show **Left heavy**. The fighter changes grip when recovery ends.
 
-The strip below the fighters shows your current **GRIP**, the selected attack and the attack **STATE**. **Can turn** means facing can still adjust. The attack and side are fixed from the click. **Committed** means facing is locked. **C** toggles the strip and the timing guide.
+The strip below the fighters shows your current **GRIP**, the selected attack and the attack **STATE**. **Can turn** means facing can still adjust. The **CANCEL** cue shows which replacements are legal. Turning can remain available after the cancellation window closes. **C** toggles the strip and the timing guide.
 
-Strafing alone keeps your grip. **W** and **S** take priority over A and D for overhead and bash. **R** restores the starting grip. To tune the two transfers, switch to **Playback** with **F2** and choose either grip change preview. Changes apply to the next Playtest opener. The step shortens when the opponent is very close.
+Strafing in idle keeps your grip. In the refined version, holding A or D when recovery starts selects the return grip, unless a combo takes priority. Disable **Hold A / D to select the recovery grip** in **F3 → Cancellations** if you prefer to strafe without changing hands. The per-attack switches force an opposite return even without a direction. **W** and **S** take priority over A and D for overhead and bash. **R** restores the starting grip. To tune the two transfers, switch to **Playback** with **F2** and choose either grip change preview. Changes apply to the next Playtest opener. The step shortens when the opponent is very close.
 
 ![Switching from right grip into a left heavy in Playtest](../../docs/screenshots/greataxe-directional-play.png)
 
@@ -91,7 +111,7 @@ Choose **Light miss → Grip change** in Playback. The stationary target starts 
 
 ## Light hit into the opposite grip
 
-Choose **Light hit → Grip change** in Playback. At **2 m** against the stationary target, the fighter keeps the wide 64 cm grip through impact, draws the shaft back and opens the lower hand to pass around the supporting fist. The feet exchange the lead as the fighter catches the axe in the opposite guard.
+Choose **Light hit → Grip change** in Playback. At **2 m** against the stationary target, the fighter uses a wide grip through impact (about 67 cm in the refined version and 64 cm in the previous version), draws the shaft back and opens the lower hand to pass around the supporting fist. The feet exchange the lead as the fighter catches the axe in the opposite guard.
 
 - Try **0.50×** speed and vary **Resistance** in the Target tab. The switch starts from the actual recoil once the follow-up window closes and the blade has slowed. **Recoil recovery** defaults to **550 ms** and is saved with the preset.
 - Enable **Hit switch in Playtest**, press **F2** and left-click once. On a hit, let the mint window expire. Left-click during the blue buffer to cut from the new side. Right-click during the mint window to take the original heavy in the current grip.
@@ -116,7 +136,7 @@ Choose **Playback → Heavy → Grip change**. The first heavy uses the selected
 
 - At **0.55×**, try the stationary target at **2 m** and **3.5 m**. The low switch takes **850 ms** after the follow-through by default. A miss carries farther and adds the heavy miss penalty, initially **300 ms**. Adjust **Low recovery** in the preview.
 - Enable **Low switch in Playtest** and press **F2**. Right-click once, let the swing finish, then click without a direction to use the new grip. A fresh attack can be buffered while the stance settles. Movement returns once both feet are planted.
-- Right-click during the mint chain window to take the existing underhand instead. It keeps the original grip. Uncheck **Low switch in Playtest** to restore normal recovery. This checkbox is session-only and off on a normal launch. The duration is saved with the preset.
+- Right-click during the mint chain window to take the existing underhand instead. It keeps the original grip. Uncheck **Low switch in Playtest** to restore normal recovery. This starts off. Presets save the switch and its duration.
 
 ![The low handoff after the diagonal heavy](../../docs/screenshots/greataxe-low-transfer.png)
 
@@ -155,7 +175,7 @@ Holding **W** while clicking selects another overhead. Holding **S** selects a b
 ### Front kick into heavy
 
 1. Pause and open **Opponent**. Choose **Knight**, **Great axe**, **Heavy diagonal**, **From right**. Resume, face the knight and stay within 2.5 m.
-2. At **Parry now**, press **A + E**, then release both keys. When **Front kick** appears, tap **E** again.
+2. At **Parry now**, press **A + E**, then release both keys. When the kick cue appears, tap **E** again.
 3. As the foot returns, hold **A** or **D**. When **BUFFER** appears, right-click once. Look for **NEXT · Diagonal heavy**. The kick should finish before the heavy starts. Check whether the pushback left the knight in reach.
 4. Try **Front kick** at **0**, **100** and **200 ms**. Press **R** before each attempt. Compare how easily you can reposition after planting the foot.
 

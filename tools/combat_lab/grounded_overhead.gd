@@ -64,6 +64,8 @@ var extended := true
 var pull_back := true
 var distance: float
 var tick := 0.0
+var carry_rise := false
+var _entry_grip: Basis
 var _from_guard: bool
 var travelled := 0.0
 var _entry: Vector3
@@ -83,6 +85,7 @@ func _init(model, gap: float, stepped: bool, from_guard := false) -> void:
 	var rig: Skeleton3D = human.skeleton
 	var centre := rig.get_bone_global_rest(rig.find_bone("Torso")).origin
 	var grip: Transform3D = human.main_target
+	_entry_grip = grip.basis
 	_entry = human.position
 	_entry.y = -model.position.y / human.scale.y - Feet.stance_for(human.equipment).z
 	_chest = hips.basis * model.torso.basis
@@ -148,10 +151,21 @@ func pose(model, guard: Vector3) -> Vector3:
 	var normal := Vector3.RIGHT.rotated(Vector3.FORWARD, bank)
 	var shaft := Vector3.FORWARD * cos(angle) + Vector3.UP.rotated(Vector3.FORWARD, bank) * sin(angle)
 	var grip := Basis(shaft.cross(normal), shaft, normal)
+	if carry_rise and not _from_guard:
+		# Match the actual shaft at the handoff. Keep lifting it as the
+		# hips settle, then bank into the vertical plane before the step.
+		var crest := 1.0 - smoothstep(0, 13, tick)
+		var start := Basis(Vector3.FORWARD, deg_to_rad(36.9)) * Basis(Vector3.RIGHT, deg_to_rad(100))
+		var initial := Basis(start * Vector3.DOWN, start * Vector3.FORWARD, start * Vector3.RIGHT)
+		grip = Basis.IDENTITY.slerp(_entry_grip * initial.inverse(), crest) * grip
+		shaft = grip.y
 	var spacing := lerpf(0.46, 0.15, smoothstep(0, 21, tick))
 	spacing = lerpf(spacing, human.spacing, smoothstep(54, 95, tick))
 	var handle: Vector3 = Slash._sample(HANDLE, t) + (_handle - HANDLE[1][1]) * entry
 	handle = handle.lerp(Slash._sample(BUTT_HAND, t) + shaft * Slash.HANDLE_ANCHOR, arc)
+	if carry_rise and not _from_guard:
+		var carry := smoothstep(0, 7, tick) * (1.0 - smoothstep(7, 17, tick))
+		handle += Vector3(-0.018, 0.047, 0.048) * carry
 	handle += Vector3(-0.098, 0.0, -0.012) * trail
 	# Keep both hands on the low haft until the load is close to the waist.
 	var draw := smoothstep(51, 65, tick) * (1.0 - smoothstep(69, 89, tick)) if pull_back else 0.0

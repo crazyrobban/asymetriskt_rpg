@@ -606,7 +606,7 @@ func check_recoil_transfer() -> void:
 				check(points[0].distance_to(last) < 0.17, "Recoil axe jump")
 				check(minf(points[3].y, points[4].y) < 0.108, "Both feet airborne in recoil")
 				if tick == 6:
-					check(absf(free.distance_to(support) - 0.64) < 0.005, "Lost wide recoil")
+					check(absf(free.distance_to(support) - (0.666 if d.refined else 0.64)) < 0.005, "Lost wide recoil")
 				if tick == 12:
 					check(points[0].z > start.z + 0.12, "Did not draw back from contact")
 				if gap > 0.19:

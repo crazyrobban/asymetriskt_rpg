@@ -59,6 +59,11 @@ var sparring: bool:
 var drill := Target.STILL
 var frame := 0
 var queued := false
+var follow := Action.IDLE
+var committed_chain := false
+var refined := false
+var dodge_wait := 0
+var _switch_from := 0.0
 var buffered := Action.IDLE
 var _buffer_axis := Vector2.ZERO
 var _recovery_velocity := Vector3.ZERO
@@ -178,6 +183,8 @@ func grip_axis(axis: Vector2) -> Vector2:
 
 
 func reset() -> void:
+	dodge_wait = 0
+	attack.cancel()
 	grip = int(tuning.values.grip) as Tuning.Grip
 	grip_space.basis = Basis.FLIP_X if grip == Tuning.Grip.LEFT else Basis.IDENTITY
 	buffered = Action.IDLE
@@ -226,6 +233,17 @@ func reset() -> void:
 
 
 func _idle() -> void:
+	follow = Action.IDLE
+	committed_chain = false
+	swing.entry_blend = null
+	guard.entry_blend = null
+	if swing.evade_open:
+		swing.evade_open.cancel(model.human)
+	if swing.evade_return:
+		swing.evade_return._relax(model.human, 0.0)
+	swing.evade_open = null
+	swing.evade_return = null
+	swing.exchange_draw = null
 	swing.walk_joints.clear()
 	if swing.regrip:
 		swing.regrip._relax(model.human, 0.0)
@@ -350,17 +368,30 @@ func _resolve_light() -> void:
 
 # Use the actual reaction deadline, including any opener delay. Short
 # windows still leave room to brake before releasing the lower hand.
+func _switch_after_attack(forced: bool) -> bool:
+	# Sample the held side only at the recovery boundary. A queued
+	# follow-up always has priority and never changes the active grip.
+	if forced:
+		return true
+	return refined and tuning.values.auto_return and not demonstration and not queued \
+			and _attack_side(_axis()) != grip
+
+
 func light_switch_start() -> int:
 	if action != Action.LIGHT or queued or outcome_tick < 0:
 		return -1
 	if swing.regrip:
 		return _join
 	if not hit:
-		return maxi(outcome_tick, _close_frame) if miss_finish and not _walking_out else -1
-	if not recoil_finish or _walking_out:
+		var release := maxi(outcome_tick, _close_frame)
+		if _walking_out or frame > release:
+			return -1
+		return release if _switch_after_attack(miss_finish) else -1
+	if not _switch_after_attack(recoil_finish) or _walking_out:
 		return -1
 	var brake := _delay + Tuning.frames(Swing.time_at(attack.timing, 0.48))
-	return maxi(maxi(outcome_tick + 1, brake), _close_frame)
+	var start := maxi(maxi(outcome_tick + 1, brake), _close_frame)
+	return start if frame <= start else -1
 
 
 func overhead_switch_start() -> int:
@@ -368,15 +399,18 @@ func overhead_switch_start() -> int:
 		return -1
 	if swing.regrip:
 		return _join
-	if not overhead_finish or _walking_out:
+	if not _switch_after_attack(overhead_finish) or _walking_out:
 		return -1
 	var timing = attack.timing
-	return Tuning.frames(timing.total_ms - timing.durations[-1])
+	var start := Tuning.frames(timing.total_ms - timing.durations[-1])
+	return start if frame <= start else -1
 
 
 func _light_move() -> String:
 	if outcome_tick < 0:
 		return "Heavy / underhand"
+	if follow == Action.LIGHT:
+		return "Light cut"
 	return "Diagonal heavy" if hit else "Rising underhand"
 
 
@@ -495,12 +529,87 @@ func _change_grip() -> void:
 		knight.aim_guard(guard, grip_space.global_transform, tuning.values.right_parry == 0)
 
 
+# Only an uncommitted opener can be replaced. The direct underhand
+# includes the draw into its first step. Linked attacks keep their weight.
+func preparing() -> bool:
+	if not refined or demonstration or committed_chain or queued or swing.regrip or swing.transfer:
+		return false
+	match action:
+		Action.DRAW:
+			return swing.direct
+		Action.BASH:
+			return frame < Bash.DRIVE
+		Action.LIGHT, Action.HEAVY, Action.OVERHEAD, Action.RISE:
+			return not hit and attack.timing.phase_at(attack.progress) == 0
+	return false
+
+
+func _exchanging() -> bool:
+	if not refined or demonstration or committed_chain or action == Action.DODGE:
+		return false
+	if swing.transfer:
+		return true
+	# Keep the carry after contact committed. Only the hand exchange
+	# itself permits an escape, never the low or high follow-through.
+	return swing.regrip != null and swing.recovery >= 0.22 and swing.recovery < 0.76
+
+
+func can_cancel(next: Action, axis := Vector2.ZERO) -> bool:
+	if next == Action.DODGE:
+		return not axis.is_zero_approx() and dodge_wait == 0 and bool(tuning.values.cancel_dodge) \
+				and (preparing() or _exchanging())
+	if not preparing() or action == next:
+		return false
+	match next:
+		Action.PARRY: return not axis.is_zero_approx() and bool(tuning.values.cancel_parry)
+		Action.LIGHT: return _attack_side(axis) == grip and bool(tuning.values.cancel_light)
+		Action.BASH: return bool(tuning.values.cancel_bash)
+	return false
+
+
+func _dodge_switch(axis: Vector2) -> void:
+	var opening := swing.transfer
+	var returning := swing.regrip
+	var partial_draw := swing.exchange_draw
+	var start := opening.t if opening else swing.recovery
+	attack.cancel()
+	buffered = Action.IDLE
+	_idle()
+	request(Action.DODGE, axis)
+	committed_chain = true
+	swing.exchange_draw = partial_draw
+	swing.evade_open = opening
+	swing.evade_return = returning
+	_switch_from = start
+	if opening:
+		# The rig is already reflected into the destination grip.
+		dodge.move = -dodge.move if axis.x != 0.0 else dodge.move
+
+
 func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
+	if next == Action.DODGE and dodge_wait > 0 and not demonstration and tuning.values.refined:
+		_note("Dodge cooling down")
+		return
 	if next == Action.KICK:
 		if can_kick():
 			queued = true
 		return
 	if action != Action.IDLE:
+		if can_cancel(next, axis):
+			if _exchanging():
+				_dodge_switch(axis)
+			else:
+				_redirect(next, axis)
+			return
+		if refined and swing.transfer and not demonstration:
+			return
+		if refined and not demonstration and not queued:
+			var repeat_light := action == Action.LIGHT and hit and next == Action.LIGHT and _window()
+			var counter := can_kick() and next in [Action.LIGHT, Action.HEAVY]
+			if repeat_light or counter:
+				follow = next
+				queued = true
+				return
 		var underhand := next == Action.DRAW and (action == Action.HEAVY or (action == Action.LIGHT and outcome_tick >= 0 and not hit))
 		if _window() and (next == Action.HEAVY or underhand or (action == Action.RISE and next == Action.OVERHEAD)):
 			queued = true
@@ -510,6 +619,8 @@ func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 			_buffer_axis = axis
 			_view()
 		return
+	refined = bool(tuning.values.refined) and not study_openers
+	swing.light.refined = refined
 	_start = actor.position
 	_delay = 0
 	hit = false
@@ -566,10 +677,33 @@ func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 		Action.DRAW: _draw(true)
 
 
+# Reuse the active grip and keep the replacement committed until recovery.
+# A parry counter keeps six ticks of sweep and a repeat cut keeps the recoil.
+func _redirect(next: Action, axis: Vector2) -> void:
+	var ticks := 10 if follow != Action.IDLE else 7
+	if next == Action.PARRY:
+		ticks = mini(ticks, tuning.values.parry_start)
+	elif next == Action.LIGHT:
+		ticks = mini(ticks, Tuning.frames(tuning.profiles[0][0] + tuning.profiles[0][1]))
+	var blend := Swing.Blend.new(model, ticks)
+	if action == Action.PARRY:
+		blend.from_parry(model)
+	attack.cancel()
+	buffered = Action.IDLE
+	_idle()
+	request(next, axis)
+	committed_chain = true
+	if next == Action.PARRY:
+		guard.entry_blend = blend
+	else:
+		swing.entry_blend = blend
+
+
 func _grounded(next: Action) -> void:
 	_start = actor.position
 	var idle := next == Action.OVERHEAD
 	swing.grounded = Swing.Grounded.new(model, _start.distance_to(target.position), idle or swing.two_step, idle)
+	swing.grounded.carry_rise = refined
 	swing.grounded.extended = extended_overhead
 	swing.grounded.pull_back = pull_overhead and extended_overhead
 	_begin(next, tuning.profiles[2])
@@ -593,6 +727,7 @@ func _heavy(linked: bool) -> void:
 	swing.light.explosive_heavy = tuning.values.heavy_style != Tuning.Heavy.PREVIOUS
 	swing.extend_arm = tuning.values.heavy_style == Tuning.Heavy.EXTENDED
 	if linked:
+		committed_chain = true
 		_linked_at = roundi(attack.progress * attack.timing.total_ms * 0.06)
 		swing.light.chain_heavy(_linked_at, _linked_at, attack.timing)
 		_delay = swing.light.heavy_tick - _linked_at
@@ -604,6 +739,7 @@ func _heavy(linked: bool) -> void:
 
 
 func _draw(direct: bool) -> void:
+	committed_chain = not direct
 	var frame_at_input := frame
 	action = Action.DRAW
 	frame = 0
@@ -626,6 +762,8 @@ func _draw(direct: bool) -> void:
 
 
 func _rise(missed_heavy: bool) -> void:
+	if action != Action.DRAW:
+		committed_chain = true
 	swing.miss_carry = 0.0
 	swing.missed_heavy = missed_heavy
 	swing.rising = true
@@ -710,6 +848,13 @@ func _pose(pose: float) -> void:
 	elif swing.transfer:
 		swing.transfer.settle(model)
 		if swing.transfer.t >= 1.0:
+			# Restore the joined-palm representation before an immediate
+			# redirect on the very tick both hands are secured.
+			if swing.exchange_draw:
+				var human = model.human
+				human.spacing = (human.main_target.origin - human.left_target.origin).length() * human.scale.x
+				human.main_target.origin = (human.main_target.origin + human.left_target.origin) * 0.5
+				swing.exchange_draw = null
 			_change_grip()
 			swing.transfer = null
 	elif action in [Action.PARRY, Action.KICK]:
@@ -723,6 +868,8 @@ func _pose(pose: float) -> void:
 		swing.bash.roll_feet(model.human)
 	else:
 		swing.roll_rear_foot(model, pose)
+	if swing.entry_blend:
+		swing.entry_blend.settle(model)
 
 
 func _physics_process(_delta: float) -> void:
@@ -731,6 +878,7 @@ func _physics_process(_delta: float) -> void:
 	if _hold > 0:
 		_hold -= 1
 		return
+	dodge_wait = maxi(0, dodge_wait - 1)
 	_recover_move()
 	_clock = (_clock + 1) % swing.light.idle_ticks
 	swing.idle_tick = _clock
@@ -745,18 +893,27 @@ func _physics_process(_delta: float) -> void:
 		_start = actor.position
 	else:
 		# Start the follow-up on this tick, without replaying the last light pose.
-		if action == Action.LIGHT and reacting and queued:
+		if follow != Action.IDLE:
+			if (action == Action.PARRY and guard.recoil >= 6) or (action == Action.LIGHT and frame >= outcome_tick + 3):
+				_redirect(follow, Vector2.ZERO)
+		elif action == Action.LIGHT and reacting and queued:
 			if hit:
 				_heavy(true)
 			else:
 				_draw(false)
-		if action == Action.PARRY and queued and guard.recoil >= 6:
+		if action == Action.PARRY and queued and follow == Action.IDLE and guard.recoil >= 6:
 			action = Action.KICK
 			queued = false
 			_start = actor.position
 			guard.kick.reset(clampf(_start.distance_to(target.position), guard.kick.GAP, 2.32))
 			frame = 0
 		frame += 1
+		var blend := guard.entry_blend if action == Action.PARRY else swing.entry_blend
+		if blend:
+			blend.tick = frame
+			if frame >= blend.duration:
+				swing.entry_blend = null
+				guard.entry_blend = null
 		match action:
 			Action.KICK: _kick()
 			Action.DODGE: _dodge()
@@ -833,7 +990,7 @@ func _cut() -> void:
 		pose = Swing.Underhand.JOIN
 	if action == Action.LIGHT and not hit and (queued or (reacting and outcome_tick < 0)):
 		pose = minf(pose, Melee.Blade.FOLLOW)
-	if action == Action.LIGHT and miss_finish and not hit:
+	if action == Action.LIGHT and _switch_after_attack(miss_finish) and not hit and (outcome_tick < 0 or frame <= _close_frame):
 		# The original cut turns back a few frames before FOLLOW. Ease out
 		# through that turn and keep both fists planted until the deadline.
 		if outcome_tick < 0:
@@ -872,7 +1029,7 @@ func _cut() -> void:
 		attack.strike_with_weapon(actor, previous, model.human.weapon.global_transform, STEP)
 	if action == Action.LIGHT and outcome_tick < 0 and (hit or pose >= Melee.Blade.FOLLOW):
 		_resolve_light()
-	if action == Action.LIGHT and queued and not reacting:
+	if action == Action.LIGHT and queued and not reacting and follow == Action.IDLE:
 		if hit:
 			_heavy(true)
 			return
@@ -899,7 +1056,7 @@ func _cut() -> void:
 			_rise(not hit)
 		else:
 			swing.missed_heavy = not hit
-			if low_finish:
+			if _switch_after_attack(low_finish):
 				swing.regrip = Swing.RecoveryTransfer.new(model, not hit, Swing.RecoveryTransfer.Entry.LOW)
 			action = Action.RETURN
 			frame = 0
@@ -920,7 +1077,7 @@ func _cut() -> void:
 			_begin(Action.JUMP, swing.finish_times)
 			return
 		queued = false
-		if high_finish:
+		if _switch_after_attack(high_finish):
 			swing.regrip = Swing.RecoveryTransfer.new(model, not hit, Swing.RecoveryTransfer.Entry.HIGH)
 			_delay = 0
 			action = Action.RETURN
@@ -1024,6 +1181,13 @@ func _parry_cue() -> Vector2i:
 func _dodge() -> void:
 	var pose := _pose_tick(2, 18, DODGE_TICKS)
 	dodge.phase = pose / DODGE_TICKS
+	var transfer := lerpf(_switch_from, 1.0, smoothstep(0.0, 0.88, dodge.phase))
+	if swing.evade_open:
+		swing.evade_open.t = transfer
+		if swing.exchange_draw:
+			swing.exchange_draw.tick = mini(8, ceili(pose))
+	elif swing.evade_return:
+		swing.recovery = transfer
 	var travel: float = dodge._distance(dodge.phase) * defence.dodge_distance / Dodge.DISTANCE[Dodge.Kind.HOP]
 	var next := (_start + _evade * travel).limit_length(LIMIT)
 	var away: Vector3 = next - target.position
@@ -1035,12 +1199,23 @@ func _dodge() -> void:
 	model.animate_motion(0, STEP, false, false, 0.0, false, MOVE, Vector3.ZERO, dodge)
 	var plant := 1.0 - smoothstep(0, 5, pose) + smoothstep(18, DODGE_TICKS, pose)
 	if plant > 0.0:
-		var step := swing.light.cut(model, 0.0, _clock)
+		var step := swing.evade_step
 		var drop: float = model.human.plant_feet(plant, plant, 0.0, step)
 		model.position.y = lerpf(model.position.y, drop, plant)
 		model.human.shape_knees()
+	if swing.evade_open:
+		swing.evade_open.finish(model.human)
+	elif swing.evade_return:
+		swing.evade_return.settle(model, false)
 	if frame >= defence_total():
+		if refined and not demonstration:
+			dodge_wait = defence.dodge_cooldown + (defence.cancel_penalty if committed_chain else 0)
+		var switched := swing.evade_open != null or swing.evade_return != null
+		if switched:
+			_change_grip()
 		_idle()
+		if switched:
+			_pose(0.0)
 
 
 func _bash() -> void:
@@ -1051,6 +1226,7 @@ func _bash() -> void:
 	actor.position = Vector3(travel.x, 0, travel.z).limit_length(LIMIT) + Vector3.UP * travel.y
 	_pose(0.0)
 	if bash.touches(previous, model.human.weapon.global_transform, target.get_node("Collision")):
+		hit = true
 		bash.contact = frame
 		bash.resistance = tuning.values.resistance * 0.01
 		_dummy_start = target.position
@@ -1182,12 +1358,19 @@ func _view() -> void:
 	hud.phase.text = state
 	hud.bar.value = amount
 	var hint := "Committed"
-	if action == Action.RETURN or swing.regrip:
+	if preparing():
+		hint = "Preparation"
+	elif action == Action.RETURN or swing.regrip:
 		hint = "Returning to guard"
 	elif action == Action.IDLE:
 		hint = "LMB   Light     /     RMB   Heavy     /     T   Change target"
 	elif action == Action.PARRY:
-		hint = "Kick queued" if queued else ("E   Front kick" if can_kick() else "Parry")
+		if queued:
+			hint = (NAMES[follow] if follow != Action.IDLE else "Kick") + " queued"
+		elif can_kick():
+			hint = "E   Kick     /     Click   Counter" if refined else "E   Front kick"
+		else:
+			hint = "Parry"
 	elif queued:
 		hint = "Underhand queued"
 		if action == Action.LIGHT:
@@ -1222,7 +1405,7 @@ func _can_turn() -> bool:
 
 func _show_input() -> void:
 	var hands: String = SIDES[grip]
-	if swing.transfer or swing.regrip:
+	if swing.transfer or swing.regrip or swing.evade_open or swing.evade_return:
 		hands += " → " + SIDES[opposite_grip()]
 	var title := "ATTACK"
 	var move := _move_label(action, strike_side())
@@ -1244,6 +1427,12 @@ func _show_input() -> void:
 		var span := recovery_span()
 		if span.y > frame and frame >= span.x:
 			state = "Recovery"
+	if preparing():
+		state = "Preparation"
+	elif _exchanging():
+		state = "Dodge only" if can_cancel(Action.DODGE, Vector2.LEFT) else "Grip locked"
+	if dodge_wait > 0 and tuning.values.refined:
+		state += "   ·   Dodge %.1fs" % (dodge_wait / 60.0)
 	if buffered != Action.IDLE:
 		title = "NEXT"
 		move = buffered_label()
@@ -1253,7 +1442,7 @@ func _show_input() -> void:
 			Action.LIGHT: move = _light_move() if outcome_tick >= 0 else "Hit / miss"
 			Action.HEAVY: move = "Underhand"
 			Action.RISE: move = "Overhead on hit"
-			Action.PARRY: move = "Front kick"
+			Action.PARRY: move = NAMES[follow] if follow != Action.IDLE else "Front kick"
 	hud.show_input(hands, title, move, state)
 
 
@@ -1284,6 +1473,22 @@ func _guide() -> void:
 	if action == Action.IDLE:
 		_opener_guide(point)
 		return
+	if _exchanging() and can_cancel(Action.DODGE, Vector2.LEFT):
+		hud.guide(point, "DIR + SPACE", "Dodge + switch", hud.BLUE)
+		return
+	if preparing():
+		var options := PackedStringArray()
+		if _axis().y == 0 and can_cancel(Action.LIGHT, _axis()):
+			options.append("Light")
+		if can_cancel(Action.BASH):
+			options.append("Bash")
+		if can_cancel(Action.PARRY, Vector2.LEFT):
+			options.append("Parry")
+		if can_cancel(Action.DODGE, Vector2.LEFT):
+			options.append("Dodge")
+		if not options.is_empty():
+			hud.guide(point, "CANCEL", " / ".join(options), hud.BLUE)
+			return
 	var span := recovery_span()
 	if span.y > frame and frame >= span.x:
 		var leads := recovery_leads(span)
@@ -1306,9 +1511,9 @@ func _guide() -> void:
 		return
 	if action == Action.PARRY:
 		if queued:
-			hud.guide(point, "QUEUED", "Front kick", hud.BLUE)
+			hud.guide(point, "QUEUED", NAMES[follow] if follow != Action.IDLE else "Front kick", hud.BLUE)
 		elif can_kick():
-			hud.guide(point, "E", "Front kick", hud.MINT, 1.0 - float(guard.recoil) / defence.kick_window)
+			hud.guide(point, "E / L / R" if refined else "E", "Kick / Light / Heavy" if refined else "Front kick", hud.MINT, 1.0 - float(guard.recoil) / defence.kick_window)
 		elif guard.recoil >= 0:
 			hud.guide(point, "PARRIED", "Opening", hud.BLUE)
 		elif _parrying():
@@ -1333,7 +1538,10 @@ func _guide() -> void:
 		hud.guide(point, "QUEUED", move, hud.BLUE)
 	elif _window():
 		var left := float(_close_frame - frame) / maxf(1, _close_frame - _open_frame)
-		hud.guide(point, _follow_key(), move, hud.MINT, left)
+		if refined and action == Action.LIGHT and hit and _axis().y == 0:
+			hud.guide(point, "LMB / RMB", "Light / Heavy", hud.MINT, left)
+		else:
+			hud.guide(point, _follow_key(), move, hud.MINT, left)
 	elif action == Action.LIGHT and reacting:
 		hud.guide(point, "RECOVERING", "Return to guard", Color("bdc9d2"))
 	elif frame < _open_frame:

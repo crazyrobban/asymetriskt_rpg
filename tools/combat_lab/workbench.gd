@@ -1207,7 +1207,7 @@ func _refresh() -> void:
 		if active == demo and selection == 0 and not demo.target.visible:
 			status.text = "Right foot forward" if demo.grip == Tune.Grip.LEFT else "Left foot forward"
 		if not status.text and active.queued:
-			status.text = "Kick queued" if a == A.PARRY else "Follow-up queued"
+			status.text = "Kick queued" if a == A.PARRY and active.follow == A.IDLE else "Follow-up queued"
 		if not status.text:
 			status.text = "%.2f m  ·  %s" % [active.actor.position.distance_to(active.target.position),
 					active.opponent_name()]
@@ -1242,7 +1242,7 @@ func _refresh() -> void:
 						if not active._window() and not active.queued:
 							status.text += "  ·  Recovering"
 					else:
-						status.text = "Committed"
+						status.text = "Preparing" if active.preparing() else "Committed"
 				var change: int = active.light_switch_start()
 				if change >= 0:
 					# The reaction window may close before the usual follow-through.
@@ -1254,7 +1254,7 @@ func _refresh() -> void:
 					track.phases[5] = Tune.frames(active._return_ms())
 					track.names[5] = "Recoil grip change" if active.hit else "Miss grip change"
 					track.total = change + int(track.phases[5])
-				var rising: bool = a == A.RISE and active.high_finish and not (active.queued and active.hit)
+				var rising: bool = a == A.RISE and active._switch_after_attack(active.high_finish) and not (active.queued and active.hit)
 				if a in [A.HEAVY, A.RETURN] or rising:
 					var split := track.limits.y
 					track.phases[4] = split - track.phases[0] - track.phases[1] - track.phases[2] - track.phases[3]
@@ -1262,7 +1262,7 @@ func _refresh() -> void:
 					if high or rising:
 						duration = active._cut_settings.high_ms
 						track.names[5] = "High grip change"
-					elif active.swing.regrip or (a == A.HEAVY and active.low_finish):
+					elif active.swing.regrip or (a == A.HEAVY and active._switch_after_attack(active.low_finish)):
 						duration = active._cut_settings.low_ms
 						track.names[5] = "Low grip change"
 					track.phases[5] = Tune.frames(active._return_ms() if a == A.RETURN else duration)

@@ -322,7 +322,7 @@ func _clear_ribs(rig: Skeleton3D) -> void:
 	rig.set_bone_pose_rotation(hand, held.slerp(Quaternion.IDENTITY, 0.90 * _release))
 
 
-func settle(model) -> void:
+func settle(model, feet := true) -> void:
 	var human = model.human
 	_relax(human, _release)
 	var rig: Skeleton3D = human.skeleton
@@ -332,6 +332,8 @@ func settle(model) -> void:
 		rig.set_bone_pose_rotation(hand, wrist.slerp(Quaternion.IDENTITY, 0.85 * _release))
 	elif entry == Entry.RECOIL:
 		_clear_ribs(rig)
+	if not feet:
+		return
 	var stance := Feet.stance_for(human.equipment)
 	var hips: Quaternion = human.get_node("Hips").quaternion
 	# Bring the rear foot through as the shoulders unwind. The old lead

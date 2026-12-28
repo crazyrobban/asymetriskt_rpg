@@ -2,15 +2,25 @@
 
 Use this sheet after each development pass. A tick means you have tried the move and would keep it. Leave a note beside anything that feels wrong. The [lab guide](README.md) covers controls and the [animation checklist](greataxe_checklist.md) tracks earlier experiments.
 
-**Baseline** — d83d625, before cancellation work. The lab has attack chains, grip previews and configurable timing. The dodge during a grip change and general preparation cancellations are planned. An unchecked item below is a review target, not a claim that the move is playable.
+**Pass 1 · motion** — Compare the wider light draw and 5.8 cm slide, reduced heavy hand travel with more shoulder turn, and earlier rising edge. The two steps still cover up to 88 cm, shortened at close range. Bash and defence retain the established choreography.
+
+**Pass 2 · chains** — On a light hit try LMB during recoil. On a miss use Q or RMB instead. After a successful parry release direction and try LMB, RMB or E. Compare the timing of the counter with the opponent's recovery. The rising edge now carries into the grounded overhead before the step.
+
+**Pass 3 · grip** — Hold the opposite A or D through the end of the cut to recover on that side. Release before the return to keep the current grip. Compare with forced returns on the Recovery tabs. During a blue buffer press A or D with either click and release immediately. Watch the grip indicator, then click without direction to verify persistence.
+
+**Pass 4 · cancellations** — Try a single replacement before windup. A committed chain or replacement cannot be cancelled. Try dodging while the hands exchange during an opener and during the middle of an ordinary opposite-side return. Default dodge cooldown begins on landing and lasts 21 ticks, plus 9 on cancellation. It only limits another dodge. Stamina is outside this lab pass.
+
+**Compare versions** — Open **F3 → Cancellations → Rules**. Select **Previous moveset** for the d83d625 baseline or **Refined moveset** for this pass. Press **Esc** then **R** in Playtest. Keep speed and distance unchanged between attempts. Unchecked boxes are for your playtest.
+
+**Please decide** whether holding A or D at recovery makes strafing change grip too often. Turn off **Hold A / D to select the recovery grip** to compare. Also try the default 350 ms dodge cooldown against the 500 ms cancel dodge. Does the longer delay discourage repeated dodging without making the fighter feel stuck?
 
 ## First five minutes
 
-Start at **1×** in Playtest with the input guide on and a stationary target at **2 m**. Press **R** between trials. Try each exchange twice. Watch the fighter first, then the guide. Mint queues a combo. Blue queues a fresh action near the end of recovery.
+Start at **1×** in Playtest with the input guide on and a stationary target at **2 m**. Press **R** between trials. Try each exchange twice. Watch the fighter first, then the guide. Mint marks a combo. Blue **BUFFER** queues a fresh action near the end of recovery. Blue **CANCEL** replaces an opener.
 
 1. **Weight and flow · available now.** Right-click for heavy, then right-click in each mint window. Watch the axe rise from the low finish, carry over the head and fall with the forward step. Where does it seem to lose its weight or stop unnecessarily?
-2. **Grip dodge · after implementation.** Start right. Hold **A**, right-click, then press **Space** while the hands are switching. Release A. Look for an immediate step left, a secure left grip on landing and no leftover chop. Left-click without a direction. The next cut should come from the left.
-3. **One cancellation · after implementation.** From the current grip, right-click then left-click early in preparation. Try **direction + Space** during the replacement light. It should finish. On a second attempt, let the light connect and right-click in the mint window. The regular follow-up should work.
+2. **Grip dodge.** Start right. Hold **A**, right-click, then press **Space** while the hands are switching. Release A. Look for an immediate step left, a secure left grip on landing and no leftover chop. Left-click without a direction. The next cut should come from the left.
+3. **One cancellation.** From the current grip, right-click then left-click early in preparation. Try **direction + Space** during the replacement light. It should finish. On a second attempt, let the light connect and right-click in the mint window. The regular follow-up should work.
 
 If something looks wrong, repeat at **0.5×**. In Playback use **Space** to pause and **Right arrow** to step through a preview. Reproduce manual inputs in Playtest. Use **F3** to inspect settings. Save or export a baseline before changing one setting at a time.
 
@@ -33,7 +43,7 @@ Try the same exchange at **2 m**, **2.5 m** and **3.5 m** as needed. Record the 
 - [ ] **Underhand → grounded overhead** — Compare a hit and a miss. Only a hit should unlock the finisher. Look for the upper body starting forward while the axe still travels back.
 - [ ] **Parry → kick** — Press **E** again after a catch. Check that the axe clears the leg and that the opponent ends up within useful heavy range. Try a failed parry too.
 - [ ] **No follow-up** — Release the controls after each attack, bash, parry, kick and dodge. Watch for a snap into idle or a delay after the fighter looks ready. Try moving and queuing a fresh attack near recovery.
-- [ ] **Additional routes when enabled** — Compare a second light after a hit and a regular attack after parry. Record whether each deserves a dedicated transition. A second light after a miss remains an open design question.
+- [ ] **Additional routes** — Compare a second light after a hit and a regular attack after parry. Record whether each deserves a dedicated transition. A second light after a miss remains an open design question.
 
 ## 3 · Persistent grip and transitions
 
@@ -41,9 +51,9 @@ Try the same exchange at **2 m**, **2.5 m** and **3.5 m** as needed. Record the 
 - [ ] **Keep the same grip** — Release direction and attack again. There should be no second exchange. A normal chained underhand should retain the grip even with a sideways direction held.
 - [ ] **Recover on either side** — Compare same-grip and opposite-grip returns in Playback or use the Playtest switches in Configuration. Repeat after a hit and a miss. Watch for low recoil on light hit, continued travel on light miss, a low change after heavy and a high carry after underhand.
 - [ ] **Overhead recovery** — Look for the rear heel taking weight and both hands drawing the axe in low before separating. Compare **Previous recovery** at frame 62 with default timing.
-- [ ] **Automatic selection after integration** — Queue an opposite-side attack in the blue window. Check that the chosen side survives releasing the key and that the hands change exactly once.
+- [ ] **Automatic selection** — Queue an opposite-side attack in the blue window. Check that the chosen side survives releasing the key and that the hands change exactly once.
 
-## 4 · Cancellations after implementation
+## 4 · Cancellations
 
 Use the first five minutes drills, then try the edge cases. **The main question is whether you can tell when you are committed without watching the guide.**
 
@@ -52,8 +62,12 @@ Use the first five minutes drills, then try the edge cases. **The main question 
 - [ ] **Grip lock** — During a light and heavy grip exchange, try parry, light and bash. None should interrupt the handoff. Once both hands are secured, try again if preparation time remains. Check for unwanted delayed actions.
 - [ ] **Dodge exception** — Dodge early, midway and late in the exchange. Repeat from both grips, sideways and backwards, including a dodge against the direction of the switch. Feet should respond promptly. The supporting hand should retain the axe. Land in the originally intended grip.
 - [ ] **No repeated cancellation** — Try another dodge, parry or bash during the replacement move. Check that it stays committed. A valid combo or a buffered fresh attack during recovery is a separate case.
-- [ ] **Dodge balance** — Compare a normal dodge and a cancellation dodge against the same incoming blow. Check whether evasion starts too early, how soon another dodge is available and whether an attack or parry is usable first. Cooldown values and any stamina penalty are provisional.
+- [ ] **Dodge balance** — Compare a normal dodge and a cancellation dodge against the same incoming blow. Check whether evasion starts too early, how soon another dodge is available and whether an attack or parry is usable first. Cooldown values are provisional. There is no stamina charge in the lab.
 - [ ] **Reset and extremes** — Reset midway through a handoff, then repeat at the shortest and longest dodge settings. Check for a stuck hand, reversed direction, a disappearing axe or a leftover attack.
+
+## Automated checks
+
+The transition suite passed 2,964 checks across both grips. It covers commitment, repeat inputs, opening and recovery handoffs, the exact catch, missed parries, cooldowns, extreme dodge timings and reset. The Playtest, workbench and configuration suites passed with both movesets. The animation studies, parry lab, smoke, arsenal, weapon contact, locomotion and shield tests passed too. Please judge weight, silhouette, foot sliding and whether the cues leave enough reaction time.
 
 ## Send back one line per issue
 

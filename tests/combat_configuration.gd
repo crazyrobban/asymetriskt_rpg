@@ -65,6 +65,11 @@ func check_profiles() -> void:
 	c._fields.dodge_active[0].value = 9
 	c.select_tab(1)
 	c._fields.dodge_land[0].value = 10
+	c.select_action(10)
+	c._allow(false, "cancel_bash")
+	c.select_tab(1)
+	c._fields.dodge_cooldown[0].value = 14
+	c._fields.cancel_penalty[0].value = 7
 	c.select_action(9)
 	c._fields.buffer_ms[0].value = 300
 	key(KEY_ESCAPE)
@@ -89,6 +94,7 @@ func check_profiles() -> void:
 	c._file_mode = false
 	c._file_selected(path)
 	var v = b.tuning.values
+	check(v.dodge_cooldown == 14 and v.cancel_penalty == 7 and v.cancel_bash == 0, "JSON cancellation settings")
 	check(v.dodge_start == 5 and v.parry_active == 4 and v.hit_ms == 450 and v.miss_ms == 550, "JSON values")
 	check(b.live.low_finish and v.buffer_ms == 300 and v.move_heavy == 225, "JSON recovery")
 	check(b.tuning.windows.get(1) == Vector2(0.21, 0.74) and b.tuning.profiles[1][5] == 730, "JSON timings")
@@ -147,8 +153,12 @@ func check_defence() -> void:
 	key(KEY_F3)
 	check(live.defence_total() == 24 and b.running, "Changed active dodge")
 	advance(20)
+	if live.tuning.values.refined:
+		live.request(A.DODGE, Vector2.LEFT)
+		check(live.action == A.IDLE and live.dodge_wait == 14, "Dodge cooldown ignored")
+		advance(14)
 	live.request(A.DODGE, Vector2.LEFT)
-	check(live.defence_total() == 35, "New dodge did not pick up settings")
+	check(live.action == A.DODGE and live.defence_total() == 35, "New dodge did not pick up settings")
 	b.mode(false)
 	b.choose(6)
 	b.select_opponent(1, "knight")

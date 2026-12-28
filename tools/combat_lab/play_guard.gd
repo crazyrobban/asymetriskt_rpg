@@ -1,5 +1,7 @@
 extends "res://tools/combat_lab/parry_pose.gd"
 ## The parry input is the step direction. A covers attacks from the right.
+const Blend := preload("res://tools/combat_lab/action_blend.gd")
+var entry_blend: Blend
 var direction := Vector2.RIGHT
 var previous_right := false
 # Negative keeps the fixed weapon-side sweep for the dummy and comparisons.
@@ -29,6 +31,11 @@ func _right_shaft(follow: float) -> Vector3:
 
 
 func apply(model, pose: float) -> Vector3:
+	var step := _sample_action(model, pose)
+	return entry_blend.apply(model, step) if entry_blend else step
+
+
+func _sample_action(model, pose: float) -> Vector3:
 	if direction == Vector2.RIGHT:
 		return super.apply(model, pose)
 	light.low_guard = true

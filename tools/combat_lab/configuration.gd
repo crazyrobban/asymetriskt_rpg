@@ -1,10 +1,10 @@
 extends Panel
 ## The workbench owns the shared tuning resource. This page only edits it.
 const Tune := preload("res://tools/combat_lab/tuning.gd")
-const ACTIONS := ["Parry", "Dodge", "Light cut", "Heavy diagonal", "Underhand", "Backhand study", "Overhead", "Shaft bash", "Front kick", "Input buffer"]
-const KEYS := ["Direction + E", "Direction + Space", "Left click", "Right click", "Q  /  After a missed light", "Playback only", "W + click", "S + click", "Parry → E", "All attacks"]
-const PREVIEWS := [6, 13, 1, 2, 4, 9, 3, 5, 12, 2]
-const PROFILES := [-1, -1, 0, 1, 3, 4, 2, -1, -1, -1]
+const ACTIONS := ["Parry", "Dodge", "Light cut", "Heavy diagonal", "Underhand", "Backhand study", "Overhead", "Shaft bash", "Front kick", "Input buffer", "Cancellations"]
+const KEYS := ["Direction + E", "Direction + Space", "Left click", "Right click", "Q  /  After a missed light", "Playback only", "W + click", "S + click", "Parry → E", "All attacks", "Great axe   /   Playtest"]
+const PREVIEWS := [6, 13, 1, 2, 4, 9, 3, 5, 12, 2, 2]
+const PROFILES := [-1, -1, 0, 1, 3, 4, 2, -1, -1, -1, -1]
 const MOVEMENT := ["", "", "move_light", "move_heavy", "move_rise", "move_rise", "move_overhead", "move_bash", "move_kick", ""]
 const CHAINS := ["", "", "Heavy on hit   /   Underhand on miss", "Heavy → Underhand", "Underhand → Overhead", "Backhand → Overhead"]
 const GROUPS := {0: "DEFENCE", 2: "ATTACKS", 9: "SHARED"}
@@ -48,7 +48,7 @@ func setup(workbench) -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_navigation.append(b)
 		b.set_meta("action", i)
-		y += 45
+		y += 42
 	host.text_at(self, Rect2(21, 579, 193, 26), "F2    Switch modes", 14, MUTED)
 	host.text_at(self, Rect2(21, 605, 193, 26), "Esc   Return to session", 14, MUTED)
 	host.place(self, _content, Rect2(254, 0, 1002, 568))
@@ -114,6 +114,8 @@ func _build() -> void:
 		_tabs = ["Follow-up", "Recovery"]
 	elif action == 9:
 		_tabs = ["Queue"]
+	elif action == 10:
+		_tabs = ["Rules", "Cooldown"]
 	for i in _tabs.size():
 		var button = host.button_at(_body, Rect2(i * 144, 73, 136, 37), _tabs[i], select_tab.bind(i))
 		host.tint(button, tab == i)
@@ -127,9 +129,9 @@ func _build() -> void:
 				_field("parry_active", "Active parry window", 1)
 				_note("Press direction + E before contact. The incoming strike must land during the mint window. The guide adjusts to these timings.")
 			"Follow-up":
-				_field("kick_window", "Kick after a successful parry", 0)
+				_field("kick_window", "Counter after a successful parry", 0)
 				_field("stagger", "Opponent stagger", 1)
-				_note("Tap E again after a successful parry. The kick window starts on contact and cannot exceed successful recovery. Stagger delays the next practice blow.")
+				_note("Tap E to kick, or click for a light or heavy in the refined moveset. The counter window starts on contact and cannot exceed successful recovery. Stagger delays the next practice blow.")
 			"Recovery":
 				_field("parry_success", "After a successful parry", 0)
 				_field("parry_fail", "After a failed parry", 1)
@@ -146,6 +148,13 @@ func _build() -> void:
 	elif action == 9:
 		_field("buffer_ms", "Accept input before ready", 0, 25, " ms")
 		_note("Queue one fresh attack, parry or dodge near the end of attack recovery. The last valid press wins. Set to 0 ms to disable. Combo windows are separate.")
+	elif action == 10:
+		if tab == 0:
+			_rules()
+		else:
+			_field("dodge_cooldown", "After landing", 0)
+			_field("cancel_penalty", "Extra after cancelling", 1)
+			_note("Only another dodge has to wait. Attacking and parrying are available as soon as the fighter lands. Previous moveset has no cooldown.")
 	elif topic == "Follow-up":
 		_chain()
 	else:
@@ -153,12 +162,42 @@ func _build() -> void:
 	_refresh_chart()
 
 
+func _rules() -> void:
+	var mode = host.options(_body, Rect2(24, 149, 594, 38),
+			["Previous moveset   /   No cancels", "Refined moveset   /   Live transitions"], _version)
+	mode.select(tune.values.refined)
+	host.text_at(_body, Rect2(24, 221, 590, 25), "ALLOW DURING PREPARATION", 13, GOLD)
+	var names := ["Parry    ·    Direction + E", "Light    ·    LMB", "Bash    ·    S + click", "Dodge    ·    Direction + Space"]
+	for i in names.size():
+		var key: String = Tune.CANCEL_KEYS[i]
+		var rect := Rect2(22 + (i % 2) * 295, 261 + floori(i / 2.0) * 55, 298, 40)
+		var option: CheckBox = host.check(_body, rect, names[i], bool(tune.values[key]))
+		option.disabled = not tune.values.refined
+		option.toggled.connect(_allow.bind(key))
+	var auto: CheckBox = host.check(_body, Rect2(22, 370, 595, 38), "Hold A / D to select the recovery grip", bool(tune.values.auto_return))
+	auto.disabled = not tune.values.refined
+	auto.toggled.connect(_allow.bind("auto_return"))
+	host.text_at(_body, Rect2(24, 425, 600, 32), "One cancel per opener. During a grip change, only dodge is available.", 15, INK)
+	_note("The moveset applies to the next opener in both modes. Keep the same timing and distance for comparisons. Reset with R for a fresh attempt.")
+
+
+func _allow(enabled: bool, key: String) -> void:
+	tune.values[key] = int(enabled)
+	_changed()
+
+
+func _version(index: int) -> void:
+	tune.values.refined = index
+	_changed()
+	_build()
+
+
 func _chain() -> void:
 	if action == 2:
 		var mode = host.options(_body, Rect2(24, 144, 594, 36), ["React to hit or miss", "Queue early"], _queue_mode)
 		mode.select(int(tune.values.early))
 		if tune.values.early == 0:
-			_field("hit_ms", "Hit → Heavy", 1, 50, " ms")
+			_field("hit_ms", "Hit → Light or heavy" if tune.values.refined else "Hit → Heavy", 1, 50, " ms")
 			_field("miss_ms", "Miss → Underhand", 2, 50, " ms")
 			_note("Right-click after contact for a heavy, or after a miss for a rising backhand. Each window starts when the outcome is known.")
 			return
@@ -221,6 +260,9 @@ func _reset_tab() -> void:
 		elif key in ["open", "close"]:
 			tune.windows.erase(p)
 		else:
+			tune.values[key] = Tune.BASE[key]
+	if action == 10 and tab == 0:
+		for key in Tune.RULES:
 			tune.values[key] = Tune.BASE[key]
 	if action == 2 and tab == 0:
 		tune.values.early = 0
@@ -317,7 +359,7 @@ func _refresh_chart() -> void:
 	var p: int = PROFILES[action]
 	if action == 0:
 		if tab == 1:
-			_bar("Kick available", 75, 0, v.kick_window, 0, 90)
+			_bar("Counter available", 75, 0, v.kick_window, 0, 90)
 			_bar("Opponent stagger", 179, 0, v.stagger, 0, 90)
 		else:
 			_bar("Successful parry", 75, v.parry_start, v.parry_active, v.parry_success)
@@ -329,6 +371,12 @@ func _refresh_chart() -> void:
 	elif action == 9:
 		_bar("Buffer", 75, 21 - Tune.frames(v.buffer_ms), Tune.frames(v.buffer_ms), 0)
 		_detail("Maximum", "350 ms", 194)
+	elif action == 10:
+		var wait: int = v.dodge_cooldown if v.refined else 0
+		var extra: int = v.cancel_penalty if v.refined else 0
+		_detail("After dodge", _ms(wait), 80)
+		_detail("After cancel", _ms(wait + extra), 137)
+		_detail("Moveset", "Refined" if v.refined else "Previous", 194)
 	elif _tabs[tab] == "Follow-up":
 		if action == 2 and v.early == 0:
 			_bar("After hit", 75, 0, Tune.frames(v.hit_ms), 0, 36)
@@ -346,7 +394,9 @@ func _refresh_chart() -> void:
 		var buffer := mini(duration, Tune.frames(v.buffer_ms))
 		_bar("Input buffer", 179, duration - buffer, buffer, 0)
 	var legend := "Mint shows the active window"
-	if action == 0 and tab == 1:
+	if action == 10:
+		legend = "Cooldown starts on landing"
+	elif action == 0 and tab == 1:
 		legend = "Both start on contact"
 	elif action in [0, 1]:
 		legend = "Gold   Start    Mint   Active    Blue   Recover"
@@ -362,6 +412,8 @@ func _refresh_chart() -> void:
 		hint = "Use the Parry drill and press a direction + Space just before the incoming blow."
 	elif action in [2, 3, 4, 5]:
 		hint = CHAINS[action] + ". Use the mint cue to queue a follow-up."
+	elif action == 10:
+		hint = "In Playtest, right-click then left-click before windup. Try A + RMB then Space while the hands switch."
 	var label: Label = host.text_at(_chart, Rect2(22, 394, 298, 88), hint, 14, INK)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var target: int = PREVIEWS[action]

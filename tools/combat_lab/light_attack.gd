@@ -136,6 +136,7 @@ var contact_pose := -1.0
 var resistance := 0.0
 var heavy_tick := 0
 var frame := 0
+var refined := false
 var hit_tick := 0
 var light_timing: Timing
 
@@ -424,6 +425,16 @@ func cut(model, pose: float, idle_tick: int) -> Vector3:
 		palms += _motion(CUT_SHIFT if weighted else SHIFT, pose) - offset
 	human.main_target = Transform3D(grip, centre + (palms + hands) / human.scale)
 	human.spacing = SPACING
-	human.grip_slide = LOWER - SPACING
+	if refined and style == Cut.EXPLOSIVE:
+		# Rotate around the lower palm. The upper hand draws the head back,
+		# then slides in as the hips unwind, without bringing the fists together.
+		var load := smoothstep(0, 0.16, pose)
+		var brake := smoothstep(0.52, 0.71, pose)
+		var close := smoothstep(0.235, 0.43, pose)
+		var spread := load * (0.084 - 0.058 * close) * (1.0 - brake)
+		var arc := load * (1.0 - smoothstep(0.24, 0.39, pose))
+		human.spacing += spread
+		human.main_target.origin += (shaft * (0.5 * spread) + Vector3(0.035, 0, 0.055) * arc) / human.scale
+	human.grip_slide = LOWER - human.spacing
 	human.fixed_grip_roll = Vector2(7, 12) * (PI / 180.0)
 	return Vector3(-offset.y - carry.y, 0, 0)

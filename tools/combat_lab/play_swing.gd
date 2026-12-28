@@ -16,6 +16,12 @@ var walk_tick := 0
 var walk_joints: Array[Quaternion] = []
 var _walk_shift: Vector3
 var _walk_grip: Vector3
+const Blend := preload("res://tools/combat_lab/action_blend.gd")
+var entry_blend: Blend
+var evade_open: Transfer
+var evade_return: RecoveryTransfer
+var evade_step := Vector3.ZERO
+var exchange_draw: Blend
 
 
 func leave_stride(model, changing: bool) -> void:
@@ -42,6 +48,20 @@ func _blend_stride(model) -> void:
 
 
 func apply(model, pose: float) -> Vector3:
+	var step := _sample_action(model, pose)
+	if entry_blend:
+		step = entry_blend.apply(model, step)
+	if evade_open:
+		if exchange_draw:
+			step = exchange_draw.apply(model, step)
+		step = evade_open.prepare(model, step)
+	elif evade_return:
+		step = evade_return.prepare(model, step, recovery)
+	evade_step = step
+	return step
+
+
+func _sample_action(model, pose: float) -> Vector3:
 	if regrip:
 		return regrip.prepare(model, light.cut(model, 0.0, idle_tick), recovery)
 	if grounded:
@@ -57,13 +77,19 @@ func apply(model, pose: float) -> Vector3:
 		# The handoff reflects the guard centre and separates the palms.
 		model.human.main_target.origin = _walk_grip.lerp(model.human.main_target.origin, smoothstep(0, 10, walk_tick))
 	if transfer:
+		if light.refined:
+			# Retain the partial draw before separating the two palms.
+			if not exchange_draw:
+				exchange_draw = Blend.new(model, 8)
+			else:
+				exchange_draw.sample(model)
 		movement = transfer.prepare(model, movement)
 	if not walk_joints.is_empty():
 		_blend_stride(model)
 	if transfer:
 		return movement
 	if extend_arm and not finish_frame:
-		_open_elbow(model.human, pose)
+		_open_elbow(model, pose)
 	if style == Style.GUARD_HEAVY and rising and gather > 0.0:
 		# The normal rise keeps its longer brake on a miss. Only gather
 		# for takeoff after the player asks for a jump and the rise hits.
@@ -137,13 +163,23 @@ func _carry_miss(model, amount: float) -> void:
 
 # The top hand travels up the haft only once the braced cut has passed
 # through contact. Keep the lower fist and the cutting edge on their paths.
-func _open_elbow(human, pose: float) -> void:
+func _open_elbow(model, pose: float) -> void:
+	var human = model.human
 	var weight := smoothstep(0.45, Underhand.JOIN, pose)
 	if recovery > 0.0:
 		weight = 1.0 - smoothstep(0.04, 0.54, recovery)
 	elif rising:
 		weight = 1.0 - smoothstep(0.0, 0.205, pose)
 	var slide := 0.333 * weight
+	if light.refined:
+		# Bring the shoulder around behind the fist instead of buying all
+		# the extension by sliding the upper palm towards the blade.
+		var hips: Node3D = human.get_node("Hips")
+		var chest: Node3D = model.torso
+		var turn := Basis(Vector3.UP, 0.38 * weight)
+		chest.basis = hips.basis.inverse() * turn * hips.basis * chest.basis
+		chest.basis = Basis(Vector3.BACK, -0.07 * weight) * chest.basis
+		slide = 0.24 * weight
 	human.main_target.origin += human.main_target.basis.y * (0.5 * slide) / human.scale
 	human.spacing += slide
 	human.grip_slide -= slide
@@ -161,6 +197,13 @@ func _transfer_weight(model, pose: float, blend: float) -> float:
 	var carry := smoothstep(0.425, 0.575, pose) * (1.0 - smoothstep(0.575, 0.745, pose)) * blend
 	human.position.x += 0.19 * load - 0.095 * carry
 	human.position.z -= 0.055 * load + 0.12 * carry
+	if light.refined:
+		# Start the lift under the moving hips and taper back to the
+		# original cut before contact. Keep both foot paths intact.
+		var lift := smoothstep(0.282, 0.354, pose) * (1.0 - smoothstep(0.32, 0.405, pose)) * blend
+		human.main_target.origin += Vector3(-0.036, 0.016, 0.0) * lift / human.scale
+		var axis: Vector3 = human.main_target.basis.z
+		human.main_target.basis = Basis(axis, 0.024 * lift) * human.main_target.basis
 	# The elbows absorb the initial rise so the blade still trails the hips.
 	human.main_target.origin.y -= 0.025 * push * (1.0 - smoothstep(0.29, 0.39, pose)) / human.scale.y
 	hips.rotation.y -= 0.155 * load + 0.17 * carry

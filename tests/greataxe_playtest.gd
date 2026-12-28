@@ -292,6 +292,12 @@ func check_power_cut(style: int) -> void:
 			var index := rig.find_bone(side + "Hand")
 			var palm := rig.to_global(rig.get_bone_global_pose(index) * human.grip_offset(-1.0 if side == "Left" else 1.0))
 			var along := -0.455 if side == "Left" else 0.185
+			if side == "Right" and explosive and lab.refined:
+				along = human.spacing - 0.455
+				if tick == 16:
+					check(absf(human.spacing - 0.724) < 0.001, "Light lost its wider draw")
+				if tick == 32:
+					check(absf(human.spacing - 0.666) < 0.003, "Light slide did not settle")
 			check(palm.distance_to(weapon * (Vector3.UP * along)) < 0.002, "Light lost grip")
 			var wrist := rig.get_bone_pose_rotation(index)
 			check(wrist.angle_to(wrists.get(side, wrist)) < deg_to_rad(15), "Light wrist snap")
@@ -301,7 +307,8 @@ func check_power_cut(style: int) -> void:
 			loaded_depth = depth
 			loaded_z = human.position.z
 		if explosive and tick == 20:
-			check(depth > 1.05 and depth < 1.10, "Explosive backswing depth")
+			var expected := 1.13 if lab.refined else 1.075
+			check(absf(depth - expected) < 0.025, "Explosive backswing depth")
 			check(hips.rotation.y - loaded_yaw > deg_to_rad(17), "Pelvis should turn under a loaded chest")
 			check((hips.basis * lab.model.torso.basis).get_euler().y < deg_to_rad(-77), "Chest unwound too early")
 		var speed := edge.distance_to(prev) / Lab.STEP
@@ -339,6 +346,10 @@ func check_reactions() -> void:
 		var distance := 2.0 if landed else 2.5
 		var duration := 15 if landed else 21
 		var move := "Diagonal heavy" if landed else "Rising underhand"
+		var key := "RMB"
+		if landed and lab.tuning.values.refined:
+			move = "Light / Heavy"
+			key = "LMB / RMB"
 		for input in [-1, 0, duration - 1]:
 			await stage(distance)
 			click(MOUSE_BUTTON_LEFT)
@@ -358,7 +369,7 @@ func check_reactions() -> void:
 			check(lab._close_frame - lab.frame == duration, "Incorrect reaction length")
 			advance(lab._hold)
 			for i in (duration if input < 0 else input):
-				check(lab._window() and lab.hud.key_hint.text == "RMB", "Reaction bar out of sync")
+				check(lab._window() and lab.hud.key_hint.text == key, "Reaction bar out of sync")
 				var before: float = lab.attack.progress
 				advance(1)
 				check(lab.attack.progress > before, "Light froze during reaction")
@@ -415,7 +426,7 @@ func check_guide() -> void:
 	await stage(2.0)
 	click(MOUSE_BUTTON_LEFT)
 	advance(4)
-	check(hud.key_hint.text == "WAIT" and not lab._window(), "Premature light cue")
+	check(hud.key_hint.text == ("CANCEL" if lab.refined else "WAIT") and not lab._window(), "Premature light cue")
 	advance(1)
 	check(hud.key_hint.text == "RMB NOW" and hud.cue_bar.value == 1.0, "Opening cue")
 	advance(10)
@@ -661,7 +672,7 @@ func check_moveset() -> void:
 		key(KEY_E)
 		check(not lab.queued, "Kick queued before successful parry")
 		advance(17)
-		check(lab.can_kick() and lab.hud.key_hint.text == "E", "Missing kick reaction window")
+		check(lab.can_kick() and lab.hud.key_hint.text == ("E / L / R" if lab.refined else "E"), "Missing kick reaction window")
 		key(KEY_E)
 		advance(30)
 		check(lab.action == A.KICK and lab.hit, "Parry kick missed in rotated stance")
@@ -740,11 +751,13 @@ func check_recovery() -> void:
 	lab.tuning.values.buffer_ms = 0
 	lab.tuning.values.move_overhead = 0
 	lab.request(A.OVERHEAD)
-	Input.action_press("move_left")
+	# Keep the original grip during the movement-lock test. The opposite
+	# direction now selects a different recovery with its own duration.
+	Input.action_press("move_right")
 	advance(104)
 	click(MOUSE_BUTTON_RIGHT)
 	check(lab.buffered == A.IDLE and is_zero_approx(lab.actor.position.x), "Zero settings did not restore lock")
-	Input.action_release("move_left")
+	Input.action_release("move_right")
 	advance(1)
 	check(lab.action == A.IDLE, "Overhead duration changed")
 	lab.tuning.reset()
@@ -799,7 +812,10 @@ func check_directional_openers() -> void:
 			Input.action_release(key_from)
 			check(lab.strike_side() == dest and lab.grip == start, "Click direction was overwritten")
 			check(lab._delay == (8 if light else 18), "Incorrect transfer timing")
-			check(lab.hud.key_hint.text == "SWITCHING" and lab.hud.state_label.text == "Can turn", "Switch cue")
+			if lab.refined:
+				check(lab.hud.key_hint.text == "DIR + SPACE" and lab.hud.state_label.text == "Dodge only", "Switch dodge cue")
+			else:
+				check(lab.hud.key_hint.text == "SWITCHING" and lab.hud.state_label.text == "Can turn", "Switch cue")
 			check(lab.hud.move_label.text == Lab.SIDES[dest] + (" light" if light else " heavy"), "Requested side")
 			advance(26 if light else 65)
 			check(lab.grip == dest and lab.swing.transfer == null, "Wrong grip after handoff")
