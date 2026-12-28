@@ -16,6 +16,7 @@ var number := 681
 var modes := PackedStringArray(["high"])
 var size := Vector2i(1280, 720)
 var screenshots := false
+var sprint := false
 var results := {}
 var level
 var actor
@@ -36,6 +37,7 @@ func options() -> bool:
 			"seed": number = int(s)
 			"modes": modes = s.split(",")
 			"pictures": screenshots = true
+			"sprint": sprint = true
 			"width": size = Vector2i(int(s), roundi(float(s) * 9.0 / 16.0))
 			_: return false
 	for mode in modes:
@@ -156,6 +158,11 @@ func place(label: String, mode: String, z: float, pan := 0.0, tilt := -0.125) ->
 
 
 func record(label: String, mode: String, point: Vector3, yaw: float, pitch: float) -> void:
+	if sprint:
+		# Six northbound runs follow the centre line, including both decks.
+		if label not in ["fields", "bridge", "market", "wood", "snow", "valley"]:
+			return
+		label += "-sprint"
 	actor.position = point + Vector3.UP * 0.095
 	actor.orbit.rotation.y = yaw
 	actor.model.rotation.y = yaw
@@ -168,14 +175,25 @@ func record(label: String, mode: String, point: Vector3, yaw: float, pitch: floa
 	var times := PackedFloat64Array()
 	var calls := 0.0
 	var primitives := 0.0
+	if sprint:
+		Input.action_press("move_forward")
+		Input.action_press("sprint")
 	var start := Time.get_ticks_usec()
 	for i in frames:
+		if sprint:
+			var p: Vector3 = actor.position
+			var ahead: Vector3 = level.plan.route_point(p.z - 1.05)
+			actor.orbit.rotation.y = atan2(p.x - ahead.x, p.z - ahead.z)
 		await process_frame
 		var end := Time.get_ticks_usec()
 		times.append((end - start) * 0.001)
 		start = end
 		calls += RenderingServer.get_rendering_info(DRAW_CALLS)
 		primitives += RenderingServer.get_rendering_info(PRIMITIVES)
+	if sprint:
+		Input.action_release("sprint")
+		Input.action_release("move_forward")
+		print("TRAVEL ", label, " ", actor.position.distance_to(point), " metres")
 	times.sort()
 	var middle := (times[floori((frames - 1) * 0.5)] + times[floori(frames * 0.5)]) * 0.5
 	var p95 := times[ceili(frames * 0.95) - 1]
