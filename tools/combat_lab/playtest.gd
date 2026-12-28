@@ -343,12 +343,20 @@ func _rise(missed_heavy: bool) -> void:
 	swing.missed_heavy = missed_heavy
 	swing.rising = true
 	swing.rise_frame = 0
-	var times: Array = tuning.profiles[3].duplicate()
+	_start = actor.position
+	var profile := 4 if swing.light_rise else 3
+	var times: Array = tuning.profiles[profile].duplicate()
+	swing.two_step = not swing.light_rise and tuning.values.rise_style == Tuning.Rise.TWO_STEP
+	if swing.two_step:
+		# Leave room for the target. Commit to one heading for both steps.
+		var room: float = actor.position.distance_to(target.position) - 1.40
+		if room > 0.0:
+			swing.stride_length = minf(room, Swing.Underhand.ADVANCE)
 	if missed_heavy:
 		times[0] += 100
 		times[1] += 100
 	_begin(Action.RISE, times)
-	_set_window(3)
+	_set_window(profile)
 	_join = _windup_end
 
 
@@ -472,12 +480,18 @@ func _cut() -> void:
 		pose = minf(pose, Melee.Blade.FOLLOW)
 	if action == Action.RISE:
 		swing.rise_frame = frame
+		if swing.two_step:
+			swing.travelled = swing.stride_length * smoothstep(0.045, 0.43, pose)
+			actor.position = (_start - actor.basis.z * swing.travelled).limit_length(LIMIT)
 		swing.confirmed = queued and hit
 		if swing.confirmed:
-			swing.gather = smoothstep(0.45, 0.59, pose)
+			var gather := smoothstep(0.45, 0.59, pose)
+			swing.gather = minf(gather, swing.gather + 0.12) if swing.two_step else gather
 	elif action == Action.JUMP:
 		swing.finish_frame = frame
 		var jump := Swing.Bound.bound(frame, true)
+		if swing.two_step:
+			jump.z = maxf(jump.z, -maxf(0, _start.distance_to(target.position) - 0.86))
 		var travel: Vector3 = _start + actor.basis * jump
 		actor.position = Vector3(travel.x, 0, travel.z).limit_length(LIMIT) + Vector3.UP * travel.y
 	_pose(pose)

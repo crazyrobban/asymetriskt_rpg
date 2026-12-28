@@ -4,16 +4,20 @@ const PanelData := preload("res://tools/combat_lab/panel.gd")
 const Timing := preload("res://player/attack_timing.gd")
 const Underhand := preload("res://tools/combat_lab/underhand.gd")
 const Swing := preload("res://tools/combat_lab/loaded_swing.gd")
-const PROFILES := ["Light", "Heavy", "Overhead", "Underhand"]
+const PROFILES := ["Light", "Heavy", "Overhead", "Underhand", "Backhand"]
 enum Heavy { PREVIOUS, EXPLOSIVE }
+enum Rise { PREVIOUS, TWO_STEP }
+const RISE_TIMES := [Underhand.TIMES, Underhand.TWO_STEP_TIMES]
 const HEAVY_TIMES := [PanelData.LAB_END_GRIP, [180, 460, 175, 175, 210, 620]]
-const DEFAULTS := [PanelData.Light.EXPLOSIVE_TIMES, HEAVY_TIMES[Heavy.EXPLOSIVE], PanelData.LAB_OVERHEAD, Underhand.TIMES]
-const OPEN := [0.08, 0.20, 0.0, 0.18]
+const DEFAULTS := [PanelData.Light.EXPLOSIVE_TIMES, HEAVY_TIMES[Heavy.EXPLOSIVE], PanelData.LAB_OVERHEAD, Underhand.TWO_STEP_TIMES, Underhand.TIMES]
+const OPEN := [0.08, 0.20, 0.0, 0.18, 0.18]
 const REACTIONS := ["hit_ms", "miss_ms", "early"]
-const BASE := {"heavy_style": Heavy.EXPLOSIVE, "cut_style": PanelData.Light.Cut.EXPLOSIVE, "hit_ms": 250.0, "miss_ms": 350.0, "early": 0.0,
+const BASE := {"rise_style": Rise.TWO_STEP,
+	"heavy_style": Heavy.EXPLOSIVE, "cut_style": PanelData.Light.Cut.EXPLOSIVE, "hit_ms": 250.0, "miss_ms": 350.0, "early": 0.0,
 	"drill": 0.0, "speed": 1.0, "range": 2.0, "hold": 200.0, "miss": 300.0, "step": 0.0,
 	"resistance": 75.0, "hitstop": 15.0, "height": 100.0, "width": 100.0}
-const BOUNDS := {"heavy_style": Vector2(0, 1), "cut_style": Vector2(0, 2), "hit_ms": Vector2(50, 600), "miss_ms": Vector2(50, 600), "early": Vector2(0, 1),
+const BOUNDS := {"rise_style": Vector2(0, 1),
+	"heavy_style": Vector2(0, 1), "cut_style": Vector2(0, 2), "hit_ms": Vector2(50, 600), "miss_ms": Vector2(50, 600), "early": Vector2(0, 1),
 	"drill": Vector2(0, 2), "speed": Vector2(0.1, 2), "range": Vector2(0.9, 3.5), "hold": Vector2(0, 400),
 	"miss": Vector2(0, 600), "step": Vector2(0, 0.6), "resistance": Vector2(0, 100),
 	"hitstop": Vector2(0, 200), "height": Vector2(60, 150), "width": Vector2(55, 160)}
@@ -38,6 +42,10 @@ func heavy_times_for(style: int) -> Array:
 	return _style_times(1, HEAVY_TIMES, values.heavy_style, style)
 
 
+func rise_times_for(style: int) -> Array:
+	return _style_times(3, RISE_TIMES, values.rise_style, style)
+
+
 func _style_times(profile: int, defaults: Array, source: int, style: int) -> Array:
 	var times: Array = profiles[profile].duplicate()
 	var current: Array = defaults[source]
@@ -52,7 +60,7 @@ func end_tick(profile: int, timing) -> int:
 	match profile:
 		0: return frames(Swing.time_at(timing, Timing.Blade.FOLLOW))
 		1: return frames(Swing.time_at(timing, Underhand.JOIN) + values.hold)
-		3:
+		3, 4:
 			# Preserve the original height at which the jump can start.
 			var base := Timing.new(Underhand.TIMES)
 			var crest := base.pose_at(Swing.Bound.RISE_TICKS / (0.06 * base.total_ms))
@@ -99,6 +107,13 @@ func load_slot(slot: int) -> bool:
 	var input = file.get_value(section, "windows", {})
 	if not settings is Dictionary or not curves is Array or not input is Dictionary:
 		return false
+	if not settings.has("rise_style"):
+		settings.rise_style = Rise.PREVIOUS
+		# Older presets used one profile for both rising attacks.
+		if curves.size() == 4 and curves[3] is Array:
+			curves.append(curves[3].duplicate())
+		if input.has(3):
+			input[4] = input[3]
 	if not settings.has("heavy_style"):
 		settings.heavy_style = Heavy.PREVIOUS
 	if not settings.has("cut_style"):
@@ -113,10 +128,10 @@ func load_slot(slot: int) -> bool:
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(value) \
 				or value < BOUNDS[key].x or value > BOUNDS[key].y:
 			return false
-	if settings.cut_style != int(settings.cut_style) or settings.heavy_style != int(settings.heavy_style):
-		return false
-	settings.cut_style = int(settings.cut_style)
-	settings.heavy_style = int(settings.heavy_style)
+	for key in ["cut_style", "heavy_style", "rise_style"]:
+		if settings[key] != int(settings[key]):
+			return false
+		settings[key] = int(settings[key])
 	if curves.size() != DEFAULTS.size():
 		return false
 	for curve in curves:
@@ -127,7 +142,7 @@ func load_slot(slot: int) -> bool:
 				return false
 	for index in input:
 		var pair = input[index]
-		if index not in [0, 1, 3] or not pair is Vector2 or not pair.is_finite() \
+		if index not in [0, 1, 3, 4] or not pair is Vector2 or not pair.is_finite() \
 				or pair.x < 0 or pair.y > 1 or pair.x >= pair.y:
 			return false
 	values = settings

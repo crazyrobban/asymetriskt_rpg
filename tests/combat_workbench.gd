@@ -111,14 +111,18 @@ func run() -> void:
 	var old: Dictionary = file.get_value("0", "settings")
 	old.erase("cut_style")
 	old.erase("heavy_style")
+	old.erase("rise_style")
 	old.weighted = 1.0
 	file.set_value("0", "settings", old)
 	var curves: Array = file.get_value("0", "profiles")
+	curves.resize(4)
+	curves[3] = Lab.Swing.Underhand.TIMES
 	curves[0] = Lab.Swing.Light.WEIGHTED_TIMES
 	file.set_value("0", "profiles", curves)
 	file.save(b.tuning.path)
 	check(b.tuning.load_slot(0) and b.tuning.values.cut_style == 1, "Previous weighted preset changed")
 	check(b.tuning.values.heavy_style == 0, "Old presets must retain previous heavy style")
+	check(b.tuning.values.rise_style == 0 and b.tuning.profiles[4] == Lab.Swing.Underhand.TIMES, "Lost old rise preset")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(b.tuning.path))
 	b.preset(2)
 	b.mode(false)
@@ -179,10 +183,20 @@ func run() -> void:
 	check(b.demo.action == A.DRAW and b.demo.frame == 6, "Scrub offset after late reaction")
 	b.knobs.range[0].value = 2.6
 	b.choose(10)
+	check(b.rise_style.is_visible_in_tree() and b.rise_style.selected == 1, "Missing underhand selector")
+	b.select_rise(0)
+	advance(115)
+	check(b.tuning.profiles[3] == Lab.Swing.Underhand.TIMES and is_equal_approx(b.demo.actor.position.z, 2.6), "Previous rise changed")
+	b.select_rise(1)
+	b.jump_chain.button_pressed = true
+	advance(150)
+	check(b.demo.action == A.JUMP, "Playback failed to chain on the underhand hit")
+	b.jump_chain.button_pressed = false
+	b.restart()
 	advance(86)
 	check(b.demo.action == A.RISE and b.demo.swing.missed_heavy and b.demo._join == 62, "Miss into rise")
 	b.knobs.phase1[0].value = 290
-	check(b.tuning.profiles[3][1] == 290, "Underhand timing")
+	check(b.tuning.profiles[3][1] == 290 and b.tuning.profiles[4] == Lab.Swing.Underhand.TIMES, "Independent underhand timing")
 	b.mode(true)
 	check(is_equal_approx(b.live.actor.position.z, 2.6), "Lost target settings")
 	b.target_changed(1)

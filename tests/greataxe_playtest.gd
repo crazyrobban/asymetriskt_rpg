@@ -114,6 +114,70 @@ func check_diagonals() -> void:
 	lab.tuning.reset()
 
 
+func bone_position(rig: Skeleton3D, bone: String) -> Vector3:
+	return rig.to_global(rig.get_bone_global_pose(rig.find_bone(bone)).origin)
+
+
+func check_stepped_underhand() -> void:
+	lab.tuning.values.hitstop = 0.0
+	await stage(2.0)
+	click(MOUSE_BUTTON_RIGHT)
+	advance(60)
+	click(MOUSE_BUTTON_RIGHT)
+	advance(20)
+	check(lab.action == A.RISE and lab.frame == 0, "Lost heavy to underhand handoff")
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var left := bone_position(rig, "LeftFoot")
+	var right := bone_position(rig, "RightFoot")
+	var load := 0.0
+	var low := 0.0
+	var previous := Vector3.ZERO
+	var peak := 0.0
+	for tick in range(1, 106):
+		advance(1)
+		var front := bone_position(rig, "LeftFoot")
+		var rear := bone_position(rig, "RightFoot")
+		var edge: Vector3 = human.weapon.global_transform * Vector3(-0.317, 0.91, 0)
+		if tick <= 20 or tick >= 37:
+			check(front.distance_to(left) < 0.005, "Left foot slid at %d" % tick)
+		if tick == 10:
+			check(rear.y > right.y + 0.05, "Rear step missing")
+		if tick == 20:
+			load = bone_position(rig, "Hips").y
+			low = edge.y
+			check(right.z - rear.z > 0.30, "Rear foot did not advance")
+			right = rear
+		if tick > 20:
+			check(rear.distance_to(right) < 0.005, "Right foot slid at %d" % tick)
+		if tick == 28:
+			check(front.y > left.y + 0.06, "Missing second step")
+		if tick == 32:
+			check(bone_position(rig, "Hips").y - load > 0.14 and edge.y - low < 0.12, "Axe failed to lag behind leg drive")
+		if tick == 36:
+			check(left.z - front.z > 0.24 and absf(left.y - front.y) < 0.005 and not lab.hit, "Late front plant")
+			left = front
+		if tick in range(37, 43):
+			peak = maxf(peak, edge.distance_to(previous) * 60)
+		if tick == 45:
+			check(peak > 22 and edge.y > 2.3 and lab.hit, "Missing explosive lift or high finish")
+		previous = edge
+	check(lab.action == A.IDLE and is_equal_approx(lab.actor.position.z, 1.6), "Lost forward travel in recovery")
+	await stage(1.5)
+	click(MOUSE_BUTTON_RIGHT)
+	advance(60)
+	click(MOUSE_BUTTON_RIGHT)
+	advance(69)
+	check(lab.action == A.RISE and lab.hit and lab.actor.position.z >= 1.39, "Overstepped close target")
+	click(MOUSE_BUTTON_RIGHT)
+	advance(1)
+	var hand := rig.find_bone("LeftHand")
+	var wrist := rig.get_bone_pose_rotation(hand)
+	advance(1)
+	check(lab.action == A.JUMP and wrist.angle_to(rig.get_bone_pose_rotation(hand)) < deg_to_rad(10), "Late jump handoff")
+	lab.tuning.reset()
+
+
 func check_power_cut(style: int) -> void:
 	var explosive := style == Lab.Swing.Light.Cut.EXPLOSIVE
 	lab.tuning.profiles[0] = lab.tuning.light_times_for(style)
@@ -287,6 +351,7 @@ func run() -> void:
 	lab = current_scene
 	lab.set_physics_process(false)
 	await check_diagonals()
+	await check_stepped_underhand()
 	await check_power_cut(Lab.Swing.Light.Cut.WEIGHTED)
 	await check_power_cut(Lab.Swing.Light.Cut.EXPLOSIVE)
 	await check_reactions()

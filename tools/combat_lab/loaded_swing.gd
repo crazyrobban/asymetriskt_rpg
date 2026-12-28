@@ -46,6 +46,11 @@ var light_rise := false
 var deep_draw := false
 var steep_cut := false
 var rise_frame := 0
+# World-space travel can shrink to zero at point blank range.
+var two_step := false
+var stride_length := 0.0
+var travelled := 0.0
+var front_lift := 0.0
 var draw_source := Light.Timing.Blade.FOLLOW
 const LIGHT_LOAD := 16
 var drive: bool:
@@ -71,6 +76,10 @@ func configure(timing, extra_ms: int) -> void:
 	light.contact_pose = -1.0
 	light.heavy_tick = 0
 	rising = false
+	two_step = false
+	stride_length = 0.0
+	travelled = 0.0
+	front_lift = 0.0
 	missed_heavy = false
 	recovery = 0.0
 	confirmed = false
@@ -132,7 +141,7 @@ func apply(model, pose: float) -> Vector3:
 			return _slash.recover(model, light, idle_tick, recovery, missed_heavy)
 		if rising:
 			if pose < 0.79:
-				return _slash.rise(model, pose, missed_heavy)
+				return _slash.rise(model, pose, missed_heavy, two_step)
 			return light.from_guard(model, pose, 0.0, idle_tick, 0.79)
 		return light.from_guard(model, pose, pull, idle_tick)
 	if style == Style.LIGHT and not light_rise:
@@ -381,9 +390,22 @@ func roll_rear_foot(model, pose: float) -> void:
 		stride = Vector3(-0.06, 0, -0.435 + 0.105 * land) * (1.0 - reset)
 		stride.y = lift
 		swivel = 0.48 * (1.0 - reset)
+		if two_step:
+			# Begin takeoff from the new planted stance. Join the original
+			# landing keys while both feet are in the air.
+			var airborne := smoothstep(Bound.TAKEOFF, landing - 4, finish_frame)
+			stride.z *= airborne
+			stride.x *= airborne
+			swivel *= airborne
 		roll = smoothstep(8, 16, finish_frame) * (1.0 - smoothstep(28, 37 + delay, recovery))
 	elif recovery > 0.0:
 		roll = 1.0 - smoothstep(0.06, 0.48, recovery)
+	elif two_step and rising:
+		var rear := smoothstep(0.006, Underhand.SECOND_STEP, pose)
+		# Subtract root motion so this foot remains fixed after it lands.
+		stride.z = (travelled - stride_length * rear) / human.scale.z
+		stride.y = 0.095 * sin(PI * rear) * smoothstep(0, 0.20, stride_length)
+		roll = 1.0 - rear
 	elif stepping:
 		var advance := smoothstep(0.01, Underhand.REAR_PLANT, pose)
 		if light_rise:
@@ -402,7 +424,7 @@ func roll_rear_foot(model, pose: float) -> void:
 		roll = 1.0 - advance
 		if light_rise:
 			roll *= smoothstep(-LIGHT_LOAD, -4, rise_frame)
-	if roll <= 0.0 and stride == Vector3.ZERO:
+	if roll <= 0.0 and stride == Vector3.ZERO and front_lift <= 0.0:
 		return
 	var toes := rig.find_bone("RightToes")
 	var foot := rig.get_bone_parent(toes)
@@ -427,7 +449,7 @@ func roll_rear_foot(model, pose: float) -> void:
 		if finish_frame:
 			plant.y = rest.y + stance.z + _finish_drop
 		else:
-			plant.y = rig.get_bone_global_pose(rig.find_bone("LeftFoot")).origin.y
+			plant.y = rig.get_bone_global_pose(rig.find_bone("LeftFoot")).origin.y - front_lift
 	var target := plant + stride + sole * ball - raised * ball - rig.get_bone_global_pose(thigh).origin
 	var leg := Footwork.solve(target, yaw, rig.get_bone_rest(shin).origin.length(),
 			rig.get_bone_rest(foot).origin.length())

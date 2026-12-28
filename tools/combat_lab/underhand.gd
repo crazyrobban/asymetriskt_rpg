@@ -4,6 +4,10 @@ extends "res://tools/combat_lab/braced_slash.gd"
 const JOIN := 0.55
 const REAR_PLANT := 0.19
 const TIMES := [160, 195, 180, 185, 225, 790]
+const TWO_STEP_TIMES := [175, 240, 155, 150, 225, 790]
+const ADVANCE := 0.40
+const SECOND_STEP := 0.18
+const FRONT_PLANT := 0.345
 # Give a missed opener another 100 ms to brake and 100 ms to load.
 # Leave the acceleration, contact window and high finish intact.
 const MISS_TIMES := [TIMES[0] + 100, TIMES[1] + 100, TIMES[2], TIMES[3], TIMES[4], TIMES[5]]
@@ -68,7 +72,7 @@ func recover(model, light, idle_tick: int, t: float, missed: bool) -> Vector3:
 	return step
 
 
-func rise(model, pose: float, missed_heavy := false) -> Vector3:
+func rise(model, pose: float, missed_heavy := false, two_step := false) -> Vector3:
 	if pose >= 0.79:
 		return apply(model, pose, 0.0, true)
 	var step := apply(model, JOIN, 0.0, true)
@@ -80,15 +84,20 @@ func rise(model, pose: float, missed_heavy := false) -> Vector3:
 	base.y = -step.x
 	# Load both legs as the right foot comes in. Shift onto the new base
 	# before pushing up through the knees and opening the hips.
-	var sink := smoothstep(0.0, REAR_PLANT, pose)
+	var sink := smoothstep(0.0, SECOND_STEP if two_step else REAR_PLANT, pose)
 	var drive := smoothstep(REAR_PLANT, 0.47, pose)
 	var compression := sink * (1.0 - smoothstep(REAR_PLANT, 0.305, pose))
 	var unwind := 0.19 * smoothstep(0.02, 0.25, pose) + 0.15 * smoothstep(0.18, 0.41, pose)
 	unwind += 0.66 * smoothstep(0.34, 0.535, pose)
+	if two_step:
+		# Load the right leg while the left steps, then extend through the plant.
+		compression = sink * (1.0 - smoothstep(0.21, 0.335, pose))
+		drive = smoothstep(0.21, 0.445, pose)
+		unwind += 0.075 * smoothstep(0.18, 0.35, pose) * (1.0 - smoothstep(0.36, 0.50, pose))
 	var turn := lerpf(hips.rotation.y, deg_to_rad(-38), unwind)
 	var stance := base + Vector3(0.065, 0, -0.045) * sink
 	var offset := stance.lerp(Vector3(0.025, -0.035, -0.42), drive)
-	offset.y -= 0.082 * compression
+	offset.y -= (0.111 if two_step else 0.082) * compression
 	offset.z += 0.045 * smoothstep(0.56, 0.68, pose)
 
 	# Steepen the entire brace while the axe is low. Keep the opposite
@@ -99,18 +108,21 @@ func rise(model, pose: float, missed_heavy := false) -> Vector3:
 	var travel: Vector3 = (offset - base) * human.scale
 	offset -= normal * travel.dot(normal) * smoothstep(0.24, 0.34, pose) / human.scale
 
-	var angle := deg_to_rad(_sample(LIFT, pose))
+	var blade_time := pose
+	if two_step:
+		blade_time -= 0.012 * smoothstep(0.195, 0.30, pose) * (1.0 - smoothstep(0.313, 0.417, pose))
+	var angle := deg_to_rad(_sample(LIFT, blade_time))
 	var rotation := tilt * Basis(NORMAL, angle - RAKE)
 	var chest := rotation * Basis.from_euler(CONTACT)
 	var lead := smoothstep(0.045, 0.29, pose) * (1.0 - smoothstep(0.31, 0.445, pose))
-	chest = Basis(Vector3.UP, -0.22 * lead) * chest
+	chest = Basis(Vector3.UP, (-0.34 if two_step else -0.22) * lead) * chest
 	var shaft := Vector3.FORWARD * cos(angle) + tilt * UP_PLANE * sin(angle)
 	var grip := Basis(shaft.cross(normal), shaft, normal)
 	var anchor := rotation * Vector3(-0.045, 0.43, -0.50)
 	var pull := smoothstep(0.045, 0.20, pose) * (1.0 - smoothstep(0.205, 0.34, pose))
 	anchor += Vector3(-0.105, 0.015, 0.055) * pull
 	# Let the elbows absorb the first part of the leg drive so the blade trails.
-	anchor.y += 0.080 * compression
+	anchor.y += (0.109 if two_step else 0.080) * compression
 	# The top hand moves up the haft to brake the long lever, then slides back.
 	var spacing := CUT_GRIP + 0.14 * smoothstep(0.0, 0.22, pose) - 0.09 * smoothstep(0.225, 0.37, pose)
 	if missed_heavy and pose < 0.32:

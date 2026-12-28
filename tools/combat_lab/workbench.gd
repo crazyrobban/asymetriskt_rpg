@@ -9,7 +9,7 @@ const Studies := preload("res://tools/combat_lab/preview_stage.tscn")
 const Parry := preload("res://tools/combat_lab/parry_lab.tscn")
 const OPENER := [A.IDLE, A.LIGHT, A.HEAVY, A.OVERHEAD, A.DRAW, A.BASH, A.PARRY,
 		A.IDLE, A.LIGHT, A.LIGHT, A.HEAVY, A.DRAW]
-const FIELDS := [1, 0, 1, 2, 3, 1, 1, 1, 0, 0, 1, 3]
+const FIELDS := [1, 0, 1, 2, 4, 1, 1, 1, 0, 0, 3, 4]
 const ACTION_PROFILE := {A.LIGHT: 0, A.HEAVY: 1, A.OVERHEAD: 2, A.RISE: 3}
 const STEP := 1.0 / 60.0
 @export var start_playing := false
@@ -194,6 +194,8 @@ func choose(index: int) -> void:
 		notice.text = "Staged at %.2f m" % tuning.values.range
 	if index in [0, 5, 6, 7]:
 		show_tab(2)
+	elif index == 10:
+		show_tab(0)
 	_sync()
 	_playback_help()
 	highlight(index)
@@ -341,11 +343,19 @@ func select_heavy(index: int) -> void:
 	adjust("heavy_style", index)
 
 
+func select_rise(index: int) -> void:
+	tuning.profiles[3] = tuning.rise_times_for(index)
+	adjust("rise_style", index)
+
+
 func _sync() -> void:
 	_updating = true
 	var timing := Tune.Timing.new(tuning.profiles[profile])
 	var limit := tuning.end_tick(profile, timing)
 	var bounds := tuning.bounds(profile, timing)
+	rise_style.visible = profile == 3 and active is Lab
+	rise_style.select(int(tuning.values.rise_style))
+	jump_chain.visible = rise_style.visible and not testing and selection == 10
 	heavy_style.visible = profile == 1 and active is Lab
 	heavy_style.select(int(tuning.values.heavy_style))
 	var row_height := 45 if heavy_style.visible else 49
@@ -354,7 +364,7 @@ func _sync() -> void:
 	for i in 6:
 		var id := "phase%d" % i
 		knobs[id][0].get_parent().position.y = i * row_height
-		var names := Tune.Underhand.PHASES if profile == 3 else Tune.Timing.PHASES
+		var names := Tune.Underhand.PHASES if profile in [3, 4] else Tune.Timing.PHASES
 		knobs[id][3].text = names[i]
 		_set_knob(id, tuning.profiles[profile][i])
 	for key in tuning.values:
@@ -447,13 +457,19 @@ func restore_window() -> void:
 	_window_changed()
 
 
+func _action_profile(stage) -> int:
+	if stage.action == A.RISE and stage.swing.light_rise:
+		return 4
+	return ACTION_PROFILE.get(stage.action, 1 if stage.action == A.RETURN else -1)
+
+
 func edit_bounds(ticks: Vector2i) -> void:
 	if active is Lab and active.action == A.LIGHT and (active.reacting or tuning.values.early == 0):
 		return
 	if not active is Lab or (not ACTION_PROFILE.has(active.action) and active.action != A.RETURN):
 		return
 	running = false
-	profile = ACTION_PROFILE.get(active.action, 1)
+	profile = _action_profile(active)
 	picker.select(profile)
 	tuning.windows[profile] = Vector2(ticks - Vector2i.ONE * timeline.limits.x) / float(timeline.limits.y - timeline.limits.x)
 	show_tab(1)
@@ -464,7 +480,7 @@ func _window_changed() -> void:
 	for stage in [live, demo]:
 		if stage.action == A.LIGHT and stage.reacting:
 			continue
-		if ACTION_PROFILE.get(stage.action, 1 if stage.action == A.RETURN else -1) == profile and profile != 2:
+		if _action_profile(stage) == profile and profile != 2:
 			stage._set_window(profile, stage._delay if stage.action in [A.HEAVY, A.RETURN] else 0)
 			stage._view()
 	_orbit()
@@ -604,7 +620,7 @@ func _tick() -> void:
 func _auto_chain() -> bool:
 	match selection:
 		8, 9: return demo.action == A.LIGHT
-		10: return demo.action == A.HEAVY
+		10: return demo.action == A.HEAVY or (jump_chain.button_pressed and demo.action == A.RISE and demo.hit)
 		11: return demo.action == A.RISE
 	return false
 
@@ -747,10 +763,12 @@ func _refresh() -> void:
 		var a: int = active.action
 		if a != _tracked:
 			_tracked = a
-			if ACTION_PROFILE.has(a):
-				inspect_profile(ACTION_PROFILE[a])
+			if not testing and selection == 10 and a == A.HEAVY:
+				inspect_profile(3)
+			elif ACTION_PROFILE.has(a):
+				inspect_profile(_action_profile(active))
 			if testing:
-				highlight({A.LIGHT: 1, A.HEAVY: 2, A.OVERHEAD: 3, A.RISE: 4, A.DRAW: 4,
+				highlight({A.LIGHT: 1, A.HEAVY: 2, A.OVERHEAD: 3, A.RISE: 4 if active.swing.light_rise else 10, A.DRAW: 4,
 						A.BASH: 5, A.PARRY: 6, A.RETURN: 2}.get(a, 0))
 			else:
 				highlight(selection)
