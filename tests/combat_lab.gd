@@ -426,6 +426,69 @@ func check_light_chain(lab) -> void:
 	panel.hitstop.value = hitstop
 
 
+func check_light_rise(lab) -> void:
+	var panel = lab.hud
+	var human = lab.model.human
+	var hitstop: float = panel.hitstop.value
+	panel.hitstop.value = 0
+	panel.select_style(Style.LIGHT)
+	lab.restart()
+	lab.playing = false
+	var key := InputEventKey.new()
+	key.keycode = KEY_U
+	key.pressed = true
+	lab._unhandled_input(key)
+	check(panel.rise_chain.button_pressed and not panel.miss_chain.button_pressed
+			and panel.chain.button_pressed, "Underhand should only replace the miss branch")
+	for distance in [2.5, 2.8]:
+		panel.distance.value = distance
+		lab.restart()
+		await physics_frame
+		await physics_frame
+		var guard: Transform3D = human.weapon.global_transform
+		lab._swing_light()
+		lab.playing = false
+		var wrists := {}
+		var peak := 0.0
+		var spacing := 0.64
+		for i in range(1, 216 if distance == 2.5 else 158):
+			lab._advance(false)
+			check_grip(human, wrists, human.spacing + human.grip_slide)
+			peak = maxf(peak, lab.actor.position.y)
+			if i >= 36 and i <= 72:
+				check(human.spacing <= spacing + 0.001 and human.spacing >= 0.549,
+						"Grip reversed direction while loading underhand")
+			spacing = human.spacing
+			if i == 52:
+				check(lab._join_tick == 52 and lab._offset.light_rise and lab.target.health == 100,
+						"Missing low transition after a missed light")
+			if i < 89:
+				check(lab._finish_tick == 0 and lab.contact_tick < 0, "Jump before contact")
+			if i == 89 and distance == 2.5:
+				check(lab.contact_tick == i and lab._finish_tick == 102, "Underhand did not unlock jump")
+		check(lab.attack.progress == 1.0 and is_equal_approx(spacing, 0.64)
+				and guard.origin.distance_to(human.weapon.global_position - lab.actor.position) < 0.015,
+				"Underhand chain lost light guard")
+		if distance == 2.5:
+			check(lab.rising_hit == 89 and lab.contact_tick == 143 and lab.target.health == 80
+					and peak > 0.2, "Missing jump or landing hit after underhand")
+		else:
+			check(lab._finish_tick == 0 and peak == 0.0 and lab.contact_tick == -1
+					and lab.target.health == 100, "Missed underhand allowed a jump")
+	key.keycode = KEY_M
+	lab._unhandled_input(key)
+	check(panel.miss_chain.button_pressed and not panel.rise_chain.button_pressed,
+			"Cannot restore the missed light into diagonal heavy")
+	panel.select_style(Style.DRIVE)
+	lab.restart()
+	for i in 185:
+		lab._advance(false)
+	check(lab._finish_tick == 0 and lab.contact_tick == -1 and lab.target.health == 100,
+			"Drive jumped into reach after missing the underhand")
+	panel.distance.value = 2.0
+	panel.hitstop.value = hitstop
+
+
 func check_light(lab) -> void:
 	var panel = lab.hud
 	var human = lab.model.human
@@ -509,6 +572,7 @@ func check_light(lab) -> void:
 	panel.distance.value = 2.0
 	await check_light_impact(lab)
 	await check_light_chain(lab)
+	await check_light_rise(lab)
 	panel.select_style(Style.DRIVE)
 	lab.restart()
 	check(lab.target.model.scale.is_equal_approx(Vector3.ONE), "Target size leaked into the combo")
@@ -519,7 +583,7 @@ func check_drive(lab) -> void:
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
 	var panel = lab.hud
-	check(panel.style == Style.DRIVE and lab._finish_tick == 130, "Missing landing strike")
+	check(panel.style == Style.DRIVE and lab._join_tick == 80 and lab._finish_tick == 0, "Missing landing strike")
 	var wrists := {}
 	var plant := Vector3.ZERO
 	var impact_height := 0.0
@@ -530,6 +594,10 @@ func check_drive(lab) -> void:
 		if last == lab.tick:
 			continue
 		last = lab.tick
+		if last == 68:
+			check(lab._finish_tick == 0, "Opener unlocked jumping overhead")
+		if last == 115:
+			check(lab._finish_tick == 130, "Underhand failed to unlock jumping overhead")
 		if last < 130:
 			continue
 		check_grip(human, wrists)
@@ -568,7 +636,7 @@ func check_leap(lab) -> void:
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
 	var panel = lab.hud
-	check(panel.style == Style.LEAP and lab._finish_tick == 130, "Missing high jump preview")
+	check(panel.style == Style.LEAP and lab._join_tick == 80 and lab._finish_tick == 0, "Missing high jump preview")
 	var wrists := {}
 	var plant := Vector3.ZERO
 	var arch := 0.0
@@ -622,7 +690,7 @@ func check_triple(lab) -> Array[Transform3D]:
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
 	var panel = lab.hud
-	check(panel.style == Style.TRIPLE and lab._finish_tick == 130, "Missing three-hit preview")
+	check(panel.style == Style.TRIPLE and lab._join_tick == 80 and lab._finish_tick == 0, "Missing three-hit preview")
 	var shared: Array[Transform3D] = [human.weapon.global_transform]
 	var wrists := {}
 	var plant := Vector3.ZERO
@@ -689,9 +757,9 @@ func check_triple(lab) -> Array[Transform3D]:
 	check(lab.opening_hit == 68 and lab.rising_hit == 115 and lab.contact_tick == 167
 			and lab.target.health == 70, "Triple contact windows")
 	check(last == 235 and lab.actor.position.is_equal_approx(Vector3.FORWARD * 0.39), "Bound recovery")
-	var guard: Transform3D = human.weapon.global_transform
 	panel.front.button_pressed = true
-	check(lab.target.health == 100 and guard.is_equal_approx(human.weapon.global_transform), "Triple replay")
+	check(lab.target.health == 100 and lab._finish_tick == 0 and lab._offset.finish_frame == 0
+			and lab.actor.position.is_zero_approx(), "Targetless replay should be grounded")
 	panel.front.button_pressed = false
 	check(lab.target.health == 70, "Triple replay lost contact")
 	panel.select_style(Style.COMBO)
@@ -1294,6 +1362,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

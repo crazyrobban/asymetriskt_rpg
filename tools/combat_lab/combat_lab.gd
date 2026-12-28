@@ -46,7 +46,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe | Light follow-ups"
+	get_window().title = "Combat Lab | Greataxe | Underhand follow-up"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -112,9 +112,6 @@ func restart() -> void:
 		var join_ms := LoadedSwing.time_at(attack.timing, LoadedSwing.Underhand.JOIN) + _offset.duration_ms
 		_join_tick = ceili(join_ms / (STEP * 1000))
 		_total_ms = roundi(_join_tick * STEP * 1000) + Melee.Timing.new(LoadedSwing.Underhand.TIMES).total_ms
-		if _offset.triple:
-			_finish_tick = _join_tick + LoadedSwing.Bound.RISE_TICKS
-			_total_ms = roundi(_finish_tick * STEP * 1000) + Melee.Timing.new(_offset.finish_times).total_ms
 	hud.show_combo(roundi(_join_tick * STEP * 1000), roundi(_finish_tick * STEP * 1000))
 	# Replaying to the same tick must also reproduce idle chest motion.
 	model._breath_phase = 0.0
@@ -138,7 +135,7 @@ func _size_target() -> void:
 
 
 func _adjust_resistance(value: float) -> void:
-	if not _light or contact_tick < 0:
+	if not _light or _offset.light_rise or contact_tick < 0:
 		return
 	if _offset.light.heavy_tick:
 		# A different resistance moves the start of the heavy windup.
@@ -262,6 +259,10 @@ func _advance(draw_trail := true) -> void:
 		if _offset.finish_frame == 1:
 			rising_hit = contact_tick if contact_tick > _join_tick else -1
 			attack.start(G.Greataxe, hud.move, false, _offset.finish_times)
+	if _offset.light_rise:
+		_offset.rise_frame = tick - _join_tick
+		if not _offset.rising:
+			delta = 0.0
 	var heavy_tick := _offset.light.heavy_tick
 	if heavy_tick:
 		_offset.light.frame = tick
@@ -278,13 +279,14 @@ func _advance(draw_trail := true) -> void:
 		actor.position += LoadedSwing.Bound.bound(_offset.finish_frame, _offset.leap)
 	# Stay in the study's resting pose through the final guard frames.
 	var sample := minf(pose, Melee.Blade.READY - 0.0001) if _study else pose
-	var missed: bool = _light and not heavy_tick and hud.miss_chain.button_pressed \
+	var missed: bool = _light and not heavy_tick and not _offset.light_rise \
+			and (hud.miss_chain.button_pressed or hud.rise_chain.button_pressed) \
 			and contact_tick < 0 and pose > Melee.Blade.FOLLOW
 	if missed:
 		# Finish the live sweep before redirecting the blade. Keep the low pose
 		# even when a short timing profile steps past it.
 		sample = Melee.Blade.FOLLOW
-	if _join_tick and tick == _join_tick:
+	if _join_tick and not _offset.light_rise and tick == _join_tick:
 		# A very short follow-through can skip past the low key in one tick.
 		sample = minf(sample, LoadedSwing.Underhand.JOIN)
 	model.animate_motion(0, STEP, false, false, sample, false, hud.move)
@@ -295,13 +297,20 @@ func _advance(draw_trail := true) -> void:
 		return
 	var current := model.human.weapon.global_transform
 	if target.visible and _blade_forward() and attack.in_contact_window():
-		if _light and not heavy_tick:
+		if _light and not heavy_tick and not _offset.light_rise:
 			_trace_light(previous, current, previous_pose, sample)
 			current = model.human.weapon.global_transform
 		else:
 			attack.strike_with_weapon(actor, previous, current, STEP)
 	if missed:
-		_start_chain()
+		if hud.rise_chain.button_pressed:
+			_offset.light_rise = true
+			_join_tick = tick + LoadedSwing.LIGHT_LOAD
+			var join_ms := roundi(_join_tick * STEP * 1000)
+			_total_ms = join_ms + Melee.Timing.new(LoadedSwing.Underhand.TIMES).total_ms
+			hud.show_combo(join_ms, 0)
+		else:
+			_start_chain()
 	_points.append(current * TIP)
 	if draw_trail:
 		_draw_trail()
@@ -356,6 +365,15 @@ func _blade_forward() -> bool:
 func _contact(move: int, token: int, velocity: Vector3, weapon: int, head: bool,
 		point: Vector3, axis: Vector3) -> void:
 	contact_tick = tick
+	# A first hit cannot unlock a jump. Only the underhand's own sweep
+	# may schedule the finisher while the axe is still rising.
+	if _offset.rising and _offset.triple and not _offset.finish_frame \
+			and tick <= _join_tick + LoadedSwing.Bound.RISE_TICKS:
+		_offset.confirmed = true
+		_finish_tick = _join_tick + LoadedSwing.Bound.RISE_TICKS
+		var finish_ms := roundi(_finish_tick * STEP * 1000)
+		_total_ms = finish_ms + Melee.Timing.new(_offset.finish_times).total_ms
+		hud.show_combo(roundi(_join_tick * STEP * 1000), finish_ms)
 	_hold = hud.hitstop.value / 1000.0
 	_direction = Vector3(velocity.x, 0, minf(-1.0, velocity.z)).normalized()
 	target.apply_hit(move, token, velocity, weapon, head, point, axis)
@@ -365,7 +383,9 @@ func _update_readout() -> void:
 	hud.light_button.disabled = not _idle
 	if _idle:
 		var action := "Auto swing   /   F to strike now" if hud.loop.button_pressed else "F to strike"
-		if hud.chain.button_pressed and hud.miss_chain.button_pressed:
+		if hud.rise_chain.button_pressed:
+			action = "F   Light   /   Underhand after a miss"
+		elif hud.chain.button_pressed and hud.miss_chain.button_pressed:
 			action = "F   Light   /   Heavy on hit or miss"
 		elif hud.chain.button_pressed:
 			action = "F   Light   /   Heavy follows a hit"
@@ -407,6 +427,9 @@ func _update_readout() -> void:
 			phase = "Recoil" if tick <= opening_hit + 3 else "Grip slide"
 		else:
 			phase = "Heavy " + phase
+	if _offset.light_rise and not _offset.rising:
+		phase = "Load underhand"
+		result = "Light miss   /   Grip slide"
 	if _offset.rising and target.visible:
 		var first := "hit" if opening_hit >= 0 else "miss"
 		var second := "miss" if attack.phase_progress() > Melee.Blade.FOLLOW else "..."
@@ -420,6 +443,11 @@ func _update_readout() -> void:
 			result = "Cut %s   /   Rise %s   /   Chop %s" % [first, second, third]
 		else:
 			result = "Cut %s   /   Rise %s" % [first, second]
+			if _offset.triple:
+				if _offset.confirmed:
+					result += "   /   Jump ready"
+				elif tick >= _join_tick + LoadedSwing.Bound.RISE_TICKS:
+					result += "   /   No jump"
 	if _offset.holding:
 		phase = "Slow pull"
 	elif _hold > 0:
@@ -472,6 +500,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_J: hud.select_style(LoadedSwing.Style.DRIVE)
 			KEY_L: hud.select_style(LoadedSwing.Style.LIGHT)
 			KEY_F: _swing_light()
+			KEY_U:
+				if _light:
+					hud.rise_chain.button_pressed = not hud.rise_chain.button_pressed
 			KEY_M:
 				if _light:
 					hud.miss_chain.button_pressed = not hud.miss_chain.button_pressed

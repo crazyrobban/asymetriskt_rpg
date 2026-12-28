@@ -37,10 +37,16 @@ var _slash := Bound.new()
 var finish_frame := 0
 var _finish_drop := 0.0
 var rising := false
+var confirmed := false
+var light_rise := false
+var rise_frame := 0
+const LIGHT_LOAD := 16
+var drive: bool:
+	get: return style == Style.DRIVE or light_rise
 var _study := preload("res://tools/combat_lab/body_study.gd").new()
 var style := Style.EXTENDED
 var leap: bool:
-	get: return style in [Style.LEAP, Style.DRIVE]
+	get: return style == Style.LEAP or drive
 var triple: bool:
 	get: return style == Style.TRIPLE or leap
 var finish_times: Array:
@@ -56,6 +62,9 @@ func configure(timing, extra_ms: int) -> void:
 	light.contact_pose = -1.0
 	light.heavy_tick = 0
 	rising = false
+	confirmed = false
+	light_rise = false
+	rise_frame = 0
 	finish_frame = 0
 	prepare_pull(timing, extra_ms)
 
@@ -107,18 +116,22 @@ func _ramp(x: float, width: float) -> float:
 
 
 func apply(model, pose: float) -> Vector3:
-	if style == Style.LIGHT:
+	if style == Style.LIGHT and not light_rise:
 		if light.heavy_tick:
 			return light.link_heavy(model, pose, pull)
 		return light.cut(model, pose, idle_tick)
 	if finish_frame:
-		var step := _slash.finish(model, finish_frame, leap, style == Style.DRIVE)
+		var step := _slash.finish(model, finish_frame, leap, drive)
+		if light_rise and finish_frame > 91:
+			step = light.blend_rise(model, step, 0.0, 1.0 - smoothstep(91, 112, finish_frame))
 		# Both feet leave the floor. Keep the pelvis independent of which
 		# ankle the standing pose solver would otherwise level.
 		_finish_drop = step.x
 		return step
+	if light_rise:
+		return _rise_from_light(model, pose if rising else 0.0)
 	if triple:
-		return _slash.link(model, pose, pull, rising, leap)
+		return _slash.link(model, pose, pull, rising, leap, confirmed)
 	if rising:
 		return _slash.rise(model, pose)
 	if style in [Style.SLASH, Style.END_GRIP, Style.COMBO]:
@@ -287,8 +300,28 @@ func _backswing(model, pose: float, step: Vector3) -> Vector3:
 	return step
 
 
+func _rise_from_light(model, pose: float) -> Vector3:
+	var step := _slash.link(model, pose, 0.0, true, true, confirmed)
+	if pose < 0.22:
+		# The light already has a wide grip. Slide straight to the underhand's
+		# loaded spacing instead of closing and reopening the hands.
+		var human = model.human
+		var loaded := Underhand.CUT_GRIP + 0.14
+		var slide: float = (loaded - human.spacing) * 0.5
+		human.main_target.origin += human.main_target.basis.y * slide / human.scale
+		human.spacing = loaded
+		human.grip_slide = Underhand.END_GRIP_OFFSET - loaded
+	if rise_frame < 8:
+		# Match the low position while the rear foot starts forward.
+		var t := inverse_lerp(-LIGHT_LOAD, 8, rise_frame)
+		step = light.blend_rise(model, step, Light.Timing.Blade.FOLLOW, smoothstep(0.0, 1.0, t))
+	elif not confirmed and pose > 0.75:
+		step = light.blend_rise(model, step, 0.0, 1.0 - smoothstep(0.75, 0.915, pose))
+	return step
+
+
 func roll_rear_foot(model, pose: float) -> void:
-	if style == Style.LIGHT and not light.heavy_tick:
+	if style == Style.LIGHT and not light.heavy_tick and not light_rise:
 		return
 	var human = model.human
 	var rig: Skeleton3D = human.skeleton
@@ -297,7 +330,7 @@ func roll_rear_foot(model, pose: float) -> void:
 	var roll := smoothstep(0.335, 0.47, pose) * (1.0 - smoothstep(LOW_LEFT, 0.72, pose))
 	var stride := Vector3.ZERO
 	var swivel := 0.0
-	var stepping := rising or (triple and pose > Underhand.JOIN + Bound.STRIDE_START)
+	var stepping := rising or light_rise or (triple and pose > Underhand.JOIN + Bound.STRIDE_START)
 	if finish_frame:
 		var landing := Bound.Leap.LAND if leap else Bound.LAND
 		var recovery := finish_frame - (landing - Bound.LAND)
@@ -305,7 +338,7 @@ func roll_rear_foot(model, pose: float) -> void:
 			return
 		var stance := Footwork.stance_for(human.equipment)
 		model.position.y = -(stance.z + _finish_drop) * human.scale.y
-		if style == Style.DRIVE:
+		if drive:
 			# Relax the ankle as the knee comes up, then lift the toe for
 			# touchdown. The planted foot stays level throughout the strike.
 			var ankle_time := smoothstep(8, landing, finish_frame)
@@ -313,7 +346,7 @@ func roll_rear_foot(model, pose: float) -> void:
 			var lead_foot := rig.find_bone("LeftFoot")
 			var level := rig.get_bone_pose_rotation(lead_foot)
 			rig.set_bone_pose_rotation(lead_foot, level * Quaternion(Vector3.RIGHT, toe_pitch))
-		var delay := 3 if style == Style.DRIVE else 0
+		var delay := 3 if drive else 0
 		var land := smoothstep(Bound.TAKEOFF, landing + 3 + delay, finish_frame)
 		var reset := smoothstep(63, 78, recovery)
 		var lift := (0.082 if leap else 0.045) * sin(PI * land) + 0.09 * sin(PI * reset)
@@ -323,7 +356,11 @@ func roll_rear_foot(model, pose: float) -> void:
 		roll = smoothstep(8, 16, finish_frame) * (1.0 - smoothstep(28, 37 + delay, recovery))
 	elif stepping:
 		var advance := smoothstep(0.01, Underhand.REAR_PLANT, pose)
-		if triple:
+		if light_rise:
+			if not rising:
+				pose = rise_frame * 0.008
+			advance = smoothstep(Bound.STRIDE_START, Bound.STRIDE_PLANT, pose)
+		elif triple:
 			advance = smoothstep(Bound.STRIDE_START, Bound.STRIDE_PLANT, Bound.stride_phase(pose, rising))
 		if pose >= 0.715:
 			return
@@ -333,6 +370,8 @@ func roll_rear_foot(model, pose: float) -> void:
 		stride = Vector3(-0.06 * planted, 0.105 * lift, -0.435 * planted)
 		swivel = 0.48 * planted
 		roll = 1.0 - advance
+		if light_rise:
+			roll *= smoothstep(-LIGHT_LOAD, -4, rise_frame)
 	if roll <= 0.0 and stride == Vector3.ZERO:
 		return
 	var toes := rig.find_bone("RightToes")

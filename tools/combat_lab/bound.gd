@@ -57,7 +57,7 @@ static func stride_phase(pose: float, rising: bool) -> float:
 	return pose if rising else minf(pose - JOIN, 0.0)
 
 
-func link(model, pose: float, pull: float, rising: bool, leap: bool) -> Vector3:
+func link(model, pose: float, pull: float, rising: bool, leap: bool, confirmed: bool) -> Vector3:
 	var step := rise(model, pose) if rising else apply(model, pose, pull, true)
 	var phase := stride_phase(pose, rising)
 	# Bring the crouch forward with the step. The elbows absorb the change
@@ -69,12 +69,16 @@ func link(model, pose: float, pull: float, rising: bool, leap: bool) -> Vector3:
 	model.human.main_target.origin.y += drop
 	# Start loading for the jump before the underhand has peaked.
 	if rising:
-		step.x += 0.14 * smoothstep(0.45, 0.59, phase)
+		# Only load the jump after the rising edge lands. On a miss release
+		# the forward gather into the original grounded recovery.
+		if confirmed:
+			step.x += 0.14 * smoothstep(0.45, 0.59, phase)
 		if leap:
 			# Gather the hips over the feet while keeping the rising blade
 			# on its arc. Leave room for the lower elbow to clear the face.
-			var gather := Leap.GATHER * smoothstep(0.22, 0.37, phase)
-			model.human.fixed_grip_roll.x -= deg_to_rad(24) * smoothstep(0.25, 0.37, phase)
+			var brace := 1.0 if confirmed else 1.0 - smoothstep(0.45, 0.61, phase)
+			var gather := Leap.GATHER * smoothstep(0.22, 0.37, phase) * brace
+			model.human.fixed_grip_roll.x -= deg_to_rad(24) * smoothstep(0.25, 0.37, phase) * brace
 			model.human.position.z += gather
 			model.human.main_target.origin.z -= gather / model.human.scale.z
 	return step

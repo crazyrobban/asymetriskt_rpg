@@ -184,7 +184,11 @@ Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6*
 
 [Watch the light hit lead into a heavy](docs/screenshots/greataxe-chain.mp4). **H Hit → heavy** starts enabled. At 75% resistance, the light connects on frame 26. The hips turn back as the hands slide down the shaft from 64 cm to 50 cm apart. The heavy starts on frame 41 and connects on frame 109. Press **H** to toggle this transition.
 
-[Watch the missed light lead into a heavy](docs/screenshots/greataxe-miss.mp4). Set **Target range** to **2.50 m** at standard size. The light passes clear, the fighter draws the handle inward while the axe head trails, and the heavy connects on frame 127. **M Miss → heavy** toggles this follow-up independently. Turn both **H** and **M** off for the original standalone light.
+[Watch the missed light lead into a heavy](docs/screenshots/greataxe-miss.mp4). Set **Target range** to **2.50 m** at standard size. The light passes clear, the fighter draws the handle inward while the axe head trails, and the heavy connects on frame 127. **M Miss → heavy** selects this follow-up. Turn **H**, **M** and **U** off for the original standalone light.
+
+Press [**U Miss → underhand**](docs/screenshots/greataxe-rise.mp4) in **L Light**, then **F** to strike. At **2.50 m** with standard target size, the light misses, the heavy underhand connects and the fighter jumps into the overhead. Try **2.80 m** to see a missed underhand recover to guard. **M** restores the previous miss transition. **H** still controls the follow-up on a light hit.
+
+The jumping overhead in **9 Triple**, **0 Leap** and **J Drive** also needs an underhand hit. **V Front** removes the target, so the fighter stays grounded. Orbit with the right mouse button to see a jump from the front with the target present.
 
 [Compare light impacts and a miss](docs/screenshots/greataxe-impact.mp4). **Height** and **Width** resize the raider and its collision capsule. **Resistance** starts at 75%. On contact the axe slows while the shoulders carry forward and the elbows bend. With **H** off, pause with **Space** near frame 31 and drag **Resistance** down to 0% to see the full swing at that frame. To test a miss, set both size sliders to 60% at 2 m. The original follow-through plays whenever the blade misses.
 

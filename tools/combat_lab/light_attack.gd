@@ -133,6 +133,33 @@ func link_heavy(model, pose: float, pull: float) -> Vector3:
 	return light_step.lerp(step, lead)
 
 
+# Crossfade the body and shaft targets before solving the arms. The lower
+# palm travels to the butt while the existing underhand loads the rear leg.
+func blend_rise(model, step: Vector3, source: float, weight: float) -> Vector3:
+	var human = model.human
+	var hips: Node3D = human.get_node("Hips")
+	var pelvis := hips.quaternion
+	var chest: Quaternion = pelvis * model.torso.quaternion
+	var head: Quaternion = model.head.quaternion
+	var shift: Vector3 = human.position
+	var grip: Transform3D = human.main_target
+	var roll: Vector2 = human.fixed_grip_roll
+	var spacing: float = human.spacing
+	hips.quaternion = Quaternion.IDENTITY
+	var start := cut(model, source, 0)
+	var lead := weight + 0.4 * weight * (1.0 - weight) if source > 0.0 else weight
+	var body: Quaternion = hips.quaternion * model.torso.quaternion
+	hips.quaternion = hips.quaternion.slerp(pelvis, lead)
+	model.torso.quaternion = hips.quaternion.inverse() * body.slerp(chest, weight)
+	model.head.quaternion = model.head.quaternion.slerp(head, weight)
+	human.position = human.position.lerp(shift, lead)
+	human.main_target = human.main_target.interpolate_with(grip, weight)
+	human.fixed_grip_roll = human.fixed_grip_roll.lerp(roll, weight)
+	human.spacing = lerpf(SPACING, spacing, weight)
+	human.grip_slide = lerpf(LOWER, END_GRIP_OFFSET, weight) - human.spacing
+	return start.lerp(step, lead)
+
+
 # At zero resistance the original cut still carries through.
 # Sample the shaft and body independently, then return directly to guard
 # so the arrested edge never has to catch up with the missed swing.

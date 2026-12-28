@@ -41,6 +41,7 @@ var style := Style.LIGHT
 var light_button: Button
 var chain: CheckBox
 var miss_chain: CheckBox
+var rise_chain: CheckBox
 var _chain_ms := 0
 var _heavy_phases: Array = []
 var _finish_ms := 0
@@ -101,7 +102,6 @@ func _ready() -> void:
 	for option in [chain, miss_chain]:
 		option.add_theme_font_size_override("font_size", 13)
 	miss_chain.tooltip_text = "After the light misses, gather the axe low and draw into 7 Grip."
-	miss_chain.toggled.connect(restart.emit.unbind(1))
 	chain.tooltip_text = "After a light hit, slide into 7 Grip."
 	chain.toggled.connect(restart.emit.unbind(1))
 	light_button.custom_minimum_size.y = 25
@@ -147,6 +147,11 @@ func _ready() -> void:
 		button.toggle_mode = true
 		_buttons.append(button)
 	_buttons[move].button_pressed = true
+	rise_chain = _check(directions, "U  Miss → underhand")
+	rise_chain.button_pressed = false
+	rise_chain.tooltip_text = "A missed light leads to an underhand. Only a hit unlocks the jump."
+	rise_chain.toggled.connect(_choose_miss.bind(miss_chain))
+	miss_chain.toggled.connect(_choose_miss.bind(rise_chain))
 	var target_settings := _panel(Rect2(372, 96, 890, 58))
 	_target_panel = target_settings.get_parent()
 	var sliders := _row(target_settings)
@@ -179,6 +184,12 @@ func _ready() -> void:
 	_button(controls, "Restart    R", restart.emit)
 	_button(controls, "Step    →", step.emit)
 	_label(controls, "     RMB orbit   ·   Wheel zoom", 14, MUTED)
+
+
+func _choose_miss(enabled: bool, other: CheckBox) -> void:
+	if enabled:
+		other.set_pressed_no_signal(false)
+	restart.emit()
 
 
 func set_study(active: bool) -> void:
@@ -255,6 +266,7 @@ func _refresh_timings() -> void:
 	var key := _profile()
 	light_button.get_parent().visible = key == "LIGHT"
 	_target_panel.visible = key == "LIGHT"
+	rise_chain.visible = key == "LIGHT"
 	bottom_hold.get_parent().visible = move == Blade.Move.OVERHEAD and offset_swing.button_pressed and key != "LIGHT"
 	var values: Array = _presets.get(key, _defaults()[key])
 	for i in values.size():
@@ -339,13 +351,16 @@ func _mark_phases() -> void:
 	if _chain_ms:
 		durations = [_chain_ms] + _heavy_phases
 	elif _join_ms:
-		durations.pop_back()
-		durations[4] = _join_ms - durations[0] - durations[1] - durations[2] - durations[3]
+		if style == Style.LIGHT:
+			durations = [_join_ms]
+		else:
+			durations.pop_back()
+			durations[4] = _join_ms - durations[0] - durations[1] - durations[2] - durations[3]
 		durations.append_array(Underhand.TIMES)
 		if _finish_ms:
 			durations.pop_back()
 			durations[-1] += _finish_ms - durations.reduce(func(a, b): return a + b)
-			durations.append_array(Bound.Leap.FINISH_TIMES if style in [Style.LEAP, Style.DRIVE] else Bound.FINISH_TIMES)
+			durations.append_array(Bound.Leap.FINISH_TIMES if style in [Style.LEAP, Style.DRIVE, Style.LIGHT] else Bound.FINISH_TIMES)
 	var total: int = durations.reduce(func(a, b): return a + b)
 	var elapsed := 0
 	for i in durations.size() - 1:
