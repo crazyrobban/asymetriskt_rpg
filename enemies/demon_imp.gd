@@ -1,5 +1,7 @@
 extends "res://enemies/melee_enemy.gd"
 
+signal weapon_deflected
+
 const Ragdoll := preload("res://enemies/imp_ragdoll.gd")
 const Recoil := preload("res://enemies/imp_recoil.gd")
 const FLESH := preload("res://assets/audio/combat/hit_flesh.ogg")
@@ -125,6 +127,7 @@ func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, head
 			and target and global_basis.z.dot(target.global_position.direction_to(global_position)) >= 0.5:
 		animation.play(&"Deflect", 0.018)
 		$Impact.restart()
+		weapon_deflected.emit()
 		hit_sound.stream = CLANG
 		hit_sound.play()
 		strike.emit("Imp blocked")

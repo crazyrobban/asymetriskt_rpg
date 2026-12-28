@@ -112,15 +112,13 @@ func prepare(kit: int, distance: float, dodge := false) -> Demon:
 		await physics_frame
 	player.model.human.wear(kit)
 	blocks = 0
-	var imp: Demon = Imp.instantiate()
-	imp.target = player
-	imp.dodge_next = dodge
-	imp.position = player.position + Vector3.FORWARD * distance
-	imp.rotation.y = PI
+	# Let the previous case leave before the arena checks the spawn lane.
+	await physics_frame
+	current_scene._spawn_imp(Vector3.FORWARD * distance, dodge)
+	var imp: Demon = imps.get_child(-1)
 	imp.strike.connect(func(message):
 		if message == "Imp blocked":
 			blocks += 1)
-	imps.add_child(imp)
 	return imp
 
 
@@ -139,10 +137,17 @@ func counters() -> void:
 	check(blocks == 1 and imp.health == 40 and not imp.recoil.active and imp.hit_sound.stream == imp.CLANG,
 			"First cut should clang off the hatchet")
 	check(imp.animation.current_animation == "Deflect", "Missing hatchet deflection at contact")
+	var clock: float = player.attack.progress
+	var pose: float = player.attack.pose_progress(true)
+	await frames(5)
+	check(player.attack.progress > clock and player.attack.locks_movement()
+			and player.attack.pose_progress(true) < pose, "Stopped blade must recoil without skipping cooldown")
 	while player.attack.progress < 1:
 		await physics_frame
+	check(player.attack.pose_progress(true) == 1.0, "Deflected weapon never returned to ready")
 	await swing()
 	await frames(26)
+	check(player.attack.pose_progress(true) == player.attack.progress, "Recoil leaked into the next strike")
 	check(imp.health == 30 and imp.hit_sound.stream == imp.FLESH, "Cooldown should let a follow-up land")
 	while imp.state != State.RECOVER:
 		await physics_frame

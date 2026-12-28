@@ -97,6 +97,7 @@ func _spawn_imp(start := Vector3(4, 0, -5.2), dodge_first := false) -> void:
 		var imp := Imp.instantiate()
 		imp.dodge_next = dodge_first
 		imp.target = player
+		imp.weapon_deflected.connect(player.attack.deflect)
 		imp.position = to_local(point)
 		imp.rotation.y = atan2(point.x - player.position.x, point.z - player.position.z)
 		$Imps.add_child(imp)
