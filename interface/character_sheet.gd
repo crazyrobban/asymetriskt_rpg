@@ -1,7 +1,7 @@
 extends Control
 ## Read-only view of the local character. The inventory owns all equipment changes.
 
-signal inspect(item: String)
+signal inspect(item: String, slot: String)
 
 const Style := preload("res://interface/style.gd")
 const Gear := preload("res://inventory/gear.gd")
@@ -47,7 +47,9 @@ class WornItem extends BaseButton:
 			if chest:
 				title = Gear.item_name(Gear.ITEMS.find_key(chest)) + " cloak"
 		accessibility_name = Gear.SLOTS[slot] + ", " + title
-		tooltip_text = "Inspect in inventory" if bit else "Open inventory"
+		tooltip_text = "Inspect in inventory" if bit else "Find matching gear in inventory"
+		if not bit and Gear.locked(slot, board.gear.worn):
+			tooltip_text = "Inspect the robes covering this slot"
 		queue_redraw()
 
 	func _draw() -> void:
@@ -82,7 +84,7 @@ func _ready() -> void:
 		var row := WornItem.new(slot)
 		row.position = Vector2(910, 160 + _items.size() * 54)
 		row.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		row.pressed.connect(func(): inspect.emit(row.item))
+		row.pressed.connect(func(): inspect.emit(row.item, row.slot))
 		_items.append(row)
 		add_child(row)
 	_manage.name = "Manage"
@@ -90,7 +92,7 @@ func _ready() -> void:
 	_manage.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	_manage.position = Vector2(910, 615)
 	_manage.size = Vector2(314, 43)
-	_manage.pressed.connect(inspect.emit.bind(""))
+	_manage.pressed.connect(inspect.emit.bind("", ""))
 	add_child(_manage)
 
 

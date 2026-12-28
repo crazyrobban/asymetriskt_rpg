@@ -9,6 +9,7 @@ const CELL := 28
 var icon: Texture2D
 var rating := 0
 var equipped := false
+var suggested := false
 var _held := false
 var _hovered := false
 
@@ -77,6 +78,9 @@ func _draw() -> void:
 	var edge := Color("cd9d56") if equipped else Color("657078")
 	draw_rect(bounds, fill.lightened(0.08) if bright else fill)
 	draw_rect(bounds, Color("ffd58c") if bright else edge, false, 1.5 if bright else 1.0)
+	if suggested:
+		draw_rect(bounds, Color("f6c3672c"))
+		draw_rect(bounds, Color("fff1bf") if bright else Color("f8c569"), false, 2.0)
 	var area := bounds.grow(-6 if equipped else -3)
 	if equipped:
 		area.size.y -= 21

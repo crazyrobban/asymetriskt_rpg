@@ -127,6 +127,7 @@ func refresh() -> void:
 	var used := 0
 	for item in Gear.ITEMS:
 		var tile: Tile = get_node(item)
+		tile.suggested = false
 		tile.visible = not gear.ground.has(item)
 		if not tile.visible:
 			continue
@@ -141,6 +142,35 @@ func refresh() -> void:
 		tile.queue_redraw()
 	$"../Count".text = "%d / %d cells" % [used, Gear.GRID.x * Gear.GRID.y]
 	queue_redraw()
+
+
+# Opening an empty slot from the sheet highlights choices in place. Keep
+# the bag order intact and leave the actual equip decision to the player.
+func highlight_slot(slot: String) -> String:
+	if Gear.locked(slot, gear.worn):
+		get_node("Robes").grab_focus()
+		return "Remove the robes to equip pants."
+	if slot == "Shield":
+		var main := Gear.main_hand(gear.worn)
+		if main == Gear.ITEMS.Staff:
+			return "Equip a sword to move the staff to your off hand."
+		if not main & (Gear.SHIELD_PARTNERS | Gear.ITEMS.Dagger):
+			return "Equip a sword, axe, mace or dagger to use an off hand."
+	var count := 0
+	for item: String in gear.cells:
+		if slot_position(item) != POSITIONS[slot]:
+			continue
+		if slot == "Shield" and not Gear.valid_loadout(gear.worn | Gear.ITEMS[item]):
+			continue
+		var tile: Tile = get_node(item)
+		tile.suggested = true
+		tile.queue_redraw()
+		count += 1
+	var title: String = "Main hand" if slot == "Sword" else Gear.SLOTS[slot]
+	if not count:
+		return title + "   ·   No matching items in your backpack."
+	var label := "item" if count == 1 else "items"
+	return "%s   ·   %d matching %s highlighted. Click to equip." % [title, count, label]
 
 
 func _inspect(item: String) -> void:

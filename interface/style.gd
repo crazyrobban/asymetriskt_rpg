@@ -38,6 +38,17 @@ static func diamond(canvas: CanvasItem, center: Vector2, radius: float, color :=
 	]), color)
 
 
+static func direction(canvas: CanvasItem, center: Vector2, offset: Vector3, radius: float, color: Color) -> void:
+	var axis := Vector2(offset.x, offset.z).normalized()
+	if offset.length_squared() <= 0.0625 or axis.is_zero_approx():
+		diamond(canvas, center, radius * 0.5, color)
+		return
+	var side := axis.orthogonal() * radius * 0.7
+	var tail := center - axis * radius * 0.7
+	canvas.draw_colored_polygon(PackedVector2Array([center + axis * radius, tail + side,
+			center - axis * radius * 0.3, tail - side]), color)
+
+
 static func rule(canvas: CanvasItem, x: float, y: float, length: float, color := BRASS) -> void:
 	canvas.draw_line(Vector2(x, y), Vector2(x + length, y), Color(color, 0.62), 1.0, true)
 	for edge in [x, x + length]:

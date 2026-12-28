@@ -47,7 +47,7 @@ Sneaking slows you down. The **Sneaking** indicator stays visible until you togg
 
 Press **P**, **I**, **K** or **B** during play. Use the tabs to switch pages. Press the same key again or **Esc** to return to the game. Solo play pauses. In co-op your character stands still and the party keeps playing. The bottom of the screen shows your live health.
 
-- **[Character](docs/screenshots/character-sheet.png)** shows your level, resources, next XP goal, damage, armor and block reduction. Select an equipment slot to inspect that item in the inventory.
+- **[Character](docs/screenshots/character-sheet.png)** shows your level, resources, next XP goal, damage, armor and block reduction. Select worn gear to inspect it in the inventory. Select an empty slot to [highlight matching items](docs/screenshots/equipment-options.png) in the backpack.
 - **[Skills](docs/screenshots/skills.png)** lets you [drag Sweep or Trauma Attack](docs/screenshots/skill-slots.png) to **Q** or **E**. You can also select a skill and press its new key or click a slot. Moving a bound skill swaps the slots. Right-click a slot or focus it and press **Delete** to clear it. An empty slot does nothing.
 - **[Spell Book](docs/screenshots/spell-book.png)** shows your current mana. Mages can read about [Dimension Door](#dimension-door) and ready it directly from the book. Other classes see “No spells found yet”.
 

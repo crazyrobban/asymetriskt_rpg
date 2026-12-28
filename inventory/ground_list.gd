@@ -3,7 +3,7 @@ extends Control
 
 const Gear := preload("res://inventory/gear.gd")
 const Style := preload("res://interface/style.gd")
-const ARROWS := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
+
 var _items: Array[String] = []
 var _positions := PackedVector3Array()
 var _index := 0
@@ -45,10 +45,11 @@ func _draw() -> void:
 	if _items.is_empty():
 		return
 	var offset := _positions[_index]
-	var direction := roundi(atan2(offset.x, -offset.z) / (PI / 4))
-	var distance := "%s  %.1f m" % [ARROWS[direction], offset.length()]
+	var distance := "%.1f m" % offset.length()
 	var item := Gear.item_name(_items[_index])
 	var count := "Ground   %d/%d" % [_index + 1, _items.size()]
 	Style.text(self, count, 0, 20, 112, 14, Style.GOLD)
 	Style.text(self, item, 114, 20, 168, Style.fit(get_theme_default_font(), item, 168, 15))
-	Style.text(self, distance, 285, 20, 73, 14, Style.AQUA, HORIZONTAL_ALIGNMENT_RIGHT)
+	Style.direction(self, Vector2(291, 20), offset, 9.0, Style.AQUA)
+	Style.text(self, distance, 302, 20, 56, Style.fit(get_theme_default_font(), distance, 56, 14),
+			Style.AQUA, HORIZONTAL_ALIGNMENT_RIGHT)

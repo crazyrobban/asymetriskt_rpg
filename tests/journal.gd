@@ -68,6 +68,9 @@ func run() -> void:
 	var player: CharacterBody3D = panel.player
 	var screen = panel.screen
 	var portrait = panel.preview
+	for side in ["Left", "Right"]:
+		var turn: Button = portrait.get_node("Actions/" + side)
+		check(turn.icon != null and turn.accessibility_name != "", "Missing rotation icon or accessible label")
 	await tap(KEY_B)
 	check_page(Nav.Page.SPELL_BOOK)
 	check(not portrait.model, "Spell Book allocated a model")
@@ -87,14 +90,31 @@ func run() -> void:
 	player.take_damage(19)
 	await frames(2)
 	check(screen.sheet._values == Vector4i(81, 100, 63, 165), "Stale health, mana or XP")
-	screen.sheet.get_node("Manage").pressed.emit()
+	screen.sheet.get_node("Sword").pressed.emit()
 	check_page(Nav.Page.INVENTORY)
-	for item in ["Dagger", "SecondDagger", "Robes", "Cape", "IronHelm"]:
+	check(panel.board.get_node("Dagger").suggested and panel.board.get_node("Staff").suggested
+			and not panel.board.get_node("SecondDagger").suggested and not player.gear.worn,
+			"Empty main hand did not highlight only primary weapons")
+	await tap(KEY_P)
+	screen.sheet.get_node("Manage").pressed.emit()
+	check(not panel.board.get_node("Dagger").suggested, "Highlights persisted after switching pages")
+	check_page(Nav.Page.INVENTORY)
+	panel._toggle("Dagger")
+	await tap(KEY_P)
+	screen.sheet.get_node("Shield").pressed.emit()
+	check(panel.board.get_node("SecondDagger").suggested
+			and not panel.board.get_node("Shield").suggested and not panel.board.get_node("Staff").suggested,
+			"Off-hand suggestions ignored the dagger")
+	for item in ["SecondDagger", "Robes", "Cape", "IronHelm"]:
 		panel._toggle(item)
 	screen.navigation.tabs[0].pressed.emit()
 	check_page(Nav.Page.CHARACTER)
 	check(screen.sheet.get_node("Pants").title == "Covered by robes", "Robe leg coverage")
 	check(screen.sheet.get_node("Shield").item == "SecondDagger", "Off-hand weapon")
+	screen.sheet.get_node("Pants").pressed.emit()
+	check(root.gui_get_focus_owner() == panel.board.get_node("Robes"),
+			"Covered slot should lead to the robe that locks it")
+	await tap(KEY_P)
 	screen.sheet.get_node("Shield").pressed.emit()
 	check_page(Nav.Page.INVENTORY)
 	check(panel.board.details.visible and root.gui_get_focus_owner() == panel.board.get_node("SecondDagger"),

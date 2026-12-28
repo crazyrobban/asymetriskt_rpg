@@ -3,8 +3,16 @@
 [ext_resource type="Script" path="res://characters/portrait.gd" id="1"]
 [ext_resource type="FontFile" path="res://assets/menu/cinzel.ttf" id="2"]
 [ext_resource type="Shader" path="res://characters/pedestal.gdshader" id="3"]
-
 [ext_resource type="PackedScene" path="res://characters/portrait_stage.tscn" id="4"]
+[ext_resource type="Texture2D" path="res://assets/menu/turn.svg" id="5"]
+
+[sub_resource type="AtlasTexture" id="TurnLeft"]
+atlas = ExtResource("5")
+region = Rect2(0, 0, 28, 28)
+
+[sub_resource type="AtlasTexture" id="TurnRight"]
+atlas = ExtResource("5")
+region = Rect2(28, 0, 28, 28)
 
 [sub_resource type="Gradient" id="Glow"]
 offsets = PackedFloat32Array(0, 0.7, 1)
@@ -74,9 +82,10 @@ alignment = 1
 
 [node name="Left" type="Button" parent="Actions"]
 custom_minimum_size = Vector2(54, 43)
-text = "↶"
+icon = SubResource("TurnLeft")
+icon_alignment = 1
+accessibility_name = "Turn left"
 tooltip_text = "Turn left"
-theme_override_font_sizes/font_size = 26
 
 [node name="Rotate" type="Label" parent="Actions"]
 custom_minimum_size = Vector2(256, 43)
@@ -86,9 +95,10 @@ text = "Drag to rotate"
 
 [node name="Right" type="Button" parent="Actions"]
 custom_minimum_size = Vector2(54, 43)
-text = "↷"
+icon = SubResource("TurnRight")
+icon_alignment = 1
+accessibility_name = "Turn right"
 tooltip_text = "Turn right"
-theme_override_font_sizes/font_size = 26
 
 [node name="Walk" type="Button" parent="Actions"]
 visible = false

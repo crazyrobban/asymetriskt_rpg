@@ -62,7 +62,6 @@ func _teammate(id: int, y: int) -> void:
 	var offset := peer.global_position - _player.global_position
 	var distance := offset.length()
 	var direction := offset.rotated(Vector3.UP, -_player.orbit.rotation.y)
-	var axis := Vector2(direction.x, direction.z).normalized()
 	var color: Color = Style.ROLE.get(hero.base_class, Style.GOLD)
 	_faces[id].paint(self, Vector2(37, y), 21)
 	if id == 1:
@@ -81,10 +80,4 @@ func _teammate(id: int, y: int) -> void:
 		label += "  ·  Sneaking"
 	Style.text(self, label, 69, y + 11, 177, 14, color)
 	Style.text(self, "%.0f m" % distance, 201, y - 8, 49, 14, Style.PAPER, HORIZONTAL_ALIGNMENT_RIGHT)
-	var center := Vector2(267, y - 6)
-	var side := axis.orthogonal() * 7
-	if distance <= 0.25 or axis.is_zero_approx():
-		Style.diamond(self, center, 5, color)
-	else:
-		draw_colored_polygon(PackedVector2Array([center + axis * 10, center - axis * 7 + side,
-				center - axis * 3, center - axis * 7 - side]), color)
+	Style.direction(self, Vector2(267, y - 6), direction, 10, color)

@@ -156,10 +156,12 @@ func _prepare_spell() -> void:
 	player.ready_spell_from_book()
 
 
-func _inspect_equipment(item: String) -> void:
+func _inspect_equipment(item: String, slot: String) -> void:
 	open(Nav.Page.INVENTORY)
 	if not item.is_empty():
 		board.get_node(item).grab_focus()
+	elif slot:
+		$Screen/Kit/Hint.text = board.highlight_slot(slot)
 
 
 func _leave_page() -> void:
