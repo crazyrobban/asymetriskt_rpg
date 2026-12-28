@@ -147,7 +147,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-95 | World map interface | Unclaimed | Open | 89 | Show fixed names, connections, discovery, safety, player location and known destinations. Walk forward and back across boundaries and verify the marker and discoveries update without exposing undiscovered encounters. |
 | RPG-96 | Multiplayer world and session state | Unclaimed | Open | 09, 11, 91, 93, 94, 95 | Share the host seed, zone identities, discoveries, enemies, loot and quest state. On two computers, verify independent cameras and movement, simultaneous travel in different zones, backtracking and late joining without duplicated rewards. |
 | RPG-99 | North Road scenery, multiple exits and Highhaven | Robert | ![Done] | 89 | Give several areas a choice of exits. Follow signed routes through Briar Glen or Ember Ridge, rejoin the main road, and reach Highhaven through its side gate. Vary scenery and approaches by seed. Check the market, safe boundaries, clear routes in both directions and reproducible layouts. |
-| RPG-112 | North Road and Explore Valley environment art and performance | Robert | In progress | 68, 72, 73, 90, 99 | Compare seeded views of farmland, woodland, mountain passes, settlements and both rivers. Improve lighting, foliage and surfaces. Retain safe crossings, seed replay, wind, reflections and graphics settings. Measure frame times, draws and memory against the same views before the change. |
+| RPG-112 | North Road and Explore Valley environment art and performance | Robert | ![Done] | 68, 72, 73, 90, 99 | Compare seeded views of farmland, woodland, mountain passes, settlements and both rivers. Improve lighting, foliage and surfaces. Retain safe crossings, seed replay, wind, reflections and graphics settings. Measure frame times, draws and memory against the same views before the change. |
 
 ## 6. Assets
 
@@ -169,6 +169,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-100 | Female character shapes, walk and hairstyles | Robert | ![Done] | 15, 87 | Refine the female body, face and walk across all three classes. Try new hairstyles in motion and with a hat and cloak. Verify fitted outfits, saved characters and co-op appearances. |
 
 ## Blockers and playtest notes
+
+**RPG-112** — [Watch both journeys](docs/screenshots/environment/landscape.mp4) or [compare the 12 views and frame times](docs/environment.md). Try seed 681. Walk through a meadow, wade beside a bridge and leave tracks on Frostgate Pass. All 50 regressions passed. Tested Linux and the Windows export under Wine. Native Windows still needs a playtest.
 
 **RPG-111** — [Dimension Door controls and screenshots](README.md#dimension-door). The Mage stays in place during the cast, so use a second character to try travel. Two local instances passed a round trip and an airborne crossing. The prototype only transports players.
 

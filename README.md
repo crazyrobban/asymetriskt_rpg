@@ -116,14 +116,16 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 - In maximized and fullscreen modes, resolution scales the 3D world while the interface stays sharp at desktop resolution.
 - **Shadows** can be disabled. **Low** uses one shadow map over a shorter range. **High** restores four cascades and each scene’s full shadow distance.
 - **Gore** defaults to on. Turn it off to hide blood and dismemberment on your screen. Damage, Bleed and the status timer stay the same for everyone.
-- **Grass effect** adds wind-blown grass to North Road and Explore Valley. Switch it off to reduce rendering work. Crops, flowers and swaying trees stay visible.
+- **Grass effect** controls windblown grass, drifting pollen and falling snow on North Road and in Explore Valley. Switch it off to reduce rendering work. Crops, flowers, trees and ground snow stay visible.
 - **Sound effects** controls footsteps and combat sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
 
 Footstep sounds play when each foot lands. Sprint for faster, louder steps or sneak for quieter ones. In **Explore Valley**, walk from grass onto a dirt road and cross a wooden bridge. Wade through the river beside it to hear splashes until you reach dry ground. The test and combat floors sound like stone. In co-op, footsteps come from each player’s position and fade out over 20 metres.
 
 ### North Road
 
-[Watch the 36-second journey](docs/screenshots/north-road.mp4) · [See the route map](docs/screenshots/north-road-map.jpg) · [Look over Highhaven](docs/screenshots/north-road-highhaven.jpg)
+[Watch the new 44-second landscape tour](docs/screenshots/environment/landscape.mp4) · [Compare the visuals and frame times](docs/environment.md)
+
+[Watch the original 36-second journey](docs/screenshots/north-road.mp4) · [See the route map](docs/screenshots/north-road-map.jpg) · [Look over Highhaven](docs/screenshots/north-road-highhaven.jpg)
 
 Choose **North Road** for solo exploration. At the [first fork](docs/screenshots/north-road-fork.jpg), continue north through Alder Downs or turn west into Briar Glen. Both routes reach Reedford. From there you can enter Highhaven through its [south gate](docs/screenshots/north-road-gatehouse.jpg) or take Ember Ridge to the [east gate](docs/screenshots/north-road-east-gate.jpg). Stay on the ridge to bypass the sanctuary and reach Thornwood directly.
 
@@ -142,6 +144,8 @@ Read the signs from any approach. At the [junction inside the east gate](docs/sc
 
 The world spans 4.8 km from south to north. All eight areas stay loaded, so you can retrace your steps and recover dropped gear. **R** generates a new layout and returns drops to your travel kit. Your saved inventory stays unchanged.
 
+Follow the wheel ruts uphill into Frostgate Pass. Look back after a few steps to see footprints in the snow. The prints fade after 4.5 seconds and clear immediately when you reroll. The same seed restores the layout and daylight.
+
 Danger labels indicate planned difficulty. Camps have no enemies yet. The [Outfitter](docs/screenshots/north-road-outfitter.jpg) and [Provisions](docs/screenshots/north-road-provisions.jpg) merchants greet you at their counters. Trading is planned for RPG-94.
 
 To replay the pictured route, choose an area number with `--zone=1` through `--zone=8`. Start at `--zone=7` or `--zone=8` to try a three-way junction immediately. Omit `--seed=681` to randomize the terrain, bends, building plots, harvests and daylight.
@@ -158,11 +162,11 @@ Pick a character to start on the southern approach. Follow the road across the f
 
 [Watch the wind move through the valley](docs/screenshots/wind.mp4) · [See the woodland](docs/screenshots/woodland.png)
 
-Grass grows in patches across the meadows, along paths and around field edges. Each 16-metre tile uses a shared MultiMesh blade cluster. A vertex shader bends the tips as gusts pass. Spruce, fir, oak and birch crowns sway in the same gusts while the trunks stay rooted.
+Walk through a meadow to see grass part around your boots and spring back behind you. Look for butterflies near the flowers. The same gusts move the grass, crops, ferns and tree branches. Wade beside a bridge to see splashes and ripples at each footfall. The deck stays dry.
 
 The valley is a solo exploration level. **R** generates a new layout and returns dropped items to your bag. Your travel kit starts with your saved outfit. Equipment changes and drops here are temporary and do not change your saved inventory. **Esc** opens the game menu.
 
-The upper left shows the seed. To revisit the [pictured valley](docs/screenshots/valley.png), run the following command from the project root. Replace `681` with another seed to replay a different layout.
+The upper right shows the seed. To revisit the [pictured valley](docs/screenshots/environment/valley-after.jpg), run the following command from the project root. Replace `681` with another seed to replay a different layout.
 
 ```sh
 godot --path . levels/world/valley.tscn -- --seed=681
@@ -397,7 +401,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all six zones and both bridges in both directions while tracking camps, vendors and dropped gear |
 | `godot --headless --path . --fixed-fps 60 --script tests/byways.gd` | Check 64 seeds, four generated layouts, 24 junction approaches, map controls, scenery access, all 11 passes and Highhaven’s safe boundary. Travel both side roads and their connecting paths in both directions |
-| `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify footsteps on grass, dirt, bridge decks and in rivers |
+| `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify surface sounds, fading tracks, wading ripples and dry bridge crossings |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 240 --script tests/crowd.gd` | Lethal strike in a group, single-hit swings, health bar fallback and retargeting between physics ticks |
 | `godot --headless --path . --fixed-fps 60 --script tests/target_lock.gd` | Acquisition, switching, camera, orbit radius, approach, retreat, dodge, directional hits and release |
@@ -435,8 +439,8 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Six full sets, mixed gear, cloak icons and tooltips, previews, robe lock, damage, drops and saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, damage types, durability, grid placement, drag and drop, invalid moves and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
-| `godot --headless --path . --fixed-fps 60 --script tests/landscape.gd` | Check terrain materials and contact maps. Omit `--headless` to read back every mesh join and the contact textures on the GPU. |
-| `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
+| `godot --headless --path . --fixed-fps 60 --script tests/landscape.gd` | Check seeded daylight, terrain materials, contact maps and cleanup on reroll. Omit `--headless` to read back every mesh join and the contact textures on the GPU. |
+| `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass contact and recovery, airborne particle visibility, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Check facial sliders, skin, blinks, expressions, hands, outfit fit and saved appearances |
 | `godot --path . --disable-render-loop --audio-driver Dummy --script tests/eyelids.gd` | Use a graphics driver to check all 990 closed-eye views and confirm both eyes reopen in close-up |
 | `godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd` | Check hair meshes, hat changes, braid clearance, walking, spring damping and teleport recovery |
@@ -449,7 +453,7 @@ To try a mechanic directly as a Warrior, open `levels/test_level.tscn` and press
 
 Discuss game design on the [idea board (in Swedish)](IDEAS.md), claim work on the [task board](TASKS.md), and see the [contributor guide](AGENTS.md) for repository conventions.
 
-See [menu artwork and font credits](assets/menu/CREDITS.md).
+See [menu artwork and font credits](assets/menu/CREDITS.md) and [landscape texture sources](assets/world/CREDITS.md).
 
 ## Planned builds
 
