@@ -1,5 +1,7 @@
 # Great axe combat lab
 
+Use the [great axe review sheet](greataxe_review.md) for a five-minute playtest, a checklist for each development pass and a feedback template.
+
 Use **Playtest** to feel when control returns after a strike. Use **Playback** to scrub the animation and compare the timing bands. Recovery settings apply to both modes and only affect the lab.
 
 ## Start here
