@@ -108,13 +108,13 @@ func link_heavy(model, pose: float, pull: float) -> Vector3:
 
 # Keep breathing and shifting until the hips take the load. Finish
 # the hand slide before the slow pull, then use the exact end-grip cut.
-func from_guard(model, pose: float, pull: float, idle_tick: int) -> Vector3:
+func from_guard(model, pose: float, pull: float, idle_tick: int, recover_from := 0.72) -> Vector3:
 	const JOIN := 0.165
-	if pose >= JOIN and pose <= 0.72:
+	if pose >= JOIN and pose <= recover_from:
 		return apply(model, pose, pull, true)
 	var guard := cut(model, 0.0, idle_tick)
-	if pose > 0.72:
-		var finish := 1.0 - smoothstep(0.72, 0.915, pose)
+	if pose > recover_from:
+		var finish := 1.0 - smoothstep(recover_from, 0.915, pose)
 		return _blend_heavy(model, pose, pull, guard, finish)
 	var t := pose / JOIN
 	return _blend_heavy(model, pose, pull, guard, smoothstep(0, 0.88, t), false, t, true)

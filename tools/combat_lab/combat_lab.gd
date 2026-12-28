@@ -52,7 +52,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe | Heavy from guard"
+	get_window().title = "Combat Lab | Greataxe | Heavy into underhand"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -124,7 +124,8 @@ func restart(guard_tick := 0) -> void:
 	_join_tick = 0
 	_finish_tick = 0
 	_total_ms = attack.timing.total_ms + _offset.duration_ms
-	if _study and (hud.style == LoadedSwing.Style.COMBO or _offset.triple):
+	if _study and (hud.style == LoadedSwing.Style.COMBO or _offset.triple \
+			or (_guard_heavy and hud.heavy_rise.button_pressed)):
 		var join_ms := LoadedSwing.time_at(attack.timing, LoadedSwing.Underhand.JOIN) + _offset.duration_ms
 		_join_tick = ceili(join_ms / (STEP * 1000))
 		_total_ms = roundi(_join_tick * STEP * 1000) + Melee.Timing.new(LoadedSwing.Underhand.TIMES).total_ms
@@ -431,7 +432,13 @@ func _advance(draw_trail := true) -> void:
 	if _join_tick and tick == _join_tick + 1:
 		_offset.rising = true
 		opening_hit = contact_tick
-		attack.start(G.Greataxe, hud.move, false, LoadedSwing.Underhand.TIMES)
+		_offset.missed_heavy = _guard_heavy and opening_hit < 0
+		var times := LoadedSwing.Underhand.MISS_TIMES if _offset.missed_heavy else LoadedSwing.Underhand.TIMES
+		attack.start(G.Greataxe, hud.move, false, times)
+		if _offset.missed_heavy:
+			var join_ms := roundi(_join_tick * STEP * 1000)
+			_total_ms = join_ms + attack.timing.total_ms
+			hud.show_combo(join_ms, 0, times)
 	if _finish_tick and tick > _finish_tick:
 		_offset.finish_frame = tick - _finish_tick
 		if _offset.finish_frame == 1:
@@ -578,7 +585,7 @@ func _update_readout() -> void:
 	if _idle and _guard_heavy:
 		var prompt := "E   Heavy now" if hud.loop.button_pressed else "E   Start heavy"
 		hud.display(playing, 0, "Low guard" if _offset.light.low_guard else "Combat idle",
-				prompt + "   /   7   Original heavy", 0.0, _total_ms)
+				prompt + ("   /   Underhand queued" if _join_tick else "   /   7   Original heavy"), 0.0, _total_ms)
 		return
 	if _idle and change.frame:
 		var action := "Left to right" if change.left else "Right to left"
@@ -659,6 +666,10 @@ func _update_readout() -> void:
 			result = "Cut %s   /   Rise %s   /   Chop %s" % [first, second, third]
 		else:
 			result = "Cut %s   /   Rise %s" % [first, second]
+			if _offset.missed_heavy:
+				result += "   /   +200 ms windup"
+				if attack.phase_progress() < 0.08:
+					phase = "Brake miss"
 			if _offset.triple:
 				if _offset.confirmed:
 					result += "   /   Jump ready"
@@ -736,10 +747,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _light and hud.rise_chain.button_pressed:
 					hud.deep_draw.button_pressed = not hud.deep_draw.button_pressed
 			KEY_U:
-				if _light:
+				if _guard_heavy:
+					hud.heavy_rise.button_pressed = not hud.heavy_rise.button_pressed
+				elif _light:
 					hud.rise_chain.button_pressed = not hud.rise_chain.button_pressed
 			KEY_M:
-				if _light:
+				if _guard_heavy:
+					hud.switch_range()
+				elif _light:
 					hud.miss_chain.button_pressed = not hud.miss_chain.button_pressed
 			KEY_H:
 				if _light:

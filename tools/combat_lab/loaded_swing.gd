@@ -39,6 +39,7 @@ var _slash := Bound.new()
 var finish_frame := 0
 var _finish_drop := 0.0
 var rising := false
+var missed_heavy := false
 var confirmed := false
 var light_rise := false
 var deep_draw := false
@@ -68,6 +69,7 @@ func configure(timing, extra_ms: int) -> void:
 	light.contact_pose = -1.0
 	light.heavy_tick = 0
 	rising = false
+	missed_heavy = false
 	confirmed = false
 	light_rise = false
 	rise_frame = 0
@@ -123,6 +125,10 @@ func _ramp(x: float, width: float) -> float:
 
 func apply(model, pose: float) -> Vector3:
 	if style == Style.GUARD_HEAVY:
+		if rising:
+			if pose < 0.79:
+				return _slash.rise(model, pose, missed_heavy)
+			return light.from_guard(model, pose, 0.0, idle_tick, 0.79)
 		return light.from_guard(model, pose, pull, idle_tick)
 	if style == Style.LIGHT and not light_rise:
 		if light.heavy_tick:

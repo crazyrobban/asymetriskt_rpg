@@ -4,6 +4,9 @@ extends "res://tools/combat_lab/braced_slash.gd"
 const JOIN := 0.55
 const REAR_PLANT := 0.19
 const TIMES := [160, 195, 180, 185, 225, 790]
+# Give a missed opener another 100 ms to brake and 100 ms to load.
+# Leave the acceleration, contact window and high finish intact.
+const MISS_TIMES := [TIMES[0] + 100, TIMES[1] + 100, TIMES[2], TIMES[3], TIMES[4], TIMES[5]]
 const PHASES := ["Rear step", "Hip drive", "Lift", "Underhand", "High finish", "Recovery"]
 # The shaft tips up slightly as the legs compress, then trails the hands
 # as the hips begin to rise. The uppercut catches up through contact.
@@ -14,7 +17,7 @@ const LIFT := [
 ]
 
 
-func rise(model, pose: float) -> Vector3:
+func rise(model, pose: float, missed_heavy := false) -> Vector3:
 	if pose >= 0.79:
 		return apply(model, pose, 0.0, true)
 	var step := apply(model, JOIN, 0.0, true)
@@ -59,6 +62,20 @@ func rise(model, pose: float) -> Vector3:
 	anchor.y += 0.080 * compression
 	# The top hand moves up the haft to brake the long lever, then slides back.
 	var spacing := CUT_GRIP + 0.14 * smoothstep(0.0, 0.22, pose) - 0.09 * smoothstep(0.225, 0.37, pose)
+	if missed_heavy and pose < 0.32:
+		# Carry the whole brace past the low point. The hips brake before
+		# the head reverses, then the legs drive into the original cut.
+		var t := minf(pose / 0.085, 1.0)
+		var carry := t + t * t * (1.0 - t)
+		var brake := carry * (1.0 - smoothstep(0.06, 0.23, pose))
+		var lag := carry * (1.0 - smoothstep(0.095, 0.32, pose))
+		turn += 0.16 * brake
+		offset.y -= 0.045 * brake
+		var twist := Basis(Vector3.UP, 0.18 * lag)
+		chest = twist * chest
+		grip = twist * grip
+		shaft = grip.y
+		anchor = twist * anchor + Vector3(0.030, 0.028, 0.095) * lag
 	var palms: Vector3 = (anchor + shaft * (spacing * 0.5 - HANDLE_ANCHOR)) / human.scale
 	var look := lerpf(0.54, 0.84, smoothstep(0.24, 0.48, pose))
 

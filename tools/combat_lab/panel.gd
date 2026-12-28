@@ -52,6 +52,9 @@ var _bashing := false
 var chain: CheckBox
 var miss_chain: CheckBox
 var rise_chain: CheckBox
+var heavy_rise: CheckBox
+var _range_button: Button
+var _rise_times := Underhand.TIMES
 var deep_draw: CheckBox
 var steep_cut: CheckBox
 var _chain_ms := 0
@@ -182,6 +185,12 @@ func _ready() -> void:
 		button.toggle_mode = true
 		_buttons.append(button)
 	_buttons[move].button_pressed = true
+	heavy_rise = _check(directions, "U  Underhand")
+	heavy_rise.tooltip_text = "Follow the heavy with an underhand. Turn off to preview the solo heavy."
+	heavy_rise.toggled.connect(restart.emit.unbind(1))
+	_range_button = _button(directions, "M   Try 2.60 m", switch_range)
+	_range_button.tooltip_text = "Compare a hit at 2 m and a missed opener at 2.60 m with Forward step at zero."
+	distance.value_changed.connect(_range_changed)
 	rise_chain = _check(directions, "U  Miss → underhand")
 	rise_chain.button_pressed = false
 	rise_chain.tooltip_text = "A missed light leads to an underhand. Only a hit unlocks the jump."
@@ -236,6 +245,14 @@ func _ready() -> void:
 	push_off.tooltip_text = "Load the front leg and land rear foot first. Off restores the previous power hop."
 	_label(controls, "RMB orbit   ·   Wheel zoom", 14, MUTED)
 	_refresh_timings()
+
+
+func switch_range() -> void:
+	distance.value = 2.0 if distance.value > 2.3 else 2.6
+
+
+func _range_changed(value: float) -> void:
+	_range_button.text = "M   Try 2.00 m" if value > 2.3 else "M   Try 2.60 m"
 
 
 func open_parry() -> void:
@@ -334,6 +351,8 @@ func _refresh_timings() -> void:
 	power.visible = key == "LIGHT"
 	push_off.visible = key == "LIGHT"
 	_target_panel.visible = key == "LIGHT"
+	heavy_rise.visible = key == "END_GRIP" and style == Style.GUARD_HEAVY
+	_range_button.visible = heavy_rise.visible
 	rise_chain.visible = key == "LIGHT"
 	deep_draw.visible = rise_chain.visible and rise_chain.button_pressed
 	steep_cut.visible = deep_draw.visible and deep_draw.button_pressed
@@ -406,7 +425,8 @@ func show_chain(start_ms: int, phases: Array) -> void:
 	_bar.queue_redraw()
 
 
-func show_combo(join_ms: int, finish_ms: int) -> void:
+func show_combo(join_ms: int, finish_ms: int, rise_times := Underhand.TIMES) -> void:
+	_rise_times = rise_times
 	_chain_ms = 0
 	_finish_ms = finish_ms
 	_join_ms = join_ms
@@ -433,7 +453,7 @@ func _mark_phases() -> void:
 		else:
 			durations.pop_back()
 			durations[4] = _join_ms - durations[0] - durations[1] - durations[2] - durations[3]
-		durations.append_array(Underhand.TIMES)
+		durations.append_array(_rise_times)
 		if _finish_ms:
 			durations.pop_back()
 			durations[-1] += _finish_ms - durations.reduce(func(a, b): return a + b)

@@ -894,6 +894,90 @@ func check_low_guard(lab) -> void:
 	check(old.is_equal_approx(human.weapon.global_transform), "Original guard not restored")
 
 
+func check_heavy_rise(lab) -> void:
+	var panel = lab.hud
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_M
+	check(panel.heavy_rise.button_pressed and panel.heavy_rise.visible, "Underhand follow-up missing")
+	var previous: Array[Transform3D] = []
+	var hit_ms := 0
+	var stop: float = panel.hitstop.value
+	panel.hitstop.value = 0
+	lab.playing = false
+	for distance in [2.0, 2.6, 2.8]:
+		if distance == 2.6:
+			lab._unhandled_input(key)
+			check(is_equal_approx(panel.distance.value, distance), "Miss range shortcut")
+		else:
+			panel.distance.value = distance
+		lab.restart()
+		await physics_frame
+		await physics_frame
+		lab._swing_heavy()
+		lab.playing = false
+		var wrists := {}
+		var lead := Vector3.ZERO
+		var bottom := Vector3.ZERO
+		var hips: Node3D = human.get_node("Hips")
+		var turn := 0.0
+		var last_height := 0.0
+		for i in 210:
+			lab._advance(false)
+			var weapon: Transform3D = human.weapon.global_transform
+			var blade := weapon * Vector3(0, 0.91, 0)
+			if distance == 2.0:
+				previous.append(weapon)
+			elif lab.tick <= lab._join_tick:
+				check(weapon.is_equal_approx(previous[i]), "Miss changed the opening heavy")
+			elif lab.tick >= 138 and lab.tick <= 154:
+				var reference := previous[i - 12] * Vector3(0, 0.91, 0)
+				check(blade.distance_to(reference) < 0.01, "Miss altered the underhand strike or high finish")
+			if lab.tick == lab._join_tick:
+				lead = bone_position(rig, "LeftFoot")
+				bottom = blade
+				turn = hips.rotation.y
+				last_height = bone_position(rig, "Hips").y
+			if lab.tick >= lab._join_tick and lab.tick <= 135:
+				check_grip(human, wrists)
+				check(lead.distance_to(bone_position(rig, "LeftFoot")) < 0.003, "Lead foot drifted after heavy")
+			if lab.tick == 96:
+				if distance > 2.0:
+					check(blade.x < bottom.x - 0.15 and blade.z > bottom.z + 0.14, "No extra carry on miss")
+					check(hips.rotation.y > turn and bone_position(rig, "Hips").y < last_height - 0.05,
+							"Missing weight transfer on miss")
+				else:
+					check(blade.distance_to(bottom) < 0.1, "Hit picked up the miss follow-through")
+			if lab.attack.progress >= 1.0:
+				break
+		if distance == 2.0:
+			hit_ms = lab._total_ms
+			check(lab.opening_hit == 68 and lab.contact_tick == 115 and lab.target.health == 80,
+					"Changed successful heavy or underhand timing")
+		else:
+			check(lab.opening_hit == -1 and lab._total_ms == hit_ms + 200, "Missing windup penalty")
+			if distance == 2.6:
+				check(lab.contact_tick == 129 and lab.target.health == 90, "Underhand failed to punish at 2.6 m")
+			else:
+				check(lab.contact_tick == -1 and lab.target.health == 100, "Out-of-range hit")
+		var end: Transform3D = human.weapon.global_transform
+		lab.playing = true
+		lab._physics_process(lab.STEP)
+		lab.playing = false
+		check(lab._idle and (end * lab.TIP).distance_to(human.weapon.global_transform * lab.TIP) < 0.01,
+				"Underhand did not settle into guard")
+	lab._unhandled_input(key)
+	key.keycode = KEY_U
+	lab._unhandled_input(key)
+	check(not panel.heavy_rise.button_pressed and lab._join_tick == 0, "Solo heavy unavailable")
+	panel.hitstop.value = stop
+	await physics_frame
+	await physics_frame
+	lab.playing = true
+
+
 func check_guard_heavy(lab) -> void:
 	var panel = lab.hud
 	var human = lab.model.human
@@ -1696,6 +1780,7 @@ func run() -> void:
 	var panel = lab.hud
 	panel.save_path = saves.get_current_dir().path_join("preview.cfg")
 	panel.loop.button_pressed = false
+	await check_heavy_rise(lab)
 	check_guard_heavy(lab)
 	await check_light(lab)
 	await check_drive(lab)
@@ -1846,6 +1931,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: heavy from low guard, grip handoff and original cut timing, front foot push-off, rear-first landing, power bash, contact-only hop, stagger, original shaft bash from both grips, grip changes in both directions, low guard, steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: heavy hit and longer miss into underhand, heavy from low guard, grip handoff and original cut timing, front foot push-off, rear-first landing, power bash, contact-only hop, stagger, original shaft bash from both grips, grip changes in both directions, low guard, steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
