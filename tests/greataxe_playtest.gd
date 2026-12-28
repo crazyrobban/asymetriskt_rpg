@@ -355,7 +355,7 @@ func check_reactions() -> void:
 			click(MOUSE_BUTTON_LEFT)
 			advance(8)
 			click(MOUSE_BUTTON_RIGHT)
-			check(not lab.queued and lab.hud.key_hint.text == "AIM", "Light queued while turning")
+			check(not lab.queued and lab.hud.key_hint.text == ("DIR + E / Space" if lab.refined else "AIM"), "Light queued while turning")
 			advance(12)
 			check(not lab.queued and lab.hud.key_hint.text == "COMMITTED", "Light queued before resolution")
 			for i in 55:

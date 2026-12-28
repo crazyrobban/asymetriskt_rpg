@@ -29,6 +29,8 @@ var _chart := Control.new()
 var _fields := {}
 var _file_mode := false
 var _tabs := []
+const OPENERS := {2: "light", 3: "heavy", 4: "rise", 6: "overhead", 7: "bash"}
+var _windup_attack := 3
 
 
 func setup(workbench) -> void:
@@ -116,13 +118,17 @@ func _build() -> void:
 		_tabs = ["Queue"]
 	elif action == 10:
 		_tabs = ["Rules", "Cooldown"]
+	if action == 10 or OPENERS.has(action):
+		_tabs.append("Windup")
 	for i in _tabs.size():
 		var button = host.button_at(_body, Rect2(i * 144, 73, 136, 37), _tabs[i], select_tab.bind(i))
 		host.tint(button, tab == i)
 	host.button_at(_body, Rect2(508, 73, 134, 37), "Reset this tab", _reset_tab)
 	_panel(_body, Rect2(0, 127, 642, 430))
 	var topic: String = _tabs[tab]
-	if action == 0:
+	if topic == "Windup":
+		_windup_fields()
+	elif action == 0:
 		match topic:
 			"Timing":
 				_field("parry_start", "Preparation", 0)
@@ -160,6 +166,46 @@ func _build() -> void:
 	else:
 		_recovery()
 	_refresh_chart()
+
+
+func _pick_windup(index: int) -> void:
+	_windup_attack = OPENERS.keys()[index]
+	_build()
+
+
+func _windup_fields() -> void:
+	if action == 10:
+		var names := []
+		for id in OPENERS:
+			names.append(ACTIONS[id])
+		var picker = host.options(_body, Rect2(24, 149, 594, 38), names, _pick_windup)
+		picker.select(OPENERS.keys().find(_windup_attack))
+	else:
+		_windup_attack = action
+		host.text_at(_body, Rect2(24, 149, 594, 38), "DEFENSIVE CANCELS   /   FROM IDLE", 13, GOLD)
+	var name_key: String = OPENERS[_windup_attack]
+	_field("parry_%s_pct" % name_key, "Parry   ·   Direction + E", 1, 1, "%")
+	_field("dodge_%s_pct" % name_key, "Dodge   ·   Direction + Space", 2, 1, "%")
+	host.text_at(_body, Rect2(24, 396, 598, 30), "0% ends at preparation. 100% covers the full windup.", 15, INK)
+	var phase: String = {4: "Underhand uses hip drive.", 7: "Bash uses drive until plant or contact."}.get(_windup_attack, "Light and bash replacements still end at preparation.")
+	host.text_at(_body, Rect2(24, 429, 598, 30), phase, 15, INK)
+	_note("Later parries take longer to get the shaft into position. During a grip change you can only dodge. The windup clock keeps running.")
+
+
+func _windup_chart() -> void:
+	var v := tune.values
+	for i in 2:
+		var kind := "parry" if i == 0 else "dodge"
+		var pct: int = v["%s_%s_pct" % [kind, OPENERS[_windup_attack]]]
+		var enabled: bool = v.refined and v["cancel_" + kind]
+		var y := 76 + i * 75
+		_detail(kind.capitalize(), "%d%%" % pct if enabled else "Disabled", y)
+		_panel(_chart, Rect2(22, y + 32, 298, 13), TRACK)
+		if pct > 0 and enabled:
+			_panel(_chart, Rect2(22, y + 32, 2.98 * pct, 13), MINT)
+		if i == 0:
+			var extra := roundi(host.Lab.REDIRECT_TICKS * pct * 0.01) if enabled else 0
+			_detail("Parry delay", "Up to " + _ms(extra), 230)
 
 
 func _rules() -> void:
@@ -357,7 +403,10 @@ func _refresh_chart() -> void:
 	host.text_at(_chart, Rect2(22, 38, 290, 23), "TIMING   /   60 FPS", 13, GOLD)
 	var v := tune.values
 	var p: int = PROFILES[action]
-	if action == 0:
+	var windup: bool = _tabs[tab] == "Windup"
+	if windup:
+		_windup_chart()
+	elif action == 0:
 		if tab == 1:
 			_bar("Counter available", 75, 0, v.kick_window, 0, 90)
 			_bar("Opponent stagger", 179, 0, v.stagger, 0, 90)
@@ -394,7 +443,9 @@ func _refresh_chart() -> void:
 		var buffer := mini(duration, Tune.frames(v.buffer_ms))
 		_bar("Input buffer", 179, duration - buffer, buffer, 0)
 	var legend := "Mint shows the active window"
-	if action == 10:
+	if windup:
+		legend = "Mint shows the usable part of windup"
+	elif action == 10:
 		legend = "Cooldown starts on landing"
 	elif action == 0 and tab == 1:
 		legend = "Both start on contact"
@@ -406,7 +457,9 @@ func _refresh_chart() -> void:
 	_panel(_chart, Rect2(0, 351, 342, 206))
 	host.text_at(_chart, Rect2(22, 366, 294, 25), "TEST IN THE LAB", 13, GOLD)
 	var hint := "Press F3 to tune during a fight. Press Esc to return to the same moment."
-	if action == 0:
+	if windup:
+		hint = "Try both inputs at half speed. Watch the guide change from two options to one. Enable them under Rules."
+	elif action == 0:
 		hint = "Use the Parry drill in Playtest. Follow the direction cue and press E. Tap E again to kick after a catch."
 	elif action == 1:
 		hint = "Use the Parry drill and press a direction + Space just before the incoming blow."
@@ -416,7 +469,7 @@ func _refresh_chart() -> void:
 		hint = "In Playtest, right-click then left-click before windup. Try A + RMB then Space while the hands switch."
 	var label: Label = host.text_at(_chart, Rect2(22, 394, 298, 88), hint, 14, INK)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var target: int = PREVIEWS[action]
+	var target: int = PREVIEWS[_windup_attack if windup else action]
 	if action == 0 and tab == 1:
 		target = 12
 	var title: String = "Preview " + host.MOVES[target].to_lower()

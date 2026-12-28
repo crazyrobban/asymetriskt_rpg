@@ -1242,7 +1242,12 @@ func _refresh() -> void:
 						if not active._window() and not active.queued:
 							status.text += "  ·  Recovering"
 					else:
-						status.text = "Preparing" if active.preparing() else "Committed"
+						if active.preparing():
+							status.text = "Preparing"
+						elif active.windup_depth() >= 0.0:
+							status.text = "Windup"
+						else:
+							status.text = "Committed"
 				var change: int = active.light_switch_start()
 				if change >= 0:
 					# The reaction window may close before the usual follow-through.

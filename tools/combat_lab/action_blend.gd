@@ -34,9 +34,9 @@ func sample(model) -> void:
 	_slide = human.grip_slide
 
 
-# A parry can end with one foot planted well outside the idle stance.
-# Bring it back under the fighter as the counter loads.
-func from_parry(model) -> void:
+# A parry or a half-loaded step can have one foot outside the idle
+# stance. Carry both ankles through the redirect before the new plant.
+func capture_feet(model) -> void:
 	var rig: Skeleton3D = model.human.skeleton
 	for bone in ["LeftFoot", "RightFoot"]:
 		var ankle := rig.get_bone_global_pose(rig.find_bone(bone)).origin

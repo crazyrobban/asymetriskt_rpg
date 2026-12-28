@@ -27,7 +27,20 @@ const SWITCHES := ["low_finish", "high_finish", "recoil_finish", "miss_finish", 
 const CANCEL_KEYS := ["cancel_parry", "cancel_light", "cancel_bash", "cancel_dodge"]
 const RULES := CANCEL_KEYS + ["refined", "auto_return"]
 const PACKAGE := RULES + ["dodge_cooldown", "cancel_penalty"]
+# Percent of each opener's authored second phase. A zero window
+# preserves preparation-only cancels without disabling the input.
+const WINDUP_KEYS := [
+	"parry_light_pct", "dodge_light_pct",
+	"parry_heavy_pct", "dodge_heavy_pct",
+	"parry_rise_pct", "dodge_rise_pct",
+	"parry_overhead_pct", "dodge_overhead_pct",
+	"parry_bash_pct", "dodge_bash_pct",]
 const BASE := {
+	"parry_light_pct": 40, "dodge_light_pct": 25,
+	"parry_heavy_pct": 40, "dodge_heavy_pct": 25,
+	"parry_rise_pct": 40, "dodge_rise_pct": 25,
+	"parry_overhead_pct": 40, "dodge_overhead_pct": 25,
+	"parry_bash_pct": 40, "dodge_bash_pct": 25,
 	"refined": 1, "auto_return": 1, "cancel_parry": 1, "cancel_light": 1, "cancel_bash": 1, "cancel_dodge": 1,
 	"dodge_cooldown": 21, "cancel_penalty": 9,
 	"parry_start": 11,
@@ -55,6 +68,11 @@ const BASE := {
 	"drill": 0.0, "speed": 1.0, "range": 2.0, "hold": 200.0, "miss": 300.0, "step": 0.0,
 	"resistance": 75.0, "hitstop": 15.0, "height": 100.0, "width": 100.0}
 const BOUNDS := {
+	"parry_light_pct": Vector2(0, 100), "dodge_light_pct": Vector2(0, 100),
+	"parry_heavy_pct": Vector2(0, 100), "dodge_heavy_pct": Vector2(0, 100),
+	"parry_rise_pct": Vector2(0, 100), "dodge_rise_pct": Vector2(0, 100),
+	"parry_overhead_pct": Vector2(0, 100), "dodge_overhead_pct": Vector2(0, 100),
+	"parry_bash_pct": Vector2(0, 100), "dodge_bash_pct": Vector2(0, 100),
 	"refined": Vector2(0, 1), "auto_return": Vector2(0, 1), "cancel_parry": Vector2(0, 1), "cancel_light": Vector2(0, 1),
 	"cancel_bash": Vector2(0, 1), "cancel_dodge": Vector2(0, 1),
 	"dodge_cooldown": Vector2(0, 90), "cancel_penalty": Vector2(0, 60),
@@ -209,7 +227,7 @@ func load_slot(slot: int) -> bool:
 		settings.erase("weighted")
 	if not settings.has("refined"):
 		settings.refined = 0
-	for key in PACKAGE + DEFENCE + SWITCHES + OPPONENT + RECOVERY + TRANSFER + LIGHT_TRANSFER + ["grip", "low_ms", "high_ms", "high_miss", "recoil_ms", "miss_switch_ms", "overhead_switch_ms"]:
+	for key in WINDUP_KEYS + PACKAGE + DEFENCE + SWITCHES + OPPONENT + RECOVERY + TRANSFER + LIGHT_TRANSFER + ["grip", "low_ms", "high_ms", "high_miss", "recoil_ms", "miss_switch_ms", "overhead_switch_ms"]:
 		if not settings.has(key):
 			settings[key] = BASE[key]
 	# Older slots have only the percentage-based queue.
@@ -225,7 +243,7 @@ func _apply(settings: Dictionary, curves: Array, input: Dictionary) -> bool:
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(value) \
 				or value < BOUNDS[key].x or value > BOUNDS[key].y:
 			return false
-	for key in PACKAGE + DEFENCE + SWITCHES + ["drill", "early"]:
+	for key in WINDUP_KEYS + PACKAGE + DEFENCE + SWITCHES + ["drill", "early"]:
 		if key != "dodge_distance":
 			if settings[key] != int(settings[key]):
 				return false
@@ -292,6 +310,14 @@ func import_profile(filename: String) -> bool:
 	var chains = data.get("chain_fractions")
 	if not settings is Dictionary or not attacks is Dictionary or not chains is Dictionary:
 		return false
+	# Both older v1 layouts lack all ten windup settings. Reject a
+	# partially populated group instead of silently repairing an edit.
+	var old_size := BASE.size() - WINDUP_KEYS.size()
+	if settings.size() in [old_size, old_size - PACKAGE.size()]:
+		for key in WINDUP_KEYS:
+			if settings.has(key):
+				return false
+			settings[key] = BASE[key]
 	# Original v1 exports predate the package. Accept only the complete old schema.
 	if settings.size() == BASE.size() - PACKAGE.size():
 		for key in PACKAGE:

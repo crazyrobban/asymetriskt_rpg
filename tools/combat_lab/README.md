@@ -28,7 +28,17 @@ Start at half speed with the stationary target 2 m away. Return to normal speed 
 | Land a light, then click in the mint window | Left-click repeats the light after recoil. Right-click leads to the heavy. At 3.5 m, miss instead and use **Q** or right-click for the rising cut. |
 | After a successful parry, release direction and press **E**, left-click or right-click | Compare a kick, light or heavy against the same stagger. **Parry → Follow-up** controls their shared window. |
 
-Preparation ends at windup. A direct underhand includes the low draw and initial rear step. A bash commits when forward drive starts. You can replace an opener once. A replacement can still earn a regular follow-up. Linked attacks stay committed. During a grip change the only escape is a dodge, including the middle of an unchained recovery switch. The default overlapping draw can use up preparation before the hands finish switching.
+### Defensive cancels in windup
+
+Open **F3 → Cancellations → Windup** and pick an attack, or open **Windup** on that attack's page. Set parry and dodge independently from 0% (preparation only) to 100% (all of windup). The settings apply immediately when you resume and are included in presets and JSON. **Reset this tab** resets the selected attack.
+
+![Heavy diagonal windup controls](../../docs/screenshots/greataxe-windup.png)
+
+Right-click from idle at **0.5×**. During preparation, you can still switch to a same-grip light or shaft bash. As windup begins, try **direction + Space** during the first **25%** or **direction + E** during the first **40%**. The guide changes from **Parry / Dodge** to **Parry only**. On the default heavy from the same grip, try frame 16 for both, frame 21 for parry and frame 22 for neither.
+
+The percentage follows the animation phase. The heavy's slow pull can slow the clock. Underhand uses hip drive after the low draw and first step. Bash uses the short drive up to foot plant and locks immediately on contact. A late parry takes an extra 25 ms per 10% of windup, rounded to the nearest combat tick. At 40% that adds 6 ticks (100 ms) to both the motion and the time before the shaft can intercept. The active duration stays unchanged.
+
+You can replace an opener once. A replacement can still earn a regular follow-up. Linked attacks stay committed. A dodge remains the only way out during a handoff, including the middle of an unchained recovery switch. Switching hands uses some of the attack clock. Once the second hand closes, any remaining defensive window is available.
 
 **Cancellations → Cooldown** sets the delay after landing in 60 Hz ticks. The default is 21 ticks (350 ms), plus 9 ticks for a cancel (500 ms total). Other actions are available on landing. Set both to zero to test without a delay. Use **Save** or **Export JSON** to retain the selected version, rules and cooldowns.
 

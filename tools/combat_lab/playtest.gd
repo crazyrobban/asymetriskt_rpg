@@ -529,10 +529,18 @@ func _change_grip() -> void:
 		knight.aim_guard(guard, grip_space.global_transform, tuning.values.right_parry == 0)
 
 
-# Only an uncommitted opener can be replaced. The direct underhand
-# includes the draw into its first step. Linked attacks keep their weight.
+const WINDUP_NAMES := {Action.LIGHT: "light", Action.HEAVY: "heavy", Action.RISE: "rise",
+		Action.OVERHEAD: "overhead", Action.BASH: "bash"}
+const REDIRECT_TICKS := 15
+
+
+func _opener() -> bool:
+	return refined and not demonstration and not committed_chain and not queued and not hit \
+			and not swing.regrip and not swing.transfer
+
+
 func preparing() -> bool:
-	if not refined or demonstration or committed_chain or queued or swing.regrip or swing.transfer:
+	if not _opener():
 		return false
 	match action:
 		Action.DRAW:
@@ -540,8 +548,42 @@ func preparing() -> bool:
 		Action.BASH:
 			return frame < Bash.DRIVE
 		Action.LIGHT, Action.HEAVY, Action.OVERHEAD, Action.RISE:
-			return not hit and attack.timing.phase_at(attack.progress) == 0
+			return attack.timing.phase_at(attack.progress) == 0
 	return false
+
+
+# Use the animation clock, including the heavy's slow pull and the
+# overlap with a handoff. Never restart windup when the second hand closes.
+func windup_depth() -> float:
+	if not _opener() or not WINDUP_NAMES.has(action):
+		return -1.0
+	if action == Action.BASH:
+		# The shove has a short drive to the planted foot instead of a
+		# separate backswing. Contact immediately locks the action.
+		if frame < Bash.DRIVE or frame >= SteppingBash.PLANT or swing.bash.contact >= 0:
+			return -1.0
+		return inverse_lerp(Bash.DRIVE, SteppingBash.PLANT, frame)
+	var clock := attack.timing
+	if clock.phase_at(attack.progress) != 1:
+		return -1.0
+	return (attack.progress * clock.total_ms - clock.durations[0]) / clock.durations[1]
+
+
+func _defence_open(next: Action) -> bool:
+	if preparing():
+		return true
+	var depth := windup_depth()
+	if depth < 0:
+		return false
+	var kind := "parry" if next == Action.PARRY else "dodge"
+	var limit: int = tuning.values["%s_%s_pct" % [kind, WINDUP_NAMES[action]]]
+	return depth * 100.0 < limit - 0.00001
+
+
+func _redirect_delay() -> int:
+	# Six extra combat ticks at 40% windup. Extend the visible draw
+	# and the actual time to intercept by exactly the same amount.
+	return roundi(maxf(0.0, windup_depth()) * REDIRECT_TICKS)
 
 
 func _exchanging() -> bool:
@@ -557,11 +599,12 @@ func _exchanging() -> bool:
 func can_cancel(next: Action, axis := Vector2.ZERO) -> bool:
 	if next == Action.DODGE:
 		return not axis.is_zero_approx() and dodge_wait == 0 and bool(tuning.values.cancel_dodge) \
-				and (preparing() or _exchanging())
+				and (_defence_open(next) or _exchanging())
+	if next == Action.PARRY:
+		return not axis.is_zero_approx() and bool(tuning.values.cancel_parry) and _defence_open(next)
 	if not preparing() or action == next:
 		return false
 	match next:
-		Action.PARRY: return not axis.is_zero_approx() and bool(tuning.values.cancel_parry)
 		Action.LIGHT: return _attack_side(axis) == grip and bool(tuning.values.cancel_light)
 		Action.BASH: return bool(tuning.values.cancel_bash)
 	return false
@@ -681,19 +724,22 @@ func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 # A parry counter keeps six ticks of sweep and a repeat cut keeps the recoil.
 func _redirect(next: Action, axis: Vector2) -> void:
 	var ticks := 10 if follow != Action.IDLE else 7
+	var delay := 0
 	if next == Action.PARRY:
-		ticks = mini(ticks, tuning.values.parry_start)
+		delay = _redirect_delay()
+		ticks = mini(ticks, tuning.values.parry_start) + delay
 	elif next == Action.LIGHT:
 		ticks = mini(ticks, Tuning.frames(tuning.profiles[0][0] + tuning.profiles[0][1]))
 	var blend := Swing.Blend.new(model, ticks)
-	if action == Action.PARRY:
-		blend.from_parry(model)
+	if action == Action.PARRY or next == Action.PARRY:
+		blend.capture_feet(model)
 	attack.cancel()
 	buffered = Action.IDLE
 	_idle()
 	request(next, axis)
 	committed_chain = true
 	if next == Action.PARRY:
+		defence.parry_start += delay
 		guard.entry_blend = blend
 	else:
 		swing.entry_blend = blend
@@ -862,6 +908,8 @@ func _pose(pose: float) -> void:
 			guard.plant_right(model.human.skeleton)
 		elif guard.weapon_side:
 			guard.plant_side(model.human.skeleton, "Left", -1.0)
+		if guard.entry_blend:
+			guard.entry_blend.settle(model)
 	elif swing.grounded:
 		swing.grounded.rear_foot(model.human)
 	elif action == Action.BASH:
@@ -1174,7 +1222,7 @@ func _parrying() -> bool:
 
 func _parry_cue() -> Vector2i:
 	var v := tuning.values
-	var last: int = Knight.CONTACT - v.parry_start + 1
+	var last: int = Knight.CONTACT - v.parry_start - _redirect_delay() + 1
 	return Vector2i(last - v.parry_active, last)
 
 
@@ -1360,6 +1408,8 @@ func _view() -> void:
 	var hint := "Committed"
 	if preparing():
 		hint = "Preparation"
+	elif windup_depth() >= 0.0 and can_cancel(Action.PARRY, Vector2.LEFT):
+		hint = "Direction + E   Parry"
 	elif action == Action.RETURN or swing.regrip:
 		hint = "Returning to guard"
 	elif action == Action.IDLE:
@@ -1429,6 +1479,11 @@ func _show_input() -> void:
 			state = "Recovery"
 	if preparing():
 		state = "Preparation"
+	elif windup_depth() >= 0.0:
+		var parry := can_cancel(Action.PARRY, Vector2.RIGHT)
+		var evade := can_cancel(Action.DODGE, Vector2.RIGHT)
+		if parry or evade:
+			state = "Parry / Dodge" if parry and evade else ("Parry only" if parry else "Dodge only")
 	elif _exchanging():
 		state = "Dodge only" if can_cancel(Action.DODGE, Vector2.LEFT) else "Grip locked"
 	if dodge_wait > 0 and tuning.values.refined:
@@ -1476,6 +1531,14 @@ func _guide() -> void:
 	if _exchanging() and can_cancel(Action.DODGE, Vector2.LEFT):
 		hud.guide(point, "DIR + SPACE", "Dodge + switch", hud.BLUE)
 		return
+	if windup_depth() >= 0.0 and not _window():
+		var parry := can_cancel(Action.PARRY, Vector2.RIGHT)
+		var evade := can_cancel(Action.DODGE, Vector2.RIGHT)
+		if parry or evade:
+			var keys := "E / Space" if parry and evade else ("E" if parry else "Space")
+			var label := "Parry / Dodge" if parry and evade else ("Parry" if parry else "Dodge")
+			hud.guide(point, "DIR + " + keys, label, hud.BLUE)
+			return
 	if preparing():
 		var options := PackedStringArray()
 		if _axis().y == 0 and can_cancel(Action.LIGHT, _axis()):

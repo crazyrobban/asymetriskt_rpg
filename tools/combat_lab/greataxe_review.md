@@ -8,7 +8,7 @@ Use this sheet after each development pass. A tick means you have tried the move
 
 **Pass 3 · grip** — Hold the opposite A or D through the end of the cut to recover on that side. Release before the return to keep the current grip. Compare with forced returns on the Recovery tabs. During a blue buffer press A or D with either click and release immediately. Watch the grip indicator, then click without direction to verify persistence.
 
-**Pass 4 · cancellations** — Try a single replacement before windup. A committed chain or replacement cannot be cancelled. Try dodging while the hands exchange during an opener and during the middle of an ordinary opposite-side return. Default dodge cooldown begins on landing and lasts 21 ticks, plus 9 on cancellation. It only limits another dodge. Stamina is outside this lab pass.
+**Pass 4 · cancellations** — Try a single replacement during preparation or a defensive cancel in early windup. A committed chain or replacement cannot be cancelled. Try dodging while the hands exchange during an opener and during the middle of an ordinary opposite-side return. Default dodge cooldown begins on landing and lasts 21 ticks, plus 9 on cancellation. It only limits another dodge. Stamina is outside this lab pass.
 
 **Compare versions** — Open **F3 → Cancellations → Rules**. Select **Previous moveset** for the d83d625 baseline or **Refined moveset** for this pass. Press **Esc** then **R** in Playtest. Keep speed and distance unchanged between attempts. Unchecked boxes are for your playtest.
 
@@ -57,9 +57,11 @@ Try the same exchange at **2 m**, **2.5 m** and **3.5 m** as needed. Record the 
 
 Use the first five minutes drills, then try the edge cases. **The main question is whether you can tell when you are committed without watching the guide.**
 
-- [ ] **Timing** — Try the same input early in preparation, just before windup and just after it begins. Note any disagreement between the visible commitment and the accepted input.
+- [ ] **Windup timing** — From a right grip at half speed, right-click and watch the blue cue. Try direction + Space while both options show. Reset, repeat and use direction + E when only parry remains. On the default heavy, both work at frame 16, only parry works at 21 and neither works at 22.
+- [ ] **Late parry** — Compare a parry during preparation with one near 40% windup. Watch the feet and the shaft as the body unwinds. Against the knight, check whether up to 100 ms of added startup feels fair. The active window should stay the same length.
+- [ ] **Per-attack settings** — Open **F3 → Cancellations → Windup**, pick one attack and try 0% and 100%. Compare the other attacks. Reset this tab before returning to the defaults. For bash, watch the short drive before the foot plants. Contact ends the option immediately.
 - [ ] **Allowed targets** — During heavy preparation, separately try **direction + E**, **left-click**, **S + click** and **direction + Space**. Watch for a believable transition out of the partial draw. Check that the abandoned strike deals no damage.
-- [ ] **Grip lock** — During a light and heavy grip exchange, try parry, light and bash. None should interrupt the handoff. Once both hands are secured, try again if preparation time remains. Check for unwanted delayed actions.
+- [ ] **Grip lock** — During a light and heavy grip exchange, try parry, light and bash. None should interrupt the handoff. Once both hands are secured, try again if preparation or windup time remains. Check for unwanted delayed actions.
 - [ ] **Dodge exception** — Dodge early, midway and late in the exchange. Repeat from both grips, sideways and backwards, including a dodge against the direction of the switch. Feet should respond promptly. The supporting hand should retain the axe. Land in the originally intended grip.
 - [ ] **No repeated cancellation** — Try another dodge, parry or bash during the replacement move. Check that it stays committed. A valid combo or a buffered fresh attack during recovery is a separate case.
 - [ ] **Dodge balance** — Compare a normal dodge and a cancellation dodge against the same incoming blow. Check whether evasion starts too early, how soon another dodge is available and whether an attack or parry is usable first. Cooldown values are provisional. There is no stamina charge in the lab.
@@ -67,7 +69,7 @@ Use the first five minutes drills, then try the edge cases. **The main question 
 
 ## Automated checks
 
-The transition suite passed 2,964 checks across both grips. It covers commitment, repeat inputs, opening and recovery handoffs, the exact catch, missed parries, cooldowns, extreme dodge timings and reset. The Playtest, workbench and configuration suites passed with both movesets. The animation studies, parry lab, smoke, arsenal, weapon contact, locomotion and shield tests passed too. Please judge weight, silhouette, foot sliding and whether the cues leave enough reaction time.
+The transition suite passed 4,510 checks across both grips. It covers commitment, repeat inputs, opening and recovery handoffs, the exact catch, missed parries, cooldowns, extreme dodge timings and reset. The Playtest, workbench and configuration suites passed with both movesets. The animation studies, parry lab, smoke, arsenal, weapon contact, locomotion and shield tests passed too. Please judge weight, silhouette, foot sliding and whether the cues leave enough reaction time.
 
 ## Send back one line per issue
 

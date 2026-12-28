@@ -70,6 +70,16 @@ func check_profiles() -> void:
 	c.select_tab(1)
 	c._fields.dodge_cooldown[0].value = 14
 	c._fields.cancel_penalty[0].value = 7
+	c.select_tab(2)
+	c._fields.parry_heavy_pct[0].value = 53
+	c._fields.dodge_heavy_pct[0].value = 37
+	c._pick_windup(0)
+	c._fields.parry_light_pct[0].value = 65
+	c.select_action(2)
+	c.select_tab(2)
+	check(c._fields.parry_light_pct[0].value == 65, "Action tab and shared tab diverged")
+	c._reset_tab()
+	check(b.tuning.values.parry_light_pct == 40 and b.tuning.values.parry_heavy_pct == 53, "Tab reset leaked")
 	c.select_action(9)
 	c._fields.buffer_ms[0].value = 300
 	key(KEY_ESCAPE)
@@ -95,6 +105,7 @@ func check_profiles() -> void:
 	c._file_selected(path)
 	var v = b.tuning.values
 	check(v.dodge_cooldown == 14 and v.cancel_penalty == 7 and v.cancel_bash == 0, "JSON cancellation settings")
+	check(v.parry_heavy_pct == 53 and v.dodge_heavy_pct == 37 and v.dodge_bash_pct == 25, "JSON windup")
 	check(v.dodge_start == 5 and v.parry_active == 4 and v.hit_ms == 450 and v.miss_ms == 550, "JSON values")
 	check(b.live.low_finish and v.buffer_ms == 300 and v.move_heavy == 225, "JSON recovery")
 	check(b.tuning.windows.get(1) == Vector2(0.21, 0.74) and b.tuning.profiles[1][5] == 730, "JSON timings")
@@ -105,6 +116,16 @@ func check_profiles() -> void:
 	file.store_string(JSON.stringify(bad))
 	file.close()
 	check(not b.tuning.import_profile(path) and b.tuning.values.parry_start == 5, "Invalid profile changed state")
+	var old = JSON.parse_string(JSON.stringify(bad))
+	old.settings.dodge_active = 9
+	old.settings.parry_start = 5
+	for name_key in Lab.Tuning.WINDUP_KEYS:
+		old.settings.erase(name_key)
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	var imported := Lab.Tuning.new()
+	check(imported.import_profile(path) and imported.values.parry_heavy_pct == 40 and imported.values.dodge_light_pct == 25, "Previous profile migration")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(b.tuning.path))
 

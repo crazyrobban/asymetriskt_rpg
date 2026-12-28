@@ -103,7 +103,7 @@ func cancellation(side: int) -> void:
 		stage(side)
 		lab.request(opener)
 		for i in 80:
-			if not lab.preparing():
+			if not lab.can_cancel(A.DODGE, axis):
 				break
 			advance()
 		var current := lab.action
@@ -141,6 +141,72 @@ func cancellation(side: int) -> void:
 	lab.reset()
 	advance(40)
 	check(lab.action == A.IDLE and lab.grip == side and not lab.swing.evade_open and lab.dodge_wait == 0, "Reset kept transfer")
+
+
+func windup(side: int) -> void:
+	var axis := Vector2.LEFT if side == 0 else Vector2.RIGHT
+	# A 60-tick windup makes the exact 25% and 40% cutoffs observable.
+	for row in [[A.LIGHT, 0], [A.HEAVY, 1], [A.OVERHEAD, 2], [A.DRAW, 3]]:
+		stage(side, 3.5)
+		lab.tuning.values.hold = 0
+		lab.tuning.profiles[row[1]][0] = 200
+		lab.tuning.profiles[row[1]][1] = 1000
+		lab.request(row[0])
+		advance(12 + (Lab.Swing.LIGHT_LOAD if row[0] == A.DRAW else 0))
+		for tick in 61:
+			check(lab.can_cancel(A.DODGE, axis) == (tick < 15), "Dodge cutoff %d at %d" % [row[0], tick])
+			check(lab.can_cancel(A.PARRY, axis) == (tick < 24), "Parry cutoff %d at %d" % [row[0], tick])
+			check(not lab.can_cancel(A.BASH) and not lab.can_cancel(A.LIGHT), "Offensive cancel leaked into windup")
+			if tick == 30:
+				var name_key: String = Lab.WINDUP_NAMES[lab.action]
+				var values := lab.tuning.values
+				values["parry_%s_pct" % name_key] = 0
+				values["dodge_%s_pct" % name_key] = 100
+				check(lab.can_cancel(A.DODGE, axis) and not lab.can_cancel(A.PARRY, axis), "Live override")
+				values["dodge_%s_pct" % name_key] = 25
+				values["parry_%s_pct" % name_key] = 40
+			advance()
+	stage(side, 3.5)
+	lab.request(A.BASH)
+	advance(12)
+	check(lab.can_cancel(A.PARRY, axis) and lab.can_cancel(A.DODGE, axis), "Bash drive closed early")
+	advance()
+	check(not lab.can_cancel(A.PARRY, axis) and not lab.can_cancel(A.DODGE, axis), "Bash drive closed late")
+	stage(side)
+	lab.request(A.HEAVY, axis)
+	advance(lab.swing.transfer.duration - 1)
+	check(not lab.can_cancel(A.PARRY, axis), "Parry during transfer")
+	advance()
+	check(lab.can_cancel(A.PARRY, axis) and lab.grip == 1 - side, "Missing parry after catch")
+	lab.request(A.PARRY, axis)
+	check(lab.action == A.PARRY and not lab.swing.transfer, "Post-switch parry")
+	# The normal heavy has a 180 ms draw and 460 ms of keyed windup.
+	# Intercept the same incoming blow before and after the late penalty.
+	for tick in [7, 16, 21]:
+		for offset in [-1, 0]:
+			stage(side)
+			lab.request(A.HEAVY)
+			advance(tick)
+			var delay: int = {7: 0, 16: 3, 21: 6}[tick]
+			var start: int = lab.tuning.values.parry_start + delay
+			lab.drill = Lab.Target.SPAR
+			lab._threat = Lab.DIRECTIONS.find(axis)
+			lab._spar = Lab.Knight.CONTACT - start - offset
+			lab.request(A.PARRY, axis)
+			check(lab.action == A.PARRY and lab.defence.parry_start == start, "Incorrect late parry delay")
+			check(lab.guard.entry_blend.duration == 7 + delay, "Parry motion ignored windup depth")
+			check(lab.defence.parry_active == 12 and lab.tuning.values.parry_start == 11, "Changed base parry")
+			lab.request(A.DODGE, axis)
+			check(lab.action == A.PARRY, "Replaced a cancelled parry")
+			advance(start + offset)
+			check(lab.can_kick() == (offset == 0), "Interception out of sync")
+	stage(side)
+	lab.request(A.HEAVY)
+	advance(16)
+	lab.request(A.DODGE, axis)
+	check(lab.action == A.DODGE and lab.committed_chain, "Windup dodge not accepted")
+	finish()
+	check(lab.dodge_wait == 30 and not lab.hit, "Windup dodge missed cooldown or dealt damage")
 
 
 func limits(side: int) -> void:
@@ -253,6 +319,7 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	for side in 2:
+		windup(side)
 		limits(side)
 		cancellation(side)
 		routes(side)
