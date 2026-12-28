@@ -26,6 +26,10 @@ func display(enemy: Enemy, caption: Label, player: CharacterBody3D) -> void:
 	var status := "%.1f m" % distance
 	if enemy.state == Enemy.State.PRONE:
 		status += "   ·   Prone"
+	elif enemy.state == Enemy.State.GUARD:
+		status += "   ·   Guarding"
+	elif enemy.state == Enemy.State.BACKSTEP:
+		status += "   ·   Dodging"
 	elif enemy.get("helmet_on") != null:
 		status += "   ·   " + ("Helmet on" if enemy.get("helmet_on") else "Head exposed")
 	elif enemy.bleed_ticks:

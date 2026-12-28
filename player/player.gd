@@ -218,6 +218,13 @@ func _aim_heading() -> float:
 	return target_lock.heading() if target_lock.target else orbit.rotation.y
 
 
+# The previous pose can still face away when attack_started fires.
+func strike_direction() -> Vector3:
+	if not model.human.drawn_id:
+		return -model.global_basis.z
+	return Vector3.FORWARD.rotated(Vector3.UP, _strike_heading)
+
+
 func trauma_move() -> int:
 	if spell_ready or dodge.active or not _controls_enabled or health <= 0 or model.human.drawn_id != Gear.ITEMS.Dagger or is_blocking:
 		return -1
@@ -284,7 +291,7 @@ func _physics_process(delta: float) -> void:
 		if trauma >= 0:
 			move = trauma
 		elif drawn and move == Blade.Move.STAB:
-			var forward := Vector3.FORWARD.rotated(Vector3.UP, _strike_heading)
+			var forward := strike_direction()
 			for enemy in target_lock.aim_targets():
 				var offset: Vector3 = enemy.global_position - global_position
 				if enemy.state == enemy.State.PRONE and offset.length() <= 2.2 and forward.dot(offset.normalized()) > 0.75:
