@@ -15,6 +15,8 @@ func _ready() -> void:
 
 
 func generate(value: int) -> void:
+	if player.door:
+		player.door.cancel()
 	if _land:
 		_land.free()
 		inventory.reset_travel_drops()

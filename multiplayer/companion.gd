@@ -1,12 +1,14 @@
 extends Node3D
 ## Visual replica only. Each machine has a single controllable Player and camera.
 
+const Door := preload("res://spells/dimension_door.gd")
 const Brandish := preload("res://player/brandish.gd")
 const Footsteps := preload("res://player/footsteps.gd")
 const Dodge := preload("res://player/dodge.gd")
 const Melee := preload("res://player/melee.gd")
 const ClassModel := preload("res://player/class_model.gd")
 
+var door: Door
 var model: ClassModel
 var attack: Melee
 var footsteps := Footsteps.new()
@@ -30,6 +32,9 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	attack = Melee.new(character.base_class, self)
 	model = ClassModel.new(character.base_class, character.get("appearance", {}))
 	add_child(model)
+	if character.base_class == "Mage":
+		door = Door.new()
+		add_child(door)
 	model.human.add_to_group("blood_targets")
 	add_child(footsteps)
 	add_child(brandish)
