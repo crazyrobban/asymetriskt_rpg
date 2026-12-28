@@ -1,6 +1,7 @@
 extends RefCounted
 ## One cycle covers wind-up, contact and recovery. Replicas play the animation and sound without resolving damage.
 
+const Timing := preload("res://player/attack_timing.gd")
 const SwingSound := preload("res://player/swing_sound.tscn")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Gear := preload("res://inventory/gear.gd")
@@ -28,6 +29,7 @@ var _deflected_at := -1.0
 var _rogue: bool
 var cooldown: float
 var progress := 1.0
+var timing: Timing
 
 
 func _init(base_class: String, actor: Node3D) -> void:
@@ -62,7 +64,8 @@ func begin(human, direction: int) -> void:
 	start(Gear.ITEMS.Staff if left and off == Gear.ITEMS.Staff else human.drawn_id, direction, left)
 
 
-func start(weapon: int, direction := Blade.Move.LEFT, left := false) -> void:
+func start(weapon: int, direction := Blade.Move.LEFT, left := false,
+		preview_times: Array = []) -> void:
 	use_left = left
 	weapon_id = weapon
 	# Snapshot each enemy's opening at windup. A late impact can still qualify,
@@ -77,7 +80,9 @@ func start(weapon: int, direction := Blade.Move.LEFT, left := false) -> void:
 	_miss_pending = true
 	_cancelled = false
 	_deflected_at = -1.0
-	cooldown = attack_cooldown(weapon_id, _rogue)
+	var times := Timing.profile(weapon, move) if preview_times.is_empty() else preview_times
+	timing = Timing.new(times) if not times.is_empty() else null
+	cooldown = timing.total_ms / 1000.0 if timing else attack_cooldown(weapon_id, _rogue)
 	progress = 0.0
 
 
@@ -86,33 +91,39 @@ func cancel() -> void:
 	_cancelled = true
 
 
+func phase_progress() -> float:
+	return timing.pose_at(progress) if timing else progress
+
+
 func deflect() -> void:
-	if armed and not _cancelled and not _hit and progress >= Blade.WINDUP and progress <= Blade.FOLLOW:
-		_deflected_at = progress
+	var pose := phase_progress()
+	if armed and not _cancelled and not _hit and pose >= Blade.WINDUP and pose <= Blade.FOLLOW:
+		_deflected_at = pose
 
 
 func pose_progress(has_weapon: bool) -> float:
 	if _cancelled or armed != has_weapon:
 		return 1.0
 	if _deflected_at < 0.0:
-		return progress
+		return phase_progress()
 	# Recoil along the incoming arc, easing back to the ready pose. Only the
 	# visual clock reverses. Keep the hit, cooldown and movement lock intact.
-	if progress >= RECOVERED:
+	var pose := phase_progress()
+	if pose >= RECOVERED:
 		return 1.0
-	var remaining := (RECOVERED - progress) / (RECOVERED - _deflected_at)
+	var remaining := (RECOVERED - pose) / (RECOVERED - _deflected_at)
 	return _deflected_at * remaining * remaining
 
 
 func locks_movement() -> bool:
-	return armed and not _cancelled and progress < Blade.READY
+	return armed and not _cancelled and phase_progress() < Blade.READY
 
 
 func advance(delta: float) -> bool:
 	# The previous tick has resolved punch contact. For a sword, allow the
 	# full blade sweep near targets before deciding whether it missed.
-	if _miss_pending and not _cancelled and not _hit and progress >= IMPACT:
-		if not armed or progress >= Blade.FOLLOW or not _target_in_reach():
+	if _miss_pending and not _cancelled and not _hit and phase_progress() >= IMPACT:
+		if not armed or phase_progress() >= Blade.FOLLOW or not _target_in_reach():
 			_swing.play()
 			_miss_pending = false
 	var previous := progress
@@ -153,10 +164,19 @@ func punch(player: CharacterBody3D, forward: Vector3) -> void:
 		closest.receive_hit(PUNCH, 0, forward * CONTACT_SPEED)
 
 
-func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
+func in_contact_window() -> bool:
 	# Wait for the point to accelerate out of the chamber before a thrust can hit.
 	var contact := Blade.THRUST_CONTACT if Blade.is_stab(move) or move == Blade.Move.LOW_TRAUMA else Blade.WINDUP
-	if not armed or _cancelled or _hit or progress < contact or progress > Blade.FOLLOW:
+	var pose := phase_progress()
+	return armed and not _cancelled and not _hit and pose >= contact and pose <= Blade.FOLLOW
+
+
+func _weapon_trace(space: PhysicsDirectSpaceState3D, query: PhysicsRayQueryParameters3D) -> Dictionary:
+	return space.intersect_ray(query)
+
+
+func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
+	if not in_contact_window():
 		return
 	# Trace only the striking surface through the space between frames.
 	var space := player.get_world_3d().direct_space_state
@@ -199,11 +219,11 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 		var pose := previous.interpolate_with(current, float(i + 1) / samples)
 		query.from = pose * (Vector3.UP * start_distance)
 		query.to = pose * tip
-		var hit := space.intersect_ray(query)
+		var hit := _weapon_trace(space, query)
 		if hit.is_empty() and edge != Vector3.ZERO:
 			query.from = pose * (Vector3(-edge.x if weapon_id == Gear.ITEMS.Greataxe else 0.0, edge.y, 0))
 			query.to = pose * edge
-			hit = space.intersect_ray(query)
+			hit = _weapon_trace(space, query)
 		if hit.is_empty() or not hit.collider.is_in_group("enemies"):
 			continue
 		var point: Vector3 = pose.affine_inverse() * hit.position

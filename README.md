@@ -217,6 +217,123 @@ Press **I** and equip a weapon to draw it. Press **H** to stow your gear at the 
 - The greatsword sweeps out to the character’s right at rest. Press **H** to [carry it point down](docs/screenshots/weapon-carry.png).
 - A staff uses both hands alone. Equip a sword as well to [move the staff to the left hand](docs/screenshots/weapon-pairs.png). Normal attacks alternate hands for both dual-wield combinations.
 
+#### Greataxe combat lab
+
+Start with the [recovery playtest guide](tools/combat_lab/README.md) to compare movement and input buffering after a kick or grounded overhead.
+
+See the [great axe completion and improvement checklist](tools/combat_lab/greataxe_checklist.md) for the remaining attacks, transitions and playtests.
+
+Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6**. Switch between **Playback** and **Playtest** with **F2** or the top tabs. [playtest.tscn](tools/combat_lab/playtest.tscn) opens the same lab directly in Playtest.
+
+- In [**Playback**](docs/screenshots/greataxe-moveset.png), choose a move. Drag the phase bar to scrub the current attack, press **Space** to pause or **Right** to advance one frame. Drag in the arena to orbit and scroll to zoom.
+- Under **Heavy → Timing**, enable **Chain into underhand** and **Finish on underhand hit** to watch the full combo. The underhand and overhead use the same timing controls as their standalone versions. **Jumping overhead** is a separate playback example at 2.5 m. It has no Playtest binding.
+- [**Overhead → Grip change**](tools/combat_lab/README.md#grounded-overhead-into-the-opposite-grip) uses one recovery after hits and misses. Enable **Overhead switch in Playtest** to try it from idle or a successful underhand.
+- [**Light miss → Grip change**](tools/combat_lab/README.md#missed-light-into-the-opposite-grip) carries the axe through a low change of hands. Enable **Miss switch in Playtest** and miss at 3.5 m. The existing underhand takes priority if queued.
+- [**Light hit → Grip change**](tools/combat_lab/README.md#light-hit-into-the-opposite-grip) uses recoil to change hands after a hit. Enable **Hit switch in Playtest** and left-click once. A queued heavy takes priority. Hit and miss switches are independent.
+- [**Underhand → Grip change**](tools/combat_lab/README.md#underhand-into-the-opposite-grip) previews the hand change on the descent. Enable **High switch in Playtest** and press **Q**. A queued overhead still takes priority on a hit.
+- [**Heavy → Grip change**](tools/combat_lab/README.md#heavy-into-the-opposite-grip) previews a low handoff into the opposite guard. Enable **Low switch in Playtest** to try it after an unchained heavy. A queued underhand keeps its original grip.
+- **Parry**, [**Front kick**](docs/screenshots/greataxe-parry-kick.png) and **Dodge** preview an incoming strike. The kick preview begins with a successful parry.
+- Open [**Opponent**](docs/screenshots/greataxe-knight.png) and choose **Knight**. The great axe has a heavy diagonal, a light cut and an overhead. The greatsword has a horizontal cut and an overhead. Choose left or right from your own perspective for side attacks. Both overheads come from the center and use **W + right-click**. Pause Playback to compare attacks at the same frame.
+- In [**Playtest against the knight**](docs/screenshots/greataxe-knight-play.png), the selected attack repeats. **T** pauses and opens **Opponent**. Switch back to **Training dummy** for the original drills. Both modes and preset slots share opponent settings.
+- In **Playtest**, press **Esc** to pause and use the same controls. Click the arena to resume. **Timing** changes apply to the next attack. Changing target distance or size restarts the encounter.
+- Use **Combat speed** or **− / +** to slow or speed up the fighters and input windows together from 0.1× to 2×. The camera stays responsive. Try 0.5× while learning a chain. **F11** toggles the interface.
+- In **Light → Chain**, choose **React after hit or miss**. Wait for the result, then press **F** while the mint bar is visible. A [hit at 2 m](docs/screenshots/greataxe-workbench-play.png) offers **Diagonal heavy** for 250 ms. A [miss at 2.5 m](docs/screenshots/greataxe-reaction-miss.png) offers **Rising underhand** for 350 ms. Adjust each from 50 to 600 ms. Durations use combat time, so 0.5× speed doubles the time to react. Skipping the input lets the fighter return to guard. The recoil or low return slows as needed to keep the axe moving until the window closes.
+- Select **Early queue** to compare the original light input timing. Older presets open in this mode. For early queues, Heavy and Underhand, drag the mint handles or adjust the start and end percentages under **Chain**. They refer to the time up to the transition. **Restore window** restores the defaults for the selected mode.
+- **Save** and **Load** use three local preset slots shared by both modes. **Reset tuning** restores the lab defaults. These settings only affect the lab.
+
+The following controls apply in Playtest.
+
+| Input | Playtest action |
+| --- | --- |
+| WASD, Tab, middle mouse | Move, toggle target lock, release lock |
+| Mouse, wheel | Look around when unlocked, adjust zoom |
+| Left-click, F | Light or heavy from the current grip. F stays heavy while moving forward or backward. |
+| A or D + left-click or F | [Open from the left or right](tools/combat_lab/README.md#directional-attacks-in-playtest). Change grip during the draw if needed. Follow-ups keep their grip. |
+| W + left-click | Grounded overhead from guard or after an underhand hit |
+| S + left-click | Shaft bash. W and S take priority over strafing. |
+| Q | Underhand from guard, after a heavy or after a confirmed light miss |
+| Direction + right-click | Parry |
+| Right-click again after a successful parry | Kick with or without a movement key while the prompt is visible |
+| Direction + Space | Dodge in the chosen direction |
+| T, R | T cycles dummy drills or opens the knight settings. R resets the encounter. |
+| C, H | Toggle the timing and grip indicators or the controls list. |
+| Esc | Pause and release the mouse. Click to resume. |
+
+The guide assumes a stationary opponent directly ahead. Press **F** when the green bar appears to queue the next attack. A heavy leads into the underhand with extra windup on a miss. An underhand hit unlocks the grounded overhead. Skip the input to recover. Try the bash at 1.6 m, light at 2 m and missed light at 2.5 m.
+
+In the [parry drill](docs/screenshots/greataxe-moveset-play.png), stay within 2.5 m and face the opponent. Hold the displayed direction and right-click on **Parry now**. After a successful parry, right-click again to kick. Holding the button or pressing it before contact will not queue the kick. The default window is 16 combat frames. Use **A + right-click** for [attacks from the right](docs/screenshots/greataxe-right-parry.png) and **D + right-click** for attacks from the left. For the dummy in Playback, **Parry** and **Front kick** let you choose the incoming side under **Target**. In the studies view, choose **From right · Previous** to compare the original pose. The forward and backward parries still use provisional poses. The drill checks timing, direction, range and facing. Changing the distance or size can move the weapons away from their calibrated visual contact point.
+
+##### Earlier animation comparisons
+
+Launch `godot --path . tools/combat_lab/combat_lab.tscn -- --studies` for the older comparison controls, transitions and paired parries. The normal lab loads saved timings with the current moveset. The following comparisons refer to the studies view.
+
+- In **Light cut → Timing**, compare the default [Explosive light cut](docs/screenshots/greataxe-explosive-light.png), [Weighted light cut](docs/screenshots/greataxe-weighted-light.png) and **Previous light cut**. The explosive cut gives the hips more time to lead while the head of the axe drifts farther back. Its 245 ms windup, 95 ms acceleration and 125 ms strike keep the same 950 ms base duration as the weighted cut. Try 2 m for contact and 2.5 m for a clear view of the full arc. The style selector swaps stock phase durations in both modes. Older presets retain their original style.
+- Select **Heavy → Timing** to compare [Extended follow-through](docs/screenshots/greataxe-extended-finish.png) with [Explosive diagonal](docs/screenshots/greataxe-explosive-heavy.png) and **Previous diagonal**. The first two share the same hip drive, timing and blade path. In the extended version the right hand slides up the shaft after impact, leaving a slight bend in the elbow at the low finish. Compare at 2 m for a hit and 2.6 m for a miss. Select **Heavy → Underhand** to inspect the transition. Saved presets keep their original heavy style.
+- Select **Heavy → Underhand** and open **Timing**. Compare [Weighted long step](docs/screenshots/greataxe-weighted-step.png) with [Grounded long step](docs/screenshots/greataxe-grounded.png) at 0.5×. Both advance up to 88 cm. The weighted version shifts farther onto the right leg, extends the hips higher as the left foot skims forward and sinks onto the front knee after the blade peaks. [Two-step underhand](docs/screenshots/greataxe-two-step.png) advances up to 40 cm and **Previous underhand** stays in place. The load takes 415 ms and the upward release takes 305 ms, with 200 ms more load after a missed heavy. Enable **Finish on underhand hit** in Playback at 2.5 m to see the full chain. The default [Grounded overhead](docs/screenshots/greataxe-grounded-overhead.png) carries the axe back over the head and steps forward up to 36 cm during the downswing. The step shortens at close range. Select **Jumping overhead** for comparison in Playback. The jump can overshoot at 2 m. In Playtest, press **F** during the heavy attack input window to follow up. The earlier backhand remains in the comparison previews.
+- Select **Shaft bash** to compare [Explosive drive](docs/screenshots/greataxe-explosive-bash.png) at 1.6 m with **Previous hop** at 1.15 m. The new bash follows a left-foot plant with a short two-handed shove. On contact, step back with the right foot first, then bring the left foot back into guard. Try 2 m for a miss. Press **F2** and use **S + left click** to try the selected style in Playtest.
+
+##### Original study shortcuts
+
+For the original comparison panels and shortcuts below, open [preview_stage.tscn](tools/combat_lab/preview_stage.tscn) with **F6**. The lab opens on [**E Heavy**](docs/screenshots/greataxe-guard-heavy.mp4) in low guard with the dummy 2 m away. With **Loop** on, the fighter spends 1.25 s in guard before each swing. Turn it off and press **E** at any point in the weight shift. The hips turn first, the hands slide from 64 cm to 50 cm apart, and the axe joins **7 Grip** before the slow pull. Press **7** for the original heavy and **E** to return.
+
+**E Heavy** starts with [solo recovery through low left guard](docs/screenshots/greataxe-low-return.mp4). With **Forward step** at zero, press **M** to compare a hit at 2.00 m with a miss at 2.60 m. Watch the upper hand slide up the shaft as the rear heel settles, then the front foot steps back. **Recovery** sets the return time from the low finish, initially 620 ms. A miss carries farther and takes another 300 ms.
+
+Enable **U Underhand** to keep attacking from the low finish. [Compare a hit with a miss](docs/screenshots/greataxe-missed-heavy.mp4). With **Forward step** at zero, press **M** to switch between 2.00 m and 2.60 m. At 2.00 m both attacks connect. At 2.60 m the heavy misses and the underhand still reaches. The missed cut carries farther outside the left leg, adding 100 ms to brake the axe and 100 ms to load the legs before the usual lift. Try 2.80 m to miss both. Switch **U** off for the solo heavy or press **8** for the previous combo with the same timing on hits and misses.
+
+Select [**L Light**](docs/screenshots/greataxe-light.mp4) for the light attack, grip changes and shaft bash. Press **F** for a light or **E** for a heavy from guard. From the left grip, the fighter switches back to the right before either attack.
+
+Press [**I Low guard**](docs/screenshots/greataxe-guard.mp4) to compare the two ready stances. The fighter keeps the wide grip, draws the hands closer to the body and bends the knees. Weight shifts between planted feet over two breaths. Use **V Front** for an unobstructed view. Turn **H**, **M** and **U** off and press **F** to see a single light return to guard. With **Loop** on, the light starts after a full idle cycle (2.6 s in the original guard or 7.2 s in low guard).
+
+Press **Y** to open the [left parry drill](docs/screenshots/greataxe-left-parry.mp4) or return to the attack lab. Select **1** for a diagonal great axe or **2** for a horizontal greatsword. Both come from the defender's left. Watch the same step to the right with a different shaft angle calculated from each incoming path. The gold dot marks weapon contact.
+
+The [front kick](docs/screenshots/greataxe-front-kick.mp4) starts enabled. After a successful short counter-sweep, the defender steps in on the right foot, lifts the left knee and draws the axe back to the right. Boot contact sends the opponent back 0.88 m. The drill ends in guard with the fighters 1.92 m apart, within reach of the heavy diagonal. The gold band shows the half-second parry stagger. A green tick marks kick contact.
+
+In manual mode, press **Q** after the parry input to queue the kick or within the first quarter second after contact. Skip **Q** to recover normally. A failed parry cancels the follow-up. A missed kick leaves the opponent in place.
+
+Press **C** to cycle through the [simple counter-sweep without a kick](docs/screenshots/greataxe-simple-parry.mp4), the [downward parry](docs/screenshots/greataxe-down-parry.mp4), the [full counter-sweep](docs/screenshots/greataxe-counter-sweep.mp4), the original parry and the front kick. The two short sweeps include the stagger.
+
+Press **M** for manual timing. Hold **D** and press **Space** or right-click during the green window, or tap **F**. A deflection requires both timely input and contact between the blade and the clear shaft between the hands. Press **Space** to pause, **Right Arrow** to step, or **R** to replay. Drag with the left mouse button to orbit. The drill previews one parry direction and has no gameplay damage or riposte.
+
+Press **Q** from guard in **L Light**. The [front foot push-off](docs/screenshots/greataxe-push-off.mp4) starts enabled. On contact the lead leg compresses, the heel rolls up and the fighter hops back low. The rear foot lands five frames before the lead foot. Toggle **K** to compare the [previous power bash](docs/screenshots/greataxe-power-bash.mp4) at the same distance. Toggle **P** to compare the [original shove](docs/screenshots/greataxe-bash.mp4). Try **1.15 m** for contact or **1.60 m** for a miss against the standard target. Use **G** to switch grips before either test. Only the shaft between the hands can push the dummy, with no cutting damage or automatic follow-up. **Tip trail** tracks the middle of the shaft.
+
+A power bash hit staggers the dummy and sends the fighter into a short backward hop. A miss leaves the fighter grounded. Higher **Resistance** increases the hop and reduces pushback. **Stagger** sets the base push distance. With default settings, the fighter retreats 42 cm and the dummy moves 66 cm. The lab displays the separation gained until the next attack resets the spacing. Press **R** to reset immediately.
+
+Press [**G Swap grip**](docs/screenshots/greataxe-swap.mp4) from either guard in **L Light**. The upper hand guides the axe upright as the lower hand opens and passes outside it. Switch **Loop** off to hold the new grip. Use **Space** and **Right Arrow** to inspect the handoff. **F** from left guard switches back before starting the existing right-handed light. A grip change cannot interrupt an attack or a combo.
+
+[Watch the light hit lead into a heavy](docs/screenshots/greataxe-chain.mp4). **H Hit → heavy** starts enabled. At 75% resistance, the light connects on frame 26. The hips turn back as the hands slide down the shaft from 64 cm to 50 cm apart. The heavy starts on frame 41 and connects on frame 109. Press **H** to toggle this transition.
+
+[Watch the missed light lead into a heavy](docs/screenshots/greataxe-miss.mp4). Set **Target range** to **2.50 m** at standard size. The light passes clear, the fighter draws the handle inward while the axe head trails, and the heavy connects on frame 127. **M Miss → heavy** selects this follow-up. Turn **H**, **M** and **U** off for the original standalone light.
+
+Press [**U Miss → underhand**](docs/screenshots/greataxe-rise.mp4) in **L Light**, then **F** to strike. At **2.50 m** with standard target size, the light misses, the heavy underhand connects and the fighter jumps into the overhead. Try **2.80 m** to see a missed underhand recover to guard. **M** restores the previous miss transition. **H** still controls the follow-up on a light hit.
+
+With **U** selected, **B Deep draw** switches between the two backhand windups. [Compare them at half speed](docs/screenshots/greataxe-draw.mp4). Press **F** after switching to replay the light. The deeper draw takes the axe head down and back alongside the left leg as the hips start the return. Switch **T** off to compare just the windups.
+
+With **U** and **B** enabled, press [**T Steep**](docs/screenshots/greataxe-steep.mp4) to compare the two rising cuts. Press **F** after each switch. The steeper cut drives the hips up first and keeps the head low for a few more frames. At 2.50 m it hits on frame 88, one frame earlier than the previous cut. Both reach the same high finish and land the jumping overhead on frame 143.
+
+The jumping overhead in **9 Triple**, **0 Leap** and **J Drive** also needs an underhand hit. **V Front** removes the target, so the fighter stays grounded. Orbit with the right mouse button to see a jump from the front with the target present.
+
+[Compare light impacts and a miss](docs/screenshots/greataxe-impact.mp4). **Height** and **Width** resize the raider and its collision capsule. **Resistance** starts at 75%. On contact the axe slows while the shoulders carry forward and the elbows bend. With **H** off, pause with **Space** near frame 31 and drag **Resistance** down to 0% to see the full swing at that frame. To test a miss, set both size sliders to 60% at 2 m. The original follow-through plays whenever the blade misses.
+
+Press [**J Drive**](docs/screenshots/greataxe-drive.mp4) for the full heavy combo. The axe starts down in midair and hits on frame 171, just as the left foot lands. The rear heel settles later while the knees and chest absorb the strike.
+
+Press [**0 Leap**](docs/screenshots/greataxe-leap.mp4) to compare the original timing. The fighter jumps 45 cm forward and raises both hands overhead. Watch frames 158–165 from the side to see the chest drive forward while the axe still trails behind. The lead foot lands on frame 171 and the overhead connects on frame 175.
+
+Press [**9 Triple**](docs/screenshots/greataxe-triple.mp4) for the shorter jump. The rear foot starts forward as the diagonal cut descends. The knees bend while the underhand is still rising. As the fighter arches back, the top hand slides down to within 14 cm of the lower hand. The fighter jumps 39 cm forward and plants the left foot four frames before the overhead hits on frame 167. Press **V** for a clear view without the target.
+
+Press [**8 Combo**](docs/screenshots/greataxe-combo.mp4) to compare the original two swings. At the low finish of the diagonal slash, the right foot steps forward about 42 cm. Both knees bend and the hips drive upwards while the axe stays low. The opposite edge follows a steeper path to the high finish. The two swings hit on frames 68 and 115. Press **V** to inspect the step and the high finish from the front.
+
+Press [**7 Grip**](docs/screenshots/greataxe-end-grip.mp4) to compare the solo slash. The left hand holds the shaft about 8 cm from the butt. The axe draws low around the right hip with the hands 50 cm apart. The upper hand slides 9 cm toward the lower hand as the axe accelerates. After contact on frame 68, the axe continues down outside the left foot and slows near frame 80. Compare [**6 Slash**](docs/screenshots/greataxe-braced-slash.mp4) at the same distance. Both grips follow the same diagonal cutting plane. Press **V** to see it from the front without the target or hitstop. Press **V** again to restore the target. Pause with **Space** and press **4 Body** for the [original unarmed rehearsal](docs/screenshots/greataxe-body-study.mp4). Use **5 Finish** for the [original overhead](docs/screenshots/greataxe-body-driven.mp4) and **6 Slash** for the braced version at the same frame. Turn on **Tip trail** to inspect the arc. [Watch the planted strike at full speed and in slow motion](docs/screenshots/greataxe-braced.mp4) or inspect the [low backswing](docs/screenshots/greataxe-backswing.png).
+
+- With **Offset swing** enabled, press **1 Close** for Compact, **2 Long** for Extended or **3 Turn** for Rotational. All three share the same backswing angle. In Rotational, the Warrior raises the front knee as the axe comes up and plants the foot two frames before impact. The hips lead the cut from the base of the raider's neck through the torso to the opposite upper thigh. The blade finishes low on the left and lifts clear before returning to guard. Switch during playback to restart, or pause with **Space** and switch at the same frame. Set the distance to **2.8 m** to see the full swing without hitstop. [Compare frames 55, 59, 63, 65, 67 and 74](docs/screenshots/greataxe-braced.png).
+- In the ten armed heavy styles, **Offset swing** previews a lab-only chop that sweeps low past the right hip before rising beside the shoulder. **Slow pull** adds 0–400 ms at the low point. The 400 ms windup slows the backswing. The hips turn first, then the chest and hands pull while the axe head keeps drifting back. With the 200 ms pull, **J Drive** and **0 Leap** take about 4.05 s, **9 Triple** takes about 3.92 s, the two-hit combo takes about 3.07 s, the solo end-grip swing takes 2.02 s and the remaining overhead studies take 1.8 s. Gameplay still takes 1,200 ms. To inspect the low-left finish, set **Target range** to 2.8 and pause near frame 80.
+
+- Press **A / D / W / S** to play left, right, overhead or stab. **Space** pauses or resumes, **R** restarts and **Right arrow** advances one animation frame at 60 Hz, skipping any remaining hitstop. Right-drag to orbit and scroll to zoom.
+- Drag a phase slider to restart with the new duration. The timeline marks phase boundaries. The gold marks show the start of the underhand and, in **9 Triple**, **0 Leap** and **J Drive**, the jumping overhead. The sliders adjust the opening slash. The frame and contact clocks exclude hitstop. Try **0.25×** speed and compare the default **2 m** range with **2.8 m** to check how far each swing reaches. The trail follows the axe tip and turns gold on contact. The actual damage check sweeps the head and both edges.
+- **Save** stores the slow pull duration, the four directional timing profiles and the separate end-grip timings in `user://greataxe_lab.cfg`. **Load** restores the saved profiles. **Reset** restores the selected attack. Swing style, staging, playback, camera kick, hitstop and stagger are temporary preview controls. They never affect a co-op session.
+- To adopt a preset, copy its six millisecond values into [the matching attack profile](player/attack_timing.gd). The four gameplay defaults each total 1,200 ms. Keep that total for the existing inventory cooldown. Test with `tests/combat_lab.gd` and `tests/weapon_contact.gd` before sharing a change.
+
+The greataxe overhead uses an original [Blender control animation](tools/overhead/README.md). [Watch the chop](docs/screenshots/greataxe-overhead.mp4) at full speed, then at half speed on a hit and a miss. The lead foot advances within the stance while the rear foot and player collision body stay in place.
+
 #### Directional attacks
 
 Equip a weapon, close the inventory and aim with the camera. All three classes can try these four attacks with every weapon set.
@@ -434,6 +551,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
 | `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, shared XP and level-ups, replicated armor and cloak crests, independent targeting, guest finishing blow, shared dismemberment, jugular cuts and player splatter, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check planted feet, arm continuity, grips, breathing, parries, crouch transitions and recovery with 12 weapon sets on all classes and both body types at both height limits |
+| `godot --headless --path . --fixed-fps 60 --script tests/combat_lab.gd` | Greataxe combo, timings, local presets, hit and miss feedback, slow motion and frame stepping |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 68 directional attacks, including both hands of each paired set |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |

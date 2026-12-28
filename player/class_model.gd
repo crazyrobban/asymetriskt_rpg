@@ -4,6 +4,7 @@ const Dodge := preload("res://player/dodge.gd")
 const DodgePose := preload("res://player/dodge_pose.gd")
 const Arc := preload("res://player/weapon_arc.gd")
 const Mounts := preload("res://player/weapon_mounts.gd")
+const Overhead := preload("res://player/greataxe_overhead.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const Appearance := preload("res://characters/appearance.gd")
@@ -13,6 +14,7 @@ const Gear := preload("res://inventory/gear.gd")
 const BASE := preload("res://player/human.glb")
 const RAIDER := preload("res://player/rogue.glb")
 
+var overhead := Overhead.new()
 var rig: Node3D
 var human: Human
 var base_class: String
@@ -105,9 +107,12 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	if attack_progress < Melee.RECOVERED and not armed:
 		_animate_punch(attack_progress)
 	var brace := _animate_guard(stance_weight)
+	var chop := human.drawn_id == Blade.Gear.ITEMS.Greataxe and move == Blade.Move.OVERHEAD \
+			and attack_progress < Blade.READY
+	var base_pose := 1.0 if chop else attack_progress
 	head.rotation = Vector3.ZERO
 	if human.weapon_id and human.stow < 1.0:
-		brace = maxf(brace, Blade.pose(self, attack_progress, swing, _guard, move))
+		brace = maxf(brace, Blade.pose(self, base_pose, swing, _guard, move))
 	stride.steady_head(head, 1.0 - Arc.weight(attack_progress))
 	rig.visible = true
 	var stage := 0
@@ -119,7 +124,8 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 			if stage != _blink_stage:
 				DodgePose.flash(self)
 	_blink_stage = stage
-	Mounts.prepare(human, _guard, attack_progress, move, striking_left)
+	Mounts.prepare(human, _guard, base_pose, move, striking_left)
+	var step := overhead.apply(self, attack_progress) if chop else Vector3.ZERO
 	if human.weapon_id and human.stow < 1.0 and (gait > 0.0 or crouch > 0.0):
 		var carry := (1.0 - Arc.weight(attack_progress)) * (1.0 - human.stow)
 		Mounts.travel(human, swing * carry * (1.0 - _guard), crouch * carry)
@@ -142,7 +148,7 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 			stance *= 1.0 - Arc.weight(attack_progress)
 		plant = maxf(plant, stance)
 	if plant > 0.0:
-		var drop := human.plant_feet(plant, stance, _guard)
+		var drop := human.plant_feet(plant, stance, _guard, step)
 		position.y = lerpf(position.y, drop, plant)
 	human.shape_knees()
 	var rolling := dodging and absi(dodge.move) == Dodge.Kind.ROLL

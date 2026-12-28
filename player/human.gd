@@ -43,6 +43,8 @@ var weapons := {
 	"SecondDagger": preload("res://assets/weapons/dagger.glb").instantiate(),
 	"Torch": preload("res://levels/world/north_road/torch.gd").new(),
 }
+# Optional left and right palm rolls in radians. Zero lets the elbows guide the grip.
+var fixed_grip_roll := Vector2.ZERO
 var main_target := Transform3D.IDENTITY
 var left_target := Transform3D.IDENTITY
 var spacing := 0.0
@@ -459,11 +461,11 @@ func fit_weapon(crouch := 0.0) -> void:
 	weapon.global_transform = carrier.primary(hold, stow, rack, crouch)
 
 
-func plant_feet(weight: float, stance: float, guard: float) -> float:
+func plant_feet(weight: float, stance: float, guard: float, step := Vector3.ZERO) -> float:
 	var toes := Vector2.ZERO
 	if stance > 0.0:
 		# Keep the toe turn proportional when blending into crouch or a low strike.
-		toes = Footwork.plant(self, _feet, stance, guard) * (stance / weight)
+		toes = Footwork.plant(self, _feet, stance, guard, step) * (stance / weight)
 	# Level the braced stance. Derive the drop from the lowest ankle at this height.
 	var lowest := INF
 	for i in _feet.size():

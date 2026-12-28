@@ -53,7 +53,7 @@ var drawn_shield: String:
 		return ""
 var is_blocking: bool:
 	get:
-		if spell_ready or not _controls_enabled or dodge.active or health <= 0 or attack.progress < Melee.RECOVERED:
+		if spell_ready or not _controls_enabled or dodge.active or health <= 0 or attack.phase_progress() < Melee.RECOVERED:
 			return false
 		if not Input.is_action_pressed("block"):
 			return false
