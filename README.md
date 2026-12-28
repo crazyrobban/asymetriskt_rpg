@@ -268,7 +268,11 @@ Every item starts at **100 / 100 durability**. Only shields currently lose durab
 
 #### Armor sets and protection
 
-On a new character, the first six backpack columns of items each hold a matching set. Click each piece to equip it or mix pieces from different sets. The inventory header shows the combined protection. Each point absorbs 1% of incoming damage. The game rounds the amount absorbed to the nearest HP and leaves at least 1 HP of damage on an unblocked hit. Weight classes do not change movement speed.
+Press **I** to try on a set. The first six pairs of backpack columns hold complete sets on a new character. Each helmet, chest piece, pair of gloves, pair of pants and pair of boots fits your character independently. Try a scale helmet with plate gauntlets and robes, then drag the preview to see the fit. Closed plate helmets tuck away facial hair until you remove them.
+
+[Compare the original and fitted sets](docs/screenshots/armor-collection.jpg) · [Watch the armor and cloaks in motion](docs/screenshots/armor-collection.mp4) · [Fit another set](tools/armor/README.md)
+
+The inventory header shows the combined protection. Each point absorbs 1% of incoming damage. The game rounds the amount absorbed to the nearest HP and leaves at least 1 HP of damage on an unblocked hit. Weight classes do not change movement speed.
 
 | Tier | Set | Helmet | Chest | Gloves or gauntlets | Pants | Boots | Total |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -284,13 +288,15 @@ On a new character, the first six backpack columns of items each hold a matching
 
 #### Ranger leather
 
-Open **I** and equip the five leather pieces in the first backpack column for **25% protection**. Drag the preview to see how the layered shoulders, belt, gloves, knee guards and boots fit your character. Swap the helmet for the **Ranger hood** to leave **23% protection**. Older saves keep the same items. The old wide-brimmed hat becomes the hood.
+Equip the five leather pieces in the first pair of backpack columns for **25% protection**. Drag the preview to see how the layered shoulders, belt, gloves, knee guards and boots fit your character. Swap the helmet for the **Ranger hood** to leave **23% protection**. Older saves keep the same items. The old wide-brimmed hat becomes the hood.
 
-[Compare the old and new models](docs/screenshots/ranger-comparison.jpg) · [See all three classes](docs/screenshots/ranger-armor.jpg) · [Watch the set in motion](docs/screenshots/ranger-armor.mp4) · [Fit another armor set](tools/armor/README.md)
+[Compare the old and new models](docs/screenshots/ranger-comparison.jpg) · [See all three classes](docs/screenshots/ranger-armor.jpg) · [Watch the set in motion](docs/screenshots/ranger-armor.mp4)
 
-#### Cloak
+#### Cloaks
 
-Equip **Brown cape** with the leather chest piece for a teal cloak with a gold crest. Other chest pieces keep the brown fabric. Sprint, turn sharply and stop. The cloak stays pinned at the shoulders, swings through turns and settles behind you. Press **F** to stow a greatsword or greataxe. The [back mount](docs/screenshots/cloak-clearance.png) tilts with the cloth as you run or crouch. Each co-op client simulates the fabric locally. It has no effect on movement or combat. [Watch the clip](docs/screenshots/cloak.mp4) · [Running screenshot](docs/screenshots/cloak.png)
+Equip **Brown cape** in the Back slot. Its [color and crest](docs/screenshots/cloak-livery.jpg) follow the chest piece, even in a mixed set. Try a blue sun with steel plate or a [purple moon and stars with robes](docs/screenshots/cloak-inventory.png). Remove the chest piece or put the cape back in your pack to restore the brown fabric.
+
+Sprint, turn sharply, crouch and stop. The shoulders stay pinned as the cloth moves around the legs and settles. Out in the valley, gusts catch the folds. Press **F** to stow a greatsword, greataxe, staff or shield and watch the straps and fabric move together. Each co-op client simulates the cloth locally. It adds no armor or movement penalty.
 
 [Arming sword](docs/screenshots/sword.png) · [Inventory](docs/screenshots/ranger-inventory.png) · [Clothing fit](docs/screenshots/ranger-fit.jpg) · [Picking up a drop](docs/screenshots/pickup.png)
 
@@ -370,7 +376,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/gore.gd` | Misses, blade stains, angled wounds, floor splatter, raider and imp dismemberment, puddles and the local Gore setting |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
-| `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, shared XP and level-ups, replicated fitted armor, independent targeting, guest finishing blow, shared dismemberment, jugular cuts and player splatter, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
+| `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, shared XP and level-ups, replicated armor and cloak crests, independent targeting, guest finishing blow, shared dismemberment, jugular cuts and player splatter, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
 | `godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd` | Check planted feet, arm continuity, grips, breathing, parries, crouch transitions and recovery with 12 weapon sets on all classes and both body types at both height limits |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 68 directional attacks, including both hands of each paired set |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |
@@ -379,17 +385,18 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
 | `godot --headless --path . --fixed-fps 60 --script tests/shields.gd` | Shield armor, durability, breakage, swaps, drops, legacy saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
-| `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder attachment, leg and weapon clearance, swing and settling across classes and body sizes |
+| `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder pins, wind, contact, weapon draws and stows, rolling, slopes, settling, frame rates and respawns |
 | `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |
 | `godot --headless --path . --fixed-fps 60 --script tests/fitted_armor.gd` | Armor clearance on twelve body variants and 2,016 animated poses, mixed slots, cape attachment and impact marks in the inventory preview |
-| `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Six full sets, mixed gear, previews, robe lock, damage, drops and saves |
+| `godot --headless --path . --fixed-fps 60 --script tests/armor_collection.gd` | Measure 290,304 clearances across 12,096 poses for chain, scale, samurai, both plate sets and robes. Check mixed outfits, visors and the moving robe hem |
+| `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Six full sets, mixed gear, cloak icons and tooltips, previews, robe lock, damage, drops and saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, damage types, durability, grid placement, drag and drop, invalid moves and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Check facial sliders, skin, blinks, expressions, hands, outfit fit and saved appearances |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |
-| `godot --headless --path . --script tests/party.gd -- 3` | Three players, replicated outfits, class dodges, directional attacks and movement locks, separate cameras, movement and a guest leaving mid-game |
+| `godot --headless --path . --script tests/party.gd -- 3` | Three players, distinct armor and simulated cloaks, class dodges, directional attacks and movement locks, separate cameras, movement and a guest leaving mid-game |
 | `godot --headless --path . --script tests/party.gd` | Four players, the same gameplay checks, and refusal of a fifth connection |
 
 To try a mechanic directly as a Warrior, open `levels/test_level.tscn` and press **F6**. Models load at runtime. Use **F5** and select a character to try another class. The reusable controller and camera are in `player/player.tscn`.

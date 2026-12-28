@@ -1,12 +1,12 @@
 # Fitting armor to the player
 
-[Ranger leather](../../docs/screenshots/ranger-armor.jpg) is the reference for a five-piece set. Each slot works alone. A character can wear leather gloves with plate armor, or swap the helmet for the cosmetic hood.
+[Ranger leather](../../docs/screenshots/ranger-armor.jpg) is the reference for a five-piece set. Each slot works alone. A character can wear leather gloves with plate armor or swap the helmet for the cosmetic hood. Robes use the chest slot and provide a lining under their split skirt.
 
-![A Warrior and Rogue wearing the original and fitted sets under the same lighting](../../docs/screenshots/ranger-comparison.jpg)
+![Chain, scale, samurai, iron plate, steel plate and robes on the same characters before and after fitting](../../docs/screenshots/armor-collection.jpg)
 
 ## How the fit works
 
-Godot runs [fit_avatar.gd](fit_avatar.gd) when importing `player/human.glb`. [Forms](forms.gd) selects the shirt, trousers, gloves or shoes under a piece. [Tailor](tailor.gd) unwraps that surface, then interpolates the bone weights and shape changes at each point. It samples both garments at overlaps such as the boot cuff.
+Godot runs [fit_collection.gd](fit_collection.gd) when importing `player/human.glb`. [Forms](forms.gd) selects the shirt, trousers, gloves or shoes under a piece. [Tailor](tailor.gd) unwraps that surface, then interpolates the bone weights and shape changes at each point. It samples both garments at overlaps such as the boot cuff.
 
 [Pattern](pattern.gd) builds one skinned mesh per piece, including its hardware. It bakes normals for each shape and joins normals across wrapped seams. The game shares these meshes. [Human.apply](../../player/human.gd) drives class width, height, gender, build and chest size. [Wardrobe](../../player/armor/wardrobe.gd) applies the lining material and copies joint corrections during movement.
 
@@ -27,8 +27,17 @@ belt.bake(rig, "ScoutBelt")
 - Use `panel` for custom outlines, `band` for a closed loop and `patch`, `line` or `stud` for details. Keep the same shape keys across all forms in one piece.
 - Add clearance for raised decorations. Leave flexible cloth at the elbow and behind the knee. Mirror limbs with side values `-1` and `1`.
 - Use [headpiece.gd](headpiece.gd) for headwear and [mantle.gd](mantle.gd) for the cloak attachment. The mantle and the simulated cloth share [pin positions](../../player/armor/cloak_cut.gd).
-- Register the item bit, unique mesh name and lining type in `Wardrobe.LAYERS`. To upgrade a set, keep its existing IDs in [gear.gd](../../inventory/gear.gd). For a new set, also define `ITEMS`, `SETS` and `PROFILES`. A belt belongs to the chest or pants slot.
-- [Saddlery](../../player/armor/saddlery.gdshader) reads pattern coordinates from UV, edge distances from UV2 and the material and stitch flags from vertex alpha. Keep style numbers in sync with `pattern.gd`.
+- For a new set, define stable item IDs, `SETS` and `PROFILES` in [gear.gd](../../inventory/gear.gd). Use the chest ID as the set key. Keep existing IDs when replacing a mesh. [Wardrobe](../../player/armor/wardrobe.gd) pairs these IDs with mesh names and dyes.
+- Add a palette to [livery.gd](../../player/armor/livery.gd) and a coat and limb pattern to `CUTS` in [fit_collection.gd](fit_collection.gd). Start with [hauberk.gd](hauberk.gd) and [mail_guards.gd](mail_guards.gd) for soft armor or [cuirass.gd](cuirass.gd) and [plate_guards.gd](plate_guards.gd) for plate. [robes.gd](robes.gd) samples both trouser legs and binds each skirt panel separately.
+- [Armory](../../player/armor/armory.gdshader) and [Saddlery](../../player/armor/saddlery.gdshader) read pattern coordinates from UV, edge distances from UV2 and material and stitch flags from vertex alpha. Keep style numbers in sync with `pattern.gd`.
+
+## Fit a cloak
+
+The Back slot holds one cape. Its chest piece supplies the [colors and crest](../../docs/screenshots/cloak-livery.jpg). Add the motif in [crests.gdshaderinc](../../player/armor/crests.gdshaderinc) and measure the depth over the shoulder blades for `EASE` in [cloth_contact.gd](../../player/armor/cloth_contact.gd). The same allowance places stowed weapons when the cape is off.
+
+[ClothWeave](../../player/armor/cloth_weave.gd) cuts an 11 × 13 grid. [Cloak](../../player/cloak.gd) pins the top row after animation, solves stretch, shear and bending constraints at 60 Hz and predicts between steps. Keep the point count and row stride in [cloak.gdshader](../../player/cloak.gdshader) in sync with the grid.
+
+Each client applies gravity, motion and [valley wind](../../levels/world/wind.gd) locally. Contact uses the animated body, skirt, hip gear and a ground plane. [BackMount](../../player/armor/back_mount.gd) fits rigid gear outside the resulting folds. The solver skips cloth self-collision and scenery such as trees and walls.
 
 ## Rebuild and verify
 
@@ -37,14 +46,22 @@ After changing a pattern, select `player/human.glb` in Godot’s FileSystem dock
 ```sh
 godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script tests/fitted_armor.gd
+godot --headless --path . --fixed-fps 60 --script tests/armor_collection.gd
 godot --headless --path . --fixed-fps 60 --script tests/armor.gd
 godot --headless --path . --fixed-fps 60 --script tests/cloak.gd
 ```
 
-Add probes for new panels in [fitted_armor.gd](../../tests/fitted_armor.gd). Aim each ray from inside the body through the lining and shell. Set its acceptable gap in millimetres. The test follows both triangles through movement and attacks using their actual blend shapes and bone weights.
+Add probes for new panels in [armor_collection.gd](../../tests/armor_collection.gd). Use [fitted_armor.gd](../../tests/fitted_armor.gd) for the Ranger set. Aim each ray from inside the body through the lining and shell. Set an acceptable gap in millimetres. The test follows both triangles through movement and attacks using their actual blend shapes and bone weights.
 
-Inspect the space between probes on short and tall characters of both genders. Include mixed slots, a crouch, a high guard and a weapon on the back. [Watch the reference in motion](../../docs/screenshots/ranger-armor.mp4).
+Inspect the space between probes on short and tall characters of both genders. Include mixed slots, a crouch, a high guard and a weapon on the back. [Watch the collection in motion](../../docs/screenshots/armor-collection.mp4).
 
-For a side-by-side [fit sheet](../../docs/screenshots/ranger-fit.jpg), run `godot --path . --script tools/armor/preview.gd -- Shirt` with a display. The tool saves `build/armor-shirt.jpg`. Substitute another key from `Gear.SETS`, such as `IronScale`, to compare the same bodies and poses with the camera fixed.
+Run these tools with a display. The first command saves a comparison sheet to `build/armor-robes-cloak.jpg`. Substitute any key from `Gear.SETS` and omit `--cape` to see the back of the armor.
 
-To refresh the leather icons, run `godot --path . --script tools/armor/icons.gd` with a display, then import again. For a new set, adjust `VIEWS`, the output directory and the icon lookup in [board.gd](../../inventory/board.gd).
+```sh
+godot --path . --script tools/armor/preview.gd -- Robes --cape
+godot --path . --script tools/armor/icons.gd -- IronScale Robes
+godot --headless --path . --import
+godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd
+```
+
+[icons.gd](icons.gd) renders selected pieces and matching crests from the equipped meshes. Pass `-- Cape` to refresh only the seven cloak icons or omit the arguments to render the full collection. Check the transparent edges, enable mipmaps for new PNGs and commit both the images and their `.import` files.
