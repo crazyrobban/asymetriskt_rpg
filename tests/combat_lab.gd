@@ -248,6 +248,7 @@ func check_light(lab) -> void:
 	lab._unhandled_input(key)
 	var wrists := {}
 	var before := Vector3.ZERO
+	var loaded_hips := Vector3.ZERO
 	var last := -1
 	while not lab._idle:
 		await physics_frame
@@ -260,9 +261,18 @@ func check_light(lab) -> void:
 				and right.distance_to(bone_position(rig, "RightFoot")) < 0.003, "Light foot slide")
 		var weapon: Transform3D = human.weapon.global_transform
 		var edge := weapon * Vector3(0.317, 0.91, 0)
+		if last == 14:
+			loaded_hips = bone_position(rig, "Hips")
+			var hips: Node3D = human.get_node("Hips")
+			var chest: Basis = hips.basis * lab.model.torso.basis
+			var blade := weapon * Vector3(0, 0.91, 0)
+			check(rad_to_deg(chest.get_euler().y) < -55.0 and blade.z > 0.24,
+					"Light cut lost its shoulder turn or backswing")
 		if last >= 23 and last <= 30:
 			check(weapon.basis.x.dot((edge - before).normalized()) > 0.95, "Light edge misaligned")
 		if last == 26:
+			check(loaded_hips.z - bone_position(rig, "Hips").z > 0.28
+					and elbow_bend(rig, "Right") > 65.0, "Light cut lost its braced weight transfer")
 			check(lab.contact_tick == 26 and lab.target.health == 90, "Light contact timing")
 			lab._unhandled_input(key)
 		if last == 33:
