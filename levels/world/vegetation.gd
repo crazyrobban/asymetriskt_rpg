@@ -10,6 +10,7 @@ const Herbs := preload("res://levels/world/herbs.gd")
 const CROPS := ["Wheat", "Barley", "Flax"]
 
 var _rng := RandomNumberGenerator.new()
+var _detail := RandomNumberGenerator.new()
 var _batches := {}
 var _meshes := {}
 var _trunks := StaticBody3D.new()
@@ -17,6 +18,7 @@ var _trunks := StaticBody3D.new()
 
 func prepare(root: Node3D, world_seed: int, library := {}) -> void:
 	_rng.seed = world_seed
+	_detail.seed = hash([world_seed, "undergrowth"])
 	_trunks.name = "Trunks"
 	root.add_child(_trunks)
 	# All six strips have identical species. Share one set of immutable
@@ -34,7 +36,7 @@ func _build_meshes(library: Dictionary) -> void:
 		"Spruce": trees.conifer(true), "Fir": trees.conifer(false),
 		"Oak": trees.broadleaf(false), "Birch": trees.broadleaf(true), "Blossom": trees.broadleaf(false, true),
 		"Boulder": Scree.new().build(), "Shrub": trees.shrub(), "Reeds": Herbs.new().reeds(),
-		"Flowers": Herbs.new().flowers(), "Gravel": _gravel(),
+		"Flowers": Herbs.new().flowers(), "Gravel": _gravel(), "Fern": trees.fern(),
 	})
 	for crop in CROPS:
 		library[crop] = Herbs.new().sheaf(crop)
@@ -97,8 +99,27 @@ func build(root: Node3D, plan: Layout) -> void:
 			add_prop("Shrub" if roll < 0.07 else "Boulder", point, _rng.randf_range(0.45, 1.08))
 		elif roll < 0.20:
 			add_prop("Flowers", point, _rng.randf_range(0.5, 1.25))
+		if i % 3 == 0 and distance > 3.6 and bank > 7.3 and point.y < 11.0 \
+				and not _settled(plan, x, z) and plan.forest(x, z) > 0.62:
+			add_prop("Fern", point, _detail.randf_range(0.64, 1.22))
+	_river_plants(plan)
 	var edge := Vector2(Layout.HALF_X, Layout.HALF_Z)
 	finish(root, Rect2(-edge, edge * 2))
+
+
+func _river_plants(plan: Layout) -> void:
+	# Plant in clumps along the true meander. The decorative stream is
+	# independent of the trees, obstacles and crops used by older saves.
+	for crossing in plan.crossings:
+		for i in 63:
+			var x := _detail.randf_range(-69, 69)
+			var shore := -1.0 if i % 2 else 1.0
+			for j in 3:
+				x += _detail.randf_range(-0.88, 0.88)
+				var z := plan.river_z(crossing, x) + shore * _detail.randf_range(4.76, 5.75)
+				if absf(x - crossing.x) > 4.8 and plan.road_distance(x, z) > 3.8:
+					var root := Vector3(x, plan.height(x, z), z)
+					_instance("Reeds", root, _detail.randf_range(0.63, 1.15), _detail.randf() * TAU)
 
 
 func add_tree(kind: String, p: Vector3, scale: float) -> void:
@@ -129,9 +150,14 @@ func _settled(plan: Layout, x: float, z: float) -> bool:
 
 
 func add_prop(kind: String, p: Vector3, size: float) -> void:
-	var basis := Basis(Vector3.UP, _rng.randf_range(0, TAU)).scaled(Vector3.ONE * size)
+	var rng := _detail if kind == "Fern" else _rng
+	_instance(kind, p, size, rng.randf_range(0, TAU))
+
+
+func _instance(kind: String, p: Vector3, size: float, angle: float) -> void:
+	var basis := Basis(Vector3.UP, angle).scaled(Vector3.ONE * size)
 	# Cull distant ground cover by tile without making one node per tuft.
-	var cell := 32.0 if kind in ["Flowers", "Gravel"] else 80.0
+	var cell := 32.0 if kind in ["Flowers", "Gravel", "Fern"] else 80.0
 	var tile := Vector2i(floori(p.x / cell), floori(p.z / cell))
 	var tiles: Dictionary = _batches[kind]
 	if not tiles.has(tile):
@@ -151,11 +177,11 @@ func _flush(root: Node3D, kind: String, transforms: Array) -> void:
 	node.multimesh = batch
 	if kind in ["Spruce", "Fir", "Oak", "Birch", "Blossom", "Apple"]:
 		node.extra_cull_margin = 5.0 if kind == "Blossom" else 1.0
-	if kind in ["Flowers", "Gravel"] or kind in CROPS:
+	if kind in ["Flowers", "Gravel", "Fern"] or kind in CROPS:
 		node.layers = Reflection.DETAIL_MASK
-	if kind in CROPS or kind in ["Flowers", "Gravel", "Reeds"]:
+	if node.layers == Reflection.DETAIL_MASK or kind == "Reeds":
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if kind == "Gravel":
+	if kind in ["Gravel", "Fern"]:
 		node.visibility_range_end = 48
 	elif kind == "Flowers":
 		node.visibility_range_end = 76

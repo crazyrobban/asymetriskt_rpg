@@ -33,13 +33,14 @@ func run() -> void:
 	prefs.applied.emit()
 	var signature := inspect_valley(level)
 	var first := meadow.get_child(0)
+	check_grass(level, first)
 	prefs.values.grass = false
 	prefs.applied.emit()
 	check(not first.is_visible_in_tree(), "Grass was not hidden")
-	for kind in ["Spruce", "Fir", "Oak", "Birch", "Wheat", "Flowers"]:
+	for kind in ["Spruce", "Fir", "Oak", "Birch", "Fern", "Wheat", "Flowers", "Reeds"]:
 		var node: MultiMeshInstance3D = level.get_node("Valley/" + kind)
 		check(node.is_visible_in_tree(), "Grass toggle hid " + kind)
-		if kind not in ["Wheat", "Flowers"]:
+		if kind not in ["Wheat", "Flowers", "Reeds"]:
 			var mesh := node.multimesh.mesh as ArrayMesh
 			var canopy := mesh.surface_get_material(0) as ShaderMaterial
 			check(canopy.shader == TreeWind, "Static " + kind)
@@ -63,10 +64,41 @@ func run() -> void:
 		var replay := inspect_valley(level)
 		check((replay == signature) == (value == 681), "Layout or wind phase not seed-dependent")
 	if not failed:
-		print("PASS: grass batches, seed replay, wind materials and grass toggle")
+		print("PASS: grass contact, banks, seed replay, wind materials and grass toggle")
 		if readback:
 			print("PASS: farm edges, clear paths and rivers, and per-instance wind phases")
 	quit(1 if failed else 0)
+
+
+func check_grass(level: Node, first: MultiMeshInstance3D) -> void:
+	var meadow := first.multimesh.mesh
+	var material := meadow.surface_get_material(0) as ShaderMaterial
+	check(material.get_shader_parameter("tussock") is Texture2D, "Missing meadow texture")
+	if readback:
+		var data := meadow.surface_get_arrays(0)
+		var blades := 0
+		var clumps := 0
+		for index in data[Mesh.ARRAY_INDEX]:
+			if data[Mesh.ARRAY_TEX_UV][index].x > 0.5:
+				clumps += 1
+			else:
+				blades += 1
+		check(blades > 0 and clumps > 0, "Solid and cutout grass must coexist")
+	# A short step bends a strip, then the stalks rise as the player stops.
+	var origin: Vector3 = level.player.position
+	level.player.position += Vector3.RIGHT * 0.75
+	level._brush_grass(1.0 / 60)
+	var feet: Vector3 = material.get_shader_parameter("walker")
+	var trail: Vector3 = material.get_shader_parameter("trail")
+	check(feet == level.player.position and trail.x < feet.x, "Missing response to a short step")
+	level._brush_grass(0.5)
+	var settled: Vector3 = material.get_shader_parameter("trail")
+	check(feet.distance_to(settled) < 0.06, "Bent grass did not recover")
+	level.player.position += Vector3.RIGHT * 14
+	level._brush_grass(1.0 / 60)
+	check(material.get_shader_parameter("trail") == level.player.position, "Teleport left a long grass trail")
+	level.player.position = origin
+	level._brush_grass(0.0)
 
 
 func inspect_valley(level: Node) -> Array:

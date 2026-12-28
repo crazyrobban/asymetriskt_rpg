@@ -64,7 +64,8 @@ func sample() -> void:
 		_end_cliff()
 
 
-func build(root: Node3D, reflection: Reflection, plant_meshes: Dictionary) -> void:
+func build(root: Node3D, reflection: Reflection, plant_meshes: Dictionary,
+		wind: ShaderMaterial) -> void:
 	_install_ground(root)
 	_rng.seed = hash([plan.seed_value, Route.ZONES[zone].id])
 	var plants := Vegetation.new()
@@ -91,7 +92,7 @@ func build(root: Node3D, reflection: Reflection, plant_meshes: Dictionary) -> vo
 			plants.add_prop("Reeds", Vector3(x, _ground_y(x, z), z), _rng.randf_range(0.77, 1.23))
 	var profile: Dictionary = Route.ZONES[zone]
 	_woodland(plants, profile.trees)
-	var grass := Grass.new()
+	var grass := Grass.new(wind)
 	grass.name = "Verge"
 	root.add_child(grass)
 	grass.follow_settings()
@@ -364,6 +365,9 @@ func _verges(scree: float) -> void:
 				_scatter("Shrub", p, _rng.randf_range(0.56, 1.27))
 			if i < 1152 and _rng.randf() < smoothstep(9, 14, absf(offset)):
 				continue
+			if i % 18 == 0 and absf(offset) > 3.7 * plan.road_stretch(z) and p.y < 12.0 \
+					and plan.forest(x, z) > 0.56 and not _steep(x, z):
+				_scatter("Fern", p, 0.93 + 0.33 * sin(x * 1.89 + z * 0.616))
 			if _rng.randf() < (0.12 if plan.is_clearing(x, z) else 0.018):
 				_scatter("Flowers", p, 0.92)
 			var hue := _rng.randf_range(0.19, 0.82)

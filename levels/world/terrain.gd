@@ -10,7 +10,7 @@ const WIDTH := Layout.HALF_X * 2 + 1
 const DEPTH := Layout.HALF_Z * 2 + 1
 
 
-static func build(root: Node3D, plan: Layout, reflection: Reflection) -> void:
+static func build(root: Node3D, plan: Layout, reflection: Reflection, grass: ShaderMaterial) -> void:
 	var vertices := PackedVector3Array()
 	var road := PackedVector2Array()
 	var vegetation := PackedVector2Array()
@@ -38,7 +38,7 @@ static func build(root: Node3D, plan: Layout, reflection: Reflection) -> void:
 	map.map_width = WIDTH
 	map.map_depth = DEPTH
 	map.map_data = heights
-	Grass.new().plant(root, plan, map)
+	Grass.new(grass).plant(root, plan, map)
 	var collision := CollisionShape3D.new()
 	collision.shape = map
 	var body := StaticBody3D.new()

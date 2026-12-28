@@ -4,6 +4,8 @@ const Layout := preload("res://levels/world/valley_layout.gd")
 
 @export var world_seed := 0
 var _land: Node3D
+var _grass := preload("res://levels/world/grass.gd").material()
+var _trail := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -61,6 +63,8 @@ func generate(value: int) -> void:
 	_daylight(value)
 	_build(value)
 	player.transform = spawn
+	_trail = player.global_position
+	_brush_grass(0.0)
 	player.velocity = Vector3.ZERO
 	player.shoulder.rotation.x = -0.125
 	player.model.rotation.y = player.orbit.rotation.y
@@ -88,7 +92,20 @@ func _drop_point(p: Vector3) -> Vector3:
 	return ground.position
 
 
-func _process(_delta: float) -> void:
+func _brush_grass(delta: float) -> void:
+	# A short trailing segment lets flattened grass spring back. Discard
+	# pending movement on respawn, fast travel or crossing a portal.
+	var feet := player.global_position
+	if feet.distance_squared_to(_trail) > 9.0:
+		_trail = feet
+	else:
+		_trail = _trail.lerp(feet, 1.0 - exp(-6.0 * delta))
+	_grass.set_shader_parameter("walker", feet)
+	_grass.set_shader_parameter("trail", _trail)
+
+
+func _process(delta: float) -> void:
+	_brush_grass(delta)
 	$HUD.visible = not escape_menu.visible and not inventory.screen.visible
 	if $HUD.visible:
 		$HUD/Travel.face(player.orbit.rotation.y)

@@ -63,7 +63,7 @@ func _build(value: int) -> void:
 		landmarks.build(zone, plan, index)
 		_sails.append_array(landmarks.sails)
 		WorkerThreadPool.wait_for_task_completion(jobs[index])
-		strips[index].build(zone, $RiverReflection, plant_meshes)
+		strips[index].build(zone, $RiverReflection, plant_meshes, _grass)
 		strips[index] = null
 	# Optional playtest start. All zones still exist, including the road behind us.
 	var start := 0

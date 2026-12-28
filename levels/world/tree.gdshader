@@ -4,6 +4,7 @@ render_mode world_vertex_coords, specular_disabled, cull_disabled;
 
 uniform sampler2D foliage : filter_linear_mipmap, repeat_disable;
 uniform bool bloom;
+uniform bool bracken;
 uniform sampler2D bark : filter_linear_mipmap, repeat_enable;
 
 void vertex() {
@@ -40,6 +41,10 @@ void vertex() {
 		float weight = smoothstep(0.0, 0.8, edge);
 		VERTEX.xz += (wind * 0.043 + 0.019 * flutter) * weight * min(1.0, height);
 		COLOR.rgb *= (0.69 + 0.38 * edge + 0.12 * smoothstep(0.0, 7.0, height));
+		if (bracken) {
+			VERTEX.xz += height * (wind * 0.096 + branch * 0.062 * flutter);
+			VERTEX.y -= (height + 0.19) * smoothstep(25.0, 43.0, distance(CAMERA_POSITION_WORLD, base));
+		}
 	} else if (COLOR.a < 0.05) {
 		COLOR.rgb *= mix(0.38, 1.0, smoothstep(-0.15, 1.42, height));
 	}

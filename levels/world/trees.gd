@@ -235,6 +235,44 @@ static func fruit(model: Geo, p: Vector3, r: float, color: Color) -> void:
 	model.round_since(start, p)
 
 
+# Curled woodland fronds. Each strip grows outwards from a sunk root,
+# arcs over a shoulder and settles lower at the tip. Adjacent strips share
+# the same edges so the midrib stays continuous in the wind.
+func fern() -> ArrayMesh:
+	_rng.seed = 246
+	var fern_mesh := Geo.new()
+	for i in 11:
+		var dir := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i)
+		var across := dir.cross(Vector3.UP)
+		var vigor := _rng.randf_range(0.73, 1.14)
+		var tall := i >= 7
+		var reach := (0.32 if tall else 0.651) * vigor
+		var lift := (0.77 if tall else 0.392) * vigor
+		var shade := Color("a6c76f", 0.8).darkened(0.024 * (i % 6))
+		var p := Vector3.DOWN * 0.111
+		var side := across * 0.149
+		fern_mesh.keep_at_distance = i % 2 == 0
+		for j in 4:
+			var u := (j + 1) * 0.25
+			var arch := (0.088 if tall else 0.217) * sin(PI * u)
+			var q := dir * (0.036 + reach * u * u) + Vector3.UP * (arch + lift * u)
+			var next := across.rotated(dir, 0.36 * sin(i + u * PI)) * 0.202 * vigor
+			fern_mesh.quad(p - side, p + side, q + next, q - next, shade)
+			fern_mesh.map_quad(Vector2(0, 1.25 - u), Vector2(1, 1 - u))
+			p = q
+			side = next
+	fern_mesh.begin_proxy(0.063)
+	for dir: Vector3 in [Vector3.BACK, Vector3.RIGHT, Vector3.LEFT]:
+		var across := dir.cross(Vector3.UP) * 0.31
+		var p := Vector3.DOWN * 0.11
+		var q := Vector3.UP * 0.7 + dir * 0.52
+		fern_mesh.quad(p - across, p + across, q + across, q - across, Color("98b476", 0.8))
+		fern_mesh.map_quad(Vector2(0, 1), Vector2(1, 0))
+	var mesh := _finish(fern_mesh, preload("res://assets/world/bracken.png"))
+	mesh.surface_get_material(0).set_shader_parameter("bracken", true)
+	return mesh
+
+
 func shrub() -> ArrayMesh:
 	_rng.seed = 134
 	var plant := Geo.new()

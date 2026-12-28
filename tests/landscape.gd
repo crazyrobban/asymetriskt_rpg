@@ -34,6 +34,11 @@ func run() -> void:
 			await process_frame
 		var land := level.get_node("Valley") as Node3D
 		if scene == Road:
+			var grass := land.get_node("goldfields/Verge").get_child(0) as MultiMeshInstance3D
+			var forest := land.get_node("thornwood/Verge").get_child(0) as MultiMeshInstance3D
+			check(grass.multimesh.mesh.surface_get_material(0) == forest.multimesh.mesh.surface_get_material(0),
+					"Duplicated grass uniforms between zones")
+			check(land.has_node("thornwood/Fern"), "Missing woodland ferns")
 			# Travel south, in increasing Z, following the mesh vertex order.
 			var seam := {}
 			for i in range(land.get_child_count() - 1, -1, -1):
