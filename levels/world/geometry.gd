@@ -48,6 +48,17 @@ func _face(indices: PackedInt32Array) -> void:
 		_silhouette.append_array(indices)
 
 
+# Round a cluster such as hanging fruit while preserving the sharp edge
+# of the neighbouring branch. All faces here own their corner vertices.
+func vertex_count() -> int:
+	return _vertices.size()
+
+
+func round_since(first: int, center: Vector3) -> void:
+	for i in range(first, _vertices.size()):
+		_normals[i] = (_vertices[i] - center).normalized()
+
+
 # Most props only need vertex colours. Leave their UV channel empty.
 func map_quad(start: Vector2, end: Vector2) -> void:
 	_uv.resize(_vertices.size() - 4)

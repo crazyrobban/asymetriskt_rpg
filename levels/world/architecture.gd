@@ -1,7 +1,7 @@
 extends "res://levels/world/geometry.gd"
 ## Opaque architectural parts share one material and one draw per building.
-## Vertex alpha tags light (0), masonry (.2), tile (.4), timber (.6/.64),
-## metal (.72), glass (.82), foliage (.92) and painted surfaces (1).
+## Vertex alpha tags light (0), masonry (.2), tile (.4), straw (.48), boarding (.55),
+## timber (.6/.64), end grain (.68), metal (.72), glass (.82), foliage (.92) and paint (1).
 
 const Finish := preload("res://levels/world/architecture.tres")
 const ASHLAR := Color("958b7e", 0.2)
@@ -97,6 +97,24 @@ func lantern(p: Vector3, scale := 1.0) -> void:
 	taper(p + Vector3.UP * r, r * 1.42, r * 0.36, r, IRON, 6)
 	taper(p - Vector3.UP * 1.43 * r, r * 0.68, r * 1.17, 0.45 * r, IRON, 6)
 	taper(p + Vector3.UP * 1.87 * r, r * 0.34, r * 0.37, r * 0.4, BRASS, 6)
+
+
+# Give the short logs irregular lengths and cross sections. Only the exposed
+# ends need radial coordinates. Bark along the shaft uses the beam material.
+func firewood(p: Vector3, depth: float) -> void:
+	var end := p + Vector3.BACK * (depth * 0.5 + _rng.randf_range(-0.09, 0.09))
+	var start := p + Vector3.FORWARD * depth * 0.5
+	var tint := Color("bd8c57", 0.68).lightened(_rng.randf_range(0.0, 0.14))
+	var r := _rng.randf_range(0.237, 0.251)
+	var phase := _rng.randf() * TAU
+	for i in 10:
+		var a := Vector3.RIGHT.rotated(Vector3.BACK, phase + TAU / 10 * i)
+		var b := Vector3.RIGHT.rotated(Vector3.BACK, phase + TAU / 10 * (i + 1))
+		quad(start + a * r, start + b * r, end + b * r, end + a * r, Color("4a3123", 0.64))
+		triangle(start, start + b * r, start + a * r, OAK)
+		triangle(end, end + a * r, end + b * r, tint)
+		_uv.resize(_vertices.size() - 3)
+		_uv.append_array(PackedVector2Array([Vector2.ZERO, Vector2(a.x, a.y), Vector2(b.x, b.y)]))
 
 
 # Leaves and blooms share the wall surface. Discard only the close leaf

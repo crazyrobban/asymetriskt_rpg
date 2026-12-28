@@ -208,26 +208,31 @@ func apple() -> ArrayMesh:
 		tree.keep_at_distance = false
 		for j in 5:
 			var dir := axis.rotated(Vector3.UP, j * 1.28)
-			var apple_pos := tip + dir * 0.84 - Vector3.UP * _rng.randf_range(0.71, 1.03)
-			tree.beam(apple_pos, tip + dir * 0.64, 0.022, BARK)
-			var red := Color("db3520").lerp(Color("f49321"), _rng.randf_range(0.0, 0.48))
-			fruit(tree, apple_pos, _rng.randf_range(0.095, 0.133), red)
+			var apple_pos := tip + dir * 0.88 - Vector3.UP * _rng.randf_range(0.57, 0.92)
+			var spur := apple_pos + Vector3.UP * 0.174 - dir * 0.032
+			tree.beam(tip, spur, 0.024, BARK)
+			tree.beam(apple_pos, spur, 0.017, BARK)
+			_fan(tree, spur, spur + dir * 0.338, dir.cross(Vector3.UP) * 0.134, Vector3.DOWN * 0.092, leaf)
+			var red := Color("a51621").lerp(Color("f4892c"), _rng.randf_range(0.0, 0.68))
+			fruit(tree, apple_pos, _rng.randf_range(0.077, 0.118), red)
 	_sprays(tree, Vector3.UP * 4.22, Vector3(1.53, 1.46, 1.47), Color("bdd87c"), 17)
 	return _finish(tree, LEAVES)
 
 
 static func fruit(model: Geo, p: Vector3, r: float, color: Color) -> void:
 	# A broad shoulder and the small hollow around the stem read at eye level.
+	var start := model.vertex_count()
 	var up := Vector3.UP * r
-	for i in 7:
-		var a := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 7) * r
-		var b := a.rotated(Vector3.UP, TAU / 7)
+	for i in 9:
+		var a := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 9) * r
+		var b := a.rotated(Vector3.UP, TAU / 9)
 		var top := p + up * 0.78
 		var base := p - up * 0.71
 		model.triangle(top - up * 0.22, top + a * 0.61, top + b * 0.61, color.lightened(0.12))
 		model.quad(p + a, p + b, top + b * 0.61, top + a * 0.61, color)
 		model.quad(base + a * 0.55, base + b * 0.55, p + b, p + a, color.darkened(0.08))
 		model.triangle(base - up * 0.13, base + b * 0.55, base + a * 0.55, color.darkened(0.18))
+	model.round_since(start, p)
 
 
 func shrub() -> ArrayMesh:

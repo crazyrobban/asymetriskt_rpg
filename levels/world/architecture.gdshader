@@ -2,7 +2,7 @@ shader_type spatial;
 #include "relief.gdshaderinc"
 
 // Each building stays opaque. Vertex alpha selects the finish; only the
-// lanterns and inset panes need authored UVs, the other faces use metres.
+// lanterns, log ends and inset panes need UVs. Other faces use metres.
 uniform sampler2D leaves : filter_linear_mipmap, repeat_enable;
 uniform sampler2D patina : repeat_enable, filter_linear_mipmap;
 uniform sampler2D oak : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -83,17 +83,43 @@ void fragment() {
 		vec3 amber = mix(vec3(0.86, 0.312, 0.047), vec3(1.0, 0.858, 0.485), fringe);
 		glow = amber * flicker * (0.65 + 0.38 * fringe);
 		base = amber * 0.22;
-	} else if (tag < 0.50) {
+	} else if (tag < 0.45) {
 		bool roof = tag > 0.30;
 		vec4 masonry = courses(uv, base, stain, grit, roof);
 		float grain = texture(crag, uv * 0.47 + seed).g - 0.413;
 		base = masonry.rgb * (0.972 + 0.31 * stain + 0.24 * grit + (roof ? 0.34 : 0.86) * grain);
 		relief = masonry.a + grain * (roof ? 0.007 : 0.023);
-	} else if (tag < 0.68) {
+	} else if (tag < 0.50) {
+		// Straw follows the slope from the stake out to the skirt.
+		float angle = atan(p.x, p.z + 0.00001) / TAU;
+		vec2 bundles = vec2(p.y * 0.88, angle * 20.0 + 0.037 * stain);
+		float blade = texture(oak, bundles).g;
+		float straw = texture(oak, bundles * vec2(0.54, 2.0) + blade * 0.066).g;
+		base *= 0.23 + blade * 0.96 + straw * 0.96 + 0.39 * stain;
+		relief = (blade + straw) * 0.035;
+	} else if (tag < 0.66) {
 		vec2 grain_uv = tag < 0.61 && abs(face.y) < 0.67 ? uv.yx : uv;
 		vec3 wood = texture(oak, grain_uv * vec2(0.47, 0.927) + seed).rgb;
 		base *= vec3(0.344) + wood * vec3(1.52, 1.94, 2.41) + 0.16 * grit + 0.22 * stain;
 		relief = wood.g * 0.026 + 0.006 * grit;
+		if (tag < 0.58 && abs(face.y) < 0.67) {
+			float q = grain_uv.y * 4.65;
+			float pixel = min(fwidth(q) * 0.38, 0.44);
+			q += (wood.r - 0.5) * 0.062;
+			float joint = smoothstep(0.011 - pixel, 0.044 + pixel, 0.5 - abs(fract(q) - 0.5));
+			float fade = 1.0 - smoothstep(0.17, 0.45, pixel);
+			float plank = (0.32 + 0.68 * joint) * (0.84 + 0.27 * random_block(vec2(floor(q), 1.0)));
+			base *= mix(0.91, plank, fade);
+			relief += joint * fade * 0.011;
+		}
+	} else if (tag < 0.70) {
+		// Saw marks and the bark rim around each split log.
+		float r = length(UV + vec2(0.0, 0.052));
+		float distance_to_center = length(UV + vec2(0.024, -0.035)) + 0.054 * grit;
+		float rings = sin(distance_to_center * 97.0);
+		float rim = smoothstep(0.78, 0.87, r + grit * 0.173);
+		base = mix(base * (0.93 + 0.08 * rings + 0.39 * grit + 0.37 * stain), vec3(0.232, 0.138, 0.082), rim);
+		relief = 0.002 * rings + 0.016 * rim;
 	} else if (tag < 0.77) {
 		// Darken old metal and keep small highlights along the fittings.
 		base *= 0.97 + 0.51 * stain + 0.57 * grit;
