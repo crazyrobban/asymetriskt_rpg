@@ -219,20 +219,26 @@ func apple() -> ArrayMesh:
 	return _finish(tree, LEAVES)
 
 
-static func fruit(model: Geo, p: Vector3, r: float, color: Color) -> void:
-	# A broad shoulder and the small hollow around the stem read at eye level.
+static func fruit(model: Geo, p: Vector3, r: float, color: Color, pear := false) -> void:
+	# Round shoulders and a shallow dimple around the stem. Pears narrow
+	# above the widest ring. All rows reuse this profile, including trees.
 	var start := model.vertex_count()
 	var up := Vector3.UP * r
+	var top := p + up * (1.36 if pear else 0.81)
+	var shoulder := p + up * (0.97 if pear else 0.43)
+	var base := p - up * 0.61
+	var crown := 0.24 if pear else 0.57
+	var neck := 0.46 if pear else 0.92
 	for i in 9:
 		var a := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 9) * r
 		var b := a.rotated(Vector3.UP, TAU / 9)
-		var top := p + up * 0.78
-		var base := p - up * 0.71
-		model.triangle(top - up * 0.22, top + a * 0.61, top + b * 0.61, color.lightened(0.12))
-		model.quad(p + a, p + b, top + b * 0.61, top + a * 0.61, color)
-		model.quad(base + a * 0.55, base + b * 0.55, p + b, p + a, color.darkened(0.08))
-		model.triangle(base - up * 0.13, base + b * 0.55, base + a * 0.55, color.darkened(0.18))
-	model.round_since(start, p)
+		model.triangle(top - up * 0.16, top + a * crown, top + b * crown, color.lightened(0.13))
+		model.quad(shoulder + a * neck, shoulder + b * neck, top + b * crown, top + a * crown,
+				color.lightened(0.055))
+		model.quad(p + a, p + b, shoulder + b * neck, shoulder + a * neck, color)
+		model.quad(base + a * 0.72, base + b * 0.72, p + b, p + a, color.darkened(0.09))
+		model.triangle(base - up * 0.22, base + b * 0.72, base + a * 0.72, color.darkened(0.21))
+	model.round_since(start, p, 0.83 if pear else 1.0)
 
 
 # Curled woodland fronds. Each strip grows outwards from a sunk root,

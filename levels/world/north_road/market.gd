@@ -9,7 +9,9 @@ const Gear := preload("res://inventory/gear.gd")
 const BEAM := Craft.OAK
 const WOOD := Craft.PINE
 const LINEN := Color("fff0cb")
-const FRUIT := [Color("c44125"), Color("a7a431"), Color("f39921"), Color("892c4a")]
+const FRUIT: Array[Color] = [
+	Color("bd281c", 0.97), Color("929425", 0.97), Color("f39921", 0.97), Color("712540", 0.97),
+]
 const CLOTH := [Color("8b3831"), Color("235362"), Color("d98c2a"), Color("5b4566")]
 
 
@@ -128,9 +130,9 @@ func _stall(root: Node3D, p: Vector3, service: String) -> void:
 		_produce(stall)
 	var shop := stall.place(root, service, p)
 	var light := OmniLight3D.new()
-	light.position = Vector3(0, 2.57, 1.21)
+	light.position = Vector3(0, 2.39, 1.04)
 	light.light_color = Color("ffcb88")
-	light.light_energy = 0.69
+	light.light_energy = 1.12
 	light.omni_range = 4.1
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 44
@@ -167,19 +169,34 @@ func _produce(stall: Craft) -> void:
 			for i in 4 - layer:
 				for j in 3 - layer:
 					var item := offset + Vector3(i * 0.188 - 0.28 + layer * 0.094,
-							0.115 + layer * 0.153, j * 0.213 - 0.21 + layer * 0.106)
-					Trees.fruit(stall, item, 0.103, FRUIT[bin].lightened(_rng.randf() * 0.11))
-					var stem := Vector3(0.04, 0.124, 0).rotated(Vector3.UP, 2.4 * (j + i * 4 + bin))
-					stall.beam(item, item + stem, 0.013, BEAM)
+							0.124 + layer * 0.117, (j - 1 + layer * 0.5) * 0.203)
+					var variation := _rng.randf()
+					var dir := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * (j + i * 4 + bin))
+					var radius := 0.091 + variation * 0.014
+					item += dir * 0.022 + Vector3.UP * (variation - 0.5) * 0.025
+					var peel := FRUIT[bin].lerp(Color("f0b734", 0.97), 0.24 * variation)
+					Trees.fruit(stall, item, radius, peel, bin == 1)
+					if layer:
+						var tip := item + Vector3.UP * radius * (1.64 if bin == 1 else 1.16)
+						stall.beam(tip, tip + dir * 0.024 - Vector3.UP * 0.062, 0.009, BEAM)
+						if variation < 0.37:
+							var mid := tip + dir * 0.058
+							var cross := dir.cross(Vector3.UP) * 0.033
+							stall.quad(tip, mid + cross, mid + dir * 0.064, mid - cross, Color("607828", 0.97))
 	# Braids of garlic and onions hang on the back rail.
 	stall.box(Vector3(0, 2.45, -1.02), Vector3(3.79, 0.12, 0.12), BEAM)
 	for i in 4:
 		var cord := Vector3(1.58 - i * 0.31, 2.4, -0.93)
-		var skin := Color("bb5c23") if i < 2 else Color("f5dab3")
+		var skin := Color("bd6429", 0.97) if i < 2 else Color("f7dfb4", 0.97)
 		stall.beam(cord, cord - Vector3.UP * 0.73, 0.044, WOOD)
 		for j in 8 - i % 3:
 			var bulb := cord + Vector3(sin(2.4 * j) * 0.076, -0.099 * j - 0.15, 0.084 * cos(2.4 * j))
-			stall.crown(bulb, Vector3(0.084, 0.104, 0.084), skin, true, 6)
+			var start := stall.vertex_count()
+			stall.taper(bulb - Vector3.UP * 0.072, 0.051, 0.088, 0.061, skin.darkened(0.1), 7)
+			stall.taper(bulb - Vector3.UP * 0.011, 0.088, 0.066, 0.059, skin, 7)
+			stall.taper(bulb + Vector3.UP * 0.048, 0.066, 0.015, 0.069, skin.lightened(0.09), 7)
+			stall.round_since(start, bulb, 0.78)
+			stall.beam(bulb, cord - Vector3.UP * (0.099 * j + 0.02), 0.02, WOOD)
 	# A suspended balance, with two brass pans on short chains.
 	var pivot := Vector3(-1.04, 2.16, -0.53)
 	stall.beam(pivot, pivot + Vector3.UP * 1.23, 0.037, Craft.IRON)

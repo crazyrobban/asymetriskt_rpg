@@ -135,13 +135,21 @@ void fragment() {
 		glow = glass * (base.r > base.b ? 0.83 : 0.46);
 		base = glass * 0.38;
 		matte = 0.22;
-	} else if (tag < 0.965) {
+	} else if (tag < 0.95) {
 		// Blend shadows from small overlapping leaves into the hedge core.
 		vec4 spray = texture(leaves, uv * 1.32 + seed);
 		float foliage = spray.a * (spray.g - 0.34);
 		base *= 0.83 + foliage * 1.27 + 0.67 * grit + 0.31 * stain;
 		relief = foliage * 0.034 + 0.007 * grit;
 		glow = base * 0.12;
+	} else if (tag < 0.986) {
+		// Fruit and onion skins have a waxy sheen. Use a fixed projection
+		// to keep the speckles in place across smoothly rounded surfaces.
+		vec2 peel = p.xy + p.z * vec2(-0.74, 0.68);
+		float grain = texture(patina, peel * 4.17).r - 0.5;
+		base *= 0.92 + 0.16 * grain + 0.14 * local_face.y;
+		matte = 0.45 + 0.21 * grain;
+		relief = 0.001 * grain;
 	} else {
 		// Limewash catches rain streaks below the eaves and damp near the sill.
 		float wash = texture(patina, uv * vec2(0.78, 0.06) + seed).r;

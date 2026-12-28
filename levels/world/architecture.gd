@@ -1,7 +1,7 @@
 extends "res://levels/world/geometry.gd"
 ## Opaque architectural parts share one material and one draw per building.
 ## Vertex alpha tags light (0), masonry (.2), tile (.4), straw (.48), boarding (.55),
-## timber (.6/.64), end grain (.68), metal (.72), glass (.82), foliage (.92) and paint (1).
+## timber (.6/.64), end grain (.68), metal (.72), glass (.82), foliage (.92), fruit (.97) and paint (1).
 
 const Finish := preload("res://levels/world/architecture.tres")
 const ASHLAR := Color("958b7e", 0.2)
