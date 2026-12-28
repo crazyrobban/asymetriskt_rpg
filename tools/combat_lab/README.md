@@ -10,6 +10,34 @@ Use **Playtest** to feel when control returns after a strike. Use **Playback** t
 
 ![Overhead recovery with the buffer open, the movement band about to start, and the recovery controls on the right](../../docs/screenshots/greataxe-recovery.png)
 
+## Configuration and sharing
+
+Press **F3** during Playback or Playtest. Configuration pauses the session. Pick an action and change the sliders. The timing bars update as you drag. Press **Esc** or **F3** to return. Paused Playback recalculates the current frame. During a fight, new attack and defence timings take effect on the next action. The movement and input buffer controls can update the current recovery. Nothing here changes the main game.
+
+![Parry timing, practice drill and profile controls](../../docs/screenshots/greataxe-configuration.png)
+
+### Try a longer parry window
+
+1. Select **Parry → Timing**. Change **Active parry window** from 12 to 18 frames (200 to 300 ms). Gold marks preparation, mint marks the active window and blue marks recovery.
+2. Click **Start drill**. This starts a fresh Playtest at the practice distance with the current opponent. Follow the direction cue and press **E**. Tap **E** again after a catch for a kick. Press **R** to restart.
+3. Press **F3**. Under **Follow-up**, adjust the kick window and opponent stagger. Under **Recovery**, compare successful and failed recovery. Shortening successful recovery can shorten the kick window. Press **Esc** to continue.
+4. Choose **Dodge** to change push-off, evasion, distance and landing time. Try **direction + Space**. **Preview** automatically times the defence against the incoming blow. **Start drill** leaves timing to you.
+
+### Tune attacks
+
+- **Light cut → Follow-up** has separate reaction windows for hits and misses. Select **Queue early** to use an opening and closing percentage instead.
+- **Heavy diagonal → Follow-up** controls the window for an underhand. **Underhand → Follow-up** controls the overhead, which requires a hit. The rising follow-up after a missed light uses the underhand settings. **Preview follow-up** automatically queues the move.
+- **Recovery** controls how long it takes to return to guard and when movement can start. Movement counts back from the end. Grip changes have separate durations and Playtest switches. For kick and bash, planted steps determine the total duration, so only movement timing is adjustable.
+- **Input buffer** queues one new action near the end of attack recovery. Sliders show requested milliseconds or whole frames. Combat runs at 60 ticks per second, so the timing bars show the effective rounded intervals.
+
+### Save a test profile
+
+**Save** (or **Ctrl+S** in Configuration) writes to the selected local slot A, B or C. **Load** restores a slot and restarts the drill. **Reset this tab** restores only the displayed controls. **Reset tuning** restores the whole lab. Save any changes you want to keep first.
+
+Use **Export JSON** to give the current settings a filename, for example `Paul - longer parry.json`. Share that file along with the lab version and a short note about the fight. It contains combat timings, follow-up windows, Playtest grip switches, opponent settings and speed. It excludes the current fight, camera, playback comparisons and input history.
+
+**Import JSON** opens a shared profile and restarts the drill. Save to a spare slot to keep it locally. An invalid profile leaves your settings unchanged.
+
 ## Directional attacks in Playtest
 
 1. Start with **Start right** in the top bar. Hold **A** and left-click. The fighter switches to the left grip during the light draw. Release A as soon as you click. After recovery, click again without moving to attack from the left immediately.

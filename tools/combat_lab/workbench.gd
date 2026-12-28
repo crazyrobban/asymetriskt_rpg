@@ -14,6 +14,9 @@ const FIELDS := [1, 0, 1, 2, 3, 1, 1, 1, 0, 0, 3, 3, 1, 1, 3, 1, 0, 1, 3, 0, 0, 
 const ACTION_PROFILE := {A.LIGHT: 0, A.HEAVY: 1, A.OVERHEAD: 2, A.FINISH: 2, A.RISE: 3}
 const STEP := 1.0 / 60.0
 @export var start_playing := false
+const Configuration := preload("res://tools/combat_lab/configuration.gd")
+var config := Configuration.new()
+var _config_running := false
 var demo
 var live
 var legacy
@@ -79,21 +82,10 @@ func _ready() -> void:
 				restart()
 			else:
 				seek(_elapsed - _segment))
-	overhead_live.toggled.connect(func(on):
-		live.overhead_finish = on
-		_refresh())
-	miss_live.toggled.connect(func(on):
-		live.miss_finish = on
-		_refresh())
-	recoil_live.toggled.connect(func(on):
-		live.recoil_finish = on
-		_refresh())
-	high_live.toggled.connect(func(on):
-		live.high_finish = on
-		_refresh())
-	low_live.toggled.connect(func(on):
-		live.low_finish = on
-		_refresh())
+	config.setup(self)
+	var fields := [low_live, high_live, recoil_live, miss_live, overhead_live]
+	for i in fields.size():
+		fields[i].toggled.connect(_grip_switch.bind(Tune.SWITCHES[i]))
 	_trail_node.hide()
 	_preview = demo
 	choose(2)
@@ -193,7 +185,103 @@ func _show_stage(stage) -> void:
 	_tracked = -1
 
 
+func _grip_switch(on: bool, key: String) -> void:
+	tuning.values[key] = int(on)
+	live.set(key, on)
+	_refresh()
+
+
+func _sync_switches() -> void:
+	var fields := [low_live, high_live, recoil_live, miss_live, overhead_live]
+	for i in fields.size():
+		var key: String = Tune.SWITCHES[i]
+		var enabled := bool(tuning.values[key])
+		fields[i].set_pressed_no_signal(enabled)
+		live.set(key, enabled)
+
+
+func configure() -> void:
+	if config.visible:
+		_close_config()
+		return
+	if _clean:
+		clean_view()
+	_config_running = running
+	release()
+	running = false
+	config.open()
+	grip_picker.disabled = true
+	for button in modes:
+		tint(button, false)
+	tint(config_button, true)
+
+
+func _close_config() -> void:
+	config.hide()
+	grip_picker.disabled = false
+	tint(config_button, false)
+	tint(modes[int(testing)], true)
+	_sync_switches()
+	_sync()
+	if config.changed:
+		if not live.can_buffer():
+			live.buffered = A.IDLE
+		live._view()
+		if testing:
+			_demo_dirty = true
+		elif active == demo:
+			seek(_elapsed - _segment)
+	if testing and _config_running:
+		capture()
+	else:
+		running = _config_running
+	_refresh()
+
+
+func start_drill() -> void:
+	_config_running = false
+	_close_config()
+	tuning.values.drill = Lab.Target.SPAR
+	tuning.values.range = Knight.mark(tuning.values).x if tuning.values.knight else 2.0
+	live.drill = Lab.Target.SPAR
+	_demo_dirty = true
+	mode(true)
+	_sync_opponent()
+	_sync()
+	live.reset()
+	_refresh()
+
+
+func preview_action(index: int, chain := false) -> void:
+	_config_running = false
+	_close_config()
+	choose(index)
+	if chain and not comparisons:
+		if index in [1, 2]:
+			follow.button_pressed = true
+		elif index == 4:
+			finish_chain.button_pressed = true
+
+
+func _defend_at() -> int:
+	var v := tuning.values
+	var lead: int = (v.dodge_start + int(v.dodge_active / 2)) if selection == DODGE_PREVIEW else (v.parry_start + int(v.parry_active / 2))
+	return Knight.CONTACT - lead
+
+
+func _knight_length() -> int:
+	var v := tuning.values
+	var duration: int = v.parry_start + v.parry_active + maxi(v.parry_success, v.parry_fail)
+	if selection == DODGE_PREVIEW:
+		duration = v.dodge_start + v.dodge_active + v.dodge_land
+	return maxi(Knight.TOTAL, _defend_at() + duration)
+
+
 func mode(play: bool) -> void:
+	if config.visible:
+		if testing:
+			_config_running = false
+		_close_config()
 	if testing == play:
 		if play:
 			capture()
@@ -518,7 +606,7 @@ func restart() -> void:
 		if selection in [6, KICK_PREVIEW, DODGE_PREVIEW]:
 			demo.drill = Lab.Target.SPAR
 			if not _knight_preview():
-				demo._spar = 68 if selection == DODGE_PREVIEW else 61
+				demo._spar = _defend_at()
 		demo.guard.previous_right = parry_side.visible and parry_side.selected == 2
 		var right_side: bool = parry_side.visible and _dummy_side() == 1
 		if right_side:
@@ -751,19 +839,17 @@ func _window_changed() -> void:
 func preset(which: int) -> void:
 	if which == 0:
 		notice.text = "Preset saved locally" if tuning.save(slot.selected) else "Save failed"
+		config.message.text = notice.text
 		return
 	if which == 1 and not tuning.load_slot(slot.selected):
 		notice.text = "Empty or invalid preset"
+		config.message.text = notice.text
 		return
 	if which == 2:
 		tuning.reset()
-		low_live.button_pressed = false
-		high_live.button_pressed = false
-		recoil_live.button_pressed = false
-		miss_live.button_pressed = false
-		overhead_live.button_pressed = false
 	elif not comparisons:
 		tuning.use_moveset()
+	_sync_switches()
 	_sync()
 	_sync_opponent()
 	if not testing:
@@ -773,7 +859,10 @@ func preset(which: int) -> void:
 	_demo_dirty = true
 	live.reset()
 	restart()
-	notice.text = "Preset loaded" if which == 1 else "Default settings restored"
+	notice.text = ["", "Preset loaded", "Default settings restored", "Imported • Save to keep locally"][which]
+	if config.visible:
+		config.open()
+		config.message.text = notice.text
 
 
 func target_changed(index: int) -> void:
@@ -815,6 +904,8 @@ func step() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if config.visible:
+		return
 	if running:
 		_credit += delta * tuning.values.speed
 		while _credit + 0.000001 >= STEP:
@@ -847,7 +938,7 @@ func _tick() -> void:
 				_elapsed -= 1
 		if _knight_preview() and demo.action == A.IDLE:
 			var dodge := selection == DODGE_PREVIEW
-			if demo._spar == Knight.CONTACT - (10 if dodge else 17):
+			if demo._spar == _defend_at():
 				var axis: Vector2 = Lab.DIRECTIONS[demo._threat]
 				demo.request(OPENER[selection], Vector2.RIGHT if dodge and axis.y else axis)
 		if selection == KICK_PREVIEW and demo.can_kick():
@@ -856,7 +947,7 @@ func _tick() -> void:
 			demo.request(A.HEAVY)
 		demo._physics_process(STEP)
 		if _knight_preview():
-			if _elapsed >= Knight.TOTAL:
+			if _elapsed >= _knight_length():
 				_finished = 1
 		elif before != demo.action:
 			if demo.action == A.IDLE:
@@ -969,7 +1060,7 @@ func stage_input(event: InputEvent) -> void:
 func clean_view() -> void:
 	_clean = not _clean
 	for child in canvas.get_children():
-		if child != screen and child != resume:
+		if child != screen and child != resume and child != config:
 			child.visible = not _clean
 	screen.position = Vector2.ZERO if _clean else Vector2(222, 62)
 	screen.size = canvas.size if _clean else Vector2(772, 486)
@@ -979,6 +1070,17 @@ func _input(event: InputEvent) -> void:
 	if not is_node_ready():
 		return
 	var tap: bool = event is InputEventKey and event.pressed and not event.echo
+	if config.dialog.visible:
+		return
+	if tap and (event.keycode == KEY_F3 or (config.visible and event.keycode == KEY_ESCAPE)):
+		configure()
+		get_viewport().set_input_as_handled()
+		return
+	if config.visible and not (tap and event.keycode == KEY_F2):
+		if tap and event.ctrl_pressed and event.keycode == KEY_S:
+			preset(0)
+			get_viewport().set_input_as_handled()
+		return
 	if tap and event.keycode == KEY_F11:
 		clean_view()
 		get_viewport().set_input_as_handled()
@@ -1158,10 +1260,10 @@ func _refresh() -> void:
 					track.phases[4] = split - track.phases[0] - track.phases[1] - track.phases[2] - track.phases[3]
 					var duration: float = timing.durations[5]
 					if high or rising:
-						duration = tuning.values.high_ms
+						duration = active._cut_settings.high_ms
 						track.names[5] = "High grip change"
 					elif active.swing.regrip or (a == A.HEAVY and active.low_finish):
-						duration = tuning.values.low_ms
+						duration = active._cut_settings.low_ms
 						track.names[5] = "Low grip change"
 					track.phases[5] = Tune.frames(active._return_ms() if a == A.RETURN else duration)
 					track.total = split + int(track.phases[5])
@@ -1173,9 +1275,8 @@ func _refresh() -> void:
 			match a:
 				A.DRAW: track.total = Clips.LIGHT_LOAD
 				A.BASH: track.total = active.swing.bash.duration()
-				A.PARRY: track.total = 60
+				A.PARRY, A.DODGE: track.total = active.defence_total()
 				A.KICK: track.total = Lab.KICK_DURATION
-				A.DODGE: track.total = Lab.DODGE_TICKS
 				_:
 					track.total = active.swing.light.idle_ticks
 					track.cursor = active._clock
@@ -1184,9 +1285,10 @@ func _refresh() -> void:
 			if a == A.KICK:
 				track.names = PackedStringArray(["Step", "Lift", "Kick", "Recover"])
 				track.phases = PackedFloat32Array([11, 6, 8, Lab.KICK_DURATION - 25])
-			if a == A.DODGE:
-				track.names = PackedStringArray(["Push", "Evade", "Land"])
-				track.phases = PackedFloat32Array([2, 16, Lab.DODGE_TICKS - 18])
+			if a in [A.DODGE, A.PARRY]:
+				var p: Vector3i = active.defence_phases()
+				track.names = PackedStringArray(["Push", "Evade", "Land"] if a == A.DODGE else ["Prepare", "Parry", "Recover"])
+				track.phases = PackedFloat32Array([p.x, p.y, p.z])
 			if a == A.BASH and active.swing.bash is Lab.SteppingBash:
 				if active.frame >= Lab.Bash.EXTEND and active.swing.bash.contact < 0:
 					track.names = PackedStringArray(["Load", "Drive", "Bash", "Overextended", "Recover"])
@@ -1202,11 +1304,12 @@ func _refresh() -> void:
 				track.phases = PackedFloat32Array([track.total])
 		if _knight_preview():
 			section.text = MOVES[selection]
-			track.total = Knight.TOTAL
+			track.total = _knight_length()
 			track.cursor = _elapsed
 			track.names = PackedStringArray(["Windup", "Approach", "Defend", "Kick" if selection == KICK_PREVIEW else "Recover"])
-			var defend := 68 if selection == DODGE_PREVIEW else 61
-			track.phases = PackedFloat32Array([48, defend - 48, Knight.CONTACT - defend, Knight.TOTAL - Knight.CONTACT])
+			var defend := _defend_at()
+			var approach := mini(48, defend - 1)
+			track.phases = PackedFloat32Array([approach, defend - approach, Knight.CONTACT - defend, track.total - Knight.CONTACT])
 			if a == A.IDLE:
 				phase.text = "Incoming" if _elapsed < Knight.CONTACT else "Ready"
 		var span: Vector2i = active.recovery_span()

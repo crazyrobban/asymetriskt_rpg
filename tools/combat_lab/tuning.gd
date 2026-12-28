@@ -21,7 +21,26 @@ const OPPONENT := ["knight", "knight_weapon", "knight_attack", "knight_side", "r
 const RECOVERY := ["buffer_ms", "move_light", "move_heavy", "move_rise", "move_overhead", "move_kick", "move_bash"]
 const TRANSFER := ["transfer_ms", "overlap_ms", "advance"]
 const LIGHT_TRANSFER := ["light_transfer_ms", "light_overlap_ms", "light_advance"]
-const BASE := {"overhead_switch_ms": 850.0, "miss_switch_ms": 700.0, "recoil_ms": 550.0, "high_ms": 950.0, "high_miss": 250.0, "low_ms": 850.0, "light_transfer_ms": 400.0, "light_overlap_ms": 275.0, "light_advance": 0.27,
+const DEFENCE := ["parry_start", "parry_active", "parry_success", "parry_fail", "kick_window", "stagger",
+	"dodge_start", "dodge_active", "dodge_land", "dodge_distance"]
+const SWITCHES := ["low_finish", "high_finish", "recoil_finish", "miss_finish", "overhead_finish"]
+const BASE := {
+	"parry_start": 11,
+	"parry_active": 12,
+	"parry_success": 37,
+	"parry_fail": 37,
+	"kick_window": 16,
+	"stagger": 30,
+	"dodge_start": 2,
+	"dodge_active": 16,
+	"dodge_land": 6,
+	"dodge_distance": 1.65,
+	"low_finish": 0,
+	"high_finish": 0,
+	"recoil_finish": 0,
+	"miss_finish": 0,
+	"overhead_finish": 0,
+	"overhead_switch_ms": 850.0, "miss_switch_ms": 700.0, "recoil_ms": 550.0, "high_ms": 950.0, "high_miss": 250.0, "low_ms": 850.0, "light_transfer_ms": 400.0, "light_overlap_ms": 275.0, "light_advance": 0.27,
 	"transfer_ms": 550.0, "overlap_ms": 250.0, "advance": 0.40,
 	"grip": Grip.RIGHT, "buffer_ms": 175.0, "move_light": 200.0, "move_heavy": 125.0, "move_rise": 150.0,
 	"move_overhead": 125.0, "move_kick": 200.0, "move_bash": 100.0,
@@ -30,7 +49,23 @@ const BASE := {"overhead_switch_ms": 850.0, "miss_switch_ms": 700.0, "recoil_ms"
 	"heavy_style": Heavy.EXTENDED, "cut_style": PanelData.Light.Cut.EXPLOSIVE, "hit_ms": 250.0, "miss_ms": 350.0, "early": 0.0,
 	"drill": 0.0, "speed": 1.0, "range": 2.0, "hold": 200.0, "miss": 300.0, "step": 0.0,
 	"resistance": 75.0, "hitstop": 15.0, "height": 100.0, "width": 100.0}
-const BOUNDS := {"overhead_switch_ms": Vector2(650, 1150), "miss_switch_ms": Vector2(550, 950), "recoil_ms": Vector2(425, 800), "high_ms": Vector2(750, 1250), "high_miss": Vector2(50, 500),
+const BOUNDS := {
+	"parry_start": Vector2(3, 24),
+	"parry_active": Vector2(2, 24),
+	"parry_success": Vector2(12, 60),
+	"parry_fail": Vector2(12, 60),
+	"kick_window": Vector2(1, 36),
+	"stagger": Vector2(0, 90),
+	"dodge_start": Vector2(1, 12),
+	"dodge_active": Vector2(2, 30),
+	"dodge_land": Vector2(2, 24),
+	"dodge_distance": Vector2(0.5, 3),
+	"low_finish": Vector2(0, 1),
+	"high_finish": Vector2(0, 1),
+	"recoil_finish": Vector2(0, 1),
+	"miss_finish": Vector2(0, 1),
+	"overhead_finish": Vector2(0, 1),
+	"overhead_switch_ms": Vector2(650, 1150), "miss_switch_ms": Vector2(550, 950), "recoil_ms": Vector2(425, 800), "high_ms": Vector2(750, 1250), "high_miss": Vector2(50, 500),
 	"low_ms": Vector2(650, 1150), "light_transfer_ms": Vector2(350, 600), "light_overlap_ms": Vector2(75, 300),
 	"light_advance": Vector2(0.15, 0.35),
 	"transfer_ms": Vector2(400, 800), "overlap_ms": Vector2(50, 250), "advance": Vector2(0.20, 0.50),
@@ -157,18 +192,29 @@ func load_slot(slot: int) -> bool:
 	if not settings.has("cut_style"):
 		settings.cut_style = settings.get("weighted", 0.0)
 		settings.erase("weighted")
-	for key in OPPONENT + RECOVERY + TRANSFER + LIGHT_TRANSFER + ["grip", "low_ms", "high_ms", "high_miss", "recoil_ms", "miss_switch_ms", "overhead_switch_ms"]:
+	for key in DEFENCE + SWITCHES + OPPONENT + RECOVERY + TRANSFER + LIGHT_TRANSFER + ["grip", "low_ms", "high_ms", "high_miss", "recoil_ms", "miss_switch_ms", "overhead_switch_ms"]:
 		if not settings.has(key):
 			settings[key] = BASE[key]
 	# Older slots have only the percentage-based queue.
 	for key in REACTIONS:
 		if not settings.has(key):
 			settings[key] = 1.0 if key == "early" else BASE[key]
+	return _apply(settings, curves, input)
+
+
+func _apply(settings: Dictionary, curves: Array, input: Dictionary) -> bool:
 	for key in BASE:
 		var value = settings.get(key)
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(value) \
 				or value < BOUNDS[key].x or value > BOUNDS[key].y:
 			return false
+	for key in DEFENCE + SWITCHES + ["drill", "early"]:
+		if key != "dodge_distance":
+			if settings[key] != int(settings[key]):
+				return false
+			settings[key] = int(settings[key])
+	if settings.kick_window > settings.parry_success:
+		return false
 	if settings.knight_weapon == 1 and settings.knight_attack > 1:
 		return false
 	for key in OPPONENT + ["grip", "cut_style", "heavy_style", "rise_style", "bash_style", "finisher"]:
@@ -192,3 +238,66 @@ func load_slot(slot: int) -> bool:
 	profiles = curves
 	windows = input
 	return true
+
+# Share plain JSON only. No engine objects or encoded variants are read from player files.
+const FORMAT := "greataxe-lab/v1"
+
+
+func export_profile(filename: String) -> bool:
+	var chains := {}
+	var attacks := {}
+	for i in PROFILES.size():
+		attacks[PROFILES[i]] = profiles[i]
+		if windows.has(i):
+			chains[PROFILES[i]] = [windows[i].x, windows[i].y]
+	var data := {"format": FORMAT, "ticks_per_second": 60, "settings": values,
+			"phase_ms": attacks, "chain_fractions": chains}
+	var file := FileAccess.open(filename, FileAccess.WRITE)
+	if not file:
+		return false
+	file.store_line(JSON.stringify(data, "\t", true, true))
+	file.flush()
+	return file.get_error() == OK
+
+
+func import_profile(filename: String) -> bool:
+	var file := FileAccess.open(filename, FileAccess.READ)
+	if not file or file.get_length() > 131072:
+		return false
+	var json := JSON.new()
+	if json.parse(file.get_as_text()) != OK or not json.data is Dictionary:
+		return false
+	var data: Dictionary = json.data
+	if data.get("format") != FORMAT or data.get("ticks_per_second") != 60:
+		return false
+	var settings = data.get("settings")
+	var attacks = data.get("phase_ms")
+	var chains = data.get("chain_fractions")
+	if not settings is Dictionary or not attacks is Dictionary or not chains is Dictionary:
+		return false
+	if settings.size() != BASE.size() or attacks.size() != PROFILES.size():
+		return false
+	for key in BASE:
+		if not settings.has(key):
+			return false
+	var curves := []
+	for label in PROFILES:
+		var times = attacks.get(label)
+		if not times is Array or times.size() != 6:
+			return false
+		for i in times.size():
+			var n = times[i]
+			if typeof(n) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(n) or n != int(n):
+				return false
+			times[i] = int(n)
+		curves.append(times)
+	var pairs := {}
+	for label in chains:
+		var pair = chains[label]
+		if not pair is Array or pair.size() != 2:
+			return false
+		for n in pair:
+			if typeof(n) not in [TYPE_FLOAT, TYPE_INT]:
+				return false
+		pairs[PROFILES.find(label)] = Vector2(pair[0], pair[1])
+	return _apply(settings, curves, pairs)

@@ -87,6 +87,7 @@ var library := []
 var tabs := []
 var pages := []
 var modes := []
+var config_button: Button
 var knobs := {}
 var tuning := Tune.new()
 var profile := 1
@@ -218,7 +219,8 @@ func build() -> void:
 	grip_picker.tooltip_text = "Starting grip. A or D + click selects a side in Playtest. R restores this grip."
 	for i in 2:
 		modes.append(button_at(top, Rect2(406 + i * 143, 10, 138, 38), ["Playback", "Playtest"][i], Callable(self, "mode").bind(i == 1)))
-	text_at(top, Rect2(702, 9, 40, 40), "F2", 13, MUTED)
+	config_button = button_at(top, Rect2(692, 10, 155, 38), "Configuration   F3", Callable(self, "configure"))
+	modes[1].tooltip_text = "Switch Playback / Playtest   F2"
 	slot = options(top, Rect2(863, 12, 118, 34), ["Preset A", "Preset B", "Preset C"], func(_i): pass)
 	button_at(top, Rect2(989, 12, 72, 34), "Save", Callable(self, "preset").bind(0))
 	button_at(top, Rect2(1068, 12, 72, 34), "Load", Callable(self, "preset").bind(1))

@@ -3,6 +3,8 @@ extends Node3D
 const Knight := preload("res://tools/combat_lab/knight.gd")
 const Tuning := preload("res://tools/combat_lab/tuning.gd")
 var tuning := Tuning.new()
+var defence := Tuning.BASE.duplicate()
+var _cut_settings := Tuning.BASE.duplicate()
 var embedded := false
 var demonstration := false
 var seeking := false
@@ -332,7 +334,7 @@ func _resolve_light() -> void:
 	if not reacting:
 		return
 	_open_frame = frame
-	_close_frame = frame + Tuning.frames(tuning.values.hit_ms if hit else tuning.values.miss_ms)
+	_close_frame = frame + Tuning.frames(_cut_settings.hit_ms if hit else _cut_settings.miss_ms)
 	# Preserve the cut through contact. Spread just the first part of the
 	# recoil or low return over any time still needed for a late input.
 	var timing = attack.timing
@@ -411,13 +413,13 @@ func recovery_span() -> Vector2i:
 
 func _return_ms() -> float:
 	if swing.grounded:
-		return tuning.values.overhead_switch_ms
+		return _cut_settings.overhead_switch_ms
 	if action == Action.LIGHT:
-		return tuning.values.recoil_ms if hit else tuning.values.miss_switch_ms
+		return _cut_settings.recoil_ms if hit else _cut_settings.miss_switch_ms
 	if swing.regrip and swing.regrip.high:
-		return tuning.values.high_ms + (0.0 if hit else tuning.values.high_miss)
-	var duration: float = tuning.values.low_ms if swing.regrip else attack.timing.durations[-1]
-	return duration + (tuning.values.miss if swing.missed_heavy else 0.0)
+		return _cut_settings.high_ms + (0.0 if hit else _cut_settings.high_miss)
+	var duration: float = _cut_settings.low_ms if swing.regrip else attack.timing.durations[-1]
+	return duration + (_cut_settings.miss if swing.missed_heavy else 0.0)
 
 
 # X is the number of frames accepting a fresh action, Y the frames in which
@@ -542,6 +544,7 @@ func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 			else:
 				_grounded(next)
 		Action.DODGE:
+			defence = tuning.values.duplicate()
 			action = next
 			dodge.phase = 0.0
 			dodge.move = -Dodge.Kind.HOP if grip_axis(axis).x < 0 else Dodge.Kind.HOP
@@ -554,6 +557,7 @@ func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 				swing.bash = Bash.new()
 			swing.bash.start(true, true)
 		Action.PARRY:
+			defence = tuning.values.duplicate()
 			action = next
 			model.overhead = guard
 			axis = grip_axis(axis)
@@ -576,6 +580,7 @@ func _begin(next: Action, times: Array, extra := 0) -> void:
 	frame = 0
 	queued = false
 	hit = false
+	_cut_settings = tuning.values.duplicate()
 	attack.start(G.Greataxe, MOVE, false, times)
 	swing.prepare_pull(attack.timing, extra)
 	if swing.transfer:
@@ -757,11 +762,11 @@ func _physics_process(_delta: float) -> void:
 			Action.DODGE: _dodge()
 			Action.PARRY:
 				guard.clock = _clock
-				guard.age = frame
+				guard.age = roundi(_pose_tick(Guard.ACTIVE, Guard.END + 1, 60))
 				if guard.recoil >= 0:
 					guard.recoil += 1
 				_pose(0.0)
-				if frame >= 60:
+				if frame >= defence_total():
 					_idle()
 			Action.BASH: _bash()
 			Action.RETURN: _return_to_guard(frame)
@@ -940,7 +945,7 @@ func _contact(move: int, token: int, velocity: Vector3, weapon: int, head: bool,
 
 
 func can_kick() -> bool:
-	return action == Action.PARRY and not queued and guard.recoil >= 0 and guard.recoil < KICK_WINDOW
+	return action == Action.PARRY and not queued and guard.recoil >= 0 and guard.recoil < defence.kick_window
 
 
 func _kick() -> void:
@@ -983,9 +988,44 @@ func _kick() -> void:
 		_idle()
 
 
+# Map each tuned phase onto the original clip. The snapshot keeps a
+# paused defence stable when sliders change partway through the action.
+func defence_phases() -> Vector3i:
+	if action == Action.DODGE:
+		return Vector3i(defence.dodge_start, defence.dodge_active, defence.dodge_land)
+	return Vector3i(defence.parry_start, defence.parry_active,
+			defence.parry_success if guard.recoil >= 0 else defence.parry_fail)
+
+
+func defence_total() -> int:
+	var p := defence_phases()
+	return p.x + p.y + p.z
+
+
+func _pose_tick(start: int, end: int, total: int) -> float:
+	var p := defence_phases()
+	if frame < p.x:
+		return float(frame) * start / p.x
+	if frame < p.x + p.y:
+		return start + float(frame - p.x) * (end - start) / p.y
+	return end + float(frame - p.x - p.y) * (total - end) / p.z
+
+
+func _parrying() -> bool:
+	return frame >= defence.parry_start and frame < defence.parry_start + defence.parry_active
+
+
+func _parry_cue() -> Vector2i:
+	var v := tuning.values
+	var last: int = Knight.CONTACT - v.parry_start + 1
+	return Vector2i(last - v.parry_active, last)
+
+
 func _dodge() -> void:
-	dodge.phase = float(frame) / DODGE_TICKS
-	var next := (_start + _evade * dodge._distance(dodge.phase)).limit_length(LIMIT)
+	var pose := _pose_tick(2, 18, DODGE_TICKS)
+	dodge.phase = pose / DODGE_TICKS
+	var travel: float = dodge._distance(dodge.phase) * defence.dodge_distance / Dodge.DISTANCE[Dodge.Kind.HOP]
+	var next := (_start + _evade * travel).limit_length(LIMIT)
 	var away: Vector3 = next - target.position
 	if away.length() < 0.86:
 		next = target.position + away.normalized() * 0.86
@@ -993,13 +1033,13 @@ func _dodge() -> void:
 	# Borrow the Warrior hop's legs, retaining the great axe guard and
 	# easing the feet out of the wide stance at takeoff and back on landing.
 	model.animate_motion(0, STEP, false, false, 0.0, false, MOVE, Vector3.ZERO, dodge)
-	var plant := 1.0 - smoothstep(0, 5, frame) + smoothstep(18, DODGE_TICKS, frame)
+	var plant := 1.0 - smoothstep(0, 5, pose) + smoothstep(18, DODGE_TICKS, pose)
 	if plant > 0.0:
 		var step := swing.light.cut(model, 0.0, _clock)
 		var drop: float = model.human.plant_feet(plant, plant, 0.0, step)
 		model.position.y = lerpf(model.position.y, drop, plant)
 		model.human.shape_knees()
-	if frame >= DODGE_TICKS:
+	if frame >= defence_total():
 		_idle()
 
 
@@ -1072,11 +1112,11 @@ func _sparring(offset: Vector3) -> void:
 		if action == Action.DODGE and dodge.evading:
 			_note("Dodged")
 		elif action == Action.PARRY and grip_axis(guard.direction) == DIRECTIONS[_threat] and facing \
-				and frame >= Guard.ACTIVE and frame <= Guard.END:
+				and _parrying():
 			guard.recoil = 0
 			if has_knight():
 				knight.catch_blow()
-			_stagger = 30
+			_stagger = defence.stagger
 			_recoil = 20
 			_note("Parried")
 		else:
@@ -1107,8 +1147,8 @@ func _view() -> void:
 		Action.IDLE: state = "Moving" if model.gait > 0.1 else "Ready"
 		Action.PARRY:
 			state = "%s + E    /    %s" % [KEYS[DIRECTIONS.find(grip_axis(guard.direction))],
-					"Active" if frame >= Guard.ACTIVE and frame <= Guard.END else "Parry"]
-			amount = frame / 60.0
+					"Active" if _parrying() else "Parry"]
+			amount = float(frame) / defence_total()
 		Action.KICK:
 			state = "Kick" if frame <= 25 else "Recover"
 			amount = float(frame) / KICK_DURATION
@@ -1128,7 +1168,7 @@ func _view() -> void:
 			state = "Recoil grip change" if hit else "Miss grip change"
 			amount = swing.recovery
 		Action.RETURN:
-			var penalty: float = tuning.values.high_miss if swing.regrip and swing.regrip.high else tuning.values.miss
+			var penalty: float = _cut_settings.high_miss if swing.regrip and swing.regrip.high else _cut_settings.miss
 			state = "Hit recovery" if hit else "Miss recovery    +%d ms" % penalty
 			amount = swing.recovery
 		_:
@@ -1157,7 +1197,7 @@ func _view() -> void:
 	elif _window():
 		hint = "RMB   " + _light_move() if action == Action.LIGHT else "RMB   Queue follow-up"
 	if sparring and _spar >= 24 and _spar < Knight.CONTACT:
-		hint = "%s + E    /    %s" % [KEYS[_threat], "Parry now" if _spar >= 56 and _spar < 68 else "Get ready"]
+		hint = "%s + E    /    %s" % [KEYS[_threat], "Parry now" if _spar >= _parry_cue().x and _spar < _parry_cue().y else "Get ready"]
 	hud.request.text = hint
 	if not demonstration:
 		_show_input()
@@ -1268,10 +1308,10 @@ func _guide() -> void:
 		if queued:
 			hud.guide(point, "QUEUED", "Front kick", hud.BLUE)
 		elif can_kick():
-			hud.guide(point, "E", "Front kick", hud.MINT, 1.0 - float(guard.recoil) / KICK_WINDOW)
+			hud.guide(point, "E", "Front kick", hud.MINT, 1.0 - float(guard.recoil) / defence.kick_window)
 		elif guard.recoil >= 0:
 			hud.guide(point, "PARRIED", "Opening", hud.BLUE)
-		elif frame >= Guard.ACTIVE and frame <= Guard.END:
+		elif _parrying():
 			hud.guide(point, "PARRY", "Active", hud.MINT)
 		return
 	if action not in [Action.LIGHT, Action.HEAVY, Action.RISE]:
@@ -1312,10 +1352,11 @@ func _opener_guide(point: Vector2) -> void:
 			hud.guide(point, "W", "Move closer", hud.GOLD)
 			return
 		var key: String = KEYS[_threat] + " + E"
-		if _spar < 56:
-			hud.guide(point, key, "Get ready", hud.GOLD, (_spar - 24) / 32.0)
-		elif _spar < 68:
-			hud.guide(point, key, "Parry now", hud.MINT, (68 - _spar) / 12.0)
+		var cue := _parry_cue()
+		if _spar < cue.x:
+			hud.guide(point, key, "Get ready", hud.GOLD, float(_spar - 24) / maxi(1, cue.x - 24))
+		elif _spar < cue.y:
+			hud.guide(point, key, "Parry now", hud.MINT, float(cue.y - _spar) / (cue.y - cue.x))
 		else:
 			hud.guide(point, "LATE", "Wait for next", hud.RED)
 	# Conservative ranges measured with a centred, stationary dummy.
