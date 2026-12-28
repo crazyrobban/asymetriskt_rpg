@@ -14,8 +14,6 @@ var attack: Melee
 var footsteps := Footsteps.new()
 var brandish := Brandish.new()
 var dodge := Dodge.new()
-var _tag := Label3D.new()
-var _tag_height: float
 var _target: Vector3
 var _heading := 0.0
 var _speed := 0.0
@@ -38,13 +36,11 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	model.human.add_to_group("blood_targets")
 	add_child(footsteps)
 	add_child(brandish)
-	_tag.text = character.name
-	_tag_height = model.appearance.height / 100.0 + 0.30
-	_tag.font_size = 34
-	_tag.modulate = Color("f7edda")
-	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_tag.position.y = _tag_height
-	add_child(_tag)
+
+
+func name_position() -> Vector3:
+	var height: float = model.appearance.height / 100.0 - 0.38 * model.crouch
+	return global_position + Vector3.UP * (height + 0.15)
 
 
 func start_attack(weapon_id: int, move: int, origin: Vector3, left: bool) -> void:
@@ -111,4 +107,3 @@ func _physics_process(delta: float) -> void:
 		model.position.y -= _floor_gap
 	footsteps.sync(model, _speed, sneaking, moving and not jumping and not dodge.active)
 	dodge.advance_pose(delta)
-	_tag.position.y = _tag_height - 0.38 * model.crouch

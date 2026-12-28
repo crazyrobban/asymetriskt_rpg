@@ -9,18 +9,31 @@ const CELL := 28
 var icon: Texture2D
 var rating := 0
 var equipped := false
+var suggested := false
 var _held := false
 var _hovered := false
 
 
+static func weapon_icon(item: String) -> Texture2D:
+	var icon_name := "dagger" if item == "SecondDagger" else item.to_lower()
+	return load("res://assets/inventory/%s.png" % icon_name)
+
+
 func _ready() -> void:
 	focus_mode = FOCUS_ALL
+	visibility_changed.connect(_clear_pointer)
 	mouse_filter = MOUSE_FILTER_PASS
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	mouse_entered.connect(_hover.bind(true))
 	mouse_exited.connect(_hover.bind(false))
 	focus_entered.connect(queue_redraw)
 	focus_exited.connect(queue_redraw)
+
+
+func _clear_pointer() -> void:
+	if not is_visible_in_tree():
+		_held = false
+		_hover(false)
 
 
 func _hover(value: bool) -> void:
@@ -65,6 +78,9 @@ func _draw() -> void:
 	var edge := Color("cd9d56") if equipped else Color("657078")
 	draw_rect(bounds, fill.lightened(0.08) if bright else fill)
 	draw_rect(bounds, Color("ffd58c") if bright else edge, false, 1.5 if bright else 1.0)
+	if suggested:
+		draw_rect(bounds, Color("f6c3672c"))
+		draw_rect(bounds, Color("fff1bf") if bright else Color("f8c569"), false, 2.0)
 	var area := bounds.grow(-6 if equipped else -3)
 	if equipped:
 		area.size.y -= 21

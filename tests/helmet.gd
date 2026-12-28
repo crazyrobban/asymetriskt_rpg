@@ -37,7 +37,7 @@ func capture(file: String) -> void:
 
 
 func strike(action: String) -> void:
-	var key := "sweep" if action == "sweep" else "attack"
+	var key := "skill_q" if action == "skill_q" else "attack"
 	Input.action_press(action)
 	Input.action_press(key)
 	await player.attack_started
@@ -74,7 +74,7 @@ func run() -> void:
 	await equip("Mace")
 	await strike("move_forward")
 	check(raider.helmet_on and raider.health == 88, "Standing overhead")
-	await strike("sweep")
+	await strike("skill_q")
 	check(raider.opening() > 0, "Mace sweep missed")
 	await strike("move_forward")
 	check(not raider.helmet_on and raider.health == 83 and raider.consumed, "Helmet removal failed")
@@ -87,7 +87,7 @@ func run() -> void:
 	await strike("move_forward")
 	check(raider.health == 68, "Dagger did not reach exposed head")
 	await equip("Mace")
-	await strike("sweep")
+	await strike("skill_q")
 	check(raider.opening() > 0, "Second sweep missed")
 	await equip("Dagger")
 	player.position = Vector3.BACK * 0.35
@@ -117,7 +117,7 @@ func check_heights() -> void:
 			raider.rotation.y = PI
 			raider.position = Vector3.FORWARD * 1.25
 			await equip("Mace")
-			await strike("sweep")
+			await strike("skill_q")
 			check(raider.opening() > 0, "Sweep failed %s %d" % [role, height])
 			await strike("move_forward")
 			check(not raider.helmet_on, "Helmet stayed on %s %d" % [role, height])

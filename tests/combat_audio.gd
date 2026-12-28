@@ -73,7 +73,7 @@ func run() -> void:
 
 func toggle_blade() -> void:
 	var key := InputEventKey.new()
-	key.physical_keycode = KEY_F
+	key.physical_keycode = KEY_H
 	key.pressed = true
 	root.push_input(key)
 

@@ -222,6 +222,12 @@ func check_directions(level: Node) -> void:
 			await process_frame
 			check(order.size() == 3 and directions.columns == order and is_equal_approx(directions.heading, PI * 0.5),
 					"Rotating the camera should turn the arrows and keep labels in place")
+	var travel: Control = level.get_node("HUD/Travel")
+	check(is_equal_approx(travel.bearing, 270.0), "Compass should point west when looking down -X")
+	player.orbit.rotation.y = -PI * 0.5
+	await process_frame
+	await process_frame
+	check(is_equal_approx(travel.bearing, 90.0), "Compass east is reversed")
 	var key := InputEventKey.new()
 	key.keycode = KEY_M
 	key.pressed = true
@@ -229,7 +235,7 @@ func check_directions(level: Node) -> void:
 	Input.flush_buffered_events()
 	await process_frame
 	await process_frame
-	check(not level.player.hud.visible, "Map should hide the player HUD")
+	check(not level.player.hud.visible and not travel.visible, "Map should hide the player HUD")
 	check(level.route_map.visible and level.route_map.plan == plan and not level.directions.visible,
 			"Hold M did not show the current map")
 	key.pressed = false
@@ -237,7 +243,7 @@ func check_directions(level: Node) -> void:
 	Input.flush_buffered_events()
 	await process_frame
 	await process_frame
-	check(level.player.hud.visible, "Closing map should restore player HUD")
+	check(level.player.hud.visible and travel.visible, "Closing map should restore player HUD")
 	check(not level.route_map.visible and level.directions.visible, "Directions did not return after releasing M")
 
 

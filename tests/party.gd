@@ -147,7 +147,7 @@ func host() -> void:
 		if OS.get_process_exit_code(pid) != 0:
 			fail("A guest failed")
 			return
-	print("PASS: %d players, outfits, shields, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent HUDs, walking speeds and cameras, shared sweep combo and guest departure" % count)
+	print("PASS: %d players, outfits, shields, punches, alternating hands, four sword attacks with movement lock, jumps, sneaking, class dodges, spatial footsteps, synchronized motion, independent HUDs and skill slots, live co-op menus, walking speeds and cameras, shared sweep combo and guest departure" % count)
 	quit()
 
 
@@ -262,6 +262,66 @@ func check_cloaks(inventory: Node, player: Node, ids: Array, local_id: int) -> b
 	return await sync_pose("cloaks removed")
 
 
+func press(key: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = down
+		root.push_input(event)
+
+
+func check_pages(player: CharacterBody3D, local_id: int) -> bool:
+	var panel = lobby.level.inventory
+	var screen = panel.screen
+	var party = player.hud.get_node("Party")
+	if party._companions.size() != count - 1 or party._faces.size() != count:
+		fail("Missing party indicators")
+		return false
+	if local_id == 1:
+		Input.action_press("block")
+	else:
+		press(KEY_K)
+		screen.skills.get_node("Trauma").pressed.emit()
+		press(KEY_Q)
+		Input.action_press("attack")
+	if not await sync_pose("skills open"):
+		return false
+	await create_timer(0.35).timeout
+	if paused or player.attack.progress < 1.0 or not panel.online:
+		fail("Skill preview interrupted co-op or performed a real attack")
+		return false
+	if local_id == 1:
+		if not player._controls_enabled or not player.is_blocking or screen.visible \
+				or player.skill_slots.at(0) != player.skill_slots.SWEEP:
+			fail("A guest changed the host's controls or skills")
+			return false
+	else:
+		if player._controls_enabled or not screen.skills.is_visible_in_tree() or not screen.get_node("Online").visible \
+				or not lobby.companions[1].is_blocking or player.skill_slots.at(0) != player.skill_slots.TRAUMA:
+			fail("Co-op did not continue while browsing skills")
+			return false
+		Input.action_release("attack")
+		press(KEY_E)
+		press(KEY_P)
+		if screen.sheet._nickname != player.character.name or screen.sheet._role != player.model.base_class:
+			fail("Guest sheet showed another player")
+			return false
+		press(KEY_B)
+		if not screen.spell_book.is_visible_in_tree() or paused:
+			fail("Co-op book paused the level")
+			return false
+		press(KEY_ESCAPE)
+	if not await sync_pose("guests read book"):
+		return false
+	Input.action_release("block")
+	await create_timer(0.18).timeout
+	if screen.visible or panel.menu.visible or not player._controls_enabled or not party.is_visible_in_tree():
+		fail("Did not return from co-op book")
+		return false
+	return await sync_pose("closed pages")
+
+
 func check_world() -> void:
 	await physics_frame
 	var player: CharacterBody3D = lobby.level.player
@@ -310,6 +370,8 @@ func check_world() -> void:
 	if local_id == 1 and "--capture" in OS.get_cmdline_user_args():
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://docs/screenshots/party-health.png")
+	if not await check_pages(player, local_id):
+		return
 	# Each peer equips a distinct item. A local drop should remove only that garment.
 	var inventory: Node = lobby.level.inventory
 	var own: String = inventory.Gear.ITEMS.keys()[ids.find(local_id)]
@@ -443,7 +505,7 @@ func check_world() -> void:
 	for stowed in [true, false]:
 		if local_id == attacker:
 			var toggle := InputEventKey.new()
-			toggle.physical_keycode = KEY_F
+			toggle.physical_keycode = KEY_H
 			toggle.pressed = true
 			root.push_input(toggle)
 		# Listen halfway through the short draw clip. Sampling at the end of
@@ -693,13 +755,13 @@ func check_world() -> void:
 			fail("Local target lock or camera leaked between players")
 			return
 	if local_id == sweeper:
-		Input.action_press("sweep")
+		Input.action_press("skill_q")
 	for i in 90:
 		await physics_frame
 		if raider.opening():
 			break
 	await create_timer(0.22).timeout
-	Input.action_release("sweep")
+	Input.action_release("skill_q")
 	if not raider.opening() or (local_id in [1, attacker] and not raider.indicator.visible):
 		fail("Missing shared Prone opening")
 		return
@@ -725,12 +787,12 @@ func check_world() -> void:
 		root.get_node("Preferences").values.gore = local_id == 1
 		await create_timer(0.9).timeout
 		if local_id == 1:
-			Input.action_press("sweep")
+			Input.action_press("skill_q")
 		for i in 90:
 			await physics_frame
 			if raider.opening():
 				break
-		Input.action_release("sweep")
+		Input.action_release("skill_q")
 		await create_timer(0.28).timeout
 		if local_id == attacker:
 			Input.action_press("move_back")
@@ -780,9 +842,9 @@ func check_world() -> void:
 			fail("Mace or dagger did not replicate")
 			return
 		if local_id == attacker:
-			Input.action_press("sweep")
+			Input.action_press("skill_q")
 		await create_timer(1.1).timeout
-		Input.action_release("sweep")
+		Input.action_release("skill_q")
 		if not raider.opening():
 			fail("Mace sweep did not open a shared reaction")
 			return
@@ -813,11 +875,9 @@ func check_world() -> void:
 			fail("Host dagger follow-up did not replicate")
 			return
 		if local_id == 1:
-			var key := InputEventKey.new()
-			key.physical_keycode = KEY_E
-			key.pressed = true
-			root.push_input(key)
+			Input.action_press("skill_e")
 		await create_timer(0.35).timeout
+		Input.action_release("skill_e")
 		var effect := practice.get_node_or_null("TraumaImpact")
 		if not effect or not effect.get_node("Sparks").emitting or not effect.get_node("Sound").playing:
 			fail("Trauma feedback missing on this peer")

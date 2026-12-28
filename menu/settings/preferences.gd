@@ -16,7 +16,7 @@ const RESOLUTIONS := [
 const DEFAULTS := {
 	"display": "Windowed", "resolution": Vector2i(1280, 720),
 	"grass": true, "shadows": true, "high_quality": true, "gore": true,
-	"sfx": 100, "music": 100,
+	"compact_hud": false, "sfx": 100, "music": 100,
 }
 
 var path := "user://settings.cfg"

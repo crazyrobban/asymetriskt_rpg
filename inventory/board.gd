@@ -4,6 +4,7 @@ signal toggle(item: String)
 signal drop(item: String)
 signal move(item: String, cell: Vector2i)
 
+const Skills := preload("res://characters/skill_slots.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Tile := preload("res://inventory/item_tile.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
@@ -25,6 +26,7 @@ const DROP := Rect2(0, 438, 248, 44)
 
 var _legs_label: Label
 var gear: Gear
+var _bindings: Skills
 var rogue: bool
 var details := PanelContainer.new()
 var _description := VBoxContainer.new()
@@ -43,14 +45,14 @@ func slot_position(item: String) -> Vector2:
 	return POSITIONS.Sword if id & Gear.PRIMARY else POSITIONS[item]
 
 
-func setup(inventory: Gear, is_rogue: bool) -> void:
+func setup(inventory: Gear, is_rogue: bool, bindings: Skills) -> void:
 	gear = inventory
+	_bindings = bindings
 	mouse_exited.connect(_clear_target)
 	rogue = is_rogue
 	for item in Gear.ITEMS:
 		var tile := Tile.new()
 		tile.name = item
-		var icon_name: String = "dagger" if item == "SecondDagger" else item.to_lower()
 		if Gear.ARMOR.has(item):
 			tile.rating = Gear.ARMOR[item].rating
 		if item == "Cape":
@@ -61,7 +63,7 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 			tile.icon = load("res://assets/inventory/%s/%s.png" % [folder, item.to_snake_case()])
 			tile.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		else:
-			tile.icon = load("res://assets/inventory/%s.png" % icon_name)
+			tile.icon = Tile.weapon_icon(item)
 		tile.activated.connect(toggle.emit.bind(item))
 		tile.drop_requested.connect(drop.emit.bind(item))
 		tile.mouse_entered.connect(_inspect.bind(item))
@@ -89,6 +91,7 @@ func setup(inventory: Gear, is_rogue: bool) -> void:
 	border.shadow_size = 8
 	border.shadow_color = Color(0, 0, 0, 0.6)
 	details.name = "Stats"
+	details.z_index = 1
 	details.mouse_filter = MOUSE_FILTER_IGNORE
 	details.add_theme_stylebox_override("panel", border)
 	_description.mouse_filter = MOUSE_FILTER_IGNORE
@@ -124,6 +127,7 @@ func refresh() -> void:
 	var used := 0
 	for item in Gear.ITEMS:
 		var tile: Tile = get_node(item)
+		tile.suggested = false
 		tile.visible = not gear.ground.has(item)
 		if not tile.visible:
 			continue
@@ -138,6 +142,35 @@ func refresh() -> void:
 		tile.queue_redraw()
 	$"../Count".text = "%d / %d cells" % [used, Gear.GRID.x * Gear.GRID.y]
 	queue_redraw()
+
+
+# Opening an empty slot from the sheet highlights choices in place. Keep
+# the bag order intact and leave the actual equip decision to the player.
+func highlight_slot(slot: String) -> String:
+	if Gear.locked(slot, gear.worn):
+		get_node("Robes").grab_focus()
+		return "Remove the robes to equip pants."
+	if slot == "Shield":
+		var main := Gear.main_hand(gear.worn)
+		if main == Gear.ITEMS.Staff:
+			return "Equip a sword to move the staff to your off hand."
+		if not main & (Gear.SHIELD_PARTNERS | Gear.ITEMS.Dagger):
+			return "Equip a sword, axe, mace or dagger to use an off hand."
+	var count := 0
+	for item: String in gear.cells:
+		if slot_position(item) != POSITIONS[slot]:
+			continue
+		if slot == "Shield" and not Gear.valid_loadout(gear.worn | Gear.ITEMS[item]):
+			continue
+		var tile: Tile = get_node(item)
+		tile.suggested = true
+		tile.queue_redraw()
+		count += 1
+	var title: String = "Main hand" if slot == "Sword" else Gear.SLOTS[slot]
+	if not count:
+		return title + "   ·   No matching items in your backpack."
+	var label := "item" if count == 1 else "items"
+	return "%s   ·   %d matching %s highlighted. Click to equip." % [title, count, label]
 
 
 func _inspect(item: String) -> void:
@@ -186,7 +219,8 @@ func _inspect(item: String) -> void:
 				_line("Equip a dagger first")
 				_line("Alternate hands on each attack")
 			Gear.ITEMS.Dagger:
-				_line("E for Trauma on exposed heads")
+				var key := _bindings.key_for(Skills.TRAUMA)
+				_line(key + " for Trauma Attack on exposed heads" if key else "K to assign Trauma Attack")
 			Gear.ITEMS.Mace:
 				_line("Can knock off helmets")
 			Gear.ITEMS.Sword:

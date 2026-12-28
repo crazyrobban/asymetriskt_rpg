@@ -45,14 +45,24 @@ func _ready() -> void:
 		_volume.exclude = [get_parent().get_rid()]
 
 
+func can_prepare(player: CharacterBody3D) -> bool:
+	return player.health > 0 and player.mana > 0 and not player.dodge.active and player.attack.progress >= 1.0
+
+
+func prepare(player: CharacterBody3D) -> void:
+	if not can_prepare(player):
+		return
+	player.target_lock.clear()
+	player.dodge.clear_taps()
+	armed = true
+
+
 func handle(event: InputEvent, player: CharacterBody3D) -> bool:
 	if event.is_action_pressed("dimension_door"):
 		if armed:
 			cancel()
-		elif player.mana > 0 and not player.dodge.active and player.attack.progress >= 1.0:
-			player.target_lock.clear()
-			player.dodge.clear_taps()
-			armed = true
+		else:
+			prepare(player)
 		return true
 	if not armed:
 		return false

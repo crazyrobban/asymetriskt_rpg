@@ -89,6 +89,10 @@ func run() -> void:
 	await create_timer(0.25).timeout
 	check(current_scene == level and raider.position == frozen, "Practice should stay frozen")
 	check(menu.get_node("%Resume").has_focus(), "Resume should have focus")
+	menu.get_node("%Controls").pressed.emit()
+	check(menu.get_node("Overlay/Help").visible and paused, "Controls should keep solo paused")
+	await key(KEY_ESCAPE)
+	check(menu.visible and paused and menu.get_node("%Controls").has_focus(), "Esc should return to game menu")
 	await click(menu.get_node("%Resume").get_global_rect().get_center())
 	await create_timer(0.25).timeout
 	check(not paused and not menu.visible and raider.position != frozen, "Resume should restart practice")

@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://menu/menu_button.gd" id="4"]
 [ext_resource type="Shader" path="res://menu/escape_backdrop.gdshader" id="5"]
 
+[ext_resource type="PackedScene" path="res://menu/controls.tscn" id="6"]
+
 [sub_resource type="ShaderMaterial" id="Shade"]
 shader = ExtResource("5")
 
@@ -65,7 +67,7 @@ vertical_alignment = 1
 
 [node name="Actions" type="VBoxContainer" parent="Overlay/Panel"]
 offset_left = 62.0
-offset_top = 221.0
+offset_top = 185.0
 offset_right = 518.0
 offset_bottom = 351.0
 theme_override_constants/separation = 6
@@ -74,6 +76,13 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 62)
 text = "Resume"
+flat = true
+script = ExtResource("4")
+
+[node name="Controls" type="Button" parent="Overlay/Panel/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+text = "Controls"
 flat = true
 script = ExtResource("4")
 
@@ -86,7 +95,7 @@ script = ExtResource("4")
 
 [node name="Hint" type="Label" parent="Overlay/Panel"]
 unique_name_in_owner = true
-offset_top = 388.0
+offset_top = 397.0
 offset_right = 580.0
 offset_bottom = 420.0
 theme_override_colors/font_color = Color(0.94, 0.81, 0.59, 1)
@@ -94,3 +103,5 @@ theme_override_font_sizes/font_size = 16
 text = "Quit returns to the main menu."
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Help" parent="Overlay" instance=ExtResource("6")]

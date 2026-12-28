@@ -160,6 +160,12 @@ func run() -> void:
 	check(paused and current_scene.escape_menu.visible, "Solo should pause on Escape")
 	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
+	var help: Control = current_scene.escape_menu.get_node("Overlay/Help")
+	check(help.visible and help._bindings == player.skill_slots, "Controls should show active bindings")
+	await tap(KEY_ESCAPE)
+	await tap(KEY_DOWN)
+	check(current_scene.escape_menu.get_node("%Quit").has_focus(), "Quit should follow Controls")
+	await tap(KEY_ENTER)
 	for i in 4:
 		await process_frame
 	check(current_scene != null and current_scene.has_node("Actions/Play"), "Menu return failed")
