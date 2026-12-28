@@ -100,10 +100,12 @@ func _close_picker() -> void:
 
 func _show_help(enabled: bool) -> void:
 	$Actions.visible = not enabled
-	$Help.visible = enabled
+	$Header.visible = not enabled
+	$Active.visible = not enabled
 	if enabled:
-		$Help/Back.grab_focus()
+		$Help.open()
 	else:
+		$Help.hide()
 		$Actions/Controls.grab_focus()
 
 

@@ -13,6 +13,8 @@ var _fade: Tween
 func _ready() -> void:
 	%Resume.pressed.connect(_toggle)
 	%Quit.pressed.connect(_quit)
+	%Controls.pressed.connect(_show_help.bind(true))
+	$Overlay/Help/Back.pressed.connect(_show_help.bind(false))
 	$Overlay.modulate.a = 0.0
 	hide()
 
@@ -27,7 +29,19 @@ func configure_for_party(hosting: bool) -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		_toggle()
+		if $Overlay/Help.visible:
+			_show_help(false)
+		else:
+			_toggle()
+
+
+func _show_help(enabled: bool) -> void:
+	$Overlay/Panel.visible = not enabled
+	if enabled:
+		$Overlay/Help.open($"../Player".skill_slots, _online)
+	else:
+		$Overlay/Help.hide()
+		%Controls.grab_focus()
 
 
 func _toggle() -> void:
@@ -36,6 +50,7 @@ func _toggle() -> void:
 	_open = not _open
 	%Resume.disabled = not _open
 	%Quit.disabled = not _open
+	%Controls.disabled = not _open
 	if _open:
 		controls_enabled.emit(false)
 		if not _online:

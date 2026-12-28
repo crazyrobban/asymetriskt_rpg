@@ -87,7 +87,7 @@ func run() -> void:
 	await frames()
 	var fixed := door.entrance.global_position
 	check(door.channeling and not door.linked and not door.exit.visible, "Entrance must start unpaired")
-	for action in ["move_forward", "sprint", "jump", "sneak", "sweep", "block"]:
+	for action in ["move_forward", "sprint", "jump", "sneak", "skill_q", "skill_e", "block"]:
 		Input.action_press(action)
 	key(KEY_A)
 	key(KEY_A)
@@ -99,7 +99,8 @@ func run() -> void:
 			and not player.sneaking and not player.jumping and not player.is_blocking
 			and not player.dodge.active and player.attack.progress == 1.0, "Movement or melee leaked during focus")
 	check(player.mana == 96 and player.hud.values.z == 96, "Wrong mana drain or stale HUD")
-	for action in ["move_forward", "sprint", "jump", "sneak", "sweep", "block"]:
+	check(not player.hud.hotbar.visible and player.hud._spell_hint != "", "Skills should yield to casting")
+	for action in ["move_forward", "sprint", "jump", "sneak", "skill_q", "skill_e", "block"]:
 		Input.action_release(action)
 	var before := door.exit.global_position.distance_to(player.position)
 	click(MOUSE_BUTTON_WHEEL_UP)

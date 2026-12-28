@@ -23,13 +23,13 @@ func frames(count: int) -> void:
 		await physics_frame
 
 
-func press_e() -> void:
-	var event := InputEventKey.new()
-	event.physical_keycode = KEY_E
-	event.pressed = true
-	root.push_input(event)
-	event.pressed = false
-	root.push_input(event)
+func press_skill(code := KEY_E) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = down
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
 
 
 func run() -> void:
@@ -43,7 +43,7 @@ func run() -> void:
 	player.shoulder.rotation.x = -0.3
 	player.model.human.wear(Gear.ITEMS.Dagger)
 	await frames(24)
-	press_e()
+	press_skill()
 	await frames(3)
 	check(player.attack.progress == 1.0, "E attacked a helmet")
 	raider.apply_hit(Blade.Move.TRAUMA, 0, Vector3.ZERO, Gear.ITEMS.Dagger, true)
@@ -61,8 +61,11 @@ func run() -> void:
 	check(player.trauma_move() < 0, "E targeted behind the player")
 	player.orbit.rotation.y = 0.0
 	await frames(65)
-	check(current_scene.inventory.get_node("Prompt").text.contains("Trauma Attack"), "Missing E prompt")
-	press_e()
+	var prompt: Control = current_scene.inventory.get_node("Prompt")
+	check(prompt.text.contains("Trauma Attack") and prompt.text.contains("[Tab]"), "Missing target or Trauma Attack")
+	check(prompt.get_rect().end.y <= player.hud.size.y - 32 - player.hud.loadout_height,
+			"Stacked prompts obscured equipment")
+	press_skill()
 	for i in 35:
 		await physics_frame
 		if raider.trauma_active:
@@ -105,7 +108,12 @@ func run() -> void:
 		await frames(2)
 		check(raider.trauma_units == 2275 and bar.get_node("Trauma").visible, "Expired meter changed")
 		check(not raider.get_node("Trauma").visible, "Timer survived expiry")
-		press_e()
+		# Moving Trauma to Q must also move its prompt and combat input.
+		check(player.skill_slots.assign(0, player.skill_slots.TRAUMA), "Could not move Trauma")
+		await frames(2)
+		check(current_scene.inventory.get_node("Prompt").text.contains("[Q]   Trauma Attack"),
+				"Rebound Trauma prompt still refers to E")
+		press_skill(KEY_Q)
 		await frames(20)
 		check(current_scene.has_node("TraumaImpact"), "Reapplication lacked feedback")
 		await frames(15)
@@ -154,12 +162,12 @@ func check_prone_refresh() -> void:
 	raider.apply_hit(Blade.Move.SWEEP, 0, Vector3.ZERO)
 	await frames(24)
 	raider.apply_hit(Blade.Move.OVERHEAD, raider.opening(), Vector3.ZERO, Gear.ITEMS.Mace)
-	press_e()
+	press_skill()
 	await frames(45)
 	check(raider.trauma_units == 325 and raider.health == 90, "Prone E missed the exposed head")
 	await frames(160)
 	player.position = raider.position + Vector3.BACK * 1.1
-	press_e()
+	press_skill()
 	await frames(20)
 	check(current_scene.has_node("TraumaImpact"), "Active refresh lacked feedback")
 	await frames(100)

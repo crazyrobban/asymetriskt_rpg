@@ -14,6 +14,14 @@ var route_map := RouteMap.new()
 
 
 func _ready() -> void:
+	# A scene-local Sky nested in the inherited Environment leaks radiance
+	# textures on Compatibility. Give each trip a single sky of its own.
+	var sky := Sky.new()
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://levels/world/north_road/daylight.gdshader")
+	material.set_shader_parameter("clouds", preload("res://levels/world/weathering.tres"))
+	sky.sky_material = material
+	$WorldEnvironment.environment.sky = sky
 	super()
 	directions.name = "Directions"
 	directions.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -103,9 +111,8 @@ func _process(delta: float) -> void:
 	for sail in _sails:
 		sail.rotate_z(delta * 0.31)
 	route_map.visible = $HUD.visible and Input.is_key_pressed(KEY_M)
-	player.hud.visible = $HUD.visible and not route_map.visible
-	$HUD/Name.visible = not route_map.visible
-	$HUD/Seed.visible = not route_map.visible
+	player.show_game_hud($HUD.visible and not route_map.visible)
+	$HUD/Travel.visible = not route_map.visible
 	if route_map.visible:
 		directions.hide()
 		route_map.locate(plan, player.position, player.orbit.rotation.y)
@@ -114,8 +121,4 @@ func _process(delta: float) -> void:
 	var index := Route.area_at(player.position.x, player.position.z)
 	if index != current_zone:
 		current_zone = index
-		var zone: Dictionary = Route.AREAS[index]
-		$HUD/Name.text = "%02d   %s" % [index + 1, zone.name]
-		var status: String = "Safe" if zone.type == "Sanctuary" else zone.danger + " danger"
-		$HUD/Seed.text = "%s   ·   %s   ·   Seed %d   ·   Hold M for map   ·   R to reroll" % [
-				zone.type, status, world_seed]
+		$HUD/Travel.area(index, Route.AREAS[index], world_seed)

@@ -40,7 +40,7 @@ func run() -> void:
 	enemy.rotation.y = PI
 	await frames(5)
 	# Start during a raider windup. The sweep must interrupt the incoming blow.
-	await strike("sweep")
+	await strike("skill_q")
 	await frames(32)
 	check(enemy.opening() > 0 and enemy.health == 100, "Sweep failed")
 	var token: int = enemy.opening()
@@ -66,11 +66,11 @@ func run() -> void:
 
 	enemy.target = null
 	enemy.position = Vector3.FORWARD * 4
-	await strike("sweep")
+	await strike("skill_q")
 	await frames(57)
 	check(enemy.opening() == 0, "Out-of-range sweep connected")
 	enemy.position = Vector3.FORWARD * 1.25
-	await strike("sweep")
+	await strike("skill_q")
 	await frames(32)
 	check(enemy.opening() > token, "Second knockdown failed")
 	var elapsed: float = enemy.elapsed
@@ -94,7 +94,7 @@ func run() -> void:
 	imp.position = player.position + Vector3.FORWARD * 1.15
 	imp.rotation.y = PI
 	await frames(3)
-	await strike("sweep")
+	await strike("skill_q")
 	await frames(30)
 	check(imp.opening() > 0, "Imp missed the sweep")
 	# A missed overhead must leave the opening available.

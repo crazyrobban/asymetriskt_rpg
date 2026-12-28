@@ -15,19 +15,23 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | V | Toggle a slower [upright walk](docs/screenshots/walk-toggle.png) for all movement directions |
 | Shift | Hold to sprint while standing |
 | Double-tap A or D | Dodge left or right relative to the camera |
-| I | Open or close the inventory |
+| **P** | Open the [character sheet](#character-skills-and-spell-book) |
+| **I** | Open the [inventory](#equip-weapons-and-clothing) |
+| **K** | Preview moves and assign active skills to **Q** and **E** |
+| **B** | Open the spell book |
+| **F** | Interact or pick up the nearest personal item within two metres |
 | 1 | Ready [Dimension Door](#dimension-door) or cancel it (Mage only) |
-| E | Use [Trauma Attack](#dagger-trauma) when prompted, otherwise pick up the nearest personal item within two metres |
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character when unlocked |
 | M | Hold to see the [North Road map](docs/screenshots/north-road-map.jpg) |
 | R | Generate a new layout in North Road or Explore Valley |
-| **F** | Draw or sheathe the equipped weapon |
-| **Q** | Sweep the legs with a drawn weapon |
+| **H** | Draw or sheathe the equipped weapon |
+| **Q** | Use the first active skill (default **Sweep** with a drawn weapon) |
+| **E** | Use the second active skill (default [Trauma Attack](#dagger-trauma) with a dagger) |
 | Left mouse button | [Attack](#directional-attacks) with the drawn weapon or punch with empty hands |
 | Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and [reduce incoming damage](#shield-blocking). A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
-| Esc | Open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
+| Esc | Close a character page, open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
 
 Press **V** while holding **W** to slow down. Press **V** again to return to normal speed. Stopping, sprinting or sneaking preserves your selected pace.
 
@@ -37,15 +41,31 @@ Sneaking slows you down. The **Sneaking** indicator stays visible until you togg
 
 **Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. Quitting as the host ends the session for everyone.
 
+### Character, Skills and Spell Book
+
+[Watch a Rogue swap Q and E and a Mage ready Dimension Door](docs/screenshots/character-pages.mp4) (36 seconds).
+
+Press **P**, **I**, **K** or **B** during play. Use the tabs to switch pages. Press the same key again or **Esc** to return to the game. Solo play pauses. In co-op your character stands still and the party keeps playing. The bottom of the screen shows your live health.
+
+- **[Character](docs/screenshots/character-sheet.png)** shows your level, resources, next XP goal, damage, armor and block reduction. Select worn gear to inspect it in the inventory. Select an empty slot to [highlight matching items](docs/screenshots/equipment-options.png) in the backpack.
+- **[Skills](docs/screenshots/skills.png)** lets you [drag Sweep or Trauma Attack](docs/screenshots/skill-slots.png) to **Q** or **E**. You can also select a skill and press its new key or click a slot. Moving a bound skill swaps the slots. Right-click a slot or focus it and press **Delete** to clear it. An empty slot does nothing.
+- **[Spell Book](docs/screenshots/spell-book.png)** shows your current mana. Mages can read about [Dimension Door](#dimension-door) and ready it directly from the book. Other classes see “No spells found yet”.
+
+Both active skills are marked **Placeholder** so you can test the slots before learning skills. Basic moves are for practice previews only. Drag to rotate and scroll to zoom. You can pause the demonstration or watch at half speed. A sample weapon appears if the move needs one. Previews leave your gear and resources unchanged.
+
+Each character keeps its own `skill_slots.json` beside its progression save. Open [Controls](docs/screenshots/controls.png) from the main menu or the Escape menu to see the current assignments.
+
 ### Player HUD
 
-The [lower-left panel](docs/screenshots/player-hud.png) shows your selected character’s name, class, level, health, stamina, mana and XP. A Mage spends mana while channeling Dimension Door. Each co-op player sees their own character.
+The [lower-left panel](docs/screenshots/player-hud.png) shows your name, class, level, health, stamina, mana and XP. The notch on the stamina meter marks the cost of one dodge. Each player sees their own resources. Channeling Dimension Door drains the Mage’s mana.
 
-The lower-right panel highlights **V** when walking and **Shift** when sprinting. **F** switches between **Draw** and **Sheathe** when you equip a weapon. **I** opens your inventory. The locked shortcuts for **K** Skills, **B** [Spell Book](SPELL_BOOK.md) and **P** Character are reserved for future screens.
+Choose **Settings → [Compact HUD](docs/screenshots/compact-hud.png)** to keep the meters, skills and equipment while hiding the shortcut rows. The full HUD is on by default.
+
+The middle slots show your current skills, cooldowns and what you need to use each one. The right panel shows equipment, shield condition and shortcuts. Active movement and block controls light up. [Combat Practice](docs/screenshots/practice-hud.png) adds enemy health, helmet status, range and attack hints. On North Road, use the compass, area name and danger rating to get your bearings.
 
 ### Dimension Door
 
-Choose a **Mage** and press **1** to preview a pointed doorway. No staff or perk is required. You can try placement solo. To walk through a pair, start a co-op session with a second player of any class.
+Choose a **Mage** and press **1** or select **Ready spell** in the [spell book](docs/screenshots/mage-book.png) to preview a pointed doorway. No staff or perk is required. You can try placement solo. To walk through a pair, start a co-op session with a second player of any class.
 
 1. Stand on clear ground, aim at the first location and **hold left-click**. The first opening stays fixed. The Mage cannot move, dodge, sneak, jump or fight while channeling.
 2. Keep holding the button and move the mouse away from the first opening. Turn to place the second door to either side or look up to suspend it in the air. Scroll up to move it farther away and down to bring it closer. The wheel sets a range of **2–20 metres** from the Mage.
@@ -167,16 +187,16 @@ Face the enemy, release block and left-click. Wait for the gold bar below the co
 #### Knock off the raider's helmet
 
 1. Open **I**, equip **Flanged mace**, and close the inventory. In Combat Practice or co-op, face the armored raider at close range.
-2. Press **Q** to sweep its legs, or let a teammate knock it down. Start **W + left-click** while the two-second **PRONE** ring is filling. A connecting mace overhead deals 5 damage and knocks the helmet off once. A standing hit leaves it attached.
+2. Use **Sweep** (default **Q**) to knock it down, or let a teammate knock it down. Start **W + left-click** while the two-second **PRONE** ring is filling. A connecting mace overhead deals 5 damage and knocks the helmet off once. A standing hit leaves it attached.
 3. Equip **Dagger** or have your teammate approach with one. Use **W + left-click** for a close head strike after the raider stands up. While it is still down, **S + left-click** aims low. A dagger hit on the exposed head deals 15 damage. The helmet blocks dagger hits before removal and the breastplate keeps blocking body hits afterward.
 
 The raider stays unhelmeted until defeated. A new raider starts fully armored. The host shares the armor state and damage, while each machine simulates the falling helmet.
 
 #### Dagger Trauma
 
-With the helmet off, face the raider at close range and press **E** when **Trauma Attack** appears. The dagger aims low against a prone raider. You still need to hit the exposed head. The strike deals 5 damage and starts a five-second **TRAUMA** countdown. Each successful application or refresh produces a [pink ring and sparks](docs/screenshots/trauma-impact.png) at the point of impact, with a low thud that follows the SFX volume setting.
+With the helmet off, face the raider at close range and use **Trauma Attack** (default **E**) when prompted. The dagger aims low against a prone raider. You still need to hit the exposed head. The strike deals 5 damage and starts a five-second **TRAUMA** countdown. Each successful application or refresh produces a [pink ring and sparks](docs/screenshots/trauma-impact.png) at the point of impact, with a low thud that follows the SFX volume setting.
 
-During the countdown, **65% of each direct hit** from anyone in the party builds the [pink meter](docs/screenshots/trauma.png). The opening strike adds 3.25. A teammate's 12-damage mace hit brings the total to 11.05. Land another E strike to renew the five seconds. The accumulated amount stays when the timer runs out.
+During the countdown, **65% of each direct hit** from anyone in the party builds the [pink meter](docs/screenshots/trauma.png). The opening strike adds 3.25. A teammate's 12-damage mace hit brings the total to 11.05. Land another Trauma Attack to renew the five seconds. The accumulated amount stays when the timer runs out.
 
 The raider dies when its HP falls **below** the pink meter, even after the countdown ends. At 11.05 Trauma, 12 HP is safe and 11 HP triggers **TRAUMA DEATH!** Bleed can cross that threshold without increasing Trauma. A fresh raider starts at zero.
 
@@ -184,13 +204,13 @@ The raider dies when its HP falls **below** the pink meter, even after the count
 
 #### Weapon stances
 
-Press **I** and equip a weapon to draw it. Press **F** to stow your gear at the hip or on your back while keeping it equipped. You can turn normally, punch and block with empty hands. Press **F** again to draw. Finish an attack or dodge and release block before switching.
+Press **I** and equip a weapon to draw it. Press **H** to stow your gear at the hip or on your back while keeping it equipped. You can turn normally, punch and block with empty hands. Press **H** again to draw. Finish an attack or dodge and release block before switching.
 
 [Watch all 12 weapon sets](docs/screenshots/weapon-motion.mp4) in a 36-second comparison. The attacks play in slow motion. Compare the [ready stances](docs/screenshots/weapon-guards.png) and [foot placement from behind](docs/screenshots/weapon-stances.png). A sword leads with a long step, a greataxe uses a wide base, and a pair of daggers sits low. Each fighter shifts weight over planted feet, tightens their grip and braces for contact.
 
 - With a sword, axe or mace and shield, the shield-side foot leads. Hold **right-click** to [raise the guard](docs/screenshots/shield-guard.png).
 - The Rogue uses a reverse grip with one or two daggers. Equip **Dagger** followed by **Off-hand dagger**. All classes cross both blades when blocking.
-- The greatsword sweeps out to the character’s right at rest. Press **F** to [carry it point down](docs/screenshots/weapon-carry.png).
+- The greatsword sweeps out to the character’s right at rest. Press **H** to [carry it point down](docs/screenshots/weapon-carry.png).
 - A staff uses both hands alone. Equip a sword as well to [move the staff to the left hand](docs/screenshots/weapon-pairs.png). Normal attacks alternate hands for both dual-wield combinations.
 
 #### Directional attacks
@@ -208,7 +228,7 @@ The direction locks when you click. On a diagonal, the sideways key takes priori
 
 [Hear two misses and two imp hits](docs/screenshots/melee-sounds.mp4). Miss a punch or sword attack to hear one of 15 swing sounds. Hit a Demon Imp in Combat Practice to hear the flesh impact, including on the killing blow. The raider’s cuirass and helmet alternate between two metal impact sounds. The blow that knocks the helmet off still rings. A later hit to the exposed head sounds like flesh.
 
-Equip a sword, dagger or greatsword and close the inventory to hear its draw. Press **F** to stow it silently and **F** again to hear the matching draw. Dual daggers play one cue when drawn together. Nearby players hear these [combat sounds](assets/audio/combat) in 3D. Adjust **Sound effects** in Settings.
+Equip a sword, dagger or greatsword and close the inventory to hear its draw. Press **H** to stow it silently and **H** again to hear the matching draw. Dual daggers play one cue when drawn together. Nearby players hear these [combat sounds](assets/audio/combat) in 3D. Adjust **Sound effects** in Settings.
 
 With **Gore** on, equip a sword in Combat Practice and land a side swing with **A** or **D** and left-click. Blood follows the swing, leaves a wet cut on the struck part and splatters on the floor. Swords, axes and daggers collect blood separately for up to eight damaging hits per blade. Stains last until the scene resets. Misses, sweeps and deflected hits leave the blade clean.
 
@@ -220,7 +240,7 @@ The [spray](docs/screenshots/jugular-spray.jpg) can stain a player’s face, clo
 
 [Impact](docs/screenshots/gore-hit.jpg) · [Angled cut](docs/screenshots/gore-cut.jpg) · [Bloodied sword](docs/screenshots/gore-blade.jpg) · [Raider](docs/screenshots/gore-body.jpg) · [Puddle](docs/screenshots/gore-pool.jpg) · [Imp](docs/screenshots/gore-imp.jpg)
 
-Press **Q** in sword range to sweep a raider or imp off its feet. The sweep interrupts the enemy without dealing damage. A gold ring fills clockwise over **two seconds** above the fallen enemy. While **PRONE** is visible, start **W + left-click** to land a **20 HP** critical overhead. You or a teammate can finish the combo. The blade must connect, but it can land after the ring fills. Only the first successful critical uses the opening. Another sweep cannot extend it.
+Use **Sweep** (default **Q**) in sword range to sweep a raider or imp off its feet. The sweep interrupts the enemy without dealing damage. A gold ring fills clockwise over **two seconds** above the fallen enemy. While **PRONE** is visible, start **W + left-click** to land a **20 HP** critical overhead. You or a teammate can finish the combo. The blade must connect, but it can land after the ring fills. Only the first successful critical uses the opening. Another sweep cannot extend it.
 
 To inflict **Bleed**, land **S + left-click** while the enemy is still prone. The sword angles down for the stab. It deals the usual 10 damage, then 2 damage every second for six seconds, even after the enemy stands up. Red droplets and a countdown show the remaining duration. A second prone stab restarts the six seconds without stacking damage. The overhead opportunity stays open until used or expired.
 
@@ -260,12 +280,12 @@ Godot stores each slot locally under `user://characters/`. Older saves keep your
 
 ### Equip weapons and clothing
 
-Press **I** to open the inventory. Equipment slots sit to the left of a 16 × 16 backpack. Drag the character preview on the right to rotate it.
+Press **I** to open the [inventory](docs/screenshots/inventory.png). Equipment slots sit to the left of a 16 × 16 backpack. Drag the character preview on the right to rotate it.
 The starter kit includes six complete armor sets, robes, a Ranger hood, a cape, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
 
 - Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Every item shows its remaining durability. Weapons also show the damage breakdown and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The Ranger hood and cape are cosmetic.
 - Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. Headgear, handwear and footwear take 2 × 2 cells. Chest armor, pants, cape, shield and weapons take 2 × 3 cells.
-- Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a labeled pouch. The inventory shows each drop’s direction and distance. Close with **I** or **Esc**, walk within two metres and press **E** to collect it.
+- Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a pouch. Browse dropped items beneath the backpack to see their direction and distance. Close with **I** or **Esc**, walk within two metres and press **F** to collect the named pouch.
 
 Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves automatically pack the items in your bag. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
 
@@ -315,13 +335,13 @@ Equip the five leather pieces in the first pair of backpack columns for **25% pr
 
 Equip **Brown cape** in the Back slot. Its [color and crest](docs/screenshots/cloak-livery.jpg) follow the chest piece, even in a mixed set. Try a blue sun with steel plate or a [purple moon and stars with robes](docs/screenshots/cloak-inventory.png). Remove the chest piece or put the cape back in your pack to restore the brown fabric.
 
-Sprint, turn sharply, crouch and stop. The shoulders stay pinned as the cloth moves around the legs and settles. Out in the valley, gusts catch the folds. Back up to a village wall or turn beside a tree to see the hem slide over it. Press **F** to stow a greatsword, greataxe, staff or shield and watch the straps and fabric move together. Each co-op client simulates the cloth locally. It adds no armor or movement penalty.
+Sprint, turn sharply, crouch and stop. The shoulders stay pinned as the cloth moves around the legs and settles. Out in the valley, gusts catch the folds. Back up to a village wall or turn beside a tree to see the hem slide over it. Press **H** to stow a greatsword, greataxe, staff or shield and watch the straps and fabric move together. Each co-op client simulates the cloth locally. It adds no armor or movement penalty.
 
 [Arming sword](docs/screenshots/sword.png) · [Inventory](docs/screenshots/ranger-inventory.png) · [Clothing fit](docs/screenshots/ranger-fit.jpg) · [Picking up a drop](docs/screenshots/pickup.png)
 
 ### Shield blocking
 
-Equip a sword, axe or mace, then click either shield in the inventory. Hold **right mouse** to block. The HUD shows the active shield rating and remaining durability. Release the button to lower the shield and lose its protection immediately. Press **F** to stow your gear and use an ordinary guard.
+Equip a sword, axe or mace, then click either shield in the inventory. Hold **right mouse** to block. The HUD shows the active shield rating and remaining durability. Release the button to lower the shield and lose its protection immediately. Press **H** to stow your gear and use an ordinary guard.
 
 | Guard | Damage reduction | Starting durability | HP lost to a 10 HP hit without body armor |
 | --- | ---: | ---: | ---: |
@@ -344,19 +364,19 @@ Instance `loot/loot_chest.tscn` with its origin on the ground. Call `set_open(tr
 
 ### Play together (2–4 players)
 
-1. All players open **Co-op Lobby** on the same game version. Choose a character if prompted.
+1. All players open **Co-op Lobby** on the same game version. Choose a character if prompted. Use **Change** to switch slots before hosting or joining.
 2. The host chooses **Host** and selects **Create lobby**. Leave **Automatic port forwarding (UPnP)** enabled for internet play.
 3. Wait for the **Internet** address, then select **Copy invite**. Send the same invite privately to up to three guests. For the same network choose **Local**, or choose **This PC** for multiple instances on one computer.
-4. Each guest selects **Join**, pastes the full invite, and selects **Join lobby**.
+4. Each guest selects **Join**, pastes the full invite into the masked field and selects **Join lobby**. Use **Cancel connection** to stop waiting.
 5. Once everyone appears in the roster, the host selects **Start test level**. You can start with one, two, or three guests. Each player controls one character and camera.
 
-New players can join only in the lobby. If a guest leaves during play, the others keep playing. If the last guest leaves, the host returns to the waiting lobby. Closing the host session disconnects all guests.
+During play the party panel shows each teammate’s portrait, class, activity, distance and direction. Class symbols identify [nearby teammates](docs/screenshots/party-health.png) when they stand close together. New players can join only in the lobby. If a guest leaves during play, the others keep playing. If the last guest leaves, the host returns to the waiting lobby. Closing the host session disconnects all guests.
 
 The host controls admission and scene changes. Each client reports its own character movement. Invites contain the host's IPv4 address, UDP port and session code. Use this prototype with trusted friends. The connection is unencrypted.
 
 The host requests one [UPnP mapping](https://docs.godotengine.org/en/stable/classes/class_upnp.html) and removes it on normal exit. The requested lease is 24 hours, with a permanent mapping fallback for routers that require it. After a crash, check the router for a leftover rule. If the router cannot map the port, local invites still work. Firewalls and upstream NAT can prevent internet connections even if mapping succeeds. There is no relay.
 
-[Lobby preview](docs/screenshots/lobby.png) · [Four-player preview](docs/screenshots/coop.png)
+[Watch four players join and use a portal](docs/screenshots/party-preview.mp4) (19 seconds) · [Lobby setup](docs/screenshots/lobby.png) · [Full party](docs/screenshots/lobby-party.png) · [Party HUD](docs/screenshots/coop.png)
 
 ### From a fresh clone
 
@@ -383,9 +403,11 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/target_lock.gd` | Acquisition, switching, camera, orbit radius, approach, retreat, dodge, directional hits and release |
 | `godot --headless --path . --fixed-fps 60 --script tests/dodge.gd` | Double taps, stamina, class poses, saved Mage perk, collision and evasion |
 | `godot --headless --path . --fixed-fps 60 --script tests/progression.gd` | Enemy rewards, thresholds, carryover, separate characters, restart and damaged save protection |
+| `godot --headless --path . --fixed-fps 60 --script tests/hud.gd` | Resources, weapon and shield condition, skill readiness, movement hints and party name placement |
+| `godot --headless --path . --fixed-fps 60 --script tests/journal.gd` | Character pages, equipment links, preview isolation, pause and mouse controls |
+| `godot --headless --path . --fixed-fps 60 --script tests/skill_slots.gd` | Q/E drag, click and keyboard assignment, swapping, clearing, saves, F interaction and H draw |
 | `godot --headless --path . --fixed-fps 60 --script tests/dimension_door.gd` | Mage restriction, aim, elevation, wheel, overlap, thin obstacles, movement lock, mana and cancellation. Omit `--headless` to test captured mouse events. |
-| `godot --headless --path . --script tests/door_party.gd -- 2` | A Mage channels while a Rogue travels both ways. Check independent cameras, re-entry protection and synchronized closure. |
-| `godot --headless --path . --fixed-fps 60 --script tests/hud.gd` | Character switching, resource meters, movement and weapon hints, inventory and menu visibility |
+| `godot --headless --path . --script tests/door_party.gd -- 2` | A Mage prepares a spell from the book while a Rogue travels both ways. Check re-entry protection and closing both doors from the Skills page. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, V walk toggle, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd` | Foot sliding, toe roll, gait timing, arm swing, planted turns, slopes, stops and quick restarts across three builds |
 | `godot --headless --path . --script tests/footsteps.gd` | Real-time footstep cadence, SFX mute, silence at rest and in the air, and nearby versus distant co-op audio |
@@ -415,9 +437,10 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Check facial sliders, skin, blinks, expressions, hands, outfit fit and saved appearances |
+| `godot --path . --disable-render-loop --audio-driver Dummy --script tests/eyelids.gd` | Use a graphics driver to check all 990 closed-eye views and confirm both eyes reopen in close-up |
 | `godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd` | Check hair meshes, hat changes, braid clearance, walking, spring damping and teleport recovery |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
-| `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |
+| `godot --headless --path . --script tests/lobby.gd` | Two players, character switching, masked invites, retries, host-only start, leaving and rejoining |
 | `godot --headless --path . --script tests/party.gd -- 3` | Three players, distinct armor and simulated cloaks, class dodges, directional attacks and movement locks, separate cameras, movement and a guest leaving mid-game |
 | `godot --headless --path . --script tests/party.gd` | Four players, the same gameplay checks, and refusal of a fifth connection |
 

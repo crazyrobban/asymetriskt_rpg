@@ -13,11 +13,23 @@ func check_world() -> void:
 	if not door or guest.door:
 		fail("Wrong caster class")
 		return
+	press(KEY_B)
+	var panel = lobby.level.inventory
+	var ready: Button = panel.screen.spell_book.get_node("Ready")
+	if paused or not panel.screen.visible or ready.is_visible_in_tree() != host:
+		fail("The live spell book showed the wrong class or paused the party")
+		return
 	if host:
-		var key := InputEventKey.new()
-		key.physical_keycode = KEY_1
-		key.pressed = true
-		root.push_input(key)
+		ready.pressed.emit()
+	else:
+		press(KEY_B)
+	await create_timer(0.13).timeout
+	if panel.screen.visible or door.channeling or not player._controls_enabled or player.spell_ready != host:
+		fail("Returning from the book did not isolate the Mage's spell")
+		return
+	if not await sync_pose("prepared from book"):
+		return
+	if host:
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
 		click.pressed = true
@@ -108,4 +120,22 @@ func check_world() -> void:
 	if door.channeling or door.entrance.visible or door.exit.visible or root.get_camera_3d() != player.shoulder.get_child(0):
 		fail("Channel release or local camera state did not survive a round trip")
 		return
-	print("PASS: Dimension Door pair, independent cameras, guest round trip, airborne exit and channel release")
+	if host:
+		press(KEY_1)
+		var anchor := InputEventMouseButton.new()
+		anchor.button_index = MOUSE_BUTTON_LEFT
+		anchor.pressed = true
+		root.push_input(anchor)
+	await create_timer(0.35).timeout
+	if not door.channeling:
+		fail("Could not cast again from the shortcut")
+		return
+	if host:
+		press(KEY_K)
+	await create_timer(0.35).timeout
+	if door.channeling or door.entrance.visible or paused:
+		fail("Browsing skills did not stop the cast for everyone")
+		return
+	if host:
+		press(KEY_ESCAPE)
+	print("PASS: live spell book, guest round trip, airborne exit, release and menu cancellation")

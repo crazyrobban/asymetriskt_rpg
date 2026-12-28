@@ -14,10 +14,12 @@ const Footsteps := preload("res://player/footsteps.gd")
 const Stamina := preload("res://player/stamina.gd")
 const Dodge := preload("res://player/dodge.gd")
 const Progression := preload("res://characters/progression.gd")
+const SkillSlots := preload("res://characters/skill_slots.gd")
 const Slots := preload("res://characters/slots.gd")
 const ClassModel := preload("res://player/class_model.gd")
 
 var character := Slots.active
+var skill_slots := SkillSlots.new(character)
 var progression := Progression.new(character)
 var model: ClassModel
 var attack: Melee
@@ -32,7 +34,6 @@ var slow_walk_enabled := false
 var _sneak_enabled := false
 var _controls_enabled := true
 var _window_focused := true
-var _trauma_requested := false
 var _strike_heading := 0.0
 var _takeoff_y := 0.0
 var _turn_rate := 0.0
@@ -76,16 +77,26 @@ var is_blocking: bool:
 @onready var shield: TextureRect = $BlockShield
 
 
+func show_game_hud(visible_in_game: bool) -> void:
+	hud.visible = _controls_enabled and visible_in_game
+	if not hud.visible:
+		$PaceIndicator.hide()
+		shield.hide()
+
+
 func set_controls_enabled(enabled: bool) -> void:
 	_controls_enabled = enabled
-	hud.visible = enabled
+	show_game_hud(enabled)
 	_update_mouse_mode()
 	if not enabled:
 		if door:
 			door.cancel()
-		$PaceIndicator.hide()
 		dodge.clear_taps()
-		shield.hide()
+
+
+func ready_spell_from_book() -> void:
+	if door and _controls_enabled and _window_focused:
+		door.prepare(self)
 
 
 func _window_focus_changed(focused: bool) -> void:
@@ -129,7 +140,7 @@ func take_damage(amount: int) -> void:
 
 
 func _process(_delta: float) -> void:
-	shield.visible = is_blocking
+	shield.visible = hud.visible and is_blocking
 	if shield.visible:
 		var feet := get_viewport().get_camera_3d().unproject_position(global_position)
 		var below := feet + Vector2(-shield.size.x / 2.0, 16.0)
@@ -185,7 +196,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
-		if key == KEY_F and model.human.weapon_id and health > 0 and not is_blocking \
+		if key == KEY_H and model.human.weapon_id and health > 0 and not is_blocking \
 				and not dodge.active and attack.progress >= 1.0:
 			model.human.sheathed = not model.human.sheathed
 			get_viewport().set_input_as_handled()
@@ -219,13 +230,6 @@ func trauma_move() -> int:
 		if offset.length() <= (1.8 if low else 1.3) and forward.dot(offset.normalized()) > 0.9:
 			return Blade.Move.LOW_TRAUMA if low else Blade.Move.TRAUMA
 	return -1
-
-
-func request_trauma() -> bool:
-	if trauma_move() < 0:
-		return false
-	_trauma_requested = true
-	return true
 
 
 func _face_movement(direction: Vector3, drawn: bool, striking: bool, delta: float) -> void:
@@ -270,9 +274,9 @@ func _physics_process(delta: float) -> void:
 	if _controls_enabled and not focusing:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var punch_contact := attack.advance(delta)
-	var sweep := drawn and Input.is_action_just_pressed("sweep")
-	var trauma := trauma_move() if _trauma_requested else -1
-	_trauma_requested = false
+	var skill := skill_slots.pressed() if _controls_enabled and not spell_ready else ""
+	var sweep := drawn and skill == SkillSlots.SWEEP
+	var trauma := trauma_move() if skill == SkillSlots.TRAUMA else -1
 	if not spell_ready and not dodge.active and _controls_enabled and (trauma >= 0 or sweep or Input.is_action_just_pressed("attack")) \
 			and attack.progress >= 1.0 and not is_blocking and health > 0:
 		_strike_heading = _aim_heading()
@@ -337,7 +341,8 @@ func _physics_process(delta: float) -> void:
 		jumping = false
 	# Keep the toggle through jumps, but only grant stealth on the ground.
 	sneaking = not dodge.active and _sneak_enabled and is_on_floor()
-	$PaceIndicator.visible = _controls_enabled and not dodge.active and is_on_floor() and (sneaking or (slow_walk_enabled and not sprinting))
+	$PaceIndicator.visible = hud.visible and not dodge.active and is_on_floor() \
+			and (sneaking or (slow_walk_enabled and not sprinting))
 	$PaceIndicator.text = "Sneaking" if sneaking else "Walking"
 	# Let the Rogue rise in frame instead of locking the camera to the jump.
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0

@@ -54,7 +54,9 @@ func _drop_point(p: Vector3) -> Vector3:
 
 
 func _process(_delta: float) -> void:
-	$HUD.visible = not escape_menu.visible and not inventory.get_node("Screen").visible
+	$HUD.visible = not escape_menu.visible and not inventory.screen.visible
+	if $HUD.visible:
+		$HUD/Travel.face(player.orbit.rotation.y)
 
 
 func _unhandled_input(event: InputEvent) -> void:

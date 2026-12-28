@@ -2,22 +2,10 @@
 
 [ext_resource type="PackedScene" path="res://levels/world/valley.tscn" id="1"]
 [ext_resource type="Script" path="res://levels/world/north_road/north_road.gd" id="2"]
-[ext_resource type="Shader" path="res://levels/world/north_road/daylight.gdshader" id="3"]
-[ext_resource type="Texture2D" path="res://levels/world/weathering.tres" id="4"]
-
-[sub_resource type="ShaderMaterial" id="Daylight"]
-resource_local_to_scene = true
-shader = ExtResource("3")
-shader_parameter/clouds = ExtResource("4")
-
-[sub_resource type="Sky" id="Clouds"]
-resource_local_to_scene = true
-sky_material = SubResource("Daylight")
 
 [sub_resource type="Environment" id="Highlands"]
 resource_local_to_scene = true
 background_mode = 2
-sky = SubResource("Clouds")
 ambient_light_source = 2
 ambient_light_color = Color(0.69, 0.79, 0.91, 1)
 ambient_light_energy = 0.42

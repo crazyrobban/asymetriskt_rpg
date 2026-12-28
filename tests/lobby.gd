@@ -40,9 +40,36 @@ func run() -> void:
 		fail("Lobby should show the selected character with a locked name and class")
 		return
 	if args.is_empty():
+		await check_picker()
 		await test_host()
 	else:
 		await test_guest(args[0])
+
+
+func check_picker() -> void:
+	var change: Button = lobby.get_node("%Change")
+	var picker: Control = lobby.get_node("Picker")
+	if Slots.create(1, "Ingrid", "Rogue") != OK or not Slots.select(0):
+		fail("Could not prepare an alternate slot")
+		return
+	change.pressed.emit()
+	if not picker.visible or lobby.get_node("Screen").visible or picker.get_node("Back").text != "Back to lobby":
+		fail("Lobby picker did not replace setup")
+		return
+	press_escape()
+	await process_frame
+	if picker.visible or not change.has_focus() or Slots.active.slot != 0:
+		fail("Cancelling the picker should restore setup and its focus")
+		return
+	for i in [1, 0]:
+		change.pressed.emit()
+		picker.get_node("Cards").get_child(i).pressed.emit()
+		await process_frame
+		var text: String = lobby.get_node("%Nickname").text
+		if picker.visible or Slots.active.slot != i or not text.contains(Slots.active.name) \
+				or not text.contains(Slots.active.base_class) or not lobby.get_node("%Level").text.ends_with("0%d" % (i + 1)):
+			fail("Lobby details did not refresh after switching character")
+			return
 
 
 func test_host() -> void:
@@ -51,6 +78,10 @@ func test_host() -> void:
 	session.launch()
 	if session.state != Session.State.WAITING or not lobby.get_node("%Action").disabled:
 		fail("Empty lobby should wait for a guest")
+		return
+	if not lobby.get_node("%Sharing").is_visible_in_tree() or lobby.get_node("%Slots").get_child_count() != 4 \
+			or not lobby.get_node("%PartyCount").text.ends_with("1 / 4"):
+		fail("Host should see a private invite and the four lobby seats")
 		return
 	var invite := session.invite(session.addresses.find("127.0.0.1"))
 	child = OS.create_process(OS.get_executable_path(), [
@@ -68,9 +99,14 @@ func test_host() -> void:
 	await create_timer(0.35).timeout
 	lobby.get_node("%Action").pressed.emit()
 	await check_world(true)
+	lobby.level.inventory.open()
+	if paused or not lobby.level.inventory.screen.visible:
+		fail("Host inventory paused the session")
+		return
 	while session.state == Session.State.PLAYING:
 		await process_frame
-	if session.state != Session.State.WAITING or lobby.level or session.players.size() != 1:
+	if session.state != Session.State.WAITING or lobby.level or session.players.size() != 1 \
+			or paused or not lobby.get_node("%Copy").is_visible_in_tree():
 		fail("Guest departure should return host to waiting lobby")
 		return
 	# The host can welcome another guest, then end the session from the lobby.
@@ -96,18 +132,40 @@ func press_escape() -> void:
 
 func test_guest(invite: String) -> void:
 	lobby.get_node("%Join").button_pressed = true
-	lobby.get_node("%Invite").text = "invalid"
+	var field: LineEdit = lobby.get_node("%Invite")
+	if not field.secret or not field.has_focus() or not lobby.get_node("%Paste").is_visible_in_tree():
+		fail("Join mode should focus a masked invite field")
+		return
+	# Only exercise the OS button on a headless display. Never read or
+	# replace a contributor's desktop clipboard during a test run.
+	if DisplayServer.get_name() == "headless":
+		lobby.get_node("%Paste").pressed.emit()
+	lobby._replace_invite("  " + invite + "\n")
+	if field.text != invite or field.caret_column != invite.length() or not field.secret:
+		fail("Pasting must replace a masked invite and leave it editable")
+		return
+	for bad in ["", "one\ntwo", "a".repeat(81)]:
+		lobby._replace_invite(bad)
+		if field.text != invite:
+			fail("Empty, multiline or oversized clipboard content replaced the invite")
+			return
+	field.text = "invalid"
 	lobby.get_node("%Action").pressed.emit()
-	if session.state != Session.State.IDLE:
-		fail("Malformed invite accepted")
+	if session.state != Session.State.IDLE or not field.has_focus() or not field.editable:
+		fail("Invalid invite should leave the field ready to try again")
 		return
 	var wrong_digit := "a" if not invite.ends_with("a") else "b"
 	lobby.get_node("%Invite").text = invite.left(-1) + wrong_digit
 	lobby.get_node("%Action").pressed.emit()
+	if field.editable or not lobby.get_node("%Change").disabled or session.connection_seconds_left() <= 0 \
+			or not lobby.get_node("%Back").has_focus():
+		fail("The connection attempt must be cancellable with character changes locked")
+		return
 	while session.state == Session.State.CONNECTING:
 		await process_frame
-	if session.state != Session.State.IDLE:
-		fail("Wrong session code accepted")
+	if session.state != Session.State.IDLE or not field.has_focus() or not field.editable \
+			or field.get_selected_text() != field.text or lobby.get_node("%Change").disabled:
+		fail("Rejected invite must be selected for replacement with setup restored")
 		return
 	await create_timer(0.25).timeout
 	lobby.get_node("%Invite").text = invite
@@ -116,7 +174,8 @@ func test_guest(invite: String) -> void:
 		await process_frame
 	session.launch()
 	var host := {"name": "Robert", "base_class": "Warrior", "appearance": Slots.Appearance.normalize("Warrior")}
-	if session.state != Session.State.READY or session.players.get(1) != host or lobby.level:
+	if session.state != Session.State.READY or session.players.get(1) != host or lobby.level \
+			or lobby.get_node("%Action").visible or lobby.get_node("%Sharing").is_visible_in_tree():
 		fail("Guest should be connected and unable to start")
 		return
 	await session.started

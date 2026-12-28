@@ -16,15 +16,16 @@ func _ready() -> void:
 	position = Vector3(0, 0, -8)
 	add_child(_bar)
 	_bar.add_child(_caption)
-	_caption.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_caption.position = Vector2(30, -36)
+	_caption.size = Vector2(264, 32)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_caption.add_theme_constant_override("outline_size", 4)
+	_caption.add_theme_font_size_override("font_size", 18)
 	_spawn()
 
 
 func _process(_delta: float) -> void:
-	_bar.display(raider, _caption)
+	_bar.display(raider, _caption, get_parent().player)
 
 
 @rpc("authority", "call_local", "reliable")

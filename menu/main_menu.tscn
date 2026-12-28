@@ -8,6 +8,8 @@
 
 [ext_resource type="PackedScene" path="res://characters/picker.tscn" id="6"]
 
+[ext_resource type="PackedScene" path="res://menu/controls.tscn" id="7"]
+
 [sub_resource type="Theme" id="MenuTheme"]
 default_font = ExtResource("3")
 default_font_size = 24
@@ -107,33 +109,7 @@ text = "Quit Game"
 flat = true
 script = ExtResource("5")
 
-[node name="Help" type="VBoxContainer" parent="."]
-visible = false
-offset_left = 110.0
-offset_top = 312.0
-offset_right = 566.0
-offset_bottom = 610.0
-theme_override_constants/separation = 18
-
-[node name="Keys" type="Label" parent="Help"]
-theme_override_constants/line_spacing = 5
-theme_override_font_sizes/font_size = 20
-text = "W A S D     ·     Move
-Double-tap A or D     ·     Dodge
-V   ·   Toggle walk      Shift   ·   Sprint
-Space     ·     Jump (Rogue only)
-C     ·     Toggle sneak
-Mouse     ·     Look around
-Left mouse   ·   Attack      Q   ·   Sword sweep
-Right mouse     ·     Hold to block
-Esc     ·     Game menu"
-horizontal_alignment = 1
-
-[node name="Back" type="Button" parent="Help"]
-custom_minimum_size = Vector2(0, 62)
-text = "Back"
-flat = true
-script = ExtResource("5")
+[node name="Help" parent="." instance=ExtResource("7")]
 
 [node name="Active" type="Label" parent="."]
 offset_left = 48.0

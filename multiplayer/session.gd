@@ -114,6 +114,10 @@ func join(character: Dictionary, invitation: String) -> void:
 	changed.emit()
 
 
+func connection_seconds_left() -> int:
+	return maxi(0, ceili(_deadline))
+
+
 func _process(delta: float) -> void:
 	if state == State.CONNECTING:
 		_deadline -= delta

@@ -1,5 +1,5 @@
 extends SceneTree
-## Exercise the same inventory and F key used in a running level.
+## Exercise the same inventory and H key used in a running level.
 
 const Gear := preload("res://inventory/gear.gd")
 const Slots := preload("res://characters/slots.gd")
@@ -25,7 +25,7 @@ func frames(count: int) -> void:
 
 func toggle(repeat := false) -> void:
 	var event := InputEventKey.new()
-	event.physical_keycode = KEY_F
+	event.physical_keycode = KEY_H
 	event.pressed = true
 	event.echo = repeat
 	root.push_input(event)
@@ -46,7 +46,7 @@ func run() -> void:
 	var human = model.human
 	await frames(8)
 	toggle()
-	check(not human.sheathed, "Empty hands should ignore F")
+	check(not human.sheathed, "Empty hands should ignore H")
 	var rest: Array[Transform3D] = []
 	var rig: Skeleton3D = human.skeleton
 	for i in rig.get_bone_count():
@@ -75,7 +75,7 @@ func run() -> void:
 		await frames(4)
 		Input.action_release("attack")
 		toggle()
-		check(player.attack.weapon_id == id and not human.sheathed, "F interrupted " + item)
+		check(player.attack.weapon_id == id and not human.sheathed, "H interrupted " + item)
 		await frames(62)
 		check(in_stance(human.weapon.global_transform, ready), item + " strike recovery")
 		toggle()
@@ -88,9 +88,9 @@ func run() -> void:
 				human.carrier.global_transform), "Weapon not in mount")
 		for i in rest.size():
 			check(rest[i].is_equal_approx(rig.get_bone_global_pose(i)), "Rest pose mismatch " + rig.get_bone_name(i))
-		Input.action_press("sweep")
+		Input.action_press("skill_q")
 		await frames(2)
-		Input.action_release("sweep")
+		Input.action_release("skill_q")
 		check(player.attack.progress == 1.0 and player.trauma_move() == -1, "Sheathed skill")
 		Input.action_press("attack")
 		await frames(3)
