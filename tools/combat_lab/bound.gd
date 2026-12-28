@@ -88,7 +88,7 @@ static func bound(frame: int, leap: bool) -> Vector3:
 	return Vector3(0, 4.905 * seconds * seconds * t * (1.0 - t), -distance * t)
 
 
-func finish(model, frame: int, leap: bool) -> Vector3:
+func finish(model, frame: int, leap: bool, drive: bool) -> Vector3:
 	# Return to the same guard as the opener, in the new position.
 	var guard := apply(model, 0.0, 0.0, true)
 	var landing := Leap.LAND if leap else LAND
@@ -102,17 +102,33 @@ func finish(model, frame: int, leap: bool) -> Vector3:
 	var time := frame * 0.01
 	var settle := smoothstep(68, GUARD_FRAME, recovery)
 	var offset: Vector3 = _sample(Leap.PELVIS if leap else PELVIS, time)
-	var chest := Basis.from_euler(_sample(Leap.CHEST if leap else CHEST, time) * (PI / 180.0))
+	# Drive keeps the flight and both contacts with the ground on the
+	# original clock. Let the hips lead the rib cage and the hands lead
+	# the edge, then let each settle at its own rate.
+	var upper := time
+	var pelvis_time := time
+	var hands_time := time
+	if drive:
+		upper += 0.042 * smoothstep(13, 30, frame) * (1.0 - smoothstep(45, 70, frame))
+		pelvis_time += 0.051 * smoothstep(9, 26, frame) * (1.0 - smoothstep(38, 63, frame))
+		hands_time = upper + 0.004 * smoothstep(24, 35, frame) * (1.0 - smoothstep(37, 46, frame))
+		offset += _sample(Leap.WEIGHT, time)
+	var angles: Vector3 = _sample(Leap.CHEST if leap else CHEST, upper)
+	if drive:
+		angles += _sample(Leap.SETTLE, time)
+	var chest := Basis.from_euler(angles * (PI / 180.0))
 	chest = chest.slerp(hips.basis * model.torso.basis, settle)
-	hips.rotation.y = lerpf(deg_to_rad(_sample(Leap.HIP_TURN if leap else HIP_TURN, time)), hips.rotation.y, settle)
+	hips.rotation.y = lerpf(deg_to_rad(_sample(Leap.HIP_TURN if leap else HIP_TURN, pelvis_time)), hips.rotation.y, settle)
 	model.torso.basis = hips.basis.inverse() * chest
 	var look := 0.84 - 0.30 * smoothstep(33, 45, recovery) * (1.0 - smoothstep(54, 78, recovery))
 	model.head.quaternion = Quaternion.IDENTITY.slerp(chest.get_rotation_quaternion().inverse(), look)
+	if drive:
+		model.head.rotate_object_local(Vector3.RIGHT, deg_to_rad(_sample(Leap.NOD, time)))
 	human.position = Vector3(offset.x, 0, offset.z) * human.scale
 	var gather := Leap.GATHER * (1.0 - smoothstep(1, 18, frame)) if leap else 0.0
 	human.position.z += gather
 
-	var angle := deg_to_rad(_sample(Leap.ELEVATION if leap else ELEVATION, time))
+	var angle := deg_to_rad(_sample(Leap.ELEVATION if leap else ELEVATION, upper))
 	var bank := SLANT * (1.0 - smoothstep(2, 31, frame))
 	bank -= deg_to_rad(2.5) * (1.0 - smoothstep(-1, 3, frame))
 	var normal := Vector3.RIGHT.rotated(Vector3.FORWARD, bank)
@@ -122,14 +138,17 @@ func finish(model, frame: int, leap: bool) -> Vector3:
 	# stays 8 cm from the butt, even when the grip widens in recovery.
 	var spacing := lerpf(0.46, CLOSE_GRIP, smoothstep(0, 22, frame))
 	spacing = lerpf(spacing, WIDE_GRIP, smoothstep(50, 77, recovery))
-	var handle: Vector3 = _sample(Leap.HANDLE if leap else HANDLE, time)
+	var handle: Vector3 = _sample(Leap.HANDLE if leap else HANDLE, hands_time)
+	if drive:
+		handle += _sample(Leap.REACH, time)
 	handle.z -= gather
 	var palms: Vector3 = (handle + shaft * (spacing * 0.5 - HANDLE_ANCHOR)) / human.scale
 	human.main_target = Transform3D(grip, centre + palms).interpolate_with(human.main_target, settle)
 	# Settle the palms during the gather, then lock both wrists
 	# throughout the descent. Release the grip only on the way to guard.
 	var release := 1.0 - smoothstep(69, 90, recovery)
-	var lower := 24.0 + 24.0 * smoothstep(21, 33, frame) if leap else 48.0 * smoothstep(0, 14, frame)
+	var brace_frame := upper * 100.0 if drive else float(frame)
+	var lower := 24.0 + 24.0 * smoothstep(21, 33, brace_frame) if leap else 48.0 * smoothstep(0, 14, frame)
 	human.fixed_grip_roll.x -= deg_to_rad(lower) * release
 	human.fixed_grip_roll.y += deg_to_rad(55) * smoothstep(0, 20, frame) * release
 	human.spacing = spacing

@@ -31,7 +31,7 @@ var front: CheckBox
 var loop: CheckBox
 var offset_swing: CheckBox
 var bottom_hold: HSlider
-var style := Style.LEAP
+var style := Style.DRIVE
 var _finish_ms := 0
 var _join_ms := 0
 var _impact: VBoxContainer
@@ -60,16 +60,16 @@ func _ready() -> void:
 	offset_swing = _check(title, "Offset swing")
 	offset_swing.toggled.connect(_toggle_offset.unbind(1))
 	var styles := GridContainer.new()
-	styles.columns = 5
+	styles.columns = 4
 	side.add_child(styles)
 	styles.add_theme_constant_override("h_separation", 4)
 	var group := ButtonGroup.new()
 	for index in Style.values():
-		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Finish", "6 Slash", "7 Grip", "8 Combo", "9 Triple", "0 Leap"][index]
+		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Finish", "6 Slash", "7 Grip", "8 Combo", "9 Triple", "0 Leap", "J Drive"][index]
 		var button := _button(styles, title_text, select_style.bind(index))
-		button.add_theme_font_size_override("font_size", 12)
-		button.custom_minimum_size.y = 31
-		button.tooltip_text = ["Compact", "Extended", "Rotational", "Body only", "Overhead finisher", "Braced diagonal slash", "Lower hand 8 cm from the butt", "End grip into underhand", "Slash, underhand and jumping overhead", "Triple with a higher jump and deeper overhead"][index]
+		button.add_theme_font_size_override("font_size", 13)
+		button.custom_minimum_size.y = 24
+		button.tooltip_text = ["Compact", "Extended", "Rotational", "Body only", "Overhead finisher", "Braced diagonal slash", "Lower hand 8 cm from the butt", "End grip into underhand", "Slash, underhand and jumping overhead", "Triple with a higher jump and deeper overhead", "High jump with the downswing timed to landing"][index]
 		button.toggle_mode = true
 		button.button_group = group
 		_styles.append(button)
@@ -182,7 +182,7 @@ func _toggle_offset() -> void:
 
 # Keep the longer follow-through independent of the other overhead studies.
 func _profile() -> String:
-	if move == Blade.Move.OVERHEAD and offset_swing.button_pressed and style in [Style.END_GRIP, Style.COMBO, Style.TRIPLE, Style.LEAP]:
+	if move == Blade.Move.OVERHEAD and offset_swing.button_pressed and style in [Style.END_GRIP, Style.COMBO, Style.TRIPLE, Style.LEAP, Style.DRIVE]:
 		return "END_GRIP"
 	return Blade.Move.keys()[move]
 
@@ -295,7 +295,7 @@ func _mark_phases() -> void:
 		if _finish_ms:
 			durations.pop_back()
 			durations[-1] += _finish_ms - durations.reduce(func(a, b): return a + b)
-			durations.append_array(Bound.Leap.FINISH_TIMES if style == Style.LEAP else Bound.FINISH_TIMES)
+			durations.append_array(Bound.Leap.FINISH_TIMES if style in [Style.LEAP, Style.DRIVE] else Bound.FINISH_TIMES)
 	var total: int = durations.reduce(func(a, b): return a + b)
 	var elapsed := 0
 	for i in durations.size() - 1:

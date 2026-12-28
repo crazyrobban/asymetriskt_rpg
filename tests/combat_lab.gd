@@ -11,7 +11,8 @@ var saves := DirAccess.create_temp("combat_lab")
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(45).timeout.connect(func(): quit(1))
+	# Full previews now take about 46 simulated seconds at 60 Hz.
+	create_timer(60).timeout.connect(func(): quit(1))
 
 
 func check(ok: bool, label: String) -> void:
@@ -226,6 +227,55 @@ func check_grip(human, wrists: Dictionary) -> void:
 		var wrist := rig.get_bone_pose_rotation(index)
 		check(wrist.angle_to(wrists.get(side, wrist)) < deg_to_rad(15), "Combo wrist snap")
 		wrists[side] = wrist
+
+
+func check_drive(lab) -> void:
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var panel = lab.hud
+	check(panel.style == Style.DRIVE and lab._finish_tick == 130, "Missing landing strike")
+	var wrists := {}
+	var plant := Vector3.ZERO
+	var impact_height := 0.0
+	var last := -1
+	var before := Vector3.ZERO
+	while lab.playing:
+		await physics_frame
+		if last == lab.tick:
+			continue
+		last = lab.tick
+		if last < 130:
+			continue
+		check_grip(human, wrists)
+		var weapon: Transform3D = human.weapon.global_transform
+		var blade := weapon * Vector3(0, 0.91, 0)
+		var chest: Basis = human.get_node("Hips").basis * lab.model.torso.basis
+		var left := bone_position(rig, "LeftFoot")
+		var right := bone_position(rig, "RightFoot")
+		if last == 158:
+			check(lab.actor.position.y > 0.22 and weapon.basis.y.z > 0.98, "Drive lost the high draw")
+		if last >= 168 and last <= 170:
+			check(left.y > 0.12 and right.y > 0.18 and lab.target.health == 80, "Early landing or hit")
+			check(chest.get_euler().x < deg_to_rad(-28) and blade.y < before.y, "Missing airborne cut")
+		if last == 171:
+			plant = left
+			impact_height = bone_position(rig, "Hips").y
+			check(left.y < 0.10 and right.y > 0.14 and lab.contact_tick == last,
+					"Lead foot must land on impact before the rear heel settles")
+		if last >= 171 and last <= 190:
+			check(left.distance_to(plant) < 0.003, "Front foot slid through impact")
+		if last >= 171 and last <= 180:
+			check(absf(blade.x) < 0.05 and blade.y < before.y, "Drive lost the vertical follow-through")
+		if last == 181:
+			check(right.y < 0.10 and bone_position(rig, "Hips").y < impact_height - 0.19
+					and chest.get_euler().x < deg_to_rad(-58), "Landing did not absorb the strike")
+		before = blade
+	check(lab.opening_hit == 68 and lab.rising_hit == 115 and lab.contact_tick == 171
+			and lab.target.health == 70, "Drive contact windows")
+	check(last == 243 and lab.actor.position.is_equal_approx(Vector3.FORWARD * 0.45), "Drive recovery")
+	panel.select_style(Style.LEAP)
+	lab.restart()
+	lab.playing = true
 
 
 func check_leap(lab) -> void:
@@ -809,6 +859,7 @@ func run() -> void:
 	var panel = lab.hud
 	panel.save_path = saves.get_current_dir().path_join("preview.cfg")
 	panel.loop.button_pressed = false
+	await check_drive(lab)
 	await check_leap(lab)
 	var shared := await check_triple(lab)
 	await check_combo(lab, shared)
@@ -956,6 +1007,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

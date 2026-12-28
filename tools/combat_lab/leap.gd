@@ -42,3 +42,28 @@ const HANDLE := [
 	[70, Vector3(0.051, 0.137, -0.564)], [82, Vector3(0.102, 0.205, -0.436)],
 	[97, Vector3(0.195, 0.229, -0.34)],
 ]
+
+# J Drive offsets from the original high leap. Positive pelvis Y compresses
+# the legs. Load the left foot before the rear ankle settles, then rebound.
+const WEIGHT := [
+	[0, Vector3.ZERO], [23, Vector3.ZERO], [34, Vector3(-0.02, 0.006, 0.008)],
+	[41, Vector3(-0.054, 0.035, 0.032)], [46, Vector3(-0.069, 0.044, 0.009)],
+	[51, Vector3(-0.058, 0.002, -0.014)], [58, Vector3(-0.023, -0.008, -0.003)],
+	[65, Vector3(-0.005, 0.007, 0.002)], [76, Vector3.ZERO], [102, Vector3.ZERO],
+]
+const SETTLE := [
+	[0, Vector3.ZERO], [19, Vector3.ZERO], [28, Vector3(1, -3, 3)],
+	[37, Vector3(-2, 1, 0)], [45, Vector3(-2, 5, -5)],
+	[52, Vector3(0, 3, -3)], [60, Vector3(2, -2, 1)],
+	[68, Vector3(-1, 0, 0)], [78, Vector3.ZERO], [102, Vector3.ZERO],
+]
+const NOD := [
+	[0, 0], [15, 0], [27, -3], [36, 3], [41, 2], [48, -5],
+	[55, -2], [61, 2], [70, -1], [82, 0], [102, 0],
+]
+const REACH := [
+	[0, Vector3.ZERO], [26, Vector3.ZERO], [34, Vector3(0.01, 0, 0)],
+	[41, Vector3(0.047, -0.025, 0.01)], [47, Vector3(0.061, 0.026, -0.035)],
+	[52, Vector3(0.05, 0.024, -0.038)], [62, Vector3(0.013, -0.008, -0.023)],
+	[74, Vector3.ZERO], [102, Vector3.ZERO],
+]

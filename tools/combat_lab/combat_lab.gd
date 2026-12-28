@@ -42,7 +42,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe leap"
+	get_window().title = "Combat Lab | Greataxe drive"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -87,7 +87,8 @@ func restart() -> void:
 	_offset.style = hud.style
 	_study = model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD \
 			and hud.style in [LoadedSwing.Style.BODY, LoadedSwing.Style.AXE, LoadedSwing.Style.SLASH,
-					LoadedSwing.Style.END_GRIP, LoadedSwing.Style.COMBO, LoadedSwing.Style.TRIPLE, LoadedSwing.Style.LEAP]
+					LoadedSwing.Style.END_GRIP, LoadedSwing.Style.COMBO, LoadedSwing.Style.TRIPLE, LoadedSwing.Style.LEAP,
+					LoadedSwing.Style.DRIVE]
 	model.human.fixed_grip_roll = Vector2.ZERO
 	_body_only = _study and hud.style == LoadedSwing.Style.BODY
 	model.human.weapon.visible = not _body_only
@@ -329,6 +330,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_8: hud.select_style(LoadedSwing.Style.COMBO)
 			KEY_9: hud.select_style(LoadedSwing.Style.TRIPLE)
 			KEY_0: hud.select_style(LoadedSwing.Style.LEAP)
+			KEY_J: hud.select_style(LoadedSwing.Style.DRIVE)
 			KEY_A, KEY_D, KEY_W, KEY_S:
 				hud.select_move([KEY_A, KEY_D, KEY_W, KEY_S].find(event.keycode))
 				playing = true
