@@ -31,6 +31,8 @@ var status: Label
 var phase: Label
 var clock: Label
 var window_label: Label
+var queue_mode: OptionButton
+var window_help: Label
 var controls: Label
 var keys: Label
 var loop: CheckBox
@@ -224,12 +226,16 @@ func _inspector() -> void:
 	parameter(pages[0], 343, "miss", "Extra on heavy miss", 0, 600, 10, " ms")
 	text_at(pages[1], Rect2(0, 0, 246, 22), "FOLLOW-UP INPUT", 13, GOLD)
 	window_label = text_at(pages[1], Rect2(0, 29, 246, 30), "", 17)
+	queue_mode = options(pages[1], Rect2(0, 29, 246, 34), ["React after hit or miss", "Early queue"],
+			func(index): call("adjust", "early", float(index)))
+	parameter(pages[1], 77, "hit_ms", "Hit  /  Heavy", 50, 600, 50, " ms")
+	parameter(pages[1], 138, "miss_ms", "Miss  /  Underhand", 50, 600, 50, " ms")
 	parameter(pages[1], 77, "open", "Accept input from", 0, 99, 1, "%")
 	parameter(pages[1], 138, "close", "Accept until", 1, 100, 1, "%")
 	button_at(pages[1], Rect2(0, 205, 246, 34), "Restore window", Callable(self, "restore_window"))
-	var explanation := text_at(pages[1], Rect2(0, 250, 246, 135),
-			"Drag the mint handles under the timeline. Percentages cover the time from the attack start to its next transition. The strike stays committed.", 14, MUTED)
-	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	window_help = text_at(pages[1], Rect2(0, 250, 246, 135),
+			"", 14, MUTED)
+	window_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	opponent = options(pages[2], Rect2(0, 0, 246, 34), ["Stationary", "Retreating", "Parry drill"], Callable(self, "target_changed"))
 	parameter(pages[2], 48, "range", "Starting distance", 0.9, 3.5, 0.05, " m")
 	parameter(pages[2], 102, "step", "Forward travel", 0, 0.6, 0.01, " m")

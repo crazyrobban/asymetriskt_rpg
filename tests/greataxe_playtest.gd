@@ -43,6 +43,70 @@ func stage(distance: float) -> void:
 	await physics_frame
 
 
+func check_reactions() -> void:
+	for landed in [true, false]:
+		var distance := 2.0 if landed else 2.5
+		var duration := 15 if landed else 21
+		var move := "Diagonal heavy" if landed else "Rising underhand"
+		for input in [-1, 0, duration - 1]:
+			await stage(distance)
+			click(MOUSE_BUTTON_LEFT)
+			advance(8)
+			click(MOUSE_BUTTON_RIGHT)
+			check(not lab.queued and lab.hud.key_hint.text == "COMMITTED", "Light queued before resolution")
+			for i in 55:
+				if lab._window():
+					break
+				check(not lab.hit, "Missed the contact tick")
+				advance(1)
+			check(lab._window() and lab.hit == landed, "Wrong light result at %.1f m" % distance)
+			check(landed or lab.attack.phase_progress() >= Lab.Melee.Blade.FOLLOW, "Miss called early")
+			check(lab.hud.cue_text.text == move and lab.hud.cue_bar.value == 1, "Wrong reaction prompt")
+			check(lab._close_frame - lab.frame == duration, "Incorrect reaction length")
+			advance(lab._hold)
+			for i in (duration if input < 0 else input):
+				check(lab._window() and lab.hud.key_hint.text == "RMB", "Reaction bar out of sync")
+				var before: float = lab.attack.progress
+				advance(1)
+				check(lab.attack.progress > before, "Light froze during reaction")
+			var tip: Vector3 = lab.model.human.weapon.global_transform * Lab.TIP
+			click(MOUSE_BUTTON_RIGHT)
+			if input < 0:
+				check(not lab.queued and lab.hud.key_hint.text == "RECOVERING", "Expired light input accepted")
+				advance(48)
+				check(lab.action == A.IDLE, "Skipped recovery to guard")
+			else:
+				check(lab.queued, "Valid reaction rejected")
+				advance(1)
+				check(lab.frame == 1 and lab.action == (A.HEAVY if landed else A.DRAW), "Wrong follow-up")
+				var next: Vector3 = lab.model.human.weapon.global_transform * Lab.TIP
+				check(tip.distance_to(next) < 0.25, "Axe snapped on " + move)
+				if not landed:
+					advance(Lab.Swing.LIGHT_LOAD)
+					check(lab.action == A.RISE, "Miss failed to enter underhand")
+
+
+func check_reaction_limits() -> void:
+	for ms in [50, 600]:
+		lab.tuning.values.hit_ms = ms
+		lab.tuning.values.miss_ms = ms
+		lab.tuning.profiles[0][5] = 40
+		for distance in [2.0, 2.5]:
+			await stage(distance)
+			click(MOUSE_BUTTON_LEFT)
+			for i in 50:
+				if lab._window():
+					break
+				advance(1)
+			advance(lab._hold + roundi(ms * 0.06) - 1)
+			check(lab.action == A.LIGHT and lab._window(), "Window truncated by short recovery")
+			advance(1)
+			check(not lab._window(), "Extreme window did not close")
+			advance(20)
+			check(lab.action == A.IDLE, "Failed to settle after reaction")
+	lab.tuning.reset()
+
+
 func check_guide() -> void:
 	await stage(2.0)
 	var hud = lab.hud
@@ -84,7 +148,11 @@ func run() -> void:
 	await scene_changed
 	lab = current_scene
 	lab.set_physics_process(false)
+	await check_reactions()
+	await check_reaction_limits()
+	lab.tuning.values.early = 1.0
 	await check_guide()
+	lab.tuning.values.early = 0.0
 	var start: Vector3 = lab.model.human.weapon.global_transform * Lab.TIP
 	Input.action_press("move_right")
 	advance(1)
@@ -153,7 +221,7 @@ func run() -> void:
 		check((lab.action == A.IDLE) == (distance == 2.0), "Miss recovery time")
 	await stage(2.0)
 	click(MOUSE_BUTTON_LEFT)
-	advance(57)
+	advance(70)
 	check(lab.action == A.IDLE and lab.hit, "Light failed to stop after one hit")
 	lab.request(A.OVERHEAD)
 	advance(114)
@@ -196,6 +264,6 @@ func run() -> void:
 	await scene_changed
 	check(current_scene is Lab, "Could not return to playtest")
 	if not failures:
-		print("PASS: timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
+		print("PASS: late hit and miss windows, handoffs, early queue, timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failures else 0)

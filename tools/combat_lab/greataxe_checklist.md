@@ -7,6 +7,7 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 - [x] [Shared playback and playtest controls](../../README.md#greataxe-combat-lab) with combat speed, adjustable input windows, frame stepping and three local presets.
 - [x] Combat idle, wide-grip light cut and contact response to target size and resistance.
 - [x] [Deeper light draw and timing guide](../../docs/screenshots/greataxe-timing-guide.mp4). Compare the shoulder turn and hip lead at 2 m and 2.5 m. Press **C** to hide the prompts and repeat the same inputs.
+- [x] Independent [hit](../../docs/screenshots/greataxe-workbench-play.png) and [miss](../../docs/screenshots/greataxe-reaction-miss.png) reaction windows. Compare 250 ms on hit and 350 ms on miss with **Early queue** in Light → Chain.
 - [x] Light hit into diagonal heavy using recoil. Light miss into either the original diagonal heavy or the rising backhand.
 - [x] Committed diagonal heavy into underhand, with a high finish. The jumping overhead requires an underhand hit.
 

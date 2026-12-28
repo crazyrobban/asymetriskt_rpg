@@ -13,6 +13,7 @@ var phases := PackedFloat32Array()
 var names := PackedStringArray()
 var bounds := Vector2i.ZERO
 var limits := Vector2i.ZERO
+var reaction := ""
 var _drag := -1
 
 
@@ -44,15 +45,21 @@ func _draw() -> void:
 		var x := _x(total * i / 10.0)
 		draw_line(Vector2(x, 10), Vector2(x, 15), MUTED)
 	draw_rect(Rect2(8, 50, size.x - 16, 16), ink)
-	if limits.y:
+	if limits.y or reaction:
 		var a := _x(bounds.x)
 		var b := _x(bounds.y)
 		draw_rect(Rect2(a, 50, b - a, 16), Color("286c60"))
 		for x in [a, b]:
+			if reaction:
+				draw_line(Vector2(x, 49), Vector2(x, 67), MINT, 2)
+				continue
 			draw_rect(Rect2(x - 4, 46, 8, 24), MINT)
 			draw_line(Vector2(x, 53), Vector2(x, 63), ink, 2)
-		if b - a > 110:
-			draw_string(font, Vector2(a, 62), "RMB   /   CHAIN", HORIZONTAL_ALIGNMENT_CENTER, b - a, 11, Color.WHITE)
+		var caption := "RMB   /   " + reaction if reaction else "RMB   /   CHAIN"
+		if font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > b - a - 10:
+			caption = "RMB"
+		if b - a > 35:
+			draw_string(font, Vector2(a, 62), caption, HORIZONTAL_ALIGNMENT_CENTER, b - a, 11, Color.WHITE)
 	var head := _x(clampi(cursor, 0, total))
 	draw_line(Vector2(head, 8), Vector2(head, 73), GOLD, 2)
 	draw_colored_polygon(PackedVector2Array([Vector2(head - 5, 4), Vector2(head + 5, 4), Vector2(head, 12)]), GOLD)

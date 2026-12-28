@@ -7,9 +7,12 @@ const Swing := preload("res://tools/combat_lab/loaded_swing.gd")
 const PROFILES := ["Light", "Heavy", "Overhead", "Underhand"]
 const DEFAULTS := [PanelData.Light.TIMES, PanelData.LAB_END_GRIP, PanelData.LAB_OVERHEAD, Underhand.TIMES]
 const OPEN := [0.08, 0.20, 0.0, 0.18]
-const BASE := {"drill": 0.0, "speed": 1.0, "range": 2.0, "hold": 200.0, "miss": 300.0, "step": 0.0,
+const REACTIONS := ["hit_ms", "miss_ms", "early"]
+const BASE := {"hit_ms": 250.0, "miss_ms": 350.0, "early": 0.0,
+	"drill": 0.0, "speed": 1.0, "range": 2.0, "hold": 200.0, "miss": 300.0, "step": 0.0,
 	"resistance": 75.0, "hitstop": 15.0, "height": 100.0, "width": 100.0}
-const BOUNDS := {"drill": Vector2(0, 2), "speed": Vector2(0.1, 2), "range": Vector2(0.9, 3.5), "hold": Vector2(0, 400),
+const BOUNDS := {"hit_ms": Vector2(50, 600), "miss_ms": Vector2(50, 600), "early": Vector2(0, 1),
+	"drill": Vector2(0, 2), "speed": Vector2(0.1, 2), "range": Vector2(0.9, 3.5), "hold": Vector2(0, 400),
 	"miss": Vector2(0, 600), "step": Vector2(0, 0.6), "resistance": Vector2(0, 100),
 	"hitstop": Vector2(0, 200), "height": Vector2(60, 150), "width": Vector2(55, 160)}
 var values := BASE.duplicate()
@@ -75,6 +78,10 @@ func load_slot(slot: int) -> bool:
 	var input = file.get_value(section, "windows", {})
 	if not settings is Dictionary or not curves is Array or not input is Dictionary:
 		return false
+	# Older slots have only the percentage-based queue.
+	for key in REACTIONS:
+		if not settings.has(key):
+			settings[key] = 1.0 if key == "early" else BASE[key]
 	for key in BASE:
 		var value = settings.get(key)
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(value) \

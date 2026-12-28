@@ -247,7 +247,7 @@ func select_parry(index: int) -> void:
 
 
 func _playback_help() -> void:
-	keys.text = "Drag to orbit   ·   Wheel to zoom\nSpace pause   ·   Right arrow step\nScrub above the mint handles\nF11 clean view    ·    − / + speed"
+	keys.text = "Drag to orbit   ·   Wheel to zoom\nSpace pause   ·   Right arrow step\nScrub across the phase bar\nF11 clean view    ·    − / + speed"
 	if active == pair:
 		keys.text = "1 Axe    2 Sword    M Manual timing\nD + Space parry    Q Kick\nDrag to orbit   ·   Wheel to zoom"
 	elif active == legacy:
@@ -347,8 +347,20 @@ func _sync() -> void:
 	speed.value = tuning.values.speed
 	knobs.hold[0].get_parent().visible = profile in [1, 2]
 	knobs.miss[0].get_parent().visible = profile == 1
+	var late: bool = profile == 0 and tuning.values.early == 0
+	queue_mode.visible = profile == 0
+	queue_mode.select(int(tuning.values.early))
+	window_label.visible = profile != 0
+	for id in ["hit_ms", "miss_ms"]:
+		knobs[id][0].get_parent().visible = late
 	for id in ["open", "close"]:
-		knobs[id][0].get_parent().visible = limit > 0
+		knobs[id][0].get_parent().visible = limit > 0 and not late
+	if late:
+		window_help.text = "Wait for contact or a confirmed miss, then right-click while the mint bar is visible. Try 2 m for a hit or 2.5 m for a miss. Changes apply on the next cut."
+	elif limit:
+		window_help.text = "Drag the mint handles under the timeline. Percentages cover the time from the attack start to its next transition. The strike stays committed."
+	else:
+		window_help.text = ""
 	if limit:
 		_set_knob("open", float(bounds.x) * 100 / limit)
 		_set_knob("close", float(bounds.y) * 100 / limit)
@@ -365,6 +377,10 @@ func _set_knob(id: String, number: float) -> void:
 
 
 func adjust(key: String, value: float) -> void:
+	if key in Tune.REACTIONS:
+		tuning.values[key] = value
+		_reaction_changed()
+		return
 	if key in ["open", "close"]:
 		var first: float = knobs.open[0].value
 		var last: float = knobs.close[0].value
@@ -394,12 +410,28 @@ func adjust(key: String, value: float) -> void:
 		notice.text = "Applies on the next attack"
 
 
+func _reaction_changed() -> void:
+	_sync()
+	if testing:
+		_demo_dirty = true
+	elif active == demo and OPENER[selection] == A.LIGHT:
+		restart()
+	notice.text = "Applies on the next cut"
+
+
 func restore_window() -> void:
+	if profile == 0 and tuning.values.early == 0:
+		for key in Tune.REACTIONS:
+			tuning.values[key] = Tune.BASE[key]
+		_reaction_changed()
+		return
 	tuning.windows.erase(profile)
 	_window_changed()
 
 
 func edit_bounds(ticks: Vector2i) -> void:
+	if active is Lab and active.action == A.LIGHT and (active.reacting or tuning.values.early == 0):
+		return
 	if not active is Lab or (not ACTION_PROFILE.has(active.action) and active.action != A.RETURN):
 		return
 	running = false
@@ -412,6 +444,8 @@ func edit_bounds(ticks: Vector2i) -> void:
 
 func _window_changed() -> void:
 	for stage in [live, demo]:
+		if stage.action == A.LIGHT and stage.reacting:
+			continue
 		if ACTION_PROFILE.get(stage.action, 1 if stage.action == A.RETURN else -1) == profile and profile != 2:
 			stage._set_window(profile, stage._delay if stage.action in [A.HEAVY, A.RETURN] else 0)
 			stage._view()
@@ -516,7 +550,7 @@ func _tick() -> void:
 			if demo.action == A.IDLE:
 				_finished = 1
 			elif demo.action != A.RETURN:
-				_segment = _elapsed
+				_segment = _elapsed - demo.frame
 		if selection == 0 and _elapsed >= demo.swing.light.idle_ticks:
 			_finished = 1
 		if trail.button_pressed and not _replaying:
@@ -686,6 +720,7 @@ func _refresh() -> void:
 		return
 	transport.text = ("Pause" if running else "Resume") if testing else ("Pause" if running else "Play")
 	var track := timeline
+	track.reaction = ""
 	track.bounds = Vector2i.ZERO
 	track.limits = Vector2i.ZERO
 	track.phases = PackedFloat32Array()
@@ -724,6 +759,16 @@ func _refresh() -> void:
 			if a in [A.HEAVY, A.RETURN, A.LIGHT, A.RISE]:
 				track.bounds = Vector2i(active._open_frame, active._close_frame)
 				track.limits = Vector2i(delay, delay + active._windup_end)
+				if a == A.LIGHT and active.reacting:
+					if active.outcome_tick >= 0:
+						track.reaction = active._light_move()
+						track.phases[4 if active.hit else 5] += active.extra_ticks
+						track.total = ceili(timing.total_ms * 0.06 + active.extra_ticks - 0.0001)
+						status.text = "Hit" if active.hit else "Miss"
+						if not active._window() and not active.queued:
+							status.text += "  ·  Recovering"
+					else:
+						status.text = "Committed"
 				if a in [A.HEAVY, A.RETURN]:
 					var split := track.limits.y
 					track.phases[4] = split - track.phases[0] - track.phases[1] - track.phases[2] - track.phases[3]

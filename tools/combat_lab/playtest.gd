@@ -46,6 +46,12 @@ var _open_frame := 0
 var _close_frame := 0
 var _delay := 0
 var _linked_at := 0
+# A late light input is valid only after the actual sweep has resolved.
+var reacting := false
+var outcome_tick := -1
+var extra_ticks := 0.0
+var _drift_start := 0
+var _drift_rate := 1.0
 var _hold := 0
 var _start := Vector3.ZERO
 var _dummy_start := Vector3.ZERO
@@ -222,10 +228,40 @@ static func left_action(axis: Vector2) -> Action:
 # Both the countdown and input acceptance use these same 60 Hz ticks.
 func _set_window(profile: int, delay := 0) -> void:
 	_profile = profile
+	if profile == 0 and reacting:
+		_open_frame = 0
+		_close_frame = 0
+		_windup_end = 0
+		return
 	_windup_end = tuning.end_tick(profile, attack.timing)
 	var ticks := tuning.bounds(profile, attack.timing, delay)
 	_open_frame = ticks.x
 	_close_frame = ticks.y
+
+
+func _resolve_light() -> void:
+	outcome_tick = frame
+	if not reacting:
+		return
+	_open_frame = frame
+	_close_frame = frame + Tuning.frames(tuning.values.hit_ms if hit else tuning.values.miss_ms)
+	# Preserve the cut through contact. Spread just the first part of the
+	# recoil or low return over any time still needed for a late input.
+	var timing = attack.timing
+	var brake := 0.48 if hit else Melee.Blade.FOLLOW
+	_drift_start = maxi(frame, Tuning.frames(Swing.time_at(timing, brake)))
+	var span := _close_frame - _drift_start
+	if span > 0:
+		var from_pose := timing.pose_at(_drift_start / (timing.total_ms * 0.06))
+		var end := Swing.time_at(timing, from_pose + 0.04) * 0.06
+		_drift_rate = clampf((end - _drift_start) / span, 0.001, 1.0)
+		extra_ticks = span * (1.0 - _drift_rate)
+
+
+func _light_move() -> String:
+	if outcome_tick < 0:
+		return "Heavy / backhand"
+	return "Diagonal heavy" if hit else "Rising underhand"
 
 
 func _window() -> bool:
@@ -243,6 +279,10 @@ func request(next: Action, axis := Vector2.ZERO) -> void:
 	actor.rotation.y = _heading()
 	match next:
 		Action.LIGHT:
+			reacting = tuning.values.early == 0
+			outcome_tick = -1
+			extra_ticks = 0.0
+			_drift_rate = 1.0
 			_begin(next, tuning.profiles[0])
 			_set_window(0)
 		Action.HEAVY: _heavy(false)
@@ -271,9 +311,9 @@ func _begin(next: Action, times: Array, extra := 0) -> void:
 
 func _heavy(linked: bool) -> void:
 	if linked:
-		swing.light.chain_heavy(frame, frame, attack.timing)
-		_linked_at = frame
-		_delay = swing.light.heavy_tick - frame
+		_linked_at = roundi(attack.progress * attack.timing.total_ms * 0.06)
+		swing.light.chain_heavy(_linked_at, _linked_at, attack.timing)
+		_delay = swing.light.heavy_tick - _linked_at
 	else:
 		swing.style = Swing.Style.GUARD_HEAVY
 	_begin(Action.HEAVY, tuning.profiles[1], int(tuning.values.hold))
@@ -282,10 +322,14 @@ func _heavy(linked: bool) -> void:
 
 
 func _draw(direct: bool) -> void:
+	var frame_at_input := frame
 	action = Action.DRAW
 	frame = 0
 	queued = false
 	swing.direct = direct
+	swing.draw_source = Melee.Blade.FOLLOW
+	if not direct and reacting and frame_at_input > outcome_tick:
+		swing.draw_source = attack.phase_progress()
 	swing.light_rise = true
 	swing.deep_draw = true
 	swing.steep_cut = true
@@ -364,6 +408,12 @@ func _physics_process(_delta: float) -> void:
 	if action == Action.IDLE:
 		_walk(_axis())
 	else:
+		# Start the follow-up on this tick, without replaying the last light pose.
+		if action == Action.LIGHT and reacting and queued:
+			if hit:
+				_heavy(true)
+			else:
+				_draw(false)
 		frame += 1
 		match action:
 			Action.PARRY:
@@ -397,6 +447,8 @@ func _cut() -> void:
 	var local_frame := frame - _delay if action == Action.HEAVY else frame
 	if _delay and action == Action.HEAVY:
 		swing.light.frame = _linked_at + frame
+	if action == Action.LIGHT and reacting and outcome_tick >= 0 and frame > _drift_start and frame <= _close_frame:
+		delta *= _drift_rate
 	if swing.duration_ms:
 		var elapsed := swing.swing_time_ms(maxi(0, local_frame) * STEP * 1000)
 		delta = maxf(0.0, elapsed * 0.001 - attack.progress * attack.cooldown)
@@ -413,7 +465,7 @@ func _cut() -> void:
 		actor.position = (_start - actor.basis.z * tuning.values.step * drive).limit_length(LIMIT)
 	if action == Action.HEAVY and local_frame >= _join:
 		pose = Swing.Underhand.JOIN
-	if action == Action.LIGHT and queued and not hit:
+	if action == Action.LIGHT and not hit and (queued or (reacting and outcome_tick < 0)):
 		pose = minf(pose, Melee.Blade.FOLLOW)
 	if action == Action.RISE:
 		swing.rise_frame = frame
@@ -426,9 +478,12 @@ func _cut() -> void:
 		var travel: Vector3 = _start + actor.basis * jump
 		actor.position = Vector3(travel.x, 0, travel.z).limit_length(LIMIT) + Vector3.UP * travel.y
 	_pose(pose)
-	if attack.in_contact_window() and pose >= (0.23 if action == Action.LIGHT else 0.34):
+	var resolved := action == Action.LIGHT and outcome_tick >= 0
+	if not resolved and attack.in_contact_window() and pose >= (0.23 if action == Action.LIGHT else 0.34):
 		attack.strike_with_weapon(actor, previous, model.human.weapon.global_transform, STEP)
-	if action == Action.LIGHT and queued:
+	if action == Action.LIGHT and outcome_tick < 0 and (hit or pose >= Melee.Blade.FOLLOW):
+		_resolve_light()
+	if action == Action.LIGHT and queued and not reacting:
 		if hit:
 			_heavy(true)
 			return
@@ -585,11 +640,11 @@ func _view() -> void:
 	elif queued:
 		hint = "Underhand queued"
 		if action == Action.LIGHT:
-			hint = "Heavy queued    /    Backhand on miss"
+			hint = _light_move() + " queued"
 		elif action == Action.RISE:
 			hint = "Jump queued    /    Requires a hit"
 	elif _window():
-		hint = "RMB   Queue follow-up"
+		hint = "RMB   " + _light_move() if action == Action.LIGHT else "RMB   Queue follow-up"
 	if drill == Target.SPAR and _spar >= 24 and _spar < 78:
 		hint = "%s + Space    /    %s" % [KEYS[_threat], "Parry now" if _spar >= 56 and _spar < 68 else "Get ready"]
 	hud.request.text = hint
@@ -621,14 +676,19 @@ func _guide() -> void:
 		return
 	var move := "Underhand"
 	if action == Action.LIGHT:
-		move = "Heavy" if hit else "Heavy / backhand"
+		if reacting and outcome_tick < 0:
+			hud.guide(point, "COMMITTED", "Light cut", hud.GOLD)
+			return
+		move = _light_move()
 	elif action == Action.RISE:
 		move = "Jump" if hit else "Jump on hit"
 	if queued:
 		hud.guide(point, "QUEUED", move, hud.BLUE)
 	elif _window():
 		var left := float(_close_frame - frame) / maxf(1, _close_frame - _open_frame)
-		hud.guide(point, "RMB NOW", move, hud.MINT, left)
+		hud.guide(point, "RMB" if action == Action.LIGHT and reacting else "RMB NOW", move, hud.MINT, left)
+	elif action == Action.LIGHT and reacting:
+		hud.guide(point, "RECOVERING", "Return to guard", Color("bdc9d2"))
 	elif frame < _open_frame:
 		hud.guide(point, "WAIT", "Next   RMB", hud.GOLD, float(frame) / _open_frame)
 	elif action == Action.RISE and not hit:

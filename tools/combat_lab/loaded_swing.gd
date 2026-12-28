@@ -46,6 +46,7 @@ var light_rise := false
 var deep_draw := false
 var steep_cut := false
 var rise_frame := 0
+var draw_source := Light.Timing.Blade.FOLLOW
 const LIGHT_LOAD := 16
 var drive: bool:
 	get: return style == Style.DRIVE or light_rise
@@ -335,7 +336,7 @@ func _rise_from_light(model, pose: float, from_idle := false) -> Vector3:
 	if rise_frame < 8:
 		# Match the low position while the rear foot starts forward.
 		var t := inverse_lerp(-LIGHT_LOAD, 8, rise_frame)
-		var source := 0.0 if from_idle else Light.Timing.Blade.FOLLOW
+		var source := 0.0 if from_idle else draw_source
 		step = light.blend_rise(model, step, source, smoothstep(0.0, 1.0, t))
 	elif not confirmed and pose > 0.75:
 		step = light.blend_rise(model, step, 0.0, 1.0 - smoothstep(0.75, 0.915, pose))
