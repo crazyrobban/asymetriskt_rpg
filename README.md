@@ -222,6 +222,8 @@ Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6*
 - In [**Playback**](docs/screenshots/greataxe-moveset.png), choose a move. Drag the phase bar to scrub the current attack, press **Space** to pause or **Right** to advance one frame. Drag in the arena to orbit and scroll to zoom.
 - Under **Heavy → Timing**, enable **Chain into underhand** and **Finish on underhand hit** to watch the full combo. The underhand and overhead use the same timing controls as their standalone versions. **Jumping overhead** is a separate playback example at 2.5 m. It has no Playtest binding.
 - **Parry**, [**Front kick**](docs/screenshots/greataxe-parry-kick.png) and **Dodge** preview an incoming strike. The kick preview begins with a successful parry.
+- Open [**Opponent**](docs/screenshots/greataxe-knight.png) and choose **Knight**. The great axe has a heavy diagonal, a light cut and an overhead. The greatsword has a horizontal cut and an overhead. Choose left or right from your own perspective for side attacks. Both overheads come from the center and use **W + E**. Pause Playback to compare attacks at the same frame.
+- In [**Playtest against the knight**](docs/screenshots/greataxe-knight-play.png), the selected attack repeats. **T** pauses and opens **Opponent**. Switch back to **Training dummy** for the original drills. Both modes and preset slots share opponent settings.
 - In **Playtest**, press **Esc** to pause and use the same controls. Click the arena to resume. **Timing** changes apply to the next attack. Changing target distance or size restarts the encounter.
 - Use **Combat speed** or **− / +** to slow or speed up the fighters and input windows together from 0.1× to 2×. The camera stays responsive. Try 0.5× while learning a chain. **F11** toggles the interface.
 - In **Light → Chain**, choose **React after hit or miss**. Wait for the result, then right-click while the mint bar is visible. A [hit at 2 m](docs/screenshots/greataxe-workbench-play.png) offers **Diagonal heavy** for 250 ms. A [miss at 2.5 m](docs/screenshots/greataxe-reaction-miss.png) offers **Rising underhand** for 350 ms. Adjust each from 50 to 600 ms. Durations use combat time, so 0.5× speed doubles the time to react. Skipping the input lets the fighter return to guard. The recoil or low return slows as needed to keep the axe moving until the window closes.
@@ -241,13 +243,13 @@ The following controls apply in Playtest.
 | Direction + E | Parry |
 | E again after a successful parry | Queue a front kick while the prompt is visible |
 | Direction + Space | Dodge in the chosen direction |
-| T, R | Cycle stationary, retreating and parry targets, reset the encounter |
+| T, R | T cycles dummy drills or opens the knight settings. R resets the encounter. |
 | C, H | Toggle the timing guide above the opponent or the controls list. |
 | Esc | Pause and release the mouse. Click to resume. |
 
 The guide assumes a stationary opponent directly ahead. Right-click without W or S when the green bar appears to queue the next attack. A heavy leads into the underhand with extra windup on a miss. An underhand hit unlocks the grounded overhead. Skip the input to recover. Try the bash at 1.6 m, light at 2 m and missed light at 2.5 m.
 
-In the [parry drill](docs/screenshots/greataxe-moveset-play.png), stay within 2.5 m and face the opponent. Hold the displayed direction and tap **E** on **Parry now**. Tap **E** again within 16 combat frames of a successful parry for the kick. Use **A + E** for [attacks from the right](docs/screenshots/greataxe-right-parry.png) and **D + E** for attacks from the left. In Playback, **Parry** and **Front kick** let you choose the incoming side under **Target**. In the studies view, choose **From right · Previous** to compare the original pose. The forward and backward parries still use provisional poses. The drill checks timing and facing.
+In the [parry drill](docs/screenshots/greataxe-moveset-play.png), stay within 2.5 m and face the opponent. Hold the displayed direction and tap **E** on **Parry now**. Tap **E** again within 16 combat frames of a successful parry for the kick. Use **A + E** for [attacks from the right](docs/screenshots/greataxe-right-parry.png) and **D + E** for attacks from the left. For the dummy in Playback, **Parry** and **Front kick** let you choose the incoming side under **Target**. In the studies view, choose **From right · Previous** to compare the original pose. The forward and backward parries still use provisional poses. The drill checks timing, direction, range and facing. Changing the distance or size can move the weapons away from their calibrated visual contact point.
 
 ##### Earlier animation comparisons
 

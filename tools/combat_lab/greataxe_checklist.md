@@ -8,6 +8,8 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 
 - [x] [Right-side parry](../../docs/screenshots/greataxe-right-parry.png). Use **A + E** against a blow from the right. Check the left step and hip drive, the low axe head and the butt turning toward the opponent. Press **E** again after contact and watch the right foot support the kick.
 
+- [x] [Knight parry preview](../../docs/screenshots/greataxe-knight.png) and [repeatable Playtest attacks](../../docs/screenshots/greataxe-knight-play.png). Switch weapons and directions in **Opponent**. Scrub to frame 78 to compare shaft contact at the stock distances.
+
 ### Earlier versions and comparisons
 
 Open the [studies view](../../README.md#earlier-animation-comparisons) for the comparison selectors below.

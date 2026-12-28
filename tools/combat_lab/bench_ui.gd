@@ -32,6 +32,8 @@ var studies: OptionButton
 var parries: OptionButton
 var opponent: OptionButton
 var parry_side: OptionButton
+var rivals := {}
+var rival_hint: Label
 var slot: OptionButton
 var speed: HSlider
 var speed_text: Label
@@ -247,8 +249,11 @@ func _inspector() -> void:
 	var side := surface(Rect2(998, 62, 282, 658), BG)
 	text_at(side, Rect2(18, 10, 246, 29), "TUNING", 13, GOLD)
 	picker = options(side, Rect2(18, 42, 246, 33), Tune.PROFILES if comparisons else Tune.PROFILES.slice(0, 4), Callable(self, "inspect_profile"))
-	for i in 3:
-		tabs.append(button_at(side, Rect2(18 + i * 83, 87, 80, 31), ["Timing", "Chain", "Target"][i], show_tab.bind(i)))
+	for i in 4:
+		var rect := Rect2(18 + [0, 60, 113, 170][i], 87, [58, 51, 55, 76][i], 31)
+		var tab := button_at(side, rect, ["Timing", "Chain", "Target", "Opponent"][i], show_tab.bind(i))
+		tab.add_theme_font_size_override("font_size", 12)
+		tabs.append(tab)
 		var page := Control.new()
 		place(side, page, Rect2(18, 134, 246, 407))
 		pages.append(page)
@@ -277,6 +282,14 @@ func _inspector() -> void:
 	window_help = text_at(pages[1], Rect2(0, 250, 246, 135),
 			"", 14, MUTED)
 	window_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for i in Tune.OPPONENT.size():
+		var key: String = Tune.OPPONENT[i]
+		var y := 76 * i
+		text_at(pages[3], Rect2(0, y, 246, 22), ["PARTNER", "WEAPON", "ATTACK", "INCOMING DIRECTION"][i], 12, GOLD)
+		rivals[key] = options(pages[3], Rect2(0, y + 26, 246, 35), [],
+				Callable(self, "select_opponent").bind(key))
+	rival_hint = text_at(pages[3], Rect2(0, 304, 246, 93), "", 14, MINT)
+	rival_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	opponent = options(pages[2], Rect2(0, 0, 246, 34), ["Stationary", "Retreating", "Parry drill"], Callable(self, "target_changed"))
 	parameter(pages[2], 48, "range", "Starting distance", 0.9, 3.5, 0.05, " m")
 	var sides := ["From right   ·   A + E", "From left   ·   D + E"]

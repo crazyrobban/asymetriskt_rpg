@@ -76,6 +76,70 @@ func check_moveset() -> void:
 	b.preset(2)
 
 
+func check_knight() -> void:
+	b.choose(6)
+	b.rivals.knight.item_selected.emit(1)
+	check(b.demo.has_knight() and not b.demo.target.model.visible and not b.parry_side.visible, "Knight swap")
+	advance(40)
+	check(b.demo.action == A.IDLE and b.timeline.cursor == 40, "Missing knight windup")
+	b.seek(78)
+	for weapon in 2:
+		b.rivals.knight_weapon.item_selected.emit(weapon)
+		for attack in Lab.Knight.ATTACKS[weapon].size():
+			b.rivals.knight_attack.item_selected.emit(attack)
+			var overhead: bool = attack == Lab.Knight.OVERHEAD
+			check(b.rivals.knight_side.disabled == overhead, "Overhead direction")
+			for side in (1 if overhead else 2):
+				if not overhead:
+					b.rivals.knight_side.item_selected.emit(side)
+				var k = b.demo.knight
+				var expected := 2 if overhead else side
+				check(b.timeline.cursor == 78 and b.demo.can_kick() and k.deflected == 0, "Scrubbed interception")
+				check(b.demo.guard.direction == Lab.DIRECTIONS[expected], "Knight parry side")
+				check(k.model.human.weapon_id == (Lab.G.Greatsword if weapon else Lab.G.Greataxe), "Knight weapon")
+				var bar: Transform3D = b.demo.model.human.weapon.global_transform
+				var blade: Transform3D = k.model.human.weapon.global_transform
+				var mid := Lab.Guard.CENTRE
+				var nearest := Geometry3D.get_closest_points_between_segments(
+						bar * (Vector3.UP * (mid - 0.24)), bar * (Vector3.UP * (mid + 0.24)),
+						blade * (Vector3.UP * 0.18 if weapon else Vector3(-0.317, 0.91, 0)),
+						blade * (Vector3.UP * 1.57 if weapon else Vector3(0.317, 0.91, 0)))
+				check(nearest[0].distance_to(nearest[1]) <= 0.055, "Stock guard gap %d %d %d" % [weapon, attack, side])
+				b.step()
+				check(k.deflected == 1, "Knight stagger")
+				b.seek(78)
+	b.choose(b.KICK_PREVIEW)
+	advance(116)
+	check(b.demo.action == A.KICK and b.demo.hit, "Knight kick")
+	b.choose(b.DODGE_PREVIEW)
+	advance(78)
+	check(b.demo._result == "Dodged", "Knight dodge")
+	b.choose(6)
+	send(KEY_F2)
+	check(b.live.has_knight() and b.live._threat == 2, "Shared knight attack")
+	send(KEY_ESCAPE)
+	b.rivals.knight_attack.item_selected.emit(0)
+	b.rivals.knight_side.item_selected.emit(1)
+	check(b.live._threat == 1 and not b.running, "Paused knight settings")
+	b.capture()
+	advance(61)
+	b.live.request(A.PARRY, Vector2.LEFT)
+	advance(17)
+	check(b.live.can_kick() and b.live.knight.deflected == 0, "Manual knight parry")
+	advance(180)
+	check(b.live._threat == 1 and b.live._result == "Incoming hit", "Repeat the selected attack")
+	send(KEY_F2)
+	check(b.demo.knight.weapon == 1 and b.demo._threat == 1, "Live settings lost in playback")
+	b.tuning.path = "user://test_knight_%d.cfg" % Time.get_ticks_usec()
+	b.preset(0)
+	b.preset(2)
+	check(b.demo.target.model.visible and not b.demo.has_knight(), "Restore training dummy")
+	b.preset(1)
+	check(b.demo.has_knight() and b.demo.knight.weapon == 1 and b.demo._threat == 1, "Knight preset")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(b.tuning.path))
+	b.preset(2)
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
 	await scene_changed
@@ -92,6 +156,7 @@ func run() -> void:
 		b.select_parry_side(0)
 	else:
 		check_moveset()
+		check_knight()
 		# Exercise the preserved style controls separately.
 		b.comparisons = true
 	b.choose(2)
@@ -164,6 +229,8 @@ func run() -> void:
 	var file := ConfigFile.new()
 	file.load(b.tuning.path)
 	var old: Dictionary = file.get_value("0", "settings")
+	for key in Lab.Tuning.OPPONENT:
+		old.erase(key)
 	old.erase("cut_style")
 	old.erase("heavy_style")
 	old.erase("rise_style")

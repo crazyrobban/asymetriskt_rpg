@@ -1,5 +1,6 @@
 extends Node3D
 ## Interactive 60 Hz rehearsal. No changes to the game's input map, player or AI.
+const Knight := preload("res://tools/combat_lab/knight.gd")
 const Tuning := preload("res://tools/combat_lab/tuning.gd")
 var tuning := Tuning.new()
 var embedded := false
@@ -41,6 +42,9 @@ var model := Model.new("Warrior")
 var swing := Swing.new(preload("res://tools/combat_lab/offset.glb"))
 var guard := Guard.new()
 var action := Action.IDLE
+var knight: Knight
+var sparring: bool:
+	get: return drill == Target.SPAR or has_knight()
 var drill := Target.STILL
 var frame := 0
 var queued := false
@@ -91,7 +95,6 @@ func _ready() -> void:
 	target.get_node("Collision").shape = _base_shape.duplicate()
 	target.contact.connect(_contact)
 	guard.style = Guard.Style.SIMPLE
-	guard.aim(Vector3(-0.6, 1.6, -0.5), Vector3(-0.19, 1.22, -0.5), Vector3(0, 1, -0.5))
 	_arena()
 	reset()
 	if embedded:
@@ -137,6 +140,14 @@ func _arena() -> void:
 	add_child(rings)
 
 
+func has_knight() -> bool:
+	return knight != null and knight.visible
+
+
+func opponent_name() -> String:
+	return Knight.WEAPONS[knight.weapon] if has_knight() else DRILLS[drill]
+
+
 func reset() -> void:
 	for child in get_children():
 		if child is Preview.Blood:
@@ -158,6 +169,18 @@ func reset() -> void:
 	_yaw = 0
 	_spar = 0
 	_threat = first_threat
+	guard.aim(Vector3(-0.6, 1.6, -0.5), Vector3(-0.19, 1.22, -0.5), Vector3(0, 1, -0.5))
+	target.model.visible = tuning.values.knight == 0
+	if not target.model.visible:
+		if knight == null:
+			knight = Knight.new()
+			target.add_child(knight)
+		knight.show()
+		knight.configure(tuning.values, target.model.scale)
+		knight.aim_guard(guard, tuning.values.range)
+		_threat = knight.threat
+	elif knight != null:
+		knight.hide()
 	_recoil = 0
 	_stagger = 0
 	_hold = 0
@@ -730,6 +753,10 @@ func _opponent() -> void:
 	offset.y = 0
 	target.rotation.y = atan2(-offset.x, -offset.z)
 	var speed := 0.0
+	if has_knight():
+		_sparring(offset)
+		_recoil = maxi(0, _recoil - 1)
+		return
 	if drill == Target.RETREAT and offset.length() < 3.2 and _recoil == 0 and action != Action.BASH:
 		var last: Vector3 = target.position
 		target.position = (last - offset.normalized() * 0.85 * STEP).limit_length(LIMIT - 1.0)
@@ -746,24 +773,35 @@ func _sparring(offset: Vector3) -> void:
 	# blade-on-shaft collision to the dedicated paired parry scene.
 	if _stagger:
 		_stagger -= 1
+		if has_knight():
+			knight.pose(_spar)
 		return
 	_spar += 1
-	var raise := smoothstep(24, 66, _spar) * (1.0 - smoothstep(66, 83, _spar))
-	target.model.right_arm.rotation.x += 2.45 * raise
-	target.model.right_arm.rotation.z = [-0.75, 0.75, 0.0, -0.24][_threat] * raise
-	if _spar == 78 and offset.length() <= 2.5:
+	if has_knight():
+		knight.pose(_spar)
+	else:
+		var raise := smoothstep(24, 66, _spar) * (1.0 - smoothstep(66, 83, _spar))
+		target.model.right_arm.rotation.x += 2.45 * raise
+		target.model.right_arm.rotation.z = [-0.75, 0.75, 0.0, -0.24][_threat] * raise
+	if _spar == Knight.CONTACT and offset.length() <= 2.5:
 		var facing: bool = actor.basis.z.dot(offset.normalized()) > 0.45
 		if action == Action.DODGE and dodge.evading:
 			_note("Dodged")
 		elif action == Action.PARRY and guard.direction == DIRECTIONS[_threat] and facing \
 				and frame >= Guard.ACTIVE and frame <= Guard.END:
 			guard.recoil = 0
+			if has_knight():
+				knight.catch_blow()
 			_stagger = 30
 			_recoil = 20
 			_note("Parried")
 		else:
 			_note("Incoming hit")
-	if _spar >= 132:
+	if has_knight():
+		if _spar >= Knight.TOTAL:
+			_spar = 0
+			knight.pose(0)
+	elif _spar >= 132:
 		_spar = 0
 		_threat = (_threat + 1) % DIRECTIONS.size()
 
@@ -776,7 +814,7 @@ func _view() -> void:
 	camera.position = centre + orbit * Vector3(0, sin(_pitch), cos(_pitch)) * _zoom
 	camera.look_at(centre)
 	hud.status.text = NAMES[action]
-	hud.range_text.text = "%s   ·   %.2f m   ·   %s" % [DRILLS[drill],
+	hud.range_text.text = "%s   ·   %.2f m   ·   %s" % [opponent_name(),
 			actor.position.distance_to(target.position), "Locked" if locked else "Free"]
 	hud.feedback.text = _result if _message_time > 0 else ""
 	var state := "Ready"
@@ -827,7 +865,7 @@ func _view() -> void:
 			hint = "Overhead queued    /    Requires a hit"
 	elif _window():
 		hint = "RMB   " + _light_move() if action == Action.LIGHT else "RMB   Queue follow-up"
-	if drill == Target.SPAR and _spar >= 24 and _spar < 78:
+	if sparring and _spar >= 24 and _spar < Knight.CONTACT:
 		hint = "%s + E    /    %s" % [KEYS[_threat], "Parry now" if _spar >= 56 and _spar < 68 else "Get ready"]
 	hud.request.text = hint
 	_guide()
@@ -900,7 +938,7 @@ func _opener_guide(point: Vector2) -> void:
 	var facing: float = -actor.basis.z.dot(actor.position.direction_to(target.position))
 	if facing < 0.98:
 		hud.guide(point, "TAB", "Face target", hud.GOLD)
-	elif drill == Target.SPAR and _spar >= 24 and _spar < 78:
+	elif sparring and _spar >= 24 and _spar < Knight.CONTACT:
 		if distance > 2.5:
 			hud.guide(point, "W", "Move closer", hud.GOLD)
 			return

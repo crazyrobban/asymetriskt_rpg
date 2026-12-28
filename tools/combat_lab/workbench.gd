@@ -3,6 +3,7 @@ extends "res://tools/combat_lab/bench_ui.gd"
 ## camera and world so changing tabs never advances a hidden fight.
 const Lab := preload("res://tools/combat_lab/playtest.gd")
 const A := Lab.Action
+const Knight := Lab.Knight
 const Clips := preload("res://tools/combat_lab/loaded_swing.gd")
 const Playback := preload("res://tools/combat_lab/play_stage.tscn")
 const Studies := preload("res://tools/combat_lab/preview_stage.tscn")
@@ -111,15 +112,15 @@ func _show_stage(stage) -> void:
 	if fixed_title.visible:
 		fixed_title.text = MOVES[selection]
 	picker.visible = not fixed
-	var drill_preview: bool = stage == demo and selection in [6, KICK_PREVIEW, DODGE_PREVIEW]
-	parry_side.visible = drill_preview and selection != DODGE_PREVIEW
-	opponent.disabled = drill_preview
-	opponent.select(Lab.Target.SPAR if drill_preview else int(tuning.values.drill))
+	tabs[3].disabled = not stage is Lab
+	_sync_opponent()
+	if tabs[3].disabled and pages[3].visible:
+		show_tab(2)
 	knobs.step[0].get_parent().visible = not fixed
 	tabs[0].disabled = fixed
 	tabs[1].disabled = fixed
 	if fixed:
-		show_tab(2)
+		show_tab(3 if tuning.values.knight else 2)
 	for item in _views:
 		_views[item].visible = item == active
 		_views[item].get_child(0).render_target_update_mode = SubViewport.UPDATE_ALWAYS if item == active else SubViewport.UPDATE_DISABLED
@@ -212,7 +213,7 @@ func choose(index: int) -> void:
 	if index in [9, JUMP_PREVIEW]:
 		tuning.values.range = 2.5
 	elif index in [6, KICK_PREVIEW, DODGE_PREVIEW]:
-		tuning.values.range = 2.0
+		tuning.values.range = Knight.mark(tuning.values).x if tuning.values.knight else 2.0
 	elif index == 5:
 		tuning.values.range = 1.6 if tuning.values.bash_style == Tune.Bash.STEP else 1.15
 	elif index in [8, 11] and (tuning.values.range > 2.4 or tuning.values.range < 1.4):
@@ -221,7 +222,7 @@ func choose(index: int) -> void:
 	if previous_range != tuning.values.range:
 		notice.text = "Staged at %.2f m" % tuning.values.range
 	if index in [0, 5, 6, 7, KICK_PREVIEW, DODGE_PREVIEW]:
-		show_tab(2)
+		show_tab(3 if tuning.values.knight and active == demo else 2)
 	elif index in [1, 2, 3, 4, 10, 11, JUMP_PREVIEW]:
 		show_tab(0)
 	_sync()
@@ -278,8 +279,10 @@ func select_parry(index: int) -> void:
 
 func _playback_help() -> void:
 	keys.text = "Drag to orbit   ·   Wheel to zoom\nSpace pause   ·   Right arrow step\nScrub across the phase bar\nF11 clean view    ·    − / + speed"
-	if active == demo and selection == 6:
-		keys.text = "Choose the incoming side under Target.\nA + E covers attacks from the right.\nD + E covers attacks from the left."
+	if _knight_preview():
+		keys.text = "Opponent sets the incoming attack.\nDrag to orbit   ·   Wheel to zoom\nSpace pause   ·   Right arrow step"
+	elif active == demo and selection == 6:
+		keys.text = "Opponent for knight attacks.\nTarget for dummy direction.\nA + E from right   ·   D + E from left"
 	elif active == demo and selection == KICK_PREVIEW:
 		keys.text = "In Playtest, select Parry drill with T.\nParry with direction + E.\nPress E again when Front kick appears."
 	elif active == demo and selection == JUMP_PREVIEW:
@@ -332,6 +335,60 @@ func _setup_study() -> void:
 	legacy.hud.speed.value = 1.0
 
 
+func _knight_preview() -> bool:
+	return active == demo and tuning.values.knight == 1 and selection in [6, KICK_PREVIEW, DODGE_PREVIEW]
+
+
+func _sync_opponent() -> void:
+	var v := tuning.values
+	var enabled: bool = v.knight == 1
+	var defensive: bool = active == demo and selection in [6, KICK_PREVIEW, DODGE_PREVIEW]
+	parry_side.visible = not enabled and defensive and selection != DODGE_PREVIEW
+	opponent.disabled = enabled or defensive
+	opponent.select(Lab.Target.SPAR if opponent.disabled else int(v.drill))
+	var overhead: bool = v.knight_attack == Knight.OVERHEAD
+	var sides := ["Overhead   ·   W + E"] if overhead else ["From left   ·   D + E", "From right   ·   A + E"]
+	var lists := [["Training dummy", "Knight"], Knight.WEAPONS, Knight.ATTACKS[int(v.knight_weapon)], sides]
+	for i in Tune.OPPONENT.size():
+		var key: String = Tune.OPPONENT[i]
+		var field: OptionButton = rivals[key]
+		var items: Array = lists[i]
+		if field.item_count != items.size() or field.get_item_text(0) != items[0]:
+			field.clear()
+			for item in items:
+				field.add_item(item)
+		field.disabled = (i > 0 and not enabled) or items.size() == 1
+		field.select(0 if key == "knight_side" and overhead else int(v[key]))
+	if not enabled:
+		rival_hint.text = "Choose Knight to set up a two-handed attack. Use Target to change the dummy drill."
+	elif testing:
+		rival_hint.text = "The knight repeats this attack. Press Esc to change it. Directions are from your point of view."
+	else:
+		rival_hint.text = "Preview Parry, Front kick or Dodge against this attack. Press F2 to try it yourself."
+
+
+func select_opponent(index: int, key: String) -> void:
+	var compare := _knight_preview() and not running and key != "knight"
+	var stock := Knight.mark(tuning.values).x if tuning.values.knight else 2.0
+	var stage_attack := (testing or selection in [6, KICK_PREVIEW, DODGE_PREVIEW]) and is_equal_approx(tuning.values.range, stock)
+	tuning.values[key] = index
+	if key == "knight_weapon" and tuning.values.knight_attack >= Knight.ATTACKS[index].size():
+		tuning.values.knight_attack = 0
+	if stage_attack:
+		tuning.values.range = Knight.mark(tuning.values).x if tuning.values.knight else 2.0
+		_sync()
+	_sync_opponent()
+	_demo_dirty = testing
+	_live_dirty = not testing
+	if compare:
+		seek(_elapsed)
+	else:
+		restart()
+	if not testing:
+		_playback_help()
+	notice.text = "Opponent updated"
+
+
 func select_parry_side(index: int) -> void:
 	parry_side.select(index)
 	restart()
@@ -360,12 +417,14 @@ func restart() -> void:
 		demo.jump_preview = selection == JUMP_PREVIEW or (comparisons and tuning.values.finisher == Tune.Finisher.JUMP)
 		if selection in [6, KICK_PREVIEW, DODGE_PREVIEW]:
 			demo.drill = Lab.Target.SPAR
-			demo._spar = 68 if selection == DODGE_PREVIEW else 61
+			if not _knight_preview():
+				demo._spar = 68 if selection == DODGE_PREVIEW else 61
 		var right_side: bool = parry_side.visible and parry_side.selected != 1
 		demo.guard.previous_right = right_side and parry_side.selected == 2
 		if right_side:
 			demo._threat = 1
-		demo.request(OPENER[selection], Vector2.LEFT if right_side else Vector2.RIGHT)
+		if not _knight_preview():
+			demo.request(OPENER[selection], Vector2.LEFT if right_side else Vector2.RIGHT)
 		demo._view()
 	elif active == legacy:
 		_setup_study()
@@ -570,7 +629,9 @@ func preset(which: int) -> void:
 	elif not comparisons:
 		tuning.use_moveset()
 	_sync()
-	opponent.select(Lab.Target.SPAR if opponent.disabled else int(tuning.values.drill))
+	_sync_opponent()
+	if not testing:
+		_playback_help()
 	demo.drill = opponent.selected
 	live.drill = int(tuning.values.drill)
 	_demo_dirty = true
@@ -648,12 +709,20 @@ func _tick() -> void:
 				demo._hold = 0
 			else:
 				_elapsed -= 1
+		if _knight_preview() and demo.action == A.IDLE:
+			var dodge := selection == DODGE_PREVIEW
+			if demo._spar == Knight.CONTACT - (10 if dodge else 17):
+				var axis: Vector2 = Lab.DIRECTIONS[demo._threat]
+				demo.request(OPENER[selection], Vector2.RIGHT if dodge and axis.y else axis)
 		if selection == KICK_PREVIEW and demo.can_kick():
 			demo.request(A.KICK)
 		if _auto_chain() and demo._window() and not demo.queued:
 			demo.request(A.HEAVY)
 		demo._physics_process(STEP)
-		if before != demo.action:
+		if _knight_preview():
+			if _elapsed >= Knight.TOTAL:
+				_finished = 1
+		elif before != demo.action:
 			if demo.action == A.IDLE:
 				_finished = 1
 			elif demo.action != A.RETURN:
@@ -777,8 +846,11 @@ func _input(event: InputEvent) -> void:
 		if tap and event.keycode == KEY_ESCAPE:
 			release()
 		elif tap and event.keycode == KEY_T:
-			opponent.select((opponent.selected + 1) % 3)
-			target_changed(opponent.selected)
+			if live.has_knight():
+				release()
+				show_tab(3)
+			else:
+				target_changed((opponent.selected + 1) % 3)
 		elif tap and event.keycode == KEY_C:
 			guide.button_pressed = not guide.button_pressed
 		elif tap and event.keycode == KEY_H:
@@ -858,7 +930,7 @@ func _refresh() -> void:
 			status.text = "Kick queued" if a == A.PARRY else "Follow-up queued"
 		if not status.text:
 			status.text = "%.2f m  ·  %s" % [active.actor.position.distance_to(active.target.position),
-					Lab.DRILLS[active.drill]]
+					active.opponent_name()]
 		track.cursor = active.frame
 		if a in [A.HEAVY, A.RETURN, A.LIGHT, A.RISE, A.OVERHEAD, A.JUMP, A.FINISH]:
 			var delay: int = active._delay if a in [A.HEAVY, A.RETURN] else 0
@@ -927,6 +999,15 @@ func _refresh() -> void:
 				phase.text = "Complete"
 				track.names = PackedStringArray(["Ready"])
 				track.phases = PackedFloat32Array([track.total])
+		if _knight_preview():
+			section.text = MOVES[selection]
+			track.total = Knight.TOTAL
+			track.cursor = _elapsed
+			track.names = PackedStringArray(["Windup", "Approach", "Defend", "Kick" if selection == KICK_PREVIEW else "Recover"])
+			var defend := 68 if selection == DODGE_PREVIEW else 61
+			track.phases = PackedFloat32Array([48, defend - 48, Knight.CONTACT - defend, Knight.TOTAL - Knight.CONTACT])
+			if a == A.IDLE:
+				phase.text = "Incoming" if _elapsed < Knight.CONTACT else "Ready"
 	elif active == pair:
 		section.text = "Paired parry"
 		phase.text = pair.panel._status.text
