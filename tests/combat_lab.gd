@@ -1835,7 +1835,7 @@ func check_body_study(lab, armed: Dictionary) -> void:
 
 func run() -> void:
 	check_profile([40, 800, 40, 800, 40, 800])
-	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
+	change_scene_to_file("res://tools/combat_lab/preview_stage.tscn")
 	await scene_changed
 	var lab = current_scene
 	var panel = lab.hud

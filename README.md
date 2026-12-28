@@ -217,7 +217,15 @@ Press **I** and equip a weapon to draw it. Press **H** to stow your gear at the 
 
 See the [great axe completion and improvement checklist](tools/combat_lab/greataxe_checklist.md) for the remaining attacks, transitions and playtests.
 
-Press **F2** in the [Combat Lab](tools/combat_lab/combat_lab.tscn) to switch between animation previews and the [playable great axe lab](docs/screenshots/greataxe-playtest.png). Open [playtest.tscn](tools/combat_lab/playtest.tscn) with **F6** to go straight to play. These bindings apply only in the playable lab.
+Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6**. Switch between [Playback](docs/screenshots/greataxe-workbench.png) and [Playtest](docs/screenshots/greataxe-workbench-play.png) with **F2** or the top tabs. [playtest.tscn](tools/combat_lab/playtest.tscn) opens the same lab directly in Playtest.
+
+- In **Playback**, choose a move or transition. Drag across the phase bar to scrub the current attack, press **Space** to pause or **Right** to advance one frame. Drag in the arena to orbit and scroll to zoom. Selected transitions queue automatically. **Animation Studies** contains the earlier variants and paired parries.
+- In **Playtest**, press **Esc** to pause and use the same controls. Click the arena to resume. **Timing** changes apply to the next attack. Changing target distance or size restarts the encounter.
+- Use **Combat speed** or **− / +** to slow or speed up the fighters and input windows together from 0.1× to 2×. The camera stays responsive. Try 0.5× while learning a chain. **F11** toggles the interface.
+- In **Chain**, select Light, Heavy or Underhand. Drag the mint handles under the timeline or adjust the start and end sliders. Percentages refer to the time up to the transition. The readout shows combat time and frames. A queued input waits for the attack to reach its transition. **Restore window** returns that attack to its original input timing.
+- **Save** and **Load** use three local preset slots shared by both modes. **Reset tuning** restores the lab defaults. These settings only affect the lab.
+
+The following controls apply in Playtest.
 
 | Input | Playtest action |
 | --- | --- |
@@ -235,7 +243,9 @@ The [timing guide](docs/screenshots/greataxe-timing-guide.mp4) suggests an opene
 
 In the parry drill, stay within 2.5 m and face the opponent. Use the displayed direction and tap Space on **Parry now**. D uses the existing sweep against blows from the left. The other directions use provisional poses. This drill checks timing and facing. The paired **Y** preview tests actual blade contact against the shaft.
 
-Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6**. The lab opens on [**E Heavy**](docs/screenshots/greataxe-guard-heavy.mp4) in low guard with the dummy 2 m away. With **Loop** on, the fighter spends 1.25 s in guard before each swing. Turn it off and press **E** at any point in the weight shift. The hips turn first, the hands slide from 64 cm to 50 cm apart, and the axe joins **7 Grip** before the slow pull. Press **7** for the original heavy and **E** to return.
+##### Original study shortcuts
+
+For the original comparison panels and shortcuts below, open [preview_stage.tscn](tools/combat_lab/preview_stage.tscn) with **F6**. The lab opens on [**E Heavy**](docs/screenshots/greataxe-guard-heavy.mp4) in low guard with the dummy 2 m away. With **Loop** on, the fighter spends 1.25 s in guard before each swing. Turn it off and press **E** at any point in the weight shift. The hips turn first, the hands slide from 64 cm to 50 cm apart, and the axe joins **7 Grip** before the slow pull. Press **7** for the original heavy and **E** to return.
 
 **E Heavy** starts with [solo recovery through low left guard](docs/screenshots/greataxe-low-return.mp4). With **Forward step** at zero, press **M** to compare a hit at 2.00 m with a miss at 2.60 m. Watch the upper hand slide up the shaft as the rear heel settles, then the front foot steps back. **Recovery** sets the return time from the low finish, initially 620 ms. A miss carries farther and takes another 300 ms.
 

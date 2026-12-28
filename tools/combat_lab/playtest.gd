@@ -1,11 +1,18 @@
 extends Node3D
 ## Interactive 60 Hz rehearsal. No changes to the game's input map, player or AI.
+const Tuning := preload("res://tools/combat_lab/tuning.gd")
+var tuning := Tuning.new()
+var embedded := false
+var demonstration := false
+var seeking := false
+var _windup_end := 0
+var _profile := -1
+var _base_shape: CapsuleShape3D
 const Melee := preload("res://player/melee.gd")
 const G := Melee.Gear.ITEMS
 const Model := preload("res://player/class_model.gd")
 const Swing := preload("res://tools/combat_lab/play_swing.gd")
 const Guard := preload("res://tools/combat_lab/play_guard.gd")
-const LabPanel := preload("res://tools/combat_lab/panel.gd")
 const Preview := preload("res://tools/combat_lab/combat_lab.gd")
 const Bash := preload("res://tools/combat_lab/shaft_bash.gd")
 const STEP := 1.0 / 60.0
@@ -62,13 +69,20 @@ func _ready() -> void:
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
 	target.set_physics_process(false)
+	_base_shape = target.get_node("Collision").shape
+	target.get_node("Collision").shape = _base_shape.duplicate()
 	target.contact.connect(_contact)
 	guard.style = Guard.Style.SIMPLE
 	guard.aim(Vector3(-0.6, 1.6, -0.5), Vector3(-0.19, 1.22, -0.5), Vector3(0, 1, -0.5))
 	_arena()
 	reset()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	get_window().focus_exited.connect(_release)
+	if embedded:
+		for item in hud.get_children():
+			if item != hud.cue:
+				item.hide()
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_window().focus_exited.connect(_release)
 
 
 func _exit_tree() -> void:
@@ -113,7 +127,14 @@ func reset() -> void:
 	target.rotation.y = PI
 	target.health = target.max_health
 	target.model.position = Vector3.ZERO
-	actor.position = Vector3.BACK * 2.0
+	actor.position = Vector3.BACK * tuning.values.range
+	var height: float = tuning.values.height * 0.01
+	var width: float = tuning.values.width * 0.01
+	target.model.scale = Vector3(width, height, width)
+	var collision: CollisionShape3D = target.get_node("Collision")
+	collision.shape.radius = _base_shape.radius * width
+	collision.shape.height = _base_shape.height * height
+	collision.position.y = collision.shape.height * 0.5
 	actor.rotation.y = 0
 	locked = true
 	_yaw = 0
@@ -143,13 +164,15 @@ func _idle() -> void:
 
 
 func _axis() -> Vector2:
+	if demonstration:
+		return Vector2.ZERO
 	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_F2:
-			get_tree().change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
+			get_tree().change_scene_to_file("res://tools/combat_lab/preview_stage.tscn")
 			return
 		if event.keycode == KEY_ESCAPE:
 			_release()
@@ -197,10 +220,12 @@ static func left_action(axis: Vector2) -> Action:
 
 
 # Both the countdown and input acceptance use these same 60 Hz ticks.
-func _set_window(start_pose: float, end_frame: int, delay := 0) -> void:
-	var open_ms := Swing.time_at(attack.timing, start_pose) + swing.duration_ms
-	_open_frame = delay + ceili(open_ms / (STEP * 1000))
-	_close_frame = delay + end_frame
+func _set_window(profile: int, delay := 0) -> void:
+	_profile = profile
+	_windup_end = tuning.end_tick(profile, attack.timing)
+	var ticks := tuning.bounds(profile, attack.timing, delay)
+	_open_frame = ticks.x
+	_close_frame = ticks.y
 
 
 func _window() -> bool:
@@ -218,13 +243,12 @@ func request(next: Action, axis := Vector2.ZERO) -> void:
 	actor.rotation.y = _heading()
 	match next:
 		Action.LIGHT:
-			_begin(next, Swing.Light.TIMES)
-			var end_ms := Swing.time_at(attack.timing, Melee.Blade.FOLLOW)
-			_set_window(0.08, ceili(end_ms / (STEP * 1000)))
+			_begin(next, tuning.profiles[0])
+			_set_window(0)
 		Action.HEAVY: _heavy(false)
 		Action.OVERHEAD:
 			swing.style = Swing.Style.AXE
-			_begin(next, LabPanel.LAB_OVERHEAD, LabPanel.DEFAULT_HOLD)
+			_begin(next, tuning.profiles[2], int(tuning.values.hold))
 		Action.BASH:
 			action = next
 			swing.bash.start(true, true)
@@ -252,9 +276,9 @@ func _heavy(linked: bool) -> void:
 		_delay = swing.light.heavy_tick - frame
 	else:
 		swing.style = Swing.Style.GUARD_HEAVY
-	_begin(Action.HEAVY, LabPanel.LAB_END_GRIP, LabPanel.DEFAULT_HOLD)
-	_join = ceili((Swing.time_at(attack.timing, Swing.Underhand.JOIN) + swing.duration_ms) / (STEP * 1000))
-	_set_window(0.20, _join, _delay)
+	_begin(Action.HEAVY, tuning.profiles[1], int(tuning.values.hold))
+	_set_window(1, _delay)
+	_join = _windup_end
 
 
 func _draw(direct: bool) -> void:
@@ -272,10 +296,13 @@ func _rise(missed_heavy: bool) -> void:
 	swing.missed_heavy = missed_heavy
 	swing.rising = true
 	swing.rise_frame = 0
-	var times := Swing.Underhand.MISS_TIMES if missed_heavy else Swing.Underhand.TIMES
+	var times: Array = tuning.profiles[3].duplicate()
+	if missed_heavy:
+		times[0] += 100
+		times[1] += 100
 	_begin(Action.RISE, times)
-	_join = Swing.Bound.RISE_TICKS + (12 if missed_heavy else 0)
-	_set_window(0.18, _join)
+	_set_window(3)
+	_join = _windup_end
 
 
 func _heading() -> float:
@@ -349,7 +376,7 @@ func _physics_process(_delta: float) -> void:
 					_idle()
 			Action.BASH: _bash()
 			Action.RETURN:
-				var duration := LabPanel.LAB_END_GRIP[-1] + (Preview.MISS_RETURN_MS if swing.missed_heavy else 0)
+				var duration: float = tuning.profiles[1][-1] + (tuning.values.miss if swing.missed_heavy else 0)
 				swing.recovery = minf(1.0, frame * STEP * 1000 / duration)
 				_pose(lerpf(Swing.Underhand.JOIN, 0.915, swing.recovery))
 				if swing.recovery >= 1.0:
@@ -379,6 +406,11 @@ func _cut() -> void:
 		# Facing is committed before the edge starts moving quickly.
 		var turn := 0.10 * (1.0 - smoothstep(0.08, 0.19, pose))
 		actor.rotation.y = rotate_toward(actor.rotation.y, _heading(), turn)
+	if action in [Action.LIGHT, Action.HEAVY, Action.OVERHEAD] and tuning.values.step > 0.0:
+		var drive := smoothstep(0.16, 0.42, pose)
+		if _delay and action == Action.HEAVY:
+			drive = 1.0
+		actor.position = (_start - actor.basis.z * tuning.values.step * drive).limit_length(LIMIT)
 	if action == Action.HEAVY and local_frame >= _join:
 		pose = Swing.Underhand.JOIN
 	if action == Action.LIGHT and queued and not hit:
@@ -429,13 +461,14 @@ func _cut() -> void:
 func _contact(move: int, token: int, velocity: Vector3, weapon: int, head: bool,
 		point: Vector3, axis: Vector3) -> void:
 	hit = true
-	_hold = 1
+	_hold = roundi(tuning.values.hitstop * 0.06)
 	_recoil = 18
 	target.health = target.max_health
-	target.apply_hit(move, token, velocity, weapon, head, point, axis)
+	if not seeking:
+		target.apply_hit(move, token, velocity, weapon, head, point, axis)
 	if action == Action.LIGHT:
 		swing.light.contact_pose = attack.phase_progress()
-		swing.light.resistance = 0.75
+		swing.light.resistance = tuning.values.resistance * 0.01
 	_note(NAMES[action] + " hit")
 
 
@@ -449,11 +482,11 @@ func _bash() -> void:
 	_pose(0.0)
 	if bash.touches(previous, model.human.weapon.global_transform, target.get_node("Collision")):
 		bash.contact = frame
-		bash.resistance = 0.75
+		bash.resistance = tuning.values.resistance * 0.01
 		_dummy_start = target.position
 		_push = -actor.basis.z * 0.66
 		_recoil = 20
-		_hold = 1
+		_hold = roundi(tuning.values.hitstop * 0.06)
 		_note("Shaft contact")
 	if bash.hopping():
 		var t := minf(1.0, (frame - bash.contact) / 17.0)
@@ -534,7 +567,7 @@ func _view() -> void:
 			state = swing.bash.phase()
 			amount = float(frame) / Bash.TOTAL
 		Action.RETURN:
-			state = "Hit recovery" if hit else "Miss recovery    +300 ms"
+			state = "Hit recovery" if hit else "Miss recovery    +%d ms" % tuning.values.miss
 			amount = swing.recovery
 		_:
 			var stages := Swing.Underhand.PHASES if action == Action.RISE else Melee.Timing.PHASES
@@ -564,7 +597,7 @@ func _view() -> void:
 
 
 func _guide() -> void:
-	var aim: Vector3 = target.position + Vector3.UP * 1.98
+	var aim: Vector3 = target.position + Vector3.UP * 1.98 * target.model.scale.y
 	hud.cue.hide()
 	if not hud.guide_enabled or _paused or camera.is_position_behind(aim):
 		return
@@ -573,7 +606,7 @@ func _guide() -> void:
 	if point.x < 0 or point.x > screen.x:
 		return
 	# Keep the cue clear of the two top panels during free aim.
-	if point.x < 480 or (point.x > screen.x - 450 and hud.keys.visible):
+	if not embedded and (point.x < 480 or (point.x > screen.x - 450 and hud.keys.visible)):
 		point.x = screen.x * 0.5
 	if action == Action.IDLE:
 		_opener_guide(point)

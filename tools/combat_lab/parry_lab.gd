@@ -398,7 +398,7 @@ func step() -> void:
 
 
 func leave() -> void:
-	get_tree().change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
+	get_tree().change_scene_to_file("res://tools/combat_lab/preview_stage.tscn")
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -80,7 +80,7 @@ func check_guide() -> void:
 
 
 func run() -> void:
-	change_scene_to_file("res://tools/combat_lab/playtest.tscn")
+	change_scene_to_file("res://tools/combat_lab/play_stage.tscn")
 	await scene_changed
 	lab = current_scene
 	lab.set_physics_process(false)

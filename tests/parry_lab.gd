@@ -237,7 +237,7 @@ func kick_trial(lab, sword: bool) -> void:
 
 
 func run() -> void:
-	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
+	change_scene_to_file("res://tools/combat_lab/preview_stage.tscn")
 	await scene_changed
 	key(current_scene, KEY_Y)
 	await scene_changed

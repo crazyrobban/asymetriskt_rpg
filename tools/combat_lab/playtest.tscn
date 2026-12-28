@@ -1,25 +1,13 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://tools/combat_lab/playtest.gd" id="1"]
-[ext_resource type="PackedScene" path="res://enemies/raider.tscn" id="2"]
-[ext_resource type="Script" path="res://tools/combat_lab/actor.gd" id="3"]
-[ext_resource type="PackedScene" path="res://tools/combat_lab/studio.tscn" id="4"]
-[ext_resource type="Script" path="res://tools/combat_lab/play_hud.gd" id="5"]
+[ext_resource type="Script" path="res://tools/combat_lab/workbench.gd" id="1"]
 
-[node name="Playtest" type="Node3D"]
+[node name="CombatLab" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("1")
-
-[node name="Studio" parent="." instance=ExtResource("4")]
-
-[node name="Actor" type="CharacterBody3D" parent="."]
-script = ExtResource("3")
-
-[node name="Target" parent="." instance=ExtResource("2")]
-position = Vector3(0, 0, -2)
-rotation_degrees = Vector3(0, 180, 0)
-
-[node name="Camera" type="Camera3D" parent="."]
-fov = 52.0
-
-[node name="HUD" type="CanvasLayer" parent="."]
-script = ExtResource("5")
+start_playing = true

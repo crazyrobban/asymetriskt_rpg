@@ -261,7 +261,7 @@ func _range_changed(value: float) -> void:
 
 
 func open_playtest() -> void:
-	get_tree().change_scene_to_file("res://tools/combat_lab/playtest.tscn")
+	get_tree().change_scene_to_file("res://tools/combat_lab/play_stage.tscn")
 
 
 func open_parry() -> void:
@@ -450,7 +450,7 @@ func show_bash(active: bool) -> void:
 	_bar.queue_redraw()
 
 
-func _mark_phases() -> void:
+func phase_durations() -> Array:
 	var durations := times()
 	durations[1] += hold_ms()
 	if _bashing:
@@ -468,6 +468,11 @@ func _mark_phases() -> void:
 			durations.pop_back()
 			durations[-1] += _finish_ms - durations.reduce(func(a, b): return a + b)
 			durations.append_array(Bound.Leap.FINISH_TIMES if style in [Style.LEAP, Style.DRIVE, Style.LIGHT] else Bound.FINISH_TIMES)
+	return durations
+
+
+func _mark_phases() -> void:
+	var durations := phase_durations()
 	var total: int = durations.reduce(func(a, b): return a + b)
 	var elapsed := 0
 	for i in durations.size() - 1:

@@ -4,12 +4,13 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 
 ## Available in the lab
 
+- [x] [Shared playback and playtest controls](../../README.md#greataxe-combat-lab) with combat speed, adjustable input windows, frame stepping and three local presets.
 - [x] Combat idle, wide-grip light cut and contact response to target size and resistance.
 - [x] [Deeper light draw and timing guide](../../docs/screenshots/greataxe-timing-guide.mp4). Compare the shoulder turn and hip lead at 2 m and 2.5 m. Press **C** to hide the prompts and repeat the same inputs.
 - [x] Light hit into diagonal heavy using recoil. Light miss into either the original diagonal heavy or the rising backhand.
 - [x] Committed diagonal heavy into underhand, with a high finish. The jumping overhead requires an underhand hit.
 
-Use **F2** for the [playable lab](playtest.tscn). The preview still plays selected follow-ups automatically. The playable lab accepts one follow-up during the displayed window.
+Use **F2** to switch between Playback and [Playtest](playtest.tscn). Playback queues selected follow-ups automatically. Playtest accepts one follow-up during the displayed window. Use **Esc** to tune and click the arena to resume. Open [the original preview](preview_stage.tscn) for the comparison shortcuts below.
 
 ## Next playtest before adding transitions
 

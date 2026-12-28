@@ -1,0 +1,99 @@
+extends RefCounted
+## Local to one lab. Physics ticks stay at 60 Hz even when the clock is slowed.
+const PanelData := preload("res://tools/combat_lab/panel.gd")
+const Timing := preload("res://player/attack_timing.gd")
+const Underhand := preload("res://tools/combat_lab/underhand.gd")
+const Swing := preload("res://tools/combat_lab/loaded_swing.gd")
+const PROFILES := ["Light", "Heavy", "Overhead", "Underhand"]
+const DEFAULTS := [PanelData.Light.TIMES, PanelData.LAB_END_GRIP, PanelData.LAB_OVERHEAD, Underhand.TIMES]
+const OPEN := [0.08, 0.20, 0.0, 0.18]
+const BASE := {"drill": 0.0, "speed": 1.0, "range": 2.0, "hold": 200.0, "miss": 300.0, "step": 0.0,
+	"resistance": 75.0, "hitstop": 15.0, "height": 100.0, "width": 100.0}
+const BOUNDS := {"drill": Vector2(0, 2), "speed": Vector2(0.1, 2), "range": Vector2(0.9, 3.5), "hold": Vector2(0, 400),
+	"miss": Vector2(0, 600), "step": Vector2(0, 0.6), "resistance": Vector2(0, 100),
+	"hitstop": Vector2(0, 200), "height": Vector2(60, 150), "width": Vector2(55, 160)}
+var values := BASE.duplicate()
+var profiles := DEFAULTS.duplicate(true)
+# Custom boundaries are fractions of the time before the transition.
+# The same window therefore follows changes to the strike and miss timing.
+var windows := {}
+var path := "user://greataxe_workbench.cfg"
+
+
+static func frames(ms: float) -> int:
+	return ceili(ms * 0.06 - 0.0001)
+
+
+func end_tick(profile: int, timing) -> int:
+	match profile:
+		0: return frames(Swing.time_at(timing, Timing.Blade.FOLLOW))
+		1: return frames(Swing.time_at(timing, Underhand.JOIN) + values.hold)
+		3:
+			# Preserve the original height at which the jump can start.
+			var base := Timing.new(Underhand.TIMES)
+			var crest := base.pose_at(Swing.Bound.RISE_TICKS / (0.06 * base.total_ms))
+			return roundi(Swing.time_at(timing, crest) * 0.06)
+	return 0
+
+
+func bounds(profile: int, timing, delay := 0) -> Vector2i:
+	if profile == 2:
+		return Vector2i.ZERO
+	var end := end_tick(profile, timing)
+	var slow: float = values.hold if profile == 1 else 0
+	var first := frames(Swing.time_at(timing, OPEN[profile]) + slow)
+	if windows.has(profile):
+		var fractions: Vector2 = windows[profile]
+		first = clampi(roundi(end * fractions.x), 0, end - 1)
+		end = clampi(roundi(end * fractions.y), first + 1, end)
+	return Vector2i(first + delay, end + delay)
+
+
+func reset() -> void:
+	values = BASE.duplicate()
+	profiles = DEFAULTS.duplicate(true)
+	windows.clear()
+
+
+func save(slot: int) -> bool:
+	var file := ConfigFile.new()
+	file.load(path)
+	var section := str(slot)
+	file.set_value(section, "settings", values)
+	file.set_value(section, "profiles", profiles)
+	file.set_value(section, "windows", windows)
+	return file.save(path) == OK
+
+
+func load_slot(slot: int) -> bool:
+	var file := ConfigFile.new()
+	var section := str(slot)
+	if file.load(path) != OK or not file.has_section(section):
+		return false
+	var settings = file.get_value(section, "settings", {})
+	var curves = file.get_value(section, "profiles", [])
+	var input = file.get_value(section, "windows", {})
+	if not settings is Dictionary or not curves is Array or not input is Dictionary:
+		return false
+	for key in BASE:
+		var value = settings.get(key)
+		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(value) \
+				or value < BOUNDS[key].x or value > BOUNDS[key].y:
+			return false
+	if curves.size() != DEFAULTS.size():
+		return false
+	for curve in curves:
+		if not curve is Array or curve.size() != 6:
+			return false
+		for ms in curve:
+			if not ms is int or ms < 40 or ms > 1000:
+				return false
+	for index in input:
+		var pair = input[index]
+		if index not in [0, 1, 3] or not pair is Vector2 or not pair.is_finite() \
+				or pair.x < 0 or pair.y > 1 or pair.x >= pair.y:
+			return false
+	values = settings
+	profiles = curves
+	windows = input
+	return true

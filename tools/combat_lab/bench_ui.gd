@@ -1,0 +1,268 @@
+extends Control
+## Stable chrome around the 3D stage. Keep the inspector available while paused.
+const Track := preload("res://tools/combat_lab/chain_track.gd")
+const Tune := preload("res://tools/combat_lab/tuning.gd")
+const INK := Color("e6eff5")
+const MUTED := Color("a6baca")
+const GOLD := Color("f4c27a")
+const MINT := Color("71e4c4")
+const BG := Color("101b27")
+const WELL := Color("162432")
+const MOVES := ["Combat idle", "Light cut", "Diagonal heavy", "Overhead", "Backhand", "Shaft bash",
+		"Parry", "Grip change", "Light  →  Heavy", "Light  →  Backhand", "Heavy  →  Underhand", "Rising  →  Jump"]
+const STUDIES := ["1   Compact", "2   Extended", "3   Rotational", "4   Body only", "5   Finish", "6   Slash",
+		"7   End grip", "8   Original combo", "9   Triple", "0   High leap", "J   Landing drive", "Light → Heavy on miss",
+		"Original backhand", "Deep backhand", "Steep backhand", "Original bash", "Power bash", "Rear landing",
+		"Original guard", "Gameplay left", "Gameplay right", "Gameplay overhead", "Gameplay stab"]
+const PARRIES := ["Front kick", "Simple sweep", "Downward guide", "Counter-sweep", "Original parry"]
+var canvas := Control.new()
+var screen := Control.new()
+var timeline := Track.new()
+var picker: OptionButton
+var studies: OptionButton
+var parries: OptionButton
+var opponent: OptionButton
+var slot: OptionButton
+var speed: HSlider
+var speed_text: Label
+var section: Label
+var notice: Label
+var status: Label
+var phase: Label
+var clock: Label
+var window_label: Label
+var controls: Label
+var keys: Label
+var loop: CheckBox
+var guide: CheckBox
+var trail: CheckBox
+var transport: Button
+var resume: Button
+var library := []
+var tabs := []
+var pages := []
+var modes := []
+var knobs := {}
+var tuning := Tune.new()
+var profile := 1
+var _updating := false
+
+
+func box(color: Color, radius := 6, pad := 0) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(radius)
+	style.set_content_margin_all(pad)
+	return style
+
+
+func place(parent: Node, child: Control, rect: Rect2) -> void:
+	parent.add_child(child)
+	child.position = rect.position
+	child.size = rect.size
+
+
+func surface(rect: Rect2, color: Color) -> Panel:
+	var panel := Panel.new()
+	panel.add_theme_stylebox_override("panel", box(color, 0))
+	place(canvas, panel, rect)
+	return panel
+
+
+func text_at(parent: Node, rect: Rect2, message: String, px := 14, color := INK) -> Label:
+	var label := Label.new()
+	label.text = message
+	label.add_theme_font_size_override("font_size", px)
+	label.add_theme_color_override("font_color", color)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.clip_text = true
+	place(parent, label, rect)
+	return label
+
+
+func tint(button: Button, active: bool) -> void:
+	button.add_theme_stylebox_override("normal", box(Color("215148") if active else Color("203242"), 5, 6))
+	button.add_theme_color_override("font_color", MINT if active else INK)
+
+
+func button_at(parent: Node, rect: Rect2, title: String, callback: Callable) -> Button:
+	var btn := Button.new()
+	btn.text = title
+	btn.add_theme_font_size_override("font_size", 14)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_stylebox_override("hover", box(Color("335064"), 5, 6))
+	btn.add_theme_stylebox_override("pressed", box(Color("2f655c"), 5, 6))
+	btn.pressed.connect(callback)
+	tint(btn, false)
+	place(parent, btn, rect)
+	return btn
+
+
+func options(parent: Node, rect: Rect2, items: Array, callback: Callable) -> OptionButton:
+	var option := OptionButton.new()
+	option.fit_to_longest_item = false
+	option.clip_text = true
+	option.focus_mode = Control.FOCUS_NONE
+	option.add_theme_font_size_override("font_size", 14)
+	option.get_popup().add_theme_font_size_override("font_size", 14)
+	for item in items:
+		option.add_item(item)
+	tint(option, false)
+	option.item_selected.connect(callback)
+	place(parent, option, rect)
+	return option
+
+
+func check(parent: Node, rect: Rect2, message: String, enabled: bool) -> CheckBox:
+	var field := CheckBox.new()
+	field.add_theme_font_size_override("font_size", 14)
+	field.text = message
+	field.focus_mode = Control.FOCUS_NONE
+	field.button_pressed = enabled
+	place(parent, field, rect)
+	return field
+
+
+func slider(parent: Node, rect: Rect2, lo: float, hi: float, step: float) -> HSlider:
+	var field := HSlider.new()
+	field.focus_mode = Control.FOCUS_NONE
+	field.min_value = lo
+	field.max_value = hi
+	field.step = step
+	field.add_theme_stylebox_override("slider", box(Color("304456"), 3, 3))
+	field.add_theme_stylebox_override("grabber_area", box(Color("51ae9e"), 3, 3))
+	field.add_theme_stylebox_override("grabber_area_highlight", box(MINT, 3, 3))
+	place(parent, field, rect)
+	return field
+
+
+func parameter(parent: Control, y: int, key: String, name_text: String, low: float, high: float,
+		increment: float, suffix: String) -> void:
+	var row := Control.new()
+	place(parent, row, Rect2(0, y, 246, 48))
+	var title := text_at(row, Rect2(0, 0, 163, 20), name_text)
+	var value := text_at(row, Rect2(160, 0, 86, 20), "", 14, MINT)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var field := slider(row, Rect2(0, 21, 246, 21), low, high, increment)
+	knobs[key] = [field, value, suffix, title]
+	field.value_changed.connect(func(number):
+		value.text = ("%.2f" % number if increment < 1 else "%d" % roundi(number)) + suffix
+		if not _updating:
+			call("adjust", key, number))
+
+
+func show_tab(index: int) -> void:
+	for i in tabs.size():
+		tint(tabs[i], i == index)
+		pages[i].visible = i == index
+
+
+func build() -> void:
+	var back := ColorRect.new()
+	back.color = Color("0a141e")
+	add_child(back)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(canvas)
+	canvas.size = Vector2(1280, 720)
+	resized.connect(_fit)
+	_fit()
+	var top := surface(Rect2(0, 0, 1280, 58), BG)
+	text_at(top, Rect2(20, 0, 155, 58), "COMBAT LAB", 20, GOLD)
+	text_at(top, Rect2(174, 0, 167, 58), "/    Great axe", 17)
+	for i in 2:
+		modes.append(button_at(top, Rect2(406 + i * 143, 10, 138, 38), ["Playback", "Playtest"][i], Callable(self, "mode").bind(i == 1)))
+	text_at(top, Rect2(702, 9, 40, 40), "F2", 13, MUTED)
+	slot = options(top, Rect2(863, 12, 118, 34), ["Preset A", "Preset B", "Preset C"], func(_i): pass)
+	button_at(top, Rect2(989, 12, 72, 34), "Save", Callable(self, "preset").bind(0))
+	button_at(top, Rect2(1068, 12, 72, 34), "Load", Callable(self, "preset").bind(1))
+	button_at(top, Rect2(1147, 12, 113, 34), "Reset tuning", Callable(self, "preset").bind(2))
+	_library()
+	_inspector()
+	place(canvas, screen, Rect2(222, 62, 772, 486))
+	screen.clip_contents = true
+	screen.mouse_filter = Control.MOUSE_FILTER_STOP
+	screen.gui_input.connect(Callable(self, "stage_input"))
+	_transport()
+	resume = button_at(canvas, Rect2(467, 436, 282, 38), "Resume playtest    /    Click arena", Callable(self, "capture"))
+	resume.hide()
+
+
+func _fit() -> void:
+	var factor := minf(size.x / 1280.0, size.y / 720.0)
+	canvas.scale = Vector2.ONE * factor
+	canvas.position = (size - canvas.size * factor) * 0.5
+
+
+func _library() -> void:
+	var side := surface(Rect2(0, 62, 218, 658), BG)
+	text_at(side, Rect2(18, 12, 185, 24), "MOVESET", 13, GOLD)
+	for i in MOVES.size():
+		var y := 42 + i * 34 + (34 if i >= 8 else 0)
+		var btn := button_at(side, Rect2(12, y, 194, 31), "  " + MOVES[i], Callable(self, "choose").bind(i))
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		library.append(btn)
+	text_at(side, Rect2(18, 316, 180, 28), "TRANSITIONS", 13, GOLD)
+	text_at(side, Rect2(18, 492, 180, 25), "ANIMATION STUDIES", 13, GOLD)
+	studies = options(side, Rect2(12, 521, 194, 34), ["Attack variants"] + STUDIES, Callable(self, "select_study"))
+	parries = options(side, Rect2(12, 563, 194, 34), ["Paired parries"] + PARRIES, Callable(self, "select_parry"))
+	notice = text_at(side, Rect2(16, 606, 190, 41), "Local settings", 13, MUTED)
+	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func _inspector() -> void:
+	var side := surface(Rect2(998, 62, 282, 658), BG)
+	text_at(side, Rect2(18, 10, 246, 29), "TUNING", 13, GOLD)
+	picker = options(side, Rect2(18, 42, 246, 33), Tune.PROFILES, Callable(self, "inspect_profile"))
+	for i in 3:
+		tabs.append(button_at(side, Rect2(18 + i * 83, 87, 80, 31), ["Timing", "Chain", "Target"][i], show_tab.bind(i)))
+		var page := Control.new()
+		place(side, page, Rect2(18, 134, 246, 407))
+		pages.append(page)
+	for i in 6:
+		parameter(pages[0], i * 49, "phase%d" % i, Tune.Timing.PHASES[i], 40, 1000, 5, " ms")
+	parameter(pages[0], 294, "hold", "Slow pull", 0, 400, 10, " ms")
+	parameter(pages[0], 343, "miss", "Extra on heavy miss", 0, 600, 10, " ms")
+	text_at(pages[1], Rect2(0, 0, 246, 22), "FOLLOW-UP INPUT", 13, GOLD)
+	window_label = text_at(pages[1], Rect2(0, 29, 246, 30), "", 17)
+	parameter(pages[1], 77, "open", "Accept input from", 0, 99, 1, "%")
+	parameter(pages[1], 138, "close", "Accept until", 1, 100, 1, "%")
+	button_at(pages[1], Rect2(0, 205, 246, 34), "Restore window", Callable(self, "restore_window"))
+	var explanation := text_at(pages[1], Rect2(0, 250, 246, 135),
+			"Drag the mint handles under the timeline. Percentages cover the time from the attack start to its next transition. The strike stays committed.", 14, MUTED)
+	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	opponent = options(pages[2], Rect2(0, 0, 246, 34), ["Stationary", "Retreating", "Parry drill"], Callable(self, "target_changed"))
+	parameter(pages[2], 48, "range", "Starting distance", 0.9, 3.5, 0.05, " m")
+	parameter(pages[2], 102, "step", "Forward travel", 0, 0.6, 0.01, " m")
+	parameter(pages[2], 156, "resistance", "Resistance", 0, 100, 5, "%")
+	parameter(pages[2], 210, "hitstop", "Hitstop", 0, 200, 5, " ms")
+	parameter(pages[2], 264, "height", "Height", 60, 150, 5, "%")
+	parameter(pages[2], 318, "width", "Width", 55, 160, 5, "%")
+	guide = check(side, Rect2(12, 540, 138, 32), "Input guide", true)
+	trail = check(side, Rect2(146, 540, 124, 32), "Tip trail", false)
+	keys = text_at(side, Rect2(18, 575, 250, 80), "", 12, MUTED)
+	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	show_tab(0)
+
+
+func _transport() -> void:
+	var area := surface(Rect2(222, 552, 772, 168), WELL)
+	section = text_at(area, Rect2(15, 5, 194, 29), "", 17)
+	phase = text_at(area, Rect2(213, 6, 154, 28), "", 14, MINT)
+	status = text_at(area, Rect2(363, 6, 180, 28), "", 13, GOLD)
+	clock = text_at(area, Rect2(541, 6, 216, 28), "", 14, MUTED)
+	clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	place(area, timeline, Rect2(10, 34, 752, 76))
+	timeline.seek.connect(Callable(self, "seek"))
+	timeline.edited.connect(Callable(self, "edit_bounds"))
+	transport = button_at(area, Rect2(14, 118, 87, 35), "Pause", Callable(self, "toggle"))
+	button_at(area, Rect2(107, 118, 79, 35), "Restart", Callable(self, "restart"))
+	button_at(area, Rect2(192, 118, 70, 35), "Step", Callable(self, "step"))
+	loop = check(area, Rect2(276, 119, 88, 34), "Loop", true)
+	text_at(area, Rect2(378, 117, 110, 36), "Combat speed", 14)
+	speed = slider(area, Rect2(493, 123, 177, 24), 0.1, 2, 0.05)
+	speed_text = text_at(area, Rect2(678, 117, 78, 36), "1.00×", 16, MINT)
+	speed_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	speed.value_changed.connect(func(value):
+		tuning.values.speed = value
+		speed_text.text = "%.2f×" % value)
+	speed.value = 1.0

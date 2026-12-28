@@ -1,0 +1,779 @@
+extends "res://tools/combat_lab/bench_ui.gd"
+## One clock drives the visible stage. Inactive stages retain their own frame,
+## camera and world so changing tabs never advances a hidden fight.
+const Lab := preload("res://tools/combat_lab/playtest.gd")
+const A := Lab.Action
+const Clips := preload("res://tools/combat_lab/loaded_swing.gd")
+const Playback := preload("res://tools/combat_lab/play_stage.tscn")
+const Studies := preload("res://tools/combat_lab/preview_stage.tscn")
+const Parry := preload("res://tools/combat_lab/parry_lab.tscn")
+const OPENER := [A.IDLE, A.LIGHT, A.HEAVY, A.OVERHEAD, A.DRAW, A.BASH, A.PARRY,
+		A.IDLE, A.LIGHT, A.LIGHT, A.HEAVY, A.DRAW]
+const FIELDS := [1, 0, 1, 2, 3, 1, 1, 1, 0, 0, 1, 3]
+const ACTION_PROFILE := {A.LIGHT: 0, A.HEAVY: 1, A.OVERHEAD: 2, A.RISE: 3}
+const STEP := 1.0 / 60.0
+@export var start_playing := false
+var demo
+var live
+var legacy
+var pair
+var active
+var testing := false
+var running := true
+var selection := 2
+var _preview
+var _elapsed := 0
+var _segment := 0
+var _finished := 0
+var _credit := 0.0
+var _yaw := -1.02
+var _pitch := 0.2
+var _distance := 5.7
+var _clean := false
+var _demo_dirty := false
+var _live_dirty := false
+var _preview_running := true
+var _saved_profile := 1
+var _trail := ImmediateMesh.new()
+var _path: Array[Vector3] = []
+var _trail_node := MeshInstance3D.new()
+var _replaying := false
+var _tracked := -1
+var _views := {}
+var _captured := false
+
+
+func _ready() -> void:
+	build()
+	demo = _stage(Playback, true)
+	live = _stage(Playback, false)
+	legacy = _stage(Studies)
+	pair = _stage(Parry)
+	legacy.hud.hide()
+	pair.panel.hide()
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = MINT
+	_trail_node.mesh = _trail
+	_trail_node.material_override = ink
+	demo.add_child(_trail_node)
+	get_window().title = "Combat Lab  |  Great axe"
+	get_window().focus_exited.connect(release)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	guide.toggled.connect(func(on):
+		live.hud.guide_enabled = on
+		live._view())
+	trail.toggled.connect(func(on):
+		_trail_node.visible = on
+		legacy.hud.trace.button_pressed = on)
+	_trail_node.hide()
+	_preview = demo
+	choose(2)
+	if start_playing:
+		mode(true)
+
+
+func _stage(scene: PackedScene, is_demo := false):
+	var holder := SubViewportContainer.new()
+	holder.stretch = true
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.add_child(holder)
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	view.gui_disable_input = true
+	view.msaa_3d = Viewport.MSAA_2X
+	holder.add_child(view)
+	var stage = scene.instantiate()
+	if stage is Lab:
+		stage.embedded = true
+		stage.demonstration = is_demo
+		stage.tuning = tuning
+	view.add_child(stage)
+	stage.set_physics_process(false)
+	stage.set_process_input(false)
+	stage.set_process_unhandled_input(false)
+	_views[stage] = holder
+	if stage is Lab:
+		stage.hud.guide_enabled = not is_demo
+		stage._view()
+	holder.hide()
+	return stage
+
+
+func _show_stage(stage) -> void:
+	active = stage
+	for item in _views:
+		_views[item].visible = item == active
+		_views[item].get_child(0).render_target_update_mode = SubViewport.UPDATE_ALWAYS if item == active else SubViewport.UPDATE_DISABLED
+	for i in 2:
+		tint(modes[i], testing == (i == 1))
+	loop.disabled = testing
+	trail.disabled = testing or active == pair
+	guide.disabled = not testing
+	_credit = 0.0
+	_path.clear()
+	_trail.clear_surfaces()
+	_tracked = -1
+
+
+func mode(play: bool) -> void:
+	if testing == play:
+		if play:
+			capture()
+		return
+	testing = play
+	if testing:
+		_preview_running = running
+		_saved_profile = profile
+		_show_stage(live)
+		if _live_dirty:
+			live.reset()
+			_live_dirty = false
+		keys.text = "WASD move   ·   Tab lock   ·   Esc tune\nLMB light   ·   RMB heavy   ·   D + Q rise\nW / S + LMB overhead / bash\nDirection + Space parry   ·   T target"
+		capture()
+	else:
+		release()
+		_show_stage(_preview)
+		resume.hide()
+		running = _preview_running
+		if _demo_dirty:
+			restart()
+		_playback_help()
+		notice.text = "Playback   ·   F2 playtest"
+		inspect_profile(_saved_profile)
+		_orbit()
+		if selection >= MOVES.size():
+			highlight(6 if active == pair else -1)
+	_refresh()
+
+
+func capture() -> void:
+	if not testing:
+		return
+	_captured = true
+	live._paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	resume.hide()
+	running = true
+	notice.text = "Esc to tune   ·   F2 playback"
+
+
+func release() -> void:
+	if not _captured:
+		return
+	if _clean:
+		clean_view()
+	_captured = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	running = false
+	resume.visible = testing
+	notice.text = "Paused for tuning"
+
+
+func choose(index: int) -> void:
+	if testing:
+		mode(false)
+	selection = index
+	studies.select(0)
+	parries.select(0)
+	_preview = legacy if index == 7 else demo
+	_show_stage(_preview)
+	inspect_profile(FIELDS[index])
+	var previous_range: float = tuning.values.range
+	if index in [0, 1, 2, 3, 4, 6, 8, 10, 11] and previous_range == 1.15:
+		tuning.values.range = 2.0
+	if index == 9:
+		tuning.values.range = 2.5
+	elif index == 5:
+		tuning.values.range = 1.15
+	elif index in [8, 11] and (tuning.values.range > 2.4 or tuning.values.range < 1.4):
+		tuning.values.range = 2.0
+	_live_dirty = _live_dirty or previous_range != tuning.values.range
+	if previous_range != tuning.values.range:
+		notice.text = "Staged at %.2f m" % tuning.values.range
+	if index in [0, 5, 6, 7]:
+		show_tab(2)
+	_sync()
+	_playback_help()
+	highlight(index)
+	running = true
+	restart()
+
+
+func highlight(index: int) -> void:
+	for i in library.size():
+		tint(library[i], i == index)
+
+
+func select_study(index: int) -> void:
+	if not index:
+		return
+	if testing:
+		mode(false)
+	studies.select(index)
+	selection = 20 + index - 1
+	parries.select(0)
+	_preview = legacy
+	_show_stage(legacy)
+	legacy.hud.front.button_pressed = false
+	if index in [12, 13, 14, 15, 16, 17, 18]:
+		tuning.values.range = 2.5 if index < 16 else 1.15
+		_live_dirty = true
+	highlight(-1)
+	inspect_profile(0 if index in range(12, 20) else (1 if index in range(7, 12) else 2))
+	_playback_help()
+	running = true
+	restart()
+
+
+func select_parry(index: int) -> void:
+	if not index:
+		return
+	if testing:
+		mode(false)
+	parries.select(index)
+	selection = 50 + index - 1
+	studies.select(0)
+	_preview = pair
+	_show_stage(pair)
+	highlight(6)
+	pair.guard.style = index - 1
+	pair.automatic = true
+	pair.select(false)
+	_playback_help()
+	running = true
+	restart()
+
+
+func _playback_help() -> void:
+	keys.text = "Drag to orbit   ·   Wheel to zoom\nSpace pause   ·   Right arrow step\nScrub above the mint handles\nF11 clean view    ·    − / + speed"
+	if active == pair:
+		keys.text = "1 Axe    2 Sword    M Manual timing\nD + Space parry    Q Kick\nDrag to orbit   ·   Wheel to zoom"
+	elif active == legacy:
+		keys.text = "Drag to orbit   ·   Wheel to zoom\nSpace play / pause   ·   R restart\nV Front view    G Swap grip in light studies"
+
+
+func _setup_study() -> void:
+	var p = legacy.hud
+	var variant := selection - 20
+	var light := selection == 7 or variant in range(11, 19)
+	var style := Clips.Style.LIGHT if light else clampi(variant, 0, 10)
+	p.loop.button_pressed = false
+	p.offset_swing.button_pressed = true
+	p.select_move(Lab.MOVE)
+	p.select_style(style)
+	if variant >= 19:
+		p.offset_swing.button_pressed = false
+		p.select_move(variant - 19)
+	p._presets["LIGHT"] = tuning.profiles[0].duplicate()
+	p._presets["END_GRIP"] = tuning.profiles[1].duplicate()
+	p._presets["OVERHEAD"] = tuning.profiles[2].duplicate()
+	p._refresh_timings()
+	p.bottom_hold.value = tuning.values.hold
+	p.distance.value = tuning.values.range
+	p.travel.value = tuning.values.step
+	p.hitstop.value = tuning.values.hitstop
+	p.enemy_height.value = tuning.values.height
+	p.enemy_width.value = tuning.values.width
+	p.resistance.value = tuning.values.resistance
+	p.low_guard.button_pressed = variant != 18
+	p.chain.button_pressed = false
+	p.miss_chain.button_pressed = variant == 11
+	p.rise_chain.button_pressed = variant in [12, 13, 14]
+	p.deep_draw.button_pressed = variant in [13, 14]
+	p.steep_cut.button_pressed = variant == 14
+	p.power.button_pressed = variant != 15
+	p.push_off.button_pressed = variant == 17
+	legacy.restart()
+	if selection == 7:
+		legacy._swap_grip()
+	elif variant in [15, 16, 17]:
+		legacy._shaft_bash()
+	elif light and variant != 18:
+		legacy._swing_light()
+	legacy.playing = true
+	legacy.hud.speed.value = 1.0
+
+
+func restart() -> void:
+	_credit = 0
+	_path.clear()
+	_trail.clear_surfaces()
+	if testing:
+		live.reset()
+		live.drill = opponent.selected
+		_refresh()
+		return
+	_demo_dirty = false
+	_finished = 0
+	_elapsed = 0
+	_segment = 0
+	if active == demo:
+		demo._clock = 0
+		demo.model._breath_phase = 0.0
+		demo.reset()
+		demo.request(OPENER[selection], Vector2.RIGHT)
+		demo._view()
+	elif active == legacy:
+		_setup_study()
+	else:
+		pair.restart()
+		pair.playing = true
+		pair.panel.speed.value = 1.0
+	_orbit()
+	_refresh()
+
+
+func inspect_profile(index: int) -> void:
+	profile = index
+	picker.select(index)
+	_sync()
+
+
+func _sync() -> void:
+	_updating = true
+	var timing := Tune.Timing.new(tuning.profiles[profile])
+	var limit := tuning.end_tick(profile, timing)
+	var bounds := tuning.bounds(profile, timing)
+	for i in 6:
+		var id := "phase%d" % i
+		var names := Tune.Underhand.PHASES if profile == 3 else Tune.Timing.PHASES
+		knobs[id][3].text = names[i]
+		_set_knob(id, tuning.profiles[profile][i])
+	for key in tuning.values:
+		if knobs.has(key):
+			_set_knob(key, tuning.values[key])
+	speed.value = tuning.values.speed
+	knobs.hold[0].get_parent().visible = profile in [1, 2]
+	knobs.miss[0].get_parent().visible = profile == 1
+	for id in ["open", "close"]:
+		knobs[id][0].get_parent().visible = limit > 0
+	if limit:
+		_set_knob("open", float(bounds.x) * 100 / limit)
+		_set_knob("close", float(bounds.y) * 100 / limit)
+		window_label.text = "%d – %d ms    /    %d frames" % [roundi(bounds.x / 0.06), roundi(bounds.y / 0.06), bounds.y - bounds.x]
+	else:
+		window_label.text = "No follow-up for overhead"
+	_updating = false
+
+
+func _set_knob(id: String, number: float) -> void:
+	var field: HSlider = knobs[id][0]
+	field.value = number
+	knobs[id][1].text = ("%.2f" % field.value if field.step < 1 else "%d" % roundi(field.value)) + knobs[id][2]
+
+
+func adjust(key: String, value: float) -> void:
+	if key in ["open", "close"]:
+		var first: float = knobs.open[0].value
+		var last: float = knobs.close[0].value
+		if key == "open":
+			first = minf(first, last - 1)
+		else:
+			last = maxf(last, first + 1)
+		tuning.windows[profile] = Vector2(first, last) / 100.0
+		_window_changed()
+		return
+	if key.begins_with("phase"):
+		tuning.profiles[profile][int(key.right(1))] = roundi(value)
+	else:
+		tuning.values[key] = value
+	_sync()
+	notice.text = "Unsaved changes"
+	if testing:
+		_demo_dirty = true
+	elif key in ["range", "height", "width"]:
+		_live_dirty = true
+	if not testing or key in ["range", "height", "width"]:
+		var edited := profile
+		restart()
+		if edited != profile:
+			inspect_profile(edited)
+	else:
+		notice.text = "Applies on the next attack"
+
+
+func restore_window() -> void:
+	tuning.windows.erase(profile)
+	_window_changed()
+
+
+func edit_bounds(ticks: Vector2i) -> void:
+	if not active is Lab or (not ACTION_PROFILE.has(active.action) and active.action != A.RETURN):
+		return
+	running = false
+	profile = ACTION_PROFILE.get(active.action, 1)
+	picker.select(profile)
+	tuning.windows[profile] = Vector2(ticks - Vector2i.ONE * timeline.limits.x) / float(timeline.limits.y - timeline.limits.x)
+	show_tab(1)
+	_window_changed()
+
+
+func _window_changed() -> void:
+	for stage in [live, demo]:
+		if ACTION_PROFILE.get(stage.action, 1 if stage.action == A.RETURN else -1) == profile and profile != 2:
+			stage._set_window(profile, stage._delay if stage.action in [A.HEAVY, A.RETURN] else 0)
+			stage._view()
+	_orbit()
+	_sync()
+	_refresh()
+	notice.text = "Input window updated"
+
+
+func preset(which: int) -> void:
+	if which == 0:
+		notice.text = "Preset saved locally" if tuning.save(slot.selected) else "Save failed"
+		return
+	if which == 1 and not tuning.load_slot(slot.selected):
+		notice.text = "Empty or invalid preset"
+		return
+	if which == 2:
+		tuning.reset()
+	_sync()
+	opponent.select(int(tuning.values.drill))
+	demo.drill = opponent.selected
+	live.drill = opponent.selected
+	_demo_dirty = true
+	live.reset()
+	restart()
+	notice.text = "Preset loaded" if which == 1 else "Default settings restored"
+
+
+func target_changed(index: int) -> void:
+	opponent.select(index)
+	tuning.values.drill = float(index)
+	live.drill = index
+	demo.drill = index
+	_demo_dirty = true
+	live.reset()
+	restart()
+
+func toggle() -> void:
+	if testing:
+		if _captured:
+			release()
+		else:
+			capture()
+		return
+	if _finished:
+		restart()
+	running = not running
+	_refresh()
+
+
+func step() -> void:
+	if _captured:
+		release()
+	running = false
+	if _finished and not testing:
+		restart()
+	if active is Lab:
+		active._hold = 0
+	elif active == legacy:
+		legacy._hold = 0.0
+	else:
+		pair._stop = 0
+	_tick()
+	_refresh()
+
+
+func _physics_process(delta: float) -> void:
+	if running:
+		_credit += delta * tuning.values.speed
+		while _credit + 0.000001 >= STEP:
+			_credit -= STEP
+			if not running:
+				break
+			_tick()
+	_refresh()
+
+
+func _tick() -> void:
+	if testing:
+		live._physics_process(STEP)
+		return
+	if _finished:
+		if loop.button_pressed:
+			_finished += 1
+			if _finished > 30:
+				restart()
+		else:
+			running = false
+		return
+	_elapsed += 1
+	if active == demo:
+		var before: int = demo.action
+		if demo._hold > 0:
+			if _replaying:
+				demo._hold = 0
+			else:
+				_elapsed -= 1
+		if _auto_chain() and demo._window() and not demo.queued:
+			demo.request(A.HEAVY)
+		demo._physics_process(STEP)
+		if before != demo.action:
+			if demo.action == A.IDLE:
+				_finished = 1
+			elif demo.action != A.RETURN:
+				_segment = _elapsed
+		if selection == 0 and _elapsed >= demo.swing.light.idle_ticks:
+			_finished = 1
+		if trail.button_pressed and not _replaying:
+			_path.append(demo.model.human.weapon.global_transform * Lab.TIP)
+			_trail.clear_surfaces()
+			if _path.size() > 1:
+				_trail.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+				for point in _path:
+					_trail.surface_add_vertex(point)
+				_trail.surface_end()
+	elif active == legacy:
+		if _replaying:
+			legacy._hold = 0.0
+		legacy._physics_process(STEP)
+		if selection == 7:
+			if not legacy._offset.grip_change.frame:
+				_finished = 1
+		elif selection == 38:
+			if _elapsed >= legacy._offset.light.idle_ticks:
+				_finished = 1
+		elif not legacy.playing or legacy._idle:
+			_finished = 1
+	elif active == pair:
+		if _replaying:
+			pair._stop = 0
+		pair._physics_process(STEP)
+		if pair.tick >= pair.duration():
+			_finished = 1
+	if not _replaying:
+		_orbit()
+
+
+func _auto_chain() -> bool:
+	match selection:
+		8, 9: return demo.action == A.LIGHT
+		10: return demo.action == A.HEAVY
+		11: return demo.action == A.RISE
+	return false
+
+
+func seek(tick: int) -> void:
+	if testing:
+		notice.text = "Scrub in Playback"
+		return
+	var destination := _segment + tick
+	running = false
+	_replaying = true
+	demo.seeking = true
+	restart()
+	for i in destination:
+		if _finished:
+			break
+		_tick()
+	demo.seeking = false
+	_replaying = false
+	_orbit()
+	_refresh()
+
+
+func _orbit() -> void:
+	if testing:
+		return
+	var centre := Vector3(0, 1.16, -0.75)
+	if active == demo:
+		centre.z = demo.actor.position.z * 0.55
+	elif active == pair:
+		centre.z = -1.02
+	active.camera.h_offset = 0
+	active.camera.fov = 43.0
+	active.camera.position = centre + Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch)) * _distance
+	active.camera.look_at(centre)
+
+
+func stage_input(event: InputEvent) -> void:
+	if testing:
+		if not _captured and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			capture()
+		return
+	if event is InputEventMouseMotion and event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT):
+		_yaw -= event.relative.x * 0.008
+		_pitch = clampf(_pitch + event.relative.y * 0.006, -0.05, 1.34)
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_distance = clampf(_distance + (-0.35 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 0.35), 2.4, 10.0)
+	_orbit()
+
+
+func clean_view() -> void:
+	_clean = not _clean
+	for child in canvas.get_children():
+		if child != screen and child != resume:
+			child.visible = not _clean
+	screen.position = Vector2.ZERO if _clean else Vector2(222, 62)
+	screen.size = canvas.size if _clean else Vector2(772, 486)
+
+
+func _input(event: InputEvent) -> void:
+	if not is_node_ready():
+		return
+	var tap: bool = event is InputEventKey and event.pressed and not event.echo
+	if tap and event.keycode == KEY_F11:
+		clean_view()
+		get_viewport().set_input_as_handled()
+		return
+	if tap and event.keycode == KEY_F2:
+		mode(not testing)
+		get_viewport().set_input_as_handled()
+		return
+	if tap and event.keycode in [KEY_MINUS, KEY_EQUAL, KEY_PLUS, KEY_KP_ADD, KEY_KP_SUBTRACT]:
+		speed.value += -0.1 if event.keycode in [KEY_MINUS, KEY_KP_SUBTRACT] else 0.1
+		return
+	if _captured:
+		if tap and event.keycode == KEY_ESCAPE:
+			release()
+		elif tap and event.keycode == KEY_T:
+			opponent.select((opponent.selected + 1) % 3)
+			target_changed(opponent.selected)
+		elif tap and event.keycode == KEY_C:
+			guide.button_pressed = not guide.button_pressed
+		elif tap and event.keycode == KEY_H:
+			keys.visible = not keys.visible
+		else:
+			live._input(event)
+			if event is InputEventMouseMotion or event is InputEventMouseButton:
+				live._view()
+		get_viewport().set_input_as_handled()
+		return
+	if not tap:
+		return
+	match event.keycode:
+		KEY_SPACE:
+			if active == pair and Input.is_action_pressed("move_right"):
+				pair.manual()
+			else:
+				toggle()
+		KEY_RIGHT: step()
+		KEY_R: restart()
+		KEY_C: guide.button_pressed = not guide.button_pressed
+		KEY_Y:
+			if active == pair:
+				choose(2)
+			else:
+				parries.select(1)
+				select_parry(1)
+		KEY_V:
+			if active == legacy:
+				legacy.hud.front.button_pressed = not legacy.hud.front.button_pressed
+			_yaw = PI if _yaw != PI else -1.02
+			_orbit()
+		_:
+			if active == pair and event.keycode in [KEY_1, KEY_2, KEY_M, KEY_F, KEY_Q]:
+				pair._unhandled_input(event)
+				_orbit()
+			elif active == legacy and event.keycode in [KEY_G, KEY_P, KEY_K, KEY_Q, KEY_B, KEY_T, KEY_I]:
+				legacy._unhandled_input(event)
+			elif not testing:
+				var number := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_J].find(event.keycode)
+				if number >= 0:
+					studies.select(number + 1)
+					select_study(number + 1)
+				elif event.keycode in [KEY_L, KEY_F, KEY_E, KEY_G, KEY_Q]:
+					choose({KEY_L: 1, KEY_F: 1, KEY_E: 2, KEY_G: 7, KEY_Q: 5}[event.keycode])
+
+
+func _refresh() -> void:
+	if _replaying:
+		return
+	transport.text = ("Pause" if running else "Resume") if testing else ("Pause" if running else "Play")
+	var track := timeline
+	track.bounds = Vector2i.ZERO
+	track.limits = Vector2i.ZERO
+	track.phases = PackedFloat32Array()
+	track.names = PackedStringArray()
+	if active is Lab:
+		var a: int = active.action
+		if a != _tracked:
+			_tracked = a
+			if ACTION_PROFILE.has(a):
+				inspect_profile(ACTION_PROFILE[a])
+			if testing:
+				highlight({A.LIGHT: 1, A.HEAVY: 2, A.OVERHEAD: 3, A.RISE: 4, A.DRAW: 4,
+						A.BASH: 5, A.PARRY: 6, A.RETURN: 2}.get(a, 0))
+			else:
+				highlight(selection)
+		section.text = Lab.NAMES[a]
+		phase.text = active.hud.phase.text
+		status.text = active.hud.feedback.text
+		if not status.text and active.queued:
+			status.text = "Follow-up queued"
+		if not status.text:
+			status.text = "%.2f m  ·  %s" % [active.actor.position.distance_to(active.target.position),
+					Lab.DRILLS[active.drill]]
+		track.cursor = active.frame
+		if a in [A.HEAVY, A.RETURN, A.LIGHT, A.RISE, A.OVERHEAD, A.JUMP]:
+			var delay: int = active._delay if a in [A.HEAVY, A.RETURN] else 0
+			var timing = active.attack.timing
+			var phases := PackedFloat32Array()
+			for i in 6:
+				phases.append(timing.durations[i] * 0.06)
+			phases[0] += delay
+			phases[1] += active.swing.duration_ms * 0.06
+			track.names = PackedStringArray(Tune.Underhand.PHASES if a == A.RISE else Tune.Timing.PHASES)
+			track.phases = phases
+			track.total = delay + Tune.frames(timing.total_ms + active.swing.duration_ms)
+			if a in [A.HEAVY, A.RETURN, A.LIGHT, A.RISE]:
+				track.bounds = Vector2i(active._open_frame, active._close_frame)
+				track.limits = Vector2i(delay, delay + active._windup_end)
+				if a in [A.HEAVY, A.RETURN]:
+					var split := track.limits.y
+					track.phases[4] = split - track.phases[0] - track.phases[1] - track.phases[2] - track.phases[3]
+					var extra: float = tuning.values.miss if a == A.RETURN and active.swing.missed_heavy else 0.0
+					track.phases[5] = Tune.frames(timing.durations[5] + extra)
+					track.total = split + int(track.phases[5])
+					if a == A.RETURN:
+						track.cursor += split
+					elif active.queued or (not testing and selection == 10):
+						track.total = split
+		else:
+			match a:
+				A.DRAW: track.total = Clips.LIGHT_LOAD
+				A.BASH: track.total = Lab.Bash.TOTAL
+				A.PARRY: track.total = 60
+				_:
+					track.total = active.swing.light.idle_ticks
+					track.cursor = active._clock
+			track.names = PackedStringArray([section.text])
+			track.phases = PackedFloat32Array([track.total])
+			if not testing and _finished:
+				track.total = maxi(1, _elapsed - _segment)
+				track.cursor = track.total
+				phase.text = "Complete"
+				track.names = PackedStringArray(["Ready"])
+				track.phases = PackedFloat32Array([track.total])
+	elif active == pair:
+		section.text = "Paired parry"
+		phase.text = pair.panel._status.text
+		status.text = pair.panel._angle.text
+		track.total = pair.duration()
+		track.phases = PackedFloat32Array([48, 11, 11, track.total - 70])
+		track.names = PackedStringArray(["Approach", "Input", "Catch", "Recovery"])
+		track.cursor = pair.tick
+	else:
+		section.text = "Grip change" if selection == 7 else studies.get_item_text(studies.selected)
+		phase.text = legacy.hud._phase.text
+		status.text = legacy.hud._contact.text
+		track.total = Tune.frames(legacy._total_ms)
+		if selection == 7:
+			track.total = legacy._offset.grip_change.TICKS
+		elif selection in [35, 36, 37]:
+			track.total = Lab.Bash.TOTAL
+		elif selection == 38:
+			track.total = legacy._offset.light.idle_ticks
+		track.cursor = legacy.tick if legacy.tick else _elapsed
+		if selection not in [7, 38]:
+			for duration in legacy.hud.phase_durations():
+				track.phases.append(duration if selection in [35, 36, 37] else duration * 0.06)
+			if track.phases.size() == 6:
+				track.names = PackedStringArray(Tune.Timing.PHASES)
+	clock.text = "F %03d     %d / %d ms" % [track.cursor, roundi(track.cursor / 0.06), roundi(track.total / 0.06)]
+	track.queue_redraw()
