@@ -25,6 +25,17 @@ func joint(rig: Skeleton3D, bone: String) -> Vector3:
 	return rig.to_global(rig.get_bone_global_pose(rig.find_bone(bone)).origin)
 
 
+func check_clearance(lab, rig: Skeleton3D, sword: bool) -> void:
+	var blade: Transform3D = lab.attacker.human.weapon.global_transform
+	var a := blade * (Vector3.UP * 0.18 if sword else Vector3(-0.317, 0.91, 0))
+	var b := blade * (Vector3.UP * 1.57 if sword else Vector3(0.317, 0.91, 0))
+	check(minf(a.y, b.y) > 0.05, "Incoming blade hit the floor")
+	var knee := joint(rig, "LeftShin")
+	for bone in ["LeftThigh", "LeftFoot"]:
+		var pair := Geometry3D.get_closest_points_between_segments(knee, joint(rig, bone), a, b)
+		check(pair[0].distance_to(pair[1]) > 0.15, "Incoming blade crossed the lead leg")
+
+
 func trial(lab, sword: bool) -> void:
 	key(lab, KEY_2 if sword else KEY_1)
 	check(lab.sword == sword and lab.contact < 0 and lab.tick == 0, "Switch drill")
@@ -72,7 +83,7 @@ func trial(lab, sword: bool) -> void:
 				turn = torso
 				intercept = centre
 				check(lab._stop == 1, "Sweep stalled on contact")
-			if frame > lab.ARRIVAL and frame <= lab.ARRIVAL + 5:
+			if frame > lab.ARRIVAL and frame <= lab.ARRIVAL + (8 if lab.guard.downward else 5):
 				var blade: Transform3D = lab.attacker.human.weapon.global_transform
 				var a := blade * (Vector3.UP * 0.18 if sword else Vector3(-0.317, 0.91, 0))
 				var b := blade * (Vector3.UP * 1.57 if sword else Vector3(0.317, 0.91, 0))
@@ -83,7 +94,15 @@ func trial(lab, sword: bool) -> void:
 				check(loaded - knee > deg_to_rad(35), "Leg failed to drive the sweep")
 				check(torso - turn > deg_to_rad(40), "Stopped turning before contact")
 				check(centre.x < intercept.x - 0.19, "No counter-sweep")
-				check(centre.y < 1.15 if sword else centre.y > 1.49, "Incorrect finish height")
+				if lab.guard.downward:
+					check(centre.y < intercept.y - 0.15, "Shaft did not press down")
+				else:
+					check(centre.y < 1.15 if sword else centre.y > 1.49, "Incorrect finish height")
+			if lab.guard.downward and frame >= lab.ARRIVAL and frame <= lab.ARRIVAL + 21:
+				check_clearance(lab, rig, sword)
+				if frame == lab.ARRIVAL + 21:
+					check(haft.basis.y.y < -0.15, "Shaft did not roll down")
+					check(point.x < left.x - 0.28 and point.y < 0.60, "Finish outside the lead leg")
 		if frame == lab.ARRIVAL:
 			check(lab.contact == frame and lab.separation <= 0.054, "Expected shaft contact")
 			check(lab.marker.visible and absf((haft.affine_inverse() * lab.marker.position).y
@@ -91,7 +110,7 @@ func trial(lab, sword: bool) -> void:
 			check(joint(rig, "RightFoot").x - right.x > 0.15, "Missing step to the right")
 			check(absf(atan2(haft.basis.y.x, haft.basis.y.y) - angle) < 0.01, "Incorrect shaft angle")
 			arrival = point
-		if frame == lab.ARRIVAL + 9:
+		if frame == lab.ARRIVAL + (17 if lab.guard.downward else 9):
 			check(point.x < arrival.x - 0.35, "Incoming weapon did not deflect")
 	check(joint(rig, "RightFoot").distance_to(right) < 0.003, "Incomplete recovery")
 	key(lab, KEY_M)
@@ -120,8 +139,8 @@ func run() -> void:
 	check(lab.automatic, "Expected demo")
 	key(lab, KEY_RIGHT)
 	check(not lab.playing and lab.tick == 1, "Single step")
-	for sweeping in [true, false]:
-		check(lab.guard.sweeping == sweeping, "Compare counter-sweep and original")
+	for style in [lab.Guard.Style.DOWN, lab.Guard.Style.SWEEP, lab.Guard.Style.ORIGINAL]:
+		check(lab.guard.style == style, "Compare downward, counter-sweep and original")
 		for sword in [false, true]:
 			trial(lab, sword)
 		key(lab, KEY_C)
@@ -149,6 +168,6 @@ func run() -> void:
 	await scene_changed
 	check(current_scene.name == "CombatLab", "Return to attack lab")
 	if not failed:
-		print("PASS: active counter-sweep, toe pivot, original parry, parry angles, grip, step, swept contact, deflection, manual timing, misses and lab navigation")
+		print("PASS: downward guide, lead leg clearance, active counter-sweep, toe pivot, original parry, parry angles, grip, step, swept contact, deflection, manual timing, misses and lab navigation")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

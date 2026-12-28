@@ -32,7 +32,8 @@ These are animation previews. The lab currently chooses the follow-up from the s
 | Overhead | Start a new attack after recovery | Return to guard |
 
 - [ ] **Repeat lights.** Test a second controlled light after recoil. After a miss, try returning to guard before the next light. Decide whether a separate return cut adds enough value.
-- [x] **Active counter-sweep.** Use **C** to [compare both versions](../../docs/screenshots/greataxe-counter-sweep.mp4). Check the rear foot pivot, knee extension and continued shoulder turn through blade contact against both weapons.
+- [x] **Downward left parry.** [Compare the two finishes](../../docs/screenshots/greataxe-down-parry.mp4) against both weapons. Check that the shaft rolls downward and the incoming edge clears the left knee and foot. Press **C** to cycle through all three versions.
+- [x] **Active counter-sweep.** [Compare with the original parry](../../docs/screenshots/greataxe-counter-sweep.mp4). Check the rear foot pivot, knee extension and continued shoulder turn through blade contact against both weapons.
 - [x] **Parry from the left.** Press **Y** for the [paired weapon drill](../../docs/screenshots/greataxe-left-parry.mp4). Compare the diagonal axe with the horizontal greatsword. Check the right step, shaft angle, contact between the hands and deflection. Try early, on-time and late inputs with **M** and **D + RMB**.
 - [x] **Front foot push-off.** [Compare both hops in slow motion](../../docs/screenshots/greataxe-push-off.mp4). With **P** and **K** enabled, check that the front toes stay planted through heel lift and the rear foot catches the landing five frames early. Turn **K** off to compare the same retreat distance.
 - [x] **Power bash.** [Compare contact, a miss and the original shove](../../docs/screenshots/greataxe-power-bash.mp4). With **P** enabled, check the hop, short stagger and final spacing. A miss keeps the rear foot planted.

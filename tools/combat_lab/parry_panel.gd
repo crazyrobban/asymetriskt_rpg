@@ -68,7 +68,7 @@ func refresh(lab) -> void:
 	_axe.button_pressed = not lab.sword
 	_sword.button_pressed = lab.sword
 	_mode.button_pressed = lab.automatic
-	_sweep.text = "C   Counter-sweep" if lab.guard.sweeping else "C   Original"
+	_sweep.text = ["C   Downward", "C   Counter-sweep", "C   Original"][lab.guard.style]
 	_sweep.button_pressed = lab.guard.sweeping
 	_angle.text = "Guard   %d° from vertical" % roundi(rad_to_deg(lab.guard.angle))
 	_time.text = "Frame %03d   /   %d" % [_tick, lab.TOTAL]
@@ -82,7 +82,8 @@ func refresh(lab) -> void:
 	if _hit >= 0:
 		_status.text = "Deflected" if _tick - _hit < 19 else "Recover"
 		if lab.guard.sweeping:
-			_status.text = "Counter-sweep" if _tick - _hit < 13 else ("Finish" if _tick - _hit < 21 else "Recover")
+			var action := "Guide down" if lab.guard.downward else "Counter-sweep"
+			_status.text = action if _tick - _hit < 13 else ("Finish" if _tick - _hit < 21 else "Recover")
 		_readout.text = "Shaft contact   /   Frame %d" % _hit
 	elif _tick > lab.ARRIVAL + 5:
 		_status.text = "Missed"

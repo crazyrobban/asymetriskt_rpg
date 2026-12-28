@@ -14,7 +14,12 @@ var recoil := -1
 var angle := 0.0
 var intercept := Vector3.ZERO
 var _stride := Vector2.ZERO
-var sweeping := true
+enum Style { DOWN, SWEEP, ORIGINAL }
+var style := Style.DOWN
+var sweeping: bool:
+	get: return style != Style.ORIGINAL
+var downward: bool:
+	get: return style == Style.DOWN
 var arrival := 16
 var _pivot := 0.0
 
@@ -82,6 +87,7 @@ func _counter_sweep(model, step: Vector3) -> Vector3:
 	var follow := 0.78 * smoothstep(0, 13, t) + 0.22 * smoothstep(5, 23, t)
 	var brace := smoothstep(0, arrival - 1, age) * (1.0 - release)
 	var impact := smoothstep(0, 2, recoil) * (1.0 - smoothstep(2, 8, recoil))
+	var sink := smoothstep(0, 15, t) if downward else 0.0
 	var support := plant * (1.0 - release)
 	_stride = Vector2((0.245 + 0.020 * flat) * (plant - gather),
 			0.07 * (sin(PI * plant) + sin(PI * gather)))
@@ -90,13 +96,13 @@ func _counter_sweep(model, step: Vector3) -> Vector3:
 	# Sink over the right knee. Push back across the stance as the rear
 	# heel turns, leaving the left foot planted through the exchange.
 	step.x += (0.105 + 0.025 * flat) * load_leg + (0.044 + 0.026 * flat) * support
-	step.x += 0.018 * impact + 0.035 * follow * support
+	step.x += 0.018 * impact + (0.035 * follow + 0.05 * sink) * support
 	human.position += Vector3((0.225 - 0.144 * drive) * support,
 			0, 0.045 * load_leg - 0.042 * drive * support)
 	var body: Basis = hips.basis * model.torso.basis
 	hips.rotation.y = lerpf(hips.rotation.y, -0.37 + 1.22 * drive, support)
-	var chest := Basis.from_euler(Vector3(-0.22 + 0.12 * turn - 0.16 * flat * follow,
-			-0.24 + 1.42 * turn + 0.17 * follow, -0.12 * load_leg + 0.10 * follow))
+	var chest := Basis.from_euler(Vector3(-0.22 + 0.12 * turn - 0.16 * flat * follow - (0.46 - 0.15 * flat) * sink,
+			-0.24 + 1.42 * turn + 0.17 * follow, -0.12 * load_leg + 0.10 * follow - 0.17 * sink))
 	body = body.slerp(chest, brace)
 	model.torso.basis = hips.basis.inverse() * body
 	model.head.quaternion = Quaternion.IDENTITY.slerp(body.get_rotation_quaternion().inverse(), 0.84)
@@ -110,6 +116,11 @@ func _counter_sweep(model, step: Vector3) -> Vector3:
 	mid += Vector3(-0.40, 0.18 - 0.20 * flat, 0.055) * sweep
 	mid += Vector3(0, -0.012, 0.026) * impact
 	var tilt := angle + 0.22 * wind - (0.24 + 0.26 * flat) * follow
+	if downward and t > 0:
+		# Carry the cut clear of the lead knee, then sink into the left
+		# hip. The higher intercept has farther to fall.
+		var lower := 0.8 * smoothstep(0, 15, t) + 0.2 * smoothstep(5, 21, t)
+		mid += Vector3(-0.12 + 0.05 * flat, -0.91 + 0.58 * flat, -0.13) * lower
 	return _fit(human, step, mid, tilt, brace)
 
 
@@ -124,6 +135,14 @@ func _fit(human, step: Vector3, mid: Vector3, tilt: float, brace: float) -> Vect
 		var bank := 0.29 * (1.0 - smoothstep(0.15, 0.85, angle))
 		edge = edge.rotated(shaft_axis.normalized(), bank)
 	var grip := Grip.frame(local, shaft_axis, edge)
+	if downward:
+		# Turn the rigid shaft around the hand midpoint. The right hand
+		# presses forward and down while the butt draws back to the hip.
+		var phase := clampf((age - arrival) / 21.0, 0.0, 1.0)
+		var roll := lerpf(phase, smoothstep(0, 1, phase), 0.5)
+		var low := Vector3(-0.58, -0.24, -0.78).normalized()
+		var arc := Quaternion(grip.basis.y, low)
+		grip.basis = Basis(Quaternion.IDENTITY.slerp(arc, roll)) * grip.basis
 	human.main_target = human.main_target.interpolate_with(grip, brace)
 	return step
 

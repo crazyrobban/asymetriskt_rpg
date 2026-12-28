@@ -48,7 +48,7 @@ var _lead: float
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Great axe | Left counter-sweep"
+	get_window().title = "Combat Lab | Great axe | Downward parry"
 	defender.overhead = guard
 	add_child(defender)
 	defender.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -149,7 +149,7 @@ func advance() -> void:
 	_defend(STEP)
 	if contact >= 0:
 		_deflect(tick - contact)
-		marker.visible = tick - contact <= (5 if guard.sweeping else 2)
+		marker.visible = tick - contact <= _guide_frames()
 	else:
 		_swing(_progress(tick), STEP)
 		if in_window(input_tick) and guard.age >= Guard.ACTIVE and guard.age <= Guard.END:
@@ -212,17 +212,22 @@ func _deflect(age: int) -> void:
 	if guard.sweeping:
 		var guide := 0.19 if sword else 0.32
 		beat = guide * smoothstep(0, 7, age) + (1.0 - guide) * smoothstep(4, 16, age)
-	var recover := smoothstep(13, 48, age)
+	var recover := smoothstep(19 if guard.downward else 13, 48, age)
 	_swing(0.0, STEP)
 	if recover >= 1.0:
 		return
 	var target := _caught_grip
-	target.basis = Basis.from_euler(Vector3(0.21, -0.60, 0.09) * beat) * target.basis
-	target.origin += Vector3(0.16, 0.10, 0.09) * beat
+	var deflection := Vector3(0.21, -0.60, 0.09)
+	var shift := Vector3(0.16, 0.10, 0.09)
+	if guard.downward:
+		deflection = Vector3(-0.20, -0.33, 0.04) if sword else Vector3(-0.84, -0.58, 0.18)
+		shift = Vector3(0.18, -0.14, 0.08)
+	target.basis = Basis.from_euler(deflection * beat) * target.basis
+	target.origin += shift * beat
 	human.main_target = target.interpolate_with(human.main_target, recover)
 	human.spacing = lerpf(_caught_spacing, human.spacing, recover)
 	human.grip_slide = lerpf(_caught_slide, human.grip_slide, recover)
-	var turn := Quaternion.from_euler(Vector3(0.18, -0.32, 0.0) * beat)
+	var turn := Quaternion.from_euler(Vector3(-0.23 if guard.downward else 0.18, -0.32, 0.0) * beat)
 	attacker.torso.quaternion = (turn * _chest).slerp(attacker.torso.quaternion, recover)
 	attacker.head.quaternion = _head.slerp(attacker.head.quaternion, recover)
 	hips.quaternion = _hips.slerp(hips.quaternion, recover)
@@ -235,8 +240,14 @@ func _deflect(age: int) -> void:
 	attacker.position.y = human.plant_feet(1.0, 1.0, 0.0, foot_step)
 	human.shape_knees()
 	human.fit_weapon()
-	if guard.sweeping and age < 10:
+	if guard.sweeping and age < (17 if guard.downward else 10):
 		_guide_blade(age)
+
+
+func _guide_frames() -> int:
+	if guard.downward:
+		return 8
+	return 5 if guard.sweeping else 2
 
 
 func _guide_blade(age: int) -> void:
@@ -245,18 +256,27 @@ func _guide_blade(age: int) -> void:
 	var human := attacker.human
 	var haft := defender.human.weapon.global_transform
 	var point := haft * _shaft_point
+	if guard.downward:
+		point += haft.basis.y * (0.12 if sword else 0.09) * smoothstep(3, 12, age)
 	var blade := human.weapon.global_transform
 	var edge := blade * _blade_point
 	# The sword can slide along its length. Carry the axe at its edge.
 	if sword:
 		edge = Geometry3D.get_closest_point_to_segment(point, blade * Vector3(0, 0.18, 0), blade * Vector3(0, 1.57, 0))
 	var normal := Vector3(-cos(guard.angle), sin(guard.angle), 0.0)
-	var correction := (point + normal * 0.035 - edge) * (1.0 - smoothstep(5, 10, age))
+	var release := smoothstep(6, 17, age) if guard.downward else smoothstep(5, 10, age)
+	var offset := 0.035
+	if guard.downward and not sword:
+		# The extended grip reaches its limit as the shaft moves away.
+		offset *= 1.0 - smoothstep(0, 8, age)
+	var correction := (point + normal * offset - edge) * (1.0 - release)
 	var basis := human.skeleton.global_basis
-	if sword:
+	if sword or guard.downward:
 		# With extended arms, redirect the tip by turning the hilt.
 		var lever := edge - blade.origin
 		var rotation := Quaternion(lever.normalized(), (lever + correction).normalized())
+		if guard.downward:
+			human.main_target.origin += basis.inverse() * (lever + correction - rotation * lever)
 		var axes := basis.orthonormalized()
 		human.main_target.basis = axes.inverse() * Basis(rotation) * axes * human.main_target.basis
 	else:
@@ -285,7 +305,7 @@ func _physics_process(delta: float) -> void:
 
 
 func toggle_sweep() -> void:
-	guard.sweeping = not guard.sweeping
+	guard.style = (guard.style + 1) % Guard.Style.size()
 	restart()
 
 

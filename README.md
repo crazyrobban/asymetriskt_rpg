@@ -203,7 +203,7 @@ Press [**I Low guard**](docs/screenshots/greataxe-guard.mp4) to compare the two 
 
 Press **Y** to open the [left parry drill](docs/screenshots/greataxe-left-parry.mp4) or return to the attack lab. Select **1** for a diagonal great axe or **2** for a horizontal greatsword. Both come from the defender's left. Watch the same step to the right with a different shaft angle calculated from each incoming path. The gold dot marks weapon contact.
 
-The [counter-sweep](docs/screenshots/greataxe-counter-sweep.mp4) starts enabled. Toggle **C** to replay the same incoming attack with the original parry. Watch the right foot plant, the hips begin to turn and the shaft carry the blade away through contact. The greatsword draws a lower, wider response. The diagonal axe drives the shaft up and out.
+The [downward parry](docs/screenshots/greataxe-down-parry.mp4) starts enabled. Watch the upper hand press forward and down as the lower hand draws back toward the hip. The shaft guides the incoming blade outside the left leg. The diagonal axe starts higher and travels farther down than the greatsword. Press **C** to cycle through the [counter-sweep](docs/screenshots/greataxe-counter-sweep.mp4), the original parry and the downward parry.
 
 Press **M** for manual timing. Hold **D** and right-click during the green window, or tap **F**. A deflection requires both timely input and contact between the blade and the clear shaft between the hands. Press **Space** to pause, **Right Arrow** to step, or **R** to replay. Drag with the left mouse button to orbit. The drill previews one parry direction and has no gameplay damage or riposte.
 
