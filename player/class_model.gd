@@ -144,6 +144,10 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		var drop := human.plant_feet(plant, stance, _guard)
 		position.y = lerpf(position.y, drop, plant)
 	human.shape_knees()
+	var rolling := dodging and absi(dodge.move) == Dodge.Kind.ROLL
+	if rolling:
+		human.hair_motion.reset()
+	human.hair_motion.advance(0.0 if rolling else delta, speed)
 	if human.weapon.visible:
 		human.carrier.fold(roll, human.cloak)
 	var carrying := human.weapon.visible and human.stow > 0.0

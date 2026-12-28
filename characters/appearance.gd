@@ -17,8 +17,12 @@ const LIMITS := {
 }
 const OPTIONS := {
 	"gender": ["Male", "Female"],
+	"face_shape": ["Oval", "Heart", "Round", "Angular"],
 	"scar": ["None", "LeftCheek", "RightCheek", "NoseBridge"],
-	"hair": ["Bald", "Crop", "Sweep", "Bob", "Bun", "Ponytail"],
+	"hair": [
+		"Bald", "Crop", "Sweep", "Bob", "Bun", "Ponytail",
+		"LongBraid", "TwinBraids", "CrownBraid", "LooseWaves", "Ringlets",
+	],
 	"beard": ["None", "Mustache", "Goatee", "ShortBeard", "FullBeard"],
 }
 const PALETTES := {
@@ -33,6 +37,7 @@ static func normalize(base_class: String, data: Variant = {}) -> Dictionary:
 	var result := {
 		"height": build.height, "fat": build.fat, "fit": build.fit, "breast_size": 40,
 		"gender": "Male", "hair": build.hair, "beard": build.beard,
+		"face_shape": "Oval",
 		"jaw": 35, "chin": 48, "cheeks": 40, "nose": 40, "nose_width": 34, "ears": 42,
 		"eye_size": 46, "eye_spacing": 42, "eye_tilt": 48, "brow_height": 38, "brow_angle": 40,
 		"mouth": 42, "lips": 42, "lip_tint": 40, "freckles": 0, "flush": 36, "scar": "None",

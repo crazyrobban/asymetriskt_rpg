@@ -163,7 +163,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-106 | Fitted leather armor and medieval hood | Robert | ![Done] | 87, 101 | Fit a complete leather set to both genders and all three classes, including extreme body settings. Replace the cosmetic hat with a hood. Check motion, mixed outfits, inventory, saves and co-op. Document the fitting method for future sets. |
 | RPG-108 | Fitted armor collection, robes and cloak physics | Robert | ![Done] | 43, 85, 101, 106 | Fit iron chain, iron scale, samurai, iron plate, steel plate and robes to all classes, genders and custom builds. Give each a distinct silhouette and icons. Simulate cloth with pinned shoulders, body contact and weapon clearance. Check motion, mixed outfits, inventory, saves and co-op. |
 | RPG-87 | Character sculpt and skin detail | Robert | ![Done] | 40, 86 | Compare the face, beard and textured skin in the editor and game. Check muscle definition, the female-only breast size slider, fitted clothing, saves and co-op. |
-| RPG-100 | Female character shapes, walk and hairstyles | Robert | In progress | 15, 87 | Refine the female body, face and walk across all three classes. Try new hairstyles in motion and with a hat and cloak. Verify fitted outfits, saved characters and co-op appearances. |
+| RPG-100 | Female character shapes, walk and hairstyles | Robert | ![Done] | 15, 87 | Refine the female body, face and walk across all three classes. Try new hairstyles in motion and with a hat and cloak. Verify fitted outfits, saved characters and co-op appearances. |
 
 ## Blockers and playtest notes
 

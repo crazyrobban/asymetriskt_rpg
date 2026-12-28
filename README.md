@@ -226,16 +226,20 @@ A killing punch knocks the imp backwards. A finishing slash sends it in the dire
 Open **Characters** on the main menu. Solo and co-op also open the picker when you have no active character.
 
 1. Choose one of four empty slots. Enter a name of 1–16 characters and select **Warrior**, **Rogue**, or **Mage**.
-2. Select **Review character**. Use **Body** for gender, height (160–205 cm), body fat, fitness and skin tone. **Breast size** appears only after you select **Female**. Drag the preview to turn it and scroll over it to zoom.
-3. Choose **Face presets** to try a face and hairstyle without changing your build or skin tone. **Veteran** has a shaved head, freckles, a nose scar and a blond goatee on male characters. **Restore original face** returns to the face you started editing.
-4. Adjust proportions on **Face** and **Eyes**. Use **Details** for lips, freckles, cheek warmth and scars. **Hair** offers six styles, seven colors and optional facial hair for male characters.
+2. Select **Review character**. Use **Body** for gender, height (160–205 cm), body fat, fitness and skin tone. **Breast size** appears only after you select **Female**. Drag to turn, scroll to zoom and select **Preview walk** to check the stride and hair in motion.
+3. Choose **Face presets** to try one of eight faces and hairstyles without changing your build or skin tone. **Restore original face** returns to the face you started editing.
+4. On **Face**, female characters can start from an [oval, heart, angular or round face](docs/screenshots/face-shapes.png). Adjust proportions on **Face** and **Eyes**. Use **Details** for lips, freckles, cheek warmth and scars. **Hair** offers eleven styles, seven colors and optional facial hair for male characters.
 5. Choose **Edit character** to go back or **Create character** to save. Name and class are permanent. To change appearance later, open **Characters** and click **Customize** beneath a filled slot. Click the slot itself to play.
 
 All three classes share one [player rig](tools/avatar/README.md). Warriors start broad and tall (190 cm), Rogues in between (180 cm), and Mages lean (175 cm). Fitness and body fat affect muscle definition. Underwear is red for Warriors, green for Rogues and purple for Mages. Female characters wear a matching bra. Clothes fit the selected build. Appearance leaves stats, reach and collision unchanged.
 
+To recreate the [Scout](docs/screenshots/female-turnaround.png), start with a Rogue, select **Female**, pick the second **Skin tone** swatch and choose **Face presets → Scout**. [View the portrait](docs/screenshots/scout-portrait.png) or [watch the Scout turn and blink](docs/screenshots/scout-turn.mp4).
+
+Try [Long Braid, Twin Braids, Crown Braid, Loose Waves and Ringlets](docs/screenshots/hairstyles.jpg) on the Hair tab. Hats and helmets tuck the hair away until removed. Compare [walks and hairstyles in the studio](docs/screenshots/female-walk.mp4) or [watch all three classes in the valley](docs/screenshots/female-gameplay.mp4).
+
 For the [full-body Veteran](docs/screenshots/veteran-body.png), start with a male Warrior, choose **Face presets → Veteran**, then set [Body](docs/screenshots/veteran-editor.png) to **190 cm**, **15% body fat** and **88% fitness**.
 
-Godot stores each slot locally under `user://characters/`. Older saves keep your choices and default the new size setting to 40%. Joining a co-op session shares your selected appearance with the party.
+Godot stores each slot locally under `user://characters/`. Older saves keep your choices. Missing face shape and breast size settings default to Oval and 40%. Joining a co-op session shares your selected appearance with the party.
 
 [Character slots](docs/screenshots/characters.png) · [Appearance editor](docs/screenshots/appearance.png) · [Facial details](docs/screenshots/facial-details.png) · [Veteran portrait](docs/screenshots/character-portrait.png) · [Watch the models turn](docs/screenshots/character-motion.mp4) · [Class defaults](docs/screenshots/classes-front.png) · [Female examples](docs/screenshots/classes-female.png) · [Back view](docs/screenshots/classes-back.png)
 
@@ -394,6 +398,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Check facial sliders, skin, blinks, expressions, hands, outfit fit and saved appearances |
+| `godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd` | Check hair meshes, hat changes, braid clearance, walking, spring damping and teleport recovery |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, invalid invites, host-only start, leaving and rejoining |
 | `godot --headless --path . --script tests/party.gd -- 3` | Three players, distinct armor and simulated cloaks, class dodges, directional attacks and movement locks, separate cameras, movement and a guest leaving mid-game |

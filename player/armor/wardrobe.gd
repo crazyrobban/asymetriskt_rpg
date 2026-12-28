@@ -41,6 +41,20 @@ static func _catalog() -> Dictionary[int, Layer]:
 	return parts
 
 
+# Front and back clearances for braids and curls on a raised collar.
+static func hair_clearance(chest: int, look: Dictionary) -> Vector2:
+	if not chest or chest == Gear.ITEMS.Shirt:
+		return Vector2.ZERO
+	var fit: float = look.fit / 100.0
+	var bulk: float = look.fat / 100.0
+	var shell := Vector2(0.178, 0.138) + Vector2(0.035, 0.020) * fit + Vector2(0.025, 0.01) * bulk
+	if look.gender == "Female":
+		shell.x += look.breast_size * 0.00042 - 0.012
+	if LAYERS[chest].family in [Livery.IRON, Livery.STEEL]:
+		shell += Vector2(0.012, 0.008)
+	return shell * 1.08
+
+
 static func _finish(family: int, lining: int) -> ShaderMaterial:
 	var key := family * (SOLE + 1) + lining
 	if not _finishes.has(key):

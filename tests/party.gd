@@ -12,7 +12,7 @@ const CLASSES := {"Robert": "Mage", "Paul": "Rogue", "Astrid": "Warrior", "Björ
 const LOOKS := {
 	"Robert": {"hair": "Bald", "beard": "Goatee", "nose_width": 9, "scar": "NoseBridge"},
 	"Paul": {"height": 203, "fat": 87, "freckles": 76, "brow_angle": 81, "eye_spacing": 12},
-	"Astrid": {"gender": "Female", "hair": "Ponytail", "skin": 4, "breast_size": 76},
+	"Astrid": {"gender": "Female", "face_shape": "Heart", "hair": "LooseWaves", "skin": 4, "breast_size": 76},
 	"Björn": {"hair": "Bob", "eyes": 0, "jaw": 98},
 }
 
@@ -293,6 +293,16 @@ func check_world() -> void:
 		if size < 0 or not is_equal_approx(body.get_blend_shape_value(size), weight):
 			fail("Incorrect body shape for %s" % character.name)
 			return
+		if expected.gender == "Female":
+			var face := actor.model.human.skeleton.get_node("Face") as MeshInstance3D
+			for shape in ["Heart", "Round", "Angular"]:
+				var contour := face.find_blend_shape_by_name("Contour_" + shape)
+				if contour < 0 or face.get_blend_shape_value(contour) != float(shape == expected.face_shape):
+					fail("Incorrect face for %s" % character.name)
+					return
+			if not actor.model.human.skeleton.get_node(expected.hair).visible:
+				fail("Incorrect hair for %s" % character.name)
+				return
 		if not actor.position.is_equal_approx(lobby.SPAWNS[i]) \
 				or not lobby.get_node("%Slots").get_child(i).text.contains(character.name):
 			fail("Spawn or roster mismatch")

@@ -35,8 +35,13 @@ func run() -> void:
 	picker.get_node("Continue").pressed.emit()
 	var view := picker.get_node("Preview")
 	check(not view.has_node("Fields/breast_size"), "Male preset showed the breast size control")
+	view.get_node("Fields/gender/Female").pressed.emit()
+	check(view.options.hair == "LongBraid", "A fresh Warrior did not receive her starting braid")
+	view.get_node("Fields/gender/Male").pressed.emit()
+	check(view.options.hair == "Crop", "Switching back did not restore the starting style")
 	var faces: PopupMenu = view.get_node("Presets").get_popup()
 	faces.index_pressed.emit(0)
+	check(not view.has_node("Fields/face_shape"), "Male preset showed the female contour control")
 	check(view.options.scar == "NoseBridge" and view.options.beard == "Goatee" and
 			view.model.human.skeleton.get_node("Goatee").visible, "Veteran portrait was not applied")
 	faces.index_pressed.emit(faces.item_count - 1)
@@ -62,6 +67,9 @@ func run() -> void:
 		check(view.options.gender == "Female" and view.options.beard == "None" and
 				view.options.breast_size == 83, "Face preset replaced body settings")
 		check_chest(view.model.human, 0.83)
+	faces.index_pressed.emit(view.FACES.keys().find("Scout"))
+	check(view.options.hair == "Ponytail" and view.options.face_shape == "Oval" and view.options.eyes == 3,
+			"Scout should restore the tied hair, neutral contour and teal eyes")
 	faces.index_pressed.emit(faces.item_count - 1)
 	view.get_node("Tabs/Body").pressed.emit()
 	view.get_node("Fields/height/Slider").value = 205
@@ -69,6 +77,21 @@ func run() -> void:
 	view.get_node("Fields/fat/Slider").value = 100
 	view.get_node("Fields/skin/4").pressed.emit()
 	view.get_node("Tabs/Face").pressed.emit()
+	await process_frame
+	await process_frame
+	check(view.get_node("Fields/ears").get_global_rect().end.y < picker.get_node("Message").position.y,
+			"Face controls overlap the save prompt")
+	var picker_shape := view.get_node("Fields/face_shape/Style") as OptionButton
+	for choice in ["Angular", "Round", "Oval", "Heart"]:
+		picker_shape.item_selected.emit(Appearance.OPTIONS.face_shape.find(choice))
+		for key in ["Heart", "Angular", "Round"]:
+			check(shape(view.model.human._face, "Contour_" + key) == float(key == choice),
+					"Contour " + key + " did not follow " + choice)
+	view.get_node("Fields/cheeks/Slider").value = 0
+	view.get_node("Fields/jaw/Slider").value = 0
+	check(is_equal_approx(shape(view.model.human._face, "Cheek_Pad"), -0.4) and
+			is_equal_approx(shape(view.model.human._face, "Jaw_Line"), -0.35),
+			"Narrow cheek and jaw adjustments were clamped to neutral")
 	view.get_node("Fields/nose/Slider").value = 66
 	view.get_node("Fields/jaw/Slider").value = 89
 	view.get_node("Fields/chin/Slider").value = 78
@@ -96,8 +119,14 @@ func run() -> void:
 	view.get_node("Tabs/Hair").pressed.emit()
 	check(not view.has_node("Fields/beard"), "Female character offered a beard")
 	view.get_node("Fields/hair/Style").item_selected.emit(5)
+	check(view.model.human.skeleton.get_node("Ponytail").visible, "Existing hair options reordered")
+	var hair_camera: Transform3D = preview.camera.transform
+	view.get_node("Fields/hair/Style").item_selected.emit(Appearance.OPTIONS.hair.find("TwinBraids"))
 	view.get_node("Fields/hair_color/0").pressed.emit()
-	var expected := {"gender": "Female", "hair": "Ponytail", "beard": "None", "height": 205,
+	check(preview.camera.transform.is_equal_approx(hair_camera), "Changing hair reset the preview zoom")
+	check(view.model.human.skeleton.get_node("TwinBraids").visible, "Selected braids missing in preview")
+	var expected := {"gender": "Female", "hair": "TwinBraids", "beard": "None", "height": 205,
+			"face_shape": "Heart",
 			"fit": 0, "fat": 100, "breast_size": 83, "jaw": 89, "nose": 66, "skin": 4, "eyes": 1, "hair_color": 0,
 			"chin": 78, "cheeks": 61, "nose_width": 54, "ears": 11, "eye_size": 85,
 			"eye_spacing": 12, "eye_tilt": 38, "brow_height": 24, "brow_angle": 56,
@@ -109,10 +138,29 @@ func run() -> void:
 		var shape: int = rig._face.find_blend_shape_by_name(key)
 		check(shape >= 0 and is_equal_approx(rig._face.get_blend_shape_value(shape),
 				expected[key.to_lower()] / 100.0), key + " morph did not follow its slider")
+	check(is_equal_approx(shape(rig._face, "Cheek_Pad"), 0.21) and
+			is_equal_approx(shape(rig._face, "Jaw_Line"), 0.54), "Wide cheek or jaw correction missing")
+	var lid_shape: Vector2 = rig._eyes.get_shader_parameter("lid_shape")
+	check(lid_shape.is_equal_approx(Vector2(0.39, -0.1)), "Eye shadow ignored size or tilt")
+	rig._blink_in = 0.0
+	rig.blink(0.073)
+	check_eyes(rig, 1.0, 0.46)
+	rig.blink(0.15)
+	check_eyes(rig, 0.0, 0.85)
 	check(rig._complexion.get_shader_parameter("scar") == 2 and
 			is_equal_approx(rig._complexion.get_shader_parameter("freckles"), 0.87), "Missing surface detail")
+	preview.walk.button_pressed = true
+	for i in 45:
+		view._process(1.0 / 60.0)
+	check(view.model.gait == 1.0 and view.options == expected, "Walk preview failed or changed the draft")
+	preview.walk.button_pressed = false
+	for i in 30:
+		view._process(1.0 / 60.0)
+	check(view.model.gait == 0.0, "Walk preview failed to stop")
+	preview.walk.button_pressed = true
 	picker.go_back()
 	picker.get_node("Continue").pressed.emit()
+	check(not preview.walk.button_pressed, "Walk preview persisted across sessions")
 	check(view.options == expected and Slots.read(0).is_empty(), "Back should preserve draft only")
 	picker.get_node("Continue").pressed.emit()
 	check(Slots.read(0).appearance == expected, "New character did not save its appearance")
@@ -136,6 +184,8 @@ func run() -> void:
 	view.get_node("Fields/gender/Male").pressed.emit()
 	check(not view.has_node("Fields/breast_size"), "Gender change left the size control visible")
 	check_chest(view.model.human, 0.0)
+	for key in ["Contour_Heart", "Cheek_Pad", "Jaw_Line", "Lid_Seal"]:
+		check(shape(view.model.human._face, key) == 0.0, key + " affected the male face")
 	view.get_node("Tabs/Hair").pressed.emit()
 	view.get_node("Fields/beard/Style").item_selected.emit(2)
 	picker.get_node("Continue").pressed.emit()
@@ -227,6 +277,10 @@ func check_rig() -> void:
 
 
 func check_eyes(rig: Node3D, closed: float, aperture: float) -> void:
+	var seal := closed if rig._eyes.get_shader_parameter("female") else 0.0
+	check(is_equal_approx(rig._eyes.get_shader_parameter("closed"), seal), "Eye shadow missed the blink")
+	for part: MeshInstance3D in [rig._face, rig._lids]:
+		check(is_equal_approx(shape(part, "Lid_Seal"), seal), str(part.name) + " missed the lid correction")
 	for part: MeshInstance3D in [rig._face, rig._lids, rig._sclera]:
 		var blink := part.find_blend_shape_by_name("Blink")
 		var size := part.find_blend_shape_by_name("Eye_Size")
@@ -315,11 +369,23 @@ func check_hands(actor: Model) -> void:
 
 
 func check_morphs(mesh: ArrayMesh) -> void:
+	var contours := {"Contour_Heart": 0.0, "Contour_Round": 0.0, "Contour_Angular": 0.0}
 	# A mixed Blender shape can accidentally inherit every preceding delta.
 	# Combine all positive and negative displacements to bound every slider mix.
 	for surface in mesh.get_surface_count():
 		var base: PackedVector3Array = mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
 		var shapes := mesh.surface_get_blend_shape_arrays(surface)
+		for i in shapes.size():
+			var key := String(mesh.get_blend_shape_name(i))
+			if not contours.has(key):
+				continue
+			var vertices: PackedVector3Array = shapes[i][Mesh.ARRAY_VERTEX]
+			for j in vertices.size():
+				var movement := vertices[j].distance_to(base[j])
+				contours[key] = maxf(contours[key], movement)
+				if base[j].y > 1.74 and movement > 0.0005:
+					check(false, key + " distorted the scalp under the hair")
+					return
 		for index in base.size():
 			var low := base[index]
 			var high := low
@@ -331,6 +397,8 @@ func check_morphs(mesh: ArrayMesh) -> void:
 					or low.z < -0.16 or high.z > 0.13 or not low.is_finite() or not high.is_finite():
 				check(false, "Combined facial morphs left the head")
 				return
+	for key in contours:
+		check(contours[key] > 0.002, key + " did not reshape the face")
 
 
 func check_legacy() -> void:
@@ -347,13 +415,20 @@ func check_legacy() -> void:
 	file.store_string("{")
 	file.close()
 	check(Slots.read(3).appearance == defaults, "Damaged cosmetics blocked a valid character")
+	file = FileAccess.open(folder.path_join("appearance.json"), FileAccess.WRITE)
+	file.store_string('{"gender":"Female","hair":"Ponytail","chin":57,"breast_size":63}')
+	file.close()
+	var saved: Dictionary = Slots.read(3).appearance
+	check(saved.face_shape == "Oval" and saved.hair == "Ponytail" and saved.chin == 57
+			and saved.breast_size == 63, "Existing female slot lost its look when adding contours")
 	Slots.update_appearance(3, {"skin": 1, "jaw": 72, "nose": 14})
 	var old := Slots.read(3).appearance as Dictionary
-	check(old.breast_size == 40, "Missing default for legacy appearance")
+	check(old.breast_size == 40 and old.face_shape == "Oval", "Missing default for legacy appearance")
 	check(old.skin == 1 and old.jaw == 72 and old.nose == 14 and old.chin == defaults.chin
 			and old.scar == "None", "Legacy facial sliders or defaults lost")
 	Slots.update_appearance(3, {"height": 900, "skin": -100, "nose": NAN, "hair": "../bad", "scar": "../bad", "eye_size": INF,
-			"gender": "Female", "beard": "FullBeard", "breast_size": 400, "base_class": "Mage"})
+			"gender": "Female", "beard": "FullBeard", "breast_size": 400, "base_class": "Mage",
+			"face_shape": "../bad"})
 	defaults.merge({"height": 205, "skin": 0, "breast_size": 100, "gender": "Female"}, true)
 	check(Slots.read(3).appearance == defaults, "Unexpected fields were accepted")
 	check(FileAccess.get_file_as_string(identity) == record, "Permanent record was modified")

@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from anatomy import KNEE_LIFT, unit
 from body import build_body
 from face import details
+import hair_rig
 from surface import normals
 from wardrobe import clothes, validate_seams
 
@@ -34,6 +35,7 @@ def bone(name, x, z, parent="", y=0):
 bone("Hips", 0, 0.92)
 bone("Torso", 0, 0.99, "Hips")
 bone("Head", 0, 1.53, "Torso")
+hair_rig.bones(bone)
 SIDES = [(-1, "Left"), (1, "Right")]
 for sign, side in SIDES:
     bone(side + "Thigh", sign * 0.105, 0.914, "Hips")

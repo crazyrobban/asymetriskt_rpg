@@ -12,6 +12,17 @@ def normals(p, f):
     return unit(result)
 
 
+def relax_region(edges, points, mask, steps):
+    """Relax neighbouring vertices in the masked region without changing topology."""
+    pairs = np.concatenate((edges, edges[:, ::-1]))
+    a, b = pairs[mask[pairs[:, 0]] > 0.01].T
+    ids, index, count = np.unique(a, return_inverse=True, return_counts=True)
+    for _ in range(steps):
+        total = np.zeros((len(ids), points.shape[1]))
+        np.add.at(total, index, points[b])
+        points[ids] += (total / count[:, None] - points[ids]) * (0.50 * mask[ids, None])
+
+
 class Topology:
     """Share one subdivision table across all shape keys, attachments and bone weights."""
 
