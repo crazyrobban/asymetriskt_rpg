@@ -74,6 +74,7 @@ Pause new transition work, including the underhand return to idle, until playtes
 
 ## Polish after the full sequence is playable
 
+- [ ] **Light attack grip.** The fixed hand spacing may make the cut look like a poke. Keep the timing unchanged and compare the current grip with a wider grip. Then try letting the upper hand slide slightly toward the lower hand during the strike. Check whether the swing looks more natural on both hits and misses and still flows into each follow-up.
 - [ ] **Earlier backhand lift.** Compare against [T Steep](../../docs/screenshots/greataxe-steep.mp4) with **L**, **U** and **B** selected. Try starting the rise 3–4 frames earlier at 60 fps and reducing sideways travel by 15–20% during the initial lift. Treat these as trial values. The hips should still rise faster than the axe. Keep the head moving through the bottom, preserve the steep cut through contact and match the high finish.
 - [ ] At standard target size, replay at 2.50 m for an underhand hit and 2.80 m for a miss. Watch at normal speed first, then inspect the tip trail at half speed.
 
