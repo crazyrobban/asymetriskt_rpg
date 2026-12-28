@@ -2,9 +2,9 @@ shader_type spatial;
 render_mode world_vertex_coords, specular_disabled, cull_disabled;
 #include "res://levels/world/wind.gdshaderinc"
 
-uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
-varying vec3 rest;
-varying vec2 canopy_uv;
+uniform sampler2D foliage : filter_linear_mipmap, repeat_disable;
+uniform bool bloom;
+uniform sampler2D bark : filter_linear_mipmap, repeat_enable;
 
 void vertex() {
 	vec3 base = MODEL_MATRIX[3].xyz;
@@ -29,36 +29,43 @@ void vertex() {
 	}
 	// The root and collision trunk stay planted. Branches lag the tips.
 	vec2 branch = VERTEX.xz - base.xz;
-	rest = VERTEX - base;
-	vec3 axis = abs(NORMAL);
-	canopy_uv = axis.y > max(axis.x, axis.z) ? rest.xz : (axis.x > axis.z ? rest.zy : rest.xy);
 	float flutter = sin(phase + dot(branch, vec2(1.2, 1.7)) + TIME * 2.7);
 	VERTEX.xz += height * flex * wind * 0.055;
 	VERTEX.y += length(branch) * flex * flutter * 0.045;
-	COLOR.rgb *= 0.98 + (0.09 + COLOR.a * 0.06) * sin(phase);
+	if (COLOR.a > 0.7 && COLOR.a < 0.9) {
+		// Shape the lighting around the crown instead of the two faces of a fan.
+		vec3 spread = vec3(branch.x, 0.6 + 0.21 * height, branch.y);
+		NORMAL = normalize(normalize(spread) + 0.21 * NORMAL);
+		float edge = 1.0 - UV.y;
+		float weight = smoothstep(0.0, 0.8, edge);
+		VERTEX.xz += (wind * 0.043 + 0.019 * flutter) * weight * min(1.0, height);
+		COLOR.rgb *= (0.69 + 0.38 * edge + 0.12 * smoothstep(0.0, 7.0, height));
+	} else if (COLOR.a < 0.05) {
+		COLOR.rgb *= mix(0.38, 1.0, smoothstep(-0.15, 1.42, height));
+	}
+	COLOR.rgb *= 1.0 + (0.045 + COLOR.a * 0.06) * sin(phase);
 }
 
 void fragment() {
 	vec3 tint = COLOR.rgb;
-	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
-	// Alpha distinguishes bark and foliage. Project onto the rest pose so
-	// dapple and bark grain travel with each branch as it sways.
-	if (COLOR.a > 0.5) {
-		float clusters = texture(grain, canopy_uv * 0.26).r;
-		float detail = texture(grain, canopy_uv * 1.43).r;
-		float dapple = smoothstep(0.37, 0.72, 0.56 * clusters + 0.44 * detail);
-		float light = mix(0.82, 1.18, dapple) + (detail - 0.5) * 0.24;
-		vec3 up = VIEW_MATRIX[1].xyz;
-		n = normalize(n + up * 0.41);
-		tint *= light;
-		tint += vec3(0.055, 0.034, 0.004) * dapple;
-	} else {
-		vec2 p = canopy_uv;
-		float knots = texture(grain, p * vec2(0.19, 0.07)).r;
-		float fiber = texture(grain, p * vec2(2.1, 0.13) + knots * 0.17).r;
-		tint *= (0.82 + 0.68 * (fiber - 0.36)) * mix(0.54, 1.07, smoothstep(-0.3, 1.42, rest.y));
+	float coverage = 1.0;
+	if (COLOR.a > 0.7 && COLOR.a < 0.9) {
+		vec4 spray = texture(foliage, UV);
+		coverage = spray.a;
+		float luma = dot(spray.rgb, vec3(0.33, 0.54, 0.13));
+		// The same oak spray takes a green, copper or scarlet autumn tint.
+		tint *= bloom ? vec3(0.21) + spray.rgb * vec3(1.01, 0.92, 0.82)
+				: mix(vec3(luma), spray.rgb, 0.54) * vec3(1.37, 1.32, 1.49);
+		// Thin leaves transmit skylight on both faces.
+		NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+		EMISSION = tint * (OUTPUT_IS_SRGB ? 0.095 : 0.018);
+	} else if (COLOR.a < 0.05) {
+		vec3 wood = texture(bark, UV).rgb;
+		tint *= vec3(0.43) + wood * vec3(1.32, 1.52, 1.89);
+		NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	}
-	NORMAL = n;
+	ALPHA = coverage;
+	ALPHA_SCISSOR_THRESHOLD = 0.48;
 	ALBEDO = OUTPUT_IS_SRGB ? tint : pow(max(tint, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.95;
 }

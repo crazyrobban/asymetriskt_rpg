@@ -20,6 +20,7 @@ func check(ok: bool, message: String) -> void:
 
 func run() -> void:
 	Slots.directory = saves.get_current_dir()
+	root.get_node("Preferences").values.grass = true
 	check(Slots.create(0, "Rook", "Warrior") == OK, "Could not create test character")
 	change_scene_to_file("res://menu/main_menu.tscn")
 	await scene_changed

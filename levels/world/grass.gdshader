@@ -18,13 +18,16 @@ void vertex() {
 	float far_edge = 39.0 + INSTANCE_CUSTOM.x * 6.0;
 	float fade = smoothstep(23.0, far_edge, distance(CAMERA_POSITION_WORLD, base));
 	VERTEX.y -= fade * (height + 0.18);
-	vec3 hue = mix(vec3(0.31, 0.49, 0.15), vec3(0.68, 0.71, 0.25), INSTANCE_CUSTOM.y);
+	vec3 hue = mix(vec3(0.22, 0.41, 0.13), vec3(0.64, 0.7, 0.25), INSTANCE_CUSTOM.y);
 	hue = mix(hue, mix(vec3(0.46, 0.36, 0.16), vec3(0.83, 0.64, 0.29), INSTANCE_CUSTOM.y), INSTANCE_CUSTOM.z);
-	pigment = hue * (0.58 + 0.52 * tip + wind.x * 0.10 + flutter * 0.035);
+	// The root sits in occlusion. The moving wave shows the pale underside.
+	hue = mix(hue, vec3(0.91, 0.83, 0.44), tip * tip * (0.07 + INSTANCE_CUSTOM.x * 0.16));
+	pigment = hue * (0.43 + 0.68 * tip + wind.x * tip * 0.17 + flutter * 0.041);
+	NORMAL = normalize(vec3(0.34 * NORMAL.x + bend.x, 1.0, 0.34 * NORMAL.z + bend.y));
 }
 
 void fragment() {
 	ALBEDO = OUTPUT_IS_SRGB ? pigment : pow(max(pigment, vec3(0.0)), vec3(2.2));
-	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	ROUGHNESS = 1.0;
 }

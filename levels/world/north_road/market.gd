@@ -20,15 +20,30 @@ class Keeper extends Person:
 	var _look := 0.0
 	var _greeted := false
 	var _nod := 1.0
+	var _elapsed := 0.0
+	var _clock := 0.0
 
 	func _process(delta: float) -> void:
 		if not visitor:
 			return
+		_clock += delta
 		var offset := to_local(visitor.global_position)
 		var distance := offset.length()
-		if distance > 36:
+		if distance > 28.0:
 			_greeted = false
+			_elapsed = 0.0
 			return
+		# Skinning both full character rigs every render frame is costly.
+		# Keep greetings at full rate. Stagger the two stalls across frames
+		# on the street and keep only a slow idle beyond the market square.
+		_elapsed += delta
+		if distance >= 5.5:
+			var rate := 24.0 if distance < 12.0 else 10.0
+			var tick := _clock * rate + (0.5 if base_class == "Warrior" else 0.0)
+			if floori(tick) == floori(tick - delta * rate):
+				return
+		delta = _elapsed
+		_elapsed = 0.0
 		_phase += delta * (1.55 if base_class == "Warrior" else 1.84)
 		var facing := smoothstep(0.25, 1.8, -offset.z)
 		var interest := facing * (1.0 - smoothstep(5.5, 10.0, distance))

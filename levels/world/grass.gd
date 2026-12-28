@@ -124,16 +124,34 @@ func upload(left: int, top: int, transforms: Array[Transform3D], variation: Pack
 
 
 func _blades() -> ArrayMesh:
+	# Keep the same roots for both index sets. The outer blades bow over,
+	# the two central shoots catch the light between them.
 	var tuft := Geo.new()
+	tuft.detail_size = 0.016
 	for i in 8:
 		var out := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
-		var base := out * _rng.randf_range(0.025, 0.19) - Vector3.UP * 0.09
-		var side := out.cross(Vector3.UP) * _rng.randf_range(0.017, 0.031)
-		var length := _rng.randf_range(0.34, 0.58)
-		var middle := base + Vector3.UP * length * 0.61 + out * 0.035
-		var tip := base + Vector3.UP * length + out * _rng.randf_range(0.07, 0.18)
-		tuft.quad(base - side, base + side, middle + side * 0.7, middle - side * 0.7, Color.WHITE)
-		tuft.triangle(middle - side * 0.7, middle + side * 0.7, tip, Color.WHITE)
+		var base := out * _rng.randf_range(0.025, 0.19) - Vector3.UP * 0.078
+		var side := out.cross(Vector3.UP) * _rng.randf_range(0.013, 0.025)
+		var length := _rng.randf_range(0.33, 0.58)
+		var lean := _rng.randf_range(0.055, 0.215)
+		var middle := base + Vector3.UP * length * 0.66 + out * lean * 0.24
+		var tip := base + Vector3.UP * length + out * lean
+		if i % 2:
+			# Thin straight shoots between the curved blades.
+			tuft.keep_at_distance = false
+			tuft.triangle(base - side, base + side, tip + Vector3.UP * 0.06, Color.WHITE)
+		else:
+			tuft.keep_at_distance = true
+			var twist := side.rotated(Vector3.UP, 0.26) * 0.73
+			tuft.quad(base - side, base + side, middle + twist, middle - twist, Color.WHITE)
+			tuft.triangle(middle - twist, middle + twist, tip, Color.WHITE)
+	# Beyond the near tiles, four tapered blades cover the same footprint.
+	tuft.begin_proxy(0.036)
+	for i in 4:
+		var axis := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+		var foot := axis * 0.08 + Vector3.DOWN * 0.07
+		var w := axis.cross(Vector3.UP) * 0.034
+		tuft.triangle(foot - w, foot + w, foot + axis * 0.13 + Vector3.UP * (0.38 + 0.054 * i), Color.WHITE)
 	var mesh := tuft.mesh()
 	var mat := ShaderMaterial.new()
 	mat.shader = Wind

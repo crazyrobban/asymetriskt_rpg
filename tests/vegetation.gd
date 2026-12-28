@@ -40,7 +40,17 @@ func run() -> void:
 		var node: MultiMeshInstance3D = level.get_node("Valley/" + kind)
 		check(node.is_visible_in_tree(), "Grass toggle hid " + kind)
 		if kind not in ["Wheat", "Flowers"]:
-			check(node.multimesh.mesh.surface_get_material(0).shader == TreeWind, "Static " + kind)
+			var mesh := node.multimesh.mesh as ArrayMesh
+			var canopy := mesh.surface_get_material(0) as ShaderMaterial
+			check(canopy.shader == TreeWind, "Static " + kind)
+			check(canopy.get_shader_parameter("bark") is Texture2D and
+					canopy.get_shader_parameter("foliage") is Texture2D, "Missing textures on " + kind)
+			if readback:
+				var arrays := mesh.surface_get_arrays(0)
+				check(arrays[Mesh.ARRAY_VERTEX].size() == arrays[Mesh.ARRAY_TEX_UV].size(),
+						"Unmapped tree branches on " + kind)
+				check(arrays[Mesh.ARRAY_INDEX].size() < arrays[Mesh.ARRAY_VERTEX].size(),
+						"Tree proxy included in close-up mesh on " + kind)
 	prefs.values.grass = true
 	prefs.applied.emit()
 	check(first.is_visible_in_tree() and first == meadow.get_child(0), "Grass tiles were replaced")

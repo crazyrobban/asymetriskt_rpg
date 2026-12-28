@@ -6,9 +6,13 @@ const RiverProps := preload("res://levels/world/river_props.gdshader")
 var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _colors := PackedColorArray()
+var _uv := PackedVector2Array()
 var _rng := RandomNumberGenerator.new()
 var _silhouette := PackedInt32Array()
 var keep_at_distance := false
+var detail_size := 0.095
+var _proxy_start := -1
+var _proxy_size: float
 
 
 func _init() -> void:
@@ -28,6 +32,14 @@ func triangle(a: Vector3, b: Vector3, c: Vector3, tint: Color) -> void:
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tint: Color) -> void:
 	triangle(a, b, c, tint)
 	triangle(a, c, d, tint)
+
+
+# Texture the preceding quad in the same clockwise order as triangle().
+# Most props only need vertex colours, so leave their UV channel empty.
+func map_quad(start: Vector2, end: Vector2) -> void:
+	_uv.resize(_vertices.size() - 6)
+	_uv.append_array(PackedVector2Array([start, end, Vector2(end.x, start.y),
+			start, Vector2(start.x, end.y), end]))
 
 
 func box(p: Vector3, size: Vector3, tint: Color, basis := Basis.IDENTITY) -> void:
@@ -67,19 +79,33 @@ func crown(p: Vector3, radius: Vector3, tint: Color, pointed := false, sides := 
 		triangle(high[j], high[i], tip, color.lightened(0.08))
 
 
+# Subsequent triangles are a separate outline seen only on the skyline.
+func begin_proxy(size := 0.145) -> void:
+	_proxy_size = size
+	keep_at_distance = false
+	_proxy_start = _vertices.size()
+
+
 func mesh(at_waterline := false) -> ArrayMesh:
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = _vertices
 	data[Mesh.ARRAY_NORMAL] = _normals
 	data[Mesh.ARRAY_COLOR] = _colors
+	if not _uv.is_empty():
+		_uv.resize(_vertices.size())
+		data[Mesh.ARRAY_TEX_UV] = _uv
 	var result := ArrayMesh.new()
 	var lods := {}
-	if not _silhouette.is_empty():
-		# Keep the distant outline in the same vertex buffer and let Godot
-		# select the index set using screen size and the viewport LOD setting.
-		data[Mesh.ARRAY_INDEX] = PackedInt32Array(range(_vertices.size()))
-		lods[0.095] = _silhouette
+	# Godot chooses an index set by projected error in pixels. All LODs
+	# share one material, vertex buffer and MultiMesh transform buffer.
+	if not _silhouette.is_empty() or _proxy_start >= 0:
+		var count := _vertices.size() if _proxy_start < 0 else _proxy_start
+		data[Mesh.ARRAY_INDEX] = PackedInt32Array(range(count))
+		if not _silhouette.is_empty():
+			lods[detail_size] = _silhouette
+		if _proxy_start >= 0:
+			lods[_proxy_size] = PackedInt32Array(range(_proxy_start, _vertices.size()))
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], lods)
 	if at_waterline:
 		var clipped := ShaderMaterial.new()

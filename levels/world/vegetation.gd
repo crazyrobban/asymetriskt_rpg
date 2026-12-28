@@ -151,7 +151,9 @@ func _flush(root: Node3D, kind: String, transforms: Array) -> void:
 		node.layers = Reflection.DETAIL_MASK
 	if kind in CROPS or kind in ["Flowers", "Gravel", "Reeds"]:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if kind in ["Flowers", "Gravel"]:
+	if kind == "Gravel":
+		node.visibility_range_end = 48
+	elif kind == "Flowers":
 		node.visibility_range_end = 76
 	elif kind in CROPS or kind in ["Reeds", "Shrub"]:
 		node.visibility_range_end = 187
@@ -163,7 +165,9 @@ func _flush(root: Node3D, kind: String, transforms: Array) -> void:
 
 func _stone() -> ArrayMesh:
 	var rock := Geo.new()
+	rock.keep_at_distance = true
 	rock.crown(Vector3.ZERO, Vector3(1.06, 0.81, 0.97), Color("777776"), false, 10)
+	rock.keep_at_distance = false
 	rock.crown(Vector3(0.72, -0.16, 0.15), Vector3(0.57, 0.58, 0.73), Color("767065"), false, 6)
 	rock.crown(Vector3(-0.51, 0.06, -0.39), Vector3(0.68, 0.67, 0.75), Color("6c6965"), false, 7)
 	var mesh := rock.mesh(true)
