@@ -6,11 +6,15 @@ const Layout := preload("res://levels/world/valley_layout.gd")
 var _land: Node3D
 var _grass := preload("res://levels/world/grass.gd").material()
 var _trail := Vector3.ZERO
+var _drift: MeshInstance3D
 
 
 func _ready() -> void:
 	super()
 	player.footsteps.splashed.connect($RiverReflection.splash)
+	_drift = preload("res://levels/world/wind.gd").airborne($Player/Orbit/Shoulder/Camera3D)
+	get_node("/root/Preferences").applied.connect(_detail_setting)
+	_detail_setting()
 	# A scene-local Sky nested in the inherited Environment leaks radiance
 	# textures on Compatibility. Give each trip a single sky of its own.
 	var sky := Sky.new()
@@ -24,6 +28,10 @@ func _ready() -> void:
 		if argument.begins_with("--seed="):
 			world_seed = argument.trim_prefix("--seed=").to_int()
 	generate(world_seed if world_seed != 0 else randi_range(1, 999999))
+
+
+func _detail_setting() -> void:
+	_drift.visible = get_node("/root/Preferences").values.grass
 
 
 func _daylight(value: int) -> void:

@@ -15,7 +15,7 @@ void vertex() {
 	float phase = dot(base.xz, vec2(2.31, 4.77));
 	vec2 wind = wind_at(base.xz, phase, TIME);
 	if (COLOR.a > 0.08 && COLOR.a < 0.45) {
-		// Blossom only. A gust moves a petal away from its own tree. Shrink
+		// Blossom and birch. Lift a petal or leaf away from its own tree. Shrink
 		// near the ground so the return to the canopy is invisible.
 		float id = phase + 155.3 * COLOR.a;
 		float age = fract(id + TIME * (0.157 + 0.041 * sin(id)));
@@ -25,7 +25,7 @@ void vertex() {
 		VERTEX = base + petal * smoothstep(0.0, 0.08, min(age, 1.0 - age));
 		VERTEX.xz += scale * vec2(sin(id), cos(id)) * (2.12 + 0.95 * cos(id * 1.32));
 		VERTEX.xz += age * (vec2(3.1, 1.57) + wind) + 0.48 * vec2(cos(roll), sin(roll * 0.7));
-		VERTEX.y += scale * (4.38 + sin(id * 0.61)) * (1.0 - age) + 0.09 * sin(roll);
+		VERTEX.y += scale * ((bloom ? 4.38 : 6.46) + sin(id * 0.61)) * (1.0 - age) + 0.09 * sin(roll);
 		COLOR.a = 1.0;
 	}
 	// The root and collision trunk stay planted. Branches lag the tips.

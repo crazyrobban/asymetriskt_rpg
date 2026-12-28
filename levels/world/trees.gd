@@ -156,10 +156,10 @@ func broadleaf(birch: bool, blossom := false) -> ArrayMesh:
 		_sprays(tree, top, radius, shade, 10)
 		_sprays(tree, twig, radius * 0.68, shade.darkened(0.13), 4)
 	_sprays(tree, Vector3.UP * height, Vector3(1.8, 1.96, 1.8), tint.lightened(0.1), 18)
-	if blossom:
+	if blossom or birch:
 		tree.keep_at_distance = false
-		for i in 48:
-			var shade := Color("ffbdd1", 0.10 + i * 0.007)
+		for i in (48 if blossom else 7):
+			var shade := Color("ffbdd1" if blossom else "d79228", 0.10 + i * 0.007)
 			tree.quad(Vector3(-0.049, 0, 0), Vector3(0, 0.012, -0.07),
 					Vector3(0.049, 0, 0), Vector3(0, 0.014, 0.067), shade)
 	tree.begin_proxy()

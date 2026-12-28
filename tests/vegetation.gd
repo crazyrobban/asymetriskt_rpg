@@ -31,11 +31,13 @@ func run() -> void:
 	check(not meadow.visible and meadow.get_child_count() == 0, "Disabled grass built batches")
 	prefs.values.grass = true
 	prefs.applied.emit()
+	check(level._drift.is_visible_in_tree(), "Missing airborne particles when grass is on")
 	var signature := inspect_valley(level)
 	var first := meadow.get_child(0)
 	check_grass(level, first)
 	prefs.values.grass = false
 	prefs.applied.emit()
+	check(not level._drift.is_visible_in_tree(), "Disabling grass left airborne particles active")
 	check(not first.is_visible_in_tree(), "Grass was not hidden")
 	for kind in ["Spruce", "Fir", "Oak", "Birch", "Fern", "Wheat", "Flowers", "Reeds"]:
 		var node: MultiMeshInstance3D = level.get_node("Valley/" + kind)

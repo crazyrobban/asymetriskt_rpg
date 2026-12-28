@@ -35,13 +35,35 @@ func _blossom(p: Vector3, radius: float, shade: Color) -> void:
 	var c := p + turn.y * radius * 0.19
 	var u := turn.x * radius * 0.32
 	var v := turn.z * radius * 0.32
-	quad(c - u - v, c + u - v, c + u + v, c - u + v, Color("f6ae22"))
+	quad(c - u - v, c + u - v, c + u + v, c - u + v, Color("f6ae22", 0.64 if shade.a < 0.9 else 1.0))
 
 
 func _distant_flower(p: Vector3, radius: float, shade: Color) -> void:
 	var a := Vector3.RIGHT * radius
 	var b := Vector3(0, radius * 0.56, radius)
 	quad(p - a, p - b, p + a, p + b, shade)
+
+
+# A single pair of wings folded about the stem axis by the vertex shader.
+# Only a small fraction of near flower clumps show a visiting butterfly.
+func _butterfly() -> void:
+	var edge := Color("472922", 0.21)
+	for sign_x: int in [-1, 1]:
+		var across := Vector3.RIGHT * sign_x
+		var bud := Vector3.FORWARD * 0.024
+		var top := across * 0.073 + Vector3.FORWARD * 0.056
+		var elbow := across * 0.078 + Vector3.FORWARD * 0.013
+		var bottom := across * 0.048 + Vector3.BACK * 0.046
+		var tail := Vector3.BACK * 0.028
+		quad(bud, top, elbow, tail, edge)
+		triangle(tail, elbow, bottom, edge)
+		for y: float in [-0.002, 0.002]:
+			var offset := Vector3.UP * y
+			quad(offset + bud, offset + top * 0.84, offset + elbow * 0.82,
+					offset + tail * 0.43, Color("ffae25", 0.21))
+			triangle(offset + tail * 0.66, offset + elbow * 0.67,
+					offset + bottom * 0.85, Color("da5d15", 0.21))
+	beam(Vector3.FORWARD * 0.04, Vector3.BACK * 0.034, 0.012, edge)
 
 
 func flowers() -> ArrayMesh:
@@ -58,13 +80,14 @@ func flowers() -> ArrayMesh:
 			var side := dir.cross(Vector3.UP) * 0.039
 			var edge := mid + dir * 0.093 + Vector3.UP * 0.092
 			quad(mid, edge - side, mid + dir * 0.18 + Vector3.UP * 0.11, edge + side, Color("7a922c"))
-		_blossom(top, _rng.randf_range(0.059, 0.092), PETALS[i % PETALS.size()])
+		_blossom(top, _rng.randf_range(0.059, 0.092), Color(PETALS[i % PETALS.size()], 0.81))
+	_butterfly()
 	begin_proxy(0.037)
 	for i in heads.size():
 		var top := heads[i]
 		var side := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4) * 0.024
 		triangle(top - side - Vector3.UP * 0.68, top + side - Vector3.UP * 0.68, top, HERB)
-		_distant_flower(top, 0.089, PETALS[i % PETALS.size()])
+		_distant_flower(top, 0.089, Color(PETALS[i % PETALS.size()], 0.81))
 	return _plant()
 
 

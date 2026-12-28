@@ -176,7 +176,7 @@ func _flush(root: Node3D, kind: String, transforms: Array) -> void:
 	node.name = kind
 	node.multimesh = batch
 	if kind in ["Spruce", "Fir", "Oak", "Birch", "Blossom", "Apple"]:
-		node.extra_cull_margin = 5.0 if kind == "Blossom" else 1.0
+		node.extra_cull_margin = 5.0 if kind in ["Blossom", "Birch"] else 1.0
 	if kind in ["Flowers", "Gravel", "Fern"] or kind in CROPS:
 		node.layers = Reflection.DETAIL_MASK
 	if node.layers == Reflection.DETAIL_MASK or kind == "Reeds":
@@ -184,6 +184,7 @@ func _flush(root: Node3D, kind: String, transforms: Array) -> void:
 	if kind in ["Gravel", "Fern"]:
 		node.visibility_range_end = 48
 	elif kind == "Flowers":
+		node.extra_cull_margin = 1.8
 		node.visibility_range_end = 76
 	elif kind in CROPS or kind in ["Reeds", "Shrub"]:
 		node.visibility_range_end = 187
