@@ -29,6 +29,26 @@ func swing(player: Node) -> void:
 		await physics_frame
 
 
+func check_imp_cuts(original: Mesh, left_shin: Mesh) -> void:
+	for name in [&"Shin.L", &"Shin.R", &"Head"]:
+		var other := Imp.instantiate()
+		current_scene.get_node("Imps").add_child(other)
+		var rig: Skeleton3D = other.rig
+		var body: MeshInstance3D = rig.get_node("Cinder")
+		check(body.mesh == original and not body.material_overlay, "Fresh imp inherited a wound")
+		preload("res://enemies/gore/sever.gd").split_skin(rig, rig.find_bone(name))
+		match name:
+			&"Shin.L":
+				check(body.mesh == left_shin, "Identical imp cuts should share geometry")
+			&"Shin.R":
+				check(body.mesh != left_shin and body.mesh != original, "Wrong leg disconnected")
+			&"Head":
+				check(body.mesh == original, "The neck seam can keep its original mesh and LODs")
+		var caps := rig.find_children("*", "BoneAttachment3D", false, false)
+		check(caps.size() == 2 and caps[0].bone_idx == rig.find_bone(name), "Missing local wound caps")
+		other.free()
+
+
 func run() -> void:
 	change_scene_to_file("res://levels/block_practice.tscn")
 	await scene_changed
@@ -93,6 +113,7 @@ func run() -> void:
 	var fallen: Node = imp.remains
 	check(imp.severed == "Shin.L" and not fallen._joints.has(joint)
 			and original != rig.get_node("Cinder").mesh, "Imp leg still connected")
+	check_imp_cuts(original, rig.get_node("Cinder").mesh)
 	for i in 360:
 		await physics_frame
 	for corpse in [remains, head.get_parent(), fallen]:
