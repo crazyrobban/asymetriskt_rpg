@@ -43,21 +43,23 @@ Sneaking slows you down. The **Sneaking** indicator stays visible until you togg
 
 ### Character, Skills and Spell Book
 
+[Watch a Rogue swap Q and E and a Mage ready Dimension Door](docs/screenshots/character-pages.mp4) (36 seconds).
+
 Press **P**, **I**, **K** or **B** during play. Use the tabs to switch pages. Press the same key again or **Esc** to return to the game. Solo play pauses. In co-op your character stands still and the party keeps playing. The bottom of the screen shows your live health.
 
 - **[Character](docs/screenshots/character-sheet.png)** shows your level, resources, next XP goal, damage, armor and block reduction. Select an equipment slot to inspect that item in the inventory.
-- **[Skills](docs/screenshots/skills.png)** lets you drag **Sweep** or **Trauma Attack** to **Q** or **E**. You can also select a skill and press its new key or click a slot. Moving a bound skill swaps the slots. Right-click a slot or focus it and press **Delete** to clear it. An empty slot does nothing.
+- **[Skills](docs/screenshots/skills.png)** lets you [drag Sweep or Trauma Attack](docs/screenshots/skill-slots.png) to **Q** or **E**. You can also select a skill and press its new key or click a slot. Moving a bound skill swaps the slots. Right-click a slot or focus it and press **Delete** to clear it. An empty slot does nothing.
 - **[Spell Book](docs/screenshots/spell-book.png)** shows your current mana. Mages can read about [Dimension Door](#dimension-door) and ready it directly from the book. Other classes see “No spells found yet”.
 
 Both active skills are marked **Placeholder** so you can test the slots before learning skills. Basic moves are for practice previews only. Drag to rotate and scroll to zoom. You can pause the demonstration or watch at half speed. A sample weapon appears if the move needs one. Previews leave your gear and resources unchanged.
 
-Each character keeps its own `skill_slots.json` beside its progression save. Open **Controls** from the main menu or the Escape menu to see the current assignments.
+Each character keeps its own `skill_slots.json` beside its progression save. Open [Controls](docs/screenshots/controls.png) from the main menu or the Escape menu to see the current assignments.
 
 ### Player HUD
 
 The [lower-left panel](docs/screenshots/player-hud.png) shows your name, class, level, health, stamina, mana and XP. The notch on the stamina meter marks the cost of one dodge. Each player sees their own resources. Channeling Dimension Door drains the Mage’s mana.
 
-Choose **Settings → Compact HUD** to keep the meters, skills and equipment while hiding the shortcut rows. The full HUD is on by default.
+Choose **Settings → [Compact HUD](docs/screenshots/compact-hud.png)** to keep the meters, skills and equipment while hiding the shortcut rows. The full HUD is on by default.
 
 The middle slots show your current skills, cooldowns and what you need to use each one. The right panel shows equipment, shield condition and shortcuts. Active movement and block controls light up. [Combat Practice](docs/screenshots/practice-hud.png) adds enemy health, helmet status, range and attack hints. On North Road, use the compass, area name and danger rating to get your bearings.
 
@@ -368,7 +370,7 @@ Instance `loot/loot_chest.tscn` with its origin on the ground. Call `set_open(tr
 4. Each guest selects **Join**, pastes the full invite into the masked field and selects **Join lobby**. Use **Cancel connection** to stop waiting.
 5. Once everyone appears in the roster, the host selects **Start test level**. You can start with one, two, or three guests. Each player controls one character and camera.
 
-During play the party panel shows each teammate’s portrait, class, activity, distance and direction. New players can join only in the lobby. If a guest leaves during play, the others keep playing. If the last guest leaves, the host returns to the waiting lobby. Closing the host session disconnects all guests.
+During play the party panel shows each teammate’s portrait, class, activity, distance and direction. Class symbols identify [nearby teammates](docs/screenshots/party-health.png) when they stand close together. New players can join only in the lobby. If a guest leaves during play, the others keep playing. If the last guest leaves, the host returns to the waiting lobby. Closing the host session disconnects all guests.
 
 The host controls admission and scene changes. Each client reports its own character movement. Invites contain the host's IPv4 address, UDP port and session code. Use this prototype with trusted friends. The connection is unencrypted.
 
@@ -401,11 +403,11 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/target_lock.gd` | Acquisition, switching, camera, orbit radius, approach, retreat, dodge, directional hits and release |
 | `godot --headless --path . --fixed-fps 60 --script tests/dodge.gd` | Double taps, stamina, class poses, saved Mage perk, collision and evasion |
 | `godot --headless --path . --fixed-fps 60 --script tests/progression.gd` | Enemy rewards, thresholds, carryover, separate characters, restart and damaged save protection |
-| `godot --headless --path . --fixed-fps 60 --script tests/hud.gd` | Resources, weapon and shield condition, skill readiness and movement hints |
+| `godot --headless --path . --fixed-fps 60 --script tests/hud.gd` | Resources, weapon and shield condition, skill readiness, movement hints and party name placement |
 | `godot --headless --path . --fixed-fps 60 --script tests/journal.gd` | Character pages, equipment links, preview isolation, pause and mouse controls |
 | `godot --headless --path . --fixed-fps 60 --script tests/skill_slots.gd` | Q/E drag, click and keyboard assignment, swapping, clearing, saves, F interaction and H draw |
 | `godot --headless --path . --fixed-fps 60 --script tests/dimension_door.gd` | Mage restriction, aim, elevation, wheel, overlap, thin obstacles, movement lock, mana and cancellation. Omit `--headless` to test captured mouse events. |
-| `godot --headless --path . --script tests/door_party.gd -- 2` | A Mage channels while a Rogue travels both ways. Check independent cameras, re-entry protection and synchronized closure. |
+| `godot --headless --path . --script tests/door_party.gd -- 2` | A Mage prepares a spell from the book while a Rogue travels both ways. Check re-entry protection and closing both doors from the Skills page. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, V walk toggle, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd` | Foot sliding, toe roll, gait timing, arm swing, planted turns, slopes, stops and quick restarts across three builds |
 | `godot --headless --path . --script tests/footsteps.gd` | Real-time footstep cadence, SFX mute, silence at rest and in the air, and nearby versus distant co-op audio |
