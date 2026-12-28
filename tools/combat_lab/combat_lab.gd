@@ -29,6 +29,8 @@ var _hold := 0.0
 var _credit := 0.0
 var _step_requested := false
 var _study := false
+var _light := false
+var _idle := false
 var _body_only := false
 var _yaw := -0.54
 var _saved_view := Vector2.ZERO
@@ -42,7 +44,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe drive"
+	get_window().title = "Combat Lab | Greataxe light"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -56,6 +58,7 @@ func _ready() -> void:
 	hud.restart.connect(restart)
 	hud.toggle.connect(toggle)
 	hud.step.connect(step)
+	hud.swing.connect(_swing_light)
 	hud.trace.toggled.connect(func(on): _trail_node.visible = on)
 	hud.trace.button_pressed = false
 	hud.front.toggled.connect(_front_view)
@@ -88,7 +91,9 @@ func restart() -> void:
 	_study = model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD \
 			and hud.style in [LoadedSwing.Style.BODY, LoadedSwing.Style.AXE, LoadedSwing.Style.SLASH,
 					LoadedSwing.Style.END_GRIP, LoadedSwing.Style.COMBO, LoadedSwing.Style.TRIPLE, LoadedSwing.Style.LEAP,
-					LoadedSwing.Style.DRIVE]
+					LoadedSwing.Style.DRIVE, LoadedSwing.Style.LIGHT]
+	_light = _study and hud.style == LoadedSwing.Style.LIGHT
+	_idle = _light
 	model.human.fixed_grip_roll = Vector2.ZERO
 	_body_only = _study and hud.style == LoadedSwing.Style.BODY
 	model.human.weapon.visible = not _body_only
@@ -117,6 +122,21 @@ func restart() -> void:
 	_update_readout()
 
 
+func _swing_light() -> void:
+	if not _idle:
+		return
+	_idle = false
+	playing = true
+	_points[0] = model.human.weapon.global_transform * TIP
+
+
+func _combat_idle() -> void:
+	_offset.idle_tick = (_offset.idle_tick + 1) % LoadedSwing.Light.IDLE_TICKS
+	model.animate_motion(0, STEP, false, false, 0.0, false, hud.move)
+	if hud.loop.button_pressed and not _offset.idle_tick:
+		_swing_light()
+
+
 func _front_view(enabled: bool) -> void:
 	if enabled:
 		_saved_view = Vector2(_yaw, _pitch)
@@ -131,7 +151,14 @@ func _front_view(enabled: bool) -> void:
 
 func _compare_style(keep_frame := false) -> void:
 	var frame := tick if keep_frame or not playing else 0
+	var idle_tick := _offset.idle_tick
+	var was_idle := _idle
 	restart()
+	if _light and (keep_frame or frame):
+		_idle = was_idle and frame == 0
+		_offset.idle_tick = idle_tick
+		model.animate_motion(0, 0, false, false, 0.0, false, hud.move)
+		_points[0] = model.human.weapon.global_transform * TIP
 	for i in frame:
 		if attack.progress >= 1.0:
 			break
@@ -162,13 +189,19 @@ func _physics_process(delta: float) -> void:
 		_step_requested = false
 		_hold = 0.0 # Step to the next distinct animation frame even at impact.
 		_credit = 0.0
+		if _idle:
+			_points[0] = model.human.weapon.global_transform * TIP
+			_idle = false
 		_advance()
 	elif playing:
 		_credit += delta * hud.speed.value
 		while _credit + 0.000001 >= STEP:
 			_credit -= STEP
+			if _idle:
+				_combat_idle()
+				continue
 			if attack.progress >= 1.0:
-				if hud.loop.button_pressed:
+				if _light or hud.loop.button_pressed:
 					restart()
 				else:
 					playing = false
@@ -247,6 +280,11 @@ func _contact(move: int, token: int, velocity: Vector3, weapon: int, head: bool,
 
 
 func _update_readout() -> void:
+	hud.light_button.disabled = not _idle
+	if _idle:
+		var action := "Auto swing   /   F to strike now" if hud.loop.button_pressed else "F to strike"
+		hud.display(playing, 0, "Combat idle", action, 0.0, _total_ms)
+		return
 	var result := "No contact yet"
 	if _body_only:
 		var hips: Node3D = model.human.get_node("Hips")
@@ -331,6 +369,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_9: hud.select_style(LoadedSwing.Style.TRIPLE)
 			KEY_0: hud.select_style(LoadedSwing.Style.LEAP)
 			KEY_J: hud.select_style(LoadedSwing.Style.DRIVE)
+			KEY_L: hud.select_style(LoadedSwing.Style.LIGHT)
+			KEY_F: _swing_light()
 			KEY_A, KEY_D, KEY_W, KEY_S:
 				hud.select_move([KEY_A, KEY_D, KEY_W, KEY_S].find(event.keycode))
 				playing = true

@@ -3,7 +3,9 @@ extends CanvasLayer
 signal restart
 signal toggle
 signal step
+signal swing
 
+const Light := preload("res://tools/combat_lab/light_attack.gd")
 const Style := preload("res://tools/combat_lab/loaded_swing.gd").Style
 const Underhand := preload("res://tools/combat_lab/underhand.gd")
 const Bound := preload("res://tools/combat_lab/bound.gd")
@@ -31,7 +33,8 @@ var front: CheckBox
 var loop: CheckBox
 var offset_swing: CheckBox
 var bottom_hold: HSlider
-var style := Style.DRIVE
+var style := Style.LIGHT
+var light_button: Button
 var _finish_ms := 0
 var _join_ms := 0
 var _impact: VBoxContainer
@@ -65,22 +68,26 @@ func _ready() -> void:
 	styles.add_theme_constant_override("h_separation", 4)
 	var group := ButtonGroup.new()
 	for index in Style.values():
-		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Finish", "6 Slash", "7 Grip", "8 Combo", "9 Triple", "0 Leap", "J Drive"][index]
+		var title_text: String = ["1 Close", "2 Long", "3 Turn", "4 Body", "5 Finish", "6 Slash", "7 Grip", "8 Combo", "9 Triple", "0 Leap", "J Drive", "L Light"][index]
 		var button := _button(styles, title_text, select_style.bind(index))
 		button.add_theme_font_size_override("font_size", 13)
 		button.custom_minimum_size.y = 24
-		button.tooltip_text = ["Compact", "Extended", "Rotational", "Body only", "Overhead finisher", "Braced diagonal slash", "Lower hand 8 cm from the butt", "End grip into underhand", "Slash, underhand and jumping overhead", "Triple with a higher jump and deeper overhead", "High jump with the downswing timed to landing"][index]
+		button.tooltip_text = ["Compact", "Extended", "Rotational", "Body only", "Overhead finisher", "Braced diagonal slash", "Lower hand 8 cm from the butt", "End grip into underhand", "Slash, underhand and jumping overhead", "Triple with a higher jump and deeper overhead", "High jump with the downswing timed to landing", "Combat idle and controlled light attack"][index]
 		button.toggle_mode = true
 		button.button_group = group
 		_styles.append(button)
 	_styles[style].button_pressed = true
 	_heading(side, "ATTACK TIMING    ·    ms")
 	for i in Timing.PHASES.size():
-		var slider := _slider(side, Timing.PHASES[i], 40, 800, 5, LAB_END_GRIP[i])
+		var slider := _slider(side, Timing.PHASES[i], 40, 800, 5, Light.TIMES[i])
 		_timings.append(slider)
 		slider.value_changed.connect(_timing_changed.unbind(1))
 	bottom_hold = _slider(side, "Slow pull", 0, 400, 10, DEFAULT_HOLD)
 	bottom_hold.value_changed.connect(_timing_changed.unbind(1))
+	bottom_hold.get_parent().hide()
+	light_button = _button(side, "Light attack    F", swing.emit)
+	light_button.custom_minimum_size.y = 25
+	light_button.tooltip_text = "Switch Loop off to stay in combat idle between attacks"
 	_heading(side, "STAGING    ·    m")
 	distance = _slider(side, "Target range", 0.8, 2.8, 0.05, 2.0)
 	travel = _slider(side, "Forward step", 0, 0.6, 0.01, 0)
@@ -98,7 +105,7 @@ func _ready() -> void:
 	_heading(_study, "BODY ONLY    ·    NO CONTACT")
 	_angles = _label(_study, "", 15, MINT)
 	_step_height = _label(_study, "", 15)
-	_label(_study, "5 Finisher    6 Slash    7 End grip", 14, MUTED)
+	_label(_study, "5 Finish    6 Slash    7 Grip", 14, MUTED)
 	_heading(side, "PLAYBACK")
 	speed = _slider(side, "Speed", 0.1, 2.0, 0.05, 1.0, "×")
 	var options := _row(side)
@@ -159,7 +166,7 @@ func show_motion(hip: float, chest: float, foot_height: float) -> void:
 
 
 func hold_ms() -> int:
-	return int(bottom_hold.value) if move == Blade.Move.OVERHEAD and offset_swing.button_pressed else 0
+	return int(bottom_hold.value) if style != Style.LIGHT and move == Blade.Move.OVERHEAD and offset_swing.button_pressed else 0
 
 
 func select_style(index: Style) -> void:
@@ -175,20 +182,21 @@ func _toggle_offset() -> void:
 	var show_offset := offset_swing.button_pressed and move == Blade.Move.OVERHEAD
 	_refresh_timings()
 	_styles[0].get_parent().visible = show_offset
-	bottom_hold.get_parent().visible = show_offset
 	_bar.queue_redraw()
 	restart.emit()
 
 
 # Keep the longer follow-through independent of the other overhead studies.
 func _profile() -> String:
+	if move == Blade.Move.OVERHEAD and offset_swing.button_pressed and style == Style.LIGHT:
+		return "LIGHT"
 	if move == Blade.Move.OVERHEAD and offset_swing.button_pressed and style in [Style.END_GRIP, Style.COMBO, Style.TRIPLE, Style.LEAP, Style.DRIVE]:
 		return "END_GRIP"
 	return Blade.Move.keys()[move]
 
 
 func _defaults() -> Dictionary:
-	var profiles := {"END_GRIP": LAB_END_GRIP}
+	var profiles := {"END_GRIP": LAB_END_GRIP, "LIGHT": Light.TIMES}
 	for i in MOVES.size():
 		profiles[Blade.Move.keys()[i]] = LAB_OVERHEAD if i == Blade.Move.OVERHEAD else Timing.GREATAXE[i]
 	return profiles
@@ -217,6 +225,8 @@ func select_move(index: int) -> void:
 func _refresh_timings() -> void:
 	_loading = true
 	var key := _profile()
+	light_button.visible = key == "LIGHT"
+	bottom_hold.get_parent().visible = move == Blade.Move.OVERHEAD and offset_swing.button_pressed and key != "LIGHT"
 	var values: Array = _presets.get(key, _defaults()[key])
 	for i in values.size():
 		_timings[i].value = values[i]
@@ -224,7 +234,7 @@ func _refresh_timings() -> void:
 
 
 func reset() -> void:
-	if move == Blade.Move.OVERHEAD:
+	if move == Blade.Move.OVERHEAD and _profile() != "LIGHT":
 		_loading = true
 		bottom_hold.value = DEFAULT_HOLD
 	_presets.erase(_profile())
@@ -248,8 +258,9 @@ func load_timings() -> void:
 		return
 	var profiles := {}
 	for key in _defaults():
-		# Older lab files only contain the four attack directions.
-		var values = config.get_value("timings", key, LAB_END_GRIP if key == "END_GRIP" else [])
+		# Older files predate the end-grip and light profiles.
+		var fallback: Array = _defaults()[key] if key in ["END_GRIP", "LIGHT"] else []
+		var values = config.get_value("timings", key, fallback)
 		if not values is Array or values.size() != _timings.size():
 			_message.text = "Invalid timing file"
 			return

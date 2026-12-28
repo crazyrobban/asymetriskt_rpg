@@ -27,7 +27,10 @@ const BRACED_CUT := [
 	[0.5122, Vector3(-0.6933, 1.4015, -0.1965), Vector3(0.0086, -0.6267, -0.0135), Vector3(-0.028, 0.0247, -0.0504)],
 ]
 
-enum Style { COMPACT, EXTENDED, ROTATIONAL, BODY, AXE, SLASH, END_GRIP, COMBO, TRIPLE, LEAP, DRIVE }
+enum Style { COMPACT, EXTENDED, ROTATIONAL, BODY, AXE, SLASH, END_GRIP, COMBO, TRIPLE, LEAP, DRIVE, LIGHT }
+const Light := preload("res://tools/combat_lab/light_attack.gd")
+var _light := Light.new()
+var idle_tick := 0
 const Underhand := preload("res://tools/combat_lab/underhand.gd")
 const Bound := preload("res://tools/combat_lab/bound.gd")
 var _slash := Bound.new()
@@ -49,6 +52,7 @@ var holding := false
 
 
 func configure(timing, extra_ms: int) -> void:
+	idle_tick = 0
 	rising = false
 	finish_frame = 0
 	duration_ms = extra_ms
@@ -97,6 +101,8 @@ func _ramp(x: float, width: float) -> float:
 
 
 func apply(model, pose: float) -> Vector3:
+	if style == Style.LIGHT:
+		return _light.cut(model, pose, idle_tick)
 	if finish_frame:
 		var step := _slash.finish(model, finish_frame, leap, style == Style.DRIVE)
 		# Both feet leave the floor. Keep the pelvis independent of which
@@ -274,6 +280,8 @@ func _backswing(model, pose: float, step: Vector3) -> Vector3:
 
 
 func roll_rear_foot(model, pose: float) -> void:
+	if style == Style.LIGHT:
+		return
 	var human = model.human
 	var rig: Skeleton3D = human.skeleton
 	# The stance solver planted both soles. Pivot the rear ankle around the

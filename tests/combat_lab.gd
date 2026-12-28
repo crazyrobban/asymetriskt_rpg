@@ -11,7 +11,7 @@ var saves := DirAccess.create_temp("combat_lab")
 
 func _initialize() -> void:
 	run.call_deferred()
-	# Full previews now take about 46 simulated seconds at 60 Hz.
+	# Full previews now take about 53 simulated seconds at 60 Hz.
 	create_timer(60).timeout.connect(func(): quit(1))
 
 
@@ -213,7 +213,7 @@ func study_pose(rig: Skeleton3D) -> Array[Transform3D]:
 	return bones
 
 
-func check_grip(human, wrists: Dictionary) -> void:
+func check_grip(human, wrists: Dictionary, lower := 0.50) -> void:
 	var rig: Skeleton3D = human.skeleton
 	var weapon: Transform3D = human.weapon.global_transform
 	for point in [Vector3(0, 1.216, 0), Vector3(0.268, 1.094, 0), Vector3(-0.268, 1.094, 0)]:
@@ -222,11 +222,68 @@ func check_grip(human, wrists: Dictionary) -> void:
 		var index := rig.find_bone(side + "Hand")
 		var hand := rig.get_bone_global_pose(index)
 		var palm := rig.to_global(hand * human.grip_offset(-1.0 if side == "Left" else 1.0))
-		var along: float = -0.50 if side == "Left" else human.spacing - 0.50
+		var along: float = -lower if side == "Left" else human.spacing - lower
 		check(palm.distance_to(weapon * (Vector3.UP * along)) < 0.002, "Lost combo grip")
 		var wrist := rig.get_bone_pose_rotation(index)
 		check(wrist.angle_to(wrists.get(side, wrist)) < deg_to_rad(15), "Combo wrist snap")
 		wrists[side] = wrist
+
+
+func check_light(lab) -> void:
+	var panel = lab.hud
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	check(panel.style == Style.LIGHT and lab._idle and panel.hold_ms() == 0
+			and lab._total_ms == 900, "Expected light guard on startup")
+	var rest: Transform3D = human.weapon.global_transform
+	var left := bone_position(rig, "LeftFoot")
+	var right := bone_position(rig, "RightFoot")
+	for i in 180:
+		await physics_frame
+	check(lab._idle and lab.tick == 0 and rest.origin.distance_to(human.weapon.global_position) > 0.005,
+			"Manual guard should breathe without attacking")
+	var key := InputEventKey.new()
+	key.keycode = KEY_F
+	key.pressed = true
+	lab._unhandled_input(key)
+	var wrists := {}
+	var before := Vector3.ZERO
+	var last := -1
+	while not lab._idle:
+		await physics_frame
+		if lab._idle or last == lab.tick:
+			continue
+		last = lab.tick
+		check_grip(human, wrists, 0.455)
+		check(is_equal_approx(human.spacing, 0.64), "Light grip narrowed")
+		check(left.distance_to(bone_position(rig, "LeftFoot")) < 0.003
+				and right.distance_to(bone_position(rig, "RightFoot")) < 0.003, "Light foot slide")
+		var weapon: Transform3D = human.weapon.global_transform
+		var edge := weapon * Vector3(0.317, 0.91, 0)
+		if last >= 23 and last <= 30:
+			check(weapon.basis.x.dot((edge - before).normalized()) > 0.95, "Light edge misaligned")
+		if last == 26:
+			check(lab.contact_tick == 26 and lab.target.health == 90, "Light contact timing")
+			lab._unhandled_input(key)
+		if last == 33:
+			var head := weapon * Vector3(0, 0.91, 0)
+			check(head.y > 0.62 and absf(head.x) < 0.7, "Light overshot the brake")
+		before = edge
+	check(last == 54 and rest.origin.distance_to(human.weapon.global_position) < 0.003,
+			"Light did not return to guard")
+	panel.distance.value = 2.8
+	panel.loop.button_pressed = true
+	for i in 158:
+		await physics_frame
+	check(not lab._idle, "Loop should swing after one idle cycle")
+	while lab.tick < 54:
+		await physics_frame
+	check(lab.contact_tick == -1 and lab.target.health == 100, "Light reached too far")
+	panel.loop.button_pressed = false
+	panel.select_style(Style.DRIVE)
+	panel.distance.value = 2.0
+	lab.restart()
+	lab.playing = true
 
 
 func check_drive(lab) -> void:
@@ -859,6 +916,7 @@ func run() -> void:
 	var panel = lab.hud
 	panel.save_path = saves.get_current_dir().path_join("preview.cfg")
 	panel.loop.button_pressed = false
+	await check_light(lab)
 	await check_drive(lab)
 	await check_leap(lab)
 	var shared := await check_triple(lab)
@@ -1007,6 +1065,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
