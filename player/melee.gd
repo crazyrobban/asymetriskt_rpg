@@ -24,6 +24,7 @@ var _hit := false
 var _openings: Dictionary[int, int] = {}
 var _miss_pending := false
 var _cancelled := false
+var _deflected_at := -1.0
 var _rogue: bool
 var cooldown: float
 var progress := 1.0
@@ -75,6 +76,7 @@ func start(weapon: int, direction := Blade.Move.LEFT, left := false) -> void:
 	_hit = false
 	_miss_pending = true
 	_cancelled = false
+	_deflected_at = -1.0
 	cooldown = attack_cooldown(weapon_id, _rogue)
 	progress = 0.0
 
@@ -84,8 +86,22 @@ func cancel() -> void:
 	_cancelled = true
 
 
+func deflect() -> void:
+	if armed and not _cancelled and not _hit and progress >= Blade.WINDUP and progress <= Blade.FOLLOW:
+		_deflected_at = progress
+
+
 func pose_progress(has_weapon: bool) -> float:
-	return progress if not _cancelled and armed == has_weapon else 1.0
+	if _cancelled or armed != has_weapon:
+		return 1.0
+	if _deflected_at < 0.0:
+		return progress
+	# Recoil along the incoming arc, easing back to the ready pose. Only the
+	# visual clock reverses. Keep the hit, cooldown and movement lock intact.
+	if progress >= RECOVERED:
+		return 1.0
+	var remaining := (RECOVERED - progress) / (RECOVERED - _deflected_at)
+	return _deflected_at * remaining * remaining
 
 
 func locks_movement() -> bool:

@@ -254,11 +254,19 @@ In co-op, walk eight metres straight ahead from spawn to find a stationary pract
 
 [All four attacks at half speed](docs/screenshots/directional.mp4) · [Fight an imp](docs/screenshots/slash.mp4) · [Sword windup](docs/screenshots/slash.png) · [Edit the sword in Blender](tools/weapons/README.md)
 
-A Demon Imp spawns near you every 30 seconds of active play, even if the raider is defeated or another imp is still alive. The upper right shows the nearest enemy’s health and the countdown. Each imp has 40 HP and deals 5 damage per unblocked hit. A punch makes the imp flinch, but its hatchet swing continues. Block as the hatchet comes down or step out of reach, then counter with a punch or a weapon strike.
+#### Fighting Demon Imps
+
+In **Combat Practice**, press **G** to call three imps. Press **G** again to bring a second pack in from behind. The shortcut allows up to six living imps. The regular timer in the upper left still spawns one imp every 30 seconds of active play. **R** resets the arena.
+
+Each [Demon Imp](BEASTIARY.md) has **40 HP**, chases at **3.5 m/s** and deals **5 damage** with an unblocked hatchet strike. You can outsprint it. Check the target panel in the upper right for its range and stance.
+
+- **Guarding** means the imp can catch a sword, axe, mace, dagger or staff on its hatchet. When it blocks, you hear a clang and your weapon bounces back. Attack from behind, sweep low or break through with a greatsword or greataxe.
+- **Dodging** means the imp hops back up to 1.35 m. A long weapon can still catch it. Pin it against another imp or the edge of the arena to deny the retreat.
+- Both defenses share a **2.2-second cooldown**. Follow up quickly or step out of reach once the imp commits to its chop. A punch makes it flinch without cancelling the chop.
 
 A killing punch knocks the imp backwards. A finishing slash sends it in the direction the blade was moving. The imp drops its hatchet in either case. The body and weapon stay where they land until you reset or leave Combat Practice. The hatchet is scenery and cannot be picked up.
 
-[Imp encounter](docs/screenshots/imp-combat.mp4) · [Fallen imp and hatchet](docs/screenshots/imp-defeat.png) · [Blender source and export instructions](tools/imp/README.md) · [Practice preview](docs/screenshots/raider.png) · [Warrior punch](docs/screenshots/punch.png)
+[Pack encounter and counters](docs/screenshots/imp-combat.mp4) · [Fallen imp and hatchet](docs/screenshots/imp-defeat.png) · [Blender workflow and pack performance](tools/imp/README.md) · [Practice preview](docs/screenshots/raider.png) · [Warrior punch](docs/screenshots/punch.png)
 
 ### Create or select a character
 
@@ -421,7 +429,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/trauma.gd` | Dagger head contact, five-second timer, refresh, pink meter, exact threshold and Bleed deaths |
 | `godot --headless --path . --fixed-fps 60 --script tests/helmet.gd` | Mace knockoff, armored body, exposed head and weapon reach across class and height settings |
 | `godot --headless --path . --fixed-fps 60 --script tests/jugular.gd` | Lethal throat cuts, intact raider and imp heads, spray range, moving armor, inventory portrait and local Gore setting |
-| `godot --headless --path . --fixed-fps 60 --script tests/gore.gd` | Misses, blade stains, angled wounds, floor splatter, raider and imp dismemberment, puddles and the local Gore setting |
+| `godot --headless --path . --fixed-fps 60 --script tests/gore.gd` | Misses, blade stains, angled wounds, floor splatter, dismemberment, shared imp meshes, puddles and the local Gore setting |
 | `godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd` | Prone stabs, six damage ticks, particles, refresh, lethal hits and standing stabs |
 | `godot --headless --path . --fixed-fps 60 --script tests/reaction.gd` | Sweep, two-second window, late contact, missed follow-up, recovery and lethal critical |
 | `godot --headless --path . --script tests/party.gd -- 2` | Local HUD identity, shared XP and level-ups, replicated armor and cloak crests, independent targeting, guest finishing blow, shared dismemberment, jugular cuts and player splatter, shared critical, Bleed, respawn, guest helmet removal, host dagger strike, shared health bar, Trauma effects, growth, expiry, death and reset |
@@ -430,6 +438,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
+| `godot --headless --path . --fixed-fps 60 --script tests/imp_combat.gd` | Pack pursuit, shared mesh, hitbox, guard, weapon recoil, backstep, great weapons, flanking and ledges |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
 | `godot --headless --path . --fixed-fps 60 --script tests/shields.gd` | Shield armor, durability, breakage, swaps, drops, legacy saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |

@@ -24,7 +24,7 @@ const TRAUMA_PERCENT := 65
 const WINDOW := 2.0
 const RISE := 0.45
 
-enum State { IDLE, CHASE, SWING, RECOVER, PRONE, RISING }
+enum State { IDLE, CHASE, SWING, RECOVER, PRONE, RISING, GUARD, BACKSTEP }
 
 @export var target: CharacterBody3D
 @export var display_name := "Raider"
@@ -284,6 +284,12 @@ func _physics_process(delta: float) -> void:
 	elapsed += delta
 	if distance > 14.0 or target.global_position.y < -1.0:
 		state = State.IDLE
+	_fight(delta, offset, distance)
+	move_and_slide()
+	_animate(delta)
+
+
+func _fight(_delta: float, offset: Vector3, distance: float) -> void:
 	match state:
 		State.IDLE:
 			if $Detection.in_detection_range(target) and target.global_position.y >= -1.0:
@@ -312,5 +318,3 @@ func _physics_process(delta: float) -> void:
 		State.RECOVER:
 			if elapsed >= recovery:
 				state = State.CHASE
-	move_and_slide()
-	_animate(delta)
