@@ -77,7 +77,11 @@ var _loading := false
 func _ready() -> void:
 	var side := _panel(Rect2(18, 18, 334, 684))
 	side.add_theme_constant_override("separation", 1)
-	_label(side, "COMBAT LAB     /     01", 14, GOLD)
+	var header := _row(side)
+	_label(header, "COMBAT LAB     /     01", 14, GOLD)
+	var parry := _button(header, "Y   Parry lab", open_parry)
+	parry.custom_minimum_size.y = 20
+	parry.add_theme_font_size_override("font_size", 13)
 	var title := _row(side)
 	_label(title, "Greataxe", 29)
 	offset_swing = _check(title, "Offset swing")
@@ -221,6 +225,10 @@ func _ready() -> void:
 	push_off = _check(controls, "K  Push-off")
 	push_off.tooltip_text = "Load the front leg and land rear foot first. Off restores the previous power hop."
 	_label(controls, "RMB orbit   ·   Wheel zoom", 14, MUTED)
+
+
+func open_parry() -> void:
+	get_tree().change_scene_to_file("res://tools/combat_lab/parry_lab.tscn")
 
 
 func _toggle_draw(enabled: bool) -> void:

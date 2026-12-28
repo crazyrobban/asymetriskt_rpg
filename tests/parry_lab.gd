@@ -1,0 +1,119 @@
+extends SceneTree
+
+var failed := false
+
+
+func _initialize() -> void:
+	run.call_deferred()
+	create_timer(30).timeout.connect(func(): quit(1))
+
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		failed = true
+		push_error(label)
+
+
+func key(lab, code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	lab._unhandled_input(event)
+
+
+func joint(rig: Skeleton3D, bone: String) -> Vector3:
+	return rig.to_global(rig.get_bone_global_pose(rig.find_bone(bone)).origin)
+
+
+func trial(lab, sword: bool) -> void:
+	key(lab, KEY_2 if sword else KEY_1)
+	check(lab.sword == sword and lab.contact < 0 and lab.tick == 0, "Switch drill")
+	var angle: float = lab.guard.angle
+	check(absf(rad_to_deg(angle) - (7.0 if sword else 51.0)) < 3.0, "Wrong plane")
+	var human = lab.defender.human
+	var rig: Skeleton3D = human.skeleton
+	var left := joint(rig, "LeftFoot")
+	var right := joint(rig, "RightFoot")
+	var wrists := {}
+	var arrival := Vector3.ZERO
+	var edge := Vector3(0, 1.10, 0) if sword else Vector3(0.317, 0.91, 0)
+	for frame in range(1, lab.TOTAL + 1):
+		lab.advance()
+		var haft: Transform3D = human.weapon.global_transform
+		check(is_equal_approx(lab.guard.angle, angle), "Tracked after committing")
+		check(joint(rig, "LeftFoot").distance_to(left) < 0.003, "Support foot slid")
+		for side in ["Left", "Right"]:
+			var hand := rig.find_bone(side + "Hand")
+			var position := rig.get_bone_global_pose(hand)
+			var palm := rig.to_global(position * human.grip_offset(-1.0 if side == "Left" else 1.0))
+			var grip := haft * (Vector3.UP * (-0.455 if side == "Left" else 0.185))
+			check(palm.distance_to(grip) < 0.002, "Grip separated")
+			var rotation := rig.get_bone_pose_rotation(hand)
+			check(rotation.angle_to(wrists.get(side, rotation)) < deg_to_rad(16), "Wrist snap")
+			wrists[side] = rotation
+		var point: Vector3 = lab.attacker.human.weapon.global_transform * edge
+		if frame == lab.ARRIVAL:
+			check(lab.contact == frame and lab.separation <= 0.054, "Expected shaft contact")
+			check(lab.marker.visible and absf((haft.affine_inverse() * lab.marker.position).y
+					- lab.Guard.CENTRE) < 0.25, "Impact outside the grip")
+			check(joint(rig, "RightFoot").x - right.x > 0.15, "Missing step to the right")
+			check(absf(atan2(haft.basis.y.x, haft.basis.y.y) - angle) < 0.01, "Incorrect shaft angle")
+			arrival = point
+		if frame == lab.ARRIVAL + 9:
+			check(point.x < arrival.x - 0.35, "Incoming weapon did not deflect")
+	check(joint(rig, "RightFoot").distance_to(right) < 0.003, "Incomplete recovery")
+	key(lab, KEY_M)
+	for press in [47, 48, 54, 59, 60, -1]:
+		lab.restart()
+		while lab.tick < lab.ARRIVAL + 6:
+			if lab.tick == press:
+				key(lab, KEY_F)
+			lab.advance()
+		check((lab.contact >= 0) == (press >= 48 and press <= 59), "Manual window %d" % press)
+	key(lab, KEY_M)
+	lab.attacker.position.x = -3.0
+	for i in 80:
+		lab.advance()
+	check(lab.contact < 0, "Timing alone awarded a parry")
+	lab.attacker.position.x = 0
+
+
+func run() -> void:
+	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
+	await scene_changed
+	key(current_scene, KEY_Y)
+	await scene_changed
+	var lab = current_scene
+	lab.set_physics_process(false)
+	check(lab.automatic, "Expected demo")
+	key(lab, KEY_RIGHT)
+	check(not lab.playing and lab.tick == 1, "Single step")
+	for sword in [false, true]:
+		trial(lab, sword)
+	key(lab, KEY_M)
+	for i in lab.START:
+		lab.advance()
+	var direction := InputEventKey.new()
+	direction.keycode = KEY_D
+	direction.pressed = true
+	Input.parse_input_event(direction)
+	await process_frame
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.position = Vector2(640, 350)
+	click.pressed = true
+	Input.parse_input_event(click)
+	await process_frame
+	check(lab.input_tick == lab.START, "D + RMB input")
+	click.pressed = false
+	direction.pressed = false
+	Input.parse_input_event(click)
+	Input.parse_input_event(direction)
+	await process_frame
+	key(lab, KEY_Y)
+	await scene_changed
+	check(current_scene.name == "CombatLab", "Return to attack lab")
+	if not failed:
+		print("PASS: parry angles, grip, step, swept contact, deflection, manual timing, misses and lab navigation")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
+	quit(1 if failed else 0)
