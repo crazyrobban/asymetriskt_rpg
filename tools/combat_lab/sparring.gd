@@ -5,6 +5,8 @@ const Score := preload("res://tools/combat_lab/spar_hud.gd")
 var player
 var bot
 var score := Score.new()
+var defence := preload("res://tools/combat_lab/knight_defence.gd").new()
+var _player_stagger := 0
 var rng := RandomNumberGenerator.new()
 var health := Vector2i.ZERO
 var maximum := Vector2i.ZERO
@@ -42,6 +44,9 @@ func reset(stage) -> void:
 		return
 	var v: Dictionary = stage.tuning.values
 	rng.seed = int(v.bot_seed)
+	# Defence uses its own stream outside the 1–999 attack seed range.
+	defence.reset(int(v.bot_seed) + 1000)
+	_player_stagger = 0
 	maximum = Vector2i(v.player_hp, v.bot_hp)
 	health = maximum
 	damage = Vector2i.ZERO
@@ -53,6 +58,7 @@ func reset(stage) -> void:
 	_chain = false
 	_reaction = roundi(v.bot_reaction * 0.06)
 	_event_ticks = 0
+	_event = ""
 	bot.reset()
 	bot.actor.position = stage.target.position
 	bot.target.position = stage.actor.position
@@ -69,10 +75,13 @@ func _refresh() -> void:
 		cue += "   ·   R to reset"
 	elif _event_ticks > 0:
 		cue = _event
+	elif _player_stagger:
+		cue = "You are staggered"
 	elif _stagger:
 		cue = "Knight staggered"
 	elif player.hud.guide_enabled and _attacking(bot) and not bot.attack._hit and bot.attack.phase_progress() < 0.6:
 		cue = "%s   ·   %s + E" % [bot.NAMES[bot.action], bot.KEYS[_direction(bot)]]
+	score.decision = defence.message if v.bot_debug and v.bot_defend and not finished else ""
 	score.update_score(health, maximum, damage, bool(v.endless), cue)
 
 
@@ -102,17 +111,25 @@ func contact(source) -> bool:
 	var incoming: bool = source == bot
 	var defender = player if incoming else bot
 	if defender.action == a.DODGE and defender.dodge.evading:
-		_feedback("Dodged")
+		_feedback("Dodged" if incoming else "Knight dodged")
 		return false
-	if defender.action == a.PARRY and defender._parrying():
+	if _attacking(source) and defender.action == a.PARRY and defender._parrying():
 		var offset: Vector3 = defender.actor.position - source.actor.position
 		var facing: bool = defender.actor.basis.z.dot(offset.normalized()) > 0.45
 		if facing and defender.grip_axis(defender.guard.direction) == source.DIRECTIONS[_direction(source)]:
 			defender.guard.recoil = 0
-			_stagger = defender.defence.stagger
-			_chain = false
+			if incoming:
+				_stagger = defender.defence.stagger
+				_chain = false
+				_feedback("Parried")
+			else:
+				_player_stagger = defender.defence.stagger
+				_feedback("Knight parried")
+			source.parried = true
+			if source.action == a.LIGHT:
+				source.reacting = false
 			source.queued = false
-			_feedback("Parried")
+			source.follow = a.IDLE
 			return false
 	var base: int = {a.LIGHT: 12, a.HEAVY: 28, a.RISE: 22, a.OVERHEAD: 32,
 			a.FINISH: 32, a.BASH: 6, a.KICK: 8}.get(source.action, 0)
@@ -184,9 +201,28 @@ func tick(stage) -> void:
 		return
 	_event_ticks = maxi(0, _event_ticks - 1)
 	if _stagger == 0:
-		_decide(v)
+		var ready := defence.observe(bot.actor.global_transform, stage.actor.global_transform,
+				stage.model.human.weapon.global_transform, v)
+		if ready and defence.act(bot, v):
+			_chain = false
+			_occupied = true
+		elif ready and defence.pending:
+			bot.steering = Vector2.ZERO
+		else:
+			_decide(v)
+	# Resolve both guards on their current tick before the attacking side
+	# sweeps the blade. A knight's parry must not be a frame later.
+	var defending: bool = bot.action in [bot.Action.PARRY, bot.Action.DODGE] and _stagger == 0
+	if defending:
+		bot.target.position = stage.actor.position
+		bot._step()
 	stage.target.position = bot.actor.position
-	stage._step()
+	if _player_stagger > 0:
+		_player_stagger -= 1
+		if _player_stagger % 3 == 0:
+			stage._step()
+	else:
+		stage._step()
 	# The bash and kick move their target. Rebase the knight's authored
 	# movement so that the next animation frame retains this displacement.
 	var push: Vector3 = stage.target.position - bot.actor.position
@@ -198,7 +234,7 @@ func tick(stage) -> void:
 		_stagger -= 1
 		if _stagger % 3 == 0:
 			bot._step()
-	else:
+	elif not defending:
 		bot._step()
 	var away: Vector3 = bot.actor.position - stage.actor.position
 	if away.length() < 0.86:

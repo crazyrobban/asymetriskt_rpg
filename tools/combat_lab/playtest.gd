@@ -100,6 +100,7 @@ var _buffer_axis := Vector2.ZERO
 var _recovery_velocity := Vector3.ZERO
 var _walking_out := false
 var hit := false
+var parried := false
 var locked := true
 var _join := 0
 var _open_frame := 0
@@ -287,6 +288,7 @@ func reset() -> void:
 
 
 func _idle() -> void:
+	parried = false
 	follow = Action.IDLE
 	cancel_count = 0
 	committed_chain = false
@@ -472,7 +474,7 @@ func _light_move() -> String:
 
 
 func _window() -> bool:
-	return not swing.regrip and action in [Action.LIGHT, Action.HEAVY, Action.RISE] \
+	return not parried and not swing.regrip and action in [Action.LIGHT, Action.HEAVY, Action.RISE] \
 			and frame >= _open_frame and frame < _close_frame
 
 
@@ -676,7 +678,7 @@ func _exchanging() -> bool:
 
 
 func can_cancel(next: Action, axis := Vector2.ZERO) -> bool:
-	if not refined or demonstration or queued or cancel_count >= Rules.cap(tuning.values):
+	if parried or not refined or demonstration or queued or cancel_count >= Rules.cap(tuning.values):
 		return false
 	var source := cancel_source()
 	if source.is_empty() or not CANCEL_TARGETS.has(next):
@@ -1164,7 +1166,7 @@ func _cut() -> void:
 		pose = Swing.Underhand.JOIN
 	if action == Action.LIGHT and not hit and (queued or (reacting and outcome_tick < 0)):
 		pose = minf(pose, Melee.Blade.FOLLOW)
-	if action == Action.LIGHT and _switch_after_attack(miss_finish) and not hit and (outcome_tick < 0 or frame <= _close_frame):
+	if action == Action.LIGHT and not parried and _switch_after_attack(miss_finish) and not hit and (outcome_tick < 0 or frame <= _close_frame):
 		# The original cut turns back a few frames before FOLLOW. Ease out
 		# through that turn and keep both fists planted until the deadline.
 		if outcome_tick < 0:
@@ -1201,7 +1203,7 @@ func _cut() -> void:
 	var resolved := action == Action.LIGHT and outcome_tick >= 0
 	if not resolved and attack.in_contact_window() and pose >= (0.23 if action == Action.LIGHT else 0.34):
 		attack.strike_with_weapon(actor, previous, model.human.weapon.global_transform, STEP)
-	if action == Action.LIGHT and outcome_tick < 0 and (hit or pose >= Melee.Blade.FOLLOW):
+	if action == Action.LIGHT and not parried and outcome_tick < 0 and (hit or pose >= Melee.Blade.FOLLOW):
 		_resolve_light()
 	if action == Action.LIGHT and queued and not reacting and follow == Action.IDLE:
 		if hit:
@@ -1305,14 +1307,14 @@ func _kick() -> void:
 				kick.joint(model, "LeftFoot"), kick.joint(model, "LeftToes"),
 				shape.global_position - half, shape.global_position + half)
 		if points[0].distance_to(points[1]) <= capsule.radius + 0.05:
+			if fighting and not duel.contact(self):
+				return
 			kick.impact = frame
 			hit = true
 			_dummy_start = target.position
 			_push = -actor.basis.z * kick.PUSH
 			_recoil = 20
 			_hold = roundi(tuning.values.hitstop * 0.06)
-			if fighting:
-				duel.contact(self)
 			_note("Kick connected")
 	if kick.impact >= 0:
 		var t := smoothstep(0, 28, frame - kick.impact)
@@ -1404,6 +1406,8 @@ func _bash() -> void:
 	actor.position = Vector3(travel.x, 0, travel.z).limit_length(LIMIT) + Vector3.UP * travel.y
 	_pose(0.0)
 	if bash.touches(previous, model.human.weapon.global_transform, target.get_node("Collision")):
+		if fighting and not duel.contact(self):
+			return
 		hit = true
 		bash.contact = frame
 		bash.resistance = tuning.values.resistance * 0.01
@@ -1411,8 +1415,6 @@ func _bash() -> void:
 		_push = -actor.basis.z * bash.push_distance()
 		_recoil = 20
 		_hold = roundi(tuning.values.hitstop * 0.06)
-		if fighting:
-			duel.contact(self)
 		_note("Shaft contact")
 	if bash.contact >= 0:
 		var t := minf(1.0, (frame - bash.contact) / 17.0)
@@ -1535,7 +1537,9 @@ func _view() -> void:
 				stages = Swing.Grounded.PHASES
 			state = stages[attack.timing.phase_at(attack.progress)]
 			amount = attack.progress
-			if not hit and attack.phase_progress() > Melee.Blade.FOLLOW:
+			if parried:
+				hud.feedback.text = "Parried by knight"
+			elif not hit and attack.phase_progress() > Melee.Blade.FOLLOW:
 				hud.feedback.text = "Miss"
 	hud.phase.text = state
 	hud.bar.value = amount
@@ -1676,6 +1680,9 @@ func _guide() -> void:
 	# Keep the cue clear of the two top panels during free aim.
 	if not embedded and (point.x < 480 or (point.x > screen.x - 450 and hud.keys.visible)):
 		point.x = screen.x * 0.5
+	if parried:
+		hud.guide(point, "PARRIED", "Recover", hud.GOLD)
+		return
 	if action == Action.IDLE:
 		_opener_guide(point)
 		return

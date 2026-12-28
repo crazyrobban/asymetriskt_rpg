@@ -18,7 +18,7 @@ Press **F3 → Opponent → Start sparring**. You can also choose **Active sparr
 
 ![The active great axe knight with two health bars and the incoming parry direction](../../docs/screenshots/greataxe-sparring.png)
 
-Both fighters can deal damage in one exchange. A basic hit leaves the other fighter's swing, queued follow-up and recovery intact. Hitstop holds the attacker briefly. A successful parry slows the knight and opens the usual counter window. A dodge protects you during its evasion frames. The knight attacks and moves but does not parry, dodge or cancel in this version.
+Both fighters can deal damage in one exchange. A basic hit leaves the other fighter's swing, queued follow-up and recovery intact. Hitstop holds the attacker briefly. A successful parry slows the attacker and breaks their chain. You can still counter after your own parry. A dodge protects either fighter during its evasion frames.
 
 | F3 section | What to try |
 | --- | --- |
@@ -28,11 +28,29 @@ Both fighters can deal damage in one exchange. A basic hit leaves the other figh
 
 ![Active knight attack weights and resulting probabilities](../../docs/screenshots/greataxe-attack-mix.png)
 
-**Try a repeatable cancellation test.** Set light and overhead weights to zero, follow-up to 0%, cuts from your right to 100%, and aggression to 100%. Start at half speed and 2 m. Begin your own heavy, then try **A + E** during windup. Repeat with **R** and compare Balanced and Committed. Keep the same seed. Movement and contact can still change the sequence. To practise the other side, set cuts from your right to 0% and use **D + E**. **W + E** covers overheads and **S + E** covers the rising cut. The sparring cue shows the direction during the attack. Use the scripted drill for precise timing prompts.
+**Try a repeatable cancellation test.** Disable knight defence for this exercise. Set light and overhead weights to zero, follow-up to 0%, cuts from your right to 100%, and aggression to 100%. Start at half speed and 2 m. Begin your own heavy, then try **A + E** during windup. Repeat with **R** and compare Balanced and Committed. Keep the same seed. Movement and contact can still change the sequence. To practise the other side, set cuts from your right to 0% and use **D + E**. **W + E** covers overheads and **S + E** covers the rising cut. The sparring cue shows the direction during the attack. Use the scripted drill for precise timing prompts.
 
 **Round defaults.** Each fighter starts with 150 HP. Light, heavy, underhand and overhead hits deal 12, 28, 22 and 32 damage respectively. Bash deals 6 and kick deals 8. At zero HP the round ends and resets after two combat seconds. Unlimited health shows cumulative damage taken. Starting HP and seed apply on reset. Use **Save** for a local slot or **Export JSON** to share the whole setup, including the knight. Older profiles use the new sparring defaults.
 
 Both fighters use standard body size. Attack range follows the axe head. At 2 m, two simultaneous overhead steps can carry both blades past their targets. Compare 2.4 m to see the same exchange connect.
+
+### Test knight defence
+
+Open **F3 → Opponent → Knight defence**. The **Responses** tab lets you switch defence off for the original attack-only behaviour. Parry preference sets the split between parry and dodge attempts. **Cancel if permitted** applies only if the knight is busy and the shared combat rules allow a change. A committed swing stays committed.
+
+![Knight defence and response settings](../../docs/screenshots/greataxe-knight-defence.png)
+
+In **Perception**, set reaction time, recognition chance, direction accuracy and timing variation. The defaults are 250–400 ms, 85% recognition, 85% direction accuracy and up to 85 ms of timing error. The knight estimates contact from the visible axe head and shaft in front of it, within 3.25 m. It can miss a cue, guess the wrong side, react late or fall for a feint. Faster attacks may land before the knight has time to raise its guard. The estimates are based on the original great axe timings at 2 m. Changing the speed slider slows both fighters and the reaction clock together.
+
+Enable **Show knight decisions in the arena** to see a read, its countdown and the response under the knight's health bar. The parry direction describes the knight's own movement. A dodge normally goes backwards against side cuts and sideways against high or low attacks. Bash and kick have no dedicated defensive cue. A bash can still punish an early parry.
+
+**Try this comparison**
+
+1. Set **Knight behaviour → Tempo → Aggression** to 0%. The knight can still defend. In **Knight defence**, choose 100% parry preference, recognition and direction accuracy. Set timing variation to 0 ms.
+2. Start sparring at 2 m. Right-click for a heavy. Watch for the parry, then press **R** and repeat. Once the deep draw starts, try cancelling the heavy into a sideways dodge. The knight should commit to the original read.
+3. Set parry preference to 0% and compare a heavy with **W + click**. Check the direction of the dodge. Restore aggression to test trades. **Reset this tab** restores only the displayed options.
+
+**Save** and **Export JSON** include defensive behaviour and the decision guide. Profiles saved before knight defence keep it disabled until you enable it.
 
 ## Compare cancellation presets
 

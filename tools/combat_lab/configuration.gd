@@ -1,10 +1,10 @@
 extends Panel
 ## The workbench owns the shared tuning resource. This page only edits it.
 const Tune := preload("res://tools/combat_lab/tuning.gd")
-const ACTIONS := ["Parry", "Dodge", "Light cut", "Heavy diagonal", "Underhand", "Backhand study", "Overhead", "Shaft bash", "Front kick", "Input buffer", "Cancellations", "Health & damage", "Knight behaviour", "Attack mix"]
-const KEYS := ["Direction + E", "Direction + Space", "Left click", "Right click", "Q  /  After a missed light", "Playback only", "W + click", "S + click", "Parry → E", "All attacks", "Great axe   /   Playtest", "Active sparring", "Great axe", "Great axe"]
+const ACTIONS := ["Parry", "Dodge", "Light cut", "Heavy diagonal", "Underhand", "Backhand study", "Overhead", "Shaft bash", "Front kick", "Input buffer", "Cancellations", "Health & damage", "Knight behaviour", "Attack mix", "Knight defence"]
+const KEYS := ["Direction + E", "Direction + Space", "Left click", "Right click", "Q  /  After a missed light", "Playback only", "W + click", "S + click", "Parry → E", "All attacks", "Great axe   /   Playtest", "Active sparring", "Great axe", "Great axe", "Active sparring"]
 const PREVIEWS := [6, 13, 1, 2, 4, 9, 3, 5, 12, 2, 2]
-const PROFILES := [-1, -1, 0, 1, 3, 4, 2, -1, -1, -1, -1, -1, -1, -1]
+const PROFILES := [-1, -1, 0, 1, 3, 4, 2, -1, -1, -1, -1, -1, -1, -1, -1]
 const MOVEMENT := ["", "", "move_light", "move_heavy", "move_rise", "move_rise", "move_overhead", "move_bash", "move_kick", ""]
 const CHAINS := ["", "", "Heavy on hit   /   Underhand on miss", "Heavy → Underhand", "Underhand → Overhead", "Backhand → Overhead"]
 const SECTIONS := ["Actions", "Combat rules", "Opponent"]
@@ -139,6 +139,8 @@ func _build() -> void:
 		_tabs = ["Movement", "Tempo"]
 	elif action == 13:
 		_tabs = ["Attacks"]
+	elif action == 14:
+		_tabs = ["Responses", "Perception"]
 	if action == 10 or OPENERS.has(action):
 		_tabs.append("Windup")
 	if action == 10:
@@ -201,6 +203,19 @@ func _build() -> void:
 
 func _sparring_fields() -> void:
 	match _tabs[tab]:
+		"Responses":
+			_field("bot_parry", "Parry preference", 0, 5, "%")
+			_field("bot_redirect", "Cancel if permitted", 1, 5, "%")
+			_round_option("bot_defend", "Enable knight defence", 321)
+			_round_option("bot_debug", "Show knight decisions in the arena", 375)
+			_note("0% always attempts a dodge. 100% always attempts a directional parry. The knight follows your cancellation rules and dodge cooldown. Disable defence to practise trades.")
+		"Perception":
+			_field("bot_read_min", "Fastest reaction", 0, 25, " ms")
+			_field("bot_read_max", "Slowest reaction", 1, 25, " ms")
+			_field("bot_notice", "Recognise an attack", 2, 5, "%")
+			_field("bot_accuracy", "Read direction correctly", 3, 5, "%")
+			_field("bot_error", "Timing variation", 4, 5, " ms")
+			_note("The clock starts when the axe visibly loads. A read can be late or wrong. A feint can draw the defence early. Use R to replay the same random sequence.")
 		"Damage":
 			_field("player_hp", "Your starting health", 0, 5, " HP")
 			_field("bot_hp", "Knight starting health", 1, 5, " HP")
@@ -209,10 +224,10 @@ func _sparring_fields() -> void:
 			_note("Basic hits never interrupt either fighter. Damage changes apply on contact. Starting health applies on reset.")
 		"Rounds":
 			_field("hitstop", "Attacker hitstop", 0, 5, " ms")
-			_field("stagger", "Knight stagger after a parry", 1)
+			_field("stagger", "Stagger after a parry", 1)
 			_round_option("endless", "Unlimited health   ·   track damage taken", 321)
 			_round_option("auto_reset", "Restart two seconds after a knockout", 377)
-			_note("Hitstop briefly holds the attacker on impact. Only a successful parry staggers the knight. Press R to restart at any time.")
+			_note("Hitstop briefly holds the attacker on impact. A successful parry staggers the attacker. Press R to restart at any time.")
 		"Movement":
 			_field("bot_range", "Preferred distance", 0, 5, " cm")
 			_field("bot_speed", "Movement speed", 1, 5, "%")
@@ -221,7 +236,7 @@ func _sparring_fields() -> void:
 			_note("Higher distances can put the knight out of reach. Reset with R to repeat the random choices from this seed. Your movement and contact still affect the fight.")
 		"Tempo":
 			_field("bot_pressure", "Aggression", 0, 5, "%")
-			_field("bot_reaction", "Reaction in range", 1, 25, " ms")
+			_field("bot_reaction", "Attack delay in range", 1, 25, " ms")
 			_field("bot_min", "Minimum pause", 2, 25, " ms")
 			_field("bot_max", "Maximum pause", 3, 25, " ms")
 			_note("Pause starts after recovery. Once in range and ready, the knight rolls aggression every 250 ms. At 0% the knight follows without attacking.")
@@ -253,6 +268,13 @@ func _sparring_chart() -> void:
 		_detail("Heavy damage", "%d vs %d" % [roundi(0.28 * v.player_power), roundi(0.28 * v.bot_power)], 165)
 		_detail("Overhead damage", "%d vs %d" % [roundi(0.32 * v.player_power), roundi(0.32 * v.bot_power)], 208)
 		_detail("Basic hit interrupt", "Off", 262)
+	elif action == 14:
+		_detail("Defence", "Enabled" if v.bot_defend else "Off", 74)
+		_detail("Reaction", "%d – %d ms" % [v.bot_read_min, v.bot_read_max], 114)
+		_detail("Parry / dodge", "%d%% / %d%%" % [v.bot_parry, 100 - v.bot_parry], 154)
+		_detail("Direction accuracy", "%d%%" % v.bot_accuracy, 194)
+		_detail("Cancel if legal", "%d%%" % v.bot_redirect, 234)
+		_detail("Decision guide", "On" if v.bot_debug else "Off", 274)
 	else:
 		var total := float(v.bot_light + v.bot_heavy + v.bot_overhead)
 		var bar_x := 22.0
@@ -510,7 +532,7 @@ func _field(key: String, title: String, row: int, step := 1.0, unit := " frames"
 		value = tune.values[key]
 	if key == "kick_window":
 		limits.y = tune.values.parry_success
-	var y := 143 + (66 if (action == 10 and tab == 1) or action == 13 else 80) * row
+	var y := 143 + (66 if (action == 10 and tab == 1) or action >= 13 else 80) * row
 	host.text_at(_body, Rect2(24, y, 311, 26), title, 16)
 	var label: Label = host.text_at(_body, Rect2(336, y, 282, 26), "", 15, MINT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -546,9 +568,10 @@ func _adjust(value: float, key: String) -> void:
 		if v.bot_light + v.bot_heavy + v.bot_overhead - v[key] + value == 0:
 			value = 1
 			_fields[key][0].set_value_no_signal(value)
-	if key in ["bot_min", "bot_max"]:
-		var other := "bot_max" if key == "bot_min" else "bot_min"
-		if (key == "bot_min" and value > tune.values[other]) or (key == "bot_max" and value < tune.values[other]):
+	if key in ["bot_min", "bot_max", "bot_read_min", "bot_read_max"]:
+		var minimum := key.ends_with("_min")
+		var other := key.replace("_min", "_max") if minimum else key.replace("_max", "_min")
+		if (minimum and value > tune.values[other]) or (not minimum and value < tune.values[other]):
 			tune.values[other] = roundi(value)
 			_fields[other][0].set_value_no_signal(value)
 			_label(other)

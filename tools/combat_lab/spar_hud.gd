@@ -5,6 +5,7 @@ var maximum: Vector2i
 var lost: Vector2i
 var unlimited: bool
 var message: String
+var decision := ""
 
 
 func update_score(current: Vector2i, limits: Vector2i, totals: Vector2i, endless: bool, cue: String) -> void:
@@ -29,6 +30,11 @@ func _draw() -> void:
 		draw_string(font, Vector2(x, 28), amount, HORIZONTAL_ALIGNMENT_RIGHT, width, 14)
 		draw_rect(Rect2(x, 35, width, 5), Color("354d60"))
 		draw_rect(Rect2(x, 35, width * hp[i] / maximum[i], 5), tint)
+	if not decision.is_empty():
+		var label := decision
+		var w := maxf(width + 12, font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 20)
+		draw_rect(Rect2(size.x - 8 - w, 50, w, 26), Color("0b151fe6"))
+		draw_string(font, Vector2(size.x - 8 - w, 68), label, HORIZONTAL_ALIGNMENT_CENTER, w, 13, Color("f4c27a"))
 	if not message.is_empty():
 		var span := font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 24
 		var y := 10 if size.x - width * 2 - 48 > span else 52

@@ -84,6 +84,13 @@ Open **Cancels** beside **Recovery**. Keep the same attack timings, range and sp
 - [ ] **Spacing** — Try 1.6 m, 2 m and 2.4 m. Watch whether the blade passes behind you at close range. Check the knight's steps after a shaft bash and a parry into kick.
 - [ ] **Repeatability** — Turn on unlimited health in Combat rules → Health & damage → Rounds. Press R between tests. Export the profile with feedback so the seed, spacing and timing settings travel together.
 
+## 7 · Knight defence
+
+- [ ] **Read the cue** — Open **F3 → Opponent → Knight defence** and enable the decision guide. Compare a right heavy, a left heavy from right grip, an overhead and Q. Does the knight respond to the visible draw rather than the grip switch?
+- [ ] **Bait a parry** — Set aggression to 0% and parry preference to 100%. Cancel a heavy into a dodge after the knight sees the deep draw. Watch whether the knight commits and leaves time to punish the miss.
+- [ ] **Test evasions** — Set parry preference to 0%. Compare a step back against a diagonal with a sidestep against an overhead. Try it near the arena boundary. Look for foot sliding or an impossible second dodge.
+- [ ] **Check fairness** — Restore aggression and compare Balanced and Committed. Is a committed knight still vulnerable? Does it occasionally misread a fast light? Switch defence off to compare the original behaviour. Save the profile with feedback.
+
 ## Automated checks
 
 The transition suite passed 4,730 checks across both grips. It covers five presets, 20 replacement pairs, commitment, repeat inputs, opening and recovery handoffs, the exact catch, missed parries, cooldowns, extreme dodge timings and reset. The Playtest, workbench and configuration suites passed with both movesets. The animation studies, parry lab, smoke, arsenal, weapon contact, locomotion and shield tests passed too. Please judge weight, silhouette, foot sliding and whether the cues leave enough reaction time.

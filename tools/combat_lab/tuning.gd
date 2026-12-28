@@ -36,12 +36,18 @@ const WINDUP_KEYS := [
 	"parry_rise_pct", "dodge_rise_pct",
 	"parry_overhead_pct", "dodge_overhead_pct",
 	"parry_bash_pct", "dodge_bash_pct",]
+const BOT_DEFENCE := [
+	"bot_defend", "bot_read_min", "bot_read_max", "bot_notice", "bot_accuracy",
+	"bot_parry", "bot_redirect", "bot_error", "bot_debug"]
 const SPARRING := [
 	"player_hp", "bot_hp", "player_power", "bot_power", "endless",
 	"auto_reset", "bot_pressure", "bot_reaction", "bot_range", "bot_speed",
 	"bot_min", "bot_max", "bot_retreat", "bot_seed", "bot_light",
 	"bot_heavy", "bot_overhead", "bot_chain", "bot_right"]
 const BASE := {
+	"bot_defend": 1, "bot_read_min": 250, "bot_read_max": 400,
+	"bot_notice": 85, "bot_accuracy": 85, "bot_parry": 60,
+	"bot_redirect": 60, "bot_error": 85, "bot_debug": 0,
 	"player_hp": 150, "bot_hp": 150, "player_power": 100, "bot_power": 100,
 	"endless": 0, "auto_reset": 1, "bot_pressure": 60, "bot_reaction": 350,
 	"bot_range": 200, "bot_speed": 100, "bot_min": 500, "bot_max": 1500,
@@ -79,6 +85,11 @@ const BASE := {
 	"drill": 0.0, "speed": 1.0, "range": 2.0, "hold": 200.0, "miss": 300.0, "step": 0.0,
 	"resistance": 75.0, "hitstop": 15.0, "height": 100.0, "width": 100.0}
 const BOUNDS := {
+	"bot_defend": Vector2(0, 1), "bot_read_min": Vector2(0, 800),
+	"bot_read_max": Vector2(0, 800), "bot_notice": Vector2(0, 100),
+	"bot_accuracy": Vector2(0, 100), "bot_parry": Vector2(0, 100),
+	"bot_redirect": Vector2(0, 100), "bot_error": Vector2(0, 300),
+	"bot_debug": Vector2(0, 1),
 	"player_hp": Vector2(25, 500), "bot_hp": Vector2(25, 500), "player_power": Vector2(0, 250),
 	"bot_power": Vector2(0, 250), "endless": Vector2(0, 1), "auto_reset": Vector2(0, 1),
 	"bot_pressure": Vector2(0, 100), "bot_reaction": Vector2(0, 1200), "bot_range": Vector2(100, 260),
@@ -263,7 +274,9 @@ func load_slot(slot: int) -> bool:
 		settings.erase("weighted")
 	if not settings.has("refined"):
 		settings.refined = 0
-	for key in SPARRING + WINDUP_KEYS + PACKAGE + DEFENCE + SWITCHES + OPPONENT + RECOVERY + TRANSFER + LIGHT_TRANSFER + ["grip", "low_ms", "high_ms", "high_miss", "recoil_ms", "miss_switch_ms", "overhead_switch_ms"]:
+	if not settings.has("bot_defend"):
+		settings.bot_defend = 0
+	for key in BOT_DEFENCE + SPARRING + WINDUP_KEYS + PACKAGE + DEFENCE + SWITCHES + OPPONENT + RECOVERY + TRANSFER + LIGHT_TRANSFER + ["grip", "low_ms", "high_ms", "high_miss", "recoil_ms", "miss_switch_ms", "overhead_switch_ms"]:
 		if not settings.has(key):
 			settings[key] = BASE[key]
 	# Older slots have only the percentage-based queue.
@@ -281,11 +294,13 @@ func _apply(settings: Dictionary, curves: Array, input: Dictionary) -> bool:
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(value) \
 				or value < BOUNDS[key].x or value > BOUNDS[key].y:
 			return false
-	for key in SPARRING + WINDUP_KEYS + PACKAGE + DEFENCE + SWITCHES + ["drill", "early"]:
+	for key in BOT_DEFENCE + SPARRING + WINDUP_KEYS + PACKAGE + DEFENCE + SWITCHES + ["drill", "early"]:
 		if key != "dodge_distance":
 			if settings[key] != int(settings[key]):
 				return false
 			settings[key] = int(settings[key])
+	if settings.bot_read_min > settings.bot_read_max:
+		return false
 	if settings.bot_min > settings.bot_max or settings.bot_light + settings.bot_heavy + settings.bot_overhead == 0:
 		return false
 	if settings.kick_window > settings.parry_success:
@@ -352,6 +367,10 @@ func import_profile(filename: String) -> bool:
 		return false
 	# Both older v1 layouts lack all ten windup settings. Reject a
 	# partially populated group instead of silently repairing an edit.
+	if not BOT_DEFENCE.any(func(key): return settings.has(key)):
+		for key in BOT_DEFENCE:
+			settings[key] = BASE[key]
+		settings.bot_defend = 0
 	if not SPARRING.any(func(key): return settings.has(key)):
 		for key in SPARRING:
 			settings[key] = BASE[key]
