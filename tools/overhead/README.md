@@ -14,9 +14,11 @@ Press [**I Low guard**](../../docs/screenshots/greataxe-guard.mp4) to compare th
 
 Press **Y** to open the [left parry drill](../../docs/screenshots/greataxe-left-parry.mp4) or return to the attack lab. Select **1** for a diagonal great axe or **2** for a horizontal greatsword. Both come from the defender's left. Watch the same step to the right with a different shaft angle calculated from each incoming path. The gold dot marks weapon contact.
 
-The [simple counter-sweep](../../docs/screenshots/greataxe-simple-parry.mp4) starts enabled. The defender steps right, turns just enough to clear the blade and begins returning to guard. A successful parry makes the attacker recoil and shift weight onto the rear leg. The gold band and countdown show the half-second stagger in simulation time. A miss leaves the attack uninterrupted.
+The [front kick](../../docs/screenshots/greataxe-front-kick.mp4) starts enabled. After a successful short counter-sweep, the defender steps in on the right foot, lifts the left knee and draws the axe back to the right. Boot contact sends the opponent back 0.88 m. The drill ends in guard with the fighters 1.92 m apart, within reach of the heavy diagonal. The gold band shows the half-second parry stagger. A green tick marks kick contact.
 
-Press **C** to cycle through the [downward parry](../../docs/screenshots/greataxe-down-parry.mp4), the [full counter-sweep](../../docs/screenshots/greataxe-counter-sweep.mp4), the original parry and the simple counter-sweep. Only the simple version includes the stagger. In the downward version the upper hand presses forward and down, guiding the incoming blade outside the left leg.
+In manual mode, press **Q** after the parry input to queue the kick or within the first quarter second after contact. Skip **Q** to recover normally. A failed parry cancels the follow-up. A missed kick leaves the opponent in place.
+
+Press **C** to cycle through the [simple counter-sweep without a kick](../../docs/screenshots/greataxe-simple-parry.mp4), the [downward parry](../../docs/screenshots/greataxe-down-parry.mp4), the [full counter-sweep](../../docs/screenshots/greataxe-counter-sweep.mp4), the original parry and the front kick. The two short sweeps include the stagger.
 
 Press **M** for manual timing. Hold **D** and right-click during the green window, or tap **F**. A deflection requires both timely input and contact between the blade and the clear shaft between the hands. Press **Space** to pause, **Right Arrow** to step, or **R** to replay. Drag with the left mouse button to orbit. The drill previews one parry direction and has no gameplay damage or riposte.
 

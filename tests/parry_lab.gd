@@ -151,6 +151,91 @@ func trial(lab, sword: bool) -> void:
 	lab.attacker.position.x = 0
 
 
+# Sample the existing heavy diagonal on the defender at the actual
+# landing spot. The lab preview itself stops in guard.
+func heavy_reaches(lab) -> bool:
+	var enemy: Skeleton3D = lab.attacker.human.skeleton
+	var base := joint(enemy, "Hips")
+	var top := joint(enemy, "Head")
+	var reached := false
+	lab.defender.overhead = lab.attacker.overhead
+	for f in range(42, 51):
+		lab.defender.animate_motion(0, 0.0, false, false, f * 0.01, false, lab.Blade.Move.OVERHEAD)
+		var axe: Transform3D = lab.defender.human.weapon.global_transform
+		var pair := Geometry3D.get_closest_points_between_segments(base, top,
+				axe * Vector3(-0.317, 0.91, 0), axe * Vector3(0.317, 0.91, 0))
+		if pair[0].distance_to(pair[1]) < 0.26:
+			reached = true
+	lab.defender.overhead = lab.guard
+	return reached
+
+
+func kick_trial(lab, sword: bool) -> void:
+	key(lab, KEY_2 if sword else KEY_1)
+	var kick = lab.guard.kick
+	var rig: Skeleton3D = lab.defender.human.skeleton
+	var start: float = lab.attacker.position.z
+	var support := Vector3.ZERO
+	var wrists := {}
+	for i in lab.duration():
+		lab.advance()
+		if kick.impact < 0:
+			check(is_equal_approx(lab.attacker.position.z, start), "Push before boot contact")
+		if kick.frame == 12:
+			support = joint(rig, "RightFoot")
+		if kick.frame >= 12 and kick.frame <= 40:
+			check(joint(rig, "RightFoot").distance_to(support) < 0.004, "Kick support slid")
+		if kick.frame == 24:
+			check(joint(rig, "LeftFoot").y > 0.92, "Missing front kick extension")
+			var weapon: Transform3D = lab.defender.human.weapon.global_transform
+			var mid: Vector3 = weapon * (Vector3.UP * lab.Guard.CENTRE)
+			check(mid.x > 0.32 and mid.y > 1.10, "Axe did not draw back to the right")
+		if kick.frame >= 0:
+			for side in ["Left", "Right"]:
+				var hand := rig.find_bone(side + "Hand")
+				var rot := rig.get_bone_pose_rotation(hand)
+				check(rot.angle_to(wrists.get(side, rot)) < deg_to_rad(16), "Wrist snap during kick")
+				wrists[side] = rot
+	check(lab.contact == lab.ARRIVAL and kick.impact > lab.contact and kick.impact < lab.contact + 30,
+			"Automatic kick should land during stagger")
+	check(is_equal_approx(start - lab.attacker.position.z, 0.88), "Unexpected kick pushback")
+	check(heavy_reaches(lab), "Heavy blade cannot reach after kick")
+	key(lab, KEY_M)
+	for press in [-1, 47, 54, 60]:
+		lab.restart()
+		check(kick.impact < 0 and lab.defender.position.z == 0.0, "Kick leaked into replay")
+		for i in 124:
+			if lab.tick == press:
+				key(lab, KEY_F)
+			if lab.tick == 63:
+				key(lab, KEY_Q)
+			lab.advance()
+		check((kick.impact >= 0) == (press == 54), "Queued kick requires a parry")
+	lab.restart()
+	for i in 120:
+		if lab.tick == lab.START:
+			key(lab, KEY_F)
+		lab.advance()
+	check(lab.contact >= 0 and kick.frame == -1, "Manual kick should be optional")
+	# A late follow-up can be pressed on confirmation. Moving the
+	# attacker clear after the parry should make the kick miss.
+	for sidestep in [false, true]:
+		lab.restart()
+		for i in 130:
+			if lab.tick == lab.START:
+				key(lab, KEY_F)
+			if lab.tick == lab.ARRIVAL + 12:
+				key(lab, KEY_Q)
+			if sidestep and kick.frame == 12:
+				lab.attacker.position.x = 1.5
+			lab.advance()
+		check(kick.frame > 25 and (kick.impact < 0) == sidestep, "Kick needs actual boot contact")
+		if sidestep:
+			check(is_equal_approx(lab.attacker.position.z, start), "Missed kick pushed enemy")
+		lab.attacker.position.x = 0.0
+	key(lab, KEY_M)
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
 	await scene_changed
@@ -161,8 +246,12 @@ func run() -> void:
 	check(lab.automatic, "Expected demo")
 	key(lab, KEY_RIGHT)
 	check(not lab.playing and lab.tick == 1, "Single step")
+	check(lab.guard.style == lab.Guard.Style.KICK, "Default to front kick")
+	for sword in [false, true]:
+		kick_trial(lab, sword)
+	key(lab, KEY_C)
 	for style in [lab.Guard.Style.SIMPLE, lab.Guard.Style.DOWN, lab.Guard.Style.SWEEP, lab.Guard.Style.ORIGINAL]:
-		check(lab.guard.style == style, "Cycle through all four parries")
+		check(lab.guard.style == style, "Cycle through the previous parries")
 		for sword in [false, true]:
 			trial(lab, sword)
 		key(lab, KEY_C)
@@ -190,6 +279,6 @@ func run() -> void:
 	await scene_changed
 	check(current_scene.name == "CombatLab", "Return to attack lab")
 	if not failed:
-		print("PASS: short sweep, 0.5 s stagger on contact, downward guide, lead leg clearance, active counter-sweep, toe pivot, original parry, parry angles, grip, step, swept contact, deflection, manual timing, misses and lab navigation")
+		print("PASS: queued front kick, pushback, heavy range, short sweep, 0.5 s stagger on contact, downward guide, lead leg clearance, active counter-sweep, toe pivot, original parry, parry angles, grip, step, swept contact, deflection, manual timing, misses and lab navigation")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

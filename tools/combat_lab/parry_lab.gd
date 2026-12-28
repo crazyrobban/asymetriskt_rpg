@@ -11,6 +11,8 @@ const ARRIVAL := 70
 const START := ARRIVAL - 16
 const TOTAL := 142
 const STAGGER_FRAMES := 30
+const KICK_OPEN := 6
+const KICK_CLOSE := 16
 const AXE_PATH := [[0, 0.0], [15, 0.0], [38, 0.17], [54, 0.29], [64, 0.389],
 	[70, 0.439], [76, 0.489], [88, 0.556], [119, 0.84], [138, 0.915], [142, 0.915]]
 const SWORD_PATH := [[0, 0.0], [18, 0.0], [46, 0.17], [55, 0.23], [64, 0.323],
@@ -27,9 +29,12 @@ var playing := true
 var tick := 0
 var input_tick := -1
 var contact := -1
+var kick_at := -1
+var _queued := false
+var _origin_z: float
 var separation := INF
 var marker := MeshInstance3D.new()
-var _yaw := -0.78
+var _yaw := -1.18
 var _pitch := 0.18
 var _range := 6.65
 var _credit := 0.0
@@ -49,7 +54,7 @@ var _lead: float
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Great axe | Simple parry"
+	get_window().title = "Combat Lab | Great axe | Front kick"
 	defender.overhead = guard
 	add_child(defender)
 	defender.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -76,7 +81,8 @@ func select(use_sword: bool) -> void:
 	sword = use_sword
 	var weapon: int = G.Greatsword if sword else G.Greataxe
 	attacker.human.wear(weapon | G.IronChain | G.ChainHelm | G.ChainPants | G.ChainBoots | G.ChainGloves)
-	attacker.position.z = -2.32 if sword else -2.18
+	_origin_z = -2.32 if sword else -2.18
+	attacker.position.z = _origin_z
 	attacker.human.fixed_grip_roll = Vector2.ZERO
 	_swing(0.0)
 	var rig: Skeleton3D = attacker.human.skeleton
@@ -105,7 +111,21 @@ func _swing(progress: float, delta := 0.0) -> void:
 			Blade.Move.LEFT if sword else Blade.Move.OVERHEAD)
 
 
+func duration() -> int:
+	return TOTAL + 22 if guard.style == Guard.Style.KICK else TOTAL
+
+
+func queue_kick() -> void:
+	if guard.style == Guard.Style.KICK and input_tick >= 0 and tick < ARRIVAL + KICK_CLOSE:
+		_queued = true
+
+
 func restart() -> void:
+	kick_at = -1
+	_queued = false
+	guard.kick.reset(-_origin_z)
+	defender.position = Vector3.ZERO
+	attacker.position.z = _origin_z
 	tick = 0
 	contact = -1
 	input_tick = -1
@@ -131,26 +151,45 @@ func parry() -> void:
 
 
 func _defend(delta: float) -> void:
-	guard.clock = mini(tick, TOTAL - tick)
+	guard.clock = mini(tick, duration() - tick)
+	defender.position.x = 0.0
+	defender.position.z = 0.0
 	guard.age = tick - input_tick if input_tick >= 0 else -1
 	guard.recoil = tick - contact if contact >= 0 else -1
 	defender.animate_motion(0, delta, false, false, 0.0, false, Blade.Move.OVERHEAD)
 	guard.plant_right(defender.human.skeleton)
+	if guard.kick.frame >= 0:
+		guard.kick.step_in(defender)
 
 
 func advance() -> void:
-	if tick >= TOTAL:
+	if tick >= duration():
 		restart()
 		return
 	tick += 1
 	if automatic and tick == START:
 		parry()
+	if guard.style == Guard.Style.KICK and contact >= 0 and tick - contact >= KICK_OPEN:
+		if kick_at < 0 and (automatic or _queued):
+			kick_at = tick
+		if kick_at >= 0:
+			guard.kick.frame = tick - kick_at
+	attacker.position.z = _origin_z
 	var old_bar := defender.human.weapon.global_transform
 	var old_blade := attacker.human.weapon.global_transform
 	_defend(STEP)
 	if contact >= 0:
 		_deflect(tick - contact)
 		marker.visible = tick - contact <= _guide_frames()
+		if guard.kick.frame > 2:
+			guard.kick.clear_weapon(attacker)
+		if guard.kick.touches(defender, attacker):
+			guard.kick.impact = tick
+			_stop = 2
+		if guard.kick.impact >= 0:
+			guard.kick.push_back(attacker, tick - guard.kick.impact)
+		if guard.style == Guard.Style.KICK and not sword:
+			guard.kick.steady_arms(attacker.human.skeleton)
 	else:
 		_swing(_progress(tick), STEP)
 		if in_window(input_tick) and guard.age >= Guard.ACTIVE and guard.age <= Guard.END:
@@ -382,5 +421,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_M: toggle_mode()
 			KEY_C: toggle_sweep()
 			KEY_F: manual()
+			KEY_Q: queue_kick()
 			KEY_R: restart()
 			KEY_Y: leave()

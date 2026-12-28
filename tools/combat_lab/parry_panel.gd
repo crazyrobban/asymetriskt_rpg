@@ -68,15 +68,19 @@ func refresh(lab) -> void:
 	_axe.button_pressed = not lab.sword
 	_sword.button_pressed = lab.sword
 	_mode.button_pressed = lab.automatic
-	_sweep.text = ["C   Simple", "C   Downward", "C   Counter-sweep", "C   Original"][lab.guard.style]
+	_sweep.text = ["C   Front kick", "C   Simple", "C   Downward", "C   Counter-sweep", "C   Original"][lab.guard.style]
 	_sweep.button_pressed = lab.guard.sweeping
 	_angle.text = "Guard   %d° from vertical" % roundi(rad_to_deg(lab.guard.angle))
-	_time.text = "Frame %03d   /   %d" % [_tick, lab.TOTAL]
+	_time.text = "Frame %03d   /   %d" % [_tick, lab.duration()]
 	_status.text = "Horizontal swing" if lab.sword else "Diagonal strike"
 	_readout.text = "Automatic timing    /    M to try it yourself" if lab.automatic else "Press D + RMB or F in the green window"
+	if lab.guard.style == lab.Guard.Style.KICK and not lab.automatic:
+		_readout.text = "D + RMB or F to parry, then Q to kick"
 	if lab.input_tick >= 0:
 		_status.text = "Intercept"
 		_readout.text = "Committed on frame %d" % lab.input_tick
+		if lab.guard.style == lab.Guard.Style.KICK and not lab.automatic:
+			_readout.text = "Kick queued" if lab._queued else "Q   Queue front kick"
 	elif not lab.automatic and lab.in_window(_tick):
 		_status.text = "Parry now"
 	if _hit >= 0:
@@ -92,6 +96,8 @@ func refresh(lab) -> void:
 				_readout.text = "Opponent staggered    /    %.2f s left" % (remaining * lab.STEP)
 			else:
 				_readout.text = "Opponent steady"
+		if lab.guard.style == lab.Guard.Style.KICK:
+			_kick_status(lab)
 	elif _tick > lab.ARRIVAL + 5:
 		_status.text = "Missed"
 		_readout.text = "No input"
@@ -103,13 +109,29 @@ func refresh(lab) -> void:
 	_bar.queue_redraw()
 
 
+func _kick_status(lab) -> void:
+	var kick = lab.guard.kick
+	if kick.impact >= 0:
+		_status.text = "Push back" if _tick - kick.impact < 33 else "Heavy range"
+		_readout.text = "Kick connected    /    %.2f m apart" % (lab.defender.position.z - lab.attacker.position.z)
+	elif kick.frame >= 0:
+		_status.text = "Step in" if kick.frame < 12 else "Front kick"
+		_readout.text = "Draw axe back" if kick.frame < 17 else "Extend"
+		if kick.frame > 25:
+			_readout.text = "Kick missed"
+	elif not lab.automatic and _tick - _hit < lab.KICK_CLOSE:
+		_readout.text = "Kick queued" if lab._queued else "Q   Front kick"
+
+
 func _timeline(lab) -> void:
-	var unit: float = _bar.size.x / lab.TOTAL
+	var unit: float = _bar.size.x / lab.duration()
 	_bar.draw_rect(Rect2(0, 7, _bar.size.x, 6), Color("33434d"))
 	_bar.draw_rect(Rect2(0, 7, unit * _tick, 6), Color("697f90"))
 	_bar.draw_rect(Rect2(unit * (lab.ARRIVAL - lab.Guard.END), 5, unit * (lab.Guard.END - lab.Guard.ACTIVE), 10), MINT)
 	if lab.guard.simple and _hit >= 0:
 		_bar.draw_rect(Rect2(unit * _hit, 5, unit * lab.STAGGER_FRAMES, 10), GOLD)
+	if lab.guard.kick.impact >= 0:
+		_bar.draw_rect(Rect2(unit * lab.guard.kick.impact, 1, 4, 18), MINT)
 	_bar.draw_rect(Rect2(unit * lab.ARRIVAL, 3, 3, 14), GOLD)
 	_bar.draw_rect(Rect2(unit * _tick - 2, 1, 4, 18), Color.WHITE)
 

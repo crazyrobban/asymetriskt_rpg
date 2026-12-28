@@ -14,10 +14,11 @@ var recoil := -1
 var angle := 0.0
 var intercept := Vector3.ZERO
 var _stride := Vector2.ZERO
-enum Style { SIMPLE, DOWN, SWEEP, ORIGINAL }
-var style := Style.SIMPLE
+var kick := preload("res://tools/combat_lab/front_kick.gd").new()
+enum Style { KICK, SIMPLE, DOWN, SWEEP, ORIGINAL }
+var style := Style.KICK
 var simple: bool:
-	get: return style == Style.SIMPLE
+	get: return style == Style.SIMPLE or style == Style.KICK
 var sweeping: bool:
 	get: return style != Style.ORIGINAL
 var downward: bool:
@@ -45,7 +46,8 @@ func apply(model, _pose: float) -> Vector3:
 	if age < 0:
 		return step
 	if sweeping:
-		return _counter_sweep(model, step)
+		step = _counter_sweep(model, step)
+		return kick.coil(model, step) if kick.frame >= 0 else step
 	var human = model.human
 	var hips: Node3D = human.get_node("Hips")
 	var release := smoothstep(25, 45, age) if recoil < 0 else smoothstep(12, 34, recoil)
