@@ -295,6 +295,65 @@ func check_light_impact(lab) -> void:
 	panel.resistance.value = 75
 
 
+func check_miss_chain(lab, heavy_frames: Array[Transform3D]) -> void:
+	var panel = lab.hud
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var hips: Node3D = human.get_node("Hips")
+	var key := InputEventKey.new()
+	key.keycode = KEY_M
+	key.pressed = true
+	lab._unhandled_input(key)
+	check(panel.miss_chain.button_pressed and panel.chain.button_pressed, "Miss shortcut changed hit option")
+	panel.distance.value = 2.5
+	await physics_frame
+	await physics_frame
+	var rear := bone_position(rig, "RightFoot")
+	var lead := bone_position(rig, "LeftFoot")
+	var guard: Transform3D = human.weapon.global_transform
+	var wrists := {}
+	var start := 57
+	var shaft := Vector3.ZERO
+	var turn := 0.0
+	var last := Vector3.ZERO
+	var spacing := 0.64
+	lab._swing_light()
+	lab.playing = false
+	for i in range(1, start + 123):
+		lab._advance(false)
+		var weapon: Transform3D = human.weapon.global_transform
+		var tip := weapon * (Vector3.UP * 1.216)
+		check_grip(human, wrists, human.spacing + human.grip_slide)
+		if i == 34:
+			check(tip.x < -0.85 and tip.y < 0.60 and lab._offset.light.heavy_tick == 0,
+					"Miss cut short the low follow-through")
+		if i == 36:
+			turn = hips.rotation.y
+			shaft = weapon.basis.y
+			check(lab.opening_hit == -1 and lab._offset.light.heavy_tick == start, "Miss gather timing")
+		if i == 41:
+			check(turn - hips.rotation.y > deg_to_rad(4) and shaft.angle_to(weapon.basis.y) < deg_to_rad(4)
+					and is_equal_approx(human.spacing, 0.64), "Axe did not lag the hip turn")
+		if i >= 36 and i <= start + 8:
+			check(tip.distance_to(last) < 0.24 and tip.x > last.x - 0.005, "Discontinuous miss arc")
+			check(lead.distance_to(bone_position(rig, "LeftFoot")) < 0.003
+					and rear.distance_to(bone_position(rig, "RightFoot")) < 0.003, "Miss foot slide")
+			check(spacing >= human.spacing and spacing - human.spacing < 0.015, "Uneven miss grip slide")
+		if i == 49:
+			check(absf(tip.x) < 0.2 and tip.y > 0.85 and tip.z > -1.72, "Expected an inward arc")
+		if i >= start + 8 and i <= start + 86:
+			var reference := heavy_frames[i - start - 8]
+			check(weapon.origin.distance_to(reference.origin) < 0.015
+					and weapon.basis.is_equal_approx(reference.basis), "Miss changed the heavy strike")
+		if i < start + 70:
+			check(lab.contact_tick == -1 and lab.target.health == 100, "Miss redirect dealt damage")
+		last = tip
+		spacing = human.spacing
+	check(lab.contact_tick == start + 70 and lab.target.health == 90, "Heavy should reach after a miss")
+	check(lab.attack.progress == 1.0 and guard.origin.distance_to(human.weapon.global_position) < 0.012,
+			"Miss chain lost guard")
+
+
 func check_light_chain(lab) -> void:
 	var panel = lab.hud
 	var human = lab.model.human
@@ -353,7 +412,8 @@ func check_light_chain(lab) -> void:
 	for i in 54:
 		lab._advance(false)
 	check(lab.contact_tick == -1 and lab._offset.light.heavy_tick == 0
-			and lab.attack.progress == 1.0 and lab.target.health == 100, "Miss chained into a heavy")
+			and lab.attack.progress == 1.0 and lab.target.health == 100, "Miss chained into a heavy with M off")
+	await check_miss_chain(lab, heavy_frames)
 	panel.distance.value = 2.0
 	panel.select_style(Style.END_GRIP)
 	lab.restart()
@@ -373,8 +433,9 @@ func check_light(lab) -> void:
 	check(panel.style == Style.LIGHT and lab._idle and panel.hold_ms() == 0
 			and lab._total_ms == 900, "Expected light guard on startup")
 	check(panel.resistance.value == 75, "Expected default resistance")
-	check(panel.chain.button_pressed, "Expected heavy on hit at startup")
+	check(panel.chain.button_pressed and panel.miss_chain.button_pressed, "Expected both follow-ups")
 	panel.chain.button_pressed = false
+	panel.miss_chain.button_pressed = false
 	panel.resistance.value = 0
 	var rest: Transform3D = human.weapon.global_transform
 	var left := bone_position(rig, "LeftFoot")
@@ -1233,6 +1294,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

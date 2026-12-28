@@ -46,7 +46,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe | Light into heavy"
+	get_window().title = "Combat Lab | Greataxe | Light follow-ups"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -278,6 +278,12 @@ func _advance(draw_trail := true) -> void:
 		actor.position += LoadedSwing.Bound.bound(_offset.finish_frame, _offset.leap)
 	# Stay in the study's resting pose through the final guard frames.
 	var sample := minf(pose, Melee.Blade.READY - 0.0001) if _study else pose
+	var missed: bool = _light and not heavy_tick and hud.miss_chain.button_pressed \
+			and contact_tick < 0 and pose > Melee.Blade.FOLLOW
+	if missed:
+		# Finish the live sweep before redirecting the blade. Keep the low pose
+		# even when a short timing profile steps past it.
+		sample = Melee.Blade.FOLLOW
 	if _join_tick and tick == _join_tick:
 		# A very short follow-through can skip past the low key in one tick.
 		sample = minf(sample, LoadedSwing.Underhand.JOIN)
@@ -294,6 +300,8 @@ func _advance(draw_trail := true) -> void:
 			current = model.human.weapon.global_transform
 		else:
 			attack.strike_with_weapon(actor, previous, current, STEP)
+	if missed:
+		_start_chain()
 	_points.append(current * TIP)
 	if draw_trail:
 		_draw_trail()
@@ -330,7 +338,7 @@ func _trace_light(previous: Transform3D, current: Transform3D, start: float, end
 
 func _start_chain() -> void:
 	opening_hit = contact_tick
-	_offset.light.chain_on_hit(tick, attack.timing)
+	_offset.light.chain_heavy(tick, opening_hit, attack.timing)
 	attack.start(G.Greataxe, hud.move, false, hud.LAB_END_GRIP)
 	_offset.prepare_pull(attack.timing, hud.DEFAULT_HOLD)
 	var start_ms := roundi(_offset.light.heavy_tick * STEP * 1000.0)
@@ -357,8 +365,12 @@ func _update_readout() -> void:
 	hud.light_button.disabled = not _idle
 	if _idle:
 		var action := "Auto swing   /   F to strike now" if hud.loop.button_pressed else "F to strike"
-		if hud.chain.button_pressed:
+		if hud.chain.button_pressed and hud.miss_chain.button_pressed:
+			action = "F   Light   /   Heavy on hit or miss"
+		elif hud.chain.button_pressed:
 			action = "F   Light   /   Heavy follows a hit"
+		elif hud.miss_chain.button_pressed:
+			action = "F   Light   /   Heavy follows a miss"
 		hud.display(playing, 0, "Combat idle", action, 0.0, _total_ms)
 		return
 	var result := "No contact yet"
@@ -388,8 +400,10 @@ func _update_readout() -> void:
 		var heavy := "miss" if attack.phase_progress() > Melee.Blade.FOLLOW else "..."
 		if contact_tick > opening_hit:
 			heavy = "hit"
-		result = "Light hit   /   Heavy %s" % heavy
-		if tick <= _offset.light.heavy_tick:
+		result = "Light %s   /   Heavy %s" % ["hit" if opening_hit >= 0 else "miss", heavy]
+		if opening_hit < 0 and tick <= _offset.light.heavy_tick:
+			phase = "Gather" if tick < _offset.light.heavy_tick - 11 else "Grip slide"
+		elif tick <= _offset.light.heavy_tick:
 			phase = "Recoil" if tick <= opening_hit + 3 else "Grip slide"
 		else:
 			phase = "Heavy " + phase
@@ -458,6 +472,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_J: hud.select_style(LoadedSwing.Style.DRIVE)
 			KEY_L: hud.select_style(LoadedSwing.Style.LIGHT)
 			KEY_F: _swing_light()
+			KEY_M:
+				if _light:
+					hud.miss_chain.button_pressed = not hud.miss_chain.button_pressed
 			KEY_H:
 				if _light:
 					hud.chain.button_pressed = not hud.chain.button_pressed
@@ -472,7 +489,7 @@ func _draw_trail() -> void:
 	for i in _points.size():
 		var hit := contact_tick >= 0 and i >= contact_tick
 		if _offset.light.heavy_tick:
-			hit = opening_hit <= i and i <= _offset.light.heavy_tick
+			hit = opening_hit >= 0 and opening_hit <= i and i <= _offset.light.heavy_tick
 			hit = hit or (contact_tick > opening_hit and i >= contact_tick)
 		elif _offset.rising and i <= _join_tick:
 			hit = opening_hit >= 0 and i >= opening_hit

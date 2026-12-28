@@ -4,6 +4,7 @@ extends "res://tools/combat_lab/braced_slash.gd"
 const Timing := preload("res://player/attack_timing.gd")
 const TIMES := [75, 155, 110, 150, 100, 310]
 const IDLE_TICKS := 156
+const MISS_GATHER := 21
 const SPACING := 0.64
 const LOWER := 0.455
 const HIP := [[0, -13], [7, -23], [17, -38], [27, -14], [36, 11],
@@ -49,15 +50,20 @@ var hit_tick := 0
 var light_timing: Timing
 
 
-func chain_on_hit(tick: int, timing: Timing) -> void:
-	hit_tick = tick
+func chain_heavy(tick: int, contact: int, timing: Timing) -> void:
+	hit_tick = contact
 	light_timing = timing
+	if contact < 0:
+		heavy_tick = tick + MISS_GATHER
+		return
 	# A glancing hit carries farther across the body and needs more time
 	# to redirect. The heavy keeps its full preparation and windup.
 	heavy_tick = tick + roundi(lerpf(24.0, 12.0, resistance))
 
 
 func source_pose() -> float:
+	if hit_tick < 0:
+		return Timing.Blade.FOLLOW
 	var progress := minf(1.0, frame * 1000.0 / (60.0 * light_timing.total_ms))
 	return minf(maxf(0.54, contact_pose), light_timing.pose_at(progress))
 
@@ -65,6 +71,10 @@ func source_pose() -> float:
 func link_heavy(model, pose: float, pull: float) -> Vector3:
 	var returning := pose > 0.72
 	var weight := smoothstep(hit_tick + 3, heavy_tick + 8, frame)
+	var missed := hit_tick < 0 and not returning
+	var t := clampf(1.0 + float(frame - heavy_tick - 8) / (MISS_GATHER + 8), 0.0, 1.0)
+	if missed:
+		weight = smoothstep(0.0, 1.0, t)
 	if returning:
 		weight = 1.0 - smoothstep(0.72, 0.915, pose)
 	if weight >= 1.0:
@@ -74,9 +84,12 @@ func link_heavy(model, pose: float, pull: float) -> Vector3:
 		# Keep the actual compression under the blend. The light never
 		# plays its return to guard on the way into the heavy.
 		source = source_pose()
-	var hit := cut(model, source, 0)
+		if missed:
+			# Ease out the last few degrees of the cut as the knees settle.
+			source += 0.022 * (1.0 - exp(-10.0 * t))
+	var light_step := cut(model, source, 0)
 	if weight <= 0.0:
-		return hit
+		return light_step
 	var human = model.human
 	var hips: Node3D = human.get_node("Hips")
 	var pelvis := hips.quaternion
@@ -88,17 +101,36 @@ func link_heavy(model, pose: float, pull: float) -> Vector3:
 	var step := apply(model, pose, pull, true)
 	var draw: Quaternion = hips.quaternion * model.torso.quaternion
 	var lead := weight + 0.44 * weight * (1.0 - weight) if not returning else weight
+	var hands := weight
+	var shaft := weight
+	var slide := weight
+	if missed:
+		# Turn the pelvis first. Draw the haft inward while the weight of the
+		# head keeps it low on the left. Keep leverage until the head follows.
+		lead = smoothstep(0.0, 0.84, t)
+		hands = smoothstep(0.0, 0.93, t)
+		shaft = smoothstep(0.12, 1.0, t)
+		slide = smoothstep(0.25, 0.96, t)
 	hips.quaternion = pelvis.slerp(hips.quaternion, lead)
+	var curve := sin(PI * t) ** 2 if missed else 0.0
+	if missed:
+		hips.quaternion *= Quaternion(Vector3.UP, -0.10 * curve)
 	model.torso.quaternion = hips.quaternion.inverse() * chest.slerp(draw, weight)
 	model.head.quaternion = head.slerp(model.head.quaternion, weight)
 	human.position = shift.lerp(human.position, lead)
 	# Blend the shaft before solving both hands. The lower hand seats
 	# near the butt while the upper hand comes down to the wide heavy grip.
-	human.main_target = grip.interpolate_with(human.main_target, weight)
-	human.fixed_grip_roll = roll.lerp(human.fixed_grip_roll, weight)
-	human.spacing = lerpf(SPACING, WIDE_GRIP, weight)
-	human.grip_slide = lerpf(LOWER, END_GRIP_OFFSET, weight) - human.spacing
-	return hit.lerp(step, lead)
+	var target := grip.interpolate_with(human.main_target, shaft)
+	if missed:
+		target.origin = grip.origin.lerp(human.main_target.origin, hands)
+		target.origin += Vector3(0.025, 0.005, 0.125) * curve / human.scale
+		target.basis = Basis(Vector3.RIGHT, -0.21 * curve * t) * target.basis
+		light_step.x += 0.028 * sin(PI * minf(t * 1.6, 1.0)) ** 2
+	human.main_target = target
+	human.fixed_grip_roll = roll.lerp(human.fixed_grip_roll, shaft)
+	human.spacing = lerpf(SPACING, WIDE_GRIP, slide)
+	human.grip_slide = lerpf(LOWER, END_GRIP_OFFSET, slide) - human.spacing
+	return light_step.lerp(step, lead)
 
 
 # At zero resistance the original cut still carries through.

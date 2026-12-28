@@ -182,9 +182,11 @@ Press **I** and equip a weapon to draw it. Press **F** to stow your gear at the 
 
 Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6**. The lab opens on [**L Light**](docs/screenshots/greataxe-light.mp4) with the dummy 2 m away. Turn **Loop** off to stay in combat idle and press **F** to begin. With **Loop** on, the fighter cuts after each 2.6 s idle cycle.
 
-[Watch the light hit lead into a heavy](docs/screenshots/greataxe-chain.mp4). **H Heavy on hit** starts enabled. At 75% resistance, the light connects on frame 26. The hips turn back as the hands slide down the shaft from 64 cm to 50 cm apart. The heavy starts on frame 41 and connects on frame 109. A miss returns straight to guard. Press **H** to compare the original standalone light attack, which recovers by frame 54.
+[Watch the light hit lead into a heavy](docs/screenshots/greataxe-chain.mp4). **H Hit → heavy** starts enabled. At 75% resistance, the light connects on frame 26. The hips turn back as the hands slide down the shaft from 64 cm to 50 cm apart. The heavy starts on frame 41 and connects on frame 109. Press **H** to toggle this transition.
 
-[Compare light impacts and a miss](docs/screenshots/greataxe-impact.mp4). **Height** and **Width** resize the raider and its collision capsule. **Resistance** starts at 75%. On contact the axe slows while the shoulders carry forward and the elbows bend. With **Heavy on hit** off, pause with **Space** near frame 31 and drag **Resistance** down to 0% to see the full swing at that frame. To test a miss, set both size sliders to 60% at 2 m. The original follow-through plays whenever the blade misses.
+[Watch the missed light lead into a heavy](docs/screenshots/greataxe-miss.mp4). Set **Target range** to **2.50 m** at standard size. The light passes clear, the fighter draws the handle inward while the axe head trails, and the heavy connects on frame 127. **M Miss → heavy** toggles this follow-up independently. Turn both **H** and **M** off for the original standalone light.
+
+[Compare light impacts and a miss](docs/screenshots/greataxe-impact.mp4). **Height** and **Width** resize the raider and its collision capsule. **Resistance** starts at 75%. On contact the axe slows while the shoulders carry forward and the elbows bend. With **H** off, pause with **Space** near frame 31 and drag **Resistance** down to 0% to see the full swing at that frame. To test a miss, set both size sliders to 60% at 2 m. The original follow-through plays whenever the blade misses.
 
 Press [**J Drive**](docs/screenshots/greataxe-drive.mp4) for the full heavy combo. The axe starts down in midair and hits on frame 171, just as the left foot lands. The rear heel settles later while the knees and chest absorb the strike.
 

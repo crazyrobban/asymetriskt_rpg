@@ -40,6 +40,7 @@ var bottom_hold: HSlider
 var style := Style.LIGHT
 var light_button: Button
 var chain: CheckBox
+var miss_chain: CheckBox
 var _chain_ms := 0
 var _heavy_phases: Array = []
 var _finish_ms := 0
@@ -94,8 +95,14 @@ func _ready() -> void:
 	bottom_hold.get_parent().hide()
 	var attacks := _row(side)
 	light_button = _button(attacks, "F   Light", swing.emit)
-	chain = _check(attacks, "H   Heavy on hit")
-	chain.tooltip_text = "After a light hit, slide into 7 Grip. Misses return to guard."
+	attacks.add_theme_constant_override("separation", 2)
+	chain = _check(attacks, "H Hit → heavy")
+	miss_chain = _check(attacks, "M Miss → heavy")
+	for option in [chain, miss_chain]:
+		option.add_theme_font_size_override("font_size", 13)
+	miss_chain.tooltip_text = "After the light misses, gather the axe low and draw into 7 Grip."
+	miss_chain.toggled.connect(restart.emit.unbind(1))
+	chain.tooltip_text = "After a light hit, slide into 7 Grip."
 	chain.toggled.connect(restart.emit.unbind(1))
 	light_button.custom_minimum_size.y = 25
 	light_button.tooltip_text = "Switch Loop off to stay in combat idle between attacks"
