@@ -21,6 +21,110 @@ var reaction := ""
 var _drag := -1
 
 
+const Rules := preload("res://tools/combat_lab/cancel_rules.gd")
+const BAND_INK := ["71e4c4", "83bfff", "ffca74", "d3a6ff", "ff9185"]
+var show_cancels := false
+var bands := {}
+
+
+func _add_band(target: String, start: int, end: int) -> void:
+	if end > start:
+		if not bands.has(target):
+			bands[target] = []
+		bands[target].append(Vector2i(start, end))
+
+
+# The heavy pull slows pose time, so invert the same clock used by
+# Playtest when locating a cutoff on the real-time scrubber.
+func _cutoff(lab, wind: bool, pct: int) -> int:
+	var f := pct * 0.01
+	var a = lab.Action
+	if lab.action == a.BASH:
+		var drive: int = lab.Bash.DRIVE
+		var point := lerpf(drive, lab.SteppingBash.PLANT, f) if wind else drive * f
+		return ceili(point - 0.00001)
+	var draw: int = lab.Swing.LIGHT_LOAD if lab.action in [a.DRAW, a.RISE] else 0
+	var prepare: float = lab.tuning.profiles[3][0] if lab.action == a.DRAW else lab.attack.timing.durations[0]
+	if not wind:
+		var length := prepare * 0.06 + draw
+		var prefix := 0 if lab.action == a.DRAW else draw
+		return maxi(0, ceili(length * f - 0.00001) - prefix) + lab._delay
+	if lab.action == a.DRAW:
+		return draw
+	var ms: float = prepare + lab.attack.timing.durations[1] * f
+	if lab.swing.duration_ms:
+		var lo := ms
+		var hi: float = ms + lab.swing.duration_ms
+		for i in 18:
+			var mid := 0.5 * (lo + hi)
+			if lab.swing.mapped_ms(mid) < ms:
+				lo = mid
+			else:
+				hi = mid
+		ms = lo
+	return lab._delay + ceili(ms * 0.06 - 0.00001)
+
+
+func cancel_bands(lab) -> void:
+	bands.clear()
+	var v: Dictionary = lab.tuning.values
+	var source: String = lab.cancel_source()
+	if source.is_empty() or not lab.refined or not v.cancels or lab.queued or lab.cancel_count >= Rules.cap(v):
+		return
+	var span: Vector2i = lab.recovery_span()
+	var offset: int = cursor - lab.frame
+	var first: int = lab.handoff_end
+	for target in Rules.TARGETS:
+		if not Rules.enabled(v, source, target):
+			continue
+		if not lab.committed_chain and lab.action != lab.Action.RETURN:
+			if target == "dodge" and v.cancel_grip:
+				_add_band(target, 0, first)
+			var stop := _cutoff(lab, false, v[Rules.key(source, target, "prep")])
+			var wind := _cutoff(lab, true, 0)
+			var end := _cutoff(lab, true, v[Rules.key(source, target, "wind")])
+			if lab.action == lab.Action.BASH and lab.swing.bash.contact >= 0:
+				end = mini(end, lab.swing.bash.contact)
+			_add_band(target, first, stop)
+			if target == "heavy" and bounds.y > bounds.x:
+				_add_band(target, maxi(first, wind), mini(end, bounds.x))
+				_add_band(target, maxi(first, maxi(wind, bounds.y)), end)
+			else:
+				_add_band(target, maxi(first, wind), end)
+		if lab.swing.regrip:
+			if target == "dodge" and v.cancel_grip and not lab.committed_chain:
+				var duration: float = lab._return_ms() * 0.06
+				_add_band(target, offset + span.x + ceili(0.22 * duration), offset + span.x + ceili(0.76 * duration))
+		else:
+			var start: int = lab.recovery_cancel_start(span)
+			if start >= 0:
+				_add_band(target, offset + start, offset + span.y)
+
+
+func _draw_cancels(font: Font) -> void:
+	var x := 10.0
+	draw_string(font, Vector2(x, 13), "CANCEL INTO", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, MUTED)
+	x += 102
+	if bands.is_empty():
+		draw_string(font, Vector2(x, 13), "No available transitions", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, MUTED)
+	var y := 46.0
+	for i in Rules.TARGETS.size():
+		var target: String = Rules.TARGETS[i]
+		if not bands.has(target):
+			continue
+		var color := Color(BAND_INK[i])
+		draw_rect(Rect2(x, 5, 9, 8), color)
+		draw_string(font, Vector2(x + 15, 13), Rules.TITLES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, color)
+		x += 94
+		draw_rect(Rect2(8, y, size.x - 16, 5), Color("283848"))
+		for span in bands[target]:
+			var left := _x(span.x)
+			var right := _x(mini(total, span.y))
+			if right > left:
+				draw_rect(Rect2(left, y, right - left, 5), color)
+		y += 7
+
+
 func _ready() -> void:
 	custom_minimum_size = Vector2(260, 76)
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND
@@ -45,6 +149,16 @@ func _draw() -> void:
 			draw_rect(Rect2(x, 18, width - 1, 24), Color(COLORS[i % COLORS.size()]))
 			if i < names.size() and font.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x < width - 6:
 				draw_string(font, Vector2(x, 34), names[i], HORIZONTAL_ALIGNMENT_CENTER, width, 12, Color.WHITE)
+	if show_cancels:
+		_draw_cancels(font)
+	else:
+		_draw_windows(font, ink)
+	var head := _x(clampi(cursor, 0, total))
+	draw_line(Vector2(head, 8), Vector2(head, 73), GOLD, 2)
+	draw_colored_polygon(PackedVector2Array([Vector2(head - 5, 4), Vector2(head + 5, 4), Vector2(head, 12)]), GOLD)
+
+
+func _draw_windows(font: Font, ink: Color) -> void:
 	for i in 11:
 		var x := _x(total * i / 10.0)
 		draw_line(Vector2(x, 10), Vector2(x, 15), MUTED)
@@ -76,9 +190,6 @@ func _draw() -> void:
 			draw_rect(Rect2(_x(ready_tick - leads.y), 60, right - _x(ready_tick - leads.y), 9), MOVE)
 			if available >= 54:
 				draw_string(font, Vector2(left - 58, 69), "MOVE", HORIZONTAL_ALIGNMENT_RIGHT, 52, 10, MOVE)
-	var head := _x(clampi(cursor, 0, total))
-	draw_line(Vector2(head, 8), Vector2(head, 73), GOLD, 2)
-	draw_colored_polygon(PackedVector2Array([Vector2(head - 5, 4), Vector2(head + 5, 4), Vector2(head, 12)]), GOLD)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -87,7 +198,7 @@ func _gui_input(event: InputEvent) -> void:
 		if not event.pressed:
 			return
 		_drag = 2
-		if limits.y and event.position.y >= 44 and event.position.x <= _x(limits.y) + 6:
+		if not show_cancels and limits.y and event.position.y >= 44 and event.position.x <= _x(limits.y) + 6:
 			_drag = 0 if event.position.x < _x((bounds.x + bounds.y) * 0.5) else 1
 	elif not event is InputEventMouseMotion or _drag == -1:
 		return

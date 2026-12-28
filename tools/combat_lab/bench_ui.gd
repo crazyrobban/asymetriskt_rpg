@@ -48,6 +48,8 @@ const PARRIES := ["Front kick", "Simple sweep", "Downward guide", "Counter-sweep
 var canvas := Control.new()
 var screen := Control.new()
 var timeline := Track.new()
+var cancels := preload("res://tools/combat_lab/cancel_panel.gd").new()
+var tuning_button: Button
 var solo_idle: CheckBox
 var grip_picker: OptionButton
 var parry_title: Label
@@ -165,6 +167,11 @@ func check(parent: Node, rect: Rect2, message: String, enabled: bool) -> CheckBo
 	field.text = message
 	field.focus_mode = Control.FOCUS_NONE
 	field.button_pressed = enabled
+	# Keep unchecked boxes legible against either dark inspector surface.
+	field.draw.connect(func():
+		if not field.button_pressed:
+			var mark := Rect2(4, floorf((field.size.y - 14) * 0.5), 14, 14)
+			field.draw_rect(mark, Color("61788c") if field.disabled else MUTED, false, 1.0))
 	place(parent, field, rect)
 	return field
 
@@ -201,6 +208,11 @@ func show_tab(index: int) -> void:
 	for i in tabs.size():
 		tint(tabs[i], i == index)
 		pages[i].visible = i == index
+	tint(tuning_button, index < 4)
+	if index == 5:
+		cancels.rebuild()
+	if transport != null:
+		call("_refresh")
 
 
 func build() -> void:
@@ -277,7 +289,7 @@ func _library() -> void:
 
 func _inspector() -> void:
 	var side := surface(Rect2(998, 62, 282, 658), BG)
-	text_at(side, Rect2(18, 10, 246, 29), "TUNING", 13, GOLD)
+	tuning_button = button_at(side, Rect2(12, 6, 74, 30), "Tuning", func(): show_tab(2 if tabs[0].disabled else 0))
 	picker = options(side, Rect2(18, 42, 246, 33), Tune.PROFILES if comparisons else Tune.PROFILES.slice(0, 4), Callable(self, "inspect_profile"))
 	for i in 4:
 		var rect := Rect2(18 + [0, 60, 113, 170][i], 87, [58, 51, 55, 76][i], 31)
@@ -287,7 +299,7 @@ func _inspector() -> void:
 		var page := Control.new()
 		place(side, page, Rect2(18, 134, 246, 407))
 		pages.append(page)
-	tabs.append(button_at(side, Rect2(149, 6, 115, 30), "Recovery", show_tab.bind(4)))
+	tabs.append(button_at(side, Rect2(90, 6, 95, 30), "Recovery", show_tab.bind(4)))
 	var recovery := Control.new()
 	place(side, recovery, Rect2(18, 134, 246, 407))
 	pages.append(recovery)
@@ -379,6 +391,10 @@ func _inspector() -> void:
 	trail = check(side, Rect2(146, 540, 124, 32), "Tip trail", false)
 	keys = text_at(side, Rect2(18, 575, 250, 80), "", 12, MUTED)
 	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tabs.append(button_at(side, Rect2(189, 6, 81, 30), "Cancels", show_tab.bind(5)))
+	place(side, cancels, Rect2(14, 42, 256, 497))
+	cancels.setup(self)
+	pages.append(cancels)
 	show_tab(0)
 
 

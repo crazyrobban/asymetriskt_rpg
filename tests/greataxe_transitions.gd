@@ -311,6 +311,122 @@ func routes(side: int) -> void:
 			check(lab.grip == 1 - side, "Lost automatic grip")
 
 
+func rule_sets(side: int) -> void:
+	var axis := Vector2.LEFT if side == 0 else Vector2.RIGHT
+	var rules := lab.tuning
+	for mode in Lab.Rules.NAMES.size():
+		stage(side)
+		rules.apply_rules(mode)
+		check(rules.rule_mode() == mode, "Preset not recognized")
+		lab.request(A.HEAVY)
+		advance(4)
+		check(lab.can_cancel(A.LIGHT) == (mode > 0), "Preparation gate")
+		advance(12)
+		check(lab.can_cancel(A.PARRY, axis) == (mode >= 2), "Windup gate")
+		advance(6)
+		check(lab.can_cancel(A.DODGE, axis) == (mode >= 3), "Late defensive gate")
+		lab.request(A.HEAVY)
+		finish()
+		stage(side)
+		rules.apply_rules(mode)
+		lab.request(A.HEAVY, axis)
+		advance(10)
+		check(lab.can_cancel(A.DODGE, axis) == (mode >= 2), "Grip rule")
+		check(not lab.can_cancel(A.PARRY, axis), "Unsafe parry with one hand")
+	# Route switches override a preset, including after several changes.
+	for opener in [A.HEAVY, A.LIGHT, A.BASH, A.DRAW, A.OVERHEAD]:
+		for move in Lab.CANCEL_TARGETS:
+			if move == opener:
+				continue
+			stage(side, 3.5)
+			rules.apply_rules(Lab.Rules.Mode.FREE)
+			lab.request(opener)
+			advance(2)
+			var input := axis if move in [A.PARRY, A.DODGE] else Vector2.ZERO
+			var key := Lab.Rules.key(lab.cancel_source(), Lab.CANCEL_TARGETS[move], "allow")
+			rules.values[key] = 0
+			check(not lab.can_cancel(move, input), "Disabled transition allowed")
+			rules.values[key] = 1
+			lab.request(move, input)
+			check(lab.action == move and lab.cancel_count == 1, "Missing replacement %d → %d" % [opener, move])
+			advance(3)
+			check(lab.model.human.weapon.global_transform.is_finite(), "Invalid replacement pose")
+	stage(side)
+	rules.apply_rules(Lab.Rules.Mode.FREE)
+	rules.values.cancel_cap = 2
+	lab.request(A.HEAVY)
+	advance(2)
+	lab.request(A.LIGHT)
+	advance(2)
+	lab.request(A.BASH)
+	advance(2)
+	lab.request(A.PARRY, axis)
+	check(lab.action == A.BASH and lab.cancel_count == 2, "Repeat limit ignored")
+	finish()
+	check(lab.cancel_count == 0, "Repeat limit leaked past idle")
+	stage(side)
+	rules.values.prep_heavy_light = 20
+	rules.values.light_heavy_pct = 50
+	rules.values.blend_heavy_light = 3
+	lab.request(A.HEAVY)
+	advance(2)
+	check(lab.can_cancel(A.LIGHT), "Short preparation closed too early")
+	advance(1)
+	check(not lab.can_cancel(A.LIGHT), "Short preparation closed too late")
+	advance(11)
+	lab.request(A.LIGHT)
+	check(lab.action == A.LIGHT and lab.swing.entry_blend.duration == 3, "Custom blend")
+	stage(side)
+	rules.values.parry_delay = 0
+	lab.request(A.HEAVY)
+	advance(21)
+	lab.request(A.PARRY, axis)
+	check(lab.defence.parry_start == 11, "Zero parry delay ignored")
+	stage(side)
+	rules.apply_rules(Lab.Rules.Mode.RESPONSIVE)
+	lab.request(A.HEAVY)
+	for i in 140:
+		if lab.action == A.RETURN:
+			break
+		advance()
+	var start := lab.recovery_cancel_start(lab.recovery_span())
+	check(start == 25, "Recovery cutoff")
+	advance(start - 1)
+	check(not lab.can_cancel(A.LIGHT), "Early recovery cancel")
+	advance()
+	lab.request(A.LIGHT)
+	check(lab.action == A.LIGHT and lab.frame == 0 and lab.cancel_count == 1, "Recovery request buffered instead of cancelling")
+	stage(side)
+	rules.apply_rules(Lab.Rules.Mode.FREE)
+	# At overlap, a normal early-queue combo must still win over feinting.
+	rules.values.early = 1
+	lab.request(A.LIGHT)
+	advance(7)
+	lab.request(A.HEAVY)
+	check(lab.queued and lab.action == A.LIGHT and lab.cancel_count == 0, "Cancel stole a combo")
+	stage(side)
+	rules.apply_rules(Lab.Rules.Mode.COMMITTED)
+	lab.request(A.HEAVY)
+	advance(55)
+	lab.request(A.DRAW)
+	check(lab.queued and not lab.can_cancel(A.DODGE, axis), "Disabled cancels blocked ordinary combo")
+	stage(side)
+	rules.apply_rules(Lab.Rules.Mode.FREE)
+	lab.request(A.HEAVY, axis)
+	advance(12)
+	rules.values.cancel_grip = 0
+	lab.request(A.DODGE, axis)
+	check(lab.action == A.HEAVY and lab.swing.transfer != null, "Grip override ignored")
+	stage(side)
+	rules.apply_rules(Lab.Rules.Mode.FREE)
+	lab.request(A.HEAVY)
+	advance(32)
+	rules.values.cancel_attacks = 0
+	check(not lab.can_cancel(A.LIGHT) and lab.can_cancel(A.PARRY, axis), "Attack switch blocked defence")
+	rules.values.cancel_attacks = 1
+	check(lab.can_cancel(A.LIGHT), "Free combat missed the heavy slow pull")
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/play_stage.tscn")
 	await scene_changed
@@ -319,6 +435,7 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	for side in 2:
+		rule_sets(side)
 		windup(side)
 		limits(side)
 		cancellation(side)

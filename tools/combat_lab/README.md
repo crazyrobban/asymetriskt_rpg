@@ -12,13 +12,38 @@ Use **Playtest** to feel when control returns after a strike. Use **Playback** t
 
 ![Overhead recovery with the buffer open, the movement band about to start, and the recovery controls on the right](../../docs/screenshots/greataxe-recovery.png)
 
+## Compare cancellation presets
+
+In Playtest press **Esc** to pause, then **Cancels** beside **Tuning** and **Recovery**. Select a combat rule preset, click the arena to resume and press **R** for a fresh attempt. In Playback select an attack, then open **Cancels** to scrub its windows. For a useful first comparison, try **right-click → early left-click → direction + Space** with Committed, Balanced and Free combat.
+
+![Balanced cancellation settings and eligibility bands](../../docs/screenshots/greataxe-cancel-inspector.png)
+
+| Rule preset | Parry / dodge windup | What changes |
+| --- | --- | --- |
+| Committed | Off | No cancellations. Normal attack chains, buffered inputs and ordinary dodges still work. |
+| Deliberate | 0% / 0% | One replacement during preparation. The handoff stays locked. |
+| **Balanced** | **40% / 25%** | The previous default. One replacement, a dodge during grip change and no recovery cancels. |
+| Responsive | 65% / 50% | Shorter blends and cooldowns. An eligible input interrupts recovery after 65% has elapsed. |
+| Free combat | 100% / 100% | Up to five replacements, including heavies. Full windup, immediate eligible recovery cancels and no dodge cooldown or added parry delay. |
+
+These presets change only cancellation rules. They preserve the attack timings, combo windows, weapon animations, starting grip, distance and speed. Use the refined moveset for these experiments. **Previous moveset** keeps cancellations disabled. Edits show as **Custom**. Use **Save** in slot A, B or C before selecting another combat preset. **F3 → Export JSON** includes the whole setup, including custom attack pairs.
+
+- **Rules** controls the master switch, individual replacement actions, grip-change dodges, recovery cancels and multiple replacements. Switching off **Another attack** still allows enabled defences.
+- **Windows** lets you select a starting attack and replacement. The preparation and windup sliders each open at the start of their phase. Set either to zero to close that phase. **Transition blend** controls how long the old pose fades into the new one. It ends by the new move's contact or commitment point. Dodge travel starts immediately.
+- **Timers** sets the normal dodge cooldown, the extra cooldown for a cancel dodge, maximum parry delay, recovery threshold and repeat cap. The actual extra parry delay scales with windup progress. Recovery and repeat settings take effect when their switches are enabled.
+- **F3 → Cancellations → Transitions** shows all replacement options for one attack together. Mint values are enabled. A checked row still needs its global switch. **Reset this tab** restores the selected attack's local settings.
+
+![Per-attack cancellation matrix](../../docs/screenshots/greataxe-cancel-matrix.png)
+
+While **Cancels** is visible, the timeline replaces the chain track with coloured eligibility bands for the displayed action. Return to Tuning or Recovery for the usual chain and buffer bands. Follow the in-fight guide for the current direction, grip and cooldown. A combo takes priority over a competing heavy replacement. The attack cannot switch hands mid-cancel. Only an enabled dodge can interrupt a handoff. Recovery cancels wait for a contacting bash to land its retreat. Parry, dodge, kick and the committed strike itself cannot be repeatedly cancelled. The lab has no stamina costs.
+
 ## Try the refined moveset
 
-Press **F3 → Cancellations → Rules**. Choose **Previous moveset** to compare the original motion and input rules with the same timing sliders. Choose **Refined moveset** to restore the new package. Press **Esc**, then **R** in Playtest for a fresh attempt. Older presets and JSON profiles open with the previous rules. Switching versions keeps your timings.
+Press **F3 → Cancellations → Rules**. Choose **Previous moveset** to compare the original motion and input rules with the same timing sliders. Choose **Refined moveset** to restore the new package. Press **Esc**, then **R** in Playtest for a fresh attempt. Profiles from before cancellations open with the previous moveset. Later profiles keep their saved windup values. Switching versions keeps your timings.
 
 ![Great axe cancellation settings](../../docs/screenshots/greataxe-cancellation-rules.png)
 
-Start at half speed with the stationary target 2 m away. Return to normal speed to judge responsiveness. The input guide uses combat time, so reducing the speed also gives you longer to react.
+Select **Balanced** for the following checks. Start at half speed with the stationary target 2 m away. Return to normal speed to judge responsiveness. The input guide uses combat time, so reducing the speed also gives you longer to react.
 
 | Try this in Playtest | What to watch |
 | --- | --- |
@@ -40,7 +65,7 @@ The percentage follows the animation phase. The heavy's slow pull can slow the c
 
 You can replace an opener once. A replacement can still earn a regular follow-up. Linked attacks stay committed. A dodge remains the only way out during a handoff, including the middle of an unchained recovery switch. Switching hands uses some of the attack clock. Once the second hand closes, any remaining defensive window is available.
 
-**Cancellations → Cooldown** sets the delay after landing in 60 Hz ticks. The default is 21 ticks (350 ms), plus 9 ticks for a cancel (500 ms total). Other actions are available on landing. Set both to zero to test without a delay. Use **Save** or **Export JSON** to retain the selected version, rules and cooldowns.
+**Cancellations → Timers** sets the delay after landing in 60 Hz ticks. The default is 21 ticks (350 ms), plus 9 ticks for a cancel (500 ms total). Other actions are available on landing. Set both to zero to test without a delay. Use **Save** or **Export JSON** to retain the selected version, rules and cooldowns.
 
 ## Configuration and sharing
 
@@ -78,7 +103,7 @@ Use **Export JSON** to give the current settings a filename, for example `Paul -
 
 The strip below the fighters shows your current **GRIP**, the selected attack and the attack **STATE**. **Can turn** means facing can still adjust. The **CANCEL** cue shows which replacements are legal. Turning can remain available after the cancellation window closes. **C** toggles the strip and the timing guide.
 
-Strafing in idle keeps your grip. In the refined version, holding A or D when recovery starts selects the return grip, unless a combo takes priority. Disable **Hold A / D to select the recovery grip** in **F3 → Cancellations** if you prefer to strafe without changing hands. The per-attack switches force an opposite return even without a direction. **W** and **S** take priority over A and D for overhead and bash. **R** restores the starting grip. To tune the two transfers, switch to **Playback** with **F2** and choose either grip change preview. Changes apply to the next Playtest opener. The step shortens when the opponent is very close.
+Strafing in idle keeps your grip. In the refined version, holding A or D when recovery starts selects the return grip, unless a combo takes priority. Disable **A / D selects recovery grip** in **F3 → Cancellations** if you prefer to strafe without changing hands. The per-attack switches force an opposite return even without a direction. **W** and **S** take priority over A and D for overhead and bash. **R** restores the starting grip. To tune the two transfers, switch to **Playback** with **F2** and choose either grip change preview. Changes apply to the next Playtest opener. The step shortens when the opponent is very close.
 
 ![Switching from right grip into a left heavy in Playtest](../../docs/screenshots/greataxe-directional-play.png)
 

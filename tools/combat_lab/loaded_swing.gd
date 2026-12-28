@@ -125,6 +125,11 @@ func swing_time_ms(elapsed: float) -> float:
 	var t := elapsed - start_ms
 	holding = t >= 0.0 and t < duration_ms
 	pull = t / duration_ms
+	return mapped_ms(elapsed)
+
+
+func mapped_ms(elapsed: float) -> float:
+	var t := elapsed - start_ms
 	# Keep the blade creeping through the low key. Integrate a short
 	# linear speed ramp on either side, retaining the original strike time.
 	var creep := minf(8.0, duration_ms * 0.06)

@@ -117,16 +117,21 @@ func _build() -> void:
 	elif action == 9:
 		_tabs = ["Queue"]
 	elif action == 10:
-		_tabs = ["Rules", "Cooldown"]
+		_tabs = ["Rules", "Timers"]
 	if action == 10 or OPENERS.has(action):
 		_tabs.append("Windup")
+	if action == 10:
+		_tabs.append("Transitions")
+	var width := 125 if _tabs.size() == 4 else 144
 	for i in _tabs.size():
-		var button = host.button_at(_body, Rect2(i * 144, 73, 136, 37), _tabs[i], select_tab.bind(i))
+		var button = host.button_at(_body, Rect2(i * width, 73, width - 8, 37), _tabs[i], select_tab.bind(i))
 		host.tint(button, tab == i)
 	host.button_at(_body, Rect2(508, 73, 134, 37), "Reset this tab", _reset_tab)
 	_panel(_body, Rect2(0, 127, 642, 430))
 	var topic: String = _tabs[tab]
-	if topic == "Windup":
+	if topic == "Transitions":
+		_matrix()
+	elif topic == "Windup":
 		_windup_fields()
 	elif action == 0:
 		match topic:
@@ -160,7 +165,10 @@ func _build() -> void:
 		else:
 			_field("dodge_cooldown", "After landing", 0)
 			_field("cancel_penalty", "Extra after cancelling", 1)
-			_note("Only another dodge has to wait. Attacking and parrying are available as soon as the fighter lands. Previous moveset has no cooldown.")
+			_field("parry_delay", "Maximum parry delay", 2)
+			_field("recovery_pct", "Recovery elapsed before cancel", 3, 1, "%")
+			_field("cancel_cap", "Consecutive cancel cap", 4, 1, " moves")
+			_note("Delay scales with windup. Enable recovery and repeats under Rules.")
 	elif topic == "Follow-up":
 		_chain()
 	else:
@@ -187,9 +195,9 @@ func _windup_fields() -> void:
 	_field("parry_%s_pct" % name_key, "Parry   ·   Direction + E", 1, 1, "%")
 	_field("dodge_%s_pct" % name_key, "Dodge   ·   Direction + Space", 2, 1, "%")
 	host.text_at(_body, Rect2(24, 396, 598, 30), "0% ends at preparation. 100% covers the full windup.", 15, INK)
-	var phase: String = {4: "Underhand uses hip drive.", 7: "Bash uses drive until plant or contact."}.get(_windup_attack, "Light and bash replacements still end at preparation.")
+	var phase: String = {4: "Underhand uses hip drive.", 7: "Bash uses drive until plant or contact."}.get(_windup_attack, "Edit attack replacements under Cancellations → Transitions.")
 	host.text_at(_body, Rect2(24, 429, 598, 30), phase, 15, INK)
-	_note("Later parries take longer to get the shaft into position. During a grip change you can only dodge. The windup clock keeps running.")
+	_note("Use Timers to tune the extra delay for late parries. The windup clock keeps running during a grip change.")
 
 
 func _windup_chart() -> void:
@@ -197,39 +205,89 @@ func _windup_chart() -> void:
 	for i in 2:
 		var kind := "parry" if i == 0 else "dodge"
 		var pct: int = v["%s_%s_pct" % [kind, OPENERS[_windup_attack]]]
-		var enabled: bool = v.refined and v["cancel_" + kind]
+		var enabled: bool = v.refined and Tune.Rules.enabled(v, OPENERS[_windup_attack], kind)
 		var y := 76 + i * 75
 		_detail(kind.capitalize(), "%d%%" % pct if enabled else "Disabled", y)
 		_panel(_chart, Rect2(22, y + 32, 298, 13), TRACK)
 		if pct > 0 and enabled:
 			_panel(_chart, Rect2(22, y + 32, 2.98 * pct, 13), MINT)
 		if i == 0:
-			var extra := roundi(host.Lab.REDIRECT_TICKS * pct * 0.01) if enabled else 0
+			var extra := roundi(v.parry_delay * pct * 0.01) if enabled else 0
 			_detail("Parry delay", "Up to " + _ms(extra), 230)
 
 
 func _rules() -> void:
-	var mode = host.options(_body, Rect2(24, 149, 594, 38),
-			["Previous moveset   /   No cancels", "Refined moveset   /   Live transitions"], _version)
+	var mode = host.options(_body, Rect2(20, 146, 285, 36),
+			["Previous moveset", "Refined moveset"], _version)
 	mode.select(tune.values.refined)
-	host.text_at(_body, Rect2(24, 221, 590, 25), "ALLOW DURING PREPARATION", 13, GOLD)
-	var names := ["Parry    ·    Direction + E", "Light    ·    LMB", "Bash    ·    S + click", "Dodge    ·    Direction + Space"]
-	for i in names.size():
-		var key: String = Tune.CANCEL_KEYS[i]
-		var rect := Rect2(22 + (i % 2) * 295, 261 + floori(i / 2.0) * 55, 298, 40)
-		var option: CheckBox = host.check(_body, rect, names[i], bool(tune.values[key]))
-		option.disabled = not tune.values.refined
+	var choices := Tune.Rules.NAMES + ["Custom"]
+	var preset = host.options(_body, Rect2(319, 146, 302, 36), choices, _preset)
+	var index := tune.rule_mode()
+	preset.select(index if index >= 0 else choices.size() - 1)
+	preset.set_item_disabled(choices.size() - 1, true)
+	var labels := {
+		"cancels": "Enable cancellations", "auto_return": "A / D selects recovery grip",
+		"cancel_attacks": "Another attack", "cancel_grip": "Dodge during grip change",
+		"cancel_light": "Light cut", "cancel_recovery": "Cancel during recovery",
+		"cancel_heavy": "Heavy", "cancel_multiple": "Allow repeated cancels",
+		"cancel_bash": "Shaft bash", "cancel_dodge": "Dodge",
+		"cancel_parry": "Parry"}
+	var i := 0
+	for key in labels:
+		var rect := Rect2(20 + (i % 2) * 302, 202 + floori(i / 2.0) * 43, 298, 36)
+		var option: CheckBox = host.check(_body, rect, labels[key], bool(tune.values[key]))
+		option.disabled = not tune.values.refined or (not tune.values.cancels and key not in ["cancels", "auto_return"])
+		if key in ["cancel_light", "cancel_heavy", "cancel_bash"] and not tune.values.cancel_attacks:
+			option.disabled = true
+		if key == "cancel_grip" and not tune.values.cancel_dodge:
+			option.disabled = true
 		option.toggled.connect(_allow.bind(key))
-	var auto: CheckBox = host.check(_body, Rect2(22, 370, 595, 38), "Hold A / D to select the recovery grip", bool(tune.values.auto_return))
-	auto.disabled = not tune.values.refined
-	auto.toggled.connect(_allow.bind("auto_return"))
-	host.text_at(_body, Rect2(24, 425, 600, 32), "One cancel per opener. During a grip change, only dodge is available.", 15, INK)
-	_note("The moveset applies to the next opener in both modes. Keep the same timing and distance for comparisons. Reset with R for a fresh attempt.")
+		i += 1
+	_note("Choose a combat preset above. Use Transitions for attack pairs and Timers for cooldowns and repeat limits. Save to a slot before trying another preset.")
+
+
+func _preset(index: int) -> void:
+	tune.apply_rules(index)
+	_changed()
+	_build()
+
+
+func _matrix() -> void:
+	var names := []
+	for id in OPENERS:
+		names.append(ACTIONS[id])
+	var picker = host.options(_body, Rect2(22, 145, 598, 36), names, _pick_windup)
+	picker.select(OPENERS.keys().find(_windup_attack))
+	var source: String = OPENERS[_windup_attack]
+	var titles := ["CANCEL INTO", "PREPARATION", "WINDUP", "BLEND"]
+	for i in 4:
+		host.text_at(_body, Rect2(22 + i * 152, 195, 141, 24), titles[i], 12, GOLD)
+	var y := 228
+	for i in Tune.Rules.TARGETS.size():
+		var target: String = Tune.Rules.TARGETS[i]
+		if target == source:
+			continue
+		var field := Tune.Rules.key(source, target, "allow")
+		var box: CheckBox = host.check(_body, Rect2(18, y + 4, 149, 34), Tune.Rules.TITLES[i], bool(tune.values[field]))
+		box.toggled.connect(_allow.bind(field))
+		var enabled := Tune.Rules.enabled(tune.values, source, target) and bool(tune.values.refined)
+		for j in 3:
+			var key := Tune.Rules.key(source, target, ["prep", "wind", "blend"][j])
+			var x := 174 + 152 * j
+			var label = host.text_at(_body, Rect2(x, y, 132, 22), "", 14, MINT if enabled else MUTED)
+			var slider = host.slider(_body, Rect2(x, y + 22, 131, 22), 0, 24 if j == 2 else 100, 1)
+			slider.value = tune.values[key]
+			_fields[key] = [slider, label, " frames" if j == 2 else "%"]
+			_label(key)
+			slider.value_changed.connect(_adjust.bind(key))
+		y += 62
+	_note("Mint values indicate enabled transitions. Each percentage starts at the beginning of that phase. A blend is capped at contact. Dodge travel starts immediately.")
 
 
 func _allow(enabled: bool, key: String) -> void:
 	tune.values[key] = int(enabled)
 	_changed()
+	_build()
 
 
 func _version(index: int) -> void:
@@ -300,16 +358,25 @@ func _toggle(key: String, title: String, x: int) -> void:
 
 func _reset_tab() -> void:
 	var p: int = PROFILES[action]
+	var defaults := Tune.Rules.preset(Tune.Rules.Mode.BALANCED)
+	if action == 10 and tab == 3:
+		var source: String = OPENERS[_windup_attack]
+		for target in Tune.Rules.TARGETS:
+			if source != target:
+				tune.values[Tune.Rules.key(source, target, "allow")] = 1
 	for key in _fields:
-		if key == "duration":
+		if defaults.has(key):
+			tune.values[key] = defaults[key]
+		elif key == "duration":
 			tune.profiles[p][5] = Tune.DEFAULTS[p][5]
 		elif key in ["open", "close"]:
 			tune.windows.erase(p)
 		else:
 			tune.values[key] = Tune.BASE[key]
 	if action == 10 and tab == 0:
-		for key in Tune.RULES:
-			tune.values[key] = Tune.BASE[key]
+		tune.apply_rules(Tune.Rules.Mode.BALANCED)
+		tune.values.refined = 1
+		tune.values.auto_return = 1
 	if action == 2 and tab == 0:
 		tune.values.early = 0
 		tune.values.hit_ms = Tune.BASE.hit_ms
@@ -339,11 +406,14 @@ func _field(key: String, title: String, row: int, step := 1.0, unit := " frames"
 		var fractions := _fractions()
 		value = roundf(100 * (fractions.x if key == "open" else fractions.y))
 	else:
-		limits = Tune.BOUNDS[key]
+		if Tune.Rules.LIMITS.has(key):
+			limits = Vector2(2 if key == "cancel_cap" else 0, Tune.Rules.LIMITS[key])
+		else:
+			limits = Tune.BOUNDS[key]
 		value = tune.values[key]
 	if key == "kick_window":
 		limits.y = tune.values.parry_success
-	var y := 146 + 80 * row
+	var y := 143 + (66 if action == 10 and tab == 1 else 80) * row
 	host.text_at(_body, Rect2(24, y, 311, 26), title, 16)
 	var label: Label = host.text_at(_body, Rect2(336, y, 282, 26), "", 15, MINT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -358,7 +428,8 @@ func _label(key: String) -> void:
 	var f: Array = _fields[key]
 	var value: float = f[0].value
 	if f[2] == " frames":
-		f[1].text = "%d frames   ·   %d ms" % [value, roundi(value * 1000 / 60)]
+		var format := "%d f   ·   %d ms" if key.begins_with("blend_") else "%d frames   ·   %d ms"
+		f[1].text = format % [value, roundi(value * 1000 / 60)]
 	else:
 		f[1].text = ("%.2f" % value if f[2] == " m" else "%d" % value) + f[2]
 
@@ -422,10 +493,10 @@ func _refresh_chart() -> void:
 		_detail("Maximum", "350 ms", 194)
 	elif action == 10:
 		var wait: int = v.dodge_cooldown if v.refined else 0
-		var extra: int = v.cancel_penalty if v.refined else 0
+		var extra: int = v.cancel_penalty if v.refined and v.cancels and v.cancel_dodge else 0
 		_detail("After dodge", _ms(wait), 80)
 		_detail("After cancel", _ms(wait + extra), 137)
-		_detail("Moveset", "Refined" if v.refined else "Previous", 194)
+		_detail("Cancel cap", str(Tune.Rules.cap(v)) if v.refined and v.cancels else "Off", 194)
 	elif _tabs[tab] == "Follow-up":
 		if action == 2 and v.early == 0:
 			_bar("After hit", 75, 0, Tune.frames(v.hit_ms), 0, 36)
@@ -466,10 +537,10 @@ func _refresh_chart() -> void:
 	elif action in [2, 3, 4, 5]:
 		hint = CHAINS[action] + ". Use the mint cue to queue a follow-up."
 	elif action == 10:
-		hint = "In Playtest, right-click then left-click before windup. Try A + RMB then Space while the hands switch."
+		hint = "Try a heavy, then a light. Compare Balanced with Committed. Open Cancels beside Recovery to see the timing bands."
 	var label: Label = host.text_at(_chart, Rect2(22, 394, 298, 88), hint, 14, INK)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var target: int = PREVIEWS[_windup_attack if windup else action]
+	var target: int = PREVIEWS[_windup_attack if windup or _tabs[tab] == "Transitions" else action]
 	if action == 0 and tab == 1:
 		target = 12
 	var title: String = "Preview " + host.MOVES[target].to_lower()

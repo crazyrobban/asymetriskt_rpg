@@ -164,12 +164,13 @@ func _show_stage(stage) -> void:
 	tabs[3].disabled = not stage is Lab
 	_sync_opponent()
 	tabs[4].disabled = not stage is Lab
-	if tabs[3].disabled and (pages[3].visible or pages[4].visible):
+	tabs[5].disabled = not stage is Lab
+	if tabs[3].disabled and (pages[3].visible or pages[4].visible or cancels.visible):
 		show_tab(2)
 	knobs.step[0].get_parent().visible = not fixed
 	tabs[0].disabled = fixed
 	tabs[1].disabled = fixed
-	if fixed:
+	if fixed and not cancels.visible:
 		show_tab(3 if tuning.values.knight else 2)
 	for item in _views:
 		_views[item].visible = item == active
@@ -192,6 +193,8 @@ func _grip_switch(on: bool, key: String) -> void:
 
 
 func _sync_switches() -> void:
+	if cancels.visible:
+		cancels.rebuild()
 	var fields := [low_live, high_live, recoil_live, miss_live, overhead_live]
 	for i in fields.size():
 		var key: String = Tune.SWITCHES[i]
@@ -369,7 +372,9 @@ func choose(index: int) -> void:
 	_live_dirty = _live_dirty or previous_range != tuning.values.range
 	if previous_range != tuning.values.range:
 		notice.text = "Staged at %.2f m" % tuning.values.range
-	if index in [0, 5, 6, 7, KICK_PREVIEW, DODGE_PREVIEW]:
+	if cancels.visible:
+		cancels.select_attack([1, 2, 4, 3, 5].find(index))
+	elif index in [0, 5, 6, 7, KICK_PREVIEW, DODGE_PREVIEW]:
 		show_tab(3 if tuning.values.knight and active == demo else 2)
 	elif index in [1, 2, 3, 4, 10, 11, JUMP_PREVIEW, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW, HIGH_PREVIEW, RECOIL_PREVIEW, MISS_PREVIEW, OVERHEAD_PREVIEW]:
 		show_tab(0)
@@ -1155,6 +1160,7 @@ func _refresh() -> void:
 		return
 	transport.text = ("Pause" if running else "Resume") if testing else ("Pause" if running else "Play")
 	var track := timeline
+	track.show_cancels = cancels.visible and active is Lab
 	track.leads = Vector2i.ZERO
 	track.reaction = ""
 	track.bounds = Vector2i.ZERO
@@ -1354,4 +1360,6 @@ func _refresh() -> void:
 			if track.phases.size() == 6:
 				track.names = PackedStringArray(Tune.Timing.PHASES)
 	clock.text = "F %03d     %d / %d ms" % [track.cursor, roundi(track.cursor / 0.06), roundi(track.total / 0.06)]
+	if track.show_cancels:
+		track.cancel_bands(active)
 	track.queue_redraw()

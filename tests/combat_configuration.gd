@@ -190,6 +190,82 @@ func check_defence() -> void:
 	check(b.demo._result == "Dodged", "Retimed knight dodge missed")
 
 
+func same_values(a: Dictionary, b_values: Dictionary) -> bool:
+	# Slot loading normalizes numeric dropdown indices from float to int.
+	if a.size() != b_values.size():
+		return false
+	for k in a:
+		if a[k] != b_values.get(k):
+			return false
+	return true
+
+
+func check_cancel_editor() -> void:
+	var tune = b.tuning
+	tune.reset()
+	tune.values.refined = 1
+	b.mode(false)
+	b.choose(2)
+	b.seek(16)
+	b.tabs[5].pressed.emit()
+	var panel = b.cancels
+	check(panel.visible and b.timeline.show_cancels, "Missing cancellation inspector")
+	var baseline: Dictionary = tune.values.duplicate()
+	var timings: Array = tune.profiles.duplicate(true)
+	check(b.timeline.bands.parry[-1].y == 22 and b.timeline.bands.dodge[-1].y == 18, "Heavy timeline disagrees with inputs")
+	for mode in Lab.Rules.NAMES.size():
+		panel._preset.item_selected.emit(mode)
+		check(tune.rule_mode() == mode and tune.profiles == timings, "Combat preset modified timings")
+		check(b.timeline.bands.is_empty() == (mode == 0), "Preset did not update bands")
+	panel.apply_preset(Lab.Rules.Mode.BALANCED)
+	check(tune.values == baseline, "Balanced settings changed")
+	panel._open(1)
+	panel._fields.prep_heavy_parry.value = 52
+	panel._fields.blend_heavy_parry.value = 4
+	check(tune.rule_mode() == -1 and b.timeline.bands.parry[0].y == 6, "Custom preparation timing")
+	panel._fields.allow_heavy_parry.button_pressed = false
+	check(not b.timeline.bands.has("parry"), "Inactive band visible")
+	panel._open(0)
+	panel._fields.cancel_multiple.button_pressed = true
+	panel._fields.cancel_recovery.button_pressed = true
+	panel._open(2)
+	panel._fields.cancel_cap.value = 4
+	panel._fields.recovery_pct.value = 36
+	panel._fields.parry_delay.value = 8
+	key(KEY_F3)
+	c.select_action(10)
+	c.select_tab(3)
+	c._pick_windup(1)
+	check(c._fields.blend_heavy_parry[0].value == 4, "Matrix missing side panel change")
+	c._fields.blend_heavy_parry[0].value = 9
+	key(KEY_ESCAPE)
+	panel._open(1)
+	check(panel._fields.blend_heavy_parry.value == 9, "Side panel missing matrix change")
+	var snapshot: Dictionary = tune.values.duplicate()
+	var path := "user://rules_test_%d" % Time.get_ticks_usec()
+	tune.path = path + ".cfg"
+	check(tune.save(1) and tune.export_profile(path), "Saving custom rules")
+	tune.reset()
+	check(tune.load_slot(1) and same_values(tune.values, snapshot), "Slot lost custom rules")
+	tune.reset()
+	check(tune.import_profile(path) and same_values(tune.values, snapshot), "JSON lost custom rules")
+	var old = JSON.parse_string(FileAccess.get_file_as_string(path))
+	for k in Lab.Rules.preset(2):
+		if not Lab.Tuning.BASE.has(k):
+			old.settings.erase(k)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	check(tune.import_profile(path) and tune.rule_mode() == 2, "Pre-matrix profile migration")
+	old.settings.cancel_cap = 12
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	check(not tune.import_profile(path) and tune.rule_mode() == 2, "Partial matrix corrupted settings")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(tune.path))
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
 	await scene_changed
@@ -200,6 +276,7 @@ func run() -> void:
 	await physics_frame
 	check_profiles()
 	check_defence()
+	check_cancel_editor()
 	if not failed:
 		print("PASS: live controls, attack windows, parry and dodge boundaries, previews and profile round trip")
 	await preload("res://tests/audio_cleanup.gd").drain(self)

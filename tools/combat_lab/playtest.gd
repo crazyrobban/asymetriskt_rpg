@@ -60,7 +60,14 @@ var drill := Target.STILL
 var frame := 0
 var queued := false
 var follow := Action.IDLE
-var committed_chain := false
+const Rules := Tuning.Rules
+const CANCEL_TARGETS := {Action.PARRY: "parry", Action.DODGE: "dodge", Action.LIGHT: "light",
+		Action.BASH: "bash", Action.HEAVY: "heavy"}
+var cancel_count := 0
+var _linked_move := false
+var committed_chain: bool:
+	get: return _linked_move or cancel_count >= Rules.cap(tuning.values)
+	set(value): _linked_move = value
 var refined := false
 var dodge_wait := 0
 var _switch_from := 0.0
@@ -74,6 +81,7 @@ var _join := 0
 var _open_frame := 0
 var _close_frame := 0
 var _delay := 0
+var handoff_end := 0
 var _linked_at := 0
 # A late light input is valid only after the actual sweep has resolved.
 var reacting := false
@@ -234,6 +242,7 @@ func reset() -> void:
 
 func _idle() -> void:
 	follow = Action.IDLE
+	cancel_count = 0
 	committed_chain = false
 	swing.entry_blend = null
 	guard.entry_blend = null
@@ -531,7 +540,6 @@ func _change_grip() -> void:
 
 const WINDUP_NAMES := {Action.LIGHT: "light", Action.HEAVY: "heavy", Action.RISE: "rise",
 		Action.OVERHEAD: "overhead", Action.BASH: "bash"}
-const REDIRECT_TICKS := 15
 
 
 func _opener() -> bool:
@@ -569,21 +577,44 @@ func windup_depth() -> float:
 	return (attack.progress * clock.total_ms - clock.durations[0]) / clock.durations[1]
 
 
-func _defence_open(next: Action) -> bool:
-	if preparing():
-		return true
-	var depth := windup_depth()
-	if depth < 0:
+func cancel_source() -> String:
+	match action:
+		Action.DRAW: return "rise"
+		Action.RETURN: return "rise" if swing.regrip and swing.regrip.high else "heavy"
+		Action.FINISH: return "overhead"
+	return WINDUP_NAMES.get(action, "")
+
+
+func preparation_depth() -> float:
+	if not preparing():
+		return -1.0
+	if action == Action.BASH:
+		return float(frame) / Bash.DRIVE
+	if action == Action.DRAW:
+		return frame / (Swing.LIGHT_LOAD + tuning.profiles[3][0] * 0.06)
+	var lead := Swing.LIGHT_LOAD if action == Action.RISE else 0
+	return (lead + attack.progress * attack.timing.total_ms * 0.06) / (lead + attack.timing.durations[0] * 0.06)
+
+
+func recovery_cancel_start(span: Vector2i) -> int:
+	if not tuning.values.cancel_recovery or swing.regrip or span.y <= span.x:
+		return -1
+	var start := span.x + ceili((span.y - span.x) * tuning.values.recovery_pct / 100.0)
+	if action == Action.BASH and swing.bash.contact >= 0:
+		start = maxi(start, SteppingBash.FRONT_LAND if swing.bash is SteppingBash else Bash.LAND)
+	return start
+
+
+func _in_cancel_recovery() -> bool:
+	if not tuning.values.cancel_recovery or action == Action.KICK:
 		return false
-	var kind := "parry" if next == Action.PARRY else "dodge"
-	var limit: int = tuning.values["%s_%s_pct" % [kind, WINDUP_NAMES[action]]]
-	return depth * 100.0 < limit - 0.00001
+	var span := recovery_span()
+	var start := recovery_cancel_start(span)
+	return start >= 0 and frame >= start and frame < span.y
 
 
 func _redirect_delay() -> int:
-	# Six extra combat ticks at 40% windup. Extend the visible draw
-	# and the actual time to intercept by exactly the same amount.
-	return roundi(maxf(0.0, windup_depth()) * REDIRECT_TICKS)
+	return roundi(maxf(0.0, windup_depth()) * tuning.values.parry_delay)
 
 
 func _exchanging() -> bool:
@@ -597,20 +628,40 @@ func _exchanging() -> bool:
 
 
 func can_cancel(next: Action, axis := Vector2.ZERO) -> bool:
-	if next == Action.DODGE:
-		return not axis.is_zero_approx() and dodge_wait == 0 and bool(tuning.values.cancel_dodge) \
-				and (_defence_open(next) or _exchanging())
-	if next == Action.PARRY:
-		return not axis.is_zero_approx() and bool(tuning.values.cancel_parry) and _defence_open(next)
-	if not preparing() or action == next:
+	if not refined or demonstration or queued or cancel_count >= Rules.cap(tuning.values):
 		return false
-	match next:
-		Action.LIGHT: return _attack_side(axis) == grip and bool(tuning.values.cancel_light)
-		Action.BASH: return bool(tuning.values.cancel_bash)
-	return false
+	var source := cancel_source()
+	if source.is_empty() or not CANCEL_TARGETS.has(next):
+		return false
+	var target: String = CANCEL_TARGETS[next]
+	var v := tuning.values
+	if not Rules.enabled(v, source, target):
+		return false
+	if next in [Action.DODGE, Action.PARRY] and axis.is_zero_approx():
+		return false
+	if next == Action.DODGE and dodge_wait > 0:
+		return false
+	if next in [Action.LIGHT, Action.HEAVY] and _attack_side(axis) != grip:
+		return false
+	if swing.transfer or swing.regrip:
+		return next == Action.DODGE and v.cancel_grip and _exchanging()
+	if _in_cancel_recovery():
+		return true
+	var depth := preparation_depth()
+	var field := "prep"
+	if depth < 0.0:
+		depth = windup_depth()
+		field = "wind"
+	if depth < 0.0:
+		return false
+	# Reserve a valid heavy follow-up for the combo once its window opens.
+	if next == Action.HEAVY and _window():
+		return false
+	return depth * 100.0 < v[Rules.key(source, target, field)] - 0.00001
 
 
 func _dodge_switch(axis: Vector2) -> void:
+	var used := cancel_count + 1
 	var opening := swing.transfer
 	var returning := swing.regrip
 	var partial_draw := swing.exchange_draw
@@ -619,7 +670,7 @@ func _dodge_switch(axis: Vector2) -> void:
 	buffered = Action.IDLE
 	_idle()
 	request(Action.DODGE, axis)
-	committed_chain = true
+	cancel_count = used
 	swing.exchange_draw = partial_draw
 	swing.evade_open = opening
 	swing.evade_return = returning
@@ -666,6 +717,7 @@ func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 	swing.light.refined = refined
 	_start = actor.position
 	_delay = 0
+	handoff_end = 0
 	hit = false
 	actor.rotation.y = _heading()
 	# Only an opener can change hands. A buffered request carries the axis
@@ -720,24 +772,35 @@ func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 		Action.DRAW: _draw(true)
 
 
-# Reuse the active grip and keep the replacement committed until recovery.
+# Keep the active grip. Only actual cancels consume the sequence limit.
 # A parry counter keeps six ticks of sweep and a repeat cut keeps the recoil.
 func _redirect(next: Action, axis: Vector2) -> void:
-	var ticks := 10 if follow != Action.IDLE else 7
+	var chain := follow != Action.IDLE
+	var used := cancel_count + (0 if chain else 1)
+	var ticks := 10
+	if not chain:
+		var field := Rules.key(cancel_source(), CANCEL_TARGETS[next], "blend")
+		ticks = tuning.values[field]
 	var delay := 0
 	if next == Action.PARRY:
 		delay = _redirect_delay()
 		ticks = mini(ticks, tuning.values.parry_start) + delay
-	elif next == Action.LIGHT:
-		ticks = mini(ticks, Tuning.frames(tuning.profiles[0][0] + tuning.profiles[0][1]))
-	var blend := Swing.Blend.new(model, ticks)
-	if action == Action.PARRY or next == Action.PARRY:
+	elif next in [Action.LIGHT, Action.HEAVY]:
+		var times: Array = tuning.profiles[0 if next == Action.LIGHT else 1]
+		ticks = mini(ticks, Tuning.frames(times[0] + times[1]))
+	elif next == Action.BASH:
+		ticks = mini(ticks, Bash.DRIVE)
+	elif next == Action.DODGE:
+		ticks = mini(ticks, tuning.values.dodge_start + tuning.values.dodge_active)
+	var blend := Swing.Blend.new(model, ticks) if ticks > 0 else null
+	if blend and (action == Action.PARRY or next == Action.PARRY):
 		blend.capture_feet(model)
 	attack.cancel()
 	buffered = Action.IDLE
 	_idle()
 	request(next, axis)
-	committed_chain = true
+	cancel_count = used
+	committed_chain = chain
 	if next == Action.PARRY:
 		defence.parry_start += delay
 		guard.entry_blend = blend
@@ -748,6 +811,8 @@ func _redirect(next: Action, axis: Vector2) -> void:
 func _grounded(next: Action) -> void:
 	_start = actor.position
 	var idle := next == Action.OVERHEAD
+	if not idle:
+		committed_chain = true
 	swing.grounded = Swing.Grounded.new(model, _start.distance_to(target.position), idle or swing.two_step, idle)
 	swing.grounded.carry_rise = refined
 	swing.grounded.extended = extended_overhead
@@ -763,6 +828,7 @@ func _begin(next: Action, times: Array, extra := 0) -> void:
 	_cut_settings = tuning.values.duplicate()
 	attack.start(G.Greataxe, MOVE, false, times)
 	swing.prepare_pull(attack.timing, extra)
+	handoff_end = swing.transfer.duration if swing.transfer else 0
 	if swing.transfer:
 		var limit := Melee.Blade.WINDUP if next == Action.LIGHT else 0.105
 		_delay = swing.transfer.delay(Swing.time_at(attack.timing, limit))
@@ -1257,7 +1323,7 @@ func _dodge() -> void:
 		swing.evade_return.settle(model, false)
 	if frame >= defence_total():
 		if refined and not demonstration:
-			dodge_wait = defence.dodge_cooldown + (defence.cancel_penalty if committed_chain else 0)
+			dodge_wait = defence.dodge_cooldown + (defence.cancel_penalty if cancel_count > 0 else 0)
 		var switched := swing.evade_open != null or swing.evade_return != null
 		if switched:
 			_change_grip()
@@ -1453,6 +1519,19 @@ func _can_turn() -> bool:
 	return action in [Action.LIGHT, Action.HEAVY, Action.OVERHEAD] and attack.phase_progress() < TURN_END
 
 
+func _attack_options() -> PackedStringArray:
+	var options := PackedStringArray()
+	var axis := _axis()
+	if axis.y == 0:
+		if can_cancel(Action.LIGHT, axis):
+			options.append("Light")
+		if can_cancel(Action.HEAVY, axis):
+			options.append("Heavy")
+	if can_cancel(Action.BASH):
+		options.append("Bash")
+	return options
+
+
 func _show_input() -> void:
 	var hands: String = SIDES[grip]
 	if swing.transfer or swing.regrip or swing.evade_open or swing.evade_return:
@@ -1479,13 +1558,17 @@ func _show_input() -> void:
 			state = "Recovery"
 	if preparing():
 		state = "Preparation"
-	elif windup_depth() >= 0.0:
+	elif windup_depth() >= 0.0 or _in_cancel_recovery():
 		var parry := can_cancel(Action.PARRY, Vector2.RIGHT)
 		var evade := can_cancel(Action.DODGE, Vector2.RIGHT)
-		if parry or evade:
+		if not _attack_options().is_empty():
+			state = "Can cancel"
+		elif parry or evade:
 			state = "Parry / Dodge" if parry and evade else ("Parry only" if parry else "Dodge only")
 	elif _exchanging():
 		state = "Dodge only" if can_cancel(Action.DODGE, Vector2.LEFT) else "Grip locked"
+	if cancel_count and tuning.values.cancel_multiple and not _linked_move:
+		state += "   %d/%d" % [cancel_count, Rules.cap(tuning.values)]
 	if dodge_wait > 0 and tuning.values.refined:
 		state += "   ·   Dodge %.1fs" % (dodge_wait / 60.0)
 	if buffered != Action.IDLE:
@@ -1531,23 +1614,19 @@ func _guide() -> void:
 	if _exchanging() and can_cancel(Action.DODGE, Vector2.LEFT):
 		hud.guide(point, "DIR + SPACE", "Dodge + switch", hud.BLUE)
 		return
-	if windup_depth() >= 0.0 and not _window():
+	var windup := windup_depth() >= 0.0
+	if preparing() or (windup and not _window()) or _in_cancel_recovery():
+		var options := _attack_options()
 		var parry := can_cancel(Action.PARRY, Vector2.RIGHT)
 		var evade := can_cancel(Action.DODGE, Vector2.RIGHT)
-		if parry or evade:
+		if options.is_empty() and windup and (parry or evade):
 			var keys := "E / Space" if parry and evade else ("E" if parry else "Space")
 			var label := "Parry / Dodge" if parry and evade else ("Parry" if parry else "Dodge")
 			hud.guide(point, "DIR + " + keys, label, hud.BLUE)
 			return
-	if preparing():
-		var options := PackedStringArray()
-		if _axis().y == 0 and can_cancel(Action.LIGHT, _axis()):
-			options.append("Light")
-		if can_cancel(Action.BASH):
-			options.append("Bash")
-		if can_cancel(Action.PARRY, Vector2.LEFT):
+		if parry:
 			options.append("Parry")
-		if can_cancel(Action.DODGE, Vector2.LEFT):
+		if evade:
 			options.append("Dodge")
 		if not options.is_empty():
 			hud.guide(point, "CANCEL", " / ".join(options), hud.BLUE)

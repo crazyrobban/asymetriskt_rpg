@@ -24,6 +24,7 @@ const LIGHT_TRANSFER := ["light_transfer_ms", "light_overlap_ms", "light_advance
 const DEFENCE := ["parry_start", "parry_active", "parry_success", "parry_fail", "kick_window", "stagger",
 	"dodge_start", "dodge_active", "dodge_land", "dodge_distance"]
 const SWITCHES := ["low_finish", "high_finish", "recoil_finish", "miss_finish", "overhead_finish"]
+const Rules := preload("res://tools/combat_lab/cancel_rules.gd")
 const CANCEL_KEYS := ["cancel_parry", "cancel_light", "cancel_bash", "cancel_dodge"]
 const RULES := CANCEL_KEYS + ["refined", "auto_return"]
 const PACKAGE := RULES + ["dodge_cooldown", "cancel_penalty"]
@@ -113,7 +114,25 @@ var windows := {}
 var path := "user://greataxe_workbench.cfg"
 
 
+func apply_rules(mode: int) -> void:
+	values.merge(Rules.preset(mode), true)
+
+
+func rule_mode() -> int:
+	for i in Rules.NAMES.size():
+		var rules := Rules.preset(i)
+		var matches := true
+		for field in rules:
+			if values[field] != rules[field]:
+				matches = false
+				break
+		if matches:
+			return i
+	return -1
+
+
 func _init() -> void:
+	apply_rules(Rules.Mode.BALANCED)
 	if OS.get_cmdline_user_args().has("--previous"):
 		values.refined = 0
 
@@ -183,6 +202,7 @@ func use_moveset() -> void:
 
 func reset() -> void:
 	values = BASE.duplicate()
+	apply_rules(Rules.Mode.BALANCED)
 	if OS.get_cmdline_user_args().has("--previous"):
 		values.refined = 0
 	profiles = DEFAULTS.duplicate(true)
@@ -238,6 +258,8 @@ func load_slot(slot: int) -> bool:
 
 
 func _apply(settings: Dictionary, curves: Array, input: Dictionary) -> bool:
+	if not Rules.validate(settings, BASE):
+		return false
 	for key in BASE:
 		var value = settings.get(key)
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(value) \
@@ -312,20 +334,25 @@ func import_profile(filename: String) -> bool:
 		return false
 	# Both older v1 layouts lack all ten windup settings. Reject a
 	# partially populated group instead of silently repairing an edit.
+	var base_count := 0
+	for field in BASE:
+		if settings.has(field):
+			base_count += 1
 	var old_size := BASE.size() - WINDUP_KEYS.size()
-	if settings.size() in [old_size, old_size - PACKAGE.size()]:
+	if base_count in [old_size, old_size - PACKAGE.size()]:
 		for key in WINDUP_KEYS:
 			if settings.has(key):
 				return false
 			settings[key] = BASE[key]
+		base_count += WINDUP_KEYS.size()
 	# Original v1 exports predate the package. Accept only the complete old schema.
-	if settings.size() == BASE.size() - PACKAGE.size():
+	if base_count == BASE.size() - PACKAGE.size():
 		for key in PACKAGE:
 			if settings.has(key):
 				return false
 			settings[key] = BASE[key]
 		settings.refined = 0
-	if settings.size() != BASE.size() or attacks.size() != PROFILES.size():
+	if attacks.size() != PROFILES.size():
 		return false
 	for key in BASE:
 		if not settings.has(key):

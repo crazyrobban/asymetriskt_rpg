@@ -8,11 +8,11 @@ Use this sheet after each development pass. A tick means you have tried the move
 
 **Pass 3 · grip** — Hold the opposite A or D through the end of the cut to recover on that side. Release before the return to keep the current grip. Compare with forced returns on the Recovery tabs. During a blue buffer press A or D with either click and release immediately. Watch the grip indicator, then click without direction to verify persistence.
 
-**Pass 4 · cancellations** — Try a single replacement during preparation or a defensive cancel in early windup. A committed chain or replacement cannot be cancelled. Try dodging while the hands exchange during an opener and during the middle of an ordinary opposite-side return. Default dodge cooldown begins on landing and lasts 21 ticks, plus 9 on cancellation. It only limits another dodge. Stamina is outside this lab pass.
+**Pass 4 · cancellations** — With Balanced selected, try a single replacement during preparation or a defensive cancel in early windup. A committed chain or replacement cannot be cancelled. Try dodging while the hands exchange during an opener and during the middle of an ordinary opposite-side return. Default dodge cooldown begins on landing and lasts 21 ticks, plus 9 on cancellation. It only limits another dodge. Stamina is outside this lab pass.
 
 **Compare versions** — Open **F3 → Cancellations → Rules**. Select **Previous moveset** for the d83d625 baseline or **Refined moveset** for this pass. Press **Esc** then **R** in Playtest. Keep speed and distance unchanged between attempts. Unchecked boxes are for your playtest.
 
-**Please decide** whether holding A or D at recovery makes strafing change grip too often. Turn off **Hold A / D to select the recovery grip** to compare. Also try the default 350 ms dodge cooldown against the 500 ms cancel dodge. Does the longer delay discourage repeated dodging without making the fighter feel stuck?
+**Please decide** whether holding A or D at recovery makes strafing change grip too often. Turn off **A / D selects recovery grip** to compare. Also try the default 350 ms dodge cooldown against the 500 ms cancel dodge. Does the longer delay discourage repeated dodging without making the fighter feel stuck?
 
 ## First five minutes
 
@@ -67,9 +67,19 @@ Use the first five minutes drills, then try the edge cases. **The main question 
 - [ ] **Dodge balance** — Compare a normal dodge and a cancellation dodge against the same incoming blow. Check whether evasion starts too early, how soon another dodge is available and whether an attack or parry is usable first. Cooldown values are provisional. There is no stamina charge in the lab.
 - [ ] **Reset and extremes** — Reset midway through a handoff, then repeat at the shortest and longest dodge settings. Check for a stuck hand, reversed direction, a disappearing axe or a leftover attack.
 
+## 5 · Compare the cancellation rules
+
+Open **Cancels** beside **Recovery**. Keep the same attack timings, range and speed. Save your changes to a slot before switching presets. Start with **Balanced** and return to it after testing.
+
+- [ ] **Commitment** — Compare Committed, Deliberate and Balanced. Try to parry early in preparation and again just after windup begins. Which preset makes the point of commitment easiest to feel?
+- [ ] **Recovery** — Compare Balanced with Responsive. Try a light during a heavy return. Watch for an immediate replacement versus a buffered action. Check for an abrupt change in foot position.
+- [ ] **Repeated inputs** — Choose Free combat and use heavy → light → bash. Then turn repeats off and compare. Can you avoid the consequences of a bad swing too easily?
+- [ ] **Individual transitions** — In **F3 → Cancellations → Transitions**, choose Heavy diagonal and change only the parry blend. Try 3 and 10 ticks. Watch the shaft and front foot. Check that dodge timing stays unchanged.
+- [ ] **Sharing** — Save a custom setup, load another preset, then restore yours. Export the JSON with your feedback. Include the starting attack, replacement and the first frame that felt wrong.
+
 ## Automated checks
 
-The transition suite passed 4,510 checks across both grips. It covers commitment, repeat inputs, opening and recovery handoffs, the exact catch, missed parries, cooldowns, extreme dodge timings and reset. The Playtest, workbench and configuration suites passed with both movesets. The animation studies, parry lab, smoke, arsenal, weapon contact, locomotion and shield tests passed too. Please judge weight, silhouette, foot sliding and whether the cues leave enough reaction time.
+The transition suite passed 4,730 checks across both grips. It covers five presets, 20 replacement pairs, commitment, repeat inputs, opening and recovery handoffs, the exact catch, missed parries, cooldowns, extreme dodge timings and reset. The Playtest, workbench and configuration suites passed with both movesets. The animation studies, parry lab, smoke, arsenal, weapon contact, locomotion and shield tests passed too. Please judge weight, silhouette, foot sliding and whether the cues leave enough reaction time.
 
 ## Send back one line per issue
 
