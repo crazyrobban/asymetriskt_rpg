@@ -2,6 +2,7 @@ extends Node3D
 ## Static transforms in small, independently culled batches. All animation runs on the GPU.
 const Layout := preload("res://levels/world/valley_layout.gd")
 const Geo := preload("res://levels/world/geometry.gd")
+const Reflection := preload("res://levels/world/river_reflection.gd")
 const Wind := preload("res://levels/world/grass.gdshader")
 const TILE := 16
 const DENSITY := 4
@@ -115,6 +116,7 @@ func upload(left: int, top: int, transforms: Array[Transform3D], variation: Pack
 	var tile := MultiMeshInstance3D.new()
 	tile.name = "Grass_%d_%d" % [left, top]
 	tile.multimesh = batch
+	tile.layers = Reflection.DETAIL_MASK
 	tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tile.extra_cull_margin = 0.5
 	tile.visibility_range_end = 58

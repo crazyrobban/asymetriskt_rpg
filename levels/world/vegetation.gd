@@ -4,6 +4,7 @@ const Layout := preload("res://levels/world/valley_layout.gd")
 const Geo := preload("res://levels/world/geometry.gd")
 const Trees := preload("res://levels/world/trees.gd")
 
+const Reflection := preload("res://levels/world/river_reflection.gd")
 const Herbs := preload("res://levels/world/herbs.gd")
 const CROPS := ["Wheat", "Barley", "Flax"]
 
@@ -13,21 +14,29 @@ var _meshes := {}
 var _trunks := StaticBody3D.new()
 
 
-func prepare(root: Node3D, world_seed: int) -> void:
+func prepare(root: Node3D, world_seed: int, library := {}) -> void:
 	_rng.seed = world_seed
 	_trunks.name = "Trunks"
 	root.add_child(_trunks)
+	# All six strips have identical species. Share one set of immutable
+	# meshes and wind materials for the lifetime of this landscape.
+	if library.is_empty():
+		_build_meshes(library)
+	_meshes = library
+	for kind in _meshes:
+		_batches[kind] = {}
+
+
+func _build_meshes(library: Dictionary) -> void:
 	var trees := Trees.new()
-	_meshes = {
+	library.merge({
 		"Spruce": trees.conifer(true), "Fir": trees.conifer(false),
 		"Oak": trees.broadleaf(false), "Birch": trees.broadleaf(true), "Blossom": trees.broadleaf(false, true),
 		"Boulder": _stone(), "Shrub": trees.shrub(), "Reeds": Herbs.new().reeds(),
 		"Flowers": Herbs.new().flowers(), "Gravel": _gravel(),
-	}
+	})
 	for crop in CROPS:
-		_meshes[crop] = Herbs.new().sheaf(crop)
-	for kind in _meshes:
-		_batches[kind] = {}
+		library[crop] = Herbs.new().sheaf(crop)
 
 
 func crops(fields: Array[Rect2], harvest: Array = []) -> void:
@@ -138,6 +147,8 @@ func _flush(root: Node3D, kind: String, transforms: Array) -> void:
 	node.multimesh = batch
 	if kind in ["Spruce", "Fir", "Oak", "Birch", "Blossom", "Apple"]:
 		node.extra_cull_margin = 5.0 if kind == "Blossom" else 1.0
+	if kind in ["Flowers", "Gravel"] or kind in CROPS:
+		node.layers = Reflection.DETAIL_MASK
 	if kind in CROPS or kind in ["Flowers", "Gravel", "Reeds"]:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if kind in ["Flowers", "Gravel"]:

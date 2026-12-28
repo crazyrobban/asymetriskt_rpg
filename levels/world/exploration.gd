@@ -24,6 +24,7 @@ func generate(value: int) -> void:
 	_land.name = "Valley"
 	add_child(_land)
 	world_seed = value
+	$RiverReflection.bounds.clear()
 	_build(value)
 	player.transform = spawn
 	player.velocity = Vector3.ZERO

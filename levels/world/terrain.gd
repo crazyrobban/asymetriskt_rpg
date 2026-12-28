@@ -10,7 +10,7 @@ const WIDTH := Layout.HALF_X * 2 + 1
 const DEPTH := Layout.HALF_Z * 2 + 1
 
 
-static func build(root: Node3D, plan: Layout, reflection: Texture2D) -> void:
+static func build(root: Node3D, plan: Layout, reflection: Reflection) -> void:
 	var vertices := PackedVector3Array()
 	var road := PackedVector2Array()
 	var vegetation := PackedVector2Array()
@@ -48,7 +48,7 @@ static func build(root: Node3D, plan: Layout, reflection: Texture2D) -> void:
 		water(root, func(x): return plan.river_z(crossing, x), Layout.RIVER_END_X, reflection)
 
 
-static func water(root: Node3D, river_z: Callable, extent: int, reflection: Texture2D) -> void:
+static func water(root: Node3D, river_z: Callable, extent: int, reflection: Reflection) -> void:
 	var vertices := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var indices := PackedInt32Array()
@@ -64,9 +64,9 @@ static func water(root: Node3D, river_z: Callable, extent: int, reflection: Text
 	var stream := surface(vertices, indices, uv, PackedVector2Array(), River)
 	stream.name = "River"
 	stream.layers = Reflection.WATER_MASK
-	stream.material_override.set_shader_parameter("reflection", reflection)
 	stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(stream, true)
+	reflection.include_river(stream)
 
 
 static func surface(vertices: PackedVector3Array, indices: PackedInt32Array, uv: PackedVector2Array,

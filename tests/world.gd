@@ -100,6 +100,11 @@ func check_rivers(land: Node, plan: Layout, reflection: SubViewport) -> void:
 	var mirror := reflection.get_camera_3d()
 	var rivers := land.find_children("River*", "MeshInstance3D", false, false)
 	check(rivers.size() == plan.crossings.size(), "Missing river surface")
+	check(reflection.bounds.size() == rivers.size(), "River bounds retained after regeneration")
+	check(reflection.render_target_update_mode == SubViewport.UPDATE_WHEN_VISIBLE, "Reflection asleep at spawn")
+	for detail in [land.get_node("Meadow").get_child(0), land.get_node("Flowers"), land.get_node("Wheat")]:
+		check((detail.layers & camera.cull_mask) != 0 and not (detail.layers & mirror.cull_mask),
+				"Fine ground cover must only draw in the main view")
 	for river in rivers:
 		check(river.material_override.get_shader_parameter("reflection") == reflection.get_texture(),
 				"River is not using the shared reflection")

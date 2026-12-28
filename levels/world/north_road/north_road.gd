@@ -64,7 +64,6 @@ func _daylight() -> void:
 func _build(value: int) -> void:
 	# The distant landscape is already hidden in the valley fog.
 	$Player/Orbit/Shoulder/Camera3D.far = 640
-	$RiverReflection/Camera3D.far = 640
 	plan = Route.new(value)
 	_daylight()
 	_sails.clear()
@@ -76,6 +75,7 @@ func _build(value: int) -> void:
 		var strip := Landscape.new(plan, index)
 		strips.append(strip)
 		jobs.append(WorkerThreadPool.add_task(strip.sample, true, "North Road terrain"))
+	var plant_meshes := {}
 	for index in strips.size():
 		var zone := Node3D.new()
 		zone.name = Route.ZONES[index].id
@@ -84,7 +84,7 @@ func _build(value: int) -> void:
 		landmarks.build(zone, plan, index)
 		_sails.append_array(landmarks.sails)
 		WorkerThreadPool.wait_for_task_completion(jobs[index])
-		strips[index].build(zone, $RiverReflection.get_texture())
+		strips[index].build(zone, $RiverReflection, plant_meshes)
 		strips[index] = null
 	# Optional playtest start. All zones still exist, including the road behind us.
 	var start := 0

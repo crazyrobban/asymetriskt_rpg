@@ -62,6 +62,12 @@ func run() -> void:
 				"Layout must replay and change with the seed")
 		var land := level.get_node("Valley")
 		check(land.get_child_count() == 6, "Expected six zones")
+		var mirror := level.get_node("RiverReflection") as SubViewport
+		check(mirror.render_target_update_mode == SubViewport.UPDATE_DISABLED,
+				"Reflection pass still enabled in Goldfields")
+		var trees := land.get_node("goldfields/Oak") as MultiMeshInstance3D
+		check(trees.multimesh.mesh == land.get_node("alder_downs/Oak").multimesh.mesh,
+				"Rebuilt identical oak meshes in adjacent areas")
 		var previous_edge := PackedFloat32Array()
 		for index in Route.ZONES.size():
 			var zone := land.get_child(index)
@@ -133,6 +139,7 @@ func check_road(level: Node) -> void:
 func traverse(level: Node) -> void:
 	var p: CharacterBody3D = level.player
 	var plan: Route = level.plan
+	var reflection := level.get_node("RiverReflection") as SubViewport
 	var visited: Array[int] = []
 	var market := level.get_node("Valley/highhaven/Outfitter")
 	var kit = level.inventory.gear
@@ -145,6 +152,13 @@ func traverse(level: Node) -> void:
 			var next := plan.route_point(p.position.z + direction * 1.05)
 			p.orbit.rotation.y = atan2(p.position.x - next.x, p.position.z - next.z)
 			await physics_frame
+			if tick % 60 == 0:
+				var active := reflection.render_target_update_mode == SubViewport.UPDATE_WHEN_VISIBLE
+				var distance := minf(absf(p.position.z - plan.crossings[0].y), absf(p.position.z - plan.crossings[1].y))
+				if distance < 45:
+					check(active, "Mirror asleep during river approach")
+				elif distance > 170:
+					check(not active, "Unnecessary mirror camera on dry land")
 			if visited.is_empty() or visited.back() != level.current_zone:
 				visited.append(level.current_zone)
 				print("Reached ", level.current_zone, " at ", p.position)

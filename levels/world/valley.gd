@@ -10,7 +10,7 @@ var _sails: Node3D
 
 func _build(value: int) -> void:
 	plan = Layout.new(value)
-	Terrain.build(_land, plan, $RiverReflection.get_texture())
+	Terrain.build(_land, plan, $RiverReflection)
 	_sails = Village.new().build(_land, plan)
 	Vegetation.new().build(_land, plan)
 	var z := plan.crossings[0].y + 17.0

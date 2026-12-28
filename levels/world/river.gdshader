@@ -1,6 +1,7 @@
 shader_type spatial;
 
 uniform sampler2D reflection : filter_linear, repeat_disable;
+uniform float reflection_range = 112.0;
 varying vec2 world;
 
 void vertex() {
@@ -26,7 +27,8 @@ void fragment() {
 	float froth = clamp(foam * 0.60 + sparkle * 0.22, 0.0, 1.0);
 	float strength = (0.32 + 0.54 * grazing * grazing) * (1.0 - froth);
 	ALBEDO = mix(water * (1.0 - strength), vec3(0.84,0.96,0.90), froth);
-	EMISSION = texture(reflection, uv).rgb * strength;
+	float far_mix = smoothstep(reflection_range * 0.6, reflection_range, length(VERTEX));
+	EMISSION = mix(texture(reflection, uv).rgb, vec3(0.39, 0.56, 0.63), far_mix) * strength;
 	ROUGHNESS = 0.36;
 	SPECULAR = 0.2;
 }

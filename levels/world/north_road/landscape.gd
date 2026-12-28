@@ -4,6 +4,7 @@ const Route := preload("res://levels/world/north_road/route.gd")
 const Byway := preload("res://levels/world/north_road/byway.gd")
 const Layout := preload("res://levels/world/valley_layout.gd")
 const Terrain := preload("res://levels/world/terrain.gd")
+const Reflection := preload("res://levels/world/river_reflection.gd")
 const Grass := preload("res://levels/world/grass.gd")
 const Vegetation := preload("res://levels/world/vegetation.gd")
 const STEP := 2
@@ -60,11 +61,11 @@ func sample() -> void:
 		_end_cliff()
 
 
-func build(root: Node3D, reflection: Texture2D) -> void:
+func build(root: Node3D, reflection: Reflection, plant_meshes: Dictionary) -> void:
 	_install_ground(root)
 	_rng.seed = hash([plan.seed_value, Route.ZONES[zone].id])
 	var plants := Vegetation.new()
-	plants.prepare(root, _rng.seed)
+	plants.prepare(root, _rng.seed, plant_meshes)
 	for site in plan.sites:
 		if Route.zone_at(site.point.y) == zone:
 			plants.crops(site.fields, site.crops)
