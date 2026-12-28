@@ -61,7 +61,10 @@ func run() -> void:
 	check(player.trauma_move() < 0, "E targeted behind the player")
 	player.orbit.rotation.y = 0.0
 	await frames(65)
-	check(current_scene.inventory.get_node("Prompt").text.contains("Trauma Attack"), "Missing default Trauma Attack prompt")
+	var prompt: Control = current_scene.inventory.get_node("Prompt")
+	check(prompt.text.contains("Trauma Attack") and prompt.text.contains("[Tab]"), "Missing target or Trauma Attack")
+	check(prompt.get_rect().end.y <= player.hud.size.y - 32 - player.hud.loadout_height,
+			"Stacked prompts obscured equipment")
 	press_skill()
 	for i in 35:
 		await physics_frame

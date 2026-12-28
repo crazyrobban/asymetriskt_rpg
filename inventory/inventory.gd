@@ -29,7 +29,6 @@ func _ready() -> void:
 	screen.navigation.selected.connect(open)
 	screen.sheet.inspect.connect(_inspect_equipment)
 	screen.spell_book.prepare_requested.connect(_prepare_spell)
-	$Prompt.position.y = 687 - player.hud.loadout_height
 	board.setup(gear, player.model.base_class == "Rogue", player.skill_slots)
 	board.toggle.connect(_toggle)
 	board.drop.connect(func(item): _finish(gear.drop(item, player.position, player.model.rotation.y)))
@@ -146,31 +145,7 @@ func _process(_delta: float) -> void:
 		_focused = focus
 		if _focused:
 			_focused.highlight(true)
-	var hints := PackedStringArray()
-	if player.target_lock.target:
-		hints.append("[Tab]   Next    ·    [MMB]   Unlock")
-	elif player.target_lock.has_candidate():
-		hints.append("[Tab]   Target")
-	var trauma_key: String = player.skill_slots.key_for(Skills.TRAUMA)
-	if not trauma_key.is_empty() and player.hud.trauma_ready:
-		hints.append("[%s]   Trauma Attack" % trauma_key)
-	if Time.get_ticks_msec() < _notice_until:
-		hints.append(_notice)
-	elif not item.is_empty():
-		hints.append("[F]   Pick up %s" % Gear.item_name(item).to_lower())
-	var text := "\n".join(hints)
-	var drawn_shield: String = player.drawn_shield
-	if not drawn_shield.is_empty() and item.is_empty() and Time.get_ticks_msec() >= _notice_until:
-		var remaining := gear.durability[drawn_shield]
-		if remaining == 0:
-			text = "Shield broken   ·   [I]   Change equipment"
-		elif player.is_blocking:
-			var stats: Dictionary = Gear.SHIELD_STATS[drawn_shield]
-			text = "Blocking   %d%%    ·    Shield   %d / %d" % [stats.rating, remaining, Gear.MAX_DURABILITY]
-	if $Prompt.text != text:
-		$Prompt.text = text
-		$Prompt.reset_size()
-	$Prompt.visible = not text.is_empty()
+	$Prompt.display(player, item, _notice if Time.get_ticks_msec() < _notice_until else "")
 
 
 func _prepare_spell() -> void:

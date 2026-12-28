@@ -3,6 +3,7 @@ extends Control
 
 const Style := preload("res://interface/style.gd")
 const Companion := preload("res://multiplayer/companion.gd")
+const Nameplates := preload("res://multiplayer/nameplates.gd")
 const Face := preload("res://interface/face_icon.gd")
 
 var _player: CharacterBody3D
@@ -22,6 +23,9 @@ func follow(lobby: Node) -> void:
 	_player = lobby.level.player
 	_members = lobby.session.players
 	_companions = lobby.companions
+	var labels := Nameplates.new(_members, _companions)
+	labels.position = -position
+	add_child(labels)
 	var order := _members.keys()
 	for i in order.size():
 		_faces[order[i]] = lobby.get_node("%Slots").get_child(i).face

@@ -145,10 +145,15 @@ func run() -> void:
 	check(player.attack.move == Blade.Move.SWEEP and player.attack.progress < 1.0, "Rebound E sweep failed")
 	check(not hotbar.available[1] and hotbar.hints[1].ends_with(" s"), "Live Sweep recovery time")
 	check(panel.gear.ground.has("Hat"), "E still interacted with the ground")
+	var prompt: Control = panel.get_node("Prompt")
+	check(prompt.visible and prompt.text.contains("[F]   Pick up"), "Missing F interaction")
+	check(prompt.get_rect().end.y < player.hud.size.y - 20 - player.hud.loadout_height,
+			"Interaction obscures weapon controls")
 	for i in 70:
 		await physics_frame
 	await key(KEY_F, false)
 	check(not panel.gear.ground.has("Hat") and not player.model.human.sheathed, "F should only interact")
+	check(prompt.text.begins_with("Picked up"), "Pickup confirmation missing")
 	await key(KEY_H, false)
 	check(player.model.human.sheathed, "H did not sheathe the weapon")
 	await key(KEY_H, false)

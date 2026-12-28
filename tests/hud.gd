@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Skills := preload("res://characters/skill_slots.gd")
+const Nameplates := preload("res://multiplayer/nameplates.gd")
 const Slots := preload("res://characters/slots.gd")
 var saves := DirAccess.create_temp("hud")
 var failed := false
@@ -29,7 +30,21 @@ func tap(key: Key) -> void:
 	await process_frame
 
 
+func check_party_labels() -> void:
+	var bounds := Rect2(8, 8, 1264, 704)
+	var occupied: Array[Rect2] = [Rect2(20, 20, 292, 226)]
+	check(not Nameplates.place(Vector2(160, 140), 135, occupied, bounds).has_area(),
+			"Party tag should not cover the roster")
+	for i in 3:
+		var tag := Nameplates.place(Vector2(1268, 364), 190 - i * 40, occupied, bounds)
+		check(tag.has_area() and bounds.encloses(tag), "Party tag clipped by the viewport")
+		for other in occupied:
+			check(not other.intersects(tag), "Names overlap when teammates line up")
+		occupied.append(tag)
+
+
 func run() -> void:
+	check_party_labels()
 	Slots.directory = saves.get_current_dir()
 	check(Slots.create(0, "Eirik", "Warrior") == OK, "Warrior slot")
 	if "--capture" in OS.get_cmdline_user_args():
