@@ -54,6 +54,7 @@ var _drift_start := 0
 var _drift_rate := 1.0
 var _hold := 0
 var _start := Vector3.ZERO
+var _jump_scale := 1.0
 var _dummy_start := Vector3.ZERO
 var _push := Vector3.ZERO
 var _yaw := 0.0
@@ -346,12 +347,16 @@ func _rise(missed_heavy: bool) -> void:
 	_start = actor.position
 	var profile := 4 if swing.light_rise else 3
 	var times: Array = tuning.profiles[profile].duplicate()
-	swing.two_step = not swing.light_rise and tuning.values.rise_style == Tuning.Rise.TWO_STEP
+	swing.rise_style = Tuning.Rise.PREVIOUS if swing.light_rise else tuning.values.rise_style
 	if swing.two_step:
 		# Leave room for the target. Commit to one heading for both steps.
-		var room: float = actor.position.distance_to(target.position) - 1.40
-		if room > 0.0:
-			swing.stride_length = minf(room, Swing.Underhand.ADVANCE)
+		var clearance := 1.10 if swing.long_step else 1.40
+		var distance := Swing.Underhand.LONG_ADVANCE if swing.long_step else Swing.Underhand.ADVANCE
+		var gap: float = actor.position.distance_to(target.position)
+		swing.stride_length = clampf(gap - clearance, 0.0, distance)
+		if swing.long_step:
+			# Hold the weight slightly farther back until the edge clears a close target.
+			swing.weight_delay = clampf(1.28 - (gap - swing.stride_length), 0.0, 0.18)
 	if missed_heavy:
 		times[0] += 100
 		times[1] += 100
@@ -481,7 +486,7 @@ func _cut() -> void:
 	if action == Action.RISE:
 		swing.rise_frame = frame
 		if swing.two_step:
-			swing.travelled = swing.stride_length * smoothstep(0.045, 0.43, pose)
+			swing.stride_progress = smoothstep(0.0 if swing.long_step else 0.045, 0.43, pose)
 			actor.position = (_start - actor.basis.z * swing.travelled).limit_length(LIMIT)
 		swing.confirmed = queued and hit
 		if swing.confirmed:
@@ -490,7 +495,9 @@ func _cut() -> void:
 	elif action == Action.JUMP:
 		swing.finish_frame = frame
 		var jump := Swing.Bound.bound(frame, true)
-		if swing.two_step:
+		if swing.long_step:
+			jump.z *= _jump_scale
+		elif swing.two_step:
 			jump.z = maxf(jump.z, -maxf(0, _start.distance_to(target.position) - 0.86))
 		var travel: Vector3 = _start + actor.basis * jump
 		actor.position = Vector3(travel.x, 0, travel.z).limit_length(LIMIT) + Vector3.UP * travel.y
@@ -523,6 +530,11 @@ func _cut() -> void:
 			swing.style = Swing.Style.DRIVE
 			swing.light_rise = true
 			_start = actor.position
+			if swing.long_step:
+				# Commit to the available space at takeoff. Shorten the entire
+				# arc instead of abruptly stopping forward motion in the air.
+				var room := _start.distance_to(target.position) - 1.46
+				_jump_scale = clampf(room / Swing.Bound.Leap.DISTANCE, 0.0, 1.0)
 			_begin(Action.JUMP, swing.finish_times)
 			return
 		queued = false

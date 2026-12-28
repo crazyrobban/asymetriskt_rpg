@@ -21,6 +21,7 @@ func apply(model, pose: float) -> Vector3:
 		model.human.main_target.origin.z -= shift / model.human.scale.z
 	if two_step:
 		var human = model.human
+		var recenter := 0.75 * minf(stride_length, Underhand.ADVANCE)
 		if finish_frame:
 			# A late jump input may only have started the gather at the crest.
 			# Finish loading over the first few frames without moving the axe.
@@ -31,17 +32,20 @@ func apply(model, pose: float) -> Vector3:
 			movement.x -= 0.14 * maxf(0.0, 0.70 - gather) * blend
 			var flight := smoothstep(Bound.TAKEOFF, Bound.Leap.LAND - 4, finish_frame)
 			movement.z *= flight
-			human.position.z += 0.75 * stride_length * (1.0 - flight)
+			human.position.z += recenter * (1.0 - flight)
 		elif rising:
 			# Keep the left sole planted while the right closes the stance.
 			# Step the left forward as the hips start lifting the axe.
 			var roll := smoothstep(0.365, 0.53, pose) * (1.0 - smoothstep(0.55, 0.72, pose))
 			human.fixed_grip_roll.x -= deg_to_rad(24) * roll
 			var front := smoothstep(Underhand.SECOND_STEP, Underhand.FRONT_PLANT, pose)
-			front_lift = 0.083 * sin(PI * front) * smoothstep(0, 0.20, stride_length)
+			front_lift = (0.047 if long_step else 0.083) * sin(PI * front) * smoothstep(0, 0.20, stride_length)
 			movement.y = front_lift
 			movement.z = movement.z * (1.0 - front) + (travelled - stride_length * front) / human.scale.z
 			# The old in-place rise already drove the hips well forward.
 			# Recenter over the advancing stance, then settle in the new guard.
-			human.position.z += 0.75 * travelled * (1.0 - smoothstep(0.585, 0.78, pose))
+			human.position.z += recenter * stride_progress * (1.0 - smoothstep(0.585, 0.78, pose))
+			if long_step:
+				var draw := smoothstep(0.08, 0.325, pose) * (1.0 - smoothstep(0.39, 0.54, pose))
+				human.position.z += weight_delay * draw
 	return movement

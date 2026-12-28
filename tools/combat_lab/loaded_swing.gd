@@ -47,9 +47,16 @@ var deep_draw := false
 var steep_cut := false
 var rise_frame := 0
 # World-space travel can shrink to zero at point blank range.
-var two_step := false
+var rise_style := Underhand.Stride.PREVIOUS
+var two_step: bool:
+	get: return rise_style != Underhand.Stride.PREVIOUS
+var long_step: bool:
+	get: return rise_style == Underhand.Stride.GROUNDED
+var weight_delay := 0.0
 var stride_length := 0.0
-var travelled := 0.0
+var stride_progress := 0.0
+var travelled: float:
+	get: return stride_length * stride_progress
 var front_lift := 0.0
 var draw_source := Light.Timing.Blade.FOLLOW
 const LIGHT_LOAD := 16
@@ -76,9 +83,10 @@ func configure(timing, extra_ms: int) -> void:
 	light.contact_pose = -1.0
 	light.heavy_tick = 0
 	rising = false
-	two_step = false
+	rise_style = Underhand.Stride.PREVIOUS
+	weight_delay = 0.0
 	stride_length = 0.0
-	travelled = 0.0
+	stride_progress = 0.0
 	front_lift = 0.0
 	missed_heavy = false
 	recovery = 0.0
@@ -141,7 +149,7 @@ func apply(model, pose: float) -> Vector3:
 			return _slash.recover(model, light, idle_tick, recovery, missed_heavy)
 		if rising:
 			if pose < 0.79:
-				return _slash.rise(model, pose, missed_heavy, two_step)
+				return _slash.rise(model, pose, missed_heavy, rise_style)
 			return light.from_guard(model, pose, 0.0, idle_tick, 0.79)
 		return light.from_guard(model, pose, pull, idle_tick)
 	if style == Style.LIGHT and not light_rise:
@@ -404,8 +412,11 @@ func roll_rear_foot(model, pose: float) -> void:
 		var rear := smoothstep(0.006, Underhand.SECOND_STEP, pose)
 		# Subtract root motion so this foot remains fixed after it lands.
 		stride.z = (travelled - stride_length * rear) / human.scale.z
-		stride.y = 0.095 * sin(PI * rear) * smoothstep(0, 0.20, stride_length)
+		stride.y = (0.065 if long_step else 0.095) * sin(PI * rear) * smoothstep(0, 0.20, stride_length)
 		roll = 1.0 - rear
+		if long_step:
+			# Push through the ball of the foot without lifting the toes.
+			roll += 0.92 * smoothstep(0.285, 0.41, pose) * (1.0 - smoothstep(0.43, 0.57, pose))
 	elif stepping:
 		var advance := smoothstep(0.01, Underhand.REAR_PLANT, pose)
 		if light_rise:

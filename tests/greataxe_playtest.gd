@@ -118,7 +118,9 @@ func bone_position(rig: Skeleton3D, bone: String) -> Vector3:
 	return rig.to_global(rig.get_bone_global_pose(rig.find_bone(bone)).origin)
 
 
-func check_stepped_underhand() -> void:
+func check_stepped_underhand(style: int) -> void:
+	var grounded := style == Lab.Tuning.Rise.GROUNDED
+	lab.tuning.values.rise_style = style
 	lab.tuning.values.hitstop = 0.0
 	await stage(2.0)
 	click(MOUSE_BUTTON_RIGHT)
@@ -130,6 +132,8 @@ func check_stepped_underhand() -> void:
 	var rig: Skeleton3D = human.skeleton
 	var left := bone_position(rig, "LeftFoot")
 	var right := bone_position(rig, "RightFoot")
+	var toes := bone_position(rig, "RightToes")
+	var wrists := {}
 	var load := 0.0
 	var low := 0.0
 	var previous := Vector3.ZERO
@@ -142,33 +146,48 @@ func check_stepped_underhand() -> void:
 		if tick <= 20 or tick >= 37:
 			check(front.distance_to(left) < 0.005, "Left foot slid at %d" % tick)
 		if tick == 10:
-			check(rear.y > right.y + 0.05, "Rear step missing")
+			check(rear.y > right.y + (0.03 if grounded else 0.05), "Rear step missing")
 		if tick == 20:
 			load = bone_position(rig, "Hips").y
 			low = edge.y
 			check(right.z - rear.z > 0.30, "Rear foot did not advance")
 			right = rear
 		if tick > 20:
-			check(rear.distance_to(right) < 0.005, "Right foot slid at %d" % tick)
+			if grounded:
+				var pivot := bone_position(rig, "RightToes")
+				check(pivot.distance_to(toes + Vector3.FORWARD * 0.88) < 0.005, "Rear toes lost contact at %d" % tick)
+			else:
+				check(rear.distance_to(right) < 0.005, "Right foot slid at %d" % tick)
 		if tick == 28:
-			check(front.y > left.y + 0.06, "Missing second step")
+			if grounded:
+				check(front.y - left.y > 0.03 and front.y - left.y < 0.06, "Lead foot should skim low")
+				check(bone_position(rig, "Hips").y - load > 0.11, "Hips waited for second plant")
+			else:
+				check(front.y > left.y + 0.06, "Missing second step")
+		if grounded and tick == 40:
+			check(rear.y > right.y + 0.035, "Heel did not roll through the strike")
+		if grounded and tick in range(32, 45):
+			for side in ["LeftHand", "RightHand"]:
+				var rotation := rig.get_bone_pose_rotation(rig.find_bone(side))
+				check(rotation.angle_to(wrists.get(side, rotation)) < deg_to_rad(16), "Wrist snap during lift")
+				wrists[side] = rotation
 		if tick == 32:
 			check(bone_position(rig, "Hips").y - load > 0.14 and edge.y - low < 0.12, "Axe failed to lag behind leg drive")
 		if tick == 36:
-			check(left.z - front.z > 0.24 and absf(left.y - front.y) < 0.005 and not lab.hit, "Late front plant")
+			check(left.z - front.z > (0.70 if grounded else 0.24) and absf(left.y - front.y) < 0.005 and not lab.hit, "Late front plant")
 			left = front
 		if tick in range(37, 43):
 			peak = maxf(peak, edge.distance_to(previous) * 60)
 		if tick == 45:
 			check(peak > 22 and edge.y > 2.3 and lab.hit, "Missing explosive lift or high finish")
 		previous = edge
-	check(lab.action == A.IDLE and is_equal_approx(lab.actor.position.z, 1.6), "Lost forward travel in recovery")
+	check(lab.action == A.IDLE and is_equal_approx(lab.actor.position.z, 1.12 if grounded else 1.6), "Lost forward travel in recovery")
 	await stage(1.5)
 	click(MOUSE_BUTTON_RIGHT)
 	advance(60)
 	click(MOUSE_BUTTON_RIGHT)
 	advance(69)
-	check(lab.action == A.RISE and lab.hit and lab.actor.position.z >= 1.39, "Overstepped close target")
+	check(lab.action == A.RISE and lab.hit and lab.actor.position.z >= (1.09 if grounded else 1.39), "Overstepped close target")
 	click(MOUSE_BUTTON_RIGHT)
 	advance(1)
 	var hand := rig.find_bone("LeftHand")
@@ -351,7 +370,8 @@ func run() -> void:
 	lab = current_scene
 	lab.set_physics_process(false)
 	await check_diagonals()
-	await check_stepped_underhand()
+	await check_stepped_underhand(Lab.Tuning.Rise.TWO_STEP)
+	await check_stepped_underhand(Lab.Tuning.Rise.GROUNDED)
 	await check_power_cut(Lab.Swing.Light.Cut.WEIGHTED)
 	await check_power_cut(Lab.Swing.Light.Cut.EXPLOSIVE)
 	await check_reactions()
@@ -397,7 +417,8 @@ func run() -> void:
 		[A.LIGHT, 2.5, [A.DRAW, A.RISE, A.JUMP]],
 		[A.HEAVY, 2.0, [A.RISE, A.JUMP]],
 		[A.HEAVY, 2.6, [A.RISE, A.JUMP]],
-		[A.HEAVY, 3.2, [A.RISE]],
+		[A.HEAVY, 3.2, [A.RISE, A.JUMP]],
+		[A.HEAVY, 3.4, [A.RISE]],
 		[A.DRAW, 2.0, [A.RISE, A.JUMP]],
 		[A.DRAW, 3.2, [A.RISE]],
 	]:

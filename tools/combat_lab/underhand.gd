@@ -1,11 +1,13 @@
 extends "res://tools/combat_lab/braced_slash.gd"
 ## Follow the low end-grip cut with the opposite edge. All poses are sampled
 ## from the same join, including when stepping or switching styles mid-swing.
+enum Stride { PREVIOUS, TWO_STEP, GROUNDED }
 const JOIN := 0.55
 const REAR_PLANT := 0.19
 const TIMES := [160, 195, 180, 185, 225, 790]
 const TWO_STEP_TIMES := [175, 240, 155, 150, 225, 790]
 const ADVANCE := 0.40
+const LONG_ADVANCE := 0.88
 const SECOND_STEP := 0.18
 const FRONT_PLANT := 0.345
 # Give a missed opener another 100 ms to brake and 100 ms to load.
@@ -72,7 +74,9 @@ func recover(model, light, idle_tick: int, t: float, missed: bool) -> Vector3:
 	return step
 
 
-func rise(model, pose: float, missed_heavy := false, two_step := false) -> Vector3:
+func rise(model, pose: float, missed_heavy := false, stride := Stride.PREVIOUS) -> Vector3:
+	var long_step := stride == Stride.GROUNDED
+	var two_step := stride != Stride.PREVIOUS
 	if pose >= 0.79:
 		return apply(model, pose, 0.0, true)
 	var step := apply(model, JOIN, 0.0, true)
@@ -91,13 +95,18 @@ func rise(model, pose: float, missed_heavy := false, two_step := false) -> Vecto
 	unwind += 0.66 * smoothstep(0.34, 0.535, pose)
 	if two_step:
 		# Load the right leg while the left steps, then extend through the plant.
-		compression = sink * (1.0 - smoothstep(0.21, 0.335, pose))
-		drive = smoothstep(0.21, 0.445, pose)
+		var push := SECOND_STEP if long_step else 0.21
+		compression = sink * (1.0 - smoothstep(push, 0.335, pose))
+		drive = smoothstep(push, 0.445, pose)
 		unwind += 0.075 * smoothstep(0.18, 0.35, pose) * (1.0 - smoothstep(0.36, 0.50, pose))
+	if long_step:
+		# Extend from the planted right leg as soon as the left foot leaves.
+		unwind += 0.055 * smoothstep(SECOND_STEP, 0.28, pose) * (1.0 - smoothstep(0.30, 0.42, pose))
 	var turn := lerpf(hips.rotation.y, deg_to_rad(-38), unwind)
-	var stance := base + Vector3(0.065, 0, -0.045) * sink
+	var stance := base + Vector3(0.115 if long_step else 0.065, 0, -0.045) * sink
 	var offset := stance.lerp(Vector3(0.025, -0.035, -0.42), drive)
-	offset.y -= (0.111 if two_step else 0.082) * compression
+	var depth := 0.137 if long_step else (0.111 if two_step else 0.082)
+	offset.y -= depth * compression
 	offset.z += 0.045 * smoothstep(0.56, 0.68, pose)
 
 	# Steepen the entire brace while the axe is low. Keep the opposite
@@ -122,7 +131,7 @@ func rise(model, pose: float, missed_heavy := false, two_step := false) -> Vecto
 	var pull := smoothstep(0.045, 0.20, pose) * (1.0 - smoothstep(0.205, 0.34, pose))
 	anchor += Vector3(-0.105, 0.015, 0.055) * pull
 	# Let the elbows absorb the first part of the leg drive so the blade trails.
-	anchor.y += (0.109 if two_step else 0.080) * compression
+	anchor.y += (depth - 0.002) * compression
 	# The top hand moves up the haft to brake the long lever, then slides back.
 	var spacing := CUT_GRIP + 0.14 * smoothstep(0.0, 0.22, pose) - 0.09 * smoothstep(0.225, 0.37, pose)
 	if missed_heavy and pose < 0.32:
