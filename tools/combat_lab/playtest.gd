@@ -215,6 +215,9 @@ func reset() -> void:
 
 
 func _idle() -> void:
+	if swing.transfer:
+		swing.transfer.cancel(model.human)
+		swing.transfer = null
 	_walking_out = false
 	action = Action.IDLE
 	frame = 0
@@ -412,7 +415,7 @@ func _recover_move() -> void:
 	_start = actor.position - actor.basis * offset
 
 
-func request(next: Action, axis := Vector2.ZERO) -> void:
+func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 	if next == Action.KICK:
 		if can_kick():
 			queued = true
@@ -440,7 +443,11 @@ func request(next: Action, axis := Vector2.ZERO) -> void:
 			_drift_rate = 1.0
 			_begin(next, tuning.profiles[0])
 			_set_window(0)
-		Action.HEAVY: _heavy(false)
+		Action.HEAVY:
+			if demonstration and switch_grip:
+				swing.transfer = Swing.Transfer.new(tuning.values)
+				grip_space.basis = Basis.IDENTITY if grip == Tuning.Grip.LEFT else Basis.FLIP_X
+			_heavy(false)
 		Action.OVERHEAD:
 			if demonstration and study_openers:
 				swing.style = Swing.Style.AXE
@@ -494,6 +501,13 @@ func _heavy(linked: bool) -> void:
 	else:
 		swing.style = Swing.Style.GUARD_HEAVY
 	_begin(Action.HEAVY, tuning.profiles[1], int(tuning.values.hold))
+	if swing.transfer:
+		# Overlap the last part of the transfer with the draw. Even at
+		# extreme phase settings both hands must close before the pull.
+		var ticks := swing.transfer.duration
+		var draw := floori(Swing.time_at(attack.timing, 0.105) * 0.06)
+		_delay = ticks - mini(draw, roundi(tuning.values.overlap_ms * 0.06))
+		_pose(0.0)
 	_set_window(1, _delay)
 	_join = _windup_end
 
@@ -599,7 +613,12 @@ func _pose(pose: float) -> void:
 		_stride_with_grip(_recovery_velocity, model.overhead.apply(model, pose))
 		return
 	model.animate_motion(0, STEP, false, false, pose, false, MOVE)
-	if action in [Action.PARRY, Action.KICK]:
+	if swing.transfer:
+		swing.transfer.settle(model)
+		if swing.transfer.t >= 1.0:
+			grip = Tuning.Grip.RIGHT if grip == Tuning.Grip.LEFT else Tuning.Grip.LEFT
+			swing.transfer = null
+	elif action in [Action.PARRY, Action.KICK]:
 		if guard.direction == Vector2.RIGHT:
 			guard.plant_right(model.human.skeleton)
 		elif guard.weapon_side:
@@ -681,7 +700,13 @@ func _cut() -> void:
 	var previous: Transform3D = model.human.weapon.global_transform
 	var delta := STEP
 	var local_frame := frame - _delay if action == Action.HEAVY else frame
-	if _delay and action == Action.HEAVY:
+	if swing.transfer:
+		if local_frame <= 0:
+			delta = 0.0
+		actor.position = _start - actor.basis.z * swing.transfer.advance_step(frame)
+		if frame == swing.transfer.duration:
+			_start = actor.position
+	elif _delay and action == Action.HEAVY and swing.style == Swing.Style.LIGHT:
 		swing.light.frame = _linked_at + frame
 	if action == Action.LIGHT and reacting and outcome_tick >= 0 and frame > _drift_start and frame <= _close_frame:
 		delta *= _drift_rate
@@ -694,9 +719,9 @@ func _cut() -> void:
 		# Facing is committed before the edge starts moving quickly.
 		var turn := 0.10 * (1.0 - smoothstep(0.08, 0.19, pose))
 		actor.rotation.y = rotate_toward(actor.rotation.y, _heading(), turn)
-	if action in [Action.LIGHT, Action.HEAVY] and tuning.values.step > 0.0:
+	if not swing.transfer and action in [Action.LIGHT, Action.HEAVY] and tuning.values.step > 0.0:
 		var drive := smoothstep(0.16, 0.42, pose)
-		if _delay and action == Action.HEAVY:
+		if _delay and action == Action.HEAVY and swing.style == Swing.Style.LIGHT:
 			drive = 1.0
 		actor.position = (_start - actor.basis.z * tuning.values.step * drive).limit_length(LIMIT)
 	if action == Action.HEAVY and local_frame >= _join:

@@ -10,11 +10,15 @@ const BG := Color("101b27")
 const WELL := Color("162432")
 const MOVES := ["Combat idle", "Light cut", "Heavy", "Overhead", "Underhand", "Shaft bash",
 		"Parry", "Grip change", "Light  →  Heavy", "Light  →  Backhand", "Heavy  →  Underhand", "Rising  →  Finisher",
-		"Front kick", "Dodge", "Jumping overhead"]
+		"Front kick", "Dodge", "Jumping overhead", "Grip change → Heavy"]
 const KICK_PREVIEW := 12
 const DODGE_PREVIEW := 13
 const JUMP_PREVIEW := 14
-const MOVE_ORDER := [0, 1, 2, 4, 3, 5, 6, KICK_PREVIEW, DODGE_PREVIEW, JUMP_PREVIEW]
+const TRANSFER_PREVIEW := 15
+var regular_timing := Control.new()
+var transfer_timing := Control.new()
+var hide_partner: CheckBox
+const MOVE_ORDER := [0, 1, 2, 4, 3, 5, 6, KICK_PREVIEW, DODGE_PREVIEW, JUMP_PREVIEW, TRANSFER_PREVIEW]
 const BINDINGS := ["WASD", "LMB", "RMB", "Q", "W + L / R", "S + L / R", "WASD + E", "E again", "WASD + Space"]
 var comparisons := OS.get_cmdline_user_args().has("--studies")
 var follow: CheckBox
@@ -230,9 +234,9 @@ func _library() -> void:
 		btn.visible = i < 12 if comparisons else i in MOVE_ORDER
 		if not comparisons and btn.visible:
 			var row := MOVE_ORDER.find(i)
-			btn.position.y = 44 + 43 * row if i != JUMP_PREVIEW else 477
+			btn.position.y = 44 + 43 * row if row < BINDINGS.size() else 477 + 43 * (row - BINDINGS.size())
 			btn.size.y = 37
-			if i != JUMP_PREVIEW:
+			if row < BINDINGS.size():
 				var hint := text_at(btn, Rect2(90, 0, 94, 37), BINDINGS[row], 12, MUTED)
 				hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 				hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -245,7 +249,7 @@ func _library() -> void:
 		text_at(side, Rect2(18, 492, 180, 25), "ANIMATION STUDIES", 13, GOLD)
 	else:
 		text_at(side, Rect2(18, 444, 185, 24), "PLAYBACK ONLY", 13, GOLD)
-		text_at(side, Rect2(18, 522, 186, 72), "L / R = either mouse button\nKick follows a successful parry.\nUse T for the parry drill.", 12, MUTED)
+		text_at(side, Rect2(18, 562, 186, 42), "L / R = either mouse button\nKick follows a successful parry.", 12, MUTED)
 	notice = text_at(side, Rect2(16, 606, 190, 41), "Local settings", 13, MUTED)
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -275,19 +279,29 @@ func _inspector() -> void:
 		parameter(recovery, 98 + 44 * i, key, moves[i], 0, Tune.BOUNDS[key].y, 25, " ms")
 	var help := text_at(recovery, Rect2(0, 362, 246, 44), "Larger values open earlier. Set to 0 ms to wait for full recovery.", 13, MUTED)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	place(pages[0], regular_timing, Rect2(0, 0, 246, 407))
+	place(pages[0], transfer_timing, Rect2(0, 0, 246, 407))
+	text_at(transfer_timing, Rect2(0, 0, 246, 24), "GRIP CHANGE", 13, GOLD)
+	parameter(transfer_timing, 36, "transfer_ms", "Transfer duration", 400, 800, 25, " ms")
+	parameter(transfer_timing, 97, "overlap_ms", "Windup overlap", 50, 250, 25, " ms")
+	parameter(transfer_timing, 158, "advance", "Step forward", 0.20, 0.50, 0.01, " m")
+	var hint := text_at(transfer_timing, Rect2(0, 224, 246, 132),
+			"More overlap starts the heavy draw earlier in the hand change. The hands always settle before the pull.\n\nChoose Heavy to edit the shared strike timings.", 14, MUTED)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hide_partner = check(transfer_timing, Rect2(0, 360, 246, 34), "Hide target for close-up", false)
 	for i in 6:
-		parameter(pages[0], i * 49, "phase%d" % i, Tune.Timing.PHASES[i], 40, 1000, 5, " ms")
-	light_style = options(pages[0], Rect2(0, 306, 246, 34), ["Previous light cut", "Weighted light cut", "Explosive light cut"], Callable(self, "select_light"))
-	rise_style = options(pages[0], Rect2(0, 300, 246, 32), ["Previous underhand", "Two-step underhand", "Grounded long step", "Weighted long step"], Callable(self, "select_rise"))
-	finisher = options(pages[0], Rect2(0, 341, 246, 32), ["Jumping overhead", "Grounded overhead"],
+		parameter(regular_timing, i * 49, "phase%d" % i, Tune.Timing.PHASES[i], 40, 1000, 5, " ms")
+	light_style = options(regular_timing, Rect2(0, 306, 246, 34), ["Previous light cut", "Weighted light cut", "Explosive light cut"], Callable(self, "select_light"))
+	rise_style = options(regular_timing, Rect2(0, 300, 246, 32), ["Previous underhand", "Two-step underhand", "Grounded long step", "Weighted long step"], Callable(self, "select_rise"))
+	finisher = options(regular_timing, Rect2(0, 341, 246, 32), ["Jumping overhead", "Grounded overhead"],
 			func(index): call("adjust", "finisher", index))
-	finish_chain = check(pages[0], Rect2(0, 374, 246, 30), "Finish on underhand hit", false)
-	follow = check(pages[0], Rect2(0, 359, 246, 30), "Chain into underhand", false)
+	finish_chain = check(regular_timing, Rect2(0, 374, 246, 30), "Finish on underhand hit", false)
+	follow = check(regular_timing, Rect2(0, 359, 246, 30), "Chain into underhand", false)
 	follow.toggled.connect(func(_on): call("restart"))
 	finish_chain.toggled.connect(func(_on): call("restart"))
-	heavy_style = options(pages[0], Rect2(0, 364, 246, 34), ["Previous diagonal", "Explosive diagonal", "Extended follow-through"], Callable(self, "select_heavy"))
-	parameter(pages[0], 294, "hold", "Slow pull", 0, 400, 10, " ms")
-	parameter(pages[0], 343, "miss", "Extra on heavy miss", 0, 600, 10, " ms")
+	heavy_style = options(regular_timing, Rect2(0, 364, 246, 34), ["Previous diagonal", "Explosive diagonal", "Extended follow-through"], Callable(self, "select_heavy"))
+	parameter(regular_timing, 294, "hold", "Slow pull", 0, 400, 10, " ms")
+	parameter(regular_timing, 343, "miss", "Extra on heavy miss", 0, 600, 10, " ms")
 	text_at(pages[1], Rect2(0, 0, 246, 22), "FOLLOW-UP INPUT", 13, GOLD)
 	window_label = text_at(pages[1], Rect2(0, 29, 246, 30), "", 17)
 	queue_mode = options(pages[1], Rect2(0, 29, 246, 34), ["React after hit or miss", "Early queue"],

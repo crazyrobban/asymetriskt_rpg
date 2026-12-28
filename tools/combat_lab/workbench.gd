@@ -9,8 +9,8 @@ const Playback := preload("res://tools/combat_lab/play_stage.tscn")
 const Studies := preload("res://tools/combat_lab/preview_stage.tscn")
 const Parry := preload("res://tools/combat_lab/parry_lab.tscn")
 const OPENER := [A.IDLE, A.LIGHT, A.HEAVY, A.OVERHEAD, A.DRAW, A.BASH, A.PARRY,
-		A.IDLE, A.LIGHT, A.LIGHT, A.HEAVY, A.DRAW, A.PARRY, A.DODGE, A.DRAW]
-const FIELDS := [1, 0, 1, 2, 3, 1, 1, 1, 0, 0, 3, 3, 1, 1, 3]
+		A.IDLE, A.LIGHT, A.LIGHT, A.HEAVY, A.DRAW, A.PARRY, A.DODGE, A.DRAW, A.HEAVY]
+const FIELDS := [1, 0, 1, 2, 3, 1, 1, 1, 0, 0, 3, 3, 1, 1, 3, 1]
 const ACTION_PROFILE := {A.LIGHT: 0, A.HEAVY: 1, A.OVERHEAD: 2, A.FINISH: 2, A.RISE: 3}
 const STEP := 1.0 / 60.0
 @export var start_playing := false
@@ -70,6 +70,9 @@ func _ready() -> void:
 	solo_idle.toggled.connect(func(_on):
 		_orbit()
 		_refresh())
+	hide_partner.toggled.connect(func(_on):
+		_orbit()
+		_refresh())
 	_trail_node.hide()
 	_preview = demo
 	choose(2)
@@ -114,7 +117,13 @@ func _show_stage(stage) -> void:
 	fixed_title.visible = fixed and not bash_style.visible
 	if fixed_title.visible:
 		fixed_title.text = MOVES[selection]
-	picker.visible = not fixed
+	var transfer: bool = stage == demo and selection == TRANSFER_PREVIEW
+	regular_timing.visible = not transfer
+	transfer_timing.visible = transfer
+	if transfer:
+		fixed_title.text = "Grip change → Heavy"
+		fixed_title.show()
+	picker.visible = not fixed and not transfer
 	solo_idle.visible = stage == demo and selection == 0
 	grip_picker.visible = stage is Lab
 	tabs[3].disabled = not stage is Lab
@@ -214,7 +223,7 @@ func choose(index: int) -> void:
 	_show_stage(_preview)
 	inspect_profile(FIELDS[index])
 	var previous_range: float = tuning.values.range
-	if index in [0, 1, 2, 3, 4, 6, 8, 10, 11] and (previous_range == 1.15 or (leaving_bash and previous_range == 1.6)):
+	if index in [0, 1, 2, 3, 4, 6, 8, 10, 11, TRANSFER_PREVIEW] and (previous_range == 1.15 or (leaving_bash and previous_range == 1.6)):
 		tuning.values.range = 2.0
 	if index in [9, JUMP_PREVIEW]:
 		tuning.values.range = 2.5
@@ -229,7 +238,7 @@ func choose(index: int) -> void:
 		notice.text = "Staged at %.2f m" % tuning.values.range
 	if index in [0, 5, 6, 7, KICK_PREVIEW, DODGE_PREVIEW]:
 		show_tab(3 if tuning.values.knight and active == demo else 2)
-	elif index in [1, 2, 3, 4, 10, 11, JUMP_PREVIEW]:
+	elif index in [1, 2, 3, 4, 10, 11, JUMP_PREVIEW, TRANSFER_PREVIEW]:
 		show_tab(0)
 	_sync()
 	_playback_help()
@@ -293,6 +302,8 @@ func _playback_help() -> void:
 		keys.text = "Opponent for knight attacks.\nTarget for dummy direction.\nA + E from right   ·   D + E from left"
 	elif active == demo and selection == KICK_PREVIEW:
 		keys.text = "In Playtest, select Parry drill with T.\nParry with direction + E.\nPress E again when Front kick appears."
+	elif active == demo and selection == TRANSFER_PREVIEW:
+		keys.text = "The top menu sets the starting grip.\nSpace pauses. Right arrow steps.\nChoose Heavy to compare the original."
 	elif active == demo and selection == JUMP_PREVIEW:
 		keys.text = "Playback only. The jump follows an\nunderhand hit. Playtest always uses\nthe grounded overhead."
 	elif active == pair:
@@ -459,7 +470,7 @@ func restart() -> void:
 		if right_side:
 			demo._threat = 1
 		if not _knight_preview():
-			demo.request(OPENER[selection], Vector2.LEFT if right_side else Vector2.RIGHT)
+			demo.request(OPENER[selection], Vector2.LEFT if right_side else Vector2.RIGHT, selection == TRANSFER_PREVIEW)
 		demo._view()
 	elif active == legacy:
 		_setup_study()
@@ -568,6 +579,11 @@ func _set_knob(id: String, number: float) -> void:
 
 
 func adjust(key: String, value: float) -> void:
+	if key in Tune.TRANSFER and not running and active == demo and selection == TRANSFER_PREVIEW:
+		tuning.values[key] = value
+		seek(_elapsed)
+		notice.text = "Unsaved changes"
+		return
 	if key in Tune.RECOVERY:
 		tuning.values[key] = value
 		_set_knob(key, value)
@@ -845,6 +861,8 @@ func _orbit() -> void:
 	var distance := _distance
 	if active == demo:
 		demo.target.visible = selection != 0 or not solo_idle.button_pressed
+		if selection == TRANSFER_PREVIEW:
+			demo.target.visible = not hide_partner.button_pressed
 		if demo.target.visible:
 			centre.z = demo.actor.position.z * 0.55
 		else:
@@ -981,7 +999,13 @@ func _refresh() -> void:
 		section.text = Lab.NAMES[a]
 		phase.text = active.hud.phase.text
 		status.text = active.hud.feedback.text
-		if active == demo and not demo.target.visible:
+		if active == demo and selection == TRANSFER_PREVIEW:
+			section.text = "Right → Left" if tuning.values.grip == Tune.Grip.RIGHT else "Left → Right"
+			if demo.swing.transfer:
+				phase.text = "Grip + windup" if demo.frame > demo._delay else "Grip change"
+			elif a == A.IDLE:
+				status.text = "Left grip" if demo.grip == Tune.Grip.LEFT else "Right grip"
+		if active == demo and selection == 0 and not demo.target.visible:
 			status.text = "Right foot forward" if demo.grip == Tune.Grip.LEFT else "Left foot forward"
 		if not status.text and active.queued:
 			status.text = "Kick queued" if a == A.PARRY else "Follow-up queued"

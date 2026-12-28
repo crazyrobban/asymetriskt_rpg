@@ -2,6 +2,8 @@ extends "res://tools/combat_lab/loaded_swing.gd"
 ## Playtest-only entries to clips which normally follow another cut.
 const Grounded := preload("res://tools/combat_lab/grounded_overhead.gd")
 var grounded: Grounded
+const Transfer := preload("res://tools/combat_lab/heavy_transfer.gd")
+var transfer: Transfer
 var extend_arm := false
 var draw_entry := false
 var direct := false
@@ -19,6 +21,8 @@ func apply(model, pose: float) -> Vector3:
 	if direct and light_rise and not finish_frame:
 		return _rise_from_light(model, pose if rising else 0.0, true)
 	var movement := super.apply(model, pose)
+	if transfer:
+		return transfer.prepare(model, movement)
 	if extend_arm and not finish_frame:
 		_open_elbow(model.human, pose)
 	if style == Style.GUARD_HEAVY and rising and gather > 0.0:

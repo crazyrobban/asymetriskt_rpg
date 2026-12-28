@@ -17,7 +17,18 @@ Use **Playtest** to feel when control returns after a strike. Use **Playback** t
 3. Press **F2**. Walk, attack and let the fighter recover. Try the heavy → underhand → overhead combo. The grip stays the same through the backhand and the return to guard. Press **R** to restart with the same grip.
 4. To change the test stance in Playtest, press **Esc** and use the same selector. This restarts the drill. **Save** and **Load** preserve the stance with the other settings. **Reset tuning** restores the right grip.
 
-The selector stages a grip instantly. Left grip reflects the existing rig and clips. Movement and parry inputs stay relative to your view. Automatic grip changes during attack preparation are still pending. The separate handoff animation remains available in the [studies view](../../README.md#earlier-animation-comparisons).
+The selector stages a grip instantly. Left grip reflects the existing rig and clips. Movement and parry inputs stay relative to your view. The separate handoff animation remains available in the [studies view](../../README.md#earlier-animation-comparisons).
+
+## Grip change into a heavy
+
+Choose **Playback → Grip change → Heavy** with **Right grip** selected. The right hand supports the shaft while the left passes outside it and takes the upper grip. The right foot steps through as the torso winds left. The strike finishes in left combat idle. The top selector sets the starting grip for each replay. Choose **Left grip** to reverse the sequence.
+
+- Set speed to **0.65×** and enable **Hide target for close-up**. The target still registers hits. Press **Space** to pause and **Right arrow** to advance one frame.
+- Under **Timing**, try **550 ms** for the transfer, **250 ms** of overlap and **0.40 m** of forward travel. This adds 300 ms to the standard heavy. Reduce overlap to delay the draw. Very short heavy preparations automatically limit the overlap so both hands close before the pull.
+- Adjust **Step forward** to change how far the fighter advances during the transfer. Any extra **Forward travel** set on the original heavy still applies during the strike.
+- Select **Heavy** for the original entry and shared attack timings. The grip change is a Playback experiment. Playtest keeps the selected stance.
+
+![The new lead hand closing on the shaft during the left windup](../../docs/screenshots/greataxe-grip-heavy.png)
 
 ## Two recovery tests to try
 

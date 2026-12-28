@@ -274,6 +274,55 @@ func check_stances() -> void:
 	b.preset(2)
 
 
+func check_transfer() -> void:
+	b.choose(0)
+	var guard := stance_points()
+	b.library[b.TRANSFER_PREVIEW].pressed.emit()
+	var d = b.demo
+	var start := stance_points()
+	# The destination rig is reflected. Match the same anatomical hands
+	# and ankles in world space before and after the change of basis.
+	for i in [0, 1, 2, 3, 4, 5, 6]:
+		var source: int = [0, 2, 1, 4, 3, 5, 6][i]
+		check(start[i].distance_to(guard[source]) < 0.002, "Grip transfer snapped at entry %d" % i)
+	check(d._delay == 18 and b.transfer_timing.is_visible_in_tree(), "Heavy overlap or tuning missing")
+	var h = d.model.human
+	var last := start[0]
+	for tick in range(1, 35):
+		advance(1)
+		var points := stance_points()
+		var weapon: Transform3D = h.weapon.global_transform
+		var support: Vector3 = h._hold(true, h.left_target).origin
+		check((support - weapon.origin).cross(weapon.basis.y).length() < 0.003, "Support hand lost shaft")
+		check(points[4].distance_to(start[4]) < 0.002, "Support ankle slid")
+		check(last.distance_to(points[0]) < 0.26, "Axe jumped during transfer")
+		last = points[0]
+		if tick == 16:
+			var free: Vector3 = h._hold(false, h.main_target).origin
+			check((free - weapon.origin).cross(weapon.basis.y).length() > 0.12, "Palm crossed through shaft")
+			check(points[3].y > start[3].y + 0.06, "Passing foot never lifted")
+		if tick == 22:
+			check(d.swing.transfer != null and d.attack.progress > 0.0, "Windup waited for transfer")
+	check(d.grip == Lab.Tuning.Grip.LEFT and d.swing.transfer == null, "Left grip never settled")
+	check(is_equal_approx(d.actor.position.z, 1.6), "Wrong transfer travel")
+	b.seek(34)
+	check(last.distance_to(stance_points()[0]) < 0.001, "Transfer seek is inconsistent")
+	b.seek(150)
+	check(d.action == A.IDLE and d.hit and d.grip == Lab.Tuning.Grip.LEFT, "Failed left hit and recovery")
+	check(stance_points()[0].x < -1, "Wrong post-transfer guard")
+	b.seek(16)
+	b.knobs.overlap_ms[0].value = 100
+	check(d.frame == 16 and d._delay == 27 and not b.running, "Paused overlap edit")
+	b.select_grip(Lab.Tuning.Grip.LEFT)
+	b.adjust("hold", 0)
+	b.adjust("range", 3.5)
+	b.seek(170)
+	check(d.action == A.IDLE and not d.hit and d.grip == Lab.Tuning.Grip.RIGHT, "Reverse miss recovery")
+	b.choose(2)
+	check(d.grip == Lab.Tuning.Grip.LEFT and d._delay == 0 and d.swing.transfer == null, "Regular heavy changed")
+	b.preset(2)
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
 	await scene_changed
@@ -290,6 +339,7 @@ func run() -> void:
 		b.select_parry_side(0)
 	else:
 		check_stances()
+		check_transfer()
 		check_recovery_panel()
 		check_moveset()
 		check_knight()
