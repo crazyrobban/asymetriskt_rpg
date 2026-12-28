@@ -5,6 +5,7 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 ## Available in the lab
 
 - [x] Combat idle, wide-grip light cut and contact response to target size and resistance.
+- [x] [Deeper light draw and timing guide](../../docs/screenshots/greataxe-timing-guide.mp4). Compare the shoulder turn and hip lead at 2 m and 2.5 m. Press **C** to hide the prompts and repeat the same inputs.
 - [x] Light hit into diagonal heavy using recoil. Light miss into either the original diagonal heavy or the rising backhand.
 - [x] Committed diagonal heavy into underhand, with a high finish. The jumping overhead requires an underhand hit.
 

@@ -35,6 +35,8 @@ var queued := false
 var hit := false
 var locked := true
 var _join := 0
+var _open_frame := 0
+var _close_frame := 0
 var _delay := 0
 var _linked_at := 0
 var _hold := 0
@@ -75,6 +77,7 @@ func _exit_tree() -> void:
 
 func _release() -> void:
 	_paused = true
+	hud.cue.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.request.text = "Click to resume     ·     F2   Animation preview"
 
@@ -172,6 +175,7 @@ func _input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_TAB: locked = not locked
 			KEY_H: hud.keys.visible = not hud.keys.visible
+			KEY_C: hud.guide_enabled = not hud.guide_enabled
 			KEY_R: reset()
 			KEY_T:
 				drill = (drill + 1) % DRILLS.size() as Target
@@ -192,12 +196,15 @@ static func left_action(axis: Vector2) -> Action:
 	return Action.LIGHT
 
 
+# Both the countdown and input acceptance use these same 60 Hz ticks.
+func _set_window(start_pose: float, end_frame: int, delay := 0) -> void:
+	var open_ms := Swing.time_at(attack.timing, start_pose) + swing.duration_ms
+	_open_frame = delay + ceili(open_ms / (STEP * 1000))
+	_close_frame = delay + end_frame
+
+
 func _window() -> bool:
-	match action:
-		Action.LIGHT: return attack.phase_progress() >= 0.08 and attack.phase_progress() < Melee.Blade.FOLLOW
-		Action.HEAVY: return attack.phase_progress() >= 0.20 and frame - _delay < _join
-		Action.RISE: return attack.phase_progress() >= 0.18 and frame < _join
-	return false
+	return action in [Action.LIGHT, Action.HEAVY, Action.RISE] and frame >= _open_frame and frame < _close_frame
 
 
 func request(next: Action, axis := Vector2.ZERO) -> void:
@@ -210,7 +217,10 @@ func request(next: Action, axis := Vector2.ZERO) -> void:
 	hit = false
 	actor.rotation.y = _heading()
 	match next:
-		Action.LIGHT: _begin(next, Swing.Light.TIMES)
+		Action.LIGHT:
+			_begin(next, Swing.Light.TIMES)
+			var end_ms := Swing.time_at(attack.timing, Melee.Blade.FOLLOW)
+			_set_window(0.08, ceili(end_ms / (STEP * 1000)))
 		Action.HEAVY: _heavy(false)
 		Action.OVERHEAD:
 			swing.style = Swing.Style.AXE
@@ -244,6 +254,7 @@ func _heavy(linked: bool) -> void:
 		swing.style = Swing.Style.GUARD_HEAVY
 	_begin(Action.HEAVY, LabPanel.LAB_END_GRIP, LabPanel.DEFAULT_HOLD)
 	_join = ceili((Swing.time_at(attack.timing, Swing.Underhand.JOIN) + swing.duration_ms) / (STEP * 1000))
+	_set_window(0.20, _join, _delay)
 
 
 func _draw(direct: bool) -> void:
@@ -264,6 +275,7 @@ func _rise(missed_heavy: bool) -> void:
 	var times := Swing.Underhand.MISS_TIMES if missed_heavy else Swing.Underhand.TIMES
 	_begin(Action.RISE, times)
 	_join = Swing.Bound.RISE_TICKS + (12 if missed_heavy else 0)
+	_set_window(0.18, _join)
 
 
 func _heading() -> float:
@@ -548,3 +560,77 @@ func _view() -> void:
 	if drill == Target.SPAR and _spar >= 24 and _spar < 78:
 		hint = "%s + Space    /    %s" % [KEYS[_threat], "Parry now" if _spar >= 56 and _spar < 68 else "Get ready"]
 	hud.request.text = hint
+	_guide()
+
+
+func _guide() -> void:
+	var aim: Vector3 = target.position + Vector3.UP * 1.98
+	hud.cue.hide()
+	if not hud.guide_enabled or _paused or camera.is_position_behind(aim):
+		return
+	var point := camera.unproject_position(aim)
+	var screen := get_viewport().get_visible_rect().size
+	if point.x < 0 or point.x > screen.x:
+		return
+	# Keep the cue clear of the two top panels during free aim.
+	if point.x < 480 or (point.x > screen.x - 450 and hud.keys.visible):
+		point.x = screen.x * 0.5
+	if action == Action.IDLE:
+		_opener_guide(point)
+		return
+	if action == Action.PARRY:
+		if guard.recoil >= 0:
+			hud.guide(point, "PARRIED", "Opening", hud.BLUE)
+		elif frame >= Guard.ACTIVE and frame <= Guard.END:
+			hud.guide(point, "PARRY", "Active", hud.MINT)
+		return
+	if action not in [Action.LIGHT, Action.HEAVY, Action.RISE]:
+		return
+	var move := "Underhand"
+	if action == Action.LIGHT:
+		move = "Heavy" if hit else "Heavy / backhand"
+	elif action == Action.RISE:
+		move = "Jump" if hit else "Jump on hit"
+	if queued:
+		hud.guide(point, "QUEUED", move, hud.BLUE)
+	elif _window():
+		var left := float(_close_frame - frame) / maxf(1, _close_frame - _open_frame)
+		hud.guide(point, "RMB NOW", move, hud.MINT, left)
+	elif frame < _open_frame:
+		hud.guide(point, "WAIT", "Next   RMB", hud.GOLD, float(frame) / _open_frame)
+	elif action == Action.RISE and not hit:
+		hud.guide(point, "MISS", "No jump", hud.RED)
+
+
+func _opener_guide(point: Vector2) -> void:
+	var distance: float = actor.position.distance_to(target.position)
+	var facing: float = -actor.basis.z.dot(actor.position.direction_to(target.position))
+	if facing < 0.98:
+		hud.guide(point, "TAB", "Face target", hud.GOLD)
+	elif drill == Target.SPAR and _spar >= 24 and _spar < 78:
+		if distance > 2.5:
+			hud.guide(point, "W", "Move closer", hud.GOLD)
+			return
+		var key: String = KEYS[_threat] + " + Space"
+		if _spar < 56:
+			hud.guide(point, key, "Get ready", hud.GOLD, (_spar - 24) / 32.0)
+		elif _spar < 68:
+			hud.guide(point, key, "Parry now", hud.MINT, (68 - _spar) / 12.0)
+		else:
+			hud.guide(point, "LATE", "Wait for next", hud.RED)
+	# Conservative ranges measured with a centred, stationary dummy.
+	# A retreating target can still move away after the player commits.
+	elif distance > 2.6:
+		hud.guide(point, "W", "Move closer", hud.GOLD)
+	elif distance < 1.35:
+		hud.guide(point, "S + LMB", "Shaft bash", hud.MINT)
+	elif distance > 2.5:
+		hud.guide(point, "D + Q", "Backhand", hud.MINT)
+	elif distance > 2.35:
+		hud.guide(point, "RMB", "Heavy", hud.MINT)
+	elif _axis().y < 0:
+		hud.guide(point, "W + LMB", "Overhead", hud.MINT)
+	elif _axis().y > 0:
+		hud.guide(point, "RMB", "Heavy", hud.MINT)
+	else:
+		hud.guide(point, "LMB", "Light     /     RMB  Heavy", hud.MINT)

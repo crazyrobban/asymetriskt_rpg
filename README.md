@@ -228,9 +228,10 @@ Press **F2** in the [Combat Lab](tools/combat_lab/combat_lab.tscn) to switch bet
 | D + Q | Direct rising backhand |
 | Direction + Space | Parry. Space alone does nothing. Dodging is disabled. |
 | T, R | Cycle stationary, retreating and parry targets, reset the encounter |
-| H, Esc | Hide the key guide, pause and release the mouse. Click to resume. |
+| C, H | Toggle the timing guide above the opponent or the controls list. |
+| Esc | Pause and release the mouse. Click to resume. |
 
-Right-click once when **Queue follow-up** appears. A light hit leads into the diagonal heavy. A missed light leads into the rising backhand. A heavy leads into the underhand, with extra windup on a miss. During the rise, queue with right click or W + left click. Only a hit unlocks the jumping overhead. Skip the input to recover. Try the bash at 1.15 m, light at 2 m and missed light at 2.5 m.
+The [timing guide](docs/screenshots/greataxe-timing-guide.mp4) suggests an opener at your current distance. Range estimates assume a stationary opponent directly ahead. During a chain, wait for **RMB NOW** and right-click once before the green bar runs out. **QUEUED** confirms the input. A light hit leads into the diagonal heavy. A missed light leads into the rising backhand. A heavy leads into the underhand, with extra windup on a miss. During the rise, queue with right click or W + left click. Only a hit unlocks the jumping overhead. Skip the input to recover. Try the bash at 1.15 m, light at 2 m and missed light at 2.5 m.
 
 In the parry drill, stay within 2.5 m and face the opponent. Use the displayed direction and tap Space on **Parry now**. D uses the existing sweep against blows from the left. The other directions use provisional poses. This drill checks timing and facing. The paired **Y** preview tests actual blade contact against the shaft.
 

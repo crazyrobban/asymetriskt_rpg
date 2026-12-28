@@ -1164,14 +1164,14 @@ func check_light(lab) -> void:
 			var chest: Basis = hips.basis * lab.model.torso.basis
 			drawn_yaw = hips.rotation.y
 			drawn_depth = (weapon * Vector3(0, 0.91, 0)).z
-			check(rad_to_deg(chest.get_euler().y) < -55.0 and drawn_depth > 0.42,
+			check(rad_to_deg(chest.get_euler().y) < -68.0 and drawn_depth > 0.75,
 					"Light cut lost its shoulder turn or backswing")
 		if last == 15:
 			var hips: Node3D = human.get_node("Hips")
 			var depth := (weapon * Vector3(0, 0.91, 0)).z
 			check(hips.rotation.y > drawn_yaw + deg_to_rad(3.0) and depth > drawn_depth + 0.01,
 					"Light axe should drift back while hips turn forward")
-			check(depth > 0.45 and depth < 0.48, "Light backswing depth")
+			check(depth > 0.79 and depth < 0.85, "Light backswing depth")
 		if last >= 23 and last <= 30:
 			check(weapon.basis.x.dot((edge - before).normalized()) > 0.95, "Light edge misaligned")
 		if last == 26:

@@ -43,12 +43,48 @@ func stage(distance: float) -> void:
 	await physics_frame
 
 
+func check_guide() -> void:
+	await stage(2.0)
+	var hud = lab.hud
+	check(hud.cue.visible and hud.key_hint.text == "LMB", "Missing opener guide")
+	key(KEY_C)
+	advance(1)
+	check(not hud.cue.visible, "Guide did not hide")
+	key(KEY_C)
+	for row in [[1.1, "S + LMB"], [2.4, "RMB"], [2.55, "D + Q"], [3.0, "W"]]:
+		await stage(row[0])
+		advance(1)
+		check(hud.cue.visible and hud.key_hint.text == row[1], "Wrong range suggestion")
+	await stage(2.0)
+	click(MOUSE_BUTTON_LEFT)
+	advance(4)
+	check(hud.key_hint.text == "WAIT" and not lab._window(), "Premature light cue")
+	advance(1)
+	check(hud.key_hint.text == "RMB NOW" and hud.cue_bar.value == 1.0, "Opening cue")
+	advance(10)
+	check(hud.cue_bar.value < 0.8 and hud.cue_bar.value > 0.5, "Countdown did not drain")
+	click(MOUSE_BUTTON_RIGHT)
+	advance(1)
+	check(hud.key_hint.text == "QUEUED", "Light follow-up confirmation")
+	for i in 145:
+		advance(1)
+		if lab.action in [A.HEAVY, A.RISE]:
+			var early: bool = lab.attack.phase_progress() < (0.20 if lab.action == A.HEAVY else 0.18)
+			if not lab.queued and lab.frame > 0 and lab.frame < lab._close_frame:
+				check(lab._window() == (not early), "Guide changed the input timing")
+				check((hud.key_hint.text == "RMB NOW") == lab._window(), "Guide out of sync")
+			if lab._window() and lab.action == A.HEAVY and not lab.queued:
+				click(MOUSE_BUTTON_RIGHT)
+	check(lab.action == A.RISE and not lab.queued, "Unexpected automatic follow-up")
+	await stage(2.0)
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/playtest.tscn")
 	await scene_changed
 	lab = current_scene
 	lab.set_physics_process(false)
-	await stage(2.0)
+	await check_guide()
 	var start: Vector3 = lab.model.human.weapon.global_transform * Lab.TIP
 	Input.action_press("move_right")
 	advance(1)
@@ -160,6 +196,6 @@ func run() -> void:
 	await scene_changed
 	check(current_scene is Lab, "Could not return to playtest")
 	if not failures:
-		print("PASS: playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
+		print("PASS: timing guide, range cues, playtest movement, bindings, parry cues, recovery, contact, manual chains, camera and lab navigation")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failures else 0)

@@ -18,6 +18,8 @@ Enable **U Underhand** to keep attacking from the low finish. [Compare a hit wit
 
 Select [**L Light**](../../docs/screenshots/greataxe-light.mp4) for the light attack, grip changes and shaft bash. Press **F** for a light or **E** for a heavy from guard. From the left grip, the fighter switches back to the right before either attack.
 
+Press **C** in playtest to toggle the [timing guide](../../docs/screenshots/greataxe-timing-guide.mp4). At 2 m, left-click and wait for **RMB NOW**. Right-click once per follow-up. Watch the light attack load the rear leg, draw the head about 81 cm behind the fighter and carry it around the right shoulder. The hips start forward while the axe is still moving back.
+
 Press [**I Low guard**](../../docs/screenshots/greataxe-guard.mp4) to compare the two ready stances. The fighter keeps the wide grip, draws the hands closer to the body and bends the knees. Weight shifts between planted feet over two breaths. Use **V Front** for an unobstructed view. Turn **H**, **M** and **U** off and press **F** to see a single light return to guard. With **Loop** on, the light starts after a full idle cycle (2.6 s in the original guard or 7.2 s in low guard).
 
 Press **Y** to open the [left parry drill](../../docs/screenshots/greataxe-left-parry.mp4) or return to the attack lab. Select **1** for a diagonal great axe or **2** for a horizontal greatsword. Both come from the defender's left. Watch the same step to the right with a different shaft angle calculated from each incoming path. The gold dot marks weapon contact.

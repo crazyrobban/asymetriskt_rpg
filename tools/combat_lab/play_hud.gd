@@ -10,6 +10,15 @@ var request: Label
 var feedback: Label
 var keys: PanelContainer
 var bar: ProgressBar
+var cue: PanelContainer
+var key_hint: Label
+var cue_text: Label
+var cue_bar: ProgressBar
+var _key_box: StyleBoxFlat
+var _fill: StyleBoxFlat
+var guide_enabled := true
+const BLUE := Color("9bceff")
+const RED := Color("ffac93")
 
 
 func _ready() -> void:
@@ -23,7 +32,7 @@ func _ready() -> void:
 	for row in ["WASD    Move     ·     Tab    Lock", "Mouse wheel    Zoom",
 			"LMB    Light      RMB    Heavy", "W + LMB    Overhead", "S + LMB    Shaft bash",
 			"D + Q    Backhand", "WASD + Space    Parry", "T    Target       R    Reset",
-			"F2    Animation preview", "Esc    Release mouse"]:
+			"F2    Animation preview", "C    Timing guide", "Esc    Release mouse"]:
 		_text(list, row, 15, MUTED)
 	var lower := _card(Vector2(747, 600), 509)
 	var line := HBoxContainer.new()
@@ -40,6 +49,46 @@ func _ready() -> void:
 	bar.add_theme_stylebox_override("fill", _box(MINT, 0))
 	lower.add_child(bar)
 	request = _text(lower, "", 15, MINT)
+	_make_cue()
+
+
+func _make_cue() -> void:
+	var column := _card(Vector2.ZERO, 276)
+	cue = column.get_parent()
+	cue.add_theme_stylebox_override("panel", _box(Color("091623f5"), 10))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	column.add_child(row)
+	key_hint = _text(row, "", 17, Color("0d1b25"))
+	_key_box = _box(MINT, 5)
+	_key_box.set_corner_radius_all(4)
+	key_hint.add_theme_stylebox_override("normal", _key_box)
+	cue_text = _text(row, "", 17, Color.WHITE)
+	cue_bar = ProgressBar.new()
+	cue_bar.min_value = 0.0
+	cue_bar.max_value = 1.0
+	cue_bar.step = 0.001
+	cue_bar.show_percentage = false
+	cue_bar.custom_minimum_size.y = 5
+	_fill = _box(MINT, 0)
+	cue_bar.add_theme_stylebox_override("background", _box(Color("394c60"), 0))
+	cue_bar.add_theme_stylebox_override("fill", _fill)
+	column.add_child(cue_bar)
+
+
+func guide(point: Vector2, key: String, description: String, ink: Color, remaining := -1.0) -> void:
+	cue.visible = guide_enabled
+	key_hint.text = key
+	cue_text.text = description
+	_key_box.bg_color = ink
+	_fill.bg_color = ink
+	cue_bar.visible = remaining >= 0.0
+	cue_bar.value = remaining
+	cue.reset_size()
+	var screen := get_viewport().get_visible_rect().size
+	cue.position = Vector2(clampf(point.x - cue.size.x * 0.5, 16, screen.x - cue.size.x - 16),
+			clampf(point.y - 78, 20, screen.y - 130))
 
 
 func _card(at: Vector2, width: int) -> VBoxContainer:
