@@ -227,6 +227,7 @@ Open [Combat Lab](tools/combat_lab/combat_lab.tscn) in Godot 4.8 and press **F6*
 
 - In [**Playback**](docs/screenshots/greataxe-moveset.png), choose a move. Drag the phase bar to scrub the current attack, press **Space** to pause or **Right** to advance one frame. Drag in the arena to orbit and scroll to zoom.
 - Under **Heavy → Timing**, enable **Chain into underhand** and **Finish on underhand hit** to watch the full combo. The underhand and overhead use the same timing controls as their standalone versions. **Jumping overhead** is a separate playback example at 2.5 m. It has no Playtest binding.
+- [**Light hit → Grip change**](tools/combat_lab/README.md#light-hit-into-the-opposite-grip) uses recoil to change hands after a hit. Enable **Hit switch in Playtest** and left-click once. A queued heavy takes priority and a miss keeps the current grip.
 - [**Underhand → Grip change**](tools/combat_lab/README.md#underhand-into-the-opposite-grip) previews the hand change on the descent. Enable **High switch in Playtest** and press **Q**. A queued overhead still takes priority on a hit.
 - [**Heavy → Grip change**](tools/combat_lab/README.md#heavy-into-the-opposite-grip) previews a low handoff into the opposite guard. Enable **Low switch in Playtest** to try it after an unchained heavy. A queued underhand keeps its original grip.
 - **Parry**, [**Front kick**](docs/screenshots/greataxe-parry-kick.png) and **Dodge** preview an incoming strike. The kick preview begins with a successful parry.

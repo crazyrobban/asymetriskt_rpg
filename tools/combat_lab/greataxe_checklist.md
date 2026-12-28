@@ -4,6 +4,7 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 
 ## Available in the lab
 
+- [x] [Light hit into the opposite grip](README.md#light-hit-into-the-opposite-grip). Check the wide grip on recoil, the catch from either side and the queued heavy. A miss keeps the original grip and underhand follow-up.
 - [x] [Underhand into the opposite grip](README.md#underhand-into-the-opposite-grip). Check the high carry, catch on the descent, longer miss and queued overhead from both grips.
 - [x] [Heavy into the opposite grip](README.md#heavy-into-the-opposite-grip). Compare the low handoff after a hit and a miss from either stance. In Playtest, queue an underhand to keep the current grip or let the stance change finish.
 - [x] [Directional openers in Playtest](README.md#directional-attacks-in-playtest). Test A and D with both buttons. A fresh buffered attack remembers its side. A combo keeps its existing grip.

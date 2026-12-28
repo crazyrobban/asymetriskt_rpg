@@ -31,6 +31,16 @@ Strafing alone keeps your grip. **W** and **S** take priority over A and D for o
 
 The selector stages a grip instantly. Left grip reflects the existing rig and clips. Movement and parry inputs stay relative to your view. The separate handoff animation remains available in the [studies view](../../README.md#earlier-animation-comparisons).
 
+## Light hit into the opposite grip
+
+Choose **Light hit → Grip change** in Playback. At **2 m** against the stationary target, the fighter keeps the wide 64 cm grip through impact, draws the shaft back and opens the lower hand to pass around the supporting fist. The feet exchange the lead as the fighter catches the axe in the opposite guard.
+
+- Try **0.50×** speed and vary **Resistance** in the Target tab. The switch starts from the actual recoil once the follow-up window closes and the blade has slowed. **Recoil recovery** defaults to **550 ms** and is saved with the preset.
+- Enable **Hit switch in Playtest**, press **F2** and left-click once. On a hit, let the mint window expire. Left-click during the blue buffer to cut from the new side. Right-click during the mint window to take the original heavy in the current grip.
+- Try **3.5 m** to miss. The grip stays the same and the existing underhand follow-up remains available. Choose **Light cut** for the original Playback recovery. The Playtest switch is off on a normal launch.
+
+![Light attack recovering from impact into the opposite grip](../../docs/screenshots/greataxe-recoil-transfer.png)
+
 ## Underhand into the opposite grip
 
 Choose **Underhand → Grip change** in Playback. Both hands carry the blade over the shoulder. As the shaft drops toward the chest, the lower hand passes around the supporting fist and takes the upper grip. The feet exchange the lead as the fighter settles into the opposite guard. Select **Underhand** for the original recovery.

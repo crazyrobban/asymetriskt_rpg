@@ -1,5 +1,5 @@
 extends "res://tools/combat_lab/grip_change.gd"
-## Exchange hands after a diagonal or rising cut. Sample the actual pose
+## Exchange hands after a cut. Sample the actual pose
 ## at the chain boundary and finish in the mirrored breathing guard.
 const Feet := preload("res://player/footwork.gd")
 const MIRROR := Basis.FLIP_X
@@ -13,7 +13,10 @@ var _slide: float
 var _lower: float
 var _height: float
 var _feet: Array[Transform3D] = []
-var high: bool
+enum Entry { LOW, HIGH, RECOIL }
+var entry: Entry
+var high: bool:
+	get: return entry == Entry.HIGH
 var _miss: bool
 var _t: float
 var _end_height: float
@@ -26,7 +29,7 @@ var _end_head: Quaternion
 var _end_hips: Quaternion
 
 
-func _init(model, missed: bool, rising: bool) -> void:
+func _init(model, missed: bool, source: Entry) -> void:
 	var human = model.human
 	var rig: Skeleton3D = human.skeleton
 	var space: Transform3D = model.get_parent().global_transform.affine_inverse()
@@ -40,7 +43,7 @@ func _init(model, missed: bool, rising: bool) -> void:
 	_lower = _slide + human.spacing
 	_height = model.position.y
 	_miss = missed
-	high = rising
+	entry = source
 	for bone in ["LeftFoot", "RightFoot"]:
 		var ankle := rig.get_bone_global_pose(rig.find_bone(bone))
 		_feet.append((space * rig.global_transform * ankle).orthonormalized())
@@ -65,9 +68,50 @@ func prepare(model, idle: Vector3, progress: float) -> Vector3:
 	_end_hips = (MIRROR * hips.basis * MIRROR).get_rotation_quaternion()
 
 	_t = progress
+	if entry == Entry.RECOIL:
+		return _from_light(model)
 	if high:
 		return _from_rise(model)
 	return _from_low(model)
+
+
+# Fold the elbows on the struck side first. Pull the wide grip back
+# with the torso, then let the free palm travel outside the other fist.
+func _from_light(model) -> Vector3:
+	var human = model.human
+	var hips: Node3D = human.get_node("Hips")
+	var pull := minf(1.0, _t / 0.50)
+	var rebound := lerpf(smoothstep(0.0, 1.0, pull), 1.0 - pow(1.0 - pull, 2), 0.50)
+	var transfer := smoothstep(0.13, 0.97, _t)
+	var lift := sin(PI * smoothstep(0.0, 0.94, _t))
+	var height := lerpf(_height, _end_height, smoothstep(0.0, 0.86, _t)) - 0.025 * lift
+	human.position = _shift.lerp(_end_shift, smoothstep(0.0, 0.83, _t))
+	human.position.x += 0.053 * lift
+	hips.quaternion = _hips.slerp(_end_hips, smoothstep(0.0, 0.78, _t))
+	var chest := _chest.slerp(_end_chest, smoothstep(0.02, 0.91, _t))
+	model.torso.quaternion = hips.quaternion.inverse() * chest
+	model.head.quaternion = _head.slerp(_end_head, transfer)
+
+	# Rebound from the actual impact angle, even against yielding targets.
+	var axis := Vector3(minf(0.0, _weapon.basis.y.x) * 0.60, 0.60, -0.90).normalized()
+	var normal := Vector3.RIGHT.slide(axis).normalized()
+	var front := Basis(axis.cross(normal), axis, normal)
+	var shaft := _weapon.basis.slerp(front, smoothstep(0.0, 0.70, _t)).slerp(_end_grip, transfer)
+	var mount := _weapon.origin.lerp(Vector3(0.04, 1.18, -0.56), rebound).lerp(_end_mount, transfer)
+	# A yielding hit finishes across the body. Give the lower wrist room
+	# to unwind before bringing the butt back through centre.
+	var cross_body := smoothstep(0.0, 0.30, -_weapon.basis.y.x)
+	var clearance := smoothstep(0.0, 0.25, _t) * (1.0 - smoothstep(0.29, 0.56, _t))
+	mount.z -= 0.105 * clearance
+	mount += Vector3(-0.05, 0.0, -0.05) * cross_body * clearance * (1.0 - smoothstep(0.20, 0.38, _t))
+	var support := lerpf(_slide, Light.LOWER, smoothstep(0.20, 0.85, _t))
+	var free := lerpf(_lower, Light.LOWER - Light.SPACING, smoothstep(0.20, 0.85, _t))
+	var clear := smoothstep(0.19, 0.49, _t) * (1.0 - smoothstep(0.54, 0.85, _t))
+	_release = smoothstep(0.18, 0.30, _t) * (1.0 - smoothstep(0.76, 0.88, _t))
+	var arc := (-shaft.z * 0.370 + shaft.x * 0.055) * clear
+	var roll := _roll.lerp(_end_roll, transfer)
+	roll += Vector2(0.12, 1.77) * smoothstep(0.06, 0.38, _t) * (1.0 - smoothstep(0.56, 0.91, _t))
+	return _hands(human, height, shaft, mount, support, free, arc, roll)
 
 
 func _from_low(model) -> Vector3:
@@ -174,10 +218,30 @@ func _hands(human, height: float, shaft: Basis, mount: Vector3, support: float, 
 	return Vector3(-height / scale.y - stance.z, 0, 0)
 
 
+# As the lower hand opens, swing its elbow out around the shoulder-to-
+# wrist line. Let the open palm follow the forearm until the catch.
+func _clear_ribs(rig: Skeleton3D) -> void:
+	var hand := rig.find_bone("LeftHand")
+	var elbow := rig.get_bone_parent(hand)
+	var arm := rig.get_bone_parent(elbow)
+	var parent := rig.get_bone_global_pose(rig.get_bone_parent(arm)).basis
+	var upper := rig.get_bone_global_pose(arm)
+	var forearm := rig.get_bone_global_pose(elbow).basis
+	var wrist := rig.get_bone_global_pose(hand)
+	var axis := upper.origin.direction_to(wrist.origin)
+	var clear := smoothstep(0.13, 0.38, _t) * (1.0 - smoothstep(0.40, 0.75, _t))
+	var turn := Basis(axis, 1.94 * clear)
+	rig.set_bone_pose_rotation(arm, (parent.inverse() * turn * upper.basis).get_rotation_quaternion())
+	var held := ((turn * forearm).inverse() * wrist.basis).get_rotation_quaternion()
+	rig.set_bone_pose_rotation(hand, held.slerp(Quaternion.IDENTITY, 0.90 * _release))
+
+
 func settle(model) -> void:
 	var human = model.human
 	_relax(human, _release)
 	var rig: Skeleton3D = human.skeleton
+	if entry == Entry.RECOIL:
+		_clear_ribs(rig)
 	var stance := Feet.stance_for(human.equipment)
 	var hips: Quaternion = human.get_node("Hips").quaternion
 	# Bring the rear foot through as the shoulders unwind. The old lead
@@ -190,7 +254,7 @@ func settle(model) -> void:
 		var rest := rig.get_bone_global_rest(foot).origin
 		var goal: Vector3 = (rest + Vector3(side * stance.x, 0, -side * stance.y)) * human.scale
 		var ankle := _feet[i].origin.lerp(goal, step)
-		ankle.y += 0.054 * sin(PI * step)
+		ankle.y += (0.036 if entry == Entry.RECOIL else 0.054) * sin(PI * step)
 		var offset: Vector3 = (ankle - model.position - human.position) / human.scale - rest
 		var toe := Basis(Vector3.UP, -Feet.toe_angle(stance, -side, 0.0))
 		var sole := _feet[i].basis.slerp(toe, step)

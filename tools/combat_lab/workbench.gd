@@ -9,8 +9,8 @@ const Playback := preload("res://tools/combat_lab/play_stage.tscn")
 const Studies := preload("res://tools/combat_lab/preview_stage.tscn")
 const Parry := preload("res://tools/combat_lab/parry_lab.tscn")
 const OPENER := [A.IDLE, A.LIGHT, A.HEAVY, A.OVERHEAD, A.DRAW, A.BASH, A.PARRY,
-		A.IDLE, A.LIGHT, A.LIGHT, A.HEAVY, A.DRAW, A.PARRY, A.DODGE, A.DRAW, A.HEAVY, A.LIGHT, A.HEAVY, A.DRAW]
-const FIELDS := [1, 0, 1, 2, 3, 1, 1, 1, 0, 0, 3, 3, 1, 1, 3, 1, 0, 1, 3]
+		A.IDLE, A.LIGHT, A.LIGHT, A.HEAVY, A.DRAW, A.PARRY, A.DODGE, A.DRAW, A.HEAVY, A.LIGHT, A.HEAVY, A.DRAW, A.LIGHT]
+const FIELDS := [1, 0, 1, 2, 3, 1, 1, 1, 0, 0, 3, 3, 1, 1, 3, 1, 0, 1, 3, 0]
 const ACTION_PROFILE := {A.LIGHT: 0, A.HEAVY: 1, A.OVERHEAD: 2, A.FINISH: 2, A.RISE: 3}
 const STEP := 1.0 / 60.0
 @export var start_playing := false
@@ -72,6 +72,9 @@ func _ready() -> void:
 		_refresh())
 	hide_partner.toggled.connect(func(_on):
 		_orbit()
+		_refresh())
+	recoil_live.toggled.connect(func(on):
+		live.recoil_finish = on
 		_refresh())
 	high_live.toggled.connect(func(on):
 		live.high_finish = on
@@ -137,6 +140,9 @@ func _show_stage(stage) -> void:
 		knobs.low_ms[0].get_parent().visible = selection == LOW_PREVIEW
 		knobs.high_ms[0].get_parent().visible = selection == HIGH_PREVIEW
 		knobs.high_miss[0].get_parent().visible = selection == HIGH_PREVIEW
+		knobs.recoil_ms[0].get_parent().visible = selection == RECOIL_PREVIEW
+		if selection == RECOIL_PREVIEW:
+			transfer_hint.text = "Hit at 2 m to switch hands on recoil. A miss keeps your grip.\n\nIn Playtest, a queued heavy takes priority."
 		if selection == HIGH_PREVIEW:
 			transfer_hint.text = "Trade hands as the blade drops. A miss carries farther.\n\nOn hit, a queued overhead takes priority."
 		if selection == LOW_PREVIEW:
@@ -242,7 +248,7 @@ func choose(index: int) -> void:
 	_show_stage(_preview)
 	inspect_profile(FIELDS[index])
 	var previous_range: float = tuning.values.range
-	if index in [0, 1, 2, 3, 4, 6, 8, 10, 11, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW, HIGH_PREVIEW] and (previous_range == 1.15 or (leaving_bash and previous_range == 1.6)):
+	if index in [0, 1, 2, 3, 4, 6, 8, 10, 11, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW, HIGH_PREVIEW, RECOIL_PREVIEW] and (previous_range == 1.15 or (leaving_bash and previous_range == 1.6)):
 		tuning.values.range = 2.0
 	if index in [9, JUMP_PREVIEW]:
 		tuning.values.range = 2.5
@@ -250,14 +256,14 @@ func choose(index: int) -> void:
 		tuning.values.range = Knight.mark(tuning.values).x if tuning.values.knight else 2.0
 	elif index == 5:
 		tuning.values.range = 1.6 if tuning.values.bash_style == Tune.Bash.STEP else 1.15
-	elif index in [8, 11] and (tuning.values.range > 2.4 or tuning.values.range < 1.4):
+	elif index in [8, 11, RECOIL_PREVIEW] and (tuning.values.range > 2.4 or tuning.values.range < 1.4):
 		tuning.values.range = 2.0
 	_live_dirty = _live_dirty or previous_range != tuning.values.range
 	if previous_range != tuning.values.range:
 		notice.text = "Staged at %.2f m" % tuning.values.range
 	if index in [0, 5, 6, 7, KICK_PREVIEW, DODGE_PREVIEW]:
 		show_tab(3 if tuning.values.knight and active == demo else 2)
-	elif index in [1, 2, 3, 4, 10, 11, JUMP_PREVIEW, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW, HIGH_PREVIEW]:
+	elif index in [1, 2, 3, 4, 10, 11, JUMP_PREVIEW, TRANSFER_PREVIEW, LIGHT_TRANSFER_PREVIEW, LOW_PREVIEW, HIGH_PREVIEW, RECOIL_PREVIEW]:
 		show_tab(0)
 	_sync()
 	_playback_help()
@@ -482,6 +488,7 @@ func restart() -> void:
 		demo.drill = opponent.selected
 		demo.low_finish = selection == LOW_PREVIEW
 		demo.high_finish = selection == HIGH_PREVIEW
+		demo.recoil_finish = selection == RECOIL_PREVIEW
 		demo.study_openers = comparisons and selection in [3, 4, 9, 11]
 		demo.jump_preview = selection == JUMP_PREVIEW or (comparisons and tuning.values.finisher == Tune.Finisher.JUMP)
 		if selection in [6, KICK_PREVIEW, DODGE_PREVIEW]:
@@ -554,6 +561,8 @@ func _sync() -> void:
 	follow.position.y = 350 if profile == 1 else 305
 	heavy_style.visible = comparisons and profile == 1 and active is Lab
 	heavy_style.select(int(tuning.values.heavy_style))
+	recoil_live.visible = (active == demo and selection == RECOIL_PREVIEW) or (testing and profile == 0 and not comparisons)
+	recoil_live.position.y = 315 if testing else 102
 	high_live.visible = (active == demo and selection == HIGH_PREVIEW) or (testing and profile == 3 and not comparisons)
 	high_live.position.y = 315 if testing else 160
 	low_live.visible = (active == demo and selection == LOW_PREVIEW) or (testing and profile == 1 and not comparisons)
@@ -606,7 +615,7 @@ func _set_knob(id: String, number: float) -> void:
 
 
 func adjust(key: String, value: float) -> void:
-	if (key in Tune.TRANSFER or key in Tune.LIGHT_TRANSFER or key in ["low_ms", "high_ms", "high_miss"]) and not running and active == demo and selection in TRANSFER_PREVIEWS:
+	if (key in Tune.TRANSFER or key in Tune.LIGHT_TRANSFER or key in ["low_ms", "high_ms", "high_miss", "recoil_ms"]) and not running and active == demo and selection in TRANSFER_PREVIEWS:
 		tuning.values[key] = value
 		seek(_elapsed - _segment)
 		notice.text = "Unsaved changes"
@@ -717,6 +726,7 @@ func preset(which: int) -> void:
 		tuning.reset()
 		low_live.button_pressed = false
 		high_live.button_pressed = false
+		recoil_live.button_pressed = false
 	elif not comparisons:
 		tuning.use_moveset()
 	_sync()
@@ -1036,6 +1046,8 @@ func _refresh() -> void:
 			phase.text = "Grip + windup" if active.frame > active._delay else "Grip change"
 		if active == demo and selection in TRANSFER_PREVIEWS:
 			section.text = "Right → Left" if tuning.values.grip == Tune.Grip.RIGHT else "Left → Right"
+			if selection == RECOIL_PREVIEW and not demo.hit:
+				section.text = "Right grip" if demo.grip == Tune.Grip.RIGHT else "Left grip"
 			if demo.swing.transfer:
 				phase.text = "Grip + windup" if demo.frame > demo._delay else "Grip change"
 			elif a == A.IDLE:
@@ -1044,7 +1056,9 @@ func _refresh() -> void:
 		if active.swing.regrip:
 			section.text = "Right → Left" if active.grip == Tune.Grip.RIGHT else "Left → Right"
 			var t: float = active.swing.recovery
-			if high:
+			if a == A.LIGHT:
+				phase.text = "Recoil" if t < 0.22 else ("Grip change" if t < 0.84 else "Settle into guard")
+			elif high:
 				phase.text = "Carry upward" if t < 0.20 else ("High grip change" if t < 0.81 else "Settle into guard")
 			else:
 				phase.text = "Carry through" if t < 0.18 else ("Low grip change" if t < 0.68 else "Settle into guard")
@@ -1083,6 +1097,17 @@ func _refresh() -> void:
 							status.text += "  ·  Recovering"
 					else:
 						status.text = "Committed"
+				var recoil: int = active.recoil_start()
+				if recoil >= 0:
+					# The reaction window may close before the usual follow-through.
+					var remaining := float(recoil)
+					for i in 4:
+						track.phases[i] = minf(remaining, track.phases[i])
+						remaining -= track.phases[i]
+					track.phases[4] = remaining
+					track.phases[5] = Tune.frames(tuning.values.recoil_ms)
+					track.names[5] = "Recoil grip change"
+					track.total = recoil + int(track.phases[5])
 				var rising: bool = a == A.RISE and active.high_finish and not (active.queued and active.hit)
 				if a in [A.HEAVY, A.RETURN] or rising:
 					var split := track.limits.y

@@ -569,6 +569,114 @@ func check_high_transfer() -> void:
 	b.choose(2)
 
 
+func check_recoil_transfer() -> void:
+	var d = b.demo
+	var h = d.model.human
+	var rig: Skeleton3D = h.skeleton
+	b.choose(1)
+	b.seek(43)
+	var original := stance_points()
+	b.library[b.RECOIL_PREVIEW].pressed.emit()
+	check(b.knobs.recoil_ms[0].is_visible_in_tree() and not b.live.recoil_finish, "Recoil preview leaked")
+	b.seek(43)
+	check(d.hit and d._window() and not d.swing.regrip and original[0].distance_to(stance_points()[0]) < 0.001,
+			"Recoil switch changed the strike or reaction window")
+	for side in [0, 1]:
+		b.select_grip(side)
+		for resistance in [0, 25, 75, 100]:
+			b.adjust("resistance", resistance)
+			b.seek(44)
+			check(d.swing.regrip != null and d.hit and b.timeline.total == 77, "Expected 550 ms recoil")
+			var start := stance_points()[0]
+			var last := start
+			var released := false
+			var caught := false
+			var elbows := []
+			for tick in range(1, 33):
+				b.step()
+				var points := stance_points()
+				var axe: Transform3D = h.weapon.global_transform
+				var support: Vector3 = h._hold(false, h.main_target).origin
+				var free: Vector3 = h._hold(true, h.left_target).origin
+				var gap := (free - axe.origin).cross(axe.basis.y).length()
+				check((support - axe.origin).cross(axe.basis.y).length() < 0.003, "Lost supporting hand")
+				check(free.distance_to(support) > 0.25, "Light hands crowded together")
+				var wrist := rig.get_bone_pose_rotation(rig.find_bone("LeftHand"))
+				check(wrist.angle_to(Quaternion.IDENTITY) < deg_to_rad(65), "Released wrist twisted")
+				check(points[0].distance_to(last) < 0.17, "Recoil axe jump")
+				check(minf(points[3].y, points[4].y) < 0.108, "Both feet airborne in recoil")
+				if tick == 6:
+					check(absf(free.distance_to(support) - 0.64) < 0.005, "Lost wide recoil")
+				if tick == 12:
+					check(points[0].z > start.z + 0.12, "Did not draw back from contact")
+				if gap > 0.19:
+					released = true
+				if released and gap < 0.003 and (free - support).dot(axe.basis.y) > 0.63:
+					caught = true
+				var next_elbows := []
+				for bone in ["LeftHand", "RightHand"]:
+					var elbow := rig.get_bone_parent(rig.find_bone(bone))
+					var point := rig.to_global(rig.get_bone_global_pose(elbow).origin)
+					if elbows:
+						check(point.distance_to(elbows[next_elbows.size()]) < 0.14, "Recoil elbow flip")
+					next_elbows.append(point)
+				elbows = next_elbows
+				last = points[0]
+			b.step()
+			check(caught and d.action == A.IDLE and d.grip == 1 - side, "Missing wide catch")
+			check(last.distance_to(stance_points()[0]) < 0.025, "Snap at end of recoil")
+	b.seek(50)
+	b.knobs.recoil_ms[0].value = 625
+	check(b.timeline.cursor == 50 and b.timeline.total == 82, "Recoil slider lost playback time")
+	b.adjust("range", 3.5)
+	b.seek(60)
+	check(not d.hit and d.grip == 1 and not d.swing.regrip, "Recoil fired on a miss")
+	b.preset(2)
+	b.choose(1)
+	b.seek(55)
+	check(not d.swing.regrip, "Original light recovery replaced")
+	b.choose(b.RECOIL_PREVIEW)
+	b.recoil_live.button_pressed = true
+	b.mode(true)
+	var live = b.live
+	for ms in [50, 250, 600]:
+		b.tuning.values.hit_ms = ms
+		live.reset()
+		click(MOUSE_BUTTON_LEFT)
+		advance(29 + Lab.Tuning.frames(ms))
+		check(live.hit and live._window() and not live.swing.regrip, "Lost final light input tick")
+		click(MOUSE_BUTTON_RIGHT)
+		advance(2)
+		check(live.action == A.HEAVY and not live.swing.regrip, "Recoil interrupted linked heavy")
+	b.tuning.values.hit_ms = 250
+	b.tuning.values.early = 1
+	live.reset()
+	live.request(A.LIGHT, Vector2.LEFT)
+	advance(60)
+	check(live.grip == 1 and live.swing.regrip and not live.swing.transfer, "Side opener lost recoil")
+	advance(40)
+	check(live.action == A.IDLE and live.grip == 0, "Early input mode lost new guard")
+	b.tuning.values.early = 0
+	live.reset()
+	click(MOUSE_BUTTON_LEFT)
+	advance(70)
+	check(live.swing.regrip != null and live.hud.move_label.text == "Recoil grip change", "Live recoil")
+	click(MOUSE_BUTTON_LEFT)
+	check(live.buffered_label() == "Left light" and live.buffered == A.LIGHT, "Wrong recoil buffer")
+	advance(10)
+	check(live.action == A.LIGHT and live.grip == 1 and not live.swing.transfer, "Repeated grip switch")
+	b.tuning.values.range = 3.5
+	live.reset()
+	click(MOUSE_BUTTON_LEFT)
+	advance(47)
+	click(MOUSE_BUTTON_RIGHT)
+	advance(2)
+	check(live.action == A.DRAW and not live.swing.regrip, "Recoil interrupted miss into underhand")
+	b.mode(false)
+	b.preset(2)
+	b.choose(2)
+
+
 func run() -> void:
 	change_scene_to_file("res://tools/combat_lab/combat_lab.tscn")
 	await scene_changed
@@ -589,6 +697,7 @@ func run() -> void:
 		check_light_transfer()
 		check_low_transfer()
 		check_high_transfer()
+		check_recoil_transfer()
 		check_recovery_panel()
 		check_moveset()
 		check_knight()

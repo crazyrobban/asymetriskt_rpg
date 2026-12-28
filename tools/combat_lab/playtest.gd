@@ -80,6 +80,7 @@ var _jump_scale := 1.0
 var jump_preview := false
 var low_finish := false
 var high_finish := false
+var recoil_finish := false
 var study_openers := false
 var dodge := Dodge.new()
 var _evade := Vector3.ZERO
@@ -340,6 +341,19 @@ func _resolve_light() -> void:
 		extra_ticks = span * (1.0 - _drift_rate)
 
 
+# Use the actual reaction deadline, including any opener delay. Short
+# windows still leave room to brake before releasing the lower hand.
+func recoil_start() -> int:
+	if action != Action.LIGHT or not hit or queued or outcome_tick < 0:
+		return -1
+	if swing.regrip:
+		return _join
+	if not recoil_finish or _walking_out:
+		return -1
+	var brake := _delay + Tuning.frames(Swing.time_at(attack.timing, 0.48))
+	return maxi(maxi(outcome_tick + 1, brake), _close_frame)
+
+
 func _light_move() -> String:
 	if outcome_tick < 0:
 		return "Heavy / underhand"
@@ -347,7 +361,8 @@ func _light_move() -> String:
 
 
 func _window() -> bool:
-	return action in [Action.LIGHT, Action.HEAVY, Action.RISE] and frame >= _open_frame and frame < _close_frame
+	return not swing.regrip and action in [Action.LIGHT, Action.HEAVY, Action.RISE] \
+			and frame >= _open_frame and frame < _close_frame
 
 
 # All windows run on combat ticks. The end is exclusive. A heavy becomes
@@ -357,6 +372,9 @@ func recovery_span() -> Vector2i:
 		Action.LIGHT, Action.RISE, Action.OVERHEAD, Action.FINISH:
 			if queued or (action == Action.LIGHT and reacting and outcome_tick < 0):
 				return Vector2i.ZERO
+			var recoil := recoil_start()
+			if recoil >= 0:
+				return Vector2i(recoil, recoil + Tuning.frames(tuning.values.recoil_ms))
 			var timing = attack.timing
 			var extra := extra_ticks + _delay if action == Action.LIGHT else 0.0
 			var end := ceili(timing.total_ms * 0.06 + extra - 0.0001)
@@ -374,6 +392,8 @@ func recovery_span() -> Vector2i:
 
 
 func _return_ms() -> float:
+	if action == Action.LIGHT:
+		return tuning.values.recoil_ms
 	if swing.regrip and swing.regrip.high:
 		return tuning.values.high_ms + (0.0 if hit else tuning.values.high_miss)
 	var duration: float = tuning.values.low_ms if swing.regrip else attack.timing.durations[-1]
@@ -721,17 +741,7 @@ func _physics_process(_delta: float) -> void:
 				if frame >= 60:
 					_idle()
 			Action.BASH: _bash()
-			Action.RETURN:
-				var duration := _return_ms()
-				swing.recovery = minf(1.0, frame * STEP * 1000 / duration)
-				_pose(lerpf(Swing.Underhand.JOIN, 0.915, swing.recovery))
-				if swing.recovery >= 1.0:
-					if swing.regrip:
-						_change_grip()
-						_idle()
-						_pose(0.0)
-					else:
-						_idle()
+			Action.RETURN: _return_to_guard(frame)
 			Action.DRAW:
 				swing.rise_frame = frame - Swing.LIGHT_LOAD
 				_pose(0.0)
@@ -747,7 +757,22 @@ func _physics_process(_delta: float) -> void:
 	_view()
 
 
+func _return_to_guard(ticks: int) -> void:
+	swing.recovery = minf(1.0, ticks * STEP * 1000 / _return_ms())
+	_pose(lerpf(Swing.Underhand.JOIN, 0.915, swing.recovery))
+	if swing.recovery >= 1.0:
+		if swing.regrip:
+			_change_grip()
+			_idle()
+			_pose(0.0)
+		else:
+			_idle()
+
+
 func _cut() -> void:
+	if swing.regrip:
+		_return_to_guard(frame - _join)
+		return
 	swing.walk_tick = frame
 	var previous: Transform3D = model.human.weapon.global_transform
 	var delta := STEP
@@ -816,6 +841,11 @@ func _cut() -> void:
 		if pose >= Melee.Blade.FOLLOW:
 			_draw(false)
 			return
+	var recoil := recoil_start()
+	if recoil >= 0 and frame >= recoil and not swing.transfer:
+		_join = frame
+		swing.regrip = Swing.RecoveryTransfer.new(model, false, Swing.RecoveryTransfer.Entry.RECOIL)
+		return
 	if action == Action.HEAVY and local_frame >= _join:
 		swing.style = Swing.Style.GUARD_HEAVY
 		swing.light.heavy_tick = 0
@@ -825,7 +855,7 @@ func _cut() -> void:
 		else:
 			swing.missed_heavy = not hit
 			if low_finish:
-				swing.regrip = Swing.RecoveryTransfer.new(model, not hit, false)
+				swing.regrip = Swing.RecoveryTransfer.new(model, not hit, Swing.RecoveryTransfer.Entry.LOW)
 			action = Action.RETURN
 			frame = 0
 		return
@@ -846,7 +876,7 @@ func _cut() -> void:
 			return
 		queued = false
 		if high_finish:
-			swing.regrip = Swing.RecoveryTransfer.new(model, not hit, true)
+			swing.regrip = Swing.RecoveryTransfer.new(model, not hit, Swing.RecoveryTransfer.Entry.HIGH)
 			_delay = 0
 			action = Action.RETURN
 			frame = 0
@@ -1051,6 +1081,9 @@ func _view() -> void:
 		Action.BASH:
 			state = "Plant feet" if frame == 0 and model.gait > 0 else swing.bash.phase()
 			amount = float(frame) / swing.bash.duration()
+		Action.LIGHT when swing.regrip:
+			state = "Recoil grip change"
+			amount = swing.recovery
 		Action.RETURN:
 			var penalty: float = tuning.values.high_miss if swing.regrip and swing.regrip.high else tuning.values.miss
 			state = "Hit recovery" if hit else "Miss recovery    +%d ms" % penalty
@@ -1066,7 +1099,7 @@ func _view() -> void:
 	hud.phase.text = state
 	hud.bar.value = amount
 	var hint := "Committed"
-	if action == Action.RETURN:
+	if action == Action.RETURN or swing.regrip:
 		hint = "Returning to guard"
 	elif action == Action.IDLE:
 		hint = "LMB   Light     /     RMB   Heavy     /     T   Change target"
@@ -1112,6 +1145,8 @@ func _show_input() -> void:
 	var move := _move_label(action, strike_side())
 	if swing.regrip:
 		move = "High grip change" if swing.regrip.high else "Low grip change"
+		if action == Action.LIGHT:
+			move = "Recoil grip change"
 	var state := "Committed"
 	if action == Action.IDLE:
 		var axis := _axis()
