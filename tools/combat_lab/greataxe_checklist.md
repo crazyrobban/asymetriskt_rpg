@@ -13,7 +13,8 @@ These are animation previews. The lab currently chooses the follow-up from the s
 ## Review combat idle first
 
 - [x] Add a [lower guard](../../docs/screenshots/greataxe-guard.mp4) alongside the original. Check the grip, planted feet, idle loop and light attack from either side of the weight shift.
-- [ ] Choose the starting stance. In **L Light**, turn **Loop** off and compare with **I** from the shoulder camera and **V Front**. Check target visibility and whether the axe feels supported during both breaths. Try **F** at different points in the shift before judging the recovery.
+- [x] Use the low guard as the preferred stance. Keep the original for comparison with **I**.
+- [x] **Grip changes.** Press [**G**](../../docs/screenshots/greataxe-swap.mp4) from guard to switch the leading hand in either direction. Verify continuous support, clearance between hands, a forward-facing edge and planted feet.
 
 ## Finish the playable sequence
 
@@ -32,7 +33,7 @@ These are animation previews. The lab currently chooses the follow-up from the s
 
 - [ ] **Repeat lights.** Test a second controlled light after recoil. After a miss, try returning to guard before the next light. Decide whether a separate return cut adds enough value.
 - [ ] **Shaft bash.** Add a short, two-handed push from guard. Check close-range contact, displacement and return to guard.
-- [ ] **Grip changes.** Test right-to-left and left-to-right changes when opening from guard. Keep the grip through chained attacks. Check hand clearance and blade orientation during each change.
+- [ ] **Left-handed attacks.** Test opening from left guard and keeping that grip through a chain. The current lab returns to right guard before the light attack.
 
 ## Decide the overhead finisher
 

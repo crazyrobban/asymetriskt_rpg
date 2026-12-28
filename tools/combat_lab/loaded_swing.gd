@@ -30,6 +30,7 @@ const BRACED_CUT := [
 enum Style { COMPACT, EXTENDED, ROTATIONAL, BODY, AXE, SLASH, END_GRIP, COMBO, TRIPLE, LEAP, DRIVE, LIGHT }
 const Light := preload("res://tools/combat_lab/light_attack.gd")
 var light := Light.new()
+var grip_change := preload("res://tools/combat_lab/grip_change.gd").new()
 var idle_tick := 0
 const Underhand := preload("res://tools/combat_lab/underhand.gd")
 const Bound := preload("res://tools/combat_lab/bound.gd")
@@ -61,6 +62,7 @@ var holding := false
 
 func configure(timing, extra_ms: int) -> void:
 	idle_tick = 0
+	grip_change.reset()
 	light.contact_pose = -1.0
 	light.heavy_tick = 0
 	rising = false
@@ -121,7 +123,8 @@ func apply(model, pose: float) -> Vector3:
 	if style == Style.LIGHT and not light_rise:
 		if light.heavy_tick:
 			return light.link_heavy(model, pose, pull)
-		return light.cut(model, pose, idle_tick)
+		var guard := light.cut(model, pose, idle_tick)
+		return grip_change.pose(model, guard) if pose == 0.0 else guard
 	if finish_frame:
 		var step := _slash.finish(model, finish_frame, leap, drive)
 		if light_rise and finish_frame > 91:

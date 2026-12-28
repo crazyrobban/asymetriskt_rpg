@@ -4,6 +4,7 @@ signal restart
 signal toggle
 signal step
 signal swing
+signal swap_grip
 
 const Light := preload("res://tools/combat_lab/light_attack.gd")
 const Style := preload("res://tools/combat_lab/loaded_swing.gd").Style
@@ -40,6 +41,7 @@ var bottom_hold: HSlider
 var style := Style.LIGHT
 var light_button: Button
 var low_guard: CheckBox
+var grip_button: Button
 var chain: CheckBox
 var miss_chain: CheckBox
 var rise_chain: CheckBox
@@ -134,6 +136,10 @@ func _ready() -> void:
 	low_guard.button_pressed = false
 	low_guard.tooltip_text = "Compare a lower ready stance. Turn Loop off to stay in guard."
 	low_guard.toggled.connect(restart.emit.unbind(1))
+	grip_button = _button(playback, "G  Swap grip", swap_grip.emit)
+	grip_button.add_theme_font_size_override("font_size", 13)
+	grip_button.custom_minimum_size.y = 25
+	grip_button.tooltip_text = "Change the leading hand while in guard"
 	speed = _slider(side, "Speed", 0.1, 2.0, 0.05, 1.0, "×")
 	var options := _row(side)
 	loop = _check(options, "Loop")
@@ -291,6 +297,7 @@ func _refresh_timings() -> void:
 	var key := _profile()
 	light_button.get_parent().visible = key == "LIGHT"
 	low_guard.visible = key == "LIGHT"
+	grip_button.visible = low_guard.visible
 	_target_panel.visible = key == "LIGHT"
 	rise_chain.visible = key == "LIGHT"
 	deep_draw.visible = rise_chain.visible and rise_chain.button_pressed

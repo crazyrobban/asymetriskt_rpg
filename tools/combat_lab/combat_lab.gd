@@ -46,7 +46,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe | Combat idle"
+	get_window().title = "Combat Lab | Greataxe | Grip change"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -63,6 +63,7 @@ func _ready() -> void:
 	hud.toggle.connect(toggle)
 	hud.step.connect(step)
 	hud.swing.connect(_swing_light)
+	hud.swap_grip.connect(_swap_grip)
 	hud.trace.toggled.connect(func(on): _trail_node.visible = on)
 	hud.trace.button_pressed = false
 	hud.front.toggled.connect(_front_view)
@@ -154,18 +155,40 @@ func _adjust_resistance(value: float) -> void:
 	_update_readout()
 
 
+func _swap_grip() -> void:
+	if not _idle or _offset.grip_change.frame:
+		return
+	_offset.grip_change.frame = 1
+	_pose_idle(0.0)
+	playing = true
+
+
 func _swing_light() -> void:
-	if not _idle:
+	if not _idle or _offset.grip_change.frame:
+		return
+	# Existing strikes open from the right. Complete the return handoff
+	# before starting their clock, never during an attack or a follow-up.
+	if _offset.grip_change.left:
+		_offset.grip_change.queued = true
+		_swap_grip()
 		return
 	_idle = false
 	playing = true
 	_points[0] = model.human.weapon.global_transform * TIP
 
 
+func _pose_idle(delta: float) -> void:
+	model.animate_motion(0, delta, false, false, 0.0, false, hud.move)
+	_offset.grip_change.finish(model.human)
+
+
 func _combat_idle() -> void:
+	var change := _offset.grip_change
+	change.advance()
 	_offset.idle_tick = (_offset.idle_tick + 1) % _offset.light.idle_ticks
-	model.animate_motion(0, STEP, false, false, 0.0, false, hud.move)
-	if hud.loop.button_pressed and not _offset.idle_tick:
+	_pose_idle(STEP)
+	if not change.frame and (change.queued or (hud.loop.button_pressed and not _offset.idle_tick)):
+		change.queued = false
 		_swing_light()
 
 
@@ -177,6 +200,11 @@ func _front_view(enabled: bool) -> void:
 	else:
 		_yaw = _saved_view.x
 		_pitch = _saved_view.y
+	# Guard changes have no collision history to replay.
+	if _idle:
+		target.visible = not enabled
+		_camera_pose(0.0)
+		return
 	# Match this pose with or without the target's collision history.
 	_compare_style(true)
 
@@ -221,6 +249,10 @@ func _physics_process(delta: float) -> void:
 		_step_requested = false
 		_hold = 0.0 # Step to the next distinct animation frame even at impact.
 		_credit = 0.0
+		if _idle and (_offset.grip_change.frame or _offset.grip_change.left):
+			_combat_idle()
+			_update_readout()
+			return
 		if _idle:
 			_points[0] = model.human.weapon.global_transform * TIP
 			_idle = false
@@ -383,7 +415,19 @@ func _contact(move: int, token: int, velocity: Vector3, weapon: int, head: bool,
 
 
 func _update_readout() -> void:
-	hud.light_button.disabled = not _idle
+	var change := _offset.grip_change
+	hud.light_button.disabled = not _idle or change.frame > 0
+	hud.grip_button.disabled = hud.light_button.disabled
+	if _idle and change.frame:
+		var action := "Left to right" if change.left else "Right to left"
+		if change.queued:
+			action += "   /   Light queued"
+		hud.display(playing, change.frame, "Grip change", action,
+				float(change.frame) / change.TICKS, roundi(change.TICKS * STEP * 1000))
+		return
+	if _idle and change.left:
+		hud.display(playing, 0, "Left grip", "G   Swap back     /     F   Swap then strike", 0.0, _total_ms)
+		return
 	if _idle:
 		var action := "Auto swing   /   F to strike now" if hud.loop.button_pressed else "F to strike"
 		if hud.rise_chain.button_pressed:
@@ -503,6 +547,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_J: hud.select_style(LoadedSwing.Style.DRIVE)
 			KEY_L: hud.select_style(LoadedSwing.Style.LIGHT)
 			KEY_F: _swing_light()
+			KEY_G: _swap_grip()
 			KEY_I:
 				if _light:
 					hud.low_guard.button_pressed = not hud.low_guard.button_pressed

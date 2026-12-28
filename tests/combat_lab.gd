@@ -581,6 +581,78 @@ func check_light_rise(lab) -> void:
 	panel.hitstop.value = hitstop
 
 
+func check_grip_change(lab) -> void:
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var panel = lab.hud
+	var change = lab._offset.grip_change
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_G
+	for low in [true, false]:
+		panel.low_guard.button_pressed = low
+		lab.restart()
+		var left := bone_position(rig, "LeftFoot")
+		var right := bone_position(rig, "RightFoot")
+		var wrists := {}
+		for returning in [false, true]:
+			for i in 37:
+				lab._combat_idle()
+			var previous: Transform3D = human.weapon.global_transform
+			lab._unhandled_input(key)
+			for i in range(1, change.TICKS + 1):
+				if i > 1:
+					lab._combat_idle()
+				var weapon: Transform3D = human.weapon.global_transform
+				var palms: Array[Vector3] = []
+				for side in ["Left", "Right"]:
+					var index := rig.find_bone(side + "Hand")
+					var hand := rig.get_bone_global_pose(index)
+					var centre := rig.to_global(hand * human.grip_offset(-1.0 if side == "Left" else 1.0))
+					palms.append(weapon.affine_inverse() * centre)
+					var wrist := rig.get_bone_pose_rotation(index)
+					check(wrist.angle_to(wrists.get(side, wrist)) < deg_to_rad(15), "Grip change wrist snap")
+					wrists[side] = wrist
+				var support := palms[0 if returning else 1]
+				var free := palms[1 if returning else 0]
+				check(Vector2(support.x, support.z).length() < 0.002, "Supporting hand lost axe")
+				check(free.distance_to(support) > 0.16, "Hands crossed through each other")
+				check(weapon.basis.y.angle_to(previous.basis.y) < deg_to_rad(6)
+						and weapon.basis.x.dot(Vector3.FORWARD) > 0.8, "Blade flipped during handoff")
+				check(bone_position(rig, "LeftFoot").distance_to(left) < 0.003
+						and bone_position(rig, "RightFoot").distance_to(right) < 0.003, "Grip change foot slide")
+				if i == 28:
+					check(Vector2(free.x, free.z).length() > 0.15, "Free palm stuck on shaft")
+					panel.front.button_pressed = true
+					lab._unhandled_input(key)
+					lab._swing_light()
+					panel.front.button_pressed = false
+					check(change.frame == i and weapon.is_equal_approx(human.weapon.global_transform),
+							"Camera or input interrupted grip change")
+				if i == change.TICKS:
+					check(absf(free.y - 0.185) < 0.002 and absf(support.y + 0.455) < 0.002
+							and Vector2(free.x, free.z).length() < 0.002, "Wide grip not restored")
+				previous = weapon
+			check(change.left != returning and lab._idle and lab.tick == 0 and lab.target.health == 100,
+					"Grip transfer must finish in guard without damage")
+		lab._swap_grip()
+		lab.step()
+		lab._physics_process(0.0)
+		check(change.frame == 2 and lab._idle, "Stepping the transfer started an attack")
+		for i in change.TICKS:
+			lab._combat_idle()
+		lab._swing_light()
+		check(change.queued and lab._idle, "Left guard should transfer before striking")
+		for i in change.TICKS - 1:
+			lab._combat_idle()
+		check(not lab._idle and not change.left and lab.tick == 0, "Early strike during handoff")
+		for i in 26:
+			lab._advance(false)
+			lab._swap_grip()
+		check(lab.contact_tick == 26 and not change.frame, "Swap interrupted a committed strike")
+	lab.restart()
+
+
 func check_low_guard(lab) -> void:
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
@@ -647,6 +719,7 @@ func check_light(lab) -> void:
 	panel.resistance.value = 0
 	var stop: float = panel.hitstop.value
 	panel.hitstop.value = 0
+	check_grip_change(lab)
 	check_low_guard(lab)
 	panel.hitstop.value = stop
 	var rest: Transform3D = human.weapon.global_transform
@@ -1511,6 +1584,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: low guard, steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: grip changes in both directions, low guard, steep hip-led backhand, deep backhand draw, missed light into underhand, jump on contact, miss into heavy, recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
