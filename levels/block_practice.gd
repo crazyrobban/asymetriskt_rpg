@@ -15,9 +15,39 @@ const PACK_LIMIT := 6
 
 func _ready() -> void:
 	super()
+	_prepare_materials()
 	_track_enemy(raider)
 	imp_timer.timeout.connect(_spawn_imp)
 	$ClearResult.timeout.connect(result.hide)
+
+
+func _prepare_materials() -> void:
+	# Draw one tiny frame while the arena loads. Otherwise OpenGL compiles
+	# the imp and cut shaders during the first spawn and first hit.
+	if DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		return
+	var preview := SubViewport.new()
+	preview.own_world_3d = true
+	preview.size = Vector2i(4, 4)
+	preview.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var camera := Camera3D.new()
+	camera.position.z = 1.0
+	preview.add_child(camera)
+	var materials: Array[Material] = [preload("res://enemies/imp_finish.tres")]
+	if get_node("/root/Preferences").values.gore:
+		for shader in [preload("res://enemies/gore/wound.gdshader"),
+				preload("res://enemies/gore/splatter.gdshader"), preload("res://enemies/gore/blade.gdshader")]:
+			var material := ShaderMaterial.new()
+			material.shader = shader
+			materials.append(material)
+	var quad := QuadMesh.new()
+	for material in materials:
+		var sample := MeshInstance3D.new()
+		sample.mesh = quad
+		sample.material_override = material
+		preview.add_child(sample)
+	add_child(preview)
+	RenderingServer.frame_post_draw.connect(preview.queue_free, CONNECT_ONE_SHOT)
 
 
 func _track_enemy(enemy: Enemy) -> void:
