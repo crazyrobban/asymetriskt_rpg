@@ -1,7 +1,9 @@
 extends "res://tools/combat_lab/parry_pose.gd"
-## The D input uses the authored counter-sweep. Other directions adapt
-## its grip targets until dedicated directional parries are available.
+## The parry input is the step direction. A covers attacks from the right.
 var direction := Vector2.RIGHT
+var previous_right := false
+var weapon_side: bool:
+	get: return direction == Vector2.LEFT and not previous_right
 
 
 func apply(model, pose: float) -> Vector3:
@@ -9,6 +11,8 @@ func apply(model, pose: float) -> Vector3:
 		return super.apply(model, pose)
 	light.low_guard = true
 	var step := light.cut(model, 0.0, clock)
+	if weapon_side:
+		return _weapon_side(model, step)
 	var human = model.human
 	var hips: Node3D = human.get_node("Hips")
 	var brace := smoothstep(0, 14, age) * (1.0 - smoothstep(29, 60, age))
@@ -30,4 +34,42 @@ func apply(model, pose: float) -> Vector3:
 	model.torso.rotation.y += 0.45 * turn * brace
 	model.head.rotation.y -= turn * brace
 	step = _fit(human, step, mid, tilt, brace)
+	return kick.coil(model, step) if kick.frame >= 0 else step
+
+
+# A + E, incoming on our weapon side. Plant the left foot before
+# driving the left hip and shoulder through the extended butt of the axe.
+func _weapon_side(model, step: Vector3) -> Vector3:
+	var human = model.human
+	var hips: Node3D = human.get_node("Hips")
+	var plant := smoothstep(0, 10, age)
+	var release := smoothstep(28, 58, age)
+	var gather := smoothstep(35, 55, age)
+	var drive := smoothstep(8, 21, age)
+	var turn := smoothstep(10, 25, age)
+	var sweep := smoothstep(11, 27, age)
+	var hit := smoothstep(0, 3, recoil) * (1.0 - smoothstep(3, 10, recoil))
+	var support := plant * (1.0 - release)
+	var brace := smoothstep(0, 13, age) * (1.0 - release)
+	_stride = Vector2(-0.18 * (plant - gather), 0.058 * (sin(PI * plant) + sin(PI * gather)))
+	_pivot = smoothstep(10, 23, age) * (1.0 - smoothstep(27, 38, age))
+	var load := support * (1.0 - drive)
+	step.x += 0.115 * load + 0.046 * support + 0.025 * hit
+	human.position += Vector3(-0.165 + 0.12 * drive, 0, 0.025 - 0.068 * drive) * support
+	var chest: Basis = hips.basis * model.torso.basis
+	hips.rotation.y = lerpf(hips.rotation.y, 0.16 - 0.97 * drive, support)
+	var rotation := Vector3(-0.25 + 0.12 * turn - 0.075 * hit, 0.095 - 1.28 * turn, 0.13 - 0.30 * turn)
+	chest = chest.slerp(Basis.from_euler(rotation), brace)
+	model.torso.basis = hips.basis.inverse() * chest
+	model.head.quaternion = Quaternion.IDENTITY.slerp(chest.get_rotation_quaternion().inverse(), 0.84)
+
+	# Right fist low and outside. The left hand drives the butt forward,
+	# keeping the span between both fists across the incoming strike.
+	var mid := Vector3(0.045, 1.09, -0.39).lerp(Vector3(0.38, 1.155, -0.455), sweep)
+	mid += Vector3(-0.016, -0.02, 0.03) * hit
+	var shaft := Vector3(0.61 - 0.26 * sweep, -0.75, 0.35 + 0.35 * sweep).normalized()
+	var drop := Footwork.stance_for(human.equipment).z + step.x
+	var local: Vector3 = (mid - human.position) / human.scale + Vector3.UP * drop
+	var grip := Grip.frame(local, shaft, shaft.cross(Vector3.FORWARD))
+	human.main_target = human.main_target.interpolate_with(grip, brace)
 	return kick.coil(model, step) if kick.frame >= 0 else step

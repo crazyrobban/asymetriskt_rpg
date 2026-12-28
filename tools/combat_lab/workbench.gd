@@ -112,6 +112,7 @@ func _show_stage(stage) -> void:
 		fixed_title.text = MOVES[selection]
 	picker.visible = not fixed
 	var drill_preview: bool = stage == demo and selection in [6, KICK_PREVIEW, DODGE_PREVIEW]
+	parry_side.visible = drill_preview and selection != DODGE_PREVIEW
 	opponent.disabled = drill_preview
 	opponent.select(Lab.Target.SPAR if drill_preview else int(tuning.values.drill))
 	knobs.step[0].get_parent().visible = not fixed
@@ -142,6 +143,11 @@ func mode(play: bool) -> void:
 	if testing:
 		_preview_running = running
 		_saved_profile = profile
+		if parry_side.visible:
+			var first := 0 if parry_side.selected == 1 else 1
+			if first != live.first_threat and live.drill == Lab.Target.SPAR:
+				_live_dirty = true
+			live.first_threat = first
 		_show_stage(live)
 		_sync()
 		if _live_dirty:
@@ -272,7 +278,9 @@ func select_parry(index: int) -> void:
 
 func _playback_help() -> void:
 	keys.text = "Drag to orbit   ·   Wheel to zoom\nSpace pause   ·   Right arrow step\nScrub across the phase bar\nF11 clean view    ·    − / + speed"
-	if active == demo and selection == KICK_PREVIEW:
+	if active == demo and selection == 6:
+		keys.text = "Choose the incoming side under Target.\nA + E covers attacks from the right.\nD + E covers attacks from the left."
+	elif active == demo and selection == KICK_PREVIEW:
 		keys.text = "In Playtest, select Parry drill with T.\nParry with direction + E.\nPress E again when Front kick appears."
 	elif active == demo and selection == JUMP_PREVIEW:
 		keys.text = "Playback only. The jump follows an\nunderhand hit. Playtest always uses\nthe grounded overhead."
@@ -324,6 +332,11 @@ func _setup_study() -> void:
 	legacy.hud.speed.value = 1.0
 
 
+func select_parry_side(index: int) -> void:
+	parry_side.select(index)
+	restart()
+
+
 func restart() -> void:
 	_credit = 0
 	_path.clear()
@@ -348,7 +361,11 @@ func restart() -> void:
 		if selection in [6, KICK_PREVIEW, DODGE_PREVIEW]:
 			demo.drill = Lab.Target.SPAR
 			demo._spar = 68 if selection == DODGE_PREVIEW else 61
-		demo.request(OPENER[selection], Vector2.RIGHT)
+		var right_side: bool = parry_side.visible and parry_side.selected != 1
+		demo.guard.previous_right = right_side and parry_side.selected == 2
+		if right_side:
+			demo._threat = 1
+		demo.request(OPENER[selection], Vector2.LEFT if right_side else Vector2.RIGHT)
 		demo._view()
 	elif active == legacy:
 		_setup_study()

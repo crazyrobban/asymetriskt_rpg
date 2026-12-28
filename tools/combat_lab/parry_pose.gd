@@ -161,9 +161,13 @@ func _fit(human, step: Vector3, mid: Vector3, tilt: float, brace: float) -> Vect
 
 
 func plant_right(rig: Skeleton3D) -> void:
+	plant_side(rig, "Right", 1.0)
+
+
+func plant_side(rig: Skeleton3D, side: String, sign_x: float) -> void:
 	if _stride.is_zero_approx():
 		return
-	var foot := rig.find_bone("RightFoot")
+	var foot := rig.find_bone(side + "Foot")
 	var shin := rig.get_bone_parent(foot)
 	var thigh := rig.get_bone_parent(shin)
 	var hip := rig.get_bone_global_pose(thigh).origin
@@ -171,9 +175,9 @@ func plant_right(rig: Skeleton3D) -> void:
 	var ankle := flat.origin + Vector3(_stride.x, _stride.y, 0)
 	var foot_basis := flat.basis
 	if _pivot > 0.0:
-		var toes := rig.find_bone("RightToes")
+		var toes := rig.find_bone(side + "Toes")
 		var ball := rig.get_bone_rest(toes).origin
-		foot_basis = Basis(Vector3.UP, 0.38 * _pivot) * flat.basis * Basis(Vector3.RIGHT, -0.30 * _pivot)
+		foot_basis = Basis(Vector3.UP, sign_x * 0.38 * _pivot) * flat.basis * Basis(Vector3.RIGHT, -0.30 * _pivot)
 		ankle += flat.basis * ball - foot_basis * ball
 		rig.set_bone_pose_rotation(toes, Quaternion(Vector3.RIGHT, 0.30 * _pivot))
 	var leg := Footwork.solve(ankle - hip, foot_basis.get_euler().y,

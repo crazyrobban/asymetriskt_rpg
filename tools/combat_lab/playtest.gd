@@ -72,6 +72,7 @@ var _pitch := 0.24
 var _zoom := 4.5
 var _spar := 0
 var _threat := 0
+var first_threat := 0
 var _stagger := 0
 var _recoil := 0
 var _clock := 0
@@ -156,7 +157,7 @@ func reset() -> void:
 	locked = true
 	_yaw = 0
 	_spar = 0
-	_threat = 0
+	_threat = first_threat
 	_recoil = 0
 	_stagger = 0
 	_hold = 0
@@ -458,6 +459,8 @@ func _pose(pose: float) -> void:
 	if action in [Action.PARRY, Action.KICK]:
 		if guard.direction == Vector2.RIGHT:
 			guard.plant_right(model.human.skeleton)
+		elif guard.weapon_side:
+			guard.plant_side(model.human.skeleton, "Left", -1.0)
 	elif swing.grounded:
 		swing.grounded.rear_foot(model.human)
 	elif action == Action.BASH:
@@ -646,7 +649,7 @@ func _kick() -> void:
 	actor.position = _start
 	model.position.x = 0.0
 	_pose(0.0)
-	kick.step_in(model, actor.global_transform)
+	kick.step_in(model, actor.global_transform, guard.weapon_side)
 	actor.position = (_start + actor.basis.z * model.position.z).limit_length(LIMIT)
 	model.position.z = 0.0
 	if frame >= 17 and frame <= 25 and kick.impact < 0:

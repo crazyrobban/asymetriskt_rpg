@@ -49,6 +49,18 @@ func check_moveset() -> void:
 	b.choose(3)
 	advance(38)
 	check(b.demo.swing.grounded != null and b.demo.hit, "Overhead preview")
+	b.choose(6)
+	advance(17)
+	check(b.parry_side.is_visible_in_tree() and b.demo.guard.weapon_side and b.demo.can_kick(), "Right parry preview")
+	b.select_parry_side(1)
+	advance(17)
+	check(b.demo.guard.direction == Vector2.RIGHT and b.demo.can_kick(), "Left parry preview")
+	b.select_parry_side(0)
+	b.target_changed(Lab.Target.SPAR)
+	b.mode(true)
+	check(b.live._threat == 1 and not b.parry_side.visible, "Playtest should start from the selected side")
+	b.mode(false)
+	b.target_changed(Lab.Target.STILL)
 	b.choose(b.KICK_PREVIEW)
 	advance(50)
 	check(b.demo.action == A.KICK and b.demo.hit, "No parry kick preview")
@@ -72,7 +84,13 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	check(b.active == b.demo and not b.testing, "Default mode")
-	if not b.comparisons:
+	if b.comparisons:
+		b.choose(6)
+		b.select_parry_side(2)
+		advance(17)
+		check(b.demo.guard.previous_right and b.demo.can_kick() and b.demo.model.human.weapon.global_basis.y.y > 0.8, "Previous right parry")
+		b.select_parry_side(0)
+	else:
 		check_moveset()
 		# Exercise the preserved style controls separately.
 		b.comparisons = true

@@ -8,6 +8,7 @@ var frame := -1
 var impact := -1
 var advance := 0.0
 var _plant: Vector3
+var _support: Vector3
 var _arms := {}
 
 
@@ -66,7 +67,7 @@ static func _leg(rig: Skeleton3D, side: String, point: Vector3, basis: Basis, li
 	rig.set_bone_pose_rotation(foot, (upper * angles[1]).inverse() * basis.get_rotation_quaternion())
 
 
-func step_in(model, start := Transform3D.IDENTITY) -> void:
+func step_in(model, start := Transform3D.IDENTITY, keep_width := false) -> void:
 	var t := frame
 	var rig: Skeleton3D = model.human.skeleton
 	var step := smoothstep(0, 12, t)
@@ -80,7 +81,12 @@ func step_in(model, start := Transform3D.IDENTITY) -> void:
 	var travel := advance * smoothstep(4, 23, t)
 	model.position.z = -travel
 	model.position.x = 0.20 * smoothstep(10, 20, t) * (1.0 - smoothstep(27, 44, t))
-	right = right.lerp(Vector3(-left.x, left.y, -advance - left.z), step)
+	# After a left step, mirroring the returning lead foot would drag
+	# the planted support foot sideways during the kick.
+	if t <= 1:
+		_support = right - Vector3.BACK * advance
+	var landing := _support if keep_width else Vector3(-left.x, left.y, -advance - left.z)
+	right = right.lerp(landing, step)
 	right.y += 0.15 * sin(PI * step)
 	var stance := Footwork.stance_for(model.human.equipment)
 	back = back.slerp(Basis(Vector3.UP, Footwork.toe_angle(stance, 1, 0)), step)

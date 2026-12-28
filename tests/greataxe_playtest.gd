@@ -549,6 +549,52 @@ func check_grounded_overhead() -> void:
 	lab.tuning.reset()
 
 
+func check_weapon_side_parry() -> void:
+	lab.drill = Lab.Target.SPAR
+	await stage(2.0)
+	lab._threat = 1
+	lab._spar = 61
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var hips: Node3D = human.get_node("Hips")
+	var right := bone_position(rig, "RightFoot")
+	var start := bone_position(rig, "LeftToes")
+	var low := bone_position(rig, "Hips").y
+	var plant := Vector3.ZERO
+	var intercept := Vector3.ZERO
+	Input.action_press("move_left")
+	key(KEY_E)
+	Input.action_release("move_left")
+	for tick in range(1, 61):
+		advance(1)
+		var left := bone_position(rig, "LeftToes")
+		var weapon: Transform3D = human.weapon.global_transform
+		var tip := weapon * Lab.TIP
+		var chest: Basis = hips.basis * lab.model.torso.basis
+		var centre := weapon * (Vector3.UP * Lab.Guard.CENTRE)
+		check(tip.y > 0.05, "Low parry struck the floor")
+		check(right.distance_to(bone_position(rig, "RightFoot")) < 0.005, "Rear foot slipped")
+		if tick == 10:
+			plant = left
+			check(start.x - left.x > 0.15 and absf(left.y - start.y) < 0.005, "Missing left plant")
+			var load := bone_position(rig, "Hips").y
+			check(low - load > 0.12, "Missing leg compression")
+			low = load
+		if tick in range(11, 33):
+			check(plant.distance_to(left) < 0.005, "Left pivot slid")
+		if tick == 14:
+			check(hips.rotation.y < chest.get_euler().y - 0.12, "Hips must lead the right sweep")
+		if tick == 17:
+			intercept = centre
+			check(lab.can_kick() and tip.y < 0.25 and weapon.basis.y.z > 0.38, "Right parry butt angle")
+			check(bone_position(rig, "Hips").y - low > 0.07, "Missing push out of the left knee")
+		if tick == 25:
+			check(centre.x - intercept.x > 0.16 and chest.get_euler().y < -1.0, "Passive right parry")
+			check(weapon.basis.y.y < -0.6 and weapon.basis.y.z > 0.55, "Butt failed to press forward")
+	check(lab.action == A.IDLE and start.distance_to(bone_position(rig, "LeftToes")) < 0.005, "Failed to settle after parry")
+	lab.drill = Lab.Target.STILL
+
+
 func check_moveset() -> void:
 	lab.tuning.reset()
 	lab.tuning.values.hitstop = 0.0
@@ -598,7 +644,14 @@ func check_moveset() -> void:
 		key(KEY_E)
 		advance(30)
 		check(lab.action == A.KICK and lab.hit, "Parry kick missed in rotated stance")
-		advance(38)
+		if i == 1:
+			var support := bone_position(lab.model.human.skeleton, "RightFoot")
+			for tick in 12:
+				advance(1)
+				check(support.distance_to(bone_position(lab.model.human.skeleton, "RightFoot")) < 0.005, "Kick support slid")
+			advance(26)
+		else:
+			advance(38)
 		check(lab.action == A.IDLE and lab.target.position.x < -0.8, "Missing kick pushback or recovery")
 	await stage(2.0)
 	lab._spar = 61
@@ -624,6 +677,7 @@ func run() -> void:
 	await scene_changed
 	lab = current_scene
 	lab.set_physics_process(false)
+	await check_weapon_side_parry()
 	await check_moveset()
 	await check_grounded_overhead()
 	await check_stepping_bash()

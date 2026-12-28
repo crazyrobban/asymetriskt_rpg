@@ -31,6 +31,7 @@ var picker: OptionButton
 var studies: OptionButton
 var parries: OptionButton
 var opponent: OptionButton
+var parry_side: OptionButton
 var slot: OptionButton
 var speed: HSlider
 var speed_text: Label
@@ -278,6 +279,10 @@ func _inspector() -> void:
 	window_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	opponent = options(pages[2], Rect2(0, 0, 246, 34), ["Stationary", "Retreating", "Parry drill"], Callable(self, "target_changed"))
 	parameter(pages[2], 48, "range", "Starting distance", 0.9, 3.5, 0.05, " m")
+	var sides := ["From right   ·   A + E", "From left   ·   D + E"]
+	if comparisons:
+		sides.append("From right   ·   Previous")
+	parry_side = options(pages[2], Rect2(0, 106, 246, 34), sides, Callable(self, "select_parry_side"))
 	parameter(pages[2], 102, "step", "Forward travel", 0, 0.6, 0.01, " m")
 	parameter(pages[2], 156, "resistance", "Resistance", 0, 100, 5, "%")
 	parameter(pages[2], 210, "hitstop", "Hitstop", 0, 200, 5, " ms")

@@ -247,7 +247,7 @@ The following controls apply in Playtest.
 
 The guide assumes a stationary opponent directly ahead. Right-click without W or S when the green bar appears to queue the next attack. A heavy leads into the underhand with extra windup on a miss. An underhand hit unlocks the grounded overhead. Skip the input to recover. Try the bash at 1.6 m, light at 2 m and missed light at 2.5 m.
 
-In the [parry drill](docs/screenshots/greataxe-moveset-play.png), stay within 2.5 m and face the opponent. Hold the displayed direction and tap **E** on **Parry now**. Tap **E** again within 16 combat frames of a successful parry for the kick. D uses the authored sweep against blows from the left. The other directions use provisional poses. The drill checks timing and facing.
+In the [parry drill](docs/screenshots/greataxe-moveset-play.png), stay within 2.5 m and face the opponent. Hold the displayed direction and tap **E** on **Parry now**. Tap **E** again within 16 combat frames of a successful parry for the kick. Use **A + E** for [attacks from the right](docs/screenshots/greataxe-right-parry.png) and **D + E** for attacks from the left. In Playback, **Parry** and **Front kick** let you choose the incoming side under **Target**. In the studies view, choose **From right · Previous** to compare the original pose. The forward and backward parries still use provisional poses. The drill checks timing and facing.
 
 ##### Earlier animation comparisons
 
