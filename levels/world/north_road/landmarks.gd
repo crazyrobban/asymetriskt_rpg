@@ -133,7 +133,8 @@ func _barn(p: Vector3) -> void:
 				barn.beam(Vector3(side * 5, 0.46, i * 2.13), Vector3(side * 5, 3.78, (i + 1) * 2.13), 0.16, BEAM)
 				barn.box(Vector3(side * 5.07, 2.79, i * 2.13 + 1.07), Vector3(0.17, 0.87, 0.81), BEAM)
 				for gap in [-0.18, 0.18]:
-					barn.box(Vector3(side * 5.17, 2.79, i * 2.13 + 1.07 + gap), Vector3(0.09, 0.65, 0.27), Craft.LIGHT)
+					barn.pane(Vector3(side * 5.175, 2.79, i * 2.13 + 1.07 + gap),
+							Vector2(0.261, 0.635), Basis(Vector3.UP, side * PI * 0.5), Craft.AMBER)
 	barn.place(_root, "Barn", p)
 	Craft.solid(_root, p + Vector3.UP * 2, Vector3(10.4, 4, 13.51), "BarnWalls")
 	_hay(p + Vector3(3.54, 0, 8.82))
