@@ -136,6 +136,30 @@ func run() -> void:
 	check(kit.toggle("Staff") and kit.toggle("Sword") and Gear.off_hand(kit.worn) == Gear.ITEMS.Staff,
 			"Cannot pair a staff with a sword")
 	check(kit.toggle("Sword") and kit.worn == Gear.ITEMS.Staff, "Staff did not return to main hand")
+	check(kit.toggle("Torch") and kit.worn == Gear.ITEMS.Torch and kit.cells.has("Staff"),
+			"Torch did not replace the two-handed staff")
+	check(kit.toggle("Dagger") and kit.worn == Gear.ITEMS.Dagger | Gear.ITEMS.Torch,
+			"Torch did not pair with a dagger")
+	check(kit.toggle("SecondDagger") and kit.worn == Gear.ITEMS.Dagger | Gear.ITEMS.SecondDagger
+			and kit.cells.has("Torch"), "Off-hand dagger did not replace the torch")
+	check(kit.toggle("Torch") and kit.cells.has("SecondDagger"), "Torch did not replace the off-hand dagger")
+	check(kit.toggle("Greatsword") and kit.worn == Gear.ITEMS.Greatsword
+			and kit.cells.has("Torch") and kit.cells.has("Dagger"), "Two-handed swap lost torch or dagger")
+	check(kit.toggle("Sword") and kit.toggle("Shield") and kit.toggle("Torch")
+			and kit.worn == Gear.ITEMS.Sword | Gear.ITEMS.Torch and kit.cells.has("Shield"),
+			"Torch did not replace the shield")
+	check(kit.toggle("Shield") and kit.cells.has("Torch"), "Shield did not replace the torch")
+	check(gear.toggle("Torch") and gear.toggle("Axe"), "Could not equip torch and axe")
+	board.refresh()
+	board.highlight_slot("Shield")
+	check(board.get_node("Shield").suggested, "Shield swap was not suggested while holding a torch")
+	var saved_torch := Gear.new(Slots.active)
+	check(saved_torch.worn == gear.worn and saved_torch.off_hand(saved_torch.worn) == Gear.ITEMS.Torch,
+			"Torch equipment did not persist")
+	check(gear.drop("Torch", Vector3.ZERO, 0) and not gear.worn & Gear.ITEMS.Torch,
+			"Dropping torch did not unequip it")
+	check(gear.pickup("Torch", Vector3.ZERO) and gear.cells.has("Torch"),
+			"Dropped torch could not be collected")
 	var path := Slots.slot_path(0).path_join("inventory.json")
 	check(Slots.write_json(path, {"Cape": "worn", "Hat": [1.0, 0.0]}) == OK, "Legacy fixture failed")
 	var legacy := Gear.new(Slots.active)

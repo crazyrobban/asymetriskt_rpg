@@ -41,6 +41,7 @@ var weapons := {
 	"Shield": preload("res://assets/weapons/shield.glb").instantiate(),
 	"Staff": preload("res://assets/weapons/staff.glb").instantiate(),
 	"SecondDagger": preload("res://assets/weapons/dagger.glb").instantiate(),
+	"Torch": preload("res://levels/world/north_road/torch.gd").new(),
 }
 var main_target := Transform3D.IDENTITY
 var left_target := Transform3D.IDENTITY
@@ -329,12 +330,14 @@ func pose_details(progress: float, guard: float, curl := 0.0) -> void:
 	# Both sides of the cuff must follow the same morph, including clothing.
 	var sleeve := _body if _body.visible else _shirt
 	var left_relax := lerpf(support, 1.0, release) * free
+	if off_id == Gear.ITEMS.Torch:
+		left_relax = 0.0
 	_wardrobe.pose(hand, &"Relax_Right", release * free)
 	_wardrobe.pose(hand, &"Relax_Left", left_relax)
 	sleeve.set_blend_shape_value(sleeve.find_blend_shape_by_name("Relax_Right"), release * free)
 	sleeve.set_blend_shape_value(sleeve.find_blend_shape_by_name("Relax_Left"), left_relax)
 	_wardrobe.pose(hand, &"Clench_Right", release * (1.0 - free))
-	_wardrobe.pose(hand, &"Clench_Left", empty_left * (1.0 - free))
+	_wardrobe.pose(hand, &"Clench_Left", 0.65 if off_id == Gear.ITEMS.Torch else empty_left * (1.0 - free))
 
 
 func blink(delta: float) -> void:
@@ -395,6 +398,8 @@ func apply_pose(breath := 0.0) -> void:
 		for index in _drivers:
 			var current := skeleton.get_bone_pose_rotation(index)
 			skeleton.set_bone_pose_rotation(index, current.slerp(_drivers[index].quaternion, release))
+		if off_id == Gear.ITEMS.Torch:
+			Grip.fit(self, left_target.translated(rise), true, 0.0)
 	_shape_arm("Left", _left)
 	_shape_arm("Right", _hand)
 
@@ -443,9 +448,11 @@ func _hold(left: bool, target: Transform3D) -> Transform3D:
 
 
 func fit_weapon(crouch := 0.0) -> void:
+	if off_id == Gear.ITEMS.Torch:
+		off_weapon.global_transform = Transform3D(Basis.IDENTITY, _hold(true, left_target).origin)
 	if not weapon.visible:
 		return
-	if off_weapon:
+	if off_weapon and off_id != Gear.ITEMS.Torch:
 		var second := _hold(true, left_target)
 		off_weapon.global_transform = carrier.secondary(second, off_id, stow, rack)
 	var hold := _hold(false, main_target).translated_local(Vector3.UP * grip_slide)

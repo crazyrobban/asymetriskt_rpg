@@ -1,5 +1,5 @@
 extends Node3D
-## Temporary hand-held light for the solo cave prototype.
+## Hand-held light equipped through the inventory.
 
 var light: OmniLight3D
 

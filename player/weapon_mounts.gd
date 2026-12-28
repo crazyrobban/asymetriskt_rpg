@@ -11,6 +11,8 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 	human.left_target = Transform3D.IDENTITY
 	human.spacing = 0.0
 	human.grip_slide = 0.43 if human.weapon_id == Gear.ITEMS.Staff else 0.0
+	if human.off_id == Gear.ITEMS.Torch:
+		human.left_target = Grip.frame(Vector3(-0.38, 1.10, -0.27), Vector3.UP, Vector3.FORWARD)
 	if not human.weapon_id or human.stow >= 1.0:
 		return
 	match human.weapon_id:

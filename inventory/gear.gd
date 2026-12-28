@@ -13,7 +13,7 @@ const ITEMS := {
 	"OrientalHelm": 1 << 30, "OrientalGloves": 1 << 31, "OrientalPants": 1 << 32, "OrientalBoots": 1 << 33,
 	"IronHelm": 1 << 34, "IronGloves": 1 << 35, "IronPants": 1 << 36, "IronBoots": 1 << 37,
 	"SteelHelm": 1 << 38, "SteelGloves": 1 << 39, "SteelPants": 1 << 40, "SteelBoots": 1 << 41,
-	"RoundShield": 1 << 42,
+	"RoundShield": 1 << 42, "Torch": 1 << 43,
 }
 const SHIELD_PARTNERS := ITEMS.Sword | ITEMS.Mace | ITEMS.Axe
 const HEAVY := ITEMS.Greatsword | ITEMS.Greataxe
@@ -36,7 +36,7 @@ const SHIELD_STATS := {
 	"RoundShield": {"name": "Wooden round shield", "rating": 90},
 	"Shield": {"name": "Metal heater shield", "rating": 98},
 }
-const SECONDARY := SHIELDS | ITEMS.SecondDagger
+const SECONDARY := SHIELDS | ITEMS.SecondDagger | ITEMS.Torch
 const WEAPONS := PRIMARY | SECONDARY
 # Every set occupies one column in a new backpack. Keep the four existing
 # leather IDs for old saves and keep the cosmetic hood under its original Hat ID.
@@ -63,14 +63,14 @@ const SLOTS := {
 	"Hat": "Head", "Shirt": "Chest", "Cape": "Back", "Gloves": "Hands",
 	"Pants": "Legs", "Shoes": "Feet", "Sword": "Weapon", "Mace": "Weapon", "Dagger": "Weapon",
 	"Axe": "Weapon", "Greataxe": "Two hands", "Greatsword": "Two hands", "Staff": "Weapon",
-	"Shield": "Off hand", "RoundShield": "Off hand", "SecondDagger": "Off hand",
+	"Shield": "Off hand", "RoundShield": "Off hand", "SecondDagger": "Off hand", "Torch": "Off hand",
 }
 static var ARMOR := _catalog()
 static var SLOT_MASKS := _slot_masks()
 static var ALL: int = WEAPONS | CLOTHES | SLOT_MASKS.Hat | SLOT_MASKS.Shirt | SLOT_MASKS.Gloves \
 		| SLOT_MASKS.Pants | SLOT_MASKS.Shoes
 static var PACK_ORDER := ARMOR.keys() + ["Cape", "Sword", "Mace", "Dagger", "Axe", "Greatsword",
-	"Greataxe", "Staff", "Shield", "RoundShield", "SecondDagger", "Hat"]
+	"Greataxe", "Staff", "Shield", "RoundShield", "SecondDagger", "Torch", "Hat"]
 const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "Hands"}
 
 const Slots := preload("res://characters/slots.gd")
@@ -277,6 +277,7 @@ static func valid_loadout(mask: int) -> bool:
 		ITEMS.Shield, ITEMS.RoundShield: return bool(main & SHIELD_PARTNERS)
 		ITEMS.SecondDagger: return main == ITEMS.Dagger
 		ITEMS.Staff: return main == ITEMS.Sword
+		ITEMS.Torch: return main == 0 or bool(main & (SHIELD_PARTNERS | ITEMS.Dagger))
 	return false
 
 
@@ -308,7 +309,9 @@ func toggle(item: String) -> bool:
 	elif not valid_loadout(equipped):
 		var main := main_hand(worn)
 		var off := off_hand(worn)
-		if bit & SECONDARY or (bit == ITEMS.Staff and main == ITEMS.Sword):
+		if bit == ITEMS.Torch and main & (HEAVY | ITEMS.Staff):
+			equipped = (worn & ~WEAPONS) | bit
+		elif bit & SECONDARY or (bit == ITEMS.Staff and main == ITEMS.Sword):
 			equipped = (worn & ~WEAPONS) | main | bit
 			if not valid_loadout(equipped):
 				return false

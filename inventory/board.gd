@@ -150,17 +150,12 @@ func highlight_slot(slot: String) -> String:
 	if Gear.locked(slot, gear.worn):
 		get_node("Robes").grab_focus()
 		return "Remove the robes to equip pants."
-	if slot == "Shield":
-		var main := Gear.main_hand(gear.worn)
-		if main == Gear.ITEMS.Staff:
-			return "Equip a sword to move the staff to your off hand."
-		if not main & (Gear.SHIELD_PARTNERS | Gear.ITEMS.Dagger):
-			return "Equip a sword, axe, mace or dagger to use an off hand."
 	var count := 0
 	for item: String in gear.cells:
 		if slot_position(item) != POSITIONS[slot]:
 			continue
-		if slot == "Shield" and not Gear.valid_loadout(gear.worn | Gear.ITEMS[item]):
+		var without_offhand := gear.worn & ~Gear.off_hand(gear.worn)
+		if slot == "Shield" and item != "Torch" and not Gear.valid_loadout(without_offhand | Gear.ITEMS[item]):
 			continue
 		var tile: Tile = get_node(item)
 		tile.suggested = true
@@ -209,6 +204,9 @@ func _inspect(item: String) -> void:
 			_line("Hold right mouse to block")
 		else:
 			_line("Broken • Swap or remove to block", Color("ff9980"))
+	elif bit == Gear.ITEMS.Torch:
+		_line("Lights the area while held")
+		_line("Uses your off hand; replaces shields and two-handed weapons")
 	elif Gear.WEAPON_DAMAGE.has(bit):
 		var damage: Dictionary = Gear.WEAPON_DAMAGE[bit]
 		_line("Base damage   %d" % Blade.base_damage(bit))

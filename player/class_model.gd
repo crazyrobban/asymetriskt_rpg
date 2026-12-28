@@ -9,6 +9,7 @@ const Melee := preload("res://player/melee.gd")
 const Appearance := preload("res://characters/appearance.gd")
 const Locomotion := preload("res://player/locomotion.gd")
 const Human := preload("res://player/human.gd")
+const Gear := preload("res://inventory/gear.gd")
 const BASE := preload("res://player/human.glb")
 const RAIDER := preload("res://player/rogue.glb")
 
@@ -204,9 +205,10 @@ func _animate_guard(stance_weight: float) -> float:
 
 func _animate_punch(progress: float) -> void:
 	# Preserve the Mage’s left-handed stance for future staff equipment.
-	var arm := left_arm if left_handed else right_arm
-	var forearm := left_forearm if left_handed else right_forearm
-	var side := -1.0 if left_handed else 1.0
+	var punch_left := left_handed and human.off_id != Gear.ITEMS.Torch
+	var arm := left_arm if punch_left else right_arm
+	var forearm := left_forearm if punch_left else right_forearm
+	var side := -1.0 if punch_left else 1.0
 	var guard := smoothstep(0.0, 0.15, progress) * (1.0 - smoothstep(0.54, Melee.RECOVERED, progress))
 	var extension := smoothstep(0.14, Melee.IMPACT, progress) * (1.0 - smoothstep(0.38, 0.61, progress))
 	var windup := guard - extension
@@ -214,9 +216,9 @@ func _animate_punch(progress: float) -> void:
 	var step := extension * (1.0 - _jump) * (1.0 - crouch)
 	rig.position.z -= 0.25 * extension
 	position.y -= 0.06 * step
-	var lead_leg := right_thigh if left_handed else left_thigh
-	var lead_shin := right_shin if left_handed else left_shin
-	var back_leg := left_thigh if left_handed else right_thigh
+	var lead_leg := right_thigh if punch_left else left_thigh
+	var lead_shin := right_shin if punch_left else left_shin
+	var back_leg := left_thigh if punch_left else right_thigh
 	lead_leg.rotation.x += 0.44 * step
 	lead_shin.rotation.x -= 0.68 * step
 	back_leg.rotation.x -= 0.35 * step
@@ -225,8 +227,8 @@ func _animate_punch(progress: float) -> void:
 	arm.rotation.z = lerpf(arm.rotation.z, side * (0.48 * windup - 0.11 * extension), guard)
 	arm.rotation.x = lerpf(arm.rotation.x, 0.08 + 1.36 * extension - torso.rotation.x, guard)
 	forearm.rotation.x = lerpf(forearm.rotation.x, 1.91 - 1.78 * extension, guard)
-	var other_arm := right_arm if left_handed else left_arm
-	var other_forearm := right_forearm if left_handed else left_forearm
+	var other_arm := right_arm if punch_left else left_arm
+	var other_forearm := right_forearm if punch_left else left_forearm
 	other_arm.rotation.x = lerpf(other_arm.rotation.x, 0.32 - 0.57 * extension, guard)
 	other_forearm.rotation.x = lerpf(other_forearm.rotation.x, 1.86, guard)
 

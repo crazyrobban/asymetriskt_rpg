@@ -2,6 +2,8 @@ extends RefCounted
 ## Solve in unscaled skeleton space. Target axes and the distance between hands
 ## are in metres, so a height slider never stretches a hilt or separates the hands.
 
+const Gear := preload("res://inventory/gear.gd")
+
 static func frame(point: Vector3, shaft: Vector3, edge := Vector3.RIGHT) -> Transform3D:
 	var y := shaft.normalized()
 	var z := edge.cross(y).normalized()
@@ -13,7 +15,7 @@ static func fit(human, target: Transform3D, left: bool, spacing: float) -> void:
 	var local_axis: Vector3 = target.basis.y / human.scale
 	# A Rogue's knife exits the little-finger side of the fist.
 	var palm_axis := local_axis.normalized()
-	if human.reverse_grip:
+	if human.reverse_grip and (not left or human.off_id != Gear.ITEMS.Torch):
 		palm_axis = -palm_axis
 	# Keep the wrist behind the edge even when the arm and haft line up.
 	# The elbow can bias the twist without reversing the hand on the grip.
