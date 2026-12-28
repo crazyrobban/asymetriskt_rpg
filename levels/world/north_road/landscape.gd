@@ -356,8 +356,10 @@ func _verges(scree: float) -> void:
 			if scree > 0 and p.y > 7 and p.y < plan.road_height(z) + 6 \
 					and absf(offset) > 5 and _rng.randf() < scree * 0.14:
 				var radius := _rng.randf_range(0.33, minf(3.1, absf(offset) * 0.14))
-				if absf(offset) > 3.2 * plan.road_stretch(z) + 1.6 * radius and not plan.reserved(x, z, radius * 1.6):
-					_scatter("Boulder", p, radius)
+				# Keep loose stones off vertical faces and seat their bases in the scree.
+				if absf(offset) > 3.2 * plan.road_stretch(z) + 1.6 * radius \
+						and not _steep(x, z) and not plan.reserved(x, z, radius * 1.6):
+					_scatter("Boulder", p - Vector3.UP * 0.082 * radius, radius)
 			if p.y > 19 or (p.y > 11 and _rng.randf() < smoothstep(11, 19, p.y)):
 				continue
 			if absf(offset) > 8 and _rng.randf() < 0.025 and not plan.reserved(x, z, 1.5) \

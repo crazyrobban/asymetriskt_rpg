@@ -54,9 +54,10 @@ func vertex_count() -> int:
 	return _vertices.size()
 
 
-func round_since(first: int, center: Vector3) -> void:
+func round_since(first: int, center: Vector3, weight := 1.0) -> void:
 	for i in range(first, _vertices.size()):
-		_normals[i] = (_vertices[i] - center).normalized()
+		var radial := (_vertices[i] - center).normalized()
+		_normals[i] = _normals[i].lerp(radial, weight).normalized()
 
 
 # Most props only need vertex colours. Leave their UV channel empty.

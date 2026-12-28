@@ -17,6 +17,7 @@ func build() -> ArrayMesh:
 # Irregular ledges and an inclined cap catch light along the split edges.
 # Only the main mass remains beyond the nearby scree.
 func _slab(p: Vector3, size: Vector3, sides: int, color: Color) -> void:
+	var start := vertex_count()
 	var axis := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU)
 	var low: Array[Vector3] = []
 	var belt: Array[Vector3] = []
@@ -39,3 +40,6 @@ func _slab(p: Vector3, size: Vector3, sides: int, color: Color) -> void:
 		quad(shoulder[j], shoulder[i], cap[i], cap[j], shade.lightened(0.05))
 		triangle(cap[j], cap[i], top, shade.lightened(0.09))
 		triangle(low[i], low[j], p - Vector3.UP * size.y * 1.14, shade.darkened(0.29))
+	# Keep planar facets along the split edges but let the snow and
+	# mineral bands wrap continuously across the shoulder of each rock.
+	round_since(start, p, 0.63)

@@ -24,10 +24,11 @@ void fragment() {
 	if (rock) {
 		// Project the same geology as the cliffs at a finer scale. Wrap
 		// the texture continuously over each ledge and over its cap.
-		vec3 weight = axis * axis;
+		vec3 slope = normalize(axis);
+		vec3 weight = slope * slope;
 		weight *= weight;
 		weight /= dot(weight, vec3(1.0));
-		vec3 q = world * 0.52;
+		vec3 q = world * 0.37;
 		vec3 strata = texture(crag_map, q.zy).rgb * weight.x
 				+ texture(crag_map, q.xz).rgb * weight.y
 				+ texture(crag_map, q.xy).rgb * weight.z;
@@ -36,12 +37,12 @@ void fragment() {
 		float fleck = texture(grain, layer * 1.67).r;
 		float moss = smoothstep(0.536, 0.744, rough + 0.23 * (fleck - 0.5) + 0.087 * axis.y);
 		float snow = smoothstep(23.0, 32.0, world.y) *
-				smoothstep(0.44, 0.82, axis.y + 0.43 * (rough - 0.5) + 0.35 * (fleck - 0.5));
-		tint *= max(vec3(0.23), strata * 2.45 - 0.16);
-		tint = mix(tint, vec3(0.25, 0.288, 0.124) * (0.32 + fleck * 1.4), moss * 0.68);
-		tint = mix(tint, vec3(0.81, 0.851, 0.89) + (fleck - 0.5) * 0.11, snow);
+				smoothstep(0.37, 0.68, slope.y + 0.81 * (rough - 0.5) + 0.52 * (fleck - 0.5));
+		tint *= max(vec3(0.28), strata * 2.24 - 0.11);
+		tint = mix(tint, vec3(0.25, 0.288, 0.124) * (0.32 + fleck * 1.4), moss * 0.68 * (1.0 - smoothstep(13.0, 23.0, world.y)));
+		tint = mix(tint, vec3(0.784, 0.836, 0.905) + (fleck - 0.5) * 0.16, snow);
 		tint *= mix(0.57, 1.0, smoothstep(-0.17, 0.51, height)) * (1.0 - 0.29 * damp);
-		relief = (strata.r * 0.041 + fleck * 0.012) * (1.0 - snow * 0.88);
+		relief = (strata.r * 0.048 + fleck * 0.015) * (1.0 - snow * 0.77) + snow * 0.035;
 		ROUGHNESS = 0.93 - damp * 0.64;
 	} else {
 		// Encode orientation once per plank. Vertical posts carry uninterrupted
