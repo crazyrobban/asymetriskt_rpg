@@ -54,8 +54,13 @@ var holding := false
 func configure(timing, extra_ms: int) -> void:
 	idle_tick = 0
 	light.contact_pose = -1.0
+	light.heavy_tick = 0
 	rising = false
 	finish_frame = 0
+	prepare_pull(timing, extra_ms)
+
+
+func prepare_pull(timing, extra_ms: int) -> void:
 	duration_ms = extra_ms
 	pull = 0.0
 	holding = false
@@ -103,6 +108,8 @@ func _ramp(x: float, width: float) -> float:
 
 func apply(model, pose: float) -> Vector3:
 	if style == Style.LIGHT:
+		if light.heavy_tick:
+			return light.link_heavy(model, pose, pull)
 		return light.cut(model, pose, idle_tick)
 	if finish_frame:
 		var step := _slash.finish(model, finish_frame, leap, style == Style.DRIVE)
@@ -281,7 +288,7 @@ func _backswing(model, pose: float, step: Vector3) -> Vector3:
 
 
 func roll_rear_foot(model, pose: float) -> void:
-	if style == Style.LIGHT:
+	if style == Style.LIGHT and not light.heavy_tick:
 		return
 	var human = model.human
 	var rig: Skeleton3D = human.skeleton

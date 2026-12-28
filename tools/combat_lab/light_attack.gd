@@ -1,6 +1,7 @@
 extends "res://tools/combat_lab/braced_slash.gd"
 ## Lab-only guard and compact right-handed cut. Keep the hands spread
 ## through the brake so the long axe can come back under control.
+const Timing := preload("res://player/attack_timing.gd")
 const TIMES := [75, 155, 110, 150, 100, 310]
 const IDLE_TICKS := 156
 const SPACING := 0.64
@@ -42,13 +43,69 @@ const BANK := [[0, 56], [12, 50], [24, 43], [35, 51], [45, 50], [57, 55], [70, 6
 
 var contact_pose := -1.0
 var resistance := 0.0
+var heavy_tick := 0
+var frame := 0
+var hit_tick := 0
+var light_timing: Timing
+
+
+func chain_on_hit(tick: int, timing: Timing) -> void:
+	hit_tick = tick
+	light_timing = timing
+	# A glancing hit carries farther across the body and needs more time
+	# to redirect. The heavy keeps its full preparation and windup.
+	heavy_tick = tick + roundi(lerpf(24.0, 12.0, resistance))
+
+
+func source_pose() -> float:
+	var progress := minf(1.0, frame * 1000.0 / (60.0 * light_timing.total_ms))
+	return minf(maxf(0.54, contact_pose), light_timing.pose_at(progress))
+
+
+func link_heavy(model, pose: float, pull: float) -> Vector3:
+	var returning := pose > 0.72
+	var weight := smoothstep(hit_tick + 3, heavy_tick + 8, frame)
+	if returning:
+		weight = 1.0 - smoothstep(0.72, 0.915, pose)
+	if weight >= 1.0:
+		return apply(model, pose, pull, true)
+	var source := 0.0
+	if not returning:
+		# Keep the actual compression under the blend. The light never
+		# plays its return to guard on the way into the heavy.
+		source = source_pose()
+	var hit := cut(model, source, 0)
+	if weight <= 0.0:
+		return hit
+	var human = model.human
+	var hips: Node3D = human.get_node("Hips")
+	var pelvis := hips.quaternion
+	var chest: Quaternion = pelvis * model.torso.quaternion
+	var head: Quaternion = model.head.quaternion
+	var shift: Vector3 = human.position
+	var grip: Transform3D = human.main_target
+	var roll: Vector2 = human.fixed_grip_roll
+	var step := apply(model, pose, pull, true)
+	var draw: Quaternion = hips.quaternion * model.torso.quaternion
+	var lead := weight + 0.44 * weight * (1.0 - weight) if not returning else weight
+	hips.quaternion = pelvis.slerp(hips.quaternion, lead)
+	model.torso.quaternion = hips.quaternion.inverse() * chest.slerp(draw, weight)
+	model.head.quaternion = head.slerp(model.head.quaternion, weight)
+	human.position = shift.lerp(human.position, lead)
+	# Blend the shaft before solving both hands. The lower hand seats
+	# near the butt while the upper hand comes down to the wide heavy grip.
+	human.main_target = grip.interpolate_with(human.main_target, weight)
+	human.fixed_grip_roll = roll.lerp(human.fixed_grip_roll, weight)
+	human.spacing = lerpf(SPACING, WIDE_GRIP, weight)
+	human.grip_slide = lerpf(LOWER, END_GRIP_OFFSET, weight) - human.spacing
+	return hit.lerp(step, lead)
 
 
 # At zero resistance the original cut still carries through.
 # Sample the shaft and body independently, then return directly to guard
 # so the arrested edge never has to catch up with the missed swing.
 func _motion(keys: Array, pose: float, body := false):
-	if contact_pose < 0.0 or resistance <= 0.0:
+	if contact_pose < 0.0 or pose < contact_pose or resistance <= 0.0:
 		return _sample(keys, pose)
 	var travel := maxf(0.0, pose - contact_pose)
 	# Pose units along the cut. Allow the torso to turn about ten times
@@ -89,7 +146,7 @@ func cut(model, pose: float, idle_tick: int) -> Vector3:
 	var shaft := Vector3.FORWARD * cos(angle) + Vector3.UP.rotated(Vector3.FORWARD, bank) * sin(angle)
 	var grip := Basis(shaft.cross(normal), shaft, normal)
 	var palms: Vector3 = _motion(PALMS, pose) + Vector3(0.009 * sway, 0.009 * breath, -0.006 * breath)
-	if contact_pose >= 0.0 and resistance > 0.0:
+	if contact_pose >= 0.0 and pose >= contact_pose and resistance > 0.0:
 		# Counter the pelvis travel in the hand targets. The same two-hand
 		# IK solver now folds the elbows while the torso continues forward.
 		palms += _motion(SHIFT, pose) - offset

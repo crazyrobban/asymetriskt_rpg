@@ -295,6 +295,77 @@ func check_light_impact(lab) -> void:
 	panel.resistance.value = 75
 
 
+func check_light_chain(lab) -> void:
+	var panel = lab.hud
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var hitstop: float = panel.hitstop.value
+	panel.hitstop.value = 0
+	panel.enemy_width.value = 100
+	panel.enemy_height.value = 100
+	var key := InputEventKey.new()
+	key.keycode = KEY_H
+	key.pressed = true
+	lab._unhandled_input(key)
+	check(panel.chain.button_pressed, "Heavy on hit shortcut")
+	var heavy_frames: Array[Transform3D] = []
+	for resistance in [75, 0, 100]:
+		panel.resistance.value = resistance
+		lab.restart()
+		await physics_frame
+		await physics_frame
+		var guard: Transform3D = human.weapon.global_transform
+		var rear := bone_position(rig, "RightFoot")
+		var lead := bone_position(rig, "LeftFoot")
+		var wrists := {}
+		var spacing := 0.64
+		var start := 26 + roundi(lerpf(24, 12, resistance * 0.01))
+		lab._swing_light()
+		lab.playing = false
+		for i in range(1, start + 123):
+			lab._advance(false)
+			var lower: float = human.spacing + human.grip_slide
+			check_grip(human, wrists, lower)
+			if i == 26:
+				check(lab.opening_hit == 26 and lab.target.health == 90
+						and lab._offset.light.heavy_tick == start, "Heavy scheduled before light contact")
+			if i <= 29:
+				check(is_equal_approx(human.spacing, 0.64), "Grip moved before absorbing contact")
+			if i >= 29 and i <= start + 8:
+				check(spacing >= human.spacing and spacing - human.spacing < 0.015,
+						"Uneven hand slide on recoil")
+				check(lead.distance_to(bone_position(rig, "LeftFoot")) < 0.003
+						and rear.distance_to(bone_position(rig, "RightFoot")) < 0.003, "Recoil foot slide")
+			spacing = human.spacing
+			if i == start + 8:
+				check(is_equal_approx(spacing, 0.50) and is_equal_approx(lower, 0.50),
+						"Missing end grip on heavy windup")
+			if resistance == 75 and i >= start + 8 and i <= start + 86:
+				heavy_frames.append(human.weapon.global_transform)
+		check(lab.contact_tick == start + 68 and lab.target.health == 80, "Chained heavy hit timing")
+		check(lab.attack.progress == 1.0 and is_equal_approx(spacing, 0.64)
+				and guard.origin.distance_to(human.weapon.global_position) < 0.012, "Chain lost guard")
+	panel.distance.value = 2.8
+	await physics_frame
+	await physics_frame
+	lab._swing_light()
+	lab.playing = false
+	for i in 54:
+		lab._advance(false)
+	check(lab.contact_tick == -1 and lab._offset.light.heavy_tick == 0
+			and lab.attack.progress == 1.0 and lab.target.health == 100, "Miss chained into a heavy")
+	panel.distance.value = 2.0
+	panel.select_style(Style.END_GRIP)
+	lab.restart()
+	for i in range(1, 87):
+		lab._advance(false)
+		if i >= 8:
+			var reference: Transform3D = heavy_frames[i - 8]
+			check(reference.origin.distance_to(human.weapon.global_position) < 0.015
+					and reference.basis.is_equal_approx(human.weapon.global_basis), "Chained cut drift")
+	panel.hitstop.value = hitstop
+
+
 func check_light(lab) -> void:
 	var panel = lab.hud
 	var human = lab.model.human
@@ -302,6 +373,8 @@ func check_light(lab) -> void:
 	check(panel.style == Style.LIGHT and lab._idle and panel.hold_ms() == 0
 			and lab._total_ms == 900, "Expected light guard on startup")
 	check(panel.resistance.value == 75, "Expected default resistance")
+	check(panel.chain.button_pressed, "Expected heavy on hit at startup")
+	panel.chain.button_pressed = false
 	panel.resistance.value = 0
 	var rest: Transform3D = human.weapon.global_transform
 	var left := bone_position(rig, "LeftFoot")
@@ -374,6 +447,7 @@ func check_light(lab) -> void:
 	panel.loop.button_pressed = false
 	panel.distance.value = 2.0
 	await check_light_impact(lab)
+	await check_light_chain(lab)
 	panel.select_style(Style.DRIVE)
 	lab.restart()
 	check(lab.target.model.scale.is_equal_approx(Vector3.ONE), "Target size leaked into the combo")
@@ -1159,6 +1233,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: recoil into heavy, impact resistance, target sizes, combat guard, manual and automatic light cut, landing strike, high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

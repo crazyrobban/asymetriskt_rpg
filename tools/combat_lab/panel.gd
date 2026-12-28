@@ -39,6 +39,9 @@ var offset_swing: CheckBox
 var bottom_hold: HSlider
 var style := Style.LIGHT
 var light_button: Button
+var chain: CheckBox
+var _chain_ms := 0
+var _heavy_phases: Array = []
 var _finish_ms := 0
 var _join_ms := 0
 var _impact: VBoxContainer
@@ -89,7 +92,11 @@ func _ready() -> void:
 	bottom_hold = _slider(side, "Slow pull", 0, 400, 10, DEFAULT_HOLD)
 	bottom_hold.value_changed.connect(_timing_changed.unbind(1))
 	bottom_hold.get_parent().hide()
-	light_button = _button(side, "Light attack    F", swing.emit)
+	var attacks := _row(side)
+	light_button = _button(attacks, "F   Light", swing.emit)
+	chain = _check(attacks, "H   Heavy on hit")
+	chain.tooltip_text = "After a light hit, slide into 7 Grip. Misses return to guard."
+	chain.toggled.connect(restart.emit.unbind(1))
 	light_button.custom_minimum_size.y = 25
 	light_button.tooltip_text = "Switch Loop off to stay in combat idle between attacks"
 	_heading(side, "STAGING    ·    m")
@@ -239,8 +246,8 @@ func select_move(index: int) -> void:
 func _refresh_timings() -> void:
 	_loading = true
 	var key := _profile()
-	light_button.visible = key == "LIGHT"
-	_target_panel.visible = light_button.visible
+	light_button.get_parent().visible = key == "LIGHT"
+	_target_panel.visible = key == "LIGHT"
 	bottom_hold.get_parent().visible = move == Blade.Move.OVERHEAD and offset_swing.button_pressed and key != "LIGHT"
 	var values: Array = _presets.get(key, _defaults()[key])
 	for i in values.size():
@@ -303,7 +310,15 @@ func display(playing: bool, tick: int, phase: String, result: String, progress: 
 	_bar.value = progress
 
 
+func show_chain(start_ms: int, phases: Array) -> void:
+	_chain_ms = start_ms
+	_heavy_phases = phases.duplicate()
+	_heavy_phases[1] += DEFAULT_HOLD
+	_bar.queue_redraw()
+
+
 func show_combo(join_ms: int, finish_ms: int) -> void:
+	_chain_ms = 0
 	_finish_ms = finish_ms
 	_join_ms = join_ms
 	_timings.back().editable = not join_ms
@@ -314,7 +329,9 @@ func show_combo(join_ms: int, finish_ms: int) -> void:
 func _mark_phases() -> void:
 	var durations := times()
 	durations[1] += hold_ms()
-	if _join_ms:
+	if _chain_ms:
+		durations = [_chain_ms] + _heavy_phases
+	elif _join_ms:
 		durations.pop_back()
 		durations[4] = _join_ms - durations[0] - durations[1] - durations[2] - durations[3]
 		durations.append_array(Underhand.TIMES)
@@ -327,7 +344,7 @@ func _mark_phases() -> void:
 	for i in durations.size() - 1:
 		elapsed += durations[i]
 		var x := _bar.size.x * elapsed / total
-		var ink := GOLD if elapsed in [_join_ms, _finish_ms] else Color("101923")
+		var ink := GOLD if elapsed in [_join_ms, _finish_ms, _chain_ms] else Color("101923")
 		_bar.draw_line(Vector2(x, 0), Vector2(x, _bar.size.y), ink, 2.0)
 
 
