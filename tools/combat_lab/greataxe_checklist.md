@@ -10,7 +10,17 @@ Start with one light and one heavy opener. The goal is to play a whole exchange,
 
 These are animation previews. The lab currently chooses the follow-up from the selected options.
 
-## Review combat idle first
+## Next playtest before adding transitions
+
+Pause new transition work, including the underhand return to idle, until playtests show which choices players need and where they regain control.
+
+- [ ] **Test the current moves first.** In **E Heavy**, leave **Forward step** at zero. Use **M** to compare 2.00 m and 2.60 m, then try 2.80 m. Repeat with **U Underhand** off and on. Record which cuts reach, how exposed a miss feels and when you want to move, defend or follow up.
+- [ ] **Compare reach.** Repeat at the same distances with **Forward step** at 0.30 m. Check whether the heavy already reaches far enough and whether the extra travel crowds the target. The slider previews displacement only.
+- [ ] **Test footwork if extra reach helps.** Try a 25–40 cm front-foot step on the heavy. Drive from the rear leg, plant just before impact and let the rear heel lift. Save the rear-foot passing step for the underhand. Start with 30 cm for the heavy, 50 cm for the underhand and 100 cm for the jump. Check foot sliding, overshoot and recovery at the new position. These distances are trial values.
+- [ ] **Test commitment against a moving opponent.** Once movement and lock-on are playable, compare walking back, dodging back and sidestepping at close range and near the edge of reach. Try switching to light or parry during preparation, taper steering through early windup and stop tracking once committed. Record when a dodge succeeds and whether a miss leaves time to counter.
+- [ ] **Choose the next transition from playtest notes.** For each awkward exchange, note the attack, hit or miss, range, intended next action and timing. Check whether adjusting reach or the input window resolves it before authoring another animation.
+
+## Combat idle and existing transitions
 
 - [x] Add a [lower guard](../../docs/screenshots/greataxe-guard.mp4) alongside the original. Check the grip, planted feet, idle loop and light attack from either side of the weight shift.
 - [x] Use the low guard as the preferred stance. Keep the original for comparison with **I**.
