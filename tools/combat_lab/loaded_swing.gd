@@ -27,7 +27,7 @@ const BRACED_CUT := [
 	[0.5122, Vector3(-0.6933, 1.4015, -0.1965), Vector3(0.0086, -0.6267, -0.0135), Vector3(-0.028, 0.0247, -0.0504)],
 ]
 
-enum Style { COMPACT, EXTENDED, ROTATIONAL, BODY, AXE, SLASH, END_GRIP, COMBO, TRIPLE }
+enum Style { COMPACT, EXTENDED, ROTATIONAL, BODY, AXE, SLASH, END_GRIP, COMBO, TRIPLE, LEAP }
 const Underhand := preload("res://tools/combat_lab/underhand.gd")
 const Bound := preload("res://tools/combat_lab/bound.gd")
 var _slash := Bound.new()
@@ -36,6 +36,12 @@ var _finish_drop := 0.0
 var rising := false
 var _study := preload("res://tools/combat_lab/body_study.gd").new()
 var style := Style.EXTENDED
+var leap: bool:
+	get: return style == Style.LEAP
+var triple: bool:
+	get: return style in [Style.TRIPLE, Style.LEAP]
+var finish_times: Array:
+	get: return Bound.Leap.FINISH_TIMES if leap else Bound.FINISH_TIMES
 var start_ms := 0.0
 var duration_ms := 0
 var pull := 0.0
@@ -92,13 +98,13 @@ func _ramp(x: float, width: float) -> float:
 
 func apply(model, pose: float) -> Vector3:
 	if finish_frame:
-		var step := _slash.finish(model, finish_frame)
+		var step := _slash.finish(model, finish_frame, leap)
 		# Both feet leave the floor. Keep the pelvis independent of which
 		# ankle the standing pose solver would otherwise level.
 		_finish_drop = step.x
 		return step
-	if style == Style.TRIPLE:
-		return _slash.link(model, pose, pull, rising)
+	if triple:
+		return _slash.link(model, pose, pull, rising, leap)
 	if rising:
 		return _slash.rise(model, pose)
 	if style in [Style.SLASH, Style.END_GRIP, Style.COMBO]:
@@ -275,22 +281,24 @@ func roll_rear_foot(model, pose: float) -> void:
 	var roll := smoothstep(0.335, 0.47, pose) * (1.0 - smoothstep(LOW_LEFT, 0.72, pose))
 	var stride := Vector3.ZERO
 	var swivel := 0.0
-	var stepping := rising or (style == Style.TRIPLE and pose > Underhand.JOIN + Bound.STRIDE_START)
+	var stepping := rising or (triple and pose > Underhand.JOIN + Bound.STRIDE_START)
 	if finish_frame:
-		if finish_frame >= Bound.GUARD_FRAME:
+		var landing := Bound.Leap.LAND if leap else Bound.LAND
+		var recovery := finish_frame - (landing - Bound.LAND)
+		if recovery >= Bound.GUARD_FRAME:
 			return
 		var stance := Footwork.stance_for(human.equipment)
 		model.position.y = -(stance.z + _finish_drop) * human.scale.y
-		var land := smoothstep(Bound.TAKEOFF, Bound.LAND + 3, finish_frame)
-		var reset := smoothstep(63, 78, finish_frame)
-		var lift := 0.045 * sin(PI * land) + 0.09 * sin(PI * reset)
+		var land := smoothstep(Bound.TAKEOFF, landing + 3, finish_frame)
+		var reset := smoothstep(63, 78, recovery)
+		var lift := (0.082 if leap else 0.045) * sin(PI * land) + 0.09 * sin(PI * reset)
 		stride = Vector3(-0.06, 0, -0.435 + 0.105 * land) * (1.0 - reset)
 		stride.y = lift
 		swivel = 0.48 * (1.0 - reset)
-		roll = smoothstep(8, 16, finish_frame) * (1.0 - smoothstep(28, 37, finish_frame))
+		roll = smoothstep(8, 16, finish_frame) * (1.0 - smoothstep(28, 37, recovery))
 	elif stepping:
 		var advance := smoothstep(0.01, Underhand.REAR_PLANT, pose)
-		if style == Style.TRIPLE:
+		if triple:
 			advance = smoothstep(Bound.STRIDE_START, Bound.STRIDE_PLANT, Bound.stride_phase(pose, rising))
 		if pose >= 0.715:
 			return

@@ -1,6 +1,7 @@
 extends "res://tools/combat_lab/underhand.gd"
 ## Triple only. Overlap the footwork with the outgoing cuts before taking
 ## over the weapon at the crest. Keys use 60 Hz ticks from that moving pose.
+const Leap := preload("res://tools/combat_lab/leap.gd")
 const RISE_TICKS := 50
 const FINISH_TIMES := [100, 150, 215, 215, 230, 840]
 const FINISH_PHASES := ["Gather", "Push off", "Bound", "Overhead", "Follow-through", "Recovery"]
@@ -56,7 +57,7 @@ static func stride_phase(pose: float, rising: bool) -> float:
 	return pose if rising else minf(pose - JOIN, 0.0)
 
 
-func link(model, pose: float, pull: float, rising: bool) -> Vector3:
+func link(model, pose: float, pull: float, rising: bool, leap: bool) -> Vector3:
 	var step := rise(model, pose) if rising else apply(model, pose, pull, true)
 	var phase := stride_phase(pose, rising)
 	# Bring the crouch forward with the step. The elbows absorb the change
@@ -69,40 +70,49 @@ func link(model, pose: float, pull: float, rising: bool) -> Vector3:
 	# Start loading for the jump before the underhand has peaked.
 	if rising:
 		step.x += 0.14 * smoothstep(0.45, 0.59, phase)
+		if leap:
+			# Gather the hips over the feet while keeping the rising blade
+			# on its arc. Leave room for the lower elbow to clear the face.
+			var gather := Leap.GATHER * smoothstep(0.22, 0.37, phase)
+			model.human.fixed_grip_roll.x -= deg_to_rad(24) * smoothstep(0.25, 0.37, phase)
+			model.human.position.z += gather
+			model.human.main_target.origin.z -= gather / model.human.scale.z
 	return step
 
 
-static func flight(frame: int) -> float:
-	return clampf(inverse_lerp(TAKEOFF, LAND, frame), 0.0, 1.0)
+static func bound(frame: int, leap: bool) -> Vector3:
+	var landing := Leap.LAND if leap else LAND
+	var distance := Leap.DISTANCE if leap else DISTANCE
+	var t := clampf(inverse_lerp(TAKEOFF, landing, frame), 0.0, 1.0)
+	var seconds := (landing - TAKEOFF) / 60.0
+	return Vector3(0, 4.905 * seconds * seconds * t * (1.0 - t), -distance * t)
 
 
-static func bound(frame: int) -> Vector3:
-	var t := flight(frame)
-	var seconds := (LAND - TAKEOFF) / 60.0
-	return Vector3(0, 4.905 * seconds * seconds * t * (1.0 - t), -DISTANCE * t)
-
-
-func finish(model, frame: int) -> Vector3:
+func finish(model, frame: int, leap: bool) -> Vector3:
 	# Return to the same guard as the opener, in the new position.
 	var guard := apply(model, 0.0, 0.0, true)
-	if frame >= GUARD_FRAME:
+	var landing := Leap.LAND if leap else LAND
+	var recovery := frame - (landing - LAND)
+	if recovery >= GUARD_FRAME:
 		return guard
 	var human = model.human
 	var rig: Skeleton3D = human.skeleton
 	var hips: Node3D = human.get_node("Hips")
 	var centre := rig.get_bone_global_rest(rig.find_bone("Torso")).origin
 	var time := frame * 0.01
-	var settle := smoothstep(68, GUARD_FRAME, frame)
-	var offset: Vector3 = _sample(PELVIS, time)
-	var chest := Basis.from_euler(_sample(CHEST, time) * (PI / 180.0))
+	var settle := smoothstep(68, GUARD_FRAME, recovery)
+	var offset: Vector3 = _sample(Leap.PELVIS if leap else PELVIS, time)
+	var chest := Basis.from_euler(_sample(Leap.CHEST if leap else CHEST, time) * (PI / 180.0))
 	chest = chest.slerp(hips.basis * model.torso.basis, settle)
-	hips.rotation.y = lerpf(deg_to_rad(_sample(HIP_TURN, time)), hips.rotation.y, settle)
+	hips.rotation.y = lerpf(deg_to_rad(_sample(Leap.HIP_TURN if leap else HIP_TURN, time)), hips.rotation.y, settle)
 	model.torso.basis = hips.basis.inverse() * chest
-	var look := 0.84 - 0.30 * smoothstep(33, 45, frame) * (1.0 - smoothstep(54, 78, frame))
+	var look := 0.84 - 0.30 * smoothstep(33, 45, recovery) * (1.0 - smoothstep(54, 78, recovery))
 	model.head.quaternion = Quaternion.IDENTITY.slerp(chest.get_rotation_quaternion().inverse(), look)
 	human.position = Vector3(offset.x, 0, offset.z) * human.scale
+	var gather := Leap.GATHER * (1.0 - smoothstep(1, 18, frame)) if leap else 0.0
+	human.position.z += gather
 
-	var angle := deg_to_rad(_sample(ELEVATION, time))
+	var angle := deg_to_rad(_sample(Leap.ELEVATION if leap else ELEVATION, time))
 	var bank := SLANT * (1.0 - smoothstep(2, 31, frame))
 	bank -= deg_to_rad(2.5) * (1.0 - smoothstep(-1, 3, frame))
 	var normal := Vector3.RIGHT.rotated(Vector3.FORWARD, bank)
@@ -111,18 +121,21 @@ func finish(model, frame: int) -> Vector3:
 	# Slide just the upper hand as the blade travels back. The lower palm
 	# stays 8 cm from the butt, even when the grip widens in recovery.
 	var spacing := lerpf(0.46, CLOSE_GRIP, smoothstep(0, 22, frame))
-	spacing = lerpf(spacing, WIDE_GRIP, smoothstep(50, 77, frame))
-	var palms: Vector3 = (_sample(HANDLE, time) + shaft * (spacing * 0.5 - HANDLE_ANCHOR)) / human.scale
+	spacing = lerpf(spacing, WIDE_GRIP, smoothstep(50, 77, recovery))
+	var handle: Vector3 = _sample(Leap.HANDLE if leap else HANDLE, time)
+	handle.z -= gather
+	var palms: Vector3 = (handle + shaft * (spacing * 0.5 - HANDLE_ANCHOR)) / human.scale
 	human.main_target = Transform3D(grip, centre + palms).interpolate_with(human.main_target, settle)
 	# Settle the palms during the gather, then lock both wrists
 	# throughout the descent. Release the grip only on the way to guard.
-	var release := 1.0 - smoothstep(69, 90, frame)
-	human.fixed_grip_roll.x -= deg_to_rad(48) * smoothstep(0, 14, frame) * release
+	var release := 1.0 - smoothstep(69, 90, recovery)
+	var lower := 24.0 + 24.0 * smoothstep(21, 33, frame) if leap else 48.0 * smoothstep(0, 14, frame)
+	human.fixed_grip_roll.x -= deg_to_rad(lower) * release
 	human.fixed_grip_roll.y += deg_to_rad(55) * smoothstep(0, 20, frame) * release
 	human.spacing = spacing
 	human.grip_slide = END_GRIP_OFFSET - spacing
 
-	var lead := smoothstep(6, LAND, frame)
-	var reset := smoothstep(79, GUARD_FRAME, frame)
-	var lift := 0.15 * sin(PI * lead) + 0.085 * sin(PI * reset)
+	var lead := smoothstep(6, landing, frame)
+	var reset := smoothstep(79, GUARD_FRAME, recovery)
+	var lift := (0.21 if leap else 0.15) * sin(PI * lead) + 0.085 * sin(PI * reset)
 	return Vector3(offset.y, lift, lerpf(-0.116 - 0.105 * lead, guard.z, reset))

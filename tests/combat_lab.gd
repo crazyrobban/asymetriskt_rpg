@@ -228,12 +228,66 @@ func check_grip(human, wrists: Dictionary) -> void:
 		wrists[side] = wrist
 
 
+func check_leap(lab) -> void:
+	var human = lab.model.human
+	var rig: Skeleton3D = human.skeleton
+	var panel = lab.hud
+	check(panel.style == Style.LEAP and lab._finish_tick == 130, "Missing high jump preview")
+	var wrists := {}
+	var plant := Vector3.ZERO
+	var arch := 0.0
+	var last := -1
+	var before := Vector3.ZERO
+	while lab.playing:
+		await physics_frame
+		if last == lab.tick:
+			continue
+		last = lab.tick
+		if last < 105:
+			continue
+		check_grip(human, wrists)
+		var weapon: Transform3D = human.weapon.global_transform
+		var blade := weapon * Vector3(0, 0.91, 0)
+		var chest: Basis = human.get_node("Hips").basis * lab.model.torso.basis
+		var left := bone_position(rig, "LeftFoot")
+		if last >= 152 and last <= 185:
+			check(absf(human.spacing - 0.14) < 0.001, "Leap lost the close grip")
+		if last == 158:
+			arch = chest.get_euler().x
+			check(lab.actor.position.y > 0.22 and left.y > 0.47
+					and bone_position(rig, "RightFoot").y > 0.40, "High jump missing")
+		if last >= 158 and last <= 165:
+			var head := bone_position(rig, "Head")
+			for side in ["Left", "Right"]:
+				check(bone_position(rig, side + "Hand").y > head.y + 0.20, "Hands below the forehead")
+		if last == 164:
+			check(arch - chest.get_euler().x > deg_to_rad(17)
+					and weapon.basis.y.z > 0.98 and blade.z > 0.55, "Axe did not trail the chest")
+		if last == 171:
+			plant = left
+			check(left.y < 0.11 and chest.get_euler().x < deg_to_rad(-20)
+					and lab.target.health == 80, "Leap did not land before impact")
+		if last >= 171 and last <= 190:
+			check(left.distance_to(plant) < 0.003, "Lead foot drifted after the leap")
+		if last >= 173 and last <= 183:
+			check(absf(blade.x) < 0.05 and blade.y < before.y, "Leap veered off the vertical")
+		if last == 183:
+			check(chest.get_euler().x < deg_to_rad(-59) and blade.y < 0.45, "Missing chest follow-through")
+		before = blade
+	check(lab.opening_hit == 68 and lab.rising_hit == 115 and lab.contact_tick == 175
+			and lab.target.health == 70, "Leap contact windows")
+	check(last == 243 and lab.actor.position.is_equal_approx(Vector3.FORWARD * 0.45), "Leap recovery")
+	panel.select_style(Style.TRIPLE)
+	lab.restart()
+	lab.playing = true
+
+
 func check_triple(lab) -> Array[Transform3D]:
 	var human = lab.model.human
 	var rig: Skeleton3D = human.skeleton
 	var panel = lab.hud
 	check(panel.style == Style.TRIPLE and lab._finish_tick == 130, "Missing three-hit preview")
-	var shared: Array[Transform3D] = []
+	var shared: Array[Transform3D] = [human.weapon.global_transform]
 	var wrists := {}
 	var plant := Vector3.ZERO
 	var loaded := 0.0
@@ -248,7 +302,7 @@ func check_triple(lab) -> Array[Transform3D]:
 			continue
 		last = lab.tick
 		var weapon: Transform3D = human.weapon.global_transform
-		if last <= 120:
+		if last > 0 and last <= 120:
 			shared.append(weapon)
 		if last < 68:
 			continue
@@ -755,6 +809,7 @@ func run() -> void:
 	var panel = lab.hud
 	panel.save_path = saves.get_current_dir().path_join("preview.cfg")
 	panel.loop.button_pressed = false
+	await check_leap(lab)
 	var shared := await check_triple(lab)
 	await check_combo(lab, shared)
 	await check_end_grip(lab)
@@ -901,6 +956,6 @@ func run() -> void:
 	check(lab.contact_tick == -1 and lab.target.health == 100 and lab.tick == 120, "Miss")
 	check(lab.camera.v_offset == 0.0 and lab.target.model.position == Vector3.ZERO, "Feedback on miss")
 	if not failed:
-		print("PASS: jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
+		print("PASS: high leap, jumping finisher, underhand combo, end grip, braking, braced slash, fixed reach, shared footwork, shoulder turn, continuous diagonal and front view, three legacy overhead styles, continuous hip-led pull, timing curves, four contacts, isolation, save/load, step, slow motion, hitstop and miss")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

@@ -42,7 +42,7 @@ var _direction := Vector3.ZERO
 
 
 func _ready() -> void:
-	get_window().title = "Combat Lab | Greataxe triple"
+	get_window().title = "Combat Lab | Greataxe leap"
 	actor.model = model
 	actor.add_child(model)
 	model.human.wear(G.Greataxe | G.Shirt | G.Pants | G.Shoes | G.Gloves)
@@ -87,7 +87,7 @@ func restart() -> void:
 	_offset.style = hud.style
 	_study = model.overhead == _offset and hud.move == Melee.Blade.Move.OVERHEAD \
 			and hud.style in [LoadedSwing.Style.BODY, LoadedSwing.Style.AXE, LoadedSwing.Style.SLASH,
-					LoadedSwing.Style.END_GRIP, LoadedSwing.Style.COMBO, LoadedSwing.Style.TRIPLE]
+					LoadedSwing.Style.END_GRIP, LoadedSwing.Style.COMBO, LoadedSwing.Style.TRIPLE, LoadedSwing.Style.LEAP]
 	model.human.fixed_grip_roll = Vector2.ZERO
 	_body_only = _study and hud.style == LoadedSwing.Style.BODY
 	model.human.weapon.visible = not _body_only
@@ -97,13 +97,13 @@ func restart() -> void:
 	_join_tick = 0
 	_finish_tick = 0
 	_total_ms = attack.timing.total_ms + _offset.duration_ms
-	if _study and hud.style in [LoadedSwing.Style.COMBO, LoadedSwing.Style.TRIPLE]:
+	if _study and (hud.style == LoadedSwing.Style.COMBO or _offset.triple):
 		var join_ms := LoadedSwing.time_at(attack.timing, LoadedSwing.Underhand.JOIN) + _offset.duration_ms
 		_join_tick = ceili(join_ms / (STEP * 1000))
 		_total_ms = roundi(_join_tick * STEP * 1000) + Melee.Timing.new(LoadedSwing.Underhand.TIMES).total_ms
-		if hud.style == LoadedSwing.Style.TRIPLE:
+		if _offset.triple:
 			_finish_tick = _join_tick + LoadedSwing.Bound.RISE_TICKS
-			_total_ms = roundi(_finish_tick * STEP * 1000) + Melee.Timing.new(LoadedSwing.Bound.FINISH_TIMES).total_ms
+			_total_ms = roundi(_finish_tick * STEP * 1000) + Melee.Timing.new(_offset.finish_times).total_ms
 	hud.show_combo(roundi(_join_tick * STEP * 1000), roundi(_finish_tick * STEP * 1000))
 	# Replaying to the same tick must also reproduce idle chest motion.
 	model._breath_phase = 0.0
@@ -192,7 +192,7 @@ func _advance(draw_trail := true) -> void:
 		_offset.finish_frame = tick - _finish_tick
 		if _offset.finish_frame == 1:
 			rising_hit = contact_tick if contact_tick > _join_tick else -1
-			attack.start(G.Greataxe, hud.move, false, LoadedSwing.Bound.FINISH_TIMES)
+			attack.start(G.Greataxe, hud.move, false, _offset.finish_times)
 	if _offset.duration_ms and not _offset.rising:
 		var elapsed := _offset.swing_time_ms(tick * STEP * 1000.0)
 		delta = maxf(0.0, elapsed / 1000.0 - attack.progress * attack.cooldown)
@@ -200,7 +200,7 @@ func _advance(draw_trail := true) -> void:
 	var pose := attack.pose_progress(true)
 	actor.position = Vector3.FORWARD * hud.travel.value * (1.0 if _offset.rising else smoothstep(0.16, 0.42, pose))
 	if _offset.finish_frame:
-		actor.position += LoadedSwing.Bound.bound(_offset.finish_frame)
+		actor.position += LoadedSwing.Bound.bound(_offset.finish_frame, _offset.leap)
 	# Stay in the study's resting pose through the final guard frames.
 	var sample := minf(pose, Melee.Blade.READY - 0.0001) if _study else pose
 	if _join_tick and tick == _join_tick:
@@ -328,6 +328,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_7: hud.select_style(LoadedSwing.Style.END_GRIP)
 			KEY_8: hud.select_style(LoadedSwing.Style.COMBO)
 			KEY_9: hud.select_style(LoadedSwing.Style.TRIPLE)
+			KEY_0: hud.select_style(LoadedSwing.Style.LEAP)
 			KEY_A, KEY_D, KEY_W, KEY_S:
 				hud.select_move([KEY_A, KEY_D, KEY_W, KEY_S].find(event.keycode))
 				playing = true
