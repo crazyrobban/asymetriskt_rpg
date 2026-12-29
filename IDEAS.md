@@ -1181,6 +1181,111 @@ Låt oss ändra underlag, lutning och infallsvinkel. Slå av och på rörelsemä
 | Pressa sköld mot sköld med och utan hjälp bakifrån. | När tar orken slut, när bryts garden och hur reagerar resten av ledet? |
 | Kör samma försök från två datorer. | Ser båda spelarna samma positioner, avbrott och öppningar utan ryck eller upprepade knuffar från en enda stöt? |
 
+### Rörelsehjälp
+
+**Spelaren väljer hur mycket hjälp styrningen ska ge. Karaktärens förmågor avgör vad kroppen klarar av.** Låt spelaren ställa in exempelvis hur tidigt ett knapptryck får registreras. En ny karaktär ska svara direkt på styrningen redan från början. Ras, kroppsmått, rörlighet, utrustning, skador och inlärda tekniker kan påverka vilka hinder karaktären kan ta sig över och hur mycket ett hugg kan riktas om.
+
+Om spelaren stänger av automatisk riktning ska en skicklig svärdsman fortfarande kunna utnyttja sin rörlighet manuellt. Om spelaren väljer mycket hjälp måste vridningen ändå rymmas inom handlingens gränser. Visa spelarens önskemål, karaktärens gräns och den faktiska korrigeringen var för sig i Game Lab. Alla värden här är förslag att prova.
+
+#### Fötter, trappor och hinder
+
+Låt karaktären automatiskt kliva över små stenar och trösklar, hålla kontakt med marken i nedförsbackar och anpassa varje fot till underlaget. Släpp markkontakten vid ett avsiktligt hopp eller ett fall. När spelaren går snett mot en vägg kan karaktären fortsätta längs väggen. Låt spelaren själv välja när karaktären ska klättra eller häva sig över ett hinder.
+
+| Hindrets höjd | Exempel på rörelse |
+| --- | --- |
+| Upp till 10 cm | Gå över utan att ändra gångarten. |
+| Över 10 till 30 cm | Anpassa fotplaceringen till trappsteget. |
+| Över 30 till 50 cm | Ta ett tydligt högre steg om rörligheten räcker. |
+| Över 50 till 100 cm | Kräv att spelaren väljer att klättra eller ta sig över med stöd av händerna. |
+| Över 100 cm | Kontrollera att karaktären har rätt klätterförmåga. |
+
+Prova samma bana med en tungt rustad dvärg och en lätt utrustad alv. Byt sedan bara rustningen på samma karaktär för att se hur mycket begränsningen beror på utrustningen.
+
+#### Kantskydd och dörröppningar
+
+På en borgmur ska vi kunna backa försiktigt med höjd sköld. En fiende ska fortfarande kunna knuffa oss över kanten. Prova att bromsa det steg som skulle föra karaktären över kanten och låt spelaren gå vidare genom att medvetet hålla kvar riktningen. Behåll möjligheten att gå längs kanten.
+
+| Situation | Föreslaget kantskydd |
+| --- | --- |
+| Gång, smygande och rörelse bakåt | Starkt |
+| Löpning | Måttligt |
+| Sprint | Svagt |
+| Undanmanöver eller avsiktligt hopp | Av |
+| Knuff, tillbakaslag eller annan påtvingad förflyttning | Av |
+
+Om axeln precis skulle fastna i en dörrkarm kan vi försiktigt justera vägen genom öppningen. Låt oss ställa in största avstånd i sidled, största vinkel och hur snabbt ändringen sker. Välj separat om hjälpen gäller vid sprint och strid. Stäng av korrigeringen vid påtvingad förflyttning. En smal passage ska fortfarande gå att hålla med en sköld.
+
+#### Tidiga knapptryck och sena hopp
+
+En **inmatningsbuffert** minns ett knapptryck en kort stund. Trycker spelaren på undanmanöver 80 ms innan hugget får avbrytas kan en buffert på 120 ms fånga upp det. Utför undanmanövern en gång när fönstret öppnas om spelaren fortfarande får göra den och har tillräcklig uthållighet. Släpp för gamla kommandon och rensa väntande handlingar som blivit ogiltiga vid exempelvis en bedövning.
+
+| Handling | Hur tidigt får spelaren trycka? |
+| --- | ---: |
+| Anfall | 150 ms |
+| Undanmanöver | 120 ms |
+| Blockering | 100 ms |
+| Parering | 50 ms |
+| Hopp | 150 ms |
+
+Behåll ett kort intervall för parering så att tidpunkten fortfarande spelar roll. Själva pareringsfönstret börjar när pareringen utförs.
+
+Med **hoppmarginal** (*coyote time*) kan spelaren hoppa strax efter att ha sprungit över kanten. Prova 100 ms. Ett tryck 80 ms efter sista markkontakten lyckas då. Jämför samma hopp med och utan marginal. Kontrollera att ett redan utfört hopp inte ger ett extra avstamp i luften.
+
+#### Hjälp i strid
+
+Under *Actions* kan vi välja hur mycket ett enskilt anfall får riktas mot målet. Ett tungt yxhugg som siktar strax till vänster om fienden kan korrigeras tidigt. När svingen väl är i gång får målet möjlighet att kliva undan. Räkna in hjälpen i fasens befintliga vridgräns.
+
+| Fas | Största automatiska korrigering under hela fasen |
+| --- | ---: |
+| Förberedelse | 10° |
+| Uppladdning | 5° |
+| Acceleration | 2° |
+| Sving, efterrörelse och återhämtning | 0° |
+
+Jämför ett stick, ett svepande hugg och en magisk projektil. Börja med automatisk avståndskorrigering avstängd. Det steg som redan ingår i hugget ska synas och vapnets räckvidd ska spela roll.
+
+Prova att vrida skölden något mot ett inkommande slag, styra en undanmanöver förbi ett litet hinder, hålla kroppen vänd mot en fiende under sidsteg och justera fotställningen i försvar. Automatisk parering och automatisk undanmanöver är avstängda från början. De skulle senare kunna vara effekter av särskilda färdigheter eller egenskaper.
+
+| Förmåga, utrustning eller skada | Exempel på påverkan |
+| --- | --- |
+| *Sure Footed* | Stadigare nära kanter och på ojämn mark. |
+| *Acrobatics* | Lättare att ta sig över hinder. |
+| *Experienced Swordsman* | Kan rikta om svärdet mer under förberedelsen. |
+| *Shield Training* | Kan lättare rikta skölden mot en attack. |
+| *Battle Awareness* | Lättare att hålla sig vänd mot en motståndare i rörelse. |
+| Allvarlig benskada | Sänker höjden på steg som karaktären klarar automatiskt. |
+| Klätterstövlar | Ger bättre grepp i svår terräng. |
+
+#### Profiler och inställningar i Game Lab
+
+Under *Movement → Settings → Assistance* kan vi fälla ut fyra grupper för kropp och fotplacering, inmatning, omgivning och strid. Låt oss börja med *Balanced*, ändra en inställning i taget och återställa varje värde. Håll hjälpprofilen separat från valet av hur karaktären styrs och vänder sig.
+
+| Funktion | Minimal | Balanced | Assisted |
+| --- | --- | --- | --- |
+| Automatiska steg och markkontakt | På | På | På |
+| Korrigering vid hörn | Av | Liten | Måttlig |
+| Kantskydd | Av | Situationsberoende | Starkt vid egen förflyttning |
+| Inmatningsbuffert | Kort | Enligt tabellen ovan | Lång |
+| Hoppmarginal | 0 ms | 100 ms | 200 ms |
+| Riktning av anfall | Av | Liten korrigering | Måttlig korrigering |
+| Avstånd till målet | Oförändrat | Oförändrat | Valbar korrigering |
+
+#### Speltest av rörelsehjälp
+
+Öppna *Playtest → Movement* och bygg en bana i det gemensamma verktyget *Environment*. Använd *Comparison Mode* för att köra samma inmatning från samma startläge med hjälpen avstängd på ena sidan och påslagen på den andra. Jämför sedan profilerna. Visa spelarens önskade väg och den faktiska vägen med var sin färg.
+
+| Prov | Vad vill vi kontrollera? |
+| --- | --- |
+| Trappa med olika steghöjder | När krävs ett högre steg eller ett aktivt val? Står foten på steget? |
+| Smal dörröppning | Går det att passera utan att fastna eller dras in genom dörren när vi går förbi? |
+| Avsats | Backa, smyg, sprinta och hoppa precis före och efter gränsen för hoppmarginalen. |
+| Ojämn stenig backe | Följer fötterna marken utan att karaktären studsar eller dras ned mitt i ett hopp? |
+| Smal bro med fiender | Jämför ett eget steg, en undanmanöver och en knuff mot samma kant. |
+| Mål i rörelse | När slutar yxan följa målet? Missar ett hugg fortfarande om fienden hinner ur räckhåll? |
+| Snabb följd av hugg och undanmanöver | Tryck precis innanför och utanför bufferten. Lägg sedan in en lång bedövning och kontrollera att ingen gammal rullning utlöses. |
+
+**Exempel i rörelsemonitorn.** Spelaren styr mot 35°. Vid dörrkarmen korrigeras riktningen med +4° till 39°. Markkontakten och hörnhjälpen är aktiva medan kantskyddet är av. En undanmanöver väntar med 84 ms kvar. Visa på tidslinjen när spelaren tryckte, när handlingen blev tillåten och varför den utfördes eller föll bort.
+
 ### Första rörelseprovet i Game Lab
 
 Ta med karaktären, utrustningen och rörelseprofilen från *Characters* och *Movement* till *Playtest → Movement*. Bygg en bana med dörröppning, trappa, backe och olika underlag i *Environment*.
