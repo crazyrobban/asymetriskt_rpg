@@ -2,6 +2,7 @@ extends Control
 
 const Settings := preload("res://menu/settings/settings.gd")
 const Slots := preload("res://characters/slots.gd")
+const SanctuaryPicker := preload("res://menu/sanctuary_picker.gd")
 const LOBBY := "res://multiplayer/lobby.tscn"
 const PRACTICE := "res://levels/block_practice.tscn"
 const TAVERN := "res://levels/world/tavern/visit.tscn"
@@ -10,6 +11,7 @@ const VALLEY := "res://levels/world/valley.tscn"
 const LEVEL := "res://levels/test_level.tscn"
 
 var destination := ""
+var stops := SanctuaryPicker.new()
 
 
 func _ready() -> void:
@@ -30,6 +32,7 @@ func _ready() -> void:
 	tavern.text = "Visit Tavern"
 	$Actions.add_child(tavern)
 	$Actions.move_child(tavern, 2)
+	stops.attach(tavern)
 	tavern.pressed.connect(_choose.bind(TAVERN))
 	var settings: Button = $Actions/Play.duplicate()
 	settings.name = "Settings"
@@ -94,6 +97,10 @@ func _choose(scene: String) -> void:
 func _selected() -> void:
 	if destination.is_empty():
 		_close_picker()
+	elif destination == TAVERN and not stops.destination().is_empty():
+		var road := (load(NORTH_ROAD) as PackedScene).instantiate()
+		road.sanctuary = stops.destination()
+		get_tree().change_scene_to_node(road)
 	else:
 		get_tree().change_scene_to_file(destination)
 

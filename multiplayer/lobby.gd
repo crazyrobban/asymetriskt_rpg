@@ -2,6 +2,7 @@ extends Node
 
 const Door := preload("res://spells/dimension_door.gd")
 const Slots := preload("res://characters/slots.gd")
+const SanctuaryPicker := preload("res://menu/sanctuary_picker.gd")
 const Session := preload("res://multiplayer/session.gd")
 const Companion := preload("res://multiplayer/companion.gd")
 const SPAWNS := [
@@ -17,6 +18,7 @@ const Seat := preload("res://multiplayer/seat.gd")
 const LobbyTheme := preload("res://multiplayer/lobby_theme.gd")
 
 @onready var session: Session = $Session
+var stops := SanctuaryPicker.new()
 var level: Node3D
 var companions: Dictionary[int, Companion] = {}
 var _send_interval := 0.0
@@ -39,7 +41,8 @@ func _ready() -> void:
 	%Join.toggled.connect(_set_mode)
 	%Automatic.toggled.connect(func(_value): _set_mode(false))
 	%Action.pressed.connect(_submit)
-	%Tavern.pressed.connect(session.launch.bind(true))
+	stops.attach(%Tavern, true)
+	%Tavern.pressed.connect(func(): session.launch(true, stops.destination()))
 	%Back.pressed.connect(_back)
 	%Copy.pressed.connect(_copy)
 	%Paste.pressed.connect(_paste)
@@ -163,7 +166,7 @@ func _refresh() -> void:
 	if session.hosting:
 		_host_controls(full)
 	else:
-		%Status.text = "Connected. The host can start practice or take the party to Highhaven."
+		%Status.text = "Connected. The host can start practice or choose a sanctuary."
 		%Back.grab_focus()
 
 
@@ -295,6 +298,7 @@ func _start() -> void:
 		var road := load("res://levels/world/north_road/north_road.tscn") as PackedScene
 		level = road.instantiate()
 		level.party_seed = session.tavern_seed
+		level.sanctuary = session.sanctuary
 		level.party_index = ids.find(local_id)
 	else:
 		level = LEVEL.instantiate()
@@ -315,7 +319,7 @@ func _start() -> void:
 		var id: int = ids[index]
 		if id == local_id:
 			continue
-		var entry: Vector3 = level.tavern.arrival(index) if visiting else SPAWNS[index]
+		var entry: Vector3 = level.arrival(index) if visiting else SPAWNS[index]
 		var companion := Companion.new(session.players[id], entry)
 		companion.name = "Companion_%d" % id
 		companions[id] = companion

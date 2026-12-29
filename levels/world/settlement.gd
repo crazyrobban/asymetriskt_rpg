@@ -14,6 +14,7 @@ const ROOFS := [Color("7d3929", 0.4), Color("9b4524", 0.4), Craft.SLATE, Color("
 var _rng := RandomNumberGenerator.new()
 var _root: Node3D
 var _smoke: QuadMesh
+var ridges: Array[Vector3] = []
 
 
 func prepare(root: Node3D, world_seed: int) -> void:
@@ -145,6 +146,7 @@ func house(p: Vector3, face: int, tall: bool) -> void:
 	house.lantern(Vector3(face * 3.78, 2.13, 0), 0.73)
 	house.box(Vector3(face * 3.33, 0.064, 0), Vector3(0.49, 0.14, 1.76), STONE)
 	house.place(_root, "Cottage", p)
+	ridges.append(p + Vector3.UP * (h + 2.99))
 	Geo.solid(_root, p + Vector3.UP * h / 2, Vector3(6.6, h + 0.3, 7.95), "House")
 	if tall:
 		_hearth(p + chimney + Vector3.UP * 2.51)

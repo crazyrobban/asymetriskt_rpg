@@ -86,7 +86,7 @@ func check_layout(plan: Route, replay: Route, other: Route) -> void:
 			var q: Vector2 = sight.point
 			placed[sight.kind] = true
 			check(trail.distance_to_road(q.x, q.y) > 10, "Landmark too close to the track")
-			check(Route.area_at(q.x, q.y) == Route.ZONES.size() + i, "Landmark outside its area")
+			check(Route.area_at(q.x, q.y) == 6 + i, "Landmark outside its area")
 			check(absf(plan.height(q.x, q.y) - sight.height) < 0.01, "Unlevel plot")
 			var previous := float(sight.height)
 			for j in 17:
@@ -104,7 +104,7 @@ func check_layout(plan: Route, replay: Route, other: Route) -> void:
 			check(exit_point.x == plan.road_x(exit_point.y), "Misaligned junction")
 			check(Route.area_at(exit_point.x, exit_point.y) == zone, "Wrong zone at exit")
 			var door := Vector2(trail.side * Byway.BORDER, exit_point.y)
-			check(Route.area_at(door.x, door.y) == Route.ZONES.size() + i, "Missing mountain door")
+			check(Route.area_at(door.x, door.y) == 6 + i, "Missing mountain door")
 			check(not Route.is_safe(door.y, door.x), "Sanctuary leaked through a side exit")
 			check(Route.is_safe(door.y, door.x - trail.side) == (zone == 3), "Incorrect safe side")
 		check(neighbors.keys() == ([0, 1, 2] if i == 0 else [2, 3, 4]), "Exit leads to the wrong zone")
@@ -118,10 +118,10 @@ func check_layout(plan: Route, replay: Route, other: Route) -> void:
 
 func check_connections(level: Node) -> void:
 	var plan: Route = level.plan
-	check(level.has_node("Valley/goldfields/Trailhead") and level.has_node("Valley/frostgate/RoadEnd"),
+	check(level.has_node("Valley/goldfields/Trailhead") and level.has_node("Valley/dunmourn/RoadEnd"),
 			"Missing end marker")
 	var gates := get_nodes_in_group("road_passes")
-	check(gates.size() == 11, "Missing or duplicate border crossing")
+	check(gates.size() == 13, "Missing or duplicate border crossing")
 	check(get_nodes_in_group("junction_signs").size() == plan.junctions.size(), "Missing or stale signpost")
 	var links := {}
 	for gate in gates:
@@ -140,6 +140,8 @@ func check_connections(level: Node) -> void:
 		check(links.has(area.name), "Isolated area " + area.name)
 	check(links.Highhaven.size() == 3 and links.Highhaven.has("Thornwood") and links.Highhaven.has("Reedford")
 			and links.Highhaven.has("Ember Ridge"), "Highhaven entrances")
+	check(links.Ashwick.size() == 2 and links.Ashwick.has("Frostgate Pass")
+			and links.Dunmourn == ["Ashwick"], "The northern towns must be connected")
 	check(links.Reedford.size() == 4, "Missing choice of routes at Reedford")
 	var town := level.get_node("Valley/highhaven")
 	for feature in ["VillageWell", "Belfry", "FountainWater", "Guardhouse", "Windmill", "Streetlight"]:

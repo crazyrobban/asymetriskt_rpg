@@ -163,7 +163,7 @@ def bodice(m):
         m.oval((0, -23, 0), (4, 7, 4), CREAM, SILK)
 
 
-def sleeve(m, sign, side):
+def sleeve(m, sign, side, *, slippers=True):
     def arm(p):
         x, y = abs(p[:, 0]), p[:, 1]
         shoulder = smooth(1399, 1520, y)*smooth(256, 143, x)
@@ -198,6 +198,8 @@ def sleeve(m, sign, side):
                 for s in SIDES:
                     m.ring((0, s*(width/2-2), 0), (r, 1, depth), 3, BARLEY, WOOL, 30)
                 m.oval((r+2, 0, 0), (6, 8, 8), GOLD, BRASS)
+        if not slippers:
+            return
         # A felt slipper and tall upper, just visible below the hem.
         with m.at((104, 0, 0), skin=side+'Foot'):
             m.lathe([(2, 0, 0, 0, 67), (3, 72, 142, 0, 67), (18, 74, 142, 0, 67),

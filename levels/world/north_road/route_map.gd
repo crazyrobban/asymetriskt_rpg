@@ -20,7 +20,7 @@ var _marker: Vector2
 var _yaw: float
 var _area := -1
 var _tracks: Array[PackedVector2Array] = []
-var _markets := PackedVector2Array()
+var _squares: Dictionary[String, Vector2] = {}
 
 
 func _init() -> void:
@@ -40,10 +40,10 @@ func _project(p: Vector2) -> Vector2:
 func _trace(route: Route) -> void:
 	plan = route
 	_tracks.clear()
-	_markets.clear()
+	_squares.clear()
 	for site in plan.sites:
-		if site.kind == "market":
-			_markets.append(_project(site.point))
+		if site.kind in Route.DISTRICTS.CENTERS:
+			_squares[site.kind] = _project(site.point)
 	var spine := PackedVector2Array()
 	for d in range(0, Route.TOTAL + 1, 8):
 		spine.append(_project(Vector2(plan.road_x(-d), -d)))
@@ -113,21 +113,20 @@ func _land() -> void:
 		if safe:
 			# Keep the highlight off the high-danger ridge label. Follow
 			# the actual paved spur to the east gate instead.
-			draw_rect(Rect2(Vector2(19, y - 41), Vector2(242, 82)), Color("23625857"))
-		var side := 1 if i < 3 or i == 5 else -1
-		var x := CENTER + side * 115
-		_place(i, Vector2(x, y - 9 if safe else y), SAFE if safe else TEXT, 18)
-		if i == 5:
+			var height := (END - TOP) * Route.LENGTH / Route.TOTAL
+			var width := 242 if i < Route.BYWAY_START else 422
+			draw_rect(Rect2(Vector2(19, y - height * 0.5), Vector2(width, height - 1)), Color("23625857"))
+		var left: bool = profile.id in [&"highhaven", &"thornwood", &"dunmourn"]
+		var x := CENTER + (-115 if left else 115)
+		# Reedford's title sits below the southern spur of Ember Ridge.
+		var title_y := y - 10.0 if safe else y + (9.0 if profile.id == &"reedford" else -5.0)
+		_place(Route.area_for_zone(i), Vector2(x, title_y), SAFE if safe else TEXT, 18)
+		if profile.id == &"frostgate":
 			_peaks(Vector2(64, y + 9), 27)
 		if profile.type == "Woodland":
 			_forest(Vector2(349, y))
-	for square in _markets:
-		# Offset the market label to keep the south gate and the nearby
-		# junction visible when the player is in the square.
-		var tip := square - Vector2(11, 0)
-		_caption("Market", Vector2(115, square.y - 1), 15, TEXT, true)
-		draw_line(Vector2(150, square.y - 6), tip, ROAD, 1.3, true)
-		_diamond(tip, 3.2, ROAD)
+	for kind in _squares:
+		_square(kind, _squares[kind])
 	for river in plan.crossings:
 		var points := PackedVector2Array()
 		for x in range(-60, 61, 2):
@@ -139,7 +138,48 @@ func _land() -> void:
 			var gate := Vector2(trail.side * Byway.BORDER, trail.fork.y)
 			draw_line(_project(trail.exits[1]), _project(gate), Color("286859aa"), 14, true)
 		var z := (trail.fork.y + trail.exits[2 if trail.side > 0 else 0].y) * 0.5
-		_place(Route.ZONES.size() + i, Vector2(CENTER + trail.side * 99, _project(Vector2(0, z)).y), TRAILS[i], 16)
+		_place(Route.BYWAY_START + i, Vector2(CENTER + trail.side * 99, _project(Vector2(0, z)).y), TRAILS[i], 16)
+
+
+func _square(kind: String, square: Vector2) -> void:
+	# Leave the road clear for the player's arrow even at the exact centre.
+	var side := 1.0 if kind == "citadel" else -1.0
+	var tip := square + Vector2(15 * side, 0)
+	var legend := Vector2(CENTER + 115*side, square.y)
+	if kind == "market":
+		# The market is near Highhaven's south gate.
+		_caption("Market", legend - Vector2(0, 1), 13, TEXT, true)
+		legend += Vector2(35, -6)
+	else:
+		var citadel := kind == "citadel"
+		_emblem(legend - Vector2(0, 7), citadel)
+		_caption("Citadel" if citadel else "Forge", legend + Vector2(0, 20), 14, TEXT, true)
+		legend.x -= side * 34
+	draw_line(legend, tip, ROAD, 1.3, true)
+	_diamond(tip, 3.2, ROAD)
+
+
+func _emblem(p: Vector2, city: bool) -> void:
+	var stone := Color("78a59b")
+	if city:
+		draw_rect(Rect2(p + Vector2(-14, -2), Vector2(28, 12)), stone)
+		draw_line(p - Vector2(0, 2), p - Vector2(0, 15), ROAD, 1.5)
+		draw_colored_polygon(PackedVector2Array([p + Vector2(0,-15), p + Vector2(11,-12),
+				p + Vector2(0,-10)]), ROAD)
+		for s: int in [-1, 1]:
+			var tower := p + Vector2(s*17, 0)
+			draw_rect(Rect2(tower - Vector2(6, 8), Vector2(12, 18)), stone)
+			draw_rect(Rect2(tower - Vector2(1, 5), Vector2(2, 6)), INK)
+			for i in 3:
+				draw_rect(Rect2(tower + Vector2(i*4.5-6, -12), Vector2(3, 5)), stone)
+		draw_circle(p + Vector2(0, 5), 4, INK)
+		draw_rect(Rect2(p + Vector2(-4, 5), Vector2(8, 6)), INK)
+	else:
+		draw_colored_polygon(PackedVector2Array([p+Vector2(-19,-7), p+Vector2(22,-7), p+Vector2(15,-1),
+				p+Vector2(7,1), p+Vector2(4,6), p+Vector2(13,10), p+Vector2(-13,10), p+Vector2(-5,6),
+				p+Vector2(-9,0), p+Vector2(-19,-2)]), stone)
+		for i in [-1, 0, 1]:
+			draw_line(p + Vector2(3*i, -10), p + Vector2(9*i, -17+3*abs(i)), ROAD, 1.6, true)
 
 
 func _place(index: int, center: Vector2, color: Color, font_size: int) -> void:
@@ -148,7 +188,7 @@ func _place(index: int, center: Vector2, color: Color, font_size: int) -> void:
 	_caption(profile.name, center, font_size, color)
 	_caption(suffix, center + Vector2.DOWN * 18, 14, color if _area == index else Color("b4bfc1"), true)
 	if index == _area:
-		var offset := Vector2(-68, -6) if profile.type == "Sanctuary" else Vector2(0, 30)
+		var offset := Vector2(-80, -6) if center.x > CENTER else Vector2(79, -6)
 		_diamond(center + offset, 3.65, color)
 
 

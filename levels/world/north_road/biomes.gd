@@ -23,7 +23,10 @@ const CITY_WALL := {"kind": "gatehouse", "width": 12.0, "rise": 3.2, "ridge": 25
 const NORTH_WALL := {"kind": "gatehouse", "width": 10.0, "rise": 4.4, "ridge": 35.0}
 const HIGH_PASS := {"kind": "stones", "width": 7.5, "rise": 5.2, "ridge": 49.0}
 
-const ZONES := [
+# Empty string retains the original Visit Tavern arrival.
+const STOPS := ["", "highhaven", "ashwick", "dunmourn"]
+
+const SOUTH := [
 	{"id": &"goldfields", "name": "Goldfields", "type": "Farmland", "danger": "Low",
 		"terrain": LOWLAND, "trees": OPEN, "fields": true,
 		"sites": ["wheat", "wheat", "pasture", "wheat", "wheat"]},
@@ -43,6 +46,20 @@ const ZONES := [
 		"terrain": ALPINE, "trees": TREELINE, "fields": false, "entrance": HIGH_PASS,
 		"sites": ["cairn", "climb", "gate", "descent", "cairn"]},
 ]
+
+# The two northern towns occupy the same 800 m strips as the original road.
+# Keep the signed numbers of the original side roads even as the trunk grows.
+const COPSE := {"density": 0.45, "clearance": 8.0, "canopy": 0.16, "species": ["Oak", "Spruce", "Birch"]}
+const BURN := {"density": 0.23, "clearance": 10.0, "canopy": 0.05, "species": ["Fir", "Spruce"]}
+const MARCHES := [
+	{"id": &"ashwick", "name": "Ashwick", "type": "Sanctuary", "danger": "Safe", "hardship": 1,
+		"terrain": LOWLAND, "trees": COPSE, "fields": false, "entrance": OLD_ROAD,
+		"sites": ["kilns", "refuge", "smithy", "sawyard", "abbey"]},
+	{"id": &"dunmourn", "name": "Dunmourn", "type": "Sanctuary", "danger": "Safe", "hardship": 2,
+		"terrain": LOWLAND, "trees": BURN, "fields": false, "entrance": CITY_WALL,
+		"sites": ["pickets", "infirmary", "citadel", "burial", "pyres"]},
+]
+const ZONES := SOUTH + MARCHES
 
 # Distances north of the trailhead. Use gaps between sites, away from both
 # bridge landings. The middle exit on each loop rejoins the zone it skirts.

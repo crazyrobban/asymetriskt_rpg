@@ -15,7 +15,7 @@ float noise_at(vec2 p) {
 
 // Stagger courses and vary the stone lengths without leaving cracks. Fade
 // mortar below a pixel, keeping just the colour of the plaza at a distance.
-vec3 paving(vec2 p, float grit, float stain) {
+vec3 paving(vec2 p, float grit, float stain, out float relief) {
 	vec2 q = p * vec2(2.4, 3.65);
 	float pixel = max(0.01, length(fwidth(q)));
 	q += 0.09 * vec2(grit, stain);
@@ -27,6 +27,7 @@ vec3 paving(vec2 p, float grit, float stain) {
 	float d = 0.15 - length(max(edge - vec2(0.36, 0.34), vec2(0.0)));
 	float seam = smoothstep(-pixel * 0.42, 0.052 + pixel * 0.36, d);
 	float bevel = smoothstep(0.012, 0.12 + pixel, d);
+	relief = (seam * .53 + bevel * .41 + grit*.4 + .21 * id) * (1.-smoothstep(.19,.62,pixel));
 	vec3 stone = mix(vec3(0.40, 0.37, 0.34), vec3(0.59, 0.545, 0.47), id);
 	stone = mix(vec3(0.23, 0.22, 0.19), stone + 0.078 * (1.0 - bevel), seam);
 	return mix(stone, vec3(0.465, 0.438, 0.402), smoothstep(0.23, 0.76, pixel)) +
@@ -94,10 +95,36 @@ void fragment() {
 		track *= smoothstep(15.0, 22.0, min(-pos.z, route_length + pos.z) + patch);
 	}
 	ground = mix(ground, earth, track);
+	float relief = 0.;
+	float wet = 0.;
 	if (UV2.y < 0.0) {
-		ground = mix(ground, paving(pos.xz, grit, fleck),
+		ground = mix(ground, paving(pos.xz, grit, fleck, relief),
 				smoothstep(0.25, 0.7, -UV2.y + fleck * 0.2));
 	}
+	// Burnt fields and soot-dark cobbles keep their colour even when
+	// seen across a border from another town. Valley has no climate mask.
+	if (route_length > 0.0 && COLOR.a > 0.0) {
+		float ash = COLOR.a;
+		vec3 dirt = mix(vec3(.31,.22,.14), vec3(.25,.25,.23), ash);
+		float wash = smoothstep(-.4,.28,patch + .48*drift + .16*grit);
+		float earth_mask = 1. - max(track, smoothstep(.10,.62,-UV2.y));
+		ground = mix(ground,dirt + .17*grit + .15*patch,ash * earth_mask * (.55 + .4*wash));
+		ground *= 1. - ash * (.083 + wash * .14);
+		// Cart ruts, loose ash and dark pools settle in the joints.
+		float paved = smoothstep(.18,.67,-UV2.y);
+		float scuff = patch*.73 + .24*fleck + .12*grit + .17*drift;
+		float mud = smoothstep(.037, .21, scuff + .12*rut + .055*wash);
+		ground = mix(ground,dirt+.1 + fleck*.18 + .16*grit, (ash*.59+.37)*paved*mud);
+		ground *= 1.-paved*(rut*.21 + .26*(1.-smoothstep(-.33,-.26,scuff)));
+		wet = smoothstep(.19,.31,scuff+.092*rut-.051*relief)*ash*paved;
+		ground *= 1.-.24*wet;
+		float bump = (.011*relief+.003*grit)*(1.-wet)*paved;
+		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
+		vec3 n = cross(dy,NORMAL);
+		float area = dot(dx,n);
+		vec3 gradient = (n*dFdx(bump) + cross(NORMAL,dx)*dFdy(bump))*sign(area)/max(abs(area),1.e-10);
+		NORMAL = normalize(NORMAL - clamp(gradient, vec3(-.25),vec3(.25)));
+	}
 	ALBEDO = OUTPUT_IS_SRGB ? ground : pow(max(ground, vec3(0.0)), vec3(2.2));
-	ROUGHNESS = 0.96;
+	ROUGHNESS = 0.96 - wet*.73;
 }

@@ -10,6 +10,9 @@ const SNEAK_SPEED := 1.65
 
 # One cycle is two steps. The contact cue lasts one physics tick.
 var phase := REST_PHASE
+var stride_length: float:
+	get:
+		return _stride
 var touchdown := -1  # -1 for no contact, 0 for left, 1 for right
 var curl := 0.0
 var _heading := Vector3.FORWARD

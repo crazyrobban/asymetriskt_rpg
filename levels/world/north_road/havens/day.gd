@@ -1,0 +1,70 @@
+extends RefCounted
+## Fade between sunlight, forge haze and siege weather over the mountain
+## saddles. This affects the 3D world only. UI inks retain their real colours.
+
+const Route := preload("res://levels/world/north_road/route.gd")
+
+var sky: ShaderMaterial
+var _sun: DirectionalLight3D
+var _world: Environment
+var _sun_energy: float
+var _sun_color: Color
+var _fill_energy: float
+var _fill: Color
+var _fog: Color
+var _density: float
+var _last := -1.0
+
+
+func _init(world: Environment, light: DirectionalLight3D) -> void:
+	sky = world.sky.sky_material
+	_sun = light
+	_world = world
+	_sun_energy = light.light_energy
+	_fill_energy = world.ambient_light_energy
+	_fill = world.ambient_light_color
+	_density = world.fog_density
+	_fog = world.fog_light_color
+
+
+func sunrise(plan: Route) -> void:
+	var day := plan.random_stream("clouds", 0)
+	sky.set_shader_parameter("offset", Vector2(day.randf(), day.randf()))
+	sky.set_shader_parameter("cover", day.randf_range(0.44, 0.56))
+	var sunlight := plan.random_stream("sun", 0)
+	var high := sunlight.randf()
+	var azimuth := sunlight.randf_range(46, 91) * (-1 if sunlight.randf() > 0.5 else 1)
+	_sun.rotation_degrees = Vector3(-lerpf(23, 56, high), azimuth, 0)
+	_sun_color = Color("ffcd95").lerp(Color("fff1de"), high)
+	_last = -1.0
+
+
+static func weather(z: float) -> float:
+	var distance := -z - Route.BYWAY_START * Route.LENGTH
+	return smoothstep(-34, 34, distance) + smoothstep(-40, 40, distance - Route.LENGTH)
+
+
+func illuminate(z: float, indoors: float, darkness: float) -> void:
+	var grade := weather(z)
+	var dust := minf(1.0, grade)
+	var siege := maxf(0.0, grade - 1.0)
+	if grade != _last:
+		_world.adjustment_enabled = grade > 0.0
+		_world.adjustment_saturation = 1.0 - 0.38 * dust - 0.33 * siege
+		_world.adjustment_contrast = 1.0 + 0.075 * dust + 0.031 * siege
+		_world.ambient_light_color = _fill.lerp(Color("bdc1c6"), dust).lerp(Color("a2b9cb"), siege)
+		_world.fog_light_color = _fog.lerp(Color("c4b197"), dust).lerp(Color("829aaa"), siege)
+		_world.fog_sky_affect = 0.33 * dust + 0.16 * siege
+		_sun.light_color = _sun_color.lerp(Color("ffd8a4"), dust).lerp(Color("cedffc"), siege)
+		# Radiance updates are expensive. Quantize only the distant clouds.
+		if roundi(grade * 16) != roundi(_last * 16):
+			sky.set_shader_parameter("overcast", roundf(grade * 16) / 16.0)
+		_last = grade
+	var fill := _fill_energy + dust * 0.054 + siege * 0.097
+	var daylight := _sun_energy * (1.0 - 0.25 * dust - 0.15 * siege)
+	var outdoors := 1.0 - maxf(indoors, darkness)
+	_world.ambient_light_energy = lerpf(lerpf(fill, 0.115, indoors), 0.003, darkness)
+	_world.fog_density = _density * (1.0 + dust * 0.64 + siege * 1.04) * outdoors
+	_sun.light_energy = daylight * outdoors
+	# Even a zero-energy light renders its four outdoor shadow maps.
+	_sun.visible = indoors < 1.0
