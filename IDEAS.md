@@ -122,7 +122,7 @@ I dagens prototyp har spelaren [100 poäng, en sekunds vila och därefter 20 po�
 | Handling | Under utforskning | I strid |
 | --- | --- | --- |
 | Gå, jogga, backa eller ta vanliga sidsteg | Gratis | Gratis |
-| Sprinta | Låg kostnad per sekund | Högre kostnad per sekund |
+| Sprinta | Gratis på vanlig mark med rimlig last. Svår terräng, brant lutning eller tung packning kan kosta kraft. | Kostnad per sekund |
 | Hoppa | Låg engångskostnad | Låg engångskostnad |
 | Klättra eller simma | Kostnad över tid | Kostnad över tid |
 | Anfalla eller göra en undanmanöver | Teknikens kostnad | Teknikens kostnad |
@@ -520,7 +520,7 @@ Två spelare springer mot en dörr och svänger tvärt genom den. Den lätt utru
 | Sprint under resa | 7,0 m/s | 6,5 m/s |
 | Tid till full sprint | 0,6 s | 1,0 s |
 | Tid att stanna efter sprint | 0,3 s | 0,5 s |
-| Uthållighetskostnad för sprint | 100 % | 140 % |
+| Uthållighetskostnad för sprint när den är aktiv | 100 % | 140 % |
 | Sidled i strid | 2,8 m/s | 2,4 m/s |
 | Byte från vänster till höger i strid | 0,20 s | 0,40 s |
 
@@ -715,6 +715,88 @@ Bygg en justerbar ramp under *Movement*. Byt underlag, ytans skick, lutning och 
 | Gör en undanmanöver i lera med 10 och 45 kg last | Jämför sträcka, kostnad och tid till nästa handling. Behåll samma rustning. |
 | Gör en tackling i nedförsbacke, upprepa med en miss och prova sedan ett svep | Hur långt fortsätter angriparen? Följer träffen vapnets synliga bana trots höjdskillnaden? |
 | Upprepa sköldstöten mot riddaren på olika underlag | Behåll samma skada, utrustning och slagkraft. Jämför reaktion, förflyttning och eventuella skador från själva fallet. |
+
+### Sprint, hopp och landning
+
+Två spelare ska kunna springa tillsammans längs en väg utan att ständigt vänta på att uthålligheten fylls på. **Prova fri sprint på vanlig mark utanför strid.** Djup snö, branta backar eller för tung packning kan göra att även en resa kostar kraft. Låt stridsflaggan avgöra när fri sprint blir tillgänglig igen så att spelaren inte kan släppa mållåsningen för att få en gratis flykt.
+
+| Egenskap | Sprint under utforskning | Rusch i strid |
+| --- | --- | --- |
+| Start och toppfart | Bygg upp farten gradvis till en högre toppfart | Snabbare första steg, något lägre toppfart |
+| Svängar | Större svängradie i full fart | Snävare svängar för att byta position |
+| Uthållighet | Gratis på lätt underlag med rimlig last | Kostnad per sekund |
+| Vapen | Sänkt under löpning, kan övergå i ett löpande anfall | Redo för anfall eller tackling |
+
+Skift + W ger full sprint. Prova något lägre fart snett framåt. Åt sidan kan en inlärd teknik ge en kort rusning. Bakåt kan spelaren ta ett snabbt steg för att komma ur räckhåll. För att fly i full fart måste man vända sig om och blotta ryggen.
+
+#### Vad händer med farten när spelaren gör något annat?
+
+| Från sprint till … | Rörelse att prova |
+| --- | --- |
+| Stopp eller helomvändning | Bromsa, sätt ner foten och vänd. Visa var foten får fäste. |
+| Anfall eller sköldstöt | Använd en särskild löpande attack eller tackling. Låt ansats och rörelsemängd påverka stöten. |
+| Hopp eller undanmanöver | Ta med fart in i ett längre hopp, en framåtrullning eller ett steg åt sidan. |
+| Blockering | Sätt ner fötterna och ta upp farten innan garden är stadig. |
+| Kollision | Prova om någon snubblar eller knuffas undan beroende på fart, massa och riktning. |
+
+En tung riddare som rusar utför en backe kan få mycket kraft i en sköldstöt. Om motståndaren kliver åt sidan måste riddaren fortfarande bromsa. Ge löpande attacker egna animationer och egenskaper i *Game Data*.
+
+#### Hoppknapp och små hinder
+
+**Behåll en egen knapp för avsiktliga hopp och låt karaktären ta sig över små hinder under vanlig förflyttning.** Prova att kliva över en låg stock, häva sig upp på en låg mur och ta sig över ett staket med stöd av händerna. Testa vad som händer om spelaren går längs staketet eller stannar vid en avsats. Närhet till ett hinder ska i sig aldrig tvinga fram ett språng över kanten.
+
+Använd samma grundrörelse för hopp från stillastående, gång, löpning och sprint. Från stillastående kommer spelaren över ett lågt hinder. Med ansats går det att ta sig över ett dike. Riktade hopp kan ge en liten förflyttning i sidled. Låt farten vid avstampet avgöra större delen av hoppbanan och ge spelaren begränsad möjlighet att rätta riktningen i luften.
+
+| Exempel att jämföra | Lätt utrustning | Tung utrustning |
+| --- | ---: | ---: |
+| Hopphöjd från stillastående | 0,8 m | 0,55 m |
+| Längd med sprintansats | 3,5 m | 2,7 m |
+| Uthållighet per hopp | 10 | 18 |
+| Tid från landning till nästa handling | 0,15 s | 0,35 s |
+
+Prova hur styrka, smidighet, last och rustningens rörelsefrihet påverkar avstamp och landning. Kontrollera i co-op att båda kan ta sig vidare längs nödvändiga vägar även om bara den lätt utrustade spelaren klarar genvägen över diket.
+
+#### Landningar och fall
+
+Utgå från hastigheten nedåt vid markkontakten. Väg också in farten framåt, underlaget, lasten, kvarvarande uthållighet, strukturskada och inlärd fallteknik. Mjuk mark kan dämpa själva stöten men göra det svårare att återfå fotfästet.
+
+| Landning | Möjlig följd |
+| --- | --- |
+| Litet steg ner eller kort hopp | Fortsätt gå eller ta emot med en lätt landning. |
+| Måttligt fall | Böj knäna och hämta balansen en kort stund. |
+| Tung landning | Förlora uthållighet och få tillfällig obalans. |
+| Farligt fall | Ta hälsoskada, få kvarstående trauma och riskera att slås omkull. |
+| Extremt fall | Svår skada eller död. |
+
+#### Hopp i strid och tekniker att lära sig
+
+Låt vapnets bana och kroppens läge avgöra om en attack träffar. Ett hopp kan föra benen över ett lågt svep medan ett hugg i brösthöjd fortfarande kan träffa. Prova utan automatisk osårbarhet, med begränsat försvar i luften och en kort återhämtning efter landningen. Uthållighetskostnaden och tiden på marken mellan hoppen ska göra valet av tidpunkt viktigt.
+
+Prova ett nedåtgående hugg med tvåhandsyxa, ett krossande slag med stridshammare, en stöt nedåt med spjut, ett språnganfall med två dolkar, en hoppande sköldstöt och ett hugg uppifrån med tvåhandssvärd. En träff kan ge stor strukturskada. En miss ger motståndaren en öppning när angriparen landar.
+
+- **Kontrollerad landning** minskar obalansen. **Fallteknik** kan omvandla en tung landning till en rullning. **Återhämtningsrullning** låter spelaren väja direkt efter vissa landningar.
+- **Längdhopp** ger längre språng med ansats. **Akrobatik** låser upp avancerade tekniker i luften när utrustningen tillåter dem.
+- **Explosiv start** ger snabbare acceleration. **Forcerad marsch** minskar kostnaden när terräng eller packning gör sprint ansträngande. **Rustad anstormning** gör det lättare att hålla balansen under en tackling.
+
+#### Sprint- och hopprov i Game Lab
+
+Under *Movement → Sprinting & Jumping* kan vi bygga en bana med justerbara hinder, diken, plattformar, sluttningar och fallhöjder. Rita ut den beräknade hoppbanan och landningspunkten före avstamp. Visa sedan den faktiska banan, första markkontakten och när spelaren kan agera igen. Spara startläget och växla mellan egen styrning och uppspelning i slow motion eller bildruta för bildruta.
+
+| Reglage | Exempel på startvärden |
+| --- | --- |
+| Sprint | Toppfart 7 m/s, accelerationstid 0,6 s, inbromsningstid 0,4 s, minsta svängradie 1,5 m och 8 uthållighet/s när kostnaden är aktiv |
+| Hopp | Höjd 0,8 m, behåll 95 % av farten framåt, 15 % styrning i luften, kostnad 12 och återhämtning 0,25 s |
+
+Slå av och på vikt, rustningsbegränsningar, terräng, strukturskada, fallskada och landningstekniker var för sig. Visa standardvärden, förklaringar och återställning per reglage. Ändra en sak i taget.
+
+| Upprepa försöket | Vad jämför vi? |
+| --- | --- |
+| Spring längs vägen, genom snö och uppför en backe. Upprepa i strid. | När börjar uthålligheten minska? Kan två spelare hålla ihop på vägen? |
+| Bromsa, vänd, höj garden och prova en tackling både med träff och miss. | Markera stoppsträckan, när garden håller och hur långt riddaren fortsätter förbi målet. |
+| Närma dig en stock, en mur och ett staket rakt framifrån och snett från sidan. | När fungerar automatisk passage? Går det att stanna, passera längs hindret och välja ett eget hopp? |
+| Öka bredden på ett dike och variera ansats och last. | Jämför förutsagd och faktisk landning, styrning i luften och vilka vägar båda spelarna klarar. |
+| Släpp samma karaktär från olika höjder på sten och mjuk mark. Upprepa med fallteknik. | Logga fart vid nedslaget, uthållighet, obalans, trauma, hälsoskada och tid till nästa handling. |
+| Hoppa över ett lågt svep och upprepa mot ett hugg i brösthöjd. Låt sedan spelaren själv göra ett hoppanfall. | Granska vapnets träffbana bildruta för bildruta. Hinner motståndaren kontra efter en miss? |
 
 ### Första rörelseprovet i Game Lab
 
