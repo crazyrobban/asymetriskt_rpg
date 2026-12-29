@@ -19,11 +19,15 @@ func _ready() -> void:
 	hide()
 
 
-func configure_for_party(hosting: bool) -> void:
+func configure_for_party(hosting: bool, alone := false) -> void:
 	_online = true
 	%Heading.text = "Game Menu"
-	%Hint.text = "Play continues. Quitting ends the session for everyone." if hosting else \
-		"Play continues. Quitting leaves the party."
+	if alone:
+		%Hint.text = "You are the last player. Quit to return to the main menu."
+	elif hosting:
+		%Hint.text = "If you quit, a remaining player takes over as host."
+	else:
+		%Hint.text = "Play continues. Quitting leaves the party."
 
 
 func _input(event: InputEvent) -> void:

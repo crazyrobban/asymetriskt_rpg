@@ -8,6 +8,10 @@ const Melee := preload("res://player/melee.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 var raider: CharacterBody3D
 var _pending := {}
+var _revision := 0
+var _kills := 0
+var _paid_kills := 0
+var _respawn_in := 0.0
 var _bar := preload("res://enemies/health_bar.tscn").instantiate()
 var _caption := Label.new()
 
@@ -28,8 +32,17 @@ func _process(_delta: float) -> void:
 	_bar.display(raider, _caption, get_parent().player)
 
 
+func _physics_process(delta: float) -> void:
+	if _respawn_in > 0.0:
+		_respawn_in = maxf(0.0, _respawn_in - delta)
+		if _respawn_in <= 0.0 and multiplayer.is_server():
+			_spawn.rpc()
+
+
 @rpc("authority", "call_local", "reliable")
 func _spawn() -> void:
+	_revision += 1
+	_respawn_in = 0.0
 	_pending.clear()
 	if raider:
 		raider.queue_free()
@@ -39,27 +52,57 @@ func _spawn() -> void:
 	raider.contact.connect(_contact)
 	# Every peer applies the same host-confirmed hits and Bleed ticks.
 	# Each spawned raider pays the local character once, including on Trauma death.
-	raider.defeated.connect(get_parent().player.gain_xp.bind(raider.xp_reward), CONNECT_ONE_SHOT)
-	if multiplayer.is_server():
-		raider.defeated.connect(_respawn)
-		raider.bleed_tick_due.connect(_bleed_tick.rpc)
-		raider.trauma_expired.connect(_end_trauma.rpc)
+	raider.defeated.connect(_defeated, CONNECT_ONE_SHOT)
+	# Only the server emits these two signals. A promoted client already
+	# has a living raider and must not wait for a fresh spawn to use them.
+	raider.bleed_tick_due.connect(_bleed_tick.rpc)
+	raider.trauma_expired.connect(_end_trauma.rpc)
 
 
 @rpc("authority", "call_local", "reliable")
 func _end_trauma() -> void:
+	_revision += 1
 	raider.end_trauma()
 
 
 @rpc("authority", "call_local", "reliable")
 func _bleed_tick() -> void:
+	_revision += 1
 	raider.apply_bleed_tick()
 
 
-func _respawn() -> void:
-	await get_tree().create_timer(3.0).timeout
-	if multiplayer.has_multiplayer_peer():
-		_spawn.rpc()
+func _defeated() -> void:
+	_set_kills(_kills + 1)
+	_respawn_in = 3.0
+
+
+func _set_kills(total: int) -> void:
+	# Save data is local. A guest may already have seen the final blow
+	# when the new host restores an earlier snapshot of the same raider.
+	_kills = total
+	if _kills > _paid_kills:
+		get_parent().player.gain_xp(raider.xp_reward)
+		_paid_kills = _kills
+
+
+func checkpoint() -> Dictionary:
+	return {"revision": _revision, "kills": _kills, "respawn": _respawn_in,
+			"health": raider.health, "helmet": raider.helmet_on, "state": raider.state,
+			"elapsed": raider.elapsed, "window": raider.window_id, "consumed": raider.consumed,
+			"bleed": raider.bleed_ticks, "partial": raider._bleed_elapsed,
+			"trauma": raider.trauma_units, "active": raider.trauma_active,
+			"remaining": raider.trauma_remaining, "severed": raider.severed, "jugular": raider.jugular_cut}
+
+
+func restore(frame: Dictionary) -> void:
+	_pending.clear()
+	# A fallen or disarmed model can have detached its helmet and limbs.
+	if frame.health > 0 and (raider.health == 0 or frame.kills != _kills or (frame.helmet and not raider.helmet_on)):
+		_spawn()
+	_set_kills(frame.kills)
+	_revision = frame.revision
+	_respawn_in = maxf(frame.respawn, 0.01) if frame.health == 0 else 0.0
+	raider.restore_practice(frame)
 
 
 func record_remote(id: int, weapon: int, move: int, origin: Vector3, left: bool) -> void:
@@ -122,6 +165,7 @@ func _resolve(id: int, move: int, token: int, head: bool, point: Vector3,
 @rpc("authority", "call_local", "reliable")
 func _apply(move: int, token: int, weapon: int, head: bool, id: int, left: bool, part: String,
 		point: Vector3, velocity: Vector3, axis: Vector3) -> void:
+	_revision += 1
 	var actor: Node = get_parent().player if multiplayer.get_unique_id() == id \
 			else get_parent().get_node_or_null("Companion_%d" % id)
 	var blade: Node3D

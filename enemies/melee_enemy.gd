@@ -136,17 +136,21 @@ func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, _hea
 			_close_window()
 	take_damage(Blade.base_damage(weapon) * (2 if critical else 1), hit_velocity, Blade.EFFECTIVE_MASS)
 	if health > 0 and weapon != Gear.ITEMS.Mace and Blade.is_stab(move) and token > 0 and token == window_id:
-		bleed_ticks = BLEED_TICKS
-		_bleed_elapsed = 0.0
-		_bleed_start_frame = Engine.get_physics_frames()
-		if not _bleeding:
-			_bleeding = Bleeding.instantiate()
-			# Gore is local. Keep the replicated damage and status timer for every player.
-			var drops: CPUParticles3D = _bleeding.get_node("Drops")
-			drops.emitting = get_node("/root/Preferences").values.gore
-			drops.visible = drops.emitting
-			add_child(_bleeding)
-		_update_bleed_visuals()
+		_start_bleed(BLEED_TICKS, 0.0)
+
+
+func _start_bleed(ticks: int, partial: float) -> void:
+	bleed_ticks = ticks
+	_bleed_elapsed = partial
+	_bleed_start_frame = Engine.get_physics_frames()
+	if not _bleeding:
+		_bleeding = Bleeding.instantiate()
+		# Gore is local. Keep the replicated damage and status timer for every player.
+		var drops: CPUParticles3D = _bleeding.get_node("Drops")
+		drops.emitting = get_node("/root/Preferences").values.gore
+		drops.visible = drops.emitting
+		add_child(_bleeding)
+	_update_bleed_visuals()
 
 
 func _update_bleed_visuals() -> void:

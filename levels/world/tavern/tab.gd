@@ -120,10 +120,11 @@ func advance(delta: float) -> bool:
 	return changed
 
 
-# Only the host advances timers. Peers need the public state and the
-# steward's current order, never per-frame animation or physics data.
+# Only the host advances timers. Include elapsed time so a replacement can
+# finish an order or a drink without another purchase or an endless wait.
 func snapshot() -> Dictionary:
-	return {"coins": coins, "seats": seats, "mugs": mugs, "coasters": coasters, "line": line}
+	return {"coins": coins, "seats": seats, "mugs": mugs, "coasters": coasters,
+			"line": line, "pour": _pour, "drinking": _drinking}
 
 
 func read(state: Dictionary) -> void:
@@ -132,3 +133,19 @@ func read(state: Dictionary) -> void:
 	mugs.assign(state.mugs)
 	coasters.assign(state.coasters)
 	line.assign(state.line)
+	_pour = state.pour
+	_drinking.assign(state.drinking)
+
+
+func restore(state: Dictionary, ids: Dictionary) -> void:
+	read(state)
+	for id in coins.keys():
+		if not ids.has(id):
+			remove(id)
+	for table: Dictionary in [coins, seats, mugs, coasters, _drinking]:
+		var before := table.duplicate()
+		table.clear()
+		for id: int in before:
+			table[ids[id]] = before[id]
+	for i in line.size():
+		line[i] = ids[line[i]]

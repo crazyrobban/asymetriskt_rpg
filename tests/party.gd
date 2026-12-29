@@ -188,10 +188,21 @@ func guest(nickname: String, invite: String) -> void:
 		cancel.keycode = KEY_ESCAPE
 		cancel.pressed = true
 		root.push_input(cancel)
-		await session.ended
-		if lobby.level or session.state != Session.State.IDLE:
-			fail("Host departure did not close the game")
+		var before: Node = lobby.level
+		var camera := root.get_camera_3d()
+		await session.migration.began
+		if not paused or not lobby.get_node("HostMigration").visible:
+			fail("Host departure did not pause the game")
 			return
+		await session.migration.restored
+		if paused or session.state != Session.State.PLAYING or session.players.size() != count - 2 \
+				or lobby.level != before or root.get_camera_3d() != camera or not before.escape_menu.visible:
+			fail("The host handoff reset the level, changed the camera or closed the open menu")
+			return
+		if session.hosting:
+			while session.players.size() > 1:
+				await process_frame
+		session.close()
 	# Let the session finish emitting its disconnect signal before scene teardown.
 	await process_frame
 	await preload("res://tests/audio_cleanup.gd").drain(self)

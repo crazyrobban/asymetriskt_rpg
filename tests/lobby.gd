@@ -133,6 +133,11 @@ func press_escape() -> void:
 func test_guest(invite: String) -> void:
 	lobby.get_node("%Join").button_pressed = true
 	var field: LineEdit = lobby.get_node("%Invite")
+	var backup: CheckBox = lobby.get_node("%BackupMapping")
+	if not backup.visible or backup.button_pressed or backup.get_global_rect().intersects(
+			lobby.get_node("%Status").get_global_rect()):
+		fail("The backup port must be opt-in and clear of connection messages")
+		return
 	if not field.secret or not field.has_focus() or not lobby.get_node("%Paste").is_visible_in_tree():
 		fail("Join mode should focus a masked invite field")
 		return
@@ -177,6 +182,10 @@ func test_guest(invite: String) -> void:
 	if session.state != Session.State.READY or session.players.get(1) != host or lobby.level \
 			or lobby.get_node("%Action").visible or lobby.get_node("%Sharing").is_visible_in_tree():
 		fail("Guest should be connected and unable to start")
+		return
+	if session.migration.successor != session.multiplayer.get_unique_id() \
+			or not "Backup host" in lobby.get_node("%Slots").get_child(1).accessibility_name:
+		fail("The sole guest should be nominated before launch")
 		return
 	await session.started
 	await check_world(false)

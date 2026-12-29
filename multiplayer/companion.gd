@@ -44,6 +44,19 @@ func reported_position() -> Vector3:
 	return _target
 
 
+func restore_pose(pose: Dictionary) -> void:
+	# Snap on the frozen frame so a late pose does not send the replica
+	# running through a wall or replay a swing after the handoff.
+	attack.cancel()
+	if door and not pose.channeling:
+		door.cancel()
+	position = pose.position
+	rotation.y = pose.heading
+	update_target(position, rotation.y, 0.0, jumping, sneaking, is_blocking, pose.gear,
+			dodge.move, dodge.phase, pose.sheathed)
+	reset_physics_interpolation()
+
+
 func name_position() -> Vector3:
 	var height: float = model.appearance.height / 100.0 - 0.38 * model.crouch
 	return global_position + Vector3.UP * (height + 0.15 + (model.position.y if seated else 0.0))

@@ -32,6 +32,15 @@ func follow(lobby: Node) -> void:
 	queue_redraw()
 
 
+func remap(ids: Dictionary) -> void:
+	var old := _faces.duplicate()
+	_faces.clear()
+	for id: int in ids:
+		_faces[ids[id]] = old[id]
+	$Nameplates.measure()
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return

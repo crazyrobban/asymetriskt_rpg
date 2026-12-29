@@ -26,6 +26,7 @@ var _yaw := 0.0
 var _pitch := 0.0
 var _arm_length := 0.0
 var _time := 0.0
+var _revision := 0
 var _sips: Dictionary[int, float] = {}
 var _settling: Dictionary[int, float] = {}
 var _waiting := false
@@ -79,7 +80,7 @@ func _arrived() -> void:
 			_align_until = _time + 4.0
 			_next_chime = minf(_next_chime, _time + 1.0)
 		_watching[id] = true
-		_sync.rpc_id(id, tab.snapshot(), 0)
+		_sync.rpc_id(id, tab.snapshot(), 0, _revision)
 		_chime.rpc_id(id, _level.street_time)
 
 
@@ -93,11 +94,46 @@ func _chime(seconds: float) -> void:
 func _roster_changed() -> void:
 	if not _lobby.level or local_id != 1:
 		return
+	var changed := false
 	for id: int in tab.coins.keys():
 		if not _lobby.session.players.has(id):
 			_watching.erase(id)
 			tab.remove(id)
-	_publish(0)
+			changed = true
+	if changed:
+		_publish(0)
+
+
+func checkpoint() -> Dictionary:
+	return {"revision": _revision, "tab": tab.snapshot(), "street": _level.street_time}
+
+
+func restore(ids: Dictionary, frame: Dictionary) -> void:
+	local_id = multiplayer.get_unique_id()
+	_revision = frame.revision
+	_level.set_street_time(frame.street, true)
+	_watching.clear()
+	_waiting = false
+	_next_chime = _time
+	_align_until = _time + 4.0
+	if local_id == 1:
+		for id in ids.values():
+			if id != 1:
+				_watching[id] = true
+	tab.restore(frame.tab.duplicate(true), ids)
+	_sips.assign(tab._drinking)
+	_settling.clear()
+	for id in tab.seats:
+		_settling[id] = 0.0
+	var previous := glasses.duplicate()
+	glasses.clear()
+	for old: int in previous:
+		if ids.has(old) and tab.mug(ids[old]) >= Mug.SERVED:
+			glasses[ids[old]] = previous[old]
+		else:
+			previous[old].queue_free()
+	_pouring = -1
+	_present(0)
 
 
 func _actor(id: int) -> Node3D:
@@ -144,15 +180,17 @@ func _rejected(reason: String) -> void:
 
 
 func _publish(requester: int) -> void:
+	_revision += 1
 	if not _watching.is_empty():
 		var state := tab.snapshot()
 		for id: int in _watching:
-			_sync.rpc_id(id, state, requester)
+			_sync.rpc_id(id, state, requester, _revision)
 	_present(requester)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _sync(state: Dictionary, requester: int) -> void:
+func _sync(state: Dictionary, requester: int, revision: int) -> void:
+	_revision = revision
 	tab.read(state)
 	_present(requester)
 

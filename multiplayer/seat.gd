@@ -23,12 +23,14 @@ func _init(index: int) -> void:
 	add_child(face)
 
 
-func show_seat(character := {}, host := false, local := false) -> void:
+func show_seat(character := {}, host := false, local := false, backup := false) -> void:
 	_role = character.get("base_class", "")
 	_host = host
 	_local = local
 	text = character.get("name", "Open seat")
 	_tag = "Host" if host else "Guest"
+	if backup:
+		_tag = "Backup host"
 	if local:
 		_tag += "   ·   You"
 	face.visible = not _role.is_empty()

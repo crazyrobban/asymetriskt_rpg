@@ -5,6 +5,7 @@ const Slots := preload("res://characters/slots.gd")
 const SanctuaryPicker := preload("res://menu/sanctuary_picker.gd")
 const Session := preload("res://multiplayer/session.gd")
 const Companion := preload("res://multiplayer/companion.gd")
+const MigrationScreen := preload("res://multiplayer/migration_screen.gd")
 const SPAWNS := [
 	Vector3(-0.9, 0, 0), Vector3(0.9, 0, 0),
 	Vector3(-2.85, 0, -1.7), Vector3(2.85, 0, -1.7),
@@ -24,6 +25,8 @@ var companions: Dictionary[int, Companion] = {}
 var _send_interval := 0.0
 var _copy_timer := Timer.new()
 var _last_pair: Array = []
+var _migration_screen := MigrationScreen.new()
+var _party: PartyHUD
 
 
 func _ready() -> void:
@@ -38,6 +41,14 @@ func _ready() -> void:
 	session.ended.connect(_reset)
 	session.pose_received.connect(_update_target)
 	session.attack_received.connect(_show_attack)
+	add_child(_migration_screen)
+	_migration_screen.leave.connect(_quit_to_menu)
+	session.migration.read_world = _checkpoint
+	session.migration.read_player = _player_snapshot
+	session.migration.began.connect(_pause_for_host)
+	session.migration.progress.connect(_migration_screen.update_count)
+	session.migration.restored.connect(_restore)
+	session.migration.spare.status_changed.connect(_refresh)
 	%Join.toggled.connect(_set_mode)
 	%Automatic.toggled.connect(func(_value): _set_mode(false))
 	%Action.pressed.connect(_submit)
@@ -91,11 +102,13 @@ func _return_to_setup() -> void:
 
 func _set_mode(joining: bool) -> void:
 	%Automatic.visible = not joining
+	%BackupMapping.visible = joining
+	%Status.offset_top = 512.0 if joining else 472.0
+	%Status.offset_bottom = 567.0 if joining else 540.0
 	%Invite.visible = joining
 	%Paste.visible = joining
 	%Action.text = "Join lobby" if joining else "Create lobby"
 	%Method.text = "Party invite" if joining else "Connection"
-	%Status.position.y = 472
 	%Status.modulate = Style.DIM
 	if joining:
 		%Status.text = "Paste the private invite from your host. It stays hidden on this screen."
@@ -136,12 +149,14 @@ func _submit() -> void:
 	if Slots.active.is_empty():
 		_change_character()
 	elif %Join.button_pressed:
-		session.join(Slots.active, %Invite.text)
+		session.join(Slots.active, %Invite.text, %BackupMapping.button_pressed)
 	else:
 		session.host(Slots.active, %Automatic.button_pressed)
 
 
 func _refresh() -> void:
+	if session.state == Session.State.MIGRATING:
+		return
 	if session.state == Session.State.PLAYING:
 		for id in companions.keys():
 			if not session.players.has(id):
@@ -161,12 +176,15 @@ func _refresh() -> void:
 	_show_roster()
 	var full := session.players.size() == Session.MAX_PLAYERS
 	%Sharing.visible = session.hosting and not session.discovering and not full
-	%Status.position.y = 505 if %Sharing.visible else 464
+	%Status.offset_top = 505 if %Sharing.visible else 464
+	%Status.offset_bottom = 567
 	%Status.modulate = Style.DIM
 	if session.hosting:
 		_host_controls(full)
 	else:
-		%Status.text = "Connected. The host can start practice or choose a sanctuary."
+		%Status.text = session.migration.spare.status
+		if %Status.text.is_empty():
+			%Status.text = "Connected. The host can start practice or choose a sanctuary."
 		%Back.grab_focus()
 
 
@@ -177,7 +195,7 @@ func _destinations(ready: bool) -> void:
 
 func _connecting(active: bool) -> void:
 	set_process(active)
-	for button in [%Host, %Join, %Paste, %Change, %Action]:
+	for button in [%Host, %Join, %Paste, %Change, %Action, %BackupMapping]:
 		button.disabled = active
 	%Invite.editable = not active
 	if active:
@@ -232,7 +250,8 @@ func _show_roster() -> void:
 			seat.show_seat()
 		else:
 			var id: int = ids[i]
-			seat.show_seat(session.players[id], id == 1, id == multiplayer.get_unique_id())
+			seat.show_seat(session.players[id], id == 1, id == multiplayer.get_unique_id(),
+					id == session.migration.successor)
 
 
 func _copy() -> void:
@@ -260,6 +279,7 @@ func _back() -> void:
 
 
 func _reset(reason: String) -> void:
+	_migration_screen.release()
 	_clear_level()
 	_connecting(false)
 	%Address.clear()
@@ -309,8 +329,7 @@ func _start() -> void:
 		practice.name = "Practice"
 		level.add_child(practice)
 		if session.hosting:
-			level.player.attack_started.connect(practice.record.bind(local_id))
-			session.attack_received.connect(practice.record_remote)
+			_host_practice(practice)
 	level.inventory.online = true
 	level.escape_menu.configure_for_party(session.hosting)
 	level.escape_menu.quit_requested.connect(_quit_to_menu)
@@ -328,9 +347,66 @@ func _start() -> void:
 			companion.add_to_group("tavern_guests")
 	if visiting:
 		level.tavern.service.party(self)
-	var party := PartyHUD.new()
-	level.player.hud.add_child(party)
-	party.follow(self)
+	_party = PartyHUD.new()
+	level.player.hud.add_child(_party)
+	_party.follow(self)
+
+
+func _host_practice(practice: Practice) -> void:
+	level.player.attack_started.connect(practice.record.bind(1))
+	session.attack_received.connect(practice.record_remote)
+
+
+func _checkpoint() -> Dictionary:
+	if session.tavern_seed:
+		return level.tavern.service.checkpoint()
+	return level.get_node("Practice").checkpoint()
+
+
+func _pause_for_host(character: String, local: bool) -> void:
+	_migration_screen.open(level, character, local)
+
+
+func _player_snapshot() -> Dictionary:
+	var player: CharacterBody3D = level.player
+	return {"position": player.position, "heading": player.model.rotation.y,
+			"gear": player.model.human.equipment, "sheathed": player.model.human.sheathed,
+			"channeling": player.door != null and player.door.channeling}
+
+
+func _restore(ids: Dictionary, world: Dictionary) -> void:
+	# Keep every surviving model, including its animation, outfit and
+	# effects. Release old node names before assigning ENet's new IDs.
+	var old := companions.duplicate()
+	companions.clear()
+	for id: int in old:
+		var actor: Companion = old[id]
+		actor.name = "Previous_%d" % id
+		if not ids.has(id):
+			actor.queue_free()
+	for id: int in old:
+		if ids.has(id):
+			var actor: Companion = old[id]
+			actor.name = "Companion_%d" % ids[id]
+			actor.restore_pose(world.poses[ids[id]])
+			companions[ids[id]] = actor
+	_party.remap(ids)
+	# Force an open portal to be sent again. If the caster released the
+	# button while paused, keep the old pair until its close is sent.
+	if level.player.focusing:
+		_last_pair.clear()
+	_send_interval = 0.0
+	level.escape_menu.configure_for_party(session.hosting, companions.is_empty())
+	if session.tavern_seed:
+		level.tavern.service.restore(ids, world)
+	else:
+		var practice: Practice = level.get_node("Practice")
+		practice.restore(world)
+		# An unconfirmed contact from the previous host must not land twice.
+		level.player.attack.cancel()
+		if session.hosting:
+			_host_practice(practice)
+	_migration_screen.release()
 
 
 func _quit_to_menu() -> void:
@@ -379,7 +455,7 @@ func _send_door(door: Door) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _door_changed(active: bool, a: Vector3, yaw_a: float, b: Vector3, yaw_b: float) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if not level or not companions.has(id):
+	if session.state != Session.State.PLAYING or not level or not companions.has(id):
 		return
 	var caster := companions[id]
 	if not caster.door:
@@ -396,7 +472,7 @@ func _door_changed(active: bool, a: Vector3, yaw_a: float, b: Vector3, yaw_b: fl
 
 
 func _physics_process(delta: float) -> void:
-	if not level:
+	if not level or session.state != Session.State.PLAYING:
 		return
 	_send_interval -= delta
 	if _send_interval <= 0.0:

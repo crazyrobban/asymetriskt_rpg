@@ -178,8 +178,8 @@ static func populate(zone: Node3D, route: Route, index: int) -> Array[Quarter]:
 	return districts
 
 
-func set_street_time(seconds: float) -> void:
-	if not _synced or absf(seconds - street_time) > 0.85:
+func set_street_time(seconds: float, snap := false) -> void:
+	if snap or not _synced or absf(seconds - street_time) > 0.85:
 		_synced = true
 		street_time = seconds
 		_drift = 0.0
