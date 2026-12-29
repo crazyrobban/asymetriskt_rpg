@@ -72,3 +72,13 @@ func options(parent: Node, rect: Rect2, items: Array, current: int, callback: Ca
 	field.item_selected.connect(callback)
 	put(parent, field, rect)
 	return field
+
+
+func reset_button(parent: Node, rect: Rect2, field: SpinBox, stock: int) -> Button:
+	var value := "%d %s" % [stock, field.suffix]
+	var reset := button(parent, rect, "Reset " + value, func():
+		get_viewport().gui_release_focus()
+		field.value = stock)
+	reset.add_theme_font_size_override("font_size", 12)
+	reset.tooltip_text = "Default %s. Restore this value only. Save changes to keep it." % value
+	return reset

@@ -42,8 +42,11 @@ func _section(caption: String) -> bool:
 	return not closed
 
 
-func _field(caption: String, value: float, limits: Vector2, unit: String, edit: Callable) -> void:
-	label(rows, Rect2(17, y, 158, 30), caption, 14)
+func _field(caption: String, value: float, limits: Vector2, unit: String, edit: Callable,
+		stock := -1, help := "") -> void:
+	var title := label(rows, Rect2(13, y, 97 if stock >= 0 else 158, 30), caption, 13 if stock >= 0 else 14)
+	title.tooltip_text = help
+	title.mouse_filter = MOUSE_FILTER_STOP
 	var field := SpinBox.new()
 	field.min_value = limits.x
 	field.max_value = limits.y
@@ -55,7 +58,14 @@ func _field(caption: String, value: float, limits: Vector2, unit: String, edit: 
 	field.get_line_edit().add_theme_stylebox_override("normal", style(Color("0a141f"), 4, 5))
 	field.get_line_edit().add_theme_color_override("font_color", MINT)
 	field.get_line_edit().select_all_on_focus = true
-	put(rows, field, Rect2(173, y, 107, 30))
+	if stock >= 0:
+		put(rows, field, Rect2(109, y, 84, 30))
+		field.get_line_edit().add_theme_font_size_override("font_size", 12)
+		field.get_line_edit().tooltip_text = help
+		var reset := reset_button(rows, Rect2(194, y, 89, 30), field, stock)
+		reset.add_theme_font_size_override("font_size", 11)
+	else:
+		put(rows, field, Rect2(173, y, 107, 30))
 	field.value_changed.connect(func(number):
 		edit.call(number)
 		changed.emit())
@@ -65,6 +75,8 @@ func _field(caption: String, value: float, limits: Vector2, unit: String, edit: 
 func _setting(key: String, caption: String, unit := "ms") -> void:
 	var v := preview.tuning.values
 	var bounds: Vector2 = Tune.BOUNDS[key]
+	var hints := {"hold": "Increase the time spent pulling back during the heavy windup.",
+		"miss": "Add time to the heavy return to guard only when the swing misses."}
 	if key == "kick_window":
 		bounds.y = v.parry_success
 	if key == "parry_success":
@@ -72,7 +84,7 @@ func _setting(key: String, caption: String, unit := "ms") -> void:
 	_field(caption, v[key], bounds, unit, func(value):
 		v[key] = value if unit in ["ms", "m"] else roundi(value)
 		if key in ["parry_success", "kick_window"]:
-			rebuild.call_deferred())
+			rebuild.call_deferred(), int(Tune.BASE[key]) if hints.has(key) else -1, hints.get(key, ""))
 
 
 func _limits(hit: bool) -> void:
@@ -139,7 +151,8 @@ func rebuild(reset_scroll := false) -> void:
 				for part in ["prep", "wind"]:
 					var key := Tune.Rules.key(source, target, part)
 					_field("Preparation" if part == "prep" else "Windup",
-						tune.values[key], Vector2(0, 100), "%", func(n): tune.values[key] = roundi(n))
+						tune.values[key], Vector2(0, 100), "%", func(n): tune.values[key] = roundi(n),
+						preview.cancel_defaults[key], "How much of this phase allows a switch to %s. Set 0 to close it." % check.text)
 	if p >= 0:
 		if _section("Animation"):
 			match a:
@@ -152,7 +165,8 @@ func rebuild(reset_scroll := false) -> void:
 			var names := preview.phase_names()
 			var times: Array = tune.profiles[p]
 			for i in 6:
-				_field(names[i], times[i], Vector2(40, 1000), "ms", func(n): times[i] = roundi(n))
+				_field(names[i], times[i], Vector2(40, 1000), "ms", func(n): times[i] = roundi(n),
+					preview.phase_defaults()[i], "Set 40–1000 ms. More time slows this phase. Full screen shows its effect.")
 			if a == A.HEAVY:
 				_setting("hold", "Pull hold")
 				_setting("miss", "Extra on miss")

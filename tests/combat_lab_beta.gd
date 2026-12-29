@@ -63,6 +63,13 @@ func _run() -> void:
 	check(rig.tuning.profiles[1][0] == 300 and editor.unsaved, "Edit animation graph")
 	if "--screenshot" in OS.get_cmdline_user_args():
 		await capture("animation-split")
+	work.fields[1].slider.value = 500
+	work.fields[0].reset.pressed.emit()
+	editor._physics_process(0)
+	check(rig.tuning.profiles[1][0] == 180 and rig.tuning.profiles[1][1] == 500, "Reset one phase only")
+	work.fields[1].reset.pressed.emit()
+	work.fields[0].slider.value = 300
+	editor._physics_process(0)
 	work._switch(true)
 	check(work.enabled.keys() == ["parry", "dodge", "light", "bash"], "Heavy cancel destinations")
 	check(work.fields.size() == 8, "Each heavy cancel needs preparation and windup controls")
@@ -79,6 +86,14 @@ func _run() -> void:
 	check(work.fields[1].slider.value == 65, "Keep slider and number in sync")
 	if "--screenshot" in OS.get_cmdline_user_args():
 		await capture("cancellation")
+	check(work.guide_labels[2].text.contains("65%") and work.guide_labels[2].text.contains("%d frames" % work.fields[1].count),
+		"Guide must report measured frames for the edited percentage")
+	work.fields[0].slider.value = 70
+	work.fields[1].reset.pressed.emit()
+	editor._physics_process(0)
+	check(rig.tuning.values.parry_heavy_pct == 40 and work.fields[0].field.value == 70,
+		"Reset only the parry windup to Balanced")
+	work.fields[0].reset.pressed.emit()
 	work.enabled["light"].button_pressed = false
 	work.fields[7].slider.value = 50
 	editor._physics_process(0)
@@ -108,6 +123,8 @@ func _run() -> void:
 	work.save_button.pressed.emit()
 	check(editor.mode == 0 and not editor.unsaved, "Save and return to preview")
 	editor._expand(true)
+	work.fields[1].reset.pressed.emit()
+	check(rig.tuning.values.parry_heavy_pct == 40 and editor.unsaved, "Reset must not use a custom saved value")
 	work.fields[0].field.value = 25
 	editor._physics_process(0)
 	check(rig.tuning.values[rig.Tuning.Rules.key("heavy", "parry", "prep")] == 25, "Independent preparation setting")
@@ -116,6 +133,7 @@ func _run() -> void:
 	editor.prompt.hide()
 	editor._cancel_changes()
 	editor._physics_process(0)
+	check(rig.tuning.values.parry_heavy_pct == 50, "Cancel undoes individual resets")
 	var reopened = Editor.instantiate()
 	reopened.settings_path = editor.settings_path
 	root.add_child(reopened)
@@ -170,6 +188,15 @@ func _run() -> void:
 		work._reset_section()
 		work.cancel_button.pressed.emit()
 		editor._physics_process(0)
+	editor.select_action(A.LIGHT)
+	rig.tuning.values.cut_style = 0
+	editor.playing = false
+	editor._physics_process(0)
+	editor._expand(false, 2)
+	work.fields[1].field.value = 444
+	work.fields[1].reset.pressed.emit()
+	check(rig.tuning.profiles[0][1] == rig.Tuning.PanelData.Light.TIMES[1], "Reset uses selected variant timing")
+	work.cancel_button.pressed.emit()
 	editor.select_action(A.HEAVY)
 	rig.tuning.values.grip = 1
 	rig.tuning.values.allow_heavy_bash = 1

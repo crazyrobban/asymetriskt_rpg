@@ -26,6 +26,10 @@ var save_button: Button
 var cancel_button: Button
 var enabled := {}
 var layouts := []
+var selected_field := 0
+var guide_labels := []
+var guide_title: Label
+var quick_help: Label
 
 
 func build() -> void:
@@ -33,6 +37,8 @@ func build() -> void:
 		remove_child(child)
 		child.queue_free()
 	fields.clear()
+	guide_labels.clear()
+	quick_help = null
 	enabled.clear()
 	var w := size.x
 	var h := size.y
@@ -57,7 +63,7 @@ func build() -> void:
 		surface(Rect2(0, 61, w, 1), RAISED)
 		label(self, Rect2(left, 73, 430, 37), "Interrupt this attack" if cancellation else "Animation phases", 24)
 		chart = Control.new()
-		put(self, chart, Rect2(left, 121, w - 2 * left, 199 if cancellation else 137))
+		put(self, chart, Rect2(left, 110, w - 2 * left, 167 if cancellation else 112))
 		chart.draw.connect(_draw_chart)
 		chart.gui_input.connect(_chart_input)
 		chart.mouse_default_cursor_shape = CURSOR_POINTING_HAND
@@ -68,12 +74,14 @@ func build() -> void:
 		w - 502 if full else w - 28, 29), "", 15 if full else 13, MINT)
 	if full:
 		summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if full:
+		_guide_panel()
 	if cancellation:
 		_cancels()
 	else:
 		_animation()
 	surface(Rect2(0, h - 54, w, 54), Color("0d1823"))
-	button(self, Rect2(left, h - 44, 142, 34), "Reset section", _reset_section)
+	button(self, Rect2(left, h - 44, 142, 34), "Reset section", _reset_section).tooltip_text = "Restore all controls in this section. Use a row’s Reset button to change only that value."
 	status = label(self, Rect2(left + 157, h - 44, w - left - 425, 34), "", 14, GOLD)
 	cancel_button = button(self, Rect2(w - 258, h - 44, 95, 34), "Cancel", cancel_requested.emit)
 	save_button = button(self, Rect2(w - 155, h - 44, 138, 34), "Save changes", save_requested.emit)
@@ -82,6 +90,7 @@ func build() -> void:
 
 
 func _switch(to_cancel: bool) -> void:
+	selected_field = 0
 	cancellation = to_cancel
 	var previous := status.text
 	build()
@@ -89,12 +98,13 @@ func _switch(to_cancel: bool) -> void:
 
 
 func _animation() -> void:
-	var y := 297 if full else 97
+	var y := 253 if full else 97
 	var left := 32 if full else 14
 	var times: Array = preview.tuning.profiles[preview.profile]
 	label(self, Rect2(left, y - 25, 155, 22), "PHASE", 12, DIM)
-	label(self, Rect2(size.x - 299, y - 25, 115, 22), "SET TIME", 12, DIM)
-	label(self, Rect2(size.x - 165, y - 25, 155, 22), "IN PREVIEW", 12, DIM)
+	label(self, Rect2(size.x - 362, y - 25, 100, 22), "SET TIME", 12, DIM)
+	label(self, Rect2(size.x - 253, y - 25, 115, 22), "IN PREVIEW", 12, DIM)
+	label(self, Rect2(size.x - 128, y - 25, 110, 22), "DEFAULT", 12, DIM)
 	for i in 6:
 		var name_text: String = preview.phase_names()[i]
 		var hint: String = HELP[i]
@@ -110,26 +120,27 @@ func _animation() -> void:
 		if full:
 			label(self, Rect2(198, y, 340, 34), hint, 14, DIM)
 		_row(y, i, times[i], 40, 1000, "ms", MINT, func(n): times[i] = n)
-		y += 52 if full else 39
-	label(self, Rect2(left, y + 2, size.x - 2 * left, 27),
-		"Preview time includes holds and reactions, rounded to 60 Hz." if not full else
-		"Set time controls the animation. Preview time includes holds and reactions, measured in frames at 60 Hz.", 13, DIM)
+		fields.back().hint = hint
+		y += 43 if full else 38
+	if not full:
+		quick_help = label(self, Rect2(left, y + 4, size.x - 2 * left, 43), "", 13, DIM)
+		quick_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _cancels() -> void:
 	var left := 32 if full else 14
-	var y := 379 if full else 104
+	var y := 308 if full else 98
 	var source: String = Preview.SOURCES[preview.selected]
 	var v := preview.tuning.values
-	var first := 263 if full else 160
+	var first := 216 if full else 145
 	var width := (size.x - first - left) / 2.0
 	label(self, Rect2(left, y - 28, first - left, 24), "SWITCH TO", 13, DIM)
 	for i in 2:
 		label(self, Rect2(first + i * width, y - 28, width, 24),
 			"PREPARATION" if i == 0 else "WINDUP", 13, DIM)
 	if full:
-		label(self, Rect2(left, 318, 1210, 27),
-			"Preparation is the initial setup. Windup follows it. Each percentage starts at the beginning of that phase.", 15, DIM)
+		for i in 2:
+			label(self, Rect2(first + (i + 1) * width - 122, y - 28, 110, 24), "DEFAULT", 12, DIM)
 	for target in preview.cancel_targets():
 		var color := Color(Track.COLORS[Preview.cancel_track(target)])
 		var key := Rules.key(source, target, "allow")
@@ -158,24 +169,27 @@ func _cancels() -> void:
 				row.part = part
 				var x := first + i * width
 				var number_width := 86
-				var time_width := 145 if full else 66
+				var time_width := 120 if full else 0
 				row.slider.position.x = x
-				row.slider.size.x = width - number_width - time_width - 38
+				row.slider.size.x = width - number_width - time_width - (155 if full else 38)
 				row.field.position.x = x + row.slider.size.x + 12
 				row.field.size.x = number_width
-				row.measured.position.x = row.field.position.x + number_width + 7
-				row.measured.size.x = time_width
-		y += 48 if full else 44
-	var tip := "Preparation sets up the attack. Windup draws the weapon back."
-	if preview.selected == Preview.Action.HEAVY:
-		tip = "The pull hold slows the windup. Percentages follow the motion, so time may stretch."
-	elif preview.selected == Preview.Action.BASH:
-		tip = "Preparation sets up the shove. Windup covers the drive to the plant."
-	elif preview.selected == Preview.Action.DRAW:
-		tip = "Preparation includes the draw. Windup covers the hip drive."
-	label(self, Rect2(left, y, size.x - 2 * left, 23), tip, 13, DIM)
-	label(self, Rect2(left, y + 22, size.x - 2 * left, 23),
-		"0% closes that phase. 100% allows every eligible frame. Each frame lasts about 17 ms.", 13, DIM)
+				if full:
+					row.measured.position.x = row.field.position.x + number_width + 7
+					row.measured.size.x = time_width
+					row.reset.position = Vector2(x + width - 126, y)
+				else:
+					row.measured.position = Vector2(x + 115, y + 31)
+					row.measured.size = Vector2(width - 120, 23)
+					row.reset.position = Vector2(x, y + 30)
+					for state in ["normal", "hover", "pressed"]:
+						var color_key := RAISED if state == "normal" else ACTIVE
+						row.reset.add_theme_stylebox_override(state, style(color_key, 4, 2))
+					row.reset.size.y = 23
+		y += 41 if full else 55
+	if not full:
+		quick_help = label(self, Rect2(left, y + 2, size.x - 2 * left, 48), "", 13, DIM)
+		quick_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _row(y: int, id, value: int, low: int, high: int, unit: String, color: Color, edit: Callable) -> void:
@@ -187,7 +201,7 @@ func _row(y: int, id, value: int, low: int, high: int, unit: String, color: Colo
 	slider.add_theme_stylebox_override("slider", style(Color("304356"), 3, 3))
 	slider.add_theme_stylebox_override("grabber_area", style(color.darkened(0.15), 3, 3))
 	slider.add_theme_stylebox_override("grabber_area_highlight", style(color, 3, 3))
-	put(self, slider, Rect2(x, y + 3, size.x - x - 325, 29))
+	put(self, slider, Rect2(x, y + 3, size.x - x - 385, 29))
 	var field := SpinBox.new()
 	field.min_value = low
 	field.max_value = high
@@ -197,11 +211,19 @@ func _row(y: int, id, value: int, low: int, high: int, unit: String, color: Colo
 	field.get_line_edit().select_all_on_focus = true
 	field.get_line_edit().add_theme_font_size_override("font_size", 14)
 	field.get_line_edit().add_theme_stylebox_override("normal", style(Color("091520")))
-	put(self, field, Rect2(size.x - 300, y, 108, 34))
+	put(self, field, Rect2(size.x - 365, y, 99, 34))
 	field.share(slider)
-	var measured := label(self, Rect2(size.x - 165, y, 160, 34), "", 14, color)
-	fields.append({"id": id, "field": field, "slider": slider, "measured": measured})
+	var measured := label(self, Rect2(size.x - 255, y, 122, 34), "", 13, color)
+	var stock: int = preview.cancel_defaults[id] if cancellation else preview.phase_defaults()[id]
+	var reset := reset_button(self, Rect2(size.x - 132, y, 106, 31), field, stock)
+	var index := fields.size()
+	fields.append({"id": id, "field": field, "slider": slider, "measured": measured,
+		"default": stock, "reset": reset, "count": 0})
+	for control in [slider, field, field.get_line_edit(), reset]:
+		control.mouse_entered.connect(_explain.bind(index))
+		control.focus_entered.connect(_explain.bind(index))
 	field.value_changed.connect(func(number):
+		selected_field = index
 		edit.call(roundi(number))
 		changed.emit())
 
@@ -219,6 +241,7 @@ func refresh() -> void:
 			var on: bool = enabled[target].button_pressed
 			row.slider.editable = on
 			row.field.editable = on
+			row.reset.disabled = not on
 			var track: Array = preview.tracks[Preview.cancel_track(target)]
 			for tick in track.size():
 				if track[tick] and preview.cancel_parts[tick] == row.part:
@@ -230,9 +253,9 @@ func refresh() -> void:
 			saved = baseline.profiles[preview.profile][i]
 			row.field.set_value_no_signal(t.profiles[preview.profile][i])
 		row.field.get_line_edit().add_theme_color_override("font_color", GOLD if saved != row.field.value else INK)
+		row.count = count
 		row.measured.text = "%d ms" % roundi(count / 0.06)
-		if full or not cancellation:
-			row.measured.text += "  ·  %d f" % count
+		row.measured.text += "  ·  %d f" % count
 	if cancellation:
 		var totals := PackedStringArray()
 		for target in enabled:
@@ -242,6 +265,8 @@ func refresh() -> void:
 		summary.text = "    ·    ".join(totals)
 	else:
 		summary.text = "Preview    %d ms   ·   %d frames" % [roundi(preview.length / 0.06), preview.length]
+	if not fields.is_empty():
+		_explain(clampi(selected_field, 0, fields.size() - 1))
 	if chart:
 		chart.queue_redraw()
 
@@ -249,14 +274,14 @@ func refresh() -> void:
 func _reset_section() -> void:
 	var tune := preview.tuning
 	if cancellation:
-		var defaults := Rules.preset(Rules.Mode.BALANCED)
+		var defaults := preview.cancel_defaults
 		for target in preview.cancel_targets():
 			for field in ["prep", "wind", "allow"]:
 				var id := Rules.key(Preview.SOURCES[preview.selected], target, field)
 				tune.values[id] = defaults[id]
 	else:
 		var p := preview.profile
-		tune.profiles[p] = Preview.Tuning.DEFAULTS[p].duplicate()
+		tune.profiles[p] = preview.phase_defaults().duplicate()
 	build()
 	changed.emit()
 
@@ -295,7 +320,7 @@ func _draw_chart() -> void:
 		last = tick
 	chart.draw_string(font, Vector2(14, 40), "Animation", 0, -1, 14)
 	for row in names.size():
-		var y := 70 + row * 25
+		var y := 64 + row * 20
 		var color := Color(Track.COLORS[names[row]])
 		chart.draw_string(font, Vector2(14, y + 13), names[row], 0, -1, 14, color)
 		var samples: Array = preview.tracks[names[row]]
@@ -304,3 +329,67 @@ func _draw_chart() -> void:
 				chart.draw_rect(Rect2(157 + tick * scale_x, y, scale_x + 0.2, 15), color)
 	var pointer := 157 + preview.cursor * scale_x
 	chart.draw_line(Vector2(pointer, 6), Vector2(pointer, chart.size.y - 7), Color.WHITE, 2)
+
+
+func _guide_panel() -> void:
+	surface(Rect2(24, 519, 1232, 137), Color("182b3a"))
+	guide_title = label(self, Rect2(40, 522, 1140, 29), "", 16, MINT)
+	for i in 3:
+		var x := 40 + i * 405
+		label(self, Rect2(x, 553, 382, 18), ["HOW TO ADJUST", "WHAT CHANGES", "IN THIS PREVIEW"][i], 12, DIM)
+		var text := label(self, Rect2(x, 575, 385, 79), "", 14)
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		guide_labels.append(text)
+
+
+func _explain(index: int) -> void:
+	if index >= fields.size():
+		return
+	selected_field = index
+	var row: Dictionary = fields[index]
+	var number := roundi(row.field.value)
+	var ms := roundi(row.count / 0.06)
+	var title: String
+	var instruction: String
+	var effect: String
+	var example: String
+	if cancellation:
+		var target := Preview.cancel_title(row.target)
+		var setup: bool = row.part == "prep"
+		var phase := "preparation" if setup else "windup"
+		title = "%s during %s" % [target, phase]
+		var motion := "getting into position" if setup else "pulling the weapon back"
+		if preview.selected == Preview.Action.BASH:
+			motion = "setting up the shove" if setup else "driving into the plant"
+		elif preview.selected == Preview.Action.DRAW:
+			motion = "drawing the axe and stepping back" if setup else "driving through the hips"
+		instruction = "Drag or type 0–100%%. This controls when you can switch to %s while %s." % [target.to_lower(), motion]
+		effect = "Raise it to react later or lower it to commit sooner. 0% closes this phase. 100% allows every eligible frame."
+		if not enabled[row.target].button_pressed:
+			example = "%s is off. Check its box to use these percentages for both phases." % target
+		elif not row.count:
+			example = "At %d%%, no frames allow %s during %s. Try 100%% and compare the bar above." % [number, target.to_lower(), phase]
+		else:
+			example = "At %d%% you can switch to %s for %d ms (%d frames) of %s." % [number, target.to_lower(), ms, row.count, phase]
+			if not setup and preview.selected == Preview.Action.HEAVY and preview.tuning.values.hold > 0:
+				example += " The pull hold slows the motion."
+	else:
+		title = preview.phase_names()[index]
+		instruction = "Drag or type 40–1000 ms to set how long this movement takes. " + row.hint
+		effect = [
+			"Less time starts the attack sooner. More time makes the opening movement easier to read.",
+			"A longer windup gives the opponent more warning. Shorten it to bring the swing forward.",
+			"Less time brings the blade up to speed faster. More time softens the transition into the strike.",
+			"Less time makes the blade pass through the strike faster. Watch the hit bar to see when contact is possible.",
+			"More time lets the swing travel past the target more slowly. Less time brings the return forward.",
+			"A longer recovery keeps you committed for longer. A shorter one lets you act again sooner."
+		][index]
+		example = "You set %d ms. This phase takes %d ms (%d frames) in the preview. Holds, reactions and frame rounding can change the timing." % [number, ms, row.count]
+	if full:
+		guide_title.text = title + "    ·    Default " + str(row.default) + " " + row.field.suffix
+		for i in 3:
+			guide_labels[i].text = [instruction, effect, example][i]
+	else:
+		quick_help.text = title + "   ·   " + example
+	row.slider.tooltip_text = instruction + "\n" + effect

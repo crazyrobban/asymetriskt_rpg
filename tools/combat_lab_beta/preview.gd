@@ -9,6 +9,7 @@ var selected := Action.HEAVY
 var profile: int:
 	get: return PROFILES.get(selected, -1)
 var cuts := {}
+var cancel_defaults := Rules.preset(Rules.Mode.BALANCED)
 var phases: Array[String] = []
 var tracks := {}
 var cancel_actions := {}
@@ -103,6 +104,15 @@ func preset(save: bool, slot: int) -> bool:
 		if split is int:
 			split_at = clampi(split, 370, 600)
 	return true
+
+
+# A saved preset is the cancel point. Reset uses the authored move instead.
+func phase_defaults() -> Array:
+	match profile:
+		0: return Tuning.PanelData.Light.CUT_TIMES[tuning.values.cut_style]
+		1: return Tuning.HEAVY_TIMES[tuning.values.heavy_style]
+		3: return Tuning.RISE_TIMES[tuning.values.rise_style]
+	return Tuning.DEFAULTS[profile]
 
 
 func phase_names() -> Array:
