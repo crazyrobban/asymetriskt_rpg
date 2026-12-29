@@ -22,6 +22,16 @@ The demo uses a separate rig with the lab defaults and a target two metres away.
 - Drag along the timeline or use the same playback controls as Actions. White dots mark hits. Green bars show when you can request the next attack. The coloured line below a card follows playback while the outlined card or diamond stays selected for inspection.
 - The other chains, compatibility examples, transition controls, damage and bonuses illustrate a possible design. They have no effect on gameplay or saved settings.
 
+### Design and compare transitions
+
+Open the [Combo design guide](../../docs/screenshots/beta-combo-guide.png) from the Combos header. It walks through the weapon path, momentum, body rotation, grip, footwork and the difference between hitting and missing. It also explains why repeating a heavy swing from the same side needs a return movement. The compatibility notes are design guidance. The lab does not automatically grade animations.
+
+Select either diamond and choose [Expand](../../docs/screenshots/beta-combo-expanded.png) to read about that transition alongside playback. Choose **Full screen** from either layout, or **Compare poses** in the guide, to inspect the two real transitions in the heavy chain.
+
+- [Side by side](../../docs/screenshots/beta-combo-compare.png) starts with the last pose drawn by the outgoing swing and the first pose drawn by the next one. Use the frame gap menu to look up to 23 frames apart. Drag either view to turn both cameras or scroll to zoom.
+- [Overlay](../../docs/screenshots/beta-combo-overlay.png) shows the later pose in gold. Both views use the same camera and floor position so you can check whether a planted foot slides.
+- **Play at ¼×** loops just the transition. Space switches between this loop and the paired poses. Escape returns to the previous view. The main preview keeps its place while you read or compare.
+
 ## Edit any Actions section
 
 Choose an action, then choose **Expand** or **Full screen** directly beside a section. The menu beside the action name lets you switch sections while you edit. Only applicable sections appear. In [Expanded view](../../docs/screenshots/beta-animation-split.png), drag the vertical divider to resize the stage. **Full screen** pauses the preview and shows a larger chart. Click the chart to pick a frame, then choose **Expanded** to see the pose. **Compact** returns to the sidebar with your edits still pending.

@@ -15,10 +15,16 @@ const DETAILS := [
 	"The axe swings up from below. A hit lets the fighter follow with an overhead chop.",
 	"The fighter brings the raised axe down, then returns to guard. This ends the chain."
 ]
-const LINKS := [
-	"The heavy swing leaves the axe low. Swing up from there to attack again without returning to guard.",
-	"The upward swing lifts the axe. If it hits, the fighter can bring the axe down for the final blow."
-]
+const Guide := preload("res://tools/combat_lab_beta/combo_guide.gd")
+const Compare := preload("res://tools/combat_lab_beta/pose_compare.gd")
+var guide: Guide
+var comparison: Compare
+var guide_button: Button
+var expand_button: Button
+var compare_button: Button
+var expanded := false
+var library := preload("res://tools/combat_lab_beta/chrome.gd").new()
+var instructions: Label
 var holder := SubViewportContainer.new()
 var rig: Chain
 var inspector: Panel
@@ -42,11 +48,14 @@ func _ready() -> void:
 	rig = Stage.instantiate()
 	view.add_child(rig)
 	rig.measure()
-	label(self, Rect2(700, 0, 390, 54), "Live playback  ·  Settings and effects are examples", 14, DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	guide_button = button(self, Rect2(688, 10, 178, 34), "Combo design guide", _open_guide)
+	tint(guide_button, true)
+	label(self, Rect2(870, 0, 220, 54), "Example settings and effects", 14, DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_badge(1108, 12, 156, "CONCEPT PREVIEW", GOLD)
 	_library()
 	stage_label = label(self, Rect2(232, 65, 300, 30), "", 14, MINT)
-	label(self, Rect2(490, 65, 470, 30), "Select an attack or a diamond below to inspect it", 13, DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	instructions = label(self, Rect2(490, 65, 470, 30), "Select an attack or a diamond below to inspect it", 13, DIM)
+	instructions.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	label(self, Rect2(924, 488, 220, 54), "Drag to orbit   ·   Scroll to zoom", 13, DIM)
 	_builder()
 	_inspect(1)
@@ -59,10 +68,12 @@ func _badge(x: int, y: int, w: int, title: String, color: Color) -> void:
 
 
 func _library() -> void:
-	var left := surface(Rect2(0, 56, 212, 430))
+	put(self, library, Rect2(0, 0, 212, 486))
+	library.mouse_filter = MOUSE_FILTER_IGNORE
+	var left := library.surface(Rect2(0, 56, 212, 430))
 	label(left, Rect2(15, 5, 185, 34), "Great axe", 19)
 	label(left, Rect2(15, 43, 185, 23), "COMBO LIBRARY", 12, DIM)
-	var tile := surface(Rect2(10, 126, 192, 49), ACTIVE)
+	var tile := library.surface(Rect2(10, 126, 192, 49), ACTIVE)
 	var icon := TextureRect.new()
 	icon.texture = preload("res://assets/inventory/greataxe.png")
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -73,14 +84,14 @@ func _library() -> void:
 	for i in 2:
 		label(left, Rect2(20, 124 + i * 27, 172, 27), ["Light chain", "Bash chain"][i], 14, DIM)
 	_disabled(left, Rect2(12, 183, 188, 31), "+  New combo")
-	surface(Rect2(14, 284, 184, 1), RAISED)
+	library.surface(Rect2(14, 284, 184, 1), RAISED)
 	label(left, Rect2(15, 234, 185, 24), "AFTER HEAVY SWING", 12, DIM)
 	var colors := [MINT, GOLD, Color("f49e96")]
 	var rules := ["Swing up from below", "Lift the axe first", "Must reset to the same side"]
 	var states := ["Direct", "Needs setup", "Blocked"]
 	for i in 3:
 		var y := 268 + 53 * i
-		surface(Rect2(16, 56 + y + 3, 3, 37), colors[i])
+		library.surface(Rect2(16, 56 + y + 3, 3, 37), colors[i])
 		label(left, Rect2(28, y, 105, 22), ["Underhand", "Overhead", "Repeat heavy"][i], 14, INK)
 		label(left, Rect2(115, y, 85, 22), states[i], 11, colors[i]).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		label(left, Rect2(28, y + 20, 182, 21), rules[i], 12, DIM)
@@ -160,10 +171,20 @@ func _inspect(index: int) -> void:
 			box.border_color = MINT
 		selectors[i].add_theme_stylebox_override("normal", box)
 	if inspector:
-		inspector.free()
-	inspector = surface(Rect2(980, 56, 300, 430))
+		inspector.hide()
+		inspector.queue_free()
+	if index % 2 == 0:
+		expanded = false
+	library.visible = not expanded
+	holder.position.x = 0 if expanded else 214
+	stage_label.position.x = holder.position.x + 18
+	instructions.position.x = holder.position.x + 276
+	var left := 766 if expanded else 980
+	inspector = surface(Rect2(left, 56, 1280 - left, 430))
 	var move := int(index / 2)
-	if index % 2:
+	if expanded:
+		_expanded(move)
+	elif index % 2:
 		_transition(move)
 	else:
 		_attack(move)
@@ -182,10 +203,14 @@ func _row(y: int, title: String, value: String) -> void:
 
 func _transition(move: int) -> void:
 	label(inspector, Rect2(16, 9, 107, 24), "TRANSITION  0%d" % (move + 1), 12, MINT)
-	_disabled(inspector, Rect2(126, 7, 63, 27), "Expand")
-	_disabled(inspector, Rect2(195, 7, 89, 27), "Full screen")
-	label(inspector, Rect2(16, 33, 275, 34), ["Heavy → Underhand", "Underhand → Overhead"][move], 19)
-	_paragraph(72, LINKS[move])
+	expand_button = button(inspector, Rect2(126, 6, 65, 29), "Expand", _toggle_expand)
+	compare_button = button(inspector, Rect2(196, 6, 92, 29), "Full screen", _compare.bind(move))
+	for item in [expand_button, compare_button]:
+		tint(item, true)
+		item.add_theme_font_size_override("font_size", 12)
+	compare_button.tooltip_text = "Compare the ending and starting poses in 3D"
+	label(inspector, Rect2(16, 33, 275, 34), Guide.NAMES[move], 19)
+	_paragraph(72, Guide.EXAMPLES[move][0])
 	var rule := ColorRect.new()
 	rule.color = RAISED
 	put(inspector, rule, Rect2(16, 157, 267, 1))
@@ -258,3 +283,80 @@ func _scrub_chart(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
 			or event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		scrub.emit(roundi((event.position.x - 142.0) / 1120.0 * rig.length))
+
+
+func _toggle_expand() -> void:
+	expanded = not expanded
+	_inspect(selected)
+
+
+func _expanded(move: int) -> void:
+	label(inspector, Rect2(18, 8, 262, 37), Guide.NAMES[move], 19)
+	expand_button = button(inspector, Rect2(283, 10, 92, 32), "Compact", _toggle_expand)
+	compare_button = button(inspector, Rect2(382, 10, 114, 32), "Full screen", _compare.bind(move))
+	tint(compare_button, true)
+	compare_button.tooltip_text = "Compare the ending and starting poses in 3D"
+	for i in 3:
+		var y := 55 + i * 95
+		label(inspector, Rect2(18, y, 460, 24), ["Why it works", "What to watch", "If it looks wrong"][i], 15, [MINT, INK, GOLD][i])
+		var line := label(inspector, Rect2(18, y + 26, 478, 68), Guide.EXAMPLES[move][i], 14, DIM)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	label(inspector, Rect2(18, 345, 478, 24), "EXAMPLE SETTINGS", 12, GOLD)
+	label(inspector, Rect2(18, 371, 478, 24), ["Keep 80% momentum   ·   Blend over 120 ms   ·   Step forward",
+		"Keep 65% momentum   ·   Blend over 160 ms   ·   Plant feet"][move])
+	label(inspector, Rect2(18, 396, 478, 24), "Open Full screen to compare both poses or replay this transition.", 13, DIM)
+
+
+func viewing_guide() -> bool:
+	return (guide != null and guide.visible) or (comparison != null and comparison.visible)
+
+
+func _open_guide() -> void:
+	if not guide:
+		guide = Guide.new()
+		put(self, guide, Rect2(0, 0, 1280, 720))
+		guide.closed.connect(_back)
+		guide.compare.connect(_compare)
+	guide.move_to_front()
+	if comparison:
+		comparison.set_physics_process(false)
+	guide.back.text = "Back to poses" if comparison and comparison.visible else "Back to combo"
+	guide.show()
+
+
+func _compare(move: int) -> void:
+	if guide:
+		guide.hide()
+	if not comparison:
+		var title := get_window().title
+		comparison = Compare.new()
+		put(self, comparison, Rect2(0, 0, 1280, 720))
+		comparison.closed.connect(_back)
+		comparison.guide_requested.connect(_open_guide)
+		get_window().title = title
+	comparison.move_to_front()
+	comparison.set_physics_process(true)
+	comparison.open(move)
+
+
+func _back() -> void:
+	if guide and guide.visible:
+		guide.hide()
+		if comparison:
+			comparison.set_physics_process(true)
+	elif comparison and comparison.visible:
+		comparison.hide()
+	elif expanded:
+		_toggle_expand()
+
+
+func handle_key(key: Key) -> bool:
+	if key == KEY_ESCAPE and (viewing_guide() or expanded):
+		_back()
+		return true
+	if not viewing_guide():
+		return false
+	if key == KEY_SPACE and comparison and comparison.visible and not (guide and guide.visible):
+		comparison.set_mode(Compare.Mode.PAIR if comparison.mode == Compare.Mode.REPLAY else Compare.Mode.REPLAY)
+	return true

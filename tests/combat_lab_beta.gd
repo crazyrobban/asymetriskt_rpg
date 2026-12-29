@@ -206,7 +206,7 @@ func _run() -> void:
 	await _combos(editor)
 	editor.free()
 	if not failed:
-		print("PASS: heavy chain, beta playback, all settings layouts, guides, resets, search and isolated presets")
+		print("PASS: combo guide and pose comparison, heavy chain, beta playback, all settings layouts, guides, resets, search and isolated presets")
 	quit(int(failed))
 
 
@@ -350,6 +350,7 @@ func _combos(editor) -> void:
 		await capture("beta-combos")
 		page.selectors[4].pressed.emit()
 		await capture("beta-combo-attack")
+	await _combo_guide(editor)
 	editor._scrub(0)
 	editor.rate.item_selected.emit(2)
 	editor._toggle()
@@ -374,3 +375,76 @@ func _combos(editor) -> void:
 	check(editor.combos == page and rig.cursor == 0 and editor.playing, "Replay the example on re-entry")
 	editor.tabs[0].pressed.emit()
 	check(editor.panel.visible and editor.timeline.visible and editor.presets.visible, "Return to compact Actions")
+
+
+func _combo_guide(editor) -> void:
+	var page = editor.combos
+	var rig = page.rig
+	var screenshots := "--screenshot" in OS.get_cmdline_user_args()
+	page.selectors[1].pressed.emit()
+	page.expand_button.pressed.emit()
+	check(page.expanded and not page.library.visible, "Expand the transition next to playback")
+	if screenshots:
+		await capture("beta-combo-expanded")
+	page.selectors[3].pressed.emit()
+	check(page.expanded and page.selected == 3, "Switch transitions in the expanded inspector")
+	page.expand_button.pressed.emit()
+	check(not page.expanded and page.library.visible, "Compact restores the library")
+	editor._toggle()
+	var saved: int = rig.cursor
+	page.guide_button.pressed.emit()
+	editor._physics_process(0.1)
+	check(page.guide.visible and editor.playing and rig.cursor == saved, "Freeze the chain while reading")
+	if screenshots:
+		await capture("beta-combo-guide")
+	for i in 2:
+		page.guide.links[i].pressed.emit()
+		var view = page.comparison
+		check(view.visible and not page.guide.visible and view.move == i, "Open the right transition from the guide")
+		check(view.mode == view.Mode.PAIR and view.spacing.selected == 0, "Default to adjacent poses")
+		for side in 2:
+			var sample = view.rigs[side]
+			var tick: int = rig.starts[i + 1] + side
+			rig.seek(tick)
+			check(sample.cursor == tick and sample.model.human.weapon.global_transform.is_equal_approx(
+				rig.model.human.weapon.global_transform), "Comparison must reproduce actual chained poses")
+		rig.seek(saved)
+		if screenshots and i == 0:
+			await capture("beta-combo-pair")
+		view.spacing.select(3)
+		view.spacing.item_selected.emit(3)
+		check(view.rigs[1].cursor - view.rigs[0].cursor == 23, "Widen comparison around the transition")
+		if screenshots and i == 1:
+			await capture("beta-combo-compare")
+		view.modes[1].pressed.emit()
+		check(view.panes[0].position == view.panes[1].position and view.panes[1].get_child(0).transparent_bg,
+			"Overlay the later pose on the first")
+		if screenshots and i == 0:
+			await capture("beta-combo-overlay")
+		var motion := InputEventMouseMotion.new()
+		motion.relative = Vector2(30, 12)
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		var initial: Transform3D = view.rigs[0].camera.transform
+		view.panes[1].gui_input.emit(motion)
+		check(not view.rigs[0].camera.transform.is_equal_approx(initial) and view.rigs[0].camera.transform.is_equal_approx(
+			view.rigs[1].camera.transform), "Orbit from either pane keeps both cameras aligned")
+		view.modes[2].pressed.emit()
+		var first: int = view.rigs[0].cursor
+		view._physics_process(1.0)
+		check(view.rigs[0].cursor == first + 15, "Transition replays at quarter speed")
+		view._physics_process(2.0)
+		check(view.rigs[0].cursor < view.join_tick, "Replay loops around the selected transition")
+		view.guide_requested.emit()
+		page.handle_key(KEY_ESCAPE)
+		check(view.visible and not page.guide.visible, "Return from guide to comparison")
+		page.handle_key(KEY_SPACE)
+		check(view.mode == view.Mode.PAIR, "Space switches between replay and comparison")
+		page.handle_key(KEY_ESCAPE)
+		check(not page.viewing_guide() and editor.playing and rig.cursor == saved, "Return to the original chain frame")
+		page.guide_button.pressed.emit()
+	page.guide.back.pressed.emit()
+	page.compare_button.pressed.emit()
+	check(page.comparison.move == 1 and page.comparison.visible, "Full screen follows the selected diamond")
+	page.comparison.closed.emit()
+	editor._physics_process(0.1)
+	check(rig.cursor > saved, "Resume normal playback after closing comparison")

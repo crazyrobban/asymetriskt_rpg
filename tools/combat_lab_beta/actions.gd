@@ -472,6 +472,8 @@ func _scrub(tick: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if active != preview and combos.viewing_guide():
+		return
 	if active == preview and dirty:
 		var tick := active.cursor
 		active.measure()
@@ -548,6 +550,8 @@ func _camera() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo or get_viewport().gui_get_focus_owner() is LineEdit:
+		return
+	if active != preview and combos.handle_key(event.keycode):
 		return
 	if active == preview and mode == 2:
 		if event.keycode == KEY_ESCAPE:
