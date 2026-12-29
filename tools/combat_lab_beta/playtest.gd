@@ -1,0 +1,568 @@
+extends "res://tools/combat_lab_beta/chrome.gd"
+## Playtest owns an isolated live scene. Hidden pages never advance the arena.
+const Chrome := preload("res://tools/combat_lab_beta/chrome.gd")
+const Stage := preload("res://tools/combat_lab_beta/training_stage.gd")
+const StageScene := preload("res://tools/combat_lab_beta/training_stage.tscn")
+const Trial := Stage.Trial
+const Settings := preload("res://tools/combat_lab_beta/test_settings.gd")
+const Concepts := preload("res://tools/combat_lab_beta/test_concepts.gd")
+signal inspect_npc(id: String)
+const Browser := preload("res://tools/combat_lab_beta/npc_browser.gd")
+const Monitor := preload("res://tools/combat_lab_beta/behaviour_monitor.gd")
+var browser := Browser.new()
+var monitor := Monitor.new()
+var show_monitor := true
+var refresh_npc := true
+var monitor_toggle: Button
+var dummy_health := true
+var help_rows := []
+const A := Stage.Action
+var rig: Stage
+var v: Dictionary
+var source := {}
+var running := false
+var page := 0
+var full := false
+var left_open := true
+var right_open := true
+var tabs := []
+var holder := SubViewportContainer.new()
+var settings := Settings.new()
+var concepts := Concepts.new()
+var setup_panel: Chrome
+var controls := {}
+var toolbar: Chrome
+var header: Chrome
+var left_toggle: Button
+var right_toggle: Button
+var play: Button
+var trigger: Button
+var state_label: Label
+var cue: Label
+var health := []
+var hp_bars := []
+var energy: ColorRect
+var energy_text: Label
+var effects: Label
+var round_info: Label
+var info: Label
+var shortcuts: Label
+var numbers := []
+var cam_menu: OptionButton
+var speed_menu: OptionButton
+var focus_play: Button
+var exit_button: Button
+var guide: Panel
+var help_button: Button
+const RATES := [10, 25, 50, 75, 100, 150, 200]
+
+
+func _ready() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	surface(Rect2(0, 54, 1280, 666), Color("080f17"))
+	header = Chrome.new()
+	put(self, header, Rect2(0, 0, 1280, 104))
+	header.mouse_filter = MOUSE_FILTER_IGNORE
+	var top := label(header, Rect2(699, 0, 396, 54), "PLAYTEST    /    Temporary settings   ·   Local draft", 14, DIM)
+	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	header.surface(Rect2(0, 56, 1280, 48), Color("142332"))
+	for i in 3:
+		tabs.append(button(header, Rect2(12 + i * 165, 63, 159, 34),
+			["Training dummy", "NPC testing", "Encounter"][i], select.bind(i)))
+	state_label = label(header, Rect2(524, 56, 274, 48), "", 13, MINT)
+	left_toggle = button(header, Rect2(958, 63, 146, 34), "Dummy setup", _collapse.bind(true))
+	right_toggle = button(header, Rect2(1111, 63, 157, 34), "Test settings", _collapse.bind(false))
+	monitor_toggle = button(header, Rect2(801, 63, 149, 34), "Behaviour", _panel.bind(true))
+	holder.stretch = true
+	put(self, holder, Rect2(258, 106, 706, 548))
+	holder.gui_input.connect(_mouse)
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	view.gui_disable_input = true
+	view.msaa_3d = Viewport.MSAA_2X
+	holder.add_child(view)
+	rig = StageScene.instantiate()
+	view.add_child(rig)
+	v = rig.opts
+	settings.rig = rig
+	put(self, settings, Rect2(966, 106, 314, 548))
+	put(self, browser, Rect2(0, 106, 256, 548))
+	put(self, monitor, Rect2(966, 106, 314, 548))
+	browser.chosen.connect(_load_npc)
+	browser.detection_changed.connect(func():
+		if rig.study.dead: return
+		rig.study.note("Sneaking enabled" if browser.setup.sneak else "Sneaking disabled")
+		rig.study._sync_player()
+		rig.study._observe()
+		rig.update_view())
+	browser.reset_subject.connect(_reset_subject)
+	browser.inspect_config.connect(inspect_npc.emit)
+	_hud()
+	_dummy()
+	_toolbar()
+	put(self, concepts, Rect2(0, 106, 1280, 614))
+	concepts.hide()
+	help_button = button(header, Rect2(1111, 10, 157, 34), "Controls   H", _help)
+	_build_guide()
+	get_window().focus_exited.connect(pause)
+
+
+func _build_guide() -> void:
+	guide = surface(Rect2(0, 0, 1280, 720), Color("040912bb"))
+	var card := Chrome.new()
+	put(guide, card, Rect2(329, 95, 622, 530))
+	card.surface(Rect2(0, 0, 622, 530))
+	label(card, Rect2(24, 14, 380, 36), "Playtest   /   Controls", 19, MINT)
+	button(card, Rect2(466, 15, 132, 34), "Close   Esc", _help)
+	var rows := [
+		["W A S D", "Move while facing the dummy."],
+		["Left click", "Light attack. Hold W for overhead or S for bash."],
+		["F   /   Q", "Heavy attack   /   Underhand"],
+		["A, D or W + right click", "Parry from the left, right or above. Follow the cue."],
+		["Right click after parrying", "Kick before the counter window closes."],
+		["Direction + Space", "Dodge in the direction you are holding."],
+		["T", "Make the dummy attack once. Try 0.5× to practise."],
+		["P   /   Right arrow", "Start or pause   /   Advance one simulation tick"],
+		["R", "Restart the round with your current test settings."],
+		["V", "Switch between orbit, shoulder and top down."],
+		["Middle drag   /   Wheel", "Rotate the orbit camera   /   Zoom"],
+	]
+	for i in rows.size():
+		var y := 62 + i * 36
+		if i % 2 == 0: card.surface(Rect2(16, y, 590, 36), RAISED)
+		label(card, Rect2(25, y, 196, 36), rows[i][0], 14, GOLD)
+		help_rows.append(label(card, Rect2(222, y, 383, 36), rows[i][1], 14))
+	label(card, Rect2(24, 470, 576, 42), "Click inside the arena to attack. Opening this guide pauses the round.\nUse Debug to turn off unlimited player health or stamina.", 14, DIM)
+	guide.hide()
+
+
+func _help() -> void:
+	get_viewport().gui_release_focus()
+	pause()
+	help_rows[3].text = "Time right click with a direction as the swing lands." if page else "Parry from the left, right or above. Follow the cue."
+	help_rows[6].text = "Alert an idle enemy or trigger a stationary attack." if page else "Make the dummy attack once. Try 0.5× to practise."
+	if rig.study and rig.study.resident: help_rows[6].text = "Move close to the NPC or back away to test reactions."
+	guide.visible = not guide.visible
+
+
+func enter(draft: Dictionary) -> void:
+	show()
+	if source != draft:
+		refresh_npc = true
+		source = draft.duplicate(true)
+		rig.restore(source)
+		if page == 0: rig.restart()
+	select(page)
+
+
+func leave() -> void:
+	pause()
+	full = false
+	hide()
+
+
+func pause() -> void:
+	running = false
+
+
+func select(index: int) -> void:
+	get_viewport().gui_release_focus()
+	pause()
+	guide.hide()
+	help_button.visible = index != 2
+	page = index
+	full = false
+	for i in tabs.size():
+		tint(tabs[i], i == page)
+	concepts.visible = page == 2
+	if page == 2:
+		concepts.build()
+	elif page == 1:
+		if not rig.study: dummy_health = v.dummy_endless
+		browser.edits = source.npcs
+		if refresh_npc or not rig.study:
+			browser.refresh(true)
+			refresh_npc = false
+	elif rig.study:
+		v.dummy_endless = dummy_health
+		rig.set_study({})
+		settings.select(settings.tab)
+	_layout()
+
+
+func _load_npc() -> void:
+	pause()
+	var typing := browser.search.has_focus()
+	var caret := browser.search.caret_column
+	rig.set_study(browser.setup)
+	settings.select(settings.tab)
+	_layout()
+	if typing:
+		browser.search.grab_focus()
+		browser.search.caret_column = caret
+
+
+func _reset_subject() -> void:
+	pause()
+	rig.study.restart(false)
+	rig.update_view()
+	_refresh()
+
+
+func _panel(behaviour: bool) -> void:
+	if behaviour == show_monitor: right_open = not right_open
+	else: right_open = true
+	show_monitor = behaviour
+	_layout()
+
+
+func _collapse(left: bool) -> void:
+	if page == 1 and not left:
+		_panel(false)
+		return
+	if left: left_open = not left_open
+	else: right_open = not right_open
+	_layout()
+
+
+func _layout() -> void:
+	header.visible = not full
+	for toggle in [left_toggle, right_toggle]:
+		toggle.visible = page != 2
+	left_toggle.text = "NPC setup" if page == 1 else "Dummy setup"
+	monitor_toggle.visible = page == 1
+	tint(left_toggle, left_open)
+	tint(right_toggle, right_open and (page == 0 or not show_monitor))
+	tint(monitor_toggle, right_open and show_monitor)
+	setup_panel.visible = left_open and not full and page == 0
+	browser.visible = left_open and not full and page == 1
+	monitor.visible = right_open and not full and page == 1 and show_monitor
+	settings.visible = right_open and not full and (page == 0 or (page == 1 and not show_monitor))
+	toolbar.visible = not full and page != 2
+	holder.visible = page != 2
+	state_label.text = "PROTOTYPE    /    Preview only" if page == 2 else ""
+	if page == 2: return
+	var x := 258 if setup_panel.visible or browser.visible else 0
+	var right := 964 if settings.visible or monitor.visible else 1280
+	var w := right - x
+	var h := 720 if full else 548
+	holder.position = Vector2(x, 0 if full else 106)
+	holder.size = Vector2(w, h)
+	health[1].position.x = w - 184
+	cue.position = Vector2(12, h - 49)
+	cue.size.x = w - 24
+	effects.position = Vector2(12, h - 81)
+	effects.size.x = w - 24
+	round_info.position = Vector2(w / 2 - 132, 13)
+	exit_button.position = Vector2(w - 177, 64)
+	exit_button.visible = full
+	focus_play.position = Vector2(w - 307, 64)
+	focus_play.visible = full
+	rig.update_view()
+	_refresh()
+
+
+func _meter(x: float, title: String, color: Color) -> void:
+	var box := label(holder, Rect2(x, 12, 172, 37), title, 13, INK)
+	box.add_theme_stylebox_override("normal", style(Color("0b1825ec")))
+	box.mouse_filter = MOUSE_FILTER_IGNORE
+	health.append(box)
+	var bar := ColorRect.new()
+	bar.color = color
+	bar.mouse_filter = MOUSE_FILTER_IGNORE
+	put(box, bar, Rect2(6, 32, 160, 4))
+	hp_bars.append(bar)
+
+
+func _hud() -> void:
+	_meter(12, "Player", MINT)
+	_meter(520, "Dummy", GOLD)
+	energy_text = label(holder, Rect2(12, 52, 172, 31), "", 12, INK)
+	energy_text.add_theme_stylebox_override("normal", style(Color("0b1825ec")))
+	energy = ColorRect.new()
+	energy.color = Color("89bfff")
+	energy.mouse_filter = MOUSE_FILTER_IGNORE
+	put(energy_text, energy, Rect2(6, 26, 160, 3))
+	round_info = label(holder, Rect2(210, 14, 264, 31), "", 13, INK)
+	cue = label(holder, Rect2(0, 0, 600, 36), "", 15, GOLD)
+	effects = label(holder, Rect2(0, 0, 600, 28), "", 13, MINT)
+	for item in [cue, round_info, effects]:
+		item.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		item.add_theme_stylebox_override("normal", style(Color("0b1825da")))
+	for item in [energy_text, cue, round_info, effects]:
+		item.mouse_filter = MOUSE_FILTER_IGNORE
+	for i in 2:
+		var num := label(holder, Rect2(0, 0, 96, 36), "", 21, GOLD)
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		num.mouse_filter = MOUSE_FILTER_IGNORE
+		numbers.append(num)
+	exit_button = button(holder, Rect2(0, 0, 165, 34), "Esc   Exit full screen", _fullscreen)
+	focus_play = button(holder, Rect2(0, 0, 122, 34), "Start", _play)
+
+
+func _dropdown(key: String, title: String, values: Array, top: int) -> void:
+	label(setup_panel, Rect2(14, top, 210, 22), title, 12, DIM)
+	controls[key] = options(setup_panel, Rect2(12, top + 23, 232, 33), values, v[key], _choice.bind(key))
+
+
+func _choice(index: int, key: String) -> void:
+	v[key] = index
+	if key == "weapon":
+		v.move = 0
+	if key in ["move", "weapon", "side"]:
+		v.gap = Stage.Knight.mark({"knight_weapon": v.weapon, "knight_attack": v.move, "knight_side": v.side, "grip": rig.tuning.values.grip}).x
+	_dummy()
+	_reset()
+
+
+func _spin(key: String, title: String, top: int, low: float, high: float, unit: String) -> void:
+	label(setup_panel, Rect2(14, top, 126, 34), title, 14)
+	var field := SpinBox.new()
+	field.min_value = low
+	field.max_value = high
+	field.step = 0.05
+	field.value = v[key]
+	field.suffix = unit
+	field.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	field.get_line_edit().select_all_on_focus = true
+	field.get_line_edit().add_theme_font_size_override("font_size", 14)
+	field.get_line_edit().add_theme_color_override("font_color", MINT)
+	field.get_line_edit().add_theme_stylebox_override("normal", style(Color("091520"), 4, 4))
+	put(setup_panel, field, Rect2(138, top, 105, 34))
+	field.value_changed.connect(func(value):
+		v[key] = value
+		if key == "gap":
+			_reset()
+		else:
+			rig.waiting = roundi(value * 60))
+	controls[key] = field
+
+
+func _dummy() -> void:
+	if setup_panel:
+		setup_panel.hide()
+		setup_panel.queue_free()
+	controls.clear()
+	setup_panel = Chrome.new()
+	put(self, setup_panel, Rect2(0, 106, 256, 548))
+	setup_panel.surface(Rect2(0, 0, 256, 548))
+	label(setup_panel, Rect2(14, 4, 184, 35), "DUMMY SETUP", 13, DIM)
+	button(setup_panel, Rect2(170, 7, 74, 28), "Reset", _defaults).add_theme_font_size_override("font_size", 12)
+	_dropdown("behavior", "BEHAVIOUR", Trial.BEHAVIORS, 44)
+	_dropdown("weapon", "WEAPON", ["Great axe", "Great sword"], 109)
+	_dropdown("move", "ACTION", Trial.ATTACKS[v.weapon], 174)
+	_dropdown("side", "ATTACK DIRECTION", ["From your right", "From your left"], 239)
+	if v.move == 1 and v.behavior != 2:
+		controls.side.set_item_text(v.side, "From above")
+		controls.side.disabled = true
+	_spin("gap", "Starting gap", 308, 1, 6, "m")
+	_spin("delay", "Repeat delay", 349, 0, 10, "s")
+	controls.delay.editable = v.behavior in [1, 2]
+	var keys := ["face", "follow", "return_home", "dummy_endless"]
+	var titles := ["Face player", "Close the gap", "Return to starting point", "Unlimited dummy health"]
+	for i in keys.size():
+		var box := CheckBox.new()
+		box.add_theme_font_size_override("font_size", 14)
+		box.text = titles[i]
+		var key: String = keys[i]
+		box.button_pressed = v[key]
+		box.toggled.connect(_toggle_option.bind(key))
+		put(setup_panel, box, Rect2(10, 393 + i * 36, 235, 32))
+		controls[key] = box
+	setup_panel.visible = page == 0 and left_open and not full
+
+
+func _toggle_option(on: bool, key: String) -> void:
+	v[key] = on
+	if on and key in ["follow", "return_home"]:
+		var other := "return_home" if key == "follow" else "follow"
+		v[other] = false
+		controls[other].set_pressed_no_signal(false)
+
+
+func _defaults() -> void:
+	for key in controls:
+		v[key] = Trial.BASE[key]
+	_dummy()
+	_reset()
+
+
+func _toolbar() -> void:
+	toolbar = Chrome.new()
+	put(self, toolbar, Rect2(0, 656, 1280, 64))
+	toolbar.surface(Rect2(0, 0, 1280, 64))
+	play = button(toolbar, Rect2(12, 13, 118, 38), "Start", _play)
+	tint(play, true)
+	button(toolbar, Rect2(137, 13, 107, 38), "Reset   R", _reset)
+	trigger = button(toolbar, Rect2(251, 13, 153, 38), "Trigger dummy   T", _trigger)
+	button(toolbar, Rect2(411, 13, 89, 38), "Step   →", _step)
+	speed_menu = options(toolbar, Rect2(507, 13, 94, 38), ["0.1×", "0.25×", "0.5×", "0.75×", "1×", "1.5×", "2×", "Custom"], 4, _speed)
+	speed_menu.set_item_disabled(7, true)
+	cam_menu = options(toolbar, Rect2(608, 13, 148, 38), ["Orbit camera", "Shoulder", "Top down"], 0, func(i): rig.camera_mode = i)
+	shortcuts = label(toolbar, Rect2(768, 6, 358, 52), "Middle drag to orbit    ·    Scroll to zoom\nP   Pause    ·    H   Controls", 12, DIM)
+	button(toolbar, Rect2(1127, 13, 141, 38), "Full screen", _fullscreen)
+
+
+func _speed(index: int) -> void:
+	if index >= RATES.size(): return
+	v.speed = RATES[index]
+	settings.select(settings.tab)
+
+
+func _play() -> void:
+	get_viewport().gui_release_focus()
+	if rig.trial.finished:
+		rig.restart()
+	running = not running
+	_refresh()
+
+
+func _reset() -> void:
+	pause()
+	rig.restart()
+	_refresh()
+
+
+func _trigger() -> void:
+	get_viewport().gui_release_focus()
+	if rig.study:
+		if trigger.disabled: return
+		rig.study.trigger()
+		running = true
+		return
+	if rig.trial.finished or rig.attacking: return
+	if v.behavior == 0:
+		v.behavior = 3
+		controls.behavior.select(3)
+	rig.command = true
+	running = true
+
+
+func _step() -> void:
+	pause()
+	rig.tick_world()
+	rig.update_view()
+	_refresh()
+
+
+func _fullscreen() -> void:
+	get_viewport().gui_release_focus()
+	full = not full
+	_layout()
+
+
+func _mouse(event: InputEvent) -> void:
+	if not is_visible_in_tree() or page == 2: return
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+		rig.orbit -= event.relative.x * 0.008
+		rig.tilt = clampf(rig.tilt + event.relative.y * 0.006, -0.02, 1.15)
+	elif event is InputEventMouseButton and event.pressed:
+		get_viewport().gui_release_focus()
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP: rig.zoom = maxf(2.6, rig.zoom - 0.35)
+			MOUSE_BUTTON_WHEEL_DOWN: rig.zoom = minf(10, rig.zoom + 0.35)
+			MOUSE_BUTTON_LEFT: _act(rig.left_click_action(rig._axis()))
+			MOUSE_BUTTON_RIGHT:
+				if rig.can_kick():
+					_act(A.KICK)
+				elif not rig._axis().is_zero_approx():
+					_act(A.PARRY)
+				else:
+					rig.trial.say("Hold A, D or W and right click to parry")
+
+
+func _act(move: int) -> void:
+	if rig.trial.finished: return
+	running = true
+	rig.request(move, rig._axis())
+
+
+func key_press(key: Key) -> void:
+	if page == 2: return
+	if guide.visible:
+		if key in [KEY_H, KEY_ESCAPE]: _help()
+		return
+	match key:
+		KEY_H: _help()
+		KEY_ESCAPE:
+			if full: _fullscreen()
+			else: pause()
+		KEY_P: _play()
+		KEY_RIGHT: _step()
+		KEY_T: _trigger()
+		KEY_R: _reset()
+		KEY_Q: _act(A.DRAW)
+		KEY_F: _act(A.HEAVY)
+		KEY_SPACE:
+			if not rig._axis().is_zero_approx(): _act(A.DODGE)
+		KEY_V:
+			rig.camera_mode = (rig.camera_mode + 1) % 3
+			cam_menu.select(rig.camera_mode)
+
+
+func _physics_process(delta: float) -> void:
+	if not is_visible_in_tree() or page == 2 or not rig: return
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		pause()
+	if rig.study: v.dummy_endless = browser.setup.endless
+	if running:
+		rig.simulate(delta)
+		if rig.trial.finished: pause()
+	else:
+		rig.update_view()
+	_refresh()
+
+
+func _refresh() -> void:
+	if page == 2 or not play: return
+	var t := rig.trial
+	play.text = "Restart" if t.finished else ("Pause   P" if running else "Start   P")
+	focus_play.text = play.text
+	var speed := RATES.find(int(v.speed))
+	speed_menu.select(speed if speed != -1 else 7)
+	var state := "RUNNING" if running else ("PAUSED" if t.elapsed else "READY")
+	if t.finished: state = "ROUND OVER"
+	state_label.text = "%s     /     %.2f×     /     %.1f s" % [state, v.speed / 100.0, t.elapsed / 60.0]
+	var study := rig.study
+	if study:
+		if monitor.visible: monitor.refresh(study)
+		trigger.text = "Trigger attack   T" if browser.setup.fixed else "Alert NPC   T"
+		trigger.disabled = t.finished
+		if study.resident:
+			trigger.text = "Back away   T" if study.nearby() else "Approach   T"
+			trigger.disabled = t.finished or rig.action != A.IDLE
+		elif not t.finished:
+			if browser.setup.fixed:
+				trigger.disabled = browser.setup.attack == 2 or study.enemy.state in [study.State.SWING, study.State.RECOVER]
+			else: trigger.disabled = study.enemy.state != study.State.IDLE
+	else:
+		trigger.text = "Trigger dummy   T"
+		trigger.disabled = rig.attacking or t.finished
+	for i in 2:
+		var unlimited: bool = v.dummy_endless if i else v.endless
+		var who: String = ("NPC" if study else "Dummy") if i else "Player"
+		health[i].text = who + ("    ∞ HP" if unlimited else "    %d / %d HP" % [ceili(t.hp[i]), t.hp_cap[i]])
+		hp_bars[i].visible = not (i == 1 and study and study.resident)
+		if not hp_bars[i].visible: health[i].text = study.title
+		hp_bars[i].size.x = 160.0 * t.hp[i] / t.hp_cap[i]
+		var num: Label = numbers[i]
+		num.visible = v.numbers and t.flash[i] > 0
+		if num.visible:
+			var pos: Vector3 = rig.target.position if i else rig.actor.position
+			num.position = rig.camera.unproject_position(pos + Vector3.UP * (2.05 + (38 - t.flash[i]) * 0.01)) - Vector2(48, 0)
+			num.text = "−" + String.num(t.last_amount[i], 1)
+	energy.size.x = 160.0 * t.stamina / t.maximum
+	energy_text.text = "Stamina    " + ("Unlimited" if v.unlimited else "%d / %d" % [t.stamina, t.maximum])
+	var title: String = Stage.action_title(rig.action) if rig.action in Stage.SOURCES else rig.NAMES[rig.action]
+	round_info.text = "%.2f m     ·     %s" % [rig.actor.position.distance_to(rig.target.position), title]
+	cue.text = rig.cue_text() if running or t.finished else "Click to attack    ·    F  Heavy    ·    Q  Underhand    ·    WASD  Move"
+	if study:
+		if not running and not t.finished:
+			cue.text = "P  Start   ·   WASD  Move   ·   Click to attack   ·   H  Controls" if not t.elapsed else "Paused   ·   P  Resume   ·   →  Step   ·   R  Reset"
+
+	var names := PackedStringArray()
+	for e in t.active.values():
+		names.append((("NPC" if study else "Dummy") if e.side else "You") + "   " + Trial.EFFECTS[e.kind] + " %.1fs" % (e.remaining / 60000.0))
+	effects.visible = not names.is_empty()
+	effects.text = "     ·     ".join(names)
+	settings.update_values()
