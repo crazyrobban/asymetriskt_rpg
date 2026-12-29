@@ -111,13 +111,98 @@ Tänk er två spelare som möter en riddare i tung plåtrustning. Dolken rår va
 
 Varje rustningsdel skyddar sin egen kroppsdel. När riddaren reser sig är huvudet fortfarande oskyddat, så spelarna kan dra nytta av samarbetet under resten av striden.
 
+### Uthållighet och utmattning
+
+Hur mycket vågar jag satsa på nästa hugg om jag också behöver kunna försvara mig? Med 15 poäng kvar kan jag spara kraft till en undanmanöver eller lägga 25 på ett tungt hugg. **Vi vill prova negativ uthållighet.** I det här fallet skulle hugget lämna mig på −10. Träffar jag kanske striden är över. Missar jag måste jag klara mig med fotarbete tills jag har hämtat mig.
+
+I dagens prototyp har spelaren [100 poäng, en sekunds vila och därefter 20 poängs återhämtning per sekund](player/stamina.gd). En [undanmanöver kostar 30](player/dodge.gd) och kräver att hela kostnaden finns kvar. Negativ uthållighet, reglerna nedan och alla nya siffervärden är förslag att speltesta.
+
+#### Vad kostar uthållighet?
+
+| Handling | Under utforskning | I strid |
+| --- | --- | --- |
+| Gå, jogga, backa eller ta vanliga sidsteg | Gratis | Gratis |
+| Sprinta | Låg kostnad per sekund | Högre kostnad per sekund |
+| Hoppa | Låg engångskostnad | Låg engångskostnad |
+| Klättra eller simma | Kostnad över tid | Kostnad över tid |
+| Anfalla eller göra en undanmanöver | Teknikens kostnad | Teknikens kostnad |
+| Hålla garden uppe | Ingen direkt kostnad | Ingen direkt kostnad, långsammare återhämtning |
+| Blockera en träff | Beror på slaget och försvaret | Beror på slaget och försvaret |
+| Lyckas med en parering | Mycket liten kostnad | Mycket liten kostnad |
+
+Låt belastning, rustningsvana och teknik påverka ansträngningen. I förhandsvisningen kan vi följa hur mycket av ett huggs kostnad som redan betalats när spelaren avbryter. Visa eventuell extrakostnad för en miss eller en avbruten attack separat.
+
+| Tillstånd | Uthållighet | Vad märker spelaren? |
+| --- | --- | --- |
+| Normal | Över 20 % | Alla vanliga handlingar är tillgängliga. |
+| Trött | Över 0 till och med 20 % | Tyngre andning och en synlig varning. Attackernas tempo är oförändrat. |
+| Utmattad | 0 eller mindre | Det går att gå, backa och ta sidsteg. Sprint, nya anfall och kraftkrävande undanmanövrer får vänta. |
+
+**En sista ansträngning.** Bara den som fortfarande har positiv uthållighet kan påbörja en handling som går under noll. Låt det påbörjade hugget slutföras och begränsa hur långt under noll värdet kan gå. Vid −10 tar det med prototypens värden 1,5 sekunder från sista kostnaden att nå noll och 2,5 sekunder att nå 20 poäng. Prova separata gränser för när anfall, sprint och gard blir tillgängliga igen. En vanlig träff ska inte i sig starta om vilotiden.
+
+### När garden bryts
+
+Låt slagets kraft och vapnets tyngd, försvararens styrka och vana samt vapnets eller sköldens förmåga att ta emot slaget avgöra kostnaden. Tabellen visar tänkbara uthållighetskostnader för samma försvarare.
+
+| Inkommande angrepp | Svärd | Sköld | Tornsköld |
+| --- | ---: | ---: | ---: |
+| Lätt dolkhugg | 8 | 4 | 2 |
+| Svärdshugg | 15 | 8 | 5 |
+| Tungt yxhugg | 35 | 22 | 15 |
+| Laddat slag med stridshammare | 55 | 35 | 25 |
+
+**Samma yxhugg, tre utfall.** Med 20 poäng kvar och svärdet i gard tar blockeringen emot träffen med sitt vanliga skydd. Kostnaden på 35 ger −15. Slaget slår undan garden, försvararen vacklar till och anfallaren får en kort öppning. Med tornskölden kostar samma slag 15 och lämnar 5 poäng kvar. Är försvararen redan utmattad när slaget träffar går det igenom garden. Rustningen skyddar fortfarande den träffade kroppsdelen.
+
+Prova att låta en blockering som slutar på exakt noll skydda mot den aktuella träffen men bryta garden. Under själva reaktionen ska nästa träff varken starta om den eller driva uthålligheten allt längre ner. Kräv en viss återhämtning innan garden håller igen. Det ger två anfallare en chans att samarbeta utan att kunna låsa fast någon i samma animation.
+
+**Öppen fråga.** Ska en perfekt tajmad parering vara möjlig även vid utmattning? Prova en inlärd teknik som då återger lite uthållighet. En efterföljande kontring kräver fortfarande kraft. På anfallssidan kan *Shield Breaker* öka kostnaden för att blockera, *Overpower* förlänga öppningen, en sköldstöt rubba balansen och *Crushing Blow* göra viss hälsoskada genom en lyckad blockering.
+
 ### Dold strukturskada hos fiender
 
-Varje fiende skulle kunna ha ett dolt värde för strukturskada (*structural damage*) vid sidan av sina hälsopoäng. Ju mer strukturskada fienden samlar på sig, desto lättare tappar den balansen och desto längre tid tar det att återfå fotfästet. Spelarna läser av det på hållningen, andningen och de allt fler snedstegen. Någon mätare visas aldrig.
+Varje fiende skulle kunna ha ett dolt värde för strukturskada (*structural damage*) vid sidan av sina hälsopoäng. Ju mer strukturskada fienden samlar på sig, desto lättare tappar den balansen och desto längre tid tar det att återfå fotfästet. Spelarna läser av det på hållningen, andningen och de allt fler snedstegen. Under vanligt spel är värdet dolt. I Game Lab kan vi visa de båda delarna för att jämföra utfall.
 
-En första skala att prova är 0–100 %. Vid 25 % börjar fienden vackla längre och kan knuffas längre bak. Vid 50 % blir det lättare att slå sönder skadad rustning, vid 75 % ökar risken för fall och förlorade lemmar och vid 90 % öppnar sig fler tillfällen för avslutande slag.
+En möjlig kurva att prova går från 0 till 100 %. Vid 25 % börjar fienden vackla längre och kan knuffas längre bak. Vid 50 % blir det lättare att slå sönder skadad rustning, vid 75 % ökar risken för fall och förlorade lemmar och vid 90 % öppnar sig fler tillfällen för avslutande slag.
 
-**Pareringar och motattacker.** En lyckad parering får fienden att vackla en kort stund (*stagger*). Ju mer kraft fienden lagt i slaget, desto mer strukturskada kan pareringen ge. Hur länge öppningen varar beror på fiendens grundstabilitet, slaget och den samlade strukturskadan. Spelaren väljer själv hur öppningen ska utnyttjas med sina vanliga attacker.
+#### Tillfällig obalans och kvarstående trauma
+
+**Hälsa** beskriver hur skadad karaktären är, **uthållighet** vad den orkar göra och **strukturskada** hur sårbar den är för nästa påfrestning. Vi kan låta strukturskadan fylla rollen som balansmätare (*poise*). En utvilad men svårt skadad riddare orkar hugga men riskerar att tappa fotfästet. En oskadad men utmattad riddare kan få garden bortslagen och ändå stå kvar.
+
+- **Tillfällig obalans** går över när karaktären får andrum. Prova tre sekunder utan ny strukturskada och därefter fem poängs återhämtning per sekund.
+- **Kvarstående trauma** finns kvar när balansen återvänder. Vila efter striden, behandling eller särskilda förmågor kan minska det. Prova att låta en fjärdedel av ny strukturskada bli trauma. En träff som ger 20 poäng skulle då ge 5 trauma och 15 obalans.
+
+Lägg ihop delarna på en skala från 0 till 100. Med 35 trauma och 40 obalans har riddaren 75 % strukturskada. När all obalans gått över återstår 35 %. Med 75 trauma och 25 obalans når riddaren 100 %. Tar en allierad bort 20 obalans sjunker värdet till 80 %.
+
+**Vid 100 % är sårbarheten som störst.** Riddaren kan fortfarande stå och slåss. Att nå gränsen utlöser inget automatiskt fall. Ett avbrott, en omkullslagning eller ett tillfälle till ett avslutande slag förbrukar ingen strukturskada. Återhämtning och behandling sänker värdet.
+
+#### Vad får en träff att göra?
+
+Börja med vad vapnet kan åstadkomma där det träffar. Väg sedan in kraften, försvararens ställning, pågående rörelse, uthållighet och strukturskada. En riddare med skölden stadigt framför sig kan stå emot en stöt som skulle fälla samma riddare direkt efter ett missat hugg. En lätt träff kan avbryta förberedelsen men det kan vara för sent att stoppa en tung sving som redan fått fart.
+
+I *Game Data* kan ett slag till exempel ha 80 i hälsoskada, 25 i strukturskada, 40 i avbrottsstyrka och 30 i knuffkraft. Ange vilka reaktioner slaget tillåter. En dolk ska inte kunna kasta en riddare bakåt bara för att riddaren nått 100 %.
+
+| Möjlig reaktion | Följd |
+| --- | --- |
+| Rycka till | Träffen syns men handlingen fortsätter. |
+| Avbrott | Den pågående handlingen avbryts. |
+| Vackla eller snubbla | Karaktären tappar balansen en kort stund eller tar ofrivilliga steg. |
+| Bruten gard eller knuff bakåt | Försvaret öppnas eller karaktären flyttas ur position. |
+| Fall eller kollaps | Karaktären måste resa sig eller behöver längre tid för att återfå fotfästet. |
+
+Prova gradvisa sannolikheter för **samma lätta träff mot samma riddare**. Vid 0, 25, 50, 75 och 100 % strukturskada kan risken för avbrott vara 5, 10, 25, 45 respektive 70 %. Vid hög strukturskada kan en yxa lättare hugga av en redan skadad, oskyddad arm. En hammare kan slå sönder en sprucken bröstplåt och en träff mot ett skadat ben kan fälla riddaren. En hel armskena ger fortfarande skydd.
+
+#### När kroppen sviker mitt i en rörelse
+
+Vi kan också prova en risk att karaktären själv tappar kontrollen utan att någon ny träff landar. Riddaren kanske snubblar under uppladdningen, tappar garden eller går ner på knä efter ett missat hugg. Visa risken i hållning, andning och fotarbete. Låt spelaren få möjlighet att välja en mindre krävande handling eller dra sig undan.
+
+| Exempel vid 100 % strukturskada | Gång | Lätt hugg | Tungt hugg | Laddat hugg | Stridsrullning | Krävande riktningsbyte i sprint |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Risk att själv tappa kontrollen | 0 % | 5 % | 15 % | 25 % | 15 % | 10 % |
+
+Pröva risken en gång vid ett bestämt tillfälle i rörelsen. Då beror utfallet inte på bildfrekvensen. **Öppet för speltest** är om detta ska gälla spelare, enbart NPC:er eller ersättas med en förutsägbar följd för spelaren. Grundreglerna kan vara gemensamma med olika inställningar för varje karaktär.
+
+#### Pareringar, öppningar och samspel
+
+En lyckad parering får fienden att vackla en kort stund (*stagger*). Ju mer kraft fienden lagt i slaget, desto mer strukturskada kan pareringen ge. Hur länge öppningen varar beror på fiendens grundstabilitet, slaget och den samlade strukturskadan. Spelaren väljer själv hur öppningen ska utnyttjas med sina vanliga attacker.
 
 Som första speltest kan vi parera samma hugg från en tungt rustad riddare vid tre olika tillfällen.
 
@@ -134,6 +219,45 @@ En perk kan låta spelaren välja en försvagning som en lyckad parering också 
 **Samspel mellan vapen.** Båda spelarna bidrar till samma fiendes strukturskada. En sköldstöt kan ge mycket strukturskada men kosta fienden få hälsopoäng. Ett tvåhandssvärd ger en blandning av båda, medan ett spjutstick kan nå en lucka i rustningen på avstånd. En spelare med stridshammare kan få riddaren ur balans och slå sönder armskyddet. Medspelaren med tvåhandsyxa kan då rikta ett tungt hugg mot den blottade armen. En dolk bygger upp lite strukturskada men är farlig när en lucka väl finns.
 
 **Att testa i co-op.** Kan två spelare hålla en fiende ur balans hela striden? Prova i så fall att ge fienden ett kort motstånd mot nya avbrott när den återfår fotfästet.
+
+#### Ett möte byggt kring återhämtning
+
+En tungt rustad riddare håller passagen. En stridspräst bakom riddaren kan läka trauma om besvärjelsen får bli klar. En fanbärare hjälper allierade inom räckhåll att återfå balansen snabbare, förbruka mindre uthållighet och stå emot slag som annars fått dem att vackla.
+
+Spelarna kan avbryta prästen, locka bort riddaren från fanan, slå ut stödet först eller försöka övervinna läkningen med samordnade angrepp. En krigare med sköld och hammare kan skapa öppningar som en *Rogue* med dolk utnyttjar. Visa när en besvärjelse börjar och vem fanan hjälper. Prova begränsad räckvidd, resurser, väntetid mellan kast och en regel för hur flera likadana auror samverkar så att mötet kan ta slut.
+
+Använd samma [utlösande händelser och effekter](#förmågor-effekter-och-modifierare) för färdigheter, egenskaper och föremål. Ange vilken del av strukturskadan varje effekt påverkar.
+
+| Källa | När den verkar | Möjlig effekt |
+| --- | --- | --- |
+| *Regain Footing* | Lyckad undanmanöver | Tar bort 10 obalans. |
+| *Perfect Defence* | Lyckad parering | Tar bort 15 obalans. |
+| *Second Wind* | Uthålligheten passerar från positiv till noll eller lägre | Tar bort 25 obalans en gång, med väntetid innan effekten kan utlösas igen. |
+| *Unbreakable* | Strukturskadan passerar 75 % | Ger tillfälligt motstånd mot att vackla. |
+| Stridsrop | Vid aktivering | Hjälper närstående allierade att återfå balansen. |
+| *Crushing Blow* | Tung träff | Omvandlar en del av befintlig obalans till trauma utan att öka summan. |
+| *Relentless Assault* | Flera träffar i följd | Skjuter upp motståndarens naturliga återhämtning. |
+
+En stabilitetsring kan påskynda återhämtningen, stadiga stövlar minska knuffar, en amulett minska tillkommande trauma och en förstärkt sköld minska strukturskadan vid blockering. En förbannad rustning kan ge bättre skydd men göra det svårare att återfå balansen. Jämför en läkande dryck som faktiskt minskar trauma med en adrenalindryck som tillfälligt dämpar följderna. När adrenalinet går ur kroppen märks den kvarvarande skadan igen.
+
+Variera reglerna mellan fiender. Ett troll kan läka trauma snabbt, en golem kräva reparation och en nekromantiker återställa odöda. Ett skelett kan tåla utmattning men vara känsligt för krosskador. En zombie kan fortsätta sitt anfall trots att den gradvis förlorar rörlighet. En jätte kan kräva samordnade träffar och en bärsärk kan tillfälligt ignorera följderna under sitt raseri.
+
+#### Speltest av uthållighet, gard och strukturskada i Game Lab
+
+I *Game Data → Combat rules* kan vi samla grundvärden för kostnader, lägsta uthållighet, gränsen för att återfå garden, återhämtning och fördelning mellan obalans och trauma. Låt varje NPC ärva eller ändra enskilda värden. Ge avbrott vid träff, egna misslyckanden, tid ur balans, knuffar, fall, förstörd rustning, förlust av lemmar och öppningar för avslutande slag var sin kurva som går att slå av och på.
+
+I *Playtest* vill vi kunna spara startläget, stänga av obegränsad uthållighet och upprepa ett försök med samma slumpfrö. Visa uthållighet även under noll, obalans, trauma, totalsumma, aktiva effekter och tid till nästa återhämtning. Logga handling, fas, träffpunkt, kostnad, värden före och efter, beräknad risk och faktisk reaktion. Dölj sedan mätarna och se om spelarna kan läsa av läget på kroppen.
+
+| Försök | Vad vill vi kontrollera? |
+| --- | --- |
+| Börja på 15 och gör ett hugg för 25. Prova träff och miss. | Jämför att neka hugget, tillåta −10 eller stanna på noll med extra vilotid. När går det att försvara sig igen? |
+| Blockera ett slag som kostar 35 med 36, 35, 20 respektive 0 kvar. | Kontrollera skyddet för den första träffen, exakt noll, bruten gard och nästa träff. Prova sedan en perfekt parering. |
+| Ge riddaren 35 trauma och 40 obalans. Låt den vila. | Med tre sekunders väntan och fem poäng per sekund ska 35 återstå efter elva sekunder. Jämför vila, behandling och adrenalin. |
+| Upprepa samma träff på fem nivåer av strukturskada. | Byt slumpfrö mellan försöken och jämför andelen avbrott med kurvan. Kontrollera vid 100 % att inget fall sker automatiskt och att en reaktion inte tömmer värdet. |
+| Rikta samma yxhugg mot en skyddad och sedan en blottad, skadad arm. | Avgör träffpunkt, skydd och vapentyp vilka följder som över huvud taget är möjliga? |
+| Låt spelaren och riddaren utföra krävande handlingar utan att bli träffade. | Jämför med och utan egna avbrott. Kan spelaren uppfatta risken och välja ett säkrare drag? |
+| Låt två spelare turas om att slå när riddaren återfår balansen. | Jämför utan skydd och med 1,5 sekunders motstånd mot nya avbrott. Får riddaren en chans att agera? |
+| Kör samma möte med riddaren ensam, med prästen och med båda stödfigurerna. | Avbryt läkningen eller dra ut riddaren ur aurans räckvidd. Syns skillnaden mellan läkt trauma och snabbare återhämtning av balans? |
 
 ### Magikern som glaskanon
 
