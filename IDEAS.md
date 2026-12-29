@@ -546,6 +546,92 @@ När vi öppnar ett enskilt vapen gäller redigeringen lokalt som standard. Visa
 
 Samma arbetssätt kan ge en kunglig riddare fler försvarstekniker än en vanlig riddare, en vargvariant större kropp och högre aggression, en plundrarkapten en ledarförmåga eller en starkare läkande dryck större verkan. Vi kan även låta en elitvakt ärva riddarens AI och bara ändra reaktionstid och precision.
 
+### Animationsbibliotek och färdigheter
+
+Samla animationerna under *Game Data → Animations*. Öppna samma resurser från *Movement*, *Actions* och *Combos*. Låt oss hitta en rörelse via skelett, vapentyp, redigerbar underkategori, färdighet och eventuell variant. Spara kategorierna som egna uppgifter så att vi kan byta namn på ett klipp utan att det försvinner ur urvalet.
+
+| Del | Vad bestämmer den? |
+| --- | --- |
+| Animation | Hur rörelsen ser ut. Källan kan vara ett klipp från Blender, en procedur i spelet eller en kombination. |
+| Animationsbibliotek | Vilka rörelser som hör ihop och kan återanvändas av flera vapen eller karaktärer. |
+| Färdighet | Vad handlingen gör, till exempel skada, kostnad, träfffönster och effekter. Varje färdighet har en egen länk till en standardanimation och kan erbjuda varianter. |
+| Rörelseuppsättning (*Moveset*) | Vilka färdigheter vapnet erbjuder och vilken plats varje färdighet har. |
+| Vapen | Vilken uppsättning och vilket bibliotek som används samt vilka val som avviker från vapentypen. |
+| Övergång | Hur slutposen i en rörelse möter startposen i nästa. |
+
+Två vapen kan använda samma färdigheter med olika animationer. *Heavy Attack*, *Flaming Strike* och *Crushing Strike* kan även dela en rörelse men ha olika spelregler. En animerad simrörelse kan granskas innan vattnet fungerar. Simfysiken kan i sin tur provas med en tillfällig rörelse.
+
+#### Exempel på bibliotek för Great Axe
+
+| Underkategori | Exempel på innehåll |
+| --- | --- |
+| *Light Attacks* | Diagonal Cut, Horizontal Cut, Quick Overhead, Reverse Cut |
+| *Heavy Attacks* | Heavy Diagonal, Heavy Overhead, Underhand Swing, Sweeping Strike |
+| *Special Attacks* | Spinning Cleave, Charging Strike, Leaping Strike, Armor Breaker |
+| *Secondary Attacks* | Shaft Bash, Pommel Strike, Hook and Pull |
+| *Defence* | Block, Parry, Deflection |
+| *Movement* | Combat Idle, Combat Walk, Combat Sprint |
+| *Weapon Handling* | Draw Weapon, Sheathe Weapon, Change Grip |
+
+Behåll *Light Attack* och *Heavy Attack* som enkla namn tills vi behöver skilja på flera tekniker. När en variant tillkommer får den ett beskrivande namn. I hela biblioteket kan vi visa *Heavy Diagonal — Right-handed Swing*, *Heavy Diagonal — Left-handed Swing* och *Heavy Diagonal — Wide Stance*. I den valda färdighetens lista räcker det med namnet efter strecket. Låt även *Sweeping Strike* ha *Standard* och *Extended*. Använd beständiga interna ID:n, exempelvis `greataxe_heavy_diagonal_right`, oberoende av visningsnamn och filplats.
+
+#### Så väljer vi animation när vi skapar eller ändrar en yxa
+
+1. Öppna *Game Data → Weapons → Great Axe → Black Iron Great Axe → Moveset*. Börja med den ärvda uppsättningen *Standard Great Axe*. Visa alla yxans färdigheter och en knapp för att lägga till fler.
+2. Välj platsen *Heavy Attack*. Listan *Skill* visar passande tunga attacker för tvåhandsyxa. Välj *Heavy Diagonal*. Standardanimationen väljs direkt.
+3. **Visa den extra listan *Animation Variation* bara när den valda färdigheten har fler än en användbar variant.** Välj exempelvis *Wide Stance*. Byt till *Heavy Overhead* med en enda animation. Då försvinner listan och yxan använder den nya färdighetens klipp. Saknas en animation helt visas *Unassigned* och skapandeguiden.
+4. Spela upp rörelsen med det valda vapnet och den valda kroppen. Visa om valet är ärvt eller lokalt. Spara enbart undantaget på yxan. *Restore inheritance* tar bort undantaget och följer det aktuella grundvalet igen.
+
+Börja med *Fixed*. Den valda varianten spelas varje gång. Senare kan vi diskutera slumpmässigt val bland tillåtna varianter, växling mellan höger och vänster, val via styrningen eller val utifrån ställning och föregående hugg. Kontrollera då att alla spelare ser samma variant och träfförlopp.
+
+**Välj ett annat klipp eller skapa en ny färdighet.** Öppna *Assign existing animation* för att söka i hela biblioteket. Förvalen begränsar listan till rätt vapentyp, underkategori och kompatibelt skelett. *Show all* låter oss granska övriga klipp. Visa varför ett klipp inte passar. Ange om vi ändrar den delade färdigheten eller gör ett undantag på just den här yxan. Att välja en annan animation ska bevara färdighetens skada, kostnad och effekter. Uppmärksamma oss på träffögonblick, vapnets bana, förflyttning och följdslag som behöver granskas.
+
+**Arv i praktiken.** Järnyxan och stålyxan ärver *Heavy Diagonal*. Bödelns yxa får i detta försök *Heavy Overhead* i samma plats. Alla tre får förbättringar av den gemensamma lätta attacken. Om vi enbart byter variant på järnyxan behåller stålyxan sitt val. Visa vilka färdigheter och vapen som använder en delad animation innan vi ersätter den.
+
+#### Arbetsfiler i Blender och separata klipp i Godot
+
+Håll närbesläktade rörelser tillsammans i Blender när vi behöver jämföra poser. Dela upp arbetsfilerna när två personer behöver redigera olika rörelser samtidigt. För nya Blender-animationer vill vi prova att exportera varje klipp för sig, så att en förbättring av ett tungt hugg kan granskas och bytas ut oberoende av de andra klippen.
+
+```text
+blender/humanoid/great_axe/
+    great_axe_attacks.blend
+    great_axe_defence.blend
+    great_axe_combos.blend
+    great_axe_movement.blend
+
+animations/humanoid/great_axe/
+    light_attacks/diagonal_right.glb
+    heavy_attacks/diagonal_right.glb
+    heavy_attacks/diagonal_left.glb
+    heavy_attacks/overhead_standard.glb
+    heavy_attacks/underhand_left.glb
+    secondary_attacks/shaft_bash.glb
+```
+
+Låt varje Blender Action i `great_axe_attacks.blend` innehålla en rörelse. Utgå från samma referensrigg. Prova att exportera bara valt klipp och nödvändiga skelettdata så att vi slipper en ny kopia av kropp och utrustning för varje hugg. Verifiera först att ett sådant klipp fungerar med spelarens befintliga rigg och procedurstyrda grepp i Godot. Behåll fungerande procedurer och befintliga samlade klipp medan vi provar arbetsflödet.
+
+Använd motsvarande indelning för gångarter, simning, klättring, reaktioner, magi, interaktioner och gester. Lägg rörelser för andra skelettfamiljer i egna bibliotek när det behövs. Ett bibliotek kan blanda procedurstyrd gång, ett hugg från Blender med greppkorrigering i spelet och en helt föranimerad specialattack.
+
+**Från fil till färdighet.** Koppla den importerade rörelsen till en animationsresurs med stabilt ID, källa, fil och klippnamn, kompatibel rigg, längd, upprepning och uppgift om kroppen förflyttas av spelet eller animationen. Ange vid behov grepp, start- och slutpos, fotkontakter, vapenkontakt och procedurstyrda korrigeringar. Länka resursen till färdighetens standardval eller lägg till den som variant. Förflyttningen ska räknas en gång. Granska sedan *Heavy Diagonal → Underhand Swing* i *Combos* och prova mot dockan i *Playtest*.
+
+#### Tomma platser och skapandeguide
+
+Låt planerade rörelser finnas som namngivna platser i biblioteket utan att de blir spelbara. Filtrera på tilldelade, otilldelade, procedurstyrda, importerade och kombinerade animationer. Håll utvecklingsplan, uppgifter och teststatus utanför Game Lab.
+
+**Exempel med simning.** Öppna *Movement → Swimming → Swimming Forward*. Om platsen är tom visar vi `swimming_forward`, *No animation assigned*, *Animation creation guide* och *Assign existing animation*. Visa relaterade rörelser som *Floating*, *Diving*, *Surfacing* och *Leaving Water*. Förhandsgranska tilldelade rörelser direkt.
+
+Guiden har fyra delar. *Design* beskriver rörelsen, *Blender* visar rätt modell och rigg, *Export* anger namn och sökväg och *Integration* visar vilken plats och färdighet klippet ska kopplas till. Anpassa instruktionerna efter animationskällan. Med *Copy animation request* får vi en redigerbar förfrågan till Codex med valda ID:n, rigg, vapen, referensposer, längd, övergångar och filvägar.
+
+> Skapa en framåtriktad simrörelse i Blender för den befintliga spelarriggen. Prova en sömlös cykel på 1,2 sekunder med kroppen horisontell, samordnade arm- och bentag, naturlig bålvridning och huvudet över den tänkta vattenlinjen. Låt spelet sköta förflyttningen. Koppla klippet till swimming_forward och granska övergången från flytläge.
+
+För befintliga rörelser visar vi källan och låter oss kopiera en begäran om ändring, byta animation eller återställa ursprunget. Exempelvis kan vi be om större bålvridning under uppladdningen och en mjukare återgång efter ett tungt yxhugg med bibehållen förberedelse, träfftid och spelbalans.
+
+#### Första provet av animationsbiblioteket
+
+- Byt bara högerhugget på en yxa. Kontrollera efter omladdning att vänsterhugget, övriga färdigheter och andra yxor är oförändrade. Återställ arvet och ändra därefter grundvalet.
+- Växla mellan en färdighet utan klipp, en med ett klipp och en med flera varianter. Kontrollera att en tidigare vald variant inte följer med till fel färdighet.
+- Spela samma tunga hugg med olika kroppsmått. Granska båda händerna på skaftet, stödfoten, vapnets bana, träffögonblicket och övergången till nästa attack. Kontrollera att en ändring av visningsnamnet bevarar alla länkar.
+
 ### Första försöket i Game Lab
 
 Börja med en vapentyp, en järnyxa, ett tungt hugg, en parering, effekten *Stagger*, en modifierare, ett karaktärsdrag och en NPC. Skapa sedan en andra yxa från samma typ. Ge den ett eget skadevärde och en extra attack. Ändra den gemensamma förberedelsen, spara, öppna igen och jämför båda yxorna i labbet och spelet. Återställ arvet på den andra yxan och kontrollera att den följer dagens grundvärden.
