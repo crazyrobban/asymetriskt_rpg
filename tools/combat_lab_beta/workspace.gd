@@ -364,16 +364,22 @@ func _explain(index: int) -> void:
 			motion = "setting up the shove" if setup else "driving into the plant"
 		elif preview.selected == Preview.Action.DRAW:
 			motion = "drawing the axe and stepping back" if setup else "driving through the hips"
-		instruction = "Drag or type 0–100%%. This controls when you can switch to %s while %s." % [target.to_lower(), motion]
-		effect = "Raise it to react later or lower it to commit sooner. 0% closes this phase. 100% allows every eligible frame."
+		var action_text: String = {
+			"parry": "start a parry", "dodge": "dodge", "light": "switch to a light cut",
+			"bash": "switch to a shaft bash", "heavy": "switch to a heavy swing"
+		}[row.target]
+		instruction = "Drag or type 0–100%% to set how much time you have to %s while %s." % [action_text, motion]
+		effect = "Increase this value so you can react later and still %s. Lower it and you’ll need to decide sooner." % action_text
+		if row.target == "parry":
+			effect = "Increase this value so you can react later and still parry. You can still press parry as early as before."
 		if not enabled[row.target].button_pressed:
 			example = "%s is off. Check its box to use these percentages for both phases." % target
 		elif not row.count:
-			example = "At %d%%, no frames allow %s during %s. Try 100%% and compare the bar above." % [number, target.to_lower(), phase]
+			example = "At %d%%, you can’t %s during %s. Try 100%% to allow it whenever the combat rules permit." % [number, action_text, phase]
 		else:
-			example = "At %d%% you can switch to %s for %d ms (%d frames) of %s." % [number, target.to_lower(), ms, row.count, phase]
-			if not setup and preview.selected == Preview.Action.HEAVY and preview.tuning.values.hold > 0:
-				example += " The pull hold slows the motion."
+			example = "At %d%%, you have %d ms (%d frames) during %s to %s." % [number, ms, row.count, phase, action_text]
+			if not setup and row.target == "parry" and preview.tuning.values.parry_delay > 0:
+				example += " A late parry takes longer to become active."
 	else:
 		title = preview.phase_names()[index]
 		instruction = "Drag or type 40–1000 ms to set how long this movement takes. " + row.hint

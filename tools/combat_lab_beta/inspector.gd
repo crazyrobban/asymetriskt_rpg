@@ -152,7 +152,7 @@ func rebuild(reset_scroll := false) -> void:
 					var key := Tune.Rules.key(source, target, part)
 					_field("Preparation" if part == "prep" else "Windup",
 						tune.values[key], Vector2(0, 100), "%", func(n): tune.values[key] = roundi(n),
-						preview.cancel_defaults[key], "How much of this phase allows a switch to %s. Set 0 to close it." % check.text)
+						preview.cancel_defaults[key], "Increase this to give yourself more time to switch to %s. At 0%%, you can’t switch during this phase." % check.text)
 	if p >= 0:
 		if _section("Animation"):
 			match a:
