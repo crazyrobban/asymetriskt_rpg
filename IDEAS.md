@@ -978,6 +978,69 @@ Visa tillåten rörelseyta, skyddsbåge, planerad förflyttning och faktisk bana
 4. Jämför lyckad parering, misslyckad parering och bruten gard. När kan spelaren ta ett eget steg, vrida sig och kontra igen? Granska samma ögonblick med fri kamera och mållåsning.
 5. Spela upp en rullning och ett garderat sidsteg. Försök styra om under frånskjut, mitt i rörelsen och vid landning. Jämför slutpositionen och när styrningen återkommer.
 
+### Kollisioner, knuffar och att hålla en position
+
+**Vi vill prova att låta situationen avgöra hur medspelare kolliderar.** Två spelare ska kunna mötas i en smal dörröppning på väg genom ett värdshus. Samma öppning ska gå att försvara när den ena spelaren planterar fötterna och tar spjärn bakom en sköld. Det ska synas på hållningen när någon aktivt håller sin position.
+
+| Vilka möts? | Första beteendet att prova |
+| --- | --- |
+| Två medspelare | Ge varandra lite plats vid vanlig förflyttning. Den som tagit spjärn kan hålla sin plats tills garden bryts eller spelaren släpper ställningen. |
+| Spelare och fiende | Blockera vägen för varandra. Den som vinner mark kan tränga undan den andra. |
+| Två fiender | Försök gå runt varandra och ta hänsyn till att en kamrat redan upptar platsen. |
+| Spelare och civil | Låt den civila kliva åt sidan om det finns plats. |
+| Karaktär och vägg | Stoppa rörelsen in i väggen. Låt det gå att fortsätta längs väggen. |
+| Fallande karaktär och någon i vägen | Pröva om fallet får nästa person att tappa balansen. |
+| Karaktär och död kropp | Prova ett litet hinder som går att kliva över även i en trång passage. |
+
+#### Vanlig kroppskontakt och avsiktliga knuffar
+
+En stor orch kan långsamt tränga undan en liten goblin men få svårt att flytta en riddare som tar spjärn bakom en tornsköld. Vid vanlig gång ska lätt kontakt i sig varken skada någon eller avbryta ett anfall. Ta hänsyn till bådas kroppsvikt, utrustning, styrka, fart, riktning, ställning, grepp mot marken, strukturskada och om de aktivt håller emot.
+
+Ge avsiktliga tekniker egna animationer, krav och uthållighetskostnader i *Game Data* och *Actions*. En knuff med händerna skapar avstånd. En axeltackling utnyttjar ansatsen. En kort sköldstöt rubbar balansen medan ett längre tryck med skölden driver motståndaren bakåt. En spark kan öppna garden och en kroppstackling kan hejda en framrusande fiende. Försvararen kan möta stöten genom att ta spjärn.
+
+**Samma riddare i full fart mot fem olika motståndare.** Prova först rakt framifrån och upprepa från sidan och bakifrån. Jämför hur en förberedd försvarare tar emot stöten med vad som händer när samma försvarare blir överraskad.
+
+| Motståndare | Möjligt utfall |
+| --- | --- |
+| Liten goblin | Knuffas bakåt eller faller. |
+| Lätt utrustad *Rogue* | Förlorar mark eller vacklar. |
+| Mötande riddare i full fart | Båda tappar balansen. |
+| Sköldbärare som tagit spjärn | Angriparen bromsas upp eller snubblar. |
+| Jätte | Angriparen får själv ta den största delen av stöten. |
+
+#### När den som knuffas träffar något annat
+
+Följ förflyttningen fram till nästa kontakt. Utgå från den fart som då finns kvar och vad karaktären träffar. En hård stöt mot en stenmur kan ge ytterligare strukturskada. Ett trästaket kan ge vika och en annan fiende kan dras med i fallet. En knuff vid en trappa kan leda till att någon tumlar nerför stegen. Vid ett stup avgör själva fallet följderna. Eld kan ge brännskador och vatten kan göra det svårt att återfå fotfästet.
+
+#### Hålla en passage tillsammans
+
+En riddare tar spjärn i en smal gång. Bakom riddaren kan en *Rogue* eller magiker utnyttja öppningar i försvaret. Fienderna kan försöka pressa sig igenom, bryta garden med ett tungt slag, dra riddaren ur position, anfalla på avstånd eller välja en annan väg.
+
+Prova också två sköldbärare som pressar mot varandra. Båda förbrukar uthållighet så länge de aktivt trycker på. Styrka, vikt, fotfäste, återstående ork och hjälp bakifrån kan avgöra vem som vinner mark. När den ena blir utmattad kan garden brytas och hela ledet ge vika. Pröva hur en medspelare avsiktligt kan hjälpa till utan att ett vanligt försök att gå förbi får samma effekt.
+
+#### Kollisionsprov i Game Lab
+
+Under *Movement → Collision & Pushing* väljer vi två karaktärer och sparar ett gemensamt startläge. Börja på plan sten med ett möte rakt framifrån (0°). Värdena nedan är ett provfall.
+
+| Inställning | Karaktär A | Karaktär B |
+| --- | ---: | ---: |
+| Kroppsvikt | 85 kg | 70 kg |
+| Utrustning | 35 kg | 15 kg |
+| Styrka | 18 | 12 |
+| Fart | 6 m/s | 0 m/s |
+| Ställning | Rusar fram | Tar spjärn |
+
+Låt oss ändra underlag, lutning och infallsvinkel. Slå av och på rörelsemängd, utrustningsvikt, styrka, strukturskada, följdkollisioner och miljöskador var för sig. Visa kontaktpunkten, riktning, relativ hastighet och stötens styrka med pilar och mätvärden. Markera var båda stod före och efter stöten. Logga förflyttning, förbrukad uthållighet, förlorad balans, eventuell skada och när båda kan agera igen.
+
+| Försök | Vad vill vi kontrollera? |
+| --- | --- |
+| Möt en medspelare i en dörröppning. Prova fast blockering, mjuk undanträngning och situationsberoende kollision. | Kan båda passera vid utforskning? Går det att hålla dörren när någon tar spjärn och öppna vägen igen när garden sänks? |
+| Gå in i samma mål, knuffa det och tackla sedan med ansats. | När ger målet vika? Hur skiljer sig träningsdockan, en aktiv fiende och samma fiende i en grupp? |
+| Upprepa tacklingen mot de fem motståndarna. Ändra därefter bara vinkeln eller markens grepp. | Vem flyttas, vem vacklar och hur långt fortsätter angriparen? |
+| Placera en mur, ett staket, en andra fiende eller en trappa bakom målet. Variera avståndet. | Skilj den första knuffen från följderna av nästa kontakt i loggen. Kontrollera även fall, eld och vatten. |
+| Pressa sköld mot sköld med och utan hjälp bakifrån. | När tar orken slut, när bryts garden och hur reagerar resten av ledet? |
+| Kör samma försök från två datorer. | Ser båda spelarna samma positioner, avbrott och öppningar utan ryck eller upprepade knuffar från en enda stöt? |
+
 ### Första rörelseprovet i Game Lab
 
 En framtida flik *Movement* kan använda samma karaktär och utrustning som *Characters* och *Playtest*. Prova en bana med dörröppning, trappa, backe och olika underlag.
