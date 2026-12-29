@@ -25,7 +25,10 @@ func _init(stage) -> void:
 	bot.duel = self
 	bot.tuning = stage.tuning
 	bot.trial = stage.trial
+	# The original stage sets a standalone window title during startup.
+	var title: String = stage.get_window().title
 	stage.add_child(bot)
+	stage.get_window().title = title
 	stage.hud.add_child(score)
 	score.hide()
 

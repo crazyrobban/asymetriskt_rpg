@@ -46,6 +46,7 @@ func run() -> void:
 	t = stage.trial
 	check(stage.camera_mode == 0, "Training dummy opens in orbit")
 	arena.tabs[3].pressed.emit()
+	check("Combat Lab Beta" in root.title, "Embedded knight preserves the beta window title")
 	duel = stage.duel
 	config = arena.fighters.values
 	check(stage.fighting and duel.bot.visible and arena.monitor.visible, "Sparring runs the active opponent")
