@@ -17,6 +17,7 @@ var _level: Node3D
 var _lobby: Node
 var _player: CharacterBody3D
 var _next_chime := 0.0
+var _align_until := 0.0
 var _watching: Dictionary[int, bool] = {}
 var _pouring := 0
 var _seat := -1
@@ -72,6 +73,11 @@ func party(lobby: Node) -> void:
 func _arrived() -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if _lobby and local_id == 1 and _lobby.session.players.has(id):
+		# The first rendered street can stall a peer after its initial sample.
+		# Recheck once a second during arrival, then use the normal cadence.
+		if not _watching.has(id):
+			_align_until = _time + 4.0
+			_next_chime = minf(_next_chime, _time + 1.0)
 		_watching[id] = true
 		_sync.rpc_id(id, tab.snapshot(), 0)
 		_chime.rpc_id(id, _level.street_time)
@@ -235,7 +241,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_time += delta
 	if not _watching.is_empty() and _time >= _next_chime:
-		_next_chime = _time + 6.0
+		_next_chime = _time + (1.0 if _time < _align_until else 6.0)
 		for id: int in _watching:
 			_chime.rpc_id(id, _level.street_time)
 	if local_id == 1 and tab.advance(delta):
