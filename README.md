@@ -101,7 +101,7 @@ Select a portrait to review it. **Confirm** saves the choice permanently for tha
 
 The [character slots](docs/screenshots/subclass-slots.jpg) and [party roster](docs/screenshots/subclass-party.jpg) show the choice. Base stats, equipment, skills and [perks](PERKS.md) stay the same. Each player saves their own choice in `user://characters/slot_N/subclass/choice.json`. Running a level without a slot keeps the choice for that session only.
 
-[Watch a level-up and all three classes choosing subclasses](docs/screenshots/subclasses.mp4) (32 seconds).
+[Watch a level-up and all three classes choosing subclasses](docs/screenshots/subclasses.mp4) (32 seconds). In co-op, a teammate’s kill can unlock the gallery while you have it open. [Watch both players reach level 10, confirm separate choices and change hosts](docs/screenshots/subclasses-coop.mp4) (40 seconds).
 
 ### Target lock
 
