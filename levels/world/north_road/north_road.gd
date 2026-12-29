@@ -1,5 +1,7 @@
 extends "res://levels/world/exploration.gd"
 
+signal assembled
+
 const Crow := preload("res://levels/world/north_road/havens/crow.gd")
 const Quarter := preload("res://levels/world/north_road/havens/quarter.gd")
 const HighhavenLife := preload("res://levels/world/north_road/havens/highhaven_life.gd")
@@ -8,7 +10,8 @@ const Dunmourn := preload("res://levels/world/north_road/havens/dunmourn.gd")
 const StreetWear := preload("res://levels/world/north_road/havens/street_wear.gd")
 const Day := preload("res://levels/world/north_road/havens/day.gd")
 const Inn := preload("res://levels/world/tavern/inn.gd")
-const Arrival := preload("res://levels/world/tavern/arrival.gd")
+const Arrival := preload("res://levels/world/north_road/arrival.gd")
+const Journey := preload("res://interface/journey.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Landscape := preload("res://levels/world/north_road/landscape.gd")
 const Landmarks := preload("res://levels/world/north_road/landmarks.gd")
@@ -17,14 +20,18 @@ const RouteMap := preload("res://levels/world/north_road/route_map.gd")
 
 @export var visit_tavern := false
 var arriving := false
+var journey: Journey
+var _preview: Arrival
+var _jobs: Array[int] = []
+var _sampling: Landscape.Sampling
 var sanctuary := ""
 var tavern: Inn
 var party_index := -1
 var plan: Route
 var current_zone := -1
 var _sails: Array[Node3D] = []
-var directions := Wayfinder.new()
-var route_map := RouteMap.new()
+var directions: Wayfinder
+var route_map: RouteMap
 var day: Day
 var quarters: Array[Quarter] = []
 var street_time := 0.0
@@ -57,19 +64,14 @@ func _ready() -> void:
 	sky.sky_material = material
 	$WorldEnvironment.environment.sky = sky
 	day = Day.new($WorldEnvironment.environment, $Sun)
-	var arrival: Arrival
-	if _start_at_inn() and DisplayServer.get_name() != "headless" and RenderingServer.is_render_loop_enabled() \
-			and RenderingServer.get_current_rendering_method() == "gl_compatibility":
-		arriving = true
-		arrival = Arrival.new()
-		add_child(arrival)
-	super()
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.86
 	_passage.shape = capsule
 	_passage.collision_mask = 1
 	_passage.exclude = [player.get_rid()]
 	$HUD/Travel.shared = party_seed > 0
+	directions = Wayfinder.new()
+	route_map = RouteMap.new()
 	directions.name = "Directions"
 	directions.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	$HUD.add_child(directions)
@@ -83,8 +85,45 @@ func _ready() -> void:
 	route_map.pivot_offset = Vector2(0, half_height)
 	get_viewport().size_changed.connect(_fit_hud)
 	_fit_hud()
-	if arrival:
-		arrival.prepare_room()
+	await super()
+
+
+func generate(value: int) -> void:
+	if arriving:
+		return
+	var graphical := DisplayServer.get_name() != "headless" and RenderingServer.is_render_loop_enabled()
+	if not journey and graphical:
+		journey = Journey.new()
+		add_child(journey)
+		var town := sanctuary
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--sanctuary=") and arg.get_slice("=", 1) in Route.Biomes.STOPS:
+				town = arg.get_slice("=", 1)
+		journey.destination("North Road" if town.is_empty() else town, _start_at_inn())
+	if journey:
+		arriving = true
+		journey.hold(self)
+		journey.advance(12)
+		await journey.next_frame()
+		if graphical and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+			_preview = Arrival.new()
+			add_child(_preview)
+	await super(value)
+	if arriving:
+		journey.advance(62)
+		assembled.emit()
+		if _preview:
+			await _preview.prepare(self)
+			_preview.queue_free()
+			_preview = null
+		journey.show_world()
+		journey.advance(98)
+		await journey.next_frame()
+		arriving = false
+		journey.advance(100)
+		if not party_seed:
+			journey.release(true)
+		journey = null
 
 
 func _start_at_inn() -> bool:
@@ -92,6 +131,12 @@ func _start_at_inn() -> bool:
 
 
 func _exit_tree() -> void:
+	# A player can leave while the sampling jobs still own the route.
+	if _sampling:
+		_sampling.cancel()
+	for job in _jobs:
+		WorkerThreadPool.wait_for_task_completion(job)
+	_jobs.clear()
 	if _enabled_interpolation:
 		get_tree().set_physics_interpolation_enabled(false)
 
@@ -122,11 +167,15 @@ func _build(value: int) -> void:
 	# Terrain sampling can run independently. Commit meshes, nodes and physics
 	# on the scene thread in map order, regardless of which worker finished first.
 	var strips: Array[Landscape] = []
-	var jobs: Array[int] = []
+	_sampling = Landscape.Sampling.new() if arriving else null
 	for index in Route.ZONES.size():
 		var strip := Landscape.new(plan, index)
+		strip.sampling = _sampling
 		strips.append(strip)
-		jobs.append(WorkerThreadPool.add_task(strip.sample, true, "North Road terrain"))
+		_jobs.append(WorkerThreadPool.add_task(strip.sample, true, "North Road terrain"))
+	if _preview:
+		await _preview.light_player(self)
+	var plant_meshes := {}
 	for index in strips.size():
 		var zone := Node3D.new()
 		zone.name = Route.ZONES[index].id
@@ -136,11 +185,19 @@ func _build(value: int) -> void:
 		_sails.append_array(landmarks.sails)
 		if Route.ZONES[index].type == "Sanctuary":
 			quarters.append_array(populate(zone, plan, index))
-		WorkerThreadPool.wait_for_task_completion(jobs[index])
-		strips[index].build(zone, $RiverReflection.get_texture())
+		if arriving:
+			while not WorkerThreadPool.is_task_completed(_jobs.front()):
+				journey.advance(18 + int(20 * _sampling.fraction()))
+				await get_tree().process_frame
+		WorkerThreadPool.wait_for_task_completion(_jobs.pop_front())
+		strips[index].build(zone, $RiverReflection.get_texture(), plant_meshes)
 		if index == Route.zone_at(plan.cave.entrance.z):
 			plan.cave.build(zone)
 		strips[index] = null
+		if arriving:
+			journey.advance(38 + 22 * (index + 1) / strips.size())
+			await get_tree().process_frame
+	_sampling = null
 	_crows.clear()
 	for bird in get_tree().get_nodes_in_group("sanctuary_crows"):
 		if _land.is_ancestor_of(bird):

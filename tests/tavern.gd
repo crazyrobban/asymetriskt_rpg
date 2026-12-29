@@ -178,6 +178,8 @@ func run() -> void:
 	current_scene.get_node("Actions/Tavern").pressed.emit()
 	await scene_changed
 	var level := current_scene
+	while level.arriving:
+		await process_frame
 	inn = level.tavern
 	player = level.player
 	var service := inn.service

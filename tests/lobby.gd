@@ -98,6 +98,7 @@ func test_host() -> void:
 		return
 	await create_timer(0.35).timeout
 	lobby.get_node("%Action").pressed.emit()
+	await session.started
 	await check_world(true)
 	lobby.level.inventory.open()
 	if paused or not lobby.level.inventory.screen.visible:

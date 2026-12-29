@@ -127,10 +127,12 @@ func begin() -> void:
 		return
 	active = true
 	_session.state = _session.State.MIGRATING
-	_began_at = Time.get_ticks_msec()
 	_elected = _local == offer.successor
 	_session._loading.clear()
 	began.emit(_session.players[offer.successor].name, _elected)
+	# Pausing a busy road can take a frame. Start the minimum display
+	# time once the lobby has actually opened the migration screen.
+	_began_at = Time.get_ticks_msec()
 	if _elected:
 		# Retain a confirmed event that arrived after the last clock sample.
 		var live: Dictionary = read_world.call()

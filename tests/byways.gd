@@ -31,9 +31,11 @@ func run() -> void:
 	level.world_seed = 681
 	root.add_child(level)
 	current_scene = level
+	while level.arriving:
+		await process_frame
 	for id in [681, 42, 91273, 3451]:
 		if level.world_seed != id:
-			level.generate(id)
+			await level.generate(id)
 		for frame in 10:
 			await physics_frame
 		check_connections(level)

@@ -11,6 +11,31 @@ const STEP := 2
 const COLUMNS := Route.WIDTH / STEP + 1
 const ROWS := Route.LENGTH / STEP + 1
 
+# Read only a small counter from the scene thread. A job owns all of its
+# geometry until wait_for_task_completion returns, including on cancellation.
+class Sampling:
+	var _lock := Mutex.new()
+	var _work := 0
+	var _cancelled := false
+
+	func cancel() -> void:
+		_lock.lock()
+		_cancelled = true
+		_lock.unlock()
+
+	func advance(units: int) -> bool:
+		_lock.lock()
+		_work += units
+		var active := not _cancelled
+		_lock.unlock()
+		return active
+
+	func fraction() -> float:
+		_lock.lock()
+		var work := _work
+		_lock.unlock()
+		return work / float((ROWS - 1 + 8 * Route.LENGTH / Grass.TILE) * Route.ZONES.size())
+
 class Tile:
 	var index: Vector2i
 	var poses: Array[Transform3D] = []
@@ -20,6 +45,7 @@ class Tile:
 static var _indices := _grid()
 var plan: Route
 var zone: int
+var sampling: Sampling
 var _rng := RandomNumberGenerator.new()
 var _heights := PackedFloat32Array()
 var _vertices := PackedVector3Array()
@@ -51,8 +77,8 @@ static func _grid() -> PackedInt32Array:
 # Only the zone's own numeric buffers and random stream are written here.
 func sample() -> void:
 	_rng = plan.random_stream("verge", zone)
-	_ground()
-	_verges(Route.ZONES[zone].terrain.scree)
+	if not _ground() or not _verges(Route.ZONES[zone].terrain.scree):
+		return
 	_rng = plan.random_stream("wildflowers", zone)
 	for trail in plan.byways:
 		_trail_verges(trail, trail.road, 1)
@@ -61,11 +87,11 @@ func sample() -> void:
 		_end_cliff()
 
 
-func build(root: Node3D, reflection: Texture2D) -> void:
+func build(root: Node3D, reflection: Texture2D, plant_meshes := {}) -> void:
 	_install_ground(root)
 	_rng.seed = hash([plan.seed_value, Route.ZONES[zone].id])
 	var plants := Vegetation.new()
-	plants.prepare(root, _rng.seed)
+	plants.prepare(root, _rng.seed, plant_meshes)
 	for site in plan.sites:
 		if Route.zone_at(site.point.y) == zone:
 			plants.crops(site.fields, site.crops)
@@ -130,13 +156,15 @@ func _orchard(plants: Vegetation, site: Dictionary) -> void:
 				plants.add_tree("Apple", Vector3(x, _ground_y(x, z), z), rng.randf_range(0.86, 1.12))
 
 
-func _ground() -> void:
+func _ground() -> bool:
 	_vertices.resize(ROWS * COLUMNS)
 	_heights.resize(ROWS * COLUMNS)
 	_lanes.resize(ROWS * COLUMNS)
 	_cover.resize(ROWS * COLUMNS)
 	_tints.resize(ROWS * COLUMNS)
 	for row in ROWS:
+		if sampling and row % 10 == 0 and not sampling.advance(10 if row else 0):
+			return false
 		var z := _north + row * STEP
 		var section := plan.section(z)
 		var trail := section.trail
@@ -169,6 +197,7 @@ func _ground() -> void:
 				_tints[i] = climate * smoothstep(83, 123, x * trail.side)
 			else:
 				_tints[i] = Color(0, 0, alpine, ash)
+	return true
 
 
 func _install_ground(root: Node3D) -> void:
@@ -352,9 +381,11 @@ func _trail_verges(trail: Byway, path: Curve2D, id: int) -> void:
 			_tiles.append(tile)
 
 
-func _verges(scree: float) -> void:
+func _verges(scree: float) -> bool:
 	# Keep the dense animated blades near the road and cull in short sections.
 	for row in range(0, Route.LENGTH, Grass.TILE):
+		if sampling and not sampling.advance(8):
+			return false
 		var tile := Tile.new()
 		tile.index = Vector2i(0, row)
 		for i in 1536:
@@ -392,3 +423,4 @@ func _verges(scree: float) -> void:
 			_tuft(tile, p, _rng.randf_range(0.6, 1.2), hue, 0.68 if scree else Day.weather(z) * 0.45)
 		if not tile.poses.is_empty():
 			_tiles.append(tile)
+	return true

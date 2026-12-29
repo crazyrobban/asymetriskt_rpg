@@ -13,21 +13,30 @@ var _meshes := {}
 var _trunks := StaticBody3D.new()
 
 
-func prepare(root: Node3D, world_seed: int) -> void:
+func prepare(root: Node3D, world_seed: int, plant_meshes := {}) -> void:
 	_rng.seed = world_seed
 	_trunks.name = "Trunks"
 	root.add_child(_trunks)
+	# All strips use the same seeded silhouettes and wind materials. The
+	# random placement, collision bodies and tile batches stay per strip.
+	if plant_meshes.is_empty():
+		plant_meshes.merge(_species())
+	_meshes = plant_meshes
+	for kind in _meshes:
+		_batches[kind] = {}
+
+
+func _species() -> Dictionary:
 	var trees := Trees.new()
-	_meshes = {
+	var meshes := {
 		"Spruce": trees.conifer(true), "Fir": trees.conifer(false),
 		"Oak": trees.broadleaf(false), "Birch": trees.broadleaf(true), "Blossom": trees.broadleaf(false, true),
 		"Boulder": _stone(), "Shrub": trees.shrub(), "Reeds": Herbs.new().reeds(),
 		"Flowers": Herbs.new().flowers(), "Gravel": _gravel(),
 	}
 	for crop in CROPS:
-		_meshes[crop] = Herbs.new().sheaf(crop)
-	for kind in _meshes:
-		_batches[kind] = {}
+		meshes[crop] = Herbs.new().sheaf(crop)
+	return meshes
 
 
 func crops(fields: Array[Rect2], harvest: Array = []) -> void:

@@ -20,6 +20,8 @@ class Keeper extends Person:
 	var _look := 0.0
 	var _greeted := false
 	var _nod := 1.0
+	var _elapsed := 0.0
+	var _clock := 0.0
 
 	func _process(delta: float) -> void:
 		if not visitor:
@@ -28,7 +30,21 @@ class Keeper extends Person:
 		var distance := offset.length()
 		if distance > 36:
 			_greeted = false
+			_elapsed = 0.0
 			return
+		# A glance or nod needs full precision up close. At the other
+		# stalls only slow breathing is visible. Offset the two skeletons
+		# by half a tick so their skinning work doesn't land together.
+		var rate := 24.0 if distance < 13.0 else 12.0
+		var offset_tick := 0.5 if base_class == "Warrior" else 0.0
+		_clock += delta
+		_elapsed += delta
+		if distance > 5.5 and _nod >= 1.0:
+			var beat := _clock * rate + offset_tick
+			if floori(beat) == floori(beat - delta * rate) and _elapsed < 1.3 / rate:
+				return
+		delta = _elapsed
+		_elapsed = 0.0
 		_phase += delta * (1.55 if base_class == "Warrior" else 1.84)
 		var facing := smoothstep(0.25, 1.8, -offset.z)
 		var interest := facing * (1.0 - smoothstep(5.5, 10.0, distance))
@@ -139,6 +155,9 @@ func _stall(root: Node3D, p: Vector3, service: String) -> void:
 	var clothes: int = Gear.ITEMS.Shirt | Gear.ITEMS.Pants | Gear.ITEMS.Shoes
 	merchant.human.wear(clothes | Gear.ITEMS.Hat if outfit else clothes)
 	merchant.animate_motion(0, 0.0 if outfit else 0.37, false, false)
+	for part in merchant.human.skeleton.get_children():
+		if part is MeshInstance3D and not part.visible and part.name not in [&"Shirt", &"Pants"]:
+			part.mesh = null
 	Craft.solid(shop, Vector3.UP, Vector3(0.8, 2, 0.8), "Shopkeeper")
 
 

@@ -118,6 +118,7 @@ func host() -> void:
 			return
 	await create_timer(0.35).timeout
 	start_destination()
+	await session.started
 	await check_world()
 	while session.players.size() == count:
 		await process_frame

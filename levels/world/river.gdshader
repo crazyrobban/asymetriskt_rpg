@@ -1,6 +1,7 @@
 shader_type spatial;
 
 uniform sampler2D reflection : filter_linear, repeat_disable;
+uniform float reflection_end;
 varying vec2 world;
 
 void vertex() {
@@ -26,7 +27,10 @@ void fragment() {
 	float froth = clamp(foam * 0.60 + sparkle * 0.22, 0.0, 1.0);
 	float strength = (0.32 + 0.54 * grazing * grazing) * (1.0 - froth);
 	ALBEDO = mix(water * (1.0 - strength), vec3(0.84,0.96,0.90), froth);
-	EMISSION = texture(reflection, uv).rgb * strength;
+	// At a distance the waterline is only a few pixels high. Blend to
+	// the hazy sky colour before the shared mirror stops updating.
+	float haze = smoothstep(reflection_end * 0.72, reflection_end, length(VERTEX));
+	EMISSION = mix(texture(reflection, uv).rgb, vec3(0.52, 0.62, 0.7), haze) * strength;
 	ROUGHNESS = 0.36;
 	SPECULAR = 0.2;
 }

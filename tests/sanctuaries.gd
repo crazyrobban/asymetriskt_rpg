@@ -47,19 +47,21 @@ func run() -> void:
 	visit.pressed.emit()
 	await scene_changed
 	road = current_scene
+	while road.arriving:
+		await process_frame
 	check(road.sanctuary == "dunmourn" and road.spawn.origin.distance_to(
 			road.plan.sanctuary_approach("dunmourn")) < 0.2, "Visit button lost starting point")
-	road.generate(667)
+	await road.generate(667)
 	await frames(9)
 	var original := _manifest()
 	await _tour()
 	var former: WeakRef = weakref(road._crows[0])
-	road.generate(681)
+	await road.generate(681)
 	await frames(8)
 	check(not former.get_ref(), "Rerolled the terrain but left a stale perch")
 	check(_manifest() != original, "No variation between town layouts")
 	await _tour()
-	road.generate(667)
+	await road.generate(667)
 	await frames(8)
 	check(_manifest() == original, "Replayed seed changed workplaces or people")
 	if not failed:

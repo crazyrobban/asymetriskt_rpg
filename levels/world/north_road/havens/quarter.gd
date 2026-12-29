@@ -11,6 +11,8 @@ const Workshop := preload("res://levels/world/north_road/havens/workshop.gd")
 const Roosts := preload("res://levels/world/north_road/havens/roosts.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 
+enum Preview { OFF, STREET, CLOSE }
+
 var kind: String
 var side: int
 var hardship: int
@@ -95,7 +97,8 @@ func _employ(job: StringName) -> Shift:
 
 
 func update(now: float, delta: float, at: Vector3, indoors := 0.0,
-		guests := PackedVector3Array()) -> void:
+		guests := PackedVector3Array(), preview := Preview.OFF) -> void:
+	var preparing := preview != Preview.OFF
 	var observer := at - global_position
 	if observer.length_squared() > 137.0 * 137.0:
 		if _active:
@@ -105,7 +108,8 @@ func update(now: float, delta: float, at: Vector3, indoors := 0.0,
 			_active = false
 			_shade.visible_instance_count = 0
 		return
-	_sounds.advance(now, delta, observer.length(), indoors)
+	if not preparing:
+		_sounds.advance(now, delta, observer.length(), indoors)
 	if not _shade:
 		_shadows()
 		for lamp in find_children("*", "OmniLight3D", true, false):
@@ -124,10 +128,13 @@ func update(now: float, delta: float, at: Vector3, indoors := 0.0,
 		# Stage skeleton allocation during a normal approach. Starting in
 		# a town or arriving directly still shows the nearest people.
 		var near := worker.position.distance_squared_to(observer) < 20.0 * 20.0
-		if worker.step(now, delta, observer, near or not spawned, visitors):
+		if worker.step(now, delta, observer, preparing or near or not spawned, visitors):
 			spawned = true
 		if worker.actor:
-			if worker.rounds and indoors < 0.75 and worker.position.distance_squared_to(observer) < 64.0:
+			if preparing:
+				# Exercise the near and far clothing without advancing a shift.
+				worker.actor.detail.update(0.0 if preview == Preview.CLOSE else worker.position.distance_squared_to(observer))
+			elif worker.rounds and indoors < 0.75 and worker.position.distance_squared_to(observer) < 64.0:
 				_step_sound(worker, indoors)
 			var base := worker.position + Vector3.UP*0.012
 			var pose := Transform3D(Basis.from_scale(Vector3(0.55, 1.0, 0.37)), base)

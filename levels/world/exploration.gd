@@ -14,7 +14,7 @@ func _ready() -> void:
 			world_seed = argument.trim_prefix("--seed=").to_int()
 	if party_seed:
 		world_seed = party_seed
-	generate(world_seed if world_seed != 0 else randi_range(1, 999999))
+	await generate(world_seed if world_seed != 0 else randi_range(1, 999999))
 
 
 func generate(value: int) -> void:
@@ -27,7 +27,7 @@ func generate(value: int) -> void:
 	_land.name = "Valley"
 	add_child(_land)
 	world_seed = value
-	_build(value)
+	await _build(value)
 	player.transform = spawn
 	player.velocity = Vector3.ZERO
 	player.shoulder.rotation.x = -0.125

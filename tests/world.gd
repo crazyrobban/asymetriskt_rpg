@@ -103,6 +103,8 @@ func check_rivers(land: Node, plan: Layout, reflection: SubViewport) -> void:
 	for river in rivers:
 		check(river.material_override.get_shader_parameter("reflection") == reflection.get_texture(),
 				"River is not using the shared reflection")
+		check(river.material_override.get_shader_parameter("reflection_end") == reflection.REFLECTION_END,
+				"River must finish fading before the reflection stops")
 		check((river.layers & camera.cull_mask) != 0 and (river.layers & mirror.cull_mask) == 0,
 				"River hidden from player or visible to its own reflection")
 	# Points on the water plane must line up in both views after the shader's Y flip.

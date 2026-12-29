@@ -81,7 +81,11 @@ func step(now: float, delta: float, visitor: Vector3, allow_spawn: bool,
 		reset_physics_interpolation()
 	_elapsed += delta
 	var interval := 0.0 if distance < 10.0*10.0 else (0.044 if distance < 23.0*23.0 else 0.089)
-	if created or _elapsed >= interval:
+	# Don't reskin every passer-by on the same frame after a busy arrival.
+	# Walking and avoidance still track the shared street clock every frame.
+	var beat := now + phase
+	if created or interval == 0.0 or floori(beat / interval) != floori((beat - delta) / interval) \
+			or _elapsed > 1.5 * interval:
 		actor.detail.update(distance)
 		if tending:
 			actor.care.patient = tending.actor

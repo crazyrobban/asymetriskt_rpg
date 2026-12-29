@@ -1,0 +1,171 @@
+extends SubViewport
+## Draw real street, river and taproom materials on Compatibility before the
+## shoulder camera takes over. The player's transform and the clock stay put.
+
+const Journey := preload("res://interface/journey.gd")
+const Quarter := preload("res://levels/world/north_road/havens/quarter.gd")
+const Wayside := preload("res://levels/world/north_road/wayside.gd")
+const Embers := preload("res://levels/world/north_road/havens/embers.gd")
+
+# Local eye, yaw in degrees, vertical field of view, sunlight, far plane.
+# A wide side view catches the distinct outfits at both corner tables.
+const VIEWS := [
+	[Vector3(0.74, 1.82, 12.7), 0, 63, true, 640],
+	[Vector3(0.30, 1.87, 8.35), 0, 87, true, 22],
+	[Vector3(0, 1.87, 2.1), 0, 103, true, 22],
+	[Vector3(0, 1.87, 2.1), 0, 103, false, 22],
+	[Vector3(0, 1.87, 5.3), 0, 74, false, 22],
+	[Vector3(-1.5, 1.55, -2.1), 208, 94, false, 640],
+	[Vector3(-5.1, 1.4, 1.5), 270, 93, false, 640],
+	[Vector3(4.4, 1.85, 0.1), 90, 104, false, 640],
+	[Vector3(0, 2.1, -3.8), 180, 90, false, 640],
+	[Vector3(0, 1.85, 3.8), 180, 82, true, 22],
+	[Vector3(0, 1.85, 7.8), 180, 86, true, 640],
+]
+
+# Cross the gates as well as looking out from the spawn point. Residents
+# change their clothes mesh at close range and firelight affects the street.
+const STREETS := ["highhaven", "ashwick", "dunmourn"]
+const STATIONS := [0.0, 9.0, 19.0, 34.0]
+
+var _eye := Camera3D.new()
+var _screen: Journey
+
+
+func light_player(road: Node3D) -> void:
+	# Only the player and sky exist here. Let the driver prepare their
+	# materials while the worker threads are still sampling the landscape.
+	_screen = road.journey
+	size = Vector2i(320, 180)
+	msaa_3d = road.get_viewport().msaa_3d
+	render_target_update_mode = UPDATE_ALWAYS
+	_eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_eye)
+	_eye.global_transform = road.get_viewport().get_camera_3d().global_transform
+	_eye.far = 0.25
+	await RenderingServer.frame_post_draw
+	_eye.far = 5.0
+	# A fresh driver may spend seconds compiling all skin, hair and outfit
+	# variants at once. Reveal only the visible pieces, a few per draw.
+	var parts: Array[MeshInstance3D] = []
+	for part in road.player.model.find_children("*", "MeshInstance3D", true, false):
+		if part.is_visible_in_tree() and part.mesh:
+			parts.append(part)
+	for part in parts:
+		part.hide()
+	for i in parts.size():
+		parts[i].show()
+		if i % 3 == 0 or i + 1 == parts.size():
+			_screen.advance(13 + 5 * i / parts.size())
+			await RenderingServer.frame_post_draw
+	render_target_update_mode = UPDATE_DISABLED
+	await get_tree().process_frame
+
+
+func prepare(road: Node3D) -> void:
+	_screen.advance(66)
+	await _screen.next_frame()
+	# Draw street decals, firelight and the assembled party in the main
+	# framebuffer. Some of these passes differ from the small preview.
+	var spawn: Vector3 = road.spawn.origin
+	var shoulder := road.get_viewport().get_camera_3d()
+	_screen.show_world()
+	_eye.reparent(road)
+	_eye.make_current()
+	_eye.global_transform = shoulder.global_transform
+	# Split shaders for nearby clothing, buildings and distant scenery.
+	# The lobby can process departures and readiness between draws.
+	var planes := [2.4, 8.0, 17.0, 48.0]
+	for i in planes.size():
+		_eye.far = planes[i]
+		await RenderingServer.frame_post_draw
+		_screen.advance(68 + 2 * i)
+	_eye.far = 640
+	_eye.fov = 98
+	for i in STREETS.size():
+		var entry: Vector3 = road.plan.sanctuary_approach(STREETS[i])
+		road.day.illuminate(entry.z, 0.0, 0.0)
+		# Prepare the player's outfit in each region's light too.
+		_eye.global_transform = shoulder.global_transform
+		_screen.advance(75 + 4 * i)
+		await _workshop()
+		_screen.advance(76 + 4 * i)
+		for j in STATIONS.size():
+			var point: Vector3 = road.plan.route_point(entry.z - STATIONS[j])
+			_eye.global_position = point + Vector3.UP * 1.87
+			if j == 0:
+				# Draw the architecture before adding the animated crowd.
+				_eye.rotation_degrees = Vector3(-12, 0, 0)
+				await RenderingServer.frame_post_draw
+				_screen.advance(77 + 4 * i)
+			# Show the close outfits once even if a patrol starts far away.
+			_stage_street(road, point, Quarter.Preview.CLOSE if j == 1 else Quarter.Preview.STREET)
+			for angle in [0, 90, 180, 270]:
+				_eye.rotation_degrees = Vector3(-12, angle, 0)
+				await RenderingServer.frame_post_draw
+			if j < 2:
+				_screen.advance(78 + 4 * i + j)
+	shoulder.make_current()
+	_eye.reparent(self)
+	_eye.make_current()
+	render_target_update_mode = UPDATE_ALWAYS
+	_stage_street(road, spawn)
+	_screen.advance(88)
+	var ford: Vector2 = road.plan.crossings[0]
+	road.day.illuminate(ford.y, 0.0, 0.0)
+	_eye.global_position = road.plan.route_point(ford.y + 11.0) + Vector3.UP * 1.87
+	_eye.rotation_degrees = Vector3(-14, 0, 0)
+	await RenderingServer.frame_post_draw
+	road.day.illuminate(road.tavern.global_position.z, 0.0, 0.0)
+	await _room(road.tavern, road.get_node("Sun"))
+	road.day.illuminate(spawn.z, 0.0, 0.0)
+	render_target_update_mode = UPDATE_DISABLED
+	_screen.advance(96)
+	await get_tree().process_frame
+
+
+func _workshop() -> void:
+	# The first hammer blow and saw stroke happen after the town clock
+	# starts. Draw their short bursts here without making the workers act.
+	var effects := Node3D.new()
+	_eye.add_child(effects)
+	effects.position = Vector3(0, -0.5, -2.0)
+	Embers.plume(effects, Vector3.ZERO, 0.35, 1.1, true)
+	Embers.plume(effects, Vector3.FORWARD * 116.0, 1.1, 11.0)
+	for dust in [false, true]:
+		var burst := Embers.sparks(effects, Vector3.ZERO, dust)
+		burst.process_mode = PROCESS_MODE_ALWAYS
+		burst.preprocess = 0.06
+		burst.emitting = true
+	await RenderingServer.frame_post_draw
+	Embers.flame(effects, Vector3.LEFT, 0.2)
+	Wayside.light_fire(effects, Vector3.RIGHT, 0.8)
+	Embers.lamp(effects, Vector3.ZERO, 1.0, 0.6)
+	await RenderingServer.frame_post_draw
+	effects.queue_free()
+
+
+func _stage_street(road: Node3D, point: Vector3, view := Quarter.Preview.STREET) -> void:
+	for district in road.quarters:
+		district.update(0.0, 0.0, point, 0.0, PackedVector3Array(), view)
+
+
+func _room(inn: Node3D, sun: DirectionalLight3D) -> void:
+	var lit := sun.visible
+	inn.preview_room(true)
+	for i in VIEWS.size():
+		var view: Array = VIEWS[i]
+		if sun.visible and not view[3]:
+			# Street smoke and fire are also visible through the open doors
+			# when the interior suppresses directional light.
+			sun.hide()
+			_eye.far = 640
+			await _workshop()
+		sun.visible = view[3]
+		_eye.global_transform = inn.global_transform * Transform3D(Basis(Vector3.UP, deg_to_rad(view[1])), view[0])
+		_eye.fov = view[2]
+		_eye.far = view[4]
+		await RenderingServer.frame_post_draw
+		_screen.advance(89 + 6 * i / (VIEWS.size() - 1))
+	inn.preview_room(false)
+	sun.visible = lit

@@ -26,9 +26,8 @@ func follow(lobby: Node) -> void:
 	var labels := Nameplates.new(_members, _companions)
 	labels.position = -position
 	add_child(labels)
-	var order := _members.keys()
-	for i in order.size():
-		_faces[order[i]] = lobby.get_node("%Slots").get_child(i).face
+	for id in _members:
+		_faces[id] = lobby.seat(id).face
 	queue_redraw()
 
 

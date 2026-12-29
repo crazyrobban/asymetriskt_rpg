@@ -11,16 +11,24 @@ func run() -> void:
 	var culling := root.use_occlusion_culling
 	var interpolating := is_physics_interpolation_enabled()
 	var graphical := DisplayServer.get_name() != "headless"
+	if graphical and "--full-hd" in OS.get_cmdline_user_args():
+		root.borderless = true
+		# Wayland can apply the initial decorated size after the first frame.
+		if DisplayServer.get_name().to_lower() == "wayland":
+			await create_timer(0.35).timeout
+		root.get_node("Preferences").set_display("Windowed", Vector2i(1920, 1080))
+		await process_frame
 	Slots.directory = saves.get_current_dir()
 	check(Slots.create(0, "Walker", "Warrior") == OK and Slots.select(0), "Cannot create test slot")
 	var start := Time.get_ticks_msec()
-	change_scene_to_file("res://levels/world/tavern/visit.tscn")
+	var from_street := "--from-street" in OS.get_cmdline_user_args()
+	change_scene_to_file("res://levels/world/north_road/north_road.tscn" if from_street \
+			else "res://levels/world/tavern/visit.tscn")
 	await scene_changed
 	var road := current_scene
-	inn = road.tavern
 	player = road.player
 	var camera := root.get_camera_3d()
-	if graphical and RenderingServer.is_render_loop_enabled() and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+	if graphical and RenderingServer.is_render_loop_enabled():
 		check(road.arriving and road.has_node("Arrival"), "Skipped the room preview")
 		await key(KEY_ESCAPE)
 		check(not road.escape_menu.visible, "Opened the game menu during arrival")
@@ -29,6 +37,12 @@ func run() -> void:
 	while road.arriving:
 		check(not player._controls_enabled, "Walked behind the arrival screen")
 		await process_frame
+	inn = road.tavern
+	if from_street:
+		if player.global_position.distance_to(inn.global_position) > 74.0:
+			check(not inn.keeper, "Kept distant tavern actors after the preview")
+		_place(Vector3(0, 0.12, 10.35), inn.rotation.y)
+		player.model.rotation.y = inn.rotation.y
 	await create_timer(0.5).timeout
 	check(player._controls_enabled and camera == root.get_camera_3d(), "No control after arrival")
 	check(not road.has_node("Arrival"), "Arrival screen remained after opening")

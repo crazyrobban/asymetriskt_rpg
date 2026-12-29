@@ -1,6 +1,8 @@
 extends Node
 
 signal changed
+signal preparing
+signal progress_changed
 signal started
 signal ended(reason: String)
 signal attack_received(id: int, weapon_id: int, move: int, origin: Vector3, left: bool)
@@ -16,8 +18,9 @@ const Migration := preload("res://multiplayer/host_migration.gd")
 const STOPS := preload("res://levels/world/north_road/biomes.gd").STOPS
 const MAX_PLAYERS := 4
 const TIMEOUT := 12.0
+const LOAD_TIMEOUT_MS := 90000
 
-enum State { IDLE, CONNECTING, WAITING, READY, PLAYING, MIGRATING }
+enum State { IDLE, CONNECTING, WAITING, READY, LOADING, PLAYING, MIGRATING }
 
 var state := State.IDLE
 var migration := Migration.new()
@@ -27,6 +30,8 @@ var tavern_seed := 0
 var sanctuary := ""
 # Only the host adds seats. Insertion order determines spawn positions at launch.
 var players: Dictionary[int, Dictionary] = {}
+var progress: Dictionary[int, int] = {}
+var _last_progress: Dictionary[int, int] = {}
 var network_status := ""
 var public_address := ""
 var discovering := false
@@ -164,6 +169,8 @@ func connection_seconds_left() -> int:
 
 
 func _process(delta: float) -> void:
+	if state == State.LOADING:
+		_check_stalls()
 	if state == State.CONNECTING:
 		_deadline -= delta
 		if _deadline <= 0.0:
@@ -180,7 +187,7 @@ func _on_connected(id: int) -> void:
 		if state == State.MIGRATING:
 			_pending[id] = TIMEOUT
 			return
-		if state == State.PLAYING or players.size() >= MAX_PLAYERS:
+		if state in [State.LOADING, State.PLAYING] or players.size() >= MAX_PLAYERS:
 			_peer.disconnect_peer(id)
 		else:
 			_pending[id] = TIMEOUT
@@ -213,9 +220,14 @@ func _register(code: String, nickname: String, base_class: String, appearance: D
 func _publish_roster() -> void:
 	migration.spare.elect(players)
 	for id in players:
-		if id != 1 and multiplayer.get_peers().has(id) and _peer.get_peer(id).get_state() == ENetPacketPeer.STATE_CONNECTED:
+		if _connected_guest(id):
 			_sync_roster.rpc_id(id, players, migration.spare.offer(id))
 	changed.emit()
+
+
+func _connected_guest(id: int) -> bool:
+	return id != 1 and multiplayer.get_peers().has(id) \
+			and _peer.get_peer(id).get_state() == ENetPacketPeer.STATE_CONNECTED
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -223,6 +235,12 @@ func _sync_roster(roster: Dictionary, plan: Dictionary) -> void:
 	if state in [State.IDLE, State.MIGRATING] or not roster.has(multiplayer.get_unique_id()):
 		return
 	players.assign(roster)
+	if state == State.LOADING:
+		for id in progress.keys():
+			if not players.has(id):
+				progress.erase(id)
+				_last_progress.erase(id)
+		progress_changed.emit()
 	migration.receive(plan)
 	if state == State.CONNECTING:
 		_deadline = 0.0
@@ -254,9 +272,12 @@ func _enter_level(road_seed: int, town: String) -> void:
 	if state == State.READY and road_seed >= 0 and road_seed <= 999999:
 		tavern_seed = road_seed
 		sanctuary = town
+		state = State.LOADING
 		# The first shader builds can block either end of the connection.
 		# Terrain needs a longer grace period than the practice arena.
 		for id in players:
+			progress[id] = 0
+			_last_progress[id] = Time.get_ticks_msec()
 			if (hosting and id != 1) or (not hosting and id == 1):
 				_loading[id] = _peer.get_peer(id)
 				if tavern_seed:
@@ -264,9 +285,118 @@ func _enter_level(road_seed: int, town: String) -> void:
 				else:
 					_loading[id].set_timeout(16, 11000, 20000)
 		_peer.host.flush()
-		_first_pose_frame = Engine.get_process_frames() + 2
-		state = State.PLAYING
-		started.emit()
+		preparing.emit()
+
+
+func report_progress(percent: int) -> void:
+	var id := multiplayer.get_unique_id()
+	if not _advance(id, percent):
+		return
+	if hosting:
+		_publish_progress(id)
+	elif percent == 100:
+		_finished.rpc_id(1)
+	else:
+		_report.rpc_id(1, percent)
+
+
+# Intermediate values supersede older ones. A dropped percentage must never
+# delay a ready message on ENet's reliable channel.
+@rpc("any_peer", "call_remote", "unreliable")
+func _report(percent: int) -> void:
+	if percent < 100:
+		_receive_progress(percent)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _finished() -> void:
+	_receive_progress(100)
+
+
+func _receive_progress(percent: int) -> void:
+	# A guest can only advance their own bar. Two characters can have the
+	# same name, and a guest can leave while another PC is drawing its level.
+	var id := multiplayer.get_remote_sender_id()
+	if hosting and _advance(id, percent):
+		_publish_progress(id)
+
+
+func _advance(id: int, percent: int) -> bool:
+	if state != State.LOADING or not progress.has(id) or percent <= progress[id] or percent > 100:
+		return false
+	progress[id] = percent
+	_last_progress[id] = Time.get_ticks_msec()
+	progress_changed.emit()
+	return true
+
+
+func _publish_progress(id: int) -> void:
+	for guest in players:
+		if guest == id or not _connected_guest(guest):
+			continue
+		if progress[id] == 100:
+			_ready_seat.rpc_id(guest, id)
+		else:
+			_progress.rpc_id(guest, id, progress[id])
+	if progress[id] == 100:
+		_check_ready()
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _progress(id: int, percent: int) -> void:
+	if percent < 100:
+		_advance(id, percent)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _ready_seat(id: int) -> void:
+	_advance(id, 100)
+
+
+func _check_ready() -> void:
+	if not hosting or state != State.LOADING:
+		return
+	for id in players:
+		if progress[id] != 100 or (id != 1 and not _connected_guest(id)):
+			return
+	# The final roster, each 100% report and the release use the same
+	# reliable channel. No level-specific RPC can precede this barrier.
+	for id in players:
+		if id != 1:
+			_begin_play.rpc_id(id)
+	_begin_play()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _begin_play() -> void:
+	if state != State.LOADING:
+		return
+	_first_pose_frame = Engine.get_process_frames() + 2
+	state = State.PLAYING
+	started.emit()
+	_clear_progress()
+
+
+func _clear_progress() -> void:
+	progress.clear()
+	_last_progress.clear()
+
+
+func _check_stalls() -> void:
+	# ENet detects a dead connection. Also handle a connected loader that
+	# stops advancing. Let the host finish its own blocking draws first.
+	if progress[multiplayer.get_unique_id()] < 100:
+		return
+	var now := Time.get_ticks_msec()
+	for id in progress.keys():
+		if progress[id] == 100 or now - _last_progress[id] < LOAD_TIMEOUT_MS:
+			continue
+		if hosting:
+			_last_progress[id] = now
+			_peer.disconnect_peer(id)
+		elif id == 1:
+			close("The host stopped loading. Rejoin the lobby to try again.")
+			return
 
 
 func watch_host() -> void:
@@ -351,10 +481,18 @@ func _on_disconnected(id: int) -> void:
 	if not players.erase(id):
 		return
 	migration.spare.forget(id)
+	progress.erase(id)
+	_last_progress.erase(id)
 	if players.size() == 1:
+		_clear_progress()
+		tavern_seed = 0
+		sanctuary = ""
 		state = State.WAITING
 		_peer.refuse_new_connections = false
 	_publish_roster()
+	if state == State.LOADING:
+		progress_changed.emit()
+		_check_ready()
 
 
 func _lost_host() -> void:
@@ -362,6 +500,8 @@ func _lost_host() -> void:
 		migration.lost_connection()
 	elif state == State.PLAYING and not hosting:
 		migration.begin()
+	elif state == State.LOADING:
+		close("The host left during loading. Join a new lobby to try again.")
 	elif state != State.IDLE:
 		close("Could not stay connected. Check the invite, host and available seats.")
 
@@ -379,6 +519,7 @@ func close(reason := "") -> void:
 	tavern_seed = 0
 	sanctuary = ""
 	_loading.clear()
+	_clear_progress()
 	_first_pose_frame = 0
 	_clear_pose_order()
 	hosting = false
