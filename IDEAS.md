@@ -366,3 +366,125 @@ Samma arbetssätt kan ge en kunglig riddare fler försvarstekniker än en vanlig
 Börja med en vapentyp, en järnyxa, ett tungt hugg, en parering, effekten *Stagger*, en modifierare, ett karaktärsdrag och en NPC. Skapa sedan en andra yxa från samma typ. Ge den ett eget skadevärde och en extra attack. Ändra den gemensamma förberedelsen, spara, öppna igen och jämför båda yxorna i labbet och spelet. Återställ arvet på den andra yxan och kontrollera att den följer dagens grundvärden.
 
 Om försöket fungerar kan vi flytta över fler delar från Combat Lab stegvis. Samma editor skulle senare kunna hantera exempelvis loot, tillverkningsrecept, handel, uppdrag och miljöeffekter.
+
+## Rörelse, utrustning och färdighetsutveckling
+
+Efter arbetet med Combat Lab vill vi ta oss an rörelsesystemet. En riddare i plåt och en *Rogue* i läder ska kunna hålla ihop under en lång resa men välja olika sätt att undvika samma yxhugg.
+
+**Utgångspunkten är två rörelselägen och en separat flagga för pågående strid.** Vi vill också skilja utrustningens vikt från hur den begränsar rörelserna. Hur tekniker låses upp är fortfarande öppet. Alla siffror nedan är exempel att prova i Game Lab.
+
+### Utforskning och strid
+
+| Rörelseläge | Vad styr det? | Exempel |
+| --- | --- | --- |
+| Utforskning | Gång, jogg, sprint och resans uthållighetskostnad | Spelaren kan springa längs en väg med draget vapen och se sig över axeln. |
+| Strid | Fotarbete framåt, åt sidan och bakåt, korta ruscher och undanmanövrer | Spelaren kan backa med garden uppe eller röra sig runt en motståndare. |
+
+**Rörelseläget** styr hur karaktären rör sig just nu. Vi kan prova att låta mållåsning, gard eller en attack aktivera stridsrörelserna. Att dra vapnet behöver inte räcka. Om en fiende får syn på spelaren bakom ett träd ska spelaren kunna fortsätta springa utan att plötsligt sakta ner.
+
+**Stridsflaggan** avgör bland annat när resebonusar får användas. Tänk att spelaren blir anfallen, släpper mållåsningen, stoppar undan vapnet och flyr. Spelaren kan springa fritt igen medan flaggan ligger kvar. Först när spelaren kommit undan återgår resebonusarna. Vi behöver prova hur avstånd till hotet och tid sedan senaste angreppet ska samverka. Att snabbt dra och stoppa undan vapnet ska aldrig ge extra fart mitt i en duell.
+
+Resestövlar kan ge 15 % högre fart på resan. En långdistanslöpare kan förbruka mindre uthållighet under sprint. En skogsvan jägare kan röra sig snabbare genom skogen och en bergsbo kan tappa mindre fart i branta backar. Sådana bonusar lämnar fotarbetet i strid oförändrat.
+
+### Acceleration, inbromsning och rörelsemängd
+
+Två spelare springer mot en dörr och svänger tvärt genom den. Den lätt utrustade spelaren når full fart tidigare och kan ta en snävare sväng. Riddaren behöver börja bromsa tidigare. Båda ska få direkt respons på styrningen. Visa hur karaktären sätter ner foten, tar emot vikten och skjuter ifrån så att fötterna inte glider.
+
+| Rörelse att prova | Lätt utrustning | Tung utrustning |
+| --- | ---: | ---: |
+| Gång | 1,6 m/s | 1,6 m/s |
+| Sprint under resa | 7,0 m/s | 6,5 m/s |
+| Tid till full sprint | 0,6 s | 1,0 s |
+| Tid att stanna efter sprint | 0,3 s | 0,5 s |
+| Uthållighetskostnad för sprint | 100 % | 140 % |
+| Sidled i strid | 2,8 m/s | 2,4 m/s |
+| Byte från vänster till höger i strid | 0,20 s | 0,40 s |
+
+På resa får tyngden främst märkas när man accelererar eller springer länge. I strid märks den mer när man bromsar, byter riktning eller försöker ta sig runt en sköld. Utgå från den faktiska farten. Även en tung riddare bör kunna stanna nästan direkt efter ett litet steg. I full fart kan samma tyngd ge en kraftigare axeltackling och göra riddaren svårare att knuffa ur kurs.
+
+Skilj på kamerans riktning, vart kroppen är vänd, färdriktningen och attackens riktning. Låt spelaren sikta om under förberedelsen, vrida sig mindre när vapnet accelererar och följa slagets bana när hugget väl är på väg. Då kan en motståndare faktiskt kliva ur ett tungt hugg.
+
+### Vikt och bärförmåga
+
+Ge varje föremål en vikt i kg. Visa hur mycket karaktären har på sig, hur mycket som ligger i packningen och hur stor del av bärförmågan som används. Räkna varje föremål en gång. Låt styrka och eventuellt uthållighet påverka bärförmågan.
+
+| Utrustning | Vikt |
+| --- | ---: |
+| Järnyxa | 8 kg |
+| Stålhjälm | 2 kg |
+| Bröstplåt | 12 kg |
+| Brynjehosor | 5 kg |
+| Läderstövlar | 1,5 kg |
+| Ring | 0,1 kg |
+| **På kroppen** | **28,6 kg** |
+| Övrig packning | 9,4 kg |
+| **Totalt** | **38 kg** |
+
+Med 60 kg i bärförmåga blir belastningen ungefär 63 %. Prova en gradvis ökning av ansträngningen så att en ny hjälm inte plötsligt ändrar hela rörelsemönstret. Jämför också **samma last på 30 kg** hos en magiker som orkar bära 40 kg (75 %), en tränad krigare med 60 kg (50 %) och en stark orch med 90 kg (33 %).
+
+*Stark rygg* kan ge 15 kg extra bärförmåga. En förbannelse kan minska bärförmågan med 30 %. Föremålens vikt förblir densamma. En öppen fråga är om ryggsäcken ska påverka balansen annorlunda än utrustning nära kroppen. Ska man kunna lägga av sig den före ett svårt möte och hämta den efteråt?
+
+### Rustningens egenskaper och begränsningar
+
+Jämför två lika tunga uppsättningar. Vikten förklarar hur svårt det är att få stopp på kroppen. Passform, material och konstruktion avgör hur lätt det är att vrida överkroppen, böja benen eller rulla. Undvik att lägga på samma accelerationsstraff igen bara för att ett föremål hör till kategorin tung rustning. Låt attackanimationernas hastighet vara oförändrad.
+
+| Rustning | Möjliga fördelar | Möjliga nackdelar |
+| --- | --- | --- |
+| Läder | Tysta steg, god rörlighet vid klättring och undanmanövrer | Begränsat skydd mot stick och kraftiga slag |
+| Ringbrynja | Följsam, bra skydd mot skärande hugg | Skramlar, behöver vaddering mot trubbiga slag |
+| Plåt | Bra skydd, svårare att få ur balans, kraftfulla tacklingar | Kan hålla kvar värme, kräva mer kraft vid uppresning och begränsa vissa rörelser beroende på passform |
+
+En stålhjälm med fällt visir kan begränsa synfält och hörsel. En bröstplåt kan begränsa vridningen i bålen, axelskydd kan hindra höga armrörelser och tunga stövlar kan göra stegen ljudligare. En stor ryggsäck kan hindra en kullerbytta även om bäraren är stark.
+
+I *Game Data* kan vi låta **Rustning → Tung rustning → Plåt → Bröstplåt av stål** ärva skydd och egenskaper. Ett exemplar i mithril kan behålla skyddet men ha lägre vikt och bättre rörlighet. En välpassande plåtrustning kan också tillåta fler tekniker än en illa sittande med samma vikt.
+
+**Rustningsvana** kan minska svårigheten att röra sig i rustningen. Om plåten ger 20 % extra ansträngning vid uppresning kan en van bärare få 15 % och en mästare 10 %. Bröstplåten väger fortfarande 12 kg. Börja gärna med ett gemensamt värde för rörelsefrihet och uttryckliga krav för enskilda tekniker. Separata värden för höfter, axlar och bål kan vänta tills vi ser ett behov.
+
+### Undanmanövrer som egna tekniker
+
+Låt en begränsning påverka rörelsen på tre olika sätt. Ett steg kan bli kortare, en rullning kan ersättas med ett garderat sidsteg eller en särskild akrobatisk teknik kan bli otillgänglig. Alla ska ha kvar en grundläggande möjlighet att väja.
+
+| Teknik | Sträcka | Uthållighet | Återhämtning | Behåller garden | Minsta rörelsefrihet av 100 |
+| --- | ---: | ---: | ---: | --- | ---: |
+| Stridsrullning | 2,5 m | 25 | 400 ms | Nej | 75 |
+| Undanmanöver med ett steg | 1,6 m | 15 | 250 ms | Nej | 45 |
+| Garderat sidsteg i rustning | 1,0 m | 12 | 200 ms | Ja | 15 |
+
+Varje teknik kan ha egen animation, rörelsekurva, kostnad och egna tidsfönster. Låt fötternas rörelse stämma med den faktiska förflyttningen. En *Rogue* kan rulla långt för att ta sig runt en fiende men behöver mer tid för att återfå balansen. Riddaren kan precis undvika hugget, behålla garden och stå kvar inom räckhåll för en kontring.
+
+När utrustningen ändras ska spelaren se vilken teknik som kan användas, varför en annan är spärrad och vad undanmanöverknappen gör nu. Prova ett enkelt reservsteg utan utrustningskrav om ingen vald teknik fungerar.
+
+### Flera vägar till bättre färdigheter
+
+Håll isär **vad tekniken gör**, **hur karaktären lär sig den** och **om den går att använda just nu**. Samma regler ska fungera för spelare och NPC:er. När någon försöker rulla behöver rörelsesystemet bara kontrollera att karaktären kan tekniken och uppfyller kraven med nuvarande utrustning. Klassen kan påverka hur tekniken lärs in.
+
+**Alternativ 1 – ett eget träd för varje färdighet.** Från en grundläggande undanmanöver kan spelaren välja mellan flera grenar.
+
+| Gren | Första tekniken | Nästa steg | Specialisering |
+| --- | --- | --- | --- |
+| Undanmanöver | Längre undanmanöver | Snabb återhämtning | Dubbel undanmanöver |
+| Fotarbete | Sidsteg | Kontringssteg | Anfall ur undanmanöver |
+| Akrobatik | Stridsrullning | Dykande rullning | Undanmanöver med språng |
+
+**Alternativ 2 – klassen sätter gränser.** En krigare kan bemästra parering, blockering och tung rustning men bara nå mellannivå i undanmanövrer. En *Rogue* kan parera enkla slag och specialisera sig på undanmanövrer och akrobatik. Avancerade vapenbindningar, avväpningar och vissa kontringar kan vara förbehållna krigaren.
+
+**Alternativ 3 – gemensamma grunder och olika kostnader.** Alla får ett grundförsvar. En *Rogue* får billigare tillgång till akrobatik men kan lägga fler färdighetspoäng på avancerad parering. En krigare kan investera i rullning men behöver fortfarande tillräcklig rörelsefrihet för att utföra den.
+
+**Alternativ 4 – klassfri utveckling.** Låt övning, en tränare, ett uppdrag eller ett särskilt föremål ge tillgång till en teknik. Då kan vi prova om färdigheter ska utvecklas genom användning, genom att spelaren fördelar poäng eller genom en kombination.
+
+Spara inlärda tekniker på individen och håll tillfälliga förmågor från utrustning separata. En inlärd rullning finns kvar även när en ryggsäck hindrar den. Tar spelaren av ryggsäcken blir rullningen tillgänglig igen.
+
+### Skickligare strid utan snabbare animationer
+
+En nybörjare med tvåhandsyxa behöver kanske återhämta sig och förbereda nästa hugg. En mästare kan utnyttja rörelsen från **tungt hugg → hugg underifrån → hugg uppifrån**. Själva svingen tar lika lång tid. Skickligheten syns i hur slagen binds ihop.
+
+Prova lägre uthållighetskostnad, smidigare greppbyten, finter före den punkt där slaget måste fullföljas och nya kontringar efter en lyckad parering. En träff kan öppna en kortare återhämtning. Vid en miss behöver karaktären få kontroll över vapnet igen. En blockering kan bryta kedjan och en parering kan lämna anfallaren öppen. På samma sätt kan bättre försvar ge fler val efter en lyckad undanmanöver eller parering utan att automatiskt förlänga osårbarheten eller pareringsfönstret.
+
+### Första rörelseprovet i Game Lab
+
+En framtida flik *Movement* kan använda samma karaktär och utrustning som *Characters* och *Playtest*. Prova en bana med dörröppning, trappa, backe och olika underlag.
+
+1. Låt två spelare färdas tillsammans och sedan gå in i strid. Kontrollera att resestövlarna hjälper på vägen och att ingen får tillbaka bonusen genom att stoppa undan vapnet mitt i striden.
+2. Spring genom dörren, stanna i en nedförsbacke och byt riktning i strid. Jämför först lätt och tung packning med samma rustning. Byt sedan rustning och håll totalvikten konstant.
+3. Undvik samma yxhugg med rullning och garderat sidsteg. Jämför slutposition, uthållighet och tid till nästa handling. Ta på och av ryggsäcken och kontrollera att den inlärda tekniken finns kvar.
+4. Ge en spelare och en NPC tillgång till samma teknik på olika sätt. Byt mellan klasskrav och färdighetspoäng utan att ändra animationen eller rörelsekoden.
