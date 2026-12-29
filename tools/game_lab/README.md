@@ -1,4 +1,4 @@
-# Game Lab beta · RPG-135 and RPG-137
+# Game Lab beta · RPG-135, RPG-137 and RPG-138
 
 Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this command from the repository root.
 
@@ -11,6 +11,23 @@ godot --path . tools/game_lab/game_lab.tscn
 Game Lab opens on **Game Data**. Use **Characters** to choose a fighter, **Actions** to tune a move, **Combos** to compare poses and **Playtest** to try the draft.
 
 The [original beta](../combat_lab_beta/README.md) remains available. Each lab has separate local settings.
+
+## Browse and assign great axe animations
+
+Open **Game Data → Animations** or start the scene with `godot --path . tools/game_lab/game_lab.tscn -- --animations`. Search for a motion or filter by category. The [library](../../docs/screenshots/game-lab-library.png) groups 16 existing controller variations into light attacks, heavy attacks, secondary attacks and defence. Select a record to see its ID, underlying controller, timing and linked skills and weapons. Renaming a record keeps its ID. **Preview in Actions** shows the shared motion. The animation button in Actions returns to that record.
+
+1. Choose **Weapons → Iron great axe → Moveset → Heavy attack**. Under **Animation**, pick **Heavy diagonal**. Under [Animation variation](../../docs/screenshots/game-lab-variation.png), pick **Explosive diagonal**. Each playback uses this fixed choice.
+2. Select **Heavy overhead** instead. It has a single version, so the variation list disappears. Damage, cost, effects and explicit phase changes stay with the skill. Check the grip, weapon path, hit window and next attack after changing a motion.
+3. **Restore base** beside the animation removes just this choice. In **Skills**, a change updates every inheriting user of the skill. **Weapon types** sets a family default, and **Weapons** sets a local exception. **Save draft** keeps the result for later sessions.
+
+The first time a version 1 draft loads, the beta adds the extra built-in variations in memory. Saving writes a version 2 draft. Use a separate draft slot if you also want to edit the original with an older beta.
+
+### Register a variation or plan a new clip
+
+- For different timing on an existing motion, select **Duplicate**, give it a name and edit the phase values. Alternatively, select **+ New**, choose a family and an existing style and click **Register variation**. An unassigned record cannot be previewed or equipped. The new variation appears in the corresponding skill and moveset lists.
+- For a new motion, open the [creation guide](../../docs/screenshots/game-lab-guide.png) with **Create animation**. Edit the suggested request and use **Copy animation request** to take it to Codex. The guide uses the selected motion ID and the current test weapon.
+- In Blender, use `player/human.glb` as the skeleton reference. Author a separate Action. Check the contact pose, both hands and the feet. For a heavy diagonal, compare the last pose with the start of the underhand swing. Export the selected Action with its skeleton to a new GLB under `animations/humanoid/great_axe/<category>/`. Verify the imported tracks on the player skeleton in Godot.
+- A new GLB needs code to bind its tracks to the rig. Add its controller mapping in [motions.gd](../../game_data/motions.gd), its stable definition and timing in [defaults.gd](../../game_data/defaults.gd), and connect playback in [bridge.gd](bridge.gd) and the corresponding rig controller. Check Actions, Combos and Playtest. This beta uses existing controllers only. Publishing still uses the game's original three attack directions and supported stats and timings.
 
 ## Try changing one axe and a whole family
 
@@ -65,6 +82,7 @@ The shipped resource is empty. The game keeps its original values until publicat
 ```sh
 godot --headless --path . --fixed-fps 60 --script tests/game_data.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_animations.gd
 godot --headless --path . --fixed-fps 60 --script tests/smoke.gd
 ```
 

@@ -19,7 +19,7 @@ func _init() -> void:
 
 
 func data() -> Dictionary:
-	return {"version": 1, "rows": rows, "bound": bound, "npcs": npcs}
+	return {"version": 2, "rows": rows, "bound": bound, "npcs": npcs}
 
 
 func snapshot() -> Dictionary:
@@ -105,6 +105,7 @@ func create(kind: String, name_text: String, copy := "", parent := "") -> String
 	checkpoint()
 	rows[id] = rows[copy].duplicate(true) if rows.has(copy) else {"kind": kind, "parent": parent, "moves": {}, "fields": {}, "note": ""}
 	rows[id].title = caption
+	if kind == "Animations" and not copy and not parent: rows[id].fields.clip = "Unassigned"
 	return id
 
 
@@ -122,6 +123,7 @@ func links(id: String) -> Array:
 	for slot in row.moves:
 		var m: Dictionary = row.moves[slot]
 		if m.has("skill"): result.append(m.skill)
+		if m.has("motion"): result.append(m.motion)
 		for k in m.get("patch", {}):
 			var value = m.patch[k][1]
 			if value is Array: result.append_array(value)
@@ -181,6 +183,50 @@ static func change(base: float, op: String, amount: float) -> float:
 	return amount
 
 
+func variants(clip: String) -> Array:
+	return ids("Animations").filter(func(id): return values(id).clip == clip and clip != "Unassigned")
+
+
+func accepts_motion(skill: String, clip: String) -> bool:
+	if not S.CLIPS.has(clip): return false
+	var record: Dictionary = rows[skill]
+	# A fresh skill can choose its first controller. Existing skills keep their
+	# action type so a shared defensive skill cannot silently become an attack.
+	if not record.parent and not record.fields.has("animation") and skill not in Defaults.SKILLS: return true
+	return S.Motions.compatible(values(values(skill).animation).clip, clip)
+
+
+func assign_motion(owner: String, slot: String, motion: String) -> bool:
+	if not rows.has(owner): return false
+	var record: Dictionary = rows[owner]
+	var skill := owner
+	if slot:
+		var moves := slots(owner)
+		if not moves.has(slot): return false
+		skill = moves[slot].skill
+	elif record.kind != "Skills": return false
+	if motion:
+		if not rows.has(motion) or rows[motion].kind != "Animations": return false
+		var clip: String = values(motion).clip
+		if not accepts_motion(skill, clip): return false
+		if slot and not S.Motions.compatible(values(values(skill).animation).clip, clip): return false
+	checkpoint()
+	if slot:
+		var m: Dictionary = record.moves.get_or_add(slot, {})
+		if motion:
+			m.motion = motion
+			m.for_skill = skill
+		else:
+			m.erase("motion")
+			m.erase("for_skill")
+			if m.is_empty(): record.moves.erase(slot)
+	elif motion: record.fields.animation = motion
+	elif not record.parent and skill in Defaults.SKILLS and rows.has(skill + "_motion"):
+		record.fields.animation = skill + "_motion"
+	else: record.fields.erase("animation")
+	return true
+
+
 func motion_settings(animation: String) -> Dictionary:
 	var settings := {}
 	for id in lineage(animation): settings.merge(rows[id].get("tuning", {}), true)
@@ -205,12 +251,23 @@ func slots(id: String, include_removed := false, skip_patch := "") -> Dictionary
 			if m.has("skill"):
 				var skill: String = m.skill
 				var fields := values(skill)
-				var clip := values(fields.animation)
-				fields.merge(clip)
-				result[slot] = {"skill": skill, "fields": fields, "source": k, "from": {}, "removed": false, "tuning": motion_settings(fields.animation)}
+				result[slot] = {"skill": skill, "fields": fields, "source": k, "from": {}, "removed": false, "layers": []}
 			if not result.has(slot) or result[slot].removed: continue
 			var entry: Dictionary = result[slot]
-			if k == id and slot == skip_patch: continue
+			if m.has("motion") and m.get("for_skill") == entry.skill:
+				entry.fields.animation = m.motion
+				entry.from.animation = k
+			if k != id or slot != skip_patch: entry.layers.append(k)
+	# Resolve the final clip first. Apply all explicit phase and balance changes
+	# afterwards, including inherited rules, so a swap never resets the skill.
+	for slot in result:
+		var entry: Dictionary = result[slot]
+		entry.fields.merge(values(entry.fields.animation))
+		entry.tuning = motion_settings(entry.fields.animation)
+		var layers: Array = entry.layers
+		entry.erase("layers")
+		for k in layers:
+			var m: Dictionary = rows[k].moves[slot]
 			entry.tuning.merge(m.get("tuning", {}), true)
 			for key in m.get("patch", {}):
 				var pair: Array = m.patch[key]
@@ -309,12 +366,13 @@ func validate() -> String:
 		for slot in r.moves:
 			var m = r.moves[slot]
 			if not slot is String or not slot or not m is Dictionary or not m.get("patch", {}) is Dictionary or not m.get("removed", false) is bool: return "Bad move"
+			if m.has("motion") and (not m.get("for_skill") is String or not rows.has(m.motion) or rows[m.motion].kind != "Animations"): return "Missing animation"
 			if not _valid_tuning(m.get("tuning", {})): return "Invalid action settings"
 			if m.has("skill") and (not rows.has(m.skill) or rows[m.skill].kind != "Skills"): return "Missing skill"
 			for key in m.get("patch", {}):
 				var p = m.patch[key]
 				if not patch_specs.has(key) or not p is Array or p.size() != 2 or not p[0] in S.OPS: return "Invalid override"
-				if key == "animation" or key == "clip": return "Replace the skill to change its motion"
+				if key in ["animation", "clip", "style"]: return "Use the animation selector"
 				if patch_specs[key].size() == 5:
 					if not (p[1] is int or p[1] is float) or not is_finite(p[1]): return "Invalid number"
 				elif not valid_field(patch_specs[key], p[1]) or not (p[0] == "Override" or (p[0] == "Add" and p[1] is Array)): return "Missing override link"
@@ -339,19 +397,33 @@ func validate() -> String:
 			var spec: Array = schema(r.kind)[key]
 			if not r.fields.has(key) and not valid_field(spec, spec[0]): return "Missing default " + key
 	for id in rows:
+		if rows[id].kind == "Animations":
+			var motion := values(id)
+			if motion.clip != "Unassigned" and S.Motions.style(motion) >= S.Motions.STYLES[motion.clip].size(): return "Invalid variation for " + title(id)
+		if rows[id].kind == "Skills" and values(values(id).animation).clip == "Unassigned": return "Unassigned animation for " + title(id)
 		if rows[id].kind in S.TYPES:
 			for entry in slots(id).values():
+				var original := values(values(entry.skill).animation)
+				if not S.Motions.compatible(original.clip, entry.fields.clip): return "Incompatible animation for " + title(id)
 				for key in entry.fields:
 					if not valid_field(patch_specs[key], entry.fields[key]): return "Outside limits: " + title(id) + " / " + key
 	return ""
 
 
 func restore_data(state: Variant) -> bool:
-	if not state is Dictionary or state.get("version") != 1 or not state.get("rows") is Dictionary or not state.get("bound") is String or not state.get("npcs") is Dictionary:
+	if not state is Dictionary or (state.get("version") != 1 and state.get("version") != 2) or not state.get("rows") is Dictionary or not state.get("bound") is String or not state.get("npcs") is Dictionary:
 		error = "Invalid data file"
 		return false
 	var original := data()
 	install(state)
+	if state.version == 1:
+		# Older drafts contain only the original eight motions. Keep custom names and timings.
+		var stock := Defaults.new().build()
+		for id in stock:
+			if stock[id].kind != "Animations": continue
+			if not rows.has(id) and stock[id].fields.has("style"): rows[id] = stock[id]
+			elif rows.get(id) is Dictionary and rows[id].get("kind") == "Animations" and rows[id].get("title") == stock[id].fields.clip + " · axe":
+				rows[id].title = stock[id].title
 	error = validate()
 	if error:
 		install(original)

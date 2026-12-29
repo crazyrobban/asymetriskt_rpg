@@ -22,6 +22,8 @@ var previous := ["executioner", "Moveset", "heavy"]
 var query := ""
 var search := LineEdit.new()
 var list := ItemList.new()
+var motion_filter: OptionButton
+var motion_groups := ["All categories"] + S.Motions.GROUPS.keys() + ["Unassigned"]
 var keys := []
 var category_buttons := {}
 var categories := ScrollContainer.new()
@@ -88,13 +90,16 @@ func _ready() -> void:
 	search.clear_button_enabled = true
 	search.text_changed.connect(func(q): query = q; populate())
 	put(column, search, Rect2(11, 46, 232, 35))
+	motion_filter = options(column, Rect2(11, 89, 232, 34), motion_groups, 0, func(_i):
+		populate()
+		if keys and not selected in keys: choose(keys.front()))
 	list.focus_mode = Control.FOCUS_NONE
 	list.add_theme_font_size_override("font_size", 14)
 	list.add_theme_constant_override("v_separation", 15)
 	list.add_theme_stylebox_override("panel", style(DARK, 5, 9))
 	list.add_theme_stylebox_override("selected", style(ACTIVE, 4))
 	list.add_theme_color_override("font_selected_color", MINT)
-	list.item_selected.connect(func(i): choose(keys[i]))
+	list.item_selected.connect(func(i): choose(list.get_item_metadata(i)))
 	put(column, list, Rect2(9, 93, 236, 451))
 	button(column, Rect2(11, 553, 111, 36), "+ New", prompt.bind("New"))
 	button(column, Rect2(130, 553, 113, 36), "Duplicate", prompt.bind("Duplicate"))
@@ -207,6 +212,7 @@ func open(char_view: bool) -> void:
 
 
 func browse(kind: String) -> void:
+	motion_filter.select(0)
 	category = kind
 	query = ""
 	search.text = ""
@@ -243,6 +249,7 @@ func jump(id: String, page: String = "Properties") -> void:
 	query = ""
 	search.text = ""
 	category = book.rows[id].kind
+	motion_filter.select(0)
 	choose(id)
 	section = page
 	redraw_all()
@@ -258,15 +265,38 @@ func back() -> void:
 
 
 func populate() -> void:
+	var motions := category == "Animations"
+	motion_filter.visible = motions
+	list.position.y = 131 if motions else 93
+	list.size.y = 413 if motions else 451
+	search.placeholder_text = "Find a motion or variant" if motions else "Search in list"
 	list.clear()
 	keys = []
+	var groups := {}
 	for id in book.ids(category):
 		var r: Dictionary = book.rows[id]
-		if not query.is_empty() and not query.to_lower() in (r.title + " " + id + " " + r.note).to_lower(): continue
-		keys.append(id)
-		list.add_item(r.title)
-		list.set_item_tooltip(keys.size() - 1, id + "\n" + r.note)
-		if id == selected: list.select(keys.size() - 1)
+		var family := ""
+		var words: String = r.title + " " + id + " " + r.note
+		if motions:
+			var clip: String = book.values(id).clip
+			var group := S.Motions.group(clip)
+			if motion_filter.selected > 0 and group != motion_filter.text: continue
+			family = S.Motions.FAMILIES.get(clip, clip)
+			words += " " + group + " " + family
+		if not query.is_empty() and not words.containsn(query): continue
+		groups.get_or_add(family, []).append(id)
+	for family in groups:
+		if motions:
+			var heading := list.add_item(family.to_upper())
+			list.set_item_selectable(heading, false)
+			list.set_item_custom_fg_color(heading, GOLD)
+		for id in groups[family]:
+			var r: Dictionary = book.rows[id]
+			keys.append(id)
+			var index := list.add_item(r.title)
+			list.set_item_metadata(index, id)
+			list.set_item_tooltip(index, id + "\n" + r.note)
+			if id == selected: list.select(index)
 	count_label.text = str(keys.size())
 	list.ensure_current_is_visible()
 
@@ -287,7 +317,7 @@ func redraw_all() -> void:
 	view(view_mode)
 
 	for kind in category_buttons: tint(category_buttons[kind], kind == category)
-	title_label.text = category
+	title_label.text = "Great axes" if category == "Animations" else category
 	populate()
 	details()
 	refresh_status()
@@ -408,6 +438,7 @@ func named() -> void:
 	var base: String = book.rows[weapon].parent if category == "Weapons" and book.rows.has(weapon) else ""
 	if category == "Weapons" and not base and book.rows.has("great_axe"): base = "great_axe"
 	var id := book.create(category, text, selected if intent == "Duplicate" else "", base)
+	motion_filter.select(0)
 	search.text = ""
 	query = ""
 	choose(id)

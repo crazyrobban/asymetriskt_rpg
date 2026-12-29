@@ -60,14 +60,23 @@ static func catalog() -> Dictionary:
 	for id in ENEMIES:
 		var scene: PackedScene = ENEMIES[id]
 		var state := scene.get_state()
-		var sensor := 0
-		for i in state.get_node_count():
-			if state.get_node_name(i) == &"Detection":
-				sensor = i
+		# A derived scene can inherit Detection without listing it in its own state.
+		var sensors := state
+		var sensor := -1
+		while sensors:
+			for i in sensors.get_node_count():
+				if sensors.get_node_name(i) == &"Detection":
+					sensor = i
+					break
+			if sensor >= 0: break
+			var base := sensors.get_node_instance(0)
+			sensors = base.get_state() if base else null
 		_add(id, _exported(state, 0, "display_name"), "Melee enemy", scene.resource_path)
 		for field in STATS + SENSES:
-			var node := sensor if field in ["sight_range", "sneak_multiplier"] else 0
-			records[id].stock[field] = _exported(state, node, field)
+			if field in ["sight_range", "sneak_multiplier"]:
+				records[id].stock[field] = _exported(sensors, sensor, field)
+			else:
+				records[id].stock[field] = _exported(state, 0, field)
 	_add("astrid", "Astrid", "Tavern keeper", "Amber Hart", true)
 	for seat in Patron.REGULARS:
 		var title: String = Patron.REGULARS[seat][0]

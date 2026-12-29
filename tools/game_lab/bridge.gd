@@ -40,7 +40,7 @@ func compile(rig: Preview, item: String, who: String, slot: String, focus := "")
 	weapon = item
 	actor = who
 	slots = book.slots(item)
-	if focus:
+	if focus and book.values(focus).get("clip") != "Unassigned":
 		# Audition the exact shared definition even if this weapon has a local
 		# exception or does not yet include it. Never write this virtual slot.
 		var skill := focus if book.rows[focus].kind == "Skills" else ""
@@ -91,6 +91,15 @@ func compile(rig: Preview, item: String, who: String, slot: String, focus := "")
 	base_speed = stats.stats.get("attack_speed", 100)
 	consumable = book.values(who).consumable
 	action_tuning.apply(rig, slots, by_id, selected_id)
+	for clip in S.Motions.KEYS:
+		var action: int = IDS[S.CLIPS.find(clip)]
+		var style: int = S.Motions.DEFAULTS[clip]
+		if by_id.has(action):
+			var entry: Dictionary = slots[by_id[action]]
+			style = S.Motions.style(entry.fields)
+			if clip == "Bash" and entry.fields.animation == "bash_motion" and not entry.get("from", {}).has("animation"):
+				style = int(entry.tuning.get("bash_style", style))
+		rig.tuning.values[S.Motions.KEYS[clip]] = style
 	before = rig.snapshot()
 
 

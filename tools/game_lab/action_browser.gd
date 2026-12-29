@@ -1,14 +1,10 @@
 extends "res://tools/combat_lab_beta/chrome.gd"
 ## Slots, rather than animation IDs, identify editable actions in Game Lab.
 const Book := preload("res://game_data/library.gd")
-const GROUPS := {
-	"Light attacks": ["Light"],
-	"Heavy attacks": ["Heavy", "Underhand", "Overhead"],
-	"Secondary attacks": ["Bash", "Kick"],
-	"Defence": ["Parry", "Dodge"]
-}
+const GROUPS := Book.S.Motions.GROUPS
 
 signal picked(target: String, slot: String)
+signal motion_requested
 signal change_target
 signal back
 var book: Book
@@ -32,6 +28,7 @@ var rows := Control.new()
 var collapsed := {}
 var buttons := {}
 var preview_list: Control
+var motion_link: Button
 
 
 func _ready() -> void:
@@ -63,6 +60,9 @@ func _ready() -> void:
 	view.add_child(preview_list)
 	button(filters, Rect2(95, 578, 160, 37), "‹  Game Data", back.emit)
 	sidebar = surface(Rect2(0, 56, 212, 430))
+	motion_link = button(sidebar, Rect2(679, 10, 288, 33), "", motion_requested.emit)
+	motion_link.clip_text = true
+	motion_link.add_theme_font_size_override("font_size", 13)
 	search.placeholder_text = "Find an action"
 	search.clear_button_enabled = true
 	search.add_theme_font_size_override("font_size", 13)
@@ -224,6 +224,11 @@ func display(id: String, key: String) -> void:
 	tag.add_theme_color_override("font_color", GOLD if shared else MINT)
 	title.text = book.title(target)
 	title.tooltip_text = "  ›  ".join(book.lineage(target).map(book.title)) + "\nChange editing target"
+	var motion := id
+	if slot != "@preview": motion = book.slots(id)[slot].fields.animation
+	elif book.rows[id].kind == "Skills": motion = book.values(id).animation
+	motion_link.text = "Animation    /    " + book.title(motion) + "   ›"
+	motion_link.tooltip_text = "Open " + book.title(motion) + " in Game Data. Check its shared settings or choose a variation."
 	_list()
 
 

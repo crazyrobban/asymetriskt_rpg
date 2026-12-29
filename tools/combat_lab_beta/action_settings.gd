@@ -80,7 +80,7 @@ static func sections(rig: Preview) -> Array:
 		result.append("Parry")
 	if a == A.DODGE:
 		result.append("Dodge")
-	if a == A.BASH:
+	if a == A.BASH and rig.edit_scope.is_empty():
 		result.append("Bash style")
 	if a in Preview.SOURCES or a == A.KICK:
 		result.append("Recovery")

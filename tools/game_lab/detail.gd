@@ -1,4 +1,4 @@
-extends "res://tools/game_lab/desk.gd"
+extends "res://tools/game_lab/motion_editor.gd"
 
 var choice := AcceptDialog.new()
 var chooser: OptionButton
@@ -42,6 +42,7 @@ func pick(label_text: String, candidates: Array, change: Callable) -> void:
 
 
 func details() -> void:
+	guide.hide()
 	empty(nav)
 	empty(body)
 	move_badge = null
@@ -97,26 +98,25 @@ func erase_record() -> void:
 
 
 func reset_record() -> void:
+	if category == "Animations":
+		var fields := book.values(selected)
+		var clip: String = fields.clip
+		if clip == "Unassigned": return
+		ask("Reset animation settings?", "Restore the controller timings and clear shared tuning? The animation and its links stay in place.", func():
+			book.checkpoint()
+			var times := Book.Defaults.style_times(clip, Motions.style(fields))
+			for i in times.size(): book.rows[selected].fields[S.PHASES[i]] = times[i]
+			book.rows[selected].erase("tuning")
+			redraw_all())
+		return
 	ask("Reset " + book.title(selected) + "?", "Clear all local properties and moves on this record? Its parent stays linked.", func():
 		book.checkpoint()
 		book.rows[selected].fields = {}
+		if category == "Skills" and selected in Book.Defaults.SKILLS and book.rows.has(selected + "_motion"):
+			book.rows[selected].fields.animation = selected + "_motion"
 		book.rows[selected].moves = {}
 		book.rows[selected].erase("tuning")
 		redraw_all())
-
-
-func info(words: String, colour := DIM, height := 44) -> void:
-	var item := label(body, Rect2(18, y, 754, height), words, 13, colour)
-	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	item.tooltip_text = words
-	y += height + 5
-
-
-func btn(x: int, w: int, words: String, callback: Callable, at: int = -1) -> Button:
-	var b := button(body, Rect2(x, y if at < 0 else at, w, 33), words, callback)
-	b.clip_text = true
-	b.tooltip_text = words
-	return b
 
 
 func field_name(k: String) -> String:
@@ -124,6 +124,17 @@ func field_name(k: String) -> String:
 
 
 func properties(row: Dictionary) -> void:
+	if category == "Animations":
+		motion_page()
+		var motion := book.values(selected)
+		if motion.clip in S.CLIPS.slice(0, 4):
+			for k in S.PHASES:
+				var spec: Array = book.schema(category)[k]
+				var stock := Book.Defaults.style_times(motion.clip, Motions.style(motion))
+				var base = book.values(row.parent).get(k, stock[S.PHASES.find(k)])
+				field(k, spec, motion[k], base, motion[k] != base or (row.parent != "" and row.fields.has(k)))
+		return
+	if category == "Skills": motion_assignment(selected)
 	if category != "Combat rules":
 		label(body, Rect2(18, y, 164, 34), "Inherit from", 14, MINT)
 		var parents := [""]
@@ -168,7 +179,7 @@ func properties(row: Dictionary) -> void:
 	info(hint)
 	var fields := book.values(selected)
 	for k in book.schema(category):
-		if category == "Animations" and k in S.PHASES and fields.clip not in S.CLIPS.slice(0, 4): continue
+		if category == "Skills" and k == "animation": continue
 		var spec: Array = book.schema(category)[k]
 		var inherited = book.values(row.parent).get(k, spec[0])
 		field(k, spec, fields[k], inherited, row.fields.has(k))
@@ -289,6 +300,7 @@ func reset_field(k: String, slot: String, local: bool, base: Variant, at: int) -
 	var reset := btn(623, 143, "Restore base" if local else "Using base", func():
 		book.checkpoint()
 		if slot: book.patch(selected, slot, k, "", 0)
+		elif category == "Animations" and not book.rows[selected].parent: book.rows[selected].fields[k] = base
 		else: book.rows[selected].fields.erase(k)
 		redraw_all(), at)
 	reset.disabled = not local
@@ -369,7 +381,7 @@ func moveset(row: Dictionary) -> void:
 	btn(15, 131, "Edit skill  ›", jump.bind(skill))
 	var parent: String = row.parent if row.parent else book.values(selected).get("moveset", "")
 	btn(152, 118, "Edit base  ›", jump.bind(parent, "Moveset")).disabled = not parent
-	btn(276, 105, "Replace", func(): pick("Replace " + book.title(skill), book.ids("Skills"), replace_slot.bind(false)))
+	btn(276, 105, "Replace", func(): pick("Replace " + book.title(skill), compatible_skills(f.clip), replace_slot.bind(false)))
 	btn(387, 114, "Detach", func():
 		book.detach(selected, move)
 		redraw_all()
@@ -390,10 +402,11 @@ func moveset(row: Dictionary) -> void:
 		info("Removed from this moveset. Restore the slot to follow its parent again.", GOLD)
 		return
 	label(body, Rect2(17, y, 330, 38), book.title(skill), 19, MINT)
-	label(body, Rect2(344, y, 255, 38), "Motion   ·   " + book.title(f.animation), 14, DIM)
+	label(body, Rect2(344, y, 255, 38), Motions.group(f.clip), 14, DIM)
 	if category in ["Weapons", "Weapon types"]:
 		tint(btn(610, 165, "Open in Actions  ›", visit.emit.bind(8)), true)
 	y += 40
+	motion_assignment(skill, move)
 	var users := book.affected_weapons(selected, move)
 	var hint := "Type a value to change this weapon. Restore base follows its source again."
 	if category != "Weapons" or users:
@@ -404,6 +417,12 @@ func moveset(row: Dictionary) -> void:
 	if f.clip in S.CLIPS.slice(0, 4): order.append_array(S.PHASES)
 	for k in order:
 		field(k, specs[k], f[k], base.fields[k], local.get("patch", {}).has(k), move)
+
+
+func compatible_skills(clip: String) -> Array:
+	return book.ids("Skills").filter(func(id):
+		var candidate: String = book.values(book.values(id).animation).clip
+		return Motions.compatible(clip, candidate))
 
 
 func replace_slot(id: String, add: bool) -> void:

@@ -83,7 +83,17 @@ func build() -> Dictionary:
 		var motion := {"clip": S.CLIPS[i]}
 		if i < 4:
 			for j in 6: motion[S.PHASES[j]] = TIMES[i][j]
-		add(key + "_motion", "Animations", S.CLIPS[i] + " · axe", motion)
+		var clip: String = S.CLIPS[i]
+		var main: int = S.Motions.DEFAULTS.get(clip, 0)
+		var styles: Array = S.Motions.STYLES[clip]
+		add(key + "_motion", "Animations", styles[main], motion)
+		for index in styles.size():
+			if index == main: continue
+			var variant := motion.duplicate()
+			variant.style = index
+			var times := style_times(clip, index)
+			for j in times.size(): variant[S.PHASES[j]] = times[j]
+			add("greataxe_%s_%d" % [key, index], "Animations", styles[index], variant)
 		var values := {"animation": key + "_motion", "damage_scale": [60, 100, 70, 120, 25, 15, 0, 0][i], "cost": [10, 24, 16, 28, 12, 10, 0, 0][i], "push_scale": 150 if i in [4, 5] else 100, "stagger_scale": 50 if i == 0 else 100}
 		if i == 1: values.follow_ups = ["underhand"]
 		if i == 2: values.follow_ups = ["overhead"]
@@ -133,3 +143,16 @@ func build() -> Dictionary:
 	add("erik", "Characters", "Erik", {"race": "human", "class_id": "knight", "personality": "cautious", "weapon": "steel_axe", "skills": ["false_commitment"], "proficiency": "rank_4"})
 	add("gruk", "Characters", "Gruk", {"race": "orc", "class_id": "berserker", "weapon": "iron_axe", "traits": ["strong", "trained"], "personality": "reckless", "skills": ["whirlwind"]})
 	return rows
+
+
+# Stock durations of the existing controllers, independent of the lab scene.
+static func style_times(clip: String, style: int) -> Array:
+	match clip:
+		"Light":
+			if style == 0: return [75, 155, 110, 150, 100, 310]
+			if style == 1: return [75, 205, 110, 150, 100, 310]
+			return TIMES[0]
+		"Heavy": return [180, 400, 195, 215, 210, 620] if style == 0 else TIMES[1]
+		"Underhand": return [160, 195, 180, 185, 225, 790] if style == 0 else TIMES[2]
+		"Overhead": return TIMES[3]
+	return []

@@ -9,6 +9,7 @@ const GROUPS := {
 	"Characters": ["Characters", "Races", "Classes", "Subclasses", "Traits", "Perks"],
 	"Intelligence": ["Behaviour", "Personalities", "Strategies", "Perception"]
 }
+const Motions := preload("res://game_data/motions.gd")
 const CLIPS := ["Light", "Heavy", "Underhand", "Overhead", "Bash", "Kick", "Parry", "Dodge"]
 const OPS := ["Add", "Subtract", "Percent", "Multiply", "Override", "Minimum", "Maximum"]
 const EVENTS := ["On hit", "On attack", "On parry", "On dodge", "On miss", "On kill", "On use", "While equipped"]
@@ -91,7 +92,7 @@ static func fields(kind: String) -> Dictionary:
 	if kind in ["Weapons", "Weapon types"]: f = WEAPON.duplicate()
 	elif kind == "Skills": f = SKILL.duplicate()
 	elif kind == "Animations":
-		f = {"clip": ["Heavy", CLIPS]}
+		f = {"clip": ["Heavy", CLIPS + ["Unassigned"]], "style": [-1, -1, 3, 1, ""]}
 		for key in PHASES: f[key] = [200, 40, 1000, 1, "ms"]
 	elif kind == "Stats":
 		f = {"category": ["Combat", "text"], "unit": ["pts", "text"], "base": [0, -100000, 100000, 0.1, ""],

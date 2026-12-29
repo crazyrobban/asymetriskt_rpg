@@ -46,6 +46,7 @@ func _ready() -> void:
 	browser.book = book
 	browser.picked.connect(_pick)
 	browser.change_target.connect(_choose)
+	browser.motion_requested.connect(_open_motion)
 	browser.back.connect(go.bind(2))
 	put(self, browser, Rect2(0, 0, 1280, 720))
 	beta.action_requested.connect(_from_tuning)
@@ -59,7 +60,8 @@ func _ready() -> void:
 	go(2)
 	if book.error: desk.refresh_status(book.error)
 	var args := OS.get_cmdline_user_args()
-	if "--characters" in args: go(4)
+	if "--animations" in args: desk.browse("Animations")
+	elif "--characters" in args: go(4)
 	elif "--actions" in args: go(0)
 	elif "--playtest" in args: go(3)
 
@@ -77,6 +79,17 @@ func _process(_delta: float) -> void:
 func highlight() -> void:
 	for i in tabs: tint(tabs[i], i == (2 if page in [5, 6] else page))
 	get_window().title = "Game Lab   |   " + ["Actions", "Combos", "Game Data", "Playtest", "Characters", "Combat tuning", "Game NPCs"][page]
+
+
+func _open_motion() -> void:
+	get_viewport().gui_release_focus()
+	if beta.unsaved:
+		beta._guard(_open_motion)
+		return
+	var motion: String = bridge.slots[browser.slot].fields.animation
+	go(2)
+	if desk.selected != motion: desk.jump(motion)
+	desk.scroll.scroll_vertical = 0
 
 
 func _choose() -> void:
@@ -102,6 +115,9 @@ func _pick(target: String, key: String) -> void:
 		beta._guard(_pick.bind(target, key))
 		return
 	if not book.rows.has(target): return
+	if book.rows[target].kind == "Animations" and book.values(target).clip == "Unassigned":
+		desk.refresh_status("Choose a motion in the animation library before previewing it.")
+		return
 	var shared: bool = book.rows[target].kind in ["Skills", "Animations"]
 	var moves := book.slots(target)
 	if not shared and not moves:
@@ -180,7 +196,7 @@ func _compile(item: String, key: String, focus: String) -> void:
 	if bridge.by_id.has(bridge.selected_id):
 		var active_key: String = bridge.by_id[bridge.selected_id]
 		var skill: String = bridge.slots[active_key].skill
-		beta.preview.edit_title = book.title(skill if skill else focus)
+		beta.preview.edit_title = book.title(focus if focus else skill)
 		var kind: String = "Shared" if focus or book.rows[item].kind == "Weapon types" else "Weapon"
 		beta.preview.edit_scope = kind + "  ·  " + book.title(focus if focus else item)
 	beta.select_action(bridge.selected_id, true)
