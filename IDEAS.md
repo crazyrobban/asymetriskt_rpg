@@ -867,6 +867,185 @@ Slå av och på vikt, rustningsbegränsningar, terräng, strukturskada, fallskad
 | Släpp samma karaktär från olika höjder på sten och mjuk mark. Upprepa med fallteknik. | Logga fart vid nedslaget, uthållighet, obalans, trauma, hälsoskada och tid till nästa handling. |
 | Hoppa över ett lågt svep och upprepa mot ett hugg i brösthöjd. Låt sedan spelaren själv göra ett hoppanfall. | Granska vapnets träffbana bildruta för bildruta. Hinner motståndaren kontra efter en miss? |
 
+### Alternativa sätt att förflytta sig
+
+**Låt alla vanliga spelarkaraktärer försöka simma, klättra och ta sig över låga hinder.** Träning, kroppens förutsättningar, utrustning och underlag avgör hur långt de kommer och hur mycket det kostar. Ge tydliga tecken på risk innan det är för sent att vända. Avancerade tekniker kan kräva en inlärd förmåga, ett föremål eller hjälp av en medspelare.
+
+| Grupp | Exempel att utforska |
+| --- | --- |
+| Förflyttning i terrängen | Ta stöd med händerna över ett staket, häva sig upp på en mur, hänga från en avsats, klättra, simma, dyka, krypa, glida under ett hinder och balansera på en stock eller ett rep. |
+| Rörelse i strid | Kort rusning, tackling med ansats, språng mot ett mål, glidning under ett hugg, bakåtsteg, utfall, sköldrusning och hugg under reträtt. |
+| Särskilda förmågor | *Blink*, skuggsteg, sväva, flyga, glidflyga, gå på vatten, springa eller klättra på väggar, gräva sig fram och passera genom föremål. |
+| Hjälpmedel och färdmedel | Stege, rep, änterhake, riddjur och fordon. |
+
+Börja med låga hinder, avsatser, klättring och simning. Prova sedan krypande, hängande, glidning och balans. Bygg vidare med rusningar och språng, samarbete och på sikt riddjur, förvandlingar och magiska färdsätt. Rörelser i strid kan ha egna animationer, kostnader och regler för avbrott. Frågan om nya utrustningskrav för anfall och försvar ligger kvar i [den separata framtidsdiskussionen](#framtida-diskussion-om-rörelsekrav-för-stridsfärdigheter).
+
+**Exempel på en axeltackling.** Prova 8 m räckvidd, 9 m/s toppfart efter 0,6 s, 35°/s vridning, 30 i uthållighetskostnad, 65 i avbrottsmotstånd, 35 i strukturskada och 0,8 s återhämtning vid miss. Jämför en rusning nedför i plåt mot en sköldbärare som tar spjärn med en miss där angriparen fortsätter in i en stenmur. Använd samma regler för fart, vikt, grepp och följdkollisioner som vid andra knuffar.
+
+#### Olika vägar genom samma ruin
+
+En *Rogue* klättrar uppför borgmuren med hjälp av utskjutande stenar. En *Warrior* kan slå sönder en skadad träport. En *Mage* kan teleportera sig till en synlig plattform. Från muren kan någon sänka ner ett rep så att en tungt rustad följeslagare också kommer upp.
+
+Låt två spelare ge varandra fotstöd, använda en höjd sköld som avstamp, fånga en kamrat som tappar taget eller dra upp någon som hänger i en avsats. Ett rep kan säkra den som klättrar. Prova också att bära en medvetslös kamrat, släpa en skadad spelare ur fara och hjälpa någon som håller på att sjunka.
+
+#### Vad kan karaktären göra?
+
+Skilj på **förmåga** (vilka rörelser som finns), **färdighet** (hur skicklig karaktären är) och **modifierare** (vad som hjälper eller hindrar just nu). Använd samma definitioner för spelare och NPC:er. En fisk kan simma och andas under vatten. Ett skelett kan sakna simförmåga men gå på botten utan att behöva syre. En jättespindel kan klättra på en lodrät vägg. En NPC som riskerar att drunkna kan söka en bro där ett vattenlevande rovdjur väljer floden.
+
+Grundförmågor, ras, klass, inlärda tekniker, egenskaper, utrustning, tillfälliga effekter, förvandlingar och omgivningen kan ge tillgång till samma rörelse. En stege gör en vägg tillgänglig. Klätterklor kan ge en annan väg upp. En förvandling till varg kan ge simförmåga men göra stegen oanvändbar.
+
+- **Ge, begränsa eller göra ett särskilt undantag.** En förbannelse kan förbjuda hopp. En amulett kan häva just en magisk begränsning av simning utan att häva förlamning. Vanlig plåt bidrar med sina mätbara egenskaper.
+- **Ändra en gräns.** En van simmare kan bära mer innan simningen blir ansträngande. Starka ben kan hjälpa vid hopp. Rustningsvana kan minska en del av rörelsehindret medan föremålens vikt består.
+- **Vindens stövlar.** Prova ett extra hopp i luften, bättre luftkontroll, en kort rusning i luften och minskad fallskada. När stövlarna tas av försvinner deras bidrag. Undersök vad som händer mitt i ett hopp och om samma förmåga fortfarande finns från en annan källa.
+
+### Utrustningens sammanlagda påverkan och gränser per rörelse
+
+Räkna varje föremåls vikt en gång. Dela den sammanlagda vikten med bärförmågan för att få belastningen i procent. Låt passform och konstruktion bidra separat till hur fritt armar, ben och bål kan röra sig. Ett tungt föremål i ryggsäcken och lika tunga benskydd kan göra olika saker svåra.
+
+Följande är en mer detaljerad modell att jämföra med ett gemensamt värde för rörelsefrihet. Utgå från 100 i varje kroppsdel, dra av summan av begränsningarna och håll resultatet inom 0–100. Alla siffror i förslaget är provvärden.
+
+| Del | Vikt | Begränsning för armar | Ben | Bål |
+| --- | ---: | ---: | ---: | ---: |
+| Plåthjälm | 3 kg | 2 | 0 | 0 |
+| Bröstplåt | 15 kg | 20 | 0 | 25 |
+| Plåthandskar | 4 kg | 10 | 0 | 0 |
+| Benskydd | 9 kg | 0 | 25 | 5 |
+| Plåtstövlar | 4 kg | 0 | 10 | 0 |
+| **Hel plåtrustning** | **35 kg** | **32** | **35** | **30** |
+
+**Blanda plåt och tyg.** Med bröstplåt och 5 kg tyg utan rörelsebegränsning får vi 80 i armrörlighet, 100 i ben och 75 i bål. Med hel plåt får vi 68, 65 och 70. Vid 50 kg bärförmåga blir belastningen 40 % respektive 70 %. Lägg sedan 15 kg i packningen på den första karaktären. Nu väger båda lika mycket och vi kan se vad passformen gör.
+
+**Samma 35 kg på två karaktärer.** En magiker med 40 kg bärförmåga använder 87,5 % och en krigare med 80 kg använder 43,75 %. Prova först med samma träning. Jämför sedan magikerns simkunnighet 20 och rustningsvana 10 med krigarens 60 respektive 80. Visa vad som ändras av styrka, träning och utrustning var för sig.
+
+#### När börjar det bli svårt och vad händer när det inte går?
+
+Ge varje rörelse två gränser per relevant egenskap. Vid den första börjar en gradvis försämring. Vid den andra kan karaktären inte längre utföra rörelsen som vanligt. För belastning blir det svårare när värdet stiger. För rörlighet blir det svårare när värdet sjunker. Visa aktuell nivå och båda gränserna på samma skala. Låt oss välja vilka följder som gäller för varje rörelse.
+
+| Rörelse | Börjar bli svårt vid | Yttersta gräns i provet | Möjlig följd |
+| --- | --- | --- | --- |
+| Simning | 30 % belastning | 90 % belastning | Börjar sjunka trots försök att simma vid ytan. |
+| Klättring | Minskande grepp eller hög belastning | Greppet räcker inte längre | Glider eller tappar taget om inget säkrar klättraren. |
+| Sprint | Belastningen hämmar steget | Sprinten kan inte hållas | Övergår till löpning. |
+| Hopp och hinder | Lägre avstamp | Når inte kanten | Kortare hopp eller misslyckat försök att ta sig över. |
+| Flygning | Svårare att vinna höjd | Kan inte hålla höjden | Förlorar höjd. |
+
+Prova olika gränser för samma utrustning. I ett enkelt jämförelseprov kan sprint kräva minst 50 i benrörlighet, hopp 60 och en akrobatisk förflyttning 85. Med hel plåt och 65 i benrörlighet klarar karaktären då de två första kraven. Låt varje rörelse bara läsa de värden den behöver. Visa vilket krav som avgjorde utfallet och vilka föremål som bidrog.
+
+### Simning, dykning och tung utrustning
+
+Låt spelaren gå ut i djupt vatten även när utrustningen gör simning riskabel. Skilj på att **flyta utan ansträngning**, **simma i en riktning** och **orka hålla sig vid ytan**. En ovan simmare kan flyta men ha svårt att nå stranden. En skicklig simmare i tung rustning kan behöva använda nästan all kraft för att ta sig uppåt.
+
+Flytkraft avgör om kroppen stiger eller sjunker i vila. Vattenmotstånd påverkar farten, simteknik och rörlighet påverkar hur mycket arbete varje simtag kräver och dykförmåga påverkar kontrollen i höjdled. Håll kvarvarande syre skilt från uthålligheten.
+
+| Exempel att prova var för sig | Ändring av flytkraft | Simeffektivitet | Vattenmotstånd |
+| --- | ---: | ---: | ---: |
+| Tygkläder | 0 | 100 % | 5 % |
+| Läder | −5 | 90 % | 15 % |
+| Ringbrynja | −25 | 65 % | 25 % |
+| Plåtrustning | −50 | 35 % | 40 % |
+| Tung ryggsäck | −15 | 75 % | 35 % |
+| Förtrollade simstövlar | +20 | 120 % | 0 % |
+
+Värden för hela uppsättningar är jämförelsefall. När vi använder enskilda delar summerar vi deras bidrag utan att lägga på hela rustningens värden en gång till. Prova en förtrollad bröstplåt med samma vikt och skydd som vanligt men neutral flytkraft.
+
+#### Exempel på gränser för simning
+
+| Egenskap | Försämring börjar vid | Gräns för att hålla sig vid ytan i provet |
+| --- | ---: | ---: |
+| Belastning | 30 % | 90 % |
+| Armrörlighet | 85 | 40 |
+| Benrörlighet | 75 | 30 |
+| Bålrörlighet | 65 | 25 |
+
+Prova först enbart belastning. Upp till 30 % simmar karaktären normalt. Mellan 30 och 50 % ökar ansträngningen. Mellan 50 och 70 % sjunker även farten. Från 70 % går allt mer kraft åt till att hålla sig uppe. Vid 90 % börjar karaktären sjunka i det här försöket. Slå sedan på rörlighet, flytkraft, träning, skador och utmattning en i taget. Låt spelaren försöka ta sig uppåt, släppa last eller söka botten.
+
+**Gå på botten.** En riddare kan avsiktligt sjunka för att gå genom en grund flod. Prova hur vikt och fotfäste påverkar motståndet mot strömmen. Jämför begränsad rörelse under vatten med simning och utforska en dränkt ruin med en dryck som låter riddaren andas under vatten. När luften tar slut börjar följderna av syrebrist. Visa i god tid att luften håller på att ta slut.
+
+**Släppa utrustning i en nödsituation.** Prova 0,3 s för ett vapen, 0,8 s för en sköld, 1 s för en ryggsäck, 2 s för en hjälm och 8 s för en bröstplåt. Räkna om belastning, flytkraft och rörlighet när föremålet lossnar. Jämför vanliga remmar, snabbspännen och hjälp från en kamrat. Hinner riddaren nå ytan genom att bara släppa ryggsäcken?
+
+**Valfri idé att diskutera senare.** Väta kan vara en separat effekt som går att stänga av. Tyg, läder och stoppning under plåt kan ta upp vatten, våta stövlar kan påverka greppet och blöta kläder kan öka värmeförlusten i kyla. Prova vattentät utrustning och torkning vid en eld. Utvärdera om det ger intressanta beslut eller mest extra arbete.
+
+### Klättring, grepp och utmattning
+
+Låt spelaren försöka klättra där det finns något att fatta tag i. **Greppstyrka** avgör om händerna håller kvar kroppen. **Dragstyrka** avgör om karaktären kan lyfta sig och lasten. Rörlighet och räckvidd avgör vilka grepp som går att nå. Balans, fotstöd, teknik och klättervana påverkar hur mycket uthållighet som går åt.
+
+| Yta | Vad vill vi prova? |
+| --- | --- |
+| Stege och repstege | En stadig stege är enklast. En rörlig repstege kräver mer balans. |
+| Knutet rep, träd och grov stenmur | Växla mellan grepp och fotstöd. Jämför hur en repstege eller ett extra rep hjälper. |
+| Naturlig klippa | Glesa grepp kräver räckvidd och teknik. Väta försämrar greppet. |
+| Isvägg | Prova klätterutrustning eller en särskild förmåga. |
+| Slät lodrät vägg | En karaktär utan fäste behöver en annan väg eller en förmåga som väggklättring. |
+
+#### Samma borgmur med olika utrustning
+
+| Egenskap | Lätt utrustad *Rogue* | Rustad *Warrior* |
+| --- | ---: | ---: |
+| Kroppsvikt | 70 kg | 90 kg |
+| Utrustning | 12 kg | 45 kg |
+| Rörlighet | 95 av 100 | 55 av 100 |
+| Klätterfart | 1,5 m/s | 0,7 m/s |
+| Uthållighet per sekund | 6 | 18 |
+| Uthållighet vid start | 100 | 120 |
+| Sträcka tills uthålligheten når noll | 25 m | Cirka 4,7 m |
+
+Räkneexemplet antar jämn fart utan vila. På en fem meter hög mur kan krigaren behöva ta de sista stegen utmattad. Prova ett fotstöd fyra meter upp, ett rep från en kamrat, lättare packning eller bättre teknik.
+
+**Noll uthållighet innebär ingen automatisk fallhändelse.** Låt rörelsen bli långsammare och visa tröttheten i grepp och hållning. Vid negativ uthållighet blir det allt svårare att hålla kvar greppet. Vid maximal utmattning tappar en osäkrad klättrare taget. Ett säkringsrep kan fånga upp fallet. Låt oss vila på en lämplig avsats, hänga kvar en stund, klättra ned, försöka häva oss upp en sista gång eller ta emot en hjälpande hand. Prova hur strukturskada, en skadad arm och svagare frånskjut med ett skadat ben påverkar samma klättring.
+
+### Simning, klättring och andra rörelseförmågor i Game Lab
+
+| Var arbetar vi? | Vad kan vi göra? |
+| --- | --- |
+| *Game Data → Movement Abilities* | Skapa en förmåga, ange hur man får den och lägg till relevanta krav med *Add requirement*. Välj gränser, följder, fart, sträcka, acceleration, rörelsemängd, kostnader, återhämtning, laddningar, kollisioner, avbrott och råd till AI:n. Länka animationer och tillåtna övergångar. |
+| *Game Data → Movement Rules → Swimming / Climbing* | Ändra grundregler och hur mycket vikt, rörlighet, styrka, grepp, flytkraft och träning påverkar. Prova att stänga av en påverkan helt. Låt en enskild förmåga ärva eller ändra sina värden. |
+| *Characters → Capabilities* | Visa tillgängliga rörelser, vem eller vad som ger dem, färdighetsnivå, utrustningens bidrag och varför en rörelse är svår eller omöjlig. Öppna föremålet direkt eller prova tillfälligt utan dess påverkan. |
+| *Movement → Animations / Transitions* | Granska händer, fötter, grepp och byten mellan gång, simning och bottenkontakt eller mellan hängande och upphävning. |
+| *Playtest → Movement* | Prova med spelets styrning. Bygg banan i *Environment*, jämför varianter i *Comparison Mode* och upprepa samarbetsprov med *Network*. |
+
+Visa till exempel **Simning · kämpar för att hålla sig uppe**. Öppna raden för att se var på skalan belastningen ligger, vad bröstplåten och ryggsäcken bidrar med och när nästa gräns nås. Förklara vad varje reglage gör. ”Höj gränsen för att kunna bära mer innan simningen blir ansträngande.” Behåll standardvärde, återställning per fält, *Extend*, *Full screen*, *Save* och *Cancel*.
+
+För simning kan vi börja med 2,5 m/s som högsta sjunkfart, 45 s luft och 5 i grundkostnad per sekund. Låt oss styra sjunkning, gång på botten och möjligheten att släppa utrustning. För klättring kan vi prova vila, negativ uthållighet, att släppa packningen i en nödsituation och hjälp från en medspelare. Spara försöken som profiler utan att ändra spelets grundvärden.
+
+#### Hur krävande ska det vara?
+
+| Inställning | Forgiving | Balanced | Realistic |
+| --- | --- | --- | --- |
+| Viktens inverkan | 25 % | 65 % | 100 % |
+| Rustningens rörelsebegränsning | 25 % | 75 % | 100 % |
+| Simning i hel plåt | Långsammare | Kräver stor ansträngning | Stor risk att sjunka |
+| Klättring i hel plåt | Dyrare i uthållighet | Betydligt svårare | Mycket krävande |
+| Utmattning | Lägre fart | Risk att misslyckas | Svåra följder |
+| Ta av utrustning | Snabbt | Måttlig tid | Långsamt |
+| Syreförbrukning | Låg | Måttlig | Hög |
+
+Profilerna är för speltest. Prova också samma bröstplåt med tre olika regler i labbet. Jämför ett uttryckligt simförbud, en gradvis påverkan från vikt, rörlighet och flytkraft samt en liten fartminskning. Börja med den gradvisa modellen. Om vatten mest blir ett hinder för gruppen ska vi kunna mildra följderna direkt i labbet.
+
+#### Bygg två provbanor i Environment
+
+- **Vatten.** Ändra djup, bredd, strömmens styrka och riktning, vågor, temperatur och lutningen på båda stränderna. Placera hinder och plattformar under ytan. Följ fart, djup, flytkraft, luft, uthållighet och tid till stranden.
+- **Klättervägg.** Ändra höjd, lutning, material, väta, halka, avstånd mellan grepp och fallhöjd. Placera ut viloplatser, avsatser, rep och stegar. Markera nåbara grepp, händer och fötter som bär vikt, återstående ork, var greppet släppte och varför.
+
+#### Jämför samma försök
+
+Spara startläge och inmatning. Spela upp två varianter sida vid sida och behåll en som referens inför nästa jämförelse. Följande räkneexempel visar tänkbara resultat för 10 m stilla vatten med 100 i uthållighet. I det andra försöket antas riddaren sjunka innan den når stranden. Mät i spelet när det faktiskt händer.
+
+| Mätvärde | Utan rustning | Hel plåt | Förtrollad plåt |
+| --- | ---: | ---: | ---: |
+| Simfart | 2,0 m/s | 0,5 m/s | 1,4 m/s |
+| Uthållighet per sekund | 5 | 22 | 9 |
+| Sjunkfart i vila | 0 m/s | 1,5 m/s | 0 m/s |
+| Tid till andra stranden | 5 s | Når inte fram | Cirka 7,1 s |
+
+| Upprepa försöket med en ändring | Vad vill vi veta? |
+| --- | --- |
+| Byt från bröstplåt och tyg till hel plåt. Upprepa vid samma totalvikt. | Beror skillnaden på lasten, rörligheten eller flytkraften? Stäng av en påverkan i taget. |
+| Ändra viktens inverkan från 100 till 50 %. Prova precis under, vid och över varje gräns. | Märks försämringen i tid? Kan vi göra överfarten roligare utan att ändra föremålen? |
+| Släpp ryggsäcken mitt i strömmen eller låt en vän hjälpa till. | Kan simmaren återhämta sig? Ser båda samma föremål, rörelse och återstående luft? |
+| Klättra på torr och sedan våt sten. Lägg till en viloplats eller ett säkringsrep. | Kan spelaren välja mellan att vila, vända och fortsätta? Fångar repet upp ett fall? |
+| Prova borgmuren med olika klasser och låt en medspelare sänka ned ett rep. | Har varje grupp en fungerande väg vidare? Kan en NPC välja en väg som passar dess förmågor? |
+| Ta av Vindens stövlar i luften och upprepa med en annan källa till samma förmåga. | Vilka möjligheter finns kvar under hoppet och efter landningen? |
+
 ### Smygande, rörelseljud och upptäckt
 
 **Vi vill kunna smyga både upprätt och på huk.** I en folksamling kan spelaren följa någon genom att gå långsamt och se ut som vilken förbipasserande som helst. Att huka sig bakom samma person mitt på torget kan väcka misstankar hos en vakt. I skogen kan spelaren i stället huka sig bakom en låg sten, vänta på åskan och ta sig över en grusgång medan mullret döljer stegen.
