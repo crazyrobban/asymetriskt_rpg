@@ -3,7 +3,6 @@ extends "res://tools/game_lab/weapon_editor.gd"
 const GUIDES := {
 	"Skills": "Start with a shared moveset, add individual skills, or do both. Each skill brings its default motion, damage, cost and effects.",
 	"Animations": "Pick an existing motion for each skill. Restore removes only the local motion choice. Check hit timing and follow-ups in Actions after saving.",
-	"Proficiency": "Choose a suggested proficiency and a pool of techniques. A pool is a set of possible extra skills, not a list of attacks the weapon always grants.",
 	"AI behaviour": "Choose a fighting profile to influence how the sparring partner uses this weapon. The character can supply a more specific profile.",
 	"Effects": "These effects can trigger across the weapon. For bleeding on Heavy attack alone, change the effect in that attack’s Moveset settings.",
 	"Modifiers": "A modifier adjusts a character stat while this weapon is equipped. Its conditions and tags still determine when it applies.",
@@ -12,11 +11,12 @@ const GUIDES := {
 
 
 func _resources(title: String) -> void:
+	if title == "Proficiency":
+		_proficiency()
+		return
 	var note := "You can leave resources unassigned and link them later. Save them in Game Data before testing."
 	if title in ["Skills", "Animations"]:
 		note = "The current preview uses the humanoid great axe rig. Naming a type Sword does not create sword animations."
-	elif title == "Proficiency":
-		note = "The weapon’s suggested proficiency is design data. Character generation still uses the fighter’s proficiency."
 	var parent: String = work.rows[id].parent
 	var context := "Parent    " + (work.title(parent) if parent else "None") + "\n\nLocal changes stay on this record and its descendants."
 	_help(title, GUIDES[title], context, note)
@@ -40,15 +40,19 @@ func _link(key: String) -> void:
 	var target: String = work.schema(kind)[key][1].substr(1)
 	var ids := [""] + work.ids(target)
 	var box := _card(body, Rect2(5, y, 597, 101), Color("182838"))
-	label(box, Rect2(15, 7, 275, 34), Gear.caption(key), 15)
+	label(box, Rect2(15, 7, 275, 34), "Proficiency profile" if key == "profile" else Gear.caption(key), 15)
 	var local: bool = work.rows[id].fields.has(key)
 	var source := "Local" if local else _source(key)
 	label(box, Rect2(316, 7, 263, 34), source, 13, MINT if local else DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var names := ["Unassigned"] + ids.slice(1).map(work.title)
+	var names := ["Use profile pool" if key == "pool" else "Unassigned"] + ids.slice(1).map(work.title)
 	fields[key] = options(box, Rect2(15, 46, 408, 37), names, ids.find(work.values(id)[key]), func(i):
 		work.rows[id].fields[key] = ids[i]
 		_refresh())
-	button(box, Rect2(440, 46, 140, 37), "Restore base", _restore.bind(key)).disabled = not local
+	var restore := button(box, Rect2(440, 46, 140, 37), "Restore base", _restore.bind(key))
+	restore.disabled = not local
+	if key == "profile" and work.rows[id].has("levels"):
+		fields[key].disabled = true
+		restore.disabled = true
 	y += 112
 
 
@@ -142,3 +146,57 @@ func _animations() -> void:
 			work.assign_motion(id, key, "")
 			_refresh()).disabled = not local
 		y += 102
+
+func _edit_rules(target: String) -> void:
+	var editor := preload("res://tools/game_lab/proficiency_editor.gd").new()
+	editor.name = "RulesEditor"
+	put(self, editor, Rect2(0, 0, 1280, 720))
+	editor.saved.connect(func():
+		_refresh()
+		var changed := _changed_profiles()
+		notice.text = "Save also updates shared profiles   ·   " + ", ".join(changed.map(work.title)) if changed else "Save applies all groups to the open draft.")
+	editor.start(work, target, true)
+
+
+func _proficiency() -> void:
+	var rule := Book.Rewards.resolve(work, id)
+	var local: bool = work.rows[id].has("levels")
+	_link("profile")
+	_link("pool")
+	var source := work.title(rule.source) if rule.source else "No rules yet"
+	if local: source = "Local table"
+	label(body, Rect2(11, y, 580, 35), "Levels from   ·   " + source, 15, MINT)
+	y += 45
+	var edit := button(body, Rect2(10, y, 168, 37), "Edit profile", _edit_rules.bind(rule.profile))
+	edit.name = "EditProfile"
+	edit.disabled = not rule.profile or local
+	var customise := button(body, Rect2(188, y, 184, 37), "Edit local rules" if local else "Customise locally", _edit_rules.bind(id))
+	customise.name = "LocalRules"
+	tint(customise, true)
+	var restore := button(body, Rect2(382, y, 217, 37), "Restore inherited rules", func():
+		work.rows[id].erase("levels")
+		_refresh())
+	restore.name = "RestoreRules"
+	restore.disabled = not local
+	y += 45
+	var hint := "Edit profile changes the shared levels. Customise locally copies the full table here. The selected pool replaces the profile’s main pool."
+	if local: hint = "Only this record and its descendants use these levels. Restore inherited rules to follow the profile or parent again."
+	_empty(guide)
+	label(guide, Rect2(21, 17, 290, 25), "PROFICIENCY   /   FIELD GUIDE", 12, GOLD)
+	_words(guide, Rect2(21, 56, 297, 141), hint, 15, INK)
+	_words(guide, Rect2(21, 197, 297, 69), "Main pool    ·    " + work.title(rule.pool), 14, MINT)
+	if not rule.levels:
+		_intro("Choose a shared profile or customise levels here. Create profiles and pools in Game Data.")
+		return
+	var example := preload("res://tools/game_lab/proficiency_example.gd").new()
+	put(guide, example, Rect2(21, 270, 297, 268))
+	example.setup(work, rule, id)
+	fields.example = example
+	for pair in [[11, "Level"], [245, "Min. score"], [351, "Random"], [464, "Guaranteed"]]:
+		label(body, Rect2(pair[0], y, 134, 30), pair[1], 13, GOLD)
+	y += 32
+	for level in rule.levels:
+		label(body, Rect2(11, y, 225, 30), level.name, 14)
+		for pair in [[245, level.score], [351, level.count], [464, level.always.size()]]:
+			label(body, Rect2(pair[0], y, 100, 30), str(int(pair[1])), 14)
+		y += 26

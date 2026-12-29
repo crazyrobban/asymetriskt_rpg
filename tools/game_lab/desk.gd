@@ -80,7 +80,7 @@ func _ready() -> void:
 		h += 29
 		for k in S.GROUPS[group]:
 			if k == "Characters": continue
-			var entry := button(tree, Rect2(0, h, 185, 31), "  " + k, browse.bind(k))
+			var entry := button(tree, Rect2(0, h, 185, 31), "  " + ("Fighter ranks" if k == "Proficiencies" else k), browse.bind(k))
 			entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			category_buttons[k] = entry
 			h += 34
@@ -350,7 +350,7 @@ func redraw_all() -> void:
 	view(view_mode)
 
 	for kind in category_buttons: tint(category_buttons[kind], kind == category)
-	title_label.text = "Great axes" if category == "Animations" else category
+	title_label.text = "Great axes" if category == "Animations" else ("Fighter ranks" if category == "Proficiencies" else category)
 	populate()
 	details()
 	refresh_status()
@@ -487,18 +487,11 @@ func generate() -> void:
 	var personalities := book.ids("Personalities")
 	if personalities: fields.personality = personalities[random.randi_range(0, personalities.size() - 1)]
 	var unit := book.values(id)
-	var rank := book.values(unit.proficiency)
-	var pool := book.values(rank.get("pool", ""))
-	var candidates: Array = pool.get("skills", []).duplicate()
-	var picks: Array = []
-	for i in mini(candidates.size(), rank.get("extra_skills", 0)):
-		var weights := PackedFloat32Array()
-		for skill in candidates: weights.append(book.values(skill).ai_weight)
-		if Array(weights).max() <= 0: break
-		picks.append(candidates.pop_at(random.rand_weighted(weights)))
+	var roll := Book.Rewards.for_fighter(book, unit, random)
+	var picks: Array = roll.always + roll.random
 	fields.skills = picks
 	choose(id)
-	refresh_status("New individual   ·   Seed %d   ·   %d techniques drawn" % [fields.seed, picks.size()])
+	refresh_status("%s   ·   Seed %d   ·   %d skills" % [roll.name, fields.seed, picks.size()])
 
 
 func details() -> void:

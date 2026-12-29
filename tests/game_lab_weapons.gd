@@ -95,7 +95,7 @@ func run() -> void:
 	b.next_button.pressed.emit()
 	check(not b.visible and d.selected == "sword" and book.past.size() == 1, "Save all groups in one edit")
 	check(book.values("sword").one_handed and book.values("sword").two_handed, "Both grips")
-	check(book.values("sword").effects.size() == 1 and book.values("sword").proficiency != "", "Resources saved")
+	check(book.values("sword").effects.size() == 1 and book.values("sword").profile != "", "Resources saved")
 	check(book.slots("sword").heavy.fields.animation == "greataxe_heavy_1", "Motion assigned")
 	d.create_button.pressed.emit()
 	b.checks.one_handed.button_pressed = true

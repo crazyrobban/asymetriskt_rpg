@@ -1,4 +1,4 @@
-# Game Lab beta · RPG-135, RPG-137, RPG-138 and RPG-140
+# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140 and RPG-141
 
 Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this command from the repository root.
 
@@ -26,6 +26,18 @@ A type holds the settings a family of weapons shares. A weapon is an individual 
 
 The preview still uses the great axe rig. Grip and method choices help organise the editor. Fields marked **Design data**, such as durability and spell power, are stored for future gameplay systems.
 
+## Set up proficiency rewards
+
+Open **Game Data → Proficiency** or run `godot --path . tools/game_lab/game_lab.tscn -- --proficiency`.
+
+1. Select [Standard weapons](../../docs/screenshots/game-lab-proficiency.png). Try **Generate example** with a score of 10 for one random skill or 90 for three. This preview uses the profile’s pool. The preview in a weapon editor also checks the weapon’s own pool and excludes moves it already has.
+2. Choose **+ New** for a fresh profile or **Duplicate** to start with an existing one. In [Edit profile](../../docs/screenshots/game-lab-edit-profile.png), select a level on the left. Give it a name, minimum score and number of random skills. Add levels between the existing scores or above the top one. The first level starts at zero. Only the highest level reached grants rewards. Add guaranteed skills to each level that should grant them.
+3. In [Game Data → Skill pools](../../docs/screenshots/game-lab-skill-pools.png), create a pool or choose one. Use **+ Link** to add eligible skills. A weight of 80 gives a skill twice the chance of a skill weighted 40 on the next draw. Zero excludes it. **Reset** follows the parent pool or the skill’s AI weight. A skill can appear in multiple pools. The main pool takes priority, followed by extra pools in the displayed order. Each skill can be granted only once.
+4. Choose **Weapons → Iron great axe → Edit weapon → Proficiency**. The weapon follows its type until you pick another profile or pool. A weapon pool replaces the profile’s main pool. Extra pools still apply at their chosen levels. **Edit profile** changes shared settings. [Customise locally](../../docs/screenshots/game-lab-weapon-rules.png) copies the full level table for this weapon or type and descendants that follow it. **Restore inherited rules** removes the copy. **Restore base** separately resets the profile or pool selection.
+5. Apply changes in the level editor, then **Save weapon** or **Save weapon type** to commit all changes made from that editor together. **Cancel** in the weapon editor discards the entire session, including staged profile changes. Use **Save draft** to keep your work on disk.
+
+Version 3 drafts include proficiency profiles. Older drafts keep their weapon assignments and fighter ranks. Choose a profile for an existing weapon type to opt into score-based rewards. Use a separate draft slot if you still need an older beta.
+
 ## Browse and assign great axe animations
 
 Open **Game Data → Animations** or start the scene with `godot --path . tools/game_lab/game_lab.tscn -- --animations`. Search for a motion or filter by category. The [library](../../docs/screenshots/game-lab-library.png) groups 16 existing controller variations into light attacks, heavy attacks, secondary attacks and defence. Select a record to see its ID, underlying controller, timing and linked skills and weapons. Renaming a record keeps its ID. **Preview in Actions** shows the shared motion. The animation button in Actions returns to that record.
@@ -34,7 +46,7 @@ Open **Game Data → Animations** or start the scene with `godot --path . tools/
 2. Select **Heavy overhead** instead. It has a single version, so the variation list disappears. Damage, cost, effects and explicit phase changes stay with the skill. Check the grip, weapon path, hit window and next attack after changing a motion.
 3. **Restore base** beside the animation removes just this choice. In **Skills**, a change updates every inheriting user of the skill. **Weapon types** sets a family default, and **Weapons** sets a local exception. **Save draft** keeps the result for later sessions.
 
-The first time a version 1 draft loads, the beta adds the extra built-in variations in memory. Saving writes a version 2 draft. Use a separate draft slot if you also want to edit the original with an older beta.
+The first time a version 1 draft loads, the beta adds the extra built-in variations in memory. Saving keeps the imported variations in the current draft format.
 
 ### Register a variation or plan a new clip
 
@@ -66,7 +78,7 @@ Open **Extend** or **Full screen** and hover over a property for its meaning, so
 - In **Characters**, select Gruk and choose **Inspect**. Orc and Strong each grant five Strength. Carry capacity becomes 20 + 3 × 20 = 80. Switch to 20% health to inspect the conditional Berserker speed bonus.
 - Equip the Ring of Endurance to get 10 stamina on a successful parry. Unequip it to remove that benefit. An effect linked through several sources is triggered once per event. Distinct modifiers from separate equipped sources can stack.
 - Choose a consumable and press **U** during Playtest. Try a health potion after taking damage or use the potion of haste for a four-second speed boost. The lab permits repeated use without managing an inventory.
-- **Generate fighter** copies the selected template, chooses a seed and personality, and draws techniques without replacement from its proficiency pool. AI weight controls the draw. In Sparring the template supplies the player's axe and pools. Its behaviour settings tune the opposing knight. An explicit behaviour profile takes priority over the blend of weapon, class, subclass and race. Personality adjusts pressure, reaction, accuracy and parry.
+- **Generate fighter** copies the selected template, chooses a seed and personality, and draws techniques without replacement from its proficiency pool. Set **Proficiency score** on the template to test its equipped weapon’s profile. A weapon without rules uses the character’s fallback rank. Generated skills stay with that fighter. Editing a profile affects future draws. In Sparring the template supplies the player's axe and pools. Its behaviour settings tune the opposing knight. An explicit behaviour profile takes priority over the blend of weapon, class, subclass and race. Personality adjusts pressure, reaction, accuracy and parry.
 - **Game NPCs** opens the separate catalog of game actors. Combat templates share the Warrior preview rig. They do not spawn new actors in the world.
 
 ## What gets saved
@@ -98,6 +110,7 @@ godot --headless --path . --fixed-fps 60 --script tests/game_data.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_animations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapons.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_proficiency.gd
 godot --headless --path . --fixed-fps 60 --script tests/smoke.gd
 ```
 

@@ -62,7 +62,7 @@ func run() -> void:
 	await capture("game-lab-characters")
 	d.choose("erik")
 	d.generate()
-	check(book.values(d.actor).skills.size() == 2, "Master draws two skills")
+	check(book.values(d.actor).skills.size() == 3, "Master draws three skills")
 	d.choose("gruk")
 	d.section = "Inspect"
 	d.details()

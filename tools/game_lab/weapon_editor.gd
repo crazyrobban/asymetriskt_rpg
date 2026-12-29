@@ -1,6 +1,6 @@
 extends "res://tools/game_lab/weapon_setup.gd"
 ## Property pages stay in the same editing session until Save or Cancel.
-const LINKS := {"Proficiency": ["proficiency", "pool"], "AI behaviour": ["behaviour"],
+const LINKS := {"Proficiency": ["profile", "pool"], "AI behaviour": ["behaviour"],
 	"Effects": ["effects"], "Modifiers": ["modifiers"], "Tags": ["tags"]}
 var group := ""
 var body: Control
@@ -48,9 +48,11 @@ func _save() -> void:
 	if issue:
 		_warn(issue)
 		return
-	if live.rows.get(id) != row:
+	var profiles := _changed_profiles()
+	if live.rows.get(id) != row or profiles:
 		live.checkpoint()
 		live.rows[id] = row.duplicate(true)
+		for profile in profiles: live.rows[profile] = work.rows[profile].duplicate(true)
 	if pending_weapon:
 		applied.emit(id)
 		_resume_weapon(id)
@@ -87,13 +89,19 @@ func _nav() -> void:
 	_marks()
 
 
+func _changed_profiles() -> Array:
+	return work.ids("Proficiency").filter(func(k): return work.rows[k] != live.rows.get(k))
+
+
 func _marks() -> void:
 	var row: Dictionary = work.rows[id]
 	for title in markers:
 		var b: Button = markers[title]
 		var dirty := false
 		var keys: Array = Gear.GROUPS.get(title, LINKS.get(title, []))
-		if title == "Identity":
+		if title == "Proficiency":
+			dirty = row.get("levels") != initial.get("levels") or not _changed_profiles().is_empty()
+		elif title == "Identity":
 			dirty = row.title != initial.title or row.note != initial.note or row.parent != initial.parent
 			keys = Gear.GRIPS + Gear.METHODS
 		elif title == "Property groups": keys = Gear.OPTIONAL.keys().map(Gear.flag)

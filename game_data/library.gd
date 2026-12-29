@@ -1,5 +1,6 @@
 extends Resource
 ## Authoring data only. Current health, timers and stacks live on each combatant.
+const Rewards := preload("res://game_data/proficiency.gd")
 const S := preload("res://game_data/schema.gd")
 const Defaults := preload("res://game_data/defaults.gd")
 const PROJECT := "res://game_data/published.tres"
@@ -19,7 +20,7 @@ func _init() -> void:
 
 
 func data() -> Dictionary:
-	return {"version": 2, "rows": rows, "bound": bound, "npcs": npcs}
+	return {"version": 3, "rows": rows, "bound": bound, "npcs": npcs}
 
 
 func snapshot() -> Dictionary:
@@ -123,6 +124,7 @@ func create(kind: String, name_text: String, copy := "", parent := "") -> String
 	checkpoint()
 	rows[id] = rows[copy].duplicate(true) if rows.has(copy) else {"kind": kind, "parent": parent, "moves": {}, "fields": {}, "note": ""}
 	rows[id].title = caption
+	if kind == "Proficiency" and not copy: rows[id].levels = Rewards.START.duplicate(true)
 	if kind == "Animations" and not copy and not parent: rows[id].fields.clip = "Unassigned"
 	return id
 
@@ -131,6 +133,10 @@ func links(id: String) -> Array:
 	var row: Dictionary = rows[id]
 	var result := []
 	if row.parent: result.append(row.parent)
+	result.append_array(row.get("weights", {}).keys())
+	for level in row.get("levels", []):
+		result.append_array(level.pools)
+		result.append_array(level.always)
 	var specs := schema(row.kind)
 	for k in specs:
 		var spec: Array = specs[k]
@@ -380,6 +386,15 @@ func validate() -> String:
 		var specs := schema(r.kind)
 		for key in r.fields:
 			if not specs.has(key) or not valid_field(specs[key], r.fields[key]): return "Check " + r.title + " / " + str(key)
+		if r.has("weights"):
+			if r.kind != "Skill pools" or not r.weights is Dictionary: return "Invalid pool weights"
+			for skill in r.weights:
+				if not valid_field(["", "@Skills"], skill) or not skill or not valid_field([0, 0, 100, 1, ""], r.weights[skill]):
+					return "Check skill weights in " + r.title
+		if r.has("levels") or r.kind == "Proficiency":
+			if r.kind not in ["Weapons", "Weapon types", "Proficiency"]: return "Unexpected proficiency rules"
+			var issue := Rewards.validate(self, r.get("levels"))
+			if issue: return r.title + " / " + issue
 		if not r.moves.is_empty() and not r.kind in S.TYPES: return "Unexpected moves"
 		for slot in r.moves:
 			var m = r.moves[slot]
@@ -433,7 +448,7 @@ func validate() -> String:
 
 
 func restore_data(state: Variant) -> bool:
-	if not state is Dictionary or (state.get("version") != 1 and state.get("version") != 2) or not state.get("rows") is Dictionary or not state.get("bound") is String or not state.get("npcs") is Dictionary:
+	if not state is Dictionary or (state.get("version") != 1 and state.get("version") != 2 and state.get("version") != 3) or not state.get("rows") is Dictionary or not state.get("bound") is String or not state.get("npcs") is Dictionary:
 		error = "Invalid data file"
 		return false
 	var original := data()
@@ -446,6 +461,11 @@ func restore_data(state: Variant) -> bool:
 			if not rows.has(id) and stock[id].fields.has("style"): rows[id] = stock[id]
 			elif rows.get(id) is Dictionary and rows[id].get("kind") == "Animations" and rows[id].get("title") == stock[id].fields.clip + " · axe":
 				rows[id].title = stock[id].title
+	if state.version < 3 and not rows.has("standard_profile"):
+		# Preserve legacy fighter ranks and weapon assignments until a profile is selected.
+		var profile: Dictionary = Defaults.new().build().standard_profile
+		if not rows.get("mastery") is Dictionary or rows.mastery.get("kind") != "Skill pools": profile.fields.clear()
+		rows["standard_profile"] = profile
 	error = validate()
 	if error:
 		install(original)

@@ -109,6 +109,12 @@ func build() -> Dictionary:
 		if id == "frost_nova": values.effects = ["fx_freeze"]
 		add(id, "Skills", special, values, "heavy")
 	add("mastery", "Skill pools", "Great axe mastery", {"skills": ["execution", "hook_and_pull", "whirlwind", "false_commitment"]})
+	add("standard_profile", "Proficiency", "Standard weapons", {"pool": "mastery"})
+	add("heavy_profile", "Proficiency", "Heavy weapons", {"pool": "mastery"})
+	for key in ["standard_profile", "heavy_profile"]:
+		rows[key].levels = preload("res://game_data/proficiency.gd").START.duplicate(true)
+	rows.heavy_profile.levels[3].always = ["crushing_strike"]
+	rows.heavy_profile.levels[4].always = ["crushing_strike"]
 	for i in 6:
 		var tier: String = ["Novice", "Trained", "Experienced", "Expert", "Master", "Grandmaster"][i]
 		add("rank_" + str(i), "Proficiencies", tier, {"tier": i + 1, "extra_skills": [0, 0, 1, 1, 2, 3][i], "pool": "mastery"})
@@ -118,8 +124,8 @@ func build() -> Dictionary:
 	add("counter", "Strategies", "Counterattack", {"parry": 85})
 	add("veteran", "Perception", "Veteran", {"accuracy": 95, "reaction": 250})
 	add("two_handed", "Weapon types", "Two-handed weapons", {"moveset": "axe_set", "tags": ["tag_melee", "tag_physical"]})
-	add("great_axe", "Weapon types", "Great axes", {"pool": "mastery", "behaviour": "axe_ai", "tags": ["tag_melee", "tag_physical", "tag_axe", "tag_slashing"]}, "two_handed")
-	add("heavy_axe", "Weapon types", "Heavy great axes", {"mass": 9}, "great_axe")
+	add("great_axe", "Weapon types", "Great axes", {"profile": "standard_profile", "pool": "mastery", "behaviour": "axe_ai", "tags": ["tag_melee", "tag_physical", "tag_axe", "tag_slashing"]}, "two_handed")
+	add("heavy_axe", "Weapon types", "Heavy great axes", {"mass": 9, "profile": "heavy_profile"}, "great_axe")
 	add("iron_axe", "Weapons", "Iron great axe", {"base_damage": 80, "mass": 8}, "great_axe")
 	add("steel_axe", "Weapons", "Steel great axe", {}, "great_axe")
 	add("executioner", "Weapons", "Executioner’s great axe", {"base_damage": 120, "mass": 10, "reach": 125, "effects": ["kill_energy"]}, "heavy_axe",
@@ -140,7 +146,7 @@ func build() -> Dictionary:
 	add("haste_potion", "Consumables", "Potion of haste", {"effects": ["fx_haste"]})
 	add("stamina_potion", "Consumables", "Stamina potion", {"effects": ["restore_stamina"]})
 	add("hero", "Characters", "Practice warrior", {"consumable": "potion", "race": "human", "class_id": "knight", "weapon": "executioner", "accessories": ["ring"]})
-	add("erik", "Characters", "Erik", {"race": "human", "class_id": "knight", "personality": "cautious", "weapon": "steel_axe", "skills": ["false_commitment"], "proficiency": "rank_4"})
+	add("erik", "Characters", "Erik", {"race": "human", "class_id": "knight", "personality": "cautious", "weapon": "steel_axe", "skills": ["false_commitment"], "proficiency": "rank_4", "proficiency_score": 90})
 	add("gruk", "Characters", "Gruk", {"race": "orc", "class_id": "berserker", "weapon": "iron_axe", "traits": ["strong", "trained"], "personality": "reckless", "skills": ["whirlwind"]})
 	return rows
 

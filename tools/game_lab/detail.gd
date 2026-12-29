@@ -120,6 +120,11 @@ func reset_record() -> void:
 	ask("Reset " + book.title(selected) + "?", "Clear all local properties and moves on this record? Its parent stays linked.", func():
 		book.checkpoint()
 		book.rows[selected].fields = {}
+		if category == "Proficiency": book.rows[selected].levels = Book.Rewards.START.duplicate(true)
+		elif category in ["Weapons", "Weapon types"]: book.rows[selected].erase("levels")
+		elif category == "Skill pools":
+			book.rows[selected].erase("weights")
+			_clean_pool_weights()
 		if category == "Skills" and selected in Book.Defaults.SKILLS and book.rows.has(selected + "_motion"):
 			book.rows[selected].fields.animation = selected + "_motion"
 		book.rows[selected].moves = {}
@@ -128,7 +133,7 @@ func reset_record() -> void:
 
 
 func field_name(k: String) -> String:
-	return {"class_id": "Class", "damage_scale": "Damage", "cost": "Stamina cost", "mass": "Weight", "pool": "Skill pool", "from": "Source", "parry_stagger": "Parry stagger"}.get(k, k.capitalize())
+	return {"proficiency": "Fallback rank", "class_id": "Class", "damage_scale": "Damage", "cost": "Stamina cost", "mass": "Weight", "pool": "Skill pool", "from": "Source", "parry_stagger": "Parry stagger"}.get(k, k.capitalize())
 
 
 func _weapon_overview(row: Dictionary) -> void:
@@ -154,7 +159,46 @@ func _weapon_overview(row: Dictionary) -> void:
 	y += 56
 
 
+func _edit_profile() -> void:
+	var editor := preload("res://tools/game_lab/proficiency_editor.gd").new()
+	editor.name = "RulesEditor"
+	put(get_parent(), editor, Rect2(0, 0, 1280, 720))
+	editor.saved.connect(redraw_all)
+	editor.start(book, selected)
+
+
+func _profile_page() -> void:
+	var rule := Book.Rewards.resolve(book, selected)
+	var edit := button(body, Rect2(16, 5, 194, 39), "Edit profile", _edit_profile)
+	edit.name = "EditProfile"
+	tint(edit, true)
+	var pool := button(body, Rect2(222, 5, 292, 39), "Pool   ·   " + book.title(rule.pool), jump.bind(rule.pool))
+	pool.clip_text = true
+	pool.disabled = not rule.pool
+	button(body, Rect2(526, 5, 250, 39), "Browse skill pools  ›", browse.bind("Skill pools"))
+	y = 57
+	info("A profile sets the rewards for each score. Edit it once to update every weapon that follows it. A weapon can supply its own pool or use local levels.", DIM, 54)
+	var box := backdrop(body, Rect2(16, y, 761, 182), Color("182838"))
+	var example := preload("res://tools/game_lab/proficiency_example.gd").new()
+	example.name = "Example"
+	put(box, example, Rect2(16, 10, 727, 164))
+	example.setup(book, rule)
+	y += 198
+	for pair in [[18, "Level"], [245, "Min. score"], [350, "Random"], [451, "Guaranteed skills"], [637, "Extra pools"]]:
+		label(body, Rect2(pair[0], y, 153, 27), pair[1], 13, GOLD)
+	y += 30
+	for level in rule.levels:
+		for pair in [[18, 220, level.name], [245, 90, str(int(level.score))], [350, 91, str(int(level.count))],
+				[451, 177, ", ".join(level.always.map(book.title))], [637, 142, ", ".join(level.pools.map(book.title))]]:
+			var cell := label(body, Rect2(pair[0], y, pair[1], 28), pair[2] if pair[2] else "—", 14)
+			cell.tooltip_text = cell.text
+		y += 29
+
+
 func properties(row: Dictionary) -> void:
+	if category == "Proficiency":
+		_profile_page()
+		return
 	if category in ["Weapons", "Weapon types"]:
 		_weapon_overview(row)
 		return
@@ -177,6 +221,7 @@ func properties(row: Dictionary) -> void:
 		options(body, Rect2(188, y, 332, 34), parents.map(book.title), parents.find(row.parent), func(i):
 			book.checkpoint()
 			row.parent = parents[i]
+			if category == "Skill pools": _clean_pool_weights()
 			if book.validate() != "":
 				book.travel(true)
 				book.future.clear()
@@ -200,7 +245,9 @@ func properties(row: Dictionary) -> void:
 	y += 40
 	var hint: String = {
 		"Skills": "This skill is shared. To change one weapon, open that weapon’s Moveset and type the new value there.",
-		"Characters": "Pick a weapon and sources. Inspect shows computed values. NPCs from the game have a separate editor on the left.",
+		"Characters": "Generate fighter uses the weapon profile and proficiency score. Without a profile the fighter uses the fallback rank.",
+		"Skill pools": "Set each skill’s weight in this pool. A weight of 80 is twice as likely as 40. Zero skips the skill. Reset uses the parent pool or the skill’s AI weight.",
+		"Proficiencies": "Fallback for characters whose weapon has no profile. Use Proficiency under Abilities for multi-level rules.",
 		"Animations": "The six phases drive the four axe swings. Bash, kick, parry and dodge use their dedicated controllers.",
 		"Modifiers": "Flat changes apply first, then summed percentages, multipliers, overrides and limits. Scope restricts a bonus to a matching tag.",
 		"Effects": "Inspect simulates this definition. Live practice supports health, stamina, stagger, movement, speed and damage. Other effects are design data.",
@@ -215,6 +262,39 @@ func properties(row: Dictionary) -> void:
 		var spec: Array = book.schema(category)[k]
 		var inherited = book.values(row.parent).get(k, spec[0])
 		field(k, spec, fields[k], inherited, row.fields.has(k))
+
+
+func _clean_pool_weights() -> void:
+	for pool in book.ids("Skill pools"):
+		var row: Dictionary = book.rows[pool]
+		if not row.has("weights"): continue
+		var active: Array = book.values(pool).skills
+		for skill in row.weights.keys():
+			if skill not in active: row.weights.erase(skill)
+		if not row.weights: row.erase("weights")
+
+
+func _pool_weight(skill: String) -> void:
+	var row: Dictionary = book.rows[selected]
+	var weight := SpinBox.new()
+	weight.value = Book.Rewards.weight(book, selected, skill)
+	weight.get_line_edit().select_all_on_focus = true
+	weight.name = "Weight_" + skill
+	weight.tooltip_text = "Only affects draws from this pool and its children."
+	put(body, weight, Rect2(367, y, 102, 33))
+	var base := Book.Rewards.weight(book, row.parent, skill)
+	var reset := btn(477, 128, "Reset   " + str(int(base)), func():
+		book.checkpoint()
+		row.weights.erase(skill)
+		_clean_pool_weights()
+		redraw_all())
+	reset.name = "Reset_" + skill
+	reset.disabled = skill not in row.get("weights", {})
+	weight.value_changed.connect(func(value):
+		book.checkpoint()
+		row.get_or_add("weights", {})[skill] = int(value)
+		reset.disabled = false
+		refresh_status())
 
 
 func field(k: String, spec: Array, value: Variant, base: Variant, local: bool, slot: String = "") -> void:
@@ -249,8 +329,11 @@ func field(k: String, spec: Array, value: Variant, base: Variant, local: bool, s
 		reset_field(k, slot, local, base, y + 6)
 		y += 49
 		for link in links:
-			btn(188, 332, "›  " + book.title(link), jump.bind(link))
-			btn(527, 117, "Remove", func():
+			if category == "Skill pools":
+				btn(17, 337, "›  " + book.title(link), jump.bind(link)).clip_text = true
+				_pool_weight(link)
+			else: btn(188, 332, "›  " + book.title(link), jump.bind(link))
+			btn(626 if category == "Skill pools" else 527, 117, "Remove", func():
 				if slot and op == "Add" and link in rule[1] and not link in base:
 					var added: Array = rule[1].duplicate()
 					added.erase(link)
@@ -334,6 +417,7 @@ func reset_field(k: String, slot: String, local: bool, base: Variant, at: int) -
 		if slot: book.patch(selected, slot, k, "", 0)
 		elif category == "Animations" and not book.rows[selected].parent: book.rows[selected].fields[k] = base
 		else: book.rows[selected].fields.erase(k)
+		if category == "Skill pools": _clean_pool_weights()
 		redraw_all(), at)
 	reset.disabled = not local
 	reset.tooltip_text = "Remove this change and follow the current base (" + str(base) + ")."
@@ -345,6 +429,7 @@ func write(key: String, value: Variant, slot: String = "", op: String = "Overrid
 	var row: Dictionary = book.rows[selected]
 	if slot: book.patch(selected, slot, key, op, value)
 	else: row.fields[key] = value
+	if category == "Skill pools": _clean_pool_weights()
 	if category == "Characters" and key == "weapon": weapon = value
 	if key == "derived_from" and book.validate() != "":
 		book.travel(true)

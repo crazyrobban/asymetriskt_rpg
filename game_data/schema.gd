@@ -3,10 +3,10 @@ extends RefCounted
 ## @ references point to stable record IDs. Lists are ordered, unique links.
 const GROUPS := {
 	"Equipment": ["Weapons", "Weapon types", "Armour", "Accessories", "Consumables"],
-	"Abilities": ["Skills", "Movesets", "Animations", "Skill pools", "Proficiencies"],
+	"Abilities": ["Skills", "Movesets", "Animations", "Proficiency", "Skill pools"],
 	"Mechanics": ["Effects", "Modifiers", "Conditions", "Triggers", "Combat rules"],
 	"General": ["Stats", "Stat sets", "Tags", "Resource pools", "Progression"],
-	"Characters": ["Characters", "Races", "Classes", "Subclasses", "Traits", "Perks"],
+	"Characters": ["Characters", "Races", "Classes", "Subclasses", "Traits", "Perks", "Proficiencies"],
 	"Intelligence": ["Behaviour", "Personalities", "Strategies", "Perception"]
 }
 const Motions := preload("res://game_data/motions.gd")
@@ -35,6 +35,8 @@ const TRAITS := ["Races", "Classes", "Subclasses", "Traits", "Perks", "Armour", 
 const MIND := ["Behaviour", "Strategies", "Personalities", "Perception"]
 
 const HINTS := {
+	"proficiency_score": "The equipped weapon’s profile uses this score to select a level when you generate a fighter.",
+	"proficiency": "Fallback rank for generating fighters whose weapon has no profile.",
 	"base_damage": "Starting damage before skill scaling. The game uses the Greataxe profile on axe contact.",
 	"reach": "Distance from grip to tip. Long weapons can connect sooner in the lab.",
 	"mass": "Heavier axes push the practice target farther on contact.",
@@ -92,6 +94,7 @@ static func fields(kind: String) -> Dictionary:
 	var f := {}
 	if kind in ["Weapons", "Weapon types"]:
 		f = WEAPON.merged(Gear.EXTRA)
+		f.profile = ["", "@Proficiency"]
 		for group in Gear.OPTIONAL: f[Gear.flag(group)] = [false]
 	elif kind == "Skills": f = SKILL.duplicate()
 	elif kind == "Animations":
@@ -116,10 +119,11 @@ static func fields(kind: String) -> Dictionary:
 		f = {"weapon": ["iron_axe", "@Weapons"], "race": ["", "@Races"], "class_id": ["", "@Classes"],
 			"subclass": ["", "@Subclasses"], "traits": [[], "@Traits"], "perks": [[], "@Perks"],
 			"armour": [[], "@Armour"], "accessories": [[], "@Accessories"], "stat_set": ["warrior", "@Stat sets"],
-			"skills": [[], "@Skills"], "consumable": ["", "@Consumables"], "proficiency": ["", "@Proficiencies"], "personality": ["", "@Personalities"],
+			"skills": [[], "@Skills"], "consumable": ["", "@Consumables"], "proficiency_score": [0, 0, 100, 1, ""], "proficiency": ["", "@Proficiencies"], "personality": ["", "@Personalities"],
 			"behaviour": ["", "@Behaviour"], "level": [1, 1, 999, 1, ""], "seed": [42, 1, 999, 1, ""]}
 	elif kind == "Stat sets": f = {"stats": [[], "@Stats"]}
 	elif kind == "Skill pools": f = {"skills": [[], "@Skills"]}
+	elif kind == "Proficiency": f = {"pool": ["", "@Skill pools"]}
 	elif kind == "Proficiencies": f = {"tier": [1, 1, 10, 1, ""], "extra_skills": [0, 0, 10, 1, ""], "pool": ["", "@Skill pools"]}
 	elif kind == "Resource pools":
 		f = {"maximum": ["max_health", "@Stats"], "regeneration": [0, 0, 1000, 0.1, "/s"], "delay": [1, 0, 60, 0.1, "s"]}
