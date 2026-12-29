@@ -133,7 +133,7 @@ func reset_record() -> void:
 
 
 func field_name(k: String) -> String:
-	return {"proficiency": "Fallback rank", "class_id": "Class", "damage_scale": "Damage", "cost": "Stamina cost", "mass": "Weight", "pool": "Skill pool", "from": "Source", "parry_stagger": "Parry stagger"}.get(k, k.capitalize())
+	return {"class_id": "Class", "damage_scale": "Damage", "cost": "Stamina cost", "mass": "Weight", "pool": "Skill pool", "from": "Source", "parry_stagger": "Parry stagger"}.get(k, k.capitalize())
 
 
 func _weapon_overview(row: Dictionary) -> void:
@@ -245,9 +245,8 @@ func properties(row: Dictionary) -> void:
 	y += 40
 	var hint: String = {
 		"Skills": "This skill is shared. To change one weapon, open that weapon’s Moveset and type the new value there.",
-		"Characters": "Generate fighter uses the weapon profile and proficiency score. Without a profile the fighter uses the fallback rank.",
+		"Characters": "Generate fighter uses the equipped weapon’s rules and the proficiency score below. Without rules, no extra skills are drawn.",
 		"Skill pools": "Set each skill’s weight in this pool. A weight of 80 is twice as likely as 40. Zero skips the skill. Reset uses the parent pool or the skill’s AI weight.",
-		"Proficiencies": "Fallback for characters whose weapon has no profile. Use Proficiency under Abilities for multi-level rules.",
 		"Animations": "The six phases drive the four axe swings. Bash, kick, parry and dodge use their dedicated controllers.",
 		"Modifiers": "Flat changes apply first, then summed percentages, multipliers, overrides and limits. Scope restricts a bonus to a matching tag.",
 		"Effects": "Inspect simulates this definition. Live practice supports health, stamina, stagger, movement, speed and damage. Other effects are design data.",

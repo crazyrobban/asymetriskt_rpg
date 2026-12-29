@@ -115,9 +115,6 @@ func build() -> Dictionary:
 		rows[key].levels = preload("res://game_data/proficiency.gd").START.duplicate(true)
 	rows.heavy_profile.levels[3].always = ["crushing_strike"]
 	rows.heavy_profile.levels[4].always = ["crushing_strike"]
-	for i in 6:
-		var tier: String = ["Novice", "Trained", "Experienced", "Expert", "Master", "Grandmaster"][i]
-		add("rank_" + str(i), "Proficiencies", tier, {"tier": i + 1, "extra_skills": [0, 0, 1, 1, 2, 3][i], "pool": "mastery"})
 	add("axe_ai", "Behaviour", "Great axe fighter")
 	add("cautious", "Personalities", "Cautious", {"aggression": 40, "parry": 80})
 	add("reckless", "Personalities", "Reckless", {"aggression": 85, "parry": 25})
@@ -146,7 +143,7 @@ func build() -> Dictionary:
 	add("haste_potion", "Consumables", "Potion of haste", {"effects": ["fx_haste"]})
 	add("stamina_potion", "Consumables", "Stamina potion", {"effects": ["restore_stamina"]})
 	add("hero", "Characters", "Practice warrior", {"consumable": "potion", "race": "human", "class_id": "knight", "weapon": "executioner", "accessories": ["ring"]})
-	add("erik", "Characters", "Erik", {"race": "human", "class_id": "knight", "personality": "cautious", "weapon": "steel_axe", "skills": ["false_commitment"], "proficiency": "rank_4", "proficiency_score": 90})
+	add("erik", "Characters", "Erik", {"race": "human", "class_id": "knight", "personality": "cautious", "weapon": "steel_axe", "skills": ["false_commitment"], "proficiency_score": 90})
 	add("gruk", "Characters", "Gruk", {"race": "orc", "class_id": "berserker", "weapon": "iron_axe", "traits": ["strong", "trained"], "personality": "reckless", "skills": ["whirlwind"]})
 	return rows
 

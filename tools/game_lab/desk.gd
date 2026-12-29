@@ -80,7 +80,7 @@ func _ready() -> void:
 		h += 29
 		for k in S.GROUPS[group]:
 			if k == "Characters": continue
-			var entry := button(tree, Rect2(0, h, 185, 31), "  " + ("Fighter ranks" if k == "Proficiencies" else k), browse.bind(k))
+			var entry := button(tree, Rect2(0, h, 185, 31), "  " + k, browse.bind(k))
 			entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			category_buttons[k] = entry
 			h += 34
@@ -350,7 +350,7 @@ func redraw_all() -> void:
 	view(view_mode)
 
 	for kind in category_buttons: tint(category_buttons[kind], kind == category)
-	title_label.text = "Great axes" if category == "Animations" else ("Fighter ranks" if category == "Proficiencies" else category)
+	title_label.text = "Great axes" if category == "Animations" else category
 	populate()
 	details()
 	refresh_status()

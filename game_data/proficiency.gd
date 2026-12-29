@@ -88,7 +88,5 @@ static func draw(book, rule: Dictionary, score: int, rng: RandomNumberGenerator,
 static func for_fighter(book, unit: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var rule := resolve(book, unit.weapon) if unit.weapon else {}
 	if not rule.get("levels"):
-		var rank: Dictionary = book.values(unit.proficiency)
-		rule = {"pool": rank.get("pool", ""), "levels": [{"name": book.title(unit.proficiency), "score": 0,
-			"count": rank.get("extra_skills", 0), "pools": [], "always": []}]}
+		return {"name": "No profile", "always": [], "random": [], "missing": 0, "available": 0}
 	return draw(book, rule, int(unit.proficiency_score), rng, unit.weapon)

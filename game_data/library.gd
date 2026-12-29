@@ -20,7 +20,7 @@ func _init() -> void:
 
 
 func data() -> Dictionary:
-	return {"version": 3, "rows": rows, "bound": bound, "npcs": npcs}
+	return {"version": 4, "rows": rows, "bound": bound, "npcs": npcs}
 
 
 func snapshot() -> Dictionary:
@@ -448,11 +448,11 @@ func validate() -> String:
 
 
 func restore_data(state: Variant) -> bool:
-	if not state is Dictionary or (state.get("version") != 1 and state.get("version") != 2 and state.get("version") != 3) or not state.get("rows") is Dictionary or not state.get("bound") is String or not state.get("npcs") is Dictionary:
+	if not state is Dictionary or (state.get("version") != 1 and state.get("version") != 2 and state.get("version") != 3 and state.get("version") != 4) or not state.get("rows") is Dictionary or not state.get("bound") is String or not state.get("npcs") is Dictionary:
 		error = "Invalid data file"
 		return false
 	var original := data()
-	install(state)
+	install(state.duplicate(true) if state.version < 4 else state)
 	if state.version == 1:
 		# Older drafts contain only the original eight motions. Keep custom names and timings.
 		var stock := Defaults.new().build()
@@ -462,11 +462,12 @@ func restore_data(state: Variant) -> bool:
 			elif rows.get(id) is Dictionary and rows[id].get("kind") == "Animations" and rows[id].get("title") == stock[id].fields.clip + " · axe":
 				rows[id].title = stock[id].title
 	if state.version < 3 and not rows.has("standard_profile"):
-		# Preserve legacy fighter ranks and weapon assignments until a profile is selected.
+		# Provide a starter profile in drafts that predate editable levels.
 		var profile: Dictionary = Defaults.new().build().standard_profile
 		if not rows.get("mastery") is Dictionary or rows.mastery.get("kind") != "Skill pools": profile.fields.clear()
 		rows["standard_profile"] = profile
-	error = validate()
+	error = preload("res://game_data/rank_migration.gd").upgrade(self) if state.version < 4 else ""
+	if not error: error = validate()
 	if error:
 		install(original)
 		return false

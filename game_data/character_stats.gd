@@ -32,7 +32,7 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 	sources.clear()
 	grants.clear()
 	active_links.clear()
-	var categories: Array = [actor, weapon, unit.stat_set, unit.race, unit.class_id, unit.subclass, unit.proficiency]
+	var categories: Array = [actor, weapon, unit.stat_set, unit.race, unit.class_id, unit.subclass]
 	categories.append_array(unit.traits + unit.perks + unit.armour + unit.accessories)
 	var tags: Array = equipment.get("tags", []).duplicate()
 	tags.append_array(extra.get("tags", []))

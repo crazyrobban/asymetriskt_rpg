@@ -117,12 +117,41 @@ func run() -> void:
 	check(Rules.resolve(loaded, "iron_axe").source == "great_axe" and Rules.resolve(loaded, "executioner").source == "heavy_profile", "Local type levels stop at a different profile")
 	loaded.rows.great_axe.levels[1].score = 0
 	check(loaded.validate() != "", "Reject broken level data")
+	check(book.ids("Proficiencies").is_empty() and not d.category_buttons.has("Proficiencies"), "No separate fighter ranks in Game Data")
+	check(not book.schema("Characters").has("proficiency") and not book.schema("Weapons").has("proficiency"), "Only profile and score controls")
+	lab.go(4)
+	d.choose("erik")
+	await capture("game-lab-character-proficiency")
 	var old = before.duplicate(true)
+	old.version = 3
+	var titles := ["Novice", "Trained", "Experienced", "Expert", "Master", "Grandmaster"]
+	for i in titles.size():
+		old.rows["rank_" + str(i)] = {"kind": "Proficiencies", "parent": "", "note": "", "moves": {},
+			"title": titles[i], "fields": {"tier": i + 1, "extra_skills": [0, 0, 1, 1, 2, 3][i], "pool": "mastery"}}
+	old.rows.erik.fields.proficiency = "rank_4"
+	old.rows.great_axe.fields.proficiency = "rank_1"
+	check(loaded.restore_data(old), "Import version 3")
+	check(loaded.values("erik").proficiency_score == 90 and Rules.resolve(loaded, "steel_axe").source == "standard_profile", "Keep current profile and score")
+	check(loaded.ids("Proficiency").size() == 2 and loaded.ids("Proficiencies").is_empty(), "No redundant stock ranks")
+	check(not loaded.rows.great_axe.fields.has("proficiency"), "Remove obsolete weapon rank")
 	old.version = 2
+	old.rows.great_axe.fields.erase("proficiency")
+	old.rows.rank_4.fields.effects = ["parry_energy"]
+	old.rows.rank_4.fields.modifiers = ["boost_strength"]
 	for key in ["standard_profile", "heavy_profile"]: old.rows.erase(key)
 	for key in ["great_axe", "heavy_axe"]: old.rows[key].fields.erase("profile")
 	old.rows.erik.fields.erase("proficiency_score")
 	check(loaded.restore_data(old), "Load older draft " + loaded.error)
-	check(Rules.for_fighter(loaded, loaded.values("erik"), rng).random.size() == 2, "Keep fallback ranks")
+	check(Rules.for_fighter(loaded, loaded.values("erik"), rng).random.size() == 2, "Migrate rank rewards into profile levels")
+	check(loaded.values("erik").effects == ["parry_energy"] and loaded.values("erik").modifiers == ["boost_strength"], "Preserve rank bonuses")
+	check(not loaded.rows.has("rank_4") and not loaded.rows.erik.fields.has("proficiency"), "Retire old definitions and links")
+	check(Rules.for_fighter(loaded, loaded.values("gruk"), rng).random.is_empty(), "No profile gives no extra skills")
+	check(loaded.save_file(path + "-upgraded.json") and loaded.read_file(path + "-upgraded.json"), "Reload converted draft")
+	check(Rules.for_fighter(loaded, loaded.values("erik"), rng).random.size() == 2, "Keep migrated score after saving")
+	old.rows.rank_4.fields.extra_skills = 3
+	old.rows.rank_4.title = "Veteran"
+	check(loaded.restore_data(old), "Import edited ranks")
+	var converted := Rules.for_fighter(loaded, loaded.values("erik"), rng)
+	check(converted.name == "Veteran" and converted.random.size() == 3, "Custom level and count survive migration")
 	print("Proficiency checks complete, %d failures" % failures)
 	quit(int(failures > 0))

@@ -31,7 +31,7 @@ const EXTRA := {
 	"min_strength": [0, 0, 999, 1, "pts"], "effective_range": [30, 0, 1000, 1, "m"],
 	"projectile_speed": [40, 1, 500, 1, "m/s"], "capacity_per_load": [1, 1, 500, 1, ""],
 	"reload_time": [1, 0, 30, 0.1, "s"], "spell_power": [10, 0, 1000, 1, "pts"],
-	"mana_per_cast": [5, 0, 500, 1, "pts"], "proficiency": ["", "@Proficiencies"]
+	"mana_per_cast": [5, 0, 500, 1, "pts"]
 }
 const HELP := {
 	"mass": "The weight of the weapon itself. A heavier axe pushes the practice target farther when it hits.",
