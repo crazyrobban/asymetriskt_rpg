@@ -104,6 +104,12 @@ Magikern ska vara en glaskanon av rang. Magin gör enorm skada och skapar kaos r
 
 Fiender skulle kunna lära sig känna igen mönster i hur spelaren slåss och anpassa sin taktik därefter. Om spelaren ofta gör två snabba hugg följda av ett tungt slag kan fienden till exempel börja väja efter det andra hugget.
 
+### Bygg egna testarenor i Combat Lab
+
+Börja med en tom plan och placera ut väggar, pelare, lådor, staket, dörrar, ramper och trappor. Flytta, vrid, kopiera och ta bort föremål. Markera startpunkter och riktning för spelare, träningsdockor och NPC:er. Ett valbart rutnät med avstånd i meter gör det lätt att återskapa en situation.
+
+Spara arenan som en mall och koppla den till olika möten. Återställ alla till samma startläge med ett knapptryck för att jämföra vapen, kameravinklar och hur NPC:er tar sig runt hinder. En smal korridor kan avslöja om yxan går genom väggen. En trappa kan visa om fötterna tappar kontakten med marken.
+
 ## Spelvärlden
 
 ### Start i den senaste trygga zonen

@@ -1,4 +1,4 @@
-# Combat Lab Beta · Actions, Combos and Config
+# Combat Lab Beta · Actions, Combos, Config and Playtest
 
 Run [combat_lab_beta.tscn](combat_lab_beta.tscn) with F6 in Godot 4.8 or launch from the repository root.
 
@@ -8,7 +8,31 @@ godot --path . tools/combat_lab_beta/combat_lab_beta.tscn
 
 [View the Actions editor](../../docs/screenshots/combat-lab-beta.png)
 
-Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, and turn on **Axe trail** to inspect the full swing. The inspector scrolls independently. Click a heading to collapse it. Switch to **Combos** to watch the heavy chain. Your Actions draft and playback position stay in place. Open **Config** to tune the great axe or change shared rules. Playtest is still a placeholder.
+Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, and turn on **Axe trail** to inspect the full swing. The inspector scrolls independently. Click a heading to collapse it. Switch to **Combos** to watch the heavy chain. Your Actions draft and playback position stay in place. Open **Config** to tune the great axe or change shared rules. Use **Playtest** to try those changes against the training dummy.
+
+## Practise against the training dummy (RPG-131)
+
+Run `godot --path . tools/combat_lab_beta/combat_lab_beta.tscn -- --playtest` or click **Playtest**. The arena uses a private copy of your current Actions and Config draft, including unsaved edits. Returning after a draft edit starts a fresh round. Playtest overrides last for this session only.
+
+1. Click inside the arena for a light attack or press **F** for a heavy attack. Use **WASD** to move. Hold **W** or **S** while clicking for an overhead attack or bash. Press **Q** for an underhand attack.
+2. Select the dummy's great axe or great sword, move and direction. Changing the move picks a suggested distance. Adjust the starting gap to test reach. Choose **Repeat action**, **Random actions** or **On command**. **T** triggers a swing and switches a passive dummy to On command.
+3. Try **0.5×** while learning. Watch the cue. When it says **Parry now**, hold **A**, **D** or **W** as shown and right-click. Right-click again after a successful parry to kick. To dodge, hold a direction and press **Space**.
+4. **P** pauses or starts the round. **Right arrow** advances one simulation tick. **R** restores positions and resources and clears effects and stats while keeping test settings. **H** pauses and opens the controls. **V** switches camera. Middle-drag to orbit and scroll to zoom.
+
+The player uses the great axe controller. The dummy uses five animated drills with a timed hit, a facing check and a reach check. Its optional movement closes the gap or returns it to its starting point. Random drills repeat the same sequence after a reset so you can compare changes. This is a timing exercise with fixed example damage values for the dummy.
+
+### Shared test settings
+
+- **Speed** changes the whole arena clock, including effect timers. Use the other sliders to slow one fighter's movement or actions independently.
+- **Damage** multiplies damage dealt and received for direct hits. Armour reduces what gets through to the dummy. The optional critical hit test boosts every fifth hit by half.
+- **Weight** models carried gear. At capacity, walking speed drops by half, dodge distance drops by 30% and attack stamina cost rises by 25%. Swing speed stays the same.
+- **Effects** lets you preview a timed effect, then apply or remove it on either fighter. A bleed of 5 points per second for 10 seconds at 100% magnitude and two stacks deals 100 points. The first tick comes after one full interval. Incomplete intervals add no damage. Applying the same effect again replaces it and restarts the timer.
+- **Debug** controls unlimited resources and visual guides. Both fighters start with unlimited health. Turn it off on the left for the dummy or in Debug for the player. Disable unlimited player stamina to test stamina drain or running out of stamina.
+- **Stats** tracks the round, including damage over time and stamina costs even when resources are unlimited. **Reset group** restores the selected group. Resetting Effects also removes active effects.
+
+[Training dummy](../../docs/screenshots/beta-playtest.png) · [Controls](../../docs/screenshots/beta-playtest-controls.png) · [Effects](../../docs/screenshots/beta-playtest-effects.png) · [Full screen](../../docs/screenshots/beta-playtest-full.png) · [Round stats](../../docs/screenshots/beta-playtest-stats.png)
+
+[**NPC testing**](../../docs/screenshots/beta-playtest-npc.png) is a preview of the Config library. Combine combat status, type and search to inspect local values. [**Encounter**](../../docs/screenshots/beta-playtest-encounter.png) illustrates a road ambush with a starting layout. Both tabs pause the drill. NPC behaviour, spawning and encounter editing are future work.
 
 ## Explore Config (RPG-127)
 
@@ -30,7 +54,7 @@ Actions and Config share one draft. **Save changes** stores pending edits from b
 
 - Unique characters include Astrid, four tavern regulars and Maren. Repeated settlement jobs and crows have a single template per role. This is a curated library. Register new scenes and jobs in [npc_catalog.gd](npc_catalog.gd).
 - Changing Combat capable updates the filter immediately. A character can disappear from the results if the new value no longer matches. Unchecking the flag hides combat settings while preserving their values. Checking it on a civilian cannot supply missing AI or combat animations.
-- Raider and Demon Imp pull their starting stats from the game scenes and scripts. Faction and disposition are lab labels. Save changes stores local overrides with the current preset. Game scenes, AI and Playtest are untouched.
+- Raider and Demon Imp pull their starting stats from the game scenes and scripts. Faction and disposition are lab labels. Save changes stores local overrides with the current preset. The Playtest NPC browser reads your draft. Game scenes and AI stay unchanged.
 
 ### Compare stamina costs
 
@@ -135,4 +159,5 @@ Space toggles playback, Left and Right step one frame, and Home returns to the s
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_beta.gd
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_config.gd
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_library.gd
+godot --headless --path . --fixed-fps 60 --script tests/combat_lab_playtest.gd
 ```

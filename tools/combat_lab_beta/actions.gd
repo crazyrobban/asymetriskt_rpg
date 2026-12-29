@@ -1,6 +1,8 @@
 extends "res://tools/combat_lab_beta/chrome.gd"
 
 const Preview := preload("res://tools/combat_lab_beta/preview.gd")
+const Playtest := preload("res://tools/combat_lab_beta/playtest.gd")
+var playtest: Playtest
 const Config := preload("res://tools/combat_lab_beta/config.gd")
 const Combos := preload("res://tools/combat_lab_beta/combos.gd")
 const Stage := preload("res://tools/combat_lab_beta/preview.tscn")
@@ -99,7 +101,9 @@ func _ready() -> void:
 	select_action(preview.selected, loaded)
 	_sync_fields()
 	get_window().title = "Combat Lab Beta  |  Action settings"
-	if "--config" in OS.get_cmdline_user_args():
+	if "--playtest" in OS.get_cmdline_user_args():
+		_switch_tab(3)
+	elif "--config" in OS.get_cmdline_user_args():
 		_switch_tab(2)
 	elif "--combos" in OS.get_cmdline_user_args():
 		_switch_tab(1)
@@ -146,9 +150,6 @@ func _header() -> void:
 	for i in 4:
 		var caption: String = ["Actions", "Combos", "Config", "Playtest"][i]
 		var rect := Rect2(220 + i * 113, 0, 110, 51)
-		if i >= 3:
-			label(bar, rect, caption, 15, Color("8293a5")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			continue
 		var tab := button(bar, rect, caption, _switch_tab.bind(i))
 		tab.add_theme_font_size_override("font_size", 15)
 		tab.add_theme_stylebox_override("normal", style(PANEL))
@@ -176,6 +177,8 @@ func _switch_tab(index: int) -> void:
 		combos.hide()
 	if current_tab == 2:
 		config.hide()
+	if current_tab == 3:
+		playtest.leave()
 	current_tab = index
 	active = preview
 	if index == 1:
@@ -203,9 +206,14 @@ func _switch_tab(index: int) -> void:
 		config.show()
 		config.open_page(config.page)
 		config.update_status(unsaved)
+	elif index == 3:
+		if not playtest:
+			playtest = Playtest.new()
+			put(self, playtest, Rect2(0, 0, 1280, 720))
+		playtest.enter(preview.snapshot())
 	else:
 		_layout(mode)
-	transport_bar.visible = index != 2
+	transport_bar.visible = index < 2
 	for item in [presets, grip, trace, timeline]:
 		item.visible = index == 0
 	if index != 0:
@@ -216,8 +224,8 @@ func _switch_tab(index: int) -> void:
 	underline.position.x = 228 + index * 113
 	for i in tabs.size():
 		tabs[i].add_theme_color_override("font_color", MINT if i == index else DIM)
-	get_window().title = "Combat Lab Beta  |  " + ["Action settings", "Combos", "Config"][index]
-	if index != 2:
+	get_window().title = "Combat Lab Beta  |  " + ["Action settings", "Combos", "Config", "Playtest"][index]
+	if index < 2:
 		_refresh()
 
 
@@ -546,7 +554,7 @@ func _scrub(tick: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if current_tab == 2 or (active != preview and combos.viewing_guide()):
+	if current_tab >= 2 or (active != preview and combos.viewing_guide()):
 		return
 	if active == preview and dirty:
 		var tick := active.cursor
@@ -645,6 +653,9 @@ func _camera() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo or get_viewport().gui_get_focus_owner() is LineEdit:
+		return
+	if current_tab == 3:
+		playtest.key_press(event.keycode)
 		return
 	if current_tab == 2:
 		return
