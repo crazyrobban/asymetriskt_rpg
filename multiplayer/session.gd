@@ -13,6 +13,8 @@ const Dodge := preload("res://player/dodge.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Slots := preload("res://characters/slots.gd")
+const Progression := preload("res://characters/progression.gd")
+const Subclasses := preload("res://characters/subclasses.gd")
 const Mapping := preload("res://multiplayer/port_mapping.gd")
 const Migration := preload("res://multiplayer/host_migration.gd")
 const STOPS := preload("res://levels/world/north_road/biomes.gd").STOPS
@@ -71,6 +73,8 @@ func host(character: Dictionary, use_upnp: bool) -> void:
 	install_server(peer)
 	players[1] = {"name": character.name, "base_class": character.base_class,
 			"appearance": Slots.Appearance.normalize(character.base_class, character.get("appearance"))}
+	var local := Progression.new(character)
+	_set_subclass(1, local.subclass, local.level)
 	state = State.WAITING
 	if use_upnp:
 		discovering = true
@@ -197,12 +201,14 @@ func _request_seat() -> void:
 	if state == State.MIGRATING:
 		migration.connected()
 	elif state == State.CONNECTING:
+		var local := Progression.new(_character)
 		_register.rpc_id(1, _code, _character.name, _character.base_class,
-				_character.get("appearance", {}), migration.spare.reserve())
+				_character.get("appearance", {}), migration.spare.reserve(), local.subclass, local.level)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _register(code: String, nickname: String, base_class: String, appearance: Dictionary, backup_port: int) -> void:
+func _register(code: String, nickname: String, base_class: String, appearance: Dictionary,
+		backup_port: int, subclass := "", level := 1) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if not hosting or not _pending.erase(sender):
 		return
@@ -212,9 +218,37 @@ func _register(code: String, nickname: String, base_class: String, appearance: D
 		return
 	players[sender] = {"name": nickname, "base_class": base_class,
 			"appearance": Slots.Appearance.normalize(base_class, appearance)}
+	_set_subclass(sender, subclass, level)
 	migration.spare.remember(sender, _peer.get_peer(sender), backup_port)
 	state = State.READY
 	_publish_roster()
+
+
+# A peer's reported level only qualifies a cosmetic title. It never grants
+# XP, changes its base class or writes to another player's character slot.
+func _set_subclass(peer: int, id: String, level: int) -> bool:
+	if not players.has(peer) or players[peer].has("subclass") or level < Subclasses.UNLOCK_LEVEL \
+			or not Subclasses.valid(players[peer].base_class, id):
+		return false
+	players[peer].subclass = id
+	return true
+
+
+func share_subclass(id: String, level: int, after_handoff := false) -> void:
+	if state != State.PLAYING:
+		return
+	if hosting:
+		# The new host may know titles that other guests never received.
+		if _set_subclass(1, id, level) or after_handoff:
+			_publish_roster()
+	elif id and multiplayer.get_peers().has(1):
+		_report_subclass.rpc_id(1, id, level)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _report_subclass(id: String, level: int) -> void:
+	if hosting and state == State.PLAYING and _set_subclass(multiplayer.get_remote_sender_id(), id, level):
+		_publish_roster()
 
 
 func _publish_roster() -> void:

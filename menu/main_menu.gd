@@ -2,6 +2,8 @@ extends Control
 
 const Settings := preload("res://menu/settings/settings.gd")
 const Slots := preload("res://characters/slots.gd")
+const Progression := preload("res://characters/progression.gd")
+const Subclasses := preload("res://characters/subclasses.gd")
 const SanctuaryPicker := preload("res://menu/sanctuary_picker.gd")
 const LOBBY := "res://multiplayer/lobby.tscn"
 const PRACTICE := "res://levels/block_practice.tscn"
@@ -80,7 +82,9 @@ func _open_settings() -> void:
 func _show_active() -> void:
 	$Active.add_theme_font_override("font", ThemeDB.fallback_font)
 	if not Slots.active.is_empty():
-		$Active.text = "%s    ·    %s" % [Slots.active.name, Slots.active.base_class]
+		var progress := Progression.new(Slots.active)
+		var role := Subclasses.label(Slots.active.base_class, progress.subclass)
+		$Active.text = "%s    ·    %s" % [Slots.active.name, role]
 
 
 func _choose(scene: String) -> void:

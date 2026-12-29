@@ -4,7 +4,10 @@ signal selected
 signal cancelled
 
 const Slots := preload("res://characters/slots.gd")
-const PORTRAITS := preload("res://assets/menu/classes.png")
+const Progression := preload("res://characters/progression.gd")
+const Subclasses := preload("res://characters/subclasses.gd")
+const Portraits := preload("res://interface/class_portraits.gd")
+const Style := preload("res://interface/style.gd")
 const DISPLAY := preload("res://assets/menu/cinzel.ttf")
 const GOLD := Color("f1c47d")
 const IVORY := Color("fff0d6")
@@ -45,7 +48,11 @@ func open() -> void:
 	var focus: Button
 	for i in Slots.COUNT:
 		var character := Slots.read(i)
-		var card := _card("Slot %02d" % (i + 1), character.get("base_class", ""))
+		var title := "Slot %02d" % (i + 1)
+		var progress := Progression.new(character) if character.has("name") else null
+		if progress:
+			title += "   ·   Lv %d" % progress.level
+		var card := _card(title, character.get("base_class", ""), false, progress.subclass if progress else "")
 		if character.has("unavailable"):
 			card.disabled = true
 			_caption(card, "Unreadable slot", 227, 17)
@@ -55,9 +62,11 @@ func open() -> void:
 			_caption(card, "Create character", 227, 18)
 			card.pressed.connect(_edit.bind(i))
 		else:
-			card.tooltip_text = "%s · %s" % [character.name, character.base_class]
-			_caption(card, character.name, 217, 19)
-			_caption(card, character.base_class, 247, 16, GOLD)
+			var role := Subclasses.label(character.base_class, progress.subclass)
+			card.tooltip_text = "%s · %s" % [character.name, role]
+			card.accessibility_name = "%s, %s" % [title, card.tooltip_text]
+			_caption(card, character.name, 217, Style.fit(get_theme_default_font(), character.name, 196, 19))
+			_caption(card, role, 247, 16, GOLD)
 			card.pressed.connect(_select.bind(i))
 			var customize := Button.new()
 			customize.name = "Customize"
@@ -220,16 +229,7 @@ func _clear_cards(top: float) -> void:
 	$Cards.show()
 
 
-func _portrait(choice: String) -> AtlasTexture:
-	var texture := AtlasTexture.new()
-	texture.atlas = PORTRAITS
-	var side := PORTRAITS.get_height()
-	texture.region = Rect2(Slots.CLASSES.find(choice) * side, 0, side, side)
-	texture.filter_clip = true
-	return texture
-
-
-func _card(title: String, choice: String, class_choice := false) -> Button:
+func _card(title: String, choice: String, class_choice := false, subclass := "") -> Button:
 	var card := Button.new()
 	card.custom_minimum_size = Vector2(214, 249 if class_choice else 290)
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -243,7 +243,8 @@ func _card(title: String, choice: String, class_choice := false) -> Button:
 		card.focus_neighbor_bottom = card.get_path_to($Continue)
 	if not choice.is_empty():
 		var image := TextureRect.new()
-		image.texture = _portrait(choice)
+		image.texture = Portraits.for_character(choice, subclass)
+		image.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		image.position = Vector2(10, 10) if class_choice else Vector2(24, 46)
@@ -256,16 +257,17 @@ func _card(title: String, choice: String, class_choice := false) -> Button:
 
 func _caption(card: Button, value: String, top: int, size_px: int, tint := IVORY) -> Label:
 	var label := Label.new()
-	label.text = value
-	label.position = Vector2(6, top)
-	label.size = Vector2(202, 32)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.clip_text = true
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.add_theme_font_size_override("font_size", size_px)
 	label.add_theme_color_override("font_color", tint)
 	card.add_child(label)
+	label.text = value
+	label.position = Vector2(6, top)
+	label.size = Vector2(202, 32)
 	return label
 
 

@@ -13,6 +13,7 @@ const TITLES := ["Character", "Inventory", "Skills", "Spell Book"]
 class Tab extends BaseButton:
 	var index: int
 	var current := false
+	var exit_caption := "Close"
 
 	func _init(id: int) -> void:
 		index = id
@@ -22,7 +23,7 @@ class Tab extends BaseButton:
 		focus_mode = FOCUS_ALL
 
 	func _caption() -> String:
-		return TITLES[index] if index < TITLES.size() else "Close"
+		return TITLES[index] if index < TITLES.size() else exit_caption
 
 	func _draw() -> void:
 		var close := index == TITLES.size()
@@ -79,6 +80,13 @@ func activate(page: Page) -> void:
 		tab.current = tab.index == page
 		tab.queue_redraw()
 	tabs[page].grab_focus()
+
+
+func show_back(enabled: bool) -> void:
+	var tab := tabs.back() as Tab
+	tab.exit_caption = "Back" if enabled else "Close"
+	tab.accessibility_name = tab.exit_caption
+	tab.queue_redraw()
 
 
 func _draw() -> void:

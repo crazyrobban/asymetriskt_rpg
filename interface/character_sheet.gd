@@ -1,9 +1,12 @@
 extends Control
-## Read-only view of the local character. The inventory owns all equipment changes.
+## Local character summary. The inventory owns all equipment changes.
 
 signal inspect(item: String, slot: String)
 
 const Style := preload("res://interface/style.gd")
+const Portraits := preload("res://interface/class_portraits.gd")
+const Subclasses := preload("res://characters/subclasses.gd")
+const Progression := preload("res://characters/progression.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Melee := preload("res://player/melee.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
@@ -70,6 +73,53 @@ class WornItem extends BaseButton:
 		Style.text(self, detail, 214, 14, 96, 13, Style.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
+class SubclassLink extends BaseButton:
+	var title := ""
+	var hint := ""
+	var art: AtlasTexture
+	var available := false
+
+	func _init() -> void:
+		name = "Subclasses"
+		position = Vector2(56, 176)
+		size = Vector2(316, 48)
+		focus_mode = FOCUS_ALL
+		mouse_default_cursor_shape = CURSOR_POINTING_HAND
+		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	func display(role: String, progress: Progression) -> void:
+		available = progress.can_choose_subclass()
+		if progress.subclass:
+			title = Subclasses.title(progress.subclass)
+			hint = "Subclass"
+			art = Portraits.for_character(role, progress.subclass)
+		else:
+			title = "Choose subclass" if available else "Subclasses"
+			hint = "Ready" if available else "Level %d" % Subclasses.UNLOCK_LEVEL
+			if progress.subclass_error == ERR_FILE_CORRUPT or progress.save_error != OK:
+				hint = "Unavailable"
+			art = null
+		accessibility_name = title + ", " + hint
+		accessibility_description = "Open the subclass choices for your " + role + "."
+		queue_redraw()
+
+	func _draw() -> void:
+		var hot := is_hovered() or has_focus()
+		var bounds := Rect2(Vector2.ZERO, size)
+		draw_rect(bounds, Color("51361f") if hot or available else Color("0d1e2c"))
+		draw_rect(bounds, Style.GOLD if hot or available else Style.BRASS, false, 2 if hot else 1)
+		if art:
+			draw_texture_rect(art, Rect2(6, 6, 36, 36), false)
+		else:
+			Style.mark(self, Style.Mark.STAR, Vector2(24, 24), 26, Style.GOLD)
+		Style.text(self, title, 51, 24, 164, 18, Style.PAPER)
+		Style.text(self, hint, 196, 24, 86, 14, Style.GOLD if hot or available else Style.DIM,
+				HORIZONTAL_ALIGNMENT_RIGHT)
+		draw_polyline(PackedVector2Array([Vector2(295, 18), Vector2(301, 24), Vector2(295, 30)]),
+				Style.GOLD, 2, true)
+
+
+var subclass_button := SubclassLink.new()
 var _player: CharacterBody3D
 var _items: Array[WornItem] = []
 var _values := Vector4i.ZERO
@@ -80,6 +130,7 @@ var _manage := Button.new()
 
 
 func _ready() -> void:
+	add_child(subclass_button)
 	for slot: String in SLOTS:
 		var row := WornItem.new(slot)
 		row.position = Vector2(910, 160 + _items.size() * 54)
@@ -111,6 +162,7 @@ func display(player: CharacterBody3D, board: Control) -> void:
 			_: bit = worn & Gear.SLOT_MASKS[row.slot]
 		row.show_item(bit, board)
 	_sync()
+	subclass_button.display(_role, _player.progression)
 	queue_redraw()
 
 
@@ -124,6 +176,8 @@ func _sync() -> void:
 	var live := Vector4i(_player.health, floori(_player.stamina.current), _player.mana,
 			_player.progression.total_xp)
 	if live != _values:
+		if live.w != _values.w:
+			subclass_button.display(_role, _player.progression)
 		_values = live
 		queue_redraw()
 
@@ -132,18 +186,17 @@ func _draw() -> void:
 	if not _player:
 		return
 	var progress = _player.progression
-	var center := Vector2(88, 147)
+	var center := Vector2(88, 124)
 	Style.diamond(self, center, 43, Style.BRASS)
 	Style.diamond(self, center, 41, Style.INK)
 	Style.diamond(self, center, 37, Color(Style.ROLE[_role], 0.18))
 	Style.mark(self, Style.role_icon(_role), center, 42, Style.GOLD)
 	var pixels := Style.fit(Style.TITLE, _nickname, 251, 33)
-	Style.text(self, _nickname, 145, 132, 251, pixels, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
-	Style.text(self, "%s   ·   Level %d" % [_role, progress.level], 146, 166, 246, 18, Style.GOLD)
-	Style.rule(self, 56, 205, 316)
+	Style.text(self, _nickname, 145, 110, 251, pixels, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
+	Style.text(self, "%s   ·   Level %d" % [_role, progress.level], 146, 144, 246, 18, Style.GOLD)
 	var limits := Vector4i(_player.MAX_HEALTH, _player.stamina.MAXIMUM, _player.MAX_MANA, progress.xp_goal)
 	for i in 4:
-		_meter(i, 235 + 49 * i, progress.xp if i == 3 else _values[i], limits[i])
+		_meter(i, 250 + 44 * i, progress.xp if i == 3 else _values[i], limits[i])
 	var hint := "%d XP to level %d" % [progress.xp_goal - progress.xp, progress.level + 1]
 	Style.text(self, hint, 56, 427, 205, 14, Style.DIM)
 	Style.text(self, "%d total" % progress.total_xp, 246, 427, 126, 14, Style.DIM, HORIZONTAL_ALIGNMENT_RIGHT)

@@ -25,7 +25,7 @@ var _notice_until := 0
 func _ready() -> void:
 	gear = Gear.new(player.character, travel_kit)
 	player.gear = gear
-	screen.navigation.closed.connect(close)
+	screen.navigation.closed.connect(_cancel)
 	screen.navigation.selected.connect(open)
 	screen.sheet.inspect.connect(_inspect_equipment)
 	screen.spell_book.prepare_requested.connect(_prepare_spell)
@@ -96,12 +96,17 @@ func _finish(ok: bool) -> void:
 	_refresh()
 
 
+func _cancel() -> void:
+	if not screen.return_to_sheet():
+		close()
+
+
 func _input(event: InputEvent) -> void:
 	if menu.visible or (player.health <= 0 and not screen.visible):
 		return
 	if screen.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		close()
+		_cancel()
 		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
@@ -110,7 +115,7 @@ func _input(event: InputEvent) -> void:
 	if page >= 0:
 		get_viewport().set_input_as_handled()
 		if screen.visible and screen.page == page:
-			close()
+			_cancel()
 		else:
 			open(page)
 	elif screen.visible and screen.page == Nav.Page.SKILLS and key in Skills.KEYS:
@@ -165,6 +170,7 @@ func _inspect_equipment(item: String, slot: String) -> void:
 
 
 func _leave_page() -> void:
+	screen.subclasses.dismiss()
 	if get_viewport().gui_is_dragging():
 		get_viewport().gui_cancel_drag()
 	board.details.hide()
@@ -173,6 +179,7 @@ func _leave_page() -> void:
 func open(page := Nav.Page.INVENTORY) -> void:
 	if screen.visible:
 		if page == screen.page:
+			screen.return_to_sheet()
 			return
 		_leave_page()
 	else:

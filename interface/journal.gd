@@ -16,6 +16,7 @@ var _health := -1
 @onready var portrait := $Portrait
 @onready var navigation := $Navigation
 @onready var sheet := $Character
+@onready var subclasses := $Subclasses
 @onready var skills := $Skills
 @onready var spell_book := $SpellBook
 
@@ -24,8 +25,30 @@ func _ready() -> void:
 	_light.shader = preload("res://interface/backdrop.gdshader")
 	$Backdrop.material = _light
 	skills.preview_changed.connect(_frame_move)
+	sheet.subclass_button.pressed.connect(_show_subclasses)
+	subclasses.back.connect(return_to_sheet)
+	subclasses.visibility_changed.connect(func(): navigation.show_back(subclasses.is_visible_in_tree()))
 	portrait.get_node("Halo").hide()
 	portrait.get_node("Title").hide()
+
+
+func _show_subclasses() -> void:
+	if not sheet.is_visible_in_tree() or page != Nav.Page.CHARACTER:
+		return
+	sheet.hide()
+	portrait.hide()
+	subclasses.display(_player)
+
+
+func return_to_sheet() -> bool:
+	if not subclasses.visible:
+		return false
+	subclasses.dismiss()
+	sheet.show()
+	portrait.show()
+	sheet.subclass_button.display(_player.model.base_class, _player.progression)
+	sheet.subclass_button.grab_focus()
+	return true
 
 
 func display(next: Nav.Page, player: CharacterBody3D, online: bool) -> void:
@@ -56,7 +79,7 @@ func display(next: Nav.Page, player: CharacterBody3D, online: bool) -> void:
 
 
 func refresh(board: Control) -> void:
-	if not visible or page == Nav.Page.SPELL_BOOK:
+	if not visible or page == Nav.Page.SPELL_BOOK or subclasses.visible:
 		return
 	var model = portrait.model
 	var human = model.human

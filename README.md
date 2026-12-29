@@ -15,7 +15,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | V | Toggle a slower [upright walk](docs/screenshots/walk-toggle.png) for all movement directions |
 | Shift | Hold to sprint while standing |
 | Double-tap A or D | Dodge left or right relative to the camera |
-| **P** | Open the [character sheet](#character-skills-and-spell-book) |
+| **P** | Open the [character sheet](#character-skills-and-spell-book) and [choose a subclass](#subclasses-at-level-10) |
 | **I** | Open the [inventory](#equip-weapons-and-clothing) |
 | **K** | Preview moves and assign active skills to **Q** and **E** |
 | **B** | Open the spell book |
@@ -47,9 +47,9 @@ Sneaking slows you down. The **Sneaking** indicator stays visible until you togg
 
 [Watch a Rogue swap Q and E and a Mage ready Dimension Door](docs/screenshots/character-pages.mp4) (36 seconds).
 
-Press **P**, **I**, **K** or **B** during play. Use the tabs to switch pages. Press the same key again or **Esc** to return to the game. Solo play pauses. In co-op your character stands still and the party keeps playing. The bottom of the screen shows your live health.
+Press **P**, **I**, **K** or **B** during play. Use the tabs to switch pages. Press the same key again or **Esc** to go back one screen. Solo play pauses. In co-op your character stands still and the party keeps playing. The bottom of the screen shows your live health.
 
-- **[Character](docs/screenshots/character-sheet.png)** shows your level, resources, next XP goal, damage, armor and block reduction. Select worn gear to inspect it in the inventory. Select an empty slot to [highlight matching items](docs/screenshots/equipment-options.png) in the backpack.
+- **[Character](docs/screenshots/subclass-sheet.jpg)** shows your class, subclass, level, resources, next XP goal, damage, armor and block reduction. Select worn gear to inspect it in the inventory. Select an empty slot to [highlight matching items](docs/screenshots/equipment-options.png) in the backpack.
 - **[Skills](docs/screenshots/skills.png)** lets you [drag Sweep or Trauma Attack](docs/screenshots/skill-slots.png) to **Q** or **E**. You can also select a skill and press its new key or click a slot. Moving a bound skill swaps the slots. Right-click a slot or focus it and press **Delete** to clear it. An empty slot does nothing.
 - **[Spell Book](docs/screenshots/spell-book.png)** shows your current mana. Mages can read about [Dimension Door](#dimension-door) and ready it directly from the book. Other classes see “No spells found yet”.
 
@@ -59,7 +59,7 @@ Each character keeps its own `skill_slots.json` beside its progression save. Ope
 
 ### Player HUD
 
-The [lower-left panel](docs/screenshots/player-hud.png) shows your name, class, level, health, stamina, mana and XP. The notch on the stamina meter marks the cost of one dodge. Each player sees their own resources. Channeling Dimension Door drains the Mage’s mana.
+The [lower-left panel](docs/screenshots/player-hud.png) shows your name, class, level, health, stamina, mana and XP. Once you choose a subclass, its title appears beside your name. The icon still shows your base class. The notch on the stamina meter marks the cost of one dodge. Each player sees their own resources. Channeling Dimension Door drains the Mage’s mana.
 
 Choose **Settings → [Compact HUD](docs/screenshots/compact-hud.png)** to keep the meters, skills and equipment while hiding the shortcut rows. The full HUD is on by default.
 
@@ -85,7 +85,23 @@ In Combat Practice, defeat a raider for **50 XP** or an [imp](BEASTIARY.md) for 
 
 Characters start at level 1. The gold XP bar shows progress toward the next level. Reaching level 2 costs 100 XP, reaching level 3 costs another 150 XP, and each subsequent level requires 50 more than the previous one. Extra XP carries over. For example, defeating a raider at 90/100 XP puts you at level 2 with 40/150 XP.
 
-Each reward saves your lifetime XP in `progression.json` in your character’s slot. Older characters start at level 1 with zero XP. Running a level directly with **F6** without a selected character keeps XP only for that session.
+Each reward saves your lifetime XP in `progression.json` in your character’s slot. Characters without this file start at level 1 with zero XP. Running a level directly with **F6** without a selected character keeps XP only for that session.
+
+#### Subclasses at level 10
+
+Press **P** and select **Subclasses** to preview the options and see how much XP you still need. At **level 10** (2,700 lifetime XP) the HUD invites you to choose and the button changes to **Choose subclass**. Existing characters at level 10 or higher can choose immediately.
+
+| Base class | First choice | Second choice | Third choice |
+| --- | --- | --- | --- |
+| [Warrior](docs/screenshots/subclasses-warrior.jpg) | Defender | Berserker | Undecided (locked) |
+| [Mage](docs/screenshots/subclasses-mage.jpg) | Wizard | Sorcerer | Battle Mage |
+| [Rogue](docs/screenshots/subclasses-rogue.jpg) | Assassin | Ranger | Trickster |
+
+Select a portrait to review it. **Confirm** saves the choice permanently for that character. **Choose later**, **P** or **Esc** returns to the sheet without saving. With the keyboard, use the arrows and **Enter** to select a card, then **Down** and **Enter** to confirm.
+
+The [character slots](docs/screenshots/subclass-slots.jpg) and [party roster](docs/screenshots/subclass-party.jpg) show the choice. Base stats, equipment, skills and [perks](PERKS.md) stay the same. Each player saves their own choice in `user://characters/slot_N/subclass/choice.json`. Running a level without a slot keeps the choice for that session only.
+
+[Watch a level-up and all three classes choosing subclasses](docs/screenshots/subclasses.mp4) (32 seconds). In co-op, a teammate’s kill can unlock the gallery while you have it open. [Watch both players reach level 10, confirm separate choices and change hosts](docs/screenshots/subclasses-coop.mp4) (40 seconds).
 
 ### Target lock
 
@@ -564,7 +580,7 @@ Instance `loot/loot_chest.tscn` with its origin on the ground. Call `set_open(tr
 
 Press **Esc** during loading to leave. If a guest disconnects, the remaining party can continue. If every guest leaves, the host returns to the lobby. A guest who stops making progress for 90 seconds can time out once the host is ready. If the host leaves before play, guests return to setup. [Host migration](#host-migration) applies once play starts.
 
-During play the party panel shows each teammate’s portrait, class, activity, distance and direction. Class symbols identify [nearby teammates](docs/screenshots/party-health.png) when they stand close together. New players can join only in the lobby. If a guest leaves during play, the others keep playing. If the last guest leaves, the host returns to the waiting lobby. Closing the lobby before launch disconnects all guests.
+During play the party panel shows each teammate’s portrait, class, subclass, activity, distance and direction. Class symbols identify [nearby teammates](docs/screenshots/party-health.png) when they stand close together. New players can join only in the lobby. If a guest leaves during play, the others keep playing. If the last guest leaves, the host returns to the waiting lobby. Closing the lobby before launch disconnects all guests.
 
 The host controls admission and scene changes. Each client reports its own character movement. Invites contain the host's IPv4 address, UDP port and session code. Use this prototype with trusted friends. The connection is unencrypted.
 
@@ -617,6 +633,9 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/target_lock.gd` | Acquisition, switching, camera, orbit radius, approach, retreat, dodge, directional hits and release |
 | `godot --headless --path . --fixed-fps 60 --script tests/dodge.gd` | Double taps, stamina, class poses, saved Mage perk, collision and evasion |
 | `godot --headless --path . --fixed-fps 60 --script tests/progression.gd` | Enemy rewards, thresholds, carryover, separate characters, restart and damaged save protection |
+| `godot --headless --path . --fixed-fps 60 --script tests/subclasses.gd` | All eight choices, level boundaries, simultaneous confirmations, damaged records and restarts |
+| `godot --headless --path . --fixed-fps 60 --script tests/subclass_menu.gd` | Preview, live unlock, mouse and keyboard confirmation, cancellation, interrupted saves, HUD and slot portraits |
+| `godot --headless --path . --script tests/subclass_party.gd -- 4` | Shared XP, independent subclass saves, party labels and host handoff. Use `-- 2` or `-- 3` for smaller groups. |
 | `godot --headless --path . --fixed-fps 60 --script tests/hud.gd` | Resources, weapon and shield condition, skill readiness, movement hints and party name placement |
 | `godot --headless --path . --fixed-fps 60 --script tests/journal.gd` | Character pages, equipment links, preview isolation, pause and mouse controls |
 | `godot --headless --path . --fixed-fps 60 --script tests/skill_slots.gd` | Q/E drag, click and keyboard assignment, swapping, clearing, saves, F interaction and H draw |
