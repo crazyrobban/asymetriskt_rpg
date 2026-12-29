@@ -100,7 +100,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-47 | One-handed blunt weapon and shield animations | Robert | ![Done] | 25, 26, 40 | The weapon clears the shield during the backswing and strike. The character can raise the shield to block and lower it to attack again. |
 | RPG-98 | Author the greataxe overhead chop | Paul | ![Done] | 48, 86 | Check the coiled lift, weight transfer, two-handed chop and recovery across body sizes. Preserve other attacks. |
 | RPG-48 | Great axe animations | Robert | ![Done] | 25, 40 | Both hands stay on the haft through the windup, heavy chop and recovery to the ready stance. |
-| RPG-124 | Build the Combat Lab beta Actions editor | Paul | In progress | 97, 98 | Launch a separate beta, select greataxe actions, edit timing and windows, and scrub or step the preview without changing stable presets. |
+| RPG-124 | Build the Combat Lab beta Actions editor | Paul | ![Done] | 97, 98 | Launch a separate beta, select greataxe actions, edit timing and windows, and scrub or step the preview without changing stable presets. |
 | RPG-126 | Prototype the Combat Lab beta Combos tab | Paul | In progress | 97, 98, 124 | Play the great axe heavy chain, inspect example transitions and effects, and return to Actions with edits intact. |
 | RPG-97 | Combat animation framework and greataxe testing panel | Paul | ![Done] | 48, 66, 86 | Tune four greataxe attacks, inspect contact and trajectory at reduced speed or frame by frame, and verify default combat and other weapons still work. |
 | RPG-49 | Great sword animations | Robert | ![Done] | 25, 40 | Both hands stay on the hilt as the character turns into a sweeping cut and brings the sword back to the ready stance. |
