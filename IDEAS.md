@@ -235,3 +235,134 @@ När du startar spelet börjar du alltid i den trygga zon du besökte senast. De
 ### Variation mellan besök
 
 Varje gång du går in i en zon slumpas zonens utseende så att det känns mindre repetitivt att återvända.
+
+## Game Lab
+
+Vi skulle kunna bygga vidare på Combat Lab och samla verktygen för att skapa, granska och testa spelinnehåll i **Game Lab**. Ett första mål är att kunna sätta ihop ett nytt vapen, en färdighet eller en fiende utan att skriva kod när alla mekaniker redan finns.
+
+### Fem flikar som arbetar med samma utkast
+
+| Flik | Vad gör vi här? |
+| --- | --- |
+| *Actions* | Granska animationer bildruta för bildruta. Justera rörelser, greppbyten och när en handling kan träffa eller avbrytas. |
+| *Combos* | Jämför slut- och startposer, välj tillåtna följdslag och prova kedjor med de tider och effekter vi just redigerat. |
+| *Game Data* | Skapa, sök och redigera delade definitioner. Hit flyttar merparten av dagens *Config*, bland annat vapen, skada, kostnader, effekter och gemensamma stridsregler. |
+| *Characters* | Bygg spelarmallar och NPC:er. Granska utseende, utrustning, inlärda tekniker, beteende och slutvärden på en synlig karaktär. |
+| *Playtest* | Prova utkastet mot träningsdockan, riddaren, en NPC eller en grupp. Ändra tillfälligt stridshastighet, skada och tillgång till uthållighet. |
+
+**Prova en längre yxa.** Öka räckvidden för en vapentyp i *Game Data*. Öppna det tunga hugget i *Actions*, följ yxans bana och granska övergången till hugget underifrån i *Combos*. Utrusta en riddare med yxan i *Characters* och möt samma riddare i *Playtest*. Gå tillbaka till fältet för räckvidd utan att tappa urvalet. Alla fem vyer ska visa samma ändring.
+
+Håll isär spelets sparade definitioner, arbetsutkastet och tillfälliga testvillkor. Vi kan spara ett experiment som en egen profil, ångra och göra om ändringar eller förkasta utkastet. Först när vi väljer att spara till spelet uppdateras de gemensamma definitionerna. Halv hastighet och obegränsad uthållighet stannar i testet.
+
+### Hitta och redigera speldata
+
+Ge *Game Data* tre kolumner. Välj kategori till vänster, sök och filtrera bland resurser i mitten och redigera den valda resursen till höger. Exempelvis kan vi öppna *Equipment → Weapons*, filtrera på *Great axe* och välja *Executioner’s Great Axe*. Till höger ser vi egenskaper, rörelser, färdigheter, effekter, AI-beteende och referenser. Låt oss skapa, kopiera och ta bort resurser, byta en länk och öppna det valda vapnet direkt i *Playtest*. Behåll förklaringar, standardvärden, återställning per fält, utökad vy och helskärm.
+
+| Kategori | Exempel på innehåll |
+| --- | --- |
+| Grunddata | Egenskaper och mätvärden (*stats*), uppsättningar av värden, taggar, hälsa, uthållighet, mana och progression |
+| Mekaniker | Effekter, modifierare, villkor, utlösande händelser och stridsregler |
+| Förmågor | Handlingar, färdigheter, rörelseuppsättningar (*movesets*), urval av färdigheter och vapenvana |
+| Utrustning | Vapentyper, enskilda vapen, rustningar, tillbehör och förbrukningsvaror |
+| Karaktärsutveckling | Raser, klasser, underklasser, karaktärsdrag och perks |
+| AI | Beteendeprofiler, personligheter, taktik och perception |
+
+I *Characters* kan vi välja en befintlig NPC, skapa en spelarmall eller generera en individ. För en riddare väljer vi till exempel ras, klass, nivå, fraktion, stridande eller civil, kropp, kläder, inventarier, färdigheter och personlighet. Byt ut yxan mot ett spjut och se vilka handlingar, bonusar och avståndspreferenser som ändras. Klicka på ett beräknat värde för att se vilka källor som bidrar.
+
+**Referenser åt båda håll.** Från en färdighet kan vi öppna effekten *Stagger*. Där kan vi se vilka resurser som använder den, till exempel parering, tungt hugg och sköldstöt. Om 14 resurser använder effekten vill vi kunna granska alla 14 innan vi ändrar den. Vid borttagning behöver vi kunna ersätta eller ta bort länkarna. Kontrollera också att inga referenser saknas och att arv och beräkningar inte bildar cirklar.
+
+### Återanvändbara resurser
+
+En möjlig lösning i Godot är att spara gemensamma definitioner som separata `.tres`-filer. En resurs kan hänvisa till flera andra. Vi kan välja befintliga delar när vi skapar något nytt och öppna varje del från editorn. Noder i spelet sköter exempelvis rörelse, animation och träffkontroll. Vi behöver själva bestämma hur spelet och verktyget räknar fram ärvda värden och lokala ändringar.
+
+**Exempel på en färdighet.** *Heavy Attack* kan samla en hänvisning till animationen för ett tungt yxhugg, ett vapenkrav, en kostnad i uthållighet, en kontroll av vapnets svep, fysisk skada, effekten *Stagger*, avbrottsregler, tillåtna följdslag och råd till AI:n om när hugget passar. Flera färdigheter kan använda samma animation.
+
+| Färdighet | Animation | Skada | Uthållighet | Mana | Effekt vid träff |
+| --- | --- | ---: | ---: | ---: | --- |
+| *Heavy Attack* | Tungt svinghugg | 150 % | 25 | 0 | Motståndaren vacklar |
+| *Flaming Strike* | Tungt svinghugg | 120 % | 30 | 15 | Eldskada och brännskada |
+| *Crushing Strike* | Tungt svinghugg | 130 % | 35 | 0 | Skada på rustningen och risk att falla |
+
+Omvänt kan samma parering välja olika animationer för tvåhandsyxa, svärd, dolk och sköld. En stridshammare kan dela lätt hugg, tung attack, skaftstöt och parering med yxan men ha ett eget krossande slag uppifrån. Utanför strid kan en låst dörr kräva en dyrk, spela upp en rörelse, förbruka dyrken och låsas upp. Krav, kostnad, utlösande händelse och effekt kan beskrivas på samma sätt som för en stridsfärdighet.
+
+### Vilka värden kan dela samma system?
+
+En *StatDefinition* beskriver ett mätvärde. Attackhastighet kan till exempel ha namnet *Attack speed*, nyckeln `attack_speed`, kategorin strid, enheten procent, grundvärdet 100 och gränserna 10–300. Ange också vad värdet gör och om det går att påverka med modifierare. Alla siffror i avsnittet är räkneexempel.
+
+En uppsättning (*StatSet*) samlar de värden ett visst slags objekt behöver och anger startvärdena.
+
+| Vem eller vad? | Exempel på värden |
+| --- | --- |
+| Karaktär | Styrka, uthållighet, smidighet, intelligens, maximal hälsa, återhämtning av mana och bärförmåga |
+| Strid | Attackhastighet, kritisk träffchans, balans, motstånd mot eld eller blödning, längd på undanmanöver och bonus till pareringsfönstret |
+| Föremål | Grundskada, vikt, räckvidd, hantering, skydd och maximal hållbarhet |
+| NPC | Mod, aggression, tålamod, reaktionstid, föredraget avstånd och synhåll |
+| Utanför strid | Förhandlingsförmåga, ljudnivå, tillverkningshastighet och anseende hos en fraktion |
+| Förstörbar dörr | Maximal hälsa, fysiskt motstånd och eldmotstånd |
+
+**Härledda värden.** Om maximal hälsa är 100 + 10 × uthållighet och bärförmåga är 20 + 3 × styrka, ökar en ring med +5 styrka bärförmågan med 15. Ta av ringen så räknas värdet om. Visa beräkningen och källorna i editorn.
+
+**Modifierare.** Ange vilket värde som påverkas, på vilket sätt, med hur mycket, från vilken källa, under vilka villkor, hur länge och för vilka handlingar. *Berserker’s Rage* kan ge +15 % attackhastighet i närstrid så länge hälsan är under 30 %. Rädsla kan sänka mod med samma mekanik. Prova fasta tillägg och avdrag, procent, multiplikation, ersättning av ett värde och lägsta eller högsta tillåtna värde. Visa i vilken ordning de används.
+
+**Vem äger värdet?** När en karaktär anfaller kan vi kombinera det använda vapnets grundhastighet med karaktärens bonus, färdighetens multiplikator, utrustning och tillfälliga tillstånd. En bonus som bara gäller svärdet i höger hand ska inte följa med dolken i vänster hand.
+
+**Vad hör hemma någon annanstans?** Animationens faser, träfffönster, tillåtna avbrott, kedjor och AI:ns beslutsregler behöver egna definitioner. Ett pareringsfönster på 200 ms kan bli 250 ms för en karaktär med +25 % bonus. Den delade animationen behåller sina 200 ms.
+
+Håll också isär delade definitioner och vad som händer just nu. Två riddare kan använda samma färdighet och ändå ha olika lång tid kvar innan de kan använda den igen. Aktuell hälsa, uthållighet, återstående blödningstid, inlärda tekniker och pågående beslut hör till individen. Slitage hör till det enskilda exemplaret av vapnet.
+
+### Arv och lokala ändringar
+
+När vi skapar en ny yxa väljer vi vapentyp. Typen kan ge en gemensam stridsställning, rörelseuppsättning, grupp av möjliga färdigheter, AI-profil och grundvärden. Spara sedan bara det som skiljer den nya yxan från typen.
+
+| Tvåhandsyxa | Grundskada | Vikt | Särdrag |
+| --- | ---: | ---: | --- |
+| Järnyxa | 80 | 8 kg | Använder typens rörelser och AI |
+| Stålyxa | 100 | 8,5 kg | Samma rörelser och AI som järnyxan |
+| Bödelns yxa | 120 | 10 kg | Egen blödningschans och tekniken *Execution* |
+
+**Välj var ändringen ska gälla.** En möjlig ordning är *Tvåhandsvapen → Tvåhandsyxor → Tunga tvåhandsyxor → Bödelns yxa → Kungens bödelsyxa*. Redigera *Tunga tvåhandsyxor* för att ändra grundattackerna för alla tunga yxor utan att påverka lättare yxor. Redigera *Bödelns yxa* för att ändra just den modellen och eventuella varianter som ärver från den. Håll arvet grunt där det går. Låt obesläktade vapentyper dela en resurs när de behöver samma rörelse.
+
+#### Ett gemensamt rörelsemönster med undantag
+
+| Handling | Järnyxa | Stålyxa | Bödelns yxa | *Frostbite* |
+| --- | --- | --- | --- | --- |
+| Lätt attack | Ärvd | Ärvd | Ärvd | Ärvd |
+| Tung attack | Ärvd | Ärvd | Lokalt ändrad | Ärvd |
+| Hugg underifrån och uppifrån | Ärvda | Ärvda | Ärvda | Ärvda |
+| Skaftstöt | Ärvd | Ärvd | Bortvald | Ärvd |
+| Parering | Ärvd | Ärvd | Ärvd | Lokalt ändrad |
+| *Execution* | – | – | Tillagd | – |
+| *Frost Nova* | – | – | – | Tillagd |
+
+Lägg till *Horizontal Cleave* på typen *Tvåhandsyxor* så får alla fyra vapnen svepet. Lägg i stället till det på stålyxan så får bara stålyxan det. Om *Frostbite* ska ha en helt annan tung attack kan vi ersätta den med ett ishugg och låta resten av rörelserna fortsätta följa typen.
+
+**Ändra ett fält i taget.** På bödelns yxa höjer vi det tunga huggets skada från 150 till 180 % och kostnaden från 25 till 30 poäng uthållighet. Vi lägger också till 20 % chans att orsaka blödning. Yxan ärver fortfarande animationen, hur länge karaktären drar tillbaka vapnet, hur lång tid återhämtningen tar och hur länge motståndaren vacklar. Sänker vi sedan förberedelsen för alla tunga tvåhandsyxor från 300 till 250 ms får bödelns yxa den kortare förberedelsen och behåller sina tre egna ändringar.
+
+#### Fast värde eller modifierare?
+
+Tre sätt att höja skadan till 180 % ger olika resultat nästa gång vi balanserar grundattacken. Här anges skadan som andel av vapnets grundskada.
+
+| Val för det tunga hugget | Grundattacken ger 150 % | Grundattacken höjs till 200 % |
+| --- | ---: | ---: |
+| Följ grundattacken | 150 % | 200 % |
+| Ange ett eget fast värde på 180 % | 180 % | 180 % |
+| Lägg till 30 procentenheter | 180 % | 230 % |
+| Multiplicera med 1,2 | 180 % | 240 % |
+
+#### Så kan vi visa arvet i editorn
+
+När vi öppnar ett enskilt vapen gäller redigeringen lokalt som standard. Visa grundvärde, faktiskt värde och källa för varje fält. Märk raderna med både text och färg, exempelvis grått för *Ärvt*, blått för *Ändrat*, grönt för *Tillagt* och orange för *Bortvalt*.
+
+- **Redigera grunddefinitionen** öppnar den delade källan. Visa vilka vapen som påverkas innan vi sparar. Om 24 vapen hör till typen kan 19 få den nya skadan, fyra ha ett eget fast värde och ett ha ersatt attacken helt.
+- **Ändra lokalt** låter oss välja ett eget värde eller en modifierare för ett enskilt fält. Övriga fält följer källan.
+- **Lägg till, välj bort eller ersätt** ändrar vilka handlingar eller effekter som finns på den valda modellen. En bortvald skaftstöt finns kvar på grundtypen.
+- **Gör fristående** skapar en egen kopia av attacken. Visa vilka delar, till exempel animationen, som fortfarande är delade länkar.
+- **Återställ arv** tar bort ett lokalt undantag eller alla undantag på en gång. Om grundattacken nu ger 200 % återställs skadan till 200 % även om den var 150 % när vi gjorde ändringen.
+
+Samma arbetssätt kan ge en kunglig riddare fler försvarstekniker än en vanlig riddare, en vargvariant större kropp och högre aggression, en plundrarkapten en ledarförmåga eller en starkare läkande dryck större verkan. Vi kan även låta en elitvakt ärva riddarens AI och bara ändra reaktionstid och precision.
+
+### Första försöket i Game Lab
+
+Börja med en vapentyp, en järnyxa, ett tungt hugg, en parering, effekten *Stagger*, en modifierare, ett karaktärsdrag och en NPC. Skapa sedan en andra yxa från samma typ. Ge den ett eget skadevärde och en extra attack. Ändra den gemensamma förberedelsen, spara, öppna igen och jämför båda yxorna i labbet och spelet. Återställ arvet på den andra yxan och kontrollera att den följer dagens grundvärden.
+
+Om försöket fungerar kan vi flytta över fler delar från Combat Lab stegvis. Samma editor skulle senare kunna hantera exempelvis loot, tillverkningsrecept, handel, uppdrag och miljöeffekter.
