@@ -107,7 +107,7 @@ func run() -> void:
 				_spawn(i, directory)
 				while session.players.size() < i + 1:
 					await process_frame
-		await session.started
+	await session.started
 	level = lobby.level
 	player = level.player
 	while not session._loading.is_empty():

@@ -112,6 +112,22 @@ func open_for_business(level: Node3D) -> void:
 	add_child(service)
 
 
+func preview_room(active: bool) -> void:
+	# The road can reach the bar on foot from every starting point. Keep
+	# service and the actual doors closed while drawing the occupied room.
+	room.visible = active
+	if active:
+		_populate()
+	elif not _visitor or to_local(_visitor.global_position).length_squared() > 74.0 * 74.0:
+		_dismiss_residents()
+
+
+func _dismiss_residents() -> void:
+	keeper = null
+	_company.queue_free()
+	_company = null
+
+
 func arrival(index: int) -> Vector3:
 	var x := 0.0 if index < 0 else (index - 1.5) * 1.14
 	return to_global(Vector3(x, 0.0, 10.35 + absf(x) * 0.32))
@@ -266,9 +282,7 @@ func _process(delta: float) -> void:
 	if distance < 47.0 * 47.0 and (not _company or _company.get_child_count() <= Patron.REGULARS.size()):
 		_populate(distance < 15.0 * 15.0)
 	elif _company and distance > 74.0 * 74.0:
-		keeper = null
-		_company.queue_free()
-		_company = null
+		_dismiss_residents()
 	var indoors := shelter(_visitor.global_position)
 	sounds.ambience(delta, p, _opening, indoors)
 	if distance > 33.0 * 33.0 and _opening == 0.0:

@@ -190,7 +190,7 @@ godot --path . levels/world/north_road/north_road.tscn -- --seed=667 --sanctuary
 
 From the North Road, look for the gold stag on the windmill side of Highhaven’s main street. The doors swing open as you approach. **Visit Tavern** starts you outside the same building. In the **Co-op Lobby** the host can take everyone there together. All players get the same road layout. Rerolling is disabled in co-op.
 
-On the Compatibility renderer, **Visit Tavern** [prepares the room](docs/screenshots/amber-hart-arrival.jpg) before you take control. The first visit can take longer while the graphics driver compiles the shaders for daylight and firelight. Walking in from the North Road skips this loading screen.
+On the Compatibility renderer, the North Road [prepares the room](docs/screenshots/amber-hart-arrival.jpg), the streets and the river behind a loading screen. The first visit can take longer while the driver compiles the shaders. You can still walk into the tavern without a second loading screen. In solo play, rerolling the road with **R** also shows progress.
 
 - Press **F** at the bar to talk to Astrid. Choose **1** for your own Honeygold Ale or **2** to buy one per party member, including yourself. Click the buttons to order with the mouse. **Esc** leaves the bar without cancelling a paid order.
 - Astrid slides each foamy tankard onto a coaster. Look for **Yours** in co-op. Press **F** nearby to take it, then **G** when you want to drink. Finish your ale before ordering another. A new round needs everyone’s mug to be empty.
@@ -201,6 +201,8 @@ Ale costs **2 copper** per mug. The buyer pays for the whole order. Until the ga
 To start outside the door on a repeatable layout, run `godot --path . levels/world/tavern/visit.tscn -- --seed=667`.
 
 To check stutter, run `godot --path . --disable-vsync --script tests/tavern_pacing.gd -- --seed=667` with a real display. It reports loading time separately, then the 95th percentile, slowest frame and count over 33.3 ms for each part of the visit. Repeat with the same settings to check the second visit. Seed `669` puts the inn on the other side of the road.
+
+Add `--from-street --sanctuary=highhaven --full-hd` after the seed to test entering from the road at 1080p. To compare the three towns, a bridge, woodland, fields and mountains, run `godot --path . --disable-vsync --script tests/road_pacing.gd -- --seed=667 --sanctuary=highhaven --full-hd`. Use the same settings on both revisions. The test jumps between locations twice and reports arrival, running and turning separately. Add `--csv=frames.csv` for individual frame times, draw calls, primitives and video memory.
 
 ### Explore Valley
 
@@ -544,6 +546,9 @@ Instance `loot/loot_chest.tscn` with its origin on the ground. Call `set_open(tr
 3. Wait for the **Internet** address, then select **Copy invite**. Send the same invite privately to up to three guests. For the same network choose **Local**, or choose **This PC** for multiple instances on one computer.
 4. Each guest selects **Join**, pastes the full invite into the masked field and selects **Join lobby**. Use **Cancel connection** to stop waiting.
 5. Once everyone appears in the roster, the host selects **Start test level** for practice or uses the arrows beside **Visit tavern** to choose [the inn or a sanctuary](#the-three-sanctuaries). You can start with one, two, or three guests. Each player controls one character and camera.
+6. Check the [party loading screen](docs/screenshots/party-loading.jpg). Each portrait has its own progress bar. Percentages track completed work, so preparing lighting can take longer than building a street. A green **Ready** means that player has drawn the first view. The host releases the party when everyone is ready. [Watch a four-player launch](docs/screenshots/party-loading.mp4).
+
+Press **Esc** during loading to leave. If a guest disconnects, the remaining party can continue. If every guest leaves, the host returns to the lobby. A guest who stops making progress for 90 seconds can time out once the host is ready. If the host leaves before play, guests return to setup. [Host migration](#host-migration) applies once play starts.
 
 During play the party panel shows each teammate’s portrait, class, activity, distance and direction. Class symbols identify [nearby teammates](docs/screenshots/party-health.png) when they stand close together. New players can join only in the lobby. If a guest leaves during play, the others keep playing. If the last guest leaves, the host returns to the waiting lobby. Closing the lobby before launch disconnects all guests.
 
@@ -638,6 +643,9 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd` | Check hair meshes, hat changes, braid clearance, walking, spring damping and teleport recovery |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, character switching, masked invites, retries, host-only start, leaving and rejoining |
+| `godot --headless --path . --script tests/loading.gd -- 2` | Leave during construction, replace the guest, cancel as host and verify cleanup |
+| `godot --headless --path . --script tests/loading.gd -- 3` | Time out a stalled loader and release the two remaining players |
+| `godot --headless --path . --script tests/loading.gd -- 4` | Check duplicate names, progress validation, locked controls and stable seats after a departure |
 | `godot --headless --path . --script tests/party.gd -- 3` | Three players, distinct armor and simulated cloaks, class dodges, directional attacks and movement locks, separate cameras, movement and a guest leaving mid-game |
 | `godot --headless --path . --script tests/party.gd` | Four players, the same gameplay checks, and refusal of a fifth connection |
 | `godot --headless --path . --script tests/host_migration.gd -- 2 quit` | Host exits through the menu. The remaining player takes over and finishes combat. |

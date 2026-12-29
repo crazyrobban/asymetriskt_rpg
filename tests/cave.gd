@@ -47,6 +47,8 @@ func run() -> void:
 	check(layouts.size() > 1, "Cave layouts do not vary")
 	change_scene_to_file("res://levels/world/north_road/north_road.tscn")
 	await scene_changed
+	while current_scene.arriving:
+		await process_frame
 	for i in 12:
 		await physics_frame
 	var level := current_scene

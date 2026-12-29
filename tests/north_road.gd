@@ -25,6 +25,8 @@ func run() -> void:
 	current_scene.get_node("Actions/NorthRoad").pressed.emit()
 	await scene_changed
 	var level := current_scene
+	while level.arriving:
+		await process_frame
 	var original: Route = level.plan
 	check(not Route.is_safe(-2399) and Route.is_safe(-2400) and Route.is_safe(-3199)
 			and not Route.is_safe(-3200), "Sanctuary boundary moved")
@@ -54,7 +56,7 @@ func run() -> void:
 						check(is_equal_approx(sample.height(x, z), 3.0), "Uneven field on seed %d" % (n + 1))
 	check(original.sites == Route.new(original.seed_value).sites, "Session seed did not replay")
 	for id in [681, 42, 91273]:
-		level.generate(id)
+		await level.generate(id)
 		for i in 12:
 			await physics_frame
 		var plan: Route = level.plan
@@ -103,6 +105,7 @@ func run() -> void:
 		prefs.values.grass = true
 		prefs.applied.emit()
 		check(land.get_node("goldfields/Verge").visible, "Grass did not return")
+		check_rendering(level, land)
 		check_road(level)
 		if id == 681 and not failed:
 			await traverse(level)
@@ -111,6 +114,34 @@ func run() -> void:
 	if not failed:
 		print("PASS: North Road identities, seed replay, landmarks, seams, both bridges and return journey")
 	quit(1 if failed else 0)
+
+
+func check_rendering(level: Node, land: Node) -> void:
+	var batch: MultiMesh
+	var strips := 0
+	for zone in land.get_children():
+		var trees := zone.get_node_or_null("Spruce") as MultiMeshInstance3D
+		if trees:
+			if batch:
+				check(trees.multimesh != batch and trees.multimesh.mesh == batch.mesh,
+						"Each strip needs separate tree positions and a shared silhouette")
+			batch = trees.multimesh
+			strips += 1
+	check(strips > 1, "Missing spruce batches across the road")
+	var camera := root.get_camera_3d()
+	var before := camera.global_transform
+	var mirror := level.get_node("RiverReflection")
+	var limit: float = mirror.REFLECTION_END + mirror.BANK_MARGIN
+	var distances := [limit + 10, limit + 2, limit - 1, limit + 2, limit + 10, 0]
+	var expected := [false, false, true, true, false, true]
+	for crossing in level.plan.crossings:
+		for i in distances.size():
+			camera.global_position = Vector3(crossing.x, 5, crossing.y + distances[i])
+			mirror._process(0.0)
+			var on: bool = mirror.render_target_update_mode != SubViewport.UPDATE_DISABLED
+			check(on == expected[i], "Unexpected reflection state at distance %.2f" % distances[i])
+	camera.global_transform = before
+	mirror._process(0.0)
 
 
 func check_road(level: Node) -> void:

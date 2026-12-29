@@ -3,6 +3,8 @@ extends SubViewport
 
 const Layout := preload("res://levels/world/valley_layout.gd")
 const WATER_MASK := 1 << 1  # Layer 2, also used by waterline.gdshaderinc.
+const REFLECTION_END := 146.0
+const BANK_MARGIN := 13.0 + Layout.RIVER_HALF_WIDTH
 
 @onready var source: Viewport = get_parent().get_viewport()
 @onready var mirror: Camera3D = $Camera3D
@@ -26,6 +28,17 @@ func _process(_delta: float) -> void:
 	if not camera:
 		return
 	var view := camera.get_camera_transform()
+	# Frustum culling alone draws a second forest even when a distant
+	# ribbon of water is hidden behind its banks. Include every bend and
+	# wake the mirror before the shader starts sampling the local view.
+	var nearest := INF
+	for crossing: Vector2 in get_parent().plan.crossings:
+		nearest = minf(nearest, absf(view.origin.z - crossing.y))
+	var limit := REFLECTION_END + BANK_MARGIN
+	if nearest < limit and render_target_update_mode == UPDATE_DISABLED:
+		render_target_update_mode = UPDATE_WHEN_VISIBLE
+	elif nearest > limit + 8.0 and render_target_update_mode != UPDATE_DISABLED:
+		render_target_update_mode = UPDATE_DISABLED
 	view.origin.y = 2.0 * Layout.WATER_LEVEL - view.origin.y
 	# Reflect in world space, then flip local Y to keep a right-handed camera.
 	# The water shader undoes the local flip when reading the texture.

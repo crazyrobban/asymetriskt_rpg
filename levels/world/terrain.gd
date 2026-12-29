@@ -65,6 +65,7 @@ static func water(root: Node3D, river_z: Callable, extent: int, reflection: Text
 	stream.name = "River"
 	stream.layers = Reflection.WATER_MASK
 	stream.material_override.set_shader_parameter("reflection", reflection)
+	stream.material_override.set_shader_parameter("reflection_end", Reflection.REFLECTION_END)
 	stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(stream, true)
 

@@ -6,6 +6,8 @@ const SanctuaryPicker := preload("res://menu/sanctuary_picker.gd")
 const Session := preload("res://multiplayer/session.gd")
 const Companion := preload("res://multiplayer/companion.gd")
 const MigrationScreen := preload("res://multiplayer/migration_screen.gd")
+const Journey := preload("res://interface/journey.gd")
+const ROAD := "res://levels/world/north_road/north_road.tscn"
 const SPAWNS := [
 	Vector3(-0.9, 0, 0), Vector3(0.9, 0, 0),
 	Vector3(-2.85, 0, -1.7), Vector3(2.85, 0, -1.7),
@@ -27,6 +29,9 @@ var _copy_timer := Timer.new()
 var _last_pair: Array = []
 var _migration_screen := MigrationScreen.new()
 var _party: PartyHUD
+var _journey: Journey
+var _road_scene: PackedScene
+var _seats: Array[int] = []
 
 
 func _ready() -> void:
@@ -37,6 +42,7 @@ func _ready() -> void:
 	for i in Session.MAX_PLAYERS:
 		%Slots.add_child(Seat.new(i))
 	session.changed.connect(_refresh)
+	session.preparing.connect(_prepare)
 	session.started.connect(_start)
 	session.ended.connect(_reset)
 	session.pose_received.connect(_update_target)
@@ -157,7 +163,7 @@ func _submit() -> void:
 func _refresh() -> void:
 	if session.state == Session.State.MIGRATING:
 		return
-	if session.state == Session.State.PLAYING:
+	if session.state in [Session.State.LOADING, Session.State.PLAYING]:
 		for id in companions.keys():
 			if not session.players.has(id):
 				companions[id].queue_free()
@@ -309,34 +315,73 @@ func _unhandled_input(event: InputEvent) -> void:
 			_back()
 
 
-func _start() -> void:
+func _prepare() -> void:
 	$Screen.hide()
-	var ids := session.players.keys()
-	var local_id := multiplayer.get_unique_id()
+	_seats = session.players.keys()
+	var screen := Journey.new()
+	_journey = screen
+	add_child(screen)
 	var visiting := session.tavern_seed > 0
+	screen.party(self)
+	screen.destination(session.sanctuary, session.sanctuary.is_empty(), not visiting)
+	screen.advance(1)
+	# Let everyone see the destination, even when the arena is already cached.
+	await screen.next_frame()
+	if not is_instance_valid(screen) or screen != _journey:
+		return
+	var local_id := multiplayer.get_unique_id()
 	if visiting:
-		var road := load("res://levels/world/north_road/north_road.tscn") as PackedScene
-		level = road.instantiate()
+		# Keep the inherited scene alive with its instance. Releasing it while
+		# the road is still building leaks GL textures on Compatibility.
+		_road_scene = load(ROAD)
+		if not _road_scene:
+			session.close("Could not load the North Road. Check the game files and try again.")
+			return
+		level = _road_scene.instantiate()
 		level.party_seed = session.tavern_seed
 		level.sanctuary = session.sanctuary
-		level.party_index = ids.find(local_id)
+		level.party_index = _seats.find(local_id)
+		level.journey = screen
+		level.assembled.connect(_populate_party, CONNECT_ONE_SHOT)
+		add_child(level)
 	else:
+		screen.advance(20)
 		level = LEVEL.instantiate()
-		level.get_node("Player").position = SPAWNS[ids.find(local_id)]
-	add_child(level)
-	if not visiting:
+		level.get_node("Player").position = SPAWNS[_seats.find(local_id)]
+		add_child(level)
+		screen.hold(level)
+		screen.advance(40)
+		await screen.next_frame()
+		if not is_instance_valid(screen) or screen != _journey:
+			return
 		var practice := Practice.new()
 		practice.name = "Practice"
 		level.add_child(practice)
 		if session.hosting:
 			_host_practice(practice)
+		_populate_party()
+		screen.show_world()
+		screen.advance(75)
+		await screen.next_frame()
+		if is_instance_valid(screen) and screen == _journey:
+			screen.advance(100)
+
+
+func seat(id: int) -> Seat:
+	# Keep the original portraits and spawn points when a seat empties in transit.
+	return %Slots.get_child(_seats.find(id))
+
+
+func _populate_party() -> void:
+	var visiting := session.tavern_seed > 0
+	var local_id := multiplayer.get_unique_id()
 	level.inventory.online = true
 	level.escape_menu.configure_for_party(session.hosting)
 	level.escape_menu.quit_requested.connect(_quit_to_menu)
 	level.player.attack_started.connect(session.send_attack)
-	for index in ids.size():
-		var id: int = ids[index]
-		if id == local_id:
+	for index in _seats.size():
+		var id := _seats[index]
+		if id == local_id or not session.players.has(id):
 			continue
 		var entry: Vector3 = level.arrival(index) if visiting else SPAWNS[index]
 		var companion := Companion.new(session.players[id], entry)
@@ -345,11 +390,16 @@ func _start() -> void:
 		level.add_child(companion)
 		if visiting:
 			companion.add_to_group("tavern_guests")
-	if visiting:
-		level.tavern.service.party(self)
 	_party = PartyHUD.new()
 	level.player.hud.add_child(_party)
 	_party.follow(self)
+
+
+func _start() -> void:
+	if session.tavern_seed:
+		level.tavern.service.party(self)
+	_journey.release(true)
+	_send_interval = 0.0
 
 
 func _host_practice(practice: Practice) -> void:
@@ -415,6 +465,15 @@ func _quit_to_menu() -> void:
 
 
 func _clear_level() -> void:
+	if is_instance_valid(_journey):
+		if level:
+			# Don't tick a partial street between unpausing and queued deletion.
+			level.process_mode = PROCESS_MODE_DISABLED
+		_journey.release(false)
+		_journey.queue_free()
+		_journey = null
+		$Screen.show()
+	_seats.clear()
 	if level:
 		_last_pair.clear()
 		companions.clear()
