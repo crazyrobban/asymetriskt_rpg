@@ -4,8 +4,15 @@ const Skills := preload("res://characters/skill_slots.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Imp := preload("res://enemies/demon_imp.tscn")
 const Enemy := preload("res://enemies/melee_enemy.gd")
+const Demon := preload("res://enemies/demon_imp.gd")
+const Archer := preload("res://enemies/warband/crossbow.gd")
+const Shaman := preload("res://enemies/warband/shaman.gd")
+const CrossbowImp := preload("res://enemies/warband/crossbow.tscn")
+const ImpShaman := preload("res://enemies/warband/shaman.tscn")
+const ImpAxeman := preload("res://enemies/warband/axeman.tscn")
 # Stagger approach times and leave separate lanes to the player.
 const PACK := [Vector3(0.8, 0, -4.95), Vector3(-4.8, 0, -4.55), Vector3(6.9, 0, -4.16)]
+const WARBAND := [Vector3(0.7, 0, -5.3), Vector3(-3.4, 0, -6.8), Vector3(3.3, 0, -6.4)]
 const PACK_LIMIT := 6
 
 @onready var raider := $Raider
@@ -22,8 +29,7 @@ func _ready() -> void:
 
 
 func _prepare_materials() -> void:
-	# Draw one tiny frame while the arena loads. Otherwise OpenGL compiles
-	# the imp and cut shaders during the first spawn and first hit.
+	# Prewarm the imp and spell shaders before players call the first pack.
 	if DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_method() != "gl_compatibility":
 		return
 	var preview := SubViewport.new()
@@ -33,13 +39,37 @@ func _prepare_materials() -> void:
 	var camera := Camera3D.new()
 	camera.position.z = 1.0
 	preview.add_child(camera)
-	var materials: Array[Material] = [preload("res://enemies/imp_finish.tres")]
+	# Compatibility specializes the same material for light, shadows and fog.
+	# Match this arena so the first impact can reuse the compiled shader.
+	var sky := WorldEnvironment.new()
+	sky.environment = $WorldEnvironment.environment
+	preview.add_child(sky)
+	var sun := DirectionalLight3D.new()
+	sun.shadow_enabled = $Sun.shadow_enabled
+	sun.directional_shadow_mode = $Sun.directional_shadow_mode
+	sun.rotation = $Sun.rotation
+	preview.add_child(sun)
+	# Skinning and vertex colors use different shader variants from a quad.
+	# Only render the imported model here, with no enemy controller or AI.
+	var model := preload("res://enemies/warband/crossbow.glb").instantiate()
+	model.position.y = -0.63
+	model.get_node("ImpRig/Skeleton3D/Cinder").material_override = Archer.FINISH
+	preview.add_child(model)
+	preview.add_child(Archer.Bolt.new())
+	var materials: Array[Material] = [
+		preload("res://enemies/warband/ribbon.gd").shared_material(),
+	]
+	var shaders: Array[Shader] = [
+		preload("res://enemies/warband/rite.gdshader"),
+		preload("res://enemies/warband/glint.gdshader"),
+	]
 	if get_node("/root/Preferences").values.gore:
-		for shader in [preload("res://enemies/gore/wound.gdshader"),
-				preload("res://enemies/gore/splatter.gdshader"), preload("res://enemies/gore/blade.gdshader")]:
-			var material := ShaderMaterial.new()
-			material.shader = shader
-			materials.append(material)
+		shaders.append_array([preload("res://enemies/gore/wound.gdshader"),
+				preload("res://enemies/gore/splatter.gdshader"), preload("res://enemies/gore/blade.gdshader")])
+	for shader in shaders:
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		materials.append(material)
 	var quad := QuadMesh.new()
 	for material in materials:
 		var sample := MeshInstance3D.new()
@@ -47,12 +77,24 @@ func _prepare_materials() -> void:
 		sample.material_override = material
 		preview.add_child(sample)
 	add_child(preview)
+	var sparks := preload("res://enemies/impact.tscn").instantiate()
+	preview.add_child(sparks)
+	sparks.restart()
 	RenderingServer.frame_post_draw.connect(preview.queue_free, CONNECT_ONE_SHOT)
 
 
 func _track_enemy(enemy: Enemy) -> void:
-	enemy.strike.connect(_on_strike)
-	enemy.defeated.connect(player.gain_xp.bind(enemy.xp_reward), CONNECT_ONE_SHOT)
+	if enemy is Archer:
+		# A bolt in flight can finish the fight after its shooter dies.
+		enemy.fired.connect(func(bolt): bolt.strike.connect(_on_strike))
+	else:
+		enemy.strike.connect(_on_strike)
+	if enemy is Shaman:
+		enemy.restored.connect(_track_enemy)
+	if enemy is Demon:
+		enemy.weapon_deflected.connect(player.attack.deflect)
+	if enemy.xp_reward > 0:
+		enemy.defeated.connect(player.gain_xp.bind(enemy.xp_reward), CONNECT_ONE_SHOT)
 	enemy.defeated.connect(_show_result.bind(enemy.display_name + " defeated"))
 
 
@@ -67,7 +109,7 @@ func _nearest_enemy(point: Vector3) -> Enemy:
 	return nearest
 
 
-func _spawn_pack() -> void:
+func _spawn_pack(scenes := [Imp, Imp, Imp]) -> void:
 	if player.health <= 0 or get_tree().paused:
 		return
 	var room := PACK_LIMIT - $Imps.get_child_count()
@@ -76,11 +118,12 @@ func _spawn_pack() -> void:
 		return
 	# Bring a second pack in from the opposite side to avoid the same lanes.
 	var facing := -1.0 if room <= PACK.size() else 1.0
-	for i in mini(room, PACK.size()):
-		_spawn_imp(PACK[i] * facing, i == 1)
+	var lanes := PACK if scenes[0] == Imp else WARBAND
+	for i in mini(room, scenes.size()):
+		_spawn_imp(lanes[i] * facing, i == 1, scenes[i])
 
 
-func _spawn_imp(start := Vector3(4, 0, -5.2), dodge_first := false) -> void:
+func _spawn_imp(start := Vector3(4, 0, -5.2), dodge_first := false, scene := Imp) -> void:
 	if player.health <= 0:
 		return
 	# Prefer the open side of the shoulder camera. Rotate around the player
@@ -94,10 +137,10 @@ func _spawn_imp(start := Vector3(4, 0, -5.2), dodge_first := false) -> void:
 		var other := _nearest_enemy(point)
 		if other and point.distance_to(other.global_position) < 1.0:
 			continue
-		var imp := Imp.instantiate()
-		imp.dodge_next = dodge_first
+		var imp := scene.instantiate()
+		if imp is Demon:
+			imp.dodge_next = dodge_first
 		imp.target = player
-		imp.weapon_deflected.connect(player.attack.deflect)
 		imp.position = to_local(point)
 		imp.rotation.y = atan2(point.x - player.position.x, point.z - player.position.z)
 		$Imps.add_child(imp)
@@ -111,6 +154,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	match event.physical_keycode:
 		KEY_G:
 			_spawn_pack()
+		KEY_T:
+			_spawn_pack([ImpAxeman, CrossbowImp, ImpShaman])
+		KEY_4:
+			_spawn_pack([CrossbowImp])
+		KEY_5:
+			_spawn_pack([ImpShaman])
+		KEY_6:
+			_spawn_pack([ImpAxeman])
 		KEY_R:
 			get_tree().reload_current_scene()
 

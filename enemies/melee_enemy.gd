@@ -24,7 +24,7 @@ const TRAUMA_PERCENT := 65
 const WINDOW := 2.0
 const RISE := 0.45
 
-enum State { IDLE, CHASE, SWING, RECOVER, PRONE, RISING, GUARD, BACKSTEP }
+enum State { IDLE, CHASE, SWING, RECOVER, PRONE, RISING, GUARD, BACKSTEP, CAST, RECLAIM }
 
 @export var target: CharacterBody3D
 @export var display_name := "Raider"
@@ -61,6 +61,10 @@ var _bleeding: Node3D
 @abstract func _react_to_hit() -> void
 
 
+func combat_hint() -> String:
+	return ""
+
+
 func opening() -> int:
 	return window_id if state == State.PRONE and not consumed and health > 0 else 0
 
@@ -71,7 +75,7 @@ func touches_head(_start: Vector3, _end: Vector3) -> bool:
 
 func receive_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEMS.Sword,
 		head := false, point := Vector3.INF, axis := Vector3.ZERO, blade: Node3D = null) -> void:
-	if move == Blade.Move.SWEEP and state in [State.PRONE, State.RISING]:
+	if move == Blade.Move.SWEEP and state in [State.PRONE, State.RISING, State.RECLAIM]:
 		return
 	# Stabs qualify at contact, unlike overheads which lock in at windup.
 	if Blade.is_stab(move):
@@ -189,7 +193,7 @@ func _fall(amount: float) -> void:
 	var angle := -PI * 0.5 * amount
 	var centre := lerpf(_height * 0.5, _radius, amount)
 	$Model.rotation.x = angle
-	$Model.position = Vector3.UP * centre - $Model.basis.y * _height * 0.5
+	$Model.position = Vector3.UP * centre - $Model.basis.y.normalized() * _height * 0.5
 	$Collision.rotation.x = angle
 	$Collision.position.y = centre
 	$Impact.position.y = lerpf(_height * 0.75, _radius, amount)

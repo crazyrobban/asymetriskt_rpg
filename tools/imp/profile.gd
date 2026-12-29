@@ -1,6 +1,6 @@
 extends SceneTree
 ## Matched Combat Practice views. Use a graphics driver with VSync off.
-## Keep AI off for matched framing, or pass -- live=6 to fight two packs.
+## Pass -- live=6 to fight two packs. Append warband for specialist packs.
 
 const Arena := preload("res://levels/block_practice.tscn")
 const Imp := preload("res://enemies/demon_imp.tscn")
@@ -13,6 +13,7 @@ const CLIPS := [&"Idle", &"Walk", &"Attack"]
 var saves := DirAccess.create_temp("imp-profile")
 var folder := ""
 var live := 0
+var warband := false
 var rows: Array[Dictionary] = []
 
 
@@ -24,6 +25,8 @@ func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("out="):
 			folder = arg.trim_prefix("out=")
+		elif arg == "warband":
+			warband = true
 		elif arg.begins_with("live="):
 			live = int(arg.trim_prefix("live="))
 			if live not in [3, 6]:
@@ -71,7 +74,7 @@ func run() -> void:
 			"renderer": RenderingServer.get_current_rendering_method(),
 			"engine": Engine.get_version_info().string, "size": str(root.size),
 			"camera": str(root.get_camera_3d().global_transform),
-			"live": live, "views": rows,
+			"live": live, "warband": warband, "views": rows,
 		}, "\t"))
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit()
@@ -107,10 +110,16 @@ func measure(count: int, frames: int) -> void:
 	var times := PackedFloat64Array()
 	var calls := 0.0
 	var primitives := 0.0
+	if live:
+		# Compare the same armor rolls and attack sequence across launches.
+		seed(136)
 	var last := Time.get_ticks_usec()
 	if live:
 		for i in live / 3:
-			current_scene._spawn_pack()
+			if warband:
+				current_scene._spawn_pack([current_scene.ImpAxeman, current_scene.CrossbowImp, current_scene.ImpShaman])
+			else:
+				current_scene._spawn_pack()
 	for frame in frames:
 		if live and frame == 23:
 			current_scene.player.target_lock.cycle()
@@ -134,6 +143,8 @@ func measure(count: int, frames: int) -> void:
 	var memory := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)
 	rows.append({"imps": count, "frames": frames, "median": median, "p95": p95,
 			"first": first, "max": times[-1],
+			"over_16_7ms": frames - times.bsearch(1000.0 / 60.0, false),
+			"over_33_3ms": frames - times.bsearch(1000.0 / 30.0, false),
 			"draws": calls / frames, "primitives": primitives / frames, "vram": memory})
 	if live:
 		print("Live fight with %d HP left, spawn %.2f ms, worst %.2f ms" % [
