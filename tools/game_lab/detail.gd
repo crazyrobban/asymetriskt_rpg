@@ -1,0 +1,460 @@
+extends "res://tools/game_lab/desk.gd"
+
+var choice := AcceptDialog.new()
+var chooser: OptionButton
+var sample_health := 100
+var ref_list: Array = []
+var edit_link: Callable
+
+
+func _ready() -> void:
+	super._ready()
+	add_child(choice)
+	choice.confirmed.connect(func():
+		if chooser.selected >= 0: edit_link.call(ref_list[chooser.selected]))
+	chooser = options(choice, Rect2(10, 8, 400, 40), [""], 0, func(_i): pass)
+	chooser.custom_minimum_size = Vector2(390, 40)
+
+
+func _process(_delta: float) -> void:
+	if not is_visible_in_tree() or view_mode == 0: return
+	var hovered := get_viewport().gui_get_hovered_control()
+	if not hovered or not body.is_ancestor_of(hovered): return
+	var at := body.get_local_mouse_position().y
+	for child in body.get_children():
+		if child is Panel and at >= child.position.y and at < child.position.y + child.size.y:
+			focused.text = child.tooltip_text
+			return
+
+
+func pick(label_text: String, candidates: Array, change: Callable) -> void:
+	if not candidates:
+		refresh_status("No available definitions. Create one first.")
+		return
+	ref_list = candidates.duplicate()
+	edit_link = change
+	choice.title = label_text
+	chooser.clear()
+	for id in candidates: chooser.add_item(book.title(id))
+	chooser.select(0)
+	choice.popup_centered(Vector2i(430, 125))
+
+
+func details() -> void:
+	empty(nav)
+	empty(body)
+	y = 0
+	if not selected:
+		label(nav, Rect2(22, 12, 716, 40), "Create the first entry in " + category, 19)
+		return
+	var row: Dictionary = book.rows[selected]
+	var tabs := ["Properties"]
+	if category in POOL: tabs.append("Moveset")
+	if category in ["Characters", "Weapons", "Skills", "Effects", "Traits", "Consumables", "Stat sets"]: tabs.append("Inspect")
+	tabs.append("References")
+	if not section in tabs: section = "Properties"
+	label(nav, Rect2(17, 4, 455, 48), row.title, 22)
+	if previous_path and book.rows.has(previous_path[0]): button(nav, Rect2(465, 11, 69, 32), "‹ Back", back)
+	button(nav, Rect2(542, 11, 86, 32), "Rename", prompt.bind("Rename"))
+	button(nav, Rect2(636, 11, 78, 32), "Delete", erase_record)
+	button(nav, Rect2(722, 11, 74, 32), "Reset", reset_record)
+	for i in tabs.size():
+		var tab: String = tabs[i]
+		var item := button(nav, Rect2(16 + 133 * i, 57, 127, 33), tab, func():
+			section = tab
+			scroll.scroll_vertical = 0
+			details())
+		tint(item, tab == section)
+	if category == "Weapons":
+		var linked := selected == book.bound
+		var b := button(nav, Rect2(560, 57, 235, 33), "Game axe   ·   Unbind" if linked else "Use as game axe", func():
+			book.checkpoint()
+			book.bound = "" if linked else selected
+			details()
+			refresh_status("Binding takes effect only after Publish to game."))
+		tint(b, linked)
+		b.tooltip_text = "Bind the existing game Greataxe to this weapon’s damage and timing on publication."
+	match section:
+		"Properties": properties(row)
+		"Moveset": moveset(row)
+		"References": references()
+		"Inspect": inspect()
+	body.custom_minimum_size = Vector2(780, y + 15)
+
+
+func erase_record() -> void:
+	var refs := book.references(selected)
+	if refs or selected in [book.bound, "hero"]:
+		section = "References"
+		details()
+		refresh_status("In use. Reassign references first. The default character is required.")
+		return
+	ask("Delete " + book.title(selected) + "?", "Remove this definition from the draft? Undo can restore it.", func():
+		if book.remove(selected): redraw_all()
+		else: refresh_status("This record is required by a default or linked definition."))
+
+
+func reset_record() -> void:
+	ask("Reset " + book.title(selected) + "?", "Clear all local properties and moves on this record? Its parent stays linked.", func():
+		book.checkpoint()
+		book.rows[selected].fields = {}
+		book.rows[selected].moves = {}
+		redraw_all())
+
+
+func info(words: String, colour := DIM, height := 44) -> void:
+	var item := label(body, Rect2(18, y, 754, height), words, 13, colour)
+	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	item.tooltip_text = words
+	y += height + 5
+
+
+func btn(x: int, w: int, words: String, callback: Callable, at: int = -1) -> Button:
+	var b := button(body, Rect2(x, y if at < 0 else at, w, 33), words, callback)
+	b.clip_text = true
+	b.tooltip_text = words
+	return b
+
+
+func field_name(k: String) -> String:
+	return {"class_id": "Class", "damage_scale": "Damage", "cost": "Stamina cost", "mass": "Weight", "pool": "Skill pool", "from": "Source", "parry_stagger": "Parry stagger"}.get(k, k.capitalize())
+
+
+func properties(row: Dictionary) -> void:
+	if category != "Combat rules":
+		label(body, Rect2(18, y, 164, 34), "Inherit from", 14, MINT)
+		var parents := [""]
+		for k in book.rows:
+			if book.compatible(category, k) and selected not in book.lineage(k): parents.append(k)
+		options(body, Rect2(188, y, 332, 34), parents.map(book.title), parents.find(row.parent), func(i):
+			book.checkpoint()
+			row.parent = parents[i]
+			if book.validate() != "":
+				book.travel(true)
+				book.future.clear()
+				redraw_all()
+				refresh_status("This parent would make a formula or local override invalid.")
+				return
+			redraw_all())
+		if row.parent: btn(532, 246, "Edit base   ›   " + book.title(row.parent), jump.bind(row.parent))
+		y += 43
+	var note := LineEdit.new()
+	note.placeholder_text = "Add a design note…"
+	note.text = row.note
+	note.max_length = 240
+	note.text_submitted.connect(func(_text): note.release_focus())
+	note.focus_exited.connect(func():
+		if is_instance_valid(note) and row.note != note.text:
+			book.checkpoint()
+			row.note = note.text
+			refresh_status())
+	put(body, note, Rect2(16, y, 762, 34))
+	y += 40
+	var hint: String = {
+		"Weapons": "Edit here to change this weapon. Edit base to change other weapons that inherit from it.",
+		"Weapon types": "Every descendant follows your changes unless it has an override. Check References for the affected weapons.",
+		"Skills": "Change a reusable action here. For a single weapon, choose its Moveset and override individual fields.",
+		"Characters": "Pick a weapon and sources. Inspect shows computed values. NPCs from the game have a separate editor on the left.",
+		"Animations": "The six phases drive the four axe swings. Bash, kick, parry and dodge use their dedicated controllers.",
+		"Modifiers": "Flat changes apply first, then summed percentages, multipliers, overrides and limits. Scope restricts a bonus to a matching tag.",
+		"Effects": "Inspect simulates this definition. Live practice supports health, stamina, stagger, movement, speed and damage. Other effects are design data.",
+		"Stats": "Use a source stat for a formula. The result is the base plus the source times the multiplier, before modifiers and limits.",
+		"Combat rules": "The Axe combat entry sets parry stagger, input buffer and hitstop for the lab.",
+		"Behaviour": "The character’s behaviour sets knight preferences in Sparring. A personality can vary those preferences."
+	}.get(category, "Link this definition to other records. References shows where it is used. Hover over a field for help.")
+	info(hint)
+	var fields := book.values(selected)
+	for k in book.schema(category):
+		if category == "Animations" and k in S.PHASES and fields.clip not in S.CLIPS.slice(0, 4): continue
+		var spec: Array = book.schema(category)[k]
+		var inherited = book.values(row.parent).get(k, spec[0])
+		field(k, spec, fields[k], inherited, row.fields.has(k))
+
+
+func field(k: String, spec: Array, value: Variant, base: Variant, local: bool, slot: String = "") -> void:
+	var help_text: String = S.HINTS.get(k, "Reset removes this local change. The value then follows its parent or default.")
+	var source := book.origin(selected, k)
+	if slot:
+		var entry: Dictionary = book.slots(selected)[slot]
+		source = entry.from.get(k, entry.fields.animation if k in S.PHASES else entry.skill)
+	help_text += "\nSource   ·   " + (book.title(source) if source else "Default")
+	var rule: Array = book.rows[selected].moves.get(slot, {}).get("patch", {}).get(k, ["Override", value])
+	var op: String = rule[0]
+	var row := backdrop(body, Rect2(12, y, 771, 46), Color("162636"))
+	row.tooltip_text = field_name(k) + "\n\n" + help_text + "\n\nBase   ·   " + str(base).left(46)
+	var caption := label(body, Rect2(22, y, 165, 44), field_name(k), 14)
+	caption.tooltip_text = help_text
+	if spec[0] is Array:
+		var kind: String = spec[1].substr(1)
+		var links: Array = value
+		label(body, Rect2(194, y, 280, 44), "%d linked   ·   %s" % [links.size(), kind], 13, DIM)
+		btn(480, 113, "+ Link", func():
+			pick("Link " + kind, book.ids(kind).filter(func(candidate): return not candidate in links and candidate != selected), func(id):
+				if slot and (not local or op == "Add"):
+					write(k, (rule[1] if local else []) + [id], slot, "Add")
+				else: write(k, links + [id], slot)), y + 6)
+		reset_field(k, slot, local, base, y + 6)
+		y += 49
+		for link in links:
+			btn(188, 332, "›  " + book.title(link), jump.bind(link))
+			btn(527, 117, "Remove", func():
+				if slot and op == "Add" and link in rule[1] and not link in base:
+					var added: Array = rule[1].duplicate()
+					added.erase(link)
+					write(k, added, slot, "Add" if added else "")
+				else:
+					var next := links.duplicate()
+					next.erase(link)
+					write(k, next, slot))
+			y += 39
+		return
+	var offset := 188
+	if slot and spec.size() == 5:
+		options(body, Rect2(179, y + 6, 137, 33), S.OPS, S.OPS.find(op), func(i):
+			var initial: float = base if S.OPS[i] in ["Override", "Minimum", "Maximum"] else (1 if S.OPS[i] == "Multiply" else 0)
+			write(k, initial, slot, S.OPS[i]))
+		offset = 321
+	if spec.size() == 5:
+		var spin := SpinBox.new()
+		spin.min_value = spec[1] if op == "Override" else -10000
+		spin.max_value = spec[2] if op == "Override" else 10000
+		spin.step = spec[3] if op == "Override" else 0.01
+		spin.suffix = spec[4] if op == "Override" else ("%" if op == "Percent" else "")
+		spin.value = rule[1]
+		spin.tooltip_text = help_text
+		spin.value_changed.connect(func(n):
+			var next: float = Book.change(base, op, n)
+			if not S.accepts(spec, next):
+				spin.set_value_no_signal(rule[1])
+				refresh_status("Effective " + field_name(k) + " must be within %s–%s." % [spec[1], spec[2]])
+				return
+			write(k, n, slot, op, false)
+			rule[1] = n
+			present(row, next, base, true, slot))
+		put(body, spin, Rect2(offset, y + 5, 158, 36))
+		present(row, value, base, local, slot)
+	elif value is bool:
+		var check := CheckBox.new()
+		check.button_pressed = value
+		check.text = "Enabled"
+		check.toggled.connect(func(on): write(k, on, slot))
+		put(body, check, Rect2(offset, y + 5, 184, 35))
+	elif spec[1] is Array:
+		options(body, Rect2(offset, y + 6, 290, 33), spec[1], spec[1].find(value), func(i): write(k, spec[1][i], slot))
+	elif spec[1] == "text":
+		var box := LineEdit.new()
+		box.text = value
+		box.max_length = 80
+		box.text_submitted.connect(func(_s): box.release_focus())
+		box.focus_exited.connect(func():
+			if box.text != value: write(k, box.text, slot, "Override", false))
+		put(body, box, Rect2(offset, y + 6, 290, 33))
+	else:
+		var ids := book.ids(spec[1].substr(1))
+		if k not in ["animation", "weapon", "trigger", "stat", "maximum", "stat_set"]: ids.push_front("")
+		if k in ["derived_from", "strategy", "perception"]: ids.erase(selected)
+		var select := options(body, Rect2(offset, y + 6, 299, 33), ids.map(book.title), ids.find(value), func(i): write(k, ids[i], slot))
+		select.tooltip_text = help_text
+		if value: btn(498, 86, "Open ›", jump.bind(value), y + 6)
+	reset_field(k, slot, local, base, y + 6)
+	y += 50
+
+
+func present(row: Panel, value: float, base: float, local: bool, slot: String) -> void:
+	var badge := row.get_node_or_null("Value") as Label
+	if not badge:
+		badge = label(row, Rect2(475 if slot else 354, 0, 124 if slot else 238, 45), "", 12)
+		badge.name = "Value"
+	badge.text = ("= %s\nBase %s" % [String.num(value, 2), String.num(base, 2)]) if slot else (("Local" if local else "Inherited") + "   ·   Base " + String.num(base, 2))
+	badge.add_theme_color_override("font_color", BLUE if local else DIM)
+	badge.mouse_filter = MOUSE_FILTER_IGNORE
+
+
+func reset_field(k: String, slot: String, local: bool, base: Variant, at: int) -> void:
+	var reset := btn(623, 143, "Restore base" if local else "Reset", func():
+		book.checkpoint()
+		if slot: book.patch(selected, slot, k, "", 0)
+		else: book.rows[selected].fields.erase(k)
+		redraw_all(), at)
+	reset.tooltip_text = "Remove this override and follow the current base (" + str(base) + ")."
+
+
+func write(key: String, value: Variant, slot: String = "", op: String = "Override", rebuild := true) -> void:
+	book.checkpoint()
+	var row: Dictionary = book.rows[selected]
+	if slot: book.patch(selected, slot, key, op, value)
+	else: row.fields[key] = value
+	if category == "Characters" and key == "weapon": weapon = value
+	if key == "derived_from" and book.validate() != "":
+		book.travel(true)
+		book.future.clear()
+		redraw_all()
+		refresh_status("Choose a different source. Formulas must not depend on themselves.")
+		return
+	if rebuild: redraw_all()
+	else: refresh_status()
+
+
+
+func moveset(row: Dictionary) -> void:
+	var all := book.slots(selected, true)
+	if not move in all: move = all.keys().front() if all else ""
+	var line := PackedStringArray()
+	for id in book.lineage(selected): line.append(book.title(id))
+	label(body, Rect2(18, 0, 578, 31), "   ›   ".join(line), 13, DIM)
+	tint(btn(619, 156, "+ Add attack", func():
+		pick("Add an attack", book.ids("Skills").filter(func(k): return not k in all), replace_slot.bind(true))), true)
+	y = 44
+	var idx := 0
+	for k in all:
+		var entry: Dictionary = all[k]
+		var x := 15 + int(idx % 3) * 256
+		var b := btn(x, 247, "  " + book.title(entry.skill), func():
+			move = k
+			scroll.scroll_vertical = 0
+			details(), y)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size.y = 41
+		b.size.y = 41
+		tint(b, k == move)
+		var badge: String = "Base" if category == "Movesets" else "Inherited"
+		var ink := DIM
+		if row.moves.has(k):
+			badge = "Changed"
+			ink = BLUE
+			if row.moves[k].has("skill"):
+				badge = "Local"
+				ink = MINT
+		if entry.removed:
+			badge = "Removed"
+			ink = GOLD
+		var marker := label(body, Rect2(x + 166, y, 73, 41), badge, 11, ink)
+		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		marker.mouse_filter = MOUSE_FILTER_IGNORE
+		b.tooltip_text = book.title(entry.skill) + "   ·   " + badge + "   ·   " + book.title(entry.source)
+		idx += 1
+		if idx % 3 == 0: y += 47
+	if idx % 3: y += 47
+	if not move:
+		info("Add a skill or select a shared moveset under Properties.")
+		return
+	var current: Dictionary = all[move]
+	var skill: String = current.skill
+	var local: Dictionary = row.moves.get(move, {})
+	var base: Dictionary = book.slots(selected, true, move).get(move, {})
+	var f: Dictionary = current.fields
+	y += 6
+	btn(15, 131, "Edit skill  ›", jump.bind(skill))
+	var parent: String = row.parent if row.parent else book.values(selected).get("moveset", "")
+	btn(152, 118, "Edit base  ›", jump.bind(parent, "Moveset")).disabled = not parent
+	btn(276, 105, "Replace", func(): pick("Replace " + book.title(skill), book.ids("Skills"), replace_slot.bind(false)))
+	btn(387, 114, "Detach", func():
+		book.detach(selected, move)
+		redraw_all()
+		refresh_status("Detached skill. Motion is still linked. Local phase times stay fixed.")).disabled = current.removed
+	btn(507, 119, "Remove", func():
+		book.checkpoint()
+		if local.has("skill"):
+			row.moves.erase(move)
+			if book.slots(selected).has(move): row.moves[move] = {"removed": true}
+		else: row.moves[move] = {"removed": true}
+		redraw_all()).disabled = current.removed
+	btn(632, 143, "Restore slot", func():
+		book.checkpoint()
+		row.moves.erase(move)
+		redraw_all()).disabled = local.is_empty()
+	y += 46
+	if current.removed:
+		info("Removed from this moveset. Restore the slot to follow its parent again.", GOLD)
+		return
+	label(body, Rect2(17, y, 330, 38), book.title(skill), 19, MINT)
+	label(body, Rect2(344, y, 420, 38), "Motion   ·   " + book.title(f.animation) + "     /     " + str(f.damage_scale) + "% damage", 14)
+	y += 40
+	info("Change a field for this " + ("weapon only" if category == "Weapons" else "base and its descendants") + ". Edit skill changes every reference. Restore follows the current base.", DIM, 39)
+	var specs := S.SKILL.merged(S.COMMON).merged(book.schema("Animations"))
+	var order := ["damage_scale", "cost", "effects", "modifiers", "stagger_scale", "push_scale", "pause_scale", "miss_fee", "cancel_fee"]
+	if f.clip in S.CLIPS.slice(0, 4): order.append_array(S.PHASES)
+	for k in order:
+		field(k, specs[k], f[k], base.fields[k], local.get("patch", {}).has(k), move)
+
+
+func replace_slot(id: String, add: bool) -> void:
+	book.checkpoint()
+	if add: move = id
+	book.rows[selected].moves[move] = {"skill": id}
+	redraw_all()
+
+
+func references() -> void:
+	var refs := book.references(selected)
+	info("%d references and descendants. Open a row to inspect its local changes." % refs.size(), MINT)
+	if category in POOL + ["Skills"]:
+		var direct := 0
+		var fixed := 0
+		var replaced := 0
+		for id in book.ids("Weapons"):
+			var slots := book.slots(id, true)
+			if not slots.has(move): continue
+			var entry: Dictionary = slots[move]
+			var chain := book.lineage(id) + book.lineage(book.values(id).moveset)
+			if not selected in chain and not selected in book.lineage(entry.skill): continue
+			if entry.removed or (entry.skill != move and selected != entry.skill): replaced += 1
+			elif entry.from.has("damage_scale") and entry.from.damage_scale != selected: fixed += 1
+			else: direct += 1
+		info("Slot " + move + "   ·   %d follow base damage   ·   %d with local rules   ·   %d replaced or removed" % [direct, fixed, replaced], GOLD)
+	for id in refs:
+		btn(17, 544, book.title(id) + "   ›", jump.bind(id))
+		label(body, Rect2(573, y, 200, 34), book.rows[id].kind, 13, DIM)
+		y += 40
+	info("Uses", MINT)
+	for id in book.links(selected):
+		btn(17, 544, book.title(id) + "   ›", jump.bind(id))
+		label(body, Rect2(573, y, 200, 34), book.rows[id].kind, 13, DIM)
+		y += 40
+
+
+func inspect() -> void:
+	var issue := book.validate()
+	if issue:
+		info(issue, GOLD)
+		return
+	var stats := Stats.new(book)
+	var who := selected if characters else actor
+	var unit := book.values(who)
+	var item: String = selected if category == "Weapons" else (unit.weapon if characters else weapon)
+	var extra := book.values(selected) if category in ["Skills", "Traits", "Consumables"] else {}
+	stats.compute(who, item, {"health": sample_health}, extra)
+	if category == "Effects":
+		var def := book.values(selected)
+		var event: String = book.values(def.trigger).event
+		info("%s   ·   %s   ·   %s%% chance" % [event, def.target, def.chance], MINT)
+		var n := floori(def.duration / def.interval) if def.duration and def.interval else 1
+		info("%s %s %s   ·   %d applications per successful trigger" % [def.operation, def.amount, book.title(def.stat), n])
+		var initial: float = stats.stats.get(def.stat, 0.0)
+		var final := initial
+		for i in n: final = Book.change(final, def.operation, def.amount)
+		info("Example before limits   ·   %s → %s. Stacking   ·   %s" % [initial, final, def.stacking], GOLD)
+		info("Try health, stamina, poise, movement, speed and damage in Playtest. Other stat changes can be modelled here.", DIM)
+		return
+	label(body, Rect2(18, y, 455, 36), book.title(who) + "    /    " + book.title(item), 15, MINT)
+	options(body, Rect2(496, y, 274, 35), ["At full health", "At half health", "At 20% health"], [100, 50, 20].find(sample_health), func(i):
+		sample_health = [100, 50, 20][i]
+		details())
+	y += 42
+	var stats_to_show: Array = book.values(selected if category == "Stat sets" else unit.stat_set).get("stats", []).duplicate()
+	for k in stats.sources:
+		if "·" in stats.sources[k] and not k in stats_to_show: stats_to_show.append(k)
+	for k in stats_to_show:
+		label(body, Rect2(18, y, 175, 40), book.title(k), 14)
+		label(body, Rect2(199, y, 104, 40), String.num(stats.stats[k], 2) + " " + book.values(k).unit, 15, MINT)
+		var notes := label(body, Rect2(310, y, 450, 40), stats.sources[k], 13, DIM)
+		notes.tooltip_text = stats.sources[k]
+		y += 40
+	info("Granted skills and effects", GOLD, 33)
+	for id in stats.grants + stats.active_links:
+		btn(17, 472, book.title(id) + "   ›", jump.bind(id))
+		y += 39
+	info("Available weapon actions", GOLD, 33)
+	for entry in book.slots(item).values():
+		btn(17, 472, book.title(entry.skill) + "   ›", jump.bind(entry.skill))
+		y += 39

@@ -29,6 +29,7 @@ var _retreat := Vector3.ZERO
 
 
 func _ready() -> void:
+	preload("res://game_data/game_rules.gd").apply_npc(self, "imp")
 	var body := rig.get_node("Cinder") as MeshInstance3D
 	body.material_override = preload("res://enemies/imp_finish.tres")
 	# Keep detail up close and use the imported mesh LODs earlier in a pack.

@@ -20,6 +20,7 @@ const BEHAVIORS := ["Passive", "Repeat action", "Random actions", "On command"]
 const BASE_HP := [150.0, 500.0]
 # Group effects apply once to each living participant.
 var group_effect: Callable
+var profile_factor: Callable
 var options := BASE.duplicate()
 var hp_cap := BASE_HP.duplicate()
 var hp := BASE_HP.duplicate()
@@ -85,11 +86,12 @@ func attack_rate(side: int) -> float:
 
 func factor(side: int, kind: int) -> float:
 	var entry: Dictionary = active.get(side * 10 + kind, {})
-	if not options.effects or entry.is_empty():
-		return 1.0
+	if not options.effects: return 1.0
+	var rate: float = profile_factor.call(side, kind) if profile_factor.is_valid() else 1.0
+	if entry.is_empty(): return rate
 	if kind == 5:
 		return 0.0
-	return maxf(0.0, 1.0 - entry.power * 0.01)
+	return rate * maxf(0.0, 1.0 - entry.power * 0.01)
 
 
 func spend(points: float, delay: float) -> void:

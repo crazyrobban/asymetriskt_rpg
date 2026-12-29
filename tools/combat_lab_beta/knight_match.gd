@@ -90,7 +90,11 @@ func contact(source) -> bool:
 	var side := 1 if source == bot else 0
 	var victim := 1 - side
 	var t = player.trial
-	t.strike(side, damage[victim] - before[victim])
+	var amount: float = damage[victim] - before[victim]
+	if side == 0 and player.lab_profile and not player.sword:
+		var id: int = player._move(source.action)
+		if player.Balance.DAMAGE.has(id): amount = player.impact(id).damage
+	t.strike(side, amount)
 	damage[victim] = before[victim] + roundi(t.last_amount[victim])
 	health[victim] = ceili(t.hp[victim])
 	_event = ("Player" if victim == 0 else "Knight") + "  −%d HP" % t.last_amount[victim]

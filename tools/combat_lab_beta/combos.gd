@@ -48,6 +48,8 @@ var selected := 1
 var current := -1
 var chart := Control.new()
 var stage_label: Label
+var game_lab_draft := {}
+var fallback := false
 
 
 func _ready() -> void:
@@ -61,7 +63,14 @@ func _ready() -> void:
 	holder.add_child(view)
 	rig = Stage.instantiate()
 	view.add_child(rig)
+	var original := rig.snapshot()
+	if game_lab_draft:
+		rig.restore(game_lab_draft)
 	rig.measure()
+	if game_lab_draft and rig.starts.size() < 3:
+		fallback = true
+		rig.restore(original)
+		rig.measure()
 	guide_button = button(self, Rect2(688, 10, 178, 34), "Combo design guide", _open_guide)
 	tint(guide_button, true)
 	status = label(self, Rect2(870, 0, 220, 54), "", 14, DIM)
@@ -118,6 +127,9 @@ func _layout_stage() -> void:
 		purpose.text = "Plan attack order, allowed follow-ups and combo effects."
 		status.text = "Example settings and effects"
 		instructions.text = "Select an attack or a diamond below to inspect it"
+	if fallback:
+		status.text = "Chain missed · stock preview"
+		status.tooltip_text = "The draft could not complete all three moves at 2 m. Showing the original timings."
 	stage_label.position.x = holder.position.x + 18
 	instructions.position.x = holder.position.x + holder.size.x - 488
 

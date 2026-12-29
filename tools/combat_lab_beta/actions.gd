@@ -18,6 +18,7 @@ var workspace := Workspace.new()
 var holder := SubViewportContainer.new()
 var divider := ColorRect.new()
 var library_panel: Panel
+var weapon_label: Label
 var panel: Panel
 var saved := {}
 var unsaved := false
@@ -29,6 +30,7 @@ var prompt := ConfirmationDialog.new()
 var settings_path := Preview.PRESET
 var preview: Preview
 var active: Preview
+var use_lab_draft := false
 var combos: Combos
 var config: Config
 var current_tab := 0
@@ -199,6 +201,7 @@ func _switch_tab(index: int) -> void:
 	if index == 1:
 		if not combos:
 			combos = Combos.new()
+			if use_lab_draft: combos.game_lab_draft = preview.snapshot()
 			put(self, combos, Rect2(0, 0, 1280, 720))
 			combos.holder.gui_input.connect(_camera_input)
 			combos.scrub.connect(_scrub)
@@ -246,6 +249,9 @@ func _switch_tab(index: int) -> void:
 
 
 func _view_action(id: int) -> void:
+	if id in preview.excluded_actions:
+		_notice("Removed from this moveset")
+		return
 	mode = 0
 	_switch_tab(0)
 	search.clear()
@@ -257,7 +263,7 @@ func _view_action(id: int) -> void:
 func _library() -> void:
 	var left := surface(Rect2(0, 56, 212, 430))
 	library_panel = left
-	label(left, Rect2(15, 3, 180, 39), "Great axe", 19)
+	weapon_label = label(left, Rect2(15, 3, 180, 39), "Great axe", 19)
 	search.placeholder_text = "Find an action"
 	search.clear_button_enabled = true
 	search.add_theme_font_size_override("font_size", 14)
@@ -284,7 +290,7 @@ func _filter(query: String) -> void:
 		header.hide()
 		for a in GROUPS[group]:
 			var item: Button = library[a]
-			item.visible = query.strip_edges().is_empty() or item.text.containsn(query.strip_edges())
+			item.visible = a not in preview.excluded_actions and (query.strip_edges().is_empty() or item.text.containsn(query.strip_edges()))
 			if not item.visible:
 				continue
 			if not header.visible:

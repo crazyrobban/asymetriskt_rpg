@@ -3,6 +3,7 @@ extends "res://tools/combat_lab/playtest.gd"
 ## then advance the visible rig on demand. A hit can change the entire return.
 const Npcs := preload("res://tools/combat_lab_beta/npc_catalog.gd")
 var npc_edits := {}
+var excluded_actions := []
 const Balance := preload("res://tools/combat_lab_beta/balance.gd")
 var balance := Balance.defaults()
 var stamina := []
@@ -226,7 +227,7 @@ func cancel_targets() -> Array:
 	var targets := []
 	if selected in SOURCES:
 		for target in Rules.TARGETS:
-			if target != SOURCES[selected]:
+			if target != SOURCES[selected] and CANCEL_TARGETS.find_key(target) not in excluded_actions:
 				targets.append(target)
 	return targets
 

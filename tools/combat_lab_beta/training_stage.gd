@@ -6,6 +6,7 @@ const Body := preload("res://tools/combat_lab_beta/gameplay_body.gd")
 const BodyScene := preload("res://tools/combat_lab_beta/gameplay_body.tscn")
 const Match := preload("res://tools/combat_lab_beta/knight_match.gd")
 const Sword := preload("res://tools/combat_lab_beta/sword_study.gd")
+var lab_profile
 var body: Body
 var match_options := {}
 var fighter_setup := {}
@@ -165,6 +166,7 @@ func restart() -> void:
 	if encounter: encounter.restart(self, encounter.setup)
 	attack.opponent = target.get_node("Collision")
 	resetting = false
+	if lab_profile: lab_profile.reset(self)
 	if body: body.reset_view()
 	update_view()
 
@@ -277,6 +279,13 @@ func _amount(id: int) -> int:
 
 func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 	if trial.finished or trial.factor(0, 5) == 0: return
+	if lab_profile and not sword:
+		var required_move := next
+		if next == Action.HEAVY and action in [Action.HEAVY, Action.RISE] and _window():
+			required_move = Action.DRAW if action == Action.HEAVY else Action.OVERHEAD
+		if required_move in lab_profile.IDS and not lab_profile.by_id.has(required_move):
+			trial.say("Unavailable in this moveset")
+			return
 	if sword and next in [Action.HEAVY, Action.DRAW, Action.BASH]:
 		next = Action.OVERHEAD if next == Action.HEAVY else Action.LIGHT
 	if next in Balance.DAMAGE and not opts.unlimited and trial.stamina < _amount(next):
@@ -316,6 +325,7 @@ func _sync_move() -> void:
 		connected = false
 		miss_charged = false
 		trial.attempts += 1
+		if lab_profile: lab_profile.event(self, "On attack", id)
 		if study: study.player_swing(id)
 		if encounter: encounter.player_swing(id)
 		required = _amount(id)
@@ -337,6 +347,9 @@ func _sync_move() -> void:
 		connected = true
 		var outcome := impact(move_id)
 		if duelling:
+			if lab_profile:
+				lab_profile.event(self, "On hit", move_id)
+				if trial.hp[1] <= 0: lab_profile.event(self, "On kill", move_id)
 			trial.rest = balance.rest_ms
 			return
 		if not study or not study.resident:
@@ -346,6 +359,9 @@ func _sync_move() -> void:
 			if encounter: encounter.contact(amount)
 			else: trial.strike(0, amount)
 		if study: study.contact()
+		if lab_profile:
+			lab_profile.event(self, "On hit", move_id)
+			if trial.hp[1]<=0: lab_profile.event(self, "On kill", move_id)
 		_hold = roundi(outcome.pause * 0.06)
 		trial.rest = balance.rest_ms
 		stride = (target.position - actor.position).normalized() * outcome.push * 0.01
@@ -363,6 +379,7 @@ func _miss() -> void:
 		keys = Balance.Stamina.keys(2, "Sweeping cut" if move_id == Action.LIGHT else "Heavy attack")
 	trial.spend(balance[keys[1]], balance.rest_ms)
 	trial.say("Miss")
+	if lab_profile: lab_profile.event(self, "On miss", move_id)
 	if study: study.note("Player missed")
 	if encounter: encounter.note("Player missed")
 	if duelling and not parried: duel.note("Player missed")
@@ -390,6 +407,7 @@ func _step() -> void:
 func tick_world() -> void:
 	if trial.finished: return
 	trial.tick(balance.regen)
+	if lab_profile: lab_profile.tick(self)
 	if duelling:
 		duel.tick(self)
 		return

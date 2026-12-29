@@ -265,6 +265,10 @@ Press **I** and equip a weapon to draw it. Press **H** to stow your gear at the 
 - The greatsword sweeps out to the character’s right at rest. Press **H** to [carry it point down](docs/screenshots/weapon-carry.png).
 - A staff uses both hands alone. Equip a sword as well to [move the staff to the left hand](docs/screenshots/weapon-pairs.png). Normal attacks alternate hands for both dual-wield combinations.
 
+#### Game Lab
+
+Try [Game Lab](tools/game_lab/README.md) to create shared RPG definitions, override individual weapon moves, inspect character stats and playtest a local draft. Open [game_lab.tscn](tools/game_lab/game_lab.tscn) with **F6**. Only **Publish to game** writes the shared project resource.
+
 #### Greataxe combat lab
 
 Try the separate [Combat Lab beta](tools/combat_lab_beta/README.md) to edit action timings, inspect the heavy chain in Combos or explore weapon movesets in Config. Actions and Config share local cancellation rules. The combo demo uses the default animations.
