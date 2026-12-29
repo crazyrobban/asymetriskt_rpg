@@ -2,9 +2,11 @@ extends Label
 ## Name remains a standard label for clipping, font fallback and accessibility.
 
 const Style := preload("res://interface/style.gd")
+const Subclasses := preload("res://characters/subclasses.gd")
 const Face := preload("res://interface/face_icon.gd")
 var face := Face.new()
 var _role := ""
+var _subclass := ""
 var _tag := ""
 var _host := false
 var _local := false
@@ -25,6 +27,7 @@ func _init(index: int) -> void:
 
 func show_seat(character := {}, host := false, local := false, backup := false) -> void:
 	_role = character.get("base_class", "")
+	_subclass = character.get("subclass", "")
 	_host = host
 	_local = local
 	text = character.get("name", "Open seat")
@@ -35,7 +38,7 @@ func show_seat(character := {}, host := false, local := false, backup := false) 
 		_tag += "   ·   You"
 	face.visible = not _role.is_empty()
 	face.display(character)
-	accessibility_name = "%s, %s, %s" % [text, _role, _tag] if _role else text
+	accessibility_name = "%s, %s, %s" % [text, Subclasses.label(_role, _subclass), _tag] if _role else text
 	var fill := Color("102535ea") if local else Color("091722c0")
 	var row := Style.box(fill, Style.BRASS if local else Color("8471508c"))
 	row.content_margin_left = 77
@@ -59,4 +62,10 @@ func _draw() -> void:
 	Style.text(self, _tag, 77, 43, 230, 15, Style.GOLD if _host else Style.DIM)
 	var ink: Color = Style.ROLE.get(_role, Style.GOLD)
 	Style.mark(self, Style.role_icon(_role), Vector2(size.x - 117, 30), 30, ink)
-	Style.text(self, _role, size.x - 92, 30, 87, 17, ink)
+	if Subclasses.valid(_role, _subclass):
+		Style.text(self, _role, size.x - 92, 19, 87, 16, ink)
+		var label := Subclasses.title(_subclass)
+		var pixels := Style.fit(get_theme_default_font(), label, 87, 14)
+		Style.text(self, label, size.x - 92, 41, 87, pixels, Style.PAPER)
+	else:
+		Style.text(self, _role, size.x - 92, 30, 87, 17, ink)

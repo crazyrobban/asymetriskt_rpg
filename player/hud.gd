@@ -2,6 +2,7 @@ extends Control
 ## The local player owns the overlays. Only redraw when a number, pose or short-lived effect changes.
 
 const Style := preload("res://interface/style.gd")
+const Subclasses := preload("res://characters/subclasses.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Tile := preload("res://inventory/item_tile.gd")
 const Melee := preload("res://player/melee.gd")
@@ -17,6 +18,7 @@ const NAMES := ["Health", "Stamina", "Mana", "XP"]
 @onready var hotbar := $Hotbar
 
 var level := 1
+var subclass := ""
 var values := Vector4i.ZERO
 var limits := Vector4i.ZERO
 var weapon_action := ""
@@ -30,6 +32,8 @@ var running := false
 var trauma_ready := false
 var _reward := ""
 var _reward_time := 0.0
+var _subclass_ready := false
+var _subclass_notice := 0.0
 var _damage := 0.0
 var _recent_health := 0
 var _equipment := -1
@@ -63,6 +67,15 @@ func _process(delta: float) -> void:
 		_spell_range = reach
 		queue_redraw()
 	var progress = player.progression
+	if _subclass_ready != progress.can_choose_subclass():
+		_subclass_ready = progress.can_choose_subclass()
+		_subclass_notice = 8.0 if _subclass_ready else 0.0
+		queue_redraw()
+	# Let the XP reward finish before showing the level 10 invitation.
+	if _subclass_notice > 0.0 and _reward_time <= 0.0 and not player.seated:
+		_subclass_notice = maxf(0.0, _subclass_notice - delta)
+		if _subclass_notice < 0.5:
+			queue_redraw()
 	var current := Vector4i(player.health, floori(player.stamina.current), player.mana, progress.xp)
 	var maximum := Vector4i(player.MAX_HEALTH, player.stamina.MAXIMUM, player.MAX_MANA, progress.xp_goal)
 	if current.x < values.x:
@@ -74,9 +87,11 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	var sprint: bool = Input.is_action_pressed("sprint") and not player.sneaking
 	var walk: bool = player.slow_walk_enabled and not sprint and not player.sneaking
-	if current != values or maximum != limits or level != progress.level or sprint != running \
+	if current != values or maximum != limits or level != progress.level or subclass != progress.subclass \
+			or sprint != running \
 			or walk != walking or _sneak != player.sneaking or _block != player.is_blocking:
 		level = progress.level
+		subclass = progress.subclass
 		values = current
 		limits = maximum
 		running = sprint
@@ -122,7 +137,7 @@ func _draw() -> void:
 	_identity()
 	for i in NAMES.size():
 		_meter(i, 53 + i * 21 if compact else 66 + i * 27)
-	if player.progression.save_error != OK or _reward_time > 0.0:
+	if player.progression.save_error != OK or _reward_time > 0.0 or _subclass_notice > 0.0:
 		_reward_banner()
 	if values.x <= 0 or player.hands_busy:
 		return
@@ -138,11 +153,14 @@ func _draw() -> void:
 
 func _identity() -> void:
 	var border := Style.RED if values.x <= 25 else Style.BRASS
+	var title := Subclasses.title(subclass) if subclass else role
 	if compact:
 		Style.panel(self, Rect2(0, 0, 300, 131), border)
 		Style.mark(self, Style.role_icon(role), Vector2(26, 20), 25, Style.ROLE[role])
 		Style.nameplate(self, nickname, 49, 20, 148, 18, Style.TITLE)
-		Style.text(self, "Lv %d" % level, 202, 20, 81, 15, Style.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+		if subclass:
+			Style.text(self, title, 202, 12, 81, 13, Style.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+		Style.text(self, "Lv %d" % level, 202, 27 if subclass else 20, 81, 15, Style.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 		Style.rule(self, 17, 38, 266)
 		return
 	Style.panel(self, Rect2(0, 0, 373, 170), border)
@@ -151,8 +169,8 @@ func _identity() -> void:
 	Style.diamond(self, center, 22, Style.INK)
 	Style.diamond(self, center, 20, Color(Style.ROLE[role], 0.2))
 	Style.mark(self, Style.role_icon(role), center, 26)
-	Style.nameplate(self, nickname, 69, 26, 185 if level >= 100 else 201, 22, Style.TITLE)
-	Style.text(self, role, 276, 16, 79, 14, Style.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	Style.nameplate(self, nickname, 69, 26, 182 if level >= 100 or subclass else 201, 22, Style.TITLE)
+	Style.text(self, title, 257, 16, 98, 14, Style.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	Style.text(self, "Level %d" % level, 254, 35, 101, 15, Style.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	Style.rule(self, 17, 49, 338)
 
@@ -190,6 +208,9 @@ func _reward_banner() -> void:
 	var error: bool = player.progression.save_error != OK
 	var message := "Could not save XP" if error else _reward
 	var alpha := 1.0 if error else smoothstep(0.0, 0.45, _reward_time)
+	if not error and _reward_time <= 0.0:
+		message = "Subclass ready    ·    Press P to choose"
+		alpha = smoothstep(0.0, 0.45, _subclass_notice)
 	var accent := Color(Style.RED if error else Style.GOLD, alpha)
 	var width := get_theme_default_font().get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	draw_rect(Rect2(0, -47, width + 60, 39), Color(Style.INK, alpha * 0.93))
@@ -281,7 +302,7 @@ func _shortcuts() -> void:
 	_hint(228, 86, "C", "Sneak", _sneak)
 	_hint(311, 86, "RMB", "Block", _block)
 	draw_line(Vector2(17, 105), Vector2(399, 105), Color("a6885888"))
-	_hint(17, 124, "P", "Character")
+	_hint(17, 124, "P", "Subclass" if _subclass_ready else "Character", _subclass_ready)
 	_hint(128, 124, "I", "Inventory")
 	_hint(235, 124, "K", "Skills")
 	_hint(311, 124, "B", "Spell Book")

@@ -15,7 +15,7 @@ const COMBAT := [
 	["W + click", "Overhead"], ["A / D + click", "Side swing"], ["S + click", "Stab"],
 ]
 const EXPLORATION := [
-	["P", "Character"], ["I", "Inventory"], ["K", "Skills"], ["B", "Spell Book"],
+	["P", "Character and subclasses"], ["I", "Inventory"], ["K", "Skills"], ["B", "Spell Book"],
 	["1", "Dimension Door (Mage)"], ["F", "Interact or pick up"], ["M", "Hold for North Road map"],
 	["R", "Reroll or retry in practice"], ["Esc", "Close page or game menu"],
 ]

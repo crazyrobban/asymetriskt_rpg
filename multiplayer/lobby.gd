@@ -16,6 +16,7 @@ const Practice := preload("res://multiplayer/practice.gd")
 const LEVEL := preload("res://levels/test_level.tscn")
 const Style := preload("res://interface/style.gd")
 const Progression := preload("res://characters/progression.gd")
+const Subclasses := preload("res://characters/subclasses.gd")
 const PartyHUD := preload("res://multiplayer/party_hud.gd")
 const Seat := preload("res://multiplayer/seat.gd")
 const LobbyTheme := preload("res://multiplayer/lobby_theme.gd")
@@ -88,7 +89,11 @@ func _profile() -> void:
 	var title := "%s   ·   %s" % [hero.name, hero.base_class]
 	%Nickname.text = title
 	%Nickname.add_theme_font_size_override("font_size", Style.fit(%Nickname.get_theme_default_font(), title, 275, 20))
-	%Level.text = "Level %d   ·   Slot %02d" % [Progression.new(hero).level, hero.slot + 1]
+	var progress := Progression.new(hero)
+	%Level.text = "Level %d   ·   Slot %02d" % [progress.level, hero.slot + 1]
+	if progress.subclass:
+		%Level.text += "   ·   " + Subclasses.title(progress.subclass)
+	%Level.add_theme_font_size_override("font_size", Style.fit(%Level.get_theme_default_font(), %Level.text, 273, 16))
 
 
 func _change_character() -> void:
@@ -287,6 +292,7 @@ func _back() -> void:
 func _reset(reason: String) -> void:
 	_migration_screen.release()
 	_clear_level()
+	_profile()
 	_connecting(false)
 	%Address.clear()
 	_reset_copy()
@@ -379,6 +385,7 @@ func _populate_party() -> void:
 	level.escape_menu.configure_for_party(session.hosting)
 	level.escape_menu.quit_requested.connect(_quit_to_menu)
 	level.player.attack_started.connect(session.send_attack)
+	level.player.progression.subclass_chosen.connect(_share_subclass)
 	for index in _seats.size():
 		var id := _seats[index]
 		if id == local_id or not session.players.has(id):
@@ -393,6 +400,10 @@ func _populate_party() -> void:
 	_party = PartyHUD.new()
 	level.player.hud.add_child(_party)
 	_party.follow(self)
+
+
+func _share_subclass(id: String) -> void:
+	session.share_subclass(id, level.player.progression.level)
 
 
 func _start() -> void:
@@ -441,6 +452,9 @@ func _restore(ids: Dictionary, world: Dictionary) -> void:
 			actor.restore_pose(world.poses[ids[id]])
 			companions[ids[id]] = actor
 	_party.remap(ids)
+	# A choice saved just as the old host went away may never have reached it.
+	var progress: Progression = level.player.progression
+	session.share_subclass(progress.subclass, progress.level, true)
 	# Force an open portal to be sent again. If the caster released the
 	# button while paused, keep the old pair until its close is sent.
 	if level.player.focusing:

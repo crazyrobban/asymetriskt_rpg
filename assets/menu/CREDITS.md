@@ -25,3 +25,29 @@ The built-in image generation tool created these background illustrations. Godot
 ### [Co-op lobby](camp.png)
 
 > One wide 16:9 horizontal landscape illustration. Original background plate for a co-operative medieval fantasy game's party lobby. No characters. A travelers' camp at dusk on a pine-covered northern mountainside, overlooking an epic waterfall valley and the distant spires of a castle on a high cliff silhouetted against the last amber light. One weathered dark turquoise canvas A-frame adventurer tent at the far right with small brass lantern, packs and round shield leaning against it. A small warm campfire with bright sparks on stones in the right foreground near x=74%, y=75%, surrounded by two sturdy logs. Drifts of woodsmoke catch amber firelight below the cool indigo evening sky. Distant layered peaks, vast blue mist and a winding river beyond the fire. Use the right half of the frame for the composition, fire and distant castle are the focus, left 42% almost black deep midnight blue quiet shadow mass of near pine trees for a future menu, top edge and lower corners also dark. Bold shapes, exquisite painterly fantasy key art, luminous copper and indigo, confident strokes of richly textured digital gouache with selective fine detail and dramatic atmospheric perspective. Evoke camaraderie and adventure before a journey. No people of any size, no lettering or symbols, no watermarks, no UI, no logo, no border, no modern gear. Full bleed.
+
+## RPG-139 subclass portraits
+
+The built-in image generation tool created [subclasses.png](subclasses.png). Its nine squares follow the rows in the artwork. Warrior uses the first row, Mage the second and Rogue the third. The lock represents the unassigned Warrior slot. The portraits illustrate the choices and leave the player’s appearance unchanged.
+
+### Generation prompt
+
+> Create a single square 1:1 sprite atlas painting for an original medieval fantasy RPG, a clean regular three by three grid of NINE equal SQUARE tiles, three across, three down. Each tile is a separate full-bleed illustration. The atlas will be sampled at exact thirds by the game. Perfect straight boundaries at 33.333% and 66.667% horizontally and vertically. Tiles touch edge to edge. Absolutely NO text, no writing, no letters, no watermark, no frame, no lines, no borders or gaps. Do not mix the subjects. Do not illustrate UI.
+>
+> Premium atmospheric character portraits rendered in richly textured oil and gouache with confident visible brushstrokes, beautiful painterly realism, strong dark shapes, jewel-like accents, lively rim light, tactile metal and cloth, smoky deep shadows. Match the look of hand-painted high fantasy manual illustrations. Each character has a distinct strong silhouette. Per square, center ONE head and shoulders at the same scale, close head-and-shoulders bust, faces entirely inside the central 65% of that tile. A little air above heads. Keep the essential props in the central area beside the face. Every person is an adult.
+>
+> Top row, warriors in ember-red with bronze-gold rim light. From left to right:
+> 1. Defender. Gallant knight in an imposing closed silver greathelm with a gold nasal bar and a red plume, crimson mantle, the top edge of a heavy ornate lion shield prominent below the helm, guarding the viewer.
+> 2. Berserker. Fierce broad bareheaded adult northman with fiery red beard, shaved temples and a braided crest of hair, fur mantle, shouting, one massive iron axe head against the flame-lit air beside his face.
+> 3. Locked. No person, only a large, beautifully rendered medieval iron padlock with an arched shackle and a gold keyhole in the exact center of this tile. Chains crossing a dark ironbound oak door. Cool monochrome slate, dim moody backlight.
+>
+> Middle row, arcane magic with luminous purple and indigo. From left to right:
+> 4. Wizard. Elder scholar with a long white beard, indigo wide-brimmed pointed hat and a small open tome illuminating his face in icy blue light.
+> 5. Sorcerer. Fierce dark-skinned adult woman with silver-white curls billowing upwards, golden circlet, violet eyes, purple lightning curling around her raised fingertips, luminous amethyst background.
+> 6. Battle Mage. Determined young adult man with dark windswept hair, ornate black plate gorget and pauldrons trimmed with gold, purple cloak, bright blue magic crackling along an upright sword blade close beside his cheek.
+>
+> Bottom row, stealth in deep forest green and smoky jade. From left to right:
+> 7. Assassin. Piercing eyes in the deep shadow of a black cowl and a black cloth mask, sleek dark leather, raised silver dagger gleaming beside their eyes, moonlit teal mist.
+> 8. Ranger. Focused adult woman with copper hair and freckles, forest green cloak, visible curved wooden bow and feathered arrows over her shoulder, sunlit pine woods.
+> 9. Trickster. Sly adult man, messy dark hair, bright eyes behind a golden masquerade half mask, a playful smirk, dark emerald collar, fanning three ivory playing cards with simple diamond marks, wisps of golden smoke.
+> All nine squares must be present in the stated row-major order. No captions.

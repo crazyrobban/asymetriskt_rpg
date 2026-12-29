@@ -2,6 +2,7 @@ extends Control
 ## Reuse the lobby portraits and poses already received from the other players.
 
 const Style := preload("res://interface/style.gd")
+const Subclasses := preload("res://characters/subclasses.gd")
 const Companion := preload("res://multiplayer/companion.gd")
 const Nameplates := preload("res://multiplayer/nameplates.gd")
 const Face := preload("res://interface/face_icon.gd")
@@ -86,6 +87,8 @@ func _teammate(id: int, y: int) -> void:
 		label += "  ·  Blocking"
 	elif peer.sneaking:
 		label += "  ·  Sneaking"
+	else:
+		label = Subclasses.label(hero.base_class, hero.get("subclass", ""))
 	Style.text(self, label, 69, y + 11, 177, 14, color)
 	Style.text(self, "%.0f m" % distance, 201, y - 8, 49, 14, Style.PAPER, HORIZONTAL_ALIGNMENT_RIGHT)
 	Style.direction(self, Vector2(267, y - 6), direction, 10, color)

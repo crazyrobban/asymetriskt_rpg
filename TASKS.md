@@ -61,7 +61,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-28 | Sneaking | Robert | ![Done] | 06, 18 | The player can enter and leave sneak mode. On the same approach, the player can get closer to an enemy before detection while sneaking than while walking. |
 | RPG-29 | Ranged weapons (bows and crossbows) | Unclaimed | Open | 18 | The player can aim and fire both a bow and a crossbow. Verify that arrows and bolts damage enemies they hit and stop at solid obstacles. |
 | RPG-34 | Leveling and XP | Robert | ![Done] | 24 | Characters earn XP and level up when they reach each XP threshold. The HUD shows the character’s level and progress toward the next level. Verify that each character retains its own level and XP after switching slots and restarting the game. |
-| RPG-139 | Choose a subclass at level 10 | Robert | In progress | 34, 110 | Offer the subclasses for each base class from level 10 onward. Keep the third Warrior option locked. Verify that each character keeps its choice across restarts without changing base abilities. |
+| RPG-139 | Choose a subclass at level 10 | Robert | ![Done] | 34, 110 | Offer the subclasses for each base class from level 10 onward. Keep the third Warrior option locked. Require confirmation and verify that each character keeps its choice across restarts without changing base abilities. |
 | RPG-35 | Perk tree | Unclaimed | Open | 34 | The perk tree shows which perks the character can unlock based on level and XP. Choosing a subclass adds its perks to the tree while keeping all base class perks available to unlock. |
 | RPG-36 | Add placeholder Rogue and Mage models | Robert | ![Done] | 24 | Warrior, Rogue and Mage are easy to tell apart from behind. Verify the selected model at rest and in motion, both locally and on other players’ screens. |
 | RPG-38 | Stamina | Robert | ![Done] | 03 | Each player has a separate stamina pool. Spending stamina reduces it without going below zero. When the player stops spending stamina, it regenerates up to its maximum. |
@@ -197,6 +197,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-116 | Highhaven shopkeepers and market props | Robert | In progress | 99 | Give the Outfitter and Provisions keeper distinct civilian clothes. Inspect both stalls up close for detailed goods, fittings and signs. Check greetings, vendor sites and access across seeds. |
 
 ## Blockers and playtest notes
+
+**RPG-139** — [Watch the level-up](docs/screenshots/subclasses.mp4) or open **P → Subclasses** at level 9. Earn the remaining XP in Combat Practice. Review a portrait and press **Choose later**. Reopen the gallery, confirm a subclass and restart. Check the [character slots](docs/screenshots/subclass-slots.jpg) and [co-op roster](docs/screenshots/subclass-party.jpg). The third Warrior choice stays locked. Subclass perks are planned for RPG-35.
 
 **RPG-136** — [Watch the warband](docs/screenshots/imp-warband.mp4) or press **T** in Combat Practice. Wound the axeman and leave the shaman alive to see the green heal. Defeat the axeman and let the gold spell finish. He returns at 40/80 HP, picks up the same axe and attacks again. Repeat and interrupt the shaman with a hit. **4**, **5** and **6** call the crossbow imp, shaman and axeman individually.
 

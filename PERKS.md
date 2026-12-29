@@ -1,24 +1,26 @@
 # Perks
 
+Each character can [choose one subclass](README.md#subclasses-at-level-10) at level 10. The choice is permanent. It currently changes the displayed title and portrait. Existing base class perks remain available.
+
 ## Warrior
 
 ### Base Class
 
-### Subclass 1
+### Defender
 
-### Subclass 2
+### Berserker
 
-### Subclass 3
+### Undecided (locked)
 
 ## Rogue
 
 ### Base Class
 
-### Subclass 1
+### Assassin
 
-### Subclass 2
+### Ranger
 
-### Subclass 3
+### Trickster
 
 ## Mage
 
@@ -28,8 +30,8 @@
 
 The purchase interface is planned for RPG-35. An unlocked Mage slot stores `{"unlocked":["teleport_dodge"]}` in `user://characters/slot_N/perks.json`, where N is 1–4. A missing or unreadable file keeps the regular sidestep. Other classes ignore this perk.
 
-### Subclass 1
+### Wizard
 
-### Subclass 2
+### Sorcerer
 
-### Subclass 3
+### Battle Mage
