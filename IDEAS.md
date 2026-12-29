@@ -50,6 +50,16 @@ Håll in vänster musknapp för att ladda attacken. Höger musknapp används fö
 
 Vapnets bana avgör vad attacken träffar. Ett brett svep kan träffa flera fiender, medan ett stick kan nå en lucka i rustningen. Samma rörelse kan se olika ut beroende på vapnet. Med W och vänsterklick slår krigaren nedåt med en stridsklubba, medan en spelare med två dolkar stöter båda dolkarna nedåt.
 
+### Egna attackkedjor och kombinationseffekter
+
+Spelaren skulle kunna bygga egna attackkedjor av tekniker som hen låst upp. Var ett slag slutar och åt vilket håll vapnet rör sig avgör vilka attacker som kan följa direkt. Efter ett tungt svep med tvåhandsyxan kan spelaren dra nytta av rörelsen och hugga uppåt, för att sedan hugga nedåt. För att upprepa svepet från samma sida måste spelaren först föra tillbaka yxan.
+
+En attack kan få en extra effekt beroende på var i kedjan den används. Ett hugg uppifrån kanske får fienden att vackla när det används för sig. Som tredje slag kan samma hugg också skada rustningen. Är det värt att vänta på det tredje slaget om fienden hinner undan?
+
+I Combat Lab skulle vi kunna ange grundeffekten och eventuella bonusar för varje attack i *Config*. I *Combos* skulle vi kunna sätta ihop kedjan, granska övergångarna och se vad varje slag tillför. Ska spelaren även kunna välja en särskild effekt för en hel kedja, eller ska vissa kombinationer ge en unik bonus?
+
+Kedjan går redan snabbare om spelaren slipper återgå till utgångsläget mellan slagen. Jämför samma tre attacker var för sig och i följd innan vi lägger till extra skada. Prova också om lägre kostnad i uthållighet eller större chans att få fienden ur balans gör valet av attackordning mer intressant.
+
 ### Samspel i strid med stridsklubba och dolk
 
 En specialförmåga kan ge en medspelare ett kort tillfälle att utföra en reaktiv attack. Med rätt vapen och position kan medspelaren utnyttja öppningen med en vanlig riktningsstyrd attack.
