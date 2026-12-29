@@ -145,9 +145,9 @@ func _study_poses() -> void:
 	while second.cursor < second.length and second.attack.timing.phase_at(second.attack.progress) < 2:
 		second.advance()
 	second.actor.position = rigs[0].actor.position
-	captions[0].text = "END    /    Heavy swing      ·      Frame %d" % join_tick
+	captions[0].text = "END    /    Heavy attack      ·      Frame %d" % join_tick
 	captions[1].text = "WINDUP    /    %s      ·      Separate attack, frame %d" % [
-		"Overhead" if move == 2 else "Heavy swing", second.cursor]
+		"Overhead" if move == 2 else "Heavy attack", second.cursor]
 
 
 func _sample() -> void:

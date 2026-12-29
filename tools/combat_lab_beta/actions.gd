@@ -1,6 +1,7 @@
 extends "res://tools/combat_lab_beta/chrome.gd"
 
 const Preview := preload("res://tools/combat_lab_beta/preview.gd")
+const Config := preload("res://tools/combat_lab_beta/config.gd")
 const Combos := preload("res://tools/combat_lab_beta/combos.gd")
 const Stage := preload("res://tools/combat_lab_beta/preview.tscn")
 const Inspector := preload("res://tools/combat_lab_beta/inspector.gd")
@@ -27,6 +28,9 @@ var settings_path := Preview.PRESET
 var preview: Preview
 var active: Preview
 var combos: Combos
+var config: Config
+var current_tab := 0
+var transport_bar: Panel
 var presets := Control.new()
 var tabs: Array[Button] = []
 var underline: Panel
@@ -91,7 +95,9 @@ func _ready() -> void:
 	select_action(preview.selected, loaded)
 	_sync_fields()
 	get_window().title = "Combat Lab Beta  |  Action settings"
-	if "--combos" in OS.get_cmdline_user_args():
+	if "--config" in OS.get_cmdline_user_args():
+		_switch_tab(2)
+	elif "--combos" in OS.get_cmdline_user_args():
 		_switch_tab(1)
 
 
@@ -123,7 +129,7 @@ func _header() -> void:
 	for i in 4:
 		var caption: String = ["Actions", "Combos", "Config", "Playtest"][i]
 		var rect := Rect2(220 + i * 113, 0, 110, 51)
-		if i >= 2:
+		if i >= 3:
 			label(bar, rect, caption, 15, Color("8293a5")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			continue
 		var tab := button(bar, rect, caption, _switch_tab.bind(i))
@@ -143,40 +149,68 @@ func _header() -> void:
 
 
 func _switch_tab(index: int) -> void:
-	var show_chain := index == 1
-	if show_chain == (active != preview):
+	if index == current_tab:
 		return
 	get_viewport().gui_release_focus()
-	if not combos:
-		combos = Combos.new()
-		put(self, combos, Rect2(0, 0, 1280, 720))
-		combos.holder.gui_input.connect(_camera_input)
-		combos.scrub.connect(_scrub)
-		combos.restart.connect(_restart_combo)
-	combos.visible = show_chain
-	active = combos.rig if show_chain else preview
-	if show_chain:
-		action_playing = playing
-		action_credit = credit
-		action_loop = looping
-		combos.select_subtab(0)
-	else:
+	if current_tab == 1:
 		playing = action_playing
 		credit = action_credit
 		looping = action_loop
-	for item in [presets, holder, timeline, grip, trace]:
-		item.visible = not show_chain
-	panel.visible = not show_chain and mode == 0
-	library_panel.visible = panel.visible
-	workspace.visible = not show_chain and mode != 0
-	divider.visible = workspace.visible and mode == 1
+		combos.hide()
+	if current_tab == 2:
+		config.hide()
+	current_tab = index
+	active = preview
+	if index == 1:
+		if not combos:
+			combos = Combos.new()
+			put(self, combos, Rect2(0, 0, 1280, 720))
+			combos.holder.gui_input.connect(_camera_input)
+			combos.scrub.connect(_scrub)
+			combos.restart.connect(_restart_combo)
+		action_playing = playing
+		action_credit = credit
+		action_loop = looping
+		combos.show()
+		active = combos.rig
+		combos.select_subtab(0)
+	elif index == 2:
+		if not config:
+			config = Config.new()
+			config.rig = preview
+			put(self, config, Rect2(0, 0, 1280, 720))
+			config.changed.connect(_edit)
+			config.save_requested.connect(_save_changes)
+			config.cancel_requested.connect(_cancel_changes)
+			config.view_action.connect(func(id): _guard(_view_action.bind(id)))
+		config.show()
+		config.open_page(config.page)
+		config.update_status(unsaved)
+	else:
+		_layout(mode)
+	transport_bar.visible = index != 2
+	for item in [presets, grip, trace, timeline]:
+		item.visible = index == 0
+	if index != 0:
+		for item in [holder, panel, library_panel, workspace, divider]:
+			item.hide()
 	tint(loop, looping)
 	rate.select(SPEEDS.find(active.tuning.values.speed))
 	underline.position.x = 228 + index * 113
 	for i in tabs.size():
 		tabs[i].add_theme_color_override("font_color", MINT if i == index else DIM)
-	get_window().title = "Combat Lab Beta  |  " + ("Combos" if show_chain else "Action settings")
-	_refresh()
+	get_window().title = "Combat Lab Beta  |  " + ["Action settings", "Combos", "Config"][index]
+	if index != 2:
+		_refresh()
+
+
+func _view_action(id: int) -> void:
+	mode = 0
+	_switch_tab(0)
+	search.clear()
+	_filter("")
+	select_action(id)
+	_notice("Opened from Config")
 
 
 func _library() -> void:
@@ -192,7 +226,7 @@ func _library() -> void:
 	for group in GROUPS:
 		categories[group] = label(left, Rect2(16, 0, 180, 22), group, 12, DIM)
 		for a in GROUPS[group]:
-			var title: String = "Underhand" if a == A.DRAW else Preview.NAMES[a]
+			var title: String = Preview.action_title(a)
 			var item := button(left, Rect2(10, 0, 191, 29), "  " + title, _guard.bind(select_action.bind(a)))
 			item.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			item.add_theme_stylebox_override("hover", style(Color("335064"), 4, 4))
@@ -223,6 +257,7 @@ func _filter(query: String) -> void:
 
 func _controls() -> void:
 	var bar := surface(Rect2(0, 488, 1280, 54))
+	transport_bar = bar
 	button(bar, Rect2(12, 10, 43, 34), "|<", _scrub.bind(0)).tooltip_text = "First frame · Home"
 	button(bar, Rect2(60, 10, 44, 34), "−1", _step.bind(-1)).tooltip_text = "Previous frame · Left"
 	transport = button(bar, Rect2(109, 10, 82, 34), "Pause", _toggle)
@@ -312,6 +347,8 @@ func _edit() -> void:
 
 func _notice(text: String) -> void:
 	message.text = text
+	if current_tab == 2:
+		config.update_status(unsaved, text)
 	message.add_theme_color_override("font_color", GOLD if unsaved else MINT)
 	if workspace.visible:
 		workspace.status.text = text
@@ -357,6 +394,9 @@ func _expand(section: String, requested := 1) -> void:
 func _layout(next: int) -> void:
 	get_viewport().gui_release_focus()
 	mode = next
+	if current_tab == 2:
+		config.refresh()
+		return
 	_camera()
 	panel.visible = mode == 0
 	library_panel.visible = mode == 0
@@ -486,7 +526,7 @@ func _scrub(tick: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if active != preview and combos.viewing_guide():
+	if current_tab == 2 or (active != preview and combos.viewing_guide()):
 		return
 	if active == preview and dirty:
 		var tick := active.cursor
@@ -567,6 +607,8 @@ func _camera() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo or get_viewport().gui_get_focus_owner() is LineEdit:
+		return
+	if current_tab == 2:
 		return
 	if active != preview and combos.handle_key(event.keycode):
 		return

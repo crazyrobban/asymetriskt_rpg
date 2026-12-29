@@ -11,7 +11,7 @@ const TOPICS := ["Timing", "Blending", "Axe path", "Grip", "Rotation", "Footwork
 # Each topic pairs a design decision with a check for each of the two joins.
 const LESSONS := [
 	["Where to cut", "Keep the end of the strike. Cut before the fighter returns to guard, then match the first pose of the next swing to that last pose.",
-	"Step from the end of Heavy to the start of Underhand. The axe should stay low as the fighter changes direction.",
+	"Step from the end of Heavy attack to the start of Underhand. The axe should stay low as the fighter changes direction.",
 	"Keep the lift from Underhand. Start the chop while the hands are still high so the axe never drops back to guard."],
 	["Blend the poses", "A blend eases one pose into another over a few frames. Match the poses first. A long blend can make a powerful swing look weak.",
 	"If the hands jump, match their height at the low point. Blend the change in the elbows without lifting the axe early.",
@@ -93,6 +93,7 @@ func _library() -> void:
 	label(panel, Rect2(14, 246, 198, 24), "UNLINKED POSES", 12, GOLD)
 	for i in 2:
 		var sample := button(panel, Rect2(12, 277 + 39 * i, 198, 34), Guide.ROUTES[2 + i][0], compare.emit.bind(2 + i))
+		sample.add_theme_font_size_override("font_size", 12)
 		sample.tooltip_text = "Compare separate attacks and see what movement is missing"
 		studies.append(sample)
 	label(panel, Rect2(14, 354, 201, 22), "Pose studies only", 12, DIM)

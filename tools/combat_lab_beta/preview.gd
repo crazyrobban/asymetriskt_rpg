@@ -167,14 +167,26 @@ func cancel_targets() -> Array:
 
 
 func cancel_available(target: String) -> bool:
+	return permitted(SOURCES[selected], target)
+
+
+func permitted(source: String, target: String) -> bool:
 	# Leave individual disabled transitions selectable, but respect global rules.
 	var v := tuning.values.duplicate()
-	v[Rules.key(SOURCES[selected], target, "allow")] = 1
-	return v.refined and Rules.enabled(v, SOURCES[selected], target)
+	v[Rules.key(source, target, "allow")] = 1
+	return v.refined and Rules.enabled(v, source, target)
+
+
+static func action_title(id: int) -> String:
+	match id:
+		Action.LIGHT: return "Light attack"
+		Action.HEAVY: return "Heavy attack"
+		Action.DRAW: return "Underhand"
+	return NAMES[id]
 
 
 static func cancel_title(target: String) -> String:
-	return Rules.TITLES[Rules.TARGETS.find(target)]
+	return action_title(CANCEL_TARGETS.find_key(target))
 
 
 static func cancel_track(target: String) -> String:

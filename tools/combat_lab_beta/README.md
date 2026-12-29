@@ -1,4 +1,4 @@
-# Combat Lab Beta · Actions and Combos
+# Combat Lab Beta · Actions, Combos and Config
 
 Run [combat_lab_beta.tscn](combat_lab_beta.tscn) with F6 in Godot 4.8 or launch from the repository root.
 
@@ -8,19 +8,33 @@ godot --path . tools/combat_lab_beta/combat_lab_beta.tscn
 
 [View the Actions editor](../../docs/screenshots/combat-lab-beta.png)
 
-Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, and turn on **Axe trail** to inspect the full swing. The inspector scrolls independently. Click a heading to collapse it. Switch to **Combos** to watch the heavy chain. Your Actions draft and playback position stay in place. Config and Playtest are placeholders.
+Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, and turn on **Axe trail** to inspect the full swing. The inspector scrolls independently. Click a heading to collapse it. Switch to **Combos** to watch the heavy chain. Your Actions draft and playback position stay in place. Open **Config** to inspect weapon and attack examples or change shared rules. Playtest is still a placeholder.
+
+## Explore Config (RPG-127)
+
+Run `godot --path . tools/combat_lab_beta/combat_lab_beta.tscn -- --config` to start here. Choose a topic on the left and hover over a row or select it to read the guide on the right.
+
+**Active** settings affect the beta preview. **Inherited** shows where an example attack takes a value from the weapon. **Example** marks a design idea. The example numbers and effects stay out of your presets and the game.
+
+- [General](../../docs/screenshots/beta-config-general.png) shares the input buffer and step distance with Actions. Try a longer buffer to accept an earlier button press near the end of recovery.
+- [Weapons](../../docs/screenshots/beta-config-weapons.png) shows sample weapon attributes. Expand [Weapon moveset](../../docs/screenshots/beta-config-moveset.png) to see six great axe actions. **View action** opens the selected animation. The list is read-only. A sword might later support a thrust that a character can learn and equip.
+- [Attacks & skills](../../docs/screenshots/beta-config.png) opens on Heavy attack. Explore damage, stamina, physical effects, status effects, combo effects and hit conditions. Use **View action** to work on timing.
+- [Status effects](../../docs/screenshots/beta-config-status.png) describes how an effect could start, what another hit might do and how the effect could end.
+- [Combat rules](../../docs/screenshots/beta-config-rules.png) shares cancellation, parry and dodge settings with Actions. Read across a row to choose which actions can interrupt that attack. **Off** means a global permission blocks the switch. Turn it back on in **Global permissions** to use the individual settings again. Set the timing under **Actions → Cancellation**.
+
+Actions and Config share one draft. **Save changes** stores pending edits from both tabs in your local beta settings. **Cancel** restores both tabs. Try clearing Heavy attack → Parry in Combat rules, then switch to Actions and inspect the parry bar. Cancel to recover the previous window.
 
 ## Inspect the heavy chain (RPG-126)
 
-[Transitions](../../docs/screenshots/beta-transitions.png) · [Chain builder](../../docs/screenshots/beta-combos.png) · [Attack view](../../docs/screenshots/beta-combo-attack.png)
+[Action design](../../docs/screenshots/beta-transitions.png) · [Chain builder](../../docs/screenshots/beta-combos.png) · [Attack view](../../docs/screenshots/beta-combo-attack.png)
 
 To open the prototype directly, run `godot --path . tools/combat_lab_beta/combat_lab_beta.tscn -- --combos`.
 
-The demo uses a separate rig with the lab defaults and a target two metres away. It requests a follow-up when the input window opens. The heavy swing leaves the axe low, the underhand lifts it again, and a hit lets the fighter finish with a grounded overhead chop.
+The demo uses a separate rig with the lab defaults and a target two metres away. It requests a follow-up when the input window opens. The heavy attack leaves the axe low, the underhand lifts it again, and a hit lets the fighter finish with a grounded overhead chop.
 
-### Transitions for animation design
+### Action design
 
-Combos opens in **Transitions**. Choose **Heavy swing** to study the change into Underhand, or **Underhand** for the [lift into Overhead](../../docs/screenshots/beta-transition-overhead.png). Each clip starts at half speed and includes both hits. Select a topic on the right for a design principle and something to check in that swing.
+Combos opens in **Action design**. Choose **Heavy attack** to study the change into Underhand, or **Underhand** for the [lift into Overhead](../../docs/screenshots/beta-transition-overhead.png). Each clip starts at half speed and includes both hits. Select a topic on the right for a design principle and something to check in that swing.
 
 - **Last pose** and **First pose** pause on consecutive frames. Step between them to check the hands, feet and weapon. **Full screen** opens the linked cameras.
 - The mint and blue trail follows the axe tip through each attack. Drag on the timeline to scrub. White dots are hits, the gold line separates the poses and the white line marks the current frame. The graph shows the distance the tip travels between frames multiplied by 60, in metres per second of animation. Playback speed does not change it.
@@ -37,7 +51,7 @@ Switch to **Chain builder** to watch the full chain and explore the example orde
 
 ### Design and compare transitions
 
-Open the [Combo design guide](../../docs/screenshots/beta-combo-guide.png) from the Combos header. It walks through the weapon path, momentum, body rotation, grip, footwork and the difference between hitting and missing. It also explains why repeating a heavy swing from the same side needs a return movement. The compatibility notes are design guidance. The lab does not automatically grade animations.
+Open the [Combo design guide](../../docs/screenshots/beta-combo-guide.png) from the Combos header. It walks through the weapon path, momentum, body rotation, grip, footwork and the difference between hitting and missing. It also explains why repeating a heavy attack from the same side needs a return movement. The compatibility notes are design guidance. The lab does not automatically grade animations.
 
 In Chain builder, select either diamond and choose [Expand](../../docs/screenshots/beta-combo-expanded.png) to read about that transition alongside playback. Choose **Full screen** from either layout, or **Compare poses** in the guide, to inspect the two real transitions in the heavy chain.
 
@@ -50,18 +64,19 @@ In Chain builder, select either diamond and choose [Expand](../../docs/screensho
 Choose an action, then choose **Expand** or **Full screen** directly beside a section. The menu beside the action name lets you switch sections while you edit. Only applicable sections appear. In [Expanded view](../../docs/screenshots/beta-animation-split.png), drag the vertical divider to resize the stage. **Full screen** pauses the preview and shows a larger chart. Click the chart to pick a frame, then choose **Expanded** to see the pose. **Compact** returns to the sidebar with your edits still pending.
 
 - [Animation](../../docs/screenshots/beta-animation.png) shows six phase durations for light, heavy, overhead and underhand attacks. The sliders and numeric fields set the authored timing. The measured column shows the frames you actually see, including a heavy pull hold or a different return after impact.
-- [Cancellation](../../docs/screenshots/beta-cancellation.png) also covers shaft bash. Heavy can switch to Parry, Dodge, Light cut or Shaft bash. Each has its own switch and timing controls. Underhand is a combo follow-up. Disabled rows indicate a restriction in the shared combat rules. Preparation is the initial setup, and windup is the pull back. Each percentage starts at the beginning of its own phase. Try 100% preparation and 0% windup to allow a parry only during setup. Move the windup slider to 40% and watch the gold bar grow. The percentage follows the motion, so a hold can stretch the real time.
+- [Cancellation](../../docs/screenshots/beta-cancellation.png) also covers shaft bash. Heavy can switch to Parry, Dodge, Light attack or Shaft bash. Each has its own switch and timing controls. Underhand is a combo follow-up. Disabled rows indicate a restriction in the shared combat rules. Preparation is the initial setup, and windup is the pull back. Each percentage starts at the beginning of its own phase. Try 100% preparation and 0% windup to allow a parry only during setup. Move the windup slider to 40% and watch the gold bar grow. The percentage follows the motion, so a hold can stretch the real time.
 - **Save changes** makes the whole draft your local startup configuration, including edits across sections, the selected action and divider position. **Cancel** restores the pre-edit values and frame. Both return to the compact preview. **Reset section** restores the defaults for the current section and waits for Save. Switching actions, loading a slot, resetting all or closing the window prompts you about unsaved edits.
 
 ## Find a setting
 
 | Section | What to try |
 | --- | --- |
-| Swing style or Bash style | Compare different ways to swing or shove. The heavy attack’s pull hold and extra recovery on a miss are in Swing style. |
+| Animation and Recovery | Heavy attack has Pull hold in Animation and Extra on miss in Recovery. Swing style is hidden. Existing presets keep their swing variants. |
+| Bash style | Compare different ways to shove. |
 | Hit window | Choose which part of the blade’s path can score a hit. Watch the orange bar and white contact dot. |
-| Combo window | Set how early or late you can request the next attack. Light cut lets you choose between early input and separate times after a hit or miss. |
+| Combo window | Set how early or late you can request the next attack. Light attack lets you choose between early input and separate times after a hit or miss. |
 | [Recovery](../../docs/screenshots/beta-recovery.png) | The input buffer remembers an early button press. It applies across attacks. Move early lets you walk before this action finishes. Both are limited by the actual recovery. |
-| Movement | Set how far a light or heavy swing steps forward. Both moves use the same distance. |
+| Movement | Set how far a light or heavy attack steps forward. Both moves use the same distance. |
 | Parry | Set when a blow can be caught, how long it takes to return to guard and how long you can choose to kick after a successful parry. Front kick shares these settings. |
 | Dodge | Adjust the start, the time you can avoid hits, the landing and how far you travel. |
 | Preview setup | Set the distance and size of the dummy. Starting grip and playback speed also appear beside the timeline. |
@@ -76,10 +91,10 @@ Each **Reset** button shows the value it restores. Animation uses the stock timi
 
 ## Compare a hit and a miss
 
-1. Choose **Diagonal heavy**, pause with Space and scrub to the white contact dot. The orange bar shows when the attack can hit.
+1. Choose **Heavy attack**, pause with Space and scrub to the white contact dot. The orange bar shows when the attack can hit.
 2. Open **Preview setup** and change the dummy distance from 2 m to 3.5 m. Check how the extra recovery on a miss changes the timeline.
 3. Return to 2 m and drag a white divider in the animation row. It transfers time between adjacent phases. Use the numeric fields to change durations individually.
-4. Adjust **Hit window** to narrow the eligible blade arc. The percentages refer to the original contact arc. **Combo window** percentages refer to the time before handoff. Drag the white combo handles for frame-level changes. The default light cut uses a reaction deadline instead, with separate times for hits and misses.
+4. Adjust **Hit window** to narrow the eligible blade arc. The percentages refer to the original contact arc. **Combo window** percentages refer to the time before handoff. Drag the white combo handles for frame-level changes. The default light attack uses a reaction deadline instead, with separate times for hits and misses.
 
 The timeline samples the existing lab rig at 60 Hz. It includes the draw before an underhand, the parry before a kick and the actual return after contact. Animation inspection skips hitstop and effects. Cancel tracks show when a parry or dodge would be accepted in the equivalent live stance. The movement track shows when footwork can resume. Defensive durations use frames.
 
@@ -91,4 +106,5 @@ Space toggles playback, Left and Right step one frame, and Home returns to the s
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_beta.gd
+godot --headless --path . --fixed-fps 60 --script tests/combat_lab_config.gd
 ```

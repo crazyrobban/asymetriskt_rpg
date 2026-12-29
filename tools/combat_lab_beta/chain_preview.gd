@@ -2,7 +2,7 @@ extends "res://tools/combat_lab_beta/preview.gd"
 ## Play the lab's existing heavy chain with its authored settings. Record the
 ## real handoffs, input windows and contacts, including the hit-gated finish.
 const MOVES := [Action.HEAVY, Action.RISE, Action.FINISH]
-const TITLES := ["Heavy swing", "Underhand", "Overhead"]
+const TITLES := ["Heavy attack", "Underhand", "Overhead"]
 var starts := PackedInt32Array()
 var impacts := PackedInt32Array()
 var windows: Array[Vector2i] = []

@@ -265,7 +265,7 @@ Press **I** and equip a weapon to draw it. Press **H** to stow your gear at the 
 
 #### Greataxe combat lab
 
-Try the separate [Combat Lab beta](tools/combat_lab_beta/README.md) to edit action timings or inspect the heavy chain in Combos. The demo uses the default animations and keeps your Actions draft intact.
+Try the separate [Combat Lab beta](tools/combat_lab_beta/README.md) to edit action timings, inspect the heavy chain in Combos or explore weapon movesets in Config. Actions and Config share local cancellation rules. The combo demo uses the default animations.
 
 Start with the [recovery playtest guide](tools/combat_lab/README.md) to compare movement and input buffering after a kick or grounded overhead.
 

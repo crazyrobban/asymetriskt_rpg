@@ -3,18 +3,18 @@ extends "res://tools/combat_lab_beta/chrome.gd"
 signal compare(move: int)
 signal closed
 
-const NAMES := ["Heavy → Underhand", "Underhand → Overhead"]
+const NAMES := ["Heavy attack → Underhand", "Underhand → Overhead"]
 const EXAMPLES := [
-	["The heavy swing leaves the axe low. Swing up from there to attack again without returning to guard.",
+	["The heavy attack leaves the axe low. Swing up from there to attack again without returning to guard.",
 	"Follow the axe head through the low point. The legs should start to straighten as the hands lift the axe.",
-	"If the axe jumps, start the upward swing with the hands where the heavy swing left them. Let the knees rise with the lift."],
+	"If the axe jumps, start the upward swing with the hands where the heavy attack left them. Let the knees rise with the lift."],
 	["The upward swing lifts the axe. If it hits, the fighter can bring the axe down for the final blow.",
 	"Watch the hands carry the axe above the head. The front foot should take the weight before the downward chop.",
 	"If the axe snaps behind the head, add time for the shoulders to turn. Check the hands stay on the handle as the feet settle."],
-	["The heavy swing ends near the floor. The overhead chop needs the axe above the head. The lift between these poses is missing.",
+	["The heavy attack ends near the floor. The overhead chop needs the axe above the head. The lift between these poses is missing.",
 	"Compare the height of the hands. Joining these poses directly would pull the axe up through the fighter’s body.",
 	"Give the axe room to travel around the shoulder. Animate a step and a lift, or use the existing underhand swing."],
-	["The blade finishes on the opposite side from where the heavy swing begins. Repeating the swing needs a way back.",
+	["The blade finishes on the opposite side from where the heavy attack begins. Repeating the swing needs a way back.",
 	"Follow the tip from the low finish to the raised starting side. A direct cut would make the hands and shoulders jump.",
 	"Try a mirrored swing from the finishing side, or design a return that brings the axe around before the fighter strikes again."]
 ]
@@ -27,10 +27,10 @@ const CHECKS := [
 	["Hit or miss", "A hit can stop the blade early. A miss can carry it farther. Decide which ending allows the next attack and test both."]
 ]
 const ROUTES := [
-	["Heavy → Underhand", "Direct", "The axe ends low. Push up through the legs and lift the axe from there."],
+	["Heavy attack → Underhand", "Direct", "The axe ends low. Push up through the legs and lift the axe from there."],
 	["Underhand → Overhead", "On hit", "The upward swing raises the axe for a chop. In this chain, a miss ends the combo."],
-	["Heavy → Overhead", "Needs setup", "The axe ends low. Add a lift and a weight shift before the chop, or use an underhand to get it there."],
-	["Heavy → Heavy", "Blocked from the same side", "The axe finishes on the far side. Try a swing from that side or animate the return before repeating the heavy."]
+	["Heavy attack → Overhead", "Needs setup", "The axe ends low. Add a lift and a weight shift before the chop, or use an underhand to get it there."],
+	["Heavy attack → Heavy attack", "Blocked from the same side", "The axe finishes on the far side. Try a swing from that side or animate the return before repeating the heavy."]
 ]
 var links: Array[Button] = []
 var back: Button
@@ -53,7 +53,7 @@ func _ready() -> void:
 	for i in ROUTES.size():
 		var tile := surface(Rect2(24 + i * 311, 478, 299, 218))
 		surface(Rect2(24 + i * 311, 478, 299, 3), colors[i])
-		label(tile, Rect2(16, 12, 270, 30), ROUTES[i][0], 17)
+		label(tile, Rect2(16, 12, 270, 30), ROUTES[i][0], 16)
 		label(tile, Rect2(16, 44, 270, 24), ROUTES[i][1], 14, colors[i])
 		_text(tile, Rect2(16, 74, 267, 122), ROUTES[i][2])
 		var link := button(tile, Rect2(16, 175, 267, 35), "Compare poses" if i < 2 else "Study separate poses", compare.emit.bind(i))

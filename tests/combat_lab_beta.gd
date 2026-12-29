@@ -57,7 +57,11 @@ func _run() -> void:
 	var marker: int = rig.cursor
 	editor._expand("Animation")
 	var work = editor.workspace
-	check(editor.mode == 1 and work.fields.size() == 6, "Expand animation")
+	check(editor.mode == 1 and work.fields.size() == 7, "Expand heavy animation with pull hold")
+	work.fields[6].slider.value = 100
+	check(rig.tuning.values.hold == 100, "Pull hold in Animation")
+	work.fields[6].reset.pressed.emit()
+	check(rig.tuning.values.hold == rig.Tuning.BASE.hold, "Reset pull hold")
 	work.fields[0].slider.value = 300
 	editor._physics_process(0)
 	check(rig.tuning.profiles[1][0] == 300 and editor.unsaved, "Edit animation graph")
@@ -97,7 +101,7 @@ func _run() -> void:
 	work.enabled["light"].button_pressed = false
 	work.fields[7].slider.value = 50
 	editor._physics_process(0)
-	check(not rig.tracks["Light cut cancel"].has(true), "Disable light cut")
+	check(not rig.tracks["Light attack cancel"].has(true), "Disable light attack")
 	check(rig.tracks["Shaft bash cancel"].count(true) > rig.cancel_parts.count("prep"), "Extend bash into windup")
 	work.enabled["dodge"].button_pressed = false
 	editor._physics_process(0)
@@ -201,7 +205,7 @@ func _run() -> void:
 	rig.tuning.values.grip = 1
 	rig.tuning.values.allow_heavy_bash = 1
 	editor._physics_process(0)
-	check(rig.tracks["Light cut cancel"].has(true) and rig.tracks["Shaft bash cancel"].has(true), "Left grip attack cancels")
+	check(rig.tracks["Light attack cancel"].has(true) and rig.tracks["Shaft bash cancel"].has(true), "Left grip attack cancels")
 	await _remaining_settings(editor)
 	await _combos(editor)
 	editor.free()
@@ -249,12 +253,11 @@ func _remaining_settings(editor) -> void:
 			editor._physics_process(0)
 			check(rig.snapshot() == before, "Inspecting settings changed values")
 		if move == A.HEAVY:
-			editor.inspector.folded["Animation"] = true
-			editor.inspector.folded["Swing style"] = false
+			check(not editor.Settings.sections(rig).has("Swing style"), "Hide swing variants")
+			editor.inspector.folded["Animation"] = false
 			editor.inspector.rebuild(true)
-			if "--screenshot" in OS.get_cmdline_user_args():
-				await capture("compact-style")
-			editor.inspector.groups["Swing style"].controls.hold.field.value = 100
+			var compact = editor.inspector.rows.get_children().filter(func(node): return node is SpinBox)
+			compact[6].value = 100
 			check(rig.tuning.values.hold == 100, "Compact editor updates the shared draft")
 			editor._cancel_changes()
 			editor._physics_process(0)
@@ -266,6 +269,7 @@ func _remaining_settings(editor) -> void:
 			work.group.controls.hit_open.reset.pressed.emit()
 			check(rig.cuts[A.HEAVY] == Vector2(0, 80), "Reset only the start")
 			work._switch("Recovery")
+			check(work.group.controls.has("miss"), "Move extra recovery on miss to Recovery")
 			work.group.controls.buffer_ms.slider.value = 50
 			editor._physics_process(0)
 			check(rig.tracks["Input buffer"].count(true) == 3, "Measured input buffer")
@@ -376,7 +380,7 @@ func _combos(editor) -> void:
 	editor._physics_process(0)
 	editor.tabs[1].pressed.emit()
 	check(editor.combos == page and page.showing_transitions and rig.cursor == page.span.x and editor.playing,
-		"Re-enter Combos in Transitions")
+		"Re-enter Combos in Action design")
 	editor.tabs[0].pressed.emit()
 	check(editor.panel.visible and editor.timeline.visible and editor.presets.visible, "Return to compact Actions")
 

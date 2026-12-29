@@ -8,7 +8,7 @@ const Preview := preload("res://tools/combat_lab_beta/preview.gd")
 const LEFT := 142.0
 const COLORS := {"Hit": "ff926d", "Combo": "57ddbe", "Input buffer": "91b5fe",
 	"Movement": "83c9e6", "Parry cancel": "e5b870", "Dodge cancel": "c1a0ff",
-	"Light cut cancel": "69d3ef", "Shaft bash cancel": "ed93b2", "Heavy cancel": "c0d987",
+	"Light attack cancel": "69d3ef", "Shaft bash cancel": "ed93b2", "Heavy attack cancel": "c0d987",
 	"Counter": "55dfc2", "Evade": "c1a0ff", "Parry": "e5b870"}
 const PHASE_COLORS := ["344b60", "42627b", "396c79", "347c70", "395b70", "374560"]
 var preview: Preview
@@ -22,7 +22,7 @@ func _x(tick: int) -> float:
 
 
 func _label(at: Vector2, title: String, color: Color, width := -1.0) -> void:
-	draw_string(get_theme_default_font(), at, title, HORIZONTAL_ALIGNMENT_LEFT, width, 13, color)
+	draw_string(get_theme_default_font(), at, title, HORIZONTAL_ALIGNMENT_LEFT, width, 12 if title.ends_with(" cancel") else 13, color)
 
 
 func _handle(x: float, y: float, h: float, kind: String, index: int) -> void:

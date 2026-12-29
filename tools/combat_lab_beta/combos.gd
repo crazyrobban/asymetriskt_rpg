@@ -75,7 +75,7 @@ func _ready() -> void:
 	_builder()
 	var bar := surface(Rect2(0, 56, 1280, 42), Color("142332"))
 	for i in 2:
-		var caption: String = ["Transitions", "Chain builder"][i]
+		var caption: String = ["Action design", "Chain builder"][i]
 		subtabs.append(button(bar, Rect2(12 + i * 147, 5, 141, 32), caption, select_subtab.bind(i)))
 	purpose = label(bar, Rect2(320, 0, 945, 42), "", 14, DIM)
 	_inspect(1)
@@ -109,13 +109,13 @@ func _layout_stage() -> void:
 	if showing_transitions:
 		holder.position.x = 224
 		holder.size.x = 714
-		purpose.text = "Animation design    /    Study how the fighter moves from one swing into the next."
+		purpose.text = "Study how the fighter moves from one swing into the next."
 		status.text = "Live poses and axe speed"
 		instructions.text = "Drag to orbit   ·   Scroll to zoom"
 	else:
 		holder.position.x = 0 if expanded else 214
 		holder.size.x = 764
-		purpose.text = "Gameplay design    /    Plan attack order, allowed follow-ups and combo effects."
+		purpose.text = "Plan attack order, allowed follow-ups and combo effects."
 		status.text = "Example settings and effects"
 		instructions.text = "Select an attack or a diamond below to inspect it"
 	stage_label.position.x = holder.position.x + 18
@@ -146,7 +146,7 @@ func _library() -> void:
 		label(left, Rect2(20, 112 + i * 23, 172, 23), ["Light chain", "Bash chain"][i], 14, DIM)
 	_disabled(left, Rect2(12, 164, 188, 29), "+  New combo")
 	library.surface(Rect2(14, 303, 184, 1), RAISED)
-	label(left, Rect2(15, 209, 185, 24), "AFTER HEAVY SWING", 12, DIM)
+	label(left, Rect2(15, 209, 185, 24), "AFTER HEAVY ATTACK", 12, DIM)
 	var colors := [MINT, GOLD, Color("f49e96")]
 	var rules := ["Swing up from below", "Lift the axe first", "Must reset to the same side"]
 	var states := ["Direct", "Needs setup", "Blocked"]

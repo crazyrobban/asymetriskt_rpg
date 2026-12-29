@@ -3,6 +3,9 @@ extends RefCounted
 const Preview := preload("res://tools/combat_lab_beta/preview.gd")
 const A := Preview.Action
 const Tune := Preview.Tuning
+# Keep stored variants and their timing defaults. Expose the picker again
+# when the beta has multiple player-facing variants per attack.
+const SHOW_SWING_STYLE := false
 const SPEEDS := [0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0]
 const CHOICES := {
 	"cut_style": ["Original light", "Weighted light", "Explosive light"],
@@ -26,9 +29,9 @@ const TIPS := {
 }
 # Name, what the control does, and how an adjustment affects the player.
 const INFO := {
-	"hold": ["Pull hold", "How long the heavy swing lingers as you pull back.", "Increase it to give the opponent more warning before the axe comes forward."],
-	"miss": ["Extra on miss", "Extra time to bring the axe back after a missed heavy swing.", "Increase it to make missing leave you open longer. A hit still takes the usual time."],
-	"cut_style": ["Light style", "How you start and carry the light cut.", "Compare the original cut with a slower buildup or a quicker burst through the target."],
+	"hold": ["Pull hold", "How long the heavy attack lingers as you pull back.", "Increase it to give the opponent more warning before the axe comes forward."],
+	"miss": ["Extra on miss", "Extra time to bring the axe back after a missed heavy attack.", "Increase it to make missing leave you open longer. A hit still takes the usual time."],
+	"cut_style": ["Light style", "How you start and carry the light attack.", "Compare the original cut with a slower buildup or a quicker burst through the target."],
 	"heavy_style": ["Heavy style", "How you swing diagonally from guard.", "Choose Extended follow-through to see the arm reach farther as you finish the swing."],
 	"rise_style": ["Rising style", "How you step into the rising swing.", "Try a long step to cover more ground. The character shortens the step near the dummy."],
 	"bash_style": ["Bash style", "How you shove with the axe handle.", "Choose Stepping bash to move toward the dummy. Hop back keeps the opening step shorter."],
@@ -36,9 +39,9 @@ const INFO := {
 	"hit_close": ["Stop hitting", "Where the axe stops being able to hit.", "Lower this to stop hits earlier. Raise it to let the later part of the swing connect too."],
 	"combo_open": ["Start input", "How soon you can ask for a follow-up.", "Lower this to give yourself the option to press sooner. The next swing still starts at the usual point."],
 	"combo_close": ["Stop input", "How late you can ask for a follow-up.", "Raise this to give yourself more time to decide. It does not delay a follow-up you already chose."],
-	"early": ["Input timing", "Whether to wait for the light cut to hit or miss.", "Choose Early input to request a follow-up before you know the result. Otherwise you can react to the outcome."],
-	"hit_ms": ["After hit", "Time to choose your next attack after a light cut connects.", "Increase this to give yourself more time after a hit. It can stretch the return to guard."],
-	"miss_ms": ["After miss", "Time to choose your next attack after a light cut misses.", "Increase this to give yourself more time after a miss. It does not change the time you get after a hit."],
+	"early": ["Input timing", "Whether to wait for the light attack to hit or miss.", "Choose Early input to request a follow-up before you know the result. Otherwise you can react to the outcome."],
+	"hit_ms": ["After hit", "Time to choose your next attack after a light attack connects.", "Increase this to give yourself more time after a hit. It can stretch the return to guard."],
+	"miss_ms": ["After miss", "Time to choose your next attack after a light attack misses.", "Increase this to give yourself more time after a miss. It does not change the time you get after a hit."],
 	"buffer_ms": ["Input buffer", "How early you can press the next action before recovery ends.", "More time makes early presses easier to catch. Too much can queue an action you no longer want. Shared across attacks."],
 	"move": ["Move early", "How early you can start walking again during recovery.", "Raise this to regain control sooner. You still have to finish any planted step. This applies to this action only."],
 	"step": ["Step forward", "How far you move forward as the axe swings.", "A longer step can reach a distant target but also brings you closer to danger. Light and heavy attacks share this value."],
@@ -66,7 +69,7 @@ static func sections(rig: Preview) -> Array:
 		result.append("Cancellation")
 	if rig.profile >= 0:
 		result.append("Animation")
-		if rig.profile != 2:
+		if SHOW_SWING_STYLE and rig.profile != 2:
 			result.append("Swing style")
 		result.append("Hit window")
 		if rig.profile != 2:
@@ -87,8 +90,9 @@ static func sections(rig: Preview) -> Array:
 
 static func keys(rig: Preview, section: String) -> Array:
 	match section:
+		"Input timing": return ["buffer_ms"]
 		"Swing style":
-			if rig.profile == 1: return ["heavy_style", "hold", "miss"]
+			if rig.profile == 1: return ["heavy_style"]
 			return ["cut_style" if rig.profile == 0 else "rise_style"]
 		"Bash style": return ["bash_style"]
 		"Hit window": return ["hit_open", "hit_close"]
@@ -100,7 +104,10 @@ static func keys(rig: Preview, section: String) -> Array:
 		"Dodge": return ["dodge_start", "dodge_active", "dodge_land", "dodge_distance"]
 		"Recovery":
 			var move: int = {A.HEAVY: A.RETURN, A.DRAW: A.RISE}.get(rig.selected, rig.selected)
-			return ["buffer_ms", Preview.MOVE_KEYS[move]]
+			var result := ["buffer_ms", Preview.MOVE_KEYS[move]]
+			if rig.selected == A.HEAVY:
+				result.append("miss")
+			return result
 		"Movement": return ["step"]
 		"Preview setup": return ["range", "height", "width", "grip", "speed"]
 	return []

@@ -53,7 +53,7 @@ func build() -> void:
 	var w := size.x
 	var h := size.y
 	surface(Rect2(0, 0, w, h))
-	var title: String = "Underhand" if preview.selected == Preview.Action.DRAW else Preview.NAMES[preview.selected]
+	var title: String = Preview.action_title(preview.selected)
 	var top := 14 if full else 6
 	var left := 32 if full else 14
 	label(self, Rect2(left, top, w - 547, 34), title, 19 if full else 16)
@@ -176,6 +176,7 @@ func _show_setting(key: String) -> void:
 
 func _animation() -> void:
 	var y := 253 if full else 97
+	var heavy := preview.selected == Preview.Action.HEAVY
 	var left := 32 if full else 14
 	var times: Array = preview.tuning.profiles[preview.profile]
 	label(self, Rect2(left, y - 25, 155, 22), "PHASE", 12, DIM)
@@ -198,7 +199,15 @@ func _animation() -> void:
 			label(self, Rect2(198, y, 340, 34), hint, 14, DIM)
 		_row(y, i, times[i], 40, 1000, "ms", MINT, func(n): times[i] = n)
 		fields.back().hint = hint
-		y += 43 if full else 38
+		y += (37 if full else 34) if heavy else (43 if full else 38)
+	if heavy:
+		var bounds: Vector2 = Preview.Tuning.BOUNDS.hold
+		label(self, Rect2(left + 13, y, 147, 34), "Pull hold", 14, GOLD)
+		if full:
+			label(self, Rect2(198, y, 340, 34), "Pause while pulling the axe back.", 14, DIM)
+		_row(y, "hold", preview.tuning.values.hold, bounds.x, bounds.y, "ms", GOLD,
+			func(n): Settings.write(preview, "hold", n))
+		y += 34
 	if not full:
 		quick_help = label(self, Rect2(left, y + 4, size.x - 2 * left, 43), "", 13, DIM)
 		quick_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -209,7 +218,7 @@ func _cancels() -> void:
 	var y := 308 if full else 98
 	var source: String = Preview.SOURCES[preview.selected]
 	var v := preview.tuning.values
-	var first := 216 if full else 145
+	var first := 216 if full else 153
 	var width := (size.x - first - left) / 2.0
 	label(self, Rect2(left, y - 28, first - left, 24), "SWITCH TO", 13, DIM)
 	for i in 2:
@@ -291,7 +300,13 @@ func _row(y: int, id, value: int, low: int, high: int, unit: String, color: Colo
 	put(self, field, Rect2(size.x - 365, y, 99, 34))
 	field.share(slider)
 	var measured := label(self, Rect2(size.x - 255, y, 122, 34), "", 13, color)
-	var stock: int = preview.cancel_defaults[id] if cancellation else preview.phase_defaults()[id]
+	var stock: int
+	if cancellation:
+		stock = preview.cancel_defaults[id]
+	elif id is String:
+		stock = Preview.Tuning.BASE[id]
+	else:
+		stock = preview.phase_defaults()[id]
 	var reset := reset_button(self, Rect2(size.x - 132, y, 106, 31), field, stock)
 	var index := fields.size()
 	fields.append({"id": id, "field": field, "slider": slider, "measured": measured,
@@ -325,6 +340,10 @@ func refresh() -> void:
 					count += 1
 			saved = baseline.settings[row.id]
 			row.field.set_value_no_signal(t.values[row.id])
+		elif row.id is String:
+			saved = baseline.settings[row.id]
+			row.field.set_value_no_signal(t.values[row.id])
+			count = Preview.Tuning.frames(t.values[row.id])
 		else:
 			count = preview.phases.count(preview.phase_names()[i])
 			saved = baseline.profiles[preview.profile][i]
@@ -365,6 +384,8 @@ func _reset_section() -> void:
 	else:
 		var p := preview.profile
 		tune.profiles[p] = preview.phase_defaults().duplicate()
+		if preview.selected == Preview.Action.HEAVY:
+			Settings.write(preview, "hold", Preview.Tuning.BASE.hold)
 	build()
 	changed.emit()
 
@@ -450,8 +471,8 @@ func _explain(index: int) -> void:
 		elif preview.selected == Preview.Action.DRAW:
 			motion = "drawing the axe and stepping back" if setup else "driving through the hips"
 		var action_text: String = {
-			"parry": "start a parry", "dodge": "dodge", "light": "switch to a light cut",
-			"bash": "switch to a shaft bash", "heavy": "switch to a heavy swing"
+			"parry": "start a parry", "dodge": "dodge", "light": "switch to a light attack",
+			"bash": "switch to a shaft bash", "heavy": "switch to a heavy attack"
 		}[row.target]
 		instruction = "Drag or type 0–100%% to set how much time you have to %s while %s." % [action_text, motion]
 		effect = "Increase this value so you can react later and still %s. Lower it and you’ll need to decide sooner." % action_text
@@ -465,6 +486,11 @@ func _explain(index: int) -> void:
 			example = "At %d%%, you have %d ms (%d frames) during %s to %s." % [number, ms, row.count, phase, action_text]
 			if not setup and row.target == "parry" and preview.tuning.values.parry_delay > 0:
 				example += " A late parry takes longer to become active."
+	elif row.id is String:
+		title = Settings.info("hold")[0]
+		instruction = "Drag or type 0–400 ms to add a pause during the pull back."
+		effect = Settings.info("hold")[2]
+		example = Settings.example(preview, "hold")
 	else:
 		title = preview.phase_names()[index]
 		instruction = "Drag or type 40–1000 ms to set how long this movement takes. " + row.hint
@@ -482,5 +508,7 @@ func _explain(index: int) -> void:
 		for i in 3:
 			guide_labels[i].text = [instruction, effect, example][i]
 	else:
+		if not cancellation and row.id is int:
+			example = "Set %d ms   ·   Preview %d ms (%d frames)" % [number, ms, row.count]
 		quick_help.text = title + "   ·   " + example
 	row.slider.tooltip_text = instruction + "\n" + effect

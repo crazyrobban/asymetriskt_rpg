@@ -84,7 +84,7 @@ func rebuild(reset_scroll := false) -> void:
 	var a := preview.selected
 	var p := preview.profile
 	var tune := preview.tuning
-	title.text = "Underhand" if a == A.DRAW else Preview.NAMES[a]
+	title.text = Preview.action_title(a)
 	if a in Preview.SOURCES:
 		if _section("Cancellation"):
 			var source: String = Preview.SOURCES[a]
@@ -116,6 +116,9 @@ func rebuild(reset_scroll := false) -> void:
 			for i in 6:
 				_field(names[i], times[i], Vector2(40, 1000), "ms", func(n): times[i] = roundi(n),
 					preview.phase_defaults()[i], "Set 40–1000 ms. More time slows this phase. Full screen shows its effect.")
+			if a == A.HEAVY:
+				_field(Settings.info("hold")[0], tune.values.hold, Tune.BOUNDS.hold, "ms",
+					func(n): Settings.write(preview, "hold", n), Tune.BASE.hold, Settings.info("hold")[2])
 	for section in Settings.sections(preview):
 		if section in ["Animation", "Cancellation"] or not _section(section):
 			continue
