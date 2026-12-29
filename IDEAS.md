@@ -188,7 +188,7 @@ I *Game Data* kan ett slag till exempel ha 80 i hälsoskada, 25 i strukturskada,
 | Bruten gard eller knuff bakåt | Försvaret öppnas eller karaktären flyttas ur position. |
 | Fall eller kollaps | Karaktären måste resa sig eller behöver längre tid för att återfå fotfästet. |
 
-Prova gradvisa sannolikheter för **samma lätta träff mot samma riddare**. Vid 0, 25, 50, 75 och 100 % strukturskada kan risken för avbrott vara 5, 10, 25, 45 respektive 70 %. Vid hög strukturskada kan en yxa lättare hugga av en redan skadad, oskyddad arm. En hammare kan slå sönder en sprucken bröstplåt och en träff mot ett skadat ben kan fälla riddaren. En hel armskena ger fortfarande skydd.
+Utgå från [hybridmodellen för avbrott vid träff](#hybridmodell-för-avbrott-vid-träff). Som jämförelse i Game Lab kan vi prova en ren sannolikhetskurva för **samma lätta träff mot samma riddare**. Vid 0, 25, 50, 75 och 100 % strukturskada kan risken för avbrott vara 5, 10, 25, 45 respektive 70 %. Vid hög strukturskada kan en yxa lättare hugga av en redan skadad, oskyddad arm. En hammare kan slå sönder en sprucken bröstplåt och en träff mot ett skadat ben kan fälla riddaren. En hel armskena ger fortfarande skydd.
 
 #### När kroppen sviker mitt i en rörelse
 
@@ -253,7 +253,7 @@ I *Playtest* vill vi kunna spara startläget, stänga av obegränsad uthållighe
 | Börja på 15 och gör ett hugg för 25. Prova träff och miss. | Jämför att neka hugget, tillåta −10 eller stanna på noll med extra vilotid. När går det att försvara sig igen? |
 | Blockera ett slag som kostar 35 med 36, 35, 20 respektive 0 kvar. | Kontrollera skyddet för den första träffen, exakt noll, bruten gard och nästa träff. Prova sedan en perfekt parering. |
 | Ge riddaren 35 trauma och 40 obalans. Låt den vila. | Med tre sekunders väntan och fem poäng per sekund ska 35 återstå efter elva sekunder. Jämför vila, behandling och adrenalin. |
-| Upprepa samma träff på fem nivåer av strukturskada. | Byt slumpfrö mellan försöken och jämför andelen avbrott med kurvan. Kontrollera vid 100 % att inget fall sker automatiskt och att en reaktion inte tömmer värdet. |
+| Upprepa samma träff på fem nivåer av strukturskada. | Jämför hybridmodellen med sannolikhetskurvan och byt slumpfrö mellan försöken. Kontrollera vid 100 % att inget fall sker automatiskt och att en reaktion inte tömmer värdet. |
 | Rikta samma yxhugg mot en skyddad och sedan en blottad, skadad arm. | Avgör träffpunkt, skydd och vapentyp vilka följder som över huvud taget är möjliga? |
 | Låt spelaren och riddaren utföra krävande handlingar utan att bli träffade. | Jämför med och utan egna avbrott. Kan spelaren uppfatta risken och välja ett säkrare drag? |
 | Låt två spelare turas om att slå när riddaren återfår balansen. | Jämför utan skydd och med 1,5 sekunders motstånd mot nya avbrott. Får riddaren en chans att agera? |
@@ -1038,6 +1038,85 @@ Visa tillåten rörelseyta, skyddsbåge, planerad förflyttning och faktisk bana
 3. Byt från bucklare till tornsköld. Flytta angriparen från rakt fram till strax innanför och utanför skyddsbågen. Hinner en försvarare som tagit spjärn vända sig? Upprepa på grus och i en backe.
 4. Jämför lyckad parering, misslyckad parering och bruten gard. När kan spelaren ta ett eget steg, vrida sig och kontra igen? Granska samma ögonblick med fri kamera och mållåsning.
 5. Spela upp en rullning och ett garderat sidsteg. Försök styra om under frånskjut, mitt i rörelsen och vid landning. Jämför slutpositionen och när styrningen återkommer.
+
+### Rörelseprioritet och avbrott
+
+En riddare sprintar nedför en backe, börjar ett tungt hugg och blir påsprungen av en fiende. För att avgöra vad som händer behöver vi först veta vilka handlingar som är tillåtna, sedan om stöten kan avbryta hugget och till sist vem som styr varje del av rörelsen. Samma regler gäller för spelare och AI.
+
+#### Vem får styra rörelsen?
+
+- **Frivilliga avbrott** följer fönstren i *Actions* och övergångarna i *Combos*. Vi kan gå från sprint till undanmanöver, avbryta en besvärjelse, byta från hugg till blockering eller fortsätta en kedja. En undanmanöver med hög prioritet måste ändå vänta tills fasen tillåter den.
+- **Påtvingade avbrott** kommer från exempelvis en träff, en knuff, förlorad balans, bruten gard, bedövning eller en förmåga som drar målet till sig. En fiende kan stoppa ett hugg även efter att spelaren förlorat möjligheten att själv avbryta det.
+- **Prioriteten** avgör vilken av de tillåtna rörelserna som får styra när flera vill göra samma sak samtidigt. Bedöm förflyttning, kroppsvridning, överkropp, ben, försvar och kamera var för sig. Alla siffror nedan är förslag för speltest.
+
+| Prioritet | Kategori | Exempel |
+| ---: | --- | --- |
+| 0 | Passiv | Vila och automatiska korrigeringar av hållningen |
+| 10 | Grundrörelse | Gång, sidsteg och smygande |
+| 20 | Krävande rörelse | Sprint och hopp |
+| 30 | Stridshandling | Anfall, besvärjelse och blockering |
+| 40 | Snabbt försvar | Undanmanöver och parering |
+| 50 | Mindre reaktion | Rycka till eller snubbla |
+| 60 | Större reaktion | Vackla eller få garden bruten |
+| 70 | Påtvingad förflyttning | Knuffas, dras eller kastas |
+| 80 | Utslagen | Ligga omkull, vara fastfrusen eller bedövad |
+| 100 | Fullständig kontroll | Död eller en förutbestämd sekvens |
+
+En fastrotad karaktär kan stå kvar och ändå vända sig och anfalla. Med fastfrusna ben kan man hålla upp skölden men varken gå eller rulla. Tystnad kan hindra besvärjelser medan svärdshugg fungerar som vanligt. En knuff kan flytta en sköldbärare bakåt med bibehållen gard. Även vid bedövning kan spelaren se sig omkring.
+
+#### Hybridmodell för avbrott vid träff
+
+1. Kontrollera vilka reaktioner träffen kan orsaka, vad försvaret stoppade och om målet är immunt mot någon av effekterna. En färdighet kan till exempel skydda hugget mot avbrott medan en knuff fortfarande flyttar karaktären.
+2. Jämför träffens **avbrottsstyrka** med målets **aktuella avbrottsmotstånd**. Överstiger styrkan motståndet avbryts handlingen säkert. Vid lika värden håller målet emot i grundprovet.
+3. En svagare träff kan fortfarande ge hälsoskada och bygga upp strukturskada inför nästa träff. En frisk och utvilad karaktär som håller emot får fortsätta utan slumpmässigt avbrott.
+4. Låt strukturskada gradvis sänka motståndet. Vid 100 % kan vi dessutom pröva en extra risk för avbrott när en tillåten träff annars hade varit för svag. Gör högst en sådan prövning per träff. Behåll de separata reglerna för egna misstag under ansträngning och för risken att förlora en redan skadad, oskyddad lem. Att mätaren fylls orsakar i sig varken avbrott eller fall.
+
+| Strukturskada | 0 % | 25 % | 50 % | 75 % | 100 % |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Föreslagen minskning av motståndet | 0 % | 5 % | 15 % | 30 % | 50 % |
+
+Skilj på motstånd mot **avbrott, att vackla, knuffar, omkullslagning, bedövning och att dras mot någon**. Låt grundegenskaper, ras, klass, utrustning, färdigheter, karaktärsdrag, tillfälliga effekter, animationsfas och fysisk kondition bidra till de värden de faktiskt påverkar.
+
+**Dvärg med sköld.** Dvärgen står naturligt emot knuffar. Tung rustning gör det svårare att få dvärgen att vackla. En försvarsställning gör handlingen svårare att avbryta och att ta spjärn med skölden ger ytterligare skydd mot knuffar. Vid utmattning kan bonusen från ställningen minska. En anstormande jätte kan ändå slå omkull dvärgen.
+
+#### Samma träff vid olika tidpunkter
+
+Prova ett tungt hugg med järnyxan. Tabellen visar slutvärden före strukturskada. Svingens acceleration och träff har här samma värde.
+
+| Fas | Avbrottsmotstånd | Vad händer vid avbrottsstyrka 40? |
+| --- | ---: | --- |
+| Förberedelse | 10 | Hugget avbryts. |
+| Uppladdning | 30 | Hugget avbryts. |
+| Sving | 80 | Hugget fortsätter. |
+| Efterrörelse | 50 | Rörelsen fortsätter. |
+| Återhämtning | 15 | Återhämtningen avbryts. |
+
+En snabb attack med låg hälsoskada men hög avbrottsstyrka kan hinna stoppa yxan under uppladdningen. När svingen fått fart tar riddaren fortfarande skada av samma träff men fullföljer hugget. Prova även en rusande riddare i plåt och en *Rogue* som förbereder ett dolkkast.
+
+**Samspel.** En spelare med stridshammare bygger upp 75 % strukturskada på riddaren. Svingens motstånd sjunker då från 80 till 56. Medspelaren kan nu avbryta svingen med ett snabbt svärdshugg med styrka 60. Låt en fientlig präst återställa balansen och se när gruppen behöver avbryta läkningen för att behålla öppningen.
+
+#### Hur mycket av handlingen går förlorad?
+
+Låt varje färdighet eller effekt ange möjliga följder. En träff kan passera utan synlig reaktion, ge ett kort ryck medan hugget fortsätter, fördröja rörelsen eller avbryta den helt. Den kan också få målet att vackla och kort förlora kontrollen, flyttas bakåt eller falla och behöva resa sig. Visa vilka följder som kan kombineras och när varje del av styrningen återkommer.
+
+Om flera svaga fiender kan hålla en spelare försvarslös, prova tillfälligt högre motstånd efter ett avbrott, kortare upprepade bedövningar, en skyddad stund efter ett fall, särskilda försvar under obalans eller krav på allt starkare träffar i följd. Jämför skydden ett i taget med egna inställningar för spelare, gobliner och bossar.
+
+#### Avbrottsprov i Game Lab
+
+- **Game Data → Combat Rules → Interruptions** samlar prioritet, hur motstånd räknas ut, effekten av strukturskada och skydd mot upprepade avbrott. Visa gränsen för när slump kan spela in.
+- **Actions → Interruptions** visar motstånd för varje fas på tidslinjen. Prova 10, 20, 60 och 10 i motstånd mot att vackla samt 0, 10, 25 och 0 mot knuffar under förberedelse, uppladdning, sving och återhämtning. Visa grundvärde, fasens bidrag, ärvda undantag och slutvärde. Behåll förklaringar, återställning per reglage, *Extend*, *Full screen*, *Save* och *Cancel*.
+- **Playtest → Movement → Interruptions** låter oss välja angripare, mål och bådas handlingar. Flytta träffmarkören på målets tidslinje, spela långsamt och stega över fasgränsen. Visa träffen, aktiv fas, vem som styr rörelsen och varför handlingen fortsatte eller avbröts.
+
+**Exempel i händelseloggen.** Grundmotstånd 20 och fasbonus 60 ger 80. Med ett manuellt testavdrag på 15 poäng för strukturskada återstår 65. Träffens styrka är 40 och hugget fortsätter. Visa poäng och procent separat så att vi ser skillnaden mot den vanliga kurvan.
+
+| Försök i *Comparison Mode* | Vad vill vi kontrollera? |
+| --- | --- |
+| Flytta träffen från sista bildrutan i uppladdningen till första i svingen. | Avbryts bara det första hugget? Tar båda hälsoskada? |
+| Försök rulla precis före och efter att ett avbrottsfönster öppnas. Upprepa med en fiendeträff. | Följer spelaren fönstret även när fienden kan bryta igenom tidigare? |
+| Upprepa samma träff med annan rustning, fasbonus, uthållighet eller strukturskada. | Ändra en sak i taget. Kontrollera styrka strax under, lika med och strax över motståndet. |
+| Kör samma försök vid 0 och 100 % strukturskada. | Behåll samma slumpfrö i varje jämförelsepar. Byt frö mellan paren för att mäta hur ofta svaga träffar avbryter. |
+| Knuffa en sköldbärare med och utan spjärn. | Mät förflyttningen och följ separat om garden bröts och när spelaren kunde styra igen. |
+| Låt en grupp turas om att slå i *Encounter*. | Jämför utan skydd och med 1,5 sekunders extra motstånd. Hinner målet försvara sig utan att bli osårbart? |
 
 ### Kollisioner, knuffar och att hålla en position
 
