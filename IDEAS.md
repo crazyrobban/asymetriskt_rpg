@@ -674,6 +674,14 @@ I *Game Data* kan vi låta **Rustning → Tung rustning → Plåt → Bröstplå
 
 **Rustningsvana** kan minska svårigheten att röra sig i rustningen. Om plåten ger 20 % extra ansträngning vid uppresning kan en van bärare få 15 % och en mästare 10 %. Bröstplåten väger fortfarande 12 kg. Börja gärna med ett gemensamt värde för rörelsefrihet och uttryckliga krav för enskilda tekniker. Separata värden för höfter, axlar och bål kan vänta tills vi ser ett behov.
 
+#### Framtida diskussion om rörelsekrav för stridsfärdigheter
+
+I första versionen gäller tröskelvärden för belastning och rörlighet bara för förflyttning. Anfall och försvar behåller sina nuvarande regler.
+
+Senare kan vi diskutera om vissa stridsfärdigheter skulle vinna på egna rörelsekrav. Ett snurrande yxhugg kan kräva stor rörlighet i bålen medan ett rakt hugg uppifrån fortfarande fungerar i samma rustning. En försvarsteknik kan i stället kräva att armarna går att lyfta tillräckligt högt.
+
+Innan vi bestämmer oss kan vi jämföra samma karaktär med bröstplåt och tygkläder respektive hel plåtrustning i *Game Lab*. Utgå från hur delarna tillsammans påverkar rörligheten. Gör sådana krav valet av utrustning mer intressant, eller blir det bara svårare att förstå vilka tekniker som går att använda?
+
 ### Undanmanövrer som egna tekniker
 
 Låt en begränsning påverka rörelsen på tre olika sätt. Ett steg kan bli kortare, en rullning kan ersättas med ett garderat sidsteg eller en särskild akrobatisk teknik kan bli otillgänglig. Alla ska ha kvar en grundläggande möjlighet att väja.
