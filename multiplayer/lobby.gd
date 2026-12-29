@@ -400,6 +400,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_send_interval -= delta
 	if _send_interval <= 0.0:
+		# The first pose tells peers they can drop their loading timeout.
+		if session.tavern_seed and level.arriving:
+			return
 		_send_interval = 0.05
 		var player: CharacterBody3D = level.player
 		_send_door(player.door)

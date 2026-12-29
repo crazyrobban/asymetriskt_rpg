@@ -60,6 +60,9 @@ func _ready() -> void:
 
 func party(lobby: Node) -> void:
 	_lobby = lobby
+	for guest: Node3D in lobby.companions.values():
+		guest.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
+		guest.reset_physics_interpolation()
 	local_id = multiplayer.get_unique_id()
 	tab = Tab.new(_lobby.session.players.keys())
 	_lobby.session.changed.connect(_roster_changed)
@@ -206,6 +209,7 @@ func _present(requester: int) -> void:
 		if not glasses.has(id):
 			var spot: Vector3 = _inn.serving_place(tab.coasters[id])
 			glasses[id] = _inn.piece(self, "Ale%d" % id, _inn.MUG, spot, 0.38)
+			glasses[id].physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 			if id == local_id and not ordering:
 				counter.notify("Your ale is ready at the Amber Hart.")
 		if tab.mug(id) == Mug.DRINKING and not _sips.has(id):

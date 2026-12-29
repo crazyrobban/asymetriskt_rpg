@@ -36,6 +36,7 @@ var contact := Contact.new()
 var _leaves: Array[MeshInstance3D] = []
 var _opening := 0.0
 var _visitor: Node3D
+var _enabled_culling := false
 
 
 func _ready() -> void:
@@ -191,6 +192,19 @@ func _furnish() -> void:
 			back.basis = turn
 
 
+func _wall(center: Vector3, size: Vector3, label: String) -> void:
+	Craft.solid(self, center, size, label)
+	# Occlude only the solid core. The opaque leaded windows sit inside the
+	# wall, and the gap between the front sections must stay open for guests.
+	var core := BoxOccluder3D.new()
+	core.size = size - Vector3(0.31, 0.24, 0.31)
+	var blocker := OccluderInstance3D.new()
+	blocker.name = label + "Core"
+	blocker.occluder = core
+	blocker.position = center
+	add_child(blocker, true)
+
+
 func _walls() -> void:
 	# Player, camera and item rays use the same surfaces. The sloped oak
 	# sill bridges the small gap between the paving and the floor.
@@ -199,12 +213,12 @@ func _walls() -> void:
 	var sill := Craft.solid(self, Vector3(0, -0.066, 5.11), Vector3(2.84, 0.082, 0.83), "Sill")
 	sill.rotation.x = deg_to_rad(4.0)
 	sill.set_meta(&"footstep_surface", &"wood")
-	Craft.solid(self, Vector3(0, 3.85, 0), Vector3(15.59, 0.49, 9.78), "Ceiling")
-	Craft.solid(self, Vector3(0, 2.0, -4.75), Vector3(15.58, 4.0, 0.42), "Rear")
-	Craft.solid(self, Vector3(0, 3.49, 4.78), Vector3(2.84, 1.37, 0.52), "Lintel")
+	_wall(Vector3(0, 3.85, 0), Vector3(15.59, 0.49, 9.78), "Ceiling")
+	_wall(Vector3(0, 2.0, -4.75), Vector3(15.58, 4.0, 0.42), "Rear")
+	_wall(Vector3(0, 3.49, 4.78), Vector3(2.84, 1.37, 0.52), "Lintel")
 	for s in [-1, 1]:
-		Craft.solid(self, Vector3(7.573 * s, 2.0, 0), Vector3(0.58, 4.0, 9.65), "Gable")
-		Craft.solid(self, Vector3(s * 4.562, 2.0, 4.775), Vector3(6.415, 4.0, 0.54), "Front")
+		_wall(Vector3(7.573 * s, 2.0, 0), Vector3(0.58, 4.0, 9.65), "Gable")
+		_wall(Vector3(s * 4.562, 2.0, 4.775), Vector3(6.415, 4.0, 0.54), "Front")
 		Craft.solid(self, Vector3(s * 3.03, 0.51, -3.37), Vector3(0.36, 1.03, 2.57), "Return")
 		Craft.column(self, Vector3(6.94, 0, 1.12 * s), 0.36, 0.82, "Barrel")
 	# Low rails hold the camera above the work surface. A separate tall
@@ -244,6 +258,11 @@ func _process(delta: float) -> void:
 			return
 	var p := to_local(_visitor.global_position)
 	var distance := p.length_squared()
+	if distance < 33.0 * 33.0 and not get_viewport().use_occlusion_culling:
+		get_viewport().use_occlusion_culling = true
+		_enabled_culling = true
+	elif _enabled_culling and distance > 47.0 * 47.0:
+		_release_culling()
 	if distance < 47.0 * 47.0 and (not _company or _company.get_child_count() <= Patron.REGULARS.size()):
 		_populate(distance < 15.0 * 15.0)
 	elif _company and distance > 74.0 * 74.0:
@@ -272,3 +291,13 @@ func _process(delta: float) -> void:
 
 func _near_door(p: Vector3) -> bool:
 	return absf(p.x) < 3.55 and absf(p.z - THRESHOLD.z) < 4.23
+
+
+func _release_culling() -> void:
+	if _enabled_culling:
+		get_viewport().use_occlusion_culling = false
+		_enabled_culling = false
+
+
+func _exit_tree() -> void:
+	_release_culling()
