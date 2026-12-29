@@ -60,6 +60,45 @@ I Combat Lab skulle vi kunna ange grundeffekten och eventuella bonusar för varj
 
 Kedjan går redan snabbare om spelaren slipper återgå till utgångsläget mellan slagen. Jämför samma tre attacker var för sig och i följd innan vi lägger till extra skada. Prova också om lägre kostnad i uthållighet eller större chans att få fienden ur balans gör valet av attackordning mer intressant.
 
+### Förmågor, effekter och modifierare
+
+En spelare och en NPC skulle kunna använda samma regler för vad de kan göra och vad som händer när de gör det. Varje förmåga, effekt och modifierare har en källa. Det kan vara ett vapen, en rustningsdel, en färdighet, en aktiv egenskap, en attackkedja eller något i omgivningen.
+
+| Vad ger källan? | Exempel |
+| --- | --- |
+| En förmåga öppnar ett handlingsalternativ | Med en sköld och rätt träning kan karaktären utföra en sköldstöt. |
+| En effekt får något att hända | En träff orsakar blödning. En lyckad parering får angriparen att vackla. |
+| En modifierare ändrar ett värde | En ring ger 20 extra hälsopoäng. En passiv färdighet minskar kostnaden i uthållighet med 10 %. |
+
+**Exempel med bödelns tvåhandsyxa.** Yxan väger 9 kg, har 125 cm räckvidd och gör 100 i grundskada. Den stöder lätta och tunga hugg, hugg underifrån och uppifrån, skaftstöt och parering. Vilka tekniker bäraren behärskar beror på träning. När bäraren svingar yxan ökar kraften som får motståndaren att vackla med 20 %, medan attackhastigheten minskar med 10 %. Ett tungt hugg som träffar har 20 % chans att orsaka blödning. Den som fäller en fiende med yxan återfår 10 poäng uthållighet.
+
+När yxan hamnar i ryggsäcken försvinner just dess bonusar, begränsningar och möjligheter att utlösa nya effekter. Ett sår som yxan redan orsakat kan fortsätta blöda tills blödningen upphör. Om två föremål ger samma förmåga finns den kvar så länge minst en aktiv källa ger den. Samma princip gäller när en egenskap väljs eller tas bort.
+
+#### En parering med flera följder
+
+Pareringen anger själv vad en lyckad eller misslyckad parering gör. Som första försök kan den kosta 15 poäng uthållighet, ha 180 ms förberedelse och ett aktivt fönster på 200 ms. Återhämtningen tar 350 ms vid framgång och 650 ms vid en miss. Andra källor kan reagera på samma händelse.
+
+| Källa | När och på vilka villkor? | Vem påverkas och hur? |
+| --- | --- | --- |
+| Parering | Slaget pareras | Angriparen vacklar i 500 ms. Försvararen får 300 ms på sig att inleda en motattack. |
+| *Ring of Endurance* | Bäraren parerar med ringen på | Bäraren återfår 10 poäng uthållighet. |
+| *Riposte* | Den inlärda tekniken är aktiv vid pareringen | Försvararen får ytterligare 200 ms att svara. Den första motattacken inom fönstret får 25 % extra skada. |
+| *Duelist’s Gloves* | Bäraren parerar med svärd | Bäraren anfaller snabbare i tre sekunder. |
+
+Med *Riposte* blir fönstret för att påbörja motattacken 500 ms. Hinner hugget också träffa innan angriparen återfår balansen? Prova med och utan ringen och jämför ett snabbt hugg med ett tungt. En tung attack, en spark och en skaftstöt kan återanvända samma effekt som får angriparen att vackla (*stagger*), med exempelvis 300, 800 respektive 450 ms som grundtid. Målets motstånd och strukturskada kan sedan påverka utfallet.
+
+#### Vilka slag får bonusen?
+
+En modifierare kan gälla hela karaktären, ett visst föremål, en vapentyp, en attack, en skadetyp eller ett visst mål. Ett tungt yxhugg kan ha märkningarna *närstrid*, *fysisk*, *tung*, *yxa* och *hugg*. En bonus mot demoner kan då gälla flera vapen, medan en förtrollning på just den här yxan bara gäller träffar med den.
+
+- **Villkor.** *Berserker’s Amulet* ger 25 % extra skada när bäraren har mindre än 30 % hälsa kvar. En våt karaktär kan vara känsligare för blixtar. En dryck kan öka återhämtningen av uthållighet i 60 sekunder.
+- **Kedjor.** Prova 10 % högre attackhastighet på andra slaget, 25 % större förmåga att rubba balansen på tredje slaget och blödning om avslutningen träffar. Egenskapen *Relentless* kan sänka kostnaden i uthållighet med 10 % per följdslag så länge kedjan håller. *Finisher* kan ge avslutningen 30 % extra skada.
+- **När flera bonusar gäller samtidigt.** Ett förslag är att först lägga till fasta värden, sedan summera procentbonusar och sist använda uttryckliga multiplikatorer. Med 100 i grundskada och bonusar på 20, 10 och 15 % blir resultatet 145. Unika bonusar räknas en gång. För varje tillstånd kan vi ange om en ny träff lägger till en dos, förnyar tiden, ersätter en svagare effekt eller saknar ytterligare verkan.
+
+I Combat Lab skulle vi kunna klicka på ett värde och se varifrån det kommer. Ett tungt hugg med 180 i skada kan till exempel bestå av 100 i grundskada, +50 % från hugget, +10 % från förtrollningen och +20 % från en egenskap. Händelsehistoriken kan visa pareringen, vem som vacklade, vad ringen återställde och när *Riposte* användes eller löpte ut.
+
+Spelet och Combat Lab kan läsa samma definitioner för handlingar, animationer, effekter, vapen, karaktärer och kedjor, till exempel som resurser i Godot. I labbet håller vi isär spelets grundvärden, utkastet vi redigerar och tillfälliga testvillkor som obegränsad uthållighet eller halv hastighet. Att föra över ett testat utkast till spelet blir ett eget, uttryckligt val.
+
 ### Samspel i strid med stridsklubba och dolk
 
 En specialförmåga kan ge en medspelare ett kort tillfälle att utföra en reaktiv attack. Med rätt vapen och position kan medspelaren utnyttja öppningen med en vanlig riktningsstyrd attack.
@@ -99,6 +138,89 @@ En perk kan låta spelaren välja en försvagning som en lyckad parering också 
 ### Magikern som glaskanon
 
 Magikern ska vara en glaskanon av rang. Magin gör enorm skada och skapar kaos runt magikern, men magikern själv tål väldigt lite. Den som vill kunna ta fler smällar kan välja underklassen *Battle Mage*.
+
+### Vad formar en NPC:s beteende?
+
+Två riddare som bär likadana yxor kan ha lärt sig olika tekniker och välja olika tillfällen att använda dem. Vi skulle kunna skilja på vilka handlingar som är möjliga, vad NPC:n uppfattar, vad den föredrar, vilket beslut den fattar och hur väl den utför handlingen.
+
+| Källa | Bidrag till beteendet |
+| --- | --- |
+| Ras | Grundinstinkter, självbevarelsedrift och socialt beteende. En goblin kan bli modigare i grupp, en varg kan försöka omringa sitt byte och en odöd kan sakna rädsla. Enskilda individer kan avvika. |
+| Klass | Taktik, målval och användning av färdigheter. Med samma tvåhandsyxa väntar riddaren på en parering, bärsärken pressar på med tunga slag och lönnmördaren försöker komma runt motståndaren. |
+| Vapen | Rörelser, räckvidd och råd om när teknikerna passar. En vapentyp kan ge gemensamma råd som ett enskilt vapen anpassar. |
+| Personlighet | Små individuella skillnader i tålamod, aggression, mod, riskvilja och benägenhet att skydda andra. En hämndlysten fiende kan prioritera den som senast skadade den. |
+| Vapenvana | Hur väl NPC:n bedömer avstånd, känner igen öppningar, tajmar pareringar, sparar uthållighet och fullföljer kedjor. En skicklig bärsärk kan fortfarande vara hänsynslös. |
+| Läget i striden | Sår, rädsla, uthållighet, allierade, gruppens plan och motståndarens agerande påverkar beslutet för stunden. |
+
+**Vid vapenbyte** kan en spjutbärare försöka hålla 3,2 m avstånd, sticka och backa när någon kommer nära. Med tvåhandsyxa kan samma person föredra 2,2 m och vänta på en öppning för ett tungt hugg. Med dolk kan målet vara att komma innanför motståndarens räckvidd, cirka 0,9 m från kroppen, och anfalla från sidan. Avstånden är exempel att prova mot vapnens faktiska räckvidd.
+
+**Varje färdighet kan ge råd om sin användning.** En sköldstöt är särskilt användbar mot en blockerande fiende inom räckhåll och mindre lockande om fienden redan vacklar. En helare kan börja överväga läkning under 50 % hälsa, prioritera den under 20 % och söka skydd om en fiende står nära. En kritiskt sårad allierad kan få förtur. Under 30 % hälsa kan *Berserker’s Rage* ge 25 % mer skada och 15 % högre attackhastighet men också göra det lättare att få bäraren ur balans. När egenskapen är aktiv kan AI:n prioritera tunga hugg framför försvar och reträtt.
+
+#### Ett gemensamt beslut
+
+En central AI kan väga ihop råden (*Utility AI*). Den utgår från vad NPC:n hunnit se och höra. Först sållas omöjliga val bort. NPC:n måste ha lärt sig tekniken, ha rätt utrustning och tillräckligt med uthållighet eller mana. Samma regler för rörelse, träffar, avbrott och tidpunkter gäller för spelare och NPC:er.
+
+Ett tungt hugg får exempelvis 30 grundpoäng, +20 för yxan, +25 för klassen bärsärk, +10 för ett våghalsigt drag, +30 för att motståndaren återhämtar sig och −40 för låg uthållighet. Det ger **75 poäng**. Att återhämta uthållighet får 62, ett lätt hugg 58, en undanmanöver 22 och reträtt 12. Poängen visar hur lockande alternativen är. De är inga procentsatser.
+
+AI:n kan slumpa bland rimliga alternativ och sedan hålla fast vid beslutet tills en ny öppning uppstår. En mästare väljer oftare bland de bästa alternativen. En nybörjare kan läsa fel riktning, parera för tidigt, börja ett hugg för långt bort eller missa tiden för nästa slag. Även en nybörjare kan göra stor skada med en ren träff.
+
+### Vapenvana och viktat urval av färdigheter
+
+Vapnet avgör vilka tekniker det går att utföra. Ras och klass ger tillgång till var sin grupp av färdigheter. Vapenvanan avgör vilka nivåer som är tillgängliga och hur många tekniker individen får. Ras, klass och vana kan också påverka vikterna vid urvalet. Personligheten kan ge en liten förskjutning. En fraktion kan bidra med en stridstradition och en bakgrund med en teknik från ett tidigare yrke.
+
+En mästare med svärd kan vara nybörjare med yxa och ändå förstå grundläggande fotarbete. Senare kan vi prova om det är värt att skilja mellan allmän stridserfarenhet, vana vid tvåhandsvapen, vana vid tvåhandsyxor och förtrogenhet med ett särskilt exemplar.
+
+| Vapenvana | Exempel på tillgängliga tekniker | Extra tekniker att lotta fram |
+| --- | --- | --- |
+| Nybörjare | Grundattacker och undanmanöver | Inga |
+| Tränad | Grundläggande rörelser och parering | Inga |
+| Erfaren | Fler följdslag och avbrott | En grundteknik |
+| Expert | Avancerade vapentekniker | En avancerad teknik |
+| Mästare | Hela vapnets ordinarie repertoar | En avancerad teknik och en extra mästarteknik |
+| Stormästare | Flera specialiseringar | Två mästartekniker |
+
+#### Exempel på mästartekniker för tvåhandsyxa
+
+Kontrollera först förkunskaper, redan valda tekniker och vilka kombinationer som utesluter varandra. Välj sedan bland återstående alternativ i förhållande till deras vikter. En teknik med vikten 20 har vid en dragning dubbelt så stor chans som en med vikten 10. Vikten 0 utesluter tekniken för just det urvalet. Tabellen visar två exempel med samma vapenvana.
+
+| Teknik | Vad får karaktären? | Riddare | Bärsärk |
+| --- | --- | ---: | ---: |
+| *Unstoppable* | Vissa tunga hugg blir svårare att avbryta. | 10 | 30 |
+| *Executioner* | Ett kraftigt avslut mot en sårad fiende. | 10 | 25 |
+| *Momentum* | Tunga kedjor kostar mindre uthållighet om huggen träffar. | 20 | 15 |
+| *Hook and Pull* | Haka fast yxhuvudet och dra motståndaren närmare. | 15 | 5 |
+| *Crushing Blow* | Ett tungt slag som kan bryta motståndarens gard. | 20 | 15 |
+| *Whirlwind* | Ett brett svep som kan träffa flera fiender. | 5 | 10 |
+| *False Commitment* | Avbryt ett tungt hugg senare än vanligt för att lura fram en parering. | 20 | 0 |
+
+En annan tänkbar mästarteknik är *Unpredictable*, som tillåter ett extra avbrott i en kedja. En teknik kan alltså ge en ny handling, ändra en befintlig regel eller ge en passiv bonus. Vikterna styr vem som lär sig tekniken. När den väl är inlärd avgör situationen hur gärna NPC:n använder den.
+
+**Tre mänskliga riddare som alla är mästare med tvåhandsyxa** skulle kunna få följande kombinationer.
+
+| Riddare | Personlighet | Avancerad teknik | Mästarteknik | Vad märker spelaren? |
+| --- | --- | --- | --- | --- |
+| Erik | Tålmodig | Motattack | *False Commitment* | Han lurar spelaren att parera för tidigt. |
+| Gunnar | Aggressiv | Snabba följdslag | *Whirlwind* | Han pressar på och sveper runt när flera spelare går nära. |
+| Björn | Beräknande | Gardbrytare | *Hook and Pull* | Han drar in spelaren som försöker hålla avstånd. |
+
+#### Vad sparas och vad varierar under striden?
+
+- **När NPC:n skapas** väljer vi vapenvana inom tillåtna gränser, små personlighetsdrag och färdigheter. Två riddare med aggression inom 50–70 % kan få 53 respektive 68 %. Deras normala reaktionstid kan vara 310 respektive 375 ms. Spara individens värden och valda tekniker så att de känns igen vid nästa möte, även efter laddning. En namngiven fiende kan få vissa eller alla val bestämda för hand.
+- **När utrustningen byts** behåller NPC:n sina kunskaper. Björn kan inte använda *Hook and Pull* med en dolk. När han tar fram yxan återfår han tekniken utan ny lottning.
+- **Under striden** kan reaktionstid, igenkänning av slag, beslut och precision variera kring individens grundvärden. En skadad allierad, låg uthållighet eller en nyss förlorad gruppmedlem kan ändra prioriteringarna. Flera lyckade pareringar från spelaren kan få NPC:n att prova en annan attack.
+- **Spelaren** skulle kunna lära sig tekniker ur samma urval genom träning, uppdrag eller upptäckter. Kanske går det att söka upp en mästare som Björn och lära sig hans teknik. Följeslagare kan utvecklas genom erfarenhet.
+
+#### Så kan vi prova idéerna i Combat Lab
+
+Under *Config* kan varje vapen, färdighet, klass och ras få egna beteendeinställningar. På NPC:n ser vi det samlade resultatet. Prova att skapa en tränad mänsklig riddare med tvåhandsyxa och 20 % individuell variation. Lås klassen och vapnet, lotta om en enda teknik eller skapa en helt ny individ. Jämför med orchen Gruk, en våghalsig och hämndlysten bärsärk som är mästare med tvåhandsyxa. Han kan ha fått *Whirlwind* från vapenträningen, stridsrop från klassen och blodraseri från sitt ursprung.
+
+| Testläge | Vad jämför vi? |
+| --- | --- |
+| Fasta värden | Upprepa samma situation utan slump för att hitta fel. |
+| Fast slumpfrö | Upprepa samma urval och beslutsvariation med samma startläge och indata. |
+| Ny slump | Skapa en ny individ för varje försök och jämför hur olika motståndarna känns. |
+
+I beteendemonitorn kan vi visa vilka alternativ NPC:n övervägde, vad som påverkade poängen, varför en teknik var otillgänglig och hur beslutet faktiskt gick. Då går det att se skillnaden mellan att riddaren aldrig upptäckte hugget, valde att väja och försökte parera för sent.
 
 ### Fiender som lär sig spelarens stridsstil
 
