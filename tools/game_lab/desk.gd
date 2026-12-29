@@ -1,0 +1,431 @@
+extends "res://tools/combat_lab_beta/chrome.gd"
+const Book := preload("res://game_data/library.gd")
+const S := Book.S
+const Stats := preload("res://game_data/character_stats.gd")
+const Stage := preload("res://tools/combat_lab_beta/preview.tscn")
+const DARK := Color("0b1621")
+const BLUE := Color("87c5ff")
+const RED := Color("ffac8f")
+const POOL := ["Weapons", "Weapon types", "Movesets"]
+signal visit(tab: int)
+var book: Book
+var selected := "executioner"
+var weapon := "executioner"
+var actor := "hero"
+var move := "heavy"
+var section := "Moveset"
+var category := "Weapons"
+var characters := false
+var previous := ["executioner", "Moveset", "heavy"]
+var query := ""
+var search := LineEdit.new()
+var list := ItemList.new()
+var keys := []
+var category_buttons := {}
+var categories := ScrollContainer.new()
+var side := Control.new()
+var column := Control.new()
+var nav := Control.new()
+var inspector := Control.new()
+var scroll := ScrollContainer.new()
+var body := Control.new()
+var title_label: Label
+var count_label: Label
+var status: Label
+var focused: Label
+var portrait: SubViewportContainer
+var y := 0
+var view_mode := 0
+var guidance := Control.new()
+var profile_index := 0
+var profile_saved := 0
+var full: Button
+var confirm := ConfirmationDialog.new()
+var ask_name := ConfirmationDialog.new()
+var input := LineEdit.new()
+var accept: Callable
+var intent: String
+var previous_path: Array = []
+var baseline := {}
+var profile_path := Book.LOCAL
+var publish_path := Book.PROJECT
+var publish_button: Button
+var undo: Button
+var redo: Button
+var toggle: Button
+var discard_button: Button
+var last_weapon: Button
+
+
+func _ready() -> void:
+	surface(Rect2(0, 54, 1280, 666), Color("08111b"))
+	put(self, side, Rect2(0, 56, 211, 602))
+	backdrop(side, Rect2(0, 0, 211, 602), PANEL)
+	label(side, Rect2(15, 6, 175, 32), "LIBRARY", 12, DIM)
+	put(side, categories, Rect2(6, 43, 203, 555))
+	var tree := Control.new()
+	categories.add_child(tree)
+	var h := 0
+	for group in S.GROUPS:
+		label(tree, Rect2(10, h, 160, 29), group.to_upper(), 11, GOLD)
+		h += 29
+		for k in S.GROUPS[group]:
+			if k == "Characters": continue
+			var entry := button(tree, Rect2(0, h, 185, 31), "  " + k, browse.bind(k))
+			entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			category_buttons[k] = entry
+			h += 34
+		h += 6
+	tree.custom_minimum_size = Vector2(184, h)
+	put(self, column, Rect2(213, 56, 254, 602))
+	backdrop(column, Rect2(0, 0, 254, 602), PANEL)
+	title_label = label(column, Rect2(12, 5, 183, 36), "", 18)
+	count_label = label(column, Rect2(197, 5, 46, 36), "", 13, DIM)
+	count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	search.placeholder_text = "Search in list"
+	search.clear_button_enabled = true
+	search.text_changed.connect(func(q): query = q; populate())
+	put(column, search, Rect2(11, 46, 232, 35))
+	list.focus_mode = Control.FOCUS_NONE
+	list.add_theme_font_size_override("font_size", 14)
+	list.add_theme_constant_override("v_separation", 15)
+	list.add_theme_stylebox_override("panel", style(DARK, 5, 9))
+	list.add_theme_stylebox_override("selected", style(ACTIVE, 4))
+	list.add_theme_color_override("font_selected_color", MINT)
+	list.item_selected.connect(func(i): choose(keys[i]))
+	put(column, list, Rect2(9, 93, 236, 451))
+	button(column, Rect2(11, 553, 111, 36), "+ New", prompt.bind("New"))
+	button(column, Rect2(130, 553, 113, 36), "Duplicate", prompt.bind("Duplicate"))
+	put(self, inspector, Rect2(469, 56, 811, 602))
+	backdrop(inspector, Rect2(0, 0, 811, 602), PANEL)
+	put(inspector, nav, Rect2(0, 0, 811, 105))
+	put(inspector, scroll, Rect2(0, 106, 811, 485))
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(body)
+	surface(Rect2(0, 660, 1280, 60), Color("142332"))
+	discard_button = button(self, Rect2(12, 672, 97, 35), "Discard", discard)
+	status = label(self, Rect2(122, 662, 291, 54), "", 13, DIM)
+	toggle = button(self, Rect2(419, 672, 98, 35), "Extend", func(): view(0 if view_mode == 1 else 1))
+	full = button(self, Rect2(524, 672, 120, 35), "Full screen", func(): view(0 if view_mode == 2 else 2))
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	last_weapon = button(self, Rect2(652, 672, 238, 35), "", func(): jump(weapon, "Moveset"))
+	last_weapon.clip_text = true
+	button(self, Rect2(898, 672, 115, 35), "Tuning", visit.emit.bind(5)).tooltip_text = "Open combat rules, stamina and NPC configuration"
+	button(self, Rect2(1021, 672, 115, 35), "Preview", visit.emit.bind(0))
+	tint(button(self, Rect2(1144, 672, 124, 35), "Playtest  ›", visit.emit.bind(3)), true)
+	put(self, guidance, Rect2(815, 56, 465, 602))
+	backdrop(guidance, Rect2(0, 0, 465, 602), PANEL)
+	label(guidance, Rect2(15, 9, 180, 38), "FIELD GUIDE", 13, GOLD)
+	focused = label(guidance, Rect2(15, 53, 426, 342), "", 15, INK)
+	focused.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	focused.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var tip := label(guidance, Rect2(15, 400, 426, 185), "", 14, DIM)
+	tip.name = "Tip"
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	undo = button(self, Rect2(681, 10, 57, 34), "Undo", history.bind(true))
+	redo = button(self, Rect2(742, 10, 57, 34), "Redo", history.bind(false))
+	options(self, Rect2(804, 10, 114, 34), ["Draft 1", "Draft 2", "Draft 3"], 0, func(i):
+		profile_index = i
+		refresh_status("Load or save draft %d. Open edits are still here." % (i + 1)))
+	button(self, Rect2(923, 10, 65, 34), "Load", load_profile)
+	button(self, Rect2(994, 10, 95, 34), "Save draft", save_profile)
+	publish_button = button(self, Rect2(1096, 10, 172, 34), "Publish to game…", publish)
+	tint(publish_button, true)
+	add_child(confirm)
+	confirm.confirmed.connect(func(): accept.call())
+	add_child(ask_name)
+	ask_name.add_child(input)
+	input.custom_minimum_size = Vector2(380, 38)
+	input.max_length = 55
+	ask_name.register_text_enter(input)
+	ask_name.confirmed.connect(named)
+	build_portrait()
+	baseline = book.snapshot()
+	redraw_all()
+
+
+func build_portrait() -> void:
+	portrait = SubViewportContainer.new()
+	portrait.stretch = true
+	put(side, portrait, Rect2(0, 0, 211, 300))
+	var viewport := SubViewport.new()
+	viewport.own_world_3d = true
+	viewport.gui_disable_input = true
+	viewport.msaa_3d = Viewport.MSAA_2X
+	portrait.add_child(viewport)
+	var stage := Stage.instantiate()
+	viewport.add_child(stage)
+	stage.target.hide()
+	stage.camera.current = true
+	var point: Vector3 = stage.actor.position + Vector3.UP * 1.03
+	stage.camera.position = point + Vector3(1.3, 0.42, -3.3)
+	stage.camera.look_at(point)
+	stage.camera.fov = 42
+	label(portrait, Rect2(12, 262, 190, 30), "GREAT AXE  /  TEST RIG", 12, MINT)
+	label(portrait, Rect2(13, 311, 185, 31), "CHARACTER TOOLS", 12, GOLD)
+	button(portrait, Rect2(11, 349, 189, 37), "Game NPCs  ›", visit.emit.bind(6))
+	button(portrait, Rect2(11, 393, 189, 37), "Generate fighter", generate)
+	button(portrait, Rect2(11, 437, 189, 37), "Test in Sparring", visit.emit.bind(7))
+	var desc := label(portrait, Rect2(14, 480, 184, 110), "Templates use the Warrior rig. Open Game NPCs to edit the actual Raider, Imp and residents.", 13, DIM)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func backdrop(parent: Control, rect: Rect2, color: Color) -> Panel:
+	var panel := Panel.new()
+	panel.add_theme_stylebox_override("panel", style(color, 5, 0))
+	put(parent, panel, rect)
+	return panel
+
+
+func empty(node: Node) -> void:
+	for child in node.get_children():
+		node.remove_child(child)
+		child.queue_free()
+
+
+func open(char_view: bool) -> void:
+	if char_view != characters:
+		if char_view:
+			previous = [selected, section, move]
+			selected = actor
+			weapon = book.values(actor).weapon
+			section = "Properties"
+		else:
+			selected = previous[0]
+			section = previous[1]
+			move = previous[2]
+		characters = char_view
+		query = ""
+		search.text = ""
+		view_mode = 0
+	show()
+	redraw_all()
+
+
+func browse(kind: String) -> void:
+	category = kind
+	query = ""
+	search.text = ""
+	var records := book.ids(kind)
+	choose(records.front() if not records.is_empty() else "")
+
+
+func choose(id: String) -> void:
+	selected = id
+	section = "Moveset" if category in POOL else "Properties"
+	if category == "Weapons" and id: weapon = id
+	if category == "Characters" and id:
+		actor = id
+		weapon = book.values(id).weapon
+	if category in ["Movesets", "Weapon types"] and id:
+		for item in [weapon] + book.ids("Weapons"):
+			if id in book.lineage(item) or id in book.lineage(book.values(item).moveset):
+				weapon = item
+				break
+	if category == "Skills" and id:
+		for slot in book.slots(weapon):
+			if book.slots(weapon)[slot].skill == id: move = slot
+	scroll.scroll_vertical = 0
+	redraw_all()
+
+
+func jump(id: String, page: String = "Properties") -> void:
+	if not book.rows.has(id): return
+	previous_path = [selected, section, move]
+	var char_view: bool = book.rows[id].kind == "Characters"
+	if char_view != characters: visit.emit(4 if char_view else 2)
+	query = ""
+	search.text = ""
+	category = book.rows[id].kind
+	choose(id)
+	section = page
+	redraw_all()
+
+
+func back() -> void:
+	var link := previous_path
+	if not link[0] in book.rows: return
+	move = link[2]
+	jump(link[0], link[1])
+	previous_path = []
+	details()
+
+
+func populate() -> void:
+	list.clear()
+	keys = []
+	for id in book.ids(category):
+		var r: Dictionary = book.rows[id]
+		if not query.is_empty() and not query.to_lower() in (r.title + " " + id + " " + r.note).to_lower(): continue
+		keys.append(id)
+		list.add_item(r.title)
+		list.set_item_tooltip(keys.size() - 1, id + "\n" + r.note)
+		if id == selected: list.select(keys.size() - 1)
+	count_label.text = str(keys.size())
+	list.ensure_current_is_visible()
+
+
+func redraw_all() -> void:
+	if not book.rows.has(actor): actor = "hero"
+	if not book.rows.has(weapon): weapon = book.values(actor).weapon
+	if not book.rows.has(selected):
+		var choices := book.ids(category)
+		selected = choices.front() if not choices.is_empty() else ""
+	if selected: category = book.rows[selected].kind
+	if characters and selected:
+		actor = selected
+		weapon = book.values(actor).weapon
+	elif category == "Weapons" and selected: weapon = selected
+	portrait.visible = characters
+	categories.visible = not characters
+	view(view_mode)
+
+	for kind in category_buttons: tint(category_buttons[kind], kind == category)
+	title_label.text = category
+	populate()
+	details()
+	refresh_status()
+
+
+func view(mode: int) -> void:
+	view_mode = mode
+	column.visible = mode != 2
+	side.visible = mode == 0
+	column.position.x = 213 if mode == 0 else 0
+	inspector.position.x = [469, 256, 0][mode]
+	guidance.visible = mode != 0
+	guidance.position.x = inspector.position.x + 814
+	focused.size.x = 176 if mode == 1 else 427
+	var tip := guidance.get_node("Tip") as Label
+	tip.size.x = focused.size.x
+	tip.text = "Preview and Playtest use this draft. Save draft keeps a local copy. Publish writes the supported values to the project."
+	focused.text = "Hover over a field for help and the source of its value.\n\nUse Restore base to follow future changes to the parent."
+	toggle.text = "Collapse" if mode == 1 else "Extend"
+	full.text = "Exit full" if mode == 2 else "Full screen"
+	tint(toggle, mode == 1)
+	tint(full, mode == 2)
+
+
+func draft_path() -> String:
+	if profile_index == 0: return profile_path
+	return profile_path.get_basename() + "-" + str(profile_index + 1) + ".json"
+
+
+func refresh_status(msg: String = "") -> void:
+	undo.disabled = book.past.is_empty()
+	redo.disabled = book.future.is_empty()
+	discard_button.disabled = book.data() == baseline
+	last_weapon.text = "Test   ·   " + book.title(weapon)
+	status.text = msg if msg else ("No open changes" if discard_button.disabled else "Unsaved draft   ·   Preview before publishing")
+	status.tooltip_text = status.text
+	status.add_theme_color_override("font_color", GOLD if msg else DIM)
+
+
+func history(older: bool) -> void:
+	book.travel(older)
+	redraw_all()
+
+
+func ask(caption: String, text: String, task: Callable) -> void:
+	accept = task
+	confirm.title = caption
+	confirm.dialog_text = text
+	confirm.popup_centered(Vector2i(530, 165))
+
+
+func discard() -> void:
+	ask("Discard unsaved edits?", "Restore the last saved library, including all weapon and character edits?", func():
+		book.checkpoint()
+		book.install(baseline.duplicate(true))
+		redraw_all())
+
+
+func save_profile() -> void:
+	get_viewport().gui_release_focus()
+	if profile_index != profile_saved and FileAccess.file_exists(draft_path()):
+		ask("Replace saved draft?", "Overwrite draft %d with the current library?" % (profile_index + 1), save_current)
+		return
+	save_current()
+
+
+func save_current() -> void:
+	if book.save_file(draft_path()):
+		profile_saved = profile_index
+		baseline = book.snapshot()
+		refresh_status("Draft saved locally. The game is unchanged.")
+	else: refresh_status(book.error)
+
+
+func load_profile() -> void:
+	ask("Load saved draft?", "Replace all open edits with the last saved draft?", func():
+		if not book.read_file(draft_path()):
+			refresh_status(book.error if book.error else "No saved draft yet.")
+			return
+		profile_saved = profile_index
+		baseline = book.snapshot()
+		redraw_all())
+
+
+func publish() -> void:
+	if not OS.has_feature("editor"):
+		refresh_status("Publish from the development project in Godot.")
+		return
+	var choice := book.title(book.bound) if book.bound else "original game defaults"
+	ask("Publish game data?", "Write this library to the project for the next launch?\n\nGame axe   ·   " + choice + "\nLeft, right and overhead use light, heavy and overhead damage and timing.\nEdited Raider and Imp combat stats also apply. Other records are lab data.\nPlaytest overrides stay local.", func():
+		if book.save_file(publish_path):
+			refresh_status("Published to the project. Restart the game to use these definitions.")
+		else: refresh_status(book.error))
+
+
+func prompt(action: String) -> void:
+	intent = action
+	ask_name.title = action + "   ·   " + category
+	input.text = book.title(selected) if action == "Rename" else (book.title(selected) + " copy" if action == "Duplicate" else "")
+	input.placeholder_text = "Name"
+	ask_name.popup_centered(Vector2i(430, 125))
+	input.grab_focus()
+	input.select_all()
+
+
+func named() -> void:
+	var text := input.text.strip_edges()
+	if not text: return
+	if intent == "Rename":
+		book.checkpoint()
+		book.rows[selected].title = text
+		redraw_all()
+		return
+	var base: String = book.rows[weapon].parent if category == "Weapons" and book.rows.has(weapon) else ""
+	if category == "Weapons" and not base and book.rows.has("great_axe"): base = "great_axe"
+	var id := book.create(category, text, selected if intent == "Duplicate" else "", base)
+	search.text = ""
+	query = ""
+	choose(id)
+
+
+func generate() -> void:
+	var id := book.create("Characters", "Fighter " + str(book.ids("Characters").size() + 1), actor)
+	var fields: Dictionary = book.rows[id].fields
+	fields.seed = randi_range(1, 999)
+	var random := RandomNumberGenerator.new()
+	random.seed = fields.seed
+	var personalities := book.ids("Personalities")
+	if personalities: fields.personality = personalities[random.randi_range(0, personalities.size() - 1)]
+	var unit := book.values(id)
+	var rank := book.values(unit.proficiency)
+	var pool := book.values(rank.get("pool", ""))
+	var candidates: Array = pool.get("skills", []).duplicate()
+	var picks: Array = []
+	for i in mini(candidates.size(), rank.get("extra_skills", 0)):
+		var weights := PackedFloat32Array()
+		for skill in candidates: weights.append(book.values(skill).ai_weight)
+		if Array(weights).max() <= 0: break
+		picks.append(candidates.pop_at(random.rand_weighted(weights)))
+	fields.skills = picks
+	choose(id)
+	refresh_status("New individual   ·   Seed %d   ·   %d techniques drawn" % [fields.seed, picks.size()])
+
+
+func details() -> void:
+	pass
