@@ -6,7 +6,7 @@ extends "res://tests/party.gd"
 const Gear := preload("res://inventory/gear.gd")
 const Tab := preload("res://levels/world/tavern/tab.gd")
 const Cleanup := preload("res://tests/audio_cleanup.gd")
-const MODES := ["quit", "crash", "tavern", "road", "respawn", "chain", "partial", "backup"]
+const MODES := ["quit", "crash", "tavern", "road", "respawn", "chain", "partial", "backup", "late"]
 
 var mode := "quit"
 var seat := 1
@@ -50,7 +50,7 @@ func run() -> void:
 	if count < 2 or count > 4 or mode not in MODES:
 		fail("Use 2–4 players and one of %s" % [MODES])
 		return
-	if mode in ["partial", "backup"] and count != 4:
+	if mode in ["partial", "backup", "late"] and count != 4:
 		fail("The %s test needs four seats" % mode)
 		return
 	journey = mode in ["tavern", "road"]
@@ -266,6 +266,11 @@ func _survive() -> void:
 	var last: Vector3 = previous[leader].reported_position() if previous.has(leader) else Vector3.ZERO
 	var world: Node = level.tavern if journey else level.get_node("Practice")
 	var waiting: Array = await session.migration.began
+	if mode == "late" and seat == 1:
+		# Both other guests start their handshakes before the elected
+		# player can service the reserved socket. Keep the UI responsive.
+		session.migration.set_process(false)
+		create_timer(3.0).timeout.connect(session.migration.set_process.bind(true))
 	var screen := lobby.get_node("HostMigration")
 	var arrival := Time.get_ticks_msec()
 	var elected := 2 if mode == "backup" else original_count - count + 1

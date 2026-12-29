@@ -638,6 +638,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/host_migration.gd -- 2 quit` | Host exits through the menu. The remaining player takes over and finishes combat. |
 | `godot --headless --path . --script tests/host_migration.gd -- 4 crash` | Stop only the test’s disposable host process. Check the pause, last movement, equipment, Bleed, Trauma and new hits. |
 | `godot --headless --path . --script tests/host_migration.gd -- 4 chain` | Three successive handoffs, including two players with the same name |
+| `godot --headless --path . --script tests/host_migration.gd -- 4 late` | Delay the replacement host for three seconds while both other guests connect. Check that all three survivors resume. |
 | `godot --headless --path . --script tests/host_migration.gd -- 3 respawn` | Quit between death and respawn. Check that the raider returns and each survivor earns XP once. |
 | `godot --headless --path . --script tests/host_migration.gd -- 4 tavern` | Keep chairs, pay for one round, finish the order and drink after changing hosts. |
 | `godot --headless --path . --script tests/host_migration.gd -- 4 road` | Crash in Dunmourn. Keep the world seed, town, party and street clock. |

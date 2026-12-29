@@ -166,7 +166,7 @@ func _advance(now: int) -> void:
 			_ready_sent = true
 			var pose: Dictionary = read_player.call()
 			_ready_to_play.rpc_id(1, pose.position, pose.heading, pose.gear, pose.sheathed, pose.channeling)
-	elif now >= _retry_at:
+	elif _retry_at > 0 and now >= _retry_at:
 		_connect_to_host(now)
 
 
@@ -193,6 +193,11 @@ func _connect_to_host(now: int) -> void:
 	var client := ENetMultiplayerPeer.new()
 	_retry_at = now + RETRY_MS
 	if client.create_client(address, offer.port) == OK:
+		# ENet retransmits its own handshake. Replacing a connecting peer
+		# sends fresh requests from different ports, which can fill every
+		# slot on the reserved socket before the successor starts polling.
+		# Only lost_connection() should schedule another attempt now.
+		_retry_at = 0
 		_session.replace_peer(client)
 		old_host_address = address
 
