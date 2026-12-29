@@ -81,7 +81,7 @@ Channeling costs **4 mana per second**. A full bar lasts 25 seconds. Mana recove
 
 ### Leveling and XP
 
-In Combat Practice, defeat a raider for **50 XP** or a Demon Imp for **20 XP**. Each co-op player earns **50 XP** when the shared practice raider falls, including kills from Bleed or Trauma. The reward appears above the HUD.
+In Combat Practice, defeat a raider for **50 XP** or an [imp](BEASTIARY.md) for **20–50 XP**. A resurrected imp awards no additional XP. Each co-op player earns **50 XP** when the shared practice raider falls, including kills from Bleed or Trauma. The reward appears above the HUD.
 
 Characters start at level 1. The gold XP bar shows progress toward the next level. Reaching level 2 costs 100 XP, reaching level 3 costs another 150 XP, and each subsequent level requires 50 more than the previous one. Extra XP carries over. For example, defeating a raider at 90/100 XP puts you at level 2 with 40/150 XP.
 
@@ -421,7 +421,7 @@ In the co-op test level, walk eight metres straight ahead from spawn to find a s
 
 #### Fighting Demon Imps
 
-In **Combat Practice**, press **G** to call three imps. Press **G** again to bring a second pack in from behind. The shortcut allows up to six living imps. The regular timer in the upper left still spawns one imp every 30 seconds of active play. **R** resets the arena.
+In solo **Combat Practice**, press **G** to call three hatchet imps or **T** to fight the [imp warband](#the-imp-warband). A second pack approaches from behind. The shortcuts fill up to six living imps. The clock still adds a hatchet imp every 30 seconds of active play. **R** resets the arena.
 
 Each [Demon Imp](BEASTIARY.md) has **40 HP**, chases at **3.5 m/s** and deals **5 damage** with an unblocked hatchet strike. You can outsprint it. Check the target panel in the upper right for its range and stance.
 
@@ -429,9 +429,23 @@ Each [Demon Imp](BEASTIARY.md) has **40 HP**, chases at **3.5 m/s** and deals **
 - **Dodging** means the imp hops back up to 1.35 m. A long weapon can still catch it. Pin it against another imp or the edge of the arena to deny the retreat.
 - Both defenses share a **2.2-second cooldown**. Follow up quickly or step out of reach once the imp commits to its chop. A punch makes it flinch without cancelling the chop.
 
-A killing punch knocks the imp backwards. A finishing slash sends it in the direction the blade was moving. The imp drops its hatchet in either case. The body and weapon stay where they land until you reset or leave Combat Practice. The hatchet is scenery and cannot be picked up.
+A killing punch knocks the imp backwards. A finishing slash sends it in the direction the blade was moving. The body and weapon stay where they land until a shaman raises the imp or you leave or reset the arena. Only the original wielder can pick up the weapon.
 
 [Pack encounter and counters](docs/screenshots/imp-combat.mp4) · [Fallen imp and hatchet](docs/screenshots/imp-defeat.png) · [Blender workflow and pack performance](tools/imp/README.md) · [Practice preview](docs/screenshots/raider.png) · [Warrior punch](docs/screenshots/punch.png)
+
+##### The imp warband
+
+[Watch the fight and recovery](docs/screenshots/imp-warband.mp4) · [See the three variants](docs/screenshots/imp-warband.jpg)
+
+Press **T** for one of each, or use the number row to practice against a single opponent.
+
+| Key | Opponent | HP | How to counter it |
+| --- | --- | ---: | --- |
+| **4** | Crossbow Imp | 30 | Watch for the red flash. Its aim is locked for the last quarter-second. Sidestep the bolt, dodge or block, then close in during reload. |
+| **5** | Imp Shaman | 56 | Hit it or sweep it to interrupt a spell. Watch for a staff strike when you get close. |
+| **6** | Imp Axeman | 80 | Step out of the two-handed chop during its 1.1-second windup. Strikes on its randomized plates ring against metal. Damage stays consistent across kits. |
+
+Green magic restores up to **18 HP** to a wounded ally. Gold magic takes **2.5 seconds** to raise a fallen imp. Let the shaman finish to see the imp rise at **half health**, recover its own weapon and rejoin the fight. You can attack it during the pickup. A shaman can heal every six seconds and resurrect every fifteen.
 
 ### Create or select a character
 
@@ -628,6 +642,8 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_combat.gd` | Pack pursuit, shared mesh, hitbox, guard, weapon recoil, backstep, great weapons, flanking and ledges |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
+| `godot --headless --path . --fixed-fps 60 --script tests/imp_warband.gd` | Practice shortcuts, randomized armor, two-handed contact, crossbow aiming, cover, block, dodge and bolts in flight |
+| `godot --headless --path . --fixed-fps 60 --script tests/imp_shaman.gd` | Healing, interruptions, contested resurrection, weapon pickup around obstacles, half health, resumed attacks and single XP credit |
 | `godot --headless --path . --fixed-fps 60 --script tests/shields.gd` | Shield armor, durability, breakage, swaps, drops, legacy saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder pins, wind, body and scenery contact, weapon draws and stows, rolling, slopes, settling, frame rates and respawns |

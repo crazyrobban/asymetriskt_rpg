@@ -15,9 +15,21 @@ Preview actions on `ImpRig` at 30 fps. Godot imports `Idle-loop` and `Walk-loop`
 
 The 12-frame `Hit` action adds recoil to the current pose. Keep its first and last poses at rest. Animate rotation only and leave the hips and legs unkeyed so the feet stay on their original path. The modifier in `enemies/imp_recoil.gd` applies the animated rotations relative to each bone’s rest pose.
 
+## Imp variants
+
+The [warband](../../docs/screenshots/imp-warband.jpg) uses the same source rig. Edit the equipment in `warband_gear.py` and the grip and footwork keys in `motions.py`. The builder reopens the original Blender file for each export and bakes the hands to the weapon. In Godot, `stature` scales both the art and its scene-local collision capsule.
+
+| Model | Contact frame at 30 fps | In-game checks |
+| --- | --- | --- |
+| Crossbow | Shoot 27 | The nocked bolt must leave the stirrup when the string snaps. Check the muzzle and string anchors in `crossbow.gd` after changing the stock. |
+| Shaman | Attack 22, Mend 32, Raise 75 | Keep the crystal aligned to the spell origin. Interrupt the cast and check that its glow disappears. |
+| Axeman | Attack 33 | Keep both hands on the shaft. Each separate plate follows one bone named in `axeman.gd`. Test with and without the helmet. |
+
 ## Death physics
 
-Keep the entire hatchet weighted to the `Hatchet` bone. On defeat, `enemies/imp_ragdoll.gd` drives it from a separate rigid body. Check the collision shapes there after changing the rig or weapon. Once all parts settle, the skeleton retains its final pose and the game removes the bodies and joints.
+Weight each weapon to the original `Hatchet` bone. On defeat, `enemies/imp_ragdoll.gd` drives it from a separate rigid body. Check the collision shapes there after changing the rig or weapon. Once all parts settle, the skeleton retains its final pose and the game removes the bodies and joints.
+
+Only settled bodies enter `fallen_imps`. A shaman reserves one body while casting. On success the new controller reuses the fallen model, armor and weapon. `enemies/warband/reclaim.gd` holds the grip fixed in world space while the imp rises and walks to it. Keep the handle origin in the right palm so the weapon can follow the hand through the lift.
 
 The neck, shoulders and hips have separate geometry. Keep those seams free of shared triangles and blended weights so fallen imps can keep their imported levels of detail. Matching elbow or knee cuts share a replacement mesh until the last body is removed.
 
@@ -29,14 +41,17 @@ Run from the repository root after saving Blender edits.
 
 ```sh
 blender --background tools/imp/demon_imp.blend -noaudio --python-exit-code 1 --python tools/imp/export.py
+blender --background tools/imp/demon_imp.blend -noaudio --python-exit-code 1 --python tools/imp/build_warband.py
 godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd
 godot --headless --path . --fixed-fps 60 --script tests/imp_combat.gd
 godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd
+godot --headless --path . --fixed-fps 60 --script tests/imp_warband.gd
+godot --headless --path . --fixed-fps 60 --script tests/imp_shaman.gd
 godot --headless --path . --fixed-fps 60 --script tests/gore.gd
 ```
 
-Commit the source and exported `enemies/demon_imp.glb` together. The game loads the GLB directly, so players do not need Blender.
+To rebuild one variant, append `-- crossbow`, `-- shaman` or `-- axeman` to the second Blender command. Commit source changes alongside the affected GLBs in `enemies/` or `enemies/warband/`. The game loads the exports directly, so players do not need Blender.
 
 ## Measure pack cost
 
@@ -45,6 +60,7 @@ Run with a graphics driver. Each command creates a temporary warrior and writes 
 ```sh
 godot --path . --disable-vsync --fixed-fps 60 --script tools/imp/profile.gd -- out=build/imp-lineup
 godot --path . --disable-vsync --fixed-fps 60 --script tools/imp/profile.gd -- live=6 out=build/imp-fight
+godot --path . --disable-vsync --fixed-fps 60 --script tools/imp/profile.gd -- live=6 warband out=build/imp-warband
 ```
 
 The lineup keeps the camera and positions fixed with AI off and animations running. Compare its screenshots before comparing numbers. Each view warms up for 60 frames and measures 240. The table shows median results across three launches per revision on an RTX 4070 SUPER, Godot 4.8 Compatibility, 1920 × 1080 with high shadows. Counts and frame times cover the entire scene, including the HUD.
@@ -60,3 +76,16 @@ The lineup keeps the camera and positions fixed with AI off and animations runni
 To reproduce the baseline, run the same script by absolute path in a checkout of `37825a9`. The updated model uses one surface and 7,349 imported vertices, down from 20 surfaces and 14,670 vertices.
 
 Use `live=3` or `live=6` for eight seconds of combat with AI, spawning, sword attacks and impacts. Three six-imp trials gave a median frame time of 2.75 ms and a worst frame of 10.65 ms. Arena loading is separate. Preparing the OpenGL shaders there added about 45 ms on this system and reduced the hitch on first contact.
+
+### Mixed packs
+
+The `warband` option replaces each hatchet trio with an axeman, crossbow imp and shaman. The live test seeds the equipment rolls and uses the same eight attacks in both fights. The two encounters put different numbers of enemies in the camera's view.
+
+These are three 480-frame runs per group with a warm graphics cache on the same GPU and resolution. Spawn, median and p95 are medians across launches. The last column is the slowest individual frame.
+
+| Six enemies | Spawn (ms) | Median (ms) | p95 (ms) | Worst (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Hatchet imps | 3.40 | 2.75 | 3.26 | 6.97 |
+| Two warbands | 3.82 | 2.80 | 3.24 | 7.38 |
+
+The practice scene renders the skinned mesh, bolt, spell effects, trails and impact shaders once offscreen with matching light, shadows and fog. With a fresh NVIDIA cache, one mixed run took 9.6 seconds to set up the arena, then peaked at 8.66 ms during combat.
