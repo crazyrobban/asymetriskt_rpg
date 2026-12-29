@@ -7,13 +7,17 @@ var _bones: Dictionary[int, int] = {}
 var _time := 0.0
 
 
-func _init(rig: Skeleton3D, clip: Animation) -> void:
+func _init(rig: Skeleton3D, clip: Animation, two_handed := false) -> void:
 	active = false
 	_clip = clip
 	for track in clip.get_track_count():
 		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D or clip.track_get_key_count(track) < 2:
 			continue
-		var bone := rig.find_bone(clip.track_get_path(track).get_subname(0))
+		var key := clip.track_get_path(track).get_subname(0)
+		# Let the spine carry both arms together on a rigid two-handed grip.
+		if two_handed and key in [&"Arm.R", &"Arm.L", &"Elbow.R", &"Elbow.L"]:
+			continue
+		var bone := rig.find_bone(key)
 		if bone >= 0:
 			_bones[track] = bone
 

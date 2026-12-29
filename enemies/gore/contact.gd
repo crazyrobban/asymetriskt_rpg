@@ -69,12 +69,13 @@ func locate(enemy, point: Vector3, head: bool, confirmed := "") -> void:
 					_consider(point, key, RAIDER[limb], node.global_transform, node)
 	else:
 		var rig: Skeleton3D = enemy.rig
+		var stature := rig.global_basis.get_scale().x
 		for i in rig.get_bone_count():
 			var key := String(rig.get_bone_name(i))
 			var kind := key.get_slice(".", 0)
 			if IMP.has(kind):
 				var frame := rig.global_transform * rig.get_bone_global_pose(i)
-				_consider(point, key, IMP[kind], frame, rig.get_node("Cinder"), i)
+				_consider(point, key, IMP[kind], frame, rig.get_node("Cinder"), i, stature)
 		if part in ["Head", "Spine"]:
 			var head_id := rig.find_bone("Head")
 			var neck := rig.global_transform * rig.get_bone_global_pose(head_id)
@@ -83,18 +84,21 @@ func locate(enemy, point: Vector3, head: bool, confirmed := "") -> void:
 				part = "Neck"
 				bone = head_id
 				center = neck.origin
-				radius = 0.095
+				radius = 0.095 * stature
 
 
 func _consider(point: Vector3, key: String, segment: Array, frame: Transform3D,
-		mesh: MeshInstance3D, index := -1) -> void:
+		mesh: MeshInstance3D, index := -1, scale := 1.0) -> void:
 	var closest := Geometry3D.get_closest_point_to_segment(point, frame * Vector3(0, segment[0], 0),
 			frame * Vector3(0, segment[1], 0))
-	var separation := point.distance_to(closest) - float(segment[2])
+	# The segment endpoints already include the skeleton transform. The
+	# radius also needs the imp's scale to put the wound on the skin.
+	var width := float(segment[2]) * scale
+	var separation := point.distance_to(closest) - width
 	if separation < _distance:
 		_distance = separation
 		center = closest
-		radius = segment[2]
+		radius = width
 		surface = mesh
 		bone = index
 		part = key

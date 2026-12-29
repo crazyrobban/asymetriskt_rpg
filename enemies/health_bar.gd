@@ -24,12 +24,15 @@ func display(enemy: Enemy, caption: Label, player: CharacterBody3D) -> void:
 	caption.text = "%s   ·   %d / %d" % [enemy.display_name, enemy.health, enemy.max_health]
 	var distance := player.global_position.distance_to(enemy.global_position)
 	var status := "%.1f m" % distance
+	var hint := enemy.combat_hint()
 	if enemy.state == Enemy.State.PRONE:
 		status += "   ·   Prone"
 	elif enemy.state == Enemy.State.GUARD:
 		status += "   ·   Guarding"
 	elif enemy.state == Enemy.State.BACKSTEP:
 		status += "   ·   Dodging"
+	elif hint:
+		status += "   ·   " + hint
 	elif enemy.get("helmet_on") != null:
 		status += "   ·   " + ("Helmet on" if enemy.get("helmet_on") else "Head exposed")
 	elif enemy.bleed_ticks:

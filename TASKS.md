@@ -82,7 +82,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-102 | Wooden round shield and metal heater shield | Robert | ![Done] | 14, 26, 60 | Equip either shield with a sword, axe or mace. Verify high shield armor applies only while actively blocking with the shield raised. Each blocked hit wears down that shield. At zero durability it gives no protection. Check inventory stats, swaps, drops, saves and co-op appearance. |
 | RPG-104 | Split placeholder weapon damage and standardize durability | Robert | ![Done] | 88, 101, 102 | Show piercing, slashing and blunt damage for every weapon, including both daggers. Verify the values add up to the damage dealt by a normal hit. Every item starts at 100 durability. Check shield wear and saved inventories. |
 | RPG-114 | Demon Imp movement, defense and appearance | Robert | ![Done] | 18, 25, 55 | Give the imp a faster pursuit, a backward dodge against incoming attacks and a visible guard against smaller weapons. Greatswords and greataxes must break through. Keep its size, improve the silhouette and face, and check rendering cost in packs. |
-| RPG-136 | Crossbow imp, shaman and armored axeman | Robert | In progress | 55, 114 | Fight a ranged imp, a larger healing shaman and a larger two-handed axeman with sparse randomized armor. Verify a raised imp recovers its own fallen weapon and returns to combat at half health. |
+| RPG-136 | Crossbow imp, shaman and armored axeman | Robert | ![Done] | 55, 114 | Fight a ranged imp, a larger healing shaman and a larger two-handed axeman with sparse randomized armor. Verify a raised imp recovers its own fallen weapon and returns to combat at half health. |
 
 ### Weapon attack animations
 
@@ -194,6 +194,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-116 | Highhaven shopkeepers and market props | Robert | In progress | 99 | Give the Outfitter and Provisions keeper distinct civilian clothes. Inspect both stalls up close for detailed goods, fittings and signs. Check greetings, vendor sites and access across seeds. |
 
 ## Blockers and playtest notes
+
+**RPG-136** — [Watch the warband](docs/screenshots/imp-warband.mp4) or press **T** in Combat Practice. Wound the axeman and leave the shaman alive to see the green heal. Defeat the axeman and let the gold spell finish. He returns at 40/80 HP, picks up the same axe and attacks again. Repeat and interrupt the shaman with a hit. **4**, **5** and **6** call the crossbow imp, shaman and axeman individually.
 
 **RPG-129** — [Watch four players load](docs/screenshots/party-loading.mp4) or [repeat the benchmarks](README.md#the-amber-hart). On a 1080p RTX 4070 SUPER, two solo road laps on seed 667 went from 27 frames over 33.3 ms to zero. First load rose from 12.5 to 29.7 seconds, then took 7.7 seconds on a cached restart. Seed 669 still had a 91 ms frame turning in Dunmourn. A guest in a local four-player party on seed 806756 saw the worst tavern entrance frame fall from 1,395 to 39 ms. Test on separate networks and native Windows next.
 

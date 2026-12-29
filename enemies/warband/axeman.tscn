@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/imp_actor.tscn" id="1"]
+[ext_resource type="Script" path="res://enemies/warband/axeman.gd" id="2"]
+[ext_resource type="PackedScene" path="res://enemies/warband/axeman.glb" id="3"]
+
+[node name="ImpAxeman" instance=ExtResource("1")]
+script = ExtResource("2")
+display_name = "Imp Axeman"
+stature = 1.42
+max_health = 80
+xp_reward = 50
+damage = 16
+chase_speed = 2.65
+attack_distance = 1.59
+reach = 2.13
+windup = 1.1
+recovery = 1.32
+
+[node name="Model" parent="." instance=ExtResource("3")]
+
+[node name="Action" type="AudioStreamPlayer3D" parent="."]
+bus = &"SFX"
+position = Vector3(0, 1.42, 0)
+unit_size = 5.0
+max_db = 0.0
+max_distance = 23.0

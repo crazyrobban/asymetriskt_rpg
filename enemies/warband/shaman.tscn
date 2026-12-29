@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/imp_actor.tscn" id="1"]
+[ext_resource type="Script" path="res://enemies/warband/shaman.gd" id="2"]
+[ext_resource type="PackedScene" path="res://enemies/warband/shaman.glb" id="3"]
+
+[node name="ImpShaman" instance=ExtResource("1")]
+script = ExtResource("2")
+display_name = "Imp Shaman"
+stature = 1.2
+max_health = 56
+xp_reward = 40
+damage = 8
+chase_speed = 2.55
+attack_distance = 1.48
+reach = 1.99
+windup = 0.733333
+recovery = 1.22
+
+[node name="Model" parent="." instance=ExtResource("3")]
+
+[node name="Action" type="AudioStreamPlayer3D" parent="."]
+bus = &"SFX"
+position = Vector3(0, 1.2, 0)
+unit_size = 5.0
+max_db = 0.0
+max_distance = 23.0

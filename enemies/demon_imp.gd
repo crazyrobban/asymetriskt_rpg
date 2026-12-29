@@ -1,14 +1,7 @@
-extends "res://enemies/melee_enemy.gd"
+extends "res://enemies/imp_actor.gd"
 
 signal weapon_deflected
 
-const Ragdoll := preload("res://enemies/imp_ragdoll.gd")
-const Recoil := preload("res://enemies/imp_recoil.gd")
-const FLESH := preload("res://assets/audio/combat/hit_flesh.ogg")
-const CLANG := preload("res://assets/audio/combat/hit_armor_2.ogg")
-# Two 0.70 m steps in 12 frames at 30 fps.
-const STRIDE_SPEED := 3.5
-const RETREAT_DISTANCE := 1.35
 const STRIKES := [Blade.Move.LEFT, Blade.Move.RIGHT, Blade.Move.OVERHEAD, Blade.Move.STAB]
 const NOTICE_TIME := 0.15
 const DEFENSE_COOLDOWN := 2.2
@@ -17,26 +10,9 @@ const GUARD_DOWN := 0.50
 
 @export var dodge_next := false
 
-var remains: Ragdoll
 var _watched: CharacterBody3D
 var _cooldown := 0.0
 var _retreat := Vector3.ZERO
-
-@onready var hit_sound: AudioStreamPlayer3D = $Model/HitFlesh
-@onready var animation: AnimationPlayer = $Model/AnimationPlayer
-@onready var rig: Skeleton3D = $Model/ImpRig/Skeleton3D
-@onready var recoil := Recoil.new(rig, animation.get_animation(&"Hit"))
-
-
-func _ready() -> void:
-	var body := rig.get_node("Cinder") as MeshInstance3D
-	body.material_override = preload("res://enemies/imp_finish.tres")
-	# Keep detail up close and use the imported mesh LODs earlier in a pack.
-	body.lod_bias = 0.13
-	rig.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_PHYSICS
-	rig.add_child(recoil)
-	animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
-	animation.play(&"Idle")
 
 
 func _fight(delta: float, offset: Vector3, distance: float) -> void:
@@ -101,21 +77,6 @@ func _on_attack(weapon: int, move: int, _origin: Vector3, _left: bool) -> void:
 	elapsed = 0.0
 
 
-func _can_retreat(away: Vector3) -> bool:
-	# Sweep the actual body and check the floor under the path and rear foot.
-	if test_move(global_transform, away * RETREAT_DISTANCE):
-		return false
-	var space := get_world_3d().direct_space_state
-	for distance in [RETREAT_DISTANCE * 0.5, RETREAT_DISTANCE + _radius]:
-		var foot: Vector3 = global_position + away * distance
-		var floor_ray := PhysicsRayQueryParameters3D.create(foot + Vector3.UP * 0.2,
-				foot + Vector3.DOWN * 0.2, collision_mask, [get_rid()])
-		var surface := space.intersect_ray(floor_ray)
-		if surface.is_empty() or surface.normal.y < 0.75:
-			return false
-	return true
-
-
 func _light_weapon(weapon: int) -> bool:
 	return Gear.WEAPON_DAMAGE.has(weapon) and not (weapon & Gear.HEAVY)
 
@@ -140,39 +101,4 @@ func _react_to_hit() -> void:
 		state = State.CHASE
 		elapsed = 0.0
 		velocity = Vector3.ZERO
-	hit_sound.stream = FLESH
-	hit_sound.play()
-	recoil.play()
-
-
-func _die(impulse: Vector3) -> void:
-	remove_from_group("enemies")
-	animation.pause()
-	recoil.active = false
-	remains = Ragdoll.new()
-	remains.name = "FallenImp"
-	get_tree().current_scene.add_child(remains)
-	$Model.reparent(remains)
-	# Play on the reparented model so removing the enemy cannot cut off the impact.
-	hit_sound.stream = FLESH
-	hit_sound.play()
-	remains.start(rig, impulse, velocity)
-	queue_free()
-
-
-func _animate(_delta: float) -> void:
-	if state in [State.GUARD, State.BACKSTEP]:
-		return
-	# Continue the same chop through impact and the start of recovery.
-	if state == State.SWING:
-		if animation.current_animation != &"Attack":
-			animation.play(&"Attack", 0.08)
-	elif state == State.RECOVER and animation.current_animation == &"Attack":
-		return
-	elif state == State.CHASE and velocity.length_squared() > 0.01:
-		if animation.current_animation != &"Walk":
-			animation.play(&"Walk", 0.1, chase_speed / STRIDE_SPEED)
-			# Offset the run cycle so a pack doesn't march in lockstep.
-			animation.seek(fmod(get_index() * 0.15, animation.current_animation_length))
-	elif animation.current_animation != &"Idle":
-		animation.play(&"Idle", 0.12)
+	super._react_to_hit()
