@@ -5,9 +5,10 @@ signal resize_phase(index: int, delta_ms: int)
 signal resize_combo(edge: int, tick: int)
 
 const Preview := preload("res://tools/combat_lab_beta/preview.gd")
-const LEFT := 126.0
+const LEFT := 142.0
 const COLORS := {"Hit": "ff926d", "Combo": "57ddbe", "Input buffer": "91b5fe",
 	"Movement": "83c9e6", "Parry cancel": "e5b870", "Dodge cancel": "c1a0ff",
+	"Light cut cancel": "69d3ef", "Shaft bash cancel": "ed93b2", "Heavy cancel": "c0d987",
 	"Counter": "55dfc2", "Evade": "c1a0ff", "Parry": "e5b870"}
 const PHASE_COLORS := ["344b60", "42627b", "396c79", "347c70", "395b70", "374560"]
 var preview: Preview
@@ -62,26 +63,28 @@ func _draw() -> void:
 			_handle(_x(i), 22, 26, "phase", index)
 		start = i
 		segment += 1
-	var y := 52.0
+	var y := 50.0
+	var spacing := minf(19, (size.y - y) / maxf(1, preview.tracks.size()))
+	var height := spacing - 4
 	for key in preview.tracks:
 		var color := Color(COLORS[key])
 		var samples: Array = preview.tracks[key]
-		_label(Vector2(17, y + 14), key, color)
-		draw_rect(Rect2(LEFT, y + 3, _x(end) - LEFT, 12), Color("223343"))
+		_label(Vector2(17, y + spacing / 2 + 5), key, color)
+		draw_rect(Rect2(LEFT, y + 2, _x(end) - LEFT, height), Color("223343"))
 		start = -1
 		for i in range(end + 1):
 			if i < end and samples[i]:
 				if start < 0:
 					start = i
 			elif start >= 0:
-				draw_rect(Rect2(_x(start), y + 3, _x(i) - _x(start), 12), color)
+				draw_rect(Rect2(_x(start), y + 2, _x(i) - _x(start), height), color)
 				if key == "Combo" and (preview.profile != 0 or preview.tuning.values.early):
-					_handle(_x(start), y, 18, "combo", 0)
-					_handle(_x(i), y, 18, "combo", 1)
+					_handle(_x(start), y, spacing, "combo", 0)
+					_handle(_x(i), y, spacing, "combo", 1)
 				start = -1
 		if key == "Hit" and preview.contact >= 0:
-			draw_circle(Vector2(_x(preview.contact), y + 9), 5, Color.WHITE)
-		y += 19
+			draw_circle(Vector2(_x(preview.contact), y + spacing / 2), 5, Color.WHITE)
+		y += spacing
 	var playhead := _x(preview.cursor)
 	draw_line(Vector2(playhead, 17), Vector2(playhead, size.y), Color.WHITE, 2)
 	draw_colored_polygon([Vector2(playhead - 5, 16), Vector2(playhead + 5, 16),

@@ -1,7 +1,7 @@
 extends "res://tools/combat_lab_beta/chrome.gd"
 
 signal changed
-signal expand(cancellation: bool)
+signal expand(cancellation: bool, mode: int)
 const Preview := preload("res://tools/combat_lab_beta/preview.gd")
 const A := Preview.Action
 const Tune := Preview.Tuning
@@ -25,12 +25,18 @@ func _section(caption: String) -> bool:
 	var closed: bool = folded.get(caption, false)
 	var detailed := caption == "Cancellation" or (caption == "Animation" and preview.profile >= 0)
 	if detailed:
-		var open := button(rows, Rect2(200, y, 80, 30), "Expand", expand.emit.bind(caption == "Cancellation"))
-		tint(open, true)
-	var header := button(rows, Rect2(10, y, 185 if detailed else 270, 30), (" +   " if closed else " −   ") + caption,
+		var cancel := caption == "Cancellation"
+		var open := button(rows, Rect2(139, y, 62, 30), "Expand", expand.emit.bind(cancel, 1))
+		var full := button(rows, Rect2(204, y, 78, 30), "Full screen", expand.emit.bind(cancel, 2))
+		for item in [open, full]:
+			item.add_theme_font_size_override("font_size", 12)
+			tint(item, true)
+	var header := button(rows, Rect2(10, y, 126 if detailed else 270, 30), (" +   " if closed else " −   ") + caption,
 		func():
 			folded[caption] = not closed
 			rebuild())
+	if detailed:
+		header.add_theme_font_size_override("font_size", 13)
 	header.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	y += 34
 	return not closed
@@ -114,10 +120,25 @@ func rebuild(reset_scroll := false) -> void:
 	if a in Preview.SOURCES:
 		if _section("Cancellation"):
 			var source: String = Preview.SOURCES[a]
-			for target in ["parry", "dodge"]:
+			for target in preview.cancel_targets():
+				var allowed := Tune.Rules.key(source, target, "allow")
+				var check := CheckBox.new()
+				check.text = Preview.cancel_title(target)
+				check.disabled = not preview.cancel_available(target)
+				if check.disabled:
+					check.text += "  ·  Off in rules"
+				check.button_pressed = not check.disabled and bool(tune.values[allowed])
+				put(rows, check, Rect2(13, y, 257, 30))
+				y += 32
+				check.toggled.connect(func(on):
+					tune.values[allowed] = int(on)
+					rebuild()
+					changed.emit())
+				if not check.button_pressed:
+					continue
 				for part in ["prep", "wind"]:
 					var key := Tune.Rules.key(source, target, part)
-					_field(target.capitalize() + (" · Prepare" if part == "prep" else " · Windup"),
+					_field("Preparation" if part == "prep" else "Windup",
 						tune.values[key], Vector2(0, 100), "%", func(n): tune.values[key] = roundi(n))
 	if p >= 0:
 		if _section("Animation"):

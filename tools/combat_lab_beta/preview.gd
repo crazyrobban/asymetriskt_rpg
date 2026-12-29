@@ -11,12 +11,12 @@ var profile: int:
 var cuts := {}
 var phases: Array[String] = []
 var tracks := {}
+var cancel_actions := {}
 # One entry per measured frame. The draw belongs to preparation, while
 # the bash uses its own drive and plant ticks instead of the blade clock.
 var cancel_parts := PackedStringArray()
 const WORKING := 3
 var split_at := 525
-var prefer_full := false
 var contact := -1
 var cursor := 0
 var length: int:
@@ -82,7 +82,6 @@ func preset(save: bool, slot: int) -> bool:
 		if slot == WORKING:
 			file.set_value(section, "action", selected)
 			file.set_value(section, "split", split_at)
-			file.set_value(section, "full", prefer_full)
 		return file.save(tuning.path) == OK
 	if result != OK or not file.has_section(section):
 		return false
@@ -103,7 +102,6 @@ func preset(save: bool, slot: int) -> bool:
 		var split = file.get_value(section, "split", 525)
 		if split is int:
 			split_at = clampi(split, 370, 600)
-		prefer_full = file.get_value(section, "full", false) == true
 	return true
 
 
@@ -149,6 +147,30 @@ func seek(tick: int) -> void:
 		advance()
 
 
+func cancel_targets() -> Array:
+	var targets := []
+	if selected in SOURCES:
+		for target in Rules.TARGETS:
+			if target != SOURCES[selected]:
+				targets.append(target)
+	return targets
+
+
+func cancel_available(target: String) -> bool:
+	# Leave individual disabled transitions selectable, but respect global rules.
+	var v := tuning.values.duplicate()
+	v[Rules.key(SOURCES[selected], target, "allow")] = 1
+	return v.refined and Rules.enabled(v, SOURCES[selected], target)
+
+
+static func cancel_title(target: String) -> String:
+	return Rules.TITLES[Rules.TARGETS.find(target)]
+
+
+static func cancel_track(target: String) -> String:
+	return cancel_title(target) + " cancel"
+
+
 func measure() -> void:
 	phases.clear()
 	tracks.clear()
@@ -160,9 +182,11 @@ func measure() -> void:
 		tracks["Hit"] = []
 	if selected in [Action.LIGHT, Action.HEAVY, Action.DRAW]:
 		tracks["Combo"] = []
-	if selected in SOURCES:
-		tracks["Parry cancel"] = []
-		tracks["Dodge cancel"] = []
+	cancel_actions.clear()
+	for target_name in cancel_targets():
+		var track := cancel_track(target_name)
+		cancel_actions[track] = CANCEL_TARGETS.find_key(target_name)
+		tracks[track] = []
 	if selected in [Action.KICK, Action.PARRY, Action.DODGE]:
 		tracks["Evade" if selected == Action.DODGE else "Parry"] = []
 	if selected == Action.PARRY:
@@ -211,12 +235,15 @@ func _sample() -> void:
 	# Query live cancel eligibility without accepting any live player input.
 	demonstration = false
 	cancel_parts.append("prep" if preparing() else ("wind" if windup_depth() >= 0 else ""))
-	var parry := can_cancel(Action.PARRY, Vector2.RIGHT)
-	var evade := can_cancel(Action.DODGE, Vector2.RIGHT)
-	demonstration = true
 	var states := {"Hit": active_hit, "Combo": _window(), "Input buffer": can_buffer(),
 		"Movement": frame < span.y and frame >= span.y - movement,
-		"Parry cancel": parry, "Dodge cancel": evade, "Counter": can_kick(),
+		"Counter": can_kick(),
 		"Parry": action == Action.PARRY and _parrying(), "Evade": dodge.evading}
+	for key in cancel_actions:
+		var next: Action = cancel_actions[key]
+		# Neutral attacks preserve the current grip. Defenses require a direction.
+		var axis := Vector2.RIGHT if next in [Action.PARRY, Action.DODGE] else Vector2.ZERO
+		states[key] = can_cancel(next, axis)
+	demonstration = true
 	for key in tracks:
 		tracks[key].append(states[key])

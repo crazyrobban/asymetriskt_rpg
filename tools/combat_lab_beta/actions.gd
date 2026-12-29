@@ -80,7 +80,7 @@ func _ready() -> void:
 	var loaded := preview.preset(false, Preview.WORKING)
 	select_action(preview.selected, loaded)
 	_sync_fields()
-	get_window().title = "Combat Lab Beta  |  Action editor"
+	get_window().title = "Combat Lab Beta  |  Actions & cancellation"
 
 
 func _stage() -> void:
@@ -283,12 +283,12 @@ func _cancel_changes() -> void:
 	_notice("Saved values restored")
 
 
-func _expand(cancellation: bool) -> void:
+func _expand(cancellation: bool, requested := 1) -> void:
 	if return_frame < 0:
 		return_frame = preview.cursor
 		return_playing = playing
 	workspace.cancellation = cancellation
-	_layout(2 if preview.prefer_full else 1)
+	_layout(requested)
 
 
 func _layout(next: int) -> void:
@@ -305,8 +305,7 @@ func _layout(next: int) -> void:
 		holder.size = Vector2(764, 430)
 		inspector.rebuild()
 		return
-	preview.prefer_full = mode == 2
-	workspace.full = preview.prefer_full
+	workspace.full = mode == 2
 	workspace.baseline = saved
 	if mode == 1:
 		holder.position = Vector2(0, 56)

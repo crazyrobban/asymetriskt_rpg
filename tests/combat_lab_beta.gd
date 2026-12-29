@@ -64,13 +64,26 @@ func _run() -> void:
 	if "--screenshot" in OS.get_cmdline_user_args():
 		await capture("animation-split")
 	work._switch(true)
-	editor._layout(2)
+	check(work.enabled.keys() == ["parry", "dodge", "light", "bash"], "Heavy cancel destinations")
+	check(work.fields.size() == 8, "Each heavy cancel needs preparation and windup controls")
+	for target in ["light", "bash"]:
+		var track: Array = rig.tracks[rig.cancel_track(target)]
+		check(track.has(true) and track.count(true) == rig.cancel_parts.count("prep"), "Default preparation cancel " + target)
+	if "--screenshot" in OS.get_cmdline_user_args():
+		await capture("cancel-expanded")
+	work.layouts[2].pressed.emit()
+	check(editor.mode == 2, "Full screen layout")
 	work.fields[1].field.value = 65
 	editor._physics_process(0)
 	check(rig.tuning.values.parry_heavy_pct == 65, "Change parry windup")
 	check(work.fields[1].slider.value == 65, "Keep slider and number in sync")
 	if "--screenshot" in OS.get_cmdline_user_args():
 		await capture("cancellation")
+	work.enabled["light"].button_pressed = false
+	work.fields[7].slider.value = 50
+	editor._physics_process(0)
+	check(not rig.tracks["Light cut cancel"].has(true), "Disable light cut")
+	check(rig.tracks["Shaft bash cancel"].count(true) > rig.cancel_parts.count("prep"), "Extend bash into windup")
 	work.enabled["dodge"].button_pressed = false
 	editor._physics_process(0)
 	check(not rig.tracks["Dodge cancel"].has(true), "Disable dodge")
@@ -78,14 +91,19 @@ func _run() -> void:
 	editor._physics_process(0)
 	check(editor.mode == 0 and not editor.unsaved and rig.snapshot() == before and rig.cursor == marker,
 		"Cancel restores all values and frame")
-	editor._expand(false)
-	editor._layout(2)
+	editor.inspector.expand.emit(false, 1)
+	check(editor.mode == 1, "Expand always returns to expanded view")
+	work.layouts[0].pressed.emit()
+	editor.inspector.expand.emit(false, 2)
+	check(editor.mode == 2, "Direct full screen from compact view")
 	work.fields[2].field.value = 280
 	editor._physics_process(0)
 	if "--screenshot" in OS.get_cmdline_user_args():
 		await capture("animation")
 	work._switch(true)
 	work.fields[1].slider.value = 50
+	work.fields[5].slider.value = 30
+	work.enabled.bash.button_pressed = false
 	editor._physics_process(0)
 	work.save_button.pressed.emit()
 	check(editor.mode == 0 and not editor.unsaved, "Save and return to preview")
@@ -103,6 +121,8 @@ func _run() -> void:
 	root.add_child(reopened)
 	check(reopened.preview.tuning.values.parry_heavy_pct == 50 and reopened.preview.tuning.profiles[1][2] == 280,
 		"Reopen saved edits")
+	check(reopened.preview.tuning.values.light_heavy_pct == 30 and not reopened.preview.tuning.values.allow_heavy_bash,
+		"Reopen attack cancellation edits")
 	reopened.free()
 	editor._preset(2)
 	editor._physics_process(0)
@@ -144,10 +164,17 @@ func _run() -> void:
 		editor._physics_process(0)
 		editor._expand(true)
 		editor._layout(2)
-		check(work.fields.size() == 4, "Expected four percentage controls")
+		check(work.enabled.keys() == rig.cancel_targets(), "All valid targets listed")
+		check(not work.enabled.has(rig.SOURCES[move]), "No self cancellation")
+		check(work.enabled.heavy.disabled, "Heavy replacement disabled by default")
 		work._reset_section()
 		work.cancel_button.pressed.emit()
 		editor._physics_process(0)
+	editor.select_action(A.HEAVY)
+	rig.tuning.values.grip = 1
+	rig.tuning.values.allow_heavy_bash = 1
+	editor._physics_process(0)
+	check(rig.tracks["Light cut cancel"].has(true) and rig.tracks["Shaft bash cancel"].has(true), "Left grip attack cancels")
 	editor.free()
 	if not failed:
 		print("PASS: beta action playback, windows, search and isolated presets")
