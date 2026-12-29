@@ -20,7 +20,7 @@ func _init() -> void:
 
 
 func data() -> Dictionary:
-	return {"version": 4, "rows": rows, "bound": bound, "npcs": npcs}
+	return {"version": 5, "rows": rows, "bound": bound, "npcs": npcs}
 
 
 func snapshot() -> Dictionary:
@@ -68,6 +68,22 @@ func _append_types(result: Array, types: Array, parent: String, exclude: String)
 		if id == exclude or rows[id].parent != parent: continue
 		result.append(id)
 		_append_types(result, types, id, exclude)
+
+
+func type_of(weapon: String) -> String:
+	# A type may inherit properties from another type, but never its training.
+	var chain := lineage(weapon)
+	chain.reverse()
+	for key in chain:
+		if rows[key].kind == "Weapon types": return key
+	return ""
+
+
+func proficiency(actor: String, type_id: String) -> int:
+	var points := 0
+	for key in lineage(actor):
+		points = int(rows[key].get("scores", {}).get(type_id, points))
+	return points
 
 
 func type_label(id: String) -> String:
@@ -133,6 +149,7 @@ func links(id: String) -> Array:
 	var row: Dictionary = rows[id]
 	var result := []
 	if row.parent: result.append(row.parent)
+	result.append_array(row.get("scores", {}).keys())
 	result.append_array(row.get("weights", {}).keys())
 	for level in row.get("levels", []):
 		result.append_array(level.pools)
@@ -386,6 +403,11 @@ func validate() -> String:
 		var specs := schema(r.kind)
 		for key in r.fields:
 			if not specs.has(key) or not valid_field(specs[key], r.fields[key]): return "Check " + r.title + " / " + str(key)
+		if r.has("scores"):
+			if r.kind != "Characters" or not r.scores is Dictionary: return "Invalid proficiency scores"
+			for type_id in r.scores:
+				if not type_id or not valid_field(["", "@Weapon types"], type_id) or not valid_field([0, 0, 100, 1, ""], r.scores[type_id]):
+					return "Check weapon proficiency for " + r.title
 		if r.has("weights"):
 			if r.kind != "Skill pools" or not r.weights is Dictionary: return "Invalid pool weights"
 			for skill in r.weights:
@@ -447,12 +469,28 @@ func validate() -> String:
 	return ""
 
 
+func _upgrade_scores() -> String:
+	for row in rows.values():
+		if not row is Dictionary or not row.get("kind") is String or not row.get("fields") is Dictionary or not row.get("parent") is String:
+			return "Invalid legacy record"
+	var actors := ids("Characters")
+	for actor in actors:
+		var unit := values(actor)
+		if not unit.has("proficiency_score"): continue
+		var points = unit.proficiency_score
+		if not valid_field([0, 0, 100, 1, ""], points) or not unit.weapon is String: return "Invalid legacy proficiency"
+		var type_id := type_of(unit.weapon)
+		if type_id: rows[actor]["scores"] = {type_id: points}
+	for actor in actors: rows[actor].fields.erase("proficiency_score")
+	return ""
+
+
 func restore_data(state: Variant) -> bool:
-	if not state is Dictionary or (state.get("version") != 1 and state.get("version") != 2 and state.get("version") != 3 and state.get("version") != 4) or not state.get("rows") is Dictionary or not state.get("bound") is String or not state.get("npcs") is Dictionary:
+	if not state is Dictionary or (state.get("version") != 1 and state.get("version") != 2 and state.get("version") != 3 and state.get("version") != 4 and state.get("version") != 5) or not state.get("rows") is Dictionary or not state.get("bound") is String or not state.get("npcs") is Dictionary:
 		error = "Invalid data file"
 		return false
 	var original := data()
-	install(state.duplicate(true) if state.version < 4 else state)
+	install(state.duplicate(true) if state.version < 5 else state)
 	if state.version == 1:
 		# Older drafts contain only the original eight motions. Keep custom names and timings.
 		var stock := Defaults.new().build()
@@ -467,6 +505,7 @@ func restore_data(state: Variant) -> bool:
 		if not rows.get("mastery") is Dictionary or rows.mastery.get("kind") != "Skill pools": profile.fields.clear()
 		rows["standard_profile"] = profile
 	error = preload("res://game_data/rank_migration.gd").upgrade(self) if state.version < 4 else ""
+	if not error and state.version < 5: error = _upgrade_scores()
 	if not error: error = validate()
 	if error:
 		install(original)

@@ -143,7 +143,8 @@ func build() -> Dictionary:
 	add("haste_potion", "Consumables", "Potion of haste", {"effects": ["fx_haste"]})
 	add("stamina_potion", "Consumables", "Stamina potion", {"effects": ["restore_stamina"]})
 	add("hero", "Characters", "Practice warrior", {"consumable": "potion", "race": "human", "class_id": "knight", "weapon": "executioner", "accessories": ["ring"]})
-	add("erik", "Characters", "Erik", {"race": "human", "class_id": "knight", "personality": "cautious", "weapon": "steel_axe", "skills": ["false_commitment"], "proficiency_score": 90})
+	add("erik", "Characters", "Erik", {"race": "human", "class_id": "knight", "personality": "cautious", "weapon": "steel_axe", "skills": ["false_commitment"]})
+	rows.erik["scores"] = {"great_axe": 90}
 	add("gruk", "Characters", "Gruk", {"race": "orc", "class_id": "berserker", "weapon": "iron_axe", "traits": ["strong", "trained"], "personality": "reckless", "skills": ["whirlwind"]})
 	return rows
 

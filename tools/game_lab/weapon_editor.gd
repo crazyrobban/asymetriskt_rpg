@@ -14,9 +14,11 @@ var y := 0
 
 
 func _editor() -> void:
+	var creating := not is_type and not live.rows.has(id)
 	var prefix := "WEAPON TYPE" if is_type else "WEAPON"
 	if is_type and not live.rows.has(id): prefix = "NEW WEAPON TYPE    /    3 of 3    Properties"
-	_shell(prefix + "    /    " + work.title(id), "Save weapon type" if is_type else "Save weapon", _save)
+	if creating: _shell("NEW WEAPON    /    " + work.title(parent_id), "Create weapon", _save)
+	else: _shell(prefix + "    /    " + work.title(id), "Save weapon type" if is_type else "Save weapon", _save)
 	label(stage, Rect2(895, 0, 350, 62), "Editing a local draft", 14, DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_card(stage, Rect2(13, 75, 243, 564))
 	menu = ScrollContainer.new()
@@ -31,10 +33,13 @@ func _editor() -> void:
 	scroll.add_child(body)
 	guide = _card(stage, Rect2(928, 75, 338, 564))
 	_nav()
-	open_group("Physical")
+	open_group("Identity" if creating else "Physical")
 	notice.position.x = 28
 	notice.size.x = 844
 	notice.text = "Save applies all groups to the open draft. Use Save draft in Game Data to keep it on disk."
+	if creating:
+		notice.text = "Name your weapon. You can keep every setting from its type or customise any group."
+		name_field.grab_focus()
 
 
 func _save() -> void:
@@ -50,7 +55,10 @@ func _save() -> void:
 		return
 	var profiles := _changed_profiles()
 	if live.rows.get(id) != row or profiles:
-		live.checkpoint()
+		if not is_type and not live.rows.has(id):
+			# Allocate the permanent ID only after the user has chosen the final name.
+			id = live.create(kind, row.title, "", row.parent)
+		else: live.checkpoint()
 		live.rows[id] = row.duplicate(true)
 		for profile in profiles: live.rows[profile] = work.rows[profile].duplicate(true)
 	if pending_weapon:
@@ -95,6 +103,12 @@ func _changed_profiles() -> Array:
 
 func _marks() -> void:
 	var row: Dictionary = work.rows[id]
+	if not is_type and not live.rows.has(id):
+		var problem := _name_error(row.title)
+		next_button.disabled = not problem.is_empty()
+		next_button.tooltip_text = problem
+		if problem: notice.text = problem + " Open Identity to edit the weapon name."
+		elif not _changed_profiles(): notice.text = "Create weapon applies all groups to the draft. Save draft keeps your work on disk."
 	for title in markers:
 		var b: Button = markers[title]
 		var dirty := false
@@ -223,9 +237,14 @@ func _number(key: String) -> void:
 
 func _identity_page() -> void:
 	var row: Dictionary = work.rows[id]
-	_help("Identity", "A type defines a family of weapons. Scimitar can be its own type, with Sword as its optional parent. Iron Scimitar is an individual weapon.", "Changing the parent updates inherited values. Local edits stay in place.", "Wielding and combat methods describe the equipment. They do not create new grips, attacks or spell mechanics.")
+	if is_type:
+		_help("Identity", "A type defines a family of weapons. Scimitar can be its own type, with Sword as its optional parent. Iron Scimitar is an individual weapon.", "Changing the parent updates inherited values. Local edits stay in place.", "Wielding and combat methods describe the equipment. They do not create new grips, attacks or spell mechanics.")
+	else:
+		_help("Individual weapon", "Give this weapon a unique name. It already has the type’s stats, skills, animations and proficiency rules. Change only what makes it different.", "Restore base removes one local change. Inherited settings continue to follow the selected type.", "Wielding and combat methods come from the weapon type. Edit the type to change them for the whole family.")
 	label(body, Rect2(10, y, 154, 38), "Name", 14)
 	var edit := LineEdit.new()
+	name_field = edit
+	edit.placeholder_text = "Type name" if is_type else "Weapon name, for example Frostbite"
 	edit.text = row.title
 	edit.max_length = 55
 	edit.text_changed.connect(func(v):
@@ -240,11 +259,17 @@ func _identity_page() -> void:
 	for key in parents.slice(1): names.append(work.type_label(key))
 	type_field = options(body, Rect2(165, y, 431, 37), names, parents.find(row.parent), func(i):
 		row.parent = parents[i]
+		if not is_type and not live.rows.has(id):
+			parent_id = row.parent
+			step_label.text = "NEW WEAPON    /    " + work.title(parent_id)
 		_nav()
 		open_group(group))
+	if not is_type: type_field.set_item_disabled(0, true)
 	y += 47
 	label(body, Rect2(10, y, 154, 38), "Description", 14)
 	var notes := TextEdit.new()
+	note_field = notes
+	notes.placeholder_text = "Optional description"
 	notes.text = row.note
 	notes.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	notes.text_changed.connect(func():
@@ -254,6 +279,10 @@ func _identity_page() -> void:
 	y += 88
 	for keys in [Gear.GRIPS, Gear.METHODS]:
 		label(body, Rect2(10, y, 310, 33), "Wielding" if keys == Gear.GRIPS else "Combat methods", 15, GOLD)
+		if not is_type and not keys.any(func(key): return row.fields.has(key)):
+			label(body, Rect2(10, y + 34, 585, 38), Gear.summary(work.values(id), keys), 15, MINT)
+			y += 83
+			continue
 		var restore := button(body, Rect2(454, y, 142, 32), "Restore base", func():
 			for key in keys: row.fields.erase(key)
 			_nav()
@@ -263,6 +292,7 @@ func _identity_page() -> void:
 		for i in keys.size():
 			var key: String = keys[i]
 			var check := CheckBox.new()
+			check.disabled = not is_type
 			check.text = Gear.caption(key)
 			check.button_pressed = work.values(id)[key]
 			check.toggled.connect(func(on):

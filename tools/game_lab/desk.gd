@@ -27,6 +27,8 @@ var motion_filter: OptionButton
 var motion_groups := ["All categories"] + S.Motions.GROUPS.keys() + ["Unassigned"]
 var create_button: Button
 var duplicate_button: Button
+var grip_filter: OptionButton
+var combat_filter: OptionButton
 var weapon_filter: OptionButton
 var weapon_filter_id := ""
 var keys := []
@@ -93,15 +95,19 @@ func _ready() -> void:
 	count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	search.placeholder_text = "Search in list"
 	search.clear_button_enabled = true
-	search.text_changed.connect(func(q): query = q; populate())
+	search.text_changed.connect(func(q):
+		query = q
+		if category in ["Weapons", "Weapon types"]: _filter_gear()
+		else: populate())
 	put(column, search, Rect2(11, 46, 232, 35))
 	motion_filter = options(column, Rect2(11, 89, 232, 34), motion_groups, 0, func(_i):
 		populate()
 		if keys and not selected in keys: choose(keys.front()))
-	weapon_filter = options(column, Rect2(11, 89, 232, 34), [], -1, func(i):
+	grip_filter = options(column, Rect2(11, 89, 232, 34), S.Gear.filter_names(S.Gear.GRIPS), 0, func(_i): _filter_gear())
+	combat_filter = options(column, Rect2(11, 130, 232, 34), S.Gear.filter_names(S.Gear.METHODS), 0, func(_i): _filter_gear())
+	weapon_filter = options(column, Rect2(11, 171, 232, 34), [], -1, func(i):
 		weapon_filter_id = weapon_filter.get_item_metadata(i)
-		populate()
-		if selected not in keys: choose(keys.front() if keys else ""))
+		_filter_gear())
 	list.focus_mode = Control.FOCUS_NONE
 	list.add_theme_font_size_override("font_size", 14)
 	list.add_theme_constant_override("v_separation", 15)
@@ -220,7 +226,23 @@ func open(char_view: bool) -> void:
 	redraw_all()
 
 
+func _filter_gear() -> void:
+	populate()
+	if selected not in keys: choose(keys.front() if keys else "")
+
+
+func _matches_gear(key: String) -> bool:
+	if category == "Weapons" and weapon_filter_id and weapon_filter_id not in book.lineage(key): return false
+	if not S.Gear.matches(book.values(key), grip_filter.selected, combat_filter.selected): return false
+	var row: Dictionary = book.rows[key]
+	return not query or (row.title + " " + key + " " + row.note).containsn(query)
+
+
 func browse(kind: String) -> void:
+	if kind != category:
+		grip_filter.select(0)
+		combat_filter.select(0)
+		weapon_filter_id = ""
 	motion_filter.select(0)
 	category = kind
 	query = ""
@@ -254,6 +276,10 @@ func choose(id: String) -> void:
 
 func jump(id: String, page: String = "Properties") -> void:
 	if weapon_filter_id and weapon_filter_id not in book.lineage(id): weapon_filter_id = ""
+	if book.rows.has(id) and book.rows[id].kind in ["Weapons", "Weapon types"]:
+		if not S.Gear.matches(book.values(id), grip_filter.selected, combat_filter.selected):
+			grip_filter.select(0)
+			combat_filter.select(0)
 	if not book.rows.has(id): return
 	previous_path = [selected, section, move]
 	var char_view: bool = book.rows[id].kind == "Characters"
@@ -290,13 +316,15 @@ func populate() -> void:
 			weapon_filter.set_item_metadata(weapon_filter.item_count - 1, type_id)
 			if type_id == weapon_filter_id: weapon_filter.select(weapon_filter.item_count - 1)
 	var gear := category in ["Weapons", "Weapon types"]
+	grip_filter.visible = gear
+	combat_filter.visible = gear
 	create_button.text = {"Weapons": "+ Create weapon", "Weapon types": "+ Create weapon type"}.get(category, "+ New")
 	create_button.position.y = 510 if gear else 553
 	create_button.size.x = 232 if gear else 111
 	duplicate_button.position.x = 11 if gear else 130
 	duplicate_button.size.x = 232 if gear else 113
 	duplicate_button.disabled = not selected
-	list.position.y = 131 if motions or category == "Weapons" else 93
+	list.position.y = 212 if category == "Weapons" else (171 if gear else (131 if motions else 93))
 	list.size.y = (501 if gear else 544) - list.position.y
 	search.placeholder_text = "Find a motion or variant" if motions else "Search in list"
 	list.clear()
@@ -304,7 +332,7 @@ func populate() -> void:
 	var groups := {}
 	var records := book.weapon_types() if category == "Weapon types" else book.ids(category)
 	for id in records:
-		if category == "Weapons" and weapon_filter_id and weapon_filter_id not in book.lineage(id): continue
+		if gear and not _matches_gear(id): continue
 		var r: Dictionary = book.rows[id]
 		var family := ""
 		var words: String = r.title + " " + id + " " + r.note
@@ -335,10 +363,11 @@ func populate() -> void:
 func redraw_all() -> void:
 	if not book.rows.has(actor): actor = "hero"
 	if not book.rows.has(weapon): weapon = book.values(actor).weapon
-	if not book.rows.has(selected):
+	var gear := category in ["Weapons", "Weapon types"]
+	if not book.rows.has(weapon_filter_id): weapon_filter_id = ""
+	if not book.rows.has(selected) or (gear and book.rows[selected].kind == category and not _matches_gear(selected)):
 		var choices := book.ids(category)
-		if category == "Weapons" and book.rows.has(weapon_filter_id):
-			choices = choices.filter(func(k): return weapon_filter_id in book.lineage(k))
+		if gear: choices = choices.filter(_matches_gear)
 		selected = choices.front() if not choices.is_empty() else ""
 	if selected: category = book.rows[selected].kind
 	if characters and selected:
@@ -486,8 +515,7 @@ func generate() -> void:
 	random.seed = fields.seed
 	var personalities := book.ids("Personalities")
 	if personalities: fields.personality = personalities[random.randi_range(0, personalities.size() - 1)]
-	var unit := book.values(id)
-	var roll := Book.Rewards.for_fighter(book, unit, random)
+	var roll := Book.Rewards.for_fighter(book, id, random)
 	var picks: Array = roll.always + roll.random
 	fields.skills = picks
 	choose(id)

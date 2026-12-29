@@ -49,11 +49,12 @@ func details() -> void:
 	y = 0
 	if not selected:
 		var empty_text := "Create the first entry in " + category
-		if category == "Weapons" and weapon_filter_id: empty_text = "No weapons match this type and search."
+		if category in ["Weapons", "Weapon types"]: empty_text = "No matches. Try another filter or search."
 		label(nav, Rect2(22, 12, 716, 40), empty_text, 19)
 		return
 	var row: Dictionary = book.rows[selected]
 	var tabs := ["Properties"]
+	if category == "Characters": tabs.append("Proficiency")
 	if category in POOL: tabs.append("Moveset")
 	if category in ["Characters", "Weapons", "Skills", "Effects", "Traits", "Consumables", "Stat sets"]: tabs.append("Inspect")
 	tabs.append("References")
@@ -87,6 +88,7 @@ func details() -> void:
 		b.tooltip_text = "Bind the existing game Greataxe to this weapon’s damage and timing on publication."
 	match section:
 		"Properties": properties(row)
+		"Proficiency": _character_scores()
 		"Moveset": moveset(row)
 		"References": references()
 		"Inspect": inspect()
@@ -120,6 +122,7 @@ func reset_record() -> void:
 	ask("Reset " + book.title(selected) + "?", "Clear all local properties and moves on this record? Its parent stays linked.", func():
 		book.checkpoint()
 		book.rows[selected].fields = {}
+		if category == "Characters": book.rows[selected].erase("scores")
 		if category == "Proficiency": book.rows[selected].levels = Book.Rewards.START.duplicate(true)
 		elif category in ["Weapons", "Weapon types"]: book.rows[selected].erase("levels")
 		elif category == "Skill pools":
@@ -245,7 +248,7 @@ func properties(row: Dictionary) -> void:
 	y += 40
 	var hint: String = {
 		"Skills": "This skill is shared. To change one weapon, open that weapon’s Moveset and type the new value there.",
-		"Characters": "Generate fighter uses the equipped weapon’s rules and the proficiency score below. Without rules, no extra skills are drawn.",
+		"Characters": "Each weapon type has its own score. Open Proficiency to edit them all. Generate fighter uses the equipped weapon’s rules.",
 		"Skill pools": "Set each skill’s weight in this pool. A weight of 80 is twice as likely as 40. Zero skips the skill. Reset uses the parent pool or the skill’s AI weight.",
 		"Animations": "The six phases drive the four axe swings. Bash, kick, parry and dodge use their dedicated controllers.",
 		"Modifiers": "Flat changes apply first, then summed percentages, multipliers, overrides and limits. Scope restricts a bonus to a matching tag.",
@@ -261,6 +264,65 @@ func properties(row: Dictionary) -> void:
 		var spec: Array = book.schema(category)[k]
 		var inherited = book.values(row.parent).get(k, spec[0])
 		field(k, spec, fields[k], inherited, row.fields.has(k))
+		if category == "Characters" and k == "weapon":
+			var direct := book.type_of(fields.weapon)
+			if direct: _score_row(direct, true)
+
+
+func _character_scores() -> void:
+	var item: String = book.values(selected).weapon
+	var direct := book.type_of(item)
+	label(body, Rect2(17, 0, 751, 35), "Equipped    /    " + book.title(item), 17, MINT)
+	y = 41
+	info("All weapons of the same type share one score. A type that inherits from another starts at zero. Each weapon can still use its own profile and skill pool.", DIM, 53)
+	for pair in [[19, "Weapon type"], [265, "Score   /   100"], [398, "Reward level"]]:
+		label(body, Rect2(pair[0], y, 212, 30), pair[1], 13, GOLD)
+	y += 36
+	if direct: _score_row(direct)
+	for type_id in book.weapon_types():
+		if type_id != direct: _score_row(type_id)
+	info("The equipped row shows the weapon’s own reward level. Other rows use each type’s default rules. Generate fighter rolls extra skills once.", DIM, 58)
+
+
+func _score_row(type_id: String, compact := false) -> void:
+	var row: Dictionary = book.rows[selected]
+	var item: String = book.values(selected).weapon
+	var equipped := type_id == book.type_of(item)
+	var rule := Book.Rewards.resolve(book, item if equipped else type_id)
+	var base := book.proficiency(row.parent, type_id)
+	var caption := book.title(type_id)
+	var box := backdrop(body, Rect2(12, y, 771, 49), ACTIVE if equipped else Color("162636"))
+	box.tooltip_text = "Training with " + caption + " applies only to this exact type. Reset follows the parent character or zero."
+	var title := label(body, Rect2(22, y, 229, 49), ("Score   ·   " if compact else "") + caption, 14, MINT if equipped else INK)
+	title.tooltip_text = box.tooltip_text
+	var spin := SpinBox.new()
+	spin.name = "Score_" + type_id
+	spin.value = book.proficiency(selected, type_id)
+	spin.get_line_edit().select_all_on_focus = true
+	put(body, spin, Rect2(263, y + 6, 116, 37))
+	var badge := label(body, Rect2(399, y, 207, 49), "", 14, INK)
+	var update := func():
+		badge.text = Book.Rewards.level_at(rule.levels, int(spin.value)).get("name", "No rules")
+		badge.tooltip_text = book.title(rule.source) if rule.source else "Assign a profile or local rules to enable rewards."
+	update.call()
+	var reset := btn(623, 143, "Reset   " + str(base), func():
+		book.checkpoint()
+		row.scores.erase(type_id)
+		if not row.scores: row.erase("scores")
+		redraw_all(), y + 8)
+	reset.name = "ResetScore_" + type_id
+	reset.disabled = type_id not in row.get("scores", {})
+	spin.value_changed.connect(func(value):
+		book.checkpoint()
+		if int(value) == base:
+			if row.has("scores"):
+				row.scores.erase(type_id)
+				if not row.scores: row.erase("scores")
+		else: row.get_or_add("scores", {})[type_id] = int(value)
+		reset.disabled = int(value) == base
+		update.call()
+		refresh_status())
+	y += 54
 
 
 func _clean_pool_weights() -> void:

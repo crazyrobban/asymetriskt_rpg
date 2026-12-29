@@ -1,4 +1,4 @@
-# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141 and RPG-142
+# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141, RPG-142 and RPG-143
 
 Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this command from the repository root.
 
@@ -14,13 +14,15 @@ The [original beta](../combat_lab_beta/README.md) remains available. Each lab ha
 
 ## Create a weapon type and a weapon
 
-A type holds the settings a family of weapons shares. A weapon is an individual item you can equip. Try this example in a spare draft slot.
+A type holds the settings a family of weapons shares. A weapon is an individual item you can equip.
+
+Use search, wielding and combat method together in [Weapon types](../../docs/screenshots/game-lab-type-filters.png) or **Weapons**. A type that supports both grips matches either grip filter. The weapon list also filters by type, including its descendants. Try this example in a spare draft slot.
 
 1. Open **Game Data → Weapon types → + Create weapon type**. Choose [how it is held and used](../../docs/screenshots/game-lab-wielding.png). Select both grips if the weapon can be used either way. Pick at least one combat method. Choose **Next**, name the type **Sword** and leave the parent empty.
 2. Choose **Open type editor**. Select a group on the left and change its settings in the middle. The guide on the right explains each value. Set base damage to 40. In **Skills**, choose a shared moveset or link a skill. In **Animations**, check its motion and choose a variation where available. Use [**+ Property groups**](../../docs/screenshots/game-lab-property-groups.png) to show or hide optional settings. Hiding a group keeps its values. Click **Save weapon type**.
 3. Planning several scimitars? [Create another type](../../docs/screenshots/game-lab-weapon-type.png) called **Scimitar** and select **Sword** as its optional parent. Your grip and combat choices take priority. Save the type. For a single unusual sword you can skip this step and use Sword directly.
-4. Choose **Weapons → + Create weapon**. [Select the type](../../docs/screenshots/game-lab-new-weapon.png) from the list and name the item **Iron Scimitar**. If the type is missing, you can create it here and return with the weapon name and description intact.
-5. Choose **Create and edit**. In the [weapon editor](../../docs/screenshots/game-lab-weapon-editor.png), change damage to 45. **Save weapon** applies all groups together. Now change Sword damage to 42. The [individual weapon](../../docs/screenshots/game-lab-weapon-summary.png) keeps 45 until you choose **Restore base** on its damage field. It then follows the family again.
+4. Choose **Weapons → + Create weapon**. Point to a type in the [filtered picker](../../docs/screenshots/game-lab-new-weapon.png) to preview its stats, skills and rewards. Click **Scimitar** to open [Identity](../../docs/screenshots/game-lab-new-identity.png) and name the item **Iron Scimitar**. Creating a missing type from this picker opens the new weapon editor as soon as you save the type.
+5. You can keep all inherited settings or change any group in the [weapon editor](../../docs/screenshots/game-lab-weapon-editor.png). Try increasing damage to 45. **Create weapon** applies all groups together. Now change Sword damage to 42. The [individual weapon](../../docs/screenshots/game-lab-weapon-summary.png) keeps 45 until you choose **Restore base** on its damage field. It then follows the family again.
 
 **Cancel** discards the current editor session. Each saved weapon or type is one **Undo** step in the open draft. A type saved while creating a weapon remains available if you cancel the weapon. Use **Save draft** in Game Data to keep your work on disk.
 
@@ -36,7 +38,9 @@ Open **Game Data → Proficiency** or run `godot --path . tools/game_lab/game_la
 4. Choose **Weapons → Iron great axe → Edit weapon → Proficiency**. The weapon follows its type until you pick another profile or pool. A weapon pool replaces the profile’s main pool. Extra pools still apply at their chosen levels. **Edit profile** changes shared settings. [Customise locally](../../docs/screenshots/game-lab-weapon-rules.png) copies the full level table for this weapon or type and descendants that follow it. **Restore inherited rules** removes the copy. **Restore base** separately resets the profile or pool selection.
 5. Apply changes in the level editor, then **Save weapon** or **Save weapon type** to commit all changes made from that editor together. **Cancel** in the weapon editor discards the entire session, including staged profile changes. Use **Save draft** to keep your work on disk.
 
-Drafts now save as version 4. Loading an older draft keeps active weapon rules and converts old rank rewards into an **Imported training** profile where needed. Rank modifiers, effects and tags move to the affected characters. Save to a separate draft slot if you want to keep a copy for an earlier beta.
+Under [Characters → Proficiency](../../docs/screenshots/game-lab-type-scores.png), set a score from 0 to 100 for each exact weapon type. A new type starts at zero even if it inherits its moveset from another type. Erik can train Great axes to 95 while Heavy great axes stays at 10. Iron great axe and Frostbite both use his Great axes score. To give Frostbite different rewards, choose a profile and pool on that weapon alone. A separate mastery track for individual weapons remains an idea.
+
+Drafts now save as version 5. A previous single score is assigned to the character’s equipped weapon type. Loading an older draft keeps active weapon rules and converts old rank rewards into an **Imported training** profile where needed. Rank modifiers, effects and tags move to the affected characters. Save to a separate draft slot if you want to keep a copy for an earlier beta.
 
 ## Browse and assign great axe animations
 
@@ -78,7 +82,7 @@ Open **Extend** or **Full screen** and hover over a property for its meaning, so
 - In **Characters**, select Gruk and choose **Inspect**. Orc and Strong each grant five Strength. Carry capacity becomes 20 + 3 × 20 = 80. Switch to 20% health to inspect the conditional Berserker speed bonus.
 - Equip the Ring of Endurance to get 10 stamina on a successful parry. Unequip it to remove that benefit. An effect linked through several sources is triggered once per event. Distinct modifiers from separate equipped sources can stack.
 - Choose a consumable and press **U** during Playtest. Try a health potion after taking damage or use the potion of haste for a four-second speed boost. The lab permits repeated use without managing an inventory.
-- **Generate fighter** copies the selected template, chooses a seed and personality, and draws techniques without replacement from its proficiency pool. Set [Proficiency score](../../docs/screenshots/game-lab-character-proficiency.png) next to the weapon on the character template. Without a profile or local rules, the weapon grants no extra skills. Generated skills stay with that fighter. Editing a profile affects future draws. In Sparring the template supplies the player's axe and pools. Its behaviour settings tune the opposing knight. An explicit behaviour profile takes priority over the blend of weapon, class, subclass and race. Personality adjusts pressure, reaction, accuracy and parry.
+- **Generate fighter** copies the selected template, chooses a seed and personality, and draws techniques without replacement from its proficiency pool. Set the [equipped type’s score](../../docs/screenshots/game-lab-character-proficiency.png) just below Weapon on the character template. Without a profile or local rules, the weapon grants no extra skills. Generated skills stay with that fighter. Editing a profile affects future draws. In Sparring the template supplies the player's axe and pools. Its behaviour settings tune the opposing knight. An explicit behaviour profile takes priority over the blend of weapon, class, subclass and race. Personality adjusts pressure, reaction, accuracy and parry.
 - **Game NPCs** opens the separate catalog of game actors. Combat templates share the Warrior preview rig. They do not spawn new actors in the world.
 
 ## What gets saved

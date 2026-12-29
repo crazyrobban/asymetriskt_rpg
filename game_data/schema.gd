@@ -35,7 +35,6 @@ const TRAITS := ["Races", "Classes", "Subclasses", "Traits", "Perks", "Armour", 
 const MIND := ["Behaviour", "Strategies", "Personalities", "Perception"]
 
 const HINTS := {
-	"proficiency_score": "The equipped weapon’s profile uses this score to select a level when you generate a fighter.",
 	"base_damage": "Starting damage before skill scaling. The game uses the Greataxe profile on axe contact.",
 	"reach": "Distance from grip to tip. Long weapons can connect sooner in the lab.",
 	"mass": "Heavier axes push the practice target farther on contact.",
@@ -115,7 +114,7 @@ static func fields(kind: String) -> Dictionary:
 	elif kind == "Conditions":
 		f = {"stat": ["health", "@Stats"], "compare": ["Below", ["Below", "At least", "Equal"]], "threshold": [30, -100000, 100000, 0.1, ""]}
 	elif kind == "Characters":
-		f = {"weapon": ["iron_axe", "@Weapons"], "proficiency_score": [0, 0, 100, 1, ""], "race": ["", "@Races"], "class_id": ["", "@Classes"],
+		f = {"weapon": ["iron_axe", "@Weapons"], "race": ["", "@Races"], "class_id": ["", "@Classes"],
 			"subclass": ["", "@Subclasses"], "traits": [[], "@Traits"], "perks": [[], "@Perks"],
 			"armour": [[], "@Armour"], "accessories": [[], "@Accessories"], "stat_set": ["warrior", "@Stat sets"],
 			"skills": [[], "@Skills"], "consumable": ["", "@Consumables"], "personality": ["", "@Personalities"],

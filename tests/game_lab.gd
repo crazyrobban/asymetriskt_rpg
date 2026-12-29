@@ -146,10 +146,9 @@ func run() -> void:
 			await process_frame
 	d.browse("Weapons")
 	d.create_button.pressed.emit()
-	select_option(lab.builder.type_field, lab.builder.types.find("great_axe"))
+	lab.builder.picker.buttons.great_axe.pressed.emit()
 	lab.builder.name_field.text = "Festival axe"
 	lab.builder.name_field.text_changed.emit("Festival axe")
-	lab.builder.next_button.pressed.emit()
 	lab.builder.next_button.pressed.emit()
 	check(d.weapon == "festival_axe", "Create weapon")
 	d.replace_slot("flaming_strike", true)

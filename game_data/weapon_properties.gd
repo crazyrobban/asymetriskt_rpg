@@ -79,3 +79,10 @@ static func summary(values: Dictionary, keys: Array) -> String:
 
 static func caption(key: String) -> String:
 	return LABELS.get(key, key.capitalize())
+
+static func matches(values: Dictionary, grip: int, method: int) -> bool:
+	return (grip <= 0 or values[GRIPS[grip - 1]]) and (method <= 0 or values[METHODS[method - 1]])
+
+
+static func filter_names(keys: Array) -> Array:
+	return ["All wielding" if keys == GRIPS else "All combat methods"] + keys.map(caption)
