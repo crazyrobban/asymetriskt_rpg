@@ -4,6 +4,9 @@ extends "res://tools/combat_lab/playtest.gd"
 const Npcs := preload("res://tools/combat_lab_beta/npc_catalog.gd")
 var npc_edits := {}
 var excluded_actions := []
+var edit_title := ""
+var edit_scope := ""
+var working_filter: Callable
 const Balance := preload("res://tools/combat_lab_beta/balance.gd")
 var balance := Balance.defaults()
 var stamina := []
@@ -109,6 +112,7 @@ func preset(save: bool, slot: int) -> bool:
 		if load_error != OK and load_error != ERR_FILE_NOT_FOUND:
 			return false
 		var data := snapshot()
+		if slot == WORKING and working_filter.is_valid(): working_filter.call(data)
 		for key in data:
 			file.set_value(section, key, data[key])
 		if slot == WORKING:

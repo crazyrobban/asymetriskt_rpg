@@ -16,6 +16,7 @@ var slots: Dictionary
 var by_id := {}
 var stats: Stats
 var before := {}
+var action_tuning := preload("res://tools/game_lab/action_tuning.gd").new()
 var selected_id := A.HEAVY
 var last_parries := 0
 var last_dodges := 0
@@ -54,7 +55,7 @@ func compile(rig: Preview, item: String, who: String, slot: String, focus := "")
 		if focus != skill: fields.animation = focus
 		fields.merge(book.values(fields.animation), true)
 		slot = "@preview"
-		slots[slot] = {"skill": skill, "fields": fields}
+		slots[slot] = {"skill": skill, "fields": fields, "tuning": book.motion_settings(fields.animation)}
 	by_id.clear()
 	for k in slots:
 		var action := action_id(slots[k])
@@ -89,6 +90,7 @@ func compile(rig: Preview, item: String, who: String, slot: String, focus := "")
 	stats.compute(who, item)
 	base_speed = stats.stats.get("attack_speed", 100)
 	consumable = book.values(who).consumable
+	action_tuning.apply(rig, slots, by_id, selected_id)
 	before = rig.snapshot()
 
 
@@ -102,6 +104,16 @@ func capture(rig: Preview) -> bool:
 	var now := rig.snapshot()
 	if now == before: return false
 	var old := book.snapshot()
+	for id in by_id:
+		var patch := action_tuning.changes(id, before, now)
+		if not patch: continue
+		var key: String = by_id[id]
+		var record: Dictionary
+		if key == "@preview":
+			record = book.rows[slots[key].fields.animation]
+		else:
+			record = book.rows[weapon].moves.get_or_add(key, {})
+		record.get_or_add("tuning", {}).merge(patch, true)
 	for key in B.WEAPON:
 		if now.balance[key] != before.balance[key]: book.rows[weapon].fields[key] = now.balance[key]
 	for id in by_id:

@@ -1,4 +1,4 @@
-# Game Lab · RPG-135
+# Game Lab beta · RPG-135 and RPG-137
 
 Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this command from the repository root.
 
@@ -6,7 +6,9 @@ Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this c
 godot --path . tools/game_lab/game_lab.tscn
 ```
 
-[Game Data](../../docs/screenshots/game-lab-weapons.png) · [Field guide](../../docs/screenshots/game-lab-focus.png) · [Actions](../../docs/screenshots/game-lab-actions.png) · [Characters](../../docs/screenshots/game-lab-characters.png) · [Inspect](../../docs/screenshots/game-lab-inspect.png)
+[Game Data](../../docs/screenshots/game-lab-weapons.png) · [Field guide](../../docs/screenshots/game-lab-focus.png) · [Weapon picker](../../docs/screenshots/game-lab-picker.png) · [Actions](../../docs/screenshots/game-lab-actions.png) · [Characters](../../docs/screenshots/game-lab-characters.png) · [Inspect](../../docs/screenshots/game-lab-inspect.png)
+
+Game Lab opens on **Game Data**. Use **Characters** to choose a fighter, **Actions** to tune a move, **Combos** to compare poses and **Playtest** to try the draft.
 
 The [original beta](../combat_lab_beta/README.md) remains available. Each lab has separate local settings.
 
@@ -14,11 +16,19 @@ The [original beta](../combat_lab_beta/README.md) remains available. Each lab ha
 
 1. Open **Game Data → Weapons → Executioner’s great axe → Moveset**. Select **Heavy attack**. The weapon deals 180% of its 120 base damage, spends 30 stamina and has a 20% chance to cause bleeding. The axe trades Shaft bash for Execution.
 2. Select **Edit base** to reach **Heavy great axes**. Change Preparation to 250 ms, then use **Back**. The axe inherits the new time and keeps its damage, stamina and bleed rules. Iron and steel axes belong to another branch.
-3. Choose **Restore base** on Damage to follow the current shared value. Choose **Add** and enter 30 for a bonus of 30 percentage points. **Multiply** with 1.2 scales any future base by 1.2. **Override** fixes a value. The small number beside the field shows the final result.
+3. Type **140** in Damage to make this weapon’s Heavy attack deal 140% of its base damage. **Restore base** removes the local value and follows future changes again. Hover over the field to see which other weapons follow it. An older draft can show **Saved rule**. Its calculated value is shown and the rule stays intact until you change that field. Modifiers and effects still offer arithmetic operations.
 4. **Replace** assigns another skill to a slot. **Remove** hides it on this branch. **Restore slot** drops that local change. **Detach** copies the effective skill and freezes the six phase lengths. Linked animations, modifiers and effects can still be shared. **References** shows incoming and outgoing links. A definition in use must be unlinked before deletion.
 5. Use **Preview** to check the animation and stamina timeline. In **Playtest** turn off unlimited stamina and dummy health to see the costs and damage. Use **Tuning** for the detailed combat and NPC editors. See the [beta controls](../combat_lab_beta/README.md) for movement and camera controls.
 
 Open **Extend** or **Full screen** and hover over a property for its meaning, source and base value. The test weapon appears in the footer. Select a weapon that belongs to a type to test its inherited values.
+
+## Choose what Actions edits
+
+- From **Actions**, select **Weapons → Great axes → Iron great axe**. Click a move or choose **Edit weapon**. You can also choose a weapon and move under **Game Data → Moveset** and click **Open in Actions**.
+- To edit a family, choose **Change**, select **Great axes**, leave the weapon blank and click **Edit shared type**. Check the names in the preview first. The type supplies defaults to its descendants. A local value takes priority for that field.
+- Expand a group or search by name, group or status. **Inherited** follows a parent, **Changed** has local edits and **Local** is an added or replaced skill. Heavy attack and Execution on the Executioner’s great axe can use the same clip and have different timings. Removed actions stay in the Game Data moveset for restoration.
+- **Save changes** applies the edit to the open draft. **Cancel** returns to the last applied values. **Save draft** in Actions applies pending changes and writes the entire selected draft locally. Use **Game Data → Moveset → Restore slot** to drop all local changes to a slot, including timing and cancellation. Restoring a locally added slot removes it.
+- Phases, hit and combo windows and cancellation settings follow the selected action. Opening a shared skill or animation directly edits its shared motion. The global input buffer remains under **Game Data → Combat rules**. Preview speed and grip stay in local lab settings. The standalone Combat Lab beta keeps its own preset controls.
 
 ## Build a character
 
@@ -34,7 +44,7 @@ Open **Extend** or **Full screen** and hover over a property for its meaning, so
 | --- | --- |
 | Save draft | Writes the chosen library slot under `user://`. Draft 1 loads on startup if present. Select another slot and press **Load** to switch. |
 | Undo, Redo, Discard | Undo and redo retain up to 40 edits. Discard restores the last loaded or saved library. |
-| Save changes in Actions or Tuning | Saves local tuning. Returning to the library copies supported weapon, phase, damage, cost, combat rule and NPC edits into the open draft. Save the draft to keep these edits with the profile. |
+| Save changes in Actions or Tuning | Applies supported weapon, action, damage, cost, combat rule and NPC edits to the open draft. Save the draft to keep them with the profile. |
 | Playtest settings | Temporary test conditions such as slowed time or unlimited stamina stay in the arena. |
 | Use as game axe | Chooses the one weapon profile to bind when publishing. Unbind to return the game axe to its original settings after publishing. |
 | Publish to game | Asks for confirmation, validates the library and writes [published.tres](../../game_data/published.tres) for the next game launch. This is a project file. Review its diff before sharing it. |

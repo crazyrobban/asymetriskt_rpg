@@ -30,6 +30,8 @@ var prompt := ConfirmationDialog.new()
 var settings_path := Preview.PRESET
 var preview: Preview
 var active: Preview
+signal action_requested(id: int)
+signal draft_saved
 var use_lab_draft := false
 var combos: Combos
 var config: Config
@@ -171,6 +173,7 @@ func _header() -> void:
 	presets.mouse_filter = MOUSE_FILTER_IGNORE
 	message = label(presets, Rect2(678, 0, 222, 54), "Beta presets · local only", 13, DIM)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if use_lab_draft: return
 	slot = options(presets, Rect2(916, 10, 106, 34), ["Slot 1", "Slot 2", "Slot 3"], 0, func(_i): _notice("Unsaved changes" if unsaved else "Preset selected"))
 	button(presets, Rect2(1030, 10, 68, 34), "Store", _preset.bind(0)).tooltip_text = "Copy the draft into this slot. Save changes sets the startup values."
 	button(presets, Rect2(1105, 10, 68, 34), "Load", _guard.bind(_preset.bind(1)))
@@ -249,6 +252,9 @@ func _switch_tab(index: int) -> void:
 
 
 func _view_action(id: int) -> void:
+	if use_lab_draft:
+		action_requested.emit(id)
+		return
 	if id in preview.excluded_actions:
 		_notice("Removed from this moveset")
 		return
@@ -412,7 +418,8 @@ func _save_changes() -> bool:
 	unsaved = false
 	return_frame = -1
 	_layout(0)
-	_notice("Changes saved locally")
+	if use_lab_draft: draft_saved.emit()
+	_notice("Applied to draft" if use_lab_draft else "Changes saved locally")
 	return true
 
 
@@ -448,7 +455,7 @@ func _layout(next: int) -> void:
 		return
 	_camera()
 	panel.visible = mode == 0
-	library_panel.visible = mode == 0
+	library_panel.visible = mode == 0 and not use_lab_draft
 	divider.visible = mode == 1
 	workspace.visible = mode != 0
 	holder.visible = mode != 2

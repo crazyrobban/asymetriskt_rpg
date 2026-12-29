@@ -137,6 +137,27 @@ func references(id: String) -> Array:
 	return result
 
 
+# A slot can be inherited through a moveset even when the weapon has no parent.
+# Fixed values and replacement skills stop inheritance, unlike relative rules.
+func affected_weapons(id: String, slot := "", key := "") -> Array:
+	var result := []
+	for item in ids("Weapons"):
+		if item == id: continue
+		var chain := lineage(values(item).moveset) + lineage(item)
+		if id not in chain: continue
+		if slot and not slots(item).has(slot): continue
+		var follows := true
+		for child in chain.slice(chain.find(id) + 1):
+			var row: Dictionary = rows[child]
+			var change_set: Dictionary = row.moves.get(slot, {})
+			if slot and (change_set.has("skill") or change_set.get("removed", false)):
+				follows = false
+			if key and (change_set.get("patch", {}).get(key, [""])[0] == "Override" if slot else row.fields.has(key)):
+				follows = false
+		if follows: result.append(item)
+	return result
+
+
 func remove(id: String) -> bool:
 	if not rows.has(id) or id == bound or not references(id).is_empty() or id == "hero": return false
 	checkpoint()
@@ -160,6 +181,12 @@ static func change(base: float, op: String, amount: float) -> float:
 	return amount
 
 
+func motion_settings(animation: String) -> Dictionary:
+	var settings := {}
+	for id in lineage(animation): settings.merge(rows[id].get("tuning", {}), true)
+	return settings
+
+
 func slots(id: String, include_removed := false, skip_patch := "") -> Dictionary:
 	# Slot identity survives a replacement. A tombstone also masks later base edits.
 	var result := {}
@@ -180,10 +207,11 @@ func slots(id: String, include_removed := false, skip_patch := "") -> Dictionary
 				var fields := values(skill)
 				var clip := values(fields.animation)
 				fields.merge(clip)
-				result[slot] = {"skill": skill, "fields": fields, "source": k, "from": {}, "removed": false}
+				result[slot] = {"skill": skill, "fields": fields, "source": k, "from": {}, "removed": false, "tuning": motion_settings(fields.animation)}
 			if not result.has(slot) or result[slot].removed: continue
 			var entry: Dictionary = result[slot]
 			if k == id and slot == skip_patch: continue
+			entry.tuning.merge(m.get("tuning", {}), true)
 			for key in m.get("patch", {}):
 				var pair: Array = m.patch[key]
 				var v = pair[1]
@@ -221,6 +249,7 @@ func detach(id: String, slot: String) -> String:
 	rows[copy].fields = {}
 	for key in schema("Skills"): rows[copy].fields[key] = entry.fields[key]
 	rows[id].moves[slot] = {"skill": copy}
+	if entry.tuning: rows[id].moves[slot].tuning = entry.tuning.duplicate(true)
 	for phase in S.PHASES: patch(id, slot, phase, "Override", entry.fields[phase])
 	return copy
 
@@ -234,6 +263,22 @@ func valid_field(spec: Array, v: Variant) -> bool:
 	for item in links_to_check:
 		if not item is String or found.has(item) or not rows.has(item) or rows[item].kind != spec[1].substr(1): return false
 		found[item] = true
+	return true
+
+
+func _valid_tuning(settings: Variant) -> bool:
+	if not settings is Dictionary: return false
+	for key in settings:
+		if not key is String: return false
+		var value = settings[key]
+		if key in ["hit", "combo"]:
+			if not value is Array: return false
+			if value.is_empty(): continue
+			if value.size() != 2: return false
+			for n in value:
+				if not (n is int or n is float) or not is_finite(n): return false
+			if value[0] < 0 or value[0] >= value[1] or value[1] > (100 if key == "hit" else 1): return false
+		elif not (value is int or value is float) or not is_finite(value): return false
 	return true
 
 
@@ -256,6 +301,7 @@ func validate() -> String:
 	for id in rows:
 		var r: Dictionary = rows[id]
 		if not compatible(r.kind, r.parent) or id in lineage(r.parent): return "Invalid inheritance for " + r.title
+		if r.has("tuning") and (r.kind != "Animations" or not _valid_tuning(r.tuning)): return "Invalid animation settings"
 		var specs := schema(r.kind)
 		for key in r.fields:
 			if not specs.has(key) or not valid_field(specs[key], r.fields[key]): return "Check " + r.title + " / " + str(key)
@@ -263,6 +309,7 @@ func validate() -> String:
 		for slot in r.moves:
 			var m = r.moves[slot]
 			if not slot is String or not slot or not m is Dictionary or not m.get("patch", {}) is Dictionary or not m.get("removed", false) is bool: return "Bad move"
+			if not _valid_tuning(m.get("tuning", {})): return "Invalid action settings"
 			if m.has("skill") and (not rows.has(m.skill) or rows[m.skill].kind != "Skills"): return "Missing skill"
 			for key in m.get("patch", {}):
 				var p = m.patch[key]

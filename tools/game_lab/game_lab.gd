@@ -16,6 +16,8 @@ var local_path := Book.LOCAL
 var project_path := Book.PROJECT
 var tuning_path := "user://game_lab_tuning.cfg"
 var setup_cache := {}
+var edit_scope: Label
+var browser := preload("res://tools/game_lab/action_browser.gd").new()
 
 
 func _ready() -> void:
@@ -29,16 +31,28 @@ func _ready() -> void:
 	beta.use_lab_draft = true
 	beta.settings_path = tuning_path
 	add_child(beta)
-	beta.prompt.dialog_text = "Save your tuning changes before continuing?"
+	edit_scope = label(beta.presets, Rect2(911, 0, 241, 54), "", 13, MINT)
+	button(beta.presets, Rect2(1157, 10, 111, 34), "Save draft", _save_draft).tooltip_text = "Apply this action and save the entire open Game Data draft locally."
 	desk = Desk.new()
+	beta.prompt.dialog_text = "Save your tuning changes before continuing?"
 	desk.book = book
 	desk.profile_path = local_path
 	desk.publish_path = project_path
 	desk.visit.connect(go)
+	desk.draft_replaced.connect(func():
+		browser.target = ""
+		browser.slot = "")
 	put(self, desk, Rect2(0, 0, 1280, 720))
+	browser.book = book
+	browser.picked.connect(_pick)
+	browser.change_target.connect(_choose)
+	browser.back.connect(go.bind(2))
+	put(self, browser, Rect2(0, 0, 1280, 720))
+	beta.action_requested.connect(_from_tuning)
+	beta.draft_saved.connect(_on_save)
 	header = surface(Rect2(0, 0, 677, 54), Color("0c1926"))
 	label(header, Rect2(15, 0, 118, 54), "GAME LAB", 19)
-	for i in [0, 1, 2, 4, 3]:
+	for i in [2, 4, 0, 1, 3]:
 		var caption: String = ["Actions", "Combos", "Game Data", "Playtest", "Characters"][i]
 		var b := button(header, Rect2(128 + tabs.size() * 109, 9, 105, 36), caption, go.bind(i))
 		tabs[i] = b
@@ -54,6 +68,7 @@ func _process(_delta: float) -> void:
 	if not header: return
 	var hidden: bool = beta.visible and ((beta.current_tab == 0 and beta.mode == 2) or (beta.current_tab == 3 and beta.playtest.full))
 	header.visible = not hidden
+	browser.sidebar.visible = beta.visible and beta.current_tab == 0 and beta.mode == 0
 	if beta.visible and beta.current_tab != page and not (page in [5, 6] and beta.current_tab == 2):
 		page = 5 if beta.current_tab == 2 else beta.current_tab
 		highlight()
@@ -64,26 +79,128 @@ func highlight() -> void:
 	get_window().title = "Game Lab   |   " + ["Actions", "Combos", "Game Data", "Playtest", "Characters", "Combat tuning", "Game NPCs"][page]
 
 
+func _choose() -> void:
+	if beta.unsaved:
+		beta._guard(_choose)
+		return
+	if page != 2: go(2)
+	desk.hide()
+	browser.choose()
+	for i in tabs: tint(tabs[i], i == 0)
+	get_window().title = "Game Lab  |  Choose an action set"
+
+
+func _from_tuning(id: int) -> void:
+	if bridge.by_id.has(id):
+		var key: String = bridge.by_id[id]
+		_pick(desk.selected if key == "@preview" else bridge.weapon, key)
+
+
+func _pick(target: String, key: String) -> void:
+	get_viewport().gui_release_focus()
+	if beta.unsaved:
+		beta._guard(_pick.bind(target, key))
+		return
+	if not book.rows.has(target): return
+	var shared: bool = book.rows[target].kind in ["Skills", "Animations"]
+	var moves := book.slots(target)
+	if not shared and not moves:
+		go(2)
+		desk.refresh_status("This selection has no actions. Add a skill in Moveset first.")
+		return
+	if not shared and not moves.has(key): key = moves.keys().front()
+	if beta.visible: _capture()
+	if not shared:
+		if desk.characters: desk.open(false)
+		if desk.selected != target or desk.section != "Moveset":
+			desk.jump(target, "Moveset")
+		desk.move = key
+	desk.explicit_action = false
+	browser.display(target, "@preview" if shared else key)
+	_enter(0, target, key)
+
+
+func _capture() -> void:
+	if beta.playtest: beta.playtest.pause()
+	if page in [0, 5, 6] and bridge.capture(beta.preview):
+		_invalidate_combos()
+
+
+func _save_draft() -> void:
+	get_viewport().gui_release_focus()
+	if beta.unsaved and not beta._save_changes(): return
+	if desk.profile_index != desk.profile_saved and FileAccess.file_exists(desk.draft_path()):
+		go(2)
+	desk.save_profile()
+	if beta.visible:
+		beta._notice(book.error if book.error else "Draft %d saved locally" % (desk.profile_index + 1))
+		beta.message.tooltip_text = desk.status.text
+
+
+func _on_save() -> void:
+	if not bridge.capture(beta.preview): return
+	_invalidate_combos()
+	if page == 0: browser._list()
+
+
+func _invalidate_combos() -> void:
+	if beta.combos:
+		beta.combos.queue_free()
+		beta.combos = null
+
+
 func go(destination: int) -> void:
 	get_viewport().gui_release_focus()
-	if page == destination: return
+	if page == destination and not browser.choosing: return
 	if beta.visible and beta.unsaved:
 		beta._guard(go.bind(destination))
 		return
-	if beta.visible and page >= 0:
-		if beta.playtest: beta.playtest.pause()
-		if page in [0, 5, 6] and bridge.capture(beta.preview) and beta.combos:
-			beta.combos.free()
-			beta.combos = null
+	if destination in [0, 8]:
+		if destination == 8 or (desk.visible and desk.explicit_action):
+			var id := desk.selected if desk.category in ["Skills", "Animations", "Weapons", "Weapon types"] else desk.weapon
+			_pick(id, desk.move)
+		elif book.rows.has(browser.target) and not browser.choosing:
+			_pick(browser.target, browser.slot)
+		else:
+			_choose()
+		return
+	if beta.visible: _capture()
+	_enter(destination)
+
+
+func _compile(item: String, key: String, focus: String) -> void:
+	if beta.current_tab == 1: beta._switch_tab(0)
+	_invalidate_combos()
+	bridge.compile(beta.preview, item, desk.actor, key, focus)
+	beta.search.clear()
+	beta._filter("")
+	beta.mode = 0
+	beta.preview.edit_title = ""
+	beta.preview.edit_scope = ""
+	if bridge.by_id.has(bridge.selected_id):
+		var active_key: String = bridge.by_id[bridge.selected_id]
+		var skill: String = bridge.slots[active_key].skill
+		beta.preview.edit_title = book.title(skill if skill else focus)
+		var kind: String = "Shared" if focus or book.rows[item].kind == "Weapon types" else "Weapon"
+		beta.preview.edit_scope = kind + "  ·  " + book.title(focus if focus else item)
+	beta.select_action(bridge.selected_id, true)
+	beta._sync_fields()
+
+
+func _enter(destination: int, target := "", key := "") -> void:
 	var in_desk := destination in [2, 4]
 	if not in_desk:
 		var issue := book.validate()
 		if issue or not book.rows.has(desk.weapon) or not Bridge.Preview.Npcs.valid(book.npcs):
+			if not desk.visible: go(2)
 			desk.refresh_status(issue if issue else "Choose a complete weapon and valid NPC setup.")
 			return
 	var actual := destination
 	if destination == 7: actual = 3
 	if destination in [5, 6]: actual = 2
+	browser.choosing = false
+	browser.filters.hide()
+	browser.visible = actual == 0
 	desk.visible = in_desk
 	beta.visible = not in_desk
 	beta.set_physics_process(not in_desk)
@@ -91,44 +208,28 @@ func go(destination: int) -> void:
 	if in_desk:
 		desk.open(destination == 4)
 	else:
-		if page in [2, 4] or page == -1:
-			bridge.compile(beta.preview, desk.weapon, desk.actor, desk.move, desk.selected if desk.category in ["Skills", "Animations"] else "")
-			beta.weapon_label.text = book.title(desk.weapon)
-			beta.weapon_label.tooltip_text = beta.weapon_label.text
-			beta.weapon_label.add_theme_font_size_override("font_size", 14)
-			for id in beta.library:
-				var entry: Dictionary = bridge.slots.get(bridge.by_id.get(id, ""), {})
-				var caption := book.title(entry.skill) if entry and entry.skill else Bridge.Preview.action_title(id)
-				beta.library[id].text = "  " + caption
-				beta.library[id].clip_text = true
-				beta.library[id].tooltip_text = caption
-			beta.search.clear()
-			beta._filter("")
-			beta.dirty = true
-			beta.saved = beta.preview.snapshot()
-			beta.unsaved = false
-			beta.return_frame = -1
-			beta._sync_fields()
-			beta.inspector.rebuild(true)
-			if beta.current_tab == 1: beta._switch_tab(0)
-			if beta.combos:
-				beta.combos.free()
-				beta.combos = null
-		if page in [2, 4]:
-			beta.mode = 0
-			beta.select_action(bridge.selected_id, true)
+		if actual == 0:
+			var shared: bool = book.rows[target].kind in ["Skills", "Animations"]
+			_compile(desk.weapon if shared else target, key, target if shared else "")
+		elif page in [2, 4] or page == -1:
+			_compile(desk.weapon, desk.move, desk.selected if desk.category in ["Skills", "Animations"] else "")
 		if actual == 3 and beta.current_tab == 3: beta.playtest.enter(beta.preview.snapshot())
 		else: beta._switch_tab(actual)
 		if actual == 0:
-			beta._layout(beta.mode)
-			beta._notice("Shared motion · " + book.title(bridge.slots["@preview"].fields.animation) if bridge.slots.has("@preview") else "Local · " + book.title(desk.weapon))
+			beta._layout(0)
+			beta.library_panel.hide()
+			browser.sidebar.show()
+			edit_scope.text = beta.preview.edit_scope
+			edit_scope.tooltip_text = edit_scope.text
+			edit_scope.add_theme_color_override("font_color", MINT if book.rows[target].kind == "Weapons" else GOLD)
+			beta._notice("Draft %d" % (desk.profile_index + 1))
 		if actual == 2:
 			beta.config.open_page(beta.Config.Page.NPCS if destination == 6 else beta.Config.Page.RULES)
 		if actual == 3:
-			var key := {"character": desk.actor, "weapon": desk.weapon, "draft": book.snapshot(), "slot": desk.move, "focus": desk.selected}
-			if setup_cache != key:
+			var cache_key := {"character": desk.actor, "weapon": bridge.weapon, "draft": book.snapshot(), "slot": bridge.by_id, "focus": desk.selected}
+			if setup_cache != cache_key:
 				bridge.prepare(beta.playtest)
-				setup_cache = key
+				setup_cache = cache_key.duplicate(true)
 			if destination == 7: beta.playtest.select(3)
 	page = destination if destination != 7 else 3
 	highlight()

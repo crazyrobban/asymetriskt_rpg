@@ -26,6 +26,7 @@ func run() -> void:
 	await physics_frame
 	await process_frame
 	await capture("game-lab-weapons")
+	await editor_checks(lab)
 	var d = lab.desk
 	var book = lab.book
 	var beta = lab.beta
@@ -155,6 +156,118 @@ func run() -> void:
 	await process_frame
 	print("Game Lab checks complete, %d failures" % failures)
 	quit(int(failures > 0))
+
+
+func select_option(field: OptionButton, index: int) -> void:
+	field.select(index)
+	field.item_selected.emit(index)
+
+
+func editor_checks(lab) -> void:
+	var book = lab.book
+	var d = lab.desk
+	var browser = lab.browser
+	var beta = lab.beta
+	var rig = beta.preview
+	var original = book.snapshot()
+	check(lab.page == 2 and d.visible, "Game Data opens first")
+	check(lab.tabs.keys() == [2, 4, 0, 1, 3], "Tab order")
+	lab.tabs[0].pressed.emit()
+	check(browser.choosing and not beta.visible and browser.open_weapon.disabled and browser.open_type.disabled, "Actions requires a choice")
+	select_option(browser.type_field, browser.types.find("great_axe"))
+	check(browser.weapons.has("executioner") and browser.open_weapon.disabled, "Includes subtypes without selecting an item")
+	select_option(browser.weapon_field, browser.weapons.find("iron_axe"))
+	check(browser.open_type.disabled and not browser.open_weapon.disabled, "Selecting a weapon locks shared editing")
+	await capture("game-lab-picker")
+	browser.open_weapon.pressed.emit()
+	check(browser.target == "iron_axe" and browser.buttons.size() == 8, "Iron axe moveset")
+	browser._fold("Heavy attacks")
+	check(not browser.buttons.has("heavy"), "Close a group")
+	browser.search.text = "heavy attack"
+	browser.search.text_changed.emit(browser.search.text)
+	check(browser.buttons.has("heavy") and not browser.buttons.has("light"), "Search inside a closed group")
+	browser.buttons.heavy.pressed.emit()
+	check("buffer_ms" not in beta.inspector.Settings.keys(rig, "Recovery"), "Input buffer stays in global rules")
+	rig.tuning.values.parry_heavy_pct = 57
+	rig.tuning.profiles[1][0] = 211
+	rig.cuts[rig.Action.HEAVY] = Vector2(30, 65)
+	rig.tuning.windows[1] = Vector2(0.35, 0.65)
+	beta._edit()
+	browser.change_target.emit()
+	check(beta.prompt.visible and not browser.choosing, "Unsaved edits guard scope changes")
+	beta.prompt.hide()
+	beta.prompt.confirmed.emit()
+	check(browser.choosing and book.slots("iron_axe").heavy.fields.preparation == 211, "Save before switching")
+	select_option(browser.type_field, browser.types.find("great_axe"))
+	browser.open_type.pressed.emit()
+	check(browser.target == "great_axe" and browser.slot == "heavy" and rig.tuning.values.parry_heavy_pct == 40, "Local cancellation does not leak")
+	rig.tuning.profiles[1][0] = 260
+	rig.tuning.values.parry_heavy_pct = 65
+	beta._edit()
+	check(beta._save_changes(), "Save shared edits")
+	check(book.slots("steel_axe").heavy.fields.preparation == 260 and book.slots("iron_axe").heavy.fields.preparation == 211, "Local timing survives a shared edit")
+	var affected = book.affected_weapons("great_axe", "heavy", "preparation")
+	check("steel_axe" in affected and "iron_axe" not in affected, "Only inheriting weapons listed")
+	lab._pick("executioner", "heavy")
+	check(browser.buttons.has("execution") and not browser.buttons.has("bash"), "Added and removed actions")
+	check(rig.tuning.values.parry_heavy_pct == 65, "Inherited cancellation")
+	browser.buttons.execution.pressed.emit()
+	check(lab.bridge.by_id[rig.Action.HEAVY] == "execution" and rig.edit_title == "Execution", "Two actions with one clip")
+	rig.tuning.profiles[1][0] = 333
+	beta._edit()
+	beta._cancel_changes()
+	check(rig.tuning.profiles[1][0] != 333 and not beta.unsaved, "Cancel restores the selected skill")
+	rig.tuning.profiles[1][0] = 333
+	beta._edit()
+	lab._save_draft()
+	check(d.baseline == book.data(), "Action header saves the open draft")
+	browser.buttons.heavy.pressed.emit()
+	check(book.slots("executioner").execution.fields.preparation == 333 and rig.tuning.profiles[1][0] == 260, "Shared clips have separate edits")
+	lab._pick("frost", "frost_nova")
+	check(browser.buttons.has("frost_nova") and browser.buttons.has("heavy"), "Unique attack alongside standard heavy")
+	lab.go(2)
+	book.patch("iron_axe", "heavy", "damage_scale", "Multiply", 1.25)
+	d.save_profile()
+	d.load_profile()
+	d.accept.call()
+	d.confirm.hide()
+	check(browser.target.is_empty(), "A different draft requires a fresh selection")
+	d.jump("iron_axe", "Moveset")
+	d.move = "heavy"
+	d.details()
+	var spin = d.body.find_children("*", "SpinBox", false, false)[0]
+	check(spin.value == 125 and book.rows.iron_axe.moves.heavy.patch.damage_scale[0] == "Multiply", "Show result and keep saved rule")
+	check(d.body.find_children("*", "OptionButton", false, false).is_empty(), "No arithmetic selector for weapon damage")
+	spin.value = 140
+	check(book.rows.iron_axe.moves.heavy.patch.damage_scale == ["Override", 140.0] and book.slots("steel_axe").heavy.fields.damage_scale == 100, "Typed values stay local")
+	for button in d.body.get_children():
+		if button is Button and button.text == "Restore base":
+			button.pressed.emit()
+			break
+	check(book.slots("iron_axe").heavy.fields.damage_scale == 100, "Restore follows base")
+	for button in d.body.get_children():
+		if button is Button and button.text.begins_with("Open in Actions"):
+			button.pressed.emit()
+			break
+	check(browser.target == "iron_axe" and browser.slot == "heavy" and rig.tuning.values.parry_heavy_pct == 57, "Direct action link and draft reload")
+	check(rig.cuts.get(rig.Action.HEAVY) == Vector2(30, 65) and rig.tuning.windows.get(1) == Vector2(0.35, 0.65), "Hit and combo windows survive a reload")
+	lab.go(2)
+	d.jump("heavy_motion")
+	lab.go(0)
+	rig.tuning.values.parry_heavy_pct = 48
+	beta._edit()
+	beta._save_changes()
+	check(book.slots("axe_set").heavy.tuning.parry_heavy_pct == 48 and book.slots("iron_axe").heavy.tuning.parry_heavy_pct == 57, "Shared motion respects local cancellation")
+	lab.go(2)
+	d.jump("axe_training")
+	var ops = d.body.find_children("*", "OptionButton", false, false)
+	check(ops.any(func(field): return field.item_count == book.S.OPS.size() and field.get_item_text(3) == "Multiply"), "Modifier operators remain available")
+	book.install(original)
+	book.past.clear()
+	book.future.clear()
+	d.jump("executioner", "Moveset")
+	d.save_profile()
+	await process_frame
 
 
 func capture(name: String) -> void:

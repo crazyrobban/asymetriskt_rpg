@@ -53,7 +53,8 @@ func build() -> void:
 	var w := size.x
 	var h := size.y
 	surface(Rect2(0, 0, w, h))
-	var title: String = Preview.action_title(preview.selected)
+	var title: String = preview.edit_title if preview.edit_title else Preview.action_title(preview.selected)
+	if full and preview.edit_scope: title += "   /   " + preview.edit_scope
 	var top := 14 if full else 6
 	var left := 32 if full else 14
 	label(self, Rect2(left, top, w - 547, 34), title, 19 if full else 16)

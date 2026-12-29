@@ -8,8 +8,10 @@ const BLUE := Color("87c5ff")
 const RED := Color("ffac8f")
 const POOL := ["Weapons", "Weapon types", "Movesets"]
 signal visit(tab: int)
+signal draft_replaced
 var book: Book
 var selected := "executioner"
+var explicit_action := false
 var weapon := "executioner"
 var actor := "hero"
 var move := "heavy"
@@ -111,7 +113,7 @@ func _ready() -> void:
 	last_weapon = button(self, Rect2(652, 672, 238, 35), "", func(): jump(weapon, "Moveset"))
 	last_weapon.clip_text = true
 	button(self, Rect2(898, 672, 115, 35), "Tuning", visit.emit.bind(5)).tooltip_text = "Open combat rules, stamina and NPC configuration"
-	button(self, Rect2(1021, 672, 115, 35), "Preview", visit.emit.bind(0))
+	button(self, Rect2(1021, 672, 115, 35), "Preview", visit.emit.bind(8))
 	tint(button(self, Rect2(1144, 672, 124, 35), "Playtest  ›", visit.emit.bind(3)), true)
 	put(self, guidance, Rect2(815, 56, 465, 602))
 	backdrop(guidance, Rect2(0, 0, 465, 602), PANEL)
@@ -186,6 +188,7 @@ func empty(node: Node) -> void:
 
 func open(char_view: bool) -> void:
 	if char_view != characters:
+		explicit_action = false
 		if char_view:
 			previous = [selected, section, move]
 			selected = actor
@@ -209,9 +212,11 @@ func browse(kind: String) -> void:
 	search.text = ""
 	var records := book.ids(kind)
 	choose(records.front() if not records.is_empty() else "")
+	explicit_action = false
 
 
 func choose(id: String) -> void:
+	explicit_action = id != "" and category in ["Weapons", "Weapon types", "Skills", "Animations"]
 	selected = id
 	section = "Moveset" if category in POOL else "Properties"
 	if category == "Weapons" and id: weapon = id
@@ -300,7 +305,7 @@ func view(mode: int) -> void:
 	var tip := guidance.get_node("Tip") as Label
 	tip.size.x = focused.size.x
 	tip.text = "Preview and Playtest use this draft. Save draft keeps a local copy. Publish writes the supported values to the project."
-	focused.text = "Hover over a field for help and the source of its value.\n\nUse Restore base to follow future changes to the parent."
+	focused.text = "Hover over a field for help and the source of its value.\n\nType the final value you want. Restore base follows future changes to the source again."
 	toggle.text = "Collapse" if mode == 1 else "Extend"
 	full.text = "Exit full" if mode == 2 else "Full screen"
 	tint(toggle, mode == 1)
@@ -338,6 +343,8 @@ func discard() -> void:
 	ask("Discard unsaved edits?", "Restore the last saved library, including all weapon and character edits?", func():
 		book.checkpoint()
 		book.install(baseline.duplicate(true))
+		explicit_action = false
+		draft_replaced.emit()
 		redraw_all())
 
 
@@ -363,6 +370,8 @@ func load_profile() -> void:
 			refresh_status(book.error if book.error else "No saved draft yet.")
 			return
 		profile_saved = profile_index
+		explicit_action = false
+		draft_replaced.emit()
 		baseline = book.snapshot()
 		redraw_all())
 

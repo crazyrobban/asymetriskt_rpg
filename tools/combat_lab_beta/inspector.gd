@@ -84,7 +84,8 @@ func rebuild(reset_scroll := false) -> void:
 	var a := preview.selected
 	var p := preview.profile
 	var tune := preview.tuning
-	title.text = Preview.action_title(a)
+	title.text = preview.edit_title if preview.edit_title else Preview.action_title(a)
+	title.tooltip_text = preview.edit_scope
 	if a in Preview.SOURCES:
 		if _section("Cancellation"):
 			var source: String = Preview.SOURCES[a]

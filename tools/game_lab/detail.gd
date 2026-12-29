@@ -5,6 +5,7 @@ var chooser: OptionButton
 var sample_health := 100
 var ref_list: Array = []
 var edit_link: Callable
+var move_badge: Label
 
 
 func _ready() -> void:
@@ -43,6 +44,7 @@ func pick(label_text: String, candidates: Array, change: Callable) -> void:
 func details() -> void:
 	empty(nav)
 	empty(body)
+	move_badge = null
 	y = 0
 	if not selected:
 		label(nav, Rect2(22, 12, 716, 40), "Create the first entry in " + category, 19)
@@ -99,6 +101,7 @@ func reset_record() -> void:
 		book.checkpoint()
 		book.rows[selected].fields = {}
 		book.rows[selected].moves = {}
+		book.rows[selected].erase("tuning")
 		redraw_all())
 
 
@@ -153,7 +156,7 @@ func properties(row: Dictionary) -> void:
 	var hint: String = {
 		"Weapons": "Edit here to change this weapon. Edit base to change other weapons that inherit from it.",
 		"Weapon types": "Every descendant follows your changes unless it has an override. Check References for the affected weapons.",
-		"Skills": "Change a reusable action here. For a single weapon, choose its Moveset and override individual fields.",
+		"Skills": "This skill is shared. To change one weapon, open that weapon’s Moveset and type the new value there.",
 		"Characters": "Pick a weapon and sources. Inspect shows computed values. NPCs from the game have a separate editor on the left.",
 		"Animations": "The six phases drive the four axe swings. Bash, kick, parry and dodge use their dedicated controllers.",
 		"Modifiers": "Flat changes apply first, then summed percentages, multipliers, overrides and limits. Scope restricts a bonus to a matching tag.",
@@ -173,13 +176,20 @@ func properties(row: Dictionary) -> void:
 
 func field(k: String, spec: Array, value: Variant, base: Variant, local: bool, slot: String = "") -> void:
 	var help_text: String = S.HINTS.get(k, "Reset removes this local change. The value then follows its parent or default.")
-	var source := book.origin(selected, k)
+	var source := book.origin(book.rows[selected].parent, k)
 	if slot:
-		var entry: Dictionary = book.slots(selected)[slot]
-		source = entry.from.get(k, entry.fields.animation if k in S.PHASES else entry.skill)
-	help_text += "\nSource   ·   " + (book.title(source) if source else "Default")
+		var entry: Dictionary = book.slots(selected, true, slot)[slot]
+		var owner: String = entry.fields.animation if k in S.PHASES else entry.skill
+		source = entry.from.get(k, book.origin(owner, k))
+	var source_name := book.title(source) if source else "Default"
+	help_text += "\nBase from " + source_name
+	if category in POOL:
+		var affected := book.affected_weapons(selected, slot, k)
+		help_text += "\nOther weapons following this field: " + (", ".join(affected.map(book.title)) if affected else "None")
 	var rule: Array = book.rows[selected].moves.get(slot, {}).get("patch", {}).get(k, ["Override", value])
 	var op: String = rule[0]
+	if spec.size() == 5 and op != "Override":
+		help_text += "\nSaved rule: %s %s. Typing a new value replaces this rule with a fixed value here." % rule
 	var row := backdrop(body, Rect2(12, y, 771, 46), Color("162636"))
 	row.tooltip_text = field_name(k) + "\n\n" + help_text + "\n\nBase   ·   " + str(base).left(46)
 	var caption := label(body, Rect2(22, y, 165, 44), field_name(k), 14)
@@ -209,30 +219,38 @@ func field(k: String, spec: Array, value: Variant, base: Variant, local: bool, s
 			y += 39
 		return
 	var offset := 188
-	if slot and spec.size() == 5:
-		options(body, Rect2(179, y + 6, 137, 33), S.OPS, S.OPS.find(op), func(i):
-			var initial: float = base if S.OPS[i] in ["Override", "Minimum", "Maximum"] else (1 if S.OPS[i] == "Multiply" else 0)
-			write(k, initial, slot, S.OPS[i]))
-		offset = 321
 	if spec.size() == 5:
 		var spin := SpinBox.new()
-		spin.min_value = spec[1] if op == "Override" else -10000
-		spin.max_value = spec[2] if op == "Override" else 10000
-		spin.step = spec[3] if op == "Override" else 0.01
-		spin.suffix = spec[4] if op == "Override" else ("%" if op == "Percent" else "")
-		spin.value = rule[1]
+		spin.min_value = spec[1]
+		spin.max_value = spec[2]
+		spin.step = spec[3]
+		spin.suffix = spec[4]
+		spin.value = value
 		spin.tooltip_text = help_text
+		spin.get_line_edit().tooltip_text = help_text
+		spin.get_line_edit().select_all_on_focus = true
+		spin.get_line_edit().add_theme_color_override("font_color", MINT)
+		put(body, spin, Rect2(offset, y + 5, 151, 36))
+		var badge := label(row, Rect2(342, 0, 248, 45), "", 12)
+		badge.name = "Value"
+		badge.mouse_filter = MOUSE_FILTER_IGNORE
+		var reset := reset_field(k, slot, local, base, y + 6)
+		present(badge, base, spec[4], source_name, local, op)
 		spin.value_changed.connect(func(n):
-			var next: float = Book.change(base, op, n)
-			if not S.accepts(spec, next):
-				spin.set_value_no_signal(rule[1])
-				refresh_status("Effective " + field_name(k) + " must be within %s–%s." % [spec[1], spec[2]])
-				return
-			write(k, n, slot, op, false)
-			rule[1] = n
-			present(row, next, base, true, slot))
-		put(body, spin, Rect2(offset, y + 5, 158, 36))
-		present(row, value, base, local, slot)
+			write(k, n, slot, "Override", false)
+			present(badge, base, spec[4], source_name, true, "Override")
+			reset.disabled = false
+			reset.text = "Restore base"
+			if slot and move_badge and move_badge.text == "Inherited":
+				move_badge.text = "Changed"
+				move_badge.add_theme_color_override("font_color", BLUE)
+			if op != "Override":
+				row.tooltip_text = row.tooltip_text.split("\nSaved rule")[0]
+				spin.tooltip_text = row.tooltip_text
+				spin.get_line_edit().tooltip_text = row.tooltip_text
+				caption.tooltip_text = row.tooltip_text)
+		y += 50
+		return
 	elif value is bool:
 		var check := CheckBox.new()
 		check.button_pressed = value
@@ -260,23 +278,22 @@ func field(k: String, spec: Array, value: Variant, base: Variant, local: bool, s
 	y += 50
 
 
-func present(row: Panel, value: float, base: float, local: bool, slot: String) -> void:
-	var badge := row.get_node_or_null("Value") as Label
-	if not badge:
-		badge = label(row, Rect2(475 if slot else 354, 0, 124 if slot else 238, 45), "", 12)
-		badge.name = "Value"
-	badge.text = ("= %s\nBase %s" % [String.num(value, 2), String.num(base, 2)]) if slot else (("Local" if local else "Inherited") + "   ·   Base " + String.num(base, 2))
+func present(badge: Label, base: float, unit: String, source: String, local: bool, op: String) -> void:
+	var state := "Inherited" if source != "Default" else "Default"
+	if local: state = "Local" if op == "Override" else "Saved rule"
+	badge.text = "%s   ·   Base %s %s\n%s" % [state, String.num(base, 3).trim_suffix(".0"), unit, source]
 	badge.add_theme_color_override("font_color", BLUE if local else DIM)
-	badge.mouse_filter = MOUSE_FILTER_IGNORE
 
 
-func reset_field(k: String, slot: String, local: bool, base: Variant, at: int) -> void:
-	var reset := btn(623, 143, "Restore base" if local else "Reset", func():
+func reset_field(k: String, slot: String, local: bool, base: Variant, at: int) -> Button:
+	var reset := btn(623, 143, "Restore base" if local else "Using base", func():
 		book.checkpoint()
 		if slot: book.patch(selected, slot, k, "", 0)
 		else: book.rows[selected].fields.erase(k)
 		redraw_all(), at)
-	reset.tooltip_text = "Remove this override and follow the current base (" + str(base) + ")."
+	reset.disabled = not local
+	reset.tooltip_text = "Remove this change and follow the current base (" + str(base) + ")."
+	return reset
 
 
 func write(key: String, value: Variant, slot: String = "", op: String = "Override", rebuild := true) -> void:
@@ -311,6 +328,7 @@ func moveset(row: Dictionary) -> void:
 		var x := 15 + int(idx % 3) * 256
 		var b := btn(x, 247, "  " + book.title(entry.skill), func():
 			move = k
+			explicit_action = true
 			scroll.scroll_vertical = 0
 			details(), y)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -328,9 +346,13 @@ func moveset(row: Dictionary) -> void:
 		if entry.removed:
 			badge = "Removed"
 			ink = GOLD
+		b.text = ""
+		var name_label := label(body, Rect2(x + 10, y, 152, 41), book.title(entry.skill), 14, MINT if k == move else INK)
+		name_label.mouse_filter = MOUSE_FILTER_IGNORE
 		var marker := label(body, Rect2(x + 166, y, 73, 41), badge, 11, ink)
 		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		marker.mouse_filter = MOUSE_FILTER_IGNORE
+		if k == move: move_badge = marker
 		b.tooltip_text = book.title(entry.skill) + "   ·   " + badge + "   ·   " + book.title(entry.source)
 		idx += 1
 		if idx % 3 == 0: y += 47
@@ -368,9 +390,15 @@ func moveset(row: Dictionary) -> void:
 		info("Removed from this moveset. Restore the slot to follow its parent again.", GOLD)
 		return
 	label(body, Rect2(17, y, 330, 38), book.title(skill), 19, MINT)
-	label(body, Rect2(344, y, 420, 38), "Motion   ·   " + book.title(f.animation) + "     /     " + str(f.damage_scale) + "% damage", 14)
+	label(body, Rect2(344, y, 255, 38), "Motion   ·   " + book.title(f.animation), 14, DIM)
+	if category in ["Weapons", "Weapon types"]:
+		tint(btn(610, 165, "Open in Actions  ›", visit.emit.bind(8)), true)
 	y += 40
-	info("Change a field for this " + ("weapon only" if category == "Weapons" else "base and its descendants") + ". Edit skill changes every reference. Restore follows the current base.", DIM, 39)
+	var users := book.affected_weapons(selected, move)
+	var hint := "Type a value to change this weapon. Restore base follows its source again."
+	if category != "Weapons" or users:
+		hint = "Shared with %d other weapons. Local values stay fixed. Hover over a field to see who follows it." % users.size()
+	info(hint + " Edit skill opens the shared definition.", GOLD if users else DIM, 39)
 	var specs := S.SKILL.merged(S.COMMON).merged(book.schema("Animations"))
 	var order := ["damage_scale", "cost", "effects", "modifiers", "stagger_scale", "push_scale", "pause_scale", "miss_fee", "cancel_fee"]
 	if f.clip in S.CLIPS.slice(0, 4): order.append_array(S.PHASES)

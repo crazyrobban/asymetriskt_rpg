@@ -107,7 +107,9 @@ static func keys(rig: Preview, section: String) -> Array:
 		"Dodge": return ["dodge_start", "dodge_active", "dodge_land", "dodge_distance"]
 		"Recovery":
 			var move: int = {A.HEAVY: A.RETURN, A.DRAW: A.RISE}.get(rig.selected, rig.selected)
-			var result := ["buffer_ms", Preview.MOVE_KEYS[move]]
+			var result := [Preview.MOVE_KEYS[move]]
+			# Game Lab edits the shared input buffer under Combat rules.
+			if rig.edit_scope.is_empty(): result.push_front("buffer_ms")
 			if rig.selected == A.HEAVY:
 				result.append("miss")
 			return result
