@@ -1,0 +1,188 @@
+extends "res://tools/combat_lab/playtest.gd"
+## Rehearse the same action twice. Measure its actual frames once per edit,
+## then advance the visible rig on demand. A hit can change the entire return.
+const PROFILES := {Action.LIGHT: 0, Action.HEAVY: 1, Action.OVERHEAD: 2, Action.DRAW: 3}
+const SOURCES := {Action.LIGHT: "light", Action.HEAVY: "heavy", Action.OVERHEAD: "overhead",
+	Action.DRAW: "rise", Action.BASH: "bash"}
+const PRESET := "user://combat_lab_beta_actions.cfg"
+var selected := Action.HEAVY
+var profile: int:
+	get: return PROFILES.get(selected, -1)
+var cuts := {}
+var phases: Array[String] = []
+var tracks := {}
+var contact := -1
+var cursor := 0
+var length: int:
+	get: return phases.size()
+var tips := PackedVector3Array()
+
+
+# Narrow the shared sweep inside its authored contact arc, never outside it.
+class TrimmedMelee extends LabMelee:
+	var trim := Vector2(0, 100)
+	var start_pose := 0.34
+
+	func inside_arc() -> bool:
+		var percent := inverse_lerp(start_pose, Blade.FOLLOW, phase_progress()) * 100.0
+		return percent >= trim.x and percent <= trim.y
+
+	func in_contact_window() -> bool:
+		return super.in_contact_window() and inside_arc()
+
+
+func _ready() -> void:
+	embedded = true
+	demonstration = true
+	seeking = true
+	attack._swing.queue_free()
+	attack = TrimmedMelee.new("Warrior", actor)
+	attack._swing.volume_db = -80
+	super._ready()
+	hud.hide()
+	set_physics_process(false)
+	set_process_input(false)
+	tuning.path = PRESET
+
+
+func _view() -> void:
+	# The beta owns the camera and readout, including during scrubbing.
+	pass
+
+
+func preset(save: bool, slot: int) -> bool:
+	var file := ConfigFile.new()
+	var result := file.load(tuning.path)
+	var section := str(slot)
+	if save:
+		if result != OK and result != ERR_FILE_NOT_FOUND:
+			return false
+		file.set_value(section, "settings", tuning.values)
+		file.set_value(section, "profiles", tuning.profiles)
+		file.set_value(section, "windows", tuning.windows)
+		file.set_value(section, "cuts", cuts)
+		return file.save(tuning.path) == OK
+	var saved = file.get_value(section, "cuts", {})
+	if not saved is Dictionary:
+		return false
+	for key in saved:
+		var v = saved[key]
+		if key not in PROFILES or not v is Vector2 or not v.is_finite() or v.x < 0 or v.y > 100 or v.x >= v.y:
+			return false
+	if not tuning.load_slot(slot):
+		return false
+	cuts = saved
+	return true
+
+
+func phase_names() -> Array:
+	match profile:
+		2: return Tuning.OVERHEAD.PHASES
+		3: return Tuning.Underhand.PHASES
+	return Tuning.Timing.PHASES
+
+
+func rewind() -> void:
+	cursor = 0
+	_clock = 0
+	model._breath_phase = 0.0
+	drill = Target.STILL
+	reset()
+	attack.opponent = target.get_node("Collision")
+	var blade: TrimmedMelee = attack
+	blade.start_pose = 0.23 if selected == Action.LIGHT else 0.34
+	blade.trim = cuts.get(selected, Vector2(0, 100))
+	if selected in [Action.PARRY, Action.KICK, Action.DODGE]:
+		drill = Target.SPAR
+		var v := tuning.values
+		var lead: int = v.dodge_start + int(v.dodge_active / 2) if selected == Action.DODGE else v.parry_start + int(v.parry_active / 2)
+		_spar = Knight.CONTACT - lead
+	if selected != Action.IDLE:
+		request(Action.PARRY if selected == Action.KICK else selected, Vector2.RIGHT)
+
+
+func advance() -> void:
+	_hold = 0
+	if selected == Action.KICK and can_kick():
+		request(Action.KICK)
+	_step()
+	cursor += 1
+
+
+func seek(tick: int) -> void:
+	var destination := clampi(tick, 0, length)
+	if destination < cursor:
+		rewind()
+	while cursor < destination:
+		advance()
+
+
+func measure() -> void:
+	phases.clear()
+	tracks.clear()
+	tips.clear()
+	contact = -1
+	rewind()
+	if profile >= 0 or selected in [Action.BASH, Action.KICK]:
+		tracks["Hit"] = []
+	if selected in [Action.LIGHT, Action.HEAVY, Action.DRAW]:
+		tracks["Combo"] = []
+	if selected in SOURCES:
+		tracks["Parry cancel"] = []
+		tracks["Dodge cancel"] = []
+	if selected in [Action.KICK, Action.PARRY, Action.DODGE]:
+		tracks["Evade" if selected == Action.DODGE else "Parry"] = []
+	if selected == Action.PARRY:
+		tracks["Counter"] = []
+	if selected in SOURCES or selected == Action.KICK:
+		tracks["Input buffer"] = []
+		tracks["Movement"] = []
+	# Even the longest legal six-phase profile plus holds fits in 600 ticks.
+	while cursor < 600:
+		phases.append(_phase())
+		tips.append(model.human.weapon.global_transform * TIP)
+		_sample()
+		advance()
+		if hit and contact < 0 and tracks.has("Hit"):
+			contact = cursor
+		if action == Action.IDLE and (selected != Action.IDLE or cursor >= swing.light.idle_ticks):
+			break
+	rewind()
+
+
+func _phase() -> String:
+	match action:
+		Action.DRAW: return "Draw"
+		Action.RETURN: return "Recovery"
+		Action.BASH:
+			return "Load" if frame < Bash.DRIVE else ("Drive" if frame <= Bash.EXTEND else "Return")
+		Action.KICK: return "Kick" if frame < 26 else "Return"
+		Action.PARRY, Action.DODGE:
+			var p := defence_phases()
+			return "Prepare" if frame < p.x else ("Active" if frame < p.x + p.y else "Recovery")
+		Action.IDLE: return "Guard"
+	return phase_names()[attack.timing.phase_at(attack.progress)]
+
+
+func _sample() -> void:
+	var active_hit := false
+	if action in [Action.LIGHT, Action.HEAVY, Action.OVERHEAD, Action.RISE]:
+		var blade: TrimmedMelee = attack
+		active_hit = blade.inside_arc()
+	elif action == Action.BASH:
+		active_hit = frame >= Bash.DRIVE and frame <= Bash.EXTEND
+	elif action == Action.KICK:
+		active_hit = frame >= 17 and frame <= 25
+	var span := recovery_span()
+	var movement := recovery_leads(span).y
+	# Query live cancel eligibility without accepting any live player input.
+	demonstration = false
+	var parry := can_cancel(Action.PARRY, Vector2.RIGHT)
+	var evade := can_cancel(Action.DODGE, Vector2.RIGHT)
+	demonstration = true
+	var states := {"Hit": active_hit, "Combo": _window(), "Input buffer": can_buffer(),
+		"Movement": frame < span.y and frame >= span.y - movement,
+		"Parry cancel": parry, "Dodge cancel": evade, "Counter": can_kick(),
+		"Parry": action == Action.PARRY and _parrying(), "Evade": dodge.evading}
+	for key in tracks:
+		tracks[key].append(states[key])
