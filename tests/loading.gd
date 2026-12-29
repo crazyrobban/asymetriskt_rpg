@@ -149,7 +149,10 @@ func _exercise() -> void:
 	if count == 3 and session.hosting:
 		session._last_progress[slow] -= Session.LOAD_TIMEOUT_MS + 1
 	if count == 3 and _nickname == "Paul":
-		await session.ended
+		# The host can time us out during sync_pose's final physics tick.
+		# In that case the disconnect signal has already been delivered.
+		if session.state != Session.State.IDLE:
+			await session.ended
 		await _check_cleanup()
 		return
 	if _nickname == "Paul":
