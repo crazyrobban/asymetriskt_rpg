@@ -1,4 +1,4 @@
-# Combat Lab Beta · Actions
+# Combat Lab Beta · Actions and Combos
 
 Run [combat_lab_beta.tscn](combat_lab_beta.tscn) with F6 in Godot 4.8 or launch from the repository root.
 
@@ -8,7 +8,19 @@ godot --path . tools/combat_lab_beta/combat_lab_beta.tscn
 
 [View the Actions editor](../../docs/screenshots/combat-lab-beta.png)
 
-Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, and turn on **Axe trail** to inspect the full swing. The inspector scrolls independently. Click a heading to collapse it. Combos, Config and Playtest are placeholders in this beta.
+Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, and turn on **Axe trail** to inspect the full swing. The inspector scrolls independently. Click a heading to collapse it. Switch to **Combos** to watch the heavy chain. Your Actions draft and playback position stay in place. Config and Playtest are placeholders.
+
+## Inspect the heavy chain (RPG-126)
+
+[Transition view](../../docs/screenshots/beta-combos.png) · [Attack view](../../docs/screenshots/beta-combo-attack.png)
+
+To open the prototype directly, run `godot --path . tools/combat_lab_beta/combat_lab_beta.tscn -- --combos`.
+
+The demo uses a separate rig with the lab defaults and a target two metres away. It requests a follow-up when the input window opens. The heavy swing leaves the axe low, the underhand lifts it again, and a hit lets the fighter finish with a grounded overhead chop.
+
+- Click an attack card to pause on contact. Select a diamond to pause where one attack becomes the next.
+- Drag along the timeline or use the same playback controls as Actions. White dots mark hits. Green bars show when you can request the next attack. The coloured line below a card follows playback while the outlined card or diamond stays selected for inspection.
+- The other chains, compatibility examples, transition controls, damage and bonuses illustrate a possible design. They have no effect on gameplay or saved settings.
 
 ## Edit any Actions section
 

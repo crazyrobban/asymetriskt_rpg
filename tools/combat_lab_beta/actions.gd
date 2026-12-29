@@ -1,6 +1,7 @@
 extends "res://tools/combat_lab_beta/chrome.gd"
 
 const Preview := preload("res://tools/combat_lab_beta/preview.gd")
+const Combos := preload("res://tools/combat_lab_beta/combos.gd")
 const Stage := preload("res://tools/combat_lab_beta/preview.tscn")
 const Inspector := preload("res://tools/combat_lab_beta/inspector.gd")
 const Timeline := preload("res://tools/combat_lab_beta/timeline.gd")
@@ -24,6 +25,14 @@ var pending: Callable
 var prompt := ConfirmationDialog.new()
 var settings_path := Preview.PRESET
 var preview: Preview
+var active: Preview
+var combos: Combos
+var presets := Control.new()
+var tabs: Array[Button] = []
+var underline: Panel
+var action_playing := true
+var action_credit := 0.0
+var action_loop := true
 var inspector := Inspector.new()
 var timeline := Timeline.new()
 var library := {}
@@ -82,6 +91,8 @@ func _ready() -> void:
 	select_action(preview.selected, loaded)
 	_sync_fields()
 	get_window().title = "Combat Lab Beta  |  Action settings"
+	if "--combos" in OS.get_cmdline_user_args():
+		_switch_tab(1)
 
 
 func _stage() -> void:
@@ -94,6 +105,7 @@ func _stage() -> void:
 	view.msaa_3d = Viewport.MSAA_2X
 	holder.add_child(view)
 	preview = Stage.instantiate()
+	active = preview
 	view.add_child(preview)
 	var ink := StandardMaterial3D.new()
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -108,18 +120,65 @@ func _header() -> void:
 	var bar := surface(Rect2(0, 0, 1280, 54))
 	label(bar, Rect2(16, 0, 140, 54), "COMBAT LAB", 19)
 	label(bar, Rect2(151, 0, 60, 54), "BETA", 13, GOLD)
-	var i := 0
-	for caption in ["Actions", "Combos", "Config", "Playtest"]:
-		var x := 220 + i * 113
-		label(bar, Rect2(x, 0, 110, 54), caption, 15, MINT if i == 0 else Color("8293a5")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		i += 1
-	surface(Rect2(228, 51, 94, 3), MINT)
-	message = label(bar, Rect2(678, 0, 222, 54), "Beta presets · local only", 13, DIM)
+	for i in 4:
+		var caption: String = ["Actions", "Combos", "Config", "Playtest"][i]
+		var rect := Rect2(220 + i * 113, 0, 110, 51)
+		if i >= 2:
+			label(bar, rect, caption, 15, Color("8293a5")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			continue
+		var tab := button(bar, rect, caption, _switch_tab.bind(i))
+		tab.add_theme_font_size_override("font_size", 15)
+		tab.add_theme_stylebox_override("normal", style(PANEL))
+		tab.add_theme_color_override("font_color", MINT if i == 0 else DIM)
+		tabs.append(tab)
+	underline = surface(Rect2(228, 51, 94, 3), MINT)
+	put(bar, presets, Rect2(0, 0, 1280, 54))
+	presets.mouse_filter = MOUSE_FILTER_IGNORE
+	message = label(presets, Rect2(678, 0, 222, 54), "Beta presets · local only", 13, DIM)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	slot = options(bar, Rect2(916, 10, 106, 34), ["Slot 1", "Slot 2", "Slot 3"], 0, func(_i): _notice("Unsaved changes" if unsaved else "Preset selected"))
-	button(bar, Rect2(1030, 10, 68, 34), "Store", _preset.bind(0)).tooltip_text = "Copy the draft into this slot. Save changes sets the startup values."
-	button(bar, Rect2(1105, 10, 68, 34), "Load", _guard.bind(_preset.bind(1)))
-	button(bar, Rect2(1180, 10, 86, 34), "Reset all", _guard.bind(_preset.bind(2))).tooltip_text = "Restore beta defaults. Saved slots stay intact."
+	slot = options(presets, Rect2(916, 10, 106, 34), ["Slot 1", "Slot 2", "Slot 3"], 0, func(_i): _notice("Unsaved changes" if unsaved else "Preset selected"))
+	button(presets, Rect2(1030, 10, 68, 34), "Store", _preset.bind(0)).tooltip_text = "Copy the draft into this slot. Save changes sets the startup values."
+	button(presets, Rect2(1105, 10, 68, 34), "Load", _guard.bind(_preset.bind(1)))
+	button(presets, Rect2(1180, 10, 86, 34), "Reset all", _guard.bind(_preset.bind(2))).tooltip_text = "Restore beta defaults. Saved slots stay intact."
+
+
+func _switch_tab(index: int) -> void:
+	var show_chain := index == 1
+	if show_chain == (active != preview):
+		return
+	get_viewport().gui_release_focus()
+	if not combos:
+		combos = Combos.new()
+		put(self, combos, Rect2(0, 0, 1280, 720))
+		combos.holder.gui_input.connect(_camera_input)
+		combos.scrub.connect(_scrub)
+	combos.visible = show_chain
+	active = combos.rig if show_chain else preview
+	if show_chain:
+		action_playing = playing
+		action_credit = credit
+		action_loop = looping
+		playing = true
+		credit = 0
+		looping = true
+		active.rewind()
+	else:
+		playing = action_playing
+		credit = action_credit
+		looping = action_loop
+	for item in [presets, holder, timeline, grip, trace]:
+		item.visible = not show_chain
+	panel.visible = not show_chain and mode == 0
+	library_panel.visible = panel.visible
+	workspace.visible = not show_chain and mode != 0
+	divider.visible = workspace.visible and mode == 1
+	tint(loop, looping)
+	rate.select(SPEEDS.find(active.tuning.values.speed))
+	underline.position.x = 228 + index * 113
+	for i in tabs.size():
+		tabs[i].add_theme_color_override("font_color", MINT if i == index else DIM)
+	get_window().title = "Combat Lab Beta  |  " + ("Combos" if show_chain else "Action settings")
+	_refresh()
 
 
 func _library() -> void:
@@ -175,8 +234,9 @@ func _controls() -> void:
 	tint(loop, true)
 	rate = options(bar, Rect2(316, 10, 91, 34), Settings.CHOICES.speed, 4,
 		func(i):
-			preview.tuning.values.speed = SPEEDS[i]
-			_edit())
+			active.tuning.values.speed = SPEEDS[i]
+			if active == preview:
+				_edit())
 	clock = label(bar, Rect2(422, 0, 242, 54), "", 14)
 	readout = label(bar, Rect2(664, 0, 260, 54), "", 14, GOLD)
 	trace = button(bar, Rect2(924, 10, 85, 34), "Axe trail", func():
@@ -394,31 +454,31 @@ func _loop() -> void:
 
 
 func _toggle() -> void:
-	if not playing and preview.cursor == preview.length:
-		preview.rewind()
+	if not playing and active.cursor == active.length:
+		active.rewind()
 	playing = not playing
 
 
 func _step(delta: int) -> void:
-	_scrub(preview.cursor + delta)
+	_scrub(active.cursor + delta)
 
 
 func _scrub(tick: int) -> void:
-	if dirty:
+	if active == preview and dirty:
 		return
 	playing = false
-	preview.seek(tick)
+	active.seek(tick)
 	_refresh()
 
 
 func _physics_process(delta: float) -> void:
-	if dirty:
-		var tick := preview.cursor
-		preview.measure()
-		preview.seek(tick)
+	if active == preview and dirty:
+		var tick := active.cursor
+		active.measure()
+		active.seek(tick)
 		var mesh := ImmediateMesh.new()
 		mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
-		for point in preview.tips:
+		for point in active.tips:
 			mesh.surface_add_vertex(point)
 		mesh.surface_end()
 		path.mesh = mesh
@@ -427,25 +487,29 @@ func _physics_process(delta: float) -> void:
 		inspector.refresh()
 		credit = 0
 		_refresh()
-	if not playing or mode == 2:
+	if not playing or (active == preview and mode == 2):
 		transport.text = "Play"
 		return
-	credit += delta * 60 * preview.tuning.values.speed
+	credit += delta * 60 * active.tuning.values.speed
 	while credit >= 1:
 		credit -= 1
-		if preview.cursor >= preview.length:
+		if active.cursor >= active.length:
 			if not looping:
 				playing = false
 				break
-			preview.rewind()
-		preview.advance()
+			active.rewind()
+		active.advance()
 	_refresh()
 
 
 func _refresh() -> void:
-	var tick := preview.cursor
+	var tick := active.cursor
 	transport.text = "Pause" if playing else "Play"
-	clock.text = "%d / %d ms    ·    frame %d" % [roundi(tick / 0.06), roundi(preview.length / 0.06), tick]
+	clock.text = "%d / %d ms    ·    frame %d" % [roundi(tick / 0.06), roundi(active.length / 0.06), tick]
+	if active != preview:
+		readout.text = combos.refresh()
+		_camera()
+		return
 	readout.text = preview.phases[tick] if tick < preview.length else "Complete"
 	if preview.contact >= 0:
 		readout.text += "   ·   Hit %d ms" % roundi(preview.contact / 0.06)
@@ -475,17 +539,17 @@ func _camera_input(event: InputEvent) -> void:
 
 
 func _camera() -> void:
-	var centre := Vector3(0, 1.15, preview.actor.position.z * 0.55)
-	preview.camera.fov = 43
-	var framing := maxf(1.0, 660.0 / preview.split_at) if mode == 1 else 1.0
-	preview.camera.position = centre + distance * framing * Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
-	preview.camera.look_at(centre)
+	var centre := Vector3(0, 1.15, active.actor.position.z * 0.55)
+	active.camera.fov = 43
+	var framing := maxf(1.0, 660.0 / preview.split_at) if active == preview and mode == 1 else 1.0
+	active.camera.position = centre + distance * framing * Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	active.camera.look_at(centre)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo or get_viewport().gui_get_focus_owner() is LineEdit:
 		return
-	if mode == 2:
+	if active == preview and mode == 2:
 		if event.keycode == KEY_ESCAPE:
 			_layout(1)
 		return

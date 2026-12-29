@@ -203,9 +203,10 @@ func _run() -> void:
 	editor._physics_process(0)
 	check(rig.tracks["Light cut cancel"].has(true) and rig.tracks["Shaft bash cancel"].has(true), "Left grip attack cancels")
 	await _remaining_settings(editor)
+	await _combos(editor)
 	editor.free()
 	if not failed:
-		print("PASS: beta playback, all settings layouts, guides, resets, search and isolated presets")
+		print("PASS: heavy chain, beta playback, all settings layouts, guides, resets, search and isolated presets")
 	quit(int(failed))
 
 
@@ -307,3 +308,69 @@ func _remaining_settings(editor) -> void:
 			work.save_button.pressed.emit()
 			check(not editor.unsaved and rig.preset(false, rig.WORKING), "Persist dodge controls")
 			check(is_equal_approx(rig.tuning.values.dodge_distance, 2.15) and rig.tuning.values.dodge_active == 11, "Load dodge controls")
+
+
+func _combos(editor) -> void:
+	editor.select_action(A.HEAVY)
+	editor.playing = false
+	editor._physics_process(0)
+	editor._scrub(42)
+	editor._expand("Animation")
+	editor.workspace.fields[0].field.value = 340
+	editor._physics_process(0)
+	var draft: Dictionary = editor.preview.snapshot()
+	var marker: int = editor.preview.cursor
+	editor.tabs[1].pressed.emit()
+	var page = editor.combos
+	var rig = page.rig
+	check(editor.active == rig and page.visible and not editor.workspace.visible, "Show combo preview only")
+	check(editor.playing and rig.cursor == 0, "Start heavy example on entry")
+	print("Heavy chain starts ", rig.starts, ", hits ", rig.impacts, ", windows ", rig.windows, ", end ", rig.length)
+	check(rig.starts.size() == 3 and rig.length < 1800, "Play the complete three-hit chain")
+	if rig.starts.size() != 3:
+		return
+	for i in 3:
+		editor._scrub(rig.starts[i])
+		check(rig.action == [A.HEAVY, A.RISE, A.FINISH][i], "Wrong move at transition")
+		check(rig.impacts[i] > rig.starts[i], "Each attack should hit")
+		if i < 2:
+			check(rig.windows[i].x >= rig.starts[i] and rig.windows[i].y <= rig.starts[i+1], "Invalid input window")
+		page.selectors[i * 2].pressed.emit()
+		check(not editor.playing and rig.cursor == rig.impacts[i] and rig.hit, "Card jumps to contact")
+		var pose: Transform3D = rig.model.human.weapon.global_transform
+		editor._step(1)
+		editor._step(-1)
+		check(pose.is_equal_approx(rig.model.human.weapon.global_transform), "Combo scrub must repeat the same pose")
+		if i < 2:
+			page.selectors[i * 2 + 1].pressed.emit()
+			check(rig.cursor == rig.starts[i+1] and page.selected == i * 2 + 1, "Diamond jumps to transition")
+	if "--screenshot" in OS.get_cmdline_user_args():
+		page.selectors[1].pressed.emit()
+		editor._scrub(rig.impacts[0])
+		await capture("beta-combos")
+		page.selectors[4].pressed.emit()
+		await capture("beta-combo-attack")
+	editor._scrub(0)
+	editor.rate.item_selected.emit(2)
+	editor._toggle()
+	editor._physics_process(0.1)
+	check(rig.cursor == 3, "Half-speed combo playback")
+	editor._scrub(rig.length - 1)
+	editor._toggle()
+	editor._physics_process(0.1)
+	check(rig.action == A.HEAVY and rig.cursor == 2, "Loop from overhead to heavy")
+	editor._loop()
+	editor._scrub(rig.length - 1)
+	editor._toggle()
+	editor._physics_process(0.1)
+	check(not editor.playing and rig.action == A.IDLE and rig.cursor == rig.length, "Stop at the end of the chain")
+	editor.tabs[0].pressed.emit()
+	check(editor.active == editor.preview and not page.visible and editor.workspace.visible, "Return to expanded Actions")
+	check(editor.unsaved and editor.preview.snapshot() == draft and editor.preview.cursor == marker and not editor.playing,
+		"Preserve unsaved Actions edits and paused frame")
+	editor.workspace.cancel_button.pressed.emit()
+	editor._physics_process(0)
+	editor.tabs[1].pressed.emit()
+	check(editor.combos == page and rig.cursor == 0 and editor.playing, "Replay the example on re-entry")
+	editor.tabs[0].pressed.emit()
+	check(editor.panel.visible and editor.timeline.visible and editor.presets.visible, "Return to compact Actions")
