@@ -164,6 +164,8 @@ Edit [the area profiles](levels/world/north_road/biomes.gd) to tune the eight 50
 
 [Watch the 90-second tour](docs/screenshots/sanctuaries.mp4) · [Starting points](docs/screenshots/sanctuary-menu.jpg) · [Art sources](tools/havens/README.md)
 
+Compare the [town entrances](docs/screenshots/compare-streets.jpg), [residents](docs/screenshots/compare-residents.jpg) and [portraits](docs/screenshots/compare-portraits.jpg) side by side on seed 667. As the light fades, the [crows](docs/screenshots/compare-crows.jpg) descend from the rooftops to the roadside.
+
 Use the arrows beside **Visit Tavern** or focus the button and press **Left** or **Right**. Choose the middle button to enter the named town. In co-op the host picks the destination. Everyone shares the road layout and the town clock. Compare the same four players in [Highhaven](docs/screenshots/party-highhaven.jpg), [Ashwick](docs/screenshots/party-ashwick.jpg) and [Dunmourn](docs/screenshots/party-dunmourn.jpg) on seed 806756.
 
 | Tour | What to try |
