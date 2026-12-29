@@ -8,7 +8,7 @@ godot --path . tools/combat_lab_beta/combat_lab_beta.tscn
 
 [View the Actions editor](../../docs/screenshots/combat-lab-beta.png)
 
-Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, and turn on **Axe trail** to inspect the full swing. The inspector scrolls independently. Click a heading to collapse it. Switch to **Combos** to watch the heavy chain. Your Actions draft and playback position stay in place. Open **Config** to tune the great axe or change shared rules. Use **Playtest** to try those changes against the training dummy.
+Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, and turn on **Axe trail** to inspect the full swing. The inspector scrolls independently. Click a heading to collapse it. Switch to **Combos** to watch the heavy chain. Your Actions draft and playback position stay in place. Open **Config** to tune the great axe or change shared rules. Use **Playtest** to try those changes against the training dummy or a game NPC.
 
 ## Practise against the training dummy (RPG-131)
 
@@ -32,7 +32,33 @@ The player uses the great axe controller. The dummy uses five animated drills wi
 
 [Training dummy](../../docs/screenshots/beta-playtest.png) · [Controls](../../docs/screenshots/beta-playtest-controls.png) · [Effects](../../docs/screenshots/beta-playtest-effects.png) · [Full screen](../../docs/screenshots/beta-playtest-full.png) · [Round stats](../../docs/screenshots/beta-playtest-stats.png)
 
-[**NPC testing**](../../docs/screenshots/beta-playtest-npc.png) is a preview of the Config library. Combine combat status, type and search to inspect local values. [**Encounter**](../../docs/screenshots/beta-playtest-encounter.png) illustrates a road ambush with a starting layout. Both tabs pause the drill. NPC behaviour, spawning and encounter editing are future work.
+## Test an NPC (RPG-132)
+
+Open **Playtest → NPC testing** or run `godot --path . tools/combat_lab_beta/combat_lab_beta.tscn -- --npc-testing`.
+
+Use the category, type and name filters together. **Edit in Config** opens the selected character. Come back to Playtest to try your unsaved changes in a new round. The combat flag sorts the library. Each character keeps the abilities of its game script.
+
+### Three tests to try
+
+1. **Detection and pursuit**. Choose Raider, Active and Unaware. Set the gap to 7 m and enable sneaking before pressing **P**. With default settings the Raider stays idle. Turn off sneaking during the round and watch it detect the player, chase, swing and recover. **Alerted** starts in pursuit. **T** alerts an idle enemy.
+2. **One swing at a time**. Choose Stationary and On command. Set the Raider 1.25 m away and press **T**. Repeat from 1.8 m to see the attack miss. Choose In range for automatic attacks or Disabled to test your own hits. The Raider has a mace swing and the Demon Imp has a hatchet swing. Those are their current game attacks.
+3. **Civilian reactions**. Choose Non-combat and search for Town guard. Approach from the front to see the guard greet you. Try Crow and press **T** to approach or back away. Wait for the crow to return. You can also walk with **WASD**. Test a swing against a resident to see whether the game responds. The current civilians have no damage or retaliation logic.
+
+### Behaviour monitor and event history
+
+The monitor shows the last two states, distance, target and attack timer. Match its colours to the rings on the floor. Mint shows detection range, gold marks the distance at which an attack starts, and red shows how far a hit can reach. The enemy also checks facing at impact. Detection range can shrink when you sneak. An enemy already chasing you can keep pursuing outside the ring.
+
+**Behaviour** and **Test settings** share the right panel. The latest 160 events stay available while you change speed, damage, weight or effects. Timestamps use simulation time. **Clear** empties only the event history. **Reset NPC** replaces the subject while keeping the player, timer, stats and history. **R** resets the whole round. Choosing a different NPC, mode, attack behaviour, starting awareness or gap also starts a fresh test.
+
+### What the lab simulates
+
+The original Raider and Demon Imp scenes run their own detection, pursuit, attack, hit reaction and recovery code. Try swinging a great axe at a moving Imp from about 2 m away to see whether it backsteps. The arena bridges the lab player's attacks, timed parry, dodge and temporary damage settings to those scenes. Stationary mode restricts movement and optionally starts a swing on command. The arena remains a flat, single-NPC test.
+
+North Road residents use their actual jobs and greetings. Travelling roles follow a short sample route in Active mode. Tavern NPCs use their own motion routines, and the crow responds to the player's distance from its feeding spot. The lab supplies a simple contact volume for non-combat characters and records contact without assigning combat stats. Streets, work sites, other residents and quest logic are outside this test.
+
+[NPC setup](../../docs/screenshots/beta-playtest-npc.png) · [Active Imp](../../docs/screenshots/beta-npc-live.png) · [Stationary Raider](../../docs/screenshots/beta-npc-stationary.png) · [Town guard](../../docs/screenshots/beta-npc-greeting.png) · [Shared settings](../../docs/screenshots/beta-npc-settings.png)
+
+[**Encounter**](../../docs/screenshots/beta-playtest-encounter.png) remains a layout preview of a road ambush.
 
 ## Explore Config (RPG-127)
 
@@ -160,4 +186,5 @@ godot --headless --path . --fixed-fps 60 --script tests/combat_lab_beta.gd
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_config.gd
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_library.gd
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_playtest.gd
+godot --headless --path . --fixed-fps 60 --script tests/combat_lab_npcs.gd
 ```

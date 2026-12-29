@@ -15,6 +15,8 @@ var summary: Label
 var apply_button: Button
 var section_keys := []
 var restore: Button
+var opponent: String:
+	get: return "NPC" if rig.study else "Dummy"
 
 
 func _ready() -> void:
@@ -49,17 +51,20 @@ func select(index: int) -> void:
 			_slider("speed", "Global speed", 0, 5, 200, 5)
 			_slider("player_move", "Your movement", 55, 0, 200, 5)
 			_slider("player_attack", "Your attacks", 110, 10, 200, 5)
-			_slider("dummy_move", "Dummy movement", 165, 0, 200, 5)
-			_slider("dummy_attack", "Dummy attacks", 220, 10, 200, 5)
-			_info(282, "Global speed changes the entire simulation, including effects. Dummy movement controls closing the gap and returning home.", 100)
+			_slider("dummy_move", opponent + " movement", 165, 0, 200, 5)
+			_slider("dummy_attack", opponent + " attacks", 220, 10, 200, 5)
+			if rig.study:
+				_info(282, "Global speed includes timed effects. NPC movement changes chase speed or the pace of a daily routine. The NPC attacks slider adjusts windup and recovery.", 100)
+			else:
+				_info(282, "Global speed changes the entire simulation, including effects. Dummy movement controls closing the gap and returning home.", 100)
 			readout = label(content, Rect2(15, 382, 286, 30), "", 13, MINT)
 		1:
 			_slider("dealt", "You deal", 0, 0, 300, 5)
-			_slider("dummy_taken", "Dummy receives", 51, 0, 300, 5)
-			_slider("dummy_dealt", "Dummy deals", 102, 0, 300, 5)
+			_slider("dummy_taken", opponent + " receives", 51, 0, 300, 5)
+			_slider("dummy_dealt", opponent + " deals", 102, 0, 300, 5)
 			_slider("taken", "You receive", 153, 0, 300, 5)
-			_slider("armor", "Dummy armour reduction", 204, 0, 90, 5)
-			_check("ignore_armor", "Ignore dummy armour", 260)
+			_slider("armor", opponent + " armour reduction", 204, 0, 90, 5)
+			_check("ignore_armor", "Ignore NPC armour" if rig.study else "Ignore dummy armour", 260)
 			_check("criticals", "Every fifth hit deals 1.5×", 294)
 			readout = _info(335, "", 84, MINT)
 		2:
@@ -74,9 +79,12 @@ func select(index: int) -> void:
 			_check("endless", "Unlimited player health", 36)
 			_check("unlimited", "Unlimited player stamina", 72)
 			_check("effects", "Enable status effects", 108)
-			_check("cue", "Show parry direction", 144)
+			if not rig.study: _check("cue", "Show parry direction", 144)
 			_check("grid", "Show distance rings", 180)
-			_check("volumes", "Show dummy reach", 216)
+			if rig.study:
+				_info(220, "Range rings are in NPC setup.", 29)
+			else:
+				_check("volumes", "Show dummy reach", 216)
 			_check("numbers", "Show damage numbers", 252)
 			_info(300, "Unlimited health still records damage. Ignore damage makes incoming hits count as zero. Each floor ring marks one metre.", 110)
 		5:
@@ -151,7 +159,7 @@ func _restore() -> void:
 
 func _effects() -> void:
 	section_keys.append_array(["target", "effect"])
-	controls.target = options(content, Rect2(12, 0, 111, 33), ["Player", "Dummy"], v.target, func(i):
+	controls.target = options(content, Rect2(12, 0, 111, 33), ["Player", opponent], v.target, func(i):
 		v.target = i
 		update_values())
 	controls.effect = options(content, Rect2(129, 0, 172, 33), Trial.EFFECTS, v.effect, func(i):
@@ -179,12 +187,12 @@ func update_values() -> void:
 	var t := rig.trial
 	match tab:
 		0:
-			readout.text = "Movement    You %d%%   ·   Dummy %d%%" % [t.movement(0) * 100, t.movement(1) * 100]
+			readout.text = "Movement    You %d%%   ·   %s %d%%" % [t.movement(0) * 100, opponent, t.movement(1) * 100]
 		1:
 			var reduction: float = 1 if v.ignore_armor else 1 - v.armor / 100.0
-			readout.text = "Direct damage before critical hits\nYou deal %.2f×   ·   Dummy deals %.2f×" % [
+			readout.text = "Direct damage before critical hits\nYou deal %.2f×   ·   %s deals %.2f×" % [
 				v.dealt * v.dummy_taken * reduction * t.factor(0, 6) / 10000.0,
-				v.taken * v.dummy_dealt * t.factor(1, 6) / 10000.0]
+				opponent, v.taken * v.dummy_dealt * t.factor(1, 6) / 10000.0]
 		2:
 			var f := t.load_ratio()
 			readout.text = "Load    %d%% of capacity\nWalk speed     %d%%\nDodge distance     %d%%\nStamina cost     %d%%\nAttack speed     100%%" % [
@@ -204,6 +212,9 @@ func update_values() -> void:
 			if v.effect == 8 and v.target == 1: summary.text = "Select Player to drain stamina."
 			if v.effect == 8 and v.target == 0 and v.unlimited: summary.text = "Turn off unlimited stamina in Debug to see your stamina drop."
 			if v.effect == 7 and (v.dummy_endless if v.target else v.endless): summary.text = "Turn off unlimited health for this target to see healing."
+			if rig.study and rig.study.resident and v.target == 1:
+				apply_button.disabled = true
+				summary.text = "This NPC has no combat effects. Select Player instead."
 			if not v.effects: summary.text = "Enable status effects under Debug."
 		5:
 			readout.text = "ROUND    ·    %.1f seconds\n\nDamage dealt     %.1f\nDamage received     %.1f\nDamage per second     %.1f\nStamina spent     %.1f\n\nAttacks started     %d\nSuccessful hits     %d\nParries     %d\nDodges     %d\nCancellations     %d" % [

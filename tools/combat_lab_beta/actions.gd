@@ -101,7 +101,10 @@ func _ready() -> void:
 	select_action(preview.selected, loaded)
 	_sync_fields()
 	get_window().title = "Combat Lab Beta  |  Action settings"
-	if "--playtest" in OS.get_cmdline_user_args():
+	if "--npc-testing" in OS.get_cmdline_user_args():
+		_switch_tab(3)
+		playtest.select(1)
+	elif "--playtest" in OS.get_cmdline_user_args():
 		_switch_tab(3)
 	elif "--config" in OS.get_cmdline_user_args():
 		_switch_tab(2)
@@ -166,6 +169,12 @@ func _header() -> void:
 	button(presets, Rect2(1180, 10, 86, 34), "Reset all", _guard.bind(_preset.bind(2))).tooltip_text = "Restore beta defaults. Saved slots stay intact."
 
 
+func _inspect_npc(id: String) -> void:
+	_switch_tab(2)
+	config.npc_state.merge({"filter": 0, "kind": "", "query": "", "id": id, "section": 0}, true)
+	config.open_page(Config.Page.NPCS)
+
+
 func _switch_tab(index: int) -> void:
 	if index == current_tab:
 		return
@@ -210,6 +219,7 @@ func _switch_tab(index: int) -> void:
 		if not playtest:
 			playtest = Playtest.new()
 			put(self, playtest, Rect2(0, 0, 1280, 720))
+			playtest.inspect_npc.connect(_inspect_npc)
 		playtest.enter(preview.snapshot())
 	else:
 		_layout(mode)

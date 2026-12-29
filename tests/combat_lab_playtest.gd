@@ -46,14 +46,15 @@ func _run() -> void:
 	await capture("beta-playtest-stats")
 	arena.select(1)
 	await capture("beta-playtest-npc")
+	check(arena.monitor.visible and live.study.enemy != null, "NPC test loads a game scene")
 	arena.select(2)
 	await capture("beta-playtest-encounter")
 	check(not arena.running and not arena.holder.visible, "Prototype tabs must stop the arena")
 	arena.select(1)
-	arena.concepts.kind = "Demon"
-	arena.concepts.query = "imp"
-	arena.concepts._filter()
-	check(arena.concepts.ids == ["imp"], "NPC prototype must combine search and type filters")
+	arena.browser.kind = "Demon"
+	arena.browser.query = "imp"
+	arena.browser.refresh()
+	check(arena.browser.ids == ["imp"], "NPC browser must combine search and type filters")
 	arena.select(0)
 	check(editor.current_tab == 3 and arena.holder.visible, "Training dummy page")
 	arena.key_press(KEY_H)

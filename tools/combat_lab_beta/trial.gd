@@ -1,6 +1,7 @@
 extends RefCounted
 ## Temporary controls and results. All time in this class follows the arena's
 ## fixed 60 Hz clock, independently of the animation clocks of the two actors.
+signal damage_tick(side: int, amount: float)
 const BASE := {
 	"speed": 100, "player_move": 100, "dummy_move": 100, "player_attack": 100, "dummy_attack": 100,
 	"dealt": 100, "taken": 100, "dummy_dealt": 100, "dummy_taken": 100,
@@ -18,6 +19,7 @@ const ATTACKS := [["Heavy attack", "Overhead", "Light attack"], ["Sweeping cut",
 const BEHAVIORS := ["Passive", "Repeat action", "Random actions", "On command"]
 const BASE_HP := [150.0, 500.0]
 var options := BASE.duplicate()
+var hp_cap := BASE_HP.duplicate()
 var hp := BASE_HP.duplicate()
 var active := {}
 var elapsed := 0
@@ -40,7 +42,8 @@ var finished: bool:
 
 
 func restart(pool: float) -> void:
-	hp = BASE_HP.duplicate()
+	hp_cap = BASE_HP.duplicate()
+	hp = hp_cap.duplicate()
 	active.clear()
 	elapsed = 0
 	damage = [0.0, 0.0]
@@ -160,8 +163,10 @@ func tick(regen: float) -> void:
 			e.next += e.period
 			e.ticks -= 1
 			match e.kind:
-				0, 1, 2: _harm(e.side, e.amount)
-				7: hp[e.side] = minf(BASE_HP[e.side], hp[e.side] + e.amount)
+				0, 1, 2:
+					_harm(e.side, e.amount)
+					damage_tick.emit(e.side, last_amount[e.side])
+				7: hp[e.side] = minf(hp_cap[e.side], hp[e.side] + e.amount)
 				8: spend(e.amount, 500)
 		if e.remaining <= 0:
 			active.erase(key)

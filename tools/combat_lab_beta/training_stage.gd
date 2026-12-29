@@ -2,6 +2,8 @@ extends "res://tools/combat_lab_beta/preview.gd"
 ## A private live rig. The player runs the existing 60 Hz combat controller.
 ## The knight runs the lab's directional timing drill on its own clock.
 const Trial := preload("res://tools/combat_lab_beta/trial.gd")
+const Study := preload("res://tools/combat_lab_beta/npc_study.gd")
+var study: Study
 var trial := Trial.new()
 var opts: Dictionary = trial.options
 var world_credit := 0.0
@@ -53,6 +55,22 @@ func setup(data: Dictionary) -> void:
 	restart()
 
 
+func set_study(options: Dictionary) -> void:
+	if not options.is_empty():
+		if not study:
+			study = Study.new()
+			add_child(study)
+			study.mount(self, options)
+		opts.dummy_endless = options.endless
+	elif study:
+		study.free()
+		study = null
+		target.show()
+		target.collision_layer = 1
+		target.get_node("Collision").shape = _base_shape.duplicate()
+	restart()
+
+
 func restart() -> void:
 	trial.restart(balance.capacity)
 	world_credit = 0
@@ -78,13 +96,15 @@ func restart() -> void:
 	tuning.values.knight_attack = opts.move
 	tuning.values.knight_side = opts.side
 	reset()
+	if study: study.restart()
 	attack.opponent = target.get_node("Collision")
 	update_view()
 
 
 func update_view() -> void:
 	if rings: rings.visible = opts.grid
-	marker.visible = opts.volumes
+	if study: study.draw_ranges()
+	marker.visible = opts.volumes and not study
 	marker.position = target.position + Vector3.UP * 0.009
 	var reach := dummy_range()
 	marker.scale = Vector3(reach, 1, reach)
@@ -99,8 +119,9 @@ func update_view() -> void:
 		pitch = 1.48
 		yaw = 0
 		distance = maxf(distance, 7.5)
+		if study: distance = maxf(distance, 3.5 + actor.position.distance_to(target.position) * 1.65)
 	else:
-		distance = maxf(zoom, actor.position.distance_to(target.position) * 1.22)
+		distance = maxf(zoom, actor.position.distance_to(target.position) * (1.42 if study else 1.22))
 	camera.fov = 43
 	camera.position = centre + distance * Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	camera.look_at(centre)
@@ -175,6 +196,7 @@ func _sync_move() -> void:
 		connected = false
 		miss_charged = false
 		trial.attempts += 1
+		if study: study.player_swing(id)
 		required = _amount(id)
 		paid = 0
 	var phase := 0
@@ -191,11 +213,12 @@ func _sync_move() -> void:
 	if hit and not connected:
 		connected = true
 		var outcome := impact(move_id)
-		trial.strike(0, outcome.damage)
+		if not study or not study.resident: trial.strike(0, outcome.damage)
+		if study: study.contact()
 		_hold = roundi(outcome.pause * 0.06)
 		trial.rest = balance.rest_ms
 		stride = (target.position - actor.position).normalized() * outcome.push * 0.01
-		push_ticks = 14
+		push_ticks = 0 if study else 14
 		_stagger = maxi(_stagger, roundi(outcome.stagger * 0.06))
 	elif (action == Action.KICK and frame > 25) or (action == Action.BASH and frame > Bash.EXTEND) or phase >= 4:
 		_miss()
@@ -206,6 +229,7 @@ func _miss() -> void:
 	miss_charged = true
 	trial.spend(balance[Balance.Stamina.keys(0, move_id)[1]], balance.rest_ms)
 	trial.say("Miss")
+	if study: study.note("Player missed")
 
 
 func simulate(delta: float) -> void:
@@ -219,6 +243,7 @@ func simulate(delta: float) -> void:
 func tick_world() -> void:
 	if trial.finished: return
 	trial.tick(balance.regen)
+	if study: study.before_player()
 	if trial.finished: return
 	actor_credit += (trial.attack_rate(0) if action not in [Action.IDLE, Action.DODGE] else 1.0) * trial.factor(0, 5)
 	while actor_credit >= 1.0:
@@ -230,6 +255,9 @@ func tick_world() -> void:
 		_sync_move()
 		if trial.finished: return
 		if action == Action.IDLE and actor_credit >= 1: actor_credit = 0
+	if study:
+		study.advance()
+		return
 	if push_ticks > 0:
 		target.position = (target.position + stride * (2.0 * push_ticks - 1.0) / 196.0).limit_length(LIMIT - 0.5)
 		push_ticks -= 1
@@ -330,6 +358,7 @@ func parry_prompt() -> String:
 
 
 func cue_text() -> String:
+	if study: return study.hint()
 	if trial.finished: return ("Player down" if trial.hp[0] <= 0 else "Dummy down") + "   ·   Reset to retry"
 	if trial.factor(0, 5) == 0: return "Player stunned"
 	if can_kick(): return "Parried   ·   Right click to kick"

@@ -6,6 +6,16 @@ const StageScene := preload("res://tools/combat_lab_beta/training_stage.tscn")
 const Trial := Stage.Trial
 const Settings := preload("res://tools/combat_lab_beta/test_settings.gd")
 const Concepts := preload("res://tools/combat_lab_beta/test_concepts.gd")
+signal inspect_npc(id: String)
+const Browser := preload("res://tools/combat_lab_beta/npc_browser.gd")
+const Monitor := preload("res://tools/combat_lab_beta/behaviour_monitor.gd")
+var browser := Browser.new()
+var monitor := Monitor.new()
+var show_monitor := true
+var refresh_npc := true
+var monitor_toggle: Button
+var dummy_health := true
+var help_rows := []
 const A := Stage.Action
 var rig: Stage
 var v: Dictionary
@@ -59,9 +69,10 @@ func _ready() -> void:
 	for i in 3:
 		tabs.append(button(header, Rect2(12 + i * 165, 63, 159, 34),
 			["Training dummy", "NPC testing", "Encounter"][i], select.bind(i)))
-	state_label = label(header, Rect2(524, 56, 395, 48), "", 13, MINT)
+	state_label = label(header, Rect2(524, 56, 274, 48), "", 13, MINT)
 	left_toggle = button(header, Rect2(958, 63, 146, 34), "Dummy setup", _collapse.bind(true))
 	right_toggle = button(header, Rect2(1111, 63, 157, 34), "Test settings", _collapse.bind(false))
+	monitor_toggle = button(header, Rect2(801, 63, 149, 34), "Behaviour", _panel.bind(true))
 	holder.stretch = true
 	put(self, holder, Rect2(258, 106, 706, 548))
 	holder.gui_input.connect(_mouse)
@@ -75,6 +86,17 @@ func _ready() -> void:
 	v = rig.opts
 	settings.rig = rig
 	put(self, settings, Rect2(966, 106, 314, 548))
+	put(self, browser, Rect2(0, 106, 256, 548))
+	put(self, monitor, Rect2(966, 106, 314, 548))
+	browser.chosen.connect(_load_npc)
+	browser.detection_changed.connect(func():
+		if rig.study.dead: return
+		rig.study.note("Sneaking enabled" if browser.setup.sneak else "Sneaking disabled")
+		rig.study._sync_player()
+		rig.study._observe()
+		rig.update_view())
+	browser.reset_subject.connect(_reset_subject)
+	browser.inspect_config.connect(inspect_npc.emit)
 	_hud()
 	_dummy()
 	_toolbar()
@@ -90,7 +112,7 @@ func _build_guide() -> void:
 	var card := Chrome.new()
 	put(guide, card, Rect2(329, 95, 622, 530))
 	card.surface(Rect2(0, 0, 622, 530))
-	label(card, Rect2(24, 14, 380, 36), "Training dummy   /   Controls", 19, MINT)
+	label(card, Rect2(24, 14, 380, 36), "Playtest   /   Controls", 19, MINT)
 	button(card, Rect2(466, 15, 132, 34), "Close   Esc", _help)
 	var rows := [
 		["W A S D", "Move while facing the dummy."],
@@ -109,7 +131,7 @@ func _build_guide() -> void:
 		var y := 62 + i * 36
 		if i % 2 == 0: card.surface(Rect2(16, y, 590, 36), RAISED)
 		label(card, Rect2(25, y, 196, 36), rows[i][0], 14, GOLD)
-		label(card, Rect2(222, y, 383, 36), rows[i][1], 14)
+		help_rows.append(label(card, Rect2(222, y, 383, 36), rows[i][1], 14))
 	label(card, Rect2(24, 470, 576, 42), "Click inside the arena to attack. Opening this guide pauses the round.\nUse Debug to turn off unlimited player health or stamina.", 14, DIM)
 	guide.hide()
 
@@ -117,14 +139,19 @@ func _build_guide() -> void:
 func _help() -> void:
 	get_viewport().gui_release_focus()
 	pause()
+	help_rows[3].text = "Time right click with a direction as the swing lands." if page else "Parry from the left, right or above. Follow the cue."
+	help_rows[6].text = "Alert an idle enemy or trigger a stationary attack." if page else "Make the dummy attack once. Try 0.5× to practise."
+	if rig.study and rig.study.resident: help_rows[6].text = "Move close to the NPC or back away to test reactions."
 	guide.visible = not guide.visible
 
 
 func enter(draft: Dictionary) -> void:
 	show()
 	if source != draft:
+		refresh_npc = true
 		source = draft.duplicate(true)
-		rig.setup(source)
+		rig.restore(source)
+		if page == 0: rig.restart()
 	select(page)
 
 
@@ -142,18 +169,57 @@ func select(index: int) -> void:
 	get_viewport().gui_release_focus()
 	pause()
 	guide.hide()
-	help_button.visible = index == 0
+	help_button.visible = index != 2
 	page = index
 	full = false
 	for i in tabs.size():
 		tint(tabs[i], i == page)
-	concepts.visible = page != 0
-	if page:
-		concepts.build(page, source.npcs)
+	concepts.visible = page == 2
+	if page == 2:
+		concepts.build()
+	elif page == 1:
+		if not rig.study: dummy_health = v.dummy_endless
+		browser.edits = source.npcs
+		if refresh_npc or not rig.study:
+			browser.refresh(true)
+			refresh_npc = false
+	elif rig.study:
+		v.dummy_endless = dummy_health
+		rig.set_study({})
+		settings.select(settings.tab)
+	_layout()
+
+
+func _load_npc() -> void:
+	pause()
+	var typing := browser.search.has_focus()
+	var caret := browser.search.caret_column
+	rig.set_study(browser.setup)
+	settings.select(settings.tab)
+	_layout()
+	if typing:
+		browser.search.grab_focus()
+		browser.search.caret_column = caret
+
+
+func _reset_subject() -> void:
+	pause()
+	rig.study.restart(false)
+	rig.update_view()
+	_refresh()
+
+
+func _panel(behaviour: bool) -> void:
+	if behaviour == show_monitor: right_open = not right_open
+	else: right_open = true
+	show_monitor = behaviour
 	_layout()
 
 
 func _collapse(left: bool) -> void:
+	if page == 1 and not left:
+		_panel(false)
+		return
 	if left: left_open = not left_open
 	else: right_open = not right_open
 	_layout()
@@ -162,17 +228,22 @@ func _collapse(left: bool) -> void:
 func _layout() -> void:
 	header.visible = not full
 	for toggle in [left_toggle, right_toggle]:
-		toggle.visible = page == 0
+		toggle.visible = page != 2
+	left_toggle.text = "NPC setup" if page == 1 else "Dummy setup"
+	monitor_toggle.visible = page == 1
 	tint(left_toggle, left_open)
-	tint(right_toggle, right_open)
+	tint(right_toggle, right_open and (page == 0 or not show_monitor))
+	tint(monitor_toggle, right_open and show_monitor)
 	setup_panel.visible = left_open and not full and page == 0
-	settings.visible = right_open and not full and page == 0
-	toolbar.visible = not full and page == 0
-	holder.visible = page == 0
-	state_label.text = "PROTOTYPE    /    Preview only" if page else ""
-	if page: return
-	var x := 258 if setup_panel.visible else 0
-	var right := 964 if settings.visible else 1280
+	browser.visible = left_open and not full and page == 1
+	monitor.visible = right_open and not full and page == 1 and show_monitor
+	settings.visible = right_open and not full and (page == 0 or (page == 1 and not show_monitor))
+	toolbar.visible = not full and page != 2
+	holder.visible = page != 2
+	state_label.text = "PROTOTYPE    /    Preview only" if page == 2 else ""
+	if page == 2: return
+	var x := 258 if setup_panel.visible or browser.visible else 0
+	var right := 964 if settings.visible or monitor.visible else 1280
 	var w := right - x
 	var h := 720 if full else 548
 	holder.position = Vector2(x, 0 if full else 106)
@@ -354,6 +425,11 @@ func _reset() -> void:
 
 func _trigger() -> void:
 	get_viewport().gui_release_focus()
+	if rig.study:
+		if trigger.disabled: return
+		rig.study.trigger()
+		running = true
+		return
 	if rig.trial.finished or rig.attacking: return
 	if v.behavior == 0:
 		v.behavior = 3
@@ -376,7 +452,7 @@ func _fullscreen() -> void:
 
 
 func _mouse(event: InputEvent) -> void:
-	if not is_visible_in_tree() or page: return
+	if not is_visible_in_tree() or page == 2: return
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		rig.orbit -= event.relative.x * 0.008
 		rig.tilt = clampf(rig.tilt + event.relative.y * 0.006, -0.02, 1.15)
@@ -402,7 +478,7 @@ func _act(move: int) -> void:
 
 
 func key_press(key: Key) -> void:
-	if page: return
+	if page == 2: return
 	if guide.visible:
 		if key in [KEY_H, KEY_ESCAPE]: _help()
 		return
@@ -425,9 +501,10 @@ func key_press(key: Key) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_visible_in_tree() or page or not rig: return
+	if not is_visible_in_tree() or page == 2 or not rig: return
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		pause()
+	if rig.study: v.dummy_endless = browser.setup.endless
 	if running:
 		rig.simulate(delta)
 		if rig.trial.finished: pause()
@@ -437,7 +514,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _refresh() -> void:
-	if page or not play: return
+	if page == 2 or not play: return
 	var t := rig.trial
 	play.text = "Restart" if t.finished else ("Pause   P" if running else "Start   P")
 	focus_play.text = play.text
@@ -446,11 +523,28 @@ func _refresh() -> void:
 	var state := "RUNNING" if running else ("PAUSED" if t.elapsed else "READY")
 	if t.finished: state = "ROUND OVER"
 	state_label.text = "%s     /     %.2f×     /     %.1f s" % [state, v.speed / 100.0, t.elapsed / 60.0]
-	trigger.disabled = rig.attacking or t.finished
+	var study := rig.study
+	if study:
+		if monitor.visible: monitor.refresh(study)
+		trigger.text = "Trigger attack   T" if browser.setup.fixed else "Alert NPC   T"
+		trigger.disabled = t.finished
+		if study.resident:
+			trigger.text = "Back away   T" if study.nearby() else "Approach   T"
+			trigger.disabled = t.finished or rig.action != A.IDLE
+		elif not t.finished:
+			if browser.setup.fixed:
+				trigger.disabled = browser.setup.attack == 2 or study.enemy.state in [study.State.SWING, study.State.RECOVER]
+			else: trigger.disabled = study.enemy.state != study.State.IDLE
+	else:
+		trigger.text = "Trigger dummy   T"
+		trigger.disabled = rig.attacking or t.finished
 	for i in 2:
 		var unlimited: bool = v.dummy_endless if i else v.endless
-		health[i].text = ("Dummy" if i else "Player") + ("    ∞ HP" if unlimited else "    %d / %d HP" % [ceili(t.hp[i]), Trial.BASE_HP[i]])
-		hp_bars[i].size.x = 160.0 * t.hp[i] / Trial.BASE_HP[i]
+		var who: String = ("NPC" if study else "Dummy") if i else "Player"
+		health[i].text = who + ("    ∞ HP" if unlimited else "    %d / %d HP" % [ceili(t.hp[i]), t.hp_cap[i]])
+		hp_bars[i].visible = not (i == 1 and study and study.resident)
+		if not hp_bars[i].visible: health[i].text = study.title
+		hp_bars[i].size.x = 160.0 * t.hp[i] / t.hp_cap[i]
 		var num: Label = numbers[i]
 		num.visible = v.numbers and t.flash[i] > 0
 		if num.visible:
@@ -462,9 +556,13 @@ func _refresh() -> void:
 	var title: String = Stage.action_title(rig.action) if rig.action in Stage.SOURCES else rig.NAMES[rig.action]
 	round_info.text = "%.2f m     ·     %s" % [rig.actor.position.distance_to(rig.target.position), title]
 	cue.text = rig.cue_text() if running or t.finished else "Click to attack    ·    F  Heavy    ·    Q  Underhand    ·    WASD  Move"
+	if study:
+		if not running and not t.finished:
+			cue.text = "P  Start   ·   WASD  Move   ·   Click to attack   ·   H  Controls" if not t.elapsed else "Paused   ·   P  Resume   ·   →  Step   ·   R  Reset"
+
 	var names := PackedStringArray()
 	for e in t.active.values():
-		names.append(("Dummy" if e.side else "You") + "   " + Trial.EFFECTS[e.kind] + " %.1fs" % (e.remaining / 60000.0))
+		names.append((("NPC" if study else "Dummy") if e.side else "You") + "   " + Trial.EFFECTS[e.kind] + " %.1fs" % (e.remaining / 60000.0))
 	effects.visible = not names.is_empty()
 	effects.text = "     ·     ".join(names)
 	settings.update_values()
