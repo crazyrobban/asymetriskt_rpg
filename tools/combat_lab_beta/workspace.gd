@@ -502,7 +502,7 @@ func _explain(index: int) -> void:
 			"More time lets the swing travel past the target more slowly. Less time brings the return forward.",
 			"A longer recovery keeps you committed for longer. A shorter one lets you act again sooner."
 		][index]
-		example = "You set %d ms. This phase takes %d ms (%d frames) in the preview. Holds, reactions and frame rounding can change the timing." % [number, ms, row.count]
+		example = "You set %d ms. This phase takes %d ms (%d frames) in the preview. Weapon speed, handling, pauses and reactions can change this time." % [number, ms, row.count]
 	if full:
 		guide_title.text = title + "    ·    Default " + str(row.default) + " " + row.field.suffix
 		for i in 3:

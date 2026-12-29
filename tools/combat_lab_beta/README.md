@@ -8,21 +8,33 @@ godot --path . tools/combat_lab_beta/combat_lab_beta.tscn
 
 [View the Actions editor](../../docs/screenshots/combat-lab-beta.png)
 
-Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, and turn on **Axe trail** to inspect the full swing. The inspector scrolls independently. Click a heading to collapse it. Switch to **Combos** to watch the heavy chain. Your Actions draft and playback position stay in place. Open **Config** to inspect weapon and attack examples or change shared rules. Playtest is still a placeholder.
+Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, and turn on **Axe trail** to inspect the full swing. The inspector scrolls independently. Click a heading to collapse it. Switch to **Combos** to watch the heavy chain. Your Actions draft and playback position stay in place. Open **Config** to tune the great axe or change shared rules. Playtest is still a placeholder.
 
 ## Explore Config (RPG-127)
 
 Run `godot --path . tools/combat_lab_beta/combat_lab_beta.tscn -- --config` to start here. Choose a topic on the left and hover over a row or select it to read the guide on the right.
 
-**Active** settings affect the beta preview. **Inherited** shows where an example attack takes a value from the weapon. **Example** marks a design idea. The example numbers and effects stay out of your presets and the game.
+**Active** settings affect the beta preview. **Inherited** shows where an attack takes a value from the weapon. **Example** marks a design idea. The example numbers and effects stay out of your presets and the game.
 
 - [General](../../docs/screenshots/beta-config-general.png) shares the input buffer and step distance with Actions. Try a longer buffer to accept an earlier button press near the end of recovery.
-- [Weapons](../../docs/screenshots/beta-config-weapons.png) shows sample weapon attributes. Expand [Weapon moveset](../../docs/screenshots/beta-config-moveset.png) to see six great axe actions. **View action** opens the selected animation. The list is read-only. A sword might later support a thrust that a character can learn and equip.
-- [Attacks & skills](../../docs/screenshots/beta-config.png) opens on Heavy attack. Explore damage, stamina, physical effects, status effects, combo effects and hit conditions. Use **View action** to work on timing.
+- [Weapons](../../docs/screenshots/beta-config-weapons.png) sets the great axe’s base properties. Sword and Great sword are examples. Expand [Weapon moveset](../../docs/screenshots/beta-config-moveset.png) to see six great axe actions. **View action** opens the selected animation. The list is read-only. A sword might later support a thrust that a character can learn and equip.
+- [Attacks & skills](../../docs/screenshots/beta-config.png) opens on Heavy attack. Tune damage and physical effects. Stamina, status effects, combo effects and hit conditions are examples. Use **View action** to work on timing.
 - [Status effects](../../docs/screenshots/beta-config-status.png) describes how an effect could start, what another hit might do and how the effect could end.
 - [Combat rules](../../docs/screenshots/beta-config-rules.png) shares cancellation, parry and dodge settings with Actions. Read across a row to choose which actions can interrupt that attack. **Off** means a global permission blocks the switch. Turn it back on in **Global permissions** to use the individual settings again. Set the timing under **Actions → Cancellation**.
 
 Actions and Config share one draft. **Save changes** stores pending edits from both tabs in your local beta settings. **Cancel** restores both tabs. Try clearing Heavy attack → Parry in Combat rules, then switch to Actions and inspect the parry bar. Cancel to recover the previous window.
+
+## Tune a great axe hit (RPG-128)
+
+Choose **Heavy attack** in Actions. Switch to Config, change a slider, then return to the Actions tab to try the draft before saving. Use the reset button beside a slider for its default or **Reset section** for the current group. The result above the attack settings updates as you edit.
+
+1. In **Weapons**, change Base damage to 120. Under **Attacks & skills → Heavy attack → Damage**, try 150%. The dummy readout shows 180 damage on a hit and zero on a miss. Damage is a calculation for a single hit. The dummy has no running health total.
+2. In Actions, set Preview setup → dummy distance to 2.7 m. Compare the default 121.6 cm reach with 165 cm. Reach changes the axe length used for the visible swing and collision test. The fighter’s arms and **Step forward** also affect how far the attack reaches. Light and heavy attacks share the step distance.
+3. Try Attack speed at 150%. A 300 ms phase now takes 200 ms. Handling further adjusts preparation and windup. Both apply to the four axe swings. The original phase settings, special holds, grip changes, bash, kick and playback rate stay independent.
+4. Open [Physical effects](../../docs/screenshots/beta-config-impact.png). Knockback uses the weapon’s base push multiplied by the attack percentage and the weight relative to 8.5 kg. The kick ignores weight. Stagger is the duration of a visible recoil on the dummy. A short clip can end before a long reaction finishes.
+5. Increase **General → Impact feedback → Hitstop** to 100 ms and set Heavy attack’s hitstop to 150%. [Watch the impact](../../docs/screenshots/beta-action-impact.png) at normal playback speed. The pose pauses for 150 ms on contact. The frame counter and timeline count animation frames, so stepping skips the pause.
+
+The preview uses a simplified impact model for comparisons. The game, stable lab and Combos demonstration keep their own rules. Older beta presets load the new fields at their defaults.
 
 ## Inspect the heavy chain (RPG-126)
 
@@ -96,7 +108,7 @@ Each **Reset** button shows the value it restores. Animation uses the stock timi
 3. Return to 2 m and drag a white divider in the animation row. It transfers time between adjacent phases. Use the numeric fields to change durations individually.
 4. Adjust **Hit window** to narrow the eligible blade arc. The percentages refer to the original contact arc. **Combo window** percentages refer to the time before handoff. Drag the white combo handles for frame-level changes. The default light attack uses a reaction deadline instead, with separate times for hits and misses.
 
-The timeline samples the existing lab rig at 60 Hz. It includes the draw before an underhand, the parry before a kick and the actual return after contact. Animation inspection skips hitstop and effects. Cancel tracks show when a parry or dodge would be accepted in the equivalent live stance. The movement track shows when footwork can resume. Defensive durations use frames.
+The timeline samples the existing lab rig at 60 Hz. It includes the draw before an underhand, the parry before a kick and the actual return after contact. Live playback includes hitstop. Scrubbing skips the pause. Cancel tracks show when a parry or dodge would be accepted in the equivalent live stance. The movement track shows when footwork can resume. Defensive durations use frames.
 
 Space toggles playback, Left and Right step one frame, and Home returns to the start. Use the numeric fields outside the timeline for precise values. Click the preview to leave a text field.
 

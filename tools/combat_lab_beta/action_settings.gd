@@ -2,6 +2,7 @@ extends RefCounted
 ## Compact and detailed editors use the same controls, bounds and defaults.
 const Preview := preload("res://tools/combat_lab_beta/preview.gd")
 const A := Preview.Action
+const Balance := Preview.Balance
 const Tune := Preview.Tuning
 # Keep stored variants and their timing defaults. Expose the picker again
 # when the beta has multiple player-facing variants per attack.
@@ -29,6 +30,7 @@ const TIPS := {
 }
 # Name, what the control does, and how an adjustment affects the player.
 const INFO := {
+	"hitstop": ["Hitstop", "A brief pause when a blow lands. The animation timeline skips the pause so you can still step through each pose.", "Increase it to see the moment of contact more clearly. At 0 ms the swing continues without stopping. Each attack can use a different share of this pause."],
 	"hold": ["Pull hold", "How long the heavy attack lingers as you pull back.", "Increase it to give the opponent more warning before the axe comes forward."],
 	"miss": ["Extra on miss", "Extra time to bring the axe back after a missed heavy attack.", "Increase it to make missing leave you open longer. A hit still takes the usual time."],
 	"cut_style": ["Light style", "How you start and carry the light attack.", "Compare the original cut with a slower buildup or a quicker burst through the target."],
@@ -90,6 +92,7 @@ static func sections(rig: Preview) -> Array:
 
 static func keys(rig: Preview, section: String) -> Array:
 	match section:
+		"Impact feedback": return ["hitstop"]
 		"Input timing": return ["buffer_ms"]
 		"Swing style":
 			if rig.profile == 1: return ["heavy_style"]
@@ -114,6 +117,8 @@ static func keys(rig: Preview, section: String) -> Array:
 
 
 static func info(key: String) -> Array:
+	if Balance.field(key) in Balance.FIELDS:
+		return Balance.HELP[Balance.field(key)]
 	return INFO["move" if key.begins_with("move_") else key]
 
 
@@ -131,11 +136,13 @@ static func window(rig: Preview, hit: bool, defaults := false) -> Vector2:
 	# Derive the opening from the current clip, even after its duration changes.
 	var stock := Tune.new()
 	stock.values.hold = t.values.hold
-	var clock := Tune.Timing.new(t.profiles[p])
+	var clock := Tune.Timing.new(Balance.times(rig.balance, t.profiles[p]))
 	return Vector2(stock.bounds(p, clock)) * 100.0 / stock.end_tick(p, clock)
 
 
 static func value(rig: Preview, key: String, defaults := false) -> float:
+	if key in rig.balance:
+		return Balance.defaults()[key] if defaults else rig.balance[key]
 	if is_edge(key):
 		var pair := window(rig, key.begins_with("hit"), defaults)
 		return pair.x if key.ends_with("open") else pair.y
@@ -143,6 +150,9 @@ static func value(rig: Preview, key: String, defaults := false) -> float:
 
 
 static func limits(rig: Preview, key: String) -> Vector2:
+	if key in rig.balance:
+		var spec: Array = Balance.FIELDS[Balance.field(key)]
+		return Vector2(spec[1], spec[2])
 	if is_edge(key):
 		var pair := window(rig, key.begins_with("hit"))
 		return Vector2(0, ceilf(pair.y) - 1) if key.ends_with("open") else Vector2(floorf(pair.x) + 1, 100)
@@ -152,7 +162,15 @@ static func limits(rig: Preview, key: String) -> Vector2:
 	return result
 
 
+static func increment(key: String) -> float:
+	if Balance.field(key) in Balance.FIELDS:
+		return Balance.FIELDS[Balance.field(key)][3]
+	return 0.05 if unit(key) == "m" else 1.0
+
+
 static func unit(key: String) -> String:
+	if Balance.field(key) in Balance.FIELDS:
+		return Balance.FIELDS[Balance.field(key)][4]
 	if is_edge(key) or key in ["height", "width"]: return "%"
 	if key in ["step", "range", "dodge_distance"]: return "m"
 	if key.begins_with("parry_") or key.begins_with("dodge_") or key == "kick_window": return "f"
@@ -160,6 +178,14 @@ static func unit(key: String) -> String:
 
 
 static func write(rig: Preview, key: String, n: float) -> void:
+	if key in rig.balance:
+		# Preserve the exact numeric representation used by the preset so
+		# resetting the last field clears the shared unsaved indicator.
+		if increment(key) == 0.1:
+			rig.balance[key] = roundi(n * 10) / 10.0
+		else:
+			rig.balance[key] = roundi(n)
+		return
 	var t := rig.tuning
 	var p := rig.profile
 	if is_edge(key):
@@ -203,6 +229,8 @@ static func choice_index(key: String, n: float) -> int:
 static func formatted(key: String, n: float) -> String:
 	if key in CHOICES:
 		return CHOICES[key][choice_index(key, n)]
+	if increment(key) == 0.1:
+		return "%.1f %s" % [n, unit(key)]
 	if unit(key) == "m":
 		return "%.2f m" % n
 	return "%d %s" % [roundi(n), unit(key)]

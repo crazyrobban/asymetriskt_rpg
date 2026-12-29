@@ -2,7 +2,7 @@ extends RefCounted
 ## Illustrative design notes and numbers only. Keep these out of the tuning file.
 const A := preload("res://tools/combat_lab_beta/preview.gd").Action
 const WEAPONS := [
-	["Great axe", preload("res://assets/inventory/greataxe.png"), 100, "2.1 m", "8.5 kg", "1.0×", "1.3×", "15%", "1.5×"],
+	["Great axe", preload("res://assets/inventory/greataxe.png")],
 	["Sword", preload("res://assets/inventory/sword.png"), 60, "1.1 m", "1.3 kg", "1.3×", "0.8×", "5%", "0.7×"],
 	["Great sword", preload("res://assets/inventory/greatsword.png"), 90, "1.8 m", "3.2 kg", "1.1×", "1.2×", "10%", "1.2×"]
 ]
@@ -42,11 +42,8 @@ const IDEAS := {
 	"Targeting": [
 		["Follow target", "During windup", "When an attack can turn toward the target.", "Following for longer would make it easier to track a moving enemy."],
 		["Turn limit", "35°", "How far the fighter can turn once a swing begins.", "A smaller angle would make a sidestep more effective."]],
-	"Impact feedback": [
-		["Pause on hit", "50 ms", "A brief pause that makes contact easier to see.", "A longer pause can make a blow feel heavier but may break the rhythm."],
-		["Camera shake", "Low", "How much the view moves when a blow lands.", "Lower this to keep the view steady through several hits."]],
 	"Combo compatibility": [
-		["Heavy attack → Underhand", "Direct", "Start the lift where the heavy attack finishes.", "In Combos, open Animation design to compare the two poses."],
+		["Heavy attack → Underhand", "Direct", "Start the lift where the heavy attack finishes.", "In Combos, open Action design to compare the two poses."],
 		["Underhand → Overhead", "On hit", "The lift sets up a downward chop.", "A miss ends this example chain. Watch the full sequence in Chain builder."],
 		["Heavy attack → Heavy attack", "Needs a return", "The next attack starts on the opposite side from where the axe finished.", "Try the separate pose study in Animation design to see the gap."]],
 	"Hit and miss": [
@@ -59,24 +56,17 @@ static func attack_rows(id: int, section: String) -> Array:
 	var a: Array = ATTACKS[id]
 	match section:
 		"Damage":
-			return [
-				["Weapon base", "100", "Starting damage from the great axe.", "This value comes from Weapons. Changing a weapon’s base would affect every attack that uses it.", "Inherited"],
-				["Damage multiplier", "%.2f×" % (a[0] / 100.0), "How much of the weapon’s base damage this attack would deal.",
-					"Multiply 100 by %.2f to get %d damage before armour. A higher multiplier would make the hit stronger." % [a[0] / 100.0, a[0]]],
-				["Damage type", a[1], "The kind of impact the attack makes.", "A blunt strike could stagger an armoured enemy even when a blade would glance off."],
-				["Armour penetration", "15%", "The share of armour the great axe could ignore.", "This example takes its value from Weapons.", "Inherited"]]
+			return [["Damage type", a[1], "The kind of impact the attack makes.", "A blunt strike could stagger an armoured enemy even when a blade would glance off."],
+				["Armour penetration", "15%", "The share of armour the great axe could ignore.", "Armour is a design example. It does not reduce the damage on the dummy."]]
 		"Stamina":
 			return [["Cost per attack", str(a[2]), "How much energy it takes to perform this attack.", "Higher costs would force longer breaks between attacks."],
 				["Extra cost on miss", "5", "Extra effort to regain control after missing.", "A larger penalty would make a missed swing more risky."]]
-		"Physical effects":
-			return [["Stagger strength", a[3], "How easily the hit could upset the target’s balance.", "A stronger stagger could give a teammate time to attack."],
-				["Knockback", "0.5 m" if id in [A.KICK, A.BASH] else "0.2 m", "How far a target could be pushed.", "Too much push can leave the target outside the reach of your next swing."]]
 		"Status effects":
 			return [["Effect", a[4], EFFECTS[a[4]][0], "Open Status effects to inspect how this effect might behave."],
 				["Trigger", a[5], "What must happen before the effect can apply.", "The same hit could cause a different effect depending on what the weapon touches."]]
 		"Combo effects":
 			var bonus := 7 if id == A.DRAW else (30 if id == A.OVERHEAD else 0)
-			return [["Used alone", "%d damage" % a[0], "Base damage of this action outside a chain.", "Compare this with the result in Chain builder."],
+			return [["Demo single hit", "%d damage" % a[0], "The combo demo keeps its own fixed example values.", "Compare this with the result in Chain builder."],
 				["In the heavy chain", "%d damage" % (a[0] + bonus) if id in [A.HEAVY, A.DRAW, A.OVERHEAD] else "Outside this chain",
 				"A later strike could gain a bonus because of its place in a chain.",
 				{A.HEAVY: "The opener keeps its normal damage.", A.DRAW: "The second strike gains 7 damage and extra stagger.", A.OVERHEAD: "The finisher gains 30 damage and could damage armour."}.get(id, "This attack is outside the three-hit example.")]]

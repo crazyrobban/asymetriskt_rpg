@@ -1,6 +1,11 @@
 extends "res://tools/combat_lab/playtest.gd"
 ## Rehearse the same action twice. Measure its actual frames once per edit,
 ## then advance the visible rig on demand. A hit can change the entire return.
+const Balance := preload("res://tools/combat_lab_beta/balance.gd")
+var balance := Balance.defaults()
+var simulate_impact := true
+var impact_tick := -1
+var result := {}
 const PROFILES := {Action.LIGHT: 0, Action.HEAVY: 1, Action.OVERHEAD: 2, Action.DRAW: 3}
 const SOURCES := {Action.LIGHT: "light", Action.HEAVY: "heavy", Action.OVERHEAD: "overhead",
 	Action.DRAW: "rise", Action.BASH: "bash"}
@@ -59,7 +64,7 @@ func _view() -> void:
 
 func snapshot() -> Dictionary:
 	return {"settings": tuning.values, "profiles": tuning.profiles,
-		"windows": tuning.windows, "cuts": cuts}.duplicate(true)
+		"windows": tuning.windows, "cuts": cuts, "balance": balance}.duplicate(true)
 
 
 func restore(data: Dictionary) -> void:
@@ -68,14 +73,15 @@ func restore(data: Dictionary) -> void:
 	tuning.profiles = copy.profiles
 	tuning.windows = copy.windows
 	cuts = copy.cuts
+	balance = copy.balance
 
 
 func preset(save: bool, slot: int) -> bool:
 	var file := ConfigFile.new()
-	var result := file.load(tuning.path)
+	var load_error := file.load(tuning.path)
 	var section := str(slot)
 	if save:
-		if result != OK and result != ERR_FILE_NOT_FOUND:
+		if load_error != OK and load_error != ERR_FILE_NOT_FOUND:
 			return false
 		var data := snapshot()
 		for key in data:
@@ -84,7 +90,7 @@ func preset(save: bool, slot: int) -> bool:
 			file.set_value(section, "action", selected)
 			file.set_value(section, "split", split_at)
 		return file.save(tuning.path) == OK
-	if result != OK or not file.has_section(section):
+	if load_error != OK or not file.has_section(section):
 		return false
 	var saved = file.get_value(section, "cuts", {})
 	if not saved is Dictionary:
@@ -93,9 +99,12 @@ func preset(save: bool, slot: int) -> bool:
 		var v = saved[key]
 		if key not in PROFILES or not v is Vector2 or not v.is_finite() or v.x < 0 or v.y > 100 or v.x >= v.y:
 			return false
-	if not tuning.load_slot(slot):
+	var properties = file.get_value(section, "balance", {})
+	if not Balance.valid(properties) or not tuning.load_slot(slot):
 		return false
 	cuts = saved
+	balance = Balance.defaults()
+	balance.merge(properties, true)
 	if slot == WORKING:
 		var action_id = file.get_value(section, "action", Action.HEAVY)
 		if action_id in SOURCES or action_id in [Action.PARRY, Action.DODGE, Action.IDLE, Action.KICK]:
@@ -122,7 +131,26 @@ func phase_names() -> Array:
 	return Tuning.Timing.PHASES
 
 
+func impact(id: int) -> Dictionary:
+	return Balance.impact(balance, id, tuning.values.hitstop)
+
+
+func _begin(next: Action, times: Array, extra := 0) -> void:
+	super._begin(next, Balance.times(balance, times), extra)
+
+
+func _pose(pose: float) -> void:
+	super._pose(pose)
+	# The model supplies a fresh grip transform each tick. The mesh, trail and
+	# blade trace all read this same transform after the hands have settled.
+	if profile >= 0 and balance.reach != Balance.LENGTH:
+		var axe: Node3D = model.human.weapon
+		axe.basis = axe.basis.scaled_local(Vector3(1, balance.reach / Balance.LENGTH, 1))
+
+
 func rewind() -> void:
+	impact_tick = -1
+	result = impact(selected) if simulate_impact and selected in Balance.DAMAGE else {}
 	cursor = 0
 	_clock = 0
 	model._breath_phase = 0.0
@@ -147,6 +175,17 @@ func advance() -> void:
 		request(Action.KICK)
 	_step()
 	cursor += 1
+	if not result.is_empty() and hit:
+		if impact_tick < 0:
+			impact_tick = cursor
+		var age := cursor - impact_tick
+		# Apply one push, including for kick and bash which have built-in pushes.
+		# Each replay starts at the origin. Scrubbing never adds a second hit.
+		var fraction := clampf(age / 14.0, 0.0, 1.0)
+		target.position = Vector3.FORWARD * (result.push / 100.0) * (1.0 - pow(1.0 - fraction, 3))
+		var ticks := roundi(result.stagger * 0.06)
+		var lean: float = 0.28 * sin(PI * age / ticks) if age < ticks else 0.0
+		target.model.torso.rotation.x = lean
 
 
 func seek(tick: int) -> void:
@@ -216,8 +255,8 @@ func measure() -> void:
 	if selected in SOURCES or selected == Action.KICK:
 		tracks["Input buffer"] = []
 		tracks["Movement"] = []
-	# Even the longest legal six-phase profile plus holds fits in 600 ticks.
-	while cursor < 600:
+	# Allow for the slowest handling and swing speed at maximum phase times.
+	while cursor < 960:
 		phases.append(_phase())
 		tips.append(model.human.weapon.global_transform * TIP)
 		_sample()

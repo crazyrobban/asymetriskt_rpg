@@ -52,6 +52,7 @@ var rate: OptionButton
 var clock: Label
 var message: Label
 var readout: Label
+var impact_label: Label
 var playing := true
 var looping := true
 var dirty := true
@@ -113,6 +114,10 @@ func _stage() -> void:
 	preview = Stage.instantiate()
 	active = preview
 	view.add_child(preview)
+	impact_label = label(holder, Rect2(10, 10, 348, 32), "", 12, MINT)
+	impact_label.add_theme_stylebox_override("normal", style(Color("0b1825e8")))
+	impact_label.mouse_filter = MOUSE_FILTER_IGNORE
+	impact_label.hide()
 	var ink := StandardMaterial3D.new()
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ink.albedo_color = MINT
@@ -320,6 +325,7 @@ func _preset(which: int) -> void:
 	else:
 		preview.tuning.reset()
 		preview.cuts.clear()
+		preview.balance = Preview.Balance.defaults()
 	_sync_fields()
 	_edit()
 
@@ -475,7 +481,7 @@ func _combo(edge: int, tick: int) -> void:
 	var p := preview.profile
 	if p not in [0, 1, 3]:
 		return
-	var timing := Preview.Tuning.Timing.new(t.profiles[p])
+	var timing := Preview.Tuning.Timing.new(Preview.Balance.times(preview.balance, t.profiles[p]))
 	var limit := t.end_tick(p, timing)
 	var bounds := t.bounds(p, timing)
 	if p == 3:
@@ -520,6 +526,7 @@ func _scrub(tick: int) -> void:
 	if active == preview and dirty:
 		return
 	playing = false
+	credit = 0
 	var span := _play_span()
 	active.seek(clampi(tick, span.x, span.y))
 	_refresh()
@@ -556,6 +563,9 @@ func _physics_process(delta: float) -> void:
 				break
 			active.seek(span.x)
 		active.advance()
+		if active == preview and active.cursor == preview.impact_tick:
+			# Pause only playback. A frame step always advances the animation.
+			credit -= preview.result.pause * 0.06
 	_refresh()
 
 
@@ -569,6 +579,14 @@ func _refresh() -> void:
 		readout.text = combos.refresh()
 		_camera()
 		return
+	impact_label.visible = not preview.result.is_empty()
+	if impact_label.visible:
+		var outcome := preview.result
+		var text := "On hit" if tick < preview.contact else "Hit"
+		impact_label.text = "%s  ·  %d damage  ·  %.0f cm push  ·  %d ms stagger" % [
+			text, outcome.damage, outcome.push, outcome.stagger]
+		if preview.contact < 0:
+			impact_label.text = "Miss   ·   0 damage   ·   No impact"
 	readout.text = preview.phases[tick] if tick < preview.length else "Complete"
 	if preview.contact >= 0:
 		readout.text += "   ·   Hit %d ms" % roundi(preview.contact / 0.06)

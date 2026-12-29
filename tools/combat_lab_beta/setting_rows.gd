@@ -15,13 +15,13 @@ var syncing := false
 var baseline := {}
 
 
-func populate(stage: Preview, category: String, small: bool, large := false) -> void:
+func populate(stage: Preview, category: String, small: bool, large := false, custom_keys := []) -> void:
 	rig = stage
 	section = category
 	compact = small
 	full = large
 	var y := 0
-	var keys := Settings.keys(rig, section)
+	var keys := Settings.keys(rig, section) if custom_keys.is_empty() else custom_keys
 	for key in keys:
 		var info := Settings.info(key)
 		var choice: bool = key in Settings.CHOICES
@@ -59,7 +59,7 @@ func populate(stage: Preview, category: String, small: bool, large := false) -> 
 			entry.selector = selector
 		else:
 			var field := SpinBox.new()
-			field.step = 0.05 if Settings.unit(key) == "m" else 1.0
+			field.step = Settings.increment(key)
 			field.suffix = Settings.unit(key)
 			field.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			var line := field.get_line_edit()

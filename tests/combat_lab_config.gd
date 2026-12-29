@@ -29,14 +29,16 @@ func _run() -> void:
 	editor.tabs[2].pressed.emit()
 	var page = editor.config
 	check(page.visible and page.tabs.size() == 5 and not editor.transport_bar.visible, "Config layout")
-	check(page.action_links.has(A.HEAVY) and page.reset.disabled, "Read-only heavy attack example")
+	check(page.action_links.has(A.HEAVY) and not page.reset.disabled, "Heavy attack damage controls")
 	await capture("beta-config")
+	await _properties(editor)
+	page.tabs[2].pressed.emit()
 	for i in page.navigation.size():
 		page.navigation[i].pressed.emit()
 		for j in page.ATTACK_SECTIONS.size():
 			if page.section != j:
 				page._section(j)
-			check(page.badge.text in ["INHERITED", "EXAMPLE"], "Attack attributes are examples")
+			check(page.reset.disabled == (j not in [0, 2]), "Only damage and physical effects are editable")
 	page.tabs[3].pressed.emit()
 	await capture("beta-config-status")
 	for i in page.navigation.size():
@@ -98,7 +100,7 @@ func _run() -> void:
 	await capture("beta-config-general")
 	for i in page.navigation.size():
 		page.navigation[i].pressed.emit()
-		check(page.reset.disabled == (i >= 2), "General live sections")
+		check(page.reset.disabled == (i in [2, 3]), "General live sections")
 	page.tabs[4].pressed.emit()
 	for i in [2, 3, 4, 5]:
 		page.navigation[i].pressed.emit()
@@ -108,6 +110,15 @@ func _run() -> void:
 	page.tabs[0].pressed.emit()
 	page.navigation[0].pressed.emit()
 	page.group.controls.buffer_ms.field.value = 50
+	page.tabs[1].pressed.emit()
+	page.navigation[0].pressed.emit()
+	page.group.controls.base_damage.slider.value = 175
+	page.group.controls.reach.field.value = 132.4
+	page.tabs[2].pressed.emit()
+	page.navigation[1].pressed.emit()
+	if page.section != 0:
+		page._section(0)
+	page.group.controls[rig.Balance.key("damage_scale", A.HEAVY)].slider.value = 120
 	page.save_button.pressed.emit()
 	check(not editor.unsaved and page.save_button.disabled, "Save shared draft")
 	var reopened = Editor.instantiate()
@@ -117,9 +128,21 @@ func _run() -> void:
 	await process_frame
 	var saved = reopened.preview.tuning.values
 	check(not saved.allow_heavy_parry and saved.buffer_ms == 50, "Reload local cancellation and buffer settings")
+	check(reopened.preview.impact(A.HEAVY).damage == 210 and is_equal_approx(reopened.preview.balance.reach, 132.4),
+		"Reload weapon and individual attack properties")
+	var file := ConfigFile.new()
+	file.load(reopened.settings_path)
+	file.set_value("3", "balance", {"attack_speed": 0})
+	file.save(reopened.settings_path)
+	check(not reopened.preview.preset(false, 3) and reopened.preview.impact(A.HEAVY).damage == 210,
+		"Reject malformed properties before applying a preset")
+	file.erase_section_key("3", "balance")
+	file.save(reopened.settings_path)
+	check(reopened.preview.preset(false, 3) and reopened.preview.balance == reopened.preview.Balance.defaults(),
+		"Legacy preset gets stock properties")
 	reopened.free()
 	if not failed:
-		print("PASS: Config examples, movesets, shared cancellation, draft protection, save and cancel")
+		print("PASS: Weapon tuning, impact playback, per-move effects, older presets, Config examples, movesets, shared cancellation, draft protection, save and cancel")
 	quit(int(failed))
 
 
@@ -129,3 +152,91 @@ func capture(name: String) -> void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://.godot/" + name + ".png")
+
+
+func _properties(editor) -> void:
+	var rig = editor.preview
+	var page = editor.config
+	var start: Dictionary = rig.snapshot()
+	var contact: int = rig.contact
+	var stock_length: int = rig.length
+	page.tabs[1].pressed.emit()
+	var rows: Dictionary = page.group.controls
+	for key in rig.Balance.WEAPON:
+		var row = rows[key]
+		row.slider.value = row.slider.max_value
+		check(page.badge.text == "ACTIVE" and "Default" in page.advice.text, "Explain " + key)
+		row.reset.pressed.emit()
+		check(is_equal_approx(rig.balance[key], row.stock), "Reset " + key)
+	check(not editor.unsaved, "Individual resets clear the draft")
+	rows.mass.slider.value = 17
+	rows.base_damage.field.value = 120
+	rows.push.field.value = 30
+	rows.reach.field.value = 135
+	rows.reach.reset.pressed.emit()
+	check(rig.balance.mass == 17 and "60.0 cm push" in page.outcome.text, "Edit weight independently")
+	page.reset.pressed.emit()
+	check(rig.snapshot() == start, "Reset only weapon properties")
+	page.group.controls.attack_speed.slider.value = 150
+	editor.tabs[0].pressed.emit()
+	editor.playing = false
+	editor._physics_process(0.0)
+	check(rig.length < stock_length and rig.contact < contact and rig.tuning.profiles == start.profiles,
+		"Attack speed shortens playback without editing the authored profile")
+	editor.tabs[2].pressed.emit()
+	page.group.controls.attack_speed.reset.pressed.emit()
+	page.group.controls.handling.slider.value = 60
+	editor.tabs[0].pressed.emit()
+	editor._physics_process(0.0)
+	check(rig.contact > contact and rig.attack.timing.durations[3] == start.profiles[1][3],
+		"Slower handling delays contact without stretching the strike")
+	rig.tuning.values.range = 2.7
+	rig.measure()
+	check(rig.contact < 0, "Stock axe misses the distant dummy")
+	editor.tabs[2].pressed.emit()
+	page.group.controls.reach.slider.value = 165
+	editor.tabs[0].pressed.emit()
+	editor._physics_process(0.0)
+	check(rig.contact > 0, "Extending the actual blade trace reaches the dummy")
+	editor.tabs[2].pressed.emit()
+	page.cancel_button.pressed.emit()
+	check(rig.snapshot() == start, "Cancel restores reach and handling")
+	page.group.controls.base_damage.field.value = 120
+	page.group.controls.mass.field.value = 17
+	page.tabs[0].pressed.emit()
+	page.navigation[4].pressed.emit()
+	page.group.controls.hitstop.slider.value = 100
+	page.tabs[2].pressed.emit()
+	var damage: String = rig.Balance.key("damage_scale", A.HEAVY)
+	page.group.controls[damage].slider.value = 150
+	check("180 damage" in page.outcome.text and "120 base" in page.note.text and rig.impact(A.LIGHT).damage == 72, "Attack modifiers are independent")
+	page._section(2)
+	page.group.controls[rig.Balance.key("pause_scale", A.HEAVY)].slider.value = 150
+	page.group.controls[rig.Balance.key("push_scale", A.HEAVY)].slider.value = 125
+	page.group.controls[rig.Balance.key("stagger_scale", A.HEAVY)].slider.value = 150
+	page.group.controls.step.slider.value = 0.25
+	check(rig.tuning.values.step == 0.25 and "50.0 cm push" in page.outcome.text, "Step and final push")
+	await capture("beta-config-impact")
+	editor.tabs[0].pressed.emit()
+	editor._physics_process(0.0)
+	editor._scrub(rig.contact - 1)
+	editor.playing = true
+	editor._physics_process(1.0 / 60.0)
+	check(rig.impact_tick == rig.contact and "180 damage" in editor.impact_label.text, "Live result on contact")
+	editor._physics_process(0.1)
+	check(rig.cursor == rig.contact, "150 ms hitstop holds contact")
+	editor._step(1)
+	check(rig.cursor == rig.contact + 1 and rig.target.model.torso.rotation.x > 0, "Frame step skips pause")
+	editor._scrub(rig.contact + 14)
+	check(is_equal_approx(rig.target.position.z, -0.5) and rig.result.stagger == 450, "Push and stagger playback")
+	await capture("beta-action-impact")
+	editor._scrub(0)
+	editor._scrub(rig.contact + 14)
+	check(is_equal_approx(rig.target.position.z, -0.5), "Scrubbing cannot double the impulse")
+	editor.tabs[2].pressed.emit()
+	page.reset.pressed.emit()
+	check(rig.impact(A.HEAVY).damage == 180 and rig.tuning.values.step == start.settings.step, "Reset only this section")
+	page.cancel_button.pressed.emit()
+	check(start == rig.snapshot(), "Discard impact edits across all pages")
+	page.tabs[0].pressed.emit()
+	page.navigation[0].pressed.emit()

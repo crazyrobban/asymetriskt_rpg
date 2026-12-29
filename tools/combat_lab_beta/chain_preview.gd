@@ -22,6 +22,7 @@ func phase_names() -> Array:
 
 
 func measure() -> void:
+	simulate_impact = false
 	selected = Action.HEAVY
 	tuning.values.range = 2.0
 	phases.clear()

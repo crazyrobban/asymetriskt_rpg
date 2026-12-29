@@ -12,6 +12,7 @@ const Settings := preload("res://tools/combat_lab_beta/action_settings.gd")
 const Rows := preload("res://tools/combat_lab_beta/setting_rows.gd")
 const Examples := preload("res://tools/combat_lab_beta/config_examples.gd")
 const A := Preview.Action
+const Balance := Preview.Balance
 const BLUE := Color("90caff")
 enum Page { GENERAL, WEAPONS, ATTACKS, EFFECTS, RULES }
 const TABS := ["General", "Weapons", "Attacks & skills", "Status effects", "Combat rules"]
@@ -45,6 +46,8 @@ var note: Label
 var live_section := ""
 var reset_keys := []
 var category: String
+var outcome: Label
+var properties := []
 
 
 func _ready() -> void:
@@ -63,8 +66,8 @@ func _ready() -> void:
 	label(self, Rect2(954, 122, 300, 24), "SETTING GUIDE", 12, DIM)
 	badge = label(self, Rect2(954, 158, 304, 24), "", 13)
 	help_title = _text(self, Rect2(954, 191, 304, 66), "", 20, INK)
-	description = _text(self, Rect2(954, 263, 304, 110), "", 15, INK)
-	advice = _text(self, Rect2(954, 376, 304, 155), "", 14, DIM)
+	description = _text(self, Rect2(954, 256, 304, 108), "", 15, INK)
+	advice = _text(self, Rect2(954, 365, 304, 177), "", 14, DIM)
 	surface(Rect2(954, 546, 304, 1), RAISED)
 	note = _text(self, Rect2(954, 564, 304, 84), "", 13, DIM)
 	surface(Rect2(0, 659, 1280, 61))
@@ -90,7 +93,7 @@ func _explain(title: String, meaning: String, effect: String, state := "Example"
 	advice.text = effect
 	match state:
 		"Active": note.text = "Shared with Actions. Save changes stores the whole draft in your local beta preset."
-		"Inherited": note.text = "This example takes its value from the weapon. It does not change the simulation."
+		"Inherited": note.text = "This value comes from Weapons. Change it there to update every attack in this moveset."
 		_: note.text = "Design example only. These values do not change gameplay or your saved settings."
 
 
@@ -110,12 +113,14 @@ func update_status(dirty: bool, notice := "") -> void:
 
 
 func open_page(index: int) -> void:
+	get_viewport().gui_release_focus()
 	page = index as Page
 	moveset_open = false
 	refresh()
 
 
 func _select(index: int) -> void:
+	get_viewport().gui_release_focus()
 	selection[page] = index
 	moveset_open = false
 	refresh()
@@ -132,6 +137,8 @@ func refresh() -> void:
 	navigation.clear()
 	action_links.clear()
 	reset_keys.clear()
+	properties = []
+	outcome = null
 	live_section = ""
 	group = null
 	for i in tabs.size():
@@ -164,11 +171,11 @@ func refresh() -> void:
 			match category:
 				"Cancellation": _matrix()
 				"Global permissions": _permissions()
-				"Input timing", "Movement", "Parry", "Dodge": _live()
+				"Input timing", "Movement", "Impact feedback", "Parry", "Dodge": _live()
 				_:
 					_intro("Example settings for a future combat system.")
 					_rows(Examples.IDEAS[category], 114, 55)
-	reset.disabled = reset_keys.is_empty() and live_section.is_empty()
+	reset.disabled = properties.is_empty() and reset_keys.is_empty() and live_section.is_empty()
 	reset.tooltip_text = "Restore the active settings on this page." if not reset.disabled else "Read-only design example"
 
 
@@ -195,9 +202,30 @@ func _link(id: int, rect: Rect2) -> void:
 	tint(action_links[id], true)
 
 
+func _property_rows(keys: Array, top: int, id: int) -> void:
+	properties = keys
+	group = Rows.new()
+	put(body, group, Rect2(251, top, 658, 0))
+	group.populate(rig, category, false, false, properties)
+	group.focused.connect(_field_info)
+	group.changed.connect(func():
+		_show_result(id)
+		changed.emit())
+	_field_info(keys[0])
+
+
+func _show_result(id: int) -> void:
+	var hit := rig.impact(id)
+	var name := "Heavy attack" if page == Page.WEAPONS else "On hit"
+	outcome.text = "%s    ·    %d damage    ·    %.1f cm push    ·    %d ms stagger    ·    %d ms pause" % [
+		name, hit.damage, hit.push, hit.stagger, hit.pause]
+	outcome.add_theme_font_size_override("font_size", 13 if hit.push >= 100 or hit.damage >= 1000 else 14)
+
+
 func _attack(id: int) -> void:
 	_link(id, Rect2(779, 15, 130, 35))
-	_intro("Great axe   /   Example attributes and effects. Select a row to see how it could work.")
+	outcome = label(body, Rect2(252, 53, 657, 36), "", 14, MINT)
+	_show_result(id)
 	if section < 0:
 		_explain(category, "Choose a section to inspect this attack.", "View action opens the animation and timing editor.")
 	var y := 100
@@ -206,14 +234,37 @@ func _attack(id: int) -> void:
 		var header := button(body, Rect2(251, y, 658, 36), ("  −    " if section == i else "  +    ") + name, _section.bind(i))
 		header.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tint(header, section == i)
+		var live := name in ["Damage", "Physical effects"]
+		var state := label(header, Rect2(468, 0, 170, 36), "Active" if live else "Example", 13, MINT if live else GOLD)
+		state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		y += 41
-		if section == i:
+		if section != i:
+			continue
+		if name == "Damage":
+			var base := label(body, Rect2(256, y, 650, 37),
+				"Weapon base      %d points     ·     Inherited from Great axe" % rig.balance.base_damage, 14, BLUE)
+			base.mouse_filter = MOUSE_FILTER_STOP
+			_watch(base, ["Weapon base", "", "Every move starts with the same base damage.",
+				"Adjust Base damage in Weapons to change all attacks together.", "Inherited"])
+			_property_rows([Balance.key("damage_scale", id)], y + 39, id)
 			var rows := Examples.attack_rows(id, name)
-			_rows(rows, y, 40, 1 if i == 0 else 0)
+			_rows(rows, y + 82, 40)
+			_field_info(properties[0])
+			y += 167
+		elif name == "Physical effects":
+			var keys := [Balance.key("push_scale", id), Balance.key("stagger_scale", id), Balance.key("pause_scale", id)]
+			if id in [A.LIGHT, A.HEAVY]:
+				keys.append("step")
+			_property_rows(keys, y + 3, id)
+			y += keys.size() * 40 + 7
+		else:
+			var rows := Examples.attack_rows(id, name)
+			_rows(rows, y, 40)
 			y += rows.size() * 40 + 4
 
 
 func _section(index: int) -> void:
+	get_viewport().gui_release_focus()
 	section = -1 if index == section else index
 	refresh()
 
@@ -226,12 +277,20 @@ func _weapon(index: int) -> void:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	put(body, icon, Rect2(35, 229, 155, 175))
 	_text(body, Rect2(18, 419, 192, 106), "A sword could have a thrust. A great sword could unlock a sweeping cut. Each needs its own animation and hit timing.", 13)
-	_intro("Example weapon attributes. Select a value for an explanation.")
-	var rows := []
-	for i in Examples.WEAPON_INFO.size():
-		var item: Array = Examples.WEAPON_INFO[i]
-		rows.append([item[0], str(data[i + 2]), item[1], item[2]])
-	if not moveset_open:
+	if moveset_open:
+		_intro("Browse the moves this weapon supports. The list is read-only.")
+	elif index == 0:
+		_intro("Test these changes in Actions. The result below uses your Heavy attack settings.")
+		_property_rows(Balance.WEAPON, 102, A.HEAVY)
+		body.surface(Rect2(251, 390, 658, 47), ACTIVE)
+		outcome = label(body, Rect2(263, 390, 636, 47), "", 14, MINT)
+		_show_result(A.HEAVY)
+	else:
+		_intro("Example weapon attributes. Select a value for an explanation.")
+		var rows := []
+		for i in Examples.WEAPON_INFO.size():
+			var item: Array = Examples.WEAPON_INFO[i]
+			rows.append([item[0], str(data[i + 2]), item[1], item[2]])
 		_rows(rows, 98, 51)
 	var y := 98 if moveset_open else 469
 	moveset_button = button(body, Rect2(251, y, 658, 41),
@@ -258,6 +317,7 @@ func _weapon(index: int) -> void:
 
 
 func _toggle_moveset() -> void:
+	get_viewport().gui_release_focus()
 	moveset_open = not moveset_open
 	refresh()
 
@@ -283,6 +343,7 @@ func _effect() -> void:
 func _live() -> void:
 	live_section = category
 	var detail: String = {
+		"Impact feedback": "Hitstop is the brief pause when an attack connects. Each move can use a different share of this time.",
 		"Input timing": "The input buffer remembers an early button press. This is the same control as Recovery in Actions.",
 		"Movement": "Light attack and Heavy attack share one step distance. Test it in Actions with the dummy just out of reach.",
 		"Parry": "These timings also appear in Actions. One frame is about 17 milliseconds.",
@@ -301,6 +362,7 @@ func _live() -> void:
 	body.surface(Rect2(251, y, 658, 111), Color("182838"))
 	label(body, Rect2(267, y + 9, 625, 27), "TRY IT IN ACTIONS", 12, MINT)
 	_text(body, Rect2(267, y + 39, 625, 68), {
+		"Impact feedback": "Compare 0 ms with 100 ms. Play Heavy attack at normal speed and watch the axe stop on contact. Adjust this move’s share in Attacks & skills → Physical effects.",
 		"Input timing": "Compare 0 ms with 200 ms. Watch the blue Input buffer bar near the end of Heavy attack to see how early the next press can be remembered.",
 		"Movement": "Choose Heavy attack. Increase the dummy gap in Preview setup until the axe misses. Add a small step and look for the white contact dot.",
 		"Parry": "Lengthen Catch a blow to give yourself more time to catch a hit. Watch the gold Parry bar grow.",
@@ -311,6 +373,32 @@ func _live() -> void:
 func _field_info(key: String) -> void:
 	var info := Settings.info(key)
 	_explain(info[0], info[1], info[2] + "\n\nDefault   " + Settings.formatted(key, Settings.value(rig, key, true)), "Active")
+
+	if key not in rig.balance:
+		return
+	var id: int = A.HEAVY if page == Page.WEAPONS else Examples.ATTACKS.keys()[selection[Page.ATTACKS]]
+	var hit := rig.impact(id)
+	var v := rig.balance
+	var move := Preview.action_title(id)
+	match Balance.field(key):
+		"base_damage", "damage_scale":
+			note.text = "%s\n%d base × %d%% = %d damage" % [
+				move, v.base_damage, v[Balance.key("damage_scale", id)], hit.damage]
+		"stagger", "stagger_scale":
+			note.text = "%s\n%d ms × %d%% = %d ms off balance" % [
+				move, v.stagger, v[Balance.key("stagger_scale", id)], hit.stagger]
+		"pause_scale":
+			note.text = "%s\n%d ms × %d%% = %d ms pause on hit" % [
+				move, rig.tuning.values.hitstop, v[key], hit.pause]
+		"mass", "push", "push_scale":
+			var factor: float = 1.0 if id == A.KICK else v.mass / Balance.MASS
+			note.text = "%s   ·   %.1f cm push\n%d cm base × %.2f weight factor × %d%%" % [
+				move, hit.push, v.push, factor, v[Balance.key("push_scale", id)]]
+		"reach":
+			note.text = "Try Heavy attack at a dummy distance of 2.7 m. Compare the starting axe with one extended to 165 cm."
+		"handling", "attack_speed":
+			var times := Balance.times(v, rig.tuning.profiles[1])
+			note.text = "Heavy attack before extra pauses\n%d ms preparation, %d ms windup and %d ms strike" % [times[0], times[1], times[3]]
 
 
 func _permissions() -> void:
@@ -394,7 +482,10 @@ func _restore(key: String) -> void:
 
 func _reset_section() -> void:
 	get_viewport().gui_release_focus()
-	if not live_section.is_empty():
+	if not properties.is_empty():
+		for key in properties:
+			Settings.write(rig, key, Settings.value(rig, key, true))
+	elif not live_section.is_empty():
 		Settings.reset(rig, live_section)
 	else:
 		for key in reset_keys:
