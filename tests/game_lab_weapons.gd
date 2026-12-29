@@ -15,6 +15,24 @@ func select_text(field: OptionButton, text: String) -> void:
 	check(false, "Missing option " + text)
 
 
+func click_at(point: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	root.push_input(motion, true)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = point
+		event.pressed = down
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		root.push_input(event, true)
+	await process_frame
+
+
+func click_control(control: Control) -> void:
+	await click_at(control.get_global_rect().get_center())
+
+
 func run() -> void:
 	var lab = Lab.instantiate()
 	var path := "res://.godot/weapon-builder-%s" % OS.get_process_id()
@@ -29,19 +47,28 @@ func run() -> void:
 	var book = lab.book
 	var before = book.snapshot()
 	d.browse("Weapon types")
-	d.create_button.pressed.emit()
+	await process_frame
+	await click_control(d.create_button)
 	check(b.visible and b.next_button.disabled, "No silent functionality choices")
-	b.checks.one_handed.button_pressed = true
+	await click_control(b.checks.one_handed)
 	check(b.next_button.disabled, "Require a combat method")
-	b.checks.two_handed.button_pressed = true
-	b.checks.melee.button_pressed = true
+	await click_control(b.checks.two_handed)
+	await click_control(b.checks.melee)
 	await capture("game-lab-wielding")
-	b.next_button.pressed.emit()
-	check(b.next_button.disabled, "Require a name")
+	# The old shortcut directly beneath Melee switched to individual weapons.
+	await click_at(Vector2(210, 603))
+	if not b.is_type:
+		check(false, "Wielding page switched from weapon type to individual weapon")
+		quit(1)
+		return
+	await click_control(b.next_button)
+	check(b.is_type and b.name_field.visible and b.next_button.disabled, "Name an independent type after choosing grips and combat")
+	check(not b.stage.find_child("SwitchCreation", true, false), "Naming a type cannot switch to an individual weapon")
 	enter_name(b, "Sword")
 	b.note_field.text = "A family of bladed melee weapons."
 	b.note_field.text_changed.emit()
-	b.next_button.pressed.emit()
+	await click_control(b.next_button)
+	check(b.is_type and b.next_button.text == "Save weapon type", "Type editor keeps the correct save target")
 	check(b.group == "Physical" and b.work.rows.sword.parent == "", "Independent weapon type")
 	b.fields.mass.value = 1.5
 	b.fields.reach.value = 95

@@ -93,12 +93,9 @@ func _warn(message: String) -> void:
 	notice.add_theme_color_override("font_color", GOLD)
 
 
-func _switch_creation() -> void:
-	if not is_type:
-		pending_weapon = {"title": title_text, "note": description, "parent": parent_id}
-		start(live, "Weapon types")
-	elif pending_weapon: _resume_weapon()
-	else: start(live, "Weapons")
+func _create_missing_type() -> void:
+	pending_weapon = {"title": title_text, "note": description, "parent": parent_id}
+	start(live, "Weapon types")
 
 
 func _resume_weapon(saved_type := "") -> void:
@@ -129,7 +126,7 @@ func _close() -> void:
 
 
 func _functionality() -> void:
-	_shell("NEW WEAPON TYPE    /    1   Functionality", "Next   ·   Name and type  ›", _identity)
+	_shell("NEW WEAPON TYPE    /    1 of 3    Wielding and combat", "Next   ·   Name weapon type  ›", _identity)
 	label(stage, Rect2(90, 94, 1030, 46), "How can this weapon family be used?", 29)
 	_words(stage, Rect2(92, 151, 1100, 44), "A type is a reusable blueprint. Select all the options you want its weapons to share. You can change them later.", 16)
 	label(stage, Rect2(92, 210, 900, 33), "Wielding", 19)
@@ -163,7 +160,6 @@ func _functionality() -> void:
 				_show_choice(box, on)
 				_check_function())
 			_show_choice(box, check.button_pressed)
-	button(stage, Rect2(92, 584, 270, 37), "Return to weapon  ›" if pending_weapon else "Create a weapon instead  ›", _switch_creation)
 	_check_function()
 
 
@@ -176,11 +172,11 @@ func _show_choice(box: Panel, selected: bool) -> void:
 
 func _check_function() -> void:
 	next_button.disabled = not Gear.summary(choices, Gear.GRIPS) or not Gear.summary(choices, Gear.METHODS)
-	notice.text = "Choose at least one grip and one combat method." if next_button.disabled else "Your choices suggest which property groups to show."
+	notice.text = "Choose at least one grip and one combat method." if next_button.disabled else "Next, name your weapon type and choose whether it inherits settings."
 
 
 func _identity() -> void:
-	_shell("NEW WEAPON TYPE    /    2   Identity" if is_type else "NEW WEAPON    /    Choose a type", "Configure type  ›" if is_type else "Create and edit  ›", _configure)
+	_shell("NEW WEAPON TYPE    /    2 of 3    Name and inheritance" if is_type else "NEW WEAPON    /    Choose a type", "Open type editor  ›" if is_type else "Create and edit  ›", _configure)
 	if is_type:
 		button(stage, Rect2(27, 666, 119, 40), "‹  Back", _functionality)
 	label(stage, Rect2(82, 91, 1120, 47), "Name your weapon type" if is_type else "Create an individual weapon", 29)
@@ -217,10 +213,10 @@ func _identity() -> void:
 	put(form, note_field, Rect2(22, 232, 528, 141))
 	var side := _card(stage, Rect2(671, 205, 527, 401))
 	label(side, Rect2(24, 15, 479, 34), "When to create a type" if is_type else "What this weapon inherits", 19, GOLD)
-	var help := "A type is a blueprint for a family of weapons. Start with Sword if several blades share the same setup.\n\nPlanning several scimitars or rapiers? Create Scimitar or Rapier as a type too. Choose Sword above to reuse its settings, or start independently.\n\nFor a single Iron Scimitar, create a weapon instead."
+	var help := "A type is a blueprint for a family of weapons. Start with Sword if several blades share the same setup.\n\nPlanning several scimitars or rapiers? Create Scimitar or Rapier as a type too. Choose Sword above to reuse its settings, or start independently.\n\nIron Scimitar is an individual weapon. You can make one later under Game Data → Weapons."
 	type_info = _words(side, Rect2(24, 63, 472, 262), help if is_type else "", 15, INK)
-	var switch_label := "Create a weapon instead  ›" if is_type else "+  Create a weapon type"
-	button(side, Rect2(24, 339, 303, 38), "Return to weapon  ›" if pending_weapon else switch_label, _switch_creation).name = "SwitchCreation"
+	if not is_type:
+		button(side, Rect2(24, 339, 303, 38), "+  Create a weapon type", _create_missing_type).name = "SwitchCreation"
 	_identity_info()
 	if is_type: name_field.grab_focus()
 

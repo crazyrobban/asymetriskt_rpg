@@ -15,6 +15,7 @@ var y := 0
 
 func _editor() -> void:
 	var prefix := "WEAPON TYPE" if is_type else "WEAPON"
+	if is_type and not live.rows.has(id): prefix = "NEW WEAPON TYPE    /    3 of 3    Properties"
 	_shell(prefix + "    /    " + work.title(id), "Save weapon type" if is_type else "Save weapon", _save)
 	label(stage, Rect2(895, 0, 350, 62), "Editing a local draft", 14, DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_card(stage, Rect2(13, 75, 243, 564))
