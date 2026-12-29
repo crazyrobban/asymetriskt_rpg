@@ -364,19 +364,80 @@ Varje gång du går in i en zon slumpas zonens utseende så att det känns mindr
 
 Vi skulle kunna bygga vidare på Combat Lab och samla verktygen för att skapa, granska och testa spelinnehåll i **Game Lab**. Ett första mål är att kunna sätta ihop ett nytt vapen, en färdighet eller en fiende utan att skriva kod när alla mekaniker redan finns.
 
-### Fem flikar som arbetar med samma utkast
+### Sex flikar som arbetar med samma utkast
+
+Öppna *Game Data* först. Låt flikarna följa den här ordningen.
 
 | Flik | Vad gör vi här? |
 | --- | --- |
-| *Actions* | Granska animationer bildruta för bildruta. Justera rörelser, greppbyten och när en handling kan träffa eller avbrytas. |
-| *Combos* | Jämför slut- och startposer, välj tillåtna följdslag och prova kedjor med de tider och effekter vi just redigerat. |
 | *Game Data* | Skapa, sök och redigera delade definitioner. Hit flyttar merparten av dagens *Config*, bland annat vapen, skada, kostnader, effekter och gemensamma stridsregler. |
 | *Characters* | Bygg spelarmallar och NPC:er. Granska utseende, utrustning, inlärda tekniker, beteende och slutvärden på en synlig karaktär. |
-| *Playtest* | Prova utkastet mot träningsdockan, riddaren, en NPC eller en grupp. Ändra tillfälligt stridshastighet, skada och tillgång till uthållighet. |
+| *Movement* | Redigera rörelseprofiler, förhandsgranska animationer och finjustera övergångar mellan rörelser. |
+| *Actions* | Granska animationer bildruta för bildruta. Justera rörelser, greppbyten och när en handling kan träffa eller avbrytas. |
+| *Combos* | Jämför slut- och startposer, välj tillåtna följdslag och prova kedjor med de tider och effekter vi just redigerat. |
+| *Playtest* | Prova rörelser fritt eller möt träningsdockan, riddaren, en NPC eller en grupp. Ändra tillfälligt stridshastighet, skada och tillgång till uthållighet. |
 
-**Prova en längre yxa.** Öka räckvidden för en vapentyp i *Game Data*. Öppna det tunga hugget i *Actions*, följ yxans bana och granska övergången till hugget underifrån i *Combos*. Utrusta en riddare med yxan i *Characters* och möt samma riddare i *Playtest*. Gå tillbaka till fältet för räckvidd utan att tappa urvalet. Alla fem vyer ska visa samma ändring.
+**Prova en längre yxa.** Öka räckvidden för en vapentyp i *Game Data*. Öppna det tunga hugget i *Actions*, följ yxans bana och granska övergången till hugget underifrån i *Combos*. Utrusta en riddare med yxan i *Characters*, granska bytet från sprint till tungt hugg i *Movement → Transitions* och möt samma riddare i *Playtest*. Gå tillbaka till fältet för räckvidd utan att tappa urvalet. Alla sex vyer ska visa samma ändring.
 
 Håll isär spelets sparade definitioner, arbetsutkastet och tillfälliga testvillkor. Vi kan spara ett experiment som en egen profil, ångra och göra om ändringar eller förkasta utkastet. Först när vi väljer att spara till spelet uppdateras de gemensamma definitionerna. Halv hastighet och obegränsad uthållighet stannar i testet.
+
+### Movement i Game Lab
+
+Överst väljer vi karaktär, utrustning och rörelseprofil, exempelvis *Warrior · Current equipment · Custom*. Visa vem som påverkas innan vi börjar redigera. Ändrar vi en gemensam profil eller gör vi ett undantag för just den här karaktären? Visa varifrån varje ärvt värde kommer och låt oss ta bort ett undantag för att följa grundprofilen igen.
+
+Välj rörelse eller kategori till vänster, granska karaktären i 3D i mitten och justera värden till höger. Under förhandsvisningen finns tidslinjen, uppspelningsknappar och val för vad som ska ritas ut. Visa aktuellt värde, standardvärde och en återställningsknapp vid varje reglage. Förklara vad som händer åt båda hållen. För inbromsning kan vi skriva ”Höj värdet för att stanna på kortare sträcka när du släpper knappen. Sänk det för att glida längre.”
+
+Märk funktioner som används i spelet, bara fungerar i labbet eller ännu är prototyper. Behåll *Extend*, *Full screen*, *Save* och *Cancel* som i *Actions*. Med *Open in Playtest* kan vi prova utkastet direkt med vald karaktär, utrustning och profil. När vi går tillbaka ligger samma reglage öppet.
+
+#### Tre underflikar för rörelsedesign
+
+- **Settings** samlar allmänna regler, utforskning, strid, acceleration och rörelsemängd, vändningar, sprint, hopp och landning, smygande och rörelseljud, belastning och rörlighet, uthållighet och utmattning samt kollisioner och knuffar. Hur mycket man får gå och vrida sig under varje fas av ett visst hugg eller försvar redigeras i *Actions → Movement & Rotation*.
+- **Animations** visar viloposer för avslappnad, stridsberedd och utmattad karaktär. Välj gång framåt, bakåt, åt sidan eller diagonalt, jogg, löpning, sprint, stridssprint, små vändsteg eller en helomvändning. Granska även smygande upprätt och på huk, hopp från förberedelse till landning och reaktioner som att snubbla, vackla och resa sig. I löpbandsläget rör sig marken under karaktären så att fötterna stannar i bild. Vrid kameran, pausa, spela långsamt, upprepa ett avsnitt eller stega en bildruta i taget.
+- **Transitions** jämför slutpos och startpos som i *Combos*. För *Sprint → Heavy attack* kan vi låta labbet välja stödfot automatiskt eller välja vänster fot själva. Prova en hybridövergång med 250 ms och 75 % bibehållen fart. Jämför med 150 ms för överkroppen och 300 ms för benen. Visa tiderna som överlappande fält och prova att låsa stödfoten och bevara vapnets läge. Bygg också en längre följd på tidslinjen, exempelvis *Idle → Walk → Sprint → Jump → Land → Heavy attack → Recover*. Flytta bytet mellan landning och hugg och spela upp just den delen igen.
+
+### Rörelseprov under Playtest
+
+Lägg *Movement* bredvid *Training Dummy*, *Sparring*, *NPC Testing* och *Encounter* i *Playtest*. Använd spelets vanliga kamera över axeln och samma styrning som i spelet. Börja med fri rörelse eller välj ett prov som placerar ut det som behövs och föreslår ett startläge. Låt oss justera upplägget och starta om från samma plats.
+
+| Prov | Exempel på vad vi kan göra |
+| --- | --- |
+| Acceleration, bromsning och vändningar | Sprinta till en markering, släpp knappen och mät bromssträckan. Upprepa med en tvär vändning. |
+| Sprint, hopp och landning | Hoppa över ett dike och följ tiden från landning till första möjliga hugg. |
+| Terräng, lutning och utrustning | Prova samma backe med lätt och tung packning. Byt sedan rustning vid samma totalvikt. |
+| Smygande och upptäckt | Passera en vakt och se vilket fotsteg vakten hörde. |
+| Kollisioner och knuffar | Försök gå förbi en medspelare som först står avslappnad och sedan tar spjärn. |
+| Försvar, uthållighet och utmattning | Backa med höjd sköld, ta emot upprepade slag och följ när garden bryts. |
+
+#### Environment som gemensamt verktyg
+
+En knapp öppnar samma *Environment*-panel i alla lägen under *Playtest*. Spara banan separat från karaktärer och testvillkor så att vi kan använda den igen när vi byter läge. Bygg först en smal gång i *Movement* och möt en medspelare där. Behåll gångens mått i *Encounter* och försök hålla den med sköld mot en grupp. Ändra bara bredden och se när två fiender kan angripa samtidigt.
+
+| Del av banan | Vad kan vi ställa in? |
+| --- | --- |
+| Plan mark och ramp | Underlag, grepp, motstånd, lutning, längd och riktning |
+| Trappa och hinder | Steghöjd, stegdjup, bredd, hinderhöjd och mellanrum |
+| Hoppplattformar och passager | Avstånd, höjdskillnad samt gångens bredd och längd |
+| Smygområde | Belysning, skydd, väder och bakgrundsljud |
+| Kollisionsarena | Väggar, sluttningar och föremål som kan gå sönder |
+
+#### Följ rörelsen medan vi spelar
+
+Låt en liten panel visa varför karaktären rör sig som den gör. Ett exempel under sprint är 5,8 m/s av möjliga 7,0 m/s, acceleration 3,2 m/s² och vändning 145°/s. Visa samtidigt belastning 63 %, rörlighet 82 %, uthållighet 74/100 och strukturskada 15 %. På vått gräs i 12° lutning kan greppet vara 78 %, vänster fot stå i marken och höger fot vara i luften.
+
+Slå på en markering i taget för färdriktning, kroppens och kamerans riktning, fotkontakt och glidning, tyngdpunkt, rörelsemängd, kollisionsform, hoppbana, ljudets räckvidd eller den vinkel som försvaret täcker.
+
+#### Comparison Mode i Playtest
+
+Spara ett utgångsläge som A och kopiera det till B. Ändra en sak i B, exempelvis utrustningen. Spela in knapptryckningar, när knapparna släpps och kamerarörelser med tidsangivelser. Kör båda försöken sida vid sida från samma startläge med samma styrsignaler och slumpfrö. Låt spelet beräkna rörelsen på nytt för varje sida så att skillnader i fotarbete, fart och slutposition syns.
+
+| Exempelvärden för samma sprint och stopp | A · Lätt utrustning | B · Tung utrustning |
+| --- | ---: | ---: |
+| Fart när knappen släpps | 6,8 m/s | 5,9 m/s |
+| Bromssträcka | 1,2 m | 2,1 m |
+
+Markera var varje karaktär började bromsa och stannade. Vill vi undersöka enbart inbromsningen kan vi ge båda samma ingångsfart. Pausa, dra i den gemensamma tidslinjen, spela långsamt, stega en bildruta eller starta om båda samtidigt. Växla snabbt mellan A och B i helskärm.
+
+Jämför också två rörelseprofiler, ursprunglig och ändrad animation, torr sten och vått gräs eller två sätt att vända kroppen. Behåll båda varianterna tills vi själva väljer vilken vi vill arbeta vidare med. Jämförelsen ska aldrig skriva över speldata automatiskt.
 
 ### Hitta och redigera speldata
 
@@ -532,7 +593,7 @@ Skilj på kamerans riktning, vart kroppen är vänd, färdriktningen och attacke
 
 **Första valet är kamerastyrning med sidsteg även utan mållåsning.** Musen styr kameran och karaktären följer dess riktning. W går framåt, S backar, A och D ger sidsteg och Skift + W ger sprint. Håll Alt för att se dig omkring utan att ändra kroppens riktning eller färdvägen. Vänster musknapp används för anfall, höger för parering och Tab för mållåsning.
 
-Prova tre sparade profiler under *Movement*. Byt profil med en knapp mitt i ett speltest så att vi kan känna skillnaden med samma karaktär och utrustning.
+Prova tre sparade profiler under *Movement → Settings*. Byt profil med en knapp mitt i ett speltest så att vi kan känna skillnaden med samma karaktär och utrustning.
 
 | Profil | Utan mållåsning | Sidsteg och gång bakåt | Fri kamera | Vändning i sprint |
 | --- | --- | --- | --- | --- |
@@ -546,7 +607,7 @@ Låt oss skapa en egen profil genom att ändra en regel i taget. Vi kan till exe
 
 ### Vändningar i Game Lab
 
-Under *Movement → Turning and Rotation* väljer vi **hur kroppen vänder sig** oberoende av styrprofilen. Behåll direkt respons på kameran i alla försök.
+Under *Movement → Settings → Turning & Rotation* väljer vi **hur kroppen vänder sig** oberoende av styrprofilen. Behåll direkt respons på kameran i alla försök.
 
 - **Direkt.** Kroppen följer den önskade riktningen omedelbart. Använd som jämförelse.
 - **Mjuk.** Kroppen vrider sig gradvis tills den hunnit ikapp.
@@ -705,7 +766,7 @@ Ge riddaren **70 % strukturskada** och upprepa samma sköldstöt. Riddaren kansk
 
 #### Terrängprov i Game Lab
 
-Bygg en justerbar ramp under *Movement*. Byt underlag, ytans skick, lutning och färdriktning under testet. Spara till exempel vått gräs, 25° uppför, 35 kg last, rustningens begränsningar påslagna, 40 % strukturskada och full uthållighet. Visa rörelseriktningen och markens normal med pilar, markera bromssträckan på marken och visa hur grepp, stabilitet och uthållighet förändras.
+Öppna *Environment* i *Playtest → Movement* och bygg en justerbar ramp. Byt underlag, ytans skick, lutning och färdriktning under testet. Spara till exempel vått gräs, 25° uppför, 35 kg last, rustningens begränsningar påslagna, 40 % strukturskada och full uthållighet. Visa rörelseriktningen och markens normal med pilar, markera bromssträckan på marken och visa hur grepp, stabilitet och uthållighet förändras.
 
 | Upprepa från samma startläge | Vad jämför vi? |
 | --- | --- |
@@ -780,7 +841,7 @@ Prova ett nedåtgående hugg med tvåhandsyxa, ett krossande slag med stridshamm
 
 #### Sprint- och hopprov i Game Lab
 
-Under *Movement → Sprinting & Jumping* kan vi bygga en bana med justerbara hinder, diken, plattformar, sluttningar och fallhöjder. Rita ut den beräknade hoppbanan och landningspunkten före avstamp. Visa sedan den faktiska banan, första markkontakten och när spelaren kan agera igen. Spara startläget och växla mellan egen styrning och uppspelning i slow motion eller bildruta för bildruta.
+Välj *Playtest → Movement → Sprinting & Jumping* och bygg en bana i *Environment* med justerbara hinder, diken, plattformar, sluttningar och fallhöjder. Rita ut den beräknade hoppbanan och landningspunkten före avstamp. Visa sedan den faktiska banan, första markkontakten och när spelaren kan agera igen. Spara startläget och växla mellan egen styrning och uppspelning i slow motion eller bildruta för bildruta.
 
 | Reglage | Exempel på startvärden |
 | --- | --- |
@@ -854,7 +915,7 @@ Låt tydliga synintryck och upprepade ljud ge olika reaktioner. Prova hur länge
 
 #### Smygprov i Game Lab
 
-Under *Movement → Stealth & Detection* vill vi kunna ändra en sak i taget och direkt se varför vakten reagerade. Låt varje vy öppna den delade definition som äger värdet. Visa källa, standardvärde, en förklaring och möjlighet att återställa.
+Under *Playtest → Movement → Stealth & Detection* vill vi kunna ändra en sak i taget och direkt se varför vakten reagerade. Låt varje vy öppna den delade definition som äger värdet. Visa källa, standardvärde, en förklaring och möjlighet att återställa.
 
 | Var ändrar vi värdet? | Vad kan vi ställa in? |
 | --- | --- |
@@ -863,7 +924,7 @@ Under *Movement → Stealth & Detection* vill vi kunna ändra en sak i taget och
 | *Game Data → Modifiers* | Bonusar från smygvana, egenskaper och effekter |
 | *Characters → Perception* | Hörsel, synfält, synavstånd och känslighet för rörelse |
 | *Characters → Behaviour* | När misstanken växer eller avtar, vad som utlöser en undersökning och hur länge sökandet pågår |
-| *Playtest* | Tillfälliga villkor som regn, bakgrundsljud, belysning, hinder och vakternas startpositioner |
+| *Environment* i *Playtest* | Tillfälliga villkor som regn, bakgrundsljud, belysning och hinder. Välj vakternas startpositioner i själva provet. |
 
 Visa en växande ring vid ljudkällan, synfält, vaksamhet, senast kända position och platsen varje NPC är på väg att undersöka. Logga tid, ljudkälla, grundvärde, varje ändring, slutligt höravstånd, avstånd till lyssnaren och reaktionen i beteendemonitorn. Slå av och på utrustning, underlag, smygvana, bakgrundsljud och hinder var för sig. Spara startläget och upprepa med samma vaktrutt.
 
@@ -1020,7 +1081,7 @@ Prova också två sköldbärare som pressar mot varandra. Båda förbrukar uthå
 
 #### Kollisionsprov i Game Lab
 
-Under *Movement → Collision & Pushing* väljer vi två karaktärer och sparar ett gemensamt startläge. Börja på plan sten med ett möte rakt framifrån (0°). Värdena nedan är ett provfall.
+Under *Playtest → Movement → Collision & Pushing* väljer vi två karaktärer och sparar ett gemensamt startläge. Börja på plan sten med ett möte rakt framifrån (0°). Värdena nedan är ett provfall.
 
 | Inställning | Karaktär A | Karaktär B |
 | --- | ---: | ---: |
@@ -1043,7 +1104,7 @@ Låt oss ändra underlag, lutning och infallsvinkel. Slå av och på rörelsemä
 
 ### Första rörelseprovet i Game Lab
 
-En framtida flik *Movement* kan använda samma karaktär och utrustning som *Characters* och *Playtest*. Prova en bana med dörröppning, trappa, backe och olika underlag.
+Ta med karaktären, utrustningen och rörelseprofilen från *Characters* och *Movement* till *Playtest → Movement*. Bygg en bana med dörröppning, trappa, backe och olika underlag i *Environment*.
 
 1. Låt två spelare färdas tillsammans och sedan gå in i strid. Kontrollera att resestövlarna hjälper på vägen och att ingen får tillbaka bonusen genom att stoppa undan vapnet mitt i striden.
 2. Spring genom dörren, stanna i en nedförsbacke och byt riktning i strid. Jämför först lätt och tung packning med samma rustning. Byt sedan rustning och håll totalvikten konstant.
