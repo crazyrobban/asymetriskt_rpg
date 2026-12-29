@@ -61,7 +61,9 @@ func begin(human, direction: int) -> void:
 	var alternate := paired and direction <= Blade.Move.STAB
 	var left := alternate and _next_offhand == off
 	_next_offhand = off if alternate and not left else 0
-	start(Gear.ITEMS.Staff if left and off == Gear.ITEMS.Staff else human.drawn_id, direction, left)
+	var item: int = Gear.ITEMS.Staff if left and off == Gear.ITEMS.Staff else human.drawn_id
+	var times := preload("res://game_data/game_rules.gd").timing(direction) if item == Gear.ITEMS.Greataxe else []
+	start(item, direction, left, times)
 
 
 func start(weapon: int, direction := Blade.Move.LEFT, left := false,
