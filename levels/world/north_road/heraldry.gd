@@ -7,7 +7,7 @@ const GLEN := Color("623c71")
 const RIDGE := Color("9b3320")
 
 
-static func inscription(root: Node3D, words: String, p: Vector3, width: float, height: float, yaw: float) -> void:
+static func inscription(root: Node3D, words: String, p: Vector3, width: float, height: float, yaw: float) -> Label3D:
 	var label := Label3D.new()
 	label.name = "Inscription"
 	label.text = words
@@ -23,6 +23,7 @@ static func inscription(root: Node3D, words: String, p: Vector3, width: float, h
 	label.rotation.y = yaw
 	label.visibility_range_end = 70
 	root.add_child(label, true)
+	return label
 
 
 # Anchor the full top edge to the beam. The point, seams and crest share the

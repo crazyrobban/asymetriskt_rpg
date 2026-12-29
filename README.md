@@ -4,7 +4,7 @@ Robert, Paul and Linus are building a 3D medieval co-op RPG in Godot. Each playe
 
 ## Run the prototype
 
-Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-road) for eight connected areas, [Visit Tavern](#the-amber-hart) to start in Highhaven, **Explore Valley** for a single valley, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
+Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-road) for ten connected areas, the arrows beside [Visit Tavern](#the-three-sanctuaries) for a sanctuary start, **Explore Valley** for a single valley, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
 
 | Input | Action |
 | --- | --- |
@@ -26,7 +26,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character when unlocked |
-| M | Hold to see the [North Road map](docs/screenshots/north-road-map.jpg) |
+| M | Hold to see the [North Road map](docs/screenshots/sanctuary-map.jpg) |
 | R | Generate a new layout in solo North Road or Explore Valley |
 | **H** | Draw or sheathe the equipped weapon |
 | **Q** | Use the first active skill (default **Sweep** with a drawn weapon) |
@@ -119,36 +119,38 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 - **Shadows** can be disabled. **Low** uses one shadow map over a shorter range. **High** restores four cascades and each scene’s full shadow distance.
 - **Gore** defaults to on. Turn it off to hide blood and dismemberment on your screen. Damage, Bleed and the status timer stay the same for everyone.
 - **Grass effect** adds wind-blown grass to North Road and Explore Valley. Switch it off to reduce rendering work. Crops, flowers and swaying trees stay visible.
-- **Sound effects** controls footsteps and combat sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
+- **Sound effects** controls footsteps, combat, villagers, bells and ambient sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
 
 Footstep sounds play when each foot lands. Sprint for faster, louder steps or sneak for quieter ones. In **Explore Valley**, walk from grass onto a dirt road and cross a wooden bridge. Wade through the river beside it to hear splashes until you reach dry ground. The test and combat floors sound like stone. In co-op, footsteps come from each player’s position and fade out over 20 metres.
 
 ### North Road
 
-[Watch the 36-second journey](docs/screenshots/north-road.mp4) · [See the route map](docs/screenshots/north-road-map.jpg) · [Look over Highhaven](docs/screenshots/north-road-highhaven.jpg)
+[Watch the southern journey](docs/screenshots/north-road.mp4) · [See the route map](docs/screenshots/sanctuary-map.jpg) · [Visit all three sanctuaries](#the-three-sanctuaries)
 
 Choose **North Road** for solo exploration. At the [first fork](docs/screenshots/north-road-fork.jpg), continue north through Alder Downs or turn west into Briar Glen. Both routes reach Reedford. From there you can enter Highhaven through its [south gate](docs/screenshots/north-road-gatehouse.jpg) or take Ember Ridge to the [east gate](docs/screenshots/north-road-east-gate.jpg). Stay on the ridge to bypass the sanctuary and reach Thornwood directly.
 
-Read the signs from any approach. At the [junction inside the east gate](docs/screenshots/north-road-east-fork.jpg), turn left for the market or right for Thornwood. Arrows turn with the camera. Hold **M** for a north-up map of your position, heading, forks, passes and the market. The map stretches east–west distances for readability.
+Read the signs from any approach. At the [junction inside the east gate](docs/screenshots/north-road-east-fork.jpg), turn left for the market or right for Thornwood. Arrows turn with the camera. Hold **M** for a north-up map of your position, heading, forks, passes and the three town centres. The map stretches east–west distances for readability.
 
 | Area | Direct connections | Landmarks |
 | --- | --- | --- |
 | 01 · [Goldfields](docs/screenshots/north-road-goldfields.jpg) | Alder Downs, Briar Glen | Wheat, barley and flax fields |
 | 02 · [Alder Downs](docs/screenshots/north-road-barn.jpg) | Goldfields, Reedford, Briar Glen | Red barns, pastures and a covered wagon |
 | 03 · [Reedford](docs/screenshots/north-road-river.jpg) | Alder Downs, Highhaven, Briar Glen, Ember Ridge | Two [campsites](docs/screenshots/north-road-camp.jpg), a stone aqueduct and a timber bridge |
-| 04 · [Highhaven](docs/screenshots/north-road-market.jpg) | Reedford, Thornwood, Ember Ridge | Safe sanctuary with a [tavern](#the-amber-hart), market square, belfry, fountain, windmill and [apple orchard](docs/screenshots/north-road-orchard.jpg) |
+| 04 · [Highhaven](docs/screenshots/highhaven-fair.jpg) | Reedford, Thornwood, Ember Ridge | Safe sanctuary with a [tavern](#the-amber-hart), market square, belfry, fountain, windmill and [apple orchard](docs/screenshots/north-road-orchard.jpg) |
 | 05 · [Thornwood](docs/screenshots/north-road-thornwood.jpg) | Highhaven, Frostgate Pass, Ember Ridge | A [timber shelter](docs/screenshots/north-road-shelter.jpg), [river crossing](docs/screenshots/north-road-woodland-bridge.jpg) and wildflower clearing |
-| 06 · [Frostgate Pass](docs/screenshots/north-road-frostgate.jpg) | Thornwood | Flagged cairns mark the [climb](docs/screenshots/north-road-climb.jpg) to the snowy summit |
+| 06 · [Frostgate Pass](docs/screenshots/north-road-frostgate.jpg) | Thornwood, Ashwick | Flagged cairns mark the [climb](docs/screenshots/north-road-climb.jpg) to the snowy summit |
 | 07 · [Briar Glen](docs/screenshots/north-road-briar-glen.jpg) | Goldfields, Alder Downs, Reedford | Flowering trees, a cider press, beehives and standing stones |
 | 08 · [Ember Ridge](docs/screenshots/north-road-ember-ridge.jpg) | Reedford, Highhaven, Thornwood | Beacon fires, quarry cranes and watchtowers |
+| 09 · [Ashwick](docs/screenshots/ashwick-arch.jpg) | Frostgate Pass, Dunmourn | Safe town with a working forge, sawyard, refugee tents, kilns and an abbey |
+| 10 · [Dunmourn](docs/screenshots/dunmourn-gate.jpg) | Ashwick | Walled sanctuary, guard posts, field hospital, churchyard and funeral pyres |
 
-The world spans 4.8 km from south to north. All eight areas stay loaded, so you can retrace your steps and recover dropped gear. **R** generates a new layout and returns drops to your travel kit. Your saved inventory stays unchanged.
+The world spans 6.4 km from south to north. All ten areas stay loaded, so you can retrace your steps and recover dropped gear. In solo play, **R** generates a new layout and returns drops to your travel kit. Your saved inventory stays unchanged.
 
 Danger labels indicate planned difficulty. Camps have no enemies yet. The [Outfitter](docs/screenshots/north-road-outfitter.jpg) and [Provisions](docs/screenshots/north-road-provisions.jpg) merchants greet you at their counters. Trading is planned for RPG-94.
 
-Thornwood has a small underground cave east of the road, marked on the map. Its descending entrance and three connected chambers vary with the world seed. The cave is almost completely dark: open the inventory with **I** and equip the torch from your bag. It occupies the off hand, replacing a shield or other off-hand item and leaving no room for a two-handed weapon. Walk inside and back out without a loading screen. This early solo cave prototype has no enemies or loot; the shared multiplayer world is still planned.
+Thornwood has a small underground cave east of the road, marked on the map. Its descending entrance and three connected chambers vary with the world seed. The cave is almost completely dark: open the inventory with **I** and equip the torch from your bag. It occupies the off hand, replacing a shield or other off-hand item and leaving no room for a two-handed weapon. Walk inside and back out without a loading screen. The cave prototype has no enemies or loot.
 
-To replay the pictured route, choose an area number with `--zone=1` through `--zone=8`. Start at `--zone=7` or `--zone=8` to try a three-way junction immediately. Omit `--seed=681` to randomize the terrain, bends, building plots, harvests and daylight.
+To replay the pictured route, choose an area number with `--zone=1` through `--zone=10`. Start at `--zone=7` or `--zone=8` to try a three-way junction immediately. Omit `--seed=681` to randomize the terrain, bends, building plots, harvests and daylight.
 
 ```sh
 godot --path . levels/world/north_road/north_road.tscn -- --seed=681 --zone=1
@@ -156,7 +158,31 @@ godot --path . levels/world/north_road/north_road.tscn -- --seed=681 --zone=1
 
 Use `--cave` instead of `--zone=1` to start near the cave for a playtest.
 
-Edit [the area profiles](levels/world/north_road/biomes.gd) to tune the six 500 × 800 m terrain sections and two side valleys. Each section has five sites. Keep fields and rivers on `LOWLAND` or `WOODS` terrain. Place side exits between sites, away from bridge landings. Use `Route.area_at(x, z)` to distinguish a side valley from the main road at the same latitude.
+Edit [the area profiles](levels/world/north_road/biomes.gd) to tune the eight 500 × 800 m terrain sections and two side valleys. Each section has five sites. Keep fields and rivers on `LOWLAND` or `WOODS` terrain. Place side exits between sites, away from bridge landings. Use `Route.area_at(x, z)` to distinguish a side valley from the main road at the same latitude.
+
+### The three sanctuaries
+
+[Watch the 90-second tour](docs/screenshots/sanctuaries.mp4) · [Starting points](docs/screenshots/sanctuary-menu.jpg) · [Art sources](tools/havens/README.md)
+
+Compare the [town entrances](docs/screenshots/compare-streets.jpg), [residents](docs/screenshots/compare-residents.jpg) and [portraits](docs/screenshots/compare-portraits.jpg) side by side on seed 667. As the light fades, the [crows](docs/screenshots/compare-crows.jpg) descend from the rooftops to the roadside.
+
+Use the arrows beside **Visit Tavern** or focus the button and press **Left** or **Right**. Choose the middle button to enter the named town. In co-op the host picks the destination. Everyone shares the road layout and the town clock. Compare the same four players in [Highhaven](docs/screenshots/party-highhaven.jpg), [Ashwick](docs/screenshots/party-ashwick.jpg) and [Dunmourn](docs/screenshots/party-dunmourn.jpg) on seed 806756.
+
+| Tour | What to try |
+| --- | --- |
+| 0:00 · Highhaven | Pass the [market stalls](docs/screenshots/highhaven-neighbors.jpg), approach the water carrier for a wave, watch the well bucket rise or follow the [harvesters](docs/screenshots/highhaven-harvest.jpg). Look up for crows crossing between roofs. |
+| 0:25 · Ashwick | Follow the hammer blows to the [forge](docs/screenshots/ashwick-forge.jpg). Find the sawyers by the burned houses and two travelers [sharing a campfire](docs/screenshots/ashwick-camp.jpg) beside the tents. Smoke and ochre light soften the colours. |
+| 0:43 · Dunmourn | Walk past the saluting guards into the cold grey streets. Look for the [field medic](docs/screenshots/dunmourn-medic.jpg) and [Maren](docs/screenshots/dunmourn-maren.jpg) at [Eirik’s grave](docs/screenshots/dunmourn-vigil.jpg) on opposite sides of the street. Approach a feeding crow, then back away and wait for it to return. Look for [candles and poppies](docs/screenshots/dunmourn-graves.jpg) in the burial ground and follow the pallbearers to the north. |
+
+The [procession](docs/screenshots/dunmourn-procession.jpg) starts at 1:06 in the film. At 1:13, watch Maren bow, cry and wipe her cheek. Her face is unique to her.
+
+Switch **Gore** off to hide blood on the wounded, the dead and the ground. The carts, graves and shrouds stay visible. The residents are ambient characters. The Amber Hart still serves ale.
+
+To replay the tour layout, substitute `highhaven`, `ashwick` or `dunmourn` for the starting town.
+
+```sh
+godot --path . levels/world/north_road/north_road.tscn -- --seed=667 --sanctuary=dunmourn
+```
 
 ### The Amber Hart
 
@@ -513,7 +539,7 @@ Instance `loot/loot_chest.tscn` with its origin on the ground. Call `set_open(tr
 2. The host chooses **Host** and selects **Create lobby**. Leave **Automatic port forwarding (UPnP)** enabled for internet play.
 3. Wait for the **Internet** address, then select **Copy invite**. Send the same invite privately to up to three guests. For the same network choose **Local**, or choose **This PC** for multiple instances on one computer.
 4. Each guest selects **Join**, pastes the full invite into the masked field and selects **Join lobby**. Use **Cancel connection** to stop waiting.
-5. Once everyone appears in the roster, the host selects **Start test level** for practice or **Visit tavern** for [Highhaven](#the-amber-hart). You can start with one, two, or three guests. Each player controls one character and camera.
+5. Once everyone appears in the roster, the host selects **Start test level** for practice or uses the arrows beside **Visit tavern** to choose [the inn or a sanctuary](#the-three-sanctuaries). You can start with one, two, or three guests. Each player controls one character and camera.
 
 During play the party panel shows each teammate’s portrait, class, activity, distance and direction. Class symbols identify [nearby teammates](docs/screenshots/party-health.png) when they stand close together. New players can join only in the lobby. If a guest leaves during play, the others keep playing. If the last guest leaves, the host returns to the waiting lobby. Closing the host session disconnects all guests.
 
@@ -540,11 +566,16 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | Command | Checks |
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
-| `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all six zones and both bridges in both directions while tracking camps, vendors and dropped gear |
+| `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all eight terrain sections and both bridges in both directions while tracking camps, vendors and dropped gear |
 | `godot --headless --path . --fixed-fps 60 --script tests/cave.gd -- --seed=681` | Check 64 cave layouts, traverse the cave, rotate the camera near walls and equip the torch |
-| `godot --headless --path . --fixed-fps 60 --script tests/byways.gd` | Check 64 seeds, four generated layouts, 24 junction approaches, map controls, scenery access, all 11 passes and Highhaven’s safe boundary. Travel both side roads and their connecting paths in both directions |
+| `godot --headless --path . --fixed-fps 60 --script tests/byways.gd` | Check 64 seeds, four generated layouts, 24 junction approaches, map controls, scenery access, all 13 passes and Highhaven’s safe boundary. Travel both side roads and their connecting paths in both directions |
+| `godot --headless --path . --fixed-fps 60 --script tests/sanctuaries.gd` | Check solo entry, rerolls, lighting, worker animations, wound care, the vigil, the funeral procession and crows |
+| `godot --headless --path . --fixed-fps 60 --script tests/sanctuary_routes.gd` | Check 14 layouts for blocked paths, workstations and arrivals. Append `-- 250` for 250 more seeds. |
+| `godot --headless --path . --script tests/sanctuary_party.gd -- 2` | Start in Highhaven, split the party between towns, compare the moving water carrier and startle a crow as a guest. |
+| `godot --headless --path . --script tests/sanctuary_party.gd -- 3` | Repeat with three players starting in Ashwick. |
+| `godot --headless --path . --script tests/sanctuary_party.gd -- 4` | Repeat with four players starting at Dunmourn’s gate. |
 | `godot --headless --path . --fixed-fps 60 --script tests/tavern.gd -- --seed=667` | Walk from the street, reach all free chairs, order, check hand contact and clothing motion, toast, leave during a pour, return for the mug and reroll. Repeat with seed 669 for the opposite side. |
-| `godot --path . --disable-render-loop --audio-driver Dummy --script tests/tavern_portrait.gd` | Check Astrid’s custom portrait from 15 viewpoints for each of her four expressions. |
+| `godot --path . --disable-render-loop --audio-driver Dummy --script tests/tavern_portrait.gd` | Check Astrid’s and Maren’s custom faces from 15 angles in four expressions each. |
 | `godot --headless --path . --script tests/tavern_party.gd -- 2` | Share a layout, move and look independently, contest a seat, buy a round as a guest and disconnect. |
 | `godot --headless --path . --script tests/tavern_party.gd -- 3` | Pause host networking for eleven seconds during arrival, then serve a round and share a table. |
 | `godot --headless --path . --script tests/tavern_party.gd -- 4` | Serve four separate mugs, drink together and release the departing guest’s chair and order mid-round. |

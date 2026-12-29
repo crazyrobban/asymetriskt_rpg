@@ -33,7 +33,7 @@ func run() -> void:
 		check(sample.crossings.size() == 2, "Wrong number of crossings")
 		var replay := Route.new(n + 1)
 		var fresh := Route.new(n + 2)
-		for index in range(4, 6):
+		for index in range(4, 8):
 			var first := index * Route.LENGTH / Route.INTERVAL
 			var last := first + Route.LENGTH / Route.INTERVAL
 			var sites := sample.sites.slice(first, last)
@@ -61,7 +61,7 @@ func run() -> void:
 		check(plan.sites == Route.new(id).sites and plan.sites != Route.new(id + 1).sites,
 				"Layout must replay and change with the seed")
 		var land := level.get_node("Valley")
-		check(land.get_child_count() == 6, "Expected six zones")
+		check(land.get_child_count() == 8, "Expected eight connected strips")
 		var previous_edge := PackedFloat32Array()
 		for index in Route.ZONES.size():
 			var zone := land.get_child(index)
@@ -163,6 +163,6 @@ func traverse(level: Node) -> void:
 			break
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
-	check(visited == [0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0], "Incorrect travel order")
+	check(visited == [0, 1, 2, 3, 4, 5, 8, 9, 8, 5, 4, 3, 2, 1, 0], "Incorrect travel order")
 	check(kit.ground.get("Hat") == dropped, "Lost dropped gear during travel")
 	check(market == level.get_node("Valley/highhaven/Outfitter"), "Revisit replaced the market")

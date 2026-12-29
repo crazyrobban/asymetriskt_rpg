@@ -9,12 +9,12 @@ const SIP_TIME := 2.4
 
 
 static func sit(actor: Model, delta: float, phase: float, look := 0.0, lean := 0.0,
-		gesture := 0.0, sip := 0.0, entry := 0.0) -> void:
+		gesture := 0.0, sip := 0.0, entry := 0.0, seat_height := 0.486) -> void:
 	var human := actor.human
 	var scale_y := human.scale.y
 	# Keep the hips on the cushion and solve each knee height from the
 	# remaining drop to the floor. A tall patron stretches one foot forward.
-	var hips := 0.486 + 0.092 * scale_y
+	var hips := seat_height + 0.092 * scale_y
 	# Ease onto the cushion without lifting the feet or sliding through the table.
 	hips = lerpf(hips, 0.914 * scale_y, 0.67 * entry)
 	lean += 0.97 * entry

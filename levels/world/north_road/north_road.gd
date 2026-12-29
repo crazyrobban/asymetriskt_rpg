@@ -1,5 +1,12 @@
 extends "res://levels/world/exploration.gd"
 
+const Crow := preload("res://levels/world/north_road/havens/crow.gd")
+const Quarter := preload("res://levels/world/north_road/havens/quarter.gd")
+const HighhavenLife := preload("res://levels/world/north_road/havens/highhaven_life.gd")
+const Ashwick := preload("res://levels/world/north_road/havens/ashwick.gd")
+const Dunmourn := preload("res://levels/world/north_road/havens/dunmourn.gd")
+const StreetWear := preload("res://levels/world/north_road/havens/street_wear.gd")
+const Day := preload("res://levels/world/north_road/havens/day.gd")
 const Inn := preload("res://levels/world/tavern/inn.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Landscape := preload("res://levels/world/north_road/landscape.gd")
@@ -8,6 +15,7 @@ const Wayfinder := preload("res://levels/world/north_road/wayfinder.gd")
 const RouteMap := preload("res://levels/world/north_road/route_map.gd")
 
 @export var visit_tavern := false
+var sanctuary := ""
 var tavern: Inn
 var party_index := -1
 var plan: Route
@@ -15,9 +23,13 @@ var current_zone := -1
 var _sails: Array[Node3D] = []
 var directions := Wayfinder.new()
 var route_map := RouteMap.new()
-var _ambient: float
-var _sun: float
-var _fog: float
+var day: Day
+var quarters: Array[Quarter] = []
+var street_time := 0.0
+var _drift := 0.0
+var _synced := false
+var _crows: Array[Crow] = []
+var _passage := PhysicsShapeQueryParameters3D.new()
 
 
 func _ready() -> void:
@@ -29,11 +41,14 @@ func _ready() -> void:
 	material.set_shader_parameter("clouds", preload("res://levels/world/weathering.tres"))
 	sky.sky_material = material
 	$WorldEnvironment.environment.sky = sky
+	day = Day.new($WorldEnvironment.environment, $Sun)
 	super()
+	var capsule := CapsuleShape3D.new()
+	capsule.height = 1.86
+	_passage.shape = capsule
+	_passage.collision_mask = 1
+	_passage.exclude = [player.get_rid()]
 	$HUD/Travel.shared = party_seed > 0
-	_ambient = $WorldEnvironment.environment.ambient_light_energy
-	_sun = $Sun.light_energy
-	_fog = $WorldEnvironment.environment.fog_density
 	directions.name = "Directions"
 	directions.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	$HUD.add_child(directions)
@@ -60,26 +75,18 @@ func _fit_hud() -> void:
 	directions.scale = Vector2.ONE * minf(1, viewport.x / 880.0)
 
 
-func _daylight() -> void:
-	var sky: ShaderMaterial = $WorldEnvironment.environment.sky.sky_material
-	var day := plan.random_stream("clouds", 0)
-	sky.set_shader_parameter("offset", Vector2(day.randf(), day.randf()))
-	sky.set_shader_parameter("cover", day.randf_range(0.44, 0.56))
-	var sunlight := plan.random_stream("sun", 0)
-	var high := sunlight.randf()
-	var azimuth := sunlight.randf_range(46, 91) * (-1 if sunlight.randf() > 0.5 else 1)
-	$Sun.rotation_degrees = Vector3(-lerpf(23, 56, high), azimuth, 0)
-	$Sun.light_color = Color("ffcd95").lerp(Color("fff1de"), high)
-
-
 func _build(value: int) -> void:
 	# The distant landscape is already hidden in the valley fog.
 	$Player/Orbit/Shoulder/Camera3D.far = 640
 	$RiverReflection/Camera3D.far = 640
 	$Sun.light_cull_mask &= ~Inn.INSIDE
 	plan = Route.new(value)
-	_daylight()
+	day.sunrise(plan)
 	_sails.clear()
+	quarters.clear()
+	street_time = 0.0
+	_drift = 0.0
+	_synced = false
 	# Terrain sampling can run independently. Commit meshes, nodes and physics
 	# on the scene thread in map order, regardless of which worker finished first.
 	var strips: Array[Landscape] = []
@@ -95,54 +102,110 @@ func _build(value: int) -> void:
 		var landmarks := Landmarks.new()
 		landmarks.build(zone, plan, index)
 		_sails.append_array(landmarks.sails)
+		if Route.ZONES[index].type == "Sanctuary":
+			quarters.append_array(populate(zone, plan, index))
 		WorkerThreadPool.wait_for_task_completion(jobs[index])
 		strips[index].build(zone, $RiverReflection.get_texture())
 		if index == Route.zone_at(plan.cave.entrance.z):
 			plan.cave.build(zone)
 		strips[index] = null
+	_crows.clear()
+	for bird in get_tree().get_nodes_in_group("sanctuary_crows"):
+		if _land.is_ancestor_of(bird):
+			_crows.append(bird)
 	tavern = _land.get_node("highhaven/AmberHart")
 	# Optional playtest start. All zones still exist, including the road behind us.
 	var start := 0
 	var cave_start := false
+	var approach := Vector3.INF
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--zone="):
 			start = clampi(argument.trim_prefix("--zone=").to_int() - 1, 0, Route.AREAS.size() - 1)
+		elif argument.begins_with("--sanctuary="):
+			approach = plan.sanctuary_approach(argument.trim_prefix("--sanctuary=").to_lower())
+			if not approach.is_finite():
+				push_warning("Choose highhaven, ashwick or dunmourn for --sanctuary.")
 		elif argument == "--cave":
 			cave_start = true
-	if visit_tavern or party_seed or "--tavern" in OS.get_cmdline_user_args():
-		spawn.origin = tavern.arrival(party_index)
-		player.orbit.rotation.y = tavern.rotation.y
+	if visit_tavern or party_seed or not sanctuary.is_empty() or "--tavern" in OS.get_cmdline_user_args():
+		spawn.origin = arrival(party_index)
+		player.orbit.rotation.y = tavern.rotation.y if sanctuary.is_empty() else 0.0
 	elif cave_start:
 		spawn.origin = plan.cave.entrance + Vector3.LEFT * 8.0
 		player.orbit.rotation.y = -PI / 2.0
-	elif start >= Route.ZONES.size():
-		var trail := plan.byways[start - Route.ZONES.size()]
+	elif approach.is_finite():
+		spawn.origin = approach
+		player.orbit.rotation.y = 0.0
+	elif Route.zone_for_area(start) < 0:
+		var trail := plan.byways[start - Route.BYWAY_START]
 		var distance := trail.road.get_closest_offset(trail.fork) - Route.START
 		var entry := trail.road.sample_baked(distance)
 		var ahead := trail.road.sample_baked(distance + 3)
 		spawn.origin = trail.point(entry)
 		player.orbit.rotation.y = atan2(entry.x - ahead.x, entry.y - ahead.y)
 	else:
-		var z := -Route.START - start * Route.LENGTH
+		var z := -Route.START - Route.zone_for_area(start) * Route.LENGTH
 		spawn.origin = plan.route_point(z)
 		player.orbit.rotation.y = atan2(spawn.origin.x - plan.road_x(z - 3), 3)
 	spawn.origin += Vector3.UP * 0.12
 	tavern.open_for_business(self)
+	day.illuminate(spawn.origin.z, 0.0, 0.0)
 	current_zone = -1
+
+
+func arrival(index: int) -> Vector3:
+	if sanctuary.is_empty():
+		return tavern.arrival(index)
+	return plan.sanctuary_approach(sanctuary, index)
+
+
+static func populate(zone: Node3D, route: Route, index: int) -> Array[Quarter]:
+	var districts: Array[Quarter] = []
+	for site in route.sites:
+		if Route.zone_at(site.point.y) != index:
+			continue
+		var quarter := Quarter.new(route, site)
+		zone.add_child(quarter)
+		if quarter.hardship == 0:
+			HighhavenLife.populate(quarter, site)
+		elif quarter.hardship == 1:
+			Ashwick.populate(quarter)
+		else:
+			Dunmourn.populate(quarter)
+		if quarter.hardship > 0:
+			StreetWear.scatter(quarter)
+		districts.append(quarter)
+	return districts
+
+
+func set_street_time(seconds: float) -> void:
+	if not _synced or absf(seconds - street_time) > 0.85:
+		_synced = true
+		street_time = seconds
+		_drift = 0.0
+	else:
+		_drift = seconds - street_time
 
 
 func _process(delta: float) -> void:
 	super(delta)
 	var p: Vector3 = player.global_position
+	var adjustment := clampf(_drift, -delta * 0.12, delta * 0.12)
+	_drift -= adjustment
+	street_time += delta + adjustment
+	var indoors := tavern.shelter(p)
+	var guests := PackedVector3Array()
+	if party_seed:
+		for guest: Node3D in get_tree().get_nodes_in_group("tavern_guests"):
+			guests.append(guest.global_position)
+	for quarter in quarters:
+		quarter.update(street_time, delta, p, indoors, guests)
+	for bird in _crows:
+		bird.advance(street_time, delta, p, guests)
 	var darkness := 0.0
 	if plan.cave.contains(p.x, p.z) and p.y < plan.height(p.x, p.z) - 1.0:
 		darkness = smoothstep(4.0, 9.0, plan.cave.entrance.y - p.y)
-	var indoors := tavern.shelter(p)
-	$WorldEnvironment.environment.ambient_light_energy = lerpf(lerpf(_ambient, 0.115, indoors), 0.003, darkness)
-	$WorldEnvironment.environment.fog_density = lerpf(_fog, 0.0, maxf(indoors, darkness))
-	$Sun.light_energy = lerpf(_sun, 0.0, maxf(indoors, darkness))
-	# Even a zero-energy light renders its four outdoor shadow maps.
-	$Sun.visible = indoors < 1.0
+	day.illuminate(p.z, indoors, darkness)
 	for sail in _sails:
 		sail.rotate_z(delta * 0.31)
 	if tavern.service.ordering:
@@ -164,6 +227,9 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var space := get_world_3d().direct_space_state
+	for quarter in quarters:
+		quarter.survey(space, _passage)
 	var p: Vector3 = player.position
 	if plan and plan.cave.distance(p.x, p.z) < 5.0 and p.y > plan.cave.entrance.y - 16.0:
 		return

@@ -279,10 +279,11 @@ func outskirts(root: Node3D, village: Village, site: Dictionary, p: Vector3, rng
 
 func _well(p: Vector3) -> void:
 	var model := Craft.new()
-	model.taper(Vector3.DOWN * 0.21, 1.53, 1.43, 1.1, STONE, 12)
-	model.taper(Vector3.UP * 0.88, 1.4, 1.41, 0.07, Color("244348"), 12)
+	model.taper(Vector3.DOWN * 0.21, 1.53, 1.43, 0.87, STONE, 12)
+	model.taper(Vector3.UP * 0.66, 1.4, 1.41, 0.07, Color("244348"), 12)
 	for i in 12:
 		var q := Basis(Vector3.UP, i * TAU / 12)
+		model.box(q * Vector3(0, 0.691, 1.29), Vector3(0.72, 0.23, 0.33), STONE, q)
 		model.box(q * Vector3(0, 0.94, 1.29), Vector3(0.72, 0.31, 0.33), TRIM, q)
 	for side: int in [-1, 1]:
 		var pole := Vector3.RIGHT * 1.46 * side
@@ -293,14 +294,6 @@ func _well(p: Vector3) -> void:
 		model.box(Vector3(0, 3.21, side * 0.91), Vector3(3.84, 0.15, 2.23),
 				Color("803b26", 0.4), Basis(Vector3.RIGHT, 0.55 * side))
 	model.box(Vector3.UP * 3.82, Vector3(4.16, 0.24, 0.29), BEAM)
-	model.box(Vector3.UP * 2.14, Vector3(3.76, 0.19, 0.19), Craft.PINE)
-	model.box(Vector3(1.79, 1.89, 0), Vector3(0.14, 0.61, 0.14), BEAM)
-	model.box(Vector3(1.97, 1.65, 0), Vector3(0.44, 0.1, 0.1), Craft.PINE)
-	for j in 8:
-		model.box(Vector3(-0.15 + j * 0.06, 2.14, 0), Vector3(0.054, 0.26, 0.26), Color("b8955b"))
-	model.box(Vector3(0.085, 1.8, 0.09), Vector3(0.043, 0.71, 0.043), Color("b8955b"))
-	model.taper(Vector3.UP * 1.08, 0.21, 0.28, 0.43, Craft.PINE)
-	model.taper(Vector3.UP * 1.41, 0.29, 0.29, 0.06, Craft.IRON)
 	model.place(_root, "VillageWell", p)
 	Craft.column(_root, p, 1.58, 2.34, "Well")
 

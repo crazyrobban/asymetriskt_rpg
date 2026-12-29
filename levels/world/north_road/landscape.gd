@@ -6,6 +6,7 @@ const Layout := preload("res://levels/world/valley_layout.gd")
 const Terrain := preload("res://levels/world/terrain.gd")
 const Grass := preload("res://levels/world/grass.gd")
 const Vegetation := preload("res://levels/world/vegetation.gd")
+const Day := preload("res://levels/world/north_road/havens/day.gd")
 const STEP := 2
 const COLUMNS := Route.WIDTH / STEP + 1
 const ROWS := Route.LENGTH / STEP + 1
@@ -139,12 +140,13 @@ func _ground() -> void:
 		var z := _north + row * STEP
 		var section := plan.section(z)
 		var trail := section.trail
+		var ash := Day.weather(z) * 0.5
 		var alpine := smoothstep(0, 34, section.crags)
 		var climate := Color(0, 0, 0)
 		if trail:
 			var end := maxf(z - trail.exits[0].y, trail.exits[2].y - z)
 			var weight := 1.0 - smoothstep(Byway.REACH, Byway.BLEND, end)
-			climate = Color(weight, 0, 0) if trail.side > 0 else Color(0, weight, 0)
+			climate = Color(weight, 0, 0, 0) if trail.side > 0 else Color(0, weight, 0, 0)
 		for col in COLUMNS:
 			var x := col * STEP - Route.WIDTH / 2
 			var spur := trail.distance_to_road(x, z) if trail else INF
@@ -165,8 +167,8 @@ func _ground() -> void:
 			_cover[i] = Vector2(plan.forest(x, z, section.canopy), plot)
 			if trail:
 				_tints[i] = climate * smoothstep(83, 123, x * trail.side)
-			elif alpine > 0.0:
-				_tints[i] = Color(0, 0, alpine)
+			else:
+				_tints[i] = Color(0, 0, alpine, ash)
 
 
 func _install_ground(root: Node3D) -> void:
@@ -387,6 +389,6 @@ func _verges(scree: float) -> void:
 			if _rng.randf() < (0.12 if plan.is_clearing(x, z) else 0.018):
 				_scatter("Flowers", p, 0.92)
 			var hue := _rng.randf_range(0.19, 0.82)
-			_tuft(tile, p, _rng.randf_range(0.6, 1.2), hue, 0.68 if scree else 0.0)
+			_tuft(tile, p, _rng.randf_range(0.6, 1.2), hue, 0.68 if scree else Day.weather(z) * 0.45)
 		if not tile.poses.is_empty():
 			_tiles.append(tile)

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Roosts := preload("res://levels/world/north_road/havens/roosts.gd")
 const Highhaven := preload("res://levels/world/north_road/highhaven.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Village := preload("res://levels/world/settlement.gd")
@@ -61,6 +62,8 @@ func build(root: Node3D, plan: Route, zone: int) -> void:
 				Highhaven.new().outskirts(root, buildings, site, p, plan.random_stream(site.kind, zone))
 			"pasture":
 				_hay(p + Vector3.RIGHT * site.side * 9)
+	if Route.ZONES[zone].id == &"highhaven":
+		Roosts.highhaven(root, buildings.ridges, plan.random_stream("rooftops", zone))
 
 
 func _flock(p: Vector3, rng: RandomNumberGenerator) -> void:

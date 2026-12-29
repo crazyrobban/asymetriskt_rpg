@@ -1,0 +1,55 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+#include "res://player/skin/palette.gdshaderinc"
+
+// One batch per fire, from the buried blue foot of the flame to the
+// sparks. The socket in the grate can be rotated to any compass bearing.
+uniform sampler2D clouds : repeat_enable, filter_linear_mipmap;
+varying flat vec3 state;
+varying flat float flicker;
+
+void vertex() {
+	float seed = INSTANCE_CUSTOM.x;
+	float variation = INSTANCE_CUSTOM.y;
+	bool spark = INSTANCE_CUSTOM.z > 0.;
+	float t = TIME + seed*35.1 + dot(MODEL_MATRIX[3].xz, vec2(.37,.11));
+	flicker = sin(t*5.7) + .43*sin(14.2*t+.45) + .18*sin(22.8*t);
+	vec3 origin = (MODELVIEW_MATRIX * vec4(0.,0.,0.,1.)).xyz;
+	vec2 p = VERTEX.xy;
+	float scale = length(MODEL_MATRIX[0].xyz);
+	float life = 0.;
+	if (spark) {
+		life = fract(t*(.37+.21*variation)+seed);
+		p *= vec2(.064,.102) * (.64+.28*flicker);
+		p += vec2(.38*sin(seed*101.+life*6.)+.61*life,.28+life*(1.9+variation));
+	} else {
+		p.y += .435;
+		p *= vec2(1.,.98+.67*variation+.217*flicker);
+		p.x += .093*p.y*p.y*flicker;
+	}
+	state = vec3(seed,INSTANCE_CUSTOM.z,life);
+	POSITION = PROJECTION_MATRIX*vec4(origin+vec3(p*scale,0.),1.);
+}
+
+void fragment() {
+	vec2 p = vec2(UV.x-.5,1.-UV.y);
+	if (state.y > 0.) {
+		vec2 d = vec2(p.x*1.77,p.y-.5);
+		ALBEDO = albedo_from_swatch(vec3(1.,.58,.13));
+		ALPHA = exp(-24.*dot(d,d)) * smoothstep(0.,.16,state.z) * (1.-smoothstep(.42,1.,state.z));
+	} else {
+		float seed = state.x;
+		float h = p.y;
+		vec2 uv = vec2(p.x,h-TIME*.9);
+		float noise = texture(clouds,uv*vec2(.31,.24)+seed).r - .49;
+		float eddy = texture(clouds,uv*.59+vec2(seed,-TIME*.11)).r - .5;
+		float x = p.x + .26*noise + .13*eddy + .117*h*sin(h*9.-TIME*5.+seed*18.);
+		float radius = (.28+.13*flicker*.44)*(1.-h)+.124*noise+.15*eddy;
+		float strength = 1. - smoothstep(radius-.13,radius+.017,abs(x));
+		float energy = (1.-h) - abs(x) + noise*.51 + eddy*.39;
+		vec3 hue = mix(vec3(1.,.22,.013),vec3(1.,.68,.077),smoothstep(.17,.61,energy));
+		hue = mix(hue,vec3(1.,.996,.78),smoothstep(.61,.96,energy));
+		ALBEDO = albedo_from_swatch(hue*1.2);
+		ALPHA = strength*smoothstep(.021,.116,h)*(1.-smoothstep(.29,.98,h))*.79;
+	}
+}

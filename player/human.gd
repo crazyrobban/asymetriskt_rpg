@@ -356,6 +356,14 @@ func blink(delta: float) -> void:
 		return
 	var t := -_blink_in
 	var closed := smoothstep(0.0, 0.065, t) * (1.0 - smoothstep(0.085, 0.19, t))
+	set_eyelids(closed)
+	_blinking = t < 0.19
+	if not _blinking:
+		_blink_in = 3.2 + 0.021 * _look.brow_height + 0.007 * _look.jaw
+
+
+# A sustained expression uses the same lid seal as a passing blink.
+func set_eyelids(closed: float) -> void:
 	var aperture := lerpf(_look.eye_size / 100.0, REST_LIDS.x, closed)
 	if _look.gender == "Female":
 		_eyes.set_shader_parameter("closed", closed)
@@ -370,9 +378,6 @@ func blink(delta: float) -> void:
 	_lids.set_blend_shape_value(_lids.find_blend_shape_by_name("Eye_Size"), aperture)
 	_sclera.set_blend_shape_value(_sclera.find_blend_shape_by_name("Eye_Size"), aperture)
 	_sclera.set_blend_shape_value(_sclera.find_blend_shape_by_name("Blink"), smoothstep(0.55, 1.0, closed))
-	_blinking = t < 0.19
-	if not _blinking:
-		_blink_in = 3.2 + 0.021 * _look.brow_height + 0.007 * _look.jaw
 
 
 func joint(bone: String) -> Node3D:

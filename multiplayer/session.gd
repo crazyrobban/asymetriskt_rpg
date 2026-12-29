@@ -12,6 +12,7 @@ const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Slots := preload("res://characters/slots.gd")
 const Mapping := preload("res://multiplayer/port_mapping.gd")
+const STOPS := preload("res://levels/world/north_road/biomes.gd").STOPS
 const MAX_PLAYERS := 4
 const TIMEOUT := 12.0
 
@@ -20,6 +21,7 @@ enum State { IDLE, CONNECTING, WAITING, READY, PLAYING }
 var state := State.IDLE
 var hosting := false
 var tavern_seed := 0
+var sanctuary := ""
 # Only the host adds seats. Insertion order determines spawn positions at launch.
 var players: Dictionary[int, Dictionary] = {}
 var network_status := ""
@@ -179,7 +181,9 @@ func _sync_roster(roster: Dictionary) -> void:
 	changed.emit()
 
 
-func launch(visit_tavern := false) -> void:
+func launch(visit_tavern := false, town := "") -> void:
+	if town not in STOPS or (not visit_tavern and not town.is_empty()):
+		return
 	if hosting and state == State.READY:
 		_peer.refuse_new_connections = true
 		for id in _pending.keys():
@@ -188,14 +192,17 @@ func launch(visit_tavern := false) -> void:
 		var road_seed := randi_range(1, 999999) if visit_tavern else 0
 		for id in players:
 			if id != 1:
-				_enter_level.rpc_id(id, road_seed)
-		_enter_level(road_seed)
+				_enter_level.rpc_id(id, road_seed, town)
+		_enter_level(road_seed, town)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _enter_level(road_seed: int) -> void:
+func _enter_level(road_seed: int, town: String) -> void:
+	if town not in STOPS or (road_seed == 0 and not town.is_empty()):
+		return
 	if state == State.READY and road_seed >= 0 and road_seed <= 999999:
 		tavern_seed = road_seed
+		sanctuary = town
 		if tavern_seed:
 			# Terrain generation and the first shader builds can block polling
 			# for several seconds. Allow that pause on direct connections only.
@@ -276,6 +283,7 @@ func close(reason := "") -> void:
 		_mapper = null
 	state = State.IDLE
 	tavern_seed = 0
+	sanctuary = ""
 	_loading.clear()
 	_first_pose_frame = 0
 	hosting = false

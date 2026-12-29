@@ -7,7 +7,11 @@ const Biomes := preload("res://levels/world/north_road/biomes.gd")
 const Byway := preload("res://levels/world/north_road/byway.gd")
 const Cave := preload("res://levels/world/north_road/cave.gd")
 const ZONES := Biomes.ZONES
-const AREAS := ZONES + Biomes.BYWAYS
+const AREAS := Biomes.SOUTH + Biomes.BYWAYS + Biomes.MARCHES
+const BYWAY_START := len(Biomes.SOUTH)
+const NORTH_START := BYWAY_START + len(Biomes.BYWAYS)
+const DISTRICTS := preload("res://levels/world/north_road/havens/plots.gd")
+const APPROACH := {"market": 24.0, "smithy": 36.0, "citadel": 51.0}
 const WIDTH := 500
 const LENGTH := 800
 const TOTAL := LENGTH * len(ZONES)
@@ -152,10 +156,11 @@ func _init(session_seed: int) -> void:
 
 func _site_order(zone: Dictionary) -> Array:
 	# Only trade lots with the same footprint and number of fields. Market
-	# and gate approaches, crossings and the five zone borders stay fixed.
+	# and gate approaches, crossings and the zone borders stay fixed.
 	var order: Array = zone.sites.duplicate()
 	var rng := random_stream("lots", hash(zone.id))
-	for pair in [["orchard", "well"], ["barn", "wagon"], ["camp", "pasture"], ["grove", "clearing"]]:
+	for pair in [["orchard", "well"], ["barn", "wagon"], ["camp", "pasture"], ["grove", "clearing"],
+			["sawyard", "refuge"], ["kilns", "abbey"], ["burial", "infirmary"]]:
 		var a := order.find(pair[0])
 		var b := order.find(pair[1])
 		if a >= 0 and b >= 0 and rng.randi() % 2:
@@ -180,6 +185,8 @@ func _trace_road() -> void:
 		var p: Vector2 = site.point
 		var zone := zone_at(p.y)
 		var flat := TERRACE if ZONES[zone].fields else 14.0
+		if zone >= BYWAY_START:
+			flat = DISTRICTS.extent(site.kind).y + 1.0
 		if zone > passes.size():
 			var rng := random_stream("pass", zone)
 			var before: Vector3 = knots.back()
@@ -221,15 +228,41 @@ static func zone_at(z: float) -> int:
 	return clampi(floori(-z / LENGTH), 0, ZONES.size() - 1)
 
 
+# Strip indices refer to terrain, area indices to the public map and --zone.
+static func area_for_zone(index: int) -> int:
+	return index if index < BYWAY_START else index + Biomes.BYWAYS.size()
+
+
+static func zone_for_area(index: int) -> int:
+	if index < BYWAY_START:
+		return index
+	return index - Biomes.BYWAYS.size() if index >= NORTH_START else -1
+
+
 static func area_at(x: float, z: float) -> int:
 	for i in Biomes.BYWAYS.size():
 		if Byway.contains(Biomes.BYWAYS[i], x, z):
-			return ZONES.size() + i
-	return zone_at(z)
+			return BYWAY_START + i
+	return area_for_zone(zone_at(z))
 
 
 static func is_safe(z: float, x := 0.0) -> bool:
 	return AREAS[area_at(x, z)].type == "Sanctuary"
+
+
+# Start facing the square or gate from its unobstructed stretch of road.
+# A reroll changes the lot, so look up the approach on the new plan.
+func sanctuary_approach(id: String, seat := -1) -> Vector3:
+	for site in sites:
+		if APPROACH.has(site.kind) and ZONES[zone_at(site.point.y)].id == id:
+			var z: float = site.point.y + APPROACH[site.kind]
+			if seat < 0:
+				return route_point(z)
+			# Two ranks still fit inside the paved centre at the narrowest village gate.
+			var p := route_point(z + (1.84 if seat >= 2 else 0.0))
+			p.x += -0.78 if seat%2 == 0 else 0.78
+			return p
+	return Vector3.INF
 
 
 func byway_at(z: float) -> Byway:
@@ -331,6 +364,11 @@ func paving(x: float, z: float) -> float:
 			var reach := x * trail.side - Byway.BORDER
 			var span := 2.22 + 1.35 * smoothstep(-16, -5, reach)
 			apron = (1.0 - smoothstep(span - 1, span + 1, gap)) * (1.0 - smoothstep(6, 14, reach))
+	if zone_at(z) >= BYWAY_START:
+		var plot := site_at(z)
+		var d := Vector2(x, z) - Vector2(plot.point)
+		var lane := absf(x - road_x(z)) / road_stretch(z)
+		return DISTRICTS.paving(plot.kind, d, lane, plot.side)
 	if absf(x) > 64:
 		return apron
 	var edge := _pass_distance(z)
@@ -384,9 +422,15 @@ func reserved(x: float, z: float, margin: float) -> bool:
 			return true
 	var site := site_at(z)
 	var along := z - float(site.point.y)
+	if zone_at(z) >= BYWAY_START:
+		var lot := DISTRICTS.extent(site.kind)
+		return absf(x - site.point.x) < lot.x + margin and absf(along) < lot.y + margin
 	var across := (x - float(site.point.x)) * float(site.side)
+	# Leave the carriers a strip of grass between the road and the crop.
+	# In particular, keep randomized streetlights out of the harvesting route.
+	var verge := 2.56 if site.kind == "wheat" and ZONES[zone_at(z)].id == &"highhaven" else 0.0
 	for field: Rect2 in site.fields:
-		if field.grow(margin).has_point(Vector2(x, z)):
+		if field.grow(margin+verge).has_point(Vector2(x, z)):
 			return true
 	match site.kind:
 		"shelter":
@@ -447,7 +491,11 @@ func section(z: float) -> Section:
 	row.relief = lerpf(1.0, zone.terrain.relief, blend)
 	row.crags = zone.terrain.crags * blend
 	row.end_distance = minf(-z, TOTAL + z)
-	if zone.fields or site.kind == "market":
+	if zone_at(z) >= BYWAY_START:
+		var lot := DISTRICTS.extent(site.kind)
+		row.terrace = absf(z - site.point.y) - lot.y
+		row.terrace_width = lot.x
+	elif zone.fields or site.kind == "market":
 		row.terrace = absf(z - site.point.y) - 30
 		row.terrace_width = 56
 	elif site.kind == "shelter":
