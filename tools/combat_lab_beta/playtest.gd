@@ -7,6 +7,14 @@ const Trial := Stage.Trial
 const Settings := preload("res://tools/combat_lab_beta/test_settings.gd")
 const Concepts := preload("res://tools/combat_lab_beta/test_concepts.gd")
 signal inspect_npc(id: String)
+const FighterSetup := preload("res://tools/combat_lab_beta/fighter_setup.gd")
+var fighters := FighterSetup.new()
+var player_toggle: Button
+var editing_player := false
+var camera_choices := [0, 1, 1, 1]
+var captured := false
+var saved_health := true
+var match_health := [false, false]
 const Browser := preload("res://tools/combat_lab_beta/npc_browser.gd")
 const Monitor := preload("res://tools/combat_lab_beta/behaviour_monitor.gd")
 var browser := Browser.new()
@@ -66,13 +74,17 @@ func _ready() -> void:
 	var top := label(header, Rect2(699, 0, 396, 54), "PLAYTEST    /    Temporary settings   ·   Local draft", 14, DIM)
 	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	header.surface(Rect2(0, 56, 1280, 48), Color("142332"))
-	for i in 3:
-		tabs.append(button(header, Rect2(12 + i * 165, 63, 159, 34),
-			["Training dummy", "NPC testing", "Encounter"][i], select.bind(i)))
-	state_label = label(header, Rect2(524, 56, 274, 48), "", 13, MINT)
-	left_toggle = button(header, Rect2(958, 63, 146, 34), "Dummy setup", _collapse.bind(true))
-	right_toggle = button(header, Rect2(1111, 63, 157, 34), "Test settings", _collapse.bind(false))
-	monitor_toggle = button(header, Rect2(801, 63, 149, 34), "Behaviour", _panel.bind(true))
+	# Keep existing page ids while placing Sparring beside Training dummy.
+	for i in 4:
+		var x: int = [12, 286, 412, 171][i]
+		var w: int = [153, 120, 110, 109][i]
+		tabs.append(button(header, Rect2(x, 63, w, 34),
+			["Training dummy", "NPC testing", "Encounter", "Sparring"][i], select.bind(i)))
+	state_label = label(header, Rect2(532, 56, 211, 48), "", 13, MINT)
+	left_toggle = button(header, Rect2(869, 63, 128, 34), "Dummy setup", _collapse.bind(true))
+	right_toggle = button(header, Rect2(1136, 63, 132, 34), "Test settings", _collapse.bind(false))
+	monitor_toggle = button(header, Rect2(1004, 63, 125, 34), "Behaviour", _panel.bind(true))
+	player_toggle = button(header, Rect2(750, 63, 112, 34), "Player", _player)
 	holder.stretch = true
 	put(self, holder, Rect2(258, 106, 706, 548))
 	holder.gui_input.connect(_mouse)
@@ -84,6 +96,12 @@ func _ready() -> void:
 	rig = StageScene.instantiate()
 	view.add_child(rig)
 	v = rig.opts
+	fighters.rig = rig
+	put(self, fighters, Rect2(0, 106, 256, 548))
+	rig.fighter_setup = fighters.values
+	fighters.changed.connect(func():
+		_reset()
+		settings.select(settings.tab))
 	settings.rig = rig
 	put(self, settings, Rect2(966, 106, 314, 548))
 	put(self, browser, Rect2(0, 106, 256, 548))
@@ -115,7 +133,7 @@ func _build_guide() -> void:
 	label(card, Rect2(24, 14, 380, 36), "Playtest   /   Controls", 19, MINT)
 	button(card, Rect2(466, 15, 132, 34), "Close   Esc", _help)
 	var rows := [
-		["W A S D", "Move while facing the dummy."],
+		["W A S D", "Move while facing your opponent."],
 		["Left click", "Light attack. Hold W for overhead or S for bash."],
 		["F   /   Q", "Heavy attack   /   Underhand"],
 		["A, D or W + right click", "Parry from the left, right or above. Follow the cue."],
@@ -124,24 +142,34 @@ func _build_guide() -> void:
 		["T", "Make the dummy attack once. Try 0.5× to practise."],
 		["P   /   Right arrow", "Start or pause   /   Advance one simulation tick"],
 		["R", "Restart the round with your current test settings."],
-		["V", "Switch between orbit, shoulder and top down."],
-		["Middle drag   /   Wheel", "Rotate the orbit camera   /   Zoom"],
+		["B   /   Esc", "Change camera   /   Pause and release the mouse"],
+		["Tab   /   Middle click", "Gameplay camera   ·   Lock on / release target"],
 	]
 	for i in rows.size():
 		var y := 62 + i * 36
 		if i % 2 == 0: card.surface(Rect2(16, y, 590, 36), RAISED)
 		label(card, Rect2(25, y, 196, 36), rows[i][0], 14, GOLD)
 		help_rows.append(label(card, Rect2(222, y, 383, 36), rows[i][1], 14))
-	label(card, Rect2(24, 470, 576, 42), "Click inside the arena to attack. Opening this guide pauses the round.\nUse Debug to turn off unlimited player health or stamina.", 14, DIM)
+	label(card, Rect2(24, 470, 576, 42), "Click inside the arena to attack. Opening this guide pauses the round.\nShift  Sprint    ·    V  Walk    ·    C  Sneak    ·    Double-tap A or D to dodge.", 14, DIM)
 	guide.hide()
 
 
 func _help() -> void:
 	get_viewport().gui_release_focus()
 	pause()
+	help_rows[0].text = "Move relative to the camera. Tab locks on." if rig.camera_mode == 1 else "Move while facing your opponent."
 	help_rows[3].text = "Time right click with a direction as the swing lands." if page else "Parry from the left, right or above. Follow the cue."
 	help_rows[6].text = "Alert an idle enemy or trigger a stationary attack." if page else "Make the dummy attack once. Try 0.5× to practise."
 	if rig.study and rig.study.resident: help_rows[6].text = "Move close to the NPC or back away to test reactions."
+	if rig.duelling:
+		help_rows[3].text = "Match the guard cue. S covers a rising cut."
+		help_rows[6].text = "Lock onto the knight or release the target."
+	if rig.sword:
+		help_rows[1].text = "Sweeping cut. Hold W for an overhead."
+		help_rows[2].text = "Overhead   /   Sweeping cut"
+	else:
+		help_rows[1].text = "Light attack. Hold W for overhead or S for bash."
+		help_rows[2].text = "Heavy attack   /   Underhand"
 	guide.visible = not guide.visible
 
 
@@ -149,9 +177,11 @@ func enter(draft: Dictionary) -> void:
 	show()
 	if source != draft:
 		refresh_npc = true
+		if source.is_empty() or fighters.values.player_stamina == source.balance.capacity:
+			fighters.values.player_stamina = draft.balance.capacity
 		source = draft.duplicate(true)
 		rig.restore(source)
-		if page == 0: rig.restart()
+		if page in [0, 3]: rig.restart()
 	select(page)
 
 
@@ -163,6 +193,36 @@ func leave() -> void:
 
 func pause() -> void:
 	running = false
+	_capture(false)
+
+
+func _capture(on: bool) -> void:
+	if captured == on: return
+	captured = on
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
+	if not on: rig.body.dodge.clear_taps()
+
+
+func _exit_tree() -> void:
+	if captured: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _camera(index: int) -> void:
+	camera_choices[page] = index
+	cam_menu.select(index)
+	rig.set_camera(index)
+	_capture(running and index == 1)
+	shortcuts.text = "Mouse  Look    ·    Tab  Lock    ·    Esc  Pause\nShift  Sprint    ·    V  Walk    ·    C  Sneak    ·    H  Help" if index == 1 else "Middle drag to orbit    ·    Scroll to zoom\nP   Pause    ·    B   Camera    ·    H   Controls"
+
+
+func _player() -> void:
+	if editing_player and left_open:
+		left_open = false
+	else:
+		left_open = true
+		editing_player = true
+		fighters.show_setup(true)
+	_layout()
 
 
 func select(index: int) -> void:
@@ -170,6 +230,17 @@ func select(index: int) -> void:
 	pause()
 	guide.hide()
 	help_button.visible = index != 2
+	if index != page:
+		editing_player = false
+		if index == 3: show_monitor = true
+	if rig.duelling and index != 3:
+		match_health = [v.endless, v.dummy_endless]
+		v.endless = saved_health
+		v.dummy_endless = dummy_health
+		rig.leave_match()
+		rig.restore(source)
+		rig.restart()
+		settings.select(settings.tab)
 	page = index
 	full = false
 	for i in tabs.size():
@@ -177,6 +248,15 @@ func select(index: int) -> void:
 	concepts.visible = page == 2
 	if page == 2:
 		concepts.build()
+	elif page == 3:
+		if not rig.duelling:
+			saved_health = v.endless
+			if not rig.study: dummy_health = v.dummy_endless
+			rig.set_match(fighters.values)
+			v.endless = match_health[0]
+			v.dummy_endless = match_health[1]
+			settings.select(settings.tab)
+		fighters.show_setup(editing_player)
 	elif page == 1:
 		if not rig.study: dummy_health = v.dummy_endless
 		browser.edits = source.npcs
@@ -187,6 +267,7 @@ func select(index: int) -> void:
 		v.dummy_endless = dummy_health
 		rig.set_study({})
 		settings.select(settings.tab)
+	_camera(camera_choices[page])
 	_layout()
 
 
@@ -217,32 +298,38 @@ func _panel(behaviour: bool) -> void:
 
 
 func _collapse(left: bool) -> void:
-	if page == 1 and not left:
+	if page in [1, 3] and not left:
 		_panel(false)
 		return
-	if left: left_open = not left_open
+	if left and editing_player:
+		editing_player = false
+		left_open = true
+		if page == 3: fighters.show_setup(false)
+	elif left: left_open = not left_open
 	else: right_open = not right_open
 	_layout()
 
 
 func _layout() -> void:
 	header.visible = not full
-	for toggle in [left_toggle, right_toggle]:
+	for toggle in [left_toggle, right_toggle, player_toggle]:
 		toggle.visible = page != 2
-	left_toggle.text = "NPC setup" if page == 1 else "Dummy setup"
-	monitor_toggle.visible = page == 1
-	tint(left_toggle, left_open)
+	left_toggle.text = ["Dummy setup", "NPC setup", "", "Opponent"][page]
+	monitor_toggle.visible = page in [1, 3]
+	tint(left_toggle, left_open and not editing_player)
+	tint(player_toggle, left_open and editing_player)
 	tint(right_toggle, right_open and (page == 0 or not show_monitor))
 	tint(monitor_toggle, right_open and show_monitor)
-	setup_panel.visible = left_open and not full and page == 0
-	browser.visible = left_open and not full and page == 1
-	monitor.visible = right_open and not full and page == 1 and show_monitor
-	settings.visible = right_open and not full and (page == 0 or (page == 1 and not show_monitor))
+	fighters.visible = left_open and not full and page != 2 and (editing_player or page == 3)
+	setup_panel.visible = left_open and not full and page == 0 and not editing_player
+	browser.visible = left_open and not full and page == 1 and not editing_player
+	monitor.visible = right_open and not full and page in [1, 3] and show_monitor
+	settings.visible = right_open and not full and (page == 0 or (page in [1, 3] and not show_monitor))
 	toolbar.visible = not full and page != 2
 	holder.visible = page != 2
 	state_label.text = "PROTOTYPE    /    Preview only" if page == 2 else ""
 	if page == 2: return
-	var x := 258 if setup_panel.visible or browser.visible else 0
+	var x := 258 if left_open and not full else 0
 	var right := 964 if settings.visible or monitor.visible else 1280
 	var w := right - x
 	var h := 720 if full else 548
@@ -398,7 +485,7 @@ func _toolbar() -> void:
 	button(toolbar, Rect2(411, 13, 89, 38), "Step   →", _step)
 	speed_menu = options(toolbar, Rect2(507, 13, 94, 38), ["0.1×", "0.25×", "0.5×", "0.75×", "1×", "1.5×", "2×", "Custom"], 4, _speed)
 	speed_menu.set_item_disabled(7, true)
-	cam_menu = options(toolbar, Rect2(608, 13, 148, 38), ["Orbit camera", "Shoulder", "Top down"], 0, func(i): rig.camera_mode = i)
+	cam_menu = options(toolbar, Rect2(608, 13, 148, 38), ["Orbit camera", "Gameplay", "Top down"], 0, _camera)
 	shortcuts = label(toolbar, Rect2(768, 6, 358, 52), "Middle drag to orbit    ·    Scroll to zoom\nP   Pause    ·    H   Controls", 12, DIM)
 	button(toolbar, Rect2(1127, 13, 141, 38), "Full screen", _fullscreen)
 
@@ -414,6 +501,7 @@ func _play() -> void:
 	if rig.trial.finished:
 		rig.restart()
 	running = not running
+	_capture(running and rig.camera_mode == 1)
 	_refresh()
 
 
@@ -425,6 +513,10 @@ func _reset() -> void:
 
 func _trigger() -> void:
 	get_viewport().gui_release_focus()
+	if rig.duelling:
+		if rig.body.target_lock.target: rig.body.target_lock.clear()
+		else: rig.body.target_lock.cycle()
+		return
 	if rig.study:
 		if trigger.disabled: return
 		rig.study.trigger()
@@ -449,6 +541,24 @@ func _fullscreen() -> void:
 	get_viewport().gui_release_focus()
 	full = not full
 	_layout()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or page == 2 or not captured: return
+	if event is InputEventMouseMotion:
+		if not rig.body.target_lock.target: rig.body.look(event.screen_relative)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
+		if event.pressed:
+			if event.button_index == MOUSE_BUTTON_MIDDLE: rig.body.target_lock.clear()
+			else: _mouse(event)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_TAB or event.physical_keycode == KEY_TAB:
+			rig.body.target_lock.cycle()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("move_left"): rig.body.tap_direction(-1)
+		elif event.is_action_pressed("move_right"): rig.body.tap_direction(1)
 
 
 func _mouse(event: InputEvent) -> void:
@@ -485,8 +595,8 @@ func key_press(key: Key) -> void:
 	match key:
 		KEY_H: _help()
 		KEY_ESCAPE:
+			pause()
 			if full: _fullscreen()
-			else: pause()
 		KEY_P: _play()
 		KEY_RIGHT: _step()
 		KEY_T: _trigger()
@@ -495,15 +605,14 @@ func key_press(key: Key) -> void:
 		KEY_F: _act(A.HEAVY)
 		KEY_SPACE:
 			if not rig._axis().is_zero_approx(): _act(A.DODGE)
-		KEY_V:
-			rig.camera_mode = (rig.camera_mode + 1) % 3
-			cam_menu.select(rig.camera_mode)
+		KEY_B: _camera((rig.camera_mode + 1) % 3)
 
 
 func _physics_process(delta: float) -> void:
 	if not is_visible_in_tree() or page == 2 or not rig: return
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		pause()
+	_capture(running and rig.camera_mode == 1)
 	if rig.study: v.dummy_endless = browser.setup.endless
 	if running:
 		rig.simulate(delta)
@@ -524,7 +633,13 @@ func _refresh() -> void:
 	if t.finished: state = "ROUND OVER"
 	state_label.text = "%s     /     %.2f×     /     %.1f s" % [state, v.speed / 100.0, t.elapsed / 60.0]
 	var study := rig.study
-	if study:
+	if rig.duelling:
+		if monitor.visible: monitor.refresh_knight(rig.duel)
+		trigger.text = "Unlock   T" if rig.body.target_lock.target else "Lock on   T"
+		trigger.disabled = rig.camera_mode != 1 or t.finished
+	elif study:
+		if study.enemy and browser.controls_by_key.has("sneak"):
+			browser.controls_by_key.sneak.set_pressed_no_signal(browser.setup.sneak)
 		if monitor.visible: monitor.refresh(study)
 		trigger.text = "Trigger attack   T" if browser.setup.fixed else "Alert NPC   T"
 		trigger.disabled = t.finished
@@ -540,7 +655,7 @@ func _refresh() -> void:
 		trigger.disabled = rig.attacking or t.finished
 	for i in 2:
 		var unlimited: bool = v.dummy_endless if i else v.endless
-		var who: String = ("NPC" if study else "Dummy") if i else "Player"
+		var who: String = ("NPC" if study else ("Knight" if rig.duelling else "Dummy")) if i else "Player"
 		health[i].text = who + ("    ∞ HP" if unlimited else "    %d / %d HP" % [ceili(t.hp[i]), t.hp_cap[i]])
 		hp_bars[i].visible = not (i == 1 and study and study.resident)
 		if not hp_bars[i].visible: health[i].text = study.title
@@ -549,20 +664,27 @@ func _refresh() -> void:
 		num.visible = v.numbers and t.flash[i] > 0
 		if num.visible:
 			var pos: Vector3 = rig.target.position if i else rig.actor.position
-			num.position = rig.camera.unproject_position(pos + Vector3.UP * (2.05 + (38 - t.flash[i]) * 0.01)) - Vector2(48, 0)
+			num.position = holder.get_child(0).get_camera_3d().unproject_position(pos + Vector3.UP * (2.05 + (38 - t.flash[i]) * 0.01)) - Vector2(48, 0)
 			num.text = "−" + String.num(t.last_amount[i], 1)
 	energy.size.x = 160.0 * t.stamina / t.maximum
 	energy_text.text = "Stamina    " + ("Unlimited" if v.unlimited else "%d / %d" % [t.stamina, t.maximum])
 	var title: String = Stage.action_title(rig.action) if rig.action in Stage.SOURCES else rig.NAMES[rig.action]
+	if rig.sword and rig.action == A.LIGHT: title = "Sweeping cut"
 	round_info.text = "%.2f m     ·     %s" % [rig.actor.position.distance_to(rig.target.position), title]
 	cue.text = rig.cue_text() if running or t.finished else "Click to attack    ·    F  Heavy    ·    Q  Underhand    ·    WASD  Move"
-	if study:
+	if rig.duelling or rig.sword:
 		if not running and not t.finished:
-			cue.text = "P  Start   ·   WASD  Move   ·   Click to attack   ·   H  Controls" if not t.elapsed else "Paused   ·   P  Resume   ·   →  Step   ·   R  Reset"
+			cue.text = "P  Resume   ·   →  Step   ·   H  Controls" if t.elapsed else "P  Start   ·   B  Camera   ·   H  Controls   ·   Esc  Pause"
+	elif study:
+		if not running and not t.finished:
+			cue.text = "P  Start   ·   WASD  Move   ·   Tab  Lock   ·   H  Controls" if not t.elapsed else "Paused   ·   P  Resume   ·   →  Step   ·   R  Reset"
 
 	var names := PackedStringArray()
 	for e in t.active.values():
-		names.append((("NPC" if study else "Dummy") if e.side else "You") + "   " + Trial.EFFECTS[e.kind] + " %.1fs" % (e.remaining / 60000.0))
+		names.append((("NPC" if study else ("Knight" if rig.duelling else "Dummy")) if e.side else "You") + "   " + Trial.EFFECTS[e.kind] + " %.1fs" % (e.remaining / 60000.0))
 	effects.visible = not names.is_empty()
 	effects.text = "     ·     ".join(names)
+	if fighters.visible and editing_player:
+		for key in ["endless", "unlimited"]:
+			fighters.fields[key].set_pressed_no_signal(v[key])
 	settings.update_values()

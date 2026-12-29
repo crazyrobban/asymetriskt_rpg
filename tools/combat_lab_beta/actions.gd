@@ -101,7 +101,10 @@ func _ready() -> void:
 	select_action(preview.selected, loaded)
 	_sync_fields()
 	get_window().title = "Combat Lab Beta  |  Action settings"
-	if "--npc-testing" in OS.get_cmdline_user_args():
+	if "--sparring" in OS.get_cmdline_user_args():
+		_switch_tab(3)
+		playtest.select(3)
+	elif "--npc-testing" in OS.get_cmdline_user_args():
 		_switch_tab(3)
 		playtest.select(1)
 	elif "--playtest" in OS.get_cmdline_user_args():

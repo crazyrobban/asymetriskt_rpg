@@ -218,13 +218,13 @@ func _defeated() -> void:
 
 
 func player_swing(move: int) -> void:
-	note("Player  ·  " + rig.action_title(move))
+	note("Player  ·  " + ("Sweeping cut" if rig.sword and move == A.LIGHT else rig.action_title(move)))
 	if id != "imp" or setup.fixed or stopped or dead or move in [A.KICK, A.BASH]: return
 	_sync_player()
 	# The Imp ignores replicated actors with physics processing disabled.
 	# Restore its local-authority flag just for the synchronous attack signal.
 	enemy.set_physics_process(true)
-	visitor.attack_started.emit(rig.G.Greataxe, rig.MOVE, rig.actor.position, false)
+	visitor.attack_started.emit(rig.G.Greatsword if rig.sword else rig.G.Greataxe, rig.attack.move if rig.sword else rig.MOVE, rig.actor.position, false)
 	enemy.set_physics_process(false)
 	_observe()
 

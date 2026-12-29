@@ -73,6 +73,29 @@ func refresh(study) -> void:
 		elif study.id == "imp":
 			advice.text = "Try a bash up close or swing from 2 m. The Imp can step back if it sees a swing coming."
 	for i in 6: readings[i].text = lines[i]
+	_history(study)
+
+
+func refresh_knight(duel) -> void:
+	if not is_instance_valid(source) or source != duel:
+		source = duel
+		seen = -1
+	current.text = duel.state
+	prior.text = "Previous    " + (duel.previous if duel.previous else "—")
+	var v: Dictionary = duel.player.tuning.values
+	var gap: float = duel.player.actor.position.distance_to(duel.bot.actor.position)
+	readings[0].text = "Distance   %.2f m     ·     Goal   %.2f m" % [gap, v.bot_range / 100.0]
+	readings[1].text = "Knight     " + ("Greatsword" if duel.bot.sword else "Great axe")
+	readings[2].text = "Player     " + duel.move_name(duel.player)
+	readings[3].text = (duel.defence.message if duel.defence.message else "Watching") if v.bot_defend else "Defence disabled"
+	readings[4].text = "Damage    You %d   ·   Knight %d" % [duel.player.trial.damage[0], duel.player.trial.damage[1]]
+	readings[5].text = "Rest   %.2f s    ·    Reaction   %.2f s" % [duel._delay / 60.0, duel._reaction / 60.0]
+	advice.text = "Change the knight's reactions under Defence. The history shows what the AI noticed and how it responded."
+	if duel.finished: advice.text = duel.hint()
+	_history(duel)
+
+
+func _history(study) -> void:
 	if seen == study.sequence: return
 	seen = study.sequence
 	var scroll := history.get_v_scroll_bar()

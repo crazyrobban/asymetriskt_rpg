@@ -50,6 +50,6 @@ func _encounter() -> void:
 			var color := MINT if i == 0 else GOLD
 			map.draw_circle(points[i], 11, color, true, -1, true)
 			map.draw_string(get_theme_default_font(), points[i] + Vector2(-60, 34), ["Player", "Raider", "Raider", "Demon Imp"][i], HORIZONTAL_ALIGNMENT_CENTER, 120, 14, color))
-	label(body, Rect2(306, 549, 618, 40), "Example layout    ·    Position editing is unavailable in this prototype.", 14, DIM)
+	label(body, Rect2(306, 549, 618, 40), "Planning view only    ·    Gameplay camera selected for encounter tests.", 14, DIM)
 	_guide("Encounter", "Set up several opponents, compare groups and test how allies and civilians react to a fight.", [
 		"NPCs, teams and quantities", "Spawn points and facing", "Starting distances", "Save and replay scenarios"])

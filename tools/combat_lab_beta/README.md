@@ -10,6 +10,26 @@ godot --path . tools/combat_lab_beta/combat_lab_beta.tscn
 
 Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, and turn on **Axe trail** to inspect the full swing. The inspector scrolls independently. Click a heading to collapse it. Switch to **Combos** to watch the heavy chain. Your Actions draft and playback position stay in place. Open **Config** to tune the great axe or change shared rules. Use **Playtest** to try those changes against the training dummy or a game NPC.
 
+## Spar with the knight (RPG-133)
+
+Open **Playtest → Sparring** or run `godot --path . tools/combat_lab_beta/combat_lab_beta.tscn -- --sparring`. Press **P** to fight, **Tab** to lock on, and **Esc** to pause and release the pointer.
+
+[Match setup](../../docs/screenshots/beta-sparring.png) · [Player](../../docs/screenshots/beta-sparring-player.png) · [Live match](../../docs/screenshots/beta-sparring-live.png) · [Defence](../../docs/screenshots/beta-sparring-defence.png) · [Sword moves](../../docs/screenshots/beta-sparring-sword.png)
+
+- **Player** sets the Warrior's weapon, outfit, health and stamina across playable modes. Outfits are cosmetic. Use Test settings for armour reduction and carried weight.
+- **Opponent → Setup** sets the knight's equipment, health, starting gap, preferred distance, footwork speed and random seed. Both fighters start with 150 HP. A knockout leaves the result on screen until you restart. Player and knight health limits can be toggled independently.
+- **Attacks** changes pressure, reaction delay, time between swings, retreat chance and move weights. Increase one weight to make that opener more likely. Give it zero weight to disable it. At least one opener must stay available.
+- **Defence** controls how often the knight notices your weapon, how accurately it reads the direction and how quickly it can respond. Try raising the chance to parry, then cancel an axe swing to see whether you can fool the knight.
+- **Behaviour** shows both actions, distance, the knight's current read, reaction and rest timers, damage and the latest 160 events. **R** resets the round and its random streams. Keep the same seed and repeat your inputs to compare changes.
+
+The original active knight uses the great axe. The beta inherits its decision loop, visual perception, defensive timing, combos and contact resolution. **Greatsword** is a beta extension for either fighter using the original drill's sweep and overhead curves with the game's sword contact trace. Left click sweeps and **F** or **W + click** strikes overhead. The sword uses the light and overhead sparring damage values and has no axe follow-ups. The knight still reads visual cues calibrated for an axe. It has no separate stamina pool.
+
+### Gameplay camera and movement
+
+[Gameplay](../../docs/screenshots/beta-game-camera.png) is the default in Sparring and NPC testing. The Training dummy opens in Orbit. Each tab remembers your camera selection for the session. Encounter still displays its planning diagram and reserves Gameplay for live tests.
+
+Gameplay uses the Player scene, shoulder arm, camera clearance, target lock and game movement code. Combat inputs, hit timing, stamina and the directional dodge remain with the lab. Press **P** to capture the mouse. Move the mouse to look around, use **WASD** relative to the camera, hold **Shift** to sprint, **V** to toggle walking and **C** to sneak. Double-tap **A** or **D** to dodge sideways. **Tab** locks onto the active combatant and middle click unlocks. **Esc** pauses and restores the cursor. **B** cycles cameras. Orbit and Top down keep the lab's opponent-facing movement. The game and original lab files are unchanged.
+
 ## Practise against the training dummy (RPG-131)
 
 Run `godot --path . tools/combat_lab_beta/combat_lab_beta.tscn -- --playtest` or click **Playtest**. The arena uses a private copy of your current Actions and Config draft, including unsaved edits. Returning after a draft edit starts a fresh round. Playtest overrides last for this session only.
@@ -17,7 +37,7 @@ Run `godot --path . tools/combat_lab_beta/combat_lab_beta.tscn -- --playtest` or
 1. Click inside the arena for a light attack or press **F** for a heavy attack. Use **WASD** to move. Hold **W** or **S** while clicking for an overhead attack or bash. Press **Q** for an underhand attack.
 2. Select the dummy's great axe or great sword, move and direction. Changing the move picks a suggested distance. Adjust the starting gap to test reach. Choose **Repeat action**, **Random actions** or **On command**. **T** triggers a swing and switches a passive dummy to On command.
 3. Try **0.5×** while learning. Watch the cue. When it says **Parry now**, hold **A**, **D** or **W** as shown and right-click. Right-click again after a successful parry to kick. To dodge, hold a direction and press **Space**.
-4. **P** pauses or starts the round. **Right arrow** advances one simulation tick. **R** restores positions and resources and clears effects and stats while keeping test settings. **H** pauses and opens the controls. **V** switches camera. Middle-drag to orbit and scroll to zoom.
+4. **P** pauses or starts the round. **Right arrow** advances one simulation tick. **R** restores positions and resources and clears effects and stats while keeping test settings. **H** pauses and opens the controls. **B** switches camera. Middle-drag to orbit and scroll to zoom.
 
 The player uses the great axe controller. The dummy uses five animated drills with a timed hit, a facing check and a reach check. Its optional movement closes the gap or returns it to its starting point. Random drills repeat the same sequence after a reset so you can compare changes. This is a timing exercise with fixed example damage values for the dummy.
 
@@ -40,7 +60,7 @@ Use the category, type and name filters together. **Edit in Config** opens the s
 
 ### Three tests to try
 
-1. **Detection and pursuit**. Choose Raider, Active and Unaware. Set the gap to 7 m and enable sneaking before pressing **P**. With default settings the Raider stays idle. Turn off sneaking during the round and watch it detect the player, chase, swing and recover. **Alerted** starts in pursuit. **T** alerts an idle enemy.
+1. **Detection and pursuit**. Choose Raider, Active and Unaware. Set the gap to 7 m and enable sneaking before pressing **P**. With default settings the Raider stays idle. Press **C** to stop sneaking during the round and watch it detect the player, chase, swing and recover. **Alerted** starts in pursuit. **T** alerts an idle enemy.
 2. **One swing at a time**. Choose Stationary and On command. Set the Raider 1.25 m away and press **T**. Repeat from 1.8 m to see the attack miss. Choose In range for automatic attacks or Disabled to test your own hits. The Raider has a mace swing and the Demon Imp has a hatchet swing. Those are their current game attacks.
 3. **Civilian reactions**. Choose Non-combat and search for Town guard. Approach from the front to see the guard greet you. Try Crow and press **T** to approach or back away. Wait for the crow to return. You can also walk with **WASD**. Test a swing against a resident to see whether the game responds. The current civilians have no damage or retaliation logic.
 
@@ -187,4 +207,5 @@ godot --headless --path . --fixed-fps 60 --script tests/combat_lab_config.gd
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_library.gd
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_playtest.gd
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_npcs.gd
+godot --headless --path . --fixed-fps 60 --script tests/combat_lab_sparring.gd
 ```

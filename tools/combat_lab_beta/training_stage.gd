@@ -2,6 +2,18 @@ extends "res://tools/combat_lab_beta/preview.gd"
 ## A private live rig. The player runs the existing 60 Hz combat controller.
 ## The knight runs the lab's directional timing drill on its own clock.
 const Trial := preload("res://tools/combat_lab_beta/trial.gd")
+const Body := preload("res://tools/combat_lab_beta/gameplay_body.gd")
+const BodyScene := preload("res://tools/combat_lab_beta/gameplay_body.tscn")
+const Match := preload("res://tools/combat_lab_beta/knight_match.gd")
+const Sword := preload("res://tools/combat_lab_beta/sword_study.gd")
+var body: Body
+var match_options := {}
+var fighter_setup := {}
+var duelling: bool:
+	get: return not match_options.is_empty()
+var sword: bool:
+	get: return bool(fighter_setup.get("player_weapon", 0))
+var resetting := false
 const Study := preload("res://tools/combat_lab_beta/npc_study.gd")
 var study: Study
 var trial := Trial.new()
@@ -48,11 +60,38 @@ func _ready() -> void:
 	marker.mesh = mesh
 	marker.material_override = ink
 	add_child(marker)
+	body = BodyScene.instantiate()
+	body.stage = self
+	body.get_node("TargetLock").set_script(Body.ArenaLock)
+	add_child(body)
+	camera.current = true
 
 
 func setup(data: Dictionary) -> void:
 	restore(data)
 	restart()
+
+
+func set_camera(index: int) -> void:
+	camera_mode = index
+	body.select_view(index == 1)
+	update_view()
+
+
+func set_match(options: Dictionary) -> void:
+	if study: set_study({})
+	fighter_setup = options
+	match_options = options
+	if duel == null: duel = Match.new(self)
+	restart()
+
+
+func leave_match() -> void:
+	if not duelling: return
+	match_options = {}
+	Sword.equip(self, false, 0)
+	drill = Target.STILL
+	duel.reset(self)
 
 
 func set_study(options: Dictionary) -> void:
@@ -72,7 +111,12 @@ func set_study(options: Dictionary) -> void:
 
 
 func restart() -> void:
-	trial.restart(balance.capacity)
+	resetting = true
+	trial.restart(fighter_setup.get("player_stamina", balance.capacity))
+	if not fighter_setup.is_empty():
+		Sword.equip(self, sword, fighter_setup.player_armour)
+		trial.hp_cap[0] = fighter_setup.player_hp
+		trial.hp[0] = trial.hp_cap[0]
 	world_credit = 0
 	actor_credit = 0
 	dummy_credit = 0
@@ -87,7 +131,7 @@ func restart() -> void:
 	paid = 0
 	hit = false
 	selected = Action.HEAVY
-	drill = Target.STILL
+	drill = Target.ACTIVE if duelling else Target.STILL
 	_clock = 0
 	model._breath_phase = 0
 	tuning.values.range = opts.gap
@@ -98,13 +142,15 @@ func restart() -> void:
 	reset()
 	if study: study.restart()
 	attack.opponent = target.get_node("Collision")
+	resetting = false
+	if body: body.reset_view()
 	update_view()
 
 
 func update_view() -> void:
 	if rings: rings.visible = opts.grid
 	if study: study.draw_ranges()
-	marker.visible = opts.volumes and not study
+	marker.visible = opts.volumes and not study and not duelling
 	marker.position = target.position + Vector3.UP * 0.009
 	var reach := dummy_range()
 	marker.scale = Vector3(reach, 1, reach)
@@ -113,9 +159,11 @@ func update_view() -> void:
 	var pitch := tilt
 	var distance := zoom
 	if camera_mode == 1:
-		yaw = actor.rotation.y + 0.26
-		centre = actor.position + Basis(Vector3.UP, yaw) * Vector3(0.64, 1.17, -0.75)
-	elif camera_mode == 2:
+		body.follow_actor()
+		body.eye.current = true
+		return
+	camera.current = true
+	if camera_mode == 2:
 		pitch = 1.48
 		yaw = 0
 		distance = maxf(distance, 7.5)
@@ -130,6 +178,39 @@ func update_view() -> void:
 func _opponent() -> void:
 	# The inherited player tick may happen zero or several times per world tick.
 	pass
+
+
+func _heading() -> float:
+	if camera_mode == 1 and body and not resetting: return body._aim_heading()
+	return super._heading()
+
+
+func _walk(axis: Vector2) -> void:
+	if camera_mode == 1 and body and not resetting:
+		body.travel()
+	elif sword:
+		actor.rotation.y = _heading()
+		var motion := _translate(axis)
+		model.animate_motion(motion.length(), STEP, false, false, 1, false, MOVE, motion)
+	else:
+		super._walk(axis)
+
+
+func _pose(pose: float) -> void:
+	if sword and action in [Action.PARRY, Action.KICK]:
+		Sword.guard_pose(self)
+	else:
+		super._pose(pose)
+
+
+func recovery_span() -> Vector2i:
+	if sword and action in [Action.LIGHT, Action.OVERHEAD]: return Vector2i.ZERO
+	return super.recovery_span()
+
+
+func _cut() -> void:
+	if sword: Sword.tick(self)
+	else: super._cut()
 
 
 func _translate(axis: Vector2) -> Vector3:
@@ -160,14 +241,24 @@ func _move(current: int) -> int:
 
 func _amount(id: int) -> int:
 	var cost := Balance.Stamina.cost(balance, 0, id)
+	if sword and id in [Action.LIGHT, Action.OVERHEAD]:
+		cost = Balance.Stamina.cost(balance, 2, "Sweeping cut" if id == Action.LIGHT else "Heavy attack")
 	return roundi(cost.hit * (1.0 + 0.25 * trial.load_ratio()))
 
 
 func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 	if trial.finished or trial.factor(0, 5) == 0: return
+	if sword and next in [Action.HEAVY, Action.DRAW, Action.BASH]:
+		next = Action.OVERHEAD if next == Action.HEAVY else Action.LIGHT
 	if next in Balance.DAMAGE and not opts.unlimited and trial.stamina < _amount(next):
 		trial.say("Not enough stamina")
 		return
+	if sword:
+		if action in [Action.LIGHT, Action.OVERHEAD]: return
+		if next in [Action.LIGHT, Action.OVERHEAD]:
+			Sword.begin(self, next, axis)
+			_sync_move()
+			return
 	super.request(next, axis, switch_grip)
 	_sync_move()
 
@@ -204,6 +295,8 @@ func _sync_move() -> void:
 		phase = int(frame >= 8) + int(frame >= 16)
 	elif action == Action.BASH:
 		phase = int(frame >= Bash.DRIVE / 2) + int(frame >= Bash.DRIVE)
+	elif sword:
+		phase = int(frame >= 24) + int(frame >= 54) + 2 * int(frame >= 101)
 	elif action != Action.DRAW:
 		phase = attack.timing.phase_at(attack.progress)
 	var due := required if phase >= 2 else roundi(required / (6.0 if phase == 0 else 2.0))
@@ -213,7 +306,14 @@ func _sync_move() -> void:
 	if hit and not connected:
 		connected = true
 		var outcome := impact(move_id)
-		if not study or not study.resident: trial.strike(0, outcome.damage)
+		if duelling:
+			trial.rest = balance.rest_ms
+			return
+		if not study or not study.resident:
+			var amount: float = outcome.damage
+			if sword and move_id in [Action.LIGHT, Action.OVERHEAD]:
+				amount = 12 if move_id == Action.LIGHT else 32
+			trial.strike(0, amount)
 		if study: study.contact()
 		_hold = roundi(outcome.pause * 0.06)
 		trial.rest = balance.rest_ms
@@ -227,9 +327,13 @@ func _sync_move() -> void:
 func _miss() -> void:
 	if move_id < 0 or connected or miss_charged: return
 	miss_charged = true
-	trial.spend(balance[Balance.Stamina.keys(0, move_id)[1]], balance.rest_ms)
+	var keys := Balance.Stamina.keys(0, move_id)
+	if sword and move_id in [Action.LIGHT, Action.OVERHEAD]:
+		keys = Balance.Stamina.keys(2, "Sweeping cut" if move_id == Action.LIGHT else "Heavy attack")
+	trial.spend(balance[keys[1]], balance.rest_ms)
 	trial.say("Miss")
 	if study: study.note("Player missed")
+	if duelling and not parried: duel.note("Player missed")
 
 
 func simulate(delta: float) -> void:
@@ -240,9 +344,23 @@ func simulate(delta: float) -> void:
 	update_view()
 
 
+func _step() -> void:
+	if not duelling:
+		super._step()
+		return
+	actor_credit += (trial.attack_rate(0) if action not in [Action.IDLE, Action.DODGE] else 1.0) * trial.factor(0, 5)
+	while actor_credit >= 1.0:
+		actor_credit -= 1.0
+		super._step()
+		_sync_move()
+
+
 func tick_world() -> void:
 	if trial.finished: return
 	trial.tick(balance.regen)
+	if duelling:
+		duel.tick(self)
+		return
 	if study: study.before_player()
 	if trial.finished: return
 	actor_credit += (trial.attack_rate(0) if action not in [Action.IDLE, Action.DODGE] else 1.0) * trial.factor(0, 5)
@@ -358,6 +476,7 @@ func parry_prompt() -> String:
 
 
 func cue_text() -> String:
+	if duelling: return duel.hint()
 	if study: return study.hint()
 	if trial.finished: return ("Player down" if trial.hp[0] <= 0 else "Dummy down") + "   ·   Reset to retry"
 	if trial.factor(0, 5) == 0: return "Player stunned"

@@ -16,7 +16,7 @@ var apply_button: Button
 var section_keys := []
 var restore: Button
 var opponent: String:
-	get: return "NPC" if rig.study else "Dummy"
+	get: return "Knight" if rig.duelling else ("NPC" if rig.study else "Dummy")
 
 
 func _ready() -> void:
@@ -53,7 +53,9 @@ func select(index: int) -> void:
 			_slider("player_attack", "Your attacks", 110, 10, 200, 5)
 			_slider("dummy_move", opponent + " movement", 165, 0, 200, 5)
 			_slider("dummy_attack", opponent + " attacks", 220, 10, 200, 5)
-			if rig.study:
+			if rig.duelling:
+				_info(282, "Global speed changes the entire match. Movement changes footwork. Attack speed also changes guard timing.", 100)
+			elif rig.study:
 				_info(282, "Global speed includes timed effects. NPC movement changes chase speed or the pace of a daily routine. The NPC attacks slider adjusts windup and recovery.", 100)
 			else:
 				_info(282, "Global speed changes the entire simulation, including effects. Dummy movement controls closing the gap and returning home.", 100)
@@ -64,7 +66,7 @@ func select(index: int) -> void:
 			_slider("dummy_dealt", opponent + " deals", 102, 0, 300, 5)
 			_slider("taken", "You receive", 153, 0, 300, 5)
 			_slider("armor", opponent + " armour reduction", 204, 0, 90, 5)
-			_check("ignore_armor", "Ignore NPC armour" if rig.study else "Ignore dummy armour", 260)
+			_check("ignore_armor", "Ignore " + opponent.to_lower() + " armour", 260)
 			_check("criticals", "Every fifth hit deals 1.5×", 294)
 			readout = _info(335, "", 84, MINT)
 		2:
@@ -81,7 +83,9 @@ func select(index: int) -> void:
 			_check("effects", "Enable status effects", 108)
 			if not rig.study: _check("cue", "Show parry direction", 144)
 			_check("grid", "Show distance rings", 180)
-			if rig.study:
+			if rig.duelling:
+				_info(220, "Use Tab to lock onto the knight.", 29)
+			elif rig.study:
 				_info(220, "Range rings are in NPC setup.", 29)
 			else:
 				_check("volumes", "Show dummy reach", 216)
