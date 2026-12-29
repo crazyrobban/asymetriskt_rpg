@@ -48,7 +48,9 @@ func details() -> void:
 	move_badge = null
 	y = 0
 	if not selected:
-		label(nav, Rect2(22, 12, 716, 40), "Create the first entry in " + category, 19)
+		var empty_text := "Create the first entry in " + category
+		if category == "Weapons" and weapon_filter_id: empty_text = "No weapons match this type and search."
+		label(nav, Rect2(22, 12, 716, 40), empty_text, 19)
 		return
 	var row: Dictionary = book.rows[selected]
 	var tabs := ["Properties"]
@@ -68,9 +70,15 @@ func details() -> void:
 			scroll.scroll_vertical = 0
 			details())
 		tint(item, tab == section)
+	if category in ["Weapons", "Weapon types"]:
+		var type_page := category == "Weapon types"
+		var edit := button(nav, Rect2(417 if type_page else 550, 57, 196 if type_page else 116, 33),
+			"Edit weapon type" if type_page else "Edit weapon", build_weapon.emit.bind(category, selected))
+		edit.name = "EditWeapon"
+		tint(edit, true)
 	if category == "Weapons":
 		var linked := selected == book.bound
-		var b := button(nav, Rect2(560, 57, 235, 33), "Game axe   ·   Unbind" if linked else "Use as game axe", func():
+		var b := button(nav, Rect2(674, 57, 121, 33), "Unbind axe" if linked else "Bind to axe", func():
 			book.checkpoint()
 			book.bound = "" if linked else selected
 			details()
@@ -123,7 +131,33 @@ func field_name(k: String) -> String:
 	return {"class_id": "Class", "damage_scale": "Damage", "cost": "Stamina cost", "mass": "Weight", "pool": "Skill pool", "from": "Source", "parry_stagger": "Parry stagger"}.get(k, k.capitalize())
 
 
+func _weapon_overview(row: Dictionary) -> void:
+	var type_page := category == "Weapon types"
+	var data := book.values(selected)
+	label(body, Rect2(16, 0, 745, 30), "  ›  ".join(book.lineage(selected).map(book.title)), 14, MINT)
+	y = 36
+	info("A type is a reusable blueprint. Create Sword for a family, or Scimitar if several curved swords share settings. Use Weapons for an individual Iron Scimitar." if type_page else "This is an individual weapon. Edit a value here to customise this item, or edit the type to change its shared defaults.", DIM, 50)
+	if row.note: info(row.note, INK, 54)
+	var grip := S.Gear.summary(data, S.Gear.GRIPS)
+	var method := S.Gear.summary(data, S.Gear.METHODS)
+	var groups := S.Gear.GROUPS.keys().filter(func(k): return S.Gear.active(book, selected, k))
+	label(body, Rect2(16, y, 745, 35), grip + "     /     " + method, 16, GOLD)
+	y += 42
+	for pair in [["Weight", str(data.mass) + " kg"], ["Reach", str(data.reach) + " cm"], ["Base damage", str(data.base_damage)], ["Skills", str(book.slots(selected).size())]]:
+		label(body, Rect2(18, y, 241, 30), pair[0], 14, DIM)
+		label(body, Rect2(270, y, 450, 30), pair[1], 15, INK)
+		y += 33
+	y += 10
+	info("Property groups    /    " + "   ·   ".join(groups), DIM, 54)
+	tint(btn(16, 252, "Edit property groups  ›", build_weapon.emit.bind(category, selected)), true)
+	if row.parent: btn(279, 293, "Open parent   ·   " + book.title(row.parent), jump.bind(row.parent))
+	y += 56
+
+
 func properties(row: Dictionary) -> void:
+	if category in ["Weapons", "Weapon types"]:
+		_weapon_overview(row)
+		return
 	if category == "Animations":
 		motion_page()
 		var motion := book.values(selected)
@@ -165,8 +199,6 @@ func properties(row: Dictionary) -> void:
 	put(body, note, Rect2(16, y, 762, 34))
 	y += 40
 	var hint: String = {
-		"Weapons": "Edit here to change this weapon. Edit base to change other weapons that inherit from it.",
-		"Weapon types": "Every descendant follows your changes unless it has an override. Check References for the affected weapons.",
 		"Skills": "This skill is shared. To change one weapon, open that weapon’s Moveset and type the new value there.",
 		"Characters": "Pick a weapon and sources. Inspect shows computed values. NPCs from the game have a separate editor on the left.",
 		"Animations": "The six phases drive the four axe swings. Bash, kick, parry and dodge use their dedicated controllers.",

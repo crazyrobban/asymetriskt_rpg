@@ -9,6 +9,7 @@ const RED := Color("ffac8f")
 const POOL := ["Weapons", "Weapon types", "Movesets"]
 signal visit(tab: int)
 signal draft_replaced
+signal build_weapon(kind: String, id: String)
 var book: Book
 var selected := "executioner"
 var explicit_action := false
@@ -24,6 +25,10 @@ var search := LineEdit.new()
 var list := ItemList.new()
 var motion_filter: OptionButton
 var motion_groups := ["All categories"] + S.Motions.GROUPS.keys() + ["Unassigned"]
+var create_button: Button
+var duplicate_button: Button
+var weapon_filter: OptionButton
+var weapon_filter_id := ""
 var keys := []
 var category_buttons := {}
 var categories := ScrollContainer.new()
@@ -93,6 +98,10 @@ func _ready() -> void:
 	motion_filter = options(column, Rect2(11, 89, 232, 34), motion_groups, 0, func(_i):
 		populate()
 		if keys and not selected in keys: choose(keys.front()))
+	weapon_filter = options(column, Rect2(11, 89, 232, 34), [], -1, func(i):
+		weapon_filter_id = weapon_filter.get_item_metadata(i)
+		populate()
+		if selected not in keys: choose(keys.front() if keys else ""))
 	list.focus_mode = Control.FOCUS_NONE
 	list.add_theme_font_size_override("font_size", 14)
 	list.add_theme_constant_override("v_separation", 15)
@@ -101,8 +110,8 @@ func _ready() -> void:
 	list.add_theme_color_override("font_selected_color", MINT)
 	list.item_selected.connect(func(i): choose(list.get_item_metadata(i)))
 	put(column, list, Rect2(9, 93, 236, 451))
-	button(column, Rect2(11, 553, 111, 36), "+ New", prompt.bind("New"))
-	button(column, Rect2(130, 553, 113, 36), "Duplicate", prompt.bind("Duplicate"))
+	create_button = button(column, Rect2(11, 553, 111, 36), "+ New", prompt.bind("New"))
+	duplicate_button = button(column, Rect2(130, 553, 113, 36), "Duplicate", prompt.bind("Duplicate"))
 	put(self, inspector, Rect2(469, 56, 811, 602))
 	backdrop(inspector, Rect2(0, 0, 811, 602), PANEL)
 	put(inspector, nav, Rect2(0, 0, 811, 105))
@@ -217,6 +226,8 @@ func browse(kind: String) -> void:
 	query = ""
 	search.text = ""
 	var records := book.ids(kind)
+	if kind == "Weapons" and book.rows.has(weapon_filter_id):
+		records = records.filter(func(k): return weapon_filter_id in book.lineage(k))
 	choose(records.front() if not records.is_empty() else "")
 	explicit_action = false
 
@@ -242,6 +253,7 @@ func choose(id: String) -> void:
 
 
 func jump(id: String, page: String = "Properties") -> void:
+	if weapon_filter_id and weapon_filter_id not in book.lineage(id): weapon_filter_id = ""
 	if not book.rows.has(id): return
 	previous_path = [selected, section, move]
 	var char_view: bool = book.rows[id].kind == "Characters"
@@ -267,13 +279,32 @@ func back() -> void:
 func populate() -> void:
 	var motions := category == "Animations"
 	motion_filter.visible = motions
-	list.position.y = 131 if motions else 93
-	list.size.y = 413 if motions else 451
+	weapon_filter.visible = category == "Weapons"
+	if category == "Weapons":
+		if not book.rows.has(weapon_filter_id): weapon_filter_id = ""
+		weapon_filter.clear()
+		weapon_filter.add_item("All weapon types")
+		weapon_filter.set_item_metadata(0, "")
+		for type_id in book.weapon_types():
+			weapon_filter.add_item(book.type_label(type_id))
+			weapon_filter.set_item_metadata(weapon_filter.item_count - 1, type_id)
+			if type_id == weapon_filter_id: weapon_filter.select(weapon_filter.item_count - 1)
+	var gear := category in ["Weapons", "Weapon types"]
+	create_button.text = {"Weapons": "+ Create weapon", "Weapon types": "+ Create weapon type"}.get(category, "+ New")
+	create_button.position.y = 510 if gear else 553
+	create_button.size.x = 232 if gear else 111
+	duplicate_button.position.x = 11 if gear else 130
+	duplicate_button.size.x = 232 if gear else 113
+	duplicate_button.disabled = not selected
+	list.position.y = 131 if motions or category == "Weapons" else 93
+	list.size.y = (501 if gear else 544) - list.position.y
 	search.placeholder_text = "Find a motion or variant" if motions else "Search in list"
 	list.clear()
 	keys = []
 	var groups := {}
-	for id in book.ids(category):
+	var records := book.weapon_types() if category == "Weapon types" else book.ids(category)
+	for id in records:
+		if category == "Weapons" and weapon_filter_id and weapon_filter_id not in book.lineage(id): continue
 		var r: Dictionary = book.rows[id]
 		var family := ""
 		var words: String = r.title + " " + id + " " + r.note
@@ -293,7 +324,7 @@ func populate() -> void:
 		for id in groups[family]:
 			var r: Dictionary = book.rows[id]
 			keys.append(id)
-			var index := list.add_item(r.title)
+			var index := list.add_item(book.type_label(id) if category == "Weapon types" else r.title)
 			list.set_item_metadata(index, id)
 			list.set_item_tooltip(index, id + "\n" + r.note)
 			if id == selected: list.select(index)
@@ -306,6 +337,8 @@ func redraw_all() -> void:
 	if not book.rows.has(weapon): weapon = book.values(actor).weapon
 	if not book.rows.has(selected):
 		var choices := book.ids(category)
+		if category == "Weapons" and book.rows.has(weapon_filter_id):
+			choices = choices.filter(func(k): return weapon_filter_id in book.lineage(k))
 		selected = choices.front() if not choices.is_empty() else ""
 	if selected: category = book.rows[selected].kind
 	if characters and selected:
@@ -418,6 +451,9 @@ func publish() -> void:
 
 
 func prompt(action: String) -> void:
+	if action == "New" and category in ["Weapon types", "Weapons"]:
+		build_weapon.emit(category, "")
+		return
 	intent = action
 	ask_name.title = action + "   ·   " + category
 	input.text = book.title(selected) if action == "Rename" else (book.title(selected) + " copy" if action == "Duplicate" else "")
@@ -435,9 +471,7 @@ func named() -> void:
 		book.rows[selected].title = text
 		redraw_all()
 		return
-	var base: String = book.rows[weapon].parent if category == "Weapons" and book.rows.has(weapon) else ""
-	if category == "Weapons" and not base and book.rows.has("great_axe"): base = "great_axe"
-	var id := book.create(category, text, selected if intent == "Duplicate" else "", base)
+	var id := book.create(category, text, selected if intent == "Duplicate" else "")
 	motion_filter.select(0)
 	search.text = ""
 	query = ""

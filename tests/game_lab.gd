@@ -145,9 +145,12 @@ func run() -> void:
 			d.details()
 			await process_frame
 	d.browse("Weapons")
-	d.intent = "New"
-	d.input.text = "Festival axe"
-	d.named()
+	d.create_button.pressed.emit()
+	select_option(lab.builder.type_field, lab.builder.types.find("great_axe"))
+	lab.builder.name_field.text = "Festival axe"
+	lab.builder.name_field.text_changed.emit("Festival axe")
+	lab.builder.next_button.pressed.emit()
+	lab.builder.next_button.pressed.emit()
 	check(d.weapon == "festival_axe", "Create weapon")
 	d.replace_slot("flaming_strike", true)
 	check(book.slots("festival_axe").has("flaming_strike") and not book.slots("iron_axe").has("flaming_strike"), "Unique move")

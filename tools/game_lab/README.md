@@ -1,4 +1,4 @@
-# Game Lab beta · RPG-135, RPG-137 and RPG-138
+# Game Lab beta · RPG-135, RPG-137, RPG-138 and RPG-140
 
 Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this command from the repository root.
 
@@ -11,6 +11,20 @@ godot --path . tools/game_lab/game_lab.tscn
 Game Lab opens on **Game Data**. Use **Characters** to choose a fighter, **Actions** to tune a move, **Combos** to compare poses and **Playtest** to try the draft.
 
 The [original beta](../combat_lab_beta/README.md) remains available. Each lab has separate local settings.
+
+## Create a weapon type and a weapon
+
+A type holds the settings a family of weapons shares. A weapon is an individual item you can equip. Try this example in a spare draft slot.
+
+1. Open **Game Data → Weapon types → + Create weapon type**. Choose [how it is held and used](../../docs/screenshots/game-lab-wielding.png). Select both grips if the weapon can be used either way. Pick at least one combat method. Choose **Next**, name the type **Sword** and leave the parent empty.
+2. Choose **Configure type**. Select a group on the left and change its settings in the middle. The guide on the right explains each value. Set base damage to 40. In **Skills**, choose a shared moveset or link a skill. In **Animations**, check its motion and choose a variation where available. Use [**+ Property groups**](../../docs/screenshots/game-lab-property-groups.png) to show or hide optional settings. Hiding a group keeps its values. Click **Save weapon type**.
+3. Planning several scimitars? [Create another type](../../docs/screenshots/game-lab-weapon-type.png) called **Scimitar** and select **Sword** as its optional parent. Your grip and combat choices take priority. Save the type. For a single unusual sword you can skip this step and use Sword directly.
+4. Choose **Weapons → + Create weapon**. [Select the type](../../docs/screenshots/game-lab-new-weapon.png) from the list and name the item **Iron Scimitar**. If the type is missing, you can create it here and return with the weapon name and description intact.
+5. Choose **Create and edit**. In the [weapon editor](../../docs/screenshots/game-lab-weapon-editor.png), change damage to 45. **Save weapon** applies all groups together. Now change Sword damage to 42. The [individual weapon](../../docs/screenshots/game-lab-weapon-summary.png) keeps 45 until you choose **Restore base** on its damage field. It then follows the family again.
+
+**Cancel** discards the current editor session. Each saved weapon or type is one **Undo** step in the open draft. A type saved while creating a weapon remains available if you cancel the weapon. Use **Save draft** in Game Data to keep your work on disk.
+
+The preview still uses the great axe rig. Grip and method choices help organise the editor. Fields marked **Design data**, such as durability and spell power, are stored for future gameplay systems.
 
 ## Browse and assign great axe animations
 
@@ -63,7 +77,7 @@ Open **Extend** or **Full screen** and hover over a property for its meaning, so
 | Undo, Redo, Discard | Undo and redo retain up to 40 edits. Discard restores the last loaded or saved library. |
 | Save changes in Actions or Tuning | Applies supported weapon, action, damage, cost, combat rule and NPC edits to the open draft. Save the draft to keep them with the profile. |
 | Playtest settings | Temporary test conditions such as slowed time or unlimited stamina stay in the arena. |
-| Use as game axe | Chooses the one weapon profile to bind when publishing. Unbind to return the game axe to its original settings after publishing. |
+| Bind to axe | Chooses the one weapon profile to bind when publishing. Unbind to return the game axe to its original settings after publishing. |
 | Publish to game | Asks for confirmation, validates the library and writes [published.tres](../../game_data/published.tres) for the next game launch. This is a project file. Review its diff before sharing it. |
 
 The shipped resource is empty. The game keeps its original values until publication. The game maps light, heavy and overhead slots to left, right and overhead Greataxe attacks. It reads base damage, damage scaling, six phase times, attack speed and handling. Missing slots retain game defaults. Raider and Imp combat stats, XP, chase speed and detection settings are also supported. Lab drafts never load in the game.
@@ -83,6 +97,7 @@ The shipped resource is empty. The game keeps its original values until publicat
 godot --headless --path . --fixed-fps 60 --script tests/game_data.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_animations.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapons.gd
 godot --headless --path . --fixed-fps 60 --script tests/smoke.gd
 ```
 

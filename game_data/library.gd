@@ -55,6 +55,24 @@ func ids(kind: String) -> Array:
 	return rows.keys().filter(func(k): return rows[k].kind == kind)
 
 
+func weapon_types(exclude := "") -> Array:
+	var result := []
+	var types := ids("Weapon types")
+	_append_types(result, types, "", exclude)
+	return result
+
+
+func _append_types(result: Array, types: Array, parent: String, exclude: String) -> void:
+	for id in types:
+		if id == exclude or rows[id].parent != parent: continue
+		result.append(id)
+		_append_types(result, types, id, exclude)
+
+
+func type_label(id: String) -> String:
+	return "    ".repeat(maxi(0, lineage(id).size() - 1)) + title(id)
+
+
 func title(id: String) -> String:
 	return rows[id].title if rows.has(id) else "None"
 
@@ -397,6 +415,10 @@ func validate() -> String:
 			var spec: Array = schema(r.kind)[key]
 			if not r.fields.has(key) and not valid_field(spec, spec[0]): return "Missing default " + key
 	for id in rows:
+		if rows[id].kind in ["Weapons", "Weapon types"]:
+			var gear := values(id)
+			if not S.Gear.summary(gear, S.Gear.GRIPS): return "Choose how to wield " + title(id)
+			if not S.Gear.summary(gear, S.Gear.METHODS): return "Choose a combat method for " + title(id)
 		if rows[id].kind == "Animations":
 			var motion := values(id)
 			if motion.clip != "Unassigned" and S.Motions.style(motion) >= S.Motions.STYLES[motion.clip].size(): return "Invalid variation for " + title(id)

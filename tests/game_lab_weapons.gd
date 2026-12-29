@@ -1,0 +1,161 @@
+extends "res://tests/game_lab.gd"
+## Drive the same controls used by the creator without touching live profiles.
+
+
+func enter_name(builder, title: String) -> void:
+	builder.name_field.text = title
+	builder.name_field.text_changed.emit(title)
+
+
+func select_text(field: OptionButton, text: String) -> void:
+	for i in field.item_count:
+		if field.get_item_text(i).strip_edges() == text:
+			select_option(field, i)
+			return
+	check(false, "Missing option " + text)
+
+
+func run() -> void:
+	var lab = Lab.instantiate()
+	var path := "res://.godot/weapon-builder-%s" % OS.get_process_id()
+	lab.local_path = path + ".json"
+	lab.project_path = path + ".tres"
+	lab.tuning_path = path + ".cfg"
+	root.add_child(lab)
+	current_scene = lab
+	await process_frame
+	var d = lab.desk
+	var b = lab.builder
+	var book = lab.book
+	var before = book.snapshot()
+	d.browse("Weapon types")
+	d.create_button.pressed.emit()
+	check(b.visible and b.next_button.disabled, "No silent functionality choices")
+	b.checks.one_handed.button_pressed = true
+	check(b.next_button.disabled, "Require a combat method")
+	b.checks.two_handed.button_pressed = true
+	b.checks.melee.button_pressed = true
+	await capture("game-lab-wielding")
+	b.next_button.pressed.emit()
+	check(b.next_button.disabled, "Require a name")
+	enter_name(b, "Sword")
+	b.note_field.text = "A family of bladed melee weapons."
+	b.note_field.text_changed.emit()
+	b.next_button.pressed.emit()
+	check(b.group == "Physical" and b.work.rows.sword.parent == "", "Independent weapon type")
+	b.fields.mass.value = 1.5
+	b.fields.reach.value = 95
+	b.markers.Damage.pressed.emit()
+	b.fields.base_damage.value = 35
+	b.markers.Physical.pressed.emit()
+	check(b.fields.mass.value == 1.5 and book.data() == before, "Groups preserve private edits")
+	await capture("game-lab-property-groups")
+	b.open_group("Skills")
+	select_text(b.fields.add_skill, "Heavy attack")
+	select_text(b.fields.add_skill, "Parry")
+	b.open_group("Animations")
+	check(b.fields.has("heavy") and b.fields.has("parry"), "Skills automatically supply animations")
+	select_text(b.fields.heavy, "Heavy diagonal   /   Explosive diagonal")
+	b.open_group("Property groups")
+	check(not b.markers.has("Magic"), "Melee recommendations")
+	b.fields.show_magic.button_pressed = true
+	check(b.markers.has("Magic"), "Add optional group")
+	b.open_group("Magic")
+	b.fields.spell_power.value = 25
+	for title in b.LINKS:
+		b.open_group(title)
+		select_option(b.fields[b.LINKS[title][0]], 1)
+	b.next_button.pressed.emit()
+	check(not b.visible and d.selected == "sword" and book.past.size() == 1, "Save all groups in one edit")
+	check(book.values("sword").one_handed and book.values("sword").two_handed, "Both grips")
+	check(book.values("sword").effects.size() == 1 and book.values("sword").proficiency != "", "Resources saved")
+	check(book.slots("sword").heavy.fields.animation == "greataxe_heavy_1", "Motion assigned")
+	d.create_button.pressed.emit()
+	b.checks.one_handed.button_pressed = true
+	b.checks.melee.button_pressed = true
+	b.next_button.pressed.emit()
+	enter_name(b, " sword ")
+	check(b.next_button.disabled, "Duplicate type names rejected")
+	enter_name(b, "Scimitar")
+	select_text(b.type_field, "Sword")
+	await capture("game-lab-weapon-type")
+	b.next_button.pressed.emit()
+	check(b.fields.mass.value == 1.5 and b.markers.has("Magic"), "Inherit groups and values")
+	b.fields.mass.value = 1.2
+	b.next_button.pressed.emit()
+	check(book.rows.scimitar.parent == "sword" and not book.values("scimitar").two_handed, "Optional parent and specific grip")
+	d.browse("Weapons")
+	d.create_button.pressed.emit()
+	enter_name(b, "Iron Scimitar")
+	check(b.next_button.disabled, "Require explicit weapon type")
+	select_text(b.type_field, "Scimitar")
+	await capture("game-lab-new-weapon")
+	b.next_button.pressed.emit()
+	check(is_equal_approx(b.fields.mass.value, 1.2) and b.work.rows.iron_scimitar.fields.is_empty(), "No copied values")
+	b.fields.mass.value = 1.4
+	b.open_group("Damage")
+	b.fields.base_damage.value = 40
+	b.open_group("Physical")
+	await capture("game-lab-weapon-editor")
+	b.next_button.pressed.emit()
+	check(book.lineage("iron_scimitar") == ["sword", "scimitar", "iron_scimitar"], "Three-level hierarchy")
+	check(book.values("scimitar").base_damage == 35 and book.values("iron_scimitar").base_damage == 40, "Isolated overrides")
+	check(book.slots("iron_scimitar").heavy.fields.animation == "greataxe_heavy_1", "Inherited skill and variation")
+	select_text(d.weapon_filter, "Sword")
+	check(d.keys == ["iron_scimitar"], "Filter includes descendant types")
+	await capture("game-lab-weapon-summary")
+	d.nav.get_node("EditWeapon").pressed.emit()
+	b.fields.mass.value = 7
+	b.open_group("Effects")
+	b.cancel()
+	check(is_equal_approx(book.values("iron_scimitar").mass, 1.4) and book.past.size() == 3, "Cancel drops all changes")
+	d.nav.get_node("EditWeapon").pressed.emit()
+	b.body.find_child("Restore_mass", true, false).pressed.emit()
+	b.next_button.pressed.emit()
+	check(not book.rows.iron_scimitar.fields.has("mass"), "Restore follows current base")
+	d.history(true)
+	check(is_equal_approx(book.values("iron_scimitar").mass, 1.4), "One-step undo")
+	d.history(false)
+	d.jump("sword")
+	d.nav.get_node("EditWeapon").pressed.emit()
+	b.fields.reach.value = 110
+	b.open_group("Identity")
+	check(b.type_field.item_count == book.ids("Weapon types").size() - 1, "Self and descendants excluded")
+	b.next_button.pressed.emit()
+	d.save_profile()
+	var reload = lab.bridge.Book.new()
+	check(reload.read_file(lab.local_path), "Save and reload")
+	check(reload.values("iron_scimitar").reach == 110 and reload.values("iron_scimitar").base_damage == 40, "Live inheritance after reload")
+	check(reload.values("iron_scimitar").spell_power == 25 and reload.slots("iron_scimitar").has("parry"), "Group and skill persistence")
+	var committed = book.snapshot()
+	d.create_button.pressed.emit()
+	b.checks.two_handed.button_pressed = true
+	b.checks.ranged.button_pressed = true
+	b.checks.spellcasting.button_pressed = true
+	b.next_button.pressed.emit()
+	enter_name(b, "Test hybrid")
+	b.next_button.pressed.emit()
+	check(b.markers.has("Ranged combat") and b.markers.has("Ammunition") and b.markers.has("Magic"), "Hybrid recommendations")
+	b.cancel()
+	check(book.data() == committed, "Cancel creation leaves no partial record")
+	d.browse("Weapons")
+	d.create_button.pressed.emit()
+	enter_name(b, "Bronze Rapier")
+	b.note_field.text = "A quick blade"
+	b.note_field.text_changed.emit()
+	b.stage.find_child("SwitchCreation", true, false).pressed.emit()
+	b.checks.one_handed.button_pressed = true
+	b.checks.melee.button_pressed = true
+	b.next_button.pressed.emit()
+	enter_name(b, "Rapier")
+	select_text(b.type_field, "Sword")
+	b.next_button.pressed.emit()
+	b.next_button.pressed.emit()
+	check(b.visible and b.parent_id == "rapier" and b.title_text == "Bronze Rapier" and b.description == "A quick blade", "Return to partially filled weapon")
+	b.cancel()
+	check(book.rows.has("rapier") and not book.rows.has("bronze_rapier"), "Cancel weapon keeps separately saved type")
+	d.browse("Weapons")
+	select_text(d.weapon_filter, "Rapier")
+	check(d.keys.is_empty() and not d.selected, "Empty type filter does not expose a different weapon")
+	print("Weapon builder checks complete, %d failures" % failures)
+	quit(int(failures > 0))

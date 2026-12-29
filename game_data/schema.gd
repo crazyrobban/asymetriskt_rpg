@@ -15,6 +15,7 @@ const OPS := ["Add", "Subtract", "Percent", "Multiply", "Override", "Minimum", "
 const EVENTS := ["On hit", "On attack", "On parry", "On dodge", "On miss", "On kill", "On use", "While equipped"]
 const STACK := ["Refresh", "Stack", "Keep strongest", "Unique"]
 const TYPES := ["Weapons", "Weapon types", "Movesets"]
+const Gear := preload("res://game_data/weapon_properties.gd")
 const WEAPON := {
 	"base_damage": [100, 0, 500, 1, "pts"], "reach": [121.6, 85, 165, 0.1, "cm"], "mass": [8.5, 1, 20, 0.1, "kg"],
 	"attack_speed": [100, 60, 160, 1, "%"], "handling": [100, 60, 160, 1, "%"], "push": [20, 0, 80, 1, "cm"],
@@ -89,7 +90,9 @@ const HINTS := {
 
 static func fields(kind: String) -> Dictionary:
 	var f := {}
-	if kind in ["Weapons", "Weapon types"]: f = WEAPON.duplicate()
+	if kind in ["Weapons", "Weapon types"]:
+		f = WEAPON.merged(Gear.EXTRA)
+		for group in Gear.OPTIONAL: f[Gear.flag(group)] = [false]
 	elif kind == "Skills": f = SKILL.duplicate()
 	elif kind == "Animations":
 		f = {"clip": ["Heavy", CLIPS + ["Unassigned"]], "style": [-1, -1, 3, 1, ""]}

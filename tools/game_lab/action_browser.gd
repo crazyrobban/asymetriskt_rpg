@@ -92,13 +92,12 @@ func choose() -> void:
 	show()
 	filters.show()
 	sidebar.hide()
-	types = [""]
-	_add_types("", book.ids("Weapon types"))
+	types = [""] + book.weapon_types()
 	type_field.clear()
 	type_field.add_item("Choose a weapon type…")
 	for id in types.slice(1):
 		var path := book.lineage(id)
-		type_field.add_item("    ".repeat(path.size() - 1) + book.title(id))
+		type_field.add_item(book.type_label(id))
 		type_field.set_item_tooltip(type_field.item_count - 1, "  ›  ".join(path.map(book.title)))
 	if book.ids("Weapons").any(func(w): return _family(w) == "@none"):
 		types.append("@none")
@@ -110,13 +109,6 @@ func choose() -> void:
 	if target in weapons:
 		weapon_field.select(weapons.find(target))
 		_weapon_changed(weapon_field.selected)
-
-
-func _add_types(parent: String, candidates: Array) -> void:
-	for id in candidates:
-		if book.rows[id].parent != parent: continue
-		types.append(id)
-		_add_types(id, candidates)
 
 
 func _family(id: String) -> String:
