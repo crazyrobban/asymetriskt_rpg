@@ -798,6 +798,84 @@ Slå av och på vikt, rustningsbegränsningar, terräng, strukturskada, fallskad
 | Släpp samma karaktär från olika höjder på sten och mjuk mark. Upprepa med fallteknik. | Logga fart vid nedslaget, uthållighet, obalans, trauma, hälsoskada och tid till nästa handling. |
 | Hoppa över ett lågt svep och upprepa mot ett hugg i brösthöjd. Låt sedan spelaren själv göra ett hoppanfall. | Granska vapnets träffbana bildruta för bildruta. Hinner motståndaren kontra efter en miss? |
 
+### Smygande, rörelseljud och upptäckt
+
+**Vi vill kunna smyga både upprätt och på huk.** I en folksamling kan spelaren följa någon genom att gå långsamt och se ut som vilken förbipasserande som helst. Att huka sig bakom samma person mitt på torget kan väcka misstankar hos en vakt. I skogen kan spelaren i stället huka sig bakom en låg sten, vänta på åskan och ta sig över en grusgång medan mullret döljer stegen.
+
+- **Långsam gång** ger diskreta steg och en vanlig upprätt hållning.
+- **Smygande på huk** ger ännu tystare steg och gör det lättare att hålla sig under ett lågt skydd.
+- **Inlärda tekniker** kan förbättra fotisättningen, hålla lös utrustning stilla eller hjälpa spelaren att utnyttja skydd.
+
+I prototypen väljer [fotstegen](player/footsteps.gd) ljud efter underlaget när foten sätts ner. [Fiendens avståndskontroll](enemies/detection.gd) har som standard tio meters räckvidd, som halveras när målet smyger. Nästa steg är att låta syn och hörsel ge NPC:n olika ledtrådar. Spelarens ljudvolym ska kunna ändras eller stängas av utan att påverka vad en NPC hör.
+
+#### Vad kan en NPC uppfatta?
+
+| Källa | Vad kan påverka upptäckten? |
+| --- | --- |
+| Syn | Synfält, avstånd, belysning, rörelse, hållning och skymmande föremål |
+| Hörsel | Fotsteg, utrustning, underlag, handlingar, hinder och omgivningsljud |
+| Tidigare iakttagelser | Upprepade ljud, misstänkt beteende, tidigare möten och en nyligen avslutad strid |
+
+Börja med dessa tre. Senare kan en varelse följa blodvittring med hjälp av vinden eller en magiker upptäcka spår av en besvärjelse eller ett förtrollat föremål.
+
+#### Hur långt hörs en handling?
+
+Prova följande grundvärden i en tyst, öppen miljö med samma lyssnare. Låt fotsteg följa fotens markkontakt och ge andra handlingar egna ljudhändelser. En riddare kan få plåtarna att skramla när hen vrider överkroppen utan att ta ett enda steg.
+
+| Rörelse | Höravstånd | Annan handling | Höravstånd |
+| --- | ---: | --- | ---: |
+| Stå helt stilla | 0 m | Dra ett vapen | 4 m |
+| Smyga på huk | 2 m | Rulla | 8 m |
+| Gå | 5 m | Landa efter ett hopp | 12 m |
+| Jogga | 10 m | Landa tungt | 25 m |
+| Sprinta | 20 m | Svinga ett vapen | 15 m |
+| Gå långsamt upprätt | Prova mellan 2 och 5 m | Vapen slår mot varandra | 30 m |
+
+**Utrustning.** Låt varje del ha ett eget ljudvärde. Tyg och mjuka läderstövlar kan vara nästan ljudlösa, läderrustning svagt hörbar och lös packning tydligt hörbar. Ringbrynja, plåt och tunga metallstövlar kan höras långt. Vaddering dämpar skrammel, god passform minskar ljud vid rörelse och skadade fästen kan öka det. Tysta sulor påverkar fotstegen. En förtrollning kan tysta utvalda ljudkällor och ändå låta en svärdsklinga höras vid träff.
+
+**Underlag och omgivning.** Jämför samma steg på gräs, löst grus och i grunt vatten. Regn, åska, vattenfall, hård vind, ett slagsmål eller sorlet på ett värdshus kan maskera ljud. Prova även hur en vägg eller stängd dörr dämpar ljudet som når lyssnaren.
+
+**Räkneexempel.** Vanlig gång hörs på 5 m. Grus lägger till 3 m och plåtrustningen 4 m. Smygvana drar av 2 m och kraftigt regn 4 m. Kvar blir 6 m. En plundrare på 5 m avstånd hör steget och blir misstänksam. En likadan plundrare på 7 m avstånd hör det inte. Visa varje bidrag i labbet så att vi kan prova andra beräkningar senare.
+
+#### Från misstanke till strid
+
+Ett ljud ger en plats att undersöka. Om spelaren flyttar sig tyst efteråt ska vakten gå till platsen där ljudet hördes. Prova att kasta en sten eller krossa en flaska för att dra bort vakten från en dörr medan en medspelare passerar.
+
+| Tillstånd | Exempel på reaktion |
+| --- | --- |
+| Ovetande | Fortsätter patrullera eller arbeta. |
+| Misstänksam | Stannar upp och vänder sig mot ljudet. |
+| Undersöker | Går till den senast hörda platsen. |
+| På sin vakt | Drar vapnet och söker aktivt efter ett hot. |
+| I strid | Har identifierat ett hot och agerar mot det. |
+| Söker efter målet | Söker vid den senast kända positionen och återgår så småningom till sin syssla om inga nya spår dyker upp. |
+
+Låt tydliga synintryck och upprepade ljud ge olika reaktioner. Prova hur länge misstanken finns kvar och om en stridsvan vakt och en civil reagerar olika på samma händelse.
+
+#### Smygprov i Game Lab
+
+Under *Movement → Stealth & Detection* vill vi kunna ändra en sak i taget och direkt se varför vakten reagerade. Låt varje vy öppna den delade definition som äger värdet. Visa källa, standardvärde, en förklaring och möjlighet att återställa.
+
+| Var ändrar vi värdet? | Vad kan vi ställa in? |
+| --- | --- |
+| *Movement* och *Actions* | Grundljud för gångarter och handlingar samt när i rörelsen ljudet uppstår |
+| *Game Data → Equipment* och *Terrain* | Ljud från enskilda föremål, rustningsdelar och underlag |
+| *Game Data → Modifiers* | Bonusar från smygvana, egenskaper och effekter |
+| *Characters → Perception* | Hörsel, synfält, synavstånd och känslighet för rörelse |
+| *Characters → Behaviour* | När misstanken växer eller avtar, vad som utlöser en undersökning och hur länge sökandet pågår |
+| *Playtest* | Tillfälliga villkor som regn, bakgrundsljud, belysning, hinder och vakternas startpositioner |
+
+Visa en växande ring vid ljudkällan, synfält, vaksamhet, senast kända position och platsen varje NPC är på väg att undersöka. Logga tid, ljudkälla, grundvärde, varje ändring, slutligt höravstånd, avstånd till lyssnaren och reaktionen i beteendemonitorn. Slå av och på utrustning, underlag, smygvana, bakgrundsljud och hinder var för sig. Spara startläget och upprepa med samma vaktrutt.
+
+| Försök | Vad vill vi kunna avgöra? |
+| --- | --- |
+| Följ samma person upprätt och på huk på torget. Upprepa bakom en låg mur. | När hjälper den lägre hållningen och när drar den till sig blickar? |
+| Placera två plundrare på 5 och 7 m utom synhåll. Gå över grus i plåt och växla mellan regn och uppehåll. | Stämmer reaktionerna med räkneexemplet? Blir resultatet detsamma när spelaren stänger av ljudet? |
+| Gå över gräs, grus och vatten. Byt stövlar, stå sedan still och vrid överkroppen i plåt. | Kan vi skilja ljud från fotisättning, underlag och rustning i loggen? |
+| Korsa en gång före, under och efter en åskknall. Upprepa med en stängd dörr. | När hör vakten stegen och hur mycket dämpar dörren? |
+| Låt en spelare kasta en sten medan den andra smyger förbi. | Undersöker vakten nedslagsplatsen? Kan båda komma undan utan att vakten känner till deras nya positioner? |
+| Låt vakten upptäcka spelaren och tappa sikten runt ett hörn. Prova sedan ett nytt ljud. | När övergår strid i sökande, vilket spår följer vakten och när återupptas patrullen? |
+
 ### Första rörelseprovet i Game Lab
 
 En framtida flik *Movement* kan använda samma karaktär och utrustning som *Characters* och *Playtest*. Prova en bana med dörröppning, trappa, backe och olika underlag.
