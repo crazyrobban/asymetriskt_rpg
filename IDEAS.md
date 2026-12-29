@@ -876,6 +876,108 @@ Visa en växande ring vid ljudkällan, synfält, vaksamhet, senast kända positi
 | Låt en spelare kasta en sten medan den andra smyger förbi. | Undersöker vakten nedslagsplatsen? Kan båda komma undan utan att vakten känner till deras nya positioner? |
 | Låt vakten upptäcka spelaren och tappa sikten runt ett hörn. Prova sedan ett nytt ljud. | När övergår strid i sökande, vilket spår följer vakten och när återupptas patrullen? |
 
+### Rörelseanimationer och övergångar
+
+**Vi vill prova en hybridlösning för spelare och NPC:er.** Låt spelet beräkna gång, löpning, sidsteg och fotplacering utifrån hastighet, riktning och underlag. Använd särskilt utformade animationer för bland annat tvära vändningar, undanmanövrer, attacker och klättring. När rörelser möts behöver vi ta hänsyn till vilken fot som bär vikten, var vapnet befinner sig och hur mycket fart karaktären har kvar.
+
+Börja med gemensamma rörelser. Vänta med individuella rörelsestilar för exempelvis riddaren, banditen och lönnmördaren. Vapnets ställning, last och karaktärens tillstånd ska fortfarande kunna synas. En utmattad krigare kan sänka axlarna och andas tungt. En skadad krigare kan skydda armen eller behöva ta ett extra steg för att återfå balansen.
+
+#### Från en rörelse till nästa
+
+| Övergång | Vad ska synas? |
+| --- | --- |
+| Stå still → gå → springa | Flytta tyngden till stödbenet, ta första steget och öka steglängden gradvis. |
+| Sprint → stopp eller helomvändning | Luta kroppen bakåt, ta bromssteg och sätt ner en fot att vända kring. |
+| Gå → smyga → sprinta | Sänk kroppen under pågående steg. Res kroppen och skjut ifrån vid ruschen. |
+| Utforskning → strid | Anpassa fotställningen, höj vapnet och inta rätt gard för vapnet. |
+| Sprint → anfall | Ta med farten in i anfallet. Prova starten med både vänster och höger fot i marken. |
+| Anfall → förflyttning | Utgå från vapnets slutläge och ta nästa steg med den fria foten. |
+| Landning → löpning | Ta emot stöten och fortsätt framåt utan att först återgå till viloställningen. |
+
+Låt huvud och blick följa ett mål medan benen rör sig åt sidan. Överkropp, armar och händer kan dra vapnet under jogg eller hålla garden under reträtt. Bäckenet förmedlar viktförskjutningen till benen. Ett tungt hugg kan behöva styra hela kroppen under en del av rörelsen.
+
+**Fotarbete.** Om vänster fot står stadigt när spelaren inleder ett hugg kan nästa steg tas med höger. Prova spegelvända starter där det passar vapengreppet. Låt stödfoten stå kvar tills vikten flyttats, anpassa foten efter marken och utlös stegljudet vid kontakten. Kontrollera att ett snabbt nytt kommando under inbromsningen får omedelbar respons utan att fötterna glider eller hoppar till en ny plats.
+
+#### Granska animationer och övergångar i Game Lab
+
+Under *Movement → Animations* väljer vi rörelse, riktning och ställning. För gång framåt under utforskning kan vi prova 0,95 m steglängd, 1,8 steg/s, 12 cm fotlyft, 35° armpendling, 12° vridning av överkroppen, 4 cm rörelse i sidled och 5° framåtlutning. Visa den resulterande farten och jämför med hur långt karaktären faktiskt förflyttar sig.
+
+Under *Movement → Transitions* väljer vi två rörelser. Prova **sprint → tungt hugg** med vänster stödfot, 250 ms övergång och 75 % bibehållen fart. Testa också olika tider för överkropp och ben, exempelvis 150 respektive 300 ms. Låt oss växla mellan gemensam och separat övergångstid, låsa stödfoten och bevara vapnets läge vid bytet.
+
+Jämför slutposen i första rörelsen med startposen i nästa som i *Combos*. Visa fotkontakter, glidsträcka, tyngdpunkt, rörelseriktning och vapnets bana. Spela upp i normal fart, i slow motion eller bildruta för bildruta. Upprepa med andra foten i marken och prova sedan själv med spelkameran. Mät tiden från knapptryckning till första synliga reaktion.
+
+### Rörelse och rotation under anfall och försvar
+
+Under *Actions → Movement & Rotation* vill vi redigera **varje handling och varje animationsfas för sig**. Öppnar vi järnyxans tunga hugg gäller ändringen just det hugget på järnyxan. Visa ärvda värden, var de kommer från och hur vi återställer dem. Låt oss prova ändringarna i utökad vy eller helskärm med förklaringar, *Save* och *Cancel*.
+
+Alla siffror är startvärden för speltest. Skilj på tre bidrag till rörelsen.
+
+- **Spelarens styrning.** Ange hur stor del av den vanliga farten framåt, bakåt och i sidled som finns kvar samt hur snabbt karaktären får vrida sig. Visa även m/s och grader/s. Vid 3,2 m/s framåt ger 50 % möjlighet att gå i 1,6 m/s. Kameran kan fortfarande följa musen fritt.
+- **Handlingens egen rörelse.** Ett hugg kan ta ett steg även när spelaren släppt alla riktningstangenter. Prova 0,35 m framåt, 0,10 m i sidled och 15° kroppsvridning under uppladdningen. Vid 0 % spelarstyrning följer karaktären fortfarande hugget.
+- **Fart från föregående rörelse.** Prova att behålla 30 % av ingångsfarten. Visa hur den påverkar den faktiska banan så att samma ansats inte räknas två gånger.
+
+#### Tungt yxhugg
+
+| Fas | Framåt | Bakåt | Sidled | Vridning |
+| --- | ---: | ---: | ---: | ---: |
+| Förberedelse | 100 % | 100 % | 100 % | 100 % |
+| Uppladdning | 50 % | 25 % | 40 % | 60 % |
+| Acceleration | 10 % | 0 % | 0 % | 20 % |
+| Träff | 0 % | 0 % | 0 % | 5 % |
+| Efterrörelse | 0 % | 0 % | 0 % | 10 % |
+| Återhämtning | 75 % | 75 % | 75 % | 80 % |
+
+Prova att återge kontrollen gradvis. Jämför med ett dolkstick där spelaren kan fortsätta ta sidsteg längre in i rörelsen. Låt procent och grader/s vara två sätt att visa samma vridgräns i fasen.
+
+#### Blockering och parering
+
+| Handling och fas | Framåt | Bakåt | Sidled | Vridning |
+| --- | ---: | ---: | ---: | ---: |
+| Höja garden | 80 % | 80 % | 80 % | 100 % |
+| Hålla garden | 65 % | 80 % | 70 % | 90 % |
+| Ta emot en träff | 0 % | 20 % | 0 % | 20 % |
+| Återhämta sig efter träff | 40 % | 50 % | 40 % | 60 % |
+| Sänka garden | 100 % | 100 % | 100 % | 100 % |
+| Bruten gard | 0 % | 0 % | 0 % | 0 % |
+| Förbereda parering | 80 % | 80 % | 80 % | 100 % |
+| Aktiv parering | 20 % | 20 % | 20 % | 40 % |
+| Lyckad parering | 60 % | 60 % | 60 % | 80 % |
+| Misslyckad parering | 20 % | 20 % | 20 % | 30 % |
+| Återhämtning efter parering | 80 % | 80 % | 80 % | 100 % |
+
+En lyckad parering kan ge tid att byta position inför en kontring. Vid bruten gard kan slaget fortfarande föra försvararen bakåt trots att spelaren saknar kontroll över steget.
+
+#### Undanmanöver
+
+| Fas | Spelarstyrd förflyttning | Justering av riktning |
+| --- | ---: | ---: |
+| Förberedelse | 50 % | 100 % |
+| Frånskjut | 0 % | 20 % |
+| Själva undanmanövern | 0 % | 5 % |
+| Landning | 0 % | 20 % |
+| Återhämtning | 80 % | 80 % |
+
+Låt varje teknik styra sin egen bana. Jämför hur mycket det går att styra om en rullning i fart och ett kort garderat sidsteg.
+
+#### Rörlig gard och att ta spjärn
+
+**Gör försvarets effektivitet under rörelse redigerbar.** Att kunna backa i 80 % av vanlig fart med höjd sköld säger inget om hur bra skölden tar emot nästa träff. Ge stillastående, framryckning, reträtt, sidsteg och en ställning med spjärn egna inställningar för uthållighetskostnad vid träff, tillfällig obalans, trauma och hur långt försvararen knuffas. Börja med samma skydd i alla riktningar och låt oss slå på varje skillnad för sig. Utgå från faktisk rörelse i förhållande till den inkommande stöten.
+
+- **Rörlig gard.** Prova att en försvarare som följer med slaget bakåt får mindre strukturskada men ger upp mark. Den som går mot slaget kan ta emot en kraftigare stöt men komma närmare en kontring. Testa om skillnaden känns rimlig innan vi bestämmer värdena.
+- **Ta spjärn.** Som möjlig inlärd teknik kan riddaren plantera fötterna inför en rusande fiende. Prova lägre uthållighetskostnad vid träff, mindre strukturskada och större motstånd mot knuffar. I gengäld står riddaren stilla och kan bara vrida sig långsamt, vilket öppnar för anfall från sidan.
+
+Visa skyddsvinkeln framför kroppen som en båge. Prova en total vinkel på 45° med dolk, 70° med svärd, 80° med tvåhandsyxa, 90° med bucklare, 120° med sköld och 160° med tornsköld. Jämför vinkelgränsen med var vapnet faktiskt möter skölden eller försvararens vapen. Ett slag inom bågen kan fortfarande passera vid sidan av skyddet.
+
+#### Försvarsprov i Game Lab
+
+Visa tillåten rörelseyta, skyddsbåge, planerad förflyttning och faktisk bana medan vi drar i tidslinjen. Logga fas, ingångsfart, riktning, träffpunkt, förbrukad uthållighet, obalans, trauma och förflyttning efter stöten.
+
+1. Upprepa samma tunga hugg utan riktningsknapp och sedan med rörelse framåt, bakåt och i sidled. Kontrollera vad som kommer från spelarens styrning och vad som hör till animationen.
+2. Låt samma riddare ta emot samma slag på plan mark med höjd sköld. Stå stilla, gå framåt, backa, ta sidsteg och ta spjärn. Håll last, startuthållighet, strukturskada och slagets riktning lika. Jämför först med samma försvarsvärden och sedan med en ändring i taget.
+3. Byt från bucklare till tornsköld. Flytta angriparen från rakt fram till strax innanför och utanför skyddsbågen. Hinner en försvarare som tagit spjärn vända sig? Upprepa på grus och i en backe.
+4. Jämför lyckad parering, misslyckad parering och bruten gard. När kan spelaren ta ett eget steg, vrida sig och kontra igen? Granska samma ögonblick med fri kamera och mållåsning.
+5. Spela upp en rullning och ett garderat sidsteg. Försök styra om under frånskjut, mitt i rörelsen och vid landning. Jämför slutpositionen och när styrningen återkommer.
+
 ### Första rörelseprovet i Game Lab
 
 En framtida flik *Movement* kan använda samma karaktär och utrustning som *Characters* och *Playtest*. Prova en bana med dörröppning, trappa, backe och olika underlag.
