@@ -404,6 +404,55 @@ På resa får tyngden främst märkas när man accelererar eller springer länge
 
 Skilj på kamerans riktning, vart kroppen är vänd, färdriktningen och attackens riktning. Låt spelaren sikta om under förberedelsen, vrida sig mindre när vapnet accelererar och följa slagets bana när hugget väl är på väg. Då kan en motståndare faktiskt kliva ur ett tungt hugg.
 
+### Rörelseprofiler i Game Lab
+
+**Första valet är kamerastyrning med sidsteg även utan mållåsning.** Musen styr kameran och karaktären följer dess riktning. W går framåt, S backar, A och D ger sidsteg och Skift + W ger sprint. Håll Alt för att se dig omkring utan att ändra kroppens riktning eller färdvägen. Vänster musknapp används för anfall, höger för parering och Tab för mållåsning.
+
+Prova tre sparade profiler under *Movement*. Byt profil med en knapp mitt i ett speltest så att vi kan känna skillnaden med samma karaktär och utrustning.
+
+| Profil | Utan mållåsning | Sidsteg och gång bakåt | Fri kamera | Vändning i sprint |
+| --- | --- | --- | --- | --- |
+| Kamerastyrd (första valet) | Kroppen följer kameran | Alltid | Håll Alt | Valbar |
+| Inspirerad av Elden Ring | Kroppen vänder sig i färdriktningen | Vid mållåsning | Normalt olåst | Vändsteg |
+| Hybrid | Följ färdriktningen under utforskning och kameran i strid | I stridsläge | Under utforskning | Vändsteg |
+
+Med mållåsning försöker karaktären hålla motståndaren framför sig. En fiende som rusar förbi ska kunna komma runt ryggen om karaktären inte hinner vända sig. Mållåsning ska respektera samma begränsningar som manuell styrning under ett hugg.
+
+Låt oss skapa en egen profil genom att ändra en regel i taget. Vi kan till exempel behålla sidsteg men låta S vända karaktären under utforskning. Separata val styr om kroppen följer kameran, om överkroppen får vrida sig, om fötterna flyttas vid stillastående och om sprint kräver ett vändsteg. Prova åtta rörelseriktningar med fart framåt på 100 %, snett framåt 90 %, åt sidan 80 %, snett bakåt 70 % och bakåt 65 %.
+
+### Vändningar i Game Lab
+
+Under *Movement → Turning and Rotation* väljer vi **hur kroppen vänder sig** oberoende av styrprofilen. Behåll direkt respons på kameran i alla försök.
+
+- **Direkt.** Kroppen följer den önskade riktningen omedelbart. Använd som jämförelse.
+- **Mjuk.** Kroppen vrider sig gradvis tills den hunnit ikapp.
+- **Med fotarbete.** Huvud och överkropp följer först. Vid en större vinkel flyttar karaktären fötterna och vid en helomvändning tar den ett tydligt vändsteg.
+- **Med rörelsemängd.** Fart och belastning påverkar inbromsning, svängradie och hur snabbt karaktären kan byta riktning.
+
+**Exempel att justera.** Prova 65° som gräns för huvudet och 35° för överkroppen. Börja flytta fötterna vid 45° skillnad mellan kroppens och den önskade riktningen. Prova en hel vändanimation från 135°. Visa vad varje reglage påverkar, dess standardvärde och en knapp för att återställa det.
+
+| Högsta vridhastighet att prova | Stillastående | Gång | Löpning | Sprint | Stridsställning |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Grader per sekund | 540 | 450 | 360 | 180 | 400 |
+
+Låt oss begränsa vanlig förflyttning och pågående handlingar var för sig. Vi kan då jämföra fri vändning under gång med begränsad vändning under sprint, undanmanöver och hugg. Slå på vikt, rustningens begränsningar, rörelsemängd och animationsfas var för sig för att hitta orsaken när styrningen känns trög.
+
+Under *Actions → Directional control* kan varje attack få egna gränser. Prova ett tungt hugg med 360°/s under förberedelsen, 180°/s under uppladdningen, 60°/s under accelerationen, 10°/s under träffen, 20°/s i efterrörelsen och 180°/s under återhämtningen. Visa tillåten vridning på tidslinjen och jämför med ett dolkstick som går att rikta om längre.
+
+#### Så kan vi jämföra vändningar
+
+**Animationsförhandsvisning.** Spela upp samma förlopp automatiskt i normal fart, i slow motion eller bildruta för bildruta. Lås kameran på en fast plats för att se fötterna eller rotera runt karaktären. Visa fyra märkta pilar för kropp (grön), kamera (blå), rörelse (gul) och attack (röd). Markera i en cirkel hur långt överkroppen får vrida sig innan fötterna måste flyttas.
+
+**Speltest.** Styr själv med den vanliga kameran över axeln. Byt profil, återställ startläget och upprepa försöket. Jämför samma rörelse med 10 och 45 kg last, gärna sida vid sida. Behåll samma rustning när vi testar vikten.
+
+| Försök | Vad tittar vi efter? |
+| --- | --- |
+| Vrid 45°, 90° och 180° på stället | När följer överkroppen med, när flyttas fötterna och när behövs ett vändsteg? Glider någon fot? |
+| Vänd tvärt i sprint och spring sedan i en cirkel | Hur lång blir bromssträckan? Hur snävt går det att svänga? |
+| Gå i sidled runt en fiende med och utan mållåsning | Går det att hålla garden riktad mot fienden utan att fötterna korsas? |
+| Låt en fiende springa bakom karaktären | Hinner kroppen ikapp kameran? Finns det en verklig öppning för att flankera? |
+| Flytta målet i olika faser av samma tunga hugg | När blir det för sent att rikta om slaget? Stämmer vapnets bana med det vi ser? |
+
 ### Vikt och bärförmåga
 
 Ge varje föremål en vikt i kg. Visa hur mycket karaktären har på sig, hur mycket som ligger i packningen och hur stor del av bärförmågan som används. Räkna varje föremål en gång. Låt styrka och eventuellt uthållighet påverka bärförmågan.
