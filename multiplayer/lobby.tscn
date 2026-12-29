@@ -78,7 +78,7 @@ unique_name_in_owner = true
 offset_left = 72.0
 offset_top = 162.0
 offset_right = 570.0
-offset_bottom = 462.0
+offset_bottom = 509.0
 
 [node name="Host" type="Button" parent="Screen/Setup"]
 unique_name_in_owner = true
@@ -183,6 +183,15 @@ offset_right = 498.0
 offset_bottom = 301.0
 visible = false
 text = "Paste"
+
+[node name="BackupMapping" type="CheckBox" parent="Screen/Setup"]
+unique_name_in_owner = true
+offset_top = 306.0
+offset_right = 498.0
+offset_bottom = 347.0
+visible = false
+text = "Allow UPnP for backup hosting"
+tooltip_text = "Request a UDP port on your router so friends can reach you if the host leaves. Local games work without it."
 
 [node name="Party" type="Control" parent="Screen"]
 unique_name_in_owner = true

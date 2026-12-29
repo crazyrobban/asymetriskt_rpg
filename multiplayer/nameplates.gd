@@ -20,6 +20,13 @@ func _init(members: Dictionary[int, Dictionary], companions: Dictionary[int, Com
 
 
 func _ready() -> void:
+	measure()
+
+
+func measure() -> void:
+	_widths.clear()
+	_visible_tags.clear()
+	queue_redraw()
 	var font := get_theme_default_font()
 	for id in _companions:
 		var width := font.get_string_size(_members[id].name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x

@@ -37,6 +37,40 @@ func head_center() -> Vector3:
 	return model.torso.to_global(HEAD)
 
 
+func restore_practice(frame: Dictionary) -> void:
+	health = frame.health
+	helmet_on = frame.helmet
+	if is_instance_valid(helmet) and helmet.get_parent() == model.torso:
+		helmet.visible = helmet_on
+	severed = frame.severed
+	jugular_cut = frame.jugular
+	visible = health > 0
+	set_physics_process(visible)
+	$Collision.set_deferred("disabled", not visible)
+	state = frame.state
+	elapsed = frame.elapsed
+	window_id = frame.window
+	consumed = frame.consumed
+	trauma_units = frame.trauma
+	trauma_active = frame.active
+	trauma_remaining = frame.remaining
+	if frame.bleed > 0:
+		_start_bleed(frame.bleed, frame.partial)
+	else:
+		_stop_bleed()
+	if state == State.PRONE:
+		if not is_instance_valid(indicator) or indicator.is_queued_for_deletion():
+			indicator = Reaction.new()
+			add_child(indicator)
+		indicator.visible = not consumed
+		indicator.set_process(not consumed)
+		_fall(smoothstep(0.0, 0.23, elapsed))
+	else:
+		if is_instance_valid(indicator) and not indicator.is_queued_for_deletion():
+			indicator.queue_free()
+		_fall(1.0 - smoothstep(0.0, RISE, elapsed) if state == State.RISING else 0.0)
+
+
 func touches_head(start: Vector3, end: Vector3) -> bool:
 	var centre := head_center()
 	var nearest := Geometry3D.get_closest_point_to_segment(centre, start, end)

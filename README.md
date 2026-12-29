@@ -41,7 +41,7 @@ Press **V** while holding **W** to slow down. Press **V** again to return to nor
 
 Sneaking slows you down. The **Sneaking** indicator stays visible until you toggle it off or leave the ground. A Rogue who jumps while sneaking resumes sneaking on landing. Other players see both poses in co-op.
 
-**Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. Quitting as the host ends the session for everyone.
+**Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. If the host quits during play, the remaining players [switch hosts](#host-migration).
 
 ### Character, Skills and Spell Book
 
@@ -545,13 +545,21 @@ Instance `loot/loot_chest.tscn` with its origin on the ground. Call `set_open(tr
 4. Each guest selects **Join**, pastes the full invite into the masked field and selects **Join lobby**. Use **Cancel connection** to stop waiting.
 5. Once everyone appears in the roster, the host selects **Start test level** for practice or uses the arrows beside **Visit tavern** to choose [the inn or a sanctuary](#the-three-sanctuaries). You can start with one, two, or three guests. Each player controls one character and camera.
 
-During play the party panel shows each teammate’s portrait, class, activity, distance and direction. Class symbols identify [nearby teammates](docs/screenshots/party-health.png) when they stand close together. New players can join only in the lobby. If a guest leaves during play, the others keep playing. If the last guest leaves, the host returns to the waiting lobby. Closing the host session disconnects all guests.
+During play the party panel shows each teammate’s portrait, class, activity, distance and direction. Class symbols identify [nearby teammates](docs/screenshots/party-health.png) when they stand close together. New players can join only in the lobby. If a guest leaves during play, the others keep playing. If the last guest leaves, the host returns to the waiting lobby. Closing the lobby before launch disconnects all guests.
 
 The host controls admission and scene changes. Each client reports its own character movement. Invites contain the host's IPv4 address, UDP port and session code. Use this prototype with trusted friends. The connection is unencrypted.
 
-The host requests one [UPnP mapping](https://docs.godotengine.org/en/stable/classes/class_upnp.html) and removes it on normal exit. The requested lease is 24 hours, with a permanent mapping fallback for routers that require it. After a crash, check the router for a leftover rule. If the router cannot map the port, local invites still work. Firewalls and upstream NAT can prevent internet connections even if mapping succeeds. There is no relay.
+Each player who enables [UPnP](https://docs.godotengine.org/en/stable/classes/class_upnp.html) requests one UDP mapping and removes it on normal exit. The requested lease is 24 hours, with a permanent mapping fallback for routers that require it. After a crash, check the router for a leftover rule. If the router cannot map the port, local invites still work. Firewalls and upstream NAT can prevent internet connections even if mapping succeeds. There is no relay.
 
 [Watch four players join and use a portal](docs/screenshots/party-preview.mp4) (19 seconds) · [Lobby setup](docs/screenshots/lobby.png) · [Full party](docs/screenshots/lobby-party.png) · [Party HUD](docs/screenshots/coop.png)
+
+#### Host migration
+
+The lobby labels one guest [**Backup host**](docs/screenshots/backup-host.jpg). For internet parties, guests willing to host can check **Allow UPnP for backup hosting** before joining. The host prefers a guest with a confirmed mapping, then uses join order. On a LAN you can leave this off. Each guest receives the backup’s address and a private rejoin ticket.
+
+If the host quits or crashes during play, wait through [Host migration in progress](docs/screenshots/host-migration.jpg). Detecting a crash takes a few seconds. The game freezes while the backup reconnects the party. Your character, equipment, camera and open menus stay in place. The new host restores the last synchronized raider, rewards, tavern orders and town clock. An attack that the old host never confirmed may need repeating.
+
+[Watch the party switch hosts at the Amber Hart](docs/screenshots/host-migration.mp4) (8 seconds). A lone survivor can keep playing. If a guest cannot reconnect, the new host continues with the reachable players. The disconnected guest returns to setup after a timeout and needs a fresh lobby invite. Choose **Leave party** to stop waiting.
 
 ### From a fresh clone
 
@@ -632,6 +640,15 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/lobby.gd` | Two players, character switching, masked invites, retries, host-only start, leaving and rejoining |
 | `godot --headless --path . --script tests/party.gd -- 3` | Three players, distinct armor and simulated cloaks, class dodges, directional attacks and movement locks, separate cameras, movement and a guest leaving mid-game |
 | `godot --headless --path . --script tests/party.gd` | Four players, the same gameplay checks, and refusal of a fifth connection |
+| `godot --headless --path . --script tests/host_migration.gd -- 2 quit` | Host exits through the menu. The remaining player takes over and finishes combat. |
+| `godot --headless --path . --script tests/host_migration.gd -- 4 crash` | Stop only the test’s disposable host process. Check the pause, last movement, equipment, Bleed, Trauma and new hits. |
+| `godot --headless --path . --script tests/host_migration.gd -- 4 chain` | Three successive handoffs, including two players with the same name |
+| `godot --headless --path . --script tests/host_migration.gd -- 4 late` | Delay the replacement host for three seconds while both other guests connect. Check that all three survivors resume. |
+| `godot --headless --path . --script tests/host_migration.gd -- 3 respawn` | Quit between death and respawn. Check that the raider returns and each survivor earns XP once. |
+| `godot --headless --path . --script tests/host_migration.gd -- 4 tavern` | Keep chairs, pay for one round, finish the order and drink after changing hosts. |
+| `godot --headless --path . --script tests/host_migration.gd -- 4 road` | Crash in Dunmourn. Keep the world seed, town, party and street clock. |
+| `godot --headless --path . --script tests/host_migration.gd -- 4 backup` | Simulate a successful backup mapping without contacting a router. Keep a Mage’s open portal. |
+| `godot --headless --path . --script tests/host_migration.gd -- 4 partial` | Reject a missing rejoin ticket. Resume the rest of the party and return the disconnected guest to setup. |
 
 To try a mechanic directly as a Warrior, open `levels/test_level.tscn` and press **F6**. Models load at runtime. Use **F5** and select a character to try another class. The reusable controller and camera are in `player/player.tscn`.
 

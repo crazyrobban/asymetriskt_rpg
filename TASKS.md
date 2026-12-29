@@ -28,7 +28,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-07 | Build the over-the-shoulder camera | Unclaimed | ![Done] | 05, 06 | The camera follows behind the character, rotates freely, and stays clear of walls at the gate. |
 | RPG-08 | Implement session creation and joining | Robert | ![Done] | 04, 05 | Parties of two to four players join the same courtyard and spawn separate characters. A fifth player cannot join. |
 | RPG-09 | Synchronize players | Unclaimed | Open | 07, 08 | Each player sees all other players move and turn. Each controls only their own character and camera. |
-| RPG-22 | Host migration | Robert | In progress | 08, 09 | Test both a host quitting and a host crash. In each case, pause play and show “Host migration in progress” while a remaining player takes over as host. Dismiss the message and resume from the last synchronized game state without crashes or desynchronization. |
+| RPG-22 | Host migration | Robert | ![Done] | 08, 09 | Test both a host quitting and a host crash. In each case, pause play and show “Host migration in progress” while a remaining player takes over as host. Dismiss the message and resume from the last synchronized game state without crashes or desynchronization. |
 
 ## 3. Complete a shared quest
 
@@ -182,6 +182,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-116 | Highhaven shopkeepers and market props | Robert | In progress | 99 | Give the Outfitter and Provisions keeper distinct civilian clothes. Inspect both stalls up close for detailed goods, fittings and signs. Check greetings, vendor sites and access across seeds. |
 
 ## Blockers and playtest notes
+
+**RPG-22** — [Watch the handoff](docs/screenshots/host-migration.mp4) or [check the backup host](README.md#host-migration). Local tests covered host quits, process crashes, consecutive transfers and a missing guest. Linux and Windows builds exchanged hosting under Wine. For the next internet playtest, enable backup UPnP on a guest, confirm the mapping and test migration across separate networks.
 
 **RPG-111** — [Dimension Door controls and screenshots](README.md#dimension-door). The Mage stays in place during the cast, so use a second character to try travel. Two local instances passed a round trip and an airborne crossing. The prototype only transports players.
 
