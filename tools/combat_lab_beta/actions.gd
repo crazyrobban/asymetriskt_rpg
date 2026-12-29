@@ -7,7 +7,8 @@ const Timeline := preload("res://tools/combat_lab_beta/timeline.gd")
 const A := Preview.Action
 const GROUPS := {"ATTACKS": [A.LIGHT, A.HEAVY, A.OVERHEAD, A.DRAW, A.BASH, A.KICK],
 	"DEFENSE": [A.PARRY, A.DODGE], "STANCE": [A.IDLE]}
-const SPEEDS := [0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0]
+const Settings := preload("res://tools/combat_lab_beta/action_settings.gd")
+const SPEEDS := Settings.SPEEDS
 const Workspace := preload("res://tools/combat_lab_beta/workspace.gd")
 var workspace := Workspace.new()
 var holder := SubViewportContainer.new()
@@ -80,7 +81,7 @@ func _ready() -> void:
 	var loaded := preview.preset(false, Preview.WORKING)
 	select_action(preview.selected, loaded)
 	_sync_fields()
-	get_window().title = "Combat Lab Beta  |  Actions & cancellation"
+	get_window().title = "Combat Lab Beta  |  Action settings"
 
 
 func _stage() -> void:
@@ -172,16 +173,16 @@ func _controls() -> void:
 	button(bar, Rect2(196, 10, 44, 34), "+1", _step.bind(1)).tooltip_text = "Next frame · Right"
 	loop = button(bar, Rect2(247, 10, 62, 34), "Loop", _loop)
 	tint(loop, true)
-	rate = options(bar, Rect2(316, 10, 91, 34), ["0.1×", "0.25×", "0.5×", "0.75×", "1×", "1.5×", "2×"], 4,
+	rate = options(bar, Rect2(316, 10, 91, 34), Settings.CHOICES.speed, 4,
 		func(i):
 			preview.tuning.values.speed = SPEEDS[i]
-			_mark_changes())
+			_edit())
 	clock = label(bar, Rect2(422, 0, 242, 54), "", 14)
 	readout = label(bar, Rect2(664, 0, 260, 54), "", 14, GOLD)
 	trace = button(bar, Rect2(924, 10, 85, 34), "Axe trail", func():
 		path.visible = not path.visible
 		tint(trace, path.visible))
-	grip = options(bar, Rect2(1016, 10, 125, 34), ["Right grip", "Left grip"], 0, func(index):
+	grip = options(bar, Rect2(1016, 10, 125, 34), Settings.CHOICES.grip, 0, func(index):
 		preview.tuning.values.grip = index
 		_edit())
 	button(bar, Rect2(1148, 10, 119, 34), "Reset view", _reset_view).tooltip_text = "Drag to orbit · Scroll to zoom"
@@ -242,6 +243,8 @@ func _mark_changes() -> void:
 
 
 func _edit() -> void:
+	grip.select(preview.tuning.values.grip)
+	rate.select(SPEEDS.find(preview.tuning.values.speed))
 	if return_frame < 0:
 		return_frame = preview.cursor
 		return_playing = playing
@@ -283,11 +286,13 @@ func _cancel_changes() -> void:
 	_notice("Saved values restored")
 
 
-func _expand(cancellation: bool, requested := 1) -> void:
+func _expand(section: String, requested := 1) -> void:
 	if return_frame < 0:
 		return_frame = preview.cursor
 		return_playing = playing
-	workspace.cancellation = cancellation
+	workspace.section = section
+	workspace.selected_field = 0
+	workspace.focus_key = ""
 	_layout(requested)
 
 
@@ -419,6 +424,7 @@ func _physics_process(delta: float) -> void:
 		path.mesh = mesh
 		dirty = false
 		workspace.refresh()
+		inspector.refresh()
 		credit = 0
 		_refresh()
 	if not playing or mode == 2:

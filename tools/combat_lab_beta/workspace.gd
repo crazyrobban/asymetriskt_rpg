@@ -7,6 +7,8 @@ signal resize_requested(mode: int)
 signal seek_requested(frame: int)
 
 const Preview := preload("res://tools/combat_lab_beta/preview.gd")
+const Settings := preload("res://tools/combat_lab_beta/action_settings.gd")
+const Rows := preload("res://tools/combat_lab_beta/setting_rows.gd")
 const Track := preload("res://tools/combat_lab_beta/timeline.gd")
 const Rules := Preview.Tuning.Rules
 const HELP := ["Set up the stance before pulling back.", "Draw the weapon back to build momentum.",
@@ -17,7 +19,13 @@ const HELP := ["Set up the stance before pulling back.", "Draw the weapon back t
 var preview: Preview
 var baseline: Dictionary
 var full := false
-var cancellation := false
+var section := "Animation"
+var cancellation: bool:
+	get: return section == "Cancellation"
+var group: Rows
+var focus_key := ""
+var section_picker: OptionButton
+var live_value: Label
 var fields := []
 var chart: Control
 var summary: Label
@@ -36,6 +44,8 @@ func build() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
+	group = null
+	live_value = null
 	fields.clear()
 	guide_labels.clear()
 	quick_help = null
@@ -48,10 +58,11 @@ func build() -> void:
 	var left := 32 if full else 14
 	label(self, Rect2(left, top, w - 547, 34), title, 19 if full else 16)
 	var x := w - 529
-	var animation := button(self, Rect2(x, top, 98, 34), "Animation", _switch.bind(false))
-	animation.disabled = preview.profile < 0
-	tint(animation, not cancellation)
-	tint(button(self, Rect2(x + 103, top, 112, 34), "Cancellation", _switch.bind(true)), cancellation)
+	var sections := Settings.sections(preview)
+	section_picker = options(self, Rect2(x, top, 210, 34), sections, sections.find(section),
+		func(index): _switch(sections[index]))
+	tint(section_picker, true)
+	section_picker.tooltip_text = "Choose another section without losing your edits."
 	layouts.clear()
 	for i in 3:
 		var item := button(self, Rect2(x + 230 + i * 96, top, 92, 34),
@@ -61,7 +72,7 @@ func build() -> void:
 		layouts.append(item)
 	if full:
 		surface(Rect2(0, 61, w, 1), RAISED)
-		label(self, Rect2(left, 73, 430, 37), "Interrupt this attack" if cancellation else "Animation phases", 24)
+		label(self, Rect2(left, 73, 430, 37), {"Cancellation": "Interrupt this attack", "Animation": "Animation phases"}.get(section, section), 24)
 		chart = Control.new()
 		put(self, chart, Rect2(left, 110, w - 2 * left, 167 if cancellation else 112))
 		chart.draw.connect(_draw_chart)
@@ -78,8 +89,10 @@ func build() -> void:
 		_guide_panel()
 	if cancellation:
 		_cancels()
-	else:
+	elif section == "Animation":
 		_animation()
+	else:
+		_settings()
 	surface(Rect2(0, h - 54, w, 54), Color("0d1823"))
 	button(self, Rect2(left, h - 44, 142, 34), "Reset section", _reset_section).tooltip_text = "Restore all controls in this section. Use a row’s Reset button to change only that value."
 	status = label(self, Rect2(left + 157, h - 44, w - left - 425, 34), "", 14, GOLD)
@@ -89,12 +102,76 @@ func build() -> void:
 	refresh()
 
 
-func _switch(to_cancel: bool) -> void:
+func _switch(next: String) -> void:
+	get_viewport().gui_release_focus()
 	selected_field = 0
-	cancellation = to_cancel
+	focus_key = ""
+	section = next
 	var previous := status.text
 	build()
 	status.text = previous
+
+
+func _settings() -> void:
+	var left := 32 if full else 14
+	var tip_text: String = Settings.TIPS[section]
+	if section == "Combo window" and preview.profile == 0 and not preview.tuning.values.early:
+		tip_text = "The green bar starts when the axe hits or misses. Choose Early input to press before you know the result."
+	var tip := label(self, Rect2(left, 226 if full else 70, size.x - 2 * left, 42), tip_text, 15 if full else 13, DIM)
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	group = Rows.new()
+	group.baseline = baseline
+	put(self, group, Rect2(left, 274 if full else 114, size.x - 2 * left, 0))
+	group.populate(preview, section, false, full)
+	group.changed.connect(changed.emit)
+	group.focused.connect(_show_setting)
+	group.rebuild_requested.connect(func(): _switch.call_deferred(section))
+	if not group.controls.has(focus_key):
+		focus_key = group.controls.keys()[0]
+	if not full:
+		quick_help = label(self, Rect2(left, 318, size.x - 2 * left, 55), "", 13, DIM)
+		quick_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if group.controls.size() <= 3:
+		var y := 433 if full else 247
+		surface(Rect2(left, y, size.x - 2 * left, 63), Color("0b1621"))
+		live_value = label(self, Rect2(left + 15, y, size.x - 2 * left - 30, 63), "", 16 if full else 14, MINT)
+		live_value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func _show_setting(key: String) -> void:
+	if not group or not group.controls.has(key):
+		return
+	focus_key = key
+	var entry := Settings.info(key)
+	var detail: String = entry[1]
+	var stock := Settings.formatted(key, Settings.value(preview, key, true))
+	var example := Settings.example(preview, key)
+	if key in Settings.CHOICES:
+		detail = "Open the list and choose a value. Reset restores %s." % stock
+	else:
+		var bounds := Settings.limits(preview, key)
+		var unit := Settings.unit(key)
+		var range_text := "%.2f–%.2f m" % [bounds.x, bounds.y] if unit == "m" else "%d–%d %s" % [int(bounds.x), int(bounds.y), unit]
+		detail = "Drag the slider or type a value from %s. Reset restores %s." % [range_text, stock]
+		if unit == "f":
+			detail = detail.replace(" f.", " frames.")
+	if full:
+		guide_title.text = "%s    ·    Default %s" % [entry[0], stock]
+		guide_labels[0].text = detail
+		guide_labels[1].text = entry[2]
+		guide_labels[2].text = example
+	else:
+		quick_help.text = entry[0] + "   ·   " + example
+	if live_value:
+		var trials := {
+			"Hit window": "Try moving the start past the white contact dot. Does the swing still hit?",
+			"Combo window": "Try a narrower window. Watch how much less time you have to press the next attack.",
+			"Recovery": "Set the input buffer to 0 ms, then 200 ms. Watch the blue bar grow at the end of the move.",
+			"Movement": "Place the dummy just out of reach, then add a small step. Watch for the white contact dot.",
+			"Swing style": "Choose Expanded and slow playback to 0.5×. Compare the same swing with a different style.",
+			"Bash style": "Choose Expanded and compare where the character lands after a hit with each style."
+		}
+		live_value.text = "Try this    ·    " + trials.get(section, "")
 
 
 func _animation() -> void:
@@ -265,6 +342,9 @@ func refresh() -> void:
 		summary.text = "    ·    ".join(totals)
 	else:
 		summary.text = "Preview    %d ms   ·   %d frames" % [roundi(preview.length / 0.06), preview.length]
+	if group:
+		group.refresh()
+		_show_setting(focus_key)
 	if not fields.is_empty():
 		_explain(clampi(selected_field, 0, fields.size() - 1))
 	if chart:
@@ -273,7 +353,10 @@ func refresh() -> void:
 
 func _reset_section() -> void:
 	var tune := preview.tuning
-	if cancellation:
+	if group:
+		Settings.reset(preview, section)
+		focus_key = ""
+	elif cancellation:
 		var defaults := preview.cancel_defaults
 		for target in preview.cancel_targets():
 			for field in ["prep", "wind", "allow"]:
@@ -298,7 +381,7 @@ func _draw_chart() -> void:
 	var font := get_theme_default_font()
 	var scale_x := (chart.size.x - 175) / n
 	chart.draw_rect(Rect2(Vector2.ZERO, chart.size), Color("0b1621"))
-	var names := preview.cancel_actions.keys() if cancellation else ["Hit", "Input buffer"]
+	var names := preview.cancel_actions.keys() if cancellation else Settings.tracks(preview, section)
 	var last := 0
 	for tick in range(1, n + 1):
 		if tick < n and preview.phases[tick] == preview.phases[last]:
@@ -327,6 +410,8 @@ func _draw_chart() -> void:
 		for tick in n:
 			if samples[tick]:
 				chart.draw_rect(Rect2(157 + tick * scale_x, y, scale_x + 0.2, 15), color)
+	if preview.contact >= 0 and names.has("Hit"):
+		chart.draw_circle(Vector2(157 + preview.contact * scale_x, 71 + names.find("Hit") * 20), 4, Color.WHITE)
 	var pointer := 157 + preview.cursor * scale_x
 	chart.draw_line(Vector2(pointer, 6), Vector2(pointer, chart.size.y - 7), Color.WHITE, 2)
 

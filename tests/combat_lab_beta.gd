@@ -55,7 +55,7 @@ func _run() -> void:
 		root.get_texture().get_image().save_png("res://.godot/combat-lab-beta.png")
 	var before: Dictionary = rig.snapshot()
 	var marker: int = rig.cursor
-	editor._expand(false)
+	editor._expand("Animation")
 	var work = editor.workspace
 	check(editor.mode == 1 and work.fields.size() == 6, "Expand animation")
 	work.fields[0].slider.value = 300
@@ -70,7 +70,7 @@ func _run() -> void:
 	work.fields[1].reset.pressed.emit()
 	work.fields[0].slider.value = 300
 	editor._physics_process(0)
-	work._switch(true)
+	work._switch("Cancellation")
 	check(work.enabled.keys() == ["parry", "dodge", "light", "bash"], "Heavy cancel destinations")
 	check(work.fields.size() == 8, "Each heavy cancel needs preparation and windup controls")
 	for target in ["light", "bash"]:
@@ -106,23 +106,23 @@ func _run() -> void:
 	editor._physics_process(0)
 	check(editor.mode == 0 and not editor.unsaved and rig.snapshot() == before and rig.cursor == marker,
 		"Cancel restores all values and frame")
-	editor.inspector.expand.emit(false, 1)
+	editor.inspector.expand.emit("Animation", 1)
 	check(editor.mode == 1, "Expand always returns to expanded view")
 	work.layouts[0].pressed.emit()
-	editor.inspector.expand.emit(false, 2)
+	editor.inspector.expand.emit("Animation", 2)
 	check(editor.mode == 2, "Direct full screen from compact view")
 	work.fields[2].field.value = 280
 	editor._physics_process(0)
 	if "--screenshot" in OS.get_cmdline_user_args():
 		await capture("animation")
-	work._switch(true)
+	work._switch("Cancellation")
 	work.fields[1].slider.value = 50
 	work.fields[5].slider.value = 30
 	work.enabled.bash.button_pressed = false
 	editor._physics_process(0)
 	work.save_button.pressed.emit()
 	check(editor.mode == 0 and not editor.unsaved, "Save and return to preview")
-	editor._expand(true)
+	editor._expand("Cancellation")
 	work.fields[1].reset.pressed.emit()
 	check(rig.tuning.values.parry_heavy_pct == 40 and editor.unsaved, "Reset must not use a custom saved value")
 	work.fields[0].field.value = 25
@@ -180,7 +180,7 @@ func _run() -> void:
 		editor.select_action(move)
 		editor.playing = false
 		editor._physics_process(0)
-		editor._expand(true)
+		editor._expand("Cancellation")
 		editor._layout(2)
 		check(work.enabled.keys() == rig.cancel_targets(), "All valid targets listed")
 		check(not work.enabled.has(rig.SOURCES[move]), "No self cancellation")
@@ -192,7 +192,7 @@ func _run() -> void:
 	rig.tuning.values.cut_style = 0
 	editor.playing = false
 	editor._physics_process(0)
-	editor._expand(false, 2)
+	editor._expand("Animation", 2)
 	work.fields[1].field.value = 444
 	work.fields[1].reset.pressed.emit()
 	check(rig.tuning.profiles[0][1] == rig.Tuning.PanelData.Light.TIMES[1], "Reset uses selected variant timing")
@@ -202,9 +202,10 @@ func _run() -> void:
 	rig.tuning.values.allow_heavy_bash = 1
 	editor._physics_process(0)
 	check(rig.tracks["Light cut cancel"].has(true) and rig.tracks["Shaft bash cancel"].has(true), "Left grip attack cancels")
+	await _remaining_settings(editor)
 	editor.free()
 	if not failed:
-		print("PASS: beta action playback, windows, search and isolated presets")
+		print("PASS: beta playback, all settings layouts, guides, resets, search and isolated presets")
 	quit(int(failed))
 
 
@@ -213,3 +214,96 @@ func capture(name: String) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("res://.godot/" + name + ".png")
+
+
+func _remaining_settings(editor) -> void:
+	var work = editor.workspace
+	var rig = editor.preview
+	var sections := []
+	for move in [A.HEAVY, A.LIGHT, A.DRAW, A.OVERHEAD, A.KICK, A.PARRY, A.DODGE, A.BASH, A.IDLE]:
+		editor.select_action(move)
+		editor.playing = false
+		editor._physics_process(0)
+		var before: Dictionary = rig.snapshot()
+		for section in editor.Settings.sections(rig):
+			if section in ["Animation", "Cancellation"]:
+				continue
+			editor.inspector.expand.emit(section, 1)
+			check(work.group.controls.size() > 0, "Empty section " + section)
+			check(not work.quick_help.text.is_empty(), "Missing short explanation")
+			if section == "Recovery" and move == A.HEAVY and "--screenshot" in OS.get_cmdline_user_args():
+				await capture("recovery-expanded")
+			work.layouts[2].pressed.emit()
+			for key in work.group.controls:
+				work._show_setting(key)
+				var row = work.group.controls[key]
+				check(not row.reset.text.is_empty(), "Reset missing for " + key)
+				for guide in work.guide_labels:
+					check(not guide.text.is_empty(), "Empty help for " + key)
+			if section == "Recovery": work._show_setting("buffer_ms")
+			if not section in sections and "--screenshot" in OS.get_cmdline_user_args():
+				await capture(section.to_lower().replace(" ", "-"))
+			sections.append(section)
+			work.cancel_button.pressed.emit()
+			editor._physics_process(0)
+			check(rig.snapshot() == before, "Inspecting settings changed values")
+		if move == A.HEAVY:
+			editor.inspector.folded["Animation"] = true
+			editor.inspector.folded["Swing style"] = false
+			editor.inspector.rebuild(true)
+			if "--screenshot" in OS.get_cmdline_user_args():
+				await capture("compact-style")
+			editor.inspector.groups["Swing style"].controls.hold.field.value = 100
+			check(rig.tuning.values.hold == 100, "Compact editor updates the shared draft")
+			editor._cancel_changes()
+			editor._physics_process(0)
+			editor._expand("Hit window", 2)
+			work.group.controls.hit_open.slider.value = 25
+			work.group.controls.hit_close.field.value = 80
+			editor._physics_process(0)
+			check(rig.cuts[A.HEAVY] == Vector2(25, 80), "Hit window edits")
+			work.group.controls.hit_open.reset.pressed.emit()
+			check(rig.cuts[A.HEAVY] == Vector2(0, 80), "Reset only the start")
+			work._switch("Recovery")
+			work.group.controls.buffer_ms.slider.value = 50
+			editor._physics_process(0)
+			check(rig.tracks["Input buffer"].count(true) == 3, "Measured input buffer")
+			work._switch("Movement")
+			work.group.controls.step.slider.value = 0.35
+			editor._physics_process(0)
+			check(is_equal_approx(rig.tuning.values.step, 0.35), "Fractional movement")
+			work._switch("Preview setup")
+			work.group.controls.range.field.value = 3.5
+			work.group.controls.speed.selector.item_selected.emit(2)
+			editor._physics_process(0)
+			check(rig.contact == -1 and editor.rate.selected == 2, "Dummy and speed controls")
+			work.cancel_button.pressed.emit()
+			editor._physics_process(0)
+			check(rig.snapshot() == before, "Restore edits across sections")
+		if move == A.LIGHT:
+			editor._expand("Combo window", 2)
+			work.group.controls.early.selector.item_selected.emit(1)
+			await process_frame
+			editor._physics_process(0)
+			work.group.controls.combo_open.field.value = 30
+			work.group.controls.combo_close.field.value = 80
+			editor._physics_process(0)
+			check(rig.tuning.windows[0].is_equal_approx(Vector2(0.3, 0.8)), "Early input bounds")
+			work.group.controls.combo_open.reset.pressed.emit()
+			check(is_equal_approx(rig.tuning.windows[0].y, 0.8), "Restoring combo start keeps the customized end")
+			work._reset_section()
+			check(not rig.tuning.windows.has(0) and not rig.tuning.values.early, "Restore default reaction timing")
+			work.cancel_button.pressed.emit()
+		if move == A.PARRY:
+			editor._expand("Parry", 1)
+			work.group.controls.parry_success.field.value = 17
+			check(work.group.controls.kick_window.field.max_value == 17, "Counter must fit in recovery")
+			work.cancel_button.pressed.emit()
+		if move == A.DODGE:
+			editor._expand("Dodge", 2)
+			work.group.controls.dodge_distance.field.value = 2.15
+			work.group.controls.dodge_active.slider.value = 11
+			editor._physics_process(0)
+			work.save_button.pressed.emit()
+			check(not editor.unsaved and rig.preset(false, rig.WORKING), "Persist dodge controls")
+			check(is_equal_approx(rig.tuning.values.dodge_distance, 2.15) and rig.tuning.values.dodge_active == 11, "Load dodge controls")

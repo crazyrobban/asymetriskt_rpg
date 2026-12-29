@@ -10,19 +10,34 @@ godot --path . tools/combat_lab_beta/combat_lab_beta.tscn
 
 Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, and turn on **Axe trail** to inspect the full swing. The inspector scrolls independently. Click a heading to collapse it. Combos, Config and Playtest are placeholders in this beta.
 
-## Expand Animation or Cancellation
+## Edit any Actions section
 
-On **Diagonal heavy**, choose **Expand** or **Full screen** directly beside a section. These buttons always open the indicated layout. In [Expanded view](../../docs/screenshots/beta-animation-split.png), drag the vertical divider to resize the stage. **Full screen** pauses the preview and shows a larger chart. Click the chart to pick a frame, then choose **Expanded** to see the pose. **Compact** returns to the sidebar with your edits still pending.
+Choose an action, then choose **Expand** or **Full screen** directly beside a section. The menu beside the action name lets you switch sections while you edit. Only applicable sections appear. In [Expanded view](../../docs/screenshots/beta-animation-split.png), drag the vertical divider to resize the stage. **Full screen** pauses the preview and shows a larger chart. Click the chart to pick a frame, then choose **Expanded** to see the pose. **Compact** returns to the sidebar with your edits still pending.
 
 - [Animation](../../docs/screenshots/beta-animation.png) shows six phase durations for light, heavy, overhead and underhand attacks. The sliders and numeric fields set the authored timing. The measured column shows the frames you actually see, including a heavy pull hold or a different return after impact.
 - [Cancellation](../../docs/screenshots/beta-cancellation.png) also covers shaft bash. Heavy can switch to Parry, Dodge, Light cut or Shaft bash. Each has its own switch and timing controls. Underhand is a combo follow-up. Disabled rows indicate a restriction in the shared combat rules. Preparation is the initial setup, and windup is the pull back. Each percentage starts at the beginning of its own phase. Try 100% preparation and 0% windup to allow a parry only during setup. Move the windup slider to 40% and watch the gold bar grow. The percentage follows the motion, so a hold can stretch the real time.
-- **Save changes** makes the whole draft your local startup configuration, including both sections, action and divider position. **Cancel** restores the pre-edit values and frame. Both return to the compact preview. **Reset section** changes only the displayed timing or cancellation controls and waits for Save. Switching actions, loading a slot, resetting all or closing the window prompts you about unsaved edits.
+- **Save changes** makes the whole draft your local startup configuration, including edits across sections, the selected action and divider position. **Cancel** restores the pre-edit values and frame. Both return to the compact preview. **Reset section** restores the defaults for the current section and waits for Save. Switching actions, loading a slot, resetting all or closing the window prompts you about unsaved edits.
+
+## Find a setting
+
+| Section | What to try |
+| --- | --- |
+| Swing style or Bash style | Compare different ways to swing or shove. The heavy attack’s pull hold and extra recovery on a miss are in Swing style. |
+| Hit window | Choose which part of the blade’s path can score a hit. Watch the orange bar and white contact dot. |
+| Combo window | Set how early or late you can request the next attack. Light cut lets you choose between early input and separate times after a hit or miss. |
+| [Recovery](../../docs/screenshots/beta-recovery.png) | The input buffer remembers an early button press. It applies across attacks. Move early lets you walk before this action finishes. Both are limited by the actual recovery. |
+| Movement | Set how far a light or heavy swing steps forward. Both moves use the same distance. |
+| Parry | Set when a blow can be caught, how long it takes to return to guard and how long you can choose to kick after a successful parry. Front kick shares these settings. |
+| Dodge | Adjust the start, the time you can avoid hits, the landing and how far you travel. |
+| Preview setup | Set the distance and size of the dummy. Starting grip and playback speed also appear beside the timeline. |
+
+For a window with two ends, the start must come before the end. If a reset would put them in the wrong order, reset the other end first. A kick must also fit inside the time allowed after a successful parry. Hover over a disabled Reset button for guidance.
 
 ## Read a slider and restore its default
 
 Hover over a slider or focus its number field to see the guide. In **Full screen**, the guide explains the motion, how to adjust it, and how the change affects the current preview. In **Expanded**, the short readout follows the same selection. The measurements use the actual 60 Hz preview. For example, 40% of a heavy windup can last longer than 40% of its authored time because the axe slows during the pull.
 
-Each **Reset** button shows the value it restores. Animation uses the stock timing for the selected style. Cancellation uses the Balanced rules. Resetting one value leaves its neighbors alone and stays in the draft until you choose **Save changes**. **Cancel** brings back your previous settings even if they differ from the defaults.
+Each **Reset** button shows the value it restores. Animation uses the stock timing for the selected style. Cancellation uses the Balanced rules. Combo percentages follow the current animation timing. You can restore the original window with **Reset section**. Resetting one value leaves its neighbors alone and stays in the draft until you choose **Save changes**. **Cancel** brings back your previous settings even if they differ from the defaults.
 
 ## Compare a hit and a miss
 
