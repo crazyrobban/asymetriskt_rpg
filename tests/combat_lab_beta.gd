@@ -206,7 +206,7 @@ func _run() -> void:
 	await _combos(editor)
 	editor.free()
 	if not failed:
-		print("PASS: combo guide and pose comparison, heavy chain, beta playback, all settings layouts, guides, resets, search and isolated presets")
+		print("PASS: transition studies, chain builder, combo guide and pose comparison, heavy chain, beta playback, all settings layouts, guides, resets, search and isolated presets")
 	quit(int(failed))
 
 
@@ -324,7 +324,10 @@ func _combos(editor) -> void:
 	var page = editor.combos
 	var rig = page.rig
 	check(editor.active == rig and page.visible and not editor.workspace.visible, "Show combo preview only")
-	check(editor.playing and rig.cursor == 0, "Start heavy example on entry")
+	await _transitions(editor)
+	page.subtabs[1].pressed.emit()
+	check(editor.playing and rig.cursor == 0 and page.builder.visible and not page.transitions.trail.visible,
+		"Chain builder plays the full example without the analysis trail")
 	print("Heavy chain starts ", rig.starts, ", hits ", rig.impacts, ", windows ", rig.windows, ", end ", rig.length)
 	check(rig.starts.size() == 3 and rig.length < 1800, "Play the complete three-hit chain")
 	if rig.starts.size() != 3:
@@ -372,7 +375,8 @@ func _combos(editor) -> void:
 	editor.workspace.cancel_button.pressed.emit()
 	editor._physics_process(0)
 	editor.tabs[1].pressed.emit()
-	check(editor.combos == page and rig.cursor == 0 and editor.playing, "Replay the example on re-entry")
+	check(editor.combos == page and page.showing_transitions and rig.cursor == page.span.x and editor.playing,
+		"Re-enter Combos in Transitions")
 	editor.tabs[0].pressed.emit()
 	check(editor.panel.visible and editor.timeline.visible and editor.presets.visible, "Return to compact Actions")
 
@@ -448,3 +452,60 @@ func _combo_guide(editor) -> void:
 	page.comparison.closed.emit()
 	editor._physics_process(0.1)
 	check(rig.cursor > saved, "Resume normal playback after closing comparison")
+
+
+func _transitions(editor) -> void:
+	var page = editor.combos
+	var rig = page.rig
+	var view = page.transitions
+	var screenshots := "--screenshot" in OS.get_cmdline_user_args()
+	check(page.showing_transitions and view.visible and not page.builder.visible, "Default to animation design")
+	check(editor.playing and rig.cursor == view.span.x and rig.tips.size() == rig.length + 1, "Start a measured clip")
+	check(is_equal_approx(rig.tuning.values.speed, 0.5), "Start the pose study at half speed")
+	for i in 2:
+		view.sources[i].pressed.emit()
+		check(view.span.x < rig.impacts[i] and view.span.y > rig.impacts[i+1], "Show both impacts")
+		for n in view.topics.size():
+			view.topics[n].pressed.emit()
+			check(not view.task.text.is_empty() and not view.advice.text.is_empty(), "Explain each design choice")
+			check(view.task.get_line_count() <= 4 and view.advice.get_line_count() <= 4, "Fit animation guidance")
+		view.topics[2 if i else 0].pressed.emit()
+		for side in 2:
+			view.endpoints[side].pressed.emit()
+			var frame: int = rig.starts[i+1] + side
+			check(not editor.playing and rig.cursor == frame, "Jump to last and first pose")
+			check(rig.tips[frame].is_equal_approx(rig.model.human.weapon.global_transform * rig.TIP),
+				"Match the actual axe trail when seeking")
+			check(is_equal_approx(view.speeds[frame-1], rig.tips[frame-1].distance_to(rig.tips[frame]) * 60),
+				"Measure axe speed from consecutive frames")
+		if screenshots:
+			await capture("beta-transition-%d" % i)
+		view.compare_button.pressed.emit()
+		check(page.comparison.visible and page.comparison.move == i, "Open selected pair in full screen")
+		page.comparison.closed.emit()
+		editor._scrub(rig.length)
+		check(rig.cursor == view.span.y, "Stay in clip at end")
+		editor._scrub(0)
+		check(rig.cursor == view.span.x, "Home is the start of the selected clip")
+		editor._scrub(view.span.y - 1)
+		editor._toggle()
+		editor._physics_process(0.1)
+		check(rig.cursor == view.span.x + 2, "Loop only the selected transition")
+		view.studies[i].pressed.emit()
+		var comparison = page.comparison
+		check(comparison.study and comparison.modes[2].disabled and not comparison.spacing.visible,
+			"Unlinked samples have no animated connection")
+		check(comparison.rigs[1].action == (A.OVERHEAD if i == 0 else A.HEAVY), "Use the separate windup")
+		if screenshots:
+			await capture("beta-unlinked-%d" % i)
+		comparison.modes[1].pressed.emit()
+		comparison.picker.item_selected.emit(i)
+		check(not comparison.study and comparison.rigs[1].cursor == rig.starts[i + 1] + 1, "Restore chained pose")
+		comparison.closed.emit()
+	view.trail_button.pressed.emit()
+	check(not view.trail.visible, "Turn off trail")
+	view.trail_button.pressed.emit()
+	page.subtabs[1].pressed.emit()
+	check(page.span.y == rig.length and rig.tuning.values.speed == 1.0, "Builder speed and range")
+	page.subtabs[0].pressed.emit()
+	check(view.trail.visible and rig.tuning.values.speed == 0.5, "Restore analysis speed and trail")

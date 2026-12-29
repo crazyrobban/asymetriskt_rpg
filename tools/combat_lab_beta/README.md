@@ -12,11 +12,24 @@ Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, 
 
 ## Inspect the heavy chain (RPG-126)
 
-[Transition view](../../docs/screenshots/beta-combos.png) · [Attack view](../../docs/screenshots/beta-combo-attack.png)
+[Transitions](../../docs/screenshots/beta-transitions.png) · [Chain builder](../../docs/screenshots/beta-combos.png) · [Attack view](../../docs/screenshots/beta-combo-attack.png)
 
 To open the prototype directly, run `godot --path . tools/combat_lab_beta/combat_lab_beta.tscn -- --combos`.
 
 The demo uses a separate rig with the lab defaults and a target two metres away. It requests a follow-up when the input window opens. The heavy swing leaves the axe low, the underhand lifts it again, and a hit lets the fighter finish with a grounded overhead chop.
+
+### Transitions for animation design
+
+Combos opens in **Transitions**. Choose **Heavy swing** to study the change into Underhand, or **Underhand** for the [lift into Overhead](../../docs/screenshots/beta-transition-overhead.png). Each clip starts at half speed and includes both hits. Select a topic on the right for a design principle and something to check in that swing.
+
+- **Last pose** and **First pose** pause on consecutive frames. Step between them to check the hands, feet and weapon. **Full screen** opens the linked cameras.
+- The mint and blue trail follows the axe tip through each attack. Drag on the timeline to scrub. White dots are hits, the gold line separates the poses and the white line marks the current frame. The graph shows the distance the tip travels between frames multiplied by 60, in metres per second of animation. Playback speed does not change it.
+- **Unlinked poses** compares the end of Heavy with the windup of a separate [Overhead](../../docs/screenshots/beta-study-overhead.png) or [same-side Heavy](../../docs/screenshots/beta-study-heavy.png). The two fighters share a position for comparison. These studies have no transition to replay.
+- The guidance describes how to design a transition. It does not change the animation or author a blend.
+
+### Chain builder for gameplay design
+
+Switch to **Chain builder** to watch the full chain and explore the example order, follow-ups and bonuses. Each subtab keeps its own playback speed while the beta is running.
 
 - Click an attack card to pause on contact. Select a diamond to pause where one attack becomes the next.
 - Drag along the timeline or use the same playback controls as Actions. White dots mark hits. Green bars show when you can request the next attack. The coloured line below a card follows playback while the outlined card or diamond stays selected for inspection.
@@ -26,7 +39,7 @@ The demo uses a separate rig with the lab defaults and a target two metres away.
 
 Open the [Combo design guide](../../docs/screenshots/beta-combo-guide.png) from the Combos header. It walks through the weapon path, momentum, body rotation, grip, footwork and the difference between hitting and missing. It also explains why repeating a heavy swing from the same side needs a return movement. The compatibility notes are design guidance. The lab does not automatically grade animations.
 
-Select either diamond and choose [Expand](../../docs/screenshots/beta-combo-expanded.png) to read about that transition alongside playback. Choose **Full screen** from either layout, or **Compare poses** in the guide, to inspect the two real transitions in the heavy chain.
+In Chain builder, select either diamond and choose [Expand](../../docs/screenshots/beta-combo-expanded.png) to read about that transition alongside playback. Choose **Full screen** from either layout, or **Compare poses** in the guide, to inspect the two real transitions in the heavy chain.
 
 - [Side by side](../../docs/screenshots/beta-combo-compare.png) starts with the last pose drawn by the outgoing swing and the first pose drawn by the next one. Use the frame gap menu to look up to 23 frames apart. Drag either view to turn both cameras or scroll to zoom.
 - [Overlay](../../docs/screenshots/beta-combo-overlay.png) shows the later pose in gold. Both views use the same camera and floor position so you can check whether a planted foot slides.

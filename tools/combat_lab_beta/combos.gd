@@ -1,6 +1,20 @@
 extends "res://tools/combat_lab_beta/chrome.gd"
 ## Only playback and inspection are live. Example values never enter tuning.
 signal scrub(tick: int)
+signal restart
+
+const Transitions := preload("res://tools/combat_lab_beta/transitions.gd")
+const Chrome := preload("res://tools/combat_lab_beta/chrome.gd")
+var transitions := Transitions.new()
+var builder := Chrome.new()
+var subtabs: Array[Button] = []
+var purpose: Label
+var status: Label
+var orbit_hint: Label
+var showing_transitions := true
+var speeds := [0.5, 1.0]
+var span: Vector2i:
+	get: return transitions.span if showing_transitions else Vector2i(0, rig.length)
 
 const Chain := preload("res://tools/combat_lab_beta/chain_preview.gd")
 const Stage := preload("res://tools/combat_lab_beta/chain_preview.tscn")
@@ -23,7 +37,7 @@ var guide_button: Button
 var expand_button: Button
 var compare_button: Button
 var expanded := false
-var library := preload("res://tools/combat_lab_beta/chrome.gd").new()
+var library := Chrome.new()
 var instructions: Label
 var holder := SubViewportContainer.new()
 var rig: Chain
@@ -39,7 +53,7 @@ var stage_label: Label
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	holder.stretch = true
-	put(self, holder, Rect2(214, 56, 764, 430))
+	put(self, holder, Rect2(214, 100, 764, 386))
 	var view := SubViewport.new()
 	view.own_world_3d = true
 	view.gui_disable_input = true
@@ -50,15 +64,62 @@ func _ready() -> void:
 	rig.measure()
 	guide_button = button(self, Rect2(688, 10, 178, 34), "Combo design guide", _open_guide)
 	tint(guide_button, true)
-	label(self, Rect2(870, 0, 220, 54), "Example settings and effects", 14, DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	status = label(self, Rect2(870, 0, 220, 54), "", 14, DIM)
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_badge(1108, 12, 156, "CONCEPT PREVIEW", GOLD)
 	_library()
-	stage_label = label(self, Rect2(232, 65, 300, 30), "", 14, MINT)
-	instructions = label(self, Rect2(490, 65, 470, 30), "Select an attack or a diamond below to inspect it", 13, DIM)
+	stage_label = label(self, Rect2(232, 106, 300, 30), "", 14, MINT)
+	instructions = label(self, Rect2(490, 106, 470, 30), "Select an attack or a diamond below to inspect it", 13, DIM)
 	instructions.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	label(self, Rect2(924, 488, 220, 54), "Drag to orbit   ·   Scroll to zoom", 13, DIM)
+	orbit_hint = label(self, Rect2(924, 488, 220, 54), "Drag to orbit   ·   Scroll to zoom", 13, DIM)
 	_builder()
+	var bar := surface(Rect2(0, 56, 1280, 42), Color("142332"))
+	for i in 2:
+		var caption: String = ["Transitions", "Chain builder"][i]
+		subtabs.append(button(bar, Rect2(12 + i * 147, 5, 141, 32), caption, select_subtab.bind(i)))
+	purpose = label(bar, Rect2(320, 0, 945, 42), "", 14, DIM)
 	_inspect(1)
+	rig.tuning.values.speed = speeds[0]
+	transitions.rig = rig
+	put(self, transitions, Rect2(0, 0, 1280, 720))
+	transitions.compare.connect(_compare)
+	transitions.scrub.connect(scrub.emit)
+	transitions.clip_changed.connect(restart.emit)
+	select_subtab(0)
+
+
+func select_subtab(index: int) -> void:
+	var previous := 0 if showing_transitions else 1
+	speeds[previous] = rig.tuning.values.speed
+	showing_transitions = index == 0
+	rig.tuning.values.speed = speeds[index]
+	for i in 2:
+		tint(subtabs[i], i == index)
+	transitions.visible = showing_transitions
+	transitions.trail.visible = showing_transitions and transitions.show_trail
+	builder.visible = not showing_transitions
+	inspector.visible = builder.visible
+	library.visible = builder.visible and not expanded
+	orbit_hint.visible = builder.visible
+	_layout_stage()
+	restart.emit()
+
+
+func _layout_stage() -> void:
+	if showing_transitions:
+		holder.position.x = 224
+		holder.size.x = 714
+		purpose.text = "Animation design    /    Study how the fighter moves from one swing into the next."
+		status.text = "Live poses and axe speed"
+		instructions.text = "Drag to orbit   ·   Scroll to zoom"
+	else:
+		holder.position.x = 0 if expanded else 214
+		holder.size.x = 764
+		purpose.text = "Gameplay design    /    Plan attack order, allowed follow-ups and combo effects."
+		status.text = "Example settings and effects"
+		instructions.text = "Select an attack or a diamond below to inspect it"
+	stage_label.position.x = holder.position.x + 18
+	instructions.position.x = holder.position.x + holder.size.x - 488
 
 
 func _badge(x: int, y: int, w: int, title: String, color: Color) -> void:
@@ -70,10 +131,10 @@ func _badge(x: int, y: int, w: int, title: String, color: Color) -> void:
 func _library() -> void:
 	put(self, library, Rect2(0, 0, 212, 486))
 	library.mouse_filter = MOUSE_FILTER_IGNORE
-	var left := library.surface(Rect2(0, 56, 212, 430))
+	var left := library.surface(Rect2(0, 100, 212, 386))
 	label(left, Rect2(15, 5, 185, 34), "Great axe", 19)
-	label(left, Rect2(15, 43, 185, 23), "COMBO LIBRARY", 12, DIM)
-	var tile := library.surface(Rect2(10, 126, 192, 49), ACTIVE)
+	label(left, Rect2(15, 35, 185, 23), "COMBO LIBRARY", 12, DIM)
+	var tile := library.surface(Rect2(10, 161, 192, 49), ACTIVE)
 	var icon := TextureRect.new()
 	icon.texture = preload("res://assets/inventory/greataxe.png")
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -82,16 +143,16 @@ func _library() -> void:
 	label(tile, Rect2(47, 2, 140, 24), "Heavy chain", 15, MINT)
 	label(tile, Rect2(47, 23, 140, 22), "3 attacks  ·  %.2f s" % (rig.length / 60.0), 12, INK)
 	for i in 2:
-		label(left, Rect2(20, 124 + i * 27, 172, 27), ["Light chain", "Bash chain"][i], 14, DIM)
-	_disabled(left, Rect2(12, 183, 188, 31), "+  New combo")
-	library.surface(Rect2(14, 284, 184, 1), RAISED)
-	label(left, Rect2(15, 234, 185, 24), "AFTER HEAVY SWING", 12, DIM)
+		label(left, Rect2(20, 112 + i * 23, 172, 23), ["Light chain", "Bash chain"][i], 14, DIM)
+	_disabled(left, Rect2(12, 164, 188, 29), "+  New combo")
+	library.surface(Rect2(14, 303, 184, 1), RAISED)
+	label(left, Rect2(15, 209, 185, 24), "AFTER HEAVY SWING", 12, DIM)
 	var colors := [MINT, GOLD, Color("f49e96")]
 	var rules := ["Swing up from below", "Lift the axe first", "Must reset to the same side"]
 	var states := ["Direct", "Needs setup", "Blocked"]
 	for i in 3:
-		var y := 268 + 53 * i
-		library.surface(Rect2(16, 56 + y + 3, 3, 37), colors[i])
+		var y := 238 + 48 * i
+		library.surface(Rect2(16, 100 + y + 3, 3, 37), colors[i])
 		label(left, Rect2(28, y, 105, 22), ["Underhand", "Overhead", "Repeat heavy"][i], 14, INK)
 		label(left, Rect2(115, y, 85, 22), states[i], 11, colors[i]).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		label(left, Rect2(28, y + 20, 182, 21), rules[i], 12, DIM)
@@ -109,10 +170,12 @@ func _disabled(parent: Control, rect: Rect2, title: String) -> void:
 
 
 func _builder() -> void:
-	surface(Rect2(0, 542, 1280, 178))
+	put(self, builder, Rect2(0, 0, 1280, 720))
+	builder.mouse_filter = MOUSE_FILTER_IGNORE
+	builder.surface(Rect2(0, 542, 1280, 178))
 	for i in 3:
 		var x := 14 + i * 315
-		var card := button(self, Rect2(x, 554, 257, 84), "", _choose.bind(i * 2))
+		var card := button(builder, Rect2(x, 554, 257, 84), "", _choose.bind(i * 2))
 		card.tooltip_text = "Inspect this attack and pause on contact"
 		selectors.append(card)
 		var pose := TextureRect.new()
@@ -123,26 +186,26 @@ func _builder() -> void:
 		label(card, Rect2(86, 5, 168, 26), "0%d   %s" % [i + 1, Chain.TITLES[i]], 15, COLORS[i])
 		label(card, Rect2(86, 30, 160, 23), "%d damage" % DAMAGE[i], 14)
 		label(card, Rect2(86, 52, 164, 23), EFFECTS[i], 13, DIM)
-		var indicator := surface(Rect2(x + 5, 635, 247, 3), COLORS[i])
+		var indicator := builder.surface(Rect2(x + 5, 635, 247, 3), COLORS[i])
 		indicator.mouse_filter = MOUSE_FILTER_IGNORE
 		indicators.append(indicator)
 		if i == 2:
 			break
-		var join := button(self, Rect2(x + 265, 575, 42, 42), "", _choose.bind(i * 2 + 1))
+		var join := button(builder, Rect2(x + 265, 575, 42, 42), "", _choose.bind(i * 2 + 1))
 		join.tooltip_text = "Inspect the transition and pause where the attacks meet"
 		join.draw.connect(_diamond.bind(join))
 		selectors.append(join)
-	_disabled(self, Rect2(915, 575, 41, 42), "+")
-	surface(Rect2(974, 553, 1, 85), RAISED)
-	label(self, Rect2(994, 552, 269, 23), "CHAIN SUMMARY   /   EXAMPLE", 12, GOLD)
+	_disabled(builder, Rect2(915, 575, 41, 42), "+")
+	builder.surface(Rect2(974, 553, 1, 85), RAISED)
+	label(builder, Rect2(994, 552, 269, 23), "CHAIN SUMMARY   /   EXAMPLE", 12, GOLD)
 	var total := 0
 	var bonus := 0
 	for i in DAMAGE.size():
 		total += DAMAGE[i]
 		bonus += DAMAGE[i] - BASE[i]
-	label(self, Rect2(994, 576, 269, 29), "%d damage   (+%d)" % [total, bonus], 19)
-	label(self, Rect2(994, 607, 278, 23), "Extra stagger  ·  Armour damage", 14, DIM)
-	put(self, chart, Rect2(0, 645, 1280, 75))
+	label(builder, Rect2(994, 576, 269, 29), "%d damage   (+%d)" % [total, bonus], 19)
+	label(builder, Rect2(994, 607, 278, 23), "Extra stagger  ·  Armour damage", 14, DIM)
+	put(builder, chart, Rect2(0, 645, 1280, 75))
 	chart.draw.connect(_draw_chart)
 	chart.gui_input.connect(_scrub_chart)
 	chart.mouse_default_cursor_shape = CURSOR_HSIZE
@@ -176,11 +239,9 @@ func _inspect(index: int) -> void:
 	if index % 2 == 0:
 		expanded = false
 	library.visible = not expanded
-	holder.position.x = 0 if expanded else 214
-	stage_label.position.x = holder.position.x + 18
-	instructions.position.x = holder.position.x + 276
+	_layout_stage()
 	var left := 766 if expanded else 980
-	inspector = surface(Rect2(left, 56, 1280 - left, 430))
+	inspector = surface(Rect2(left, 100, 1280 - left, 386))
 	var move := int(index / 2)
 	if expanded:
 		_expanded(move)
@@ -209,24 +270,24 @@ func _transition(move: int) -> void:
 		tint(item, true)
 		item.add_theme_font_size_override("font_size", 12)
 	compare_button.tooltip_text = "Compare the ending and starting poses in 3D"
-	label(inspector, Rect2(16, 33, 275, 34), Guide.NAMES[move], 19)
-	_paragraph(72, Guide.EXAMPLES[move][0])
+	label(inspector, Rect2(16, 33, 275, 31), Guide.NAMES[move], 19)
+	_paragraph(66, Guide.EXAMPLES[move][0])
 	var rule := ColorRect.new()
 	rule.color = RAISED
-	put(inspector, rule, Rect2(16, 157, 267, 1))
-	label(inspector, Rect2(16, 167, 268, 22), "EXAMPLE SETTINGS", 12, GOLD)
-	_row(193, "Keep momentum", ["80%", "65%"][move])
+	put(inspector, rule, Rect2(16, 139, 267, 1))
+	label(inspector, Rect2(16, 143, 268, 22), "EXAMPLE SETTINGS", 12, GOLD)
+	_row(164, "Keep momentum", ["80%", "65%"][move])
 	var slider := HSlider.new()
 	slider.value = [80, 65][move]
 	slider.editable = false
 	slider.focus_mode = Control.FOCUS_NONE
-	put(inspector, slider, Rect2(16, 225, 169, 30))
-	_disabled(inspector, Rect2(194, 224, 90, 31), "Reset 70%")
-	_paragraph(261, "Raise this to carry more speed into the next swing. Lower it to give the fighter more time to regain control.")
-	_row(326, "Blend time", ["120 ms", "160 ms"][move])
-	_row(349, "Grip", "Keep both hands")
-	_row(372, "Footwork", ["Step forward", "Plant feet"][move])
-	_row(395, "Requires a hit", ["No", "Yes"][move])
+	put(inspector, slider, Rect2(16, 193, 169, 30))
+	_disabled(inspector, Rect2(194, 192, 90, 31), "Reset 70%")
+	_paragraph(227, "Raise this to keep more speed. Lower it to give the fighter more control.")
+	_row(281, "Blend time", ["120 ms", "160 ms"][move])
+	_row(304, "Grip", "Keep both hands")
+	_row(327, "Footwork", ["Step forward", "Plant feet"][move])
+	_row(350, "Requires a hit", ["No", "Yes"][move])
 
 
 func _attack(move: int) -> void:
@@ -235,14 +296,20 @@ func _attack(move: int) -> void:
 	_paragraph(72, DETAILS[move])
 	_row(162, "Starts at", "%d ms" % roundi(rig.starts[move] / 0.06))
 	_row(191, "Axe hits at", "%d ms" % roundi(rig.impacts[move] / 0.06) if rig.impacts[move] >= 0 else "Miss")
-	label(inspector, Rect2(16, 241, 268, 22), "EXAMPLE EFFECTS", 12, GOLD)
-	_row(268, "Used alone", "%d damage" % BASE[move])
-	_row(298, "In this chain", "%d damage" % DAMAGE[move])
-	_row(328, "Added effect", ["None", "Extra stagger", "Armour damage"][move])
-	_paragraph(373, "Select a diamond between two attacks to inspect how they connect.", 52)
+	label(inspector, Rect2(16, 215, 268, 22), "EXAMPLE EFFECTS", 12, GOLD)
+	_row(239, "Used alone", "%d damage" % BASE[move])
+	_row(266, "In this chain", "%d damage" % DAMAGE[move])
+	_row(293, "Added effect", ["None", "Extra stagger", "Armour damage"][move])
+	_paragraph(331, "Select a diamond between two attacks to inspect how they connect.", 52)
 
 
 func refresh() -> String:
+	if showing_transitions:
+		var i := transitions.move if rig.cursor <= transitions.join_tick else transitions.move + 1
+		stage_label.text = Chain.TITLES[i] + ("   /   Ending" if rig.cursor <= transitions.join_tick else "   /   Starting")
+		stage_label.add_theme_color_override("font_color", MINT if rig.cursor <= transitions.join_tick else Transitions.BLUE)
+		current = -1
+		return transitions.refresh()
 	chart.queue_redraw()
 	var move := rig.current_move()
 	if current != move:
@@ -297,15 +364,15 @@ func _expanded(move: int) -> void:
 	tint(compare_button, true)
 	compare_button.tooltip_text = "Compare the ending and starting poses in 3D"
 	for i in 3:
-		var y := 55 + i * 95
+		var y := 48 + i * 88
 		label(inspector, Rect2(18, y, 460, 24), ["Why it works", "What to watch", "If it looks wrong"][i], 15, [MINT, INK, GOLD][i])
 		var line := label(inspector, Rect2(18, y + 26, 478, 68), Guide.EXAMPLES[move][i], 14, DIM)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label(inspector, Rect2(18, 345, 478, 24), "EXAMPLE SETTINGS", 12, GOLD)
-	label(inspector, Rect2(18, 371, 478, 24), ["Keep 80% momentum   ·   Blend over 120 ms   ·   Step forward",
+	label(inspector, Rect2(18, 310, 478, 24), "EXAMPLE SETTINGS", 12, GOLD)
+	label(inspector, Rect2(18, 334, 478, 24), ["Keep 80% momentum   ·   Blend over 120 ms   ·   Step forward",
 		"Keep 65% momentum   ·   Blend over 160 ms   ·   Plant feet"][move])
-	label(inspector, Rect2(18, 396, 478, 24), "Open Full screen to compare both poses or replay this transition.", 13, DIM)
+	label(inspector, Rect2(18, 357, 478, 24), "Open Full screen to compare both poses or replay this transition.", 13, DIM)
 
 
 func viewing_guide() -> bool:
@@ -352,7 +419,7 @@ func _back() -> void:
 
 
 func handle_key(key: Key) -> bool:
-	if key == KEY_ESCAPE and (viewing_guide() or expanded):
+	if key == KEY_ESCAPE and (viewing_guide() or (expanded and not showing_transitions)):
 		_back()
 		return true
 	if not viewing_guide():

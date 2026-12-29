@@ -152,16 +152,14 @@ func _switch_tab(index: int) -> void:
 		put(self, combos, Rect2(0, 0, 1280, 720))
 		combos.holder.gui_input.connect(_camera_input)
 		combos.scrub.connect(_scrub)
+		combos.restart.connect(_restart_combo)
 	combos.visible = show_chain
 	active = combos.rig if show_chain else preview
 	if show_chain:
 		action_playing = playing
 		action_credit = credit
 		action_loop = looping
-		playing = true
-		credit = 0
-		looping = true
-		active.rewind()
+		combos.select_subtab(0)
 	else:
 		playing = action_playing
 		credit = action_credit
@@ -453,9 +451,24 @@ func _loop() -> void:
 	tint(loop, looping)
 
 
+func _restart_combo() -> void:
+	playing = true
+	credit = 0
+	looping = true
+	tint(loop, true)
+	rate.select(SPEEDS.find(active.tuning.values.speed))
+	active.seek(combos.span.x)
+	_refresh()
+
+
+func _play_span() -> Vector2i:
+	return Vector2i(0, preview.length) if active == preview else combos.span
+
+
 func _toggle() -> void:
-	if not playing and active.cursor == active.length:
-		active.rewind()
+	var span := _play_span()
+	if not playing and active.cursor == span.y:
+		active.seek(span.x)
 	playing = not playing
 
 
@@ -467,7 +480,8 @@ func _scrub(tick: int) -> void:
 	if active == preview and dirty:
 		return
 	playing = false
-	active.seek(tick)
+	var span := _play_span()
+	active.seek(clampi(tick, span.x, span.y))
 	_refresh()
 
 
@@ -492,14 +506,15 @@ func _physics_process(delta: float) -> void:
 	if not playing or (active == preview and mode == 2):
 		transport.text = "Play"
 		return
+	var span := _play_span()
 	credit += delta * 60 * active.tuning.values.speed
 	while credit >= 1:
 		credit -= 1
-		if active.cursor >= active.length:
+		if active.cursor >= span.y:
 			if not looping:
 				playing = false
 				break
-			active.rewind()
+			active.seek(span.x)
 		active.advance()
 	_refresh()
 
@@ -509,6 +524,8 @@ func _refresh() -> void:
 	transport.text = "Pause" if playing else "Play"
 	clock.text = "%d / %d ms    ·    frame %d" % [roundi(tick / 0.06), roundi(active.length / 0.06), tick]
 	if active != preview:
+		if combos.showing_transitions:
+			clock.text = "Frame %d    ·    %d ms" % [tick, roundi(tick / 0.06)]
 		readout.text = combos.refresh()
 		_camera()
 		return

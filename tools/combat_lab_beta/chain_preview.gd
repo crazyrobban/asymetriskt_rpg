@@ -25,6 +25,7 @@ func measure() -> void:
 	selected = Action.HEAVY
 	tuning.values.range = 2.0
 	phases.clear()
+	tips.clear()
 	starts.clear()
 	impacts.clear()
 	windows.clear()
@@ -40,8 +41,10 @@ func measure() -> void:
 			windows[i] = Vector2i(first, cursor + 1)
 		if hit and impacts[i] < 0:
 			impacts[i] = cursor
+		tips.append(model.human.weapon.global_transform * TIP)
 		phases.append(_phase())
 		advance()
+	tips.append(model.human.weapon.global_transform * TIP)
 	rewind()
 
 

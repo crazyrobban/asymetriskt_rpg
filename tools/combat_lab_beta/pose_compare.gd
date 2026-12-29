@@ -14,6 +14,9 @@ var rigs: Array[Chain] = []
 var panes: Array[SubViewportContainer] = []
 var captions: Array[Label] = []
 var details: Array[Label] = []
+var headings: Array[Label] = []
+var study: bool:
+	get: return move >= 2
 var modes: Array[Button] = []
 var picker: OptionButton
 var spacing: OptionButton
@@ -32,7 +35,7 @@ func _ready() -> void:
 	surface(Rect2(0, 0, 1280, 720), Color("080f17"))
 	surface(Rect2(0, 0, 1280, 66))
 	label(self, Rect2(20, 0, 200, 66), "Compare poses", 21)
-	picker = options(self, Rect2(210, 14, 255, 38), Guide.NAMES, 0, inspect)
+	picker = options(self, Rect2(210, 14, 255, 38), Guide.NAMES + [Guide.ROUTES[2][0], Guide.ROUTES[3][0]], 0, inspect)
 	for i in 3:
 		var title: String = ["Side by side", "Overlay", "Play at ¼×"][i]
 		modes.append(button(self, Rect2(494 + i * 122, 14, 116, 38), title, set_mode.bind(i)))
@@ -50,7 +53,7 @@ func _ready() -> void:
 	button(self, Rect2(1127, 493, 119, 34), "Reset view", reset_view)
 	for i in 3:
 		var tile := surface(Rect2(20 + 416 * i, 551, 408, 149))
-		label(tile, Rect2(16, 10, 376, 30), ["Why it works", "What to watch", "If it looks wrong"][i], 17, [MINT, INK, GOLD][i])
+		headings.append(label(tile, Rect2(16, 10, 376, 30), "", 17, [MINT, INK, GOLD][i]))
 		var line := label(tile, Rect2(16, 47, 376, 96), "", 15, DIM)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -84,18 +87,27 @@ func open(index: int) -> void:
 
 
 func inspect(index: int) -> void:
+	if study:
+		# The second rig was posing a separate opener. Restore the chain.
+		rigs[1].selected = Chain.Action.HEAVY
+		rigs[1].rewind()
 	move = index
 	picker.select(move)
-	join_tick = rigs[0].starts[move + 1]
+	join_tick = rigs[0].starts[1 if study else move + 1]
 	# The lab draws the outgoing pose before switching actions on this tick.
 	rigs[0].seek(join_tick)
 	centre = rigs[0].actor.position + Vector3(0, 1.30, -0.55)
 	for i in 3:
+		headings[i].text = ["What is missing", "What to watch", "Try this"][i] if study else ["Why it works", "What to watch", "If it looks wrong"][i]
 		details[i].text = Guide.EXAMPLES[move][i]
-	set_mode(mode)
+	modes[Mode.REPLAY].disabled = study
+	modes[Mode.REPLAY].tooltip_text = "These attacks have no connecting animation." if study else ""
+	set_mode(Mode.PAIR if study else mode)
 
 
 func set_mode(next: Mode) -> void:
+	if study and next == Mode.REPLAY:
+		return
 	mode = next
 	credit = 0.0
 	for i in modes.size():
@@ -114,16 +126,34 @@ func set_mode(next: Mode) -> void:
 		if child is MeshInstance3D:
 			child.visible = not overlay
 	panes[1].modulate = Color(1.0, 0.81, 0.48, 0.6) if overlay else Color.WHITE
-	spacing.visible = not replay
+	spacing.visible = not replay and not study
 	hint.text = ["Poses look alike? Increase the gap to see how the axe travels.",
 		"The gold pose is the later one. Widen the gap to see more motion.",
 		"Looping the transition at quarter speed. Press Space to compare the poses."][mode]
-	hint.size.x = 760 if replay else 510
+	if study:
+		hint.text = "Separate attacks aligned at the same origin for inspection. No connecting animation exists."
+	hint.size.x = 760 if replay or study else 510
 	_sample()
 	_camera()
 
 
+func _study_poses() -> void:
+	# Two independent samples. Never invent a playable transition between them.
+	var second := rigs[1]
+	second.selected = Chain.Action.OVERHEAD if move == 2 else Chain.Action.HEAVY
+	second.rewind()
+	while second.cursor < second.length and second.attack.timing.phase_at(second.attack.progress) < 2:
+		second.advance()
+	second.actor.position = rigs[0].actor.position
+	captions[0].text = "END    /    Heavy swing      ·      Frame %d" % join_tick
+	captions[1].text = "WINDUP    /    %s      ·      Separate attack, frame %d" % [
+		"Overhead" if move == 2 else "Heavy swing", second.cursor]
+
+
 func _sample() -> void:
+	if study:
+		_study_poses()
+		return
 	if mode == Mode.REPLAY:
 		rigs[0].seek(join_tick - LEAD)
 		_replay_labels()

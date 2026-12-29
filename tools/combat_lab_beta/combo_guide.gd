@@ -10,7 +10,13 @@ const EXAMPLES := [
 	"If the axe jumps, start the upward swing with the hands where the heavy swing left them. Let the knees rise with the lift."],
 	["The upward swing lifts the axe. If it hits, the fighter can bring the axe down for the final blow.",
 	"Watch the hands carry the axe above the head. The front foot should take the weight before the downward chop.",
-	"If the axe snaps behind the head, add time for the shoulders to turn. Check the hands stay on the handle as the feet settle."]
+	"If the axe snaps behind the head, add time for the shoulders to turn. Check the hands stay on the handle as the feet settle."],
+	["The heavy swing ends near the floor. The overhead chop needs the axe above the head. The lift between these poses is missing.",
+	"Compare the height of the hands. Joining these poses directly would pull the axe up through the fighter’s body.",
+	"Give the axe room to travel around the shoulder. Animate a step and a lift, or use the existing underhand swing."],
+	["The blade finishes on the opposite side from where the heavy swing begins. Repeating the swing needs a way back.",
+	"Follow the tip from the low finish to the raised starting side. A direct cut would make the hands and shoulders jump.",
+	"Try a mirrored swing from the finishing side, or design a return that brings the axe around before the fighter strikes again."]
 ]
 const CHECKS := [
 	["Weapon position", "Pause where the attacks meet. Can the next swing start at the same height and on the same side of the body?"],
@@ -50,10 +56,9 @@ func _ready() -> void:
 		label(tile, Rect2(16, 12, 270, 30), ROUTES[i][0], 17)
 		label(tile, Rect2(16, 44, 270, 24), ROUTES[i][1], 14, colors[i])
 		_text(tile, Rect2(16, 74, 267, 122), ROUTES[i][2])
-		if i < 2:
-			var link := button(tile, Rect2(16, 168, 267, 35), "Compare poses", compare.emit.bind(i))
-			tint(link, true)
-			links.append(link)
+		var link := button(tile, Rect2(16, 175, 267, 35), "Compare poses" if i < 2 else "Study separate poses", compare.emit.bind(i))
+		tint(link, i < 2)
+		links.append(link)
 
 
 func _text(parent: Control, rect: Rect2, body: String, px := 14) -> void:
