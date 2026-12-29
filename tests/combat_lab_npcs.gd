@@ -60,8 +60,6 @@ func _run() -> void:
 	check(arena.monitor.history.item_count == study.events.size(), "History mirrors events")
 	await capture("beta-npc-live")
 	var seen: int = study.events.size()
-	arena.select(2)
-	arena.select(1)
 	editor.tabs[0].pressed.emit()
 	editor.tabs[3].pressed.emit()
 	check(study.events.size() == seen and trial.elapsed == 226 and not arena.running, "Returning to the same test keeps a paused history")

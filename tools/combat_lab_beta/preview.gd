@@ -37,6 +37,26 @@ var tips := PackedVector3Array()
 class TrimmedMelee extends LabMelee:
 	var trim := Vector2(0, 100)
 	var start_pose := 0.34
+	var group
+
+	func _weapon_trace(space: PhysicsDirectSpaceState3D, query: PhysicsRayQueryParameters3D) -> Dictionary:
+		if not group: return super._weapon_trace(space, query)
+		# Preserve the lab's first-contact rule, testing each real capsule.
+		var proxy := opponent
+		var nearest := INF
+		var result := {}
+		for npc in group.members:
+			if npc.dead: continue
+			opponent = npc.enemy.get_node("Collision")
+			var contact := super._weapon_trace(space, query)
+			if contact.is_empty(): continue
+			var distance := query.from.distance_squared_to(contact.position)
+			if distance < nearest:
+				nearest = distance
+				group.struck = npc
+				result = {"collider": group.rig.target, "position": contact.position}
+		opponent = proxy
+		return result
 
 	func inside_arc() -> bool:
 		var percent := inverse_lerp(start_pose, Blade.FOLLOW, phase_progress()) * 100.0

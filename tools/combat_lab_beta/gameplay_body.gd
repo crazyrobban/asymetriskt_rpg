@@ -17,6 +17,8 @@ class ArenaLock extends "res://player/target_lock.gd":
 	var candidate: CharacterBody3D
 
 	func _available(enemy: CharacterBody3D, radius: float) -> bool:
+		var group = player.stage.encounter
+		if group: return group.is_ancestor_of(enemy) and super._available(enemy, radius)
 		return enemy == candidate and super._available(enemy, radius)
 
 
@@ -110,12 +112,20 @@ func travel() -> void:
 	last_frame = frame
 	if stage.study: stage.study.setup.sneak = _sneak_enabled
 	position = Vector3(position.x, 0, position.z).limit_length(stage.LIMIT)
-	var away: Vector3 = position - stage.target.position
+	if stage.encounter:
+		for npc in stage.encounter.members:
+			if not npc.dead: _separate(npc.enemy.position)
+	else:
+		_separate(stage.target.position)
+	stage.actor.position = position.limit_length(stage.LIMIT)
+	if velocity.length_squared() < 0.01 and not sneaking: stage._pose(0.0)
+
+
+func _separate(point: Vector3) -> void:
+	var away: Vector3 = position - point
 	away.y = 0
 	if away.length() < 0.86:
 		position += (away.normalized() if not away.is_zero_approx() else Vector3.BACK) * (0.86 - away.length())
-	stage.actor.position = position
-	if velocity.length_squared() < 0.01 and not sneaking: stage._pose(0.0)
 
 
 func tap_direction(side: int) -> void:

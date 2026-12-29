@@ -15,6 +15,8 @@ var sword: bool:
 	get: return bool(fighter_setup.get("player_weapon", 0))
 var resetting := false
 const Study := preload("res://tools/combat_lab_beta/npc_study.gd")
+const Encounter := preload("res://tools/combat_lab_beta/encounter.gd")
+var encounter: Encounter
 var study: Study
 var trial := Trial.new()
 var opts: Dictionary = trial.options
@@ -110,6 +112,25 @@ func set_study(options: Dictionary) -> void:
 	restart()
 
 
+func set_encounter(options: Dictionary) -> void:
+	if study: set_study({})
+	var blade: TrimmedMelee = attack
+	if options.is_empty():
+		body.target_lock.clear()
+		trial.group_effect = Callable()
+		encounter.free()
+		encounter = null
+		target.show()
+		target.collision_layer = 1
+		target.get_node("Collision").shape = _base_shape.duplicate()
+	else:
+		encounter = Encounter.new()
+		add_child(encounter)
+		encounter.setup = options
+	blade.group = encounter
+	restart()
+
+
 func restart() -> void:
 	resetting = true
 	trial.restart(fighter_setup.get("player_stamina", balance.capacity))
@@ -141,6 +162,7 @@ func restart() -> void:
 	tuning.values.knight_side = opts.side
 	reset()
 	if study: study.restart()
+	if encounter: encounter.restart(self, encounter.setup)
 	attack.opponent = target.get_node("Collision")
 	resetting = false
 	if body: body.reset_view()
@@ -150,7 +172,7 @@ func restart() -> void:
 func update_view() -> void:
 	if rings: rings.visible = opts.grid
 	if study: study.draw_ranges()
-	marker.visible = opts.volumes and not study and not duelling
+	marker.visible = opts.volumes and not encounter and not study and not duelling
 	marker.position = target.position + Vector3.UP * 0.009
 	var reach := dummy_range()
 	marker.scale = Vector3(reach, 1, reach)
@@ -170,6 +192,13 @@ func update_view() -> void:
 		if study: distance = maxf(distance, 3.5 + actor.position.distance_to(target.position) * 1.65)
 	else:
 		distance = maxf(zoom, actor.position.distance_to(target.position) * (1.42 if study else 1.22))
+	if encounter:
+		var bounds := AABB(actor.position, Vector3.ZERO)
+		for npc in encounter.members:
+			if not npc.dead: bounds = bounds.expand(npc.enemy.position)
+		centre = bounds.get_center() + Vector3.UP
+		var radius := bounds.size.length() * 0.5
+		distance = maxf(distance, (radius + 1.65) * 3.2)
 	camera.fov = 43
 	camera.position = centre + distance * Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	camera.look_at(centre)
@@ -288,6 +317,7 @@ func _sync_move() -> void:
 		miss_charged = false
 		trial.attempts += 1
 		if study: study.player_swing(id)
+		if encounter: encounter.player_swing(id)
 		required = _amount(id)
 		paid = 0
 	var phase := 0
@@ -313,12 +343,13 @@ func _sync_move() -> void:
 			var amount: float = outcome.damage
 			if sword and move_id in [Action.LIGHT, Action.OVERHEAD]:
 				amount = 12 if move_id == Action.LIGHT else 32
-			trial.strike(0, amount)
+			if encounter: encounter.contact(amount)
+			else: trial.strike(0, amount)
 		if study: study.contact()
 		_hold = roundi(outcome.pause * 0.06)
 		trial.rest = balance.rest_ms
 		stride = (target.position - actor.position).normalized() * outcome.push * 0.01
-		push_ticks = 0 if study else 14
+		push_ticks = 0 if study or encounter else 14
 		_stagger = maxi(_stagger, roundi(outcome.stagger * 0.06))
 	elif (action == Action.KICK and frame > 25) or (action == Action.BASH and frame > Bash.EXTEND) or phase >= 4:
 		_miss()
@@ -333,6 +364,7 @@ func _miss() -> void:
 	trial.spend(balance[keys[1]], balance.rest_ms)
 	trial.say("Miss")
 	if study: study.note("Player missed")
+	if encounter: encounter.note("Player missed")
 	if duelling and not parried: duel.note("Player missed")
 
 
@@ -362,6 +394,7 @@ func tick_world() -> void:
 		duel.tick(self)
 		return
 	if study: study.before_player()
+	if encounter: encounter.before_player()
 	if trial.finished: return
 	actor_credit += (trial.attack_rate(0) if action not in [Action.IDLE, Action.DODGE] else 1.0) * trial.factor(0, 5)
 	while actor_credit >= 1.0:
@@ -373,6 +406,9 @@ func tick_world() -> void:
 		_sync_move()
 		if trial.finished: return
 		if action == Action.IDLE and actor_credit >= 1: actor_credit = 0
+	if encounter:
+		encounter.advance()
+		return
 	if study:
 		study.advance()
 		return
@@ -478,6 +514,7 @@ func parry_prompt() -> String:
 func cue_text() -> String:
 	if duelling: return duel.hint()
 	if study: return study.hint()
+	if encounter: return encounter.hint()
 	if trial.finished: return ("Player down" if trial.hp[0] <= 0 else "Dummy down") + "   ·   Reset to retry"
 	if trial.factor(0, 5) == 0: return "Player stunned"
 	if can_kick(): return "Parried   ·   Right click to kick"

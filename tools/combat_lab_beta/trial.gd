@@ -18,6 +18,8 @@ const EFFECTS := ["Bleeding", "Burning", "Poison", "Movement slow", "Attack slow
 const ATTACKS := [["Heavy attack", "Overhead", "Light attack"], ["Sweeping cut", "Overhead"]]
 const BEHAVIORS := ["Passive", "Repeat action", "Random actions", "On command"]
 const BASE_HP := [150.0, 500.0]
+# Group effects apply once to each living participant.
+var group_effect: Callable
 var options := BASE.duplicate()
 var hp_cap := BASE_HP.duplicate()
 var hp := BASE_HP.duplicate()
@@ -98,7 +100,7 @@ func spend(points: float, delay: float) -> void:
 	rest = delay
 
 
-func strike(side: int, base: float) -> void:
+func strike(side: int, base: float, limit := INF, victim_name := "Dummy") -> void:
 	var modifier: float = options.dealt * options.dummy_taken if side == 0 else options.dummy_dealt * options.taken
 	hits[side] += 1
 	var amount := base * modifier / 10000.0 * factor(side, 6)
@@ -106,8 +108,8 @@ func strike(side: int, base: float) -> void:
 		amount *= 1.0 - options.armor * 0.01
 	var critical: bool = options.criticals and hits[side] % 5 == 0
 	if critical: amount *= 1.5
-	_harm(1 - side, roundf(amount))
-	say(("Dummy" if side == 0 else "Player") + "  −%s" % String.num(last_amount[1 - side], 1) + ("   Critical" if critical else ""))
+	_harm(1 - side, minf(limit, roundf(amount)))
+	say((victim_name if side == 0 else "Player") + "  −%s" % String.num(last_amount[1 - side], 1) + ("   Critical" if critical else ""))
 
 
 func _harm(victim: int, amount: float) -> void:
@@ -140,7 +142,7 @@ func apply() -> void:
 		say("Stamina drain needs a player")
 		return
 	active[spec.side * 10 + spec.kind] = spec
-	say(EFFECTS[spec.kind] + (" on dummy" if spec.side else " on player"))
+	say(EFFECTS[spec.kind] + ((" on group" if group_effect.is_valid() else " on dummy") if spec.side else " on player"))
 
 
 func tick(regen: float) -> void:
@@ -162,12 +164,19 @@ func tick(regen: float) -> void:
 		if e.next <= 0 and e.ticks > 0:
 			e.next += e.period
 			e.ticks -= 1
-			match e.kind:
-				0, 1, 2:
-					_harm(e.side, e.amount)
-					damage_tick.emit(e.side, last_amount[e.side])
-				7: hp[e.side] = minf(hp_cap[e.side], hp[e.side] + e.amount)
-				8: spend(e.amount, 500)
+			if e.side == 1 and group_effect.is_valid() and e.kind in [0, 1, 2, 7]:
+				group_effect.call(e.amount, e.kind == 7)
+			else:
+				_apply_tick(e)
 		if e.remaining <= 0:
 			active.erase(key)
 		if finished: break
+
+
+func _apply_tick(e: Dictionary) -> void:
+	match e.kind:
+		0, 1, 2:
+			_harm(e.side, e.amount)
+			damage_tick.emit(e.side, last_amount[e.side])
+		7: hp[e.side] = minf(hp_cap[e.side], hp[e.side] + e.amount)
+		8: spend(e.amount, 500)

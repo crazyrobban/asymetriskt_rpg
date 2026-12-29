@@ -5,7 +5,7 @@ const Stage := preload("res://tools/combat_lab_beta/training_stage.gd")
 const StageScene := preload("res://tools/combat_lab_beta/training_stage.tscn")
 const Trial := Stage.Trial
 const Settings := preload("res://tools/combat_lab_beta/test_settings.gd")
-const Concepts := preload("res://tools/combat_lab_beta/test_concepts.gd")
+const EncounterSetup := preload("res://tools/combat_lab_beta/encounter_setup.gd")
 signal inspect_npc(id: String)
 const FighterSetup := preload("res://tools/combat_lab_beta/fighter_setup.gd")
 var fighters := FighterSetup.new()
@@ -36,7 +36,8 @@ var right_open := true
 var tabs := []
 var holder := SubViewportContainer.new()
 var settings := Settings.new()
-var concepts := Concepts.new()
+var tags := []
+var groups := EncounterSetup.new()
 var setup_panel: Chrome
 var controls := {}
 var toolbar: Chrome
@@ -118,8 +119,14 @@ func _ready() -> void:
 	_hud()
 	_dummy()
 	_toolbar()
-	put(self, concepts, Rect2(0, 106, 1280, 614))
-	concepts.hide()
+	put(self, groups, Rect2(0, 106, 256, 548))
+	groups.changed.connect(_reset)
+	for i in Stage.Encounter.MAX_COUNT:
+		var tag := button(holder, Rect2(0, 0, 43, 26), "#%d" % (i + 1), _inspect.bind(i))
+		tag.add_theme_font_size_override("font_size", 12)
+		tag.hide()
+		tags.append(tag)
+	groups.hide()
 	help_button = button(header, Rect2(1111, 10, 157, 34), "Controls   H", _help)
 	_build_guide()
 	get_window().focus_exited.connect(pause)
@@ -160,6 +167,7 @@ func _help() -> void:
 	help_rows[0].text = "Move relative to the camera. Tab locks on." if rig.camera_mode == 1 else "Move while facing your opponent."
 	help_rows[3].text = "Time right click with a direction as the swing lands." if page else "Parry from the left, right or above. Follow the cue."
 	help_rows[6].text = "Alert an idle enemy or trigger a stationary attack." if page else "Make the dummy attack once. Try 0.5× to practise."
+	if rig.encounter: help_rows[6].text = "Cycle enemies. Middle click releases a gameplay lock."
 	if rig.study and rig.study.resident: help_rows[6].text = "Move close to the NPC or back away to test reactions."
 	if rig.duelling:
 		help_rows[3].text = "Match the guard cue. S covers a rising cut."
@@ -181,7 +189,7 @@ func enter(draft: Dictionary) -> void:
 			fighters.values.player_stamina = draft.balance.capacity
 		source = draft.duplicate(true)
 		rig.restore(source)
-		if page in [0, 3]: rig.restart()
+		if page in [0, 2, 3]: rig.restart()
 	select(page)
 
 
@@ -229,10 +237,13 @@ func select(index: int) -> void:
 	get_viewport().gui_release_focus()
 	pause()
 	guide.hide()
-	help_button.visible = index != 2
 	if index != page:
 		editing_player = false
-		if index == 3: show_monitor = true
+		if index in [2, 3]: show_monitor = true
+	if rig.encounter and index != 2:
+		v.dummy_endless = dummy_health
+		rig.set_encounter({})
+		settings.select(settings.tab)
 	if rig.duelling and index != 3:
 		match_health = [v.endless, v.dummy_endless]
 		v.endless = saved_health
@@ -245,9 +256,12 @@ func select(index: int) -> void:
 	full = false
 	for i in tabs.size():
 		tint(tabs[i], i == page)
-	concepts.visible = page == 2
+	monitor.group_mode(page == 2)
 	if page == 2:
-		concepts.build()
+		if not rig.encounter:
+			if not rig.study: dummy_health = v.dummy_endless
+			rig.set_encounter(groups.setup)
+			settings.select(settings.tab)
 	elif page == 3:
 		if not rig.duelling:
 			saved_health = v.endless
@@ -298,7 +312,7 @@ func _panel(behaviour: bool) -> void:
 
 
 func _collapse(left: bool) -> void:
-	if page in [1, 3] and not left:
+	if page != 0 and not left:
 		_panel(false)
 		return
 	if left and editing_player:
@@ -312,23 +326,19 @@ func _collapse(left: bool) -> void:
 
 func _layout() -> void:
 	header.visible = not full
-	for toggle in [left_toggle, right_toggle, player_toggle]:
-		toggle.visible = page != 2
-	left_toggle.text = ["Dummy setup", "NPC setup", "", "Opponent"][page]
-	monitor_toggle.visible = page in [1, 3]
+	left_toggle.text = ["Dummy setup", "NPC setup", "Groups", "Opponent"][page]
+	monitor_toggle.visible = page != 0
 	tint(left_toggle, left_open and not editing_player)
 	tint(player_toggle, left_open and editing_player)
 	tint(right_toggle, right_open and (page == 0 or not show_monitor))
 	tint(monitor_toggle, right_open and show_monitor)
-	fighters.visible = left_open and not full and page != 2 and (editing_player or page == 3)
+	fighters.visible = left_open and not full and (editing_player or page == 3)
 	setup_panel.visible = left_open and not full and page == 0 and not editing_player
+	groups.visible = left_open and not full and page == 2 and not editing_player
 	browser.visible = left_open and not full and page == 1 and not editing_player
-	monitor.visible = right_open and not full and page in [1, 3] and show_monitor
-	settings.visible = right_open and not full and (page == 0 or (page in [1, 3] and not show_monitor))
-	toolbar.visible = not full and page != 2
-	holder.visible = page != 2
-	state_label.text = "PROTOTYPE    /    Preview only" if page == 2 else ""
-	if page == 2: return
+	monitor.visible = right_open and not full and page != 0 and show_monitor
+	settings.visible = right_open and not full and (page == 0 or (page != 0 and not show_monitor))
+	toolbar.visible = not full
 	var x := 258 if left_open and not full else 0
 	var right := 964 if settings.visible or monitor.visible else 1280
 	var w := right - x
@@ -513,6 +523,10 @@ func _reset() -> void:
 
 func _trigger() -> void:
 	get_viewport().gui_release_focus()
+	if rig.encounter:
+		rig.encounter.cycle()
+		_refresh()
+		return
 	if rig.duelling:
 		if rig.body.target_lock.target: rig.body.target_lock.clear()
 		else: rig.body.target_lock.cycle()
@@ -544,7 +558,7 @@ func _fullscreen() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or page == 2 or not captured: return
+	if not is_visible_in_tree() or not captured: return
 	if event is InputEventMouseMotion:
 		if not rig.body.target_lock.target: rig.body.look(event.screen_relative)
 		get_viewport().set_input_as_handled()
@@ -562,7 +576,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _mouse(event: InputEvent) -> void:
-	if not is_visible_in_tree() or page == 2: return
+	if not is_visible_in_tree(): return
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		rig.orbit -= event.relative.x * 0.008
 		rig.tilt = clampf(rig.tilt + event.relative.y * 0.006, -0.02, 1.15)
@@ -588,7 +602,6 @@ func _act(move: int) -> void:
 
 
 func key_press(key: Key) -> void:
-	if page == 2: return
 	if guide.visible:
 		if key in [KEY_H, KEY_ESCAPE]: _help()
 		return
@@ -609,7 +622,7 @@ func key_press(key: Key) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_visible_in_tree() or page == 2 or not rig: return
+	if not is_visible_in_tree() or not rig: return
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		pause()
 	_capture(running and rig.camera_mode == 1)
@@ -623,7 +636,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _refresh() -> void:
-	if page == 2 or not play: return
+	if not play: return
 	var t := rig.trial
 	play.text = "Restart" if t.finished else ("Pause   P" if running else "Start   P")
 	focus_play.text = play.text
@@ -633,7 +646,12 @@ func _refresh() -> void:
 	if t.finished: state = "ROUND OVER"
 	state_label.text = "%s     /     %.2f×     /     %.1f s" % [state, v.speed / 100.0, t.elapsed / 60.0]
 	var study := rig.study
-	if rig.duelling:
+	_refresh_tags()
+	if rig.encounter:
+		if monitor.visible: monitor.refresh_encounter(rig.encounter)
+		trigger.text = "Next target   T"
+		trigger.disabled = t.finished
+	elif rig.duelling:
 		if monitor.visible: monitor.refresh_knight(rig.duel)
 		trigger.text = "Unlock   T" if rig.body.target_lock.target else "Lock on   T"
 		trigger.disabled = rig.camera_mode != 1 or t.finished
@@ -655,7 +673,7 @@ func _refresh() -> void:
 		trigger.disabled = rig.attacking or t.finished
 	for i in 2:
 		var unlimited: bool = v.dummy_endless if i else v.endless
-		var who: String = ("NPC" if study else ("Knight" if rig.duelling else "Dummy")) if i else "Player"
+		var who: String = settings.opponent if i else "Player"
 		health[i].text = who + ("    ∞ HP" if unlimited else "    %d / %d HP" % [ceili(t.hp[i]), t.hp_cap[i]])
 		hp_bars[i].visible = not (i == 1 and study and study.resident)
 		if not hp_bars[i].visible: health[i].text = study.title
@@ -664,6 +682,7 @@ func _refresh() -> void:
 		num.visible = v.numbers and t.flash[i] > 0
 		if num.visible:
 			var pos: Vector3 = rig.target.position if i else rig.actor.position
+			if rig.encounter and i: pos = rig.encounter.last_point
 			num.position = holder.get_child(0).get_camera_3d().unproject_position(pos + Vector3.UP * (2.05 + (38 - t.flash[i]) * 0.01)) - Vector2(48, 0)
 			num.text = "−" + String.num(t.last_amount[i], 1)
 	energy.size.x = 160.0 * t.stamina / t.maximum
@@ -672,7 +691,7 @@ func _refresh() -> void:
 	if rig.sword and rig.action == A.LIGHT: title = "Sweeping cut"
 	round_info.text = "%.2f m     ·     %s" % [rig.actor.position.distance_to(rig.target.position), title]
 	cue.text = rig.cue_text() if running or t.finished else "Click to attack    ·    F  Heavy    ·    Q  Underhand    ·    WASD  Move"
-	if rig.duelling or rig.sword:
+	if rig.duelling or rig.sword or rig.encounter:
 		if not running and not t.finished:
 			cue.text = "P  Resume   ·   →  Step   ·   H  Controls" if t.elapsed else "P  Start   ·   B  Camera   ·   H  Controls   ·   Esc  Pause"
 	elif study:
@@ -681,10 +700,58 @@ func _refresh() -> void:
 
 	var names := PackedStringArray()
 	for e in t.active.values():
-		names.append((("NPC" if study else ("Knight" if rig.duelling else "Dummy")) if e.side else "You") + "   " + Trial.EFFECTS[e.kind] + " %.1fs" % (e.remaining / 60000.0))
+		names.append((settings.opponent if e.side else "You") + "   " + Trial.EFFECTS[e.kind] + " %.1fs" % (e.remaining / 60000.0))
 	effects.visible = not names.is_empty()
 	effects.text = "     ·     ".join(names)
 	if fighters.visible and editing_player:
 		for key in ["endless", "unlimited"]:
 			fighters.fields[key].set_pressed_no_signal(v[key])
 	settings.update_values()
+
+
+
+func _inspect(index: int) -> void:
+	if not rig.encounter: return
+	right_open = true
+	show_monitor = true
+	_layout()
+	monitor.inspect.select(index + 1)
+	monitor.refresh_encounter(rig.encounter)
+
+
+func _refresh_tags() -> void:
+	var group := rig.encounter
+	var camera: Camera3D = holder.get_child(0).get_camera_3d()
+	var occupied: Array[Rect2] = []
+	for i in tags.size():
+		var tag: Button = tags[i]
+		if not group or i >= group.members.size() or group.members[i].dead:
+			tag.hide()
+			continue
+		var npc := group.members[i]
+		var point := npc.enemy.position + Vector3.UP * 2.12
+		if not camera.is_position_in_frustum(point):
+			tag.hide()
+			continue
+		var pos := camera.unproject_position(point) - Vector2(21, 32)
+		var rect := Rect2(pos, tag.size)
+		# Stack labels when enemies crowd together, leaving HUD controls clear.
+		for attempt in occupied.size():
+			var clear := true
+			for other in occupied:
+				if rect.intersects(other):
+					rect.position.y = other.position.y - tag.size.y - 2
+					clear = false
+			if clear: break
+		var top := 86 if pos.x < 185 or (full and pos.x > holder.size.x - 350) else 48
+		if rect.position.y < top or rect.end.y > holder.size.y - 49 or pos.x < 0 or rect.end.x > holder.size.x:
+			tag.hide()
+			continue
+		occupied.append(rect)
+		tag.position = rect.position
+		tag.mouse_filter = MOUSE_FILTER_IGNORE if captured else MOUSE_FILTER_STOP
+		var active := group.focus == npc
+		if not tag.has_meta("active") or tag.get_meta("active") != active:
+			tag.set_meta("active", active)
+			tint(tag, active)
+		tag.show()

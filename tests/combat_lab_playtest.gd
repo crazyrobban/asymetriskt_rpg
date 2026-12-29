@@ -49,7 +49,7 @@ func _run() -> void:
 	check(arena.monitor.visible and live.study.enemy != null, "NPC test loads a game scene")
 	arena.select(2)
 	await capture("beta-playtest-encounter")
-	check(not arena.running and not arena.holder.visible, "Prototype tabs must stop the arena")
+	check(not arena.running and arena.holder.visible and arena.rig.encounter != null, "Encounter opens a paused group")
 	arena.select(1)
 	arena.browser.kind = "Demon"
 	arena.browser.query = "imp"
@@ -91,7 +91,7 @@ func _run() -> void:
 	live.balance.capacity += 1
 	check(live.balance.capacity != rig.balance.capacity, "Playtest owns an independent copy")
 	editor.free()
-	if not failed: print("PASS: Playtest drills, timing, damage, weight, effects, prototypes and draft isolation")
+	if not failed: print("PASS: Playtest drills, timing, damage, weight, effects, encounter and draft isolation")
 	quit(int(failed))
 
 

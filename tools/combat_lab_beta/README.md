@@ -26,7 +26,7 @@ The original active knight uses the great axe. The beta inherits its decision lo
 
 ### Gameplay camera and movement
 
-[Gameplay](../../docs/screenshots/beta-game-camera.png) is the default in Sparring and NPC testing. The Training dummy opens in Orbit. Each tab remembers your camera selection for the session. Encounter still displays its planning diagram and reserves Gameplay for live tests.
+[Gameplay](../../docs/screenshots/beta-game-camera.png) is the default in Sparring, NPC testing and Encounter. The Training dummy opens in Orbit. Each tab remembers your camera selection for the session.
 
 Gameplay uses the Player scene, shoulder arm, camera clearance, target lock and game movement code. Combat inputs, hit timing, stamina and the directional dodge remain with the lab. Press **P** to capture the mouse. Move the mouse to look around, use **WASD** relative to the camera, hold **Shift** to sprint, **V** to toggle walking and **C** to sneak. Double-tap **A** or **D** to dodge sideways. **Tab** locks onto the active combatant and middle click unlocks. **Esc** pauses and restores the cursor. **B** cycles cameras. Orbit and Top down keep the lab's opponent-facing movement. The game and original lab files are unchanged.
 
@@ -78,7 +78,15 @@ North Road residents use their actual jobs and greetings. Travelling roles follo
 
 [NPC setup](../../docs/screenshots/beta-playtest-npc.png) · [Active Imp](../../docs/screenshots/beta-npc-live.png) · [Stationary Raider](../../docs/screenshots/beta-npc-stationary.png) · [Town guard](../../docs/screenshots/beta-npc-greeting.png) · [Shared settings](../../docs/screenshots/beta-npc-settings.png)
 
-[**Encounter**](../../docs/screenshots/beta-playtest-encounter.png) remains a layout preview of a road ambush.
+### Encounter
+
+Open [**Playtest → Encounter**](../../docs/screenshots/beta-playtest-encounter.png) or run `godot --path . tools/combat_lab_beta/combat_lab_beta.tscn -- --encounter`. Start with two Raiders and an Imp. Each enemy uses its existing game AI and your current Config values. They can all attack at once.
+
+- **Groups** lets you add up to eight enemies. Use **+** and **−** for quantity and **×** to remove a group. Active enemies pursue you when they detect you. Stationary enemies hold their starting positions and can swing when you get close.
+- **Formation** sets the starting positions. Try Front for a line, Spread for a wider arc, Surround for a ring, Flanking for two sides or Random for a scattered group. Distance sets the depth of the line or the approximate radius. **Shuffle** changes a random layout. **Reset** repeats it. Editing the setup or switching playtest modes starts a fresh round.
+- Press **P** to play. In Gameplay, **Tab** or **T** cycles targets and middle click unlocks. In Orbit and Top down, **T** changes which enemy you face. Blade swings stop on the first enemy hit. Bash and kick use the current target. Turn off unlimited player health under **Player** to test survival.
+- **Behaviour** shows [group activity and damage](../../docs/screenshots/beta-encounter-live.png). Pause with **Esc** and click an enemy number or use the menu above the monitor for [individual health, timing and history](../../docs/screenshots/beta-encounter-member.png). Inspecting an enemy leaves your combat target unchanged.
+- The enemy health bar combines all living enemies. Test settings and effects targeting **Group** apply to each living enemy. Healing never brings back a defeated enemy.
 
 ## Explore Config (RPG-127)
 
@@ -208,4 +216,5 @@ godot --headless --path . --fixed-fps 60 --script tests/combat_lab_library.gd
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_playtest.gd
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_npcs.gd
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_sparring.gd
+godot --headless --path . --fixed-fps 60 --script tests/combat_lab_encounter.gd
 ```

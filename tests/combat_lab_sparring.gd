@@ -92,7 +92,7 @@ func run() -> void:
 	check(stage.study.enemy and stage.body.eye.current and not stage.duelling and not duel.bot.visible, "Gameplay NPC camera")
 	await capture("beta-game-camera")
 	arena.select(2)
-	check(stage.camera_mode == 1 and not arena.captured, "Encounter defaults to gameplay and stays a prototype")
+	check(stage.camera_mode == 1 and not arena.captured, "Encounter defaults to gameplay and starts paused")
 	arena.select(0)
 	check(stage.camera_mode == 0 and stage.camera.current and not stage.duelling, "Back to orbit")
 	check(original == editor.preview.snapshot(), "Beta draft untouched")

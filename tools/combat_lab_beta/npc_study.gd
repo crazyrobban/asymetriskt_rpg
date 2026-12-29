@@ -10,6 +10,8 @@ const DEFAULTS := {"id": "imp", "fixed": false, "gap": 4.0, "alert": false,
 	"sneak": false, "attack": 0, "ranges": true, "endless": false}
 const STATES := ["Idle", "Chasing", "Winding up", "Recovering", "Prone", "Rising", "Guarding", "Backstepping"]
 const LIMIT := 160
+signal recorded(message: String)
+var grouped := false
 var rig
 var trial
 var setup: Dictionary
@@ -60,12 +62,14 @@ class Visitor extends CharacterBody3D:
 		study.last_result = "Player hit  −%d HP" % loss
 
 
-func mount(stage, options: Dictionary) -> void:
+func mount(stage, options: Dictionary, in_group := false, ground := true) -> void:
 	rig = stage
 	trial = stage.trial
-	trial.damage_tick.connect(_on_tick)
+	grouped = in_group
+	if not grouped: trial.damage_tick.connect(_on_tick)
 	setup = options
 	add_child(range_mesh)
+	if not ground: return
 	# The Imp checks for solid ground before committing to a backstep.
 	var floor_body := StaticBody3D.new()
 	floor_body.collision_layer = 3
@@ -95,21 +99,7 @@ func restart(whole := true) -> void:
 	trial.feedback_ticks = 0
 	rig.target.hide()
 	rig.target.collision_layer = 0
-	subject = Node3D.new()
-	add_child(subject)
-	dead = false
-	state = ""
-	previous = ""
-	last_result = ""
-	last_effects.clear()
-	sensed = false
-	stopped = false
-	enemy = null
-	resident = null
-	id = setup.id
-	stats = Data.catalog()[id].stock.duplicate()
-	stats.merge(rig.npc_edits.get(id, {}), true)
-	title = stats.title
+	prepare()
 	var start: Vector3 = Vector3.FORWARD * setup.gap * 0.5
 	if not whole:
 		start = rig.actor.position - rig.actor.basis.z * setup.gap
@@ -119,27 +109,7 @@ func restart(whole := true) -> void:
 		rig.actor.rotation.y = atan2(rig.actor.position.x - start.x, rig.actor.position.z - start.z)
 	var proxy: CollisionShape3D = rig.target.get_node("Collision")
 	if id in Data.ENEMIES:
-		visitor = Visitor.new()
-		visitor.study = self
-		subject.add_child(visitor)
-		_sync_player()
-		enemy = Data.ENEMIES[id].instantiate()
-		for key in Data.STATS + ["chase_speed"]:
-			enemy.set(key, stats[key])
-		var sensor := enemy.get_node("Detection")
-		sensor.sight_range = stats.sight_range
-		sensor.sneak_multiplier = stats.sneak_multiplier
-		enemy.target = visitor
-		enemy.position = start
-		enemy.rotation.y = rig.actor.rotation.y + PI
-		subject.add_child(enemy)
-		enemy.set_physics_process(false)
-		enemy.strike.connect(_strike)
-		enemy.defeated.connect(_defeated)
-		if id == "imp":
-			enemy.animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-		if setup.alert and not setup.fixed: enemy.state = State.CHASE
-		enemy._animate(0.0)
+		spawn_enemy(start, rig.actor.rotation.y + PI)
 		var shape: CollisionShape3D = enemy.get_node("Collision")
 		proxy.shape = shape.shape.duplicate()
 		proxy.position = shape.position
@@ -160,6 +130,48 @@ func restart(whole := true) -> void:
 	draw_ranges()
 
 
+func prepare() -> void:
+	subject = Node3D.new()
+	add_child(subject)
+	dead = false
+	state = ""
+	previous = ""
+	last_result = ""
+	last_effects.clear()
+	sensed = false
+	stopped = false
+	enemy = null
+	resident = null
+	id = setup.id
+	stats = Data.catalog()[id].stock.duplicate()
+	stats.merge(rig.npc_edits.get(id, {}), true)
+	title = stats.title
+
+
+func spawn_enemy(start: Vector3, yaw: float) -> void:
+	visitor = Visitor.new()
+	visitor.study = self
+	subject.add_child(visitor)
+	_sync_player()
+	enemy = Data.ENEMIES[id].instantiate()
+	for key in Data.STATS + ["chase_speed"]:
+		enemy.set(key, stats[key])
+	var sensor := enemy.get_node("Detection")
+	sensor.sight_range = stats.sight_range
+	sensor.sneak_multiplier = stats.sneak_multiplier
+	enemy.target = visitor
+	enemy.position = start
+	enemy.rotation.y = yaw
+	subject.add_child(enemy)
+	enemy.set_physics_process(false)
+	enemy.strike.connect(_strike)
+	enemy.defeated.connect(_defeated)
+	if id == "imp":
+		enemy.animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	if setup.alert and not setup.fixed: enemy.state = State.CHASE
+	enemy._animate(0.0)
+
+
 func _sync_player() -> void:
 	visitor.global_transform = rig.actor.global_transform
 	visitor.health = ceili(trial.hp[0])
@@ -168,6 +180,7 @@ func _sync_player() -> void:
 
 
 func note(message: String) -> void:
+	recorded.emit(message)
 	var tick: int = trial.elapsed
 	events.append("%02d:%02d.%d   %s" % [tick / 3600, tick / 60 % 60, tick / 6 % 10, message])
 	if events.size() > LIMIT: events.remove_at(0)
@@ -187,7 +200,7 @@ func _observe() -> void:
 		rig.target.position = resident.point()
 		_state(resident.routine)
 		return
-	rig.target.position = enemy.position
+	if not grouped: rig.target.position = enemy.position
 	var inside: bool = enemy.get_node("Detection").in_detection_range(visitor)
 	if inside != sensed:
 		sensed = inside
@@ -218,7 +231,7 @@ func _defeated() -> void:
 
 
 func player_swing(move: int) -> void:
-	note("Player  ·  " + ("Sweeping cut" if rig.sword and move == A.LIGHT else rig.action_title(move)))
+	if not grouped: note("Player  ·  " + ("Sweeping cut" if rig.sword and move == A.LIGHT else rig.action_title(move)))
 	if id != "imp" or setup.fixed or stopped or dead or move in [A.KICK, A.BASH]: return
 	_sync_player()
 	# The Imp ignores replicated actors with physics processing disabled.
@@ -265,7 +278,7 @@ func before_player() -> void:
 		if not trial.active.has(key):
 			note(trial.EFFECTS[key % 10] + " ended")
 			last_effects.erase(key)
-	if resident: return
+	if resident or grouped: return
 	if not dead and enemy.health != ceili(trial.hp[1]):
 		enemy.health = ceili(trial.hp[1])
 

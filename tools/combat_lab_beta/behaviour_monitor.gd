@@ -1,6 +1,9 @@
 extends "res://tools/combat_lab_beta/chrome.gd"
 ## State changes are recorded by the simulation, including while this panel
 ## is hidden. Refresh history only on events so scrolling stays independent.
+var heading: Label
+var inspect: OptionButton
+var generation := -1
 var current: Label
 var prior: Label
 var readings := []
@@ -13,7 +16,9 @@ var source
 
 func _ready() -> void:
 	surface(Rect2(0, 0, 314, 548))
-	label(self, Rect2(15, 5, 283, 32), "BEHAVIOUR MONITOR", 13, DIM)
+	heading = label(self, Rect2(15, 5, 283, 32), "BEHAVIOUR MONITOR", 13, DIM)
+	inspect = options(self, Rect2(12, 4, 290, 32), ["Encounter overview"], 0, func(_i): seen = -1)
+	inspect.hide()
 	surface(Rect2(12, 40, 290, 70), ACTIVE)
 	current = label(self, Rect2(23, 42, 270, 37), "", 21, MINT)
 	prior = label(self, Rect2(24, 76, 268, 28), "", 13, INK)
@@ -36,14 +41,61 @@ func _ready() -> void:
 	put(self, history, Rect2(12, 361, 290, 175))
 
 
+func group_mode(enabled: bool) -> void:
+	heading.visible = not enabled
+	inspect.visible = enabled
+	if not enabled: generation = -1
+
+
+func refresh_encounter(group) -> void:
+	if generation != group.generation:
+		generation = group.generation
+		inspect.clear()
+		inspect.add_item("Encounter overview")
+		for npc in group.members: inspect.add_item(npc.title)
+		inspect.select(0)
+	if inspect.selected > 0:
+		var npc = group.members[inspect.selected - 1]
+		refresh(npc)
+		readings[1].text = "Health     %d / %d" % [ceili(group.health[inspect.selected - 1]), npc.stats.max_health]
+		if npc.dead:
+			readings[0].text = "Defeated"
+			advice.text = "Choose another enemy or return to the overview to follow the rest of the fight."
+		elif npc.setup.fixed:
+			advice.text = "This enemy holds its position. Move within attack range to see it swing."
+		return
+	if not is_instance_valid(source) or source != group:
+		source = group
+		seen = -1
+	var alive := 0
+	var attacking := 0
+	var chasing := 0
+	for npc in group.members:
+		if npc.dead: continue
+		alive += 1
+		if not npc.stopped and npc.state == "Winding up": attacking += 1
+		if not npc.stopped and npc.state == "Chasing": chasing += 1
+	var trial = group.trial
+	current.text = "%d of %d alive" % [alive, group.members.size()]
+	prior.text = "%s   ·   %.1f s" % [group.FORMATIONS[group.setup.formation], trial.elapsed / 60.0]
+	readings[0].text = "Attacking     %d" % attacking
+	readings[1].text = "Chasing     %d" % chasing
+	readings[2].text = "Defeated     %d" % (group.members.size() - alive)
+	readings[3].text = "Damage dealt     %s" % String.num(trial.damage[0], 1)
+	readings[4].text = "Damage received     %s" % String.num(trial.damage[1], 1)
+	readings[5].text = "Target     " + (group.focus.title if group.focus else "—")
+	advice.text = "Pick a numbered enemy above to follow its decisions. Each enemy chooses when to attack independently."
+	_history(group)
+
+
 func refresh(study) -> void:
 	if not is_instance_valid(source) or source != study:
 		source = study
 		seen = -1
-	current.text = "Stunned" if study.stopped else study.state
+	current.text = "Stunned" if study.stopped and not study.dead else study.state
 	prior.text = "Previous    " + (study.previous if study.previous else "—")
 	var rig = study.rig
-	var dist: float = rig.actor.position.distance_to(rig.target.position)
+	var dist: float = rig.actor.position.distance_to(study.enemy.position if study.grouped and not study.dead else rig.target.position)
 	var lines := ["Distance     %.2f m" % dist, "", "", "", "", ""]
 	var s: Dictionary = study.stats
 	if study.resident:

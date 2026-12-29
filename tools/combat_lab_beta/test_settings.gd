@@ -16,7 +16,7 @@ var apply_button: Button
 var section_keys := []
 var restore: Button
 var opponent: String:
-	get: return "Knight" if rig.duelling else ("NPC" if rig.study else "Dummy")
+	get: return "Group" if rig.encounter else "Knight" if rig.duelling else ("NPC" if rig.study else "Dummy")
 
 
 func _ready() -> void:
@@ -55,7 +55,7 @@ func select(index: int) -> void:
 			_slider("dummy_attack", opponent + " attacks", 220, 10, 200, 5)
 			if rig.duelling:
 				_info(282, "Global speed changes the entire match. Movement changes footwork. Attack speed also changes guard timing.", 100)
-			elif rig.study:
+			elif rig.study or rig.encounter:
 				_info(282, "Global speed includes timed effects. NPC movement changes chase speed or the pace of a daily routine. The NPC attacks slider adjusts windup and recovery.", 100)
 			else:
 				_info(282, "Global speed changes the entire simulation, including effects. Dummy movement controls closing the gap and returning home.", 100)
@@ -81,10 +81,12 @@ func select(index: int) -> void:
 			_check("endless", "Unlimited player health", 36)
 			_check("unlimited", "Unlimited player stamina", 72)
 			_check("effects", "Enable status effects", 108)
-			if not rig.study: _check("cue", "Show parry direction", 144)
+			if not rig.study and not rig.encounter: _check("cue", "Show parry direction", 144)
 			_check("grid", "Show distance rings", 180)
 			if rig.duelling:
 				_info(220, "Use Tab to lock onto the knight.", 29)
+			elif rig.encounter:
+				_info(220, "Effects apply to each living enemy.", 29)
 			elif rig.study:
 				_info(220, "Range rings are in NPC setup.", 29)
 			else:
