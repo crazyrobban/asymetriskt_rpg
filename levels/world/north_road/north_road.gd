@@ -8,6 +8,7 @@ const Dunmourn := preload("res://levels/world/north_road/havens/dunmourn.gd")
 const StreetWear := preload("res://levels/world/north_road/havens/street_wear.gd")
 const Day := preload("res://levels/world/north_road/havens/day.gd")
 const Inn := preload("res://levels/world/tavern/inn.gd")
+const Arrival := preload("res://levels/world/tavern/arrival.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Landscape := preload("res://levels/world/north_road/landscape.gd")
 const Landmarks := preload("res://levels/world/north_road/landmarks.gd")
@@ -15,6 +16,7 @@ const Wayfinder := preload("res://levels/world/north_road/wayfinder.gd")
 const RouteMap := preload("res://levels/world/north_road/route_map.gd")
 
 @export var visit_tavern := false
+var arriving := false
 var sanctuary := ""
 var tavern: Inn
 var party_index := -1
@@ -30,6 +32,19 @@ var _drift := 0.0
 var _synced := false
 var _crows: Array[Crow] = []
 var _passage := PhysicsShapeQueryParameters3D.new()
+var _enabled_interpolation := false
+
+
+func _enter_tree() -> void:
+	# Configure interpolation before instantiating the static landscape.
+	# The road and its residents animate every rendered frame. Interpolate
+	# only physics-driven actors and the shoulder camera between 60 Hz ticks.
+	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
+	$Player.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
+	$RiverReflection/Camera3D.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
+	if not get_tree().is_physics_interpolation_enabled():
+		get_tree().set_physics_interpolation_enabled(true)
+		_enabled_interpolation = true
 
 
 func _ready() -> void:
@@ -42,6 +57,12 @@ func _ready() -> void:
 	sky.sky_material = material
 	$WorldEnvironment.environment.sky = sky
 	day = Day.new($WorldEnvironment.environment, $Sun)
+	var arrival: Arrival
+	if _start_at_inn() and DisplayServer.get_name() != "headless" and RenderingServer.is_render_loop_enabled() \
+			and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		arriving = true
+		arrival = Arrival.new()
+		add_child(arrival)
 	super()
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.86
@@ -62,6 +83,17 @@ func _ready() -> void:
 	route_map.pivot_offset = Vector2(0, half_height)
 	get_viewport().size_changed.connect(_fit_hud)
 	_fit_hud()
+	if arrival:
+		arrival.prepare_room()
+
+
+func _start_at_inn() -> bool:
+	return sanctuary.is_empty() and (visit_tavern or party_seed > 0 or "--tavern" in OS.get_cmdline_user_args())
+
+
+func _exit_tree() -> void:
+	if _enabled_interpolation:
+		get_tree().set_physics_interpolation_enabled(false)
 
 
 func _fit_hud() -> void:
@@ -127,7 +159,7 @@ func _build(value: int) -> void:
 				push_warning("Choose highhaven, ashwick or dunmourn for --sanctuary.")
 		elif argument == "--cave":
 			cave_start = true
-	if visit_tavern or party_seed or not sanctuary.is_empty() or "--tavern" in OS.get_cmdline_user_args():
+	if _start_at_inn() or not sanctuary.is_empty():
 		spawn.origin = arrival(party_index)
 		player.orbit.rotation.y = tavern.rotation.y if sanctuary.is_empty() else 0.0
 	elif cave_start:

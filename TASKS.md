@@ -158,7 +158,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-99 | North Road scenery, multiple exits and Highhaven | Robert | ![Done] | 89 | Give several areas a choice of exits. Follow signed routes through Briar Glen or Ember Ridge, rejoin the main road, and reach Highhaven through its side gate. Vary scenery and approaches by seed. Check the market, safe boundaries, clear routes in both directions and reproducible layouts. |
 | RPG-117 | Highhaven tavern | Robert | ![Done] | 08, 99, 100 | Enter the sanctuary tavern, sit at candlelit tables with patrons and meet a bartender with responsive clothing. Buy frothy ale for yourself or a round for the party. Verify shared seats, payment and mugs on the bar in solo and co-op. |
 | RPG-118 | Life along the sanctuary road | Robert | ![Done] | 99, 100, 117 | Populate Highhaven and two new safe towns with walking residents, working villagers and rooftop crows across seeded layouts. Follow the road through progressively grayer, war-damaged settlements. Check the last town’s walls, guards, carts of the dead, graves, grieving woman, wounded soldiers and feeding crows. |
-| RPG-125 | Reduce stutter at the Amber Hart | Robert | In progress | 117, 118 | Measure the same seeded approach, entrance, bar and seating before and after the fix. Keep the tavern lively and check movement, seating and drink service in solo and co-op. |
+| RPG-125 | Reduce stutter at the Amber Hart | Robert | ![Done] | 117, 118 | Measure the same seeded approach, entrance, bar and seating before and after the fix. Keep the tavern lively and check movement, seating and drink service in solo and co-op. |
 | RPG-112 | North Road and Explore Valley environment art and performance | Robert | In progress | 68, 72, 73, 90, 99 | Compare seeded views of farmland, woodland, mountain passes, settlements and both rivers. Improve lighting, foliage and surfaces. Retain safe crossings, seed replay, wind, reflections and graphics settings. Measure frame times, draws and memory against the same views before the change. |
 
 ## 6. Assets
@@ -190,6 +190,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 **North Road renderer (RPG-110)** — Reproduced the four OpenGL texture warnings from RPG-111 without portals. A single sky per trip cleared the warnings on seed 681 with Dimension Door and kept texture memory steady over two loads of seed 713253.
 
 **RPG-114** — [Watch the Demon Imp](docs/screenshots/imp-combat.mp4) or press **G** in Combat Practice to call three. Try a sword as they approach, counter after the clang, then try a greatsword against a retreating imp. **R** resets the arena. [Compare pack performance](tools/imp/README.md#measure-pack-cost).
+
+**RPG-125** — [Repeat the tavern walk](README.md#the-amber-hart). On a 1080p RTX 4070 SUPER, the longest frame during a first visit fell from 2,158 to 38 ms solo (seed 667) and from 2,204 to 52 ms on a local co-op guest (seed 806756). Direct visits now spend more time loading shaders before play. Compare first and repeat visits separately on other hardware.
 
 **RPG-62** — Reused the existing dagger model and icon. The same grip fits either hand. A second instance supplies the off-hand dagger.
 

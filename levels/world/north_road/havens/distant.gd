@@ -16,6 +16,9 @@ var _far: Array[MeshInstance3D] = []
 func _init(actor, original: Array[Node]) -> void:
 	for part in original:
 		if part is MeshInstance3D and part.visible:
+			# The same animated silhouette serves every sun cascade. Keep
+			# the close face, hands and hair out of the depth-only passes.
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_close.append(part)
 	var look: Dictionary = actor.appearance
 	var material := ShaderMaterial.new()
@@ -43,7 +46,7 @@ func _init(actor, original: Array[Node]) -> void:
 func _add(actor, id: String, material: ShaderMaterial) -> void:
 	var mesh := Library.get_item_mesh(Library.find_item_by_name(id))
 	var part := Tailor.layer(actor, "Far" + id, mesh, material)
-	part.hide()
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_far.append(part)
 
 
@@ -55,4 +58,5 @@ func update(distance_squared: float) -> void:
 	for part in _close:
 		part.visible = not reduced
 	for part in _far:
-		part.visible = reduced
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if reduced \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY

@@ -190,6 +190,8 @@ godot --path . levels/world/north_road/north_road.tscn -- --seed=667 --sanctuary
 
 From the North Road, look for the gold stag on the windmill side of Highhaven’s main street. The doors swing open as you approach. **Visit Tavern** starts you outside the same building. In the **Co-op Lobby** the host can take everyone there together. All players get the same road layout. Rerolling is disabled in co-op.
 
+On the Compatibility renderer, **Visit Tavern** [prepares the room](docs/screenshots/amber-hart-arrival.jpg) before you take control. The first visit can take longer while the graphics driver compiles the shaders for daylight and firelight. Walking in from the North Road skips this loading screen.
+
 - Press **F** at the bar to talk to Astrid. Choose **1** for your own Honeygold Ale or **2** to buy one per party member, including yourself. Click the buttons to order with the mouse. **Esc** leaves the bar without cancelling a paid order.
 - Astrid slides each foamy tankard onto a coaster. Look for **Yours** in co-op. Press **F** nearby to take it, then **G** when you want to drink. Finish your ale before ordering another. A new round needs everyone’s mug to be empty.
 - Press **F** beside a free chair to sit or stand. Look around with the mouse. Four regulars keep their seats, leaving twelve for visitors.
@@ -197,6 +199,8 @@ From the North Road, look for the gold stag on the windmill side of Highhaven’
 Ale costs **2 copper** per mug. The buyer pays for the whole order. Until the game has a shared currency system, each character gets a separate 24-copper tavern purse for the current world. Leaving the building preserves your tab. Starting a new world resets it.
 
 To start outside the door on a repeatable layout, run `godot --path . levels/world/tavern/visit.tscn -- --seed=667`.
+
+To check stutter, run `godot --path . --disable-vsync --script tests/tavern_pacing.gd -- --seed=667` with a real display. It reports loading time separately, then the 95th percentile, slowest frame and count over 33.3 ms for each part of the visit. Repeat with the same settings to check the second visit. Seed `669` puts the inn on the other side of the road.
 
 ### Explore Valley
 
@@ -575,6 +579,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/sanctuary_party.gd -- 3` | Repeat with three players starting in Ashwick. |
 | `godot --headless --path . --script tests/sanctuary_party.gd -- 4` | Repeat with four players starting at Dunmourn’s gate. |
 | `godot --headless --path . --fixed-fps 60 --script tests/tavern.gd -- --seed=667` | Walk from the street, reach all free chairs, order, check hand contact and clothing motion, toast, leave during a pour, return for the mug and reroll. Repeat with seed 669 for the opposite side. |
+| `godot --headless --path . --fixed-fps 60 --script tests/tavern_pacing.gd -- --seed=667` | Check the door, camera, order, seat, drink, exit and restoration of viewport settings. [Use a display](#the-amber-hart) for frame times. |
 | `godot --path . --disable-render-loop --audio-driver Dummy --script tests/tavern_portrait.gd` | Check Astrid’s and Maren’s custom faces from 15 angles in four expressions each. |
 | `godot --headless --path . --script tests/tavern_party.gd -- 2` | Share a layout, move and look independently, contest a seat, buy a round as a guest and disconnect. |
 | `godot --headless --path . --script tests/tavern_party.gd -- 3` | Pause host networking for eleven seconds during arrival, then serve a round and share a table. |

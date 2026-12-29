@@ -40,9 +40,11 @@ func check_world() -> void:
 		multiplayer_poll = true
 		lobby.set_physics_process(true)
 	var deadline := create_timer(25.0)
-	while session.state == Session.State.PLAYING and not session._loading.is_empty() and deadline.time_left > 0.0:
+	while session.state == Session.State.PLAYING and deadline.time_left > 0.0 \
+			and (lobby.level.arriving or not session._loading.is_empty()):
 		await process_frame
-	if session.state != Session.State.PLAYING or not session._loading.is_empty() or session.players.size() != count:
+	if session.state != Session.State.PLAYING or lobby.level.arriving or not session._loading.is_empty() \
+			or session.players.size() != count or not lobby.level.player._controls_enabled:
 		fail("The party did not survive the first draw")
 		return
 	await physics_frame
@@ -57,6 +59,13 @@ func check_world() -> void:
 	player = lobby.level.player
 	buyer = session.players.find_key(session.players.values().filter(func(profile): return profile.name == "Paul")[0])
 	var camera := root.get_camera_3d()
+	if not camera.is_physics_interpolated_and_enabled():
+		fail("Shoulder camera lost interpolation")
+		return
+	for companion: Node3D in lobby.companions.values():
+		if not companion.is_physics_interpolated_and_enabled():
+			fail("Companion lost interpolation")
+			return
 	if lobby.level.world_seed != session.tavern_seed or service.local_id != mine \
 			or camera != player.get_node("Orbit/Shoulder/Camera3D") or lobby.level.has_node("Practice") \
 			or lobby.companions.size() != count - 1 or player.position.distance_to(inn.arrival(index)) > 0.38:
@@ -129,6 +138,9 @@ func check_world() -> void:
 		await process_frame
 	for id: int in session.players:
 		var expected := inn.to_global(inn.serving_place(tab.coasters[id]))
+		if not service.glasses[id].is_physics_interpolated_and_enabled():
+			fail("Tankard and hand move on different frames")
+			return
 		if tab.mug(id) != Tab.Mug.SERVED or expected.distance_to(service.glasses[id].global_position) > 0.002:
 			fail("Missing or misplaced tankard")
 			return
