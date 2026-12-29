@@ -11,6 +11,12 @@ var profile: int:
 var cuts := {}
 var phases: Array[String] = []
 var tracks := {}
+# One entry per measured frame. The draw belongs to preparation, while
+# the bash uses its own drive and plant ticks instead of the blade clock.
+var cancel_parts := PackedStringArray()
+const WORKING := 3
+var split_at := 525
+var prefer_full := false
 var contact := -1
 var cursor := 0
 var length: int:
@@ -50,6 +56,19 @@ func _view() -> void:
 	pass
 
 
+func snapshot() -> Dictionary:
+	return {"settings": tuning.values, "profiles": tuning.profiles,
+		"windows": tuning.windows, "cuts": cuts}.duplicate(true)
+
+
+func restore(data: Dictionary) -> void:
+	var copy := data.duplicate(true)
+	tuning.values = copy.settings
+	tuning.profiles = copy.profiles
+	tuning.windows = copy.windows
+	cuts = copy.cuts
+
+
 func preset(save: bool, slot: int) -> bool:
 	var file := ConfigFile.new()
 	var result := file.load(tuning.path)
@@ -57,11 +76,16 @@ func preset(save: bool, slot: int) -> bool:
 	if save:
 		if result != OK and result != ERR_FILE_NOT_FOUND:
 			return false
-		file.set_value(section, "settings", tuning.values)
-		file.set_value(section, "profiles", tuning.profiles)
-		file.set_value(section, "windows", tuning.windows)
-		file.set_value(section, "cuts", cuts)
+		var data := snapshot()
+		for key in data:
+			file.set_value(section, key, data[key])
+		if slot == WORKING:
+			file.set_value(section, "action", selected)
+			file.set_value(section, "split", split_at)
+			file.set_value(section, "full", prefer_full)
 		return file.save(tuning.path) == OK
+	if result != OK or not file.has_section(section):
+		return false
 	var saved = file.get_value(section, "cuts", {})
 	if not saved is Dictionary:
 		return false
@@ -72,6 +96,14 @@ func preset(save: bool, slot: int) -> bool:
 	if not tuning.load_slot(slot):
 		return false
 	cuts = saved
+	if slot == WORKING:
+		var action_id = file.get_value(section, "action", Action.HEAVY)
+		if action_id in SOURCES or action_id in [Action.PARRY, Action.DODGE, Action.IDLE, Action.KICK]:
+			selected = action_id
+		var split = file.get_value(section, "split", 525)
+		if split is int:
+			split_at = clampi(split, 370, 600)
+		prefer_full = file.get_value(section, "full", false) == true
 	return true
 
 
@@ -120,6 +152,7 @@ func seek(tick: int) -> void:
 func measure() -> void:
 	phases.clear()
 	tracks.clear()
+	cancel_parts.clear()
 	tips.clear()
 	contact = -1
 	rewind()
@@ -177,6 +210,7 @@ func _sample() -> void:
 	var movement := recovery_leads(span).y
 	# Query live cancel eligibility without accepting any live player input.
 	demonstration = false
+	cancel_parts.append("prep" if preparing() else ("wind" if windup_depth() >= 0 else ""))
 	var parry := can_cancel(Action.PARRY, Vector2.RIGHT)
 	var evade := can_cancel(Action.DODGE, Vector2.RIGHT)
 	demonstration = true

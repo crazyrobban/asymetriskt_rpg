@@ -1,20 +1,21 @@
 extends "res://tools/combat_lab_beta/chrome.gd"
 
 signal changed
+signal expand(cancellation: bool)
 const Preview := preload("res://tools/combat_lab_beta/preview.gd")
 const A := Preview.Action
 const Tune := Preview.Tuning
 var preview: Preview
 var scroll := ScrollContainer.new()
 var rows := Control.new()
-var folded := {"Cancel windows": true, "Movement": true}
+var folded := {"Cancellation": true, "Movement": true}
 var y := 0
 var title: Label
 
 
 func _ready() -> void:
 	title = label(self, Rect2(14, 4, 275, 40), "", 19)
-	put(self, scroll, Rect2(0, 46, 300, 382))
+	put(self, scroll, Rect2(0, 46, 300, 333))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(rows)
 	rows.custom_minimum_size.x = 280
@@ -22,7 +23,11 @@ func _ready() -> void:
 
 func _section(caption: String) -> bool:
 	var closed: bool = folded.get(caption, false)
-	var header := button(rows, Rect2(10, y, 270, 30), (" +   " if closed else " −   ") + caption,
+	var detailed := caption == "Cancellation" or (caption == "Animation" and preview.profile >= 0)
+	if detailed:
+		var open := button(rows, Rect2(200, y, 80, 30), "Expand", expand.emit.bind(caption == "Cancellation"))
+		tint(open, true)
+	var header := button(rows, Rect2(10, y, 185 if detailed else 270, 30), (" +   " if closed else " −   ") + caption,
 		func():
 			folded[caption] = not closed
 			rebuild())
@@ -106,6 +111,14 @@ func rebuild(reset_scroll := false) -> void:
 	var p := preview.profile
 	var tune := preview.tuning
 	title.text = "Underhand" if a == A.DRAW else Preview.NAMES[a]
+	if a in Preview.SOURCES:
+		if _section("Cancellation"):
+			var source: String = Preview.SOURCES[a]
+			for target in ["parry", "dodge"]:
+				for part in ["prep", "wind"]:
+					var key := Tune.Rules.key(source, target, part)
+					_field(target.capitalize() + (" · Prepare" if part == "prep" else " · Windup"),
+						tune.values[key], Vector2(0, 100), "%", func(n): tune.values[key] = roundi(n))
 	if p >= 0:
 		if _section("Animation"):
 			match a:
@@ -156,14 +169,6 @@ func rebuild(reset_scroll := false) -> void:
 				tune.values.bash_style = i
 				changed.emit())
 		y += 38
-	if a in Preview.SOURCES:
-		if _section("Cancel windows"):
-			var source: String = Preview.SOURCES[a]
-			for target in ["parry", "dodge"]:
-				for part in ["prep", "wind"]:
-					var key := Tune.Rules.key(source, target, part)
-					_field(target.capitalize() + (" · Prepare" if part == "prep" else " · Windup"),
-						tune.values[key], Vector2(0, 100), "%", func(n): tune.values[key] = roundi(n))
 	if a in Preview.SOURCES or a == A.KICK:
 		if _section("Recovery"):
 			_setting("buffer_ms", "Buffer · shared")

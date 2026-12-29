@@ -10,6 +10,14 @@ godot --path . tools/combat_lab_beta/combat_lab_beta.tscn
 
 Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, and turn on **Axe trail** to inspect the full swing. The inspector scrolls independently. Click a heading to collapse it. Combos, Config and Playtest are placeholders in this beta.
 
+## Expand Animation or Cancellation
+
+On **Diagonal heavy**, click **Expand** beside a section. In [split view](../../docs/screenshots/beta-animation-split.png), drag the vertical divider to resize the stage. **Full screen** pauses the preview and shows a larger chart. Click the chart to pick a frame, then choose **Split** to see the pose. **Compact** returns to the sidebar with your edits still pending.
+
+- [Animation](../../docs/screenshots/beta-animation.png) shows six phase durations for light, heavy, overhead and underhand attacks. The sliders and numeric fields set the authored timing. The measured column shows the frames you actually see, including a heavy pull hold or a different return after impact.
+- [Cancellation](../../docs/screenshots/beta-cancellation.png) also covers shaft bash. Enable parry and dodge independently. Preparation is the initial setup, and windup is the pull back. Each percentage starts at the beginning of its own phase. Try 100% preparation and 0% windup to allow a parry only during setup. Move the windup slider to 40% and watch the gold bar grow. The percentage follows the motion, so a hold can stretch the real time.
+- **Save changes** makes the whole draft your local startup configuration, including both sections, action, split width and preferred expanded layout. **Cancel** restores the pre-edit values and frame. Both return to the compact preview. **Reset section** changes only the displayed timing or cancellation controls and waits for Save. Switching actions, loading a slot, resetting all or closing the window prompts you about unsaved edits.
+
 ## Compare a hit and a miss
 
 1. Choose **Diagonal heavy**, pause with Space and scrub to the white contact dot. The orange bar shows when the attack can hit.
@@ -21,7 +29,7 @@ The timeline samples the existing lab rig at 60 Hz. It includes the draw before 
 
 Space toggles playback, Left and Right step one frame, and Home returns to the start. Use the numeric fields outside the timeline for precise values. Click the preview to leave a text field.
 
-**Save** and **Load** use three local slots in `user://combat_lab_beta_actions.cfg`. A slot includes the full set of actions, grip, playback speed and dummy settings. **Reset all** restores the working values without erasing slots. The stable lab and game keep their own settings.
+**Store** copies a draft into one of three local preset slots. **Load** brings a slot into the draft. Only **Save changes** updates the startup configuration. Both the slots and startup settings live in `user://combat_lab_beta_actions.cfg`. A slot includes the full set of actions, grip, playback speed and dummy settings. **Reset all** restores the working values without erasing slots. The stable lab and game keep their own settings.
 
 ## Regression check
 

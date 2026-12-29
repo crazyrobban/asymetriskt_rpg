@@ -49,6 +49,7 @@ func _draw() -> void:
 		if i < end and preview.phases[i] == preview.phases[start]:
 			continue
 		var title := preview.phases[start]
+		var index := names.find(title)
 		var w := _x(i) - _x(start)
 		draw_rect(Rect2(_x(start), 22, w - 1, 26), Color(PHASE_COLORS[segment % 6]))
 		if title == "Follow-through" and w < 121:
@@ -57,7 +58,6 @@ func _draw() -> void:
 			title = title.left(3)
 		if w > 33:
 			_label(Vector2(_x(start) + 7, 40), title, Color.WHITE, w - 12)
-		var index := names.find(title)
 		if preview.profile >= 0 and index in range(5) and i < end and preview.phases[i] == names[index + 1]:
 			_handle(_x(i), 22, 26, "phase", index)
 		start = i

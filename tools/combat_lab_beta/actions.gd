@@ -8,6 +8,20 @@ const A := Preview.Action
 const GROUPS := {"ATTACKS": [A.LIGHT, A.HEAVY, A.OVERHEAD, A.DRAW, A.BASH, A.KICK],
 	"DEFENSE": [A.PARRY, A.DODGE], "STANCE": [A.IDLE]}
 const SPEEDS := [0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0]
+const Workspace := preload("res://tools/combat_lab_beta/workspace.gd")
+var workspace := Workspace.new()
+var holder := SubViewportContainer.new()
+var divider := ColorRect.new()
+var library_panel: Panel
+var panel: Panel
+var saved := {}
+var unsaved := false
+var mode := 0
+var return_frame := -1
+var return_playing := false
+var pending: Callable
+var prompt := ConfirmationDialog.new()
+var settings_path := Preview.PRESET
 var preview: Preview
 var inspector := Inspector.new()
 var timeline := Timeline.new()
@@ -40,16 +54,36 @@ func _ready() -> void:
 	_header()
 	_library()
 	_controls()
-	var panel := surface(Rect2(980, 56, 300, 430))
+	panel = surface(Rect2(980, 56, 300, 430))
 	inspector.preview = preview
 	put(panel, inspector, Rect2(0, 0, 300, 430))
 	inspector.changed.connect(_edit)
-	select_action(A.HEAVY)
-	get_window().title = "Combat Lab Beta  |  Actions"
+	inspector.expand.connect(_expand)
+	button(panel, Rect2(12, 387, 108, 34), "Cancel", _cancel_changes)
+	tint(button(panel, Rect2(128, 387, 159, 34), "Save changes", _save_changes), true)
+	divider.color = Color("476677")
+	divider.mouse_default_cursor_shape = CURSOR_HSIZE
+	divider.tooltip_text = "Drag to resize the preview"
+	divider.gui_input.connect(_resize_split)
+	add_child(divider)
+	divider.hide()
+	workspace.preview = preview
+	workspace.hide()
+	add_child(workspace)
+	workspace.changed.connect(_edit)
+	workspace.resize_requested.connect(_layout)
+	workspace.save_requested.connect(_save_changes)
+	workspace.cancel_requested.connect(_cancel_changes)
+	workspace.seek_requested.connect(_scrub)
+	_setup_prompt()
+	preview.tuning.path = settings_path
+	var loaded := preview.preset(false, Preview.WORKING)
+	select_action(preview.selected, loaded)
+	_sync_fields()
+	get_window().title = "Combat Lab Beta  |  Action editor"
 
 
 func _stage() -> void:
-	var holder := SubViewportContainer.new()
 	holder.stretch = true
 	put(self, holder, Rect2(214, 56, 764, 430))
 	holder.gui_input.connect(_camera_input)
@@ -81,14 +115,15 @@ func _header() -> void:
 	surface(Rect2(228, 51, 94, 3), MINT)
 	message = label(bar, Rect2(678, 0, 222, 54), "Beta presets · local only", 13, DIM)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	slot = options(bar, Rect2(916, 10, 106, 34), ["Slot 1", "Slot 2", "Slot 3"], 0, func(_i): message.text = "")
-	button(bar, Rect2(1030, 10, 68, 34), "Save", _preset.bind(0))
-	button(bar, Rect2(1105, 10, 68, 34), "Load", _preset.bind(1))
-	button(bar, Rect2(1180, 10, 86, 34), "Reset all", _preset.bind(2)).tooltip_text = "Restore beta defaults. Saved slots stay intact."
+	slot = options(bar, Rect2(916, 10, 106, 34), ["Slot 1", "Slot 2", "Slot 3"], 0, func(_i): _notice("Unsaved changes" if unsaved else "Preset selected"))
+	button(bar, Rect2(1030, 10, 68, 34), "Store", _preset.bind(0)).tooltip_text = "Copy the draft into this slot. Save changes sets the startup values."
+	button(bar, Rect2(1105, 10, 68, 34), "Load", _guard.bind(_preset.bind(1)))
+	button(bar, Rect2(1180, 10, 86, 34), "Reset all", _guard.bind(_preset.bind(2))).tooltip_text = "Restore beta defaults. Saved slots stay intact."
 
 
 func _library() -> void:
 	var left := surface(Rect2(0, 56, 212, 430))
+	library_panel = left
 	label(left, Rect2(15, 3, 180, 39), "Great axe", 19)
 	search.placeholder_text = "Find an action"
 	search.clear_button_enabled = true
@@ -100,7 +135,7 @@ func _library() -> void:
 		categories[group] = label(left, Rect2(16, 0, 180, 22), group, 12, DIM)
 		for a in GROUPS[group]:
 			var title: String = "Underhand" if a == A.DRAW else Preview.NAMES[a]
-			var item := button(left, Rect2(10, 0, 191, 29), "  " + title, select_action.bind(a))
+			var item := button(left, Rect2(10, 0, 191, 29), "  " + title, _guard.bind(select_action.bind(a)))
 			item.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			item.add_theme_stylebox_override("hover", style(Color("335064"), 4, 4))
 			item.add_theme_stylebox_override("pressed", style(ACTIVE, 4, 4))
@@ -138,7 +173,9 @@ func _controls() -> void:
 	loop = button(bar, Rect2(247, 10, 62, 34), "Loop", _loop)
 	tint(loop, true)
 	rate = options(bar, Rect2(316, 10, 91, 34), ["0.1×", "0.25×", "0.5×", "0.75×", "1×", "1.5×", "2×"], 4,
-		func(i): preview.tuning.values.speed = SPEEDS[i])
+		func(i):
+			preview.tuning.values.speed = SPEEDS[i]
+			_mark_changes())
 	clock = label(bar, Rect2(422, 0, 242, 54), "", 14)
 	readout = label(bar, Rect2(664, 0, 260, 54), "", 14, GOLD)
 	trace = button(bar, Rect2(924, 10, 85, 34), "Axe trail", func():
@@ -157,44 +194,166 @@ func _controls() -> void:
 	timeline.tooltip_text = "Drag to scrub or pull a white boundary to retime it. The white dot marks contact."
 
 
-func select_action(a: int) -> void:
+func select_action(a: int, loading := false) -> void:
 	preview.selected = a
 	preview.cursor = 0
 	var v := preview.tuning.values
-	if a == A.BASH:
-		v.range = 1.6 if v.bash_style else 1.15
-	elif a in [A.KICK, A.PARRY, A.DODGE] or v.range in [1.6, 1.15]:
-		v.range = 2.0
+	if not loading:
+		if a == A.BASH:
+			v.range = 1.6 if v.bash_style else 1.15
+		elif a in [A.KICK, A.PARRY, A.DODGE] or v.range in [1.6, 1.15]:
+			v.range = 2.0
 	for key in library:
 		tint(library[key], key == a)
 		library[key].add_theme_stylebox_override("normal", style(ACTIVE if key == a else PANEL, 4, 4))
 	inspector.rebuild(true)
+	saved = preview.snapshot()
+	unsaved = false
+	return_frame = -1
 	playing = true
 	dirty = true
 
 
 func _preset(which: int) -> void:
+	get_viewport().gui_release_focus()
 	if which == 0:
-		message.text = "Saved to " + slot.text if preview.preset(true, slot.selected) else "Save failed"
+		_notice("Stored in " + slot.text if preview.preset(true, slot.selected) else "Store failed")
 		return
 	if which == 1:
 		if not preview.preset(false, slot.selected):
 			message.text = "Slot empty or invalid"
 			return
-		message.text = "Loaded " + slot.text
 	else:
 		preview.tuning.reset()
 		preview.cuts.clear()
-		message.text = "Beta defaults restored"
+	_sync_fields()
+	_edit()
+
+
+func _sync_fields() -> void:
 	grip.select(preview.tuning.values.grip)
 	rate.select(SPEEDS.find(preview.tuning.values.speed))
 	inspector.rebuild()
-	dirty = true
+
+
+func _mark_changes() -> void:
+	unsaved = saved != preview.snapshot()
+	_notice("Unsaved changes" if unsaved else "No changes")
 
 
 func _edit() -> void:
-	message.text = "Unsaved changes"
+	if return_frame < 0:
+		return_frame = preview.cursor
+		return_playing = playing
+	_mark_changes()
 	dirty = true
+
+
+func _notice(text: String) -> void:
+	message.text = text
+	message.add_theme_color_override("font_color", GOLD if unsaved else MINT)
+	if workspace.visible:
+		workspace.status.text = text
+
+
+func _save_changes() -> bool:
+	get_viewport().gui_release_focus()
+	if not preview.preset(true, Preview.WORKING):
+		_notice("Save failed · retry")
+		return false
+	saved = preview.snapshot()
+	unsaved = false
+	return_frame = -1
+	_layout(0)
+	_notice("Changes saved locally")
+	return true
+
+
+func _cancel_changes() -> void:
+	get_viewport().gui_release_focus()
+	preview.restore(saved)
+	if return_frame >= 0:
+		preview.cursor = return_frame
+		playing = return_playing
+	return_frame = -1
+	unsaved = false
+	dirty = true
+	_layout(0)
+	_sync_fields()
+	_notice("Saved values restored")
+
+
+func _expand(cancellation: bool) -> void:
+	if return_frame < 0:
+		return_frame = preview.cursor
+		return_playing = playing
+	workspace.cancellation = cancellation
+	_layout(2 if preview.prefer_full else 1)
+
+
+func _layout(next: int) -> void:
+	get_viewport().gui_release_focus()
+	mode = next
+	_camera()
+	panel.visible = mode == 0
+	library_panel.visible = mode == 0
+	divider.visible = mode == 1
+	workspace.visible = mode != 0
+	holder.visible = mode != 2
+	if mode == 0:
+		holder.position = Vector2(214, 56)
+		holder.size = Vector2(764, 430)
+		inspector.rebuild()
+		return
+	preview.prefer_full = mode == 2
+	workspace.full = preview.prefer_full
+	workspace.baseline = saved
+	if mode == 1:
+		holder.position = Vector2(0, 56)
+		holder.size = Vector2(preview.split_at, 430)
+		divider.position = Vector2(preview.split_at, 56)
+		divider.size = Vector2(7, 430)
+		workspace.position = Vector2(preview.split_at + 7, 56)
+		workspace.size = Vector2(1273 - preview.split_at, 430)
+	else:
+		workspace.position = Vector2.ZERO
+		workspace.size = Vector2(1280, 720)
+	workspace.build()
+	workspace.status.text = message.text if unsaved else "Saved values"
+
+
+func _resize_split(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		preview.split_at = clampi(roundi(get_local_mouse_position().x), 370, 600)
+		_layout(1)
+
+
+func _setup_prompt() -> void:
+	add_child(prompt)
+	prompt.title = "Unsaved changes"
+	prompt.dialog_text = "Save your changes to the beta before continuing?"
+	prompt.ok_button_text = "Save changes"
+	prompt.cancel_button_text = "Keep editing"
+	prompt.add_button("Discard", true, "discard")
+	prompt.confirmed.connect(func():
+		if _save_changes():
+			pending.call())
+	prompt.custom_action.connect(func(_action):
+		prompt.hide()
+		_cancel_changes()
+		pending.call())
+	if get_tree().current_scene == self:
+		get_tree().auto_accept_quit = false
+		get_window().close_requested.connect(func(): _guard(get_tree().quit))
+
+
+func _guard(callback: Callable) -> void:
+	get_viewport().gui_release_focus()
+	if not unsaved:
+		callback.call()
+		return
+	pending = callback
+	prompt.popup_centered()
 
 
 func _phase(index: int, ms: int) -> void:
@@ -260,9 +419,10 @@ func _physics_process(delta: float) -> void:
 		mesh.surface_end()
 		path.mesh = mesh
 		dirty = false
+		workspace.refresh()
 		credit = 0
 		_refresh()
-	if not playing:
+	if not playing or mode == 2:
 		transport.text = "Play"
 		return
 	credit += delta * 60 * preview.tuning.values.speed
@@ -285,6 +445,8 @@ func _refresh() -> void:
 	if preview.contact >= 0:
 		readout.text += "   ·   Hit %d ms" % roundi(preview.contact / 0.06)
 	timeline.queue_redraw()
+	if mode == 2 and workspace.chart:
+		workspace.chart.queue_redraw()
 	_camera()
 
 
@@ -310,12 +472,17 @@ func _camera_input(event: InputEvent) -> void:
 func _camera() -> void:
 	var centre := Vector3(0, 1.15, preview.actor.position.z * 0.55)
 	preview.camera.fov = 43
-	preview.camera.position = centre + distance * Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	var framing := maxf(1.0, 660.0 / preview.split_at) if mode == 1 else 1.0
+	preview.camera.position = centre + distance * framing * Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	preview.camera.look_at(centre)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo or get_viewport().gui_get_focus_owner() is LineEdit:
+		return
+	if mode == 2:
+		if event.keycode == KEY_ESCAPE:
+			_layout(1)
 		return
 	match event.keycode:
 		KEY_SPACE: _toggle()

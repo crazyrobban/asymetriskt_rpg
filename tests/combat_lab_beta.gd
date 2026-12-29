@@ -17,13 +17,13 @@ func check(condition: bool, message: String) -> void:
 
 func _run() -> void:
 	var editor = Editor.instantiate()
+	editor.settings_path = "res://.godot/beta-test-%s.cfg" % OS.get_process_id()
 	root.add_child(editor)
 	await physics_frame
 	await process_frame
 	var rig = editor.preview
 	editor.set_physics_process(false)
 	check(rig.tuning.path != rig.Tuning.new().path, "Stable preset must be isolated")
-	rig.tuning.path = "res://.godot/beta-test.cfg"
 	for action in editor.library:
 		check(editor.library[action].is_visible_in_tree(), "Missing action in library")
 		editor.select_action(action)
@@ -53,6 +53,59 @@ func _run() -> void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://.godot/combat-lab-beta.png")
+	var before: Dictionary = rig.snapshot()
+	var marker: int = rig.cursor
+	editor._expand(false)
+	var work = editor.workspace
+	check(editor.mode == 1 and work.fields.size() == 6, "Expand animation")
+	work.fields[0].slider.value = 300
+	editor._physics_process(0)
+	check(rig.tuning.profiles[1][0] == 300 and editor.unsaved, "Edit animation graph")
+	if "--screenshot" in OS.get_cmdline_user_args():
+		await capture("animation-split")
+	work._switch(true)
+	editor._layout(2)
+	work.fields[1].field.value = 65
+	editor._physics_process(0)
+	check(rig.tuning.values.parry_heavy_pct == 65, "Change parry windup")
+	check(work.fields[1].slider.value == 65, "Keep slider and number in sync")
+	if "--screenshot" in OS.get_cmdline_user_args():
+		await capture("cancellation")
+	work.enabled["dodge"].button_pressed = false
+	editor._physics_process(0)
+	check(not rig.tracks["Dodge cancel"].has(true), "Disable dodge")
+	work.cancel_button.pressed.emit()
+	editor._physics_process(0)
+	check(editor.mode == 0 and not editor.unsaved and rig.snapshot() == before and rig.cursor == marker,
+		"Cancel restores all values and frame")
+	editor._expand(false)
+	editor._layout(2)
+	work.fields[2].field.value = 280
+	editor._physics_process(0)
+	if "--screenshot" in OS.get_cmdline_user_args():
+		await capture("animation")
+	work._switch(true)
+	work.fields[1].slider.value = 50
+	editor._physics_process(0)
+	work.save_button.pressed.emit()
+	check(editor.mode == 0 and not editor.unsaved, "Save and return to preview")
+	editor._expand(true)
+	work.fields[0].field.value = 25
+	editor._physics_process(0)
+	check(rig.tuning.values[rig.Tuning.Rules.key("heavy", "parry", "prep")] == 25, "Independent preparation setting")
+	editor._guard(editor.select_action.bind(A.DODGE))
+	check(editor.prompt.visible and rig.selected == A.HEAVY, "Guard unsaved action changes")
+	editor.prompt.hide()
+	editor._cancel_changes()
+	editor._physics_process(0)
+	var reopened = Editor.instantiate()
+	reopened.settings_path = editor.settings_path
+	root.add_child(reopened)
+	check(reopened.preview.tuning.values.parry_heavy_pct == 50 and reopened.preview.tuning.profiles[1][2] == 280,
+		"Reopen saved edits")
+	reopened.free()
+	editor._preset(2)
+	editor._physics_process(0)
 	var original: Array = rig.tuning.profiles[1].duplicate()
 	editor._phase(0, 40)
 	editor._combo(0, 3)
@@ -85,7 +138,24 @@ func _run() -> void:
 	check(editor.library[A.DODGE].visible and not editor.library[A.HEAVY].visible, "Search failed")
 	editor._filter("")
 	check(editor.library[A.HEAVY].visible, "Clearing search must show the whole list")
+	for move in [A.DRAW, A.OVERHEAD, A.LIGHT, A.BASH]:
+		editor.select_action(move)
+		editor.playing = false
+		editor._physics_process(0)
+		editor._expand(true)
+		editor._layout(2)
+		check(work.fields.size() == 4, "Expected four percentage controls")
+		work._reset_section()
+		work.cancel_button.pressed.emit()
+		editor._physics_process(0)
 	editor.free()
 	if not failed:
 		print("PASS: beta action playback, windows, search and isolated presets")
 	quit(int(failed))
+
+
+func capture(name: String) -> void:
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://.godot/" + name + ".png")
