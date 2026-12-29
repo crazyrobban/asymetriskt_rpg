@@ -64,6 +64,19 @@ func _draw() -> void:
 		start = i
 		segment += 1
 	var y := 50.0
+	if not preview.stamina.is_empty():
+		var ink := Color("ffc37e")
+		_label(Vector2(17, y + 13), "Stamina spent", ink)
+		draw_rect(Rect2(LEFT, y + 1, _x(end) - LEFT, 16), Color("182838"))
+		var last := 0
+		for i in preview.stamina.size():
+			var paid: int = preview.stamina[i][3]
+			if paid > last:
+				var x := _x(i)
+				draw_rect(Rect2(x, y + 3, 3, 12), ink)
+				_label(Vector2(minf(x + 6, size.x - 55), y + 13), "−%d" % (paid - last), ink)
+				last = paid
+		y += 18
 	var spacing := minf(19, (size.y - y) / maxf(1, preview.tracks.size()))
 	var height := spacing - 4
 	for key in preview.tracks:

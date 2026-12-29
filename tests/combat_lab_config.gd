@@ -28,7 +28,7 @@ func _run() -> void:
 	var original: Dictionary = rig.snapshot()
 	editor.tabs[2].pressed.emit()
 	var page = editor.config
-	check(page.visible and page.tabs.size() == 5 and not editor.transport_bar.visible, "Config layout")
+	check(page.visible and page.tabs.size() == 6 and not editor.transport_bar.visible, "Config layout")
 	check(page.action_links.has(A.HEAVY) and not page.reset.disabled, "Heavy attack damage controls")
 	await capture("beta-config")
 	await _properties(editor)
@@ -38,7 +38,7 @@ func _run() -> void:
 		for j in page.ATTACK_SECTIONS.size():
 			if page.section != j:
 				page._section(j)
-			check(page.reset.disabled == (j not in [0, 2]), "Only damage and physical effects are editable")
+			check(page.reset.disabled == (j not in [0, 1, 2]), "Damage, stamina and physical effects are editable")
 	page.tabs[3].pressed.emit()
 	await capture("beta-config-status")
 	for i in page.navigation.size():
@@ -100,7 +100,7 @@ func _run() -> void:
 	await capture("beta-config-general")
 	for i in page.navigation.size():
 		page.navigation[i].pressed.emit()
-		check(page.reset.disabled == (i in [2, 3]), "General live sections")
+		check(page.reset.disabled == (i == 3), "General live sections")
 	page.tabs[4].pressed.emit()
 	for i in [2, 3, 4, 5]:
 		page.navigation[i].pressed.emit()

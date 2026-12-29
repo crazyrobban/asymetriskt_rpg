@@ -1,12 +1,13 @@
 extends RefCounted
 ## Beta-only values. Store attack modifiers by stable Action id, never by display name.
+const Stamina := preload("res://tools/combat_lab_beta/stamina_preview.gd")
 const A := preload("res://tools/combat_lab/playtest.gd").Action
 const WEAPON := ["base_damage", "reach", "mass", "attack_speed", "handling", "push", "stagger"]
 const DAMAGE := {A.LIGHT: 60, A.HEAVY: 100, A.DRAW: 70, A.OVERHEAD: 120, A.BASH: 25, A.KICK: 15}
 const MASS := 8.5
 const LENGTH := 121.6
 # Default, minimum, maximum, step, unit.
-const FIELDS := {
+static var FIELDS := Stamina.FIELDS.merged({
 	"base_damage": [100, 0, 500, 1, "pts"],
 	"reach": [LENGTH, 85.0, 165.0, 0.1, "cm"],
 	"mass": [MASS, 1.0, 20.0, 0.1, "kg"],
@@ -18,8 +19,8 @@ const FIELDS := {
 	"push_scale": [100, 0, 200, 1, "%"],
 	"stagger_scale": [100, 0, 200, 1, "%"],
 	"pause_scale": [100, 0, 200, 1, "%"]
-}
-const HELP := {
+})
+static var HELP := Stamina.HELP.merged({
 	"base_damage": ["Base damage", "The starting number of damage points for the great axe moveset.",
 		"Raise this to make every hit stronger. An attack set to 150% deals 150 points when the base is 100. The dummy shows the result on contact."],
 	"reach": ["Reach", "The distance from the axe grip to the tip. Your arms and step add to your total reach.",
@@ -42,7 +43,7 @@ const HELP := {
 		"Raise this to make this blow leave the dummy off balance longer. Set it to zero to see the same hit without the recoil."],
 	"pause_scale": ["Hitstop", "The share of the pause from General → Impact feedback used by this attack.",
 		"Raise this to hold the contact pose longer during playback. Set it to zero for a smooth swing through the hit. Misses never pause."]
-}
+})
 
 
 static func key(name: String, id: int) -> String:
@@ -54,7 +55,7 @@ static func field(id: String) -> String:
 
 
 static func defaults() -> Dictionary:
-	var values := {}
+	var values := Stamina.defaults()
 	for name in WEAPON:
 		values[name] = FIELDS[name][0]
 	for id in DAMAGE:

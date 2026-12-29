@@ -14,15 +14,30 @@ Choose a great axe action on the left. Drag the stage to orbit, scroll to zoom, 
 
 Run `godot --path . tools/combat_lab_beta/combat_lab_beta.tscn -- --config` to start here. Choose a topic on the left and hover over a row or select it to read the guide on the right.
 
-**Active** settings affect the beta preview. **Inherited** shows where an attack takes a value from the weapon. **Example** marks a design idea. The example numbers and effects stay out of your presets and the game.
+**Active** settings affect the beta preview or cost calculator. **Local** NPC fields are saved for lab use. **Inherited** shows where an attack takes a value from the weapon. **Example** marks a design idea. The example numbers and effects stay out of your presets and the game.
 
 - [General](../../docs/screenshots/beta-config-general.png) shares the input buffer and step distance with Actions. Try a longer buffer to accept an earlier button press near the end of recovery.
-- [Weapons](../../docs/screenshots/beta-config-weapons.png) sets the great axe’s base properties. Sword and Great sword are examples. Expand [Weapon moveset](../../docs/screenshots/beta-config-moveset.png) to see six great axe actions. **View action** opens the selected animation. The list is read-only. A sword might later support a thrust that a character can learn and equip.
-- [Attacks & skills](../../docs/screenshots/beta-config.png) opens on Heavy attack. Tune damage and physical effects. Stamina, status effects, combo effects and hit conditions are examples. Use **View action** to work on timing.
+- [Weapons](../../docs/screenshots/beta-config-weapons.png) sets the great axe’s base properties. Sword and Great sword are prototypes with editable stamina costs. Expand [Weapon moveset](../../docs/screenshots/beta-config-moveset.png) to see six great axe actions. **View action** opens the selected animation. The list is read-only. A sword might later support a thrust that a character can learn and equip.
+- [Attacks & skills](../../docs/screenshots/beta-config.png) opens on Heavy attack. Tune damage, stamina and physical effects. Status effects, combo effects and hit conditions are examples. Use **View action** to work on timing.
 - [Status effects](../../docs/screenshots/beta-config-status.png) describes how an effect could start, what another hit might do and how the effect could end.
 - [Combat rules](../../docs/screenshots/beta-config-rules.png) shares cancellation, parry and dodge settings with Actions. Read across a row to choose which actions can interrupt that attack. **Off** means a global permission blocks the switch. Turn it back on in **Global permissions** to use the individual settings again. Set the timing under **Actions → Cancellation**.
 
 Actions and Config share one draft. **Save changes** stores pending edits from both tabs in your local beta settings. **Cancel** restores both tabs. Try clearing Heavy attack → Parry in Combat rules, then switch to Actions and inspect the parry bar. Cancel to recover the previous window.
+
+## NPCs and stamina (RPG-130)
+
+[Open the NPC library](../../docs/screenshots/beta-npc-library.png) under Config. Select **Combat** and **Demon** to find [Demon Imp](../../docs/screenshots/beta-npc-combat.png). The capability filter, type and search apply together. Search matches names, roles and factions. Select **All types** to remove a type restriction.
+
+- Unique characters include Astrid, four tavern regulars and Maren. Repeated settlement jobs and crows have a single template per role. This is a curated library. Register new scenes and jobs in [npc_catalog.gd](npc_catalog.gd).
+- Changing Combat capable updates the filter immediately. A character can disappear from the results if the new value no longer matches. Unchecking the flag hides combat settings while preserving their values. Checking it on a civilian cannot supply missing AI or combat animations.
+- Raider and Demon Imp pull their starting stats from the game scenes and scripts. Faction and disposition are lab labels. Save changes stores local overrides with the current preset. Game scenes, AI and Playtest are untouched.
+
+### Compare stamina costs
+
+1. Set the pool, regeneration, delay and tired warning under [General → Stamina](../../docs/screenshots/beta-stamina-general.png). The starting pool, rate and delay come from the player stamina script.
+2. Select a weapon in Weapons or Attacks & skills. Both pages remember the same weapon. Sword and Great sword support [cost experiments](../../docs/screenshots/beta-sword-cost.png). Actions and Combos still use the great axe.
+3. Try a weapon cost of 150% and a [Heavy attack base cost of 20](../../docs/screenshots/beta-stamina-attack.png). A hit spends 30 points. A miss fee of 7 raises the total to 37. An early cancel with a fee of 3 costs 8 after the first 5 points. This is an estimate for cancelling after the first payment.
+4. Scrub the [Actions timeline](../../docs/screenshots/beta-stamina-preview.png). Gold markers show individual payments. The green bar shows free energy, gold shows the amount reserved and the dark portion shows what has been used. Each clip starts with full stamina. The first stage charges one sixth, the second brings spending to half, and the third pays the rest. The miss fee is added when the hit window closes. Regeneration starts after the delay measured from the hit or miss. Running low warns you without stopping the animation.
 
 ## Tune a great axe hit (RPG-128)
 
@@ -119,4 +134,5 @@ Space toggles playback, Left and Right step one frame, and Home returns to the s
 ```sh
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_beta.gd
 godot --headless --path . --fixed-fps 60 --script tests/combat_lab_config.gd
+godot --headless --path . --fixed-fps 60 --script tests/combat_lab_library.gd
 ```

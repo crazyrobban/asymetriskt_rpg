@@ -13,9 +13,17 @@ const Rows := preload("res://tools/combat_lab_beta/setting_rows.gd")
 const Examples := preload("res://tools/combat_lab_beta/config_examples.gd")
 const A := Preview.Action
 const Balance := Preview.Balance
+const Stamina := Balance.Stamina
+var weapon_menu: OptionButton
+var move_selection := [1, 0, 0]
+var stamina_summary: Label
+var stamina_bar: Panel
 const BLUE := Color("90caff")
-enum Page { GENERAL, WEAPONS, ATTACKS, EFFECTS, RULES }
-const TABS := ["General", "Weapons", "Attacks & skills", "Status effects", "Combat rules"]
+const NpcEditor := preload("res://tools/combat_lab_beta/npc_editor.gd")
+var npc: NpcEditor
+var npc_state := {"filter": 0, "kind": "", "query": "", "id": "raider", "section": 0}
+enum Page { GENERAL, WEAPONS, ATTACKS, EFFECTS, RULES, NPCS }
+const TABS := ["General", "Weapons", "Attacks & skills", "Status effects", "Combat rules", "NPCs"]
 const GENERAL := ["Input timing", "Movement", "Stamina", "Targeting", "Impact feedback"]
 const RULE_PAGES := ["Cancellation", "Global permissions", "Parry", "Dodge", "Combo compatibility", "Hit and miss"]
 const ATTACK_SECTIONS := ["Damage", "Stamina", "Physical effects", "Status effects", "Combo effects", "Hit conditions"]
@@ -56,7 +64,7 @@ func _ready() -> void:
 	surface(Rect2(0, 54, 1280, 666), Color("080f17"))
 	surface(Rect2(0, 56, 1280, 48), Color("142332"))
 	for i in TABS.size():
-		tabs.append(button(self, Rect2(12 + i * 152, 63, 146, 34), TABS[i], open_page.bind(i)))
+		tabs.append(button(self, Rect2(12 + i * 140, 63, 135, 34), TABS[i], open_page.bind(i)))
 	for i in 3:
 		label(self, Rect2(848 + i * 139, 56, 136, 48), ["●  Active", "●  Inherited", "●  Example"][i],
 			13, [MINT, BLUE, GOLD][i]).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -119,9 +127,20 @@ func open_page(index: int) -> void:
 	refresh()
 
 
+func _weapon_selected(index: int) -> void:
+	get_viewport().gui_release_focus()
+	selection[Page.WEAPONS] = index
+	selection[Page.ATTACKS] = move_selection[index]
+	refresh()
+
+
 func _select(index: int) -> void:
 	get_viewport().gui_release_focus()
 	selection[page] = index
+	if page == Page.ATTACKS:
+		move_selection[selection[Page.WEAPONS]] = index
+	elif page == Page.WEAPONS:
+		selection[Page.ATTACKS] = move_selection[index]
 	moveset_open = false
 	refresh()
 
@@ -139,36 +158,53 @@ func refresh() -> void:
 	reset_keys.clear()
 	properties = []
 	outcome = null
+	stamina_summary = null
 	live_section = ""
 	group = null
 	for i in tabs.size():
 		tint(tabs[i], i == page)
+	if page == Page.NPCS:
+		npc = NpcEditor.new()
+		put(body, npc, Rect2(0, 0, 930, 551))
+		npc.build(self, npc_state)
+		return
 	var items := []
+	var weapon: int = selection[Page.WEAPONS]
 	match page:
 		Page.GENERAL: items = GENERAL
 		Page.WEAPONS:
-			for weapon in Examples.WEAPONS:
-				items.append(weapon[0])
+			for item in Examples.WEAPONS:
+				items.append(item[0])
 		Page.ATTACKS:
-			for id in Examples.ATTACKS:
-				items.append(Preview.action_title(id))
+			for id in Stamina.COSTS[weapon]:
+				items.append(Preview.action_title(id) if weapon == 0 else str(id))
 		Page.EFFECTS: items = Examples.EFFECTS.keys()
 		Page.RULES: items = RULE_PAGES
 	var index: int = selection[page]
 	category = items[index]
 	label(body, Rect2(15, 15, 200, 26), TABS[page].to_upper(), 13, DIM)
+	var start := 54
+	if page == Page.ATTACKS:
+		weapon_menu = options(body, Rect2(12, 50, 204, 36), ["Great axe", "Sword  ·  Prototype", "Great sword  ·  Prototype"], weapon, _weapon_selected)
+		label(body, Rect2(15, 97, 200, 28), "SELECT ATTACK", 12, DIM)
+		start = 132
 	for i in items.size():
-		var entry := button(body, Rect2(12, 54 + i * 44, 204, 39), "  " + items[i], _select.bind(i))
+		var entry := button(body, Rect2(12, start + i * 44, 204, 39), "  " + items[i], _select.bind(i))
 		entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tint(entry, i == index)
 		navigation.append(entry)
 	label(body, Rect2(251, 11, 455, 44), category, 23)
 	match page:
 		Page.WEAPONS: _weapon(index)
-		Page.ATTACKS: _attack(Examples.ATTACKS.keys()[index])
+		Page.ATTACKS:
+			if weapon == 0:
+				_attack(Stamina.COSTS[0].keys()[index])
+			else:
+				_prototype(weapon)
 		Page.EFFECTS: _effect()
 		_:
 			match category:
+				"Stamina": _pool()
 				"Cancellation": _matrix()
 				"Global permissions": _permissions()
 				"Input timing", "Movement", "Impact feedback", "Parry", "Dodge": _live()
@@ -234,7 +270,7 @@ func _attack(id: int) -> void:
 		var header := button(body, Rect2(251, y, 658, 36), ("  −    " if section == i else "  +    ") + name, _section.bind(i))
 		header.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tint(header, section == i)
-		var live := name in ["Damage", "Physical effects"]
+		var live := name in ["Damage", "Stamina", "Physical effects"]
 		var state := label(header, Rect2(468, 0, 170, 36), "Active" if live else "Example", 13, MINT if live else GOLD)
 		state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		y += 41
@@ -251,6 +287,9 @@ func _attack(id: int) -> void:
 			_rows(rows, y + 82, 40)
 			_field_info(properties[0])
 			y += 167
+		elif name == "Stamina":
+			_energy_rows(Stamina.keys(0, id), y + 3, 0, id)
+			y += 187
 		elif name == "Physical effects":
 			var keys := [Balance.key("push_scale", id), Balance.key("stagger_scale", id), Balance.key("pause_scale", id)]
 			if id in [A.LIGHT, A.HEAVY]:
@@ -281,17 +320,18 @@ func _weapon(index: int) -> void:
 		_intro("Browse the moves this weapon supports. The list is read-only.")
 	elif index == 0:
 		_intro("Test these changes in Actions. The result below uses your Heavy attack settings.")
-		_property_rows(Balance.WEAPON, 102, A.HEAVY)
-		body.surface(Rect2(251, 390, 658, 47), ACTIVE)
-		outcome = label(body, Rect2(263, 390, 636, 47), "", 14, MINT)
+		_property_rows(Balance.WEAPON + [Stamina.scale_key(0)], 95, A.HEAVY)
+		body.surface(Rect2(251, 418, 658, 42), ACTIVE)
+		outcome = label(body, Rect2(263, 418, 636, 42), "", 14, MINT)
 		_show_result(A.HEAVY)
 	else:
-		_intro("Example weapon attributes. Select a value for an explanation.")
+		_intro("Prototype. Stamina cost is editable. Other weapon attributes are examples.")
 		var rows := []
 		for i in Examples.WEAPON_INFO.size():
 			var item: Array = Examples.WEAPON_INFO[i]
 			rows.append([item[0], str(data[i + 2]), item[1], item[2]])
-		_rows(rows, 98, 51)
+		_rows(rows, 98, 49)
+		_energy_rows([Stamina.scale_key(index)], 405, index, "Heavy attack", false)
 	var y := 98 if moveset_open else 469
 	moveset_button = button(body, Rect2(251, y, 658, 41),
 		("  −    " if moveset_open else "  +    ") + "Weapon moveset", _toggle_moveset)
@@ -309,7 +349,7 @@ func _weapon(index: int) -> void:
 		var top := 150 + 127 * i
 		label(body, Rect2(254, top, 635, 24), ["BASIC ATTACKS", "SPECIAL ATTACKS", "UTILITY"][i], 12, DIM)
 		for j in 2:
-			var id: int = Examples.ATTACKS.keys()[i * 2 + j]
+			var id: int = Stamina.COSTS[0].keys()[i * 2 + j]
 			var row_y := top + 26 + j * 44
 			body.surface(Rect2(251, row_y, 658, 41), Color("182838"))
 			label(body, Rect2(268, row_y, 364, 41), Preview.action_title(id), 15)
@@ -320,6 +360,62 @@ func _toggle_moveset() -> void:
 	get_viewport().gui_release_focus()
 	moveset_open = not moveset_open
 	refresh()
+
+
+func _prototype(weapon: int) -> void:
+	_intro("Prototype   /   Edit this move’s stamina costs. Only the great axe has animation playback in this beta.")
+	body.surface(Rect2(251, 128, 658, 41), ACTIVE)
+	label(body, Rect2(266, 128, 625, 41), "Stamina   ·   " + Examples.WEAPONS[weapon][0], 15, MINT)
+	_energy_rows(Stamina.keys(weapon, category), 188, weapon, category)
+	_text(body, Rect2(251, 403, 652, 98), "Each weapon has its own moves and costs. Change the weapon multiplier in Weapons. These numbers stay in your local beta preset.", 14)
+
+
+func _pool() -> void:
+	_intro("Each preview starts full. Look for gold marks on the Stamina spent row to see when you pay.")
+	_energy_rows(Stamina.GENERAL, 121, 0, A.HEAVY)
+	body.surface(Rect2(251, 365, 658, 146), Color("182838"))
+	label(body, Rect2(267, 377, 620, 27), "TRY IT IN ACTIONS   /   HEAVY ATTACK", 12, MINT)
+	_text(body, Rect2(267, 413, 624, 90), "Pause and drag the timeline from preparation through windup and acceleration. Green is free stamina, gold is set aside for the swing and the dark part has been spent. Try a short recovery delay to see the bar refill.", 14, INK)
+
+
+func _energy_rows(keys: Array, top: int, weapon: int, id: Variant, show_bar := true) -> void:
+	properties = keys
+	group = Rows.new()
+	put(body, group, Rect2(251, top, 658, 0))
+	group.populate(rig, category, false, false, properties)
+	if show_bar:
+		var y := top + keys.size() * 40 + 1
+		body.surface(Rect2(251, y, 658, 55), Color("182838"))
+		stamina_summary = label(body, Rect2(261, y + 1, 643, 32), "", 13, INK)
+		body.surface(Rect2(262, y + 35, 636, 8), GOLD)
+		stamina_bar = body.surface(Rect2(262, y + 35, 636, 8), MINT)
+		_energy_result(weapon, id)
+	group.changed.connect(func():
+		if show_bar: _energy_result(weapon, id)
+		changed.emit())
+	group.focused.connect(_field_info)
+	_field_info(keys[0])
+
+
+func _energy_result(weapon: int, id: Variant) -> void:
+	var amounts := Stamina.cost(rig.balance, weapon, id)
+	var remaining: int = rig.balance.capacity - amounts.hit
+	var label_text := "Heavy attack   ·   " if page == Page.GENERAL else ""
+	stamina_summary.text = label_text + "Hit %d    ·    Miss %d    ·    Early cancel %d    ·    %s" % [
+		amounts.hit, amounts.miss, amounts.cancel,
+		"%d / %d left on hit" % [remaining, rig.balance.capacity] if remaining >= 0 else "Short by %d" % -remaining]
+	stamina_bar.size.x = 636.0 * maxf(0, remaining) / rig.balance.capacity
+
+
+func _energy_guide(key: String) -> void:
+	var weapon: int = 0 if page == Page.GENERAL else selection[Page.WEAPONS]
+	var id: Variant = A.HEAVY if weapon == 0 else "Heavy attack"
+	if page == Page.ATTACKS:
+		id = Stamina.COSTS[weapon].keys()[selection[Page.ATTACKS]]
+	var amount := Stamina.cost(rig.balance, weapon, id)
+	var move: String = Preview.action_title(id) if weapon == 0 else str(id)
+	note.text = "%s   ·   %s\n%d base × %d%% = %d points on hit. Early cancel includes the first payment and the fee." % [
+		Examples.WEAPONS[weapon][0], move, amount.base, amount.scale, amount.hit]
 
 
 func _effect() -> void:
@@ -335,7 +431,7 @@ func _effect() -> void:
 	label(body, Rect2(254, 417, 629, 26), "USED BY   /   EXAMPLE", 12, DIM)
 	var sources := PackedStringArray()
 	for id in Examples.ATTACKS:
-		if Examples.ATTACKS[id][4] == category:
+		if Examples.ATTACKS[id][2] == category:
 			sources.append(Preview.action_title(id))
 	_text(body, Rect2(254, 452, 636, 55), "No great axe attacks use this example." if sources.is_empty() else "     ·     ".join(sources), 16, INK)
 
@@ -376,7 +472,10 @@ func _field_info(key: String) -> void:
 
 	if key not in rig.balance:
 		return
-	var id: int = A.HEAVY if page == Page.WEAPONS else Examples.ATTACKS.keys()[selection[Page.ATTACKS]]
+	if Balance.field(key) in Stamina.FIELDS:
+		_energy_guide(key)
+		return
+	var id: int = A.HEAVY if page == Page.WEAPONS else Stamina.COSTS[0].keys()[selection[Page.ATTACKS]]
 	var hit := rig.impact(id)
 	var v := rig.balance
 	var move := Preview.action_title(id)
@@ -482,6 +581,9 @@ func _restore(key: String) -> void:
 
 func _reset_section() -> void:
 	get_viewport().gui_release_focus()
+	if page == Page.NPCS:
+		npc.reset_section()
+		return
 	if not properties.is_empty():
 		for key in properties:
 			Settings.write(rig, key, Settings.value(rig, key, true))

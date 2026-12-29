@@ -1,8 +1,11 @@
 extends "res://tools/combat_lab/playtest.gd"
 ## Rehearse the same action twice. Measure its actual frames once per edit,
 ## then advance the visible rig on demand. A hit can change the entire return.
+const Npcs := preload("res://tools/combat_lab_beta/npc_catalog.gd")
+var npc_edits := {}
 const Balance := preload("res://tools/combat_lab_beta/balance.gd")
 var balance := Balance.defaults()
+var stamina := []
 var simulate_impact := true
 var impact_tick := -1
 var result := {}
@@ -64,7 +67,7 @@ func _view() -> void:
 
 func snapshot() -> Dictionary:
 	return {"settings": tuning.values, "profiles": tuning.profiles,
-		"windows": tuning.windows, "cuts": cuts, "balance": balance}.duplicate(true)
+		"windows": tuning.windows, "cuts": cuts, "balance": balance, "npcs": npc_edits}.duplicate(true)
 
 
 func restore(data: Dictionary) -> void:
@@ -74,6 +77,7 @@ func restore(data: Dictionary) -> void:
 	tuning.windows = copy.windows
 	cuts = copy.cuts
 	balance = copy.balance
+	npc_edits = copy.npcs
 
 
 func preset(save: bool, slot: int) -> bool:
@@ -100,9 +104,11 @@ func preset(save: bool, slot: int) -> bool:
 		if key not in PROFILES or not v is Vector2 or not v.is_finite() or v.x < 0 or v.y > 100 or v.x >= v.y:
 			return false
 	var properties = file.get_value(section, "balance", {})
-	if not Balance.valid(properties) or not tuning.load_slot(slot):
+	var npcs = file.get_value(section, "npcs", {})
+	if not Npcs.valid(npcs) or not Balance.valid(properties) or not tuning.load_slot(slot):
 		return false
 	cuts = saved
+	npc_edits = npcs
 	balance = Balance.defaults()
 	balance.merge(properties, true)
 	if slot == WORKING:
@@ -265,6 +271,7 @@ func measure() -> void:
 			contact = cursor
 		if action == Action.IDLE and (selected != Action.IDLE or cursor >= swing.light.idle_ticks):
 			break
+	stamina = Balance.Stamina.sample(self)
 	rewind()
 
 

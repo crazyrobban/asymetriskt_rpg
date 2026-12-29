@@ -53,6 +53,9 @@ var clock: Label
 var message: Label
 var readout: Label
 var impact_label: Label
+var energy_label: Label
+var energy := ColorRect.new()
+var committed := ColorRect.new()
 var playing := true
 var looping := true
 var dirty := true
@@ -118,6 +121,15 @@ func _stage() -> void:
 	impact_label.add_theme_stylebox_override("normal", style(Color("0b1825e8")))
 	impact_label.mouse_filter = MOUSE_FILTER_IGNORE
 	impact_label.hide()
+	energy_label = label(holder, Rect2(10, 44, 348, 32), "", 12)
+	energy_label.add_theme_stylebox_override("normal", style(Color("0b1825e8")))
+	energy_label.mouse_filter = MOUSE_FILTER_IGNORE
+	for stripe in [committed, energy]:
+		stripe.mouse_filter = MOUSE_FILTER_IGNORE
+		put(energy_label, stripe, Rect2(5, 28, 338, 4))
+	committed.color = GOLD
+	energy.color = MINT
+	energy_label.hide()
 	var ink := StandardMaterial3D.new()
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ink.albedo_color = MINT
@@ -326,6 +338,7 @@ func _preset(which: int) -> void:
 		preview.tuning.reset()
 		preview.cuts.clear()
 		preview.balance = Preview.Balance.defaults()
+		preview.npc_edits = {}
 	_sync_fields()
 	_edit()
 
@@ -579,6 +592,13 @@ func _refresh() -> void:
 		readout.text = combos.refresh()
 		_camera()
 		return
+	energy_label.visible = tick < preview.stamina.size()
+	if energy_label.visible:
+		var sample: Array = preview.stamina[tick]
+		var capacity: float = preview.balance.capacity
+		energy_label.text = "Stamina  %d / %d    ·    %s" % [roundi(sample[0]), capacity, sample[2]]
+		committed.size.x = 338.0 * sample[0] / capacity
+		energy.size.x = 338.0 * maxf(0, sample[0] - sample[1]) / capacity
 	impact_label.visible = not preview.result.is_empty()
 	if impact_label.visible:
 		var outcome := preview.result
