@@ -1286,6 +1286,96 @@ Under *Movement → Settings → Assistance* kan vi fälla ut fyra grupper för 
 
 **Exempel i rörelsemonitorn.** Spelaren styr mot 35°. Vid dörrkarmen korrigeras riktningen med +4° till 39°. Markkontakten och hörnhjälpen är aktiva medan kantskyddet är av. En undanmanöver väntar med 84 ms kvar. Visa på tidslinjen när spelaren tryckte, när handlingen blev tillåten och varför den utfördes eller föll bort.
 
+### Rörelse i flerspelarläge
+
+**Välj en hybridmodell som ger spelaren viss tidsmarginal i samarbetsläget.** En gäst ska kunna parera i rätt ögonblick även om knapptryckningen når värden strax efter träffen. Samtidigt ska alla se samma följder av slaget. Värden avgör var karaktärerna får stå, hur mycket uthållighet som finns kvar och vem som träffas, avbryts eller faller.
+
+Vi delar redan position, riktning, fart, hopp, smygande, blockering och undanmanöverns förlopp. Det finns också stöd för byte av värd. Följande är ett förslag på hur vi kan bygga vidare på det.
+
+#### Vem styr vad?
+
+| Del | Ansvar |
+| --- | --- |
+| Inmatning och kamera | Varje spelare styr sin egen karaktär och kamera. Kameran svarar direkt även när nätverket är långsamt. |
+| Rörelse | Spelarens dator visar rörelsen direkt. Värden räknar på samma inmatning och bekräftar position, fart, rörelsebegränsningar och kostnader. |
+| Möten mellan karaktärer | Värden avgör kollisioner, knuffar, skada, avbrott och påtvingade förflyttningar samt styr NPC:ernas beslut och rörelser. |
+| Animation | Dela handling, starttid och aktuell fas. Varje dator visar animationen och anpassar fotplacering, andning och kläder lokalt. |
+
+**Den egna karaktären.** När spelaren trycker framåt börjar karaktären gå direkt. Numrera kommandona så att värden kan ange vilket som senast behandlats. Utgå från värdens bekräftade position och hastighet och kör sedan om endast de senare kommandona. Om spelaren redan hunnit svänga följer svängen då med. Kontrollera att en undanmanöver som räknas om bara kostar uthållighet en gång.
+
+Jämför den nya beräkningen med det som syns på skärmen. Rätta spelläget direkt och prova följande gränser för hur snabbt den synliga modellen kommer ikapp.
+
+| Avvikelse efter omräkning | Förslag för visningen |
+| --- | --- |
+| Under 2 cm | Så liten att den normalt knappt märks. |
+| 2–15 cm | Mjuk korrigering. |
+| Över 15 till 50 cm | Snabbare korrigering. |
+| Över 50 cm | Mycket snabb eller omedelbar korrigering. |
+| Ogiltigt läge, exempelvis på fel sida av en stängd port | Flytta modellen direkt till giltigt läge oavsett avstånd. |
+
+**Medspelarna.** Visa deras rörelser med en kort fördröjning så att vi kan beräkna mellanlägen mellan bekräftade uppdateringar. Den som springer över borggården ska röra sig jämnt även när uppdateringarna kommer med ojämna mellanrum. Dela position, hastighet, kroppens riktning, färdriktning, rörelseläge, hopp och fall, försvarsställning, aktiva modifierare och pågående avbrott eller knuffar. Visa en teleportering som ett direkt byte av plats.
+
+**Rörelsehjälp.** Spelaren väljer kamerans följsamhet och fotplaceringens visuella detaljer. Tidiga knapptryck får sparas inom gemensamma gränser. Både värden och spelarens dator behöver känna till vald hörnhjälp, kantskydd och hoppmarginal när de påverkar förflyttningen. Karaktärens förmågor avgör steghöjden och handlingens regler begränsar hur mycket ett anfall får riktas om.
+
+#### Två spelare i samma dörröppning
+
+Båda spelarna kan tro att de kommer igenom först. Vid vanlig gång kan vi direkt visa hur de mjukt viker undan för varandra. Om en spelare tar spjärn med skölden avgör värden om passagen är blockerad. Prova att stå tätt tillsammans utan att karaktärerna hela tiden rättas fram och tillbaka.
+
+Låt värden avgöra vad som händer när två spelare sprintar in i varandra, när någon rusar fram med skölden eller när en knuff leder till ett fall från en avsats. Om två spelare trycker på samma fiende ska bådas bidrag räknas med och den gemensamma förflyttningen tillämpas en gång.
+
+#### Hur sent kan en parering komma fram?
+
+| Tid i försöket | Händelse |
+| ---: | --- |
+| 0 ms | Fienden påbörjar sitt yxhugg. |
+| 450 ms | Spelaren trycker för att parera. |
+| 500 ms | Yxan når spelaren. |
+| 530 ms | Värden tar emot kommandot för pareringen. |
+
+Spara en kort historik hos värden. Uppskatta när spelaren tryckte i värdens tidslinje och begränsa hur långt bak vi får gå. Kontrollera att spelaren kunde påbörja pareringen vid 450 ms och att pareringen faktiskt skyddade mot yxan vid 500 ms. Då kan värden godkänna den trots att meddelandet kom fram 30 ms efter träffen.
+
+Kontrollera position, räckvidd, anfallsfas, pareringsfönster, sköldens riktning, uthållighet, avbrottsmotstånd och eventuella skyddade faser i en undanmanöver. Ett för tidigt eller sent försvar kan fortfarande misslyckas. Nätverksmarginalen ska inte förlänga själva pareringsfönstret. Låt värden fastställa ett enda slutligt utfall per träff så att samma hugg inte både skadar spelaren och ger en lyckad parering.
+
+Jämför strikt bedömning vid ankomst med begränsad tidskompensation. Börja med den senare och prova hur stor marginal som känns rätt för samarbete. Visa när en begäran hamnar utanför historiken och varför den nekas.
+
+#### När värden försvinner mitt i striden
+
+Prova ett värdbyte medan en boss slungar en spelare bakåt. Spara position, hastighet, markkontakt, återstående knuff och riktning, handling och animationsfas, uthållighet, strukturskada, aktiva effekter med tid kvar och vilka träffar som redan räknats. Låt reservvärden fortsätta från det senast bekräftade läget. Kontrollera att spelaren fortsätter genom luften utan att först återgå till vilopos eller ta skada en gång till.
+
+#### Network som gemensamt verktyg i Game Lab
+
+Öppna *Network* i alla lägen under *Playtest* på samma sätt som *Environment*. Behåll samma bana, karaktärer och inmatning medan vi ändrar anslutningen. Siffrorna är provvärden. Fördröjningen gäller tur och retur och *jitter* anger hur mycket fördröjningen varierar.
+
+| Profil | Tur och retur | Paketförlust | Jitter |
+| --- | ---: | ---: | ---: |
+| Local | 0 ms | 0 % | 0 ms |
+| Excellent | 20 ms | 0 % | 2 ms |
+| Good | 50 ms | 0,1 % | 5 ms |
+| Average | 100 ms | 0,5 % | 15 ms |
+| Poor | 200 ms | 2 % | 30 ms |
+| Terrible | 350 ms | 5 % | 75 ms |
+
+Låt oss även fördröja en enskild uppdatering, bryta anslutningen tillfälligt och prova både ett planerat värdbyte och en krasch.
+
+**Exempel i nätverksmonitorn.** Gäst med 3 av 4 spelare anslutna, 86 ms tur och retur, 12 ms jitter och 0,4 % paketförlust. Lokal förutsägelse är aktiv. Avvikelsen är 0,08 m med två korrigeringar per sekund och som mest 0,14 m. Ett tungt hugg väntar på värdens bekräftelse.
+
+Visa genomskinliga, märkta kopior av karaktären. Grönt visar den egna förutsägelsen, blått värdens bekräftade läge och gult vad en annan spelare ser. Markera stora avvikelser i rött. Ange tidpunkten för varje läge så att vi kan skilja visningsfördröjning från en verklig skillnad i position.
+
+#### Jämför samma rörelse på två datorer
+
+Kör samma inmatning i *Comparison Mode* med två nätverksprofiler. Pausa vid träffen och jämför vad spelaren gjorde, när värden fick kommandot och vilket utfall båda såg. Upprepa på två datorer över skilda nätverk och byt vem som är värd.
+
+| Försök | Vad vill vi kontrollera? |
+| --- | --- |
+| Sprinta och stanna tvärt på borggården. | Hur ofta och hur långt rättas positionen? Stannar medspelaren på rätt plats? |
+| Byt riktning snabbt och vrid kamerorna åt olika håll. | Svarar den egna styrningen direkt och fungerar kamerorna oberoende? |
+| Möt en medspelare i dörren och upprepa med höjd sköld och spjärn. | Kan vi passera utan ryck och sedan hålla öppningen på båda skärmarna? |
+| Parera i sista ögonblicket och flytta sedan knapptrycket precis utanför fönstret. | Godkänns den giltiga pareringen även om kommandot dröjer? Nekas den sena? |
+| Väj för samma hugg med ett steg, en rullning och en kort teleportering (*Blink*). | Stämmer träff, slutposition och kostnad på båda datorerna? |
+| Rusa med sköld och knuffa sedan samma fiende tillsammans. | Stämmer riktning, förflyttning och avbrott utan dubbla stötar? |
+| Knuffa någon över en kant med kantskydd på. | Ser båda samma fall, landning och skada? |
+| Låt värden lämna mitt i en knuff under en bossfight. | Kan den nya värden fortsätta rörelsen och återstående effekter utan att upprepa träffen? |
+
 ### Första rörelseprovet i Game Lab
 
 Ta med karaktären, utrustningen och rörelseprofilen från *Characters* och *Movement* till *Playtest → Movement*. Bygg en bana med dörröppning, trappa, backe och olika underlag i *Environment*.
