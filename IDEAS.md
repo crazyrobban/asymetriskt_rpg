@@ -226,6 +226,18 @@ I beteendemonitorn kan vi visa vilka alternativ NPC:n övervägde, vad som påve
 
 Fiender skulle kunna lära sig känna igen mönster i hur spelaren slåss och anpassa sin taktik därefter. Om spelaren ofta gör två snabba hugg följda av ett tungt slag kan fienden till exempel börja väja efter det andra hugget.
 
+### Bygg egna testarenor i Combat Lab
+
+Börja med en tom plan och placera ut väggar, pelare, lådor, staket, dörrar, ramper och trappor. Flytta, vrid, kopiera och ta bort föremål. Markera startpunkter och riktning för spelare, träningsdockor och NPC:er. Ett valbart rutnät med avstånd i meter gör det lätt att återskapa en situation.
+
+Spara arenan som en mall och koppla den till olika möten. Återställ alla till samma startläge med ett knapptryck för att jämföra vapen, kameravinklar och hur NPC:er tar sig runt hinder. En smal korridor kan avslöja om yxan går genom väggen. En trappa kan visa om fötterna tappar kontakten med marken.
+
+### Samordning mellan fiender
+
+I Combat Lab kan vi jämföra hur samma grupp slåss med olika grad av samordning. I dag väljer varje fiende själv när den anfaller. Hur förändras striden om högst två får anfalla samtidigt? Om bara en går till anfall kan de andra försöka komma runt spelaren, hålla avstånd eller vänta på en öppning.
+
+Prova samma uppställning flera gånger och jämför hur ofta anfall överlappar, hur mycket skada spelaren tar och om det går att hinna se och parera nästa slag. Ska fiendetyp, träning eller svårighetsgrad påverka hur väl gruppen samarbetar?
+
 ## Spelvärlden
 
 ### Start i den senaste trygga zonen
