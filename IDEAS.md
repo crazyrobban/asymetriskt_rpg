@@ -653,6 +653,69 @@ En nybörjare med tvåhandsyxa behöver kanske återhämta sig och förbereda n�
 
 Prova lägre uthållighetskostnad, smidigare greppbyten, finter före den punkt där slaget måste fullföljas och nya kontringar efter en lyckad parering. En träff kan öppna en kortare återhämtning. Vid en miss behöver karaktären få kontroll över vapnet igen. En blockering kan bryta kedjan och en parering kan lämna anfallaren öppen. På samma sätt kan bättre försvar ge fler val efter en lyckad undanmanöver eller parering utan att automatiskt förlänga osårbarheten eller pareringsfönstret.
 
+### Terräng och lutning
+
+Vi vill att valet av stridsplats ska spela roll. En lätt utrustad *Rogue* kan försöka locka ut en tungt rustad riddare på lerig mark. Riddaren kan i sin tur hålla sig på stenvägen och tvinga motståndaren att anfalla i uppförsbacke.
+
+**Låt spelaren kunna gå försiktigt över isen.** Risken att halka uppstår när karaktären till exempel bromsar tvärt, vänder 180° i full sprint eller tar emot en kraftig stöt. Då kan spelaren lära sig var gränsen går och utnyttja samma regler mot en fiende.
+
+#### Underlag i Game Data
+
+Ge varje underlag en återanvändbar definition. **Grepp** avgör hur lätt det är att accelerera, bromsa och svänga. **Rörelsemotstånd** avgör hur mycket arbete varje steg kräver. **Stabilitet** påverkar hur lätt karaktären tappar balansen vid en knuff eller träff. **Ljud** påverkar hur lätt andra hör stegen. På is kan det vara lätt att fortsätta framåt men svårt att stanna. I djup snö kan varje steg vara ansträngande trots att foten får fäste.
+
+| Underlag | Grepp | Rörelsemotstånd | Stabilitet | Ljud |
+| --- | --- | --- | --- | --- |
+| Torrt stengolv | Bra | Inget | Hög | Högt |
+| Jordväg | Bra | Lågt | Hög | Lågt |
+| Gräs | Bra | Lågt | Hög | Lågt |
+| Skogsmark | Bra | Måttligt | Medel | Måttligt |
+| Löst grus | Dåligt | Måttligt | Låg | Högt |
+| Lera | Dåligt | Högt | Låg | Måttligt |
+| Sand | Måttligt | Högt | Medel | Lågt |
+| Djup snö | Måttligt | Mycket högt | Låg | Lågt |
+| Is | Mycket dåligt | Lågt | Mycket låg | Lågt |
+| Grunt vatten | Måttligt | Högt | Medel | Högt |
+
+Låt väder, årstider och magi ändra ytans skick. Regn kan göra stenen hal och förvandla jordvägen till lera. En frostbesvärjelse kan frysa grunt vatten och eld kan smälta isen igen. En sumpvarelse kan röra sig obehindrat genom leran där spelarna sjunker ner.
+
+#### Uppför, nedför och på tvären
+
+Beräkna lutningen separat från underlaget. Jämför rörelseriktningen med backens fallriktning så att samma grässlänt kan ge tre olika rörelseproblem.
+
+- **Uppför** tar det längre tid att få upp farten. Toppfarten sjunker, sprint kostar mer uthållighet och det blir svårare att knuffa en motståndare uppför backen.
+- **Nedför** kan en rusning ge mer kraft åt en tackling. Bromssträckan och svängradien ökar. Den som missar kan springa förbi målet och den som blir knuffad utför kan hamna längre bort.
+- **På tvären** kan ett snabbt sidbyte eller en träff från sidan göra det svårare att få tillbaka fotfästet.
+
+| Lutning att prova | Möjlig följd |
+| --- | --- |
+| 0–10° | Vanlig förflyttning |
+| 10–20° | Små skillnader i fart och ansträngning |
+| 20–30° | Tydligare påverkan på rörelse och uthållighet |
+| 30–40° | Begränsad sprint och sämre stabilitet |
+| 40–50° | Ta hjälp av händerna uppför eller glid kontrollerat nedför |
+| Över 50° | Kräver klättring eller är oframkomligt |
+
+Vinklarna är utgångspunkter för speltest. Låt påverkan förändras gradvis så att små ojämnheter inte ger ryck i rörelsen. Prova också hur höjdskillnader påverkar vapnets faktiska bana. Ett hugg uppifrån kan nå bra från höjden medan ett vågrätt svep kan gå över huvudet på den som står längre ner. Börja utan en generell skadebonus för höjdskillnad.
+
+#### Utrustning, fotfäste och strukturskada
+
+Jämför lätt och tung packning i samma leriga fält. Hur mycket extra kraft går åt när riddaren startar, byter riktning eller reser sig efter ett fall? Prova dubbar för bättre grepp på is, snöskor för lägre motstånd i djup snö, klätterkängor för bättre fäste uppför och mjuka läderstövlar för tystare steg. Förtrollade stövlar kan lindra flera terrängeffekter.
+
+Ge riddaren **70 % strukturskada** och upprepa samma sköldstöt. Riddaren kanske vacklar på plan sten, snubblar i lera och faller på löst grus. På is kan riddaren glida bakåt. Vid kanten av en brant backe kan stöten leda till ett fall utför. Underlaget påverkar möjligheten att återfå balansen. Att stå på dåligt underlag ger i sig inget kvarstående trauma. Ett faktiskt fall eller en kollision kan däremot orsaka skada.
+
+#### Terrängprov i Game Lab
+
+Bygg en justerbar ramp under *Movement*. Byt underlag, ytans skick, lutning och färdriktning under testet. Spara till exempel vått gräs, 25° uppför, 35 kg last, rustningens begränsningar påslagna, 40 % strukturskada och full uthållighet. Visa rörelseriktningen och markens normal med pilar, markera bromssträckan på marken och visa hur grepp, stabilitet och uthållighet förändras.
+
+| Upprepa från samma startläge | Vad jämför vi? |
+| --- | --- |
+| Sprinta uppför och bromsa på vägen ner | Tid till full fart, förbrukad uthållighet och bromssträcka vid samma ingångsfart. |
+| Gå försiktigt på is och vänd sedan tvärt i sprint | Går det att undvika att halka genom att sakta ner före svängen? Prova med och utan dubbar. |
+| Gå i sidled tvärs över backen och blockera ett tungt slag | Hur påverkar lutningen fotfästet när samma slag träffar från olika håll? |
+| Gör en undanmanöver i lera med 10 och 45 kg last | Jämför sträcka, kostnad och tid till nästa handling. Behåll samma rustning. |
+| Gör en tackling i nedförsbacke, upprepa med en miss och prova sedan ett svep | Hur långt fortsätter angriparen? Följer träffen vapnets synliga bana trots höjdskillnaden? |
+| Upprepa sköldstöten mot riddaren på olika underlag | Behåll samma skada, utrustning och slagkraft. Jämför reaktion, förflyttning och eventuella skador från själva fallet. |
+
 ### Första rörelseprovet i Game Lab
 
 En framtida flik *Movement* kan använda samma karaktär och utrustning som *Characters* och *Playtest*. Prova en bana med dörröppning, trappa, backe och olika underlag.
