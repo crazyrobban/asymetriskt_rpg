@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"event": "While equipped"
+},
+&"internal_name": "while_equipped",
+"kind": "Triggers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "While equipped",
+&"uuid": "b13877c3-d99c-507a-9695-91bd9c8d568f"
+}

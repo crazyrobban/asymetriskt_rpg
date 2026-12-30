@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"cost": 25,
+"damage_scale": 150
+},
+&"internal_name": "horizontal_cleave",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "82151fdf-9c84-53be-9311-e6c4eab98bca",
+"title": "Horizontal cleave",
+&"uuid": "5f80b904-deb5-50f2-a7e6-289ba6ac22cb"
+}

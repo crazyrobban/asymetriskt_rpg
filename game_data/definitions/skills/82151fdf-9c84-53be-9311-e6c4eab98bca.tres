@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"animation": "f4ae2df1-1cb6-50c1-8735-9e650706b601",
+"cost": 24,
+"damage_scale": 100,
+&"follow_ups": ["be838aeb-943b-5d1a-aa11-9d8456c76bef"],
+"push_scale": 100,
+"stagger_scale": 100
+},
+&"internal_name": "heavy",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Heavy attack",
+&"uuid": "82151fdf-9c84-53be-9311-e6c4eab98bca"
+}

@@ -50,6 +50,12 @@ Håll in vänster musknapp för att ladda attacken. Höger musknapp används fö
 
 Vapnets bana avgör vad attacken träffar. Ett brett svep kan träffa flera fiender, medan ett stick kan nå en lucka i rustningen. Samma rörelse kan se olika ut beroende på vapnet. Med W och vänsterklick slår krigaren nedåt med en stridsklubba, medan en spelare med två dolkar stöter båda dolkarna nedåt.
 
+### Höga, medelhöga och låga attacker
+
+Prova att låta varje attack ha en avsedd höjd som följer animationen. Mot en jämnlång motståndare går ett högt svep i huvudhöjd, ett medelhögt svep över bålen och ett lågt svep mot benen. Ett diagonalt hugg kan gå från högt till lågt och ett hugg underifrån från lågt till högt.
+
+Det är vapnets bana under träfffönstret som avgör vilken kroppsdel som faktiskt träffas. Samma höga svärdssvep kan gå över huvudet på en goblin, träffa en människa i huvudet och en stor orch i bröstet. Prova också hur avstånd, höjdskillnader i terrängen och motståndarens hållning påverkar träffen. Kan en motståndare som hukar sig undgå ett högt svep?
+
 ### Egna attackkedjor och kombinationseffekter
 
 Spelaren skulle kunna bygga egna attackkedjor av tekniker som hen låst upp. Var ett slag slutar och åt vilket håll vapnet rör sig avgör vilka attacker som kan följa direkt. Efter ett tungt svep med tvåhandsyxan kan spelaren dra nytta av rörelsen och hugga uppåt, för att sedan hugga nedåt. För att upprepa svepet från samma sida måste spelaren först föra tillbaka yxan.
@@ -292,7 +298,13 @@ AI:n kan slumpa bland rimliga alternativ och sedan hålla fast vid beslutet till
 
 Vapnet avgör vilka tekniker det går att utföra. Ras och klass ger tillgång till var sin grupp av färdigheter. Vapenvanan avgör vilka nivåer som är tillgängliga och hur många tekniker individen får. Ras, klass och vana kan också påverka vikterna vid urvalet. Personligheten kan ge en liten förskjutning. En fraktion kan bidra med en stridstradition och en bakgrund med en teknik från ett tidigare yrke.
 
-En mästare med svärd kan vara nybörjare med yxa och ändå förstå grundläggande fotarbete. Senare kan vi prova om det är värt att skilja mellan allmän stridserfarenhet, vana vid tvåhandsvapen, vana vid tvåhandsyxor och förtrogenhet med ett särskilt exemplar.
+En mästare med svärd kan vara nybörjare med yxa och ändå förstå grundläggande fotarbete. I Game Lab sparas vapenvanan per vapentyp. En sabel kan ärva svärdets egenskaper men har ett eget värde för vapenvana.
+
+**Framtida idé – förtrogenhet med ett unikt vapen**
+
+Erik har 95 i vana vid tvåhandsyxor. Han behåller sina 95 när han byter från järnyxan till *Frostbite*. Yxan kan ha en egen profil där mästarnivån börjar vid 95 och ger två slumpade istekniker och den garanterade färdigheten *Frost Nova*.
+
+Prova senare om legendariska vapen också ska ha en egen utveckling. Erik skulle börja på noll i förtrogenhet med just *Frostbite*. När han använder yxan kan han låsa upp en kraftigare *Frost Nova* som fryser marken. Om han byter till en annan tvåhandsyxa behåller han sin vapenvana men får inte den nya iseffekten. Spara förtrogenheten per karaktär och unikt vapen. Jämför samma strid med och utan den extra utvecklingen i Game Lab innan vi bestämmer oss.
 
 | Vapenvana | Exempel på tillgängliga tekniker | Extra tekniker att lotta fram |
 | --- | --- | --- |
@@ -350,6 +362,18 @@ I beteendemonitorn kan vi visa vilka alternativ NPC:n övervägde, vad som påve
 
 Fiender skulle kunna lära sig känna igen mönster i hur spelaren slåss och anpassa sin taktik därefter. Om spelaren ofta gör två snabba hugg följda av ett tungt slag kan fienden till exempel börja väja efter det andra hugget.
 
+### Bygg egna testarenor i Combat Lab
+
+Börja med en tom plan och placera ut väggar, pelare, lådor, staket, dörrar, ramper och trappor. Flytta, vrid, kopiera och ta bort föremål. Markera startpunkter och riktning för spelare, träningsdockor och NPC:er. Ett valbart rutnät med avstånd i meter gör det lätt att återskapa en situation.
+
+Spara arenan som en mall och koppla den till olika möten. Återställ alla till samma startläge med ett knapptryck för att jämföra vapen, kameravinklar och hur NPC:er tar sig runt hinder. En smal korridor kan avslöja om yxan går genom väggen. En trappa kan visa om fötterna tappar kontakten med marken.
+
+### Samordning mellan fiender
+
+I Combat Lab kan vi jämföra hur samma grupp slåss med olika grad av samordning. I dag väljer varje fiende själv när den anfaller. Hur förändras striden om högst två får anfalla samtidigt? Om bara en går till anfall kan de andra försöka komma runt spelaren, hålla avstånd eller vänta på en öppning.
+
+Prova samma uppställning flera gånger och jämför hur ofta anfall överlappar, hur mycket skada spelaren tar och om det går att hinna se och parera nästa slag. Ska fiendetyp, träning eller svårighetsgrad påverka hur väl gruppen samarbetar?
+
 ## Spelvärlden
 
 ### Start i den senaste trygga zonen
@@ -363,6 +387,12 @@ Varje gång du går in i en zon slumpas zonens utseende så att det känns mindr
 ## Game Lab
 
 Vi skulle kunna bygga vidare på Combat Lab och samla verktygen för att skapa, granska och testa spelinnehåll i **Game Lab**. Ett första mål är att kunna sätta ihop ett nytt vapen, en färdighet eller en fiende utan att skriva kod när alla mekaniker redan finns.
+
+### Designerprofiler och ändringshistorik
+
+Låt var och en välja en designerprofil som Game Lab kommer ihåg på datorn. Visa i varje definitions historik vem som skapade, ändrade, granskade eller publicerade den och när. Då kan vi se vem som ändrade fryschansen på Frostbite även om någon annan gjorde Git-committen.
+
+Alla i gruppen skulle kunna fortsätta redigera fritt. Om vi senare behöver ägarskap eller behörigheter kan vi skilja på vem som får redigera en delad definition och vilka värden som får ändras lokalt på ett föremål.
 
 ### Sex flikar som arbetar med samma utkast
 
@@ -455,6 +485,24 @@ Ge *Game Data* tre kolumner. Välj kategori till vänster, sök och filtrera bla
 I *Characters* kan vi välja en befintlig NPC, skapa en spelarmall eller generera en individ. För en riddare väljer vi till exempel ras, klass, nivå, fraktion, stridande eller civil, kropp, kläder, inventarier, färdigheter och personlighet. Byt ut yxan mot ett spjut och se vilka handlingar, bonusar och avståndspreferenser som ändras. Klicka på ett beräknat värde för att se vilka källor som bidrar.
 
 **Referenser åt båda håll.** Från en färdighet kan vi öppna effekten *Stagger*. Där kan vi se vilka resurser som använder den, till exempel parering, tungt hugg och sköldstöt. Om 14 resurser använder effekten vill vi kunna granska alla 14 innan vi ändrar den. Vid borttagning behöver vi kunna ersätta eller ta bort länkarna. Kontrollera också att inga referenser saknas och att arv och beräkningar inte bildar cirklar.
+
+### Egna resurskategorier i Game Lab
+
+**Framtidsidé.** Tills vidare behåller vi fördefinierade kategorier och en gemensam egenskapseditor. Vi kan beskriva kategorierna med Godot-resurser så att vi senare kan låta designers skapa egna kategorier direkt i *Game Lab*.
+
+Skilj på kategori, typ och enskild definition. För vapen är ett exempel *Weapons → Great Axe → Frostbite*. För fällor skulle motsvarigheten vara *Traps → Bear Trap → Poisoned Bear Trap*.
+
+- Under *Core → Resource categories* väljer vi namn i singular och plural, ikon, plats i menyn och om kategorin ska stödja typer, arv, lokala ändringar och bekräftelse. För fällor kan editorn då lägga till *Core → Types → Trap types* och *Content → Traps*.
+- Välj befintliga egenskapsgrupper för exempelvis skada, villkor, utlösande händelser, effekter, 3D-modell och ljud. Ange vilka fält som är obligatoriska, vilka som ärvs och vilka standardvärden de får.
+- Pröva att skapa en återanvändbar egenskap för aktiveringsfördröjning. Ange decimaltal i sekunder, standardvärdet 0 och intervallet 0–60. Välj om värdet får ärvas, ändras lokalt och påverkas av modifierare. Samma egenskap kan användas för sprängladdningar.
+
+| Typ av fälla | Utlöses av | Fördröjning | Resultat |
+| --- | --- | ---: | --- |
+| Björnfälla | Kontakt | 0 s | Ger 50 i skada och håller fast målet |
+| Tryckplatta | Tyngd | 0,5 s | Aktiverar ett annat föremål |
+| Magisk runa | Närhet | 1 s | Ger 30 i skada och sätter eld på målet |
+
+En förgiftad björnfälla kan ärva björnfällans inställningar och lägga till gift lokalt. Editorn kan kombinera mekaniker som spelet redan stödjer. Nya sätt att placera fällor, upptäcka tyngd eller hålla fast ett mål behöver fortfarande kod i Godot om stödet saknas.
 
 ### Återanvändbara resurser
 
@@ -760,6 +808,16 @@ I *Game Data* kan vi låta **Rustning → Tung rustning → Plåt → Bröstplå
 
 **Rustningsvana** kan minska svårigheten att röra sig i rustningen. Om plåten ger 20 % extra ansträngning vid uppresning kan en van bärare få 15 % och en mästare 10 %. Bröstplåten väger fortfarande 12 kg. Börja gärna med ett gemensamt värde för rörelsefrihet och uttryckliga krav för enskilda tekniker. Separata värden för höfter, axlar och bål kan vänta tills vi ser ett behov.
 
+#### Skydd per kroppsdel och en framtida idé om flera lager
+
+**Första versionen.** Låt spelaren utrusta ett skydd per kroppsdel. Vid en träff mot bröstet räknar vi med bröstskyddet. Vid en träff mot huvudet räknar vi med hjälmen. En riddare utan hjälm får alltså inget skydd från bröstplåten vid en huvudträff.
+
+En bröstplåt kan representera hela bröstskyddet, inklusive vaddering och eventuell ringbrynja. Föremålets skydd mot hugg, stick och trubbiga slag, vikt, hållbarhet och rörelsebegränsning gäller hela paketet. Underliggande lager kan synas på modellen utan att ge extra värden. Byter spelaren till en ringbrynja ersätter den hela bröstskyddet.
+
+**Framtida idé.** Om vi vill ge spelaren fler val kan vi prova att utrusta en vadderad tröja (gambeson) närmast kroppen, en ringbrynja över den och en bröstplåt ytterst. Då behöver varje lager egna värden så att vadderingens vikt och skydd bara räknas en gång.
+
+Jämför i *Game Lab* hur samma svärdshugg, spjutstick och klubbslag mot bröstet påverkar bäraren med ett komplett bröstskydd respektive tre separata lager. Byt sedan bara vadderingen. Ger valet mellan bättre skydd mot trubbiga slag, lägre vikt och större rörelsefrihet tillräckligt mycket för att motivera fler utrustningsval och reparationer?
+
 #### Framtida diskussion om rörelsekrav för stridsfärdigheter
 
 I första versionen gäller tröskelvärden för belastning och rörlighet bara för förflyttning. Anfall och försvar behåller sina nuvarande regler.
@@ -801,6 +859,43 @@ Håll isär **vad tekniken gör**, **hur karaktären lär sig den** och **om den
 **Alternativ 4 – klassfri utveckling.** Låt övning, en tränare, ett uppdrag eller ett särskilt föremål ge tillgång till en teknik. Då kan vi prova om färdigheter ska utvecklas genom användning, genom att spelaren fördelar poäng eller genom en kombination.
 
 Spara inlärda tekniker på individen och håll tillfälliga förmågor från utrustning separata. En inlärd rullning finns kvar även när en ryggsäck hindrar den. Tar spelaren av ryggsäcken blir rullningen tillgänglig igen.
+
+### Upptäcka stridstekniker genom strid och utforskning
+
+Låt två krigare med samma klass, samma tvåhandsyxa och lika stor vapenvana utveckla olika stridsstilar beroende på vad de har varit med om. Prova att låta spelare upptäcka de flesta nya tekniker under äventyr. Använd samma viktade urval som för NPC:er och låt spelarens erfarenheter påverka vilka tekniker som blir vanligare.
+
+| Hur lär man sig tekniken? | Förslag |
+| --- | --- |
+| Grunder | Vapentyp och vapenvana garanterar grundläggande anfall och försvar. |
+| Avancerade tekniker | Lotta bland tekniker som spelaren uppfyller kraven för. Prova att ibland låta spelaren välja en av tre olika framlottade tekniker. |
+| Specialtekniker | Låt en tränare, ett uppdrag eller en sällsynt handbok lära ut en bestämd teknik eller öppna nya möjligheter vid nästa dragning. |
+
+#### Vad påverkar chansen att upptäcka en teknik?
+
+Utgå från vapentyp, vapenvana, klass, underklass och ras. Ta bort tekniker som spelaren redan kan eller saknar förkunskaper för. Låt sedan både erfarenheter från strid och fynd under utforskning ändra vikterna bland de återstående teknikerna.
+
+| Erfarenhet eller upptäckt | Tekniker som blir mer sannolika |
+| --- | --- |
+| Besegra gobliner i trånga tunnlar | Låga svep och hugg nedåt |
+| Slåss mot jättar | Anfall mot benen och snabbt fotarbete |
+| Möta riddare i tung rustning | Tekniker som bryter igenom rustning |
+| Ofta blockera eller parera | Förstärkt gard vid blockering, ripost vid parering |
+| Möta flera fiender samtidigt | Breda svep |
+| Samordna anfall med medspelare | Tekniker som skapar eller utnyttjar öppningar |
+| Överleva med mycket lite hälsa | Nödtekniker som kan vända en pressad situation |
+| Se en fiende använda ett okänt grepp och besegra fienden | Greppet eller en närbesläktad teknik |
+| Hitta en dold träningssal i en ruin och studera väggmålningarna | Tekniker från den stridsskola som tränade där |
+| Hitta en handbok i en övergiven utpost | De yxtekniker som handboken beskriver |
+
+**Exempel på en dragning.** Anta att *Low Sweep*, *High Slash* och *Hooking Strike* har vikten 10 var. Då har *Low Sweep* en chans på 10 av 30, ungefär 33 %. Efter flera strider mot gobliner höjs vikten för *Low Sweep* till 20. Chansen blir 20 av 40, alltså 50 %. Om spelaren dessutom hittar en handbok om låga svep höjs vikten till 30. Nu är chansen 30 av 50, alltså 60 %. Siffrorna gäller när en enda teknik lottas fram.
+
+#### Två krigare inför samma expedition
+
+Den första krigaren har mött riddare på öppna fält och lärt sig *High Slash*, *Overhead Strike*, *Executioner* och *Crushing Blow*. Den andra har utforskat goblintunnlar och lärt sig *Low Sweep*, *Leg Reaper*, *Hooking Strike* och *Rising Cleave*.
+
+Inför nästa expedition väljer gruppen tekniker i *Combat Skills*. Den första krigaren kan byta ut ett högt svep som riskerar att gå över huvudet på en goblin mot ett hugg uppifrån. Den andra kan hålla flera små fiender på avstånd med låga svep. Om den första krigaren upptäcker *Low Sweep* under färden kan spelaren ändra sin uppsättning inför nästa strid.
+
+I *Game Lab* kan vi jämföra samma karaktär med olika stridserfarenheter och fynd. Visa vilka tekniker som är möjliga, hur varje erfarenhet och fynd ändrar vikten och vad det ger för chans i procent. Jämför en direkt dragning med att få välja en av tre tekniker. Kontrollera att en spelare som saknar ett visst anfall fortfarande har ett användbart grundalternativ.
 
 ### Skickligare strid utan snabbare animationer
 
