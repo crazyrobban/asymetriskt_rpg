@@ -43,9 +43,21 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 
 ### After the foundations
 
-Focus on Character, [Animation and combo tools](#animation-tab-and-navigation-from-game-data), [AI & Behaviour](#ai--behaviour-editor-and-reusable-profiles) and Playtest in turn. Keep testing supported mechanics as they arrive. Verify published gameplay independently of the [lab simulation](README.md#scope-of-the-simulation) and check networked changes with two clients before promoting the beta.
+Focus on Character, [Animation and combo tools](#animation-tab-and-navigation-from-game-data), [AI & Behaviour](#ai--behaviour-editor-and-reusable-profiles) and [Playtest](#playtest-simulation-and-debugging) in turn. Keep testing supported mechanics as they arrive. Verify published gameplay independently of the [lab simulation](README.md#scope-of-the-simulation) and check networked changes with two clients before promoting the beta.
 
 Use separate trials for damage and armour, block before armour, impact, interruptions, cooperative openings and status interactions. Keep movement, environmental interactions and economy as follow-up projects. Editable resource categories remain in [Game Lab ideas](IDEAS.md#custom-resource-categories).
+
+## Playtest simulation and debugging
+
+Reserve these tools for Playtest after the foundations. Use the same condition evaluator as the [Game Data preview](#condition-preview-in-game-data). With the same inputs and evaluation timing, both views should show the same result and sources.
+
+- [ ] **Interactive simulation** — Run, pause and step through Erik’s Heavy Attack with Frostbite against a selected target. Change equipment between attacks and inspect the next hit.
+- [ ] **Temporary overrides** — Change stats and properties for the current trial. Mark each override and allow individual resets or a full reset. Verify that ending the trial leaves drafts and published definitions unchanged.
+- [ ] **Apply and remove statuses** — Once statuses are supported, freeze one target, inspect Shatter on impact, then remove Frozen and repeat. Leave other targets unchanged.
+- [ ] **Compare scenarios** — Repeat an attack with Erik at 24% and 25% stamina at impact. Compare the result of a ≥25% check and the resulting damage side by side.
+- [ ] **Combat debugging** — Inspect one hit per target. Show the attack source, values at the time of each check, reasons for failed or unavailable checks and how each modifier affected the damage.
+- [ ] **Event history and replay** — Replay a recorded attack from start through impact. Verify that a stamina cost of 24 takes Erik from 48/100 to 24/100 and that the history explains why the ≥25% check passed at the start but would fail at impact.
+- [ ] **Open in Playtest** — Carry the selected actor, weapon, skill, target and condition from the Game Data preview into Playtest. Return to the same editor selection without losing unsaved work.
 
 ## Armour protection and structural damage
 
@@ -1022,6 +1034,10 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 ## Tags and property checks in conditions
 
 **Check an existing property first.** Use tags for additional classifications shared by otherwise different definitions. Tags alone grant no behaviour. Traits provide capabilities, stats measure their strength and effects act on events.
+
+### Condition preview in Game Data
+
+- [ ] In Step 10, select existing definitions for the actor, weapon, skill and target. Show a quick evaluation with the result, explanation and effective value sources for each check. Mark missing context as unavailable. Keep [interactive simulation and debugging](#playtest-simulation-and-debugging) in Playtest.
 
 ### Choosing a condition
 
