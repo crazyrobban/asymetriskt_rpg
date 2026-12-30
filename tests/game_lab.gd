@@ -27,7 +27,7 @@ func run() -> void:
 	var lab = Lab.instantiate()
 	var path := "res://.godot/library-%s" % OS.get_process_id()
 	setup_library(lab, path)
-	lab.project_path = path + ".tres"
+	lab.project_path = path + "-published.tres"
 	lab.tuning_path = path + ".cfg"
 	root.add_child(lab)
 	current_scene = lab
@@ -139,10 +139,36 @@ func run() -> void:
 	arena.select(0)
 	lab.go(2)
 	d.publish()
-	d.accept.call()
-	d.confirm.hide()
-	var copy = lab.bridge.Book.new()
-	check(copy.read_file(lab.project_path) and copy.npcs.raider.max_health == 245, "Publish sandbox copy")
+	check(not d.publication.visible, "Unsaved edits cannot be published silently")
+	d.save_profile()
+	d.publish_button.pressed.emit()
+	var panel = d.publication
+	check(panel.visible and panel.selected == book.rows.iron_axe.uuid, "Open publication on the selected item")
+	check(panel.required != "" and panel.action.disabled, "Review missing dependencies before publishing")
+	panel.follow.pressed.emit()
+	check(panel.return_to == book.rows.iron_axe.uuid and not panel.action.disabled, "Review an independent prerequisite")
+	panel.action.pressed.emit()
+	check(panel.selected == book.rows.iron_axe.uuid, "Return to the original item")
+	select_option(panel.filter, panel.FILTERS.find("NPC settings"))
+	check(panel.items.item_count == 1 and panel.selected == book.Ids.original("npc/raider"), "Find the edited Raider")
+	panel.action.pressed.emit()
+	check(panel.badge.text == "Published", "Publish just the selected NPC")
+	panel.hide()
+	book.npcs.raider.max_health = 420
+	d.save_profile()
+	d.publish()
+	select_option(panel.filter, panel.FILTERS.find("NPC settings"))
+	check(panel.badge.text == "Modified" and panel.changes.item_count == 3, "Show old and new Raider health")
+	await capture("game-lab-publish")
+	panel.restore.pressed.emit()
+	panel.confirm.hide()
+	check(book.npcs.raider.max_health == 420, "Cancel keeps the working copy")
+	panel.restore.pressed.emit()
+	panel.confirm.confirmed.emit()
+	panel.confirm.hide()
+	check(not panel.visible and book.npcs.raider.max_health == 245, "Restore a published entry")
+	var copy = panel.service.release.library
+	check(copy.npcs.raider.max_health == 245 and not copy.rows.has("iron_axe"), "Publish sandbox copy")
 	check(not copy.data().has("speed"), "Arena settings stay private")
 	for group in d.Navigation.GROUPS.values():
 		for kind in group:

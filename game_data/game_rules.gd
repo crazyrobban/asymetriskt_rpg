@@ -1,7 +1,7 @@
 extends RefCounted
-## Only the explicitly published project file is visible to gameplay.
+## Gameplay loads published resources only. No fallback to editor defaults or drafts.
 const Library := preload("res://game_data/library.gd")
-const Published := preload("res://game_data/published.tres")
+const Published := preload("res://game_data/published_library.gd")
 static var loaded := false
 static var book: Library
 static var mapped := {}
@@ -9,17 +9,17 @@ static var mapped := {}
 
 static func load_once() -> void:
 	if loaded: return
-	loaded = true
-	if not Published.has_meta("library"): return
-	var data = Published.get_meta("library")
-	# A complete UUID bundle is self-contained, including in an exported build.
-	var library := Library.new(false)
-	if library.restore_data(data): configure(library)
+	_load_publication(Library.PROJECT)
 
 
-static func configure(library: Library) -> void:
+static func _load_publication(snapshot: String) -> void:
 	loaded = true
-	book = library
+	var publication := Published.new()
+	book = null
+	if publication.open(snapshot):
+		book = publication.library
+	else:
+		push_warning("Ignoring invalid published game data. " + publication.error)
 	mapped.clear()
 	if not book or not book.bound: return
 	var weapon := book.values(book.bound)

@@ -9,36 +9,37 @@ The architecture audit puts the data model first. Keep the existing beta usable 
 - [x] 1. Separate supported resource kinds, navigation and editor configuration. Moving a menu entry must leave validation and saved definitions intact.
 - [x] 2. Add [versioned migrations](#persistent-storage-and-publishing) for individual definitions. Load mixed versions, preserve reference identity, reject unsupported future data safely and check that loading twice changes nothing.
 - [x] 3. Generalise property definitions and groups for predefined categories. Share defaults, bounds, units, link targets and validation between editors. Keep the existing layout and behaviour.
-- [ ] 4. Extend [inheritance](#inheritance-duplicate-sources-and-stacking) to individual list entries. Add, disable and restore one grant while keeping future updates from the type and material.
-- [ ] 5. Support [local and reusable entries](#local-and-reusable-resources) with stable identities. Promote Ignite to a shared effect and check that it still rolls once.
-- [ ] 6. Separate draft checks, [confirmation](#confirmation-and-review-history) and [individual publishing](#individual-publishing) checks. Preserve incomplete drafts and review only affected values when a source changes.
+- [x] 4. Implement [individual publishing, Stage 1](#individual-publishing). Load only published resources in the game and protect the last good versions.
+- [ ] 5. Extend [inheritance](#inheritance-duplicate-sources-and-stacking) to individual list entries. Add, disable and restore one grant while keeping future updates from the type and material.
+- [ ] 6. Support [local and reusable entries](#local-and-reusable-resources) with stable identities. Promote Ignite to a shared effect and check that it still rolls once.
+- [ ] 7. Add Stage 2 of [individual publishing](#individual-publishing) with separate draft validation, [confirmation](#confirmation-and-review-history), batch dependency checks and inherited impact reports. Preserve incomplete drafts and review only affected values when a source changes.
 
 RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 playtest baseline](README.md#playtest-baseline-rpg-148) retains 112 definitions and moves armour examples into tests. Preserve axe settings, animations, characters and Playtest through the remaining steps. Use version 7 backups for imports. Earlier drafts can be converted in the RPG-147 checkout.
 
 ### Phase 2 — Calculations
 
-- [ ] 7. Connect [properties and stats](#properties-stats-and-modifier-targeting) to their owners. Distinguish item damage from an actor's damage bonus.
-- [ ] 8. Give modifiers explicit targets. Verify an adjustment to Frostbite's Heavy Attack leaves other attacks alone.
-- [ ] 9. Extend [conditions and tag checks](#tags-and-property-checks-in-conditions) to properties, sources and targets.
-- [ ] 10. Unify permanent and temporary calculations. Check two ordinary +20% bonuses on 100 give 140 regardless of source.
-- [ ] 11. Add [stacking groups](#modifier-stacking-and-reusable-stacking-groups), limits, diminishing returns and reusable calculation profiles.
+- [ ] 8. Connect [properties and stats](#properties-stats-and-modifier-targeting) to their owners. Distinguish item damage from an actor's damage bonus.
+- [ ] 9. Give modifiers explicit targets. Verify an adjustment to Frostbite's Heavy Attack leaves other attacks alone.
+- [ ] 10. Extend [conditions and tag checks](#tags-and-property-checks-in-conditions) to properties, sources and targets.
+- [ ] 11. Unify permanent and temporary calculations. Check two ordinary +20% bonuses on 100 give 140 regardless of source.
+- [ ] 12. Add [stacking groups](#modifier-stacking-and-reusable-stacking-groups), limits, diminishing returns and reusable calculation profiles.
 
 ### Phase 3 — Gameplay resources
 
-- [ ] 12. Extend [triggers and effects](#effects-conditions-and-statuses). Catch incompatible event assignments such as an On hit effect intended for On parry.
-- [ ] 13. Implement independent [statuses](#status-editor-and-control-restrictions), including removal, control limits and interactions.
-- [ ] 14. Expose [trait parameters](#configurable-trait-parameters-and-inheritance) and allow local adjustments.
-- [ ] 15. Implement passive skills and [migrate perks](#future-migration-from-perks). Preserve Riposte's ID and single stamina reward when renamed Parry Recovery.
-- [ ] 16. Extend active skills, application rules, proficiency and skill pools. Try Frozen Cleave alongside existing Frost Nova.
-- [ ] 17. Generalise materials and equipment calculations. Test a Mithril weapon and [armour protection](#armour-protection-and-structural-damage).
+- [ ] 13. Extend [triggers and effects](#effects-conditions-and-statuses). Catch incompatible event assignments such as an On hit effect intended for On parry.
+- [ ] 14. Implement independent [statuses](#status-editor-and-control-restrictions), including removal, control limits and interactions.
+- [ ] 15. Expose [trait parameters](#configurable-trait-parameters-and-inheritance) and allow local adjustments.
+- [ ] 16. Implement passive skills and [migrate perks](#future-migration-from-perks). Preserve Riposte's ID and single stamina reward when renamed Parry Recovery.
+- [ ] 17. Extend active skills, application rules, proficiency and skill pools. Try Frozen Cleave alongside existing Frost Nova.
+- [ ] 18. Generalise materials and equipment calculations. Test a Mithril weapon and [armour protection](#armour-protection-and-structural-damage).
 
 ### Phase 4 — Interface and creation
 
-- [ ] 18. Reorganise [Game Data navigation, filtering and overview](#game-data-categories-layout-and-filters). Find an axe, inspect its weight source and return from editing without losing the selection.
-- [ ] 19. Build the universal property editor around [required, suggested, conditional and optional properties](#mandatory-and-optional-properties).
-- [ ] 20. Add the confirmation and review interface. Try Great Axe changing from 6 to 8 kg and preview the [impact of publishing a type change](#impact-report-for-inherited-changes).
-- [ ] 21. Unify creation flows starting with weapons and armour. Create a missing type or material inline and return to the item.
-- [ ] 22. Add the [model library and attachment points](#3d-model-library-and-attachment-points). Replace a placeholder and check individual grip overrides.
+- [ ] 19. Reorganise [Game Data navigation, filtering and overview](#game-data-categories-layout-and-filters). Find an axe, inspect its weight source and return from editing without losing the selection.
+- [ ] 20. Build the universal property editor around [required, suggested, conditional and optional properties](#mandatory-and-optional-properties).
+- [ ] 21. Add the confirmation and review interface. Try Great Axe changing from 6 to 8 kg and preview the [impact of publishing a type change](#impact-report-for-inherited-changes).
+- [ ] 22. Unify creation flows starting with weapons and armour. Create a missing type or material inline and return to the item.
+- [ ] 23. Add the [model library and attachment points](#3d-model-library-and-attachment-points). Replace a placeholder and check individual grip overrides.
 
 ### After the foundations
 
@@ -143,12 +144,21 @@ See the [beta storage guide](README.md#definition-ids-and-project-storage) for t
 
 ### Individual publishing
 
-The current beta writes the whole library to `game_data/published.tres`. The following changes are planned.
+**Stage 1 is implemented in RPG-149.** See [Publish one definition](README.md#publish-one-definition) for the controls and [publication tests](../../tests/game_lab_publishing.gd) for migration, failures, dependency isolation and runtime loading. Stage 2 depends on per-entry inheritance and the review model.
 
-- [ ] Give each definition its own **Publish** button. Show **Publish changes** after an edit and allow **Publish selected** for a reviewed group. Keep [Save, Confirm item and Publish](#save-confirm-and-publish) separate. Show exactly which saved revisions will go into the game.
-- [ ] Keep the working copy in `game_data/definitions/<category>/<uuid>.tres` and the last published copy in `game_data/published/<category>/<uuid>.tres`. Track both in Git under the same permanent definition ID. The first publication creates the second file. Later saves change only the working copy.
-- [ ] Migrate the current snapshot using its published values and links. Verify a newer working edit stays private to the lab. Game Lab and Playtest can use working copies. The game loads only published definitions and their published dependencies on the next launch. Keep temporary Playtest settings out of both copies.
-- [ ] Show publication status beside each entry and in **Filters**, separately from review status. Use text alongside colour. A confirmed item can still be an unpublished draft.
+- [x] Open the selected saved entry in the publication panel. Search, filter by publication status or NPC settings, compare the two copies and publish one definition at a time. Show **Publish changes** after an edit.
+- [x] Offer **Restore published** with a preview and confirmation. Test restoring Raider health from 420 to 245 and cancelling without changing either copy. Verify restoring an axe keeps other skill edits.
+- [x] Validate the proposed published set. Review missing prerequisites individually. Keep published versions of modified direct and indirect dependencies and warn about the difference. Reject stale files, unresolved links, duplicate IDs and circular inheritance. Test an unwritable destination and verify the last published set still loads.
+- [x] Check the game loads without the editor's starter records. Test no definitions, a single Raider override, an axe with its prerequisites and a binding change that preserves unrelated weapon edits.
+
+- [x] Keep the working copy in `game_data/definitions/<category>/<uuid>.tres` and the last published copy in `game_data/published/<category>/<uuid>.tres`. Track both in Git under the same permanent definition ID. The first publication creates the second file. Later saves change only the working copy.
+- [x] Migrate the previous snapshot using its published values and links. Verify a newer working edit stays private to the lab. Game Lab and Playtest can use working copies. The game loads only published definitions and their published dependencies on the next launch. Keep temporary Playtest settings out of both copies.
+- [x] Show Draft, Published, Modified and Invalid in the review list, on the selected entry and in the publishing filter. A dependency issue found during review can block publication even when a previous version is playable.
+
+**Stage 2**
+
+- [ ] Add **Publish selected** for a reviewed group. Keep [Save, Confirm item and Publish](#save-confirm-and-publish) separate. Show exactly which saved revisions will go into the game.
+- [ ] Show publication status separately from review status in the main **Filters** dropdown. A confirmed item can still be an unpublished draft.
 
 | Publication status | What the designer sees |
 | --- | --- |
@@ -168,12 +178,12 @@ The current beta writes the whole library to `game_data/published.tres`. The fol
 | Freezing chance | 15% | 25% |
 
 - [ ] Commit and merge the working file alone. Robert and Linus should see the new numbers in Game Lab after pulling and reloading. Their game should still use the published values. Choose **Publish changes**, review the differences and verify the new values on the next launch. Share the published file through Git as a separate step.
-- [ ] Offer **Restore published** with a preview and confirmation before discarding working edits. To roll back a published balance change, restore an earlier revision into the working copy, review it and publish again. Try this with a Mithril protection multiplier. Keep the UUID throughout.
+- [ ] To roll back a published balance change, restore an earlier revision into the working copy, review it and publish again. Try this with a Mithril protection multiplier. Keep the UUID throughout.
 - [ ] Offer **Unpublish** with confirmation. List published users and block removal until their references are removed or replaced. Keep the editable definition as a draft.
 
 #### Check dependencies before publishing
 
-- [ ] Follow direct and indirect links. Validate the proposed set against the versions the game will actually load. Check required fields, missing references, duplicate IDs and inheritance loops. Show each problem at its source. If validation or writing fails, leave the entire previous published set playable.
+- [ ] Extend the single-entry checks to a whole selection, including conditional requirements and version conflicts. Link each problem to its source. If validation or writing fails, leave the entire previous published set playable.
 - [ ] Try publishing Frostbite with Great Axe, Mithril, Heavy Attack and its animation already published. Its **Freezing** trait applies the **Frozen** status. Both are drafts. Show “Frostbite requires two unpublished definitions” and list both, including the path **Frostbite → Freezing → Frozen**. Offer **Review dependencies**, **Publish all required** and **Cancel**. Verify that approval publishes all three together and cancellation changes nothing.
 - [ ] Now give Heavy Attack an experimental edit shared by 20 weapons. Use its last published version by default. Show any resulting difference from Playtest. Require explicit selection and a separate impact review to include the edit. If Frostbite needs the newer version, explain why and block publication until the designer resolves the dependency.
 

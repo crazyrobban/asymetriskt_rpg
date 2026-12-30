@@ -67,6 +67,7 @@ var baseline := {}
 var profile_path := Book.LOCAL
 var publish_path := Book.PROJECT
 var publish_button: Button
+var publication := preload("res://tools/game_lab/publish_panel.gd").new()
 var save_entry: Button
 var undo: Button
 var redo: Button
@@ -169,6 +170,9 @@ func _ready() -> void:
 	button(self, Rect2(999, 10, 90, 34), "Save all", save_profile).tooltip_text = "Write all edited definitions to project files. Commit and push them in Git to share."
 	publish_button = button(self, Rect2(1096, 10, 172, 34), "Publish to game…", publish)
 	tint(publish_button, true)
+	put(get_parent(), publication, Rect2(0, 0, 1280, 720))
+	publication.changed.connect(redraw_all)
+	publication.restore_requested.connect(_restore_published)
 	add_child(confirm)
 	confirm.confirmed.connect(func(): accept.call())
 	add_child(ask_name)
@@ -179,6 +183,8 @@ func _ready() -> void:
 	ask_name.confirmed.connect(named)
 	build_portrait()
 	baseline = book.snapshot()
+	publication.service.open(publish_path, book.check_npcs)
+	publication.service.saved(baseline, book.store)
 	redraw_all()
 
 
@@ -400,7 +406,9 @@ func populate() -> void:
 			if counts[r.title.to_lower()] > 1: caption += "   ·   " + id
 			var index := list.add_item(caption)
 			list.set_item_metadata(index, id)
-			list.set_item_tooltip(index, id + "\n" + r.note)
+			var state := publication.service.status(r.uuid)
+			list.set_item_tooltip(index, state + "   ·   " + id + "\n" + r.note)
+			list.set_item_custom_fg_color(index, publication._color(state))
 			if id == selected: list.select(index)
 	count_label.text = str(keys.size())
 	list.ensure_current_is_visible()
@@ -464,7 +472,7 @@ func _backups() -> void:
 		var path := _backup_path(i)
 		backups.add_item("Local draft %d" % (i + 1), i)
 		backups.set_item_disabled(backups.item_count - 1, not Book.Store.exists(path))
-	backups.add_item("Published snapshot", 3)
+	backups.add_item("Previous full snapshot", 3)
 	backups.set_item_disabled(backups.item_count - 1, not Book.Store._load(publish_path, "library"))
 	backups.add_separator("Save a private backup")
 	for i in 3: backups.add_item("Save to local draft %d…" % (i + 1), 4 + i)
@@ -491,7 +499,7 @@ func _backup_action(index: int) -> void:
 	if not backup.read_file(publish_path if index == 3 else _backup_path(index)):
 		refresh_status(backup.error if backup.error else "No saved definitions here.")
 		return
-	transfer.preview(book, backup, "published data" if index == 3 else "local draft %d" % (index + 1))
+	transfer.preview(book, backup, "previous full snapshot" if index == 3 else "local draft %d" % (index + 1))
 
 
 func _import(candidate: Book) -> void:
@@ -529,6 +537,8 @@ func persist(changes: Dictionary, save_npcs := false, removed := "") -> bool:
 			if candidate.rows.has(link) or not book.rows.has(link): continue
 			candidate.rows[link] = book.rows[link].duplicate(true)
 			pending.append(link)
+	if book.bound != baseline.bound and (book.bound in changes or (not book.bound and baseline.bound in changes)):
+		candidate.bound = book.bound
 	if save_npcs: candidate.npcs = book.npcs.duplicate(true)
 	if not _commit(candidate): return false
 	for key in changes: changes[key] = baseline.rows[key].duplicate(true)
@@ -549,6 +559,8 @@ func _commit(candidate: Book) -> bool:
 		return false
 	book.error = ""
 	baseline = candidate.snapshot()
+	publication.service.saved(baseline, book.store)
+	populate()
 	return true
 
 
@@ -564,13 +576,17 @@ func save_edits(keys: Array, save_npcs := false) -> bool:
 
 func _entry_state() -> void:
 	if not is_instance_valid(save_entry) or not selected: return
-	save_entry.disabled = book.rows.get(selected) == baseline.rows.get(selected)
+	var binding_edit: bool = book.bound != baseline.bound and (book.bound == selected or (not book.bound and baseline.bound == selected))
+	save_entry.disabled = not binding_edit and book.rows.get(selected) == baseline.rows.get(selected)
 	save_entry.tooltip_text = "Save this definition and its new dependencies to project files."
 	tint(save_entry, not save_entry.disabled)
 
 
 func refresh_status(msg: String = "") -> void:
 	_entry_state()
+	var state := publication.service.status(book.rows[selected].uuid) if book.rows.has(selected) else ""
+	publish_button.text = "Publish   ·   " + state + "…" if state else "Publish to game…"
+	publish_button.tooltip_text = "Compare the selected saved entry with the published version. Review required entries or restore a previous publication."
 	undo.disabled = book.past.is_empty()
 	redo.disabled = book.future.is_empty()
 	discard_button.disabled = book.data() == baseline
@@ -624,6 +640,8 @@ func reload_project() -> void:
 	explicit_action = false
 	draft_replaced.emit()
 	baseline = book.snapshot()
+	publication.service.open(publish_path, book.check_npcs)
+	publication.service.saved(baseline, book.store)
 	redraw_all()
 	refresh_status("Loaded %d project definitions." % book.rows.size())
 
@@ -632,14 +650,30 @@ func publish() -> void:
 	if not OS.has_feature("editor"):
 		refresh_status("Publish from the development project in Godot.")
 		return
-	var choice := book.title(book.bound) if book.bound else "original game defaults"
-	ask("Publish game data?", "Write this library to the project for the next launch?\n\nGame axe   ·   " + choice + "\nLeft, right and overhead use light, heavy and overhead damage and timing.\nEdited Raider and Imp combat stats also apply. Other records are lab data.\nPlaytest overrides stay local.", func():
-		if not book.store is Book.Project or not book.store.current():
-			refresh_status(book.store.error if book.store.error else "Reload the project before publishing.")
-			return
-		if book.save_file(publish_path):
-			refresh_status("Published to the project. Restart the game to use these definitions.")
-		else: refresh_status(book.error))
+	if not book.store is Book.Project:
+		refresh_status("Reload the project before publishing.")
+		return
+	if book.data() != baseline:
+		refresh_status("Save or discard open edits before publishing.")
+		return
+	var uuid: String = book.rows[selected].uuid if book.rows.has(selected) else ""
+	publication.show_entry(uuid)
+
+
+func _restore_published(uuid: String) -> void:
+	var candidate := publication.service.restored(uuid)
+	if candidate.error:
+		publication._message(candidate.error, true)
+		return
+	if not _commit(candidate):
+		publication._message(book.error, true)
+		return
+	book.checkpoint()
+	book.install(candidate.data())
+	draft_replaced.emit()
+	publication.hide()
+	redraw_all()
+	refresh_status("Restored the saved entry. Publication is unchanged.")
 
 
 func prompt(action: String) -> void:

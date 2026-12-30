@@ -297,7 +297,7 @@ Press **I** and equip a weapon to draw it. Press **H** to stow your gear at the 
 
 #### Game Lab
 
-Try [Game Lab](tools/game_lab/README.md) to create shared RPG definitions, override individual weapon moves, inspect character stats and playtest a local draft. Open [game_lab.tscn](tools/game_lab/game_lab.tscn) with **F6**. Only **Publish to game** writes the shared project resource.
+Try [Game Lab](tools/game_lab/README.md) to create shared RPG definitions, override individual weapon moves, inspect character stats and playtest a local draft. Open [game_lab.tscn](tools/game_lab/game_lab.tscn) with **F6**. Save writes working definitions. [Publish](tools/game_lab/README.md#publish-one-definition) reviews one saved entry and updates the game's separate published resources. See the [session handover](SESSION_HANDOVER.md) for the beta branch and next priority.
 
 #### Greataxe combat lab
 

@@ -171,7 +171,7 @@ func create(kind: String, name_text: String, copy := "", parent := "") -> String
 	return id
 
 
-func links(id: String) -> Array:
+func links(id: String, direct_only := false) -> Array:
 	var row: Dictionary = rows[id]
 	var result := []
 	if row.parent: result.append(row.parent)
@@ -183,6 +183,8 @@ func links(id: String) -> Array:
 	var specs := properties(row.kind)
 	for k in specs:
 		if not specs[k].target_kind: continue
+		# A published parent supplies its own links, even if the draft parent differs.
+		if direct_only and not row.fields.has(k) and row.parent: continue
 		var value = row.fields[k] if k in row.fields else values(id)[k]
 		if value is Array: result.append_array(value)
 		elif value != "": result.append(value)
@@ -411,7 +413,7 @@ func _valid_tuning(settings: Variant) -> bool:
 	return true
 
 
-func validate() -> String:
+func validate(require_starter := true) -> String:
 	if check_npcs.is_valid() and not check_npcs.call(npcs): return "Check NPC edits"
 	for key in npcs:
 		if not (key is String or key is StringName) or not npcs[key] is Dictionary: return "Invalid NPC record"
@@ -425,8 +427,9 @@ func validate() -> String:
 		if not r.get("title") is String or not r.get("note") is String or r.title.strip_edges().is_empty(): return "Invalid title"
 		if not r.get("fields") is Dictionary or not r.get("moves") is Dictionary or not r.get("parent") is String: return "Invalid contents of " + id
 	var required_types := {"hero": "Characters", "rules": "Combat rules", "strength": "Stats", "health": "Stats", "heavy_motion": "Animations", "hit": "Triggers"}
-	for required in required_types:
-		if not rows.has(required) or rows[required].kind != required_types[required]: return "Missing " + required
+	if require_starter:
+		for required in required_types:
+			if not rows.has(required) or rows[required].kind != required_types[required]: return "Missing " + required
 	if bound and (not rows.has(bound) or rows[bound].kind != "Weapons"): return "Missing game weapon"
 	var patch_specs := properties("Skills").merged(properties("Animations"))
 	for id in rows:
@@ -485,7 +488,9 @@ func validate() -> String:
 		var definitions := properties(r.kind)
 		for key in definitions:
 			var spec: S.Property = definitions[key]
-			if not r.fields.has(key) and not _valid_property(spec, spec.default_value): return "Missing default " + key
+			if r.fields.has(key): continue
+			if not require_starter and spec.target_kind and origin(id, key): continue
+			if not _valid_property(spec, spec.default_value): return "Missing default " + key + " for " + r.title
 	for id in rows:
 		if rows[id].kind in ["Weapons", "Weapon types"]:
 			var gear := values(id)
@@ -504,7 +509,7 @@ func validate() -> String:
 	return ""
 
 
-func restore_data(state: Variant) -> bool:
+func restore_data(state: Variant, require_starter := true) -> bool:
 	if state is Dictionary and state.has("definitions"):
 		var codec := Ids.new()
 		state = codec.decode(state)
@@ -519,7 +524,7 @@ func restore_data(state: Variant) -> bool:
 		return false
 	var original := data()
 	install(state)
-	error = validate()
+	error = validate(require_starter)
 	if error:
 		install(original)
 		return false

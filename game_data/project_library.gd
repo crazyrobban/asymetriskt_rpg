@@ -1,5 +1,5 @@
 extends "res://game_data/definition_store.gd"
-## Authoring only. The directory is the catalogue. A normal edit touches just
+## UUID file store. The directory is the catalogue. A normal edit touches just
 ## the named resources, with no central list, revision or publication change.
 const ROOT := "res://game_data/definitions"
 var _fingerprints := {}
@@ -64,11 +64,11 @@ static func resolve_names(records: Array) -> void:
 		record.internal_name = alias
 
 
-func read(root: String) -> Dictionary:
+func read(root: String, allow_empty := false) -> Dictionary:
 	error = ""
 	var files := _scan(root)
 	if error: return {}
-	if files.is_empty():
+	if files.is_empty() and not allow_empty:
 		error = "No project definitions found in " + root
 		return {}
 	var bound := ""

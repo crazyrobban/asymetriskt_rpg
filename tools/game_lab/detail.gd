@@ -94,7 +94,7 @@ func details() -> void:
 			book.checkpoint()
 			book.bound = "" if linked else selected
 			details()
-			refresh_status("Binding takes effect only after Publish to game."))
+			refresh_status("Save this entry, then publish the weapon to update the game binding."))
 		tint(b, linked)
 		b.tooltip_text = "Bind the existing game Greataxe to this weapon’s damage and timing on publication."
 	match section:

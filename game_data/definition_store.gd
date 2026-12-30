@@ -17,7 +17,7 @@ static func exists(profile: String) -> bool:
 
 
 static func _load(path: String, key: String) -> Dictionary:
-	if not FileAccess.file_exists(path): return {}
+	if not ResourceLoader.exists(path): return {}
 	var file := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
 	if file and file.has_meta(key) and file.get_meta(key) is Dictionary: return file.get_meta(key)
 	return {}

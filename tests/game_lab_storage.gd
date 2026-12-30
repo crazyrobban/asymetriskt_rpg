@@ -106,7 +106,7 @@ func round_trip(book: Book, piece: String, one: String) -> void:
 	var published_data := Store._load(published, "library")
 	copy = Book.new(false)
 	check(published_data.has("definitions") and copy.restore_data(published_data) and copy.data() == known, "Published resource reload")
-	Rules.configure(copy)
+	Rules._load_publication(published)
 	check(Rules.damage(1, 0) == 216 and Rules.timing(1).size() == 6, "Published gameplay bindings")
 	book.rows[one].uuid = book.rows.hero.uuid
 	check(not book.save_file(profile) and not book.save_file(published), "Reject invalid writes")
@@ -170,7 +170,7 @@ func backup_import(book: Book, piece: String, one: String) -> void:
 	lab.local_path = base + ".json"
 	lab.library_path = base + "-project"
 	check(Book.new().save_file(lab.library_path), "Isolated project library")
-	lab.project_path = base + ".tres"
+	lab.project_path = base + "-published.tres"
 	lab.tuning_path = base + ".cfg"
 	check(book.save_file(lab.project_path), "Published fixture")
 	var published := FileAccess.get_sha256(lab.project_path)

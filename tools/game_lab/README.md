@@ -1,4 +1,6 @@
-# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141, RPG-142, RPG-143, RPG-144, RPG-145, RPG-146, RPG-147 and RPG-148
+# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141, RPG-142, RPG-143, RPG-144, RPG-145, RPG-146, RPG-147, RPG-148 and RPG-149
+
+[Session handover](../../SESSION_HANDOVER.md) · [Refinement checklist](refinement_checklist.md) · [Publish one definition](#publish-one-definition)
 
 Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this command from the repository root.
 
@@ -120,13 +122,29 @@ For example, rename Mithril to Moonsteel and open a breastplate that uses it. Th
 1. Save a weapon or material in its editor. For direct edits in Game Data, choose **Save entry** or **Save all**. Game Lab writes one text resource per definition under [game_data/definitions](../../game_data/definitions), for example `weapons/<uuid>.tres`. A rename keeps the same file. There is no shared index.
 2. Review `git status --short` and add the changed and new resources, including any dependencies. Commit and push your branch. Saving in Game Lab does not run Git.
 3. After the branch is merged, teammates pull the changes and open Game Lab or press **Reload**. The beta scans the category folders, checks filenames and IDs, then resolves links. If a previously open library changed on disk, save private work under **Backups** before reloading.
-4. Choose **Publish to game** only when updating the playable snapshot. Sharing new definitions needs no publication. Review and commit `game_data/published.tres` separately when the team wants to ship a change.
+4. To share work for review, commit the working resources alone. To update the game, [publish individual definitions](#publish-one-definition) and include the corresponding published files in Git.
 
 Two branches adding weapons write different files. If two designers independently create skills called Freezing Cleave, their weapons keep their respective skill UUIDs. The editor disambiguates colliding internal names. Edits to the same file can require manual Git conflict resolution. Review the merged content and reload to catch missing references, duplicate IDs and competing axe bindings. Commit related files together.
 
+### Publish one definition
+
+1. Save your changes. From **Game Data** or **Characters**, select an entry and choose **Publish** in the top bar. Save or discard any remaining unsaved edits first. The review opens on the selected entry. You can also search by name or category and filter by state or **NPC settings**.
+2. [Compare the saved copy with the published version](../../docs/screenshots/game-lab-publish.png). **Draft** means no published copy exists. **Published** means the saved content matches. **Modified** means the game still uses earlier values. **Invalid** flags a problem found during review. Hover over a value or message for the full text.
+3. If a link is missing from the game, choose **Review next required**. Publish that prerequisite individually to return to the original entry. Repeat as needed. Each step is a separate publication. Closing the panel leaves earlier publications in place. A dependency already published stays at its published version even when its draft differs. If two new entries require each other, break the cycle in the working copies before publishing them individually.
+4. Choose **Publish** or **Publish changes** after reviewing the comparison. Game Lab checks the proposed game data and checks for files changed by another editor. On a stale checkout, use **Reload** and review again. Restart the game to use the new data.
+5. Review and commit the files in `game_data/published/<category>/<uuid>.tres`. Each copy shares the working definition's UUID. When switching the bound axe, include both affected weapon files. Team members receive the gameplay change after merging, pulling and restarting.
+
+Try changing the Raider's saved health from 245 to 420. The game keeps 245 until you publish the change. To abandon the edit, choose **Restore published** and confirm. This replaces the saved working entry and leaves the published version untouched. Cancelling leaves both copies intact. If a working entry was deleted, find its published copy in the review list to restore it with its original UUID. Restore any missing dependencies first. Save a private backup first if you want to keep both experiments.
+
+**Shared changes** can affect published items that inherit from a type or use a shared skill. The comparison shows the selected definition's own changes. Review dependent items separately for now. Bulk publication, inherited impact reports, confirmation history and unpublishing are planned for Stage 2.
+
+### Migrate a previous publication
+
+The clean baseline has no published entries. If an earlier checkout contains a populated version 7 [published.tres](../../game_data/published.tres), the game can read it while no individual published files exist. Choose **Migrate snapshot** in the publication panel to split those published values into UUID files. This is a separate operation before publishing any working changes. Commit the entire migrated set together. The original snapshot stays intact for recovery. Once individual files exist they take precedence, with no merging of missing values from the snapshot or drafts.
+
 ### Import existing work
 
-**Backups** lists the three private slots and the published snapshot. Choose a populated slot to [review differences](../../docs/screenshots/game-lab-import.png). Import adds missing definitions by default. Select the replacement checkbox only to take differing versions and the axe binding from the backup. Entries found only in the project stay in place. The import validates the combined references and saves to the project. It leaves the source files and gameplay snapshot unchanged.
+**Backups** lists the three private slots and the previous full snapshot, if present. Choose a populated slot to [review differences](../../docs/screenshots/game-lab-import.png). Import adds missing definitions by default. Select the replacement checkbox only to take differing versions and the axe binding from the backup. Entries found only in the project stay in place. The import validates the combined references and saves to the project. It leaves the source files and gameplay snapshot unchanged.
 
 The beta opens the shared project first. It reads version 7 snapshots and indexed backups under `user://game_lab_profile`, `user://game_lab_profile-2` and `user://game_lab_profile-3`. For pre-UUID drafts or raw JSON, use the earlier beta at `c175642` in a separate checkout to create a version 7 backup. The clean beta leaves those older files untouched. Importing a full earlier backup also restores any sample definitions it contains.
 
@@ -144,9 +162,10 @@ The [ID converter](../../game_data/definition_ids.gd) maps internal keys to UUID
 | Save changes in Actions or Tuning | Saves affected weapon, action, damage, cost, combat rule and NPC records to project files. |
 | Playtest settings | Temporary test conditions such as slowed time or unlimited stamina stay in the arena. |
 | Bind to axe | Chooses the one weapon profile to bind when publishing. Unbind to return the game axe to its original settings after publishing. |
-| Publish to game | Asks for confirmation, validates the library and writes [published.tres](../../game_data/published.tres) for the next game launch. This is a project file. Review its diff before sharing it. |
+| Publish | Reviews one saved entry and writes its published resource after validation. |
+| Restore published | Replaces the saved working copy after confirmation. The game files stay unchanged. |
 
-The shipped resource is empty. The game keeps its original values until publication. The game maps light, heavy and overhead slots to left, right and overhead Greataxe attacks. It reads base damage, damage scaling, six phase times, attack speed and handling. Missing slots retain game defaults. Raider and Imp combat stats, XP, chase speed and detection settings are also supported. Lab drafts never load in the game.
+The game reads published definitions only. Missing gameplay overrides use the game's original values. The game maps light, heavy and overhead slots to left, right and overhead Greataxe attacks. It reads base damage, damage scaling, six phase times, attack speed and handling. Missing slots retain game defaults. Raider and Imp combat stats, XP, chase speed and detection settings are also supported. Lab drafts never load in the game.
 
 ## Scope of the simulation
 
@@ -159,17 +178,18 @@ The shipped resource is empty. The game keeps its original values until publicat
 
 - [Schema](../../game_data/schema.gd) lists the supported kinds and compact field declarations. [Property definitions](../../game_data/property_definition.gd) expose their defaults, numeric bounds, units, choices and link targets by name. Use `book.properties(kind)` in editors and validation.
 - [Navigation](navigation.gd) controls menu placement. [Editor layout](editor_layout.gd) groups fields and supplies help, with dedicated [weapon](weapon_layout.gd) and [armour](armour_layout.gd) pages. Moving a menu entry or changing a caption leaves the stored kind and field keys intact.
-- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 1. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. The enclosing version 7 backup and published format is unchanged.
+- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 1. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
 - For a future format change, add an ordered migration step and test an older record beside a current one. Preserve UUIDs, relationships and slot order. Use the same upgrade for project files, backup entries and published snapshots.
 
 ## Code and checks
 
-[Schema](../../game_data/schema.gd) describes fields and bounds. [Project storage](../../game_data/project_library.gd) discovers UUID files and stages changes. [Private backups](../../game_data/definition_store.gd) retain the older indexed format. [Library](../../game_data/library.gd) resolves inheritance and validates references. [Character stats](../../game_data/character_stats.gd) keeps runtime timers and stacks per combatant. [Bridge](bridge.gd) connects the draft to the lab. [Game rules](../../game_data/game_rules.gd) reads the published resource independently of the editor.
+[Schema](../../game_data/schema.gd) describes fields and bounds. [Project storage](../../game_data/project_library.gd) discovers UUID files and stages changes. [Private backups](../../game_data/definition_store.gd) retain the older indexed format. [Library](../../game_data/library.gd) resolves inheritance and validates references. [Character stats](../../game_data/character_stats.gd) keeps runtime timers and stacks per combatant. [Bridge](bridge.gd) connects the draft to the lab. [Game rules](../../game_data/game_rules.gd) use the [published library](../../game_data/published_library.gd) independently of the [review panel](publish_panel.gd) and [publication checks](publication.gd).
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script tests/game_data.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_foundation.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_storage.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_publishing.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_animations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapons.gd

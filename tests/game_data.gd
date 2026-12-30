@@ -115,7 +115,7 @@ func files() -> void:
 	book.bound = "executioner"
 	book.npcs = {"raider": {"max_health": 500, "damage": 17, "sight_range": 8.0}}
 	for ext in ["json", "tres"]:
-		var path := "res://.godot/test-library-%s.%s" % [OS.get_process_id(), ext]
+		var path := "res://.godot/test-%s-%s.%s" % [ext, OS.get_process_id(), ext]
 		check(book.save_file(path), book.error)
 		book.patch("heavy_axe", "heavy", "preparation", "Override", 250)
 		check(book.save_file(path), "Overwrite " + ext + " " + book.error)
@@ -127,9 +127,9 @@ func files() -> void:
 
 
 func game() -> void:
-	Rules.configure(null)
+	Rules._load_publication("res://.godot/empty-" + Book.Ids.fresh() + ".tres")
 	check(Rules.damage(1, 55) == 55 and Rules.timing(1).is_empty(), "Original defaults")
-	Rules.configure(book)
+	Rules._load_publication("res://.godot/test-tres-%s.tres" % OS.get_process_id())
 	check(Rules.damage(1, 55) == 216 and Rules.timing(1)[0] == 250, "Mapped attack")
 	check(Rules.damage(3, 55) == 55 and Rules.timing(3).is_empty(), "Unbound attack")
 	var enemy := Raider.instantiate()
@@ -142,4 +142,4 @@ func game() -> void:
 	enemy._damage_hit(Melee.Blade.Move.RIGHT, 0, Vector3.ZERO, Melee.Gear.ITEMS.Greataxe, false)
 	check(enemy.health == 284, "Actual axe hit")
 	enemy.free()
-	Rules.configure(null)
+	Rules._load_publication("res://.godot/empty-" + Book.Ids.fresh() + ".tres")
