@@ -1060,3 +1060,51 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] **Unreviewed defaults** — Show “This weapon type has 4 properties using suggested default values.” Offer **Review values**, **Accept defaults and save** and **Cancel**. Confirm that accepting the suggestions once removes the warning for the type and all items using those reviewed values.
 - [ ] **Complete item** — Show “All required properties are configured.” Try a summary of **18 inherited properties · 2 local changes**. Save without a confirmation prompt. Verify that empty optional fields, unused conditional groups and unchanged reviewed values produce no warnings.
 - [ ] Enable NPC use on a weapon without compatible AI behaviour. Verify the editor explains the new requirement. Disable NPC use and confirm it clears. Repeat with ammunition on a ranged weapon. Before publishing, recheck all active requirements and leave the previous published version intact if any fail.
+
+## 3D model library and attachment points
+
+### Reuse a model or choose a predefined placeholder
+
+- [ ] Add **Game Data → 3D Models** for weapons and armour. Give each model a permanent ID, a name, an asset reference, compatible equipment categories, measured dimensions, attachment points and a **Placeholder** checkbox. Allow imported rough models to be marked as placeholders too. Show a preview and list the types and items using the model before editing it.
+- [ ] Start with a small library of predefined shapes. Check existing assets such as the great axe, sword, staff, shields, helm and cuirass for reuse. Fill gaps with simple models as needed. Leave procedural model generation for later. Allow the library to expand to consumables, quest items and environmental objects.
+- [ ] In the type editor, choose a library model or leave it unassigned. On a weapon or armour piece offer **Inherit**, **Custom model**, **Choose placeholder** and **None**. Show the effective model, its source and whether it is temporary, including when a type supplies a placeholder. **None** explicitly clears the model for this item. **Restore inherited** follows the type again.
+
+| Category | Suggested placeholders |
+| --- | --- |
+| Swords | Shortsword, longsword, greatsword |
+| Axes | Hand axe, great axe |
+| Blunt weapons | Mace, warhammer |
+| Polearms | Spear, halberd |
+| Ranged weapons | Bow, crossbow |
+| Magic | Staff, wand |
+| Shields | Round shield, large shield |
+| Other | Dagger, torch |
+
+### Attachment points and individual overrides
+
+- [ ] Store the default attachment points on the model. Let the type adjust them for its family and the item override individual settings. Show the source and **Reset** beside each value. Changing one grip on an item should leave the shared model and other items untouched. Verify that updates to other inherited points still reach the item.
+- [ ] Under **Model & Attachment**, put the property groups on the left and a rotatable, zoomable character preview on the right. Show named markers for the selected group. Drag or rotate a marker in the preview and fine-tune its position in centimetres and rotation in degrees. Include **Idle**, **Attack**, **Block**, **Draw** and **Sheathe** where available, plus **Reset**, **Save** and **Cancel**.
+- [ ] **Grip points** — Set primary hand position and orientation. For a two-handed weapon, show the second hand and allowed sliding distance. Check that the hands stay on the handle through the entire attack.
+- [ ] **Carrying positions** — Try back, left hip, right hip and a custom attachment. Adjust position and rotation. Preview drawing and sheathing to check for clipping through the body or other equipment.
+- [ ] **Functional points and collision** — Show only relevant markers and areas, such as a weapon tip, cutting edge, hammer impact area, projectile origin or magic effect origin. Display the damaging areas separately from the handle. Check a bow's arrow origin and a staff's spell origin in the preview.
+- [ ] Allow adjustments to overall scale, length, width and colour on a placeholder. Recalculate measurements and preview the matching grips and collision areas. Keep these saved model adjustments separate from temporary [Playtest reach experiments](#weapon-length-and-attack-reach). Continue to calculate reach from the resulting geometry and motion.
+
+### Warhammer and frost hammer examples
+
+- [ ] Assign the predefined Warhammer placeholder to a new two-handed type. Try a 140 cm total length, a 4 cm thick handle and a head 35 cm wide and 20 cm high. Measure the primary and secondary grips 20 cm and 65 cm from the bottom of the handle. Use the preview to check both hands and test contact against a dummy.
+- [ ] Create a two-handed frost hammer using that type. Increase the placeholder length by 15% to 161 cm, move the secondary grip and choose light blue. Verify that a second hammer still measures 140 cm and uses the original grip and colour. Reset one adjustment at a time and confirm all other choices are preserved.
+- [ ] In a separate trial, replace the original 140 cm placeholder with a finished Blender model. Preview the same animation side by side before accepting the change. Use the following sample measurements.
+
+| Measurement | Placeholder | Finished model |
+| --- | ---: | ---: |
+| Total length | 140 cm | 145 cm |
+| Primary grip | 20 cm | 20 cm |
+| Secondary grip | 65 cm | 65 cm |
+| Head width | 35 cm | 38 cm |
+
+- [ ] Show “The new model is 5 cm longer. Review attachment points, collision and attack reach.” Flag missing attachment points and local adjustments that need checking on the replacement. Compare the swing and impact against the same target, recheck affected items and refresh any outdated animation measurements. Keep the original setup if the designer cancels.
+
+### Saving, testing and publishing
+
+- [ ] Allow drafts at every stage. With no model, keep data editing and tests that need no geometry available. Explain why grip, reach and contact checks are unavailable. With a placeholder, enable visual Playtest and allow development builds with a visible warning.
+- [ ] Check the resolved model before publishing playable equipment. Accept an inherited or custom finished model with valid required attachments. Flag missing models and placeholders, including inherited ones, before a release build. Link directly to the setting that needs attention.
