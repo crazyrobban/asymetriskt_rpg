@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"animation": "5c87ed17-6508-5452-a6a0-af6b7310f997",
+"cost": 10,
+"damage_scale": 60,
+"push_scale": 100,
+"stagger_scale": 50
+},
+&"internal_name": "light",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Light attack",
+&"uuid": "abcbde1f-7310-574a-9409-33fa1b629611"
+}

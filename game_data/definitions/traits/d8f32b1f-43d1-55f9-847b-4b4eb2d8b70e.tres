@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"modifiers": ["295b9e91-3f79-5f50-90ab-7a787e2d1bb7"]
+},
+&"internal_name": "strong",
+"kind": "Traits",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Strong",
+&"uuid": "d8f32b1f-43d1-55f9-847b-4b4eb2d8b70e"
+}
