@@ -359,3 +359,54 @@ Prototype the player window under **Game Lab → Character**. Give the lab extra
 
 - [ ] Show the source of each bonus. Heavy Attack deals structural damage, following Underhand Swing improves impact, completing three attacks restores stamina, a subclass grants rage, a passive reduces finisher cost and a trait builds bleeding on consecutive hits against the same target. Check each trigger independently and avoid counting a bonus twice.
 - [ ] Try a Duelist starting a chain after a parry, a Rogue continuing through a dodge, a Battlemage weaving spells between swings and a Paladin spending holy energy on a finisher. Verify what breaks or preserves each chain after a miss, an interrupt or an equipment change.
+
+## Cooperative combat and critical hits
+
+**A team can plan an opening or react to one.** Once a player meets the follow-up conditions, grant the stated reward without a second chance roll. The numbers below are starting points for Playtest.
+
+### Two ways to create Exposed
+
+- [ ] **Planned opening.** A warrior calls out Crushing Blow. The rogue moves behind the knight and signals readiness. A qualifying Crushing Blow applies Exposed for four seconds with 100% certainty. Backstab from behind during that window deals 200% of normal damage and consumes Exposed. Check that the guaranteed setup still requires the warrior to land the skill.
+- [ ] **Unexpected opening.** Give the warrior's mace a Concussive trait that can apply the same Exposed status on a regular hit. When it triggers, the rogue recognises the cue, moves into position and earns the same guaranteed critical. An unrelated hit or a Backstab from the front should leave the opening available.
+- [ ] In **Game Data → Traits**, try an on-hit trigger with minimum impact 25, no minimum structural damage, 5% base chance, 50% maximum, four seconds of Exposed and a three-second internal cooldown. Show the probability at the target's current structural damage on an editable curve. Give guaranteed skills a 100% setting after their conditions pass.
+- [ ] Compare the following curve against a flat chance. Try a support unit restoring structural damage and check whether the party notices fewer openings. Compare chances per hit and openings per minute for slow and fast weapons.
+
+| Target structural damage | Chance per eligible mace hit |
+|---|---:|
+| 0% | 5% |
+| 25% | 10% |
+| 50% | 20% |
+| 75% | 35% |
+| 100% | 50% |
+
+- [ ] Try other inputs separately. Low health can enable executions, low stamina can increase guard breaks, stronger impacts can cause fractures and existing bleeding can encourage a deep wound. Compare proficiency and successive hits as additional ways to create openings.
+
+### Choosing a follow-up
+
+- [ ] Let each skill specify its required status, position, source restrictions, reward and whether it spends the opening. Let a solo character use their own setup by default. Try an optional **Applied by ally** condition for specialised team skills. Preview the choices different players have against the same Exposed target.
+
+| Follow-up against Exposed | Reward to test |
+|---|---|
+| Rogue's Backstab from behind | Guaranteed critical for double damage |
+| Warrior's Heavy Attack | Extra structural damage |
+| Mage's Lightning Bolt | Stronger stun |
+| Archer's Piercing Shot | Ignore part of the armour |
+| Guardian's Shield Bash | Guaranteed interruption if the target is susceptible |
+
+- [ ] Compare a single use of Exposed, ten seconds of Armour Fractured, three charges of Marked, Chilled turning into Frozen and a second crushing hit extending Exposed. Define when eligibility is checked and when charges are spent. Test a miss, an expired window and two allies hitting at once. Let the host award a single-use opening only once.
+- [ ] Preserve the existing sweep example as a comparison. An ally starts an overhead attack during the prone opening, lands it just after the window closes and deals double damage once. Compare checking at windup with checking at contact for new statuses. Explain the chosen timing in the skill preview.
+- [ ] Try critical rewards for a well-placed weak-point hit, a finisher against a staggered target, a riposte after parrying and an ambush against an unaware enemy. Compare a frozen target shattering under a heavy blow. Test random critical hits as an optional trait or skill. Show whether a conditional bonus takes priority if both qualify.
+- [ ] Compare the existing Game Data defaults of 5% critical chance and 150% damage with the optional Playtest setting that makes every fifth hit deal 150%. Keep this repeatable test separate from the guaranteed double-damage Backstab. Show the rule that actually triggered.
+
+### Other team interactions
+
+- [ ] Try Crushing → Armour Fractured → stronger physical hits, Serrated → Bleeding → enhanced blood skills, Hooked → Off Balance → easier knockdown, Piercing → Deep Wound → stronger poison, Frostbound → Chilled → stronger shatter and Electrified → Disoriented → easier interruption. Let water magic or terrain apply Soaked for a lightning follow-up. Try a ranger marking a target for precision attacks.
+- [ ] Test **Opportunist** for extra damage against an ally's setup, **Opening Maker** for longer windows near teammates, **Coordinated Assault** for stamina returned to both participants and **Team Execution** for a nearby ally bonus on a cooperative kill. Record who created and who used the opening.
+- [ ] Try a guardian creating an opening, an assassin exploiting it and a weapon master extending it. Reverse the roles against a goblin mace fighter and an assassin. Verify that the player can recognise the threat and respond before the assassin reaches their back.
+
+### Feedback and Playtest
+
+- [ ] In each status's **Feedback** group, choose reaction animation, visual effect, sound, icon and duration display. Let designers preview the affected character's view, the attacker's view and a nearby ally's view. Offer highlights only for compatible equipped abilities. Distinguish an available opportunity from a condition still missing, such as getting behind the enemy.
+- [ ] Give both paths a readable physical reaction and status indicator. For planned setups, let players coordinate through voice or a contextual ping and confirm success through the normal hit feedback. For chance triggers, try a distinct sound and subtle visual cue so an ally looking elsewhere can react. Keep a visual cue available with audio off.
+- [ ] Compare an open guard for Exposed, stumbling for Off Balance, visible armour damage for Armour Fractured, a head shake for Disoriented, heavy breathing and a lowered weapon for Exhausted, and a distinct magical mark for Condemned.
+- [ ] Repeat the same encounter solo, with two players using voice and with two players using only in-game cues. Compare minimal interface, status icons and compatible skill highlights. Use a repeatable random seed or force a trigger for rehearsal. Log eligible hits, rolled chance, source, remaining time, attempts, successful follow-ups, missed opportunities and final damage. Verify that both players see the same consumption and reward.
