@@ -191,8 +191,10 @@ func _process(_delta: float) -> void:
 func _ready() -> void:
 	add_to_group("local_player")
 	var window := get_window()
-	# Request capture even before the pointer enters. On Wayland has_focus()
-	# can still be false then. Release and re-request on actual focus changes.
+	# Loading can finish in the background. X11 grants only one pointer grab.
+	# Wayland can still report no focus until the pointer enters.
+	if DisplayServer.get_name() == "X11":
+		_window_focused = window.has_focus()
 	window.focus_exited.connect(_window_focus_changed.bind(false))
 	window.focus_entered.connect(_window_focus_changed.bind(true))
 	_update_mouse_mode()

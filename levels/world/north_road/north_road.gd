@@ -105,7 +105,9 @@ func generate(value: int) -> void:
 		journey.hold(self)
 		journey.advance(12)
 		await journey.next_frame()
-		if graphical and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# Forward+ also compiles new pipelines on first sight of a district.
+		# Prepare them behind the same loading screen as Compatibility.
+		if graphical:
 			_preview = Arrival.new()
 			add_child(_preview)
 	await super(value)

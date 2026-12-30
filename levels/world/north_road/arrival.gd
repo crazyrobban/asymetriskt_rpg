@@ -1,6 +1,6 @@
 extends SubViewport
-## Draw real street, river and taproom materials on Compatibility before the
-## shoulder camera takes over. The player's transform and the clock stay put.
+## Draw street, river and taproom materials before the shoulder camera
+## takes over. The player's transform and the clock stay put.
 
 const Journey := preload("res://interface/journey.gd")
 const Quarter := preload("res://levels/world/north_road/havens/quarter.gd")

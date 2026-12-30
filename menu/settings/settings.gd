@@ -3,6 +3,7 @@ extends Control
 signal closed
 
 const Choice := preload("res://menu/settings/choice.gd")
+const Drivers := preload("res://menu/settings/graphics_drivers.gd")
 const GOLD := Color("efc480")
 const IVORY := Color("fff1d5")
 const LINE := Color("947643")
@@ -12,6 +13,12 @@ const COUNTDOWN_MS := 10000
 var draft: Dictionary
 var choices: Array[String] = []
 var form: Panel
+var tabs: Array[Button] = []
+var pages: Array[Array] = []
+var driver_button: Button
+var driver_panel: Panel
+var driver_status: Label
+var display_help: Label
 var dialog: Panel
 var countdown: Label
 var warning: Label
@@ -27,25 +34,117 @@ func _ready() -> void:
 	if draft.resolution not in sizes:
 		draft.resolution = sizes.back()
 	form = _panel("Form", Rect2(48, 28, 630, 664))
-	_title(form, "Settings", 16, 36)
-	_section("Graphics", 74)
-	_choice("display", "Display mode", 110, prefs.MODES.keys())
-	_choice("resolution", "Resolution", 154, sizes)
-	_choice("grass", "Grass effect", 198, [false, true])
-	_choice("shadows", "Shadows", 242, [false, true])
-	_choice("high_quality", "Shadow quality", 286, [false, true])
-	_choice("gore", "Gore", 330, [false, true])
-	_choice("compact_hud", "Compact HUD", 374, [false, true])
-	_section("Audio", 419)
-	_volume("sfx", "Sound effects", 453)
-	_volume("music", "Music", 497)
+	_title(form, "Settings", 10, 36)
+	_tab("Display", _display_page.bind(sizes))
+	_tab("Effects & audio", _effects_page)
 	warning = _label(form, "", Rect2(32, 542, 566, 36), 16, GOLD)
 	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(form, "Cancel", Rect2(38, 588, 260, 48), _cancel)
 	_button(form, "Apply", Rect2(332, 588, 260, 48), _apply, true)
+	_show_page(0)
 	_refresh()
 	form.get_node("display").grab_focus()
 	set_process(false)
+
+
+func _tab(caption: String, build: Callable) -> void:
+	var index := tabs.size()
+	var bounds := Rect2(38 + index * 280, 73, 274, 42)
+	var tab := _button(form, caption, bounds, _show_page.bind(index))
+	tabs.append(tab)
+	# All rows share the form's coordinates and one pending draft.
+	var first := form.get_child_count()
+	build.call()
+	pages.append(form.get_children().slice(first))
+
+
+func _show_page(index: int) -> void:
+	var first: Control = form.get_node("display" if index == 0 else "grass")
+	first.focus_neighbor_top = first.get_path_to(tabs[index])
+	for i in tabs.size():
+		_style(tabs[i], i == index)
+		tabs[i].focus_neighbor_bottom = tabs[i].get_path_to(first)
+		for row in pages[i]:
+			row.visible = i == index
+
+
+func _display_page(sizes: Array) -> void:
+	_section("Window", 123)
+	_choice("display", "Display mode", 155, prefs.MODES.keys())
+	_choice("resolution", "Resolution", 201, sizes)
+	_label(form, "Graphics driver", Rect2(38, 247, 250, 40), 20)
+	driver_button = _button(form, "driver", Rect2(286, 247, 306, 40), _open_drivers)
+	driver_button.disabled = prefs.drivers.current.is_empty()
+	prefs.drivers.checked.connect(_list_drivers)
+	_section("Performance", 297)
+	_choice("vsync", "VSync", 329, [false, true])
+	_choice("fps_limit", "Frame limit", 375, prefs.FRAME_LIMITS)
+	_choice("fsr", "FSR 2.2", 421, prefs.FSR_PRESETS.keys())
+	var refresh := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
+	var screen := "Screen refresh" if refresh <= 0 else "Screen refresh   ·   %d Hz" % roundi(refresh)
+	_section(screen, 467)
+	display_help = _label(form, "", Rect2(38, 495, 554, 46), 16)
+	display_help.add_theme_font_override("font", ThemeDB.fallback_font)
+
+
+func _open_drivers() -> void:
+	form.hide()
+	driver_panel = _panel("Drivers", Rect2(330, 147, 620, 426))
+	_title(driver_panel, "Graphics driver", 22, 30)
+	driver_status = _label(driver_panel, "Checking available drivers…", Rect2(24, 80, 572, 42), 17, GOLD)
+	driver_status.add_theme_font_override("font", ThemeDB.fallback_font)
+	driver_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var back := _button(driver_panel, "Back", Rect2(180, 343, 260, 48), _close_drivers)
+	back.grab_focus()
+	if prefs.drivers.scanned:
+		_list_drivers()
+	else:
+		prefs.drivers.scan()
+
+
+func _list_drivers() -> void:
+	if not driver_panel:
+		return
+	var available: Array = prefs.drivers.available
+	var running: String = Drivers.LABELS[prefs.drivers.current]
+	driver_status.text = "%s is running. Changes take effect after a restart." % running
+	if available.size() == 1:
+		driver_status.text = "%s is the only verified driver on this system." % running
+	for i in available.size():
+		var driver: String = available[i]
+		var selected: bool = draft.driver == driver
+		var y := 202 + (i * 2 - available.size() + 1) * 31
+		var button := _button(driver_panel, Drivers.LABELS[driver], Rect2(66, y, 488, 50),
+				_select_driver.bind(driver), selected)
+		if selected:
+			button.grab_focus()
+
+
+func _select_driver(driver: String) -> void:
+	draft.driver = driver
+	_close_drivers()
+
+
+func _close_drivers() -> void:
+	driver_panel.hide()
+	driver_panel.queue_free()
+	driver_panel = null
+	form.show()
+	_refresh()
+	driver_button.grab_focus()
+	queue_redraw()
+
+
+func _effects_page() -> void:
+	_section("Graphics", 127)
+	_choice("grass", "Grass effect", 162, [false, true])
+	_choice("shadows", "Shadows", 209, [false, true])
+	_choice("high_quality", "Shadow quality", 256, [false, true])
+	_choice("gore", "Gore", 303, [false, true])
+	_choice("compact_hud", "Compact HUD", 350, [false, true])
+	_section("Audio", 403)
+	_volume("sfx", "Sound effects", 438)
+	_volume("music", "Music", 485)
 
 
 func _choice(key: String, caption: String, y: int, options: Array) -> void:
@@ -56,21 +155,64 @@ func _choice(key: String, caption: String, y: int, options: Array) -> void:
 	_style(field, false)
 	choices.append(key)
 	field.stepped.connect(func(direction):
+		if field.disabled:
+			return
 		draft[key] = options[posmod(options.find(draft[key]) + direction, options.size())]
 		_refresh()
 	)
 
 
 func _refresh() -> void:
+	var fsr_available: bool = prefs.offers_fsr(draft.driver)
+	var upscale: bool = fsr_available and draft.fsr != "Off"
 	for key in choices:
 		var field: Button = form.get_node(key)
 		var value = draft[key]
 		match key:
-			"resolution": field.text = "%d × %d" % [value.x, value.y]
+			"resolution":
+				field.disabled = upscale and draft.display != "Windowed"
+				if field.disabled:
+					field.text = "Window size" if draft.display == "Bordered fullscreen" else "Desktop"
+				else:
+					field.text = "%d × %d" % [value.x, value.y]
 			"display": field.text = value
+			"fps_limit": field.text = "%d FPS" % value if value > 0 else "Unlimited"
+			"fsr":
+				field.disabled = not fsr_available
+				field.text = "%s   ·   %d%%" % [value, roundi(prefs.FSR_PRESETS[value] * 100)] if upscale else "Off"
 			"high_quality": field.text = "High" if value else "Low"
 			_: field.text = "On" if value else "Off"
 	form.get_node("high_quality").disabled = not draft.shadows
+	driver_button.text = Drivers.LABELS.get(draft.driver, "Automatic") + " …"
+	_display_note(fsr_available, upscale)
+
+
+func _display_note(fsr_available: bool, upscale: bool) -> void:
+	var running: String = Drivers.LABELS.get(prefs.drivers.current, "Automatic")
+	if draft.driver != prefs.drivers.current:
+		var next: String = Drivers.LABELS[draft.driver]
+		if draft.driver == prefs.values.driver:
+			display_help.text = "Running %s. Restart the game to use %s." % [running, next]
+		else:
+			display_help.text = "Running %s. Apply and restart to use %s." % [running, next]
+		if upscale:
+			display_help.text += "\nFSR %s will be available on the new driver." % draft.fsr
+	elif not prefs.drivers.previous.is_empty():
+		display_help.text = "Saved driver   ·   %s\nRunning %s. Apply to keep this driver." % [
+				Drivers.LABELS[prefs.drivers.previous], running]
+	elif not fsr_available:
+		var backend := "Vulkan or DirectX 12" if OS.get_name() == "Windows" else "Vulkan"
+		display_help.text = "FSR needs a supported %s driver with Forward+.\n" % backend \
+				+ "A lower frame limit still applies with VSync on."
+	elif upscale:
+		display_help.text = "FSR upscales the 3D world. The HUD stays at full resolution.\n"
+		if draft.display == "Windowed":
+			display_help.text += "The percentage applies to both width and height."
+		else:
+			display_help.text += "Turn FSR off to set a custom 3D resolution."
+	else:
+		display_help.text = "VSync matches the display refresh rate to reduce tearing.\n" \
+				+ "A lower frame limit still applies with VSync on."
 
 
 func _volume(key: String, caption: String, y: int) -> void:
@@ -98,7 +240,7 @@ func _apply() -> void:
 	form.hide()
 	dialog = _panel("Confirm", Rect2(330, 220, 620, 280))
 	_title(dialog, "Keep display settings?", 22, 28)
-	var summary := "%s    ·    %d × %d" % [draft.display, draft.resolution.x, draft.resolution.y]
+	var summary := "%s    ·    %s" % [draft.display, form.get_node("resolution").text]
 	_label(dialog, summary, Rect2(0, 85, 620, 34), 21, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	countdown = _label(dialog, "", Rect2(0, 127, 620, 36), 18)
 	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -143,18 +285,48 @@ func _save() -> void:
 	if deadline and Time.get_ticks_msec() >= deadline:
 		_revert()
 		return
+	var changed_driver: bool = draft.driver != prefs.values.driver and draft.driver != prefs.drivers.current
 	if prefs.save_settings(draft) != OK:
 		if deadline:
 			_revert()
 		warning.text = "Could not save settings. Check write access."
 		return
+	if deadline:
+		dialog.hide()
+		dialog.queue_free()
 	deadline = 0
 	set_process(false)
-	closed.emit()
+	if changed_driver:
+		_prompt_restart()
+	else:
+		closed.emit()
+
+
+func _prompt_restart() -> void:
+	form.hide()
+	dialog = _panel("Restart", Rect2(330, 232, 620, 256))
+	_title(dialog, "Restart required", 22, 30)
+	var message := "Start the game again to use %s." % Drivers.LABELS[draft.driver]
+	var detail := _label(dialog, message, Rect2(20, 86, 580, 40), 19)
+	detail.add_theme_font_override("font", ThemeDB.fallback_font)
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if OS.has_feature("editor"):
+		# Keep the editor's debugger and embedded window under the user's control.
+		_button(dialog, "Continue", Rect2(180, 164, 260, 50), _cancel, true).grab_focus()
+	else:
+		_button(dialog, "Later", Rect2(40, 164, 252, 50), _cancel).grab_focus()
+		_button(dialog, "Restart now", Rect2(328, 164, 252, 50), _restart, true)
+
+
+func _restart() -> void:
+	OS.set_restart_on_exit(true)
+	get_tree().quit()
 
 
 func _cancel() -> void:
-	if deadline:
+	if driver_panel:
+		_close_drivers()
+	elif deadline:
 		_revert()
 	else:
 		closed.emit()
@@ -164,10 +336,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_cancel()
+	elif form.visible and (event.is_action_pressed("ui_page_up") or event.is_action_pressed("ui_page_down")):
+		get_viewport().set_input_as_handled()
+		var index := 0 if event.is_action_pressed("ui_page_up") else 1
+		_show_page(index)
+		tabs[index].grab_focus()
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.025, 0.045, 0.55 if deadline else 0.14))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.025, 0.045, 0.55 if not form.visible else 0.14))
 
 
 func _panel(id: String, bounds: Rect2) -> Panel:
