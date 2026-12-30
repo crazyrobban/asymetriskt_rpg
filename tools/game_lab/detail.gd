@@ -338,6 +338,14 @@ func properties(row: Dictionary) -> void:
 			refresh_status())
 	put(body, note, Rect2(16, y, 762, 34))
 	y += 40
+	if category == "Conditions":
+		var tree := Book.Conditions.expression(book,selected)
+		btn(16, 362, "Edit condition…", conditions.start.bind(self)).name = "EditCondition"
+		btn(396, 370, "Used by %d definitions" % book.references(selected).size(), jump.bind(selected,"References"))
+		y += 42
+		info(Book.Conditions.summary(book,tree),MINT,70)
+		for warning in Book.Conditions.warnings(book,tree): info(warning,GOLD)
+		return
 	if category == "Tags":
 		tag_editor.library(self)
 		return
@@ -360,7 +368,7 @@ func properties(row: Dictionary) -> void:
 	var definitions := book.properties(category)
 	for keys in Layout.groups(category, definitions).values():
 		for k in keys:
-			if k in ["targeting", "tags"] or (category == "Skills" and k == "animation"): continue
+			if k in ["targeting", "tags", "logic", "timing"] or (category == "Skills" and k == "animation"): continue
 			var spec: S.Property = definitions[k]
 			var inherited = book.values(row.parent).get(k, spec.default_value)
 			field(k, spec, fields[k], inherited, book.customised(selected, k))
@@ -569,9 +577,12 @@ func field(k: String, spec: S.Property, value: Variant, base: Variant, local: bo
 		var ids := book.ids(spec.target_kind)
 		if not spec.requires_link: ids.push_front("")
 		if k in ["derived_from", "strategy", "perception"]: ids.erase(selected)
+		if value and value not in ids: ids.append(value)
 		var select := options(body, Rect2(offset, y + 6, 299, 33), ids.map(book.title), ids.find(value), func(i): write(k, ids[i], slot))
 		select.tooltip_text = help_text
-		if value: btn(498, 86, "Open ›", jump.bind(value), y + 6)
+		if spec.target_kind == "Conditions" and not slot:
+			btn(498, 100, "Edit…" if value else "+ Local", conditions.start.bind(self,k), y + 6)
+		elif value: btn(498, 86, "Open ›", jump.bind(value), y + 6)
 	reset_field(k, slot, local, base, y + 6)
 	y += 50
 

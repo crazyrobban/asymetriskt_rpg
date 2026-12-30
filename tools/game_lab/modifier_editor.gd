@@ -599,6 +599,7 @@ func listing(desk) -> void:
 	var id: String = desk.selected
 	if desk.category == "Modifiers":
 		desk.btn(18, 243, "Edit shared modifier…", start.bind(desk))
+		desk.btn(508, 234, "Edit condition…",desk.conditions.start.bind(desk,"condition"))
 		desk.btn(272, 225, "References   ·   %d" % book.references(id).size(), desk.jump.bind(id, "References"))
 		desk.y += 42
 		desk.info("Shared definition   ·   Edit from an item to override one use. Changes here apply to all inheriting uses.", desk.GOLD)
@@ -631,7 +632,7 @@ func listing(desk) -> void:
 		desk.btn(18, 158, "Edit locally", start.bind(desk, use))
 		if link:
 			desk.btn(186, 168, "Edit shared ›", desk.jump.bind(link, "Modifiers"))
-			if use.source == id: desk.btn(366, 163, "Make local copy", _detach.bind(desk, use))
+			if use.source == id: desk.btn(358, 131, "Make local", _detach.bind(desk, use))
 		elif use.source == id:
 			desk.btn(186, 196, "Make reusable…", func():
 				desk.intent = "Promote"
@@ -639,9 +640,13 @@ func listing(desk) -> void:
 				desk.input.text = book.title(use.id)
 				desk.ask_name.title = "Save reusable modifier"
 				desk.ask_name.popup_centered(Vector2i(430, 125)))
-		desk.btn(536, 70, "Flag", desk.work_board.edit.bind(id, "condition", use))
+		desk.btn(491 if link else 394, 113 if link else 136, "Condition…" if data.condition else "+ Condition", desk.conditions.start.bind(desk,"condition",use))
+		desk.btn(18, 83, "Flag", desk.work_board.edit.bind(id, "condition", use), desk.y+37)
+		if data.condition:
+			var summary_text := Book.Conditions.summary(book,Book.Conditions.expression(book,data.condition))
+			desk.label(desk.body,Rect2(112,desk.y+37,655,33),summary_text,13,desk.DIM).tooltip_text = summary_text
 		desk.btn(614, 150, "Remove" if use.source == id else "Disable", _enable.bind(desk, use, false))
-		desk.y += 48
+		desk.y += 83
 	desk.btn(18, 326, "Disabled inherited grants   ·   %d" % current.disabled.size(), func():
 		folded.disabled = not folded.get("disabled", false)
 		desk.details())

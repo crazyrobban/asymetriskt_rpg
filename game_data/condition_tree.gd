@@ -280,6 +280,7 @@ static func display(book, v: Variant) -> String:
 
 static func caption(book, o: Dictionary) -> String:
 	var name: String = display(book,o.stat) if o.has("stat") else o.get("field","").capitalize()
+	if o.get("field") == "mass": name = "Weight"
 	if o.get("points",false): name += " (pts)"
 	return " → ".join([o.get("subject","?")] + o.get("path",[]) + [name])
 
@@ -292,6 +293,9 @@ static func summary(book, n: Dictionary, deep := true) -> String:
 			if n.op not in P.PRESENT:
 				text += " " + (caption(book,n.right) if n.has("right") else display(book,n.get("value","?")))
 			if n.op in ["Between","Outside"]: text += " – " + str(n.get("until",0))
+			if not n.has("right") and n.op not in P.PRESENT:
+				var desc := P.describe(book,n.left)
+				if desc.get("unit",""): text += (" " if desc.unit != "%" else "") + desc.unit
 		"Link": text = display(book,n.link) + (" (modified)" if n.get("edits",{}) else "")
 		"Group", "Collection":
 			var active: Array = n.nodes.filter(func(c): return not c.get("disabled",false))

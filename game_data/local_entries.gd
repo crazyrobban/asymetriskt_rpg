@@ -43,6 +43,7 @@ static func title(book, token: String) -> String:
 		"Effects":
 			return "%s %s %s · %s%% %s" % [data.operation, data.amount, book.title(data.stat), data.chance, book.title(data.trigger)]
 		"Conditions":
+			if data.get("logic",{}): return book.Conditions.summary(book,data.logic)
 			var prefix := "NOT " if data.negate else ""
 			if data.mode != "Compare": return prefix + data.mode + " (" + str(data.children.size()) + ")"
 			return prefix + "%s %s %s" % [book.title(data.stat), data.compare.to_lower(), data.threshold]

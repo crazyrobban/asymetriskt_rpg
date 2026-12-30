@@ -26,6 +26,8 @@ var movement := 100.0
 var last_stamina := -1.0
 var last_health := -1.0
 var consumable := ""
+var started := {}
+var conditional := {}
 
 
 func _init(data: Book) -> void:
@@ -57,6 +59,7 @@ func compile(rig: Preview, item: String, who: String, slot: String, focus := "")
 		fields.merge(Book.Owners.effective(book, fields.animation), true)
 		slot = "@preview"
 		slots[slot] = {"skill": skill, "fields": fields, "tuning": book.motion_settings(fields.animation)}
+	conditional.clear()
 	by_id.clear()
 	for k in slots:
 		var action := action_id(slots[k])
@@ -82,7 +85,11 @@ func compile(rig: Preview, item: String, who: String, slot: String, focus := "")
 		if f:
 			var move: Dictionary = slots[by_id[id]]
 			stats.compute(who, item, {}, f, move.skill, by_id[id])
-			f = Book.Targets.evaluate(book, stats.target_context, move.skill, "Skills", f).fields
+			var result := Book.Targets.evaluate(book, stats.target_context, move.skill, "Skills", f)
+			f = result.fields
+			if stats.watched or result.trace.any(func(line): return line.has("condition")):
+				var scale: float = clampf(f.damage_scale * (1.0 + stats.stats.get("bonus_damage", 0) / 100.0), 0, 300)
+				conditional[id] = {"cost":f.cost, "damage":roundf(values.base_damage * scale / 100.0)}
 		for key in LIVE:
 			var field := balance_key(key, id)
 			rig.balance[field] = f.get(key, defaults[field])
@@ -189,6 +196,7 @@ func prepare(arena) -> void:
 
 
 func reset(rig) -> void:
+	started = {}
 	stats.pending.clear()
 	stats.rng.seed = int(book.values(actor).seed)
 	last_parries = 0
@@ -225,8 +233,41 @@ func factor(side: int, kind: int) -> float:
 	return clampf(stats.adjusted("Enemy" if side else "Self", stat, n) * 0.01, 0, 4)
 
 
+# Only attacks with conditional grants need live sampling. Keep the rig's
+# tuning offsets and never write per-swing changes back into its balance data.
+func _sample(rig, id: int, impact: bool) -> Dictionary:
+	if rig.sword or not conditional.has(id): return {}
+	var event := {"inputs":context(rig)}
+	if impact and started and started.slot == by_id[id]: event.start = started
+	return Stats.new(book).attack(actor,weapon,by_id[id],event)
+
+
+func live_cost(rig, id: int, cost: float) -> float:
+	var sample := _sample(rig,id,false)
+	if not sample: return cost
+	return maxf(0.0,cost + sample.cost - conditional[id].cost)
+
+
+func live_damage(rig, id: int, damage: float) -> float:
+	var sample := _sample(rig,id,true)
+	if not sample: return damage
+	return maxf(0.0,damage + roundf(sample.damage) - conditional[id].damage)
+
+
+func eligible(rig, id: int) -> bool:
+	if not by_id.has(id): return true
+	var move: Dictionary = slots[by_id[id]]
+	if not move.fields.requires: return true
+	var ctx := stats.begin_attack(actor,weapon,by_id[id],context(rig))
+	if not ctx: return false
+	return Book.Conditions.check_id(book,move.fields.requires,ctx).state == 1
+
+
 func event(rig, event_name: String, id: int) -> void:
-	if not rig.opts.effects or rig.sword or not by_id.has(id): return
+	if rig.sword or not by_id.has(id): return
+	if event_name == "On attack":
+		started = stats.begin_attack(actor,weapon,by_id[id],context(rig)) if conditional.has(id) else {}
+	if not rig.opts.effects: return
 	var extra: Dictionary = slots[by_id[id]].fields
 	var inputs := context(rig)
 	stats.compute(actor, weapon, inputs, extra, slots[by_id[id]].skill, by_id[id])

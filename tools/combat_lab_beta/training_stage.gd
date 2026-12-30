@@ -274,7 +274,8 @@ func _amount(id: int) -> int:
 	var cost := Balance.Stamina.cost(balance, 0, id)
 	if sword and id in [Action.LIGHT, Action.OVERHEAD]:
 		cost = Balance.Stamina.cost(balance, 2, "Sweeping cut" if id == Action.LIGHT else "Heavy attack")
-	return roundi(cost.hit * (1.0 + 0.25 * trial.load_ratio()))
+	var amount: float = lab_profile.live_cost(self,id,cost.hit) if lab_profile else cost.hit
+	return roundi(amount * (1.0 + 0.25 * trial.load_ratio()))
 
 
 func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
@@ -285,6 +286,9 @@ func request(next: Action, axis := Vector2.ZERO, switch_grip := false) -> void:
 			required_move = Action.DRAW if action == Action.HEAVY else Action.OVERHEAD
 		if required_move in lab_profile.IDS and not lab_profile.by_id.has(required_move):
 			trial.say("Unavailable in this moveset")
+			return
+		if not lab_profile.eligible(self,required_move):
+			trial.say("Skill requirements unmet")
 			return
 	if sword and next in [Action.HEAVY, Action.DRAW, Action.BASH]:
 		next = Action.OVERHEAD if next == Action.HEAVY else Action.LIGHT
@@ -307,6 +311,12 @@ func _redirect(next: Action, axis: Vector2) -> void:
 		trial.spend(balance[Balance.Stamina.keys(0, move_id)[2]], balance.rest_ms)
 		move_id = -1
 	super._redirect(next, axis)
+
+
+func impact(id: int) -> Dictionary:
+	var outcome := super.impact(id)
+	if lab_profile and not sword: outcome.damage = lab_profile.live_damage(self,id,outcome.damage)
+	return outcome
 
 
 func _sync_move() -> void:

@@ -15,6 +15,7 @@ signal draft_replaced
 signal build_armour(kind: String, id: String)
 signal build_weapon(kind: String, id: String)
 var book: Book
+var conditions := preload("res://tools/game_lab/condition_editor.gd").new()
 var modifiers := preload("res://tools/game_lab/modifier_editor.gd").new()
 var promote_token := ""
 var work_board := preload("res://tools/game_lab/work_board.gd").new()
@@ -180,6 +181,7 @@ func _ready() -> void:
 	publish_button = button(self, Rect2(1186, 10, 82, 34), "Publish to game…", publish)
 	tint(publish_button, true)
 	put(get_parent(), publication, Rect2(0, 0, 1280, 720))
+	put(get_parent(), conditions, Rect2(0,0,1280,720))
 	put(get_parent(), modifiers, Rect2(0, 0, 1280, 720))
 	publication.changed.connect(redraw_all)
 	publication.working_changed.connect(func():
