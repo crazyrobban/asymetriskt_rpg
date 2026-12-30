@@ -214,7 +214,7 @@ godot --path . levels/world/north_road/north_road.tscn -- --seed=667 --sanctuary
 
 From the North Road, look for the gold stag on the windmill side of Highhaven’s main street. The doors swing open as you approach. **Visit Tavern** starts you outside the same building. In the **Co-op Lobby** the host can take everyone there together. All players get the same road layout. Rerolling is disabled in co-op.
 
-On the Compatibility renderer, the North Road [prepares the room](docs/screenshots/amber-hart-arrival.jpg), the streets and the river behind a loading screen. The first visit can take longer while the driver compiles the shaders. You can still walk into the tavern without a second loading screen. In solo play, rerolling the road with **R** also shows progress.
+The North Road [prepares the room](docs/screenshots/amber-hart-arrival.jpg), the streets and the river behind the loading screen on OpenGL, Vulkan and DirectX 12. The first visit can take longer while the driver compiles the shaders. You can still walk into the tavern without a second loading screen. In solo play, rerolling the road with **R** also shows progress.
 
 - Press **F** at the bar to talk to Astrid. Choose **1** for your own Honeygold Ale or **2** to buy one per party member, including yourself. Click the buttons to order with the mouse. **Esc** leaves the bar without cancelling a paid order.
 - Astrid slides each foamy tankard onto a coaster. Look for **Yours** in co-op. Press **F** nearby to take it, then **G** when you want to drink. Finish your ale before ordering another. A new round needs everyone’s mug to be empty.

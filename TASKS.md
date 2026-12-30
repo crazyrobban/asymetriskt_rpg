@@ -202,6 +202,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 
 ## Blockers and playtest notes
 
+**RPG-31 / RPG-120** — Vulkan now prepares the North Road materials during loading. In two fresh-cache comparisons on an RTX 4070 SUPER, the slowest frame on first arrival in Dunmourn fell from 947 to 18 ms at native resolution and from 1,394 to 17 ms with FSR Quality. Use [the road test](README.md#the-amber-hart) with seed 667 at 1080p. Compare load time separately from the two laps. Results depend on the driver and hardware.
+
 **RPG-120** — Compare the Amber Hart at [native resolution](docs/screenshots/fsr-native.webp) and [FSR Quality](docs/screenshots/fsr-quality.webp). At 1920 × 1080, the renderer used 1280 × 720 for Quality, 1129 × 635 for Balanced and 960 × 540 for Performance. The HUD matched pixel for pixel on a fixed background. Both exports restored Quality after relaunch. Without Vulkan, Linux opened on OpenGL with FSR off. The Windows build under Wine kept FSR active when it fell back from DirectX 12 to Vulkan.
 
 **RPG-31** — Open the [driver picker](docs/screenshots/settings-drivers.jpg), apply a different driver and restart. The Linux export switched between OpenGL and Vulkan and fell back to OpenGL with Vulkan unavailable. The Windows export under Wine with VKD3D-Proton switched through DirectX 12, Vulkan and OpenGL. Disabling DirectX 12 triggered Vulkan fallback. Native Windows still needs a hardware playtest.

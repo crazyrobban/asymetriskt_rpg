@@ -18,6 +18,7 @@ func run() -> void:
 			await create_timer(0.35).timeout
 		root.get_node("Preferences").set_display("Windowed", Vector2i(1920, 1080))
 		await process_frame
+	var rendering := [root.scaling_3d_mode, root.scaling_3d_scale, root.msaa_3d]
 	Slots.directory = saves.get_current_dir()
 	check(Slots.create(0, "Walker", "Warrior") == OK and Slots.select(0), "Cannot create test slot")
 	var start := Time.get_ticks_msec()
@@ -45,6 +46,8 @@ func run() -> void:
 		player.model.rotation.y = inn.rotation.y
 	await create_timer(0.5).timeout
 	check(player._controls_enabled and camera == root.get_camera_3d(), "No control after arrival")
+	check([root.scaling_3d_mode, root.scaling_3d_scale, root.msaa_3d] == rendering,
+			"Arrival changed the player's upscaling or anti-aliasing")
 	check(not road.has_node("Arrival"), "Arrival screen remained after opening")
 	check(camera.is_physics_interpolated_and_enabled(), "No interpolation on shoulder camera")
 	check(not inn.is_physics_interpolated(), "Interpolating the already animated room")
@@ -121,6 +124,8 @@ func run() -> void:
 	change_scene_to_file("res://menu/main_menu.tscn")
 	await scene_changed
 	check(root.use_occlusion_culling == culling, "Leaked occlusion setting into the menu")
+	check([root.scaling_3d_mode, root.scaling_3d_scale, root.msaa_3d] == rendering,
+			"Returning from the tavern changed upscaling or anti-aliasing")
 	check(is_physics_interpolation_enabled() == interpolating, "Leaked interpolation into the menu")
 	if not failed:
 		print("PASS: arrival, movement, camera, service, seating and viewport cleanup")
