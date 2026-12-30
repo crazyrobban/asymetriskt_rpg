@@ -480,6 +480,24 @@ I *Characters* kan vi välja en befintlig NPC, skapa en spelarmall eller generer
 
 **Referenser åt båda håll.** Från en färdighet kan vi öppna effekten *Stagger*. Där kan vi se vilka resurser som använder den, till exempel parering, tungt hugg och sköldstöt. Om 14 resurser använder effekten vill vi kunna granska alla 14 innan vi ändrar den. Vid borttagning behöver vi kunna ersätta eller ta bort länkarna. Kontrollera också att inga referenser saknas och att arv och beräkningar inte bildar cirklar.
 
+### Egna resurskategorier i Game Lab
+
+**Framtidsidé.** Tills vidare behåller vi fördefinierade kategorier och en gemensam egenskapseditor. Vi kan beskriva kategorierna med Godot-resurser så att vi senare kan låta designers skapa egna kategorier direkt i *Game Lab*.
+
+Skilj på kategori, typ och enskild definition. För vapen är ett exempel *Weapons → Great Axe → Frostbite*. För fällor skulle motsvarigheten vara *Traps → Bear Trap → Poisoned Bear Trap*.
+
+- Under *Core → Resource categories* väljer vi namn i singular och plural, ikon, plats i menyn och om kategorin ska stödja typer, arv, lokala ändringar och bekräftelse. För fällor kan editorn då lägga till *Core → Types → Trap types* och *Content → Traps*.
+- Välj befintliga egenskapsgrupper för exempelvis skada, villkor, utlösande händelser, effekter, 3D-modell och ljud. Ange vilka fält som är obligatoriska, vilka som ärvs och vilka standardvärden de får.
+- Pröva att skapa en återanvändbar egenskap för aktiveringsfördröjning. Ange decimaltal i sekunder, standardvärdet 0 och intervallet 0–60. Välj om värdet får ärvas, ändras lokalt och påverkas av modifierare. Samma egenskap kan användas för sprängladdningar.
+
+| Typ av fälla | Utlöses av | Fördröjning | Resultat |
+| --- | --- | ---: | --- |
+| Björnfälla | Kontakt | 0 s | Ger 50 i skada och håller fast målet |
+| Tryckplatta | Tyngd | 0,5 s | Aktiverar ett annat föremål |
+| Magisk runa | Närhet | 1 s | Ger 30 i skada och sätter eld på målet |
+
+En förgiftad björnfälla kan ärva björnfällans inställningar och lägga till gift lokalt. Editorn kan kombinera mekaniker som spelet redan stödjer. Nya sätt att placera fällor, upptäcka tyngd eller hålla fast ett mål behöver fortfarande kod i Godot om stödet saknas.
+
 ### Återanvändbara resurser
 
 En möjlig lösning i Godot är att spara gemensamma definitioner som separata `.tres`-filer. En resurs kan hänvisa till flera andra. Vi kan välja befintliga delar när vi skapar något nytt och öppna varje del från editorn. Noder i spelet sköter exempelvis rörelse, animation och träffkontroll. Vi behöver själva bestämma hur spelet och verktyget räknar fram ärvda värden och lokala ändringar.
