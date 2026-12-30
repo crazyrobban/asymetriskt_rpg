@@ -21,6 +21,7 @@ var selected_id := A.HEAVY
 var last_parries := 0
 var last_dodges := 0
 var base_speed := 100.0
+var buff_revision := 0
 var speed := 100.0
 var movement := 100.0
 var last_stamina := -1.0
@@ -204,6 +205,7 @@ func reset(rig) -> void:
 	last_health = -1
 	refresh_stats(rig)
 	for fx in stats.trigger("While equipped", stats.stats): apply_fx(rig, fx)
+	if buff_revision != stats.revision: refresh_stats(rig)
 
 
 func context(rig) -> Dictionary:
@@ -211,6 +213,7 @@ func context(rig) -> Dictionary:
 
 
 func refresh_stats(rig) -> void:
+	buff_revision = stats.revision
 	last_health = rig.trial.hp[0]
 	last_stamina = rig.trial.stamina
 	stats.compute(actor, weapon, context(rig))
@@ -222,6 +225,7 @@ func use_item(rig) -> void:
 	if not consumable or rig.trial.finished or not rig.opts.effects: return
 	stats.compute(actor, weapon, context(rig), book.values(consumable))
 	for fx in stats.trigger("On use", stats.stats): apply_fx(rig, fx)
+	if buff_revision != stats.revision: refresh_stats(rig)
 
 
 func factor(side: int, kind: int) -> float:
@@ -230,7 +234,9 @@ func factor(side: int, kind: int) -> float:
 	var n := 100.0
 	if not side and kind == 3: n = movement
 	if not side and kind == 4: n = 100.0 * speed / maxf(1, base_speed)
-	return clampf(stats.adjusted("Enemy" if side else "Self", stat, n) * 0.01, 0, 4)
+	if side: n = stats.adjusted("Enemy", stat, n)
+	elif kind == 6: n = stats.adjusted("Self", stat, n)
+	return clampf(n * 0.01, 0, 4)
 
 
 # Only attacks with conditional grants need live sampling. Keep the rig's
@@ -272,6 +278,7 @@ func event(rig, event_name: String, id: int) -> void:
 	var inputs := context(rig)
 	stats.compute(actor, weapon, inputs, extra, slots[by_id[id]].skill, by_id[id])
 	for fx in stats.trigger(event_name, stats.stats): apply_fx(rig, fx)
+	if buff_revision != stats.revision: refresh_stats(rig)
 
 
 func tick(rig) -> void:
@@ -283,6 +290,7 @@ func tick(rig) -> void:
 	last_parries = t.parries
 	last_dodges = t.dodges
 	for fx in stats.advance(1.0 / 60): apply_fx(rig, fx)
+	if stats.revision != buff_revision: refresh_stats(rig)
 
 
 func apply_fx(rig, fx: Dictionary) -> void:

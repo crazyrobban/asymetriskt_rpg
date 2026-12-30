@@ -3,6 +3,7 @@ extends RefCounted
 const Book := preload("res://game_data/library.gd")
 const Owners := Book.Owners
 const Stats := preload("res://game_data/character_stats.gd")
+var inspector := preload("res://tools/game_lab/calculation_inspector.gd").new()
 var actor := ""
 var slot := "heavy"
 var show_inactive := false
@@ -83,6 +84,10 @@ func _rules(d) -> void:
 		d.options(d.body, Rect2(620, d.y, 146, 33), Owners.ROUNDING, Owners.ROUNDING.find(cfg.rounding), func(i):
 			_config(d, {"rounding": Owners.ROUNDING[i]}))
 		d.y += 39
+		_label(d, 18, 188, "Beneficial direction", d.DIM)
+		d.btn(205, 197, "Higher is better" if cfg.higher else "Lower is better", func(): _config(d, {"higher": not cfg.higher}))
+		_label(d, 420, 345, "Decimals affect display. Rounding affects play.", d.DIM)
+		d.y += 39
 		for k in ["floor", "ceiling"]:
 			var x := 18 if k == "floor" else 400
 			var enabled: bool = cfg[k] != null
@@ -146,7 +151,7 @@ func _impact(d, stat: String) -> void:
 		d.y += 38
 
 
-func _attack(d) -> void:
+func _attack(d, stats: Stats) -> void:
 	var ids: Array = [""] + d.book.ids("Characters")
 	if actor not in ids: actor = ""
 	var slots: Array = d.book.slots(d.selected).keys()
@@ -160,11 +165,11 @@ func _attack(d) -> void:
 		slot = slots[i]
 		d.details())
 	d.y += 40
-	var stats := Stats.new(d.book)
 	stats.disabled_grants = disabled_grants
 	var value := stats.attack(actor, d.selected, slot)
 	d.info("Weapon %s    ·    %s bonus %s%%    →    %s    ×    skill %s%%    =    %s damage      /      Cost %s" % [
 		value.weapon, d.book.title(actor) if actor else "No", value.bonus, value.actor_damage, value.scale, value.damage, value.cost], d.GOLD, 31)
+	for result in value.calculations.values(): inspector.draw(d, result, stats.graph, slot.capitalize() + "   /   ")
 	if actor: d.info("Bonus Damage   ·   " + stats.sources.get("bonus_damage", "Unavailable"), d.DIM, 26)
 	for note in stats.inactive: d.info("Inactive   ·   " + note, d.RED, 25)
 	if value.trace:
@@ -351,18 +356,22 @@ func draw(d) -> void:
 	var book: Book = d.book
 	var id: String = d.selected
 	var kind: String = d.category
-	if kind == "Weapons": _attack(d)
+	var stats := Stats.new(book)
+	if kind == "Weapons":
+		_attack(d, stats)
+		stats.details = stats.gear_details
 	if kind in ["Traits", "Perks"]: _grants(d)
 	var active := {}
 	var inactive := {}
 	var choices := []
 	var properties := book.properties(kind)
 	var numeric := properties.keys().filter(func(key): return properties[key].numeric)
-	var stats := Stats.new(book)
 	if kind == "Characters": stats.compute(id, book.values(id).weapon)
-	if kind in ["Weapons", "Armour"]:
-		var ctx := Book.Targets.context(book, actor if kind == "Weapons" else "", id)
+	if kind == "Armour":
+		var ctx := Book.Targets.context(book, "", id)
 		ctx.disabled = disabled_grants
+		stats.graph = Book.Graph.new(book, "", id, disabled_grants)
+		ctx.graph = stats.graph
 		stats.details = Book.Targets.evaluate(book, ctx, id, kind, Owners.effective(book, id)).stats
 	for stat in book.stat_ids():
 		var cfg := Owners.policy(book, stat)
@@ -396,7 +405,12 @@ func draw(d) -> void:
 		_label(d, 332, 168, "Effective", d.DIM)
 		_label(d, 462, 140, "Availability", d.DIM)
 		d.y += 34
-		for stat in active: _base(d, stat, active[stat])
+		for stat in active:
+			_base(d, stat, active[stat])
+			var graph = stats.graph
+			if not graph or not stats.details.has(stat):
+				graph = Book.Graph.new(book, "", id if kind == "Weapons" else "", disabled_grants)
+			inspector.draw(d, active[stat], graph)
 		for key in native: _native(d, key, properties[key])
 	else: d.info("No shared stats assigned. Choose an optional stat or set availability in Stats → Stat rules.", d.DIM)
 	d.btn(18, 290, "Disabled or inactive  ·  %d   %s" % [inactive.size(), "−" if show_inactive else "+"], func():

@@ -14,7 +14,9 @@ const KINDS := [
 ]
 const Motions := preload("res://game_data/motions.gd")
 const CLIPS := ["Light", "Heavy", "Underhand", "Overhead", "Bash", "Kick", "Parry", "Dodge"]
-const OPS := ["Add", "Subtract", "Percent", "Multiply", "Override", "Minimum", "Maximum"]
+const PATCH_OPS := ["Add", "Subtract", "Percent", "Multiply", "Override", "Minimum", "Maximum"]
+const Calc := preload("res://game_data/stat_calculation.gd")
+const OPS := PATCH_OPS + ["Set base"]
 const EVENTS := ["On hit", "On attack", "On parry", "On dodge", "On miss", "On kill", "On use", "While equipped"]
 const STACK := ["Refresh", "Stack", "Keep strongest", "Unique"]
 const TYPES := ["Weapons", "Weapon types", "Movesets"]
@@ -61,10 +63,12 @@ static func fields(kind: String) -> Dictionary:
 			"modifiable": [true], "derived_from": ["", "@Stats"], "multiplier": [0, -100, 100, 0.1, ""]}
 	elif kind == "Modifiers":
 		f = {"stat": ["strength", "@Stats"], "operation": ["Add", OPS], "amount": [5, -10000, 10000, 0.1, ""],
+			"scale_stat": ["", "@Stats"], "scale_owner": ["Same owner", Calc.SOURCES], "read_value": ["Effective", Calc.READS],
+			"stage": ["Automatic", Calc.STAGES], "polarity": ["Automatic", Calc.TYPES], "force_base": [false],
 			"condition": ["", "@Conditions"], "scope": ["", "@Tags"], "timing":["Automatic", ["Automatic","On attack start","On hit"]], "recipient": ["Wielder", ["Wielder", "Item"]], "targeting": [{}]}
 	elif kind == "Effects":
 		f = {"trigger": ["hit", "@Triggers"], "target": ["Enemy", ["Enemy", "Self"]], "condition": ["", "@Conditions"],
-			"stat": ["health", "@Stats"], "operation": ["Subtract", OPS], "amount": [5, -10000, 10000, 0.1, ""],
+			"stat": ["health", "@Stats"], "operation": ["Subtract", OPS], "polarity": ["Automatic", Calc.TYPES], "force_base": [false], "stage": ["Automatic", Calc.STAGES], "amount": [5, -10000, 10000, 0.1, ""],
 			"chance": [100, 0, 100, 1, "%"], "duration": [0, 0, 600, 0.1, "s"], "interval": [0, 0, 60, 0.1, "s"],
 			"stacking": ["Refresh", STACK], "max_stacks": [1, 1, 100, 1, ""], "tags": [[], "@Tags"]}
 	elif kind == "Triggers": f = {"event": ["On hit", EVENTS]}

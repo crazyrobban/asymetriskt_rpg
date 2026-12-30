@@ -211,6 +211,29 @@ The [shared evaluator](../../game_data/condition_tree.gd) reads [typed operands]
 
 See the [calculation and publication checks](../../tests/game_lab_conditions.gd) and [editor and Playtest checks](../../tests/game_lab_conditions_ui.gd).
 
+## Stat calculations (RPG-158)
+
+### Try Strength scaling on Frostbite
+
+1. Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. Select **Weapons**, **Base Damage**, **Increase by value** and **All**. The default activation keeps this modifier on the axe. Select Erik and Frostbite in the preview.
+2. Expand **Calculation**. Choose **Wielder** under **Read from**, then **Strength** under **Scale from**. Enter a scale factor of 2. Choose **Final** to add the points after percentages and multipliers. With 10 Strength and 100 base damage the [isolated preview](../../docs/screenshots/game-lab-scaling.png) gives 120. **Cancel** discards the draft, including newly registered stats. **Apply to draft** creates one undoable edit.
+3. Open **Stats** and select Erik in **Attack preview**. Expand **Calculation** under Base Damage. Follow **Applied** to the source and **Dependencies** to the stat definition. **Suppressed** explains competing overrides. **Inactive** includes unmatched targets, missing inputs and unmet conditions. **Formula and limits** shows the result before gameplay rounding and caps.
+4. Open [**Compare modifiers**](../../docs/screenshots/game-lab-calculations.png) and exclude the new grant. The comparison falls from 120 to 100. Exclude more sources or use **Reset comparison**. **Player tooltip preview** describes the current calculation. Neither the comparison nor the character selection writes data, equips Frostbite or changes the live HUD.
+5. For a permanent change, edit or remove the individual grant under **Modifiers**. Save the draft, review changed definitions and publish separately. The shared sample library keeps its original values.
+
+### How a value is calculated
+
+The initial base comes from the owner's resolved field or stat, including inherited values. **Set base** selects one replacement and still allows bonuses. Add flat points, sum ordinary percentages and apply the sum once, then apply explicit multipliers. Existing **Override** operations keep their fixed-value behaviour after multipliers. Final point adjustments follow. Operation limits, gameplay rounding and the stat's effective limits finish the calculation. Display precision only formats the result.
+
+Two ordinary +20% effects on 100 give 140, even when one is temporary. Two explicit ×1.2 factors give 144. With +50%, a flat +20 gives 180 and a final +20 gives 170. Each stat is independent. A final adjustment to weapon Base Damage still precedes the wielder's separate Bonus Damage and the selected skill's scale.
+
+- **Competing bases.** Negative wins over positive. Within a type, the strongest wins across all sources. Automatic type compares the proposed value with the original base using the stat's beneficial direction. Choose Positive or Negative explicitly when intent differs. **Force within this type** beats ordinary replacements of that type. The newest forced application wins. Simultaneous or untimed ties use stable grant identity. A suppressed effect can return while eligible. Existing effect timers continue to run.
+- **Reading another stat.** Use Same owner, Wielder or Weapon. **Base** reads the original resolved input. **Persistent** excludes temporary effects throughout the dependency chain. **Effective** includes them and is the default. Add separate grants for multiple inputs. A missing input leaves the grant inactive. A circular calculated dependency blocks publication. Reading an original base breaks that dependency.
+- **Precision.** Under **Stats → Stat rules → Number and inheritance**, choose the beneficial direction, display decimals, gameplay rounding and optional effective floor and ceiling. Base limits remain separate. A 115 result capped at 100 shows 15 unused.
+- **Static inspection.** In **Inspect** try one ongoing effect as an active grant where available. This assumes application to the selected character, independently of trigger chance. Periodic damage and direct health or stamina events stay separate. Conditions continue to read pre-modifier inputs. The bound gameplay axe has no live character context, so a wielder-dependent grant requires a character preview. New timelines, combat triggers and the in-game tooltip remain future work.
+
+See the [calculation checks](../../tests/game_lab_calculations.gd) and [editor checks](../../tests/game_lab_calculations_ui.gd). The [remaining stacking work](refinement_checklist.md#modifier-stacking-and-reusable-stacking-groups) includes reusable groups and diminishing returns.
+
 ## Definition IDs and project storage
 
 Open **Game Data → References → Technical information** on a selected definition to see its permanent ID, readable internal name, dates and links. **Copy ID** copies the UUID. The weapon and armour editors also show the ID under **Identity**. [View the ID panel](../../docs/screenshots/game-lab-identity.png).
@@ -288,7 +311,7 @@ The game reads published definitions only. Missing gameplay overrides use the ga
 
 - [Schema](../../game_data/schema.gd) lists the supported kinds and compact field declarations. [Property definitions](../../game_data/property_definition.gd) expose their defaults, numeric bounds, units, choices and link targets by name. Use `book.properties(kind)` in editors and validation.
 - [Navigation](navigation.gd) controls menu placement. [Editor layout](editor_layout.gd) groups fields and supplies help, with dedicated [weapon](weapon_layout.gd) and [armour](armour_layout.gd) pages. Moving a menu entry or changing a caption leaves the stored kind and field keys intact.
-- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 6. Older definitions keep their links, list order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
+- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 7. Older definitions keep their links, list order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
 - For a future format change, add an ordered migration step and test an older record beside a current one. Preserve UUIDs, relationships and slot order. Use the same upgrade for project files, backup entries and published snapshots.
 
 ## Local and reusable entries (RPG-151)
@@ -322,6 +345,8 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_work.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions_ui.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_animations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapons.gd

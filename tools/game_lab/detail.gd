@@ -354,7 +354,7 @@ func properties(row: Dictionary) -> void:
 		"Characters": "Each weapon type has its own score. Open Proficiency to edit them all. Generate fighter uses the equipped weapon’s rules.",
 		"Skill pools": "Set each skill’s weight in this pool. A weight of 80 is twice as likely as 40. Zero skips the skill. Reset uses the parent pool or the skill’s AI weight.",
 		"Animations": "The six phases drive the four axe swings. Bash, kick, parry and dodge use their dedicated controllers.",
-		"Modifiers": "Flat changes apply first, then summed percentages, multipliers, overrides and limits. Scope restricts a bonus to a matching tag.",
+		"Modifiers": "Set base keeps later bonuses. Fixed Override replaces the calculated value. Open the modifier editor for scaling and final adjustments.",
 		"Effects": "Inspect simulates this definition. Live practice supports health, stamina, stagger, movement, speed and damage. Other effects are design data.",
 		"Stats": "Use a source stat for a formula. The result is the base plus the source times the multiplier, before modifiers and limits.",
 		"Combat rules": "The Axe combat entry sets parry stagger, input buffer and hitstop for the lab.",
@@ -368,7 +368,10 @@ func properties(row: Dictionary) -> void:
 	var definitions := book.properties(category)
 	for keys in Layout.groups(category, definitions).values():
 		for k in keys:
-			if k in ["targeting", "tags", "logic", "timing"] or (category == "Skills" and k == "animation"): continue
+			if k in ["targeting", "tags", "logic", "timing", "scale_stat", "scale_owner", "read_value"] or (category == "Skills" and k == "animation"): continue
+			if category in ["Modifiers", "Effects"]:
+				if k in ["polarity", "force_base"] and fields.operation != "Set base": continue
+				if k == "stage" and fields.operation not in ["Add", "Subtract"]: continue
 			var spec: S.Property = definitions[k]
 			var inherited = book.values(row.parent).get(k, spec.default_value)
 			field(k, spec, fields[k], inherited, book.customised(selected, k))
@@ -783,6 +786,7 @@ func inspect() -> void:
 	var unit := book.values(who)
 	var item: String = selected if category == "Weapons" else (unit.weapon if characters else weapon)
 	var extra := book.values(selected) if category in ["Skills", "Traits", "Consumables"] else {}
+	if category != "Effects": stat_editor.inspector.sample_effect(self, stats)
 	stats.compute(who, item, {"health": sample_health}, extra)
 	if category == "Effects":
 		var def := book.values(selected)
@@ -801,16 +805,19 @@ func inspect() -> void:
 		sample_health = [100, 50, 20][i]
 		details())
 	y += 42
+	for value in stats.gear_details.values():
+		stat_editor.inspector.draw(self, value, stats.graph, book.title(item) + "   /   ")
 	var stats_to_show: Array = book.values(selected if category == "Stat sets" else unit.stat_set).get("stats", []).duplicate()
 	for k in stats.sources:
-		if "·" in stats.sources[k] and not k in stats_to_show: stats_to_show.append(k)
+		if stats.details[k].lines and not k in stats_to_show: stats_to_show.append(k)
 	for k in stats_to_show:
 		if not stats.stats.has(k): continue
 		label(body, Rect2(18, y, 175, 40), book.title(k), 14)
-		label(body, Rect2(199, y, 104, 40), String.num(stats.stats[k], 2) + " " + book.values(k).unit, 15, MINT)
+		label(body, Rect2(199, y, 104, 40), stats.details[k].display + " " + book.values(k).unit, 15, MINT)
 		var notes := label(body, Rect2(310, y, 450, 40), stats.sources[k], 13, DIM)
 		notes.tooltip_text = stats.sources[k]
 		y += 40
+		stat_editor.inspector.draw(self, stats.details[k], stats.graph)
 	info("Granted skills and effects", GOLD, 33)
 	for id in stats.grants + stats.active_links:
 		btn(17, 472, book.title(id) + "   ›", jump.bind(id))

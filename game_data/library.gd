@@ -6,6 +6,7 @@ const Conditions := preload("res://game_data/condition_tree.gd")
 const Checks := preload("res://game_data/condition_values.gd")
 const Work := preload("res://game_data/work_flags.gd")
 const Targets := preload("res://game_data/modifier_targets.gd")
+const Graph := preload("res://game_data/stat_graph.gd")
 const Owners := preload("res://game_data/stat_owners.gd")
 const Local := preload("res://game_data/local_entries.gd")
 const Entries := preload("res://game_data/inheritance.gd")
@@ -578,7 +579,7 @@ func validate(require_starter := true, draft := false) -> String:
 			if m.has("skill") and (not rows.has(m.skill) or rows[m.skill].kind != "Skills"): return "Missing skill"
 			for key in m.get("patch", {}):
 				var p = m.patch[key]
-				if not patch_specs.has(key) or not p is Array or p.size() != 2 or not p[0] in S.OPS: return "Invalid override"
+				if not patch_specs.has(key) or not p is Array or p.size() != 2 or not p[0] in S.PATCH_OPS: return "Invalid override"
 				if key in ["animation", "clip", "style"]: return "Use the animation selector"
 				if patch_specs[key].numeric:
 					if not (p[1] is int or p[1] is float) or not is_finite(p[1]): return "Invalid number"
@@ -629,6 +630,8 @@ func validate(require_starter := true, draft := false) -> String:
 				for key in entry.fields:
 					if not _valid_property(patch_specs[key], entry.fields[key]): return "Outside limits: " + title(id) + " / " + key
 	if not draft:
+		var calculation_problem := Graph.validate(self)
+		if calculation_problem: return calculation_problem
 		for id in rows:
 			var issues := Owners.problems(self, id) + Targets.problems(self, id) + Tags.problems(self, id)
 			if issues: return title(id) + " / " + issues[0]

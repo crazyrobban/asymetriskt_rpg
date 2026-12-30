@@ -1,0 +1,134 @@
+extends RefCounted
+## One evaluation context per attack or inspection. Never cache results in the library.
+const Calc := preload("res://game_data/stat_calculation.gd")
+var book
+var actor: String
+var weapon: String
+var disabled: Array
+var bases := {}
+var grants := {}
+var cache := {}
+var visiting := []
+var errors := []
+
+
+func _init(data, wielder := "", item := "", excluded := []) -> void:
+	book = data
+	actor = wielder
+	weapon = item
+	disabled = excluded
+
+
+func bind(owner: String, inputs: Dictionary, mods: Dictionary) -> void:
+	bases[owner] = inputs
+	grants[owner] = mods
+	cache.clear()
+
+
+func _base(owner: String, stat: String):
+	if bases.get(owner, {}).has(stat): return bases[owner][stat]
+	if not book.rows.has(owner) or not book.rows.has(stat): return null
+	var item: Dictionary = book.Owners.resolve(book, owner, stat)
+	return item.base if item.active else null
+
+
+func scaled(owner: String, mod: Dictionary, persistent := false) -> Dictionary:
+	var source: String = mod.get("scale_stat", "")
+	if not source: return mod
+	var from := owner
+	match mod.get("scale_owner", "Same owner"):
+		"Wielder": from = actor
+		"Weapon": from = weapon
+	var mode: String = mod.get("read_value", "Effective")
+	if persistent and mode == "Effective": mode = "Persistent"
+	var result := mod.duplicate()
+	var base = _base(from, source)
+	if base == null:
+		result.unavailable = "Missing " + book.title(source) + " on " + book.title(from)
+		return result
+	var n: float = base
+	if mode != "Base":
+		var other := resolve(from, source, mode == "Persistent")
+		if other.is_empty() or other.has("problem"):
+			result.unavailable = errors.back() if errors else "Missing dependency"
+			return result
+		n = other.effective
+	result.amount = n * mod.amount
+	result.dependency = {"owner": from, "stat": source, "mode": mode, "value": n, "factor": mod.amount}
+	return result
+
+
+func resolve(owner: String, stat: String, persistent := false) -> Dictionary:
+	var key := [owner, stat, persistent]
+	if cache.has(key): return cache[key]
+	if key in visiting:
+		var path := visiting.slice(visiting.find(key)) + [key]
+		errors.append("Circular formula: " + " → ".join(path.map(func(k): return book.title(k[0]) + " / " + book.title(k[1]))))
+		return {}
+	var base = _base(owner, stat)
+	if base == null: return {}
+	visiting.append(key)
+	var before := errors.size()
+	var spec: Dictionary = book.values(stat)
+	var pairs := []
+	var own: Dictionary = grants.get(owner, {})
+	var inputs: Array = own.get(stat, [])
+	if not own.has(stat) and owner != actor:
+		inputs = book.Owners.contributions(book, owner, stat)
+	if spec.derived_from and _base(owner, spec.derived_from) != null:
+		var derived := scaled(owner, {"operation": "Add", "amount": spec.multiplier, "scale_stat": spec.derived_from}, persistent)
+		pairs.append([derived, book.title(spec.derived_from) + " × " + str(spec.multiplier), "derived/" + owner + "/" + stat, spec.derived_from])
+	if spec.modifiable:
+		for pair in inputs:
+			if persistent and pair[0].get("temporary", false): continue
+			var copy: Array = pair.duplicate()
+			if not pair[0].has("unavailable") and (pair.size() < 3 or pair[2] not in disabled):
+				copy[0] = scaled(owner, pair[0], persistent)
+			pairs.append(copy)
+	var result := Calc.calculate(base, book.Owners.policy(book, stat), pairs, disabled)
+	result.stat = stat
+	result.owner = owner
+	if errors.size() > before: result.problem = errors.back()
+	visiting.pop_back()
+	cache[key] = result
+	return result
+
+
+# Publish only acyclic calculated reads. A raw base is a leaf, including self-reads.
+static func validate(book) -> String:
+	var edges := {}
+	for stat in book.stat_ids():
+		var parent: String = book.values(stat).derived_from
+		if parent:
+			for kind in book.Owners.policy(book, stat).modes:
+				edges.get_or_add([kind, stat], []).append([kind, parent])
+	for id in book.rows:
+		var kind: String = book.rows[id].kind
+		var mods := []
+		if kind == "Modifiers": mods.append(book.values(id))
+		if book.properties(kind).has("modifiers"):
+			for grant in book.Entries.resolve(book, id, "modifiers").active:
+				mods.append(book.Targets.merge(book.values(grant.id), grant.params))
+		for mod in mods:
+			if mod.scale_stat and mod.read_value != "Base":
+				var target: String = mod.targeting.get("kind", "")
+				if not target: target = "Characters" if mod.recipient == "Wielder" else kind
+				var source: String = {"Same owner": target, "Wielder": "Characters", "Weapon": "Weapons"}[mod.scale_owner]
+				edges.get_or_add([target, mod.stat], []).append([source, mod.scale_stat])
+	var finished := {}
+	for stat in edges:
+		var problem := _check(book, edges, stat, [], finished)
+		if problem: return problem
+	return ""
+
+
+static func _check(book, edges: Dictionary, stat: Array, path: Array, finished: Dictionary) -> String:
+	if finished.has(stat): return ""
+	if stat in path:
+		var cycle := path.slice(path.find(stat)) + [stat]
+		return "Circular formula: " + " → ".join(cycle.map(func(k): return k[0] + " / " + book.title(k[1])))
+	for other in edges.get(stat, []):
+		var problem := _check(book, edges, other, path + [stat], finished)
+		if problem: return problem
+	finished[stat] = true
+	return ""

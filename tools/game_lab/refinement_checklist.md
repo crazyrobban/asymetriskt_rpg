@@ -21,7 +21,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 - [x] 8. Connect [properties and stats](#properties-stats-and-modifier-targeting) to their owners. Distinguish item damage from an actor's damage bonus.
 - [x] 9. Give modifiers explicit targets. Verify an adjustment to Frostbite's Heavy Attack leaves other attacks alone.
 - [x] 10. Extend [conditions and tag checks](#tags-and-property-checks-in-conditions) to properties, sources and targets.
-- [ ] 11. Unify permanent and temporary calculations. Check two ordinary +20% bonuses on 100 give 140 regardless of source.
+- [x] 11. Unify [permanent and temporary calculations](README.md#stat-calculations-rpg-158). Check two ordinary +20% bonuses on 100 give 140 regardless of source.
 - [ ] 12. Add [stacking groups](#modifier-stacking-and-reusable-stacking-groups), limits, diminishing returns and reusable calculation profiles.
 
 ### Phase 1 and 2 audit
@@ -745,6 +745,11 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 A stacking group tells Game Lab what to do when several effects compete or combine on the same target. Resolve which effects count first. Then calculate the stat using the active contributions. Treat the settings below as examples to test.
 
 ### A predictable calculation order
+
+RPG-158 adds the [shared calculation](../../game_data/stat_calculation.gd), [stat dependencies](../../game_data/stat_graph.gd) and [static inspection](README.md#stat-calculations-rpg-158). The remaining items include a dedicated Calculations page and the broader stacking experiments. Keep the existing fixed override distinct from a modifiable base replacement.
+
+- [x] Check mixed permanent and temporary percentages, explicit multipliers, forced and negative overrides, final points, rounding and caps. [Test scaling and publication](../../tests/game_lab_calculations.gd) independently of the original library.
+- [x] Inspect sources, suppression and dependencies, compare excluded grants and preview player descriptions without changing the owner. [Check the editor](../../tests/game_lab_calculations_ui.gd).
 
 - [ ] In **Game Data → Calculations → Modifiers**, use the same calculation for equipment, passives and temporary buffs. Start with the resolved base, add and subtract flat points, sum ordinary percentage changes and apply that sum once, apply explicit multipliers, then enforce the stat's limits. Show an inherited base or local item value separately from combat modifiers. Flag conflicting fixed-value effects for review.
 - [ ] Walk through 100 base + 20 points − 10 points = 110. A combined +50% gives 165, then ×1.2 gives 198. A maximum of 250 leaves 198 unchanged. Lower it to 180 and show where 18 points were lost. Try changing equipment order and applying the same bonuses through different sources.

@@ -16,7 +16,7 @@ static func policy(book, stat: String) -> Dictionary:
 	var data: Dictionary = book.values(stat)
 	# Legacy character stat limits were also effective limits. Preserve them.
 	var result := {"modes": {"Characters": "Universal"}, "field": "", "inherit": true,
-		"overrides": true, "whole": false, "increment": 0.1, "decimals": 2, "rounding": "None",
+		"higher": stat not in ["weight", "cost", "cooldown", "mass", "noise"], "overrides": true, "whole": false, "increment": 0.1, "decimals": 2, "rounding": "None",
 		"floor": data.minimum, "ceiling": data.maximum}
 	for key in book.lineage(stat):
 		result.merge(book.rows[key].get("stat_config", {}), true)
@@ -56,7 +56,7 @@ static func register_field(book, kind: String, key: String) -> String:
 	if not stat: return ""
 	book.rows[stat].fields = {"base": spec.default_value, "minimum": spec.minimum, "maximum": spec.maximum,
 		"category": kind, "unit": spec.unit}
-	configure(book, stat, {"modes": modes, "field": key, "increment": spec.step,
+	configure(book, stat, {"modes": modes, "field": key, "increment": spec.step, "higher": key not in ["weight", "mass", "cost", "cooldown", "noise"],
 		"floor": null, "ceiling": null, "decimals": 0 if spec.step >= 1 else 2})
 	return stat
 
@@ -77,7 +77,7 @@ static func structure(book, id: String) -> String:
 					if not value is Dictionary: return "Invalid stat owners"
 					for owner in value:
 						if owner not in OWNERS or value[owner] not in MODES: return "Unknown stat owner or mode"
-				"whole", "inherit", "overrides":
+				"whole", "inherit", "overrides", "higher":
 					if not value is bool: return "Invalid stat permission"
 				"field":
 					if not value is String: return "Invalid field binding"
@@ -140,16 +140,7 @@ static func valid_base(value: float, data: Dictionary, cfg: Dictionary) -> bool:
 
 
 static func finish(value: float, cfg: Dictionary) -> Dictionary:
-	var rounded := value
-	match cfg.rounding:
-		"Nearest": rounded = roundf(value)
-		"Down": rounded = floorf(value)
-		"Up": rounded = ceilf(value)
-	var effective := rounded
-	if cfg.floor != null: effective = maxf(effective, cfg.floor)
-	if cfg.ceiling != null: effective = minf(effective, cfg.ceiling)
-	return {"calculated": value, "rounded": rounded, "effective": effective,
-		"excess": rounded - effective, "display": String.num(effective, cfg.decimals)}
+	return S.Calc.finish(value, cfg)
 
 
 static func assign(book, id: String, stat: String, changes: Dictionary) -> void:
@@ -286,37 +277,24 @@ static func contributions(book, id: String, stat: String) -> Array:
 		var mod: Dictionary = book.values(grant.id).merged(grant.params, true)
 		if mod.get("targeting", {}) or mod.stat != stat or mod.get("recipient", "Wielder") != "Item": continue
 		var data: Dictionary = book.values(id)
-		if mod.scope and mod.scope not in data.get("tags", []): continue
-		if mod.condition and not book.Local.allowed(book, mod.condition, data): continue
-		result.append([mod, book.title(grant.id)])
+		if mod.scope and mod.scope not in data.get("tags", []): mod.unavailable = "Scope tag missing"
+		if mod.condition and not book.Local.allowed(book, mod.condition, data): mod.unavailable = "Condition unmet"
+		result.append([mod, book.title(grant.id), "%s/%s/%s" % [id, grant.source, grant.id], grant.id])
 	return result
 
 
 static func apply(book, stat: String, base: float, mods: Array) -> Dictionary:
-	var cfg := policy(book, stat)
-	var n := base
-	var trace := []
-	if book.values(stat).modifiable:
-		for op in S.OPS:
-			var pct := 0.0
-			for pair in mods:
-				var m: Dictionary = pair[0]
-				if m.operation != op: continue
-				trace.append("%s   %s %s" % [pair[1], op, str(m.amount)])
-				if op == "Percent": pct += m.amount
-				else: n = book.change(n, op, m.amount)
-			if op == "Percent": n *= 1.0 + pct / 100.0
-	var result := finish(n, cfg)
-	result.trace = trace
-	return result
+	return S.Calc.calculate(base, policy(book, stat), mods if book.values(stat).modifiable else [])
 
 
-static func inspect(book, id: String, stat: String) -> Dictionary:
+static func inspect(book, id: String, stat: String, disabled := []) -> Dictionary:
 	var item := resolve(book, id, stat)
 	if not item.active: return item
 	var mods := contributions(book, id, stat)
 	if mods and not book.values(stat).modifiable: item.error = "Modifiers are disabled"
-	item.merge(apply(book, stat, item.base, mods))
+	var graph = book.Graph.new(book, "", id if book.rows[id].kind == "Weapons" else "", disabled)
+	graph.bind(id, {stat: item.base}, {stat: mods})
+	item.merge(graph.resolve(id, stat))
 	return item
 
 

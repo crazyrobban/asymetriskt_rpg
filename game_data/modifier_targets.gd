@@ -148,6 +148,13 @@ static func compatible(kind: String, other: String) -> bool:
 
 static func issue(book, mod: Dictionary) -> String:
 	var cfg: Dictionary = mod.get("targeting", {})
+	if mod.get("stage", "Automatic") != "Automatic" and mod.operation not in ["Add", "Subtract"]:
+		return "Only point adjustments can move between flat and final stages"
+	if mod.get("scale_stat", ""):
+		if mod.scale_stat == mod.stat and mod.get("read_value") != "Base" and mod.get("scale_owner") == "Same owner":
+			return "Circular formula: choose Base or another source stat"
+		var kind: String = {"Wielder":"Characters", "Weapon":"Weapons"}.get(mod.scale_owner, cfg.get("kind", ""))
+		if kind and book.Owners.mode(book, mod.scale_stat, kind) == "Incompatible": return "Incompatible scaling source"
 	if mod.get("timing","Automatic") not in book.Timing.choices(book,mod): return "Incompatible condition timing"
 	if not cfg: return ""
 	if not book.rows.has(mod.stat) or book.Owners.mode(book, mod.stat, cfg.kind) == "Incompatible":
@@ -307,37 +314,75 @@ static func collect(book, ctx: Dictionary, id: String, kind: String, trace: Arra
 		var title: String = book.title(grant.owner) + " / " + book.title(grant.id)
 		verdict.merge({"source": title, "token": grant.token, "stat": mod.stat, "operation": mod.operation, "amount": mod.amount})
 		trace.append(verdict)
-		if verdict.state == "Applied": result.get_or_add(mod.stat, []).append([mod, title])
+		var entry: Dictionary = mod if verdict.state == "Applied" else mod.merged({"unavailable": verdict.reason})
+		result.get_or_add(mod.stat, []).append([entry, title, grant.token, grant.id])
 	return result
 
 
 # Apply after the selected slot's own patches. Never mutate the shared skill,
 # item, effect, or the actor's permanent stats.
-static func evaluate(book, ctx: Dictionary, id: String, kind: String, fields: Dictionary) -> Dictionary:
+static func prepare(book, ctx: Dictionary, id: String, kind: String, fields: Dictionary, temporary := {}) -> Dictionary:
 	var trace := []
 	var mods := collect(book, ctx, id, kind, trace)
-	var result := fields.duplicate()
-	var stats := {}
-	for stat in mods:
+	for stat in temporary: mods.get_or_add(stat, []).append_array(temporary[stat])
+	var graph = ctx.get("graph")
+	if not graph:
+		graph = book.Graph.new(book, ctx.actor, ctx.weapon, ctx.get("disabled", []))
+		if ctx.actor: graph.bind(ctx.actor, ctx.inputs, {})
+	var inputs := {}
+	var keys := mods.keys()
+	if book.rows.has(id):
+		for stat in book.stat_ids():
+			if stat in keys or not book.rows[stat].has("stat_config"): continue
+			var cfg: Dictionary = book.Owners.policy(book, stat)
+			if cfg.modes.has(kind) and (cfg.field or book.Owners.contributions(book, id, stat)): keys.append(stat)
+	for stat in keys:
 		var cfg: Dictionary = book.Owners.policy(book, stat)
 		var base = fields.get(cfg.field)
-		if not cfg.field:
-			var item: Dictionary = book.Owners.resolve(book, id, stat)
-			if item.active: base = item.base
+		var local := []
+		if book.rows.has(id):
+			local = book.Owners.contributions(book, id, stat)
+			if not cfg.field or local or kind in ["Weapons", "Armour"]:
+				var item: Dictionary = book.Owners.resolve(book, id, stat)
+				if item.active: base = item.base
 		if base == null:
 			for line in trace:
 				if line.stat == stat and line.state == "Applied":
 					line.state = "Inactive"
 					line.reason = "Missing stat"
 			continue
-		var value: Dictionary = book.Owners.apply(book, stat, base, mods[stat])
+		inputs[stat] = base
+		mods[stat] = local + mods.get(stat, [])
+	graph.bind(id, inputs, mods)
+	return {"graph": graph, "inputs": inputs, "trace": trace, "fields": fields.duplicate(), "id": id}
+
+
+static func annotate(trace: Array, stat: String, value: Dictionary) -> void:
+	for line in trace:
+		if line.stat != stat: continue
+		line.before = value.base
+		line.after = value.effective
+		for row in value.lines:
+			if row.token != line.token: continue
+			line.amount = row.amount
+			if row.state != "Applied":
+				line.state = row.state
+				line.reason = row.reason
+
+
+static func calculate(book, request: Dictionary) -> Dictionary:
+	var stats := {}
+	for stat in request.inputs:
+		var cfg: Dictionary = book.Owners.policy(book, stat)
+		var value: Dictionary = request.graph.resolve(request.id, stat)
 		stats[stat] = value
-		if cfg.field: result[cfg.field] = value.effective
-		for line in trace:
-			if line.stat == stat:
-				line.before = base
-				line.after = value.effective
-	return {"fields": result, "trace": trace, "stats": stats}
+		if cfg.field: request.fields[cfg.field] = value.effective
+		annotate(request.trace, stat, value)
+	return {"fields": request.fields, "trace": request.trace, "stats": stats}
+
+
+static func evaluate(book, ctx: Dictionary, id: String, kind: String, fields: Dictionary) -> Dictionary:
+	return calculate(book, prepare(book, ctx, id, kind, fields))
 
 
 static func moves(book, actor: String, weapon: String, inputs := {}, disabled := []) -> Dictionary:

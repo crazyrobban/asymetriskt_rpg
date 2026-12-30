@@ -5,6 +5,10 @@ const S := Library.S
 var book: Library
 var stats := {}
 var details := {}
+var gear_details := {}
+var graph
+var sequence := 0
+var revision := 0
 var inactive := []
 var sources := {}
 var active_links := []
@@ -65,20 +69,23 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 	target_trace.clear()
 	watched.clear()
 	var modifiers := Library.Targets.collect(book, target_context, actor, "Characters", target_trace)
-	var item_result := Library.Targets.evaluate(book, target_context, weapon, "Weapons", equipment)
-	gear = item_result.fields
-	target_trace.append_array(item_result.trace)
+	graph = Library.Graph.new(book, actor, weapon, disabled_grants)
+	target_context.graph = graph
+	# Temporary weapon bonuses must join local and targeted grants before any rounding.
+	var temporary_weapon := {}
+	for stack in pending.values():
+		for fx in stack:
+			if fx.stat in inputs or fx.stat in temporary_weapon: continue
+			if Library.Owners.mode(book, fx.stat, "Weapons") == "Incompatible": continue
+			temporary_weapon[fx.stat] = buffs("Self", fx.stat)
+	var request := Library.Targets.prepare(book, target_context, weapon, "Weapons", equipment, temporary_weapon)
+	var armour_requests := []
 	var ambiguous := {}
 	for id in categories + ["action"]:
 		if not id: continue
 		var row := extra if id == "action" else Library.Owners.effective(book, id)
 		if id in unit.armour:
-			row = Library.Targets.evaluate(book, target_context, id, "Armour", row).fields
-			for field in ["weight", "noise", "base_protection"] + S.Armour.RESISTS:
-				if not row[field]: continue
-				var stat: String = "armour" if field == "base_protection" else field
-				if not modifiers.has(stat): modifiers[stat] = []
-				modifiers[stat].append([{"operation": "Add", "amount": row[field]}, book.title(id)])
+			armour_requests.append(Library.Targets.prepare(book, target_context, id, "Armour", row))
 		for learned in row.get("grants", []) + row.get("skills", []):
 			if learned not in grants: grants.append(learned)
 		if row.get("effects", []):
@@ -110,35 +117,55 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 			if mod.stat and not inputs.has(mod.stat):
 				inactive.append(book.title(grant.id) + " / missing " + book.title(mod.stat))
 				continue
-			if not mod.stat or (mod.scope and not mod.scope in tags): continue
+			if not mod.stat: continue
+			if mod.scope and not mod.scope in tags: mod.unavailable = "Scope tag missing"
 			if mod.condition:
 				var decision := Library.Timing.evaluate(book,mod,target_context)
 				watched.append_array(decision.dependencies)
-				if decision.state != 1: continue
+				if decision.state != 1: mod.unavailable = "Condition unmet"
 			if not modifiers.has(mod.stat): modifiers[mod.stat] = []
-			modifiers[mod.stat].append([mod, book.title(id) if id != "action" else "Skill"])
+			var token := "%s/%s/%s" % [id, grant.get("source", id), grant.id]
+			modifiers[mod.stat].append([mod, book.title(id) if id != "action" else "Skill", token, grant.id])
 	for key in inputs:
-		if book.rows.has(key) and book.rows[key].kind == "Stats": _stat(key, inputs, modifiers)
+		var temporary := buffs("Self", key)
+		if temporary: modifiers.get_or_add(key, []).append_array(temporary)
+	graph.bind(actor, inputs, modifiers)
+	for armour in armour_requests:
+		var piece := Library.Targets.calculate(book, armour)
+		target_trace.append_array(piece.trace)
+		for field in ["weight", "noise", "base_protection"] + S.Armour.RESISTS:
+			if not piece.fields[field]: continue
+			var stat: String = "armour" if field == "base_protection" else field
+			modifiers.get_or_add(stat, []).append([{"operation": "Add", "amount": piece.fields[field]},
+				book.title(armour.id), armour.id + "/" + field, armour.id])
+	if armour_requests: graph.bind(actor, inputs, modifiers)
+	var item_result := Library.Targets.calculate(book, request)
+	gear = item_result.fields
+	gear_details = item_result.stats
+	target_trace.append_array(item_result.trace)
+	for key in inputs:
+		if not book.rows.has(key) or book.rows[key].kind != "Stats": continue
+		var result: Dictionary = graph.resolve(actor, key)
+		Library.Targets.annotate(target_trace, key, result)
+		details[key] = result
+		var notes: Array = ["Base " + str(result.base)] + result.trace
+		if result.excess: notes.append("Limit · " + str(result.excess) + " unused")
+		sources[key] = "  ·  ".join(notes)
+		stats[key] = result.effective
 	for line in target_trace:
 		if line.has("condition"): watched.append_array(line.condition.dependencies)
 	return stats
 
 
-func _stat(key: String, base: Dictionary, mods: Dictionary) -> float:
-	if stats.has(key): return stats[key]
-	var spec := book.values(key)
-	var n: float = base[key]
-	var notes := PackedStringArray(["Base " + str(n)])
-	if spec.derived_from and base.has(spec.derived_from):
-		n += _stat(spec.derived_from, base, mods) * spec.multiplier
-		notes.append(book.title(spec.derived_from) + " × " + str(spec.multiplier))
-	var result := Library.Owners.apply(book, key, n, mods.get(key, []))
-	details[key] = result
-	notes.append_array(PackedStringArray(result.trace))
-	if result.excess: notes.append("Limit · " + str(result.excess) + " unused")
-	sources[key] = "  ·  ".join(notes)
-	stats[key] = result.effective
-	return stats[key]
+func buffs(target: String, stat: String) -> Array:
+	var result := []
+	for id in pending:
+		for fx in pending[id]:
+			if fx.target != target or fx.stat != stat or fx.interval != 0: continue
+			if stat in ["health", "stamina"]: continue # Pools are changed by the event itself.
+			var token := "%s/%s" % [id, fx.get("sequence", 0)]
+			result.append([fx.merged({"temporary": true}), book.title(id), token, id])
+	return result
 
 
 # Contextual preview. Do not assign the weapon, edit a skill or save the result.
@@ -167,15 +194,18 @@ func attack(actor: String, weapon: String, slot: String, event := {}) -> Diction
 	else:
 		target_context = Library.Targets.context(book, "", weapon, move.skill, slot)
 		target_context.disabled = disabled_grants
+		graph = Library.Graph.new(book, "", weapon, disabled_grants)
+		target_context.graph = graph
 		var weapon_result := Library.Targets.evaluate(book, target_context, weapon, "Weapons", Library.Owners.effective(book, weapon))
 		gear = weapon_result.fields
+		gear_details = weapon_result.stats
 		target_trace = weapon_result.trace
 	target_context.skill_fields = move.fields
 	var action := Library.Targets.evaluate(book, target_context, move.skill, "Skills", move.fields)
 	var physical: float = gear.base_damage * (1.0 + bonus / 100.0)
 	return {"weapon": gear.base_damage, "bonus": bonus, "actor_damage": physical,
 		"skill": move.skill, "scale": action.fields.damage_scale, "cost": action.fields.cost,
-		"trace": target_trace + action.trace,
+		"trace": target_trace + action.trace, "calculations": action.stats,
 		"damage": gear.base_damage * clampf(action.fields.damage_scale * (1.0 + bonus / 100.0), 0, 300) / 100.0}
 
 
@@ -191,17 +221,24 @@ func trigger(event: String, context: Dictionary) -> Array:
 		if not fx.trigger or book.values(fx.trigger).event != event or Library.Conditions.check_id(book,fx.condition,ctx).state != 1: continue
 		if fx.chance <= 0 or (fx.chance < 100 and rng.randf() * 100 >= fx.chance): continue
 		var stack: Array = pending.get(id, [])
+		var refreshed: int = stack[0].get("sequence", 0) if stack and fx.stacking == "Refresh" else 0
 		if stack.size() > 0:
 			if fx.stacking == "Unique": continue
 			if fx.stacking == "Keep strongest" and absf(stack[0].amount) > absf(fx.amount): continue
 			if fx.stacking != "Stack": stack.clear()
 			elif stack.size() >= fx.max_stacks: stack.pop_front()
+		if refreshed:
+			fx.sequence = refreshed
+		else:
+			sequence += 1
+			fx.sequence = sequence
 		fx.id = id
 		fx.remaining = fx.duration
 		fx.wait = fx.interval
 		if fx.duration > 0:
 			stack.append(fx)
 			pending[id] = stack
+			if not fx.interval: revision += 1
 		if fx.interval == 0 or fx.duration == 0: results.append(fx)
 	return results
 
@@ -217,17 +254,24 @@ func advance(seconds: float) -> Array:
 				while fx.wait <= 0.00001:
 					results.append(fx)
 					fx.wait += fx.interval
-			if fx.remaining <= 0.00001: stack.erase(fx)
+			if fx.remaining <= 0.00001:
+				stack.erase(fx)
+				if not fx.interval: revision += 1
 		if stack.is_empty(): pending.erase(id)
 	return results
 
 
-# Temporary buffs are evaluated over the current value and disappear cleanly
-# on expiry. Interval effects instead deliver individual ticks in advance().
+# Standalone target without a character sheet (e.g. the enemy in Playtest).
 func adjusted(target: String, stat: String, base: float) -> float:
-	var result := base
-	for stack in pending.values():
-		for fx in stack:
-			if fx.target == target and fx.stat == stat and fx.interval == 0:
-				result = Library.change(result, fx.operation, fx.amount)
-	return result
+	var mods := buffs(target, stat)
+	if target == "Self" and details.has(stat) and is_equal_approx(base, stats[stat]):
+		var owner: String = details[stat].owner
+		var copy := Library.Graph.new(book, owner, graph.weapon, disabled_grants)
+		copy.bases = graph.bases
+		copy.grants = graph.grants.duplicate()
+		copy.grants[owner] = graph.grants[owner].duplicate()
+		var pairs: Array = graph.grants[owner].get(stat, [])
+		copy.grants[owner][stat] = pairs.filter(func(pair): return not pair[0].get("temporary", false)) + mods
+		return copy.resolve(owner, stat).effective
+	if not mods: return base
+	return Library.Owners.apply(book, stat, base, mods).effective

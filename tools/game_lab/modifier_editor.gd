@@ -5,7 +5,8 @@ const Book := preload("res://game_data/library.gd")
 const Stats := preload("res://game_data/character_stats.gd")
 const T := Book.Targets
 const RED := Color("ffac8f")
-const OPS := ["Add", "Subtract", "Percent", "Percent", "Multiply", "Override", "Minimum", "Maximum"]
+const OPS := ["Add", "Subtract", "Percent", "Percent", "Multiply", "Override", "Minimum", "Maximum", "Set base"]
+const Calc := Book.S.Calc
 var d
 var work: Book
 var host_id := ""
@@ -117,6 +118,8 @@ func start(desk, use := {}) -> void:
 		mod = {"timing":"Automatic", "condition": "", "scope": "", "recipient": "Wielder", "operation": "Percent", "amount": 20.0,
 			"stat": Book.Owners.register_field(work, "Skills", "damage_scale"), "targeting": T.rule("Skills")}
 		mod.targeting.mode = "Specific"
+	for key in ["scale_stat", "scale_owner", "read_value", "stage", "force_base", "polarity"]:
+		if not mod.has(key): mod[key] = work.properties("Modifiers")[key].default_value
 	cfg = mod.targeting
 	if not cfg:
 		var kind: String = d.category if mod.recipient == "Item" else "Characters"
@@ -135,7 +138,7 @@ func start(desk, use := {}) -> void:
 func _store() -> void:
 	var book: Book = d.book
 	book.checkpoint()
-	var bindings := [mod.stat]
+	var bindings := [mod.stat, mod.scale_stat]
 	for old in cfg.get("parked", {}).values(): bindings.append(T.name_for(work, old.stat))
 	for key in bindings:
 		if not book.rows.has(key) and work.rows.has(key): book.rows[key] = work.rows[key].duplicate(true)
@@ -279,6 +282,49 @@ func _stat_options() -> void:
 	y += 39
 
 
+func _calculation_option(key: String, caption: String, options_list: Array) -> void:
+	_label(caption)
+	_choice(163, 381, options_list, options_list.find(mod[key]), func(i):
+		mod[key] = options_list[i]
+		draw())
+	_restore(key, mod, inherited)
+	y += 39
+
+
+func _calculation() -> void:
+	var hint: String = Calc.stage(mod)
+	if mod.scale_stat: hint += "   ·   " + work.title(mod.scale_stat) + " × " + str(mod.amount)
+	if mod.operation == "Set base" and mod.force_base: hint += "   ·   Forced"
+	if not _fold("calculation", "Calculation   ·   " + hint): return
+	if mod.operation in ["Add", "Subtract"]:
+		_calculation_option("stage", "Apply during", Calc.STAGES)
+		_label("Flat points go before percentages. Final points go after multipliers.", DIM, 23, 588)
+		y += 34
+	if mod.operation == "Set base":
+		_calculation_option("polarity", "Type", Calc.TYPES)
+		_button(163, 381, "Force within this type   ·   " + ("On" if mod.force_base else "Off"), func():
+			mod.force_base = not mod.force_base
+			draw())
+		_restore("force_base", mod, inherited)
+		y += 39
+		_label("Negative wins. Automatic uses the original base and stat direction.", DIM, 23, 588)
+		y += 34
+	_calculation_option("scale_owner", "Read from", Calc.SOURCES)
+	var kind: String = {"Same owner": cfg.kind, "Wielder": "Characters", "Weapon": "Weapons"}[mod.scale_owner]
+	var ids := [""] + work.stat_ids().filter(func(k): return Book.Owners.mode(work, k, kind) != "Incompatible")
+	if mod.scale_stat and mod.scale_stat not in ids: ids.append(mod.scale_stat)
+	_label("Scale from")
+	_choice(163, 381, ids.map(func(k): return work.title(k) if k else "Fixed amount"), ids.find(mod.scale_stat), func(i):
+		mod.scale_stat = ids[i]
+		draw())
+	_restore("scale_stat", mod, inherited)
+	y += 39
+	if mod.scale_stat:
+		_calculation_option("read_value", "Value source", Calc.READS)
+		_label("Base is unmodified. Persistent excludes temporary effects.", DIM, 23, 588)
+		y += 34
+
+
 func draw() -> void:
 	d.empty(body)
 	y = 14
@@ -293,29 +339,36 @@ func draw() -> void:
 	var points: bool = work.values(mod.stat).get("unit") == "%"
 	var unit := "percentage points" if points else "value"
 	var ops := ["Increase by " + unit, "Decrease by " + unit, "Increase by percentage", "Decrease by percentage",
-		"Advanced   ·   Multiply", "Advanced   ·   Set fixed value", "Advanced   ·   Set minimum", "Advanced   ·   Set maximum"]
+		"Advanced   ·   Multiply", "Advanced   ·   Set fixed value", "Advanced   ·   Set minimum", "Advanced   ·   Set maximum",
+		"Set base value   ·   Bonuses still apply"]
 	var op := 3 if mod.operation == "Percent" and mod.amount < 0 else OPS.find(mod.operation)
 	_label("Operation")
 	_choice(163, 381, ops, op, func(i):
 		mod.operation = OPS[i]
+		if mod.operation not in ["Add", "Subtract"]: mod.stage = "Automatic"
+		if mod.operation != "Set base":
+			mod.force_base = false
+			mod.polarity = "Automatic"
 		mod.amount = absf(mod.amount) * (-1 if i == 3 else 1)
 		draw())
 	_restore("operation", mod, inherited)
 	y += 39
-	_label("Amount")
+	_label("Scale factor" if mod.scale_stat else "Amount")
 	var spin := SpinBox.new()
 	spin.max_value = 10000
-	spin.min_value = 0 if op < 4 and (mod.amount >= 0 or op == 3) else -10000
+	spin.min_value = 0 if not mod.scale_stat and op < 4 and (mod.amount >= 0 or op == 3) else -10000
 	spin.step = 0.000001
 	spin.custom_arrow_step = 1
 	spin.value = -mod.amount if op == 3 else mod.amount
 	spin.suffix = "%" if op in [2,3] else ("pp" if points and op in [0,1] else work.values(mod.stat).get("unit", ""))
+	if mod.scale_stat: spin.suffix = "×"
 	spin.value_changed.connect(func(n):
 		mod.amount = -n if op == 3 else n
 		_preview())
 	put(body, spin, Rect2(163, y, 381, 33))
 	_restore("amount", mod, inherited)
 	y += 39
+	_calculation()
 	_label("Applies to")
 	_choice(163, 381, T.MODES, T.MODES.find(cfg.mode), func(i):
 		draw()
@@ -480,9 +533,11 @@ func _preview() -> void:
 			else: weapon = ids[i]
 			_preview())
 	var ctx := T.context(work, actor, weapon)
+	var stats := Stats.new(work)
 	if actor:
-		var stats := Stats.new(work)
-		ctx.inputs = stats.compute(actor, weapon).duplicate()
+		stats.compute(actor, weapon)
+		ctx.inputs = stats.target_context.inputs
+	else: stats.graph = Book.Graph.new(work, actor, weapon)
 	ctx.using = using_weapon
 	ctx.direction = "Incoming" if incoming else "Outgoing"
 	ctx.equipped = shared or host_id in [actor, weapon] or (d.category != "Weapons" and d.category != "Characters")
@@ -499,8 +554,10 @@ func _preview() -> void:
 	var target: String = cfg.mode
 	if cfg.include and cfg.mode != "All": target = ", ".join(cfg.include.map(func(e): return T.label(work, e)))
 	var meaning := {"Add": "Add", "Subtract": "Subtract", "Percent": "Increase by" if mod.amount >= 0 else "Decrease by",
-		"Multiply": "Multiply by", "Minimum": "Set minimum to", "Maximum": "Set maximum to", "Override": "Set to"}
+		"Multiply": "Multiply by", "Minimum": "Set minimum to", "Maximum": "Set maximum to", "Override": "Set fixed value to", "Set base": "Set base to"}
 	if mod.operation == "Percent": amount = str(absf(mod.amount)) + "%"
+	if mod.scale_stat: amount = "%s %s × %s" % [mod.read_value, work.title(mod.scale_stat), mod.amount]
+	if mod.stage == "Final": amount += " after multipliers"
 	summary.text = "%s   ·   %s %s   ·   %s   /   %s" % [work.title(mod.stat), meaning[mod.operation], amount, cfg.kind, target]
 	if cfg.exclude: summary.text += "   except " + ", ".join(cfg.exclude.map(func(e): return T.label(work, e)))
 	var effective := T.defaults(work, cfg, host_id)
@@ -538,7 +595,12 @@ func _preview() -> void:
 		var line := {"name": work.title(id), "detail": verdict.state + "   ·   " + verdict.reason, "value": "—"}
 		if item.slot: line.name += "   /   " + item.slot.capitalize()
 		if verdict.state == "Applied":
-			var calculated := Book.Owners.apply(work, mod.stat, base, [[mod, work.title(host_id)]] if preview_on else [])
+			var scaled: Dictionary = stats.graph.scaled(id, mod)
+			if scaled.has("unavailable"):
+				line.detail = scaled.unavailable
+				skipped.append(line)
+				continue
+			var calculated := Book.Owners.apply(work, mod.stat, base, [[scaled, work.title(host_id)]] if preview_on else [])
 			line.value = "%s → %s %s" % [base, calculated.display, unit]
 			line.detail += "   ·   " + (work.title(host_id) + "   ·   " + meaning[mod.operation] + " " + amount if preview_on else "Disabled in preview")
 			applied.append(line)
@@ -557,8 +619,11 @@ func _preview() -> void:
 			for line in lines:
 				label(results, Rect2(22, at, 316, 29), line.name, 14)
 				label(results, Rect2(344, at, 188, 29), line.value, 15, MINT)
-				label(results, Rect2(22, at + 27, 509, 26), line.detail, 13, DIM).tooltip_text = line.detail
-				at += 59
+				var height := 47 if line.detail.length() > 66 else 26
+				var note := label(results, Rect2(22, at + 27, 509, height), line.detail, 13, DIM)
+				note.tooltip_text = line.detail
+				note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				at += 33 + height
 	var note := label(results, Rect2(22, at + 8, 504, 70), "Preview only changes this view. Playtest uses supported combat fields. Published gameplay uses bound axe damage and timing.", 13, DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	results.custom_minimum_size = Vector2(539, at + 90)
