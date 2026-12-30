@@ -700,3 +700,37 @@ Extend the existing Game Lab resources. A trigger says when to check, conditions
 - [ ] Compare outgoing fire damage, damage with two-handed weapons, defensive skill stamina costs, outgoing beneficial durations, incoming harmful durations, one named skill and one specific weapon. Show why each modifier matched or was skipped. If the same modifier matches through both a tag and an explicit selection, count that grant once.
 - [ ] Preview the proposed two-stage duration calculation for Exposed. Four seconds × 1.50 from the warrior's Opening Maker × 0.75 from the knight's Composure gives 4.5 seconds. Sum ordinary percentages within each stage. Compare with putting both in one additive group, which gives five seconds. Show the difference in Game Lab before choosing the rule.
 - [ ] Trace a Steel Great Axe from the Base Damage stat's default of 10 to the Great Axe type's 80. Steel at ×1.2 gives 96. Axe Mastery adds 15% for an effective 110.4 before skill scaling and armour. Unequip the passive to return to 96. Override the type value on one axe, then **Restore base** and verify other axes never changed.
+
+## Configurable trait parameters and inheritance
+
+**The trait designer chooses which settings an item designer can edit.** Start with every setting shared. Expose a parameter only when individual assignments need to vary. One trait definition can serve many items.
+
+### Create a trait in Game Data
+
+- [ ] In **Game Data → Traits**, set the name, description and compatible entity types. Use the existing property groups to add stats, modifiers, effects, rules, granted skills, conditions and tags as needed. For example, Sharpenable applies to weapons and weapon types. Hide it from the armour and character pickers.
+- [ ] Under **Parameters**, let the designer select a setting from the trait or one of its components and enable **Allow local override**. Preview the item editor. Show a friendly label, explanation, units, limits and default from the original field. Keep unexposed settings under the trait designer's control.
+- [ ] Link each parameter to one existing field. For example, expose the activation chance on the trait's Expose effect. Editing it on a mace changes that application only. Check that the game makes one chance roll and leaves other uses of Expose unchanged. Use the duration of Exposed by default unless the effect specifies a duration for that application.
+- [ ] Keep traits independent in the first version. Later, try a **Vampiric Weapon** preset that assigns Life Steal, Blood Affinity, Cursed and Sunlight Weakness together. Each assignment remains visible and editable separately.
+
+### Assign a trait and override individual settings
+
+- [ ] In the item or type editor, choose **Add trait** and expand the assigned trait. Show only the exposed controls. Label each **Default**, **Inherited from…** or **Local**. Provide **Reset** per parameter, **View trait definition**, **Save** and **Cancel**. Warn before changing a shared definition and list affected users.
+- [ ] Save only the trait reference and the fields explicitly overridden at each level. A local change to one parameter must preserve inheritance for every other field. Reset removes the local value and follows the current parent value. Apply live character and status modifiers after resolving the definition, type and item values.
+- [ ] Assign Sharpenable to Great Axe with maximum sharpness 100, maximum damage bonus 20% and loss of 0.5 points per qualifying hit. Keep the eligible damage types fixed in the trait. On one unique axe, set the bonus to 30% and loss to 0.2. Change the shared maximum to 120 and check that both axes inherit it. Verify the ordinary axe still uses 20% and 0.5.
+- [ ] Give Armour Piercing a shared default of 0 flat points and 10% penetration. Set an Iron War Pick to 15% and a Mithril War Pick to 25% using the same trait. Edit the shared flat value and check that it reaches both picks without changing either percentage.
+
+### One Concussive trait on three weapons
+
+Concussive combines a stagger modifier and an Expose effect. Expose the five settings below and keep the requirement for physical contact fixed. The following values are examples for Playtest.
+
+| Exposed parameter | Wooden club | Iron mace | Earthbreaker |
+|---|---:|---:|---:|
+| Stagger bonus | 15% | 50% | 80% |
+| Minimum impact | 15 | 25 | 30 |
+| Base activation chance | 3% | 5% | 15% |
+| Maximum activation chance | 25% | 50% | 75% |
+| Exposed duration | 2 s | 4 s | 6 s |
+
+- [ ] Test stagger inheritance separately. Set the Concussive default to 30%, Mace to 50% and an individual mace to 80%. Reset the individual value to inherit 50%, then reset the type to inherit 30%. Change the default again and check that both follow it. Repeat after saving and reopening Game Lab.
+- [ ] In Playtest, use the same target, structural damage and random seed for each weapon. Test below and above the impact thresholds. Inspect the active modifier, chance, result and duration. Verify that changing one weapon's parameters never adds a second copy of the trait or changes another weapon.
+- [ ] Try other parameter types with Flammable (ignition chance and duration), Conductive (lightning susceptibility and radius), Poisonous (poison type, magnitude and chance), Reinforced (structural damage reduction), Regenerating (amount, interval and delay), Coatable (coating types and duration), Self-Illuminating (light intensity, colour and radius), Cursed (effect, trigger and removal rules) and Water Breathing (duration and stamina cost).
