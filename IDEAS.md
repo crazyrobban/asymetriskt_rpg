@@ -50,6 +50,12 @@ Håll in vänster musknapp för att ladda attacken. Höger musknapp används fö
 
 Vapnets bana avgör vad attacken träffar. Ett brett svep kan träffa flera fiender, medan ett stick kan nå en lucka i rustningen. Samma rörelse kan se olika ut beroende på vapnet. Med W och vänsterklick slår krigaren nedåt med en stridsklubba, medan en spelare med två dolkar stöter båda dolkarna nedåt.
 
+### Höga, medelhöga och låga attacker
+
+Prova att låta varje attack ha en avsedd höjd som följer animationen. Mot en jämnlång motståndare går ett högt svep i huvudhöjd, ett medelhögt svep över bålen och ett lågt svep mot benen. Ett diagonalt hugg kan gå från högt till lågt och ett hugg underifrån från lågt till högt.
+
+Det är vapnets bana under träfffönstret som avgör vilken kroppsdel som faktiskt träffas. Samma höga svärdssvep kan gå över huvudet på en goblin, träffa en människa i huvudet och en stor orch i bröstet. Prova också hur avstånd, höjdskillnader i terrängen och motståndarens hållning påverkar träffen. Kan en motståndare som hukar sig undgå ett högt svep?
+
 ### Egna attackkedjor och kombinationseffekter
 
 Spelaren skulle kunna bygga egna attackkedjor av tekniker som hen låst upp. Var ett slag slutar och åt vilket håll vapnet rör sig avgör vilka attacker som kan följa direkt. Efter ett tungt svep med tvåhandsyxan kan spelaren dra nytta av rörelsen och hugga uppåt, för att sedan hugga nedåt. För att upprepa svepet från samma sida måste spelaren först föra tillbaka yxan.
