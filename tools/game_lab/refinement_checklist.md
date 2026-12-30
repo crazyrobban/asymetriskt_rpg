@@ -317,6 +317,39 @@ Repeat the same heavy hit at impact 80 on level, dry ground. Keep the starting p
 - [ ] Try reaching exactly zero. Let this hit receive protection and break guard. If already exhausted, let the hit bypass guard while armour still applies. Check that repeated hits during the break neither restart the animation nor deepen stamina debt through another block.
 - [ ] Compare Basic Block, Fortified Block (more protection, less mobility), Mobile Guard (faster movement), Braced Guard (resists displacement), Reflective Guard (returns damage), Perfect Guard (rewards raising guard just before impact) and Protective Stance (covers allies).
 
+### Block before armour
+
+- [ ] Resolve a successful block before armour. Confirm a valid guard, direction and coverage after checking dodge and parry. Calculate the stamina cost against the incoming attack. Apply the block to this hit even if paying that cost breaks guard. For example, 20 stamina − 35 leaves −15. The next hit bypasses guard during recovery and still encounters armour.
+- [ ] For each damage type, take the incoming amount × (1 − block mitigation). Use the remaining physical total as **D** in Option C and the effective protection at the struck location as **P**. Keep calculations unrounded until the end. At 100% physical mitigation, physical health damage is zero, including against zero armour.
+- [ ] Compare a 100-point physical hit, 60% block mitigation and 150 protection. Expect 100 without defence, 40 with only the shield and 40 with only armour. Applying armour first in the comparison gives 16. Blocking first leaves 40 for armour, so **40 × 40 / (40 + 150) = 8.42** health damage.
+- [ ] Keep damage mitigation, impact mitigation and stamina efficiency separate on the block skill. Try these values with the same attacker, defender and hit. Higher stamina efficiency lowers the cost. Show the resulting cost in points separately from the temporary cost multiplier in Playtest.
+
+| Block skill | Damage mitigated | Impact mitigated | Stamina efficiency |
+|---|---:|---:|---:|
+| Sword Block | 50% | 15% | 60% |
+| Great Axe Block | 65% | 30% | 75% |
+| Buckler Block | 70% | 25% | 80% |
+| Round Shield Block | 90% | 50% | 100% |
+| Tower Shield Block | 100% | 75% | 130% |
+
+- [ ] Test a flaming sword dealing 80 slashing, 20 blunt and 40 fire. Block 100%, 80% and 25% respectively. Pass 0 slashing and 4 blunt to armour and 30 fire to fire resistance. Try Fireproof, Shock Absorbing and Spell Ward separately to see which components each changes.
+
+### Playtest block settings
+
+- [ ] Add independent temporary controls to **Playtest → Defence → Block**. Allow the full test ranges even when normal equipment has lower limits. Show each original value, current value and reset button. Include **Reset all** and restore the normal values on exit. Keep the saved skill, item and published game unchanged.
+
+| Control | Test range | What to check |
+|---|---:|---|
+| Damage mitigation | 0–100% | Health damage that passes a valid block, with optional per-type settings |
+| Impact mitigation | 0–100% | How much of the incoming impact reaches the defender |
+| Structural damage mitigation | 0–100% | Additional reduction to structural damage derived from the remaining impact |
+| Stamina cost multiplier | 0–300% | Zero cost, normal cost at 100% and triple cost at 300% |
+| Pushback resistance | 0–100% | How far the defender moves after the block |
+
+- [ ] Save four damage/impact comparisons. Try 50%/25% for partial protection, 100%/30% for a shield that transfers substantial force, 100%/75% for a defensive specialist and 100%/100% for full absorption. Hold stamina, structural and pushback settings constant, then vary each separately.
+- [ ] At 100% damage and 30% impact mitigation, an impact of 80 still transmits 56. Confirm zero physical health loss on the block while stamina can fall, structural damage can build and pushback can move the defender. Compare one heavy hit with repeated hits until guard breaks. Avoid applying the same mitigation twice.
+- [ ] Repeat from the front, outside guard coverage, during recovery and with no block. Confirm the override affects only qualifying blocks. In the combat log show incoming components, shield absorption, damage reaching armour, effective protection, health lost, transmitted impact, stamina, structural damage, displacement and guard state. Compare the same event on host and client.
+
 ### Timing a parry
 
 - [ ] Edit preparation, the active deflection window, success, miss, recovery and counterattack windows. Test charging stamina on the attempt. Show what happens when the input is early, on time or late and which attacks are eligible.
