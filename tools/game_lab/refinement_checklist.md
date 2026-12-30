@@ -172,3 +172,77 @@ A **definition ID** identifies the shared design in Game Lab. An **instance ID**
 - [ ] Start with a Heavy Attack that falls short. Try lengthening the weapon by 15 cm, then reset and try a 15 cm longer step. Compare both with a 5 cm longer handle and a 10 cm longer step. Reset the extra hit area to zero for these trials so every hit has a visible explanation.
 - [ ] Record the measured reach for each attempt. A sample preset might show 2.10 m originally and 2.25 m after the combined change. Measure the result because the angle of the swing affects how much extra length reaches the target.
 - [ ] Use the preferred measurements to guide the model or animation revision in Blender. Reimport the asset, disable all temporary adjustments and compare the revised attack with the saved trial. Check contact against both targets and verify that the visible blade reaches the point of impact.
+
+## Impact, interruptions and reactions
+
+These are proposed Playtest rules. The numbers below are examples for comparison. Keep the existing combat values available as a baseline while the team tests the calculations.
+
+### Measure one impact per hit
+
+- [ ] Start with **impact = weapon mass in kg × speed at the contact point in m/s**. Use this as a simple score for comparing hits. Leave the effect on health damage and the differences between cutting, piercing and blunt damage open for separate tests.
+- [ ] Sample the blade, shaft and grip in world space each physics step. Follow the same point on the moving weapon across samples. Divide its displacement by elapsed game time to get velocity. At a hit, estimate velocity where contact occurred and display both speed and direction. Include the step, body rotation, arm motion, grip and weapon length once.
+- [ ] Keep the action's active damage window in charge of when a hit counts. Track one contact per intended hit even if several measurement points touch. Reset samples after a teleport or animation seek. Test smoothing and limits against sudden pose changes without losing genuine peaks.
+- [ ] Compare a 0.5 kg dagger at 12 m/s (6), a 1.5 kg sword at 10 m/s (15), a 3 kg great sword at 12 m/s (36), a 4 kg warhammer at 10 m/s (40) and a 5 kg great axe at 14 m/s (70). Check that a slower swing with the same weapon changes the score.
+
+| Great Axe Heavy Attack trial, 5 kg | Speed | Impact score |
+|---|---:|---:|
+| Early acceleration | 6 m/s | 30 |
+| Blade at peak strike | 16 m/s | 80 |
+| Blade late in the strike | 12 m/s | 60 |
+| Upper shaft at the peak of the same swing | 11 m/s | 55 |
+| Lower shaft at the peak of the same swing | 5 m/s | 25 |
+| Follow-through | 5 m/s | 25 |
+
+- [ ] Compare the blade and shaft at different distances. Show potential impact outside the active window without awarding a hit. Try a 50% slow (8 m/s, 40) and 10% haste (17.6 m/s, 88) on a stationary swing peaking at 16 m/s. Let designers test how strongly these effects influence impact. Changing global Playtest slow motion alone should leave the score at 80.
+- [ ] In **Actions → Impact Analysis**, graph speed over the animation with phase boundaries and active windows. Scrub or step through contact. Show current and peak speed, hit location, direction, mass, impact and predicted reaction against the selected target.
+
+### Traits, modifiers and rules
+
+- [ ] Derive interruption, stagger, structural damage, pushback and knockdown from the shared impact score. Show each outcome's adjustments and relevant target resistance separately. Use **Add modifier** for individual exceptions. A 0% adjustment leaves the calculated value intact. Label temporary calculations and show the source of each change.
+- [ ] In **Game Data → Traits**, combine numeric modifiers, rules and triggered effects. For example, give a skill +50% interrupt strength, prevent knockdown and restore 10 stamina only when it actually interrupts an action. Support **Default** (inherit), **Allow** (eligible after resistance checks) and **Prevent** (exclude the outcome).
+- [ ] Try traits on a weapon type, unique weapon, skill, material, class, passive and temporary effect. Compare an Iron Warhammer with Crushing and Concussive against Earthbreaker, which inherits both and adds Repelling, Brutal and an earthquake effect. Show a breakdown such as 40 base structural damage × 1.25 from Crushing = 50.
+
+| Example trait | Adjustment to test |
+|---|---|
+| Disruptive | +50% interrupt strength |
+| Concussive | +50% stagger strength |
+| Crushing | +50% structural damage |
+| Repelling | +50% pushback |
+| Unrelenting | Ignore 20% of interrupt resistance |
+| Destabilizing | +50% knockdown strength |
+
+- [ ] Compare skills on the same warhammer. Use Light Attack and Heavy Attack as baselines, Armour Breaker for structural damage, Concussive Blow for stagger and Shove for displacement with reduced health damage.
+- [ ] Give **Pommel Strike** the **Disrupting Strike** trait. At impact 30, +100% interrupt strength gives 60 and −50% structural damage gives 15 before target defences. Prevent pushback and knockdown. On a successful interruption, play exactly one light stagger. Its brief recovery replaces the earlier idea of instant control. Even a very strong hit with this skill cannot cause a longer stagger.
+
+### When does an action stop?
+
+- [ ] Treat interruption as the decision to stop the current action. Stagger is the reaction that follows. Keep this separate from the player's voluntary cancellation windows. A flinch can play over an attack that continues.
+- [ ] In **Actions → Interruptions**, show the target's resistance by phase, including character, armour, stance, traits, effects and structural damage. In the baseline test the hit must exceed resistance. Try just below, equal to and just above the threshold.
+- [ ] Strike a knight performing a Great Axe Heavy Attack with interrupt strength 40. Try resistance 10 in preparation, 30 in windup, 80 in acceleration and strike, 50 in follow-through and 15 in recovery. The hit stops preparation, windup and recovery. The knight can take damage while completing the swing.
+- [ ] In **Game Data → Calculations**, test resistance 80, 72, 64, 56 and 48 at 0%, 25%, 50%, 75% and 100% structural damage. A warhammer user builds 75% structural damage so an ally's sword strike of strength 60 can stop a swing that previously resisted it. Have an enemy priest restore balance and repeat. Test any chance of interruption at extreme damage separately with repeatable random seeds.
+- [ ] Test the full range of reactions for each skill. If the action continues, allow no reaction or a flinch. If it stops, use stagger resistance and the skill's limits to select light stagger or a stronger reaction. Try Light Attack from flinch to medium stagger, Heavy Attack from flinch to heavy stagger, Pommel Strike fixed at light stagger, Shield Bash from light stagger to knockdown and Earthquake from medium stagger to knockdown. Respect immunities and explain the final result.
+- [ ] In **Playtest**, choose both characters and actions, adjust impact and resistance temporarily, move contact across a phase boundary and step through the result. Log the impact, traits, current resistance, interruption decision, reaction and time until control returns.
+- [ ] Have three goblins attack repeatedly. Compare +50% interrupt resistance for one second after a light stagger with shortening repeated staggers. Test each protection separately. Check whether the player gets a chance to defend and whether a heavy hit can still break through.
+
+### Shared reaction animations
+
+- [ ] In **Actions → Hit reactions**, start with one shared clip for each reaction below. Begin with a default humanoid set. Let heavily armoured, agile and undead humanoids override individual clips. Allow separate orc and demon sets. Later compare front, back, left and right reactions using the incoming direction.
+
+| Reaction | Example time before full control | Motion |
+|---|---:|---|
+| Flinch | No lost control | Upper-body twitch while the current action continues |
+| Light stagger | 150 ms | Brief recoil, then regain the ready stance |
+| Medium stagger | 400 ms | Recoil and take one corrective step |
+| Heavy stagger | 800 ms | Stumble several steps and regain balance |
+| Knockdown | 1,500 ms or longer including getting up | Fall to the ground |
+| Get up | Part of the knockdown trial | Rise into the appropriate stance |
+
+- [ ] Give stagger reactions three editable phases. **Impact** shows the initial recoil. **Imbalance** shows the struggle to stay upright. **Recovery** returns the character to a usable stance. Show phase boundaries, movement limits, cancellation windows and when each control returns on the Actions timeline. Count the reaction's recovery once.
+- [ ] Create weight shifts, footwork and recovery poses in Blender. In Godot, interrupt the axe at several points, blend from the current pose into the reaction, preserve plausible weapon momentum and blend back to the equipped stance. Check for snapping and sliding feet. Try upper-body overlays, directional adjustments and modest playback speed changes.
+- [ ] Test these control windows with the camera free throughout. Keep attacks locked until recovery ends. Let a rogue roll out of a heavy stagger or a knight recover into guard through an optional skill. Try shortening only Recovery so the initial recoil keeps its timing.
+
+| Reaction | Turning | Movement | Block | Parry | Dodge |
+|---|---|---|---|---|---|
+| Light stagger | Free | Limited | Immediately | Locked | Late recovery |
+| Medium stagger | Limited | Locked | Late recovery | Locked | Late recovery |
+| Heavy stagger | Locked | Locked | Locked | Locked | Locked |
