@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"operation": "Percent",
+"stat": "1920873b-27e4-571c-9f3a-f593e3124963"
+},
+&"internal_name": "improve_attack_speed",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Attack Speed +10%",
+&"uuid": "8bf18d96-3529-5cd1-b214-88a42761a80c"
+}

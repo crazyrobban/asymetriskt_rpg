@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"operation": "Percent",
+"stat": "82c2b464-6fb9-51b6-8611-0014e8a6f76c"
+},
+&"internal_name": "improve_max_stamina",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Max Stamina +10%",
+&"uuid": "50a5bd16-88ca-5073-8fd2-78684ef5d3b0"
+}

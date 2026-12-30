@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"armour_type": "d73613fb-4b24-5845-8ac5-085bfa55b542",
+"base_protection": 100,
+"material": "6a1fbd9f-7522-53b7-9fa8-9dd4aa79cc4d",
+"modifiers": ["6fb3c97e-b2eb-5940-a362-f6cdbad00243"],
+"slot": "Chest",
+"weight": 12
+},
+&"internal_name": "mail",
+"kind": "Armour",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Iron mail",
+&"uuid": "8f2e1b8d-86dd-5909-b45c-9d9818be8f39"
+}

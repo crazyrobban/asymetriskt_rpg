@@ -15,6 +15,11 @@ var _cooldown := 0.0
 var _retreat := Vector3.ZERO
 
 
+func _ready() -> void:
+	preload("res://game_data/game_rules.gd").apply_npc(self, "imp")
+	super._ready()
+
+
 func _fight(delta: float, offset: Vector3, distance: float) -> void:
 	if _watched != target:
 		_watch_target()

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"operation": "Percent",
+"stat": "eb6da628-bcdb-598a-b33c-a99994e2ea63"
+},
+&"internal_name": "improve_max_mana",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Max Mana +10%",
+&"uuid": "17c63b73-0a11-5051-9854-69a2b1589c02"
+}

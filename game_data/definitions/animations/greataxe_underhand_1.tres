@@ -1,0 +1,22 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"acceleration": 155,
+"clip": "Underhand",
+"follow_through": 225,
+"preparation": 175,
+"recovery": 790,
+"strike": 150,
+&"style": 1,
+"windup": 240
+},
+&"internal_name": "greataxe_underhand_1",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Two-step",
+&"uuid": "00c84386-ba90-5bfe-82c7-abf3989f9a87"
+}

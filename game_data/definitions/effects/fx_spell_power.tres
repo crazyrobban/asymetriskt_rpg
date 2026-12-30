@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 20,
+"duration": 8,
+"operation": "Add",
+"stat": "379d0315-76b8-5a96-be48-3b16d8cc80af",
+"target": "Self",
+"trigger": "3c40119f-3e40-59bd-8f97-c3afc3d9e6df"
+},
+&"internal_name": "fx_spell_power",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Empower",
+&"uuid": "077e67f7-6f64-5453-9cc8-6b3788003e15"
+}

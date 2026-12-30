@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"moveset": "eeee6b5c-d83f-582b-bb77-a7d5b5e6adc7",
+"tags": ["dc56d910-eae0-5a93-8689-64df88e625d7", "1392c3ed-a4ba-5a4e-8ec4-e531d10fc117"]
+},
+&"internal_name": "two_handed",
+"kind": "Weapon types",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Two-handed weapons",
+&"uuid": "201f231d-bf52-5e69-9eb0-50a2db824ba1"
+}

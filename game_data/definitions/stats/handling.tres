@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Equipment",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "handling",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Handling",
+&"uuid": "6e494e01-1ddf-5017-8f29-c6911cd92f0e"
+}

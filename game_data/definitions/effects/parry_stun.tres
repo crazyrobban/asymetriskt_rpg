@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 500,
+"duration": 0.5,
+"stat": "e3fb2c9e-aff6-55a4-9c8c-f1a917a6aaca",
+"trigger": "f7ba9924-06af-5923-ae7a-0bc5d3dd5f73"
+},
+&"internal_name": "parry_stun",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Parry stagger",
+&"uuid": "161c3eb4-bdd9-5144-8b63-2e25a700e58c"
+}

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"operation": "Percent",
+"stat": "7bed0e87-9141-52dd-8bd2-ff806bc3d089"
+},
+&"internal_name": "improve_armour",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Armour +10%",
+&"uuid": "214e4fe3-b874-5597-8b01-018591611bfb"
+}

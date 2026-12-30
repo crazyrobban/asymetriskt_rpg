@@ -1,0 +1,46 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"pool": "a6f8e85e-c11d-5470-8698-d491febee697"
+},
+&"internal_name": "standard_profile",
+"kind": "Proficiency",
+&"levels": [{
+"always": [],
+"count": 0,
+"name": "Untrained",
+"pools": [],
+"score": 0
+}, {
+"always": [],
+"count": 1,
+"name": "Beginner",
+"pools": [],
+"score": 10
+}, {
+"always": [],
+"count": 2,
+"name": "Experienced",
+"pools": [],
+"score": 30
+}, {
+"always": [],
+"count": 2,
+"name": "Expert",
+"pools": [],
+"score": 60
+}, {
+"always": [],
+"count": 3,
+"name": "Master",
+"pools": [],
+"score": 90
+}],
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Standard weapons",
+&"uuid": "99aa630d-6336-51e0-9238-a2c2cee26a49"
+}

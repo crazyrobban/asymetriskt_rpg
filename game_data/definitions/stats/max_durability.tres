@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 100,
+"category": "Equipment",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "max_durability",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Max Durability",
+&"uuid": "5e92c8e4-adf7-5cbd-8f67-bdb64e06d28d"
+}

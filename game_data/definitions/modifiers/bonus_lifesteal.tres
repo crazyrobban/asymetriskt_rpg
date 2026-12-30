@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"stat": "51d121be-4e69-5b9a-8b96-60932ff7a92b"
+},
+&"internal_name": "bonus_lifesteal",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Lifesteal +10",
+&"uuid": "95d7dd57-b5a8-50ea-b969-3a593d251da1"
+}

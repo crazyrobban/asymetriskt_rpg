@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Equipment",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "weapon_speed",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Weapon Speed",
+&"uuid": "71a34d4a-8939-5299-8590-9c35b8a74295"
+}

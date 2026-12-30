@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"effects": ["901d99ab-6f25-5e05-a72d-d6fec03846e8"]
+},
+&"internal_name": "haste_potion",
+"kind": "Consumables",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Potion of haste",
+&"uuid": "9d16d8f6-1a59-57dd-80ee-aae57c6638a6"
+}

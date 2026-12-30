@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "tag_ice",
+"kind": "Tags",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Ice",
+&"uuid": "2a629fc5-759d-5e55-9736-d884a6a408e4"
+}

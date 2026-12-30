@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"operation": "Percent",
+"stat": "b997ef16-806f-583b-b7ad-d3042526cae2"
+},
+&"internal_name": "improve_movement_speed",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Movement Speed +10%",
+&"uuid": "df9bb140-65d7-5489-82dc-f6df7393c62d"
+}

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 15,
+"stat": "4de6cc2d-bbd8-51de-b690-7e1f68bdf146"
+},
+&"internal_name": "resist_physical",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Physical resistance +15",
+&"uuid": "ebf1c382-5fda-5ea3-be11-e0a9e3175156"
+}

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 3,
+"chance": 100,
+"duration": 6,
+"interval": 1
+},
+&"internal_name": "dot_curse",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Curse",
+&"uuid": "34fd7a48-e5d5-5834-9206-7c6427c6d5fa"
+}

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Abilities",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "stamina_efficiency",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Stamina Efficiency",
+&"uuid": "c6915cbe-268f-520d-917b-087ebf03b657"
+}

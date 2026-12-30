@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Offence",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "knockback",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Knockback",
+&"uuid": "a260a692-73c1-5167-9f0f-751a614fcea9"
+}

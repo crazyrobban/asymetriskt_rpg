@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 100,
+"category": "Pools",
+"maximum": 100,
+"unit": "%"
+},
+&"internal_name": "health",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Health",
+&"uuid": "2ec9751b-3b04-59c3-9b32-aa350f71fca6"
+}
