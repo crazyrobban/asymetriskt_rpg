@@ -19,6 +19,21 @@ Spelaren väljer bland ett fåtal grundklasser. Varje grundklass har en egen upp
 
 Spelaren låser upp perks genom att samla XP och gå upp i nivå. Den som väljer en underklass får fler perks att välja bland och har alltid kvar tillgången till grundklassens perks. En magiker som blir *Battle Mage* kan alltså fortsätta låsa upp magikerns perks.
 
+### Runsmeden (Runesmith)
+
+En spelare som är runsmed kan rista en runa i en medspelares utrustning. När Erik lämnar över *Frostbite* får just hans yxa en bestående egenskap. Ristningen följer yxan om den byter ägare. Den som bär yxan kan använda runan även när smeden är långt borta.
+
+Med högre skicklighet kan smeden uppgradera runan. En möjlig utveckling för *Rune of Attunement* är att bäraren först får styra [vilken effekt som bestämmer ett grundvärde](#när-flera-effekter-ersätter-samma-grundvärde) och senare kan skydda föremålet mot förbannelser.
+
+| Runa | Vad händer med Eriks yxa? |
+| --- | --- |
+| Enkel | Erik kan välja vilken av flera vänliga effekter som ska få företräde. |
+| Förstärkt | Erik kan rangordna effekterna. Om han lämnar en allierads aura tar nästa tillgängliga effekt över. |
+| Skyddande | När en fiende lyckas ersätta yxans grundskada utlöser runan *Frost Nova*. Prova 30 sekunders återanvändningstid. |
+| Mästarens | Vanliga förbannelser kan inte påverka yxan. Runan kan i stället reagera på det avvärjda försöket och spegla förbannelsen mot den som kastade den. |
+
+Ska en skicklig runsmed kunna erbjuda två olika ristningar så att Erik kan välja mellan ett motanfall när en förbannelse får fäste och ett skydd som hindrar den?
+
 ### Klassbundna vapen
 
 - **Magikern** kan använda en stav för sig eller slåss med ett svärd i ena handen och en stav i den andra. Ett tvåhandssvärd (*greatsword*) är däremot för tungt. Försöker spelaren utrusta magikern med ett sådant kan magikern säga “That's too heavy for me.”
@@ -104,6 +119,16 @@ En modifierare kan gälla hela karaktären, ett visst föremål, en vapentyp, en
 - **När flera bonusar gäller samtidigt.** Ett förslag är att först lägga till fasta värden, sedan summera procentbonusar och sist använda uttryckliga multiplikatorer. Med 100 i grundskada och bonusar på 20, 10 och 15 % blir resultatet 145. Unika bonusar räknas en gång. För varje tillstånd kan vi ange om en ny träff lägger till en dos, förnyar tiden, ersätter en svagare effekt eller saknar ytterligare verkan.
 
 Se [hur vi kan följa effekter och bonusar](tools/game_lab/IDEAS.md#combat) i Game Lab.
+
+### När flera effekter ersätter samma grundvärde
+
+En ring, en aura och en förbannelse kan alla ange en ny grundskada för samma vapen. Bara en av dem bestämmer grundvärdet åt gången. Därefter läggs fasta bonusar och avdrag till, följt av procentuella förändringar. En klassförmåga, en egenskap eller en runa kan ge bäraren rätt att välja mellan vissa källor. Att få välja en vänlig aura ger i sig inget skydd mot en fientlig förbannelse.
+
+Eriks *Frostbite* har 100 i grundskada. En häxa försöker sänka den till 40. Med en separat skadebonus på 20 % blir skadan 48 om förbannelsen får företräde och 120 om [runsmedens runa](#runsmeden-runesmith) avvärjer den. Immuniteten gäller yxan. Häxan kan fortfarande förbanna Erik själv.
+
+Andra förmågor kan reagera när någon försöker ersätta värdet, när försöket avvärjs eller när en ny källa faktiskt tar över. Tiden fortsätter att gå även när en annan effekt har företräde. En välsignelse som löper ut under tiden kan därför inte komma tillbaka. När en källa försvinner, löper ut eller skingras tar den högst prioriterade giltiga källan över igen. En passiv aura kan gälla så länge Erik är inom räckhåll. Om ingen källa återstår används yxans eget grundvärde.
+
+Runans motanfall utlöses en gång när en fientlig effekt tar över grundvärdet. Det utlöses inte när förbannelsen avvärjs eller när en tidigare effekt återfår företräde. En speglad förbannelse ska inte kunna studsa fram och tillbaka mellan två runor. Se [förslaget till speltest i Game Lab](tools/game_lab/IDEAS.md#runesmith-playtest).
 
 ### Samspel i strid med stridsklubba och dolk
 

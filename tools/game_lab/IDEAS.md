@@ -3,7 +3,7 @@
 Keep future Game Lab ideas here in English. For a proposal that spans the editor and the game, describe the tool or experiment here and link to the [gameplay idea in Swedish](../../IDEAS.md). The [guide](README.md) describes the current beta. The [refinement checklist](refinement_checklist.md#proposed-implementation-priorities) sets the agreed priorities. Earlier design sketches below may overlap work already done. Names, layouts and numbers are examples to try.
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
-- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Inheritance](#inheritance) · [Animation library](#animation-library)
+- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
@@ -116,6 +116,12 @@ Try health = 100 + 10 × Endurance and carrying capacity = 20 + 3 × Strength. E
 For each modifier, show the target, operation, amount, source, condition, duration and applicable actions. Berserker’s Rage could add 15% melee speed below 30% health. Fear could reduce courage. Show how flat additions and deductions, percentages, multipliers, overrides and limits apply in order. Trace weapon speed through character bonuses, skill multipliers, gear and temporary effects. A right-hand sword bonus should leave the left-hand dagger alone.
 
 Keep phase timing, contact, cancellation, chains and AI rules separate. A 25% bonus on a 200 ms parry window gives 250 ms while keeping the shared animation intact. Track health, stamina, cooldowns, bleed timers, learned techniques and decisions per actor, and wear per physical weapon.
+
+### Runesmith playtest
+
+Try the [Runesmith class](../../IDEAS.md#runsmeden-runesmith) and the [rules for competing base values](../../IDEAS.md#när-flera-effekter-ersätter-samma-grundvärde) with two copies of Frostbite. Inscribe only Erik’s axe. Show which source sets its base damage, which sources are suppressed and whether the wielder can change their order. Let a blessing expire while suppressed, then walk out of an ally’s aura. Verify that only eligible sources return.
+
+Compare the same curse against two rune ranks. With 100 base damage and a separate 20% bonus, a successful curse setting the base to 40 gives 48 damage and triggers Frost Nova once. A master rune that blocks the curse leaves 120 damage. Trace the resisted attempt separately and check that reflection cannot loop. Verify the other axe stays unchanged.
 
 ## Inheritance
 
