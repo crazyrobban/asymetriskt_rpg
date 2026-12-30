@@ -34,6 +34,16 @@ func history(word: String) -> bool:
 
 
 func _run() -> void:
+	# Pin the existing roster independently of the loop that exercises every
+	# discovered resident. New roles can be added without breaking this check.
+	var roster := Study.Data.catalog()
+	for id in [
+		"raider", "imp", "crow", "astrid", "mourner", "patron_ingrid", "patron_leif", "patron_magnus", "patron_runa",
+		"guard", "patrol", "smith", "herbalist", "wounded", "sexton", "bearer", "cook", "sawyer", "cobbler",
+		"sweep", "basket", "porter", "water", "draw", "mend", "reap", "rake", "sheaf", "flax",
+		"walk", "limp", "talk", "supper", "warm"
+	]:
+		check(roster.has(id), "Missing playtest NPC " + id)
 	editor = Editor.instantiate()
 	editor.settings_path = "res://.godot/npc-test-%s.cfg" % OS.get_process_id()
 	root.add_child(editor)

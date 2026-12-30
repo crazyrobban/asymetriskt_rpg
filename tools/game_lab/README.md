@@ -1,4 +1,4 @@
-# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141, RPG-142, RPG-143, RPG-144, RPG-145, RPG-146 and RPG-147
+# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141, RPG-142, RPG-143, RPG-144, RPG-145, RPG-146, RPG-147 and RPG-148
 
 Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this command from the repository root.
 
@@ -12,11 +12,19 @@ Game Lab opens on **Game Data**. Use **Characters** to choose a fighter, **Actio
 
 The [original beta](../combat_lab_beta/README.md) remains available. Each lab has separate local settings.
 
+## Playtest baseline (RPG-148)
+
+The clean beta starts with 112 shared definitions. It keeps all four axes, their types, 16 animations, the skills, movesets, proficiency rules and the three character templates. Playtest also uses the training dummy, the sparring knight and the 34 entries in the NPC catalogue, including the Raider and Demon Imp. Their scenes and AI are independent of the sample definitions.
+
+Empty categories still support creation. The armour examples below use [isolated test data](../../tests/game_lab_fixtures.gd). You can create your own types and materials directly from the armour form.
+
 ## Create armour, armour types and materials
 
 See the [refinement checklist](refinement_checklist.md#armour-protection-and-structural-damage) for proposed material bonuses and structural damage tests.
 
 Open **Game Data → Armour → + Create armour**. To start the beta on Armour, run `godot --path . tools/game_lab/game_lab.tscn -- --armour`.
+
+To follow the example from an empty library, first use **+ Create new** beside the type to create **Plate**. Set its protection factors to 150% slash, 130% pierce and 90% blunt. Create **Mithril** beside the material and give it 15% magic resistance. Both selections return to the form.
 
 1. In the [creation form](../../docs/screenshots/game-lab-armour-create.png), choose **Chest**, **Plate** and **Mithril**. Name the piece **Royal Mithril Breastplate**. A slot and type are required. You can leave the material empty.
 2. To make a new construction, choose **+ Create new** beside the type. Name it **Royal plate** and choose **Plate** under **Inherit from**. In [Protection](../../docs/screenshots/game-lab-armour-type.png), raise piercing protection from 130% to 140%. Choose **Create armour type** to return to the piece with Royal plate selected.
@@ -57,8 +65,6 @@ Open **Game Data → Proficiency** or run `godot --path . tools/game_lab/game_la
 5. Apply changes in the level editor, then **Save weapon** or **Save weapon type** to commit all changes made from that editor together. **Cancel** in the weapon editor discards the entire session, including staged profile changes. The editor saves the weapon and its changed profiles together.
 
 Under [Characters → Proficiency](../../docs/screenshots/game-lab-type-scores.png), set a score from 0 to 100 for each exact weapon type. A new type starts at zero even if it inherits its moveset from another type. Erik can train Great axes to 95 while Heavy great axes stays at 10. Iron great axe and Frostbite both use his Great axes score. To give Frostbite different rewards, choose a profile and pool on that weapon alone. A separate mastery track for individual weapons remains an idea.
-
-Private backups save as version 7. Older drafts keep their armour records and gain starter materials and armour types. A previous single score is assigned to the character’s equipped weapon type. Loading an older draft keeps active weapon rules and converts old rank rewards into an **Imported training** profile where needed. Rank modifiers, effects and tags move to the affected characters. The earlier JSON profile remains available to the old beta.
 
 ## Browse and assign great axe animations
 
@@ -122,9 +128,9 @@ Two branches adding weapons write different files. If two designers independentl
 
 **Backups** lists the three private slots and the published snapshot. Choose a populated slot to [review differences](../../docs/screenshots/game-lab-import.png). Import adds missing definitions by default. Select the replacement checkbox only to take differing versions and the axe binding from the backup. Entries found only in the project stay in place. The import validates the combined references and saves to the project. It leaves the source files and gameplay snapshot unchanged.
 
-Legacy JSON and indexed resource backups are supported under `user://game_lab_profile`, `user://game_lab_profile-2` and `user://game_lab_profile-3`. An indexed backup takes precedence over JSON in that slot. The beta always opens the shared project first. This prevents a personal backup from hiding a teammate’s changes. If saving or loading fails, keep the files and inspect the error before replacing a backup.
+The beta opens the shared project first. It reads version 7 snapshots and indexed backups under `user://game_lab_profile`, `user://game_lab_profile-2` and `user://game_lab_profile-3`. For pre-UUID drafts or raw JSON, use the earlier beta at `c175642` in a separate checkout to create a version 7 backup. The clean beta leaves those older files untouched. Importing a full earlier backup also restores any sample definitions it contains.
 
-The [ID converter](../../game_data/definition_ids.gd) maps internal keys to UUIDs for inheritance, equipment, moves, skill pools and scores. The original 343 definitions retained their IDs and contents when their files were renamed. Legacy built-ins match by key and category. Identical older custom records with the same key share a deterministic import ID. Divergent copies get separate IDs because old profiles lack identity history. New definitions get random UUIDs once. Dates that were never recorded are shown as pre-existing or unchanged.
+The [ID converter](../../game_data/definition_ids.gd) maps internal keys to UUIDs for inheritance, equipment, moves, skill pools and scores. The retained definitions keep their UUIDs. New definitions get random UUIDs once. Dates that were never recorded are shown as pre-existing or unchanged.
 
 ## What gets saved
 
@@ -147,7 +153,7 @@ The shipped resource is empty. The game keeps its original values until publicat
 - A skill references one of the eight existing axe actions. The selected move takes priority when several skills share an animation. Select Flaming strike to audition it on the heavy swing. No extra key bindings, meshes or animation clips are generated. Editing phases from an individual weapon creates local overrides. Entering Actions from a shared skill or animation edits that shared motion.
 - Combos measures the existing three-hit chain with draft timing. If a miss interrupts the chain at two metres, the view identifies the fallback to original timings. Chain Builder and follow-up lists remain design tools.
 - Playtest applies health and stamina pools, stamina regeneration, axe balance, speed, movement and bonus damage. It handles health changes and periodic damage against single opponents, self stamina, timed movement, attack speed and damage changes, plus stagger against the dummy and knight. Encounter keeps its own group damage tools. Player effects, generated skills and the broader stat library are local to the lab.
-- Inspect evaluates equipment, derived stats and conditional modifiers. Flat changes apply before summed percentages, multipliers, fixed values, floors and caps. The stat's own bounds apply last. Effects support chance, conditions, timing and stacking. Stats such as crafting, reputation, mana costs and cooldowns are definitions for future systems. A new definition needs a gameplay consumer before it changes the world.
+- Inspect evaluates equipment, derived stats and conditional modifiers. Flat changes apply before summed percentages, multipliers, fixed values, floors and caps. The stat's own bounds apply last. Effects support chance, conditions, timing and stacking. A new definition needs a gameplay consumer before it changes the world.
 
 ## Data foundation (RPG-147)
 
@@ -172,4 +178,4 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_proficiency.gd
 godot --headless --path . --fixed-fps 60 --script tests/smoke.gd
 ```
 
-Tests write temporary profiles under `.godot/` and exercise publication against an isolated copy.
+Tests write temporary profiles under `.godot/` and exercise publication against an isolated copy. On an unedited checkout of RPG-148, append `-- --verify-baseline` to the storage test to compare every project definition and axe move with the recovery library. Skip that optional comparison after adding or changing project content.

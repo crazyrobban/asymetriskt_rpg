@@ -153,40 +153,12 @@ func run() -> void:
 	for skill in frost_result.random: check(skill in book.values(custom).skills, "Use the unique pool")
 	check(book.save_file(path + "-scores.json") and loaded.read_file(path + "-scores.json"), "Save type scores")
 	check(loaded.proficiency("erik", "heavy_axe") == 10 and loaded.proficiency("erik", "great_axe") == 95, "Both scores persist")
-	var old = before.duplicate(true)
-	old.rows.erik.erase("scores")
-	old.rows.erik.fields.proficiency_score = 90
-	old.version = 4
-	check(loaded.restore_data(old) and loaded.proficiency("erik", "great_axe") == 90 and loaded.proficiency("erik", "heavy_axe") == 0, "Old score migrates only to the equipped type")
-	old.version = 3
-	var titles := ["Novice", "Trained", "Experienced", "Expert", "Master", "Grandmaster"]
-	for i in titles.size():
-		old.rows["rank_" + str(i)] = {"kind": "Proficiencies", "parent": "", "note": "", "moves": {},
-			"title": titles[i], "fields": {"tier": i + 1, "extra_skills": [0, 0, 1, 1, 2, 3][i], "pool": "mastery"}}
-	old.rows.erik.fields.proficiency = "rank_4"
-	old.rows.great_axe.fields.proficiency = "rank_1"
-	check(loaded.restore_data(old), "Import version 3")
-	check(loaded.proficiency("erik", "great_axe") == 90 and Rules.resolve(loaded, "steel_axe").source == "standard_profile", "Keep current profile and score")
-	check(loaded.ids("Proficiency").size() == 2 and loaded.ids("Proficiencies").is_empty(), "No redundant stock ranks")
-	check(not loaded.rows.great_axe.fields.has("proficiency"), "Remove obsolete weapon rank")
-	old.version = 2
-	old.rows.great_axe.fields.erase("proficiency")
-	old.rows.rank_4.fields.effects = ["parry_energy"]
-	old.rows.rank_4.fields.modifiers = ["boost_strength"]
-	for key in ["standard_profile", "heavy_profile"]: old.rows.erase(key)
-	for key in ["great_axe", "heavy_axe"]: old.rows[key].fields.erase("profile")
-	old.rows.erik.fields.erase("proficiency_score")
-	check(loaded.restore_data(old), "Load older draft " + loaded.error)
-	check(Rules.for_fighter(loaded, "erik", rng).random.size() == 2, "Migrate rank rewards into profile levels")
-	check(loaded.values("erik").effects == ["parry_energy"] and loaded.values("erik").modifiers == ["boost_strength"], "Preserve rank bonuses")
-	check(not loaded.rows.has("rank_4") and not loaded.rows.erik.fields.has("proficiency"), "Retire old definitions and links")
-	check(Rules.for_fighter(loaded, "gruk", rng).random.is_empty(), "No profile gives no extra skills")
-	check(loaded.save_file(path + "-upgraded.json") and loaded.read_file(path + "-upgraded.json"), "Reload converted draft")
-	check(Rules.for_fighter(loaded, "erik", rng).random.size() == 2, "Keep migrated score after saving")
-	old.rows.rank_4.fields.extra_skills = 3
-	old.rows.rank_4.title = "Veteran"
-	check(loaded.restore_data(old), "Import edited ranks")
-	var converted := Rules.for_fighter(loaded, "erik", rng)
-	check(converted.name == "Veteran" and converted.random.size() == 3, "Custom level and count survive migration")
+	var reloaded := Rules.for_fighter(loaded, "erik", rng)
+	check(reloaded.name == "Master" and reloaded.random.size() == 2, "Reload the unique Frostbite rewards")
+	for skill in reloaded.random: check(skill in loaded.values(custom).skills, "Keep the local skill pool")
+	var retired = before.duplicate(true)
+	retired.version = 6
+	var saved = loaded.snapshot()
+	check(not loaded.restore_data(retired) and loaded.data() == saved, "Reject pre-UUID drafts atomically")
 	print("Proficiency checks complete, %d failures" % failures)
 	quit(int(failures > 0))

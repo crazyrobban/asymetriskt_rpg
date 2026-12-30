@@ -22,22 +22,17 @@ func run() -> void:
 	var project := Book.new()
 	check(project.read_file(Book.Project.ROOT), "Discover project definitions " + project.error)
 	var book := Book.new()
-	var old := Book.Defaults.new().build()
-	if "--verify-migration" in OS.get_cmdline_user_args():
-		check(project.data() == book.data(), "Exact original definitions, UUIDs and links")
+	if "--verify-baseline" in OS.get_cmdline_user_args():
+		check(project.data() == book.data(), "Exact starter definitions, UUIDs and links")
 		for key in book.ids("Weapons"):
-			check(project.slots(key) == book.slots(key), "Original move assignments and order")
-	check(book.rows.size() == old.size(), "All legacy definitions imported")
+			check(project.slots(key) == book.slots(key) and project.slots(key).keys() == book.slots(key).keys(), "Axe moves and order")
 	var uuid_set := {}
-	for key in old:
-		var record: Dictionary = book.rows[key].duplicate(true)
-		var uuid: String = record.uuid
-		check(Ids.valid(uuid) and not uuid_set.has(uuid), "Unique ID " + key)
+	for key in book.rows:
+		var uuid: String = book.rows[key].uuid
+		check(uuid == Ids.original(key) and not uuid_set.has(uuid), "Stable unique ID " + key)
 		uuid_set[uuid] = true
-		record.erase("uuid")
-		check(record == old[key] and record.moves.keys() == old[key].moves.keys(), "Original values and slot order " + key)
 	check(book.validate().is_empty(), "Starter library is valid")
-	book.store = Store.new()
+	preload("res://tests/game_lab_fixtures.gd").add_armour(book)
 	var one := book.create("Materials", "Moonsteel", "material_mithril")
 	var other := book.create("Materials", "Moonsteel", one)
 	var piece := book.create("Armour", "Royal plate", "", "mail")
@@ -50,7 +45,6 @@ func run() -> void:
 	var independent := Book.new()
 	var same_key := independent.create("Materials", "Moonsteel")
 	check(one == same_key and first != independent.rows[same_key].uuid, "Independent creators with identical labels")
-	check(Ids.imported("metal", {"title": "Iron"}) != Ids.imported("metal", {"title": "Steel"}), "Ambiguous legacy names stay separate")
 	var removed: String = book.rows[other].uuid
 	check(first != book.rows.material_mithril.uuid and first != book.rows[other].uuid, "Duplicates have fresh IDs")
 	book.rows[one].title = "Renamed material"
@@ -65,7 +59,7 @@ func run() -> void:
 	check(book.assign_motion("iron_axe", "heavy", "heavy_motion"), "Local animation assignment")
 	check(book.validate() == "", book.validate())
 	round_trip(book, piece, one)
-	await upgrade(book, piece, one)
+	await backup_import(book, piece, one)
 	print("Storage checks complete, %d failures" % failed)
 	quit(int(failed > 0))
 
@@ -170,27 +164,31 @@ func independent_additions(lab) -> void:
 	check(not fresh.read_file(path) and fresh.data() == saved and not fresh.save_file(path), "Invalid checkout cannot replace working data")
 
 
-func upgrade(book: Book, piece: String, one: String) -> void:
-	var legacy := book.snapshot()
-	legacy.version = 6
-	for row in legacy.rows.values():
-		row.erase("uuid")
-		row.erase("created")
+func backup_import(book: Book, piece: String, one: String) -> void:
 	var lab = Lab.instantiate()
-	var base := root_path + "-legacy"
+	var base := root_path + "-backup"
 	lab.local_path = base + ".json"
 	lab.library_path = base + "-project"
 	check(Book.new().save_file(lab.library_path), "Isolated project library")
 	lab.project_path = base + ".tres"
 	lab.tuning_path = base + ".cfg"
-	check(Store.replace(lab.project_path, "library", legacy), "Legacy published fixture")
-	var old := Book.new()
-	check(old.read_file(lab.project_path) and old.values(piece).material == one, "Previous published game still loads")
-	var json := JSON.stringify(legacy, "", false, true)
+	check(book.save_file(lab.project_path), "Published fixture")
+	var published := FileAccess.get_sha256(lab.project_path)
+	var obsolete := base + "-raw.json"
+	var file := FileAccess.open(obsolete, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version": 6, "rows": {}}))
+	file.close()
+	var digest := FileAccess.get_sha256(obsolete)
+	var before := book.snapshot()
+	check(not Store.exists(obsolete) and not book.read_file(obsolete), "Ignore obsolete raw JSON profiles")
+	check(book.data() == before and FileAccess.get_sha256(obsolete) == digest, "Retired profiles leave both copies intact")
+	var hashes := {}
 	for suffix in ["", "-2", "-3"]:
-		var file := FileAccess.open(base + suffix + ".json", FileAccess.WRITE)
-		file.store_string(json)
-		file.close()
+		var path: String = base + suffix + ".json"
+		var backup := Book.new(false)
+		backup.install(book.snapshot())
+		check(backup.save_file(path), "Indexed backup " + suffix)
+		hashes[path] = FileAccess.get_sha256(Store.index_path(path))
 	root.add_child(lab)
 	current_scene = lab
 	await process_frame
@@ -200,26 +198,19 @@ func upgrade(book: Book, piece: String, one: String) -> void:
 	check(lab.desk.backups.visible, "Private backup menu opens")
 	lab.desk.backups.hide()
 	lab.desk.backups.id_pressed.emit(0)
-	check(lab.desk.transfer.visible and not lab.desk.transfer.include_changes.button_pressed, "Review old content before importing")
+	check(lab.desk.transfer.visible and not lab.desk.transfer.include_changes.button_pressed, "Review backup contents before importing")
 	if "--screenshot" in OS.get_cmdline_user_args():
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://.godot/game-lab-import.png")
 	lab.desk.transfer.include_changes.button_pressed = true
 	lab.desk.transfer.apply_button.pressed.emit()
-	check(lab.book.rows.has(one) and lab.book.values(piece).material == one and lab.book.bound == book.bound, "Import old content, references and binding")
+	check(lab.book.rows.has(one) and lab.book.values(piece).material == one and lab.book.bound == book.bound, "Import backup contents, references and binding")
 	for suffix in ["", "-2", "-3"]:
 		var path: String = base + suffix + ".json"
-		check(FileAccess.get_file_as_string(path) == json and not FileAccess.file_exists(Store.index_path(path)), "Import leaves original intact " + suffix)
-		if not loaded.read_file(path):
-			check(false, "Legacy load " + loaded.error)
-			continue
-		var uuid: String = loaded.rows[one].uuid
-		check(uuid == old.rows[one].uuid, "Identical legacy custom definitions share IDs across copies")
-		check(loaded.read_file(path) and loaded.rows[one].uuid == uuid, "Repeated load preserves migrated ID")
-		check(loaded.rows.hero.uuid == book.rows.hero.uuid and loaded.values(piece).material == one, "Built-ins and custom links survive")
-		for key in legacy.rows:
-			check(Store._equivalent(loaded.values(key), book.values(key)) and loaded.links(key) == book.links(key), "Legacy content " + key)
+		check(FileAccess.get_sha256(Store.index_path(path)) == hashes[path], "Import leaves original intact " + suffix)
+		check(loaded.read_file(path) and loaded.data() == book.data(), "Backup keeps every definition and link " + suffix)
+		check(loaded.read_file(path) and loaded.rows[one].uuid == book.rows[one].uuid, "Repeated load preserves ID")
 	var desk = lab.desk
 	desk.jump(one)
 	desk.section = "References"
@@ -238,7 +229,7 @@ func upgrade(book: Book, piece: String, one: String) -> void:
 	editor.next_button.pressed.emit()
 	check(not editor.visible, "Save an older item with a repeated display name")
 	check(loaded.read_file(lab.library_path) and loaded.values(piece).magic_resist == 25 and loaded.rows.hero.note == "heavy", "Editor save persists only committed change")
-	check(Store._load(lab.project_path, "library") == legacy, "Local edits leave legacy publication alone")
+	check(FileAccess.get_sha256(lab.project_path) == published, "Local edits leave publication alone")
 	desk.jump("hero")
 	check(not desk.save_entry.disabled, "Unsaved direct edit enables Save entry")
 	desk.save_entry.pressed.emit()

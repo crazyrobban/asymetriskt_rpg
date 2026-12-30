@@ -1,6 +1,6 @@
 extends RefCounted
 ## Optional private backup slots. Project edits use project_library.gd.
-## Readers never see a partially written set. Legacy profiles are read-only.
+## Readers never see a partially written set.
 const Ids := preload("res://game_data/definition_ids.gd")
 var error := ""
 var _path := ""
@@ -13,7 +13,7 @@ static func index_path(profile: String) -> String:
 
 
 static func exists(profile: String) -> bool:
-	return FileAccess.file_exists(index_path(profile)) or FileAccess.file_exists(profile)
+	return FileAccess.file_exists(index_path(profile))
 
 
 static func _load(path: String, key: String) -> Dictionary:
@@ -125,7 +125,7 @@ func write(path: String, bundle: Dictionary) -> bool:
 	if not replace(path, "catalogue", index):
 		error = "Cannot replace the definition index at " + path
 		return false
-	# Delete only superseded revisions written by this store, never legacy files.
+	# Delete only superseded revisions written by this store.
 	if same:
 		for uuid in _index.files:
 			var old: String = _index.files[uuid]

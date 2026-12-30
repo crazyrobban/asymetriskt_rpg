@@ -5,7 +5,7 @@ const Armour := preload("res://game_data/armour.gd")
 func run() -> void:
 	var lab = Lab.instantiate()
 	var path := "res://.godot/armour-%s" % OS.get_process_id()
-	setup_library(lab, path)
+	setup_library(lab, path, true)
 	lab.project_path = path + ".tres"
 	lab.tuning_path = path + ".cfg"
 	root.add_child(lab)
@@ -129,14 +129,9 @@ func run() -> void:
 	b.next_button.pressed.emit()
 	b.cancel()
 	check(book.rows.has("tin"), "Cancelling the piece preserves separately saved resource")
-	var legacy = original.duplicate(true)
-	legacy.version = 5
-	legacy.rows.mail.fields = {"modifiers": ["boost_armour"]}
-	for key in legacy.rows.keys():
-		if legacy.rows[key].kind in ["Materials", "Armour types"]: legacy.rows.erase(key)
-	check(loaded.restore_data(legacy), "Read pre-armour draft")
-	check(loaded.values("mail").modifiers == ["boost_armour"] and loaded.values("mail").material == "material_iron", "Preserve Iron mail")
-	legacy.rows["material_iron"] = null
-	check(not loaded.restore_data(legacy) and loaded.values("mail").material == "material_iron", "Reject malformed draft without changing data")
+	var malformed = original.duplicate(true)
+	malformed.rows.erase("material_iron")
+	var saved = loaded.snapshot()
+	check(not loaded.restore_data(malformed) and loaded.data() == saved, "Reject missing armour material without changing data")
 	print("Armour checks complete, %d failures" % failures)
 	quit(int(failures > 0))

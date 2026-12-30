@@ -25,7 +25,7 @@ func _init(load_starter := true) -> void:
 	if not load_starter:
 		rows = {}
 		return
-	# Frozen starter values support legacy imports and isolated simulations.
+	# Use an independent baseline for recovery and isolated simulations.
 	# Game Lab always loads the working directory separately and validates it.
 	if _starter.is_empty():
 		_starter = Defaults.new().build()
@@ -504,22 +504,6 @@ func validate() -> String:
 	return ""
 
 
-func _upgrade_scores() -> String:
-	for row in rows.values():
-		if not row is Dictionary or not row.get("kind") is String or not row.get("fields") is Dictionary or not row.get("parent") is String:
-			return "Invalid legacy record"
-	var actors := ids("Characters")
-	for actor in actors:
-		var unit := values(actor)
-		if not unit.has("proficiency_score"): continue
-		var points = unit.proficiency_score
-		if not valid_field([0, 0, 100, 1, ""], points) or not unit.weapon is String: return "Invalid legacy proficiency"
-		var type_id := type_of(unit.weapon)
-		if type_id: rows[actor]["scores"] = {type_id: points}
-	for actor in actors: rows[actor].fields.erase("proficiency_score")
-	return ""
-
-
 func restore_data(state: Variant) -> bool:
 	if state is Dictionary and state.has("definitions"):
 		var codec := Ids.new()
@@ -527,51 +511,15 @@ func restore_data(state: Variant) -> bool:
 		if codec.error:
 			error = codec.error
 			return false
-	# JSON numbers arrive as floats. Match exact integral versions only.
-	var version = state.get("version") if state is Dictionary else null
-	if not (version is int or version is float) or not is_finite(version) or version < 1 or version > Ids.VERSION or version != int(version):
-		error = "Unsupported data version"
+	if not state is Dictionary or state.get("version") != Ids.VERSION:
+		error = "Unsupported data version. Convert pre-UUID drafts with the earlier beta."
 		return false
 	if not state.get("rows") is Dictionary or not state.get("bound") is String or not state.get("npcs") is Dictionary:
 		error = "Invalid data file"
 		return false
 	var original := data()
-	install(state.duplicate(true) if state.version < Ids.VERSION else state)
-	if state.version == 1:
-		# Older drafts contain only the original eight motions. Keep custom names and timings.
-		var stock := Defaults.new().build()
-		for id in stock:
-			if stock[id].kind != "Animations": continue
-			if not rows.has(id) and stock[id].fields.has("style"): rows[id] = stock[id]
-			elif rows.get(id) is Dictionary and rows[id].get("kind") == "Animations" and rows[id].get("title") == stock[id].fields.clip + " · axe":
-				rows[id].title = stock[id].title
-	if state.version < 3 and not rows.has("standard_profile"):
-		# Provide a starter profile in drafts that predate editable levels.
-		var profile: Dictionary = Defaults.new().build().standard_profile
-		if not rows.get("mastery") is Dictionary or rows.mastery.get("kind") != "Skill pools": profile.fields.clear()
-		rows["standard_profile"] = profile
-	error = preload("res://game_data/rank_migration.gd").upgrade(self) if state.version < 4 else ""
-	if not error and state.version < 5: error = _upgrade_scores()
-	if not error and state.version < 6:
-		S.Armour.seed(rows)
-		# A legacy mail record may have been customised. Preserve its fields.
-		var mail = rows.get("mail")
-		if mail is Dictionary and mail.get("kind") == "Armour" and mail.get("title") == "Iron mail" and mail.get("fields") is Dictionary:
-			var chain = rows.get("construction_chainmail")
-			var iron = rows.get("material_iron")
-			if chain is Dictionary and chain.get("kind") == "Armour types" and iron is Dictionary and iron.get("kind") == "Materials":
-				mail.fields.merge({"slot": "Chest", "armour_type": "construction_chainmail", "material": "material_iron"})
-	if not error and state.version < Ids.VERSION:
-		# Built-ins keep the catalogue ID even when edited. For unidentified
-		# custom copies require an exact legacy match before sharing an ID.
-		for key in rows:
-			var row = rows[key]
-			if not row is Dictionary or row.has("uuid"): continue
-			if _starter.has(key) and _starter[key].kind == row.get("kind"):
-				row.uuid = _starter[key].uuid
-			else:
-				row.uuid = Ids.imported(key, row)
-	if not error: error = validate()
+	install(state)
+	error = validate()
 	if error:
 		install(original)
 		return false
@@ -593,12 +541,11 @@ func order_project_rows() -> void:
 	rows = ordered
 
 
-func read_file(path: String, migrate_legacy := true) -> bool:
+func read_file(path: String) -> bool:
 	error = ""
 	var incoming: Store = Store.new()
 	var index := Store.index_path(path)
 	var state
-	var legacy := false
 	if path.ends_with(".tres"):
 		state = Store._load(path, "library")
 		if not state: return false
@@ -613,20 +560,11 @@ func read_file(path: String, migrate_legacy := true) -> bool:
 		if incoming.error:
 			error = incoming.error
 			return false
-	elif FileAccess.file_exists(path):
-		legacy = true
-		state = JSON.parse_string(FileAccess.get_file_as_string(path))
-	else: return false
-	var previous := data()
-	var history := past.duplicate()
-	var redo := future.duplicate()
+	else:
+		error = "Missing indexed backup. Convert older JSON profiles with the earlier beta." if FileAccess.file_exists(path) else "Backup not found"
+		return false
 	if not restore_data(state): return false
 	if incoming is Project: order_project_rows()
-	if legacy and migrate_legacy and not _write(index, incoming, false):
-		install(previous)
-		past = history
-		future = redo
-		return false
 	store = incoming
 	return true
 

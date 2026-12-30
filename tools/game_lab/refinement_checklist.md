@@ -13,7 +13,7 @@ The architecture audit puts the data model first. Keep the existing beta usable 
 - [ ] 5. Support [local and reusable entries](#local-and-reusable-resources) with stable identities. Promote Ignite to a shared effect and check that it still rolls once.
 - [ ] 6. Separate draft checks, [confirmation](#confirmation-and-review-history) and publication checks. Preserve incomplete drafts and review only affected values when a source changes.
 
-**First update (RPG-147).** Do 1–3 together. Compare the original 343 definitions, their UUIDs, links, resolved values and moves before and after the change. Verify the equipment editors, older imports and publication in isolation. Keep new review rules and list inheritance for subsequent updates.
+RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 playtest baseline](README.md#playtest-baseline-rpg-148) retains 112 definitions and moves armour examples into tests. Preserve axe settings, animations, characters and Playtest through the remaining steps. Use version 7 backups for imports. Earlier drafts can be converted in the RPG-147 checkout.
 
 ### Phase 2 — Calculations
 

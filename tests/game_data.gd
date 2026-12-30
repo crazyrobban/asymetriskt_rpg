@@ -21,7 +21,14 @@ func check(ok: bool, message: String) -> void:
 func run() -> void:
 	check(book.validate() == "", book.error)
 	print("%d definitions, %d stats, %d modifiers, %d effects" % [book.rows.size(), book.ids("Stats").size(), book.ids("Modifiers").size(), book.ids("Effects").size()])
-	for kind in Book.S.KINDS: check(not book.ids(kind).is_empty(), "Missing " + kind)
+	for key in ["iron_axe", "steel_axe", "executioner", "frost"]:
+		check(key in book.ids("Weapons") and book.slots(key).has("heavy"), "Axe moveset for " + key)
+	for actor in ["hero", "erik", "gruk"]:
+		check(actor in book.ids("Characters") and book.values(actor).weapon in book.ids("Weapons"), "Equipped character " + actor)
+	for clip in Book.S.Motions.STYLES:
+		check(book.variants(clip).size() == Book.S.Motions.STYLES[clip].size(), "All variants of " + clip)
+	for kind in ["Armour", "Armour types", "Materials", "Perks", "Subclasses", "Progression"]:
+		check(book.ids(kind).is_empty(), "No starter examples for " + kind)
 	inheritance()
 	book = Book.new()
 	mechanics()

@@ -15,10 +15,11 @@ func _initialize() -> void:
 	run.call_deferred()
 
 
-func setup_library(lab, path: String) -> void:
+func setup_library(lab, path: String, with_armour := false) -> void:
 	lab.local_path = path + ".json"
 	lab.library_path = path + "-" + lab.book.Ids.fresh()
 	var fixture = lab.bridge.Book.new()
+	if with_armour: preload("res://tests/game_lab_fixtures.gd").add_armour(fixture)
 	check(fixture.save_file(lab.library_path), "Create isolated project files " + fixture.error)
 
 
@@ -146,10 +147,30 @@ func run() -> void:
 	for group in d.Navigation.GROUPS.values():
 		for kind in group:
 			d.browse(kind)
-			check(d.category == kind and d.selected != "", "Open " + kind)
+			check(d.category == kind, "Open " + kind)
+			if book.ids(kind).is_empty():
+				check(d.selected == "" and d.keys.is_empty() and not d.create_button.disabled, "Create from empty " + kind)
+			else:
+				check(d.selected in book.ids(kind), "Select a record in " + kind)
 			d.section = "References"
 			d.details()
 			await process_frame
+	d.browse("Armour")
+	d.create_button.pressed.emit()
+	var armour_form = lab.armour_builder
+	check(armour_form.visible and armour_form.next_button.disabled, "Open creation without preset armour")
+	select_option(armour_form.fields.slot, 1)
+	armour_form.name_field.text = "Test helm"
+	armour_form.name_field.text_changed.emit("Test helm")
+	for key in ["armour_type", "material"]:
+		armour_form.stage.find_child("Create_" + key, true, false).pressed.emit()
+		armour_form.name_field.text = "First " + key.capitalize()
+		armour_form.name_field.text_changed.emit(armour_form.name_field.text)
+		armour_form.next_button.pressed.emit()
+		check(armour_form.form[key] in book.rows, "Create first " + key + " from the piece")
+	armour_form.next_button.pressed.emit()
+	armour_form.next_button.pressed.emit()
+	check(book.rows.has("test_helm") and book.values("test_helm").material == "first_material", "Save armour from an empty category")
 	d.browse("Weapons")
 	d.create_button.pressed.emit()
 	lab.builder.picker.buttons.great_axe.pressed.emit()

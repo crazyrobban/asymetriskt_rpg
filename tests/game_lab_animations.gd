@@ -18,14 +18,11 @@ func run() -> void:
 	var book = lab.book
 	var rig = lab.beta.preview
 	var stock = book.snapshot()
-	var old = book.snapshot()
-	old.version = 1
-	for id in book.ids("Animations"):
-		if old.rows[id].fields.has("style"): old.rows.erase(id)
-	old.rows.heavy_motion.title = "My diagonal"
-	old.rows.heavy_motion.fields.windup = 432
-	check(book.restore_data(old) and book.variants("Heavy").size() == 3, "Upgrade an older draft")
-	check(book.title("heavy_motion") == "My diagonal" and book.slots("iron_axe").heavy.fields.windup == 432, "Preserve old customizations")
+	var edited = book.snapshot()
+	edited.rows.heavy_motion.title = "My diagonal"
+	edited.rows.heavy_motion.fields.windup = 432
+	check(book.restore_data(edited) and book.variants("Heavy").size() == 3, "Restore every heavy variation")
+	check(book.title("heavy_motion") == "My diagonal" and book.slots("iron_axe").heavy.fields.windup == 432, "Preserve custom motion settings")
 	book.install(stock)
 	d.jump("heavy_motion")
 	select_option(d.motion_filter, d.motion_groups.find("Heavy attacks"))

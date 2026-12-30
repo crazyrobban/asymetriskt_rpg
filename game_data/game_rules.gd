@@ -13,7 +13,7 @@ static func load_once() -> void:
 	if not Published.has_meta("library"): return
 	var data = Published.get_meta("library")
 	# A complete UUID bundle is self-contained, including in an exported build.
-	var library := Library.new(not (data is Dictionary and data.has("definitions")))
+	var library := Library.new(false)
 	if library.restore_data(data): configure(library)
 
 

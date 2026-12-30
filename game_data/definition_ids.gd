@@ -31,13 +31,6 @@ static func original(key: String) -> String:
 	return _format(hash.finish(), 5)
 
 
-# Old JSON uses floats for all numbers. Match identical legacy copies across
-# formats, without equating unrelated custom records just because names match.
-static func imported(key: String, row: Dictionary) -> String:
-	var normalized = JSON.parse_string(JSON.stringify(row, "", true, true))
-	return original("legacy/" + key + "/" + JSON.stringify(normalized, "", true, true))
-
-
 static func valid(value: Variant) -> bool:
 	if not value is String or value.length() != 36: return false
 	for i in 36:

@@ -488,7 +488,7 @@ func _backup_action(index: int) -> void:
 		return
 	var backup := Book.new()
 	backup.check_npcs = book.check_npcs
-	if not backup.read_file(publish_path if index == 3 else _backup_path(index), false):
+	if not backup.read_file(publish_path if index == 3 else _backup_path(index)):
 		refresh_status(backup.error if backup.error else "No saved definitions here.")
 		return
 	transfer.preview(book, backup, "published data" if index == 3 else "local draft %d" % (index + 1))
