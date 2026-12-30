@@ -1015,7 +1015,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 ## Mandatory and optional properties
 
 - [ ] Show the requirement beside each property and a count of unresolved requirements beside each property group. Keep the source of a value separate from its review state. A designer should be able to see both **Inherited from Great Axe** and **Needs review**.
-- [ ] Check the value the item will actually use after resolving shared links, inheritance, local changes and calculations. A valid, reviewed value from a parent satisfies the requirement for all children that use it. Show where to fix a missing or invalid value.
+- [ ] Check the value the item will actually use after resolving shared links, inheritance, local changes and calculations. A valid inherited value satisfies the field requirement. Each child still tracks whether its creator has confirmed that inherited value. Show where to fix a missing or invalid value.
 
 | Requirement | What the editor should do | Example |
 | --- | --- | --- |
@@ -1057,9 +1057,51 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] Mark suggested values **Needs review**. Offer **Accept default** per field and **Accept defaults** for a property group. Show which values will be accepted. Approve 6 kg directly without changing it to 6.1 kg and back. Keep the source and inheritance intact. Confirm acceptance survives reopening the editor.
 - [ ] On save, distinguish missing requirements from unreviewed suggestions. Link each warning to its field. When both occur, list missing requirements first. Accepting defaults cannot resolve missing links. **Cancel** returns to the current draft with all edits intact.
 - [ ] **Missing requirements** — Show “This weapon is missing 2 required properties.” List Basic attack and Compatible animation. Offer **Review properties**, **Save as draft** and **Cancel**. Reopen the draft, fix the two entries and verify the warnings clear. Keep incomplete content out of the published game.
-- [ ] **Unreviewed defaults** — Show “This weapon type has 4 properties using suggested default values.” Offer **Review values**, **Accept defaults and save** and **Cancel**. Confirm that accepting the suggestions once removes the warning for the type and all items using those reviewed values.
-- [ ] **Complete item** — Show “All required properties are configured.” Try a summary of **18 inherited properties · 2 local changes**. Save without a confirmation prompt. Verify that empty optional fields, unused conditional groups and unchanged reviewed values produce no warnings.
+- [ ] **Unreviewed defaults** — Show “This weapon type has 4 properties using suggested default values.” Offer **Review values**, **Accept defaults and save** and **Cancel**. Check that accepting the defaults on the type resolves those default warnings without confirming inherited values on individual items.
+- [ ] **Complete item** — Show “All required properties are configured.” Try a summary of **18 inherited properties · 2 local changes**. Save without a confirmation prompt. Leave inherited values awaiting review until the creator uses **Confirm item**. Verify that empty optional fields, unused conditional groups and unchanged reviewed values produce no warnings.
 - [ ] Enable NPC use on a weapon without compatible AI behaviour. Verify the editor explains the new requirement. Disable NPC use and confirm it clears. Repeat with ammunition on a ranged weapon. Before publishing, recheck all active requirements and leave the previous published version intact if any fail.
+
+## Confirmation and review history
+
+### Save, confirm and publish
+
+| Operation | What it records | What stays separate |
+| --- | --- | --- |
+| Save | Store the current definition, even when unfinished. | Keep outstanding review markers and the current published version. |
+| Confirm item | Record that the creator has reviewed the inherited values shown for this item. | Preserve inheritance, outstanding defaults, missing requirements and the published version. |
+| Publish | Validate the selected definitions and make the approved content available to the game. | Keep unfinished drafts separate. If validation fails, retain the previous published version. |
+
+- [ ] Give **Confirm item** its own button beside the review summary. Keep **Save** and **Cancel** available independently. Use the same review process for weapon and armour types, items, skills, traits, NPCs, behaviour profiles and other definitions with inherited values or defaults. Adapt the button label to the resource.
+- [ ] Mark every inherited value awaiting confirmation. Use text or icons alongside colour. Clear the attention marker after review and keep the source visible in the field details or tooltip. Confirming an inherited value must never create a local override.
+- [ ] Distinguish **Local** or **Selected** values from **Inherited**, **Default**, **Missing** and **Calculated** values. Show the inputs for a calculation. Flag missing mandatory values separately. If a parent supplies an unreviewed system default, keep its default warning visible even after the inherited entries are confirmed.
+
+### Confirm Frostbite
+
+- [ ] Use the following sample of fields to test the review summary. Count the four inherited entries shown here. In the full editor calculate the totals from the entire definition, including collapsed groups.
+
+| Property | Value | Source or review indicator |
+| --- | --- | --- |
+| Name | Frostbite | Local |
+| Weapon type | Great Axe | Selected |
+| Material | Mithril | Selected |
+| Weight | 6 kg | Inherited |
+| Heavy Attack | Heavy Diagonal | Inherited |
+| Stamina cost | 20 | Inherited |
+| 3D model | Great Axe | Inherited |
+| Base damage | 96 | Calculated from 80 × 1.2 |
+| Gold value | 0 | Default awaiting approval |
+
+- [ ] Choose **Confirm item**. Show “Frostbite has 4 inherited properties, 1 unreviewed default and 0 missing requirements. Confirming will mark the inherited values as reviewed. Future changes may require another review.” Offer **Review values**, **Confirm** and **Cancel**. Cancel should leave every marker unchanged.
+- [ ] Confirm and reopen Frostbite. Only the gold value should still need attention in this example. Offer **Accept default** beside 0 gold. Preserve the value and its source when the creator accepts that the item is intentionally worthless. Test an intentional stamina cost of 0 as well. A forgotten suggestion should remain flagged and a missing calculation should be reported as unavailable.
+- [ ] Keep default approval separate from item confirmation. Show the exact suggestions covered by a group approval. Neither approval can supply missing data. Check that saving a draft, closing and reopening it preserves both accepted and outstanding values.
+
+### Review changed values and their history
+
+- [ ] Have Paul confirm Frostbite at 6 kg. Then have Linus change Great Axe to 8 kg. Frostbite should inherit 8 kg immediately and show **Needs review**. Display **Weight · 6 kg → 8 kg · From Great Axe**, with **Review changes** and **Confirm changes**. Keep the approved gold value and unrelated inherited fields clear.
+- [ ] Repeat with a local weight override on another axe. If its weight stays the same, leave its review intact. Check a change to a shared skill or material that affects several items. Reopen review only for affected values and show any resulting change to calculated values.
+- [ ] Add a collapsible **Review history** section to the overview. Record who confirmed which values and when. Distinguish the reviewer from the contributor who changed the source. For example, show Paul's confirmation, Linus's later change to Great Axe with previous and current weight, and the next confirmation in chronological order. Verify history survives saving and reloading.
+- [ ] Show review status in the resource list and the existing **Filters** dropdown. Let designers find **Draft** (saved, awaiting confirmation), **Confirmed** (reviewed and complete), **Needs review** (previously approved values changed), **Defaults remaining** (suggestions still awaiting approval) and **Incomplete** (required data missing). Allow multiple outstanding issues to be visible together. Confirming inherited values alone must never label an incomplete item **Confirmed**.
+- [ ] Try Iron Great Axe and Steel Great Axe as confirmed items, Frostbite after the weight change, Executioner's Axe as a draft and Unfinished Warhammer with a missing requirement. Filter to items needing review, confirm the changed weight and check that Frostbite leaves that result once the change has been reviewed.
 
 ## 3D model library and attachment points
 
