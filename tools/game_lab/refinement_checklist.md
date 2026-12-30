@@ -45,7 +45,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 
 Focus on Character, [Animation and combo tools](#animation-tab-and-navigation-from-game-data), [AI & Behaviour](#ai--behaviour-editor-and-reusable-profiles) and Playtest in turn. Keep testing supported mechanics as they arrive. Verify published gameplay independently of the [lab simulation](README.md#scope-of-the-simulation) and check networked changes with two clients before promoting the beta.
 
-Use separate trials for damage and armour, block before armour, impact, interruptions, cooperative openings and status interactions. Keep movement, environmental interactions and economy as follow-up projects. Editable resource categories remain in [Ideas](../../IDEAS.md#egna-resurskategorier-i-game-lab).
+Use separate trials for damage and armour, block before armour, impact, interruptions, cooperative openings and status interactions. Keep movement, environmental interactions and economy as follow-up projects. Editable resource categories remain in [Game Lab ideas](IDEAS.md#custom-resource-categories).
 
 ## Armour protection and structural damage
 
@@ -178,7 +178,7 @@ See the [beta storage guide](README.md#definition-ids-and-project-storage) for t
 | Freezing chance | 15% | 25% |
 
 - [ ] Commit and merge the working file alone. Robert and Linus should see the new numbers in Game Lab after pulling and reloading. Their game should still use the published values. Choose **Publish changes**, review the differences and verify the new values on the next launch. Share the published file through Git as a separate step.
-- [ ] To roll back a published balance change, restore an earlier revision into the working copy, review it and publish again. Try this with a Mithril protection multiplier. Keep the UUID throughout.
+- [ ] To roll back a published balance change, use Git to restore an earlier revision into the working copy, review it and publish again. Try this with a Mithril protection multiplier. Keep the UUID throughout. Defer [in-app publication history](IDEAS.md#publication-history).
 - [ ] Offer **Unpublish** with confirmation. List published users and block removal until their references are removed or replaced. Keep the editable definition as a draft.
 
 #### Check dependencies before publishing
@@ -1097,7 +1097,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [x] Allow schema-valid overrides without designer permissions. Duplicate local entries and their nested conditions independently. Keep shared references, disabled grants, selections and per-use overrides.
 - [x] Evaluate nested All and Any groups with optional negation of comparisons or groups. Allow mixed shared and local children. Count each shared effect once per eligible event. Roll independent local effects separately and stack independent numerical modifiers.
 - [x] Check effective changes to other definitions before saving shared effects, modifiers, conditions or triggers. Keep metadata-only edits and fully masked changes quiet.
-- [ ] Add the dedicated controls below during the editor phase, including full affected-user details. Keep designer profiles in IDEAS.md.
+- [ ] Add the dedicated controls below during the editor phase, including full affected-user details. Keep [designer profiles](IDEAS.md#designer-profiles) in Game Lab ideas.
 
 ### Create, reuse and edit safely
 
@@ -1212,7 +1212,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 - [ ] Have Paul confirm Frostbite at 6 kg. Then have Linus change Great Axe to 8 kg. In Game Lab, Frostbite should inherit 8 kg immediately and show **Needs review**. The game keeps 6 kg until the type change is published. Display **Weight · 6 kg → 8 kg · From Great Axe**, with **Review changes** and **Confirm changes**. Keep the approved gold value and unrelated inherited fields clear.
 - [ ] Repeat with a local weight override on another axe. If its weight stays the same, leave its review intact. Check a change to a shared skill or material that affects several items. Reopen review only for affected values and show any resulting change to calculated values.
-- [ ] Add a collapsible **Review history** section to the overview. Record who confirmed which values and when. Distinguish the reviewer from the contributor who changed the source. For example, show Paul's confirmation, Linus's later change to Great Axe with previous and current weight, and the next confirmation in chronological order. Verify history survives saving and reloading.
+- [ ] Add a collapsible **Review history** section to the overview. Defer named attribution until [designer profiles](IDEAS.md#designer-profiles) can identify the user. With profiles, record who confirmed which values and when. Distinguish the reviewer from the contributor who changed the source. For example, show Paul's confirmation, Linus's later change to Great Axe with previous and current weight, and the next confirmation in chronological order. Verify history survives saving and reloading.
 - [ ] Show review status in the resource list and the existing **Filters** dropdown. Let designers find **Draft** (saved, awaiting confirmation), **Confirmed** (reviewed and complete), **Needs review** (previously approved values changed), **Defaults remaining** (suggestions still awaiting approval) and **Incomplete** (required data missing). Allow multiple outstanding issues to be visible together. Confirming inherited values alone must never label an incomplete item **Confirmed**.
 - [ ] Try Iron Great Axe and Steel Great Axe as confirmed items, Frostbite after the weight change, Executioner's Axe as a draft and Unfinished Warhammer with a missing requirement. Filter to items needing review, confirm the changed weight and check that Frostbite leaves that result once the change has been reviewed.
 

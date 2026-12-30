@@ -721,7 +721,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 
 To try a mechanic directly as a Warrior, open `levels/test_level.tscn` and press **F6**. Models load at runtime. Use **F5** and select a character to try another class. The reusable controller and camera are in `player/player.tscn`.
 
-Discuss game design on the [idea board (in Swedish)](IDEAS.md), claim work on the [task board](TASKS.md), and see the [contributor guide](AGENTS.md) for repository conventions.
+Discuss gameplay on the [Swedish idea board](IDEAS.md) and editor or playtest proposals in [Game Lab ideas (English)](tools/game_lab/IDEAS.md). Claim work on the [task board](TASKS.md) and see the [contributor guide](AGENTS.md) for repository conventions.
 
 See [menu artwork and font credits](assets/menu/CREDITS.md) and [landscape texture sources](assets/world/CREDITS.md).
 

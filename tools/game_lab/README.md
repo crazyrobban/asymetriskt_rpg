@@ -1,6 +1,6 @@
 # Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141, RPG-142, RPG-143, RPG-144, RPG-145, RPG-146, RPG-147, RPG-148 and RPG-149
 
-[Session handover](../../SESSION_HANDOVER.md) · [Refinement checklist](refinement_checklist.md) · [Publish one definition](#publish-one-definition)
+[Session handover](../../SESSION_HANDOVER.md) · [Refinement checklist](refinement_checklist.md) · [Game Lab ideas](IDEAS.md) · [Publish one definition](#publish-one-definition)
 
 Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this command from the repository root.
 

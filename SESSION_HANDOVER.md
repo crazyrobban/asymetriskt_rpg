@@ -7,11 +7,12 @@ Updated 2026-12-30 for Paul, Robert and Linus. Game Lab is still in beta. RPG-15
 1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-151-reusable` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
 2. The latest beta is [paul/RPG-151-local-reusable-entries](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-151-local-reusable-entries). Use the branch tip. It includes the previous beta at `0f8c741` and the task claim from `origin/main` at `e3616d7`. Main lacked Game Lab at handover. Fetch and check ancestry again before starting work.
 3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-151 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
-4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [IDEAS.md](IDEAS.md) for **future possibilities**, including movement. Read the relevant sections as needed. Example values in design notes are test cases, not the current contents of the library.
+4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [Game Lab ideas](tools/game_lab/IDEAS.md) for **future possibilities**, including movement. Treat example values as test cases. Check the library for current values.
+5. During Game Lab discussions, “add to ideas” means update the English Game Lab board. Keep gameplay on the [Swedish general board](IDEAS.md). For mixed ideas, split the gameplay rule from its editor or test proposal and cross-link them.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on the Game Lab beta and follow its linked project instructions. Check the current branch and Phase 1 progress. Walk me through how step 7 would work when confirming and publishing Frostbite with new dependencies. Discuss only, no edits yet.
+> Read SESSION_HANDOVER.md on the Game Lab beta and follow its linked project instructions. Check the current branch and Phase 1 progress. Continue the step 7 discussion from the decisions below. Use Frostbite to walk through any remaining publishing questions. Discuss only, no edits yet.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
@@ -34,7 +35,7 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 ### Then follow the checklist
 
 - **Step 7** adds separate draft checks, [confirmation and review](tools/game_lab/refinement_checklist.md#confirmation-and-review-history) and [Stage 2 of individual publishing](tools/game_lab/refinement_checklist.md#individual-publishing). Keep the data model first.
-- **Later phases** cover calculations, gameplay resources, then the Game Data interface and creation flows. The planned Animation and AI & Behaviour tabs, Action Design under Animation and Chain Builder under Game Data are future changes. Keep movement work in the ideas backlog until requested.
+- **Later phases** cover calculations, gameplay resources, then the Game Data interface and creation flows. The planned Animation and AI & Behaviour tabs, Action Design under Animation and Chain Builder under Game Data are future changes. Keep [movement experiments](tools/game_lab/IDEAS.md#movement) in the ideas backlog until requested.
 
 ## Protect the playable baseline
 
@@ -55,7 +56,11 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 
 **Agreed design, still pending**
 
-- Stage 2 adds confirmation history, publishing several entries together, resolving dependencies as a group, inherited impact reports, rollback to earlier revisions and unpublishing. Stage 1 can only publish one definition at a time. New mutually dependent records need their cycle broken first.
+- Stage 1 publishes one definition at a time. New mutually dependent records need their cycle broken first. Step 7 is still in discussion. Keep unpublishing and its dependency checks on the Stage 2 agenda.
+- Require confirmation before publication. Distinguish required fields, suggested defaults and optional fields. Accept valid zeroes. Allow confirmation by field, group or definition and carry approved values through inheritance.
+- Offer **Save as draft** and **Save and confirm** for gameplay edits. Reopen review only for effective changes. Allow batch review of affected inherited and calculated values without confirming unrelated local drafts.
+- If the selected dependencies would make publication invalid, propose a revised set for explicit approval. Publish the approved changes together or leave everything unchanged.
+- Use Git for earlier revisions and retain the existing restore-from-published workflow. Keep [in-app publication history](tools/game_lab/IDEAS.md#publication-history) and [designer profiles](tools/game_lab/IDEAS.md#designer-profiles) deferred. Leave named attribution out until Game Lab can identify the designer.
 - See the [publishing examples](tools/game_lab/refinement_checklist.md#individual-publishing) for comparing and restoring Frostbite, checking Freezing → Frozen, avoiding silent publication of shared Heavy Attack changes and reporting inherited changes. Of 12 weapons, 9 inherit Great Axe's damage change from 100 to 120 and 3 keep their overrides.
 
 ## Verification and Git workflow
