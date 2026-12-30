@@ -5,6 +5,8 @@ const Book := preload("res://game_data/library.gd")
 var library := Book.new(false)
 var legacy := false
 var _snapshot := ""
+# An explicit empty publication suppresses fallback to a migrated snapshot.
+const EMPTY := "empty/00000000-0000-4000-8000-000000000000.tres"
 var _snapshot_hash := ""
 
 
@@ -31,7 +33,8 @@ func open(snapshot: String, validate_npcs := Callable()) -> bool:
 	_snapshot_hash = ""
 	var bundle := read(snapshot.get_basename(), true)
 	if error: return false
-	if bundle.definitions.is_empty() and ResourceLoader.exists(snapshot):
+	bundle.definitions = bundle.definitions.filter(func(row): return row.kind != "Empty")
+	if not _fingerprints and ResourceLoader.exists(snapshot):
 		if OS.has_feature("editor"): _snapshot_hash = FileAccess.get_sha256(snapshot)
 		var resource := ResourceLoader.load(snapshot, "", ResourceLoader.CACHE_MODE_IGNORE)
 		if not resource:
@@ -61,7 +64,7 @@ func current() -> bool:
 	return true
 
 
-func commit(bundle: Dictionary) -> bool:
+func commit(bundle: Dictionary, additional := []) -> bool:
 	if not OS.has_feature("editor") or not _path:
 		error = "Open published data in the development project first."
 		return false
@@ -71,7 +74,11 @@ func commit(bundle: Dictionary) -> bool:
 		error = next.error
 		return false
 	# write() stages and verifies every changed file and checks for stale edits.
-	if not write(_path, bundle.duplicate(true)): return false
+	if bundle.definitions.is_empty():
+		bundle = bundle.duplicate(true)
+		bundle.definitions.append({"uuid": EMPTY.get_file().get_basename(), "kind": "Empty", "internal_name": "empty", "schema_version": Ids.Migrations.CURRENT})
+	error = write_group(additional + [[self, _path, bundle]])
+	if error: return false
 	library = next
 	legacy = false
 	return true

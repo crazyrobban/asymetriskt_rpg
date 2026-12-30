@@ -2,6 +2,9 @@ extends RefCounted
 ## Compare saved definitions by UUID. Never publish from the live editor or preview.
 const Book := preload("res://game_data/library.gd")
 const Published := preload("res://game_data/published_library.gd")
+const Reviews := preload("res://tools/game_lab/definition_reviews.gd")
+const Links := preload("res://tools/game_lab/reference_change.gd")
+var reviews := Reviews.new()
 var release := Published.new()
 var working := Book.new(false)
 var drafts := {}
@@ -11,6 +14,7 @@ var issues := {}
 
 
 func open(snapshot: String, validate_npcs := Callable()) -> void:
+	reviews = Reviews.new()
 	release = Published.new()
 	working.check_npcs = validate_npcs
 	release.open(snapshot, validate_npcs)
@@ -45,6 +49,7 @@ func saved(state: Dictionary, store: Book.Store) -> void:
 		if live[uuid].kind == "NPC settings" and not drafts.has(uuid):
 			drafts[uuid] = live[uuid].duplicate(true)
 			drafts[uuid].settings = {}
+	reviews.attach(store, drafts)
 
 
 func entry(uuid: String) -> Dictionary:
@@ -139,7 +144,7 @@ func review(uuid: String) -> Dictionary:
 		var check := Book.new(false)
 		check.check_npcs = working.check_npcs
 		if not check.restore_data(report.bundle, false): report.problem = check.error
-	if report.problem: issues[uuid] = report.problem
+	if report.problem and not report.missing: issues[uuid] = report.problem
 	return report
 
 
@@ -156,10 +161,10 @@ func publish(uuid: String) -> String:
 	if problem: return problem
 	if release.legacy: return "Migrate the previous publication before publishing changes."
 	var report := review(uuid)
-	if report.problem: return report.problem
-	if not release.commit(report.bundle): return release.error
-	_refresh_live()
-	return ""
+	if report.problem:
+		issues[uuid] = report.problem
+		return report.problem
+	return apply_plan(plan([uuid]))
 
 
 func migrate() -> String:
@@ -181,7 +186,7 @@ func restored(uuid: String) -> Book:
 	candidate.check_npcs = working.check_npcs
 	candidate.store = working.store
 	# Exclude synthetic NPC resets when restoring a different working entry.
-	candidate.restore_data(_replace(_pack(working), live, uuid))
+	candidate.restore_data(_replace(_pack(working), live, uuid), true, true)
 	candidate.order_project_rows()
 	return candidate
 
@@ -219,3 +224,248 @@ func _display(value: Variant) -> String:
 		for part in value: parts.append(_display(part))
 		return ", ".join(parts) if parts else "Empty"
 	return str(value)
+
+
+func inspection(uuid: String) -> Dictionary:
+	return reviews.inspect(working, drafts[uuid])
+
+
+func approve(selection: Dictionary) -> String:
+	var issue := _check_files()
+	if issue: return issue
+	if reviews.problem: return reviews.problem
+	if not selection: return "Select values to confirm."
+	var values := {}
+	for uuid in selection:
+		if not drafts.has(uuid): return "Reload the missing definition."
+		var report := inspection(uuid)
+		if report.missing: return title(uuid) + " / " + report.missing[0]
+		for field in selection[uuid]:
+			if field not in report.pending: return "Review changed values again."
+			values.get_or_add(uuid, {})[field] = report.fields[field].value
+	issue = Book.Project.write_group([reviews.request(values)])
+	if not issue:
+		reviews.cache.clear()
+		reviews.initial = reviews.initial.filter(func(id): return drafts.has(id) and inspection(id).state != "Confirmed")
+	return issue
+
+
+func confirm_all(ids: Array) -> String:
+	var selection := {}
+	for uuid in ids:
+		selection[uuid] = inspection(uuid).pending
+	return approve(selection)
+
+
+func _walk(uuid: String, path: Array, report: Dictionary, seen: Dictionary) -> void:
+	if seen.has(uuid): return
+	seen[uuid] = true
+	var use_draft: bool = uuid in report.selected or not live.has(uuid)
+	var source := working if use_draft else release.library
+	var row: Dictionary = drafts.get(uuid, {}) if use_draft else live[uuid]
+	if row.is_empty():
+		report.problem = "Missing definition " + uuid
+		return
+	if row.kind == "NPC settings": return
+	for link in source.links(row.internal_name, true):
+		if not source.rows.has(link):
+			report.problem = "Missing definition " + link
+			continue
+		var other: String = source.rows[link].uuid
+		if other in seen: continue
+		var chain := path + [other]
+		if other not in report.selected:
+			if not live.has(other):
+				report.paths[other] = chain
+			elif drafts.has(other) and status(other) != "Published":
+				report.kept.append(other)
+		_walk(other, chain, report, seen)
+
+
+func _proposed(ids: Array) -> Dictionary:
+	var records := live.duplicate()
+	for uuid in ids:
+		if drafts[uuid].get("game_axe", false):
+			for other in records:
+				if other != uuid and records[other].get("game_axe", false):
+					records[other] = records[other].duplicate()
+					records[other].erase("game_axe")
+		records[uuid] = drafts[uuid]
+	return records
+
+
+func _validate(records: Dictionary, draft := false) -> Book:
+	var candidate := Book.new(false)
+	candidate.check_npcs = working.check_npcs
+	candidate.restore_data(_bundle(records), draft, draft)
+	return candidate
+
+
+func _impact(candidate: Book, report: Dictionary) -> void:
+	var after := _pack(candidate)
+	for uuid in live:
+		if not after.has(uuid) or uuid in report.selected: continue
+		var row: Dictionary = after[uuid]
+		if row.kind == "NPC settings": continue
+		var before := Reviews.describe(release.library, live[uuid])
+		var next := Reviews.describe(candidate, row)
+		if next.missing and next.missing != before.missing:
+			report.problem = title(uuid) + " / " + next.missing[0]
+			return
+		var changed := {}
+		for key in before.fields.merged(next.fields):
+			var old = before.fields.get(key, {}).get("value")
+			var value = next.fields.get(key, {}).get("value")
+			if not Book.Store._equivalent(old, value): changed[key] = [old, value]
+		if changed:
+			report.impact[uuid] = changed
+		elif _uses_any(candidate, row.internal_name, report.selected, {}):
+			report.unchanged.append(uuid)
+
+
+func _uses_any(book: Book, id: String, selected: Array, seen: Dictionary) -> bool:
+	if seen.has(id): return false
+	seen[id] = true
+	for link in book.links(id, true):
+		if book.rows[link].uuid in selected or _uses_any(book, link, selected, seen): return true
+	return false
+
+
+func _report(ids: Array) -> Dictionary:
+	return {"problem": error, "selected": ids.duplicate(), "paths": {}, "kept": [], "suggested": [],
+		"impact": {}, "unchanged": [], "unconfirmed": [], "bundle": {}, "users": {}, "preserved": [], "differences": {}}
+
+
+func plan(ids: Array) -> Dictionary:
+	var report := _report(ids)
+	if error: return report
+	if not ids:
+		report.problem = "Select saved entries."
+		return report
+	var seen := {}
+	for uuid in ids: _walk(uuid, [uuid], report, seen)
+	if report.problem: return report
+	if report.paths:
+		report.suggested = report.paths.keys()
+		report.problem = "Review and include the required definitions."
+		return report
+	for uuid in ids:
+		var check := inspection(uuid)
+		if check.missing:
+			report.problem = title(uuid) + " / " + check.missing[0]
+			return report
+		if check.pending: report.unconfirmed.append(uuid)
+	var proposed := _proposed(ids)
+	var candidate := _validate(proposed)
+	if candidate.error:
+		report.problem = candidate.error
+		# Only propose changed dependencies if the revised selection validates.
+		for other in report.kept:
+			var trial := _validate(_proposed(ids + [other]))
+			if not trial.error:
+				report.suggested = [other]
+				break
+		if not report.suggested and report.kept and not _validate(_proposed(ids + report.kept)).error:
+			report.suggested = report.kept.duplicate()
+		return report
+	var resolved := _pack(candidate)
+	for uuid in ids:
+		var published := Reviews.describe(candidate, resolved[uuid])
+		if published.missing:
+			report.problem = title(uuid) + " / " + published.missing[0]
+			return report
+		var draft: Dictionary = inspection(uuid).fields
+		for field in published.fields:
+			var actual = published.fields[field].value
+			var test = draft.get(field, {}).get("value")
+			if not Book.Store._equivalent(test, actual):
+				report.differences.get_or_add(uuid, {})[field] = [test, actual]
+	report.bundle = _bundle(proposed)
+	_impact(candidate, report)
+	if not report.problem and report.unconfirmed: report.problem = "Confirm the selected entries before publishing."
+	return report
+
+
+func plan_removal(uuid: String, choices: Dictionary) -> Dictionary:
+	var report := _report([uuid])
+	report.removing = uuid
+	report.choices = choices.duplicate()
+	if error: return report
+	if not live.has(uuid) or not drafts.has(uuid):
+		report.problem = "Restore the working copy before unpublishing."
+		return report
+	var proposed := live.duplicate()
+	proposed.erase(uuid)
+	var work := _pack(working)
+	var name: String = live[uuid].internal_name
+	for user in proposed:
+		var row: Dictionary = proposed[user]
+		if row.kind == "NPC settings" or live[uuid].kind == "NPC settings": continue
+		if name not in release.library.links(row.internal_name, true): continue
+		report.users[user] = ""
+		if not choices.has(user):
+			report.problem = "Resolve every published reference."
+			continue
+		var replacement: String = choices[user]
+		if replacement and (not proposed.has(replacement) or proposed[replacement].kind != live[uuid].kind):
+			report.problem = "Choose a compatible published replacement."
+			continue
+		var codec := Links.new()
+		codec.target = uuid
+		codec.replacement = replacement
+		proposed[user] = codec.replace_in(release.library, row)
+		if work.has(user):
+			var changed := codec.replace_in(working, work[user])
+			if changed != work[user]:
+				work[user] = changed
+			elif user not in report.preserved: report.preserved.append(user)
+		if codec.error: report.problem = codec.error
+	if report.problem: return report
+	var candidate := _validate(proposed)
+	var draft := _validate(work, true)
+	if candidate.error or draft.error:
+		report.problem = candidate.error if candidate.error else draft.error
+		return report
+	report.bundle = _bundle(proposed)
+	report.working = _bundle(work)
+	_impact(candidate, report)
+	return report
+
+
+# Rebuild from saved copies after the designer accepts the exact preview.
+func apply_plan(preview: Dictionary) -> String:
+	var issue := _check_files()
+	if issue: return issue
+	if release.legacy: return "Migrate the previous publication first."
+	if reviews.problem: return reviews.problem
+	if not reviews.current(): return reviews.error
+	var removing := preview.has("removing")
+	var report := plan_removal(preview.removing, preview.choices) if removing else plan(preview.selected)
+	if report.problem: return report.problem
+	if report != preview: return "The preview changed. Review it again."
+	var extra := []
+	var accepted := {}
+	var candidate := Book.new(false)
+	if removing:
+		candidate.check_npcs = working.check_npcs
+		if not candidate.restore_data(report.working, true, true): return candidate.error
+		extra.append([working.store, working.store._path, report.working])
+	else:
+		candidate = working
+	# Confirm only matching effective changes. A different draft value is private.
+	var records := _pack(candidate)
+	for uuid in report.impact:
+		if not records.has(uuid) or not reviews._records.has(uuid): continue
+		var fields: Dictionary = Reviews.describe(candidate, records[uuid]).fields
+		for field in report.impact[uuid]:
+			var pair: Array = report.impact[uuid][field]
+			if not Book.Store._equivalent(fields.get(field, {}).get("value"), pair[1]): continue
+			var previous: Dictionary = reviews._records[uuid].approved
+			if previous.has(field) and Book.Store._equivalent(previous[field], pair[0]):
+				accepted.get_or_add(uuid, {})[field] = pair[1]
+	if accepted: extra.append(reviews.request(accepted))
+	if not release.commit(report.bundle, extra): return release.error
+	_refresh_live()
+	reviews.cache.clear()
+	if removing: saved(candidate.snapshot(), working.store)
+	return ""

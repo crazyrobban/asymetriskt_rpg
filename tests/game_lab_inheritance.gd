@@ -166,6 +166,7 @@ func publication() -> void:
 	check(owner.save_file(path), "Save an isolated publication fixture")
 	stage.saved(owner.snapshot(), owner.store)
 	for id in ["strength", "boost_strength", parent, child]:
+		check(not stage.confirm_all([owner.rows[id].uuid]), "Approve " + id)
 		var problem := stage.publish(owner.rows[id].uuid)
 		check(problem.is_empty(), "Publish " + id + " " + problem)
 	owner.edit_field(parent, "modifiers", [])
@@ -181,5 +182,6 @@ func publication() -> void:
 	check(owner.save_file(path), "Save the resolution")
 	stage.saved(owner.snapshot(), owner.store)
 	for id in [child, parent]:
+		check(not stage.confirm_all([owner.rows[id].uuid]), "Approve resolution")
 		check(stage.publish(owner.rows[id].uuid).is_empty(), "Publish resolved " + id)
 	check(stage.release.library.values(child).modifiers.is_empty(), "Published grant removed")

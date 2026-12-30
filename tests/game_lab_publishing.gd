@@ -22,6 +22,12 @@ func save() -> void:
 	publisher.saved(book.snapshot(), book.store)
 
 
+func publish(stage: Publisher, uuid: String) -> String:
+	var problem := stage.confirm_all([uuid])
+	if problem: return problem
+	return stage.publish(uuid)
+
+
 func _initialize() -> void:
 	book.bound = "executioner"
 	book.npcs = {"raider": {"max_health": 245}, "imp": {"damage": 17}}
@@ -35,22 +41,23 @@ func _initialize() -> void:
 	check(publisher.status(axe) == "Draft", "New draft")
 	check(publisher.publish(axe) != "" and publisher.status(axe) == "Invalid", "Block missing dependencies")
 	check(publisher.live.is_empty(), "Blocked publication writes nothing")
-	check(publisher.publish(raider) == "", "Publish Raider by itself")
+	check(publisher.publish(raider).contains("Confirm"), "Require approval for an NPC")
+	check(publish(publisher, raider) == "", "Publish Raider by itself")
 	Rules._load_publication(snapshot)
 	check(Rules.book.npcs == {"raider": {"max_health": 245}} and Rules.book.rows.is_empty(), "Load only the published Raider")
-	check(publisher.publish(imp) == "", "Publish Imp separately")
+	check(publish(publisher, imp) == "", "Publish Imp separately")
 	book.npcs.erase("imp")
 	save()
-	check(publisher.publish(imp) == "", "Reset NPC to scene defaults")
+	check(publish(publisher, imp) == "", "Reset NPC to scene defaults")
 	Rules._load_publication(snapshot)
 	check(Rules.book.npcs.imp == {}, "Clear only published Imp overrides")
 	var queue: Array = publisher.review(axe).missing
 	check("heavy" in queue.map(func(id): return publisher.drafts[id].internal_name), "Show nested dependencies")
 	for uuid in queue:
-		var issue := publisher.publish(uuid)
+		var issue := publish(publisher, uuid)
 		check(issue == "", "Publish " + publisher.title(uuid) + " / " + issue)
 		if issue: break
-	check(publisher.publish(axe) == "", "Publish axe after its dependencies")
+	check(publish(publisher, axe) == "", "Publish axe after its dependencies")
 	Rules._load_publication(snapshot)
 	if not Rules.book or Rules.book.bound != "executioner":
 		check(false, "Missing published axe")
@@ -70,7 +77,7 @@ func _initialize() -> void:
 	var restored := publisher.restored(axe)
 	check(not restored.error and restored.rows.executioner.fields.base_damage == 120 and restored.rows.heavy.fields.damage_scale == 123, "Restore only the weapon")
 	check(not restored.npcs.has("imp"), "Restoring one entry leaves the reset NPC file absent")
-	check(publisher.publish(axe) == "" and publisher.status(axe) == "Published", "Publish changes")
+	check(publish(publisher, axe) == "" and publisher.status(axe) == "Published", "Publish changes")
 	for path in old_files:
 		if not path.contains(axe): check(old_files[path] == publisher.release._fingerprints[path], "Only one file changes")
 	Rules._load_publication(snapshot)
@@ -79,7 +86,7 @@ func _initialize() -> void:
 	var stale := Publisher.new()
 	stale.open(snapshot)
 	stale.saved(book.snapshot(), book.store)
-	check(publisher.publish(raider) == "", "Publish NPC change")
+	check(publish(publisher, raider) == "", "Publish NPC change")
 	check(stale.publish(axe) != "", "Reject stale publication")
 	var broken := Book.Ids.new().encode(publisher.release.library.data())
 	broken.definitions.append(broken.definitions.front())
@@ -87,7 +94,7 @@ func _initialize() -> void:
 	var second := Book.new(false)
 	check(second.read_file(project), "Open second editor")
 	second.rows.executioner.title = "Renamed"
-	check(second.save_file(project) and publisher.publish(axe) != "", "Reject stale working copy")
+	check(second.save_file(project) and publish(publisher, axe) != "", "Reject stale working copy")
 	Rules._load_publication(snapshot)
 	check(Rules.damage(1, 0) == 180 and Rules.book.npcs.raider.max_health == 420, "Last good files remain playable")
 	migration()
@@ -115,20 +122,20 @@ func migration() -> void:
 	check(Rules.book.data() == original.data(), "Exact published IDs, links, binding and NPCs after migration")
 	check(stage.migrate() != "", "Never migrate twice over live data")
 	var uuid: String = owner.rows.executioner.uuid
-	check(stage.publish(uuid) == "", "Update one migrated item")
+	check(publish(stage, uuid) == "", "Update one migrated item")
 	Rules._load_publication(old)
 	check(Rules.damage(1, 0) == 180 and Rules.book.npcs.raider.max_health == 333, "Directory takes precedence")
 	owner.bound = "frost"
 	owner.rows.executioner.fields.base_damage = 150
 	check(owner.save_file(project), "Save a different axe binding")
 	stage.saved(owner.snapshot(), owner.store)
-	check(stage.publish(owner.rows.frost.uuid) == "", "Move the one game binding")
+	check(publish(stage, owner.rows.frost.uuid) == "", "Move the one game binding")
 	Rules._load_publication(old)
 	check(Rules.book.bound == "frost" and Rules.book.values("executioner").base_damage == 100, "Rebind without publishing old axe edits")
 	owner.bound = ""
 	check(owner.save_file(project), "Save unbinding")
 	stage.saved(owner.snapshot(), owner.store)
-	check(stage.publish(owner.rows.frost.uuid) == "", "Publish unbinding")
+	check(publish(stage, owner.rows.frost.uuid) == "", "Publish unbinding")
 	Rules._load_publication(old)
 	check(Rules.book.bound == "" and Rules.damage(1, 55) == 55, "Unbound game falls back to original timings and damage")
 
@@ -140,12 +147,12 @@ func failed_write() -> void:
 	var owner := Book.new(false)
 	check(owner.read_file(project), "Read isolated project")
 	stage.saved(owner.snapshot(), owner.store)
-	check(stage.publish(owner.rows.strength.uuid) == "", "Publish standalone stat")
+	check(publish(stage, owner.rows.strength.uuid) == "", "Publish standalone stat")
 	var extra := owner.create("Stats", "Custom test stat")
 	var extra_id: String = owner.rows[extra].uuid
 	check(owner.save_file(project), "Save a separate test stat")
 	stage.saved(owner.snapshot(), owner.store)
-	check(stage.publish(extra_id) == "", "Publish a separate stat")
+	check(publish(stage, extra_id) == "", "Publish a separate stat")
 	check(owner.remove(extra) and owner.save_file(project), "Remove the working stat only")
 	stage.saved(owner.snapshot(), owner.store)
 	var recovered := stage.restored(extra_id)
@@ -154,7 +161,7 @@ func failed_write() -> void:
 	var blocker := FileAccess.open(root_path.path_join("tags"), FileAccess.WRITE)
 	blocker.store_string("This file prevents creation of the tags directory.")
 	blocker.close()
-	check(stage.publish(owner.rows.tag_axe.uuid) != "", "Reject unwritable publication folder")
+	check(publish(stage, owner.rows.tag_axe.uuid) != "", "Reject unwritable publication folder")
 	Rules._load_publication(path)
 	check(Rules.book.rows.size() == 2 and Rules.book.rows.has(extra) and Rules.book.rows.has("strength"), "Failed write preserves the last published set")
 	var unsafe := Book.Ids.new().encode(stage.release.library.data())

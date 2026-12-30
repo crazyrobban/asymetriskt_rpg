@@ -64,8 +64,10 @@ func details() -> void:
 	var title := label(nav, Rect2(17, 4, 322, 48), row.title, 22)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.tooltip_text = row.title
-	save_entry = button(nav, Rect2(345, 11, 112, 32), "Save entry", func():
+	save_entry = button(nav, Rect2(345, 11, 112, 32), "Save as draft", func():
 		if save_edits([selected]): details())
+	button(nav, Rect2(626, 56, 170, 34), "Save and confirm…", func():
+		if save_edits([selected], false, false, true): details()).tooltip_text = "Save the draft, then choose which values to confirm."
 	_entry_state()
 	if previous_path and book.rows.has(previous_path[0]): button(nav, Rect2(465, 11, 69, 32), "‹ Back", back)
 	button(nav, Rect2(542, 11, 86, 32), "Rename", prompt.bind("Rename"))

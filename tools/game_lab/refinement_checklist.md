@@ -12,7 +12,7 @@ The architecture audit puts the data model first. Keep the existing beta usable 
 - [x] 4. Implement [individual publishing, Stage 1](#individual-publishing). Load only published resources in the game and protect the last good versions.
 - [x] 5. Extend [inheritance](#inheritance-duplicate-sources-and-stacking) to individual list entries. Add, disable and restore one grant while keeping future updates from the type and material.
 - [x] 6. Support [local and reusable entries](#local-and-reusable-resources) with stable identities. Promote Ignite to a shared effect and check that it still rolls once.
-- [ ] 7. Add Stage 2 of [individual publishing](#individual-publishing) with separate draft validation, [confirmation](#confirmation-and-review-history), batch dependency checks and inherited impact reports. Preserve incomplete drafts and review only affected values when a source changes.
+- [x] 7. Add Stage 2 of [individual publishing](#individual-publishing) with separate draft validation, [confirmation](#confirmation-and-review-history), batch dependency checks and inherited impact reports. Preserve incomplete drafts and review only affected values when a source changes.
 
 RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 playtest baseline](README.md#playtest-baseline-rpg-148) retains 112 definitions and moves armour examples into tests. Preserve axe settings, animations, characters and Playtest through the remaining steps. Use version 7 backups for imports. Earlier drafts can be converted in the RPG-147 checkout.
 
@@ -144,7 +144,7 @@ See the [beta storage guide](README.md#definition-ids-and-project-storage) for t
 
 ### Individual publishing
 
-**Stage 1 is implemented in RPG-149.** See [Publish one definition](README.md#publish-one-definition) for the controls and [publication tests](../../tests/game_lab_publishing.gd) for migration, failures, dependency isolation and runtime loading. Stage 2 depends on per-entry inheritance and the review model.
+**Stage 1 is implemented in RPG-149.** See [Publish one definition](README.md#publish-one-definition) for the controls and [publication tests](../../tests/game_lab_publishing.gd) for migration, failures, dependency isolation and runtime loading. Stage 2 uses per-entry inheritance and the review model.
 
 - [x] Open the selected saved entry in the publication panel. Search, filter by publication status or NPC settings, compare the two copies and publish one definition at a time. Show **Publish changes** after an edit.
 - [x] Offer **Restore published** with a preview and confirmation. Test restoring Raider health from 420 to 245 and cancelling without changing either copy. Verify restoring an axe keeps other skill edits.
@@ -155,10 +155,16 @@ See the [beta storage guide](README.md#definition-ids-and-project-storage) for t
 - [x] Migrate the previous snapshot using its published values and links. Verify a newer working edit stays private to the lab. Game Lab and Playtest can use working copies. The game loads only published definitions and their published dependencies on the next launch. Keep temporary Playtest settings out of both copies.
 - [x] Show Draft, Published, Modified and Invalid in the review list, on the selected entry and in the publishing filter. A dependency issue found during review can block publication even when a previous version is playable.
 
-**Stage 2**
+**Stage 2 · RPG-152**
 
-- [ ] Add **Publish selected** for a reviewed group. Keep [Save, Confirm item and Publish](#save-confirm-and-publish) separate. Show exactly which saved revisions will go into the game.
-- [ ] Show publication status separately from review status in the main **Filters** dropdown. A confirmed item can still be an unpublished draft.
+The [review and publication guide](README.md#publish-one-definition) covers the current data model and controls. [Service tests](../../tests/game_lab_review.gd) and [panel tests](../../tests/game_lab_review_ui.gd) use isolated copies. Future field types, editor refinements and illustrative balance trials below stay open until tested.
+
+- [x] Start the existing 112 definitions awaiting review. Offer one initial bulk selection with field and group controls. Preserve approval across reloads without creating overrides.
+- [x] Keep structurally sound incomplete project drafts editable. Require review of active values, including suggested defaults, before publishing. Preserve intentional zeroes and ignore inactive weapon groups.
+- [x] Update references that still match in working copies during unpublishing. Protect unrelated edits and show which drafts already have a different choice.
+
+- [x] Add **Publish selected** for a reviewed group. Keep [Save, Confirm item and Publish](#save-confirm-and-publish) separate. Show exactly which saved revisions will go into the game.
+- [x] Show publication status separately from review status in the main **Filters** dropdown. A confirmed item can still be an unpublished draft.
 
 | Publication status | What the designer sees |
 | --- | --- |
@@ -179,19 +185,19 @@ See the [beta storage guide](README.md#definition-ids-and-project-storage) for t
 
 - [ ] Commit and merge the working file alone. Robert and Linus should see the new numbers in Game Lab after pulling and reloading. Their game should still use the published values. Choose **Publish changes**, review the differences and verify the new values on the next launch. Share the published file through Git as a separate step.
 - [ ] To roll back a published balance change, use Git to restore an earlier revision into the working copy, review it and publish again. Try this with a Mithril protection multiplier. Keep the UUID throughout. Defer [in-app publication history](IDEAS.md#publication-history).
-- [ ] Offer **Unpublish** with an impact overview. List every published reference to Frostbite. Let the designer choose a compatible replacement or remove an optional reference directly in the overview. Block confirmation while any required reference is unresolved. Defer [automatic replacement suggestions](IDEAS.md#automatic-replacement-suggestions).
-- [ ] Preview the exact reference changes and removal together. On confirmation, validate and apply the entire set together. Cancelling or failing must leave the published set unchanged. Keep Frostbite’s dependencies published. Draft-only references can stay in place.
+- [x] Offer **Unpublish** with an impact overview. List every published reference to Frostbite. Let the designer choose a compatible replacement or remove an optional reference directly in the overview. Block confirmation while any required reference is unresolved. Defer [automatic replacement suggestions](IDEAS.md#automatic-replacement-suggestions).
+- [x] Preview the exact reference changes and removal together. On confirmation, validate and apply the entire set together. Cancelling or failing must leave the published set unchanged. Keep Frostbite’s dependencies published. Draft-only references can stay in place.
 - [ ] Reopen Frostbite in Game Lab and Playtest. Verify its publication status is **Draft** and its ID, edits, inheritance and existing review status are preserved. Republish unchanged without repeating valid confirmations.
 
 #### Check dependencies before publishing
 
-- [ ] Extend the single-entry checks to a whole selection, including conditional requirements and version conflicts. Link each problem to its source. If validation or writing fails, leave the entire previous published set playable.
+- [x] Extend the single-entry checks to a whole selection, including conditional requirements and version conflicts. Link each problem to its source. If validation or writing fails, leave the entire previous published set playable.
 - [ ] Try publishing Frostbite with Great Axe, Mithril, Heavy Attack and its animation already published. Its **Freezing** trait applies the **Frozen** status. Both are drafts. Show “Frostbite requires two unpublished definitions” and list both, including the path **Frostbite → Freezing → Frozen**. Offer **Review dependencies**, **Publish all required** and **Cancel**. Verify that approval publishes all three together and cancellation changes nothing.
 - [ ] Now give Heavy Attack an experimental edit shared by 20 weapons. Use its last published version by default. Show any resulting difference from Playtest. Require explicit selection and a separate impact review to include the edit. If Frostbite needs the newer version, explain why and block publication until the designer resolves the dependency.
 
 #### Impact report for inherited changes
 
-- [ ] Before publishing a shared definition, compare effective values in the existing and proposed published sets. Include indirect users, respect local overrides and exclude unrelated working edits. Let designers expand each group, inspect the source and old and new values, then proceed or cancel.
+- [x] Before publishing a shared definition, compare effective values in the existing and proposed published sets. Include indirect users, respect local overrides and exclude unrelated working edits. Let designers expand each group, inspect the source and old and new values, then proceed or cancel.
 - [ ] Change Great Axe base damage from 100 to 120. Show **12 published weapons reference Great Axe · 9 inherit 100 → 120 · 3 keep their overrides**. Check that the three unchanged weapons keep their review status. Cancel and verify all game values stay unchanged.
 - [ ] Publish the type alone. On the next launch the nine inheriting weapons should receive 120 without republishing each weapon. Preserve their links and any unrelated draft edits. In Game Lab, flag only changed inherited values for [review](#review-changed-values-and-their-history). Verify the game works without the editor or a database connection.
 

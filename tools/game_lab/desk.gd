@@ -173,6 +173,11 @@ func _ready() -> void:
 	tint(publish_button, true)
 	put(get_parent(), publication, Rect2(0, 0, 1280, 720))
 	publication.changed.connect(redraw_all)
+	publication.working_changed.connect(func():
+		book.checkpoint()
+		baseline = publication.service.working.snapshot()
+		book.install(baseline.duplicate(true))
+		draft_replaced.emit())
 	publication.restore_requested.connect(_restore_published)
 	add_child(confirm)
 	confirm.confirmed.connect(func(): accept.call())
@@ -411,7 +416,9 @@ func populate() -> void:
 			var index := list.add_item(caption)
 			list.set_item_metadata(index, id)
 			var state := publication.service.status(r.uuid)
-			list.set_item_tooltip(index, state + "   ·   " + id + "\n" + r.note)
+			var review := "Unsaved"
+			if publication.service.drafts.has(r.uuid): review = publication.service.inspection(r.uuid).state
+			list.set_item_tooltip(index, state + "   ·   " + review + "   ·   " + id + "\n" + r.note)
 			list.set_item_custom_fg_color(index, publication._color(state))
 			if id == selected: list.select(index)
 	count_label.text = str(keys.size())
@@ -584,14 +591,20 @@ func _review_shared(keys: Array, proceed: Callable) -> bool:
 	return true
 
 
-func save_edits(keys: Array, save_npcs := false, reviewed := false) -> bool:
-	if not reviewed and _review_shared(keys, save_edits.bind(keys, save_npcs, true)): return false
+func save_edits(keys: Array, save_npcs := false, reviewed := false, confirm_values := false) -> bool:
+	if not reviewed and _review_shared(keys, save_edits.bind(keys, save_npcs, true, confirm_values)): return false
 	var changes := {}
 	for key in keys: changes[key] = book.rows[key]
 	if not persist(changes, save_npcs): return false
 	for key in changes:
 		if changes[key].has("modified"): book.rows[key].modified = changes[key].modified
 	refresh_status("Saved to project files. Commit in Git to share.")
+	if confirm_values:
+		publication.dialog.review_values(keys.map(func(id): return baseline.rows[id].uuid), false, true)
+	elif keys.size() == 1:
+		var review := publication.service.inspection(baseline.rows[keys[0]].uuid)
+		if review.missing: refresh_status("Draft saved. " + review.missing[0])
+		elif review.pending: refresh_status("Draft saved. %d pending values, including %d defaults." % [review.pending.size(), review.defaults.size()])
 	return true
 
 

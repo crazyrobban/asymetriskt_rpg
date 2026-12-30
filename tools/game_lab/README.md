@@ -1,4 +1,4 @@
-# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141, RPG-142, RPG-143, RPG-144, RPG-145, RPG-146, RPG-147, RPG-148 and RPG-149
+# Game Lab beta
 
 [Session handover](../../SESSION_HANDOVER.md) · [Refinement checklist](refinement_checklist.md) · [Game Lab ideas](IDEAS.md) · [Publish one definition](#publish-one-definition)
 
@@ -78,7 +78,7 @@ Open **Game Data → Animations** or start the scene with `godot --path . tools/
 
 1. Choose **Weapons → Iron great axe → Moveset → Heavy attack**. Under **Animation**, pick **Heavy diagonal**. Under [Animation variation](../../docs/screenshots/game-lab-variation.png), pick **Explosive diagonal**. Each playback uses this fixed choice.
 2. Select **Heavy overhead** instead. It has a single version, so the variation list disappears. Damage, cost, effects and explicit phase changes stay with the skill. Check the grip, weapon path, hit window and next attack after changing a motion.
-3. **Restore base** beside the animation removes just this choice. In **Skills**, a change updates every inheriting user of the skill. **Weapon types** sets a family default, and **Weapons** sets a local exception. **Save entry** keeps the result for later sessions.
+3. **Restore base** beside the animation removes just this choice. In **Skills**, a change updates every inheriting user of the skill. **Weapon types** sets a family default, and **Weapons** sets a local exception. **Save as draft** keeps the result for later sessions.
 
 Importing a version 1 draft adds the extra built-in variations to the converted resources.
 
@@ -123,7 +123,7 @@ For example, rename Mithril to Moonsteel and open a breastplate that uses it. Th
 
 ### Share definitions with the team
 
-1. Save a weapon or material in its editor. For direct edits in Game Data, choose **Save entry** or **Save all**. Game Lab writes one text resource per definition under [game_data/definitions](../../game_data/definitions), for example `weapons/<uuid>.tres`. A rename keeps the same file. There is no shared index.
+1. Save a weapon or material in its editor. For direct edits in Game Data, choose **Save as draft** or **Save all**. Game Lab writes one text resource per definition under [game_data/definitions](../../game_data/definitions), for example `weapons/<uuid>.tres`. A rename keeps the same file. There is no shared index.
 2. Review `git status --short` and add the changed and new resources, including any dependencies. Commit and push your branch. Saving in Game Lab does not run Git.
 3. After the branch is merged, teammates pull the changes and open Game Lab or press **Reload**. The beta scans the category folders, checks filenames and IDs, then resolves links. If a previously open library changed on disk, save private work under **Backups** before reloading.
 4. To share work for review, commit the working resources alone. To update the game, [publish individual definitions](#publish-one-definition) and include the corresponding published files in Git.
@@ -132,15 +132,23 @@ Two branches adding weapons write different files. If two designers independentl
 
 ### Publish one definition
 
-1. Save your changes. From **Game Data** or **Characters**, select an entry and choose **Publish** in the top bar. Save or discard any remaining unsaved edits first. The review opens on the selected entry. You can also search by name or category and filter by state or **NPC settings**.
-2. [Compare the saved copy with the published version](../../docs/screenshots/game-lab-publish.png). **Draft** means no published copy exists. **Published** means the saved content matches. **Modified** means the game still uses earlier values. **Invalid** flags a problem found during review. Hover over a value or message for the full text.
-3. If a link is missing from the game, choose **Review next required**. Publish that prerequisite individually to return to the original entry. Repeat as needed. Each step is a separate publication. Closing the panel leaves earlier publications in place. A dependency already published stays at its published version even when its draft differs. If two new entries require each other, break the cycle in the working copies before publishing them individually.
-4. Choose **Publish** or **Publish changes** after reviewing the comparison. Game Lab checks the proposed game data and checks for files changed by another editor. On a stale checkout, use **Reload** and review again. Restart the game to use the new data.
-5. Review and commit the files in `game_data/published/<category>/<uuid>.tres`. Each copy shares the working definition's UUID. When switching the bound axe, include both affected weapon files. Team members receive the gameplay change after merging, pulling and restarting.
+1. Choose **Save as draft** to keep unfinished work, or **Save and confirm…** to save an entry and open [value review](../../docs/screenshots/game-lab-review.png). Cancel in this review leaves the draft saved. Save or discard other open edits before opening **Publish** in Game Data or Characters.
+2. Select **Review values**. Check a property, a group or the entire definition. **Accept defaults** selects suggested values for review, including intentional zeroes. **Confirm selected** records approval without creating overrides. Fix missing requirements in the draft. A confirmed definition can still have publication status **Draft**.
+3. On the first review of the retained library, **Initial review** offers the existing 112 definitions together. Expand each entry to inspect the values. **Select all** includes all eligible pending values, including defaults. Confirm only the ones you want. Opening the library never approves anything. Later, **Review library** opens the same controls for the saved library.
+4. Choose **Review publication…** to compare the saved entry with the published one. **Include required changes** adds the proposed prerequisites to the preview. Check every path and review any pending values. Published dependencies with private edits keep their published versions unless explicitly included.
+5. Check affected entries, old and new values and unchanged references. **Publish selected** approves matching inherited and calculated changes and applies the selection together. If another editor changed files, reload and review again. Restart the game to use the published files.
+
+For a custom selection use **Add to batch** on each definition. **Review batch** opens confirmation for those entries. **Publish batch** previews just the queued entries and proposed dependencies. Use **Remove** to take an entry out of the queue. Closing and reopening the panel clears the queue.
+
+Approval records live in `game_data/definitions_reviews/reviews/<uuid>.tres`. Commit them alongside the relevant working definitions to share approvals. Published resources remain under `game_data/published/<category>/<uuid>.tres`. Include both affected weapon files if you change the bound axe.
 
 Try changing the Raider's saved health from 245 to 420. The game keeps 245 until you publish the change. To abandon the edit, choose **Restore published** and confirm. This replaces the saved working entry and leaves the published version untouched. Cancelling leaves both copies intact. If a working entry was deleted, find its published copy in the review list to restore it with its original UUID. Restore any missing dependencies first. Save a private backup first if you want to keep both experiments.
 
-**Shared changes** can affect published items that inherit from a type or use a shared skill. The comparison shows the selected definition's own changes. Review dependent items separately for now. Bulk publication, inherited impact reports, confirmation history and unpublishing are planned for Stage 2.
+### Unpublish a definition
+
+Select a published entry, choose **Unpublish…** and review the [affected references](../../docs/screenshots/game-lab-unpublish.png). Choose a compatible published replacement for each affected definition or remove an optional reference. A required weapon needs a replacement. **Confirm unpublish** applies the approved changes together. Cancel leaves both libraries unchanged.
+
+If Erik equips Frostbite in both copies, replacing it with Steel updates that link in both. His unpublished level stays private. If his draft already equips Iron, it keeps Iron. Draft-only users can still reference Frostbite. Frostbite keeps its UUID, changes and valid confirmations. Its dependencies remain published. Include all changed working, approval and published files when sharing this operation. An explicit empty marker prevents the old snapshot returning after the last removal.
 
 ### Migrate a previous publication
 
@@ -158,7 +166,7 @@ The [ID converter](../../game_data/definition_ids.gd) maps internal keys to UUID
 
 | Control | Scope |
 | --- | --- |
-| Save entry | Saves one project definition and new dependencies. Other unsaved entries remain open. |
+| Save as draft | Saves one project definition and new dependencies. Other unsaved entries remain open. |
 | Save all | Writes changed project resources, including changes made with Undo or Redo. |
 | Reload | Reopens project files and clears unsaved edits and undo history. |
 | Backups | Imports old work or saves a private snapshot without publishing. |
@@ -166,7 +174,9 @@ The [ID converter](../../game_data/definition_ids.gd) maps internal keys to UUID
 | Save changes in Actions or Tuning | Saves affected weapon, action, damage, cost, combat rule and NPC records to project files. |
 | Playtest settings | Temporary test conditions such as slowed time or unlimited stamina stay in the arena. |
 | Bind to axe | Chooses the one weapon profile to bind when publishing. Unbind to return the game axe to its original settings after publishing. |
-| Publish | Reviews one saved entry and writes its published resource after validation. |
+| Save and confirm | Saves the draft and opens the value review. Cancelling leaves the draft saved. |
+| Publish | Previews one or more saved entries, validates the combined selection and writes the approved changes together. |
+| Unpublish | Resolves published references and removes the published copy while keeping the draft. |
 | Restore published | Replaces the saved working copy after confirmation. The game files stay unchanged. |
 
 The game reads published definitions only. Missing gameplay overrides use the game's original values. The game maps light, heavy and overhead slots to left, right and overhead Greataxe attacks. It reads base damage, damage scaling, six phase times, attack speed and handling. Missing slots retain game defaults. Raider and Imp combat stats, XP, chase speed and detection settings are also supported. Lab drafts never load in the game.
@@ -189,7 +199,7 @@ The game reads published definitions only. Missing gameplay overrides use the ga
 
 An embedded effect, modifier, condition or trigger lives in its owner's file. It can have a name or show a summary of its settings. Each use has its own stable ID. A reusable definition has a separate permanent UUID and can be linked by many owners. Stats, skills, traits and tags keep shared identities.
 
-The [entry model](../../game_data/local_entries.gd) supports local creation, linking, field edits, duplication, promotion and detaching. The dedicated authoring controls are planned for the editor phase. The existing Game Data editor checks shared edits on **Save entry** and **Save all**. When another definition would change, review the affected uses before saving. Cancelling leaves the draft editable. Renames and fully overridden changes do not prompt.
+The [entry model](../../game_data/local_entries.gd) supports local creation, linking, field edits, duplication, promotion and detaching. The dedicated authoring controls are planned for the editor phase. The existing Game Data editor checks shared edits on **Save as draft** and **Save all**. When another definition would change, review the affected uses before saving. Cancelling leaves the draft editable. Renames and fully overridden changes do not prompt.
 
 - Promotion saves a named reusable definition independently through the editor's persistence callback. The draft keeps the same slot and now points to the shared definition. Cancel the owner and the new definition stays in the library. Nothing publishes automatically.
 - Copying an item gives its embedded entries fresh IDs. Shared links keep their targets. Detaching takes the current settings, including local exceptions.
@@ -207,6 +217,8 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_inheritance.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_reusable.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_storage.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_publishing.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_review.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_review_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_animations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapons.gd

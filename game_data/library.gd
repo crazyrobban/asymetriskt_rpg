@@ -475,7 +475,7 @@ func _valid_tuning(settings: Variant) -> bool:
 	return true
 
 
-func validate(require_starter := true) -> String:
+func validate(require_starter := true, draft := false) -> String:
 	if check_npcs.is_valid() and not check_npcs.call(npcs): return "Check NPC edits"
 	for key in npcs:
 		if not (key is String or key is StringName) or not npcs[key] is Dictionary: return "Invalid NPC record"
@@ -502,6 +502,7 @@ func validate(require_starter := true) -> String:
 		if r.has("tuning") and (r.kind != "Animations" or not _valid_tuning(r.tuning)): return "Invalid animation settings"
 		var specs := properties(r.kind)
 		for key in r.fields:
+			if draft and specs.has(key) and specs[key].requires_link and r.fields[key] == "": continue
 			if not specs.has(key) or not _valid_property(specs[key], r.fields[key]): return "Check " + r.title + " / " + str(key)
 		if not Local.owned(r, Local.field_links(self, r.kind, r.fields)): return "Foreign local entry on " + id
 		if not Entries.valid(self, r): return "Check list edits for " + r.title
@@ -564,24 +565,25 @@ func validate(require_starter := true) -> String:
 			if not require_starter and spec.target_kind and origin(id, key): continue
 			if not _valid_property(spec, spec.default_value): return "Missing default " + key + " for " + r.title
 	for id in rows:
-		if rows[id].kind in ["Weapons", "Weapon types"]:
+		if not draft and rows[id].kind in ["Weapons", "Weapon types"]:
 			var gear := values(id)
 			if not S.Gear.has_mode(gear, S.Gear.GRIPS): return "Choose how to wield " + title(id)
 			if not S.Gear.has_mode(gear, S.Gear.METHODS): return "Choose a combat method for " + title(id)
 		if rows[id].kind == "Animations":
 			var motion := values(id)
 			if motion.clip != "Unassigned" and S.Motions.style(motion) >= S.Motions.STYLES[motion.clip].size(): return "Invalid variation for " + title(id)
-		if rows[id].kind == "Skills" and values(values(id).animation).clip == "Unassigned": return "Unassigned animation for " + title(id)
+		if not draft and rows[id].kind == "Skills" and values(values(id).animation).clip == "Unassigned": return "Unassigned animation for " + title(id)
 		if rows[id].kind in S.TYPES:
 			for entry in slots(id).values():
 				var original := values(values(entry.skill).animation)
+				if draft and (not original.has("clip") or not entry.fields.has("clip")): continue
 				if not S.Motions.compatible(original.clip, entry.fields.clip): return "Incompatible animation for " + title(id)
 				for key in entry.fields:
 					if not _valid_property(patch_specs[key], entry.fields[key]): return "Outside limits: " + title(id) + " / " + key
 	return ""
 
 
-func restore_data(state: Variant, require_starter := true) -> bool:
+func restore_data(state: Variant, require_starter := true, draft := false) -> bool:
 	if state is Dictionary and state.has("definitions"):
 		var codec := Ids.new()
 		state = codec.decode(state)
@@ -596,7 +598,7 @@ func restore_data(state: Variant, require_starter := true) -> bool:
 		return false
 	var original := data()
 	install(state)
-	error = validate(require_starter)
+	error = validate(require_starter, draft)
 	if error:
 		install(original)
 		return false
@@ -640,7 +642,7 @@ func read_file(path: String) -> bool:
 	else:
 		error = "Missing indexed backup. Convert older JSON profiles with the earlier beta." if FileAccess.file_exists(path) else "Backup not found"
 		return false
-	if not restore_data(state): return false
+	if not restore_data(state, true, incoming is Project): return false
 	if incoming is Project: order_project_rows()
 	store = incoming
 	return true
@@ -662,7 +664,7 @@ func _write(path: String, target: Store, publish: bool) -> bool:
 
 
 func save_file(path: String) -> bool:
-	error = validate()
+	error = validate(true, not path.ends_with(".tres") and not path.ends_with(".json"))
 	if error: return false
 	if path.ends_with(".tres"):
 		error = validate(false)

@@ -199,6 +199,7 @@ func publication() -> void:
 	var ring: String = b.rows.ring.uuid
 	var queue: Array = stage.review(ring).missing
 	check(b.rows.low_health.uuid in queue, "Find nested dependencies")
+	check(not stage.confirm_all(queue + [ring]), "Confirm owner and requirements")
 	for uuid in queue:
 		var problem := stage.publish(uuid)
 		check(problem.is_empty(), "Publish required definition " + problem)
