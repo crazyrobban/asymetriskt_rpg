@@ -335,12 +335,12 @@ Prototype the player window under **Game Lab → Character**. Give the lab extra
 - [ ] Equip an Iron Sword and Round Shield. Offer Sword Block, Sword Parry and Riposte alongside Shield Block, Shield Parry, Shield Bash and Brace. Compare Shield Block + Sword Parry + Riposte with Shield Block + Shield Parry + Shield Bash. Use the selected equipment's hand and animation for each action.
 - [ ] Remember choices per equipment loadout. Remove the shield and fall back to Sword Block while keeping Sword Parry. If no compatible option exists, show the empty slot and explain why. Restore the shield and verify the previous choices return.
 - [ ] Distinguish locked, available to learn, learned, temporarily granted, equipped and currently unavailable skills. Explain grants from equipment, proficiency, class, subclass, race, trainers and traits. Equip Frostbite to gain Frozen Cleave in a special attack slot. Removing it should preserve any independently learned skills.
-- [ ] Try Quick Slash, Heavy Attack (Overhead Strike), Shield Bash, Shield Block, Sword Parry and Sidestep. Preview a Slash → Thrust chain, Controlled Momentum in a passive slot and locked slots with their unlock requirements. Try a character who knows 30 techniques but can equip only eight.
+- [ ] Try Quick Slash, Heavy Attack (Overhead Strike), Shield Bash, Shield Block, Sword Parry and Sidestep. Preview a Slash → Thrust chain, Controlled Momentum using passive capacity and locked slots with their unlock requirements. Try a character who knows 30 techniques but can equip only eight.
 - [ ] Under **Game Data**, configure slot categories, requirements, progression, default loadouts, passive capacity and combo length. Expand options through branches, contextual actions and passives while keeping basic inputs consistent.
 
 | Progression trial | Examples to unlock |
 |---|---|
-| Character level | Basic actions at 1, passive slot at 5, extra special attack at 10, combo chain at 15, defensive slot at 20 and second passive at 25 |
+| Character level | Basic actions at 1, initial passive capacity at 5, extra special attack at 10, combo chain at 15, defensive slot at 20 and more passive capacity at 25 |
 | Sword proficiency | Untrained gives Basic Slash and Basic Block. Novice adds Heavy Slash and Basic Parry. Adept adds Thrust and Riposte. Expert adds Precision Parry and Feint. Master adds Disarming Parry and Master Strike. |
 | Class and subclass | Special techniques, passives, transitions, finishers and conditional rules |
 
@@ -348,10 +348,51 @@ Prototype the player window under **Game Lab → Character**. Give the lab extra
 
 ### Traits, modifiers and previews
 
-- [ ] Group traits by source. Try Mountain Born and Natural Resilience (race), Heavy Armour Training and Defensive Specialist (class), Battle Hardened and Fear of Fire (acquired), Crushing and Reinforced (equipment), and Blessed with 2 min 30 sec remaining (temporary). Explain how each is gained, changed or lost. Compare selectable trait slots with passive slots before introducing both.
+- [ ] Group traits by source. Try Mountain Born and Natural Resilience (race), Heavy Armour Training and Defensive Specialist (class), Battle Hardened and Fear of Fire (acquired), Crushing and Reinforced (equipment), and Blessed with 2 min 30 sec remaining (temporary). Explain how each is gained, changed or lost. Use passive capacity for selectable abilities and show the traits they grant.
 - [ ] Show the difference between using Shield Bash, equipping Shield Mastery, gaining Reinforced, receiving +20% block efficiency and triggering 10 stamina recovery on a successful block. Let passive skills grant traits that bundle modifiers, rules and triggered effects.
 - [ ] Filter modifiers by offence, defence, movement, resources, resistances, utility and positive or negative effects. Show the sign, source and stacking rule for each contribution. Try interrupt resistance 30 base + 10 Mountain Born + 15 Heavy Armour Training + 20 Plate Armour + 10 Defensive Specialist = 85. Test additive attack speed at 100% + 10% Haste − 20% Chilled = 90% before choosing a stacking rule.
 - [ ] Preview Shield Mastery → Controlled Momentum before confirming. Compare block efficiency 120% → 100%, windup turning allowance 100% → 115% of its base and Heavy Attack stamina cost 30 → 27. Cancel and verify all values and assignments are restored.
+
+### Passive skills and shared capacity
+
+- [ ] Under **Game Data → Skills**, choose Active or Passive. For a passive, choose Permanent or Equippable. A passive needs no manual input. It can grant a trait, modifier, triggered effect or skill. A trait describes a characteristic that several sources can share. A passive is an ability a character can learn and develop.
+- [ ] Use property groups for General, Requirements, Modifiers, Traits, Effects, Conditions, Granted skills, Progression, Tags and References. Show capacity cost only for equippable passives. Skip attack animation, collision and playback requirements for passives. A granted active skill keeps its own requirements.
+- [ ] **Permanent passives** work once learned whenever their requirements are met. They consume no capacity. Try basic armour training, basic weapon familiarity, swimming, herbal knowledge and riding. Keep a learned passive when the character changes equipment. Show why it is inactive and when it will work again.
+- [ ] **Equippable passives** draw from one shared point budget. Try Shield Mastery, Controlled Momentum, Opening Maker, Escape Artist, Bloodlust and Elemental Affinity. In **Character → Passive Skills**, show learned, equipped and inactive abilities, individual costs and remaining capacity. Preview the change before **Save** and let **Cancel** restore the original build.
+- [ ] In Game Data, adjust capacity by level and try class or subclass discounts for selected categories. Show the original cost, discount and final cost. Test a respec or lost discount that leaves a build over budget. Flag the affected selection and offer a way to rebalance it without forgetting learned skills.
+
+#### Example with ten capacity points
+
+| Equippable passive | Cost |
+|---|---:|
+| Shield Mastery | 3 |
+| Controlled Momentum | 2 |
+| Bloodlust | 4 |
+| Escape Artist | 2 |
+| Advanced Weapon Familiarity | 1 |
+
+- [ ] Equip Shield Mastery, Controlled Momentum, Bloodlust and Advanced Weapon Familiarity for 10/10. Adding Escape Artist would cost 12/10. Explain the two-point shortfall and preview swapping out Controlled Momentum. Keep basic weapon familiarity as a separate permanent benefit.
+
+#### Shield Mastery progression
+
+- [ ] Require a shield and 30 shield proficiency. Try a standalone build with 15% lower block stamina cost, 20% pushback resistance, Reinforced Guard and five stamina restored on a perfect block. Unequip and re-equip the shield. Confirm each benefit disappears and returns once.
+- [ ] Compare that build with a separate five-rank progression. Use the highest unlocked value for each upgraded bonus. At rank 4 a 100-stamina block costs 80. Check that earlier reductions do not accumulate on top of it.
+
+| Rank | Benefit |
+|---|---|
+| 1 | Blocking costs 5% less stamina |
+| 2 | Increase the saving to 10% |
+| 3 | Add 15% pushback resistance |
+| 4 | Increase the stamina saving to 20% |
+| 5 | Restore five stamina on a perfect block |
+
+- [ ] Explore two later branches. Guardian improves stability and stamina efficiency and protects nearby allies. Retaliation reflects damage, strengthens counterattacks and improves Shield Bash impact. Preview the requirements, capacity and benefit changes for each branch.
+- [ ] In cooperative Playtest, compare Opening Maker extending an ally's opportunity, Opportunist increasing the follow-up damage and Coordinated Assault restoring stamina to both participants. Try Protector near a blocking ally, Field Medic for healing and structural recovery, Elemental Conductor for allied elemental combinations and Last Stand when an ally is incapacitated. Check source attribution and expiry on both clients.
+
+#### Future migration from Perks
+
+- [ ] Migrate existing Perks into Passive Skills and retire the separate Perks category. Preserve permanent definition IDs, character links, effects and existing access when loading shared definitions or older saves. Verify a second import creates no duplicates.
+- [ ] Reserve **Riposte** for the counterattack. Give the existing perk a descriptive passive name such as **Parry Recovery**. Preserve its link to Recover after parry (+10 stamina). Test it alone, with the Ring of Endurance and after removing each source. Preserve the current single payout for the shared effect unless its stacking rule explicitly changes.
 
 ### Subclasses and the Combo Builder
 
