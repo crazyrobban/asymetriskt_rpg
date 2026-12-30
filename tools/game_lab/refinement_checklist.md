@@ -139,3 +139,36 @@ A **definition ID** identifies the shared design in Game Lab. An **instance ID**
 
 - [ ] When implementing inventories, give each newly created axe its own instance ID and store its definition ID alongside it. Keep owner, current durability and individual enchantments on the instance. Damaging Robert's axe should leave Paul's axe and the shared design unchanged.
 - [ ] Trade Robert's axe to Paul, drop it, pick it up, save, reload and reconnect both players. Verify that both clients agree on the same two instance IDs and their individual state. Trading transfers ownership while preserving identity. Creating a third axe gives it a new instance ID.
+
+## Attack speed and handling
+
+- [ ] Let the chosen animation and its phase timings in **Actions** set the natural pace of each attack at ×1.0 (100%). Remove the standard weapon attack speed field. For a faster axe, choose a quicker swing or adjust that action's timings. A magical axe can grant a haste effect while equipped.
+- [ ] Give characters an attack speed multiplier starting at ×1.0. Let skills, traits and effects change it. Under **Game Data → Calculations**, try limits of ×0.5 to ×1.25 in Playtest. Treat a complete freeze as its own status. Keep attack, defence, movement and overall action speed distinct from the global Playtest speed control.
+- [ ] Keep damage, stamina spending, cancellation, parry and combo events aligned with their positions in the affected animation. Apply and remove a slow partway through a swing. Check that events happen once and the opponent's own timing stays independent.
+- [ ] Test a 1.80 s Great Axe Heavy Attack at constant speed. Divide the original duration by the multiplier. Chilled (×0.8) takes 2.25 s, normal (×1.0) takes 1.80 s and Berserk (×1.2) takes 1.50 s. Try a frost spell that slows attacks by 15% and movement by 40% independently.
+- [ ] Remove **Handling** from weapon types, individual weapons, Playtest and timing calculations. Check existing overrides and flag any non-standard speed or handling values for review before retiring them. Verify that preparation and windup use the same playback rate as the remaining phases in the lab and published game.
+- [ ] Give each action separate movement and turning limits per phase. Try allowing 80% movement and 100% turning during preparation, then 10% movement and 5% turning during the strike. Check whether a sidestepping opponent can escape once the axe gains momentum. Avoid adding another automatic timing penalty for weapon weight.
+- [ ] Test a proficiency passive such as **Controlled Momentum** that improves turning during windup by 15%, reduces stamina cost by 10% and opens an extra cancellation opportunity. Show which settings the passive changes.
+
+## Weapon length and attack reach
+
+- [ ] Under **Model & Collision**, edit the model, scale, grip points and damaging areas. Show the model's total length and primary grip-to-tip distance as calculated measurements. Keep the axe head and shaft distinguishable when checking contact.
+- [ ] In **Actions**, trace the damaging areas during active frames. Measure minimum and maximum reach from the character's starting position and show the sweep from above. Include grip, pose, body rotation and forward movement. Compare a slash and a lunge with the same sword. Use these measurements to help AI choose an attack at a given distance.
+- [ ] Keep calculated measurements read-only on the weapon and action. Give **Playtest → Weapon adjustments** temporary controls with original values, current values, a reset for each control and **Reset all**.
+
+| Playtest control | Starting value | What to try |
+|---|---:|---|
+| Weapon length | 100% | Stretch the preview along the weapon from the grip. Show the change in centimetres and update the matching collision areas. |
+| Grip position | 0 cm offset | Move the hand along the handle and compare the distance to the tip. |
+| Additional reach | 0 cm | Extend or shorten the test hit area independently. Show any extension beyond the model as a transparent shape. |
+| Forward movement | 100% | Change how far the attacker steps during this action. Show the distance travelled in centimetres. |
+| Collision width | 100% | Try a wider or narrower hit area against a sidestepping target. |
+
+- [ ] Toggle the original outline, adjusted model, damaging areas, attack trajectory, maximum reach and distance to the opponent. Let designers compare the same attack from the same starting position against a stationary dummy and a moving opponent. Keep weight, playback speed and timing fixed while testing reach, then vary them separately.
+- [ ] Save an optional **test preset** with the weapon and action, original measurements, adjustments, measured result and designer notes. Reload it for comparison. Confirm that resetting or leaving Playtest restores normal behaviour and that saving a preset or publishing leaves the original definitions, models, animations and collision shapes unchanged.
+
+### Iron Great Axe reach experiment
+
+- [ ] Start with a Heavy Attack that falls short. Try lengthening the weapon by 15 cm, then reset and try a 15 cm longer step. Compare both with a 5 cm longer handle and a 10 cm longer step. Reset the extra hit area to zero for these trials so every hit has a visible explanation.
+- [ ] Record the measured reach for each attempt. A sample preset might show 2.10 m originally and 2.25 m after the combined change. Measure the result because the angle of the swing affects how much extra length reaches the target.
+- [ ] Use the preferred measurements to guide the model or animation revision in Blender. Reimport the asset, disable all temporary adjustments and compare the revised attack with the saved trial. Check contact against both targets and verify that the visible blade reaches the point of impact.
