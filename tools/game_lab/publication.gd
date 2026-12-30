@@ -113,7 +113,7 @@ func _bundle(records: Dictionary, publishing := false) -> Dictionary:
 
 # Replace only the selected definition. Rebinding the game's one axe also
 # clears the old marker without copying any edits to the other weapon.
-func _replace(target: Dictionary, source: Dictionary, uuid: String) -> Dictionary:
+func _replace(target: Dictionary, source: Dictionary, uuid: String, publishing := false) -> Dictionary:
 	var records := target.duplicate()
 	var entry: Dictionary = source[uuid]
 	if entry.get("game_axe", false):
@@ -122,7 +122,7 @@ func _replace(target: Dictionary, source: Dictionary, uuid: String) -> Dictionar
 				records[other] = records[other].duplicate()
 				records[other].erase("game_axe")
 	records[uuid] = entry
-	return _bundle(records, source == drafts)
+	return _bundle(records, publishing)
 
 
 func review(uuid: String) -> Dictionary:
@@ -142,7 +142,7 @@ func review(uuid: String) -> Dictionary:
 	if report.missing:
 		report.problem = "Publish required definitions first."
 	elif not report.problem:
-		report.bundle = _replace(live, drafts, uuid)
+		report.bundle = _replace(live, drafts, uuid, true)
 		var check := Book.new(false)
 		check.check_npcs = working.check_npcs
 		if not check.restore_data(report.bundle, false): report.problem = check.error
@@ -219,6 +219,8 @@ func _compare(path: String, before: Variant, after: Variant, result: Array) -> v
 
 func _display(value: Variant) -> String:
 	if value == null: return "—"
+	if value is String and value.length() > 37 and value[36] == "/" and Book.Ids.valid(value.left(36)):
+		return title(value.left(36)) + " / " + value.substr(37)
 	if value is String and (drafts.has(value) or live.has(value)): return title(value) + "  ·  " + value.left(8)
 	if value is Dictionary:
 		var parts := PackedStringArray()

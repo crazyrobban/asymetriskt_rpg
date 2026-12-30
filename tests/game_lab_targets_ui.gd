@@ -53,6 +53,15 @@ func run() -> void:
 	ed.commit()
 	var stats = d.Stats.new(book)
 	check(stats.attack("erik", "frost", "heavy").damage == 120, "Added modifier")
+	var rig = lab.beta.preview
+	lab.bridge.compile(rig, "frost", "erik", "heavy")
+	check(rig.balance[lab.bridge.B.key("damage_scale", lab.bridge.A.HEAVY)] == 120, "Playtest uses resolved attack")
+	check(rig.balance[lab.bridge.B.key("damage_scale", lab.bridge.A.LIGHT)] == 60, "Playtest light isolated")
+	d.jump("frost", "Stats")
+	d.stat_editor.actor = "erik"
+	d.stat_editor.show_contributions = true
+	d.details()
+	d.jump("frost", "Modifiers")
 	d.history(true)
 	check(book.snapshot() == before, "Undo includes new binding")
 	d.history(false)

@@ -1,24 +1,24 @@
 # Game Lab session handover
 
-Updated 2026-12-30 for Paul, Robert and Linus. RPG-154 completes Phase 2, step 8 on the feature branch. **The next unchecked priority is step 9, explicit modifier targets.**
+Updated 2026-12-30 for Paul, Robert and Linus. RPG-156 completes Phase 2, step 9 on the feature branch. **The next unchecked priority is step 10, conditions and tag checks on properties, sources and targets.**
 
 ## Start here
 
-1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-154-stat-owners` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
-2. The latest beta is [paul/RPG-154-stat-owners](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-154-stat-owners). Use the branch tip. It includes the previous beta at `692ddb6` and the task claim from `origin/main` at `0773d71`. Main lacked Game Lab at handover. Fetch and check ancestry again before starting work.
-3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-154 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
+1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-156-modifier-targets` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
+2. The latest beta is [paul/RPG-156-modifier-targets](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-156-modifier-targets). Use the branch tip. It includes the previous beta at `7c32388` and the task claim from `origin/main` at `e533eab`. Main lacked Game Lab at handover. Fetch and check ancestry again before starting work.
+3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-156 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
 4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [Game Lab ideas](tools/game_lab/IDEAS.md) for **future possibilities**, including movement. Treat example values as test cases. Check the library for current values.
 5. During Game Lab discussions, “add to ideas” means update the English Game Lab board. Keep gameplay on the [Swedish general board](IDEAS.md). For mixed ideas, split the gameplay rule from its editor or test proposal and cross-link them.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on the Game Lab beta and follow its linked project instructions. Check the current branch and Phase 2 priorities. Walk me through step 9 using a modifier that only changes Frostbite’s Heavy Attack. Discuss only, no edits yet.
+> Read SESSION_HANDOVER.md on the Game Lab beta and follow its linked project instructions. Check the current branch and Phase 2 priorities. Walk me through step 10 using a Frozen target condition for Frostbite’s Heavy Attack. Discuss only, no edits yet.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
 ## Where to continue
 
-RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and layouts are separate. Shared property definitions supply defaults, limits, units, link targets and validation. Individual records support versioned migration. RPG-148 then reduced the sample library and verified the retained data. RPG-149 completed step 4. RPG-150 completed step 5. RPG-151 completed step 6. RPG-152 completed step 7. RPG-154 completed step 8.
+RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and layouts are separate. Shared property definitions supply defaults, limits, units, link targets and validation. Individual records support versioned migration. RPG-148 then reduced the sample library and verified the retained data. RPG-149 completed step 4. RPG-150 completed step 5. RPG-151 completed step 6. RPG-152 completed step 7. RPG-154 completed step 8. RPG-156 completed step 9.
 
 ### Individual list inheritance
 
@@ -30,17 +30,23 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 
 - [Entry model](game_data/local_entries.gd) stores owner-scoped uses in `local_entries`. A slot keeps its @UUID across reorder and promotion. Shared targets resolve through the normal UUID codec. Duplicate copies local subtrees with fresh IDs. Make local copies effective settings. Reusable saves go through the desk persistence callback before changing the draft link.
 - [Focused checks](tests/game_lab_reusable.gd) cover seeded Ignite rolls, conditions, local triggers, modifiers, overrides, orphan handling and isolated publication. Ignite uses periodic damage. Independent statuses are step 14. [Storage tests](tests/game_lab_storage.gd) check cancellation and shared-save warnings in the existing editor.
-- [Change checks](tools/game_lab/entry_impact.gd) compare effective uses for effects, modifiers, conditions and triggers. Keep metadata-only and fully masked edits quiet. Dedicated creation, promotion and detachment controls and the full review interface remain later work. See the [agreed decisions](tools/game_lab/refinement_checklist.md#agreed-local-entry-behaviour-rpg-151). No designer accounts or override permissions.
+- [Change checks](tools/game_lab/entry_impact.gd) compare effective uses for effects, modifiers, conditions and triggers. Keep metadata-only and fully masked edits quiet. Modifier creation, promotion and detachment are available. Other resource editors have further interface work planned. See the [agreed decisions](tools/game_lab/refinement_checklist.md#agreed-local-entry-behaviour-rpg-151). No designer accounts or override permissions.
 
 ### Stat ownership
 
 - [Try the Frostbite and Erik preview](tools/game_lab/README.md#stats-on-weapons-characters-and-skills-rpg-154). The [example screenshot](docs/screenshots/game-lab-stats.png) uses an isolated +20 wielder bonus. The original Erik still uses his steel great axe. Frostbite has 100 base damage and Heavy costs 24.
 - [Shared rules and owner resolution](game_data/stat_owners.gd) use optional stat_config and stat_entries dictionaries. The [editor tab](tools/game_lab/stat_editor.gd) creates shared bindings on demand. New stats are Universal on Characters by default. Keep the 112 original definitions intact. No approvals or published data were written to the project.
-- [Stat ownership tests](tests/game_lab_stats.gd) cover conflicting grants, inheritance, effective limits, corrections, reload and publication. [Editor tests](tests/game_lab_stats_ui.gd) check the controls. Step 8 splits Item and Wielder recipients. Specific skill targets, extended conditions, common temporary calculations and stacking profiles remain in steps 9–12.
+- [Stat ownership tests](tests/game_lab_stats.gd) cover conflicting grants, inheritance, effective limits, corrections, reload and publication. [Editor tests](tests/game_lab_stats_ui.gd) check the controls. Step 8 splits Item and Wielder recipients. Extended conditions, common temporary calculations and stacking profiles remain in steps 10–12.
+
+### Modifier targets and shared flags
+
+- [Try the Frostbite walkthrough](tools/game_lab/README.md#target-one-attack-rpg-156). The [matcher](game_data/modifier_targets.gd) uses stable UUID selectors, independent grant identities and slot keys. The [editor](tools/game_lab/modifier_editor.gd) stages changes separately. Test selection, inherited overrides and combined preview independently.
+- [Outstanding work](tools/game_lab/README.md#outstanding-work) replaces nested resource editors. [Flags](game_data/work_flags.gd) belong to draft definitions. [The board](tools/game_lab/work_board.gd) groups requests by kind and proposed name. Keep linking explicit, undoable and separate from publishing. Everyone shares flags. Personal reminders remain an idea.
+- The example modifier and flags exist only in tests and screenshots. Preserve the 112 original definitions. Published game support is still limited to existing game consumers. The preview can model incoming effects. A full two-combatant effect pipeline, independent statuses and inventory activation are future work.
 
 ### Then follow the checklist
 
-- **Step 9** covers explicit targeting. Change only Frostbite's Heavy Attack and verify its other moves, other axes and Erik's own stats stay unchanged.
+- **Step 10** extends conditions to properties, sources and targets. Keep the existing nested condition groups and the distinction between modifier targeting and conditions.
 - **Later phases** cover calculations, gameplay resources, then the Game Data interface and creation flows. The planned Animation and AI & Behaviour tabs, Action Design under Animation and Chain Builder under Game Data are future changes. Keep [movement experiments](tools/game_lab/IDEAS.md#movement) in the ideas backlog until requested.
 
 ## Protect the playable baseline
@@ -55,7 +61,7 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 **Working today**
 
 - Save writes Git-tracked `game_data/definitions/<category>/<uuid>.tres` files. [Project storage](game_data/project_library.gd) discovers them on open or reload. Commit linked resources together. After merge and pull, teammates can reload them without publishing. Two people editing the same file may need to resolve conflicts.
-- Preserve permanent definition UUIDs, references and move order. [ID mapping](game_data/definition_ids.gd) converts internal names to links on disk. [Record migration](game_data/definition_migrations.gd) currently treats a missing record version as 0 and upgrades it to 4. The backup and snapshot format is version 7. Keep untouched files unchanged. [Private backups](game_data/definition_store.gd) are separate from project data. Use the previous beta for raw JSON conversion.
+- Preserve permanent definition UUIDs, references and move order. [ID mapping](game_data/definition_ids.gd) converts internal names to links on disk. [Record migration](game_data/definition_migrations.gd) currently treats a missing record version as 0 and upgrades it to 5. The backup and snapshot format is version 7. Keep untouched files unchanged. [Private backups](game_data/definition_store.gd) are separate from project data. Use the previous beta for raw JSON conversion.
 - [Review and publish](tools/game_lab/README.md#publish-one-definition) opens the [panel](tools/game_lab/publish_panel.gd) and [review dialog](tools/game_lab/review_dialog.gd). [Review records](tools/game_lab/definition_reviews.gd) live separately from definitions and game files. [Publication](tools/game_lab/publication.gd) validates the proposed set, checks stale files and applies the approved changes as a group. Use [the review tests](tests/game_lab_review.gd) for the Erik and Frostbite examples.
 - Published resources use `game_data/published/<category>/<uuid>.tres` with the same permanent IDs as their working copies. [Game rules](game_data/game_rules.gd) load the [published library](game_data/published_library.gd) on the next launch. An empty set uses original game values. A populated version 7 [old snapshot](game_data/published.tres) is a fallback only until individual files exist. **Migrate snapshot** splits that snapshot without taking any working edits. The checked-in snapshot was empty. No game content was published in RPG-149.
 - Commit a migrated set together. Rebinding the game axe can change two published files. Gameplay still consumes only bound axe light, heavy and overhead damage and timing plus supported Raider and Imp overrides. Publishing alone does not add items to inventories or implement new mechanics.
@@ -74,7 +80,7 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 
 ## Verification and Git workflow
 
-RPG-154 passed all 25 headless suites, including the baseline comparison and the two new stat suites. The rendered Stats tab was checked at 1280 × 720. RPG-152 also checked the rendered [Frostbite review](docs/screenshots/game-lab-review.png) and [unpublish overview](docs/screenshots/game-lab-unpublish.png). Export presets and templates were unavailable, so verify resource discovery in a packaged build before release. RPG-148 also ran a one-time comparison of retained definitions, resolved axe settings, character stats and NPC entries. Some scene tests reported Godot resource leaks at shutdown. Inspect script errors and each suite's completion message as well as the exit code. The comparison used local scratch files under `.godot/`. Use the committed checks below on a fresh checkout.
+RPG-156 passed 28 headless suites, including the baseline comparison and the three new targeting, editor and shared work suites. Verified the [modifier editor](docs/screenshots/game-lab-modifiers.png) and [Outstanding work](docs/screenshots/game-lab-work.png) in rendered runs at 1280 × 720. The settings restart test also passed without fixed FPS. The world effects test passed with a real OpenGL display. The rendered Stats tab was checked at 1280 × 720. RPG-152 also checked the rendered [Frostbite review](docs/screenshots/game-lab-review.png) and [unpublish overview](docs/screenshots/game-lab-unpublish.png). Export presets and templates were unavailable, so verify resource discovery in a packaged build before release. RPG-148 also ran a one-time comparison of retained definitions, resolved axe settings, character stats and NPC entries. Some scene tests reported Godot resource leaks at shutdown. Inspect script errors and each suite's completion message as well as the exit code. The comparison used local scratch files under `.godot/`. Use the committed checks below on a fresh checkout.
 
 Run from the beta project root. If `godot` is unavailable on Paul's machine, the Godot 4.8 console executable was at `$HOME\Downloads\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe`. Import assets on a fresh checkout, then run relevant suites and the smoke test.
 
@@ -90,6 +96,9 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_review.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_review_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_stats.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_stats_ui.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets_ui.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_work.gd
 godot --headless --path . --fixed-fps 60 --script tests/smoke.gd
 ```
 

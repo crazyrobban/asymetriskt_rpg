@@ -121,7 +121,7 @@ static func _link(book, item: Dictionary, target: String) -> bool:
 			if not book.Local.edit(book, use.id, flag.field, next): return false
 		elif not book.Entries.override_value(book, item.id, "modifiers", use.source, use.id, flag.field, next): return false
 	else:
-		book.edit_field(item.id, flag.field, next)
+		book._write_field(item.id, flag.field, next)
 	resolve(book, item.id, item.uuid)
 	return true
 

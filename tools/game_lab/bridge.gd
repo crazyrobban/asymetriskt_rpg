@@ -227,7 +227,7 @@ func event(rig, event_name: String, id: int) -> void:
 	if not rig.opts.effects or rig.sword or not by_id.has(id): return
 	var extra: Dictionary = slots[by_id[id]].fields
 	var inputs := context(rig)
-	stats.compute(actor, weapon, inputs, extra)
+	stats.compute(actor, weapon, inputs, extra, slots[by_id[id]].skill, by_id[id])
 	for fx in stats.trigger(event_name, stats.stats): apply_fx(rig, fx)
 
 

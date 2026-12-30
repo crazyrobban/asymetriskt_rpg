@@ -12,6 +12,7 @@ var host_id := ""
 var grant := {}
 var shared := false
 var mod := {}
+var restored_mode := {}
 var inherited := {}
 var cfg := {}
 var selected := []
@@ -87,6 +88,7 @@ func start(desk, use := {}) -> void:
 	selected = []
 	folded = {}
 	tag_list = []
+	restored_mode = {}
 	preview_on = true
 	using_weapon = true
 	incoming = false
@@ -133,8 +135,10 @@ func start(desk, use := {}) -> void:
 func _store() -> void:
 	var book: Book = d.book
 	book.checkpoint()
-	if not book.rows.has(mod.stat) and work.rows.has(mod.stat):
-		book.rows[mod.stat] = work.rows[mod.stat].duplicate(true)
+	var bindings := [mod.stat]
+	for old in cfg.get("parked", {}).values(): bindings.append(T.name_for(work, old.stat))
+	for key in bindings:
+		if not book.rows.has(key) and work.rows.has(key): book.rows[key] = work.rows[key].duplicate(true)
 	var changes := mod.duplicate(true)
 	if inherited and inherited.targeting:
 		var delta := T.override_rule(inherited.targeting, cfg, selected)
@@ -144,7 +148,7 @@ func _store() -> void:
 			if inherited and Book.Store._equivalent(changes[key], inherited[key]): book.reset_field(host_id, key)
 			else: book.rows[host_id].fields[key] = changes[key]
 	elif not grant:
-		Book.Local.add(book, host_id, "modifiers", changes, book.title(mod.stat) + " bonus")
+		Book.Local.add(book, host_id, "modifiers", changes, book.title(mod.stat).left(49) + " bonus")
 	elif grant.source == host_id and grant.id.begins_with("@"):
 		for key in changes: Book.Local.edit(book, grant.id, key, changes[key])
 	else:
@@ -186,7 +190,7 @@ func _change_kind(kind: String) -> void:
 	if not restored:
 		var field: String = {"Weapons": "base_damage", "Skills": "damage_scale", "Effects": "duration", "Armour": "base_protection"}.get(kind, "")
 		restored = Book.Owners.register_field(work, kind, field) if field else "strength"
-		cfg.mode = "Specific" if kind == "Skills" else "All"
+		cfg.mode = "Specific" if kind == "Skills" or prior.mode != "All" else "All"
 		for key in ["include", "exclude"]:
 			for entry in prior[key]:
 				if entry.has("tags") and work.properties(kind).has("tags"): cfg[key].append(entry)
@@ -248,7 +252,8 @@ func _mode(mode: String) -> void:
 			draw())
 		return
 	if mode == "Specific" and cfg.include.any(func(v): return v.has("tags")) or mode == "Tags" and cfg.include.any(func(v): return not v.has("tags")):
-		_ask("Change selection?", "Only compatible selectors will remain. Use Custom to keep the full selection.", func():
+		_ask("Change selection?", "Only compatible selectors will remain active. You can restore the\nprevious selection before applying. Custom keeps all selectors.", func():
+			restored_mode = {"kind": cfg.kind, "mode": cfg.mode, "include": cfg.include.duplicate(true)}
 			cfg.mode = mode
 			cfg.include = cfg.include.filter(func(v): return v.has("tags") == (mode == "Tags"))
 			draw())
@@ -317,6 +322,13 @@ func draw() -> void:
 		_mode(T.MODES[i]))
 	_restore("mode", cfg, inherited.get("targeting", {}))
 	y += 40
+	if restored_mode.get("kind") == cfg.kind:
+		_button(18, 606, "Restore previous selection   ·   " + restored_mode.mode, func():
+			cfg.mode = restored_mode.mode
+			cfg.include = restored_mode.include
+			restored_mode.clear()
+			draw())
+		y += 39
 	if cfg.mode != "All": _list("include", "Include")
 	if _fold("exclude", "Exclusions   ·   %d" % cfg.exclude.size()): _list("exclude", "Exclude")
 	var flags := T.defaults(work, cfg, host_id)
@@ -463,6 +475,7 @@ func _preview() -> void:
 		ctx.inputs = stats.compute(actor, weapon).duplicate()
 	ctx.using = using_weapon
 	ctx.direction = "Incoming" if incoming else "Outgoing"
+	ctx.equipped = shared or host_id in [actor, weapon] or (d.category != "Weapons" and d.category != "Characters")
 	button(preview, Rect2(18, 91, 207, 32), "Using weapon" if using_weapon else "Weapon idle", func():
 		using_weapon = not using_weapon
 		_preview())
@@ -475,9 +488,13 @@ func _preview() -> void:
 	var amount := str(mod.amount) + ("%" if mod.operation == "Percent" else (" pp" if unit == "%" and mod.operation in ["Add", "Subtract"] else " " + unit))
 	var target: String = cfg.mode
 	if cfg.include and cfg.mode != "All": target = ", ".join(cfg.include.map(func(e): return T.label(work, e)))
-	summary.text = "%s   ·   %s %s   ·   %s   ·   %s" % [work.title(mod.stat), mod.operation, amount, cfg.kind, target]
+	var meaning := {"Add": "Add", "Subtract": "Subtract", "Percent": "Increase by" if mod.amount >= 0 else "Decrease by",
+		"Multiply": "Multiply by", "Minimum": "Set minimum to", "Maximum": "Set maximum to", "Override": "Set to"}
+	if mod.operation == "Percent": amount = str(absf(mod.amount)) + "%"
+	summary.text = "%s   ·   %s %s   ·   %s   /   %s" % [work.title(mod.stat), meaning[mod.operation], amount, cfg.kind, target]
 	if cfg.exclude: summary.text += "   except " + ", ".join(cfg.exclude.map(func(e): return T.label(work, e)))
-	if cfg.kind == "Effects": summary.text += "   ·   " + T.defaults(work, cfg, host_id).direction
+	var effective := T.defaults(work, cfg, host_id)
+	summary.text += "   ·   " + (effective.direction if cfg.kind == "Effects" else effective.reach)
 	if problem:
 		summary.text = "Incomplete draft    /    " + problem
 		label(preview, Rect2(18, 126, 535, 29), "Resolve before publication", 14, RED)
@@ -513,7 +530,7 @@ func _preview() -> void:
 		if verdict.state == "Applied":
 			var calculated := Book.Owners.apply(work, mod.stat, base, [[mod, work.title(host_id)]] if preview_on else [])
 			line.value = "%s → %s %s" % [base, calculated.display, unit]
-			line.detail += "   ·   " + (work.title(host_id) + "   " + mod.operation + " " + amount if preview_on else "Disabled in preview")
+			line.detail += "   ·   " + (work.title(host_id) + "   ·   " + meaning[mod.operation] + " " + amount if preview_on else "Disabled in preview")
 			applied.append(line)
 		else: skipped.append(line)
 	label(preview, Rect2(18, 126, 535, 29), "%d matching    /    %d skipped    ·    Selected modifier in isolation" % [applied.size(), skipped.size()], 14, MINT if applied else GOLD)

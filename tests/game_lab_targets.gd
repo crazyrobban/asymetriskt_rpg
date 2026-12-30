@@ -102,5 +102,28 @@ func _initialize() -> void:
 	check(not issue, "Publish group " + issue)
 	if not issue:
 		check(Stats.new(service.release.library).attack("erik", "frost", "heavy").damage == 140, "Published preview")
+		# A live rule must notice a new matching skill without republishing its owner.
+		var bonus: String = book.rows[other].uuid
+		book.rows[other].fields.targeting.mode = "Tags"
+		book.rows[other].fields.targeting.include = [{"tags": [cold]}]
+		check(book.save_file(path), "Save tag rule")
+		service.saved(book.snapshot(), book.store)
+		var repair := [bonus]
+		repair.append_array(service.plan(repair).suggested)
+		check(not service.confirm_all(repair), "Confirm new tag rule")
+		issue = service.apply_plan(service.plan(repair))
+		check(not issue, "Publish tag rule " + issue)
+		book.edit_field("light", "tags", [tag])
+		check(book.save_file(path), "Save new match")
+		service.saved(book.snapshot(), book.store)
+		var changed := [book.rows.light.uuid]
+		check(not service.confirm_all(changed), "Review Light")
+		var report := service.plan(changed)
+		check(report.impact.has(bonus), "Surface gained match on published rule")
+		check(not service.apply_plan(report), "Release changed skill")
+		check(Stats.new(service.release.library).attack("erik", "frost", "light").damage == 72, "Future match without republishing owner")
+	var copy := book.create("Weapons", "Test clone", "frost")
+	check(stats.attack("erik", copy, "heavy").damage == stats.attack("erik", "frost", "heavy").damage, "Duplicate resolves copied modifiers")
+	check(not book.rows[copy].local_entries.has(token), "Independent grant identity")
 	print("Modifier targeting checks complete, %d failures" % errors)
 	quit(1 if errors else 0)

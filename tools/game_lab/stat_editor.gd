@@ -6,6 +6,8 @@ const Stats := preload("res://game_data/character_stats.gd")
 var actor := ""
 var slot := "heavy"
 var show_inactive := false
+var show_contributions := false
+var disabled_grants := []
 var all_kinds := false
 var show_users := false
 var advanced := false
@@ -159,11 +161,30 @@ func _attack(d) -> void:
 		d.details())
 	d.y += 40
 	var stats := Stats.new(d.book)
+	stats.disabled_grants = disabled_grants
 	var value := stats.attack(actor, d.selected, slot)
 	d.info("Weapon %s    ·    %s bonus %s%%    →    %s    ×    skill %s%%    =    %s damage      /      Cost %s" % [
 		value.weapon, d.book.title(actor) if actor else "No", value.bonus, value.actor_damage, value.scale, value.damage, value.cost], d.GOLD, 31)
 	if actor: d.info("Bonus Damage   ·   " + stats.sources.get("bonus_damage", "Unavailable"), d.DIM, 26)
 	for note in stats.inactive: d.info("Inactive   ·   " + note, d.RED, 25)
+	if value.trace:
+		d.btn(18, 336, "Modifier contributions   ·   %d   %s" % [value.trace.size(), "−" if show_contributions else "+"], func():
+			show_contributions = not show_contributions
+			d.details())
+		if disabled_grants:
+			d.btn(370, 265, "Restore preview modifiers", func():
+				disabled_grants.clear()
+				d.details())
+		d.y += 39
+		if show_contributions:
+			for line in value.trace:
+				var active: bool = line.token not in disabled_grants
+				_label(d, 18, 560, "%s   ·   %s %s   ·   %s" % [line.source, line.operation, line.amount, line.reason], d.MINT if line.state == "Applied" else d.DIM)
+				d.btn(591, 170, "Disable in preview" if active else "Restore", func():
+					if active: disabled_grants.append(line.token)
+					else: disabled_grants.erase(line.token)
+					d.details())
+				d.y += 38
 
 
 func _base(d, stat: String, item: Dictionary) -> void:
@@ -339,6 +360,10 @@ func draw(d) -> void:
 	var numeric := properties.keys().filter(func(key): return properties[key].numeric)
 	var stats := Stats.new(book)
 	if kind == "Characters": stats.compute(id, book.values(id).weapon)
+	if kind in ["Weapons", "Armour"]:
+		var ctx := Book.Targets.context(book, actor if kind == "Weapons" else "", id)
+		ctx.disabled = disabled_grants
+		stats.details = Book.Targets.evaluate(book, ctx, id, kind, Owners.effective(book, id)).stats
 	for stat in book.stat_ids():
 		var cfg := Owners.policy(book, stat)
 		if cfg.modes.has(kind): numeric.erase(cfg.field)

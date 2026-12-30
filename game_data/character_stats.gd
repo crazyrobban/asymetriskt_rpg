@@ -11,6 +11,7 @@ var active_links := []
 var effect_params := {}
 var grants := []
 var pending := {}
+var effect_sources := {}
 var target_context := {}
 var target_trace := []
 var disabled_grants := []
@@ -36,6 +37,7 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 	grants.clear()
 	active_links.clear()
 	effect_params.clear()
+	effect_sources.clear()
 	var categories: Array = [actor, weapon, unit.stat_set, unit.race, unit.class_id, unit.subclass]
 	categories.append_array(unit.traits + unit.perks + unit.armour + unit.accessories)
 	for trait_id in equipment.get("traits", []):
@@ -58,7 +60,9 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 	target_context.disabled = disabled_grants
 	target_trace.clear()
 	var modifiers := Library.Targets.collect(book, target_context, actor, "Characters", target_trace)
-	gear = Library.Targets.evaluate(book, target_context, weapon, "Weapons", equipment).fields
+	var item_result := Library.Targets.evaluate(book, target_context, weapon, "Weapons", equipment)
+	gear = item_result.fields
+	target_trace.append_array(item_result.trace)
 	var ambiguous := {}
 	for id in categories + ["action"]:
 		if not id: continue
@@ -84,7 +88,9 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 					if use.shared:
 						fx = use.shared
 						params = use.fields.merged(params, true)
-				if fx not in active_links: active_links.append(fx)
+				if fx not in active_links:
+					active_links.append(fx)
+					effect_sources[fx] = skill if id == "action" else id
 				Library.Entries.combine(effect_params, ambiguous, fx, params)
 		if not row.get("modifiers", []): continue
 		var grants_here := []
@@ -135,8 +141,9 @@ func attack(actor: String, weapon: String, slot: String) -> Dictionary:
 	else:
 		target_context = Library.Targets.context(book, "", weapon, move.skill, slot)
 		target_context.disabled = disabled_grants
-		gear = Library.Targets.evaluate(book, target_context, weapon, "Weapons", Library.Owners.effective(book, weapon)).fields
-		target_trace.clear()
+		var weapon_result := Library.Targets.evaluate(book, target_context, weapon, "Weapons", Library.Owners.effective(book, weapon))
+		gear = weapon_result.fields
+		target_trace = weapon_result.trace
 	var action := Library.Targets.evaluate(book, target_context, move.skill, "Skills", move.fields)
 	var physical: float = gear.base_damage * (1.0 + bonus / 100.0)
 	return {"weapon": gear.base_damage, "bonus": bonus, "actor_damage": physical,
@@ -151,7 +158,7 @@ func trigger(event: String, context: Dictionary) -> Array:
 		var fx := Library.Owners.effective(book, id)
 		fx.merge(effect_params.get(id, {}), true)
 		if target_context:
-			var ctx := target_context.merged({"direction": "Self" if fx.target == "Self" else "Outgoing", "inputs": context}, true)
+			var ctx := target_context.merged({"direction": "Self" if fx.target == "Self" else "Outgoing", "inputs": context, "source": effect_sources.get(id, target_context.weapon)}, true)
 			fx = Library.Targets.evaluate(book, ctx, id, "Effects", fx).fields
 		if not fx.trigger or book.values(fx.trigger).event != event or not allowed(fx.condition, context): continue
 		if fx.chance <= 0 or (fx.chance < 100 and rng.randf() * 100 >= fx.chance): continue

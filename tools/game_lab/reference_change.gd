@@ -17,6 +17,24 @@ func _many(list: Variant) -> Array:
 	return result
 
 
+# Selector IDs are UUIDs already. Never drop an exclusion when removing
+# a published target. Require a replacement or an explicit edit to the rule.
+func _value(spec: S.Property, value: Variant) -> Variant:
+	if not spec or not spec.default_value is Dictionary or not value is Dictionary:
+		return super._value(spec, value)
+	var next: Dictionary = value.duplicate(true)
+	for key in ["include", "exclude", "sources"]:
+		var lists = next.get(key, [])
+		for entries in (lists.values() if lists is Dictionary else [lists]):
+			for entry in entries:
+				if entry.get("id") != target and target not in entry.get("tags", []): continue
+				if not replacement:
+					error = "Replace this modifier target or edit its selection before unpublishing."
+				elif entry.has("id"): entry.id = replacement
+				else: entry.tags = _many(entry.tags)
+	return next
+
+
 func replace_in(book, row: Dictionary) -> Dictionary:
 	var next := row.duplicate(true)
 	var specs: Dictionary = book.properties(row.kind)

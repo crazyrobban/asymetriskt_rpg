@@ -58,7 +58,12 @@ static func override_rule(base: Dictionary, value: Dictionary, selected: Array) 
 static func combine(base: Dictionary, patch: Dictionary) -> Dictionary:
 	if not patch.get("delta", false): return patch
 	var result := base.duplicate(true)
-	if not result: return {}
+	if not result:
+		# A removed shared rule cannot silently turn a filtered grant into
+		# an unrestricted legacy bonus. Keep it incomplete for review.
+		result = rule("Skills")
+		result.mode = "Specific"
+		return result
 	for key in patch:
 		if key == "delta": continue
 		if key not in LISTS:
@@ -98,7 +103,7 @@ static func references(book, cfg: Dictionary) -> Array:
 static func valid_list(book, items: Variant) -> bool:
 	if not items is Array: return false
 	for entry in items:
-		if not entry is Dictionary: return false
+		if not entry is Dictionary or int(entry.has("id")) + int(entry.has("slot")) + int(entry.has("tags")) != 1: return false
 		if entry.has("id"):
 			if not book.Ids.valid(entry.id) or not entry.get("children") is bool: return false
 		elif entry.has("slot"):
@@ -151,6 +156,8 @@ static func issue(book, mod: Dictionary) -> String:
 	if cfg.reach in ["Sources", "Source tags"] and not cfg.sources: return "Select a source"
 	for key in LISTS:
 		for entry in cfg[key]:
+			if key == "sources" and cfg.reach == "Sources" and not entry.has("id"): return "Select source definitions"
+			if key == "sources" and cfg.reach == "Source tags" and not entry.has("tags"): return "Select source tags"
 			if key == "include":
 				if cfg.mode == "Specific" and entry.has("tags"): return "Switch to Custom to include tag groups"
 				if cfg.mode == "Tags" and not entry.has("tags"): return "Switch to Custom to include definitions"
@@ -187,7 +194,7 @@ static func _matches(book, entry: Dictionary, id: String, slot: String, tags: Ar
 		var hit := func(uuid): return tags.any(func(k): return book.record(k).get("uuid") == uuid)
 		return entry.tags.all(hit) if entry.get("all", false) else entry.tags.any(hit)
 	if book.record(id).get("uuid") == entry.id: return true
-	if not entry.children: return false
+	if not entry.children or not book.rows.has(id): return false
 	var chain: Array = book.lineage(id)
 	if book.record(id).get("kind") == "Armour": chain.append_array(book.lineage(book.values(id).armour_type))
 	return chain.any(func(k): return book.rows[k].uuid == entry.id)
@@ -235,6 +242,7 @@ static func check(book, mod: Dictionary, owner: String, id: String, ctx: Diction
 			if owner not in [id, source, ctx.get("skill", "")]: reason = "Different source"
 		"Using weapon":
 			if not weapon or (book.record(owner).get("kind") == "Weapons" and owner != weapon): reason = "Different weapon"
+			elif not ctx.get("using", true) and flags.activation != "On item": reason = "Weapon idle"
 		"Sources", "Source tags":
 			if not cfg.sources.any(func(v): return _matches(book, v, source, "", tags)): reason = "Source outside selection"
 	match flags.activation:
@@ -288,6 +296,7 @@ static func collect(book, ctx: Dictionary, id: String, kind: String, trace: Arra
 		var mod: Dictionary = grant.mod
 		if mod.targeting.kind != kind: continue
 		var verdict := check(book, mod, grant.owner, id, ctx)
+		if kind == "Characters" and not ctx.inputs.has(mod.stat): verdict = {"state": "Inactive", "reason": "Missing stat"}
 		if grant.token in ctx.get("disabled", []): verdict = {"state": "Inactive", "reason": "Preview disabled"}
 		var title: String = book.title(grant.owner) + " / " + book.title(grant.id)
 		verdict.merge({"source": title, "token": grant.token, "stat": mod.stat, "operation": mod.operation, "amount": mod.amount})

@@ -19,7 +19,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 ### Phase 2 — Calculations
 
 - [x] 8. Connect [properties and stats](#properties-stats-and-modifier-targeting) to their owners. Distinguish item damage from an actor's damage bonus.
-- [ ] 9. Give modifiers explicit targets. Verify an adjustment to Frostbite's Heavy Attack leaves other attacks alone.
+- [x] 9. Give modifiers explicit targets. Verify an adjustment to Frostbite's Heavy Attack leaves other attacks alone.
 - [ ] 10. Extend [conditions and tag checks](#tags-and-property-checks-in-conditions) to properties, sources and targets.
 - [ ] 11. Unify permanent and temporary calculations. Check two ordinary +20% bonuses on 100 give 140 regardless of source.
 - [ ] 12. Add [stacking groups](#modifier-stacking-and-reusable-stacking-groups), limits, diminishing returns and reusable calculation profiles.
@@ -897,6 +897,8 @@ RPG-154 adds the [Stats tab and Stat rules](README.md#stats-on-weapons-character
 | Surface | Friction, conductivity, flammability, movement restriction |
 
 ### Target a modifier and verify its scope
+
+RPG-156 completes [one-attack targeting](README.md#target-one-attack-rpg-156) and [shared outstanding work](README.md#outstanding-work) on the beta branch. Exact definitions and slots, inherited selections, grouped tags, exclusions and independent grants use the same matcher in preview and supported runtime paths. Compare the [editor preview](../../docs/screenshots/game-lab-modifiers.png) with the combined attack in Stats. The broader examples below still depend on later gameplay resources and calculation steps.
 
 - [ ] In **Game Data → Modifiers**, select target category, compatible stat, operation, amount and scope. Offer all compatible targets, matching tags or specific definitions. Distinguish outgoing effects applied by the owner from incoming effects received by the owner. Show matching examples and warn when nothing matches.
 - [ ] Try **Statuses → Duration → Increase by 25% → Bleeding tag → Applied by owner**. A four-second bleed inflicted by the owner lasts five seconds. Verify incoming bleeds, an ally's independently applied bleed and Burning remain unchanged. Keep shared definitions and other active instances intact.

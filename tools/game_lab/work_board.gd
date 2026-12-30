@@ -31,6 +31,7 @@ var destinations := VBoxContainer.new()
 var target := ""
 var pending := {}
 var checkboxes := []
+var queued := []
 var result: Label
 
 
@@ -97,6 +98,8 @@ func _setup_offer() -> void:
 	pane.custom_minimum_size = Vector2(657, 235)
 	offer.add_child(pane)
 	pane.add_child(destinations)
+	offer.visibility_changed.connect(func():
+		if not offer.visible and queued: _next_offer.call_deferred())
 	offer.confirmed.connect(func():
 		var selection := []
 		for pair in checkboxes:
@@ -246,12 +249,21 @@ func _link_existing(item: Dictionary) -> void:
 
 
 func after_save(ids: Array) -> void:
-	for id in ids:
+	queued = ids.duplicate()
+	_next_offer()
+
+
+func _next_offer() -> void:
+	var requested := {}
+	for item in Work.list(d.book):
+		if item.flag.kind: requested[Work.request_key(item.flag)] = true
+	while queued:
+		var id: String = queued.pop_front()
 		if not d.book.rows.has(id): continue
 		var row: Dictionary = d.book.rows[id]
 		var key: String = pending.get(row.uuid, row.kind + "/" + row.title.strip_edges().to_lower())
 		pending.erase(row.uuid)
-		if suggest(id, key): break
+		if requested.has(key) and suggest(id, key): break
 
 
 func suggest(id: String, key: String) -> bool:
