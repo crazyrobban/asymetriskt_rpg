@@ -26,8 +26,7 @@ static func values(book, token: String) -> Dictionary:
 	else:
 		var specs: Dictionary = book.properties(entry.kind)
 		for key in specs: data[key] = specs[key].default_value
-	data.merge(entry.fields, true)
-	return data
+	return book.Targets.merge(data, entry.fields)
 
 
 static func title(book, token: String) -> String:
@@ -53,6 +52,8 @@ static func title(book, token: String) -> String:
 # Return direct references, including implicit defaults on a local definition.
 static func field_links(book, kind: String, fields: Dictionary, defaults := false) -> Array:
 	var result := []
+	if kind == "Modifiers" and fields.has("targeting") and book.Targets.valid(book, fields.targeting):
+		result.append_array(book.Targets.references(book, fields.targeting))
 	var specs: Dictionary = book.properties(kind)
 	for key in specs:
 		var spec = specs[key]
@@ -247,7 +248,7 @@ static func detach_link(book, owner: String, key: String, target: String) -> Str
 	if spec.multiple and target not in items: return ""
 	if not spec.multiple and row.fields.get(key) != target: return ""
 	var fields: Dictionary = book.values(target)
-	fields.merge(edit.get("patches", {}).get(target, {}).get("local", {}), true)
+	fields = book.Targets.merge(fields, edit.get("patches", {}).get(target, {}).get("local", {}))
 	var token := _new(book, row, spec.target_kind, _copy_fields(book, row, spec.target_kind, fields, {}), book.title(target), "")
 	if spec.multiple:
 		items[items.find(target)] = token
@@ -268,7 +269,7 @@ static func make_local(book, owner: String, token: String) -> bool:
 		var edit: Dictionary = row.entries[key]
 		var patch: Dictionary = edit.get("patches", {}).get(token, {}).get("local", {})
 		if not patch: continue
-		resolved.merge(patch, true)
+		resolved = book.Targets.merge(resolved, patch)
 		book.Entries._clear_patch(edit, token, "local")
 		book.Entries._store(row, key, edit)
 	entry.fields = _copy_fields(book, row, entry.kind, resolved, {})

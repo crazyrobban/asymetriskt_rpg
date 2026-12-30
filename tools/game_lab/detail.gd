@@ -334,7 +334,7 @@ func properties(row: Dictionary) -> void:
 	var definitions := book.properties(category)
 	for keys in Layout.groups(category, definitions).values():
 		for k in keys:
-			if category == "Skills" and k == "animation": continue
+			if k == "targeting" or (category == "Skills" and k == "animation"): continue
 			var spec: S.Property = definitions[k]
 			var inherited = book.values(row.parent).get(k, spec.default_value)
 			field(k, spec, fields[k], inherited, book.customised(selected, k))

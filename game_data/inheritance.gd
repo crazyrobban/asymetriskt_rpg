@@ -110,7 +110,12 @@ static func resolve(book, id: String, key: String, skip_local := false) -> Dicti
 			var source: String = LOCAL if grant.source == owner else book.rows[grant.source].uuid
 			var patches: Dictionary = unmatched.get(grant.id, {})
 			if patches.has(source):
-				grant.params.merge(patches[source], true)
+				var patch: Dictionary = patches[source]
+				if patch.has("targeting"):
+					var prior: Dictionary = grant.params.get("targeting", book.values(grant.id).targeting)
+					grant.params.targeting = book.Targets.combine(prior, patch.targeting)
+				for k in patch:
+					if k != "targeting": grant.params[k] = patch[k]
 				patches.erase(source)
 			if source == LOCAL or _enabled(edit, source, book.record(grant.id).uuid):
 				active.append(grant)

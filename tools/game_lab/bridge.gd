@@ -64,8 +64,8 @@ func compile(rig: Preview, item: String, who: String, slot: String, focus := "")
 	if slots.has(slot): selected_id = action_id(slots[slot]) as Preview.Action
 	elif by_id: selected_id = by_id.keys().front() as Preview.Action
 	else: selected_id = A.IDLE
-	var values := Book.Owners.effective(book, item)
 	stats.compute(who, item)
+	var values := stats.gear
 	var rules := Book.Owners.effective(book, "rules")
 	rig.tuning.values.stagger = int(rules.parry_stagger)
 	rig.tuning.values.buffer_ms = rules.buffer_ms
@@ -78,11 +78,14 @@ func compile(rig: Preview, item: String, who: String, slot: String, focus := "")
 	rig.balance.regen = clampi(stats.stats.get("stamina_regen", 20), 0, 100)
 	for id in B.DAMAGE:
 		var f: Dictionary = slots[by_id[id]].fields if by_id.has(id) else {}
+		if f:
+			var move: Dictionary = slots[by_id[id]]
+			stats.compute(who, item, {}, f, move.skill, by_id[id])
+			f = Book.Targets.evaluate(book, stats.target_context, move.skill, "Skills", f).fields
 		for key in LIVE:
 			var field := balance_key(key, id)
 			rig.balance[field] = f.get(key, defaults[field])
 		if f:
-			stats.compute(who, item, {}, f)
 			rig.balance[B.key("damage_scale", id)] = clampf(f.damage_scale * (1.0 + stats.stats.get("bonus_damage", 0) / 100.0), 0, 300)
 		if Preview.PROFILES.has(id):
 			var profile: int = Preview.PROFILES[id]

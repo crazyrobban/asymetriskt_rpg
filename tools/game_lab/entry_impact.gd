@@ -5,7 +5,7 @@ const Book := preload("res://game_data/library.gd")
 
 static func _effective(book: Book, id: String, patch: Dictionary = {}) -> Dictionary:
 	var fields := book.values(id)
-	fields.merge(patch, true)
+	fields = book.Targets.merge(fields, patch)
 	var kind: String = book.record(id).kind
 	if kind == "Conditions":
 		if fields.mode == "Compare": fields.erase("children")

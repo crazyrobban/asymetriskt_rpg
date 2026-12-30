@@ -11,6 +11,10 @@ var active_links := []
 var effect_params := {}
 var grants := []
 var pending := {}
+var target_context := {}
+var target_trace := []
+var disabled_grants := []
+var gear := {}
 var rng := RandomNumberGenerator.new()
 
 
@@ -22,7 +26,7 @@ func allowed(condition: String, context: Dictionary) -> bool:
 	return Library.Local.allowed(book, condition, context)
 
 
-func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dictionary = {}) -> Dictionary:
+func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dictionary = {}, skill := "", slot := "") -> Dictionary:
 	var unit := book.values(actor)
 	var equipment := Library.Owners.effective(book, weapon)
 	stats.clear()
@@ -39,9 +43,9 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 	var tags: Array = equipment.get("tags", []).duplicate()
 	tags.append_array(extra.get("tags", []))
 	for piece in unit.armour:
-		var gear := Library.Owners.effective(book, piece)
-		tags.append_array(gear.tags)
-		for trait_id in gear.traits:
+		var armour := Library.Owners.effective(book, piece)
+		tags.append_array(armour.tags)
+		for trait_id in armour.traits:
 			if trait_id not in categories: categories.append(trait_id)
 	var inputs: Dictionary = context.duplicate()
 	for k in book.stat_ids():
@@ -50,19 +54,24 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 			inputs.erase(k)
 			continue
 		if not inputs.has(k): inputs[k] = resolved.base
-	var modifiers: Dictionary = {}
+	target_context = Library.Targets.context(book, actor, weapon, skill, slot, inputs)
+	target_context.disabled = disabled_grants
+	target_trace.clear()
+	var modifiers := Library.Targets.collect(book, target_context, actor, "Characters", target_trace)
+	gear = Library.Targets.evaluate(book, target_context, weapon, "Weapons", equipment).fields
 	var ambiguous := {}
 	for id in categories + ["action"]:
 		if not id: continue
 		var row := extra if id == "action" else Library.Owners.effective(book, id)
 		if id in unit.armour:
+			row = Library.Targets.evaluate(book, target_context, id, "Armour", row).fields
 			for field in ["weight", "noise", "base_protection"] + S.Armour.RESISTS:
 				if not row[field]: continue
 				var stat: String = "armour" if field == "base_protection" else field
 				if not modifiers.has(stat): modifiers[stat] = []
 				modifiers[stat].append([{"operation": "Add", "amount": row[field]}, book.title(id)])
-		for skill in row.get("grants", []) + row.get("skills", []):
-			if skill not in grants: grants.append(skill)
+		for learned in row.get("grants", []) + row.get("skills", []):
+			if learned not in grants: grants.append(learned)
 		if row.get("effects", []):
 			var settings: Dictionary = {} if id == "action" else Library.Entries.resolve(book, id, "effects").settings
 			for token in row.effects:
@@ -86,7 +95,7 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 		for grant in grants_here:
 			var mod := book.values(grant.id)
 			mod.merge(grant.params, true)
-			if mod.get("recipient", "Wielder") == "Item": continue
+			if mod.get("targeting", {}) or mod.get("recipient", "Wielder") == "Item": continue
 			if mod.stat and not inputs.has(mod.stat):
 				inactive.append(book.title(grant.id) + " / missing " + book.title(mod.stat))
 				continue
@@ -119,15 +128,21 @@ func _stat(key: String, base: Dictionary, mods: Dictionary) -> float:
 func attack(actor: String, weapon: String, slot: String) -> Dictionary:
 	var move: Dictionary = book.slots(weapon).get(slot, {})
 	if not move: return {}
-	var gear := Library.Owners.effective(book, weapon)
 	var bonus := 0.0
 	if actor:
-		compute(actor, weapon, {}, move.fields)
+		compute(actor, weapon, {}, move.fields, move.skill, slot)
 		bonus = stats.get("bonus_damage", 0.0)
+	else:
+		target_context = Library.Targets.context(book, "", weapon, move.skill, slot)
+		target_context.disabled = disabled_grants
+		gear = Library.Targets.evaluate(book, target_context, weapon, "Weapons", Library.Owners.effective(book, weapon)).fields
+		target_trace.clear()
+	var action := Library.Targets.evaluate(book, target_context, move.skill, "Skills", move.fields)
 	var physical: float = gear.base_damage * (1.0 + bonus / 100.0)
 	return {"weapon": gear.base_damage, "bonus": bonus, "actor_damage": physical,
-		"skill": move.skill, "scale": move.fields.damage_scale, "cost": move.fields.cost,
-		"damage": gear.base_damage * clampf(move.fields.damage_scale * (1.0 + bonus / 100.0), 0, 300) / 100.0}
+		"skill": move.skill, "scale": action.fields.damage_scale, "cost": action.fields.cost,
+		"trace": target_trace + action.trace,
+		"damage": gear.base_damage * clampf(action.fields.damage_scale * (1.0 + bonus / 100.0), 0, 300) / 100.0}
 
 
 func trigger(event: String, context: Dictionary) -> Array:
@@ -135,6 +150,9 @@ func trigger(event: String, context: Dictionary) -> Array:
 	for id in active_links:
 		var fx := Library.Owners.effective(book, id)
 		fx.merge(effect_params.get(id, {}), true)
+		if target_context:
+			var ctx := target_context.merged({"direction": "Self" if fx.target == "Self" else "Outgoing", "inputs": context}, true)
+			fx = Library.Targets.evaluate(book, ctx, id, "Effects", fx).fields
 		if not fx.trigger or book.values(fx.trigger).event != event or not allowed(fx.condition, context): continue
 		if fx.chance <= 0 or (fx.chance < 100 and rng.randf() * 100 >= fx.chance): continue
 		var stack: Array = pending.get(id, [])

@@ -284,7 +284,7 @@ static func contributions(book, id: String, stat: String) -> Array:
 	if not book.properties(book.rows[id].kind).has("modifiers"): return result
 	for grant in book.Entries.resolve(book, id, "modifiers").active:
 		var mod: Dictionary = book.values(grant.id).merged(grant.params, true)
-		if mod.stat != stat or mod.get("recipient", "Wielder") != "Item": continue
+		if mod.get("targeting", {}) or mod.stat != stat or mod.get("recipient", "Wielder") != "Item": continue
 		var data: Dictionary = book.values(id)
 		if mod.scope and mod.scope not in data.get("tags", []): continue
 		if mod.condition and not book.Local.allowed(book, mod.condition, data): continue

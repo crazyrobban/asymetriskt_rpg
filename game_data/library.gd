@@ -1,5 +1,6 @@
 extends Resource
 ## Authoring data only. Current health, timers and stacks live on each combatant.
+const Targets := preload("res://game_data/modifier_targets.gd")
 const Owners := preload("res://game_data/stat_owners.gd")
 const Local := preload("res://game_data/local_entries.gd")
 const Entries := preload("res://game_data/inheritance.gd")
@@ -148,7 +149,8 @@ func values(id: String) -> Dictionary:
 	for key in fields: result[key] = fields[key].default_value
 	var edited := {}
 	for k in lineage(id):
-		result.merge(rows[k].fields, true)
+		if rows[k].fields.has("targeting"): result = Targets.merge(result, rows[k].fields)
+		else: result.merge(rows[k].fields, true)
 		edited.merge(rows[k].get("entries", {}))
 	for key in edited: result[key] = Entries.resolve(self, id, key).ids
 	return result
@@ -243,6 +245,7 @@ func links(id: String, direct_only := false) -> Array:
 	# Automatic availability is a publication dependency. Only authored
 	# references should prevent deleting an otherwise unused custom stat.
 	result.append_array(Owners.links(self, id) if direct_only else row.get("stat_entries", {}).keys())
+	if row.kind == "Modifiers": result.append_array(Targets.references(self, values(id).targeting))
 	result.append_array(row.get("scores", {}).keys())
 	result.append_array(row.get("weights", {}).keys())
 	for level in row.get("levels", []):
@@ -474,6 +477,7 @@ func valid_field(spec: Array, v: Variant) -> bool:
 
 func _valid_property(definition: S.Property, v: Variant) -> bool:
 	if not definition.accepts(v): return false
+	if v is Dictionary: return Targets.valid(self, v)
 	if not definition.target_kind: return true
 	var links_to_check: Array = v if v is Array else ([] if v == "" else [v])
 	var found := {}
@@ -609,7 +613,7 @@ func validate(require_starter := true, draft := false) -> String:
 					if not _valid_property(patch_specs[key], entry.fields[key]): return "Outside limits: " + title(id) + " / " + key
 	if not draft:
 		for id in rows:
-			var issues := Owners.problems(self, id)
+			var issues := Owners.problems(self, id) + Targets.problems(self, id)
 			if issues: return title(id) + " / " + issues[0]
 	return ""
 

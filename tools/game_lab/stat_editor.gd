@@ -275,6 +275,7 @@ func _bonuses(d, active: Dictionary) -> void:
 	d.y += 40
 	for grant in Book.Entries.resolve(book, d.selected, "modifiers").active:
 		var mod := book.values(grant.id).merged(grant.params, true)
+		if mod.get("targeting", {}): continue
 		var missing: bool = mod.recipient == "Item" and not active.has(mod.stat)
 		_label(d, 24, 239, "%s   ·   %s" % ["Inactive" if missing else mod.recipient, book.title(mod.stat)], d.RED if missing else d.BLUE)
 		if grant.id.begins_with("@") and Book.Local.owner_of(book, grant.id) == d.selected:

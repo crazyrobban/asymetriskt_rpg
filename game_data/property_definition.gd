@@ -38,4 +38,4 @@ func accepts(value: Variant) -> bool:
 	if value is String:
 		if requires_link and value.is_empty(): return false
 		return value.length() <= 240 and (choices.is_empty() or value in choices)
-	return value is bool or value is Array
+	return value is bool or value is Array or value is Dictionary

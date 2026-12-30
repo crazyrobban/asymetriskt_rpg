@@ -317,6 +317,11 @@ func _impact(candidate: Book, report: Dictionary) -> void:
 			var old = before.fields.get(key, {}).get("value")
 			var value = next.fields.get(key, {}).get("value")
 			if not Book.Store._equivalent(old, value): changed[key] = [old, value]
+		var was := Book.Targets.matches(release.library, live[uuid].internal_name)
+		var now := Book.Targets.matches(candidate, row.internal_name)
+		for key in was.merged(now):
+			if was.get(key, []) != now.get(key, []):
+				changed[key] = [was.get(key, []), now.get(key, [])]
 		if changed:
 			report.impact[uuid] = changed
 		elif _uses_any(candidate, row.internal_name, report.selected, {}):
