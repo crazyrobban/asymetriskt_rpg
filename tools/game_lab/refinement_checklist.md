@@ -11,7 +11,7 @@ The architecture audit puts the data model first. Keep the existing beta usable 
 - [x] 3. Generalise property definitions and groups for predefined categories. Share defaults, bounds, units, link targets and validation between editors. Keep the existing layout and behaviour.
 - [ ] 4. Extend [inheritance](#inheritance-duplicate-sources-and-stacking) to individual list entries. Add, disable and restore one grant while keeping future updates from the type and material.
 - [ ] 5. Support [local and reusable entries](#local-and-reusable-resources) with stable identities. Promote Ignite to a shared effect and check that it still rolls once.
-- [ ] 6. Separate draft checks, [confirmation](#confirmation-and-review-history) and publication checks. Preserve incomplete drafts and review only affected values when a source changes.
+- [ ] 6. Separate draft checks, [confirmation](#confirmation-and-review-history) and [individual publishing](#individual-publishing) checks. Preserve incomplete drafts and review only affected values when a source changes.
 
 RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 playtest baseline](README.md#playtest-baseline-rpg-148) retains 112 definitions and moves armour examples into tests. Preserve axe settings, animations, characters and Playtest through the remaining steps. Use version 7 backups for imports. Earlier drafts can be converted in the RPG-147 checkout.
 
@@ -36,7 +36,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 
 - [ ] 18. Reorganise [Game Data navigation, filtering and overview](#game-data-categories-layout-and-filters). Find an axe, inspect its weight source and return from editing without losing the selection.
 - [ ] 19. Build the universal property editor around [required, suggested, conditional and optional properties](#mandatory-and-optional-properties).
-- [ ] 20. Add the confirmation and review interface. Try Great Axe changing from 6 to 8 kg.
+- [ ] 20. Add the confirmation and review interface. Try Great Axe changing from 6 to 8 kg and preview the [impact of publishing a type change](#impact-report-for-inherited-changes).
 - [ ] 21. Unify creation flows starting with weapons and armour. Create a missing type or material inline and return to the item.
 - [ ] 22. Add the [model library and attachment points](#3d-model-library-and-attachment-points). Replace a placeholder and check individual grip overrides.
 
@@ -140,8 +140,48 @@ See the [beta storage guide](README.md#definition-ids-and-project-storage) for t
 - [x] Keep earlier local slots available through Backups. Show additions and differences before importing them into the project.
 - [x] Make **Save** persist the current definition immediately. Require no second **Save draft** step. **Cancel** discards only unsaved edits. If a write fails, preserve the previous file and keep the editor open with the work recoverable.
 - [x] Try creating Mithril from the breastplate form. Save the material, cancel the breastplate and restart Game Lab. Mithril should still be available. The unfinished breastplate should be absent.
-- [ ] Keep editable drafts and published content separate. Under **Publish to game**, preview changes, check for missing links, duplicate IDs and inheritance loops, then export a consistent set of Godot resources. If validation fails, show the affected definitions and keep the previous published version playable.
-- [ ] Keep versions for balance comparisons and rollback. Test a new Mithril protection multiplier in the lab, confirm the game still uses the previous value, publish, then restore the earlier version. Verify the game runs without the editor or a database connection.
+
+### Individual publishing
+
+The current beta writes the whole library to `game_data/published.tres`. The following changes are planned.
+
+- [ ] Give each definition its own **Publish** button. Show **Publish changes** after an edit and allow **Publish selected** for a reviewed group. Keep [Save, Confirm item and Publish](#save-confirm-and-publish) separate. Show exactly which saved revisions will go into the game.
+- [ ] Keep the working copy in `game_data/definitions/<category>/<uuid>.tres` and the last published copy in `game_data/published/<category>/<uuid>.tres`. Track both in Git under the same permanent definition ID. The first publication creates the second file. Later saves change only the working copy.
+- [ ] Migrate the current snapshot using its published values and links. Verify a newer working edit stays private to the lab. Game Lab and Playtest can use working copies. The game loads only published definitions and their published dependencies on the next launch. Keep temporary Playtest settings out of both copies.
+- [ ] Show publication status beside each entry and in **Filters**, separately from review status. Use text alongside colour. A confirmed item can still be an unpublished draft.
+
+| Publication status | What the designer sees |
+| --- | --- |
+| Draft | The definition has no published copy. |
+| Published | Its saved content matches the published copy. |
+| Modified | The working copy contains unpublished changes. **Compare with published** shows the differences. |
+| Invalid | A problem blocks publication. Show the reason, the field to fix and whether an earlier version is still in use. |
+
+#### Edit an already published weapon
+
+- [ ] In a separate balance test, publish Frostbite, then edit and save the working version below. Reopen Game Lab and check that Frostbite shows **Modified**. Compare both versions side by side.
+
+| Frostbite property | Published game | Working version in Playtest |
+| --- | ---: | ---: |
+| Base damage | 100 | 120 |
+| Weight | 8 kg | 9 kg |
+| Freezing chance | 15% | 25% |
+
+- [ ] Commit and merge the working file alone. Robert and Linus should see the new numbers in Game Lab after pulling and reloading. Their game should still use the published values. Choose **Publish changes**, review the differences and verify the new values on the next launch. Share the published file through Git as a separate step.
+- [ ] Offer **Restore published** with a preview and confirmation before discarding working edits. To roll back a published balance change, restore an earlier revision into the working copy, review it and publish again. Try this with a Mithril protection multiplier. Keep the UUID throughout.
+- [ ] Offer **Unpublish** with confirmation. List published users and block removal until their references are removed or replaced. Keep the editable definition as a draft.
+
+#### Check dependencies before publishing
+
+- [ ] Follow direct and indirect links. Validate the proposed set against the versions the game will actually load. Check required fields, missing references, duplicate IDs and inheritance loops. Show each problem at its source. If validation or writing fails, leave the entire previous published set playable.
+- [ ] Try publishing Frostbite with Great Axe, Mithril, Heavy Attack and its animation already published. Its **Freezing** trait applies the **Frozen** status. Both are drafts. Show “Frostbite requires two unpublished definitions” and list both, including the path **Frostbite → Freezing → Frozen**. Offer **Review dependencies**, **Publish all required** and **Cancel**. Verify that approval publishes all three together and cancellation changes nothing.
+- [ ] Now give Heavy Attack an experimental edit shared by 20 weapons. Use its last published version by default. Show any resulting difference from Playtest. Require explicit selection and a separate impact review to include the edit. If Frostbite needs the newer version, explain why and block publication until the designer resolves the dependency.
+
+#### Impact report for inherited changes
+
+- [ ] Before publishing a shared definition, compare effective values in the existing and proposed published sets. Include indirect users, respect local overrides and exclude unrelated working edits. Let designers expand each group, inspect the source and old and new values, then proceed or cancel.
+- [ ] Change Great Axe base damage from 100 to 120. Show **12 published weapons reference Great Axe · 9 inherit 100 → 120 · 3 keep their overrides**. Check that the three unchanged weapons keep their review status. Cancel and verify all game values stay unchanged.
+- [ ] Publish the type alone. On the next launch the nine inheriting weapons should receive 120 without republishing each weapon. Preserve their links and any unrelated draft edits. In Game Lab, flag only changed inherited values for [review](#review-changed-values-and-their-history). Verify the game works without the editor or a database connection.
 
 ### Search and impact preview
 
@@ -1115,7 +1155,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 | --- | --- | --- |
 | Save | Store the current definition, even when unfinished. | Keep outstanding review markers and the current published version. |
 | Confirm item | Record that the creator has reviewed the inherited values shown for this item. | Preserve inheritance, outstanding defaults, missing requirements and the published version. |
-| Publish | Validate the selected definitions and make the approved content available to the game. | Keep unfinished drafts separate. If validation fails, retain the previous published version. |
+| [Publish](#individual-publishing) | Validate the selected definitions and make the approved content available to the game. | Keep unfinished drafts separate. If validation fails, retain the previous published version. |
 
 - [ ] Give **Confirm item** its own button beside the review summary. Keep **Save** and **Cancel** available independently. Use the same review process for weapon and armour types, items, skills, traits, NPCs, behaviour profiles and other definitions with inherited values or defaults. Adapt the button label to the resource.
 - [ ] Mark every inherited value awaiting confirmation. Use text or icons alongside colour. Clear the attention marker after review and keep the source visible in the field details or tooltip. Confirming an inherited value must never create a local override.
@@ -1143,7 +1183,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 ### Review changed values and their history
 
-- [ ] Have Paul confirm Frostbite at 6 kg. Then have Linus change Great Axe to 8 kg. Frostbite should inherit 8 kg immediately and show **Needs review**. Display **Weight · 6 kg → 8 kg · From Great Axe**, with **Review changes** and **Confirm changes**. Keep the approved gold value and unrelated inherited fields clear.
+- [ ] Have Paul confirm Frostbite at 6 kg. Then have Linus change Great Axe to 8 kg. In Game Lab, Frostbite should inherit 8 kg immediately and show **Needs review**. The game keeps 6 kg until the type change is published. Display **Weight · 6 kg → 8 kg · From Great Axe**, with **Review changes** and **Confirm changes**. Keep the approved gold value and unrelated inherited fields clear.
 - [ ] Repeat with a local weight override on another axe. If its weight stays the same, leave its review intact. Check a change to a shared skill or material that affects several items. Reopen review only for affected values and show any resulting change to calculated values.
 - [ ] Add a collapsible **Review history** section to the overview. Record who confirmed which values and when. Distinguish the reviewer from the contributor who changed the source. For example, show Paul's confirmation, Linus's later change to Great Axe with previous and current weight, and the next confirmation in chronological order. Verify history survives saving and reloading.
 - [ ] Show review status in the resource list and the existing **Filters** dropdown. Let designers find **Draft** (saved, awaiting confirmation), **Confirmed** (reviewed and complete), **Needs review** (previously approved values changed), **Defaults remaining** (suggestions still awaiting approval) and **Incomplete** (required data missing). Allow multiple outstanding issues to be visible together. Confirming inherited values alone must never label an incomplete item **Confirmed**.
