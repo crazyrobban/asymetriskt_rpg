@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "tag_fire",
+"kind": "Tags",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Fire",
+&"uuid": "9a0292bb-6ec0-5512-9cb8-67611455428f"
+}

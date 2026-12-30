@@ -17,6 +17,7 @@ var apply_button: Button
 var controls := {}
 var level_buttons := []
 var nested: bool
+var persist: Callable
 
 
 func start(source, target: String, inside_weapon := false) -> void:
@@ -69,11 +70,17 @@ func _save() -> void:
 	get_viewport().gui_release_focus()
 	if Rules.validate(book, levels): return
 	for level in levels: level.name = level.name.strip_edges()
-	var row: Dictionary = book.rows[target_id]
+	var row: Dictionary = book.rows[target_id].duplicate(true)
 	if row.get("levels") != levels or (shared and book.values(target_id).pool != rule.pool):
-		if not nested: book.checkpoint()
 		row.levels = levels
 		if shared: row.fields.pool = rule.pool
+	var changes := {target_id: row}
+	if persist.is_valid() and not persist.call(changes):
+		notice.text = book.error
+		return
+	if changes[target_id] != book.rows[target_id]:
+		if not nested: book.checkpoint()
+		book.rows[target_id] = changes[target_id]
 	saved.emit()
 	queue_free()
 

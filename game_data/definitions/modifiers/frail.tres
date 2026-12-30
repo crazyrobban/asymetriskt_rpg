@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 80,
+"operation": "Maximum",
+"stat": "dc970dd7-4c3b-5bd5-85e9-469ffc11f29c"
+},
+&"internal_name": "frail",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Health cap",
+&"uuid": "5e278e8c-be67-523d-96da-517d9099e629"
+}

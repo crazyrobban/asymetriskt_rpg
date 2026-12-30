@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"blunt_factor": 90,
+"noise": 40,
+"pierce_factor": 130,
+"restriction": 30,
+"slash_factor": 150
+},
+&"internal_name": "construction_plate",
+"kind": "Armour types",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Plate",
+&"uuid": "411b6a8c-35dc-534e-8961-8e85e0f19377"
+}

@@ -30,8 +30,8 @@ func _marks() -> void:
 	notice.text = issue
 	if not issue:
 		if returning: notice.text = "Save this definition to the draft and return to your armour. Cancelling the piece later keeps this definition."
-		elif kind == "Armour": notice.text = "Changes apply to this piece and its variants. Save draft keeps them on disk."
-		else: notice.text = "Shared settings update all pieces that follow them. Use Save draft to keep your changes."
+		elif kind == "Armour": notice.text = "Save writes this piece to your local draft. Variants follow inherited settings."
+		else: notice.text = "Save writes this definition locally and updates pieces that follow its settings."
 	for title in markers:
 		var changed := false
 		var keys: Array = groups.get(title, [])
@@ -139,6 +139,7 @@ func _identity() -> void:
 		_marks())
 	put(body, note_field, Rect2(165, y, 431, 105))
 	y += 119
+	_identity_info()
 
 
 func _selector(key: String) -> void:

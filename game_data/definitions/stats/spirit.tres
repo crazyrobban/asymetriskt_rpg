@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 10,
+"category": "Attributes",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "spirit",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Spirit",
+&"uuid": "d97b0f44-dbc0-5f29-925e-c7ea3a0788ad"
+}

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Offence",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "stagger_strength",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Stagger Strength",
+&"uuid": "f88a9f83-7425-5db8-b757-6300c4a49018"
+}

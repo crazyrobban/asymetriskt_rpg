@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 150,
+"category": "Offence",
+"maximum": 10000,
+"unit": "%"
+},
+&"internal_name": "critical_damage",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Critical Damage",
+&"uuid": "11a8d7e1-9143-5d26-af47-dc6c4aeca70a"
+}

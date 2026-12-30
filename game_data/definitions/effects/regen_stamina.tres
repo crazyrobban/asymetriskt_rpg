@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 5,
+"duration": 5,
+"interval": 1,
+"operation": "Add",
+"stat": "a0c48a14-3073-5a63-95c8-b73b75ac1a61",
+"target": "Self",
+"trigger": "3c40119f-3e40-59bd-8f97-c3afc3d9e6df"
+},
+&"internal_name": "regen_stamina",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Stamina over time",
+&"uuid": "f29edd55-99ad-5153-a1b0-be17ef770be9"
+}

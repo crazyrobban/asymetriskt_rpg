@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 100,
+"category": "Adventure",
+"maximum": 10000,
+"unit": "%"
+},
+&"internal_name": "movement_speed",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Movement Speed",
+&"uuid": "b997ef16-806f-583b-b7ad-d3042526cae2"
+}

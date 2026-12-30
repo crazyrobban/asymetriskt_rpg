@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Defence",
+"maximum": 100,
+"unit": "%"
+},
+&"internal_name": "parry_chance",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Parry Chance",
+&"uuid": "332903f9-b56f-5f36-9c69-0803746dd590"
+}

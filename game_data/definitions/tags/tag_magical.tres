@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "tag_magical",
+"kind": "Tags",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Magical",
+&"uuid": "30ac4967-5e75-5e9c-b800-68dcba5d07f7"
+}

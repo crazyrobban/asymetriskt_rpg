@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Behaviour",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "parry_preference",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Parry Preference",
+&"uuid": "6da81593-28c6-5964-9c79-6b9340443517"
+}

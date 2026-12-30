@@ -5,6 +5,7 @@ const Book := preload("res://game_data/library.gd")
 const Gear := Book.S.Gear
 const DARK := Color("09141f")
 signal applied(id: String)
+var persist: Callable
 var live: Book
 var work: Book
 var kind := ""
@@ -73,6 +74,40 @@ func _warn(message: String) -> void:
 	notice.add_theme_color_override("font_color", GOLD)
 
 
+func _commit(profiles: Array = []) -> bool:
+	var row: Dictionary = work.rows[id]
+	var key := id if live.rows.has(id) else live.unique_key(row.title)
+	var changes := {key: row}
+	for profile in profiles: changes[profile] = work.rows[profile]
+	if persist.is_valid() and not persist.call(changes):
+		_warn(live.error)
+		return false
+	if profiles or live.rows.get(key) != changes[key]:
+		live.checkpoint()
+		for name_key in changes: live.rows[name_key] = changes[name_key].duplicate(true)
+	id = key
+	return true
+
+
+func _identity_info() -> void:
+	var uuid: String = work.rows[id].uuid
+	var toggle := button(body, Rect2(10, y, 586, 34), "Technical information   ›", func(): pass)
+	var top := y + 40
+	var panel := _card(body, Rect2(10, top, 586, 110))
+	var key := id if live.rows.has(id) else "Assigned when you save"
+	label(panel, Rect2(12, 5, 550, 28), "Internal name    " + key, 14, DIM)
+	label(panel, Rect2(12, 37, 425, 30), uuid, 15, MINT)
+	button(panel, Rect2(451, 36, 119, 32), "Copy ID", DisplayServer.clipboard_set.bind(uuid))
+	label(panel, Rect2(12, 72, 562, 30), "See References in Game Data for dates and linked definitions.", 13, DIM)
+	panel.hide()
+	toggle.pressed.connect(func():
+		panel.visible = not panel.visible
+		toggle.text = "Technical information   " + ("⌄" if panel.visible else "›")
+		body.custom_minimum_size.y = top + (116 if panel.visible else 0)
+		if panel.visible: scroll.set_deferred("scroll_vertical", top))
+	y = top
+
+
 func _close() -> void:
 	get_viewport().gui_release_focus()
 	hide()
@@ -83,6 +118,8 @@ func _close() -> void:
 func _name_error(value: String) -> String:
 	var name_text := value.strip_edges()
 	if not name_text: return "Enter a name to continue."
+	# Older drafts can contain repeated display names. Keep them editable.
+	if live.rows.has(id) and live.title(id) == name_text: return ""
 	for key in work.ids(kind):
 		if key != id and work.title(key).nocasecmp_to(name_text) == 0: return "This name is already in use. Choose a different name."
 	return ""

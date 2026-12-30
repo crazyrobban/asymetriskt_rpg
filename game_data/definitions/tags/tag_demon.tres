@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "tag_demon",
+"kind": "Tags",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Demon",
+&"uuid": "596aa5b4-82f0-58b7-a9e2-ac67c43bc466"
+}

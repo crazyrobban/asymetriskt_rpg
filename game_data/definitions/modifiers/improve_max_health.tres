@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"operation": "Percent",
+"stat": "dc970dd7-4c3b-5bd5-85e9-469ffc11f29c"
+},
+&"internal_name": "improve_max_health",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Max Health +10%",
+&"uuid": "afa68a95-3a94-552e-8756-3f16d2496e96"
+}

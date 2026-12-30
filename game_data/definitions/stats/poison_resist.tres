@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Resistance",
+"maximum": 100,
+"unit": "%"
+},
+&"internal_name": "poison_resist",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Poison Resist",
+&"uuid": "f89fffed-f40c-5ecc-bb13-a00895dff99f"
+}

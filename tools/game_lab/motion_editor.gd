@@ -100,7 +100,7 @@ func _register(clip: String, index: int) -> void:
 	for i in times.size(): row.fields[S.PHASES[i]] = times[i]
 	motion_filter.select(0)
 	redraw_all()
-	refresh_status("Registered. Choose this variation in a skill or weapon moveset.")
+	if save_edits([selected]): refresh_status("Registered. Choose this variation in a skill or weapon moveset.")
 
 
 func motion_page() -> void:
@@ -113,7 +113,7 @@ func motion_page() -> void:
 	var card := backdrop(body, Rect2(12, y, 771, 141), Color("172b39"))
 	var family: String = Motions.FAMILIES.get(clip, "No animation assigned")
 	label(card, Rect2(15, 8, 491, 34), family, 21)
-	label(card, Rect2(15, 45, 490, 24), "ID    " + selected, 13, DIM).tooltip_text = selected
+	label(card, Rect2(15, 45, 490, 24), "Internal name    " + selected, 13, DIM).tooltip_text = selected
 	if ready:
 		var style: String = Motions.STYLES[clip][Motions.style(fields)]
 		label(card, Rect2(15, 78, 492, 25), "Great axe controller    /    " + style, 14)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Adventure",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "detection",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Detection",
+&"uuid": "98dd5fb2-2025-5382-8086-63dd76b0db59"
+}

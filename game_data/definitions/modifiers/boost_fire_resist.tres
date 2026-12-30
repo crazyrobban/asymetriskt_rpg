@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"stat": "95b3526f-89f7-530c-8570-317ffac7da2c"
+},
+&"internal_name": "boost_fire_resist",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Fire Resist +5",
+&"uuid": "4b33ba49-e8af-5d9b-baef-1859d5c7cdcb"
+}

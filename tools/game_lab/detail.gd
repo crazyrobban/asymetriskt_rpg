@@ -6,6 +6,7 @@ var sample_health := 100
 var ref_list: Array = []
 var edit_link: Callable
 var move_badge: Label
+var technical_open := false
 
 
 func _ready() -> void:
@@ -43,6 +44,7 @@ func pick(label_text: String, candidates: Array, change: Callable) -> void:
 
 func details() -> void:
 	guide.hide()
+	save_entry = null
 	empty(nav)
 	empty(body)
 	move_badge = null
@@ -59,7 +61,12 @@ func details() -> void:
 	if category in ["Characters", "Weapons", "Skills", "Effects", "Traits", "Consumables", "Stat sets"]: tabs.append("Inspect")
 	tabs.append("References")
 	if not section in tabs: section = "Properties"
-	label(nav, Rect2(17, 4, 455, 48), row.title, 22)
+	var title := label(nav, Rect2(17, 4, 322, 48), row.title, 22)
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.tooltip_text = row.title
+	save_entry = button(nav, Rect2(345, 11, 112, 32), "Save entry", func():
+		if save_edits([selected]): details())
+	_entry_state()
 	if previous_path and book.rows.has(previous_path[0]): button(nav, Rect2(465, 11, 69, 32), "‹ Back", back)
 	button(nav, Rect2(542, 11, 86, 32), "Rename", prompt.bind("Rename"))
 	button(nav, Rect2(636, 11, 78, 32), "Delete", erase_record)
@@ -106,9 +113,16 @@ func erase_record() -> void:
 		details()
 		refresh_status("In use. Reassign references first. The default character is required.")
 		return
-	ask("Delete " + book.title(selected) + "?", "Remove this definition from the draft? Undo can restore it.", func():
-		if book.remove(selected): redraw_all()
-		else: refresh_status("This record is required by a default or linked definition."))
+	ask("Delete " + book.title(selected) + "?", "Remove this definition from the local draft? Undo restores it in the editor.", func():
+		if not book.remove(selected):
+			refresh_status("This record is required by a default or linked definition.")
+			return
+		if not persist({}, false, selected):
+			book.travel(true)
+			book.future.clear()
+			refresh_status(book.error)
+			return
+		redraw_all())
 
 
 func reset_record() -> void:
@@ -173,6 +187,7 @@ func _weapon_overview(row: Dictionary) -> void:
 func _edit_profile() -> void:
 	var editor := preload("res://tools/game_lab/proficiency_editor.gd").new()
 	editor.name = "RulesEditor"
+	editor.persist = persist
 	put(get_parent(), editor, Rect2(0, 0, 1280, 720))
 	editor.saved.connect(redraw_all)
 	editor.start(book, selected)
@@ -659,8 +674,20 @@ func replace_slot(id: String, add: bool) -> void:
 
 
 func references() -> void:
+	var row: Dictionary = book.rows[selected]
+	var toggle := btn(17, 754, "Technical information   " + ("⌄" if technical_open else "›"), func():
+		technical_open = not technical_open
+		details())
+	toggle.name = "TechnicalInfo"
+	y += 39
+	if technical_open:
+		info("Internal name    " + selected, DIM, 28)
+		label(body, Rect2(18, y, 580, 33), "Definition ID    " + row.uuid, 15, MINT)
+		btn(628, 143, "Copy ID", DisplayServer.clipboard_set.bind(row.uuid))
+		y += 39
+		info("Created    %s      Last saved    %s" % [row.get("created", "Pre-existing"), row.get("modified", "Unchanged")], DIM, 32)
 	var refs := book.references(selected)
-	info("%d references and descendants. Open a row to inspect its local changes." % refs.size(), MINT)
+	info("References and descendants    ·    %d      Open a row to inspect its local changes." % refs.size(), MINT)
 	if category in POOL + ["Skills"]:
 		var direct := 0
 		var fixed := 0

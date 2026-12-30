@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "tag_metal",
+"kind": "Tags",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Metal",
+&"uuid": "f8f1f3f7-00f7-5c93-944d-aeed5187521b"
+}

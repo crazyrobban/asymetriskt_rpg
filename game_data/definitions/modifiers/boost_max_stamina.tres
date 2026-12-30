@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"stat": "82c2b464-6fb9-51b6-8611-0014e8a6f76c"
+},
+&"internal_name": "boost_max_stamina",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Max Stamina +5",
+&"uuid": "7ce9d644-1092-58e1-bf0f-b5f28caf8bdf"
+}

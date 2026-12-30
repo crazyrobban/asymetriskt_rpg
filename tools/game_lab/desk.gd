@@ -64,6 +64,7 @@ var baseline := {}
 var profile_path := Book.LOCAL
 var publish_path := Book.PROJECT
 var publish_button: Button
+var save_entry: Button
 var undo: Button
 var redo: Button
 var toggle: Button
@@ -364,6 +365,10 @@ func populate() -> void:
 	keys = []
 	var groups := {}
 	var records := book.weapon_types() if category == "Weapon types" else book.ids(category)
+	var counts := {}
+	for id in records:
+		var caption: String = book.title(id).to_lower()
+		counts[caption] = counts.get(caption, 0) + 1
 	for id in records:
 		if (gear or category == "Armour") and not _matches_gear(id): continue
 		var r: Dictionary = book.rows[id]
@@ -385,7 +390,9 @@ func populate() -> void:
 		for id in groups[family]:
 			var r: Dictionary = book.rows[id]
 			keys.append(id)
-			var index := list.add_item(book.type_label(id) if category == "Weapon types" else r.title)
+			var caption: String = book.type_label(id) if category == "Weapon types" else r.title
+			if counts[r.title.to_lower()] > 1: caption += "   ·   " + id
+			var index := list.add_item(caption)
 			list.set_item_metadata(index, id)
 			list.set_item_tooltip(index, id + "\n" + r.note)
 			if id == selected: list.select(index)
@@ -431,7 +438,7 @@ func view(mode: int) -> void:
 	focused.size.x = 176 if mode == 1 else 427
 	var tip := guidance.get_node("Tip") as Label
 	tip.size.x = focused.size.x
-	tip.text = "Preview and Playtest use this draft. Save draft keeps a local copy. Publish writes the supported values to the project."
+	tip.text = "Preview and Playtest use this draft. Property editors save locally. Save draft keeps other edits. Publish writes the supported values to the project."
 	focused.text = "Hover over a field for help and the source of its value.\n\nType the final value you want. Restore base follows future changes to the source again."
 	toggle.text = "Collapse" if mode == 1 else "Extend"
 	full.text = "Exit full" if mode == 2 else "Full screen"
@@ -439,12 +446,77 @@ func view(mode: int) -> void:
 	tint(full, mode == 2)
 
 
-func draft_path() -> String:
-	if profile_index == 0: return profile_path
-	return profile_path.get_basename() + "-" + str(profile_index + 1) + ".json"
+func draft_path(index := -1) -> String:
+	if index == -1: index = profile_index
+	if index == 0: return profile_path
+	return profile_path.get_basename() + "-" + str(index + 1) + ".json"
+
+
+# A property editor saves only its own records, including any newly created
+# dependencies. A separate, unconfirmed change elsewhere remains unsaved.
+func persist(changes: Dictionary, save_npcs := false, removed := "") -> bool:
+	var candidate := Book.new()
+	candidate.install(baseline.duplicate(true))
+	candidate.store = book.store
+	candidate.check_npcs = book.check_npcs
+	if removed: candidate.rows.erase(removed)
+	for key in changes:
+		if baseline.rows.has(key) and baseline.rows[key].uuid != changes[key].uuid:
+			book.error = "This name was reused after deletion. Save the whole draft to confirm both changes."
+			refresh_status(book.error)
+			return false
+		candidate.rows[key] = changes[key].duplicate(true)
+	var pending := changes.keys()
+	while pending:
+		var key: String = pending.pop_back()
+		for link in candidate.links(key):
+			if candidate.rows.has(link) or not book.rows.has(link): continue
+			candidate.rows[link] = book.rows[link].duplicate(true)
+			pending.append(link)
+	if save_npcs: candidate.npcs = book.npcs.duplicate(true)
+	if not _commit(candidate, profile_saved): return false
+	for key in changes: changes[key] = baseline.rows[key].duplicate(true)
+	return true
+
+
+func _commit(candidate: Book, index: int) -> bool:
+	var path := draft_path(index)
+	if index == profile_saved and Book.Store.exists(path) and not candidate.store.opened(path):
+		book.error = "Could not load this draft safely. Save to a different slot."
+		refresh_status(book.error)
+		return false
+	var now := Time.get_datetime_string_from_system(true) + "Z"
+	for key in candidate.rows:
+		if candidate.rows[key] != baseline.rows.get(key): candidate.rows[key].modified = now
+	if not candidate.save_file(path):
+		book.error = candidate.error
+		refresh_status(book.error)
+		return false
+	book.error = ""
+	baseline = candidate.snapshot()
+	profile_saved = index
+	return true
+
+
+func save_edits(keys: Array, save_npcs := false) -> bool:
+	var changes := {}
+	for key in keys: changes[key] = book.rows[key]
+	if not persist(changes, save_npcs): return false
+	for key in changes:
+		if changes[key].has("modified"): book.rows[key].modified = changes[key].modified
+	refresh_status("Saved to Draft %d." % (profile_saved + 1))
+	return true
+
+
+func _entry_state() -> void:
+	if not is_instance_valid(save_entry) or not selected: return
+	save_entry.disabled = book.rows.get(selected) == baseline.rows.get(selected)
+	save_entry.tooltip_text = "Save only this definition to Draft %d, including any new dependencies." % (profile_saved + 1)
+	tint(save_entry, not save_entry.disabled)
 
 
 func refresh_status(msg: String = "") -> void:
+	_entry_state()
 	undo.disabled = book.past.is_empty()
 	redo.disabled = book.future.is_empty()
 	discard_button.disabled = book.data() == baseline
@@ -477,18 +549,21 @@ func discard() -> void:
 
 func save_profile() -> void:
 	get_viewport().gui_release_focus()
-	if profile_index != profile_saved and FileAccess.file_exists(draft_path()):
+	if profile_index != profile_saved and Book.Store.exists(draft_path()):
 		ask("Replace saved draft?", "Overwrite draft %d with the current library?" % (profile_index + 1), save_current)
 		return
 	save_current()
 
 
 func save_current() -> void:
-	if book.save_file(draft_path()):
-		profile_saved = profile_index
-		baseline = book.snapshot()
-		refresh_status("Draft saved locally. The game is unchanged.")
-	else: refresh_status(book.error)
+	var candidate := Book.new()
+	candidate.install(book.snapshot())
+	candidate.store = book.store
+	candidate.check_npcs = book.check_npcs
+	if _commit(candidate, profile_index):
+		for key in book.rows:
+			if baseline.rows[key].has("modified"): book.rows[key].modified = baseline.rows[key].modified
+		refresh_status("Draft %d saved locally. The game is unchanged." % (profile_saved + 1))
 
 
 func load_profile() -> void:
@@ -537,12 +612,14 @@ func named() -> void:
 		book.checkpoint()
 		book.rows[selected].title = text
 		redraw_all()
+		save_edits([selected])
 		return
 	var id := book.create(category, text, selected if intent == "Duplicate" else "")
 	motion_filter.select(0)
 	search.text = ""
 	query = ""
 	choose(id)
+	if id: save_edits([id])
 
 
 func generate() -> void:
@@ -557,6 +634,7 @@ func generate() -> void:
 	var picks: Array = roll.always + roll.random
 	fields.skills = picks
 	choose(id)
+	if not save_edits([id]): return
 	refresh_status("%s   ·   Seed %d   ·   %d skills" % [roll.name, fields.seed, picks.size()])
 
 

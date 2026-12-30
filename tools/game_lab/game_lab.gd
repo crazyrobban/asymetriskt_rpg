@@ -24,10 +24,20 @@ var browser := preload("res://tools/game_lab/action_browser.gd").new()
 
 func _ready() -> void:
 	book.check_npcs = Bridge.Preview.Npcs.valid
+	var warnings := PackedStringArray()
 	var restored := book.read_file(local_path)
+	if not restored and book.error: warnings.append("Draft 1: " + book.error)
 	if not restored and FileAccess.file_exists(project_path):
-		var published := ResourceLoader.load(project_path, "", ResourceLoader.CACHE_MODE_IGNORE)
-		if published and published.has_meta("library"): book.restore_data(published.get_meta("library"))
+		book.read_file(project_path)
+		if book.error: warnings.append("Published data: " + book.error)
+	# Migrate inactive legacy slots without changing the open library.
+	for slot in [2, 3]:
+		var path := local_path.get_basename() + "-" + str(slot) + ".json"
+		if FileAccess.file_exists(path) and not FileAccess.file_exists(Book.Store.index_path(path)):
+			var other := Book.new()
+			other.check_npcs = book.check_npcs
+			if not other.read_file(path): warnings.append("Draft %d: %s" % [slot, other.error])
+	book.error = "  ".join(warnings)
 	if not Bridge.Preview.Npcs.valid(book.npcs): book.npcs = {}
 	beta = Editor.instantiate()
 	beta.use_lab_draft = true
@@ -38,6 +48,8 @@ func _ready() -> void:
 	desk = Desk.new()
 	beta.prompt.dialog_text = "Save your tuning changes before continuing?"
 	desk.book = book
+	builder.persist = desk.persist
+	armour_builder.persist = desk.persist
 	desk.profile_path = local_path
 	desk.publish_path = project_path
 	desk.visit.connect(go)
@@ -65,12 +77,12 @@ func _ready() -> void:
 	armour_builder.definition_saved.connect(desk.redraw_all)
 	armour_builder.applied.connect(func(id):
 		desk.jump(id, "Properties")
-		desk.refresh_status("Applied to draft. Save draft to keep your changes."))
+		desk.refresh_status("Saved to Draft %d. Publish separately to update the game." % (desk.profile_saved + 1)))
 	desk.build_weapon.connect(func(kind, id): builder.start(book, kind, id))
 	builder.applied.connect(func(id):
 		desk.weapon_filter_id = ""
 		desk.jump(id, "Properties")
-		desk.refresh_status("Applied to draft. Save draft to keep your changes."))
+		desk.refresh_status("Saved to Draft %d. Publish separately to update the game." % (desk.profile_saved + 1)))
 	go(2)
 	if book.error: desk.refresh_status(book.error)
 	var args := OS.get_cmdline_user_args()
@@ -162,7 +174,7 @@ func _capture() -> void:
 func _save_draft() -> void:
 	get_viewport().gui_release_focus()
 	if beta.unsaved and not beta._save_changes(): return
-	if desk.profile_index != desk.profile_saved and FileAccess.file_exists(desk.draft_path()):
+	if desk.profile_index != desk.profile_saved and Book.Store.exists(desk.draft_path()):
 		go(2)
 	desk.save_profile()
 	if beta.visible:
@@ -171,9 +183,13 @@ func _save_draft() -> void:
 
 
 func _on_save() -> void:
-	if not bridge.capture(beta.preview): return
+	var previous := book.snapshot()
+	if not bridge.capture(beta.preview) or previous == book.data(): return
 	_invalidate_combos()
 	if page == 0: browser._list()
+	var changed := book.rows.keys().filter(func(key): return book.rows[key] != previous.rows.get(key))
+	var ok := desk.save_edits(changed, previous.npcs != book.npcs)
+	beta.call_deferred("_notice", "Saved to Draft %d" % (desk.profile_saved + 1) if ok else book.error)
 
 
 func _invalidate_combos() -> void:

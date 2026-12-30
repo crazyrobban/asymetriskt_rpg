@@ -3,6 +3,8 @@ extends Resource
 const Rewards := preload("res://game_data/proficiency.gd")
 const S := preload("res://game_data/schema.gd")
 const Defaults := preload("res://game_data/defaults.gd")
+const Store := preload("res://game_data/definition_store.gd")
+const Ids := Store.Ids
 const PROJECT := "res://game_data/published.tres"
 const LOCAL := "user://game_lab_profile.json"
 var rows: Dictionary
@@ -13,14 +15,28 @@ var future := []
 var error := ""
 var _schemas := {}
 var check_npcs: Callable
+var store := Store.new()
+static var _starter := {}
 
 
-func _init() -> void:
-	rows = Defaults.new().build()
+func _init(load_starter := true) -> void:
+	if not load_starter:
+		rows = {}
+		return
+	if _starter.is_empty():
+		var codec := Ids.new()
+		var source := store.read(Store.STOCK)
+		if not store.error: _starter = codec.decode(source).get("rows", {})
+		store = Store.new()
+		if _starter.is_empty():
+			push_error("Missing Game Lab starter resources. Using the version 6 recovery copy.")
+			_starter = Defaults.new().build()
+			for key in _starter: _starter[key].uuid = Ids.original(key)
+	rows = _starter.duplicate(true)
 
 
 func data() -> Dictionary:
-	return {"version": 6, "rows": rows, "bound": bound, "npcs": npcs}
+	return {"version": Ids.VERSION, "rows": rows, "bound": bound, "npcs": npcs}
 
 
 func snapshot() -> Dictionary:
@@ -124,9 +140,7 @@ func compatible(kind: String, parent: String) -> bool:
 	return rows.has(parent) and (rows[parent].kind == kind or (kind == "Weapons" and rows[parent].kind == "Weapon types"))
 
 
-func create(kind: String, name_text: String, copy := "", parent := "") -> String:
-	var caption := name_text.strip_edges()
-	if caption.is_empty() or caption.length() > 55 or not compatible(kind, parent): return ""
+func unique_key(caption: String) -> String:
 	var base := ""
 	for ch in caption.to_lower():
 		if ch in "0123456789abcdefghijklmnopqrstuvwxyz": base += ch
@@ -138,9 +152,17 @@ func create(kind: String, name_text: String, copy := "", parent := "") -> String
 	while rows.has(id):
 		i += 1
 		id = base + "_" + str(i)
+	return id
+
+
+func create(kind: String, name_text: String, copy := "", parent := "") -> String:
+	var caption := name_text.strip_edges()
+	if caption.is_empty() or caption.length() > 55 or not compatible(kind, parent): return ""
+	var id := unique_key(caption)
 	checkpoint()
 	rows[id] = rows[copy].duplicate(true) if rows.has(copy) else {"kind": kind, "parent": parent, "moves": {}, "fields": {}, "note": ""}
 	rows[id].title = caption
+	Ids.stamp(rows[id])
 	if kind == "Proficiency" and not copy: rows[id].levels = Rewards.START.duplicate(true)
 	if kind == "Animations" and not copy and not parent: rows[id].fields.clip = "Unassigned"
 	return id
@@ -166,6 +188,7 @@ func links(id: String) -> Array:
 		var m: Dictionary = row.moves[slot]
 		if m.has("skill"): result.append(m.skill)
 		if m.has("motion"): result.append(m.motion)
+		if m.has("for_skill"): result.append(m.for_skill)
 		for k in m.get("patch", {}):
 			var value = m.patch[k][1]
 			if value is Array: result.append_array(value)
@@ -385,11 +408,15 @@ func validate() -> String:
 	if check_npcs.is_valid() and not check_npcs.call(npcs): return "Check NPC edits"
 	for key in npcs:
 		if not (key is String or key is StringName) or not npcs[key] is Dictionary: return "Invalid NPC record"
+	var identities := {}
 	var kinds := []
 	for group in S.GROUPS.values(): kinds.append_array(group)
 	for id in rows:
 		var r = rows[id]
 		if not id is String or id.is_empty() or not r is Dictionary or not r.get("kind") in kinds: return "Unknown record"
+		if not Ids.valid(r.get("uuid")) or identities.has(r.uuid): return "Missing or duplicate UUID for " + id
+		identities[r.uuid] = id
+		if not r.get("created", "") is String or not r.get("modified", "") is String: return "Invalid timestamps for " + id
 		if not r.get("title") is String or not r.get("note") is String or r.title.strip_edges().is_empty(): return "Invalid title"
 		if not r.get("fields") is Dictionary or not r.get("moves") is Dictionary or not r.get("parent") is String: return "Invalid contents of " + id
 	var required_types := {"hero": "Characters", "rules": "Combat rules", "strength": "Stats", "health": "Stats", "heavy_motion": "Animations", "hit": "Triggers"}
@@ -422,6 +449,7 @@ func validate() -> String:
 		for slot in r.moves:
 			var m = r.moves[slot]
 			if not slot is String or not slot or not m is Dictionary or not m.get("patch", {}) is Dictionary or not m.get("removed", false) is bool: return "Bad move"
+			if m.has("for_skill") and (not rows.has(m.for_skill) or rows[m.for_skill].kind != "Skills"): return "Missing skill for animation"
 			if m.has("motion") and (not m.get("for_skill") is String or not rows.has(m.motion) or rows[m.motion].kind != "Animations"): return "Missing animation"
 			if not _valid_tuning(m.get("tuning", {})): return "Invalid action settings"
 			if m.has("skill") and (not rows.has(m.skill) or rows[m.skill].kind != "Skills"): return "Missing skill"
@@ -487,11 +515,22 @@ func _upgrade_scores() -> String:
 
 
 func restore_data(state: Variant) -> bool:
-	if not state is Dictionary or (state.get("version") != 1 and state.get("version") != 2 and state.get("version") != 3 and state.get("version") != 4 and state.get("version") != 5 and state.get("version") != 6) or not state.get("rows") is Dictionary or not state.get("bound") is String or not state.get("npcs") is Dictionary:
+	if state is Dictionary and state.has("definitions"):
+		var codec := Ids.new()
+		state = codec.decode(state)
+		if codec.error:
+			error = codec.error
+			return false
+	# JSON numbers arrive as floats. Match exact integral versions only.
+	var version = state.get("version") if state is Dictionary else null
+	if not (version is int or version is float) or not is_finite(version) or version < 1 or version > Ids.VERSION or version != int(version):
+		error = "Unsupported data version"
+		return false
+	if not state.get("rows") is Dictionary or not state.get("bound") is String or not state.get("npcs") is Dictionary:
 		error = "Invalid data file"
 		return false
 	var original := data()
-	install(state.duplicate(true) if state.version < 6 else state)
+	install(state.duplicate(true) if state.version < Ids.VERSION else state)
 	if state.version == 1:
 		# Older drafts contain only the original eight motions. Keep custom names and timings.
 		var stock := Defaults.new().build()
@@ -516,6 +555,16 @@ func restore_data(state: Variant) -> bool:
 			var iron = rows.get("material_iron")
 			if chain is Dictionary and chain.get("kind") == "Armour types" and iron is Dictionary and iron.get("kind") == "Materials":
 				mail.fields.merge({"slot": "Chest", "armour_type": "construction_chainmail", "material": "material_iron"})
+	if not error and state.version < Ids.VERSION:
+		# Built-ins keep the catalogue ID even when edited. For unidentified
+		# custom copies require an exact legacy match before sharing an ID.
+		for key in rows:
+			var row = rows[key]
+			if not row is Dictionary or row.has("uuid"): continue
+			if _starter.has(key) and _starter[key].kind == row.get("kind"):
+				row.uuid = _starter[key].uuid
+			else:
+				row.uuid = Ids.imported(key, row)
 	if not error: error = validate()
 	if error:
 		install(original)
@@ -526,38 +575,53 @@ func restore_data(state: Variant) -> bool:
 
 
 func read_file(path: String) -> bool:
-	if not FileAccess.file_exists(path): return false
+	error = ""
+	var incoming := Store.new()
+	var index := Store.index_path(path)
 	var state
+	var legacy := false
 	if path.ends_with(".tres"):
-		var file := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
-		if file: state = file.get_meta("library", {})
-	else:
+		state = Store._load(path, "library")
+		if not state: return false
+	elif FileAccess.file_exists(index):
+		state = incoming.read(index)
+		if incoming.error:
+			error = incoming.error
+			return false
+	elif FileAccess.file_exists(path):
+		legacy = true
 		state = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return restore_data(state)
+	else: return false
+	var previous := data()
+	var history := past.duplicate()
+	var redo := future.duplicate()
+	if not restore_data(state): return false
+	if legacy and not _write(index, incoming, false):
+		install(previous)
+		past = history
+		future = redo
+		return false
+	store = incoming
+	return true
+
+
+func _write(path: String, target: Store, publish: bool) -> bool:
+	var codec := Ids.new()
+	var bundle := codec.encode(data())
+	error = codec.error
+	if error: return false
+	if publish:
+		if not Store.replace(path, "library", bundle):
+			error = "Cannot replace published game data"
+			return false
+	elif not target.write(path, bundle):
+		error = target.error
+		return false
+	return true
 
 
 func save_file(path: String) -> bool:
 	error = validate()
 	if error: return false
-	var temp := path.get_basename() + ".tmp." + path.get_extension()
-	if path.ends_with(".tres"):
-		var file := Resource.new()
-		file.set_meta("library", snapshot())
-		if ResourceSaver.save(file, temp) != OK:
-			error = "Cannot write project resource"
-			return false
-	else:
-		var f := FileAccess.open(temp, FileAccess.WRITE)
-		if not f:
-			error = "Cannot write profile"
-			return false
-		f.store_string(JSON.stringify(data(), "", false, true))
-		f.flush()
-		if f.get_error() != OK:
-			error = "Unable to finish writing"
-			return false
-		f.close()
-	if DirAccess.rename_absolute(ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path(path)) != OK:
-		error = "Cannot replace file"
-		return false
-	return true
+	if path.ends_with(".tres"): return _write(path, store, true)
+	return _write(Store.index_path(path), store, false)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 10,
+"category": "Attributes",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "vitality",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Vitality",
+&"uuid": "43f627bf-640b-5b3e-b8de-4f5d55faebb8"
+}

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Offence",
+"maximum": 10000,
+"unit": "%"
+},
+&"internal_name": "bonus_damage",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Bonus Damage",
+&"uuid": "5c709bd3-85c6-5dd6-9a9c-376c6ebb6296"
+}

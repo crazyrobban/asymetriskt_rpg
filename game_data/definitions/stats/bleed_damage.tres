@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Elements",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "bleed_damage",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Bleed Damage",
+&"uuid": "0549778a-337d-5afb-bce2-dcbd1aa0faf2"
+}

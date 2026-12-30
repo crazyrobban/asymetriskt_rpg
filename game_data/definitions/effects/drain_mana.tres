@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 15,
+"operation": "Subtract",
+"stat": "255545ca-2f7f-55a9-b6f9-f6da5c964eef",
+"target": "Enemy",
+"trigger": "f7ccc0de-4e71-5577-b94c-74b072ee4d5e"
+},
+&"internal_name": "drain_mana",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Drain mana",
+&"uuid": "66be4889-dd31-5471-a620-19df7674d840"
+}

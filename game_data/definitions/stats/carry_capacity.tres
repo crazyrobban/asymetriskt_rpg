@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 20,
+"category": "Equipment",
+"derived_from": "94313d55-5dc2-5f52-8810-615e797f4811",
+"maximum": 10000,
+"multiplier": 3,
+"unit": "pts"
+},
+&"internal_name": "carry_capacity",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Carry Capacity",
+&"uuid": "e36ea350-47b6-59ec-9203-a0aaf3db0e66"
+}

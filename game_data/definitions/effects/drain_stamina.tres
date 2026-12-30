@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 15,
+"operation": "Subtract",
+"stat": "a0c48a14-3073-5a63-95c8-b73b75ac1a61",
+"target": "Enemy",
+"trigger": "f7ccc0de-4e71-5577-b94c-74b072ee4d5e"
+},
+&"internal_name": "drain_stamina",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Drain stamina",
+&"uuid": "0a534550-6e19-5549-9042-8533e5d48824"
+}

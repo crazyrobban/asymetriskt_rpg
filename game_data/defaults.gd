@@ -1,5 +1,6 @@
 extends RefCounted
-## Content examples share the same schema and editing tools as new definitions.
+## Version 6 recovery data and legacy migration fixture. The starter catalogue
+## now lives in game_data/definitions. Keep legacy timings for animation resets.
 const S := preload("res://game_data/schema.gd")
 const STATS := {
 	"Attributes": "strength dexterity endurance agility intelligence wisdom willpower charisma luck perception vitality spirit",

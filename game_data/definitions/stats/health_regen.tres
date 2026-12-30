@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Pools",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "health_regen",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Health Regen",
+&"uuid": "514b610a-b7f0-55ab-a01a-ece9b27477e9"
+}

@@ -76,14 +76,14 @@ Proposed for Game Lab. All prices and multipliers below are examples for playtes
 
 ## Persistent storage and publishing
 
-Proposed workflow for Game Lab. A designer should be able to save one definition, close the lab and come back to it without publishing unfinished work.
+See the [beta storage guide](README.md#definition-ids-and-local-storage) for the current workflow. A designer should be able to save one definition, close the lab and come back to it without publishing unfinished work.
 
 ### Save, reopen and publish
 
-- [ ] Give the Game Data library a common way to load, save, find and delete definitions. Keep those operations independent of the file format or database so the editors can use the same controls if storage changes.
-- [ ] Start with one human-readable Godot resource (`.tres`) or JSON file per definition, grouped by category. Try `game_data/materials/`, `game_data/armour_types/`, `game_data/armour/`, `game_data/weapons/`, `game_data/skills/` and `game_data/effects/`. Use stable IDs for links so moving or renaming files preserves relationships.
-- [ ] Make **Save** persist the current definition immediately. Require no second **Save draft** step. **Cancel** discards only unsaved edits. If a write fails, preserve the previous file and keep the editor open with the work recoverable.
-- [ ] Try creating Mithril from the breastplate form. Save the material, cancel the breastplate and restart Game Lab. Mithril should still be available. The unfinished breastplate should be absent.
+- [x] Give the Game Data library a common way to load, save, find and delete definitions. Keep those operations independent of the file format or database so the editors can use the same controls if storage changes.
+- [x] Start with one human-readable Godot resource (`.tres`) or JSON file per definition, grouped by category. Try `game_data/materials/`, `game_data/armour_types/`, `game_data/armour/`, `game_data/weapons/`, `game_data/skills/` and `game_data/effects/`. Use stable IDs for links so moving or renaming files preserves relationships.
+- [x] Make **Save** persist the current definition immediately. Require no second **Save draft** step. **Cancel** discards only unsaved edits. If a write fails, preserve the previous file and keep the editor open with the work recoverable.
+- [x] Try creating Mithril from the breastplate form. Save the material, cancel the breastplate and restart Game Lab. Mithril should still be available. The unfinished breastplate should be absent.
 - [ ] Keep editable drafts and published content separate. Under **Publish to game**, preview changes, check for missing links, duplicate IDs and inheritance loops, then export a consistent set of Godot resources. If validation fails, show the affected definitions and keep the previous published version playable.
 - [ ] Keep versions for balance comparisons and rollback. Test a new Mithril protection multiplier in the lab, confirm the game still uses the previous value, publish, then restore the earlier version. Verify the game runs without the editor or a database connection.
 
@@ -105,8 +105,9 @@ A **definition ID** identifies the shared design in Game Lab. An **instance ID**
 
 ### Identity in Game Lab
 
-- [ ] Assign a permanent UUID automatically when creating each reusable definition. Cover weapons, armour, accessories, types, materials, skills, actions, animations, effects, modifiers, traits, stats, calculations, classes, races, proficiency profiles, NPC and character templates, quests, dialogue, loot tables and crafting recipes.
-- [ ] Separate the three fields below. Designers should be able to select a definition by name without typing or memorising a UUID.
+- [x] Assign permanent UUIDs to all current Game Lab definitions. New definitions and duplicates receive fresh IDs.
+- [ ] Extend the same approach as more systems arrive. Cover weapons, armour, accessories, types, materials, skills, actions, animations, effects, modifiers, traits, stats, calculations, classes, races, proficiency profiles, NPC and character templates, quests, dialogue, loot tables and crafting recipes.
+- [x] Separate the three fields below. Designers should be able to select a definition by name without typing or memorising a UUID.
 
 | Field | Iron Great Axe example | Editing rule |
 |---|---|---|
@@ -114,15 +115,15 @@ A **definition ID** identifies the shared design in Game Lab. An **instance ID**
 | Internal name | `iron_great_axe` | Readable developer label. Check for conflicts and warn about scripts or tools using the old name before renaming. |
 | Display name | Iron Great Axe | Editable player-facing name that can be translated |
 
-- [ ] Add a collapsible **Identity → Technical information** section. Show the UUID with a **Copy ID** button, internal name, creation and modification dates, outgoing dependencies and an incoming reference count with links to the definitions using it.
-- [ ] Keep the ID when editing, renaming, saving, reloading, publishing or restoring a revision. Give duplicates and new variants fresh IDs while keeping their intended links. Never assign a deleted definition's ID to a new record. Block deletion while references remain or offer an explicit replacement.
+- [x] Show the UUID and **Copy ID** under **Identity → Technical information** for equipment. Show internal names, dates, links and reference counts under **References** for every definition.
+- [x] Keep the ID when editing, renaming, saving, reloading, publishing or restoring a revision. Give duplicates and new variants fresh IDs while keeping their intended links. Never assign a deleted definition's ID to a new record. Block deletion while references remain or offer an explicit replacement.
 - [ ] Link a Mithril Breastplate to the Plate type, Mithril material, Magic Resistance trait and Reflect Damage effect by definition ID. Rename Mithril to Moonsteel. Verify that armour, weapons, crafting recipes and merchants still reference the same material and that the other three links remain intact.
 
 ### Migrate and verify existing content
 
-- [ ] Back up older drafts and build an old-key-to-UUID map once for shared definitions. Migrate references together, including parents, equipment, movesets, animation assignments, proficiency scores and skill pools. Preserve existing readable keys such as `iron_great_axe` as internal names. Check built-in IDs used directly by scripts.
+- [x] Back up older drafts and build an old-key-to-UUID map once for shared definitions. Migrate references together, including parents, equipment, movesets, animation assignments, proficiency scores and skill pools. Preserve existing readable keys such as `iron_great_axe` as internal names. Check built-in IDs used directly by scripts.
 - [ ] Reuse the same mapping across the team's drafts for confirmed shared definitions. Flag ambiguous matches for review. Two people may have independently created different records called `heavy_attack`. Verify they remain distinct after combining their work.
-- [ ] Compare record counts, links, inherited values and calculated stats before and after migration. Reopen, migrate again and publish a test copy. IDs must stay unchanged. Report unresolved links and keep the original draft recoverable.
+- [x] Compare record counts, links, inherited values and calculated stats before and after migration. Reopen, migrate again and publish a test copy. IDs must stay unchanged. Report unresolved links and keep the original draft recoverable.
 
 ### Individual items in inventories and multiplayer
 

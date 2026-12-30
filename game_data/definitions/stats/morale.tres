@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Behaviour",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "morale",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Morale",
+&"uuid": "4161814a-613b-5313-aac0-45fcaff9ce2f"
+}

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"scope": "a9bc7da9-ba0d-5aab-b36e-685533ac12b8",
+"stat": "5c709bd3-85c6-5dd6-9a9c-376c6ebb6296"
+},
+&"internal_name": "axe_training",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Axe damage +10%",
+&"uuid": "243544e4-c80d-5934-b582-d9c672dbae48"
+}

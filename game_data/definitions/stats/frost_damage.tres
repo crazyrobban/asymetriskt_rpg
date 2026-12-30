@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Elements",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "frost_damage",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Frost Damage",
+&"uuid": "b310281e-7f89-5391-b466-63ea6cec1a6a"
+}

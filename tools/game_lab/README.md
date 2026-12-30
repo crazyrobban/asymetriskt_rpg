@@ -1,4 +1,4 @@
-# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141, RPG-142, RPG-143 and RPG-144
+# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141, RPG-142, RPG-143, RPG-144 and RPG-145
 
 Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this command from the repository root.
 
@@ -22,7 +22,7 @@ Open **Game Data → Armour → + Create armour**. To start the beta on Armour, 
 2. To make a new construction, choose **+ Create new** beside the type. Name it **Royal plate** and choose **Plate** under **Inherit from**. In [Protection](../../docs/screenshots/game-lab-armour-type.png), raise piercing protection from 130% to 140%. Choose **Create armour type** to return to the piece with Royal plate selected.
 3. Try **+ Create new** beside the material. Name it **Tempered Mithril**, inherit from **Mithril** and add 12% frost resistance under [Resistances](../../docs/screenshots/game-lab-armour-material.png). It keeps Mithril’s 15% magic resistance. Choose **Create material**.
 4. Choose **Open editor**. Under **Physical**, enter 10 kg. Changing the material leaves the weight alone. Under [Protection](../../docs/screenshots/game-lab-armour-editor.png), set base protection to 80. The preview shows 120 points against slashing, 112 against piercing and 72 against blunt hits. Switching to ordinary Plate would give 104 against piercing.
-5. Choose **Create armour**, then **Save draft** to keep your work on disk. Combine slot, type, material and search to find the [finished piece](../../docs/screenshots/game-lab-armour.png).
+5. Choose **Create armour** to save the piece locally. Combine slot, type, material and search to find the [finished piece](../../docs/screenshots/game-lab-armour.png).
 
 Each new type or material has its own Undo step. Cancelling its editor returns to the form without saving that definition. Cancelling the piece leaves any definitions you already created in the draft. You can also manage them directly under **Armour types** and **Materials**.
 
@@ -42,7 +42,7 @@ Use search, wielding and combat method together in [Weapon types](../../docs/scr
 4. Choose **Weapons → + Create weapon**. Point to a type in the [filtered picker](../../docs/screenshots/game-lab-new-weapon.png) to preview its stats, skills and rewards. Click **Scimitar** to open [Identity](../../docs/screenshots/game-lab-new-identity.png) and name the item **Iron Scimitar**. Creating a missing type from this picker opens the new weapon editor as soon as you save the type.
 5. You can keep all inherited settings or change any group in the [weapon editor](../../docs/screenshots/game-lab-weapon-editor.png). Try increasing damage to 45. **Create weapon** applies all groups together. Now change Sword damage to 42. The [individual weapon](../../docs/screenshots/game-lab-weapon-summary.png) keeps 45 until you choose **Restore base** on its damage field. It then follows the family again.
 
-**Cancel** discards the current editor session. Each saved weapon or type is one **Undo** step in the open draft. A type saved while creating a weapon remains available if you cancel the weapon. Use **Save draft** in Game Data to keep your work on disk.
+**Cancel** discards the current editor session. Each saved weapon or type is one **Undo** step in the open draft. A type saved while creating a weapon remains available if you cancel the weapon. Save the draft after Undo or Redo to keep that change.
 
 The preview still uses the great axe rig. Grip and method choices help organise the editor. Fields marked **Design data**, such as durability and spell power, are stored for future gameplay systems.
 
@@ -54,11 +54,11 @@ Open **Game Data → Proficiency** or run `godot --path . tools/game_lab/game_la
 2. Choose **+ New** for a fresh profile or **Duplicate** to start with an existing one. In [Edit profile](../../docs/screenshots/game-lab-edit-profile.png), select a level on the left. Give it a name, minimum score and number of random skills. Add levels between the existing scores or above the top one. The first level starts at zero. Only the highest level reached grants rewards. Add guaranteed skills to each level that should grant them.
 3. In [Game Data → Skill pools](../../docs/screenshots/game-lab-skill-pools.png), create a pool or choose one. Use **+ Link** to add eligible skills. A weight of 80 gives a skill twice the chance of a skill weighted 40 on the next draw. Zero excludes it. **Reset** follows the parent pool or the skill’s AI weight. A skill can appear in multiple pools. The main pool takes priority, followed by extra pools in the displayed order. Each skill can be granted only once.
 4. Choose **Weapons → Iron great axe → Edit weapon → Proficiency**. The weapon follows its type until you pick another profile or pool. A weapon pool replaces the profile’s main pool. Extra pools still apply at their chosen levels. **Edit profile** changes shared settings. [Customise locally](../../docs/screenshots/game-lab-weapon-rules.png) copies the full level table for this weapon or type and descendants that follow it. **Restore inherited rules** removes the copy. **Restore base** separately resets the profile or pool selection.
-5. Apply changes in the level editor, then **Save weapon** or **Save weapon type** to commit all changes made from that editor together. **Cancel** in the weapon editor discards the entire session, including staged profile changes. Use **Save draft** to keep your work on disk.
+5. Apply changes in the level editor, then **Save weapon** or **Save weapon type** to commit all changes made from that editor together. **Cancel** in the weapon editor discards the entire session, including staged profile changes. The editor saves the weapon and its changed profiles together.
 
 Under [Characters → Proficiency](../../docs/screenshots/game-lab-type-scores.png), set a score from 0 to 100 for each exact weapon type. A new type starts at zero even if it inherits its moveset from another type. Erik can train Great axes to 95 while Heavy great axes stays at 10. Iron great axe and Frostbite both use his Great axes score. To give Frostbite different rewards, choose a profile and pool on that weapon alone. A separate mastery track for individual weapons remains an idea.
 
-Drafts now save as version 6. Older drafts keep their armour records and gain starter materials and armour types. A previous single score is assigned to the character’s equipped weapon type. Loading an older draft keeps active weapon rules and converts old rank rewards into an **Imported training** profile where needed. Rank modifiers, effects and tags move to the affected characters. Save to a separate draft slot if you want to keep a copy for an earlier beta.
+Drafts now save as version 7. Older drafts keep their armour records and gain starter materials and armour types. A previous single score is assigned to the character’s equipped weapon type. Loading an older draft keeps active weapon rules and converts old rank rewards into an **Imported training** profile where needed. Rank modifiers, effects and tags move to the affected characters. The earlier JSON profile remains available to the old beta.
 
 ## Browse and assign great axe animations
 
@@ -68,7 +68,7 @@ Open **Game Data → Animations** or start the scene with `godot --path . tools/
 2. Select **Heavy overhead** instead. It has a single version, so the variation list disappears. Damage, cost, effects and explicit phase changes stay with the skill. Check the grip, weapon path, hit window and next attack after changing a motion.
 3. **Restore base** beside the animation removes just this choice. In **Skills**, a change updates every inheriting user of the skill. **Weapon types** sets a family default, and **Weapons** sets a local exception. **Save draft** keeps the result for later sessions.
 
-The first time a version 1 draft loads, the beta adds the extra built-in variations in memory. Saving keeps the imported variations in the current draft format.
+Importing a version 1 draft adds the extra built-in variations to the converted resources.
 
 ### Register a variation or plan a new clip
 
@@ -92,7 +92,7 @@ Open **Extend** or **Full screen** and hover over a property for its meaning, so
 - From **Actions**, select **Weapons → Great axes → Iron great axe**. Click a move or choose **Edit weapon**. You can also choose a weapon and move under **Game Data → Moveset** and click **Open in Actions**.
 - To edit a family, choose **Change**, select **Great axes**, leave the weapon blank and click **Edit shared type**. Check the names in the preview first. The type supplies defaults to its descendants. A local value takes priority for that field.
 - Expand a group or search by name, group or status. **Inherited** follows a parent, **Changed** has local edits and **Local** is an added or replaced skill. Heavy attack and Execution on the Executioner’s great axe can use the same clip and have different timings. Removed actions stay in the Game Data moveset for restoration.
-- **Save changes** applies the edit to the open draft. **Cancel** returns to the last applied values. **Save draft** in Actions applies pending changes and writes the entire selected draft locally. Use **Game Data → Moveset → Restore slot** to drop all local changes to a slot, including timing and cancellation. Restoring a locally added slot removes it.
+- **Save changes** persists the edited definitions in the loaded draft. **Cancel** returns to the last applied values. **Save draft** in Actions applies pending changes and writes the entire selected draft locally. Use **Game Data → Moveset → Restore slot** to drop all local changes to a slot, including timing and cancellation. Restoring a locally added slot removes it.
 - Phases, hit and combo windows and cancellation settings follow the selected action. Opening a shared skill or animation directly edits its shared motion. The global input buffer remains under **Game Data → Combat rules**. Preview speed and grip stay in local lab settings. The standalone Combat Lab beta keeps its own preset controls.
 
 ## Build a character
@@ -103,13 +103,28 @@ Open **Extend** or **Full screen** and hover over a property for its meaning, so
 - **Generate fighter** copies the selected template, chooses a seed and personality, and draws techniques without replacement from its proficiency pool. Set the [equipped type’s score](../../docs/screenshots/game-lab-character-proficiency.png) just below Weapon on the character template. Without a profile or local rules, the weapon grants no extra skills. Generated skills stay with that fighter. Editing a profile affects future draws. In Sparring the template supplies the player's axe and pools. Its behaviour settings tune the opposing knight. An explicit behaviour profile takes priority over the blend of weapon, class, subclass and race. Personality adjusts pressure, reaction, accuracy and parry.
 - **Game NPCs** opens the separate catalog of game actors. Combat templates share the Warrior preview rig. They do not spawn new actors in the world.
 
+## Definition IDs and local storage
+
+Open **Game Data → References → Technical information** on a selected definition to see its permanent ID, readable internal name, dates and links. **Copy ID** copies the UUID. The weapon and armour editors also show the ID under **Identity**. [View the ID panel](../../docs/screenshots/game-lab-identity.png).
+
+For example, rename Mithril to Moonsteel and open a breastplate that uses it. The material link stays intact. Duplicating the material gives the copy a new UUID. If imported entries have the same display name, the list includes their internal names. A definition describes a shared design. Individual world items, owners and durability belong to a future instance system.
+
+- **Save entry** writes the selected definition and any new dependencies to the loaded draft. The weapon, armour and proficiency editors save their committed changes directly. For example, save a new material while creating a breastplate and cancel the breastplate. Reopening the loaded draft will show the material alone.
+- **Save draft** keeps all open changes together, including changes made with Undo or Redo. Selecting another slot targets **Load** or **Save draft**. Entry saves continue to use the loaded slot until you switch. Draft 1 opens at startup.
+- Drafts live under `user://game_lab_profile/`, `user://game_lab_profile-2/` and `user://game_lab_profile-3/`. Each has an `index.tres` and category folders. Copy the entire folder for a backup. A save writes changed resources, reads them back and replaces the index last. A stale editor must reload or save to another slot.
+- When the beta finds a legacy JSON profile without a resource index, it imports it automatically and leaves the original JSON in place. All three slots are checked. After migration the resource index takes precedence. If loading fails, keep the files and inspect the error before replacing the slot.
+- The [starter library](../../game_data/definitions/index.tres) contains 343 original definitions. The [ID converter](../../game_data/definition_ids.gd) maps internal keys to UUIDs for saved links, including inheritance, moves, skill pools and scores. At load time it resolves the links back to readable keys for existing scripts. Slot labels, free text and fixed game NPC names keep their meaning.
+- Original records match by their built-in key and category. Identical older custom records with the same key share a deterministic import ID. Divergent copies get separate IDs because old profiles lack identity history. New definitions get random UUIDs once. Dates that were never recorded are shown as pre-existing or unchanged.
+- **Publish to game** validates and replaces a self-contained snapshot in the project. Test a publication in a separate worktree before sharing it. Older published resources are read in memory and remain untouched until explicit publication. Local drafts and the game use separate files.
+
 ## What gets saved
 
 | Control | Scope |
 | --- | --- |
+| Save entry | Saves one definition in the loaded slot. Other unsaved entries remain open. |
 | Save draft | Writes the chosen library slot under `user://`. Draft 1 loads on startup if present. Select another slot and press **Load** to switch. |
 | Undo, Redo, Discard | Undo and redo retain up to 40 edits. Discard restores the last loaded or saved library. |
-| Save changes in Actions or Tuning | Applies supported weapon, action, damage, cost, combat rule and NPC edits to the open draft. Save the draft to keep them with the profile. |
+| Save changes in Actions or Tuning | Saves affected weapon, action, damage, cost, combat rule and NPC records to the loaded draft. |
 | Playtest settings | Temporary test conditions such as slowed time or unlimited stamina stay in the arena. |
 | Bind to axe | Chooses the one weapon profile to bind when publishing. Unbind to return the game axe to its original settings after publishing. |
 | Publish to game | Asks for confirmation, validates the library and writes [published.tres](../../game_data/published.tres) for the next game launch. This is a project file. Review its diff before sharing it. |
@@ -125,10 +140,11 @@ The shipped resource is empty. The game keeps its original values until publicat
 
 ## Code and checks
 
-[Schema](../../game_data/schema.gd) describes fields and bounds. [Starter records](../../game_data/defaults.gd) use the same structure as new content. [Library](../../game_data/library.gd) resolves inheritance and validates references. [Character stats](../../game_data/character_stats.gd) keeps runtime timers and stacks per combatant. [Bridge](bridge.gd) connects the draft to the lab. [Game rules](../../game_data/game_rules.gd) reads the published resource independently of the editor.
+[Schema](../../game_data/schema.gd) describes fields and bounds. [Storage](../../game_data/definition_store.gd) loads the starter resources and writes local draft revisions. [Library](../../game_data/library.gd) resolves inheritance and validates references. [Character stats](../../game_data/character_stats.gd) keeps runtime timers and stacks per combatant. [Bridge](bridge.gd) connects the draft to the lab. [Game rules](../../game_data/game_rules.gd) reads the published resource independently of the editor.
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script tests/game_data.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_storage.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_animations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapons.gd

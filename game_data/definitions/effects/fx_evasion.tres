@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 20,
+"duration": 8,
+"operation": "Add",
+"stat": "a1c6a45f-b9a7-5dad-8ddc-22875876143a",
+"target": "Self",
+"trigger": "3c40119f-3e40-59bd-8f97-c3afc3d9e6df"
+},
+&"internal_name": "fx_evasion",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Evasion",
+&"uuid": "3167a9e4-cb6f-5320-8856-ef9e9ccd412d"
+}

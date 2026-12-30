@@ -150,9 +150,7 @@ func _save() -> void:
 	if issue:
 		_warn(issue)
 		return
-	if creating: id = live.create(kind, row.title, "", row.parent)
-	elif row != live.rows[id]: live.checkpoint()
-	live.rows[id] = row.duplicate(true)
+	if not _commit(): return
 	if returning:
 		form[returning] = id
 		returning = ""

@@ -13,7 +13,7 @@ func _editor() -> void:
 	_layout()
 	_nav()
 	open_group("Identity" if creating else "Physical")
-	notice.text = "Save applies all groups to the open draft. Use Save draft in Game Data to keep it on disk."
+	notice.text = "Save writes this definition to your local draft. Publish separately when you are ready."
 	if creating:
 		notice.text = "Name your weapon. You can keep every setting from its type or customise any group."
 		name_field.grab_focus()
@@ -30,14 +30,7 @@ func _save() -> void:
 	if issue:
 		_warn(issue)
 		return
-	var profiles := _changed_profiles()
-	if live.rows.get(id) != row or profiles:
-		if not is_type and not live.rows.has(id):
-			# Allocate the permanent ID only after the user has chosen the final name.
-			id = live.create(kind, row.title, "", row.parent)
-		else: live.checkpoint()
-		live.rows[id] = row.duplicate(true)
-		for profile in profiles: live.rows[profile] = work.rows[profile].duplicate(true)
+	if not _commit(_changed_profiles()): return
 	if pending_weapon:
 		applied.emit(id)
 		_resume_weapon(id)
@@ -67,7 +60,7 @@ func _marks() -> void:
 		next_button.disabled = not problem.is_empty()
 		next_button.tooltip_text = problem
 		if problem: notice.text = problem + " Open Identity to edit the weapon name."
-		elif not _changed_profiles(): notice.text = "Create weapon applies all groups to the draft. Save draft keeps your work on disk."
+		elif not _changed_profiles(): notice.text = "Create weapon saves this item to your local draft."
 	for title in markers:
 		var b: Button = markers[title]
 		var dirty := false
@@ -192,6 +185,7 @@ func _identity_page() -> void:
 			put(body, check, Rect2(8 + i * 182, y, 181, 37))
 			fields[key] = check
 		y += 56
+	_identity_info()
 
 
 func _group_page() -> void:

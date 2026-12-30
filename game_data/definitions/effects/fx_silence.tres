@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": -100,
+"duration": 4,
+"operation": "Add",
+"stat": "c9e11ee7-b589-5e63-a5a1-91a2a0844ac8",
+"target": "Enemy",
+"trigger": "f7ccc0de-4e71-5577-b94c-74b072ee4d5e"
+},
+&"internal_name": "fx_silence",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Silence",
+&"uuid": "5a1bd85a-661c-569c-a85e-c3e6c016c6e4"
+}
