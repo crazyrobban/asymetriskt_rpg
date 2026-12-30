@@ -476,3 +476,36 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 - [ ] Compare four players against one boss, four against twenty enemies, fifty NPCs fighting each other, simultaneous area attacks and hundreds of active effects. Increase one load at a time. Include a shared Exposed opening with two allies attempting the same follow-up.
 - [ ] Start on a local network and add latency, jitter and packet loss separately, then together. Record host physics time, combat processing time, client frame time and FPS, incoming and outgoing bytes per second, input-to-animation delay and contact-to-confirmation delay. Compare median and 95th percentile times plus the worst spikes against the chosen frame and physics budgets.
 - [ ] Save paired results. Compare confirmed hits, damage, stagger, status duration, opening consumption and final health across machines. Flag duplicate hits, lost reactions, disagreement and visible corrections. A faster run that changes the outcome needs investigation.
+
+## Armour penetration and team armour reduction
+
+- [ ] Give weapon types such as war picks an optional **Armour Piercing** trait. Start at zero penetration when no source grants it. Keep flat points and percentage penetration as distinct options on traits and modifiers. Show the resolved values and their sources on the attack. Review existing weapon values before retiring the ordinary editor field so that no bonus is lost or applied twice.
+- [ ] Try a material trait, a concentrated thrust, proficiency, the Knowledge of Armour passive, an enchantment and a bonus against Exposed. Piercing damage already uses the armour's piercing protection. Require an explicit source for any extra penetration. Leave hardness, point condition, contact angle and velocity as possible future experiments.
+- [ ] **Penetration** lets one attack ignore protection. **Armour reduction** weakens the target's protection for everyone within the status's scope. Track the affected body part and duration. Compare both with a broken piece that needs repair and an unequipped piece that leaves the area exposed.
+
+### Flat points and percentages
+
+- [ ] In **Game Data → Calculations → Damage & Armour**, compare ignoring 40 points with ignoring 40% of the current protection. Show the protection remaining before Option C. Clamp protection at zero so excess penetration cannot amplify a hit against an unarmoured target.
+
+| Starting protection | After 40 points | After 40% |
+|---:|---:|---:|
+| 30 | 0 | 18 |
+| 100 | 60 | 60 |
+| 200 | 160 | 120 |
+| 400 | 360 | 240 |
+
+- [ ] Compare both orders when a weapon grants flat penetration and a skill grants a percentage. At 150 protection, applying 40% then 20 points leaves 70. Applying 20 points then 40% leaves 78. Preview both before settling the modifier stacking rule. Reversing the order in which gear was equipped should never decide the result.
+- [ ] Try **Armour Piercer** (15% ignored), **Needle Point** (thrust bonus), **Exploit Weakness** (bonus against Exposed) and **Relentless Strikes** (repeated hits on the same body part). Compare **Sunder** (chance of shared reduction), **Corrosive** (gradual reduction) and **Ethereal Edge** (part of the damage bypasses physical armour). Show the difference between ignoring protection points and bypassing armour with a portion of the damage.
+
+### Warrior and rogue against a knight
+
+- [ ] In Playtest, give the knight 200 piercing protection on the chest. The warrior applies **Armour Fractured** for 25% shared reduction. Everyone now faces 150 protection on that area. The rogue's thrust ignores 40% of the remaining 150, leaving 90 for that attack. Keep the incoming hit at 100 piercing damage throughout and disable other bonuses.
+
+| Trial | Protection used for this hit | Health damage using Option C |
+|---|---:|---:|
+| Ordinary hit | 200 | 33.33 |
+| Warrior's reduction only | 150 | 40.00 |
+| Rogue's penetration only | 120 | 45.45 |
+| Both together | 90 | 52.63 |
+
+- [ ] Switch back to the warrior during the status and verify the chest still has 150 protection against an ordinary hit. Check that the helmet is unaffected. After expiry the chest returns to 200 for the warrior and 120 for the rogue's penetrating thrust. Compare the combat log on both clients and show which ally created the opening.
