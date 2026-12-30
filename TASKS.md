@@ -131,7 +131,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
 | RPG-30 | Settings menu | Robert | ![Done] | 03 | The player can open Settings from the main menu, apply or cancel changes, and see saved preferences after restarting the game. |
-| RPG-31 | Display driver selection (DirectX 12, Vulkan, OpenGL) | Robert | In progress | 30 | Settings offers only drivers supported on the current system. Verify that the game uses the selected driver after restart and falls back safely if it becomes unavailable. |
+| RPG-31 | Display driver selection (DirectX 12, Vulkan, OpenGL) | Robert | ![Done] | 30 | Settings offers only drivers supported on the current system. Verify that the game uses the selected driver after restart and falls back safely if it becomes unavailable. |
 | RPG-119 | VSync and frame rate limits | Robert | ![Done] | 30 | Let players toggle VSync and select a frame rate cap or Unlimited. With VSync off, measure FPS in a scene that can exceed the cap. Check that the selected cap still applies when VSync is enabled and that both settings survive a restart. |
 | RPG-120 | FSR upscaling | Robert | In progress | 30 | Offer FSR quality presets and an Off option on supported renderers. Compare the same scene at native resolution and with FSR enabled. Verify that the HUD stays sharp, the choice persists and unsupported configurations fall back safely. |
 | RPG-121 | Volume settings | Unclaimed | Open | 30 | Add a master volume control alongside the existing Music and Sound effects sliders. Verify that master volume affects both channels, each slider mutes at zero, Cancel restores previous levels and Apply saves them across restarts. |
@@ -201,6 +201,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-116 | Highhaven shopkeepers and market props | Robert | In progress | 99 | Give the Outfitter and Provisions keeper distinct civilian clothes. Inspect both stalls up close for detailed goods, fittings and signs. Check greetings, vendor sites and access across seeds. |
 
 ## Blockers and playtest notes
+
+**RPG-31** — Open the [driver picker](docs/screenshots/settings-drivers.jpg), apply a different driver and restart. The Linux export switched between OpenGL and Vulkan and fell back to OpenGL with Vulkan unavailable. The Windows export under Wine with VKD3D-Proton switched through DirectX 12, Vulkan and OpenGL. Disabling DirectX 12 triggered Vulkan fallback. Native Windows still needs a hardware playtest.
 
 **RPG-119** — Open [Display](README.md#settings) and run `tests/frame_limits.gd` on a real display. On a 60 Hz virtual display with an RTX 4070 SUPER, OpenGL and Vulkan both exceeded 120 FPS uncapped and held 30, 60 and 120 FPS with VSync off. With VSync on, both held 30 FPS capped and about 60 FPS uncapped. Two relaunches preserved the selected limits and VSync states.
 

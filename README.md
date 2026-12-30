@@ -61,7 +61,7 @@ Each character keeps its own `skill_slots.json` beside its progression save. Ope
 
 The [lower-left panel](docs/screenshots/player-hud.png) shows your name, class, level, health, stamina, mana and XP. Once you choose a subclass, its title appears beside your name. The icon still shows your base class. The notch on the stamina meter marks the cost of one dodge. Each player sees their own resources. Channeling Dimension Door drains the Mage’s mana.
 
-Choose **Settings → [Compact HUD](docs/screenshots/compact-hud.png)** to keep the meters, skills and equipment while hiding the shortcut rows. The full HUD is on by default.
+Choose **Settings → Effects & audio → [Compact HUD](docs/screenshots/compact-hud.png)** to keep the meters, skills and equipment while hiding the shortcut rows. The full HUD is on by default.
 
 The middle slots show your current skills, cooldowns and what you need to use each one. The right panel shows equipment, shield condition and shortcuts. Active movement and block controls light up. [Combat Practice](docs/screenshots/practice-hud.png) adds enemy health, helmet status, range and attack hints. On North Road, use the compass, area name and danger rating to get your bearings.
 
@@ -132,11 +132,16 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 
 - **Windowed** resizes the window. **Bordered fullscreen** maximizes it with a frame. **Fullscreen** requests exclusive mode and **Borderless fullscreen** uses desktop fullscreen. Some desktops handle both fullscreen modes identically.
 - In maximized and fullscreen modes, resolution scales the 3D world while the interface stays sharp at desktop resolution.
+- **[Graphics driver](docs/screenshots/settings-drivers.jpg)** checks the current machine the first time you open it. Pick a verified OpenGL, Vulkan or Windows DirectX 12 backend. **Apply**, then **Restart now** or **Later**. In the editor, stop and run the game again. Reopen the picker to see which driver started.
 - **VSync** starts on to reduce tearing. **Frame limit** starts at **Unlimited**. Pick a cap from 30 to 240 FPS to reduce GPU work. A lower cap still applies when VSync is on. Launch flags `--max-fps` and `--disable-vsync` take priority for that session.
 - **Shadows** can be disabled. **Low** uses one shadow map over a shorter range. **High** restores four cascades and each scene’s full shadow distance.
 - **Gore** defaults to on. Turn it off to hide blood and dismemberment on your screen. Damage, Bleed and the status timer stay the same for everyone.
 - **Grass effect** adds wind-blown grass to North Road and Explore Valley. Switch it off to reduce rendering work. Crops, flowers and swaying trees stay visible.
 - **Sound effects** controls footsteps, combat, villagers, bells and ambient sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
+
+If a driver disappears, check **Display** for the fallback driver and choose **Apply** to keep it. For manual recovery, launch once with `--rendering-method gl_compatibility --rendering-driver opengl3` and apply OpenGL. The game reads the renderer section of `user://settings.cfg` [before startup](https://docs.godotengine.org/en/4.8/classes/class_projectsettings.html#class-projectsettings-property-application-config-project-settings-override).
+
+On Linux the game tries X11 or XWayland first to avoid an intermittent [Godot Wayland shutdown hang](https://github.com/godotengine/godot/issues/123059). Godot tries native Wayland if X11 is unavailable. Use `--display-driver wayland` to request it directly.
 
 Footstep sounds play when each foot lands. Sprint for faster, louder steps or sneak for quieter ones. In **Explore Valley**, walk from grass onto a dirt road and cross a wooden bridge. Wade through the river beside it to hear splashes until you reach dry ground. The test and combat floors sound like stone. In co-op, footsteps come from each player’s position and fade out over 20 metres.
 
@@ -614,6 +619,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | Command | Checks |
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
+| `godot --headless --path . --script tests/graphics_drivers.gd` | Check driver filtering, pending changes, startup settings and recovery. Omit `--headless` to test the installed graphics drivers. |
 | `godot --path . --audio-driver Dummy --script tests/frame_limits.gd` | Measure FPS in the solo level with VSync off and on. Run on a display above 30 Hz without forced frame timing. |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all eight terrain sections and both bridges in both directions while tracking camps, vendors and dropped gear |
 | `godot --headless --path . --fixed-fps 60 --script tests/cave.gd -- --seed=681` | Check 64 cave layouts, traverse the cave, rotate the camera near walls and equip the torch |

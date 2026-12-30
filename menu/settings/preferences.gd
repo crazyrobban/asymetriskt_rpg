@@ -3,6 +3,7 @@ extends Node
 
 signal applied
 
+const GraphicsDrivers := preload("res://menu/settings/graphics_drivers.gd")
 const MODES := {
 	"Windowed": Window.MODE_WINDOWED,
 	"Fullscreen": Window.MODE_EXCLUSIVE_FULLSCREEN,
@@ -16,19 +17,32 @@ const RESOLUTIONS := [
 const FRAME_LIMITS := [0, 30, 40, 60, 75, 90, 120, 144, 165, 240]
 const DEFAULTS := {
 	"display": "Windowed", "resolution": Vector2i(1280, 720),
-	"vsync": true, "fps_limit": 0,
+	"driver": "", "vsync": true, "fps_limit": 0,
 	"grass": true, "shadows": true, "high_quality": true, "gore": true,
 	"compact_hud": false, "sfx": 100, "music": 100,
 }
 
 var path := "user://settings.cfg"
 var values := DEFAULTS.duplicate()
+var drivers: GraphicsDrivers
 var _render_size := Vector2i.ZERO
 var _launch_limit := 0
 var _launch_unsynced := false
 
 
 func _ready() -> void:
+	var probe := GraphicsDrivers.probe_result()
+	if probe >= 0:
+		# A minimized probe may never present frames. Exercise its pipeline
+		# without swapping buffers, loading preferences or launching a second scan.
+		await get_tree().process_frame
+		RenderingServer.force_draw(false)
+		await get_tree().process_frame
+		RenderingServer.force_draw(false)
+		get_tree().quit(probe)
+		return
+	drivers = GraphicsDrivers.new()
+	add_child(drivers)
 	# Honour --max-fps and --disable-vsync for this launch only.
 	_launch_limit = Engine.max_fps
 	_launch_unsynced = DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED
@@ -56,11 +70,17 @@ func load_settings() -> void:
 				continue
 			if key == "display" and not MODES.has(value):
 				continue
+			if key == "driver" and value not in GraphicsDrivers.LABELS:
+				continue
 			if key == "fps_limit" and value not in FRAME_LIMITS:
 				continue
 			if key in ["sfx", "music"]:
 				value = clampi(value, 0, 100)
 			values[key] = value
+	# A missing driver can cause Godot to select a different backend before
+	# scripts run. Use the actual backend and let Apply keep the fallback.
+	drivers.previous = values.driver if values.driver != drivers.current else ""
+	values.driver = drivers.current
 	var sizes := resolutions()
 	if values.resolution not in sizes:
 		values.resolution = DEFAULTS.resolution if DEFAULTS.resolution in sizes else sizes.back()
@@ -70,15 +90,23 @@ func load_settings() -> void:
 
 
 func save_settings(draft: Dictionary) -> Error:
+	if not draft.get("driver") is String or (draft.driver != drivers.current and draft.driver not in drivers.available):
+		return ERR_INVALID_PARAMETER
 	if not draft.get("vsync") is bool or not draft.get("fps_limit") is int \
 			or draft.fps_limit not in FRAME_LIMITS:
 		return ERR_INVALID_PARAMETER
 	var config := ConfigFile.new()
 	for key in DEFAULTS:
 		config.set_value("settings", key, draft[key])
+	# Godot reads this section before loading autoloads on the next launch.
+	# One file keeps startup and menu preferences in the same save operation.
+	if draft.driver in ["vulkan", "d3d12"]:
+		config.set_value("rendering", "renderer/rendering_method", GraphicsDrivers.method(draft.driver))
+		config.set_value("rendering", "rendering_device/driver.windows", draft.driver)
 	var result := config.save(path)
 	if result == OK:
 		values = draft.duplicate()
+		drivers.previous = ""
 		_apply()
 	return result
 
