@@ -883,3 +883,33 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 - [ ] In **Game Data → Tags**, group and filter tags by materials, equipment, combat, elemental properties, creatures, factions, environment, crafting, lore and custom categories. Allow inline selection and creation. Try Ancient, Sacred, Dragon-forged, Royal equipment, Quest-related and Goblin craftsmanship. Show **Used by** before changing a shared tag.
 - [ ] On an Iron Great Axe, display Iron as the material and Metal and Ferrous as tags inherited from Iron. Display Great Axe, Two-handed and Melee as properties from the weapon type. Add Royal equipment locally. Change the material to Mithril and verify that tags supplied only by Iron disappear, other inherited tags stay current and the local tag remains.
 - [ ] In **Inspect** and **Playtest**, trace each matched property, tag and source. Test two sources granting Metal. Removing one source must leave Metal available through the other. A single bonus matching by both tag and property should apply once. Audit existing tag-based rules and migrate references before retiring any redundant tags.
+
+## Inheritance, duplicate sources and stacking
+
+**Keep one active copy of each trait per entity.** Track all sources that grant it. Improve its exposed stats with modifiers when a material, enchantment or passive should make it stronger. Two different weapons can each have their own Concussive trait. A character can have Water Breathing from several sources and still breathe underwater only once.
+
+### Resolve inherited values and entries
+
+- [ ] In Game Lab, show the definition, inherited value, local override and calculated result separately. Try Great Axe base damage 80, Iron Great Axe 80, Steel Great Axe 96 with the ×1.2 material factor and Frostbite with a fixed local base of 120. Change the type to 90. Expect 90, 108 and 120 respectively. Reset Frostbite to follow its type and material again.
+- [ ] On Frostbite, inherit Sharpenable and Heavy Hitter from Great Axe and Magical Affinity from Mithril. Add Frostbound locally. Override a single Sharpenable setting, disable Heavy Hitter, then restore it. Verify that new type and material grants still reach Frostbite and that other axes remain unchanged.
+- [ ] Keep track of which source supplies each entry. A local override replaces the inherited setting on that branch. Disabling one inherited grant leaves independent sources intact. If two sources try to set different base values for the same trait, flag the conflict and offer to convert the extra adjustment into a modifier. Never let equip order choose the value.
+
+### Decide which contributions count
+
+| Kind | Default to test | Example |
+|---|---|---|
+| Tags and skills | One entry per identity, with all sources listed | A learned skill remains available after removing an item granting the same skill if its requirements are met. |
+| Traits | One active copy per entity | Water Breathing from ancestry and a helmet works until the last source is gone. |
+| Numerical modifiers | Add independent contributions under the stat's stacking rules | A helmet, breastplate, ring and passive granting +5 Strength each give +20. Removing the ring leaves +15. |
+| Triggered effects | Run the same shared effect once per event unless explicitly configured otherwise | Ring of Endurance and Parry Recovery both link to Recover after parry. |
+| Status applications | Follow the status and its stacking group | Refresh Exposed, track separate poison timers or limit the total armour reduction. |
+
+- [ ] Count one grant once even when several conditions match it. Distinguish two independent equipped items using the same bonus from two paths to the same inherited entry. Use stable IDs to track definitions and individual sources through equipment changes and save/load.
+- [ ] Compare unique Water Breathing with Night Vision from race, helmet and passive. For Night Vision, try a Keep strongest group on the intensity modifiers. Removing the strongest source should reveal the next strongest intensity while keeping one active trait. Compare with additive fire resistance up to its cap.
+- [ ] On a successful parry with enough missing stamina, verify the ring and passive restore 10 stamina together by default. In a separate trial enable one contribution per independent source, capped at three. Expect 20 with both, 30 with three and still 30 with four. Show the difference between repeated grants on one event and repeated events over time.
+
+### Improve an existing trait with modifiers
+
+- [ ] Start with a mace whose Concussive trait grants +20% stagger strength and a 5% base chance to apply Exposed. Give its material a modifier adding 10 percentage points to the stagger bonus and an enchantment adding 5 percentage points to the base chance. The result is one trait with +30% stagger strength and 10% base chance. Roll once on a qualifying hit before any separate follow-up.
+- [ ] Target the existing trait's specific stat on the correct owner. Removing the enchantment returns the base chance to 5%. If the final Concussive source disappears, show both the missing requirement and any inactive modifiers. A modifier alone must never grant the trait or trigger its effect.
+- [ ] In **Character → Inspect** and **Playtest**, show active copies, granting sources, inherited values, applied modifiers and skipped contributions with reasons. Compare different equip orders, removing and restoring each source, two weapons with the same trait, save and reload, and the host and client event logs. Check for extra rolls, duplicate rewards and stale bonuses.
