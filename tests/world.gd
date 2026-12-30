@@ -20,16 +20,19 @@ func check(ok: bool, message: String) -> void:
 
 func run() -> void:
 	Slots.directory = saves.get_current_dir()
+	root.get_node("Preferences").values.grass = true
 	check(Slots.create(0, "Rook", "Warrior") == OK, "Could not create test character")
 	change_scene_to_file("res://menu/main_menu.tscn")
 	await scene_changed
 	current_scene.get_node("Actions/Explore").pressed.emit()
+	check(root.has_node("Departure"), "No loading card on departure")
 	await scene_changed
 	var level := current_scene
 	check(level.scene_file_path == Valley.resource_path, "Wrong exploration scene")
 	var old_seed: int = level.plan.seed_value
-	for i in 12:
+	for i in 22:
 		await physics_frame
+	check(not root.has_node("Departure"), "Loading card did not clear")
 	var panel: Node = level.inventory
 	var player: CharacterBody3D = level.player
 	panel.open()
@@ -60,6 +63,7 @@ func run() -> void:
 		last = plan.town
 		var land := level.get_node("Valley")
 		check_rivers(land, plan, level.get_node("RiverReflection"))
+		check(level._tracks.multimesh.visible_instance_count == 0, "Tracks persisted on reroll")
 		check(land.get_node("Trunks").get_child_count() > 200, "Missing woodland")
 		check(count_instances(land, "Wheat") > 1000, "Missing crops")
 		check(count_instances(land, "Flowers") > 100, "Missing meadow")
@@ -100,10 +104,19 @@ func check_rivers(land: Node, plan: Layout, reflection: SubViewport) -> void:
 	var mirror := reflection.get_camera_3d()
 	var rivers := land.find_children("River*", "MeshInstance3D", false, false)
 	check(rivers.size() == plan.crossings.size(), "Missing river surface")
+	check(reflection.bounds.size() == rivers.size(), "River bounds retained after regeneration")
+	check(reflection.render_target_update_mode == SubViewport.UPDATE_WHEN_VISIBLE, "Reflection asleep at spawn")
+	for detail in [land.get_node("Meadow").get_child(0), land.get_node("Flowers"), land.get_node("Wheat")]:
+		check((detail.layers & camera.cull_mask) != 0 and not (detail.layers & mirror.cull_mask),
+				"Fine ground cover must only draw in the main view")
+	var surface: ShaderMaterial = rivers.front().material_override
+	for ring in surface.get_shader_parameter("rings"):
+		check(ring == Vector4.ZERO, "Reroll carried over a ripple")
 	for river in rivers:
+		check(river.material_override == surface, "Separate river wake buffers")
 		check(river.material_override.get_shader_parameter("reflection") == reflection.get_texture(),
 				"River is not using the shared reflection")
-		check(river.material_override.get_shader_parameter("reflection_end") == reflection.REFLECTION_END,
+		check(river.material_override.get_shader_parameter("reflection_range") == reflection.DISTANCE,
 				"River must finish fading before the reflection stops")
 		check((river.layers & camera.cull_mask) != 0 and (river.layers & mirror.cull_mask) == 0,
 				"River hidden from player or visible to its own reflection")
@@ -126,6 +139,10 @@ func count_instances(land: Node, kind: String) -> int:
 
 func traverse(player: CharacterBody3D, plan: Layout) -> void:
 	var surfaces: Array[StringName] = []
+	var contacts: Array[Vector3] = []
+	var splash := contacts.append
+	player.footsteps.splashed.connect(splash)
+	var water: ShaderMaterial = current_scene.get_node("Valley/River").material_override
 	var record := func(surface: StringName):
 		if surfaces.is_empty() or surfaces.back() != surface:
 			surfaces.append(surface)
@@ -141,9 +158,14 @@ func traverse(player: CharacterBody3D, plan: Layout) -> void:
 		await physics_frame
 	Input.action_release("move_forward")
 	check(surfaces == [&"grass", &"dirt"], "Wrong verge footsteps %s" % [surfaces])
+	check(contacts.is_empty(), "A dry footstep left a wake")
+	var tracks: MultiMeshInstance3D = current_scene._tracks
+	check(tracks.multimesh.visible_instance_count > 0, "Dirt footsteps left no prints")
+	check_tracks(tracks)
 	# Wade beside each deck, crossing both shorelines on the actual height map.
 	for crossing in plan.crossings:
 		surfaces.clear()
+		contacts.clear()
 		player.position = Vector3(crossing.x + 4.0, 3.1, crossing.y + 8.0)
 		player.velocity = Vector3.ZERO
 		player.orbit.rotation.y = 0.0
@@ -157,11 +179,21 @@ func traverse(player: CharacterBody3D, plan: Layout) -> void:
 		Input.action_release("move_forward")
 		check(surfaces.count(&"water") == 1 and surfaces.front() == &"grass" and surfaces.back() == &"grass",
 				"Wrong wading footsteps %s" % [surfaces])
+		check(contacts.size() > 2, "Wading did not create ripples")
+		if not contacts.is_empty():
+			var found := false
+			var rings: PackedVector4Array = water.get_shader_parameter("rings")
+			check(rings.size() == 4, "Wake buffer grew with distance")
+			for ring in rings:
+				if ring.w > 0 and Vector2(ring.x, ring.y).is_equal_approx(Vector2(contacts.back().x, contacts.back().z)):
+					found = true
+			check(found, "Ripple is not centred on the last footfall")
 		# A stride can skip the narrow dirt strip. Check its dry edge directly.
 		var bank := Vector3(crossing.x + 4.0, 0, crossing.y - 5.4)
 		bank.y = plan.height(bank.x, bank.z)
 		check(plan.footstep_surface(bank, Vector3.UP) == &"dirt", "Dry bank played a splash")
 	surfaces.clear()
+	contacts.clear()
 	player.position = plan.route_point(Layout.END) + Vector3.UP * 0.1
 	player.velocity = Vector3.ZERO
 	for i in 14:
@@ -183,8 +215,30 @@ func traverse(player: CharacterBody3D, plan: Layout) -> void:
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
 	player.footsteps.stepped.disconnect(record)
+	player.footsteps.splashed.disconnect(splash)
+	check(contacts.is_empty(), "Bridge footsteps left ripples in the river")
+	check(tracks.multimesh.visible_instance_count == tracks.CAPACITY, "Footprint pool was not reused")
+	for ring in water.get_shader_parameter("rings"):
+		check(ring == Vector4.ZERO, "Wake did not expire after leaving the river")
 	check(surfaces == [&"dirt", &"wood", &"dirt", &"wood", &"dirt"],
 			"Wrong bridge footsteps %s" % [surfaces])
 	print("Seed ", plan.seed_value, " reached ", player.position, ", airborne ticks ", airborne, ", elevation error ", max_error)
 	check(player.position.z <= -Layout.END, "Road blocked before the end")
 	check(airborne == 0 and max_error < 0.13, "Gap or step on the road")
+
+
+func check_tracks(tracks) -> void:
+	tracks.clear()
+	var p := Vector3(1, 3, 5)
+	for material in [&"water", &"grass", &"wood", &"stone"]:
+		tracks.plant(p, Vector3.UP, Vector3.FORWARD, material, 1)
+	check(tracks.multimesh.visible_instance_count == 0, "A dry boot print appeared on the wrong surface")
+	var normal := Vector3(0, 0.96, 0.28)
+	tracks.plant(p + Vector3.UP * 30, normal, Vector3.FORWARD, &"stone", 0)
+	check(tracks.multimesh.visible_instance_count == 1, "No tracks in high snow")
+	if DisplayServer.get_name() != "headless":
+		var foot: Transform3D = tracks.multimesh.get_instance_transform(0)
+		check(foot.basis.y.is_equal_approx(normal), "Boot floated above the slope")
+	tracks._process(tracks.LIFETIME + 0.05)
+	check(tracks.multimesh.visible_instance_count == 0 and not tracks.is_processing(),
+			"Old prints are still updating")

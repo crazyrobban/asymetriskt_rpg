@@ -180,7 +180,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-117 | Highhaven tavern | Robert | ![Done] | 08, 99, 100 | Enter the sanctuary tavern, sit at candlelit tables with patrons and meet a bartender with responsive clothing. Buy frothy ale for yourself or a round for the party. Verify shared seats, payment and mugs on the bar in solo and co-op. |
 | RPG-118 | Life along the sanctuary road | Robert | ![Done] | 99, 100, 117 | Populate Highhaven and two new safe towns with walking residents, working villagers and rooftop crows across seeded layouts. Follow the road through progressively grayer, war-damaged settlements. Check the last town’s walls, guards, carts of the dead, graves, grieving woman, wounded soldiers and feeding crows. |
 | RPG-125 | Reduce stutter at the Amber Hart | Robert | ![Done] | 117, 118 | Measure the same seeded approach, entrance, bar and seating before and after the fix. Keep the tavern lively and check movement, seating and drink service in solo and co-op. |
-| RPG-112 | North Road and Explore Valley environment art and performance | Robert | In progress | 68, 72, 73, 90, 99 | Compare seeded views of farmland, woodland, mountain passes, settlements and both rivers. Improve lighting, foliage and surfaces. Retain safe crossings, seed replay, wind, reflections and graphics settings. Measure frame times, draws and memory against the same views before the change. |
+| RPG-112 | North Road and Explore Valley environment art and performance | Robert | ![Done] | 68, 72, 73, 90, 99 | Compare seeded views of farmland, woodland, mountain passes, settlements and both rivers. Improve lighting, foliage and surfaces. Retain safe crossings, seed replay, wind, reflections and graphics settings. Measure frame times, draws and memory against the same views before the change. |
 
 ## 6. Assets
 
@@ -203,6 +203,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-116 | Highhaven shopkeepers and market props | Robert | ![Done] | 99 | Give the Outfitter and Provisions keeper distinct civilian clothes. Inspect both stalls up close for detailed goods, fittings and signs. Check greetings, vendor sites and access across seeds. |
 
 ## Blockers and playtest notes
+
+**RPG-112** — [Watch both journeys](docs/screenshots/environment/landscape.mp4) or [compare the 12 views and frame times](docs/environment.md). Try seed 681. Walk through a meadow, wade beside a bridge and leave tracks on Frostgate Pass. All 50 regressions passed. Tested Linux and the Windows export under Wine. Native Windows still needs a playtest.
 
 **RPG-31 / RPG-120** — Vulkan now prepares the North Road materials during loading. In two fresh-cache comparisons on an RTX 4070 SUPER, the slowest frame on first arrival in Dunmourn fell from 947 to 18 ms at native resolution and from 1,394 to 17 ms with FSR Quality. Use [the road test](README.md#the-amber-hart) with seed 667 at 1080p. Compare load time separately from the two laps. Results depend on the driver and hardware.
 

@@ -15,7 +15,9 @@ const PROVISIONS := preload("res://assets/market/provisions.res")
 
 # Roadside carts and camp barrels still use the small shared geometry batch.
 const WOOD := Craft.PINE
-const FRUIT := [Color("c44125"), Color("a7a431"), Color("f39921"), Color("892c4a")]
+const FRUIT: Array[Color] = [
+	Color("bd281c", 0.97), Color("929425", 0.97), Color("f39921", 0.97), Color("712540", 0.97),
+]
 
 
 func build(root: Node3D, p: Vector3, rng: RandomNumberGenerator) -> void:

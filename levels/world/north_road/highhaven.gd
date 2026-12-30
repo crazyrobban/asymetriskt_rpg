@@ -147,8 +147,8 @@ func _chapel(p: Vector3) -> void:
 func _window(chapel: Craft, p: Vector3, facing: Basis) -> void:
 	chapel.box(p, Vector3(1.67, 3.59, 0.19), BEAM, facing)
 	for i in [-1, 0, 1]:
-		chapel.box(p + facing * Vector3(i * 0.46, 0, 0.12), Vector3(0.36, 3.22, 0.08),
-				Craft.LIGHT if i == 0 else TEAL, facing)
+		chapel.pane(p + facing * Vector3(i * 0.46, 0, 0.113), Vector2(0.36, 3.22),
+				facing, Craft.AMBER if i == 0 else TEAL)
 	for y in [-1.76, 1.76]:
 		chapel.box(p + facing * Vector3(0, y, 0.19), Vector3(1.88, 0.21, 0.43), TRIM, facing)
 
@@ -215,6 +215,8 @@ func _fair(p: Vector3, span: float) -> void:
 
 func _garden(p: Vector3) -> void:
 	var beds := Craft.new()
+	beds.keep_at_distance = true
+	beds.detail_size = 0.043
 	for i in 3:
 		var base := Vector3((i - 1) * 2.21, 0, (i % 2) * 1.49)
 		beds.taper(base, 1.1, 1.17, 0.54, STONE, 10)
@@ -222,9 +224,8 @@ func _garden(p: Vector3) -> void:
 		for j in 17:
 			var offset := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * j) * sqrt(j / 16.0)
 			var bud := base + offset + Vector3.UP * _rng.randf_range(0.83, 1.21)
-			beds.crown(bud - Vector3.UP * 0.19, Vector3(0.39, 0.44, 0.33), Color("4a692b"))
-			beds.crown(bud + Vector3.UP * 0.21, Vector3(0.19, 0.17, 0.2),
-					Color("bf4435") if j % 3 else Color("ffc055"))
+			beds.shrub(bud - Vector3.UP * 0.08, 0.39, Color("4a692b"),
+					Color("cb382e") if j % 3 else Color("ffc055"))
 		Craft.column(_root, p + base, 1.13, 0.78, "FlowerBed")
 	beds.place(_root, "RoseGarden", p)
 
@@ -241,13 +242,14 @@ func _seat(p: Vector3) -> void:
 
 func _planter(p: Vector3) -> void:
 	var planter := Craft.new()
+	planter.keep_at_distance = true
+	planter.detail_size = 0.043
 	planter.taper(Vector3.ZERO, 0.27, 0.42, 0.54, Color("944f34"))
 	planter.taper(Vector3.UP * 0.49, 0.46, 0.47, 0.16, Color("c07041"))
 	for i in 7:
 		var bud := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4) * 0.29
 		bud.y = _rng.randf_range(0.72, 0.84)
-		planter.crown(bud, Vector3.ONE * 0.28, Color("426432"))
-		planter.crown(bud + Vector3.UP * 0.22, Vector3.ONE * 0.123, Color("bd4140"))
+		planter.shrub(bud, 0.285, Color("426432"), Color("d7363e"))
 	planter.place(_root, "Planter", p)
 	Craft.column(_root, p, 0.44, 0.79, "Pot")
 
@@ -300,6 +302,8 @@ func _well(p: Vector3) -> void:
 
 func _border(a: Vector3, b: Vector3, lit: bool) -> void:
 	var wall := Craft.new()
+	wall.keep_at_distance = true
+	wall.detail_size = 0.043
 	var center := (a + b) / 2
 	var span := (b - a).abs()
 	var size := span + Vector3(0.54, 0.78, 0.54)
@@ -318,9 +322,8 @@ func _border(a: Vector3, b: Vector3, lit: bool) -> void:
 	for i in range(1, count * 8):
 		var sprig := a.lerp(b, float(i) / (count * 8)) - center
 		sprig.y = _rng.randf_range(0.73, 1.06)
-		wall.crown(sprig, Vector3(0.52, 0.42, 0.57), Color("476128").lightened(_rng.randf() * 0.11))
-		if i % 3 == 2:
-			wall.crown(sprig + Vector3.UP * 0.37, Vector3(0.17, 0.12, 0.18), Color("db5536"), false, 5)
+		wall.shrub(sprig, 0.51, Color("466526").lightened(_rng.randf() * 0.088),
+				Color("d34836") if i % 3 else Color.TRANSPARENT)
 	wall.place(_root, "RoseHedge", center)
 	Craft.solid(_root, center + Vector3.UP * 0.54, size + Vector3(0.11, 0.31, 0.11), "GardenWall")
 	if lit:

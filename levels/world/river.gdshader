@@ -1,36 +1,69 @@
 shader_type spatial;
+#include "relief.gdshaderinc"
 
 uniform sampler2D reflection : filter_linear, repeat_disable;
-uniform float reflection_end;
+uniform sampler2D current : filter_linear_mipmap, repeat_enable;
+uniform float reflection_range = 112.0;
+uniform vec4 rings[4]; // Contact XZ, age in [0,1], active.
 varying vec2 world;
 
 void vertex() {
 	world = VERTEX.xz;
 }
 
+// All waves are evaluated in metres. Only the shading and mirror sample
+// move, so the waterline stays attached to the collision grid and pilings.
 void fragment() {
-	float t = TIME * 1.5;
-	float v = sin(world.y*13.0 + 1.8*sin(world.x*1.7 - t) + t);
-	float wave = sin(world.y*6.3 - t + 0.8*sin(world.x*1.1 - t));
-	// Fade subpixel ripples before they can shimmer in the distance.
-	float detail = 1.0 - smoothstep(0.10, 0.32, fwidth(world.y));
-	v *= detail;
-	wave *= detail;
-	float foam = smoothstep(4.12,5.08,abs(UV.y) + 0.17*v);
-	float sparkle = smoothstep(1.66,1.98,v+wave);
-	vec3 water = mix(vec3(0.075,0.40,0.47),vec3(0.26,0.66,0.63),abs(UV.y)*0.22+wave*0.1);
-	// Only perturb the reflected image. The shoreline stays fixed in world space.
+	vec2 lane = vec2(UV.x, UV.y);
+	float bank = abs(lane.y);
+	float detail = 1.0 - smoothstep(0.083, 0.41, length(fwidth(world)));
+	float bend = sin(lane.y * 1.82 + 0.72 * sin(lane.x * 0.89 - TIME));
+	vec2 drift = lane - vec2(TIME * 0.52, bend * 0.051);
+	float swells = texture(current, drift * vec2(0.102, 0.171)).r;
+	float seams = texture(current, (drift * vec2(0.269, 0.78)) + vec2(-0.027, 0.045) * TIME).r;
+	float wave = sin(6.7 * drift.x + 3.48 * drift.y + 4.1 * swells);
+	float riffle = sin(lane.y * 15.0 + 1.45 * sin(lane.x * 2.71 - TIME * 1.22) + TIME * 1.68);
+	float height = (swells - 0.5) * 0.065 + wave * 0.0071;
+	height += (seams - 0.5) * 0.014 + riffle * 0.0031;
+	float wake = 0.0;
+	for (int i = 0; i < 4; i++) {
+		if (rings[i].w > 0.0) {
+			float age = rings[i].z;
+			vec2 delta = world - rings[i].xy - vec2(age * 0.31, 0.0);
+			delta.y *= 1.08;
+			float radius = length(delta) + (0.023 + age * 0.087) * (seams - 0.5) + 0.007 * riffle;
+			float pulse = radius - age * 1.47;
+			float fade = 1.0 - smoothstep(0.045, 0.89, age);
+			float band = (1.0 - smoothstep(0.036, 0.26, abs(pulse))) * fade;
+			height += 0.019 * band * cos(pulse * 43.0 + swells * 1.23);
+			wake += band * (1.0 - smoothstep(0.008, 0.039, abs(pulse))) * smoothstep(0.28, 0.65, seams);
+		}
+	}
+	vec3 up = VIEW_MATRIX[1].xyz;
+	NORMAL = relief_normal(VERTEX, up, height * detail);
+	vec2 offset = (NORMAL.xy - up.xy) * vec2(0.042, -0.024);
 	vec2 uv = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y);
-	uv += vec2(wave, v + wave) * vec2(0.0011, 0.0025);
-	NORMAL = VIEW_MATRIX[1].xyz;
+	vec2 edge = min(uv, 1.0 - uv);
+	uv += offset * smoothstep(0.0, 0.041, min(edge.x, edge.y));
+	vec3 mirror = texture(reflection, uv).rgb;
+	float far_mix = smoothstep(reflection_range * 0.6, reflection_range, length(VERTEX));
+	mirror = mix(mirror, vec3(0.415, 0.592, 0.64), far_mix);
+
+	// Broken streaks of foam gather in the shallows. Give the centre a
+	// darker blue-green bed and let the reflected sky win at grazing angles.
+	float edge_flow = bank + 0.64 * (swells - 0.5) + 0.113 * bend;
+	float bars = smoothstep(2.4, 5.05, edge_flow);
+	float crest = smoothstep(0.54, 0.77, seams + riffle * 0.065 + 0.048 * wave);
+	float line = 1.0 - smoothstep(0.038, 0.17, abs(edge_flow - 4.77 + 0.46 * (seams - 0.5)));
+	float foam = bars * (0.022 + 0.39 * crest + line * smoothstep(0.38, 0.77, swells)) * detail;
+	foam = clamp(foam + wake * 0.47, 0.0, 0.86);
+	vec3 water = mix(vec3(0.043, 0.238, 0.274), vec3(0.26, 0.554, 0.46), bars);
+	water += vec3(0.09, 0.205, 0.19) * (swells - 0.2) + vec3(0.045) * (seams - 0.5);
 	float grazing = 1.0 - clamp(dot(VIEW, NORMAL), 0.0, 1.0);
-	float froth = clamp(foam * 0.60 + sparkle * 0.22, 0.0, 1.0);
-	float strength = (0.32 + 0.54 * grazing * grazing) * (1.0 - froth);
-	ALBEDO = mix(water * (1.0 - strength), vec3(0.84,0.96,0.90), froth);
-	// At a distance the waterline is only a few pixels high. Blend to
-	// the hazy sky colour before the shared mirror stops updating.
-	float haze = smoothstep(reflection_end * 0.72, reflection_end, length(VERTEX));
-	EMISSION = mix(texture(reflection, uv).rgb, vec3(0.52, 0.62, 0.7), haze) * strength;
-	ROUGHNESS = 0.36;
-	SPECULAR = 0.2;
+	float strength = (0.25 + 0.63 * grazing * grazing) * (1.0 - foam);
+	vec3 pigment = mix(water * (1.0 - strength), vec3(0.853, 0.951, 0.918), foam);
+	ALBEDO = OUTPUT_IS_SRGB ? pigment : pow(max(pigment, vec3(0.0)), vec3(2.2));
+	EMISSION = mirror * strength;
+	ROUGHNESS = 0.25 + 0.52 * foam;
+	SPECULAR = 0.39;
 }

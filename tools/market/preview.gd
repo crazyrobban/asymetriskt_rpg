@@ -41,6 +41,8 @@ func render() -> void:
 		return
 	change_scene_to_packed(Road)
 	await scene_changed
+	while current_scene.arriving:
+		await process_frame
 	for i in 6:
 		await process_frame
 	var player: CharacterBody3D = current_scene.player

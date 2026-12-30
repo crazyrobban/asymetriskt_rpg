@@ -12,7 +12,6 @@ const Passages := preload("res://levels/world/north_road/passages.gd")
 const Wayside := preload("res://levels/world/north_road/wayside.gd")
 const BEAM := Craft.OAK
 const WOOD := Craft.PINE
-const STRAW := Color("d9a64a")
 const LINEN := Color("f6dfae")
 
 var _root: Node3D
@@ -94,27 +93,45 @@ func _flock(p: Vector3, rng: RandomNumberGenerator) -> void:
 
 func _hay(p: Vector3) -> void:
 	var hay := Craft.new()
-	hay.taper(Vector3.DOWN * 0.1, 1.24, 1.47, 0.91, STRAW.darkened(0.15))
+	hay.keep_at_distance = true
+	hay.detail_size = 0.039
+	var straw := Color("c59349", 0.48)
+	hay.taper(Vector3.DOWN * 0.1, 1.396, 1.501, 0.83, straw.darkened(0.071), 18)
+	hay.taper(Vector3.UP * 1.89, 0.086, 0.077, 0.66, BEAM)
+	for i in 5:
+		var w := 1.644 - i * 0.278
+		var h := 0.573 + i * 0.257
+		var shade := straw.lightened(0.04 * (i % 3))
+		hay.keep_at_distance = true
+		hay.taper(Vector3.UP * h, w, maxf(0.05, w - 0.512), 0.48, shade, 18)
+		hay.keep_at_distance = false
+		for j in 59:
+			var dir := Vector3.BACK.rotated(Vector3.UP, j * TAU / 59 + 0.051 * i)
+			var tip := dir * (w + 0.057 + sin(j * 17.1) * 0.04) + Vector3.UP * (h - 0.091 + 0.066 * cos(j * 2.7))
+			var root := dir * (w - 0.18) + Vector3.UP * (h + 0.14)
+			var side := Vector3.UP.cross(dir) * minf(w * 0.09, 0.065)
+			hay.triangle(root + side, root - side, tip, shade.darkened(0.14 * sin(j * 0.79)))
+	hay.keep_at_distance = true
 	for i in 6:
-		var w := 1.66 - i * 0.227
-		hay.taper(Vector3.UP * (0.65 + 0.235 * i), w, w - 0.33, 0.36, STRAW.darkened(0.048 * (i % 3)), 12)
-	hay.taper(Vector3.UP * 1.97, 0.09, 0.07, 0.83, BEAM)
-	for i in 6:
-		var out := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 6)
-		hay.beam(out * 1.67 + Vector3.UP * 0.55, Vector3.UP * 2.31, 0.044, BEAM)
+		var dir := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 6)
+		var shoulder := dir * 1.734 + Vector3.UP * 0.565
+		hay.beam(dir * 1.48 - Vector3.UP * 0.06, shoulder, 0.041, BEAM)
+		hay.beam(shoulder, Vector3.UP * 2.24, 0.041, BEAM)
+	hay.taper(Vector3.UP * 2.26, 0.121, 0.113, 0.093, Craft.IRON)
 	hay.place(_root, "Hay", p)
 	Craft.column(_root, p, 1.37, 1.75, "Haystack")
 
 
 func _barn(p: Vector3) -> void:
 	var barn := Craft.new()
-	var red := Color("913825", 0.6)
+	var red := Color("913825", 0.55)
 	var rim := Color("d6bc8e", 0.6)
 	barn.box(Vector3.UP * 1.9, Vector3(10, 4, 13), red)
 	barn.box(Vector3.UP * 0.14, Vector3(10.43, 0.61, 13.41), Craft.ASHLAR)
 	barn.box(Vector3.UP * 7.13, Vector3(0.26, 0.31, 14.68), BEAM)
 	for side: int in [-1, 1]:
 		var z := side * 6.54
+		barn.box(Vector3(side * 5.538, 3.565, 0), Vector3(0.17, 0.21, 14.54), BEAM)
 		barn.triangle(Vector3(-5 * side, 3.9, z), Vector3(5 * side, 3.9, z), Vector3(0, 7, z), red)
 		barn.box(Vector3(side * 2.7, 5.41, 0), Vector3(6.88, 0.33, 14.33), Craft.SLATE,
 				Basis(Vector3.BACK, -side * 0.57))
@@ -125,18 +142,33 @@ func _barn(p: Vector3) -> void:
 		for half: int in [-1, 1]:
 			barn.beam(Vector3(0, 7.1, z * 1.11), Vector3(half * 5.51, 3.61, z * 1.11), 0.21, rim)
 			barn.box(Vector3(half * 2.08, 1.92, z), Vector3(0.26, 3.82, 0.38), rim)
-			barn.box(Vector3(half * 1.01, 1.82, z * 1.022), Vector3(1.93, 3.72, 0.26), BEAM)
+			barn.box(Vector3(half * 1.01, 1.82, z * 1.022), Vector3(1.93, 3.72, 0.26), Color(BEAM, 0.55))
 			barn.beam(Vector3(0, 0.12, z * 1.045), Vector3(half * 1.94, 3.64, z * 1.045), 0.159, WOOD)
 			for y in [0.26, 3.48]:
 				barn.box(Vector3(half * 1.01, y, z * 1.045), Vector3(1.92, 0.16, 0.14), WOOD)
 			barn.lantern(Vector3(half * 2.5, 2.82, z * 1.045))
+		barn.box(Vector3(0, 6.28, z + side * 0.31), Vector3(0.219, 0.19, 1.42), BEAM)
+		barn.box(Vector3(0, 6.28, z + side * 0.877), Vector3(0.25, 0.24, 0.101), Craft.IRON)
+		barn.ring(Vector3(0, 6.104, z + side * 0.88), Basis(Vector3.UP, PI if side < 0 else 0.0),
+				0.15, 0.037, Craft.IRON)
+		for half: int in [-1, 1]:
+			barn.box(Vector3(half * 2.5, 3.25, z + side * 0.167), Vector3(0.107, 0.096, 0.57), Craft.IRON)
+			barn.box(Vector3(half * 4.92, 1.99, z), Vector3(0.225, 3.97, 0.217), BEAM)
+			barn.beam(Vector3(half * 2.11, 0.38, z), Vector3(half * 4.97, 3.84, z), 0.143, BEAM)
+			for y in [0.71, 3.12]:
+				barn.box(Vector3(half * 1.84, y, z + side * 0.327), Vector3(0.74, 0.121, 0.109), Craft.IRON)
+				barn.box(Vector3(half * 1.978, y, z + side * 0.381), Vector3(0.097, 0.31, 0.11), Craft.IRON)
+			barn.box(Vector3(half * 0.206, 1.62, z + side * 0.319), Vector3(0.211, 0.299, 0.09), Craft.IRON)
+			barn.ring(Vector3(half * 0.204, 1.573, z + side * 0.408),
+					Basis(Vector3.UP, PI if side < 0 else 0.0), 0.123, 0.025, Craft.BRASS)
 		for i in range(-3, 4):
 			barn.box(Vector3(side * 5, 2, i * 2.13), Vector3(0.24, 4.1, 0.24), BEAM)
 			if i < 3:
 				barn.beam(Vector3(side * 5, 0.46, i * 2.13), Vector3(side * 5, 3.78, (i + 1) * 2.13), 0.16, BEAM)
 				barn.box(Vector3(side * 5.07, 2.79, i * 2.13 + 1.07), Vector3(0.17, 0.87, 0.81), BEAM)
 				for gap in [-0.18, 0.18]:
-					barn.box(Vector3(side * 5.17, 2.79, i * 2.13 + 1.07 + gap), Vector3(0.09, 0.65, 0.27), Craft.LIGHT)
+					barn.pane(Vector3(side * 5.175, 2.79, i * 2.13 + 1.07 + gap),
+							Vector2(0.261, 0.635), Basis(Vector3.UP, side * PI * 0.5), Craft.AMBER)
 	barn.place(_root, "Barn", p)
 	Craft.solid(_root, p + Vector3.UP * 2, Vector3(10.4, 4, 13.51), "BarnWalls")
 	_hay(p + Vector3(3.54, 0, 8.82))
@@ -238,8 +270,7 @@ func _shelter(p: Vector3, side: int) -> void:
 	for i in 3:
 		for j in 4 - i:
 			var log_pos := Vector3(j * 0.48 - 0.72 + i * 0.24, 0.22 + i * 0.4, 3.4)
-			hut.box(log_pos, Vector3(0.42, 0.42, 2.2), BEAM, Basis(Vector3.BACK, PI / 4))
-			hut.box(log_pos + Vector3.BACK * 1.11, Vector3(0.33, 0.33, 0.03), STRAW, Basis(Vector3.BACK, PI / 4))
+			hut.firewood(log_pos, 2.2)
 	Craft.solid(_root, p + Vector3(0, 0.54, 3.4), Vector3(1.95, 1.08, 2.2), "Woodpile")
 	hut.lantern(Vector3(-2.17 * side, 2.37, -1.76))
 	hut.lantern(Vector3(-2.17 * side, 2.37, 1.76))

@@ -23,11 +23,16 @@ func run() -> void:
 	change_scene_to_file("res://menu/main_menu.tscn")
 	await scene_changed
 	current_scene.get_node("Actions/NorthRoad").pressed.emit()
+	check(root.has_node("Departure"), "No loading card on departure")
 	await scene_changed
 	var level := current_scene
 	while level.arriving:
 		await process_frame
 	var original: Route = level.plan
+	check(level.get_node("HUD/Travel")._seed == level.world_seed, "Empty HUD on arrival")
+	for tick in 22:
+		await physics_frame
+	check(not root.has_node("Departure"), "Loading card did not clear")
 	check(not Route.is_safe(-2399) and Route.is_safe(-2400) and Route.is_safe(-3199)
 			and not Route.is_safe(-3200), "Sanctuary boundary moved")
 	for n in 64:
@@ -64,6 +69,12 @@ func run() -> void:
 				"Layout must replay and change with the seed")
 		var land := level.get_node("Valley")
 		check(land.get_child_count() == 8, "Expected eight connected strips")
+		var mirror := level.get_node("RiverReflection") as SubViewport
+		check(mirror.render_target_update_mode == SubViewport.UPDATE_DISABLED,
+				"Reflection pass still enabled in Goldfields")
+		var trees := land.get_node("goldfields/Oak") as MultiMeshInstance3D
+		check(trees.multimesh.mesh == land.get_node("alder_downs/Oak").multimesh.mesh,
+				"Rebuilt identical oak meshes in adjacent areas")
 		var previous_edge := PackedFloat32Array()
 		for index in Route.ZONES.size():
 			var zone := land.get_child(index)
@@ -131,12 +142,14 @@ func check_rendering(level: Node, land: Node) -> void:
 	var camera := root.get_camera_3d()
 	var before := camera.global_transform
 	var mirror := level.get_node("RiverReflection")
-	var limit: float = mirror.REFLECTION_END + mirror.BANK_MARGIN
-	var distances := [limit + 10, limit + 2, limit - 1, limit + 2, limit + 10, 0]
+	check(mirror.bounds.size() == level.plan.crossings.size(), "Missing reflection bounds")
 	var expected := [false, false, true, true, false, true]
-	for crossing in level.plan.crossings:
+	for region: AABB in mirror.bounds:
+		var center := region.get_center()
+		var limit := region.size.z * 0.5
+		var distances := [limit + 10, limit + 2, limit - 1, limit + 2, limit + 10, 0]
 		for i in distances.size():
-			camera.global_position = Vector3(crossing.x, 5, crossing.y + distances[i])
+			camera.global_position = Vector3(center.x, 5, center.z + distances[i])
 			mirror._process(0.0)
 			var on: bool = mirror.render_target_update_mode != SubViewport.UPDATE_DISABLED
 			check(on == expected[i], "Unexpected reflection state at distance %.2f" % distances[i])
@@ -164,6 +177,7 @@ func check_road(level: Node) -> void:
 func traverse(level: Node) -> void:
 	var p: CharacterBody3D = level.player
 	var plan: Route = level.plan
+	var reflection := level.get_node("RiverReflection") as SubViewport
 	var visited: Array[int] = []
 	var market := level.get_node("Valley/highhaven/Outfitter")
 	var kit = level.inventory.gear
@@ -176,6 +190,13 @@ func traverse(level: Node) -> void:
 			var next := plan.route_point(p.position.z + direction * 1.05)
 			p.orbit.rotation.y = atan2(p.position.x - next.x, p.position.z - next.z)
 			await physics_frame
+			if tick % 60 == 0:
+				var active := reflection.render_target_update_mode == SubViewport.UPDATE_WHEN_VISIBLE
+				var distance := minf(absf(p.position.z - plan.crossings[0].y), absf(p.position.z - plan.crossings[1].y))
+				if distance < 45:
+					check(active, "Mirror asleep during river approach")
+				elif distance > 170:
+					check(not active, "Unnecessary mirror camera on dry land")
 			if visited.is_empty() or visited.back() != level.current_zone:
 				visited.append(level.current_zone)
 				print("Reached ", level.current_zone, " at ", p.position)
