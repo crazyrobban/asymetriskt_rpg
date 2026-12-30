@@ -13,7 +13,7 @@ static func source_state(book, id: String, key: String) -> Dictionary:
 	var state := {}
 	for grant in Entries.resolve(book, id, key, true).active:
 		var source: String = book.rows[grant.source].uuid
-		var target: String = book.rows[grant.id].uuid
+		var target: String = book.record(grant.id).uuid
 		state.get_or_add(source, {})[target] = grant.params.duplicate()
 	return state
 
@@ -141,3 +141,4 @@ static func reset_one(book, id: String, change: Dictionary) -> void:
 			patch.erase(change.field)
 			if not patch: Entries._clear_patch(edit, change.target, change.source)
 	Entries._store(row, key, edit)
+	book.Local.prune(book, row)

@@ -145,6 +145,7 @@ func reset_record() -> void:
 				if book.rows[selected].fields.has(key): keep[key] = book.rows[selected].fields[key]
 		book.rows[selected].fields = keep
 		book.rows[selected].erase("entries")
+		Book.Local.prune(book, book.rows[selected])
 		if category == "Characters": book.rows[selected].erase("scores")
 		if category == "Proficiency": book.rows[selected].levels = Book.Rewards.START.duplicate(true)
 		elif category in ["Weapons", "Weapon types"]: book.rows[selected].erase("levels")

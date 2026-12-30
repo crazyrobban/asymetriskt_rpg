@@ -1,5 +1,6 @@
 extends Resource
 ## Authoring data only. Current health, timers and stacks live on each combatant.
+const Local := preload("res://game_data/local_entries.gd")
 const Entries := preload("res://game_data/inheritance.gd")
 const Rewards := preload("res://game_data/proficiency.gd")
 const S := preload("res://game_data/schema.gd")
@@ -110,7 +111,12 @@ func type_label(id: String) -> String:
 	return "    ".repeat(maxi(0, lineage(id).size() - 1)) + title(id)
 
 
+func record(id: String) -> Dictionary:
+	return Local.lookup(self, id) if id.begins_with("@") else rows.get(id, {})
+
+
 func title(id: String) -> String:
+	if id.begins_with("@"): return Local.title(self, id)
 	return rows[id].title if rows.has(id) else "None"
 
 
@@ -123,6 +129,7 @@ func lineage(id: String) -> Array:
 
 
 func values(id: String) -> Dictionary:
+	if id.begins_with("@"): return Local.values(self, id)
 	var result := {}
 	if not rows.has(id): return result
 	if rows[id].kind == "Armour": return S.Armour.resolve(self, id).data
@@ -151,17 +158,20 @@ func reset_field(id: String, key: String) -> void:
 	if rows[id].has("entries"):
 		rows[id].entries.erase(key)
 		if not rows[id].entries: rows[id].erase("entries")
+	Local.prune(self, rows[id])
 
 
 func edit_field(id: String, key: String, value: Variant) -> void:
 	if value is Array:
 		Entries.edit_list(self, id, key, value)
+		Local.prune(self, rows[id])
 		return
 	var base = inherited(id, key)
 	if (rows[id].parent or rows[id].kind == "Armour") and Store._equivalent(value, base):
 		reset_field(id, key)
 	else:
 		rows[id].fields[key] = value
+		Local.prune(self, rows[id])
 
 
 func origin(id: String, key: String) -> String:
@@ -197,6 +207,7 @@ func create(kind: String, name_text: String, copy := "", parent := "") -> String
 	var id := unique_key(caption)
 	checkpoint()
 	rows[id] = rows[copy].duplicate(true) if rows.has(copy) else {"kind": kind, "parent": parent, "moves": {}, "fields": {}, "note": ""}
+	if copy: Local.rekey_copy(self, rows[id])
 	rows[id].title = caption
 	Ids.stamp(rows[id])
 	if kind == "Proficiency" and not copy: rows[id].levels = Rewards.START.duplicate(true)
@@ -221,6 +232,9 @@ func links(id: String, direct_only := false) -> Array:
 		if edits:
 			if direct_only: result.append_array(edits.get("add", []))
 			result.append_array(edits.get("patches", {}).keys())
+			for overrides in edits.get("patches", {}).values():
+				for params in overrides.values():
+					result.append_array(Local.field_links(self, specs[k].target_kind, params))
 		if direct_only and not row.fields.has(k) and (row.parent or specs[k].multiple): continue
 		var value = row.fields[k] if k in row.fields else values(id)[k]
 		if value is Array: result.append_array(value)
@@ -236,7 +250,10 @@ func links(id: String, direct_only := false) -> Array:
 			var value = m.patch[k][1]
 			if value is Array: result.append_array(value)
 			elif value is String and value: result.append(value)
-	return result
+	# Retained inactive slots can still reference shared records.
+	for token in row.get("local_entries", {}):
+		if token not in result: result.append(token)
+	return Local.dependencies(self, result)
 
 
 func references(id: String) -> Array:
@@ -419,7 +436,8 @@ func detach(id: String, slot: String) -> String:
 	rows[copy].parent = ""
 	rows[copy].fields = {}
 	rows[copy].erase("entries")
-	for key in properties("Skills"): rows[copy].fields[key] = entry.fields[key]
+	rows[copy].erase("local_entries")
+	rows[copy].fields = Local._copy_fields(self, rows[copy], "Skills", entry.fields, {})
 	rows[id].moves[slot] = {"skill": copy}
 	if entry.tuning: rows[id].moves[slot].tuning = entry.tuning.duplicate(true)
 	for phase in S.PHASES: patch(id, slot, phase, "Override", entry.fields[phase])
@@ -436,7 +454,7 @@ func _valid_property(definition: S.Property, v: Variant) -> bool:
 	var links_to_check: Array = v if v is Array else ([] if v == "" else [v])
 	var found := {}
 	for item in links_to_check:
-		if not item is String or found.has(item) or not rows.has(item) or rows[item].kind != definition.target_kind: return false
+		if not item is String or found.has(item) or record(item).get("kind") != definition.target_kind: return false
 		found[item] = true
 	return true
 
@@ -470,6 +488,8 @@ func validate(require_starter := true) -> String:
 		if not r.get("created", "") is String or not r.get("modified", "") is String: return "Invalid timestamps for " + id
 		if not r.get("title") is String or not r.get("note") is String or r.title.strip_edges().is_empty(): return "Invalid title"
 		if not r.get("fields") is Dictionary or not r.get("moves") is Dictionary or not r.get("parent") is String: return "Invalid contents of " + id
+	var local_error := Local.validate(self, identities)
+	if local_error: return local_error
 	var required_types := {"hero": "Characters", "rules": "Combat rules", "strength": "Stats", "health": "Stats", "heavy_motion": "Animations", "hit": "Triggers"}
 	if require_starter:
 		for required in required_types:
@@ -483,6 +503,7 @@ func validate(require_starter := true) -> String:
 		var specs := properties(r.kind)
 		for key in r.fields:
 			if not specs.has(key) or not _valid_property(specs[key], r.fields[key]): return "Check " + r.title + " / " + str(key)
+		if not Local.owned(r, Local.field_links(self, r.kind, r.fields)): return "Foreign local entry on " + id
 		if not Entries.valid(self, r): return "Check list edits for " + r.title
 		if r.has("scores"):
 			if r.kind != "Characters" or not r.scores is Dictionary: return "Invalid proficiency scores"
@@ -513,6 +534,8 @@ func validate(require_starter := true) -> String:
 				if patch_specs[key].numeric:
 					if not (p[1] is int or p[1] is float) or not is_finite(p[1]): return "Invalid number"
 				elif not _valid_property(patch_specs[key], p[1]) or not (p[0] == "Override" or (p[0] == "Add" and p[1] is Array)): return "Missing override link"
+	local_error = Local.validate_conditions(self)
+	if local_error: return local_error
 	if not require_starter:
 		for id in rows:
 			var problem := Entries.problem(self, id)

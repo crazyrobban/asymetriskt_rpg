@@ -49,6 +49,7 @@ static func stamp(row: Dictionary) -> void:
 func _one(value: Variant) -> String:
 	if value is String:
 		if value == "": return ""
+		if value.begins_with("@") and valid(value.substr(1)): return value
 		if _map.has(value): return _map[value]
 	error = "Unknown definition link: " + str(value).left(80)
 	return ""
@@ -79,20 +80,47 @@ func _convert(row: Dictionary) -> void:
 		error = "Invalid definition structure"
 		return
 	row.parent = _one(row.get("parent"))
+	if not row.get("local_entries", {}) is Dictionary:
+		error = "Invalid embedded entries"
+		return
+	for entry in row.get("local_entries", {}).values():
+		if not entry is Dictionary or not entry.get("kind") is String or not entry.get("fields") is Dictionary:
+			error = "Invalid embedded entry"
+			return
+		entry.shared = _one(entry.get("shared"))
+		var local_specs := _properties(entry.kind)
+		for field in entry.fields:
+			entry.fields[field] = _value(local_specs.get(field), entry.fields[field])
 	var schema := _properties(row.kind)
 	for key in row.fields:
 		row.fields[key] = _value(schema.get(key), row.fields[key])
 	if not row.get("entries", {}) is Dictionary:
 		error = "Invalid entry edits"
 		return
-	for edit in row.get("entries", {}).values():
+	for key in row.get("entries", {}):
+		var edit = row.entries[key]
 		if not edit is Dictionary or not edit.get("patches", {}) is Dictionary:
 			error = "Invalid grant edits"
 			return
 		if edit.has("add"): edit.add = _many(edit.add)
 		if edit.has("patches"):
 			var patches := {}
-			for target in edit.patches: patches[_one(target)] = edit.patches[target]
+			var spec = schema.get(key)
+			if not spec or not spec.multiple:
+				error = "Invalid entry patch target"
+				return
+			var target_specs := _properties(spec.target_kind)
+			for target in edit.patches:
+				var changes = edit.patches[target]
+				if not changes is Dictionary:
+					error = "Invalid entry overrides"
+					return
+				for fields in changes.values():
+					if not fields is Dictionary:
+						error = "Invalid entry fields"
+						return
+					for field in fields: fields[field] = _value(target_specs.get(field), fields[field])
+				patches[_one(target)] = changes
 			edit.patches = patches
 	for field in ["scores", "weights"]:
 		if not row.has(field): continue

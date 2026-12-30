@@ -11,7 +11,7 @@ The architecture audit puts the data model first. Keep the existing beta usable 
 - [x] 3. Generalise property definitions and groups for predefined categories. Share defaults, bounds, units, link targets and validation between editors. Keep the existing layout and behaviour.
 - [x] 4. Implement [individual publishing, Stage 1](#individual-publishing). Load only published resources in the game and protect the last good versions.
 - [x] 5. Extend [inheritance](#inheritance-duplicate-sources-and-stacking) to individual list entries. Add, disable and restore one grant while keeping future updates from the type and material.
-- [ ] 6. Support [local and reusable entries](#local-and-reusable-resources) with stable identities. Promote Ignite to a shared effect and check that it still rolls once.
+- [x] 6. Support [local and reusable entries](#local-and-reusable-resources) with stable identities. Promote Ignite to a shared effect and check that it still rolls once.
 - [ ] 7. Add Stage 2 of [individual publishing](#individual-publishing) with separate draft validation, [confirmation](#confirmation-and-review-history), batch dependency checks and inherited impact reports. Preserve incomplete drafts and review only affected values when a source changes.
 
 RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 playtest baseline](README.md#playtest-baseline-rpg-148) retains 112 definitions and moves armour examples into tests. Preserve axe settings, animations, characters and Playtest through the remaining steps. Use version 7 backups for imports. Earlier drafts can be converted in the RPG-147 checkout.
@@ -1091,12 +1091,20 @@ Start with the item or skill the designer is working on. A local entry belongs t
 | A tag or stacking group | Link the shared definition so every rule can recognise it. |
 | An animation | Share the clip. Keep playback adjustments on the action that uses it. |
 
+### Agreed local entry behaviour (RPG-151)
+
+- [x] Keep optional names and generated summaries for local effects, modifiers, conditions and triggers. Require a name when promoting. Save the new shared definition independently, preserve the original slot, and leave the draft unchanged if the save fails.
+- [x] Allow schema-valid overrides without designer permissions. Duplicate local entries and their nested conditions independently. Keep shared references, disabled grants, selections and per-use overrides.
+- [x] Evaluate nested All and Any groups with optional negation of comparisons or groups. Allow mixed shared and local children. Count each shared effect once per eligible event. Roll independent local effects separately and stack independent numerical modifiers.
+- [x] Check effective changes to other definitions before saving shared effects, modifiers, conditions or triggers. Keep metadata-only edits and fully masked changes quiet.
+- [ ] Add the dedicated controls below during the editor phase, including full affected-user details. Keep designer profiles in IDEAS.md.
+
 ### Create, reuse and edit safely
 
 - [ ] In an item or skill editor, offer **Add locally** and **Link existing**. Leave **Save as reusable** unchecked for local entries. Try +10 Strength or a condition that checks whether health is below 30%. Neither should need a separate library name. For shared-only resources, offer **Create new** and return to the same draft with the new definition selected.
 - [ ] Give each local entry a stable ID inside its owner. Reorder the list and verify that an inherited override still points to the correct entry. When promoting an entry, give the shared definition its own permanent UUID and store it in its own UUID-named `.tres` file. Keep the original entry ID for the link and preserve existing overrides.
 - [ ] On Flaming Sword add **On successful hit → 25% chance → Apply Burning**. Choose **Save as reusable**, name the effect **Ignite** and replace the inline effect with a link in the same slot. Verify one chance roll per qualifying hit, including after saving and reloading. A miss makes no roll.
-- [ ] Show **Default**, **Inherited from…**, **Shared**, **Local**, **Modified**, **Disabled** and **Calculated** where relevant. Show the source alongside changes, for example **Shared · Ignite** with **Chance · Modified here**. Offer **View original**. Before **Edit original** saves, show affected users, for example 12 weapons, 4 skills and 3 NPCs, and identify which values will stay overridden.
+- [ ] Show **Default**, **Inherited from…**, **Shared**, **Local**, **Modified**, **Disabled** and **Calculated** where relevant. Show the source alongside changes, for example **Shared · Ignite** with **Chance · Modified here**. Offer **View original**. If saving **Edit original** changes another definition's effective behaviour, show affected users, for example 12 weapons, 4 skills and 3 NPCs, and identify which values will stay overridden.
 - [ ] Let **Make local** detach a copy with the current values where local entries are allowed. Keep links to shared identities such as Burning. **Duplicate** creates an independent definition with a new ID. **Restore inherited** removes only the chosen override and follows the current source again. Verify that cancelling any of these operations leaves the draft intact.
 
 ### Example of a shared effect with overrides

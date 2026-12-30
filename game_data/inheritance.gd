@@ -15,6 +15,7 @@ static func valid(book, row: Dictionary) -> bool:
 			if part not in ["selected", "add", "filters", "patches"]: return false
 		if not edit.get("selected", false) is bool or not edit.get("filters", {}) is Dictionary: return false
 		if not book._valid_property(specs[key], edit.get("add", [])): return false
+		if not book.Local.owned(row, edit.get("add", [])): return false
 		if row.fields.has(key) and (edit.has("add") or edit.has("selected") or edit.has("filters")): return false
 		for source in edit.get("filters", {}):
 			var filter = edit.filters[source]
@@ -28,14 +29,16 @@ static func valid(book, row: Dictionary) -> bool:
 		for target in edit.get("patches", {}):
 			var changes = edit.patches[target]
 			if not book._valid_property(specs[key], [target]) or not changes is Dictionary: return false
-			var fields: Dictionary = book.properties(book.rows[target].kind)
+			var fields: Dictionary = book.properties(book.record(target).kind)
 			for source in changes:
 				if source == LOCAL:
 					if target not in row.fields.get(key, edit.get("add", [])): return false
 				elif not book.Ids.valid(source): return false
 				if not changes[source] is Dictionary: return false
 				for field in changes[source]:
-					if not fields.has(field) or not fields[field].numeric or not fields[field].accepts(changes[source][field]): return false
+					if not fields.has(field) or not book._valid_property(fields[field], changes[source][field]): return false
+					if not fields[field].numeric and specs[key].target_kind not in book.Local.KINDS: return false
+				if not book.Local.owned(row, book.Local.field_links(book, specs[key].target_kind, changes[source])): return false
 	return true
 
 
@@ -109,7 +112,7 @@ static func resolve(book, id: String, key: String, skip_local := false) -> Dicti
 			if patches.has(source):
 				grant.params.merge(patches[source], true)
 				patches.erase(source)
-			if source == LOCAL or _enabled(edit, source, book.rows[grant.id].uuid):
+			if source == LOCAL or _enabled(edit, source, book.record(grant.id).uuid):
 				active.append(grant)
 			elif owner == id:
 				disabled.append(grant)
@@ -155,7 +158,7 @@ static func enable(book, id: String, key: String, source: String, target: String
 	var edit := rule(row, key)
 	if row.fields.has(key) or id == source: return
 	var origin: String = book.rows[source].uuid
-	var uuid: String = book.rows[target].uuid
+	var uuid: String = book.record(target).uuid
 	var filter: Dictionary = edit.get("filters", {}).get(origin, {})
 	var selected: bool = filter.get("selected", edit.get("selected", false))
 	var ids: Array = filter.get("ids", [])
@@ -214,6 +217,9 @@ static func edit_list(book, id: String, key: String, next: Array) -> void:
 				enable(book, id, key, grant.source, target, true)
 				restored = true
 		if not restored: additions.append(target)
+	# Inherited entries retain source order. The editor can reorder local
+	# uses without regenerating the identities that descendants override.
+	additions.sort_custom(func(a, b): return next.find(a) < next.find(b))
 	if not row.fields.has(key):
 		edit = rule(row, key)
 		edit.add = additions
@@ -227,11 +233,12 @@ static func _clear_patch(edit: Dictionary, target: String, source: String) -> vo
 	if not sources: patches.erase(target)
 
 
-# Parameters use existing numeric property metadata. New trait parameter
-# declarations and their user-facing controls are separate work.
+# Reusable entries accept any schema-valid field. Other resource kinds
+# retain the original numeric parameter rules.
 static func override_value(book, id: String, key: String, source: String, target: String, field: String, value: Variant) -> bool:
-	var spec = book.properties(book.rows[target].kind).get(field)
-	if not spec or not spec.numeric or not spec.accepts(value): return false
+	var spec = book.properties(book.record(target).kind).get(field)
+	if not spec or not book._valid_property(spec, value): return false
+	if not spec.numeric and book.record(target).kind not in book.Local.KINDS: return false
 	var row: Dictionary = book.rows[id]
 	var edit := rule(row, key)
 	var origin: String = LOCAL if source == id else book.rows[source].uuid
@@ -240,7 +247,7 @@ static func override_value(book, id: String, key: String, source: String, target
 		var base = book.values(target)[field]
 		if source != id: base = grant.params.get(field, base)
 		var patch: Dictionary = edit.get_or_add("patches", {}).get_or_add(target, {}).get_or_add(origin, {})
-		if is_equal_approx(value, base):
+		if book.Store._equivalent(value, base):
 			patch.erase(field)
 			if not patch: _clear_patch(edit, target, origin)
 		else:
@@ -258,8 +265,9 @@ static func resolve_missing(book, id: String, key: String, target: String, sourc
 		if keep:
 			var added: Array = row.fields[key] if row.fields.has(key) else edit.get_or_add("add", [])
 			if target in added: return false
-			added.append(target)
-			edit.patches[target][LOCAL] = issue.params
+			var retained: String = book.Local._copy_link(book, row, target, {})
+			added.append(retained)
+			edit.patches.get_or_add(retained, {})[LOCAL] = issue.params
 		_clear_patch(edit, target, source)
 		_store(row, key, edit)
 		return true

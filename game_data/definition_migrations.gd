@@ -2,7 +2,7 @@ extends RefCounted
 ## Record format is independent of the version 7 snapshot container.
 ## Upgrade owned dictionaries only. Stores compare upgraded records so loading
 ## or saving another definition never rewrites an untouched legacy file.
-const CURRENT := 2
+const CURRENT := 3
 
 
 static func upgrade(record: Dictionary) -> String:
@@ -17,5 +17,6 @@ static func upgrade(record: Dictionary) -> String:
 			record.slot_order = moves.keys()
 	# v2 adds optional per-entry edits. Preserve v0/v1 whole-list replacements,
 	# including empty arrays and ordering. Never infer intent from today's parent.
+	# v3 embeds optional local entries. Existing direct links remain unchanged.
 	record.schema_version = CURRENT
 	return ""

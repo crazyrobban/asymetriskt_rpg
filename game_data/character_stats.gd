@@ -17,13 +17,7 @@ func _init(data: Library) -> void:
 
 
 func allowed(condition: String, context: Dictionary) -> bool:
-	if not condition: return true
-	var c := book.values(condition)
-	var actual: float = context.get(c.stat, 0.0)
-	match c.compare:
-		"Below": return actual < c.threshold
-		"At least": return actual >= c.threshold
-	return is_equal_approx(actual, c.threshold)
+	return Library.Local.allowed(book, condition, context)
 
 
 func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dictionary = {}) -> Dictionary:
@@ -63,9 +57,18 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 			if skill not in grants: grants.append(skill)
 		if row.get("effects", []):
 			var settings: Dictionary = {} if id == "action" else Library.Entries.resolve(book, id, "effects").settings
-			for fx in row.effects:
+			for token in row.effects:
+				# Deduplicate by shared identity before rolling. Two independent
+				# inline entries retain separate identities even with equal fields.
+				var fx: String = token
+				var params: Dictionary = settings.get(token, {})
+				if token.begins_with("@"):
+					var use := book.record(token)
+					if use.shared:
+						fx = use.shared
+						params = use.fields.merged(params, true)
 				if fx not in active_links: active_links.append(fx)
-				Library.Entries.combine(effect_params, ambiguous, fx, settings.get(fx, {}))
+				Library.Entries.combine(effect_params, ambiguous, fx, params)
 		if not row.get("modifiers", []): continue
 		var grants_here := []
 		if id == "action":

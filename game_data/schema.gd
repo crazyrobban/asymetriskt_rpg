@@ -66,7 +66,8 @@ static func fields(kind: String) -> Dictionary:
 			"stacking": ["Refresh", STACK], "max_stacks": [1, 1, 100, 1, ""], "tags": [[], "@Tags"]}
 	elif kind == "Triggers": f = {"event": ["On hit", EVENTS]}
 	elif kind == "Conditions":
-		f = {"stat": ["health", "@Stats"], "compare": ["Below", ["Below", "At least", "Equal"]], "threshold": [30, -100000, 100000, 0.1, ""]}
+		f = {"mode": ["Compare", ["Compare", "All", "Any"]], "negate": [false], "children": [[], "@Conditions"],
+			"stat": ["health", "@Stats"], "compare": ["Below", ["Below", "At least", "Equal"]], "threshold": [30, -100000, 100000, 0.1, ""]}
 	elif kind == "Characters":
 		f = {"weapon": ["iron_axe", "@Weapons"], "race": ["", "@Races"], "class_id": ["", "@Classes"],
 			"subclass": ["", "@Subclasses"], "traits": [[], "@Traits"], "perks": [[], "@Perks"],

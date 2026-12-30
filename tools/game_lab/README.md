@@ -182,8 +182,19 @@ The game reads published definitions only. Missing gameplay overrides use the ga
 
 - [Schema](../../game_data/schema.gd) lists the supported kinds and compact field declarations. [Property definitions](../../game_data/property_definition.gd) expose their defaults, numeric bounds, units, choices and link targets by name. Use `book.properties(kind)` in editors and validation.
 - [Navigation](navigation.gd) controls menu placement. [Editor layout](editor_layout.gd) groups fields and supplies help, with dedicated [weapon](weapon_layout.gd) and [armour](armour_layout.gd) pages. Moving a menu entry or changing a caption leaves the stored kind and field keys intact.
-- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 2. Version 1 and unversioned lists keep their order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
+- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 3. Older definitions keep their links, list order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
 - For a future format change, add an ordered migration step and test an older record beside a current one. Preserve UUIDs, relationships and slot order. Use the same upgrade for project files, backup entries and published snapshots.
+
+## Local and reusable entries (RPG-151)
+
+An embedded effect, modifier, condition or trigger lives in its owner's file. It can have a name or show a summary of its settings. Each use has its own stable ID. A reusable definition has a separate permanent UUID and can be linked by many owners. Stats, skills, traits and tags keep shared identities.
+
+The [entry model](../../game_data/local_entries.gd) supports local creation, linking, field edits, duplication, promotion and detaching. The dedicated authoring controls are planned for the editor phase. The existing Game Data editor checks shared edits on **Save entry** and **Save all**. When another definition would change, review the affected uses before saving. Cancelling leaves the draft editable. Renames and fully overridden changes do not prompt.
+
+- Promotion saves a named reusable definition independently through the editor's persistence callback. The draft keeps the same slot and now points to the shared definition. Cancel the owner and the new definition stays in the library. Nothing publishes automatically.
+- Copying an item gives its embedded entries fresh IDs. Shared links keep their targets. Detaching takes the current settings, including local exceptions.
+- Conditions support **Compare**, **All** and **Any**. **Negate** reverses a comparison or a group. Groups can mix local and shared children. Circular links and empty All or Any groups cannot be saved.
+- One shared effect rolls once per matching event, even with multiple grants. Independent local effects roll separately. Numerical modifiers can stack. The [Ignite test](../../tests/game_lab_reusable.gd) uses the existing periodic damage fields. Standalone statuses and extended targeting come later.
 
 ## Code and checks
 
@@ -192,6 +203,8 @@ The game reads published definitions only. Missing gameplay overrides use the ga
 ```sh
 godot --headless --path . --fixed-fps 60 --script tests/game_data.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_foundation.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_inheritance.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_reusable.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_storage.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_publishing.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd

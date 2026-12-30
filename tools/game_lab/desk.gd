@@ -1,4 +1,5 @@
 extends "res://tools/combat_lab_beta/chrome.gd"
+const Impact := preload("res://tools/game_lab/entry_impact.gd")
 const Book := preload("res://game_data/library.gd")
 const S := Book.S
 const Navigation := preload("res://tools/game_lab/navigation.gd")
@@ -301,6 +302,9 @@ func choose(id: String) -> void:
 
 
 func jump(id: String, page: String = "Properties") -> void:
+	if id.begins_with("@"):
+		var entry := book.record(id)
+		id = entry.shared if entry.get("shared", "") else Book.Local.owner_of(book, id)
 	if weapon_filter_id and weapon_filter_id not in book.lineage(id): weapon_filter_id = ""
 	if book.rows.has(id) and book.rows[id].kind in ["Weapons", "Weapon types"]:
 		if not Layout.Weapon.matches(book.values(id), grip_filter.selected, combat_filter.selected):
@@ -564,7 +568,24 @@ func _commit(candidate: Book) -> bool:
 	return true
 
 
-func save_edits(keys: Array, save_npcs := false) -> bool:
+func _review_shared(keys: Array, proceed: Callable) -> bool:
+	if not keys.any(func(id): return book.rows[id].kind in Book.Local.KINDS and baseline.rows.has(id) and book.rows[id] != baseline.rows[id]):
+		return false
+	var previous := Book.new(false)
+	previous.install(baseline)
+	var proposed := Book.new(false)
+	proposed.install(baseline.duplicate(true))
+	for id in keys: proposed.rows[id] = book.rows[id]
+	for id in book.rows:
+		if not proposed.rows.has(id): proposed.rows[id] = book.rows[id]
+	var report := Impact.affected(previous, proposed, keys)
+	if not report: return false
+	ask("Save changes to shared definitions?", Impact.summary(book, report), proceed)
+	return true
+
+
+func save_edits(keys: Array, save_npcs := false, reviewed := false) -> bool:
+	if not reviewed and _review_shared(keys, save_edits.bind(keys, save_npcs, true)): return false
 	var changes := {}
 	for key in keys: changes[key] = book.rows[key]
 	if not persist(changes, save_npcs): return false
@@ -617,8 +638,9 @@ func discard() -> void:
 		redraw_all())
 
 
-func save_profile() -> void:
+func save_profile(reviewed := false) -> void:
 	get_viewport().gui_release_focus()
+	if not reviewed and _review_shared(book.rows.keys(), save_profile.bind(true)): return
 	var candidate := Book.new()
 	candidate.install(book.snapshot())
 	candidate.store = book.store
