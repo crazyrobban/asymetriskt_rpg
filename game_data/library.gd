@@ -1,5 +1,6 @@
 extends Resource
 ## Authoring data only. Current health, timers and stacks live on each combatant.
+const Checks := preload("res://game_data/condition_values.gd")
 const Work := preload("res://game_data/work_flags.gd")
 const Targets := preload("res://game_data/modifier_targets.gd")
 const Owners := preload("res://game_data/stat_owners.gd")
