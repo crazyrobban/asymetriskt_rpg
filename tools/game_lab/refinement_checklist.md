@@ -1111,9 +1111,9 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 ## Animation tab and navigation from Game Data
 
-### Four main tabs
+### Five main tabs
 
-- [ ] Open **Game Data** first. Keep **Character** for builds, equipment, proficiency and loadouts. Expand **Actions** into **Animation** and keep **Playtest** for testing the result. Retire the separate **Combos** main tab once both of its tools have moved.
+- [ ] Open **Game Data** first. Keep **Character** for builds, equipment, proficiency and loadouts. Expand **Actions** into **Animation**, add **AI & Behaviour** for decision-making and keep **Playtest** for testing the result. Retire the separate **Combos** main tab once both of its tools have moved.
 - [ ] Move **Action Design** to **Animation**. Compare the end of Heavy Diagonal with the start of Underhand in full screen. Scrub across the transition, check hand positions, foot placement and swing direction, and explain how the second swing carries the first swing's momentum. Compare with repeating a strike from the same side, which may need time to bring the axe back.
 - [ ] Move **Chain Builder** to **Game Data**. Choose allowed follow-ups, requirements and benefits for each chain. Try allowing Heavy Attack → Underhand and giving the second strike a damage bonus. Open the pair in **Action Design** to review the transition. Verify that previewing a pair never unlocks a follow-up or changes its bonus.
 
@@ -1166,3 +1166,57 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] Keep **Editing scope** visible. From Frostbite's Heavy Attack offer **Frostbite only** by default, **Great Axe weapon type**, **Shared Heavy Attack skill** and **Original animation**. Explain who will receive each change. When opening a shared skill directly from Game Data, show the shared skill as the target and provide **Back to skill**.
 - [ ] Switch Frostbite alone from Standard to Explosive Diagonal. Verify that Iron Great Axe still uses Standard, unrelated inherited settings still update and **Restore inherited** removes only Frostbite's variation choice. Compare with changing the Great Axe type and check that local exceptions remain intact.
 - [ ] Before saving a shared edit, list affected users and preserved overrides. For example, “This animation is used by 14 weapons and 6 skills. Changes will affect everyone who inherits these settings.” Calculate the counts from actual links. Verify that cancelling leaves the shared animation and every user unchanged.
+
+## AI & Behaviour editor and reusable profiles
+
+### Open behaviour from Game Data
+
+- [ ] Give **AI & Behaviour** its own main tab. In Game Data, show a read-only behaviour summary and **Open behaviour editor** on the relevant definition. Open the selected source directly, show the editing scope and offer **Back to item** or **Back to skill**. Preserve the draft, selection and filters on return.
+- [ ] Try **Game Data → Weapon types → Great Axe**. Show the Heavy Two-Handed behaviour profile, a preferred distance of 1.8–2.4 m, a preference for heavy attacks and sweeping attacks against groups. Open the editor with Great Axe selected. Keep the behaviour profile separate from an animation set with the same name.
+- [ ] In **Overview**, select an NPC and inspect its combined behaviour. Show the source of each rule, why it is active or unavailable and a link to edit that source. Keep personality separate from proficiency. Test a reckless master swordsman who takes risks while still timing parries and managing stamina well.
+
+| Subtab | What to inspect or edit |
+| --- | --- |
+| Overview | Combined behaviour, sources and active overrides |
+| Combat | Aggression, positioning, attack selection and defence |
+| Movement | Pursuit, retreat, strafing and preferred distance |
+| Awareness | Vision, hearing, detection and threat assessment |
+| Social | Responses to players, allies, enemies and crimes |
+| Routines | Patrols, work, sleep and wandering |
+| Personality | Courage, caution, aggression and individual variation |
+| Coordination | Teamwork, protecting allies and group tactics |
+
+### Reusable profiles and sources
+
+- [ ] Create, assign, inherit and duplicate reusable behaviour profiles. Try Cautious Melee Fighter, Aggressive Melee Fighter, Defensive Shield Fighter, Ranged Skirmisher, Protective Healer, Cowardly Civilian and Territorial Animal. Allow a single local rule without requiring a new profile.
+- [ ] Show **Inherited behaviour** and **Local behaviour**. Offer **Add behaviour**, **Link existing behaviour**, **Override**, **Disable** and **Restore inherited**. Default to the source the designer opened. For Frostbite, offer **Frostbite only**, **Great Axe weapon type** and **Shared behaviour profile**. Preview affected users before saving a shared change.
+- [ ] Build an Orc Berserker with a great axe. Let Orc increase aggression, Berserker encourage risk at low health, Great Axe suggest distance and sweeping attacks, Master proficiency improve timing and selection, Reckless reduce retreat and the individual NPC protect a particular ally. Change one source at a time and inspect the difference.
+- [ ] Let each source contribute rules while relevant. Try a trait that favours structurally damaged targets, heavy armour that encourages blocking when available and a healing potion used below 30% health. Remove the source and verify that unrelated rules remain. Behaviour can suggest using an available skill. It cannot grant the skill or bypass its requirements.
+
+### Create an item rule on Frostbite
+
+- [ ] In **Game Data → Weapons → Frostbite**, show Great Axe as inherited behaviour with no additions or overrides. Open **AI & Behaviour** to see inherited rules for maintaining distance, sweeping groups, using heavy attacks against vulnerable opponents and avoiding attacks at low stamina.
+- [ ] Choose **Add behaviour**. Offer **Action** to propose a move such as Frozen Cleave, **Preference** to favour an existing option such as attacking frozen enemies, and **Restriction** to forbid a choice such as using fire attacks against fire-immune targets. Reuse existing properties, stats, statuses, tags and conditions.
+- [ ] Name the rule **Freeze vulnerable opponents**. Choose **Combat → Action → Use skill → Frozen Cleave**. Try High priority, 80% chance and a 10-second behaviour cooldown. Keep these separate from the skill's own cooldown, resource cost and chance to apply Frozen.
+
+| Target | Condition | Value |
+| --- | --- | --- |
+| Enemy | Health below | 50% |
+| Enemy | Does not have status | Frozen |
+| Self | Stamina above | 40% |
+| Enemy | Within range of | Frozen Cleave |
+
+- [ ] Provide **Add condition**, **Save as reusable behaviour** (off by default), **Save** and **Cancel**. Generate a readable summary such as “When an enemy in range has less than half health and is not frozen, consider Frozen Cleave if your stamina is above 40%.” Show chance and cooldown beside it.
+- [ ] Verify the rule stays on Frostbite alone. Promote it to a reusable rule and replace the local entry with a link. Confirm that it runs once. Disable and restore an inherited rule without changing other axes. Unequip Frostbite and check that its item rule disappears even if the NPC knows Frozen Cleave independently.
+
+### Teach a skill how to be used
+
+- [ ] Open **Game Data → Skills → Greater Heal → Open behaviour editor**. Keep the 150 health restored, 40 mana cost and 15-second cooldown in Game Data. In AI & Behaviour, prefer an injured ally below 40% health, enable **Avoid overhealing** and set High priority.
+- [ ] Grant Greater Heal through a class, weapon, proficiency reward and another independent source in separate trials. Check that the same guidance follows the skill. Verify that insufficient mana, an active cooldown or losing the last grant prevents use. Try a group preference on Frozen Cleave alongside Frostbite's item rule and inspect both contributions to the same action.
+- [ ] Try **Heavy Attack** against a staggered opponent in range with stamina above 40%, High priority, 85% chance and a 3-second behaviour cooldown. For a civilian attacked by a player, try **Flee towards nearest guard** with 100% chance. Show which conditions passed and whether a valid destination exists.
+
+### Scenario preview and Playtest
+
+- [ ] Set health to 30%, stamina to 65%, enemy distance to 2.1 m, enemy status to Exposed and nearby allies to two. Offer **Simulate decision**, **Run 100 simulations** and **Open in Playtest**. Show why each option was considered or rejected. Distinguish a rule's configured chance from how often an action was actually selected.
+- [ ] Example results from 100 trials might show 65 heavy attacks, 20 light attacks, 10 blocks and 5 retreats. Calculate results from the trials. Compare with the behaviour monitor and event history in Playtest using the same starting conditions.
+- [ ] Prepare a competing-behaviours trial where all four choices are possible. Give the NPC low health, a wounded ally, an exposed opponent and three enemies in reach of Frozen Cleave. Compare healing the ally, exploiting Exposed, retreating and striking the group. Leave the choice between them open for design and testing.
