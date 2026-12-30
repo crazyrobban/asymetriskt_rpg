@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Resistance",
+"maximum": 100,
+"unit": "%"
+},
+&"internal_name": "bleed_resist",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Bleed Resist",
+&"uuid": "f53e10f8-e33f-55a1-b1f4-6ceca3efd110"
+}

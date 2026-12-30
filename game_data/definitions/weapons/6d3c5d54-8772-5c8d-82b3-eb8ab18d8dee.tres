@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "frost",
+"kind": "Weapons",
+"moves": {
+"frost_nova": {
+"skill": "5181cfe0-309d-5f5d-89d9-e021eda95778"
+},
+"parry": {
+"patch": {
+"effects": ["Add", ["04829bbf-f1a3-5fe3-9b23-2e791423409f"]]
+}
+}
+},
+"note": "",
+"parent": "539cb7a3-a054-50b9-bae1-c322f9de6fea",
+&"slot_order": ["frost_nova", "parry"],
+"title": "Frostbite",
+&"uuid": "6d3c5d54-8772-5c8d-82b3-eb8ab18d8dee"
+}
