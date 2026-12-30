@@ -303,6 +303,7 @@ func fall() -> void:
 	check(defeats == 1 and spoils == 0 and not player.target_lock.target, "Death did not disengage immediately")
 	await frames(300)
 	check(spoils == 1 and not king.visible and not king.is_physics_processing(), "Boss did not finish dissolving")
+	check(king.assault.get_child_count() == 0, "Hidden boss retained effects after the final embers")
 	check(current_scene.has_node("Spoils") and current_scene.get_node("Spoils").global_position == king.global_position,
 			"Missing guaranteed chest")
 	check(get_nodes_in_group("fallen_imps").is_empty(), "Shaman could revive the boss")

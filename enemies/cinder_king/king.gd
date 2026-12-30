@@ -407,6 +407,8 @@ func _fall_apart(before: float, frame: float) -> void:
 	_glow(smoothstep(60.0, 83.0, frame), smoothstep(82.0, 126.0, frame))
 	if elapsed >= _duration - 0.00001:
 		set_physics_process(false)
+		# Hidden one-shot emitters can stop ticking before they signal finished.
+		assault.cancel()
 		footprints.set_process(false)
 		if _embers:
 			_embers.set_process(false)
