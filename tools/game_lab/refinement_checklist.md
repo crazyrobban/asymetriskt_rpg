@@ -73,3 +73,66 @@ Proposed for Game Lab. All prices and multipliers below are examples for playtes
 - [ ] Add a merchant preview beside the item value. Show **You receive** when selling and **You pay** when buying. Adjust the merchant's buying and selling rates separately, then test bargaining skill, reputation, local supply and demand, merchant specialisation and whether the goods are stolen. Show each adjustment in gold.
 - [ ] Try selling the same 400-gold breastplate to a blacksmith who pays 75% and an innkeeper who pays 50%. The player should receive 300 or 200 gold respectively. If the blacksmith charges 125% to sell it back, the player pays 500 gold.
 - [ ] Check that the **Can be sold** and **Can be traded** settings work independently and that changing merchants never changes the item's stats, rarity or condition.
+
+## Persistent storage and publishing
+
+Proposed workflow for Game Lab. A designer should be able to save one definition, close the lab and come back to it without publishing unfinished work.
+
+### Save, reopen and publish
+
+- [ ] Give the Game Data library a common way to load, save, find and delete definitions. Keep those operations independent of the file format or database so the editors can use the same controls if storage changes.
+- [ ] Start with one human-readable Godot resource (`.tres`) or JSON file per definition, grouped by category. Try `game_data/materials/`, `game_data/armour_types/`, `game_data/armour/`, `game_data/weapons/`, `game_data/skills/` and `game_data/effects/`. Use stable IDs for links so moving or renaming files preserves relationships.
+- [ ] Make **Save** persist the current definition immediately. Require no second **Save draft** step. **Cancel** discards only unsaved edits. If a write fails, preserve the previous file and keep the editor open with the work recoverable.
+- [ ] Try creating Mithril from the breastplate form. Save the material, cancel the breastplate and restart Game Lab. Mithril should still be available. The unfinished breastplate should be absent.
+- [ ] Keep editable drafts and published content separate. Under **Publish to game**, preview changes, check for missing links, duplicate IDs and inheritance loops, then export a consistent set of Godot resources. If validation fails, show the affected definitions and keep the previous published version playable.
+- [ ] Keep versions for balance comparisons and rollback. Test a new Mithril protection multiplier in the lab, confirm the game still uses the previous value, publish, then restore the earlier version. Verify the game runs without the editor or a database connection.
+
+### Search and impact preview
+
+- [ ] Before saving a shared change, list direct and indirect users by category. For Mithril, follow links to breastplates, helmets, gloves, great axes, swords, recipes, loot tables, merchants and NPC loadouts. Distinguish references from values that actually change because some pieces override the shared setting.
+- [ ] Try a sample preview such as “This change affects 37 items, 12 crafting recipes and 8 NPCs.” Let designers open each list and inspect the old and new values.
+- [ ] Test searches for two-handed weapons with more than 100 damage, Mithril armour, enemies that can inflict bleeding, skills missing animations, items with manual gold values and unused materials.
+
+### Storage options and collaboration
+
+- [ ] Compare approaches using the same sample library. Start with text files for offline work, readable Git changes and per-file history. Evaluate local SQLite if indexed searches or relationship queries become slow. Compare loading time, search speed, migration effort and merging concurrent edits. SQLite still works offline, but sharing one database file through Git makes changes harder to review.
+- [ ] Consider a shared database if the team needs live collaboration. Try Paul creating Mithril, Robert equipping an NPC with Mithril armour and Linus designing a Mithril weapon. Confirm both editors see the saved material with the same ID before anyone publishes it to the game.
+- [ ] Test two designers editing the same material. Warn before overwriting a newer revision, let them compare changes and handle lost connections without losing drafts. Track creator, last editor, timestamps, revision history and review status. Restore an earlier revision without changing its ID.
+
+## Permanent definition IDs and instance IDs
+
+A **definition ID** identifies the shared design in Game Lab. An **instance ID** identifies one particular item or character in a saved world. Many instances can refer to one definition.
+
+### Identity in Game Lab
+
+- [ ] Assign a permanent UUID automatically when creating each reusable definition. Cover weapons, armour, accessories, types, materials, skills, actions, animations, effects, modifiers, traits, stats, calculations, classes, races, proficiency profiles, NPC and character templates, quests, dialogue, loot tables and crafting recipes.
+- [ ] Separate the three fields below. Designers should be able to select a definition by name without typing or memorising a UUID.
+
+| Field | Iron Great Axe example | Editing rule |
+|---|---|---|
+| Definition ID | `550e8400-e29b-41d4-a716-446655440000` | Generated once, read-only and used for references |
+| Internal name | `iron_great_axe` | Readable developer label. Check for conflicts and warn about scripts or tools using the old name before renaming. |
+| Display name | Iron Great Axe | Editable player-facing name that can be translated |
+
+- [ ] Add a collapsible **Identity → Technical information** section. Show the UUID with a **Copy ID** button, internal name, creation and modification dates, outgoing dependencies and an incoming reference count with links to the definitions using it.
+- [ ] Keep the ID when editing, renaming, saving, reloading, publishing or restoring a revision. Give duplicates and new variants fresh IDs while keeping their intended links. Never assign a deleted definition's ID to a new record. Block deletion while references remain or offer an explicit replacement.
+- [ ] Link a Mithril Breastplate to the Plate type, Mithril material, Magic Resistance trait and Reflect Damage effect by definition ID. Rename Mithril to Moonsteel. Verify that armour, weapons, crafting recipes and merchants still reference the same material and that the other three links remain intact.
+
+### Migrate and verify existing content
+
+- [ ] Back up older drafts and build an old-key-to-UUID map once for shared definitions. Migrate references together, including parents, equipment, movesets, animation assignments, proficiency scores and skill pools. Preserve existing readable keys such as `iron_great_axe` as internal names. Check built-in IDs used directly by scripts.
+- [ ] Reuse the same mapping across the team's drafts for confirmed shared definitions. Flag ambiguous matches for review. Two people may have independently created different records called `heavy_attack`. Verify they remain distinct after combining their work.
+- [ ] Compare record counts, links, inherited values and calculated stats before and after migration. Reopen, migrate again and publish a test copy. IDs must stay unchanged. Report unresolved links and keep the original draft recoverable.
+
+### Individual items in inventories and multiplayer
+
+| Saved property | Robert's axe | Paul's axe |
+|---|---|---|
+| Shared definition ID | Same Iron Great Axe UUID | Same Iron Great Axe UUID |
+| Instance ID (shortened for display) | `a31f…` | `b72c…` |
+| Durability | 85/100 | 32/100 |
+| Enchantment | Fire | Frost |
+| Owner | Robert | Paul |
+
+- [ ] When implementing inventories, give each newly created axe its own instance ID and store its definition ID alongside it. Keep owner, current durability and individual enchantments on the instance. Damaging Robert's axe should leave Paul's axe and the shared design unchanged.
+- [ ] Trade Robert's axe to Paul, drop it, pick it up, save, reload and reconnect both players. Verify that both clients agree on the same two instance IDs and their individual state. Trading transfers ownership while preserving identity. Creating a third axe gives it a new instance ID.
