@@ -170,7 +170,9 @@ Read the signs from any approach. At the [junction inside the east gate](docs/sc
 
 The world spans 6.4 km from south to north. All ten areas stay loaded, so you can retrace your steps and recover dropped gear. In solo play, **R** generates a new layout and returns drops to your travel kit. Your saved inventory stays unchanged.
 
-Danger labels indicate planned difficulty. Camps have no enemies yet. The [Outfitter](docs/screenshots/north-road-outfitter.jpg) and [Provisions](docs/screenshots/north-road-provisions.jpg) merchants greet you at their counters. Trading is planned for RPG-94.
+Danger labels indicate planned difficulty. Camps have no enemies yet.
+
+Meet [Highhaven’s shopkeepers](docs/screenshots/north-road-shopkeepers.jpg) in the sanctuary square. Look for wheat on the green [Provisions](docs/screenshots/north-road-provisions.jpg) awning and shears on the red [Outfitter](docs/screenshots/north-road-outfitter.jpg) awning. Walk up to the front of either counter to see the grocer wave or the tailor present his wares. The displays are decorative. Trading is planned for RPG-94. See [market art and previews](tools/market/README.md) to rebuild the props or take screenshots.
 
 Thornwood has a small underground cave east of the road, marked on the map. Its descending entrance and three connected chambers vary with the world seed. The cave is almost completely dark: open the inventory with **I** and equip the torch from your bag. It occupies the off hand, replacing a shield or other off-hand item and leaving no room for a two-handed weapon. Walk inside and back out without a loading screen. The cave prototype has no enemies or loot.
 
@@ -626,6 +628,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/upscaling.gd` | Load invalid and unsupported FSR presets. Repeat on OpenGL to check the disabled selector. |
 | `godot --path . --audio-driver Dummy --rendering-method forward_plus --rendering-driver vulkan --script tests/upscaling.gd -- --full-hd` | Check the actual 3D buffers, compare HUD pixels across presets and restore the original resolution and MSAA. Omit `-- --full-hd` on smaller displays. |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all eight terrain sections and both bridges in both directions while tracking camps, vendors and dropped gear |
+| `godot --headless --path . --fixed-fps 60 --script tests/market.gd` | Check vendor positions, civilian clothing, displays, side access and greeting clearance across four town seeds |
 | `godot --headless --path . --fixed-fps 60 --script tests/cave.gd -- --seed=681` | Check 64 cave layouts, traverse the cave, rotate the camera near walls and equip the torch |
 | `godot --headless --path . --fixed-fps 60 --script tests/byways.gd` | Check 64 seeds, four generated layouts, 24 junction approaches, map controls, scenery access, all 13 passes and Highhaven’s safe boundary. Travel both side roads and their connecting paths in both directions |
 | `godot --headless --path . --fixed-fps 60 --script tests/sanctuaries.gd` | Check solo entry, rerolls, lighting, worker animations, wound care, the vigil, the funeral procession and crows |
@@ -686,7 +689,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Check facial sliders, skin, blinks, expressions, hands, outfit fit and saved appearances |
-| `godot --path . --disable-render-loop --audio-driver Dummy --script tests/eyelids.gd` | Use a graphics driver to check all 990 closed-eye views and confirm both eyes reopen in close-up |
+| `godot --path . --disable-render-loop --audio-driver Dummy --script tests/eyelids.gd` | Check 990 player and 90 shopkeeper views on a graphics driver, including smiles, and confirm both eyes reopen |
 | `godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd` | Check hair meshes, hat changes, braid clearance, walking, spring damping and teleport recovery |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, character switching, masked invites, retries, host-only start, leaving and rejoining |

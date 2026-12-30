@@ -4,6 +4,7 @@ extends SceneTree
 
 const Portrait := preload("res://characters/portrait.tscn")
 const Appearance := preload("res://characters/appearance.gd")
+const Keeper := preload("res://levels/world/north_road/shopkeeper.gd")
 # Aperture, tilt and spacing. Include neutral, all corners and two wide-set variants.
 const SETTINGS := [
 	Vector3i(46, 48, 42), Vector3i(100, 48, 100), Vector3i(46, 0, 100),
@@ -47,26 +48,45 @@ func run() -> void:
 			rig.apply(role, look)
 			for attack in [0.0, 0.31]:
 				rig.pose_details(attack, 0.0)
-				rig._blink_in = 0.0
-				rig.blink(0.073)
-				for angle in [0.0, -0.77, 0.77, -1.23, 1.23]:
-					for pitch in [-0.35, 0.0, 0.33]:
-						var exposed := await visible_pixels(portrait, stage, angle, pitch)
-						if exposed != Vector2i.ZERO:
-							push_error("%s %s at %s, %s left %s pixels visible" % [role, eyes, angle, pitch, exposed])
-							quit(1)
-							return
-						views += 1
-				# A missing eye insert or an empty viewport must not pass.
-				rig.blink(0.15)
-				var open := await visible_pixels(portrait, stage, 0.0, 0.0)
-				if mini(open.x, open.y) < 500:
-					push_error("%s %s did not reopen both eyes" % [role, eyes])
+				if not await check_blink(portrait, stage, "%s %s" % [role, eyes],
+						[0.0, -0.77, 0.77, -1.23, 1.23], [-0.35, 0.0, 0.33]):
 					quit(1)
 					return
+	# The shopkeepers use the opposite end of the focus morph to smile.
+	# Check the inner corners from below as well as a normal standing view.
+	for role: String in ["Warrior", "Rogue"]:
+		var tailor := role == "Warrior"
+		var actor = portrait.display("Test", role, Keeper.TAILOR if tailor else Keeper.GROCER)
+		actor.human._sclera.material_override = marker
+		for smile in [0.09, 0.52, 0.59 if tailor else 0.71]:
+			actor.human.set_focus(-smile)
+			if not await check_blink(portrait, stage, "%s smile %s" % [role, smile],
+					[0.0, -0.26, 0.26, -0.82, 0.82], [-0.49, 0.0, 0.33]):
+				quit(1)
+				return
 	portrait.free()
 	print("PASS: ", views, " closed-eye views and all open-eye controls")
 	quit()
+
+
+func check_blink(portrait: Control, stage: SubViewport, label: String, angles: Array, pitches: Array) -> bool:
+	var rig = portrait.model.human
+	rig._blink_in = 0.0
+	rig.blink(0.073)
+	for angle in angles:
+		for pitch in pitches:
+			var exposed := await visible_pixels(portrait, stage, angle, pitch)
+			if exposed != Vector2i.ZERO:
+				push_error("%s at %s, %s left %s pixels visible" % [label, angle, pitch, exposed])
+				return false
+			views += 1
+	# A missing eye insert or an empty viewport must not pass.
+	rig.blink(0.15)
+	var open := await visible_pixels(portrait, stage, 0.0, 0.0)
+	if mini(open.x, open.y) < 500:
+		push_error("%s did not reopen both eyes" % label)
+		return false
+	return true
 
 
 func visible_pixels(portrait: Control, stage: SubViewport, angle: float, pitch: float) -> Vector2i:

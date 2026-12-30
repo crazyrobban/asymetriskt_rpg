@@ -2,246 +2,91 @@ extends RefCounted
 ## Highhaven's two vendor sites. Keep their stable names and markers for RPG-94.
 
 const Craft := preload("res://levels/world/architecture.gd")
-const Trees := preload("res://levels/world/trees.gd")
 const Heraldry := preload("res://levels/world/north_road/heraldry.gd")
-const Person := preload("res://player/class_model.gd")
-const Gear := preload("res://inventory/gear.gd")
-const BEAM := Craft.OAK
+const Keeper := preload("res://levels/world/north_road/shopkeeper.gd")
+const COUNTER := preload("res://assets/market/counter.res")
+const CASKS := preload("res://assets/market/casks.res")
+const BOOTS := preload("res://assets/market/boots.res")
+const GRAIN := preload("res://assets/market/grain.res")
+const GREEN := preload("res://assets/market/green_canvas.res")
+const RED := preload("res://assets/market/red_canvas.res")
+const FABRICS := preload("res://assets/market/fabrics.res")
+const PROVISIONS := preload("res://assets/market/provisions.res")
+
+# Roadside carts and camp barrels still use the small shared geometry batch.
 const WOOD := Craft.PINE
-const LINEN := Color("fff0cb")
 const FRUIT := [Color("c44125"), Color("a7a431"), Color("f39921"), Color("892c4a")]
-const CLOTH := [Color("8b3831"), Color("235362"), Color("d98c2a"), Color("5b4566")]
-
-
-# Cosmetic only. Keep the vendor markers free for the trading system.
-class Keeper extends Person:
-	@onready var visitor: Node3D = get_tree().get_first_node_in_group("local_player")
-	var _phase := 0.0
-	var _look := 0.0
-	var _greeted := false
-	var _nod := 1.0
-	var _elapsed := 0.0
-	var _clock := 0.0
-
-	func _process(delta: float) -> void:
-		if not visitor:
-			return
-		var offset := to_local(visitor.global_position)
-		var distance := offset.length()
-		if distance > 36:
-			_greeted = false
-			_elapsed = 0.0
-			return
-		# A glance or nod needs full precision up close. At the other
-		# stalls only slow breathing is visible. Offset the two skeletons
-		# by half a tick so their skinning work doesn't land together.
-		var rate := 24.0 if distance < 13.0 else 12.0
-		var offset_tick := 0.5 if base_class == "Warrior" else 0.0
-		_clock += delta
-		_elapsed += delta
-		if distance > 5.5 and _nod >= 1.0:
-			var beat := _clock * rate + offset_tick
-			if floori(beat) == floori(beat - delta * rate) and _elapsed < 1.3 / rate:
-				return
-		delta = _elapsed
-		_elapsed = 0.0
-		_phase += delta * (1.55 if base_class == "Warrior" else 1.84)
-		var facing := smoothstep(0.25, 1.8, -offset.z)
-		var interest := facing * (1.0 - smoothstep(5.5, 10.0, distance))
-		if not _greeted and distance < 4.7 and facing > 0.78:
-			_greeted = true
-			_nod = 0.0
-		elif distance > 8:
-			_greeted = false
-		_nod = minf(1, _nod + delta * 1.21)
-		var yaw := clampf(atan2(-offset.x, -offset.z), -0.91, 0.91)
-		var aim := lerpf(sin(_phase * 0.54) * 0.17, yaw, interest)
-		_look = lerpf(_look, aim, 1.0 - exp(-5.4 * delta))
-		torso.rotation.y = 0.27 * _look
-		head.rotation.y = 0.73 * _look
-		head.rotation.x = -0.21 * sin(PI * _nod) + 0.024 * sin(_phase)
-		human.blink(delta)
-		human.apply_pose(0.007 * sin(_phase))
-
-
-var _rng: RandomNumberGenerator
 
 
 func build(root: Node3D, p: Vector3, rng: RandomNumberGenerator) -> void:
-	_rng = rng
-	var side := 1 if _rng.randi() % 2 else -1
+	var side := 1 if rng.randi() % 2 else -1
 	for direction: int in [-1, 1]:
-		var service := "Outfitter" if direction == side else "Provisions"
-		var pos := p + Vector3(direction * _rng.randf_range(5.83, 6.43), 0, _rng.randf_range(18.6, 19.65))
-		_stall(root, pos, service)
-		var goods := Craft.new()
-		barrel(goods, Vector3.ZERO, 1.0)
-		barrel(goods, Vector3(0, 0, -0.75), 0.81)
-		goods.place(root, "Barrels", pos + Vector3(direction * 2.45, 0, 1.18))
-		Craft.solid(root, pos + Vector3(direction * 2.45, 0.5, 0.82), Vector3(0.73, 1, 1.47), "Casks")
+		var outfit := direction == side
+		var pos := p + Vector3(direction * rng.randf_range(5.83, 6.43), 0, rng.randf_range(18.6, 19.65))
+		_stall(root, pos, outfit)
+		# Older seeds drew a tint for nine boards and each of 72 fruits.
+		# Keep the second stall and the rest of the town at their saved positions.
+		for i in (9 if outfit else 81):
+			rng.randf()
+		var barrels := _piece(root, "Barrels", CASKS)
+		barrels.position = pos + Vector3(direction * 2.45, 0, 1.4)
+		_piece(barrels, "Display", BOOTS if outfit else GRAIN)
+		Craft.column(barrels, Vector3.ZERO, 0.365, 1.36, "Cask")
+		Craft.column(barrels, Vector3.FORWARD * 0.75, 0.30, 0.88, "Cask")
 
 
-func _stall(root: Node3D, p: Vector3, service: String) -> void:
-	var outfit := service == "Outfitter"
-	var color := Color("992e24") if outfit else Color("145d55")
-	var stall := Craft.new()
+func _piece(root: Node3D, label: String, mesh: ArrayMesh) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = label
+	part.mesh = mesh
+	# Tiny weave and fasteners fall below a pixel well before the silhouette.
+	part.lod_bias = 0.21
+	part.material_override = Keeper.FINISH
+	root.add_child(part, true)
+	return part
+
+
+func _stall(root: Node3D, p: Vector3, outfit: bool) -> void:
+	var service := "Outfitter" if outfit else "Provisions"
+	var shop := _piece(root, service, COUNTER)
+	shop.position = p
+	var cloth := _piece(shop, "Canvas", RED if outfit else GREEN)
+	cloth.lod_bias = 0.42
+	cloth.extra_cull_margin = 0.08
+	_piece(shop, "Goods", FABRICS if outfit else PROVISIONS)
+	# Soft bounce under the awning keeps the merchant's eyes visible in shade.
+	_light(shop, Vector3(-0.28, 1.99, 0.91), Color("ffecdd"), 0.82, 2.46)
 	for side: int in [-1, 1]:
-		for z in [-1.12, 1.22]:
-			var support := Vector3(side * 1.91, 1.42, z)
-			stall.box(support, Vector3(0.15, 2.99, 0.15), BEAM)
-			stall.box(support - Vector3.UP * 1.23, Vector3(0.24, 0.38, 0.24), Craft.IRON)
-		stall.beam(Vector3(side * 1.91, 2.34, 1.22), Vector3(side * 1.32, 2.91, 1.22), 0.118, BEAM)
-		stall.box(Vector3(side * 1.91, 2.83, 0), Vector3(0.14, 0.13, 3.36), BEAM)
-		stall.lantern(Vector3(side * 1.88, 2.06, 1.69), 0.84)
-		stall.box(Vector3(side * 1.88, 2.54, 1.47), Vector3(0.095, 0.09, 0.56), Craft.IRON)
-	# Sagging striped canvas, with scallops below its leading edge.
-	for i in range(-5, 6):
-		var stripe := color if i % 2 else LINEN
-		var x := i * 0.415
-		for j in 9:
-			var u := (float(j) + 0.5) / 9
-			var height := 3.56 - 0.76 * u - 0.21 * sin(PI * u)
-			var pitch := atan((0.76 + 0.21 * PI * cos(PI * u)) / 3.42)
-			stall.box(Vector3(x, height, -1.71 + u * 3.42), Vector3(0.415, 0.053, 0.384 / cos(pitch)),
-					stripe, Basis(Vector3.RIGHT, pitch))
-		stall.box(Vector3(x, 2.676, 1.71), Vector3(0.415, 0.274, 0.055), stripe)
-		var edge := Vector3(x, 2.544, 1.74)
-		stall.triangle(edge - Vector3.RIGHT * 0.207, edge - Vector3.UP * 0.17, edge + Vector3.RIGHT * 0.207, stripe)
-	stall.box(Vector3(0, 2.85, 1.25), Vector3(4.31, 0.15, 0.1), BEAM)
-	stall.box(Vector3(0, 3.47, -1.47), Vector3(4.35, 0.15, 0.13), BEAM)
-	for i in 7:
-		stall.box(Vector3(0, 0.51 + i * 0.285, -1.13), Vector3(3.84, 0.26, 0.08), WOOD.darkened(0.23))
-	# Dyed linen behind the shopkeeper separates their silhouette from the timber.
-	stall.box(Vector3(0, 1.53, -1.06), Vector3(1.37, 1.84, 0.044), color.darkened(0.21))
-	for side: int in [-1, 1]:
-		stall.box(Vector3(side * 0.62, 1.53, -1.03), Vector3(0.042, 1.84, 0.029), Craft.BRASS)
-	stall.box(Vector3(0, 0.49, 1), Vector3(3.81, 0.99, 0.86), WOOD)
-	for h in [0.12, 0.97]:
-		stall.box(Vector3(0, h, 1), Vector3(3.94, 0.12, 1.02), BEAM)
-	for i in range(-4, 5):
-		stall.box(Vector3(i * 0.41, 0.54, 1.44), Vector3(0.38, 0.72, 0.09), WOOD.darkened(_rng.randf() * 0.22))
-	stall.box(Vector3(0, 0.57, 1.51), Vector3(2.74, 0.54, 0.1), BEAM)
-	for y in [0.33, 0.81]:
-		stall.box(Vector3(0, y, 1.57), Vector3(2.7, 0.025, 0.02), Craft.BRASS)
-	if outfit:
-		_outfit(stall)
-	else:
-		_produce(stall)
-	var shop := stall.place(root, service, p)
-	var light := OmniLight3D.new()
-	light.position = Vector3(0, 2.57, 1.21)
-	light.light_color = Color("ffcb88")
-	light.light_energy = 0.69
-	light.omni_range = 4.1
-	light.distance_fade_enabled = true
-	light.distance_fade_begin = 44
-	shop.add_child(light)
-	Heraldry.inscription(shop, service, Vector3(0, 0.57, 1.58), 2.4, 0.51, 0)
-	Craft.solid(shop, Vector3(0, 0.5, 1), Vector3(3.91, 1.03, 0.98), "Counter")
-	Craft.solid(shop, Vector3(0, 1.18, -1.11), Vector3(3.93, 2.41, 0.15), "Back")
+		_light(shop, Vector3(side * 1.86, 2.04, 1.67), Color("ffb965"), 0.32, 2.92)
+	Heraldry.inscription(shop, service, Vector3(0, 0.552, 1.598), 2.44, 0.46, 0)
+	_collisions(shop)
 	var vendor := Marker3D.new()
 	vendor.name = "Vendor"
 	shop.add_child(vendor)
 	vendor.add_to_group("vendor_sites")
-	var merchant := Keeper.new("Warrior", {
-		"hair_color": 5, "eyes": 0, "beard": "FullBeard", "skin": 3,
-		"fit": 68, "fat": 54, "nose": 74, "jaw": 74, "scar": "LeftCheek",
-	}) if outfit else Keeper.new("Rogue", {
-		"gender": "Female", "hair": "Bun", "hair_color": 2, "skin": 1, "eyes": 2,
-		"cheeks": 72, "freckles": 75, "nose": 34, "brow_height": 52,
-	})
-	merchant.rotation.y = PI
-	vendor.add_child(merchant)
-	var clothes: int = Gear.ITEMS.Shirt | Gear.ITEMS.Pants | Gear.ITEMS.Shoes
-	merchant.human.wear(clothes | Gear.ITEMS.Hat if outfit else clothes)
-	merchant.animate_motion(0, 0.0 if outfit else 0.37, false, false)
-	for part in merchant.human.skeleton.get_children():
-		if part is MeshInstance3D and not part.visible and part.name not in [&"Shirt", &"Pants"]:
-			part.mesh = null
-	Craft.solid(shop, Vector3.UP, Vector3(0.8, 2, 0.8), "Shopkeeper")
+	vendor.add_child(Keeper.new(outfit))
 
 
-func _produce(stall: Craft) -> void:
-	for bin in 4:
-		var offset := Vector3((bin - 1.5) * 0.86, 1.04, 1)
-		for edge: int in [-1, 1]:
-			stall.box(offset + Vector3(0.396 * edge, 0.068, 0), Vector3(0.043, 0.17, 0.76), WOOD)
-			stall.box(offset + Vector3(0, 0.068, 0.369 * edge), Vector3(0.834, 0.17, 0.041), WOOD)
-		for layer in 2:
-			for i in 4 - layer:
-				for j in 3 - layer:
-					var item := offset + Vector3(i * 0.188 - 0.28 + layer * 0.094,
-							0.115 + layer * 0.153, j * 0.213 - 0.21 + layer * 0.106)
-					Trees.fruit(stall, item, 0.103, FRUIT[bin].lightened(_rng.randf() * 0.11))
-					var stem := Vector3(0.04, 0.124, 0).rotated(Vector3.UP, 2.4 * (j + i * 4 + bin))
-					stall.beam(item, item + stem, 0.013, BEAM)
-	# Braids of garlic and onions hang on the back rail.
-	stall.box(Vector3(0, 2.45, -1.02), Vector3(3.79, 0.12, 0.12), BEAM)
-	for i in 4:
-		var cord := Vector3(1.58 - i * 0.31, 2.4, -0.93)
-		var skin := Color("bb5c23") if i < 2 else Color("f5dab3")
-		stall.beam(cord, cord - Vector3.UP * 0.73, 0.044, WOOD)
-		for j in 8 - i % 3:
-			var bulb := cord + Vector3(sin(2.4 * j) * 0.076, -0.099 * j - 0.15, 0.084 * cos(2.4 * j))
-			stall.crown(bulb, Vector3(0.084, 0.104, 0.084), skin, true, 6)
-	# A suspended balance, with two brass pans on short chains.
-	var pivot := Vector3(-1.04, 2.16, -0.53)
-	stall.beam(pivot, pivot + Vector3.UP * 1.23, 0.037, Craft.IRON)
-	stall.crown(pivot, Vector3.ONE * 0.072, Craft.BRASS)
+func _collisions(shop: Node3D) -> void:
+	# Leave the side aisles open. Simple boxes stop the player and shoulder
+	# camera at the wares without simulating every board, plate and brass fitting.
+	Craft.solid(shop, Vector3(0, 0.71, 1.03), Vector3(4, 1.42, 1.20), "Counter")
+	Craft.solid(shop, Vector3(0, 1.25, -1.19), Vector3(4, 2.50, 0.32), "Back")
+	Craft.solid(shop, Vector3.UP, Vector3(0.90, 2, 0.8), "Shopkeeper")
 	for side: int in [-1, 1]:
-		var tip := pivot + Vector3(0.43, 0.03, 0) * side
-		stall.beam(pivot, tip, 0.043, Craft.BRASS)
-		var pan := tip - Vector3.UP * 0.46
-		for j in 3:
-			stall.beam(tip, pan + Vector3.RIGHT.rotated(Vector3.UP, TAU * j / 3) * 0.221, 0.012, Craft.IRON)
-		stall.taper(pan - Vector3.UP * 0.089, 0.104, 0.224, 0.092, Craft.BRASS)
+		Craft.solid(shop, Vector3(side * 1.91, 2.05, 1.37), Vector3(0.26, 1.51, 0.61), "Post")
+		Craft.solid(shop, Vector3(side * 1.23, 1.56, -0.73), Vector3(1.29, 1.32, 0.6), "Shelf")
 
 
-func _outfit(stall: Craft) -> void:
-	for i in 4:
-		var bundle := Vector3(0.93 - i * 0.52, 1.16, 1.01)
-		for side: int in [-1, 1]:
-			_roll(stall, bundle + Vector3.RIGHT * 0.124 * side, CLOTH[(i + side + 4) % 4])
-		if i == 0 or i == 3:
-			_roll(stall, bundle + Vector3.UP * 0.212, CLOTH[i])
-		var mantle := Vector3(-1.61 + i * 0.28, 1.91, -0.91)
-		stall.box(mantle, Vector3(0.26, 1.31, 0.23), CLOTH[i])
-		stall.box(mantle + Vector3(0.02, 0, 0.11), Vector3(0.076, 1.31, 0.072), CLOTH[i].lightened(0.08))
-		stall.box(mantle - Vector3.UP * 0.54, Vector3(0.27, 0.04, 0.3), Craft.BRASS)
-	stall.box(Vector3(-1.17, 2.57, -0.92), Vector3(1.44, 0.078, 0.081), WOOD)
-	for x in [-1.47, 1.57]:
-		var helm := Vector3(x, 1.03, 1.02)
-		stall.taper(helm, 0.207, 0.185, 0.18, Craft.IRON)
-		stall.taper(helm + Vector3.UP * 0.17, 0.185, 0.063, 0.125, Color("889096"))
-		stall.taper(helm + Vector3.UP * 0.098, 0.215, 0.212, 0.042, Craft.BRASS)
-	var hub := Vector3(1.07, 1.84, -0.913)
-	for j in 12:
-		var a := Vector3.UP.rotated(Vector3.BACK, j * TAU / 12) * 0.61
-		var b := a.rotated(Vector3.BACK, TAU / 12)
-		stall.triangle(hub, hub + a, hub + b, Heraldry.HAVEN.lightened((j % 2) * 0.08))
-		stall.beam(hub + a, hub + b, 0.056, Craft.BRASS)
-		var center := hub + Vector3.BACK * 0.014
-		stall.triangle(center, center + a * 0.76, center + b * 0.36, Craft.BRASS)
-		stall.crown(center + a * 0.93, Vector3.ONE * 0.033, Craft.IRON, false, 5)
-	stall.crown(hub, Vector3(0.18, 0.18, 0.11), Craft.BRASS)
-
-
-func _roll(stall: Craft, p: Vector3, color: Color) -> void:
-	# Only the exposed end needs the spiral of folded linen.
-	var end := p + Vector3.BACK * 0.343
-	var back := end + Vector3.FORWARD * 0.67
-	for i in 10:
-		var a := Vector3.RIGHT.rotated(Vector3.BACK, TAU * i / 10) * 0.125
-		var b := a.rotated(Vector3.BACK, TAU / 10)
-		stall.quad(end + a, back + a, back + b, end + b, color)
-		stall.triangle(end, end + a, end + b, color.lightened(0.1))
-		stall.triangle(back, back + b, back + a, color)
-	var center := end + Vector3.BACK * 0.005
-	var previous := center
-	for i in range(1, 23):
-		var point := center + Vector3.RIGHT.rotated(Vector3.BACK, TAU * i / 10) * (0.0056 * i)
-		stall.beam(previous, point, 0.009, color.darkened(0.31))
-		previous = point
+func _light(shop: Node3D, p: Vector3, tint: Color, energy: float, reach: float) -> void:
+	var light := OmniLight3D.new()
+	light.position = p
+	light.light_color = tint
+	light.light_energy = energy
+	light.omni_range = reach
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 24
+	shop.add_child(light)
 
 
 static func barrel(model: Craft, p: Vector3, scale: float) -> void:
