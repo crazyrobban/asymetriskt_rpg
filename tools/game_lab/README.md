@@ -1,4 +1,4 @@
-# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141, RPG-142 and RPG-143
+# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141, RPG-142, RPG-143 and RPG-144
 
 Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this command from the repository root.
 
@@ -11,6 +11,22 @@ godot --path . tools/game_lab/game_lab.tscn
 Game Lab opens on **Game Data**. Use **Characters** to choose a fighter, **Actions** to tune a move, **Combos** to compare poses and **Playtest** to try the draft.
 
 The [original beta](../combat_lab_beta/README.md) remains available. Each lab has separate local settings.
+
+## Create armour, armour types and materials
+
+Open **Game Data → Armour → + Create armour**. To start the beta on Armour, run `godot --path . tools/game_lab/game_lab.tscn -- --armour`.
+
+1. In the [creation form](../../docs/screenshots/game-lab-armour-create.png), choose **Chest**, **Plate** and **Mithril**. Name the piece **Royal Mithril Breastplate**. A slot and type are required. You can leave the material empty.
+2. To make a new construction, choose **+ Create new** beside the type. Name it **Royal plate** and choose **Plate** under **Inherit from**. In [Protection](../../docs/screenshots/game-lab-armour-type.png), raise piercing protection from 130% to 140%. Choose **Create armour type** to return to the piece with Royal plate selected.
+3. Try **+ Create new** beside the material. Name it **Tempered Mithril**, inherit from **Mithril** and add 12% frost resistance under [Resistances](../../docs/screenshots/game-lab-armour-material.png). It keeps Mithril’s 15% magic resistance. Choose **Create material**.
+4. Choose **Open editor**. Under **Physical**, enter 10 kg. Changing the material leaves the weight alone. Under [Protection](../../docs/screenshots/game-lab-armour-editor.png), set base protection to 80. The preview shows 120 points against slashing, 112 against piercing and 72 against blunt hits. Switching to ordinary Plate would give 104 against piercing.
+5. Choose **Create armour**, then **Save draft** to keep your work on disk. Combine slot, type, material and search to find the [finished piece](../../docs/screenshots/game-lab-armour.png).
+
+Each new type or material has its own Undo step. Cancelling its editor returns to the form without saving that definition. Cancelling the piece leaves any definitions you already created in the draft. You can also manage them directly under **Armour types** and **Materials**.
+
+Change a shared definition to update all pieces that follow it. Change a number on one piece to override just that field for the piece and any variants that inherit it. Shared traits, effects, modifiers and tags combine without duplicate links. Editing a list creates a local copy. **Restore base** reconnects the number or list to its source.
+
+Equip the piece in **Characters** to check weight, base protection, noise, resistances and linked bonuses in **Inspect**. The damage-specific protection preview uses example values for comparing designs. Live hit damage, movement restrictions, wear and equipment requirements still need gameplay support.
 
 ## Create a weapon type and a weapon
 
@@ -40,7 +56,7 @@ Open **Game Data → Proficiency** or run `godot --path . tools/game_lab/game_la
 
 Under [Characters → Proficiency](../../docs/screenshots/game-lab-type-scores.png), set a score from 0 to 100 for each exact weapon type. A new type starts at zero even if it inherits its moveset from another type. Erik can train Great axes to 95 while Heavy great axes stays at 10. Iron great axe and Frostbite both use his Great axes score. To give Frostbite different rewards, choose a profile and pool on that weapon alone. A separate mastery track for individual weapons remains an idea.
 
-Drafts now save as version 5. A previous single score is assigned to the character’s equipped weapon type. Loading an older draft keeps active weapon rules and converts old rank rewards into an **Imported training** profile where needed. Rank modifiers, effects and tags move to the affected characters. Save to a separate draft slot if you want to keep a copy for an earlier beta.
+Drafts now save as version 6. Older drafts keep their armour records and gain starter materials and armour types. A previous single score is assigned to the character’s equipped weapon type. Loading an older draft keeps active weapon rules and converts old rank rewards into an **Imported training** profile where needed. Rank modifiers, effects and tags move to the affected characters. Save to a separate draft slot if you want to keep a copy for an earlier beta.
 
 ## Browse and assign great axe animations
 
@@ -114,6 +130,7 @@ godot --headless --path . --fixed-fps 60 --script tests/game_data.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_animations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapons.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_armour.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_proficiency.gd
 godot --headless --path . --fixed-fps 60 --script tests/smoke.gd
 ```

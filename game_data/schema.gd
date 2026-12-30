@@ -1,8 +1,9 @@
 extends RefCounted
 ## Each field starts with its default. Numbers carry bounds, increment and unit.
 ## @ references point to stable record IDs. Lists are ordered, unique links.
+const Armour := preload("res://game_data/armour.gd")
 const GROUPS := {
-	"Equipment": ["Weapons", "Weapon types", "Armour", "Accessories", "Consumables"],
+	"Equipment": ["Weapons", "Weapon types", "Armour", "Armour types", "Materials", "Accessories", "Consumables"],
 	"Abilities": ["Skills", "Movesets", "Animations", "Proficiency", "Skill pools"],
 	"Mechanics": ["Effects", "Modifiers", "Conditions", "Triggers", "Combat rules"],
 	"General": ["Stats", "Stat sets", "Tags", "Resource pools", "Progression"],
@@ -133,6 +134,9 @@ static func fields(kind: String) -> Dictionary:
 			"parry": [60, 0, 100, 1, "%"], "preferred_gap": [2, 1, 2.6, 0.05, "m"], "strategy": ["", "@Strategies"], "perception": ["", "@Perception"]}
 	elif kind in TRAITS: f = {"grants": [[], "@Skills"], "pool": ["", "@Skill pools"], "behaviour": ["", "@Behaviour"]}
 	if kind in TRAITS or kind in TYPES or kind in ["Characters", "Skills", "Stat sets"]:
+		f.merge(COMMON)
+	if kind in Armour.KINDS:
+		f.merge(Armour.fields(kind))
 		f.merge(COMMON)
 	return f
 

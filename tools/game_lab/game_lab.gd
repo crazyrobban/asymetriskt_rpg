@@ -17,6 +17,7 @@ var project_path := Book.PROJECT
 var tuning_path := "user://game_lab_tuning.cfg"
 var setup_cache := {}
 var edit_scope: Label
+var armour_builder := preload("res://tools/game_lab/armour_builder.gd").new()
 var builder := preload("res://tools/game_lab/weapon_builder.gd").new()
 var browser := preload("res://tools/game_lab/action_browser.gd").new()
 
@@ -59,6 +60,12 @@ func _ready() -> void:
 		var b := button(header, Rect2(128 + tabs.size() * 109, 9, 105, 36), caption, go.bind(i))
 		tabs[i] = b
 	put(self, builder, Rect2(0, 0, 1280, 720))
+	put(self, armour_builder, Rect2(0, 0, 1280, 720))
+	desk.build_armour.connect(func(kind, id): armour_builder.start(book, kind, id))
+	armour_builder.definition_saved.connect(desk.redraw_all)
+	armour_builder.applied.connect(func(id):
+		desk.jump(id, "Properties")
+		desk.refresh_status("Applied to draft. Save draft to keep your changes."))
 	desk.build_weapon.connect(func(kind, id): builder.start(book, kind, id))
 	builder.applied.connect(func(id):
 		desk.weapon_filter_id = ""
@@ -67,7 +74,8 @@ func _ready() -> void:
 	go(2)
 	if book.error: desk.refresh_status(book.error)
 	var args := OS.get_cmdline_user_args()
-	if "--proficiency" in args: desk.browse("Proficiency")
+	if "--armour" in args: desk.browse("Armour")
+	elif "--proficiency" in args: desk.browse("Proficiency")
 	elif "--weapon-types" in args: desk.browse("Weapon types")
 	elif "--animations" in args: desk.browse("Animations")
 	elif "--characters" in args: go(4)

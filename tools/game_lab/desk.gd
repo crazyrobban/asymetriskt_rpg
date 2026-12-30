@@ -9,6 +9,7 @@ const RED := Color("ffac8f")
 const POOL := ["Weapons", "Weapon types", "Movesets"]
 signal visit(tab: int)
 signal draft_replaced
+signal build_armour(kind: String, id: String)
 signal build_weapon(kind: String, id: String)
 var book: Book
 var selected := "executioner"
@@ -31,6 +32,8 @@ var grip_filter: OptionButton
 var combat_filter: OptionButton
 var weapon_filter: OptionButton
 var weapon_filter_id := ""
+var armour_filters := {}
+var armour_choices := {}
 var keys := []
 var category_buttons := {}
 var categories := ScrollContainer.new()
@@ -97,7 +100,7 @@ func _ready() -> void:
 	search.clear_button_enabled = true
 	search.text_changed.connect(func(q):
 		query = q
-		if category in ["Weapons", "Weapon types"]: _filter_gear()
+		if category in ["Weapons", "Weapon types", "Armour"]: _filter_gear()
 		else: populate())
 	put(column, search, Rect2(11, 46, 232, 35))
 	motion_filter = options(column, Rect2(11, 89, 232, 34), motion_groups, 0, func(_i):
@@ -108,6 +111,11 @@ func _ready() -> void:
 	weapon_filter = options(column, Rect2(11, 171, 232, 34), [], -1, func(i):
 		weapon_filter_id = weapon_filter.get_item_metadata(i)
 		_filter_gear())
+	for field in ["slot", "armour_type", "material"]:
+		var rect := Rect2(11, 89 + armour_filters.size() * 41, 232, 34)
+		armour_filters[field] = options(column, rect, [], -1, func(i):
+			armour_choices[field] = armour_filters[field].get_item_metadata(i)
+			_filter_gear())
 	list.focus_mode = Control.FOCUS_NONE
 	list.add_theme_font_size_override("font_size", 14)
 	list.add_theme_constant_override("v_separation", 15)
@@ -233,12 +241,17 @@ func _filter_gear() -> void:
 
 func _matches_gear(key: String) -> bool:
 	if category == "Weapons" and weapon_filter_id and weapon_filter_id not in book.lineage(key): return false
-	if not S.Gear.matches(book.values(key), grip_filter.selected, combat_filter.selected): return false
+	if category == "Armour":
+		var data := book.values(key)
+		for field in armour_choices:
+			if armour_choices[field] and data[field] != armour_choices[field]: return false
+	elif not S.Gear.matches(book.values(key), grip_filter.selected, combat_filter.selected): return false
 	var row: Dictionary = book.rows[key]
 	return not query or (row.title + " " + key + " " + row.note).containsn(query)
 
 
 func browse(kind: String) -> void:
+	armour_choices.clear()
 	if kind != category:
 		grip_filter.select(0)
 		combat_filter.select(0)
@@ -287,6 +300,7 @@ func jump(id: String, page: String = "Properties") -> void:
 	query = ""
 	search.text = ""
 	category = book.rows[id].kind
+	armour_choices.clear()
 	motion_filter.select(0)
 	choose(id)
 	section = page
@@ -302,7 +316,24 @@ func back() -> void:
 	details()
 
 
+func _armour_filters() -> void:
+	var labels := {"slot": "slots", "armour_type": "armour types", "material": "materials"}
+	for field in armour_filters:
+		var picker: OptionButton = armour_filters[field]
+		picker.visible = category == "Armour"
+		if category != "Armour": continue
+		var choices := S.Armour.SLOTS.slice(1) if field == "slot" else book.ids("Materials" if field == "material" else "Armour types")
+		picker.clear()
+		picker.add_item("All " + labels[field])
+		picker.set_item_metadata(0, "")
+		for option in choices:
+			picker.add_item(option if field == "slot" else book.title(option))
+			picker.set_item_metadata(picker.item_count - 1, option)
+			if option == armour_choices.get(field, ""): picker.select(picker.item_count - 1)
+
+
 func populate() -> void:
+	_armour_filters()
 	var motions := category == "Animations"
 	motion_filter.visible = motions
 	weapon_filter.visible = category == "Weapons"
@@ -319,20 +350,22 @@ func populate() -> void:
 	grip_filter.visible = gear
 	combat_filter.visible = gear
 	create_button.text = {"Weapons": "+ Create weapon", "Weapon types": "+ Create weapon type"}.get(category, "+ New")
-	create_button.position.y = 510 if gear else 553
-	create_button.size.x = 232 if gear else 111
-	duplicate_button.position.x = 11 if gear else 130
-	duplicate_button.size.x = 232 if gear else 113
+	var equipment := gear or category in S.Armour.KINDS
+	if category in S.Armour.KINDS: create_button.text = "+ Create " + S.Armour.SINGULAR[category]
+	create_button.position.y = 510 if equipment else 553
+	create_button.size.x = 232 if equipment else 111
+	duplicate_button.position.x = 11 if equipment else 130
+	duplicate_button.size.x = 232 if equipment else 113
 	duplicate_button.disabled = not selected
-	list.position.y = 212 if category == "Weapons" else (171 if gear else (131 if motions else 93))
-	list.size.y = (501 if gear else 544) - list.position.y
+	list.position.y = 212 if category in ["Weapons", "Armour"] else (171 if gear else (131 if motions else 93))
+	list.size.y = (501 if equipment else 544) - list.position.y
 	search.placeholder_text = "Find a motion or variant" if motions else "Search in list"
 	list.clear()
 	keys = []
 	var groups := {}
 	var records := book.weapon_types() if category == "Weapon types" else book.ids(category)
 	for id in records:
-		if gear and not _matches_gear(id): continue
+		if (gear or category == "Armour") and not _matches_gear(id): continue
 		var r: Dictionary = book.rows[id]
 		var family := ""
 		var words: String = r.title + " " + id + " " + r.note
@@ -363,7 +396,9 @@ func populate() -> void:
 func redraw_all() -> void:
 	if not book.rows.has(actor): actor = "hero"
 	if not book.rows.has(weapon): weapon = book.values(actor).weapon
-	var gear := category in ["Weapons", "Weapon types"]
+	var gear := category in ["Weapons", "Weapon types", "Armour"]
+	for field in ["material", "armour_type"]:
+		if not book.rows.has(armour_choices.get(field, "")): armour_choices.erase(field)
 	if not book.rows.has(weapon_filter_id): weapon_filter_id = ""
 	if not book.rows.has(selected) or (gear and book.rows[selected].kind == category and not _matches_gear(selected)):
 		var choices := book.ids(category)
@@ -480,6 +515,9 @@ func publish() -> void:
 
 
 func prompt(action: String) -> void:
+	if action == "New" and category in S.Armour.KINDS:
+		build_armour.emit(category, "")
+		return
 	if action == "New" and category in ["Weapon types", "Weapons"]:
 		build_weapon.emit(category, "")
 		return

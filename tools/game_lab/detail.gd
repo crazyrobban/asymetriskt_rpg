@@ -49,7 +49,7 @@ func details() -> void:
 	y = 0
 	if not selected:
 		var empty_text := "Create the first entry in " + category
-		if category in ["Weapons", "Weapon types"]: empty_text = "No matches. Try another filter or search."
+		if category in ["Weapons", "Weapon types", "Armour"]: empty_text = "No matches. Try another filter or search."
 		label(nav, Rect2(22, 12, 716, 40), empty_text, 19)
 		return
 	var row: Dictionary = book.rows[selected]
@@ -71,6 +71,10 @@ func details() -> void:
 			scroll.scroll_vertical = 0
 			details())
 		tint(item, tab == section)
+	if category in S.Armour.KINDS:
+		var edit := button(nav, Rect2(563, 57, 233, 33), "Edit " + S.Armour.SINGULAR[category], build_armour.emit.bind(category, selected))
+		edit.name = "EditArmour"
+		tint(edit, true)
 	if category in ["Weapons", "Weapon types"]:
 		var type_page := category == "Weapon types"
 		var edit := button(nav, Rect2(417 if type_page else 550, 57, 196 if type_page else 116, 33),
@@ -121,7 +125,11 @@ func reset_record() -> void:
 		return
 	ask("Reset " + book.title(selected) + "?", "Clear all local properties and moves on this record? Its parent stays linked.", func():
 		book.checkpoint()
-		book.rows[selected].fields = {}
+		var keep := {}
+		if category == "Armour":
+			for key in ["slot", "armour_type", "material"]:
+				if book.rows[selected].fields.has(key): keep[key] = book.rows[selected].fields[key]
+		book.rows[selected].fields = keep
 		if category == "Characters": book.rows[selected].erase("scores")
 		if category == "Proficiency": book.rows[selected].levels = Book.Rewards.START.duplicate(true)
 		elif category in ["Weapons", "Weapon types"]: book.rows[selected].erase("levels")
@@ -198,7 +206,47 @@ func _profile_page() -> void:
 		y += 29
 
 
+func _armour_overview(row: Dictionary) -> void:
+	var data := book.values(selected)
+	var piece := category == "Armour"
+	if piece:
+		label(body, Rect2(18, y, 132, 38), data.slot if data.slot else "Choose slot", 16, GOLD)
+		for pair in [[155, data.armour_type, "Type"], [468, data.material, "Material"]]:
+			var link := btn(pair[0], 300, pair[2] + "   ·   " + book.title(pair[1]), jump.bind(pair[1]))
+			link.disabled = not pair[1]
+			link.clip_text = true
+		y += 52
+	elif category == "Materials":
+		info("Materials share resistances, traits and tags across pieces. Weight is set on each finished piece.", DIM, 54)
+	else:
+		info("Construction sets how well a piece protects against each kind of hit. The example uses 100 base points.", DIM, 54)
+	if category != "Materials":
+		if piece: info("Weight    %s kg          Base protection    %s          Durability    %s" % [data.weight, data.base_protection, data.durability], INK, 39)
+		for i in S.Armour.FACTORS.size():
+			var key: String = S.Armour.FACTORS[i]
+			var box := backdrop(body, Rect2(16 + 256 * i, y, 246, 85), Color("192b3b"))
+			label(box, Rect2(14, 8, 217, 25), S.Armour.caption(key), 14, DIM)
+			label(box, Rect2(14, 36, 217, 38), "%s pts    ·    %d%%" % [String.num(S.Armour.protection(data, key), 2), data[key]], 17, MINT)
+		y += 95
+		info("Mobility restriction    %d          Movement noise    %d" % [data.restriction, data.noise], DIM, 38)
+	if category != "Armour types":
+		var resists := []
+		for key in S.Armour.RESISTS:
+			if data[key]: resists.append("%s   %d%%" % [S.Armour.caption(key), data[key]])
+		info("    /    ".join(resists) if resists else "No additional resistances", DIM, 45)
+	for group in S.Armour.LINKS:
+		var links: Array = data[S.Armour.LINKS[group]]
+		if links: info(group + "    ·    " + ", ".join(links.map(book.title)), INK, 44)
+	if row.note: info(row.note, DIM, 53)
+	if row.parent:
+		btn(16, 410, "Parent   ·   " + book.title(row.parent), jump.bind(row.parent))
+		y += 45
+
+
 func properties(row: Dictionary) -> void:
+	if category in S.Armour.KINDS:
+		_armour_overview(row)
+		return
 	if category == "Proficiency":
 		_profile_page()
 		return

@@ -36,6 +36,11 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 	categories.append_array(unit.traits + unit.perks + unit.armour + unit.accessories)
 	var tags: Array = equipment.get("tags", []).duplicate()
 	tags.append_array(extra.get("tags", []))
+	for piece in unit.armour:
+		var gear := book.values(piece)
+		tags.append_array(gear.tags)
+		for trait_id in gear.traits:
+			if trait_id not in categories: categories.append(trait_id)
 	var inputs: Dictionary = context.duplicate()
 	for k in book.ids("Stats"):
 		if not inputs.has(k): inputs[k] = book.values(k).base
@@ -43,6 +48,12 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 	for id in categories + ["action"]:
 		if not id: continue
 		var row := extra if id == "action" else book.values(id)
+		if id in unit.armour:
+			for field in ["weight", "noise", "base_protection"] + S.Armour.RESISTS:
+				if not row[field]: continue
+				var stat: String = "armour" if field == "base_protection" else field
+				if not modifiers.has(stat): modifiers[stat] = []
+				modifiers[stat].append([{"operation": "Add", "amount": row[field]}, book.title(id)])
 		for skill in row.get("grants", []) + row.get("skills", []):
 			if skill not in grants: grants.append(skill)
 		for fx in row.get("effects", []):

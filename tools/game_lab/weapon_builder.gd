@@ -30,12 +30,6 @@ func _resources(title: String) -> void:
 			else: _link(key)
 
 
-func _refresh() -> void:
-	var offset := scroll.scroll_vertical
-	open_group(group)
-	scroll.set_deferred("scroll_vertical", offset)
-
-
 func _link(key: String) -> void:
 	var target: String = work.schema(kind)[key][1].substr(1)
 	var ids := [""] + work.ids(target)
@@ -54,38 +48,6 @@ func _link(key: String) -> void:
 		fields[key].disabled = true
 		restore.disabled = true
 	y += 112
-
-
-func _pick_one(ids: Array, caption: String, add: Callable) -> OptionButton:
-	var choices := [caption] + ids.map(work.title)
-	var field := options(body, Rect2(7, y, 592, 38), choices, 0, func(i):
-		if i > 0: add.call(ids[i - 1]))
-	field.disabled = not ids
-	y += 54
-	return field
-
-
-func _links(key: String) -> void:
-	var current: Array = work.values(id)[key]
-	var local: bool = work.rows[id].fields.has(key)
-	var source := "Local list" if local else "From " + _source(key)
-	label(body, Rect2(9, y, 410, 35), source + "    ·    " + str(current.size()) + " linked", 14, MINT)
-	button(body, Rect2(456, y, 143, 35), "Restore base", _restore.bind(key)).disabled = not local
-	y += 50
-	var ids := work.ids(work.schema(kind)[key][1].substr(1)).filter(func(k): return not current.has(k))
-	fields[key] = _pick_one(ids, "+  Link from " + Gear.caption(key), func(k):
-		work.rows[id].fields[key] = current + [k]
-		_refresh())
-	for link in current:
-		var box := _card(body, Rect2(6, y, 595, 53), Color("182838"))
-		label(box, Rect2(15, 4, 420, 44), work.title(link), 14)
-		button(box, Rect2(463, 9, 118, 35), "Remove", func():
-			var next := current.duplicate()
-			next.erase(link)
-			work.rows[id].fields[key] = next
-			_refresh())
-		y += 60
-	_intro("Editing the list creates a local copy. Restore base follows all links from the parent again.")
 
 
 func _skills() -> void:

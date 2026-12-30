@@ -29,7 +29,7 @@ func build() -> Dictionary:
 		for key in STATS[category].split(" "):
 			var percent: bool = key.ends_with("_resist") or key.ends_with("_chance") or key in ["health", "stamina", "mana", "attack_speed", "movement_speed", "bonus_damage", "critical_damage"]
 			var capped: bool = key.ends_with("_resist") or key.ends_with("_chance") or key in ["health", "mana", "stamina"]
-			var values := {"category": category, "unit": "%" if percent else "pts",
+			var values := {"category": category, "unit": "kg" if key == "weight" else ("%" if percent else "pts"),
 				"base": INITIAL.get(key, 10 if category == "Attributes" else 0), "maximum": 100 if capped else 10000}
 			if key == "carry_capacity": values.merge({"derived_from": "strength", "multiplier": 3, "base": 20}, true)
 			add(key, "Stats", key.capitalize(), values)
@@ -137,7 +137,9 @@ func build() -> Dictionary:
 	add("trained", "Traits", "Axe training", {"modifiers": ["axe_training"]})
 	add("strong", "Traits", "Strong", {"modifiers": ["boost_strength"]})
 	add("riposte", "Perks", "Riposte", {"effects": ["parry_energy"]})
-	add("mail", "Armour", "Iron mail", {"modifiers": ["boost_armour"]})
+	S.Armour.seed(rows)
+	add("mail", "Armour", "Iron mail", {"modifiers": ["boost_armour"], "armour_type": "construction_chainmail",
+		"slot": "Chest", "material": "material_iron", "weight": 12, "base_protection": 100})
 	add("ring", "Accessories", "Ring of Endurance", {"effects": ["parry_energy"]})
 	add("potion", "Consumables", "Health potion", {"effects": ["restore_health"]})
 	add("haste_potion", "Consumables", "Potion of haste", {"effects": ["fx_haste"]})

@@ -20,7 +20,7 @@ func _init() -> void:
 
 
 func data() -> Dictionary:
-	return {"version": 5, "rows": rows, "bound": bound, "npcs": npcs}
+	return {"version": 6, "rows": rows, "bound": bound, "npcs": npcs}
 
 
 func snapshot() -> Dictionary:
@@ -105,6 +105,7 @@ func lineage(id: String) -> Array:
 func values(id: String) -> Dictionary:
 	var result := {}
 	if not rows.has(id): return result
+	if rows[id].kind == "Armour": return S.Armour.resolve(self, id).data
 	var fields := schema(rows[id].kind)
 	for key in fields: result[key] = fields[key][0]
 	for k in lineage(id): result.merge(rows[k].fields, true)
@@ -486,11 +487,11 @@ func _upgrade_scores() -> String:
 
 
 func restore_data(state: Variant) -> bool:
-	if not state is Dictionary or (state.get("version") != 1 and state.get("version") != 2 and state.get("version") != 3 and state.get("version") != 4 and state.get("version") != 5) or not state.get("rows") is Dictionary or not state.get("bound") is String or not state.get("npcs") is Dictionary:
+	if not state is Dictionary or (state.get("version") != 1 and state.get("version") != 2 and state.get("version") != 3 and state.get("version") != 4 and state.get("version") != 5 and state.get("version") != 6) or not state.get("rows") is Dictionary or not state.get("bound") is String or not state.get("npcs") is Dictionary:
 		error = "Invalid data file"
 		return false
 	var original := data()
-	install(state.duplicate(true) if state.version < 5 else state)
+	install(state.duplicate(true) if state.version < 6 else state)
 	if state.version == 1:
 		# Older drafts contain only the original eight motions. Keep custom names and timings.
 		var stock := Defaults.new().build()
@@ -506,6 +507,15 @@ func restore_data(state: Variant) -> bool:
 		rows["standard_profile"] = profile
 	error = preload("res://game_data/rank_migration.gd").upgrade(self) if state.version < 4 else ""
 	if not error and state.version < 5: error = _upgrade_scores()
+	if not error and state.version < 6:
+		S.Armour.seed(rows)
+		# A legacy mail record may have been customised. Preserve its fields.
+		var mail = rows.get("mail")
+		if mail is Dictionary and mail.get("kind") == "Armour" and mail.get("title") == "Iron mail" and mail.get("fields") is Dictionary:
+			var chain = rows.get("construction_chainmail")
+			var iron = rows.get("material_iron")
+			if chain is Dictionary and chain.get("kind") == "Armour types" and iron is Dictionary and iron.get("kind") == "Materials":
+				mail.fields.merge({"slot": "Chest", "armour_type": "construction_chainmail", "material": "material_iron"})
 	if not error: error = validate()
 	if error:
 		install(original)

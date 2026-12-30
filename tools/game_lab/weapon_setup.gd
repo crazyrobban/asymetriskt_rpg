@@ -1,38 +1,15 @@
-extends "res://tools/combat_lab_beta/chrome.gd"
-## Build a single record against a private copy. Cancel leaves the draft and
-## its undo history intact. Save commits one change, even after many pages.
-const Book := preload("res://game_data/library.gd")
-const Gear := Book.S.Gear
-const DARK := Color("09141f")
-signal applied(id: String)
-var live: Book
-var work: Book
-var kind := ""
-var id := ""
-var initial := {}
+extends "res://tools/game_lab/property_editor.gd"
 var choices := {}
 var title_text := ""
 var description := ""
 var parent_id := ""
 var types := []
-var stage := Control.new()
-var step_label: Label
-var notice: Label
-var next_button: Button
 var checks := {}
-var name_field: LineEdit
-var note_field: TextEdit
 var type_field: OptionButton
 var picker: Control
 var pending_weapon := false
 var is_type: bool:
 	get: return kind == "Weapon types"
-
-
-func _ready() -> void:
-	surface(Rect2(0, 0, 1280, 720), DARK)
-	put(self, stage, Rect2(0, 0, 1280, 720))
-	hide()
 
 
 func start(source: Book, category: String, existing := "") -> void:
@@ -52,46 +29,6 @@ func start(source: Book, category: String, existing := "") -> void:
 		_editor()
 	elif is_type: _functionality()
 	else: _pick_type()
-
-
-func _empty(node: Node) -> void:
-	for child in node.get_children():
-		node.remove_child(child)
-		child.queue_free()
-
-
-func _card(node: Control, rect: Rect2, color := PANEL) -> Panel:
-	var card := Panel.new()
-	card.add_theme_stylebox_override("panel", style(color, 8, 0))
-	put(node, card, rect)
-	return card
-
-
-func _words(node: Control, rect: Rect2, words: String, px := 14, color := DIM) -> Label:
-	var item := label(node, rect, words, px, color)
-	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	item.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	item.tooltip_text = words
-	return item
-
-
-func _shell(step: String, action: String, callback: Callable) -> void:
-	get_viewport().gui_release_focus()
-	_empty(stage)
-	_card(stage, Rect2(0, 0, 1280, 62))
-	label(stage, Rect2(28, 0, 120, 62), "GAME LAB", 19)
-	step_label = label(stage, Rect2(162, 0, 710, 62), step, 15, MINT)
-	_card(stage, Rect2(0, 652, 1280, 68))
-	notice = label(stage, Rect2(170, 655, 702, 58), "", 14, DIM)
-	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button(stage, Rect2(889, 666, 125, 40), "Cancel", cancel)
-	next_button = button(stage, Rect2(1025, 666, 226, 40), action, callback)
-	tint(next_button, true)
-
-
-func _warn(message: String) -> void:
-	notice.text = message
-	notice.add_theme_color_override("font_color", GOLD)
 
 
 func _pick_type() -> void:
@@ -129,13 +66,6 @@ func cancel() -> void:
 		_resume_weapon()
 		return
 	_close()
-
-
-func _close() -> void:
-	get_viewport().gui_release_focus()
-	hide()
-	_empty(stage)
-	work = null
 
 
 func _functionality() -> void:
@@ -229,14 +159,6 @@ func _identity() -> void:
 	_words(side, Rect2(24, 63, 472, 310), help, 15, INK)
 	_identity_info()
 	name_field.grab_focus()
-
-
-func _name_error(value: String) -> String:
-	var name_text := value.strip_edges()
-	if not name_text: return "Enter a name to continue."
-	for key in work.ids(kind):
-		if key != id and work.title(key).nocasecmp_to(name_text) == 0: return "This name is already in use. Choose a different name."
-	return ""
 
 
 func _identity_info() -> void:
