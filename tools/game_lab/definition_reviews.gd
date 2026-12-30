@@ -37,6 +37,8 @@ static func _add(fields: Dictionary, key: String, value: Variant, group: String,
 
 
 static func _active(key: String, data: Dictionary) -> bool:
+	if key == "logic": return not data.get("logic",{}).is_empty()
+	if data.get("logic",{}) and key in ["stat","compare","threshold","mode","children","negate"]: return false
 	if key == "targeting" and not data.get(key): return false
 	if key == "material" and data.has("two_handed") and not data.material: return false
 	if data.has("applies_to") and ((key == "category" and data.category == "Custom") or (key == "applies_to" and not data.applies_to)): return false
@@ -68,6 +70,7 @@ static func _link_value(book: Book, value: Variant) -> Variant:
 # neither appear in an impact report nor invalidate an existing approval.
 static func _resolved(book: Book, kind: String, data: Dictionary) -> Dictionary:
 	var result := data.duplicate()
+	if data.get("logic",{}): result.logic = Book.Conditions.expanded(book,data.logic)
 	var specs := book.properties(kind)
 	for k in result.keys():
 		if not _active(k, data):
@@ -126,6 +129,7 @@ static func describe(book: Book, row: Dictionary) -> Dictionary:
 		if not _active(key, data): continue
 		var spec: S.Property = specs[key]
 		var value = data[key]
+		if key == "logic": value = Book.Conditions.expanded(book,value)
 		var owner := book.origin(id, key)
 		var source := book.title(owner) if owner else ""
 		var parent: String = book.rows[id].parent

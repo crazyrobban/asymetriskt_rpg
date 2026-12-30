@@ -1,6 +1,7 @@
 extends Resource
 ## Authoring data only. Current health, timers and stacks live on each combatant.
 const Tags := preload("res://game_data/tag_library.gd")
+const Conditions := preload("res://game_data/condition_tree.gd")
 const Checks := preload("res://game_data/condition_values.gd")
 const Work := preload("res://game_data/work_flags.gd")
 const Targets := preload("res://game_data/modifier_targets.gd")
@@ -257,6 +258,7 @@ func links(id: String, direct_only := false) -> Array:
 	# Automatic availability is a publication dependency. Only authored
 	# references should prevent deleting an otherwise unused custom stat.
 	result.append_array(Owners.links(self, id) if direct_only else row.get("stat_entries", {}).keys())
+	if row.kind == "Conditions": Conditions.references(self, values(id).logic, result)
 	if row.kind == "Modifiers": result.append_array(Targets.references(self, values(id).targeting))
 	result.append_array(row.get("scores", {}).keys())
 	result.append_array(row.get("weights", {}).keys())
@@ -489,6 +491,7 @@ func valid_field(spec: Array, v: Variant) -> bool:
 
 func _valid_property(definition: S.Property, v: Variant) -> bool:
 	if not definition.accepts(v): return false
+	if definition.expression: return not v or Conditions.shape(self,v)
 	if v is Dictionary: return Targets.valid(self, v)
 	if not definition.target_kind: return true
 	var links_to_check: Array = v if v is Array else ([] if v == "" else [v])

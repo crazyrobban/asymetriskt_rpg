@@ -35,6 +35,7 @@ static func kind_for(book, o: Dictionary, item := "") -> String:
 	var kind: String = ROOTS.get(o.get("subject"), "")
 	if o.get("subject") == "Source": kind = o.get("kind", "")
 	if o.get("subject") == "Item": kind = item
+	if kind == "Equipment" and o.get("field") == "tags" and o.get("path") == []: return kind
 	if kind not in book.S.KINDS or not o.get("path") is Array: return ""
 	for field in o.get("path", []):
 		kind = relations(book, kind).get(field, "")
@@ -47,7 +48,10 @@ static func describe(book, o: Dictionary, item := "") -> Dictionary:
 	if not kind or not o.get("field") is String: return {}
 	var key: String = o.field
 	var d := {"kind":kind, "type":"", "unit":"", "ref":"", "choices":[], "ops":[], "name":key.capitalize()}
-	if key == "stat":
+	if kind == "Equipment":
+		d.type = "list"
+		d.ref = "Tags"
+	elif key == "stat":
 		if not book.Ids.valid(o.get("stat")) or not o.get("points", false) is bool: return {}
 		var id: String = book.Targets.name_for(book, o.stat)
 		if book.record(id).get("kind") != "Stats" or book.Owners.mode(book, id, kind) == "Incompatible": return {}

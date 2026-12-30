@@ -11,6 +11,7 @@ var choices: Array = []
 var target_kind := ""
 var multiple := false
 var requires_link := false
+var expression := false
 
 
 func _init(spec: Array) -> void:
@@ -22,7 +23,9 @@ func _init(spec: Array) -> void:
 		step = spec[3]
 		unit = spec[4]
 	elif spec.size() == 2:
-		if spec[1] is Array:
+		if spec[1] is String and spec[1] == "logic":
+			expression = true
+		elif spec[1] is Array:
 			choices = spec[1]
 		elif spec[1].begins_with("@"):
 			target_kind = spec[1].substr(1)

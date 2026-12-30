@@ -17,12 +17,27 @@ func _many(list: Variant) -> Array:
 	return result
 
 
+func _condition(value: Variant) -> void:
+	if value is Array:
+		for v in value: _condition(v)
+	elif value is Dictionary:
+		for key in value:
+			var v = value[key]
+			if key in ["link","stat","value"] and (v == target or (v is Array and target in v)):
+				if not replacement: error = "Replace this condition reference or edit the check first."
+				else: value[key] = _many(v) if v is Array else replacement
+			else: _condition(v)
+
+
 # Selector IDs are UUIDs already. Never drop an exclusion when removing
 # a published target. Require a replacement or an explicit edit to the rule.
 func _value(spec: S.Property, value: Variant) -> Variant:
 	if not spec or not spec.default_value is Dictionary or not value is Dictionary:
 		return super._value(spec, value)
 	var next: Dictionary = value.duplicate(true)
+	if spec.expression:
+		_condition(next)
+		return next
 	for key in ["include", "exclude", "sources"]:
 		var lists = next.get(key, [])
 		for entries in (lists.values() if lists is Dictionary else [lists]):

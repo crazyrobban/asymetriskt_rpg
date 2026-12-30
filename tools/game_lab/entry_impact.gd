@@ -7,6 +7,7 @@ static func _effective(book: Book, id: String, patch: Dictionary = {}) -> Dictio
 	var fields := book.values(id)
 	fields = book.Targets.merge(fields, patch)
 	var kind: String = book.record(id).kind
+	if kind == "Conditions" and fields.get("logic",{}): return {"logic":Book.Conditions.expanded(book,fields.logic)}
 	if kind == "Conditions":
 		if fields.mode == "Compare": fields.erase("children")
 		else:

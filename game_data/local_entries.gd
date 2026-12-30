@@ -52,6 +52,7 @@ static func title(book, token: String) -> String:
 # Return direct references, including implicit defaults on a local definition.
 static func field_links(book, kind: String, fields: Dictionary, defaults := false) -> Array:
 	var result := []
+	if kind == "Conditions": book.Conditions.references(book,fields.get("logic",{}),result)
 	if kind == "Modifiers" and fields.has("targeting") and book.Targets.valid(book, fields.targeting):
 		result.append_array(book.Targets.references(book, fields.targeting))
 	var specs: Dictionary = book.properties(kind)
@@ -323,6 +324,11 @@ static func validate_conditions(book) -> String:
 		for token in row.get("local_entries", {}):
 			if row.local_entries[token].kind == "Conditions" and not _acyclic(book, token, {}, done):
 				return "Invalid local condition group on " + id
+	for id in done:
+		var data: Dictionary = book.values(id)
+		if data.logic:
+			var issue: String = book.Conditions.problem(book,data.logic,"",[book.record(id).uuid])
+			if issue: return book.title(id) + " / " + issue
 	return ""
 
 
@@ -331,7 +337,7 @@ static func _acyclic(book, id: String, visiting: Dictionary, done: Dictionary) -
 	if done.has(id): return true
 	visiting[id] = true
 	var data: Dictionary = book.values(id)
-	if data.mode != "Compare" and data.children.is_empty(): return false
+	if not data.logic and data.mode != "Compare" and data.children.is_empty(): return false
 	for child in data.children:
 		if not _acyclic(book, child, visiting, done): return false
 	visiting.erase(id)
@@ -340,19 +346,4 @@ static func _acyclic(book, id: String, visiting: Dictionary, done: Dictionary) -
 
 
 static func allowed(book, id: String, context: Dictionary) -> bool:
-	if not id: return true
-	var c: Dictionary = book.values(id)
-	var result := false
-	if c.mode == "Compare":
-		var actual: float = context.get(c.stat, 0.0)
-		match c.compare:
-			"Below": result = actual < c.threshold
-			"At least": result = actual >= c.threshold
-			"Equal": result = is_equal_approx(actual, c.threshold)
-	else:
-		result = c.mode == "All"
-		for child in c.children:
-			if allowed(book, child, context) != result:
-				result = not result
-				break
-	return not result if c.negate else result
+	return book.Conditions.check_id(book,id,{"inputs":context}).state == 1

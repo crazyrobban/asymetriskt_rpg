@@ -53,5 +53,57 @@ func _initialize() -> void:
 	book.install(merged.state)
 	check(second in book.values("frost").tags and tag not in book.rows, "Repoint links")
 	check(not book.validate(), "Tag validation " + book.validate())
+	const C := Book.Conditions
+	var leaf := C.node(book,"Test",{"left":P.stat(book,"Actor","stamina"),"op":"At least","value":25})
+	var target := C.node(book,"Test",{"left":P.operand("Target","tags"),"op":"Has","value":book.rows[second].uuid})
+	var group := C.group(book,[leaf,target])
+	var rule := book.create("Conditions","Winter test")
+	book.edit_field(rule,"logic",group)
+	var use := C.link(book,rule)
+	var current := C.resolve(book,use)
+	current.nodes[0].value = 26
+	current.nodes[1].disabled = true
+	use.edits = C.delta(group,current)
+	var linked := book.create("Conditions","Linked test")
+	book.edit_field(linked,"logic",use)
+	check(C.check_id(book,linked,ctx).state == P.NO, "Local override")
+	group.nodes.append(C.fresh(book,leaf))
+	check(C.resolve(book,use).nodes.size() == 3, "Inherit future additions")
+	current.only = C.child_ids(current)
+	use.edits = C.delta(group,current)
+	check(C.resolve(book,use).nodes.size() == 2, "Selected only")
+	check(not C.delta(group,group.duplicate(true)), "Reset automatically")
+	check(rule in book.links(linked) and second in book.links(rule), "Stable publication references")
+	check(C.combine([P.NO,P.UNKNOWN],"None") == P.UNKNOWN and C.combine([P.YES,P.UNKNOWN],"Any") == P.YES,"Unknown is not negated")
+	group.nodes.append(C.link(book,linked))
+	check(book.validate().contains("Circular"),"Reject cycles")
+	group.nodes.pop_back()
+	var pieces := []
+	for slot in ["Head","Chest","Feet"]:
+		var id := book.create("Armour",slot)
+		book.rows[id].fields = {"slot":slot,"material":material}
+		pieces.append(id)
+	book.edit_field("erik","armour",pieces)
+	var check_piece := C.node(book,"Test",{"left":P.operand("Item","material"),"op":"Is","value":book.rows[material].uuid})
+	var item_tag := C.node(book,"Test",{"left":P.operand("Item","tags"),"op":"Has","value":book.rows[second].uuid})
+	var count := C.node(book,"Collection",{"op":"All","collection":"Armour","subject":"Actor","count":"Exactly","min":3,"nodes":[check_piece,item_tag]})
+	check(C.evaluate(book,count,ctx).state == P.YES,"Three items each match both")
+	book.edit_field(pieces[0],"tags",[])
+	check(C.evaluate(book,count,ctx).state == P.NO,"Re-evaluate equipment")
+	count.slots = ["Chest","Hands"]
+	count.occupied = true
+	count.count = "All"
+	check(C.evaluate(book,count,ctx).state == P.NO,"Require all selected slots")
+	count.collection = "Weapons"
+	count.slots = []
+	count.count = "Exactly"
+	count.min = 1
+	count.nodes = [C.node(book,"Test",{"left":P.operand("Item","two_handed"),"op":"Is","value":true})]
+	check(C.evaluate(book,count,ctx).state == P.YES,"Two hands count once")
+	book.rows[linked].fields.logic = C.group(book,[use,count])
+	check(not book.validate(), "Tree validation " + book.validate())
+	var copy := Book.new(false)
+	check(copy.restore_data(Book.Ids.new().encode(book.data())) and copy.validate() == "", "Round trip " + copy.error)
+	check(copy.values(linked).logic == book.values(linked).logic, "Stable node ids")
 	print("Game Lab conditions complete, errors ", errors)
 	quit(errors)
