@@ -1608,3 +1608,7 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 | Statuses | Beneficial or harmful, category |
 | Materials | Material category, compatible equipment |
 | 3D Models | Category, compatibility, placeholder status |
+
+## Final team review
+
+- [ ] **Review and revise the override and priority rules together.** Walk through Erik wielding Frostbite while a ring, an aura, an activated ability and a curse compete to set the same base damage. Decide when the strongest value wins, whether negative effects always take priority, and when a forced override can take over. Check ties and what returns when an effect expires. Record the team's decisions before revising the [Step 11 rules](README.md#stat-calculations-rpg-158) and their tests.
