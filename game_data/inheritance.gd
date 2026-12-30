@@ -83,6 +83,9 @@ static func resolve(book, id: String, key: String, skip_local := false) -> Dicti
 	var active := []
 	var disabled := []
 	var missing := []
+	var material_owner := ""
+	if key == "tags" and book.rows[id].kind in ["Weapons","Weapon types"]:
+		material_owner = book.origin(id,"material")
 	if book.rows[id].kind == "Armour" and key in book.S.Armour.COMBINED_LINKS:
 		var links := {}
 		for owner in chain:
@@ -101,6 +104,10 @@ static func resolve(book, id: String, key: String, skip_local := false) -> Dicti
 		if row.fields.has(key):
 			active = []
 			for target in row.fields[key]: active.append(_grant(owner, target))
+		# A weapon's explicit material is a new grant even when its type
+		# uses a legacy replacement list for its own tags.
+		if owner == material_owner and book.rows.get(row.fields.material, {}).get("kind") == "Materials":
+			active.append_array(resolve(book, row.fields.material, key).active)
 		if not edit: continue
 		var incoming := active
 		active = []

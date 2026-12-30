@@ -1,5 +1,6 @@
 extends Resource
 ## Authoring data only. Current health, timers and stacks live on each combatant.
+const Tags := preload("res://game_data/tag_library.gd")
 const Checks := preload("res://game_data/condition_values.gd")
 const Work := preload("res://game_data/work_flags.gd")
 const Targets := preload("res://game_data/modifier_targets.gd")
@@ -154,6 +155,7 @@ func values(id: String) -> Dictionary:
 		if rows[k].fields.has("targeting"): result = Targets.merge(result, rows[k].fields)
 		else: result.merge(rows[k].fields, true)
 		edited.merge(rows[k].get("entries", {}))
+	if rows[id].kind in ["Weapons","Weapon types"] and result.get("material",""): edited.tags = {}
 	for key in edited: result[key] = Entries.resolve(self, id, key).ids
 	return result
 
@@ -228,6 +230,7 @@ func unique_key(caption: String) -> String:
 func create(kind: String, name_text: String, copy := "", parent := "") -> String:
 	var caption := name_text.strip_edges()
 	if kind not in S.KINDS or caption.is_empty() or caption.length() > 55 or not compatible(kind, parent): return ""
+	if kind == "Tags" and Tags.duplicate_name(self, caption): return ""
 	var id := unique_key(caption)
 	checkpoint()
 	rows[id] = rows[copy].duplicate(true) if rows.has(copy) else {"kind": kind, "parent": parent, "moves": {}, "fields": {}, "note": ""}
@@ -623,7 +626,7 @@ func validate(require_starter := true, draft := false) -> String:
 					if not _valid_property(patch_specs[key], entry.fields[key]): return "Outside limits: " + title(id) + " / " + key
 	if not draft:
 		for id in rows:
-			var issues := Owners.problems(self, id) + Targets.problems(self, id)
+			var issues := Owners.problems(self, id) + Targets.problems(self, id) + Tags.problems(self, id)
 			if issues: return title(id) + " / " + issues[0]
 	return ""
 

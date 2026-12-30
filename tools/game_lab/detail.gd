@@ -7,6 +7,8 @@ var ref_list: Array = []
 var edit_link: Callable
 var move_badge: Label
 var technical_open := false
+var tag_editor := preload("res://tools/game_lab/tag_editor.gd").new()
+var show_tags := false
 var stat_editor := preload("res://tools/game_lab/stat_editor.gd").new()
 
 
@@ -278,6 +280,14 @@ func _armour_overview(row: Dictionary) -> void:
 
 
 func properties(row: Dictionary) -> void:
+	if book.properties(category).has("tags"):
+		btn(16, 750, ("− " if show_tags else "+ ") + "Tag sources and inheritance" + (" · Material" if category in ["Weapons","Weapon types"] else ""), func():
+			show_tags = not show_tags
+			details()).name = "TagSources"
+		y += 41
+		if show_tags:
+			tag_editor.assignments(self)
+			return
 	if category in Layout.Armour.KINDS:
 		_armour_overview(row)
 		return
@@ -298,7 +308,7 @@ func properties(row: Dictionary) -> void:
 				field(k, spec, motion[k], base, motion[k] != base or (row.parent != "" and book.customised(selected, k)))
 		return
 	if category == "Skills": motion_assignment(selected)
-	if category != "Combat rules":
+	if category not in ["Combat rules","Tags"]:
 		label(body, Rect2(18, y, 164, 34), "Inherit from", 14, MINT)
 		var parents := [""]
 		for k in book.rows:
@@ -328,6 +338,9 @@ func properties(row: Dictionary) -> void:
 			refresh_status())
 	put(body, note, Rect2(16, y, 762, 34))
 	y += 40
+	if category == "Tags":
+		tag_editor.library(self)
+		return
 	var hint: String = {
 		"Skills": "This skill is shared. To change one weapon, open that weapon’s Moveset and type the new value there.",
 		"Characters": "Each weapon type has its own score. Open Proficiency to edit them all. Generate fighter uses the equipped weapon’s rules.",
@@ -347,7 +360,7 @@ func properties(row: Dictionary) -> void:
 	var definitions := book.properties(category)
 	for keys in Layout.groups(category, definitions).values():
 		for k in keys:
-			if k == "targeting" or (category == "Skills" and k == "animation"): continue
+			if k in ["targeting", "tags"] or (category == "Skills" and k == "animation"): continue
 			var spec: S.Property = definitions[k]
 			var inherited = book.values(row.parent).get(k, spec.default_value)
 			field(k, spec, fields[k], inherited, book.customised(selected, k))

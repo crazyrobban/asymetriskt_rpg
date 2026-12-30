@@ -45,6 +45,7 @@ static func fields(kind: String) -> Dictionary:
 	var f := {}
 	if kind in ["Weapons", "Weapon types"]:
 		f = WEAPON.merged(Gear.EXTRA)
+		f.material = ["", "@Materials"]
 		f.traits = [[], "@Traits"]
 		f.profile = ["", "@Proficiency"]
 		for flag in GROUP_FLAGS: f[flag] = [false]
@@ -52,6 +53,8 @@ static func fields(kind: String) -> Dictionary:
 	elif kind == "Animations":
 		f = {"clip": ["Heavy", CLIPS + ["Unassigned"]], "style": [-1, -1, 3, 1, ""]}
 		for key in PHASES: f[key] = [200, 40, 1000, 1, "ms"]
+	elif kind == "Tags":
+		f = {"category":["Custom","text"], "applies_to":["","text"]}
 	elif kind == "Stats":
 		f = {"category": ["Combat", "text"], "unit": ["pts", "text"], "base": [0, -100000, 100000, 0.1, ""],
 			"minimum": [0, -100000, 100000, 0.1, ""], "maximum": [10000, -100000, 100000, 0.1, ""],

@@ -414,6 +414,9 @@ func populate() -> void:
 		var r: Dictionary = book.rows[id]
 		var family := ""
 		var words: String = r.title + " " + id + " " + r.note
+		if category == "Tags":
+			family = book.values(id).category
+			words += " " + family
 		if motions:
 			var clip: String = book.values(id).clip
 			var group := S.Motions.group(clip)
@@ -423,7 +426,7 @@ func populate() -> void:
 		if not query.is_empty() and not words.containsn(query): continue
 		groups.get_or_add(family, []).append(id)
 	for family in groups:
-		if motions:
+		if motions or category == "Tags":
 			var heading := list.add_item(family.to_upper())
 			list.set_item_selectable(heading, false)
 			list.set_item_custom_fg_color(heading, GOLD)
@@ -765,6 +768,19 @@ func named() -> void:
 	if intent == "Promote":
 		modifiers.promote(self, promote_token, text)
 		return
+	if category == "Tags":
+		var ignore := selected if intent == "Rename" else ""
+		if Book.Tags.duplicate_name(book, text, ignore):
+			refresh_status("A tag with this name already exists.")
+			return
+		var similar := Book.Tags.suggestions(book, text, ignore)
+		if similar:
+			ask("Possible duplicate classification", "Check existing definitions first.\n" + ", ".join(similar) + "\nContinue anyway?", _apply_name.bind(text))
+			return
+	_apply_name(text)
+
+
+func _apply_name(text: String) -> void:
 	if intent == "Rename":
 		book.checkpoint()
 		book.rows[selected].title = text

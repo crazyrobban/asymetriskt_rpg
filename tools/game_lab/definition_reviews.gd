@@ -38,6 +38,8 @@ static func _add(fields: Dictionary, key: String, value: Variant, group: String,
 
 static func _active(key: String, data: Dictionary) -> bool:
 	if key == "targeting" and not data.get(key): return false
+	if key == "material" and data.has("two_handed") and not data.material: return false
+	if data.has("applies_to") and ((key == "category" and data.category == "Custom") or (key == "applies_to" and not data.applies_to)): return false
 	if key in S.GROUP_FLAGS: return false
 	if data.has("mode") and data.has("children"):
 		if key == "children": return data.mode != "Compare"
@@ -97,6 +99,7 @@ static func describe(book: Book, row: Dictionary) -> Dictionary:
 	if kind == "Weapons": _add(fields, "game_axe", row.get("game_axe", false), "Identity")
 	missing.append_array(Book.Owners.problems(book, id))
 	missing.append_array(Book.Targets.problems(book, id))
+	missing.append_array(Book.Tags.problems(book, id))
 	missing.append_array(Book.Work.blockers(book, id))
 	if kind == "Stats":
 		if row.has("stat_config"): _add(fields, "stat_config", row.stat_config, "Owner rules")
