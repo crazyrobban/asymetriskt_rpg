@@ -394,6 +394,14 @@ Låt var och en välja en designerprofil som Game Lab kommer ihåg på datorn. V
 
 Alla i gruppen skulle kunna fortsätta redigera fritt. Om vi senare behöver ägarskap eller behörigheter kan vi skilja på vem som får redigera en delad definition och vilka värden som får ändras lokalt på ett föremål.
 
+### Publiceringshistorik i Game Lab
+
+Om det blir svårt att hitta tidigare balanseringar i Git skulle vi kunna visa varje publicering i Game Lab med tidpunkt, en valfri kommentar och de versioner av beroendena som användes. Spara bara ändrade definitioner och låt Git dela historiken mellan oss.
+
+När vi jämför Frostbite med en tidigare version ska vi kunna se om skillnaden beror på vapnet eller på exempelvis Freezing. Låt oss återställa en äldre version till arbetskopian med samma permanenta ID och välja om vi vill ta med äldre beroenden. Visa vilka andra föremål som påverkas innan vi ändrar något delat. Spelet behåller den publicerade versionen tills vi har granskat och publicerat på nytt.
+
+Vi kan vänta med att välja hur många versioner som ska sparas tills vi vet hur ofta vi behöver gå tillbaka.
+
 ### Sex flikar som arbetar med samma utkast
 
 Öppna *Game Data* först. Låt flikarna följa den här ordningen.
