@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"event": "On attack"
+},
+&"internal_name": "attack",
+"kind": "Triggers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "On attack",
+&"uuid": "a1c66f15-42b0-5a50-b533-b6bc43b797f9"
+}

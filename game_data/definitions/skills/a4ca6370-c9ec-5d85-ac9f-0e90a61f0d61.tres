@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"animation": "549e6a6f-a7b1-5e1b-890e-d2b60f7f6b48",
+"cost": 10,
+"damage_scale": 15,
+"push_scale": 150,
+"stagger_scale": 100
+},
+&"internal_name": "kick",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Front kick",
+&"uuid": "a4ca6370-c9ec-5d85-ac9f-0e90a61f0d61"
+}

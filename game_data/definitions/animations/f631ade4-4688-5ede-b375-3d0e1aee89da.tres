@@ -1,0 +1,22 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"acceleration": 180,
+"clip": "Underhand",
+"follow_through": 225,
+"preparation": 160,
+"recovery": 790,
+"strike": 185,
+&"style": 0,
+"windup": 195
+},
+&"internal_name": "greataxe_underhand_0",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Original underhand",
+&"uuid": "f631ade4-4688-5ede-b375-3d0e1aee89da"
+}

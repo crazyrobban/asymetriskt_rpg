@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"clip": "Parry"
+},
+&"internal_name": "parry_motion",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Parry",
+&"uuid": "e47e03d3-3fb7-57cd-8665-a36daf652f49"
+}

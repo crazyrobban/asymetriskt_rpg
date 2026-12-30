@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"operation": "Add",
+"stat": "a0c48a14-3073-5a63-95c8-b73b75ac1a61",
+"target": "Self",
+"trigger": "f7ba9924-06af-5923-ae7a-0bc5d3dd5f73"
+},
+&"internal_name": "parry_energy",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Recover after parry",
+&"uuid": "e4597cb5-6299-5412-9df2-80081a5e409d"
+}
