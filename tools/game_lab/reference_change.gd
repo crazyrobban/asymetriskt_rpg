@@ -23,7 +23,7 @@ func _condition(value: Variant) -> void:
 	elif value is Dictionary:
 		for key in value:
 			var v = value[key]
-			if key in ["link","stat","value"] and (v == target or (v is Array and target in v)):
+			if key in ["link","stat","value"] and ((v is String and v == target) or (v is Array and target in v)):
 				if not replacement: error = "Replace this condition reference or edit the check first."
 				else: value[key] = _many(v) if v is Array else replacement
 			else: _condition(v)

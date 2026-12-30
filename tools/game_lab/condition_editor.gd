@@ -37,6 +37,7 @@ var promotion := ConfirmationDialog.new()
 var title_field := LineEdit.new()
 var action: Callable
 var disabled := []
+var show_changes := false
 var error := ""
 
 
@@ -83,6 +84,7 @@ func start(desk, key := "", use := {}) -> void:
 	field = key
 	grant = use
 	parents.clear()
+	show_changes = false
 	folded.clear()
 	base = {}
 	original = host
@@ -286,8 +288,29 @@ func _row(n: Dictionary, depth: int) -> void:
 	tint(item,n.uid == selected.uid and not preview)
 	item.set_drag_forwarding(func(_pos): return n.uid,_can_move.bind(n),_move.bind(n))
 	line += 41
-	if folded.get(n.uid,false): return
+	if folded.get(n.uid,false):
+		_collect_disabled(n)
+		return
 	for child in n.get("nodes",[]): _row(child,depth+1)
+
+
+func _collect_disabled(n: Dictionary) -> void:
+	for child in n.get("nodes",[]):
+		if child.get("disabled",false): disabled.append(child)
+		else: _collect_disabled(child)
+
+
+func _changes(n: Dictionary, result: Array) -> void:
+	var inherited := C.find(base,n.uid)
+	if not inherited:
+		result.append("Added · " + C.summary(book,n,false))
+		return
+	var diff := C.delta(inherited,n)
+	for k in diff.get("set",{}):
+		result.append(C.summary(book,n,false) + " · " + str(k).capitalize())
+	for k in diff.get("erase",[]): result.append("Removed " + str(k).capitalize())
+	if diff.has("order"): result.append("Changed order · " + C.summary(book,n,false))
+	for child in n.get("nodes",[]): _changes(child,result)
 
 
 func _action(text: String, callback: Callable, width := 0, offset := 18) -> Button:
@@ -365,6 +388,16 @@ func draw() -> void:
 					_select(n))
 				line += 40
 	if base:
+		var changes := []
+		_changes(root,changes)
+		_button(left,Rect2(14,line,498,34),("Hide" if show_changes else "View") + " changes (%d)" % changes.size(),func():
+			show_changes = not show_changes
+			draw())
+		line += 40
+		if show_changes:
+			for change in changes:
+				label(left,Rect2(16,line,490,28),change,13,GOLD).tooltip_text = change
+				line += 29
 		_button(left,Rect2(14,line,498,34),"Reset all local changes",func():
 			root = base.duplicate(true)
 			_select(root))
@@ -429,7 +462,7 @@ func _edit() -> void:
 		_action("Combine with other checks",func():
 			root = C.group(book,[root])
 			_select(root))
-	if not inherited and n.type != "Link" and (field or n != root):
+	if not inherited and n.type != "Link" and (field or n != root) and not _item():
 		_action("Convert to reusable…",func():
 			title_field.text = ""
 			promotion.popup_centered(Vector2i(430,130)))
@@ -645,6 +678,15 @@ func _test(n: Dictionary) -> void:
 		else:
 			_choose("Value",choices,n.value,func(v): n.value = v,choices.map(func(v): return C.display(book,v)))
 
+func _source_kind(n: Dictionary) -> String:
+	for key in ["left","right"]:
+		if n.get(key,{}).get("subject") == "Source": return n[key].kind
+	for child in n.get("nodes",[]):
+		var kind := _source_kind(child)
+		if kind: return kind
+	return ""
+
+
 func _preview() -> void:
 	_label("QUICK PREVIEW   ·   Existing definitions",MINT)
 	for key in ["actor","weapon","skill","target"]:
@@ -654,6 +696,11 @@ func _preview() -> void:
 	if error: return
 	var ctx := context.duplicate()
 	ctx.source = ctx.weapon
+	var source_kind := _source_kind(C.expanded(book,root))
+	if source_kind:
+		var ids := [""] + book.ids(source_kind)
+		ctx.source = context.get("source",ctx.weapon if source_kind == "Weapons" else "")
+		_choose("Source",ids,ctx.source,func(v): context.source = v,ids.map(book.title))
 	for slot in book.slots(ctx.weapon).values():
 		if slot.skill == ctx.skill:
 			ctx.skill_fields = slot.fields

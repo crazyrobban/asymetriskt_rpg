@@ -66,11 +66,11 @@ static func _rewrite(data: Variant, old: String, next: String, uuid: String, rep
 	elif data is Dictionary:
 		for key in data:
 			var v = data[key]
-			if key == "scope" and v == old: data[key] = next
+			if key == "scope" and v is String and v == old: data[key] = next
 			elif key == "tags" and v is Array:
 				_replace(v, old, next)
 				_replace(v, uuid, replacement)
-			elif key == "value" and v == uuid: data[key] = replacement
+			elif key == "value" and v is String and v == uuid: data[key] = replacement
 			elif key in ["value", "ids"] and v is Array: _replace(v, uuid, replacement)
 			else: _rewrite(v, old, next, uuid, replacement)
 

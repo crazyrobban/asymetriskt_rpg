@@ -177,7 +177,39 @@ Use **Flag** on a definition or modifier, or the flag control beside an editable
 
 ### Current limits
 
-Targeting supports character, weapon, armour, skill and effect stats. Preview uses the selected character, weapon and available move slots. Playtest consumes its existing combat inputs. Published gameplay still reads the bound axe's supported moves and timing. A new stat needs a game consumer to affect gameplay. Inventory and drawn-weapon states, independent statuses, extended conditions, unified temporary calculations and stacking profiles remain future work.
+Targeting supports character, weapon, armour, skill and effect stats. Preview uses the selected character, weapon and available move slots. Playtest consumes its existing combat inputs. Published gameplay still reads the bound axe's supported moves and timing. A new stat needs a game consumer to affect gameplay. Inventory and drawn-weapon states, independent statuses, unified temporary calculations and stacking profiles remain future work.
+
+## Conditions and tags (RPG-157)
+
+[Condition editor](../../docs/screenshots/game-lab-conditions.png) · [Quick preview](../../docs/screenshots/game-lab-condition-preview.png) · [Tag library](../../docs/screenshots/game-lab-tags.png)
+
+### Try a conditional Heavy Attack
+
+1. Follow [Target one attack](#target-one-attack-rpg-156) to add a Heavy Attack modifier to Frostbite. In **Modifiers**, choose **+ Condition** beside the grant. For an existing skill requirement or effect condition use **Edit…** beside the link. Create standalone rules in **Game Data → Mechanics → Conditions**.
+2. Select the **All** group. Choose **+ Check**, then **Weapon used → Two Handed → Is → true**. Return to the group and add **Weapon used → Weight → Above → 8 kg** and **Actor → Stamina (%) → At least → 25**. Health and stamina are stored as percentages. Choose points to use the corresponding maximum.
+3. Choose **Preview / Edit**. Select Erik, Frostbite and Heavy attack. Read each result and its source. Use an existing character as the target when testing a target check. Missing subjects, absent comparison values and empty groups produce **Unavailable**, even under negation. To require an empty chest slot, check **Target → Armour / Chest → Missing** directly. A negative comparison against the material of missing armour cannot pass.
+4. Choose **Apply to draft**. **Undo** restores the whole edit. **Cancel** discards the editor session. Save and review the draft separately before publishing. The example is confined to tests and screenshots.
+
+Use **Compare with → Another property** to compare compatible values, such as Erik's Strength with the target's Strength. **Related** follows typed links. Check the existing weapon type, grip or material directly. Numeric ranges include both endpoints. **None** requires every child to be false. **Any** can succeed when one child is unavailable and another succeeds.
+
+### Reuse and equipment
+
+- Drag a check onto a group to move it or onto a check to insert before it. Select a group to add children. Disable entries to keep their contents. Expand the disabled count to restore them. Advanced settings include negation and a list of future features.
+- Choose **Convert to reusable** to name a shared condition. **Link existing** inserts a reference. **Edit locally** keeps differences by node ID. Inspect **View changes**, reset an entry or group, or reset the whole use. Inherit all follows future additions. Selected only keeps the existing selection. **Keep local changes** returns to the containing tree. **Make independent** copies the current result. Editing the shared definition affects other uses and prompts for review.
+- Choose **+ Equipment** to count weapons, armour, accessories or the combined equipment list. Add checks with **Item** as the subject. An armour piece must meet all the checks in its All group to count. Combined equipment supports common tags. The weapon counts once regardless of grip. All fails for an empty collection and None succeeds. Select armour slots and require occupancy for a complete set.
+- In the modifier editor, expand **Scope and activation** to inspect automatic timing. Eligible damage checks can switch between attack start and hit. Cost checks run before payment. Conditions read the current inputs before their own modifier. Step 11 covers the unified calculation order.
+
+### Tag library
+
+In **Game Data → General → Tags**, search by category or name. Select a tag, add a design note, assign a category or create one by entering its name. **Rename all** moves every tag in that category. Categories are labels attached to tags. They grant no gameplay behaviour. Empty applicability allows every supported kind. Review **Used by** before replacing a tag. Merging previews affected drafts, preserves the surviving UUID and supports Undo. Review and Save all before publishing changed definitions. Unpublish old references separately.
+
+Open **Tag sources and inheritance** on a definition's Properties tab to inspect, add or disable grants. A weapon can link a material here for tag inheritance. Type and material grants can supply the same tag. Disabling one leaves the other active. A legacy replacement list keeps its previous behaviour until reset. Full weapon material calculations belong to step 18.
+
+### What can run today
+
+The [shared evaluator](../../game_data/condition_tree.gd) reads [typed operands](../../game_data/condition_values.gd) and [event inputs](../../game_data/condition_timing.gd). Quick preview uses definitions. Playtest samples supported actor conditions for attack costs, damage, effects and skill requirements. The dummy and world enemies have no automatic character-definition mapping. Target checks need an explicit target. The published axe can use weapon and skill data for its supported moves. It has no live actor or struck-target context at load time. Use [shared flags](#outstanding-work) for unavailable prerequisites. Independent statuses, inventory, surfaces and [interactive debugging](refinement_checklist.md#playtest-simulation-and-debugging) remain later work.
+
+See the [calculation and publication checks](../../tests/game_lab_conditions.gd) and [editor and Playtest checks](../../tests/game_lab_conditions_ui.gd).
 
 ## Definition IDs and project storage
 
@@ -256,7 +288,7 @@ The game reads published definitions only. Missing gameplay overrides use the ga
 
 - [Schema](../../game_data/schema.gd) lists the supported kinds and compact field declarations. [Property definitions](../../game_data/property_definition.gd) expose their defaults, numeric bounds, units, choices and link targets by name. Use `book.properties(kind)` in editors and validation.
 - [Navigation](navigation.gd) controls menu placement. [Editor layout](editor_layout.gd) groups fields and supplies help, with dedicated [weapon](weapon_layout.gd) and [armour](armour_layout.gd) pages. Moving a menu entry or changing a caption leaves the stored kind and field keys intact.
-- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 5. Older definitions keep their links, list order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
+- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 6. Older definitions keep their links, list order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
 - For a future format change, add an ordered migration step and test an older record beside a current one. Preserve UUIDs, relationships and slot order. Use the same upgrade for project files, backup entries and published snapshots.
 
 ## Local and reusable entries (RPG-151)
@@ -267,8 +299,8 @@ The [entry model](../../game_data/local_entries.gd) supports local creation, lin
 
 - Promotion saves a named reusable definition independently through the editor's persistence callback. The draft keeps the same slot and now points to the shared definition. Cancel the owner and the new definition stays in the library. Nothing publishes automatically.
 - Copying an item gives its embedded entries fresh IDs. Shared links keep their targets. Detaching takes the current settings, including local exceptions.
-- Conditions support **Compare**, **All** and **Any**. **Negate** reverses a comparison or a group. Groups can mix local and shared children. Circular links and empty All or Any groups cannot be saved.
-- One shared effect rolls once per matching event, even with multiple grants. Independent local effects roll separately. Numerical modifiers can stack. The [Ignite test](../../tests/game_lab_reusable.gd) uses the existing periodic damage fields. Standalone statuses and extended conditions come later.
+- Older **Compare**, **All** and **Any** conditions remain readable. The [condition editor](#conditions-and-tags-rpg-157) also supports nested equipment filters and linked rules. Circular references block saving. Empty new groups warn and stay unavailable.
+- One shared effect rolls once per matching event, even with multiple grants. Independent local effects roll separately. Numerical modifiers can stack. The [Ignite test](../../tests/game_lab_reusable.gd) uses the existing periodic damage fields. Standalone statuses come later.
 
 ## Code and checks
 
@@ -288,6 +320,8 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_stats_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_work.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_animations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapons.gd

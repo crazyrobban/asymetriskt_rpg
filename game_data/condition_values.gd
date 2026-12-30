@@ -33,11 +33,14 @@ static func relations(book, kind: String) -> Dictionary:
 
 static func kind_for(book, o: Dictionary, item := "") -> String:
 	var kind: String = ROOTS.get(o.get("subject"), "")
-	if o.get("subject") == "Source": kind = o.get("kind", "")
+	if o.get("subject") == "Source":
+		if not o.get("kind") is String: return ""
+		kind = o.kind
 	if o.get("subject") == "Item": kind = item
 	if kind == "Equipment" and o.get("field") == "tags" and o.get("path") == []: return kind
 	if kind not in book.S.KINDS or not o.get("path") is Array: return ""
 	for field in o.get("path", []):
+		if not field is String: return ""
 		kind = relations(book, kind).get(field, "")
 		if not kind: return ""
 	return kind
@@ -98,7 +101,10 @@ static func multiple(op: String) -> bool:
 
 static func valid_value(book, d: Dictionary, v: Variant) -> bool:
 	if d.ref:
-		return book.Ids.valid(v) and book.record(book.Targets.name_for(book, v)).get("kind") == d.ref
+		if not book.Ids.valid(v): return false
+		var id: String = book.Targets.name_for(book,v)
+		if book.record(id).get("kind") != d.ref: return false
+		return d.ref != "Tags" or d.kind == "Equipment" or book.Tags.permits(book,id,d.kind)
 	match d.type:
 		"bool": return v is bool
 		"choice": return v in d.choices
@@ -177,7 +183,10 @@ static func read(book, o: Dictionary, ctx: Dictionary) -> Dictionary:
 	elif d.type == "reference":
 		var ref := follow(book, id, key, ctx)
 		if not ref: return result
-		result.value = book.rows[ref].uuid
+		if not book.record(ref):
+			result.known = false
+			return result
+		result.value = book.record(ref).uuid
 		result.source += " / " + book.title(ref)
 	elif d.type == "list":
 		result.value = []

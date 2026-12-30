@@ -50,5 +50,8 @@ static func evaluate(book, mod: Dictionary, ctx: Dictionary) -> Dictionary:
 	var out: Dictionary = book.Conditions.check_id(book,mod.condition,at)
 	out.timing = when
 	out.dependencies = inputs(book,mod.condition)
+	var key: String = book.Owners.policy(book,mod.stat).field if book.rows.has(mod.stat) else ""
+	if mod.stat in out.dependencies or key in out.dependencies:
+		out.warning = "Condition reads the value before this modifier applies"
 	out.source = ctx.get("source","")
 	return out

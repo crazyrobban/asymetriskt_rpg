@@ -20,7 +20,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 
 - [x] 8. Connect [properties and stats](#properties-stats-and-modifier-targeting) to their owners. Distinguish item damage from an actor's damage bonus.
 - [x] 9. Give modifiers explicit targets. Verify an adjustment to Frostbite's Heavy Attack leaves other attacks alone.
-- [ ] 10. Extend [conditions and tag checks](#tags-and-property-checks-in-conditions) to properties, sources and targets.
+- [x] 10. Extend [conditions and tag checks](#tags-and-property-checks-in-conditions) to properties, sources and targets.
 - [ ] 11. Unify permanent and temporary calculations. Check two ordinary +20% bonuses on 100 give 140 regardless of source.
 - [ ] 12. Add [stacking groups](#modifier-stacking-and-reusable-stacking-groups), limits, diminishing returns and reusable calculation profiles.
 
@@ -1037,14 +1037,25 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 
 ### Condition preview in Game Data
 
-- [ ] In Step 10, select existing definitions for the actor, weapon, skill and target. Show a quick evaluation with the result, explanation and effective value sources for each check. Mark missing context as unavailable. Keep [interactive simulation and debugging](#playtest-simulation-and-debugging) in Playtest.
+- [x] In Step 10, select existing definitions for the actor, weapon, skill and target. Show a quick evaluation with the result, explanation and effective value sources for each check. Mark missing context as unavailable. Keep [interactive simulation and debugging](#playtest-simulation-and-debugging) in Playtest.
+
+### Step 10 verification
+
+[Try the RPG-157 editor](README.md#conditions-and-tags-rpg-157). The [shared checks](../../tests/game_lab_conditions.gd) and [editor checks](../../tests/game_lab_conditions_ui.gd) cover the following cases.
+
+- [x] Compare compatible properties, references and stat units. Keep unavailable inputs distinct from zero and false. Support explicit existence checks.
+- [x] Combine local and reusable checks, All, Any, None and negation. Preserve local changes by stable entry ID. Review removed overrides and reject cycles.
+- [x] Count qualifying equipment pieces once, test individual slots and require occupancy when requested. Leave unrestricted inventory checks for an inventory provider.
+- [x] Resolve relevant actor inputs at attack start, before stamina consumption and on impact. Check Erik at 24% and 25% stamina. Keep a projectile's original weapon and evaluate each supplied target independently.
+- [x] Inspect sources, control duplicate tag grants, filter categories, preview replacements and test shared changes across save, reload, review and publication. Leave hierarchical tags in [Game Lab ideas](IDEAS.md#hierarchical-tags).
 
 ### Choosing a condition
 
-- [ ] In **Game Data → Conditions**, choose the subject before the check. Offer the acting character, the weapon used for this hit, the skill, the struck target, its equipment or the surface involved. Show only properties and references available on that subject. Let designers combine property, tag, status and trait checks with **All**, **Any** and **Not**.
+- [x] In **Game Data → Conditions**, choose the acting character, weapon used, skill, source, target or related equipment. Offer compatible properties, references, stats, tags and traits.
+- [ ] Register active statuses and surfaces when their systems can supply them.
 - [ ] Read the effective value after inheritance and local overrides. Use existing references for weapon type, material, armour slot, class, subclass and race. Read wielding, combat method and damage type directly. Avoid maintaining extra tags for these same facts. Show the property and its source when explaining a match.
-- [ ] For a bonus to two-handed great axes, require **Weapon used → Wielding = Two-handed** AND **Weapon used → Weapon type = Great Axe**. Changing the grip or type must update eligibility without editing tags. A two-handed sword and an axe sitting in the backpack should fail this check.
-- [ ] For **Demon Slayer**, grant +25% damage when the struck target has the Demon tag. Use this cross-cutting tag when demons span multiple races or creature types. If Demon is a single race, check that race directly. Try a new tagged enemy and an untagged control. The same 100-damage hit should give 125 and 100 before defences. Tagging the attacker or their armour must never qualify the target.
+- [x] For a bonus to two-handed great axes, require **Weapon used → Wielding = Two-handed** AND **Weapon used → Weapon type = Great Axe**. Changing the grip or type must update eligibility without editing tags. A two-handed sword and an axe sitting in the backpack should fail this check.
+- [x] For **Demon Slayer**, grant +25% damage when the struck target has the Demon tag. Use this cross-cutting tag when demons span multiple races or creature types. If Demon is a single race, check that race directly. Try a new tagged enemy and an untagged control. The same 100-damage hit should give 125 and 100 before defences. Tagging the attacker or their armour must never qualify the target.
 - [ ] Check a capability through the relevant trait, such as Flammable or Sharpenable. For a required active status, check the status itself. Use a shared tag like Wet when Soaked, Drenched and Rain Exposure should all qualify for one effect.
 
 ### Examples for the editor
@@ -1061,7 +1072,7 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 
 - [ ] Compare an ordinary wooden door with an enchanted wooden door that has Flammable disabled. Both should match a Wood material check for crafting. Only the ordinary door should ignite. Adding an Ancient tag should leave both behaviours unchanged unless a rule explicitly checks it.
 - [ ] In **Game Data → Tags**, group and filter tags by materials, equipment, combat, elemental properties, creatures, factions, environment, crafting, lore and custom categories. Allow inline selection and creation. Try Ancient, Sacred, Dragon-forged, Royal equipment, Quest-related and Goblin craftsmanship. Show **Used by** before changing a shared tag.
-- [ ] On an Iron Great Axe, display Iron as the material and Metal and Ferrous as tags inherited from Iron. Display Great Axe, Two-handed and Melee as properties from the weapon type. Add Royal equipment locally. Change the material to Mithril and verify that tags supplied only by Iron disappear, other inherited tags stay current and the local tag remains.
+- [x] Change a Great Axe material to Mithril and verify that tags supplied only by the previous material disappear, other inherited tags stay current and the local Royal equipment tag remains.
 - [ ] In **Inspect** and **Playtest**, trace each matched property, tag and source. Test two sources granting Metal. Removing one source must leave Metal available through the other. A single bonus matching by both tag and property should apply once. Audit existing tag-based rules and migrate references before retiring any redundant tags.
 
 ## Inheritance, duplicate sources and stacking

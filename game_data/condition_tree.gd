@@ -165,6 +165,8 @@ static func problem(book, n: Dictionary, item := "", stack := []) -> String:
 			if n.link in stack: return "Circular condition link"
 			var next := resolve(book,n)
 			if not next: return "Missing linked condition"
+			for uid in n.get("edits",{}).get("children",{}):
+				if not find(next,uid): return "Review overrides on a removed condition"
 			return problem(book,next,item,stack + [n.link])
 		"Collection":
 			if n.get("subject") not in ["Actor","Target"] or n.get("collection") not in SETS or n.get("count") not in COUNTS: return "Choose a collection and requirement"
