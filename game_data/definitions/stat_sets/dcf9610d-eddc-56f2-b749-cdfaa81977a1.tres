@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"stats": ["dc970dd7-4c3b-5bd5-85e9-469ffc11f29c", "4de6cc2d-bbd8-51de-b690-7e1f68bdf146", "95b3526f-89f7-530c-8570-317ffac7da2c"]
+},
+&"internal_name": "door",
+"kind": "Stat sets",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Wooden door",
+&"uuid": "dcf9610d-eddc-56f2-b749-cdfaa81977a1"
+}

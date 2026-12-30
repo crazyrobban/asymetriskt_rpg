@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 15,
+"condition": "26a673ae-62d7-57fb-b387-4a93ba5b139e",
+"operation": "Percent",
+"scope": "dc56d910-eae0-5a93-8689-64df88e625d7",
+"stat": "1920873b-27e4-571c-9f3a-f593e3124963"
+},
+&"internal_name": "fury",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Berserker speed",
+&"uuid": "ea218449-301a-5b56-abea-9ee1a6e531ff"
+}

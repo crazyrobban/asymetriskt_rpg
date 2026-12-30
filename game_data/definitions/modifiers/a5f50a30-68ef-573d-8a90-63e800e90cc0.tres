@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"stat": "fbe94b96-186f-5ec9-b0b0-e640ef38c80e"
+},
+&"internal_name": "bonus_perception",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Perception +10",
+&"uuid": "a5f50a30-68ef-573d-8a90-63e800e90cc0"
+}

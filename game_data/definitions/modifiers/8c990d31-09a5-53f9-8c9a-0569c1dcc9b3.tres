@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"stat": "b310281e-7f89-5391-b466-63ea6cec1a6a"
+},
+&"internal_name": "bonus_frost_damage",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Frost Damage +10",
+&"uuid": "8c990d31-09a5-53f9-8c9a-0569c1dcc9b3"
+}

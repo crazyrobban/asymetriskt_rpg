@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 3,
+"chance": 100,
+"duration": 6,
+"interval": 1
+},
+&"internal_name": "dot_frostbite",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Frostbite",
+&"uuid": "bcc75d9e-e741-5072-84a9-8d901d02028d"
+}

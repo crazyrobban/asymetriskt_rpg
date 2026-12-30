@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 15,
+"stat": "f53e10f8-e33f-55a1-b1f4-6ceca3efd110"
+},
+&"internal_name": "resist_bleed",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Bleed resistance +15",
+&"uuid": "ebaf6500-3a63-5b45-8f97-3eb93c3608ef"
+}

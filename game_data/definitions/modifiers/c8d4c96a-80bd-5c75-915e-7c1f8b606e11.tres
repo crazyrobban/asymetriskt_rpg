@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"stat": "b997ef16-806f-583b-b7ad-d3042526cae2"
+},
+&"internal_name": "boost_movement_speed",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Movement Speed +5",
+&"uuid": "c8d4c96a-80bd-5c75-915e-7c1f8b606e11"
+}

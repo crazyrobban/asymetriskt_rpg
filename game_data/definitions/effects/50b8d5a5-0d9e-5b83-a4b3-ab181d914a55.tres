@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 20,
+"duration": 8,
+"operation": "Add",
+"stat": "d22bb063-b5df-5ecd-8d0e-553cefd868b5",
+"target": "Self",
+"trigger": "3c40119f-3e40-59bd-8f97-c3afc3d9e6df"
+},
+&"internal_name": "fx_focus",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Focus",
+&"uuid": "50b8d5a5-0d9e-5b83-a4b3-ab181d914a55"
+}

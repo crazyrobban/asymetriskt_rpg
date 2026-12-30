@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 100,
+"category": "Pools",
+"maximum": 100,
+"unit": "%"
+},
+&"internal_name": "mana",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Mana",
+&"uuid": "255545ca-2f7f-55a9-b6f9-f6da5c964eef"
+}

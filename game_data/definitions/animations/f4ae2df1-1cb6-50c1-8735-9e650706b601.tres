@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"acceleration": 175,
+"clip": "Heavy",
+"follow_through": 210,
+"preparation": 180,
+"recovery": 620,
+"strike": 175,
+"windup": 460
+},
+&"internal_name": "heavy_motion",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Extended follow-through",
+&"uuid": "f4ae2df1-1cb6-50c1-8735-9e650706b601"
+}

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "material_cloth",
+"kind": "Materials",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Cloth",
+&"uuid": "a5e98ded-4b61-5556-be42-6196ec489d70"
+}

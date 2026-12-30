@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "axe_ai",
+"kind": "Behaviour",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Great axe fighter",
+&"uuid": "61860d7b-c6b0-5603-91b8-e4da81f8c90b"
+}

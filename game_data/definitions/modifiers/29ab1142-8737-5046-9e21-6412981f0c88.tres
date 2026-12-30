@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"operation": "Percent",
+"stat": "9f529d58-0736-50e2-bf08-676d5420c3c4"
+},
+&"internal_name": "improve_healing_received",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Healing Received +10%",
+&"uuid": "29ab1142-8737-5046-9e21-6412981f0c88"
+}

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Pools",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "barrier",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Barrier",
+&"uuid": "fb239d06-3343-5d54-bb7c-0ccfcc915fe5"
+}

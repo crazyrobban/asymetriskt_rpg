@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 25,
+"duration": 4,
+"operation": "Add",
+"stat": "1920873b-27e4-571c-9f3a-f593e3124963",
+"target": "Self",
+"trigger": "3c40119f-3e40-59bd-8f97-c3afc3d9e6df"
+},
+&"internal_name": "fx_haste",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Haste",
+&"uuid": "901d99ab-6f25-5e05-a72d-d6fec03846e8"
+}

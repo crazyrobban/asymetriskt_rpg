@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"stat": "840301c2-7650-5635-a489-647b5f73b112"
+},
+&"internal_name": "bonus_stealth",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Stealth +10",
+&"uuid": "d1cd1da2-ddb8-57d0-b4b2-9dcbca175c02"
+}

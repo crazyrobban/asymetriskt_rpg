@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"stat": "7bed0e87-9141-52dd-8bd2-ff806bc3d089"
+},
+&"internal_name": "boost_armour",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Armour +5",
+&"uuid": "6fb3c97e-b2eb-5940-a362-f6cdbad00243"
+}

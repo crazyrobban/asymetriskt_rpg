@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Offence",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "range",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Range",
+&"uuid": "67fc40e5-ac0e-5f75-84fe-204c2dc4dd93"
+}

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"parry": 85
+},
+&"internal_name": "counter",
+"kind": "Strategies",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Counterattack",
+&"uuid": "f851a49b-4837-52bc-9806-d3d2c4e622fe"
+}

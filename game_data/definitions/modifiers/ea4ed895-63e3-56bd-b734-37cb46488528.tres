@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 20,
+"operation": "Subtract",
+"stat": "b997ef16-806f-583b-b7ad-d3042526cae2"
+},
+&"internal_name": "burden",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Encumbered",
+&"uuid": "ea4ed895-63e3-56bd-b734-37cb46488528"
+}

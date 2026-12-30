@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 15,
+"operation": "Add",
+"stat": "255545ca-2f7f-55a9-b6f9-f6da5c964eef",
+"target": "Self",
+"trigger": "3c40119f-3e40-59bd-8f97-c3afc3d9e6df"
+},
+&"internal_name": "restore_mana",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Restore mana",
+&"uuid": "690a21ad-8fe0-5000-98b6-4f294a6118e8"
+}

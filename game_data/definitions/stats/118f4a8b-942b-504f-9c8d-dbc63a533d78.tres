@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Adventure",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "lockpicking",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Lockpicking",
+&"uuid": "118f4a8b-942b-504f-9c8d-dbc63a533d78"
+}

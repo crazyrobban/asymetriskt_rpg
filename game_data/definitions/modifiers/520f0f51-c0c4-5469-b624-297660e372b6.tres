@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"stat": "e36ea350-47b6-59ec-9203-a0aaf3db0e66"
+},
+&"internal_name": "boost_carry_capacity",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Carry Capacity +5",
+&"uuid": "520f0f51-c0c4-5469-b624-297660e372b6"
+}

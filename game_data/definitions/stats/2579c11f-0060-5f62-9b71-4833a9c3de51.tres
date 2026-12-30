@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Defence",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "stability",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Stability",
+&"uuid": "2579c11f-0060-5f62-9b71-4833a9c3de51"
+}

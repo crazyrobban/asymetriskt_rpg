@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Behaviour",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "risk_tolerance",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Risk Tolerance",
+&"uuid": "f78309cb-27ff-57a2-b4f4-0097ce6bc920"
+}

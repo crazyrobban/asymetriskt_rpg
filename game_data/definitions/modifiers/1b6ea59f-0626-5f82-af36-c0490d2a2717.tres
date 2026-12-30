@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"stat": "dc970dd7-4c3b-5bd5-85e9-469ffc11f29c"
+},
+&"internal_name": "boost_max_health",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Max Health +5",
+&"uuid": "1b6ea59f-0626-5f82-af36-c0490d2a2717"
+}

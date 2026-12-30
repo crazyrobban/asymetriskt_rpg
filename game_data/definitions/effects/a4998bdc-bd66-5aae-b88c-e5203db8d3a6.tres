@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 15,
+"operation": "Subtract",
+"stat": "2ec9751b-3b04-59c3-9b32-aa350f71fca6",
+"target": "Enemy",
+"trigger": "f7ccc0de-4e71-5577-b94c-74b072ee4d5e"
+},
+&"internal_name": "drain_health",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Drain health",
+&"uuid": "a4998bdc-bd66-5aae-b88c-e5203db8d3a6"
+}

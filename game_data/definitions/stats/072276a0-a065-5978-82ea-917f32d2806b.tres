@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Adventure",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "crafting",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Crafting",
+&"uuid": "072276a0-a065-5978-82ea-917f32d2806b"
+}

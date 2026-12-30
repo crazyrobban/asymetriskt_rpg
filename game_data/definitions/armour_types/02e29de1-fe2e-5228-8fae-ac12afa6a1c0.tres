@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"blunt_factor": 120,
+"noise": 5,
+"pierce_factor": 70,
+"restriction": 5,
+"slash_factor": 80
+},
+&"internal_name": "construction_padded",
+"kind": "Armour types",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Padded",
+&"uuid": "02e29de1-fe2e-5228-8fae-ac12afa6a1c0"
+}

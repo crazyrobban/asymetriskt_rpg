@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"accuracy": 95,
+"reaction": 250
+},
+&"internal_name": "veteran",
+"kind": "Perception",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Veteran",
+&"uuid": "39087445-302e-5b6e-9404-2b0917f5fe4d"
+}
