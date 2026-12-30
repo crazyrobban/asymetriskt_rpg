@@ -388,6 +388,12 @@ Varje gång du går in i en zon slumpas zonens utseende så att det känns mindr
 
 Vi skulle kunna bygga vidare på Combat Lab och samla verktygen för att skapa, granska och testa spelinnehåll i **Game Lab**. Ett första mål är att kunna sätta ihop ett nytt vapen, en färdighet eller en fiende utan att skriva kod när alla mekaniker redan finns.
 
+### Designerprofiler och ändringshistorik
+
+Låt var och en välja en designerprofil som Game Lab kommer ihåg på datorn. Visa i varje definitions historik vem som skapade, ändrade, granskade eller publicerade den och när. Då kan vi se vem som ändrade fryschansen på Frostbite även om någon annan gjorde Git-committen.
+
+Alla i gruppen skulle kunna fortsätta redigera fritt. Om vi senare behöver ägarskap eller behörigheter kan vi skilja på vem som får redigera en delad definition och vilka värden som får ändras lokalt på ett föremål.
+
 ### Sex flikar som arbetar med samma utkast
 
 Öppna *Game Data* först. Låt flikarna följa den här ordningen.
