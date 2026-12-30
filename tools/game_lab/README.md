@@ -14,6 +14,8 @@ The [original beta](../combat_lab_beta/README.md) remains available. Each lab ha
 
 ## Create armour, armour types and materials
 
+See the [refinement checklist](refinement_checklist.md#armour-protection-and-durability) for proposed material bonuses and slot coverage tests.
+
 Open **Game Data → Armour → + Create armour**. To start the beta on Armour, run `godot --path . tools/game_lab/game_lab.tscn -- --armour`.
 
 1. In the [creation form](../../docs/screenshots/game-lab-armour-create.png), choose **Chest**, **Plate** and **Mithril**. Name the piece **Royal Mithril Breastplate**. A slot and type are required. You can leave the material empty.
