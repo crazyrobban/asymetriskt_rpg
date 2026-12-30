@@ -17,6 +17,8 @@ signal build_weapon(kind: String, id: String)
 var book: Book
 var modifiers := preload("res://tools/game_lab/modifier_editor.gd").new()
 var promote_token := ""
+var work_board := preload("res://tools/game_lab/work_board.gd").new()
+var work_button: Button
 var selected := "executioner"
 var explicit_action := false
 var weapon := "executioner"
@@ -171,7 +173,11 @@ func _ready() -> void:
 	transfer.reviewed.connect(_import)
 	button(self, Rect2(913, 10, 81, 34), "Reload", load_profile).tooltip_text = "Read the project files again after pulling changes from Git."
 	button(self, Rect2(999, 10, 90, 34), "Save all", save_profile).tooltip_text = "Write all edited definitions to project files. Commit and push them in Git to share."
-	publish_button = button(self, Rect2(1096, 10, 172, 34), "Publish to game…", publish)
+	work_board.d = self
+	put(get_parent(), work_board, Rect2(0, 0, 1280, 720))
+	work_button = button(self, Rect2(1096, 10, 83, 34), "Work 0", work_board.open.bind(self))
+	work_button.tooltip_text = "Outstanding work across all drafts"
+	publish_button = button(self, Rect2(1186, 10, 82, 34), "Publish to game…", publish)
 	tint(publish_button, true)
 	put(get_parent(), publication, Rect2(0, 0, 1280, 720))
 	put(get_parent(), modifiers, Rect2(0, 0, 1280, 720))
@@ -426,6 +432,7 @@ func populate() -> void:
 			keys.append(id)
 			var caption: String = book.type_label(id) if category == "Weapon types" else r.title
 			if counts[r.title.to_lower()] > 1: caption += "   ·   " + id
+			if r.get("work_flags", {}): caption += "   • " + str(r.work_flags.size())
 			var index := list.add_item(caption)
 			list.set_item_metadata(index, id)
 			var state := publication.service.status(r.uuid)
@@ -621,6 +628,7 @@ func save_edits(keys: Array, save_npcs := false, reviewed := false, confirm_valu
 	for key in changes:
 		if changes[key].has("modified"): book.rows[key].modified = changes[key].modified
 	refresh_status("Saved to project files. Commit in Git to share.")
+	if not confirm_values: work_board.after_save(keys)
 	if confirm_values:
 		publication.dialog.review_values(keys.map(func(id): return baseline.rows[id].uuid), false, true)
 	elif keys.size() == 1:
@@ -641,8 +649,9 @@ func _entry_state() -> void:
 func refresh_status(msg: String = "") -> void:
 	_entry_state()
 	var state := publication.service.status(book.rows[selected].uuid) if book.rows.has(selected) else ""
-	publish_button.text = "Publish   ·   " + state + "…" if state else "Publish to game…"
-	publish_button.tooltip_text = "Compare the selected saved entry with the published version. Review required entries or restore a previous publication."
+	publish_button.text = "Publish…"
+	work_button.text = "Work " + str(Book.Work.list(book).size())
+	publish_button.tooltip_text = state + "   ·   Compare the selected saved entry with the published version. Review required entries or restore a previous publication."
 	undo.disabled = book.past.is_empty()
 	redo.disabled = book.future.is_empty()
 	discard_button.disabled = book.data() == baseline
@@ -684,6 +693,7 @@ func save_profile(reviewed := false) -> void:
 		for key in book.rows:
 			if baseline.rows[key].has("modified"): book.rows[key].modified = baseline.rows[key].modified
 		refresh_status("Project saved. Commit in Git to share.")
+		work_board.after_save(book.rows.keys())
 
 
 func load_profile() -> void:

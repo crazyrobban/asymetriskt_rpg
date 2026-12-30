@@ -65,7 +65,13 @@ func details() -> void:
 	elif category in Book.Owners.OWNERS: tabs.append("Stats")
 	if category == "Modifiers" or book.properties(category).has("modifiers"): tabs.append("Modifiers")
 	if not section in tabs: section = "Properties"
-	var title := label(nav, Rect2(17, 4, 160, 48), row.title, 22)
+	var flags := Book.Work.list(book, selected)
+	var badge := button(nav, Rect2(125, 11, 51, 32), "• " + str(flags.size()) if flags else "Flag", func():
+		if flags: work_board.open(self, selected)
+		else: work_board.edit(selected))
+	badge.tooltip_text = "Reminders and prerequisites on " + row.title
+	tint(badge, not flags.is_empty())
+	var title := label(nav, Rect2(17, 4, 105, 48), row.title, 22)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.tooltip_text = row.title
 	save_entry = button(nav, Rect2(345, 11, 112, 32), "Save as draft", func():
@@ -457,7 +463,17 @@ func field(k: String, spec: S.Property, value: Variant, base: Variant, local: bo
 		help_text += "\nSaved rule: %s %s. Typing a new value replaces this rule with a fixed value here." % rule
 	var row := backdrop(body, Rect2(12, y, 771, 46), Color("162636"))
 	row.tooltip_text = field_name(k) + "\n\n" + help_text + "\n\nBase   ·   " + str(base).left(46)
-	var caption := label(body, Rect2(22, y, 165, 44), field_name(k), 14)
+	row.set_meta("field", k)
+	var flagged := 0
+	if not slot:
+		for item in Book.Work.list(book, selected):
+			if item.flag.field == k and not item.flag.token: flagged += 1
+		var b := btn(147, 36, str(flagged) if flagged else "+", func():
+			if flagged: work_board.open(self, selected)
+			else: work_board.edit(selected, k), y + 6)
+		b.tooltip_text = "Flags for " + field_name(k)
+		tint(b, flagged > 0)
+	var caption := label(body, Rect2(22, y, 165 if slot else 124, 44), field_name(k), 14)
 	caption.tooltip_text = help_text
 	if spec.multiple:
 		var kind: String = spec.target_kind

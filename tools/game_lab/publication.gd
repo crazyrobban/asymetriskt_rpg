@@ -64,7 +64,7 @@ func title(uuid: String) -> String:
 
 func _content(record: Dictionary) -> Dictionary:
 	var copy := record.duplicate()
-	for field in ["created", "modified", "schema_version", "internal_name", "uuid"]: copy.erase(field)
+	for field in ["work_flags", "created", "modified", "schema_version", "internal_name", "uuid"]: copy.erase(field)
 	return copy
 
 
@@ -99,12 +99,13 @@ func _dependencies(uuid: String, seen: Dictionary, report: Dictionary) -> void:
 			report.missing.append(other)
 
 
-func _bundle(records: Dictionary) -> Dictionary:
+func _bundle(records: Dictionary, publishing := false) -> Dictionary:
 	var definitions := records.values().duplicate(true)
 	definitions.sort_custom(func(a, b): return a.uuid < b.uuid)
 	Book.Project.resolve_names(definitions)
 	var bound := ""
 	for row in definitions:
+		if publishing: row.erase("work_flags")
 		if row.get("game_axe", false): bound = row.uuid
 		row.erase("game_axe")
 	return {"version": Book.Ids.VERSION, "definitions": definitions, "bound": bound}
@@ -121,7 +122,7 @@ func _replace(target: Dictionary, source: Dictionary, uuid: String) -> Dictionar
 				records[other] = records[other].duplicate()
 				records[other].erase("game_axe")
 	records[uuid] = entry
-	return _bundle(records)
+	return _bundle(records, source == drafts)
 
 
 func review(uuid: String) -> Dictionary:
@@ -132,7 +133,8 @@ func review(uuid: String) -> Dictionary:
 		report.problem = "The working file was removed. Restore the published version to edit it again." if live.has(uuid) else "Save this entry first."
 		return report
 	if drafts[uuid].kind != "NPC settings":
-		report.problem = Book.Entries.problem(working, drafts[uuid].internal_name)
+		var blockers := Book.Work.blockers(working, drafts[uuid].internal_name)
+		report.problem = blockers[0] if blockers else Book.Entries.problem(working, drafts[uuid].internal_name)
 		if report.problem:
 			issues[uuid] = report.problem
 			return report
@@ -186,7 +188,10 @@ func restored(uuid: String) -> Book:
 	candidate.check_npcs = working.check_npcs
 	candidate.store = working.store
 	# Exclude synthetic NPC resets when restoring a different working entry.
-	candidate.restore_data(_replace(_pack(working), live, uuid), true, true)
+	var restored_rows := _pack(working)
+	candidate.restore_data(_replace(restored_rows, live, uuid), true, true)
+	if not candidate.error and restored_rows.get(uuid, {}).has("work_flags"):
+		candidate.rows[live[uuid].internal_name].work_flags = restored_rows[uuid].work_flags.duplicate(true)
 	candidate.order_project_rows()
 	return candidate
 
@@ -401,7 +406,7 @@ func plan(ids: Array) -> Dictionary:
 			var test = draft.get(field, {}).get("value")
 			if not Book.Store._equivalent(test, actual):
 				report.differences.get_or_add(uuid, {})[field] = [test, actual]
-	report.bundle = _bundle(proposed)
+	report.bundle = _bundle(proposed, true)
 	_impact(candidate, report)
 	if not report.problem and report.unconfirmed: report.problem = "Confirm the selected entries before publishing."
 	return report
@@ -447,7 +452,7 @@ func plan_removal(uuid: String, choices: Dictionary) -> Dictionary:
 	if candidate.error or draft.error:
 		report.problem = candidate.error if candidate.error else draft.error
 		return report
-	report.bundle = _bundle(proposed)
+	report.bundle = _bundle(proposed, true)
 	report.working = _bundle(work)
 	_impact(candidate, report)
 	return report

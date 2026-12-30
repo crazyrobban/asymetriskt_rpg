@@ -97,6 +97,7 @@ static func describe(book: Book, row: Dictionary) -> Dictionary:
 	if kind == "Weapons": _add(fields, "game_axe", row.get("game_axe", false), "Identity")
 	missing.append_array(Book.Owners.problems(book, id))
 	missing.append_array(Book.Targets.problems(book, id))
+	missing.append_array(Book.Work.blockers(book, id))
 	if kind == "Stats":
 		if row.has("stat_config"): _add(fields, "stat_config", row.stat_config, "Owner rules")
 	else:

@@ -153,6 +153,7 @@ func _store() -> void:
 				book.travel(true)
 				summary.text = "Could not apply " + key + ". Check the source and value."
 				return
+	Book.Work.reconcile(book, host_id)
 	close()
 	d.redraw_all()
 
@@ -611,7 +612,8 @@ func listing(desk) -> void:
 				desk.input.text = book.title(use.id)
 				desk.ask_name.title = "Save reusable modifier"
 				desk.ask_name.popup_centered(Vector2i(430, 125)))
-		desk.btn(580, 184, "Remove" if use.source == id else "Disable", _enable.bind(desk, use, false))
+		desk.btn(536, 70, "Flag", desk.work_board.edit.bind(id, "condition", use))
+		desk.btn(614, 150, "Remove" if use.source == id else "Disable", _enable.bind(desk, use, false))
 		desk.y += 48
 	desk.btn(18, 326, "Disabled inherited grants   ·   %d" % current.disabled.size(), func():
 		folded.disabled = not folded.get("disabled", false)

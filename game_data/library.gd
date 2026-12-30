@@ -1,5 +1,6 @@
 extends Resource
 ## Authoring data only. Current health, timers and stacks live on each combatant.
+const Work := preload("res://game_data/work_flags.gd")
 const Targets := preload("res://game_data/modifier_targets.gd")
 const Owners := preload("res://game_data/stat_owners.gd")
 const Local := preload("res://game_data/local_entries.gd")
@@ -175,6 +176,11 @@ func reset_field(id: String, key: String) -> void:
 
 
 func edit_field(id: String, key: String, value: Variant) -> void:
+	_write_field(id, key, value)
+	if rows[id].has("work_flags"): Work.reconcile(self, id)
+
+
+func _write_field(id: String, key: String, value: Variant) -> void:
 	if value is Array:
 		Entries.edit_list(self, id, key, value)
 		Local.prune(self, rows[id])
@@ -224,7 +230,9 @@ func create(kind: String, name_text: String, copy := "", parent := "") -> String
 	var id := unique_key(caption)
 	checkpoint()
 	rows[id] = rows[copy].duplicate(true) if rows.has(copy) else {"kind": kind, "parent": parent, "moves": {}, "fields": {}, "note": ""}
-	if copy: Local.rekey_copy(self, rows[id])
+	if copy:
+		rows[id].erase("work_flags")
+		Local.rekey_copy(self, rows[id])
 	rows[id].title = caption
 	Ids.stamp(rows[id])
 	_stat_count = -1
@@ -517,6 +525,7 @@ func validate(require_starter := true, draft := false) -> String:
 		if not r.get("title") is String or not r.get("note") is String or r.title.strip_edges().is_empty(): return "Invalid title"
 		if not r.get("fields") is Dictionary or not r.get("moves") is Dictionary or not r.get("parent") is String: return "Invalid contents of " + id
 	for id in rows:
+		if not Work.valid(self, rows[id]): return "Invalid work flags on " + id
 		var structure := Owners.structure(self, id)
 		if structure: return title(id) + " / " + structure
 	var local_error := Local.validate(self, identities)
