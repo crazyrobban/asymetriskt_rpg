@@ -292,7 +292,13 @@ AI:n kan slumpa bland rimliga alternativ och sedan hålla fast vid beslutet till
 
 Vapnet avgör vilka tekniker det går att utföra. Ras och klass ger tillgång till var sin grupp av färdigheter. Vapenvanan avgör vilka nivåer som är tillgängliga och hur många tekniker individen får. Ras, klass och vana kan också påverka vikterna vid urvalet. Personligheten kan ge en liten förskjutning. En fraktion kan bidra med en stridstradition och en bakgrund med en teknik från ett tidigare yrke.
 
-En mästare med svärd kan vara nybörjare med yxa och ändå förstå grundläggande fotarbete. Senare kan vi prova om det är värt att skilja mellan allmän stridserfarenhet, vana vid tvåhandsvapen, vana vid tvåhandsyxor och förtrogenhet med ett särskilt exemplar.
+En mästare med svärd kan vara nybörjare med yxa och ändå förstå grundläggande fotarbete. I Game Lab sparas vapenvanan per vapentyp. En sabel kan ärva svärdets egenskaper men har ett eget värde för vapenvana.
+
+**Framtida idé – förtrogenhet med ett unikt vapen**
+
+Erik har 95 i vana vid tvåhandsyxor. Han behåller sina 95 när han byter från järnyxan till *Frostbite*. Yxan kan ha en egen profil där mästarnivån börjar vid 95 och ger två slumpade istekniker och den garanterade färdigheten *Frost Nova*.
+
+Prova senare om legendariska vapen också ska ha en egen utveckling. Erik skulle börja på noll i förtrogenhet med just *Frostbite*. När han använder yxan kan han låsa upp en kraftigare *Frost Nova* som fryser marken. Om han byter till en annan tvåhandsyxa behåller han sin vapenvana men får inte den nya iseffekten. Spara förtrogenheten per karaktär och unikt vapen. Jämför samma strid med och utan den extra utvecklingen i Game Lab innan vi bestämmer oss.
 
 | Vapenvana | Exempel på tillgängliga tekniker | Extra tekniker att lotta fram |
 | --- | --- | --- |
@@ -349,6 +355,18 @@ I beteendemonitorn kan vi visa vilka alternativ NPC:n övervägde, vad som påve
 ### Fiender som lär sig spelarens stridsstil
 
 Fiender skulle kunna lära sig känna igen mönster i hur spelaren slåss och anpassa sin taktik därefter. Om spelaren ofta gör två snabba hugg följda av ett tungt slag kan fienden till exempel börja väja efter det andra hugget.
+
+### Bygg egna testarenor i Combat Lab
+
+Börja med en tom plan och placera ut väggar, pelare, lådor, staket, dörrar, ramper och trappor. Flytta, vrid, kopiera och ta bort föremål. Markera startpunkter och riktning för spelare, träningsdockor och NPC:er. Ett valbart rutnät med avstånd i meter gör det lätt att återskapa en situation.
+
+Spara arenan som en mall och koppla den till olika möten. Återställ alla till samma startläge med ett knapptryck för att jämföra vapen, kameravinklar och hur NPC:er tar sig runt hinder. En smal korridor kan avslöja om yxan går genom väggen. En trappa kan visa om fötterna tappar kontakten med marken.
+
+### Samordning mellan fiender
+
+I Combat Lab kan vi jämföra hur samma grupp slåss med olika grad av samordning. I dag väljer varje fiende själv när den anfaller. Hur förändras striden om högst två får anfalla samtidigt? Om bara en går till anfall kan de andra försöka komma runt spelaren, hålla avstånd eller vänta på en öppning.
+
+Prova samma uppställning flera gånger och jämför hur ofta anfall överlappar, hur mycket skada spelaren tar och om det går att hinna se och parera nästa slag. Ska fiendetyp, träning eller svårighetsgrad påverka hur väl gruppen samarbetar?
 
 ## Spelvärlden
 

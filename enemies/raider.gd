@@ -19,6 +19,7 @@ var model := ClassModel.new("Rogue", {}, true)
 
 
 func _ready() -> void:
+	preload("res://game_data/game_rules.gd").apply_npc(self, "raider")
 	add_child(model)
 	model.torso.add_child(cuirass)
 	model.torso.add_child(helmet)
