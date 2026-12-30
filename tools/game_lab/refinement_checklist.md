@@ -771,3 +771,45 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 - [ ] Show **Override**, **Disable** and **Restore** on inherited entries and **Edit** and **Remove** on local additions. Store changes per entry so adding a local bonus keeps future links to the type and material. Apply this approach to modifiers, traits, effects, skills and tags.
 - [ ] Give Great Axe +5 Strength, its material +10 percentage points of fire resistance and one Iron Great Axe +15 maximum stamina locally. Disable the inherited Strength bonus on that axe, add a new bonus to the type and confirm the new bonus still arrives. Restore Strength and verify the current inherited value returns. Check that other axes never receive the local stamina bonus.
 - [ ] Save and reopen the item. In Character and Playtest, equip, sheathe, switch and unequip it. Show which modifiers are active, which conditions failed and where each triggered effect came from. Confirm removing the item removes its equipment bonuses while an existing status follows its own expiry rules.
+
+## Status editor and control restrictions
+
+### Shared statuses and application settings
+
+- [ ] In **Game Data → Statuses**, group fields under General, Stats, Duration & Stacking, Modifiers, Effects, Removal, Immunities, Feedback, Tags, Interactions and References. Show Control Restrictions when a status limits movement or actions. Classify statuses as beneficial (Blessed), harmful (Burning) or neutral (Wet). Use tags such as Fire, Heat and Damage over Time for interactions.
+- [ ] In the effect editor, let **Apply status → Create status** open the same editor and return to the draft with the new shared status selected. The effect decides when and how often to apply it. The status owns its default behaviour. Let its designer expose selected parameters for individual applications.
+- [ ] For Burning, expose duration, damage per tick, interval and spread chance. Try defaults of six seconds, 10 damage per tick, one second between ticks and 10% spread chance. Keep the three-stack limit and extinguishing rules shared. Compare Flaming Sword (3 s, 5 damage per tick), Fireball (6 s, 15), burning ground (4 s, 8) and dragon breath (10 s, 30). Water should extinguish all four.
+- [ ] In Playtest, apply the sword first and dragon breath second, then reverse them. Compare replacement, independent timers, strongest active source with the weaker one resuming for its remaining time, and combining intensity up to a cap. Log which source supplies each tick and when each expires. Leave the final rule configurable by stacking group.
+- [ ] Show only relevant stats. Try Poisoned with healing reduction, Exposed with exploitation charges, Frozen with a break threshold, Electrified with radius and stun chance, Bleeding with a movement damage multiplier and Fractured Armour with protection reduction and an affected body part.
+- [ ] Support timed, consumed, cleansed, source-dependent, area-dependent, threshold-based and permanent statuses. Try Exposed ending after four seconds or the first qualifying exploit, a curse ending on cleansing, Wet ending on leaving water, an aura ending on unequip and a permanent injury. Every control restriction must still have a finite release time.
+- [ ] Preview the lifecycle. Play ignition audio on application, deal damage on ticks, reduce healing while active, intensify flames as stacks increase and transform at maximum stacks. Try stamina on consumption, sound on removal and immunity on natural expiry. Verify each ending pays its rewards once.
+
+### Guarantee a return to player control
+
+- [ ] Let designers restrict movement, attacking, blocking, dodging, item use and special abilities individually. Keep camera movement and menus available by default. Display which actions remain usable, how to escape and how long the restriction can last.
+- [ ] Require a positive maximum duration for every loss of control. Show the default, current setting, units, reset and an explanation. Reject missing or unlimited release times when publishing. End the restriction at the earliest valid release, even if a separate ongoing effect persists.
+- [ ] Let the designer choose early removal on source death, disappearance, interruption of a channel, leaving an area or combat ending. Release a grab if its source disappears. Compare Frozen persisting briefly with immediate thaw on caster death. Burning and poison can continue independently of the caster.
+
+| Restriction | Example early release or normal ending | Trial maximum |
+|---|---|---:|
+| Frozen | Heat or sufficient impact breaks the ice | 6 s |
+| Stunned | Timer expires | 3 s |
+| Rooted | Escape skill or roots destroyed | 8 s |
+| Petrified | Ally cleanses the target | 10 s |
+| Fear | Leave the source's influence | 5 s |
+| Knockdown | Get-up animation completes | 4 s |
+| Grabbed | Attacker releases, is interrupted or disappears | 5 s |
+
+### Diminishing returns and recovery
+
+- [ ] Assign related restrictions such as Frozen, Stunned and Petrified to a shared **Hard control** group. Track consecutive applications per affected character across all casters. Under **Game Data → Calculations**, expose the duration steps, recovery window, group maximum for uninterrupted control and immunity after release. Show these settings from the status editor.
+- [ ] Test 100%, 50%, 25% and then immunity. For separate six-second freezes within the same diminishing returns window, expect 6 s, 3 s, 1.5 s and then no freeze. Wait out any brief release immunity between attempts. Restore the first duration after the configured recovery window. Keep this reset separate from the trial two-second immunity immediately after release.
+- [ ] Start the safety timer when control is first lost. Refreshes, extra stacks, duration modifiers, alternating spells, new casters and repeated area ticks cannot restart or extend that deadline. At the limit, release all overlapping restrictions on the affected controls and allow time to act before reapplication. Do not remove unrelated statuses.
+- [ ] Test spending stamina to struggle free, an escape skill, a usable consumable, an ally breaking the ice or cleansing, and a heavy impact. Try Unstoppable, Escape Artist and Strong Will. Compare a mage casting while rooted and a berserker spending rage to break ice. Automatic release must work without any escape skill, ally or resource.
+
+### Game Lab recovery tests
+
+- [ ] In **Playtest**, select the status, target and source. Display ordinary duration, effective duration, remaining safety time, current diminishing returns step, immunity, blocked inputs and release reason. Pause, step and replay. Verify actual movement and action inputs after release.
+- [ ] Freeze a solo player and let poison kill the last enemy. With no allies or escape resources, confirm control returns within the configured maximum. Repeat with a disconnected grabber, an interrupted grab animation and a missing get-up event.
+- [ ] Alternate five frost mages with stun and petrification sources, then leave the target inside a persistent frost field. Check that the player can move during the recovery interval, leave the field and resume normal actions. Verify the deadline survives refreshes and extended duration bonuses.
+- [ ] Test host migration during a restriction and reconnect during recovery. Preserve time remaining, group history and immunity on the new host. Compare both clients' release times and confirm no full-duration restart, stuck input or duplicate release reward.
