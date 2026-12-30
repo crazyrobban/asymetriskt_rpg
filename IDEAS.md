@@ -130,6 +130,21 @@ Andra förmågor kan reagera när någon försöker ersätta värdet, när förs
 
 Runans motanfall utlöses en gång när en fientlig effekt tar över grundvärdet. Det utlöses inte när förbannelsen avvärjs eller när en tidigare effekt återfår företräde. En speglad förbannelse ska inte kunna studsa fram och tillbaka mellan två runor. Se [förslaget till speltest i Game Lab](tools/game_lab/IDEAS.md#runesmith-playtest).
 
+### Samspel när grundvärden ändras
+
+Erik och Astrid kan välja förmågor som förstärker varandra. Eriks ring ger *Frostbite* 180 i grundskada. Astrid kan höja värdet till 220 i fem sekunder. Erik har valt tre egenskaper som gör att både början och slutet av Astrids förmåga spelar roll.
+
+| Händelse | Vad får Erik ut av det? |
+| --- | --- |
+| Astrid höjer grundskadan från 180 till 220. | *Unstable Power* ger 20 % högre attackhastighet när värdet ändras. *Rising Fury* ger dessutom 15 % högre chans till en kritisk träff när värdet stiger. |
+| Effekten löper ut och ringen återställer grundskadan till 180. | *Unstable Power* utlöses igen. *Rebound* skickar ut en stötvåg när ringens värde återställs. |
+
+Astrid kan vänta med att använda förmågan så att stötvågen träffar nästa grupp fiender. Paret kan också prova flera korta förstärkningar i stället för en lång.
+
+Om en annan positiv effekt bara ger 160 behåller ringen normalt företrädet. En särskild förmåga kan tvinga fram 160 för att utlösa en reaktion på sänkt grundskada. Den kan bara ta över bland [effekter av samma typ](#när-flera-effekter-ersätter-samma-grundvärde). En förbannelse som bestämmer grundskadan har fortfarande företräde framför positiva effekter.
+
+Se [hur vi kan testa reaktioner på ändrade värden i Game Lab](tools/game_lab/IDEAS.md#value-change-triggers).
+
 ### Samspel i strid med stridsklubba och dolk
 
 En specialförmåga kan ge en medspelare ett kort tillfälle att utföra en reaktiv attack. Med rätt vapen och position kan medspelaren utnyttja öppningen med en vanlig riktningsstyrd attack.

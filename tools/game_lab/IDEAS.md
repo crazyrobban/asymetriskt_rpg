@@ -3,7 +3,7 @@
 Keep future Game Lab ideas here in English. For a proposal that spans the editor and the game, describe the tool or experiment here and link to the [gameplay idea in Swedish](../../IDEAS.md). The [guide](README.md) describes the current beta. The [refinement checklist](refinement_checklist.md#proposed-implementation-priorities) sets the agreed priorities. Earlier design sketches below may overlap work already done. Names, layouts and numbers are examples to try.
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
-- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
+- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
@@ -116,6 +116,24 @@ Try health = 100 + 10 × Endurance and carrying capacity = 20 + 3 × Strength. E
 For each modifier, show the target, operation, amount, source, condition, duration and applicable actions. Berserker’s Rage could add 15% melee speed below 30% health. Fear could reduce courage. Show how flat additions and deductions, percentages, multipliers, overrides and limits apply in order. Trace weapon speed through character bonuses, skill multipliers, gear and temporary effects. A right-hand sword bonus should leave the left-hand dagger alone.
 
 Keep phase timing, contact, cancellation, chains and AI rules separate. A 25% bonus on a 200 ms parry window gives 250 ms while keeping the shared animation intact. Track health, stamina, cooldowns, bleed timers, learned techniques and decisions per actor, and wear per physical weapon.
+
+### Value change triggers
+
+Use [Erik and Astrid’s cooperative build](../../IDEAS.md#samspel-när-grundvärden-ändras) to test reactions to a stat’s base value. Show the actor, target, stat, old and new values, previous and current sources, and the reason for each event. Track the base separately from the result after modifiers.
+
+| Event | Frostbite example |
+| --- | --- |
+| Override attempted | Astrid casts an ability that tries to set base damage to 160. |
+| Override suppressed | Erik’s ring keeps 180. No value change occurs. |
+| Base value changed | Count one change each time the resolved number changes, even when several reactions listen to it. |
+| Base value increased | Astrid raises 180 to 220. Both *Unstable Power* and *Rising Fury* react. |
+| Base value decreased | The buff expires and damage falls from 220 to 180. *Unstable Power* reacts again. |
+| Previous value restored | The ring resumes control on that same decrease. *Rebound* fires once. |
+| Override source changed | A second source takes over at 180. The source changes without an increase or decrease. |
+
+Repeat the 160 test with a forced override among positive effects. Expect a decrease from 180 to 160. Repeat under a curse that sets damage to 40. The curse should keep control. Refreshing a timer or recalculating an unchanged stat should never trigger a value change.
+
+Try optional filters for allied or external sources, a minimum change, an internal cooldown or a cap on activations per second. Test two allies whose reactions trigger each other. Show where the chain stops if a reaction would trigger itself directly or through the other ally.
 
 ### Runesmith playtest
 
