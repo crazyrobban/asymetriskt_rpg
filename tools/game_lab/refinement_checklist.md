@@ -294,3 +294,68 @@ Repeat the same heavy hit at impact 80 on level, dry ground. Keep the starting p
 - [ ] Compare the same ordinary attack chain with pushback disabled and with subtle pushback. Start inside comfortable reach, then repeat at the edge of reach. Keep the target stationary except for hit reactions and use identical inputs. Log distance after each hit, remaining reach and whether the next strike connects without an extra step. Repeat with a shield shove to verify that deliberate separation still works.
 - [ ] Draw the contact point, push direction, predicted path and actual start and end positions. Step through the replay. Log impact, resistance, predicted and actual distance, remaining speed at obstacles, guard state, stagger and time until control returns. Save paired presets without changing the source definitions.
 - [ ] Repeat a shove into a second character on two computers. Check that both players see the same final positions, reactions and damage, with one application per contact.
+
+## Block and parry as skills
+
+- [ ] Define reusable **Block** and **Parry** skills under Defence alongside dodges and counterattacks. Equipment supplies compatible skills, the player picks a loadout and the selected skill owns its timing and effects. Derive availability from those skills and requirements. Check for redundant weapon flags or duplicated defensive stats.
+- [ ] Use the same property groups for each defence skill. Include equipment requirements, animations, timing and windows, stamina, defensive properties, movement and turning, traits and effects, and follow-up actions. Share skills between compatible types and allow individual overrides.
+- [ ] Try Basic Parry with compatible melee weapons, Precision Parry with swords, daggers or bucklers, Shield Parry with shields, Braced Guard with large shields and Unarmed Deflection with empty hands. A trait could enable Magical Parry. Show exactly which requirement is missing when a skill becomes unavailable.
+
+### Holding a guard
+
+- [ ] In **Actions**, edit raising, holding and lowering guard, receiving a hit, recovering and guard break. Show when protection begins and ends. Set movement, turning and cancellation by phase.
+- [ ] On contact, test direction and coverage first. Use impact, defensive equipment, strength, stance, structural condition and traits to evaluate the block. Show absorption, stamina cost, remaining health damage and displacement separately. Show how block efficiency changes the cost.
+- [ ] Start with 20 stamina against the same heavy axe hit. A sword costs 35 and ends at −15, a small shield costs 22 and ends at −2, and a tower shield costs 15 and leaves 5. All three protect against this hit. Only the tower shield holds guard afterwards.
+- [ ] Try reaching exactly zero. Let this hit receive protection and break guard. If already exhausted, let the hit bypass guard while armour still applies. Check that repeated hits during the break neither restart the animation nor deepen stamina debt through another block.
+- [ ] Compare Basic Block, Fortified Block (more protection, less mobility), Mobile Guard (faster movement), Braced Guard (resists displacement), Reflective Guard (returns damage), Perfect Guard (rewards raising guard just before impact) and Protective Stance (covers allies).
+
+### Timing a parry
+
+- [ ] Edit preparation, the active deflection window, success, miss, recovery and counterattack windows. Test charging stamina on the attempt. Show what happens when the input is early, on time or late and which attacks are eligible.
+- [ ] Compare timing alone, a required deflection strength and a hybrid rule. In the hybrid trial, a well-timed dagger parry can redirect a troll's club while costing ground or structural damage. A knight with a large shield may hold position. Test the same hit and timing with both defenders.
+- [ ] Compare Basic Parry with Precision Parry (narrow window, stronger counterattack) and Defensive Parry (wider window, smaller opening). Try Disarming Parry, Stunning Parry, Redirecting Parry, Magical Parry and Absorbing Parry for disarm, stagger, sideways redirection, spell deflection and stamina recovery respectively.
+- [ ] Test Desperate Parry as a learned exception while exhausted. Try restoring a little stamina on success and check whether the player can afford the follow-up. Compare a manually triggered Riposte with Counterstrike, which attacks automatically after success.
+- [ ] Assign Reinforced to reduce structural damage on block, Deflecting to improve deflection, Braced to resist pushback and Spell Deflection to enable eligible spells. Test Riposte unlocking a counterattack, Stamina Siphon restoring stamina on parry and the attacker's Shield Breaker increasing the cost of blocking. Confirm each triggered effect fires once from its source.
+
+## Combat Skills window and progression
+
+Prototype the player window under **Game Lab → Character**. Give the lab extra controls to simulate levels, proficiency and temporary traits. The player window should explain available choices and their consequences.
+
+### Loadout and skill availability
+
+- [ ] Provide **Combat Loadout**, **Combos**, **Passive Skills**, **Traits**, **Modifiers** and **Proficiency** views. Show equipped gear, compatible choices, animations, descriptions, requirements and effects. Start with dedicated slots. Compare flexible slots later, such as a rogue exchanging Block for a second parry or a knight exchanging Dodge for Brace.
+- [ ] Equip an Iron Sword and Round Shield. Offer Sword Block, Sword Parry and Riposte alongside Shield Block, Shield Parry, Shield Bash and Brace. Compare Shield Block + Sword Parry + Riposte with Shield Block + Shield Parry + Shield Bash. Use the selected equipment's hand and animation for each action.
+- [ ] Remember choices per equipment loadout. Remove the shield and fall back to Sword Block while keeping Sword Parry. If no compatible option exists, show the empty slot and explain why. Restore the shield and verify the previous choices return.
+- [ ] Distinguish locked, available to learn, learned, temporarily granted, equipped and currently unavailable skills. Explain grants from equipment, proficiency, class, subclass, race, trainers and traits. Equip Frostbite to gain Frozen Cleave in a special attack slot. Removing it should preserve any independently learned skills.
+- [ ] Try Quick Slash, Heavy Attack (Overhead Strike), Shield Bash, Shield Block, Sword Parry and Sidestep. Preview a Slash → Thrust chain, Controlled Momentum in a passive slot and locked slots with their unlock requirements. Try a character who knows 30 techniques but can equip only eight.
+- [ ] Under **Game Data**, configure slot categories, requirements, progression, default loadouts, passive capacity and combo length. Expand options through branches, contextual actions and passives while keeping basic inputs consistent.
+
+| Progression trial | Examples to unlock |
+|---|---|
+| Character level | Basic actions at 1, passive slot at 5, extra special attack at 10, combo chain at 15, defensive slot at 20 and second passive at 25 |
+| Sword proficiency | Untrained gives Basic Slash and Basic Block. Novice adds Heavy Slash and Basic Parry. Adept adds Thrust and Riposte. Expert adds Precision Parry and Feint. Master adds Disarming Parry and Master Strike. |
+| Class and subclass | Special techniques, passives, transitions, finishers and conditional rules |
+
+- [ ] Give a high-level character an unfamiliar sword. Confirm extra capacity still requires compatible techniques. Generate NPC loadouts with the same rules using gear, class, subclass, proficiency and personality. Compare a novice bandit with a master swordsman.
+
+### Traits, modifiers and previews
+
+- [ ] Group traits by source. Try Mountain Born and Natural Resilience (race), Heavy Armour Training and Defensive Specialist (class), Battle Hardened and Fear of Fire (acquired), Crushing and Reinforced (equipment), and Blessed with 2 min 30 sec remaining (temporary). Explain how each is gained, changed or lost. Compare selectable trait slots with passive slots before introducing both.
+- [ ] Show the difference between using Shield Bash, equipping Shield Mastery, gaining Reinforced, receiving +20% block efficiency and triggering 10 stamina recovery on a successful block. Let passive skills grant traits that bundle modifiers, rules and triggered effects.
+- [ ] Filter modifiers by offence, defence, movement, resources, resistances, utility and positive or negative effects. Show the sign, source and stacking rule for each contribution. Try interrupt resistance 30 base + 10 Mountain Born + 15 Heavy Armour Training + 20 Plate Armour + 10 Defensive Specialist = 85. Test additive attack speed at 100% + 10% Haste − 20% Chilled = 90% before choosing a stacking rule.
+- [ ] Preview Shield Mastery → Controlled Momentum before confirming. Compare block efficiency 120% → 100%, windup turning allowance 100% → 115% of its base and Heavy Attack stamina cost 30 → 27. Cancel and verify all values and assignments are restored.
+
+### Subclasses and the Combo Builder
+
+- [ ] Reuse transitions and chains from Game Data. Weapon types provide the starting moves, individual weapons add exceptions, proficiency opens techniques and longer chains, levels add capacity, and classes and subclasses grant skills, transitions, finishers or rules. Check pose and momentum compatibility before unlocking any link.
+- [ ] Let players name chains, choose follow-ups, branches and finishers, preview the animation and inspect cost, bonuses and locked requirements. Try Quick Slash → Underhand Swing → Overhead Strike with a fourth step locked until Master. After Heavy Attack, show Underhand Swing available, Overhead Strike requiring Expert, Shoulder Charge requiring Berserker, Defensive Parry requiring Weapon Master and Ground Slam requiring Guardian.
+- [ ] Compare three characters with the same Iron Great Axe. Give each only their own compatible transitions and test the same loadouts with NPCs.
+
+| Subclass | Example chain | What to test |
+|---|---|---|
+| Berserker | Heavy Attack → Underhand Swing → Overhead Strike → Executioner | Consecutive hits build rage and structural damage, lower chain stamina cost and empower the finisher against vulnerable targets. Try extending the chain on a kill. |
+| Guardian | Successful Block → Pommel Strike → Heavy Attack → Ground Slam | Open from defence, resist interruption during selected attacks and push nearby enemies away with the finisher. |
+| Weapon Master | Heavy Attack → Feint → Quick Strike, Underhand Swing or Defensive Parry | Branch into a different attack or defence. Check hand placement and momentum on every branch. |
+
+- [ ] Show the source of each bonus. Heavy Attack deals structural damage, following Underhand Swing improves impact, completing three attacks restores stamina, a subclass grants rage, a passive reduces finisher cost and a trait builds bleeding on consecutive hits against the same target. Check each trigger independently and avoid counting a bonus twice.
+- [ ] Try a Duelist starting a chain after a parry, a Rogue continuing through a dodge, a Battlemage weaving spells between swings and a Paladin spending holy energy on a finisher. Verify what breaks or preserves each chain after a miss, an interrupt or an equipment change.
