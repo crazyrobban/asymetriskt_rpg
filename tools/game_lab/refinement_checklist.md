@@ -1011,3 +1011,52 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] Give Frostbite's **Frozen Cleave** a shared skill ID so loadouts, AI, combos, progression and animation assignments can all refer to it. Show its source in the skill editor and provide a link back to Frostbite.
 - [ ] Offer **General** and **Unique to…** visibility. Show Frozen Cleave when editing Frostbite. Hide it by default when browsing ordinary Great Axe skills. Let designers include unique skills in the full library, search by skill or source and inspect existing links even when a filter would hide the skill.
 - [ ] Check gameplay availability separately through grants and requirements. Including unique skills in a search should never grant one or add it to a random skill pool. Equip Frostbite, verify the grant, then unequip it. Remove only Frostbite's grant, preserve any independent learning or grants and recheck equipment requirements.
+
+## Mandatory and optional properties
+
+- [ ] Show the requirement beside each property and a count of unresolved requirements beside each property group. Keep the source of a value separate from its review state. A designer should be able to see both **Inherited from Great Axe** and **Needs review**.
+- [ ] Check the value the item will actually use after resolving shared links, inheritance, local changes and calculations. A valid, reviewed value from a parent satisfies the requirement for all children that use it. Show where to fix a missing or invalid value.
+
+| Requirement | What the editor should do | Example |
+| --- | --- | --- |
+| Required | Flag a missing value on save. Require a valid value before publishing. | Name, weapon type on a weapon, wielding on a type |
+| Required with default | Supply a starting value. Ask the designer to review or accept it once. | Weight, base damage, proficiency profile |
+| Conditional | Explain what activates the requirement. Check it only when that feature is in use. | Projectile speed for a bow that fires arrows |
+| Optional | Allow the field to stay empty without a warning. | Description, bonuses, unique skills |
+
+### Example of creating the Great Axe weapon type
+
+| Property group | Requirement for this example |
+| --- | --- |
+| Name, wielding and combat method | Required. Choose Great Axe, Two-handed and Melee. |
+| Base damage, weight and proficiency profile | Required with defaults. Review once on the type. |
+| Basic attack and compatible animation | Required. Check the animation assigned to the selected attack. |
+| 3D model | Required for a playable weapon at publication. Allow a model inherited from the type. Keep drafts editable while art is missing. |
+| AI behaviour | Conditional on NPC use. Check for compatible behaviour when enabled. |
+| Ammunition and magic properties | Conditional on using ammunition or casting spells respectively. |
+| Block, parry, additional attacks, traits, modifiers and special effects | Optional. A weapon can work without granting these abilities. |
+
+### Example of creating Frostbite
+
+- [ ] Choose Great Axe and Mithril, enter Frostbite and save without changing any inherited values. When the type and material already meet the requirements, the designer should be able to stop here. Then add Frozen Cleave to this weapon alone.
+- [ ] Try the following values before any fixed damage override. Keep the example separate from the trial with Frostbite's base damage fixed at 120.
+
+| Property | Example value | Source |
+| --- | --- | --- |
+| Name | Frostbite | Entered here |
+| Weapon type and material | Great Axe and Mithril | Selected here |
+| Wielding | Two-handed | Inherited from Great Axe |
+| Base damage | 96 | Calculated from 80 × 1.2 in this trial |
+| Weight | 6 kg | Inherited from Great Axe |
+| Basic attacks | 3 | Inherited from Great Axe |
+| Special skill | Frozen Cleave | Granted locally by linking the shared skill |
+| Description | Empty | Optional |
+
+### Accepting defaults and save warnings
+
+- [ ] Mark suggested values **Needs review**. Offer **Accept default** per field and **Accept defaults** for a property group. Show which values will be accepted. Approve 6 kg directly without changing it to 6.1 kg and back. Keep the source and inheritance intact. Confirm acceptance survives reopening the editor.
+- [ ] On save, distinguish missing requirements from unreviewed suggestions. Link each warning to its field. When both occur, list missing requirements first. Accepting defaults cannot resolve missing links. **Cancel** returns to the current draft with all edits intact.
+- [ ] **Missing requirements** — Show “This weapon is missing 2 required properties.” List Basic attack and Compatible animation. Offer **Review properties**, **Save as draft** and **Cancel**. Reopen the draft, fix the two entries and verify the warnings clear. Keep incomplete content out of the published game.
+- [ ] **Unreviewed defaults** — Show “This weapon type has 4 properties using suggested default values.” Offer **Review values**, **Accept defaults and save** and **Cancel**. Confirm that accepting the suggestions once removes the warning for the type and all items using those reviewed values.
+- [ ] **Complete item** — Show “All required properties are configured.” Try a summary of **18 inherited properties · 2 local changes**. Save without a confirmation prompt. Verify that empty optional fields, unused conditional groups and unchanged reviewed values produce no warnings.
+- [ ] Enable NPC use on a weapon without compatible AI behaviour. Verify the editor explains the new requirement. Disable NPC use and confirm it clears. Repeat with ammunition on a ranged weapon. Before publishing, recheck all active requirements and leave the previous published version intact if any fail.
