@@ -14,6 +14,12 @@ Let each designer select a profile remembered on that computer. Show who created
 
 Everyone could continue editing freely. If ownership or permissions become useful later, distinguish permission to change a shared definition from the choice of which properties allow local overrides.
 
+### Shared flags and personal reminders
+
+For the initial flag system, everyone on the project can see and resolve reminders and missing prerequisite requests. A request can specify the missing resource and where it belongs. When someone creates it, offer to link it to the requesting drafts.
+
+Once Game Lab can identify individual designers, consider an optional **Personal** setting for simple reminders, such as “Retest Frostbite against heavy armour.” Keep existing flags shared by default. Missing prerequisites and anything that blocks publication should always stay visible to the whole team.
+
 ## Publication history
 
 Use Git to find earlier revisions for now. If comparing past balance changes becomes difficult, consider an in-app publication history. Record the time, an optional comment and the exact revisions of dependencies used in each publication. Store only changed definitions and share the history through Git.
