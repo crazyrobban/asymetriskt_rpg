@@ -1,5 +1,44 @@
 # Game Lab refinement checklist
 
+## Proposed implementation priorities
+
+Start with **Game Data**. Use one working example through each change before applying it to every category. The sections below this plan describe design details and test cases. Their position in the file does not set priority.
+
+**Keep working throughout.** Preserve existing definition IDs, links, overrides, backups and the separation between saving and publishing. Keep the current editors reachable until their replacements work. Test each change in the beta and leave the original combat lab available for comparison.
+
+### First update — find and inspect existing definitions
+
+| Order | Work | Ready to try when… |
+| --- | --- | --- |
+| 1 | [Left menu](#game-data-categories-layout-and-filters) | Game Data opens first. Expand Core, Content, Systems and Assets. Find Great Axe under weapon types and an individual axe under equipment. Every existing definition is still reachable, including categories waiting for a dedicated editor. |
+| 2 | [Resource list and single Filters dropdown](#one-filters-dropdown) | Search weapons, combine wielding, combat method and weapon type, clear filters and switch to armour and back. Each category remembers its filters. Only offer criteria backed by existing data. |
+| 3 | [Read-only overview](#three-panel-layout) | Select two different axes and verify the name, type, key stats, sources and available links follow the selection. Edit opens the existing editor. Duplicate creates a separate draft. An empty result clears the overview. |
+
+**First team check.** Ask a designer to find an axe, identify where its weight comes from, open the editor, cancel and find the same axe again. Verify the library and published snapshot are unchanged. Review this workflow before replacing the creation windows.
+
+### Next updates — create and review content in Game Data
+
+| Order | Work | Completion example |
+| --- | --- | --- |
+| 4 | [Shared property editor and validation](#mandatory-and-optional-properties) | Use predefined categories and the armour editor layout. Handle required, suggested, conditional and optional fields consistently. An incomplete draft can be saved and reopened with its warnings. |
+| 5 | [Inheritance and local changes](#inheritance-duplicate-sources-and-stacking) | Add or disable a single entry while preserving other inherited entries. Change a type and check that local exceptions survive. Restore one field and verify it follows the source again. |
+| 6 | [Unified equipment creation](#example-of-creating-frostbite) | Create a weapon type, material and individual weapon, then an armour type and piece. Create missing dependencies inline and return to the draft. Weapons omit the armour slot. Save Frostbite, reopen it and inspect every source. |
+| 7 | [Confirmation, history and publishing](#confirmation-and-review-history) | Confirm inherited values separately from defaults. Change Great Axe from 6 to 8 kg and verify only affected values need review. Show review filters, protect used definitions and validate the supported content before publishing. |
+| 8 | [Stats, traits and reusable rules](#properties-stats-and-modifier-targeting) | Establish stat targets and [local or shared entries](#local-and-reusable-resources), then modifiers, conditions, triggers, effects, statuses and stacking. Promote Ignite, override one chance and verify one roll per eligible hit. Test calculations in the editor and Playtest. |
+| 9 | Skills, progression and remaining creation flows | Build on existing proficiency profiles and skill pools. Migrate perks to passive skills while preserving links. Test Frozen Cleave on Frostbite and finish the other editors by category, starting with dependencies used by that example. |
+| 10 | [Models and attachment points](#3d-model-library-and-attachment-points) | Assign a predefined placeholder, adjust one item's grip and replace the model. Check that the other items retain their settings. Distinguish missing, temporary and finished assets during review. |
+
+### Then focus on one main tab at a time
+
+| Order | Work | Completion example |
+| --- | --- | --- |
+| 11 | Character | Equip Frostbite on a saved build, inspect effective stats, proficiency and skills, then unequip it. Preserve independently learned skills and the source template. |
+| 12 | [Animation and combo tools](#animation-tab-and-navigation-from-game-data) | Open Frostbite's Heavy Attack from Game Data and change its variation locally. Check timing, contact and cancellation. Move Action Design to Animation and Chain Builder to Game Data before retiring the Combos tab. |
+| 13 | [AI & Behaviour](#ai--behaviour-editor-and-reusable-profiles) | Start with reusable profiles, item and skill rules, then weighted decisions, commitment and reaction time. Explain a sparring partner's choice in the monitor and reproduce it with a fixed seed. |
+| 14 | Playtest and game integration | Consolidate tests already used in earlier updates. Compare the dummy, sparring partner, NPC and encounter. Verify published results for supported mechanics, test two clients for networked changes and audit remaining gaps before promoting the beta. |
+
+**Plan mechanics in small trials.** As their prerequisites become available, test damage and armour, block before armour, impact and interruptions, then cooperative openings and status interactions. Keep movement, environmental interactions and economy as separate follow-up projects. Track which settings affect the [simulation and published game](README.md#scope-of-the-simulation). Keep editable resource categories in [Ideas](../../IDEAS.md#egna-resurskategorier-i-game-lab).
+
 ## Armour protection and structural damage
 
 These are proposed changes to the [armour editor](README.md#create-armour-armour-types-and-materials). All numbers below are starting values for playtesting.
