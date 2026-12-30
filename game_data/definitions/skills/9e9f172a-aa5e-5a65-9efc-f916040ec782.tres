@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"cost": 25,
+"damage_scale": 150
+},
+&"internal_name": "hook_and_pull",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "82151fdf-9c84-53be-9311-e6c4eab98bca",
+"title": "Hook and pull",
+&"uuid": "9e9f172a-aa5e-5a65-9efc-f916040ec782"
+}

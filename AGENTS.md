@@ -19,6 +19,12 @@ The single-player prototype uses Godot 4.8. Open `project.godot` and press F5 fo
 
 The planned build script will export Linux and Windows executables into `build/`. Track the script and keep `build/`, `.godot/`, and export credentials out of Git.
 
+## Game Lab beta
+
+When asked to “add to ideas” during Game Lab work, use [Game Lab ideas](tools/game_lab/IDEAS.md) in English. Keep gameplay proposals on the [general idea board](IDEAS.md) in Swedish. Split mixed proposals by topic and link between the two boards. Use the [refinement checklist](tools/game_lab/refinement_checklist.md) for agreed work.
+
+Game Lab saves editable resources under `game_data/definitions/`. Gameplay reads the separate `game_data/published/` resources. The previous `game_data/published.tres` is a migration source. Preserve UUIDs across both copies. Use isolated paths under `.godot/` for publication tests. See [the publishing guide](tools/game_lab/README.md#publish-one-definition) and [session handover](SESSION_HANDOVER.md).
+
 ## Structure and style
 
 When adding gameplay code, group related scenes and scripts by feature. Use `assets/` for shared resources and `tests/` for automated checks. For GDScript, use tabs for indentation, `snake_case` for files and functions, and `PascalCase` for classes. No formatter or linter is configured.

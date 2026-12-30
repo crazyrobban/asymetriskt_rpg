@@ -138,7 +138,10 @@ func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, _hea
 		Reaction.flash(self)
 		if state == State.PRONE:
 			_close_window()
-	take_damage(Blade.base_damage(weapon) * (2 if critical else 1), hit_velocity, Blade.EFFECTIVE_MASS)
+	var amount := Blade.base_damage(weapon)
+	if weapon == Gear.ITEMS.Greataxe:
+		amount = preload("res://game_data/game_rules.gd").damage(move, amount)
+	take_damage(amount * (2 if critical else 1), hit_velocity, Blade.EFFECTIVE_MASS)
 	if health > 0 and weapon != Gear.ITEMS.Mace and Blade.is_stab(move) and token > 0 and token == window_id:
 		_start_bleed(BLEED_TICKS, 0.0)
 
