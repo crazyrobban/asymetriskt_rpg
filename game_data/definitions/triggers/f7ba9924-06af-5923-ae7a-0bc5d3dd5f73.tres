@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"event": "On parry"
+},
+&"internal_name": "parry_event",
+"kind": "Triggers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "On parry",
+&"uuid": "f7ba9924-06af-5923-ae7a-0bc5d3dd5f73"
+}

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"maximum": "82c2b464-6fb9-51b6-8611-0014e8a6f76c",
+"regeneration": 20
+},
+&"internal_name": "pool_stamina",
+"kind": "Resource pools",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Stamina",
+&"uuid": "f978572b-eda0-5e8c-8375-24f68e0bd6e8"
+}

@@ -295,7 +295,13 @@ Press **I** and equip a weapon to draw it. Press **H** to stow your gear at the 
 - The greatsword sweeps out to the character’s right at rest. Press **H** to [carry it point down](docs/screenshots/weapon-carry.png).
 - A staff uses both hands alone. Equip a sword as well to [move the staff to the left hand](docs/screenshots/weapon-pairs.png). Normal attacks alternate hands for both dual-wield combinations.
 
+#### Game Lab
+
+Try [Game Lab](tools/game_lab/README.md) to create shared RPG definitions, override individual weapon moves, inspect character stats and playtest a local draft. Open [game_lab.tscn](tools/game_lab/game_lab.tscn) with **F6**. Save writes working definitions. [Publish](tools/game_lab/README.md#publish-one-definition) reviews one saved entry and updates the game's separate published resources. See the [session handover](SESSION_HANDOVER.md) for the beta branch and next priority.
+
 #### Greataxe combat lab
+
+Try the separate [Combat Lab beta](tools/combat_lab_beta/README.md) to edit action timings, inspect the heavy chain in Combos or explore weapon movesets in Config. Actions and Config share local cancellation rules. The combo demo uses the default animations.
 
 Start with the [recovery playtest guide](tools/combat_lab/README.md) to compare movement and input buffering after a kick or grounded overhead.
 
@@ -715,7 +721,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 
 To try a mechanic directly as a Warrior, open `levels/test_level.tscn` and press **F6**. Models load at runtime. Use **F5** and select a character to try another class. The reusable controller and camera are in `player/player.tscn`.
 
-Discuss game design on the [idea board (in Swedish)](IDEAS.md), claim work on the [task board](TASKS.md), and see the [contributor guide](AGENTS.md) for repository conventions.
+Discuss gameplay on the [Swedish idea board](IDEAS.md) and editor or playtest proposals in [Game Lab ideas (English)](tools/game_lab/IDEAS.md). Claim work on the [task board](TASKS.md) and see the [contributor guide](AGENTS.md) for repository conventions.
 
 See [menu artwork and font credits](assets/menu/CREDITS.md) and [landscape texture sources](assets/world/CREDITS.md).
 
