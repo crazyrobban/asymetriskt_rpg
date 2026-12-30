@@ -162,6 +162,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_spawn_pack([ImpShaman])
 		KEY_6:
 			_spawn_pack([ImpAxeman])
+		KEY_7:
+			# This is a separate, authored encounter. Keep the king out of
+			# the timed spawner and the warband's replacement pool.
+			if not get_tree().paused and not inventory.screen.visible:
+				get_tree().change_scene_to_file("res://levels/cinder_trial/trial.tscn")
 		KEY_R:
 			get_tree().reload_current_scene()
 

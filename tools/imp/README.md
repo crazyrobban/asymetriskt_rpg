@@ -25,6 +25,36 @@ The [warband](../../docs/screenshots/imp-warband.jpg) uses the same source rig. 
 | Shaman | Attack 22, Mend 32, Raise 75 | Keep the crystal aligned to the spell origin. Interrupt the cast and check that its glow disappears. |
 | Axeman | Attack 33 | Keep both hands on the shaft. Each separate plate follows one bone named in `axeman.gd`. Test with and without the helmet. |
 
+## Cinder King
+
+The [Cinder Trial](../../README.md#cinder-trial) uses the same source imp. The [builder](king/build.py) reshapes the skin and extends the rig to 45 bones. The usual imp export and the warband builder leave the boss alone.
+
+Run from the repository root with Blender 5.3 and Godot 4.8.
+
+```sh
+blender --background --factory-startup --disable-autoexec tools/imp/demon_imp.blend \
+  --python-exit-code 1 --python tools/imp/king/build.py -- --workfile build/Cinder-King.blend
+godot --headless --path . --editor --import --quit
+godot --headless --path . --fixed-fps 60 --script tests/smoke.gd
+godot --headless --path . --fixed-fps 60 --script tests/cinder_king.gd
+godot --headless --path . --fixed-fps 60 --script tests/cinder_attacks.gd
+godot --headless --path . --fixed-fps 60 --script tests/cinder_duel.gd
+```
+
+Omit `-- --workfile build/Cinder-King.blend` for routine rebuilds. The optional copy requires a new filename and opens on the **Wake** action. Select **ImpRig** in the Action Editor to switch moves. **F12** renders the preview lighting. Godot animates the fire, pupils and final burn. The game loads only `enemies/cinder_king/king.glb`.
+
+Edit body landmarks in `king/anatomy.py`, armor in `regalia.py`, the blade in `blade.py` and wing joints and weights in `flight.py`. Keep **Patina**, **Grain** and **Finish** intact. Bake both hands to **Greatsword** with `movement.py`. Update [sequences](king/sequences.py), [contact timing](../../enemies/cinder_king/assault.gd) and [preview markers](king/studio.py) together.
+
+The seven original sound effects in [assets/audio/cinder_king](../../assets/audio/cinder_king/) were generated with Sound for this encounter. Only `vault.ogg`, the arena ambience, loops.
+
+| Action at 30 fps | Contact or release | Double damage starts |
+| --- | --- | --- |
+| Reap | Frame 35 through 50, crossing center on 41 | 51 |
+| Sunder | Hit on 50, rift reaches full length on 70 | 72 |
+| Ashfall | Launch on 34, 57 and 81. Each volley flies for 27 frames. | 109 |
+
+For a future dungeon, instance [king.tscn](../../enemies/cinder_king/king.tscn) once on a flat floor. Leave room for a 14-metre wingspan and keep the actor at unit scale. Assign the room’s **Player** to **target** and include solid walls in the collision mask. The boss wakes on sight within 12 metres or via `awaken()` during physics. He resets if the player leaves his 32-metre leash. Use `defeated` to end combat and `burned_out(point)` for the reward. Keep him out of spawn tables and the shaman’s resurrection groups. The [trial](../../levels/cinder_trial/trial.tscn) demonstrates a single-player encounter.
+
 ## Death physics
 
 Weight each weapon to the original `Hatchet` bone. On defeat, `enemies/imp_ragdoll.gd` drives it from a separate rigid body. Check the collision shapes there after changing the rig or weapon. Once all parts settle, the skeleton retains its final pose and the game removes the bodies and joints.
