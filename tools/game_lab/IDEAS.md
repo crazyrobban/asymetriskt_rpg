@@ -2,7 +2,7 @@
 
 Keep future Game Lab ideas here in English. For a proposal that spans the editor and the game, describe the tool or experiment here and link to the [gameplay idea in Swedish](../../IDEAS.md). The [guide](README.md) describes the current beta. The [refinement checklist](refinement_checklist.md#proposed-implementation-priorities) sets the agreed priorities. Earlier design sketches below may overlap work already done. Names, layouts and numbers are examples to try.
 
-- [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Custom resource categories](#custom-resource-categories)
+- [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
 - [Workspace](#workspace) · [Shared definitions](#shared-definitions) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
@@ -19,6 +19,12 @@ Everyone could continue editing freely. If ownership or permissions become usefu
 Use Git to find earlier revisions for now. If comparing past balance changes becomes difficult, consider an in-app publication history. Record the time, an optional comment and the exact revisions of dependencies used in each publication. Store only changed definitions and share the history through Git.
 
 When comparing Frostbite with an earlier release, show whether the difference came from the axe or from Freezing. Offer to restore the older definition to the working copy under the same permanent ID. Let the designer choose whether to include older dependencies and preview other affected items before changing anything shared. The game keeps its published version until review and republication. Decide how many versions to keep once we know how often people need them.
+
+## Automatic replacement suggestions
+
+During [assisted unpublishing](refinement_checklist.md#individual-publishing), designers choose how to resolve each published reference. Later, Game Lab could suggest compatible replacements and explain why each fits.
+
+For example, when unpublishing Frostbite, suggest a published Steel Great Axe for Erik if he can equip it. A quest that depends on Frostbite’s freezing effect might need a different reward. Leave the choice open when there is no suitable match. Let the designer accept, change or dismiss each suggestion before reviewing the full set of changes.
 
 ## Workspace
 

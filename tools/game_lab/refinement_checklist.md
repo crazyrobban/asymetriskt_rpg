@@ -179,7 +179,9 @@ See the [beta storage guide](README.md#definition-ids-and-project-storage) for t
 
 - [ ] Commit and merge the working file alone. Robert and Linus should see the new numbers in Game Lab after pulling and reloading. Their game should still use the published values. Choose **Publish changes**, review the differences and verify the new values on the next launch. Share the published file through Git as a separate step.
 - [ ] To roll back a published balance change, use Git to restore an earlier revision into the working copy, review it and publish again. Try this with a Mithril protection multiplier. Keep the UUID throughout. Defer [in-app publication history](IDEAS.md#publication-history).
-- [ ] Offer **Unpublish** with confirmation. List published users and block removal until their references are removed or replaced. Keep the editable definition as a draft.
+- [ ] Offer **Unpublish** with an impact overview. List every published reference to Frostbite. Let the designer choose a compatible replacement or remove an optional reference directly in the overview. Block confirmation while any required reference is unresolved. Defer [automatic replacement suggestions](IDEAS.md#automatic-replacement-suggestions).
+- [ ] Preview the exact reference changes and removal together. On confirmation, validate and apply the entire set together. Cancelling or failing must leave the published set unchanged. Keep Frostbite’s dependencies published. Draft-only references can stay in place.
+- [ ] Reopen Frostbite in Game Lab and Playtest. Verify its publication status is **Draft** and its ID, edits, inheritance and existing review status are preserved. Republish unchanged without repeating valid confirmations.
 
 #### Check dependencies before publishing
 

@@ -56,10 +56,11 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 
 **Agreed design, still pending**
 
-- Stage 1 publishes one definition at a time. New mutually dependent records need their cycle broken first. Step 7 is still in discussion. Keep unpublishing and its dependency checks on the Stage 2 agenda.
+- Stage 1 publishes one definition at a time. New mutually dependent records need their cycle broken first. Step 7 is still in discussion. Paul chose assisted unpublishing (option B) for decision 7.
 - Require confirmation before publication. Distinguish required fields, suggested defaults and optional fields. Accept valid zeroes. Allow confirmation by field, group or definition and carry approved values through inheritance.
 - Offer **Save as draft** and **Save and confirm** for gameplay edits. Reopen review only for effective changes. Allow batch review of affected inherited and calculated values without confirming unrelated local drafts.
 - If the selected dependencies would make publication invalid, propose a revised set for explicit approval. Publish the approved changes together or leave everything unchanged.
+- In the impact overview, let the designer replace or remove published references directly. Block unresolved references and confirm the complete change together. Keep Frostbite as an editable draft with its ID and review status intact. Leave its dependencies published and allow draft-only references. Defer [automatic replacement suggestions](tools/game_lab/IDEAS.md#automatic-replacement-suggestions).
 - Use Git for earlier revisions and retain the existing restore-from-published workflow. Keep [in-app publication history](tools/game_lab/IDEAS.md#publication-history) and [designer profiles](tools/game_lab/IDEAS.md#designer-profiles) deferred. Leave named attribution out until Game Lab can identify the designer.
 - See the [publishing examples](tools/game_lab/refinement_checklist.md#individual-publishing) for comparing and restoring Frostbite, checking Freezing → Frozen, avoiding silent publication of shared Heavy Attack changes and reporting inherited changes. Of 12 weapons, 9 inherit Great Axe's damage change from 100 to 120 and 3 keep their overrides.
 
