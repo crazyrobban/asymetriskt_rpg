@@ -29,9 +29,9 @@ func _marks() -> void:
 	next_button.disabled = not issue.is_empty()
 	notice.text = issue
 	if not issue:
-		if returning: notice.text = "Save this definition to the draft and return to your armour. Cancelling the piece later keeps this definition."
-		elif kind == "Armour": notice.text = "Save writes this piece to your local draft. Variants follow inherited settings."
-		else: notice.text = "Save writes this definition locally and updates pieces that follow its settings."
+		if returning: notice.text = "Save this definition to the project and return to your armour. Cancelling the piece later keeps this definition."
+		elif kind == "Armour": notice.text = "Save writes this piece to the project library. Variants follow inherited settings."
+		else: notice.text = "Save writes this project definition and updates pieces that follow its settings."
 	for title in markers:
 		var changed := false
 		var keys: Array = groups.get(title, [])

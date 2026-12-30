@@ -8,7 +8,7 @@ func control(d, name_text: String):
 func run() -> void:
 	var lab = Lab.instantiate()
 	var path := "res://.godot/animations-%s" % OS.get_process_id()
-	lab.local_path = path + ".json"
+	setup_library(lab, path)
 	lab.project_path = path + ".tres"
 	lab.tuning_path = path + ".cfg"
 	root.add_child(lab)

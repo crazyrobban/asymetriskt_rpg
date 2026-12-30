@@ -19,9 +19,14 @@ func check(ok: bool, message: String) -> void:
 
 
 func run() -> void:
+	var project := Book.new()
+	check(project.read_file(Book.Project.ROOT), "Discover project definitions " + project.error)
 	var book := Book.new()
 	var old := Book.Defaults.new().build()
-	check(not book.store.error and Store.new().read(Store.STOCK).get("definitions", []).size() == old.size(), "Read actual starter files")
+	if "--verify-migration" in OS.get_cmdline_user_args():
+		check(project.data() == book.data(), "Exact original definitions, UUIDs and links")
+		for key in book.ids("Weapons"):
+			check(project.slots(key) == book.slots(key), "Original move assignments and order")
 	check(book.rows.size() == old.size(), "All legacy definitions imported")
 	var uuid_set := {}
 	for key in old:
@@ -32,6 +37,7 @@ func run() -> void:
 		record.erase("uuid")
 		check(record == old[key] and record.moves.keys() == old[key].moves.keys(), "Original values and slot order " + key)
 	check(book.validate().is_empty(), "Starter library is valid")
+	book.store = Store.new()
 	var one := book.create("Materials", "Moonsteel", "material_mithril")
 	var other := book.create("Materials", "Moonsteel", one)
 	var piece := book.create("Armour", "Royal plate", "", "mail")
@@ -114,6 +120,56 @@ func round_trip(book: Book, piece: String, one: String) -> void:
 	book.install(known.duplicate(true))
 
 
+func independent_additions(lab) -> void:
+	var book: Book = lab.book
+	var path: String = lab.library_path
+	var published := FileAccess.get_sha256(lab.project_path)
+	lab.desk.reload_project()
+	check(book.rows.hero.note == "Another editor", "Refresh includes the concurrent edit")
+	var before := book.snapshot()
+	var paths: Dictionary = book.store._fingerprints.duplicate()
+	# Two independent creators pick the same internal names. Simulate Git
+	# bringing in the new files together, including crossed sort orders.
+	for cost in [44, 60]:
+		var branch := Book.new(false)
+		branch.install(before.duplicate(true))
+		var skill := branch.create("Skills", "Freezing cleave", "heavy")
+		var weapon := branch.create("Weapons", "Snowfall", "", "heavy_axe")
+		branch.rows[weapon].fields.base_damage = cost
+		branch.rows[skill].fields.cost = cost
+		branch.rows[weapon].moves["unique"] = {"skill": skill}
+		var payload := Ids.new().encode(branch.data())
+		for record in payload.definitions:
+			if record.internal_name not in [skill, weapon]: continue
+			var file := path.path_join(record.kind.to_snake_case()).path_join(record.uuid + ".tres")
+			check(Store._save(file, "definition", record), "Write independent " + record.kind)
+	check(not book.save_file(path), "Reject stale project save")
+	lab.desk.reload_project()
+	check(not FileAccess.file_exists(path.path_join("index.tres")) and book.rows.size() == before.rows.size() + 4, "Automatic discovery with no index")
+	var links := {}
+	for key in book.ids("Weapons"):
+		if book.title(key) != "Snowfall": continue
+		var linked: String = book.slots(key).unique.skill
+		check(book.values(linked).cost == book.values(key).base_damage, "Each weapon keeps its own skill")
+		links[book.rows[key].uuid] = book.rows[linked].uuid
+	check(links.size() == 2 and links.values()[0] != links.values()[1], "Different identities survive a merge")
+	check(book.save_file(path), "Save after discovery")
+	for file in paths:
+		check(book.store._fingerprints.get(file) == paths[file], "Keep unrelated file " + file)
+	var original: String = book.rows.iron_axe.uuid
+	book.rows.iron_axe.title = "An edited axe"
+	book.bound = "iron_axe"
+	check(book.save_file(path), "Update weapon and binding")
+	var fresh := Book.new()
+	check(fresh.read_file(path) and fresh.bound == "iron_axe" and fresh.rows.iron_axe.uuid == original, "Binding moves with its definition")
+	check(fresh.rows.iron_axe.title == "An edited axe" and FileAccess.file_exists(path.path_join("weapons/" + original + ".tres")), "Rename keeps path")
+	check(FileAccess.get_sha256(lab.project_path) == published, "No automatic publication")
+	var bad := path.path_join("weapons/" + Ids.fresh() + ".tres")
+	var saved := fresh.snapshot()
+	check(Store._save(bad, "definition", {"uuid": original, "kind": "Weapons", "internal_name": "other"}), "Write mismatched fixture")
+	check(not fresh.read_file(path) and fresh.data() == saved and not fresh.save_file(path), "Invalid checkout cannot replace working data")
+
+
 func upgrade(book: Book, piece: String, one: String) -> void:
 	var legacy := book.snapshot()
 	legacy.version = 6
@@ -123,6 +179,8 @@ func upgrade(book: Book, piece: String, one: String) -> void:
 	var lab = Lab.instantiate()
 	var base := root_path + "-legacy"
 	lab.local_path = base + ".json"
+	lab.library_path = base + "-project"
+	check(Book.new().save_file(lab.library_path), "Isolated project library")
 	lab.project_path = base + ".tres"
 	lab.tuning_path = base + ".cfg"
 	check(Store.replace(lab.project_path, "library", legacy), "Legacy published fixture")
@@ -137,9 +195,22 @@ func upgrade(book: Book, piece: String, one: String) -> void:
 	current_scene = lab
 	await process_frame
 	var loaded := Book.new()
+	check(not lab.book.rows.has(one), "Neither local profiles nor published data shadow project definitions")
+	lab.desk.get_node("Backups").pressed.emit()
+	check(lab.desk.backups.visible, "Private backup menu opens")
+	lab.desk.backups.hide()
+	lab.desk.backups.id_pressed.emit(0)
+	check(lab.desk.transfer.visible and not lab.desk.transfer.include_changes.button_pressed, "Review old content before importing")
+	if "--screenshot" in OS.get_cmdline_user_args():
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://.godot/game-lab-import.png")
+	lab.desk.transfer.include_changes.button_pressed = true
+	lab.desk.transfer.apply_button.pressed.emit()
+	check(lab.book.rows.has(one) and lab.book.values(piece).material == one and lab.book.bound == book.bound, "Import old content, references and binding")
 	for suffix in ["", "-2", "-3"]:
 		var path: String = base + suffix + ".json"
-		check(FileAccess.get_file_as_string(path) == json and FileAccess.file_exists(Store.index_path(path)), "Automatic migration preserves original " + suffix)
+		check(FileAccess.get_file_as_string(path) == json and not FileAccess.file_exists(Store.index_path(path)), "Import leaves original intact " + suffix)
 		if not loaded.read_file(path):
 			check(false, "Legacy load " + loaded.error)
 			continue
@@ -166,18 +237,18 @@ func upgrade(book: Book, piece: String, one: String) -> void:
 	editor.fields.magic_resist.value = 25
 	editor.next_button.pressed.emit()
 	check(not editor.visible, "Save an older item with a repeated display name")
-	check(loaded.read_file(lab.local_path) and loaded.values(piece).magic_resist == 25 and loaded.rows.hero.note == "heavy", "Editor save persists only committed change")
+	check(loaded.read_file(lab.library_path) and loaded.values(piece).magic_resist == 25 and loaded.rows.hero.note == "heavy", "Editor save persists only committed change")
 	check(Store._load(lab.project_path, "library") == legacy, "Local edits leave legacy publication alone")
 	desk.jump("hero")
 	check(not desk.save_entry.disabled, "Unsaved direct edit enables Save entry")
 	desk.save_entry.pressed.emit()
-	check(loaded.read_file(lab.local_path) and loaded.rows.hero.note == "Unrelated unsaved note", "Direct edit saved independently")
+	check(loaded.read_file(lab.library_path) and loaded.rows.hero.note == "Unrelated unsaved note", "Direct edit saved independently")
 	desk.jump("standard_profile")
 	desk._edit_profile()
 	var rules = lab.get_node("RulesEditor")
 	rules.levels[0].name = "Apprentice"
 	rules.apply_button.pressed.emit()
-	check(loaded.read_file(lab.local_path) and loaded.rows.standard_profile.levels[0].name == "Apprentice", "Standalone profile save")
+	check(loaded.read_file(lab.library_path) and loaded.rows.standard_profile.levels[0].name == "Apprentice", "Standalone profile save")
 	desk.browse("Armour")
 	desk.create_button.pressed.emit()
 	editor.stage.find_child("Create_material", true, false).pressed.emit()
@@ -185,19 +256,20 @@ func upgrade(book: Book, piece: String, one: String) -> void:
 	editor.name_field.text_changed.emit("Tin")
 	editor.next_button.pressed.emit()
 	editor.cancel()
-	check(loaded.read_file(lab.local_path) and loaded.rows.has("tin"), "Inline material survives cancelling the piece")
+	check(loaded.read_file(lab.library_path) and loaded.rows.has("tin"), "Inline material survives cancelling the piece")
 	desk.jump("tin")
 	desk.erase_record()
 	desk.accept.call()
 	desk.confirm.hide()
-	check(loaded.read_file(lab.local_path) and not loaded.rows.has("tin"), "Confirmed deletion persists")
+	check(loaded.read_file(lab.library_path) and not loaded.rows.has("tin"), "Confirmed deletion persists")
 	desk.jump(one)
 	desk.nav.get_node("EditArmour").pressed.emit()
 	editor.open_group("Resistances")
 	editor.fields.magic_resist.value = 50
 	loaded.rows.hero.note = "Another editor"
-	check(loaded.save_file(lab.local_path), "Simulate another editor")
+	check(loaded.save_file(lab.library_path), "Simulate another editor")
 	editor.next_button.pressed.emit()
 	check(editor.visible and editor.fields.magic_resist.value == 50 and lab.book.values(piece).magic_resist == 25, "Stale editor keeps changes recoverable")
 	editor.cancel()
-	check(loaded.read_file(lab.local_path) and loaded.rows.hero.note == "Another editor", "Failed save preserves other changes")
+	check(loaded.read_file(lab.library_path) and loaded.rows.hero.note == "Another editor", "Failed save preserves other changes")
+	independent_additions(lab)

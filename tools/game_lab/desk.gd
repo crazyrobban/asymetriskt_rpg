@@ -51,8 +51,9 @@ var portrait: SubViewportContainer
 var y := 0
 var view_mode := 0
 var guidance := Control.new()
-var profile_index := 0
-var profile_saved := 0
+var library_path := Book.Project.ROOT
+var backups := PopupMenu.new()
+var transfer := preload("res://tools/game_lab/library_transfer.gd").new()
 var full: Button
 var confirm := ConfirmationDialog.new()
 var ask_name := ConfirmationDialog.new()
@@ -156,11 +157,15 @@ func _ready() -> void:
 	tip.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	undo = button(self, Rect2(681, 10, 57, 34), "Undo", history.bind(true))
 	redo = button(self, Rect2(742, 10, 57, 34), "Redo", history.bind(false))
-	options(self, Rect2(804, 10, 114, 34), ["Draft 1", "Draft 2", "Draft 3"], 0, func(i):
-		profile_index = i
-		refresh_status("Load or save draft %d. Open edits are still here." % (i + 1)))
-	button(self, Rect2(923, 10, 65, 34), "Load", load_profile)
-	button(self, Rect2(994, 10, 95, 34), "Save draft", save_profile)
+	var backup_button := button(self, Rect2(804, 10, 104, 34), "Backups  ▾", _backups)
+	backup_button.name = "Backups"
+	backup_button.tooltip_text = "Import an older draft or save a private copy. Game Lab always opens the project library."
+	add_child(backups)
+	backups.id_pressed.connect(_backup_action)
+	put(get_parent(), transfer, Rect2(0, 0, 1280, 720))
+	transfer.reviewed.connect(_import)
+	button(self, Rect2(913, 10, 81, 34), "Reload", load_profile).tooltip_text = "Read the project files again after pulling changes from Git."
+	button(self, Rect2(999, 10, 90, 34), "Save all", save_profile).tooltip_text = "Write all edited definitions to project files. Commit and push them in Git to share."
 	publish_button = button(self, Rect2(1096, 10, 172, 34), "Publish to game…", publish)
 	tint(publish_button, true)
 	add_child(confirm)
@@ -438,7 +443,7 @@ func view(mode: int) -> void:
 	focused.size.x = 176 if mode == 1 else 427
 	var tip := guidance.get_node("Tip") as Label
 	tip.size.x = focused.size.x
-	tip.text = "Preview and Playtest use this draft. Property editors save locally. Save draft keeps other edits. Publish writes the supported values to the project."
+	tip.text = "Save entry writes one definition. Save all writes all edits. Commit the files in Git to share. Publish separately to update gameplay."
 	focused.text = "Hover over a field for help and the source of its value.\n\nType the final value you want. Restore base follows future changes to the source again."
 	toggle.text = "Collapse" if mode == 1 else "Extend"
 	full.text = "Exit full" if mode == 2 else "Full screen"
@@ -446,10 +451,60 @@ func view(mode: int) -> void:
 	tint(full, mode == 2)
 
 
-func draft_path(index := -1) -> String:
-	if index == -1: index = profile_index
+func _backup_path(index: int) -> String:
 	if index == 0: return profile_path
 	return profile_path.get_basename() + "-" + str(index + 1) + ".json"
+
+
+func _backups() -> void:
+	backups.clear()
+	backups.add_separator("Import to project")
+	for i in 3:
+		var path := _backup_path(i)
+		backups.add_item("Local draft %d" % (i + 1), i)
+		backups.set_item_disabled(backups.item_count - 1, not Book.Store.exists(path))
+	backups.add_item("Published snapshot", 3)
+	backups.set_item_disabled(backups.item_count - 1, not Book.Store._load(publish_path, "library"))
+	backups.add_separator("Save a private backup")
+	for i in 3: backups.add_item("Save to local draft %d…" % (i + 1), 4 + i)
+	var opener := get_node("Backups") as Button
+	backups.position = Vector2i(opener.get_screen_position() + Vector2(0, opener.size.y + 2))
+	backups.popup()
+
+
+func _backup_action(index: int) -> void:
+	if index >= 4:
+		var path := _backup_path(index - 4)
+		ask("Save private backup?", "Save the open library to local draft %d? This replaces any previous backup in this slot. Project files stay unchanged." % (index - 3), func():
+			var backup := Book.new(false)
+			backup.install(book.snapshot())
+			backup.check_npcs = book.check_npcs
+			if not backup.save_file(path): refresh_status(backup.error)
+			else: refresh_status("Private backup saved. Project files are unchanged."))
+		return
+	if book.data() != baseline:
+		refresh_status("Save or discard open edits before importing.")
+		return
+	var backup := Book.new()
+	backup.check_npcs = book.check_npcs
+	if not backup.read_file(publish_path if index == 3 else _backup_path(index), false):
+		refresh_status(backup.error if backup.error else "No saved definitions here.")
+		return
+	transfer.preview(book, backup, "published data" if index == 3 else "local draft %d" % (index + 1))
+
+
+func _import(candidate: Book) -> void:
+	if candidate.error:
+		refresh_status(candidate.error)
+		return
+	candidate.store = book.store
+	candidate.check_npcs = book.check_npcs
+	if not _commit(candidate): return
+	book.checkpoint()
+	book.install(candidate.data())
+	draft_replaced.emit()
+	redraw_all()
+	refresh_status("Imported to project files. Publication is unchanged.")
 
 
 # A property editor saves only its own records, including any newly created
@@ -462,7 +517,7 @@ func persist(changes: Dictionary, save_npcs := false, removed := "") -> bool:
 	if removed: candidate.rows.erase(removed)
 	for key in changes:
 		if baseline.rows.has(key) and baseline.rows[key].uuid != changes[key].uuid:
-			book.error = "This name was reused after deletion. Save the whole draft to confirm both changes."
+			book.error = "This name was reused after deletion. Choose Save all to confirm both changes."
 			refresh_status(book.error)
 			return false
 		candidate.rows[key] = changes[key].duplicate(true)
@@ -474,27 +529,25 @@ func persist(changes: Dictionary, save_npcs := false, removed := "") -> bool:
 			candidate.rows[link] = book.rows[link].duplicate(true)
 			pending.append(link)
 	if save_npcs: candidate.npcs = book.npcs.duplicate(true)
-	if not _commit(candidate, profile_saved): return false
+	if not _commit(candidate): return false
 	for key in changes: changes[key] = baseline.rows[key].duplicate(true)
 	return true
 
 
-func _commit(candidate: Book, index: int) -> bool:
-	var path := draft_path(index)
-	if index == profile_saved and Book.Store.exists(path) and not candidate.store.opened(path):
-		book.error = "Could not load this draft safely. Save to a different slot."
+func _commit(candidate: Book) -> bool:
+	if not candidate.store is Book.Project or not candidate.store.opened(library_path):
+		book.error = "Unable to open the project. Fix the library files and reload."
 		refresh_status(book.error)
 		return false
 	var now := Time.get_datetime_string_from_system(true) + "Z"
 	for key in candidate.rows:
 		if candidate.rows[key] != baseline.rows.get(key): candidate.rows[key].modified = now
-	if not candidate.save_file(path):
+	if not candidate.save_file(library_path):
 		book.error = candidate.error
 		refresh_status(book.error)
 		return false
 	book.error = ""
 	baseline = candidate.snapshot()
-	profile_saved = index
 	return true
 
 
@@ -504,14 +557,14 @@ func save_edits(keys: Array, save_npcs := false) -> bool:
 	if not persist(changes, save_npcs): return false
 	for key in changes:
 		if changes[key].has("modified"): book.rows[key].modified = changes[key].modified
-	refresh_status("Saved to Draft %d." % (profile_saved + 1))
+	refresh_status("Saved to project files. Commit in Git to share.")
 	return true
 
 
 func _entry_state() -> void:
 	if not is_instance_valid(save_entry) or not selected: return
 	save_entry.disabled = book.rows.get(selected) == baseline.rows.get(selected)
-	save_entry.tooltip_text = "Save only this definition to Draft %d, including any new dependencies." % (profile_saved + 1)
+	save_entry.tooltip_text = "Save this definition and its new dependencies to project files."
 	tint(save_entry, not save_entry.disabled)
 
 
@@ -521,7 +574,7 @@ func refresh_status(msg: String = "") -> void:
 	redo.disabled = book.future.is_empty()
 	discard_button.disabled = book.data() == baseline
 	last_weapon.text = "Test   ·   " + book.title(weapon)
-	status.text = msg if msg else ("No open changes" if discard_button.disabled else "Unsaved draft   ·   Preview before publishing")
+	status.text = msg if msg else ("Project library   ·   No open edits" if discard_button.disabled else "Unsaved project edits")
 	status.tooltip_text = status.text
 	status.add_theme_color_override("font_color", GOLD if msg else DIM)
 
@@ -549,33 +602,29 @@ func discard() -> void:
 
 func save_profile() -> void:
 	get_viewport().gui_release_focus()
-	if profile_index != profile_saved and Book.Store.exists(draft_path()):
-		ask("Replace saved draft?", "Overwrite draft %d with the current library?" % (profile_index + 1), save_current)
-		return
-	save_current()
-
-
-func save_current() -> void:
 	var candidate := Book.new()
 	candidate.install(book.snapshot())
 	candidate.store = book.store
 	candidate.check_npcs = book.check_npcs
-	if _commit(candidate, profile_index):
+	if _commit(candidate):
 		for key in book.rows:
 			if baseline.rows[key].has("modified"): book.rows[key].modified = baseline.rows[key].modified
-		refresh_status("Draft %d saved locally. The game is unchanged." % (profile_saved + 1))
+		refresh_status("Project saved. Commit in Git to share.")
 
 
 func load_profile() -> void:
-	ask("Load saved draft?", "Replace all open edits with the last saved draft?", func():
-		if not book.read_file(draft_path()):
-			refresh_status(book.error if book.error else "No saved draft yet.")
-			return
-		profile_saved = profile_index
-		explicit_action = false
-		draft_replaced.emit()
-		baseline = book.snapshot()
-		redraw_all())
+	ask("Reload project library?", "Read all definitions from the project folder? Unsaved edits and undo history will be cleared.", reload_project)
+
+
+func reload_project() -> void:
+	if not book.read_file(library_path):
+		refresh_status(book.error)
+		return
+	explicit_action = false
+	draft_replaced.emit()
+	baseline = book.snapshot()
+	redraw_all()
+	refresh_status("Loaded %d project definitions." % book.rows.size())
 
 
 func publish() -> void:
@@ -584,6 +633,9 @@ func publish() -> void:
 		return
 	var choice := book.title(book.bound) if book.bound else "original game defaults"
 	ask("Publish game data?", "Write this library to the project for the next launch?\n\nGame axe   ·   " + choice + "\nLeft, right and overhead use light, heavy and overhead damage and timing.\nEdited Raider and Imp combat stats also apply. Other records are lab data.\nPlaytest overrides stay local.", func():
+		if not book.store is Book.Project or not book.store.current():
+			refresh_status(book.store.error if book.store.error else "Reload the project before publishing.")
+			return
 		if book.save_file(publish_path):
 			refresh_status("Published to the project. Restart the game to use these definitions.")
 		else: refresh_status(book.error))

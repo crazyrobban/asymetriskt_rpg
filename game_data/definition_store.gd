@@ -1,8 +1,7 @@
 extends RefCounted
-## An index commits a set of immutable definition resources in one rename.
+## Optional private backup slots. Project edits use project_library.gd.
 ## Readers never see a partially written set. Legacy profiles are read-only.
 const Ids := preload("res://game_data/definition_ids.gd")
-const STOCK := "res://game_data/definitions/index.tres"
 var error := ""
 var _path := ""
 var _index := {}

@@ -5,7 +5,7 @@ const Rules := preload("res://game_data/proficiency.gd")
 func run() -> void:
 	var lab = Lab.instantiate()
 	var path := "res://.godot/proficiency-%s" % OS.get_process_id()
-	lab.local_path = path + ".json"
+	setup_library(lab, path)
 	lab.project_path = path + ".tres"
 	lab.tuning_path = path + ".cfg"
 	root.add_child(lab)
@@ -105,7 +105,7 @@ func run() -> void:
 	d.history(false)
 	d.save_profile()
 	var loaded = lab.bridge.Book.new()
-	check(loaded.read_file(lab.local_path), "Load saved rules")
+	check(loaded.read_file(lab.library_path), "Load saved rules")
 	check(loaded.rows.standard_profile.levels.back().always == ["execution"], "Persisted guarantees")
 	check(Rules.weight(loaded, custom, "horizontal_cleave") == 75, "Pool weight persists")
 	var fighter := Rules.for_fighter(loaded, "erik", rng)

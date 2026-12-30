@@ -15,10 +15,17 @@ func _initialize() -> void:
 	run.call_deferred()
 
 
+func setup_library(lab, path: String) -> void:
+	lab.local_path = path + ".json"
+	lab.library_path = path + "-" + lab.book.Ids.fresh()
+	var fixture = lab.bridge.Book.new()
+	check(fixture.save_file(lab.library_path), "Create isolated project files " + fixture.error)
+
+
 func run() -> void:
 	var lab = Lab.instantiate()
 	var path := "res://.godot/library-%s" % OS.get_process_id()
-	lab.local_path = path + ".json"
+	setup_library(lab, path)
 	lab.project_path = path + ".tres"
 	lab.tuning_path = path + ".cfg"
 	root.add_child(lab)

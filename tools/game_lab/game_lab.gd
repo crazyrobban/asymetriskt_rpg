@@ -12,6 +12,7 @@ var bridge := Bridge.new(book)
 var header: Panel
 var tabs: Dictionary = {}
 var page := -1
+var library_path := Book.Project.ROOT
 var local_path := Book.LOCAL
 var project_path := Book.PROJECT
 var tuning_path := "user://game_lab_tuning.cfg"
@@ -24,32 +25,19 @@ var browser := preload("res://tools/game_lab/action_browser.gd").new()
 
 func _ready() -> void:
 	book.check_npcs = Bridge.Preview.Npcs.valid
-	var warnings := PackedStringArray()
-	var restored := book.read_file(local_path)
-	if not restored and book.error: warnings.append("Draft 1: " + book.error)
-	if not restored and FileAccess.file_exists(project_path):
-		book.read_file(project_path)
-		if book.error: warnings.append("Published data: " + book.error)
-	# Migrate inactive legacy slots without changing the open library.
-	for slot in [2, 3]:
-		var path := local_path.get_basename() + "-" + str(slot) + ".json"
-		if FileAccess.file_exists(path) and not FileAccess.file_exists(Book.Store.index_path(path)):
-			var other := Book.new()
-			other.check_npcs = book.check_npcs
-			if not other.read_file(path): warnings.append("Draft %d: %s" % [slot, other.error])
-	book.error = "  ".join(warnings)
-	if not Bridge.Preview.Npcs.valid(book.npcs): book.npcs = {}
+	var loaded := book.read_file(library_path)
 	beta = Editor.instantiate()
 	beta.use_lab_draft = true
 	beta.settings_path = tuning_path
 	add_child(beta)
 	edit_scope = label(beta.presets, Rect2(911, 0, 241, 54), "", 13, MINT)
-	button(beta.presets, Rect2(1157, 10, 111, 34), "Save draft", _save_draft).tooltip_text = "Apply this action and save the entire open Game Data draft locally."
+	button(beta.presets, Rect2(1157, 10, 111, 34), "Save all", _save_draft).tooltip_text = "Apply this action and save all edits to project files."
 	desk = Desk.new()
 	beta.prompt.dialog_text = "Save your tuning changes before continuing?"
 	desk.book = book
 	builder.persist = desk.persist
 	armour_builder.persist = desk.persist
+	desk.library_path = library_path
 	desk.profile_path = local_path
 	desk.publish_path = project_path
 	desk.visit.connect(go)
@@ -77,14 +65,16 @@ func _ready() -> void:
 	armour_builder.definition_saved.connect(desk.redraw_all)
 	armour_builder.applied.connect(func(id):
 		desk.jump(id, "Properties")
-		desk.refresh_status("Saved to Draft %d. Publish separately to update the game." % (desk.profile_saved + 1)))
+		desk.refresh_status("Saved to project files. Commit in Git to share."))
 	desk.build_weapon.connect(func(kind, id): builder.start(book, kind, id))
 	builder.applied.connect(func(id):
 		desk.weapon_filter_id = ""
 		desk.jump(id, "Properties")
-		desk.refresh_status("Saved to Draft %d. Publish separately to update the game." % (desk.profile_saved + 1)))
+		desk.refresh_status("Saved to project files. Commit in Git to share."))
 	go(2)
-	if book.error: desk.refresh_status(book.error)
+	if not loaded:
+		desk.refresh_status(book.error)
+		desk.ask("Unable to load project definitions", book.error + "\n\nProject saves and publishing are blocked. Correct the files and use Reload to try again.", desk.reload_project)
 	var args := OS.get_cmdline_user_args()
 	if "--armour" in args: desk.browse("Armour")
 	elif "--proficiency" in args: desk.browse("Proficiency")
@@ -174,11 +164,9 @@ func _capture() -> void:
 func _save_draft() -> void:
 	get_viewport().gui_release_focus()
 	if beta.unsaved and not beta._save_changes(): return
-	if desk.profile_index != desk.profile_saved and Book.Store.exists(desk.draft_path()):
-		go(2)
 	desk.save_profile()
 	if beta.visible:
-		beta._notice(book.error if book.error else "Draft %d saved locally" % (desk.profile_index + 1))
+		beta._notice(book.error if book.error else "Saved to project files")
 		beta.message.tooltip_text = desk.status.text
 
 
@@ -189,7 +177,7 @@ func _on_save() -> void:
 	if page == 0: browser._list()
 	var changed := book.rows.keys().filter(func(key): return book.rows[key] != previous.rows.get(key))
 	var ok := desk.save_edits(changed, previous.npcs != book.npcs)
-	beta.call_deferred("_notice", "Saved to Draft %d" % (desk.profile_saved + 1) if ok else book.error)
+	beta.call_deferred("_notice", "Saved to project files" if ok else book.error)
 
 
 func _invalidate_combos() -> void:
@@ -271,7 +259,7 @@ func _enter(destination: int, target := "", key := "") -> void:
 			edit_scope.text = beta.preview.edit_scope
 			edit_scope.tooltip_text = edit_scope.text
 			edit_scope.add_theme_color_override("font_color", MINT if book.rows[target].kind == "Weapons" else GOLD)
-			beta._notice("Draft %d" % (desk.profile_index + 1))
+			beta._notice("Project library")
 		if actual == 2:
 			beta.config.open_page(beta.Config.Page.NPCS if destination == 6 else beta.Config.Page.RULES)
 		if actual == 3:

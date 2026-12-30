@@ -5,6 +5,7 @@ const S := preload("res://game_data/schema.gd")
 const Defaults := preload("res://game_data/defaults.gd")
 const Store := preload("res://game_data/definition_store.gd")
 const Ids := Store.Ids
+const Project := preload("res://game_data/project_library.gd")
 const PROJECT := "res://game_data/published.tres"
 const LOCAL := "user://game_lab_profile.json"
 var rows: Dictionary
@@ -23,15 +24,11 @@ func _init(load_starter := true) -> void:
 	if not load_starter:
 		rows = {}
 		return
+	# Frozen starter values support legacy imports and isolated simulations.
+	# Game Lab always loads the working directory separately and validates it.
 	if _starter.is_empty():
-		var codec := Ids.new()
-		var source := store.read(Store.STOCK)
-		if not store.error: _starter = codec.decode(source).get("rows", {})
-		store = Store.new()
-		if _starter.is_empty():
-			push_error("Missing Game Lab starter resources. Using the version 6 recovery copy.")
-			_starter = Defaults.new().build()
-			for key in _starter: _starter[key].uuid = Ids.original(key)
+		_starter = Defaults.new().build()
+		for key in _starter: _starter[key].uuid = Ids.original(key)
 	rows = _starter.duplicate(true)
 
 
@@ -574,15 +571,34 @@ func restore_data(state: Variant) -> bool:
 	return true
 
 
-func read_file(path: String) -> bool:
+func order_project_rows() -> void:
+	# Keep established picker and seeded draw order. Only discovered records
+	# participate, so deleting a built-in never brings it back on reload.
+	var ordered := {}
+	for key in _starter:
+		if rows.has(key): ordered[key] = rows[key]
+	var names := rows.keys()
+	names.sort()
+	for key in names:
+		if not ordered.has(key): ordered[key] = rows[key]
+	rows = ordered
+
+
+func read_file(path: String, migrate_legacy := true) -> bool:
 	error = ""
-	var incoming := Store.new()
+	var incoming: Store = Store.new()
 	var index := Store.index_path(path)
 	var state
 	var legacy := false
 	if path.ends_with(".tres"):
 		state = Store._load(path, "library")
 		if not state: return false
+	elif not path.ends_with(".json"):
+		incoming = Project.new()
+		state = incoming.read(path)
+		if incoming.error:
+			error = incoming.error
+			return false
 	elif FileAccess.file_exists(index):
 		state = incoming.read(index)
 		if incoming.error:
@@ -596,7 +612,8 @@ func read_file(path: String) -> bool:
 	var history := past.duplicate()
 	var redo := future.duplicate()
 	if not restore_data(state): return false
-	if legacy and not _write(index, incoming, false):
+	if incoming is Project: order_project_rows()
+	if legacy and migrate_legacy and not _write(index, incoming, false):
 		install(previous)
 		past = history
 		future = redo
@@ -624,4 +641,8 @@ func save_file(path: String) -> bool:
 	error = validate()
 	if error: return false
 	if path.ends_with(".tres"): return _write(path, store, true)
-	return _write(Store.index_path(path), store, false)
+	if path.ends_with(".json"):
+		if store is Project: return _write(Store.index_path(path), Store.new(), false)
+		return _write(Store.index_path(path), store, false)
+	if not store is Project: store = Project.new()
+	return _write(path, store, false)

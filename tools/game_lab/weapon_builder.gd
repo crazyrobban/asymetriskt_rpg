@@ -116,7 +116,7 @@ func _edit_rules(target: String) -> void:
 	editor.saved.connect(func():
 		_refresh()
 		var changed := _changed_profiles()
-		notice.text = "Save also updates shared profiles   ·   " + ", ".join(changed.map(work.title)) if changed else "Save writes this definition to your local draft.")
+		notice.text = "Save also updates shared profiles   ·   " + ", ".join(changed.map(work.title)) if changed else "Save writes this definition to the project library.")
 	editor.start(work, target, true)
 
 

@@ -36,7 +36,7 @@ func click_control(control: Control) -> void:
 func run() -> void:
 	var lab = Lab.instantiate()
 	var path := "res://.godot/weapon-builder-%s" % OS.get_process_id()
-	lab.local_path = path + ".json"
+	setup_library(lab, path)
 	lab.project_path = path + ".tres"
 	lab.tuning_path = path + ".cfg"
 	root.add_child(lab)
@@ -160,7 +160,7 @@ func run() -> void:
 	b.next_button.pressed.emit()
 	d.save_profile()
 	var reload = lab.bridge.Book.new()
-	check(reload.read_file(lab.local_path), "Save and reload")
+	check(reload.read_file(lab.library_path), "Save and reload")
 	check(reload.values("iron_scimitar").reach == 110 and reload.values("iron_scimitar").base_damage == 40, "Live inheritance after reload")
 	check(reload.values("iron_scimitar").spell_power == 25 and reload.slots("iron_scimitar").has("parry"), "Group and skill persistence")
 	var committed = book.snapshot()

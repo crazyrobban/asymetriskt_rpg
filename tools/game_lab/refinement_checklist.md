@@ -76,12 +76,14 @@ Proposed for Game Lab. All prices and multipliers below are examples for playtes
 
 ## Persistent storage and publishing
 
-See the [beta storage guide](README.md#definition-ids-and-local-storage) for the current workflow. A designer should be able to save one definition, close the lab and come back to it without publishing unfinished work.
+See the [beta storage guide](README.md#definition-ids-and-project-storage) for the current workflow. A designer should be able to save one definition, close the lab and come back to it without publishing unfinished work.
 
 ### Save, reopen and publish
 
 - [x] Give the Game Data library a common way to load, save, find and delete definitions. Keep those operations independent of the file format or database so the editors can use the same controls if storage changes.
-- [x] Start with one human-readable Godot resource (`.tres`) or JSON file per definition, grouped by category. Try `game_data/materials/`, `game_data/armour_types/`, `game_data/armour/`, `game_data/weapons/`, `game_data/skills/` and `game_data/effects/`. Use stable IDs for links so moving or renaming files preserves relationships.
+- [x] Store one text resource per definition in `game_data/definitions/<category>/<uuid>.tres`. Discover files on open or reload without a shared index.
+- [x] Verify two branches can add weapons and same-name skills independently, merge through Git and retain the correct skill links without publishing.
+- [x] Keep earlier local slots available through Backups. Show additions and differences before importing them into the project.
 - [x] Make **Save** persist the current definition immediately. Require no second **Save draft** step. **Cancel** discards only unsaved edits. If a write fails, preserve the previous file and keep the editor open with the work recoverable.
 - [x] Try creating Mithril from the breastplate form. Save the material, cancel the breastplate and restart Game Lab. Mithril should still be available. The unfinished breastplate should be absent.
 - [ ] Keep editable drafts and published content separate. Under **Publish to game**, preview changes, check for missing links, duplicate IDs and inheritance loops, then export a consistent set of Godot resources. If validation fails, show the affected definitions and keep the previous published version playable.

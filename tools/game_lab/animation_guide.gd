@@ -61,7 +61,7 @@ func open(book, id: String, weapon: String, slot: String) -> void:
 	panels[0].text = "Use " + book.title(weapon) + ". Target skill — " + link + ". Reference — " + timing + ". Mark the windup, contact and recovery. " + transition
 	panels[1].text = "Use player/human.glb as the rig reference. Keep bone names, rest pose and scale. Give each move its own Blender Action. Keep both hands on the shaft and check planted feet. Let the game handle travel once."
 	panels[2].text = "Export just the selected Action with its skeleton as a glTF binary. Suggested new path — " + path + ". Let Godot import it. Check the clip name, bone tracks and grip on the player rig."
-	panels[3].text = "In Animations, click + New, name the variation, pick a motion and click Register variation. New GLBs need a playback binding in code first. Assign it in Weapons → Moveset. Save the draft, then check Actions, Combos and Playtest."
+	panels[3].text = "In Animations, click + New, name the variation, pick a motion and click Register variation. New GLBs need a playback binding in code first. Assign it in Weapons → Moveset. Save the entry, then check Actions, Combos and Playtest."
 	for words in panels: words.tooltip_text = words.text
 	request.text = "Create a variation of %s [%s] for %s [%s]. Target skill — %s. Use the humanoid rig in player/human.glb. %s Reference timing — %s. Check both grips, feet and contact. Export as %s. Bind the new clip to the great axe controller, register it in game_data/motions.gd and game_data/defaults.gd and verify it in Game Lab. Keep the existing damage, cost and effects." % [title, id, book.title(weapon), weapon, link, transition, timing, path]
 	copied.text = "Copy animation request"

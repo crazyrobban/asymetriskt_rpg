@@ -1,5 +1,5 @@
 extends RefCounted
-## Version 6 recovery data and legacy migration fixture. The starter catalogue
+## Version 6 recovery data and legacy migration fixture. The shared library
 ## now lives in game_data/definitions. Keep legacy timings for animation resets.
 const S := preload("res://game_data/schema.gd")
 const STATS := {

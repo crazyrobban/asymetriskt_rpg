@@ -5,7 +5,7 @@ const Armour := preload("res://game_data/armour.gd")
 func run() -> void:
 	var lab = Lab.instantiate()
 	var path := "res://.godot/armour-%s" % OS.get_process_id()
-	lab.local_path = path + ".json"
+	setup_library(lab, path)
 	lab.project_path = path + ".tres"
 	lab.tuning_path = path + ".cfg"
 	root.add_child(lab)
@@ -116,7 +116,7 @@ func run() -> void:
 	check("parry_energy" in stats.active_links, "Material effect reaches wearer")
 	d.save_profile()
 	var loaded = lab.bridge.Book.new()
-	check(loaded.read_file(lab.local_path) and loaded.values(piece).pierce_factor == 140, "Draft persists")
+	check(loaded.read_file(lab.library_path) and loaded.values(piece).pierce_factor == 140, "Draft persists")
 	for kind in ["Armour types", "Materials"]:
 		d.browse(kind)
 		d.create_button.pressed.emit()

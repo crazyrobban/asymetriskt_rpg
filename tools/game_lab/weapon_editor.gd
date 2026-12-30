@@ -13,7 +13,7 @@ func _editor() -> void:
 	_layout()
 	_nav()
 	open_group("Identity" if creating else "Physical")
-	notice.text = "Save writes this definition to your local draft. Publish separately when you are ready."
+	notice.text = "Save writes this definition to the project library. Publish separately when you are ready."
 	if creating:
 		notice.text = "Name your weapon. You can keep every setting from its type or customise any group."
 		name_field.grab_focus()
@@ -60,7 +60,7 @@ func _marks() -> void:
 		next_button.disabled = not problem.is_empty()
 		next_button.tooltip_text = problem
 		if problem: notice.text = problem + " Open Identity to edit the weapon name."
-		elif not _changed_profiles(): notice.text = "Create weapon saves this item to your local draft."
+		elif not _changed_profiles(): notice.text = "Create weapon saves this item to the project library."
 	for title in markers:
 		var b: Button = markers[title]
 		var dirty := false

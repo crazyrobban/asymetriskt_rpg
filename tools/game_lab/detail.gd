@@ -113,7 +113,7 @@ func erase_record() -> void:
 		details()
 		refresh_status("In use. Reassign references first. The default character is required.")
 		return
-	ask("Delete " + book.title(selected) + "?", "Remove this definition from the local draft? Undo restores it in the editor.", func():
+	ask("Delete " + book.title(selected) + "?", "Remove this project file? Undo restores the entry in the editor. Save all writes it back.", func():
 		if not book.remove(selected):
 			refresh_status("This record is required by a default or linked definition.")
 			return

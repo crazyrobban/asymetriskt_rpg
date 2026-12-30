@@ -179,7 +179,7 @@ func prepare(arena) -> void:
 		fighter.bot_range = roundi(behaviour.preferred_gap * 100.0)
 	arena.rig.lab_profile = self
 	arena.rig.trial.profile_factor = factor
-	arena.header.get_node("DraftTitle").text = book.title(weapon) + "   ·   " + ("U to use " + book.title(consumable) if consumable else "Local draft")
+	arena.header.get_node("DraftTitle").text = book.title(weapon) + "   ·   " + ("U to use " + book.title(consumable) if consumable else "Project library")
 	arena._reset()
 	if arena.fighters.visible: arena.fighters.show_setup(arena.editing_player)
 
