@@ -836,6 +836,43 @@ Håll isär **vad tekniken gör**, **hur karaktären lär sig den** och **om den
 
 Spara inlärda tekniker på individen och håll tillfälliga förmågor från utrustning separata. En inlärd rullning finns kvar även när en ryggsäck hindrar den. Tar spelaren av ryggsäcken blir rullningen tillgänglig igen.
 
+### Upptäcka stridstekniker genom strid och utforskning
+
+Låt två krigare med samma klass, samma tvåhandsyxa och lika stor vapenvana utveckla olika stridsstilar beroende på vad de har varit med om. Prova att låta spelare upptäcka de flesta nya tekniker under äventyr. Använd samma viktade urval som för NPC:er och låt spelarens erfarenheter påverka vilka tekniker som blir vanligare.
+
+| Hur lär man sig tekniken? | Förslag |
+| --- | --- |
+| Grunder | Vapentyp och vapenvana garanterar grundläggande anfall och försvar. |
+| Avancerade tekniker | Lotta bland tekniker som spelaren uppfyller kraven för. Prova att ibland låta spelaren välja en av tre olika framlottade tekniker. |
+| Specialtekniker | Låt en tränare, ett uppdrag eller en sällsynt handbok lära ut en bestämd teknik eller öppna nya möjligheter vid nästa dragning. |
+
+#### Vad påverkar chansen att upptäcka en teknik?
+
+Utgå från vapentyp, vapenvana, klass, underklass och ras. Ta bort tekniker som spelaren redan kan eller saknar förkunskaper för. Låt sedan både erfarenheter från strid och fynd under utforskning ändra vikterna bland de återstående teknikerna.
+
+| Erfarenhet eller upptäckt | Tekniker som blir mer sannolika |
+| --- | --- |
+| Besegra gobliner i trånga tunnlar | Låga svep och hugg nedåt |
+| Slåss mot jättar | Anfall mot benen och snabbt fotarbete |
+| Möta riddare i tung rustning | Tekniker som bryter igenom rustning |
+| Ofta blockera eller parera | Förstärkt gard vid blockering, ripost vid parering |
+| Möta flera fiender samtidigt | Breda svep |
+| Samordna anfall med medspelare | Tekniker som skapar eller utnyttjar öppningar |
+| Överleva med mycket lite hälsa | Nödtekniker som kan vända en pressad situation |
+| Se en fiende använda ett okänt grepp och besegra fienden | Greppet eller en närbesläktad teknik |
+| Hitta en dold träningssal i en ruin och studera väggmålningarna | Tekniker från den stridsskola som tränade där |
+| Hitta en handbok i en övergiven utpost | De yxtekniker som handboken beskriver |
+
+**Exempel på en dragning.** Anta att *Low Sweep*, *High Slash* och *Hooking Strike* har vikten 10 var. Då har *Low Sweep* en chans på 10 av 30, ungefär 33 %. Efter flera strider mot gobliner höjs vikten för *Low Sweep* till 20. Chansen blir 20 av 40, alltså 50 %. Om spelaren dessutom hittar en handbok om låga svep höjs vikten till 30. Nu är chansen 30 av 50, alltså 60 %. Siffrorna gäller när en enda teknik lottas fram.
+
+#### Två krigare inför samma expedition
+
+Den första krigaren har mött riddare på öppna fält och lärt sig *High Slash*, *Overhead Strike*, *Executioner* och *Crushing Blow*. Den andra har utforskat goblintunnlar och lärt sig *Low Sweep*, *Leg Reaper*, *Hooking Strike* och *Rising Cleave*.
+
+Inför nästa expedition väljer gruppen tekniker i *Combat Skills*. Den första krigaren kan byta ut ett högt svep som riskerar att gå över huvudet på en goblin mot ett hugg uppifrån. Den andra kan hålla flera små fiender på avstånd med låga svep. Om den första krigaren upptäcker *Low Sweep* under färden kan spelaren ändra sin uppsättning inför nästa strid.
+
+I *Game Lab* kan vi jämföra samma karaktär med olika stridserfarenheter och fynd. Visa vilka tekniker som är möjliga, hur varje erfarenhet och fynd ändrar vikten och vad det ger för chans i procent. Jämför en direkt dragning med att få välja en av tre tekniker. Kontrollera att en spelare som saknar ett visst anfall fortfarande har ett användbart grundalternativ.
+
 ### Skickligare strid utan snabbare animationer
 
 En nybörjare med tvåhandsyxa behöver kanske återhämta sig och förbereda nästa hugg. En mästare kan utnyttja rörelsen från **tungt hugg → hugg underifrån → hugg uppifrån**. Själva svingen tar lika lång tid. Skickligheten syns i hur slagen binds ihop.
