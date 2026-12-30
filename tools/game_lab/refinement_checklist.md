@@ -10,7 +10,7 @@ The architecture audit puts the data model first. Keep the existing beta usable 
 - [x] 2. Add [versioned migrations](#persistent-storage-and-publishing) for individual definitions. Load mixed versions, preserve reference identity, reject unsupported future data safely and check that loading twice changes nothing.
 - [x] 3. Generalise property definitions and groups for predefined categories. Share defaults, bounds, units, link targets and validation between editors. Keep the existing layout and behaviour.
 - [x] 4. Implement [individual publishing, Stage 1](#individual-publishing). Load only published resources in the game and protect the last good versions.
-- [ ] 5. Extend [inheritance](#inheritance-duplicate-sources-and-stacking) to individual list entries. Add, disable and restore one grant while keeping future updates from the type and material.
+- [x] 5. Extend [inheritance](#inheritance-duplicate-sources-and-stacking) to individual list entries. Add, disable and restore one grant while keeping future updates from the type and material.
 - [ ] 6. Support [local and reusable entries](#local-and-reusable-resources) with stable identities. Promote Ignite to a shared effect and check that it still rolls once.
 - [ ] 7. Add Stage 2 of [individual publishing](#individual-publishing) with separate draft validation, [confirmation](#confirmation-and-review-history), batch dependency checks and inherited impact reports. Preserve incomplete drafts and review only affected values when a source changes.
 
@@ -1039,6 +1039,15 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 ## Inheritance, duplicate sources and stacking
 
 **Keep one active copy of each trait per entity.** Track all sources that grant it. Improve its exposed stats with modifiers when a material, enchantment or passive should make it stronger. Two different weapons can each have their own Concussive trait. A character can have Water Breathing from several sources and still breathe underwater only once.
+
+### Agreed inheritance controls after RPG-150
+
+The data model and existing picker writes are in place. Keep the following interface work for the editor phase.
+
+- [ ] Allow direct edits. Highlight changed fields and show the current inherited value and Reset. Typing that value restores inheritance. A source change that happens to match a local override keeps the override. Reset follows the immediate parent through every generation.
+- [ ] Default to **Inherit all** per list. Allow selection per source. Entering **Inherit selected** keeps every currently active grant checked. Preview the switch back to all, restore excluded grants and retain parameter edits. Show a custom indicator, a collapsed disabled section with a count and a separate review flag for new grants, even excluded ones.
+- [ ] When a customised grant disappears, keep it inactive and offer **Keep as local** and **Discard**. Allow saving the unresolved draft. Block publishing it or breaking an existing published item. Show active duplicate sources separately and let designers disable one. Flag conflicting explicit values. A modifier that requires a missing trait should stay inactive until the trait exists.
+- [ ] Show the full changes overview with counts per group and links to the affected entries. Offer individual, group and item resets with a preview and category selection. Protect identity, type and material. Leave local additions and inheritance modes unchecked by default. Keep resets in the editing session until Save and allow Cancel.
 
 ### Resolve inherited values and entries
 

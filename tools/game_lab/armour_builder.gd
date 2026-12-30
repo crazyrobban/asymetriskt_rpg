@@ -38,7 +38,7 @@ func _marks() -> void:
 		if title == "Identity":
 			changed = row.title != initial.title or row.note != initial.note or row.parent != initial.parent
 		for key in keys:
-			if row.fields.get(key) != initial.fields.get(key): changed = true
+			if row.fields.get(key) != initial.fields.get(key) or Book.Entries.rule(row, key) != Book.Entries.rule(initial, key): changed = true
 		markers[title].text = "  " + title + ("    •" if changed else "")
 		tint(markers[title], title == group)
 	if group == "Protection" and is_instance_valid(totals):
@@ -147,7 +147,7 @@ func _selector(key: String) -> void:
 	var caption: String = PICK.get(key, key.capitalize())
 	label(body, Rect2(10, y, 150, 38), caption, 14)
 	fields[key] = options(body, Rect2(165, y, 276, 38), captions, entries.find(work.values(id)[key]), func(i):
-		row.fields[key] = entries[i]
+		work.edit_field(id, key, entries[i])
 		_refresh())
 	var restore := button(body, Rect2(451, y, 145, 38), "Restore base", _restore.bind(key))
 	restore.disabled = not row.fields.has(key) or (not row.parent and key in ["slot", "armour_type"])

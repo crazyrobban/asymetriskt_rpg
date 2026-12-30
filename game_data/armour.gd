@@ -26,8 +26,8 @@ static func protection(data: Dictionary, key: String) -> float:
 	return float(data.get("base_protection", 100)) * data[key] / 100.0
 
 
-# Resolve the parent-piece chain first. A local list replaces the combined
-# inherited list, just like weapon links. Restoring it reconnects both sources.
+# Scalars follow the piece chain before the type or material. Lists retain
+# both granting branches so disabling a single grant leaves the other live.
 static func resolve(book, id: String, skip := "") -> Dictionary:
 	var specs: Dictionary = book.properties("Armour")
 	var result := {}
@@ -39,8 +39,7 @@ static func resolve(book, id: String, skip := "") -> Dictionary:
 			if item == id and key == skip: continue
 			direct[key] = book.rows[item].fields[key]
 			sources[key] = book.title(item)
-	var lists := {}
-	for key in COMBINED_LINKS: lists[key] = []
+
 	for link in ["armour_type", "material"]:
 		var target = direct.get(link, "")
 		if not target or not book.rows.has(target): continue
@@ -49,15 +48,17 @@ static func resolve(book, id: String, skip := "") -> Dictionary:
 		var shared: Dictionary = book.values(target)
 		for key in shared:
 			if key in direct: continue
-			if key in lists:
-				for entry in shared[key]:
-					if entry not in lists[key]: lists[key].append(entry)
-				if shared[key]:
-					sources[key] = (sources[key] + " + " if sources.has(key) else "") + book.title(target)
-			else:
-				result[key] = shared[key]
-				var source: String = book.origin(target, key)
-				sources[key] = book.title(source if source else target)
-	result.merge(lists, true)
+			if key in COMBINED_LINKS: continue
+			result[key] = shared[key]
+			var source: String = book.origin(target, key)
+			sources[key] = book.title(source if source else target)
 	result.merge(direct, true)
+	for key in COMBINED_LINKS:
+		var state: Dictionary = book.Entries.resolve(book, id, key, key == skip)
+		result[key] = state.ids
+		var names := []
+		for grant in state.active:
+			var name_text: String = book.title(grant.source)
+			if name_text not in names: names.append(name_text)
+		if names: sources[key] = " + ".join(names)
 	return {"data": result, "sources": sources}

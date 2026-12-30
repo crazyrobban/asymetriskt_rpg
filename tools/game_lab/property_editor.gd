@@ -218,13 +218,13 @@ func _value(n: float, unit: String) -> String:
 
 
 func _restore(key: String) -> void:
-	work.rows[id].fields.erase(key)
+	work.reset_field(id, key)
 	open_group(group)
 
 
 func _number(key: String, gap := 10) -> void:
 	var spec: Book.S.Property = work.properties(kind)[key]
-	var local: bool = work.rows[id].fields.has(key)
+	var local: bool = work.customised(id, key)
 	var box := _card(body, Rect2(5, y, 597, 101), Color("182838"))
 	label(box, Rect2(15, 8, 320, 31), _caption(key), 16)
 	var source := _source(key)
@@ -246,10 +246,11 @@ func _number(key: String, gap := 10) -> void:
 	reset.name = "Restore_" + key
 	reset.disabled = not local
 	spin.value_changed.connect(func(n):
-		work.rows[id].fields[key] = n
-		status.text = "Local"
-		status.add_theme_color_override("font_color", MINT)
-		reset.disabled = false
+		work.edit_field(id, key, n)
+		var changed := work.customised(id, key)
+		status.text = "Local" if changed else inherited
+		status.add_theme_color_override("font_color", MINT if changed else DIM)
+		reset.disabled = not changed
 		_explain(key)
 		_marks())
 	for control in [box, spin, spin.get_line_edit()]:
@@ -275,14 +276,14 @@ func _pick_one(ids: Array, caption: String, add: Callable) -> OptionButton:
 
 func _links(key: String) -> void:
 	var current: Array = work.values(id)[key]
-	var local: bool = work.rows[id].fields.has(key)
-	var source := "Local list" if local else "From " + _source(key)
+	var local: bool = work.customised(id, key)
+	var source := "Customised" if local else "From " + _source(key)
 	label(body, Rect2(9, y, 410, 35), source + "    ·    " + str(current.size()) + " linked", 14, MINT)
 	button(body, Rect2(456, y, 143, 35), "Restore base", _restore.bind(key)).disabled = not local
 	y += 50
 	var ids := work.ids(work.properties(kind)[key].target_kind).filter(func(k): return not current.has(k))
 	fields[key] = _pick_one(ids, "+  Link from " + _caption(key), func(k):
-		work.rows[id].fields[key] = current + [k]
+		work.edit_field(id, key, current + [k])
 		_refresh())
 	for link in current:
 		var box := _card(body, Rect2(6, y, 595, 53), Color("182838"))
@@ -290,7 +291,10 @@ func _links(key: String) -> void:
 		button(box, Rect2(463, 9, 118, 35), "Remove", func():
 			var next := current.duplicate()
 			next.erase(link)
-			work.rows[id].fields[key] = next
+			work.edit_field(id, key, next)
 			_refresh())
 		y += 60
-	_intro("Editing the list creates a local copy. Restore base follows all inherited links again.")
+	if work.rows[id].fields.has(key):
+		_intro("This saved list replaces inherited links. Restore base to follow the sources again.")
+	else:
+		_intro("Edits affect individual links. Restore base clears all changes to this list.")

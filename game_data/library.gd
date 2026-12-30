@@ -1,5 +1,6 @@
 extends Resource
 ## Authoring data only. Current health, timers and stacks live on each combatant.
+const Entries := preload("res://game_data/inheritance.gd")
 const Rewards := preload("res://game_data/proficiency.gd")
 const S := preload("res://game_data/schema.gd")
 const Defaults := preload("res://game_data/defaults.gd")
@@ -127,14 +128,46 @@ func values(id: String) -> Dictionary:
 	if rows[id].kind == "Armour": return S.Armour.resolve(self, id).data
 	var fields := properties(rows[id].kind)
 	for key in fields: result[key] = fields[key].default_value
-	for k in lineage(id): result.merge(rows[k].fields, true)
+	var edited := {}
+	for k in lineage(id):
+		result.merge(rows[k].fields, true)
+		edited.merge(rows[k].get("entries", {}))
+	for key in edited: result[key] = Entries.resolve(self, id, key).ids
 	return result
+
+
+func inherited(id: String, key: String) -> Variant:
+	var row: Dictionary = rows[id]
+	if row.kind == "Armour": return S.Armour.resolve(self, id, key).data[key]
+	return values(row.parent).get(key, properties(row.kind)[key].default_value)
+
+
+func customised(id: String, key: String) -> bool:
+	return rows[id].fields.has(key) or rows[id].get("entries", {}).has(key)
+
+
+func reset_field(id: String, key: String) -> void:
+	rows[id].fields.erase(key)
+	if rows[id].has("entries"):
+		rows[id].entries.erase(key)
+		if not rows[id].entries: rows[id].erase("entries")
+
+
+func edit_field(id: String, key: String, value: Variant) -> void:
+	if value is Array:
+		Entries.edit_list(self, id, key, value)
+		return
+	var base = inherited(id, key)
+	if (rows[id].parent or rows[id].kind == "Armour") and Store._equivalent(value, base):
+		reset_field(id, key)
+	else:
+		rows[id].fields[key] = value
 
 
 func origin(id: String, key: String) -> String:
 	var source := ""
 	for k in lineage(id):
-		if rows[k].fields.has(key): source = k
+		if customised(k, key): source = k
 	return source
 
 
@@ -184,7 +217,11 @@ func links(id: String, direct_only := false) -> Array:
 	for k in specs:
 		if not specs[k].target_kind: continue
 		# A published parent supplies its own links, even if the draft parent differs.
-		if direct_only and not row.fields.has(k) and row.parent: continue
+		var edits := Entries.rule(row, k)
+		if edits:
+			if direct_only: result.append_array(edits.get("add", []))
+			result.append_array(edits.get("patches", {}).keys())
+		if direct_only and not row.fields.has(k) and (row.parent or specs[k].multiple): continue
 		var value = row.fields[k] if k in row.fields else values(id)[k]
 		if value is Array: result.append_array(value)
 		elif value != "": result.append(value)
@@ -285,13 +322,19 @@ func assign_motion(owner: String, slot: String, motion: String) -> bool:
 	if slot:
 		var m: Dictionary = record.moves.get_or_add(slot, {})
 		if motion:
+			# Compare the chosen clip with the inherited assignment, including
+			# the skill's own default when the slot was added on this item.
+			m.erase("motion")
+			m.erase("for_skill")
+			if slots(owner)[slot].fields.animation == motion: motion = ""
+		if motion:
 			m.motion = motion
 			m.for_skill = skill
 		else:
 			m.erase("motion")
 			m.erase("for_skill")
 			if m.is_empty(): record.moves.erase(slot)
-	elif motion: record.fields.animation = motion
+	elif motion: edit_field(owner, "animation", motion)
 	elif not record.parent and skill in Defaults.SKILLS and rows.has(skill + "_motion"):
 		record.fields.animation = skill + "_motion"
 	else: record.fields.erase("animation")
@@ -375,6 +418,7 @@ func detach(id: String, slot: String) -> String:
 	var copy := create("Skills", (title(id) + " " + title(entry.skill)).left(55), entry.skill)
 	rows[copy].parent = ""
 	rows[copy].fields = {}
+	rows[copy].erase("entries")
 	for key in properties("Skills"): rows[copy].fields[key] = entry.fields[key]
 	rows[id].moves[slot] = {"skill": copy}
 	if entry.tuning: rows[id].moves[slot].tuning = entry.tuning.duplicate(true)
@@ -439,6 +483,7 @@ func validate(require_starter := true) -> String:
 		var specs := properties(r.kind)
 		for key in r.fields:
 			if not specs.has(key) or not _valid_property(specs[key], r.fields[key]): return "Check " + r.title + " / " + str(key)
+		if not Entries.valid(self, r): return "Check list edits for " + r.title
 		if r.has("scores"):
 			if r.kind != "Characters" or not r.scores is Dictionary: return "Invalid proficiency scores"
 			for type_id in r.scores:
@@ -468,6 +513,10 @@ func validate(require_starter := true) -> String:
 				if patch_specs[key].numeric:
 					if not (p[1] is int or p[1] is float) or not is_finite(p[1]): return "Invalid number"
 				elif not _valid_property(patch_specs[key], p[1]) or not (p[0] == "Override" or (p[0] == "Add" and p[1] is Array)): return "Missing override link"
+	if not require_starter:
+		for id in rows:
+			var problem := Entries.problem(self, id)
+			if problem: return problem
 	# Check calculation links only after all referenced records passed structural validation.
 	for id in rows:
 		var r: Dictionary = rows[id]
@@ -592,7 +641,10 @@ func _write(path: String, target: Store, publish: bool) -> bool:
 func save_file(path: String) -> bool:
 	error = validate()
 	if error: return false
-	if path.ends_with(".tres"): return _write(path, store, true)
+	if path.ends_with(".tres"):
+		error = validate(false)
+		if error: return false
+		return _write(path, store, true)
 	if path.ends_with(".json"):
 		if store is Project: return _write(Store.index_path(path), Store.new(), false)
 		return _write(Store.index_path(path), store, false)

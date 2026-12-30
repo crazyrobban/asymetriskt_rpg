@@ -144,6 +144,7 @@ func reset_record() -> void:
 			for key in ["slot", "armour_type", "material"]:
 				if book.rows[selected].fields.has(key): keep[key] = book.rows[selected].fields[key]
 		book.rows[selected].fields = keep
+		book.rows[selected].erase("entries")
 		if category == "Characters": book.rows[selected].erase("scores")
 		if category == "Proficiency": book.rows[selected].levels = Book.Rewards.START.duplicate(true)
 		elif category in ["Weapons", "Weapon types"]: book.rows[selected].erase("levels")
@@ -276,7 +277,7 @@ func properties(row: Dictionary) -> void:
 				var spec: S.Property = book.properties(category)[k]
 				var stock := Book.Defaults.style_times(motion.clip, Motions.style(motion))
 				var base = book.values(row.parent).get(k, stock[S.PHASES.find(k)])
-				field(k, spec, motion[k], base, motion[k] != base or (row.parent != "" and row.fields.has(k)))
+				field(k, spec, motion[k], base, motion[k] != base or (row.parent != "" and book.customised(selected, k)))
 		return
 	if category == "Skills": motion_assignment(selected)
 	if category != "Combat rules":
@@ -328,7 +329,7 @@ func properties(row: Dictionary) -> void:
 			if category == "Skills" and k == "animation": continue
 			var spec: S.Property = definitions[k]
 			var inherited = book.values(row.parent).get(k, spec.default_value)
-			field(k, spec, fields[k], inherited, row.fields.has(k))
+			field(k, spec, fields[k], inherited, book.customised(selected, k))
 			if category == "Characters" and k == "weapon":
 				var direct := book.type_of(fields.weapon)
 				if direct: _score_row(direct, true)
@@ -490,9 +491,10 @@ func field(k: String, spec: S.Property, value: Variant, base: Variant, local: bo
 		present(badge, base, spec.unit, source_name, local, op)
 		spin.value_changed.connect(func(n):
 			write(k, n, slot, "Override", false)
-			present(badge, base, spec.unit, source_name, true, "Override")
-			reset.disabled = false
-			reset.text = "Restore base"
+			var changed: bool = book.customised(selected, k) if not slot else book.rows[selected].moves.get(slot, {}).get("patch", {}).has(k)
+			present(badge, base, spec.unit, source_name, changed, "Override")
+			reset.disabled = not changed
+			reset.text = "Restore base" if changed else "Using base"
 			if slot and move_badge and move_badge.text == "Inherited":
 				move_badge.text = "Changed"
 				move_badge.add_theme_color_override("font_color", BLUE)
@@ -542,7 +544,7 @@ func reset_field(k: String, slot: String, local: bool, base: Variant, at: int) -
 		book.checkpoint()
 		if slot: book.patch(selected, slot, k, "", 0)
 		elif category == "Animations" and not book.rows[selected].parent: book.rows[selected].fields[k] = base
-		else: book.rows[selected].fields.erase(k)
+		else: book.reset_field(selected, k)
 		if category == "Skill pools": _clean_pool_weights()
 		redraw_all(), at)
 	reset.disabled = not local
@@ -552,9 +554,10 @@ func reset_field(k: String, slot: String, local: bool, base: Variant, at: int) -
 
 func write(key: String, value: Variant, slot: String = "", op: String = "Override", rebuild := true) -> void:
 	book.checkpoint()
-	var row: Dictionary = book.rows[selected]
-	if slot: book.patch(selected, slot, key, op, value)
-	else: row.fields[key] = value
+	if slot:
+		if op == "Override" and book.slots(selected, true, slot)[slot].fields[key] == value: op = ""
+		book.patch(selected, slot, key, op, value)
+	else: book.edit_field(selected, key, value)
 	if category == "Skill pools": _clean_pool_weights()
 	if category == "Characters" and key == "weapon": weapon = value
 	if key == "derived_from" and book.validate() != "":

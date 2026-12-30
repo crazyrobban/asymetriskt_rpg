@@ -1,30 +1,29 @@
 # Game Lab session handover
 
-Updated 2026-12-30 for Paul, Robert and Linus. Game Lab is still in beta. RPG-149 implemented individual publishing, Stage 1. **The next unchecked priority is Phase 1, step 5, inheritance for individual list entries.** No new implementation task has been claimed.
+Updated 2026-12-30 for Paul, Robert and Linus. Game Lab is still in beta. RPG-150 implemented individual list inheritance. **The next unchecked priority is Phase 1, step 6, local and reusable entries.** No new task has been claimed.
 
 ## Start here
 
-1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-149-publishing` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
-2. The latest beta is [paul/RPG-149-individual-publishing](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-149-individual-publishing). Use the branch tip. It includes the previous beta at `9a4a4bf` and the task claim from `origin/main` at `4d7ca5e`. Main lacked Game Lab at handover. Fetch and check ancestry again before starting work.
-3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-149 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
+1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-150-inheritance` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
+2. The latest beta is [paul/RPG-150-entry-inheritance](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-150-entry-inheritance). Use the branch tip. It includes the previous beta at `22d0428` and the task claim from `origin/main` at `db453fe`. Main lacked Game Lab at handover. Fetch and check ancestry again before starting work.
+3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-150 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
 4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [IDEAS.md](IDEAS.md) for **future possibilities**, including movement. Read the relevant sections as needed. Example values in design notes are test cases, not the current contents of the library.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on the Game Lab beta and follow its linked project instructions. Check the current branch and Phase 1 progress. Walk me through how step 5 would work for Frostbite, including what happens when the type changes. Discuss only, no edits yet.
+> Read SESSION_HANDOVER.md on the Game Lab beta and follow its linked project instructions. Check the current branch and Phase 1 progress. Walk me through how step 6 would work when promoting Frostbite’s local Ignite effect to a shared resource. Discuss only, no edits yet.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
 ## Where to continue
 
-RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and layouts are separate. Shared property definitions supply defaults, limits, units, link targets and validation. Individual records support versioned migration. RPG-148 then reduced the sample library and verified the retained data. RPG-149 completed step 4. The inherited list model itself is unchanged.
+RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and layouts are separate. Shared property definitions supply defaults, limits, units, link targets and validation. Individual records support versioned migration. RPG-148 then reduced the sample library and verified the retained data. RPG-149 completed step 4. RPG-150 completed step 5 on the feature branch.
 
-### Step 5 — [Inheritance, duplicate sources and stacking](tools/game_lab/refinement_checklist.md#inheritance-duplicate-sources-and-stacking)
+### Individual list inheritance
 
-- **Today** a local list replaces the inherited list. Look at `lineage()`, `values()`, `links()` and `validate()` in [library.gd](game_data/library.gd) and `resolve()` in [armour.gd](game_data/armour.gd). Armour combines type and material entries unless a direct list takes precedence. Check editor writes as well as reads.
-- **Goal** let a designer add, disable, override or restore one inherited entry while continuing to receive future changes from its sources. Preserve independent grants, sibling items and existing saved overrides. Decide how to represent older whole-list replacements before migrating them.
-- **Test case** Great Axe grants Sharpenable and Heavy Hitter. Mithril grants Magical Affinity. On Frostbite add Frostbound, change one Sharpenable setting, disable Heavy Hitter and restore it. Add a later grant at the source. Check it reaches Frostbite after save and reload, and that other axes keep their own settings. Removing one source of a shared trait must leave the other source active.
-- Start with supported data and isolated fixtures. Weapon materials and configurable trait parameters are later work. Use the existing armour type and material links to test two sources now. Keep the distinction between one active trait with multiple sources and independent numerical bonuses that can stack.
+- [Inheritance](game_data/inheritance.gd) resolves grant sources and filters for linked lists. Inherit all is the default. Inherit selected keeps current active grants. Preview mode changes before applying them. Existing arrays in fields retain their replacement semantics until reset. New edits live in entries. The UUID codec converts additions and patch targets. Filter and source IDs are already UUIDs and may outlive their grants.
+- [Tests](tests/game_lab_inheritance.gd) exercise Frostbite, armour with type and material, real numeric fields on effects and modifiers, backups, conflict handling and publication. Keep the 112 shared files unchanged. Weapon materials and exposed trait settings remain later work.
+- The existing pickers use per-entry edits. [Selective resets and source comparisons](tools/game_lab/inheritance_changes.gd) are available to code. The [agreed interface](tools/game_lab/refinement_checklist.md#agreed-inheritance-controls-after-rpg-150) still needs controls, indicators and review history. Test Save, Cancel and individual resets when building it.
 
 ### Then follow the checklist
 
@@ -44,7 +43,7 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 **Working today**
 
 - Save writes Git-tracked `game_data/definitions/<category>/<uuid>.tres` files. [Project storage](game_data/project_library.gd) discovers them on open or reload. Commit linked resources together. After merge and pull, teammates can reload them without publishing. Two people editing the same file may need to resolve conflicts.
-- Preserve permanent definition UUIDs, references and move order. [ID mapping](game_data/definition_ids.gd) converts internal names to links on disk. [Record migration](game_data/definition_migrations.gd) currently treats a missing record version as 0 and upgrades it to 1. The backup and snapshot format is version 7. Keep untouched files unchanged. [Private backups](game_data/definition_store.gd) are separate from project data. Use the previous beta for raw JSON conversion.
+- Preserve permanent definition UUIDs, references and move order. [ID mapping](game_data/definition_ids.gd) converts internal names to links on disk. [Record migration](game_data/definition_migrations.gd) currently treats a missing record version as 0 and upgrades it to 2. The backup and snapshot format is version 7. Keep untouched files unchanged. [Private backups](game_data/definition_store.gd) are separate from project data. Use the previous beta for raw JSON conversion.
 - **[Publish one definition](tools/game_lab/README.md#publish-one-definition)** opens a [review panel](tools/game_lab/publish_panel.gd) for the selected saved entry. Filter by state or NPC settings. Review old and new values, publish prerequisites one at a time, publish changes or restore a saved working copy after confirmation. The [publication service](tools/game_lab/publication.gd) follows published dependencies and leaves newer drafts out. It validates against the proposed game data and checks for stale files.
 - Published resources use `game_data/published/<category>/<uuid>.tres` with the same permanent IDs as their working copies. [Game rules](game_data/game_rules.gd) load the [published library](game_data/published_library.gd) on the next launch. An empty set uses original game values. A populated version 7 [old snapshot](game_data/published.tres) is a fallback only until individual files exist. **Migrate snapshot** splits that snapshot without taking any working edits. The checked-in snapshot was empty. No game content was published in RPG-149.
 - Commit a migrated set together. Rebinding the game axe can change two published files. Gameplay still consumes only bound axe light, heavy and overhead damage and timing plus supported Raider and Imp overrides. Publishing alone does not add items to inventories or implement new mechanics.
@@ -56,7 +55,7 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 
 ## Verification and Git workflow
 
-RPG-149 passed 19 headless suites, including the new publication checks, and the optional baseline comparison. The panel was also checked in a rendered Godot run. Export presets and templates were unavailable, so verify resource discovery in a packaged build before release. RPG-148 also ran a one-time comparison of retained definitions, resolved axe settings, character stats and NPC entries. Some scene tests reported Godot resource leaks at shutdown. Inspect script errors and each suite's completion message as well as the exit code. The comparison used local scratch files under `.godot/`. Use the committed checks below on a fresh checkout.
+RPG-150 passed 20 headless suites and the optional baseline comparison. The publication panel was checked in a rendered Godot run during RPG-149. Export presets and templates were unavailable, so verify resource discovery in a packaged build before release. RPG-148 also ran a one-time comparison of retained definitions, resolved axe settings, character stats and NPC entries. Some scene tests reported Godot resource leaks at shutdown. Inspect script errors and each suite's completion message as well as the exit code. The comparison used local scratch files under `.godot/`. Use the committed checks below on a fresh checkout.
 
 Run from the beta project root. If `godot` is unavailable on Paul's machine, the Godot 4.8 console executable was at `$HOME\Downloads\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe`. Import assets on a fresh checkout, then run relevant suites and the smoke test.
 
@@ -64,6 +63,7 @@ Run from the beta project root. If `godot` is unavailable on Paul's machine, the
 godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script tests/game_data.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_foundation.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_inheritance.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_storage.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_publishing.gd
 godot --headless --path . --fixed-fps 60 --script tests/smoke.gd

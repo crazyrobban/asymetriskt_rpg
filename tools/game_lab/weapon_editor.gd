@@ -44,7 +44,7 @@ func _nav() -> void:
 		if Gear.active(work, id, name_text): groups.append(name_text)
 	groups.append("Property groups")
 	var sections := {"PROPERTIES": groups, "COMBAT": ["Skills", "Animations", "Proficiency", "AI behaviour"],
-		"ADDITIONAL": ["Effects", "Modifiers", "Tags"]}
+		"ADDITIONAL": ["Traits", "Effects", "Modifiers", "Tags"]}
 	_menu(sections)
 
 
@@ -72,7 +72,7 @@ func _marks() -> void:
 			dirty = row.moves != initial.moves
 			keys = ["moveset"]
 		for key in keys:
-			if row.fields.get(key) != initial.fields.get(key): dirty = true
+			if row.fields.get(key) != initial.fields.get(key) or Book.Entries.rule(row, key) != Book.Entries.rule(initial, key): dirty = true
 		b.text = "  " + ("+  Property groups" if title == "Property groups" else title) + ("    •" if dirty else "")
 		tint(b, group == title)
 		if group != title: b.add_theme_stylebox_override("normal", style(PANEL, 4, 3))
@@ -175,9 +175,8 @@ func _identity_page() -> void:
 			check.text = Gear.caption(key)
 			check.button_pressed = work.values(id)[key]
 			check.toggled.connect(func(on):
-				var values := work.values(id)
-				for k in keys: row.fields[k] = on if key == k else values[k]
-				restore.disabled = false
+				work.edit_field(id, key, on)
+				restore.disabled = not keys.any(func(k): return row.fields.has(k))
 				_nav())
 			put(body, check, Rect2(8 + i * 182, y, 181, 37))
 			fields[key] = check

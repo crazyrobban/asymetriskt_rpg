@@ -56,7 +56,7 @@ func run() -> void:
 	book.npcs = {"raider": {"max_health": 245}}
 	book.rows.mastery.weights = {"execution": 15}
 	book.rows.hero.note = "heavy"
-	check(book.assign_motion("iron_axe", "heavy", "heavy_motion"), "Local animation assignment")
+	check(book.assign_motion("iron_axe", "heavy", "greataxe_heavy_1"), "Local animation assignment")
 	check(book.validate() == "", book.validate())
 	round_trip(book, piece, one)
 	await backup_import(book, piece, one)
@@ -80,7 +80,7 @@ func round_trip(book: Book, piece: String, one: String) -> void:
 	check(records.hero.fields.armour == [records[piece].uuid] and records.hero.note == "heavy", "References migrate, free text stays intact")
 	check(records.erik.scores.has(records.great_axe.uuid) and records.mastery.weights.has(records.execution.uuid), "Keyed proficiency and weight links")
 	check(records.heavy_profile.levels[3].always == [records.crushing_strike.uuid], "Proficiency level links")
-	check(records.iron_axe.moves.heavy.for_skill == records.heavy.uuid and records.iron_axe.moves.heavy.motion == records.heavy_motion.uuid, "Motion and associated skill")
+	check(records.iron_axe.moves.heavy.for_skill == records.heavy.uuid and records.iron_axe.moves.heavy.motion == records.greataxe_heavy_1.uuid, "Motion and associated skill")
 	check(records.axe_set.moves.heavy.skill == records.heavy.uuid and records.executioner.moves.heavy.patch.effects[1] == [records.dot_bleed.uuid], "Slot name, skill and patch")
 	var copy := Book.new()
 	check(copy.read_file(profile) and copy.data() == snapshot, "Round trip all definitions and references")

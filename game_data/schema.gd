@@ -45,6 +45,7 @@ static func fields(kind: String) -> Dictionary:
 	var f := {}
 	if kind in ["Weapons", "Weapon types"]:
 		f = WEAPON.merged(Gear.EXTRA)
+		f.traits = [[], "@Traits"]
 		f.profile = ["", "@Proficiency"]
 		for flag in GROUP_FLAGS: f[flag] = [false]
 	elif kind == "Skills": f = SKILL.duplicate()

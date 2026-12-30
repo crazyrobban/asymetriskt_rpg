@@ -70,6 +70,7 @@ func run() -> void:
 	check(d.selected == piece and book.past.size() == 3, "Three independent saves")
 	var data: Dictionary = book.values(piece)
 	check(data.weight == 10 and data.magic_resist == 15 and data.frost_resist == 12, "Piece weight and inherited resistances")
+	check(book.rows.tempered_mithril.entries.traits.add == ["strong"], "Editor stores only the additional trait")
 	check("tag_armoured" in data.tags and "tag_magical" in data.tags and "strong" in data.traits, "Both definitions contribute links")
 	check(not book.remove("tempered_mithril") and not book.remove("royal_plate"), "Guard referenced records")
 	select_text(d.armour_filters.slot, "Chest")
@@ -88,6 +89,9 @@ func run() -> void:
 	b.open_group("Protection")
 	b.fields.slash_factor.value = 200
 	b.open_group("Resistances")
+	b.fields.magic_resist.value = 24
+	b.fields.magic_resist.value = 15
+	check(not b.work.customised(piece, "magic_resist"), "Typing material value restores inheritance")
 	b.fields.magic_resist.value = 24
 	b.next_button.pressed.emit()
 	d.jump("construction_plate")

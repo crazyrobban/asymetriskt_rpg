@@ -1,7 +1,7 @@
 extends "res://game_data/weapon_properties.gd"
 ## Property pages and guidance for the existing weapon and weapon type editors.
 const LINKS := {"Proficiency": ["profile", "pool"], "AI behaviour": ["behaviour"],
-	"Effects": ["effects"], "Modifiers": ["modifiers"], "Tags": ["tags"]}
+	"Traits": ["traits"], "Effects": ["effects"], "Modifiers": ["modifiers"], "Tags": ["tags"]}
 const LABELS := {
 	"one_handed": "One-handed", "two_handed": "Two-handed", "melee": "Melee",
 	"ranged": "Ranged", "spellcasting": "Spellcasting", "mass": "Weight",

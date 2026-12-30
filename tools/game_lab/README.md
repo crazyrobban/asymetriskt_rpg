@@ -36,13 +36,17 @@ To follow the example from an empty library, first use **+ Create new** beside t
 
 Each new type or material has its own Undo step. Cancelling its editor returns to the form without saving that definition. Cancelling the piece leaves any definitions you already created in the project. You can also manage them directly under **Armour types** and **Materials**.
 
-Change a shared definition to update all pieces that follow it. Change a number on one piece to override just that field for the piece and any variants that inherit it. Shared traits, effects, modifiers and tags combine without duplicate links. Editing a list creates a local copy. **Restore base** reconnects the number or list to its source.
+Change a shared definition to update all pieces that follow it. Change a number on one piece to override just that field for the piece and any variants that inherit it. Editing a number back to its inherited value restores inheritance. Adding a trait, effect, modifier or tag keeps future grants from the type and material. Removing an inherited link in the current picker disables its visible grants on this piece. Add it again to restore them. **Restore base** clears all edits to that field or list. A saved whole-list replacement from an older beta stays a replacement until you restore it.
 
 Equip the piece in **Characters** to check weight, base protection, noise, resistances and linked bonuses in **Inspect**. The damage-specific protection preview uses example values for comparing designs. Live hit damage, movement restrictions, wear and equipment requirements still need gameplay support.
 
 ## Create a weapon type and a weapon
 
 A type holds the settings a family of weapons shares. A weapon is an individual item you can equip.
+
+Try linking a trait on Great Axe, then adding another in **Frostbite → Traits**. Later additions on Great Axe reach Frostbite alongside its own trait. Other axes do not gain Frostbite’s addition. The same trait granted twice is active once. Independent numerical modifiers can stack. Save keeps edits in the working library. Cancel discards the editor session. Publishing remains separate.
+
+The [inheritance model](../../game_data/inheritance.gd) supports selected grants, individual sources, numeric entry overrides and conflict checks. The [change inventory](inheritance_changes.gd) supports selective resets. Their dedicated controls are planned for the editor phase. Weapon materials and configurable trait parameters are still pending.
 
 Use search, wielding and combat method together in [Weapon types](../../docs/screenshots/game-lab-type-filters.png) or **Weapons**. A type that supports both grips matches either grip filter. The weapon list also filters by type, including its descendants. Try this example on a feature branch.
 
@@ -178,7 +182,7 @@ The game reads published definitions only. Missing gameplay overrides use the ga
 
 - [Schema](../../game_data/schema.gd) lists the supported kinds and compact field declarations. [Property definitions](../../game_data/property_definition.gd) expose their defaults, numeric bounds, units, choices and link targets by name. Use `book.properties(kind)` in editors and validation.
 - [Navigation](navigation.gd) controls menu placement. [Editor layout](editor_layout.gd) groups fields and supplies help, with dedicated [weapon](weapon_layout.gd) and [armour](armour_layout.gd) pages. Moving a menu entry or changing a caption leaves the stored kind and field keys intact.
-- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 1. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
+- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 2. Version 1 and unversioned lists keep their order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
 - For a future format change, add an ordered migration step and test an older record beside a current one. Preserve UUIDs, relationships and slot order. Use the same upgrade for project files, backup entries and published snapshots.
 
 ## Code and checks

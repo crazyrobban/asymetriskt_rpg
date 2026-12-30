@@ -82,6 +82,18 @@ func _convert(row: Dictionary) -> void:
 	var schema := _properties(row.kind)
 	for key in row.fields:
 		row.fields[key] = _value(schema.get(key), row.fields[key])
+	if not row.get("entries", {}) is Dictionary:
+		error = "Invalid entry edits"
+		return
+	for edit in row.get("entries", {}).values():
+		if not edit is Dictionary or not edit.get("patches", {}) is Dictionary:
+			error = "Invalid grant edits"
+			return
+		if edit.has("add"): edit.add = _many(edit.add)
+		if edit.has("patches"):
+			var patches := {}
+			for target in edit.patches: patches[_one(target)] = edit.patches[target]
+			edit.patches = patches
 	for field in ["scores", "weights"]:
 		if not row.has(field): continue
 		if not row[field] is Dictionary:

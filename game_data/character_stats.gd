@@ -6,6 +6,7 @@ var book: Library
 var stats := {}
 var sources := {}
 var active_links := []
+var effect_params := {}
 var grants := []
 var pending := {}
 var rng := RandomNumberGenerator.new()
@@ -32,8 +33,11 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 	sources.clear()
 	grants.clear()
 	active_links.clear()
+	effect_params.clear()
 	var categories: Array = [actor, weapon, unit.stat_set, unit.race, unit.class_id, unit.subclass]
 	categories.append_array(unit.traits + unit.perks + unit.armour + unit.accessories)
+	for trait_id in equipment.get("traits", []):
+		if trait_id not in categories: categories.append(trait_id)
 	var tags: Array = equipment.get("tags", []).duplicate()
 	tags.append_array(extra.get("tags", []))
 	for piece in unit.armour:
@@ -45,6 +49,7 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 	for k in book.ids("Stats"):
 		if not inputs.has(k): inputs[k] = book.values(k).base
 	var modifiers: Dictionary = {}
+	var ambiguous := {}
 	for id in categories + ["action"]:
 		if not id: continue
 		var row := extra if id == "action" else book.values(id)
@@ -56,10 +61,20 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 				modifiers[stat].append([{"operation": "Add", "amount": row[field]}, book.title(id)])
 		for skill in row.get("grants", []) + row.get("skills", []):
 			if skill not in grants: grants.append(skill)
-		for fx in row.get("effects", []):
-			if fx not in active_links: active_links.append(fx)
-		for key in row.get("modifiers", []):
-			var mod := book.values(key)
+		if row.get("effects", []):
+			var settings: Dictionary = {} if id == "action" else Library.Entries.resolve(book, id, "effects").settings
+			for fx in row.effects:
+				if fx not in active_links: active_links.append(fx)
+				Library.Entries.combine(effect_params, ambiguous, fx, settings.get(fx, {}))
+		if not row.get("modifiers", []): continue
+		var grants_here := []
+		if id == "action":
+			for target in row.modifiers: grants_here.append({"id": target, "params": {}})
+		else:
+			grants_here = Library.Entries.resolve(book, id, "modifiers").active
+		for grant in grants_here:
+			var mod := book.values(grant.id)
+			mod.merge(grant.params, true)
 			if not mod.stat or (mod.scope and not mod.scope in tags) or not allowed(mod.condition, inputs): continue
 			if not modifiers.has(mod.stat): modifiers[mod.stat] = []
 			modifiers[mod.stat].append([mod, book.title(id) if id != "action" else "Skill"])
@@ -95,6 +110,7 @@ func trigger(event: String, context: Dictionary) -> Array:
 	var results: Array = []
 	for id in active_links:
 		var fx := book.values(id)
+		fx.merge(effect_params.get(id, {}), true)
 		if not fx.trigger or book.values(fx.trigger).event != event or not allowed(fx.condition, context): continue
 		if fx.chance <= 0 or (fx.chance < 100 and rng.randf() * 100 >= fx.chance): continue
 		var stack: Array = pending.get(id, [])

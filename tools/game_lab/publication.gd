@@ -126,6 +126,11 @@ func review(uuid: String) -> Dictionary:
 	if not drafts.has(uuid):
 		report.problem = "The working file was removed. Restore the published version to edit it again." if live.has(uuid) else "Save this entry first."
 		return report
+	if drafts[uuid].kind != "NPC settings":
+		report.problem = Book.Entries.problem(working, drafts[uuid].internal_name)
+		if report.problem:
+			issues[uuid] = report.problem
+			return report
 	_dependencies(uuid, {}, report)
 	if report.missing:
 		report.problem = "Publish required definitions first."

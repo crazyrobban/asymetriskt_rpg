@@ -1,6 +1,7 @@
 extends "res://tools/game_lab/weapon_editor.gd"
 ## Resource assignments use the same IDs and slot overrides as the Moveset editor.
 const GUIDES := {
+	"Traits": "Traits can come from the weapon type or this weapon. Remove an inherited trait to disable its grant here.",
 	"Skills": "Start with a shared moveset, add individual skills, or do both. Each skill brings its default motion, damage, cost and effects.",
 	"Animations": "Pick an existing motion for each skill. Restore removes only the local motion choice. Check hit timing and follow-ups in Actions after saving.",
 	"AI behaviour": "Choose a fighting profile to influence how the sparring partner uses this weapon. The character can supply a more specific profile.",
@@ -40,7 +41,7 @@ func _link(key: String) -> void:
 	label(box, Rect2(316, 7, 263, 34), source, 13, MINT if local else DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var names := ["Use profile pool" if key == "pool" else "Unassigned"] + ids.slice(1).map(work.title)
 	fields[key] = options(box, Rect2(15, 46, 408, 37), names, ids.find(work.values(id)[key]), func(i):
-		work.rows[id].fields[key] = ids[i]
+		work.edit_field(id, key, ids[i])
 		_refresh())
 	var restore := button(box, Rect2(440, 46, 140, 37), "Restore base", _restore.bind(key))
 	restore.disabled = not local
