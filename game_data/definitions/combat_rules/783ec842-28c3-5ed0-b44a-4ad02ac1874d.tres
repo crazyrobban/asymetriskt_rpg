@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "rules",
+"kind": "Combat rules",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Axe combat",
+&"uuid": "783ec842-28c3-5ed0-b44a-4ad02ac1874d"
+}

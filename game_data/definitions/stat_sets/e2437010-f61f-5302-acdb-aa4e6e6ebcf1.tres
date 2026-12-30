@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"stats": ["94313d55-5dc2-5f52-8810-615e797f4811", "4eab465b-9669-5c93-90ff-d388bb0fa78e", "e36ea350-47b6-59ec-9203-a0aaf3db0e66", "dc970dd7-4c3b-5bd5-85e9-469ffc11f29c", "82c2b464-6fb9-51b6-8611-0014e8a6f76c", "33e8b325-e386-5289-a5e9-4c403a8c46e9", "1920873b-27e4-571c-9f3a-f593e3124963", "5c709bd3-85c6-5dd6-9a9c-376c6ebb6296", "7bed0e87-9141-52dd-8bd2-ff806bc3d089", "7d9a4e11-a2ce-58d0-ae9f-2a7841a7c2fe", "b997ef16-806f-583b-b7ad-d3042526cae2"]
+},
+&"internal_name": "warrior",
+"kind": "Stat sets",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Warrior",
+&"uuid": "e2437010-f61f-5302-acdb-aa4e6e6ebcf1"
+}
