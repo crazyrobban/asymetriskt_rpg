@@ -410,3 +410,69 @@ Prototype the player window under **Game Lab → Character**. Give the lab extra
 - [ ] Give both paths a readable physical reaction and status indicator. For planned setups, let players coordinate through voice or a contextual ping and confirm success through the normal hit feedback. For chance triggers, try a distinct sound and subtle visual cue so an ally looking elsewhere can react. Keep a visual cue available with audio off.
 - [ ] Compare an open guard for Exposed, stumbling for Off Balance, visible armour damage for Armour Fractured, a head shake for Disoriented, heavy breathing and a lowered weapon for Exhausted, and a distinct magical mark for Condemned.
 - [ ] Repeat the same encounter solo, with two players using voice and with two players using only in-game cues. Compare minimal interface, status icons and compatible skill highlights. Use a repeatable random seed or force a trigger for rehearsal. Log eligible hits, rolled chance, source, remaining time, attempts, successful follow-ups, missed opportunities and final damage. Verify that both players see the same consumption and reward.
+
+## Physical damage and armour calculations
+
+Use **Option C** as the first model to test. The numbers below are tuning examples. Keep penetration, critical hit stacking and the final balance of condition bonuses open for separate decisions.
+
+### From weapon to incoming hit
+
+- [ ] In **Game Data → Calculations → Damage & Armour**, show the weapon type, material, local overrides, selected skill, attributes, condition and contact modifiers in order. Offer defaults, reset and a before/after preview. Keep health damage separate from impact, structural damage and the chance to create a team opening.
+- [ ] Multiply weapon type damage by the material factor. Try dagger 30, sword 50, great axe 80 and warhammer 70 with iron ×1, steel ×1.2 and mithril ×1.4. An iron great axe gives 80. Try Light Attack at 70% (56), Heavy Attack at 120% (96), Pommel Strike at 25% (20) and Executioner at 150% (120).
+- [ ] Start with a combined attribute bonus of up to 25% and compare caps of 20% and 30%. Try Strength/Dexterity shares of 20/80 for daggers, 50/50 for swords, 90/10 for great axes, 100/0 for warhammers and 40/60 for bows. These shares divide one bonus. Check that improvements to attributes leave animation speed unchanged.
+- [ ] Use the armour covering the struck body part. A bare head receives no protection from a breastplate. Treat padding as part of the equipped piece. For this trial leave the whole-set slot weights in the earlier armour example at ×1. A helmet's smaller area alone should not reduce its protection against a direct hit.
+
+### Option C and mixed damage
+
+- [ ] Let **D** be incoming physical damage and **P** the protection against that damage type. Health damage is **D × D / (D + P)**. Return zero for zero incoming damage and the full hit for zero protection. Keep intermediate values unrounded. Compare flat absorption, fixed percentage reduction and Option C on the same target. Graph damage taken, damage absorbed and hits to defeat.
+- [ ] At 100 protection compare hits of 20, 50, 100 and 200. Option C gives 3.33, 16.67, 50 and 133.33 health damage. Against 150 slashing protection, four hits of 25 deal 14.29 in total before rounding, two of 50 deal 25 and one of 100 deals 40. Check whether faster builds still contribute through openings, poison or bleeding.
+- [ ] Apply each armour factor once. Give the following constructions equal base protection of 100 to isolate their differences. A plate factor of 150% means 150 protection points in this example.
+
+| Construction | Slashing / piercing / blunt protection | Health damage from a pure 100-point hit in the same order |
+|---|---|---|
+| Padded | 80 / 70 / 120 | 55.56 / 58.82 / 45.45 |
+| Chainmail | 120 / 80 / 60 | 45.45 / 55.56 / 62.50 |
+| Plate | 150 / 130 / 90 | 40.00 / 43.48 / 52.63 |
+
+- [ ] Under **Skills → Damage**, inherit and override the physical split. Try Sword Slash (90% slashing, 10% blunt), Sword Thrust (95% piercing, 5% blunt), Great Axe Heavy Attack (70% slashing, 30% blunt), Pommel Strike and Warhammer Strike (100% blunt), and War Pick Thrust (80% piercing, 20% blunt).
+- [ ] For mixed hits, test each component as **component damage × D / (D + protection against that component)**, then sum. A 100-point axe hit against plate gives 70 × 100 / 250 + 30 × 100 / 190 = 43.79. Verify that splitting damage against equal protections leaves the total unchanged. Resolve elemental damage separately. For Frostbite with 60 slashing, 20 blunt and 30 frost, use 80 physical and test frost against frost resistance.
+
+### Sharpness and weapon condition
+
+- [ ] Keep player weapons usable at zero condition. Display **Sharpness** for edged weapons, **Point condition** for thrusting tips, **Condition** for blunt weapons and **String condition** for bows. Track wear on the individual weapon. Keep skills, impact, structural damage, stagger, interruption, pushback, magical effects and cooperative triggers available at full effectiveness in the baseline trial.
+- [ ] Compare an 80–100% wear model with a 100–120% sharpening bonus. At 0%, 50% and 100% condition, test ×0.8, ×0.9 and ×1 against ×1, ×1.1 and ×1.2. With 100 base damage and 150 protection the wear model yields 27.83, 33.75 and 40 health damage. Show how armour amplifies the difference. Compare the bonus model with and without adjusting base damage to keep peak output equal.
+- [ ] Try maximum upkeep bonuses of 20% for edges, 10% for points and 5% for blunt weapons. Test whetstones, camp maintenance, blacksmiths, crafting skill, edge retention by material, self-restoring weapons and temporary sharpening. Compare a dull and sharp axe against the same target and verify that the same qualifying hit can still create Exposed.
+- [ ] Reproduce a single-type Steel Great Axe trial under the wear model. Type 80 × steel 1.2 × Heavy Attack 1.2 × attributes 1.2 × condition 0.9 × velocity 1.05 = 130.6368 incoming. Against 150 slashing protection this gives **60.81** health damage. Then enable the mixed split and compare.
+
+### Contact quality and build variety
+
+- [ ] For slashes, try a small velocity adjustment. For thrusts, start with point condition, penetration and positioning. For blunt hits, compare measured impact with the expected impact for that attack. Test a ±20% limit on the blunt adjustment. Avoid multiplying by mass or velocity again when impact already includes both.
+- [ ] Compare direct velocity scaling off and on. At 50%, 75%, 100%, 125% and 150% of the intended contact speed, try −10%, −5%, 0%, +5% and +10% damage. Use a valid reference speed for the attack, with a neutral fallback. Check combined bonuses and confirm global slow motion leaves damage unchanged.
+- [ ] Compare three great axe builds with the same equipment. Try Heavy Hitter for strength, Momentum Mastery for a velocity bonus cap of 25% and Perfect Timing for peak contact. Test Controlled Swing for reduced penalties, Crushing Momentum for an Exposed opportunity, Kinetic Transfer for structural damage and Charging Blows for forward movement. Check that a faster playback rate cannot add the same benefit twice.
+- [ ] In **Actions → Contact Analysis**, display actual and reference speed, impact, hit point, surface angle and damage breakdown. Draw the intended cutting direction in green, travel in yellow and flag poor alignment in red with a text label. Compare a 14.2 m/s hit with a 12 m/s reference. A 5 kg weapon gives an impact score of 71.
+- [ ] Keep edge alignment, thrust alignment and surface angle diagnostic at first. Compare the cutting direction or grip-to-tip axis with travel. A simple cosine preview gives 100%, 87%, 71% and 0% at 0°, 30°, 45° and 90°. Inspect drawing cuts, flat strikes and tip-first contact separately. Fix unintended poses before testing ±10% alignment effects or proficiency that softens errors. Keep player precision tied to positioning, skills and statuses.
+
+## Baking animation data and testing multiplayer performance
+
+### Bake once and check against live animation
+
+- [ ] In Game Lab, sample the authored attack through its phases. Save reference velocity, edge and thrust alignment, trajectory, reach, height and angles as curves in a Godot resource. Identify the clip, rig, weapon geometry, grip and timing used. Flag stale curves after edits and rebuild affected profiles before publishing.
+- [ ] Scrub this example Great Axe Heavy Attack at the listed times and between samples. Show reference impact as a preview for a 5 kg weapon. Derive impact from the equipped mass and adjusted speed once. At 60% progress, 15.8 m/s × 5 kg gives 79.
+
+| Attack progress | Reference speed | Edge alignment | Reference impact |
+|---|---:|---:|---:|
+| 40% | 6.2 m/s | 85% | 31 |
+| 50% | 11.4 m/s | 93% | 57 |
+| 60% | 15.8 m/s | 98% | 79 |
+| 70% | 13.2 m/s | 94% | 66 |
+| 80% | 7.6 m/s | 81% | 38 |
+
+- [ ] During play, look up the curve at the current animation time. Keep actual collision, active windows, contact location, movement and target state live. Verify the same swing at multiple distances, with different grips, a moving target, a mid-swing slow and an interrupted blend. Compare full sampling, baked lookup and a simple baseline. Check for missed contacts and double-counted motion before choosing the runtime approach.
+- [ ] Let the local player see the swing immediately. Have the host validate the action, resolve contact, apply damage, statuses and reactions, then confirm outcomes to clients. Use shared definitions and animation timing for visuals. Measure the traffic required for attack and result messages without streaming individual bones, analysis curves or each intermediate calculation.
+
+### Playtest performance monitor
+
+- [ ] Record a repeatable scenario, loadouts, random seed, host and client hardware, build, run length and graphics settings. Repeat each case with live sampling and baked data. Turn detailed overlays off for timing runs. Use independent clients on at least two computers to check replication and input responsiveness.
+- [ ] Compare four players against one boss, four against twenty enemies, fifty NPCs fighting each other, simultaneous area attacks and hundreds of active effects. Increase one load at a time. Include a shared Exposed opening with two allies attempting the same follow-up.
+- [ ] Start on a local network and add latency, jitter and packet loss separately, then together. Record host physics time, combat processing time, client frame time and FPS, incoming and outgoing bytes per second, input-to-animation delay and contact-to-confirmation delay. Compare median and 95th percentile times plus the worst spikes against the chosen frame and physics budgets.
+- [ ] Save paired results. Compare confirmed hits, damage, stagger, status duration, opening consumption and final health across machines. Flag duplicate hits, lost reactions, disagreement and visible corrections. A faster run that changes the outcome needs investigation.
