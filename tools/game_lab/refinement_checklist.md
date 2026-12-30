@@ -1219,4 +1219,65 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 - [ ] Set health to 30%, stamina to 65%, enemy distance to 2.1 m, enemy status to Exposed and nearby allies to two. Offer **Simulate decision**, **Run 100 simulations** and **Open in Playtest**. Show why each option was considered or rejected. Distinguish a rule's configured chance from how often an action was actually selected.
 - [ ] Example results from 100 trials might show 65 heavy attacks, 20 light attacks, 10 blocks and 5 retreats. Calculate results from the trials. Compare with the behaviour monitor and event history in Playtest using the same starting conditions.
-- [ ] Prepare a competing-behaviours trial where all four choices are possible. Give the NPC low health, a wounded ally, an exposed opponent and three enemies in reach of Frozen Cleave. Compare healing the ally, exploiting Exposed, retreating and striking the group. Leave the choice between them open for design and testing.
+- [ ] Prepare a competing-behaviours trial where all four choices are possible. Give the NPC low health, a wounded ally, an exposed opponent and three enemies in reach of Frozen Cleave. Compare healing the ally, exploiting Exposed, retreating and striking the group. Use the [competing behaviours trial](#competing-behaviours-and-weighted-decisions) below to check how each choice is made.
+
+## Competing behaviours and weighted decisions
+
+Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide which choices can compete. Scores describe how useful each choice is right now. Decision variation controls how close an alternative must be to the best score to get a chance. Treat all numbers below as starting values for Playtest.
+
+### Check availability and priority first
+
+- [ ] In the Orc Berserker trial, allow healing an injured ally with enough mana, exploiting an Exposed enemy in range, retreating along a clear route and using Frozen Cleave against three nearby enemies. Set stamina high enough for Frozen Cleave but too low for Heavy Attack. Reject Heavy Attack for insufficient stamina and Parry because no attack is incoming. Show the reason beside each rejected action.
+- [ ] Check restrictions, targets, costs, cooldowns and whether the current action allows the requested transition. Group eligible actions by priority. Use the highest available category and compare candidates within it. Show when an unavailable higher priority leaves a lower category free to act.
+
+| Priority category | How to use it | Example to test |
+| --- | --- | --- |
+| Normal | Compare ordinary choices using scores and variation. | Attack, heal or reposition. |
+| Urgent | Take precedence over Normal while the emergency applies. | Avoid a lethal strike, protect a quest character or flee when morale breaks. |
+| Forced | Use sparingly. Act as soon as the game rules allow it. | Escape a burning building. |
+
+- [ ] Keep priority category separate from the numeric base score. A strong preference for healing can still compete with other Normal actions. Verify that even Forced behaviour respects physical limits, cancellation windows and the same combat costs as a player.
+
+### Score the Orc Berserker's choices
+
+- [ ] Put the four available options in Normal for this comparison. Add the situational adjustments to each base score, then show how class and personality change the decision. List each contribution once and let the designer open its source. Use the same starting conditions for a protective knight and test whether a stronger preference for protecting allies makes healing more likely.
+
+| Action | Base | Situation | Before class and personality | Berserker | Reckless | Final score |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Heal ally | 50 | +35 | 85 | −20 | 0 | 65 |
+| Exploit Exposed | 60 | +30 | 90 | +15 | +10 | 115 |
+| Retreat | 40 | +40 | 80 | −20 | −30 | 30 |
+| Frozen Cleave | 50 | +45 | 95 | +15 | +10 | 120 |
+
+### Controlled randomness
+
+- [ ] Explain **Decision variation** as “Increase this to let the NPC consider more alternatives. Lower it to favour the best-scoring choices.” At 20% variation the minimum score is 120 × (1 − 0.20) = 96. Keep Frozen Cleave at 120 and Exploit Exposed at 115. Exclude Heal ally at 65 and Retreat at 30.
+- [ ] Weight the remaining choices by their scores. In this example Frozen Cleave has 120 / 235 ≈ 51.1% and Exploit Exposed has 115 / 235 ≈ 48.9%. Show these chances alongside observed counts from repeated trials. They apply when both choices are eligible. Keep any earlier rule chance, such as Frostbite's 80%, visible separately. Set rule chances to 100% to isolate the weighted choice in this trial.
+- [ ] Compare 0% variation with 20%, then widen the range enough to admit healing. Check the exact cutoff, tied leaders, a single viable action, no available actions and no positive weights. Explain the fallback in the preview and avoid dividing by zero. Repeat a decision with the same random seed to reproduce it.
+
+### Decision quality and timing
+
+- [ ] Let general decision-making ability affect tactical choices and weapon proficiency improve decisions involving that weapon. Keep personality independent. Compare a reckless master and a cautious novice with the same equipment. Test the following presets separately from reaction time and animation timing.
+
+| Decision-making ability | Variation | Reassess every |
+| --- | ---: | ---: |
+| Poor | 50% | 1.0 s |
+| Average | 30% | 0.6 s |
+| Skilled | 20% | 0.4 s |
+| Exceptional | 10% | 0.2 s |
+
+### Configure and test Frozen Cleave
+
+- [ ] In **AI & Behaviour → Combat → Frozen Cleave**, choose Normal and base score 50. Provide **Add adjustment** using existing conditions and modifiers. Show the target, condition, signed change, source and running total. Explain that both enemy-count bonuses apply at three enemies, giving +45 before class and personality.
+
+| Condition | Score adjustment |
+| --- | ---: |
+| At least two enemies in reach | +20 |
+| At least three enemies in reach | +25 |
+| Target already Frozen | −40 |
+| Target vulnerable to frost | +30 |
+| Own stamina below 30% | −20 |
+
+- [ ] Test these adjustments separately from Frostbite's stricter item rule. If that rule requires an unfrozen target and more than 40% stamina, explain why the Frozen and low-stamina penalties cannot affect that rule. Compare excluding an option with simply making it less attractive.
+- [ ] Under **Advanced**, try a 2-second decision cooldown and **Allow interruption** enabled. Explain what can trigger reconsideration. Keep the decision cooldown distinct from the example item's 10-second behaviour cooldown and the skill's own cooldown. Offer **Simulate decision**, **Save** and **Cancel**.
+- [ ] In Playtest, watch for rapid switching between attacking, retreating and attacking again. Compare a skilled fighter who spots danger in time to cancel with a novice who recognises it too late. Log the preferred response and whether the current phase permits it. Use the same cancellation rules as players and keep involuntary interruption from incoming hits separate.
