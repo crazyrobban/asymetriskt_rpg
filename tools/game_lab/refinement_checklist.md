@@ -1341,3 +1341,63 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 | 12.82 | Hit received. The impact interrupts Heavy Attack. |
 
 - [ ] Add a comparison scenario for deciding whether to take a hit. An armoured Berserker is about to land a heavy blow when a player threatens a light dagger strike. Compare with an agile fighter. Inspect estimated incoming damage, structural damage, interruption risk, remaining health, the likely benefit of finishing the attack, personality and experience. Try a feint and a teammate's follow-up. Leave the risk calculation open for discussion.
+
+## Game Data categories, layout and filters
+
+### Left menu
+
+- [ ] Use **Core**, **Content**, **Systems** and **Assets** as the four expandable groups inside Game Data. Keep navigation dedicated to resource categories. Limit the tree to three levels, highlight the selected category and allow scrolling. Leave favourites, recent items, saved filters and a second search box out of this first layout.
+- [ ] Try the following category map. Treat it as a design for the full library. Review the placement of character definitions before finalising the menu.
+
+| Group | Category | Examples |
+| --- | --- | --- |
+| Core | Types | Weapon types, armour types, accessory types, consumable types, ammunition types |
+| Core | Materials | Iron, steel, mithril, leather, wood |
+| Core | Stats | Attributes, combat stats, resistances, stat sets, resource pools |
+| Core | Traits | Functional traits and their configurable parameters |
+| Core | Tags | Shared classifications |
+| Core | Character foundations | Races, classes, subclasses |
+| Content | Equipment | Weapons, armour, accessories, shields |
+| Content | Items | Consumables, ammunition, crafting ingredients, quest items |
+| Content | Skills | Active and passive skills |
+| Content | NPCs | Combat and non-combat NPC definitions and templates |
+| Content | Environment | Interactive objects, surface types, environmental hazards |
+| Systems | Effects | Effects, statuses, modifiers |
+| Systems | Logic | Conditions, triggers, requirements |
+| Systems | Combat | Movesets, Chain Builder, combat rules |
+| Systems | Progression | Proficiency profiles, skill pools, levelling |
+| Systems | Calculations | Formulas, calculation profiles, stacking groups, limits, diminishing returns |
+| Systems | Economy | Currencies, valuation, merchant rules |
+| Assets | 3D Models | Model library, placeholders, attachment points |
+| Assets | Icons | Inventory, skill and status icons |
+| Assets | Audio | Sound effects and sound collections |
+| Assets | Visual effects | Particles, magical effects and impact effects |
+
+- [ ] Compare **Core → Character foundations** and **Content → NPCs** with a single **Content → Characters** branch for races, classes, subclasses, NPCs and character templates. Give each definition one home. Keep individual builds, loadouts and proficiency scores in **Character**.
+- [ ] Find Great Axe under **Core → Types → Weapon types**, Frostbite under **Content → Equipment → Weapons** and Frozen under **Systems → Effects → Statuses**. When creating a weapon, allow a missing type or material to be created inline. Return to the weapon draft with the new definition selected and verify that it appears under Core.
+- [ ] Keep animation editing in **Animation**, behaviour profiles, personality, strategy and perception in **AI & Behaviour**, and temporary experiments in **Playtest**. Preserve links from the relevant Game Data definitions to those editors.
+
+### Three-panel layout
+
+- [ ] On the left, expand **Content → Equipment** and select **Weapons**. In the centre, show the category name, a persistent search field for that category, one **Filters** button, **+ New** and the scrollable list. Try Iron Great Axe, Steel Great Axe, Frostbite and Executioner's Axe. Keep individual weapon types out of the navigation tree.
+- [ ] Select Frostbite and show a compact overview on the right. Try its name, 3D preview, Great Axe type, Mithril material, 6 kg weight, **Edit** and **Duplicate**. Switch to Steel Great Axe and verify the preview and both actions follow the selection. Keep the final overview contents open for review.
+- [ ] Check the empty list and no-results cases. Clear the previous selection and overview when that item is no longer visible. Keep **+ New** available in an empty category and make it easy to clear filters or search when nothing matches.
+
+### One Filters dropdown
+
+- [ ] Open **Filters** in a floating panel above the list. Keep the navigation and list in place. In **Filter weapons**, start Wielding, Combat method, Weapon type, Material and Rarity at **All**. Include checkboxes for **Missing model**, **Missing animations** and **Incomplete definitions**. Put **Reset** and **Apply** at the bottom.
+- [ ] Choose **Great Axe**, **Mithril** and **Missing model**, then apply. Show only weapons matching all three criteria and label the closed button **Filters (3)**. Keep search visible. Try searching for Frostbite within those results. Keep filter controls and individual filter labels inside the dropdown.
+- [ ] Reopen the dropdown to inspect or adjust the selection. Let **Reset** restore the panel defaults and **Apply** update the list. Provide a small **×** beside the closed button to clear all active filters in one step. Keep the separately entered search text intact.
+- [ ] Remember applied filters separately for each category during the session. Switch from Weapons to Armour, filter by Chest and Plate, then return to Weapons. Verify that **Filters (3)** and the previous weapon results return without armour criteria leaking into the list.
+- [ ] Adapt the dropdown to the selected category. Try the examples below and keep choices inside the dropdown even when a category has only two filters.
+
+| Category | Example filters |
+| --- | --- |
+| Weapon types | Wielding, combat method |
+| Armour | Slot, armour type, material |
+| Skills | Active or passive, category, compatible weapon type |
+| NPCs | Combat or non-combat, type, race. Try Combat and Demon together. |
+| Traits | Category, compatible resources |
+| Statuses | Beneficial or harmful, category |
+| Materials | Material category, compatible equipment |
+| 3D Models | Category, compatibility, placeholder status |
