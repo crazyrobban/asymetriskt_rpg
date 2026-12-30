@@ -79,10 +79,11 @@ func _display_page(sizes: Array) -> void:
 	_section("Performance", 297)
 	_choice("vsync", "VSync", 329, [false, true])
 	_choice("fps_limit", "Frame limit", 375, prefs.FRAME_LIMITS)
+	_choice("fsr", "FSR 2.2", 421, prefs.FSR_PRESETS.keys())
 	var refresh := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
 	var screen := "Screen refresh" if refresh <= 0 else "Screen refresh   ·   %d Hz" % roundi(refresh)
-	_section(screen, 435)
-	display_help = _label(form, "", Rect2(38, 470, 554, 60), 17)
+	_section(screen, 467)
+	display_help = _label(form, "", Rect2(38, 495, 554, 46), 16)
 	display_help.add_theme_font_override("font", ThemeDB.fallback_font)
 
 
@@ -154,23 +155,39 @@ func _choice(key: String, caption: String, y: int, options: Array) -> void:
 	_style(field, false)
 	choices.append(key)
 	field.stepped.connect(func(direction):
+		if field.disabled:
+			return
 		draft[key] = options[posmod(options.find(draft[key]) + direction, options.size())]
 		_refresh()
 	)
 
 
 func _refresh() -> void:
+	var fsr_available: bool = prefs.offers_fsr(draft.driver)
+	var upscale: bool = fsr_available and draft.fsr != "Off"
 	for key in choices:
 		var field: Button = form.get_node(key)
 		var value = draft[key]
 		match key:
-			"resolution": field.text = "%d × %d" % [value.x, value.y]
+			"resolution":
+				field.disabled = upscale and draft.display != "Windowed"
+				if field.disabled:
+					field.text = "Window size" if draft.display == "Bordered fullscreen" else "Desktop"
+				else:
+					field.text = "%d × %d" % [value.x, value.y]
 			"display": field.text = value
 			"fps_limit": field.text = "%d FPS" % value if value > 0 else "Unlimited"
+			"fsr":
+				field.disabled = not fsr_available
+				field.text = "%s   ·   %d%%" % [value, roundi(prefs.FSR_PRESETS[value] * 100)] if upscale else "Off"
 			"high_quality": field.text = "High" if value else "Low"
 			_: field.text = "On" if value else "Off"
 	form.get_node("high_quality").disabled = not draft.shadows
 	driver_button.text = Drivers.LABELS.get(draft.driver, "Automatic") + " …"
+	_display_note(fsr_available, upscale)
+
+
+func _display_note(fsr_available: bool, upscale: bool) -> void:
 	var running: String = Drivers.LABELS.get(prefs.drivers.current, "Automatic")
 	if draft.driver != prefs.drivers.current:
 		var next: String = Drivers.LABELS[draft.driver]
@@ -178,9 +195,21 @@ func _refresh() -> void:
 			display_help.text = "Running %s. Restart the game to use %s." % [running, next]
 		else:
 			display_help.text = "Running %s. Apply and restart to use %s." % [running, next]
+		if upscale:
+			display_help.text += "\nFSR %s will be available on the new driver." % draft.fsr
 	elif not prefs.drivers.previous.is_empty():
 		display_help.text = "Saved driver   ·   %s\nRunning %s. Apply to keep this driver." % [
 				Drivers.LABELS[prefs.drivers.previous], running]
+	elif not fsr_available:
+		var backend := "Vulkan or DirectX 12" if OS.get_name() == "Windows" else "Vulkan"
+		display_help.text = "FSR needs a supported %s driver with Forward+.\n" % backend \
+				+ "A lower frame limit still applies with VSync on."
+	elif upscale:
+		display_help.text = "FSR upscales the 3D world. The HUD stays at full resolution.\n"
+		if draft.display == "Windowed":
+			display_help.text += "The percentage applies to both width and height."
+		else:
+			display_help.text += "Turn FSR off to set a custom 3D resolution."
 	else:
 		display_help.text = "VSync matches the display refresh rate to reduce tearing.\n" \
 				+ "A lower frame limit still applies with VSync on."
@@ -211,7 +240,7 @@ func _apply() -> void:
 	form.hide()
 	dialog = _panel("Confirm", Rect2(330, 220, 620, 280))
 	_title(dialog, "Keep display settings?", 22, 28)
-	var summary := "%s    ·    %d × %d" % [draft.display, draft.resolution.x, draft.resolution.y]
+	var summary := "%s    ·    %s" % [draft.display, form.get_node("resolution").text]
 	_label(dialog, summary, Rect2(0, 85, 620, 34), 21, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	countdown = _label(dialog, "", Rect2(0, 127, 620, 36), 18)
 	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

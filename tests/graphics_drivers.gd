@@ -84,6 +84,11 @@ func picker(drivers: Drivers) -> void:
 	ui.driver_panel.get_node(label).pressed.emit()
 	check(ui.draft.driver == candidate and prefs.values.driver == drivers.current,
 			"Driver selection should be pending")
+	var fsr: Button = ui.form.get_node("fsr")
+	check(fsr.disabled == (candidate == "opengl3"), "FSR did not follow the verified driver choice")
+	if not fsr.disabled:
+		fsr.pressed.emit()
+		check(ui.draft.fsr == "Quality" and prefs.values.fsr == "Off", "Pending FSR applied early")
 	ui.form.get_node("Cancel").pressed.emit()
 	await process_frame
 	check(not FileAccess.file_exists(prefs.path), "Cancel changed the startup configuration")

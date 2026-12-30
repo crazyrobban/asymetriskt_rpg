@@ -131,9 +131,11 @@ Open [Settings](docs/screenshots/settings.png) on the main menu. Choose **Displa
 Changing display mode or resolution opens a [10-second preview](docs/screenshots/display-confirmation.png). Choose **Keep** to save. **Revert**, **Esc** or letting the timer expire restores the previous display and leaves other edits pending.
 
 - **Windowed** resizes the window. **Bordered fullscreen** maximizes it with a frame. **Fullscreen** requests exclusive mode and **Borderless fullscreen** uses desktop fullscreen. Some desktops handle both fullscreen modes identically.
-- In maximized and fullscreen modes, resolution scales the 3D world while the interface stays sharp at desktop resolution.
+- With **FSR off**, the resolution setting scales the 3D world in maximized and fullscreen modes. The interface stays at the window or desktop resolution.
 - **[Graphics driver](docs/screenshots/settings-drivers.jpg)** checks the current machine the first time you open it. Pick a verified OpenGL, Vulkan or Windows DirectX 12 backend. **Apply**, then **Restart now** or **Later**. In the editor, stop and run the game again. Reopen the picker to see which driver started.
 - **VSync** starts on to reduce tearing. **Frame limit** starts at **Unlimited**. Pick a cap from 30 to 240 FPS to reduce GPU work. A lower cap still applies when VSync is on. Launch flags `--max-fps` and `--disable-vsync` take priority for that session.
+- **FSR 2.2** starts **Off**. Choose **Quality** (67%), **Balanced** (59%) or **Performance** (50%) on Forward+ with Vulkan or DirectX 12. Each percentage sets the width and height of the 3D input. The HUD stays at full output resolution. Compare [native](docs/screenshots/fsr-native.webp) and [Quality](docs/screenshots/fsr-quality.webp) in the Amber Hart.
+- You can choose a verified driver and FSR together before restarting. OpenGL keeps your saved preset inactive. In fullscreen, FSR uses the desktop output and replaces the custom 3D resolution. Switch FSR off to restore that resolution and MSAA.
 - **Shadows** can be disabled. **Low** uses one shadow map over a shorter range. **High** restores four cascades and each scene’s full shadow distance.
 - **Gore** defaults to on. Turn it off to hide blood and dismemberment on your screen. Damage, Bleed and the status timer stay the same for everyone.
 - **Grass effect** adds wind-blown grass to North Road and Explore Valley. Switch it off to reduce rendering work. Crops, flowers and swaying trees stay visible.
@@ -621,6 +623,8 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
 | `godot --headless --path . --script tests/graphics_drivers.gd` | Check driver filtering, pending changes, startup settings and recovery. Omit `--headless` to test the installed graphics drivers. |
 | `godot --path . --audio-driver Dummy --script tests/frame_limits.gd` | Measure FPS in the solo level with VSync off and on. Run on a display above 30 Hz without forced frame timing. |
+| `godot --headless --path . --script tests/upscaling.gd` | Load invalid and unsupported FSR presets. Repeat on OpenGL to check the disabled selector. |
+| `godot --path . --audio-driver Dummy --rendering-method forward_plus --rendering-driver vulkan --script tests/upscaling.gd -- --full-hd` | Check the actual 3D buffers, compare HUD pixels across presets and restore the original resolution and MSAA. Omit `-- --full-hd` on smaller displays. |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all eight terrain sections and both bridges in both directions while tracking camps, vendors and dropped gear |
 | `godot --headless --path . --fixed-fps 60 --script tests/cave.gd -- --seed=681` | Check 64 cave layouts, traverse the cave, rotate the camera near walls and equip the torch |
 | `godot --headless --path . --fixed-fps 60 --script tests/byways.gd` | Check 64 seeds, four generated layouts, 24 junction approaches, map controls, scenery access, all 13 passes and Highhaven’s safe boundary. Travel both side roads and their connecting paths in both directions |
