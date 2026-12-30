@@ -22,6 +22,9 @@ var display_help: Label
 var dialog: Panel
 var countdown: Label
 var warning: Label
+var preview_image: TextureRect
+var preview: SubViewport
+var compare: Button
 var deadline := 0
 var previous_size: Vector2i
 var previous_mode: Window.Mode
@@ -66,6 +69,8 @@ func _show_page(index: int) -> void:
 		tabs[i].focus_neighbor_bottom = tabs[i].get_path_to(first)
 		for row in pages[i]:
 			row.visible = i == index
+	if index == 1:
+		_refresh_preview()
 
 
 func _display_page(sizes: Array) -> void:
@@ -136,22 +141,54 @@ func _close_drivers() -> void:
 
 
 func _effects_page() -> void:
-	_section("Graphics", 127)
-	_choice("grass", "Grass effect", 162, [false, true])
-	_choice("shadows", "Shadows", 209, [false, true])
-	_choice("high_quality", "Shadow quality", 256, [false, true])
-	_choice("gore", "Gore", 303, [false, true])
-	_choice("compact_hud", "Compact HUD", 350, [false, true])
-	_section("Audio", 403)
-	_volume("sfx", "Sound effects", 438)
-	_volume("music", "Music", 485)
+	_section("Graphics", 123)
+	_choice("grass", "Grass effect", 154, [false, true], 36)
+	_choice("shadows", "Shadows", 195, [false, true], 36)
+	_choice("high_quality", "Shadow quality", 236, [false, true], 36)
+	_choice("bloom", "Bloom", 277, [false, true], 36)
+	_percentage("sharpening", "Sharpening", 318)
+	_choice("gore", "Gore", 359, [false, true], 36)
+	_choice("compact_hud", "Compact HUD", 400, [false, true], 36)
+	_section("Audio", 440)
+	_percentage("sfx", "Sound effects", 469)
+	_percentage("music", "Music", 507)
+
+	var panel := _panel("EffectsPreview", Rect2(654, 97, 530, 470), form)
+	_title(panel, "Effects preview", 9, 26)
+	preview_image = TextureRect.new()
+	preview_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview_image.mouse_filter = MOUSE_FILTER_IGNORE
+	_place(panel, preview_image, Rect2(25, 68, 480, 300))
+	compare = Button.new()
+	compare.text = "Hold for original"
+	_style(compare, false)
+	_place(panel, compare, Rect2(130, 397, 270, 44))
+	compare.button_down.connect(_refresh_preview.bind(true))
+	compare.button_up.connect(_refresh_preview)
 
 
-func _choice(key: String, caption: String, y: int, options: Array) -> void:
-	_label(form, caption, Rect2(38, y, 250, 40), 20)
+func _refresh_preview(original := false) -> void:
+	if not preview_image.is_visible_in_tree():
+		return
+	if not preview:
+		preview = load("res://menu/settings/effects_preview.tscn").instantiate()
+		preview_image.add_child(preview)
+		preview_image.texture = preview.get_texture()
+		get_viewport().size_changed.connect(_refresh_preview)
+	# Match output pixels at any window size. A static shot only needs one frame per edit.
+	var pixels := preview_image.size * get_viewport().get_stretch_transform().get_scale()
+	preview.size = Vector2i(pixels.round()).maxi(2)
+	preview.get_node("WorldEnvironment").configure(
+			0 if original else draft.sharpening, false if original else draft.bloom)
+	preview.render_target_update_mode = SubViewport.UPDATE_ONCE
+	compare.text = "Original" if original else "Hold for original"
+
+
+func _choice(key: String, caption: String, y: int, options: Array, height := 40) -> void:
+	_label(form, caption, Rect2(38, y, 250, height), 20)
 	var field := Choice.new()
 	field.name = key
-	_place(form, field, Rect2(286, y, 306, 40))
+	_place(form, field, Rect2(286, y, 306, height))
 	_style(field, false)
 	choices.append(key)
 	field.stepped.connect(func(direction):
@@ -159,6 +196,8 @@ func _choice(key: String, caption: String, y: int, options: Array) -> void:
 			return
 		draft[key] = options[posmod(options.find(draft[key]) + direction, options.size())]
 		_refresh()
+		if key == "bloom":
+			_refresh_preview()
 	)
 
 
@@ -215,19 +254,24 @@ func _display_note(fsr_available: bool, upscale: bool) -> void:
 				+ "A lower frame limit still applies with VSync on."
 
 
-func _volume(key: String, caption: String, y: int) -> void:
-	_label(form, caption, Rect2(38, y, 240, 40), 20)
-	var percent := _label(form, "%d%%" % draft[key], Rect2(518, y, 74, 40), 20, GOLD)
+func _percentage(key: String, caption: String, y: int) -> void:
+	_label(form, caption, Rect2(38, y, 240, 36), 20)
+	var percent := _label(form, "%d%%" % draft[key], Rect2(518, y, 74, 36), 20, GOLD)
 	percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var slider := HSlider.new()
 	slider.name = key
+	slider.min_value = 0
+	slider.max_value = 100
+	slider.step = 1
 	slider.value = draft[key]
 	slider.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	slider.modulate = GOLD
-	_place(form, slider, Rect2(288, y, 226, 40))
+	_place(form, slider, Rect2(288, y, 226, 36))
 	slider.value_changed.connect(func(value):
 		draft[key] = int(value)
 		percent.text = "%d%%" % value
+		if key == "sharpening":
+			_refresh_preview()
 	)
 
 
@@ -278,7 +322,11 @@ func _revert() -> void:
 		get_window().mode = previous_mode
 	form.show()
 	_refresh()
-	form.get_node("display").grab_focus()
+	if preview_image.is_visible_in_tree():
+		_refresh_preview()
+		form.get_node("grass").grab_focus()
+	else:
+		form.get_node("display").grab_focus()
 
 
 func _save() -> void:
@@ -347,11 +395,11 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.025, 0.045, 0.55 if not form.visible else 0.14))
 
 
-func _panel(id: String, bounds: Rect2) -> Panel:
+func _panel(id: String, bounds: Rect2, parent: Control = self) -> Panel:
 	var panel := Panel.new()
 	panel.name = id
 	panel.add_theme_stylebox_override("panel", _box(Color("09141bf5"), LINE))
-	_place(self, panel, bounds)
+	_place(parent, panel, bounds)
 	panel.draw.connect(func():
 		var inner := Rect2(Vector2.ZERO, panel.size).grow(-6)
 		panel.draw_rect(inner, Color(LINE, 0.45), false, 1)

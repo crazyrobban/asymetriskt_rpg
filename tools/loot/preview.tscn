@@ -1,0 +1,108 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/tavern/shelves.res" id="Shelves"]
+[ext_resource type="PackedScene" path="res://assets/loot/loot_chest.glb" id="Chest"]
+[ext_resource type="PackedScene" path="res://assets/weapons/sword.glb" id="Sword"]
+[ext_resource type="ArrayMesh" path="res://assets/tavern/table.res" id="Table"]
+[ext_resource type="ArrayMesh" path="res://assets/tavern/stein.res" id="Stein"]
+[ext_resource type="ShaderMaterial" path="res://assets/tavern/finish.tres" id="Finish"]
+[ext_resource type="Shader" path="res://assets/tavern/flame.gdshader" id="Wick"]
+
+[sub_resource type="Environment" id="Room"]
+background_mode = 1
+background_color = Color(0.026, 0.06, 0.095, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.71, 0.79, 0.96, 1)
+ambient_light_energy = 0.34
+ambient_light_sky_contribution = 0.0
+
+[sub_resource type="CameraAttributesPractical" id="Lens"]
+dof_blur_far_enabled = true
+dof_blur_far_distance = 2.17
+dof_blur_far_transition = 0.6
+dof_blur_amount = 0.19
+
+[sub_resource type="ShaderMaterial" id="Fire"]
+shader = ExtResource("Wick")
+
+[sub_resource type="QuadMesh" id="Flame"]
+material = SubResource("Fire")
+size = Vector2(0.42, 0.42)
+
+[node name="EffectsPreview" type="SubViewport"]
+own_world_3d = true
+msaa_3d = 3
+use_hdr_2d = true
+handle_input_locally = false
+gui_disable_input = true
+size = Vector2i(2880, 1800)
+render_target_update_mode = 4
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Room")
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0, 1.615, 1.7)
+rotation_degrees = Vector3(-19.5, 0, 0)
+fov = 28.5
+attributes = SubResource("Lens")
+
+[node name="Shelves" type="MeshInstance3D" parent="."]
+position = Vector3(-1.24, -1.165, -1.73)
+mesh = ExtResource("Shelves")
+cast_shadow = 0
+material_override = ExtResource("Finish")
+
+[node name="Moonlight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-40, -146, 0)
+light_color = Color(0.45, 0.75, 1, 1)
+light_energy = 1.24
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 4.0
+
+[node name="Table" type="MeshInstance3D" parent="."]
+position = Vector3(0.29, 0, 0)
+mesh = ExtResource("Table")
+material_override = ExtResource("Finish")
+
+[node name="Chest" parent="." instance=ExtResource("Chest")]
+position = Vector3(-0.196, 0.805, -0.015)
+rotation_degrees = Vector3(0, 19, 0)
+scale = Vector3(0.59, 0.59, 0.59)
+
+[node name="Stein" type="MeshInstance3D" parent="."]
+position = Vector3(0.495, 0.805, -0.121)
+rotation_degrees = Vector3(0, 35, 0)
+mesh = ExtResource("Stein")
+material_override = ExtResource("Finish")
+
+[node name="Sword" parent="." instance=ExtResource("Sword")]
+position = Vector3(-0.218, 0.834, 0.357)
+rotation_degrees = Vector3(-90, -88, 0)
+scale = Vector3(0.658, 0.658, 0.658)
+
+[node name="Candlelight" type="OmniLight3D" parent="."]
+position = Vector3(0.152, 1.215, 0.295)
+light_color = Color(1, 0.63, 0.3, 1)
+light_energy = 0.37
+omni_range = 1.5
+omni_attenuation = 0.6
+shadow_enabled = true
+
+[node name="Tall" type="MeshInstance3D" parent="Table"]
+position = Vector3(0, 1.147, -0.047)
+cast_shadow = 0
+mesh = SubResource("Flame")
+
+[node name="Medium" type="MeshInstance3D" parent="Table"]
+position = Vector3(-0.091, 0.968, 0.044)
+scale = Vector3(0.93, 0.93, 0.93)
+cast_shadow = 0
+mesh = SubResource("Flame")
+
+[node name="Short" type="MeshInstance3D" parent="Table"]
+position = Vector3(0.068, 0.911, 0.076)
+scale = Vector3(0.82, 0.82, 0.82)
+cast_shadow = 0
+mesh = SubResource("Flame")

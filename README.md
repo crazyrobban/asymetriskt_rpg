@@ -137,6 +137,9 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 - **FSR 2.2** starts **Off**. Choose **Quality** (67%), **Balanced** (59%) or **Performance** (50%) on Forward+ with Vulkan or DirectX 12. Each percentage sets the width and height of the 3D input. The HUD stays at full output resolution. Compare [native](docs/screenshots/fsr-native.webp) and [Quality](docs/screenshots/fsr-quality.webp) in the Amber Hart.
 - You can choose a verified driver and FSR together before restarting. OpenGL keeps your saved preset inactive. In fullscreen, FSR uses the desktop output and replaces the custom 3D resolution. Switch FSR off to restore that resolution and MSAA.
 - **Shadows** can be disabled. **Low** uses one shadow map over a shorter range. **High** restores four cascades and each scene’s full shadow distance.
+- **Bloom** starts on. It adds a halo around bright lights and reflections. Toggle it independently of sharpening.
+- **Sharpening** starts at **25**. Drag the slider from **0** to **100**, or use the arrow keys for one-point steps. Zero skips the extra pass. Sharpening works with or without FSR and leaves the HUD and menus unchanged.
+- In **Effects & audio**, use **Hold for original** to see the candlelight and metalwork with both effects off. Release the mouse button or **Enter** to return to your edits. Only **Apply** changes the game.
 - **Gore** defaults to on. Turn it off to hide blood and dismemberment on your screen. Damage, Bleed and the status timer stay the same for everyone.
 - **Grass effect** controls windblown grass, drifting pollen and falling snow on North Road and in Explore Valley. Switch it off to reduce rendering work. Crops, flowers, trees and ground snow stay visible.
 - **Sound effects** controls footsteps, combat, villagers, bells and ambient sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
@@ -626,7 +629,8 @@ These local tests use temporary character saves and separate Godot processes. Mu
 
 | Command | Checks |
 | --- | --- |
-| `godot --headless --path . --script tests/settings.gd` | Apply, cancel, display confirmation and rollback, shadows, volume and persistence across restarts |
+| `godot --headless --path . --script tests/settings.gd` | Check the effects preview, Apply, Cancel, display rollback, shadows, volume and persistence across restarts |
+| `godot --path . --audio-driver Dummy --script tests/world_effects.gd` | Measure sharpening at 0, 50 and 100, check light spill and compare HUD pixels. Repeat with `--rendering-method forward_plus --rendering-driver vulkan` for FSR. Append `-- --full-hd` for 1080p. |
 | `godot --headless --path . --script tests/graphics_drivers.gd` | Check driver filtering, pending changes, startup settings and recovery. Omit `--headless` to test the installed graphics drivers. |
 | `godot --path . --audio-driver Dummy --script tests/frame_limits.gd` | Measure FPS in the solo level with VSync off and on. Run on a display above 30 Hz without forced frame timing. |
 | `godot --headless --path . --script tests/upscaling.gd` | Load invalid and unsupported FSR presets. Repeat on OpenGL to check the disabled selector. |

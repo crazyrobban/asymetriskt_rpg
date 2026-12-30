@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://menu/settings/shadows.gd" id="Shadows"]
+[ext_resource type="Script" path="res://menu/settings/world_effects.gd" id="Effects"]
 [ext_resource type="Script" path="res://levels/test_level.gd" id="1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
 [ext_resource type="Shader" path="res://levels/grid.gdshader" id="3"]
@@ -18,6 +19,7 @@ ground_horizon_color = Color(0.88, 0.9, 0.91, 1)
 sky_material = SubResource("Daylight")
 
 [sub_resource type="Environment" id="Environment"]
+resource_local_to_scene = true
 background_mode = 2
 sky = SubResource("Sky")
 ambient_light_source = 3
@@ -42,6 +44,7 @@ script = ExtResource("1")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment")
+script = ExtResource("Effects")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-46, -56, 0)

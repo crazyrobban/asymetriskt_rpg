@@ -20,7 +20,8 @@ const FSR_PRESETS := {"Off": 1.0, "Quality": 1.0 / 1.5, "Balanced": 1.0 / 1.7, "
 const DEFAULTS := {
 	"display": "Windowed", "resolution": Vector2i(1280, 720),
 	"driver": "", "vsync": true, "fps_limit": 0, "fsr": "Off",
-	"grass": true, "shadows": true, "high_quality": true, "gore": true,
+	"grass": true, "shadows": true, "high_quality": true, "bloom": true,
+	"sharpening": 25, "gore": true,
 	"compact_hud": false, "sfx": 100, "music": 100,
 }
 
@@ -80,7 +81,7 @@ func load_settings() -> void:
 				continue
 			if key == "fsr" and value not in FSR_PRESETS:
 				continue
-			if key in ["sfx", "music"]:
+			if key in ["sharpening", "sfx", "music"]:
 				value = clampi(value, 0, 100)
 			values[key] = value
 	# A missing driver can cause Godot to select a different backend before
@@ -96,6 +97,9 @@ func load_settings() -> void:
 
 
 func save_settings(draft: Dictionary) -> Error:
+	if not draft.get("bloom") is bool or not draft.get("sharpening") is int \
+			or draft.sharpening < 0 or draft.sharpening > 100:
+		return ERR_INVALID_PARAMETER
 	if draft.get("fsr") not in FSR_PRESETS:
 		return ERR_INVALID_PARAMETER
 	if not draft.get("driver") is String or (draft.driver != drivers.current and draft.driver not in drivers.available):
