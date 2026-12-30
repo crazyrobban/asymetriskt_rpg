@@ -132,7 +132,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | --- | --- | --- | --- | --- | --- |
 | RPG-30 | Settings menu | Robert | ![Done] | 03 | The player can open Settings from the main menu, apply or cancel changes, and see saved preferences after restarting the game. |
 | RPG-31 | Display driver selection (DirectX 12, Vulkan, OpenGL) | Robert | In progress | 30 | Settings offers only drivers supported on the current system. Verify that the game uses the selected driver after restart and falls back safely if it becomes unavailable. |
-| RPG-119 | VSync and frame rate limits | Robert | In progress | 30 | Let players toggle VSync and select a frame rate cap or Unlimited. With VSync off, measure FPS in a scene that can exceed the cap. Check that the selected cap still applies when VSync is enabled and that both settings survive a restart. |
+| RPG-119 | VSync and frame rate limits | Robert | ![Done] | 30 | Let players toggle VSync and select a frame rate cap or Unlimited. With VSync off, measure FPS in a scene that can exceed the cap. Check that the selected cap still applies when VSync is enabled and that both settings survive a restart. |
 | RPG-120 | FSR upscaling | Robert | In progress | 30 | Offer FSR quality presets and an Off option on supported renderers. Compare the same scene at native resolution and with FSR enabled. Verify that the HUD stays sharp, the choice persists and unsupported configurations fall back safely. |
 | RPG-121 | Volume settings | Unclaimed | Open | 30 | Add a master volume control alongside the existing Music and Sound effects sliders. Verify that master volume affects both channels, each slider mutes at zero, Cancel restores previous levels and Apply saves them across restarts. |
 | RPG-122 | Display resolution selection | Unclaimed | Open | 30 | Extend the resolution picker to include the active monitor’s native resolution and supported aspect ratios. Distinguish window size from fullscreen render resolution. Check that the UI fits, unconfirmed changes revert and saved choices fall back safely on a different monitor. |
@@ -201,6 +201,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-116 | Highhaven shopkeepers and market props | Robert | In progress | 99 | Give the Outfitter and Provisions keeper distinct civilian clothes. Inspect both stalls up close for detailed goods, fittings and signs. Check greetings, vendor sites and access across seeds. |
 
 ## Blockers and playtest notes
+
+**RPG-119** — Open [Display](README.md#settings) and run `tests/frame_limits.gd` on a real display. On a 60 Hz virtual display with an RTX 4070 SUPER, OpenGL and Vulkan both exceeded 120 FPS uncapped and held 30, 60 and 120 FPS with VSync off. With VSync on, both held 30 FPS capped and about 60 FPS uncapped. Two relaunches preserved the selected limits and VSync states.
 
 **RPG-139** — [Watch the level-up](docs/screenshots/subclasses.mp4) or open **P → Subclasses** at level 9. Earn the remaining XP in Combat Practice. Review a portrait and press **Choose later**. Reopen the gallery, confirm a subclass and restart. Check the [character slots](docs/screenshots/subclass-slots.jpg) and [co-op roster](docs/screenshots/subclass-party.jpg). The third Warrior choice stays locked. Subclass perks are planned for RPG-35.
 

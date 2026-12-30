@@ -12,6 +12,8 @@ const COUNTDOWN_MS := 10000
 var draft: Dictionary
 var choices: Array[String] = []
 var form: Panel
+var tabs: Array[Button] = []
+var pages: Array[Array] = []
 var dialog: Panel
 var countdown: Label
 var warning: Label
@@ -27,25 +29,65 @@ func _ready() -> void:
 	if draft.resolution not in sizes:
 		draft.resolution = sizes.back()
 	form = _panel("Form", Rect2(48, 28, 630, 664))
-	_title(form, "Settings", 16, 36)
-	_section("Graphics", 74)
-	_choice("display", "Display mode", 110, prefs.MODES.keys())
-	_choice("resolution", "Resolution", 154, sizes)
-	_choice("grass", "Grass effect", 198, [false, true])
-	_choice("shadows", "Shadows", 242, [false, true])
-	_choice("high_quality", "Shadow quality", 286, [false, true])
-	_choice("gore", "Gore", 330, [false, true])
-	_choice("compact_hud", "Compact HUD", 374, [false, true])
-	_section("Audio", 419)
-	_volume("sfx", "Sound effects", 453)
-	_volume("music", "Music", 497)
+	_title(form, "Settings", 10, 36)
+	_tab("Display", _display_page.bind(sizes))
+	_tab("Effects & audio", _effects_page)
 	warning = _label(form, "", Rect2(32, 542, 566, 36), 16, GOLD)
 	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(form, "Cancel", Rect2(38, 588, 260, 48), _cancel)
 	_button(form, "Apply", Rect2(332, 588, 260, 48), _apply, true)
+	_show_page(0)
 	_refresh()
 	form.get_node("display").grab_focus()
 	set_process(false)
+
+
+func _tab(caption: String, build: Callable) -> void:
+	var index := tabs.size()
+	var bounds := Rect2(38 + index * 280, 73, 274, 42)
+	var tab := _button(form, caption, bounds, _show_page.bind(index))
+	tabs.append(tab)
+	# All rows share the form's coordinates and one pending draft.
+	var first := form.get_child_count()
+	build.call()
+	pages.append(form.get_children().slice(first))
+
+
+func _show_page(index: int) -> void:
+	var first: Control = form.get_node("display" if index == 0 else "grass")
+	first.focus_neighbor_top = first.get_path_to(tabs[index])
+	for i in tabs.size():
+		_style(tabs[i], i == index)
+		tabs[i].focus_neighbor_bottom = tabs[i].get_path_to(first)
+		for row in pages[i]:
+			row.visible = i == index
+
+
+func _display_page(sizes: Array) -> void:
+	_section("Window", 133)
+	_choice("display", "Display mode", 168, prefs.MODES.keys())
+	_choice("resolution", "Resolution", 216, sizes)
+	_section("Performance", 281)
+	_choice("vsync", "VSync", 316, [false, true])
+	_choice("fps_limit", "Frame limit", 364, prefs.FRAME_LIMITS)
+	var refresh := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
+	var screen := "Screen refresh" if refresh <= 0 else "Screen refresh   ·   %d Hz" % roundi(refresh)
+	_section(screen, 435)
+	var help := _label(form, "VSync matches the display refresh rate to reduce tearing.\n"
+			+ "A lower frame limit still applies with VSync on.", Rect2(38, 470, 554, 60), 17)
+	help.add_theme_font_override("font", ThemeDB.fallback_font)
+
+
+func _effects_page() -> void:
+	_section("Graphics", 127)
+	_choice("grass", "Grass effect", 162, [false, true])
+	_choice("shadows", "Shadows", 209, [false, true])
+	_choice("high_quality", "Shadow quality", 256, [false, true])
+	_choice("gore", "Gore", 303, [false, true])
+	_choice("compact_hud", "Compact HUD", 350, [false, true])
+	_section("Audio", 403)
+	_volume("sfx", "Sound effects", 438)
+	_volume("music", "Music", 485)
 
 
 func _choice(key: String, caption: String, y: int, options: Array) -> void:
@@ -68,6 +110,7 @@ func _refresh() -> void:
 		match key:
 			"resolution": field.text = "%d × %d" % [value.x, value.y]
 			"display": field.text = value
+			"fps_limit": field.text = "%d FPS" % value if value > 0 else "Unlimited"
 			"high_quality": field.text = "High" if value else "Low"
 			_: field.text = "On" if value else "Off"
 	form.get_node("high_quality").disabled = not draft.shadows
@@ -164,6 +207,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_cancel()
+	elif not deadline and (event.is_action_pressed("ui_page_up") or event.is_action_pressed("ui_page_down")):
+		get_viewport().set_input_as_handled()
+		var index := 0 if event.is_action_pressed("ui_page_up") else 1
+		_show_page(index)
+		tabs[index].grab_focus()
 
 
 func _draw() -> void:

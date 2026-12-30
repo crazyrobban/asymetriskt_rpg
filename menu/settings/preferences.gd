@@ -13,8 +13,10 @@ const RESOLUTIONS := [
 	Vector2i(854, 480), Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1600, 900),
 	Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160),
 ]
+const FRAME_LIMITS := [0, 30, 40, 60, 75, 90, 120, 144, 165, 240]
 const DEFAULTS := {
 	"display": "Windowed", "resolution": Vector2i(1280, 720),
+	"vsync": true, "fps_limit": 0,
 	"grass": true, "shadows": true, "high_quality": true, "gore": true,
 	"compact_hud": false, "sfx": 100, "music": 100,
 }
@@ -22,9 +24,14 @@ const DEFAULTS := {
 var path := "user://settings.cfg"
 var values := DEFAULTS.duplicate()
 var _render_size := Vector2i.ZERO
+var _launch_limit := 0
+var _launch_unsynced := false
 
 
 func _ready() -> void:
+	# Honour --max-fps and --disable-vsync for this launch only.
+	_launch_limit = Engine.max_fps
+	_launch_unsynced = DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED
 	get_window().size_changed.connect(_scale_world)
 	load_settings()
 
@@ -49,6 +56,8 @@ func load_settings() -> void:
 				continue
 			if key == "display" and not MODES.has(value):
 				continue
+			if key == "fps_limit" and value not in FRAME_LIMITS:
+				continue
 			if key in ["sfx", "music"]:
 				value = clampi(value, 0, 100)
 			values[key] = value
@@ -61,6 +70,9 @@ func load_settings() -> void:
 
 
 func save_settings(draft: Dictionary) -> Error:
+	if not draft.get("vsync") is bool or not draft.get("fps_limit") is int \
+			or draft.fps_limit not in FRAME_LIMITS:
+		return ERR_INVALID_PARAMETER
 	var config := ConfigFile.new()
 	for key in DEFAULTS:
 		config.set_value("settings", key, draft[key])
@@ -93,6 +105,13 @@ func _scale_world() -> void:
 
 
 func _apply() -> void:
+	if DisplayServer.get_name() != "headless":
+		Engine.max_fps = _launch_limit if _launch_limit > 0 else values.fps_limit
+		var sync := DisplayServer.VSYNC_ENABLED
+		if not values.vsync or _launch_unsynced:
+			sync = DisplayServer.VSYNC_DISABLED
+		if DisplayServer.window_get_vsync_mode() != sync:
+			DisplayServer.window_set_vsync_mode(sync)
 	_set_volume("SFX", values.sfx)
 	_set_volume("Music", values.music)
 	applied.emit()
