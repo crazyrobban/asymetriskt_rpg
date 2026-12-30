@@ -559,3 +559,48 @@ A stacking group tells Game Lab what to do when several effects compete or combi
 
 - [ ] Try a separate Armour Reduction preset with three stacks, 60% maximum reduction, refreshed duration, one contribution per player and a visible count. Three allies reach the cap and leave 80 protection. Repeated hits from one warrior should refresh their own 25% contribution and leave 150 when alone.
 - [ ] In the event history, show each source, active count, time remaining, ignored or replaced applications and the amount lost to the cap. Test simultaneous hits, expiry, reapplication and different body parts. Check that the host and both clients agree. Compare identical modifiers from gear and temporary effects and verify the stat returns to its original value after they expire or are removed.
+
+## Limits and diminishing returns
+
+**Apply diminishing returns to individual benefits.** Keep the full attribute value available to every calculation that uses it. A warrior with 500 Strength can keep gaining carrying capacity at a steady rate while each additional point contributes less to weapon damage. All thresholds below are examples for playtesting.
+
+### Reusable calculation profiles in Game Lab
+
+- [ ] Under **Game Data → Calculations → Calculation Profiles**, let designers create, duplicate and edit named profiles. Offer Linear, Hard cap, Attribute soft cap, Standard resistance and gentle or aggressive diminishing returns. Later, try a custom curve with draggable points. Store profiles as shared definitions and reference them from individual benefits.
+- [ ] In the stat editor, select the input attribute and the benefit it affects. Assign Linear to Strength → Carry capacity and a soft cap to Strength → Damage bonus. Preview Strength at 50, 100 and 500. Check that changing the damage profile leaves the displayed Strength, equipment requirements and carrying capacity unchanged.
+- [ ] Show the relevant settings for the selected method. Include units, minimum, maximum, thresholds, benefit per point in each range and the rating needed for half the maximum. Explain that raising the half-effect rating makes the same benefit take more investment. Give each control a default, current value and reset button.
+- [ ] Add a test input and graph with input on the horizontal axis and effective benefit on the vertical axis. Show the previous and proposed results and what the next point would add. Display the calculation from source values through stacking, curve and final limits. Warn about invalid ranges or a zero half-effect rating.
+- [ ] List every benefit using a shared profile before saving. Let a designer duplicate it to tune one benefit separately. **Save** updates the draft, **Cancel** discards edits and publishing stays separate. Use the same calculation in the preview, Playtest and the host's game simulation.
+
+### Worked comparisons
+
+- [ ] **Linear.** Every additional point grants the same benefit. Try three extra units of carrying capacity per point of Strength. Going from 499 to 500 should still add three.
+- [ ] **Hard cap.** Limit fire resistance to 80%. Inputs of 30%, 60%, 80%, 100% and 150% should give 30%, 60%, 80%, 80% and 80%.
+- [ ] **Soft cap.** Give full benefit for the first 50 points, half for the next 30 and one quarter for each point above 80. The reduced rate applies only to points in that range. Check 20 → 20, 50 → 50, 60 → 55, 80 → 65, 100 → 70 and 120 → 75. Test just below and above each threshold.
+- [ ] **Smooth diminishing returns.** For a nonnegative rating starting at zero, use maximum benefit × rating / (rating + half-effect rating). Set the half-effect rating to 100. Change the maximum from 100% to 90% and compare the columns below. At rating 200 the second profile gives 60%.
+
+| Rating | Maximum 100% | Maximum 90% |
+|---:|---:|---:|
+| 25 | 20% | 18% |
+| 50 | 33.3% | 30% |
+| 100 | 50% | 45% |
+| 200 | 66.7% | 60% |
+| 400 | 80% | 72% |
+| 800 | 88.9% | 80% |
+
+### Starting profiles to compare
+
+| Method | Candidates |
+|---|---|
+| Linear, no extra balance cap initially | Health, mana, stamina, experience gain and carrying capacity |
+| Hard cap | Attack speed, armour penetration, cooldown reduction, status chance and stamina cost reduction |
+| Soft cap | Damage bonuses from Strength or Dexterity, critical damage and healing effectiveness |
+| Soft cap with a final maximum | Movement speed and life steal |
+| Smooth diminishing returns | Damage resistance and interrupt resistance |
+| Existing damage-dependent calculation | Armour protection already uses Option C. Check that another resistance curve is not applied accidentally. |
+
+### Excess bonuses and exceptions
+
+- [ ] Preview a ring adding 20 percentage points to 75% fire resistance with an 80% cap. Show 95% total, 80% effective, 5 points gained and 15 above the cap. Compare applying a 15-point enemy reduction before the cap (80% remains) and after it (65% remains). Make this order explicit in Game Lab and the player's equipment preview.
+- [ ] Try named exceptions through traits or effects. Test Fire Elemental granting immunity, a legendary spear bypassing armour for one skill, Berserker temporarily exceeding normal attack speed and Frozen preventing movement despite a slow limit. Show the source and duration, restore normal rules on expiry and keep engine safety checks active.
+- [ ] In Playtest, equip, remove and reapply the same bonuses in different orders. Check that preview and gameplay agree at thresholds, that extra points still benefit other calculations and that clients see the host's result when a temporary exception ends.
