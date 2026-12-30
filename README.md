@@ -138,7 +138,7 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 - You can choose a verified driver and FSR together before restarting. OpenGL keeps your saved preset inactive. In fullscreen, FSR uses the desktop output and replaces the custom 3D resolution. Switch FSR off to restore that resolution and MSAA.
 - **Shadows** can be disabled. **Low** uses one shadow map over a shorter range. **High** restores four cascades and each scene’s full shadow distance.
 - **Gore** defaults to on. Turn it off to hide blood and dismemberment on your screen. Damage, Bleed and the status timer stay the same for everyone.
-- **Grass effect** adds wind-blown grass to North Road and Explore Valley. Switch it off to reduce rendering work. Crops, flowers and swaying trees stay visible.
+- **Grass effect** controls windblown grass, drifting pollen and falling snow on North Road and in Explore Valley. Switch it off to reduce rendering work. Crops, flowers, trees and ground snow stay visible.
 - **Sound effects** controls footsteps, combat, villagers, bells and ambient sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
 
 If a driver disappears, check **Display** for the fallback driver and choose **Apply** to keep it. For manual recovery, launch once with `--rendering-method gl_compatibility --rendering-driver opengl3` and apply OpenGL. The game reads the renderer section of `user://settings.cfg` [before startup](https://docs.godotengine.org/en/4.8/classes/class_projectsettings.html#class-projectsettings-property-application-config-project-settings-override).
@@ -148,6 +148,8 @@ On Linux the game tries X11 or XWayland first to avoid an intermittent [Godot Wa
 Footstep sounds play when each foot lands. Sprint for faster, louder steps or sneak for quieter ones. In **Explore Valley**, walk from grass onto a dirt road and cross a wooden bridge. Wade through the river beside it to hear splashes until you reach dry ground. The test and combat floors sound like stone. In co-op, footsteps come from each player’s position and fade out over 20 metres.
 
 ### North Road
+
+[Watch the new 44-second landscape tour](docs/screenshots/environment/landscape.mp4) · [Compare the visuals and frame times](docs/environment.md)
 
 [Watch the southern journey](docs/screenshots/north-road.mp4) · [See the route map](docs/screenshots/sanctuary-map.jpg) · [Visit all three sanctuaries](#the-three-sanctuaries)
 
@@ -170,7 +172,11 @@ Read the signs from any approach. At the [junction inside the east gate](docs/sc
 
 The world spans 6.4 km from south to north. All ten areas stay loaded, so you can retrace your steps and recover dropped gear. In solo play, **R** generates a new layout and returns drops to your travel kit. Your saved inventory stays unchanged.
 
-Danger labels indicate planned difficulty. Camps have no enemies yet. The [Outfitter](docs/screenshots/north-road-outfitter.jpg) and [Provisions](docs/screenshots/north-road-provisions.jpg) merchants greet you at their counters. Trading is planned for RPG-94.
+Follow the wheel ruts uphill into Frostgate Pass. Look back after a few steps to see footprints in the snow. The prints fade after 4.5 seconds and clear immediately when you reroll. The same seed restores the layout and daylight.
+
+Danger labels indicate planned difficulty. Camps have no enemies yet.
+
+Meet [Highhaven’s shopkeepers](docs/screenshots/north-road-shopkeepers.jpg) in the sanctuary square. Look for wheat on the green [Provisions](docs/screenshots/north-road-provisions.jpg) awning and shears on the red [Outfitter](docs/screenshots/north-road-outfitter.jpg) awning. Walk up to the front of either counter to see the grocer wave or the tailor present his wares. The displays are decorative. Trading is planned for RPG-94. See [market art and previews](tools/market/README.md) to rebuild the props or take screenshots.
 
 Thornwood has a small underground cave east of the road, marked on the map. Its descending entrance and three connected chambers vary with the world seed. The cave is almost completely dark: open the inventory with **I** and equip the torch from your bag. It occupies the off hand, replacing a shield or other off-hand item and leaving no room for a two-handed weapon. Walk inside and back out without a loading screen. The cave prototype has no enemies or loot.
 
@@ -234,11 +240,11 @@ Pick a character to start on the southern approach. Follow the road across the f
 
 [Watch the wind move through the valley](docs/screenshots/wind.mp4) · [See the woodland](docs/screenshots/woodland.png)
 
-Grass grows in patches across the meadows, along paths and around field edges. Each 16-metre tile uses a shared MultiMesh blade cluster. A vertex shader bends the tips as gusts pass. Spruce, fir, oak and birch crowns sway in the same gusts while the trunks stay rooted.
+Walk through a meadow to see grass part around your boots and spring back behind you. Look for butterflies near the flowers. The same gusts move the grass, crops, ferns and tree branches. Wade beside a bridge to see splashes and ripples at each footfall. The deck stays dry.
 
 The valley is a solo exploration level. **R** generates a new layout and returns dropped items to your bag. Your travel kit starts with your saved outfit. Equipment changes and drops here are temporary and do not change your saved inventory. **Esc** opens the game menu.
 
-The upper left shows the seed. To revisit the [pictured valley](docs/screenshots/valley.png), run the following command from the project root. Replace `681` with another seed to replay a different layout.
+The upper right shows the seed. To revisit the [pictured valley](docs/screenshots/environment/valley-after.jpg), run the following command from the project root. Replace `681` with another seed to replay a different layout.
 
 ```sh
 godot --path . levels/world/valley.tscn -- --seed=681
@@ -632,6 +638,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/upscaling.gd` | Load invalid and unsupported FSR presets. Repeat on OpenGL to check the disabled selector. |
 | `godot --path . --audio-driver Dummy --rendering-method forward_plus --rendering-driver vulkan --script tests/upscaling.gd -- --full-hd` | Check the actual 3D buffers, compare HUD pixels across presets and restore the original resolution and MSAA. Omit `-- --full-hd` on smaller displays. |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all eight terrain sections and both bridges in both directions while tracking camps, vendors and dropped gear |
+| `godot --headless --path . --fixed-fps 60 --script tests/market.gd` | Check vendor positions, civilian clothing, displays, side access and greeting clearance across four town seeds |
 | `godot --headless --path . --fixed-fps 60 --script tests/cave.gd -- --seed=681` | Check 64 cave layouts, traverse the cave, rotate the camera near walls and equip the torch |
 | `godot --headless --path . --fixed-fps 60 --script tests/byways.gd` | Check 64 seeds, four generated layouts, 24 junction approaches, map controls, scenery access, all 13 passes and Highhaven’s safe boundary. Travel both side roads and their connecting paths in both directions |
 | `godot --headless --path . --fixed-fps 60 --script tests/sanctuaries.gd` | Check solo entry, rerolls, lighting, worker animations, wound care, the vigil, the funeral procession and crows |
@@ -645,7 +652,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/tavern_party.gd -- 2` | Share a layout, move and look independently, contest a seat, buy a round as a guest and disconnect. |
 | `godot --headless --path . --script tests/tavern_party.gd -- 3` | Pause host networking for eleven seconds during arrival, then serve a round and share a table. |
 | `godot --headless --path . --script tests/tavern_party.gd -- 4` | Serve four separate mugs, drink together and release the departing guest’s chair and order mid-round. |
-| `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify footsteps on grass, dirt, bridge decks and in rivers |
+| `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify surface sounds, fading tracks, wading ripples and dry bridge crossings |
 | `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 240 --script tests/crowd.gd` | Lethal strike in a group, single-hit swings, health bar fallback and retargeting between physics ticks |
 | `godot --headless --path . --fixed-fps 60 --script tests/target_lock.gd` | Acquisition, switching, camera, orbit radius, approach, retreat, dodge, directional hits and release |
@@ -690,9 +697,10 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Six full sets, mixed gear, cloak icons and tooltips, previews, robe lock, damage, drops and saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, damage types, durability, grid placement, torch hand conflicts, drops and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
-| `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass toggle, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
+| `godot --headless --path . --fixed-fps 60 --script tests/landscape.gd` | Check seeded daylight, terrain materials, contact maps and cleanup on reroll. Omit `--headless` to read back every mesh join and the contact textures on the GPU. |
+| `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass contact and recovery, airborne particle visibility, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Check facial sliders, skin, blinks, expressions, hands, outfit fit and saved appearances |
-| `godot --path . --disable-render-loop --audio-driver Dummy --script tests/eyelids.gd` | Use a graphics driver to check all 990 closed-eye views and confirm both eyes reopen in close-up |
+| `godot --path . --disable-render-loop --audio-driver Dummy --script tests/eyelids.gd` | Check 990 player and 90 shopkeeper views on a graphics driver, including smiles, and confirm both eyes reopen |
 | `godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd` | Check hair meshes, hat changes, braid clearance, walking, spring damping and teleport recovery |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, character switching, masked invites, retries, host-only start, leaving and rejoining |
@@ -715,7 +723,7 @@ To try a mechanic directly as a Warrior, open `levels/test_level.tscn` and press
 
 Discuss game design on the [idea board (in Swedish)](IDEAS.md), claim work on the [task board](TASKS.md), and see the [contributor guide](AGENTS.md) for repository conventions.
 
-See [menu artwork and font credits](assets/menu/CREDITS.md).
+See [menu artwork and font credits](assets/menu/CREDITS.md) and [landscape texture sources](assets/world/CREDITS.md).
 
 ## Planned builds
 

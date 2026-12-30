@@ -1,5 +1,6 @@
 extends Control
 
+const Departure := preload("res://menu/departure.gd")
 const Settings := preload("res://menu/settings/settings.gd")
 const Slots := preload("res://characters/slots.gd")
 const Progression := preload("res://characters/progression.gd")
@@ -105,6 +106,9 @@ func _selected() -> void:
 		var road := (load(NORTH_ROAD) as PackedScene).instantiate()
 		road.sanctuary = stops.destination()
 		get_tree().change_scene_to_node(road)
+	elif destination in [NORTH_ROAD, VALLEY]:
+		if not get_tree().root.has_node("Departure"):
+			Departure.new().depart(get_tree(), destination, destination == NORTH_ROAD)
 	else:
 		get_tree().change_scene_to_file(destination)
 

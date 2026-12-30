@@ -1,12 +1,24 @@
 shader_type spatial;
 
 #include "waterline.gdshaderinc"
+#include "relief.gdshaderinc"
+uniform sampler2D sod : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D soil : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D crag_map : filter_linear_mipmap, repeat_enable;
+uniform sampler2D shade_map : hint_default_white, filter_linear_mipmap, repeat_disable;
+uniform vec4 bounds;
 uniform float route_length = 0.0;
-uniform sampler2D grain : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+uniform vec2 northern_borders;
 varying vec3 pos;
+varying float ash;
 
 void vertex() {
 	pos = VERTEX;
+	// Match Day.weather at each grid row. Vertex alpha stores cavity shading.
+	vec2 distance_north = -pos.z - northern_borders;
+	ash = route_length > 0.0 ? 0.5 * (smoothstep(-34.0, 34.0, distance_north.x)
+			+ smoothstep(-40.0, 40.0, distance_north.y)) : 0.0;
 }
 
 float noise_at(vec2 p) {
@@ -34,97 +46,125 @@ vec3 paving(vec2 p, float grit, float stain, out float relief) {
 			0.10 * grit + 0.14 * stain;
 }
 
+// Use a triplanar projection on rock so veins follow steep ridges without
+// stretching. The broad strata run across several texture repeats.
+vec3 cliffs(vec3 p, vec3 n, float drift, float patch) {
+	vec3 w = n * n;
+	w *= w;
+	w /= dot(w, vec3(1.0));
+	vec3 q = p * 0.077 + 0.14 * drift;
+	q.y += 0.09 * patch;
+	vec3 face = texture(crag_map, q.zy).rgb * w.x
+			+ texture(crag_map, q.xz).rgb * w.y
+			+ texture(crag_map, q.xy).rgb * w.z;
+	float strata = noise_at(vec2(dot(p.xz, vec2(0.73, 0.58)), p.y * 3.8 + patch * 2.8) * 0.035);
+	vec3 tint = mix(vec3(0.52, 0.59, 0.68), vec3(1.28, 1.19, 1.07),
+			smoothstep(-0.49, 0.42, drift * 0.67 + 0.8 * patch + 0.9 * strata));
+	return (face * 1.16 - 0.068) * tint;
+}
+
 void fragment() {
-	vec3 normal = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	clip_submerged(CAMERA_VISIBLE_LAYERS, pos.y);
-	NORMAL = faceforward(normal, VERTEX, normal);
-	vec3 world_normal = mat3(INV_VIEW_MATRIX) * NORMAL;
-	// Keep field and road masks continuous across triangles. For steep
-	// slopes project the stone and snow noise onto the cliff faces as well.
+	vec3 normal = normalize(NORMAL);
+	vec3 n = mat3(INV_VIEW_MATRIX) * normal;
 	vec2 p = pos.xz + pos.y * vec2(0.32, 0.71);
 	float drift = noise_at(p * 0.0093);
-	float patch = noise_at(p * 0.067);
-	float fleck = noise_at(p * 0.54);
-	float grit = noise_at(p * 2.35);
+	float patch = noise_at(p * 0.061);
+	float fleck = noise_at(p * 0.49);
+	float grit = noise_at(p * 1.91);
 	float grove = UV2.x;
-	float lush = clamp(0.28 + 0.71 * grove + drift + patch * 0.55, 0.0, 1.0);
-	vec3 grass = mix(vec3(0.59, 0.60, 0.27), vec3(0.21, 0.355, 0.182), lush);
-	// Continuous masks on both sides of each pass. The valley scene has
-	// no regional colours and shares the same terrain shader.
-	vec2 region = route_length > 0.0 ? COLOR.rg : vec2(0.0);
-	vec3 heather = mix(vec3(0.66, 0.50, 0.23), vec3(0.38, 0.30, 0.22), lush);
-	grass = mix(grass, heather, region.x * 0.87);
-	grass = mix(grass, vec3(0.36, 0.55, 0.22) + 0.28 * patch, region.y * 0.40);
-	grass += 0.17 * patch + 0.135 * fleck + 0.14 * grit;
-	float till = sin(pos.x * 8.98 + patch) * (1.0 - smoothstep(0.12, 0.38, fwidth(pos.x)));
-	vec3 soil = vec3(0.39, 0.272, 0.14) + 0.052 * till + 0.13 * fleck;
-	grass = mix(grass, soil, max(UV2.y, 0.0));
-	vec3 weight = world_normal * world_normal;
-	weight *= weight;
-	weight /= dot(weight, vec3(1.0));
-	float slope = dot(weight, vec3(noise_at(pos.zy * 0.069), patch, noise_at(pos.xy * 0.069)));
-	float stone_grain = dot(weight, vec3(noise_at(pos.zy * 0.49), fleck, noise_at(pos.xy * 0.49)));
-	float strata = noise_at(vec2(dot(pos.xz, vec2(0.77, 0.65)), pos.y * 3.8 + slope * 2.4) * 0.042);
-	vec3 rock = mix(vec3(0.23, 0.235, 0.26), vec3(0.52, 0.48, 0.41),
-			smoothstep(-0.45, 0.36, drift * 0.65 + 0.81 * slope + 0.76 * strata));
-	rock += stone_grain * 0.155 + grit * 0.09;
-	rock *= mix(vec3(1.0), vec3(1.17, 0.85, 0.71), region.x);
-	float cliff = max(1.0 - smoothstep(0.56, 0.86, world_normal.y + 0.14 * patch),
-			smoothstep(12.0, 23.0, pos.y + 3.0 * drift));
-	vec3 ground = mix(grass, rock, cliff);
-	float snowline = route_length > 0.0 ? mix(47.0, 24.0, COLOR.b) : 25.0;
-	float dusting = smoothstep(snowline, snowline + 9.0, pos.y + 11.0 * drift + slope * 4.5);
-	float snow = dusting * smoothstep(0.32, 0.79, world_normal.y + drift * 0.55 + slope * 0.38);
-	vec3 ice = vec3(0.78, 0.826, 0.87) + slope * 0.11 + stone_grain * 0.12;
-	ground = mix(ground, ice, snow);
-	ground = mix(vec3(0.405, 0.355, 0.261) + fleck * 0.24, ground,
-			smoothstep(4.5, 6.7, UV.y + patch + fleck * 0.5));
+	float lush = clamp(0.25 + 0.76 * grove + drift + patch * 0.65, 0.0, 1.0);
+	float dry = COLOR.r;
+	float alpine = COLOR.b;
+	float distance_fade = 1.0 - smoothstep(13.0, 53.0, -VERTEX.z);
 
-	float road = abs(UV.x + 0.27 * patch + 0.13 * drift);
-	float rut = 1.0 - smoothstep(0.075, 0.37, abs(road - 0.92) + 0.20 * fleck);
-	vec3 earth = mix(vec3(0.63, 0.488, 0.315), vec3(0.41, 0.306, 0.204),
-			clamp(0.34 * grove + 0.66 * rut + 0.46 * patch, 0.0, 1.0));
-	float ridge = (1.0 - smoothstep(0.0, 0.75, road)) * smoothstep(0.04, 0.33, patch + 0.22 * fleck);
-	earth = mix(earth, grass, ridge * 0.65);
-	earth = mix(earth, vec3(0.52, 0.51, 0.49) + 0.17 * patch, cliff * 0.72);
-	earth = mix(earth, ice, snow * (0.48 - 0.38 * rut + 0.44 * patch));
-	earth += 0.21 * fleck + 0.19 * grit + 0.09 * drift;
-	earth *= mix(vec3(1.0), vec3(1.02, 0.82, 0.76), region.x);
-	float track = 1.0 - smoothstep(1.65, 2.51, road + 0.8 * fleck + 0.55 * patch + 0.18 * grit);
+	// Grassland under the moving blades. Two different scales break up the
+	// patches in the undergrowth even with the grass setting disabled.
+	vec2 verge = pos.xz + drift * vec2(0.53, 0.34);
+	vec3 turf = texture(sod, verge * 0.41).rgb;
+	vec3 field = mix(vec3(0.57, 0.57, 0.265), vec3(0.169, 0.31, 0.145), lush);
+	vec3 heather = mix(vec3(0.66, 0.475, 0.216), vec3(0.35, 0.267, 0.185), lush);
+	field = mix(field, heather, dry * 0.89);
+	field = mix(field, vec3(0.305, 0.496, 0.177) + 0.29 * patch, COLOR.g * 0.48);
+	field *= 0.42 + 1.32 * turf.g;
+	field += 0.19 * patch + 0.087 * fleck + 0.085 * drift;
+	float till = sin(pos.x * 8.98 + patch) * (1.0 - smoothstep(0.11, 0.37, fwidth(pos.x)));
+	vec3 bed = vec3(0.36, 0.243, 0.121) + 0.052 * till + 0.14 * fleck;
+	field = mix(field, bed, max(UV2.y, 0.0));
+
+	vec3 rock = cliffs(pos, n, drift, patch);
+	rock *= mix(vec3(1.0), vec3(1.29, 0.83, 0.62), dry);
+	float slope = 1.0 - smoothstep(0.57, 0.89, n.y + 0.17 * patch + 0.12 * fleck);
+	float cliff = max(slope, smoothstep(13.0, 26.0, pos.y + 4.1 * drift + patch * 3.0));
+	vec3 ground = mix(field, rock, cliff);
+	float snowline = route_length > 0.0 ? mix(47.0, 24.0, alpine) : 25.0;
+	float depth = smoothstep(snowline, snowline + 8.5, pos.y + 11.0 * drift + patch * 4.5);
+	float snow = depth * smoothstep(0.46, 0.855, n.y + drift * 0.46 + patch * 0.26 + rock.r * 0.21);
+	vec3 ice = vec3(0.811, 0.861, 0.927) + patch * 0.108 + fleck * 0.062 + grit * 0.056;
+	ground = mix(ground, ice, snow);
+
+	// A worn pair of shallow wheel tracks with crumbling edges. The road
+	// distance is continuous through junctions and country footpaths.
+	vec3 dirt = texture(soil, pos.xz * 0.31 + vec2(patch * 0.063, drift * 0.12)).rgb;
+	float grain_height = dot(dirt, vec3(0.28, 0.55, 0.17)) - 0.43;
+	float lane = abs(UV.x) + 0.125 * patch + 0.17 * drift;
+	float wheel = abs(lane - 0.92) + 0.095 * fleck + 0.05 * grain_height;
+	float rut = 1.0 - smoothstep(0.064, 0.275, wheel);
+	float lip = 1.0 - smoothstep(0.0, 0.095, abs(wheel - 0.24));
+	vec3 earth = dirt * vec3(1.09, 1.15, 1.19) + 0.16 * fleck + 0.12 * drift + 0.14 * patch;
+	earth *= 1.0 - 0.19 * grove - 0.242 * rut + 0.042 * lip;
+	float ridge = (1.0 - smoothstep(0.0, 0.74, lane)) * smoothstep(-0.12, 0.32, patch + 0.47 * fleck + 0.2 * grit);
+	earth = mix(earth, field, ridge * 0.69);
+	earth = mix(earth, vec3(0.54, 0.474, 0.409) + 0.16 * patch + grain_height, cliff * 0.56);
+	float frost = snow * clamp(0.68 - 0.54 * rut + 0.67 * patch + 0.49 * fleck, 0.0, 1.0);
+	earth = mix(earth, ice, frost);
+	earth *= mix(vec3(1.0), vec3(1.045, 0.81, 0.713), dry);
+	float track = 1.0 - smoothstep(1.69, 2.54, lane + 0.84 * fleck + 0.45 * patch + 0.33 * grit + 0.29 * grain_height);
 	if (route_length > 0.0) {
 		track *= smoothstep(15.0, 22.0, min(-pos.z, route_length + pos.z) + patch);
 	}
 	ground = mix(ground, earth, track);
-	float relief = 0.;
-	float wet = 0.;
+	float wet = 1.0 - smoothstep(water_level + 0.025, water_level + 0.28, pos.y + 0.082 * fleck);
+	float bank = 1.0 - smoothstep(4.5, 6.7, UV.y + patch + fleck * 0.5);
+	vec3 sand = mix(vec3(0.473, 0.417, 0.315) + 0.21 * fleck + grain_height, rock, 0.33);
+	ground = mix(ground, sand, bank);
+	ground *= 1.0 - bank * wet * 0.38;
+	float relief = 0.0;
 	if (UV2.y < 0.0) {
-		ground = mix(ground, paving(pos.xz, grit, fleck, relief),
+		ground = mix(ground, paving(pos.xz, grit, fleck, relief) + grain_height * 0.52,
 				smoothstep(0.25, 0.7, -UV2.y + fleck * 0.2));
 	}
+
+	float height = mix(0.016 * turf.g, rock.r * 0.13, cliff * (1.0 - snow));
+	height = mix(height, grain_height * 0.039 - rut * 0.029 + lip * 0.006, track);
+	height = mix(height, 0.055 * ground.g, max(bank, -UV2.y));
+	float puddle = 0.0;
 	// Burnt fields and soot-dark cobbles keep their colour even when
 	// seen across a border from another town. Valley has no climate mask.
-	if (route_length > 0.0 && COLOR.a > 0.0) {
-		float ash = COLOR.a;
-		vec3 dirt = mix(vec3(.31,.22,.14), vec3(.25,.25,.23), ash);
+	if (ash > 0.0) {
+		vec3 soot = mix(vec3(.31,.22,.14), vec3(.25,.25,.23), ash);
 		float wash = smoothstep(-.4,.28,patch + .48*drift + .16*grit);
 		float earth_mask = 1. - max(track, smoothstep(.10,.62,-UV2.y));
-		ground = mix(ground,dirt + .17*grit + .15*patch,ash * earth_mask * (.55 + .4*wash));
+		ground = mix(ground,soot + .17*grit + .15*patch,ash * earth_mask * (.55 + .4*wash));
 		ground *= 1. - ash * (.083 + wash * .14);
 		// Cart ruts, loose ash and dark pools settle in the joints.
 		float paved = smoothstep(.18,.67,-UV2.y);
 		float scuff = patch*.73 + .24*fleck + .12*grit + .17*drift;
 		float mud = smoothstep(.037, .21, scuff + .12*rut + .055*wash);
-		ground = mix(ground,dirt+.1 + fleck*.18 + .16*grit, (ash*.59+.37)*paved*mud);
+		ground = mix(ground,soot+.1 + fleck*.18 + .16*grit, (ash*.59+.37)*paved*mud);
 		ground *= 1.-paved*(rut*.21 + .26*(1.-smoothstep(-.33,-.26,scuff)));
-		wet = smoothstep(.19,.31,scuff+.092*rut-.051*relief)*ash*paved;
-		ground *= 1.-.24*wet;
-		float bump = (.011*relief+.003*grit)*(1.-wet)*paved;
-		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
-		vec3 n = cross(dy,NORMAL);
-		float area = dot(dx,n);
-		vec3 gradient = (n*dFdx(bump) + cross(NORMAL,dx)*dFdy(bump))*sign(area)/max(abs(area),1.e-10);
-		NORMAL = normalize(NORMAL - clamp(gradient, vec3(-.25),vec3(.25)));
+		puddle = smoothstep(.19,.31,scuff+.092*rut-.051*relief)*ash*paved;
+		ground *= 1.-.24*puddle;
+		height += (.011*relief+.003*grit)*(1.-puddle)*paved;
 	}
-	ALBEDO = OUTPUT_IS_SRGB ? ground : pow(max(ground, vec3(0.0)), vec3(2.2));
-	ROUGHNESS = 0.96 - wet*.73;
+	NORMAL = relief_normal(VERTEX, normal, height * distance_fade);
+	// A baked, single-channel contact map anchors foundations, trees and
+	// scree without a screen-space pass. Leave adjacent strip edges clear.
+	vec2 local = pos.xz - bounds.xy;
+	float end_fade = smoothstep(0.0, 3.35, min(local.y, bounds.w - local.y));
+	float contact = texture(shade_map, local / bounds.zw).r;
+	ground *= mix(1.0, max(0.52, contact), end_fade);
+	ground = max(ground * COLOR.a, vec3(0.02));
+	ALBEDO = OUTPUT_IS_SRGB ? ground : pow(ground, vec3(2.2));
+	ROUGHNESS = 0.966 - 0.52 * bank * wet - 0.12 * snow - 0.73 * puddle;
 }

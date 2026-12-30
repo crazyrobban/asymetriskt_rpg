@@ -5,16 +5,62 @@ const Layout := preload("res://levels/world/valley_layout.gd")
 @export var world_seed := 0
 var party_seed := 0
 var _land: Node3D
+var _grass := preload("res://levels/world/grass.gd").material()
+var _trail := Vector3.ZERO
+var _airborne: MeshInstance3D
+@onready var _tracks := preload("res://levels/world/tracks.gd").new()
 
 
 func _ready() -> void:
 	super()
+	add_child(_tracks)
+	player.footsteps.planted.connect(_tracks.plant)
+	player.footsteps.splashed.connect($RiverReflection.splash)
+	_airborne = preload("res://levels/world/wind.gd").airborne($Player/Orbit/Shoulder/Camera3D)
+	get_node("/root/Preferences").applied.connect(_detail_setting)
+	_detail_setting()
+	# A scene-local Sky nested in the inherited Environment leaks radiance
+	# textures on Compatibility. Give each trip a single sky of its own.
+	var sky := Sky.new()
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://levels/world/daylight.gdshader")
+	material.set_shader_parameter("clouds", preload("res://levels/world/weathering.tres"))
+	sky.sky_material = material
+	$WorldEnvironment.environment.sky = sky
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--seed="):
 			world_seed = argument.trim_prefix("--seed=").to_int()
 	if party_seed:
 		world_seed = party_seed
 	await generate(world_seed if world_seed != 0 else randi_range(1, 999999))
+
+
+func _detail_setting() -> void:
+	_airborne.visible = get_node("/root/Preferences").values.grass
+
+
+func _daylight(value: int) -> void:
+	# Two independent streams let the same sky replay on both routes without
+	# consuming a single random value used for terrain, villages or encounters.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([value, "sun", 0])
+	var high := rng.randf()
+	var azimuth := rng.randf_range(46, 91) * (-1 if rng.randf() > 0.5 else 1)
+	var sun := $Sun as DirectionalLight3D
+	sun.rotation_degrees = Vector3(-lerpf(23, 56, high), azimuth, 0)
+	sun.light_color = Color("ffc483").lerp(Color("fff1dc"), high)
+	sun.light_energy = lerpf(0.615, 0.573, high)
+	var world := $WorldEnvironment.environment as Environment
+	world.ambient_light_color = Color("b4c6df").lerp(Color("a6c4df"), high)
+	world.fog_light_color = Color("a6b0c1").lerp(Color("95b5ce"), high)
+	var sky := world.sky.sky_material as ShaderMaterial
+	rng.seed = hash([value, "clouds", 0])
+	sky.set_shader_parameter("offset", Vector2(rng.randf(), rng.randf()))
+	sky.set_shader_parameter("cover", rng.randf_range(0.455, 0.555))
+	sky.set_shader_parameter("afternoon", 1.0 - high)
+	var mist := world.fog_light_color
+	sky.set_shader_parameter("haze", Vector3(mist.r, mist.g, mist.b))
 
 
 func generate(value: int) -> void:
@@ -27,8 +73,13 @@ func generate(value: int) -> void:
 	_land.name = "Valley"
 	add_child(_land)
 	world_seed = value
+	_tracks.clear()
+	$RiverReflection.reset_rivers()
+	_daylight(value)
 	await _build(value)
 	player.transform = spawn
+	_trail = player.global_position
+	_brush_grass(0.0)
 	player.velocity = Vector3.ZERO
 	player.shoulder.rotation.x = -0.125
 	player.model.rotation.y = player.orbit.rotation.y
@@ -58,7 +109,20 @@ func _drop_point(p: Vector3) -> Vector3:
 	return ground.position
 
 
-func _process(_delta: float) -> void:
+func _brush_grass(delta: float) -> void:
+	# A short trailing segment lets flattened grass spring back. Discard
+	# pending movement on respawn, fast travel or crossing a portal.
+	var feet := player.global_position
+	if feet.distance_squared_to(_trail) > 9.0:
+		_trail = feet
+	else:
+		_trail = _trail.lerp(feet, 1.0 - exp(-6.0 * delta))
+	_grass.set_shader_parameter("walker", feet)
+	_grass.set_shader_parameter("trail", _trail)
+
+
+func _process(delta: float) -> void:
+	_brush_grass(delta)
 	$HUD.visible = not escape_menu.visible and not inventory.screen.visible
 	if $HUD.visible:
 		$HUD/Travel.face(player.orbit.rotation.y)

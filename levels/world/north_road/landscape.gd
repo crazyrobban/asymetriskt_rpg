@@ -4,12 +4,14 @@ const Route := preload("res://levels/world/north_road/route.gd")
 const Byway := preload("res://levels/world/north_road/byway.gd")
 const Layout := preload("res://levels/world/valley_layout.gd")
 const Terrain := preload("res://levels/world/terrain.gd")
+const Reflection := preload("res://levels/world/river_reflection.gd")
 const Grass := preload("res://levels/world/grass.gd")
 const Vegetation := preload("res://levels/world/vegetation.gd")
 const Day := preload("res://levels/world/north_road/havens/day.gd")
 const STEP := 2
 const COLUMNS := Route.WIDTH / STEP + 1
 const ROWS := Route.LENGTH / STEP + 1
+const BAND := (ROWS - 1) / 4
 
 # Read only a small counter from the scene thread. A job owns all of its
 # geometry until wait_for_task_completion returns, including on cancellation.
@@ -49,6 +51,7 @@ var sampling: Sampling
 var _rng := RandomNumberGenerator.new()
 var _heights := PackedFloat32Array()
 var _vertices := PackedVector3Array()
+var _normals := PackedVector3Array()
 var _lanes := PackedVector2Array()
 var _cover := PackedVector2Array()
 var _tints := PackedColorArray()
@@ -64,10 +67,12 @@ func _init(route: Route, index: int) -> void:
 
 
 # All zones have identical topology. Build the indices once on the main thread.
-static func _grid() -> PackedInt32Array:
+static func _grid(hole := Rect2i(), first_row := 0) -> PackedInt32Array:
 	var indices := PackedInt32Array()
-	for row in ROWS - 1:
+	for row in BAND:
 		for col in COLUMNS - 1:
+			if hole.has_point(Vector2i(col, first_row + row)):
+				continue
 			var i := row * COLUMNS + col
 			indices.append_array(PackedInt32Array([i, i + 1, i + COLUMNS,
 					i + COLUMNS, i + 1, i + COLUMNS + 1]))
@@ -79,6 +84,7 @@ func sample() -> void:
 	_rng = plan.random_stream("verge", zone)
 	if not _ground() or not _verges(Route.ZONES[zone].terrain.scree):
 		return
+	_normals = Terrain.grid_normals(_vertices, COLUMNS, _tints, plan.height)
 	_rng = plan.random_stream("wildflowers", zone)
 	for trail in plan.byways:
 		_trail_verges(trail, trail.road, 1)
@@ -87,7 +93,8 @@ func sample() -> void:
 		_end_cliff()
 
 
-func build(root: Node3D, reflection: Texture2D, plant_meshes := {}) -> void:
+func build(root: Node3D, reflection: Reflection, plant_meshes: Dictionary,
+		wind: ShaderMaterial) -> void:
 	_install_ground(root)
 	_rng.seed = hash([plan.seed_value, Route.ZONES[zone].id])
 	var plants := Vegetation.new()
@@ -114,7 +121,7 @@ func build(root: Node3D, reflection: Texture2D, plant_meshes := {}) -> void:
 			plants.add_prop("Reeds", Vector3(x, _ground_y(x, z), z), _rng.randf_range(0.77, 1.23))
 	var profile: Dictionary = Route.ZONES[zone]
 	_woodland(plants, profile.trees)
-	var grass := Grass.new()
+	var grass := Grass.new(wind)
 	grass.name = "Verge"
 	root.add_child(grass)
 	grass.follow_settings()
@@ -141,7 +148,8 @@ func build(root: Node3D, reflection: Texture2D, plant_meshes := {}) -> void:
 	for site in plan.sites:
 		if site.kind == "orchard" and Route.zone_at(site.point.y) == zone:
 			_orchard(plants, site)
-	plants.finish(root)
+	var bounds := Rect2(-Route.WIDTH * 0.5, _north, Route.WIDTH, Route.LENGTH)
+	plants.finish(root, bounds)
 
 
 func _orchard(plants: Vegetation, site: Dictionary) -> void:
@@ -168,7 +176,6 @@ func _ground() -> bool:
 		var z := _north + row * STEP
 		var section := plan.section(z)
 		var trail := section.trail
-		var ash := Day.weather(z) * 0.5
 		var alpine := smoothstep(0, 34, section.crags)
 		var climate := Color(0, 0, 0)
 		if trail:
@@ -196,31 +203,38 @@ func _ground() -> bool:
 			if trail:
 				_tints[i] = climate * smoothstep(83, 123, x * trail.side)
 			else:
-				_tints[i] = Color(0, 0, alpine, ash)
+				_tints[i] = Color(0, 0, alpine)
 	return true
 
 
-func _install_ground(root: Node3D) -> void:
+func _terrain_band(row: int, hole: Rect2i) -> MeshInstance3D:
+	# A band fits 16-bit indices. Only its last row is duplicated in the
+	# next mesh. Normals and colours are computed across the whole strip.
+	var first := row * COLUMNS
+	var last := first + (BAND + 1) * COLUMNS
 	var indices := _indices
+	# Remove the same cells as the collision opening, even across a band seam.
+	if hole.intersects(Rect2i(0, row, COLUMNS - 1, BAND)):
+		indices = _grid(hole, row)
+	var part := Terrain.surface(_vertices.slice(first, last), indices, _lanes.slice(first, last),
+			_cover.slice(first, last), Terrain.Ground, _tints.slice(first, last), _normals.slice(first, last))
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return part
+
+
+func _install_ground(root: Node3D) -> void:
 	var opening := Route.zone_at(plan.cave.entrance.z) == zone
 	var left := roundi((plan.cave.entrance.x - 2.0 + Route.WIDTH * 0.5) / STEP)
 	var right := left + 8
 	var north := roundi((plan.cave.entrance.z - 4.0 - _north) / STEP)
 	var south := north + 4
-	if opening:
-		indices = PackedInt32Array()
-		for row in ROWS - 1:
-			for col in COLUMNS - 1:
-				if row >= north and row < south and col >= left and col < right:
-					continue
-				var i := row * COLUMNS + col
-				indices.append_array(PackedInt32Array([i, i + 1, i + COLUMNS,
-						i + COLUMNS, i + 1, i + COLUMNS + 1]))
-	var ground := Terrain.surface(_vertices, indices, _lanes, _cover, Terrain.Ground, _tints)
+	var hole := Rect2i(left, north, right - left, south - north) if opening else Rect2i()
+	var ground := _terrain_band(0, hole)
 	ground.name = "Terrain"
 	ground.material_override.set_shader_parameter("water_level", Layout.WATER_LEVEL)
 	ground.material_override.set_shader_parameter("route_length", float(Route.TOTAL))
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ground.material_override.set_shader_parameter("northern_borders",
+			Vector2(Route.BYWAY_START, Route.BYWAY_START + 1) * Route.LENGTH)
 	root.add_child(ground)
 	var map := HeightMapShape3D.new()
 	map.map_width = COLUMNS
@@ -231,6 +245,7 @@ func _install_ground(root: Node3D) -> void:
 	# Uniform scale keeps the height field aligned with the two-metre render grid.
 	collision.scale = Vector3.ONE * STEP
 	var body := StaticBody3D.new()
+	body.name = "Hills"
 	body.position.z = _north + Route.LENGTH / 2
 	body.set_meta(&"footstep_surface", plan.footstep_surface)
 	body.add_child(collision)
@@ -242,6 +257,11 @@ func _install_ground(root: Node3D) -> void:
 				Rect2i(right, north, COLUMNS - 1 - right, south - north)]:
 			_add_collision_region(body, region)
 	ground.add_child(body)
+	for row in range(BAND, ROWS - 1, BAND):
+		var part := _terrain_band(row, hole)
+		part.material_override = ground.material_override
+		part.name = "Band%d" % row
+		ground.add_child(part)
 
 
 func _add_collision_region(body: StaticBody3D, region: Rect2i) -> void:
@@ -408,8 +428,10 @@ func _verges(scree: float) -> bool:
 			if scree > 0 and p.y > 7 and p.y < plan.road_height(z) + 6 \
 					and absf(offset) > 5 and _rng.randf() < scree * 0.14:
 				var radius := _rng.randf_range(0.33, minf(3.1, absf(offset) * 0.14))
-				if absf(offset) > 3.2 * plan.road_stretch(z) + 1.6 * radius and not plan.reserved(x, z, radius * 1.6):
-					_scatter("Boulder", p, radius)
+				# Keep loose stones off vertical faces and seat their bases in the scree.
+				if absf(offset) > 3.2 * plan.road_stretch(z) + 1.6 * radius \
+						and not _steep(x, z) and not plan.reserved(x, z, radius * 1.6):
+					_scatter("Boulder", p - Vector3.UP * 0.082 * radius, radius)
 			if p.y > 19 or (p.y > 11 and _rng.randf() < smoothstep(11, 19, p.y)):
 				continue
 			if absf(offset) > 8 and _rng.randf() < 0.025 and not plan.reserved(x, z, 1.5) \
@@ -417,6 +439,9 @@ func _verges(scree: float) -> bool:
 				_scatter("Shrub", p, _rng.randf_range(0.56, 1.27))
 			if i < 1152 and _rng.randf() < smoothstep(9, 14, absf(offset)):
 				continue
+			if i % 18 == 0 and absf(offset) > 3.7 * plan.road_stretch(z) and p.y < 12.0 \
+					and plan.forest(x, z) > 0.56 and not _steep(x, z):
+				_scatter("Fern", p, 0.93 + 0.33 * sin(x * 1.89 + z * 0.616))
 			if _rng.randf() < (0.12 if plan.is_clearing(x, z) else 0.018):
 				_scatter("Flowers", p, 0.92)
 			var hue := _rng.randf_range(0.19, 0.82)

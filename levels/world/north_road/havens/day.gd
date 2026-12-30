@@ -20,22 +20,17 @@ func _init(world: Environment, light: DirectionalLight3D) -> void:
 	sky = world.sky.sky_material
 	_sun = light
 	_world = world
-	_sun_energy = light.light_energy
 	_fill_energy = world.ambient_light_energy
-	_fill = world.ambient_light_color
 	_density = world.fog_density
-	_fog = world.fog_light_color
 
 
-func sunrise(plan: Route) -> void:
-	var day := plan.random_stream("clouds", 0)
-	sky.set_shader_parameter("offset", Vector2(day.randf(), day.randf()))
-	sky.set_shader_parameter("cover", day.randf_range(0.44, 0.56))
-	var sunlight := plan.random_stream("sun", 0)
-	var high := sunlight.randf()
-	var azimuth := sunlight.randf_range(46, 91) * (-1 if sunlight.randf() > 0.5 else 1)
-	_sun.rotation_degrees = Vector3(-lerpf(23, 56, high), azimuth, 0)
-	_sun_color = Color("ffcd95").lerp(Color("fff1de"), high)
+# Exploration has applied the new seed. Keep its outdoor palette for
+# the return journey from the northern towns, tavern or cave.
+func sunrise() -> void:
+	_sun_energy = _sun.light_energy
+	_sun_color = _sun.light_color
+	_fill = _world.ambient_light_color
+	_fog = _world.fog_light_color
 	_last = -1.0
 
 

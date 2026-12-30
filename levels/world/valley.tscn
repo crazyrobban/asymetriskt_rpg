@@ -8,24 +8,17 @@
 [ext_resource type="PackedScene" path="res://menu/escape_menu.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://inventory/inventory.tscn" id="5"]
 
-[sub_resource type="ProceduralSkyMaterial" id="Daylight"]
-sky_top_color = Color(0.14, 0.42, 0.68, 1)
-sky_horizon_color = Color(1, 0.89, 0.74, 1)
-sky_curve = 0.15
-ground_bottom_color = Color(0.73, 0.79, 0.87, 1)
-ground_horizon_color = Color(1, 0.89, 0.74, 1)
-
-[sub_resource type="Sky" id="Sky"]
-sky_material = SubResource("Daylight")
-
 [sub_resource type="Environment" id="Environment"]
+resource_local_to_scene = true
 background_mode = 2
-sky = SubResource("Sky")
-ambient_light_source = 3
-ambient_light_energy = 0.43
+ambient_light_source = 2
+ambient_light_color = Color(0.69, 0.79, 0.91, 1)
+ambient_light_sky_contribution = 0.0
+ambient_light_energy = 0.455
 fog_enabled = true
 fog_light_color = Color(0.65, 0.76, 0.87, 1)
-fog_density = 0.0065
+fog_density = 0.0058
+fog_sun_scatter = 0.15
 fog_sky_affect = 0.0
 
 [node name="GeneratedValley" type="Node3D"]

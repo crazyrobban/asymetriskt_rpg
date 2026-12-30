@@ -55,15 +55,6 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	# A scene-local Sky nested in the inherited Environment leaks radiance
-	# textures on Compatibility. Give each trip a single sky of its own.
-	var sky := Sky.new()
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://levels/world/north_road/daylight.gdshader")
-	material.set_shader_parameter("clouds", preload("res://levels/world/weathering.tres"))
-	sky.sky_material = material
-	$WorldEnvironment.environment.sky = sky
-	day = Day.new($WorldEnvironment.environment, $Sun)
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.86
 	_passage.shape = capsule
@@ -157,10 +148,11 @@ func _fit_hud() -> void:
 func _build(value: int) -> void:
 	# The distant landscape is already hidden in the valley fog.
 	$Player/Orbit/Shoulder/Camera3D.far = 640
-	$RiverReflection/Camera3D.far = 640
 	$Sun.light_cull_mask &= ~Inn.INSIDE
 	plan = Route.new(value)
-	day.sunrise(plan)
+	if not day:
+		day = Day.new($WorldEnvironment.environment, $Sun)
+	day.sunrise()
 	_sails.clear()
 	quarters.clear()
 	street_time = 0.0
@@ -192,7 +184,7 @@ func _build(value: int) -> void:
 				journey.advance(18 + int(20 * _sampling.fraction()))
 				await get_tree().process_frame
 		WorkerThreadPool.wait_for_task_completion(_jobs.pop_front())
-		strips[index].build(zone, $RiverReflection.get_texture(), plant_meshes)
+		strips[index].build(zone, $RiverReflection, plant_meshes, _grass)
 		if index == Route.zone_at(plan.cave.entrance.z):
 			plan.cave.build(zone)
 		strips[index] = null
@@ -241,7 +233,7 @@ func _build(value: int) -> void:
 	spawn.origin += Vector3.UP * 0.12
 	tavern.open_for_business(self)
 	day.illuminate(spawn.origin.z, 0.0, 0.0)
-	current_zone = -1
+	_update_area(spawn.origin, true)
 
 
 func arrival(index: int) -> Vector3:
@@ -311,8 +303,12 @@ func _process(delta: float) -> void:
 		directions.hide()
 	else:
 		directions.update_bearings(plan, player.position, player.orbit.rotation.y)
-	var index := Route.area_at(player.position.x, player.position.z)
-	if index != current_zone:
+	_update_area(player.position)
+
+
+func _update_area(point: Vector3, refresh := false) -> void:
+	var index := Route.area_at(point.x, point.z)
+	if refresh or index != current_zone:
 		current_zone = index
 		$HUD/Travel.area(index, Route.AREAS[index], world_seed)
 

@@ -2,6 +2,7 @@ extends Node3D
 ## Static transforms in small, independently culled batches. All animation runs on the GPU.
 const Layout := preload("res://levels/world/valley_layout.gd")
 const Geo := preload("res://levels/world/geometry.gd")
+const Reflection := preload("res://levels/world/river_reflection.gd")
 const Wind := preload("res://levels/world/grass.gdshader")
 const TILE := 16
 const DENSITY := 4
@@ -11,6 +12,18 @@ var _map: HeightMapShape3D
 var _rng := RandomNumberGenerator.new()
 var _mesh: ArrayMesh
 var _fields: Array[Rect2] = []
+var _wind: ShaderMaterial
+
+
+func _init(wind: ShaderMaterial) -> void:
+	_wind = wind
+
+
+static func material() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = Wind
+	mat.set_shader_parameter("tussock", preload("res://assets/world/meadow.png"))
+	return mat
 
 
 func plant(parent: Node3D, plan: Layout, terrain: HeightMapShape3D) -> void:
@@ -115,6 +128,7 @@ func upload(left: int, top: int, transforms: Array[Transform3D], variation: Pack
 	var tile := MultiMeshInstance3D.new()
 	tile.name = "Grass_%d_%d" % [left, top]
 	tile.multimesh = batch
+	tile.layers = Reflection.DETAIL_MASK
 	tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tile.extra_cull_margin = 0.5
 	tile.visibility_range_end = 58
@@ -122,18 +136,42 @@ func upload(left: int, top: int, transforms: Array[Transform3D], variation: Pack
 
 
 func _blades() -> ArrayMesh:
+	# Pack three tufts per verge instance, one for the denser Valley.
+	# Reserve U=1..2 for cutouts. Blades use the default (0, 0) UV so
+	# per-instance wind colours never mask out the solid geometry.
 	var tuft := Geo.new()
-	for i in 8:
+	tuft.detail_size = 0.023
+	tuft.keep_at_distance = true
+	var extent := 0.246 if _plan else 0.402
+	for i in (1 if _plan else 3):
+		var side := Vector3.RIGHT.rotated(Vector3.UP, 2.26 * i) * extent
+		var sway := side.cross(Vector3.UP)
+		var base := Vector3.DOWN * 0.087 + sway * (0.0 if _plan else 0.18)
+		var end := Vector3.UP * (0.286 + 0.063 * i) + sway * (0.24 if _plan else 0.59)
+		tuft.quad(base - side * 0.62, base + side * 0.62, end + side, end - side, Color.WHITE)
+		tuft.map_quad(Vector2(1, 1), Vector2(2, 0))
+	tuft.keep_at_distance = false
+	for i in 10:
 		var out := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
-		var base := out * _rng.randf_range(0.025, 0.19) - Vector3.UP * 0.09
-		var side := out.cross(Vector3.UP) * _rng.randf_range(0.017, 0.031)
-		var length := _rng.randf_range(0.34, 0.58)
-		var middle := base + Vector3.UP * length * 0.61 + out * 0.035
-		var tip := base + Vector3.UP * length + out * _rng.randf_range(0.07, 0.18)
-		tuft.quad(base - side, base + side, middle + side * 0.7, middle - side * 0.7, Color.WHITE)
-		tuft.triangle(middle - side * 0.7, middle + side * 0.7, tip, Color.WHITE)
+		var base := out * _rng.randf_range(0.026, extent * 0.71) - Vector3.UP * 0.078
+		var side := out.cross(Vector3.UP) * _rng.randf_range(0.011, 0.021)
+		var length := _rng.randf_range(0.38, 0.59)
+		var lean := _rng.randf_range(0.088, 0.25)
+		var middle := base + Vector3.UP * length * 0.66 + out * lean * 0.24
+		var tip := base + Vector3.UP * length + out * lean
+		tuft.keep_at_distance = i % 2 == 1
+		if i % 2:
+			tuft.triangle(base - side, base + side, tip + Vector3.UP * 0.06, Color.WHITE)
+		else:
+			var twist := side.rotated(Vector3.UP, 0.26) * 0.6
+			tuft.quad(base - side, base + side, middle + twist, middle - twist, Color.WHITE)
+			tuft.triangle(middle - twist, middle + twist, tip, Color.WHITE)
+	tuft.begin_proxy(0.047)
+	for i in 4:
+		var dir := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i)
+		var w := dir.cross(Vector3.UP) * 0.043
+		var foot := dir * 0.096 + Vector3.DOWN * 0.076
+		tuft.triangle(foot - w, foot + w, foot + dir * 0.15 + Vector3.UP * 0.418, Color.WHITE)
 	var mesh := tuft.mesh()
-	var mat := ShaderMaterial.new()
-	mat.shader = Wind
-	mesh.surface_set_material(0, mat)
+	mesh.surface_set_material(0, _wind)
 	return mesh

@@ -3,31 +3,67 @@ extends RefCounted
 const Layout := preload("res://levels/world/valley_layout.gd")
 const RiverProps := preload("res://levels/world/river_props.gdshader")
 
+var _indices := PackedInt32Array()
 var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _colors := PackedColorArray()
+var _uv := PackedVector2Array()
 var _rng := RandomNumberGenerator.new()
 var _silhouette := PackedInt32Array()
 var keep_at_distance := false
+var detail_size := 0.095
+var _proxy_start := -1
+var _proxy_size: float
 
 
 func _init() -> void:
 	_rng.seed = 681
 
 
+# Quads share all four corner attributes. Keep hard edges between faces,
+# and select distant detail by index so it needs no second vertex buffer.
 func triangle(a: Vector3, b: Vector3, c: Vector3, tint: Color) -> void:
+	var start := _vertices.size()
 	var normal := (b - a).cross(c - a).normalized()
-	for v in [a, c, b]:
-		if keep_at_distance:
-			_silhouette.append(_vertices.size())
+	for v in [a, b, c]:
 		_vertices.append(v)
 		_normals.append(normal)
 		_colors.append(tint)
+	_face(PackedInt32Array([start, start + 2, start + 1]))
 
 
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tint: Color) -> void:
-	triangle(a, b, c, tint)
-	triangle(a, c, d, tint)
+	var start := _vertices.size()
+	var normal := (b - d).cross(c - a).normalized()
+	for v in [a, b, c, d]:
+		_vertices.append(v)
+		_normals.append(normal)
+		_colors.append(tint)
+	_face(PackedInt32Array([start, start + 2, start + 1, start, start + 3, start + 2]))
+
+
+func _face(indices: PackedInt32Array) -> void:
+	_indices.append_array(indices)
+	if keep_at_distance:
+		_silhouette.append_array(indices)
+
+
+# Round a cluster such as hanging fruit while preserving the sharp edge
+# of the neighbouring branch. All faces here own their corner vertices.
+func vertex_count() -> int:
+	return _vertices.size()
+
+
+func round_since(first: int, center: Vector3, weight := 1.0) -> void:
+	for i in range(first, _vertices.size()):
+		var radial := (_vertices[i] - center).normalized()
+		_normals[i] = _normals[i].lerp(radial, weight).normalized()
+
+
+# Most props only need vertex colours. Leave their UV channel empty.
+func map_quad(start: Vector2, end: Vector2) -> void:
+	_uv.resize(_vertices.size() - 4)
+	_uv.append_array(PackedVector2Array([start, Vector2(end.x, start.y), end, Vector2(start.x, end.y)]))
 
 
 func box(p: Vector3, size: Vector3, tint: Color, basis := Basis.IDENTITY) -> void:
@@ -67,23 +103,36 @@ func crown(p: Vector3, radius: Vector3, tint: Color, pointed := false, sides := 
 		triangle(high[j], high[i], tip, color.lightened(0.08))
 
 
+# Subsequent triangles are a separate outline seen only on the skyline.
+func begin_proxy(size := 0.145) -> void:
+	_proxy_size = size
+	keep_at_distance = false
+	_proxy_start = _indices.size()
+
+
 func mesh(at_waterline := false) -> ArrayMesh:
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = _vertices
 	data[Mesh.ARRAY_NORMAL] = _normals
 	data[Mesh.ARRAY_COLOR] = _colors
+	if not _uv.is_empty():
+		_uv.resize(_vertices.size())
+		data[Mesh.ARRAY_TEX_UV] = _uv
 	var result := ArrayMesh.new()
 	var lods := {}
 	if not _silhouette.is_empty():
-		# Keep the distant outline in the same vertex buffer and let Godot
-		# select the index set using screen size and the viewport LOD setting.
-		data[Mesh.ARRAY_INDEX] = PackedInt32Array(range(_vertices.size()))
-		lods[0.095] = _silhouette
+		lods[detail_size] = _silhouette
+	if _proxy_start >= 0:
+		data[Mesh.ARRAY_INDEX] = _indices.slice(0, _proxy_start)
+		lods[_proxy_size] = _indices.slice(_proxy_start)
+	else:
+		data[Mesh.ARRAY_INDEX] = _indices
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], lods)
 	if at_waterline:
 		var clipped := ShaderMaterial.new()
 		clipped.shader = RiverProps
+		clipped.set_shader_parameter("timber", preload("res://assets/world/oak.png"))
 		clipped.set_shader_parameter("water_level", Layout.WATER_LEVEL)
 		clipped.set_shader_parameter("grain", preload("res://levels/world/weathering.tres"))
 		result.surface_set_material(0, clipped)

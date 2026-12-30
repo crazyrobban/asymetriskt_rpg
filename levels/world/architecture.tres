@@ -2,7 +2,13 @@
 
 [ext_resource type="Shader" path="res://levels/world/architecture.gdshader" id="1"]
 [ext_resource type="Texture2D" path="res://levels/world/weathering.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/world/oak.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/world/crag.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/world/leaves.png" id="5"]
 
 [resource]
 shader = ExtResource("1")
 shader_parameter/patina = ExtResource("2")
+shader_parameter/oak = ExtResource("3")
+shader_parameter/crag = ExtResource("4")
+shader_parameter/leaves = ExtResource("5")

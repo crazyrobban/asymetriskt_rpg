@@ -26,7 +26,7 @@ godot --path . --disable-render-loop --fixed-fps 60 --audio-driver Dummy --scrip
 godot --path . --disable-render-loop --fixed-fps 60 --audio-driver Dummy --script tests/eyelids.gd
 ```
 
-The preview uses the editor scene and lighting. It writes all eight portraits, full-body views of [Veteran](../../docs/screenshots/veteran-body.png) and [Scout](../../docs/screenshots/female-turnaround.png), and a [four-shape comparison](../../docs/screenshots/face-shapes.png) to `build/portraits/`. The eyelid test checks 990 closed-eye views across all three classes, including extreme slider settings and attack poses. It also checks that both eyes reopen.
+The preview uses the editor scene and lighting. It writes all eight portraits, full-body views of [Veteran](../../docs/screenshots/veteran-body.png) and [Scout](../../docs/screenshots/female-turnaround.png), and a [four-shape comparison](../../docs/screenshots/face-shapes.png) to `build/portraits/`. The eyelid test checks 990 closed-eye views across all three classes, including extreme slider settings and attack poses, plus 90 views of the smiling shopkeepers. It also checks that both eyes reopen.
 
 ## Shape and appearance
 
