@@ -509,3 +509,53 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 | Both together | 90 | 52.63 |
 
 - [ ] Switch back to the warrior during the status and verify the chest still has 150 protection against an ordinary hit. Check that the helmet is unaffected. After expiry the chest returns to 200 for the warrior and 120 for the rogue's penetrating thrust. Compare the combat log on both clients and show which ally created the opening.
+
+## Modifier stacking and reusable stacking groups
+
+A stacking group tells Game Lab what to do when several effects compete or combine on the same target. Resolve which effects count first. Then calculate the stat using the active contributions. Treat the settings below as examples to test.
+
+### A predictable calculation order
+
+- [ ] In **Game Data → Calculations → Modifiers**, use the same calculation for equipment, passives and temporary buffs. Start with the resolved base, add and subtract flat points, sum ordinary percentage changes and apply that sum once, apply explicit multipliers, then enforce the stat's limits. Show an inherited base or local item value separately from combat modifiers. Flag conflicting fixed-value effects for review.
+- [ ] Walk through 100 base + 20 points − 10 points = 110. A combined +50% gives 165, then ×1.2 gives 198. A maximum of 250 leaves 198 unchanged. Lower it to 180 and show where 18 points were lost. Try changing equipment order and applying the same bonuses through different sources.
+- [ ] Add ordinary percentages by default. A weapon trait (+20%), passive (+30%) and blessing (+50%) on 100 damage give 200. Compare multiplying each separately for 234. Reserve explicit multipliers for deliberate scaling such as materials, skills and critical rewards. Show where each factor applies so it counts only once.
+
+| Copies of +20% on 100 | Added percentages | Separate multipliers, rounded |
+|---:|---:|---:|
+| 1 | 120 | 120 |
+| 3 | 160 | 173 |
+| 5 | 200 | 249 |
+| 10 | 300 | 619 |
+| 15 | 400 | 1,541 |
+
+### Configure groups in Game Lab
+
+- [ ] Under **Game Data → Stacking Groups**, provide reusable definitions such as Cold Slow, Physical Slow and Armour Reduction. Create, duplicate, rename and save custom groups using permanent definition IDs. List affected effects before changing a shared rule. Keep current per-effect behaviour available for ungrouped effects.
+- [ ] Under **Game Data → Effects**, select a group or create one inline. Show which rules come from it. Let designers adjust how repeats combine, maximum active stacks, maximum combined effect, expiry behaviour, same-player and different-player applications, and whether to display a stack count. Distinguish shared definitions from each target's active stacks.
+- [ ] Explain each setting with a live example, default, current value and reset button. Preview the old and new results side by side. **Save** updates the draft, **Cancel** discards edits and publishing remains separate.
+
+| Behaviour to try | What happens when applied again | Example |
+|---|---|---|
+| Refresh | Restart the timer without increasing strength | Exposed |
+| Stack | Add a copy up to a limit | Bleeding |
+| Keep strongest | Only the strongest active contribution counts | Cold Slow |
+| Unique | Ignore repeats while the original is active | Temporary immunity |
+| Extend | Add time to the remaining duration | Burning |
+| Independent | Track each application and its expiry separately | Poison |
+| Replace | Remove the previous effect and use the incoming one | Weapon enchantment |
+
+- [ ] Apply Frostbite (20% slow), Ice Nova (30%) and Frozen Ground (40%) in Cold Slow. With Keep strongest, show 40% and explain why the others are inactive. Test whether a still-active 30% slow takes over when 40% expires. Apply Crippled from Physical Slow separately and preview the final movement limit after both groups contribute.
+
+### Cooperative stacking trials
+
+- [ ] Have four warriors each apply 25% Armour Fractured to the same chest piece with 200 protection. Compare these rules in **Playtest** using identical hits. Apply the attacker's personal penetration only after the shared reduction.
+
+| Reduction rule | Protection remaining |
+|---|---:|
+| Add all four reductions | 0 |
+| Multiply the remaining protection by 0.75 four times | 63.28 |
+| Keep only the strongest | 150 |
+| Add reductions up to 50% | 100 |
+
+- [ ] Try a separate Armour Reduction preset with three stacks, 60% maximum reduction, refreshed duration, one contribution per player and a visible count. Three allies reach the cap and leave 80 protection. Repeated hits from one warrior should refresh their own 25% contribution and leave 150 when alone.
+- [ ] In the event history, show each source, active count, time remaining, ignored or replaced applications and the amount lost to the cap. Test simultaneous hits, expiry, reapplication and different body parts. Check that the host and both clients agree. Compare identical modifiers from gear and temporary effects and verify the stat returns to its original value after they expire or are removed.
