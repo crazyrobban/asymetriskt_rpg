@@ -490,13 +490,15 @@ In **Combat Practice**, press **7** or run `levels/cinder_trial/trial.tscn` with
 
 | Attack | Damage before armor | How to counter it |
 | --- | ---: | --- |
-| King’s Reap | 36 | Watch the low greatsword sweep. Dodge through the blade, get behind him or leave the six-metre arc. |
+| King’s Reap | 36 | With target lock, double-tap **A** to dodge into the low sweep. You can also get behind him or leave the six-metre arc. |
 | Worldsplitter | 46 | When he lifts the sword overhead, step sideways out of the marked lane. The fissure travels up to 16 metres. |
 | Ashfall | 18 per volley | Keep moving through three wingbeats. Each marks your position. Leave the burning circles before the fire lands. |
 
 Gorgomoth has **1,200 HP**. Strike while the gold **Exposed** bar drains to deal double damage. At half health he roars, the eclipse opens into an eye and the braziers turn violet. His attacks speed up by 12% and Ashfall targets both flanks.
 
-The trial borrows your equipment and supplies starter gear if needed. It saves no XP or equipment changes. Victory reveals a chest. Looting awaits RPG-65. The boss is hand-placed here only, with his permanent dungeon still to come.
+The trial borrows your equipment and supplies starter gear if needed. If you carry only a torch, keep it and borrow a dagger as a Rogue or a sword as a Warrior or Mage. The trial saves no XP or equipment changes.
+
+Victory reveals a chest. Looting awaits RPG-65. The boss is hand-placed here only, with his permanent dungeon still to come.
 
 ### Create or select a character
 

@@ -17,7 +17,7 @@ const CAPTIONS := {
 	King.FURY: "Enraged",
 }
 const HINTS := {
-	Assault.REAP: "Dodge through the blade or move behind him.",
+	Assault.REAP: "When locked on, double-tap A to dodge into the sweep.",
 	Assault.SUNDER: "Step outside the marked lane before the sword lands.",
 	Assault.ASHFALL: "Keep moving. Each wingbeat marks your current position.",
 }

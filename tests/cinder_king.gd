@@ -67,6 +67,7 @@ func run() -> void:
 	check(not saved.is_empty() and saved == FileAccess.get_file_as_bytes(path), "Wrote trial equipment to disk")
 	check(not FileAccess.file_exists(Slots.slot_path(0).path_join("progression.json")), "Trial farmed XP")
 	await placement()
+	await torch_loadouts()
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
 		print("PASS: hand placement, practice route, boss rig, leash, death, retry, single chest and save isolation")
@@ -159,6 +160,24 @@ func placement() -> void:
 	await frames(265)
 	check(released.size() == 1 and released.front().is_equal_approx(home.origin), "Incorrect world reward location")
 	check(not current_scene.has_node("Spoils"), "The actor created practice loot outside the trial")
+
+
+func torch_loadouts() -> void:
+	# A lone off-hand torch is legal. Supply a weapon without displacing it.
+	for slot in range(1, 4):
+		var job: String = ["Warrior", "Mage", "Rogue"][slot - 1]
+		check(Slots.create(slot, "Visitor", job) == OK, "Could not create " + job)
+		var kit := Gear.new(Slots.active)
+		check(kit.toggle("Torch"), "Could not equip torch")
+		var path := Slots.slot_path(slot).path_join("inventory.json")
+		var saved := FileAccess.get_file_as_bytes(path)
+		change_scene_to_file(Trial)
+		await enter_trial()
+		var weapon: int = Gear.ITEMS.Dagger if job == "Rogue" else Gear.ITEMS.Sword
+		var worn: int = current_scene.player.gear.worn
+		check(Gear.main_hand(worn) == weapon and Gear.off_hand(worn) == Gear.ITEMS.Torch,
+				job + " didn't receive a torch-compatible weapon")
+		check(saved == FileAccess.get_file_as_bytes(path), "Saved a borrowed weapon")
 
 
 func challenge() -> void:

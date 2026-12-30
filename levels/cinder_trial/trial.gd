@@ -50,7 +50,10 @@ func _equip_trial_kit() -> void:
 	# The inventory reads the chosen character's kit, but has no save path.
 	# Give an unequipped character a class-appropriate starting weapon.
 	var gear: Gear = inventory.gear
-	if not gear.worn & Gear.WEAPONS:
+	if (gear.worn & Gear.WEAPONS) == Gear.ITEMS.Torch:
+		# Keep the torch lit in the off hand. Staff and greatsword need both.
+		gear.toggle("Dagger" if player.model.base_class == "Rogue" else "Sword")
+	elif not gear.worn & Gear.WEAPONS:
 		match player.model.base_class:
 			"Mage":
 				gear.toggle("Staff")

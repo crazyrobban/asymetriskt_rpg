@@ -62,6 +62,7 @@ func run() -> void:
 	await interrupt()
 	await counter()
 	await jumping()
+	await dodge_into_sweep()
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
 		print("PASS: sweep, propagating rift, fixed volleys, defenses, fury and cancellation at %d Hz"
@@ -299,3 +300,20 @@ func jumping() -> void:
 	check(player.jumping and player.position.y > 1.0, "Rogue wasn't airborne for the sweep")
 	await finish()
 	check(events == ["Miss"] and player.health == 100, "Jumping outside the warning still took a hit")
+
+
+func dodge_into_sweep() -> void:
+	# The defeat hint recommends dodging left with target lock. Exercise
+	# each dodge at the moment the blade leaves its windup.
+	for kind in ["Warrior", "Rogue", "Mage", "Blink"]:
+		Slots.active = {"name": "Challenger", "base_class": "Mage" if kind == "Blink" else kind,
+				"teleport_dodge": kind == "Blink"}
+		await enter_trial()
+		start(Assault.REAP, 1.71)
+		await until_frame(Assault.CUT)
+		check(player.target_lock.target == king, "Lost lock before the sweep")
+		tap(KEY_A)
+		tap(KEY_A)
+		await finish()
+		check(player.health == 100 and player.position.x < -1.0,
+				kind + " couldn't dodge left into the incoming blade")
