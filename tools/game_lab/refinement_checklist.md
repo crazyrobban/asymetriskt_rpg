@@ -604,3 +604,50 @@ A stacking group tells Game Lab what to do when several effects compete or combi
 - [ ] Preview a ring adding 20 percentage points to 75% fire resistance with an 80% cap. Show 95% total, 80% effective, 5 points gained and 15 above the cap. Compare applying a 15-point enemy reduction before the cap (80% remains) and after it (65% remains). Make this order explicit in Game Lab and the player's equipment preview.
 - [ ] Try named exceptions through traits or effects. Test Fire Elemental granting immunity, a legendary spear bypassing armour for one skill, Berserker temporarily exceeding normal attack speed and Frozen preventing movement despite a slow limit. Show the source and duration, restore normal rules on expiry and keep engine safety checks active.
 - [ ] In Playtest, equip, remove and reapply the same bonuses in different orders. Check that preview and gameplay agree at thresholds, that extra points still benefit other calculations and that clients see the host's result when a temporary exception ends.
+
+## Effects, conditions and statuses
+
+Extend the existing Game Lab resources. A trigger says when to check, conditions decide whether the effect applies and the effect specifies what happens. A modifier changes a value. A status records a state such as Exposed on a particular target. Traits bundle reusable rules and effects. Build the **Interactions** view from those links so designers can find each rule where they need it without maintaining a second copy.
+
+### Authoring in Game Data
+
+- [ ] In **Conditions**, keep numerical comparisons and add checks for a named status or tag, equipment, damage type, skill category, position, distance, animation phase, hit location, source or ally, environment, previous action and structural damage. Pick whose value to inspect. Support **All**, **Any** and **Not**. Try “behind the target AND (Exposed OR Guard Broken) AND NOT immune to critical hits”.
+- [ ] Try creating a local condition inside the effect editor, such as health below 30%, with **Save as reusable condition** when another effect needs it. Compare the same workflow for effects and modifiers. Show the source and affected definitions before saving a shared change.
+- [ ] In **Effects**, show only fields relevant to each selected result. Support stat changes, temporary modifiers, applying, removing, consuming, transforming or extending a status, changing the incoming hit, guaranteeing a critical, triggering a reaction, granting a temporary skill and triggering another effect. Let one activation have several results. Preview chance, cooldown, duration, interval and stacking behaviour.
+- [ ] In **Statuses**, edit name, description, category, tags, icon, duration, stacks, effects, modifiers, immunity, removal and dispel rules. Add animation, visual and sound cues and visibility by audience. Store remaining time, stacks, source and target per active instance. Applying a status to one enemy must leave other enemies and the shared definition unchanged.
+- [ ] In the status editor's **Interactions** view, group incoming references by what applies, exploits, changes or removes the status. Include rules that match through a tag. For Exposed, follow links to Crushing Blow or Concussive, Backstab or Piercing Shot, and Cleanse or Defensive Recovery. Let designers open the linked effect directly.
+
+### Timing and worked examples
+
+- [ ] In Playtest, step from attack start through confirmed contact, before dealing or receiving damage, damage calculation, damage applied, after-hit effects, reactions and death rewards. Resolve critical bonuses before calculating the hit. Log status application, active ticks, refresh, consumption, removal and natural expiry separately.
+- [ ] Recheck the Ring of Endurance's 10 stamina on parry, timed Burning ticks, stack limits and expiry. Compare Crushing Blow granting four seconds of Exposed with the mace's minimum impact of 25 and 5–50% chance from structural damage. Before damage, a Backstab from behind against Exposed guarantees 200% damage and spends one opening. A miss or frontal hit should leave it available.
+- [ ] Create **Conductivity** once. Before receiving damage, check for Wet and incoming lightning. Try 100% activation, +50% lightning damage and +25 percentage points of stun chance. Keep Wet active. Test minimum lightning damage of 10 and a two-second cooldown. Compare Soaked, Drenched, Submerged and Rain Exposure. Applying two Wet sources must not double the same bonus.
+- [ ] Test buildup and transformations. Try Chilled → Frostbitten → Frozen, then Shatter on heavy impact. Compare Bleeding → Heavy Bleeding → Blood Loss → Unconscious. Vary stack count, magnitude, elapsed time or a qualifying follow-up. Preview each stage's feedback, recovery and removal.
+- [ ] Compare Off Balance + Shield Bash for knockdown, Rooted + charge for impact, and Guard Broken + Heavy Attack for structural damage. Try Bleeding reducing healing, a bandage removing Bleeding, an antidote removing Poisoned, Courage suppressing Fear, Rally restoring stamina and fire immunity preventing Burning. Check whether a suppressed status remains after the suppressing effect expires.
+
+## Environmental interactions and surface types
+
+- [ ] Use the same triggers, conditions, tags, effects and statuses for characters, equipment, doors, breakable objects, traps, weather and terrain. In **Game Data → Surface Types**, create Water, Ice, Mud, Oil, Grass and Stone. Edit movement, friction, footsteps, traits, effects, statuses and feedback. Keep the surface definition reusable across areas.
+- [ ] Add effect targets for self, attacker, struck entity, surface, current occupants, nearby entities, connected surfaces and an area. Preview the selected region, affected occupants and propagation boundary in the shared Playtest environment.
+
+### Electrified pool trial
+
+- [ ] Tag Water as Wet, Liquid, Conductive and Extinguishes Fire. Give it a Conductive Surface trait. When lightning hits the water, apply Electrified to that pool for four seconds. Every 0.5 seconds, damage occupants and roll for stun. Show sparks on the affected area and play a sound while the danger lasts.
+- [ ] Test an empty pool, a character already inside and one who enters halfway through. Leave before the next tick, re-enter and compare with standing on the bank. Verify one application per eligible occupant per tick, no hits after expiry and no duplicated timer on re-entry. Recast lightning and check the chosen stacking rule.
+- [ ] Stage a Guardian pushing enemies into the pool, a Mage electrifying it, a Ranger keeping enemies inside and a Rogue exploiting the resulting opening. Repeat against players. Compare friendly-fire settings, cues without sound and credit for setup, displacement and damage.
+- [ ] Use a single area and timer for a puddle. Split a river or lake into regions. Strike near a boundary and check that only explicitly connected regions within the configured range react. Test movement across overlapping areas and confirm the same occupant never takes a duplicate hit from one pulse.
+
+### Other environmental tests
+
+| Setup | Result to try |
+|---|---|
+| Rain → puddle → frost → fire → lightning | Freeze a crossing, melt it into water and steam, then electrify the water. Check footing and occupants at each change. |
+| Burning + water or rain | Extinguish fire. Compare steam, wet ground and the end of burning ticks. |
+| Ice + heavy impact | Crack or break the surface. Check what happens to anyone standing on it. |
+| Oil + fire or frost | Ignite or explode with fire. Try a thick slowing surface with frost. |
+| Poison cloud + fire | Only combustible poison types explode. |
+| Dry grass + fire + wind | Spread fire downwind. Check that rain and nonflammable terrain stop propagation. |
+| Wooden door, metal fence, frozen lock, cursed chest | Test ignition, conduction, brittleness and a triggered curse through the same effect editor. |
+
+- [ ] Give the host responsibility for resolving interactions. Define priority for simultaneous fire and frost, prevent circular trigger chains and log why propagation stops. Use a repeatable seed, pause and step through the event history. Show the source, target, matched conditions, roll, changes, expiry and credit.
+- [ ] Repeat on two clients with latency and packet loss. Compare surface state, status lifetimes, damage, control changes and one-use opening consumption. Measure host physics time and network traffic while increasing active regions and occupants. Compare the preview with published gameplay before marking these tests complete.
