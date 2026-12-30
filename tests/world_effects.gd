@@ -26,6 +26,7 @@ func run() -> void:
 	prefs = root.get_node("Preferences")
 	prefs.path = saves.get_current_dir().path_join("settings.cfg")
 	prefs.load_settings()
+	await check_low_steps()
 	root.borderless = true
 	if "--full-hd" in OS.get_cmdline_user_args():
 		prefs.set_display("Windowed", Vector2i(1920, 1080))
@@ -49,6 +50,22 @@ func run() -> void:
 	if not failed:
 		print("PASS: sharpening response, bloom spill and unchanged HUD")
 	quit(1 if failed else 0)
+
+
+func check_low_steps() -> void:
+	# Check actual preview pixels. On an 8-bit target a nonzero uniform can
+	# still produce exactly the same image as bypassing the sharpening pass.
+	var preview := preload("res://menu/settings/effects_preview.tscn").instantiate() as SubViewport
+	root.add_child(preview)
+	var previous := PackedByteArray()
+	for strength in [0, 1, 2]:
+		preview.get_node("WorldEnvironment").configure(strength, false)
+		preview.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		var pixels := preview.get_texture().get_image().get_data()
+		check(previous != pixels, "Preview lost sharpening step %d" % strength)
+		previous = pixels
+	preview.queue_free()
 
 
 func add_target(camera: Camera3D) -> void:

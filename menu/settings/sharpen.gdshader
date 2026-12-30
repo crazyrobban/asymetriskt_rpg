@@ -20,5 +20,7 @@ void fragment() {
 	float gain = 1.7 * (1.0 - smoothstep(0.06, 0.58, contrast));
 	vec3 detail = source.rgb - (a + b + c + d) * 0.25;
 	vec3 correction = clamp(detail * gain, vec3(-0.09), vec3(0.09));
-	COLOR = vec4(clamp(source.rgb + amount * correction, 0.0, 1.0), source.a);
+	// Lift the lowest six steps above 8-bit rounding. Zero still bypasses this pass.
+	float strength = max(amount, 0.25 * sqrt(amount));
+	COLOR = vec4(clamp(source.rgb + strength * correction, 0.0, 1.0), source.a);
 }
