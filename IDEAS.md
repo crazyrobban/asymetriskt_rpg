@@ -778,6 +778,16 @@ I *Game Data* kan vi låta **Rustning → Tung rustning → Plåt → Bröstplå
 
 **Rustningsvana** kan minska svårigheten att röra sig i rustningen. Om plåten ger 20 % extra ansträngning vid uppresning kan en van bärare få 15 % och en mästare 10 %. Bröstplåten väger fortfarande 12 kg. Börja gärna med ett gemensamt värde för rörelsefrihet och uttryckliga krav för enskilda tekniker. Separata värden för höfter, axlar och bål kan vänta tills vi ser ett behov.
 
+#### Skydd per kroppsdel och en framtida idé om flera lager
+
+**Första versionen.** Låt spelaren utrusta ett skydd per kroppsdel. Vid en träff mot bröstet räknar vi med bröstskyddet. Vid en träff mot huvudet räknar vi med hjälmen. En riddare utan hjälm får alltså inget skydd från bröstplåten vid en huvudträff.
+
+En bröstplåt kan representera hela bröstskyddet, inklusive vaddering och eventuell ringbrynja. Föremålets skydd mot hugg, stick och trubbiga slag, vikt, hållbarhet och rörelsebegränsning gäller hela paketet. Underliggande lager kan synas på modellen utan att ge extra värden. Byter spelaren till en ringbrynja ersätter den hela bröstskyddet.
+
+**Framtida idé.** Om vi vill ge spelaren fler val kan vi prova att utrusta en vadderad tröja (gambeson) närmast kroppen, en ringbrynja över den och en bröstplåt ytterst. Då behöver varje lager egna värden så att vadderingens vikt och skydd bara räknas en gång.
+
+Jämför i *Game Lab* hur samma svärdshugg, spjutstick och klubbslag mot bröstet påverkar bäraren med ett komplett bröstskydd respektive tre separata lager. Byt sedan bara vadderingen. Ger valet mellan bättre skydd mot trubbiga slag, lägre vikt och större rörelsefrihet tillräckligt mycket för att motivera fler utrustningsval och reparationer?
+
 #### Framtida diskussion om rörelsekrav för stridsfärdigheter
 
 I första versionen gäller tröskelvärden för belastning och rörlighet bara för förflyttning. Anfall och försvar behåller sina nuvarande regler.
