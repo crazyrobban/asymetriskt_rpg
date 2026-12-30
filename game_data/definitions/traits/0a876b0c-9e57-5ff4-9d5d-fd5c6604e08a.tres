@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"modifiers": ["243544e4-c80d-5934-b582-d9c672dbae48"]
+},
+&"internal_name": "trained",
+"kind": "Traits",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Axe training",
+&"uuid": "0a876b0c-9e57-5ff4-9d5d-fd5c6604e08a"
+}

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"clip": "Kick"
+},
+&"internal_name": "kick_motion",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Front kick",
+&"uuid": "549e6a6f-a7b1-5e1b-890e-d2b60f7f6b48"
+}
