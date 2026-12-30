@@ -246,3 +246,51 @@ These are proposed Playtest rules. The numbers below are examples for comparison
 | Light stagger | Free | Limited | Immediately | Locked | Late recovery |
 | Medium stagger | Limited | Locked | Late recovery | Locked | Late recovery |
 | Heavy stagger | Locked | Locked | Locked | Locked | Locked |
+
+## Pushback
+
+**Keep ordinary hits subtle.** A fighter starting a combo at a comfortable distance should be able to land the intended follow-up without chasing a stationary opponent. Reserve large displacements for heavy impacts, deliberate shoves, special abilities and environmental collisions. All distances below are trial values.
+
+### From impact to movement
+
+- [ ] Use the shared impact calculation for weapon hits. Derive displacement from the hit and the target's resistance. Keep the existing fixed weapon distance available for comparison while testing the new calculation. Show the resulting distance on the weapon and action previews.
+- [ ] Start by comparing body mass plus equipment mass, stance and bracing. Then vary movement towards or away from the hit, impact angle, ground grip, structural damage, traits and temporary effects one at a time. Check that the calculation counts equipment mass once. Test whether heavy gear's extra stability offsets its movement cost.
+- [ ] Let skills and traits modify push strength or target resistance. Support **Default**, **Allow** and **Prevent** for pushback, a direction setting and an optional maximum distance. Try Repelling at +50% push strength. Show how resistance, limits and obstacles affect the distance actually travelled.
+- [ ] Resolve displacement separately from interruption and stagger. Verify that a defender can give ground while keeping their guard and that a hit can interrupt an attack without moving the target. Avoid adding a second displacement when the reaction animation includes a step.
+
+### Great Axe comparison
+
+Repeat the same heavy hit at impact 80 on level, dry ground. Keep the starting positions and direction fixed. These example distances illustrate a heavy impact. Use the ordinary combo test below to tune light attacks separately.
+
+| Target | Body and gear combined | Example displacement |
+|---|---:|---:|
+| Goblin | 35 kg | 90 cm |
+| Lightly equipped rogue | 70 kg | 45 cm |
+| Armoured knight | 110 kg | 25 cm |
+| Same knight, braced | 110 kg | 5 cm |
+| Troll | 350 kg | 3 cm |
+
+- [ ] Compare the two knight trials to isolate bracing. Repeat from the side and behind to see when the planted stance should help. Repeat on mud and ice, then vary structural damage while holding the surface constant.
+
+### Independent reactions and directions
+
+| Example | Displacement | Reaction |
+|---|---|---|
+| Pommel Strike | None | Light stagger |
+| Shield shove | High | Light stagger |
+| Concussive hammer strike | Low | Heavy stagger |
+| Charging shoulder bash | High | Heavy stagger |
+| Magical repulsion | Very high | No stagger |
+| Earthquake | None | Knockdown |
+
+- [ ] Test a horizontal axe swing along the contact velocity, a shield bash away from the attacker, a shoulder charge along the run, an explosion away from its origin and a magical pull towards the caster. Allow a custom direction for special abilities. Preview the direction with an arrow before contact.
+- [ ] Match the visible response to the distance. Try a weight shift or corrective foot placement for small movements, directional steps for moderate ones, and stumbling, sliding or falling for large ones. Check foot contact in slow motion. Stop or adapt the animation when a wall cuts a step short.
+- [ ] Use the speed and direction remaining at the next collision. Compare a hard wall impact that adds structural damage or stagger, another character receiving some momentum, stairs that can cause a tumble, a ledge with a fall and a breakable obstacle. Check that a glancing contact can continue along a wall and that the same collision never applies twice.
+
+### Game Lab tests
+
+- [ ] In **Game Data → Calculations**, compare the existing fixed distances with impact-based movement. Show the source of each adjustment, including resistance and any cap. Keep skill direction and exceptions in the skill editor. Preview reaction steps alongside the trajectory in **Actions**.
+- [ ] In **Playtest**, choose attacker, target, attack or chain and starting separation. Temporarily adjust impact, push strength, resistance, gear, bracing, facing and approach speed. Use the shared environment controls to select the surface, slope and obstacles. Provide individual resets and **Reset all**.
+- [ ] Compare the same ordinary attack chain with pushback disabled and with subtle pushback. Start inside comfortable reach, then repeat at the edge of reach. Keep the target stationary except for hit reactions and use identical inputs. Log distance after each hit, remaining reach and whether the next strike connects without an extra step. Repeat with a shield shove to verify that deliberate separation still works.
+- [ ] Draw the contact point, push direction, predicted path and actual start and end positions. Step through the replay. Log impact, resistance, predicted and actual distance, remaining speed at obstacles, guard state, stagger and time until control returns. Save paired presets without changing the source definitions.
+- [ ] Repeat a shove into a second character on two computers. Check that both players see the same final positions, reactions and damage, with one application per contact.
