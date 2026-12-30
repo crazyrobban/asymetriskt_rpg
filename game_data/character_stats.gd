@@ -4,6 +4,8 @@ const Library := preload("res://game_data/library.gd")
 const S := Library.S
 var book: Library
 var stats := {}
+var details := {}
+var inactive := []
 var sources := {}
 var active_links := []
 var effect_params := {}
@@ -22,8 +24,10 @@ func allowed(condition: String, context: Dictionary) -> bool:
 
 func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dictionary = {}) -> Dictionary:
 	var unit := book.values(actor)
-	var equipment := book.values(weapon)
+	var equipment := Library.Owners.effective(book, weapon)
 	stats.clear()
+	details.clear()
+	inactive.clear()
 	sources.clear()
 	grants.clear()
 	active_links.clear()
@@ -35,18 +39,22 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 	var tags: Array = equipment.get("tags", []).duplicate()
 	tags.append_array(extra.get("tags", []))
 	for piece in unit.armour:
-		var gear := book.values(piece)
+		var gear := Library.Owners.effective(book, piece)
 		tags.append_array(gear.tags)
 		for trait_id in gear.traits:
 			if trait_id not in categories: categories.append(trait_id)
 	var inputs: Dictionary = context.duplicate()
-	for k in book.ids("Stats"):
-		if not inputs.has(k): inputs[k] = book.values(k).base
+	for k in book.stat_ids():
+		var resolved := Library.Owners.resolve(book, actor, k)
+		if not resolved.active:
+			inputs.erase(k)
+			continue
+		if not inputs.has(k): inputs[k] = resolved.base
 	var modifiers: Dictionary = {}
 	var ambiguous := {}
 	for id in categories + ["action"]:
 		if not id: continue
-		var row := extra if id == "action" else book.values(id)
+		var row := extra if id == "action" else Library.Owners.effective(book, id)
 		if id in unit.armour:
 			for field in ["weight", "noise", "base_protection"] + S.Armour.RESISTS:
 				if not row[field]: continue
@@ -78,6 +86,10 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 		for grant in grants_here:
 			var mod := book.values(grant.id)
 			mod.merge(grant.params, true)
+			if mod.get("recipient", "Wielder") == "Item": continue
+			if mod.stat and not inputs.has(mod.stat):
+				inactive.append(book.title(grant.id) + " / missing " + book.title(mod.stat))
+				continue
 			if not mod.stat or (mod.scope and not mod.scope in tags) or not allowed(mod.condition, inputs): continue
 			if not modifiers.has(mod.stat): modifiers[mod.stat] = []
 			modifiers[mod.stat].append([mod, book.title(id) if id != "action" else "Skill"])
@@ -91,28 +103,37 @@ func _stat(key: String, base: Dictionary, mods: Dictionary) -> float:
 	var spec := book.values(key)
 	var n: float = base[key]
 	var notes := PackedStringArray(["Base " + str(n)])
-	if spec.derived_from:
+	if spec.derived_from and base.has(spec.derived_from):
 		n += _stat(spec.derived_from, base, mods) * spec.multiplier
 		notes.append(book.title(spec.derived_from) + " × " + str(spec.multiplier))
-	if spec.modifiable and mods.has(key):
-		var pct := 0.0
-		for op in S.OPS:
-			for pair in mods[key]:
-				var m: Dictionary = pair[0]
-				if m.operation != op: continue
-				notes.append("%s   %s %s" % [pair[1], op, str(m.amount)])
-				if op == "Percent": pct += m.amount
-				else: n = Library.change(n, op, m.amount)
-			if op == "Percent": n *= 1.0 + pct / 100.0
+	var result := Library.Owners.apply(book, key, n, mods.get(key, []))
+	details[key] = result
+	notes.append_array(PackedStringArray(result.trace))
+	if result.excess: notes.append("Limit · " + str(result.excess) + " unused")
 	sources[key] = "  ·  ".join(notes)
-	stats[key] = clampf(n, spec.minimum, spec.maximum)
+	stats[key] = result.effective
 	return stats[key]
+
+
+# Contextual preview. Do not assign the weapon, edit a skill or save the result.
+func attack(actor: String, weapon: String, slot: String) -> Dictionary:
+	var move: Dictionary = book.slots(weapon).get(slot, {})
+	if not move: return {}
+	var gear := Library.Owners.effective(book, weapon)
+	var bonus := 0.0
+	if actor:
+		compute(actor, weapon, {}, move.fields)
+		bonus = stats.get("bonus_damage", 0.0)
+	var physical: float = gear.base_damage * (1.0 + bonus / 100.0)
+	return {"weapon": gear.base_damage, "bonus": bonus, "actor_damage": physical,
+		"skill": move.skill, "scale": move.fields.damage_scale, "cost": move.fields.cost,
+		"damage": gear.base_damage * clampf(move.fields.damage_scale * (1.0 + bonus / 100.0), 0, 300) / 100.0}
 
 
 func trigger(event: String, context: Dictionary) -> Array:
 	var results: Array = []
 	for id in active_links:
-		var fx := book.values(id)
+		var fx := Library.Owners.effective(book, id)
 		fx.merge(effect_params.get(id, {}), true)
 		if not fx.trigger or book.values(fx.trigger).event != event or not allowed(fx.condition, context): continue
 		if fx.chance <= 0 or (fx.chance < 100 and rng.randf() * 100 >= fx.chance): continue

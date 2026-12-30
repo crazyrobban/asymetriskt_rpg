@@ -122,7 +122,7 @@ func _convert(row: Dictionary) -> void:
 					for field in fields: fields[field] = _value(target_specs.get(field), fields[field])
 				patches[_one(target)] = changes
 			edit.patches = patches
-	for field in ["scores", "weights"]:
+	for field in ["scores", "weights", "stat_entries"]:
 		if not row.has(field): continue
 		if not row[field] is Dictionary:
 			error = "Invalid " + field

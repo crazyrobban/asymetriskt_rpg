@@ -576,7 +576,8 @@ func _commit(candidate: Book) -> bool:
 
 
 func _review_shared(keys: Array, proceed: Callable) -> bool:
-	if not keys.any(func(id): return book.rows[id].kind in Book.Local.KINDS and baseline.rows.has(id) and book.rows[id] != baseline.rows[id]):
+	var stats := keys.filter(func(id): return book.rows[id].kind == "Stats" and book.rows[id] != baseline.rows.get(id))
+	if not stats and not keys.any(func(id): return book.rows[id].kind in Book.Local.KINDS and baseline.rows.has(id) and book.rows[id] != baseline.rows[id]):
 		return false
 	var previous := Book.new(false)
 	previous.install(baseline)
@@ -586,8 +587,16 @@ func _review_shared(keys: Array, proceed: Callable) -> bool:
 	for id in book.rows:
 		if not proposed.rows.has(id): proposed.rows[id] = book.rows[id]
 	var report := Impact.affected(previous, proposed, keys)
-	if not report: return false
-	ask("Save changes to shared definitions?", Impact.summary(book, report), proceed)
+	var lines := PackedStringArray()
+	if report: lines.append(Impact.summary(book, report))
+	for stat in stats:
+		var affected := Book.Owners.impact(proposed, stat)
+		var count := affected.filter(func(u): return u.item.error != "").size()
+		var before := Book.Owners.impact(previous, stat).size() if previous.rows.has(stat) else 0
+		if before or affected:
+			lines.append("%s   ·   %d → %d owners   ·   %d invalid. Review in Stat rules." % [book.title(stat), before, affected.size(), count])
+	if not lines: return false
+	ask("Save changes to shared definitions?", "\n".join(lines), proceed)
 	return true
 
 

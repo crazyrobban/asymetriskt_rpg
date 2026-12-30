@@ -49,11 +49,11 @@ func compile(rig: Preview, item: String, who: String, slot: String, focus := "")
 				if book.values(id).animation == focus:
 					skill = id
 					break
-		var fields := book.values(skill)
+		var fields := Book.Owners.effective(book, skill)
 		if not skill:
 			for k in S.SKILL: fields[k] = S.SKILL[k][0]
 		if focus != skill: fields.animation = focus
-		fields.merge(book.values(fields.animation), true)
+		fields.merge(Book.Owners.effective(book, fields.animation), true)
 		slot = "@preview"
 		slots[slot] = {"skill": skill, "fields": fields, "tuning": book.motion_settings(fields.animation)}
 	by_id.clear()
@@ -64,9 +64,9 @@ func compile(rig: Preview, item: String, who: String, slot: String, focus := "")
 	if slots.has(slot): selected_id = action_id(slots[slot]) as Preview.Action
 	elif by_id: selected_id = by_id.keys().front() as Preview.Action
 	else: selected_id = A.IDLE
-	var values := book.values(item)
+	var values := Book.Owners.effective(book, item)
 	stats.compute(who, item)
-	var rules := book.values("rules")
+	var rules := Book.Owners.effective(book, "rules")
 	rig.tuning.values.stagger = int(rules.parry_stagger)
 	rig.tuning.values.buffer_ms = rules.buffer_ms
 	rig.tuning.values.hitstop = rules.hitstop

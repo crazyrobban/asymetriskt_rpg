@@ -94,6 +94,23 @@ static func describe(book: Book, row: Dictionary) -> Dictionary:
 	_add(fields, "title", row.title, "Identity")
 	_add(fields, "parent", row.parent, "Identity")
 	if kind == "Weapons": _add(fields, "game_axe", row.get("game_axe", false), "Identity")
+	missing.append_array(Book.Owners.problems(book, id))
+	if kind == "Stats":
+		if row.has("stat_config"): _add(fields, "stat_config", row.stat_config, "Owner rules")
+	else:
+		for stat in Book.Owners.state(book, id):
+			var item := Book.Owners.inspect(book, id, stat)
+			if not item.active: continue
+			var stat_data := book.values(stat)
+			var key := "stat / " + str(book.rows[stat].uuid)
+			var rules := Book.Owners.policy(book, stat)
+			rules.erase("modes")
+			rules.merge({"mode": item.mode, "required": item.required, "unit": stat_data.unit,
+				"minimum": stat_data.minimum, "maximum": stat_data.maximum, "modifiable": stat_data.modifiable})
+			var value := {"base": item.base, "effective": item.effective, "rules": rules}
+			_add(fields, key, value, "Owned stats", book.title(item.origin))
+			fields[key].caption = book.title(stat)
+	if row.has("stat_entries"): _add(fields, "stat_entries", row.stat_entries, "Configuration")
 	var issue := Book.Entries.problem(book, id)
 	if issue: missing.append(issue)
 	var data := book.values(id)

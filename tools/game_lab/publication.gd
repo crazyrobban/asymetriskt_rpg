@@ -359,6 +359,22 @@ func plan(ids: Array) -> Dictionary:
 	var candidate := _validate(proposed)
 	if candidate.error:
 		report.problem = candidate.error
+		# A tighter range can require corrected owners downstream of the stat.
+		var repairs := []
+		for uuid in ids:
+			if drafts[uuid].kind != "Stats": continue
+			var stat: String = drafts[uuid].internal_name
+			var trial := Book.new(false)
+			trial.install(release.library.snapshot())
+			trial.rows[stat] = working.rows[stat]
+			for user in Book.Owners.impact(trial, stat):
+				if not user.item.error: continue
+				var owner: String = trial.rows[user.id].uuid
+				if owner in ids or owner in repairs or not drafts.has(owner): continue
+				if status(owner) != "Published": repairs.append(owner)
+		if repairs and not _validate(_proposed(ids + repairs)).error:
+			report.suggested = repairs
+			return report
 		# Only propose changed dependencies if the revised selection validates.
 		for other in report.kept:
 			var trial := _validate(_proposed(ids + [other]))

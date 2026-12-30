@@ -7,6 +7,7 @@ var ref_list: Array = []
 var edit_link: Callable
 var move_badge: Label
 var technical_open := false
+var stat_editor := preload("res://tools/game_lab/stat_editor.gd").new()
 
 
 func _ready() -> void:
@@ -60,13 +61,15 @@ func details() -> void:
 	if category in POOL: tabs.append("Moveset")
 	if category in ["Characters", "Weapons", "Skills", "Effects", "Traits", "Consumables", "Stat sets"]: tabs.append("Inspect")
 	tabs.append("References")
+	if category == "Stats": tabs.append("Stat rules")
+	elif category in Book.Owners.OWNERS: tabs.append("Stats")
 	if not section in tabs: section = "Properties"
-	var title := label(nav, Rect2(17, 4, 322, 48), row.title, 22)
+	var title := label(nav, Rect2(17, 4, 160, 48), row.title, 22)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.tooltip_text = row.title
 	save_entry = button(nav, Rect2(345, 11, 112, 32), "Save as draft", func():
 		if save_edits([selected]): details())
-	button(nav, Rect2(626, 56, 170, 34), "Save and confirm…", func():
+	button(nav, Rect2(181, 11, 157, 32), "Save and confirm…", func():
 		if save_edits([selected], false, false, true): details()).tooltip_text = "Save the draft, then choose which values to confirm."
 	_entry_state()
 	if previous_path and book.rows.has(previous_path[0]): button(nav, Rect2(465, 11, 69, 32), "‹ Back", back)
@@ -75,7 +78,7 @@ func details() -> void:
 	button(nav, Rect2(722, 11, 74, 32), "Reset", reset_record)
 	for i in tabs.size():
 		var tab: String = tabs[i]
-		var item := button(nav, Rect2(16 + 133 * i, 57, 127, 33), tab, func():
+		var item := button(nav, Rect2(16 + 100 * i, 57, 96, 33), tab, func():
 			section = tab
 			scroll.scroll_vertical = 0
 			details())
@@ -105,6 +108,7 @@ func details() -> void:
 		"Moveset": moveset(row)
 		"References": references()
 		"Inspect": inspect()
+		"Stats", "Stat rules": stat_editor.draw(self)
 	body.custom_minimum_size = Vector2(780, y + 15)
 
 
@@ -147,6 +151,7 @@ func reset_record() -> void:
 				if book.rows[selected].fields.has(key): keep[key] = book.rows[selected].fields[key]
 		book.rows[selected].fields = keep
 		book.rows[selected].erase("entries")
+		book.rows[selected].erase("stat_entries")
 		Book.Local.prune(book, book.rows[selected])
 		if category == "Characters": book.rows[selected].erase("scores")
 		if category == "Proficiency": book.rows[selected].levels = Book.Rewards.START.duplicate(true)
@@ -753,6 +758,7 @@ func inspect() -> void:
 	for k in stats.sources:
 		if "·" in stats.sources[k] and not k in stats_to_show: stats_to_show.append(k)
 	for k in stats_to_show:
+		if not stats.stats.has(k): continue
 		label(body, Rect2(18, y, 175, 40), book.title(k), 14)
 		label(body, Rect2(199, y, 104, 40), String.num(stats.stats[k], 2) + " " + book.values(k).unit, 15, MINT)
 		var notes := label(body, Rect2(310, y, 450, 40), stats.sources[k], 13, DIM)

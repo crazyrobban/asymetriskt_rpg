@@ -26,7 +26,7 @@ func replace_in(book, row: Dictionary) -> Dictionary:
 		# A required link can be implicit in a schema default.
 		if book.rows.get(prop.default_value, {}).get("uuid") == target:
 			next.fields[key] = target
-	for key in ["scores", "weights"]:
+	for key in ["scores", "weights", "stat_entries"]:
 		_check_key(next.get(key, {}))
 	for edit in next.get("entries", {}).values():
 		_check_key(edit.get("patches", {}))

@@ -115,6 +115,32 @@ Open **Extend** or **Full screen** and hover over a property for its meaning, so
 - **Generate fighter** copies the selected template, chooses a seed and personality, and draws techniques without replacement from its proficiency pool. Set the [equipped type’s score](../../docs/screenshots/game-lab-character-proficiency.png) just below Weapon on the character template. Without a profile or local rules, the weapon grants no extra skills. Generated skills stay with that fighter. Editing a profile affects future draws. In Sparring the template supplies the player's axe and pools. Its behaviour settings tune the opposing knight. An explicit behaviour profile takes priority over the blend of weapon, class, subclass and race. Personality adjusts pressure, reaction, accuracy and parry.
 - **Game NPCs** opens the separate catalog of game actors. Combat templates share the Warrior preview rig. They do not spawn new actors in the world.
 
+## Stats on weapons, characters and skills (RPG-154)
+
+Open **Game Data → Weapons → Frostbite → Stats**. The tab shows Base Damage and Weight straight away. It reads the existing properties, so opening the tab creates no data. Select **Erik** and **Heavy** in Attack preview. The current library starts with 100 weapon damage, 0% Bonus Damage and a 100% Heavy attack costing 24. Erik keeps his steel great axe.
+
+1. Choose **+ Wielder bonus → Bonus Damage**, leave the operation on Add and enter 20. The [example preview](../../docs/screenshots/game-lab-stats.png) gives Erik 20 percentage points of Bonus Damage while using Frostbite. The weapon still has 100 base damage. Heavy now previews 120 damage. Switch to **Weapon only** to see it without Erik. The preview uses the lab's damage scale limit of 300%.
+2. To change the weapon itself, select **Base Damage ›** to create its shared rules if needed. Return to Frostbite and choose **+ Item bonus**. Use the operation, amount and optional condition to control the bonus. The two recipients are independent. Remove a local bonus with **×**. A modifier never grants a missing stat.
+3. Edit a base locally to see its override. **Reset** or entering the inherited value restores inheritance. Use **Disabled or inactive** to inspect retained settings, restore a disabled stat, keep an optional stat locally or discard a change. Removing a source preserves a local override for its return.
+4. Save the drafts you want to keep. **Save all** includes newly created rules and any corrections. Use the normal review and publication flow for game changes. The example bonus is absent from the shared library.
+
+### Define a stat
+
+In **Game Data → Stats**, create a definition. Use **Properties** for the design note, category, unit, default, base limits and permission to modify it. **Stat rules → Owner categories** controls availability independently by kind. New custom stats start Universal on Characters, including existing and future characters. Custom stats need a rule that uses them before they affect gameplay.
+
+| Mode | How an owner gets the stat |
+|---|---|
+| Universal | Every compatible owner receives it automatically. Individual owners cannot remove it. |
+| Optional | Use **+ Optional stat** once or inherit it. Set Weapons and Weapon types to Optional to add it to Great axes and choose **Require** for the family. |
+| Granted | On a trait or perk, choose **+ Grant a stat**. Optionally supply a base and make the grant required. |
+| Incompatible | The stat is unavailable for that kind. Review any existing local assignments before publishing. |
+
+Several grants share one value. Equal bases agree. If bases differ, choose a source or enter a local value. **Number and inheritance** controls inheritance, local overrides, step size, display precision, rounding and optional effective limits. Base limits validate authored values. Effective limits apply after modifiers and rounding. The preview reports unused excess. Existing character stats retain their earlier effective limits until edited.
+
+Use **Affected owners** to inspect a shared change. Invalid local bases can be clamped individually, or corrected as a group by clamping or scaling and then clamping. Review the proposed values before applying them. Correct inherited values at their source. Invalid drafts stay editable. Publication checks the combined result and can suggest including corrected owners. Selecting and confirming that group remains a separate decision.
+
+**Define shared stat…** binds a numeric property to shared rules. The original property continues to store the base. Existing schema limits still apply. The linked field, character calculations and supported lab combat inputs use the same [owner resolver](../../game_data/stat_owners.gd). Targeting one particular attack, richer condition checks, temporary calculations and stacking profiles have separate checklist steps.
+
 ## Definition IDs and project storage
 
 Open **Game Data → References → Technical information** on a selected definition to see its permanent ID, readable internal name, dates and links. **Copy ID** copies the UUID. The weapon and armour editors also show the ID under **Identity**. [View the ID panel](../../docs/screenshots/game-lab-identity.png).
@@ -192,7 +218,7 @@ The game reads published definitions only. Missing gameplay overrides use the ga
 
 - [Schema](../../game_data/schema.gd) lists the supported kinds and compact field declarations. [Property definitions](../../game_data/property_definition.gd) expose their defaults, numeric bounds, units, choices and link targets by name. Use `book.properties(kind)` in editors and validation.
 - [Navigation](navigation.gd) controls menu placement. [Editor layout](editor_layout.gd) groups fields and supplies help, with dedicated [weapon](weapon_layout.gd) and [armour](armour_layout.gd) pages. Moving a menu entry or changing a caption leaves the stored kind and field keys intact.
-- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 3. Older definitions keep their links, list order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
+- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 4. Older definitions keep their links, list order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
 - For a future format change, add an ordered migration step and test an older record beside a current one. Preserve UUIDs, relationships and slot order. Use the same upgrade for project files, backup entries and published snapshots.
 
 ## Local and reusable entries (RPG-151)
@@ -219,6 +245,8 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_storage.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_publishing.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_review.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_review_ui.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_stats.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_stats_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_animations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapons.gd

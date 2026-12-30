@@ -18,7 +18,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 
 ### Phase 2 — Calculations
 
-- [ ] 8. Connect [properties and stats](#properties-stats-and-modifier-targeting) to their owners. Distinguish item damage from an actor's damage bonus.
+- [x] 8. Connect [properties and stats](#properties-stats-and-modifier-targeting) to their owners. Distinguish item damage from an actor's damage bonus.
 - [ ] 9. Give modifiers explicit targets. Verify an adjustment to Frostbite's Heavy Attack leaves other attacks alone.
 - [ ] 10. Extend [conditions and tag checks](#tags-and-property-checks-in-conditions) to properties, sources and targets.
 - [ ] 11. Unify permanent and temporary calculations. Check two ordinary +20% bonuses on 100 give 140 regardless of source.
@@ -879,6 +879,8 @@ Extend the existing Game Lab resources. A trigger says when to check, conditions
 - [ ] Keep responsibilities visible in the editor. A trait bundles reusable capabilities, rules, modifiers and effects. A modifier changes a stat. A trigger and conditions decide when an effect acts. A status holds an ongoing state. Tags classify the sources and targets. Stacking groups choose which contributions count and calculation profiles determine the resulting benefit.
 
 ### Required and optional stats in Game Data
+
+RPG-154 adds the [Stats tab and Stat rules](README.md#stats-on-weapons-characters-and-skills-rpg-154). The tab exposes required weapon, skill and effect values alongside optional and granted stats. See the [Frostbite example](../../docs/screenshots/game-lab-stats.png). The grouped editors, calculation profiles and status examples below still have follow-up work.
 
 - [ ] Start each editor with the required stats in their property groups. Show the effective value and its source. For a Great Axe, include Weight and Base Damage automatically. Accept valid inherited values. Flag any missing required value in its group and prevent removing a required stat from an individual weapon.
 - [ ] Use **Add stat** to offer compatible optional stats, excluding duplicates. Try adding Spell Power to an enchanted axe. Keep the ordinary axe unchanged. Show Maximum Sharpness through Sharpenable and avoid adding a second copy manually. Explain which game rule uses an optional stat or flag that it currently has no gameplay effect.

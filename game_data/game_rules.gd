@@ -22,7 +22,7 @@ static func _load_publication(snapshot: String) -> void:
 		push_warning("Ignoring invalid published game data. " + publication.error)
 	mapped.clear()
 	if not book or not book.bound: return
-	var weapon := book.values(book.bound)
+	var weapon := Library.Owners.effective(book, book.bound)
 	var moves := book.slots(book.bound)
 	# Gameplay uses three authored directions. Keep its original timing for
 	# unbound directions, old attacks and every other item in the inventory.

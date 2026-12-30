@@ -204,7 +204,7 @@ func review_values(ids: Array, resume := false, save_mode := false) -> void:
 			var unit: String = field.get("unit", "")
 			var value := service._display(field.value) + unit
 			if pending and field.before != null: value = service._display(field.before) + unit + " → " + value
-			var item := _row(groups[field.group], str(key).capitalize(), field.source, value)
+			var item := _row(groups[field.group], field.get("caption", str(key).capitalize()), field.source, value)
 			if pending and not report.missing:
 				_tick(groups[field.group])
 				_tick(item)

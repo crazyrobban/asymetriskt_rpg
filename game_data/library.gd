@@ -1,5 +1,6 @@
 extends Resource
 ## Authoring data only. Current health, timers and stacks live on each combatant.
+const Owners := preload("res://game_data/stat_owners.gd")
 const Local := preload("res://game_data/local_entries.gd")
 const Entries := preload("res://game_data/inheritance.gd")
 const Rewards := preload("res://game_data/proficiency.gd")
@@ -16,6 +17,8 @@ var npcs := {}
 var past := []
 var future := []
 var error := ""
+var _stat_count := -1
+var _stats := []
 var _schemas := {}
 var _properties := {}
 var check_npcs: Callable
@@ -44,6 +47,7 @@ func snapshot() -> Dictionary:
 
 
 func install(state: Dictionary) -> void:
+	_stat_count = -1
 	rows = state.rows
 	bound = state.bound
 	npcs = state.npcs
@@ -75,6 +79,13 @@ func properties(kind: String) -> Dictionary:
 
 func ids(kind: String) -> Array:
 	return rows.keys().filter(func(k): return rows[k].kind == kind)
+
+
+func stat_ids() -> Array:
+	if _stat_count != rows.size():
+		_stats = ids("Stats")
+		_stat_count = rows.size()
+	return _stats
 
 
 func weapon_types(exclude := "") -> Array:
@@ -166,6 +177,10 @@ func edit_field(id: String, key: String, value: Variant) -> void:
 		Entries.edit_list(self, id, key, value)
 		Local.prune(self, rows[id])
 		return
+	if rows[id].kind == "Stats" and not rows[id].has("stat_config"):
+		# Preserve the old effective limits when editing a legacy base range.
+		var old := Owners.policy(self, id)
+		Owners.configure(self, id, {"floor": old.floor, "ceiling": old.ceiling})
 	var base = inherited(id, key)
 	if (rows[id].parent or rows[id].kind == "Armour") and Store._equivalent(value, base):
 		reset_field(id, key)
@@ -210,6 +225,12 @@ func create(kind: String, name_text: String, copy := "", parent := "") -> String
 	if copy: Local.rekey_copy(self, rows[id])
 	rows[id].title = caption
 	Ids.stamp(rows[id])
+	_stat_count = -1
+	if kind == "Stats":
+		if copy:
+			if rows[id].has("stat_config"): rows[id].stat_config.erase("field")
+		else:
+			Owners.configure(self, id, {"modes": {"Characters": "Universal"}, "floor": null, "ceiling": null})
 	if kind == "Proficiency" and not copy: rows[id].levels = Rewards.START.duplicate(true)
 	if kind == "Animations" and not copy and not parent: rows[id].fields.clip = "Unassigned"
 	return id
@@ -219,6 +240,9 @@ func links(id: String, direct_only := false) -> Array:
 	var row: Dictionary = rows[id]
 	var result := []
 	if row.parent: result.append(row.parent)
+	# Automatic availability is a publication dependency. Only authored
+	# references should prevent deleting an otherwise unused custom stat.
+	result.append_array(Owners.links(self, id) if direct_only else row.get("stat_entries", {}).keys())
 	result.append_array(row.get("scores", {}).keys())
 	result.append_array(row.get("weights", {}).keys())
 	for level in row.get("levels", []):
@@ -286,7 +310,7 @@ func affected_weapons(id: String, slot := "", key := "") -> Array:
 
 
 func remove(id: String) -> bool:
-	if not rows.has(id) or id == bound or not references(id).is_empty() or id == "hero": return false
+	if not rows.has(id) or id == bound or id == "hero" or Owners.builtin(self, id) or not references(id).is_empty(): return false
 	checkpoint()
 	var old: Dictionary = rows[id]
 	rows.erase(id)
@@ -381,7 +405,7 @@ func slots(id: String, include_removed := false, skip_patch := "") -> Dictionary
 				continue
 			if m.has("skill"):
 				var skill: String = m.skill
-				var fields := values(skill)
+				var fields := Owners.effective(self, skill)
 				result[slot] = {"skill": skill, "fields": fields, "source": k, "from": {}, "removed": false, "layers": []}
 			if not result.has(slot) or result[slot].removed: continue
 			var entry: Dictionary = result[slot]
@@ -393,7 +417,7 @@ func slots(id: String, include_removed := false, skip_patch := "") -> Dictionary
 	# afterwards, including inherited rules, so a swap never resets the skill.
 	for slot in result:
 		var entry: Dictionary = result[slot]
-		entry.fields.merge(values(entry.fields.animation))
+		entry.fields.merge(Owners.effective(self, entry.fields.animation))
 		entry.tuning = motion_settings(entry.fields.animation)
 		var layers: Array = entry.layers
 		entry.erase("layers")
@@ -488,6 +512,9 @@ func validate(require_starter := true, draft := false) -> String:
 		if not r.get("created", "") is String or not r.get("modified", "") is String: return "Invalid timestamps for " + id
 		if not r.get("title") is String or not r.get("note") is String or r.title.strip_edges().is_empty(): return "Invalid title"
 		if not r.get("fields") is Dictionary or not r.get("moves") is Dictionary or not r.get("parent") is String: return "Invalid contents of " + id
+	for id in rows:
+		var structure := Owners.structure(self, id)
+		if structure: return title(id) + " / " + structure
 	var local_error := Local.validate(self, identities)
 	if local_error: return local_error
 	var required_types := {"hero": "Characters", "rules": "Combat rules", "strength": "Stats", "health": "Stats", "heavy_motion": "Animations", "hit": "Triggers"}
@@ -546,7 +573,7 @@ func validate(require_starter := true, draft := false) -> String:
 		var r: Dictionary = rows[id]
 		if r.kind == "Stats":
 			var stat := values(id)
-			if stat.minimum > stat.base or stat.maximum < stat.base: return "Check limits for " + r.title
+			if not draft and (stat.minimum > stat.base or stat.maximum < stat.base): return "Check limits for " + r.title
 			var seen := {}
 			var current: String = id
 			while current:
@@ -580,6 +607,10 @@ func validate(require_starter := true, draft := false) -> String:
 				if not S.Motions.compatible(original.clip, entry.fields.clip): return "Incompatible animation for " + title(id)
 				for key in entry.fields:
 					if not _valid_property(patch_specs[key], entry.fields[key]): return "Outside limits: " + title(id) + " / " + key
+	if not draft:
+		for id in rows:
+			var issues := Owners.problems(self, id)
+			if issues: return title(id) + " / " + issues[0]
 	return ""
 
 
