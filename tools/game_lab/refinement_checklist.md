@@ -24,6 +24,14 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 - [ ] 11. Unify permanent and temporary calculations. Check two ordinary +20% bonuses on 100 give 140 regardless of source.
 - [ ] 12. Add [stacking groups](#modifier-stacking-and-reusable-stacking-groups), limits, diminishing returns and reusable calculation profiles.
 
+### Phase 1 and 2 audit
+
+Complete this audit after Step 12 and before starting Phase 3. Keep the existing step numbers.
+
+- [ ] Revisit the original goals and decisions added during Steps 1–12. For each commitment, record what is complete, partial, missing or deliberately deferred. Keep optional [Game Lab ideas](IDEAS.md) separate from agreed work.
+- [ ] Verify the results against the code, tests and a Frostbite and Erik walkthrough. Check the data model, editor controls, inheritance and resets, reusable entries, review and publishing, calculations and the behaviour available in Playtest and the game. Record gaps even when the parent step is checked off.
+- [ ] Update the roadmap for Phases 3–9. Give each outstanding commitment a phase, dependencies and a testable completion check. Flag any gaps that need attention before Phase 3 and record open decisions in the [handover](../../SESSION_HANDOVER.md).
+
 ### Phase 3 — Gameplay resources
 
 - [ ] 13. Extend [triggers and effects](#effects-conditions-and-statuses). Catch incompatible event assignments such as an On hit effect intended for On parry.
