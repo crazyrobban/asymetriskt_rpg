@@ -734,3 +734,40 @@ Concussive combines a stagger modifier and an Expose effect. Expose the five set
 - [ ] Test stagger inheritance separately. Set the Concussive default to 30%, Mace to 50% and an individual mace to 80%. Reset the individual value to inherit 50%, then reset the type to inherit 30%. Change the default again and check that both follow it. Repeat after saving and reopening Game Lab.
 - [ ] In Playtest, use the same target, structural damage and random seed for each weapon. Test below and above the impact thresholds. Inspect the active modifier, chance, result and duration. Verify that changing one weapon's parameters never adds a second copy of the trait or changes another weapon.
 - [ ] Try other parameter types with Flammable (ignition chance and duration), Conductive (lightning susceptibility and radius), Poisonous (poison type, magnitude and chance), Reinforced (structural damage reduction), Regenerating (amount, interval and delay), Coatable (coating types and duration), Self-Illuminating (light intensity, colour and radius), Cursed (effect, trigger and removal rules) and Water Breathing (duration and stamina cost).
+
+## Direct item bonuses, modifiers and effects in the editor
+
+Let designers finish common tasks inside the item or skill editor. A direct bonus is a local modifier. Use the same calculations, targeting and stacking rules for local and shared modifiers.
+
+### Choose where to edit
+
+| What the designer wants | Where to make the change |
+|---|---|
+| Reduce one Iron Great Axe from 5 kg to 4 kg or raise its base damage from 80 to 90 | Override that property on the axe. Show the final value and **Restore base**. |
+| Increase damage only for this axe's Heavy Attack | Override that skill's damage setting on the axe. |
+| Give the wielder 10 Strength or improve all their fire damage | Add a character bonus under **Bonuses & Modifiers**. |
+| Grant several weapons +15% damage against demons | Link a reusable modifier with a target condition. |
+| Give a sword a chance to ignite enemies | Add a triggered effect to that sword. |
+| Reuse a package of rules, modifiers and effects | Assign a trait such as Vampiric Weapon. |
+
+### Add a bonus without leaving the item
+
+- [ ] In weapon and armour editors, offer **Add bonus** and **Link reusable modifier**. List each bonus with its source and a plain-language summary. Try +10 Strength, +15 percentage points of fire resistance and +50 maximum health.
+- [ ] Choose **Character → Attributes → Strength → Increase by value → 10**. Show a preview of 25 → 35. **Add** puts the local bonus in the current draft. **Cancel** returns to the editor with the previous inputs intact. A local bonus needs no separate name.
+- [ ] Offer increase or decrease by value or percentage. For percentage stats, distinguish percentage points from relative changes. Starting at 20% fire resistance, +10 percentage points gives 30% and a 10% relative increase gives 22%. Show the calculation before saving. Keep Multiply, Set fixed value, Set minimum and Set maximum under **Advanced**.
+- [ ] Use automatic activation defaults. Character bonuses apply while the source item is equipped, including when sheathed. Weapon bonuses apply when using that weapon. Skill bonuses apply when using that skill. Show a short summary instead of another mandatory dropdown.
+- [ ] In **Advanced**, add conditions, target restrictions and a stacking group. Try +10 Strength below 30% health with a Great Axe equipped. Compare a sheathed sword granting +10 Strength with a bonus of +20% slashing damage restricted to strikes from that sword. Test a bow swap, an item in the backpack and a strike from the other hand.
+- [ ] Preview more targets such as equipped armour, all skill costs, Shield Bash impact, heavy attacks, outgoing Bleeding duration, incoming poison duration and nearby allies. For an aura, show how allies enter and leave its range.
+
+### Add an effect and choose its trigger
+
+- [ ] Offer **Add effect** and **Link reusable effect** directly in the item and skill editors. On a flaming sword choose **On successful hit → Apply status → Burning → 25% chance**. Default to the struck enemy and show Burning's inherited settings. Confirm a miss makes no roll and a qualifying hit rolls once. Use a repeatable seed to inspect both successful and failed applications.
+- [ ] Select an existing trigger in place. Where a new trigger is needed, let designers name it, choose a supported event and return to the same draft. Explain when the event fires. A new trigger label alone cannot create a new gameplay event.
+- [ ] Compare an immediate effect, a status application and a change to the current hit. Restore 10 stamina on a successful parry, have Ignite apply Burning after contact and evaluate Backstab against Exposed before damage. Show only the relevant controls. Allow inline conditions under **Advanced**.
+- [ ] Offer **Save as reusable modifier**, **Save as reusable effect** and **Save as reusable condition**. Name the shared definition, return to the same editor and replace the local copy with a link. Check that the bonus or effect still applies once. Preview affected users before editing a shared definition. Keep local edits scoped to the current item or skill.
+
+### Inherit individual entries
+
+- [ ] Show **Override**, **Disable** and **Restore** on inherited entries and **Edit** and **Remove** on local additions. Store changes per entry so adding a local bonus keeps future links to the type and material. Apply this approach to modifiers, traits, effects, skills and tags.
+- [ ] Give Great Axe +5 Strength, its material +10 percentage points of fire resistance and one Iron Great Axe +15 maximum stamina locally. Disable the inherited Strength bonus on that axe, add a new bonus to the type and confirm the new bonus still arrives. Restore Strength and verify the current inherited value returns. Check that other axes never receive the local stamina bonus.
+- [ ] Save and reopen the item. In Character and Playtest, equip, sheathe, switch and unequip it. Show which modifiers are active, which conditions failed and where each triggered effect came from. Confirm removing the item removes its equipment bonuses while an existing status follows its own expiry rules.
