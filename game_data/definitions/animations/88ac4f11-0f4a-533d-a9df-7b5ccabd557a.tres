@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"clip": "Bash"
+},
+&"internal_name": "bash_motion",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Stepping bash",
+&"uuid": "88ac4f11-0f4a-533d-a9df-7b5ccabd557a"
+}

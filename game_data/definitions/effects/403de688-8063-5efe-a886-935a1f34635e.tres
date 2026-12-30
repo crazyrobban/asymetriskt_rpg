@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 3,
+"chance": 100,
+"duration": 6,
+"interval": 1
+},
+&"internal_name": "dot_shock",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Shock",
+&"uuid": "403de688-8063-5efe-a886-935a1f34635e"
+}

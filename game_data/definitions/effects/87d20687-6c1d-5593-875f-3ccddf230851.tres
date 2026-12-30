@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 20,
+"duration": 8,
+"operation": "Add",
+"stat": "514b610a-b7f0-55ab-a01a-ece9b27477e9",
+"target": "Self",
+"trigger": "3c40119f-3e40-59bd-8f97-c3afc3d9e6df"
+},
+&"internal_name": "fx_health_regen",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Regrowth",
+&"uuid": "87d20687-6c1d-5593-875f-3ccddf230851"
+}

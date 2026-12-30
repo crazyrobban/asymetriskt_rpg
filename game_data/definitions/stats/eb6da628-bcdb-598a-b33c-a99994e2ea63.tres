@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 80,
+"category": "Pools",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "max_mana",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Max Mana",
+&"uuid": "eb6da628-bcdb-598a-b33c-a99994e2ea63"
+}

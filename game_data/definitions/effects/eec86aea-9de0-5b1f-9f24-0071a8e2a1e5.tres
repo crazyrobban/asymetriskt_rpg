@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 3,
+"chance": 100,
+"duration": 6,
+"interval": 1
+},
+&"internal_name": "dot_corrosion",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Corrosion",
+&"uuid": "eec86aea-9de0-5b1f-9f24-0071a8e2a1e5"
+}

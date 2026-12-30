@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Resistance",
+"maximum": 100,
+"unit": "%"
+},
+&"internal_name": "curse_resist",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Curse Resist",
+&"uuid": "41fc9839-51fc-5b5f-8435-e03a4e5f56fa"
+}

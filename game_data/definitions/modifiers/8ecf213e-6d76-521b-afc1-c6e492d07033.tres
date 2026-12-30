@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"operation": "Percent",
+"stat": "dc174367-e383-5d86-93c8-dea9d1b9fb2a"
+},
+&"internal_name": "improve_gold_find",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Gold Find +10%",
+&"uuid": "8ecf213e-6d76-521b-afc1-c6e492d07033"
+}

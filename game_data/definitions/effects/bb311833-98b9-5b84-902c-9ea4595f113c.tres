@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"duration": 4,
+"operation": "Add",
+"stat": "51d121be-4e69-5b9a-8b96-60932ff7a92b",
+"target": "Self",
+"trigger": "3c40119f-3e40-59bd-8f97-c3afc3d9e6df"
+},
+&"internal_name": "fx_lifesteal",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Lifesteal",
+&"uuid": "bb311833-98b9-5b84-902c-9ea4595f113c"
+}

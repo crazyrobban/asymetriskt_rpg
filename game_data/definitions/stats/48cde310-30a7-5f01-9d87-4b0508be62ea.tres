@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 10,
+"category": "Attributes",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "intelligence",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Intelligence",
+&"uuid": "48cde310-30a7-5f01-9d87-4b0508be62ea"
+}

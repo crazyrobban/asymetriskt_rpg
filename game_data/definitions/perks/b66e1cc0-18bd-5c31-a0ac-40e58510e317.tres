@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"effects": ["e4597cb5-6299-5412-9df2-80081a5e409d"]
+},
+&"internal_name": "riposte",
+"kind": "Perks",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Riposte",
+&"uuid": "b66e1cc0-18bd-5c31-a0ac-40e58510e317"
+}

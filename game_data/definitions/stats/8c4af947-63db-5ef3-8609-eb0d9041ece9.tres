@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Adventure",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "persuasion",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Persuasion",
+&"uuid": "8c4af947-63db-5ef3-8609-eb0d9041ece9"
+}

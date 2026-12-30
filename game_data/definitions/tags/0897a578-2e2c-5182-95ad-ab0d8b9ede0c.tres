@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "tag_slashing",
+"kind": "Tags",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Slashing",
+&"uuid": "0897a578-2e2c-5182-95ad-ab0d8b9ede0c"
+}

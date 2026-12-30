@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"behaviour": "61860d7b-c6b0-5603-91b8-e4da81f8c90b"
+},
+&"internal_name": "knight",
+"kind": "Classes",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Knight",
+&"uuid": "9c9c04ef-f571-558b-b51c-511fc9bc8ab3"
+}

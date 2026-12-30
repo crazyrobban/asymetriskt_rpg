@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"stat": "1843d444-2435-5e25-a9a6-03854fd9d2a7"
+},
+&"internal_name": "bonus_fire_damage",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Fire Damage +10",
+&"uuid": "7172e2f1-410e-542a-a0eb-c8ebddaae49a"
+}

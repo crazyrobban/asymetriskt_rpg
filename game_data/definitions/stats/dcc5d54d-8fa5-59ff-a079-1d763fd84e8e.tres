@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Adventure",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "experience_rate",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Experience Rate",
+&"uuid": "dcc5d54d-8fa5-59ff-a079-1d763fd84e8e"
+}

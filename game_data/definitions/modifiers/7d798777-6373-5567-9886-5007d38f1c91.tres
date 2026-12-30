@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 25,
+"operation": "Minimum",
+"stat": "7bed0e87-9141-52dd-8bd2-ff806bc3d089"
+},
+&"internal_name": "iron_skin",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Armour floor",
+&"uuid": "7d798777-6373-5567-9886-5007d38f1c91"
+}

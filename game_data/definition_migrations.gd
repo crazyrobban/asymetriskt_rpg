@@ -1,0 +1,19 @@
+extends RefCounted
+## Record format is independent of the version 7 snapshot container.
+## Upgrade owned dictionaries only. Stores compare upgraded records so loading
+## or saving another definition never rewrites an untouched legacy file.
+const CURRENT := 1
+
+
+static func upgrade(record: Dictionary) -> String:
+	var version = record.get("schema_version", 0)
+	if not version is int or version < 0 or version > CURRENT:
+		return "Unsupported definition version %s on %s" % [version, record.get("internal_name", "unknown")]
+	if version == 0:
+		# Original UUID files were unversioned. Early records may use implicit
+		# slot order. Preserve the observed order before Godot sorts dictionaries.
+		var moves = record.get("moves", {})
+		if moves is Dictionary and moves and not record.has("slot_order"):
+			record.slot_order = moves.keys()
+		record.schema_version = 1
+	return ""

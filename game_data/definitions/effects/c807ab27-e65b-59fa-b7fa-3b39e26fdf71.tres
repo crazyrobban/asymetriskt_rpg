@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 10,
+"operation": "Add",
+"stat": "a0c48a14-3073-5a63-95c8-b73b75ac1a61",
+"target": "Self",
+"trigger": "7db6b254-b7d4-54dd-9408-72a5b376b41c"
+},
+&"internal_name": "kill_energy",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Second wind",
+&"uuid": "c807ab27-e65b-59fa-b7fa-3b39e26fdf71"
+}

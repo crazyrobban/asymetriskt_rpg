@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 15,
+"stat": "b3d5b94a-4d51-5959-bad4-3ff862e9c3d7"
+},
+&"internal_name": "resist_magic",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Magic resistance +15",
+&"uuid": "f8f839c7-7f78-5d1e-a5c3-5324059290f8"
+}
