@@ -61,7 +61,7 @@ static func fields(kind: String) -> Dictionary:
 			"modifiable": [true], "derived_from": ["", "@Stats"], "multiplier": [0, -100, 100, 0.1, ""]}
 	elif kind == "Modifiers":
 		f = {"stat": ["strength", "@Stats"], "operation": ["Add", OPS], "amount": [5, -10000, 10000, 0.1, ""],
-			"condition": ["", "@Conditions"], "scope": ["", "@Tags"], "recipient": ["Wielder", ["Wielder", "Item"]], "targeting": [{}]}
+			"condition": ["", "@Conditions"], "scope": ["", "@Tags"], "timing":["Automatic", ["Automatic","On attack start","On hit"]], "recipient": ["Wielder", ["Wielder", "Item"]], "targeting": [{}]}
 	elif kind == "Effects":
 		f = {"trigger": ["hit", "@Triggers"], "target": ["Enemy", ["Enemy", "Self"]], "condition": ["", "@Conditions"],
 			"stat": ["health", "@Stats"], "operation": ["Subtract", OPS], "amount": [5, -10000, 10000, 0.1, ""],

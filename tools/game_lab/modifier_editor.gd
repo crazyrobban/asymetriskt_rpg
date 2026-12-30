@@ -114,7 +114,7 @@ func start(desk, use := {}) -> void:
 			var key: String = "local" if grant.source == host_id else work.rows[grant.source].uuid
 			raw = Book.Entries.rule(work.rows[host_id], "modifiers").get("patches", {}).get(grant.id, {}).get(key, {})
 	else:
-		mod = {"condition": "", "scope": "", "recipient": "Wielder", "operation": "Percent", "amount": 20.0,
+		mod = {"timing":"Automatic", "condition": "", "scope": "", "recipient": "Wielder", "operation": "Percent", "amount": 20.0,
 			"stat": Book.Owners.register_field(work, "Skills", "damage_scale"), "targeting": T.rule("Skills")}
 		mod.targeting.mode = "Specific"
 	cfg = mod.targeting
@@ -348,6 +348,16 @@ func draw() -> void:
 				mod[key] = values[i]
 				draw())
 			_restore(key, mod, inherited)
+			y += 39
+		if mod.condition:
+			var timings := Book.Timing.choices(work,mod)
+			if not mod.get("timing","Automatic") in timings: mod.timing = "Automatic"
+			var labels := timings.duplicate()
+			labels[0] = "Automatic · " + Book.Timing.automatic(work,mod)
+			_label("Check timing" + (" *" if mod.get("timing","Automatic") != "Automatic" else ""))
+			_choice(163,381,labels,timings.find(mod.get("timing","Automatic")),func(i):
+				mod.timing = timings[i]
+				draw())
 			y += 39
 		_button(18, 330, ("Hide" if show_planned else "Show") + " planned functionality", func():
 			show_planned = not show_planned

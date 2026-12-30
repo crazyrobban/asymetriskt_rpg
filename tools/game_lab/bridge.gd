@@ -23,6 +23,7 @@ var last_dodges := 0
 var base_speed := 100.0
 var speed := 100.0
 var movement := 100.0
+var last_stamina := -1.0
 var last_health := -1.0
 var consumable := ""
 
@@ -203,6 +204,7 @@ func context(rig) -> Dictionary:
 
 func refresh_stats(rig) -> void:
 	last_health = rig.trial.hp[0]
+	last_stamina = rig.trial.stamina
 	stats.compute(actor, weapon, context(rig))
 	speed = stats.stats.get("attack_speed", 100)
 	movement = stats.stats.get("movement_speed", 100)
@@ -233,7 +235,7 @@ func event(rig, event_name: String, id: int) -> void:
 
 func tick(rig) -> void:
 	var t = rig.trial
-	if last_health != t.hp[0]: refresh_stats(rig)
+	if last_health != t.hp[0] or ("stamina" in stats.watched and last_stamina != t.stamina): refresh_stats(rig)
 	if not t.options.effects: return
 	if t.parries > last_parries: event(rig, "On parry", A.PARRY)
 	if t.dodges > last_dodges: event(rig, "On dodge", A.DODGE)

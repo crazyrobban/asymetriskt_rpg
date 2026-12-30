@@ -15,6 +15,7 @@ var effect_sources := {}
 var target_context := {}
 var target_trace := []
 var disabled_grants := []
+var watched := []
 var gear := {}
 var rng := RandomNumberGenerator.new()
 
@@ -27,7 +28,7 @@ func allowed(condition: String, context: Dictionary) -> bool:
 	return Library.Local.allowed(book, condition, context)
 
 
-func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dictionary = {}, skill := "", slot := "") -> Dictionary:
+func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dictionary = {}, skill := "", slot := "", event := {}) -> Dictionary:
 	var unit := book.values(actor)
 	var equipment := Library.Owners.effective(book, weapon)
 	stats.clear()
@@ -58,7 +59,11 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 		if not inputs.has(k): inputs[k] = resolved.base
 	target_context = Library.Targets.context(book, actor, weapon, skill, slot, inputs)
 	target_context.disabled = disabled_grants
+	target_context.skill_fields = extra
+	for key in ["target","target_inputs","start","direction"]:
+		if event.has(key): target_context[key] = event[key]
 	target_trace.clear()
+	watched.clear()
 	var modifiers := Library.Targets.collect(book, target_context, actor, "Characters", target_trace)
 	var item_result := Library.Targets.evaluate(book, target_context, weapon, "Weapons", equipment)
 	gear = item_result.fields
@@ -105,11 +110,17 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 			if mod.stat and not inputs.has(mod.stat):
 				inactive.append(book.title(grant.id) + " / missing " + book.title(mod.stat))
 				continue
-			if not mod.stat or (mod.scope and not mod.scope in tags) or not allowed(mod.condition, inputs): continue
+			if not mod.stat or (mod.scope and not mod.scope in tags): continue
+			if mod.condition:
+				var decision := Library.Timing.evaluate(book,mod,target_context)
+				watched.append_array(decision.dependencies)
+				if decision.state != 1: continue
 			if not modifiers.has(mod.stat): modifiers[mod.stat] = []
 			modifiers[mod.stat].append([mod, book.title(id) if id != "action" else "Skill"])
 	for key in inputs:
 		if book.rows.has(key) and book.rows[key].kind == "Stats": _stat(key, inputs, modifiers)
+	for line in target_trace:
+		if line.has("condition"): watched.append_array(line.condition.dependencies)
 	return stats
 
 
@@ -131,12 +142,27 @@ func _stat(key: String, base: Dictionary, mods: Dictionary) -> float:
 
 
 # Contextual preview. Do not assign the weapon, edit a skill or save the result.
-func attack(actor: String, weapon: String, slot: String) -> Dictionary:
+func begin_attack(actor: String, weapon: String, slot: String, inputs := {}, target := "", target_inputs := {}) -> Dictionary:
+	var move: Dictionary = book.slots(weapon).get(slot,{})
+	if not move: return {}
+	var ctx := Library.Targets.context(book,actor,weapon,move.skill,slot,inputs)
+	ctx.target = target
+	ctx.target_inputs = target_inputs
+	ctx.skill_fields = move.fields
+	return ctx.duplicate(true)
+
+
+func attack(actor: String, weapon: String, slot: String, event := {}) -> Dictionary:
+	# A projectile keeps its original owner, source and slot after a weapon swap.
+	if event.has("start"):
+		actor = event.start.actor
+		weapon = event.start.weapon
+		slot = event.start.slot
 	var move: Dictionary = book.slots(weapon).get(slot, {})
 	if not move: return {}
 	var bonus := 0.0
 	if actor:
-		compute(actor, weapon, {}, move.fields, move.skill, slot)
+		compute(actor, weapon, event.get("inputs",{}), move.fields, move.skill, slot, event)
 		bonus = stats.get("bonus_damage", 0.0)
 	else:
 		target_context = Library.Targets.context(book, "", weapon, move.skill, slot)
@@ -144,6 +170,7 @@ func attack(actor: String, weapon: String, slot: String) -> Dictionary:
 		var weapon_result := Library.Targets.evaluate(book, target_context, weapon, "Weapons", Library.Owners.effective(book, weapon))
 		gear = weapon_result.fields
 		target_trace = weapon_result.trace
+	target_context.skill_fields = move.fields
 	var action := Library.Targets.evaluate(book, target_context, move.skill, "Skills", move.fields)
 	var physical: float = gear.base_damage * (1.0 + bonus / 100.0)
 	return {"weapon": gear.base_damage, "bonus": bonus, "actor_damage": physical,
@@ -157,10 +184,11 @@ func trigger(event: String, context: Dictionary) -> Array:
 	for id in active_links:
 		var fx := Library.Owners.effective(book, id)
 		fx.merge(effect_params.get(id, {}), true)
+		var ctx := {"inputs":context}
 		if target_context:
-			var ctx := target_context.merged({"direction": "Self" if fx.target == "Self" else "Outgoing", "inputs": context, "source": effect_sources.get(id, target_context.weapon)}, true)
+			ctx = target_context.merged({"direction": "Self" if fx.target == "Self" else "Outgoing", "inputs": context, "source": effect_sources.get(id, target_context.weapon)}, true)
 			fx = Library.Targets.evaluate(book, ctx, id, "Effects", fx).fields
-		if not fx.trigger or book.values(fx.trigger).event != event or not allowed(fx.condition, context): continue
+		if not fx.trigger or book.values(fx.trigger).event != event or Library.Conditions.check_id(book,fx.condition,ctx).state != 1: continue
 		if fx.chance <= 0 or (fx.chance < 100 and rng.randf() * 100 >= fx.chance): continue
 		var stack: Array = pending.get(id, [])
 		if stack.size() > 0:

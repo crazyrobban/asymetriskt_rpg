@@ -37,6 +37,7 @@ static func _add(fields: Dictionary, key: String, value: Variant, group: String,
 
 
 static func _active(key: String, data: Dictionary) -> bool:
+	if key == "timing" and data.get(key) == "Automatic": return false
 	if key == "logic": return not data.get("logic",{}).is_empty()
 	if data.get("logic",{}) and key in ["stat","compare","threshold","mode","children","negate"]: return false
 	if key == "targeting" and not data.get(key): return false

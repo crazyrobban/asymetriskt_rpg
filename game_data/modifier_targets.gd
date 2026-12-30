@@ -148,6 +148,7 @@ static func compatible(kind: String, other: String) -> bool:
 
 static func issue(book, mod: Dictionary) -> String:
 	var cfg: Dictionary = mod.get("targeting", {})
+	if mod.get("timing","Automatic") not in book.Timing.choices(book,mod): return "Incompatible condition timing"
 	if not cfg: return ""
 	if not book.rows.has(mod.stat) or book.Owners.mode(book, mod.stat, cfg.kind) == "Incompatible":
 		return "Select a compatible stat"
@@ -257,7 +258,12 @@ static func check(book, mod: Dictionary, owner: String, id: String, ctx: Diction
 	if cfg.kind == "Effects" and flags.direction != "Both" and ctx.get("direction", "Outgoing") not in [flags.direction, "Self"]:
 		reason = "Different direction"
 	if mod.scope and mod.scope not in ctx.get("tags", tags): reason = "Missing equipment tag"
-	if mod.condition and not book.Local.allowed(book, mod.condition, ctx.get("inputs", {})): reason = "Condition unmet"
+	if mod.condition and not reason:
+		var check_result: Dictionary = book.Timing.evaluate(book,mod,ctx)
+		match_result.condition = check_result
+		if check_result.state != 1:
+			match_result.state = "Inactive"
+			match_result.reason = check_result.reason if check_result.reason else ("Condition unavailable" if check_result.state == -1 else "Condition unmet")
 	if reason: return {"state": "Inactive", "reason": reason}
 	return match_result
 
@@ -340,6 +346,7 @@ static func moves(book, actor: String, weapon: String, inputs := {}, disabled :=
 		var move: Dictionary = moveset[slot]
 		var ctx := context(book, actor, weapon, move.skill, slot, inputs)
 		ctx.disabled = disabled
+		ctx.skill_fields = move.fields
 		var preview := evaluate(book, ctx, move.skill, "Skills", move.fields)
 		move.fields = preview.fields
 		move.trace = preview.trace

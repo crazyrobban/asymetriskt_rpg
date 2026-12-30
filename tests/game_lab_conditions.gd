@@ -105,5 +105,29 @@ func _initialize() -> void:
 	var copy := Book.new(false)
 	check(copy.restore_data(Book.Ids.new().encode(book.data())) and copy.validate() == "", "Round trip " + copy.error)
 	check(copy.values(linked).logic == book.values(linked).logic, "Stable node ids")
+	var stats := Stats.new(book)
+	var scale := Book.Owners.register_field(book,"Skills","damage_scale")
+	var cfg := Book.Targets.rule("Skills")
+	cfg.mode = "Specific"
+	cfg.include = [Book.Targets.one(book,"heavy")]
+	var fields := {"stat":scale,"targeting":cfg,"operation":"Percent","amount":50,"condition":rule}
+	var token := Book.Local.add(book,"frost","modifiers",fields,"Winter bonus")
+	book.rows[rule].fields.logic = leaf
+	var start := stats.begin_attack("erik","frost","heavy",{"stamina":48})
+	var event := {"start":start,"inputs":{"stamina":24}}
+	var hit := stats.attack("erik","steel_axe","light",event)
+	check(hit.damage == 100 and hit.trace[0].condition.timing == "On hit","Check after cost")
+	book.record(token).fields.timing = "On attack start"
+	hit = stats.attack("erik","steel_axe","light",event)
+	check(hit.damage == 150 and hit.trace[0].condition.left.value == 48,"Capture source and starting value")
+	book.record(token).fields.erase("timing")
+	book.rows[rule].fields.logic = target
+	var foe := book.create("Characters","Test target", "erik")
+	book.edit_field(foe,"tags",[second])
+	event.target = foe
+	check(stats.attack("erik","frost","heavy",event).damage == 150, "Struck target matches")
+	event.target = "erik"
+	check(stats.attack("erik","frost","heavy",event).damage == 100, "Isolate target")
+	check(not book.validate(), "Timing validation " + book.validate())
 	print("Game Lab conditions complete, errors ", errors)
 	quit(errors)
