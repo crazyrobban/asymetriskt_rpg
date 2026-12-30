@@ -3,7 +3,7 @@
 Keep future Game Lab ideas here in English. For a proposal that spans the editor and the game, describe the tool or experiment here and link to the [gameplay idea in Swedish](../../IDEAS.md). The [guide](README.md) describes the current beta. The [refinement checklist](refinement_checklist.md#proposed-implementation-priorities) sets the agreed priorities. Earlier design sketches below may overlap work already done. Names, layouts and numbers are examples to try.
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
-- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Inheritance](#inheritance) · [Animation library](#animation-library)
+- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
@@ -91,6 +91,12 @@ Keep linked definitions in separate Godot `.tres` resources that open from the e
 | Crushing Strike | 130% | 35 | 0 | Armour damage and a chance of knockdown |
 
 Parry could use different clips for an axe, sword, dagger or shield. A warhammer might share Light Attack, Heavy Attack, Shaft Bash and Parry while adding a smashing overhead blow. Try the same components on a locked door with an animation, a consumed lockpick and an unlock effect.
+
+### Hierarchical tags
+
+In Step 10, categories only organise the tag library. Later, consider letting designers explicitly link a tag to a parent. If *Frost* has the parent *Elemental*, assigning *Frost* to Frostbite would let Erik use a ring that requires *Elemental*. A weapon tagged only *Elemental* would still fail a *Frost* check. Moving a tag between categories would leave these relationships unchanged.
+
+Show how each match was derived, prevent circular links and count a match only once even if several tags imply it. Preview affected conditions before changing a parent. Until then, a reusable **ANY** condition can group *Frost*, *Fire* and *Lightning* for the ring.
 
 ### Stats and modifiers
 
