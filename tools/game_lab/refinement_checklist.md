@@ -1,26 +1,35 @@
 # Game Lab refinement checklist
 
-## Armour protection and durability
+## Armour protection and structural damage
 
 These are proposed changes to the [armour editor](README.md#create-armour-armour-types-and-materials). All numbers below are starting values for playtesting.
 
-- [ ] Give each armour type base protection and durability. Try Plate at 100 protection and 120 durability, and Chainmail at 60 and 80. Keep the existing slashing, piercing and blunt percentages on the type.
-- [ ] Give materials separate protection and durability multipliers. Use 100% for both when no material is selected. Keep weight in kilograms on each piece.
-- [ ] Test how much each slot contributes to total protection. Try Chest 100%, Legs 70%, Head 50%, Hands 20% and Feet 20%. Leave durability independent of coverage. Decide how to handle the remaining slots after comparing full sets.
-- [ ] Show each step and its source in the property editor. Calculate protection as type base × material percentage × slot percentage. Apply the damage-specific percentage once to that result. Calculate durability as type base durability × material durability percentage.
-- [ ] Let an individual piece override protection and durability separately. Check that changing the shared material updates only values that still inherit it. **Restore base** should recalculate the current inherited value.
+- [ ] Give each armour type base protection. Try Plate at 100 and Chainmail at 60. Keep the existing slashing, piercing and blunt percentages on the type.
+- [ ] Give materials a protection multiplier. Use 100% when no material is selected. Keep weight in kilograms on each piece.
+- [ ] For comparison with whole-set protection only, test how much each slot contributes. Try Chest 100%, Legs 70%, Head 50%, Hands 20% and Feet 20%. For a direct hit, use the protection of the piece covering that location with no coverage discount.
+- [ ] Show each step and its source in the property editor. Calculate protection at the hit location as type base × material percentage. Apply the damage-specific percentage once to that result.
+- [ ] Let an individual piece override protection. Check that changing the shared material updates only values that still inherit it. **Restore base** should recalculate the current inherited value.
 - [ ] Compare the same construction in different materials, then compare a chest piece with gloves. Check that changing material keeps the piece's weight unchanged.
 
 ### Example values to test
 
-| Material | Protection multiplier | Durability multiplier | Plate chest protection | Plate chest durability |
-|---|---:|---:|---:|---:|
-| Iron | 100% | 100% | 100 | 120 |
-| Steel | 120% | 130% | 120 | 156 |
-| Mithril | 150% | 160% | 150 | 192 |
-| Adamantine | 180% | 220% | 180 | 264 |
+| Material | Protection multiplier | Plate chest protection | Chainmail chest protection |
+|---|---:|---:|---:|
+| Iron | 100% | 100 | 60 |
+| Steel | 120% | 120 | 72 |
+| Mithril | 150% | 150 | 90 |
+| Adamantine | 180% | 180 | 108 |
 
-With these values, a Mithril plate breastplate gives 150 protection and 192 durability. At 150% slashing protection it gives 225 points against slashing. Mithril plate gloves contribute 30 protection at 20% coverage. A Mithril chainmail chest piece gives 90 protection and 128 durability.
+With these values, a Mithril plate breastplate gives 150 protection. At 150% slashing protection it gives 225 points against slashing. A Mithril chainmail chest piece gives 90 base protection.
+
+### Structural damage replaces equipment wear
+
+- [ ] Remove durability, wear per hit, material wear factors, repair costs and breakage from weapons, armour and shields. Retire the corresponding fields, tooltips, meters and save data. Load a legacy save with a depleted shield and verify that the shield remains equipped and usable. Preserve ownership, enchantments and unrelated progress.
+- [ ] Track structural damage on the character. Health tracks injury and stamina pays for exertion. Repeated impacts can destabilise the defender, increasing susceptibility to interruptions, stagger, pushback, knockdown and cooperative openings. Changing equipment should leave the character's accumulated structural damage intact.
+- [ ] Keep armour protection constant as structural damage rises. Test how much armour reduces incoming structural damage separately. Try Cloth 0%, Padded 15%, Leather 10%, Chainmail 15% and Plate 30%. A hit worth 40 structural damage would add 28 through plate. Count each source once.
+- [ ] Compare the same chest hit at 0%, 50% and 100% structural damage. Against 150 slashing protection, a 100-point slash should deal 40 health damage in all three trials. Disable critical hits and temporary modifiers for the comparison. Log interruption resistance and opening chances alongside the unchanged protection.
+- [ ] Apply Armour Fractured, Sunder or Corrosion separately. Show the explicit temporary reduction, its source and expiry. Verify full protection returns even if structural damage stays high. If a future skill dislodges a helmet, only the uncovered head loses its protection.
+- [ ] Repeat shield blocks with full stamina, then while exhausted. Replace the one-point loss per blocked hit with the existing guard, stamina and structural damage rules. Test that a guard break opens the defender briefly and that the same shield works again when the defender recovers. Try an ally using Stabilize and verify that the character regains stability without changing equipment.
 
 ## Item valuation and merchant prices
 
@@ -28,7 +37,7 @@ Proposed for Game Lab. All prices and multipliers below are examples for playtes
 
 - [ ] Give combat effectiveness and rarity independent controls. Try a rare ceremonial golden sword that sells for more than a common iron sword even though the iron sword performs better in combat. Changing rarity should leave combat stats alone.
 - [ ] Calculate an item's gold value once, then use it to calculate what each merchant will pay or charge. Visiting a different shop should leave the item's underlying value unchanged.
-- [ ] Price each benefit once. If Mithril's multiplier already covers its extra protection and durability, skip any extra charge for those inherited stats. Apply a separate rarity premium only for scarcity the material price does not already cover.
+- [ ] Price each benefit once. If Mithril's multiplier already covers its extra protection, skip any extra charge for that inherited benefit. Apply a separate rarity premium only for scarcity the material price does not already cover.
 
 ### Economy settings in the property editor
 
@@ -49,9 +58,9 @@ Proposed for Game Lab. All prices and multipliers below are examples for playtes
 ### Adjust calculations in Game Lab
 
 - [ ] Under **Game Data → Calculations → Item valuation**, let designers pick a sample item and adjust shared pricing rules with labelled numbers, sliders and switches. Show the default, current value and a reset button for each setting. Preview before and after prices side by side. **Save** applies the changes to the draft and **Cancel** discards the edits.
-- [ ] Start with this order. Multiply the type's base value by material, slot, craftsmanship and rarity. Add the gold from extra benefits, then multiply the subtotal by the condition factor. Use ×1 for any unused multiplier and zero for missing bonuses. Round once at the end.
-- [ ] Let designers adjust how strongly craftsmanship and rarity affect price, edit slot factors and choose whether extra benefits lose value with wear. Keep each material's own multiplier in **Materials → Economy**. Show a link to that setting from the calculation breakdown.
-- [ ] Provide a condition slider for the preview. Start with linear depreciation, so 80% condition keeps 80% of the value. Let designers test a minimum resale value or a gentler loss for damaged gear. A damaged item at ×0.6 keeps 60% of its value.
+- [ ] Start with this order. Multiply the type's base value by material, slot, craftsmanship and rarity. Add the gold from extra benefits. Use ×1 for any unused multiplier and zero for missing bonuses. Round once at the end.
+- [ ] Let designers adjust how strongly craftsmanship and rarity affect price and edit slot factors. Keep each material's own multiplier in **Materials → Economy**. Show a link to that setting from the calculation breakdown.
+- [ ] Check that repeated combat and changes to the owner’s structural damage leave the base resale value of the same item unchanged.
 
 ### Worked example for a Mithril breastplate
 
@@ -62,17 +71,16 @@ Proposed for Game Lab. All prices and multipliers below are examples for playtes
 | Chest | 300 × 1 | 300 gold |
 | Masterwork | 300 × 1.5 | 450 gold |
 | No extra rarity premium | 450 × 1 | 450 gold |
-| Fire resistance enchantment | 450 + 50 | 500 gold |
-| 80% condition | 500 × 0.8 | **400 gold** |
+| Fire resistance enchantment | 450 + 50 | **500 gold** |
 
-- [ ] Change Mithril from ×3 to ×2 in the preview. With all other settings unchanged, the breastplate should fall from 400 to 280 gold. Check that an iron piece and a relic with a fixed value stay unchanged.
-- [ ] Restore Mithril to ×3 and let enchantments retain their value as the item wears. The preview should now show 450 × 0.8 + 50 = 410 gold. Compare this with the original 400 gold before saving.
+- [ ] Change Mithril from ×3 to ×2 in the preview. With all other settings unchanged, the breastplate should fall from 500 to 350 gold. Check that an iron piece and a relic with a fixed value stay unchanged.
+- [ ] Restore Mithril to ×3. Check that the enchantment adds 50 gold once, bringing the total back to 500 gold.
 
 ### Merchant offers
 
 - [ ] Add a merchant preview beside the item value. Show **You receive** when selling and **You pay** when buying. Adjust the merchant's buying and selling rates separately, then test bargaining skill, reputation, local supply and demand, merchant specialisation and whether the goods are stolen. Show each adjustment in gold.
-- [ ] Try selling the same 400-gold breastplate to a blacksmith who pays 75% and an innkeeper who pays 50%. The player should receive 300 or 200 gold respectively. If the blacksmith charges 125% to sell it back, the player pays 500 gold.
-- [ ] Check that the **Can be sold** and **Can be traded** settings work independently and that changing merchants never changes the item's stats, rarity or condition.
+- [ ] Try selling the same 500-gold breastplate to a blacksmith who pays 75% and an innkeeper who pays 50%. The player should receive 375 or 250 gold respectively. If the blacksmith charges 125% to sell it back, the player pays 625 gold.
+- [ ] Check that the **Can be sold** and **Can be traded** settings work independently and that changing merchants never changes the item's stats or rarity.
 
 ## Persistent storage and publishing
 
@@ -133,11 +141,11 @@ A **definition ID** identifies the shared design in Game Lab. An **instance ID**
 |---|---|---|
 | Shared definition ID | Same Iron Great Axe UUID | Same Iron Great Axe UUID |
 | Instance ID (shortened for display) | `a31f…` | `b72c…` |
-| Durability | 85/100 | 32/100 |
+| Sharpness (Sharpenable trait) | 85/100 | 32/100 |
 | Enchantment | Fire | Frost |
 | Owner | Robert | Paul |
 
-- [ ] When implementing inventories, give each newly created axe its own instance ID and store its definition ID alongside it. Keep owner, current durability and individual enchantments on the instance. Damaging Robert's axe should leave Paul's axe and the shared design unchanged.
+- [ ] When implementing inventories, give each newly created axe its own instance ID and store its definition ID alongside it. Keep owner, current sharpness for weapons with the Sharpenable trait and individual enchantments on the instance. Sharpening Robert's axe should leave Paul's axe and the shared design unchanged.
 - [ ] Trade Robert's axe to Paul, drop it, pick it up, save, reload and reconnect both players. Verify that both clients agree on the same two instance IDs and their individual state. Trading transfers ownership while preserving identity. Creating a third axe gives it a new instance ID.
 
 ## Attack speed and handling
@@ -304,7 +312,7 @@ Repeat the same heavy hit at impact 80 on level, dry ground. Keep the starting p
 ### Holding a guard
 
 - [ ] In **Actions**, edit raising, holding and lowering guard, receiving a hit, recovering and guard break. Show when protection begins and ends. Set movement, turning and cancellation by phase.
-- [ ] On contact, test direction and coverage first. Use impact, defensive equipment, strength, stance, structural condition and traits to evaluate the block. Show absorption, stamina cost, remaining health damage and displacement separately. Show how block efficiency changes the cost.
+- [ ] On contact, test direction and coverage first. Use impact, defensive equipment, strength, stance, structural damage and traits to evaluate the block. Show absorption, stamina cost, remaining health damage and displacement separately. Show how block efficiency changes the cost.
 - [ ] Start with 20 stamina against the same heavy axe hit. A sword costs 35 and ends at −15, a small shield costs 22 and ends at −2, and a tower shield costs 15 and leaves 5. All three protect against this hit. Only the tower shield holds guard afterwards.
 - [ ] Try reaching exactly zero. Let this hit receive protection and break guard. If already exhausted, let the hit bypass guard while armour still applies. Check that repeated hits during the break neither restart the animation nor deepen stamina debt through another block.
 - [ ] Compare Basic Block, Fortified Block (more protection, less mobility), Mobile Guard (faster movement), Braced Guard (resists displacement), Reflective Guard (returns damage), Perfect Guard (rewards raising guard just before impact) and Protective Stance (covers allies).
@@ -408,16 +416,16 @@ Prototype the player window under **Game Lab → Character**. Give the lab extra
 
 - [ ] In each status's **Feedback** group, choose reaction animation, visual effect, sound, icon and duration display. Let designers preview the affected character's view, the attacker's view and a nearby ally's view. Offer highlights only for compatible equipped abilities. Distinguish an available opportunity from a condition still missing, such as getting behind the enemy.
 - [ ] Give both paths a readable physical reaction and status indicator. For planned setups, let players coordinate through voice or a contextual ping and confirm success through the normal hit feedback. For chance triggers, try a distinct sound and subtle visual cue so an ally looking elsewhere can react. Keep a visual cue available with audio off.
-- [ ] Compare an open guard for Exposed, stumbling for Off Balance, visible armour damage for Armour Fractured, a head shake for Disoriented, heavy breathing and a lowered weapon for Exhausted, and a distinct magical mark for Condemned.
+- [ ] Compare an open guard for Exposed, stumbling for Off Balance, a temporary visual cue on the affected piece for Armour Fractured, a head shake for Disoriented, heavy breathing and a lowered weapon for Exhausted, and a distinct magical mark for Condemned.
 - [ ] Repeat the same encounter solo, with two players using voice and with two players using only in-game cues. Compare minimal interface, status icons and compatible skill highlights. Use a repeatable random seed or force a trigger for rehearsal. Log eligible hits, rolled chance, source, remaining time, attempts, successful follow-ups, missed opportunities and final damage. Verify that both players see the same consumption and reward.
 
 ## Physical damage and armour calculations
 
-Use **Option C** as the first model to test. The numbers below are tuning examples. Keep penetration, critical hit stacking and the final balance of condition bonuses open for separate decisions.
+Use **Option C** as the first model to test. The numbers below are tuning examples. Keep penetration, critical hit stacking and the final balance of sharpness bonuses open for separate decisions.
 
 ### From weapon to incoming hit
 
-- [ ] In **Game Data → Calculations → Damage & Armour**, show the weapon type, material, local overrides, selected skill, attributes, condition and contact modifiers in order. Offer defaults, reset and a before/after preview. Keep health damage separate from impact, structural damage and the chance to create a team opening.
+- [ ] In **Game Data → Calculations → Damage & Armour**, show the weapon type, material, local overrides, selected skill, attributes, sharpness and contact modifiers in order. Offer defaults, reset and a before/after preview. Keep health damage separate from impact, structural damage and the chance to create a team opening.
 - [ ] Multiply weapon type damage by the material factor. Try dagger 30, sword 50, great axe 80 and warhammer 70 with iron ×1, steel ×1.2 and mithril ×1.4. An iron great axe gives 80. Try Light Attack at 70% (56), Heavy Attack at 120% (96), Pommel Strike at 25% (20) and Executioner at 150% (120).
 - [ ] Start with a combined attribute bonus of up to 25% and compare caps of 20% and 30%. Try Strength/Dexterity shares of 20/80 for daggers, 50/50 for swords, 90/10 for great axes, 100/0 for warhammers and 40/60 for bows. These shares divide one bonus. Check that improvements to attributes leave animation speed unchanged.
 - [ ] Use the armour covering the struck body part. A bare head receives no protection from a breastplate. Treat padding as part of the equipped piece. For this trial leave the whole-set slot weights in the earlier armour example at ×1. A helmet's smaller area alone should not reduce its protection against a direct hit.
@@ -437,16 +445,17 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 - [ ] Under **Skills → Damage**, inherit and override the physical split. Try Sword Slash (90% slashing, 10% blunt), Sword Thrust (95% piercing, 5% blunt), Great Axe Heavy Attack (70% slashing, 30% blunt), Pommel Strike and Warhammer Strike (100% blunt), and War Pick Thrust (80% piercing, 20% blunt).
 - [ ] For mixed hits, test each component as **component damage × D / (D + protection against that component)**, then sum. A 100-point axe hit against plate gives 70 × 100 / 250 + 30 × 100 / 190 = 43.79. Verify that splitting damage against equal protections leaves the total unchanged. Resolve elemental damage separately. For Frostbite with 60 slashing, 20 blunt and 30 frost, use 80 physical and test frost against frost resistance.
 
-### Sharpness and weapon condition
+### Sharpness as an optional trait
 
-- [ ] Keep player weapons usable at zero condition. Display **Sharpness** for edged weapons, **Point condition** for thrusting tips, **Condition** for blunt weapons and **String condition** for bows. Track wear on the individual weapon. Keep skills, impact, structural damage, stagger, interruption, pushback, magical effects and cooperative triggers available at full effectiveness in the baseline trial.
-- [ ] Compare an 80–100% wear model with a 100–120% sharpening bonus. At 0%, 50% and 100% condition, test ×0.8, ×0.9 and ×1 against ×1, ×1.1 and ×1.2. With 100 base damage and 150 protection the wear model yields 27.83, 33.75 and 40 health damage. Show how armour amplifies the difference. Compare the bonus model with and without adjusting base damage to keep peak output equal.
-- [ ] Try maximum upkeep bonuses of 20% for edges, 10% for points and 5% for blunt weapons. Test whetstones, camp maintenance, blacksmiths, crafting skill, edge retention by material, self-restoring weapons and temporary sharpening. Compare a dull and sharp axe against the same target and verify that the same qualifying hit can still create Exposed.
-- [ ] Reproduce a single-type Steel Great Axe trial under the wear model. Type 80 × steel 1.2 × Heavy Attack 1.2 × attributes 1.2 × condition 0.9 × velocity 1.05 = 130.6368 incoming. Against 150 slashing protection this gives **60.81** health damage. Then enable the mixed split and compare.
+- [ ] In **Game Data → Traits**, create **Sharpenable** for weapon types or individual weapons such as swords, axes, daggers and spears. Show a sharpness meter only when the trait is present. Try a mace, warhammer, staff and bow without the trait and verify they require no upkeep.
+- [ ] Start with 100 maximum sharpness, a 20% maximum bonus and a loss of 0.5 points per qualifying hit. Let designers select eligible damage types, such as slashing and piercing. Show defaults, current values, a reset button and a preview. Store current sharpness on each weapon instance. At zero, the weapon remains usable at its full base damage.
+- [ ] In Playtest, set sharpness to 0%, 25%, 50%, 75% and 100%. For a 100-point slash, expect 100, 105, 110, 115 and 120 damage before armour. Verify that blunt and elemental components receive no sharpening bonus. Compare the same axe at both extremes. Keep physical impact, structural damage, skills and cooperative status opportunities unchanged.
+- [ ] Try whetstones, camp sharpening and blacksmiths. Compare **Ever-Sharp** (retains sharpness), **Edge Retention** (slower loss) and **Honeable** (extra sharpening bonus). Keep **Coatable** available separately for oils, poisons and temporary enchantments.
+- [ ] Reproduce a single-type Steel Great Axe trial at 50% sharpness. Type 80 × steel 1.2 × Heavy Attack 1.2 × attributes 1.2 × sharpening 1.1 × velocity 1.05 = 159.6672 incoming. Against 150 slashing protection this gives **82.33** health damage. Then enable the mixed split and compare.
 
 ### Contact quality and build variety
 
-- [ ] For slashes, try a small velocity adjustment. For thrusts, start with point condition, penetration and positioning. For blunt hits, compare measured impact with the expected impact for that attack. Test a ±20% limit on the blunt adjustment. Avoid multiplying by mass or velocity again when impact already includes both.
+- [ ] For slashes, try a small velocity adjustment. For thrusts, start with optional sharpness, penetration and positioning. For blunt hits, compare measured impact with the expected impact for that attack. Test a ±20% limit on the blunt adjustment. Avoid multiplying by mass or velocity again when impact already includes both.
 - [ ] Compare direct velocity scaling off and on. At 50%, 75%, 100%, 125% and 150% of the intended contact speed, try −10%, −5%, 0%, +5% and +10% damage. Use a valid reference speed for the attack, with a neutral fallback. Check combined bonuses and confirm global slow motion leaves damage unchanged.
 - [ ] Compare three great axe builds with the same equipment. Try Heavy Hitter for strength, Momentum Mastery for a velocity bonus cap of 25% and Perfect Timing for peak contact. Test Controlled Swing for reduced penalties, Crushing Momentum for an Exposed opportunity, Kinetic Transfer for structural damage and Charging Blows for forward movement. Check that a faster playback rate cannot add the same benefit twice.
 - [ ] In **Actions → Contact Analysis**, display actual and reference speed, impact, hit point, surface angle and damage breakdown. Draw the intended cutting direction in green, travel in yellow and flag poor alignment in red with a text label. Compare a 14.2 m/s hit with a 12 m/s reference. A 5 kg weapon gives an impact score of 71.
@@ -480,8 +489,8 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 ## Armour penetration and team armour reduction
 
 - [ ] Give weapon types such as war picks an optional **Armour Piercing** trait. Start at zero penetration when no source grants it. Keep flat points and percentage penetration as distinct options on traits and modifiers. Show the resolved values and their sources on the attack. Review existing weapon values before retiring the ordinary editor field so that no bonus is lost or applied twice.
-- [ ] Try a material trait, a concentrated thrust, proficiency, the Knowledge of Armour passive, an enchantment and a bonus against Exposed. Piercing damage already uses the armour's piercing protection. Require an explicit source for any extra penetration. Leave hardness, point condition, contact angle and velocity as possible future experiments.
-- [ ] **Penetration** lets one attack ignore protection. **Armour reduction** weakens the target's protection for everyone within the status's scope. Track the affected body part and duration. Compare both with a broken piece that needs repair and an unequipped piece that leaves the area exposed.
+- [ ] Try a material trait, a concentrated thrust, proficiency, the Knowledge of Armour passive, an enchantment and a bonus against Exposed. Piercing damage already uses the armour's piercing protection. Require an explicit source for any extra penetration. Leave hardness, sharpness, contact angle and velocity as possible future experiments.
+- [ ] **Penetration** lets one attack ignore protection. **Armour reduction** weakens the target's protection for everyone within the status's scope. Track the affected body part and duration. Verify the reduction expires even if the wearer remains unstable.
 
 ### Flat points and percentages
 

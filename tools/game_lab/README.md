@@ -14,7 +14,7 @@ The [original beta](../combat_lab_beta/README.md) remains available. Each lab ha
 
 ## Create armour, armour types and materials
 
-See the [refinement checklist](refinement_checklist.md#armour-protection-and-durability) for proposed material bonuses and slot coverage tests.
+See the [refinement checklist](refinement_checklist.md#armour-protection-and-structural-damage) for proposed material bonuses and structural damage tests.
 
 Open **Game Data → Armour → + Create armour**. To start the beta on Armour, run `godot --path . tools/game_lab/game_lab.tscn -- --armour`.
 
