@@ -150,7 +150,7 @@ A **definition ID** identifies the shared design in Game Lab. An **instance ID**
 
 ## Attack speed and handling
 
-- [ ] Let the chosen animation and its phase timings in **Actions** set the natural pace of each attack at ×1.0 (100%). Remove the standard weapon attack speed field. For a faster axe, choose a quicker swing or adjust that action's timings. A magical axe can grant a haste effect while equipped.
+- [ ] Let the chosen animation and its phase timings in **Animation** set the natural pace of each attack at ×1.0 (100%). Remove the standard weapon attack speed field. For a faster axe, choose a quicker swing or adjust that action's timings. A magical axe can grant a haste effect while equipped.
 - [ ] Give characters an attack speed multiplier starting at ×1.0. Let skills, traits and effects change it. Under **Game Data → Calculations**, try limits of ×0.5 to ×1.25 in Playtest. Treat a complete freeze as its own status. Keep attack, defence, movement and overall action speed distinct from the global Playtest speed control.
 - [ ] Keep damage, stamina spending, cancellation, parry and combo events aligned with their positions in the affected animation. Apply and remove a slow partway through a swing. Check that events happen once and the opponent's own timing stays independent.
 - [ ] Test a 1.80 s Great Axe Heavy Attack at constant speed. Divide the original duration by the multiplier. Chilled (×0.8) takes 2.25 s, normal (×1.0) takes 1.80 s and Berserk (×1.2) takes 1.50 s. Try a frost spell that slows attacks by 15% and movement by 40% independently.
@@ -161,7 +161,7 @@ A **definition ID** identifies the shared design in Game Lab. An **instance ID**
 ## Weapon length and attack reach
 
 - [ ] Under **Model & Collision**, edit the model, scale, grip points and damaging areas. Show the model's total length and primary grip-to-tip distance as calculated measurements. Keep the axe head and shaft distinguishable when checking contact.
-- [ ] In **Actions**, trace the damaging areas during active frames. Measure minimum and maximum reach from the character's starting position and show the sweep from above. Include grip, pose, body rotation and forward movement. Compare a slash and a lunge with the same sword. Use these measurements to help AI choose an attack at a given distance.
+- [ ] In **Animation**, trace the damaging areas during active frames. Measure minimum and maximum reach from the character's starting position and show the sweep from above. Include grip, pose, body rotation and forward movement. Compare a slash and a lunge with the same sword. Use these measurements to help AI choose an attack at a given distance.
 - [ ] Keep calculated measurements read-only on the weapon and action. Give **Playtest → Weapon adjustments** temporary controls with original values, current values, a reset for each control and **Reset all**.
 
 | Playtest control | Starting value | What to try |
@@ -202,7 +202,7 @@ These are proposed Playtest rules. The numbers below are examples for comparison
 | Follow-through | 5 m/s | 25 |
 
 - [ ] Compare the blade and shaft at different distances. Show potential impact outside the active window without awarding a hit. Try a 50% slow (8 m/s, 40) and 10% haste (17.6 m/s, 88) on a stationary swing peaking at 16 m/s. Let designers test how strongly these effects influence impact. Changing global Playtest slow motion alone should leave the score at 80.
-- [ ] In **Actions → Impact Analysis**, graph speed over the animation with phase boundaries and active windows. Scrub or step through contact. Show current and peak speed, hit location, direction, mass, impact and predicted reaction against the selected target.
+- [ ] In **Animation → Impact Analysis**, graph speed over the animation with phase boundaries and active windows. Scrub or step through contact. Show current and peak speed, hit location, direction, mass, impact and predicted reaction against the selected target.
 
 ### Traits, modifiers and rules
 
@@ -225,7 +225,7 @@ These are proposed Playtest rules. The numbers below are examples for comparison
 ### When does an action stop?
 
 - [ ] Treat interruption as the decision to stop the current action. Stagger is the reaction that follows. Keep this separate from the player's voluntary cancellation windows. A flinch can play over an attack that continues.
-- [ ] In **Actions → Interruptions**, show the target's resistance by phase, including character, armour, stance, traits, effects and structural damage. In the baseline test the hit must exceed resistance. Try just below, equal to and just above the threshold.
+- [ ] In **Animation → Interruptions**, show the target's resistance by phase, including character, armour, stance, traits, effects and structural damage. In the baseline test the hit must exceed resistance. Try just below, equal to and just above the threshold.
 - [ ] Strike a knight performing a Great Axe Heavy Attack with interrupt strength 40. Try resistance 10 in preparation, 30 in windup, 80 in acceleration and strike, 50 in follow-through and 15 in recovery. The hit stops preparation, windup and recovery. The knight can take damage while completing the swing.
 - [ ] In **Game Data → Calculations**, test resistance 80, 72, 64, 56 and 48 at 0%, 25%, 50%, 75% and 100% structural damage. A warhammer user builds 75% structural damage so an ally's sword strike of strength 60 can stop a swing that previously resisted it. Have an enemy priest restore balance and repeat. Test any chance of interruption at extreme damage separately with repeatable random seeds.
 - [ ] Test the full range of reactions for each skill. If the action continues, allow no reaction or a flinch. If it stops, use stagger resistance and the skill's limits to select light stagger or a stronger reaction. Try Light Attack from flinch to medium stagger, Heavy Attack from flinch to heavy stagger, Pommel Strike fixed at light stagger, Shield Bash from light stagger to knockdown and Earthquake from medium stagger to knockdown. Respect immunities and explain the final result.
@@ -234,7 +234,7 @@ These are proposed Playtest rules. The numbers below are examples for comparison
 
 ### Shared reaction animations
 
-- [ ] In **Actions → Hit reactions**, start with one shared clip for each reaction below. Begin with a default humanoid set. Let heavily armoured, agile and undead humanoids override individual clips. Allow separate orc and demon sets. Later compare front, back, left and right reactions using the incoming direction.
+- [ ] In **Animation → Reactions**, start with one shared clip for each reaction below. Begin with a default humanoid set. Let heavily armoured, agile and undead humanoids override individual clips. Allow separate orc and demon sets. Later compare front, back, left and right reactions using the incoming direction.
 
 | Reaction | Example time before full control | Motion |
 |---|---:|---|
@@ -245,7 +245,7 @@ These are proposed Playtest rules. The numbers below are examples for comparison
 | Knockdown | 1,500 ms or longer including getting up | Fall to the ground |
 | Get up | Part of the knockdown trial | Rise into the appropriate stance |
 
-- [ ] Give stagger reactions three editable phases. **Impact** shows the initial recoil. **Imbalance** shows the struggle to stay upright. **Recovery** returns the character to a usable stance. Show phase boundaries, movement limits, cancellation windows and when each control returns on the Actions timeline. Count the reaction's recovery once.
+- [ ] Give stagger reactions three editable phases. **Impact** shows the initial recoil. **Imbalance** shows the struggle to stay upright. **Recovery** returns the character to a usable stance. Show phase boundaries, movement limits, cancellation windows and when each control returns on the Animation timeline. Count the reaction's recovery once.
 - [ ] Create weight shifts, footwork and recovery poses in Blender. In Godot, interrupt the axe at several points, blend from the current pose into the reaction, preserve plausible weapon momentum and blend back to the equipped stance. Check for snapping and sliding feet. Try upper-body overlays, directional adjustments and modest playback speed changes.
 - [ ] Test these control windows with the camera free throughout. Keep attacks locked until recovery ends. Let a rogue roll out of a heavy stagger or a knight recover into guard through an optional skill. Try shortening only Recovery so the initial recoil keeps its timing.
 
@@ -297,7 +297,7 @@ Repeat the same heavy hit at impact 80 on level, dry ground. Keep the starting p
 
 ### Game Lab tests
 
-- [ ] In **Game Data → Calculations**, compare the existing fixed distances with impact-based movement. Show the source of each adjustment, including resistance and any cap. Keep skill direction and exceptions in the skill editor. Preview reaction steps alongside the trajectory in **Actions**.
+- [ ] In **Game Data → Calculations**, compare the existing fixed distances with impact-based movement. Show the source of each adjustment, including resistance and any cap. Keep skill direction and exceptions in the skill editor. Preview reaction steps alongside the trajectory in **Animation**.
 - [ ] In **Playtest**, choose attacker, target, attack or chain and starting separation. Temporarily adjust impact, push strength, resistance, gear, bracing, facing and approach speed. Use the shared environment controls to select the surface, slope and obstacles. Provide individual resets and **Reset all**.
 - [ ] Compare the same ordinary attack chain with pushback disabled and with subtle pushback. Start inside comfortable reach, then repeat at the edge of reach. Keep the target stationary except for hit reactions and use identical inputs. Log distance after each hit, remaining reach and whether the next strike connects without an extra step. Repeat with a shield shove to verify that deliberate separation still works.
 - [ ] Draw the contact point, push direction, predicted path and actual start and end positions. Step through the replay. Log impact, resistance, predicted and actual distance, remaining speed at obstacles, guard state, stagger and time until control returns. Save paired presets without changing the source definitions.
@@ -311,7 +311,7 @@ Repeat the same heavy hit at impact 80 on level, dry ground. Keep the starting p
 
 ### Holding a guard
 
-- [ ] In **Actions**, edit raising, holding and lowering guard, receiving a hit, recovering and guard break. Show when protection begins and ends. Set movement, turning and cancellation by phase.
+- [ ] In **Animation → Defence**, edit raising, holding and lowering guard, receiving a hit, recovering and guard break. Show when protection begins and ends. Set movement, turning and cancellation by phase.
 - [ ] On contact, test direction and coverage first. Use impact, defensive equipment, strength, stance, structural damage and traits to evaluate the block. Show absorption, stamina cost, remaining health damage and displacement separately. Show how block efficiency changes the cost.
 - [ ] Start with 20 stamina against the same heavy axe hit. A sword costs 35 and ends at −15, a small shield costs 22 and ends at −2, and a tower shield costs 15 and leaves 5. All three protect against this hit. Only the tower shield holds guard afterwards.
 - [ ] Try reaching exactly zero. Let this hit receive protection and break guard. If already exhausted, let the hit bypass guard while armour still applies. Check that repeated hits during the break neither restart the animation nor deepen stamina debt through another block.
@@ -555,7 +555,7 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 - [ ] For slashes, try a small velocity adjustment. For thrusts, start with optional sharpness, penetration and positioning. For blunt hits, compare measured impact with the expected impact for that attack. Test a ±20% limit on the blunt adjustment. Avoid multiplying by mass or velocity again when impact already includes both.
 - [ ] Compare direct velocity scaling off and on. At 50%, 75%, 100%, 125% and 150% of the intended contact speed, try −10%, −5%, 0%, +5% and +10% damage. Use a valid reference speed for the attack, with a neutral fallback. Check combined bonuses and confirm global slow motion leaves damage unchanged.
 - [ ] Compare three great axe builds with the same equipment. Try Heavy Hitter for strength, Momentum Mastery for a velocity bonus cap of 25% and Perfect Timing for peak contact. Test Controlled Swing for reduced penalties, Crushing Momentum for an Exposed opportunity, Kinetic Transfer for structural damage and Charging Blows for forward movement. Check that a faster playback rate cannot add the same benefit twice.
-- [ ] In **Actions → Contact Analysis**, display actual and reference speed, impact, hit point, surface angle and damage breakdown. Draw the intended cutting direction in green, travel in yellow and flag poor alignment in red with a text label. Compare a 14.2 m/s hit with a 12 m/s reference. A 5 kg weapon gives an impact score of 71.
+- [ ] In **Animation → Contact Analysis**, display actual and reference speed, impact, hit point, surface angle and damage breakdown. Draw the intended cutting direction in green, travel in yellow and flag poor alignment in red with a text label. Compare a 14.2 m/s hit with a 12 m/s reference. A 5 kg weapon gives an impact score of 71.
 - [ ] Keep edge alignment, thrust alignment and surface angle diagnostic at first. Compare the cutting direction or grip-to-tip axis with travel. A simple cosine preview gives 100%, 87%, 71% and 0% at 0°, 30°, 45° and 90°. Inspect drawing cuts, flat strikes and tip-first contact separately. Fix unintended poses before testing ±10% alignment effects or proficiency that softens errors. Keep player precision tied to positioning, skills and statuses.
 
 ## Baking animation data and testing multiplayer performance
@@ -1108,3 +1108,61 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 - [ ] Allow drafts at every stage. With no model, keep data editing and tests that need no geometry available. Explain why grip, reach and contact checks are unavailable. With a placeholder, enable visual Playtest and allow development builds with a visible warning.
 - [ ] Check the resolved model before publishing playable equipment. Accept an inherited or custom finished model with valid required attachments. Flag missing models and placeholders, including inherited ones, before a release build. Link directly to the setting that needs attention.
+
+## Animation tab and navigation from Game Data
+
+### Four main tabs
+
+- [ ] Open **Game Data** first. Keep **Character** for builds, equipment, proficiency and loadouts. Expand **Actions** into **Animation** and keep **Playtest** for testing the result. Retire the separate **Combos** main tab once both of its tools have moved.
+- [ ] Move **Action Design** to **Animation**. Compare the end of Heavy Diagonal with the start of Underhand in full screen. Scrub across the transition, check hand positions, foot placement and swing direction, and explain how the second swing carries the first swing's momentum. Compare with repeating a strike from the same side, which may need time to bring the axe back.
+- [ ] Move **Chain Builder** to **Game Data**. Choose allowed follow-ups, requirements and benefits for each chain. Try allowing Heavy Attack → Underhand and giving the second strike a damage bonus. Open the pair in **Action Design** to review the transition. Verify that previewing a pair never unlocks a follow-up or changes its bonus.
+
+### What to edit where
+
+| Editor | What to change |
+| --- | --- |
+| Game Data | Skill names, descriptions, damage, stamina costs, traits, modifiers, statuses, application rules, moveset membership and the moveset assigned to a weapon or type |
+| Animation | Clip assignments, variations, phase timing, cancellation windows, movement and turning by phase, active hit windows, collision during the action, transitions and the timing of visual and sound effects |
+
+- [ ] Keep the animation summary in **Game Data** read-only. Link each row to **Animation** with **Open**. For Frozen Cleave, set frost damage and its application rules in Game Data. In Animation, line up axe contact, the frost particles and the impact sound. Check that changing the clip leaves damage, stamina cost and application rules intact.
+- [ ] Distinguish a **Moveset** containing assigned skills from an **Animation Set** supplying shared poses and movement. Try a Great Axe and Warhammer with different attacks and the same Heavy Two-Handed animation set. Changing the shared idle pose should leave both movesets intact.
+
+### Open the right selection
+
+- [ ] Under **Game Data → Weapons → Frostbite**, show **Animation & Moveset** with the following example links. Display the source and flag temporary or missing clips. Keep the selected item, filters, scroll position and unsaved draft when opening Animation and returning with **Back to item**.
+
+| Open from Frostbite | Initial selection in Animation |
+| --- | --- |
+| Moveset | Standard Great Axe, with all assigned actions visible |
+| Animation set | Heavy Two-Handed, with its stance and movement clips |
+| Light Attack | Horizontal Swing |
+| Heavy Attack | Heavy Diagonal with Explosive Diagonal selected |
+| Frozen Cleave | Heavy Diagonal marked as a placeholder for this skill |
+| Block | Raised Guard |
+| Parry | Deflection |
+
+- [ ] Open **Heavy Attack**. Show **Editing Frostbite → Heavy Attack** above the preview. Start with only Heavy Diagonal in the left list. Offer **Standard** and **Explosive Diagonal** in a variation dropdown. Hide the dropdown for a single version such as Heavy Overhead. Opening a skill without an animation should still target that skill and offer **Show compatible**.
+- [ ] Open **Standard Great Axe**. Start with **Selected moveset** and group Light Attack, Heavy Attack and Shaft Bash under Melee, Block and Parry under Defence, and Draw and Sheathe under Utility when assigned. Keep the moveset visible while switching actions. Opening a shared moveset directly should identify it by name. Opening it through Frostbite should retain the item as the default editing scope.
+
+### Animation categories and filters
+
+| Category | Examples |
+| --- | --- |
+| Melee | Slash, thrust, overhead attack, kick |
+| Ranged | Draw a bow, aim, fire, reload |
+| Magic | Cast, channel, release a spell |
+| Defence | Block, parry, dodge, counterattack |
+| Movement | Walk, run, strafe, jump, swim |
+| Utility | Draw a weapon, sheathe it, drink a potion, interact |
+| Reactions | Stagger, interruption, knockdown, death |
+| Idle & Stances | Relaxed stance, combat stance, weapon-specific poses |
+
+- [ ] Put the searchable list on the left, character preview and timeline in the centre and settings on the right. Keep **Collision**, **Visual effects** and **Sound** inside each relevant action. Try a sword's active edge during a swing and a fireball's release point during casting. Preserve playback controls, **Extend**, **Full screen**, explanations, default values, **Reset**, **Save** and **Cancel**.
+- [ ] Offer **Show → Selected skill / Selected moveset / Selected weapon / Compatible animations / All animations**. Choose the initial filter from the entry point. Add **Show compatible** and **Show all** shortcuts plus search and filters for weapon type, category, skeleton compatibility and placeholder status. Let designers return to the original selection in one step.
+- [ ] Keep browsing separate from editing. From Frostbite's Heavy Attack, widen the list, preview an alternative and return. Verify that browsing leaves the target, assignment and editing scope unchanged. Require an explicit selection to assign a different clip, then **Save** to keep it. **Cancel** restores the previous assignment.
+
+### Editing scope and shared changes
+
+- [ ] Keep **Editing scope** visible. From Frostbite's Heavy Attack offer **Frostbite only** by default, **Great Axe weapon type**, **Shared Heavy Attack skill** and **Original animation**. Explain who will receive each change. When opening a shared skill directly from Game Data, show the shared skill as the target and provide **Back to skill**.
+- [ ] Switch Frostbite alone from Standard to Explosive Diagonal. Verify that Iron Great Axe still uses Standard, unrelated inherited settings still update and **Restore inherited** removes only Frostbite's variation choice. Compare with changing the Great Axe type and check that local exceptions remain intact.
+- [ ] Before saving a shared edit, list affected users and preserved overrides. For example, “This animation is used by 14 weapons and 6 skills. Changes will affect everyone who inherits these settings.” Calculate the counts from actual links. Verify that cancelling leaves the shared animation and every user unchanged.
