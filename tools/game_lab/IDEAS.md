@@ -3,7 +3,7 @@
 Keep future Game Lab ideas here in English. For a proposal that spans the editor and the game, describe the tool or experiment here and link to the [gameplay idea in Swedish](../../IDEAS.md). The [guide](README.md) describes the current beta. The [refinement checklist](refinement_checklist.md#proposed-implementation-priorities) sets the agreed priorities. Earlier design sketches below may overlap work already done. Names, layouts and numbers are examples to try.
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
-- [Workspace](#workspace) · [Shared definitions](#shared-definitions) · [Inheritance](#inheritance) · [Animation library](#animation-library)
+- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
@@ -63,6 +63,12 @@ Try three columns for categories, searchable resources and properties. Under *Eq
 Create a template, an NPC or a generated character. For a human knight, set race, class, level, faction, fighter or civilian role, body, clothes, inventory, skills and personality. Swap the axe for a spear and inspect available actions, bonuses and preferred distances. Expand any calculated total to see its sources.
 
 Follow links both ways. Open Stagger from a skill and inspect all 14 users, including Parry, Heavy Attack and Shield Bash. Before deleting it, replace or unlink those references. Flag missing links and circular inheritance or calculations.
+
+### Nested editors
+
+While editing Frostbite’s Shatter modifier, let the designer choose **Create condition** beside the empty condition field. Open the usual condition editor with a breadcrumb such as *Frostbite → Shatter → Target is Frozen*. Keep unsaved changes at each level.
+
+**Save and link** would return to Shatter with the new condition selected. **Cancel** would return to the same field with its previous value. Neither action would save or publish Frostbite. Keep [reminders and missing prerequisite requests](README.md#outstanding-work) available for designers who want to finish the condition later.
 
 ### Custom resource categories
 
