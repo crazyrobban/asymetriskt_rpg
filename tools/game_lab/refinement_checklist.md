@@ -969,3 +969,45 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 - [ ] Start with a mace whose Concussive trait grants +20% stagger strength and a 5% base chance to apply Exposed. Give its material a modifier adding 10 percentage points to the stagger bonus and an enchantment adding 5 percentage points to the base chance. The result is one trait with +30% stagger strength and 10% base chance. Roll once on a qualifying hit before any separate follow-up.
 - [ ] Target the existing trait's specific stat on the correct owner. Removing the enchantment returns the base chance to 5%. If the final Concussive source disappears, show both the missing requirement and any inactive modifiers. A modifier alone must never grant the trait or trigger its effect.
 - [ ] In **Character → Inspect** and **Playtest**, show active copies, granting sources, inherited values, applied modifiers and skipped contributions with reasons. Compare different equip orders, removing and restoring each source, two weapons with the same trait, save and reload, and the host and client event logs. Check for extra rolls, duplicate rewards and stale bonuses.
+
+## Local and reusable resources
+
+Start with the item or skill the designer is working on. A local entry belongs to that definition. A shared entry points to one reusable definition. A shared entry with overrides follows the original everywhere except the fields the designer changes for this use.
+
+### Choose where a setting belongs
+
+| What the designer adds | Where to keep it |
+| --- | --- |
+| A modifier, effect, condition or trigger setting | Start locally. Offer a reusable definition and allow selected overrides when several owners need the same rule. |
+| A trait, status or skill, even one used by a single weapon | Keep a shared identity. Expose selected parameters on each use. All effects that check Burning should recognise the same status. |
+| A stat | Share its meaning, units and limits. Store the value on the relevant owner or inherit it. |
+| A material or calculation profile | Link a shared definition. Allow changes only to parameters the definition exposes. |
+| A weapon type or armour type | Inherit its settings and grants. Keep individual changes on the item. |
+| A tag or stacking group | Link the shared definition so every rule can recognise it. |
+| An animation | Share the clip. Keep playback adjustments on the action that uses it. |
+
+### Create, reuse and edit safely
+
+- [ ] In an item or skill editor, offer **Add locally** and **Link existing**. Leave **Save as reusable** unchecked for local entries. Try +10 Strength or a condition that checks whether health is below 30%. Neither should need a separate library name. For shared-only resources, offer **Create new** and return to the same draft with the new definition selected.
+- [ ] Give each local entry a stable ID inside its owner. Reorder the list and verify that an inherited override still points to the correct entry. When promoting an entry, give the shared definition its own permanent UUID and store it in its own UUID-named `.tres` file. Keep the original entry ID for the link and preserve existing overrides.
+- [ ] On Flaming Sword add **On successful hit → 25% chance → Apply Burning**. Choose **Save as reusable**, name the effect **Ignite** and replace the inline effect with a link in the same slot. Verify one chance roll per qualifying hit, including after saving and reloading. A miss makes no roll.
+- [ ] Show **Default**, **Inherited from…**, **Shared**, **Local**, **Modified**, **Disabled** and **Calculated** where relevant. Show the source alongside changes, for example **Shared · Ignite** with **Chance · Modified here**. Offer **View original**. Before **Edit original** saves, show affected users, for example 12 weapons, 4 skills and 3 NPCs, and identify which values will stay overridden.
+- [ ] Let **Make local** detach a copy with the current values where local entries are allowed. Keep links to shared identities such as Burning. **Duplicate** creates an independent definition with a new ID. **Restore inherited** removes only the chosen override and follows the current source again. Verify that cancelling any of these operations leaves the draft intact.
+
+### Example of a shared effect with overrides
+
+- [ ] Expose application chance and Burning duration on Ignite. Start with 25% chance and 6 seconds. Chance controls whether Ignite applies Burning. Duration controls how long this application lasts. Other sources of Burning keep their own settings or follow the status default.
+
+| Weapon | Chance | Duration | After changing Ignite to 8 seconds |
+| --- | --- | --- | --- |
+| Flaming Sword | 25% shared | 6 s shared | 25% for 8 s |
+| Fire Axe | 40% local | 6 s shared | 40% for 8 s |
+| Dragon Spear | 60% local | 10 s local | 60% for 10 s |
+
+- [ ] Restore only Dragon Spear's duration. Expect 60% for 8 seconds. Change the shared chance and confirm that only Flaming Sword follows it. Verify that each weapon still applies the same Burning status and that interactions recognise it.
+
+### Visibility for unique skills
+
+- [ ] Give Frostbite's **Frozen Cleave** a shared skill ID so loadouts, AI, combos, progression and animation assignments can all refer to it. Show its source in the skill editor and provide a link back to Frostbite.
+- [ ] Offer **General** and **Unique to…** visibility. Show Frozen Cleave when editing Frostbite. Hide it by default when browsing ordinary Great Axe skills. Let designers include unique skills in the full library, search by skill or source and inspect existing links even when a filter would hide the skill.
+- [ ] Check gameplay availability separately through grants and requirements. Including unique skills in a search should never grant one or add it to a random skill pool. Equip Frostbite, verify the grant, then unequip it. Remove only Frostbite's grant, preserve any independent learning or grants and recheck equipment requirements.
