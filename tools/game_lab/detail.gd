@@ -63,6 +63,7 @@ func details() -> void:
 	tabs.append("References")
 	if category == "Stats": tabs.append("Stat rules")
 	elif category in Book.Owners.OWNERS: tabs.append("Stats")
+	if category == "Modifiers" or book.properties(category).has("modifiers"): tabs.append("Modifiers")
 	if not section in tabs: section = "Properties"
 	var title := label(nav, Rect2(17, 4, 160, 48), row.title, 22)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -78,10 +79,12 @@ func details() -> void:
 	button(nav, Rect2(722, 11, 74, 32), "Reset", reset_record)
 	for i in tabs.size():
 		var tab: String = tabs[i]
-		var item := button(nav, Rect2(16 + 100 * i, 57, 96, 33), tab, func():
+		var space := 80 if category == "Weapon types" else (87 if tabs.size() > 5 else 100)
+		var item := button(nav, Rect2(16 + space * i, 57, space - 4, 33), tab, func():
 			section = tab
 			scroll.scroll_vertical = 0
 			details())
+		if space < 100: item.add_theme_font_size_override("font_size", 12)
 		tint(item, tab == section)
 	if category in Layout.Armour.KINDS:
 		var edit := button(nav, Rect2(563, 57, 233, 33), "Edit " + Layout.Armour.SINGULAR[category], build_armour.emit.bind(category, selected))
@@ -109,6 +112,7 @@ func details() -> void:
 		"References": references()
 		"Inspect": inspect()
 		"Stats", "Stat rules": stat_editor.draw(self)
+		"Modifiers": modifiers.listing(self)
 	body.custom_minimum_size = Vector2(780, y + 15)
 
 
@@ -330,6 +334,9 @@ func properties(row: Dictionary) -> void:
 		"Behaviour": "The character’s behaviour sets knight preferences in Sparring. A personality can vary those preferences."
 	}.get(category, "Link this definition to other records. References shows where it is used. Hover over a field for help.")
 	info(hint)
+	if category == "Modifiers":
+		modifiers.listing(self)
+		if book.values(selected).targeting: return
 	var fields := book.values(selected)
 	var definitions := book.properties(category)
 	for keys in Layout.groups(category, definitions).values():

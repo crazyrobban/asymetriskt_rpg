@@ -15,6 +15,8 @@ signal draft_replaced
 signal build_armour(kind: String, id: String)
 signal build_weapon(kind: String, id: String)
 var book: Book
+var modifiers := preload("res://tools/game_lab/modifier_editor.gd").new()
+var promote_token := ""
 var selected := "executioner"
 var explicit_action := false
 var weapon := "executioner"
@@ -172,6 +174,7 @@ func _ready() -> void:
 	publish_button = button(self, Rect2(1096, 10, 172, 34), "Publish to game…", publish)
 	tint(publish_button, true)
 	put(get_parent(), publication, Rect2(0, 0, 1280, 720))
+	put(get_parent(), modifiers, Rect2(0, 0, 1280, 720))
 	publication.changed.connect(redraw_all)
 	publication.working_changed.connect(func():
 		book.checkpoint()
@@ -316,7 +319,7 @@ func jump(id: String, page: String = "Properties") -> void:
 			grip_filter.select(0)
 			combat_filter.select(0)
 	if not book.rows.has(id): return
-	previous_path = [selected, section, move]
+	previous_path = [selected, section, move, query, scroll.scroll_vertical, grip_filter.selected, combat_filter.selected, weapon_filter_id, armour_choices.duplicate(), motion_filter.selected]
 	var char_view: bool = book.rows[id].kind == "Characters"
 	if char_view != characters: visit.emit(4 if char_view else 2)
 	query = ""
@@ -335,6 +338,16 @@ func back() -> void:
 	move = link[2]
 	jump(link[0], link[1])
 	previous_path = []
+	if link.size() > 3:
+		query = link[3]
+		search.text = query
+		grip_filter.select(link[5])
+		combat_filter.select(link[6])
+		weapon_filter_id = link[7]
+		armour_choices = link[8]
+		motion_filter.select(link[9])
+		populate()
+		scroll.set_deferred("scroll_vertical", link[4])
 	details()
 
 
@@ -739,6 +752,9 @@ func prompt(action: String) -> void:
 func named() -> void:
 	var text := input.text.strip_edges()
 	if not text: return
+	if intent == "Promote":
+		modifiers.promote(self, promote_token, text)
+		return
 	if intent == "Rename":
 		book.checkpoint()
 		book.rows[selected].title = text
@@ -750,7 +766,11 @@ func named() -> void:
 	search.text = ""
 	query = ""
 	choose(id)
-	if id: save_edits([id])
+	if id and category == "Modifiers" and intent == "New":
+		section = "Modifiers"
+		details()
+		modifiers.start(self)
+	elif id: save_edits([id])
 
 
 func generate() -> void:
