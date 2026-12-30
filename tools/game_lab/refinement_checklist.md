@@ -1281,3 +1281,63 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 - [ ] Test these adjustments separately from Frostbite's stricter item rule. If that rule requires an unfrozen target and more than 40% stamina, explain why the Frozen and low-stamina penalties cannot affect that rule. Compare excluding an option with simply making it less attractive.
 - [ ] Under **Advanced**, try a 2-second decision cooldown and **Allow interruption** enabled. Explain what can trigger reconsideration. Keep the decision cooldown distinct from the example item's 10-second behaviour cooldown and the skill's own cooldown. Offer **Simulate decision**, **Save** and **Cancel**.
 - [ ] In Playtest, watch for rapid switching between attacking, retreating and attacking again. Compare a skilled fighter who spots danger in time to cancel with a novice who recognises it too late. Log the preferred response and whether the current phase permits it. Use the same cancellation rules as players and keep involuntary interruption from incoming hits separate.
+
+## AI commitment, reaction time and personality
+
+- [ ] In **AI & Behaviour → Decision Making → Commitment**, distinguish three questions. **Decision commitment** asks whether the NPC wants to change its plan. **Reaction time** determines when it can respond to something it noticed. **Physical commitment** checks whether the current animation allows the intended move at that moment. Link to the cancellation settings in **Animation**.
+- [ ] Show the source, default, current value and a plain-language explanation for each setting. Offer **Reset**, **Save** and **Cancel**. Use the following values as Playtest starting points.
+
+| Setting | Example | What to test |
+| --- | ---: | --- |
+| Commitment bonus | 25 points | Give the current action a temporary advantage over alternatives. |
+| Minimum commitment | 0.3 s | Give a plan time to start before switching for an ordinary reason. |
+| Bonus decay time | 1.5 s | Gradually reduce the advantage so a better plan can take over. |
+| Target commitment | 30 points | Make the NPC less likely to switch targets over a small difference. |
+| Base reaction time | 350 ms | Delay the response to a noticed threat. |
+| Reaction variation | ±15% | Try slightly earlier and later reactions to the same cue. |
+| Reassessment interval | 400 ms | Set how often the NPC reviews its plan under ordinary conditions. |
+
+### Staying with a plan or switching targets
+
+- [ ] Isolate the 25-point action bonus by turning off target commitment and decision variation. While approaching player A, compare continuing at 80 + 25 = 105, switching to player B at 90 and retreating at 40. Keep attacking A. Now give B the Exposed status and raise the score to 130. After minimum commitment, check that the NPC wants to switch and verify whether the move is physically possible.
+- [ ] Repeat with the bonus decaying, then enable target commitment separately. Show both adjustments in the score breakdown. Check that the NPC can change tactics against the same target without accidentally losing its preference for that target.
+- [ ] Provide separate switches for reconsidering when threatened, when the target becomes invalid and when an ally is endangered. Let urgent behaviour override ordinary decision commitment. A vanished target should stop being eligible immediately. Recheck the intended response after the reaction delay and respect the current cancellation rules even in an emergency.
+
+### Physical commitment and reaction time
+
+- [ ] Test Heavy Attack with a sample setup that allows Dodge or Parry in preparation, selected defensive actions in early windup, fewer options in late windup, no voluntary cancellation during the active swing and a return of defensive options in recovery. Use the actual skill's phase and cancellation settings for every trial. Check the same action, direction, costs and timing for the player and the sparring partner.
+- [ ] Start an attack that will connect 600 ms after the NPC detects it. For this comparison, disable reaction variation and allow the threat to prompt immediate reconsideration. Measure time left to begin the response. Check whether the required cancellation window is still open and whether the defence can become active before impact.
+
+| Opponent | Reaction time | Time remaining before contact |
+| --- | ---: | ---: |
+| Inexperienced recruit | 500 ms | 100 ms |
+| Regular soldier | 350 ms | 250 ms |
+| Veteran knight | 220 ms | 380 ms |
+| Master swordsman | 150 ms | 450 ms |
+
+- [ ] Repeat with variation enabled. Show detection, reaction and the next routine review separately on the timeline. Check whether a skilled opponent can cancel in time while a slower opponent has to finish the swing. Keep voluntary cancellation separate from an incoming hit interrupting the attack.
+
+### Personality and commitment
+
+| Personality | Behaviour to compare |
+| --- | --- |
+| Reckless | Finish a risky attack more often. |
+| Cautious | Abandon an unsafe attack more readily. |
+| Stubborn | Keep pursuing the same target. |
+| Disciplined | Stay focused on an assigned objective. |
+| Protective | Break off an attack to help an endangered ally. |
+| Cowardly | Give up the fight sooner when threatened. |
+
+- [ ] Compare a stubborn master swordsman who sees danger early and deliberately continues with a recruit who wants to parry but reacts too late. Keep the incoming attack identical. In **Playtest → Behaviour monitor**, explain whether the NPC preferred to continue, reacted too late or was physically unable to change actions.
+
+### Behaviour monitor example
+
+| Time in seconds | Event |
+| ---: | --- |
+| 12.10 | Heavy Attack selected. |
+| 12.35 | Incoming attack detected. |
+| 12.57 | Reaction completed after 220 ms. Parry preferred. |
+| 12.57 | Parry cancellation window already closed. Heavy Attack continues. |
+| 12.82 | Hit received. The impact interrupts Heavy Attack. |
+
+- [ ] Add a comparison scenario for deciding whether to take a hit. An armoured Berserker is about to land a heavy blow when a player threatens a light dagger strike. Compare with an agile fighter. Inspect estimated incoming damage, structural damage, interruption risk, remaining health, the likely benefit of finishing the attack, personality and experience. Try a feint and a teammate's follow-up. Leave the risk calculation open for discussion.
