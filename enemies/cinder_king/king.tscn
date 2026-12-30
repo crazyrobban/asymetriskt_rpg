@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/cinder_king/king.gd" id="1"]
+[ext_resource type="PackedScene" path="res://enemies/cinder_king/king.glb" id="2"]
+[ext_resource type="Script" path="res://enemies/cinder_king/model.gd" id="3"]
+[ext_resource type="Script" path="res://enemies/cinder_king/assault.gd" id="4"]
+[ext_resource type="Script" path="res://enemies/cinder_king/sound.gd" id="5"]
+[ext_resource type="PackedScene" path="res://enemies/impact.tscn" id="6"]
+[ext_resource type="Script" path="res://enemies/cinder_king/footfalls.gd" id="7"]
+
+[sub_resource type="CylinderShape3D" id="Body"]
+radius = 0.94
+height = 4.35
+
+[node name="CinderKing" type="CharacterBody3D" groups=["enemies"]]
+script = ExtResource("1")
+display_name = "Gorgomoth, the Cinder King"
+max_health = 1200
+chase_speed = 2.85
+attack_distance = 4.2
+reach = 6.0
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 2.175, 0)
+shape = SubResource("Body")
+
+[node name="Model" parent="." instance=ExtResource("2")]
+scale = Vector3(3.2, 3.2, 3.2)
+script = ExtResource("3")
+
+[node name="Impact" parent="." instance=ExtResource("6")]
+position = Vector3(0, 1.4, -0.95)
+amount = 23
+initial_velocity_min = 2.2
+initial_velocity_max = 5.2
+
+[node name="Furnace" type="OmniLight3D" parent="."]
+position = Vector3(0, 2.6, -1.68)
+light_color = Color(1, 0.245, 0.035, 1)
+light_energy = 0.55
+omni_range = 6.4
+omni_attenuation = 0.92
+
+[node name="Sound" type="Node3D" parent="."]
+script = ExtResource("5")
+
+[node name="Footfalls" type="MultiMeshInstance3D" parent="."]
+top_level = true
+cast_shadow = 0
+script = ExtResource("7")
+
+[node name="Assault" type="Node3D" parent="."]
+script = ExtResource("4")

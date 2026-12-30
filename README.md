@@ -259,6 +259,8 @@ godot --path . levels/world/valley.tscn -- --seed=681
 
 Choose **Combat Practice** from the main menu to fight a raider with your selected character, or run `levels/block_practice.tscn` with **F6** as a Warrior. Walk toward the raider to draw it out. Hold right mouse through the mace swing to block, step away to dodge, or sprint away to escape. An unblocked raider hit costs 10 HP before armor. Press **R** to restart.
 
+Press **7** for the [Cinder Trial](#cinder-trial), a solo boss fight against Gorgomoth.
+
 Face the enemy, release block and left-click. Wait for the gold bar below the combat controls to refill before attacking again. Misses also use the cooldown.
 
 | Attack | Damage | Rogue cooldown | Warrior and Mage cooldown |
@@ -480,6 +482,24 @@ Press **T** for one of each, or use the number row to practice against a single 
 
 Green magic restores up to **18 HP** to a wounded ally. Gold magic takes **2.5 seconds** to raise a fallen imp. Let the shaman finish to see the imp rise at **half health**, recover its own weapon and rejoin the fight. You can attack it during the pickup. A shaman can heal every six seconds and resurrect every fifteen.
 
+#### Cinder Trial
+
+[Watch the three attacks](docs/screenshots/cinder-king.mp4) · [See the wings](docs/screenshots/cinder-king.jpg) · [Inspect the face](docs/screenshots/cinder-king-face.jpg)
+
+In **Combat Practice**, press **7** or run `levels/cinder_trial/trial.tscn` with **F6**. Press **Enter** at the gate for the introduction, or walk within 12 metres to wake **Gorgomoth, the Cinder King**. Moving skips the close-up. Press **R** to retry or **7** to return to practice.
+
+| Attack | Damage before armor | How to counter it |
+| --- | ---: | --- |
+| King’s Reap | 36 | With target lock, double-tap **A** to dodge into the low sweep. You can also get behind him or leave the six-metre arc. |
+| Worldsplitter | 46 | When he lifts the sword overhead, step sideways out of the marked lane. The fissure travels up to 16 metres. |
+| Ashfall | 18 per volley | Keep moving through three wingbeats. Each marks your position. Leave the burning circles before the fire lands. |
+
+Gorgomoth has **1,200 HP**. Strike while the gold **Exposed** bar drains to deal double damage. At half health he roars, the eclipse opens into an eye and the braziers turn violet. His attacks speed up by 12% and Ashfall targets both flanks.
+
+The trial borrows your equipment and supplies starter gear if needed. If you carry only a torch, keep it and borrow a dagger as a Rogue or a sword as a Warrior or Mage. The trial saves no XP or equipment changes.
+
+Victory reveals a chest. Looting awaits RPG-65. The boss is hand-placed here only, with his permanent dungeon still to come.
+
 ### Create or select a character
 
 Open **Characters** on the main menu. Solo and co-op also open the picker when you have no active character.
@@ -686,6 +706,9 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_warband.gd` | Practice shortcuts, randomized armor, two-handed contact, crossbow aiming, cover, block, dodge and bolts in flight |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_shaman.gd` | Healing, interruptions, contested resurrection, weapon pickup around obstacles, half health, resumed attacks and single XP credit |
+| `godot --headless --path . --fixed-fps 60 --script tests/cinder_king.gd` | Isolated placement, practice entry, rig, wake, pause, defeat, chest, retry and save isolation |
+| `godot --headless --path . --fixed-fps 60 --script tests/cinder_attacks.gd` | Blade contact, fissure, volleys, cover, block, dodge, fury and cancellation. Also try `--fixed-fps 30` with `-- 30` after the script, or 120 for both. |
+| `godot --headless --path . --fixed-fps 60 --script tests/cinder_duel.gd` | Fight with all three classes using player inputs and check pursuit against sprinting opponents |
 | `godot --headless --path . --fixed-fps 60 --script tests/shields.gd` | Shield armor, durability, breakage, swaps, drops, legacy saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder pins, wind, body and scenery contact, weapon draws and stows, rolling, slopes, settling, frame rates and respawns |

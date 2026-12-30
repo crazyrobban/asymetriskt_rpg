@@ -87,7 +87,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-158 | Unify Game Lab stat calculations | Paul | In progress | 157 | Verify additive bonuses, overrides, scaling, precision, source inspection and isolated comparisons with Erik and Frostbite. |
 | RPG-157 | Extend Game Lab conditions and tags | Paul | In progress | 156 | Verify Frostbite and Erik checks, reusable rules, tag sources, previews, validation, reload and publication. |
 | RPG-156 | Target Game Lab modifiers and track shared prerequisites | Paul | In progress | 154 | Isolate Frostbite’s Heavy Attack bonus, explain matches, preserve inherited edits and verify shared flags, reload and publication. |
-| RPG-155 | Hand-placed winged imp boss | Robert | In progress | 55, 114 | Face a towering imp with burning wings, a greatsword and a large health pool. Evade three distinct, telegraphed attacks, defeat it and verify it never appears through random spawns. Reserve its permanent location for a future dungeon. |
+| RPG-155 | Hand-placed winged imp boss | Robert | ![Done] | 55, 114 | Face a towering imp with burning wings, a greatsword and a large health pool. Evade three distinct, telegraphed attacks, defeat it and verify it never appears through random spawns. Reserve its permanent location for a future dungeon. |
 
 ### Weapon attack animations
 
@@ -215,6 +215,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-116 | Highhaven shopkeepers and market props | Robert | ![Done] | 99 | Give the Outfitter and Provisions keeper distinct civilian clothes. Inspect both stalls up close for detailed goods, fittings and signs. Check greetings, vendor sites and access across seeds. |
 
 ## Blockers and playtest notes
+
+**RPG-155** — In **Combat Practice**, press **7** to enter the [Cinder Trial](README.md#cinder-trial). Try **Enter** at the gate, dodge the sweep, leave the fissure and outrun three waves of fire. Check the change at 600 HP, defeat him and watch for one chest. **R** retries. Press **7** again and verify the timer and imp packs never summon him. Reserve his permanent placement for the dungeon. Chest contents depend on RPG-65.
 
 **RPG-153** — Open [Effects & audio](docs/screenshots/settings-effects.jpg). Compare the candle halos with Bloom off and on. Drag Sharpening from 0 to 100 and watch the chest trim. Press and hold **Hold for original** to see both effects disabled. Apply and restart, then check the signs and lights in the Amber Hart. Repeat with FSR on Vulkan. The HUD should stay crisp at every setting.
 
