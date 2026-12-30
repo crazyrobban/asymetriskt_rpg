@@ -682,7 +682,7 @@ Extend the existing Game Lab resources. A trigger says when to check, conditions
 
 ### Electrified pool trial
 
-- [ ] Tag Water as Wet, Liquid, Conductive and Extinguishes Fire. Give it a Conductive Surface trait. When lightning hits the water, apply Electrified to that pool for four seconds. Every 0.5 seconds, damage occupants and roll for stun. Show sparks on the affected area and play a sound while the danger lasts.
+- [ ] Choose Water as the surface type and use Wet and Liquid as shared classifications. Give the pool a Conductive Surface trait and an effect that extinguishes Burning. When lightning hits the water, apply Electrified to that pool for four seconds. Every 0.5 seconds, damage occupants and roll for stun. Show sparks on the affected area and play a sound while the danger lasts.
 - [ ] Test an empty pool, a character already inside and one who enters halfway through. Leave before the next tick, re-enter and compare with standing on the bank. Verify one application per eligible occupant per tick, no hits after expiry and no duplicated timer on re-entry. Recast lightning and check the chosen stacking rule.
 - [ ] Stage a Guardian pushing enemies into the pool, a Mage electrifying it, a Ranger keeping enemies inside and a Rogue exploiting the resulting opening. Repeat against players. Compare friendly-fire settings, cues without sound and credit for setup, displacement and damage.
 - [ ] Use a single area and timer for a puddle. Split a river or lake into regions. Strike near a boundary and check that only explicitly connected regions within the configured range react. Test movement across overlapping areas and confirm the same occupant never takes a duplicate hit from one pulse.
@@ -854,3 +854,32 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 - [ ] Freeze a solo player and let poison kill the last enemy. With no allies or escape resources, confirm control returns within the configured maximum. Repeat with a disconnected grabber, an interrupted grab animation and a missing get-up event.
 - [ ] Alternate five frost mages with stun and petrification sources, then leave the target inside a persistent frost field. Check that the player can move during the recovery interval, leave the field and resume normal actions. Verify the deadline survives refreshes and extended duration bonuses.
 - [ ] Test host migration during a restriction and reconnect during recovery. Preserve time remaining, group history and immunity on the new host. Compare both clients' release times and confirm no full-duration restart, stuck input or duplicate release reward.
+
+## Tags and property checks in conditions
+
+**Check an existing property first.** Use tags for additional classifications shared by otherwise different definitions. Tags alone grant no behaviour. Traits provide capabilities, stats measure their strength and effects act on events.
+
+### Choosing a condition
+
+- [ ] In **Game Data → Conditions**, choose the subject before the check. Offer the acting character, the weapon used for this hit, the skill, the struck target, its equipment or the surface involved. Show only properties and references available on that subject. Let designers combine property, tag, status and trait checks with **All**, **Any** and **Not**.
+- [ ] Read the effective value after inheritance and local overrides. Use existing references for weapon type, material, armour slot, class, subclass and race. Read wielding, combat method and damage type directly. Avoid maintaining extra tags for these same facts. Show the property and its source when explaining a match.
+- [ ] For a bonus to two-handed great axes, require **Weapon used → Wielding = Two-handed** AND **Weapon used → Weapon type = Great Axe**. Changing the grip or type must update eligibility without editing tags. A two-handed sword and an axe sitting in the backpack should fail this check.
+- [ ] For **Demon Slayer**, grant +25% damage when the struck target has the Demon tag. Use this cross-cutting tag when demons span multiple races or creature types. If Demon is a single race, check that race directly. Try a new tagged enemy and an untagged control. The same 100-damage hit should give 125 and 100 before defences. Tagging the attacker or their armour must never qualify the target.
+- [ ] Check a capability through the relevant trait, such as Flammable or Sharpenable. For a required active status, check the status itself. Use a shared tag like Wet when Soaked, Drenched and Rain Exposure should all qualify for one effect.
+
+### Examples for the editor
+
+| Entity | Existing property or reference | Additional classification | Functional trait | Stat |
+|---|---|---|---|---|
+| Iron Sword | Material = Iron | Metal | Sharpenable | Weight |
+| Warhammer | Damage type = Blunt | Royal equipment | Concussive | Base damage |
+| Wooden door | Material = Wood | Ancient | Flammable, Lockable | Health |
+| River | Surface type = Water | Liquid | Conductive Surface | Conductivity |
+| Fire elemental | Creature type = Fire elemental | Elemental | Fire Immunity | Maximum health |
+| Wolf | Creature type = Wolf | Beast | Pack Hunter | Movement speed |
+| Plate armour | Armour type = Plate | Heavy armour | Reinforced | Protection |
+
+- [ ] Compare an ordinary wooden door with an enchanted wooden door that has Flammable disabled. Both should match a Wood material check for crafting. Only the ordinary door should ignite. Adding an Ancient tag should leave both behaviours unchanged unless a rule explicitly checks it.
+- [ ] In **Game Data → Tags**, group and filter tags by materials, equipment, combat, elemental properties, creatures, factions, environment, crafting, lore and custom categories. Allow inline selection and creation. Try Ancient, Sacred, Dragon-forged, Royal equipment, Quest-related and Goblin craftsmanship. Show **Used by** before changing a shared tag.
+- [ ] On an Iron Great Axe, display Iron as the material and Metal and Ferrous as tags inherited from Iron. Display Great Axe, Two-handed and Melee as properties from the weapon type. Add Royal equipment locally. Change the material to Mithril and verify that tags supplied only by Iron disappear, other inherited tags stay current and the local tag remains.
+- [ ] In **Inspect** and **Playtest**, trace each matched property, tag and source. Test two sources granting Metal. Removing one source must leave Metal available through the other. A single bonus matching by both tag and property should apply once. Audit existing tag-based rules and migrate references before retiring any redundant tags.
