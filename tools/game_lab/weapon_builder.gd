@@ -25,13 +25,13 @@ func _resources(title: String) -> void:
 		_skills()
 	elif title == "Animations": _animations()
 	else:
-		for key in LINKS[title]:
-			if work.schema(kind)[key][0] is Array: _links(key)
+		for key in property_groups[title]:
+			if work.properties(kind)[key].multiple: _links(key)
 			else: _link(key)
 
 
 func _link(key: String) -> void:
-	var target: String = work.schema(kind)[key][1].substr(1)
+	var target: String = work.properties(kind)[key].target_kind
 	var ids := [""] + work.ids(target)
 	var box := _card(body, Rect2(5, y, 597, 101), Color("182838"))
 	label(box, Rect2(15, 7, 275, 34), "Proficiency profile" if key == "profile" else Gear.caption(key), 15)

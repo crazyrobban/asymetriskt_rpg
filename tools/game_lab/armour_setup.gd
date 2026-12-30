@@ -1,6 +1,6 @@
 extends "res://tools/game_lab/property_editor.gd"
 ## Keep the piece form intact while creating a reusable definition.
-const A := Book.S.Armour
+const A := Layout.Armour
 const PICK := {"slot": "Equipment slot", "armour_type": "Armour type", "material": "Material"}
 const TARGET := {"armour_type": "Armour types", "material": "Materials"}
 var form := {}

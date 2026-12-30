@@ -3,6 +3,7 @@ extends RefCounted
 ## definition boundaries on disk. A slot name (e.g. "heavy") is not a link.
 const S := preload("res://game_data/schema.gd")
 const VERSION := 7
+const Migrations := preload("res://game_data/definition_migrations.gd")
 const NAMESPACE := "2dea06511cc4466ba65ca117112a8060"
 
 var error := ""
@@ -69,10 +70,14 @@ func _many(list: Variant) -> Array:
 	return result
 
 
-func _value(spec: Array, value: Variant) -> Variant:
-	if spec.size() == 2 and spec[1] is String and spec[1].begins_with("@"):
-		if spec[0] is Array: return _many(value)
-		return _one(value)
+func _properties(kind: String) -> Dictionary:
+	if not _schemas.has(kind): _schemas[kind] = S.properties(kind)
+	return _schemas[kind]
+
+
+func _value(spec: S.Property, value: Variant) -> Variant:
+	if spec and spec.target_kind:
+		return _many(value) if spec.multiple else _one(value)
 	return value
 
 
@@ -81,10 +86,9 @@ func _convert(row: Dictionary) -> void:
 		error = "Invalid definition structure"
 		return
 	row.parent = _one(row.get("parent"))
-	if not _schemas.has(row.kind): _schemas[row.kind] = S.fields(row.kind)
-	var schema: Dictionary = _schemas[row.kind]
+	var schema := _properties(row.kind)
 	for key in row.fields:
-		row.fields[key] = _value(schema.get(key, []), row.fields[key])
+		row.fields[key] = _value(schema.get(key), row.fields[key])
 	for field in ["scores", "weights"]:
 		if not row.has(field): continue
 		if not row[field] is Dictionary:
@@ -112,7 +116,7 @@ func _convert(row: Dictionary) -> void:
 			if not pair is Array or pair.size() != 2:
 				error = "Invalid move override"
 				return
-			pair[1] = _value(S.SKILL.get(key, S.COMMON.get(key, [])), pair[1])
+			pair[1] = _value(_properties("Skills").get(key), pair[1])
 
 
 func encode(state: Dictionary) -> Dictionary:
@@ -124,11 +128,12 @@ func encode(state: Dictionary) -> Dictionary:
 		var record: Dictionary = state.rows[key].duplicate(true)
 		_convert(record)
 		record.internal_name = key
+		record.schema_version = Migrations.CURRENT
 		# Godot sorts dictionary keys when writing text resources.
 		if record.moves: record.slot_order = record.moves.keys()
 		records.append(record)
 	for key in state.npcs:
-		records.append({"internal_name": str(key), "kind": "NPC settings",
+		records.append({"internal_name": str(key), "kind": "NPC settings", "schema_version": Migrations.CURRENT,
 			"uuid": original("npc/" + str(key)), "settings": state.npcs[key].duplicate(true)})
 	return {"version": VERSION, "definitions": records, "bound": _one(state.bound)}
 
@@ -142,10 +147,14 @@ func decode(bundle: Dictionary) -> Dictionary:
 	var rows := {}
 	var npcs := {}
 	var seen := {}
-	for record in bundle.definitions:
-		if not record is Dictionary or not valid(record.get("uuid")) or not record.get("internal_name") is String:
+	for source in bundle.definitions:
+		if not source is Dictionary or not valid(source.get("uuid")) or not source.get("internal_name") is String:
 			error = "Invalid definition identity"
 			return {}
+		var record: Dictionary = source.duplicate(true)
+		error = Migrations.upgrade(record)
+		if error: return {}
+		record.erase("schema_version")
 		var key: String = record.internal_name
 		if not key or seen.has(record.uuid):
 			error = "Missing name or duplicate UUID for " + key
@@ -161,7 +170,7 @@ func decode(bundle: Dictionary) -> Dictionary:
 			error = "Duplicate internal name: " + key
 			return {}
 		_map[record.uuid] = key
-		rows[key] = record.duplicate(true)
+		rows[key] = record
 	for row in rows.values():
 		row.erase("internal_name")
 		_convert(row)

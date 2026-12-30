@@ -1,7 +1,6 @@
 extends "res://tools/game_lab/weapon_setup.gd"
 ## Property pages stay in the same editing session until Save or Cancel.
-const LINKS := {"Proficiency": ["profile", "pool"], "AI behaviour": ["behaviour"],
-	"Effects": ["effects"], "Modifiers": ["modifiers"], "Tags": ["tags"]}
+const LINKS := Gear.LINKS
 
 
 func _editor() -> void:
@@ -64,13 +63,11 @@ func _marks() -> void:
 	for title in markers:
 		var b: Button = markers[title]
 		var dirty := false
-		var keys: Array = Gear.GROUPS.get(title, LINKS.get(title, []))
+		var keys: Array = property_groups.get(title, [])
 		if title == "Proficiency":
 			dirty = row.get("levels") != initial.get("levels") or not _changed_profiles().is_empty()
 		elif title == "Identity":
 			dirty = row.title != initial.title or row.note != initial.note or row.parent != initial.parent
-			keys = Gear.GRIPS + Gear.METHODS
-		elif title == "Property groups": keys = Gear.OPTIONAL.keys().map(Gear.flag)
 		elif title in ["Skills", "Animations"]:
 			dirty = row.moves != initial.moves
 			keys = ["moveset"]
@@ -94,8 +91,8 @@ func open_group(title: String) -> void:
 	elif title == "Property groups": _group_page()
 	elif Gear.GROUPS.has(title):
 		_intro("Type a value to customise it here. Restore base removes that change.")
-		for key in Gear.GROUPS[title]: _number(key)
-		_explain(Gear.GROUPS[title].front())
+		for key in property_groups[title]: _number(key)
+		_explain(property_groups[title].front())
 	else: _resources(title)
 	body.custom_minimum_size = Vector2(606, y + 5)
 
@@ -105,16 +102,16 @@ func _resources(_title: String) -> void:
 
 
 func _explain(key: String) -> void:
-	var spec: Array = work.schema(kind)[key]
+	var spec: Book.S.Property = work.properties(kind)[key]
 	var shared := work.affected_weapons(id, "", key)
 	var note := "Design data. This value is saved for balancing and has no gameplay effect yet."
 	if not Gear.EXTRA.has(key):
 		note = "This setting is used by the existing axe simulation."
 		if key in ["reach", "mass", "push", "stagger"]: note += " Test its effect against the training dummy."
-	var context := "Default    " + _value(spec[0], spec[4]) + "\nBase    " + _value(_base(key), spec[4]) + "   ·   " + _source(key)
+	var context := "Default    " + _value(spec.default_value, spec.unit) + "\nBase    " + _value(_base(key), spec.unit) + "   ·   " + _source(key)
 	if shared: context += "\n\nAlso used by " + ", ".join(shared.map(work.title))
 	else: context += "\n\nNo other weapons currently follow this value."
-	_help(Gear.caption(key), Gear.HELP[key], context, note)
+	_help(Gear.caption(key), Gear.HELP.get(key, Layout.HINTS.get(key, "")), context, note)
 
 
 func _identity_page() -> void:
@@ -198,7 +195,7 @@ func _group_page() -> void:
 		check.text = title
 		check.button_pressed = Gear.active(work, id, title)
 		put(box, check, Rect2(10, 4, 278, 39))
-		var captions: Array = Gear.GROUPS[title].map(Gear.caption)
+		var captions: Array = property_groups[title].map(Gear.caption)
 		label(box, Rect2(20, 43, 480, 30), ", ".join(captions), 13, DIM)
 		var reset := button(box, Rect2(440, 23, 140, 37), "Restore", func():
 			work.rows[id].fields.erase(key)

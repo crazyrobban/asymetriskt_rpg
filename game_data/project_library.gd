@@ -83,6 +83,8 @@ func read(root: String) -> Dictionary:
 		if records.has(record.uuid) or path != _relative_name(record):
 			error = "Duplicate or mismatched definition in " + path
 			return {}
+		error = Ids.Migrations.upgrade(record)
+		if error: return {}
 		if record.get("game_axe", false):
 			if bound or record.kind != "Weapons":
 				error = "Only one weapon can be bound to the game axe. Check " + path

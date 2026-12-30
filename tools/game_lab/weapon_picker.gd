@@ -1,7 +1,7 @@
 extends "res://tools/combat_lab_beta/chrome.gd"
 ## Select a type once to open the inherited item. Hover or focus to inspect first.
 const Book := preload("res://game_data/library.gd")
-const Gear := Book.S.Gear
+const Gear := preload("res://tools/game_lab/weapon_layout.gd")
 signal chosen(type_id: String)
 signal create_type
 signal cancelled

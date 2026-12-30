@@ -143,9 +143,8 @@ func run() -> void:
 	var copy = lab.bridge.Book.new()
 	check(copy.read_file(lab.project_path) and copy.npcs.raider.max_health == 245, "Publish sandbox copy")
 	check(not copy.data().has("speed"), "Arena settings stay private")
-	for group in book.S.GROUPS.values():
+	for group in d.Navigation.GROUPS.values():
 		for kind in group:
-			if kind == "Characters": continue
 			d.browse(kind)
 			check(d.category == kind and d.selected != "", "Open " + kind)
 			d.section = "References"

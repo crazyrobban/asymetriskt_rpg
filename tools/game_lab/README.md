@@ -1,4 +1,4 @@
-# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141, RPG-142, RPG-143, RPG-144, RPG-145 and RPG-146
+# Game Lab beta · RPG-135, RPG-137, RPG-138, RPG-140, RPG-141, RPG-142, RPG-143, RPG-144, RPG-145, RPG-146 and RPG-147
 
 Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this command from the repository root.
 
@@ -149,12 +149,20 @@ The shipped resource is empty. The game keeps its original values until publicat
 - Playtest applies health and stamina pools, stamina regeneration, axe balance, speed, movement and bonus damage. It handles health changes and periodic damage against single opponents, self stamina, timed movement, attack speed and damage changes, plus stagger against the dummy and knight. Encounter keeps its own group damage tools. Player effects, generated skills and the broader stat library are local to the lab.
 - Inspect evaluates equipment, derived stats and conditional modifiers. Flat changes apply before summed percentages, multipliers, fixed values, floors and caps. The stat's own bounds apply last. Effects support chance, conditions, timing and stacking. Stats such as crafting, reputation, mana costs and cooldowns are definitions for future systems. A new definition needs a gameplay consumer before it changes the world.
 
+## Data foundation (RPG-147)
+
+- [Schema](../../game_data/schema.gd) lists the supported kinds and compact field declarations. [Property definitions](../../game_data/property_definition.gd) expose their defaults, numeric bounds, units, choices and link targets by name. Use `book.properties(kind)` in editors and validation.
+- [Navigation](navigation.gd) controls menu placement. [Editor layout](editor_layout.gd) groups fields and supplies help, with dedicated [weapon](weapon_layout.gd) and [armour](armour_layout.gd) pages. Moving a menu entry or changing a caption leaves the stored kind and field keys intact.
+- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 1. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. The enclosing version 7 backup and published format is unchanged.
+- For a future format change, add an ordered migration step and test an older record beside a current one. Preserve UUIDs, relationships and slot order. Use the same upgrade for project files, backup entries and published snapshots.
+
 ## Code and checks
 
 [Schema](../../game_data/schema.gd) describes fields and bounds. [Project storage](../../game_data/project_library.gd) discovers UUID files and stages changes. [Private backups](../../game_data/definition_store.gd) retain the older indexed format. [Library](../../game_data/library.gd) resolves inheritance and validates references. [Character stats](../../game_data/character_stats.gd) keeps runtime timers and stacks per combatant. [Bridge](bridge.gd) connects the draft to the lab. [Game rules](../../game_data/game_rules.gd) reads the published resource independently of the editor.
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script tests/game_data.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_foundation.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_storage.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_animations.gd

@@ -2,42 +2,49 @@
 
 ## Proposed implementation priorities
 
-Start with **Game Data**. Use one working example through each change before applying it to every category. The sections below this plan describe design details and test cases. Their position in the file does not set priority.
+The architecture audit puts the data model first. Keep the existing beta usable while changing it. Preserve IDs, links, overrides, old backups, published snapshots and the separation between saving and publishing. Run focused tests at each step. Use Frostbite as a working example across the editor, Inspect and Playtest. Keep the original combat lab available for comparison.
 
-**Keep working throughout.** Preserve existing definition IDs, links, overrides, backups and the separation between saving and publishing. Keep the current editors reachable until their replacements work. Test each change in the beta and leave the original combat lab available for comparison.
+### Phase 1 — Data foundation
 
-### First update — find and inspect existing definitions
+- [x] 1. Separate supported resource kinds, navigation and editor configuration. Moving a menu entry must leave validation and saved definitions intact.
+- [x] 2. Add [versioned migrations](#persistent-storage-and-publishing) for individual definitions. Load mixed versions, preserve reference identity, reject unsupported future data safely and check that loading twice changes nothing.
+- [x] 3. Generalise property definitions and groups for predefined categories. Share defaults, bounds, units, link targets and validation between editors. Keep the existing layout and behaviour.
+- [ ] 4. Extend [inheritance](#inheritance-duplicate-sources-and-stacking) to individual list entries. Add, disable and restore one grant while keeping future updates from the type and material.
+- [ ] 5. Support [local and reusable entries](#local-and-reusable-resources) with stable identities. Promote Ignite to a shared effect and check that it still rolls once.
+- [ ] 6. Separate draft checks, [confirmation](#confirmation-and-review-history) and publication checks. Preserve incomplete drafts and review only affected values when a source changes.
 
-| Order | Work | Ready to try when… |
-| --- | --- | --- |
-| 1 | [Left menu](#game-data-categories-layout-and-filters) | Game Data opens first. Expand Core, Content, Systems and Assets. Find Great Axe under weapon types and an individual axe under equipment. Every existing definition is still reachable, including categories waiting for a dedicated editor. |
-| 2 | [Resource list and single Filters dropdown](#one-filters-dropdown) | Search weapons, combine wielding, combat method and weapon type, clear filters and switch to armour and back. Each category remembers its filters. Only offer criteria backed by existing data. |
-| 3 | [Read-only overview](#three-panel-layout) | Select two different axes and verify the name, type, key stats, sources and available links follow the selection. Edit opens the existing editor. Duplicate creates a separate draft. An empty result clears the overview. |
+**First update (RPG-147).** Do 1–3 together. Compare the original 343 definitions, their UUIDs, links, resolved values and moves before and after the change. Verify the equipment editors, older imports and publication in isolation. Keep new review rules and list inheritance for subsequent updates.
 
-**First team check.** Ask a designer to find an axe, identify where its weight comes from, open the editor, cancel and find the same axe again. Verify the library and published snapshot are unchanged. Review this workflow before replacing the creation windows.
+### Phase 2 — Calculations
 
-### Next updates — create and review content in Game Data
+- [ ] 7. Connect [properties and stats](#properties-stats-and-modifier-targeting) to their owners. Distinguish item damage from an actor's damage bonus.
+- [ ] 8. Give modifiers explicit targets. Verify an adjustment to Frostbite's Heavy Attack leaves other attacks alone.
+- [ ] 9. Extend [conditions and tag checks](#tags-and-property-checks-in-conditions) to properties, sources and targets.
+- [ ] 10. Unify permanent and temporary calculations. Check two ordinary +20% bonuses on 100 give 140 regardless of source.
+- [ ] 11. Add [stacking groups](#modifier-stacking-and-reusable-stacking-groups), limits, diminishing returns and reusable calculation profiles.
 
-| Order | Work | Completion example |
-| --- | --- | --- |
-| 4 | [Shared property editor and validation](#mandatory-and-optional-properties) | Use predefined categories and the armour editor layout. Handle required, suggested, conditional and optional fields consistently. An incomplete draft can be saved and reopened with its warnings. |
-| 5 | [Inheritance and local changes](#inheritance-duplicate-sources-and-stacking) | Add or disable a single entry while preserving other inherited entries. Change a type and check that local exceptions survive. Restore one field and verify it follows the source again. |
-| 6 | [Unified equipment creation](#example-of-creating-frostbite) | Create a weapon type, material and individual weapon, then an armour type and piece. Create missing dependencies inline and return to the draft. Weapons omit the armour slot. Save Frostbite, reopen it and inspect every source. |
-| 7 | [Confirmation, history and publishing](#confirmation-and-review-history) | Confirm inherited values separately from defaults. Change Great Axe from 6 to 8 kg and verify only affected values need review. Show review filters, protect used definitions and validate the supported content before publishing. |
-| 8 | [Stats, traits and reusable rules](#properties-stats-and-modifier-targeting) | Establish stat targets and [local or shared entries](#local-and-reusable-resources), then modifiers, conditions, triggers, effects, statuses and stacking. Promote Ignite, override one chance and verify one roll per eligible hit. Test calculations in the editor and Playtest. |
-| 9 | Skills, progression and remaining creation flows | Build on existing proficiency profiles and skill pools. Migrate perks to passive skills while preserving links. Test Frozen Cleave on Frostbite and finish the other editors by category, starting with dependencies used by that example. |
-| 10 | [Models and attachment points](#3d-model-library-and-attachment-points) | Assign a predefined placeholder, adjust one item's grip and replace the model. Check that the other items retain their settings. Distinguish missing, temporary and finished assets during review. |
+### Phase 3 — Gameplay resources
 
-### Then focus on one main tab at a time
+- [ ] 12. Extend [triggers and effects](#effects-conditions-and-statuses). Catch incompatible event assignments such as an On hit effect intended for On parry.
+- [ ] 13. Implement independent [statuses](#status-editor-and-control-restrictions), including removal, control limits and interactions.
+- [ ] 14. Expose [trait parameters](#configurable-trait-parameters-and-inheritance) and allow local adjustments.
+- [ ] 15. Implement passive skills and [migrate perks](#future-migration-from-perks). Preserve Riposte's ID and single stamina reward when renamed Parry Recovery.
+- [ ] 16. Extend active skills, application rules, proficiency and skill pools. Try Frozen Cleave alongside existing Frost Nova.
+- [ ] 17. Generalise materials and equipment calculations. Test a Mithril weapon and [armour protection](#armour-protection-and-structural-damage).
 
-| Order | Work | Completion example |
-| --- | --- | --- |
-| 11 | Character | Equip Frostbite on a saved build, inspect effective stats, proficiency and skills, then unequip it. Preserve independently learned skills and the source template. |
-| 12 | [Animation and combo tools](#animation-tab-and-navigation-from-game-data) | Open Frostbite's Heavy Attack from Game Data and change its variation locally. Check timing, contact and cancellation. Move Action Design to Animation and Chain Builder to Game Data before retiring the Combos tab. |
-| 13 | [AI & Behaviour](#ai--behaviour-editor-and-reusable-profiles) | Start with reusable profiles, item and skill rules, then weighted decisions, commitment and reaction time. Explain a sparring partner's choice in the monitor and reproduce it with a fixed seed. |
-| 14 | Playtest and game integration | Consolidate tests already used in earlier updates. Compare the dummy, sparring partner, NPC and encounter. Verify published results for supported mechanics, test two clients for networked changes and audit remaining gaps before promoting the beta. |
+### Phase 4 — Interface and creation
 
-**Plan mechanics in small trials.** As their prerequisites become available, test damage and armour, block before armour, impact and interruptions, then cooperative openings and status interactions. Keep movement, environmental interactions and economy as separate follow-up projects. Track which settings affect the [simulation and published game](README.md#scope-of-the-simulation). Keep editable resource categories in [Ideas](../../IDEAS.md#egna-resurskategorier-i-game-lab).
+- [ ] 18. Reorganise [Game Data navigation, filtering and overview](#game-data-categories-layout-and-filters). Find an axe, inspect its weight source and return from editing without losing the selection.
+- [ ] 19. Build the universal property editor around [required, suggested, conditional and optional properties](#mandatory-and-optional-properties).
+- [ ] 20. Add the confirmation and review interface. Try Great Axe changing from 6 to 8 kg.
+- [ ] 21. Unify creation flows starting with weapons and armour. Create a missing type or material inline and return to the item.
+- [ ] 22. Add the [model library and attachment points](#3d-model-library-and-attachment-points). Replace a placeholder and check individual grip overrides.
+
+### After the foundations
+
+Focus on Character, [Animation and combo tools](#animation-tab-and-navigation-from-game-data), [AI & Behaviour](#ai--behaviour-editor-and-reusable-profiles) and Playtest in turn. Keep testing supported mechanics as they arrive. Verify published gameplay independently of the [lab simulation](README.md#scope-of-the-simulation) and check networked changes with two clients before promoting the beta.
+
+Use separate trials for damage and armour, block before armour, impact, interruptions, cooperative openings and status interactions. Keep movement, environmental interactions and economy as follow-up projects. Editable resource categories remain in [Ideas](../../IDEAS.md#egna-resurskategorier-i-game-lab).
 
 ## Armour protection and structural damage
 

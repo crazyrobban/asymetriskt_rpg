@@ -15,6 +15,7 @@ var past := []
 var future := []
 var error := ""
 var _schemas := {}
+var _properties := {}
 var check_npcs: Callable
 var store := Store.new()
 static var _starter := {}
@@ -63,6 +64,11 @@ func travel(undo: bool) -> void:
 func schema(kind: String) -> Dictionary:
 	if not _schemas.has(kind): _schemas[kind] = S.fields(kind)
 	return _schemas[kind]
+
+
+func properties(kind: String) -> Dictionary:
+	if not _properties.has(kind): _properties[kind] = S.properties(kind)
+	return _properties[kind]
 
 
 func ids(kind: String) -> Array:
@@ -119,8 +125,8 @@ func values(id: String) -> Dictionary:
 	var result := {}
 	if not rows.has(id): return result
 	if rows[id].kind == "Armour": return S.Armour.resolve(self, id).data
-	var fields := schema(rows[id].kind)
-	for key in fields: result[key] = fields[key][0]
+	var fields := properties(rows[id].kind)
+	for key in fields: result[key] = fields[key].default_value
 	for k in lineage(id): result.merge(rows[k].fields, true)
 	return result
 
@@ -154,7 +160,7 @@ func unique_key(caption: String) -> String:
 
 func create(kind: String, name_text: String, copy := "", parent := "") -> String:
 	var caption := name_text.strip_edges()
-	if caption.is_empty() or caption.length() > 55 or not compatible(kind, parent): return ""
+	if kind not in S.KINDS or caption.is_empty() or caption.length() > 55 or not compatible(kind, parent): return ""
 	var id := unique_key(caption)
 	checkpoint()
 	rows[id] = rows[copy].duplicate(true) if rows.has(copy) else {"kind": kind, "parent": parent, "moves": {}, "fields": {}, "note": ""}
@@ -174,10 +180,9 @@ func links(id: String) -> Array:
 	for level in row.get("levels", []):
 		result.append_array(level.pools)
 		result.append_array(level.always)
-	var specs := schema(row.kind)
+	var specs := properties(row.kind)
 	for k in specs:
-		var spec: Array = specs[k]
-		if spec.size() != 2 or not spec[1] is String or not spec[1].begins_with("@"): continue
+		if not specs[k].target_kind: continue
 		var value = row.fields[k] if k in row.fields else values(id)[k]
 		if value is Array: result.append_array(value)
 		elif value != "": result.append(value)
@@ -187,6 +192,8 @@ func links(id: String) -> Array:
 		if m.has("motion"): result.append(m.motion)
 		if m.has("for_skill"): result.append(m.for_skill)
 		for k in m.get("patch", {}):
+			var definition: S.Property = properties("Skills").get(k)
+			if not definition or not definition.target_kind: continue
 			var value = m.patch[k][1]
 			if value is Array: result.append_array(value)
 			elif value is String and value: result.append(value)
@@ -366,7 +373,7 @@ func detach(id: String, slot: String) -> String:
 	var copy := create("Skills", (title(id) + " " + title(entry.skill)).left(55), entry.skill)
 	rows[copy].parent = ""
 	rows[copy].fields = {}
-	for key in schema("Skills"): rows[copy].fields[key] = entry.fields[key]
+	for key in properties("Skills"): rows[copy].fields[key] = entry.fields[key]
 	rows[id].moves[slot] = {"skill": copy}
 	if entry.tuning: rows[id].moves[slot].tuning = entry.tuning.duplicate(true)
 	for phase in S.PHASES: patch(id, slot, phase, "Override", entry.fields[phase])
@@ -374,13 +381,16 @@ func detach(id: String, slot: String) -> String:
 
 
 func valid_field(spec: Array, v: Variant) -> bool:
-	if not S.accepts(spec, v): return false
-	if spec[0] is String and spec[0] and spec[1] is String and spec[1].begins_with("@") and v == "": return false
-	if spec.size() != 2 or not spec[1] is String or not spec[1].begins_with("@"): return true
+	return _valid_property(S.Property.new(spec), v)
+
+
+func _valid_property(definition: S.Property, v: Variant) -> bool:
+	if not definition.accepts(v): return false
+	if not definition.target_kind: return true
 	var links_to_check: Array = v if v is Array else ([] if v == "" else [v])
 	var found := {}
 	for item in links_to_check:
-		if not item is String or found.has(item) or not rows.has(item) or rows[item].kind != spec[1].substr(1): return false
+		if not item is String or found.has(item) or not rows.has(item) or rows[item].kind != definition.target_kind: return false
 		found[item] = true
 	return true
 
@@ -406,11 +416,9 @@ func validate() -> String:
 	for key in npcs:
 		if not (key is String or key is StringName) or not npcs[key] is Dictionary: return "Invalid NPC record"
 	var identities := {}
-	var kinds := []
-	for group in S.GROUPS.values(): kinds.append_array(group)
 	for id in rows:
 		var r = rows[id]
-		if not id is String or id.is_empty() or not r is Dictionary or not r.get("kind") in kinds: return "Unknown record"
+		if not id is String or id.is_empty() or not r is Dictionary or not r.get("kind") in S.KINDS: return "Unknown record"
 		if not Ids.valid(r.get("uuid")) or identities.has(r.uuid): return "Missing or duplicate UUID for " + id
 		identities[r.uuid] = id
 		if not r.get("created", "") is String or not r.get("modified", "") is String: return "Invalid timestamps for " + id
@@ -420,14 +428,14 @@ func validate() -> String:
 	for required in required_types:
 		if not rows.has(required) or rows[required].kind != required_types[required]: return "Missing " + required
 	if bound and (not rows.has(bound) or rows[bound].kind != "Weapons"): return "Missing game weapon"
-	var patch_specs := S.SKILL.merged(S.COMMON).merged(schema("Animations"))
+	var patch_specs := properties("Skills").merged(properties("Animations"))
 	for id in rows:
 		var r: Dictionary = rows[id]
 		if not compatible(r.kind, r.parent) or id in lineage(r.parent): return "Invalid inheritance for " + r.title
 		if r.has("tuning") and (r.kind != "Animations" or not _valid_tuning(r.tuning)): return "Invalid animation settings"
-		var specs := schema(r.kind)
+		var specs := properties(r.kind)
 		for key in r.fields:
-			if not specs.has(key) or not valid_field(specs[key], r.fields[key]): return "Check " + r.title + " / " + str(key)
+			if not specs.has(key) or not _valid_property(specs[key], r.fields[key]): return "Check " + r.title + " / " + str(key)
 		if r.has("scores"):
 			if r.kind != "Characters" or not r.scores is Dictionary: return "Invalid proficiency scores"
 			for type_id in r.scores:
@@ -454,9 +462,9 @@ func validate() -> String:
 				var p = m.patch[key]
 				if not patch_specs.has(key) or not p is Array or p.size() != 2 or not p[0] in S.OPS: return "Invalid override"
 				if key in ["animation", "clip", "style"]: return "Use the animation selector"
-				if patch_specs[key].size() == 5:
+				if patch_specs[key].numeric:
 					if not (p[1] is int or p[1] is float) or not is_finite(p[1]): return "Invalid number"
-				elif not valid_field(patch_specs[key], p[1]) or not (p[0] == "Override" or (p[0] == "Add" and p[1] is Array)): return "Missing override link"
+				elif not _valid_property(patch_specs[key], p[1]) or not (p[0] == "Override" or (p[0] == "Add" and p[1] is Array)): return "Missing override link"
 	# Check calculation links only after all referenced records passed structural validation.
 	for id in rows:
 		var r: Dictionary = rows[id]
@@ -474,14 +482,15 @@ func validate() -> String:
 				current = source
 	for id in rows:
 		var r: Dictionary = rows[id]
-		for key in schema(r.kind):
-			var spec: Array = schema(r.kind)[key]
-			if not r.fields.has(key) and not valid_field(spec, spec[0]): return "Missing default " + key
+		var definitions := properties(r.kind)
+		for key in definitions:
+			var spec: S.Property = definitions[key]
+			if not r.fields.has(key) and not _valid_property(spec, spec.default_value): return "Missing default " + key
 	for id in rows:
 		if rows[id].kind in ["Weapons", "Weapon types"]:
 			var gear := values(id)
-			if not S.Gear.summary(gear, S.Gear.GRIPS): return "Choose how to wield " + title(id)
-			if not S.Gear.summary(gear, S.Gear.METHODS): return "Choose a combat method for " + title(id)
+			if not S.Gear.has_mode(gear, S.Gear.GRIPS): return "Choose how to wield " + title(id)
+			if not S.Gear.has_mode(gear, S.Gear.METHODS): return "Choose a combat method for " + title(id)
 		if rows[id].kind == "Animations":
 			var motion := values(id)
 			if motion.clip != "Unassigned" and S.Motions.style(motion) >= S.Motions.STYLES[motion.clip].size(): return "Invalid variation for " + title(id)
@@ -491,7 +500,7 @@ func validate() -> String:
 				var original := values(values(entry.skill).animation)
 				if not S.Motions.compatible(original.clip, entry.fields.clip): return "Incompatible animation for " + title(id)
 				for key in entry.fields:
-					if not valid_field(patch_specs[key], entry.fields[key]): return "Outside limits: " + title(id) + " / " + key
+					if not _valid_property(patch_specs[key], entry.fields[key]): return "Outside limits: " + title(id) + " / " + key
 	return ""
 
 

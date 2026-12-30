@@ -2,7 +2,8 @@ extends "res://tools/combat_lab_beta/chrome.gd"
 ## Build a single record against a private copy. Cancel leaves the draft and
 ## its undo history intact. Save commits one change, even after many pages.
 const Book := preload("res://game_data/library.gd")
-const Gear := Book.S.Gear
+const Layout := preload("res://tools/game_lab/editor_layout.gd")
+const Gear := Layout.Weapon
 const DARK := Color("09141f")
 signal applied(id: String)
 var persist: Callable
@@ -18,6 +19,7 @@ var next_button: Button
 var name_field: LineEdit
 var note_field: TextEdit
 var group := ""
+var property_groups := {}
 var body: Control
 var scroll: ScrollContainer
 var menu: ScrollContainer
@@ -130,6 +132,7 @@ func cancel() -> void:
 
 
 func _layout() -> void:
+	property_groups = Layout.groups(kind, work.properties(kind))
 	label(stage, Rect2(895, 0, 350, 62), "Editing project content", 14, DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_card(stage, Rect2(13, 75, 243, 564))
 	menu = ScrollContainer.new()
@@ -202,7 +205,7 @@ func _help(title: String, text: String, context := "", note := "") -> void:
 
 func _base(key: String):
 	var row: Dictionary = work.rows[id]
-	return work.values(row.parent).get(key, work.schema(kind)[key][0])
+	return work.values(row.parent).get(key, work.properties(kind)[key].default_value)
 
 
 func _source(key: String) -> String:
@@ -220,7 +223,7 @@ func _restore(key: String) -> void:
 
 
 func _number(key: String, gap := 10) -> void:
-	var spec: Array = work.schema(kind)[key]
+	var spec: Book.S.Property = work.properties(kind)[key]
 	var local: bool = work.rows[id].fields.has(key)
 	var box := _card(body, Rect2(5, y, 597, 101), Color("182838"))
 	label(box, Rect2(15, 8, 320, 31), _caption(key), 16)
@@ -229,16 +232,16 @@ func _number(key: String, gap := 10) -> void:
 	var status := label(box, Rect2(289, 8, 290, 31), "Local" if local else inherited, 13, MINT if local else DIM)
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var spin := SpinBox.new()
-	spin.min_value = spec[1]
-	spin.max_value = spec[2]
-	spin.step = spec[3]
-	spin.suffix = spec[4]
+	spin.min_value = spec.minimum
+	spin.max_value = spec.maximum
+	spin.step = spec.step
+	spin.suffix = spec.unit
 	spin.value = work.values(id)[key]
 	spin.get_line_edit().select_all_on_focus = true
 	spin.get_line_edit().add_theme_color_override("font_color", MINT)
 	put(box, spin, Rect2(15, 46, 174, 38))
 	fields[key] = spin
-	label(box, Rect2(207, 46, 224, 38), "Base   " + _value(_base(key), spec[4]), 14, DIM)
+	label(box, Rect2(207, 46, 224, 38), "Base   " + _value(_base(key), spec.unit), 14, DIM)
 	var reset := button(box, Rect2(440, 46, 140, 38), "Restore base", _restore.bind(key))
 	reset.name = "Restore_" + key
 	reset.disabled = not local
@@ -277,7 +280,7 @@ func _links(key: String) -> void:
 	label(body, Rect2(9, y, 410, 35), source + "    ·    " + str(current.size()) + " linked", 14, MINT)
 	button(body, Rect2(456, y, 143, 35), "Restore base", _restore.bind(key)).disabled = not local
 	y += 50
-	var ids := work.ids(work.schema(kind)[key][1].substr(1)).filter(func(k): return not current.has(k))
+	var ids := work.ids(work.properties(kind)[key].target_kind).filter(func(k): return not current.has(k))
 	fields[key] = _pick_one(ids, "+  Link from " + _caption(key), func(k):
 		work.rows[id].fields[key] = current + [k]
 		_refresh())

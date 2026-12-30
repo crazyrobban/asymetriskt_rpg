@@ -2,14 +2,16 @@ extends RefCounted
 ## Each field starts with its default. Numbers carry bounds, increment and unit.
 ## @ references point to stable record IDs. Lists are ordered, unique links.
 const Armour := preload("res://game_data/armour.gd")
-const GROUPS := {
-	"Equipment": ["Weapons", "Weapon types", "Armour", "Armour types", "Materials", "Accessories", "Consumables"],
-	"Abilities": ["Skills", "Movesets", "Animations", "Proficiency", "Skill pools"],
-	"Mechanics": ["Effects", "Modifiers", "Conditions", "Triggers", "Combat rules"],
-	"General": ["Stats", "Stat sets", "Tags", "Resource pools", "Progression"],
-	"Characters": ["Characters", "Races", "Classes", "Subclasses", "Traits", "Perks"],
-	"Intelligence": ["Behaviour", "Personalities", "Strategies", "Perception"]
-}
+const Property := preload("res://game_data/property_definition.gd")
+# Persistent kind names. UI labels, order and visibility belong to Game Lab.
+const KINDS := [
+	"Weapons", "Weapon types", "Armour", "Armour types", "Materials", "Accessories", "Consumables",
+	"Skills", "Movesets", "Animations", "Proficiency", "Skill pools",
+	"Effects", "Modifiers", "Conditions", "Triggers", "Combat rules",
+	"Stats", "Stat sets", "Tags", "Resource pools", "Progression",
+	"Characters", "Races", "Classes", "Subclasses", "Traits", "Perks",
+	"Behaviour", "Personalities", "Strategies", "Perception"
+]
 const Motions := preload("res://game_data/motions.gd")
 const CLIPS := ["Light", "Heavy", "Underhand", "Overhead", "Bash", "Kick", "Parry", "Dodge"]
 const OPS := ["Add", "Subtract", "Percent", "Multiply", "Override", "Minimum", "Maximum"]
@@ -35,58 +37,8 @@ const PHASES := ["preparation", "windup", "acceleration", "strike", "follow_thro
 const TRAITS := ["Races", "Classes", "Subclasses", "Traits", "Perks", "Armour", "Accessories", "Consumables"]
 const MIND := ["Behaviour", "Strategies", "Personalities", "Perception"]
 
-const HINTS := {
-	"base_damage": "Starting damage before skill scaling. The game uses the Greataxe profile on axe contact.",
-	"reach": "Distance from grip to tip. Long weapons can connect sooner in the lab.",
-	"mass": "Heavier axes push the practice target farther on contact.",
-	"attack_speed": "Higher values shorten the four axe swings in the lab.",
-	"handling": "Higher values shorten the beginning of each swing.",
-	"damage_scale": "Share of the weapon’s base damage. 150% turns 100 into 150.",
-	"cost": "Stamina paid for this attack. Disable unlimited stamina to test it.",
-	"preparation": "Time before the windup. Increase it to give an opponent more warning.",
-	"windup": "Time spent drawing back. More time gives you longer to react.",
-	"stagger": "Base time the opponent reels after a hit.",
-	"effects": "Attach reusable effects. Check the trigger, target and chance on each definition.",
-	"modifiers": "Each link contributes a change to the computed character stats.",
-	"multiplier": "Amount contributed per point of the source stat.",
-	"moveset": "Share actions between weapon types. Individual weapons can change any slot.",
-	"bound": "Only bound profiles are read by gameplay. Publishing applies on the next launch.",
-	"amount": "How much to change the value by. Add 10 to gain ten points. Percent 10 makes the current value 10% larger.",
-	"minimum": "The lowest result allowed after applying all bonuses and penalties.",
-	"maximum": "The highest value allowed. For a resource pool, choose the stat that sets its size.",
-	"base": "Starting value before derived stats, equipment or bonuses.",
-	"unit": "Short label shown beside a value. Changing it does not convert the number.",
-	"modifiable": "Turn this off to ignore modifiers from equipment and other sources.",
-	"derived_from": "Add another stat times the multiplier. Try Strength with 3 for carry capacity.",
-	"duration": "Time in seconds until this effect ends. Zero applies it once immediately.",
-	"interval": "Time between ticks. A six-second burn with a two-second interval deals damage three times. Zero applies once.",
-	"chance": "How often the effect starts. 20% gives each qualifying event a one-in-five chance.",
-	"stacking": "Refresh restarts time. Stack allows several copies. Unique ignores repeats. Keep strongest compares the amounts.",
-	"max_stacks": "The maximum number of copies running at once. A new copy replaces the oldest.",
-	"operation": "Add and Subtract change points. Percent changes the current value by a share. Multiply scales it. Override sets a fixed value. Minimum and Maximum set limits.",
-	"trigger": "When to try applying the effect, such as a hit or a successful parry.",
-	"condition": "A check that must pass before this bonus or effect applies. Leave empty to always allow it.",
-	"scope": "Only actions or weapons with this tag can use the modifier.",
-	"threshold": "Compare against this number. Health and stamina are measured as percentages.",
-	"target": "Self means the character causing the effect. Enemy means the target they hit.",
-	"mana_cost": "Planned magic cost. The current axe controller spends stamina only.",
-	"cooldown": "Planned wait before reusing this skill. Axe actions still use their animation recovery.",
-	"weight": "How heavy the equipment is.",
-	"ai_weight": "Higher values make this technique more likely when generating a fighter. Zero excludes it.",
-	"miss_fee": "Extra stamina spent when the attack fails to connect.",
-	"cancel_fee": "Extra stamina spent if you interrupt the attack.",
-	"push_scale": "A percentage of the weapon’s push. Set 200% to push twice as far.",
-	"pause_scale": "A percentage of the brief pause on impact. Zero removes the pause.",
-	"stagger_scale": "A percentage of the time the target normally reels after a hit.",
-	"acceleration": "Increase this time to slow the weapon before contact.",
-	"strike": "Increase this time to make the active swing last longer.",
-	"follow_through": "Increase this time to extend the movement after the impact.",
-	"recovery": "Increase this time to make the fighter wait longer before returning to the ready stance.",
-	"reaction": "How long the knight waits before responding. Lower values make the knight react faster.",
-	"aggression": "Higher values encourage the knight to keep pressure on the player.",
-	"consumable": "Press U during Playtest to try this item’s On use effects. Restart the trial to clear temporary effects.",
-	"follow_ups": "Design links for future chains. The current playable chain still uses the axe controller."
-}
+# These are saved field keys, independent of optional group captions.
+const GROUP_FLAGS := ["show_defence", "show_ranged_combat", "show_ammunition", "show_magic"]
 
 
 static func fields(kind: String) -> Dictionary:
@@ -94,7 +46,7 @@ static func fields(kind: String) -> Dictionary:
 	if kind in ["Weapons", "Weapon types"]:
 		f = WEAPON.merged(Gear.EXTRA)
 		f.profile = ["", "@Proficiency"]
-		for group in Gear.OPTIONAL: f[Gear.flag(group)] = [false]
+		for flag in GROUP_FLAGS: f[flag] = [false]
 	elif kind == "Skills": f = SKILL.duplicate()
 	elif kind == "Animations":
 		f = {"clip": ["Heavy", CLIPS + ["Unassigned"]], "style": [-1, -1, 3, 1, ""]}
@@ -141,10 +93,10 @@ static func fields(kind: String) -> Dictionary:
 	return f
 
 
-static func accepts(spec: Array, value: Variant) -> bool:
-	if value is int or value is float:
-		return spec.size() == 5 and is_finite(value) and value >= spec[1] and value <= spec[2] and (spec[3] < 1 or value == roundf(value))
-	if typeof(value) != typeof(spec[0]): return false
-	if value is String:
-		return value.length() <= 240 and (not spec[1] is Array or value in spec[1])
-	return value is bool or value is Array
+static func properties(kind: String) -> Dictionary:
+	var specs := fields(kind)
+	var definitions := {}
+	for key in specs:
+		# Dot assignments create StringName keys. Group arrays use Strings.
+		definitions[str(key)] = Property.new(specs[key])
+	return definitions

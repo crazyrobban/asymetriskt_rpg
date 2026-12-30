@@ -21,8 +21,7 @@ func check(ok: bool, message: String) -> void:
 func run() -> void:
 	check(book.validate() == "", book.error)
 	print("%d definitions, %d stats, %d modifiers, %d effects" % [book.rows.size(), book.ids("Stats").size(), book.ids("Modifiers").size(), book.ids("Effects").size()])
-	for group in Book.S.GROUPS.values():
-		for kind in group: check(not book.ids(kind).is_empty(), "Missing " + kind)
+	for kind in Book.S.KINDS: check(not book.ids(kind).is_empty(), "Missing " + kind)
 	inheritance()
 	book = Book.new()
 	mechanics()

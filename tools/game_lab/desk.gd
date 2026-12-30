@@ -1,6 +1,8 @@
 extends "res://tools/combat_lab_beta/chrome.gd"
 const Book := preload("res://game_data/library.gd")
 const S := Book.S
+const Navigation := preload("res://tools/game_lab/navigation.gd")
+const Layout := preload("res://tools/game_lab/editor_layout.gd")
 const Stats := preload("res://game_data/character_stats.gd")
 const Stage := preload("res://tools/combat_lab_beta/preview.tscn")
 const DARK := Color("0b1621")
@@ -82,11 +84,10 @@ func _ready() -> void:
 	var tree := Control.new()
 	categories.add_child(tree)
 	var h := 0
-	for group in S.GROUPS:
+	for group in Navigation.GROUPS:
 		label(tree, Rect2(10, h, 160, 29), group.to_upper(), 11, GOLD)
 		h += 29
-		for k in S.GROUPS[group]:
-			if k == "Characters": continue
+		for k in Navigation.GROUPS[group]:
 			var entry := button(tree, Rect2(0, h, 185, 31), "  " + k, browse.bind(k))
 			entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			category_buttons[k] = entry
@@ -108,8 +109,8 @@ func _ready() -> void:
 	motion_filter = options(column, Rect2(11, 89, 232, 34), motion_groups, 0, func(_i):
 		populate()
 		if keys and not selected in keys: choose(keys.front()))
-	grip_filter = options(column, Rect2(11, 89, 232, 34), S.Gear.filter_names(S.Gear.GRIPS), 0, func(_i): _filter_gear())
-	combat_filter = options(column, Rect2(11, 130, 232, 34), S.Gear.filter_names(S.Gear.METHODS), 0, func(_i): _filter_gear())
+	grip_filter = options(column, Rect2(11, 89, 232, 34), Layout.Weapon.filter_names(Layout.Weapon.GRIPS), 0, func(_i): _filter_gear())
+	combat_filter = options(column, Rect2(11, 130, 232, 34), Layout.Weapon.filter_names(Layout.Weapon.METHODS), 0, func(_i): _filter_gear())
 	weapon_filter = options(column, Rect2(11, 171, 232, 34), [], -1, func(i):
 		weapon_filter_id = weapon_filter.get_item_metadata(i)
 		_filter_gear())
@@ -251,7 +252,7 @@ func _matches_gear(key: String) -> bool:
 		var data := book.values(key)
 		for field in armour_choices:
 			if armour_choices[field] and data[field] != armour_choices[field]: return false
-	elif not S.Gear.matches(book.values(key), grip_filter.selected, combat_filter.selected): return false
+	elif not Layout.Weapon.matches(book.values(key), grip_filter.selected, combat_filter.selected): return false
 	var row: Dictionary = book.rows[key]
 	return not query or (row.title + " " + key + " " + row.note).containsn(query)
 
@@ -296,7 +297,7 @@ func choose(id: String) -> void:
 func jump(id: String, page: String = "Properties") -> void:
 	if weapon_filter_id and weapon_filter_id not in book.lineage(id): weapon_filter_id = ""
 	if book.rows.has(id) and book.rows[id].kind in ["Weapons", "Weapon types"]:
-		if not S.Gear.matches(book.values(id), grip_filter.selected, combat_filter.selected):
+		if not Layout.Weapon.matches(book.values(id), grip_filter.selected, combat_filter.selected):
 			grip_filter.select(0)
 			combat_filter.select(0)
 	if not book.rows.has(id): return
@@ -357,7 +358,7 @@ func populate() -> void:
 	combat_filter.visible = gear
 	create_button.text = {"Weapons": "+ Create weapon", "Weapon types": "+ Create weapon type"}.get(category, "+ New")
 	var equipment := gear or category in S.Armour.KINDS
-	if category in S.Armour.KINDS: create_button.text = "+ Create " + S.Armour.SINGULAR[category]
+	if category in S.Armour.KINDS: create_button.text = "+ Create " + Layout.Armour.SINGULAR[category]
 	create_button.position.y = 510 if equipment else 553
 	create_button.size.x = 232 if equipment else 111
 	duplicate_button.position.x = 11 if equipment else 130

@@ -78,8 +78,8 @@ func details() -> void:
 			scroll.scroll_vertical = 0
 			details())
 		tint(item, tab == section)
-	if category in S.Armour.KINDS:
-		var edit := button(nav, Rect2(563, 57, 233, 33), "Edit " + S.Armour.SINGULAR[category], build_armour.emit.bind(category, selected))
+	if category in Layout.Armour.KINDS:
+		var edit := button(nav, Rect2(563, 57, 233, 33), "Edit " + Layout.Armour.SINGULAR[category], build_armour.emit.bind(category, selected))
 		edit.name = "EditArmour"
 		tint(edit, true)
 	if category in ["Weapons", "Weapon types"]:
@@ -168,9 +168,9 @@ func _weapon_overview(row: Dictionary) -> void:
 	y = 36
 	info("A type is a reusable blueprint. Create Sword for a family, or Scimitar if several curved swords share settings. Use Weapons for an individual Iron Scimitar." if type_page else "This is an individual weapon. Edit a value here to customise this item, or edit the type to change its shared defaults.", DIM, 50)
 	if row.note: info(row.note, INK, 54)
-	var grip := S.Gear.summary(data, S.Gear.GRIPS)
-	var method := S.Gear.summary(data, S.Gear.METHODS)
-	var groups := S.Gear.GROUPS.keys().filter(func(k): return S.Gear.active(book, selected, k))
+	var grip := Layout.Weapon.summary(data, Layout.Weapon.GRIPS)
+	var method := Layout.Weapon.summary(data, Layout.Weapon.METHODS)
+	var groups := Layout.Weapon.GROUPS.keys().filter(func(k): return Layout.Weapon.active(book, selected, k))
 	label(body, Rect2(16, y, 745, 35), grip + "     /     " + method, 16, GOLD)
 	y += 42
 	for pair in [["Weight", str(data.mass) + " kg"], ["Reach", str(data.reach) + " cm"], ["Base damage", str(data.base_damage)], ["Skills", str(book.slots(selected).size())]]:
@@ -237,20 +237,20 @@ func _armour_overview(row: Dictionary) -> void:
 		info("Construction sets how well a piece protects against each kind of hit. The example uses 100 base points.", DIM, 54)
 	if category != "Materials":
 		if piece: info("Weight    %s kg          Base protection    %s          Durability    %s" % [data.weight, data.base_protection, data.durability], INK, 39)
-		for i in S.Armour.FACTORS.size():
-			var key: String = S.Armour.FACTORS[i]
+		for i in Layout.Armour.FACTORS.size():
+			var key: String = Layout.Armour.FACTORS[i]
 			var box := backdrop(body, Rect2(16 + 256 * i, y, 246, 85), Color("192b3b"))
-			label(box, Rect2(14, 8, 217, 25), S.Armour.caption(key), 14, DIM)
-			label(box, Rect2(14, 36, 217, 38), "%s pts    ·    %d%%" % [String.num(S.Armour.protection(data, key), 2), data[key]], 17, MINT)
+			label(box, Rect2(14, 8, 217, 25), Layout.Armour.caption(key), 14, DIM)
+			label(box, Rect2(14, 36, 217, 38), "%s pts    ·    %d%%" % [String.num(Layout.Armour.protection(data, key), 2), data[key]], 17, MINT)
 		y += 95
 		info("Mobility restriction    %d          Movement noise    %d" % [data.restriction, data.noise], DIM, 38)
 	if category != "Armour types":
 		var resists := []
-		for key in S.Armour.RESISTS:
-			if data[key]: resists.append("%s   %d%%" % [S.Armour.caption(key), data[key]])
+		for key in Layout.Armour.RESISTS:
+			if data[key]: resists.append("%s   %d%%" % [Layout.Armour.caption(key), data[key]])
 		info("    /    ".join(resists) if resists else "No additional resistances", DIM, 45)
-	for group in S.Armour.LINKS:
-		var links: Array = data[S.Armour.LINKS[group]]
+	for group in Layout.Armour.LINKS:
+		var links: Array = data[Layout.Armour.LINKS[group]]
 		if links: info(group + "    ·    " + ", ".join(links.map(book.title)), INK, 44)
 	if row.note: info(row.note, DIM, 53)
 	if row.parent:
@@ -259,7 +259,7 @@ func _armour_overview(row: Dictionary) -> void:
 
 
 func properties(row: Dictionary) -> void:
-	if category in S.Armour.KINDS:
+	if category in Layout.Armour.KINDS:
 		_armour_overview(row)
 		return
 	if category == "Proficiency":
@@ -273,7 +273,7 @@ func properties(row: Dictionary) -> void:
 		var motion := book.values(selected)
 		if motion.clip in S.CLIPS.slice(0, 4):
 			for k in S.PHASES:
-				var spec: Array = book.schema(category)[k]
+				var spec: S.Property = book.properties(category)[k]
 				var stock := Book.Defaults.style_times(motion.clip, Motions.style(motion))
 				var base = book.values(row.parent).get(k, stock[S.PHASES.find(k)])
 				field(k, spec, motion[k], base, motion[k] != base or (row.parent != "" and row.fields.has(k)))
@@ -322,14 +322,16 @@ func properties(row: Dictionary) -> void:
 	}.get(category, "Link this definition to other records. References shows where it is used. Hover over a field for help.")
 	info(hint)
 	var fields := book.values(selected)
-	for k in book.schema(category):
-		if category == "Skills" and k == "animation": continue
-		var spec: Array = book.schema(category)[k]
-		var inherited = book.values(row.parent).get(k, spec[0])
-		field(k, spec, fields[k], inherited, row.fields.has(k))
-		if category == "Characters" and k == "weapon":
-			var direct := book.type_of(fields.weapon)
-			if direct: _score_row(direct, true)
+	var definitions := book.properties(category)
+	for keys in Layout.groups(category, definitions).values():
+		for k in keys:
+			if category == "Skills" and k == "animation": continue
+			var spec: S.Property = definitions[k]
+			var inherited = book.values(row.parent).get(k, spec.default_value)
+			field(k, spec, fields[k], inherited, row.fields.has(k))
+			if category == "Characters" and k == "weapon":
+				var direct := book.type_of(fields.weapon)
+				if direct: _score_row(direct, true)
 
 
 func _character_scores() -> void:
@@ -421,8 +423,8 @@ func _pool_weight(skill: String) -> void:
 		refresh_status())
 
 
-func field(k: String, spec: Array, value: Variant, base: Variant, local: bool, slot: String = "") -> void:
-	var help_text: String = S.HINTS.get(k, "Reset removes this local change. The value then follows its parent or default.")
+func field(k: String, spec: S.Property, value: Variant, base: Variant, local: bool, slot: String = "") -> void:
+	var help_text: String = Layout.HINTS.get(k, "Reset removes this local change. The value then follows its parent or default.")
 	var source := book.origin(book.rows[selected].parent, k)
 	if slot:
 		var entry: Dictionary = book.slots(selected, true, slot)[slot]
@@ -435,14 +437,14 @@ func field(k: String, spec: Array, value: Variant, base: Variant, local: bool, s
 		help_text += "\nOther weapons following this field: " + (", ".join(affected.map(book.title)) if affected else "None")
 	var rule: Array = book.rows[selected].moves.get(slot, {}).get("patch", {}).get(k, ["Override", value])
 	var op: String = rule[0]
-	if spec.size() == 5 and op != "Override":
+	if spec.numeric and op != "Override":
 		help_text += "\nSaved rule: %s %s. Typing a new value replaces this rule with a fixed value here." % rule
 	var row := backdrop(body, Rect2(12, y, 771, 46), Color("162636"))
 	row.tooltip_text = field_name(k) + "\n\n" + help_text + "\n\nBase   ·   " + str(base).left(46)
 	var caption := label(body, Rect2(22, y, 165, 44), field_name(k), 14)
 	caption.tooltip_text = help_text
-	if spec[0] is Array:
-		var kind: String = spec[1].substr(1)
+	if spec.multiple:
+		var kind: String = spec.target_kind
 		var links: Array = value
 		label(body, Rect2(194, y, 280, 44), "%d linked   ·   %s" % [links.size(), kind], 13, DIM)
 		btn(480, 113, "+ Link", func():
@@ -469,12 +471,12 @@ func field(k: String, spec: Array, value: Variant, base: Variant, local: bool, s
 			y += 39
 		return
 	var offset := 188
-	if spec.size() == 5:
+	if spec.numeric:
 		var spin := SpinBox.new()
-		spin.min_value = spec[1]
-		spin.max_value = spec[2]
-		spin.step = spec[3]
-		spin.suffix = spec[4]
+		spin.min_value = spec.minimum
+		spin.max_value = spec.maximum
+		spin.step = spec.step
+		spin.suffix = spec.unit
 		spin.value = value
 		spin.tooltip_text = help_text
 		spin.get_line_edit().tooltip_text = help_text
@@ -485,10 +487,10 @@ func field(k: String, spec: Array, value: Variant, base: Variant, local: bool, s
 		badge.name = "Value"
 		badge.mouse_filter = MOUSE_FILTER_IGNORE
 		var reset := reset_field(k, slot, local, base, y + 6)
-		present(badge, base, spec[4], source_name, local, op)
+		present(badge, base, spec.unit, source_name, local, op)
 		spin.value_changed.connect(func(n):
 			write(k, n, slot, "Override", false)
-			present(badge, base, spec[4], source_name, true, "Override")
+			present(badge, base, spec.unit, source_name, true, "Override")
 			reset.disabled = false
 			reset.text = "Restore base"
 			if slot and move_badge and move_badge.text == "Inherited":
@@ -507,9 +509,9 @@ func field(k: String, spec: Array, value: Variant, base: Variant, local: bool, s
 		check.text = "Enabled"
 		check.toggled.connect(func(on): write(k, on, slot))
 		put(body, check, Rect2(offset, y + 5, 184, 35))
-	elif spec[1] is Array:
-		options(body, Rect2(offset, y + 6, 290, 33), spec[1], spec[1].find(value), func(i): write(k, spec[1][i], slot))
-	elif spec[1] == "text":
+	elif spec.choices:
+		options(body, Rect2(offset, y + 6, 290, 33), spec.choices, spec.choices.find(value), func(i): write(k, spec.choices[i], slot))
+	elif not spec.target_kind:
 		var box := LineEdit.new()
 		box.text = value
 		box.max_length = 80
@@ -518,8 +520,8 @@ func field(k: String, spec: Array, value: Variant, base: Variant, local: bool, s
 			if box.text != value: write(k, box.text, slot, "Override", false))
 		put(body, box, Rect2(offset, y + 6, 290, 33))
 	else:
-		var ids := book.ids(spec[1].substr(1))
-		if k not in ["animation", "weapon", "trigger", "stat", "maximum", "stat_set"]: ids.push_front("")
+		var ids := book.ids(spec.target_kind)
+		if not spec.requires_link: ids.push_front("")
 		if k in ["derived_from", "strategy", "perception"]: ids.erase(selected)
 		var select := options(body, Rect2(offset, y + 6, 299, 33), ids.map(book.title), ids.find(value), func(i): write(k, ids[i], slot))
 		select.tooltip_text = help_text
@@ -653,7 +655,7 @@ func moveset(row: Dictionary) -> void:
 	if category != "Weapons" or users:
 		hint = "Shared with %d other weapons. Local values stay fixed. Hover over a field to see who follows it." % users.size()
 	info(hint + " Edit skill opens the shared definition.", GOLD if users else DIM, 39)
-	var specs := S.SKILL.merged(S.COMMON).merged(book.schema("Animations"))
+	var specs := book.properties("Skills").merged(book.properties("Animations"))
 	var order := ["damage_scale", "cost", "effects", "modifiers", "stagger_scale", "push_scale", "pause_scale", "miss_fee", "cancel_fee"]
 	if f.clip in S.CLIPS.slice(0, 4): order.append_array(S.PHASES)
 	for k in order:

@@ -34,11 +34,9 @@ func _marks() -> void:
 		else: notice.text = "Save writes this project definition and updates pieces that follow its settings."
 	for title in markers:
 		var changed := false
-		var keys: Array = groups.get(title, [])
+		var keys: Array = property_groups.get(title, [])
 		if title == "Identity":
-			keys = PICK.keys()
 			changed = row.title != initial.title or row.note != initial.note or row.parent != initial.parent
-		elif title in links: keys = [links[title]]
 		for key in keys:
 			if row.fields.get(key) != initial.fields.get(key): changed = true
 		markers[title].text = "  " + title + ("    •" if changed else "")
@@ -67,8 +65,8 @@ func open_group(title: String) -> void:
 			totals = label(body, Rect2(10, 22, 585, 33), "", 16, MINT)
 			y = 56
 		else: _intro("Change a value here or use Restore base to follow the shared setting again.")
-		for key in groups[title]: _number(key, 4 if title == "Protection" else 10)
-		_explain(groups[title].front())
+		for key in property_groups[title]: _number(key, 4 if title == "Protection" else 10)
+		_explain(property_groups[title].front())
 	else: _resources(title)
 	body.custom_minimum_size = Vector2(606, y + 5)
 	_marks()
@@ -89,7 +87,7 @@ func _source(key: String) -> String:
 
 
 func _explain(key: String) -> void:
-	var spec: Array = work.schema(kind)[key]
+	var spec: Book.S.Property = work.properties(kind)[key]
 	var help_text: String = A.HELP.get(key, "")
 	var note := "Design setting. This saves the value for later balancing. It does not change movement, wear or equipment restrictions yet."
 	if key in A.FACTORS:
@@ -99,7 +97,7 @@ func _explain(key: String) -> void:
 		help_text = "Raise this value to give the wearer more resistance. For example, 15 adds 15 percentage points when the piece is equipped."
 	if key in A.RESISTS or key in ["weight", "noise", "base_protection"]:
 		note = "Equip the piece in Characters to include its values in the lab’s calculated stats. This does not change the live game."
-	var context := "Default    " + _value(spec[0], spec[4]) + "\nBase    " + _value(_base(key), spec[4]) + "   ·   " + _source(key)
+	var context := "Default    " + _value(spec.default_value, spec.unit) + "\nBase    " + _value(_base(key), spec.unit) + "   ·   " + _source(key)
 	if kind != "Armour": context += "\n\nPieces with a local change keep their own value."
 	_help(_caption(key), help_text, context, note)
 
@@ -144,7 +142,7 @@ func _identity() -> void:
 
 func _selector(key: String) -> void:
 	var row: Dictionary = work.rows[id]
-	var entries: Array = A.SLOTS if key == "slot" else [""] + work.ids(work.schema(kind)[key][1].substr(1))
+	var entries: Array = A.SLOTS if key == "slot" else [""] + work.ids(work.properties(kind)[key].target_kind)
 	var captions := ["Choose a slot…"] + entries.slice(1) if key == "slot" else entries.map(work.title)
 	var caption: String = PICK.get(key, key.capitalize())
 	label(body, Rect2(10, y, 150, 38), caption, 14)
@@ -166,5 +164,5 @@ func _resources(title: String) -> void:
 		"Effects": "Link existing effects that can trigger while this piece is equipped. Repeated links to the same effect count once."
 	}.get(title, "Link an existing definition. Use Restore base to follow the parent again.")
 	_help(title, help_text, "Source    ·    " + _source(key), "Add definitions in Game Data. Removing a link here leaves its shared definition available elsewhere.")
-	if work.schema(kind)[key][0] is Array: _links(key)
+	if work.properties(kind)[key].multiple: _links(key)
 	else: _selector(key)

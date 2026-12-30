@@ -72,6 +72,8 @@ func read(path: String) -> Dictionary:
 		if record.get("uuid") != uuid:
 			error = "Missing or mismatched definition: " + file
 			return {}
+		error = Ids.Migrations.upgrade(record)
+		if error: return {}
 		records[uuid] = record
 	if records.size() != index.files.size():
 		error = "Incomplete definition index"
