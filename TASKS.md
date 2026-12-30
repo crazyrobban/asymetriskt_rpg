@@ -143,7 +143,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-31 | Display driver selection (DirectX 12, Vulkan, OpenGL) | Robert | ![Done] | 30 | Settings offers only drivers supported on the current system. Verify that the game uses the selected driver after restart and falls back safely if it becomes unavailable. |
 | RPG-119 | VSync and frame rate limits | Robert | ![Done] | 30 | Let players toggle VSync and select a frame rate cap or Unlimited. With VSync off, measure FPS in a scene that can exceed the cap. Check that the selected cap still applies when VSync is enabled and that both settings survive a restart. |
 | RPG-120 | FSR upscaling | Robert | ![Done] | 30 | Offer FSR quality presets and an Off option on supported renderers. Compare the same scene at native resolution and with FSR enabled. Verify that the HUD stays sharp, the choice persists and unsupported configurations fall back safely. |
-| RPG-153 | Sharpening and bloom | Robert | In progress | 30 | Adjust sharpening from 0 to 100 and toggle bloom independently. Compare bright lights and fine details on OpenGL and Forward+ with and without FSR. Check the HUD, Apply, Cancel and restart. |
+| RPG-153 | Sharpening and bloom | Robert | ![Done] | 30 | Adjust sharpening from 0 to 100 and toggle bloom independently. Compare bright lights and fine details on OpenGL and Forward+ with and without FSR. Check the HUD, Apply, Cancel and restart. |
 | RPG-121 | Volume settings | Unclaimed | Open | 30 | Add a master volume control alongside the existing Music and Sound effects sliders. Verify that master volume affects both channels, each slider mutes at zero, Cancel restores previous levels and Apply saves them across restarts. |
 | RPG-122 | Display resolution selection | Unclaimed | Open | 30 | Extend the resolution picker to include the active monitor’s native resolution and supported aspect ratios. Distinguish window size from fullscreen render resolution. Check that the UI fits, unconfirmed changes revert and saved choices fall back safely on a different monitor. |
 | RPG-123 | Camera shake choice | Unclaimed | Open | 07, 30 | Let each player turn camera shake on or off. Trigger the same impact with both settings and verify that Off removes shake without changing aim or camera controls. Check that the preference survives a restart and does not affect other co-op players. |
@@ -211,6 +211,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-116 | Highhaven shopkeepers and market props | Robert | ![Done] | 99 | Give the Outfitter and Provisions keeper distinct civilian clothes. Inspect both stalls up close for detailed goods, fittings and signs. Check greetings, vendor sites and access across seeds. |
 
 ## Blockers and playtest notes
+
+**RPG-153** — Open [Effects & audio](docs/screenshots/settings-effects.jpg). Compare the candle halos with Bloom off and on. Drag Sharpening from 0 to 100 and watch the chest trim. Press and hold **Hold for original** to see both effects disabled. Apply and restart, then check the signs and lights in the Amber Hart. Repeat with FSR on Vulkan. The HUD should stay crisp at every setting.
 
 **RPG-112** — [Watch both journeys](docs/screenshots/environment/landscape.mp4) or [compare the 12 views and frame times](docs/environment.md). Try seed 681. Walk through a meadow, wade beside a bridge and leave tracks on Frostgate Pass. All 50 regressions passed. Tested Linux and the Windows export under Wine. Native Windows still needs a playtest.
 

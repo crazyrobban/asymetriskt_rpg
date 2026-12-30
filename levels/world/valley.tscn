@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://menu/settings/shadows.gd" id="Shadows"]
+[ext_resource type="Script" path="res://menu/settings/world_effects.gd" id="Effects"]
 [ext_resource type="Script" path="res://levels/world/river_reflection.gd" id="Reflection"]
 [ext_resource type="Script" path="res://levels/world/valley.gd" id="1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
@@ -26,6 +27,7 @@ script = ExtResource("1")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment")
+script = ExtResource("Effects")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-37, -49, 0)

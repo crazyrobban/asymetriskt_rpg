@@ -1,5 +1,7 @@
 # Menu assets
 
+`effects.webp` is a Godot capture of the project's loot chest, sword and Amber Hart props. Its alpha channel preserves the candle highlights for the live bloom preview. Rebuild it on a display with `godot --path . --rendering-method forward_plus --rendering-driver vulkan --script tools/loot/preview.gd` and reimport the texture.
+
 The menu uses [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) by the Cinzel Project Authors under the [SIL Open Font License](OFL.txt).
 
 The built-in image generation tool created `citadel.png` for the title screen using this prompt.
