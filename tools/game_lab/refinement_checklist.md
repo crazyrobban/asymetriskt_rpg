@@ -660,3 +660,43 @@ Extend the existing Game Lab resources. A trigger says when to check, conditions
 
 - [ ] Give the host responsibility for resolving interactions. Define priority for simultaneous fire and frost, prevent circular trigger chains and log why propagation stops. Use a repeatable seed, pause and step through the event history. Show the source, target, matched conditions, roll, changes, expiry and credit.
 - [ ] Repeat on two clients with latency and packet loss. Compare surface state, status lifetimes, damage, control changes and one-use opening consumption. Measure host physics time and network traffic while increasing active regions and occupants. Compare the preview with published gameplay before marking these tests complete.
+
+## Properties, stats and modifier targeting
+
+**Each entity type supplies its required stats.** Designers can add compatible optional stats when an item, skill or other definition needs them. Use a stat for any numerical property that gameplay modifiers should be able to change. Editing a number in Game Lab alone does not make it a stat.
+
+### Where a value belongs
+
+| Kind | Purpose | Examples |
+|---|---|---|
+| Property | Describe or configure a definition | Display name, material link, 3D model, animation clip, fixed level requirement |
+| Stat | Give a numerical property units, limits and rules for modifiers | Weight, base damage, Strength, gold value, attack speed, duration, maximum stacks |
+| Calculated value | Show a result derived from other inputs | Reach measured from the animation, impact from mass and contact speed |
+| Runtime state | Track what is happening to one particular item, character or status | Current health, current sharpness, stacks remaining, time left on Exposed |
+
+- [ ] Show calculated values with their inputs. If a designer needs modifiers on a result, expose it as a derived stat with a calculation profile. Check that the calculation applies each bonus once. Keep current values on the instance. For example, Maximum Sharpness can change through modifiers while sharpening one axe changes only its own current sharpness.
+- [ ] Keep responsibilities visible in the editor. A trait bundles reusable capabilities, rules, modifiers and effects. A modifier changes a stat. A trigger and conditions decide when an effect acts. A status holds an ongoing state. Tags classify the sources and targets. Stacking groups choose which contributions count and calculation profiles determine the resulting benefit.
+
+### Required and optional stats in Game Data
+
+- [ ] Start each editor with the required stats in their property groups. Show the effective value and its source. For a Great Axe, include Weight and Base Damage automatically. Accept valid inherited values. Flag any missing required value in its group and prevent removing a required stat from an individual weapon.
+- [ ] Use **Add stat** to offer compatible optional stats, excluding duplicates. Try adding Spell Power to an enchanted axe. Keep the ordinary axe unchanged. Show Maximum Sharpness through Sharpenable and avoid adding a second copy manually. Explain which game rule uses an optional stat or flag that it currently has no gameplay effect.
+- [ ] In **Game Data → Stats**, edit name, description, category, unit, default, minimum, maximum, calculation profile, supported entity types and permissions for modifiers, inheritance and local overrides. Try **Duration** under Timing, measured in seconds, default 4, range 0–600, Linear, available to skills, effects, statuses and traits.
+- [ ] Reuse the same Duration definition for Burning, Poisoned, Bleeding, Frozen and Exposed. Give Burning six seconds and Exposed four seconds. Editing Burning must leave Exposed unchanged. An effect applying a status uses its default duration unless it explicitly changes that application. Show the resolved duration before starting the timer.
+
+| Editor | Other stat examples |
+|---|---|
+| Character | Strength, Dexterity, maximum health and stamina, movement speed, interrupt resistance |
+| Equipment | Weight, base damage, protection, gold value |
+| Skill | Damage multiplier, stamina and mana costs, cooldown |
+| Effect or status | Activation chance, magnitude, tick interval, maximum stacks, damage per tick |
+| Trait | Maximum sharpness, loss per hit, flat or percentage penetration |
+| Surface | Friction, conductivity, flammability, movement restriction |
+
+### Target a modifier and verify its scope
+
+- [ ] In **Game Data → Modifiers**, select target category, compatible stat, operation, amount and scope. Offer all compatible targets, matching tags or specific definitions. Distinguish outgoing effects applied by the owner from incoming effects received by the owner. Show matching examples and warn when nothing matches.
+- [ ] Try **Statuses → Duration → Increase by 25% → Bleeding tag → Applied by owner**. A four-second bleed inflicted by the owner lasts five seconds. Verify incoming bleeds, an ally's independently applied bleed and Burning remain unchanged. Keep shared definitions and other active instances intact.
+- [ ] Compare outgoing fire damage, damage with two-handed weapons, defensive skill stamina costs, outgoing beneficial durations, incoming harmful durations, one named skill and one specific weapon. Show why each modifier matched or was skipped. If the same modifier matches through both a tag and an explicit selection, count that grant once.
+- [ ] Preview the proposed two-stage duration calculation for Exposed. Four seconds × 1.50 from the warrior's Opening Maker × 0.75 from the knight's Composure gives 4.5 seconds. Sum ordinary percentages within each stage. Compare with putting both in one additive group, which gives five seconds. Show the difference in Game Lab before choosing the rule.
+- [ ] Trace a Steel Great Axe from the Base Damage stat's default of 10 to the Great Axe type's 80. Steel at ×1.2 gives 96. Axe Mastery adds 15% for an effective 110.4 before skill scaling and armour. Unequip the passive to return to 96. Override the type value on one axe, then **Restore base** and verify other axes never changed.
