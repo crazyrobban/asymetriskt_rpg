@@ -92,6 +92,9 @@ func shot(p: Vector3, offset: Vector3, target: Vector3, angle: float, size := SI
 	camera.fov = angle
 	camera.global_position = p + offset
 	camera.look_at(p + target)
+	# Let the new camera transform reach the renderer before the one-shot
+	# draw. Otherwise the first photo can still show the previous pose.
+	await process_frame
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	var image := view.get_texture().get_image()
