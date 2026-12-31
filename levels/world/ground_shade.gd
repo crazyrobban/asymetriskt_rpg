@@ -2,6 +2,7 @@ extends RefCounted
 ## Bake one channel of soft ground contact when a zone is built. No per-frame
 ## work, decal nodes or extra passes. The source shapes stay in world metres.
 
+const Budget := preload("res://levels/world/build_budget.gd")
 const PIXELS := 1.0
 const RADII := {
 	"Spruce": 2.67, "Fir": 2.7, "Oak": 2.49, "Birch": 1.9, "Blossom": 2.31,
@@ -13,7 +14,8 @@ var _brushes := {}
 var _origin: Vector2
 
 
-func bake(root: Node3D, bounds: Rect2, batches: Dictionary) -> void:
+func bake(root: Node3D, bounds: Rect2, batches: Dictionary, budget: Budget,
+		reusable: Array[ImageTexture]) -> void:
 	_origin = bounds.position
 	var size := Vector2i(bounds.size * PIXELS)
 	_map = Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
@@ -22,15 +24,25 @@ func bake(root: Node3D, bounds: Rect2, batches: Dictionary) -> void:
 		if not batches.has(kind):
 			continue
 		for tile in batches[kind].values():
+			await budget.pause()
 			for pose: Transform3D in tile:
 				var p := Vector2(pose.origin.x, pose.origin.z)
 				_stamp(p, float(RADII[kind]) * pose.basis.y.length())
 	var ground: MeshInstance3D = root.get_node("Terrain")
-	_foundations(root, ground.get_node("Hills").get_child(0).shape, bounds)
+	await _foundations(root, ground.get_node("Hills").get_child(0).shape, bounds, budget)
+	await budget.pause()
 	_map.convert(Image.FORMAT_R8)
 	_map.generate_mipmaps()
+	await budget.pause()
 	var material := ground.material_override as ShaderMaterial
-	material.set_shader_parameter("shade_map", ImageTexture.create_from_image(_map))
+	var shade_map: ImageTexture
+	if reusable.is_empty():
+		shade_map = ImageTexture.create_from_image(_map)
+	else:
+		shade_map = reusable.pop_back()
+		shade_map.update(_map)
+	ground.tree_exited.connect(func(): reusable.append(shade_map), CONNECT_ONE_SHOT)
+	material.set_shader_parameter("shade_map", shade_map)
 	material.set_shader_parameter("bounds", Vector4(_origin.x, _origin.y, bounds.size.x, bounds.size.y))
 
 
@@ -48,7 +60,7 @@ func _stamp(point: Vector2, width: float) -> void:
 	_map.blend_rect(source, Rect2i(Vector2i.ZERO, source.get_size()), start)
 
 
-func _foundations(root: Node3D, map: HeightMapShape3D, bounds: Rect2) -> void:
+func _foundations(root: Node3D, map: HeightMapShape3D, bounds: Rect2, budget: Budget) -> void:
 	var heights := map.map_data
 	var step := bounds.size.x / (map.map_width - 1)
 	var local := root.global_transform.affine_inverse()
@@ -56,6 +68,7 @@ func _foundations(root: Node3D, map: HeightMapShape3D, bounds: Rect2) -> void:
 		var shape := part.shape as BoxShape3D
 		if not shape or shape.size.y < 0.28:
 			continue
+		await budget.pause()
 		var box := local * part.global_transform * AABB(-0.5 * shape.size, shape.size)
 		var center := Vector2(box.get_center().x, box.get_center().z)
 		if not bounds.has_point(center):

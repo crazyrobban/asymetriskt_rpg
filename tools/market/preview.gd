@@ -39,8 +39,10 @@ func render() -> void:
 	if Slots.create(0, "Wren", "Warrior") != OK or not Slots.select(0):
 		quit(1)
 		return
-	change_scene_to_packed(Road)
-	await scene_changed
+	var level := Road.instantiate()
+	level.sanctuary = "highhaven"
+	root.add_child(level)
+	current_scene = level
 	while current_scene.arriving:
 		await process_frame
 	for i in 6:

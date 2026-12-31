@@ -2,6 +2,7 @@ extends RefCounted
 ## The southern and northern gatehouses share one sightline. Incoming
 ## wounded are on one side of the road, the churchyard on the other.
 
+const Budget := preload("res://levels/world/build_budget.gd")
 const Aftermath := preload("res://levels/world/north_road/havens/aftermath.gd")
 const Churchyard := preload("res://levels/world/north_road/havens/churchyard.gd")
 const Care := preload("res://levels/world/north_road/havens/care.gd")
@@ -12,11 +13,13 @@ const Fort := preload("res://levels/world/north_road/havens/fortifications.gd")
 const Embers := preload("res://levels/world/north_road/havens/embers.gd")
 
 
-static func populate(q: Quarter) -> void:
+static func populate(q: Quarter, budget: Budget) -> void:
 	match q.kind:
 		"citadel":
 			Fort.enclose(q)
+			await budget.pause()
 			Lookout.build(q)
+			await budget.pause()
 			_parish(q)
 		"pickets":
 			_barricades(q)

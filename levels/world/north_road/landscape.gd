@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Budget := preload("res://levels/world/build_budget.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Byway := preload("res://levels/world/north_road/byway.gd")
 const Layout := preload("res://levels/world/valley_layout.gd")
@@ -19,6 +20,7 @@ class Sampling:
 	var _lock := Mutex.new()
 	var _work := 0
 	var _cancelled := false
+	var count := 1
 
 	func cancel() -> void:
 		_lock.lock()
@@ -32,11 +34,14 @@ class Sampling:
 		_lock.unlock()
 		return active
 
+	func cancelled() -> bool:
+		return not advance(0)
+
 	func fraction() -> float:
 		_lock.lock()
 		var work := _work
 		_lock.unlock()
-		return work / float((ROWS - 1 + 8 * Route.LENGTH / Grass.TILE) * Route.ZONES.size())
+		return work / float((ROWS - 1 + 8 * Route.LENGTH / Grass.TILE) * count)
 
 class Tile:
 	var index: Vector2i
@@ -57,7 +62,10 @@ var _cover := PackedVector2Array()
 var _tints := PackedColorArray()
 var _tiles: Array[Tile] = []
 var _props := {}
+var _plants := Vegetation.new()
 var _north: int
+var _opening := Rect2i()
+var _cutouts: Dictionary[int, PackedInt32Array] = {}
 
 
 func _init(route: Route, index: int) -> void:
@@ -85,6 +93,17 @@ func sample() -> void:
 	if not _ground() or not _verges(Route.ZONES[zone].terrain.scree):
 		return
 	_normals = Terrain.grid_normals(_vertices, COLUMNS, _tints, plan.height)
+	# Rebuild only the bands cut by the cave mouth. This is pure index
+	# arithmetic, so keep it off the main thread along with the vertices.
+	if Route.zone_at(plan.cave.entrance.z) == zone:
+		var left := roundi((plan.cave.entrance.x - 2.0 + Route.WIDTH * 0.5) / STEP)
+		var north := roundi((plan.cave.entrance.z - 4.0 - _north) / STEP)
+		_opening = Rect2i(left, north, 8, 4)
+		for row in range(0, ROWS - 1, BAND):
+			if _opening.intersects(Rect2i(0, row, COLUMNS - 1, BAND)):
+				_cutouts[row] = _grid(_opening, row)
+	if sampling and sampling.cancelled():
+		return
 	_rng = plan.random_stream("wildflowers", zone)
 	for trail in plan.byways:
 		_trail_verges(trail, trail.road, 1)
@@ -92,64 +111,73 @@ func sample() -> void:
 	if zone == 0 or zone == Route.ZONES.size() - 1:
 		_end_cliff()
 
+	if not sampling or not sampling.cancelled():
+		_place_plants()
 
-func build(root: Node3D, reflection: Reflection, plant_meshes: Dictionary,
-		wind: ShaderMaterial) -> void:
-	_install_ground(root)
+
+func _place_plants() -> void:
 	_rng.seed = hash([plan.seed_value, Route.ZONES[zone].id])
-	var plants := Vegetation.new()
-	plants.prepare(root, _rng.seed, plant_meshes)
+	_plants.seed_plants(_rng.seed)
 	for site in plan.sites:
 		if Route.zone_at(site.point.y) == zone:
-			plants.crops(site.fields, site.crops)
+			_plants.crops(site.fields, site.crops)
 	for crossing in plan.crossings:
 		if Route.zone_at(crossing.y) != zone:
 			continue
-		var river := plan.river_z.bind(crossing)
-		Terrain.water(root, river, 224, reflection)
 		for i in 310:
 			var x := _rng.randf_range(-158, 158)
 			if absf(x - crossing.x) < 4:
 				continue
 			var z := plan.river_z(x, crossing) + _rng.randf_range(4.6, 6.4) * (-1 if i % 2 else 1)
-			plants.add_prop("Boulder", Vector3(x, _ground_y(x, z), z), _rng.randf_range(0.28, 1.1))
+			_plants.add_prop("Boulder", Vector3(x, _ground_y(x, z), z), _rng.randf_range(0.28, 1.1))
 		for i in 168:
 			var x := _rng.randf_range(-122, 122)
 			if absf(x - crossing.x) < 4.6:
 				continue
 			var z := plan.river_z(x, crossing) + _rng.randf_range(4.7, 5.8) * (-1 if i % 2 else 1)
-			plants.add_prop("Reeds", Vector3(x, _ground_y(x, z), z), _rng.randf_range(0.77, 1.23))
+			_plants.add_prop("Reeds", Vector3(x, _ground_y(x, z), z), _rng.randf_range(0.77, 1.23))
 	var profile: Dictionary = Route.ZONES[zone]
-	_woodland(plants, profile.trees)
+	_woodland(_plants, profile.trees)
+	for kind in _props:
+		for v: Vector4 in _props[kind]:
+			_plants.add_prop(kind, Vector3(v.x, v.y, v.z), v.w)
+	for site in plan.sites:
+		if site.kind == "orchard" and Route.zone_at(site.point.y) == zone:
+			_orchard(_plants, site)
+
+
+func build(root: Node3D, reflection: Reflection, library: Vegetation.Library,
+		wind: ShaderMaterial, budget := Budget.new()) -> void:
+	await _install_ground(root, budget)
+	for crossing in plan.crossings:
+		if Route.zone_at(crossing.y) == zone:
+			await budget.pause()
+			Terrain.water(root, plan.river_z.bind(crossing), 224, reflection)
 	var grass := Grass.new(wind)
 	grass.name = "Verge"
 	root.add_child(grass)
 	grass.follow_settings()
 	for tile in _tiles:
+		await budget.pause()
 		grass.upload(tile.index.x, tile.index.y, tile.poses, tile.variation)
-	var rocks := StaticBody3D.new()
-	rocks.name = "Scree"
-	rocks.set_meta(&"footstep_surface", &"stone")
-	for kind in _props:
-		for v: Vector4 in _props[kind]:
-			var point := Vector3(v.x, v.y, v.z)
-			plants.add_prop(kind, point, v.w)
-			if kind == "Boulder" and v.w > 1.24:
-				var shape := SphereShape3D.new()
-				shape.radius = 0.79 * v.w
-				var collider := CollisionShape3D.new()
-				collider.position = point
-				collider.shape = shape
-				rocks.add_child(collider)
-	if rocks.get_child_count() > 0:
+	var boulders: Array = _props.get("Boulder", [])
+	if not boulders.is_empty():
+		var rocks := StaticBody3D.new()
+		rocks.name = "Scree"
+		rocks.set_meta(&"footstep_surface", &"stone")
 		root.add_child(rocks)
-	else:
-		rocks.free()
-	for site in plan.sites:
-		if site.kind == "orchard" and Route.zone_at(site.point.y) == zone:
-			_orchard(plants, site)
+		for v: Vector4 in boulders:
+			if v.w <= 1.24:
+				continue
+			await budget.pause()
+			var shape := SphereShape3D.new()
+			shape.radius = 0.79 * v.w
+			var collider := CollisionShape3D.new()
+			collider.position = Vector3(v.x, v.y, v.z)
+			collider.shape = shape
+			rocks.add_child(collider)
 	var bounds := Rect2(-Route.WIDTH * 0.5, _north, Route.WIDTH, Route.LENGTH)
-	plants.finish(root, bounds)
+	await _plants.finish(root, bounds, library, budget)
 
 
 func _orchard(plants: Vegetation, site: Dictionary) -> void:
@@ -207,35 +235,27 @@ func _ground() -> bool:
 	return true
 
 
-func _terrain_band(row: int, hole: Rect2i) -> MeshInstance3D:
+func _terrain_band(row: int) -> MeshInstance3D:
 	# A band fits 16-bit indices. Only its last row is duplicated in the
 	# next mesh. Normals and colours are computed across the whole strip.
 	var first := row * COLUMNS
 	var last := first + (BAND + 1) * COLUMNS
-	var indices := _indices
-	# Remove the same cells as the collision opening, even across a band seam.
-	if hole.intersects(Rect2i(0, row, COLUMNS - 1, BAND)):
-		indices = _grid(hole, row)
+	var indices: PackedInt32Array = _cutouts.get(row, _indices)
 	var part := Terrain.surface(_vertices.slice(first, last), indices, _lanes.slice(first, last),
 			_cover.slice(first, last), Terrain.Ground, _tints.slice(first, last), _normals.slice(first, last))
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return part
 
 
-func _install_ground(root: Node3D) -> void:
-	var opening := Route.zone_at(plan.cave.entrance.z) == zone
-	var left := roundi((plan.cave.entrance.x - 2.0 + Route.WIDTH * 0.5) / STEP)
-	var right := left + 8
-	var north := roundi((plan.cave.entrance.z - 4.0 - _north) / STEP)
-	var south := north + 4
-	var hole := Rect2i(left, north, right - left, south - north) if opening else Rect2i()
-	var ground := _terrain_band(0, hole)
+func _install_ground(root: Node3D, budget: Budget) -> void:
+	var ground := _terrain_band(0)
 	ground.name = "Terrain"
 	ground.material_override.set_shader_parameter("water_level", Layout.WATER_LEVEL)
 	ground.material_override.set_shader_parameter("route_length", float(Route.TOTAL))
 	ground.material_override.set_shader_parameter("northern_borders",
 			Vector2(Route.BYWAY_START, Route.BYWAY_START + 1) * Route.LENGTH)
 	root.add_child(ground)
+	await budget.pause()
 	var map := HeightMapShape3D.new()
 	map.map_width = COLUMNS
 	map.map_depth = ROWS
@@ -249,16 +269,22 @@ func _install_ground(root: Node3D) -> void:
 	body.position.z = _north + Route.LENGTH / 2
 	body.set_meta(&"footstep_surface", plan.footstep_surface)
 	body.add_child(collision)
-	if opening:
+	if _opening.has_area():
+		var left := _opening.position.x
+		var right := _opening.end.x
+		var north := _opening.position.y
+		var south := _opening.end.y
 		collision.disabled = true
 		for region in [Rect2i(0, 0, COLUMNS - 1, north),
 				Rect2i(0, south, COLUMNS - 1, ROWS - 1 - south),
 				Rect2i(0, north, left, south - north),
 				Rect2i(right, north, COLUMNS - 1 - right, south - north)]:
+			await budget.pause()
 			_add_collision_region(body, region)
 	ground.add_child(body)
 	for row in range(BAND, ROWS - 1, BAND):
-		var part := _terrain_band(row, hole)
+		await budget.pause()
+		var part := _terrain_band(row)
 		part.material_override = ground.material_override
 		part.name = "Band%d" % row
 		ground.add_child(part)
@@ -307,6 +333,8 @@ func _steep(x: float, z: float) -> bool:
 
 func _woodland(plants: Vegetation, local_trees: Dictionary) -> void:
 	for row in range(3, Route.LENGTH, 6):
+		if sampling and sampling.cancelled():
+			return
 		var z := _north + row + _rng.randf_range(-1.9, 1.9)
 		var trail := plan.byway_at(z)
 		for col in range(-198, 199, 6):
@@ -364,6 +392,8 @@ func _trail_verges(trail: Byway, path: Curve2D, id: int) -> void:
 	# individual instances to their terrain strip at the two shared seams.
 	var dry := trail.side > 0
 	for start in range(0, ceili(path.get_baked_length()), Grass.TILE):
+		if sampling and sampling.cancelled():
+			return
 		var center := path.sample_baked(start + Grass.TILE * 0.5)
 		if center.y < _north - 24 or center.y > _north + Route.LENGTH + 24:
 			continue

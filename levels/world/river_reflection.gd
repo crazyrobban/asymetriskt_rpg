@@ -34,7 +34,8 @@ func _ready() -> void:
 func reset_rivers() -> void:
 	bounds.clear()
 	_surface = null
-	_sprays.clear()
+	for spray in _sprays:
+		spray.emitting = false
 	_rings.resize(MAX_RINGS)
 	_rings.fill(Vector4.ZERO)
 	_next_ring = 0
@@ -44,20 +45,29 @@ func reset_rivers() -> void:
 func include_river(stream: MeshInstance3D) -> void:
 	# All streams lie on one plane. Share their view, material and wake
 	# buffer so a step costs one uniform update regardless of river count.
-	bounds.append((stream.global_transform * stream.get_aabb()).grow(DISTANCE + 4.0))
+	var region := (stream.global_transform * stream.get_aabb()).grow(DISTANCE + 4.0)
+	bounds.append(region)
+	stream.tree_exiting.connect(_remove_river.bind(region), CONNECT_ONE_SHOT)
 	if not _surface:
 		_surface = stream.material_override
-		# Two short ballistic bursts may overlap during a sprint. Parent
-		# them to the landscape so a reroll removes the entire pool.
-		for i in 2:
-			var burst := Spray.instantiate() as CPUParticles3D
-			stream.add_child(burst, true)
-			_sprays.append(burst)
+		# Either bank may leave first. Keep a single spray pool with the
+		# world, independent of which section registered the first river.
+		if _sprays.is_empty():
+			for i in 2:
+				var burst := Spray.instantiate() as CPUParticles3D
+				get_parent().add_child(burst, true)
+				_sprays.append(burst)
 		_surface.set_shader_parameter("reflection", get_texture())
 		_surface.set_shader_parameter("reflection_range", DISTANCE)
 		_surface.set_shader_parameter("current", preload("res://levels/world/weathering.tres"))
 		_surface.set_shader_parameter("rings", _rings)
 	stream.material_override = _surface
+
+
+func _remove_river(region: AABB) -> void:
+	bounds.erase(region)
+	if bounds.is_empty():
+		reset_rivers()
 
 
 func splash(point: Vector3) -> void:

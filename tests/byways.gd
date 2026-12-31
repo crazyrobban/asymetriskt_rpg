@@ -1,6 +1,7 @@
 extends SceneTree
 ## Exercise the alternative routes with the same controller that follows the trunk.
 
+const Visit := preload("res://tests/road_visit.gd")
 const Level := preload("res://levels/world/north_road/north_road.tscn")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Byway := preload("res://levels/world/north_road/byway.gd")
@@ -38,11 +39,17 @@ func run() -> void:
 			await level.generate(id)
 		for frame in 10:
 			await physics_frame
-		check_connections(level)
+		await check_connections(level)
 		await check_directions(level)
 		if failed:
 			break
 		for trail: Byway in level.plan.byways:
+			# The middle exit has both ends of this branch in range.
+			await Visit.section(level, Route.zone_at(trail.fork.y))
+			for sight in trail.sights:
+				var owner: String = Route.ZONES[Route.zone_at(sight.point.y)].id
+				check(level.get_node("Valley/" + owner).has_node(sight.kind.capitalize()), "Missing wayside model")
+				check_footpath(level, trail, sight)
 			for curve: Curve2D in [trail.road, trail.spur]:
 				check_surface(level, trail, curve)
 				if failed:
@@ -120,12 +127,33 @@ func check_layout(plan: Route, replay: Route, other: Route) -> void:
 
 func check_connections(level: Node) -> void:
 	var plan: Route = level.plan
-	check(level.has_node("Valley/goldfields/Trailhead") and level.has_node("Valley/dunmourn/RoadEnd"),
-			"Missing end marker")
-	var gates := get_nodes_in_group("road_passes")
-	check(gates.size() == 13, "Missing or duplicate border crossing")
-	check(get_nodes_in_group("junction_signs").size() == plan.junctions.size(), "Missing or stale signpost")
+	check(level.has_node("Valley/goldfields/Trailhead"), "Missing trailhead")
+	# The three windows are disjoint, so every owner contributes once.
+	# Count live groups to detect both missing and stale registrations.
 	var links := {}
+	var gates := 0
+	var signs := 0
+	for center in [0, 3, 6]:
+		if level.stream.center != center:
+			await Visit.section(level, center)
+		gates += collect_gates(links)
+		signs += get_nodes_in_group("junction_signs").size()
+		if center == 3:
+			check_town(level)
+	check(level.has_node("Valley/dunmourn/RoadEnd"), "Missing road end")
+	check(gates == 13, "Missing or duplicate border crossing")
+	check(signs == plan.junctions.size(), "Missing or stale signpost")
+	for area in Route.AREAS:
+		check(links.has(area.name), "Isolated area " + area.name)
+	check(links.Highhaven.size() == 3 and links.Highhaven.has("Thornwood") and links.Highhaven.has("Reedford")
+			and links.Highhaven.has("Ember Ridge"), "Highhaven entrances")
+	check(links.Ashwick.size() == 2 and links.Ashwick.has("Frostgate Pass")
+			and links.Dunmourn == ["Ashwick"], "The northern towns must be connected")
+	check(links.Reedford.size() == 4, "Missing choice of routes at Reedford")
+
+
+func collect_gates(links: Dictionary) -> int:
+	var gates := get_nodes_in_group("road_passes")
 	for gate in gates:
 		var names: Array = gate.get_meta("destinations")
 		check(names[0] != names[1], "Pass leads back to the same zone")
@@ -138,13 +166,11 @@ func check_connections(level: Node) -> void:
 			if not links.has(names[i]):
 				links[names[i]] = []
 			links[names[i]].append(names[1 - i])
-	for area in Route.AREAS:
-		check(links.has(area.name), "Isolated area " + area.name)
-	check(links.Highhaven.size() == 3 and links.Highhaven.has("Thornwood") and links.Highhaven.has("Reedford")
-			and links.Highhaven.has("Ember Ridge"), "Highhaven entrances")
-	check(links.Ashwick.size() == 2 and links.Ashwick.has("Frostgate Pass")
-			and links.Dunmourn == ["Ashwick"], "The northern towns must be connected")
-	check(links.Reedford.size() == 4, "Missing choice of routes at Reedford")
+	return gates.size()
+
+
+func check_town(level: Node) -> void:
+	var plan: Route = level.plan
 	var town := level.get_node("Valley/highhaven")
 	for feature in ["VillageWell", "Belfry", "FountainWater", "Guardhouse", "Windmill", "Streetlight"]:
 		check(town.has_node(feature), "Missing Highhaven landmark " + feature)
@@ -155,8 +181,7 @@ func check_connections(level: Node) -> void:
 	# Headless rendering does not retain the instance transforms. Check
 	# positions on the physical trunks and compare against the visual count.
 	var planted := 0
-	for shape in town.get_node("Trunks").get_children():
-		var p: Vector3 = shape.position
+	for p in Visit.trunks(town):
 		if plan.is_orchard(p.x, p.z, 0):
 			planted += 1
 			check(not plan.reserved(p.x, p.z, 2), "Fruit tree on a fence or in the yard at %s" % p)
@@ -165,11 +190,6 @@ func check_connections(level: Node) -> void:
 		var stall := town.get_node(slot)
 		check(stall.has_node("Vendor") and absf(stall.position.x - plan.road_x(stall.position.z)) > 5.2,
 				"Vendor on route")
-	for trail in plan.byways:
-		for sight in trail.sights:
-			var owner: String = Route.ZONES[Route.zone_at(sight.point.y)].id
-			check(level.get_node("Valley/" + owner).has_node(sight.kind.capitalize()), "Missing wayside model")
-			check_footpath(level, trail, sight)
 	# Footsteps and safe boundaries must agree with the east gate from each side.
 	var east := plan.byways[1]
 	for delta in [-4, 4, 26]:

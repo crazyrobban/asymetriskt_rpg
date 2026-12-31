@@ -43,6 +43,8 @@ func _run() -> void:
 		var plan := Route.new(_seed)
 		var land := Node3D.new()
 		root.add_child(land)
+		var inn := Road.Inn.new(plan)
+		land.add_child(inn)
 		var districts: Array[Quarter] = []
 		for i in Route.ZONES.size():
 			var profile: Dictionary = Route.ZONES[i]
@@ -51,8 +53,8 @@ func _run() -> void:
 			var zone := Node3D.new()
 			zone.name = profile.id
 			land.add_child(zone)
-			Landmarks.new().build(zone, plan, i)
-			districts.append_array(Road.populate(zone, plan, i))
+			await Landmarks.new().build(zone, plan, i, inn)
+			districts.append_array(await Road.populate(zone, plan, i))
 		await physics_frame
 		await physics_frame
 		for id: String in Route.Biomes.STOPS:

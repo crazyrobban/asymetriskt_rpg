@@ -59,13 +59,19 @@ func step(now: float, delta: float, visitor: Vector3, allow_spawn: bool,
 		guests := PackedVector3Array()) -> bool:
 	# Only the local camera determines detail. Travellers look at and make
 	# room for the nearest member of the party, including remote players.
-	var focus: Vector3 = rounds.center if rounds is Procession else position
+	# A returning district may have missed minutes of the shared clock.
+	# Pick the nearest guest from today's route position, including the
+	# common centre used by both bearers, before applying avoidance.
+	var focus := position
+	if rounds:
+		rounds.locate(now)
+		focus = rounds.center if rounds is Procession else Vector3(rounds.foot.x, 0, rounds.foot.y)
 	var closest := visitor
 	for guest in guests:
 		if guest.distance_squared_to(focus) < closest.distance_squared_to(focus):
 			closest = guest
 	if rounds:
-		_walk(now, delta, closest)
+		_walk_from_route(delta, closest)
 	var offset := closest - position
 	var distance := visitor.distance_squared_to(rounds.center if rounds is Procession else position)
 	if distance > 79.0 * 79.0:
@@ -101,6 +107,10 @@ func step(now: float, delta: float, visitor: Vector3, allow_spawn: bool,
 
 func _walk(now: float, delta: float, visitor: Vector3) -> void:
 	rounds.locate(now)
+	_walk_from_route(delta, visitor)
+
+
+func _walk_from_route(delta: float, visitor: Vector3) -> void:
 	place(Vector3(rounds.foot.x, 0, rounds.foot.y), rounds.bearing)
 	if not visitor.is_finite():
 		return

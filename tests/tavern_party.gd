@@ -1,6 +1,7 @@
 extends "res://tests/party.gd"
 ## Real ENet peers through the lobby. Use -- 3 to simulate a slow first draw.
 
+const Visit := preload("res://tests/road_visit.gd")
 const Road := preload("res://levels/world/north_road/north_road.gd")
 const Inn := preload("res://levels/world/tavern/inn.gd")
 const Tab := preload("res://levels/world/tavern/tab.gd")
@@ -111,6 +112,17 @@ func check_world() -> void:
 	await _place(Vector3(inn.serving_place(tab.coasters[mine]).x, 0, -0.83))
 	if not tab.seats.is_empty() or not await sync_pose("at bar"):
 		return
+	# On the two-player run Paul stays at the bar while the host
+	# unloads the entire sanctuary. The same RPC path must still serve him.
+	var old_room: WeakRef = weakref(inn.room)
+	if count == 2:
+		if session.hosting:
+			await Visit.section(lobby.level, 0)
+			if old_room.get_ref() or inn.keeper or inn.room or lobby.level.has_node("Valley/highhaven"):
+				fail("Host retained the distant taproom")
+				return
+		if not await sync_pose("host in the fields", 15.0):
+			return
 	if mine == buyer:
 		press(KEY_F)
 		if not service.ordering or service.counter.rounds.disabled or root.get_camera_3d() == camera:
@@ -146,6 +158,19 @@ func check_world() -> void:
 			return
 	if not await sync_pose("served"):
 		return
+	if count == 2:
+		if session.hosting:
+			if service.glasses[mine].visible or inn.room:
+				fail("Serving a guest brought back the distant room")
+				return
+			var bar := inn.to_global(Vector3(inn.serving_place(tab.coasters[mine]).x, 0, -0.83))
+			await Visit.at(lobby.level, bar)
+			await create_timer(0.35).timeout
+			if not inn.keeper or not service.glasses[mine].visible or inn.service.tab != tab:
+				fail("Guest round did not survive reloading Highhaven")
+				return
+		if not await sync_pose("host back at bar", 15.0):
+			return
 	if not service.counter._coaster.is_finite() or service.counter._coaster.distance_to(service.glasses[mine].global_position) > 0.32:
 		fail("Wrong personal marker")
 		return

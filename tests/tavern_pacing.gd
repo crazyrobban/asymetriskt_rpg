@@ -7,6 +7,11 @@ var _phase := ""
 var _last_us := 0
 
 
+func _initialize() -> void:
+	preload("res://tests/road_visit.gd").time_limit(self, 120, "Tavern approach")
+	run.call_deferred()
+
+
 func run() -> void:
 	var culling := root.use_occlusion_culling
 	var interpolating := is_physics_interpolation_enabled()
@@ -44,6 +49,7 @@ func run() -> void:
 			check(not inn.keeper, "Kept distant tavern actors after the preview")
 		_place(Vector3(0, 0.12, 10.35), inn.rotation.y)
 		player.model.rotation.y = inn.rotation.y
+		await preload("res://tests/road_visit.gd").settled(road)
 	await create_timer(0.5).timeout
 	check(player._controls_enabled and camera == root.get_camera_3d(), "No control after arrival")
 	check([root.scaling_3d_mode, root.scaling_3d_scale, root.msaa_3d] == rendering,

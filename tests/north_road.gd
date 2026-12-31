@@ -1,6 +1,7 @@
 extends SceneTree
 ## Validate the actual generated surface, including collision on both sides of each pass.
 
+const Visit := preload("res://tests/road_visit.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Slots := preload("res://characters/slots.gd")
 var saves := DirAccess.create_temp("north_road")
@@ -68,16 +69,42 @@ func run() -> void:
 		check(plan.sites == Route.new(id).sites and plan.sites != Route.new(id + 1).sites,
 				"Layout must replay and change with the seed")
 		var land := level.get_node("Valley")
-		check(land.get_child_count() == 8, "Expected eight connected strips")
+		check(land.get_child_count() == 2, "Expected the trailhead and its neighbour")
 		var mirror := level.get_node("RiverReflection") as SubViewport
 		check(mirror.render_target_update_mode == SubViewport.UPDATE_DISABLED,
 				"Reflection pass still enabled in Goldfields")
 		var trees := land.get_node("goldfields/Oak") as MultiMeshInstance3D
 		check(trees.multimesh.mesh == land.get_node("alder_downs/Oak").multimesh.mesh,
 				"Rebuilt identical oak meshes in adjacent areas")
+		var prefs := root.get_node("Preferences")
+		prefs.values.grass = false
+		prefs.applied.emit()
+		check(not land.get_node("goldfields/Verge").visible, "Grass toggle ignored")
+		prefs.values.grass = true
+		prefs.applied.emit()
+		check(land.get_node("goldfields/Verge").visible, "Grass did not return")
+		if id == 681 and not failed:
+			await traverse(level)
+		check(land.has_node("alder_downs/Wagon"), "Missing wagon")
+		var farm_trees := Visit.trunks(land.get_node("goldfields")).size()
 		var previous_edge := PackedFloat32Array()
 		for index in Route.ZONES.size():
-			var zone := land.get_child(index)
+			# Test each exact join with both owners present, as they are
+			# when a character walks over a shared heightmap edge.
+			if not level.stream.resident.has(index) or index == 3:
+				await Visit.section(level, index)
+			check(index == 0 or level.stream.resident.has(index - 1), "Missing south neighbour")
+			var zone: Node3D = level.stream.resident[index]
+			check_road(level, index)
+			if index == 3:
+				check_rendering(level, land)
+				check_markers()
+			if index == 4:
+				check(zone.has_node("TrailShelter") and zone.has_node("Deck"), "Missing shelter or crossing")
+				check(Visit.trunks(zone).size() > farm_trees * 2, "Sparse woodland")
+			if index == 5:
+				check(zone.has_node("SummitGate") and zone.has_node("Cairn"), "Missing summit landmarks")
+				check(zone.get_node("SummitGate").position.y > 28, "Summit too low")
 			check(zone.name == Route.ZONES[index].id, "Zone identity changed")
 			check(zone.has_node("Terrain") and zone.has_node("Wheat") == (index < 4), "Wrong crops")
 			# Rows are built from north to south. Check the full width of every join.
@@ -86,8 +113,7 @@ func run() -> void:
 			if index > 0:
 				check(previous_edge == heights.slice(heights.size() - map.map_width), "Mismatched terrain seam")
 			previous_edge = heights.slice(0, map.map_width)
-			for trunk in zone.get_node("Trunks").get_children():
-				var p: Vector3 = trunk.position
+			for p in Visit.trunks(zone):
 				check(not plan.is_clearing(p.x, p.z), "Tree inside the clearing")
 				check(not plan.reserved(p.x, p.z, 2.0), "Tree inside a landmark at %s" % p)
 				check(absf(p.x - plan.road_x(p.z)) > 5 and plan.bank_distance(p.x, p.z) >= 7,
@@ -95,36 +121,22 @@ func run() -> void:
 			check(zone.has_node("Cottage") == (index == 3), "Unexpected village placement")
 			check(zone.has_node("River") == (index in [2, 4]), "Unexpected river placement")
 			check(zone.has_node("Barn") == (index == 1), "Unexpected barn placement")
-		check(land.has_node("alder_downs/Wagon"), "Missing wagon")
-		check(land.has_node("thornwood/TrailShelter") and land.has_node("thornwood/Deck"),
-				"Missing shelter or woodland crossing")
-		check(land.has_node("frostgate/SummitGate") and land.has_node("frostgate/Cairn"),
-				"Missing summit landmarks")
-		check(land.get_node("thornwood/Trunks").get_child_count() >
-				land.get_node("goldfields/Trunks").get_child_count() * 2, "Sparse woodland")
-		check(land.get_node("frostgate/SummitGate").position.y > 28, "Summit too low")
-		check(get_nodes_in_group("encounter_sites").size() == 2, "Wrong number of camps")
-		for marker in get_nodes_in_group("encounter_sites"):
-			check(Route.zone_at(marker.global_position.z) == 2, "Camp outside Reedford")
-		check(get_nodes_in_group("vendor_sites").size() == 2, "Missing vendor sites")
-		for marker in get_nodes_in_group("vendor_sites"):
-			check(Route.is_safe(marker.global_position.z), "Vendor outside sanctuary")
-		var prefs := root.get_node("Preferences")
-		prefs.values.grass = false
-		prefs.applied.emit()
-		check(not land.get_node("goldfields/Verge").visible, "Grass toggle ignored")
-		prefs.values.grass = true
-		prefs.applied.emit()
-		check(land.get_node("goldfields/Verge").visible, "Grass did not return")
-		check_rendering(level, land)
-		check_road(level)
-		if id == 681 and not failed:
-			await traverse(level)
+		print("Checked all eight sections for seed ", id)
 		if failed:
 			break
 	if not failed:
 		print("PASS: North Road identities, seed replay, landmarks, seams, both bridges and return journey")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
+
+
+func check_markers() -> void:
+	check(get_nodes_in_group("encounter_sites").size() == 2, "Wrong number of camps")
+	for marker in get_nodes_in_group("encounter_sites"):
+		check(Route.zone_at(marker.global_position.z) == 2, "Camp outside Reedford")
+	check(get_nodes_in_group("vendor_sites").size() == 2, "Missing vendor sites")
+	for marker in get_nodes_in_group("vendor_sites"):
+		check(Route.is_safe(marker.global_position.z), "Vendor outside sanctuary")
 
 
 func check_rendering(level: Node, land: Node) -> void:
@@ -157,10 +169,12 @@ func check_rendering(level: Node, land: Node) -> void:
 	mirror._process(0.0)
 
 
-func check_road(level: Node) -> void:
+func check_road(level: Node, index: int) -> void:
 	var plan: Route = level.plan
 	var space: PhysicsDirectSpaceState3D = level.player.get_world_3d().direct_space_state
-	for d in range(Route.START, Route.TOTAL - Route.START):
+	var first := maxi(Route.START, index * Route.LENGTH)
+	var end := mini(Route.TOTAL - Route.START, (index + 1) * Route.LENGTH)
+	for d in range(first, end):
 		var p := plan.route_point(-d)
 		var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 4, p + Vector3.DOWN * 2,
 				1, [level.player.get_rid()])
@@ -171,7 +185,6 @@ func check_road(level: Node) -> void:
 		for crossing in plan.crossings:
 			if absf(p.z - crossing.y) < 6:
 				check(hit.collider.name == "Deck", "Missing bridge deck")
-	print("Checked road collision for seed ", plan.seed_value)
 
 
 func traverse(level: Node) -> void:
@@ -179,7 +192,8 @@ func traverse(level: Node) -> void:
 	var plan: Route = level.plan
 	var reflection := level.get_node("RiverReflection") as SubViewport
 	var visited: Array[int] = []
-	var market := level.get_node("Valley/highhaven/Outfitter")
+	var market: WeakRef
+	var stall := Transform3D.IDENTITY
 	var kit = level.inventory.gear
 	check(kit.drop("Hat", p.position, p.orbit.rotation.y), "Travel kit could not drop hat")
 	var dropped: Vector3 = kit.ground.get("Hat", Vector3.INF)
@@ -199,6 +213,16 @@ func traverse(level: Node) -> void:
 					check(not active, "Unnecessary mirror camera on dry land")
 			if visited.is_empty() or visited.back() != level.current_zone:
 				visited.append(level.current_zone)
+				if level.current_zone == 3:
+					var shop: Node3D = level.get_node("Valley/highhaven/Outfitter")
+					if market:
+						check(not market.get_ref(), "Distant market was retained")
+						check(shop.transform == stall, "Market moved on the return trip")
+					else:
+						market = weakref(shop)
+						stall = shop.transform
+				if level.current_zone == 5:
+					check(not level.has_node("Drops/Hat"), "Travel kit retained a distant bundle")
 				print("Reached ", level.current_zone, " at ", p.position)
 			if not p.is_on_floor() or absf(p.position.y - plan.road_height(p.position.z)) > 0.15:
 				check(false, "Gap at %s" % p.position)
@@ -217,4 +241,5 @@ func traverse(level: Node) -> void:
 	Input.action_release("sprint")
 	check(visited == [0, 1, 2, 3, 4, 5, 8, 9, 8, 5, 4, 3, 2, 1, 0], "Incorrect travel order")
 	check(kit.ground.get("Hat") == dropped, "Lost dropped gear during travel")
-	check(market == level.get_node("Valley/highhaven/Outfitter"), "Revisit replaced the market")
+	check(level.get_node("Drops/Hat").position == dropped, "Lost bundle during unload")
+	check(level.get_node("Drops").get_child_count() == 1, "Duplicate bundle on return")

@@ -1,6 +1,7 @@
 extends Node3D
 ## Kestrel Court. Both practice and Highhaven use the same roof geometry.
 
+const Budget := preload("res://levels/world/build_budget.gd")
 const Craft := preload("res://levels/world/architecture.gd")
 const Heraldry := preload("res://levels/world/north_road/heraldry.gd")
 const DECK := 2.67
@@ -20,10 +21,19 @@ const GILT := Color("e6ad58", 0.72)
 const RED := Color("8f3526")
 const GREEN := Color("136058")
 
+var build_on_ready := true
+
 
 func _ready() -> void:
+	if build_on_ready:
+		build(Budget.new())
+
+
+func build(budget: Budget) -> void:
 	_storehouse()
+	await budget.pause()
 	_tower("WestTower", -1, 6.6, WEST, RED)
+	await budget.pause()
 	_tower("EastTower", 1, 7.6, EAST, GREEN)
 
 
