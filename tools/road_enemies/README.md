@@ -7,7 +7,7 @@ The game uses the five rigged GLBs in [enemies/road](../../enemies/road/). Open 
 Run from the repository root with Blender 5.3 and Godot 4.8. The builder writes the selected GLBs and their camera outlines. Keep a copy of any hand edits before rebuilding.
 
 ```sh
-blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+blender --background -noaudio --factory-startup --disable-autoexec --python-exit-code 1 \
   --python tools/road_enemies/build.py -- --workfiles build/road-rigs
 godot --headless --path . --editor --import --quit
 godot --headless --path . --fixed-fps 60 --script tests/road_animations.gd
@@ -15,7 +15,7 @@ godot --headless --path . --fixed-fps 60 --script tests/road_enemies.gd
 godot --headless --path . --fixed-fps 60 --script tests/smoke.gd
 ```
 
-Choose a **new folder** for `--workfiles`. The packed Blender scenes include the painted mesh, armature, materials, lights, camera and a preview track with contact markers. Scrub the timeline, play the actions in the NLA Editor or use **F12** for a still. The preview track exists only in the working files.
+Choose a **new folder** for `--workfiles`. The packed Blender scenes include the painted mesh, armature, materials, lights, camera and a preview track with contact markers. Scrub the timeline, play the actions in the NLA Editor or use **F12** for a still. The **Read me** text in Blender lists every timeline marker and the corresponding attack times. Only the working files contain the preview track.
 
 Omit `--workfiles build/road-rigs` for game assets alone. Append one or more identifiers from the table to rebuild only those actors. For example, `-- goblin giant_rat` at the end of the Blender command rebuilds two enemies. The optional `--fast` flag skips baked ambient occlusion for drafts.
 

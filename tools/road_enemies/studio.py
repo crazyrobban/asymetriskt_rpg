@@ -237,11 +237,19 @@ def prepare(actor, rig, mesh, contact):
             space.shading.show_cavity = True
             space.shading.cavity_type = "WORLD"
     note = bpy.data.texts.new("Read me")
-    note.write(f"BLACKPINE PASS     /     {actor.replace('_',' ').title()}\n\n"
-               "Space plays the five actions. Timeline markers identify the actions and contact.\n"
-               "F12 renders the current frame with the packed studio material.\n"
-               "Alt Z toggles X-Ray. Shift Alt Z toggles overlays. Select Rig to pose the skeleton.\n"
+    track = rig.animation_data.nla_tracks[0]
+    note.write(f"BLACKPINE PASS     /     {actor.replace('_', ' ').title()}\n\n"
+               f"Space plays all {len(track.strips)} actions at {scene.render.fps} fps. "
+               "F12 renders the current pose.\n"
                "Use the Nonlinear Animation editor to edit individual strips.\n"
-               "Godot uses the five actions without the preview track or studio lights.\n"
-               "Solid mode uses Preview colours. The render and original GLB use Pigment.\n"
-               "Run tools/road_enemies/build.py from Blender to rebuild the original assets.\n")
+               "Select Rig and press Shift Alt Z to show overlays. Alt Z toggles X-Ray.\n\n"
+               "Frame     Timeline marker\n")
+    for marker in sorted(scene.timeline_markers, key=lambda mark: mark.frame):
+        note.write(f"{marker.frame:5}     {marker.name}\n")
+    note.write("\nThe game counts from frame 0 within each action.\n")
+    for clip, frame in contact.items():
+        event = bpy.data.actions[clip].pose_markers[0].name
+        note.write(f"{clip}     {event} on frame {frame} ({frame/scene.render.fps:.3f} s)\n")
+    note.write("\nSolid mode shows Preview colours. The render and game mesh use Pigment.\n"
+               "The GLB contains the individual actions. The preview track and lights stay in Blender.\n"
+               "Use tools/road_enemies/build.py to regenerate the original assets.\n")
