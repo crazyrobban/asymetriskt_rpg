@@ -2,6 +2,8 @@
 
 ## Proposed implementation priorities
 
+See the [project dependency review](../../GAME_SYSTEM_DEPENDENCIES.md#recommended-sequence) for the suggested order across systems, separate co-op task dependencies and checks for reuse. The numbered steps and audit below remain the agreed sequence.
+
 The architecture audit puts the data model first. Keep the existing beta usable while changing it. Preserve IDs, links, overrides, old backups, published snapshots and the separation between saving and publishing. Run focused tests at each step. Use Frostbite as a working example across the editor, Inspect and Playtest. Keep the original combat lab available for comparison.
 
 ### Phase 1 — Data foundation

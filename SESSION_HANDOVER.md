@@ -1,6 +1,6 @@
 # Game Lab session handover
 
-Updated 2026-12-31 for Paul, Robert and Linus. RPG-162 completes Phase 2, step 12A on the feature branch. **Review [Game Systems](GAME_SYSTEMS.md) with the [project inventory](SYSTEM_INVENTORY.md).** The proposed Game Lab workflow starts with creating an entity and using it in the game. The team has yet to decide the architecture and implementation order. Stacking groups (12B) are paused for this discussion. Reusable calculation profiles (12C) and the Phase 1–2 audit remain on the checklist.
+Updated 2026-12-31 for Paul, Robert and Linus. RPG-162 completes Phase 2, step 12A on the feature branch. The [dependency review](GAME_SYSTEM_DEPENDENCIES.md) covers all 191 [Game Systems](GAME_SYSTEMS.md) entries against the [inventory](SYSTEM_INVENTORY.md). The proposed next discussion is how Step 12B can reuse existing matching and calculations. Keep 12C and the Phase 1–2 audit before Phase 3. No new gameplay or roadmap changes have been approved by this review.
 
 ## Start here
 
@@ -12,7 +12,7 @@ Updated 2026-12-31 for Paul, Robert and Linus. RPG-162 completes Phase 2, step 1
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md and GAME_SYSTEMS.md on the Game Lab beta and follow the linked project instructions. Use the inventory for evidence. Walk me through the proposed shared data and module workflow one decision at a time, starting with giving Erik a distinct Frostbite alongside an ordinary axe. Discuss only, no edits yet.
+> Read SESSION_HANDOVER.md and GAME_SYSTEM_DEPENDENCIES.md on the Game Lab beta and follow the linked project instructions. Discuss how Step 12B can reuse existing selection and calculation logic. Walk me through one decision at a time with Erik, Chilled and Frostbound. Keep surface work and interface design for later. Discuss only, no edits yet.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
@@ -66,7 +66,8 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 
 ### Then follow the checklist
 
-- **Step 12B** is paused. [Decisions 1–5 and the scope of 6](tools/game_lab/refinement_checklist.md#configure-groups-in-game-lab) keep **Match → Select → Combine → Limit** in the group editor. A status resolves its own stacks first. Compare Chilled at 15%, 30%, 45% and 30% with Frostbound at 40%. Use example values until statuses exist. Preserve Step 11 defaults for ungrouped modifiers.
+- **Step 12B** is paused for [the overlap review](GAME_SYSTEM_DEPENDENCIES.md#first-decision-before-resuming-12b). Distinguish shared matching, effective contributions and target-specific state. Separate reusable selection definitions remain undecided. [Decisions 1–5 and the scope of 6](tools/game_lab/refinement_checklist.md#configure-groups-in-game-lab) keep **Match → Select → Combine → Limit** in the group editor. A status resolves its own stacks first. Compare Chilled at 15%, 30%, 45% and 30% with Frostbound at 40%. Use example values until statuses exist. Preserve Step 11 defaults for ungrouped modifiers.
+- Agreed authoring direction for future steps. Create effects locally by default with optional promotion. Statuses, traits and skills created inline have independent definitions. Allow selected per-use settings. Decide how to migrate legacy timed effects before moving any behaviour. Keep character-specific runtime state separate from definitions.
 - When stacking work resumes, continue decision 6 with group contribution limits and combined strength caps. Decision 4 on reapplication, status overflow, decision 7 on timers and the repeat-hit part of decision 8 belong to [Step 14](tools/game_lab/refinement_checklist.md#status-stacking-and-reapplication). Still discuss source selection across different contributions, presets and the group preview before implementing 12B. Continue with **12C** for reusable calculation profiles.
 - Complete the [Phase 1 and 2 audit](tools/game_lab/refinement_checklist.md#phase-1-and-2-audit) before Phase 3.
 - **Later phases** cover calculations, gameplay resources, then the Game Data interface and creation flows. The planned Animation and AI & Behaviour tabs, Action Design under Animation and Chain Builder under Game Data are future changes. Keep [movement experiments](tools/game_lab/IDEAS.md#movement) in the ideas backlog until requested. Compare equivalent workflows in Phase 4 and [review all Game Lab interfaces](tools/game_lab/refinement_checklist.md#final-team-review) once the remaining screens are available.
