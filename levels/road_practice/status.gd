@@ -37,8 +37,14 @@ func _draw() -> void:
 	if level.player.attack.progress < 1.0:
 		Style.bar(self, Rect2(39, 82, 372, 9), level.player.attack.progress, Style.GOLD)
 	else:
-		Style.text(self, "Tab  Target      ·      Left  Attack      ·      Right  Block",
-				38, 86, 380, 15, Style.DIM)
+		var hint := "Tab  Target      ·      Left  Attack      ·      Right  Block"
+		if level.player.stasis and level.player.stasis.channeling:
+			hint = "Release left mouse to end Stasis"
+		elif level.player.focusing:
+			hint = "Release left mouse to close the doors"
+		elif level.player.spell_ready:
+			hint = "Left  Channel      ·      Right  Cancel"
+		Style.text(self, hint, 38, 86, 380, 15, Style.DIM)
 	var banner := _message if _left > 0.0 else ""
 	var color := Style.RED if banner.begins_with("-") else Style.GOLD
 	if level.player.health <= 0:

@@ -72,9 +72,10 @@ func run() -> void:
 	await low_strikes()
 	await knockdown()
 	await boundaries()
+	await stasis()
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
-		print("PASS: Bestiary, framing, five duels, attack timing, sidesteps, arrows, cover, low swings, defeat, retry, gauntlet and rails")
+		print("PASS: Bestiary, framing, five duels, attack timing, sidesteps, arrows, cover, low swings, defeat, retry, gauntlet, rails and Stasis")
 	quit(1 if failed else 0)
 
 
@@ -396,6 +397,44 @@ func knockdown() -> void:
 	await advance(player.attack.cooldown)
 	var critical := 2 * Blade.base_damage(Gear.ITEMS.Staff)
 	check(foe.health == foe.max_health - critical, "Tall Mage missed a downed opponent")
+
+
+func stasis() -> void:
+	Slots.active = {"name": "Wren", "base_class": "Mage"}
+	for i in Roster.FOES.size():
+		change_scene_to_file("res://levels/road_practice/road.tscn")
+		await scene_changed
+		level = current_scene
+		player = level.player
+		tap(KEY_1 + i)
+		check(not player.spell_ready, "Selecting a portrait readied a spell")
+		tap(KEY_ENTER)
+		var foe: Enemy = level.opponents.get_child(0)
+		while foe.state != Enemy.State.SWING:
+			await physics_frame
+		await advance(foe.windup * 0.52)
+		tap(KEY_2)
+		var button := InputEventMouseButton.new()
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.pressed = true
+		root.push_input(button)
+		await advance(0.06)
+		var at := foe.motion.player.current_animation_position
+		var head := foe.motion.rig.find_bone(&"Head")
+		var held := foe.motion.rig.get_bone_global_pose(head)
+		var title := foe.display_name
+		await advance(foe.windup)
+		check(foe.in_stasis and player.focusing and player.mana < 100, title + " resisted Stasis")
+		check(foe.motion.player.current_animation_position == at and foe.motion.rig.get_bone_global_pose(head) == held,
+				title + " changed pose while frozen")
+		check(player.health == 100 and not has_group("flying_bolts"), title + " struck while frozen")
+		button.pressed = false
+		root.push_input(button)
+		var hit: String = await foe.strike
+		# Let the strike finish its physics tick before replacing the scene.
+		await physics_frame
+		check(not foe.in_stasis and hit.begins_with("-") and player.health < 100,
+				title + " did not finish attacking after Stasis")
 
 
 func boundaries() -> void:

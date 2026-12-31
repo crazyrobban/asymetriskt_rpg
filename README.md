@@ -531,6 +531,8 @@ Press **8** in **Combat Practice** or open `levels/road_practice/road.tscn` with
 
 **Enter** starts a duel. **G** starts three rounds against the rat and goblin, the wolf, then both bandits. You recover up to 25 HP between rounds. Use **Tab** to change targets, **R** to retry or **8** to return to the Bestiary. Press **8** there to go back to Combat Practice.
 
+During a duel, Mages can press **2** and hold left-click to [freeze an attack](docs/screenshots/blackpine-stasis.jpg) with [Stasis](#stasis). The attack resumes when you let go.
+
 The pass uses a temporary copy of your gear and supplies a starter weapon if needed. These encounters grant no XP or loot. World populations are tracked under RPG-93.
 
 [Edit the rigs, attacks and contact frames in Blender](tools/road_enemies/README.md).

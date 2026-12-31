@@ -215,6 +215,8 @@ func _process(_delta: float) -> void:
 	if mode == Mode.GUIDE:
 		return
 	var enemy: Enemy = player.target_lock.target
+	if player.stasis and is_instance_valid(player.stasis.target):
+		enemy = player.stasis.target
 	if not enemy:
 		enemy = _nearest(player.position)
 	$HUD/EnemyHealth.display(enemy, $HUD/EnemyHP, player)
