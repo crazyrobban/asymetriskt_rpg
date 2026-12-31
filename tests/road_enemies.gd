@@ -52,6 +52,7 @@ func run() -> void:
 	await scene_changed
 	await advance(0.1)
 	await book()
+	await quick_restart()
 	for i in Roster.FOES.size():
 		await duel(i)
 		await book()
@@ -89,6 +90,36 @@ func book() -> void:
 	check(not has_group("enemies") and not has_group("flying_bolts"), "Inspection left a live opponent")
 	tap(KEY_I)
 	check(not level.inventory.screen.visible, "Inventory opened over the guide")
+
+
+func quick_restart() -> void:
+	# Exercise both ticks of the input guard. With a low render rate the
+	# old scene can still exist, detached, during the next physics step.
+	await process_frame
+	await physics_frame
+	tap(KEY_ENTER)
+	tap(KEY_R)
+	await scene_changed
+	level = current_scene
+	await advance(0.13)
+	check(level.mode == Road.Mode.DUEL and level.player.hud.visible, "Fast retry lost controls")
+	await process_frame
+	await physics_frame
+	tap(KEY_I)
+	check(level.inventory.screen.visible, "Duel inventory did not open")
+	tap(KEY_I)
+	check(not paused and not level.inventory.screen.visible, "Duel inventory did not close")
+	await book()
+	await process_frame
+	await physics_frame
+	tap(KEY_G)
+	await physics_frame
+	tap(KEY_8)
+	await scene_changed
+	level = current_scene
+	player = level.player
+	await advance(0.13)
+	check(level.mode == Road.Mode.GUIDE and not player.hud.visible, "Fast return restored combat controls")
 
 
 func duel(index: int) -> void:

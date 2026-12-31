@@ -201,7 +201,9 @@ func close() -> void:
 	if not online:
 		get_tree().paused = false
 	# A click that closed the panel must not start an attack.
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	if not screen.visible and not menu.visible:
+	# Back or Retry may replace the encounter while that click clears.
+	var tree := get_tree()
+	await tree.physics_frame
+	await tree.physics_frame
+	if is_inside_tree() and not screen.visible and not menu.visible:
 		player.set_controls_enabled(true)

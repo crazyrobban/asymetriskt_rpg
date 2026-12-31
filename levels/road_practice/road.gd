@@ -71,9 +71,12 @@ func begin(gauntlet: bool) -> void:
 	player.set_controls_enabled(false)
 	_start_wave()
 	status.show()
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	if not get_tree().paused:
+	# Back or Retry can detach this level before the next rendered frame,
+	# even while the engine is still catching up on physics ticks.
+	var tree := get_tree()
+	await tree.physics_frame
+	await tree.physics_frame
+	if is_inside_tree() and not tree.paused:
 		_controls(true)
 
 
