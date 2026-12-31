@@ -17,6 +17,7 @@ const FPS := 30.0
 const MOUTH := Vector3(0.0, 1.108, -0.315)
 
 var _materials: Array[ShaderMaterial] = []
+var _body: ShaderMaterial
 var _hurt := 0.0
 var _blade: int
 var _claws: Array[int] = []
@@ -49,13 +50,18 @@ func _ready() -> void:
 		var material: ShaderMaterial = FINISH[key].duplicate()
 		_materials.append(material)
 		mesh.material_override = material
-		mesh.lod_bias = 2.0
-		if key == &"Blaze":
+		# The sculpt needs its fine loops in the close-up. At combat range
+		# use the imported body LOD and preserve the thin edges of the wings.
+		mesh.lod_bias = 0.19 if key == &"Cinder" else 2.0
+		if key == &"Cinder":
+			_body = material
+		elif key == &"Blaze":
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mesh.extra_cull_margin = 1.0
 		elif key == &"Membrane":
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	play(&"Dormant", 0.0)
+	gaze.bind_face(_body)
 
 
 func play(clip: StringName, blend := 0.15) -> void:
@@ -70,7 +76,7 @@ func advance(delta: float) -> void:
 func fade_hit(delta: float) -> void:
 	if _hurt > 0.0:
 		_hurt = move_toward(_hurt, 0.0, delta * 4.7)
-		_materials[0].set_shader_parameter(&"hurt", _hurt)
+		_body.set_shader_parameter(&"hurt", _hurt)
 
 
 func heat(charge: float, fury: float, ash: float, awake: float) -> void:
@@ -83,12 +89,12 @@ func heat(charge: float, fury: float, ash: float, awake: float) -> void:
 
 func hurt(point: Vector3) -> void:
 	_hurt = 1.0
-	_materials[0].set_shader_parameter(&"contact", rig.to_local(point))
-	_materials[0].set_shader_parameter(&"hurt", _hurt)
+	_body.set_shader_parameter(&"contact", rig.to_local(point))
+	_body.set_shader_parameter(&"hurt", _hurt)
 
 
 func summon(progress: float) -> void:
-	_materials[0].set_shader_parameter(&"summon", progress)
+	_body.set_shader_parameter(&"summon", progress)
 
 
 func weapon_frame() -> Transform3D:

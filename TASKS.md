@@ -198,7 +198,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
-| RPG-159 | Sculpt the Cinder King’s face | Robert | In progress | 155 | Give Gorgomoth a fearsome expression with detailed eyes, skin and jaws. Compare the awakening, roar and combat views from several angles and verify the attacks still work. |
+| RPG-159 | Sculpt the Cinder King’s face | Robert | ![Done] | 155 | Give Gorgomoth a fearsome expression with detailed eyes, skin and jaws. Compare the awakening, roar and combat views from several angles and verify the attacks still work. |
 | RPG-55 | Low-level demon enemy | Robert | ![Done] | 03 | Create a small, bipedal, imp-like demon with red skin, horns and a hatchet. In Godot, verify that the standing idle and walking animations loop smoothly and that the attack animation swings the hatchet and returns to idle. Verify that a new imp spawns every 30 seconds in Combat Practice. |
 | RPG-56 | Placeholder sword | Robert | ![Done] | 40 | Fit a one-handed sword to the player model in Godot. Check that the hand wraps around the grip between the guard and pommel. |
 | RPG-57 | Placeholder axe | Robert | ![Done] | 40 | Fit a one-handed axe to the player model. Check that the hand grips the haft and the cutting edge faces the direction of the swing. |
@@ -216,6 +216,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-116 | Highhaven shopkeepers and market props | Robert | ![Done] | 99 | Give the Outfitter and Provisions keeper distinct civilian clothes. Inspect both stalls up close for detailed goods, fittings and signs. Check greetings, vendor sites and access across seeds. |
 
 ## Blockers and playtest notes
+
+**RPG-159** — Press **7** in **Combat Practice**, then **Enter** at the gate. Watch the eyes open in three beats and check the [roar](docs/screenshots/cinder-king-face.jpg). Circle him, land a hit from each flank and compare the flinch during **Exposed**. Check that the [three attacks](docs/screenshots/cinder-king.mp4) still connect at the same time.
 
 **RPG-155** — In **Combat Practice**, press **7** to enter the [Cinder Trial](README.md#cinder-trial). Try **Enter** at the gate, dodge the sweep, leave the fissure and outrun three waves of fire. Check the change at 600 HP, defeat him and watch for one chest. **R** retries. Press **7** again and verify the timer and imp packs never summon him. Reserve his permanent placement for the dungeon. Chest contents depend on RPG-65.
 

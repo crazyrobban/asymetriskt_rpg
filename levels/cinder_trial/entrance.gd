@@ -112,11 +112,12 @@ func _frame() -> void:
 		focus = Vector3(0.61, 0.34, -4.18).lerp(Vector3(0.14, 1.98, -1.65), t)
 		fov = 39.0
 	elif clock < WIDE:
+		# Hold the longer fangs inside the letterbox until the wings unfold.
 		var t := smoothstep(0.0, WIDE, clock)
 		var rise := smoothstep(1.0, WIDE, clock)
-		eye = Vector3(-1.33 + t * 1.1, 2.43 + 0.39 * t + 2.02 * rise, -4.48 + 0.57 * t)
-		focus = king.to_local(king.model.mouth()) + Vector3.UP * (0.46 - 0.23 * rise)
-		fov = 32.0 + 2.0 * rise
+		eye = Vector3(-1.36 + t * 1.14, 2.43 + 0.39 * t + 2.02 * rise, -4.59 + 0.26 * t + 0.44 * rise)
+		focus = king.to_local(king.model.mouth()) + Vector3.UP * (0.355 - 0.14 * rise)
+		fov = 33.25 + 0.75 * rise
 	else:
 		var t := (clock - WIDE) / (2.9 - WIDE)
 		eye = Vector3(2.57, 1.34, -10.38).lerp(Vector3(-0.88, 1.74, -12.02), t)

@@ -3,6 +3,7 @@
 from math import cos, radians, sin, tau
 
 import bpy
+import expression
 import flight
 from blade import GRIP, TIP
 from kit import Matrix, Vector, X, Y, Z, SIDES
@@ -190,6 +191,7 @@ def bake(rig):
                 pose = pivot_pose(rest, tick, frames, 1 if clip == "PivotL-loop" else -1)
             else:
                 pose = rest_pose(rest, tick, frames, clip == "Walk-loop")
+            expression.animate(pose, rest, clip, tick, frames)
             tip_heights.append((pose["Greatsword"] @ (Y * TIP)).z)
             for b in rig.pose.bones:
                 bind = rest[b.name]
@@ -205,7 +207,7 @@ def bake(rig):
                 b.location = local.translation
                 b.scale = (1, 1, 1)
                 b.keyframe_insert(data_path="rotation_quaternion", frame=tick)
-                if b.name in ("Hips", "Greatsword"):
+                if b.name in ("Hips", "Greatsword") or b.name.startswith(("Brow.", "Snarl.", "Lid")):
                     b.keyframe_insert(data_path="location", frame=tick)
         print("Action %s: %d frames, lowest tip %.3f" % (clip, frames, min(tip_heights)))
     rig.animation_data.action = bpy.data.actions["Idle-loop"]
