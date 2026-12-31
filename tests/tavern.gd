@@ -178,6 +178,8 @@ func run() -> void:
 	current_scene.get_node("Actions/Tavern").pressed.emit()
 	await scene_changed
 	var level := current_scene
+	check(not auto_accept_quit and root.close_requested.is_connected(level._close_window),
+			"Road ambience would still be playing on window close")
 	while level.arriving:
 		await process_frame
 	inn = level.tavern
@@ -287,7 +289,8 @@ func run() -> void:
 	await frames(24)
 	check(not is_instance_valid(inn) and not player.seated and not player.hands_busy \
 			and player.is_on_floor() and player._controls_enabled, "Reroll retained stale seating")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
+	check(auto_accept_quit, "Closing the tavern did not release its window handler")
 	if not failed:
 		print("PASS: street to bar, all chair approaches, reservations, payment, camera, animated service, seating, drinking, gear, re-entry and reroll")
-	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

@@ -58,6 +58,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	_drain_audio_on_close()
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.86
 	_passage.shape = capsule

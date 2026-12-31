@@ -10,7 +10,6 @@ var checkpoint := false
 var crossed := false
 var returned := false
 var _released := false
-var _handles_close := false
 
 
 func _enter_tree() -> void:
@@ -34,25 +33,7 @@ func _ready() -> void:
 	player.refresh_gear()
 	player.model.human.sheathed = player.model.human.weapon_id != 0
 	player.model.human.stow = 1.0
-	var tree := get_tree()
-	if self == tree.current_scene and tree.auto_accept_quit:
-		_handles_close = true
-		tree.auto_accept_quit = false
-		tree.root.close_requested.connect(_close_window, CONNECT_ONE_SHOT)
-
-
-func _close_window() -> void:
-	# Closing the window mid-grip also stops the ambient loop. Give the
-	# mixer time to retire the playbacks, even in a paused inventory.
-	var tree := get_tree()
-	tree.paused = false
-	tree.unload_current_scene.call_deferred()
-	tree.create_timer(0.25, true, false, true).timeout.connect(tree.quit)
-
-
-func _exit_tree() -> void:
-	if _handles_close:
-		get_tree().auto_accept_quit = true
+	_drain_audio_on_close()
 
 
 func _physics_process(delta: float) -> void:

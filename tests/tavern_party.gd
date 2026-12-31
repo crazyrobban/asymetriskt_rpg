@@ -21,6 +21,9 @@ func start_destination() -> void:
 
 
 func report_success() -> void:
+	if not auto_accept_quit:
+		fail("The road still owns window close after returning to the lobby or menu")
+		return
 	print("PASS: %d Highhaven players, common road, independent cameras and movement, chair contention, guest round, individual pickups, seated toast and departures" % count)
 
 
@@ -51,6 +54,9 @@ func check_world() -> void:
 	await physics_frame
 	if session.tavern_seed == 0 or not lobby.level is Road:
 		fail("Wrong destination")
+		return
+	if auto_accept_quit or not root.close_requested.is_connected(lobby.level._close_window):
+		fail("Missing window cleanup inside the lobby")
 		return
 	inn = lobby.level.tavern
 	var service := inn.service
