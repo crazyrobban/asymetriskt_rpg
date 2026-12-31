@@ -309,11 +309,24 @@ The game reads published definitions only. Missing gameplay overrides use the ga
 
 ## Reusing Godot and shared gameplay code
 
-Before building a foundational system, check the [repository guidelines](../../AGENTS.md#development-and-builds), the Godot version used by the project and the existing gameplay code. Reuse Godot's built-in capabilities where they fit. For example, let Godot handle collision detection while a shared gameplay rule determines how much damage a hit deals.
+Follow the [repository guidelines](../../AGENTS.md#development-and-builds). Start with the gameplay outcome and the designer's workflow. Compare Godot's built-in capabilities and existing project code with those needs, including performance and control. Reuse, extend or combine them where practical. Choose custom behaviour when it better serves the design and explain significant trade-offs. For example, Godot can detect a collision while a custom combat rule decides whether a glancing blow interrupts an attack.
 
 Keep calculations that both Game Lab and gameplay need in a shared module. Game Lab supplies authoring controls, previews and explanations. Inspect and Playtest can use draft definitions. Gameplay reads published definitions. For the same inputs and rules, all supported paths should produce the same result.
 
 For example, when adding a new way to scale Frostbite's damage, start with the [stat dependencies](../../game_data/stat_graph.gd) and [shared calculation](../../game_data/stat_calculation.gd). Use Godot's math operations where appropriate. Feed the preview and its explanation from that calculation, then test the same inputs against an isolated published copy. If the game lacks an input such as the wielder's Strength, identify that limitation in the preview and guide.
+
+## Game Lab usability
+
+- **Start with the common task.** Let designers complete it in the editor they are using. Offer sensible defaults, suggest compatible choices and reuse existing definitions where useful. Avoid making a designer create a shared resource for a one-off change.
+- **Explain the outcome first.** Use plain language and a concrete gameplay example. Offer an explanation of how an automatic choice or calculation works, using the current inputs. Label invented example values clearly.
+- **Keep advanced controls easy to find.** Collapse them by default. Show a short summary of active overrides, disabled entries and validation errors even when the controls are closed.
+- **Keep changes predictable.** Follow existing editor conventions. Show what is inherited, what changed and which other definitions a shared edit affects. Offer manual choices, reset, undo and cancel where applicable. Keep previews isolated and distinguish draft saves from publication.
+
+### Check for conflicts
+
+Apply the [guideline conflict check](../../AGENTS.md#guideline-conflict-check) when planning and verifying a Game Lab change. Pick a representative task and compare the ordinary path with the advanced one. A new capability should preserve the existing simple path. If an automatic choice can produce a surprising result, show its effect and how to change it.
+
+For example, when extending Frostbite's damage scaling, verify that a designer can still add a flat bonus without learning a formula editor. Then check that they can find the advanced settings, explain Erik's calculated damage and cancel a preview without changing the saved axe. If hiding a setting would conceal an active override, keep the controls collapsed and show the override in the summary.
 
 ## Data foundation (RPG-147)
 
