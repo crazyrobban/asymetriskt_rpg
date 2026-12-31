@@ -173,7 +173,8 @@ func record(label: String, mode: String, point: Vector3, yaw: float, pitch: floa
 	actor.velocity = Vector3.ZERO
 	actor.reset_physics_interpolation()
 	if "stream" in level:
-		await preload("res://tests/road_visit.gd").settled(level)
+		# This probe also runs against older archives that lack the helper.
+		await load("res://tests/road_visit.gd").settled(level)
 	await wait(warmup)
 	# Count the entire frame, including shadow maps and any active reflection.
 	# Fixed simulation deltas do not represent elapsed rendering time.

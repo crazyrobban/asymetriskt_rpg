@@ -3,6 +3,7 @@ extends SceneTree
 ## through each gate in both directions. --full walks the connecting road
 ## too. --laps=2 repeats the trip. --csv=/path/to/frames.csv saves raw data.
 ## Use --watch without --fixed-fps to play manually with a live section list.
+## Use --baseline only with --path pointing to the pre-streaming project.
 
 const Slots := preload("res://characters/slots.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
@@ -13,6 +14,7 @@ const BEYOND := 68.0
 
 var _saves := DirAccess.create_temp("road_stream")
 var _road: Road
+var _stream: Node
 var _actor: CharacterBody3D
 var _data: FileAccess
 var _full := false
@@ -39,6 +41,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var watch := "--watch" in OS.get_cmdline_user_args()
+	var baseline := "--baseline" in OS.get_cmdline_user_args()
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--full":
 			_full = true
@@ -67,10 +70,17 @@ func _run() -> void:
 	while _road.arriving:
 		await process_frame
 	_actor = _road.player
+	# The same probe can be run from its absolute path on both revisions.
+	# Require an explicit opt-in before accepting all eight loaded sections.
+	_stream = _road.get_node_or_null("Streaming")
+	if baseline != (_stream == null) or (baseline and watch):
+		push_error("Use --baseline only with an earlier revision, and --watch only with streaming")
+		quit(1)
+		return
 	if watch:
 		for item in ["Shirt", "Gloves", "Pants", "Shoes", "Cape", "Sword"]:
 			_road.inventory._toggle(item)
-		_road.get_node("HUD/Travel").add_child(preload("res://tools/environment/stream_monitor.gd").new(_road))
+		_road.get_node("HUD/Travel").add_child(load("res://tools/environment/stream_monitor.gd").new(_road))
 		return
 	for tick in 24:
 		await physics_frame
@@ -127,13 +137,13 @@ func _run_to(distance: float) -> void:
 		await physics_frame
 		var point := _actor.position
 		if not _actor.is_on_floor() or absf(point.y - _road.plan.road_height(point.z)) > 0.15 \
-				or _road.arriving or not _road.stream.contains(point) or Time.get_ticks_msec() > timeout:
+				or _road.arriving or (_stream and not _stream.contains(point)) or Time.get_ticks_msec() > timeout:
 			push_error("Interrupted travel at %s" % point)
 			_failed = true
 			break
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
-	while not _failed and not _road.stream.settled():
+	while not _failed and _stream and not _stream.settled():
 		if Time.get_ticks_msec() > timeout:
 			push_error("Stream did not settle")
 			_failed = true
@@ -155,7 +165,6 @@ func _sample() -> void:
 	_times.append(us)
 	if us > 33333:
 		_slow += 1
-	var stream := _road.stream
 	var count := _road.get_node("Valley").get_child_count()
 	var nodes := get_node_count()
 	var mem := OS.get_static_memory_usage()
@@ -163,8 +172,24 @@ func _sample() -> void:
 	_peak_nodes = maxi(_peak_nodes, nodes)
 	_peak_mem = maxi(_peak_mem, mem)
 	_peak_gpu = maxi(_peak_gpu, gpu)
-	# Measure the actual projected corners, including the player's pitch
-	# and the bends in the road. An axial far distance alone misses these.
+	var ready: int = _stream.resident.size() if _stream else count
+	var center: int = _stream.center if _stream else Route.zone_at(_actor.position.z)
+	var margin := _clearance() if _stream else float(Route.TOTAL)
+	_margin = minf(_margin, margin)
+	if _data:
+		var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		_data.store_line("%d,%d,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%d,%d,%.2f" % [
+				_lap, _heading, _actor.position.x, _actor.position.z, us, center,
+				ready, count, nodes, mem, gpu, calls, margin])
+	var outside := (count > 3 or ready > count or margin <= 0.0) if _stream else count != Route.ZONES.size()
+	if not _failed and outside:
+		push_error("Window exceeded its bounds at %s, clearance %.2f m" % [_actor.position, margin])
+		_failed = true
+
+
+# Measure the actual projected corners, including the player's pitch and
+# the bends in the road. An axial far distance alone misses these.
+func _clearance() -> float:
 	var camera := root.get_camera_3d()
 	var eye := -camera.get_camera_transform().origin.z
 	var size := root.get_visible_rect().size
@@ -174,18 +199,10 @@ func _sample() -> void:
 		reach = maxf(reach, absf(tip.z + eye))
 	var margin := float(Route.TOTAL)
 	for i in Route.ZONES.size():
-		if not stream.resident.has(i):
+		if not _stream.resident.has(i):
 			var edge := absf(eye - (i + 0.5) * Route.LENGTH) - Route.LENGTH * 0.5
 			margin = minf(margin, edge - reach)
-	_margin = minf(_margin, margin)
-	if _data:
-		var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-		_data.store_line("%d,%d,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%d,%d,%.2f" % [
-				_lap, _heading, _actor.position.x, _actor.position.z, us, stream.center,
-				stream.resident.size(), count, nodes, mem, gpu, calls, margin])
-	if not _failed and (count > 3 or stream.resident.size() > 3 or margin <= 0):
-		push_error("Window exceeded its bounds at %s, clearance %.2f m" % [_actor.position, margin])
-		_failed = true
+	return margin
 
 
 func _report() -> void:
@@ -196,8 +213,10 @@ func _report() -> void:
 	print("Lap %d, %d frames. p95 %.2f ms, p99 %.2f ms, worst %.2f ms, %d over 33.3 ms" % [
 			_lap, n, _times[floori(n * 0.95)] * 0.001, _times[floori(n * 0.99)] * 0.001,
 			_times[-1] * 0.001, _slow])
-	print("Peak %d nodes, %.1f MiB allocated, %.1f MiB video. Closest unfinished section %.1f m beyond view" % [
-			_peak_nodes, _peak_mem / MIB, _peak_gpu / MIB, _margin])
+	print("Peak %d nodes, %.1f MiB allocated, %.1f MiB video" % [
+			_peak_nodes, _peak_mem / MIB, _peak_gpu / MIB])
+	if _stream:
+		print("Closest unfinished section %.1f m beyond view" % _margin)
 	_times.clear()
 	_slow = 0
 	_peak_nodes = 0

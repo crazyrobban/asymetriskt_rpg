@@ -4,6 +4,7 @@ import argparse
 import csv
 import sys
 from itertools import zip_longest
+from math import hypot, isfinite
 from pathlib import Path
 
 
@@ -20,18 +21,20 @@ def read_trip(path, reference=False):
     with path.open(newline="", encoding="utf-8") as file:
         for i, row in enumerate(csv.DictReader(file), 2):
             direction = int(row["heading"])
-            position = -float(row["z"])
+            x, position = float(row["x"]), -float(row["z"])
+            if not (isfinite(x) and isfinite(position) and isfinite(float(row["clearance_m"]))):
+                raise ValueError(f"{path}:{i} invalid position or clearance")
             if row["lap"] != "1" or direction not in (1, -1) or int(row["us"]) <= 0:
                 raise ValueError(f"{path}:{i} expected one timed lap")
             if last is None:
                 if direction != 1 or abs(position - 24) > 0.25:
                     raise ValueError(f"{path} must start at the southern end with --full")
             else:
-                heading, previous = last
+                heading, previous, prior_x = last
                 turn = heading == 1 and abs(previous - (SECTION * len(NAMES) - 24)) <= 0.25
-                if abs(position - previous) > 0.25 or (heading != direction and not turn):
+                if hypot(x - prior_x, position - previous) > 0.25 or (heading != direction and not turn):
                     raise ValueError(f"{path}:{i} route jumped or turned early")
-            last = direction, position
+            last = direction, position, x
             if not reference and not (1 <= int(row["resident"]) <= int(row["sections"]) <= 3
                                       and float(row["clearance_m"]) > 0):
                 raise ValueError(f"{path}:{i} exceeded the terrain window")
@@ -77,7 +80,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         table = list(compare(args.current, args.before, args.renderer, args.seed))
-    except (OSError, KeyError, TypeError, ValueError) as error:
+    except (OSError, KeyError, TypeError, ValueError, csv.Error) as error:
         parser.error(str(error))
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(["build", "renderer", "seed", "direction", "gate_m", "departure", "arrival",
