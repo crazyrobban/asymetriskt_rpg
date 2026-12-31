@@ -115,13 +115,29 @@ func check_world() -> void:
 	# On the two-player run Paul stays at the bar while the host
 	# unloads the entire sanctuary. The same RPC path must still serve him.
 	var old_room: WeakRef = weakref(inn.room)
+	var inventory: Node = lobby.level.inventory
+	var hat := Vector3.INF
 	if count == 2:
 		if session.hosting:
+			# The order belongs to the party. A pouch at the same bar
+			# belongs only to the traveller who dropped it.
+			if not inventory.gear.drop("Hat", player.position, 0.0):
+				fail("Could not drop a private item at the bar")
+				return
+			inventory.refresh_drops()
+			hat = inventory.gear.ground.Hat
+			var bundle: WeakRef = weakref(lobby.level.get_node("Drops/Hat"))
 			await Visit.section(lobby.level, 0)
+			if bundle.get_ref() or inventory.gear.ground.get("Hat") != hat:
+				fail("Unloading Highhaven kept the pouch or lost its location")
+				return
 			if old_room.get_ref() or inn.keeper or inn.room or lobby.level.has_node("Valley/highhaven"):
 				fail("Host retained the distant taproom")
 				return
 		if not await sync_pose("host in the fields", 15.0):
+			return
+		if lobby.level.has_node("Drops/Hat") or (not session.hosting and inventory.gear.ground.has("Hat")):
+			fail("A private pouch appeared on a distant or guest screen")
 			return
 	if mine == buyer:
 		press(KEY_F)
@@ -169,6 +185,11 @@ func check_world() -> void:
 			if not inn.keeper or not service.glasses[mine].visible or inn.service.tab != tab:
 				fail("Guest round did not survive reloading Highhaven")
 				return
+			var pouch := lobby.level.get_node_or_null("Drops/Hat") as Node3D
+			if not pouch or pouch.position != hat or not inventory.gear.pickup("Hat", player.position):
+				fail("Could not recover the private item after a shared round")
+				return
+			inventory.refresh_drops()
 		if not await sync_pose("host back at bar", 15.0):
 			return
 	if not service.counter._coaster.is_finite() or service.counter._coaster.distance_to(service.glasses[mine].global_position) > 0.32:

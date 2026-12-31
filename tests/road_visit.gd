@@ -1,9 +1,15 @@
 extends RefCounted
-## Only for tests that inspect distant landmarks. Move the local character
-## through the real stream and wait for collision to join the physics space.
-## Timed traversals and walks between gates use normal input instead.
+## Check the live world while walking. Only jump to inspect a distant
+## landmark. Timed traversals and walks between gates use normal input.
 
 const Route := preload("res://levels/world/north_road/route.gd")
+
+
+# A stopped character could stay on the floor, then complete a walk
+# after a loading pause. Check every step, including the side trails.
+static func uninterrupted(road: Node) -> bool:
+	return not road.arriving and not road.has_node("Arrival") and road.player.is_physics_processing() \
+			and road.stream.contains(road.player.position) and road.get_node("Valley").get_child_count() <= 3
 
 
 # A fixed-FPS headless run can advance minutes of game time while

@@ -324,6 +324,9 @@ func follow(level: Node, trail: Byway, path: Curve2D) -> void:
 			await physics_frame
 			if visited.is_empty() or visited.back() != level.current_zone:
 				visited.append(level.current_zone)
+			if not Visit.uninterrupted(level):
+				check(false, "Interrupted %s at %s" % [trail.profile.name, player.position])
+				break
 			if not player.is_on_floor():
 				check(false, "Left ground at %s" % player.position)
 				break

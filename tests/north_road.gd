@@ -224,6 +224,9 @@ func traverse(level: Node) -> void:
 				if level.current_zone == 5:
 					check(not level.has_node("Drops/Hat"), "Travel kit retained a distant bundle")
 				print("Reached ", level.current_zone, " at ", p.position)
+			if not Visit.uninterrupted(level):
+				check(false, "Interrupted main road at %s" % p.position)
+				break
 			if not p.is_on_floor() or absf(p.position.y - plan.road_height(p.position.z)) > 0.15:
 				check(false, "Gap at %s" % p.position)
 				break

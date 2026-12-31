@@ -35,8 +35,10 @@ def read_trip(path, reference=False):
                 if hypot(x - prior_x, position - previous) > 0.25 or (heading != direction and not turn):
                     raise ValueError(f"{path}:{i} route jumped or turned early")
             last = direction, position, x
-            if not reference and not (1 <= int(row["resident"]) <= int(row["sections"]) <= 3
-                                      and float(row["clearance_m"]) > 0):
+            ready, total = int(row["resident"]), int(row["sections"])
+            if reference and not (ready == total == len(NAMES)):
+                raise ValueError(f"{path}:{i} the earlier run must have all sections loaded")
+            if not reference and not (1 <= ready <= total <= 3 and float(row["clearance_m"]) > 0):
                 raise ValueError(f"{path}:{i} exceeded the terrain window")
             k = round(position / SECTION)
             if 0 < k < len(NAMES) and abs(position - k * SECTION) <= 100:
