@@ -147,7 +147,7 @@ func _input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event.is_action_released("attack") and _level.player.focusing:
-		_level.player.door.cancel()
+		_level.player.cancel_spell()
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if _leave.visible:

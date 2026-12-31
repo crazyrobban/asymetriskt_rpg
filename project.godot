@@ -24,6 +24,11 @@ window/stretch/aspect="keep"
 
 [input]
 
+stasis={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":50)]
+}
+
 dimension_door={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":49)]

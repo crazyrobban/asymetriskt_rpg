@@ -16,7 +16,8 @@ const COMBAT := [
 ]
 const EXPLORATION := [
 	["P", "Character and subclasses"], ["I", "Inventory"], ["K", "Skills"], ["B", "Spell Book"],
-	["1", "Dimension Door (Mage)"], ["F", "Interact or pick up"], ["M", "Hold for North Road map"],
+	["1", "Dimension Door (Mage)"], ["2", "Stasis (Mage)"],
+	["F", "Interact or pick up"], ["M", "Hold for North Road map"],
 	["R", "Reroll or retry in practice"], ["Esc", "Close page or game menu"],
 ]
 var _bindings: Skills
@@ -66,7 +67,7 @@ func _column(x: int, icon: int, title: String, rows: Array) -> void:
 	Style.rule(self, x, 181, 357)
 	for i in rows.size():
 		var label: String = rows[i][1]
-		var y := 213 + i * (33 if rows.size() == 9 else 38)
+		var y := 213 + i * (288.0 / (rows.size() - 1))
 		Style.key(self, rows[i][0], x, y, 105)
 		var pixels := Style.fit(get_theme_default_font(), label, 232, 17)
 		Style.text(self, label, x + 125, y, 232, pixels)

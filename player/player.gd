@@ -2,9 +2,12 @@ extends CharacterBody3D
 
 signal attack_started(weapon_id: int, move: int, origin: Vector3, left: bool)
 
+const Stasis := preload("res://spells/stasis.gd")
 const Door := preload("res://spells/dimension_door.gd")
 const MAX_HEALTH := 100
 const MAX_MANA := 100
+const MANA_RECOVERY := 5.0
+const MANA_DELAY := 2.0
 const ORDINARY_BLOCK := 50
 const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
@@ -41,12 +44,16 @@ var _strike_heading := 0.0
 var _takeoff_y := 0.0
 var _turn_rate := 0.0
 var health := MAX_HEALTH
+var stasis: Stasis
 var door: Door
+var _mana_spent := 0.0
+var _mana_recovered := 0.0
+var _mana_delay := 0.0
 var in_door := false
 var focusing: bool:
-	get: return door != null and door.channeling
+	get: return door != null and (door.channeling or stasis.channeling)
 var spell_ready: bool:
-	get: return door != null and door.armed
+	get: return door != null and (door.armed or stasis.armed)
 var mana := MAX_MANA
 var gear: Gear
 var drawn_shield: String:
@@ -92,8 +99,7 @@ func set_controls_enabled(enabled: bool) -> void:
 	show_game_hud(enabled)
 	_update_mouse_mode()
 	if not enabled:
-		if door:
-			door.cancel()
+		cancel_spell()
 		dodge.clear_taps()
 
 
@@ -113,8 +119,7 @@ func set_resting(sit: bool, carry: bool) -> void:
 	target_lock.clear()
 	dodge.clear_taps()
 	attack.cancel()
-	if door:
-		door.cancel()
+	cancel_spell()
 	if busy:
 		_sneak_enabled = false
 		sneaking = false
@@ -135,14 +140,53 @@ func refresh_gear() -> void:
 	model.human.wear(worn)
 
 
-func ready_spell_from_book() -> void:
-	if not hands_busy and door and _controls_enabled and _window_focused:
+func can_prepare_spell() -> bool:
+	return door != null and not hands_busy and health > 0 and mana > 0 \
+			and not dodge.active and attack.progress >= 1.0
+
+
+func ready_spell_from_book(spell: StringName) -> void:
+	if not can_prepare_spell() or not _controls_enabled or not _window_focused:
+		return
+	if spell == &"stasis":
+		stasis.prepare()
+	else:
 		door.prepare(self)
 
 
-func _window_focus_changed(focused: bool) -> void:
-	if not focused and door:
+func cancel_spell() -> void:
+	if door:
 		door.cancel()
+		stasis.cancel()
+
+
+func _advance_spells(delta: float) -> void:
+	# Both channels draw from one pool. Switching spells preserves fractional
+	# costs and never lets one spell regenerate mana while the other drains it.
+	door.advance(self)
+	stasis.advance()
+	if focusing:
+		_mana_delay = MANA_DELAY
+		_mana_recovered = 0.0
+		_mana_spent += delta * (Stasis.DRAIN if stasis.channeling else Door.DRAIN)
+		var cost := floori(_mana_spent + 0.000001)
+		_mana_spent -= cost
+		mana = maxi(0, mana - cost)
+		if mana == 0:
+			cancel_spell()
+		return
+	_mana_delay = maxf(0.0, _mana_delay - delta)
+	if _mana_delay == 0.0 and mana < MAX_MANA:
+		_mana_recovered += delta * MANA_RECOVERY
+		mana = mini(MAX_MANA, mana + floori(_mana_recovered))
+		_mana_recovered = fmod(_mana_recovered, 1.0)
+		if mana == MAX_MANA:
+			_mana_spent = 0.0
+
+
+func _window_focus_changed(focused: bool) -> void:
+	if not focused:
+		cancel_spell()
 	_window_focused = focused
 	_update_mouse_mode()
 
@@ -176,8 +220,7 @@ func take_damage(amount: int) -> void:
 	health = maxi(0, health - amount)
 	if health == 0:
 		target_lock.clear()
-		if door:
-			door.cancel()
+		cancel_spell()
 
 
 func _process(_delta: float) -> void:
@@ -211,6 +254,8 @@ func _ready() -> void:
 	if base_class == "Mage":
 		door = Door.new()
 		add_child(door)
+		stasis = Stasis.new()
+		add_child(stasis)
 	shoulder.add_excluded_object(get_rid())
 
 
@@ -218,10 +263,10 @@ func _input(event: InputEvent) -> void:
 	# Handle Tab before keyboard focus navigation, but leave menus in control.
 	if hands_busy or not _controls_enabled or health <= 0:
 		return
-	if door and door.handle(event, self):
+	if door and (stasis.handle(event) or door.handle(event, self)):
 		get_viewport().set_input_as_handled()
 		return
-	if spell_ready:
+	if door and (door.armed or stasis.channeling):
 		return
 	if event is InputEventKey and event.pressed and not event.echo \
 			and (event.physical_keycode == KEY_TAB or event.keycode == KEY_TAB):
@@ -305,9 +350,9 @@ func _face_movement(direction: Vector3, drawn: bool, striking: bool, delta: floa
 
 
 func _physics_process(delta: float) -> void:
-	if door:
-		door.advance(self, delta)
 	target_lock.validate()
+	if door:
+		_advance_spells(delta)
 	stamina.advance(delta)
 	if seated:
 		attack.advance(delta)

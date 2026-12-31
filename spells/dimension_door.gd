@@ -7,7 +7,6 @@ const MIN_RANGE := 2.0
 const MAX_RANGE := 20.0
 const SEPARATION := 1.9
 const DRAIN := 4.0
-const RECOVERY := 5.0
 const HEIGHT := 2.55
 const HALF_HEIGHT := Vector3.UP * HEIGHT * 0.5
 const CLEARANCE := 0.04
@@ -20,9 +19,6 @@ var linked := false
 var distance := 5.0
 var blocked := false
 var _volume := PhysicsShapeQueryParameters3D.new()
-var _spent := 0.0
-var _recovered := 0.0
-var _rest := 0.0
 var _press := false
 var _last := Vector3.INF
 
@@ -45,13 +41,10 @@ func _ready() -> void:
 		_volume.exclude = [get_parent().get_rid()]
 
 
-func can_prepare(player: CharacterBody3D) -> bool:
-	return player.health > 0 and player.mana > 0 and not player.dodge.active and player.attack.progress >= 1.0
-
-
 func prepare(player: CharacterBody3D) -> void:
-	if not can_prepare(player):
+	if not player.can_prepare_spell():
 		return
+	player.stasis.cancel()
 	player.target_lock.clear()
 	player.dodge.clear_taps()
 	armed = true
@@ -146,16 +139,7 @@ func _aim(player: CharacterBody3D) -> Vector3:
 	return target
 
 
-func advance(player: CharacterBody3D, delta: float) -> void:
-	if not channeling:
-		_rest = maxf(0.0, _rest - delta)
-		if _rest == 0.0 and player.mana < player.MAX_MANA:
-			_recovered += delta * RECOVERY
-			if _recovered >= 1.0:
-				player.mana = mini(player.MAX_MANA, player.mana + floori(_recovered))
-				_recovered = fmod(_recovered, 1.0)
-				if player.mana == player.MAX_MANA:
-					_spent = 0.0
+func advance(player: CharacterBody3D) -> void:
 	if not armed:
 		return
 	if player.health <= 0 or player.mana <= 0 or not player._controls_enabled:
@@ -174,19 +158,10 @@ func advance(player: CharacterBody3D, delta: float) -> void:
 		if not entrance.visible or not player.is_on_floor():
 			return
 		player.dodge.clear_taps()
-		_recovered = 0.0
 		entrance.place(point, yaw, false)
 		channeling = true
 		add_to_group("dimension_doors")
 	if not _clear(entrance.global_position):
-		cancel()
-		return
-	_rest = 2.0
-	_spent += delta * DRAIN
-	if _spent >= 1.0:
-		player.mana = maxi(0, player.mana - floori(_spent))
-		_spent = fmod(_spent, 1.0)
-	if player.mana == 0:
 		cancel()
 		return
 	if point.is_finite():

@@ -62,6 +62,9 @@ func combat_hint() -> String:
 
 
 func _physics_process(delta: float) -> void:
+	if in_stasis:
+		super(delta)
+		return
 	if reclaim:
 		if reclaim.advance(self, delta):
 			reclaim = null
