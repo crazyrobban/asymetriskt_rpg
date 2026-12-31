@@ -12,6 +12,12 @@
 | <img src="enemies/road/portraits/bandit.jpg" alt="Bearded bandit in an iron helmet" width="128"> | [Bandit](README.md#blackpine-pass) | 0 | 0% | Yes (Blackpine Pass) |
 | <img src="enemies/road/portraits/bandit_archer.jpg" alt="Hooded bowman with a red face wrap" width="128"> | [Bandit Archer](README.md#blackpine-pass) | 0 | 0% | Yes (Blackpine Pass) |
 | <img src="enemies/road/portraits/giant_rat.jpg" alt="Rat with a pierced ear and long incisors" width="128"> | [Giant Rat](README.md#blackpine-pass) | 0 | 0% | Yes (Blackpine Pass) |
+| — | Minotaur (Great Axe) | TBD | TBD | No |
+| — | Melee Cultist | TBD | TBD | No |
+| — | Blood Magic Cultist | TBD | TBD | No |
+| — | Cultist Elementalist | TBD | TBD | No |
+| — | Orc | TBD | TBD | No |
+| — | Ogre | TBD | TBD | No |
 
 Press **8** in **Combat Practice** to [inspect and fight the five opponents at Blackpine Pass](README.md#blackpine-pass). The zero rewards apply to these practice encounters only.
 
