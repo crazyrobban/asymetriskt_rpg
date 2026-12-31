@@ -45,6 +45,8 @@ Complete this audit after Step 12 and before starting Phase 3. Keep the existing
 
 ### Phase 4 — Interface and creation
 
+- [ ] **Compare shared workflows across Game Lab.** Start with modifiers, conditions, formulas and stacking groups. Try linking a reusable entry, changing one value locally, finding and resetting the change, previewing the result and cancelling or applying the edit. Reuse the same interface for equivalent steps. Keep specialised tools such as formula graphs where they help. Repeat the [interface review](#final-team-review) when the remaining screens are in place.
+
 - [ ] 19. Reorganise [Game Data navigation, filtering and overview](#game-data-categories-layout-and-filters). Find an axe, inspect its weight source and return from editing without losing the selection.
 - [ ] 20. Build the universal property editor around [required, suggested, conditional and optional properties](#mandatory-and-optional-properties).
 - [ ] 21. Add the confirmation and review interface. Try Great Axe changing from 6 to 8 kg and preview the [impact of publishing a type change](#impact-report-for-inherited-changes).
@@ -766,6 +768,8 @@ RPG-158 adds the [shared calculation](../../game_data/stat_calculation.gd), [sta
 | 15 | 400 | 1,541 |
 
 ### Configure groups in Game Lab
+
+Step 12B decision 1. Start with presets and a fixed order of controls. Show **Match → Select → Combine → Limit → Duration → Source** in that order, with advanced settings collapsed and active changes visible. Designers can change settings without rearranging blocks. This is the editor layout. Source and expiry rules still determine which contributions are active before calculating a result.
 
 - [ ] Under **Game Data → Stacking Groups**, provide reusable definitions such as Cold Slow, Physical Slow and Armour Reduction. Create, duplicate, rename and save custom groups using permanent definition IDs. List affected effects before changing a shared rule. Keep current per-effect behaviour available for ungrouped effects.
 - [ ] Under **Game Data → Effects**, select a group or create one inline. Show which rules come from it. Let designers adjust how repeats combine, maximum active stacks, maximum combined effect, expiry behaviour, same-player and different-player applications, and whether to display a stack count. Distinguish shared definitions from each target's active stacks.
@@ -1613,5 +1617,6 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 
 ## Final team review
 
+- [ ] **Review every Game Lab interface for consistency.** Include screens added after [Phase 4](#phase-4--interface-and-creation). Compare how the same task works across screens. Reuse the same layout, labels, controls and behaviour wherever the task is the same. Record which differences serve a specific need and which should be brought into line.
 - [ ] **Review and revise the override and priority rules together.** Walk through Erik wielding Frostbite while a ring, an aura, an activated ability and a curse compete to set the same base damage. Decide when the strongest value wins, whether negative effects always take priority, and when a forced override can take over. Check ties and what returns when an effect expires. Record the team's decisions before revising the [Step 11 rules](README.md#stat-calculations-rpg-158) and their tests.
 - [ ] **Review the formula library after the gameplay systems are in place.** Research useful calculations for actual design tasks, check what Godot and shared gameplay code already cover, and keep a small set of worthwhile templates. Give each a purpose, when to use it, invented starting values, a worked example and an optional explanation. Verify the results against the supported gameplay paths.
