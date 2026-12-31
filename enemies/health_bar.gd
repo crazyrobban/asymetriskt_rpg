@@ -25,7 +25,9 @@ func display(enemy: Enemy, caption: Label, player: CharacterBody3D) -> void:
 	var distance := player.global_position.distance_to(enemy.global_position)
 	var status := "%.1f m" % distance
 	var hint := enemy.combat_hint()
-	if enemy.state == Enemy.State.PRONE:
+	if enemy.in_stasis:
+		status += "   ·   Stasis"
+	elif enemy.state == Enemy.State.PRONE:
 		status += "   ·   Prone"
 	elif enemy.state == Enemy.State.GUARD:
 		status += "   ·   Guarding"

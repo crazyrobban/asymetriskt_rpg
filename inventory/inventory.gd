@@ -121,9 +121,9 @@ func _input(event: InputEvent) -> void:
 	elif screen.visible and screen.page == Nav.Page.SKILLS and key in Skills.KEYS:
 		get_viewport().set_input_as_handled()
 		screen.skills.assign_selected(Skills.KEYS.find(key))
-	elif screen.visible and screen.page == Nav.Page.SPELL_BOOK and event.is_action_pressed("dimension_door"):
+	elif screen.visible and screen.page == Nav.Page.SPELL_BOOK and key in [KEY_1, KEY_2]:
 		get_viewport().set_input_as_handled()
-		screen.spell_book.request_spell()
+		screen.spell_book.request_spell(&"stasis" if key == KEY_2 else &"dimension_door")
 	elif key == KEY_F and not screen.visible and not player.spell_ready:
 		get_viewport().set_input_as_handled()
 		var item := gear.nearest(player.position)
@@ -153,12 +153,12 @@ func _process(_delta: float) -> void:
 	$Prompt.display(player, item, _notice if Time.get_ticks_msec() < _notice_until else "")
 
 
-func _prepare_spell() -> void:
+func _prepare_spell(spell: StringName) -> void:
 	if not screen.visible or screen.page != Nav.Page.SPELL_BOOK:
 		return
 	# Release the menu click before arming. Only the next click can channel.
 	await close()
-	player.ready_spell_from_book()
+	player.ready_spell_from_book(spell)
 
 
 func _inspect_equipment(item: String, slot: String) -> void:

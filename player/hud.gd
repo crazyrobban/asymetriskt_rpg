@@ -7,6 +7,7 @@ const Gear := preload("res://inventory/gear.gd")
 const Tile := preload("res://inventory/item_tile.gd")
 const Melee := preload("res://player/melee.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
+const Stasis := preload("res://spells/stasis.gd")
 const Door := preload("res://spells/dimension_door.gd")
 const Dodge := preload("res://player/dodge.gd")
 const NAMES := ["Health", "Stamina", "Mana", "XP"]
@@ -27,6 +28,7 @@ var loadout_height: int:
 
 var _spell_hint := ""
 var _spell_range := 0.0
+var _aim := Vector2.INF
 var walking := false
 var running := false
 var trauma_ready := false
@@ -60,9 +62,18 @@ func show_reward(amount: int, leveled_up: bool) -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	var hint := _door_hint() if player.spell_ready else ""
-	var reach: float = player.door.distance if player.spell_ready else 0.0
-	if hint != _spell_hint or reach != _spell_range:
+	var hint := ""
+	if player.spell_ready:
+		hint = player.stasis.hint() if player.stasis.armed else _door_hint()
+	var reach: float = player.door.distance if player.door and player.door.armed else 0.0
+	var aim := Vector2.INF
+	if player.stasis and player.stasis.armed and not player.focusing and not player.target_lock.target:
+		var enemy: CharacterBody3D = player.stasis.target
+		if is_instance_valid(enemy):
+			var point: Vector3 = enemy.get_node("Collision").global_position
+			aim = get_viewport().get_camera_3d().unproject_position(point).round()
+	if hint != _spell_hint or reach != _spell_range or aim != _aim:
+		_aim = aim
 		_spell_hint = hint
 		_spell_range = reach
 		queue_redraw()
@@ -142,6 +153,11 @@ func _draw() -> void:
 	if values.x <= 0 or player.hands_busy:
 		return
 	if _spell_hint:
+		if _aim.is_finite():
+			draw_set_transform(_aim)
+			Style.diamond(self, Vector2.ZERO, 12, Style.INK)
+			Style.diamond(self, Vector2.ZERO, 10, Style.AQUA)
+			Style.diamond(self, Vector2.ZERO, 6, Style.INK)
 		draw_set_transform(Vector2(size.x - 436, size.y - 168))
 		_casting()
 		return
@@ -246,9 +262,10 @@ func _loadout() -> void:
 	if player.door:
 		Style.key(self, "1", 17, 86, 22, false, values.z > 0)
 		Style.mark(self, Style.Mark.DOOR, Vector2(63, 86), 23, Style.AQUA)
-		Style.text(self, "Dimension Door", 87, 86, 177, 16)
-		var spell := "%d mana/s" % Door.DRAIN if values.z else "Recovering mana"
-		Style.text(self, spell, 242, 86, 157, 15, Style.AQUA, HORIZONTAL_ALIGNMENT_RIGHT)
+		Style.text(self, "Dimension Door", 84, 86, 145, 16)
+		Style.key(self, "2", 243, 86, 22, false, values.z > 0)
+		Style.mark(self, Style.Mark.STAR, Vector2(288, 86), 23, Style.AQUA)
+		Style.text(self, "Stasis", 310, 86, 91, 16)
 		if not compact:
 			Style.rule(self, 17, 102, 382)
 	if _recovery < 1.0:
@@ -273,24 +290,35 @@ func _door_hint() -> String:
 
 func _casting() -> void:
 	var door: Door = player.door
-	var blocked := door.blocked or not door.entrance.visible or (not player.is_on_floor() and not door.channeling)
+	var freeze: bool = player.stasis.armed
+	var rate := Stasis.DRAIN if freeze else Door.DRAIN
+	var blocked := not is_instance_valid(player.stasis.target) if freeze else door.blocked or not door.entrance.visible
+	blocked = blocked or not player.is_on_floor()
 	var color := Style.RED if blocked else Style.AQUA
 	Style.panel(self, Rect2(0, 0, 416, 148), color)
-	Style.mark(self, Style.Mark.DOOR, Vector2(44, 37), 44, color)
-	Style.text(self, "Dimension Door", 82, 25, 236, 20, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
+	Style.mark(self, Style.Mark.STAR if freeze else Style.Mark.DOOR, Vector2(44, 37), 44, color)
+	Style.text(self, "Stasis" if freeze else "Dimension Door", 82, 25, 236, 20, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
 	Style.text(self, _spell_hint, 82, 52, 220, 16, color)
 	Style.text(self, "%d mana" % values.z, 294, 24, 102, 16, Style.AQUA, HORIZONTAL_ALIGNMENT_RIGHT)
-	Style.text(self, "%d mana/s" % Door.DRAIN, 284, 51, 112, 14, Style.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	Style.text(self, "%d mana/s" % rate, 284, 51, 112, 14, Style.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	Style.bar(self, Rect2(18, 75, 380, 5), float(values.z) / limits.z, Style.TINT[2])
 	var action := "Release to close" if door.channeling else "Hold to open"
-	Style.key(self, "LMB", 17, 101, 45, door.channeling)
+	if freeze:
+		action = "Release to end" if player.focusing else "Hold to freeze"
+	Style.key(self, "LMB", 17, 101, 45, player.focusing)
 	Style.text(self, action, 72, 101, 172, 15)
-	Style.key(self, "Wheel", 235, 101, 61)
-	Style.text(self, "%.1f m" % _spell_range, 307, 101, 90, 15)
-	Style.key(self, "1 / RMB", 17, 129, 75)
+	if freeze and player.focusing:
+		Style.text(self, "Rooted", 245, 101, 150, 15, Style.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	elif freeze:
+		Style.key(self, "Tab", 235, 101, 45)
+		Style.text(self, "Target", 293, 101, 90, 15)
+	else:
+		Style.key(self, "Wheel", 235, 101, 61)
+		Style.text(self, "%.1f m" % _spell_range, 307, 101, 90, 15)
+	Style.key(self, "2 / RMB" if freeze else "1 / RMB", 17, 129, 75)
 	Style.text(self, "Cancel", 102, 129, 104, 15)
-	var time := ceili(values.z / Door.DRAIN)
-	var duration := "%d s remaining" % time if door.channeling else "Up to %d s" % time
+	var time := ceili(values.z / rate)
+	var duration := "%d s remaining" % time if player.focusing else "Up to %d s" % time
 	Style.text(self, duration, 223, 129, 173, 15, Style.AQUA, HORIZONTAL_ALIGNMENT_RIGHT)
 
 

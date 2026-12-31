@@ -42,7 +42,7 @@ func _watch_target() -> void:
 
 func _on_attack(weapon: int, move: int, _origin: Vector3, _left: bool) -> void:
 	# Only the beginning of a windup can be cancelled. Sweeps pass under the guard.
-	if _cooldown > 0.0 or not is_physics_processing() or not target or _watched != target:
+	if in_stasis or _cooldown > 0.0 or not is_physics_processing() or not target or _watched != target:
 		return
 	if state != State.CHASE and not (state == State.SWING and elapsed < windup / 3.0):
 		return
@@ -83,7 +83,7 @@ func _light_weapon(weapon: int) -> bool:
 
 func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, head: bool) -> void:
 	# Decide at contact. A backstep never disables collision or grants immunity.
-	if state == State.GUARD and elapsed >= GUARD_UP and elapsed <= GUARD_DOWN \
+	if not in_stasis and state == State.GUARD and elapsed >= GUARD_UP and elapsed <= GUARD_DOWN \
 			and move in STRIKES and _light_weapon(weapon) \
 			and target and global_basis.z.dot(target.global_position.direction_to(global_position)) >= 0.5:
 		animation.play(&"Deflect", 0.018)
