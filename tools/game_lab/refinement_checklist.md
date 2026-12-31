@@ -771,6 +771,10 @@ RPG-158 adds the [shared calculation](../../game_data/stat_calculation.gd), [sta
 
 Step 12B decision 1. Start with presets and a fixed order of controls. Show **Match → Select → Combine → Limit → Duration → Source** in that order, with advanced settings collapsed and active changes visible. Designers can change settings without rearranging blocks. This is the editor layout. Source and expiry rules still determine which contributions are active before calculating a result.
 
+Step 12B decision 2. Default to **Automatic** matching. When creating a group from an effect, suggest matching rules and preview the affected effects. Explain why each effect matches. Allow **Manual** assignment or **Excluded** to opt out. Mark overrides and offer a reset to Automatic.
+
+Step 12B decision 3. Assign at most one primary group per effect. Prefer the most specific match. For equally specific matches, use optional matching priority under Advanced. Explain the selection and flag unresolved ties. Allow draft saves but block publication until the conflict is resolved. Keep [simultaneous membership](IDEAS.md#simultaneous-membership-in-multiple-stacking-groups) for future exploration.
+
 - [ ] Under **Game Data → Stacking Groups**, provide reusable definitions such as Cold Slow, Physical Slow and Armour Reduction. Create, duplicate, rename and save custom groups using permanent definition IDs. List affected effects before changing a shared rule. Keep current per-effect behaviour available for ungrouped effects.
 - [ ] Under **Game Data → Effects**, select a group or create one inline. Show which rules come from it. Let designers adjust how repeats combine, maximum active stacks, maximum combined effect, expiry behaviour, same-player and different-player applications, and whether to display a stack count. Distinguish shared definitions from each target's active stacks.
 - [ ] Explain each setting with a live example, default, current value and reset button. Preview the old and new results side by side. **Save** updates the draft, **Cancel** discards edits and publishing remains separate.

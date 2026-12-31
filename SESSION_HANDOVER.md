@@ -66,7 +66,7 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 
 ### Then follow the checklist
 
-- **Step 12B** concerns [stacking groups](tools/game_lab/refinement_checklist.md#modifier-stacking-and-reusable-stacking-groups). Decision 1 settled on presets and a fixed order of controls. Continue with decision 2 on automatic matching using Frostbite and Ice Nova. Discuss manual inclusion or exclusion and overlapping groups before implementation. Preserve step 11 defaults for ungrouped modifiers. Continue with **12C** for reusable calculation profiles.
+- **Step 12B** is in discussion. [Decisions 1–3](tools/game_lab/refinement_checklist.md#configure-groups-in-game-lab) cover the fixed editor layout, suggested matching rules with manual overrides and a single primary group. Continue with decision 4 on repeated applications from the same source. Try Erik hitting the same enemy twice with Frostbite while Ice Nova is active. Preserve step 11 defaults for ungrouped modifiers. Continue with **12C** for reusable calculation profiles.
 - Complete the [Phase 1 and 2 audit](tools/game_lab/refinement_checklist.md#phase-1-and-2-audit) before Phase 3.
 - **Later phases** cover calculations, gameplay resources, then the Game Data interface and creation flows. The planned Animation and AI & Behaviour tabs, Action Design under Animation and Chain Builder under Game Data are future changes. Keep [movement experiments](tools/game_lab/IDEAS.md#movement) in the ideas backlog until requested. Compare equivalent workflows in Phase 4 and [review all Game Lab interfaces](tools/game_lab/refinement_checklist.md#final-team-review) once the remaining screens are available.
 
