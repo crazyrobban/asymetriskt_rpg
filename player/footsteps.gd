@@ -92,16 +92,22 @@ func sync(model, speed: float, sneaking: bool, grounded: bool) -> void:
 	var voice := voices[contact]
 	var rig: Skeleton3D = model.human.skeleton
 	var foot := rig.to_global(rig.get_bone_global_pose(rig.find_bone(voice.name)).origin)
+	var volume := -16.0 if sneaking else lerpf(-7.0, -3.0, smoothstep(3.4, 6.5, speed))
+	plant(contact, foot, -model.global_basis.z, volume)
+
+
+func plant(contact: int, foot: Vector3, forward: Vector3, volume: float) -> void:
+	var voice := voices[contact]
 	var hit := _ground_at(foot)
 	if hit.is_empty():
 		return
 	var surface: Variant = hit.collider.get_meta(&"footstep_surface", &"stone")
 	if surface is Callable:
 		surface = surface.call(hit.position, hit.normal)
-		planted.emit(hit.position, hit.normal, -model.global_basis.z, surface, contact)
+		planted.emit(hit.position, hit.normal, forward, surface, contact)
 	voice.global_position = hit.position + Vector3.UP * 0.08
 	voice.stream = _banks.get(surface, _banks.stone)
-	voice.volume_db = -16.0 if sneaking else lerpf(-7.0, -3.0, smoothstep(3.4, 6.5, speed))
+	voice.volume_db = volume
 	voice.play()
 	if surface == &"water":
 		splashed.emit(hit.position)

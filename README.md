@@ -270,7 +270,7 @@ godot --path . levels/world/valley.tscn -- --seed=681
 
 Choose **Combat Practice** from the main menu to fight a raider with your selected character, or run `levels/block_practice.tscn` with **F6** as a Warrior. Walk toward the raider to draw it out. Hold right mouse through the mace swing to block, step away to dodge, or sprint away to escape. An unblocked raider hit costs 10 HP before armor. Press **R** to restart.
 
-Press **7** for the [Cinder Trial](#cinder-trial), a solo boss fight against Gorgomoth.
+Press **7** for the [Cinder Trial](#cinder-trial) against Gorgomoth. Press **8** for the [Blackpine Pass Bestiary](#blackpine-pass) to inspect five more enemies or fight them solo.
 
 Face the enemy, release block and left-click. Wait for the gold bar below the combat controls to refill before attacking again. Misses also use the cooldown.
 
@@ -515,6 +515,28 @@ The trial borrows your equipment and supplies starter gear if needed. If you car
 
 Victory reveals a chest. Looting awaits RPG-65. The boss is hand-placed here only, with his permanent dungeon still to come.
 
+#### Blackpine Pass
+
+[See the five opponents](docs/screenshots/blackpine-pass.jpg) · [Compare heights with the imp](docs/screenshots/blackpine-heights.jpg) · [Watch their attacks](docs/screenshots/blackpine-pass.mp4) · [Try a duel](docs/screenshots/blackpine-duel.jpg)
+
+Press **8** in **Combat Practice** or open `levels/road_practice/road.tscn` with **F6**. Choose a portrait with the mouse, arrow keys or **1–5**. Drag to turn the model and scroll to inspect its face. Click an animation or press **Space** to cycle through idle, run, both attacks, hit reaction and knockdown. Hold **Shift** to inspect a pose at quarter speed.
+
+| Key | Opponent | HP | Attacks | How to respond |
+| --- | --- | ---: | --- | --- |
+| 1 | Goblin | 45 | Slash, Chop | Back away from the wide cut. Sidestep the jumping chop. |
+| 2 | Dire Wolf | 68 | Lunge, Snap | Dodge as the forepaws rise. Block early for the quicker low bite. |
+| 3 | Bandit | 85 | Cleave, Thrust | Block the falchion as it comes over the buckler. Step sideways for the thrust. |
+| 4 | Bandit Archer | 52 | Long shot, Low shot | Move when **Aim locked** appears. Close in while he reloads. |
+| 5 | Giant Rat | 28 | Pounce, Nip | Face it to aim down. Leave room to retreat when it rears up. |
+
+**Enter** starts a duel. **G** starts three rounds against the rat and goblin, the wolf, then both bandits. You recover up to 25 HP between rounds. Use **Tab** to change targets, **R** to retry or **8** to return to the Bestiary. Press **8** there to go back to Combat Practice.
+
+During a duel, Mages can press **2** and hold left-click to [freeze an attack](docs/screenshots/blackpine-stasis.jpg) with [Stasis](#stasis). The attack resumes when you let go.
+
+The pass uses a temporary copy of your gear and supplies a starter weapon if needed. These encounters grant no XP or loot. World populations are tracked under RPG-93.
+
+[Edit the rigs, attacks and contact frames in Blender](tools/road_enemies/README.md).
+
 ### Create or select a character
 
 Open **Characters** on the main menu. Solo and co-op also open the picker when you have no active character.
@@ -718,6 +740,8 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_contact.gd` | Check movement lock, contact and single-hit damage for 68 directional attacks, including both hands of each paired set |
 | `godot --headless --path . --fixed-fps 60 --script tests/weapon_stances.gd` | Draw and sheathe the sword, mace and dagger, check idle poses and recovery, then punch with the weapon stowed |
 | `godot --headless --path . --fixed-fps 60 --script tests/sword.gd` | Four sword paths, movement and direction locks, free hand clearance, damage, misses, switching weapons and knockback |
+| `godot --headless --path . --fixed-fps 60 --script tests/road_animations.gd` | Check the five rigs, 30 clips, loop seams, foot plants, flinches, bite, sword and bow timing |
+| `godot --headless --path . --fixed-fps 60 --script tests/road_enemies.gd` | Inspect the Bestiary, duel all five foes and check sidesteps, low strikes, arrows, cover, pause, recovery and gauntlet retries. Repeat with `--fixed-fps 10` to stress back and retry during scene changes |
 | `godot --headless --path . --fixed-fps 60 --script tests/demon_imp.gd` | Timed spawns, pausing, imp animations, hatchet contact, blocking and defeat |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_combat.gd` | Pack pursuit, shared mesh, hitbox, guard, weapon recoil, backstep, great weapons, flanking and ledges |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_ragdoll.gd` | Killing punches, simulated sideways swings, hatchet release, pausing and frozen remains |

@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/road/road_enemy.gd" id="1"]
+[ext_resource type="PackedScene" path="res://enemies/road/dire_wolf.glb" id="2"]
+[ext_resource type="PackedScene" path="res://enemies/road/actor.tscn" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/road/wolf.ogg" id="4"]
+
+[sub_resource type="CapsuleShape3D" id="Flank"]
+radius = 0.358
+height = 1.73
+
+[node name="DireWolf" instance=ExtResource("3")]
+script = ExtResource("1")
+display_name = "Dire Wolf"
+max_health = 68
+damage = 13
+chase_speed = 4.25
+attack_distance = 1.49
+reach = 1.73
+contact_frame = 17
+body_height = 1.24
+body_radius = 0.405
+alternate_frame = 14
+attack_name = "Lunge"
+alternate_name = "Snap"
+muzzle_length = 0.5
+strike_radius = Vector2(0.17, 0.13)
+action_sound = ExtResource("4")
+action_pitch = 0.94
+sound_lead = 0.55
+
+[node name="Flank" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.7564, -0.055)
+rotation = Vector3(1.5707963, 0, 0)
+shape = SubResource("Flank")
+
+[node name="Model" parent="." instance=ExtResource("2")]

@@ -7,6 +7,8 @@ const GOLD := Color("ffce66")
 const INK := Color("191422")
 
 var target: CharacterBody3D
+var side_angle := 0.0
+var release_delay := 0.0
 var _stride := Vector2.ZERO
 var _turn_offset := 0.0
 @onready var player: CharacterBody3D = get_parent()
@@ -38,6 +40,26 @@ func aim_targets() -> Array:
 	return [target] if target else get_tree().get_nodes_in_group("enemies")
 
 
+func low_aim_weight(forward: Vector3) -> float:
+	# Choose at windup. A creature that dodges during a cut should escape it.
+	var nearest := 2.45
+	var height := INF
+	for enemy in aim_targets():
+		var offset: Vector3 = enemy.global_position - player.global_position
+		var distance := offset.length()
+		if enemy.health <= 0 or distance > nearest or absf(offset.y) > 0.85:
+			continue
+		offset.y = 0.0
+		if forward.dot(offset.normalized()) < 0.72:
+			continue
+		nearest = distance
+		# A knocked-down creature presents a lower target for a follow-up.
+		height = enemy.melee_height if "melee_height" in enemy else INF
+	# A tall character has to dip farther to make the same contact.
+	var chest: float = player.model.human.scale.y * 1.29
+	return clampf((chest - height) / 0.62, 0.0, 1.14)
+
+
 func cycle() -> void:
 	var candidates: Array[CharacterBody3D] = []
 	var camera := get_viewport().get_camera_3d()
@@ -63,6 +85,7 @@ func cycle() -> void:
 		return
 	clear()
 	target = next
+	release_delay = 0.0
 	# A kill can free the enemy before the next physics tick. Release it
 	# immediately so HUD updates and Tab never see a freed instance.
 	target.defeated.connect(clear)
@@ -85,6 +108,9 @@ func heading() -> float:
 func track(delta: float) -> void:
 	var blend := 1.0 - exp(-12.0 * delta)
 	if not target:
+		if release_delay > 0.0:
+			release_delay = maxf(0.0, release_delay - delta)
+			return
 		player.shoulder.rotation.y = lerp_angle(player.shoulder.rotation.y, 0.0, blend)
 		return
 	# Ease into a new lock, then follow turns exactly even at melee range.
@@ -95,7 +121,7 @@ func track(delta: float) -> void:
 	var distance := Vector2(offset.x, offset.z).length()
 	# Pivot the spring arm toward the enemy so the player's shoulder doesn't
 	# cover the target up close. Movement still uses the true radial heading.
-	var yaw := atan2(player.shoulder.position.x, maxf(1.0, distance))
+	var yaw := atan2(player.shoulder.position.x, maxf(1.0, distance)) + side_angle
 	var pitch := atan2(offset.y - 0.65, distance + player.shoulder.spring_length)
 	player.shoulder.rotation.y = lerp_angle(player.shoulder.rotation.y, yaw, blend)
 	player.shoulder.rotation.x = lerp_angle(player.shoulder.rotation.x, clampf(pitch, -0.55, 0.25), blend)

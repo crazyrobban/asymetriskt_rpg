@@ -388,6 +388,7 @@ func _physics_process(delta: float) -> void:
 				if enemy.state == enemy.State.PRONE and offset.length() <= 2.2 and forward.dot(offset.normalized()) > 0.75:
 					move = Blade.Move.LOW_STAB
 					break
+		model.low_aim = target_lock.low_aim_weight(strike_direction())
 		attack.begin(model.human, move)
 		attack_started.emit(attack.weapon_id, attack.move, position, attack.use_left)
 

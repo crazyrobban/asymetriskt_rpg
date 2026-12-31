@@ -38,6 +38,8 @@ func _ready() -> void:
 	_volume.shape = shape
 	_volume.collision_mask = 1
 	if get_parent() is CharacterBody3D:
+		# Match the caster, including arena rails that the camera can pass through.
+		_volume.collision_mask = get_parent().collision_mask
 		_volume.exclude = [get_parent().get_rid()]
 
 

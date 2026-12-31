@@ -7,6 +7,13 @@
 | <img src="docs/screenshots/imp-shaman.jpg" alt="Imp Shaman with a glowing skull staff" width="128"> | [Imp Shaman](README.md#the-imp-warband) | 40 | TBD | Yes (Combat Practice) |
 | <img src="docs/screenshots/imp-axeman.jpg" alt="Armored Imp Axeman with a two-handed axe" width="128"> | [Imp Axeman](README.md#the-imp-warband) | 50 | TBD | Yes (Combat Practice) |
 | <img src="docs/screenshots/cinder-king.jpg" alt="Gorgomoth spreading his burning wings" width="128"> | [Gorgomoth McBallface](README.md#cinder-trial) (Boss) | TBD | 100% | Yes (Cinder Trial) |
+| <img src="enemies/road/portraits/goblin.jpg" alt="Green goblin with a red topknot and tusks" width="128"> | [Goblin](README.md#blackpine-pass) | 0 | 0% | Yes (Blackpine Pass) |
+| <img src="enemies/road/portraits/dire_wolf.jpg" alt="Silver dire wolf baring its fangs" width="128"> | [Dire Wolf](README.md#blackpine-pass) | 0 | 0% | Yes (Blackpine Pass) |
+| <img src="enemies/road/portraits/bandit.jpg" alt="Bearded bandit in an iron helmet" width="128"> | [Bandit](README.md#blackpine-pass) | 0 | 0% | Yes (Blackpine Pass) |
+| <img src="enemies/road/portraits/bandit_archer.jpg" alt="Hooded bowman with a red face wrap" width="128"> | [Bandit Archer](README.md#blackpine-pass) | 0 | 0% | Yes (Blackpine Pass) |
+| <img src="enemies/road/portraits/giant_rat.jpg" alt="Rat with a pierced ear and long incisors" width="128"> | [Giant Rat](README.md#blackpine-pass) | 0 | 0% | Yes (Blackpine Pass) |
+
+Press **8** in **Combat Practice** to [inspect and fight the five opponents at Blackpine Pass](README.md#blackpine-pass). The zero rewards apply to these practice encounters only.
 
 Each imp awards XP on its first defeat only. [Watch the shaman bring one back](docs/screenshots/imp-warband.mp4).
 

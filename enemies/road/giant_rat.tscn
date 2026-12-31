@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/road/road_enemy.gd" id="1"]
+[ext_resource type="PackedScene" path="res://enemies/road/giant_rat.glb" id="2"]
+[ext_resource type="PackedScene" path="res://enemies/road/actor.tscn" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/road/rat.ogg" id="4"]
+
+[sub_resource type="CapsuleShape3D" id="Flank"]
+radius = 0.224
+height = 1.176
+
+[node name="GiantRat" instance=ExtResource("3")]
+script = ExtResource("1")
+display_name = "Giant Rat"
+max_health = 28
+damage = 5
+chase_speed = 2.85
+attack_distance = 1.22
+reach = 1.34
+contact_frame = 13
+body_height = 0.685
+body_radius = 0.307
+alternate_frame = 16
+attack_name = "Pounce"
+alternate_name = "Nip"
+muzzle_length = 0.37
+strike_radius = Vector2(0.11, 0.09)
+action_sound = ExtResource("4")
+action_pitch = 0.95
+sound_lead = 0.22
+
+[node name="Flank" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.4178, -0.053)
+rotation = Vector3(1.5707963, 0, 0)
+shape = SubResource("Flank")
+
+[node name="Model" parent="." instance=ExtResource("2")]
