@@ -26,6 +26,10 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | 2 | Ready [Stasis](#stasis) or cancel it (Mage only) |
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
+| A / D on a ledge | [Move along the rim](#rogue-climbing) as a Rogue |
+| Space on a ledge | Pull up onto the roof |
+| Away + Space on wall contact | Kick off toward a higher ledge |
+| Ctrl at an edge / while hanging | Lower into a hang / let go |
 | Mouse | Orbit the character when unlocked |
 | M | Hold to see the [North Road map](docs/screenshots/sanctuary-map.jpg) |
 | R | Generate a new layout in solo North Road or Explore Valley |
@@ -134,6 +138,21 @@ Tap **A** or **D** twice within 0.26 seconds while grounded. Aim with the camera
 Each dodge spends 30 of your 100 stamina. The green bar shows your remaining stamina even when full. Recovery starts after one second at 20 per second. Below 30, the second tap leaves stamina untouched.
 
 [Watch all four dodges](docs/screenshots/dodges.mp4) · [Compare the poses](docs/screenshots/dodges.jpg)
+
+### Rogue climbing
+
+[Watch the crossing with sound](docs/screenshots/kestrel-court.mp4) · [Wall jump](docs/screenshots/kestrel-kick.jpg) · [Dunmourn wall walk](docs/screenshots/dunmourn-lookout.jpg)
+
+Select a Rogue in **Combat Practice** and press **9**. To try it as Wren without using a slot, run `godot --path . -- --rooftops` or press **F6** in `levels/rooftops/practice.tscn`. The same `-- --rooftops` flag works with either exported game. Practice gear stays in the lesson.
+
+1. From the start, hold **W** and tap **Space** toward the green doors. Release movement once the Rogue catches the brass rim. Use **A** or **D** to move along it. Tap **Space** again to pull up.
+2. Walk onto the brass bird between the towers. With the red banner on your left, jump toward it with **A + Space**. Release **A**. When your boot touches the wall, press **D + Space** within **0.30 seconds**. The prompt follows the camera. Holding Space through both jumps won’t work.
+3. Pull up onto the green tower. For the optional crossing, turn toward the red tower, sprint with **Shift + W** and jump just before the edge.
+4. Stop at a rim and press **Ctrl** to lower yourself. Once hanging, press **Ctrl** to let go or **Space** to climb back up. Sneaking resumes on landing if it was on at takeoff.
+
+Press **R** to retry from the gallery once reached, **Shift + R** to restart at street level or **9** to return to Combat Practice.
+
+In solo or co-op, follow the road north through Highhaven’s market and turn east at the **Kestrel Court** sign. In Dunmourn, look to either side just inside the south gate for the timber platform with gold chevrons. Kick off the red panel to reach the wall walk. Both routes use the same controls.
 
 ### Settings
 
@@ -270,7 +289,7 @@ godot --path . levels/world/valley.tscn -- --seed=681
 
 Choose **Combat Practice** from the main menu to fight a raider with your selected character, or run `levels/block_practice.tscn` with **F6** as a Warrior. Walk toward the raider to draw it out. Hold right mouse through the mace swing to block, step away to dodge, or sprint away to escape. An unblocked raider hit costs 10 HP before armor. Press **R** to restart.
 
-Press **7** for the [Cinder Trial](#cinder-trial) against Gorgomoth. Press **8** for the [Blackpine Pass Bestiary](#blackpine-pass) to inspect five more enemies or fight them solo.
+Press **7** for the [Cinder Trial](#cinder-trial) against Gorgomoth. Press **8** for the [Blackpine Pass Bestiary](#blackpine-pass) to inspect five more enemies or fight them solo. As a Rogue, press **9** for [rooftop practice](#rogue-climbing).
 
 Face the enemy, release block and left-click. Wait for the gold bar below the combat controls to refill before attacking again. Misses also use the cooldown.
 
@@ -724,6 +743,10 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/stasis_party.gd -- 2` | Shared holds, independent controls and release. Repeat with `-- 4` to check non-Mage requests. |
 | `godot --headless --path . --script tests/door_party.gd -- 2` | A Mage prepares a spell from the book while a Rogue travels both ways. Check re-entry protection and closing both doors from the Skills page. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, V walk toggle, C toggle, sneak poses, speed and detection range for each class |
+| `godot --headless --path . --fixed-fps 60 --script tests/climbing.gd` | Rogue controls, wall jump timing, obstructed roofs, retries, menus and landings. Add `-- --rooftops` to check the start shortcut and exit. |
+| `godot --headless --path . --fixed-fps 60 --script tests/climbing_pose.gd` | Hand, knee and boot placement at three heights with weapons and armor |
+| `godot --headless --path . --fixed-fps 60 --script tests/climbing_routes.gd` | Highhaven’s market, both Dunmourn layouts, camera clearance and a reroll while hanging |
+| `godot --headless --path . --script tests/climbing_party.gd -- 4` | Check grips, animation, sound and independent cameras in Highhaven with 2 or 4 players. Use 3 for Dunmourn. |
 | `godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd` | Foot sliding, toe roll, gait timing, arm swing, planted turns, slopes, stops and quick restarts across three builds |
 | `godot --headless --path . --script tests/footsteps.gd` | Real-time footstep cadence, SFX mute, silence at rest and in the air, and nearby versus distant co-op audio |
 | `godot --headless --path . --script tests/combat_audio.gd` | Real-time mixer checks for blade draws, SFX mute, armor, exposed heads, misses, imp hits, killing blows, cancellation and Trauma |
@@ -779,6 +802,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/host_migration.gd -- 3 respawn` | Quit between death and respawn. Check that the raider returns and each survivor earns XP once. |
 | `godot --headless --path . --script tests/host_migration.gd -- 4 tavern` | Keep chairs, pay for one round, finish the order and drink after changing hosts. |
 | `godot --headless --path . --script tests/host_migration.gd -- 4 road` | Crash in Dunmourn. Keep the world seed, town, party and street clock. |
+| `godot --headless --path . --script tests/host_migration.gd -- 4 rooftop` | Lose the host while the successor and a guest are hanging. Finish the climb after migration. |
 | `godot --headless --path . --script tests/host_migration.gd -- 4 backup` | Simulate a successful backup mapping without contacting a router. Keep a Mage’s open portal. |
 | `godot --headless --path . --script tests/host_migration.gd -- 4 partial` | Reject a missing rejoin ticket. Resume the rest of the party and return the disconnected guest to setup. |
 
