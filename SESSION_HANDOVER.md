@@ -1,6 +1,6 @@
 # Game Lab session handover
 
-Updated 2026-12-31 for Paul, Robert and Linus. RPG-162 completes Phase 2, step 12A on the feature branch. **Next is step 12B, stacking groups.** Follow with 12C, reusable calculation profiles, then the Phase 1–2 audit.
+Updated 2026-12-31 for Paul, Robert and Linus. RPG-162 completes Phase 2, step 12A on the feature branch. **Review the [project system inventory](SYSTEM_INVENTORY.md) for missing systems before discussing structure.** Stacking groups (12B) are paused for this discussion. Reusable calculation profiles (12C) and the Phase 1–2 audit remain on the checklist.
 
 ## Start here
 
@@ -12,7 +12,7 @@ Updated 2026-12-31 for Paul, Robert and Linus. RPG-162 completes Phase 2, step 1
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on the Game Lab beta and follow its linked project instructions. Check the current branch and Phase 2 priorities. Walk me through step 12B one decision at a time using Erik, Frostbite and two sources of frost slow. Discuss only, no edits yet.
+> Read SESSION_HANDOVER.md and SYSTEM_INVENTORY.md on the Game Lab beta and follow the linked project instructions. Check for changes on main and the beta. Review coverage with me before discussing how to structure the systems. Discuss only, no edits yet.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
@@ -66,8 +66,8 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 
 ### Then follow the checklist
 
-- **Step 12B** is in discussion. [Decisions 1–5 and the scope of 6](tools/game_lab/refinement_checklist.md#configure-groups-in-game-lab) keep **Match → Select → Combine → Limit** in the group editor. A status resolves its own stacks first. Compare Chilled at 15%, 30%, 45% and 30% with Frostbound at 40%. Use example values until statuses exist. Preserve Step 11 defaults for ungrouped modifiers.
-- Resume decision 6 with group contribution limits and combined strength caps. Decision 4 on reapplication, status overflow, decision 7 on timers and the repeat-hit part of decision 8 belong to [Step 14](tools/game_lab/refinement_checklist.md#status-stacking-and-reapplication). Still discuss source selection across different contributions, presets and the group preview before implementing 12B. Continue with **12C** for reusable calculation profiles.
+- **Step 12B** is paused. [Decisions 1–5 and the scope of 6](tools/game_lab/refinement_checklist.md#configure-groups-in-game-lab) keep **Match → Select → Combine → Limit** in the group editor. A status resolves its own stacks first. Compare Chilled at 15%, 30%, 45% and 30% with Frostbound at 40%. Use example values until statuses exist. Preserve Step 11 defaults for ungrouped modifiers.
+- When stacking work resumes, continue decision 6 with group contribution limits and combined strength caps. Decision 4 on reapplication, status overflow, decision 7 on timers and the repeat-hit part of decision 8 belong to [Step 14](tools/game_lab/refinement_checklist.md#status-stacking-and-reapplication). Still discuss source selection across different contributions, presets and the group preview before implementing 12B. Continue with **12C** for reusable calculation profiles.
 - Complete the [Phase 1 and 2 audit](tools/game_lab/refinement_checklist.md#phase-1-and-2-audit) before Phase 3.
 - **Later phases** cover calculations, gameplay resources, then the Game Data interface and creation flows. The planned Animation and AI & Behaviour tabs, Action Design under Animation and Chain Builder under Game Data are future changes. Keep [movement experiments](tools/game_lab/IDEAS.md#movement) in the ideas backlog until requested. Compare equivalent workflows in Phase 4 and [review all Game Lab interfaces](tools/game_lab/refinement_checklist.md#final-team-review) once the remaining screens are available.
 
