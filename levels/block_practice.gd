@@ -167,6 +167,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			# the timed spawner and the warband's replacement pool.
 			if not get_tree().paused and not inventory.screen.visible:
 				get_tree().change_scene_to_file("res://levels/cinder_trial/trial.tscn")
+		KEY_8:
+			if not get_tree().paused and not inventory.screen.visible:
+				get_tree().change_scene_to_file("res://levels/road_practice/road.tscn")
 		KEY_R:
 			get_tree().reload_current_scene()
 
@@ -178,7 +181,7 @@ func _process(_delta: float) -> void:
 	$HUD/Hint.visible = not player.target_lock.target and enemy == raider and raider.state == raider.State.IDLE \
 			and player.position.distance_to(raider.position) > 3.0 and not result.visible
 	$HUD/EnemyHealth.display(enemy, $HUD/EnemyHP, player)
-	$HUD/NextImp.text = "Next imp in %d s" % ceili(imp_timer.time_left)
+	$HUD/NextImp.text = "Imp in %d s" % ceili(imp_timer.time_left)
 	$HUD/Controls.text = _controls(enemy)
 	$HUD/Cooldown.visible = player.attack.progress < 1.0 and player.health > 0
 	$HUD/Cooldown.value = player.attack.progress

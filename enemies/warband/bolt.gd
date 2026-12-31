@@ -34,11 +34,11 @@ func _ready() -> void:
 	set_physics_process(false)
 
 
-func launch(shooter: CharacterBody3D, muzzle: Vector3, aim: Vector3) -> void:
+func launch(shooter: CharacterBody3D, muzzle: Vector3, aim: Vector3, origin_height := 0.88) -> void:
 	_target = shooter.target
 	_damage = shooter.damage
 	_remaining = shooter.reach
-	_previous = shooter.global_position + Vector3.UP * 0.88
+	_previous = shooter.global_position + Vector3.UP * origin_height
 	_direction = muzzle.direction_to(aim)
 	# If the player crowds the stock, trace forward from the body instead
 	# of letting the muzzle start inside or beyond their collision capsule.

@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/road/archer.gd" id="1"]
+[ext_resource type="PackedScene" path="res://enemies/road/bandit_archer.glb" id="2"]
+[ext_resource type="PackedScene" path="res://enemies/road/actor.tscn" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/road/draw.ogg" id="4"]
+[ext_resource type="AudioStream" path="res://assets/audio/road/bow.ogg" id="5"]
+
+[node name="BanditArcher" instance=ExtResource("3")]
+script = ExtResource("1")
+display_name = "Bandit Archer"
+max_health = 52
+damage = 10
+chase_speed = 3.26
+attack_distance = 7.15
+reach = 13
+contact_frame = 32
+body_height = 1.77
+body_radius = 0.305
+alternate_frame = 24
+attack_name = "Long shot"
+alternate_name = "Low shot"
+action_sound = ExtResource("4")
+sound_lead = 0.61
+release_sound = ExtResource("5")
+
+[node name="Model" parent="." instance=ExtResource("2")]

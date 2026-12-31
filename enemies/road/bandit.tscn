@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/road/road_enemy.gd" id="1"]
+[ext_resource type="PackedScene" path="res://enemies/road/bandit.glb" id="2"]
+[ext_resource type="PackedScene" path="res://enemies/road/actor.tscn" id="3"]
+
+[node name="Bandit" instance=ExtResource("3")]
+script = ExtResource("1")
+display_name = "Bandit"
+max_health = 85
+damage = 15
+chase_speed = 3.3
+attack_distance = 1.61
+reach = 1.96
+contact_frame = 21
+body_height = 1.81
+body_radius = 0.32
+alternate_frame = 16
+attack_name = "Cleave"
+alternate_name = "Thrust"
+action_pitch = 0.87
+blade_tip = Vector3(0, 0.982, 0.136)
+
+[node name="Model" parent="." instance=ExtResource("2")]

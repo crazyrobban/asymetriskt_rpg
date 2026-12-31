@@ -153,8 +153,9 @@ func punch(player: CharacterBody3D, forward: Vector3) -> void:
 		offset.y = 0.0
 		if forward.dot(offset.normalized()) < 0.72:
 			continue
+		var chest := minf(1.0, enemy.melee_height * 0.75) if "melee_height" in enemy else 1.0
 		var ray := PhysicsRayQueryParameters3D.create(player.global_position + Vector3.UP,
-			enemy.global_position + Vector3.UP, 1, [player.get_rid()])
+			enemy.global_position + Vector3.UP * chest, 1, [player.get_rid()])
 		var hit := player.get_world_3d().direct_space_state.intersect_ray(ray)
 		if hit.get("collider") == enemy:
 			closest = enemy
@@ -196,8 +197,9 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 		end_distance = 0.70
 		edge = Vector3(0.256, 0.54, 0)
 	elif weapon_id == Gear.ITEMS.Staff:
-		# Trace from the same distance above the striking hand in either grip.
-		start_distance = 0.72 - player.model.human.grip_slide
+		# Let the visible shaft hit at close range. Leave the grip and
+		# lower haft out of the trace in either hand.
+		start_distance = 0.28 - player.model.human.grip_slide
 		end_distance = 1.161
 	elif weapon_id == Gear.ITEMS.Greatsword:
 		start_distance = 0.18

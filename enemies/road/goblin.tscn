@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/road/road_enemy.gd" id="1"]
+[ext_resource type="PackedScene" path="res://enemies/road/goblin.glb" id="2"]
+[ext_resource type="PackedScene" path="res://enemies/road/actor.tscn" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/road/goblin.ogg" id="4"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/attack_woosh_in_air_05.ogg" id="5"]
+
+[node name="Goblin" instance=ExtResource("3")]
+script = ExtResource("1")
+display_name = "Goblin"
+max_health = 45
+damage = 7
+chase_speed = 3.55
+attack_distance = 1.29
+reach = 1.57
+contact_frame = 17
+body_height = 1.24
+body_radius = 0.27
+alternate_frame = 21
+attack_name = "Slash"
+alternate_name = "Chop"
+action_sound = ExtResource("4")
+action_pitch = 1.04
+sound_lead = 0.225
+release_sound = ExtResource("5")
+blade_tip = Vector3(0, 0.642, 0.163)
+
+[node name="Model" parent="." instance=ExtResource("2")]

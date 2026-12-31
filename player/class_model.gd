@@ -35,6 +35,7 @@ var appearance: Dictionary
 
 var left_handed: bool
 var striking_left := false
+var low_aim := 0.0
 var _breath_phase := 0.0
 var stride: Locomotion
 var _raider_phase := 0.0
@@ -135,6 +136,8 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	idle *= (1.0 - human.stow) if armed else 0.58 * crouch
 	if dodging:
 		idle = 0.0
+	if low_aim > 0.0 and attack_progress < Blade.READY and (not armed or move <= Blade.Move.STAB):
+		_aim_down(attack_progress, move, armed)
 	human.pose_details(attack_progress, _guard, stride.curl)
 	human.blink(delta)
 	human.apply_pose(0.006 * sin(_breath_phase) * idle)
@@ -168,6 +171,36 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		if carrying:
 			human.rack.orient(plane, roll)
 	human.fit_weapon(crouch)
+
+
+func _aim_down(progress: float, move: int, armed: bool) -> void:
+	# Bend from the hips, carrying the grip targets through the same arc
+	# as the shoulders. Both damage traces and the visible blade follow.
+	var item := human.off_id if striking_left else human.drawn_id
+	var lean := 0.82
+	if armed:
+		if move == Blade.Move.OVERHEAD:
+			lean = 0.50 if item in [Gear.ITEMS.Dagger, Gear.ITEMS.SecondDagger] else 0.15
+		else:
+			match item:
+				Gear.ITEMS.Greatsword:
+					lean = 0.31
+				Gear.ITEMS.Staff, Gear.ITEMS.Greataxe:
+					lean = 0.38
+				Gear.ITEMS.Sword:
+					lean = 0.31 if move == Blade.Move.RIGHT else 0.385
+				Gear.ITEMS.Mace:
+					lean = 0.49
+				_:
+					lean = 0.60
+	var turn := Basis(Vector3.RIGHT, -lean * low_aim * Arc.weight(progress))
+	torso.basis = turn * torso.basis
+	var pivot := human.skeleton.get_bone_global_rest(human.skeleton.find_bone("Torso")).origin
+	var bend := Transform3D(turn, pivot - turn * pivot)
+	if human.main_target != Transform3D.IDENTITY:
+		human.main_target = bend * human.main_target
+	if human.left_target != Transform3D.IDENTITY:
+		human.left_target = bend * human.left_target
 
 
 func _advance_guard(blocking: bool, attack_progress: float, delta: float) -> void:
