@@ -1,6 +1,7 @@
 extends SceneTree
 ## Drive the real player and court with physical key presses and isolated saves.
 
+const PartyMember := preload("res://multiplayer/companion.gd")
 const Slots := preload("res://characters/slots.gd")
 const Court := preload("res://levels/rooftops/court.gd")
 const Motion := preload("res://player/climbing/motion.gd")
@@ -422,6 +423,28 @@ func contact_frame() -> void:
 	await frames(12)
 
 
+func shared_ledge() -> void:
+	# Two Rogues looking along the same wall should never share a camera
+	# or have to steer in a new direction after one passes the other.
+	var angle: float = player.orbit.rotation.y
+	var peer := PartyMember.new({"name": "Lark", "base_class": "Rogue"},
+			player.position + Vector3.BACK * 2.85)
+	current_scene.add_child(peer)
+	peer.update_target(peer.position, player.model.rotation.y, 0.0, true, false, false,
+			0, 0, 0.0, false, pose.snapshot())
+	await frames(24)
+	var eye := root.get_camera_3d()
+	var aim: Vector3 = player.orbit.global_position
+	var chest := peer.global_position + Vector3.UP * 1.28
+	var ray := Geometry3D.get_closest_point_to_segment(chest, eye.global_position, aim)
+	check(chest.distance_to(ray) > 0.85 and peer.model.is_visible_in_tree(),
+			"A nearby climber filled the side view")
+	check(is_equal_approx(angle, player.orbit.rotation.y), "The shared camera changed movement direction")
+	peer.queue_free()
+	await frames(24)
+	check(is_zero_approx(player.shoulder.rotation.y), "The camera stayed turned after the other Rogue left")
+
+
 func crossing() -> void:
 	await brace(KEY_A)
 	key(KEY_D, true)
@@ -432,6 +455,7 @@ func crossing() -> void:
 	check(pose.move == Motion.KICK, "An airborne press interrupted the launch")
 	await until(Motion.HANG)
 	check(not pose.wood and player.position.y > Court.DECK + 2.0, "Missed the stone tower")
+	await shared_ledge()
 	await tap(KEY_SPACE)
 	await until(Motion.FREE)
 	await frames(12)

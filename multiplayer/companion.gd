@@ -35,6 +35,7 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	if character.base_class == "Mage":
 		door = Door.new()
 		add_child(door)
+	add_to_group(&"party_companions")
 	model.human.add_to_group("blood_targets")
 	add_child(footsteps)
 	add_child(brandish)

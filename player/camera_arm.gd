@@ -7,6 +7,7 @@ const Motion := preload("res://player/climbing/motion.gd")
 var _turn_speed := 0.0
 var _climb_focus := 0.0
 var wall_preview := false
+var _ledge_turn := 0.0
 var _clearance := SphereShape3D.new()
 
 
@@ -46,11 +47,40 @@ func _frame_wall(pivot: Node3D, climb, delta: float) -> void:
 		pivot.rotate_y(angle)
 
 
+# When looking along a rim, a second climber can fill the entire view.
+# Swing the camera out over the gap without steering either Rogue.
+func _shared_angle(pivot: Node3D, climb) -> float:
+	if not climb.ledge or (climb.pose.move == Motion.PULL and climb.pose.phase > 0.6):
+		return 0.0
+	var axis := pivot.global_basis
+	var facing: float = axis.z.dot(climb.normal)
+	if facing < -0.01 or facing >= 0.56:
+		return 0.0
+	for other in get_tree().get_nodes_in_group(&"party_companions"):
+		var pose: Motion = other.model.climb
+		if pose.move < Motion.CATCH or pose.move > Motion.LOWER:
+			continue
+		var offset: Vector3 = other.global_position - climb.ledge.lip
+		if absf(offset.y + pose.height) > 0.3 or absf(offset.dot(climb.normal) - pose.distance) > 0.3:
+			continue
+		var behind := offset.dot(axis.z)
+		if behind > 0.1 and behind < spring_length + 0.65:
+			return signf(axis.x.dot(climb.normal)) * (0.59 - asin(facing))
+	return 0.0
+
+
 func _physics_process(delta: float) -> void:
 	var pivot := get_parent_node_3d()
 	var player := pivot.get_parent()
+	if _ledge_turn != 0.0:
+		rotation.y = 0.0
 	_frame_wall(pivot, player.climb, delta)
 	wall_preview = (player.climb.approaching or player.climb.pose.move == Motion.BRACE) and not is_zero_approx(rotation.y)
+	if player.climb.active and not wall_preview:
+		_ledge_turn = move_toward(_ledge_turn, _shared_angle(pivot, player.climb), 2.45 * delta)
+		rotation.y = _ledge_turn
+	else:
+		_ledge_turn = 0.0
 	_climb_focus = move_toward(_climb_focus, 1.0 if player.climb.active else 0.0, 4.0 * delta)
 	var offset := 0.49 if player.seated else lerpf(_shoulder_offset, 0.22, smoothstep(0.0, 1.0, _climb_focus))
 	var query := PhysicsShapeQueryParameters3D.new()
