@@ -432,6 +432,7 @@ func _player_snapshot() -> Dictionary:
 	var player: CharacterBody3D = level.player
 	return {"position": player.position, "heading": player.model.rotation.y,
 			"gear": player.model.human.equipment, "sheathed": player.model.human.sheathed,
+			"climb": player.climb.pose.snapshot(),
 			"channeling": player.door != null and player.door.channeling}
 
 
@@ -504,10 +505,10 @@ func _show_attack(id: int, weapon_id: int, move: int, origin: Vector3, left: boo
 
 func _update_target(id: int, position: Vector3, heading: float, speed: float,
 		jumping: bool, sneaking: bool, blocking: bool, equipment: int,
-		dodge_move: int, dodge_phase: float, sheathed: bool) -> void:
+		dodge_move: int, dodge_phase: float, sheathed: bool, climb: Vector4) -> void:
 	if companions.has(id):
 		companions[id].update_target(position, heading, speed, jumping, sneaking, blocking, equipment,
-				dodge_move, dodge_phase, sheathed)
+				dodge_move, dodge_phase, sheathed, climb)
 
 
 # The caster sweeps locally at physics rate. Send only changes at the pose
@@ -555,7 +556,7 @@ func _physics_process(delta: float) -> void:
 		_send_interval = 0.05
 		var player: CharacterBody3D = level.player
 		_send_door(player.door)
-		var v := Vector3.ZERO if player.focusing or player.seated else player.get_real_velocity()
+		var v := Vector3.ZERO if player.focusing or player.seated or player.climb.active else player.get_real_velocity()
 		session.send_pose(player.position, player.model.rotation.y, Vector2(v.x, v.z).length(),
 			player.jumping, player.sneaking, player.is_blocking, player.model.human.equipment,
-			player.dodge.move, player.dodge.phase, player.model.human.sheathed)
+			player.dodge.move, player.dodge.phase, player.model.human.sheathed, player.climb.pose.snapshot())

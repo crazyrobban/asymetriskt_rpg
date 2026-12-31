@@ -231,10 +231,10 @@ func _junction(root: Node3D, junction: Route.Junction) -> void:
 	for face: int in [-1, 1]:
 		var yaw := 0.0 if face > 0 else PI
 		var straight := junction.caption(Vector2.UP * face)
-		_board(root, post, center, turn, yaw, 3.23, side * face)
-		_board(root, post, center, straight, yaw, 2.48, 0)
+		board(root, post, center, turn, yaw, 3.23, side * face)
+		board(root, post, center, straight, yaw, 2.48, 0)
 		# From the third approach both main-road destinations are turns.
-		_board(root, post, center, straight, side * PI / 2, 1.35 + face * 0.355, side * face)
+		board(root, post, center, straight, side * PI / 2, 1.35 + face * 0.355, side * face)
 	var marker := post.place(root, "Junction", center)
 	marker.set_meta("turn", turn)
 	marker.add_to_group("junction_signs")
@@ -242,7 +242,7 @@ func _junction(root: Node3D, junction: Route.Junction) -> void:
 	Craft.solid(root, center + Vector3(0.21 * side, 1.36, 0), Vector3(0.18, 1.41, 3.29), "SideBoards")
 
 
-func _board(root: Node3D, post: Craft, origin: Vector3, text: String, yaw: float, y: float, arrow: int) -> void:
+static func board(root: Node3D, post: Craft, origin: Vector3, text: String, yaw: float, y: float, arrow: int) -> void:
 	var basis := Basis(Vector3.UP, yaw)
 	var p := Vector3.UP * y + basis.z * 0.23
 	post.box(p, Vector3(3.21, 0.68, 0.16), OAK.darkened(0.27), basis)

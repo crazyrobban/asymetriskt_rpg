@@ -7,6 +7,9 @@ const Wayside := preload("res://levels/world/north_road/wayside.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Craft := preload("res://levels/world/architecture.gd")
 const Inn := preload("res://levels/world/tavern/inn.gd")
+const ClimbPrompt := preload("res://player/climbing/prompt.gd")
+const Court := preload("res://levels/rooftops/court.gd")
+const Passages := preload("res://levels/world/north_road/passages.gd")
 const Market := preload("res://levels/world/north_road/market.gd")
 const Heraldry := preload("res://levels/world/north_road/heraldry.gd")
 const Flow := preload("res://levels/world/north_road/fountain.gdshader")
@@ -67,12 +70,20 @@ func build(root: Node3D, village: Village, p: Vector3, side: int, rng: RandomNum
 	_chapel(p + Vector3(-side * 20.25, 0, 0))
 	_fountain(p + Vector3(-side * 12.35, 0, 22.65))
 	Market.new().build(root, p, rng)
+	var court := Court.new()
+	court.name = "KestrelCourt"
+	court.position = p + Court.MARKET
+	root.add_child(court)
+	for front in [Vector3.BACK, Vector3.FORWARD]:
+		ClimbPrompt.mark(court, front * Court.DEPTH * 0.5, -front)
+	ClimbPrompt.mark(court, Vector3.UP * Court.DECK, Vector3.LEFT, true)
 	_fair(p + Vector3.BACK * 25.65, 8.82)
-	_fair(p + Vector3.FORWARD * 17.4, 4.35)
+	_fair(p + Vector3.FORWARD * 17.4, 4.35, true)
 	_garden(p + Vector3(15.75 * side, 0, 21.7))
 	for edge: int in [-1, 1]:
 		_border(p + Vector3(10.47 * edge, 0, 27.1), p + Vector3(22.09 * edge, 0, 27.1), true)
-		_border(p + Vector3(4.44 * edge, 0, -20.48), p + Vector3(15.67 * edge, 0, -20.48), true)
+		var end := 11.32 if edge > 0 else -15.67
+		_border(p + Vector3(4.44 * edge, 0, -20.48), p + Vector3(end, 0, -20.48), true)
 		_border(p + Vector3(24.26 * edge, 0, 25.57), p + Vector3(24.26 * edge, 0, 13.95), false)
 	for z in [-10, 0, 10]:
 		for direction: int in [-1, 1]:
@@ -187,7 +198,7 @@ func _fountain(p: Vector3) -> void:
 	Craft.column(_root, p, 2.49, 0.77, "Basin")
 
 
-func _fair(p: Vector3, span: float) -> void:
+func _fair(p: Vector3, span: float, court_turn := false) -> void:
 	var posts := Craft.new()
 	for side: int in [-1, 1]:
 		var base := Vector3.RIGHT * span * side
@@ -197,6 +208,14 @@ func _fair(p: Vector3, span: float) -> void:
 		posts.box(base + Vector3.UP * 3.28, Vector3(1.33, 0.11, 0.15), BEAM)
 		posts.lantern(base + Vector3(side * 0.54, 2.86, 0), 0.96)
 		Craft.column(_root, p + base, 0.27, 5.49, "FestivalPole")
+	if court_turn:
+		# Use the festival pole at the turn so the lane and the arrow stay clear.
+		var turn := p + Vector3.RIGHT * span
+		var sign := Craft.new()
+		sign.box(Vector3.UP * 3.79, Vector3(3.12, 0.64, 0.32), BEAM)
+		Passages.board(_root, sign, turn, "Kestrel Court", 0.0, 3.79, 1)
+		Passages.board(_root, sign, turn, "Kestrel Court", PI, 3.79, -1)
+		sign.place(_root, "KestrelSign", turn)
 	var dyes := [TEAL, TRIM, Color("a63520"), GOLD]
 	var start := _rng.randi_range(0, dyes.size() - 1)
 	var count := roundi(span * 4)

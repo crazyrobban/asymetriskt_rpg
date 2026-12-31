@@ -58,7 +58,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-25 | Attacking | Robert | ![Done] | 18 | The player can strike an enemy in melee range. A hit deals damage once per strike, and a miss deals none. |
 | RPG-26 | Blocking | Paul | ![Done] | 18 | Blocking reduces or prevents damage from an incoming attack. Releasing the block restores normal damage from the same attack. |
 | RPG-27 | Jumping (Rogue only) | Robert | ![Done] | 06, 24 | A Rogue can jump from the ground, land, and jump again. Verify that the same input cannot make a Warrior or Mage jump. |
-| RPG-164 | Rogue climbing and wall jumps | Robert | In progress | 15, 27, 28 | Hang from a ledge, pull up, walk across tall rooftops and drop down with matching animations and sounds. Jump at a wall, then press away and jump during a short contact window to reach a higher ledge. Verify a normal jump falls short and only Rogues can climb. |
+| RPG-164 | Rogue climbing and wall jumps | Robert | ![Done] | 15, 27, 28 | Hang from a ledge, pull up, walk across tall rooftops and drop down with matching animations and sounds. Jump at a wall, then press away and jump during a short contact window to reach a higher ledge. Verify a normal jump falls short and only Rogues can climb. |
 | RPG-28 | Sneaking | Robert | ![Done] | 06, 18 | The player can enter and leave sneak mode. On the same approach, the player can get closer to an enemy before detection while sneaking than while walking. |
 | RPG-29 | Ranged weapons (bows and crossbows) | Unclaimed | Open | 18 | The player can aim and fire both a bow and a crossbow. Verify that arrows and bolts damage enemies they hit and stop at solid obstacles. |
 | RPG-34 | Leveling and XP | Robert | ![Done] | 24 | Characters earn XP and level up when they reach each XP threshold. The HUD shows the character’s level and progress toward the next level. Verify that each character retains its own level and XP after switching slots and restarting the game. |
@@ -222,7 +222,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 
 ## Blockers and playtest notes
 
-**RPG-164** — Preserve the Rogue’s sneak choice on landing. A later stealth change will let a sneaking Rogue one floor above an enemy or NPC stay hidden even with a clear line of sight.
+**RPG-164** — Press **9** as a Rogue in Combat Practice to try [Kestrel Court](README.md#rogue-climbing) or [watch the crossing](docs/screenshots/kestrel-court.mp4). Try the roofs northeast of Highhaven’s market and the wall walk inside Dunmourn’s south gate in co-op. Sneaking resumes on landing. A later stealth change will let a sneaking Rogue one floor above an enemy or NPC stay hidden even with a clear line of sight.
 
 **RPG-160** — In **Combat Practice**, press **8** for [Blackpine Pass](README.md#blackpine-pass). Try **1–5** and **Space** to compare the [animations](docs/screenshots/blackpine-pass.mp4). Hold **Shift** to inspect contact at quarter speed. Press **Enter** for a duel or **G** for three rounds. Sidestep the goblin’s chop, block the wolf’s bite and move when the archer locks his aim. Verify **R** resets the encounter and **8** returns to the guide.
 

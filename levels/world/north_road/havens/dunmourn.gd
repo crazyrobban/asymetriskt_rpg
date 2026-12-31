@@ -7,6 +7,7 @@ const Churchyard := preload("res://levels/world/north_road/havens/churchyard.gd"
 const Care := preload("res://levels/world/north_road/havens/care.gd")
 const Quarter := preload("res://levels/world/north_road/havens/quarter.gd")
 const B := preload("res://levels/world/north_road/havens/buildings.gd")
+const Lookout := preload("res://levels/rooftops/lookout.gd")
 const Fort := preload("res://levels/world/north_road/havens/fortifications.gd")
 const Embers := preload("res://levels/world/north_road/havens/embers.gd")
 
@@ -15,6 +16,7 @@ static func populate(q: Quarter) -> void:
 	match q.kind:
 		"citadel":
 			Fort.enclose(q)
+			Lookout.build(q)
 			_parish(q)
 		"pickets":
 			_barricades(q)
@@ -65,7 +67,8 @@ static func _parish(q: Quarter) -> void:
 			B.lot(q, B.TENT if j > 0 else B.RUIN, x, 14.38*j, -90*s)
 			B.cargo(q, B.HEAP, 18.28*s, j*22.44, 37)
 		Fort.brazier(q, q.point(4.09*s, -32.3))
-		Fort.brazier(q, q.point(4.38*s, 31.7))
+		# Leave a shoulder camera's width on the turn toward the loading bay.
+		Fort.brazier(q, q.point(4.38*s, 30.45))
 	B.lot(q, B.KILN, -22.68, 6.54, 90)
 	B.lot(q, B.RUIN, -22.68, -3.76, 91)
 	B.cargo(q, B.HURDLES, -5.83, 29.69, -11)

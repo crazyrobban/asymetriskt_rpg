@@ -396,6 +396,11 @@ func paving(x: float, z: float) -> float:
 		width = maxf(width, lerpf(3.0, 24.0, courtyard) * smoothstep(-39, -25, along))
 		if absf(along) < 14:
 			width = maxf(width, 5.6)
+		# The lane behind the northern cottages opens into Kestrel Court.
+		var east := x - float(site.point.x)
+		if along < -12.0 and east > 0.0:
+			var corner := Vector2(maxf(0, east - 22.0), maxf(0, absf(along + 18.4) - 1.8))
+			apron = maxf(apron, 1.0 - smoothstep(0.82, 2.91, corner.length()))
 		# Continue the paving under the belfry steps and in front of the mill.
 		if along >= 6 and along <= 17:
 			var walk := absf(x - float(site.point.x) + 20.25 * site.side)

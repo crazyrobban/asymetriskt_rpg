@@ -170,6 +170,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_8:
 			if not get_tree().paused and not inventory.screen.visible:
 				get_tree().change_scene_to_file("res://levels/road_practice/road.tscn")
+		KEY_9:
+			if not get_tree().paused and not inventory.screen.visible:
+				if player.model.base_class == "Rogue" or player.character.is_empty():
+					get_tree().change_scene_to_file("res://levels/rooftops/practice.tscn")
+				else:
+					_show_result("Choose a Rogue for rooftop practice")
 		KEY_R:
 			get_tree().reload_current_scene()
 

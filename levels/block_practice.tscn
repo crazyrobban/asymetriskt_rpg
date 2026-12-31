@@ -67,7 +67,7 @@ show_percentage = false
 [node name="Controls" type="Label" parent="HUD"]
 offset_left = 37.0
 offset_top = 117.0
-offset_right = 639.0
+offset_right = 531.0
 offset_bottom = 144.0
 theme_override_colors/font_color = Color(1, 0.93, 0.83, 1)
 theme_override_font_sizes/font_size = 15
@@ -88,10 +88,10 @@ label_settings = SubResource("Title")
 horizontal_alignment = 1
 
 [node name="NextImp" type="Label" parent="HUD"]
-offset_left = 455.0
-offset_top = 31.0
-offset_right = 557.0
-offset_bottom = 63.0
+offset_left = 537.0
+offset_top = 117.0
+offset_right = 639.0
+offset_bottom = 144.0
 theme_override_colors/font_color = Color(0.7, 0.81, 0.88, 1)
 theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1

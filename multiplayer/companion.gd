@@ -16,6 +16,7 @@ var brandish := Brandish.new()
 var dodge := Dodge.new()
 var _target: Vector3
 var _heading := 0.0
+var _climb := Vector4.ZERO
 var _speed := 0.0
 var _floor_normal := Vector3.UP
 var _floor_gap := 0.0
@@ -34,6 +35,7 @@ func _init(character: Dictionary, spawn: Vector3) -> void:
 	if character.base_class == "Mage":
 		door = Door.new()
 		add_child(door)
+	add_to_group(&"party_companions")
 	model.human.add_to_group("blood_targets")
 	add_child(footsteps)
 	add_child(brandish)
@@ -52,8 +54,10 @@ func restore_pose(pose: Dictionary) -> void:
 		door.cancel()
 	position = pose.position
 	rotation.y = pose.heading
-	update_target(position, rotation.y, 0.0, jumping, sneaking, is_blocking, pose.gear,
-			dodge.move, dodge.phase, pose.sheathed)
+	var climb: Vector4 = pose.get("climb", Vector4.ZERO)
+	update_target(position, rotation.y, 0.0, jumping or climb != Vector4.ZERO, sneaking, is_blocking,
+			pose.gear, dodge.move, dodge.phase, pose.sheathed, climb)
+	model.climb.follow(_climb, 1.0)
 	reset_physics_interpolation()
 
 
@@ -73,7 +77,13 @@ func start_attack(weapon_id: int, move: int, origin: Vector3, left: bool) -> voi
 
 func update_target(destination: Vector3, heading: float, speed: float,
 		in_jump: bool, in_sneak: bool, blocking: bool, equipment: int,
-		dodge_move: int, dodge_phase: float, sheathed := false) -> void:
+		dodge_move: int, dodge_phase: float, sheathed := false, climb := Vector4.ZERO) -> void:
+	_climb = climb if model.base_class == "Rogue" else Vector4.ZERO
+	if _climb.x != 0.0:
+		attack.cancel()
+		blocking = false
+		in_sneak = false
+		speed = 0.0
 	dodge.move = dodge_move
 	dodge.phase = dodge_phase
 	if absi(dodge_move) == Dodge.Kind.BLINK and dodge_phase >= Dodge.BLINK_AT and position != destination:
@@ -111,6 +121,9 @@ func _physics_process(delta: float) -> void:
 		motion = Vector3.ZERO
 	else:
 		position = position.lerp(_target, blend)
+	# Interpolate rim distances at the same rate as the body so the hands
+	# stay on the edge between 20 Hz updates, including when descending.
+	model.climb.follow(_climb, 1.0 if warped else blend)
 	rotation.y = _heading if dodge.active else lerp_angle(rotation.y, _heading, blend)
 	attack.advance(delta)
 	model.striking_left = attack.use_left and attack.locks_movement()
@@ -126,5 +139,5 @@ func _physics_process(delta: float) -> void:
 			motion * blend / delta, dodge, _floor_normal)
 	if not jumping:
 		model.position.y -= _floor_gap
-	footsteps.sync(model, _speed, sneaking, moving and not jumping and not dodge.active)
+	footsteps.sync(model, _speed if moving else 0.0, sneaking, not jumping and not dodge.active)
 	dodge.advance_pose(delta)

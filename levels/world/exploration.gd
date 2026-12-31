@@ -65,6 +65,7 @@ func _daylight(value: int) -> void:
 
 func generate(value: int) -> void:
 	player.cancel_spell()
+	player.reset_traversal()
 	if _land:
 		_land.free()
 		inventory.reset_travel_drops()

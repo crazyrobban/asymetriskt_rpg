@@ -124,7 +124,7 @@ func _input(event: InputEvent) -> void:
 	elif screen.visible and screen.page == Nav.Page.SPELL_BOOK and key in [KEY_1, KEY_2]:
 		get_viewport().set_input_as_handled()
 		screen.spell_book.request_spell(&"stasis" if key == KEY_2 else &"dimension_door")
-	elif key == KEY_F and not screen.visible and not player.spell_ready:
+	elif key == KEY_F and not screen.visible and not player.spell_ready and not player.climb.active:
 		get_viewport().set_input_as_handled()
 		var item := gear.nearest(player.position)
 		if not item.is_empty():
@@ -139,7 +139,7 @@ func _input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if online and screen.visible and player.health <= 0:
 		close()
-	if screen.visible or menu.visible or player.health <= 0 or not player.hud.visible or player.spell_ready:
+	if screen.visible or menu.visible or player.health <= 0 or not player.hud.visible or player.spell_ready or player.climb.active:
 		$Prompt.hide()
 		return
 	var item := gear.nearest(player.position)
