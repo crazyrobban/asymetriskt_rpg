@@ -398,6 +398,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _open() -> void:
+	# A distant respawn may reach the bar before the local actors load.
+	if not _inn.keeper:
+		return
 	ordering = true
 	_player.velocity = Vector3.ZERO
 	_player.set_controls_enabled(false)

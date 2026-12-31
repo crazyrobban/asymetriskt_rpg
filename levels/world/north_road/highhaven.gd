@@ -72,7 +72,7 @@ func build(root: Node3D, village: Village, p: Vector3, side: int, rng: RandomNum
 	await budget.pause()
 	_fountain(p + Vector3(-side * 12.35, 0, 22.65))
 	await budget.pause()
-	Market.new().build(root, p, rng)
+	await Market.new().build(root, p, rng, budget)
 	await budget.pause()
 	var court := Court.new()
 	court.name = "KestrelCourt"
@@ -302,6 +302,7 @@ func outskirts(root: Node3D, village: Village, site: Dictionary, p: Vector3, rng
 		await budget.pause()
 		_planter(p + Vector3(5.4 * side, 0, direction * 11.36))
 		_seat(p + Vector3(4.57 * side, 0, direction * 7.59))
+		await budget.pause()
 		var line := p + Vector3.BACK * direction * 13.15
 		_border(line + Vector3.RIGHT * side * 4.52, line + Vector3.RIGHT * side * 8.48, true)
 	await budget.pause()
@@ -313,6 +314,7 @@ func outskirts(root: Node3D, village: Village, site: Dictionary, p: Vector3, rng
 		Wayside.new().build(root, {"point": Vector2(yard.x, yard.z), "height": yard.y,
 				"kind": kind, "yaw": -side * PI / 2.0})
 		if site.kind == "orchard":
+			await budget.pause()
 			village.fence_at(Route.orchard_bounds(site))
 
 

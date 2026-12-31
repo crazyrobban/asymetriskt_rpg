@@ -3,6 +3,8 @@ extends SubViewport
 ## takes over. The player's transform and the clock stay put.
 
 const Journey := preload("res://interface/journey.gd")
+const Geometry := preload("res://levels/world/geometry.gd")
+const Heraldry := preload("res://levels/world/north_road/heraldry.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Highhaven := preload("res://levels/world/north_road/highhaven.gd")
 const Village := preload("res://levels/world/settlement.gd")
@@ -96,6 +98,7 @@ func prepare(road: Node3D) -> void:
 	road._tracks.plant(stamp, Vector3.UP, Vector3.FORWARD, &"dirt", 0)
 	_eye.far = 640
 	_eye.fov = 98
+	await _crossings()
 	var samples := Node3D.new()
 	road.add_child(samples)
 	for i in STREETS.size():
@@ -165,6 +168,26 @@ func prepare(road: Node3D) -> void:
 	render_target_update_mode = UPDATE_DISABLED
 	_screen.advance(96)
 	await get_tree().process_frame
+
+
+# Distant props first enter the frustum without local lights. The bridge
+# deck clips at the waterline, and the cave uses untextured vertex colour.
+# Draw those exact materials on two small samples under the arrival card.
+func _crossings() -> void:
+	var stage := Node3D.new()
+	_eye.add_child(stage)
+	stage.position = Vector3(0, 55, -200.0)
+	var props := Geometry.new()
+	props.box(Vector3.ZERO, Vector3.ONE, Color.WHITE)
+	props.place(stage, "Rock", Vector3.LEFT)
+	props.place(stage, "Bridge", Vector3.RIGHT, true)
+	Heraldry.banner(stage, Vector3(0, 1, 0), Vector2(0.7, 1.0), Heraldry.RIDGE)
+	Wayside.light_fire(stage, Vector3(0, -1.5, 0), 0.83)
+	await RenderingServer.frame_post_draw
+	stage.position = Vector3(0, 0, -6.0)
+	Embers.lamp(stage, Vector3.UP, 8.0, 0.48)
+	await RenderingServer.frame_post_draw
+	stage.free()
 
 
 func _workshop() -> void:

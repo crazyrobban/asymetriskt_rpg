@@ -2,6 +2,7 @@ extends SceneTree
 ## Use a real renderer, --fixed-fps 60 and --disable-vsync. By default run
 ## through each gate in both directions. --full walks the connecting road
 ## too. --laps=2 repeats the trip. --csv=/path/to/frames.csv saves raw data.
+## Use --watch without --fixed-fps to play manually with a live section list.
 
 const Slots := preload("res://characters/slots.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
@@ -37,12 +38,13 @@ func _run() -> void:
 		push_error("Use a renderer and a temporary save directory")
 		quit(1)
 		return
+	var watch := "--watch" in OS.get_cmdline_user_args()
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--full":
 			_full = true
 		elif arg.begins_with("--laps="):
 			_laps = maxi(1, arg.get_slice("=", 1).to_int())
-		elif arg.begins_with("--csv="):
+		elif not watch and arg.begins_with("--csv="):
 			_data = FileAccess.open(arg.trim_prefix("--csv="), FileAccess.WRITE)
 			if not _data:
 				push_error("Cannot write " + arg)
@@ -54,8 +56,9 @@ func _run() -> void:
 		quit(1)
 		return
 	await process_frame
-	root.borderless = true
-	root.get_node("Preferences").set_display("Windowed", Vector2i(1920, 1080))
+	if not watch:
+		root.borderless = true
+		root.get_node("Preferences").set_display("Windowed", Vector2i(1920, 1080))
 	await process_frame
 	var start := Time.get_ticks_msec()
 	change_scene_to_file("res://levels/world/north_road/north_road.tscn")
@@ -64,6 +67,11 @@ func _run() -> void:
 	while _road.arriving:
 		await process_frame
 	_actor = _road.player
+	if watch:
+		for item in ["Shirt", "Gloves", "Pants", "Shoes", "Cape", "Sword"]:
+			_road.inventory._toggle(item)
+		_road.get_node("HUD/Travel").add_child(preload("res://tools/environment/stream_monitor.gd").new(_road))
+		return
 	for tick in 24:
 		await physics_frame
 	print("%s %s at %s. Seed %d, first view %d ms, %d nodes, %.1f MiB allocated, %.1f MiB video" % [

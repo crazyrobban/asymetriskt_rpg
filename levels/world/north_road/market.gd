@@ -1,6 +1,7 @@
 extends RefCounted
 ## Highhaven's two vendor sites. Keep their stable names and markers for RPG-94.
 
+const Budget := preload("res://levels/world/build_budget.gd")
 const Craft := preload("res://levels/world/architecture.gd")
 const Heraldry := preload("res://levels/world/north_road/heraldry.gd")
 const Keeper := preload("res://levels/world/north_road/shopkeeper.gd")
@@ -20,9 +21,10 @@ const FRUIT: Array[Color] = [
 ]
 
 
-func build(root: Node3D, p: Vector3, rng: RandomNumberGenerator) -> void:
+func build(root: Node3D, p: Vector3, rng: RandomNumberGenerator, budget := Budget.new()) -> void:
 	var side := 1 if rng.randi() % 2 else -1
 	for direction: int in [-1, 1]:
+		await budget.pause()
 		var outfit := direction == side
 		var pos := p + Vector3(direction * rng.randf_range(5.83, 6.43), 0, rng.randf_range(18.6, 19.65))
 		_stall(root, pos, outfit)

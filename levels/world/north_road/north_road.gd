@@ -231,6 +231,8 @@ func _start_position() -> void:
 		player.orbit.rotation.y = tavern.rotation.y if sanctuary.is_empty() else 0.0
 	elif cave_start:
 		spawn.origin = plan.cave.entrance + Vector3.LEFT * 8.0
+		# The approach slopes away from the cave mouth on some seeds.
+		spawn.origin.y = plan.height(spawn.origin.x, spawn.origin.z)
 		player.orbit.rotation.y = -PI / 2.0
 	elif approach.is_finite():
 		spawn.origin = approach
