@@ -60,6 +60,9 @@ func run() -> void:
 		await tap(KEY_CTRL)
 		await until(Motion.FREE)
 		await frames(32)
+		if i == 0:
+			await _glancing_catch(true)
+		await _glancing_catch()
 		await _free_hang()
 		physics_frame.disconnect(sample)
 		await frames(38)
@@ -75,6 +78,44 @@ func run() -> void:
 	if not failed:
 		print("PASS: %d climbing poses, grips, extension, knee and foot clearance, equipped loadouts and landings" % _ticks)
 	quit(1 if failed else 0)
+
+
+func _glancing_catch(steer_away := false) -> void:
+	# A boot grazing the rim cancels velocity into the wall before the
+	# hands reach it. Keep aiming across the gap, slightly off centre.
+	await place(Vector3(6.8, Court.EAST, 0), deg_to_rad(10))
+	key(KEY_SHIFT, true)
+	key(KEY_A, true)
+	for i in 64:
+		if player.position.x <= 3.4:
+			break
+		await physics_frame
+	await tap(KEY_SPACE)
+	if steer_away:
+		for i in 78:
+			if player.climb._skimming:
+				break
+			await physics_frame
+		check(player.climb._skimming and not pose.active, "Hands attached at knee height")
+		key(KEY_A, false)
+		key(KEY_SHIFT, false)
+		key(KEY_D, true)
+		await frames(24)
+		key(KEY_D, false)
+		await frames(50)
+		check(not pose.active and player.is_on_floor() and absf(player.position.y - Court.DECK) < 0.02,
+				"Steering away did not cancel a glancing catch")
+		return
+	var caught := await until(Motion.HANG)
+	key(KEY_A, false)
+	key(KEY_SHIFT, false)
+	if not caught:
+		return
+	check(player.climb.ledge.wall == court.get_node("WestTower"), "Missed the rim at an angle")
+	await tap(KEY_SPACE)
+	await until(Motion.FREE)
+	await frames(24)
+	check(player.is_on_floor() and absf(player.position.y - Court.WEST) < 0.01, "Failed the angled crossing")
 
 
 func _free_hang() -> void:

@@ -12,6 +12,26 @@ static func away_key(orbit: Node3D, normal: Vector3) -> String:
 	return "S" if axis.z > 0 else "W"
 
 
+# Aim the first jump within half an eighth-turn of the red panel. On
+# contact the kick only needs one key, even with a diagonal camera.
+static func launch_keys(orbit: Node3D, toward: Vector3) -> String:
+	var axis := orbit.global_basis.inverse() * toward
+	if maxf(absf(axis.x), absf(axis.z)) >= cos(PI / 8.0):
+		return away_key(orbit, toward)
+	return ("S" if axis.z > 0 else "W") + "+" + ("D" if axis.x > 0 else "A")
+
+
+static func on_crest(orbit: Node3D, offset: Vector3, toward: Vector3) -> bool:
+	if offset.slide(Vector3.UP).length_squared() > 0.8 * 0.8:
+		return false
+	# Both panels stand 2.4 m from the bird. A 0.32 m capsule needs to
+	# cover 2.08 m from centre. Project a 2.52 m approach onto the panel
+	# normal so there's still time to kick near the end of the window.
+	var local := (orbit.global_basis.inverse() * toward).abs()
+	var alignment := maxf(maxf(local.x, local.z), (local.x + local.z) / sqrt(2.0))
+	return 2.08 - offset.dot(toward) <= 2.52 * alignment
+
+
 # These markers are directions for visitors. The traversal controller
 # always tests physical geometry, even when there is no sign nearby.
 static func mark(parent: Node3D, footing: Vector3, toward: Vector3, kick := false) -> void:
@@ -32,8 +52,8 @@ static func hint(player) -> String:
 			continue
 		var forward := -marker.global_basis.z
 		if marker.get_meta(&"wall_jump"):
-			if absf(feet.z) < 0.81:
-				return away_key(player.orbit, forward)
+			if on_crest(player.orbit, player.global_position - marker.global_position, forward):
+				return launch_keys(player.orbit, forward)
 		elif feet.z > 0.68 and feet.z < (3.85 if Input.is_action_pressed("sprint") else 2.28) \
 				and forward.dot(-player.orbit.global_basis.z) > 0.94:
 			return "Catch"

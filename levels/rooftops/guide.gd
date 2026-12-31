@@ -71,12 +71,15 @@ func update_step(player, checkpoint: bool, crossed: bool, returned: bool) -> voi
 		if _feedback and x > 1.15 and player.is_on_floor() and not pose.active:
 			next = MISSED
 		else:
-			next = LINE_UP if (x > 1.15 or z > 1.32) and not player.jumping and not pose.active else KICK
+			var ready := Prompt.on_crest(player.orbit, player.position, direction)
+			next = KICK if ready or player.jumping or pose.active else LINE_UP
 	if next == STREET and player.position.z < 0:
 		direction = Vector3.BACK
 	elif next == STREET:
 		direction = Vector3.FORWARD
 	var toward := Prompt.away_key(player.orbit, direction)
+	if next == KICK:
+		toward = Prompt.launch_keys(player.orbit, direction)
 	var away := Prompt.away_key(player.orbit, -direction)
 	var slow := "C" if player.sneaking else ("V" if player.slow_walk_enabled else "")
 	if _step != next or _toward != toward or _away != away or _retry != checkpoint or _slow != slow:
@@ -105,7 +108,7 @@ func _draw() -> void:
 		LINE_UP:
 			title = "Find your footing"
 			part = 2
-			line = "Stand on the brass bird between the walls."
+			line = "Stand in the centre of the brass bird."
 			hint = "Look for the red banner on the taller tower."
 		KICK:
 			title = "Wall jump"

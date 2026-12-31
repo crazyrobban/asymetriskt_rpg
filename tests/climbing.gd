@@ -288,6 +288,21 @@ func watch_flight() -> void:
 
 func practice_hints() -> void:
 	var guide := current_scene.get_node("HUD/Guide")
+	await place(Vector3(1.09, Court.DECK, 0.0))
+	check(guide._step == guide.LINE_UP, "Off-centre takeoff was too far from the wall")
+	await place(Vector3(0.38, Court.DECK, 0.31), PI / 4.0)
+	check(guide._step == guide.KICK and guide._toward == "W+A", "Missing diagonal launch keys")
+	key(KEY_W, true)
+	await brace(KEY_A)
+	key(KEY_W, false)
+	await frames(9)
+	var away := KEY_D if guide._away == "D" else KEY_S
+	key(away, true)
+	await tap(KEY_SPACE)
+	key(away, false)
+	await until(Motion.HANG)
+	check(player.climb.ledge and player.climb.ledge.wall == court.get_node("EastTower"),
+			"Following the diagonal prompt missed the high ledge")
 	for reason in ["Release", "D with Space", "green bar", "red first"]:
 		await tap(KEY_R)
 		await frames(9)

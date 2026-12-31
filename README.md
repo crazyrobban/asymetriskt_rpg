@@ -146,7 +146,7 @@ Each dodge spends 30 of your 100 stamina. The green bar shows your remaining sta
 Select a Rogue in **Combat Practice** and press **9**. To try it as Wren without using a slot, run `godot --path . -- --rooftops` or press **F6** in `levels/rooftops/practice.tscn`. The same `-- --rooftops` flag works with either exported game. Practice gear stays in the lesson.
 
 1. From the start, hold **W** and tap **Space** toward the green doors. Release movement once the Rogue catches the brass rim. Use **A** or **D** to move along it. Tap **Space** again to pull up.
-2. Walk onto the brass bird between the towers. With the red banner on your left, jump toward it with **A + Space**. Release **A**. When your boot touches the wall, press **D + Space** within **0.30 seconds**. The prompt follows the camera. Holding Space through both jumps won’t work.
+2. Walk onto the brass bird between the towers. With the red banner on your left, jump toward it with **A + Space**. Release **A**. When your boot touches the wall, press **D + Space** within **0.30 seconds**. The prompt follows the camera and can show two movement keys for a diagonal approach. Holding Space through both jumps won’t work.
 3. Pull up onto the green tower. For the optional crossing, turn toward the red tower, sprint with **Shift + W** and jump just before the edge.
 4. Stop at a rim and press **Ctrl** to lower yourself. Once hanging, press **Ctrl** to let go or **Space** to climb back up. Sneaking resumes on landing if it was on at takeoff.
 
@@ -746,6 +746,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/climbing.gd` | Rogue controls, wall jump timing, obstructed roofs, retries, menus and landings. Add `-- --rooftops` to check the start shortcut and exit. |
 | `godot --headless --path . --fixed-fps 60 --script tests/climbing_pose.gd` | Hand, knee and boot placement at three heights with weapons and armor |
 | `godot --headless --path . --fixed-fps 60 --script tests/climbing_routes.gd` | Highhaven’s market, both Dunmourn layouts, camera clearance and a reroll while hanging |
+| `godot --headless --path . --script tests/climbing_audio.gd` | Check the five climbing sounds in real time, including distance, volume, mute and silence while hanging. |
 | `godot --headless --path . --script tests/climbing_party.gd -- 4` | Check grips, animation, sound and independent cameras in Highhaven with 2 or 4 players. Use 3 for Dunmourn. |
 | `godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd` | Foot sliding, toe roll, gait timing, arm swing, planted turns, slopes, stops and quick restarts across three builds |
 | `godot --headless --path . --script tests/footsteps.gd` | Real-time footstep cadence, SFX mute, silence at rest and in the air, and nearby versus distant co-op audio |

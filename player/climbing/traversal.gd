@@ -20,6 +20,7 @@ var _facing := 0.0
 var near_edge := false
 var _hint_wait := 0.0
 var _wall_used := false
+var _skimming := false
 var _air_direction := Vector3.ZERO
 var _tap_left := 0.0
 var _kick_queued := false
@@ -37,6 +38,7 @@ func reset() -> void:
 	ledge = null
 	_pull_queued = false
 	_wall_used = false
+	_skimming = false
 	_tap_left = 0.0
 	_kick_queued = false
 	_release_side = false
@@ -76,6 +78,15 @@ func _try_grip(player) -> bool:
 	var edge := Ledge.new()
 	if not edge.catch_from(player, _wall, _contact, normal):
 		return false
+	# If the rim is still at our knees, fall naturally until the arms can
+	# take the weight. No hand sound, IK target or movement lock before then.
+	var height: float = edge.lip.y - player.global_position.y
+	if not active and player.velocity.y < 0 and height < 1.48 * player.model.rig.scale.y:
+		_skimming = true
+		_last_position = player.global_position
+		approaching = true
+		pose.phase = 1.0
+		return true
 	_grab(player, edge, Motion.CATCH)
 	return true
 
@@ -97,6 +108,16 @@ func _anticipate(player, direction: Vector3) -> void:
 
 func contact(player, approach: Vector3) -> void:
 	# A fresh takeoff arms one kick. Walking into a wall never starts a climb.
+	if _skimming:
+		_skimming = false
+		# The capsule can fall vertically after grazing a corner. Recheck
+		# the real lip each tick and let steering away cancel the attempt.
+		var gap: float = (player.global_position - _contact).dot(normal)
+		if player.jumping and player.velocity.y < 0 and _air_direction.dot(normal) <= 0.0 \
+				and is_instance_valid(_wall) and _wall.is_inside_tree() \
+				and player.global_position.distance_to(_last_position) <= 0.25 \
+				and gap > 0.0 and gap <= Ledge.CLEARANCE and _try_grip(player):
+			return
 	if not player.jumping or approach.is_zero_approx():
 		return
 	if not player.is_on_wall():
@@ -108,14 +129,19 @@ func contact(player, approach: Vector3) -> void:
 		if not body is StaticBody3D or not body.is_in_group(&"climbable"):
 			continue
 		var face := hit.get_normal()
-		if absf(face.y) > 0.05 or face.dot(approach.normalized()) > -0.5:
+		if absf(face.y) > 0.05:
+			continue
+		# A boot grazing the rim can remove the inward velocity before the
+		# hands reach the wall. Keep a descending grip if still steering in.
+		var direct := face.dot(approach.normalized()) <= -0.5
+		if not direct and (player.velocity.y >= 0.0 or face.dot(_air_direction) > -0.5):
 			continue
 		_wall = body
 		_contact = hit.get_position()
 		normal = face.slide(Vector3.UP).normalized()
 		if _try_grip(player):
 			return
-		if not _wall_used:
+		if direct and not _wall_used:
 			var rise: float = player.velocity.y
 			_wall_used = true
 			_kick_queued = _tap_left > 0.0 and _air_direction.dot(normal) >= 0.52
@@ -324,6 +350,7 @@ func advance(player, delta: float, axis: Vector2, enabled: bool) -> bool:
 		approaching = false
 		if player.is_on_floor():
 			_wall_used = false
+			_skimming = false
 			if enabled and not player.dodge.active and not player.is_blocking and player.attack.progress >= 1.0:
 				_check_roof(player, delta, movement, down)
 			else:
