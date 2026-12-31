@@ -198,6 +198,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
+| RPG-160 | Goblin, dire wolf, bandits and giant rat | Robert | In progress | 18, 55 | Face an imp-sized goblin, a dire wolf, melee and ranged human bandits and a giant rat in Combat Practice. Check that each idles, moves and attacks, with hits timed to the animation. |
 | RPG-159 | Sculpt the Cinder King’s face | Robert | ![Done] | 155 | Give Gorgomoth a fearsome expression with detailed eyes, skin and jaws. Compare the awakening, roar and combat views from several angles and verify the attacks still work. |
 | RPG-55 | Low-level demon enemy | Robert | ![Done] | 03 | Create a small, bipedal, imp-like demon with red skin, horns and a hatchet. In Godot, verify that the standing idle and walking animations loop smoothly and that the attack animation swings the hatchet and returns to idle. Verify that a new imp spawns every 30 seconds in Combat Practice. |
 | RPG-56 | Placeholder sword | Robert | ![Done] | 40 | Fit a one-handed sword to the player model in Godot. Check that the hand wraps around the grip between the guard and pommel. |
