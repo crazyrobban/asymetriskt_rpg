@@ -18,6 +18,12 @@ var stops := SanctuaryPicker.new()
 
 
 func _ready() -> void:
+	# A playtester can try the lesson in a release build without reserving
+	# a character slot. Returning through Escape must still open this menu.
+	var tree := get_tree()
+	if "--rooftops" in OS.get_cmdline_user_args() and not tree.has_meta(&"opened_rooftops"):
+		tree.set_meta(&"opened_rooftops", true)
+		tree.change_scene_to_file.call_deferred("res://levels/rooftops/practice.tscn")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var explore: Button = $Actions/Play.duplicate()
 	explore.name = "Explore"

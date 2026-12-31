@@ -8,6 +8,7 @@ const Sounds := preload("res://player/climbing/foley.gd")
 const Prompt := preload("res://player/climbing/prompt.gd")
 const PRACTICE := "res://levels/rooftops/practice.tscn"
 const ARENA := "res://levels/block_practice.tscn"
+const MENU := "res://menu/main_menu.tscn"
 
 var saves := DirAccess.create_temp("climb")
 var player: CharacterBody3D
@@ -70,12 +71,31 @@ func place(point: Vector3, yaw := 0.0) -> void:
 
 func run() -> void:
 	Slots.directory = saves.get_current_dir()
-	# Running practice directly from the editor must not create a save.
-	change_scene_to_file(PRACTICE)
+	# Start through either F6 or the release build's optional shortcut.
+	var shortcut := "--rooftops" in OS.get_cmdline_user_args()
+	change_scene_to_file(MENU if shortcut else PRACTICE)
 	await scene_changed
+	if shortcut and current_scene and current_scene.scene_file_path == MENU:
+		await scene_changed
+	if current_scene.scene_file_path != PRACTICE:
+		push_error("Rooftop shortcut did not start the lesson")
+		quit(1)
+		return
 	player = current_scene.player
 	pose = player.climb.pose
-	check(Slots.active.is_empty() and player.model.base_class == "Rogue", "F6 needs an unsaved Rogue")
+	check(Slots.active.is_empty() and player.model.base_class == "Rogue", "Need an unsaved practice Rogue")
+	if shortcut:
+		check(not auto_accept_quit, "Rooftop audio cleanup did not hook window close")
+		await frames(9)
+		await tap(KEY_ESCAPE)
+		await frames(20)
+		current_scene.escape_menu.get_node("%Quit").pressed.emit()
+		await scene_changed
+		await frames(8)
+		if current_scene.scene_file_path != MENU or not Slots.active.is_empty() or not auto_accept_quit:
+			push_error("Leaving rooftop practice did not restore the main menu, selection or close behavior")
+			quit(1)
+			return
 	for role: String in ["Warrior", "Mage", "Rogue"]:
 		if Slots.create(Slots.CLASSES.find(role), role, role) != OK:
 			quit(1)
@@ -125,8 +145,8 @@ func run() -> void:
 	key(KEY_9, true)
 	key(KEY_9, false)
 	await scene_changed
-	if current_scene.scene_file_path != ARENA:
-		push_error("9 did not return to Combat Practice")
+	if current_scene.scene_file_path != ARENA or not auto_accept_quit:
+		push_error("9 did not restore Combat Practice and window close behavior")
 		failed = true
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
