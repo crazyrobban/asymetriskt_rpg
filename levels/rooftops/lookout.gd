@@ -2,6 +2,7 @@ extends RefCounted
 ## A loading stage inside Dunmourn's south gate. The route turns with
 ## the street plan and leaves both the gate and the passage below open.
 
+const ClimbPrompt := preload("res://player/climbing/prompt.gd")
 const Court := preload("res://levels/rooftops/court.gd")
 const Craft := Court.Craft
 const Quarter := preload("res://levels/world/north_road/havens/quarter.gd")
@@ -21,6 +22,9 @@ static func build(quarter: Quarter) -> void:
 	root.name = "SouthLookout"
 	root.position = quarter.point(X, Z)
 	quarter.add_child(root)
+	for end in [Vector3.LEFT, Vector3.RIGHT]:
+		ClimbPrompt.mark(root, end * 3.6, -end)
+	ClimbPrompt.mark(root, Vector3.UP * STAGE, Vector3.FORWARD, true)
 	var m := Craft.new()
 	m.keep_at_distance = true
 	_staging(root, m)
@@ -40,7 +44,19 @@ static func _staging(root: Node3D, m: Craft) -> void:
 	m.keep_at_distance = true
 	for side: int in [-1, 1]:
 		var edge := deck + Vector3.RIGHT * 3.576 * side
-		m.box(edge + Vector3.DOWN * 0.126, Vector3(0.048, 0.052, 5.59), GOLD)
+		var facing := Basis(Vector3.UP, side * PI / 2.0)
+		m.box(edge + Vector3.DOWN * 0.126, Vector3(0.052, 0.066, 5.59), GOLD)
+		# A red fascia and inlaid brass chevrons repeat the kickboard colours.
+		# Leave the street and handhold above them entirely clear.
+		var fascia := Vector3(side * 3.594, STAGE - 0.281, 0)
+		m.box(fascia, Vector3(0.026, 0.246, 3.94), RED)
+		for j: int in [-1, 0, 1]:
+			var p := fascia + facing.z * 0.015 + Vector3.BACK * j * 1.34
+			for dx: int in [-1, 1]:
+				m.box(p + facing.x * dx * 0.134, Vector3(0.31, 0.059, 0.015), GOLD,
+						facing * Basis(Vector3.BACK, -dx * 0.42))
+			for k: int in [-1, 1]:
+				m.box(p + facing.x * k * 0.464, Vector3(0.29, 0.026, 0.015), GOLD, facing)
 		for end: int in [-1, 1]:
 			var foot := Vector3(side * 3.25, 0, end * 2.28)
 			Craft.solid(root, foot + Vector3.UP * 1.26, Vector3(0.42, 2.56, 0.42), "Support")

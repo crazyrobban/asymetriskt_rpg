@@ -29,6 +29,8 @@ var loadout_height: int:
 
 var _climb_move := 0
 var _near_edge := false
+var _climb_entry := ""
+var _hint_wait := 0.0
 var _spell_hint := ""
 var _spell_range := 0.0
 var _aim := Vector2.INF
@@ -113,6 +115,14 @@ func _process(delta: float) -> void:
 		_sneak = player.sneaking
 		_block = player.is_blocking
 		queue_redraw()
+	if role == "Rogue":
+		_hint_wait -= delta
+		if _hint_wait <= 0.0 or (_climb_entry and not player.is_on_floor()):
+			_hint_wait = 0.09
+			var cue := ClimbPrompt.hint(player)
+			if _climb_entry != cue:
+				_climb_entry = cue
+				queue_redraw()
 	if _climb_move != player.climb.pose.move or _near_edge != player.climb.near_edge \
 			or _climb_move == ClimbPrompt.Motion.BRACE:
 		_climb_move = player.climb.pose.move
@@ -160,8 +170,8 @@ func _draw() -> void:
 		_reward_banner()
 	if values.x <= 0 or player.hands_busy:
 		return
-	if _near_edge or player.climb.active:
-		ClimbPrompt.draw(self, player)
+	if _near_edge or player.climb.active or _climb_entry:
+		ClimbPrompt.draw(self, player, _climb_entry)
 		if player.climb.active:
 			return
 	if _spell_hint:

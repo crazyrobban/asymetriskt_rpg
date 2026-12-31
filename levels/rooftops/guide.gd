@@ -39,7 +39,7 @@ func update_step(player, checkpoint: bool, crossed: bool, returned: bool) -> voi
 			return
 		var extra: bool = player.is_on_floor() and player.position.x > 4.5 and z < 2.5
 		next = EXTRA if extra and not player.climb.near_edge else RETURN
-	elif pose.move == Motion.DROP or (checkpoint and player.position.y < Court.DECK - 0.23):
+	elif checkpoint and (pose.move == Motion.DROP or player.position.y < Court.DECK - 0.23):
 		next = MISSED
 	elif checkpoint:
 		if _step == MISSED and x > 1.15 and not pose.active:
@@ -108,7 +108,7 @@ func _draw() -> void:
 		MISSED:
 			title = "Try the crossing again"
 			part = 2
-			line = "Tap jump again as your boot hits the wall."
+			line = "Press away + Space as your boot hits the wall."
 			hint = "Press R to line up and try again."
 		COMPLETE:
 			title = "Crossing complete"

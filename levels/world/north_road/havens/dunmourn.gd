@@ -67,7 +67,8 @@ static func _parish(q: Quarter) -> void:
 			B.lot(q, B.TENT if j > 0 else B.RUIN, x, 14.38*j, -90*s)
 			B.cargo(q, B.HEAP, 18.28*s, j*22.44, 37)
 		Fort.brazier(q, q.point(4.09*s, -32.3))
-		Fort.brazier(q, q.point(4.38*s, 31.7))
+		# Leave a shoulder camera's width on the turn toward the loading bay.
+		Fort.brazier(q, q.point(4.38*s, 30.45))
 	B.lot(q, B.KILN, -22.68, 6.54, 90)
 	B.lot(q, B.RUIN, -22.68, -3.76, 91)
 	B.cargo(q, B.HURDLES, -5.83, 29.69, -11)

@@ -7,6 +7,7 @@ const Wayside := preload("res://levels/world/north_road/wayside.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Craft := preload("res://levels/world/architecture.gd")
 const Inn := preload("res://levels/world/tavern/inn.gd")
+const ClimbPrompt := preload("res://player/climbing/prompt.gd")
 const Court := preload("res://levels/rooftops/court.gd")
 const Passages := preload("res://levels/world/north_road/passages.gd")
 const Market := preload("res://levels/world/north_road/market.gd")
@@ -73,6 +74,9 @@ func build(root: Node3D, village: Village, p: Vector3, side: int, rng: RandomNum
 	court.name = "KestrelCourt"
 	court.position = p + Court.MARKET
 	root.add_child(court)
+	for front in [Vector3.BACK, Vector3.FORWARD]:
+		ClimbPrompt.mark(court, front * Court.DEPTH * 0.5, -front)
+	ClimbPrompt.mark(court, Vector3.UP * Court.DECK, Vector3.LEFT, true)
 	_fair(p + Vector3.BACK * 25.65, 8.82)
 	_fair(p + Vector3.FORWARD * 17.4, 4.35, true)
 	_garden(p + Vector3(15.75 * side, 0, 21.7))

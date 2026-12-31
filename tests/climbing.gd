@@ -85,6 +85,11 @@ func run() -> void:
 		await frames(4)
 		player = current_scene.player
 		pose = player.climb.pose
+		var timer: Control = current_scene.get_node("HUD/NextImp")
+		var actions: Control = current_scene.get_node("HUD/Controls")
+		var guide: Control = current_scene.get_node("HUD/Guide")
+		check(timer.position.y > guide.position.y + 90 and not timer.get_rect().intersects(actions.get_rect()),
+				"Imp countdown overlaps the practice shortcuts")
 		key(KEY_9, true)
 		key(KEY_9, false)
 		if role == "Rogue":
@@ -133,6 +138,7 @@ func gallery() -> void:
 	key(KEY_W, false)
 	check(pose.move == Motion.HANG and not player.is_on_floor(), "Holding Space climbed without a second press")
 	check(not player.sneaking and not player.is_blocking and not player.hud.hotbar.visible, "Grounded actions still active")
+	await pause_on_ledge()
 	var equipment: int = player.gear.worn
 	var sheathed: bool = player.model.human.sheathed
 	Input.action_press("attack")
@@ -167,6 +173,23 @@ func gallery() -> void:
 	await tap(KEY_R)
 	await frames(9)
 	check(player.position.distance_to(Vector3.UP * Court.DECK) < 0.01, "Retry missed the middle of the deck")
+
+
+func pause_on_ledge() -> void:
+	var point := player.position
+	for code: Key in [KEY_ESCAPE, KEY_I]:
+		await tap(code)
+		await frames(19)
+		check(paused and not player.hud.visible, "Menu left climbing controls active")
+		var phase := pose.phase
+		await tap(KEY_R)
+		await tap(KEY_9)
+		await frames(4)
+		check(phase == pose.phase and pose.move == Motion.HANG, "Practice shortcut interrupted a paused grip")
+		await tap(KEY_ESCAPE)
+		await frames(22)
+		check(not paused and player.hud.visible and not player.hud.hotbar.visible, "Menu lost the climbing HUD")
+		check(pose.move == Motion.HANG and point.distance_to(player.position) < 0.001, "Menu lost the grip")
 
 
 func brace(toward: Key) -> void:

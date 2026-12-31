@@ -65,10 +65,12 @@ func _walk(yaw: float, limit: float, sprint := false, stop := true) -> void:
 
 
 func _first_grip() -> void:
+	check(Prompt.hint(player) == "Catch", "The first jump was not signposted")
 	await tap(KEY_SPACE)
 	await until(Motion.HANG)
 	key(KEY_W, false)
 	check(pose.wood, "Missed the wood grip on " + landmark.name)
+	check(Prompt.hint(player).is_empty(), "A ground hint followed the Rogue up the wall")
 
 
 func _market() -> void:
@@ -93,13 +95,16 @@ func _gate(side: int) -> void:
 	check(player.is_on_floor() and not pose.active, "Patrol lane interrupted")
 	await place(road.plan.sanctuary_approach("dunmourn"))
 	await _walk(0.0, -0.92, true)
+	physics_frame.connect(_watch_gate)
 	await _walk(yaw, -5.39, false, false)
+	physics_frame.disconnect(_watch_gate)
 	await _first_grip()
 	_check_overhang()
 	await tap(KEY_SPACE)
 	await until(Motion.FREE)
 	await _walk(yaw, -0.18)
 	check(absf(landmark.to_local(player.global_position).y - Lookout.STAGE) < 0.01, "Stage is not walkable")
+	check(Prompt.hint(player) == ("A" if side > 0 else "D"), "Wrong approach key at the kickboard")
 	await brace(KEY_A if side > 0 else KEY_D)
 	await frames(9)
 	var away := KEY_D if side > 0 else KEY_A
@@ -122,6 +127,13 @@ func _gate(side: int) -> void:
 	await frames(6)
 	check(player.is_on_floor() and absf(landmark.to_local(player.global_position).y) < 0.01,
 			"Failed to drop to the street")
+
+
+func _watch_gate() -> void:
+	var camera := root.get_camera_3d()
+	if camera and not failed:
+		check(camera.global_position.distance_to(player.orbit.global_position) > 2.4,
+				"The gate furniture forced the camera into the Rogue")
 
 
 func _check_overhang() -> void:
