@@ -112,6 +112,8 @@ func run() -> void:
 			"Practice wrote its equipment to disk")
 	await gallery()
 	await timing()
+	for angle in [-44, 0, 44]:
+		await cancelled_approach(angle)
 	await contact_frame()
 	await crossing()
 	await second_roof()
@@ -260,6 +262,33 @@ func watch_flight() -> void:
 		if pose.move == Motion.HANG:
 			break
 	check(pose.move == Motion.HANG and nearest > 2.0, "The camera lost the wall jump")
+
+
+func cancelled_approach(angle: int) -> void:
+	# Facing away, jump backwards then release the key before contact.
+	# Follow the world camera through the handoff from the arm to the orbit.
+	await place(Vector3.UP * Court.DECK, -PI / 2.0 + deg_to_rad(angle))
+	key(KEY_S, true)
+	await tap(KEY_SPACE)
+	await frames(15 if angle == 0 else 40)
+	key(KEY_S, false)
+	check(player.climb.approaching and absf(player.shoulder.rotation.y) > 0.30,
+			"Did not preview the backward approach")
+	var eye := root.get_camera_3d()
+	var previous := eye.global_basis.z
+	var last := eye.global_position
+	var max_swing := 0.0
+	var max_travel := 0.0
+	for i in 94:
+		await physics_frame
+		max_swing = maxf(max_swing, previous.angle_to(eye.global_basis.z))
+		max_travel = maxf(max_travel, eye.global_position.distance_to(last))
+		last = eye.global_position
+		previous = eye.global_basis.z
+	check(max_swing < 0.10 and max_travel < 0.48, "Camera snapped back on a cancelled approach")
+	var camera := eye.global_basis.z.slide(Vector3.UP).normalized()
+	check(player.is_on_floor() and not pose.active and camera.dot(player.orbit.global_basis.z) > 0.999,
+			"The view stayed out of alignment with movement after a missed wall")
 
 
 func contact_frame() -> void:

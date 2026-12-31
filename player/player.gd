@@ -497,7 +497,7 @@ func _physics_process(delta: float) -> void:
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0
 
 	# Allow the arm to frame a backward approach until the wall kick.
-	if not climb.approaching or target_lock.target:
+	if target_lock.target or (not climb.approaching and not shoulder.wall_preview):
 		target_lock.track(delta)
 	_face_movement(direction, drawn or focusing, striking, delta)
 	if climb.pose.approach > 0.0:
