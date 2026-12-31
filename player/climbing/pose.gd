@@ -166,7 +166,8 @@ func _leg(model, side: float, ankle: Vector3, yaw: float, pitch: float, ease := 
 	foot.basis = (_hips.basis * thigh.basis * shin.basis).inverse() * shoe
 
 
-func _ankle(model, side: float, rim: Vector3, t: float, slide: float, step: float) -> void:
+func _ankle(model, side: float, rim: Vector3, pose: Motion, slide: float, step: float) -> void:
+	var t := pose.ascent
 	var lead := side > 0
 	var ankle := Vector3(side * 0.20 + slide, -1.43 if lead else -1.62, 0.187 if lead else 0.204)
 	if not model.human.equipment & Gear.SLOT_MASKS.Shoes:
@@ -175,6 +176,18 @@ func _ankle(model, side: float, rim: Vector3, t: float, slide: float, step: floa
 	var yaw := 1.18 if lead else 0.87
 	var pitch := 0.64 if lead else 0.33
 	ankle.y += 0.10 * step
+	if pose.open_below:
+		# Let the boots trail the hips on a beam. Tuck both legs just
+		# before the leading knee swings up and over the edge.
+		var swing := sin(4.0 * PI * pose.phase) * 0.045 if pose.move == Motion.HANG else 0.0
+		if pose.move == Motion.CATCH:
+			swing = -0.21 * sin(pose.phase * PI)
+		var loose := 1.0 - smoothstep(0.06, 0.37, t)
+		var trail := Vector3(side * 0.118 - slide * 0.58, -1.60 if lead else -1.73, 0.72 if lead else 0.53)
+		trail.z += swing + 0.12 * step
+		ankle = ankle.lerp(trail, loose)
+		yaw = lerpf(yaw, 0.31 if lead else 0.16, loose)
+		pitch = lerpf(pitch, -0.69 if lead else -0.50, loose)
 	# Drive off the left boot, bring the right knee around the elbow and
 	# plant that foot on the coping before the second foot leaves the wall.
 	if lead:
@@ -241,7 +254,7 @@ func _support(model, pose: Motion) -> void:
 		var release := smoothstep(0.59, 0.79, t) if side > 0 else smoothstep(0.64, 0.82, t)
 		wrist.y += 0.045 * smoothstep(0.0, 0.30, release)
 		_arm(model, side, wrist - shift, lean, release)
-		_ankle(model, side, rim - shift, t, slide, reach)
+		_ankle(model, side, rim - shift, pose, slide, reach)
 
 
 func _brace(model, t: float) -> void:

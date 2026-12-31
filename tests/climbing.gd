@@ -4,6 +4,7 @@ extends SceneTree
 const Slots := preload("res://characters/slots.gd")
 const Court := preload("res://levels/rooftops/court.gd")
 const Motion := preload("res://player/climbing/motion.gd")
+const Sounds := preload("res://player/climbing/foley.gd")
 const Prompt := preload("res://player/climbing/prompt.gd")
 const PRACTICE := "res://levels/rooftops/practice.tscn"
 const ARENA := "res://levels/block_practice.tscn"
@@ -110,6 +111,7 @@ func run() -> void:
 	await crossing()
 	await second_roof()
 	await obstructions()
+	_remote_cues()
 	check(not failed, "A climbing regression failed")
 	key(KEY_9, true)
 	key(KEY_9, false)
@@ -357,3 +359,23 @@ func obstructions() -> void:
 	check(pose.move == Motion.DROP, "Removing a wall left the Rogue suspended")
 	await frames(44)
 	check(player.is_on_floor() and not pose.active, "Failed to recover after the wall disappeared")
+
+
+func _remote_cues() -> void:
+	# Two steps in the same direction. A lost packet between them hides the
+	# one-frame hang and the next swing's first quarter. Duplicates are normal.
+	var sounds := Sounds.new()
+	current_scene.add_child(sounds)
+	var heard: Array[StringName] = []
+	sounds.played.connect(func(cue: StringName): heard.append(cue))
+	var state := Motion.new()
+	for t in [0.0, 0.3, 0.3, 0.7, 0.96, 0.33, 0.33, 0.85]:
+		var data := Vector4(Motion.RIGHT, t, 1.81, 0.41)
+		check(Motion.valid(data), "Rejected a valid shimmy")
+		state.follow(data, 1.0)
+		sounds.sync(state)
+	check(heard == [&"grip", &"grip", &"grip", &"grip"], "Wrong cue count after a lost packet")
+	for wrong in [Motion.DROP + 1, Motion.OVERHANG, Motion.OVERHANG + Motion.DROP, 1.5, INF]:
+		check(not Motion.valid(Vector4(wrong, 0.1, 0, 0)), "Accepted an invalid climbing pose")
+	check(not Motion.valid(Vector4(Motion.HANG, 1.1, 1.81, 0.41)), "Accepted an invalid animation phase")
+	check(not Motion.valid(Vector4(Motion.HANG, 0.1, NAN, 0.41)), "Accepted an invalid ledge height")

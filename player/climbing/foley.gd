@@ -50,6 +50,10 @@ func sync(pose: Motion) -> void:
 			Motion.PULL, Motion.LOWER: _play(&"haul", 1.2, -3.2)
 			Motion.DROP: _play(&"let_go", 1.45, -5.0)
 	if _last == Motion.LEFT or _last == Motion.RIGHT:
+		# The one-tick pause between steps may fall between packets.
+		# Count the first hand even if a late packet skipped its approach.
+		if pose.phase < _phase:
+			_phase = 0.0
 		if _phase < 0.26 and pose.phase >= 0.26:
 			_play(&"timber" if pose.wood else &"grip", pose.height, -9.0, 1.13)
 		if _phase < 0.68 and pose.phase >= 0.68:

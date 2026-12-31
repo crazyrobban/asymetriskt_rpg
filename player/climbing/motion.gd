@@ -4,6 +4,9 @@ extends RefCounted
 
 enum { FREE, BRACE, KICK, CATCH, HANG, LEFT, RIGHT, PULL, LOWER, DROP }
 
+# Reserve the next bit of the move ID for dangling feet. The sign still
+# encodes the contact material. Neither flag needs a second network update.
+const OVERHANG := 1 << 4
 const WINDOW := 0.30
 const CATCH_TIME := 0.24
 const STEP_TIME := 0.48
@@ -17,6 +20,7 @@ var phase := 0.0
 var height := 0.0
 var distance := 0.0
 var wood := false
+var open_below := false
 
 var active: bool:
 	get: return move != FREE
@@ -34,6 +38,7 @@ func start(next: int) -> void:
 	move = next
 	phase = 0.0
 	if next == FREE or next == KICK or next == DROP or next == BRACE:
+		open_below = false
 		height = 0.0
 		distance = 0.0
 
@@ -41,16 +46,22 @@ func start(next: int) -> void:
 func snapshot() -> Vector4:
 	if not active and phase == 0.0:
 		return Vector4.ZERO
-	return Vector4(-move if wood else move, phase, height, distance)
+	var kind := move | OVERHANG if open_below else move
+	return Vector4(-kind if wood else kind, phase, height, distance)
 
 
 static func valid(data: Vector4) -> bool:
-	return data.is_finite() and data.x == roundf(data.x) and absf(data.x) <= DROP \
+	if not data.is_finite() or data.x != roundf(data.x) or absf(data.x) > OVERHANG + LOWER:
+		return false
+	var kind := absi(int(data.x))
+	return (kind <= DROP or (kind >= OVERHANG + CATCH and kind <= OVERHANG + LOWER)) \
 			and data.y >= 0.0 and data.y <= 1.0 and absf(data.z) < 2.5 and absf(data.w) < 1.5
 
 
 func follow(data: Vector4, weight: float) -> void:
-	var kind := absi(int(data.x))
+	var encoded := absi(int(data.x))
+	open_below = (encoded & OVERHANG) != 0
+	var kind := encoded & ~OVERHANG
 	if move != kind or data.y < phase:
 		weight = 1.0
 	move = kind

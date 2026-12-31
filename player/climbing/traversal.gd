@@ -56,6 +56,7 @@ func _grab(player, edge: Ledge, move: int) -> void:
 	_wall = ledge.wall
 	normal = edge.normal
 	pose.wood = edge.wood
+	pose.open_below = edge.open_below
 	if move in [Motion.CATCH, Motion.LOWER]:
 		# Holding a direction through the catch shouldn't start a shimmy.
 		_release_side = absf(Input.get_axis("move_left", "move_right")) > 0.5

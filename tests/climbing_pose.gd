@@ -59,6 +59,8 @@ func run() -> void:
 		await until(Motion.HANG)
 		await tap(KEY_CTRL)
 		await until(Motion.FREE)
+		await frames(32)
+		await _free_hang()
 		physics_frame.disconnect(sample)
 		await frames(38)
 		check(player.is_on_floor() and player.model.crouch < 0.02, "Did not rise from landing")
@@ -68,11 +70,32 @@ func run() -> void:
 			check(player.model.human.off_weapon.visible, "Lost the torch on landing")
 		if failed:
 			break
-	check(_ticks > 950, "Missing animation samples")
+	check(_ticks > 1800, "Missing animation samples")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
 		print("PASS: %d climbing poses, grips, extension, knee and foot clearance, equipped loadouts and landings" % _ticks)
 	quit(1 if failed else 0)
+
+
+func _free_hang() -> void:
+	# Leave the street open beneath a thin timber stage.
+	Court.climbable(current_scene, Vector3(15, 2.72, 0), Vector3(6, 0.42, 4), "Beam", &"wood")
+	await place(Vector3(15, 0, 4.07))
+	key(KEY_W, true)
+	await tap(KEY_SPACE)
+	await until(Motion.HANG)
+	key(KEY_W, false)
+	check(pose.open_below, "No free hang on the beam")
+	await frames(132)
+	await tap(KEY_A)
+	await until(Motion.HANG)
+	await tap(KEY_SPACE)
+	await until(Motion.FREE)
+	await frames(18)
+	await tap(KEY_CTRL)
+	await until(Motion.HANG)
+	await tap(KEY_CTRL)
+	await until(Motion.FREE)
 
 
 func sample() -> void:
@@ -108,6 +131,8 @@ func sample() -> void:
 			var depth := offset.dot(edge.normal)
 			if offset.y < 0.0:
 				check(depth > -0.003, "Joint crossed the wall " + side + part)
+			if part == "Foot" and pose.open_below and pose.move == Motion.HANG:
+				check(depth > 0.38, "Missing leg swing " + side)
 			if part == "Hand" and grip:
 				check(absf(offset.y - 0.04) < 0.027 and absf(depth - 0.042) < 0.028,
 						"Lost hand contact " + side)

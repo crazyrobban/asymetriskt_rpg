@@ -15,6 +15,7 @@ var hang: Vector3
 var stand: Vector3
 var corner: Vector3
 var wood := false
+var open_below := false
 
 
 func _ray(player: CharacterBody3D, start: Vector3, end: Vector3) -> Dictionary:
@@ -49,6 +50,10 @@ func _set_edge(player, body: StaticBody3D, point: Vector3, outward: Vector3) -> 
 	hang = lip + normal * CLEARANCE - Vector3.UP * (1.81 * player.model.rig.scale.y)
 	corner = lip + normal * CLEARANCE + Vector3.UP * 0.025
 	stand = lip - normal * STEP_IN + Vector3.UP * 0.025
+	# An overhanging platform supports the hands but gives the boots
+	# nothing to push against. Sample once per grip, including sidesteps.
+	var shin := lip - Vector3.UP * 1.33
+	open_below = _ray(player, shin + normal * 0.22, shin - normal * 0.14).is_empty()
 	wood = wall.get_meta(&"footstep_surface", &"stone") == &"wood"
 	var floor_hit := _ray(player, stand + Vector3.UP * 0.12, stand + Vector3.DOWN * 0.12)
 	if floor_hit.get("collider") != wall or floor_hit.normal.y < 0.98:

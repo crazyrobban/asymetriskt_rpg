@@ -77,6 +77,7 @@ func _market() -> void:
 	await _walk(-PI / 2.0, -0.9, true)
 	await _walk(0.0, -5.7, false, false)
 	await _first_grip()
+	check(not pose.open_below, "Feet dangled in front of solid timber")
 	check(player.climb.ledge and player.climb.ledge.wall == landmark.get_node("Storehouse"),
 			"Market lane missed Kestrel Court")
 
@@ -94,6 +95,7 @@ func _gate(side: int) -> void:
 	await _walk(0.0, -0.92, true)
 	await _walk(yaw, -5.39, false, false)
 	await _first_grip()
+	_check_overhang()
 	await tap(KEY_SPACE)
 	await until(Motion.FREE)
 	await _walk(yaw, -0.18)
@@ -105,6 +107,7 @@ func _gate(side: int) -> void:
 	await tap(KEY_SPACE)
 	key(away, false)
 	await until(Motion.HANG)
+	_check_overhang()
 	check(player.climb.ledge and player.climb.ledge.wall == landmark.get_node("WallWalk"), "Missed the rampart")
 	await tap(KEY_SPACE)
 	await until(Motion.FREE)
@@ -113,8 +116,24 @@ func _gate(side: int) -> void:
 			"Could not walk along the rampart")
 	await tap(KEY_CTRL)
 	await until(Motion.HANG)
+	_check_overhang()
 	await tap(KEY_CTRL)
 	await until(Motion.FREE)
 	await frames(6)
 	check(player.is_on_floor() and absf(landmark.to_local(player.global_position).y) < 0.01,
 			"Failed to drop to the street")
+
+
+func _check_overhang() -> void:
+	var data := pose.snapshot()
+	check(pose.open_below and Motion.valid(data), "Missing exposed beam pose")
+	var remote := Motion.new()
+	remote.follow(data, 0.2)
+	check(remote.open_below and remote.wood and remote.move == Motion.HANG, "Guest missed the overhang")
+	if not player.climb.ledge:
+		return
+	var edge = player.climb.ledge
+	var rig: Skeleton3D = player.model.human.skeleton
+	for name in ["LeftFoot", "RightFoot"]:
+		var ankle := rig.to_global(rig.get_bone_global_pose(rig.find_bone(name)).origin)
+		check((ankle - edge.lip).dot(edge.normal) > 0.39, "Boot braced against air")
