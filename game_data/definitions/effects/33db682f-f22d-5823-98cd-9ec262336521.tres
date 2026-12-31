@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 3,
+"chance": 100,
+"duration": 6,
+"interval": 1
+},
+&"internal_name": "dot_burn",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Burn",
+&"uuid": "33db682f-f22d-5823-98cd-9ec262336521"
+}

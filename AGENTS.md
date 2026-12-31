@@ -19,6 +19,28 @@ The single-player prototype uses Godot 4.8. Open `project.godot` and press F5 fo
 
 The planned build script will export Linux and Windows executables into `build/`. Track the script and keep `build/`, `.godot/`, and export credentials out of Git.
 
+Before building a foundational system, check what the project's Godot version and shared code already provide. Prefer reuse, extension or a combination when it serves the requested design, usability, performance and technical needs. Choose custom code when it serves those needs better. Preserve requested behaviour and future design options. Explain significant trade-offs. Keep gameplay calculations shared across [Game Lab and the game](tools/game_lab/README.md#reusing-godot-and-shared-gameplay-code).
+
+### Gameplay modifier support
+
+When adding or changing numerical gameplay properties, make suitable values available to the shared modifier system by default. Give designers control over [which stats accept modifiers](tools/game_lab/README.md#which-stats-accept-modifiers). Apply the same rule to every source, including traits, equipment and temporary effects. A locked stat ignores attempted modifiers. Leave its value and unrelated effects intact. Preserve technical safety limits and existing explicit choices. Verify both allowed and locked cases in the supported preview and gameplay paths.
+
+## Guideline conflict check
+
+Keep the check proportional to the change. It is part of the work and adds no approval step.
+
+1. Before implementation, compare the proposed approach with the user's intended outcome, task completion checks and relevant guidelines. Look for lost functionality, unnecessary complexity and conflicting requirements.
+2. Resolve implementation choices within the agreed scope. If a design preference conflicts with an explicit requirement, preserve the requirement and explain the trade-off. Ask only when an unresolved choice needs the user's decision.
+3. Before completion, verify the result against the same requirements and the affected workflows. Report material conflicts, how they were resolved and any remaining gaps.
+
+## Game Lab beta
+
+Follow the [Game Lab usability guidelines](tools/game_lab/README.md#game-lab-usability). Keep common tasks simple with sensible defaults, familiar controls and plain language. Make advanced settings discoverable and collapsed by default. Keep active changes, their scope and errors visible. Let designers inspect, override and reset automatic choices where applicable. Check the ordinary workflow as well as the advanced one.
+
+When asked to “add to ideas” during Game Lab work, use [Game Lab ideas](tools/game_lab/IDEAS.md) in English. Keep gameplay proposals on the [general idea board](IDEAS.md) in Swedish. Split mixed proposals by topic and link between the two boards. Use the [refinement checklist](tools/game_lab/refinement_checklist.md) for agreed work.
+
+Game Lab saves editable resources under `game_data/definitions/`. Gameplay reads the separate `game_data/published/` resources. The previous `game_data/published.tres` is a migration source. Preserve UUIDs across both copies. Use isolated paths under `.godot/` for publication tests. See [the publishing guide](tools/game_lab/README.md#publish-one-definition) and [session handover](SESSION_HANDOVER.md).
+
 ## Structure and style
 
 When adding gameplay code, group related scenes and scripts by feature. Use `assets/` for shared resources and `tests/` for automated checks. For GDScript, use tabs for indentation, `snake_case` for files and functions, and `PascalCase` for classes. No formatter or linter is configured.

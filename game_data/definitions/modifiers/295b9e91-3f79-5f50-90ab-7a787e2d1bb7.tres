@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"stat": "94313d55-5dc2-5f52-8810-615e797f4811"
+},
+&"internal_name": "boost_strength",
+"kind": "Modifiers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Strength +5",
+&"uuid": "295b9e91-3f79-5f50-90ab-7a787e2d1bb7"
+}
