@@ -488,6 +488,10 @@ Green magic restores up to **18 HP** to a wounded ally. Gold magic takes **2.5 s
 
 In **Combat Practice**, press **7** or run `levels/cinder_trial/trial.tscn` with **F6**. Press **Enter** at the gate for the introduction, or walk within 12 metres to wake **Gorgomoth, the Cinder King**. Moving skips the close-up. Press **R** to retry or **7** to return to practice.
 
+Watch the three pairs of eyes open in sequence. Circle Gorgomoth to catch his gaze, then watch the brow tighten and the lip curl before a strike. A counter during **Exposed** draws a stronger flinch. The reaction leaves attack timing unchanged.
+
+[Rebuild the model and inspect the facial rig in Blender](tools/imp/README.md#cinder-king).
+
 | Attack | Damage before armor | How to counter it |
 | --- | ---: | --- |
 | King’s Reap | 36 | With target lock, double-tap **A** to dodge into the low sweep. You can also get behind him or leave the six-metre arc. |
@@ -707,6 +711,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_warband.gd` | Practice shortcuts, randomized armor, two-handed contact, crossbow aiming, cover, block, dodge and bolts in flight |
 | `godot --headless --path . --fixed-fps 60 --script tests/imp_shaman.gd` | Healing, interruptions, contested resurrection, weapon pickup around obstacles, half health, resumed attacks and single XP credit |
 | `godot --headless --path . --fixed-fps 60 --script tests/cinder_king.gd` | Isolated placement, practice entry, rig, wake, pause, defeat, chest, retry and save isolation |
+| `godot --headless --path . --fixed-fps 60 --script tests/cinder_face.gd` | Check all six eyes during the reveal, the warning expressions, gaze, directional flinches and sword stability. |
 | `godot --headless --path . --fixed-fps 60 --script tests/cinder_attacks.gd` | Blade contact, fissure, volleys, cover, block, dodge, fury and cancellation. Also try `--fixed-fps 30` with `-- 30` after the script, or 120 for both. |
 | `godot --headless --path . --fixed-fps 60 --script tests/cinder_duel.gd` | Fight with all three classes using player inputs and check pursuit against sprinting opponents |
 | `godot --headless --path . --fixed-fps 60 --script tests/shields.gd` | Shield armor, durability, breakage, swaps, drops, legacy saves and slot isolation |

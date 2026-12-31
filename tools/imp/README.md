@@ -27,7 +27,7 @@ The [warband](../../docs/screenshots/imp-warband.jpg) uses the same source rig. 
 
 ## Cinder King
 
-The [Cinder Trial](../../README.md#cinder-trial) uses the same source imp. The [builder](king/build.py) reshapes the skin and extends the rig to 45 bones. The usual imp export and the warband builder leave the boss alone.
+The [Cinder Trial](../../README.md#cinder-trial) uses the same source imp. The [builder](king/build.py) reshapes the skin and extends the rig to 61 bones. Sixteen facial controls move the brows, muzzle and all twelve eyelids. The usual imp export and the warband builder leave the boss alone.
 
 Run from the repository root with Blender 5.3 and Godot 4.8.
 
@@ -37,13 +37,27 @@ blender --background --factory-startup --disable-autoexec tools/imp/demon_imp.bl
 godot --headless --path . --editor --import --quit
 godot --headless --path . --fixed-fps 60 --script tests/smoke.gd
 godot --headless --path . --fixed-fps 60 --script tests/cinder_king.gd
+godot --headless --path . --fixed-fps 60 --script tests/cinder_face.gd
 godot --headless --path . --fixed-fps 60 --script tests/cinder_attacks.gd
 godot --headless --path . --fixed-fps 60 --script tests/cinder_duel.gd
 ```
 
-Omit `-- --workfile build/Cinder-King.blend` for routine rebuilds. The optional copy requires a new filename and opens on the **Wake** action. Select **ImpRig** in the Action Editor to switch moves. **F12** renders the preview lighting. Godot animates the fire, pupils and final burn. The game loads only `enemies/cinder_king/king.glb`.
+Omit `-- --workfile build/Cinder-King.blend` for routine rebuilds. The optional copy requires a new filename and opens on the **Wake** action. Select **ImpRig** in the Action Editor to switch moves. Press **F12** for the **Visage** camera at frame 40, or select **Portrait** to see the wings. Godot handles the live gaze, flinches and fire. Commit `enemies/cinder_king/king.glb` alongside builder changes. Keep the optional `.blend` under `build/`.
 
 Edit body landmarks in `king/anatomy.py`, armor in `regalia.py`, the blade in `blade.py` and wing joints and weights in `flight.py`. Keep **Patina**, **Grain** and **Finish** intact. Bake both hands to **Greatsword** with `movement.py`. Update [sequences](king/sequences.py), [contact timing](../../enemies/cinder_king/assault.gd) and [preview markers](king/studio.py) together.
+
+### Face and bite
+
+Shape the skull, brow plates and ears in [visage.py](king/visage.py), the horns and diadem in [crown.py](king/crown.py) and the mouth in [maw.py](king/maw.py). The builder checks for tooth collisions from 0° to 46° in half-degree steps. Adjust the opening order and snarl in [expression.py](king/expression.py). Keep the lids closed in **Dormant**. Godot uses that pose as the limit for hit reactions.
+
+Only rebake the skin when [facial_detail.py](king/facial_detail.py) or its UV layout changes. Run this before the build above and commit `basalt.png`. Keep mipmaps on and use linear data. Red stores surface relief, green holds pigment and blue marks exposed embers. Preserve the region tags documented in [furnace.gdshader](../../enemies/cinder_king/furnace.gdshader).
+
+```sh
+blender --background --factory-startup --disable-autoexec tools/imp/demon_imp.blend \
+  --python-exit-code 1 --python tools/imp/king/facial_detail.py
+```
+
+### Arena audio and combat timing
 
 The seven original sound effects in [assets/audio/cinder_king](../../assets/audio/cinder_king/) were generated with Sound for this encounter. Only `vault.ogg`, the arena ambience, loops.
 

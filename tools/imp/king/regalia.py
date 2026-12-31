@@ -9,27 +9,29 @@ from kit import (
 
 
 # Aged bone stays cold, even when the metal beneath it is red-hot.
-IVORY = ("d0b38b", .26, .71)
-STAIN = ("875f4a", .27, .73)
-HOLLOW = ("190e16", .28, .81)
+IVORY = ("d1b993", .912, .69)
+STAIN = ("865c42", .912, .73)
+HOLLOW = ("150c12", .912, .81)
 
 
 def orbit(f):
     """The brow projects forward above a recessed, hollow orbit."""
     rings = []
-    for radius, y, color in [(1.37, .311, STAIN), (1.23, .486, IVORY), (1.0, .553, IVORY),
-                             (.91, .538, STAIN), (.87, .501, HOLLOW), (.73, .477, HOLLOW)]:
+    for radius, y, color in [(1.37, .311, STAIN), (1.24, .471, STAIN), (1.14, .529, IVORY),
+                             (1., .553, IVORY), (.95, .542, STAIN), (.88, .507, HOLLOW), (.73, .477, HOLLOW)]:
         row = []
-        for i in range(16):
-            a = tau * i / 16
+        for i in range(26):
+            a = tau * i / 26
             u, v = cos(a), sin(a)
             x = .273 + .202 * radius * u * (1 + .21 * v)
             z = .072 + radius * (.17 * v + .076 * u - .056 * u * u)
-            depth = y + .03 * v - .49 * x * x
+            depth = y + .03 * v - .49 * x * x + .012 * sin(a * 5 + radius * 2)
             row.append(f.vertex((x, depth, z), color, .90 + .1 * v))
         rings.append(row)
     f.bands(rings, caps=False)
-    f.faces.append(rings[-1])
+    center = f.vertex((.273, .431, .07), HOLLOW, .47)
+    for i, index in enumerate(rings[-1]):
+        f.faces.append([rings[-1][i - 1], index, center])
 
 
 def skull(f, center, size, broken=False):
@@ -38,21 +40,22 @@ def skull(f, center, size, broken=False):
     base = save @ Matrix.Translation(center) @ Matrix.Scale(size, 4)
     f.frame = base
     f.shell((0, -.035, 0), [(-.44, .24, .26), (-.24, .43, .314), (.02, .557, .326),
-                            (.32, .613, .441), (.554, .53, .44), (.716, .34, .288), (.796, .08, .102)],
-            [STAIN, STAIN, STAIN, IVORY, IVORY, IVORY, STAIN], 16)
+                            (.32, .613, .441), (.462, .59, .467), (.554, .53, .44), (.644, .452, .377),
+                            (.716, .34, .288), (.782, .187, .162), (.796, .08, .086)],
+            [STAIN, STAIN, STAIN, IVORY, IVORY, IVORY, IVORY, IVORY, IVORY, STAIN], 24)
     # Upper jaw tapers from beneath the cheekbones. No lower jaw survives.
     f.shell((0, .26, 0), [(-.53, .297, .194), (-.48, .34, .258), (-.365, .357, .265),
                           (-.173, .41, .168), (.091, .237, .153), (.276, .113, .14)],
-            [HOLLOW, STAIN, IVORY, STAIN, IVORY, IVORY], 14)
+            [HOLLOW, STAIN, IVORY, STAIN, IVORY, IVORY], 20)
     for s, _ in SIDES:
         f.frame = base @ Matrix.Diagonal((s, 1, 1, 1))
         orbit(f)
-        f.tube([(.021, .44, .156), (.118, .504, .191), (.29, .455, .289),
-                (.457, .36, .299), (.545, .18, .181)],
-               [.069, .105, .092, .074, .063], [STAIN, IVORY, IVORY, IVORY, STAIN], 9)
+        f.tube([(.011, .44, .154), (.059, .486, .153), (.128, .504, .209), (.217, .484, .273),
+                (.29, .455, .299), (.377, .411, .315), (.457, .36, .298), (.545, .18, .181)],
+               [.064, .074, .082, .083, .089, .072, .057, .045], [STAIN] + [IVORY] * 6 + [STAIN], 12)
         f.tube([(.527, -.008, .067), (.56, .197, -.033), (.473, .334, -.102),
                 (.313, .383, -.193), (.253, .389, -.374)],
-               [.058, .078, .097, .082, .049], [STAIN, IVORY, IVORY, IVORY, STAIN], 7)
+               [.058, .078, .097, .082, .049], [STAIN, IVORY, IVORY, IVORY, STAIN], 12)
         if broken and s < 0:
             f.tube([(.44, .093, .403), (.611, .066, .477), (.69, -.008, .561)],
                    [.151, .121, .084], [STAIN, HORN, STAIN], 8)
@@ -63,22 +66,23 @@ def skull(f, center, size, broken=False):
         f.plate([(.012, .54, -.278), (.059, .539, -.31), (.111, .518, -.283),
                  (.107, .516, -.201), (.032, .536, -.066), (.004, .538, -.127)], Y, .026, HOLLOW)
         f.tube([(.026, .517, .079), (.05, .532, -.062), (.139, .498, -.248), (.103, .49, -.312)],
-               [.067, .038, .036, .020], [IVORY, IVORY, STAIN, IVORY], 6)
+               [.067, .038, .036, .020], [IVORY, IVORY, STAIN, IVORY], 9)
         for i in range(4):
             x = .050 + .09 * i
             y = .483 - x * x * 1.41
             if i == 2:
                 tip = -.593 if broken and s > 0 else -.796
                 f.horn((x, y, -.404), (x + .021, y + .106, -.523), (x - .034, y + .024, tip),
-                       .062, [STAIN, IVORY, IVORY], 6, 6, 0, .66)
+                       .062, [STAIN, IVORY, IVORY], 9, 10, 0, .66)
             else:
                 h = .187 + .018 * sin(s + 2.45 * i)
                 if i == 1 and s < 0 and not broken:
                     h *= .42
                 if i == 3:
                     h *= .72
-                f.shell((x, y, -.432), [(-h, .034, .032), (-.71 * h, .046, .051), (0, .05, .055)],
-                        [IVORY, IVORY, STAIN], 6)
+                f.shell((x, y, -.432), [(-h, .022, .019), (-.95 * h, .035, .031),
+                                         (-.64 * h, .046, .051), (-.31 * h, .047, .054), (0, .042, .046)],
+                        [STAIN, IVORY, IVORY, STAIN, HOLLOW], 9)
     f.frame = save
 
 

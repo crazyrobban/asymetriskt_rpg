@@ -2,8 +2,10 @@
 
 [ext_resource type="Shader" path="res://enemies/cinder_king/furnace.gdshader" id="1"]
 [ext_resource type="Texture2D" path="res://levels/world/weathering.tres" id="2"]
+[ext_resource type="Texture2D" path="res://enemies/cinder_king/basalt.png" id="3"]
 
 [resource]
 resource_local_to_scene = true
 shader = ExtResource("1")
 shader_parameter/grain = ExtResource("2")
+shader_parameter/basalt = ExtResource("3")

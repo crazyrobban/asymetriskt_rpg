@@ -7,7 +7,9 @@ import bmesh
 import bpy
 
 
-def join(body, trim):
+def join(body, smith):
+    trim = smith.mesh("Relief")
+    soft = {i for i, ((_, tag, _), _) in enumerate(smith.finishes) if tag > .91}
     # The left-facing reliefs are mirrored in bind space. Restore outward
     # normals before joining them to the painted skin.
     mesh = bmesh.new()
@@ -17,8 +19,10 @@ def join(body, trim):
     mesh.normal_update()
     for face in mesh.faces:
         face.smooth = True
+    # Angle alone would split the normals across a nostril or an eyelid.
     for edge in mesh.edges:
-        edge.smooth = edge.is_manifold and edge.calc_face_angle(3.14) < .82
+        organic = edge.verts[0].index in soft and edge.verts[1].index in soft
+        edge.smooth = edge.is_manifold and (organic or edge.calc_face_angle(3.14) < .82)
     mesh.to_mesh(trim.data)
     mesh.free()
     bpy.ops.object.select_all(action="DESELECT")
@@ -42,19 +46,24 @@ def main():
     sys.dont_write_bytecode = True
     import anatomy
     import blade
+    import expression
     import flight
     import movement
     import regalia
+    import visage
+    import maw
     from kit import Smith
 
     rig = bpy.data.objects["ImpRig"]
     body = bpy.data.objects["Cinder"]
     anatomy.grow(rig, body)
     flight.extend_rig(rig)
+    expression.extend_rig(rig)
     trim = Smith(rig)
     anatomy.muscles(trim)
     anatomy.horns(trim)
-    anatomy.jaws(trim)
+    visage.sculpt(trim)
+    maw.teeth(trim)
     regalia.breast(trim)
     regalia.shoulders(trim)
     regalia.cuffs(trim)
@@ -62,7 +71,7 @@ def main():
     regalia.tassets(trim)
     blade.blade(trim)
     flight.wings(rig, trim)
-    join(body, trim.mesh("Relief"))
+    join(body, trim)
     rig.data.bones["Hatchet"].name = "Greatsword"
     movement.bake(rig)
     out = folder.parents[2] / "enemies" / "cinder_king" / "king.glb"
@@ -79,7 +88,7 @@ def main():
         # Keep the presentation camera, lighting and preview materials out of Godot.
         import studio
         studio.prepare(rig)
-        bpy.ops.wm.save_as_mainfile(filepath=str(target), copy=True, compress=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(target), copy=True, compress=True, relative_remap=False)
 
 
 if __name__ == "__main__":
