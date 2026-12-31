@@ -13,6 +13,7 @@ const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const Brandish := preload("res://player/brandish.gd")
+const Climbing := preload("res://player/climbing/traversal.gd")
 const Footsteps := preload("res://player/footsteps.gd")
 const Stamina := preload("res://player/stamina.gd")
 const Dodge := preload("res://player/dodge.gd")
@@ -30,6 +31,7 @@ var footsteps := Footsteps.new()
 var brandish := Brandish.new()
 var stamina := Stamina.new()
 var dodge := Dodge.new()
+var climb := Climbing.new()
 var _dodge_kind: Dodge.Kind
 var seated := false
 var hands_busy := false
@@ -43,6 +45,8 @@ var _window_focused := true
 var _strike_heading := 0.0
 var _takeoff_y := 0.0
 var _turn_rate := 0.0
+var _climb_camera := false
+var _view_y := 0.0
 var health := MAX_HEALTH
 var stasis: Stasis
 var door: Door
@@ -63,7 +67,7 @@ var drawn_shield: String:
 		return ""
 var is_blocking: bool:
 	get:
-		if hands_busy or spell_ready or not _controls_enabled or dodge.active or health <= 0 or attack.phase_progress() < Melee.RECOVERED:
+		if climb.active or hands_busy or spell_ready or not _controls_enabled or dodge.active or health <= 0 or attack.phase_progress() < Melee.RECOVERED:
 			return false
 		if not Input.is_action_pressed("block"):
 			return false
@@ -121,6 +125,7 @@ func set_resting(sit: bool, carry: bool) -> void:
 	attack.cancel()
 	cancel_spell()
 	if busy:
+		climb.reset()
 		_sneak_enabled = false
 		sneaking = false
 		$PaceIndicator.hide()
@@ -219,6 +224,7 @@ func take_damage(amount: int) -> void:
 		amount = roundi(amount * (100 - rating) / 100.0)
 	health = maxi(0, health - amount)
 	if health == 0:
+		climb.reset()
 		target_lock.clear()
 		cancel_spell()
 
@@ -247,6 +253,7 @@ func _ready() -> void:
 	get_window().focus_exited.connect(dodge.clear_taps)
 	attack = Melee.new(base_class, self)
 	model = ClassModel.new(base_class, character.get("appearance", {}))
+	model.climb = climb.pose
 	add_child(model)
 	model.human.add_to_group("blood_targets")
 	add_child(footsteps)
@@ -261,7 +268,7 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	# Handle Tab before keyboard focus navigation, but leave menus in control.
-	if hands_busy or not _controls_enabled or health <= 0:
+	if climb.active or hands_busy or not _controls_enabled or health <= 0:
 		return
 	if door and (stasis.handle(event) or door.handle(event, self)):
 		get_viewport().set_input_as_handled()
@@ -280,7 +287,7 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _controls_enabled:
 		return
-	if (hands_busy or spell_ready) and not event is InputEventMouseMotion:
+	if (climb.active or hands_busy or spell_ready) and not event is InputEventMouseMotion:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
@@ -314,7 +321,7 @@ func strike_direction() -> Vector3:
 
 
 func trauma_move() -> int:
-	if spell_ready or dodge.active or not _controls_enabled or health <= 0 or model.human.drawn_id != Gear.ITEMS.Dagger or is_blocking:
+	if climb.active or spell_ready or dodge.active or not _controls_enabled or health <= 0 or model.human.drawn_id != Gear.ITEMS.Dagger or is_blocking:
 		return -1
 	var forward := Vector3.FORWARD.rotated(Vector3.UP, _aim_heading())
 	for enemy in target_lock.aim_targets():
@@ -349,6 +356,37 @@ func _face_movement(direction: Vector3, drawn: bool, striking: bool, delta: floa
 	_turn_rate = 0.0
 
 
+func reset_traversal() -> void:
+	# A retry or a new map can teleport the player in the middle of a pull.
+	# Avoid blending from the old ledge or sounding a landing at the spawn.
+	climb.reset()
+	footsteps.reset_climb()
+	model.reset_airborne()
+	jumping = false
+	_takeoff_y = position.y
+	_turn_rate = 0.0
+	_climb_camera = false
+	orbit.position.y = _orbit_height
+	shoulder.rotation.y = 0.0
+
+
+func _climbing_motion(delta: float) -> void:
+	$PaceIndicator.hide()
+	_turn_rate = 0.0
+	jumping = climb.active or not is_on_floor()
+	sneaking = not jumping and _sneak_enabled
+	model.animate_motion(0.0, delta, jumping, sneaking)
+	footsteps.sync(model, 0.0, sneaking, not jumping)
+	_takeoff_y = position.y
+	# Follow the visible weight transfer instead of the capsule's L-shaped path.
+	if not _climb_camera:
+		_view_y = orbit.global_position.y
+	_climb_camera = true
+	var focus := global_position.y + 1.10 * model.rig.scale.y + 0.78 * model.rig.position.y
+	_view_y = lerpf(_view_y, focus, 1.0 - exp(-22.0 * delta))
+	orbit.position.y = maxf(0.26, _view_y - global_position.y)
+
+
 func _physics_process(delta: float) -> void:
 	target_lock.validate()
 	if door:
@@ -356,6 +394,14 @@ func _physics_process(delta: float) -> void:
 	stamina.advance(delta)
 	if seated:
 		attack.advance(delta)
+		return
+	var axis := Vector2.ZERO
+	if _controls_enabled and not focusing:
+		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if model.base_class == "Rogue" and climb.advance(self, delta, axis,
+			_controls_enabled and _window_focused and not hands_busy and health > 0):
+		attack.advance(delta)
+		_climbing_motion(delta)
 		return
 	var ready := not hands_busy and not spell_ready and _controls_enabled and is_on_floor() and health > 0 and not is_blocking and attack.progress >= 1.0
 	var slide := dodge.advance(delta, ready, _dodge_kind, _aim_heading(), stamina)
@@ -368,9 +414,6 @@ func _physics_process(delta: float) -> void:
 			_sneak_enabled = not _sneak_enabled
 	brandish.sync(model.human.equipment, model.human.sheathed)
 	var drawn := model.human.drawn_id != 0
-	var axis := Vector2.ZERO
-	if _controls_enabled and not focusing:
-		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var punch_contact := attack.advance(delta)
 	var skill := skill_slots.pressed() if _controls_enabled and not hands_busy and not spell_ready else ""
 	var sweep := drawn and skill == SkillSlots.SWEEP
@@ -422,7 +465,8 @@ func _physics_process(delta: float) -> void:
 	velocity.z = horizontal.z
 	if not is_on_floor():
 		velocity += get_gravity() * delta
-	elif not hands_busy and not focusing and not dodge.active and not striking and _controls_enabled and character.get("base_class") == "Rogue" \
+	elif health > 0 and not hands_busy and not focusing and not dodge.active and not striking \
+			and _controls_enabled and model.base_class == "Rogue" \
 			and Input.is_action_just_pressed("jump"):
 		_takeoff_y = position.y
 		jumping = true
@@ -438,6 +482,12 @@ func _physics_process(delta: float) -> void:
 			reset_physics_interpolation()
 	if is_on_floor():
 		jumping = false
+	elif jumping and not striking and not dodge.active and not is_blocking and _controls_enabled \
+			and not hands_busy and health > 0 and attack.progress >= 1.0:
+		climb.contact(self, horizontal)
+		if climb.active:
+			_climbing_motion(delta)
+			return
 	# Keep the toggle through jumps, but only grant stealth on the ground.
 	sneaking = not dodge.active and _sneak_enabled and is_on_floor()
 	$PaceIndicator.visible = hud.visible and not dodge.active and is_on_floor() \
@@ -446,8 +496,13 @@ func _physics_process(delta: float) -> void:
 	# Let the Rogue rise in frame instead of locking the camera to the jump.
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0
 
-	target_lock.track(delta)
+	# Allow the arm to frame a backward approach until the wall kick.
+	if not climb.approaching or target_lock.target:
+		target_lock.track(delta)
 	_face_movement(direction, drawn or focusing, striking, delta)
+	if climb.pose.approach > 0.0:
+		var toward := atan2(climb.normal.x, climb.normal.z)
+		model.rotation.y = lerp_angle(model.rotation.y, toward, climb.pose.approach)
 
 	if punch_contact:
 		attack.punch(self, -model.global_basis.z)
@@ -462,4 +517,9 @@ func _physics_process(delta: float) -> void:
 	footsteps.sync(model, pace, sneaking, is_on_floor() and not dodge.active and _controls_enabled)
 	if drawn:
 		attack.strike_with_weapon(self, previous, weapon.global_transform, delta)
-	orbit.position.y = _orbit_height - lift * 0.55 - 0.18 * model.crouch
+	var view := _orbit_height - lift * 0.55 - 0.18 * model.crouch
+	if _climb_camera:
+		orbit.position.y = move_toward(orbit.position.y, view, 2.5 * delta)
+		_climb_camera = not is_equal_approx(orbit.position.y, view)
+	else:
+		orbit.position.y = view

@@ -1,5 +1,8 @@
 extends Node3D
 
+const ClimbMotion := preload("res://player/climbing/motion.gd")
+const ClimbPose := preload("res://player/climbing/pose.gd")
+const ClimbFoley := preload("res://player/climbing/foley.gd")
 const Dodge := preload("res://player/dodge.gd")
 const DodgePose := preload("res://player/dodge_pose.gd")
 const Arc := preload("res://player/weapon_arc.gd")
@@ -14,6 +17,9 @@ const Gear := preload("res://inventory/gear.gd")
 const BASE := preload("res://player/human.glb")
 const RAIDER := preload("res://player/rogue.glb")
 
+var climb := ClimbMotion.new()
+var climbing_sounds: ClimbFoley
+var _climb_pose: ClimbPose
 var overhead := Overhead.new()
 var rig: Node3D
 var human: Human
@@ -74,12 +80,27 @@ func _joint(bone: String) -> Node3D:
 	return human.joint(bone) if human else rig.find_child(bone, true, false)
 
 
+func reset_airborne() -> void:
+	_jump = 0.0
+	_air_time = 0.0
+	if _climb_pose:
+		_climb_pose.reset()
+		climbing_sounds.sync(climb)
+
+
 func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		attack_progress := 1.0, blocking := false, move := Blade.Move.LEFT,
 		motion := Vector3.ZERO, dodge: Dodge = null, floor_normal := Vector3.UP) -> void:
 	if not human:
 		_animate_raider(speed, delta)
 		return
+	if climb.active and not _climb_pose:
+		_climb_pose = ClimbPose.new(self)
+		climbing_sounds = ClimbFoley.new()
+		add_child(climbing_sounds)
+	if _climb_pose:
+		_climb_pose.prepare(self, climb, delta, jumping)
+		climbing_sounds.sync(climb)
 	var dodging := dodge != null and dodge.active
 	if dodging:
 		speed = 0.0
@@ -93,12 +114,17 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	_jump = move_toward(_jump, 1.0 if jumping else 0.0, delta * 8.0)
 	rig.quaternion = Quaternion.IDENTITY
 	var ground := 0.0 if dodging else 1.0 - _jump
-	var target := 1.0 if human.sheathed else 0.0
+	var target := 1.0 if human.sheathed or climb.active else 0.0
+	if climb.active:
+		human.stow = 1.0
+	if human.off_id == Gear.ITEMS.Torch:
+		human.off_weapon.visible = not climb.active
 	# Combat and evasions take priority over finishing a draw.
 	if attack_progress < 1.0 or blocking or dodging:
 		human.stow = target
 	else:
 		human.stow = move_toward(human.stow, target, delta / 0.46)
+	human.stow = maxf(human.stow, climb.approach)
 	_advance_guard(blocking, attack_progress, delta)
 	# Step into and out of the weapon stance with the gait solver. Lunges
 	# and attack recovery still use the combat solver after the swing.
@@ -153,6 +179,15 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 			arm.rotation = arm.rotation.lerp(Vector3(1.13, 0.0, -0.12 if armed else 0.12), weight)
 			forearm.rotation = forearm.rotation.lerp(Vector3(0.49, 0.0, 0.0), weight)
 			human.set_focus(0.64 * weight)
+	if climb.approach > 0.0:
+		ClimbPose.approach(self, climb.approach)
+	if _climb_pose:
+		_climb_pose.apply(self, climb, delta)
+	if climb.active:
+		human.left_target = Transform3D.IDENTITY
+		human.main_target = Transform3D.IDENTITY
+		human.pose_details(1.0, 0.0, 0.4)
+		human.set_focus(0.63)
 	human.blink(delta)
 	human.apply_pose(0.006 * sin(_breath_phase) * idle)
 	var plant := 0.0 if dodging or stance_weight > 0.0 else brace

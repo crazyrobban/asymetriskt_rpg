@@ -7,7 +7,10 @@ const Skills := preload("res://characters/skill_slots.gd")
 const MOVEMENT := [
 	["W A S D", "Move"], ["Mouse", "Look around"], ["V", "Toggle walk"],
 	["Shift", "Hold to sprint"], ["C", "Toggle sneak"], ["Space", "Jump (Rogue only)"],
-	["A × 2", "Dodge left"], ["D × 2", "Dodge right"],
+	["A / D × 2", "Dodge left or right"],
+	["Space", "Pull up as a Rogue"], ["A / D", "Move along a ledge"],
+	["Ctrl", "Lower from edge or let go"],
+	["Away + Space", "Wall jump on contact"],
 ]
 const COMBAT := [
 	["Left click", "Attack"], ["Right click", "Hold to block"],

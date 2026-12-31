@@ -1,6 +1,7 @@
 extends Control
 ## The local player owns the overlays. Only redraw when a number, pose or short-lived effect changes.
 
+const ClimbPrompt := preload("res://player/climbing/prompt.gd")
 const Style := preload("res://interface/style.gd")
 const Subclasses := preload("res://characters/subclasses.gd")
 const Gear := preload("res://inventory/gear.gd")
@@ -26,6 +27,8 @@ var weapon_action := ""
 var loadout_height: int:
 	get: return (74 if compact else 146) + (36 if player.door else 0)
 
+var _climb_move := 0
+var _near_edge := false
 var _spell_hint := ""
 var _spell_range := 0.0
 var _aim := Vector2.INF
@@ -110,9 +113,14 @@ func _process(delta: float) -> void:
 		_sneak = player.sneaking
 		_block = player.is_blocking
 		queue_redraw()
+	if _climb_move != player.climb.pose.move or _near_edge != player.climb.near_edge \
+			or _climb_move == ClimbPrompt.Motion.BRACE:
+		_climb_move = player.climb.pose.move
+		_near_edge = player.climb.near_edge
+		queue_redraw()
 	_equipped()
 	trauma_ready = _recovery >= 1.0 and player.trauma_move() >= 0
-	hotbar.visible = values.x > 0 and not player.spell_ready and not player.hands_busy
+	hotbar.visible = values.x > 0 and not player.spell_ready and not player.hands_busy and not player.climb.active
 	if hotbar.visible:
 		hotbar.sync(player, trauma_ready, delta)
 
@@ -152,6 +160,10 @@ func _draw() -> void:
 		_reward_banner()
 	if values.x <= 0 or player.hands_busy:
 		return
+	if _near_edge or player.climb.active:
+		ClimbPrompt.draw(self, player)
+		if player.climb.active:
+			return
 	if _spell_hint:
 		if _aim.is_finite():
 			draw_set_transform(_aim)

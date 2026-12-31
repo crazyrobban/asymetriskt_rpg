@@ -330,14 +330,15 @@ func pose_details(progress: float, guard: float, curl := 0.0) -> void:
 	# Both sides of the cuff must follow the same morph, including clothing.
 	var sleeve := _body if _body.visible else _shirt
 	var left_relax := lerpf(support, 1.0, release) * free
-	if off_id == Gear.ITEMS.Torch:
+	var holding_torch := off_id == Gear.ITEMS.Torch and off_weapon.visible
+	if holding_torch:
 		left_relax = 0.0
 	_wardrobe.pose(hand, &"Relax_Right", release * free)
 	_wardrobe.pose(hand, &"Relax_Left", left_relax)
 	sleeve.set_blend_shape_value(sleeve.find_blend_shape_by_name("Relax_Right"), release * free)
 	sleeve.set_blend_shape_value(sleeve.find_blend_shape_by_name("Relax_Left"), left_relax)
 	_wardrobe.pose(hand, &"Clench_Right", release * (1.0 - free))
-	_wardrobe.pose(hand, &"Clench_Left", 0.65 if off_id == Gear.ITEMS.Torch else empty_left * (1.0 - free))
+	_wardrobe.pose(hand, &"Clench_Left", 0.65 if holding_torch else empty_left * (1.0 - free))
 
 
 # Keep brows, lashes and facial hair attached as the mouth and eyelids move.

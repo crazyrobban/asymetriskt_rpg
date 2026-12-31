@@ -1,0 +1,359 @@
+extends SceneTree
+## Drive the real player and court with physical key presses and isolated saves.
+
+const Slots := preload("res://characters/slots.gd")
+const Court := preload("res://levels/rooftops/court.gd")
+const Motion := preload("res://player/climbing/motion.gd")
+const Prompt := preload("res://player/climbing/prompt.gd")
+const PRACTICE := "res://levels/rooftops/practice.tscn"
+const ARENA := "res://levels/block_practice.tscn"
+
+var saves := DirAccess.create_temp("climb")
+var player: CharacterBody3D
+var court: Court
+var pose: Motion
+var failed := false
+
+
+func _initialize() -> void:
+	run.call_deferred()
+	create_timer(95.0).timeout.connect(func(): push_error("Climb test timed out"); quit(1))
+
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		push_error("%s  (%s, move %d)" % [message, player.position, pose.move])
+		failed = true
+
+
+func key(code: Key, down: bool, shift := false) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.pressed = down
+	event.shift_pressed = shift
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func tap(code: Key) -> void:
+	key(code, true)
+	await frames(2)
+	key(code, false)
+
+
+func until(move: int, n := 110) -> bool:
+	for i in n:
+		if pose.move == move:
+			return true
+		await physics_frame
+	check(false, "Did not reach move %d" % move)
+	return false
+
+
+func place(point: Vector3, yaw := 0.0) -> void:
+	player.climb.reset()
+	player.position = point + Vector3.UP * 0.04
+	player.velocity = Vector3.ZERO
+	player.orbit.rotation.y = yaw
+	player.model.rotation.y = yaw
+	player.jumping = false
+	player.reset_physics_interpolation()
+	await frames(12)
+
+
+func run() -> void:
+	Slots.directory = saves.get_current_dir()
+	# Running practice directly from the editor must not create a save.
+	change_scene_to_file(PRACTICE)
+	await scene_changed
+	player = current_scene.player
+	pose = player.climb.pose
+	check(Slots.active.is_empty() and player.model.base_class == "Rogue", "F6 needs an unsaved Rogue")
+	for role: String in ["Warrior", "Mage", "Rogue"]:
+		if Slots.create(Slots.CLASSES.find(role), role, role) != OK:
+			quit(1)
+			return
+		change_scene_to_file(ARENA)
+		await scene_changed
+		await frames(4)
+		player = current_scene.player
+		pose = player.climb.pose
+		key(KEY_9, true)
+		key(KEY_9, false)
+		if role == "Rogue":
+			await scene_changed
+			break
+		await frames(5)
+		check(current_scene.scene_file_path == ARENA, "A non-Rogue entered the training route")
+		court = Court.new()
+		current_scene.add_child(court)
+		await place(Vector3(0, Court.DECK, 2.92))
+		await tap(KEY_CTRL)
+		await tap(KEY_SPACE)
+		check(not pose.active and player.is_on_floor(), "Only a Rogue can jump or lower")
+	await frames(8)
+	player = current_scene.player
+	court = current_scene.get_node("Yard/KestrelCourt")
+	pose = player.climb.pose
+	check(current_scene.scene_file_path == PRACTICE, "9 did not open rooftop practice")
+	check(not FileAccess.file_exists(Slots.slot_path(Slots.active.slot).path_join("inventory.json")),
+			"Practice wrote its equipment to disk")
+	await gallery()
+	await timing()
+	await contact_frame()
+	await crossing()
+	await second_roof()
+	await obstructions()
+	check(not failed, "A climbing regression failed")
+	key(KEY_9, true)
+	key(KEY_9, false)
+	await scene_changed
+	if current_scene.scene_file_path != ARENA:
+		push_error("9 did not return to Combat Practice")
+		failed = true
+	await preload("res://tests/audio_cleanup.gd").drain(self)
+	if not failed:
+		print("PASS: class gates, physical inputs, bounds, interruptions, timed kicks, retry, stealth and landing")
+	quit(1 if failed else 0)
+
+
+func gallery() -> void:
+	key(KEY_W, true)
+	key(KEY_SPACE, true)
+	await frames(75)
+	key(KEY_SPACE, false)
+	key(KEY_W, false)
+	check(pose.move == Motion.HANG and not player.is_on_floor(), "Holding Space climbed without a second press")
+	check(not player.sneaking and not player.is_blocking and not player.hud.hotbar.visible, "Grounded actions still active")
+	var equipment: int = player.gear.worn
+	var sheathed: bool = player.model.human.sheathed
+	Input.action_press("attack")
+	Input.action_press("block")
+	await tap(KEY_H)
+	await tap(KEY_Q)
+	check(player.attack.progress == 1.0 and not player.is_blocking and player.model.human.sheathed == sheathed,
+			"A combat command used occupied hands")
+	Input.action_release("attack")
+	Input.action_release("block")
+	player.set_controls_enabled(false)
+	await tap(KEY_CTRL)
+	await tap(KEY_SPACE)
+	check(pose.move == Motion.HANG and not player.hud.visible, "Disabled controls accepted a climb command")
+	player.set_controls_enabled(true)
+	key(KEY_A, true)
+	await frames(190)
+	key(KEY_A, false)
+	await frames(34)
+	check(pose.move == Motion.HANG and player.position.x < -1.6 and player.position.x > -2.09,
+			"Hand-over-hand travel must stop before either hand passes the corner")
+	await tap(KEY_D)
+	await until(Motion.HANG)
+	check(player.position.x > -1.65 and not player.dodge.active, "Could not move back along the ledge")
+	await tap(KEY_SPACE)
+	await until(Motion.FREE)
+	await frames(8)
+	check(player.is_on_floor() and absf(player.position.y - Court.DECK) < 0.01,
+			"Pull-up did not end on the gallery")
+	check(player.gear.worn == equipment and player.model.human.sheathed == sheathed, "Climbing changed the loadout")
+	check(current_scene.checkpoint and player.climb.near_edge, "Missing checkpoint or lower prompt")
+	await tap(KEY_R)
+	await frames(9)
+	check(player.position.distance_to(Vector3.UP * Court.DECK) < 0.01, "Retry missed the middle of the deck")
+
+
+func brace(toward: Key) -> void:
+	key(toward, true)
+	await tap(KEY_SPACE)
+	await until(Motion.BRACE, 66)
+	key(toward, false)
+
+
+func timing() -> void:
+	# A regular jump into the destination falls short even at the apex.
+	key(KEY_D, true)
+	key(KEY_SPACE, true)
+	await until(Motion.BRACE, 65)
+	key(KEY_D, false)
+	key(KEY_A, true)
+	await frames(23)
+	check(pose.move == Motion.DROP and player.position.y + 1.94 < Court.EAST,
+			"Held Space repeated a jump or reached the high roof")
+	key(KEY_SPACE, false)
+	await tap(KEY_SPACE)
+	key(KEY_A, false)
+	check(pose.move == Motion.DROP, "Late Space restarted the wall window")
+	await frames(46)
+	for wrong: Key in [KEY_A, KEY_W, KEY_NONE]:
+		await place(Vector3.UP * Court.DECK)
+		await brace(KEY_A)
+		if wrong:
+			key(wrong, true)
+		await tap(KEY_SPACE)
+		if wrong:
+			key(wrong, false)
+		check(pose.move == Motion.BRACE, "A non-away jump was accepted")
+		await frames(18)
+		check(pose.move == Motion.DROP, "A wrong press extended the timing window")
+	# Turn the camera 90 degrees. A and D are now parallel to the wall.
+	await place(Vector3.UP * Court.DECK, PI / 2.0)
+	await brace(KEY_W)
+	check(Prompt.away_key(player.orbit, player.climb.normal) == "S", "Wrong camera-relative prompt")
+	await frames(15)
+	key(KEY_S, true)
+	await tap(KEY_SPACE)
+	key(KEY_S, false)
+	check(pose.move == Motion.KICK, "A valid late-window kick failed")
+	await watch_flight()
+	check(player.climb.ledge.wall == court.get_node("EastTower"), "Rotated kick missed the opposite roof")
+	# The camera may rotate around a wall. It must not steer a held key or
+	# reinterpret the opposite key before takeoff.
+	await place(Vector3.UP * Court.DECK, -PI / 2.0)
+	await brace(KEY_S)
+	check(Prompt.away_key(player.orbit, player.climb.normal) == "W", "Backward approach changed controls")
+	check(root.get_camera_3d().global_position.distance_to(player.orbit.global_position) > 2.0,
+			"The wall pushed the camera through the Rogue")
+	key(KEY_W, true)
+	await tap(KEY_SPACE)
+	key(KEY_W, false)
+	await watch_flight()
+	await tap(KEY_R)
+	await frames(14)
+
+
+func watch_flight() -> void:
+	var camera := root.get_camera_3d()
+	var nearest := INF
+	for i in 82:
+		await physics_frame
+		nearest = minf(nearest, camera.global_position.distance_to(player.orbit.global_position))
+		if pose.move == Motion.HANG:
+			break
+	check(pose.move == Motion.HANG and nearest > 2.0, "The camera lost the wall jump")
+
+
+func contact_frame() -> void:
+	# Trigger the second jump one physics tick before impact, when switching
+	# directions still leaves enough inward momentum for the slide to collide.
+	await place(Vector3.UP * Court.DECK)
+	key(KEY_A, true)
+	await tap(KEY_SPACE)
+	for i in 65:
+		await physics_frame
+		if player.test_move(player.global_transform, Vector3.LEFT * 0.048):
+			break
+	key(KEY_A, false)
+	key(KEY_D, true)
+	await tap(KEY_SPACE)
+	await until(Motion.KICK, 12)
+	await until(Motion.HANG)
+	var caught := player.position
+	await frames(32)
+	check(player.position.distance_to(caught) < 0.001, "Held launch direction moved the grip")
+	key(KEY_D, false)
+	await frames(2)
+	await tap(KEY_D)
+	check(pose.move == Motion.RIGHT, "A fresh sideways press was ignored")
+	await tap(KEY_R)
+	await frames(12)
+
+
+func crossing() -> void:
+	await brace(KEY_A)
+	key(KEY_D, true)
+	await tap(KEY_SPACE)
+	key(KEY_D, false)
+	await frames(15)
+	await tap(KEY_SPACE)
+	check(pose.move == Motion.KICK, "An airborne press interrupted the launch")
+	await until(Motion.HANG)
+	check(not pose.wood and player.position.y > Court.DECK + 2.0, "Missed the stone tower")
+	await tap(KEY_SPACE)
+	await until(Motion.FREE)
+	await frames(12)
+	check(current_scene.crossed and player.is_on_floor() and absf(player.position.y - Court.EAST) < 0.01,
+			"High tower has no walkable roof")
+	key(KEY_D, true)
+	await frames(29)
+	key(KEY_D, false)
+	await frames(12)
+	check(player.position.x > 4.25 and player.is_on_floor(), "Could not walk across the roof")
+	await tap(KEY_CTRL)
+	check(not pose.active, "Allowed lowering from the centre of a roof")
+	await place(Vector3(2.98, Court.EAST, 0), PI / 2.0)
+	await tap(KEY_C)
+	await tap(KEY_CTRL)
+	await until(Motion.HANG)
+	check(not player.is_on_floor() and not player.sneaking, "Lowering left the player grounded")
+	check(root.get_camera_3d().global_position.distance_to(player.orbit.global_position) > 2.0,
+			"The camera was inside the roof while lowering")
+	await tap(KEY_CTRL)
+	await until(Motion.FREE)
+	await frames(7)
+	check(player.model.crouch > 0.8, "The legs did not take the landing")
+	await frames(9)
+	check(current_scene.returned and player.sneaking and player.is_on_floor(), "Did not land in sneak")
+	await tap(KEY_C)
+	key(KEY_R, true, true)
+	key(KEY_R, false, true)
+	await frames(10)
+	check(not current_scene.checkpoint and player.position.y < 0.01, "Full restart left a checkpoint")
+
+
+func second_roof() -> void:
+	# Sprint off the green crest, catch the red tower and walk on its roof.
+	await place(Vector3(6.99, Court.EAST, 0))
+	key(KEY_SHIFT, true)
+	key(KEY_A, true)
+	await frames(24)
+	await tap(KEY_SPACE)
+	await until(Motion.HANG)
+	key(KEY_A, false)
+	key(KEY_SHIFT, false)
+	check(player.climb.ledge != null and player.climb.ledge.wall == court.get_node("WestTower"),
+			"Could not cross to the second roof")
+	await tap(KEY_SPACE)
+	await until(Motion.FREE)
+	key(KEY_A, true)
+	await frames(40)
+	key(KEY_A, false)
+	await frames(10)
+	check(player.is_on_floor() and player.position.x < -4.4 and absf(player.position.y - Court.WEST) < 0.01,
+			"The red tower has no walkable roof")
+	key(KEY_R, true, true)
+	key(KEY_R, false, true)
+	await frames(12)
+
+
+func obstructions() -> void:
+	var store: StaticBody3D = court.get_node("Storehouse")
+	store.remove_from_group(&"climbable")
+	key(KEY_W, true)
+	await tap(KEY_SPACE)
+	await frames(48)
+	key(KEY_W, false)
+	check(not pose.active, "Grabbed an unmarked wall")
+	store.add_to_group(&"climbable")
+	var roof := Court.Craft.solid(court, Vector3(0, 3.9, 2.93), Vector3(3.0, 0.2, 0.65), "LowRoof")
+	await place(Vector3(0, 0, 5.57))
+	key(KEY_W, true)
+	await tap(KEY_SPACE)
+	await frames(48)
+	key(KEY_W, false)
+	check(pose.move == Motion.BRACE, "Grabbed a ledge with blocked headroom")
+	roof.queue_free()
+	await place(Vector3(0, 0, 3.98))
+	key(KEY_W, true)
+	await tap(KEY_SPACE)
+	await until(Motion.HANG)
+	key(KEY_W, false)
+	store.queue_free()
+	await frames(5)
+	check(pose.move == Motion.DROP, "Removing a wall left the Rogue suspended")
+	await frames(44)
+	check(player.is_on_floor() and not pose.active, "Failed to recover after the wall disappeared")

@@ -70,13 +70,16 @@ static func _leg(rig: Skeleton3D, foot: int, offset: Vector3, yaw: float, weight
 	rig.set_bone_pose_rotation(shin, rig.get_bone_pose_rotation(shin).slerp(pose[1], weight))
 
 
-static func solve(target: Vector3, yaw: float, a: float, b: float) -> Array[Quaternion]:
+static func solve(target: Vector3, yaw: float, a: float, b: float, lift := 0.0) -> Array[Quaternion]:
 	# Solve the triangle in the plane through the ankle and toe direction.
 	var length := maxf(target.length(), 0.0001)
 	var hip_angle := acos(clampf((a * a + length * length - b * b) / (2.0 * a * length), -1.0, 1.0))
 	var knee_angle := acos(clampf((length * length - a * a - b * b) / (2.0 * a * b), -1.0, 1.0))
 	var up := -target.normalized()
-	var right := up.cross(Vector3.BACK.rotated(Vector3.UP, yaw)).normalized()
+	# When a boot rises level with the hip, tilt the knee guide upward.
+	# A purely horizontal guide can pass through the ankle and flip the shin.
+	var guide := Vector3.BACK.rotated(Vector3.UP, yaw) + Vector3.DOWN * lift
+	var right := up.cross(guide).normalized()
 	var line := Basis(right, up, right.cross(up))
 	var pose := line * Basis(Vector3.RIGHT, hip_angle)
 	return [pose.get_rotation_quaternion(), Quaternion(Vector3.RIGHT, -knee_angle)]

@@ -3,6 +3,7 @@ extends Node
 ## scene stays paused. Only the nominated guest can open a replacement host.
 ## All other seats prove their old identity before the roster is re-keyed.
 
+const ClimbMotion := preload("res://player/climbing/motion.gd")
 const Standby := preload("res://multiplayer/standby.gd")
 const DISPLAY_MS := 1400
 const GATHER_MS := 11500
@@ -167,7 +168,7 @@ func _advance(now: int) -> void:
 		if elapsed >= DISPLAY_MS and not _ready_sent:
 			_ready_sent = true
 			var pose: Dictionary = read_player.call()
-			_ready_to_play.rpc_id(1, pose.position, pose.heading, pose.gear, pose.sheathed, pose.channeling)
+			_ready_to_play.rpc_id(1, pose.position, pose.heading, pose.gear, pose.sheathed, pose.channeling, pose.climb)
 	elif _retry_at > 0 and now >= _retry_at:
 		_connect_to_host(now)
 
@@ -240,13 +241,15 @@ func _confirm(old: int) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _ready_to_play(point: Vector3, heading: float, gear: int, sheathed: bool, channeling: bool) -> void:
+func _ready_to_play(point: Vector3, heading: float, gear: int, sheathed: bool, channeling: bool,
+		climb: Vector4) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if active and _elected and id in _seats.values() and point.is_finite() and is_finite(heading):
 		# Each player owns their movement and gear. A crash can strand the
 		# last few seconds of pose packets on the vanished relay.
 		_poses[id] = {"position": point, "heading": heading, "gear": gear,
-				"sheathed": sheathed, "channeling": channeling}
+				"sheathed": sheathed, "channeling": channeling,
+				"climb": climb if ClimbMotion.valid(climb) else Vector4.ZERO}
 
 
 func _report_progress() -> void:

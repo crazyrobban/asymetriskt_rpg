@@ -7,6 +7,7 @@ const Wayside := preload("res://levels/world/north_road/wayside.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Craft := preload("res://levels/world/architecture.gd")
 const Inn := preload("res://levels/world/tavern/inn.gd")
+const Court := preload("res://levels/rooftops/court.gd")
 const Market := preload("res://levels/world/north_road/market.gd")
 const Heraldry := preload("res://levels/world/north_road/heraldry.gd")
 const Flow := preload("res://levels/world/north_road/fountain.gdshader")
@@ -67,12 +68,17 @@ func build(root: Node3D, village: Village, p: Vector3, side: int, rng: RandomNum
 	_chapel(p + Vector3(-side * 20.25, 0, 0))
 	_fountain(p + Vector3(-side * 12.35, 0, 22.65))
 	Market.new().build(root, p, rng)
+	var court := Court.new()
+	court.name = "KestrelCourt"
+	court.position = p + Court.MARKET
+	root.add_child(court)
 	_fair(p + Vector3.BACK * 25.65, 8.82)
 	_fair(p + Vector3.FORWARD * 17.4, 4.35)
 	_garden(p + Vector3(15.75 * side, 0, 21.7))
 	for edge: int in [-1, 1]:
 		_border(p + Vector3(10.47 * edge, 0, 27.1), p + Vector3(22.09 * edge, 0, 27.1), true)
-		_border(p + Vector3(4.44 * edge, 0, -20.48), p + Vector3(15.67 * edge, 0, -20.48), true)
+		var end := 11.32 if edge > 0 else -15.67
+		_border(p + Vector3(4.44 * edge, 0, -20.48), p + Vector3(end, 0, -20.48), true)
 		_border(p + Vector3(24.26 * edge, 0, 25.57), p + Vector3(24.26 * edge, 0, 13.95), false)
 	for z in [-10, 0, 10]:
 		for direction: int in [-1, 1]:

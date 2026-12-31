@@ -5,6 +5,7 @@ signal stepped(surface: StringName)
 signal splashed(point: Vector3)
 signal planted(point: Vector3, normal: Vector3, forward: Vector3, surface: StringName, shoe: int)
 
+const Climb := preload("res://player/climbing/motion.gd")
 const CLIPS := {
 	&"grass": [
 		preload("res://assets/audio/footsteps/grass_01.ogg"),
@@ -46,6 +47,7 @@ const CLIPS := {
 var voices: Array[AudioStreamPlayer3D] = []
 var _banks: Dictionary[StringName, AudioStreamRandomizer] = {}
 var _excluded: Array[RID] = []
+var _climb := Climb.FREE
 
 
 func _ready() -> void:
@@ -71,9 +73,9 @@ func _ready() -> void:
 		voices.append(voice)
 
 
-func _ground_at(point: Vector3) -> Dictionary:
+func _ground_at(point: Vector3, depth := 0.48) -> Dictionary:
 	var start := Vector3(point.x, global_position.y + 0.48, point.z)
-	var query := PhysicsRayQueryParameters3D.create(start, start + Vector3.DOWN * 0.96, 1, _excluded)
+	var query := PhysicsRayQueryParameters3D.create(start, start + Vector3.DOWN * (0.48 + depth), 1, _excluded)
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
@@ -85,7 +87,21 @@ func ground_plane() -> Plane:
 	return Plane(hit.normal, hit.position)
 
 
+func reset_climb() -> void:
+	_climb = Climb.FREE
+
+
 func sync(model, speed: float, sneaking: bool, grounded: bool) -> void:
+	if _climb != model.climb.move:
+		# A replica may still be easing down toward the last received position.
+		# Give just the landing ray extra reach and play one material-specific step.
+		var last := _climb
+		_climb = model.climb.move
+		if grounded and _climb == Climb.FREE and last in [Climb.DROP, Climb.PULL]:
+			var dropped := last == Climb.DROP
+			var volume := -6.0 if dropped else -10.0
+			plant(int(dropped), global_position, -model.global_basis.z, volume - (4.0 if sneaking else 0.0), 1.15)
+			return
 	var contact: int = model.stride.touchdown
 	if contact < 0 or not grounded or speed < 0.35 or model.gait < 0.1:
 		return
@@ -96,9 +112,9 @@ func sync(model, speed: float, sneaking: bool, grounded: bool) -> void:
 	plant(contact, foot, -model.global_basis.z, volume)
 
 
-func plant(contact: int, foot: Vector3, forward: Vector3, volume: float) -> void:
+func plant(contact: int, foot: Vector3, forward: Vector3, volume: float, depth := 0.48) -> void:
 	var voice := voices[contact]
-	var hit := _ground_at(foot)
+	var hit := _ground_at(foot, depth)
 	if hit.is_empty():
 		return
 	var surface: Variant = hit.collider.get_meta(&"footstep_surface", &"stone")

@@ -11,6 +11,8 @@ func _draw() -> void:
 	Style.text(self, "Boss trial", 252, 27, 77, 15, Style.PAPER)
 	Style.key(self, "8", 341, 27, 22)
 	Style.text(self, "Bestiary", 370, 27, 77, 15, Style.GOLD)
+	Style.key(self, "9", 446, 27, 22)
+	Style.text(self, "Roofs", 475, 27, 62, 15, Style.ROLE.Rogue)
 	Style.key(self, "R", 544, 27, 22)
 	Style.text(self, "Reset", 573, 27, 55, 15, Style.DIM)
 	Style.rule(self, 17, 49, size.x - 34)

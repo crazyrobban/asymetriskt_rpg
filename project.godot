@@ -38,6 +38,10 @@ jump={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":32)]
 }
+climb_down={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194326)]
+}
 toggle_walk={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":86)]
