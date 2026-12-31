@@ -64,7 +64,7 @@ func run() -> void:
 		var land := level.get_node("Valley")
 		check_rivers(land, plan, level.get_node("RiverReflection"))
 		check(level._tracks.multimesh.visible_instance_count == 0, "Tracks persisted on reroll")
-		check(land.get_node("Trunks").get_child_count() > 200, "Missing woodland")
+		check(preload("res://tests/road_visit.gd").trunks(land).size() > 200, "Missing woodland")
 		check(count_instances(land, "Wheat") > 1000, "Missing crops")
 		check(count_instances(land, "Flowers") > 100, "Missing meadow")
 		check(land.find_children("House*", "StaticBody3D", false, false).size() == 6, "Missing house walls")

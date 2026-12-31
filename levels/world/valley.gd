@@ -11,8 +11,8 @@ var _sails: Node3D
 func _build(value: int) -> void:
 	plan = Layout.new(value)
 	Terrain.build(_land, plan, $RiverReflection, _grass)
-	_sails = Village.new().build(_land, plan)
-	Vegetation.new().build(_land, plan)
+	_sails = await Village.new().build(_land, plan)
+	await Vegetation.new().build(_land, plan)
 	var z := plan.crossings[0].y + 17.0
 	spawn.origin = plan.route_point(z) + Vector3.UP * 0.12
 	player.orbit.rotation.y = atan2(spawn.origin.x - plan.town.x, 23.0)

@@ -25,7 +25,7 @@ func _ready() -> void:
 	_ground()
 	_scenery()
 	var woods := Vegetation.new()
-	woods.prepare(self, WORLD_SEED)
+	woods.seed_plants(WORLD_SEED)
 	# Behind the arch, the road bends out of sight between two hills.
 	for i in 310:
 		var p := _point(HALF)
@@ -47,7 +47,7 @@ func _ready() -> void:
 			woods.add_prop("Flowers", p, _rng.randf_range(0.42, 0.71))
 		else:
 			woods.add_prop("Gravel", p, _rng.randf_range(0.26, 0.92))
-	woods.finish(self, Rect2(-HALF, -HALF, HALF * 2, HALF * 2))
+	await woods.finish(self, Rect2(-HALF, -HALF, HALF * 2, HALF * 2))
 	_grass()
 
 

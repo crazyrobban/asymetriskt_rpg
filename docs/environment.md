@@ -8,11 +8,13 @@
 - Head west at the first fork for the flowers and butterflies of Briar Glen. Cross the higher ground on Ember Ridge, or follow the main road into the forest. The pass north of Thornwood has blowing snow and tracks that follow the slope.
 - In **Explore Valley**, step off the road and walk into the river beside a bridge. Watch where each foot touches the water. Return to the deck and walk back. The ripples should die away.
 
-**R** resets the route, footprints and water effects. It picks a new seed. Pass `--seed=681` to replay the light and layout used here. Both maps are solo exploration scenes. The flat test level and combat practice keep their existing floors.
+In solo play, **R** resets the route, footprints and water effects with a new seed. Pass `--seed=681` to replay the light and layout used here. In co-op, choose a sanctuary in the lobby and walk out onto the road. Each player [streams nearby terrain](streaming.md) independently.
 
-The [destination screen](screenshots/environment/departure.jpg) covers generation and the first character and camera update. It fades as the game takes over.
+The [destination screen](screenshots/environment/departure.jpg) covers initial generation and the first character and camera update. Walk through a pass in either direction without seeing it again.
 
 ## Performance
+
+For current travel measurements across all seven passes, see [RPG-91 round trips](streaming.md#measured-round-trips). The stationary results below are from RPG-112.
 
 On High, the mean of the 12 view medians fell **14.5%**, from **4.85 to 4.15 ms**. Highhaven market saved 1.68 ms and Thornwood trail saved 1.63 ms. Goldfields, Briar Glen and Ember Ridge cost 0.06–0.09 ms more. The other nine views improved.
 
@@ -71,7 +73,7 @@ In a separate test, each map loaded 16 times with alternating seeds and detail s
 
 - Each road section uses four indexed terrain meshes. Adjacent sections share the same edge heights and normals. A single-channel texture records soft shade at the bases of trees, rocks and buildings during generation.
 - Trees, crops and grass share meshes and switch to simpler shapes with distance. Nearby grass bends along a short line behind the player. A teleport resets that line.
-- Both rivers in a scene share one reflected view. It sleeps beyond the river bounds and skips fine ground cover. Footstep rays drive a pool of four ripples, two splash emitters and up to 24 fading impressions.
+- Loaded rivers share one reflected view. It sleeps beyond the river bounds and skips fine ground cover. Footstep rays drive a pool of four ripples, two splash emitters and up to 24 fading impressions.
 - One local batch draws pollen or snow. Turning off **Grass effect** also hides that batch. Snow on the ground depends on elevation and slope. This pass adds no weather cycle.
 
 See the [source textures and generation prompts](../assets/world/CREDITS.md).
@@ -120,7 +122,7 @@ The [probe](../tools/environment/profile.gd) creates a temporary Rogue and equip
 - Defaults are `width=1280` at 16:9, `seed=681`, `warmup=36`, `samples=120` and `modes=high`.
 - `low` keeps grass and lowers shadows. `bare` disables grass and shadows. Running `bare` alone also skips building Valley grass on entry.
 - To time movement, replace `modes=high,low,bare` in both commands with `sprint samples=360`. Each trial follows the road for six simulated seconds in each of six locations on High. Save these runs in separate output directories.
-- Use the same seed and verify the camera transforms match before comparing two runs. Keep the game window visible. Run with a graphics driver for timing and GPU readback.
+- Use the same seed and verify the camera transforms match before comparing two runs. At each viewpoint the probe waits for terrain and resets the camera before warmup. Use [the streaming recorder](streaming.md#reproduce-the-checks) to measure travel between viewpoints. Keep the game window visible. Run with a graphics driver for timing and GPU readback.
 
 The [comparison script](../tools/environment/compare.py) uses only the Python 3 standard library. Pass multiple directories after each flag to combine repeated runs. Add `--csv` to print the individual results. It rejects mismatched camera transforms, view order, seeds, sample settings, adapters, renderers, resolutions and Godot versions.
 

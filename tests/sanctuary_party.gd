@@ -2,6 +2,7 @@ extends "res://tests/party.gd"
 ## Real ENet peers, one map. Each client pays for the characters around its
 ## own camera, but can see a guest disturb a feeding bird from across the lane.
 
+const Visit := preload("res://tests/road_visit.gd")
 const Aftermath := preload("res://levels/world/north_road/havens/aftermath.gd")
 const Road := preload("res://levels/world/north_road/north_road.gd")
 const Quarter := preload("res://levels/world/north_road/havens/quarter.gd")
@@ -11,6 +12,9 @@ var road: Road
 var local_id: int
 var index: int
 var clock: StreetSample
+var peak_sections := 0
+var peak_nodes := 0
+var peak_memory := 0
 
 
 class StreetSample extends Node:
@@ -41,16 +45,23 @@ func report_success() -> void:
 
 
 func _place(point: Vector3) -> void:
-	road.player.position = point + Vector3.UP*0.055
-	road.player.velocity = Vector3.ZERO
-	road.player.reset_physics_interpolation()
+	await Visit.at(road, point)
 	await create_timer(0.54).timeout
+
+
+func _measure() -> void:
+	if not is_instance_valid(road):
+		return
+	peak_sections = maxi(peak_sections, road.get_node("Valley").get_child_count())
+	peak_nodes = maxi(peak_nodes, get_node_count())
+	peak_memory = maxi(peak_memory, OS.get_static_memory_usage())
 
 
 func check_world() -> void:
 	while not session._loading.is_empty():
 		await process_frame
 	road = lobby.level
+	process_frame.connect(_measure)
 	local_id = session.multiplayer.get_unique_id()
 	index = session.players.keys().find(local_id)
 	var expected: String = ["highhaven", "ashwick", "dunmourn"][count-2]
@@ -63,21 +74,37 @@ func check_world() -> void:
 	clock.name = "StreetClock"
 	clock.level = road
 	lobby.add_child(clock)
-	clock.square = road.get_node("Valley/ashwick/SmithyQuarter")
-	clock.worker = clock.square.get_node("Water")
-	var citadel: Quarter = road.get_node("Valley/dunmourn/CitadelQuarter")
+	var inn := road.tavern
+	var tab := inn.service.tab
+	await _place(road.plan.sanctuary_approach("highhaven"))
 	var market: Quarter = road.get_node("Valley/highhaven/MarketQuarter")
-	var shape := [road.world_seed, market.side, clock.square.side, citadel.side, clock.worker.seed_value]
-	if not await sync_pose("lots %s" % [shape]):
+	var previous: WeakRef = weakref(market)
+	var market_side := market.side
+	if not await sync_pose("highhaven %d" % market_side, 15.0):
 		return
 	if paul:
 		await _place(road.plan.sanctuary_approach("ashwick"))
-	else:
-		await _place(road.plan.sanctuary_approach("highhaven"))
-	if not await sync_pose("different towns"):
+	if not await sync_pose("different towns", 15.0):
 		return
-	if paul != (clock.worker.actor != null) or paul == (market.people[0].actor != null):
-		fail("A remote player activated a distant crowd")
+	if paul:
+		if previous.get_ref() or inn.room or not road.has_node("Valley/ashwick/SmithyQuarter"):
+			fail("A remote player kept Highhaven loaded")
+			return
+	else:
+		if road.has_node("Valley/ashwick") or not market.people[0].actor or not inn.room:
+			fail("Remote traveller affected local residents")
+			return
+		await _place(road.plan.sanctuary_approach("ashwick"))
+	if not await sync_pose("arrived in ashwick", 15.0):
+		return
+	clock.square = road.get_node("Valley/ashwick/SmithyQuarter")
+	clock.worker = clock.square.get_node("Water")
+	var citadel: Quarter = road.get_node("Valley/dunmourn/CitadelQuarter")
+	var shape := [road.world_seed, market_side, clock.square.side, citadel.side, clock.worker.seed_value]
+	if not await sync_pose("lots %s" % [shape]):
+		return
+	if not clock.worker.actor or previous.get_ref() or road.tavern.service.tab != tab:
+		fail("Lost local worker, retained distant market or replaced the party tab")
 		return
 	await _place(clock.square.to_global(Vector3(index*0.3, 0, 0)))
 	# Leave room for an initial clock packet followed by a periodic one.
@@ -121,3 +148,8 @@ func check_world() -> void:
 		return
 	if not await sync_pose("return to feed"):
 		return
+	process_frame.disconnect(_measure)
+	print("Seat %d peaked at %d sections, %d nodes and %.1f MiB allocated" % [
+			index + 1, peak_sections, peak_nodes, peak_memory / 1048576.0])
+	if peak_sections != 3:
+		fail("Local terrain window changed with party size")

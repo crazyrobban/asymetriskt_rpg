@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Budget := preload("res://levels/world/build_budget.gd")
 const Layout := preload("res://levels/world/valley_layout.gd")
 const Geo := preload("res://levels/world/geometry.gd")
 const Craft := preload("res://levels/world/architecture.gd")
@@ -27,7 +28,7 @@ func build(root: Node3D, plan: Layout) -> Node3D:
 	for point in plan.crossings:
 		bridge_at(point)
 	var village := Vector3(plan.town.x, 3, plan.town.y)
-	cottages(village)
+	await cottages(village)
 	for field in plan.fields:
 		fence_at(field)
 	for z in [-Layout.END, Layout.END, int(plan.town.y) + 18, int(plan.pass_at.y)]:
@@ -37,11 +38,12 @@ func build(root: Node3D, plan: Layout) -> Node3D:
 	return mill_at(tower)
 
 
-func cottages(village: Vector3, inn_side := 0) -> void:
+func cottages(village: Vector3, inn_side := 0, budget := Budget.new()) -> void:
 	for side in [-1, 1]:
 		for i in range(-1, 2):
 			if side == inn_side and i >= 0:
 				continue # Two adjoining plots in Highhaven belong to the tavern.
+			await budget.pause()
 			var p := village + Vector3(side * _rng.randf_range(8.0, 9.5), 0, i * 10)
 			house(p, -side, i == 0 or _rng.randf() > 0.62)
 

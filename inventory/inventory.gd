@@ -10,6 +10,7 @@ const DEFAULT_HINT := "Click to equip / remove  ·  Drag to move  ·  Right-clic
 @export var travel_kit := false
 var gear: Gear
 var online := false
+var drop_visible: Callable
 var _focused: Bundle
 var _notice := ""
 var _notice_until := 0
@@ -66,8 +67,14 @@ func _update_view() -> void:
 	board.refresh()
 	screen.refresh(board)
 	$Screen/Kit/Ground.display(gear, player.position, player.orbit.rotation.y)
+	refresh_drops()
+
+
+# The travel kit retains exact positions. Only instantiate bundles in
+# sections with ground under them, including after a return journey.
+func refresh_drops() -> void:
 	for item in Gear.ITEMS:
-		if gear.ground.has(item):
+		if gear.ground.has(item) and (not drop_visible.is_valid() or drop_visible.call(gear.ground[item])):
 			if not bundles.has_node(item):
 				var bundle := Bundle.new(item)
 				bundle.position = gear.ground[item]

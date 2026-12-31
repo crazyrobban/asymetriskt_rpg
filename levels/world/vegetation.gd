@@ -1,5 +1,6 @@
 extends RefCounted
 ## Cluster trees, crops and small props into shared GPU instance batches.
+const Budget := preload("res://levels/world/build_budget.gd")
 const Layout := preload("res://levels/world/valley_layout.gd")
 const Geo := preload("res://levels/world/geometry.gd")
 const Trees := preload("res://levels/world/trees.gd")
@@ -9,25 +10,32 @@ const Scree := preload("res://levels/world/scree.gd")
 const Herbs := preload("res://levels/world/herbs.gd")
 const CROPS := ["Wheat", "Barley", "Flax"]
 
+# One library per landscape. Each released section returns its contact
+# texture for reuse. Uploading new pixels avoids a GPU allocation stall.
+class Library:
+	var meshes := {}
+	var available: Array[ImageTexture] = []
+
+
 var _rng := RandomNumberGenerator.new()
 var _detail := RandomNumberGenerator.new()
 var _batches := {}
 var _meshes := {}
-var _trunks := StaticBody3D.new()
+var _groves: Dictionary[Vector2i, PackedVector4Array] = {}
 
 
-func prepare(root: Node3D, world_seed: int, library := {}) -> void:
+# Pure placement data. No physics or rendering calls on terrain workers.
+func seed_plants(world_seed: int) -> void:
 	_rng.seed = world_seed
 	_detail.seed = hash([world_seed, "undergrowth"])
-	_trunks.name = "Trunks"
-	root.add_child(_trunks)
-	# All terrain strips have identical species. Share one set of immutable
-	# meshes and wind materials for the lifetime of this landscape.
+
+
+func _library(library: Dictionary) -> void:
 	if library.is_empty():
 		_build_meshes(library)
+	if _batches.has("Apple") and not library.has("Apple"):
+		library["Apple"] = Trees.new().apple()
 	_meshes = library
-	for kind in _meshes:
-		_batches[kind] = {}
 
 
 func _build_meshes(library: Dictionary) -> void:
@@ -53,7 +61,7 @@ func crops(fields: Array[Rect2], harvest: Array = []) -> void:
 
 
 func build(root: Node3D, plan: Layout) -> void:
-	prepare(root, plan.seed_value)
+	seed_plants(plan.seed_value)
 	crops(plan.fields)
 	# Keep trees apart without a quadratic search. Jitter inside each planting cell.
 	for i in range(-23, 24):
@@ -104,7 +112,7 @@ func build(root: Node3D, plan: Layout) -> void:
 			add_prop("Fern", point, _detail.randf_range(0.64, 1.22))
 	_river_plants(plan)
 	var edge := Vector2(Layout.HALF_X, Layout.HALF_Z)
-	finish(root, Rect2(-edge, edge * 2))
+	await finish(root, Rect2(-edge, edge * 2))
 
 
 func _river_plants(plan: Layout) -> void:
@@ -123,26 +131,41 @@ func _river_plants(plan: Layout) -> void:
 
 
 func add_tree(kind: String, p: Vector3, scale: float) -> void:
-	if kind == "Apple" and not _meshes.has(kind):
-		_meshes[kind] = Trees.new().apple()
-		_batches[kind] = {}
 	add_prop(kind, p, scale)
-	var trunk := CollisionShape3D.new()
+	var tile := Vector2i(floori(p.x / 48.0), floori(p.z / 48.0))
+	if not _groves.has(tile):
+		_groves[tile] = PackedVector4Array()
+	_groves[tile].append(Vector4(p.x, p.y, p.z, scale))
+
+
+func finish(root: Node3D, bounds: Rect2, library := Library.new(), budget := Budget.new()) -> void:
+	_library(library.meshes)
+	# Adding or removing shapes on a live body rebuilds the compound.
+	# Install one complete patch at a time, with a shared unit cylinder
+	# and the same per-tree scaling as the visual instances.
+	var trunks := Node3D.new()
+	trunks.name = "Trunks"
+	root.add_child(trunks)
 	var shape := CylinderShape3D.new()
-	shape.radius = 0.24 * scale
-	shape.height = 5.4 * scale
-	trunk.shape = shape
-	trunk.position = p + Vector3.UP * 1.85 * scale
-	_trunks.add_child(trunk)
-
-
-func finish(root: Node3D, bounds: Rect2) -> void:
+	shape.radius = 0.24
+	shape.height = 5.4
+	for trees in _groves.values():
+		await budget.pause()
+		var grove := StaticBody3D.new()
+		for p: Vector4 in trees:
+			var center := Vector3(p.x, p.y + 1.85 * p.w, p.z)
+			var pose := Transform3D(Basis.from_scale(Vector3.ONE * p.w), center)
+			var id := grove.create_shape_owner(grove)
+			grove.shape_owner_set_transform(id, pose)
+			grove.shape_owner_add_shape(id, shape)
+		trunks.add_child(grove)
 	var shade := preload("res://levels/world/ground_shade.gd").new()
-	shade.bake(root, bounds, _batches)
+	await shade.bake(root, bounds, _batches, budget, library.available)
 	for kind in _meshes:
-		var tiles: Dictionary = _batches[kind]
-		for transforms in tiles.values():
-			_flush(root, kind, transforms)
+		if _batches.has(kind):
+			for transforms in _batches[kind].values():
+				await budget.pause()
+				_flush(root, kind, transforms)
 
 
 func _settled(plan: Layout, x: float, z: float) -> bool:
@@ -159,6 +182,8 @@ func _instance(kind: String, p: Vector3, size: float, angle: float) -> void:
 	# Cull distant ground cover by tile without making one node per tuft.
 	var cell := 32.0 if kind in ["Flowers", "Gravel", "Fern"] else 80.0
 	var tile := Vector2i(floori(p.x / cell), floori(p.z / cell))
+	if not _batches.has(kind):
+		_batches[kind] = {}
 	var tiles: Dictionary = _batches[kind]
 	if not tiles.has(tile):
 		tiles[tile] = []

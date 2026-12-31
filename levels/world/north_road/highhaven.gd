@@ -2,6 +2,7 @@ extends RefCounted
 ## Highhaven's square is aligned with the southern gate. The bell tower and
 ## mill stand on opposite sides, leaving a continuous lane between the stalls.
 
+const Budget := preload("res://levels/world/build_budget.gd")
 const Village := preload("res://levels/world/settlement.gd")
 const Wayside := preload("res://levels/world/north_road/wayside.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
@@ -56,37 +57,49 @@ static func lamps(root: Node3D, plan: Route, zone: int) -> void:
 		side *= -1
 
 
-func build(root: Node3D, village: Village, p: Vector3, side: int, rng: RandomNumberGenerator) -> Node3D:
+func build(root: Node3D, village: Village, p: Vector3, side: int, rng: RandomNumberGenerator,
+		tavern: Inn, budget: Budget) -> Node3D:
 	_root = root
 	_rng = rng
-	village.cottages(p, side)
-	var tavern := Inn.new()
-	tavern.name = "AmberHart"
-	tavern.position = p + Vector3(side * 10.36, 0.044, 5)
-	tavern.rotation.y = -side * PI / 2.0
-	root.add_child(tavern)
+	await village.cottages(p, side, budget)
+	await budget.pause()
+	tavern.furnish(root)
+	await budget.pause()
 	var mill := p + Vector3(side * 21, 0, 5)
 	var sails := village.mill_at(mill)
+	await budget.pause()
 	_chapel(p + Vector3(-side * 20.25, 0, 0))
+	await budget.pause()
 	_fountain(p + Vector3(-side * 12.35, 0, 22.65))
-	Market.new().build(root, p, rng)
+	await budget.pause()
+	await Market.new().build(root, p, rng, budget)
+	await budget.pause()
 	var court := Court.new()
 	court.name = "KestrelCourt"
 	court.position = p + Court.MARKET
+	court.build_on_ready = false
 	root.add_child(court)
+	await court.build(budget)
 	for front in [Vector3.BACK, Vector3.FORWARD]:
 		ClimbPrompt.mark(court, front * Court.DEPTH * 0.5, -front)
 	ClimbPrompt.mark(court, Vector3.UP * Court.DECK, Vector3.LEFT, true)
+	await budget.pause()
 	_fair(p + Vector3.BACK * 25.65, 8.82)
+	await budget.pause()
 	_fair(p + Vector3.FORWARD * 17.4, 4.35, true)
-	_garden(p + Vector3(15.75 * side, 0, 21.7))
+	await budget.pause()
+	await _garden(p + Vector3(15.75 * side, 0, 21.7), budget)
 	for edge: int in [-1, 1]:
+		await budget.pause()
 		_border(p + Vector3(10.47 * edge, 0, 27.1), p + Vector3(22.09 * edge, 0, 27.1), true)
+		await budget.pause()
 		var end := 11.32 if edge > 0 else -15.67
 		_border(p + Vector3(4.44 * edge, 0, -20.48), p + Vector3(end, 0, -20.48), true)
+		await budget.pause()
 		_border(p + Vector3(24.26 * edge, 0, 25.57), p + Vector3(24.26 * edge, 0, 13.95), false)
 	for z in [-10, 0, 10]:
 		for direction: int in [-1, 1]:
+			await budget.pause()
 			var edge := p + Vector3(4.09 * direction, 0, z - 2.67)
 			if z == 0:
 				_seat(edge)
@@ -232,11 +245,12 @@ func _fair(p: Vector3, span: float, court_turn := false) -> void:
 	posts.place(_root, "Pennants", p)
 
 
-func _garden(p: Vector3) -> void:
+func _garden(p: Vector3, budget: Budget) -> void:
 	var beds := Craft.new()
 	beds.keep_at_distance = true
 	beds.detail_size = 0.043
 	for i in 3:
+		await budget.pause()
 		var base := Vector3((i - 1) * 2.21, 0, (i % 2) * 1.49)
 		beds.taper(base, 1.1, 1.17, 0.54, STONE, 10)
 		beds.taper(base + Vector3.UP * 0.49, 1.25, 1.24, 0.15, TRIM, 10)
@@ -273,7 +287,8 @@ func _planter(p: Vector3) -> void:
 	Craft.column(_root, p, 0.44, 0.79, "Pot")
 
 
-func outskirts(root: Node3D, village: Village, site: Dictionary, p: Vector3, rng: RandomNumberGenerator) -> void:
+func outskirts(root: Node3D, village: Village, site: Dictionary, p: Vector3, rng: RandomNumberGenerator,
+		budget: Budget) -> void:
 	_root = root
 	_rng = rng
 	var side: int = site.side
@@ -282,19 +297,24 @@ func outskirts(root: Node3D, village: Village, site: Dictionary, p: Vector3, rng
 	for direction: int in [-1, 1]:
 		var lot := yard + Vector3.RIGHT * side * _rng.randf_range(0.7, 3.34)
 		lot.z += direction * _rng.randf_range(10.27, 11.46)
+		await budget.pause()
 		village.house(lot, -side, tall or _rng.randf() > 0.61)
+		await budget.pause()
 		_planter(p + Vector3(5.4 * side, 0, direction * 11.36))
 		_seat(p + Vector3(4.57 * side, 0, direction * 7.59))
+		await budget.pause()
 		var line := p + Vector3.BACK * direction * 13.15
 		_border(line + Vector3.RIGHT * side * 4.52, line + Vector3.RIGHT * side * 8.48, true)
+	await budget.pause()
 	if site.kind == "well":
 		_well(yard - Vector3.RIGHT * side * 3.3)
-		_garden(yard + Vector3.RIGHT * side * 4.81)
+		await _garden(yard + Vector3.RIGHT * side * 4.81, budget)
 	else:
 		var kind := "apple" if site.kind == "orchard" else "guardhouse"
 		Wayside.new().build(root, {"point": Vector2(yard.x, yard.z), "height": yard.y,
 				"kind": kind, "yaw": -side * PI / 2.0})
 		if site.kind == "orchard":
+			await budget.pause()
 			village.fence_at(Route.orchard_bounds(site))
 
 

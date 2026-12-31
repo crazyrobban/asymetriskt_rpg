@@ -53,6 +53,7 @@ func run() -> void:
 		await physics_frame
 	var level := current_scene
 	var cave: Cave = level.plan.cave
+	await preload("res://tests/road_visit.gd").at(level, cave.entrance + Vector3.LEFT * 8)
 	check(level.get_node("Valley/thornwood").has_node("Cave"), "Cave was not built")
 	var space: PhysicsDirectSpaceState3D = level.player.get_world_3d().direct_space_state
 	var exclude: Array[RID] = [level.player.get_rid()]

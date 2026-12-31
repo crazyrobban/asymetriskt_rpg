@@ -4,12 +4,13 @@ extends "res://tests/party.gd"
 ## Example: godot --headless --path . --script tests/host_migration.gd -- 4 crash
 
 const Gear := preload("res://inventory/gear.gd")
+const Visit := preload("res://tests/road_visit.gd")
 const Tab := preload("res://levels/world/tavern/tab.gd")
 const Cleanup := preload("res://tests/audio_cleanup.gd")
 const Court := preload("res://levels/rooftops/court.gd")
 const Climb := preload("res://player/climbing/motion.gd")
-const MODES := ["quit", "crash", "tavern", "road", "rooftop", "respawn", "chain", "partial", "backup", "late"]
-const CRASH := ["crash", "road", "rooftop"]
+const MODES := ["quit", "crash", "tavern", "road", "rooftop", "stream", "respawn", "chain", "partial", "backup", "late"]
+const CRASH := ["crash", "road", "rooftop", "stream"]
 
 var mode := "quit"
 var seat := 1
@@ -56,7 +57,7 @@ func run() -> void:
 	if mode in ["partial", "backup", "late"] and count != 4:
 		fail("The %s test needs four seats" % mode)
 		return
-	journey = mode in ["tavern", "road", "rooftop"]
+	journey = mode in ["tavern", "road", "rooftop", "stream"]
 	var directory := saves.get_current_dir()
 	if args.size() == 4:
 		seat = args[2].to_int()
@@ -119,7 +120,7 @@ func run() -> void:
 		await process_frame
 	await create_timer(0.5).timeout
 	await _prepare()
-	if failed or not await sync_pose("primed"):
+	if failed or not await sync_pose("primed", 20.0 if mode == "stream" else 3.0):
 		return
 	started_at = Time.get_ticks_msec()
 	if seat == 0:
@@ -307,6 +308,12 @@ func _prepare_inn() -> void:
 		service._request(Tab.Action.ROUND)
 	while service.tab.mugs.size() != count:
 		await process_frame
+	if mode == "stream" and seat == 1:
+		# The next host is at the far end of the road when the host
+		# disconnects. The remaining guests keep their seats in Highhaven.
+		await Visit.at(level, level.plan.sanctuary_approach("dunmourn"))
+		if inn.room or level.current_zone != 9:
+			fail("Successor never unloaded the taproom")
 
 
 func _survive() -> void:
@@ -398,7 +405,7 @@ func _survive() -> void:
 			return
 	if mode == "rooftop":
 		await _finish_climb()
-	elif mode == "tavern":
+	elif mode in ["tavern", "stream"]:
 		await _check_inn()
 	elif not journey:
 		await _check_combat()
@@ -422,6 +429,17 @@ func _check_inn() -> void:
 			or tab.mugs.size() != count or player.seated != (seat != 1) or tab.seats.size() != count - 1:
 		fail("Incorrect seating or round payment %s" % tab.snapshot())
 		return
+	if mode == "stream":
+		if seat == 1:
+			if not session.hosting or level.tavern.room:
+				fail("Restoring a distant tab recreated the taproom")
+				return
+			await Visit.at(level, level.tavern.to_global(Vector3(0, 0, 10.35)))
+			if not level.tavern.room or level.tavern.service.tab != tab:
+				fail("Returning to the market replaced the shared round")
+				return
+		if not await sync_pose("host returned", 20.0):
+			return
 	if not await sync_pose("checked seats and payment"):
 		return
 	if seat != 1:

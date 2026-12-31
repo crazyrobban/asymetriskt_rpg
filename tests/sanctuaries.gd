@@ -1,6 +1,7 @@
 extends SceneTree
 ## Exercise the same world, rigs and lighting as the player on the North Road.
 
+const Visit := preload("res://tests/road_visit.gd")
 const Road := preload("res://levels/world/north_road/north_road.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Quarter := preload("res://levels/world/north_road/havens/quarter.gd")
@@ -53,17 +54,17 @@ func run() -> void:
 			road.plan.sanctuary_approach("dunmourn")) < 0.2, "Visit button lost starting point")
 	await road.generate(667)
 	await frames(9)
-	var original := _manifest()
+	var original := await _manifest()
 	await _tour()
 	var former: WeakRef = weakref(road._crows[0])
 	await road.generate(681)
 	await frames(8)
 	check(not former.get_ref(), "Rerolled the terrain but left a stale perch")
-	check(_manifest() != original, "No variation between town layouts")
+	check(await _manifest() != original, "No variation between town layouts")
 	await _tour()
 	await road.generate(667)
 	await frames(8)
-	check(_manifest() == original, "Replayed seed changed workplaces or people")
+	check(await _manifest() == original, "Replayed seed changed workplaces or people")
 	if not failed:
 		print("PASS: three sanctuaries, two layouts and a replay, grading, work, wounds, vigil, crows and visibility")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
@@ -72,53 +73,60 @@ func run() -> void:
 
 func _manifest() -> Array:
 	var result := []
-	for district in road.quarters:
-		result.append([district.kind, district.position, district.side])
-		for worker in district.people:
-			result.append([worker.job, worker.seed_value, worker.phase,
-					worker.rounds.route if worker.rounds else worker.position])
-	for bird in road._crows:
-		result.append([bird.global_position, bird.refuge, bird.feeding, bird.crossing, bird.belfry])
+	# Ashwick's window includes Dunmourn. Gather once per owner, in the
+	# same order regardless of which neighbour was ready first.
+	for town in ["highhaven", "ashwick", "dunmourn"]:
+		await Visit.at(road, road.plan.sanctuary_approach(town))
+		var section := road.get_node("Valley/" + town)
+		var total := 0
+		for district in road.quarters:
+			if not section.is_ancestor_of(district):
+				continue
+			total += 1
+			result.append([district.kind, district.position, district.side])
+			for worker in district.people:
+				result.append([worker.job, worker.seed_value, worker.phase,
+						worker.rounds.route if worker.rounds else worker.position])
+		check(total == 5, "Expected five inhabited plots in " + town)
+		for bird in road._crows:
+			if section.is_ancestor_of(bird):
+				result.append([bird.global_position, bird.refuge, bird.feeding, bird.crossing, bird.belfry])
 	return result
 
 
 func _visit(point: Vector3) -> void:
-	road.player.position = point + Vector3.UP*0.05
-	road.player.velocity = Vector3.ZERO
-	road.player.reset_physics_interpolation()
+	await Visit.at(road, point)
 	await frames(26)
 	check(road.player.is_on_floor(), "Unsafe arrival at %s" % point)
 
 
 func _tour() -> void:
-	check(road.quarters.size() == 15, "Expected five inhabited plots per sanctuary")
 	check(road.plan.sanctuary_approach("thornwood") == Vector3.INF, "Woodland became a sanctuary")
 	check(Route.is_safe(-4800) and not Route.is_safe(-4799) and Route.is_safe(-6399), "Safety at the pass")
-	await _camp()
-	await _well()
-	await _procession()
 	var world: Environment = road.get_node("WorldEnvironment").environment
 	var last := 1.31
 	var faces := {}
 	var crossings := [0, 0, 0]
 	var perches := [0, 0, 0]
 	var carrion := 0
-	for bird in road._crows:
-		var zone := Route.zone_at(bird.global_position.z)
-		var tier: int = Route.ZONES[zone].get("hardship", 0)
-		if bird.feeding:
-			carrion += 1
-			check(tier == 2, "Feeding bird outside Dunmourn")
-		elif bird.crossing:
-			crossings[tier] += 1
-			_flight(bird)
-		else:
-			perches[tier] += 1
-	check(carrion >= 6 and crossings.min() >= 2 and perches.min() >= 3, "Missing carrion or rooftop crows")
 	for kind: String in CENTERS:
 		var town: String = CENTERS[kind]
 		var point := road.plan.sanctuary_approach(town)
 		await _visit(point)
+		var section := road.get_node("Valley/" + town)
+		for bird in road._crows:
+			if not section.is_ancestor_of(bird):
+				continue
+			var zone := Route.zone_at(bird.global_position.z)
+			var tier: int = Route.ZONES[zone].get("hardship", 0)
+			if bird.feeding:
+				carrion += 1
+				check(tier == 2, "Feeding bird outside Dunmourn")
+			elif bird.crossing:
+				crossings[tier] += 1
+				_flight(bird)
+			else:
+				perches[tier] += 1
 		check(Route.AREAS[road.current_zone].id == town and Route.is_safe(point.z), "Wrong town entrance")
 		check(last - world.adjustment_saturation > 0.27, "Atmosphere did not change at " + town)
 		last = world.adjustment_saturation
@@ -151,6 +159,11 @@ func _tour() -> void:
 			if other != place:
 				for worker in other.people:
 					check(worker.actor == null, "Remote crowd left active")
+		match kind:
+			"market": await _well()
+			"smithy": await _camp()
+			"citadel": await _procession()
+	check(carrion >= 6 and crossings.min() >= 2 and perches.min() >= 3, "Missing carrion or rooftop crows")
 	# Walking back over the last col must restore the sunny grade.
 	await _visit(road.plan.sanctuary_approach("highhaven"))
 	check(not world.adjustment_enabled and is_equal_approx(world.adjustment_saturation, 1.0), "Grade stuck on return")
@@ -236,6 +249,11 @@ func _market(place: Quarter) -> void:
 	check(actor == worker.actor and cargo == actor.tool, "A travelling resident was rebuilt")
 	var carrier := (place.get_node("Water") as Shift).actor
 	var wave := carrier.greeting
+	# Arrival is asynchronous. Let a previous greeting on the approach
+	# finish and simulate a new visitor, regardless of the street clock.
+	for i in 130:
+		carrier.work(-13.0 + i * 0.1, 0.1, 0, Vector3(0, 0, -10), false)
+	check(wave._ready, "Carrier never greeted a new visitor")
 	for i in 9:
 		carrier.work(i*0.1, 0.1, 0, Vector3(0, 0, -3.2), false)
 	check(carrier.left_forearm.rotation.x > 1.37 and carrier.tool.visible, "Carrier did not use free hand")

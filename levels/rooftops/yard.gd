@@ -25,7 +25,7 @@ func _ready() -> void:
 	var garden := Vegetation.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = WORLD_SEED
-	garden.prepare(self, WORLD_SEED)
+	garden.seed_plants(WORLD_SEED)
 	for i in 550:
 		var x := rng.randf_range(-63, 63)
 		var z := rng.randf_range(-63, 63)
@@ -41,7 +41,7 @@ func _ready() -> void:
 		for i in 88:
 			var p := Vector3(side * rng.randf_range(14.08, 15.78), 0, rng.randf_range(-11.5, 11.5))
 			garden.add_prop("Flowers" if i % 2 else "Fern", p, rng.randf_range(0.63, 1.10))
-	garden.finish(self, Rect2(-HALF, -HALF, HALF * 2, HALF * 2))
+	await garden.finish(self, Rect2(-HALF, -HALF, HALF * 2, HALF * 2))
 
 
 func _process(delta: float) -> void:

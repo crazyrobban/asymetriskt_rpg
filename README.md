@@ -203,7 +203,9 @@ Read the signs from any approach. At the [junction inside the east gate](docs/sc
 | 09 · [Ashwick](docs/screenshots/ashwick-arch.jpg) | Frostgate Pass, Dunmourn | Safe town with a working forge, sawyard, refugee tents, kilns and an abbey |
 | 10 · [Dunmourn](docs/screenshots/dunmourn-gate.jpg) | Ashwick | Walled sanctuary, guard posts, field hospital, churchyard and funeral pyres |
 
-The world spans 6.4 km from south to north. All ten areas stay loaded, so you can retrace your steps and recover dropped gear. In solo play, **R** generates a new layout and returns drops to your travel kit. Your saved inventory stays unchanged.
+The road runs 6.4 km from south to north. Each player keeps up to three adjoining terrain sections loaded. Walk through a pass, take a side road or double back without a loading screen. Your friends can explore different towns at the same time.
+
+Your dropped gear stays where you left it for the rest of the trip, even if everyone leaves the area. Only you can see and collect it. In solo play, **R** generates a new layout and returns drops to your travel kit. Your saved inventory stays unchanged.
 
 Follow the wheel ruts uphill into Frostgate Pass. Look back after a few steps to see footprints in the snow. The prints fade after 4.5 seconds and clear immediately when you reroll. The same seed restores the layout and daylight.
 
@@ -219,7 +221,7 @@ To replay the pictured route, choose an area number with `--zone=1` through `--z
 godot --path . levels/world/north_road/north_road.tscn -- --seed=681 --zone=1
 ```
 
-Use `--cave` instead of `--zone=1` to start near the cave for a playtest.
+Use `--cave` instead of `--zone=1` to start near the cave for a playtest. See [the streaming checks](docs/streaming.md) for a round trip through every main pass, memory figures and a co-op test.
 
 Edit [the area profiles](levels/world/north_road/biomes.gd) to tune the eight 500 × 800 m terrain sections and two side valleys. Each section has five sites. Keep fields and rivers on `LOWLAND` or `WOODS` terrain. Place side exits between sites, away from bridge landings. Use `Route.area_at(x, z)` to distinguish a side valley from the main road at the same latitude.
 
@@ -713,6 +715,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --path . --audio-driver Dummy --rendering-method forward_plus --rendering-driver vulkan --script tests/upscaling.gd -- --full-hd` | Check the actual 3D buffers, compare HUD pixels across presets and restore the original resolution and MSAA. Omit `-- --full-hd` on smaller displays. |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all eight terrain sections and both bridges in both directions while tracking camps, vendors and dropped gear |
 | `godot --headless --path . --fixed-fps 60 --script tests/market.gd` | Check vendor positions, civilian clothing, displays, side access and greeting clearance across four town seeds |
+| `godot --headless --path . --fixed-fps 60 --script tests/streaming.gd` | Check section limits, memory, rapid reversals, dropped gear, river effects, town services, respawn and interrupted builds |
 | `godot --headless --path . --fixed-fps 60 --script tests/cave.gd -- --seed=681` | Check 64 cave layouts, traverse the cave, rotate the camera near walls and equip the torch |
 | `godot --headless --path . --fixed-fps 60 --script tests/byways.gd` | Check 64 seeds, four generated layouts, 24 junction approaches, map controls, scenery access, all 13 passes and Highhaven’s safe boundary. Travel both side roads and their connecting paths in both directions |
 | `godot --headless --path . --fixed-fps 60 --script tests/sanctuaries.gd` | Check solo entry, rerolls, lighting, worker animations, wound care, the vigil, the funeral procession and crows |
@@ -723,7 +726,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/tavern.gd -- --seed=667` | Walk from the street, reach all free chairs, order, check hand contact and clothing motion, toast, leave during a pour, return for the mug and reroll. Repeat with seed 669 for the opposite side. |
 | `godot --headless --path . --fixed-fps 60 --script tests/tavern_pacing.gd -- --seed=667` | Check the door, camera, order, seat, drink, exit and restoration of viewport settings. [Use a display](#the-amber-hart) for frame times. |
 | `godot --path . --disable-render-loop --audio-driver Dummy --script tests/tavern_portrait.gd` | Check Astrid’s and Maren’s custom faces from 15 angles in four expressions each. |
-| `godot --headless --path . --script tests/tavern_party.gd -- 2` | Share a layout, move and look independently, contest a seat, buy a round as a guest and disconnect. |
+| `godot --headless --path . --script tests/tavern_party.gd -- 2` | Move and look independently, contest a seat, order a round with the host outside Highhaven, recover a private pouch and disconnect. |
 | `godot --headless --path . --script tests/tavern_party.gd -- 3` | Pause host networking for eleven seconds during arrival, then serve a round and share a table. |
 | `godot --headless --path . --script tests/tavern_party.gd -- 4` | Serve four separate mugs, drink together and release the departing guest’s chair and order mid-round. |
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify surface sounds, fading tracks, wading ripples and dry bridge crossings |
@@ -803,6 +806,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/host_migration.gd -- 3 respawn` | Quit between death and respawn. Check that the raider returns and each survivor earns XP once. |
 | `godot --headless --path . --script tests/host_migration.gd -- 4 tavern` | Keep chairs, pay for one round, finish the order and drink after changing hosts. |
 | `godot --headless --path . --script tests/host_migration.gd -- 4 road` | Crash in Dunmourn. Keep the world seed, town, party and street clock. |
+| `godot --headless --path . --script tests/host_migration.gd -- 3 stream` | Lose the host while the successor is in Dunmourn. Check the guests’ seats and shared round on return to Highhaven |
 | `godot --headless --path . --script tests/host_migration.gd -- 4 rooftop` | Lose the host while the successor and a guest are hanging. Finish the climb after migration. |
 | `godot --headless --path . --script tests/host_migration.gd -- 4 backup` | Simulate a successful backup mapping without contacting a router. Keep a Mage’s open portal. |
 | `godot --headless --path . --script tests/host_migration.gd -- 4 partial` | Reject a missing rejoin ticket. Resume the rest of the party and return the disconnected guest to setup. |

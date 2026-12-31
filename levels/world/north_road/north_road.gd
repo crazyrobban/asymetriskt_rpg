@@ -13,6 +13,8 @@ const Inn := preload("res://levels/world/tavern/inn.gd")
 const Arrival := preload("res://levels/world/north_road/arrival.gd")
 const Journey := preload("res://interface/journey.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
+const Stream := preload("res://levels/world/north_road/stream.gd")
+const Budget := preload("res://levels/world/build_budget.gd")
 const Landscape := preload("res://levels/world/north_road/landscape.gd")
 const Landmarks := preload("res://levels/world/north_road/landmarks.gd")
 const Wayfinder := preload("res://levels/world/north_road/wayfinder.gd")
@@ -22,8 +24,8 @@ const RouteMap := preload("res://levels/world/north_road/route_map.gd")
 var arriving := false
 var journey: Journey
 var _preview: Arrival
-var _jobs: Array[int] = []
-var _sampling: Landscape.Sampling
+var stream: Stream
+var _plants := Landscape.Vegetation.Library.new()
 var sanctuary := ""
 var tavern: Inn
 var party_index := -1
@@ -40,6 +42,7 @@ var _synced := false
 var _crows: Array[Crow] = []
 var _passage := PhysicsShapeQueryParameters3D.new()
 var _enabled_interpolation := false
+var _awaiting_ground := false
 
 
 func _enter_tree() -> void:
@@ -55,6 +58,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	_drain_audio_on_close()
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.86
 	_passage.shape = capsule
@@ -96,13 +100,20 @@ func generate(value: int) -> void:
 		journey.hold(self)
 		journey.advance(12)
 		await journey.next_frame()
+		if is_queued_for_deletion():
+			return
 		# Forward+ also compiles new pipelines on first sight of a district.
 		# Prepare them behind the same loading screen as Compatibility.
 		if graphical:
 			_preview = Arrival.new()
 			add_child(_preview)
+	if stream:
+		stream.free()
+		tavern.free()
 	await super(value)
-	if arriving:
+	# ENet may cancel the level just before this frame's await resumes.
+	# The lobby has already released its party and queued us for deletion.
+	if arriving and not is_queued_for_deletion():
 		journey.advance(62)
 		assembled.emit()
 		if _preview:
@@ -124,12 +135,6 @@ func _start_at_inn() -> bool:
 
 
 func _exit_tree() -> void:
-	# A player can leave while the sampling jobs still own the route.
-	if _sampling:
-		_sampling.cancel()
-	for job in _jobs:
-		WorkerThreadPool.wait_for_task_completion(job)
-	_jobs.clear()
 	if _enabled_interpolation:
 		get_tree().set_physics_interpolation_enabled(false)
 
@@ -147,7 +152,7 @@ func _fit_hud() -> void:
 
 func _build(value: int) -> void:
 	# The distant landscape is already hidden in the valley fog.
-	$Player/Orbit/Shoulder/Camera3D.far = 640
+	$Player/Orbit/Shoulder/Camera3D.far = Stream.SIGHT
 	$Sun.light_cull_mask &= ~Inn.INSIDE
 	plan = Route.new(value)
 	if not day:
@@ -158,46 +163,58 @@ func _build(value: int) -> void:
 	street_time = 0.0
 	_drift = 0.0
 	_synced = false
-	# Terrain sampling can run independently. Commit meshes, nodes and physics
-	# on the scene thread in map order, regardless of which worker finished first.
-	var strips: Array[Landscape] = []
-	_sampling = Landscape.Sampling.new() if arriving else null
-	for index in Route.ZONES.size():
-		var strip := Landscape.new(plan, index)
-		strip.sampling = _sampling
-		strips.append(strip)
-		_jobs.append(WorkerThreadPool.add_task(strip.sample, true, "North Road terrain"))
-	if _preview:
-		await _preview.light_player(self)
-	var plant_meshes := {}
-	for index in strips.size():
-		var zone := Node3D.new()
-		zone.name = Route.ZONES[index].id
-		_land.add_child(zone)
-		var landmarks := Landmarks.new()
-		landmarks.build(zone, plan, index)
-		_sails.append_array(landmarks.sails)
-		if Route.ZONES[index].type == "Sanctuary":
-			quarters.append_array(populate(zone, plan, index))
-		if arriving:
-			while not WorkerThreadPool.is_task_completed(_jobs.front()):
-				journey.advance(18 + int(20 * _sampling.fraction()))
-				await get_tree().process_frame
-		WorkerThreadPool.wait_for_task_completion(_jobs.pop_front())
-		strips[index].build(zone, $RiverReflection, plant_meshes, _grass)
-		if index == Route.zone_at(plan.cave.entrance.z):
-			plan.cave.build(zone)
-		strips[index] = null
-		if arriving:
-			journey.advance(38 + 22 * (index + 1) / strips.size())
-			await get_tree().process_frame
-	_sampling = null
 	_crows.clear()
+	tavern = Inn.new(plan)
+	add_child(tavern)
+	_start_position()
+	stream = Stream.new()
+	stream.name = "Streaming"
+	add_child(stream)
+	inventory.drop_visible = stream.contains
+	await stream.open(spawn.origin, _preview, journey)
+	if is_queued_for_deletion():
+		return
+	tavern.open_for_business(self)
+	day.illuminate(spawn.origin.z, 0.0, 0.0)
+	_update_area(spawn.origin, true)
+
+
+func build_section(strip: Landscape, budget: Budget) -> Node3D:
+	var index := strip.zone
+	var zone := Node3D.new()
+	zone.name = Route.ZONES[index].id
+	_land.add_child(zone)
+	var landmarks := Landmarks.new()
+	await landmarks.build(zone, plan, index, tavern, budget)
+	var districts: Array[Quarter] = []
+	if Route.ZONES[index].type == "Sanctuary":
+		districts = await populate(zone, plan, index, budget)
+	await budget.pause()
+	await strip.build(zone, $RiverReflection, _plants, _grass, budget)
+	if index == Route.zone_at(plan.cave.entrance.z):
+		await budget.pause()
+		plan.cave.build(zone)
+	_sails.append_array(landmarks.sails)
+	quarters.append_array(districts)
 	for bird in get_tree().get_nodes_in_group("sanctuary_crows"):
-		if _land.is_ancestor_of(bird):
+		if zone.is_ancestor_of(bird):
 			_crows.append(bird)
-	tavern = _land.get_node("highhaven/AmberHart")
-	# Optional playtest start. All zones still exist, including the road behind us.
+	return zone
+
+
+func leave_section(zone: Node3D) -> void:
+	for district in quarters.duplicate():
+		if zone.is_ancestor_of(district):
+			quarters.erase(district)
+	for bird in _crows.duplicate():
+		if zone.is_ancestor_of(bird):
+			_crows.erase(bird)
+	for sail in _sails.duplicate():
+		if zone.is_ancestor_of(sail):
+			_sails.erase(sail)
+
+
+func _start_position() -> void:
 	var start := 0
 	var cave_start := false
 	var approach := Vector3.INF
@@ -215,6 +232,8 @@ func _build(value: int) -> void:
 		player.orbit.rotation.y = tavern.rotation.y if sanctuary.is_empty() else 0.0
 	elif cave_start:
 		spawn.origin = plan.cave.entrance + Vector3.LEFT * 8.0
+		# The approach slopes away from the cave mouth on some seeds.
+		spawn.origin.y = plan.height(spawn.origin.x, spawn.origin.z)
 		player.orbit.rotation.y = -PI / 2.0
 	elif approach.is_finite():
 		spawn.origin = approach
@@ -231,9 +250,6 @@ func _build(value: int) -> void:
 		spawn.origin = plan.route_point(z)
 		player.orbit.rotation.y = atan2(spawn.origin.x - plan.road_x(z - 3), 3)
 	spawn.origin += Vector3.UP * 0.12
-	tavern.open_for_business(self)
-	day.illuminate(spawn.origin.z, 0.0, 0.0)
-	_update_area(spawn.origin, true)
 
 
 func arrival(index: int) -> Vector3:
@@ -242,23 +258,29 @@ func arrival(index: int) -> Vector3:
 	return plan.sanctuary_approach(sanctuary, index)
 
 
-static func populate(zone: Node3D, route: Route, index: int) -> Array[Quarter]:
+static func populate(zone: Node3D, route: Route, index: int, budget := Budget.new()) -> Array[Quarter]:
 	var districts: Array[Quarter] = []
 	for site in route.sites:
 		if Route.zone_at(site.point.y) != index:
 			continue
-		var quarter := Quarter.new(route, site)
-		zone.add_child(quarter)
-		if quarter.hardship == 0:
-			HighhavenLife.populate(quarter, site)
-		elif quarter.hardship == 1:
-			Ashwick.populate(quarter)
-		else:
-			Dunmourn.populate(quarter)
-		if quarter.hardship > 0:
-			StreetWear.scatter(quarter)
-		districts.append(quarter)
+		await budget.pause()
+		districts.append(await district(zone, route, site, budget))
 	return districts
+
+
+static func district(zone: Node3D, route: Route, site: Dictionary, budget := Budget.new()) -> Quarter:
+	var quarter := Quarter.new(route, site)
+	zone.add_child(quarter)
+	if quarter.hardship == 0:
+		HighhavenLife.populate(quarter, site)
+	elif quarter.hardship == 1:
+		Ashwick.populate(quarter)
+	else:
+		await Dunmourn.populate(quarter, budget)
+	if quarter.hardship > 0:
+		await budget.pause()
+		StreetWear.scatter(quarter)
+	return quarter
 
 
 func set_street_time(seconds: float, snap := false) -> void:
@@ -273,6 +295,7 @@ func set_street_time(seconds: float, snap := false) -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	var p: Vector3 = player.global_position
+	stream.follow(p)
 	var adjustment := clampf(_drift, -delta * 0.12, delta * 0.12)
 	_drift -= adjustment
 	street_time += delta + adjustment
@@ -314,6 +337,19 @@ func _update_area(point: Vector3, refresh := false) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# A fall can reset the player to a start that is no longer resident.
+	# Hold gravity there until the replacement collision shapes are live.
+	# Walking, sprinting and short spells stay on preloaded ground.
+	if not stream.contains(player.position):
+		if player.is_physics_processing():
+			_awaiting_ground = true
+			player.set_physics_process(false)
+			player.velocity = Vector3.ZERO
+		return
+	if _awaiting_ground:
+		_awaiting_ground = false
+		player.set_physics_process(true)
+		player.reset_physics_interpolation()
 	var space := get_world_3d().direct_space_state
 	for quarter in quarters:
 		quarter.survey(space, _passage)

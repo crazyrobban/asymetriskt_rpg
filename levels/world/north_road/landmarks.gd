@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Budget := preload("res://levels/world/build_budget.gd")
+const Inn := preload("res://levels/world/tavern/inn.gd")
 const Roosts := preload("res://levels/world/north_road/havens/roosts.gd")
 const Highhaven := preload("res://levels/world/north_road/highhaven.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
@@ -18,25 +20,29 @@ var _root: Node3D
 var sails: Array[Node3D] = []
 
 
-func build(root: Node3D, plan: Route, zone: int) -> void:
+func build(root: Node3D, plan: Route, zone: int, tavern: Inn, budget := Budget.new()) -> void:
 	_root = root
 	var buildings := Village.new()
 	buildings.prepare(root, plan.seed_value)
-	Passages.new().build(root, plan, zone)
+	await Passages.new().build(root, plan, zone, budget)
 	if Route.ZONES[zone].type == "Sanctuary":
+		await budget.pause()
 		Highhaven.lamps(root, plan, zone)
 	for trail in plan.byways:
 		for sight in trail.sights:
 			if Route.zone_at(sight.point.y) == zone:
+				await budget.pause()
 				Wayside.new().build(root, sight)
 	for site in plan.sites:
 		if Route.zone_at(site.point.y) != zone:
 			continue
+		await budget.pause()
 		var p := plan.route_point(site.point.y)
 		if site.kind in ["river", "market", "wagon", "gate"] or site == plan.sites.front():
 			var height := 31 if site.kind in ["market", "gate"] else 19
 			_flock(p + Vector3.UP * height, plan.random_stream("rooks", int(p.z)))
 		for field in site.fields:
+			await budget.pause()
 			buildings.fence_at(field)
 		match site.kind:
 			"shelter":
@@ -56,12 +62,15 @@ func build(root: Node3D, plan: Route, zone: int) -> void:
 				buildings.bridge_at(site.point)
 			"market":
 				var town := Highhaven.new()
-				sails.append(town.build(root, buildings, p, site.side, plan.random_stream("market", zone)))
+				sails.append(await town.build(root, buildings, p, site.side,
+						plan.random_stream("market", zone), tavern, budget))
 			"well", "guardhouse", "orchard":
-				Highhaven.new().outskirts(root, buildings, site, p, plan.random_stream(site.kind, zone))
+				await Highhaven.new().outskirts(root, buildings, site, p,
+						plan.random_stream(site.kind, zone), budget)
 			"pasture":
 				_hay(p + Vector3.RIGHT * site.side * 9)
 	if Route.ZONES[zone].id == &"highhaven":
+		await budget.pause()
 		Roosts.highhaven(root, buildings.ridges, plan.random_stream("rooftops", zone))
 
 

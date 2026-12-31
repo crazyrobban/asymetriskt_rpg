@@ -1,6 +1,7 @@
 extends "res://tests/party.gd"
 ## Real ENet peers through the lobby. Use -- 3 to simulate a slow first draw.
 
+const Visit := preload("res://tests/road_visit.gd")
 const Road := preload("res://levels/world/north_road/north_road.gd")
 const Inn := preload("res://levels/world/tavern/inn.gd")
 const Tab := preload("res://levels/world/tavern/tab.gd")
@@ -20,6 +21,9 @@ func start_destination() -> void:
 
 
 func report_success() -> void:
+	if not auto_accept_quit:
+		fail("The road still owns window close after returning to the lobby or menu")
+		return
 	print("PASS: %d Highhaven players, common road, independent cameras and movement, chair contention, guest round, individual pickups, seated toast and departures" % count)
 
 
@@ -50,6 +54,9 @@ func check_world() -> void:
 	await physics_frame
 	if session.tavern_seed == 0 or not lobby.level is Road:
 		fail("Wrong destination")
+		return
+	if auto_accept_quit or not root.close_requested.is_connected(lobby.level._close_window):
+		fail("Missing window cleanup inside the lobby")
 		return
 	inn = lobby.level.tavern
 	var service := inn.service
@@ -111,6 +118,33 @@ func check_world() -> void:
 	await _place(Vector3(inn.serving_place(tab.coasters[mine]).x, 0, -0.83))
 	if not tab.seats.is_empty() or not await sync_pose("at bar"):
 		return
+	# On the two-player run Paul stays at the bar while the host
+	# unloads the entire sanctuary. The same RPC path must still serve him.
+	var old_room: WeakRef = weakref(inn.room)
+	var inventory: Node = lobby.level.inventory
+	var hat := Vector3.INF
+	if count == 2:
+		if session.hosting:
+			# The order belongs to the party. A pouch at the same bar
+			# belongs only to the traveller who dropped it.
+			if not inventory.gear.drop("Hat", player.position, 0.0):
+				fail("Could not drop a private item at the bar")
+				return
+			inventory.refresh_drops()
+			hat = inventory.gear.ground.Hat
+			var bundle: WeakRef = weakref(lobby.level.get_node("Drops/Hat"))
+			await Visit.section(lobby.level, 0)
+			if bundle.get_ref() or inventory.gear.ground.get("Hat") != hat:
+				fail("Unloading Highhaven kept the pouch or lost its location")
+				return
+			if old_room.get_ref() or inn.keeper or inn.room or lobby.level.has_node("Valley/highhaven"):
+				fail("Host retained the distant taproom")
+				return
+		if not await sync_pose("host in the fields", 15.0):
+			return
+		if lobby.level.has_node("Drops/Hat") or (not session.hosting and inventory.gear.ground.has("Hat")):
+			fail("A private pouch appeared on a distant or guest screen")
+			return
 	if mine == buyer:
 		press(KEY_F)
 		if not service.ordering or service.counter.rounds.disabled or root.get_camera_3d() == camera:
@@ -146,6 +180,24 @@ func check_world() -> void:
 			return
 	if not await sync_pose("served"):
 		return
+	if count == 2:
+		if session.hosting:
+			if service.glasses[mine].visible or inn.room:
+				fail("Serving a guest brought back the distant room")
+				return
+			var bar := inn.to_global(Vector3(inn.serving_place(tab.coasters[mine]).x, 0, -0.83))
+			await Visit.at(lobby.level, bar)
+			await create_timer(0.35).timeout
+			if not inn.keeper or not service.glasses[mine].visible or inn.service.tab != tab:
+				fail("Guest round did not survive reloading Highhaven")
+				return
+			var pouch := lobby.level.get_node_or_null("Drops/Hat") as Node3D
+			if not pouch or pouch.position != hat or not inventory.gear.pickup("Hat", player.position):
+				fail("Could not recover the private item after a shared round")
+				return
+			inventory.refresh_drops()
+		if not await sync_pose("host back at bar", 15.0):
+			return
 	if not service.counter._coaster.is_finite() or service.counter._coaster.distance_to(service.glasses[mine].global_position) > 0.32:
 		fail("Wrong personal marker")
 		return

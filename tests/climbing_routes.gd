@@ -11,7 +11,7 @@ var landmark: Node3D
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(180.0).timeout.connect(func(): push_error("Climbing routes timed out"); quit(1))
+	preload("res://tests/road_visit.gd").time_limit(self, 180, "Climbing routes")
 
 
 func run() -> void:
@@ -35,6 +35,8 @@ func run() -> void:
 	await frames(12)
 	check(not former.get_ref() and not pose.active and player.is_on_floor(), "Reroll kept a stale hold")
 	await _market()
+	player.reset_traversal()
+	await preload("res://tests/road_visit.gd").at(road, road.plan.sanctuary_approach("dunmourn"))
 	await _gate(-1)
 	road.sanctuary = "dunmourn"
 	await road.generate(681)

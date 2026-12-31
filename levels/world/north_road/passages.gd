@@ -2,6 +2,7 @@ extends RefCounted
 ## Each boundary has a single owner and two faces. Turning around reveals the
 ## name of the place on the other side, including at the east gate of Highhaven.
 
+const Budget := preload("res://levels/world/build_budget.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Byway := preload("res://levels/world/north_road/byway.gd")
 const Craft := preload("res://levels/world/architecture.gd")
@@ -15,20 +16,23 @@ var _root: Node3D
 var _frame: Craft
 
 
-func build(root: Node3D, plan: Route, zone: int) -> void:
+func build(root: Node3D, plan: Route, zone: int, budget: Budget) -> void:
 	if zone == 0 or zone == Route.ZONES.size() - 1:
 		var z := -Route.MILESTONE if zone == 0 else -Route.TOTAL + Route.MILESTONE
 		_milestone(root, plan.route_point(z) + Vector3.RIGHT * Route.MILESTONE_OFFSET, zone == 0)
 	if zone > 0:
+		await budget.pause()
 		var link := plan.passes[zone - 1]
 		_pass(root, link.origin, 0, link.kind, Route.ZONES[zone].name, Route.ZONES[zone - 1].name)
 	for junction in plan.junctions:
 		if Route.zone_at(junction.position.z) == zone:
+			await budget.pause()
 			_junction(root, junction)
 	for trail in plan.byways:
 		for exit_point in trail.exits:
 			if Route.zone_at(exit_point.y) != zone:
 				continue
+			await budget.pause()
 			var side := trail.side
 			var style := "timber" if side < 0 else "stones"
 			if Route.ZONES[zone].type == "Sanctuary":

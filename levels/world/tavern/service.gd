@@ -202,7 +202,8 @@ func _present(requester: int) -> void:
 	if requester == local_id:
 		_waiting = false
 	var chair: int = tab.seats.get(local_id, -1)
-	_inn.sounds.seats(tab.seats, _inn.chairs)
+	if _inn.sounds:
+		_inn.sounds.seats(tab.seats, _inn.chairs)
 	for id: int in _settling.keys():
 		if not tab.seats.has(id):
 			_settling.erase(id)
@@ -229,7 +230,8 @@ func _present(requester: int) -> void:
 			var place: Vector3 = _inn.serving_place(tab.coasters[tab.serving()])
 			if _inn.keeper:
 				_inn.keeper.serve(place)
-			_inn.sounds.pour(place)
+			if _inn.sounds:
+				_inn.sounds.pour(place)
 		elif _inn.keeper:
 			_inn.keeper.cancel_service()
 		_pouring = tab.serving()
@@ -238,9 +240,7 @@ func _present(requester: int) -> void:
 			glasses[id].queue_free()
 			glasses.erase(id)
 			_sips.erase(id)
-	for i in 4:
-		var owner_id: Variant = tab.coasters.find_key(i)
-		_inn.contact.served(i, owner_id != null and tab.mug(owner_id) == Mug.SERVED)
+	update_coasters()
 	for id: int in tab.mugs:
 		if tab.mug(id) == Mug.ORDERED:
 			continue
@@ -252,6 +252,14 @@ func _present(requester: int) -> void:
 				counter.notify("Your ale is ready at the Amber Hart.")
 		if tab.mug(id) == Mug.DRINKING and not _sips.has(id):
 			_sips[id] = 0.0
+
+
+func update_coasters() -> void:
+	if not _inn.contact:
+		return
+	for i in 4:
+		var owner_id: Variant = tab.coasters.find_key(i)
+		_inn.contact.served(i, owner_id != null and tab.mug(owner_id) == Mug.SERVED)
 
 
 func _move_to(index: int) -> void:
@@ -305,7 +313,7 @@ func _physics_process(delta: float) -> void:
 	for id: int in glasses:
 		var glass := glasses[id]
 		if tab.mug(id) == Mug.SERVED:
-			glass.visible = _inn.room.visible
+			glass.visible = _inn.room != null and _inn.room.visible
 			continue
 		var actor := _actor(id)
 		glass.visible = actor != null
@@ -390,6 +398,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _open() -> void:
+	# A distant respawn may reach the bar before the local actors load.
+	if not _inn.keeper:
+		return
 	ordering = true
 	_player.velocity = Vector3.ZERO
 	_player.set_controls_enabled(false)
@@ -450,7 +461,7 @@ func _process(delta: float) -> void:
 	var point := Vector3.INF
 	if _seat >= 0:
 		hint = "Stand up"
-	elif _inn.room.visible and _player.gear.nearest(_player.position).is_empty():
+	elif _inn.room and _inn.room.visible and _player.gear.nearest(_player.position).is_empty():
 		var p := to_local(_player.global_position)
 		if _inn.at_bar(p) and mug < Mug.HELD:
 			if mug == Mug.SERVED:

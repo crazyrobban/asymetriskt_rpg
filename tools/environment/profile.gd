@@ -172,6 +172,12 @@ func record(label: String, mode: String, point: Vector3, yaw: float, pitch: floa
 	actor.shoulder.rotation.x = pitch
 	actor.velocity = Vector3.ZERO
 	actor.reset_physics_interpolation()
+	if "stream" in level:
+		# The same probe also runs on archives without the streaming helper.
+		await load("res://tests/road_visit.gd").settled(level)
+	# The arm writes a global transform each tick. Start every warmup
+	# with the camera aligned to the arm, free of accumulated roundoff.
+	actor.shoulder.get_node("Camera3D").basis = Basis.IDENTITY
 	await wait(warmup)
 	# Count the entire frame, including shadow maps and any active reflection.
 	# Fixed simulation deltas do not represent elapsed rendering time.

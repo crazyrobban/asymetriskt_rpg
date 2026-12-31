@@ -75,11 +75,16 @@ func _visit(stop: String, label: String) -> void:
 		"fields": start = _road.plan.route_point(-115.0)
 		"mountains": start = _road.plan.route_point(-4060.0)
 		_: start = _road.plan.sanctuary_approach(stop)
-	_phase = label + "arrival"
+	# These deliberate long-distance jumps need a new window. Time the
+	# complete transfer separately from the settled character and view.
+	_phase = label + "stream"
 	_player.position = start + Vector3.UP * 0.12
 	_player.velocity = Vector3.ZERO
 	_player.orbit.rotation.y = 0.0
 	_player.reset_physics_interpolation()
+	await preload("res://tests/road_visit.gd").settled(_road)
+	_report()
+	_phase = label + "arrival"
 	for i in 45:
 		await process_frame
 	_report()

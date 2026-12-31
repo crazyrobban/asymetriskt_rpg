@@ -36,9 +36,9 @@ class PoseSamples extends Node:
 		seen[label][multiplayer.get_remote_sender_id()] = true
 
 
-func sync_pose(label: String) -> bool:
+func sync_pose(label: String, timeout := 3.0) -> bool:
 	samples.observed.rpc(label)
-	var deadline := create_timer(3.0)
+	var deadline := create_timer(timeout)
 	while samples.seen.get(label, {}).size() < count - 1:
 		if deadline.time_left <= 0.0:
 			fail("Not all peers observed " + label)

@@ -2,6 +2,8 @@ extends SceneTree
 ## Inspect the actual generated chunks, their boundaries and GPU materials.
 ## The dummy renderer cannot read index, texture or vertex buffers back.
 
+const Visit := preload("res://tests/road_visit.gd")
+const Route := preload("res://levels/world/north_road/route.gd")
 const Road := preload("res://levels/world/north_road/north_road.tscn")
 const Strip := preload("res://levels/world/north_road/landscape.gd")
 const Valley := preload("res://levels/world/valley.tscn")
@@ -38,15 +40,20 @@ func run() -> void:
 		var land := level.get_node("Valley") as Node3D
 		if scene == Road:
 			var grass := land.get_node("goldfields/Verge").get_child(0) as MultiMeshInstance3D
-			var forest := land.get_node("thornwood/Verge").get_child(0) as MultiMeshInstance3D
-			check(grass.multimesh.mesh.surface_get_material(0) == forest.multimesh.mesh.surface_get_material(0),
-					"Duplicated grass uniforms between zones")
-			check(land.has_node("thornwood/Fern"), "Missing woodland ferns")
+			var shared := grass.multimesh.mesh.surface_get_material(0)
 			# Travel south, in increasing Z, following the mesh vertex order.
 			var seam := {}
-			for i in range(land.get_child_count() - 1, -1, -1):
-				var terrain := land.get_child(i).get_node("Terrain") as MeshInstance3D
+			for i in range(Route.ZONES.size() - 1, -1, -1):
+				if not level.stream.resident.has(i):
+					await Visit.section(level, maxi(i - 1, 0))
+				var section: Node3D = level.stream.resident[i]
+				if section.name == &"thornwood":
+					var forest := section.get_node("Verge").get_child(0) as MultiMeshInstance3D
+					check(shared == forest.multimesh.mesh.surface_get_material(0), "Duplicated grass uniforms")
+					check(section.has_node("Fern"), "Missing woodland ferns")
+				var terrain := section.get_node("Terrain") as MeshInstance3D
 				check_ground(terrain)
+				check_trees(section)
 				var parts := [terrain] + terrain.find_children("Band*", "MeshInstance3D", false, false)
 				check(parts.size() * Strip.BAND == Strip.ROWS - 1, "Missing terrain rows")
 				for part: MeshInstance3D in parts:
@@ -55,6 +62,8 @@ func run() -> void:
 						seam = check_band(part, seam, level.plan.cave.entrance)
 		else:
 			check_ground(land.get_node("Terrain"))
+		if scene == Road:
+			await Visit.section(level, 3)
 		var mirror := level.get_node("RiverReflection") as SubViewport
 		var point: Vector2 = level.plan.crossings[0]
 		mirror.splash(Vector3(point.x + 4.0, 1.35, point.y))
@@ -64,6 +73,8 @@ func run() -> void:
 		await level.generate(42)
 		await process_frame
 		check(old_land.get_ref() == null, "Old landscape retained after reroll")
+		if scene == Road:
+			await Visit.section(level, 3)
 		var rivers: Array[Node] = level.get_node("Valley").find_children("River*", "MeshInstance3D", true, false)
 		check(rivers.size() == 2, "River count changed on reroll")
 		for stream in rivers:
@@ -71,6 +82,8 @@ func run() -> void:
 				check(ring == Vector4.ZERO, "Reroll retained a wake from the previous river")
 		check(lighting(level) != light, "Lighting never changes with the seed")
 		await level.generate(681)
+		if scene == Road:
+			await Visit.section(level, 3)
 		for tick in 5:
 			await process_frame
 		check(lighting(level) == light, "Lighting did not replay")
@@ -88,6 +101,42 @@ func lighting(level: Node) -> Array:
 	check(sky != null and sky.get_shader_parameter("clouds") is Texture2D, "Missing cloud layers")
 	return [level.get_node("Sun").rotation, environment.fog_light_color,
 			sky.get_shader_parameter("offset"), sky.get_shader_parameter("cover")]
+
+
+func check_trees(section: Node3D) -> void:
+	var space := section.get_world_3d().direct_space_state
+	var query := PhysicsPointQueryParameters3D.new()
+	var cylinders := {}
+	for patch: StaticBody3D in section.get_node("Trunks").get_children():
+		var owners := patch.get_shape_owners()
+		for id in owners:
+			var pose := patch.shape_owner_get_transform(id)
+			var p := pose.origin
+			cylinders[Vector2(p.x, p.z)] = pose
+			# Check actual physics registration on the inside and outside
+			# of a scaled trunk, even with no renderer to read meshes back.
+			if id == owners[0]:
+				for offset in [0.20, 0.28]:
+					query.position = p + pose.basis.x * offset
+					var hit := space.intersect_point(query).any(func(result): return result.collider == patch)
+					check(hit == (offset < 0.24), "Wrong trunk collision at %s" % p)
+	if not readback:
+		return
+	for kind in ["Spruce", "Fir", "Oak", "Birch", "Blossom", "Apple"]:
+		for group in section.find_children(kind + "*", "MultiMeshInstance3D", false, false):
+			var batch: MultiMesh = group.multimesh
+			for i in batch.instance_count:
+				var tree := batch.get_instance_transform(i)
+				var key := Vector2(tree.origin.x, tree.origin.z)
+				if not cylinders.has(key):
+					check(false, "Missing tree collider at %s" % tree.origin)
+					return
+				var trunk: Transform3D = cylinders[key]
+				check(is_equal_approx(trunk.basis.y.y, tree.basis.y.y)
+						and absf(trunk.origin.y - tree.origin.y - tree.basis.y.y * 1.85) < 0.001,
+						"Trunk height or scale differs from its tree at %s" % key)
+				cylinders.erase(key)
+	check(cylinders.is_empty(), "Orphan tree collision in " + section.name)
 
 
 func check_ground(terrain: MeshInstance3D) -> void:

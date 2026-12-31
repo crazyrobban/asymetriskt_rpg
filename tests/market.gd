@@ -40,7 +40,7 @@ func run() -> void:
 		visitor.position = Vector3.ZERO
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
-		Market.new().build(town, Vector3.ZERO, rng)
+		await Market.new().build(town, Vector3.ZERO, rng)
 		# The player may be registered after the scenery.
 		if not visitor.is_in_group("local_player"):
 			visitor.add_to_group("local_player")
