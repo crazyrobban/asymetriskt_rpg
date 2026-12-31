@@ -70,6 +70,7 @@ static func _link_value(book: Book, value: Variant) -> Variant:
 # Keep overrides in the calculation. A change masked by an override should
 # neither appear in an impact report nor invalidate an existing approval.
 static func _resolved(book: Book, kind: String, data: Dictionary) -> Dictionary:
+	if kind == "Formulas": return Book.Formulas.signature(book, data)
 	var result := data.duplicate()
 	if data.get("logic",{}): result.logic = Book.Conditions.expanded(book,data.logic)
 	var specs := book.properties(kind)
@@ -105,6 +106,11 @@ static func describe(book: Book, row: Dictionary) -> Dictionary:
 	missing.append_array(Book.Targets.problems(book, id))
 	missing.append_array(Book.Tags.problems(book, id))
 	missing.append_array(Book.Work.blockers(book, id))
+	if kind == "Formulas":
+		var formula: Dictionary = book.values(id)
+		var program := Book.Formulas.compile_formula(book, formula, [id])
+		var bad: String = Book.Formulas.Math.evaluate(program, formula.sample).error
+		if bad: missing.append(bad)
 	if kind == "Stats":
 		if row.has("stat_config"): _add(fields, "stat_config", row.stat_config, "Owner rules")
 	else:

@@ -232,7 +232,36 @@ Two ordinary +20% effects on 100 give 140, even when one is temporary. Two expli
 - **Precision.** Under **Stats → Stat rules → Number and inheritance**, choose the beneficial direction, display decimals, gameplay rounding and optional effective floor and ceiling. Base limits remain separate. A 115 result capped at 100 shows 15 unused.
 - **Static inspection.** In **Inspect** try one ongoing effect as an active grant where available. This assumes application to the selected character, independently of trigger chance. Periodic damage and direct health or stamina events stay separate. Conditions continue to read pre-modifier inputs. The bound gameplay axe has no live character context, so a wielder-dependent grant requires a character preview. New timelines, combat triggers and the in-game tooltip remain future work.
 
-See the [calculation checks](../../tests/game_lab_calculations.gd) and [editor checks](../../tests/game_lab_calculations_ui.gd). The [remaining stacking work](refinement_checklist.md#modifier-stacking-and-reusable-stacking-groups) includes reusable groups and diminishing returns.
+See the [calculation checks](../../tests/game_lab_calculations.gd) and [editor checks](../../tests/game_lab_calculations_ui.gd). The [remaining stacking work](refinement_checklist.md#modifier-stacking-and-reusable-stacking-groups) includes deciding which effects combine and how a group uses a formula.
+
+## Formula engine (RPG-162)
+
+Open [**Game Data → Calculations → Formulas**](../../docs/screenshots/game-lab-formula-library.png). Search by name or use, such as **armour**. The list on the left counts your reusable formulas. The 14 templates on the right always open as copies. Pick one to see its purpose, a typical use, an invented example and a live result. You can try different values without typing an expression.
+
+### Try diminishing returns
+
+Use **Diminishing returns** when early points should help more than later ones. These numbers are invented for the example. At 100 armour you want 10% protection, so a 100 damage hit deals 90 damage. You want protection to approach 80% as armour increases.
+
+1. Set **Armour** to 100 and **Maximum** to 80. Expand **Choose the benefit at this input**, enter 10 and click **Calculate half-benefit rating**. Game Lab works out 700. At 700 armour the player gets half the maximum, or 40% protection.
+2. Open [**Explain calculation**](../../docs/screenshots/game-lab-formula-steps.png) to see the inputs and arithmetic. Ten is one eighth of 80, so the 100 armour must represent one eighth of the denominator. The denominator is 800. Subtract the 100 armour to get the rating of 700. The result is `80 × 100 ÷ (100 + 700) = 10%`.
+3. Try 300 for **Half benefit at**. At 100 armour the result is now 20%. Expand [**Graph and comparison**](../../docs/screenshots/game-lab-formula-graph.png), click **Keep this curve** and change the rating back to 700. Hover to compare results at the same input or click a point to try it. Compare up to four curves. The graph samples the selected range and leaves gaps for invalid samples.
+4. **Restore original** returns to the opening values. **Cancel** discards the experiment. **Apply to draft** creates or updates a reusable definition. Saving, reviewing and publishing are separate. Check **Where used** or **References** for direct uses and uses through another definition.
+
+### Give Frostbite a formula
+
+1. Follow the [Strength walkthrough](#try-strength-scaling-on-frostbite) through **Wielder → Strength**. Inside **Calculation**, choose a shared **Formula** or click **Choose template… → Linear scaling**. Set **Rate** to 2 and select **Use local copy**. With 10 Strength the formula returns 20. The modifier adds it to 100 Base Damage. Expand [**Matching targets**](../../docs/screenshots/game-lab-formula-modifier.png) to see 120.
+2. Choose **Make reusable** inside the formula editor to create a named shared copy. Or link an existing formula and change **Rate** on just this modifier. Setting 3 adds 30 instead of 20. **Reset** follows the shared rate again. **Customize copy** opens the current values for a separate formula. To change all linked uses, edit the shared definition under **Formulas**.
+3. **Cancel** in the modifier editor drops the staged formula too. **Apply to draft** makes the modifier and its new formula one undoable change. Save affected drafts and review the publication dependencies. Nothing is equipped or published by trying the example.
+4. **Standard calculation** keeps the existing amount or scale factor. With a formula, the chosen stat supplies `x` directly. Without a stat, enter a fixed **Input (x)**. The operation uses the result as its amount. For example, a percentage change of 20 adds 20%, while a multiplier of 1.2 multiplies the current value by 1.2. A template that returns the full adjusted value already includes its starting value.
+
+### Customize a formula
+
+Expand **Customize formula** to change the calculation visually or switch to **Expression editor**. Both use the same [numeric evaluator](../../game_data/formula_math.gd) and Godot math functions. The restricted operations support arithmetic, comparisons, powers, rounding, limits, interpolation, logarithms and `if(test, yes, no)`. Only the selected branch is evaluated. Arbitrary scripts and object access are unavailable.
+
+- Each formula has one dynamic input and up to 12 named numbers. For example, enter `rate=2, bonus=5` under **Parameter names and limits**, refresh the fields and use `x * rate + bonus`. Optional ranges such as `x:0:100,rate:0:10` include both ends. **Purpose, units and search** lets you explain the formula and specify expected units. **Any** leaves the unit open.
+- Under **Linked formulas**, select a shared definition and use `f1(x)` for the first link or `f2(x + 1)` for the second. The linked formula uses its own defaults. The [library](../../game_data/formula_library.gd) checks the expression, example, bounds and links. Unfinished calculations can stay in a draft. Invalid examples, unknown inputs, incompatible modifier units and circular dependencies block publication. If a live input falls outside the domain, that modifier is inactive.
+- **Remaining percentage** applies a reduction to what remains. With 50% already removed, another 20% removes 10 percentage points, giving 60%. **Strongest first** instead increases the strongest contribution by a share of itself. With 40% and 20% these give 52% and 48% respectively. Step 12A supplies these calculations. Automatic grouping and reusable stacking profiles remain in [steps 12B and 12C](refinement_checklist.md#proposed-implementation-priorities).
+- The editor and [stat graph](../../game_data/stat_graph.gd) use the same calculations. Tests compare Erik and Frostbite with an isolated published copy. The bound gameplay axe still lacks live wielder stats. The sample library and published content are unchanged.
 
 ## Definition IDs and project storage
 
@@ -332,7 +361,7 @@ For example, when extending Frostbite's damage scaling, verify that a designer c
 
 - [Schema](../../game_data/schema.gd) lists the supported kinds and compact field declarations. [Property definitions](../../game_data/property_definition.gd) expose their defaults, numeric bounds, units, choices and link targets by name. Use `book.properties(kind)` in editors and validation.
 - [Navigation](navigation.gd) controls menu placement. [Editor layout](editor_layout.gd) groups fields and supplies help, with dedicated [weapon](weapon_layout.gd) and [armour](armour_layout.gd) pages. Moving a menu entry or changing a caption leaves the stored kind and field keys intact.
-- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 7. Older definitions keep their links, list order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
+- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 8 with optional formula fields. Older definitions keep their links, list order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
 - For a future format change, add an ordered migration step and test an older record beside a current one. Preserve UUIDs, relationships and slot order. Use the same upgrade for project files, backup entries and published snapshots.
 
 ## Local and reusable entries (RPG-151)
@@ -368,6 +397,8 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations_ui.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_formulas.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_formulas_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_animations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapons.gd

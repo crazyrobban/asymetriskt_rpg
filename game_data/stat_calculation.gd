@@ -45,7 +45,7 @@ static func calculate(base: float, cfg: Dictionary, mods: Array, disabled := [])
 		var row := {"source": pair[1], "token": token, "origin": pair[3] if pair.size() > 3 else "",
 			"operation": mod.operation, "stage": stage(mod), "amount": mod.amount,
 			"state": "Applied", "reason": "", "temporary": mod.get("temporary", false),
-			"dependency": mod.get("dependency", {}), "forced": mod.get("force_base", false),
+			"formula_trace": mod.get("formula_trace", {}), "dependency": mod.get("dependency", {}), "forced": mod.get("force_base", false),
 			"sequence": mod.get("sequence", 0)}
 		lines.append(row)
 		if token in disabled or mod.get("unavailable", ""):

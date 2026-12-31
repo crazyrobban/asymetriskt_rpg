@@ -118,7 +118,7 @@ func start(desk, use := {}) -> void:
 		mod = {"timing":"Automatic", "condition": "", "scope": "", "recipient": "Wielder", "operation": "Percent", "amount": 20.0,
 			"stat": Book.Owners.register_field(work, "Skills", "damage_scale"), "targeting": T.rule("Skills")}
 		mod.targeting.mode = "Specific"
-	for key in ["scale_stat", "scale_owner", "read_value", "stage", "force_base", "polarity"]:
+	for key in ["scale_stat", "scale_owner", "read_value", "stage", "force_base", "polarity", "formula", "arguments"]:
 		if not mod.has(key): mod[key] = work.properties("Modifiers")[key].default_value
 	cfg = mod.targeting
 	if not cfg:
@@ -138,11 +138,14 @@ func start(desk, use := {}) -> void:
 func _store() -> void:
 	var book: Book = d.book
 	book.checkpoint()
-	var bindings := [mod.stat, mod.scale_stat]
+	var bindings := [mod.stat, mod.scale_stat, mod.formula]
+	if mod.formula in work.rows[host_id].get("local_entries", {}):
+		book.rows[host_id].get_or_add("local_entries", {})[mod.formula] = work.record(mod.formula).duplicate(true)
 	for old in cfg.get("parked", {}).values(): bindings.append(T.name_for(work, old.stat))
 	for key in bindings:
 		if not book.rows.has(key) and work.rows.has(key): book.rows[key] = work.rows[key].duplicate(true)
-	var changes := mod.duplicate(true)
+	# Attach the new formula before any field edit can prune unused local entries.
+	var changes := {"formula":mod.formula}.merged(mod.duplicate(true),true)
 	if inherited and inherited.targeting:
 		var delta := T.override_rule(inherited.targeting, cfg, selected)
 		changes.targeting = delta if delta else inherited.targeting
@@ -160,6 +163,7 @@ func _store() -> void:
 				book.travel(true)
 				summary.text = "Could not apply " + key + ". Check the source and value."
 				return
+	Book.Local.prune(book, book.rows[host_id])
 	Book.Work.reconcile(book, host_id)
 	close()
 	d.redraw_all()
@@ -234,6 +238,7 @@ func _restore(key: String, target: Dictionary, base: Dictionary) -> void:
 	if not base.has(key) or Book.Store._equivalent(target[key], base[key]): return
 	_button(554, 70, "Reset", func():
 		target[key] = base[key].duplicate(true) if base[key] is Array else base[key]
+		if key == "formula": mod.arguments = base.get("arguments","")
 		selected.erase(key)
 		draw())
 
@@ -293,7 +298,10 @@ func _calculation_option(key: String, caption: String, options_list: Array) -> v
 
 func _calculation() -> void:
 	var hint: String = Calc.stage(mod)
-	if mod.scale_stat: hint += "   ·   " + work.title(mod.scale_stat) + " × " + str(mod.amount)
+	if mod.formula:
+		hint += "   ·   " + work.title(mod.formula)
+		if mod.arguments: hint += "   ·   Modified"
+	elif mod.scale_stat: hint += "   ·   " + work.title(mod.scale_stat) + " × " + str(mod.amount)
 	if mod.operation == "Set base" and mod.force_base: hint += "   ·   Forced"
 	if not _fold("calculation", "Calculation   ·   " + hint): return
 	if mod.operation in ["Add", "Subtract"]:
@@ -323,6 +331,56 @@ func _calculation() -> void:
 		_calculation_option("read_value", "Value source", Calc.READS)
 		_label("Base is unmodified. Persistent excludes temporary effects.", DIM, 23, 588)
 		y += 34
+	_formulas()
+
+
+func _formulas() -> void:
+	var ids := [""] + work.ids("Formulas")
+	if mod.formula not in ids: ids.append(mod.formula)
+	_label("Formula")
+	_choice(163,381,ids.map(func(k): return work.title(k) + ("   ·   Local" if k.begins_with("@") else "   ·   Shared") if k else "Standard calculation"),ids.find(mod.formula),func(i):
+		if mod.formula != ids[i]: mod.arguments = ""
+		mod.formula = ids[i]
+		draw())
+	_restore("formula",mod,inherited)
+	y += 39
+	var preset := 0
+	var stat := work.title(mod.stat).to_lower()
+	if stat.contains("cooldown") and mod.operation == "Percent": preset = 3
+	elif stat.contains("resistance") or stat.contains("reduction"): preset = 7
+	_button(163,183,"Choose template…",d.formulas.start.bind(d,"",preset,self))
+	var valid: bool = work.record(mod.formula).get("kind") == "Formulas" if mod.formula else false
+	if valid: _button(356,188,"Customize copy",d.formulas.start.bind(d,mod.formula,-1,self))
+	y += 39
+	if not valid: return
+	var defaults := Book.Formulas.Math.parameters(work.values(mod.formula).parameters)
+	var args := Book.Formulas.Math.parameters(mod.arguments)
+	if mod.arguments:
+		_button(163,381,"Reset local values   ·   " + mod.arguments,func():
+			mod.arguments = ""
+			draw())
+		_restore("arguments",mod,inherited)
+		y += 39
+	if defaults.error or args.error: return
+	for key in defaults.values:
+		_label(key.capitalize(),GOLD if key in args.values else DIM)
+		var field := SpinBox.new()
+		field.min_value = -1e12
+		field.max_value = 1e12
+		field.step = 0.000001
+		field.custom_arrow_step = 1
+		field.value = args.values.get(key,defaults.values[key])
+		field.value_changed.connect(func(n):
+			if n == defaults.values[key]: args.values.erase(key)
+			else: args.values[key] = n
+			mod.arguments = Book.Formulas.Math.settings(args.values)
+			draw())
+		put(body,field,Rect2(163,y,226,33))
+		_button(400,144,"Reset   " + str(defaults.values[key]),func():
+			args.values.erase(key)
+			mod.arguments = Book.Formulas.Math.settings(args.values)
+			draw())
+		y += 39
 
 
 func draw() -> void:
@@ -341,33 +399,43 @@ func draw() -> void:
 	var ops := ["Increase by " + unit, "Decrease by " + unit, "Increase by percentage", "Decrease by percentage",
 		"Advanced   ·   Multiply", "Advanced   ·   Set fixed value", "Advanced   ·   Set minimum", "Advanced   ·   Set maximum",
 		"Set base value   ·   Bonuses still apply"]
-	var op := 3 if mod.operation == "Percent" and mod.amount < 0 else OPS.find(mod.operation)
+	if mod.formula:
+		ops[2] = "Percentage change from formula"
+		ops.remove_at(3)
+	var op := 3 if not mod.formula and mod.operation == "Percent" and mod.amount < 0 else OPS.find(mod.operation)
 	_label("Operation")
-	_choice(163, 381, ops, op, func(i):
+	_choice(163, 381, ops, op - 1 if mod.formula and op > 3 else op, func(i):
+		if mod.formula and i >= 3: i += 1
 		mod.operation = OPS[i]
 		if mod.operation not in ["Add", "Subtract"]: mod.stage = "Automatic"
 		if mod.operation != "Set base":
 			mod.force_base = false
 			mod.polarity = "Automatic"
-		mod.amount = absf(mod.amount) * (-1 if i == 3 else 1)
+		if not mod.formula: mod.amount = absf(mod.amount) * (-1 if i == 3 else 1)
 		draw())
 	_restore("operation", mod, inherited)
 	y += 39
-	_label("Scale factor" if mod.scale_stat else "Amount")
-	var spin := SpinBox.new()
-	spin.max_value = 10000
-	spin.min_value = 0 if not mod.scale_stat and op < 4 and (mod.amount >= 0 or op == 3) else -10000
-	spin.step = 0.000001
-	spin.custom_arrow_step = 1
-	spin.value = -mod.amount if op == 3 else mod.amount
-	spin.suffix = "%" if op in [2,3] else ("pp" if points and op in [0,1] else work.values(mod.stat).get("unit", ""))
-	if mod.scale_stat: spin.suffix = "×"
-	spin.value_changed.connect(func(n):
-		mod.amount = -n if op == 3 else n
-		_preview())
-	put(body, spin, Rect2(163, y, 381, 33))
-	_restore("amount", mod, inherited)
-	y += 39
+	if mod.formula and mod.scale_stat:
+		_label("Formula input")
+		_label(work.title(mod.scale_stat) + "   ·   " + mod.read_value, MINT, 163, 381)
+		y += 39
+	else:
+		_label("Input (x)" if mod.formula else ("Scale factor" if mod.scale_stat else "Amount"))
+		var spin := SpinBox.new()
+		spin.max_value = 10000
+		spin.min_value = 0 if not mod.formula and not mod.scale_stat and op < 4 and (mod.amount >= 0 or op == 3) else -10000
+		spin.step = 0.000001
+		spin.custom_arrow_step = 1
+		spin.value = -mod.amount if op == 3 else mod.amount
+		spin.suffix = "%" if op in [2,3] else ("pp" if points and op in [0,1] else work.values(mod.stat).get("unit", ""))
+		if mod.formula: spin.suffix = ""
+		elif mod.scale_stat: spin.suffix = "×"
+		spin.value_changed.connect(func(n):
+			mod.amount = -n if op == 3 else n
+			_preview())
+		put(body, spin, Rect2(163, y, 381, 33))
+		_restore("amount", mod, inherited)
+		y += 39
 	_calculation()
 	_label("Applies to")
 	_choice(163, 381, T.MODES, T.MODES.find(cfg.mode), func(i):
@@ -557,6 +625,9 @@ func _preview() -> void:
 		"Multiply": "Multiply by", "Minimum": "Set minimum to", "Maximum": "Set maximum to", "Override": "Set fixed value to", "Set base": "Set base to"}
 	if mod.operation == "Percent": amount = str(absf(mod.amount)) + "%"
 	if mod.scale_stat: amount = "%s %s × %s" % [mod.read_value, work.title(mod.scale_stat), mod.amount]
+	if mod.formula:
+		if mod.operation == "Percent": meaning.Percent = "Change % using"
+		amount = work.title(mod.formula) + " (" + (work.title(mod.scale_stat) if mod.scale_stat else str(mod.amount)) + ")"
 	if mod.stage == "Final": amount += " after multipliers"
 	summary.text = "%s   ·   %s %s   ·   %s   /   %s" % [work.title(mod.stat), meaning[mod.operation], amount, cfg.kind, target]
 	if cfg.exclude: summary.text += "   except " + ", ".join(cfg.exclude.map(func(e): return T.label(work, e)))
@@ -659,6 +730,14 @@ func promote(desk, token: String, caption: String) -> void:
 	desk.refresh_status("Shared modifier saved. Save this owner to keep its link.")
 
 
+func _amount_label(book: Book, data: Dictionary) -> String:
+	if data.formula:
+		var scope := "local" if data.formula.begins_with("@") else "shared"
+		if data.arguments: scope += ", modified"
+		return book.title(data.formula) + " (" + scope + ")"
+	return str(data.amount) + ("%" if data.operation == "Percent" else "")
+
+
 func listing(desk) -> void:
 	var book: Book = desk.book
 	var id: String = desk.selected
@@ -669,7 +748,7 @@ func listing(desk) -> void:
 		desk.y += 42
 		desk.info("Shared definition   ·   Edit from an item to override one use. Changes here apply to all inheriting uses.", desk.GOLD)
 		var data := book.values(id)
-		desk.info("%s   ·   %s %s   ·   %s" % [book.title(data.stat), data.operation, data.amount, data.targeting.get("kind", data.recipient)], desk.MINT)
+		desk.info("%s   ·   %s %s   ·   %s" % [book.title(data.stat), data.operation, _amount_label(book,data), data.targeting.get("kind", data.recipient)], desk.MINT)
 		return
 	var current := Book.Entries.resolve(book, id, "modifiers")
 	desk.btn(18, 172, "+ Add modifier", start.bind(desk))
@@ -692,8 +771,8 @@ func listing(desk) -> void:
 		var link: String = record.get("shared", use.id)
 		var origin: String = book.title(use.source)
 		if use.params or (record.get("shared", "") and record.fields): origin += "   ·   Modified"
-		desk.info("%s   /   %s   ·   %s %s%s   ·   %s   ·   %s" % [book.title(use.id), book.title(data.stat), data.operation,
-			data.amount, "%" if data.operation == "Percent" else "", data.targeting.get("kind", data.recipient), origin], desk.INK, 35)
+		desk.info("%s   /   %s   ·   %s %s   ·   %s   ·   %s" % [book.title(use.id), book.title(data.stat), data.operation,
+			_amount_label(book,data), data.targeting.get("kind", data.recipient), origin], desk.INK, 55 if data.formula else 35)
 		desk.btn(18, 158, "Edit locally", start.bind(desk, use))
 		if link:
 			desk.btn(186, 168, "Edit shared ›", desk.jump.bind(link, "Modifiers"))

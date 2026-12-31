@@ -52,6 +52,11 @@ func details() -> void:
 	empty(body)
 	move_badge = null
 	y = 0
+	if category == "Formulas" and not selected:
+		label(nav, Rect2(22, 12, 716, 40), "Formula library", 19)
+		formulas.catalogue(self)
+		body.custom_minimum_size = Vector2(780, y + 15)
+		return
 	if not selected:
 		var empty_text := "Create the first entry in " + category
 		if category in ["Weapons", "Weapon types", "Armour"]: empty_text = "No matches. Try another filter or search."
@@ -114,7 +119,9 @@ func details() -> void:
 		tint(b, linked)
 		b.tooltip_text = "Bind the existing game Greataxe to this weapon’s damage and timing on publication."
 	match section:
-		"Properties": properties(row)
+		"Properties":
+			if category == "Formulas": formulas.catalogue(self)
+			else: properties(row)
 		"Proficiency": _character_scores()
 		"Moveset": moveset(row)
 		"References": references()
@@ -368,7 +375,7 @@ func properties(row: Dictionary) -> void:
 	var definitions := book.properties(category)
 	for keys in Layout.groups(category, definitions).values():
 		for k in keys:
-			if k in ["targeting", "tags", "logic", "timing", "scale_stat", "scale_owner", "read_value"] or (category == "Skills" and k == "animation"): continue
+			if k in ["targeting", "tags", "logic", "timing", "scale_stat", "scale_owner", "read_value", "formula", "arguments"] or (category == "Skills" and k == "animation"): continue
 			if category in ["Modifiers", "Effects"]:
 				if k in ["polarity", "force_base"] and fields.operation != "Set base": continue
 				if k == "stage" and fields.operation not in ["Add", "Subtract"]: continue
@@ -769,6 +776,10 @@ func references() -> void:
 		btn(17, 544, book.title(id) + "   ›", jump.bind(id))
 		label(body, Rect2(573, y, 200, 34), book.rows[id].kind, 13, DIM)
 		y += 40
+	if category == "Formulas":
+		for entry in Book.Formulas.indirect(book,selected):
+			btn(17, 740, book.title(entry.id) + "   via   " + book.title(entry.via), jump.bind(entry.id))
+			y += 40
 	info("Uses", MINT)
 	for id in book.links(selected):
 		btn(17, 544, book.title(id) + "   ›", jump.bind(id))

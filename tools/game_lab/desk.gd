@@ -16,6 +16,7 @@ signal build_armour(kind: String, id: String)
 signal build_weapon(kind: String, id: String)
 var book: Book
 var conditions := preload("res://tools/game_lab/condition_editor.gd").new()
+var formulas := preload("res://tools/game_lab/formula_editor.gd").new()
 var modifiers := preload("res://tools/game_lab/modifier_editor.gd").new()
 var promote_token := ""
 var work_board := preload("res://tools/game_lab/work_board.gd").new()
@@ -111,7 +112,8 @@ func _ready() -> void:
 	search.text_changed.connect(func(q):
 		query = q
 		if category in ["Weapons", "Weapon types", "Armour"]: _filter_gear()
-		else: populate())
+		else: populate()
+		if category == "Formulas": details())
 	put(column, search, Rect2(11, 46, 232, 35))
 	motion_filter = options(column, Rect2(11, 89, 232, 34), motion_groups, 0, func(_i):
 		populate()
@@ -183,6 +185,7 @@ func _ready() -> void:
 	put(get_parent(), publication, Rect2(0, 0, 1280, 720))
 	put(get_parent(), conditions, Rect2(0,0,1280,720))
 	put(get_parent(), modifiers, Rect2(0, 0, 1280, 720))
+	put(get_parent(), formulas, Rect2(0, 0, 1280, 720))
 	publication.changed.connect(redraw_all)
 	publication.working_changed.connect(func():
 		book.checkpoint()
@@ -403,6 +406,7 @@ func populate() -> void:
 	list.position.y = 212 if category in ["Weapons", "Armour"] else (171 if gear else (131 if motions else 93))
 	list.size.y = (501 if equipment else 544) - list.position.y
 	search.placeholder_text = "Find a motion or variant" if motions else "Search in list"
+	if category == "Formulas": search.placeholder_text = "Search formulas and uses"
 	list.clear()
 	keys = []
 	var groups := {}
@@ -416,6 +420,10 @@ func populate() -> void:
 		var r: Dictionary = book.rows[id]
 		var family := ""
 		var words: String = r.title + " " + id + " " + r.note
+		if category == "Formulas":
+			var formula := book.values(id)
+			family = formula.category
+			words += " " + " ".join([family, formula.purpose, formula.uses, formula.keywords, formula.expression])
 		if category == "Tags":
 			family = book.values(id).category
 			words += " " + family
@@ -428,7 +436,7 @@ func populate() -> void:
 		if not query.is_empty() and not words.containsn(query): continue
 		groups.get_or_add(family, []).append(id)
 	for family in groups:
-		if motions or category == "Tags":
+		if motions or category in ["Tags", "Formulas"]:
 			var heading := list.add_item(family.to_upper())
 			list.set_item_selectable(heading, false)
 			list.set_item_custom_fg_color(heading, GOLD)
@@ -788,6 +796,12 @@ func _apply_name(text: String) -> void:
 		book.rows[selected].title = text
 		redraw_all()
 		save_edits([selected])
+		return
+	if category == "Formulas" and intent == "New":
+		formulas.start(self)
+		formulas.title = text
+		formulas.initial_title = text
+		formulas.draw()
 		return
 	var id := book.create(category, text, selected if intent == "Duplicate" else "")
 	motion_filter.select(0)

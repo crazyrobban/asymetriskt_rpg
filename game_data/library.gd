@@ -6,6 +6,7 @@ const Conditions := preload("res://game_data/condition_tree.gd")
 const Checks := preload("res://game_data/condition_values.gd")
 const Work := preload("res://game_data/work_flags.gd")
 const Targets := preload("res://game_data/modifier_targets.gd")
+const Formulas := preload("res://game_data/formula_library.gd")
 const Graph := preload("res://game_data/stat_graph.gd")
 const Owners := preload("res://game_data/stat_owners.gd")
 const Local := preload("res://game_data/local_entries.gd")
@@ -630,7 +631,9 @@ func validate(require_starter := true, draft := false) -> String:
 				for key in entry.fields:
 					if not _valid_property(patch_specs[key], entry.fields[key]): return "Outside limits: " + title(id) + " / " + key
 	if not draft:
-		var calculation_problem := Graph.validate(self)
+		var calculation_problem := Formulas.validate(self)
+		if calculation_problem: return calculation_problem
+		calculation_problem = Graph.validate(self)
 		if calculation_problem: return calculation_problem
 		for id in rows:
 			var issues := Owners.problems(self, id) + Targets.problems(self, id) + Tags.problems(self, id)

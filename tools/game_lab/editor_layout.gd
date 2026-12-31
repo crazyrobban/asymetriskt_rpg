@@ -12,7 +12,7 @@ const SECTIONS := {
 	"Effects": {"Activation": ["trigger", "target", "condition"],
 		"Change": ["stat", "operation", "polarity", "force_base", "stage", "amount"], "Timing": ["chance", "duration", "interval"],
 		"Stacking": ["stacking", "max_stacks"]},
-	"Modifiers": {"Change": ["stat", "operation", "amount", "scale_stat", "scale_owner", "read_value", "stage", "polarity", "force_base"], "Rules": ["condition", "scope"]},
+	"Modifiers": {"Change": ["stat", "operation", "amount", "scale_stat", "scale_owner", "read_value", "formula", "arguments", "stage", "polarity", "force_base"], "Rules": ["condition", "scope"]},
 	"Characters": {"Weapon": ["weapon"], "Identity": ["race", "class_id", "subclass", "traits", "perks"],
 		"Equipment": ["armour", "accessories"], "Build": ["stat_set", "skills", "consumable"],
 		"AI behaviour": ["personality", "behaviour"], "Generation": ["level", "seed"]}

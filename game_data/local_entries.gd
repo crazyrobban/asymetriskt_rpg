@@ -1,7 +1,7 @@
 extends RefCounted
 ## Embedded entries live inside their owner. @UUID identifies the use, while
 ## shared points to an independent definition whose UUID survives renames.
-const KINDS := ["Effects", "Modifiers", "Conditions", "Triggers"]
+const KINDS := ["Effects", "Modifiers", "Conditions", "Triggers", "Formulas"]
 
 
 static func lookup(book, token: String) -> Dictionary:

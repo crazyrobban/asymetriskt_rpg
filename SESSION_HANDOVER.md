@@ -1,24 +1,24 @@
 # Game Lab session handover
 
-Updated 2026-12-30 for Paul, Robert and Linus. RPG-158 completes Phase 2, step 11 on the feature branch. **Next is step 12, stacking groups, limits, diminishing returns and reusable calculation profiles.** Run the Phase 1–2 audit after step 12.
+Updated 2026-12-31 for Paul, Robert and Linus. RPG-162 completes Phase 2, step 12A on the feature branch. **Next is step 12B, stacking groups.** Follow with 12C, reusable calculation profiles, then the Phase 1–2 audit.
 
 ## Start here
 
-1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-158-calculations` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
-2. The latest beta is [paul/RPG-158-calculations](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-158-calculations). Use the branch tip. It includes the previous beta at `adf7342` and the task claim from `origin/main` at `47302b9`. Main lacked Game Lab at handover. Fetch and check ancestry again before starting work.
-3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-158 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
+1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-162-formulas` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
+2. The latest beta is [paul/RPG-162-formulas](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-162-formulas). Use the branch tip. It includes the previous beta at `1a47c7d` and the task claim from `origin/main` at `6a564fa`. Main lacked Game Lab at handover. Fetch and check ancestry again before starting work.
+3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-162 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
 4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [Game Lab ideas](tools/game_lab/IDEAS.md) for **future possibilities**, including movement. Treat example values as test cases. Check the library for current values.
 5. During Game Lab discussions, “add to ideas” means update the English Game Lab board. Keep gameplay on the [Swedish general board](IDEAS.md). For mixed ideas, split the gameplay rule from its editor or test proposal and cross-link them.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on the Game Lab beta and follow its linked project instructions. Check the current branch and Phase 2 priorities. Walk me through step 12 one decision at a time using Erik, Frostbite and two sources of frost slow. Discuss only, no edits yet.
+> Read SESSION_HANDOVER.md on the Game Lab beta and follow its linked project instructions. Check the current branch and Phase 2 priorities. Walk me through step 12B one decision at a time using Erik, Frostbite and two sources of frost slow. Discuss only, no edits yet.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
 ## Where to continue
 
-RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and layouts are separate. Shared property definitions supply defaults, limits, units, link targets and validation. Individual records support versioned migration. RPG-148 then reduced the sample library and verified the retained data. RPG-149 completed step 4. RPG-150 completed step 5. RPG-151 completed step 6. RPG-152 completed step 7. RPG-154 completed step 8. RPG-156 completed step 9. RPG-157 completed step 10. RPG-158 completed step 11.
+RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and layouts are separate. Shared property definitions supply defaults, limits, units, link targets and validation. Individual records support versioned migration. RPG-148 then reduced the sample library and verified the retained data. RPG-149 completed step 4. RPG-150 completed step 5. RPG-151 completed step 6. RPG-152 completed step 7. RPG-154 completed step 8. RPG-156 completed step 9. RPG-157 completed step 10. RPG-158 completed step 11. RPG-162 completed step 12A.
 
 ### Individual list inheritance
 
@@ -57,9 +57,16 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 - The [dependency evaluator](game_data/stat_graph.gd) reads Base, Persistent or Effective from the same owner, wielder or weapon. Use separate grants for multiple inputs. Circular calculated reads block publication. Static inspection includes dependencies, inactive and suppressed reasons, optional sample effects and read-only comparisons. Player-facing text is a preview. Leave interactive timelines and value-change triggers for later work.
 - Record schema v7 uses optional fields, with the original fixed Override retained. Existing grants remain individually removable. Save, approval and publication remain separate.
 
+### Formula engine (RPG-162)
+
+- Try [Calculations → Formulas](tools/game_lab/README.md#formula-engine-rpg-162). Start with **Diminishing returns**, ask for 10% protection at 100 armour with an 80% maximum and open the [worked example](docs/screenshots/game-lab-formula-steps.png). Keep a curve and change the rating to [compare results](docs/screenshots/game-lab-formula-graph.png).
+- The [14 templates and formula links](game_data/formula_library.gd) use the [shared numeric evaluator](game_data/formula_math.gd). The visual and expression editors share the same grammar. Each formula accepts one dynamic input plus named numeric parameters. One modifier can use a fixed input or a stat, select a shared formula, override its parameters or keep a local copy. Drafting, saving and publication remain separate.
+- Record schema v8 adds optional links. Existing scaling stays intact. The bound gameplay axe still lacks live wielder stats. The [Erik and Frostbite example](docs/screenshots/game-lab-formula-modifier.png) uses an isolated library. No checked-in content was published.
+- Revisit the template selection once gameplay systems are in place, alongside the team's [override review](tools/game_lab/refinement_checklist.md#final-team-review).
+
 ### Then follow the checklist
 
-- **Step 12** should resolve [stacking groups and calculation profiles](tools/game_lab/refinement_checklist.md#modifier-stacking-and-reusable-stacking-groups). Discuss before implementation. Preserve the step 11 calculation defaults for ungrouped modifiers.
+- **Step 12B** concerns [stacking groups](tools/game_lab/refinement_checklist.md#modifier-stacking-and-reusable-stacking-groups). Discuss automatic matching, manual inclusion or exclusion and overlapping groups before implementation. Preserve step 11 defaults for ungrouped modifiers. Continue with **12C** for reusable calculation profiles.
 - Complete the [Phase 1 and 2 audit](tools/game_lab/refinement_checklist.md#phase-1-and-2-audit) before Phase 3.
 - **Later phases** cover calculations, gameplay resources, then the Game Data interface and creation flows. The planned Animation and AI & Behaviour tabs, Action Design under Animation and Chain Builder under Game Data are future changes. Keep [movement experiments](tools/game_lab/IDEAS.md#movement) in the ideas backlog until requested.
 
@@ -94,6 +101,8 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 
 ## Verification and Git workflow
 
+RPG-162 passed 34 headless suites including the [formula evaluator and isolated publication](tests/game_lab_formulas.gd), [formula editor](tests/game_lab_formulas_ui.gd), baseline comparison and smoke test. Verified the library, modifier, graph and explanation at 1280 × 720 with OpenGL. Existing scene shutdown diagnostics about resources and RIDs remain.
+
 RPG-158 passed 32 headless suites including the [calculation checks](tests/game_lab_calculations.gd) and [editor checks](tests/game_lab_calculations_ui.gd). The editor was also checked at 1280 × 720 with OpenGL. Scene tests still print Godot resource and RID diagnostics at shutdown. RPG-157 passed 30 headless suites including the unchanged baseline, [conditions](tests/game_lab_conditions.gd) and [condition editor](tests/game_lab_conditions_ui.gd). Checked the [editor](docs/screenshots/game-lab-conditions.png), preview and [tag library](docs/screenshots/game-lab-tags.png) at 1280 × 720. Verified the [modifier editor](docs/screenshots/game-lab-modifiers.png) and [Outstanding work](docs/screenshots/game-lab-work.png) in rendered runs at 1280 × 720. The settings restart test also passed without fixed FPS. The world effects test passed with a real OpenGL display. The rendered Stats tab was checked at 1280 × 720. RPG-152 also checked the rendered [Frostbite review](docs/screenshots/game-lab-review.png) and [unpublish overview](docs/screenshots/game-lab-unpublish.png). Export presets and templates were unavailable, so verify resource discovery in a packaged build before release. RPG-148 also ran a one-time comparison of retained definitions, resolved axe settings, character stats and NPC entries. Some scene tests reported Godot resource leaks at shutdown. Inspect script errors and each suite's completion message as well as the exit code. The comparison used local scratch files under `.godot/`. Use the committed checks below on a fresh checkout.
 
 Run from the beta project root. If `godot` is unavailable on Paul's machine, the Godot 4.8 console executable was at `$HOME\Downloads\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe`. Import assets on a fresh checkout, then run relevant suites and the smoke test.
@@ -117,6 +126,8 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations_ui.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_formulas.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_formulas_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/smoke.gd
 ```
 

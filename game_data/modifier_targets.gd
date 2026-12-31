@@ -148,6 +148,8 @@ static func compatible(kind: String, other: String) -> bool:
 
 static func issue(book, mod: Dictionary) -> String:
 	var cfg: Dictionary = mod.get("targeting", {})
+	var formula_problem: String = book.Formulas.issue(book, mod)
+	if formula_problem: return formula_problem
 	if mod.get("stage", "Automatic") != "Automatic" and mod.operation not in ["Add", "Subtract"]:
 		return "Only point adjustments can move between flat and final stages"
 	if mod.get("scale_stat", ""):

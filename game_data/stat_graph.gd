@@ -10,6 +10,7 @@ var grants := {}
 var cache := {}
 var visiting := []
 var errors := []
+var programs := {}
 
 
 func _init(data, wielder := "", item := "", excluded := []) -> void:
@@ -32,9 +33,27 @@ func _base(owner: String, stat: String):
 	return item.base if item.active else null
 
 
+func _formula(mod: Dictionary, x: float) -> Dictionary:
+	var id: String = mod.formula
+	var result := mod.duplicate()
+	if book.record(id).get("kind") != "Formulas":
+		result.unavailable = "Missing formula"
+		return result
+	if not programs.has(id):
+		programs[id] = book.Formulas.compile_formula(book, book.values(id), [id])
+	var params: Dictionary = book.Formulas.Math.parameters(mod.get("arguments",""))
+	var output: Dictionary = params if params.error else book.Formulas.Math.evaluate(programs[id], x, params.values, true)
+	if output.error:
+		result.unavailable = book.title(id) + " / " + output.error
+	else:
+		result.amount = output.value
+		result.formula_trace = {"id":id,"title":book.title(id),"steps":output.steps,"input":x}
+	return result
+
+
 func scaled(owner: String, mod: Dictionary, persistent := false) -> Dictionary:
 	var source: String = mod.get("scale_stat", "")
-	if not source: return mod
+	if not source: return _formula(mod, mod.amount) if mod.get("formula","") else mod
 	var from := owner
 	match mod.get("scale_owner", "Same owner"):
 		"Wielder": from = actor
@@ -53,7 +72,8 @@ func scaled(owner: String, mod: Dictionary, persistent := false) -> Dictionary:
 			result.unavailable = errors.back() if errors else "Missing dependency"
 			return result
 		n = other.effective
-	result.amount = n * mod.amount
+	if mod.get("formula",""): result = _formula(mod, n)
+	else: result.amount = n * mod.amount
 	result.dependency = {"owner": from, "stat": source, "mode": mode, "value": n, "factor": mod.amount}
 	return result
 

@@ -37,7 +37,9 @@ func _path(d, graph, value: Dictionary, path: Array) -> void:
 		var dep: Dictionary = row.dependency
 		if not dep or row.state != "Applied": continue
 		var title: String = d.book.title(dep.owner) + "   /   " + d.book.title(dep.stat)
-		_source(d, dep.stat, "%s    ·    %s %s × %s = %s" % [title, dep.mode, dep.value, dep.factor, row.amount], 44 + mini(7, path.size()) * 20)
+		var calculation := "%s × %s" % [dep.value, dep.factor]
+		if row.formula_trace: calculation = "%s(%s)" % [row.formula_trace.title, dep.value]
+		_source(d, dep.stat, "%s    ·    %s %s = %s" % [title, dep.mode, calculation, row.amount], 44 + mini(7, path.size()) * 20)
 		var key := [dep.owner, dep.stat]
 		if key in path or dep.mode == "Base" or not graph: continue
 		var next: Dictionary = graph.resolve(dep.owner, dep.stat, dep.mode == "Persistent")
@@ -54,7 +56,8 @@ static func tooltip(book, value: Dictionary) -> String:
 		if row.state == "Suppressed": suppressed += 1
 		if row.state != "Applied": continue
 		var description := Calc.describe(row)
-		if row.dependency:
+		if row.formula_trace: description += " (" + row.formula_trace.title + ")"
+		elif row.dependency:
 			var dep: Dictionary = row.dependency
 			description += " (%s %s × %s)" % [dep.mode, book.title(dep.stat), dep.factor]
 		if row.temporary: description += "  ·  temporary"
@@ -113,6 +116,9 @@ func draw(d, value: Dictionary, graph, prefix := "") -> void:
 		for row in lines:
 			_source(d, row.origin, row.source + "   ·   " + Calc.describe(row))
 			if state == "Applied":
+				if row.formula_trace:
+					_source(d, row.formula_trace.id, row.formula_trace.title + "   ·   Input " + str(row.formula_trace.input))
+					for step in row.formula_trace.steps: d.info(step, d.DIM, 28)
 				d.info("%s      %s → %s%s" % [row.stage, row.before, row.after, "   ·   Temporary" if row.temporary else ""], d.DIM, 28)
 			else: d.info(row.reason, d.GOLD, 33)
 	if value.lines.any(func(line): return not line.dependency.is_empty()) and _fold(d, key + "/sources", "Dependencies", 40):

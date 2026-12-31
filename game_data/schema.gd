@@ -7,7 +7,7 @@ const Property := preload("res://game_data/property_definition.gd")
 const KINDS := [
 	"Weapons", "Weapon types", "Armour", "Armour types", "Materials", "Accessories", "Consumables",
 	"Skills", "Movesets", "Animations", "Proficiency", "Skill pools",
-	"Effects", "Modifiers", "Conditions", "Triggers", "Combat rules",
+	"Effects", "Modifiers", "Formulas", "Conditions", "Triggers", "Combat rules",
 	"Stats", "Stat sets", "Tags", "Resource pools", "Progression",
 	"Characters", "Races", "Classes", "Subclasses", "Traits", "Perks",
 	"Behaviour", "Personalities", "Strategies", "Perception"
@@ -61,9 +61,16 @@ static func fields(kind: String) -> Dictionary:
 		f = {"category": ["Combat", "text"], "unit": ["pts", "text"], "base": [0, -100000, 100000, 0.1, ""],
 			"minimum": [0, -100000, 100000, 0.1, ""], "maximum": [10000, -100000, 100000, 0.1, ""],
 			"modifiable": [true], "derived_from": ["", "@Stats"], "multiplier": [0, -100, 100, 0.1, ""]}
+	elif kind == "Formulas":
+		var units := preload("res://game_data/formula_library.gd").UNITS
+		f = {"category":["Custom","text"], "purpose":["","text"], "uses":["","text"], "example":["","text"], "keywords":["","text"],
+			"input_label":["Input","text"], "input_unit":["Any", units], "output_unit":["Any", units],
+			"sample":[10,-1000000,1000000,0.001,""], "expression":["x * rate","text"], "parameters":["rate=2","text"],
+			"bounds":["","text"], "calls":[[], "@Formulas"]}
 	elif kind == "Modifiers":
 		f = {"stat": ["strength", "@Stats"], "operation": ["Add", OPS], "amount": [5, -10000, 10000, 0.1, ""],
 			"scale_stat": ["", "@Stats"], "scale_owner": ["Same owner", Calc.SOURCES], "read_value": ["Effective", Calc.READS],
+			"formula": ["", "@Formulas"], "arguments": ["","text"],
 			"stage": ["Automatic", Calc.STAGES], "polarity": ["Automatic", Calc.TYPES], "force_base": [false],
 			"condition": ["", "@Conditions"], "scope": ["", "@Tags"], "timing":["Automatic", ["Automatic","On attack start","On hit"]], "recipient": ["Wielder", ["Wielder", "Item"]], "targeting": [{}]}
 	elif kind == "Effects":
