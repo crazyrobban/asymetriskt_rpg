@@ -11,14 +11,40 @@ var _toward := ""
 var _away := ""
 var _retry := false
 var _slow := ""
+var _bracing := false
+var _feedback := ""
 
 
 func reset() -> void:
 	_step = -1
+	_bracing = false
+	_feedback = ""
+
+
+func _watch_attempt(player, pose: Motion) -> void:
+	# Leave one specific cue after a miss. Input and timing stay with the
+	# controller, so the lesson cannot make a jump easier than it is in town.
+	if pose.move == Motion.BRACE:
+		if not _bracing:
+			_feedback = "Tap again when the green bar appears."
+			if Input.is_action_pressed("jump"):
+				_feedback = "Release Space between the two jumps."
+		if Input.is_action_just_pressed("jump"):
+			var key := Prompt.away_key(player.orbit, player.climb.normal)
+			_feedback = "Press %s with Space to kick away." % key
+		if player.position.x > 0.0:
+			_feedback = "Jump at red first. Kick back toward green."
+	elif pose.move == Motion.KICK:
+		_feedback = "Start on the brass bird for more height."
+	elif pose.move in [Motion.CATCH, Motion.HANG, Motion.PULL, Motion.LOWER]:
+		_feedback = ""
+	_bracing = pose.move == Motion.BRACE
 
 
 func update_step(player, checkpoint: bool, crossed: bool, returned: bool) -> void:
 	var pose: Motion = player.climb.pose
+	if checkpoint:
+		_watch_attempt(player, pose)
 	# Keep the instruction stable while the camera arcs across the gap.
 	if pose.move == Motion.KICK:
 		return
@@ -42,9 +68,10 @@ func update_step(player, checkpoint: bool, crossed: bool, returned: bool) -> voi
 	elif checkpoint and (pose.move == Motion.DROP or player.position.y < Court.DECK - 0.23):
 		next = MISSED
 	elif checkpoint:
-		if _step == MISSED and x > 1.15 and not pose.active:
-			return
-		next = LINE_UP if (x > 1.15 or z > 1.32) and not player.jumping and not pose.active else KICK
+		if _feedback and x > 1.15 and player.is_on_floor() and not pose.active:
+			next = MISSED
+		else:
+			next = LINE_UP if (x > 1.15 or z > 1.32) and not player.jumping and not pose.active else KICK
 	if next == STREET and player.position.z < 0:
 		direction = Vector3.BACK
 	elif next == STREET:
@@ -106,9 +133,9 @@ func _draw() -> void:
 			line = "Wait until both hands catch the rim."
 			hint = "Press Ctrl again when ready to let go."
 		MISSED:
-			title = "Try the crossing again"
+			title = "Try the crossing again" if _feedback else "Back to the gallery"
 			part = 2
-			line = "Press away + Space as your boot hits the wall."
+			line = _feedback if _feedback else "Your checkpoint is on the brass bird."
 			hint = "Press R to line up and try again."
 		COMPLETE:
 			title = "Crossing complete"

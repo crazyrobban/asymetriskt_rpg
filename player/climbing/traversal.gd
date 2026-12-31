@@ -5,6 +5,7 @@ const Ledge := preload("res://player/climbing/ledge.gd")
 const Motion := preload("res://player/climbing/motion.gd")
 const KICK_OUT := 5.85
 const KICK_UP := 6.62
+const CHORD_TIME := 0.06
 
 var pose := Motion.new()
 var active: bool:
@@ -19,7 +20,8 @@ var _facing := 0.0
 var near_edge := false
 var _hint_wait := 0.0
 var _wall_used := false
-var _air_press := Vector3.ZERO
+var _air_direction := Vector3.ZERO
+var _tap_left := 0.0
 var _kick_queued := false
 var _release_side := false
 var _pull_queued := false
@@ -35,7 +37,7 @@ func reset() -> void:
 	ledge = null
 	_pull_queued = false
 	_wall_used = false
-	_air_press = Vector3.ZERO
+	_tap_left = 0.0
 	_kick_queued = false
 	_release_side = false
 
@@ -116,7 +118,7 @@ func contact(player, approach: Vector3) -> void:
 		if not _wall_used:
 			var rise: float = player.velocity.y
 			_wall_used = true
-			_kick_queued = _air_press.dot(normal) >= 0.52
+			_kick_queued = _tap_left > 0.0 and _air_direction.dot(normal) >= 0.52
 			pose.wood = body.get_meta(&"footstep_surface", &"stone") == &"wood"
 			_begin(player, Motion.BRACE)
 			player.velocity.y = maxf(rise, 0.0)
@@ -168,7 +170,13 @@ func _let_go(player) -> void:
 
 
 func _brace(player, delta: float, movement: Vector3, jump: bool) -> void:
-	if jump and movement.dot(normal) >= 0.52:
+	# Allow the two keys to overlap a few ticks apart, in either order.
+	# Releasing Space or running out of wall time still cancels the tap.
+	if jump:
+		_tap_left = CHORD_TIME
+	elif _tap_left > 0.0:
+		_tap_left = maxf(0.0, _tap_left - delta) if Input.is_action_pressed("jump") else 0.0
+	if _tap_left > 0.0 and movement.dot(normal) >= 0.52:
 		_kick_queued = true
 	# Always give the boot a few frames to plant. Accept a fresh away press
 	# on the exact collision frame too, even if the key is released at once.
@@ -304,12 +312,15 @@ func advance(player, delta: float, axis: Vector2, enabled: bool) -> bool:
 	var jump := enabled and Input.is_action_just_pressed("jump")
 	if not enabled:
 		axis = Vector2.ZERO
+		_tap_left = 0.0
 		_kick_queued = false
 		_pull_queued = false
 	var movement: Vector3 = player.orbit.basis * Vector3(axis.x, 0, axis.y)
 	if not active:
 		pose.phase = 0.0
-		_air_press = movement if jump and player.jumping and not player.is_on_floor() else Vector3.ZERO
+		# Only the collision frame can supply a jump from free flight.
+		_tap_left = CHORD_TIME if jump and player.jumping and not player.is_on_floor() else 0.0
+		_air_direction = movement
 		approaching = false
 		if player.is_on_floor():
 			_wall_used = false

@@ -112,6 +112,8 @@ func run() -> void:
 			"Practice wrote its equipment to disk")
 	await gallery()
 	await timing()
+	await practice_hints()
+	await chord()
 	for angle in [-44, 0, 44]:
 		await cancelled_approach(angle)
 	await contact_frame()
@@ -262,6 +264,74 @@ func watch_flight() -> void:
 		if pose.move == Motion.HANG:
 			break
 	check(pose.move == Motion.HANG and nearest > 2.0, "The camera lost the wall jump")
+
+
+func practice_hints() -> void:
+	var guide := current_scene.get_node("HUD/Guide")
+	for reason in ["Release", "D with Space", "green bar", "red first"]:
+		await tap(KEY_R)
+		await frames(9)
+		check(guide._feedback.is_empty(), "Retry kept the previous hint")
+		var approach := KEY_D if reason == "red first" else KEY_A
+		key(approach, true)
+		key(KEY_SPACE, true)
+		await frames(3)
+		if reason != "Release":
+			key(KEY_SPACE, false)
+		await until(Motion.BRACE, 70)
+		key(approach, false)
+		await frames(5)
+		if reason == "D with Space":
+			await tap(KEY_SPACE)
+		await until(Motion.DROP, 30)
+		key(KEY_SPACE, false)
+		await frames(9)
+		check(reason in guide._feedback, "Wrong retry hint for %s (%s)" % [reason, guide._feedback])
+	await tap(KEY_R)
+	await frames(9)
+
+
+func chord() -> void:
+	# Two fingers do not always land on the same physics tick. Accept
+	# either order during the window as long as both keys overlap.
+	await place(Vector3.UP * Court.DECK)
+	await brace(KEY_A)
+	await frames(5)
+	key(KEY_SPACE, true)
+	await frames(3)
+	key(KEY_D, true)
+	await frames(2)
+	key(KEY_SPACE, false)
+	key(KEY_D, false)
+	check(pose.move == Motion.KICK, "Jump just before away missed a valid chord")
+	await until(Motion.HANG)
+	# Releasing Space first or holding it too long cannot bank a kick.
+	for hold in [false, true]:
+		await place(Vector3.UP * Court.DECK)
+		await brace(KEY_A)
+		key(KEY_SPACE, true)
+		await frames(2)
+		if hold:
+			await frames(6)
+		else:
+			key(KEY_SPACE, false)
+		key(KEY_D, true)
+		await frames(3)
+		check(pose.move == Motion.BRACE, "An old or released tap turned into a kick")
+		key(KEY_SPACE, false)
+		key(KEY_D, false)
+		await until(Motion.DROP, 20)
+	# The grace between keys must not extend the end of the contact window.
+	await place(Vector3.UP * Court.DECK)
+	await brace(KEY_A)
+	await frames(16)
+	key(KEY_SPACE, true)
+	await frames(3)
+	key(KEY_D, true)
+	await frames(2)
+	check(pose.move == Motion.DROP, "Direction arrived after the window, but kicked")
+	key(KEY_SPACE, false)
+	key(KEY_D, false)
 
 
 func cancelled_approach(angle: int) -> void:
