@@ -176,6 +176,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	var enemy: Enemy = player.target_lock.target
+	if player.stasis and is_instance_valid(player.stasis.target):
+		enemy = player.stasis.target
 	if not enemy or enemy.health <= 0:
 		enemy = _nearest_enemy(player.global_position)
 	$HUD/Hint.visible = not player.target_lock.target and enemy == raider and raider.state == raider.State.IDLE \
@@ -188,6 +190,8 @@ func _process(_delta: float) -> void:
 
 
 func _controls(enemy: Enemy) -> String:
+	if player.stasis and player.stasis.channeling:
+		return "Release left mouse to end Stasis"
 	if player.focusing:
 		return "Release left mouse to close the doors"
 	if player.spell_ready:

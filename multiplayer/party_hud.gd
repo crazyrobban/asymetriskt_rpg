@@ -77,7 +77,9 @@ func _teammate(id: int, y: int) -> void:
 		Style.mark(self, Style.Mark.CROWN, Vector2(52, y + 15), 18)
 	Style.nameplate(self, hero.name, 69, y - 10, 131, 16)
 	var label: String = hero.base_class
-	if peer.door and peer.door.channeling:
+	if peer.model.casting_stasis:
+		label += "  ·  Stasis"
+	elif peer.door and peer.door.channeling:
 		label += "  ·  Channeling"
 	elif peer.dodge.active:
 		label += "  ·  Dodging"

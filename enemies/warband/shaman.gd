@@ -42,6 +42,9 @@ func combat_hint() -> String:
 
 
 func _physics_process(delta: float) -> void:
+	if in_stasis:
+		super(delta)
+		return
 	_mend_left = maxf(0.0, _mend_left - delta)
 	_raise_left = maxf(0.0, _raise_left - delta)
 	_scan = maxf(0.0, _scan - delta)

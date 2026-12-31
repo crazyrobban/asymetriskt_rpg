@@ -2,11 +2,13 @@ extends Node3D
 ## A stationary sparring partner in the co-op test level. As with movement,
 ## peers report their own blade contact. Only the host awards the hit.
 
+const Stasis := preload("res://spells/stasis.gd")
 const Raider := preload("res://enemies/raider.tscn")
 const Gear := preload("res://inventory/gear.gd")
 const Melee := preload("res://player/melee.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 var raider: CharacterBody3D
+var _holding := false
 var _pending := {}
 var _revision := 0
 var _kills := 0
@@ -33,10 +35,43 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var spell: Stasis = get_parent().player.stasis
+	var active := spell != null and spell.channeling and spell.target == raider
+	if active != _holding:
+		_holding = active
+		if multiplayer.is_server():
+			_share_hold.rpc(1, active, _kills)
+		else:
+			_request_hold.rpc_id(1, active, _kills)
 	if _respawn_in > 0.0:
 		_respawn_in = maxf(0.0, _respawn_in - delta)
 		if _respawn_in <= 0.0 and multiplayer.is_server():
 			_spawn.rpc()
+
+
+# The practice arena has one shared enemy. Match its life number so an
+# in-flight request for a defeated raider cannot freeze the next one.
+@rpc("any_peer", "call_remote", "reliable")
+func _request_hold(active: bool, life: int) -> void:
+	if not multiplayer.is_server() or life != _kills:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	var caster = get_parent().get_parent().companions.get(id)
+	if not caster or caster.model.base_class != "Mage":
+		return
+	if active and (not raider.can_be_held() or caster.reported_position().distance_to(position) > Stasis.RANGE + 1.0):
+		return
+	raider.hold_stasis(caster, active)
+	_share_hold.rpc(id, active, life)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _share_hold(id: int, active: bool, life: int) -> void:
+	# The local caster already applied the hold on the exact input tick.
+	if life == _kills and id != multiplayer.get_unique_id():
+		var caster = get_parent().get_parent().companions.get(id)
+		if caster:
+			raider.hold_stasis(caster, active)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -95,6 +130,12 @@ func checkpoint() -> Dictionary:
 
 
 func restore(frame: Dictionary) -> void:
+	# Release concentration across a host handoff. Old peer IDs no longer
+	# describe the same casters and an outstanding release may be lost.
+	if get_parent().player.stasis:
+		get_parent().player.stasis.cancel()
+	raider.clear_stasis()
+	_holding = false
 	_pending.clear()
 	# A fallen or disarmed model can have detached its helmet and limbs.
 	if frame.health > 0 and (raider.health == 0 or frame.kills != _kills or (frame.helmet and not raider.helmet_on)):

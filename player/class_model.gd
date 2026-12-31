@@ -35,6 +35,8 @@ var appearance: Dictionary
 
 var left_handed: bool
 var striking_left := false
+var casting_stasis := false
+var _reach := 0.0
 var low_aim := 0.0
 var _breath_phase := 0.0
 var stride: Locomotion
@@ -139,6 +141,18 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	if low_aim > 0.0 and attack_progress < Blade.READY and (not armed or move <= Blade.Move.STAB):
 		_aim_down(attack_progress, move, armed)
 	human.pose_details(attack_progress, _guard, stride.curl)
+	# Extend the free hand without disturbing a shield or a two-handed grip.
+	if casting_stasis or _reach > 0.0:
+		if dodging or blocking or attack_progress < 1.0 or human.off_id or (armed and human.spacing > 0.0):
+			_reach = 0.0
+		else:
+			_reach = move_toward(_reach, 1.0 if casting_stasis else 0.0, delta * 6.0)
+			var weight := smoothstep(0.0, 1.0, _reach)
+			var arm := left_arm if armed else right_arm
+			var forearm := left_forearm if armed else right_forearm
+			arm.rotation = arm.rotation.lerp(Vector3(1.13, 0.0, -0.12 if armed else 0.12), weight)
+			forearm.rotation = forearm.rotation.lerp(Vector3(0.49, 0.0, 0.0), weight)
+			human.set_focus(0.64 * weight)
 	human.blink(delta)
 	human.apply_pose(0.006 * sin(_breath_phase) * idle)
 	var plant := 0.0 if dodging or stance_weight > 0.0 else brace

@@ -19,6 +19,7 @@ const Reaction := preload("res://enemies/reaction.gd")
 const Bleeding := preload("res://enemies/bleeding.tscn")
 const BLEED_TICKS := 6
 const BLEED_DAMAGE := 2
+const STASIS_MAX_HEIGHT := 2.1
 const TRAUMA_SECONDS := 5
 const TRAUMA_PERCENT := 65
 const WINDOW := 2.0
@@ -36,6 +37,13 @@ enum State { IDLE, CHASE, SWING, RECOVER, PRONE, RISING, GUARD, BACKSTEP, CAST, 
 @export var reach := 1.65
 @export var windup := 0.85
 @export var recovery := 1.15
+
+# Multiple Mages can maintain the same hold independently.
+var _casters: Array[Node3D] = []
+var _seal: MeshInstance3D
+var _model_mode: ProcessMode
+var in_stasis: bool:
+	get: return not _casters.is_empty()
 
 var state := State.IDLE
 var window_id := 0
@@ -59,6 +67,46 @@ var _bleeding: Node3D
 
 @abstract func _animate(delta: float) -> void
 @abstract func _react_to_hit() -> void
+
+
+func can_be_held() -> bool:
+	# Use standing size, even when knocked down. Bosses exceed this limit.
+	return is_inside_tree() and is_visible_in_tree() and not is_queued_for_deletion() \
+			and health > 0 and _height <= STASIS_MAX_HEIGHT and is_in_group("enemies")
+
+
+func hold_stasis(caster: Node3D, active: bool) -> void:
+	if active == _casters.has(caster):
+		return
+	var release := hold_stasis.bind(caster, false)
+	if active:
+		if not can_be_held() or caster.model.base_class != "Mage":
+			return
+		_casters.append(caster)
+		caster.model.casting_stasis = true
+		caster.tree_exiting.connect(release)
+		if _casters.size() > 1:
+			return
+		velocity = Vector3.ZERO
+		# Freeze independent AnimationPlayers and skeleton modifiers too.
+		# Keep the body collidable, and keep health and bleed ticks running.
+		_model_mode = $Model.process_mode
+		$Model.process_mode = PROCESS_MODE_DISABLED
+		_seal = preload("res://spells/stasis_field.gd").new($Collision.transform, _height, _radius)
+		add_child(_seal)
+	else:
+		caster.tree_exiting.disconnect(release)
+		_casters.erase(caster)
+		caster.model.casting_stasis = false
+		if not in_stasis:
+			$Model.process_mode = _model_mode
+			_seal.queue_free()
+			_seal = null
+
+
+func clear_stasis() -> void:
+	for caster in _casters.duplicate():
+		hold_stasis(caster, false)
 
 
 func combat_hint() -> String:
@@ -237,6 +285,7 @@ func _lose_health(amount: int, impulse: Vector3) -> void:
 		set_physics_process(false)
 		$Collision.set_deferred("disabled", true)
 		_stop_bleed()
+		clear_stasis()
 		_die(impulse)
 		defeated.emit()
 
@@ -267,6 +316,8 @@ func _physics_process(delta: float) -> void:
 			return
 		if bleed_ticks > 0:
 			_update_bleed_visuals()
+	if in_stasis:
+		return
 	if state in [State.PRONE, State.RISING]:
 		elapsed += delta
 		_animate(delta)

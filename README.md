@@ -23,6 +23,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | **1** / **2** at the bar | Buy one ale / buy a round for the party |
 | **G** | Drink a tankard you’re carrying, standing or seated |
 | 1 | Ready [Dimension Door](#dimension-door) or cancel it (Mage only) |
+| 2 | Ready [Stasis](#stasis) or cancel it (Mage only) |
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
 | Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
 | Mouse | Orbit the character when unlocked |
@@ -51,7 +52,7 @@ Press **P**, **I**, **K** or **B** during play. Use the tabs to switch pages. Pr
 
 - **[Character](docs/screenshots/subclass-sheet.jpg)** shows your class, subclass, level, resources, next XP goal, damage, armor and block reduction. Select worn gear to inspect it in the inventory. Select an empty slot to [highlight matching items](docs/screenshots/equipment-options.png) in the backpack.
 - **[Skills](docs/screenshots/skills.png)** lets you [drag Sweep or Trauma Attack](docs/screenshots/skill-slots.png) to **Q** or **E**. You can also select a skill and press its new key or click a slot. Moving a bound skill swaps the slots. Right-click a slot or focus it and press **Delete** to clear it. An empty slot does nothing.
-- **[Spell Book](docs/screenshots/spell-book.png)** shows your current mana. Mages can read about [Dimension Door](#dimension-door) and ready it directly from the book. Other classes see “No spells found yet”.
+- **[Spell Book](docs/screenshots/stasis-book.jpg)** shows your current mana. Mages can ready [Dimension Door](#dimension-door) or [Stasis](#stasis) directly from the book. Other classes see “No spells found yet”.
 
 Both active skills are marked **Placeholder** so you can test the slots before learning skills. Basic moves are for practice previews only. Drag to rotate and scroll to zoom. You can pause the demonstration or watch at half speed. A sample weapon appears if the move needs one. Previews leave your gear and resources unchanged.
 
@@ -59,7 +60,7 @@ Each character keeps its own `skill_slots.json` beside its progression save. Ope
 
 ### Player HUD
 
-The [lower-left panel](docs/screenshots/player-hud.png) shows your name, class, level, health, stamina, mana and XP. Once you choose a subclass, its title appears beside your name. The icon still shows your base class. The notch on the stamina meter marks the cost of one dodge. Each player sees their own resources. Channeling Dimension Door drains the Mage’s mana.
+The [lower-left panel](docs/screenshots/player-hud.png) shows your name, class, level, health, stamina, mana and XP. Once you choose a subclass, its title appears beside your name. The icon still shows your base class. The notch on the stamina meter marks the cost of one dodge. Each player sees their own resources. Dimension Door and Stasis draw from the same mana bar.
 
 Choose **Settings → Effects & audio → [Compact HUD](docs/screenshots/compact-hud.png)** to keep the meters, skills and equipment while hiding the shortcut rows. The full HUD is on by default.
 
@@ -67,7 +68,7 @@ The middle slots show your current skills, cooldowns and what you need to use ea
 
 ### Dimension Door
 
-Choose a **Mage** and press **1** or select **Ready spell** in the [spell book](docs/screenshots/mage-book.png) to preview a pointed doorway. No staff or perk is required. You can try placement solo. To walk through a pair, start a co-op session with a second player of any class.
+Choose a **Mage** and press **1** or select **Ready · 1** in the [spell book](docs/screenshots/stasis-book.jpg) to preview a pointed doorway. No staff or perk is required. You can try placement solo. To walk through a pair, start a co-op session with a second player of any class.
 
 1. Stand on clear ground, aim at the first location and **hold left-click**. The first opening stays fixed. The Mage cannot move, dodge, sneak, jump or fight while channeling.
 2. Keep holding the button and move the mouse away from the first opening. Turn to place the second door to either side or look up to suspend it in the air. Scroll up to move it farther away and down to bring it closer. The wheel sets a range of **2–20 metres** from the Mage.
@@ -78,6 +79,16 @@ Choose a **Mage** and press **1** or select **Ready spell** in the [spell book](
 Channeling costs **4 mana per second**. A full bar lasts 25 seconds. Mana recovers at **5 per second** after a two-second break. The prototype transports players only.
 
 [Placement preview](docs/screenshots/door-preview.jpg) · [Linked on North Road](docs/screenshots/door-pair.jpg) · [Airborne exit](docs/screenshots/door-hover.jpg)
+
+### Stasis
+
+Try it as a **Mage** in Combat Practice. Press **2** or open the [spell book](docs/screenshots/stasis-book.jpg) with **B** and select **Ready · 2**.
+
+1. Stand on solid ground within **14 metres** of a small monster, animal or humanoid enemy. Aim until a blue diamond marks the target, or press **Tab** to lock on. You need a clear line of sight. Party members and enemies taller than 2.1 metres, including the Cinder King, are immune.
+2. **Hold left-click** to apply [Stasis](status.md#stasis). [Blue rings](docs/screenshots/stasis.jpg) surround the enemy. Its movement and animation freeze mid-frame, even during an attack. You can look around, but you cannot move or fight. Allies can still damage the target.
+3. **Release left-click** to let the enemy resume its action. A frozen swing can still hit you when it resumes. If two Mages hold the same enemy, it stays frozen until both release it.
+
+Stasis costs **20 mana per second**, so a full bar lasts **five seconds**. Right-click or press **2** to cancel. Losing sight behind cover, running out of mana, opening a menu, switching spells or losing window focus also ends the hold.
 
 ### Leveling and XP
 
@@ -707,6 +718,8 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/journal.gd` | Character pages, equipment links, preview isolation, pause and mouse controls |
 | `godot --headless --path . --fixed-fps 60 --script tests/skill_slots.gd` | Q/E drag, click and keyboard assignment, swapping, clearing, saves, F interaction and H draw |
 | `godot --headless --path . --fixed-fps 60 --script tests/dimension_door.gd` | Mage restriction, aim, elevation, wheel, overlap, thin obstacles, movement lock, mana and cancellation. Omit `--headless` to test captured mouse events. |
+| `godot --headless --path . --fixed-fps 60 --script tests/stasis.gd` | Mage restriction, aim, range, cover, frozen swing and skeletal poses, mana, interruptions and boss immunity. |
+| `godot --headless --path . --script tests/stasis_party.gd -- 2` | Shared holds, independent controls and release. Repeat with `-- 4` to check non-Mage requests. |
 | `godot --headless --path . --script tests/door_party.gd -- 2` | A Mage prepares a spell from the book while a Rogue travels both ways. Check re-entry protection and closing both doors from the Skills page. |
 | `godot --headless --path . --fixed-fps 60 --script tests/movement.gd` | Rogue jumps, V walk toggle, C toggle, sneak poses, speed and detection range for each class |
 | `godot --headless --path . --fixed-fps 60 --script tests/locomotion.gd` | Foot sliding, toe roll, gait timing, arm swing, planted turns, slopes, stops and quick restarts across three builds |

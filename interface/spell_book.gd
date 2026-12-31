@@ -1,36 +1,44 @@
 extends Control
 ## A spell belongs to the caster. Ready it here or press its own shortcut in play.
 
-signal prepare_requested
+signal prepare_requested(spell: StringName)
 
 const Style := preload("res://interface/style.gd")
+const Stasis := preload("res://spells/stasis.gd")
 const Door := preload("res://spells/dimension_door.gd")
 const EMPTY := "No spells found yet"
 
 var _player: CharacterBody3D
 var _mana := -1
-var _prepare := Button.new()
+var _door := Button.new()
+var _stasis := Button.new()
 
 
 func _ready() -> void:
-	_prepare.name = "Ready"
-	_prepare.position = Vector2(72, 577)
-	_prepare.size = Vector2(358, 49)
-	_prepare.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	_prepare.pressed.connect(request_spell)
-	add_child(_prepare)
+	_button(_door, "Ready", 249, &"dimension_door")
+	_button(_stasis, "ReadyStasis", 396, &"stasis")
+
+
+func _button(button: Button, label: String, y: int, spell: StringName) -> void:
+	button.name = label
+	button.position = Vector2(327, y)
+	button.size = Vector2(105, 40)
+	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	button.pressed.connect(request_spell.bind(spell))
+	add_child(button)
 
 
 func display(player: CharacterBody3D) -> void:
 	_player = player
-	_prepare.visible = _player.door != null
+	_door.visible = player.door != null
+	_stasis.visible = player.stasis != null
 	_sync()
 	queue_redraw()
 
 
-func request_spell() -> void:
-	if _prepare.is_visible_in_tree() and _player.door.can_prepare(_player):
-		prepare_requested.emit()
+func request_spell(spell: StringName) -> void:
+	if is_visible_in_tree() and _player.can_prepare_spell():
+		prepare_requested.emit(spell)
 
 
 func _process(_delta: float) -> void:
@@ -42,12 +50,10 @@ func _sync() -> void:
 	if _mana != _player.mana:
 		_mana = _player.mana
 		queue_redraw()
-	if _player.door:
-		_prepare.disabled = not _player.door.can_prepare(_player)
-		if _prepare.disabled:
-			_prepare.text = "Recover mana first" if not _mana else "Finish your move first"
-		else:
-			_prepare.text = "Ready spell   ·   1"
+	_door.disabled = not _player.can_prepare_spell()
+	_stasis.disabled = _door.disabled
+	_door.text = "Ready  ·  1"
+	_stasis.text = "Ready  ·  2"
 
 
 func _draw() -> void:
@@ -60,22 +66,24 @@ func _draw() -> void:
 	Style.text(self, "Spell Book", 69, y + 55, 426, 57, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
 	Style.rule(self, 72, y + 105, 354)
 	if _player.door:
-		_door()
+		_entry(263, Style.Mark.DOOR, "Dimension Door", Door.DRAIN)
+		Style.text(self, "Hold left-click to anchor a two-way door.", 72, 330, 375, 17)
+		Style.text(self, "Aim and scroll to place the other end.", 72, 355, 375, 17, Style.DIM)
+		Style.rule(self, 72, 379, 358)
+		_entry(410, Style.Mark.STAR, "Stasis", Stasis.DRAIN)
+		Style.text(self, "Hold left-click to freeze a foe within %d m." % Stasis.RANGE, 72, 477, 384, 17)
+		Style.text(self, "You stay rooted while channeling.", 72, 502, 380, 17, Style.DIM)
 	else:
 		Style.text(self, EMPTY, 72, 337, 395, 24)
 		Style.text(self, "Spells you discover will appear here.", 72, 375, 396, 18, Style.DIM)
-	draw_texture_rect_region(Style.RESOURCES, Rect2(72, 480, 23, 23), Rect2(64, 0, 32, 32))
-	Style.text(self, "Mana", 103, 491, 120, 19, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
-	Style.text(self, "%d / %d" % [_mana, _player.MAX_MANA], 242, 491, 184, 18,
+	draw_texture_rect_region(Style.RESOURCES, Rect2(72, 557, 23, 23), Rect2(64, 0, 32, 32))
+	Style.text(self, "Mana", 103, 568, 120, 19, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
+	Style.text(self, "%d / %d" % [_mana, _player.MAX_MANA], 242, 568, 184, 18,
 			Style.AQUA, HORIZONTAL_ALIGNMENT_RIGHT)
-	Style.bar(self, Rect2(74, 519, 350, 10), float(_mana) / _player.MAX_MANA, Style.TINT[2])
+	Style.bar(self, Rect2(74, 596, 350, 10), float(_mana) / _player.MAX_MANA, Style.TINT[2])
 
 
-func _door() -> void:
-	Style.mark(self, Style.Mark.DOOR, Vector2(96, 278), 51, Style.AQUA)
-	Style.text(self, "Dimension Door", 136, 262, 310, 27, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
-	Style.text(self, "Channel   ·   %d mana per second" % Door.DRAIN, 137, 295, 308, 17, Style.AQUA)
-	Style.text(self, "Open a two-way path for your party.", 72, 348, 395, 19)
-	Style.text(self, "Hold left-click to anchor the first door.", 72, 385, 395, 17, Style.DIM)
-	Style.text(self, "Aim and scroll to place the other end.", 72, 410, 395, 17, Style.DIM)
-	Style.text(self, "Release to close both doors.", 72, 435, 395, 17, Style.DIM)
+func _entry(y: int, icon: int, title: String, rate: float) -> void:
+	Style.mark(self, icon, Vector2(94, y + 15), 42, Style.AQUA)
+	Style.text(self, title, 126, y, 195, 21, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
+	Style.text(self, "%d mana per second" % rate, 127, y + 29, 195, 16, Style.AQUA)
