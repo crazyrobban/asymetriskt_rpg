@@ -307,6 +307,14 @@ The game reads published definitions only. Missing gameplay overrides use the ga
 - Playtest applies health and stamina pools, stamina regeneration, axe balance, speed, movement and bonus damage. It handles health changes and periodic damage against single opponents, self stamina, timed movement, attack speed and damage changes, plus stagger against the dummy and knight. Encounter keeps its own group damage tools. Player effects, generated skills and the broader stat library are local to the lab.
 - Inspect evaluates equipment, derived stats and conditional modifiers. Flat changes apply before summed percentages, multipliers, fixed values, floors and caps. The stat's own bounds apply last. Effects support chance, conditions, timing and stacking. A new definition needs a gameplay consumer before it changes the world.
 
+## Reusing Godot and shared gameplay code
+
+Before building a foundational system, check the [repository guidelines](../../AGENTS.md#development-and-builds), the Godot version used by the project and the existing gameplay code. Reuse Godot's built-in capabilities where they fit. For example, let Godot handle collision detection while a shared gameplay rule determines how much damage a hit deals.
+
+Keep calculations that both Game Lab and gameplay need in a shared module. Game Lab supplies authoring controls, previews and explanations. Inspect and Playtest can use draft definitions. Gameplay reads published definitions. For the same inputs and rules, all supported paths should produce the same result.
+
+For example, when adding a new way to scale Frostbite's damage, start with the [stat dependencies](../../game_data/stat_graph.gd) and [shared calculation](../../game_data/stat_calculation.gd). Use Godot's math operations where appropriate. Feed the preview and its explanation from that calculation, then test the same inputs against an isolated published copy. If the game lacks an input such as the wielder's Strength, identify that limitation in the preview and guide.
+
 ## Data foundation (RPG-147)
 
 - [Schema](../../game_data/schema.gd) lists the supported kinds and compact field declarations. [Property definitions](../../game_data/property_definition.gd) expose their defaults, numeric bounds, units, choices and link targets by name. Use `book.properties(kind)` in editors and validation.

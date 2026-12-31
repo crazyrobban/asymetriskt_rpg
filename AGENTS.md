@@ -19,6 +19,8 @@ The single-player prototype uses Godot 4.8. Open `project.godot` and press F5 fo
 
 The planned build script will export Linux and Windows executables into `build/`. Track the script and keep `build/`, `.godot/`, and export credentials out of Git.
 
+Before building a foundational system, check what the project's Godot version and existing project code already provide. Reuse or extend suitable functionality. If a custom implementation is needed, explain the gap it fills. Keep gameplay calculations shared across [Game Lab and the game](tools/game_lab/README.md#reusing-godot-and-shared-gameplay-code).
+
 ## Game Lab beta
 
 When asked to “add to ideas” during Game Lab work, use [Game Lab ideas](tools/game_lab/IDEAS.md) in English. Keep gameplay proposals on the [general idea board](IDEAS.md) in Swedish. Split mixed proposals by topic and link between the two boards. Use the [refinement checklist](tools/game_lab/refinement_checklist.md) for agreed work.
