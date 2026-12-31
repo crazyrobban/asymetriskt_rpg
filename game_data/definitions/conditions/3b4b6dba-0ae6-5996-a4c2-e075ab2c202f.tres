@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"stat": "a0c48a14-3073-5a63-95c8-b73b75ac1a61",
+"threshold": 20
+},
+&"internal_name": "tired",
+"kind": "Conditions",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Stamina below 20%",
+&"uuid": "3b4b6dba-0ae6-5996-a4c2-e075ab2c202f"
+}

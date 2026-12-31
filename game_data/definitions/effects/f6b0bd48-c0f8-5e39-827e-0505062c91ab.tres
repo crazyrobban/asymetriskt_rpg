@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 15,
+"operation": "Add",
+"stat": "a0c48a14-3073-5a63-95c8-b73b75ac1a61",
+"target": "Self",
+"trigger": "3c40119f-3e40-59bd-8f97-c3afc3d9e6df"
+},
+&"internal_name": "restore_stamina",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Restore stamina",
+&"uuid": "f6b0bd48-c0f8-5e39-827e-0505062c91ab"
+}

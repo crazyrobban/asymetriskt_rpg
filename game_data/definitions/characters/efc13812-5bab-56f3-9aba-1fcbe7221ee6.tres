@@ -1,0 +1,22 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"class_id": "9c9c04ef-f571-558b-b51c-511fc9bc8ab3",
+"personality": "29ca0c36-38ae-59e4-bcbb-5b29f4405e22",
+"race": "31faef12-e5f0-590c-9909-7c47c8bdf785",
+"skills": ["32e22479-3d51-5bac-b80f-839bb8b4e9e5"],
+"weapon": "1955c6a8-e701-5a98-8f0d-b5deab91eed2"
+},
+&"internal_name": "erik",
+"kind": "Characters",
+"moves": {},
+"note": "",
+"parent": "",
+"scores": {
+"539cb7a3-a054-50b9-bae1-c322f9de6fea": 90
+},
+"title": "Erik",
+&"uuid": "efc13812-5bab-56f3-9aba-1fcbe7221ee6"
+}

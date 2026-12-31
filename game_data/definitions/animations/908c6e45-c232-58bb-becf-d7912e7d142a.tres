@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"clip": "Dodge"
+},
+&"internal_name": "dodge_motion",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Dodge",
+&"uuid": "908c6e45-c232-58bb-becf-d7912e7d142a"
+}
