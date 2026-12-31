@@ -1,6 +1,6 @@
 # Project system inventory
 
-31 December 2026 · [Game on main at 8410ccf](https://github.com/crazyrobban/asymetriskt_rpg/tree/8410ccf6126c03088bd9d241c0d03fbf8196316a) · [Game Lab beta at 057bbb7](https://github.com/crazyrobban/asymetriskt_rpg/tree/057bbb76002e689bddfecbc48e9614675e17ec3e) · [Session handover](SESSION_HANDOVER.md)
+31 December 2026 · [Game on main at 8410ccf](https://github.com/crazyrobban/asymetriskt_rpg/tree/8410ccf6126c03088bd9d241c0d03fbf8196316a) · [Game Lab beta at 057bbb7](https://github.com/crazyrobban/asymetriskt_rpg/tree/057bbb76002e689bddfecbc48e9614675e17ec3e) · [Game Systems checklist](GAME_SYSTEMS.md) · [Session handover](SESSION_HANDOVER.md)
 
 This first pass identifies 150 systems and capabilities across the game, experiments, editors and production tools. The headings help readers find related work. Several rows can describe one implementation, and a single feature can appear in several contexts. System boundaries and responsibilities remain open for discussion.
 
@@ -211,7 +211,7 @@ This first pass identifies 150 systems and capabilities across the game, experim
 | **Draft changes and recovery** | **Beta** Save one or all, undo, redo, discard, private backups, migration and restoration. | — | [Guide L323][g323] · [Guide L331][g331] · [RPG-145][t145] · [RPG-146][t146] |
 | **Review and publication** | **Beta** Field confirmation, dependencies, change impact, batch publication, unpublishing and restoring a saved definition. | **Idea** Publication history and automatic replacement suggestions. | [Guide L299][g299] · [Guide L313][g313] · [Lab ideas L23][j23] · [Lab ideas L29][j29] · [RPG-152][t152] |
 | **Reminders and prerequisites** | **Beta** Shared flags, missing typed references, matching suggestions and publication blockers. | **Idea** Designer profiles, attribution and private reminders. | [Guide L186][g186] · [Lab ideas L11][j11] |
-| **Game integration** | **Beta** Gameplay reads published resources for supported bound great axe damage and timing. The checked-in individual publication set is empty. Broad Game Lab stats and effects remain preview-specific. | — | [Guide L198][g198] · [Guide L342][g342] · [game_rules.gd][file38] · [RPG-135][t135] |
+| **Game integration** | **Beta** Gameplay reads published damage and timing for the bound great axe and selected combat, XP, chase and detection settings for Raiders and Imps. The checked-in individual publication set is empty. Broad Game Lab stats and effects remain preview-specific. | — | [Guide L198][g198] · [Guide L348][g348] · [game_rules.gd][file38] · [RPG-135][t135] |
 | **Stat ownership and grants** | **Beta** Register fields, assign shared stats, set universal, optional, granted or incompatible modes, resolve source and local values. | — | [Guide L118][g118] · [stat_owners.gd][file39] · [RPG-154][t154] |
 | **Modification permissions** | **Beta** Shared Modifiable switch. A locked stat ignores attempts but an attached modifier can block publication. | **Checklist** Automatic, Allowed and Locked with inactive reasons, reset and publication audit. | [Guide L144][g144] · [Plan L29][p29] |
 | **Modifier targeting and scope** | **Beta** Character, weapon, armour, skill and effect targets. Select specific entries, slots, tags, exclusions, source and activation. | **Checklist** Extend relevant numerical targets and inventory contexts.<br>**Idea** Behaviour overrides for non-numerical choices. | [Guide L162][g162] · [Guide L196][g196] · [Lab ideas L120][j120] · [RPG-156][t156] |
@@ -638,7 +638,7 @@ This first pass identifies 150 systems and capabilities across the game, experim
 [g186]: https://github.com/crazyrobban/asymetriskt_rpg/blob/057bbb76002e689bddfecbc48e9614675e17ec3e/tools/game_lab/README.md?plain=1#L186
 [j11]: https://github.com/crazyrobban/asymetriskt_rpg/blob/057bbb76002e689bddfecbc48e9614675e17ec3e/tools/game_lab/IDEAS.md?plain=1#L11
 [g198]: https://github.com/crazyrobban/asymetriskt_rpg/blob/057bbb76002e689bddfecbc48e9614675e17ec3e/tools/game_lab/README.md?plain=1#L198
-[g342]: https://github.com/crazyrobban/asymetriskt_rpg/blob/057bbb76002e689bddfecbc48e9614675e17ec3e/tools/game_lab/README.md?plain=1#L342
+[g348]: https://github.com/crazyrobban/asymetriskt_rpg/blob/057bbb76002e689bddfecbc48e9614675e17ec3e/tools/game_lab/README.md?plain=1#L348
 [file38]: https://github.com/crazyrobban/asymetriskt_rpg/blob/057bbb76002e689bddfecbc48e9614675e17ec3e/game_data/game_rules.gd
 [g118]: https://github.com/crazyrobban/asymetriskt_rpg/blob/057bbb76002e689bddfecbc48e9614675e17ec3e/tools/game_lab/README.md?plain=1#L118
 [file39]: https://github.com/crazyrobban/asymetriskt_rpg/blob/057bbb76002e689bddfecbc48e9614675e17ec3e/game_data/stat_owners.gd

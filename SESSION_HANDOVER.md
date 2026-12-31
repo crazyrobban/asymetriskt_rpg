@@ -1,6 +1,6 @@
 # Game Lab session handover
 
-Updated 2026-12-31 for Paul, Robert and Linus. RPG-162 completes Phase 2, step 12A on the feature branch. **Review the [project system inventory](SYSTEM_INVENTORY.md) for missing systems before discussing structure.** Stacking groups (12B) are paused for this discussion. Reusable calculation profiles (12C) and the Phase 1–2 audit remain on the checklist.
+Updated 2026-12-31 for Paul, Robert and Linus. RPG-162 completes Phase 2, step 12A on the feature branch. **Review [Game Systems](GAME_SYSTEMS.md) with the [project inventory](SYSTEM_INVENTORY.md).** The proposed Game Lab workflow starts with creating an entity and using it in the game. The team has yet to decide the architecture and implementation order. Stacking groups (12B) are paused for this discussion. Reusable calculation profiles (12C) and the Phase 1–2 audit remain on the checklist.
 
 ## Start here
 
@@ -12,7 +12,7 @@ Updated 2026-12-31 for Paul, Robert and Linus. RPG-162 completes Phase 2, step 1
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md and SYSTEM_INVENTORY.md on the Game Lab beta and follow the linked project instructions. Check for changes on main and the beta. Review coverage with me before discussing how to structure the systems. Discuss only, no edits yet.
+> Read SESSION_HANDOVER.md and GAME_SYSTEMS.md on the Game Lab beta and follow the linked project instructions. Use the inventory for evidence. Walk me through the proposed shared data and module workflow one decision at a time, starting with giving Erik a distinct Frostbite alongside an ordinary axe. Discuss only, no edits yet.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
