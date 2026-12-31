@@ -14,7 +14,7 @@ func _init(level: Road) -> void:
 	_road = level
 	mouse_filter = MOUSE_FILTER_IGNORE
 	position = Vector2(20, 103)
-	size = Vector2(334, 172)
+	size = Vector2(334, 196)
 
 
 func _process(delta: float) -> void:
@@ -37,7 +37,12 @@ func _draw() -> void:
 	for i in range(first, end):
 		if stream.resident.has(i):
 			count += 1
-	var h := 92 + (end - first) * 26
+	var sampling := stream.sampling_index()
+	var rows := range(first, end)
+	if sampling >= 0 and sampling not in rows:
+		rows.append(sampling)
+		rows.sort()
+	var h := 92 + rows.size() * 26
 	Style.panel(self, Rect2(0, 0, size.x, h))
 	Style.text(self, "Terrain", 18, 22, 160, 18, Style.GOLD, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
 	Style.text(self, "%d of %d ready" % [count, end - first],
@@ -45,15 +50,19 @@ func _draw() -> void:
 	var step := 300.0 / Route.ZONES.size()
 	for i in Route.ZONES.size():
 		var tint := Style.GOLD if i == here else Style.AQUA
-		var loaded := stream.resident.has(i)
-		draw_rect(Rect2(18 + i * step, 42, step - 3, 5), tint if loaded else Color("3c4c57"))
+		if not stream.resident.has(i):
+			tint = Color("7a8694") if i == sampling else Color("3c4c57")
+		draw_rect(Rect2(18 + i * step, 42, step - 3, 5), tint)
 	var x := 18.0 + clampf(-p.z / Route.TOTAL, 0.0, 1.0) * 297
 	Style.diamond(self, Vector2(x, 44), 8, Style.INK)
 	Style.diamond(self, Vector2(x, 44), 6, Style.PAPER)
-	for i in range(first, end):
-		var y := 67 + (i - first) * 26
+	for row in rows.size():
+		var i: int = rows[row]
+		var y := 67 + row * 26
 		var ready := stream.resident.has(i)
-		var status := ("Here" if here == i else "Ready") if ready else "Preparing"
+		var status := ("Here" if here == i else "Ready") if ready else "Building"
+		if i == sampling:
+			status = "Sampled" if stream.sampled(i) else "Sampling"
 		var tint := Style.GOLD if here == i else (Style.AQUA if ready else Style.DIM)
 		Style.diamond(self, Vector2(23, y), 5, tint)
 		Style.text(self, Route.ZONES[i].name, 39, y, 184, 16, Style.PAPER)

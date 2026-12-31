@@ -83,18 +83,49 @@ func place(z: float) -> void:
 	await process_frame
 
 
+func sight_lines() -> void:
+	var camera := root.get_camera_3d()
+	var size := root.get_visible_rect().size
+	var yaw: float = road.player.orbit.rotation.y
+	var pitch: float = road.player.shoulder.rotation.x
+	for angle in [0, -42, 42, -139, 139, 180]:
+		road.player.orbit.rotation_degrees.y = angle
+		road.player.shoulder.rotation.x = 0.0 if angle == 0 else -0.22
+		for i in 5:
+			await physics_frame
+		if angle == 0:
+			check(camera.far == Road.Stream.SIGHT, "Shortened a direct view down the road")
+		for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+			var p := camera.project_position(size * corner, camera.far)
+			var reach := absf(camera.get_camera_transform().origin.z - p.z)
+			check(reach <= Road.Stream.HORIZON + 0.05, "Could see unfinished terrain when turning")
+	road.player.orbit.rotation.y = yaw
+	road.player.shoulder.rotation.x = pitch
+
+
 func reverse_at_pass() -> void:
 	road.stream.loaded.connect(func(i): events.append("in%d" % i))
 	road.stream.unloaded.connect(func(i): events.append("out%d" % i))
+	# Start the worker before crossing, while only two sections are live.
+	await place(-Route.LENGTH + 80)
+	verify(0)
+	check(road.stream.sampling_index() == 2, "Did not sample Reedford on approach")
+	if failed:
+		return
+	var preview: WeakRef = weakref(road.stream._jobs[2].data)
 	for i in 12:
 		await place(-Route.LENGTH + (-8 if i % 2 else 8))
 		check(road.current_zone == i % 2, "HUD followed the cache rather than the gate")
 	check(events.is_empty(), "Oscillating at the sign rebuilt scenery")
-	# Enter, retreat while the next strip is sampling, then immediately return.
-	for offset in [-42, 42, -42]:
+	check(road.stream._jobs.has(2) and road.stream._jobs[2].data == preview.get_ref(),
+			"Restarted sampling while backing through a gate")
+	# Enter, retreat beyond the approach and immediately return. This
+	# discards the first worker even if it completes during the reversal.
+	for offset in [-42, 152, -42]:
 		await place(-Route.LENGTH + offset)
 	await Visit.settled(road)
 	verify(1)
+	check(not preview.get_ref(), "Retained samples after abandoning the approach")
 	check(events == PackedStringArray(["in2"]), "Installed an abandoned job or loaded twice")
 	var terrain := road.get_node("Valley/reedford/Terrain/Hills") as StaticBody3D
 	var map: HeightMapShape3D = terrain.get_child(0).shape
@@ -103,13 +134,35 @@ func reverse_at_pass() -> void:
 	check(is_equal_approx(map.map_data[last] * 2.0, corner), "Installed cancelled terrain data")
 
 
+func wait_at_gate() -> void:
+	# A traveller can wait at a sign with the next height field ready.
+	# Highhaven must not create actors, a river or a fourth strip yet.
+	await place(-2 * Route.LENGTH + 74)
+	var deadline := Time.get_ticks_msec() + 20000
+	while not road.stream.sampled(3) and Time.get_ticks_msec() < deadline:
+		await process_frame
+	verify(1)
+	check(road.stream.sampled(3) and not road.has_node("Valley/highhaven"),
+			"Could not keep a prepared section outside the live scene")
+	await place(-2 * Route.LENGTH + 150)
+	for i in 4:
+		await process_frame
+	verify(1)
+	check(road.stream._jobs.is_empty(), "Retained unneeded samples after walking away")
+
+
 func revisit() -> void:
 	var bag = road.inventory.gear
 	var prefs := root.get_node("Preferences")
 	var grass: bool = prefs.values.grass
 	prefs.values.grass = false
 	prefs.applied.emit()
-	var home: WeakRef = weakref(road.get_node("Valley/goldfields"))
+	var field := road.get_node("Valley/goldfields")
+	var home: WeakRef = weakref(field)
+	var trunks := Visit.trunks(field)
+	var terrain: HeightMapShape3D = field.get_node("Terrain/Hills").get_child(0).shape
+	var heights := terrain.map_data
+	terrain = null
 	var old_bundle: WeakRef = weakref(road.get_node("Drops/Hat"))
 	var dropped: Vector3 = bag.ground.Hat
 	var inn := road.tavern
@@ -144,6 +197,10 @@ func revisit() -> void:
 	for i in 16:
 		await physics_frame
 	verify(0)
+	field = road.get_node("Valley/goldfields")
+	terrain = field.get_node("Terrain/Hills").get_child(0).shape
+	check(terrain.map_data == heights and Visit.trunks(field) == trunks,
+			"The same seed did not restore the terrain and tree placements")
 	check(road.player.is_on_floor() and road.player.position.distance_to(road.spawn.origin) < 0.16,
 			"Respawn fell through the returning section")
 	check(road.get_node("Drops/Hat").position == dropped and bag.pickup("Hat", road.player.position),
@@ -195,7 +252,9 @@ func run() -> void:
 	var gear = road.inventory.gear
 	check(gear.drop("Hat", road.player.position, 0.0), "Could not drop test gear")
 	road.inventory.refresh_drops()
+	await sight_lines()
 	await reverse_at_pass()
+	await wait_at_gate()
 	await revisit()
 	process_frame.disconnect(observe)
 	var extra := high_bytes - baseline

@@ -163,14 +163,20 @@ func _sample() -> void:
 	_peak_nodes = maxi(_peak_nodes, nodes)
 	_peak_mem = maxi(_peak_mem, mem)
 	_peak_gpu = maxi(_peak_gpu, gpu)
-	# Conservative visibility check. How far beyond the camera's far
-	# plane would the first unfinished terrain start on either side?
-	var eye := -root.get_camera_3d().global_position.z
+	# Measure the actual projected corners, including the player's pitch
+	# and the bends in the road. An axial far distance alone misses these.
+	var camera := root.get_camera_3d()
+	var eye := -camera.get_camera_transform().origin.z
+	var size := root.get_visible_rect().size
+	var reach := 0.0
+	for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]:
+		var tip := camera.project_position(corner * size, camera.far)
+		reach = maxf(reach, absf(tip.z + eye))
 	var margin := float(Route.TOTAL)
 	for i in Route.ZONES.size():
 		if not stream.resident.has(i):
 			var edge := absf(eye - (i + 0.5) * Route.LENGTH) - Route.LENGTH * 0.5
-			margin = minf(margin, edge - root.get_camera_3d().far)
+			margin = minf(margin, edge - reach)
 	_margin = minf(_margin, margin)
 	if _data:
 		var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)

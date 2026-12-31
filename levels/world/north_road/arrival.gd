@@ -161,7 +161,7 @@ func prepare(road: Node3D) -> void:
 	# Otherwise a fields start first compiles this variant in the doorway.
 	for i in 3:
 		Embers.lamp(samples, spawn + Vector3.UP * 1.5, 3.0, 0.4)
-	await _room(road.tavern, road.get_node("Sun"))
+	await _room(road)
 	samples.free()
 	_stage_street(road.quarters, spawn)
 	road.day.illuminate(spawn.z, 0.0, 0.0)
@@ -190,12 +190,23 @@ func _crossings() -> void:
 	stage.free()
 
 
-func _workshop() -> void:
+func _workshop(boulder: Mesh = null) -> void:
 	# The first hammer blow and saw stroke happen after the town clock
 	# starts. Draw their short bursts here without making the workers act.
 	var effects := Node3D.new()
 	_eye.add_child(effects)
 	effects.position = Vector3(0, -0.5, -2.0)
+	if boulder:
+		# Looking out of the taproom can draw distant scree without sun
+		# or lanterns. Use an instance, as in the actual vegetation tiles.
+		var sample := MultiMeshInstance3D.new()
+		sample.multimesh = MultiMesh.new()
+		sample.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		sample.multimesh.mesh = boulder
+		sample.multimesh.instance_count = 1
+		sample.multimesh.set_instance_transform(0, Transform3D.IDENTITY)
+		sample.position = Vector3(0, 6, -42)
+		effects.add_child(sample)
 	Embers.plume(effects, Vector3.ZERO, 0.35, 1.1, true)
 	Embers.plume(effects, Vector3.FORWARD * 116.0, 1.1, 11.0)
 	for dust in [false, true]:
@@ -237,7 +248,9 @@ func _stage_street(districts: Array, point: Vector3, view := Quarter.Preview.STR
 		district.update(0.0, 0.0, point, 0.0, PackedVector3Array(), view)
 
 
-func _room(inn: Node3D, sun: DirectionalLight3D) -> void:
+func _room(road: Node3D) -> void:
+	var inn: Node3D = road.tavern
+	var sun: DirectionalLight3D = road.get_node("Sun")
 	var lit := sun.visible
 	inn.preview_room(true)
 	for i in VIEWS.size():
@@ -247,7 +260,7 @@ func _room(inn: Node3D, sun: DirectionalLight3D) -> void:
 			# when the interior suppresses directional light.
 			sun.hide()
 			_eye.far = 640
-			await _workshop()
+			await _workshop(road._plants.meshes.Boulder)
 		sun.visible = view[3]
 		_eye.global_transform = inn.global_transform * Transform3D(Basis(Vector3.UP, deg_to_rad(view[1])), view[0])
 		_eye.fov = view[2]

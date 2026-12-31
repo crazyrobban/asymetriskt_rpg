@@ -12,6 +12,9 @@ var road: Road
 var local_id: int
 var index: int
 var clock: StreetSample
+var peak_sections := 0
+var peak_nodes := 0
+var peak_memory := 0
 
 
 class StreetSample extends Node:
@@ -46,10 +49,19 @@ func _place(point: Vector3) -> void:
 	await create_timer(0.54).timeout
 
 
+func _measure() -> void:
+	if not is_instance_valid(road):
+		return
+	peak_sections = maxi(peak_sections, road.get_node("Valley").get_child_count())
+	peak_nodes = maxi(peak_nodes, get_node_count())
+	peak_memory = maxi(peak_memory, OS.get_static_memory_usage())
+
+
 func check_world() -> void:
 	while not session._loading.is_empty():
 		await process_frame
 	road = lobby.level
+	process_frame.connect(_measure)
 	local_id = session.multiplayer.get_unique_id()
 	index = session.players.keys().find(local_id)
 	var expected: String = ["highhaven", "ashwick", "dunmourn"][count-2]
@@ -136,3 +148,8 @@ func check_world() -> void:
 		return
 	if not await sync_pose("return to feed"):
 		return
+	process_frame.disconnect(_measure)
+	print("Seat %d peaked at %d sections, %d nodes and %.1f MiB allocated" % [
+			index + 1, peak_sections, peak_nodes, peak_memory / 1048576.0])
+	if peak_sections != 3:
+		fail("Local terrain window changed with party size")
