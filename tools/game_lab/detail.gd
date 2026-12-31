@@ -345,6 +345,15 @@ func properties(row: Dictionary) -> void:
 			refresh_status())
 	put(body, note, Rect2(16, y, 762, 34))
 	y += 40
+	if category == "Selections":
+		var data := book.values(selected)
+		var matches := Book.Selections.evaluate(book, data, book.ids(data.targeting.kind))
+		btn(16, 362, "Edit and preview", selections.open.bind(self, selected))
+		btn(396, 370, "Used by %d definitions" % book.references(selected).size(), jump.bind(selected,"References"))
+		y += 42
+		info(matches.problem if matches.problem else "%s · %d selected · %s" % [data.targeting.kind, matches.ids.size(), "Limit " + str(data.limit) if data.limit else "Unlimited"], MINT)
+		for entry in matches.ids: info(book.title(entry) + "   ·   " + matches.details[entry].reason, INK, 48)
+		return
 	if category == "Conditions":
 		var tree := Book.Conditions.expression(book,selected)
 		btn(16, 362, "Edit condition…", conditions.start.bind(self)).name = "EditCondition"
@@ -375,7 +384,7 @@ func properties(row: Dictionary) -> void:
 	var definitions := book.properties(category)
 	for keys in Layout.groups(category, definitions).values():
 		for k in keys:
-			if k in ["targeting", "tags", "logic", "timing", "scale_stat", "scale_owner", "read_value", "formula", "arguments"] or (category == "Skills" and k == "animation"): continue
+			if k in ["targeting", "selection", "tags", "logic", "timing", "scale_stat", "scale_owner", "read_value", "formula", "arguments"] or (category == "Skills" and k == "animation"): continue
 			if category in ["Modifiers", "Effects"]:
 				if k in ["polarity", "force_base"] and fields.operation != "Set base": continue
 				if k == "stage" and fields.operation not in ["Add", "Subtract"]: continue

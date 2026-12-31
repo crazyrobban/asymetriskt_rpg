@@ -25,6 +25,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 - [x] 10. Extend [conditions and tag checks](#tags-and-property-checks-in-conditions) to properties, sources and targets.
 - [x] 11. Unify [permanent and temporary calculations](README.md#stat-calculations-rpg-158). Check two ordinary +20% bonuses on 100 give 140 regardless of source.
 - [x] 12A. Build the [formula engine](README.md#formula-engine-rpg-162). Try templates, local and shared uses, explanations, graph comparison and isolated publication.
+- [x] 12A.1. Build [shared selections](README.md#shared-selections-rpg-163) for definitions and modifiers. Check local and reusable rules, inheritance, ranked previews, exclusions, explanations and isolated publication. Track live targeting separately in the [twelve decisions](selection_and_targeting.md#twelve-decisions).
 - [ ] 12B. Configure [stacking groups](#configure-groups-in-game-lab) to match, select, combine and limit effective contributions on one target. Test with example values before independent statuses arrive in Step 14.
 - [ ] 12C. Make reusable calculation profiles for groups. Connect them to the shared formula engine and explain the result for each contribution.
 
@@ -32,6 +33,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 
 Complete this audit after Step 12 and before starting Phase 3. Keep the existing step numbers.
 
+- [ ] Recheck the [selection and targeting dependencies](selection_and_targeting.md#checks-for-later-consumers). Verify that two grants using one definition stay distinct, a repeated match counts once and later runtime features have an owner.
 - [ ] Revisit the original goals and decisions added during Steps 1–12. For each commitment, record what is complete, partial, missing or deliberately deferred. Keep optional [Game Lab ideas](IDEAS.md) separate from agreed work.
 - [ ] Verify the results against the code, tests and a Frostbite and Erik walkthrough. Check the data model, editor controls, inheritance and resets, reusable entries, review and publishing, calculations and the behaviour available in Playtest and the game. Record gaps even when the parent step is checked off.
 - [ ] Audit [gameplay modifier support](README.md#which-stats-accept-modifiers) across numerical properties. Record which properties already support targeting, which should be exposed and which are technical safeguards. Check ownership, inheritance, conditions, formulas, inspection and circular dependencies. Preserve explicit choices when introducing **Automatic**, **Allowed** and **Locked**. Verify reset to Automatic and ensure safety limits always apply.

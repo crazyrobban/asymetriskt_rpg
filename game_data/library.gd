@@ -2,6 +2,7 @@ extends Resource
 ## Authoring data only. Current health, timers and stacks live on each combatant.
 const Tags := preload("res://game_data/tag_library.gd")
 const Timing := preload("res://game_data/condition_timing.gd")
+const Selections := preload("res://game_data/selection_rules.gd")
 const Conditions := preload("res://game_data/condition_tree.gd")
 const Checks := preload("res://game_data/condition_values.gd")
 const Work := preload("res://game_data/work_flags.gd")
@@ -188,7 +189,7 @@ func edit_field(id: String, key: String, value: Variant) -> void:
 
 
 func _write_field(id: String, key: String, value: Variant) -> void:
-	if value is Array:
+	if value is Array and properties(rows[id].kind)[key].multiple:
 		Entries.edit_list(self, id, key, value)
 		Local.prune(self, rows[id])
 		return
@@ -262,7 +263,8 @@ func links(id: String, direct_only := false) -> Array:
 	# references should prevent deleting an otherwise unused custom stat.
 	result.append_array(Owners.links(self, id) if direct_only else row.get("stat_entries", {}).keys())
 	if row.kind == "Conditions": Conditions.references(self, values(id).logic, result)
-	if row.kind == "Modifiers": result.append_array(Targets.references(self, values(id).targeting))
+	if row.kind in ["Modifiers", "Selections"]: result.append_array(Targets.references(self, values(id).targeting))
+	if row.kind == "Selections": result.append_array(Selections.stat_links(self, values(id)))
 	result.append_array(row.get("scores", {}).keys())
 	result.append_array(row.get("weights", {}).keys())
 	for level in row.get("levels", []):
@@ -630,6 +632,8 @@ func validate(require_starter := true, draft := false) -> String:
 				if not S.Motions.compatible(original.clip, entry.fields.clip): return "Incompatible animation for " + title(id)
 				for key in entry.fields:
 					if not _valid_property(patch_specs[key], entry.fields[key]): return "Outside limits: " + title(id) + " / " + key
+	var selection_problem := Selections.validate(self, draft)
+	if selection_problem: return selection_problem
 	if not draft:
 		var calculation_problem := Formulas.validate(self)
 		if calculation_problem: return calculation_problem

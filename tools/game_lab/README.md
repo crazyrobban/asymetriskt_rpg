@@ -159,6 +159,29 @@ A lock applies to the targeted value. Other bonuses from the same trait still wo
 
 The beta currently has an on/off switch. Publication validation can also reject an existing modifier targeting a locked stat. The [Phase 1 and 2 audit](refinement_checklist.md#phase-1-and-2-audit) tracks the change to treat an otherwise valid modifier as inactive while locked and preserve existing settings.
 
+## Shared selections (RPG-163)
+
+A selection answers “Which entries qualify?” Use one when several modifiers need the same filter or when you want to rank matches. For a single attack you can still pick the attack directly.
+
+### Try it with Frostbite
+
+1. Open **Game Data → Mechanics → Selections → + New**. Name it **Winter attacks** and choose **Skills**. Choose **Specific** and add **Heavy attack** without descendants. The [selection preview](../../docs/screenshots/game-lab-selections.png) shows the rank of each selected skill and why others were skipped.
+2. Try **Custom** to include both definitions and tag groups. A match through two routes still counts once. A child can qualify through an inherited tag even if you chose its parent as an exact match. Exclude the child to keep it out regardless of tags.
+3. Optionally require a **Condition** or a **Numeric filter**, such as Cost of at least 5. Add Cost under **Priorities** and choose **Highest first**. Set **Limit** to **1** to keep the most expensive qualifying skill. Use **Up** to reorder tie breakers. Equal values fall back to stable definition IDs. **0** keeps all matches.
+4. Return to Heavy attack alone. Choose **Apply to draft**. Open Frostbite's [modifier editor](#target-one-attack-rpg-156) and give **Skills → Damage Scale** a 20% increase. Choose **All** for the modifier's own scope and **Winter attacks** under **Selection**. Check Erik in Stats. With the original example values, Heavy goes from 100 to 120 and Light stays at 60.
+5. Apply the modifier, then **Save** the draft. Review **Used by** before editing a shared selection. [Publish](#publish-one-definition) the intended changes and required dependencies together. An incomplete draft can remain unpublished.
+
+### Keep a change on one modifier
+
+Choose **+ Local selection** inside a modifier to start privately. **Make reusable** creates a named entry and links it to that modifier when you apply the modifier. **Inspect / adjust** on a shared selection changes only this use. Reset an override or enter the inherited value again to follow the shared setting. **Reset all** restores the whole link. **Cancel** discards the open editor's changes. Cancelling the owning modifier also discards a pending promotion.
+
+### Read the result
+
+- Choose Skills, Characters, Weapons, Armour or Effects. Numeric filters and priorities read inherited values before modifiers. **Automatic** currently uses **Base** so a bonus cannot qualify itself.
+- In a linked condition, **Source** is each candidate. The standalone preview has no actor or live target. A required fact that cannot be resolved shows as **Unavailable** and cannot pass through negation.
+- A modifier with a limit ranks the entire library of that kind. A skill outside Frostbite's moveset can take first place. Activation, sources, slots and the modifier's own restrictions still have to pass. Skipping the winner leaves the slot unused. Draft and published libraries may contain different competitors.
+- These are definition matches. See [the twelve decisions](selection_and_targeting.md) for active contributions, targets in the world and other later work.
+
 ## Target one attack (RPG-156)
 
 Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. Start with **Skills**, **Damage Scale**, **Increase by percentage**, **20** and **Specific**. Choose **+ Definition → Heavy attack** and select Erik in the [modifier preview](../../docs/screenshots/game-lab-modifiers.png).
@@ -356,7 +379,7 @@ The game reads published definitions only. Missing gameplay overrides use the ga
 
 ## Reusing Godot and shared gameplay code
 
-Follow the [repository guidelines](../../AGENTS.md#development-and-builds). Start with the gameplay outcome and the designer's workflow. Compare Godot's built-in capabilities and existing project code with those needs, including performance and control. Reuse, extend or combine them where practical. Choose custom behaviour when it better serves the design and explain significant trade-offs. For example, Godot can detect a collision while a custom combat rule decides whether a glancing blow interrupts an attack.
+Use the [seven scope questions](../../AGENTS.md#scope-review-for-shared-mechanics) to check engine support, existing implementations and planned consumers. Start with the gameplay outcome and the designer's workflow. Compare Godot's built-in capabilities and existing project code with those needs, including performance and control. Reuse, extend or combine them where practical. Choose custom behaviour when it better serves the design and explain significant trade-offs. For example, Godot can detect a collision while a custom combat rule decides whether a glancing blow interrupts an attack.
 
 Keep calculations that both Game Lab and gameplay need in a shared module. Game Lab supplies authoring controls, previews and explanations. Inspect and Playtest can use draft definitions. Gameplay reads published definitions. For the same inputs and rules, all supported paths should produce the same result.
 
@@ -379,16 +402,17 @@ For example, when extending Frostbite's damage scaling, verify that a designer c
 
 - [Schema](../../game_data/schema.gd) lists the supported kinds and compact field declarations. [Property definitions](../../game_data/property_definition.gd) expose their defaults, numeric bounds, units, choices and link targets by name. Use `book.properties(kind)` in editors and validation.
 - [Navigation](navigation.gd) controls menu placement. [Editor layout](editor_layout.gd) groups fields and supplies help, with dedicated [weapon](weapon_layout.gd) and [armour](armour_layout.gd) pages. Moving a menu entry or changing a caption leaves the stored kind and field keys intact.
-- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. New and edited files use version 8 with optional formula fields. Older definitions keep their links, list order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
+- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. Version 8 introduced optional formula fields. New and edited files use version 9 with optional selection links. Older definitions keep their links, list order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
 - For a future format change, add an ordered migration step and test an older record beside a current one. Preserve UUIDs, relationships and slot order. Use the same upgrade for project files, backup entries and published snapshots.
 
 ## Local and reusable entries (RPG-151)
 
-An embedded effect, modifier, condition or trigger lives in its owner's file. It can have a name or show a summary of its settings. Each use has its own stable ID. A reusable definition has a separate permanent UUID and can be linked by many owners. Stats, skills, traits and tags keep shared identities.
+An embedded effect, modifier, condition, trigger, formula or selection lives in its owner's file. It can have a name or show a summary of its settings. Each use has its own stable ID. A reusable definition has a separate permanent UUID and can be linked by many owners. Stats, skills, traits and tags keep shared identities.
 
 The [entry model](../../game_data/local_entries.gd) supports local creation, linking, field edits, duplication, promotion and detaching. Use the dedicated modifier editor now. Other resource types have further editor work planned. The existing Game Data editor checks shared edits on **Save as draft** and **Save all**. When another definition would change, review the affected uses before saving. Cancelling leaves the draft editable. Renames and fully overridden changes do not prompt.
 
-- Promotion saves a named reusable definition independently through the editor's persistence callback. The draft keeps the same slot and now points to the shared definition. Cancel the owner and the new definition stays in the library. Nothing publishes automatically.
+- For [selections inside modifiers](#keep-a-change-on-one-modifier), promotion stays in the modifier's working copy until you apply it. Cancelling the modifier discards that change.
+- The general entry model can also save a promoted definition independently through the editor's persistence callback. The draft keeps the same slot and now points to the shared definition. Cancel the owner and the new definition stays in the library. Nothing publishes automatically.
 - Copying an item gives its embedded entries fresh IDs. Shared links keep their targets. Detaching takes the current settings, including local exceptions.
 - Older **Compare**, **All** and **Any** conditions remain readable. The [condition editor](#conditions-and-tags-rpg-157) also supports nested equipment filters and linked rules. Circular references block saving. Empty new groups warn and stay unavailable.
 - One shared effect rolls once per matching event, even with multiple grants. Independent local effects roll separately. Numerical modifiers can stack. The [Ignite test](../../tests/game_lab_reusable.gd) uses the existing periodic damage fields. Standalone statuses come later.
@@ -415,6 +439,8 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations_ui.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_selections.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_selections_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_formulas.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_formulas_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd

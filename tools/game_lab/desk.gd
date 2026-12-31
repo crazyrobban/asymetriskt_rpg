@@ -17,6 +17,7 @@ signal build_weapon(kind: String, id: String)
 var book: Book
 var conditions := preload("res://tools/game_lab/condition_editor.gd").new()
 var formulas := preload("res://tools/game_lab/formula_editor.gd").new()
+var selections := preload("res://tools/game_lab/selection_editor.gd").new()
 var modifiers := preload("res://tools/game_lab/modifier_editor.gd").new()
 var promote_token := ""
 var work_board := preload("res://tools/game_lab/work_board.gd").new()
@@ -185,6 +186,7 @@ func _ready() -> void:
 	put(get_parent(), publication, Rect2(0, 0, 1280, 720))
 	put(get_parent(), conditions, Rect2(0,0,1280,720))
 	put(get_parent(), modifiers, Rect2(0, 0, 1280, 720))
+	put(get_parent(), selections, Rect2(0, 0, 1280, 720))
 	put(get_parent(), formulas, Rect2(0, 0, 1280, 720))
 	publication.changed.connect(redraw_all)
 	publication.working_changed.connect(func():
@@ -796,6 +798,9 @@ func _apply_name(text: String) -> void:
 		book.rows[selected].title = text
 		redraw_all()
 		save_edits([selected])
+		return
+	if category == "Selections" and intent == "New":
+		selections.open(self, "", null, text)
 		return
 	if category == "Formulas" and intent == "New":
 		formulas.start(self)

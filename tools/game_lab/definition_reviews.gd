@@ -37,6 +37,7 @@ static func _add(fields: Dictionary, key: String, value: Variant, group: String,
 
 
 static func _active(key: String, data: Dictionary) -> bool:
+	if key == "selection" and not data.get(key): return false
 	if key == "timing" and data.get(key) == "Automatic": return false
 	if key == "logic": return not data.get("logic",{}).is_empty()
 	if data.get("logic",{}) and key in ["stat","compare","threshold","mode","children","negate"]: return false
@@ -130,6 +131,9 @@ static func describe(book: Book, row: Dictionary) -> Dictionary:
 	var issue := Book.Entries.problem(book, id)
 	if issue: missing.append(issue)
 	var data := book.values(id)
+	if kind == "Selections":
+		var selection_issue := Book.Selections.issue(book, data)
+		if selection_issue: missing.append(selection_issue)
 	var specs := book.properties(kind)
 	var armour := S.Armour.resolve(book, id) if kind == "Armour" else {}
 	for key in specs:

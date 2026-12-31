@@ -158,6 +158,12 @@ static func issue(book, mod: Dictionary) -> String:
 		var kind: String = {"Wielder":"Characters", "Weapon":"Weapons"}.get(mod.scale_owner, cfg.get("kind", ""))
 		if kind and book.Owners.mode(book, mod.scale_stat, kind) == "Incompatible": return "Incompatible scaling source"
 	if mod.get("timing","Automatic") not in book.Timing.choices(book,mod): return "Incompatible condition timing"
+	if mod.get("selection", ""):
+		if book.record(mod.selection).get("kind") != "Selections": return "Missing selection"
+		var selection_data: Dictionary = book.values(mod.selection)
+		var failure: String = book.Selections.issue(book, selection_data)
+		if failure: return failure
+		if selection_data.targeting.kind != cfg.get("kind"): return "Incompatible selection type"
 	if not cfg: return ""
 	if not book.rows.has(mod.stat) or book.Owners.mode(book, mod.stat, cfg.kind) == "Incompatible":
 		return "Select a compatible stat"
@@ -197,27 +203,14 @@ static func problems(book, id: String) -> Array:
 	return issues
 
 
-static func _matches(book, entry: Dictionary, id: String, slot: String, tags: Array) -> bool:
-	if entry.has("slot"): return slot == entry.slot
-	if entry.has("tags"):
-		if not entry.tags: return false
-		var hit := func(uuid): return tags.any(func(k): return book.record(k).get("uuid") == uuid)
-		return entry.tags.all(hit) if entry.get("all", false) else entry.tags.any(hit)
-	if book.record(id).get("uuid") == entry.id: return true
-	if not entry.children or not book.rows.has(id): return false
-	var chain: Array = book.lineage(id)
-	if book.record(id).get("kind") == "Armour": chain.append_array(book.lineage(book.values(id).armour_type))
-	return chain.any(func(k): return book.rows[k].uuid == entry.id)
-
-
 static func selection(book, cfg: Dictionary, id: String, slot := "") -> Dictionary:
-	var tags: Array = book.values(id).get("tags", [])
-	for entry in cfg.exclude:
-		if _matches(book, entry, id, slot, tags): return {"state": "Excluded", "reason": label(book, entry)}
-	if cfg.mode == "All": return {"state": "Applied", "reason": "All compatible targets"}
-	for entry in cfg.include:
-		if _matches(book, entry, id, slot, tags): return {"state": "Applied", "reason": label(book, entry)}
-	return {"state": "No match", "reason": "Outside selection"}
+	return book.Selections.membership(book, cfg, id, slot)
+
+
+static func selected(book, mod: Dictionary, id: String, slot := "", ctx := {}) -> Dictionary:
+	var verdict := selection(book, mod.targeting, id, slot)
+	if verdict.state != "Applied" or not mod.get("selection", ""): return verdict
+	return book.Selections.check(book, mod.selection, id, ctx)
 
 
 static func defaults(book, cfg: Dictionary, owner: String) -> Dictionary:
@@ -240,7 +233,7 @@ static func check(book, mod: Dictionary, owner: String, id: String, ctx: Diction
 	var cfg: Dictionary = mod.targeting
 	var problem := issue(book, mod)
 	if problem: return {"state": "Invalid", "reason": problem}
-	var match_result := selection(book, cfg, id, ctx.get("slot", ""))
+	var match_result := selected(book, mod, id, ctx.get("slot", ""), ctx)
 	if match_result.state != "Applied": return match_result
 	var flags := defaults(book, cfg, owner)
 	var weapon: String = ctx.get("weapon", "")
@@ -254,7 +247,7 @@ static func check(book, mod: Dictionary, owner: String, id: String, ctx: Diction
 			if not weapon or (book.record(owner).get("kind") == "Weapons" and owner != weapon): reason = "Different weapon"
 			elif not ctx.get("using", true) and flags.activation != "On item": reason = "Weapon idle"
 		"Sources", "Source tags":
-			if not cfg.sources.any(func(v): return _matches(book, v, source, "", tags)): reason = "Source outside selection"
+			if not cfg.sources.any(func(v): return book.Selections.matches(book, v, source, "", tags)): reason = "Source outside selection"
 	match flags.activation:
 		"On item":
 			if id != owner: reason = "Requires this item"
@@ -417,10 +410,10 @@ static func matches(book, id: String) -> Dictionary:
 			var available: Dictionary = book.slots(id)
 			for slot in available:
 				var target: String = available[slot].skill
-				if selection(book, cfg, target, slot).state == "Applied": ids.append(book.rows[target].uuid + "/" + slot)
+				if selected(book, mod, target, slot).state == "Applied": ids.append(book.rows[target].uuid + "/" + slot)
 		else:
 			for target in book.ids(cfg.kind):
-				if selection(book, cfg, target).state == "Applied": ids.append(book.rows[target].uuid)
+				if selected(book, mod, target).state == "Applied": ids.append(book.rows[target].uuid)
 		ids.sort()
 		result["Targets " + str(result.size() + 1)] = ids
 	return result

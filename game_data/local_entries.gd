@@ -1,7 +1,7 @@
 extends RefCounted
 ## Embedded entries live inside their owner. @UUID identifies the use, while
 ## shared points to an independent definition whose UUID survives renames.
-const KINDS := ["Effects", "Modifiers", "Conditions", "Triggers", "Formulas"]
+const KINDS := ["Effects", "Modifiers", "Conditions", "Triggers", "Formulas", "Selections"]
 
 
 static func lookup(book, token: String) -> Dictionary:
@@ -54,7 +54,8 @@ static func title(book, token: String) -> String:
 static func field_links(book, kind: String, fields: Dictionary, defaults := false) -> Array:
 	var result := []
 	if kind == "Conditions": book.Conditions.references(book,fields.get("logic",{}),result)
-	if kind == "Modifiers" and fields.has("targeting") and book.Targets.valid(book, fields.targeting):
+	if kind == "Selections": result.append_array(book.Selections.stat_links(book, fields))
+	if kind in ["Modifiers","Selections"] and fields.has("targeting") and book.Targets.valid(book, fields.targeting):
 		result.append_array(book.Targets.references(book, fields.targeting))
 	var specs: Dictionary = book.properties(kind)
 	for key in specs:

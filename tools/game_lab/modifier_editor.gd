@@ -1,80 +1,26 @@
-extends "res://tools/combat_lab_beta/chrome.gd"
+extends "res://tools/game_lab/selection_controls.gd"
 ## A private working copy keeps field registration, preview and cancel independent
 ## of the open draft. Apply is one undo operation, never a project save.
-const Book := preload("res://game_data/library.gd")
 const Stats := preload("res://game_data/character_stats.gd")
-const T := Book.Targets
-const RED := Color("ffac8f")
 const OPS := ["Add", "Subtract", "Percent", "Percent", "Multiply", "Override", "Minimum", "Maximum", "Set base"]
 const Calc := Book.S.Calc
-var d
-var work: Book
-var host_id := ""
 var grant := {}
 var shared := false
 var mod := {}
-var restored_mode := {}
-var inherited := {}
-var cfg := {}
-var selected := []
-var folded := {}
 var actor := ""
-var weapon := ""
+var show_planned := false
 var preview_on := true
 var using_weapon := true
 var incoming := false
-var show_planned := false
-var tag_list := []
-var all_tags := false
-var scroll := ScrollContainer.new()
-var body := Control.new()
-var preview := Control.new()
-var results := Control.new()
-var y := 0
-var heading: Label
-var summary: Label
-var confirm := ConfirmationDialog.new()
-var action: Callable
+var pending_selections := {}
 
 
-func _ready() -> void:
-	hide()
-	surface(Rect2(0, 0, 1280, 720), Color("09141e"))
-	surface(Rect2(0, 0, 1280, 66))
-	label(self, Rect2(24, 0, 220, 65), "Modifier editor", 22)
-	heading = label(self, Rect2(252, 0, 976, 65), "", 16, MINT)
-	surface(Rect2(15, 80, 663, 560))
-	put(self, scroll, Rect2(15, 80, 663, 555))
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.add_child(body)
-	surface(Rect2(691, 80, 573, 560))
-	put(self, preview, Rect2(691, 80, 573, 156))
-	var right := ScrollContainer.new()
-	put(self, right, Rect2(691, 240, 573, 395))
-	right.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right.add_child(results)
-	surface(Rect2(0, 652, 1280, 68))
-	summary = label(self, Rect2(22, 653, 879, 65), "", 15, GOLD)
-	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button(self, Rect2(910, 667, 135, 38), "Cancel", close)
-	var apply := button(self, Rect2(1056, 667, 206, 38), "Apply to draft", commit)
-	apply.name = "ApplyModifier"
-	tint(apply, true)
-	add_child(confirm)
-	confirm.confirmed.connect(func(): action.call())
+func _init() -> void:
+	for_modifier = true
 
 
-func _ask(title_text: String, message: String, task: Callable) -> void:
-	action = task
-	confirm.title = title_text
-	confirm.dialog_text = message
-	confirm.popup_centered(Vector2i(565, 170))
-
-
-func close() -> void:
-	hide()
-	work = null
-	d.refresh_status()
+func _after_reset(key: String, base: Dictionary) -> void:
+	if key == "formula": mod.arguments = base.get("arguments","")
 
 
 func start(desk, use := {}) -> void:
@@ -83,6 +29,7 @@ func start(desk, use := {}) -> void:
 	work = Book.new(false)
 	work.install(d.book.snapshot())
 	host_id = d.selected
+	pending_selections.clear()
 	grant = use
 	shared = d.category == "Modifiers"
 	inherited = {}
@@ -118,7 +65,7 @@ func start(desk, use := {}) -> void:
 		mod = {"timing":"Automatic", "condition": "", "scope": "", "recipient": "Wielder", "operation": "Percent", "amount": 20.0,
 			"stat": Book.Owners.register_field(work, "Skills", "damage_scale"), "targeting": T.rule("Skills")}
 		mod.targeting.mode = "Specific"
-	for key in ["scale_stat", "scale_owner", "read_value", "stage", "force_base", "polarity", "formula", "arguments"]:
+	for key in ["scale_stat", "scale_owner", "read_value", "stage", "force_base", "polarity", "formula", "arguments", "selection"]:
 		if not mod.has(key): mod[key] = work.properties("Modifiers")[key].default_value
 	cfg = mod.targeting
 	if not cfg:
@@ -138,14 +85,17 @@ func start(desk, use := {}) -> void:
 func _store() -> void:
 	var book: Book = d.book
 	book.checkpoint()
-	var bindings := [mod.stat, mod.scale_stat, mod.formula]
+	var bindings := [mod.stat, mod.scale_stat, mod.formula, mod.selection]
+	if mod.selection in work.rows[host_id].get("local_entries", {}):
+		book.rows[host_id].get_or_add("local_entries", {})[mod.selection] = work.record(mod.selection).duplicate(true)
+		bindings.append(work.record(mod.selection).shared)
 	if mod.formula in work.rows[host_id].get("local_entries", {}):
 		book.rows[host_id].get_or_add("local_entries", {})[mod.formula] = work.record(mod.formula).duplicate(true)
 	for old in cfg.get("parked", {}).values(): bindings.append(T.name_for(work, old.stat))
 	for key in bindings:
 		if not book.rows.has(key) and work.rows.has(key): book.rows[key] = work.rows[key].duplicate(true)
-	# Attach the new formula before any field edit can prune unused local entries.
-	var changes := {"formula":mod.formula}.merged(mod.duplicate(true),true)
+	# Apply nested links first so editing another field cannot prune them.
+	var changes := {"formula":mod.formula, "selection":mod.selection}.merged(mod.duplicate(true),true)
 	if inherited and inherited.targeting:
 		var delta := T.override_rule(inherited.targeting, cfg, selected)
 		changes.targeting = delta if delta else inherited.targeting
@@ -156,6 +106,10 @@ func _store() -> void:
 	elif not grant:
 		Book.Local.add(book, host_id, "modifiers", changes, book.title(mod.stat).left(49) + " bonus")
 	elif grant.source == host_id and grant.id.begins_with("@"):
+		# Attach nested local links together before pruning either one.
+		var links: Dictionary = book.record(grant.id).fields
+		links.formula = mod.formula
+		links.selection = mod.selection
 		for key in changes: Book.Local.edit(book, grant.id, key, changes[key])
 	else:
 		for key in changes:
@@ -184,6 +138,7 @@ func commit() -> void:
 
 func _change_kind(kind: String) -> void:
 	var parked: Dictionary = cfg.get("parked", {}).duplicate(true)
+	pending_selections[cfg.kind] = mod.selection
 	var prior := cfg.duplicate(true)
 	prior.erase("parked")
 	parked[cfg.kind] = {"stat": work.rows[mod.stat].uuid, "rule": prior}
@@ -203,70 +158,10 @@ func _change_kind(kind: String) -> void:
 				if entry.has("tags") and work.properties(kind).has("tags"): cfg[key].append(entry)
 		if cfg.include: cfg.mode = "Tags"
 	cfg.parked = parked
+	mod.selection = pending_selections.get(kind, "")
 	mod.stat = restored
 	mod.targeting = cfg
 	selected.clear()
-	draw()
-
-
-func _button(x: int, width: int, words: String, task: Callable) -> Button:
-	var b := button(body, Rect2(x, y, width, 33), words, task)
-	b.clip_text = true
-	b.tooltip_text = words
-	return b
-
-
-func _label(words: String, color := DIM, x := 18, width := 144) -> void:
-	var hint := label(body, Rect2(x, y, width, 33), words, 14, color)
-	hint.tooltip_text = words
-
-
-func _choice(x: int, w: int, names: Array, index: int, task: Callable) -> OptionButton:
-	return options(body, Rect2(x, y, w, 33), names, index, task)
-
-
-func _fold(key: String, caption: String) -> bool:
-	var expanded: bool = folded.get(key, false)
-	_button(18, 606, ("−   " if expanded else "+   ") + caption, func():
-		folded[key] = not expanded
-		draw()).alignment = HORIZONTAL_ALIGNMENT_LEFT
-	y += 39
-	return expanded
-
-
-func _restore(key: String, target: Dictionary, base: Dictionary) -> void:
-	if not base.has(key) or Book.Store._equivalent(target[key], base[key]): return
-	_button(554, 70, "Reset", func():
-		target[key] = base[key].duplicate(true) if base[key] is Array else base[key]
-		if key == "formula": mod.arguments = base.get("arguments","")
-		selected.erase(key)
-		draw())
-
-
-func _setting(key: String, caption: String, choices: Array) -> void:
-	_label(caption)
-	_choice(163, 381, choices, choices.find(cfg[key]), func(i):
-		cfg[key] = choices[i]
-		draw())
-	_restore(key, cfg, inherited.get("targeting", T.rule(cfg.kind)))
-	y += 39
-
-
-func _mode(mode: String) -> void:
-	if mode == cfg.mode: return
-	if mode == "All" and cfg.mode != "All":
-		_ask("Apply to all compatible targets?", "This broadens the selection. Existing exclusions still apply.", func():
-			cfg.mode = mode
-			draw())
-		return
-	if mode == "Specific" and cfg.include.any(func(v): return v.has("tags")) or mode == "Tags" and cfg.include.any(func(v): return not v.has("tags")):
-		_ask("Change selection?", "Only compatible selectors will remain active. You can restore the\nprevious selection before applying. Custom keeps all selectors.", func():
-			restored_mode = {"kind": cfg.kind, "mode": cfg.mode, "include": cfg.include.duplicate(true)}
-			cfg.mode = mode
-			cfg.include = cfg.include.filter(func(v): return v.has("tags") == (mode == "Tags"))
-			draw())
-		return
-	cfg.mode = mode
 	draw()
 
 
@@ -390,7 +285,7 @@ func draw() -> void:
 	_choice(163, 381, T.KINDS, T.KINDS.find(cfg.kind), func(i):
 		draw()
 		if cfg.kind != T.KINDS[i]:
-			_ask("Change target to " + T.KINDS[i] + "?", "Keep the amount, operation and compatible tags. Store the old stat,\nselection and activation settings for a possible return.", _change_kind.bind(T.KINDS[i])))
+			_ask("Change target to " + T.KINDS[i] + "?", "Keep the amount, operation and compatible tags. Store the old stat and scope.\nThe additional filter can be restored until you apply the modifier.", _change_kind.bind(T.KINDS[i])))
 	y += 39
 	_label("Stat")
 	_stat_options()
@@ -437,21 +332,8 @@ func draw() -> void:
 		_restore("amount", mod, inherited)
 		y += 39
 	_calculation()
-	_label("Applies to")
-	_choice(163, 381, T.MODES, T.MODES.find(cfg.mode), func(i):
-		draw()
-		_mode(T.MODES[i]))
-	_restore("mode", cfg, inherited.get("targeting", {}))
-	y += 40
-	if restored_mode.get("kind") == cfg.kind:
-		_button(18, 606, "Restore previous selection   ·   " + restored_mode.mode, func():
-			cfg.mode = restored_mode.mode
-			cfg.include = restored_mode.include
-			restored_mode.clear()
-			draw())
-		y += 39
-	if cfg.mode != "All": _list("include", "Include")
-	if _fold("exclude", "Exclusions   ·   %d" % cfg.exclude.size()): _list("exclude", "Exclude")
+	_membership()
+	_selection()
 	var flags := T.defaults(work, cfg, host_id)
 	var count := 0
 	for key in ["reach", "activation", "direction"]:
@@ -512,77 +394,6 @@ func draw() -> void:
 			y += 39
 	body.custom_minimum_size = Vector2(634, y + 10)
 	_preview()
-
-
-func _add(key: String, entry: Dictionary) -> void:
-	if entry not in cfg[key]: cfg[key].append(entry)
-	draw()
-
-
-func _list(key: String, caption: String) -> void:
-	var entries: Array = cfg[key]
-	var base: Array = inherited.get("targeting", {}).get(key, [])
-	_label(caption, MINT)
-	if (key != "sources" and (key != "include" or cfg.mode != "Tags")) or (key == "sources" and cfg.reach == "Sources"):
-		var ids := []
-		for kind in Book.S.KINDS:
-			if key == "sources" or T.compatible(cfg.kind, kind): ids.append_array(work.ids(kind))
-		_button(163, 131, "+ Definition", func():
-			d.pick("Choose a definition", ids, func(id): _add(key, T.one(work, id))))
-		if cfg.kind == "Skills" and key != "sources":
-			var slots := work.slots(weapon).keys()
-			_choice(302, 119, ["+ Slot"] + slots.map(func(k): return k.capitalize()), 0, func(i):
-				if i: _add(key, {"slot": slots[i - 1]}))
-	if (key == "sources" and cfg.reach == "Source tags") or key == "exclude" or (key == "include" and cfg.mode != "Specific"):
-		_button(429, 195, "+ Tag group", func():
-			folded["tags"] = key
-			tag_list = []
-			all_tags = false
-			draw())
-	y += 39
-	if folded.get("tags") == key:
-		_choice(18, 102, ["ANY", "ALL"], int(all_tags), func(i): all_tags = i == 1)
-		_button(128, 178, "Add tag", func():
-			d.pick("Add a tag", work.ids("Tags"), func(id):
-				if work.rows[id].uuid not in tag_list: tag_list.append(work.rows[id].uuid)
-				draw()))
-		_button(314, 151, "Use group", func():
-			folded.erase("tags")
-			_add(key, {"tags": tag_list.duplicate(), "all": all_tags})).disabled = tag_list.is_empty()
-		_button(473, 151, "Cancel", func():
-			folded.erase("tags")
-			draw())
-		y += 36
-		_label(T.label(work, {"tags": tag_list, "all": all_tags}), GOLD, 18, 606)
-		y += 37
-	if base:
-		_button(18, 240, "Inherit selected" if key in selected else "Inherit all", func():
-			if key in selected: selected.erase(key)
-			else: selected.append(key)
-			draw()).tooltip_text = "Switch mode and keep all current selections"
-		_restore(key, cfg, inherited.targeting)
-		y += 39
-	for entry in entries:
-		var from_base: bool = entry in base
-		_label(T.label(work, entry), DIM if from_base else INK, 22, 303)
-		if entry.has("id"):
-			var toggle := _button(329, 163, "With descendants" if entry.children else "Exact only", func():
-				entry.children = not entry.children
-				draw())
-			d.tint(toggle, entry.children)
-		_button(504, 120, "Disable" if from_base else "Remove", func():
-			var remove := func():
-				entries.erase(entry)
-				draw()
-			if key == "exclude": _ask("Broaden coverage?", "Removing this exclusion could affect additional targets.", remove)
-			else: remove.call())
-		y += 38
-	var off := base.filter(func(item): return item not in entries)
-	if off and _fold("off" + key, "Disabled inherited selections   ·   %d" % off.size()):
-		for item in off:
-			_label(T.label(work, item), GOLD, 20, 458)
-			_button(504, 120, "Restore", _add.bind(key, item.duplicate(true)))
-			y += 38
 
 
 func _preview() -> void:
@@ -799,3 +610,19 @@ func listing(desk) -> void:
 		for use in current.disabled:
 			desk.btn(18, 500, "Restore   ·   " + book.title(use.id), _enable.bind(desk, use, true))
 			desk.y += 39
+
+func _selection() -> void:
+	var ids := [""]
+	for id in work.ids("Selections"):
+		if work.values(id).targeting.kind == cfg.kind: ids.append(id)
+	if mod.selection not in ids: ids.append(mod.selection)
+	_label("Selection")
+	_choice(163, 381, ids.map(func(k): return work.title(k) if k else "No additional filter"), ids.find(mod.selection), func(i):
+		mod.selection = ids[i]
+		draw())
+	_restore("selection", mod, inherited)
+	y += 39
+	_button(163, 180, "+ Local selection", d.selections.open.bind(d, "", self))
+	if mod.selection:
+		_button(353, 191, "Inspect / adjust", d.selections.open.bind(d, mod.selection, self))
+	y += 39

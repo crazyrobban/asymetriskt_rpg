@@ -7,7 +7,7 @@ const Property := preload("res://game_data/property_definition.gd")
 const KINDS := [
 	"Weapons", "Weapon types", "Armour", "Armour types", "Materials", "Accessories", "Consumables",
 	"Skills", "Movesets", "Animations", "Proficiency", "Skill pools",
-	"Effects", "Modifiers", "Formulas", "Conditions", "Triggers", "Combat rules",
+	"Effects", "Modifiers", "Selections", "Formulas", "Conditions", "Triggers", "Combat rules",
 	"Stats", "Stat sets", "Tags", "Resource pools", "Progression",
 	"Characters", "Races", "Classes", "Subclasses", "Traits", "Perks",
 	"Behaviour", "Personalities", "Strategies", "Perception"
@@ -67,12 +67,18 @@ static func fields(kind: String) -> Dictionary:
 			"input_label":["Input","text"], "input_unit":["Any", units], "output_unit":["Any", units],
 			"sample":[10,-1000000,1000000,0.001,""], "expression":["x * rate","text"], "parameters":["rate=2","text"],
 			"bounds":["","text"], "calls":[[], "@Formulas"]}
+	elif kind == "Selections":
+		f = {"targeting": [preload("res://game_data/modifier_targets.gd").rule("Skills")],
+			"condition": ["", "@Conditions"], "filter_by": ["", "text"],
+			"comparison": ["At least", ["At least", "Above", "Equal", "Not equal", "Below", "At most"]],
+			"threshold": [0.0, -1e12, 1e12, 0.001, ""], "priorities": [[]],
+			"limit": [0, 0, 1000000, 1, ""], "value_source": ["Automatic", ["Automatic", "Base"]]}
 	elif kind == "Modifiers":
 		f = {"stat": ["strength", "@Stats"], "operation": ["Add", OPS], "amount": [5, -10000, 10000, 0.1, ""],
 			"scale_stat": ["", "@Stats"], "scale_owner": ["Same owner", Calc.SOURCES], "read_value": ["Effective", Calc.READS],
 			"formula": ["", "@Formulas"], "arguments": ["","text"],
 			"stage": ["Automatic", Calc.STAGES], "polarity": ["Automatic", Calc.TYPES], "force_base": [false],
-			"condition": ["", "@Conditions"], "scope": ["", "@Tags"], "timing":["Automatic", ["Automatic","On attack start","On hit"]], "recipient": ["Wielder", ["Wielder", "Item"]], "targeting": [{}]}
+			"condition": ["", "@Conditions"], "scope": ["", "@Tags"], "timing":["Automatic", ["Automatic","On attack start","On hit"]], "recipient": ["Wielder", ["Wielder", "Item"]], "targeting": [{}], "selection": ["", "@Selections"]}
 	elif kind == "Effects":
 		f = {"trigger": ["hit", "@Triggers"], "target": ["Enemy", ["Enemy", "Self"]], "condition": ["", "@Conditions"],
 			"stat": ["health", "@Stats"], "operation": ["Subtract", OPS], "polarity": ["Automatic", Calc.TYPES], "force_base": [false], "stage": ["Automatic", Calc.STAGES], "amount": [5, -10000, 10000, 0.1, ""],

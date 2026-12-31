@@ -21,6 +21,20 @@ The planned build script will export Linux and Windows executables into `build/`
 
 Before building a foundational system, check what the project's Godot version and shared code already provide. Prefer reuse, extension or a combination when it serves the requested design, usability, performance and technical needs. Choose custom code when it serves those needs better. Preserve requested behaviour and future design options. Explain significant trade-offs. Keep gameplay calculations shared across [Game Lab and the game](tools/game_lab/README.md#reusing-godot-and-shared-gameplay-code).
 
+### Scope review for shared mechanics
+
+For a new mechanic or a significant extension, cover these seven questions in the [guideline conflict check](#guideline-conflict-check). Keep the review brief for small changes.
+
+1. What does the project's Godot version already handle? Check the relevant API and project settings.
+2. What shared game or Game Lab code already solves this? Trace the actual callers and tests.
+3. What partially working behaviour can be extended while keeping existing data and defaults usable?
+4. Which [planned systems](GAME_SYSTEM_DEPENDENCIES.md) depend on the result or already own part of the behaviour?
+5. Which game rules need custom code? Give each rule one owner. Keep shared evaluation separate from side effects.
+6. What should designers configure, inspect, reset and test in Game Lab? Verify the same rules against isolated published data where supported.
+7. What needs a future consumer or runtime context? Record the dependency and a concrete example in the checklist. Keep unavailable controls hidden.
+
+For [selection and targeting](tools/game_lab/selection_and_targeting.md), let providers supply candidates and context, shared rules select them and the consuming mechanic act on the result. Keep live state off shared definitions. Use Godot for spatial queries when a consumer needs them. Preserve independent grants even when they refer to the same definition.
+
 ### Gameplay modifier support
 
 When adding or changing numerical gameplay properties, make suitable values available to the shared modifier system by default. Give designers control over [which stats accept modifiers](tools/game_lab/README.md#which-stats-accept-modifiers). Apply the same rule to every source, including traits, equipment and temporary effects. A locked stat ignores attempted modifiers. Leave its value and unrelated effects intact. Preserve technical safety limits and existing explicit choices. Verify both allowed and locked cases in the supported preview and gameplay paths.
