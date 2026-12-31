@@ -141,6 +141,24 @@ Use **Affected owners** to inspect a shared change. Invalid local bases can be c
 
 **Define shared stat…** binds a numeric property to shared rules. The original property continues to store the base. Existing schema limits still apply. The linked field, character calculations and supported lab combat inputs use the same [owner resolver](../../game_data/stat_owners.gd). Richer condition checks, temporary calculations and stacking profiles have separate checklist steps.
 
+### Which stats accept modifiers
+
+**Current beta.** Open **Game Data → Stats**, select the stat and find **Modifiable** under **Properties**. This setting belongs to the shared stat. Check **Affected owners** before changing it. It controls gameplay modifiers independently of whether a designer can edit the base or override an inherited value.
+
+For example, give Erik a trait that adds two to **Max Stacks** on a stackable effect applied by Frost Nova. With a base of three, the effect can reach five stacks. Turn **Modifiable** off and the same hits reach three. Turn it back on and the trait can raise the limit to five again. The authored base stays at three.
+
+**Agreed design.** Make suitable numerical gameplay properties available through the existing stat and modifier system. Reuse its ownership, targeting, conditions, formulas, inheritance, validation and inspection where applicable. Offer three choices and show the effective setting.
+
+| Choice | What happens |
+|---|---|
+| Automatic | Follow the property's default. Suitable gameplay values accept modifiers by default. |
+| Allowed | Explicitly accept eligible gameplay modifiers within the applicable safety limits. |
+| Locked | Ignore modifiers from every source, including traits, equipment, buffs, curses and forced base replacements. |
+
+A lock applies to the targeted value. Other bonuses from the same trait still work. Keep the modifier attached and show **Inactive · Stat locked** in the designer preview. An ignored attempt causes no value change or value-change reaction. After unlocking, recalculate using eligible modifiers. Resetting to **Automatic** restores the default.
+
+The beta currently has an on/off switch. Publication validation can also reject an existing modifier targeting a locked stat. The [Phase 1 and 2 audit](refinement_checklist.md#phase-1-and-2-audit) tracks the change to treat an otherwise valid modifier as inactive while locked and preserve existing settings.
+
 ## Target one attack (RPG-156)
 
 Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. Start with **Skills**, **Damage Scale**, **Increase by percentage**, **20** and **Specific**. Choose **+ Definition → Heavy attack** and select Erik in the [modifier preview](../../docs/screenshots/game-lab-modifiers.png).

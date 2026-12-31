@@ -21,6 +21,10 @@ The planned build script will export Linux and Windows executables into `build/`
 
 Before building a foundational system, check what the project's Godot version and shared code already provide. Prefer reuse, extension or a combination when it serves the requested design, usability, performance and technical needs. Choose custom code when it serves those needs better. Preserve requested behaviour and future design options. Explain significant trade-offs. Keep gameplay calculations shared across [Game Lab and the game](tools/game_lab/README.md#reusing-godot-and-shared-gameplay-code).
 
+### Gameplay modifier support
+
+When adding or changing numerical gameplay properties, make suitable values available to the shared modifier system by default. Give designers control over [which stats accept modifiers](tools/game_lab/README.md#which-stats-accept-modifiers). Apply the same rule to every source, including traits, equipment and temporary effects. A locked stat ignores attempted modifiers. Leave its value and unrelated effects intact. Preserve technical safety limits and existing explicit choices. Verify both allowed and locked cases in the supported preview and gameplay paths.
+
 ## Guideline conflict check
 
 Keep the check proportional to the change. It is part of the work and adds no approval step.

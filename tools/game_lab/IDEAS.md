@@ -3,7 +3,7 @@
 Keep future Game Lab ideas here in English. For a proposal that spans the editor and the game, describe the tool or experiment here and link to the [gameplay idea in Swedish](../../IDEAS.md). The [guide](README.md) describes the current beta. The [refinement checklist](refinement_checklist.md#proposed-implementation-priorities) sets the agreed priorities. Earlier design sketches below may overlap work already done. Names, layouts and numbers are examples to try.
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
-- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
+- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
@@ -116,6 +116,12 @@ Try health = 100 + 10 × Endurance and carrying capacity = 20 + 3 × Strength. E
 For each modifier, show the target, operation, amount, source, condition, duration and applicable actions. Berserker’s Rage could add 15% melee speed below 30% health. Fear could reduce courage. Show how flat additions and deductions, percentages, multipliers, overrides and limits apply in order. Trace weapon speed through character bonuses, skill multipliers, gear and temporary effects. A right-hand sword bonus should leave the left-hand dagger alone.
 
 Keep phase timing, contact, cancellation, chains and AI rules separate. A 25% bonus on a 200 ms parry window gives 250 ms while keeping the shared animation intact. Track health, stamina, cooldowns, bleed timers, learned techniques and decisions per actor, and wear per physical weapon.
+
+### Non-numerical properties and behaviour overrides
+
+Explore whether traits, equipment or temporary effects could change a choice or behaviour. Examples include making Bleeding stackable, converting fire damage to frost, changing a single-target skill into an area attack or switching reapplication from Refresh to Extend. Keep this experiment separate from [numerical modifier support](README.md#which-stats-accept-modifiers).
+
+Let the designer choose which properties allow these changes. Preview the original choice, the proposed result and the source. Try two conflicting overrides, a locked property and removal of the winning source. Check that the original behaviour returns when the last override expires and that a locked choice stays unchanged.
 
 ### Simultaneous membership in multiple stacking groups
 
