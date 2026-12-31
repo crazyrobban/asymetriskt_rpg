@@ -9,6 +9,8 @@ const WORLD_SEED := 164
 const HALF := 68
 const YARD := Vector2(16.0, 12.0)
 
+var _sails: Node3D
+
 
 func _ready() -> void:
 	_hills()
@@ -19,7 +21,7 @@ func _ready() -> void:
 		village.house(Vector3(side * 20.25, 0, 4), -side, true)
 		village.house(Vector3(side * 20.25, 0, -6.23), -side, false)
 		village.house(Vector3(side * 8.91, 0, 17.45), -side, false)
-	village.mill_at(Vector3(-12.15, 0, -18.60))
+	_sails = village.mill_at(Vector3(-12.15, 0, -18.60))
 	var garden := Vegetation.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = WORLD_SEED
@@ -40,6 +42,10 @@ func _ready() -> void:
 			var p := Vector3(side * rng.randf_range(14.08, 15.78), 0, rng.randf_range(-11.5, 11.5))
 			garden.add_prop("Flowers" if i % 2 else "Fern", p, rng.randf_range(0.63, 1.10))
 	garden.finish(self, Rect2(-HALF, -HALF, HALF * 2, HALF * 2))
+
+
+func _process(delta: float) -> void:
+	_sails.rotate_z(delta * 0.31)
 
 
 func _height(x: float, z: float) -> float:

@@ -27,12 +27,16 @@ func _ready() -> void:
 	_tower("EastTower", 1, 7.6, EAST, GREEN)
 
 
+static func climbable(parent: Node3D, center: Vector3, size: Vector3, label: String, surface: StringName) -> void:
+	var body := Craft.solid(parent, center, size, label)
+	body.add_to_group(&"climbable")
+	body.set_meta(&"footstep_surface", surface)
+
+
 func _building(label: String, x: float, width: float, height: float, surface: StringName) -> void:
 	var size := Vector3(width, height + 0.32, DEPTH)
 	var center := Vector3(x, height - size.y * 0.5, 0)
-	var body := Craft.solid(self, center, size, label)
-	body.add_to_group(&"climbable")
-	body.set_meta(&"footstep_surface", surface)
+	climbable(self, center, size, label, surface)
 
 
 func _storehouse() -> void:
@@ -65,7 +69,7 @@ func _storehouse() -> void:
 			frame.box(Vector3(x, DECK + 0.002, (i - 11.5) * 0.28), Vector3(0.024, 0.004, 0.024), IRON)
 	for x in [-1.97, 1.97]:
 		frame.box(Vector3(x, DECK, 0), Vector3(0.038, 0.009, DEPTH - 0.28), BRASS)
-	_crest(frame, Vector3(0, DECK + 0.006, 0), Basis(Vector3.RIGHT, -PI / 2), 0.84, GILT)
+	crest(frame, Vector3(0, DECK + 0.006, 0), Basis(Vector3.RIGHT, -PI / 2), 0.84, GILT)
 	frame.place(self, "TimberGallery")
 	Heraldry.inscription(self, "Kestrel Court", Vector3(0, 2.361, DEPTH * 0.5 + 0.003), 2.76, 0.235, 0)
 
@@ -95,7 +99,7 @@ func _tower(label: String, side: int, width: float, height: float, dye: Color) -
 		var band := inset + Vector3.UP * (DECK + 1.78)
 		if edge == -side:
 			m.box(band, Vector3(2.48, 2.36, 0.067), dye.darkened(0.34), facing)
-			_crest(m, band + facing.z * 0.036, facing, 0.96, GILT)
+			crest(m, band + facing.z * 0.036, facing, 0.96, GILT)
 			for offset in [-1.14, 1.14]:
 				m.box(band + Vector3.UP * offset, Vector3(2.47, 0.041, 0.087), BRASS, facing)
 		else:
@@ -126,7 +130,7 @@ func _walkway(m: Craft, width: float, height: float, side: int, dye: Color) -> v
 					BRASS, Basis(Vector3.UP, PI / 4))
 	var medallion := center + Vector3.LEFT * side * 0.45
 	m.taper(medallion, 1.225, 1.20, 0.006, dye, 24)
-	_crest(m, medallion + Vector3.UP * 0.011, Basis(Vector3.RIGHT, -PI / 2), 1.035, GILT)
+	crest(m, medallion + Vector3.UP * 0.011, Basis(Vector3.RIGHT, -PI / 2), 1.035, GILT)
 
 
 func _front(m: Craft, origin: Vector3, width: float, height: float, side: int, dye: Color) -> void:
@@ -175,7 +179,7 @@ func _window(m: Craft, origin: Vector3, facing: Basis, s: float) -> void:
 		m.box(p + Vector3.UP * y * s, Vector3(0.93 * s, 0.09, 0.084), TRIM, facing)
 
 
-func _crest(m: Craft, p: Vector3, facing: Basis, s: float, tint: Color) -> void:
+static func crest(m: Craft, p: Vector3, facing: Basis, s: float, tint: Color) -> void:
 	# Two swept wings frame a narrow tail. The same bird marks the jump wall,
 	# its opposite handhold and the centre of each walkable roof.
 	m.ring(p, facing, s, 0.015 * s, tint)

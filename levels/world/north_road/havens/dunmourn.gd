@@ -7,6 +7,7 @@ const Churchyard := preload("res://levels/world/north_road/havens/churchyard.gd"
 const Care := preload("res://levels/world/north_road/havens/care.gd")
 const Quarter := preload("res://levels/world/north_road/havens/quarter.gd")
 const B := preload("res://levels/world/north_road/havens/buildings.gd")
+const Lookout := preload("res://levels/rooftops/lookout.gd")
 const Fort := preload("res://levels/world/north_road/havens/fortifications.gd")
 const Embers := preload("res://levels/world/north_road/havens/embers.gd")
 
@@ -15,6 +16,7 @@ static func populate(q: Quarter) -> void:
 	match q.kind:
 		"citadel":
 			Fort.enclose(q)
+			Lookout.build(q)
 			_parish(q)
 		"pickets":
 			_barricades(q)

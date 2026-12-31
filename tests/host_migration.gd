@@ -6,7 +6,10 @@ extends "res://tests/party.gd"
 const Gear := preload("res://inventory/gear.gd")
 const Tab := preload("res://levels/world/tavern/tab.gd")
 const Cleanup := preload("res://tests/audio_cleanup.gd")
-const MODES := ["quit", "crash", "tavern", "road", "respawn", "chain", "partial", "backup", "late"]
+const Court := preload("res://levels/rooftops/court.gd")
+const Climb := preload("res://player/climbing/motion.gd")
+const MODES := ["quit", "crash", "tavern", "road", "rooftop", "respawn", "chain", "partial", "backup", "late"]
+const CRASH := ["crash", "road", "rooftop"]
 
 var mode := "quit"
 var seat := 1
@@ -53,7 +56,7 @@ func run() -> void:
 	if mode in ["partial", "backup", "late"] and count != 4:
 		fail("The %s test needs four seats" % mode)
 		return
-	journey = mode in ["tavern", "road"]
+	journey = mode in ["tavern", "road", "rooftop"]
 	var directory := saves.get_current_dir()
 	if args.size() == 4:
 		seat = args[2].to_int()
@@ -64,7 +67,9 @@ func run() -> void:
 	Slots.directory = saves.get_current_dir()
 	# Two different guests deliberately share a display name.
 	var hero: String = "Paul" if seat == 3 else NAMES[seat]
-	if Slots.create(0, hero, CLASSES[NAMES[seat]], LOOKS[NAMES[seat]]) != OK or not Slots.select(0):
+	# Put a Rogue on both sides of the handoff, the successor and a guest.
+	var role: String = "Rogue" if mode == "rooftop" and seat == 2 else CLASSES[NAMES[seat]]
+	if Slots.create(0, hero, role, LOOKS[NAMES[seat]]) != OK or not Slots.select(0):
 		fail("Could not create temporary character")
 		return
 	change_scene_to_file("res://multiplayer/lobby.tscn")
@@ -83,7 +88,7 @@ func run() -> void:
 			await process_frame
 		await create_timer(0.35).timeout
 		seed(16294)
-		session.launch(journey, "dunmourn" if mode == "road" else "")
+		session.launch(journey, {"road": "dunmourn", "rooftop": "highhaven"}.get(mode, ""))
 	else:
 		while not FileAccess.file_exists(exchange) or not "#" in FileAccess.get_file_as_string(exchange):
 			await process_frame
@@ -118,7 +123,7 @@ func run() -> void:
 		return
 	started_at = Time.get_ticks_msec()
 	if seat == 0:
-		if mode in ["crash", "road"]:
+		if mode in CRASH:
 			# The parent stops this process. Do not send a disconnect.
 			return
 		await create_timer(0.56).timeout
@@ -126,7 +131,7 @@ func run() -> void:
 		await Cleanup.drain(self)
 		quit()
 		return
-	if seat == 1 and mode in ["crash", "road"]:
+	if seat == 1 and mode in CRASH:
 		await create_timer(0.56).timeout
 		if host_pid <= 0 or not OS.is_process_running(host_pid) or OS.kill(host_pid) != OK:
 			fail("Could not stop the disposable host")
@@ -176,6 +181,9 @@ func _strike(weapon: int, move: int, head := false) -> void:
 
 
 func _prepare() -> void:
+	if mode == "rooftop":
+		await _hang_from_gallery()
+		return
 	if journey:
 		await _prepare_inn()
 		return
@@ -229,6 +237,53 @@ func _door_linked() -> bool:
 		if actor.door and actor.door.linked:
 			return true
 	return false
+
+
+func _at_gallery(hanging: bool) -> bool:
+	var court := level.get_node("Valley/highhaven/KestrelCourt") as Court
+	for actor in [player] + lobby.companions.values():
+		if actor.model.base_class != "Rogue":
+			continue
+		var pose: Climb = actor.model.climb
+		var height: float = actor.position.y - court.position.y
+		if hanging:
+			if pose.move != Climb.HANG or not pose.wood or absf(height + pose.height - Court.DECK) > 0.045:
+				return false
+		elif pose.active or absf(height - Court.DECK) > 0.045:
+			return false
+	return true
+
+
+func _hang_from_gallery() -> void:
+	var court := level.get_node("Valley/highhaven/KestrelCourt") as Court
+	var rogue: bool = player.model.base_class == "Rogue"
+	var spot := Vector3(0.7 if seat == 1 else -0.7, 0.05, 5.57 if rogue else 8.3)
+	player.position = court.to_global(spot)
+	player.velocity = Vector3.ZERO
+	player.orbit.rotation.y = 0.0
+	player.reset_physics_interpolation()
+	await create_timer(0.5).timeout
+	if not await sync_pose("at the court"):
+		return
+	if rogue:
+		Input.action_press("move_forward")
+		Input.action_press("jump")
+		await create_timer(0.15).timeout
+		Input.action_release("jump")
+	await create_timer(1.46).timeout
+	Input.action_release("move_forward")
+	if not _at_gallery(true):
+		fail("Could not establish the hanging poses")
+
+
+func _finish_climb() -> void:
+	if player.model.base_class == "Rogue":
+		Input.action_press("jump")
+		await create_timer(0.12).timeout
+		Input.action_release("jump")
+	await create_timer(1.72).timeout
+	if not _at_gallery(false):
+		fail("The Rogues could not pull up after the host changed")
 
 
 func _prepare_inn() -> void:
@@ -307,6 +362,9 @@ func _survive() -> void:
 	if before.distance_to(player.position) > 0.11 or worn != player.model.human.equipment:
 		fail("Position or equipment reset")
 		return
+	if mode == "rooftop" and not _at_gallery(true):
+		fail("The handoff dropped a Rogue or lost their climbing pose")
+		return
 	if mode == "crash" and not session.hosting:
 		var host: Node3D = lobby.companions[1]
 		if host.position.distance_to(last + Vector3.RIGHT) > 0.05 or not host.model.human.equipment & Gear.ITEMS.Hat:
@@ -338,7 +396,9 @@ func _survive() -> void:
 		if _door_linked():
 			fail("The Mage could not close the portal after migrating")
 			return
-	if mode == "tavern":
+	if mode == "rooftop":
+		await _finish_climb()
+	elif mode == "tavern":
 		await _check_inn()
 	elif not journey:
 		await _check_combat()
