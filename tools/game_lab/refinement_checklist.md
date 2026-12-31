@@ -23,7 +23,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 - [x] 10. Extend [conditions and tag checks](#tags-and-property-checks-in-conditions) to properties, sources and targets.
 - [x] 11. Unify [permanent and temporary calculations](README.md#stat-calculations-rpg-158). Check two ordinary +20% bonuses on 100 give 140 regardless of source.
 - [x] 12A. Build the [formula engine](README.md#formula-engine-rpg-162). Try templates, local and shared uses, explanations, graph comparison and isolated publication.
-- [ ] 12B. Decide how [stacking groups](#modifier-stacking-and-reusable-stacking-groups) form and which contributions and limits apply. Walk through automatic matches, explicit membership, exclusions and overlapping groups with Erik and Frostbite.
+- [ ] 12B. Configure [stacking groups](#configure-groups-in-game-lab) to match, select, combine and limit effective contributions on one target. Test with example values before independent statuses arrive in Step 14.
 - [ ] 12C. Make reusable calculation profiles for groups. Connect them to the shared formula engine and explain the result for each contribution.
 
 ### Phase 1 and 2 audit
@@ -37,7 +37,7 @@ Complete this audit after Step 12 and before starting Phase 3. Keep the existing
 ### Phase 3 — Gameplay resources
 
 - [ ] 13. Extend [triggers and effects](#effects-conditions-and-statuses). Catch incompatible event assignments such as an On hit effect intended for On parry.
-- [ ] 14. Implement independent [statuses](#status-editor-and-control-restrictions), including removal, control limits and interactions.
+- [ ] 14. Implement independent [statuses](#status-editor-and-control-restrictions), including [stacking and reapplication](#status-stacking-and-reapplication), removal, control limits and interactions.
 - [ ] 15. Expose [trait parameters](#configurable-trait-parameters-and-inheritance) and allow local adjustments.
 - [ ] 16. Implement passive skills and [migrate perks](#future-migration-from-perks). Preserve Riposte's ID and single stamina reward when renamed Parry Recovery.
 - [ ] 17. Extend active skills, application rules, proficiency and skill pools. Try Frozen Cleave alongside existing Frost Nova.
@@ -746,7 +746,7 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 
 ## Modifier stacking and reusable stacking groups
 
-A stacking group tells Game Lab what to do when several effects compete or combine on the same target. Resolve which effects count first. Then calculate the stat using the active contributions. Treat the settings below as examples to test.
+A group compares effective contributions to the same stat on one target. A [status](#status-stacking-and-reapplication) first resolves its own stacks into a value for that stat. The group selects and combines eligible values, then applies its combined limit. Apply final stat limits after accounting for other groups and ungrouped modifiers. Game Lab defines and previews the rules. Gameplay tracks active instances and timers and runs the shared calculations.
 
 ### A predictable calculation order
 
@@ -769,41 +769,26 @@ RPG-158 adds the [shared calculation](../../game_data/stat_calculation.gd), [sta
 
 ### Configure groups in Game Lab
 
-Step 12B decision 1. Start with presets and a fixed order of controls. Show **Match → Select → Combine → Limit → Duration → Source** in that order, with advanced settings collapsed and active changes visible. Designers can change settings without rearranging blocks. This is the editor layout. Source and expiry rules still determine which contributions are active before calculating a result.
+Step 12B decision 1, revised. Start with presets and a fixed editor order of **Match → Select → Combine → Limit**. Collapse advanced settings and show active changes. Keep status timers and repeat applications in Step 14.
 
-Step 12B decision 2. Default to **Automatic** matching. When creating a group from an effect, suggest matching rules and preview the affected effects. Explain why each effect matches. Allow **Manual** assignment or **Excluded** to opt out. Mark overrides and offer a reset to Automatic.
+Step 12B decision 2. Default to **Automatic** matching. When creating a group from an effect, suggest matching rules and preview the affected contributions. Explain why each contribution matches. Allow **Manual** assignment or **Excluded** to opt out. Mark overrides and offer a reset to Automatic.
 
-Step 12B decision 3. Assign at most one primary group per effect. Prefer the most specific match. For equally specific matches, use optional matching priority under Advanced. Explain the selection and flag unresolved ties. Allow draft saves but block publication until the conflict is resolved. Keep [simultaneous membership](IDEAS.md#simultaneous-membership-in-multiple-stacking-groups) for future exploration.
+Step 12B decision 3. Assign at most one primary group per effect. Resolve the stacks of a status before comparing its contribution with others. Prefer the most specific match. For equally specific matches, use optional matching priority under Advanced. Explain the selection and flag unresolved ties. Allow draft saves but block publication until the conflict is resolved. Keep [simultaneous membership](IDEAS.md#simultaneous-membership-in-multiple-stacking-groups) for future exploration.
 
 - [ ] Under **Game Data → Stacking Groups**, provide reusable definitions such as Cold Slow, Physical Slow and Armour Reduction. Create, duplicate, rename and save custom groups using permanent definition IDs. List affected effects before changing a shared rule. Keep current per-effect behaviour available for ungrouped effects.
-- [ ] Under **Game Data → Effects**, select a group or create one inline. Show which rules come from it. Let designers adjust how repeats combine, maximum active stacks, maximum combined effect, expiry behaviour, same-player and different-player applications, and whether to display a stack count. Distinguish shared definitions from each target's active stacks.
+- [ ] Under **Game Data → Effects**, select a group or create one inline. Show which rules apply to the contribution. Link to the status for its own stack and timer settings when available.
 - [ ] Explain each setting with a live example, default, current value and reset button. Preview the old and new results side by side. **Save** updates the draft, **Cancel** discards edits and publishing remains separate.
 
-| Behaviour to try | What happens when applied again | Example |
-|---|---|---|
-| Refresh | Restart the timer without increasing strength | Exposed |
-| Stack | Add a copy up to a limit | Bleeding |
-| Keep strongest | Only the strongest active contribution counts | Cold Slow |
-| Unique | Ignore repeats while the original is active | Temporary immunity |
-| Extend | Add time to the remaining duration | Burning |
-| Independent | Track each application and its expiry separately | Poison |
-| Replace | Remove the previous effect and use the incoming one | Weapon enchantment |
+Step 12B decision 4 moves to [Step 14](#status-stacking-and-reapplication). Repeated applications inherit their defaults from the status.
 
-- [ ] Apply Frostbite (20% slow), Ice Nova (30%) and Frozen Ground (40%) in Cold Slow. With Keep strongest, show 40% and explain why the others are inactive. Test whether a still-active 30% slow takes over when 40% expires. Apply Crippled from Physical Slow separately and preview the final movement limit after both groups contribute.
+Step 12B decision 5. Offer **Strongest wins**, **Weakest wins**, **Add together**, **Remaining percentage**, **Boost strongest**, **Average**, **Newest wins** and **Oldest wins**. Support local and reusable custom formulas, visual editing from a built-in method, reset, automatic worked examples, explanations and side-by-side comparisons.
 
-### Cooperative stacking trials
+- [ ] Give formulas the strongest, weakest, total, average, count, total excluding the strongest, newest and oldest of the selected contributions. Label the count **Contributions**. Three Chilled stacks worth 15% each supply one 45% value. With Frostbound at 40%, a group considering both sees two values. Show the underlying stacks in the explanation.
+- [ ] For Step 12B, preview Chilled at 15%, 30%, 45% and 30% against a constant 40% Frostbound. **Strongest wins** should show 40%, 40%, 45% and 40%. Repeat with actual applications and expiry in Step 14.
 
-- [ ] Have four warriors each apply 25% Armour Fractured to the same chest piece with 200 protection. Compare these rules in **Playtest** using identical hits. Apply the attacker's personal penetration only after the shared reduction.
+Step 12B decision 6, scope agreed. A group can limit how many contributions count and cap their combined strength. Preserve the underlying values. Suppression affects only the contribution to this calculation. Recalculate when inputs change. Discuss selection at the limit and fixed or dynamic limits separately. Keep the question of grouping contributions by source separate from how one status handles repeat hits.
 
-| Reduction rule | Protection remaining |
-|---|---:|
-| Add all four reductions | 0 |
-| Multiply the remaining protection by 0.75 four times | 63.28 |
-| Keep only the strongest | 150 |
-| Add reductions up to 50% | 100 |
-
-- [ ] Try a separate Armour Reduction preset with three stacks, 60% maximum reduction, refreshed duration, one contribution per player and a visible count. Three allies reach the cap and leave 80 protection. Repeated hits from one warrior should refresh their own 25% contribution and leave 150 when alone.
-- [ ] In the event history, show each source, active count, time remaining, ignored or replaced applications and the amount lost to the cap. Test simultaneous hits, expiry, reapplication and different body parts. Check that the host and both clients agree. Compare identical modifiers from gear and temporary effects and verify the stat returns to its original value after they expire or are removed.
+- [ ] Apply Frostbite (20% slow), Ice Nova (30%) and Frozen Ground (40%) in Cold Slow. With **Strongest wins**, show 40% and explain why the others are suppressed. Test whether a still-active 30% slow takes over when 40% expires. Apply Crippled from Physical Slow separately and preview the final movement limit after both groups contribute.
 
 ## Limits and diminishing returns
 
@@ -927,7 +912,7 @@ RPG-154 adds the [Stats tab and Stat rules](README.md#stats-on-weapons-character
 | Character | Strength, Dexterity, maximum health and stamina, movement speed, interrupt resistance |
 | Equipment | Weight, base damage, protection, gold value |
 | Skill | Damage multiplier, stamina and mana costs, cooldown |
-| Effect or status | Activation chance, magnitude, tick interval, maximum stacks, damage per tick |
+| Effect or status | Activation chance, magnitude, tick interval, damage per tick and the maximum stacks set on the status |
 | Trait | Maximum sharpness, loss per hit, flat or percentage penetration |
 | Surface | Friction, conductivity, flammability, movement restriction |
 
@@ -1014,12 +999,44 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 
 ## Status editor and control restrictions
 
+### Status stacking and reapplication
+
+Step 14 owns the rules for repeated applications of the same status on one target. The [stacking group](#configure-groups-in-game-lab) receives the resulting value for each affected stat.
+
+- [ ] Under **Duration & Stacking**, configure whether the status stacks, its stack limit, behaviour when full, duration, expiry, stack count display and how stacks determine strength. Allow a formula for the strength of the status. Show relevant settings only.
+- [ ] Keep all six reapplication behaviours from decision 4. Inherit the status defaults, mark local changes to exposed settings and offer **Restore inherited**. Decide how to handle repeats by the same attacker and by different attackers, independent timers, overflow and any dynamic stack limits here.
+- [ ] Apply Erik’s Chilled from Frostbite three times at 15% per stack while Ice Nova’s Frostbound remains at 40%. Verify that suppressed statuses still gain stacks and their timers keep running. At 45%, Chilled wins. After one stack expires, Frostbound wins again. Other effects of either status remain active.
+- [ ] Preserve the existing behaviour of saved effects, including **Unique** and **Keep strongest**, when connecting the status editor to earlier definitions.
+
+| Reapplication | What happens when applied again | Example |
+|---|---|---|
+| Refresh | Restart the timer without adding a stack | Exposed |
+| Extend | Add time to the remaining duration | Burning |
+| Stack | Add a stack subject to the status limit | Bleeding |
+| Ignore | Leave the active status unchanged | Temporary immunity |
+| Replace | Remove the previous application and use the incoming one | Weapon enchantment |
+| Independent | Track each application and its expiry separately | Poison |
+
+### Cooperative stacking trials
+
+- [ ] In **Playtest**, have four warriors each apply 25% Armour Fractured to the same chest piece with 200 protection. Compare how the status combines four applications with no group limit. Apply personal penetration after the shared reduction.
+
+| Reduction rule | Protection remaining |
+|---|---:|
+| Add all four reductions | 0 |
+| Multiply the remaining protection by 0.75 four times | 63.28 |
+| Keep only the strongest | 150 |
+| Add reductions up to 50% | 100 |
+
+- [ ] Set Armour Fractured to three stacks with one per attacker, a visible count and refresh on repeat hits by that attacker. At 25% per stack, the status supplies 75% for three allies. Cap the Armour Reduction group at 60% to leave 80 protection. Repeated hits from one warrior alone should leave 150.
+- [ ] In the event history, show each source, active count, time remaining, ignored or replaced applications and the amount lost to the cap. Test simultaneous hits, expiry, reapplication and different body parts. Check that the host and both clients agree. Compare identical modifiers from gear and temporary effects and verify the stat returns to its original value after they expire or are removed.
+
 ### Shared statuses and application settings
 
 - [ ] In **Game Data → Statuses**, group fields under General, Stats, Duration & Stacking, Modifiers, Effects, Removal, Immunities, Feedback, Tags, Interactions and References. Show Control Restrictions when a status limits movement or actions. Classify statuses as beneficial (Blessed), harmful (Burning) or neutral (Wet). Use tags such as Fire, Heat and Damage over Time for interactions.
 - [ ] In the effect editor, let **Apply status → Create status** open the same editor and return to the draft with the new shared status selected. The effect decides when and how often to apply it. The status owns its default behaviour. Let its designer expose selected parameters for individual applications.
 - [ ] For Burning, expose duration, damage per tick, interval and spread chance. Try defaults of six seconds, 10 damage per tick, one second between ticks and 10% spread chance. Keep the three-stack limit and extinguishing rules shared. Compare Flaming Sword (3 s, 5 damage per tick), Fireball (6 s, 15), burning ground (4 s, 8) and dragon breath (10 s, 30). Water should extinguish all four.
-- [ ] In Playtest, apply the sword first and dragon breath second, then reverse them. Compare replacement, independent timers, strongest active source with the weaker one resuming for its remaining time, and combining intensity up to a cap. Log which source supplies each tick and when each expires. Leave the final rule configurable by stacking group.
+- [ ] In Playtest, apply the sword first and dragon breath second, then reverse them. Compare replacement, independent timers, strongest active source with the weaker one resuming for its remaining time, and combining intensity up to a cap. Log which source supplies each tick and when each expires. Configure how these applications interact on the shared Burning status.
 - [ ] Show only relevant stats. Try Poisoned with healing reduction, Exposed with exploitation charges, Frozen with a break threshold, Electrified with radius and stun chance, Bleeding with a movement damage multiplier and Fractured Armour with protection reduction and an affected body part.
 - [ ] Support timed, consumed, cleansed, source-dependent, area-dependent, threshold-based and permanent statuses. Try Exposed ending after four seconds or the first qualifying exploit, a curse ending on cleansing, Wet ending on leaving water, an aura ending on unequip and a permanent injury. Every control restriction must still have a finite release time.
 - [ ] Preview the lifecycle. Play ignition audio on application, deal damage on ticks, reduce healing while active, intensify flames as stacks increase and transform at maximum stacks. Try stamina on consumption, sound on removal and immunity on natural expiry. Verify each ending pays its rewards once.
@@ -1125,7 +1142,7 @@ The data model and existing picker writes are in place. Keep the following inter
 | Traits | One active copy per entity | Water Breathing from ancestry and a helmet works until the last source is gone. |
 | Numerical modifiers | Add independent contributions under the stat's stacking rules | A helmet, breastplate, ring and passive granting +5 Strength each give +20. Removing the ring leaves +15. |
 | Triggered effects | Run the same shared effect once per event unless explicitly configured otherwise | Ring of Endurance and Parry Recovery both link to Recover after parry. |
-| Status applications | Follow the status and its stacking group | Refresh Exposed, track separate poison timers or limit the total armour reduction. |
+| Status applications | Resolve repeats on the status, then pass its effective contribution to the group | Refresh Exposed, track separate poison timers or cap the combined armour reduction across statuses. |
 
 - [ ] Count one grant once even when several conditions match it. Distinguish two independent equipped items using the same bonus from two paths to the same inherited entry. Use stable IDs to track definitions and individual sources through equipment changes and save/load.
 - [ ] Compare unique Water Breathing with Night Vision from race, helmet and passive. For Night Vision, try a Keep strongest group on the intensity modifiers. Removing the strongest source should reveal the next strongest intensity while keeping one active trait. Compare with additive fire resistance up to its cap.
