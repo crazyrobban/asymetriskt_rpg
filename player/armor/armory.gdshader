@@ -12,6 +12,11 @@ void vertex() {
 }
 
 vec3 swatch_for(int kind) {
+	if (family == 10) {
+		if (kind == 0) { return vec3(.197,.183,.156); }
+		if (kind == 1) { return vec3(.247,.144,.082); }
+		if (kind == 2) { return vec3(.104,.111,.111); }
+	}
 	switch (kind) {
 		case 0: return family == 9 ? vec3(.218,.157,.129) : vec3(.34,.181,.099);
 		case 1: return family == 9 ? vec3(.282,.125,.095) : vec3(.25,.105,.076);
@@ -109,7 +114,12 @@ void fragment() {
 	if (custom_dye && (kind < 3 || kind == 9)) {
 		// The hide still has a warm undertone. Welts and brass stay natural.
 		vec3 tint = kind == 2 ? swatch(lining_dye.rgb) : swatch(wool.rgb);
-		base = mix(base, tint * (kind == 1 ? .79 : 1.), kind == 9 ? .48 : .76);
+		// Waxed straps take a stain. The cloth underneath takes the full dye.
+		float depth = kind == 9 ? .48 : .76;
+		if (family == 10 && kind < 3) {
+			depth = kind == 2 ? .18 : .49;
+		}
+		base = mix(base, tint * (kind == 1 ? .79 : 1.), depth);
 	}
 	float contact = lining > 0 ? 1. : COLOR.r;
 	float phase = lining > 0 ? .0 : COLOR.b;
@@ -168,7 +178,7 @@ void fragment() {
 		float nap = sin(6.7*(p.x+p.y))*sin(6.7*(p.x-p.y));
 		finish += .11*detail*nap + .20*dye.b - .15*stain;
 		slope += forge.rg*.18;
-		if ((lining == 1 && family != 7 && family != 9) || (kind == 8 && family == 8)) {
+		if ((lining == 1 && family != 7 && family != 9 && family != 10) || (kind == 8 && family == 8)) {
 			vec2 stitch = abs(fract(vec2(p.x+p.y,p.x-p.y)/45.+.5)-.5)*45.;
 			float dist = min(stitch.x,stitch.y);
 			finish *= .66+.34*smoothstep(.15,6.,dist)+.079*rule(dist-2.,.7,aa);

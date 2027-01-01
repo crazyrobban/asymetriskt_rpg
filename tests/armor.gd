@@ -3,7 +3,7 @@ extends SceneTree
 const Gear := preload("res://inventory/gear.gd")
 const Slots := preload("res://characters/slots.gd")
 const RATINGS := {
-	"Robes": 10, "Shirt": 15, "Cutthroat": 11, "IronChain": 20, "Brigandine": 22, "IronScale": 25,
+	"Robes": 10, "Shirt": 15, "Cutthroat": 11, "Nightjar": 12, "IronChain": 20, "Brigandine": 22, "IronScale": 25,
 	"Oriental": 30, "IronPlate": 35, "SteelPlate": 40,
 }
 var saves := DirAccess.create_temp("armor")
@@ -193,7 +193,7 @@ func check_crests(panel: Node) -> void:
 		panel.board._inspect("Cape")
 		var match_found := false
 		for label in panel.board.details.find_children("*", "Label", true, false):
-			match_found = match_found or label.text == "Crest   " + Gear.item_name(item)
+			match_found = match_found or label.text == "Matches   " + Gear.item_name(item)
 		check(match_found, "Tooltip lost the cloak style for " + item)
 	panel._toggle("SteelPlate")
 	check(tile.icon == plain, "Removing chest armor should restore the brown cape")
@@ -206,7 +206,7 @@ func check_crests(panel: Node) -> void:
 func check_sets(panel: Node) -> void:
 	var gear: Gear = panel.gear
 	var player: CharacterBody3D = panel.player
-	var totals := {"Shirt": 25, "Cutthroat": 20, "IronChain": 35, "Brigandine": 40, "IronScale": 45,
+	var totals := {"Shirt": 25, "Cutthroat": 20, "Nightjar": 23, "IronChain": 35, "Brigandine": 40, "IronScale": 45,
 			"Oriental": 55, "IronPlate": 65, "SteelPlate": 75}
 	for style in totals:
 		var expected: int = Gear.ITEMS.Sword | Gear.ITEMS.Shield

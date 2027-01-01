@@ -91,8 +91,8 @@ func run() -> void:
 							check(absf(fold - sleeve) < 3.0, "Robe still flares through the guard")
 							for origin in TRIM:
 								check(extent(style, origin, Vector3.BACK, "", 0) > 0.0, "Missing robe trim")
-					if style == "Cutthroat" and role == "Rogue":
-						check_mask(actor.human.skeleton)
+					if style in ["Cutthroat", "Nightjar"] and role == "Rogue":
+						check_mask(actor.human.skeleton, pieces[0])
 					if robe and role == "Mage":
 						check_hem(actor)
 					check_layers(actor, kit, style)
@@ -152,13 +152,13 @@ func check_layers(actor: Model, kit: int, style: String) -> void:
 	human.wear(kit)
 	for bit: int in Wardrobe.LAYERS:
 		var layer: MeshInstance3D = rig.get_node(Wardrobe.LAYERS[bit].node_name)
-		check(layer.visible == bool(kit & bit), "Stale layer " + layer.name)
+		check(layer.visible == Gear.equipped(kit, bit), "Stale layer " + layer.name)
 		if not layer.visible:
 			continue
 		var material := layer.get_active_material(0) as ShaderMaterial
 		check(material.get_shader_parameter("family") == Livery.OUTFITS[style], "Wrong dye " + layer.name)
 		check(layer.skin == human._shirt.skin and layer.get_skin_reference() != null, "Skin " + layer.name)
-	var closed := style in ["IronPlate", "SteelPlate", "Cutthroat"]
+	var closed := style in ["IronPlate", "SteelPlate", "Cutthroat", "Nightjar"]
 	var beard: bool = actor.appearance.beard != "None"
 	for part in ["FullBeard", "Mustache"]:
 		check(rig.get_node(part).visible == (beard and not closed), "Visor fit " + part)
@@ -200,8 +200,8 @@ func check_sleeves(human: Node3D) -> void:
 
 # Use the actual face sliders and hood morphs in the rig's neutral pose.
 # Rays forward from the eyes must be clear. A ray from the nose hits the wrap.
-func check_mask(rig: Skeleton3D) -> void:
-	var hood: MeshInstance3D = rig.get_node("CutthroatHood")
+func check_mask(rig: Skeleton3D, piece: String) -> void:
+	var hood: MeshInstance3D = rig.get_node(piece)
 	var shell := millimetres(hood.bake_mesh_from_current_blend_shape_mix())
 	var lashes: MeshInstance3D = rig.get_node("Lashes")
 	var face: MeshInstance3D = rig.get_node("Face")

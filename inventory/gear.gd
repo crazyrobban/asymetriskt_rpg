@@ -34,6 +34,8 @@ const ITEMS := {
 	"BrigandinePants": 9 << LEGS, "BrigandineBoots": 9 << FEET,
 	"CutthroatHood": 10 << HEAD, "Cutthroat": 10 << CHEST, "CutthroatGloves": 10 << HANDS,
 	"CutthroatPants": 10 << LEGS, "CutthroatBoots": 10 << FEET,
+	"NightjarHood": 12 << HEAD, "Nightjar": 12 << CHEST, "NightjarGloves": 12 << HANDS,
+	"NightjarPants": 12 << LEGS, "NightjarBoots": 12 << FEET,
 }
 const SHIELD_PARTNERS := ITEMS.Sword | ITEMS.Mace | ITEMS.Axe
 const HEAVY := ITEMS.Greatsword | ITEMS.Greataxe
@@ -69,6 +71,7 @@ const SETS := {
 	"Oriental": ["OrientalHelm", "Oriental", "OrientalGloves", "OrientalPants", "OrientalBoots"],
 	"IronPlate": ["IronHelm", "IronPlate", "IronGloves", "IronPants", "IronBoots"],
 	"SteelPlate": ["SteelHelm", "SteelPlate", "SteelGloves", "SteelPants", "SteelBoots"],
+	"Nightjar": ["NightjarHood", "Nightjar", "NightjarGloves", "NightjarPants", "NightjarBoots"],
 }
 const PIECES := ["Hat", "Shirt", "Gloves", "Pants", "Shoes"]
 const PROFILES := {
@@ -82,11 +85,13 @@ const PROFILES := {
 	"Oriental": {"name": "Oriental (samurai)", "tier": "Heavy", "ratings": [5, 30, 5, 10, 5]},
 	"IronPlate": {"name": "Iron plate", "tier": "Heavy", "ratings": [6, 35, 6, 12, 6]},
 	"SteelPlate": {"name": "Steel plate", "tier": "Heavy", "ratings": [7, 40, 7, 14, 7]},
+	"Nightjar": {"name": "Nightjar", "tier": "Light", "ratings": [3, 12, 2, 4, 2],
+		"pieces": ["Nightjar cowl", "Nightjar doublet", "Nightjar bracers", "Nightjar breeches", "Nightjar boots"]},
 }
 const CLOTHES := ITEMS.Hat | ITEMS.Cape | ITEMS.Shirt | ITEMS.Gloves | ITEMS.Pants | ITEMS.Shoes
-# Two new pairs of columns preserve existing positions on upgrade.
-const GRID := Vector2i(20, 18)
-const EXTRA_COLUMNS := {"Brigandine": 16, "Cutthroat": 18}
+# Preserve existing coordinates when upgrading an older pack.
+const GRID := Vector2i(24, 21)
+const EXTRA_COLUMNS := {"Brigandine": 16, "Cutthroat": 18, "Nightjar": 20}
 const SLOTS := {
 	"Hat": "Head", "Shirt": "Chest", "Cape": "Back", "Gloves": "Hands",
 	"Pants": "Legs", "Shoes": "Feet", "Sword": "Weapon", "Mace": "Weapon", "Dagger": "Weapon",
@@ -98,8 +103,9 @@ static var ARMOR := _catalog()
 static var SLOT_MASKS := _slot_masks()
 static var ALL: int = WEAPONS | CLOTHES | SLOT_MASKS.Hat | SLOT_MASKS.Shirt | SLOT_MASKS.Gloves \
 		| SLOT_MASKS.Pants | SLOT_MASKS.Shoes
-static var PACK_ORDER := ARMOR.keys() + ["Cape", "Sword", "Mace", "Dagger", "Axe", "Greatsword",
-	"Greataxe", "Staff", "Shield", "RoundShield", "SecondDagger", "Torch", "Hat"]
+const EXTRAS := ["Hat", "Cape", "Sword", "Mace", "Axe", "Dagger", "SecondDagger",
+	"Greatsword", "Greataxe", "Staff", "Torch", "Shield", "RoundShield"]
+static var PACK_ORDER := ARMOR.keys() + EXTRAS
 const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "Hands"}
 
 const Slots := preload("res://characters/slots.gd")
@@ -263,7 +269,7 @@ static func _catalog() -> Dictionary:
 			y += 3 if piece in ["Shirt", "Pants"] else 2
 		x += 2
 	entries.Robes = {"name": "Robes", "tier": "Light", "rating": 10, "style": "Robes",
-			"slot": "Shirt", "cell": Vector2i(x, 0)}
+			"slot": "Shirt", "cell": Vector2i(0, 12)}
 	return entries
 
 
@@ -325,6 +331,12 @@ func _free_cell(item: String, layout := cells) -> Vector2i:
 			cell.x = EXTRA_COLUMNS[ARMOR[item].style]
 			if fits(item, cell, layout):
 				return cell
+	else:
+		# Keep the armor columns clear. The robes start the first utility row.
+		var index := EXTRAS.find(item) + 1
+		var cell := Vector2i((index * 2) % GRID.x, 12 + 3 * ((index * 2) / GRID.x))
+		if fits(item, cell, layout):
+			return cell
 	for y in GRID.y:
 		for x in GRID.x:
 			if fits(item, Vector2i(x, y), layout):

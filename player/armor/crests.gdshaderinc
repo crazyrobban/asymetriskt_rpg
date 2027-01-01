@@ -135,6 +135,7 @@ float insignia(vec2 p, float aa) {
 		case 6: return max(sun(p,12.,.188,aa),rule(r-.12,.004,aa));
 		case 8: return rivets(p,aa);
 		case 9: return key_mark(p,aa);
-		default: return stars(p,aa);
+		case 7: return stars(p,aa);
+		default: return 0.;
 	}
 }

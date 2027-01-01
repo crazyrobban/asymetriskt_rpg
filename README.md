@@ -592,11 +592,11 @@ Godot stores each slot locally under `user://characters/`. Older saves keep your
 
 ### Equip weapons and clothing
 
-Press **I** to open the [inventory](docs/screenshots/field-stats.png). Equipment slots sit to the left of the 20 × 18 backpack. In the preview on the right, drag to rotate, scroll over a piece to [zoom in](docs/screenshots/field-inspection.png) and right-drag to pan. Scroll back out to see the whole outfit. The same controls work on the **P** character page.
+Press **I** to open the [inventory](docs/screenshots/field-stats.png). Equipment slots sit to the left of the 24 × 21 backpack. In the preview on the right, drag to rotate, scroll over a piece to [zoom in](docs/screenshots/field-inspection.png) and right-drag to pan. Scroll back out to see the whole outfit. The same controls work on the **P** character page.
 
-The starter kit includes eight complete armor sets, robes, a Ranger hood, a cape, a torch, a sword, a mace, an axe, two daggers, a greatsword, a greataxe, a staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
+The starter kit includes nine complete armor sets, robes, a Ranger hood, a cape, a torch, a sword, a mace, an axe, two daggers, a greatsword, a greataxe, a staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
 
-- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/field-stats.png). Every item shows its remaining durability. Weapons also show the damage breakdown and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The Ranger hood and cape are cosmetic.
+- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/field-stats.png). Every item shows its remaining durability. Weapons also show the damage breakdown and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The Ranger hood is cosmetic. A cape prevents the rain penalty to stamina recovery.
 - Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. Headgear, handwear and footwear take 2 × 2 cells. Chest armor, pants, cape, shield and weapons take 2 × 3 cells.
 - Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a pouch. Light, medium and heavy armor pouches have one, two and three straps respectively. Browse dropped items beneath the backpack to see their direction and distance. Close with **I** or **Esc**, walk within two metres and press **F** to collect the named pouch.
 
@@ -624,8 +624,9 @@ Every item starts at **100 / 100 durability**. Only shields currently lose durab
 
 Hover over a piece or focus it with the keyboard. **Hold Shift** to [preview the complete set](docs/screenshots/field-preview.png). The five matching pieces light up. Rotate or zoom while holding Shift, then release to see your own gear again. This leaves your save, damage reduction and appearance in co-op unchanged. Retrieve any dropped pieces first.
 
-On a new character, each set occupies two backpack columns. Equip any combination of head, chest, hand, leg and foot pieces. The closed plate helms and Cutthroat mask hide facial hair until removed.
+On a new character, each set occupies two backpack columns. Equip any combination of head, chest, hand, leg and foot pieces. The closed plate helms and both masked hoods hide facial hair until removed.
 
+- [**Nightjar**](docs/screenshots/nightjar.jpg) (columns 17–18) is a second light set for Rogues and Assassins. The reinforced cowl, pointed leather shoulders and knife harness leave both hands free. Its three sheathed throwing knives are decorative. All classes can wear the set.
 - **Cutthroat** (columns 3–4) pairs a masked hood with a laced leather jack, cloth wraps, breeches and soft-soled boots. It suits Rogues and Assassins. All classes can wear it. Equip both daggers and press **H** to see a sheath at each hip.
 - **Brigandine** (columns 9–10) combines a kettle helm, a coat of plates riveted under cloth, steel half-vambraces, tassets and half-greaves. Turn the model to see the two straps on the inside of each arm. The metal protects the outside.
 
@@ -637,6 +638,7 @@ The inventory header shows the combined protection. Each point absorbs 1% of inc
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Light | Robes | — | 10 | — | Locked | — | 10% |
 | Light | Cutthroat | 2 | 11 | 2 | 3 | 2 | 20% |
+| Light | Nightjar | 3 | 12 | 2 | 4 | 2 | 23% |
 | Light | Leather | 2 | 15 | 2 | 4 | 2 | 25% |
 | Medium | Iron chain mail | 3 | 20 | 3 | 6 | 3 | 35% |
 | Medium | Brigandine | 4 | 22 | 4 | 7 | 3 | 40% |

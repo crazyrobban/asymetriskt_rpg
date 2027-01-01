@@ -4,7 +4,7 @@ extends Control
 signal activated
 signal drop_requested
 
-const CELL := 25
+const CELL := 21
 
 var icon: Texture2D
 var original: Texture2D
@@ -106,14 +106,14 @@ func _draw() -> void:
 	elif suggested:
 		draw_rect(bounds, Color("f6c3672c"))
 		draw_rect(bounds, Color("fff1bf") if bright else Color("f8c569"), false, 2.0)
-	var area := bounds.grow(-6 if equipped else -3)
+	var area := bounds.grow(-6 if equipped else -1)
 	if equipped:
 		area.size.y -= 21
 	else:
 		if rating:
-			area.size.y -= 14
-			draw_string(ThemeDB.fallback_font, Vector2(0, bounds.end.y - 3), "%d%%" % rating,
-					HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color("f1c782"))
+			area.size.y -= 11
+			draw_string(ThemeDB.fallback_font, Vector2(0, bounds.end.y - 2), "%d%%" % rating,
+					HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color("f1c782"))
 		# Short marks keep the underlying cell dimensions legible.
 		for x in [bounds.position.x, bounds.end.x - 6]:
 			for y in range(CELL, int(size.y), CELL):
@@ -124,6 +124,6 @@ func _draw() -> void:
 	var scaled := icon.get_size() * minf(ratio.x, ratio.y)
 	draw_texture_rect(icon, Rect2(area.get_center() - scaled / 2, scaled), false)
 	if dye.a > 0.0:
-		var center := Vector2(bounds.end.x - 9, bounds.position.y + 9)
+		var center := Vector2(bounds.end.x - 7, bounds.position.y + 7)
 		draw_circle(center, 6, Color("f5e1b4"))
 		draw_circle(center, 5, dye)

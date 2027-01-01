@@ -14,6 +14,7 @@ const Limbs := preload("res://tools/armor/limbs.gd")
 const Cuirass := preload("res://tools/armor/cuirass.gd")
 const Harness := preload("res://tools/armor/plate_guards.gd")
 const CUTS := {
+	Livery.NIGHTJAR: [preload("res://tools/armor/nightjar.gd"), preload("res://tools/armor/nightjar_guards.gd")],
 	Livery.CUTTHROAT: [preload("res://tools/armor/cutthroat.gd"), preload("res://tools/armor/wraps.gd")],
 	Livery.BRIGANDINE: [preload("res://tools/armor/brigandine.gd"), preload("res://tools/armor/half_guards.gd")],
 	Livery.IRON: [Cuirass, Harness],
@@ -68,7 +69,10 @@ func _suit(rig: Skeleton3D, forms: Forms, key: String) -> void:
 	var family: int = Livery.OUTFITS[key]
 	var pieces: Array = Gear.SETS[key]
 	var helm: Headpiece
-	if family == Livery.CUTTHROAT:
+	if family == Livery.NIGHTJAR:
+		helm = preload("res://tools/armor/nightjar_cowl.gd").new()
+		helm.hood(rig)
+	elif family == Livery.CUTTHROAT:
 		helm = preload("res://tools/armor/masked_hood.gd").new()
 		helm.hood(rig)
 	else:

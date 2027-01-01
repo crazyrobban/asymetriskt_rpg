@@ -105,7 +105,7 @@ func setup(inventory: Gear, is_rogue: bool, bindings: Skills) -> void:
 	details.hide()
 
 
-# The same cape takes its crest from the chest slot, even in a mixed set.
+# The same undyed cape takes its colors from the chest slot, even in a mixed set.
 func _cape_style() -> String:
 	var chest: int = gear.worn & Gear.SLOT_MASKS.Shirt
 	return Gear.ITEMS.find_key(chest) if chest and gear.worn & Gear.ITEMS.Cape else ""
@@ -298,7 +298,7 @@ func _inspect(item: String) -> void:
 		if item == "Cape":
 			_line("%s cape" % Gear.Tailoring.LENGTHS[gear.cape_length], GOLD, 16, column)
 			if not gear.dyes.has(item):
-				_line("Matches your chest armor" if cape.is_empty() else "Crest   " + Gear.item_name(cape), GOLD, 16, column)
+				_line("Matches your chest armor" if cape.is_empty() else "Matches   " + Gear.item_name(cape), GOLD, 16, column)
 			_line("Prevents slower stamina recovery in rain", IVORY, 15)
 	if Gear.can_dye(item):
 		var grade := Gear.Tailoring.condition(gear.durability[item])
