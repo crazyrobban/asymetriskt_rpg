@@ -1447,7 +1447,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 ### Weapon effects overview
 
-In **Weapons → Iron Great Axe → Effects**, show **Effect**, **Trigger**, **Chance**, **Conditions** and **Source** in a read-only overview. Keep [**+ Add effect**](#adding-effects-to-a-weapon) available. Make changes through the source or effect editor.
+In **Weapons → Iron Great Axe → Effects**, show **Effect**, **Trigger**, **Chance**, **Conditions** and **Source** in a read-only overview. Keep [**+ Add effect**](#adding-effects-to-a-weapon) available. Make changes through the source or effect editor. Show [validation messages](#validation-across-game-lab) beside affected entries.
 
 - [ ] Expand **Weapon effects** by default. Try Apply Chilled on a successful hit with a 25% chance from Deep Freeze.
 - [ ] Collapse **Skill effects** by default and show the count. Expand to see Knock Down from Heavy Cleave.
@@ -1534,6 +1534,21 @@ In **Weapons → Effects**, expand Apply Chilled and choose **Change how this we
 - [ ] **Create a new trait with this effect** — From the Iron Great Axe draft, create Executioner. Restore 10 stamina to the wielder when this axe kills an enemy. Return to the draft with Executioner assigned and show it as the source.
 - [ ] **Find a trait with this effect** — Search for traits that restore stamina. Show their triggers and amounts. Choose the existing Executioner and check [compatibility](#trait-compatibility) before assignment. Keep a single active copy if already inherited.
 - [ ] Test each route separately. Preserve unsaved weapon edits on return or cancellation. Verify that one qualifying kill restores 10 stamina once. Removing the last source of Executioner removes the benefit and leaves no independent effect on the axe.
+
+### Validation across Game Lab
+
+Reuse the same severity labels, explanations, links, suggested actions, counts and filters across Game Lab. Keep each editor’s checks specific to its data. Use the existing [flags and prerequisites](README.md#outstanding-work) and [publication checks](#check-dependencies-before-publishing). Test the following in **Weapons → Iron Great Axe → Effects**.
+
+- [ ] Recheck affected entries when the weapon, an assignment or a linked definition changes. Try changing a shared condition while another effect on this axe remains valid.
+- [ ] Distinguish **Error**, **Warning** and **Information** with visible text. Try a missing required status, a 0% activation chance and a notice that a trigger is planned. Explain when an issue blocks publication.
+- [ ] Describe what the current data establishes in plain language. For Bleeding that requires piercing damage, show “This axe currently provides no piercing damage. A skill or temporary effect could provide it.” Leave combat outcomes to Playtest.
+- [ ] Link each issue to its source and relevant field. For the piercing warning offer **View damage**, **View condition** and **Open trait**. In a grouped effect, identify the affected source.
+- [ ] Suggest fixes without changing data automatically. For a missing Chilled status, offer **Select status**, **Create status** or **Flag for later** through the owning editor. Flagging alone leaves the missing link unresolved.
+- [ ] Allow the incomplete weapon to be saved and reopened as a draft with the relevant issues still visible.
+- [ ] Block publication for invalid or unsupported required behaviour, including an unresolved status or an enabled effect that requires an unavailable trigger. A planned option shown for information, a valid 0% chance or the absence of piercing damage on the axe alone should not block publication.
+- [ ] Clear resolved validation messages automatically. Link Chilled and check that its error disappears while unrelated warnings remain. Preserve independent manual reminders.
+- [ ] Use the [shared filters](#search-and-filter-weapon-effects) to show entries with problems and narrow by severity. Check that the selected source and its problem remain easy to find.
+- [ ] Keep the problem count beside **Effects** even when collapsed or filtered. Try one error and two warnings. Fix the error and check that the count drops from three to two.
 
 ### Weapon stats overview
 
