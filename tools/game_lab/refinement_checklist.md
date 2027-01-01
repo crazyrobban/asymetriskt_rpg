@@ -294,7 +294,7 @@ A **definition ID** identifies the shared design in Game Lab. An **instance ID**
 
 ## Attack speed and handling
 
-- [ ] Let the chosen animation and its phase timings in **Animation** set the natural pace of each attack at ×1.0 (100%). Show **Attack speed** greyed out and read-only in weapon properties with **Set by animation**. Link to the phase timings for the selected attack. For a faster axe, choose a quicker swing or adjust that action's timings. A magical axe can grant a haste effect while equipped.
+- [ ] Let the chosen animation and its phase timings in **Animation** set the natural pace of each attack at ×1.0 (100%). Inspect **Attack speed** and phase timings in **Animation** through the weapon shortcut. Omit a separate Handling page. For a faster axe, choose a quicker swing or adjust that action's timings. A magical axe can grant a haste effect while equipped.
 - [ ] Give characters an attack speed multiplier starting at ×1.0. Let skills, traits and effects change it. Under **Game Data → Calculations**, try limits of ×0.5 to ×1.25 in Playtest. Treat a complete freeze as its own status. Keep attack, defence, movement and overall action speed distinct from the global Playtest speed control.
 - [ ] In Playtest, try a narrower range around ×1.0 for buffs and debuffs, for example ×0.9 to ×1.1. Compare changing the whole attack with changing recovery alone. Check time to contact, time until the next attack and the opportunity to react. Keep limits and affected phases open for discussion.
 - [ ] Keep damage, stamina spending, cancellation, parry and combo events aligned with their positions in the affected animation. Apply and remove a slow partway through a swing. Check that events happen once and the opponent's own timing stays independent.
@@ -332,9 +332,8 @@ These are proposed Playtest rules. The numbers below are examples for comparison
 
 ### Weapon impact properties
 
-- [ ] In **Weapons → Impact**, show a read-only summary of impact strength, pushback, stagger, interruption, knockdown and structural damage. Show the source of each adjustment and link to it for editing. Label unchanged values **Default**. Keep the existing fixed Playtest values separate from calculated outcomes.
-- [ ] Keep **Impact preview** collapsed by default and independent of the wielder. Show **Requires attack selection** for results that depend on the attack. Explain when a target is needed and grey out unavailable calculations. Never present an assumed distance or stagger duration as the actual result.
-- [ ] Offer **+ Add impact trait**. Open the existing trait picker filtered to relevant traits. Apply the selection to this weapon through its normal trait list. Verify that the summary updates, following the source opens the same trait, and removing it clears its adjustment without affecting other axes.
+- [ ] In **Animation**, inspect contact speed, direction and timing. Use **Playtest** for impact, pushback, stagger, interruption, knockdown and structural damage against a target. Show each adjustment and its source. Keep a separate Impact page out of weapon properties.
+- [ ] Keep **+ Add impact trait** available through **Weapons → Traits**. Filter the existing picker and confirm the new link belongs to this weapon alone. Follow the source to edit the trait.
 
 ### Measure one impact per hit
 
@@ -462,9 +461,8 @@ Repeat the same heavy hit at impact 80 on level, dry ground. Keep the starting p
 
 ### Weapon defence overview
 
-- [ ] In **Weapons → Defence**, show a read-only overview of assigned defensive skills and calculated properties. Derive availability from the skills and their requirements. Show Parry and Dodge from the Iron Great Axe’s moveset. If Block is unassigned, show **No block skill assigned** instead of treating a stored efficiency value as a block ability.
-- [ ] Include applicable changes from traits and modifiers. Link each skill and value to its source for editing. Grey out unavailable calculations and explain what is missing. Keep **Defence preview** collapsed by default and limited to skills and bonuses supplied by the weapon.
-- [ ] Offer **+ Add defensive skill** and **+ Add defensive trait**. Open the existing pickers filtered to relevant entries. Verify that adding or removing a link updates the overview and the corresponding skill or trait list without duplicating it or changing other weapons.
+- [ ] Under **Weapons → Skills**, filter for defensive skills. Show Parry and Dodge inherited from the Great Axe moveset. Derive availability from skills and their requirements. A stored block efficiency alone never grants Block.
+- [ ] Offer **+ Add defensive skill** in Skills and **+ Add defensive trait** in Traits using filtered pickers. Follow the links to edit the original rules. Keep defensive bonuses visible at their sources and test outcomes in Playtest. Omit a separate Defence page.
 
 ### Holding a guard
 
@@ -1373,6 +1371,12 @@ Start with the item or skill the designer is working on. A local entry belongs t
 | Ammunition compatibility and capacity | Conditional on the weapon using ammunition. |
 | Block, parry, additional attacks, traits, modifiers and special effects | Optional. A weapon can work without granting these abilities. |
 
+### Weapon editor navigation
+
+- [ ] Under **Properties**, show **Identity**, **Physical properties**, **Damage** and **Requirements** for the Iron Great Axe. Include durability and effectiveness in Physical properties. Show **Ammunition** only when relevant.
+- [ ] Under **Abilities**, group **Skills**, **Traits**, **Effects** and **Modifiers**. Under **Additional**, group **Optional stats**, **Proficiency**, **Tags** and **References**. Use the same organisation when creating and editing a weapon.
+- [ ] Offer **Open in Animation** and **Try in Playtest** for the selected weapon. Follow the [navigation rules](#following-links-between-editors) on return. Keep character data out of weapon inspection. Review existing settings before relocating fields so that saved values and overrides survive.
+
 ### Inspecting a weapon on its own
 
 - [ ] In **Game Data → Weapons**, show the weapon’s own values, including inherited properties, material, local changes and applicable bonuses from the weapon itself. Do not select or apply a character. Inspect the same Iron Great Axe after switching characters and changing their stats, equipment, proficiency and active effects. Verify that every weapon value stays the same.
@@ -1530,7 +1534,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 ### Attack speed by animation phase
 
-For the animation system discussion, extend [attack speed and handling](#attack-speed-and-handling) with these checks. Keep **Animation phase speeds** collapsed and read-only in weapon properties. Show the selected attack’s effective speeds and link to its animation.
+For the animation system discussion, extend [attack speed and handling](#attack-speed-and-handling) with these checks. Keep **Animation phase speeds** in **Animation**. Show the effective speeds for the selected attack alongside its original timings.
 
 - [ ] Let modifiers target preparation, windup, acceleration, strike, follow-through and recovery independently. At ×1.0, each phase uses its original duration.
 - [ ] Support one general attack speed modifier across all unlocked phases. Preview a general speed bonus and a windup penalty together. Show each source once.
