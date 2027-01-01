@@ -616,7 +616,19 @@ Normal hits deal the sum of the three damage types. Both daggers use the same va
 | Greataxe | 0 | 7 | 3 | 10 |
 | Staff | 0 | 0 | 10 | 10 |
 
-Starter gear begins at **100 / 100 durability**. Only shields currently lose durability. Older saves convert each shield’s remaining durability to the same percentage on the new scale, rounded to the nearest point.
+#### Armor condition and repair
+
+Starter gear begins at **100 / 100 durability**. A hit that costs HP takes one point from each worn garment, including your hood and cape. Dodged and fully blocked hits spare clothing. [Shields](#shield-blocking) wear separately.
+
+| Condition | Durability | Protection |
+| --- | ---: | --- |
+| Pristine | 90–100 | Full, with crisp edges and polished hardware |
+| Normal | 31–89 | Full, with scuffed edges and worn fabric |
+| Damaged | 0–30 | Lose a quarter of the piece’s rating, rounded to the nearest point with a minimum loss of one for armor |
+
+A [damaged piece](docs/screenshots/tailoring/damaged.jpg) has an orange marker. Hover to compare its current and repaired ratings. A 40% steel chest piece still absorbs 40% on the hit that drops it to 30 durability, then absorbs 30% on subsequent hits. Garments stay usable at zero.
+
+**I → Tailor → [Mend all](docs/screenshots/tailoring/mend.jpg) → Apply** restores the armor and clothing you wear or carry to 100 for free in the prototype. Shields and dropped gear keep their condition. **Undo mend** keeps your other edits. **Escape** discards everything in the preview.
 
 #### Armor sets and protection
 
@@ -632,7 +644,7 @@ On a new character, each set occupies two backpack columns. Equip any combinatio
 
 [Compare the seven refitted outfits](docs/screenshots/field-lineup.jpg) · [See four players in Highhaven](docs/screenshots/field-party.jpg) · [Watch the armor and cloaks in motion](docs/screenshots/field-armor.mp4) · [Fit another set](tools/armor/README.md)
 
-The inventory header shows the combined protection. Each point absorbs 1% of incoming damage. The game rounds the amount absorbed to the nearest HP and leaves at least 1 HP of damage on an unblocked hit. Weight classes do not change movement speed.
+The inventory header shows the current combined protection. The table gives full values. Each point absorbs 1% of incoming damage. The game rounds the amount absorbed to the nearest HP and leaves at least 1 HP of damage on an unblocked hit. Weight classes do not change movement speed.
 
 | Tier | Set | Helmet | Chest | Gloves or gauntlets | Pants | Boots | Total |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -679,7 +691,7 @@ Open **I → Tailor** or press **T** over clothing in the bag or on your charact
 
 - [Short](docs/screenshots/tailoring/Short.jpg) reaches the thighs and [Medium](docs/screenshots/tailoring/Medium.jpg) reaches the calves. Both stir in the breeze. [Long](docs/screenshots/tailoring/Long.jpg) trails on the ground and hardly moves in the wind.
 - Each cut, hood and armor piece shares eight dyes. Choose Crimson, Amber, Moss, Teal, Indigo, Plum, Ivory or Charcoal. **Match outfit** uses the selected dye on all displayed clothing. **Original** restores the piece's own palette. The original cape follows the chest piece, including [existing crests](docs/screenshots/field-crests.jpg). Nightjar, the rare sets and all dyed capes use plain cloth.
-- **Apply** saves colors and length. **Escape** cancels. Previewing a condition never alters durability. Changes in a travel kit last for that trip. Other players see your equipped choices, including after a host change.
+- **Apply** saves colors, length and any requested repairs. Previewing a condition alone never alters durability. Changes in a travel kit last for that trip. Other players see your equipped choices, including after a host change.
 
 Sprint, turn sharply, crouch and stop. The shoulders stay pinned as the cloth moves around the legs and settles. Out in the valley, gusts catch the folds. Back up to a village wall or turn beside a tree to see the hem slide over it. Press **H** to stow a greatsword, greataxe, staff or shield and watch the straps and fabric move together. Each co-op client simulates the cloth locally. It adds no armor or movement penalty.
 
@@ -829,6 +841,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/relics.gd` | Drop odds, one payout per enemy, trial kit isolation, pouch pickup and per-character ownership |
 | `godot --headless --path . --fixed-fps 60 --script tests/equipment_codes.gd` | Check every garment pair, weapon slots, dropped items and saved equipment |
+| `godot --headless --path . --fixed-fps 60 --script tests/armor_wear.gd` | Check armor wear, protection thresholds, co-op tooltips, mending and failed saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/tailoring.gd` | Use mouse and keyboard to try dyes, cancel edits and reload saved pieces |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak_lengths.gd` | Measure hem height, ground contact, wind response and weapon clearance for three cuts |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder pins, wind, body and scenery contact, weapon draws and stows, rolling, slopes, settling, frame rates and respawns |

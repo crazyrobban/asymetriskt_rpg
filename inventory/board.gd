@@ -59,8 +59,6 @@ func setup(inventory: Gear, is_rogue: bool, bindings: Skills) -> void:
 		var tile := Tile.new()
 		tile.name = item
 		tile.rare = item in Gear.RELIC_ITEMS
-		if Gear.ARMOR.has(item):
-			tile.rating = Gear.ARMOR[item].rating
 		if item == "Cape":
 			tile.icon = PLAIN_CAPE
 			tile.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -129,7 +127,7 @@ func refresh() -> void:
 		title = "%s   ·   %s" % [group, styles[style]]
 	elif styles.size() > 1:
 		title = "Mixed armor"
-	_outfit_title = "%s   ·   %d%% protection" % [title, Gear.armor_rating(gear.worn)]
+	_outfit_title = "%s   ·   %d%% protection" % [title, gear.protection(gear.worn)]
 	_heading.text = _outfit_title
 	var cape := _cape_style()
 	$Cape.original = PLAIN_CAPE if cape.is_empty() else load(
@@ -144,6 +142,11 @@ func refresh() -> void:
 		tile.visible = gear.wearing(item) or gear.cells.has(item)
 		if not tile.visible:
 			continue
+		if Gear.can_dye(item):
+			var grade := Gear.Tailoring.condition(gear.durability[item])
+			tile.damaged = grade == Gear.Tailoring.DAMAGED
+			if Gear.ARMOR.has(item):
+				tile.rating = Gear.piece_rating(item, grade)
 		tile.equipped = gear.wearing(item)
 		if tile.equipped:
 			tile.position = slot_position(item)
@@ -191,13 +194,16 @@ func _input(event: InputEvent) -> void:
 	if not event.pressed:
 		finish_trial()
 	elif details.visible and Gear.ARMOR.has(_inspecting):
-		var style: String = Gear.ARMOR[_inspecting].style
-		var mask := _trial_outfit(style)
-		if mask and mask != gear.worn:
-			details.hide()
-			_mark_trial(style)
-			_heading.text = "Preview   ·   %s   ·   %d%%" % [Gear.PROFILES[style].name, Gear.armor_rating(mask)]
-			preview_outfit.emit(mask)
+		_preview(Gear.ARMOR[_inspecting].style)
+
+
+func _preview(style: String) -> void:
+	var mask := _trial_outfit(style)
+	if mask and mask != gear.worn:
+		details.hide()
+		_mark_trial(style)
+		_heading.text = "Preview   ·   %s   ·   %d%%" % [Gear.PROFILES[style].name, gear.protection(mask)]
+		preview_outfit.emit(mask)
 
 
 func _trial_outfit(style: String) -> int:
@@ -234,6 +240,17 @@ func finish_trial() -> void:
 	preview_outfit.emit(gear.worn)
 	if not _inspecting.is_empty():
 		_inspect(_inspecting)
+
+
+# An incoming hit in co-op can change a tooltip while the bag is open.
+func refresh_wear() -> void:
+	var source := inspected_item()
+	var style := _trial
+	refresh()
+	if style:
+		_preview(style)
+	elif source:
+		_inspect(source)
 
 
 func inspected_item() -> String:
@@ -328,13 +345,17 @@ func _armor_details(item: String, tile: Tile) -> void:
 		_line("Very Rare   ·   " + armor.tier, Color("d2b4ff"), 16, column)
 	else:
 		_line(armor.tier + " armor", IVORY, 16, column)
-	_line("Adds %d%% protection" % armor.rating, IVORY, 16, column)
+	var grade := Gear.Tailoring.condition(gear.durability[item])
+	var rating := Gear.piece_rating(item, grade)
+	_line("Adds %d%% protection" % rating, IVORY, 16, column)
+	if rating < armor.rating:
+		_line("%d%% when mended" % armor.rating, Color("ffac93"), 16, column)
 	if not tile.equipped and not Gear.locked(item, gear.worn):
 		var replace: int = Gear.SLOT_MASKS[armor.slot]
 		if item == "Robes":
 			replace |= Gear.SLOT_MASKS.Pants
-		var total := Gear.armor_rating((gear.worn & ~replace) | Gear.ITEMS[item])
-		var current := Gear.armor_rating(gear.worn)
+		var total := gear.protection((gear.worn & ~replace) | Gear.ITEMS[item])
+		var current := gear.protection(gear.worn)
 		var color := IVORY if total == current else (Color("abe2a6") if total > current else Color("ffac93"))
 		_line("Total if equipped   %d%%" % total, color, 16, column)
 	if Gear.SETS.has(armor.style):

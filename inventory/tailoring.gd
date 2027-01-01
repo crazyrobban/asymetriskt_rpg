@@ -31,6 +31,11 @@ static func read(packet: int, slot: String) -> int:
 	return (packet >> SHIFTS[slot]) & 31
 
 
+static func grade(packet: int, slot: String) -> int:
+	@warning_ignore("integer_division")
+	return read(packet, slot) / DYES.size()
+
+
 static func cut(packet: int) -> int:
 	return packet >> LENGTH_SHIFT
 

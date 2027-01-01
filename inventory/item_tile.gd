@@ -10,6 +10,7 @@ var icon: Texture2D
 var original: Texture2D
 var rating := 0
 var rare := false
+var damaged := false
 var dye := Color.TRANSPARENT
 var equipped := false
 var suggested := false
@@ -117,7 +118,7 @@ func _draw() -> void:
 		if rating:
 			area.size.y -= 11
 			draw_string(ThemeDB.fallback_font, Vector2(0, bounds.end.y - 2), "%d%%" % rating,
-					HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color("f1c782"))
+					HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color("ffac93") if damaged else Color("f1c782"))
 		# Short marks keep the underlying cell dimensions legible.
 		for x in [bounds.position.x, bounds.end.x - 6]:
 			for y in range(CELL, int(size.y), CELL):
@@ -127,6 +128,12 @@ func _draw() -> void:
 	var ratio := area.size / icon.get_size()
 	var scaled := icon.get_size() * minf(ratio.x, ratio.y)
 	draw_texture_rect(icon, Rect2(area.get_center() - scaled / 2, scaled), false)
+	if damaged:
+		var chip := bounds.position + Vector2(7, 7)
+		draw_circle(chip, 6, Color("351917"))
+		draw_circle(chip, 5, Color("ff946b"))
+		draw_line(chip - Vector2(0, 3.5), chip + Vector2(0, 0.75), Color("351917"), 2)
+		draw_circle(chip + Vector2(0, 2.8), 1, Color("351917"))
 	if dye.a > 0.0:
 		var center := Vector2(bounds.end.x - 7, bounds.position.y + 7)
 		draw_circle(center, 6, Color("f5e1b4"))

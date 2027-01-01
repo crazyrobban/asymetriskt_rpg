@@ -231,7 +231,7 @@ func isolation() -> void:
 	for name in ["Cinder", "Blaze", "Membrane"]:
 		check(king.model.rig.get_node(name).material_override is ShaderMaterial, "Missing finish " + name)
 	check(player.target_lock.target == king and player.drawn_shield == "Shield", "Missing lock or saved gear")
-	player.gear.wear_shield("Shield")
+	player.gear.wear_from_hit("Shield", false)
 	check(player.gear.durability.Shield == 99 and player.gear.toggle("Mace"), "Travel equipment should work")
 	player.refresh_gear()
 	for key in [KEY_G, KEY_T, KEY_4, KEY_5, KEY_6]:

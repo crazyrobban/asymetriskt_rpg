@@ -110,9 +110,12 @@ func run() -> void:
 	check(Slots.create(1, "Paul", "Rogue") == OK, "Second slot")
 	var other := Gear.new(Slots.active)
 	check(other.worn == 0 and other.ground.is_empty(), "Slot inventories leaked")
-	var starter := other.cells.keys()
-	check(starter.size() == Gear.STARTER_COUNT, "Wrong starter kit")
-	for item in starter:
+	check(other.cells.size() == Gear.STARTER_COUNT, "Wrong starter kit")
+	other.relics.assign(Gear.RELIC_ITEMS)
+	other.recover_drops()
+	var collection := other.cells.keys()
+	check(collection.size() == Gear.ITEMS.size(), "Full collection does not fit")
+	for item in collection:
 		check(other.drop(item, Vector3(49.8, 0, 49.8), 0), "Drop failed at edge for " + item)
 		if not other.ground.has(item):
 			quit(1)
@@ -122,7 +125,9 @@ func run() -> void:
 				check(other.ground[item].distance_to(other.ground[previous]) >= .24, "Overlapping drops")
 		check(absf(other.ground[item].x) <= Gear.EDGE and absf(other.ground[item].z) <= Gear.EDGE,
 				"Lost drop off edge")
-	for item in starter:
+	other = Gear.new(Slots.active)
+	check(other.ground.size() == collection.size(), "Reload lost pouches at corner")
+	for item in collection:
 		check(other.pickup(item, Vector3(49.8, 0, 49.8)), "Edge pickup failed")
 	var broken := Gear.new({"slot": 3})
 	check(not broken.toggle("Shirt") and not broken.drop("Hat", Vector3.ZERO, 0)

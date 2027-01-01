@@ -229,6 +229,17 @@ func apply(base_class: String, look: Dictionary) -> void:
 	wear(equipment, tailoring)
 
 
+# Condition changes during a swing must not move either weapon, reset the
+# stance or restart the cloth simulation. Size changes still go through wear().
+func refinish(cloth: int) -> void:
+	if cloth == tailoring or not Gear.Tailoring.valid(cloth):
+		return
+	tailoring = cloth
+	_wardrobe.dress(equipment, _complexion, tailoring)
+	if cloak:
+		cloak.refinish(Gear.Tailoring.read(tailoring, "Cape"))
+
+
 func wear(mask: int, cloth := 0) -> void:
 	tailoring = cloth if Gear.Tailoring.valid(cloth) else 0
 	var previous := weapon_id

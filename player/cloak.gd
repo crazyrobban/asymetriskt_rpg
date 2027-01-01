@@ -67,6 +67,13 @@ func _init(rig: Skeleton3D, look: Dictionary) -> void:
 	reset()
 
 
+func refinish(treatment: int) -> void:
+	if treatment == _treatment:
+		return
+	_treatment = treatment
+	Livery.dye(_fabric, _contact.family, treatment)
+
+
 func tailor(family: int, gear: int, cloth := 0) -> void:
 	_contact.hip_gear(Vector3.ZERO, Vector3.ZERO, 0.0)
 	_backed = bool(gear & (Gear.HEAVY | Gear.ITEMS.Staff | Gear.SHIELDS))

@@ -130,8 +130,10 @@ const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "
 
 const Slots := preload("res://characters/slots.gd")
 const REACH := 2.0
-const EDGE := 49.75
 const BUNDLE_GAP := .24
+# Allow 125 mm for a 120 mm pouch on the practice floor. The eighth
+# metre is also exact in Vector3 and JSON, including right at the edge.
+const EDGE := 50.0 - .125
 
 var place_drop: Callable
 var relics: Array[String] = []
@@ -248,26 +250,38 @@ static func garment(mask: int, place: String) -> String:
 
 
 # A preview can change any number of dyes without touching the actual outfit.
-func tailoring(mask: int, changes := {}, length := -1) -> int:
+func tailoring(mask: int, changes := {}, length := -1, mend := false) -> int:
 	var packet := 0
 	for place: String in Tailoring.SHIFTS:
 		var item := garment(mask, place)
 		if item.is_empty():
 			continue
 		var dye: int = changes.get(item, dyes.get(item, 0))
-		packet |= Tailoring.finish(dye, durability[item]) << Tailoring.SHIFTS[place]
+		var points := MAX_DURABILITY if mend else durability[item]
+		packet |= Tailoring.finish(dye, points) << Tailoring.SHIFTS[place]
 	if mask & ITEMS.Cape:
 		packet |= (cape_length if length < 0 else length) << Tailoring.LENGTH_SHIFT
 	return packet
 
 
-func tailor(changes: Dictionary, length: int) -> bool:
+func needs_mending() -> bool:
+	for item in durability:
+		if durability[item] < MAX_DURABILITY and _can_mend(item):
+			return true
+	return false
+
+
+func _can_mend(item: String) -> bool:
+	return can_dye(item) and owns(item) and not ground.has(item)
+
+
+func tailor(changes: Dictionary, length: int, mend := false) -> bool:
 	if length < 0 or length >= Tailoring.LENGTHS.size():
 		return false
 	var next := dyes.duplicate()
 	for item in changes:
 		var color = changes[item]
-		if not item is String or not owns(item) or not can_dye(item) or ground.has(item) or not color is int \
+		if not item is String or not _can_mend(item) or not color is int \
 				or color < 0 or color >= Tailoring.DYES.size():
 			return false
 		if color:
@@ -276,22 +290,38 @@ func tailor(changes: Dictionary, length: int) -> bool:
 			next.erase(item)
 	var old := dyes
 	var previous := cape_length
+	var old_wear := durability
+	if mend:
+		durability = durability.duplicate()
+		for item in durability:
+			if _can_mend(item):
+				durability[item] = MAX_DURABILITY
 	dyes = next
 	cape_length = length
 	if _commit(worn, ground, cells):
 		return true
 	dyes = old
 	cape_length = previous
+	durability = old_wear
 	return false
 
 
-func wear_shield(item: String) -> void:
-	if not SHIELD_STATS.has(item) or durability[item] <= 0:
-		return
-	durability[item] -= 1
-	# Keep combat wear in memory if a save fails. The next inventory write retries it.
-	if not _commit(worn, ground, cells):
-		push_warning("Could not save shield durability.")
+# A shield can absorb a blow without the wearer's clothes taking damage.
+# Save both costs together. Keep the wear in memory if a write fails.
+func wear_from_hit(shield: String, hurt: bool) -> bool:
+	var changed := false
+	if SHIELD_STATS.has(shield) and durability[shield] > 0:
+		durability[shield] -= 1
+		changed = true
+	if hurt:
+		for place: String in Tailoring.SHIFTS:
+			var item := garment(worn, place)
+			if item and durability[item] > 0:
+				durability[item] -= 1
+				changed = true
+	if changed and not _commit(worn, ground, cells):
+		push_warning("Could not save equipment wear.")
+	return changed
 
 
 static func _lookup() -> Dictionary[int, String]:
@@ -347,13 +377,24 @@ static func slot(item: String) -> String:
 	return ARMOR[item].slot if ARMOR.has(item) else item
 
 
-static func armor_rating(mask: int) -> int:
+static func piece_rating(item: String, grade: int) -> int:
+	var full: int = ARMOR[item].rating
+	if grade != Tailoring.DAMAGED:
+		return full
+	return maxi(0, full - maxi(1, roundi(full * 0.25)))
+
+
+static func armor_rating(mask: int, cloth := 0) -> int:
 	var total := 0
-	for bits: int in SLOT_MASKS.values():
-		var bit := mask & bits
-		if bit and bit != ITEMS.Hat and BY_ID.has(bit):
-			total += ARMOR[BY_ID[bit]].rating
+	for place: String in SLOT_MASKS:
+		var item := garment(mask, place)
+		if ARMOR.has(item):
+			total += piece_rating(item, Tailoring.grade(cloth, place))
 	return total
+
+
+func protection(mask: int) -> int:
+	return armor_rating(mask, tailoring(mask))
 
 
 static func item_name(item: String) -> String:
@@ -544,16 +585,19 @@ func _drop_point(origin: Vector3, heading: float) -> Vector3:
 	# At a corner, clamping most of a ring to two edges leaves too few
 	# positions for a full pack. Stagger short rows towards the interior.
 	if not place_drop.is_valid() and minf(absf(origin.x), absf(origin.z)) > EDGE - REACH:
-		var anchor := origin.clamp(Vector3(-EDGE, 0, -EDGE), Vector3(EDGE, 0, EDGE))
+		# Use the narrow strip between the player and the edge, too. This
+		# leaves room for all 74 pouches without enlarging pickup range.
+		var outward := Vector3(signf(origin.x), 0, signf(origin.z))
+		var anchor := (origin + outward * BUNDLE_GAP).clamp(Vector3(-EDGE, 0, -EDGE), Vector3(EDGE, 0, EDGE))
 		var pitch := BUNDLE_GAP + .001
 		var rise := pitch * sin(PI / 3)
-		var rows := ceili(REACH / rise)
+		var rows := ceili((REACH + BUNDLE_GAP) / rise)
 		for index in rows:
 			var row := (index + rows / 2) % rows
-			for col in ceili(REACH / pitch):
+			for col in ceili((REACH + BUNDLE_GAP) / pitch):
 				var x := pitch * (col + .5 * (row % 2))
 				var z := row * rise
-				var point := anchor - Vector3(signf(origin.x) * x, 0, signf(origin.z) * z)
+				var point := anchor - outward * Vector3(x, 0, z)
 				if point.distance_to(origin) <= REACH and _clear(point, occupied):
 					return point
 	# Fan bundles around the player in open space. Respect the world's

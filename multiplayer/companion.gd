@@ -100,7 +100,10 @@ func update_target(destination: Vector3, heading: float, speed: float,
 	sneaking = in_sneak
 	is_blocking = blocking
 	brandish.sync(equipment, sheathed)
-	var changed := equipment != model.human.equipment or model.human.tailoring != cloth
+	var changed := equipment != model.human.equipment or \
+			Melee.Gear.Tailoring.cut(model.human.tailoring) != Melee.Gear.Tailoring.cut(cloth)
+	if not changed:
+		model.human.refinish(cloth)
 	if changed or model.human.sheathed != sheathed:
 		if changed:
 			model.human.wear(equipment, cloth)

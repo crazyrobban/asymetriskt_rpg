@@ -19,6 +19,8 @@ var mask := 0
 var length := Cloth.MEDIUM
 var changes := {}
 var _grade := -1
+var _mend := false
+var _sampled := Cloth.NORMAL
 var _icon: Texture2D
 var _gear: Gear
 var _board: Control
@@ -55,6 +57,7 @@ func _ready() -> void:
 		var grade: int = GRADES[i]
 		_samples[grade] = _button(Cloth.CONDITIONS[grade], Rect2(308 + i * 147, 396, 140, 42),
 				_sample.bind(grade))
+	_button("Mend all", Rect2(26, 495, 149, 46), _toggle_mend)
 	_button("Cancel", Rect2(434, 495, 138, 46), func(): finished.emit(false))
 	_button("Apply", Rect2(584, 495, 158, 46), apply)
 
@@ -86,6 +89,7 @@ func display(board: Control, focus_item := "") -> void:
 	_board = board
 	_gear = board.gear
 	changes.clear()
+	_mend = false
 	_error = ""
 	_choices.clear()
 	mask = _gear.worn & ~Gear.WEAPONS
@@ -130,7 +134,7 @@ func _try_on(piece: String) -> void:
 		mask &= ~Gear.SLOT_MASKS.Pants
 	mask |= Gear.ITEMS[item]
 	_grade = -1
-	_update(turn)
+	refresh(turn)
 
 
 func _dye() -> int:
@@ -139,7 +143,7 @@ func _dye() -> int:
 
 func _paint(dye: int) -> void:
 	changes[item] = dye
-	_update()
+	refresh()
 
 
 func _match() -> void:
@@ -148,7 +152,7 @@ func _match() -> void:
 		var piece := Gear.garment(mask, place)
 		if piece:
 			changes[piece] = dye
-	_update()
+	refresh()
 
 
 func _cut(cut: int) -> void:
@@ -156,23 +160,29 @@ func _cut(cut: int) -> void:
 	if item != "Cape":
 		_try_on("Cape")
 	else:
-		_update()
+		refresh()
 
 
 func _sample(grade: int) -> void:
 	_grade = -1 if _grade == grade else grade
-	_update()
+	refresh()
 
 
-func _update(turn := false) -> void:
+func _toggle_mend() -> void:
+	_mend = not _mend
+	_grade = -1
+	refresh()
+
+
+func refresh(turn := false) -> void:
 	_error = ""
 	var slot := Gear.slot(item)
-	var cloth := _gear.tailoring(mask, changes, length)
+	var cloth := _gear.tailoring(mask, changes, length, _mend)
 	_icon = _board.get_node(item).dyed_icon(_dye(), Cloth.LENGTHS[length])
-	var actual := Cloth.condition(_gear.durability[item])
-	# A view of possible wear, never a repair or a durability edit.
-	if _grade >= 0:
-		cloth += ((_grade - actual) * Cloth.DYES.size()) << Cloth.SHIFTS[slot]
+	var actual := Cloth.grade(cloth, slot)
+	# Samples override the portrait only, even when a repair is queued.
+	_sampled = actual if _grade < 0 else _grade
+	cloth += ((_sampled - actual) * Cloth.DYES.size()) << Cloth.SHIFTS[slot]
 	for place in PLACES:
 		_select(_slots[place], place == slot)
 	for i in _colors.size():
@@ -182,7 +192,10 @@ func _update(turn := false) -> void:
 		_lengths[cut].disabled = _choices.Cape.is_empty()
 		_select(_lengths[cut], length == cut)
 	for grade in GRADES:
-		_select(_samples[grade], grade == (actual if _grade < 0 else _grade))
+		_select(_samples[grade], grade == _sampled)
+	$MendAll.disabled = not _gear.needs_mending()
+	$MendAll.text = "Undo mend" if _mend else "Mend all"
+	_select($MendAll, _mend)
 	$Previous.disabled = _choices[slot].size() == 1
 	$Next.disabled = $Previous.disabled
 	_select($Apply, true)
@@ -191,7 +204,7 @@ func _update(turn := false) -> void:
 
 
 func apply() -> void:
-	if _gear.tailor(changes, length):
+	if _gear.tailor(changes, length, _mend):
 		finished.emit(true)
 	else:
 		_error = "Could not save your changes."
@@ -233,10 +246,16 @@ func _draw() -> void:
 	Style.text(self, "Cape length", 26, 337, 272, 18, Style.GOLD)
 	Style.text(self, "All cuts protect against rain", 26, 361, 272, 15, Style.DIM)
 	Style.text(self, "Preview condition", 26, 405, 272, 18, Style.GOLD)
-	Style.text(self, "Follows durability in play", 26, 428, 272, 15, Style.DIM)
+	var sample := "Rain protection   100%" if item == "Cape" else "Cosmetic clothing"
+	if Gear.ARMOR.has(item):
+		sample = "Protection   %d%%" % Gear.piece_rating(item, _sampled)
+	Style.text(self, sample, 26, 428, 272, 15, Style.DIM)
 	Style.rule(self, 26, 465, 716)
 	if _error:
-		Style.text(self, _error, 26, 518, 398, 17, Style.RED)
+		Style.text(self, _error, 26, 478, 715, 15, Style.RED)
+	if _mend:
+		Style.text(self, "Apply to restore gear", 191, 507, 235, 16, ACCENT)
+		Style.text(self, "to 100 durability.", 191, 529, 235, 15, Style.DIM)
 	else:
-		Style.text(self, "Match outfit dyes all displayed pieces.", 26, 506, 400, 16, Style.PAPER)
-		Style.text(self, "Apply saves dyes and cape length only.", 26, 532, 400, 15, Style.DIM)
+		Style.text(self, "Mends armor and clothing", 191, 507, 235, 16, Style.PAPER)
+		Style.text(self, "worn or in your bag.", 191, 529, 235, 15, Style.DIM)

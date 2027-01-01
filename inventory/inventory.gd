@@ -31,6 +31,7 @@ var _notice_until := 0
 func _ready() -> void:
 	gear = Gear.new(player.character, travel_kit)
 	player.gear = gear
+	player.equipment_worn.connect(_show_wear)
 	screen.navigation.closed.connect(_cancel)
 	screen.navigation.selected.connect(open)
 	screen.sheet.inspect.connect(_inspect_equipment)
@@ -137,6 +138,19 @@ func _refresh() -> void:
 		player.attack.cancel()
 	player.refresh_gear()
 	_update_view()
+
+
+func _show_wear() -> void:
+	if not screen.visible:
+		return
+	if tailor.visible:
+		tailor.refresh()
+		return
+	if preview.model and preview.visible:
+		var human = preview.model.human
+		human.refinish(gear.tailoring(human.equipment))
+	board.refresh_wear()
+	screen.refresh(board)
 
 
 func _update_view() -> void:
