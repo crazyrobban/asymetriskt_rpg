@@ -6,7 +6,52 @@ const Stats := preload("res://game_data/character_stats.gd")
 const Catalog := preload("res://tools/game_lab/weapon_effect_catalog.gd")
 
 
+func penetration_checks() -> void:
+	var book := Book.new()
+	for kind in ["Weapons","Weapon types"]:
+		for field in ["armour_penetration","flat_penetration","penetration"]:
+			check(not book.properties(kind).has(field),"No direct "+field+" on "+kind)
+	var old := book.snapshot()
+	old.rows.great_axe.fields.armour_penetration = 15
+	old.rows.great_axe.fields.flat_penetration = 5
+	old.rows.iron_axe.fields.armour_penetration = 0
+	old.rows.iron_axe.fields.flat_penetration = 9
+	var original := old.duplicate(true)
+	check(book.restore_data(old),"Legacy load: "+book.error)
+	check(old==original,"Migration leaves the input alone")
+	var iron: Dictionary = Design.damage(book,"iron_axe").penetration
+	var steel: Dictionary = Design.damage(book,"steel_axe").penetration
+	check(iron.size()==1 and iron.values()[0].points==9 and iron.values()[0].target=="Armour","Local points replace inherited points and zero suppresses inherited percent")
+	check(steel.size()==2 and steel.values().any(func(e): return e.percent==15) and steel.values().any(func(e): return e.points==5),"Other axes inherit the original amounts")
+	var restored := Book.new()
+	var codec := Book.Ids.new()
+	check(restored.restore_data(codec.encode(book.data())) and Design.damage(restored,"iron_axe").penetration==iron,"Converted values survive reload once")
+	check(restored.restore_data(old) and restored.rows==book.rows,"Migration uses the same identities every time")
+	var shared := book.create("Traits","Armour piercer")
+	book.rows[shared].fields = {"penetration_target":"Armour","penetration":10,"flat_penetration":5,"allow_penetration_override":true}
+	book.edit_field("great_axe","traits",book.values("great_axe").traits+[shared])
+	check(book.Entries.override_value(book,"iron_axe","traits","great_axe",shared,"flat_penetration",8),"Override points")
+	check(book.Entries.override_value(book,"iron_axe","traits","great_axe",shared,"penetration",25),"Override percent")
+	book.Entries.override_value(book,"iron_axe","traits","great_axe",shared,"flat_penetration",5)
+	book.edit_field(shared,"flat_penetration",6)
+	var entry: Dictionary = Design.damage(book,"iron_axe").penetration[shared]
+	check(entry.points==6 and entry.percent==25 and Design.damage(book,"steel_axe").penetration[shared].percent==10,"Reset points without losing percent or editing other axes")
+	var penetration_stat := Book.Owners.register_field(book,"Traits","penetration")
+	Book.Local.add(book,shared,"modifiers",{"stat":penetration_stat,"amount":5,"recipient":"Item"})
+	check(Design.damage(book,"iron_axe").penetration[shared].percent==30,"Apply modifiers on the assigned trait amount")
+	book.edit_field(penetration_stat,"modifiable",false)
+	check(Design.damage(book,"iron_axe").penetration[shared].percent==25,"Locked percentage ignores the bonus")
+	check(book.validate().contains("Modifiers disabled"),"A conflicting modifier still blocks publication")
+	book.edit_field(shared,"modifiers",[])
+	var old_binding := book.snapshot()
+	old_binding.rows[penetration_stat].stat_config.merge({"field":"armour_penetration","modes":{"Weapons":"Universal","Weapon types":"Universal"}},true)
+	check(restored.restore_data(old_binding) and restored.rows[penetration_stat].stat_config.field=="penetration" and not restored.values(penetration_stat).modifiable,"Retain migrated stat identity and lock: "+restored.error)
+	book.Entries.enable(book,"iron_axe","traits","great_axe",shared,false)
+	check(not Design.damage(book,"iron_axe").penetration.has(shared),"Disabling a trait removes both bonuses")
+
+
 func model_checks() -> void:
+	penetration_checks()
 	var book := Book.new()
 	var weapon := "iron_axe"
 	var iron := book.create("Materials","Test iron")
@@ -125,10 +170,18 @@ func run() -> void:
 	select_text(b.fields.link_effect,"Freeze")
 	select_text(b.fields.damage_rule,"Gain additional damage")
 	b.fields.damage_amount.value = 20
+	select_text(b.fields.penetration_target,"Armour")
+	b.fields.penetration.value = 40
+	check(Design.damage(b.work,"iron_axe").penetration.winter_edge.target=="Armour","Armour target is independent of frost damage")
+	select_text(b.fields.penetration_target,"Match damage type (Frost)")
+	b.fields.flat_penetration.value = 5
+	b.fields.allow_penetration_override.button_pressed = true
 	b.fields.allow_damage_override.button_pressed = true
 	b.open_group("Traits")
 	b.fields.trait_winter_edge.pressed.emit()
 	b.fields.damage_amount.value = 30
+	b.fields.penetration.value = 60
+	b.fields.flat_penetration.value = 8
 	b.fields.variant.pressed.emit()
 	b.fields.trait_name.text_changed.emit("Winter edge II")
 	b.fields.create_trait.pressed.emit()
@@ -138,7 +191,13 @@ func run() -> void:
 	b.open_group("Damage")
 	b.fields.base_damage.value = 120
 	b.fields.base_damage.value = 80
+	check(not b.fields.has("armour_penetration") and not b.fields.has("flat_penetration") and not b.fields.has("penetration"),"Read-only damage page")
+	check(b.fields.has("penetration_winter_edge_ii"),"Clickable penetration source")
 	await capture("weapon-damage")
+	b.fields.penetration_winter_edge_ii.pressed.emit()
+	check(b.linked=="winter_edge_ii" and b.fields.penetration.value==60 and b.fields.flat_penetration.value==8,"Open the variant with both copied amounts")
+	b.fields.back.pressed.emit()
+	check(b.group=="Damage","Return to damage from a penetration source")
 	b.open_group("Effects")
 	b.fields.fx_fx_freeze.pressed.emit()
 	check(b.body.get_children().any(func(node): return node is Label and node.text.begins_with("Target") and node.size.y>10),"Visible expanded details")
@@ -157,6 +216,9 @@ func run() -> void:
 	check(reopened.values("iron_axe").traits==["winter_edge_ii"],"Assignment saved")
 	check(reopened.values("winter_edge_ii").effects==["fx_freeze"],"Shared link survived")
 	check(reopened.values("steel_axe").traits.is_empty(),"Other axes unchanged")
+	var piercing: Dictionary = Design.damage(reopened,"iron_axe").penetration.winter_edge_ii
+	check(piercing.target=="Frost" and piercing.percent==60 and piercing.points==8,"Penetration follows frost damage and survives save")
+	check(reopened.values("winter_edge").penetration==40 and reopened.values("winter_edge").flat_penetration==5,"Shared values are unchanged")
 	var stats := Stats.new(reopened)
 	stats.compute("erik","iron_axe")
 	check(stats.active_links.count("fx_freeze")==1 and "frost_nova" in stats.grants,"Weapon grants reach stats")

@@ -770,9 +770,10 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 
 ## Armour penetration and team armour reduction
 
-- [ ] Under **Weapons → Damage**, start with no penetration entries unless inherited. **Add penetration** lets the designer choose the defence to ignore and enter points, a percentage or both directly on the weapon. Use the same controls for new defences. Support individual overrides and resetting to the inherited entry.
+- [x] Grant weapon penetration exclusively through traits, including traits supplied by weapon types or materials. **Weapons → Damage → Penetration from traits** lists each source and opens its assignment. Set the defence and percentage, points or both in the trait definition. Allow individual numeric overrides when exposed. Reset each number independently.
 - [ ] Test Frostbite with 10 points and 15% penetration against physical armour and a separate 20% penetration against frost resistance. Verify that changing one entry leaves the other defence untouched. Use the same [percentage-first rule](#flat-points-and-percentages) for each defence.
-- [ ] Use the shared modifier system for direct entries and other sources such as an optional **Armour Piercing** trait on war picks. Show the resolved values and their sources on the attack. Review existing weapon values before replacing the old percentage field so that no bonus is lost or applied twice.
+- [x] Preserve older weapon and type values as trait grants. [Verify](../../tests/game_lab_weapon_design.gd) that explicit zeroes, inherited values and saved variants survive a round trip. Check both locked and modifiable penetration on the trait.
+- [ ] Show the resolved penetration values for the attack in Playtest once combat evaluates armour and resistances. Keep the weapon breakdown independent of characters and live effects.
 - [ ] Try a material trait, a concentrated thrust, proficiency, the Knowledge of Armour passive, an enchantment and a bonus against Exposed. Piercing damage already uses the armour's piercing protection. Require an explicit source for any extra penetration. Leave hardness, sharpness, contact angle and velocity as possible future experiments.
 - [ ] **Penetration** lets one attack ignore protection. **Armour reduction** weakens the target's protection for everyone within the status's scope. Track the affected body part and duration. Verify the reduction expires even if the wearer remains unstable.
 
@@ -789,7 +790,7 @@ Use the [shared calculation settings](#automatic-grouping-by-property) for armou
 | 200 | 160 | 120 |
 | 400 | 360 | 240 |
 
-- [ ] Apply shared armour reductions first. For each defence, apply the combined percentage penetration for this attack, then subtract flat penetration points. Stop at zero protection and use the result to calculate damage. Test 150 protection with a skill that ignores 40% and a weapon that ignores 20 points. Expect 150 → 90 → 70 regardless of equip order.
+- [ ] Apply shared armour reductions first. For each defence, apply the combined percentage penetration for this attack, then subtract flat penetration points. Stop at zero protection and use the result to calculate damage. Test 150 protection with a skill that ignores 40% and a weapon trait that ignores 20 points. Expect 150 → 90 → 70 regardless of equip order.
 - [ ] Try **Armour Piercer** (15% ignored), **Needle Point** (thrust bonus), **Exploit Weakness** (bonus against Exposed) and **Relentless Strikes** (repeated hits on the same body part). Compare **Sunder** (chance of shared reduction), **Corrosive** (gradual reduction) and **Ethereal Edge** (part of the damage bypasses physical armour). Show the difference between ignoring protection points and bypassing armour with a portion of the damage.
 
 ### Warrior and rogue against a knight
@@ -1102,7 +1103,7 @@ RPG-156 completes [one-attack targeting](README.md#target-one-attack-rpg-156) an
 - [ ] In the item or type editor, choose **Add trait** and expand the assigned trait. Show only the exposed controls. Label each **Default**, **Inherited from…** or **Local**. Provide **Reset** per parameter, **View trait definition**, **Save** and **Cancel**. Warn before changing a shared definition and list affected users.
 - [ ] Save only the trait reference and the fields explicitly overridden at each level. A local change to one parameter must preserve inheritance for every other field. Reset removes the local value and follows the current parent value. Apply live character and status modifiers after resolving the definition, type and item values.
 - [ ] Assign Sharpenable to Great Axe with maximum sharpness 100, maximum damage bonus 20% and loss of 0.5 points per qualifying hit. Keep the eligible damage types fixed in the trait. On one unique axe, set the bonus to 30% and loss to 0.2. Change the shared maximum to 120 and check that both axes inherit it. Verify the ordinary axe still uses 20% and 0.5.
-- [ ] Give Armour Piercing a shared default of 0 flat points and 10% penetration. Set an Iron War Pick to 15% and a Mithril War Pick to 25% using the same trait. Edit the shared flat value and check that it reaches both picks without changing either percentage.
+- [ ] Give the Armour Piercing trait a shared default of 0 flat points and 10% penetration. Set an Iron War Pick to 15% and a Mithril War Pick to 25% using the same trait. Edit the shared flat value and check that it reaches both picks without changing either percentage.
 
 ### One Concussive trait on three weapons
 

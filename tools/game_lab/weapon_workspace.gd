@@ -71,7 +71,7 @@ func _extra_keys(title: String) -> Array:
 	match title:
 		"Physical": return ["material","durability","wear_per_hit","max_effectiveness","effectiveness_loss"]
 		"Identity": return ["icon_path","model_path","rarity","value_bonus"]
-		"Damage": return ["flat_penetration","primary_damage"]
+		"Damage": return ["primary_damage"]
 		"Requirements": return ["requirements"]
 		"Skills": return ["grants"] + work.properties(kind).keys().filter(func(k): return k.begins_with("slot_") or k.begins_with("unlock_"))
 	return []
@@ -295,11 +295,14 @@ func _design_page(title: String) -> bool:
 			_material_source(data,"base_damage")
 			_number("base_damage")
 			var first := body.get_child_count()
-			_damage_report()
+			var report := Design.damage(work,id)
+			_damage_report(report)
+			_bar("Penetration from traits")
+			var boundary := body.get_child(-1)
 			fields.base_damage.value_changed.connect(func(_value):
-				_redraw_damage(first))
-			_number("armour_penetration")
-			_number("flat_penetration")
+				_redraw_damage(first,boundary.get_index()))
+			_penetration_report(report.penetration)
+			_bar("Planned settings")
 			for key in ["critical_chance","critical_damage","attack_speed"]:
 				_edit_number(key,key.capitalize()+"   ·   Planned",work.properties(kind)[key],data[key],func(_n): pass).editable = false
 		"Impact","Defence":
@@ -412,9 +415,8 @@ func _material_source(data: Dictionary, key: String) -> void:
 	y += 43
 
 
-func _redraw_damage(first: int) -> void:
+func _redraw_damage(first: int, last: int) -> void:
 	# A live change must not replace the spin box while its text field has focus.
-	var last: int = fields.armour_penetration.get_parent().get_index()
 	var previous := y
 	var start: float = body.get_child(first).position.y
 	var end: float = body.get_child(last).position.y
@@ -423,7 +425,7 @@ func _redraw_damage(first: int) -> void:
 		body.remove_child(child)
 		child.queue_free()
 	y = int(start)
-	_damage_report()
+	_damage_report(Design.damage(work,id))
 	var delta := y-int(end)
 	for child in suffix:
 		body.move_child(child,-1)
@@ -432,8 +434,7 @@ func _redraw_damage(first: int) -> void:
 	body.custom_minimum_size.y = y+5
 
 
-func _damage_report() -> void:
-	var calc := Design.damage(work,id)
+func _damage_report(calc: Dictionary) -> void:
 	_bar("Damage before defences")
 	if calc.conflict:
 		_line("Conversions exceed the available base. Review your traits.",GOLD)
@@ -448,11 +449,27 @@ func _damage_report() -> void:
 		_line(k+"    "+text,INK)
 		_trait_links(calc.sources.get(k,[]))
 	_line("Total    "+_value(total,"")+(" – "+_value(upper,"") if upper != total else ""),MINT)
-	for k in calc.penetration:
-		_line("%s penetration   %s%%   ·   %s" % [calc.penetration[k][0],calc.penetration[k][1],work.title(k)])
 	for k in calc.inactive:
 		_line(work.title(k)+"   ·   No matching damage to change.", GOLD)
-	_action("Open traits  ›",10,175,open_group.bind("Traits"))
+
+func _penetration_text(entry: Dictionary) -> String:
+	var amounts := []
+	if entry.percent: amounts.append(_value(entry.percent,"%"))
+	if entry.points: amounts.append(_value(entry.points,"pts"))
+	return entry.target+" penetration    "+(" and ".join(amounts) if amounts else "None")
+
+
+func _penetration_report(entries: Dictionary) -> void:
+	if entries.is_empty():
+		_line("No trait grants penetration. Add or create a trait to ignore some armour or resistance.")
+	for key in entries:
+		var b := _action(work.title(key)+"   ›",10,227,_enter.bind("Trait",key),"penetration_"+key)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var amount := label(body,Rect2(247,y,346,34),_penetration_text(entries[key]),14,INK)
+		amount.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		amount.tooltip_text = amount.text
+		y += 42
+	_action("Open traits  ›",10,175,open_group.bind("Traits"),"open_traits")
 	y += 45
 
 

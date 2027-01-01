@@ -10,7 +10,7 @@ const GRIPS := ["one_handed", "two_handed"]
 const METHODS := ["melee", "ranged", "spellcasting"]
 const EXTRA := {
 	"one_handed": [false], "two_handed": [true], "melee": [true], "ranged": [false], "spellcasting": [false],
-	"length": [100, 1, 1000, 0.1, "cm"], "armour_penetration": [0, 0, 100, 1, "%"],
+	"length": [100, 1, 1000, 0.1, "cm"],
 	"critical_chance": [0, 0, 100, 1, "%"], "block_efficiency": [50, 0, 100, 1, "%"],
 	"parry_efficiency": [100, 0, 200, 1, "%"], "durability": [100, 1, 10000, 1, "pts"],
 	"wear_per_hit": [1, 0, 100, 0.1, "pts"], "min_level": [1, 1, 999, 1, ""],
@@ -29,7 +29,7 @@ static func extend(kind: String, fields: Dictionary) -> void:
 				"max_effectiveness":[100, 1, 1000, 1, "%"], "effectiveness_loss":[0, 0, 100, 0.1, "pts"],
 				"critical_damage":[150, 0, 1000, 1, "%"], "icon_path":["","text"], "model_path":["","text"],
 				"rarity":["Common",["Common","Uncommon","Rare","Epic","Legendary"]],
-				"value_bonus":[0,0,10000000,1,"gold"], "flat_penetration":[0,0,10000,1,"pts"],
+				"value_bonus":[0,0,10000000,1,"gold"],
 				"grants":[[], "@Skills"], "requirements":[[], "@Conditions"], "ammunition":["","@Selections"]
 			})
 			for slot in SLOTS:
@@ -55,7 +55,9 @@ static func extend(kind: String, fields: Dictionary) -> void:
 				"warn_traits":[[], "@Traits"], "compatibility_note":["","text"], "trait_value":[0,0,10000000,1,"gold"],
 				"damage_rule":["None", OPERATIONS], "damage_source":["All physical damage", SOURCES],
 				"damage_type":["Frost", DAMAGE], "damage_amount":[0,-100,10000,0.1,""],
-				"damage_max":[0,0,10000,0.1,"pts"], "penetration":[0,0,100,0.1,"%"],
+				"damage_max":[0,0,10000,0.1,"pts"],
+				"penetration_target":["Damage type",["Damage type","Armour"] + DAMAGE],
+				"penetration":[0,0,100,0.1,"%"], "flat_penetration":[0,0,10000,1,"pts"],
 				"allow_damage_override":[false], "allow_penetration_override":[false]})
 
 

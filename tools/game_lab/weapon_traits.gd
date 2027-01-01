@@ -77,11 +77,12 @@ func _trait_list() -> void:
 
 
 func _contents(k: String) -> String:
-	var data := work.values(k)
+	var data := Design.trait_data(work,id,k)
 	var parts: Array = (data.modifiers+data.effects+data.grants).map(work.title)
 	if data.damage_rule == "Increase or decrease": parts.append(data.damage_source)
 	elif data.damage_rule != "None": parts.append(data.damage_type+" damage")
-	if data.penetration: parts.append(data.damage_type+" penetration")
+	var entry := Design.effective_penetration(work,id,k,data)
+	if entry.percent or entry.points: parts.append(_penetration_text(entry))
 	return ", ".join(parts) if parts else "No bonuses yet"
 
 
@@ -212,7 +213,10 @@ func _trait() -> void:
 		if data.allow_damage_override:
 			_param(g,"damage_amount")
 			if data.damage_max: _param(g,"damage_max")
-		if data.allow_penetration_override: _param(g,"penetration")
+		if data.allow_penetration_override:
+			_line(Design.penetration(data).target+" penetration",MINT)
+			_param(g,"penetration")
+			_param(g,"flat_penetration")
 		for fx in data.effects:
 			for field in ["chance","amount","duration"]:
 				if work.values(fx).get("expose_"+field,false): _param(g,field,fx)
@@ -222,7 +226,8 @@ func _trait() -> void:
 		if data.damage_rule != "Increase or decrease": text += "   →   "+data.damage_type
 		if not data.allow_damage_override: text += "    "+str(data.damage_amount)+(" pts" if data.damage_rule=="Add damage" else "%")
 		_line(text,MINT)
-	if data.penetration and not data.allow_penetration_override: _line("%s penetration   %s%%" % [data.damage_type,data.penetration])
+	var entry := Design.effective_penetration(work,id,key,data)
+	if entry.percent or entry.points: _line(_penetration_text(entry),MINT)
 	for section in ["effects","modifiers","grants"]:
 		if data[section]: _bar("Granted skills" if section=="grants" else section.capitalize())
 		for target in data[section]:
@@ -249,6 +254,8 @@ func _param(g: Dictionary, field: String, fx := "") -> void:
 		_refresh(),"reset_"+key)
 	reset.disabled = value == base
 	var caption := (work.title(fx)+" · " if fx else "")+field.capitalize()
+	if field == "penetration": caption = "Percentage ignored"
+	if field == "flat_penetration": caption = "Points ignored"
 	_edit_number(key,caption,spec,value,func(n):
 		Book.Entries.override_value(work,id,"traits",g.source,g.id,field,n,fx)
 		reset.disabled = is_equal_approx(n,float(base))
@@ -300,8 +307,18 @@ func _trait_editor() -> void:
 		_control(k,"damage_amount","Amount" if data.damage_rule=="Add damage" else "Percentage")
 		if data.damage_rule=="Add damage": _control(k,"damage_max","Range maximum (0 for fixed)")
 		_control(k,"allow_damage_override","Allow this weapon to change the amount")
-	if data.damage_rule in ["None","Increase or decrease"]: _control(k,"damage_type","Penetration type")
-	_control(k,"penetration",data.damage_type+" penetration")
+	_bar("Penetration")
+	var targets := ["Damage type","Armour"] + Book.S.Gear.DAMAGE
+	var names := targets.duplicate()
+	names[0] = "Match damage type (" + data.damage_type + ")"
+	if data.damage_rule in ["None","Increase or decrease"]:
+		targets.pop_front()
+		names.pop_front()
+	var selection: String = data.penetration_target if "Damage type" in targets else Design.penetration(data).target
+	_choice("penetration_target","Defence to ignore",targets,names,selection,func(next): _set_value(k,"penetration_target",next))
+	_control(k,"penetration","Percentage ignored")
+	_control(k,"flat_penetration","Points ignored")
+	_line("Use a percentage, points or both. Leave both at zero for no penetration.")
 	_control(k,"allow_penetration_override","Allow this weapon to change penetration")
 	_control(k,"trait_value","Added value")
 

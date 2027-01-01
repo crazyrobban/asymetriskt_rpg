@@ -689,7 +689,12 @@ func restore_data(state: Variant, require_starter := true, draft := false) -> bo
 		return false
 	var original := data()
 	install(state)
+	rows = rows.duplicate()
+	var legacy := Weapons.extract_legacy(rows)
 	error = validate(require_starter, draft)
+	if not error and legacy:
+		error = Weapons.migrate_legacy(self,legacy)
+		if not error: error = validate(require_starter,draft)
 	if error:
 		install(original)
 		return false

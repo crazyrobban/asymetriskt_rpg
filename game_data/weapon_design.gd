@@ -4,6 +4,75 @@ const Gear := preload("res://game_data/weapon_properties.gd")
 const SCALED := {"mass":"weight_factor", "base_damage":"damage_factor", "durability":"weapon_durability"}
 
 
+# Older drafts stored two independently inherited values on weapons and types.
+# Copy only affected rows so a rejected load never edits the caller's snapshot.
+const LEGACY := {"armour_penetration":"penetration", "flat_penetration":"flat_penetration"}
+
+
+static func extract_legacy(rows: Dictionary) -> Dictionary:
+	var legacy := {}
+	for id in rows:
+		var row = rows[id]
+		if not row is Dictionary: continue
+		# Field-backed stats may have been registered even when no weapon
+		# changed the default. Keep the stat ID and its modifiable setting.
+		if row.get("kind") == "Stats" and row.get("stat_config") is Dictionary:
+			var cfg: Dictionary = row.stat_config
+			if cfg.get("field") in LEGACY and cfg.get("modes") is Dictionary and cfg.modes.has("Weapons"):
+				rows[id] = row.duplicate(true)
+				rows[id].stat_config.field = LEGACY[cfg.field]
+				rows[id].stat_config.modes = {"Traits":"Universal"}
+		if row.get("kind") not in ["Weapons","Weapon types"]: continue
+		if not row.get("fields") is Dictionary: continue
+		for field in LEGACY:
+			if not row.fields.has(field): continue
+			if not legacy.has(id):
+				rows[id] = row.duplicate(true)
+				legacy[id] = {}
+			legacy[id][field] = row.fields[field]
+			rows[id].fields.erase(field)
+	return legacy
+
+
+static func migrate_legacy(book, legacy: Dictionary) -> String:
+	# Validate and resolve parent chains before adding grants. Stable IDs let
+	# project drafts and independently read published snapshots agree.
+	var created := {}
+	for id in legacy:
+		for field in legacy[id]:
+			var amount = legacy[id][field]
+			var key: String = LEGACY[field]
+			if not book._valid_property(book.properties("Traits")[key],amount):
+				return "Invalid penetration on "+book.title(id)
+			if not amount: continue
+			var uuid: String = book.Ids.original(field+"/"+book.rows[id].uuid)
+			var link: String = book.unique_key("armour_piercing_"+uuid)
+			var caption: String = "Armour piercing " + ("%" if key=="penetration" else "points") + " · " + book.title(id)
+			book.rows[link] = {"kind":"Traits","title":caption.left(55),"uuid":uuid,"parent":"","note":"","moves":{},
+				"fields":{"penetration_target":"Armour",key:amount,"allow_penetration_override":true}}
+			created.get_or_add(id,{})[field] = link
+	var items: Array = book.ids("Weapon types")+book.ids("Weapons")
+	items.sort_custom(func(a,b): return book.lineage(a).size() < book.lineage(b).size())
+	for id in items:
+		var desired := {}
+		var generated := []
+		for owner in book.lineage(id):
+			for field in legacy.get(owner,{}):
+				var link: String = created.get(owner,{}).get(field,"")
+				desired[field] = link
+				if link: generated.append(link)
+		if not generated: continue
+		var active: Array = book.Entries.resolve(book,id,"traits").ids
+		var next := active.duplicate()
+		for link in generated:
+			if link not in desired.values(): next.erase(link)
+			elif link not in next: next.append(link)
+		if active != next:
+			book.rows[id] = book.rows[id].duplicate(true)
+			book.Entries.edit_list(book,id,"traits",next)
+	return ""
+
+
 static func automatic(book, id: String, key: String, material: String):
 	var spec = book.properties("Weapons")[key]
 	var base = book.values(book.rows[id].parent).get(key, spec.default_value)
@@ -64,6 +133,35 @@ static func trait_data(book, weapon: String, key: String) -> Dictionary:
 	return book.values(key).merged(state.settings.get(key, {}), true)
 
 
+static func penetration(data: Dictionary) -> Dictionary:
+	var target: String = data.damage_type if data.penetration_target == "Damage type" else data.penetration_target
+	return {"target":target, "percent":data.penetration, "points":data.flat_penetration}
+
+
+# Use assigned amounts as the bases for registered trait stats. The shared
+# graph handles scaling, limits and locked stats without a simulated wielder.
+static func effective_penetration(book, weapon: String, key: String, data: Dictionary) -> Dictionary:
+	var inputs := {}
+	var fields := {}
+	for stat in book.stat_ids():
+		var cfg: Dictionary = book.rows[stat].get("stat_config",{})
+		if cfg.get("field") not in ["penetration","flat_penetration"]: continue
+		if not cfg.get("modes",{}).has("Traits"): continue
+		inputs[stat] = data[cfg.field]
+		fields[stat] = cfg.field
+	if not inputs: return penetration(data)
+	var graph = book.Graph.new(book,"",weapon)
+	graph.bind(key,inputs,{})
+	var result := data.duplicate()
+	for stat in inputs:
+		var field: String = fields[stat]
+		var item: Dictionary = graph.resolve(key,stat)
+		if not item.has("effective") or item.has("problem"): continue
+		var spec = book.properties("Traits")[field]
+		result[field] = clampf(item.effective,spec.minimum,spec.maximum)
+	return penetration(result)
+
+
 static func damage(book, weapon: String) -> Dictionary:
 	var data: Dictionary = book.values(weapon)
 	var primary: String = data.get("primary_damage","Slashing")
@@ -73,12 +171,13 @@ static func damage(book, weapon: String) -> Dictionary:
 	var sources := {}
 	var changes := {}
 	var inactive := []
-	var penetration := {}
+	var piercing := {}
 	var converted := 0.0
 	for key in data.traits:
 		var item := trait_data(book,weapon,key)
 		var dest: String = item.damage_type
-		if item.penetration: penetration[key] = [dest, item.penetration]
+		var entry := effective_penetration(book,weapon,key,item)
+		if entry.percent or entry.points: piercing[key] = entry
 		var op: String = item.damage_rule
 		if op == "None": continue
 		var amount: float = item.damage_amount
@@ -111,7 +210,7 @@ static func damage(book, weapon: String) -> Dictionary:
 	for dest in rates:
 		for totals in [low, high]:
 			totals[dest] = maxf(0,book.change(totals[dest],"Percent",rates[dest]))
-	return {"low":low,"high":high,"sources":sources,"inactive":inactive,"penetration":penetration,
+	return {"low":low,"high":high,"sources":sources,"inactive":inactive,"penetration":piercing,
 		"conflict":converted > original[primary]}
 
 
@@ -136,7 +235,7 @@ static func parameters(book, _target: String, token: String, patches: Dictionary
 
 static func apply_variant(book, weapon: String, original: String, copy: String) -> void:
 	var cfg := trait_data(book,weapon,original)
-	for k in ["damage_amount","damage_max","penetration"]:
+	for k in ["damage_amount","damage_max","penetration","flat_penetration"]:
 		book.edit_field(copy,k,cfg[k])
 	var current: Array = book.values(original).effects
 	var copied: Array = book.values(copy).effects

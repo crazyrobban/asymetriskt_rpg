@@ -10,7 +10,7 @@ const LABELS := {
 }
 const GROUPS := {
 	"Physical": ["mass", "reach", "length"],
-	"Damage": ["base_damage", "armour_penetration", "critical_chance"],
+	"Damage": ["base_damage", "critical_chance"],
 	"Handling": ["handling", "attack_speed"],
 	"Impact": ["push", "stagger"],
 	"Defence": ["block_efficiency", "parry_efficiency"],
@@ -28,7 +28,6 @@ const HELP := {
 	"reach": "How far the weapon reaches from the grip. Increase this to make contact from farther away.",
 	"length": "The total length, including the handle. Use reach to set the distance at which a hit can land.",
 	"base_damage": "Damage before the skill changes it. With 40 base damage, an attack set to 150% deals 60 damage before other bonuses.",
-	"armour_penetration": "The share of armour a hit could ignore. Set this higher for a weapon designed to pierce armour.",
 	"critical_chance": "How often a hit could be critical. A value of 10% means roughly one hit in ten.",
 	"handling": "Increase this to bring the weapon into a swing sooner. It affects the early phases of a swing.",
 	"attack_speed": "Increase this to shorten the swing. Check the hit and cancellation windows in Actions after changing it.",
