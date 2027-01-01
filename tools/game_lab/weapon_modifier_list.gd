@@ -9,7 +9,7 @@ static func page(ui) -> void:
 	var id: String = ui.id
 	ui._help("Modifiers","Choose Edit to change an amount or give it a local name. You can also edit a trait’s modifier in Traits.",
 		"Confirm keeps the change in your draft. Cancel discards the open row. Only Save writes the draft.",
-		"Green values have changed here. A lock means the source controls the amount. Click a name to inspect its definition.")
+		"Green values have changed here. A lock means the source controls the amount. See the source in Edit or Details. Open Shared definitions to inspect it.")
 	var direct: Dictionary = book.Entries.resolve(book,id,"modifiers")
 	var choices: Array = book.ids("Modifiers").filter(func(k): return k not in direct.ids and not direct.disabled.any(func(g): return g.id==k))
 	var picker := picker_for(ui,choices,"+ Add modifier",func(k):
@@ -35,14 +35,9 @@ static func page(ui) -> void:
 		visible = ui._search_list("modifiers",records,"Find a modifier, stat or source").map(func(k): return int(k))
 	if not groups: ui._line("Add a modifier above or select a trait that supplies one.")
 	elif not visible: ui._line("No modifiers match these filters.")
-	var section := ""
+	if visible: header(ui)
 	for index in visible:
 		var pair: Array = groups[index]
-		var title := "From traits" if pair[1] else "On this weapon"
-		if ui.is_type and not pair[1]: title = "On this weapon type"
-		if title != section:
-			ui._bar(title)
-			section = title
 		row(ui,pair[0],pair[1])
 	if direct.disabled and ui._fold("disabled_modifiers","Disabled modifiers  (%d)" % direct.disabled.size()):
 		for grant in direct.disabled:
@@ -95,26 +90,35 @@ static func describe(ui, grant: Dictionary, assignment: Dictionary) -> Dictionar
 		"modified":patch.has(field),"renamed":patch.has(label_key)}
 
 
+static func header(ui) -> void:
+	for column in [[10,205,"MODIFIER"],[223,105,"VALUE"],[330,158,"APPLIES TO"]]:
+		ui.label(ui.body,Rect2(column[0],ui.y,column[1],26),column[2],11,ui.GOLD)
+	ui.y += 28
+
+
+static func recipient(mod: Dictionary) -> String:
+	var kind: String = mod.targeting.get("kind",mod.recipient)
+	match kind:
+		"Characters": return "Wielder"
+		"Weapons": return "Weapon"
+		"Item": return "Item"
+	return kind
+
+
 static func row(ui, grant: Dictionary, assignment: Dictionary) -> void:
 	var item := describe(ui,grant,assignment)
 	var key: String = item.key
 	var top: int = ui.y
-	var name_button: Button = ui._action(item.title+"   ›",10,205,ui._enter.bind("Definition",grant.id),"name_"+key)
-	name_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	name_button.tooltip_text = item.title+"   /   Inspect "+item.original
-	if item.renamed: name_button.add_theme_color_override("font_color",ui.MINT)
+	var name_label: Label = ui.label(ui.body,Rect2(10,top,205,34),item.title,14,ui.MINT if item.renamed else ui.INK)
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.tooltip_text = item.title
+	ui.fields["name_"+key] = name_label
 	var text := Names.value(ui.work,item.data,item.value)
 	var amount: Label = ui.label(ui.body,Rect2(223,top,105,34),text,14,ui.MINT if item.modified else ui.INK)
 	amount.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	amount.tooltip_text = text+"   ·   Inherited "+Names.value(ui.work,item.data,item.base)
 	ui.fields["value_"+key] = amount
-	var source: String = assignment.id if assignment else grant.source
-	var caption: String = ui.work.title(source)
-	if source==ui.id: caption = "This type" if ui.is_type else "This weapon"
-	var navigate: Callable = ui._enter.bind("Definition",source)
-	if assignment: navigate = ui._enter.bind("Trait",source) if ui.group=="Modifiers" else ui._enter.bind("Definition",assignment.source)
-	if assignment and ui.group=="Trait": caption = ui.work.title(assignment.source)
-	ui._action(caption+"   ›",330,158,navigate,"source_"+key)
+	ui.fields["target_"+key] = ui.label(ui.body,Rect2(330,top,158,34),recipient(item.data),14,ui.INK)
 	var edit: Button = ui._action("Details" if item.locked else "Edit",496,96,expand.bind(ui,item,top+38,false),"edit_"+key)
 	if item.locked:
 		edit.tooltip_text = "Locked amount. View details or change the local name."
@@ -155,9 +159,20 @@ static func expand(ui, item: Dictionary, top: int, adding: bool) -> void:
 	if not item.assignment and not adding:
 		var local: bool = item.grant.source==ui.id
 		ui.fields["remove_"+key] = ui.button(box,Rect2(441,6,132,32),"Remove" if local else "Disable",remove.bind(ui,item.grant))
-	var detail: String = book.title(mod.stat)+"   ·   "+mod.operation+"   ·   "+mod.targeting.get("kind",mod.recipient)
+	var origin: String = book.title(item.grant.source)
+	if item.assignment:
+		origin = book.title(item.assignment.id)+" (Trait)"
+		if item.assignment.source!=ui.id: origin += "   ·   "+book.title(item.assignment.source)
+	elif item.grant.source==ui.id:
+		origin = "This weapon type" if ui.is_type else "This weapon"
+	var detail: String = "Applies to "+recipient(mod)+"   ·   "+book.title(mod.stat)+"   ·   "+mod.operation
 	if mod.condition: detail += "   ·   When "+book.title(mod.condition)
-	ui._words(box,Rect2(14,41,553,47),detail,14,ui.DIM)
+	var provider: Label = ui.label(box,Rect2(14,39,553,22),"Provided by   ·   "+origin,14,ui.DIM)
+	var rule: Label = ui.label(box,Rect2(14,61,553,22),detail,14,ui.DIM)
+	for text in [provider,rule]:
+		text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		text.tooltip_text = text.text
+	ui.fields["provider_"+key] = provider
 	var input := LineEdit.new()
 	input.max_length = 55
 	input.text = item.custom if item.renamed else ""

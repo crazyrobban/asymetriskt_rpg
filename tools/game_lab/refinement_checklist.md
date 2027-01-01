@@ -2006,12 +2006,17 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 - [ ] Find Great Axe under **Core → Types → Weapon types**, Frostbite under **Content → Equipment → Weapons** and Frozen under **Systems → Effects → Statuses**. When creating a weapon, allow a missing type or material to be created inline. Return to the weapon draft with the new definition selected and verify that it appears under Core.
 - [ ] Keep animation editing in **Animation**, behaviour profiles, personality, strategy and perception in **AI & Behaviour**, and temporary experiments in **Playtest**. Preserve links from the relevant Game Data definitions to those editors.
 
+### Keep users in their current editing context
+
+- [x] In weapon modifier rows, show the name, current value and who or what it affects. Keep names and targets as plain text. Show who provides the modifier and how it works inside Edit or Details. Use **Shared definitions** for deliberate navigation.
+- [ ] Review the other Game Lab editors. Put relevant information where the user is working. Avoid turning names and sources into navigation buttons by default. Group intentional navigation separately and preserve the draft and return position.
+
 ### Names and editable lists
 
 Apply both principles across Game Lab wherever values can vary by assignment.
 
 - [x] **Keep names independent of values.** Suggest a descriptive name from the target and operation. Allow a custom name. Show the current signed amount and unit separately, using the effective assignment. Keep the source identity stable when names or amounts change. Implemented for weapon modifiers.
-- [x] **Show compact rows until someone chooses Edit.** Show the name, value, clickable source, modified state and locks. Expand new assignments automatically. Confirm applies the row to the draft and collapses it. Cancel leaves the previous assignment intact. Restore inherited is selective. Save remains the final draft action. Implemented in Modifiers and the modifier rows in Traits.
+- [x] **Show compact rows until someone chooses Edit.** Show the name, value, target, modified state and locks. Keep source information in the expanded row. Expand new assignments automatically. Confirm applies the row to the draft and collapses it. Cancel leaves the previous assignment intact. Restore inherited is selective. Save remains the final draft action. Implemented in Modifiers and the modifier rows in Traits.
 - [ ] Review other Game Lab lists for the same patterns during the interface audit. Check names, signed units, inherited values, custom names, locks, keyboard use and cancellation.
 
 ### Local edits and shared definitions

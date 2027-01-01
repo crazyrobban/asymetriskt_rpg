@@ -231,7 +231,7 @@ func _trait() -> void:
 			_param(g,"flat_penetration")
 		for fx in data.effects:
 			_effect_params(g,fx)
-		if data.modifiers: _bar("Modifiers")
+		if data.modifiers: ModifierList.header(self)
 		for modifier in Book.Entries.resolve(work,key,"modifiers").active:
 			ModifierList.row(self,modifier,g)
 	if data.damage_rule != "None":
