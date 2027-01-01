@@ -8,25 +8,27 @@ const OUTFITS := {
 	"Shirt": RANGER, "IronChain": CHAIN, "IronScale": SCALE, "Oriental": SAMURAI,
 	"IronPlate": IRON, "SteelPlate": STEEL, "Robes": ROBE, "Brigandine": BRIGANDINE,
 }
-# Body of plate, metal edging, facing cloth, shadow cloth, enamel or stone.
+# Body of plate, metal edging, facing cloth, shadow cloth, repair thread.
 const SWATCHES := [
 	["646970", "c38c46", "76402c", "38211c", "cda361"],
-	["69321b", "e0a351", "193e3a", "10252a", "218c76"],
-	["6f767d", "bfc8cb", "822537", "341c27", "b92e31"],
-	["467082", "d59851", "155060", "0e2234", "47e3d4"],
-	["941d16", "edb75d", "232036", "100f21", "da3921"],
-	["454e5e", "9ea7aa", "6e2121", "261d22", "a72d1e"],
-	["aec6d9", "e7af52", "244983", "101e3e", "388bfc"],
-	["8c6656", "dca655", "51316e", "221937", "55dee7"],
-	["75746d", "ac986e", "895033", "39332b", "b19d75"],
+	["633b26", "a28a62", "314033", "272921", "797856"], # Beeswax and moss
+	["656563", "a89f81", "6e2d29", "372424", "8a4c33"], # Madder and mail
+	["505854", "96957d", "494b36", "222e2b", "69796b"], # Smoked scales
+	["562625", "907550", "302d32", "1f1d21", "6d3731"], # Lacquer and cord
+	["383a3d", "79776d", "473127", "282724", "6a4940"], # Blackened iron
+	["7c8284", "aba084", "374659", "252932", "5a7887"], # Burnished steel
+	["777269", "ae9369", "413548", "282632", "71776a"], # Faded logwood
+	["74736c", "a5906c", "703823", "37332b", "a68a62"], # Russet canvas
 ]
 
 
 static func dye(material: ShaderMaterial, family: int) -> void:
 	var colors: Array = SWATCHES[family]
 	material.set_shader_parameter("family", family)
+	material.set_shader_parameter("patina", preload("res://player/armor/patina.png"))
+	material.set_shader_parameter("relief", preload("res://player/skin/relief.png"))
 	material.set_shader_parameter("plate", Color(colors[0]))
 	material.set_shader_parameter("edging", Color(colors[1]))
 	material.set_shader_parameter("wool", Color(colors[2]))
 	material.set_shader_parameter("lining_dye", Color(colors[3]))
-	material.set_shader_parameter("jewel", Color(colors[4]))
+	material.set_shader_parameter("thread_dye", Color(colors[4]))

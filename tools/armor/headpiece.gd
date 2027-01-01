@@ -66,24 +66,24 @@ func helm(rig: Skeleton3D) -> void:
 	for i in 8:
 		var x := i * w / 8.0
 		var broad := i % 2 == 0
-		var width := 28 if broad else 8
+		var width := 22 if broad else 7
 		panel(Vector2(width, 152), 4 if broad else 2, 14,
-				(OXBLOOD | TOOLED) if broad else BARK, func(u: float, v: float) -> Vector3:
+				(OXBLOOD | SEWN) if broad else BARK, func(u: float, v: float) -> Vector3:
 					return Vector3(x + width * (u - 0.5) * (1.0 + v * v), 1721 + v * 167, 4)
 		, 5)
 		if broad:
-			stud(Vector3(x, 1756, 4), 3.8)
-	band(1881, 25, 7, BRONZE, 32, 4, 8)
-	band(1720, 39, 6, BARK | TOOLED, 56, 6, 10)
+			stud(Vector3(x, 1756, 4), 3.7, BRONZE)
+	band(1881, 25, 6, BARK, 32, 4, 8)
+	band(1720, 35, 6, BARK | SEWN, 56, 6, 10)
 	band(1702, 7, 9, OXBLOOD, 56, 2, 6)
-	for i in 16:
-		stud(Vector3(i * w / 16.0, 1719, 7), 4)
-	# A brow lozenge with a dark inset, clear of the line of sight.
-	panel(Vector2(51, 57), 8, 8, BRASS, func(u: float, v: float) -> Vector3:
-		return Vector3((u - 0.5) * (52 - 47 * absf(2 * v - 1)), 1694 + v * 56, 12)
+	for i in 12:
+		stud(Vector3((i + .5) * w / 12.0, 1719, 7), 3.5, BRONZE)
+	# Roll the front edge over the brow to shed water.
+	panel(Vector2(214, 27), 32, 6, HIDE | SEWN, func(u: float, v: float) -> Vector3:
+		var t := u * 2.0 - 1
+		var brow := (1.0 - t * t) * (1.0 - v)
+		return Vector3(107 * t, 1696 + 23 * v + 6 * brow, 8.0 + 20 * brow)
 	, 7)
-	patch(Vector3(0, 1722, 15), Vector2(26, 31), OXBLOOD, 19, 5)
-	stud(Vector3(0, 1722, 16), 6.8)
 	# Neck skirt, open from temple to temple.
 	panel(Vector2(420, 104), 42, 9, BARK | SEWN, func(u: float, v: float) -> Vector3:
 		var t := u * 2.0 - 1.0
@@ -97,10 +97,10 @@ func helm(rig: Skeleton3D) -> void:
 			var a := x + (v - 1.0) * 24.0 * s + t * lerpf(44.0, 59.0, v)
 			return Vector3(a, 1575 + arc + (133 - arc) * v, 6.0)
 		, 9)
-		line(Vector3(108 * s, 1595, 10), Vector3(150 * s, 1705, 10), 25, OXBLOOD | TOOLED, 12, 6, 4)
+		line(Vector3(108 * s, 1595, 10), Vector3(150 * s, 1705, 10), 21, BARK | SEWN, 12, 6, 4)
 		stud(Vector3(114 * s, 1612, 12), 4.8)
 		stud(Vector3(143 * s, 1684, 11), 7.7, BRONZE, 12)
-		stud(Vector3(143 * s, 1684, 14), 3.7)
+		stud(Vector3(143 * s, 1684, 14), 3.7, IRON)
 
 # cross-section: height, half-width, front, back and half the face opening.
 # Arc length is eased separately from height so the peak projects forward.

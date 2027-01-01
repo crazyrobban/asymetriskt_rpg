@@ -7,11 +7,10 @@ const Obstacles := preload("res://player/armor/cloth_obstacles.gd")
 const Livery := preload("res://player/armor/livery.gd")
 
 
-# Depth beyond the shirt at the shoulder blades. The decorative
-# spine of a fluted cuirass stands proud of the chain or robe.
+# Allow for armor, straps and the gathered hood over the shoulder blades.
 const EASE := {
 	Livery.PLAIN: 0.0, Livery.RANGER: 0.031, Livery.CHAIN: 0.026, Livery.SCALE: 0.036,
-	Livery.SAMURAI: 0.037, Livery.IRON: 0.051, Livery.STEEL: 0.063, Livery.ROBE: 0.021,
+	Livery.SAMURAI: 0.037, Livery.IRON: 0.043, Livery.STEEL: 0.039, Livery.ROBE: 0.036,
 	Livery.BRIGANDINE: 0.032,
 }
 

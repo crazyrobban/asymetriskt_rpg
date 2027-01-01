@@ -32,7 +32,12 @@ void sample_row(ivec2 cell, vec4 w, vec4 dw, out vec3 pos, out vec3 slope) {
 }
 
 void vertex() {
+	// A worn selvedge and two shallow nicks. Resample towards the top
+	// at the hem so the simulated anchors and shadow stay in agreement.
 	vec2 grid = UV * vec2(float(LAST_X),float(LAST_Y));
+	float notch = max(.0,1.-31.*abs(UV.x-.28)) + .66*max(.0,1.-46.*abs(UV.x-.79));
+	float hem = .003 + .0021*sin(UV.x*117.) + .0009*sin(UV.x*28.) + .012*notch;
+	grid.y -= float(LAST_Y) * smoothstep(.93,1.,UV.y)*hem;
 	ivec2 cell = min(ivec2(grid),ivec2(LAST_X-1,LAST_Y-1));
 	vec2 f = grid-vec2(cell);
 	vec4 u = cubic(f.x);
@@ -65,6 +70,8 @@ void fragment() {
 	if (dot(n,VIEW) < 0.) {
 		n = -n;
 	}
+	// Work in the cloth's flat cutting pattern. The nap, seams and the
+	// darning follow a fold through both faces and every wind direction.
 	vec2 uv = UV * vec2(.64,1.);
 	float edge = min(uv.x,.64-uv.x);
 	float distance_in = min(edge,1.-uv.y);
@@ -72,34 +79,46 @@ void fragment() {
 	float aa = max(.00027,.47*max(length(dFdx(uv)),length(dFdy(uv))));
 	vec3 grain = texture(relief,uv*14.2).rgb - .5;
 	vec3 wear = texture(relief,uv*3.1).rgb - .5;
+	vec4 fray = texture(patina,uv*2.7).rgba - .5;
+	float detail = 1.-smoothstep(.0012,.004,aa);
 	vec3 pigment = swatch(wool.rgb);
 	vec3 binding = swatch(lining_dye.rgb);
 	vec3 thread = swatch(edging.rgb);
-	vec2 p = uv - vec2(.32,.43);
-	float badge = clamp(insignia(p,aa),0.,1.);
-	float frame = rule(distance_in-.017,.0024,aa) + rule(distance_in-.043,.0029,aa);
-	float stitches = rule(distance_in-.0065,.0009,aa)*smoothstep(-.4,.15,sin(863.*along));
-	float braid = scroll(vec2(along,distance_in-.030)*952.,aa*952.);
-	float bound = 1.-smoothstep(.042-aa,.042+aa,distance_in);
-	vec3 cloth = mix(pigment,binding,bound*.92);
+	vec3 cotton = swatch(thread_dye.rgb);
+	// A small, flat embroidered device high between the shoulders.
+	// Keep the bottom clear for the worn hem and a repaired tear.
+	vec2 p = (uv - vec2(.32,.33) + wear.rg*.002) * 1.53;
+	float badge = clamp(insignia(p,aa*1.53),0.,1.);
+	float binding_edge = distance_in+.002*wear.b;
+	float bound = 1.-smoothstep(.029-aa,.029+aa,binding_edge);
+	vec3 cloth = mix(pigment,binding,bound*.84);
 	if (family == 4) {
-		// Red-lacquer backing to the gold blossom.
 		cloth = mix(cloth,swatch(plate.rgb),1.-smoothstep(.155-aa,.155+aa,length(p)));
-	} else if (family == 7) {
-		vec2 repeat_uv = fract(vec2(p.x+p.y,p.x-p.y)/.063+.5)-.5;
-		float dots = rule(length(repeat_uv),.024,aa/.063);
-		cloth += vec3(.07,.04,.055)*dots;
 	}
-	float detail = 1.-smoothstep(.0012,.004,aa);
-	float wire = clamp(max(badge,frame+braid*.9+stitches*detail),0.,1.);
-	float silk = sin(2031.*(uv.x+uv.y))*sin(1765.*(uv.x-uv.y));
-	float fibre = .97 + .41*grain.r + .36*wear.b + .08*silk*detail;
-	vec3 base = mix(cloth,thread,wire*.94);
-	base *= fibre*fold_shadow*(.57+.43*smoothstep(.0,.19,UV.y));
-	base *= 1.-.27*rule(distance_in-.049,.0022,aa);
-	NORMAL = normalize(n+.105*grain);
-	ALBEDO = albedo_from_swatch(clamp(base,vec3(.01),vec3(.995)));
-	ROUGHNESS = .91-.38*wire;
-	METALLIC = .29*wire;
-	SPECULAR = .21+.25*wire;
+	float run = mix(.46,smoothstep(-.4,.15,sin(863.*along)),detail);
+	float seam = rule(binding_edge-.024,.00087,aa)*run;
+	float piping = rule(binding_edge-.011,.0022,aa);
+	float pulled = smoothstep(.02,.24,fray.b-.36*grain.g);
+	float trim = clamp(seam + .61*piping,0.,1.);
+	cloth = mix(cloth,cotton,trim*(.87-.34*pulled));
+	float yarn = sin(944.*uv.x+181.*uv.y);
+	float embroidery = badge*clamp(.83-.39*pulled+.088*yarn*detail,.0,1.);
+	cloth = mix(cloth,thread,embroidery);
+	// A few lengths of diagonal whipstitch across a mended split.
+	float join = uv.x-.124 + .173*(uv.y-.86) + .002*wear.r;
+	float split = 1.-smoothstep(.048,.054,abs(uv.y-.865));
+	float darn = rule(join,.010,aa)*rule(sin(723.*(uv.y+.42*join)),.49,aa*470.);
+	cloth *= 1.-.52*split*rule(join,.003,aa);
+	cloth = mix(cloth,cotton,split*darn*detail);
+	float twill = sin(2031.*(uv.x+uv.y))*sin(1765.*(uv.x-uv.y));
+	float fibre = .97 + .41*grain.r + .39*wear.b + .087*twill*detail;
+	fibre += .21*fray.b - .92*max(.0,-fray.a);
+	fibre *= 1.-.34*rule(binding_edge-.031,.0018,aa);
+	fibre *= fold_shadow*(.58+.42*smoothstep(.03,.19,UV.y));
+	float mud = smoothstep(.69,1.02,uv.y + .17*wear.b + .11*fray.b);
+	cloth = mix(cloth,vec3(.18,.131,.086),mud*(.27+.63*pulled));
+	NORMAL = normalize(n+.114*grain);
+	ALBEDO = albedo_from_swatch(clamp(cloth*fibre,vec3(.01),vec3(.97)));
+	ROUGHNESS = .91-.14*embroidery;
+	SPECULAR = .21+.12*embroidery;
 }

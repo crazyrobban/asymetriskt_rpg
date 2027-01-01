@@ -29,7 +29,11 @@ belt.bake(rig, "ScoutBelt")
 - Use [headpiece.gd](headpiece.gd) for headwear and [mantle.gd](mantle.gd) for the cloak attachment. The mantle and the simulated cloth share [pin positions](../../player/armor/cloak_cut.gd).
 - For a new set, define stable item IDs, `SETS` and `PROFILES` in [gear.gd](../../inventory/gear.gd). Use the chest ID as the set key. Keep existing IDs when replacing a mesh. [Wardrobe](../../player/armor/wardrobe.gd) pairs these IDs with mesh names and dyes.
 - Add a palette to [livery.gd](../../player/armor/livery.gd) and a coat and limb pattern to `CUTS` in [fit_collection.gd](fit_collection.gd). Start with [hauberk.gd](hauberk.gd) and [mail_guards.gd](mail_guards.gd) for soft armor or [cuirass.gd](cuirass.gd) and [plate_guards.gd](plate_guards.gd) for plate. [robes.gd](robes.gd) samples both trouser legs and binds each skirt panel separately.
-- [Armory](../../player/armor/armory.gdshader) and [Saddlery](../../player/armor/saddlery.gdshader) read pattern coordinates from UV, edge distances from UV2 and material and stitch flags from vertex alpha. Keep style numbers in sync with `pattern.gd`.
+- [Armory](../../player/armor/armory.gdshader) reads millimetres from UV, edge distances from UV2, contact shading, height and pattern variation from vertex RGB, and material and stitch flags from alpha. Keep the numbers in sync with `pattern.gd`.
+- Project arm guards through `cinched` so they tighten when the shirt comes off. A second fitting adjustment tucks the [robe](robes.gd) sleeves inside any equipped guards. These changes apply on top of the player’s build.
+- The [brigandine](brigandine.gd) hides plates behind a riveted cover. On [half-vambraces](half_guards.gd) only the straps surround the arm. Keep the inside open and check both arms in a high guard.
+
+The [wear map](../../player/armor/patina.png) holds surface slopes in RG, oxidation in B and signed scratches in A. To rebuild it, run `python3 tools/armor/patina.py` with NumPy installed. Keep mipmaps enabled and alpha-border correction disabled. The game uses the checked-in texture and needs no Python installation.
 
 ## Fit a cloak
 
@@ -66,4 +70,4 @@ godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd
 ```
 
-[icons.gd](icons.gd) renders selected pieces and matching crests from the equipped meshes. Pass `-- Cape` to refresh only the seven cloak icons or omit the arguments to render the full collection. Check the transparent edges, enable mipmaps for new PNGs and commit both the images and their `.import` files.
+[icons.gd](icons.gd) renders selected pieces and matching crests from the equipped meshes. Pass `-- Cape` to refresh only the cloak icons or omit the arguments to render the full collection. Check the transparent edges, enable mipmaps for new PNGs and commit both the images and their `.import` files.

@@ -84,6 +84,10 @@ func run() -> void:
 						if style == "Brigandine":
 							check_half_plates(actor.human.skeleton)
 						if robe:
+							var arm := Vector3(269, 1000, -23)
+							var fold := extent(style, arm, Vector3.RIGHT, "Tuck", 0)
+							var sleeve := extent("Shirt", arm, Vector3.RIGHT, "", 0)
+							check(absf(fold - sleeve) < 3.0, "Robe still flares through the guard")
 							for origin in TRIM:
 								check(extent(style, origin, Vector3.BACK, "", 0) > 0.0, "Missing robe trim")
 					if robe and role == "Mage":
@@ -157,6 +161,7 @@ func check_layers(actor: Model, kit: int, style: String) -> void:
 		check(rig.get_node(part).visible == (beard and not closed), "Visor fit " + part)
 	if style == "Robes":
 		check(human.outer_mesh("Pants") == rig.get_node("Robes") and human._pants.visible, "Skirt lining")
+		check_sleeves(human)
 	human.wear(Gear.ITEMS.IronScale | Gear.ITEMS.SteelPants | Gear.ITEMS.OrientalGloves
 			| Gear.ITEMS.ChainBoots | Gear.ITEMS.Cape)
 	check(rig.get_node("FullBeard").visible == beard and rig.get_node("Mustache").visible == beard,
@@ -174,7 +179,27 @@ func check_layers(actor: Model, kit: int, style: String) -> void:
 	check(not human._pants.visible and not human._shirt.visible, "Stale lining")
 
 
+func check_sleeves(human: Node3D) -> void:
+	var robe: MeshInstance3D = human.skeleton.get_node("Robes")
+	var tuck := robe.find_blend_shape_by_name("Tuck")
+	for set_name in Gear.SETS:
+		var hand_bit: int = Gear.ITEMS[Gear.SETS[set_name][2]]
+		var gloves: MeshInstance3D = human.skeleton.get_node(Wardrobe.LAYERS[hand_bit].node_name)
+		var cinch := gloves.find_blend_shape_by_name("Cinch")
+		human.wear(hand_bit)
+		check(gloves.get_blend_shape_value(cinch) == 1, "Loose guard on bare arm")
+		human.wear(Gear.ITEMS.Robes | hand_bit)
+		check(gloves.get_blend_shape_value(cinch) == 0 and robe.get_blend_shape_value(tuck) == 1,
+				"Sleeve wasn't tucked under " + gloves.name)
+		human.wear(Gear.ITEMS.Robes)
+		check(robe.get_blend_shape_value(tuck) == 0, "Sleeve stayed tucked")
+
+
 func check_half_plates(rig: Skeleton3D) -> void:
+	var forearm := Vector3(260, 1067, -11)
+	var full := extent("HalfVambraces", forearm, Vector3.BACK, "", 0)
+	var bare := extent("HalfVambraces", forearm, Vector3.BACK, "Cinch", 0)
+	check(bare > 0 and full - bare > 10 and full - bare < 17, "Loose upper strap")
 	var guards := rig.get_node("HalfVambraces") as MeshInstance3D
 	# Cast finite segments in millimetres. A longer ray crosses the opposite arm,
 	# and the narrow triangles of a strap are below the tolerance in metres.

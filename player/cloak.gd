@@ -53,7 +53,6 @@ func _init(rig: Skeleton3D, look: Dictionary) -> void:
 	mesh = panel
 	custom_aabb = AABB(Vector3(-1.3, -0.2, -0.7), Vector3(2.6, 2.2, 2.4))
 	_fabric.shader = FABRIC
-	_fabric.set_shader_parameter("relief", preload("res://player/skin/relief.png"))
 	material_override = _fabric
 	cast_shadow = SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	Livery.dye(_fabric, Livery.PLAIN)

@@ -37,19 +37,21 @@ float march_cross(vec2 p, float aa) {
 }
 
 float scales_mark(vec2 p, float aa) {
-	vec2 q = abs(p);
-	float stitch = lozenge(p,.134,.004,aa);
-	stitch = max(stitch,lozenge(p,.112,.002,aa));
-	stitch = max(stitch,lozenge(p,.055,.009,aa));
-	stitch = max(stitch,thread_line(q,vec2(.012,.029),vec2(.075,.029),.004,aa));
+	// Three staggered rows like the lapped scales on the coat.
+	float mark = .0;
 	for (int i=0; i<3; i++) {
-		float h = float(i)*.045;
-		stitch = max(stitch, thread_line(q,vec2(.12-h,.106+h),vec2(.203-h,.042+h),.009,aa));
+		float offset = .088-.044*float(i);
+		vec2 q = abs(p-vec2(.0,.082*float(i)-.098));
+		q.x = abs(q.x-offset);
+		if (i == 0) q.x = min(q.x,abs(p.x));
+		float toe = max(q.x-.036,length(vec2(q.x,q.y*.74))-.042);
+		mark = max(mark,rule(toe,.004,aa));
+		mark = max(mark,rule(length(vec2(q.x-.015,p.y+.12-.082*float(i))),.006,aa));
 	}
-	return stitch;
+	return mark;
 }
 
-// A five-petal mon, echoing the lamellar cuirass.
+// A five-petal mon, echoing the badge on the helmet.
 float blossom(vec2 p, float aa) {
 	float r = length(p);
 	float a = mod(atan(p.x, -p.y+.00001) + PI*.2, TAU*.2) - PI*.2;

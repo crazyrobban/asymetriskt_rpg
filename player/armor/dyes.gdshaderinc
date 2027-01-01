@@ -3,7 +3,9 @@ uniform vec4 plate : source_color;
 uniform vec4 edging : source_color;
 uniform vec4 wool : source_color;
 uniform vec4 lining_dye : source_color;
-uniform vec4 jewel : source_color;
+uniform vec4 thread_dye : source_color;
+// Forging slopes, oxide mask and signed gouges in one tile.
+uniform sampler2D patina : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief : filter_linear_mipmap, repeat_enable;
 
 float rule(float d, float half_width, float aa) {

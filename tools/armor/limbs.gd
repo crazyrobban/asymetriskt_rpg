@@ -1,7 +1,7 @@
 @tool
 @abstract
 extends "res://tools/armor/pattern.gd"
-## Joint cuts shared by the five metal sets. The order follows the bind
+## Joint cuts shared by the metal sets. The order follows the bind
 ## pose from cuff to hand, belt to knee and shin to forefoot.
 
 const Forms := preload("res://tools/armor/forms.gd")
@@ -15,7 +15,7 @@ func _init(style: int) -> void:
 
 func arms(forms: Forms) -> void:
 	for s in [-1, 1]:
-		use(forms.sleeve(s, false))
+		use(forms.sleeve(s, false), cinched)
 		_vambrace()
 		use(forms.hand(s))
 		_hand()
@@ -50,14 +50,14 @@ func _knee() -> void:
 	for y in [477, 588]:
 		band(y, 20, 6, HIDE | SEWN, 32, 3, 8)
 		stud(Vector3(112, y, 7), 4, EDGE)
-	panel(Vector2(214, 154), 22, 14, PLATE | TOOLED, func(u: float, v: float) -> Vector3:
+	panel(Vector2(207, 151), 26, 16, PLATE | TOOLED, func(u: float, v: float) -> Vector3:
 		var x := u * 2.0 - 1.0
 		var y := v * 2.0 - 1.0
-		return Vector3(x * (108.0 - 51.0 * y * y), 532 + y * (76 - 31 * x * x),
-				11 + 16 * (1.0 - y * y) * (1.0 - x * x))
+		return Vector3(x * (103.0 - 39.0 * y * y), 532 + y * (73 - 27 * x * x),
+				10 + 16 * (1.0 - y * y) * (1.0 - x * x) + 2.1 * cos(PI * x) * (1.0 - y * y))
 	, 11)
 	for s in [-1, 1]:
-		stud(Vector3(s * 91, 532, 17), 5, BRASS)
+		stud(Vector3(s * 88, 532, 13), 4.5, BRONZE)
 	if family == Livery.CHAIN:
 		ring(Vector3(0, 532, 29), 27.0, 4.0, IRON)
 		stud(Vector3(0, 532, 27), 10, EDGE)

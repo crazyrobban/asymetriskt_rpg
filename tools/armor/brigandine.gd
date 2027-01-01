@@ -30,9 +30,9 @@ func cut(forms: Forms) -> void:
 	for s in [-1, 1]:
 		_sleeve(forms, s)
 	collar(forms)
-	band(52, 98, 7.0, FOLD | SEWN, 52, 9, 8)
-	band(80, 31, 11.0, BARK | SEWN, 52, 5, 6)
-	band(24, 48, 12.0, WOOL | SEWN, 52, 6, 8)
+	band(57, 78, 4.0, FOLD, 52, 9, 6)
+	band(80, 29, 8.0, BARK | SEWN, 52, 5, 6)
+	band(44, 37, 7.0, FOLD | SEWN, 52, 6, 6)
 
 
 func _course(x: float, row: int) -> float:
@@ -57,7 +57,7 @@ func _front() -> void:
 	patch(Vector3(0, 1253, 4), Vector2(44, 378), BARK | SEWN, 9, 9, 7, 37)
 	# The leather fastening strips tuck underneath the vertical keepers.
 	for i in 4:
-		var y := 1105.0 + 89.0 * i
+		var y := 1100.0 + 87.0 * i
 		patch(Vector3(0, y, 10), Vector2(167, 24), HIDE | SEWN, 15, 11, 20, 4)
 		patch(Vector3(54, y, 13), Vector2(13, 30), BARK, 4, 7, 3, 3)
 		buckle(Vector3(17, y, 15), Vector2(32, 24), 3.8, false, EDGE)
@@ -68,21 +68,38 @@ func _front() -> void:
 
 func _sleeve(forms: Forms, s: int) -> void:
 	use(forms.sleeve(s, true))
-	band(1315, 206, 7, FOLD | SEWN, 36, 16, 8)
+	# Puff the padding between the rows of covered stitches.
+	panel(Vector2(chart.width, 212), 48, 21, FOLD | SEWN, func(u: float, v: float) -> Vector3:
+		var x := chart.width * (u - .5)
+		var wrinkle := sin(6.0 * TAU * v + 3.1 * cos(u * TAU))
+		return Vector3(x, 1212.0 + v * 212, 7.0 + 1.7 * wrinkle)
+	, 8, true)
 	band(1224, 23, 11, BARK | SEWN, 36, 3, 7)
 	pauldrons(forms, s)
-	turn_sleeve(186, 57)
+	turn_sleeve(177, 42)
 	var mid := chart.width * 0.25
 	panel(Vector2(368, 167), 36, 16, FOLD | SEWN, func(u: float, v: float) -> Vector3:
 		var t := u * 2.0 - 1.0
-		var x := mid + t * (186.0 - 51.0 * v)
-		var y := lerpf(-298 + 57 * t * t, -96 - 35 * t * t, v)
-		return Vector3(x, y, 14 - 5 * v + 1.4 * cos(10.0 * PI * t))
-	, 9)
-	# A short leather shoulder strap, not a rigid pauldron.
-	panel(Vector2(354, 81), 40, 8, WOOL | SEWN, func(u: float, v: float) -> Vector3:
+		var x := mid + t * (177.0 - 42.0 * v + 7.0 * sin(PI * v))
+		var y := lerpf(-298 + 42 * t * t, -96 - 24 * t * t, v)
+		var pad := 14.0 - 3.0 * v + 2.1 * cos(10.0 * PI * t + v)
+		return Vector3(x, y, pad)
+	, 11)
+	# Roll the cut edge back into a strip of leather.
+	panel(Vector2(351, 19), 42, 4, BARK | SEWN, func(u: float, v: float) -> Vector3:
 		var t := u * 2.0 - 1.0
-		return Vector3(mid + t * 179, -175.0 + 73 * v - 21 * t * t, 19.0 - 4.0 * v)
+		var deep := 17.0 + 2.2 * sin(PI * v) + 1.7 * cos(10 * PI * t)
+		return Vector3(mid + t * 177, -299 + 42 * t * t + 19.0 * v, deep)
 	, 10)
+	for t in [-.72, -.36, 0, .36, .72]:
+		stud(Vector3(mid + t * 177, -290 + 42 * t * t, 19.0 + 2.0 * cos(t * 10 * PI)), 3.5, BRONZE)
+	# Taper the riveted tabs into the front and back armholes.
+	panel(Vector2(336, 85), 40, 8, WOOL | SEWN, func(u: float, v: float) -> Vector3:
+		var t := u * 2.0 - 1.0
+		var round_end := 19.0 * pow(t, 6.0)
+		var y := lerpf(-191.0 + round_end, -112.0 - round_end, v)
+		var tuck := 10.0 * smoothstep(0.73, 1.0, absf(t))
+		return Vector3(mid + t * 168, y, 19.0 - 3.5 * v - tuck)
+	, 8)
 	for t in [-1, 1]:
-		_clinch(Vector3(mid + 134.0 * t, -157, 20))
+		_clinch(Vector3(mid + 116.0 * t, -159, 18))

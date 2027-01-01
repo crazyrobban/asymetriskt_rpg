@@ -264,6 +264,10 @@ func check_outfit(actor: Model) -> void:
 			for i in part.get_blend_shape_count():
 				var key: StringName = part.mesh.get_blend_shape_name(i)
 				var source: MeshInstance3D = rig.get_node(pair[1])
+				if key == &"Cinch":
+					check(part.name == &"LeatherBracers" and part.get_blend_shape_value(i) == 0,
+							"Leather bracers tightened over a shirt")
+					continue
 				if part.name == &"LeatherBracers" and String(key).get_slice("_", 0) in ["Reach", "Flex"]:
 					source = human._shirt
 				var j := source.find_blend_shape_by_name(key)

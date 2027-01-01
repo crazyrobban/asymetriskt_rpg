@@ -59,12 +59,8 @@ static func _finish(family: int, lining: int) -> ShaderMaterial:
 	var key := family * (SOLE + 1) + lining
 	if not _finishes.has(key):
 		var material := ShaderMaterial.new()
-		if family == Livery.RANGER:
-			material.shader = preload("res://player/armor/saddlery.gdshader")
-		else:
-			material.shader = preload("res://player/armor/armory.gdshader")
-			Livery.dye(material, family)
-		material.set_shader_parameter("relief", preload("res://player/skin/relief.png"))
+		material.shader = preload("res://player/armor/armory.gdshader")
+		Livery.dye(material, family)
 		material.set_shader_parameter("lining", lining)
 		_finishes[key] = material
 	return _finishes[key]
@@ -97,6 +93,13 @@ func dress(mask: int, complexion: Material) -> void:
 		_mantle.set_surface_override_material(0, _finish(LAYERS[chest].family, PANEL))
 	for bit: int in _layers:
 		_layers[bit].visible = bool(mask & bit)
+	var hands: int = mask & Gear.SLOT_MASKS.Gloves
+	if hands:
+		var guards := _layers[hands]
+		guards.set_blend_shape_value(guards.find_blend_shape_by_name("Cinch"), float(chest == 0))
+	if chest == Gear.ITEMS.Robes:
+		var robe := _layers[chest]
+		robe.set_blend_shape_value(robe.find_blend_shape_by_name("Tuck"), float(hands != 0))
 	for slot: String in _linings:
 		var base := _linings[slot]
 		var bit: int = mask & Gear.SLOT_MASKS[slot]
