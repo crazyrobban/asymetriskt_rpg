@@ -817,7 +817,13 @@ Step 12B decision 5. Offer **Strongest wins**, **Weakest wins**, **Add together*
 
 - [ ] Preview a 45% slow plus a 40% slow at one quarter strength. Show 55% before the 50% cap. Raise the cap by 15 percentage points for one target and verify 55% there and 50% on a second target. Lock the cap or remove the bonus and verify 50% on both.
 
-**Step 12B decision 6C — Open.** When several characters slow one target, whose modifiers can change the shared rules? Distinguish bonuses to one character’s own slow from changes that benefit everyone. Check the result in both application orders and after one source expires.
+**Step 12B decision 6C — Option C.** Resolve settings per target and keep shared definitions intact. Apply personal bonuses to that character’s own values. Require an explicit target modifier for a cooperative change to the group. It affects everyone participating on that target. Follow the existing modifier priorities and safety limits. Explain whose modifier changed the result and why. Check both application orders unless the rule explicitly depends on order. Recalculate when a modifier becomes inactive or expires.
+
+**Step 12B decision 7 — Option A.** Statuses own their durations and handle reapplication and duration changes. Groups have no timer. A suppressed status keeps counting down. Remove expired values from the calculation and immediately reconsider the remaining statuses. Preview these transitions with example values in 12B and exercise real timers in Step 14.
+
+**Step 12B decision 8 — Option A.** Select eligible statuses regardless of origin. Keep available source information for inspection, conditions, triggers and other mechanics. [Step 14](#status-stacking-and-reapplication) handles repeated applications of the same status. Leave per-source group limits out of 12B. Defer [individual stack attribution and per-source group limits](IDEAS.md#stack-ownership-and-source-limits) for future discussion.
+
+- [ ] Give Frostbite Chilled at 45% and Numbing Cold at 35%. Give Ice Nova Frostbound at 20%. When the two strongest different slows count, both Frostbite statuses qualify. When Chilled expires, Frostbound takes its place.
 
 - [ ] Apply Frostbite (20% slow), Ice Nova (30%) and Frozen Ground (40%) in Cold Slow. With **Strongest wins**, show 40% and explain why the others are suppressed. Test whether a still-active 30% slow takes over when 40% expires. Apply Crippled from Physical Slow separately and preview the final movement limit after both groups contribute.
 
@@ -1071,8 +1077,8 @@ Step 14 owns the rules for repeated applications of the same status on one targe
 | Keep only the strongest | 150 |
 | Add reductions up to 50% | 100 |
 
-- [ ] Set Armour Fractured to three stacks with one per attacker, a visible count and refresh on repeat hits by that attacker. At 25% per stack, the status supplies 75% for three allies. Cap the Armour Reduction group at 60% to leave 80 protection. Repeated hits from one warrior alone should leave 150.
-- [ ] In the event history, show each source, active count, time remaining, ignored or replaced applications and the amount lost to the cap. Test simultaneous hits, expiry, reapplication and different body parts. Check that the host and both clients agree. Compare identical modifiers from gear and temporary effects and verify the stat returns to its original value after they expire or are removed.
+- [ ] If [per-attacker tracking](IDEAS.md#stack-ownership-and-source-limits) is adopted later, set Armour Fractured to three stacks with one per attacker, a visible count and refresh on repeat hits by that attacker. At 25% per stack, the status supplies 75% for three allies. Cap the Armour Reduction group at 60% to leave 80 protection. Repeated hits from one warrior alone should leave 150.
+- [ ] In the event history, show available source information, active count, time remaining, ignored or replaced applications and the amount lost to the cap. Test simultaneous hits, expiry, reapplication and different body parts. Check that the host and both clients agree. Compare identical modifiers from gear and temporary effects and verify the stat returns to its original value after they expire or are removed.
 
 ### Shared statuses and application settings
 

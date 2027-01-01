@@ -3,7 +3,7 @@
 Keep future Game Lab ideas here in English. For a proposal that spans the editor and the game, describe the tool or experiment here and link to the [gameplay idea in Swedish](../../IDEAS.md). The [guide](README.md) describes the current beta. The [refinement checklist](refinement_checklist.md#proposed-implementation-priorities) sets the agreed priorities. Earlier design sketches below may overlap work already done. Names, layouts and numbers are examples to try.
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
-- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
+- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
@@ -146,6 +146,13 @@ Let the designer choose which properties allow these changes. Preview the origin
 Explore letting a single effect participate in several groups at once. [Step 12B](refinement_checklist.md#configure-groups-in-game-lab) gives each effect at most one primary group. Try a case where Ice Nova competes with Frostbite for the strongest Cold Slow and also counts towards a three-effect Magical Slow limit.
 
 Preview which rule took effect and in which order. Check that Ice Nova reduces speed only once, that conflicting limits have a predictable outcome and that the preview explains what happens when the winning slow expires.
+
+### Stack ownership and source limits
+
+**Future discussion.** Keep these two questions separate from the [Step 12B stacking group rules](refinement_checklist.md#configure-groups-in-game-lab). Revisit each when a specific mechanic needs it.
+
+- **Who applied each stack?** Try Erik applying three Bleeding stacks and Linus adding two to the same target. Could a shared count of five answer everything we need? If a skill consumes only Erik’s stacks or heals him for his own bleeding damage, discuss what each active stack must remember about the attacker, weapon or skill, strength and remaining duration. Compare a shared cap with separate caps per attacker. Consider whether a combat log needs any history after expiry.
+- **Should a group limit how many different statuses one source can supply?** Try Frostbite applying two distinct slows and Ice Nova applying a third. Compare taking the two strongest with taking one per weapon, skill or character. Define what counts as a source before adding controls. Consider reusing the shared selection rules if a concrete use case warrants it.
 
 ### Value change triggers
 
