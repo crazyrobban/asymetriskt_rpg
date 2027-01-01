@@ -5,7 +5,7 @@ Keep future Game Lab ideas here in English. For a proposal that spans the editor
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
 - [Itemization](#itemization) · [Weapon materials](#materials-by-weapon-part) · [Material cost and item value](#material-cost-and-item-value) · [Craftsmanship](#craftsmanship) · [Rarity blueprints](#rarity-blueprints)
 - [Workspace](#workspace) · [Model inspection](#interactive-model-inspection) · [Icon generation](#generate-an-icon-from-a-model) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
-- [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat)
+- [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat) · [Incoming effects from allies](#incoming-effects-from-allies)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
 
@@ -406,6 +406,18 @@ Repeat a group encounter with independent attacks, at most two attackers and one
 ## Combat
 
 Expand a value to trace [effects and modifiers](../../IDEAS.md#förmågor-effekter-och-modifierare). A heavy hit of 180 might come from 100 base plus 50% for the attack, 10% for an enchantment and 20% for a trait. Set each attack’s base effect and bonuses, build a chain in Combos and inspect transitions and each hit’s contribution. Trace a parry, who staggered, what a ring restored and when Riposte was used or expired.
+
+### Incoming effects from allies
+
+Revisit [Erik’s choices about allied effects](../../IDEAS.md#ta-emot-effekter-från-allierade) once Playtest can exercise auras, conditions and statuses together. Start with one aura and two characters before designing a full permissions editor.
+
+Give Robert an aura that heals, restores stamina, increases movement speed and converts physical damage to lightning. Warn the designer that conversion can reduce an ally’s damage. Compare it with granting additional lightning damage.
+
+- At 20% health, Erik accepts stamina and speed, allows healing only below 10% and has not opted into conversion. Show the source and reason for each result. At 9%, the next healing tick should apply.
+- Let Erik opt into conversion. Show how accepted conversions share available damage proportionally. Withdrawing consent should leave the other benefits intact.
+- Test both triggered effects and ongoing modifiers. Check that preferences cannot bypass an immunity or reject hostile effects.
+
+Compare simple category choices with optional exceptions for individual effects and conditions. Try existing tags, selections and conditions. Check whether players can explain the result without stopping combat to answer prompts.
 
 ### Learnable fighting styles
 

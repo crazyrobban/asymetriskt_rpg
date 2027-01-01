@@ -159,6 +159,16 @@ Om en annan positiv effekt bara ger 160 behåller ringen normalt företrädet. E
 
 Se [hur vi kan testa reaktioner på ändrade värden i Game Lab](tools/game_lab/IDEAS.md#value-change-triggers).
 
+### Ta emot effekter från allierade
+
+Erik gör mer skada när han har lite hälsa kvar. Roberts aura återställer både hälsa och uthållighet. Kan Erik ta emot uthålligheten hela tiden men bara bli läkt när hälsan sjunker under 10 %?
+
+Låt vanliga hjälpeffekter vara tillåtna från början. En aura som omvandlar skada kräver däremot att mottagaren tackar ja. Om Erik tackar nej till att omvandla fysisk skada till blixtskada får han fortfarande aurans övriga fördelar. Om han tackar ja gäller de vanliga reglerna för proportionell fördelning av skadan.
+
+Prova först enkla val per kategori, till exempel läkning, förflyttning och borttagning av negativa effekter. Erik kanske vill få förgiftning botad men behålla en förbannelse som stärker honom. Spelarens val får aldrig upphäva immuniteter eller blockera fientliga effekter.
+
+Diskutera efter [ett försök i Game Lab](tools/game_lab/IDEAS.md#incoming-effects-from-allies) om alla behöver egna villkor och undantag för enskilda effekter, eller om vissa val passar bättre som egenskaper man kan lära sig.
+
 ### Samspel i strid med stridsklubba och dolk
 
 En specialförmåga kan ge en medspelare ett kort tillfälle att utföra en reaktiv attack. Med rätt vapen och position kan medspelaren utnyttja öppningen med en vanlig riktningsstyrd attack.
