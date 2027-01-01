@@ -618,6 +618,8 @@ Normal hits deal the sum of the three damage types. Both daggers use the same va
 
 #### Armor condition and repair
 
+[Compare the three conditions on Celestial plate](docs/screenshots/tailoring/condition.jpg)
+
 Starter gear begins at **100 / 100 durability**. A hit that costs HP takes one point from each worn garment, including your hood and cape. Dodged and fully blocked hits spare clothing. [Shields](#shield-blocking) wear separately.
 
 | Condition | Durability | Protection |
@@ -665,6 +667,8 @@ The inventory header shows the current combined protection. The table gives full
 **Robes** return any equipped pants to the backpack and lock the leg slot until you remove or replace the robes. If the pants cannot fit, the swap leaves the current outfit intact. You can still wear a helmet, gloves or gauntlets, and boots from any set with robes.
 
 #### Very Rare armor
+
+[Compare all three with Nightjar light armor](docs/screenshots/relics/armory.jpg)
 
 | [Celestial](docs/screenshots/relics/Celestial.jpg) | [Infernal](docs/screenshots/relics/Infernal.jpg) | [Death](docs/screenshots/relics/Death.jpg) |
 | --- | --- | --- |
