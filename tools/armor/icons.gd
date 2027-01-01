@@ -16,6 +16,7 @@ const VIEWS := {
 	"Hat": [1.70, 0.62, -0.61, 0.19],
 }
 const SPECIAL := {
+	"CutthroatHood": [1.646, 0.57, -0.46, 0.08],
 	"LeatherHelm": [1.70, 0.36, -0.67, 0.21],
 	"Hat": [1.64, 0.59, -0.47, 0.10],
 	"Robes": [0.87, 1.58, -0.32, 0.13],
@@ -37,6 +38,8 @@ func render() -> void:
 	var styles := OS.get_cmdline_user_args()
 	var items: Array[String] = []
 	var cloaks: Array[String] = []
+	if styles.is_empty() or styles.has("Cape"):
+		cloaks.append("")
 	for style: String in Gear.SETS.keys() + ["Robes"]:
 		if styles.is_empty() or styles.has("Cape") or styles.has(style):
 			cloaks.append(style)
@@ -89,16 +92,18 @@ func render() -> void:
 		# of the figure. The Back tile shows the same crest as the preview.
 		var actor = studio.display("Rook", "Rogue", MANNEQUIN)
 		actor.rotation.y = PI + 0.22
-		actor.human.wear(Gear.ITEMS.Cape | Gear.ITEMS[chest])
+		actor.human.wear(Gear.ITEMS.Cape | Gear.ITEMS.get(chest, 0))
 		var skeleton: Skeleton3D = actor.human.skeleton
 		skeleton.reset_bone_poses()
 		actor.human.cloak.reset()
 		for frame in 60:
 			actor.human.cloak.advance(1.0 / 60.0, 0.0, 0.04)
 		for part in skeleton.get_children():
-			part.visible = part.name == "Cape" or part.name == "CloakYoke"
+			part.visible = part.name == "Cape" or (part.name == "CloakYoke" and not chest.is_empty())
 		var view := [1.01, 1.32, 0.0, 0.11]
-		var path := OUTPUT.path_join("cloaks").path_join(chest.to_snake_case() + ".png")
+		var path := OUTPUT.path_join("cape.png")
+		if not chest.is_empty():
+			path = OUTPUT.path_join("cloaks").path_join(chest.to_snake_case() + ".png")
 		if not await _capture(stage, studio.camera, view, -0.16, path):
 			quit(1)
 			return

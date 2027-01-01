@@ -11,6 +11,8 @@ var _full_fov := 30.0
 var _moving := false
 var _inspecting := false
 var _aim := 0.0
+var _detail := Vector2.ZERO
+var _border := ShaderMaterial.new()
 @onready var walk: Button = $Actions/Walk
 @onready var camera: Camera3D = $View/Stage/Camera
 @onready var _base: MeshInstance3D = $View/Stage/Base
@@ -21,6 +23,7 @@ func _ready() -> void:
 	$Actions/Left.pressed.connect(func(): model.rotate_y(-PI / 6))
 	$Actions/Right.pressed.connect(func(): model.rotate_y(PI / 6))
 	$View.gui_input.connect(_preview_input)
+	_border.shader = preload("res://characters/gear_detail.gdshader")
 	if allow_zoom:
 		$Actions/Rotate.text = "Drag to rotate  ·  Scroll to zoom"
 		$Actions/Rotate.add_theme_font_size_override("font_size", 16)
@@ -33,6 +36,7 @@ func display(nickname: String, role: String, draft: Dictionary) -> Model:
 		model.free()
 	walk.button_pressed = false
 	_zoom = 0
+	_detail = Vector2.ZERO
 	model = Model.new(role, draft)
 	$View/Stage.add_child(model)
 	$Title.text = "%s   ·   %s" % [nickname, role]
@@ -63,11 +67,42 @@ func _preview_input(event: InputEvent) -> void:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			var step := 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
 			var wide := _inspecting and _full_fov > 34.0
+			var inspect_gear := _inspecting and not _moving
+			var anchor := _on_rig(event.position) if inspect_gear else Vector2.ZERO
 			_zoom = clampi(_zoom + step, 0, 5 if wide else 4)
 			frame(_face_page, model.appearance.height, _hair_page)
+			if inspect_gear and _zoom > int(wide):
+				_pan(anchor - _on_rig(event.position))
 			accept_event()
-	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-		model.rotate_y(-event.relative.x * $View.scale.x * 0.012)
+	if event is InputEventMouseMotion:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			model.rotate_y(-event.relative.x * $View.scale.x * 0.012)
+		elif event.button_mask & MOUSE_BUTTON_MASK_RIGHT and _detail != Vector2.ZERO:
+			_pan(_on_rig(event.position - event.relative) - _on_rig(event.position))
+			accept_event()
+
+
+# The turntable's vertical centre plane is fixed as the model rotates.
+# Keep the hovered seam, cuff or boot under the pointer through each zoom.
+func _on_rig(point: Vector2) -> Vector2:
+	var eye := camera.project_ray_origin(point)
+	var ray := camera.project_ray_normal(point)
+	var hit := eye - ray * (eye.z / ray.z)
+	return Vector2(hit.x, hit.y)
+
+
+func _pan(delta: Vector2) -> void:
+	var center := _on_rig($View.size * 0.5)
+	var scale_m: float = model.appearance.height / 180.0
+	var radius := -camera.position.z * tan(deg_to_rad(camera.fov) * 0.5)
+	var width := maxf(0.18 * scale_m, 0.49 * scale_m - radius * 0.76)
+	_detail = (center + delta).clamp(Vector2(-width, radius * 0.72),
+			Vector2(width, 1.86 * scale_m - radius * 0.66))
+	var offset := _detail - center
+	camera.position += Vector3(offset.x, offset.y, 0)
+	$View.material = _border
+	$Actions/Rotate.text = "Drag to rotate  ·  Right-drag to pan"
+	queue_redraw()
 
 
 func inspect(full_fov: float, moving := false, low_arc := false) -> void:
@@ -86,7 +121,6 @@ func inspect(full_fov: float, moving := false, low_arc := false) -> void:
 	if not low_arc:
 		_aim += clampf((_full_fov - (38.0 if moving else 31.0)) * 0.022, 0.0, 0.45)
 	allow_zoom = true
-	$Actions/Rotate.text = "Drag to rotate  ·  Scroll to zoom"
 	$Actions/Rotate.add_theme_font_size_override("font_size", 16)
 	frame(false, model.appearance.height)
 
@@ -104,6 +138,10 @@ func frame(face: bool, height_cm: int, hair := false) -> void:
 	var wide := _inspecting and _full_fov > 34.0
 	var step := _zoom - 1 if wide else _zoom
 	if step <= 0:
+		_detail = Vector2.ZERO
+		$View.material = null
+		if _inspecting:
+			$Actions/Rotate.text = "Drag to rotate  ·  Scroll to zoom"
 		var aim := 1.02
 		# Fixed portraits can set their own lens before displaying a character.
 		if allow_zoom:
@@ -144,10 +182,12 @@ func frame(face: bool, height_cm: int, hair := false) -> void:
 			camera.fov = 17.0
 	camera.position = Vector3(0, center + pitch, -distance) * height_cm / 180.0
 	camera.look_at(Vector3.UP * center * height_cm / 180.0)
+	if _detail != Vector2.ZERO:
+		_pan(_detail - _on_rig($View.size * 0.5))
 
 
 func _draw() -> void:
-	if not _inspecting:
+	if not _inspecting or _detail != Vector2.ZERO:
 		return
 	# Project a soft contact shadow onto the painted stone under the turntable.
 	var floor_center := Vector3.DOWN * 0.08

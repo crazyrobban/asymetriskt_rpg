@@ -32,6 +32,7 @@ func _ready() -> void:
 	screen.spell_book.prepare_requested.connect(_prepare_spell)
 	board.setup(gear, player.model.base_class == "Rogue", player.skill_slots)
 	board.toggle.connect(_toggle)
+	board.preview_outfit.connect(_preview_outfit)
 	board.drop.connect(func(item): _finish(gear.drop(item, player.position, player.model.rotation.y)))
 	board.move.connect(func(item, cell): _finish(gear.move_to_bag(item, cell)))
 	_refresh()
@@ -81,6 +82,11 @@ func refresh_drops() -> void:
 				bundles.add_child(bundle)
 		elif bundles.has_node(item):
 			bundles.get_node(item).free()
+
+
+func _preview_outfit(mask: int) -> void:
+	preview.model.human.wear(mask)
+	screen.refresh(board)
 
 
 func _toggle(item: String) -> void:
@@ -177,6 +183,7 @@ func _inspect_equipment(item: String, slot: String) -> void:
 
 
 func _leave_page() -> void:
+	board.finish_trial()
 	screen.subclasses.dismiss()
 	if get_viewport().gui_is_dragging():
 		get_viewport().gui_cancel_drag()

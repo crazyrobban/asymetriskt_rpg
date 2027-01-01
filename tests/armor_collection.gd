@@ -34,9 +34,11 @@ const FIT := [
 
 
 func run() -> void:
+	var outfits := 0
 	for style: String in Livery.OUTFITS:
 		if style == "Shirt":
 			continue # Ranger and hood have dedicated probes in fitted_armor.
+		outfits += 1
 		var probes: Array = []
 		var robe := style == "Robes"
 		var pieces: Array = Gear.SETS.get(style, [style])
@@ -49,6 +51,10 @@ func run() -> void:
 			var shell: String = style if robe else pieces[point[0]]
 			var limit: int = point[6] if robe and point.size() > 6 else point[5]
 			probes.append([shell, point[1], point[2], point[3], point[4], limit])
+		if style == "Brigandine":
+			for side in [-1, 1]:
+				probes.append(["HalfVambraces", "Shirt", Vector3(side * 269, 1000, -23),
+						Vector3.RIGHT * side, 12, 32])
 		if robe:
 			# The split skirts change from thigh to pelvis weights here.
 			probes.append_array([
@@ -71,13 +77,22 @@ func run() -> void:
 					var actor := Model.new(role, {"height": 160 if build.x == 0 else 205,
 							"gender": gender, "fat": build.x, "fit": build.y, "breast_size": build.z,
 							"hair": "Bun", "beard": "FullBeard" if gender == "Male" else "None",
-							"ears": build.x})
+							"ears": build.x, "nose": build.x, "nose_width": build.y,
+							"eye_spacing": build.y, "eye_size": build.x, "eye_tilt": build.x})
 					root.add_child(actor)
 					if surfaces.is_empty():
 						check_fit(actor.human.skeleton, probes)
+						if style == "Brigandine":
+							check_half_plates(actor.human.skeleton)
 						if robe:
+							var arm := Vector3(269, 1000, -23)
+							var fold := extent(style, arm, Vector3.RIGHT, "Tuck", 0)
+							var sleeve := extent("Shirt", arm, Vector3.RIGHT, "", 0)
+							check(absf(fold - sleeve) < 3.0, "Robe still flares through the guard")
 							for origin in TRIM:
 								check(extent(style, origin, Vector3.BACK, "", 0) > 0.0, "Missing robe trim")
+					if style == "Cutthroat" and role == "Rogue":
+						check_mask(actor.human.skeleton)
 					if robe and role == "Mage":
 						check_hem(actor)
 					check_layers(actor, kit, style)
@@ -87,7 +102,8 @@ func run() -> void:
 					if failed:
 						quit(1)
 						return
-	print("PASS: %d clearances across %d poses, six outfits, mix-and-match and visors" % [measurements, samples])
+	print("PASS: %d clearances across %d poses, %d outfits, mix-and-match and visors"
+			% [measurements, samples, outfits])
 	quit()
 
 
@@ -142,12 +158,13 @@ func check_layers(actor: Model, kit: int, style: String) -> void:
 		var material := layer.get_active_material(0) as ShaderMaterial
 		check(material.get_shader_parameter("family") == Livery.OUTFITS[style], "Wrong dye " + layer.name)
 		check(layer.skin == human._shirt.skin and layer.get_skin_reference() != null, "Skin " + layer.name)
-	var closed := style in ["IronPlate", "SteelPlate"]
+	var closed := style in ["IronPlate", "SteelPlate", "Cutthroat"]
 	var beard: bool = actor.appearance.beard != "None"
 	for part in ["FullBeard", "Mustache"]:
 		check(rig.get_node(part).visible == (beard and not closed), "Visor fit " + part)
 	if style == "Robes":
 		check(human.outer_mesh("Pants") == rig.get_node("Robes") and human._pants.visible, "Skirt lining")
+		check_sleeves(human)
 	human.wear(Gear.ITEMS.IronScale | Gear.ITEMS.SteelPants | Gear.ITEMS.OrientalGloves
 			| Gear.ITEMS.ChainBoots | Gear.ITEMS.Cape)
 	check(rig.get_node("FullBeard").visible == beard and rig.get_node("Mustache").visible == beard,
@@ -163,3 +180,69 @@ func check_layers(actor: Model, kit: int, style: String) -> void:
 			check(inner.get_shader_parameter("family") == dye.get_shader_parameter("family"), "Mixed lining")
 	human.wear(0)
 	check(not human._pants.visible and not human._shirt.visible, "Stale lining")
+
+
+func check_sleeves(human: Node3D) -> void:
+	var robe: MeshInstance3D = human.skeleton.get_node("Robes")
+	var tuck := robe.find_blend_shape_by_name("Tuck")
+	for set_name in Gear.SETS:
+		var hand_bit: int = Gear.ITEMS[Gear.SETS[set_name][2]]
+		var gloves: MeshInstance3D = human.skeleton.get_node(Wardrobe.LAYERS[hand_bit].node_name)
+		var cinch := gloves.find_blend_shape_by_name("Cinch")
+		human.wear(hand_bit)
+		check(gloves.get_blend_shape_value(cinch) == 1, "Loose guard on bare arm")
+		human.wear(Gear.ITEMS.Robes | hand_bit)
+		check(gloves.get_blend_shape_value(cinch) == 0 and robe.get_blend_shape_value(tuck) == 1,
+				"Sleeve wasn't tucked under " + gloves.name)
+		human.wear(Gear.ITEMS.Robes)
+		check(robe.get_blend_shape_value(tuck) == 0, "Sleeve stayed tucked")
+
+
+# Use the actual face sliders and hood morphs in the rig's neutral pose.
+# Rays forward from the eyes must be clear. A ray from the nose hits the wrap.
+func check_mask(rig: Skeleton3D) -> void:
+	var hood: MeshInstance3D = rig.get_node("CutthroatHood")
+	var shell := millimetres(hood.bake_mesh_from_current_blend_shape_mix())
+	var lashes: MeshInstance3D = rig.get_node("Lashes")
+	var face: MeshInstance3D = rig.get_node("Face")
+	var edge := lashes.bake_mesh_from_current_blend_shape_mix().surface_get_arrays(0)
+	for v: Vector3 in edge[Mesh.ARRAY_VERTEX]:
+		var p := v * 1000.0
+		if not shell.intersect_segment(p, p + 180 * Vector3.FORWARD).is_empty():
+			check(false, "Hood blocks the eyes at " + str(p))
+			break
+	var tip := Vector3.ZERO
+	for v: Vector3 in face.bake_mesh_from_current_blend_shape_mix().surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if v.z < tip.z:
+			tip = v
+	tip *= 1000.0
+	var hit := shell.intersect_segment(tip, tip + 36 * Vector3.FORWARD)
+	check(not hit.is_empty() and tip.z - hit.position.z > 1, "Nose outside the face wrap")
+
+
+# The narrow triangles of straps are below the ray tolerance in metres.
+func millimetres(mesh: Mesh) -> TriangleMesh:
+	var faces := mesh.get_faces()
+	for i in faces.size():
+		faces[i] *= 1000.0
+	var surface := TriangleMesh.new()
+	surface.create_from_faces(faces)
+	return surface
+
+
+func check_half_plates(rig: Skeleton3D) -> void:
+	var forearm := Vector3(260, 1067, -11)
+	var full := extent("HalfVambraces", forearm, Vector3.BACK, "", 0)
+	var bare := extent("HalfVambraces", forearm, Vector3.BACK, "Cinch", 0)
+	check(bare > 0 and full - bare > 10 and full - bare < 17, "Loose upper strap")
+	var guards := rig.get_node("HalfVambraces") as MeshInstance3D
+	# Cast finite segments so they do not cross the opposite arm.
+	var surface := millimetres(guards.mesh)
+	for side in [-1, 1]:
+		var origin := Vector3(269 * side, 1000, -23)
+		var reach := Vector3(130 * side, 0, 0)
+		check(not surface.intersect_segment(origin, origin + reach).is_empty(), "Missing outer plate")
+		check(surface.intersect_segment(origin, origin - reach).is_empty(), "Inner forearm is closed")
+		for height in [938, 1067]:
+			origin.y = height
+			check(not surface.intersect_segment(origin, origin - reach).is_empty(), "Missing wrist or elbow strap")

@@ -100,7 +100,7 @@ theme_override_font_sizes/font_size = 21
 text = "Equipment"
 
 [node name="Bag" type="Label" parent="Screen/Kit"]
-offset_left = 338.0
+offset_left = 310.0
 offset_top = 96.0
 theme_override_fonts/font = ExtResource("3")
 theme_override_colors/font_color = Color(0.95, 0.79, 0.52, 1)
@@ -110,7 +110,7 @@ text = "Backpack"
 [node name="Count" type="Label" parent="Screen/Kit"]
 offset_left = 510.0
 offset_top = 99.0
-offset_right = 784.0
+offset_right = 812.0
 offset_bottom = 123.0
 modulate = Color(0.81, 0.87, 0.93, 1)
 horizontal_alignment = 2
@@ -119,7 +119,7 @@ vertical_alignment = 1
 [node name="Hint" type="Label" parent="Screen/Kit"]
 offset_left = 46.0
 offset_top = 632.0
-offset_right = 784.0
+offset_right = 812.0
 offset_bottom = 679.0
 theme_override_font_sizes/font_size = 16
 modulate = Color(0.83, 0.88, 0.95, 1)
@@ -129,14 +129,14 @@ autowrap_mode = 2
 [node name="Board" type="Control" parent="Screen/Kit"]
 offset_left = 44.0
 offset_top = 135.0
-offset_right = 784.0
+offset_right = 812.0
 offset_bottom = 618.0
 script = ExtResource("4")
 
 [node name="Ground" type="Control" parent="Screen/Kit"]
-offset_left = 338.0
+offset_left = 310.0
 offset_top = 585.0
-offset_right = 784.0
+offset_right = 812.0
 offset_bottom = 625.0
 script = ExtResource("11")
 

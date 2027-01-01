@@ -1,100 +1,93 @@
 @tool
 extends "res://tools/armor/coat.gd"
-## Short-sleeved mail over a padded coat. A diagonal carrying strap
-## continues over the right shoulder and around to the other hip.
+## Short-sleeved mail under a worn, madder-dyed surcoat. Both the cloth
+## and its stitched badge use the same folds and move with the chest.
 
 
 func cut(forms: Forms) -> void:
 	use(forms.chest())
 	foundation(MAIL, 11)
 	var w := chart.width
-	# Rolled border over the mouth of the leather-lined armholes.
-	panel(Vector2(w, 31), 68, 4, BARK | SEWN, func(u: float, v: float) -> Vector3:
-		var x := w * (u - 0.5)
-		var y := _neckline(x) - 22.0 + 31.0 * v
-		return Vector3(x, y, _shell(x, y) + 5)
-	, 11, true)
-	band(993, 32, 19, WOOL | TOOLED, 56, 3, 10)
+	panel(Vector2(w, 27), 68, 4, BARK | SEWN, func(u: float, v: float) -> Vector3:
+		var x := w * (u - .5)
+		var y := _neckline(x) - 19.0 + 26.0 * v
+		return Vector3(x, y, _shell(x, y) + 1)
+	, 9, true)
+	band(993, 32, 16, WOOL | SEWN, 56, 4, 8)
+	use(chart, _cloth)
 	_tabard()
-	for back in [false, true]:
-		_baldric(back)
-	girdle(HIDE | SEWN, 36.0, EDGE, 49.0)
+	_badge()
+	use(forms.chest())
+	girdle(HIDE | SEWN, 33.0, BRONZE, 43.0)
+	purse(-152, 994, 39, 129, 114)
 	for s in [-1, 1]:
-		use(forms.sleeve(s, true))
-		band(1315, 214, 9, MAIL, 36, 15, 9)
-		band(1215, 27, 14, WOOL | TOOLED, 36, 3, 9)
-		band(1242, 22, 14, BARK | SEWN, 36, 3, 8)
-		pauldrons(forms, s)
-		turn_sleeve(191, 52)
-		var mid := chart.width * 0.25
-		panel(Vector2(400, 174), 32, 15, MAIL, func(u: float, v: float) -> Vector3:
-			var t := u * 2.0 - 1
-			var x := mid + t * (191.0 - 41.0 * v)
-			var y := lerpf(-298 + 52 * t * t, -89 - 32 * t * t, v)
-			return Vector3(x, y, 17 - 7 * v)
-		, 9)
-		panel(Vector2(382, 18), 32, 3, IRON | TOOLED, func(u: float, v: float) -> Vector3:
-			var t := u * 2.0 - 1.0
-			return Vector3(mid + t * 191.0, -298.0 + 52.0 * t * t + 18.0 * v, 22.0)
-		, 10)
-		# Soft shoulder bindings and a pair of steel brooches.
-		patch(Vector3(mid, -126, 16), Vector2(344, 55), HIDE | SEWN, 23, 12, 30)
-		for j in [-1, 1]:
-			var p := Vector3(mid + 137 * j, -131, 18)
-			stud(p, 18.0, IRON, 12)
-			ring(p + Vector3(0, 0, 8), 18.0, 4.0, EDGE)
-			stud(p + Vector3(0, 0, 12), 6.0, BRASS)
+		_sleeve(forms, s)
 	collar(forms)
 	band(49, 104, 7, MAIL, 48, 10, 9)
-	band(91, 24, 10, WOOL | SEWN, 48, 4, 7)
-	band(18, 30, 11, HIDE | SEWN, 48, 5, 8)
+	band(91, 24, 10, BARK | SEWN, 48, 4, 7)
+	band(21, 33, 11, BARK | SEWN, 48, 5, 8)
+
+
+func _cloth(p: Vector3) -> PackedVector3Array:
+	var x := fposmod(p.x + chart.width * .25, chart.width * .5) - chart.width * .25
+	var drape := 1.0 - smoothstep(1070.0, 1230.0, p.y)
+	var folds := cos(.087 * x + .008 * p.y) + .43 * sin(.132 * x - .012 * p.y)
+	p.z += 21.0 + (_shell(p.x, p.y) - 14.0) * .83 + (1.7 + 2.4 * drape) * folds
+	return chart.at(p)
 
 
 func _tabard() -> void:
-	# Two madder-dyed panels with a pale stripe and the March cross.
-	for x in [0.0, chart.width * 0.5]:
-		panel(Vector2(194, 461), 16, 26, WOOL | TOOLED, func(u: float, v: float) -> Vector3:
+	for x in [0.0, chart.width * .5]:
+		panel(Vector2(257, 466), 32, 33, WOOL | SEWN, func(u: float, v: float) -> Vector3:
 			var t := 2.0 * u - 1.0
-			var y := lerpf(983.0 + 17.0 * absf(t), 1452.0 + 16 * t * t, v)
-			var width := 81.0 + 34.0 * smoothstep(1220, 1460, y)
-			return Vector3(x + t * width, y, 17.0 + 0.57 * (_shell(x + t * width, y) - 14.0) + cos(t * 8.0))
+			var y := lerpf(979 + 7 * t * t, 1455 + 13 * t * t, v)
+			var width := 112.0 + 34.0 * smoothstep(1145, 1410, y) + 12.0 * cos(v * TAU)
+			return Vector3(x + t * width, y, 0)
 		, 8)
 		for s in [-1, 1]:
-			line(Vector3(x + s * 68, 998, 20), Vector3(x + s * 68, 1207, 21), 5, LINEN, 13)
-		var hub := Vector3(x, 1218, 27)
-		for i in 4:
-			var a := Vector2.from_angle(PI * 0.5 * i)
-			panel(Vector2(39, 61), 4, 6, LINEN, func(u: float, v: float) -> Vector3:
-				var pos := a * (59.0 * v - 7.0) + a.orthogonal() * ((12 + 29 * v * v) * (u - 0.5))
-				return hub + Vector3(pos.x, pos.y, -3.0 * v * v)
-			, 6)
-		stud(hub + Vector3(0, 0, 2), 8.0, BRASS, 12)
+			var tab := Vector3(x + s * 137, 1393, 5)
+			line(tab, tab + Vector3(-s * 21, 74, -1), 32, BARK | SEWN, 9, 8, 6)
+			stud(tab + Vector3(0, 8, 1), 5, EDGE)
+			stud(tab + Vector3(-s * 6, 27, 1), 5, EDGE)
+	# Leather ties through small eyelets close the neck slit.
+	patch(Vector3(0, 1400, 3), Vector2(17, 91), BARK, 8, 6, 4, 10)
+	for i in 3:
+		var y := 1367.0 + i * 22.0
+		for s in [-1, 1]:
+			var start := Vector3(s * 14, y, 5)
+			ring(start, 5.3, 2.4, BRONZE, 10)
+			line(start, Vector3(-s * 14, y + 22, 7), 4, HIDE, 6, 3)
 
 
-func _baldric(back: bool) -> void:
-	var s := -1 if back else 1
-	var x := chart.width * 0.5 if back else 0.0
-	var start := Vector3(x - s * 209, 1055, 25)
-	var end := Vector3(x + s * 119, 1461, 27)
-	var path := Vector2(end.x - start.x, end.y - start.y)
-	var axis := path.orthogonal().normalized()
-	var along := path.normalized()
-	var route := func(t: float, offset: float, rise: float) -> Vector3:
-		var p := start.lerp(end, t) + Vector3(axis.x, axis.y, 0) * offset
-		p.z += (8 if back else 14) * sin(PI * t) + rise
-		return p
-	panel(Vector2(55, path.length()), 5, 31, HIDE | SEWN, func(u: float, v: float) -> Vector3:
-		return route.call(v, (u - 0.5) * 55.0, 0.0)
-	, 12)
-	if back:
-		return
-	var buckle_at: Vector3 = route.call(0.73, 0.0, 8.0)
-	for sgn in [-1, 1]:
-		var a := Vector3(axis.x, axis.y, 0) * 30
-		var b := Vector3(along.x, along.y, 0) * 21
-		line(buckle_at - a + b * sgn, buckle_at + a + b * sgn, 6, EDGE, 4, 8)
-		line(buckle_at - b + a * sgn, buckle_at + b + a * sgn, 6, EDGE, 4, 8)
-	line(buckle_at - Vector3(along.x, along.y, 0) * 7,
-			buckle_at + Vector3(along.x, along.y, 0.04) * 24, 4, EDGE, 4)
-	for t in [0.14, 0.21, 0.29, 0.63, 0.82, 0.88]:
-		stud(route.call(t, 0.0, 2.0), 4, EDGE)
+func _badge() -> void:
+	var hub := Vector3(-76, 1309, 2.5)
+	for i in 4:
+		var a := Vector2.from_angle(PI * 0.5 * i)
+		panel(Vector2(24, 46), 5, 8, LINEN, func(u: float, v: float) -> Vector3:
+			var pos := a * (43.0 * v - 4.0) + a.orthogonal() * ((10 + 16 * v * v) * (u - 0.5))
+			return hub + Vector3(pos.x, pos.y, 0)
+		, 2)
+
+
+func _sleeve(forms: Forms, s: int) -> void:
+	use(forms.sleeve(s, true))
+	band(1315, 214, 8, MAIL, 36, 15, 9)
+	band(1215, 27, 11, WOOL | SEWN, 36, 4, 7)
+	band(1236, 17, 12, BARK, 36, 3, 6)
+	pauldrons(forms, s)
+	turn_sleeve(186, 52)
+	var mid := chart.width * .25
+	panel(Vector2(377, 168), 36, 16, MAIL, func(u: float, v: float) -> Vector3:
+		var t := u * 2.0 - 1
+		var x := mid + t * (186.0 - 40.0 * v)
+		var y := lerpf(-298 + 52 * t * t, -89 - 32 * t * t, v)
+		return Vector3(x, y, 8 + 4 * sin(PI * v) - 2 * v + cos(t * 9.0))
+	, 8)
+	# The cloth bridges front and back over the mail at the shoulder.
+	panel(Vector2(333, 83), 36, 8, WOOL | SEWN, func(u: float, v: float) -> Vector3:
+		var t := u * 2.0 - 1
+		return Vector3(mid + t * 170, -176 + 78 * v - 17 * t * t, 16 - 4 * v - 6 * pow(t, 6))
+	, 9)
+	for t in [-1, 1]:
+		patch(Vector3(mid + 119 * t, -146, 17), Vector2(53, 26), BARK | SEWN, 9, 9, 8, 4)
+		stud(Vector3(mid + 119 * t, -146, 19), 4.8, BRONZE)

@@ -14,6 +14,8 @@ const Limbs := preload("res://tools/armor/limbs.gd")
 const Cuirass := preload("res://tools/armor/cuirass.gd")
 const Harness := preload("res://tools/armor/plate_guards.gd")
 const CUTS := {
+	Livery.CUTTHROAT: [preload("res://tools/armor/cutthroat.gd"), preload("res://tools/armor/wraps.gd")],
+	Livery.BRIGANDINE: [preload("res://tools/armor/brigandine.gd"), preload("res://tools/armor/half_guards.gd")],
 	Livery.IRON: [Cuirass, Harness],
 	Livery.STEEL: [Cuirass, Harness],
 	Livery.CHAIN: [Hauberk, preload("res://tools/armor/mail_guards.gd")],
@@ -47,6 +49,9 @@ func _post_import(scene: Node) -> Object:
 	var hood := Headpiece.new()
 	hood.hood(rig)
 	hood.bake(rig, "Hat")
+	var collar := preload("res://tools/armor/travel_collar.gd").new()
+	collar.cut(rig)
+	collar.bake(rig, "Cape")
 	var mantle := Mantle.new()
 	mantle.cut(rig)
 	mantle.bake(rig, "CloakYoke")
@@ -62,8 +67,14 @@ func _post_import(scene: Node) -> Object:
 func _suit(rig: Skeleton3D, forms: Forms, key: String) -> void:
 	var family: int = Livery.OUTFITS[key]
 	var pieces: Array = Gear.SETS[key]
-	var helm := Visors.new() if family in [Livery.IRON, Livery.STEEL] else Helms.new()
-	helm.cut(rig, family)
+	var helm: Headpiece
+	if family == Livery.CUTTHROAT:
+		helm = preload("res://tools/armor/masked_hood.gd").new()
+		helm.hood(rig)
+	else:
+		var metal := Visors.new() if family in [Livery.IRON, Livery.STEEL] else Helms.new()
+		metal.cut(rig, family)
+		helm = metal
 	helm.bake(rig, pieces[0])
 	var cuts: Array = CUTS[family]
 	var chest := cuts[0].new() as Coat

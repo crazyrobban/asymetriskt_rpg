@@ -1,8 +1,10 @@
 # Fitting armor to the player
 
-[Ranger leather](../../docs/screenshots/ranger-armor.jpg) is the reference for a five-piece set. Each slot works alone. A character can wear leather gloves with plate armor or swap the helmet for the cosmetic hood. Robes use the chest slot and provide a lining under their split skirt.
+Each piece works on its own. In the inventory, hover over a piece and hold **Shift** to [preview its set](../../docs/screenshots/field-preview.png) with the current cape and weapons. The preview has its own rig. Equipping, dropping and saving still use the live loadout.
 
-![Chain, scale, samurai, iron plate, steel plate and robes on the same characters before and after fitting](../../docs/screenshots/armor-collection.jpg)
+![Seven outfits before and after fitting on the same characters](../../docs/screenshots/field-lineup.jpg)
+
+[Brigandine and Cutthroat](../../docs/screenshots/field-armor.jpg) use the same fitting process. For these and the six other complete sets, each pair of backpack columns holds five pieces. Robes use the chest slot and include a lining under the split skirt.
 
 ## How the fit works
 
@@ -28,12 +30,18 @@ belt.bake(rig, "ScoutBelt")
 - Add clearance for raised decorations. Leave flexible cloth at the elbow and behind the knee. Mirror limbs with side values `-1` and `1`.
 - Use [headpiece.gd](headpiece.gd) for headwear and [mantle.gd](mantle.gd) for the cloak attachment. The mantle and the simulated cloth share [pin positions](../../player/armor/cloak_cut.gd).
 - For a new set, define stable item IDs, `SETS` and `PROFILES` in [gear.gd](../../inventory/gear.gd). Use the chest ID as the set key. Keep existing IDs when replacing a mesh. [Wardrobe](../../player/armor/wardrobe.gd) pairs these IDs with mesh names and dyes.
+- For a larger catalog, check bag capacity, preserve the saved positions from the old grid and exercise the highest item bit in [co-op](../../tests/party.gd). [Armor tests](../../tests/armor.gd) cover upgrading older inventories, including dropped gear.
 - Add a palette to [livery.gd](../../player/armor/livery.gd) and a coat and limb pattern to `CUTS` in [fit_collection.gd](fit_collection.gd). Start with [hauberk.gd](hauberk.gd) and [mail_guards.gd](mail_guards.gd) for soft armor or [cuirass.gd](cuirass.gd) and [plate_guards.gd](plate_guards.gd) for plate. [robes.gd](robes.gd) samples both trouser legs and binds each skirt panel separately.
-- [Armory](../../player/armor/armory.gdshader) and [Saddlery](../../player/armor/saddlery.gdshader) read pattern coordinates from UV, edge distances from UV2 and material and stitch flags from vertex alpha. Keep style numbers in sync with `pattern.gd`.
+- [Armory](../../player/armor/armory.gdshader) reads millimetres from UV, edge distances from UV2, contact shading, height and pattern variation from vertex RGB, and material and stitch flags from alpha. Keep the numbers in sync with [finish.gd](../../player/armor/finish.gd).
+- Project arm guards through `cinched` so they tighten when the shirt comes off. A second fitting adjustment tucks the [robe](robes.gd) sleeves inside any equipped guards. These changes apply on top of the player’s build.
+- The [brigandine](brigandine.gd) hides plates behind a riveted cover. On [half-vambraces](half_guards.gd) only the straps surround the arm. Keep the inside open and check both arms in a high guard.
+- [Cutthroat](cutthroat.gd) pairs an asymmetric jack with [cloth wraps](wraps.gd) and a [masked hood](masked_hood.gd). Keep the brow above both eyelids and the veil in front of the longest nose. The face slider tests in [armor_collection.gd](../../tests/armor_collection.gd) verify both extremes. Hide facial hair only while the face is covered.
+
+The [wear map](../../player/armor/patina.png) holds surface slopes in RG, oxidation in B and signed scratches in A. To rebuild it, run `python3 tools/armor/patina.py` with NumPy installed. Keep mipmaps enabled and alpha-border correction disabled. The game uses the checked-in texture and needs no Python installation.
 
 ## Fit a cloak
 
-The Back slot holds one cape. Its chest piece supplies the [colors and crest](../../docs/screenshots/cloak-livery.jpg). Add the motif in [crests.gdshaderinc](../../player/armor/crests.gdshaderinc) and measure the depth over the shoulder blades for `EASE` in [cloth_contact.gd](../../player/armor/cloth_contact.gd). The same allowance places stowed weapons when the cape is off.
+The Back slot holds one cape. The equipped chest piece supplies the [colors and crest](../../docs/screenshots/field-crests.jpg). Add the motif in [crests.gdshaderinc](../../player/armor/crests.gdshaderinc) and measure the depth over the shoulder blades for `EASE` in [cloth_contact.gd](../../player/armor/cloth_contact.gd). The same allowance places stowed weapons when the cape is off.
 
 [ClothWeave](../../player/armor/cloth_weave.gd) cuts an 11 × 13 grid. [Cloak](../../player/cloak.gd) pins the top row after animation, solves stretch, shear and bending constraints at 60 Hz and predicts between steps. Keep the point count and row stride in [cloak.gdshader](../../player/cloak.gdshader) in sync with the grid.
 
@@ -55,15 +63,17 @@ godot --headless --path . --fixed-fps 60 --script tests/cloak.gd
 
 Add probes for new panels in [armor_collection.gd](../../tests/armor_collection.gd). Use [fitted_armor.gd](../../tests/fitted_armor.gd) for the Ranger set. Aim each ray from inside the body through the lining and shell. Set an acceptable gap in millimetres. The test follows both triangles through movement and attacks using their actual blend shapes and bone weights.
 
-Inspect the space between probes on short and tall characters of both genders. Include mixed slots, a crouch, a high guard and a weapon on the back. [Watch the collection in motion](../../docs/screenshots/armor-collection.mp4).
+Inspect the space between probes on short and tall characters of both genders. Include mixed slots, a crouch, a high guard and a weapon on the back. [Watch the collection in motion](../../docs/screenshots/field-armor.mp4).
 
 Run these tools with a display. The first command saves a comparison sheet to `build/armor-robes-cloak.jpg`. Substitute any key from `Gear.SETS` and omit `--cape` to see the back of the armor.
 
 ```sh
 godot --path . --script tools/armor/preview.gd -- Robes --cape
-godot --path . --script tools/armor/icons.gd -- IronScale Robes
+godot --path . --script tools/armor/preview.gd -- Brigandine
+godot --path . --script tools/armor/preview.gd -- Cutthroat --cape
+godot --path . --script tools/armor/icons.gd -- Brigandine Cutthroat
 godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd
 ```
 
-[icons.gd](icons.gd) renders selected pieces and matching crests from the equipped meshes. Pass `-- Cape` to refresh only the seven cloak icons or omit the arguments to render the full collection. Check the transparent edges, enable mipmaps for new PNGs and commit both the images and their `.import` files.
+[icons.gd](icons.gd) renders selected pieces and matching crests from the equipped meshes. Pass `-- Cape` to refresh only the cloak icons or omit the arguments to render the full collection. Check the transparent edges, enable mipmaps for new PNGs and commit both the images and their `.import` files.

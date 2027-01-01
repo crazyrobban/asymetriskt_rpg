@@ -126,7 +126,9 @@ func _freeze(f: FileAccess, rig: Skeleton3D, piece: MeshInstance3D, surface: int
 	if attrs[Mesh.ARRAY_TEX_UV] != null:
 		uv = attrs[Mesh.ARRAY_TEX_UV]
 	var indices: PackedInt32Array = attrs[Mesh.ARRAY_INDEX]
-	if indices.size() > 1500:
+	if piece.name in [&"IronChain", &"IronScale"]:
+		indices = Fitting.coat(points, normals, indices, colors, attrs[Mesh.ARRAY_TEX_UV2])
+	elif indices.size() > 1500:
 		var target := 0.13 if piece.name == &"Face" else 0.08
 		indices = Fitting.simplify(points, normals, indices, target, 770)
 	f.store_line(str(piece.name, " ", surface, " ", points.size(), " ", indices.size()))

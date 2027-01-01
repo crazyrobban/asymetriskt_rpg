@@ -13,22 +13,22 @@ void vertex() {
 
 vec3 swatch_for(int kind) {
 	switch (kind) {
-		case 0: return vec3(.38,.184,.094);
-		case 1: return vec3(.265,.093,.069);
-		case 2: return vec3(.179,.107,.079);
-		case 3: return vec3(.55,.32,.153);
-		case 4: return vec3(.069,.051,.056);
-		case 5: return vec3(.91,.67,.316);
-		case 6: return vec3(.606,.346,.156);
+		case 0: return family == 9 ? vec3(.218,.157,.129) : vec3(.34,.181,.099);
+		case 1: return family == 9 ? vec3(.282,.125,.095) : vec3(.25,.105,.076);
+		case 2: return family == 9 ? vec3(.135,.118,.111) : vec3(.187,.119,.084);
+		case 3: return vec3(.45,.297,.165);
+		case 4: return vec3(.071,.058,.048);
+		case 5: return vec3(.636,.49,.286);
+		case 6: return vec3(.46,.312,.166);
 		case 7: return swatch(wool.rgb);
 		case 8: return swatch(lining_dye.rgb);
-		case 9: return vec3(.92,.807,.593);
-		case 10: return vec3(.321,.343,.383);
-		case 11: return mix(swatch(wool.rgb),vec3(.69,.46,.38),.29);
+		case 9: return vec3(.68,.56,.39);
+		case 10: return vec3(.246,.239,.222);
+		case 11: return mix(swatch(wool.rgb),vec3(.54,.44,.32),.18);
 		case 12: return swatch(plate.rgb);
 		case 13: return swatch(edging.rgb);
-		case 14: return vec3(.54,.57,.60);
-		default: return swatch(jewel.rgb);
+		case 14: return vec3(.476,.473,.448);
+		default: return swatch(thread_dye.rgb);
 	}
 }
 
@@ -45,7 +45,7 @@ vec3 ring(vec2 p, float lean, float aa) {
 }
 
 float mail(vec2 p, float aa) {
-	vec2 pitch = vec2(10.1,11.3);
+	vec2 pitch = vec2(11.0,12.7);
 	vec3 a = ring(p/pitch,1.,aa/14.);
 	vec3 b = ring(p/pitch+.5,-1.,aa/14.);
 	float first = mix(.26, a.y, a.x);
@@ -61,6 +61,17 @@ float lace(vec2 p, float aa) {
 	float cord = rule(twist,1.61,aa);
 	float staple = rule(abs(x)-6.,.94,aa);
 	return max(cord,staple*.7);
+}
+
+// The generated meshes have no tangents. Use the actual UV gradients so
+// small dents turn with the skinned panel, even on a raised or mirrored arm.
+vec3 relief_normal(vec3 n, vec3 point, vec2 uv, vec2 slope) {
+	vec3 a = cross(dFdy(point), n);
+	vec3 b = cross(n, dFdx(point));
+	vec3 t = a * dFdx(uv.x) + b * dFdy(uv.x);
+	vec3 v = a * dFdx(uv.y) + b * dFdy(uv.y);
+	float span = max(max(dot(t,t), dot(v,v)), 1.e-14);
+	return normalize(n - (t*slope.x + v*slope.y) * inversesqrt(span));
 }
 
 void fragment() {
@@ -86,136 +97,142 @@ void fragment() {
 		p *= 1.53;
 	}
 	bool metal = (kind >= 5 && kind <= 6) || kind == 10 || (kind >= 12 && kind <= 14);
-	bool textile = (kind >= 7 && kind <= 9) || kind == 11;
+	bool textile = (kind >= 7 && kind <= 9) || kind == 11 || kind == 15;
 	bool lacquer = family == 4 && (kind == 12 || kind == 10);
-	bool stone = kind == 15;
+	// UV2 holds the edge distances, including negative values for cut sides.
 	float d = min(edges.x,edges.y);
 	float t = edges.x < edges.y ? p.y : p.x;
 	float scale = max(length(dFdx(p)),length(dFdy(p)));
 	float aa = clamp(.43*scale,.19,4.5);
 	float detail = 1.-smoothstep(.97,5.75,scale);
 	vec3 base = swatch_for(kind);
-	vec3 grain = texture(relief,p/68.).rgb-.5;
-	vec3 wear = texture(relief,p/229.).rgb-.5;
-	vec3 hue = texture(relief,p/456.).rgb-.5;
-	float finish = .97 + grain.r*.25 + wear.g*.32 + hue.b*.23;
-	float rough = .53;
+	float contact = lining > 0 ? 1. : COLOR.r;
+	float phase = lining > 0 ? .0 : COLOR.b;
+	float low = lining > 0 ? .0 : 1.-smoothstep(.032,.237,COLOR.g);
+	vec2 surface_uv = p + vec2(731.7,411.3)*phase;
+	vec3 grain = texture(relief,surface_uv/72.).rgb - .5;
+	vec3 dye = texture(relief,surface_uv/438.).rgb - .5;
+	vec4 forge = texture(patina,surface_uv/340.) - .5;
+	float edge = 1.-smoothstep(0.,11.,d+grain.r*4.);
+	float stain = smoothstep(.042,.43,forge.b+.29*dye.r+.12*grain.b);
+	float cut = max(.0,-forge.a);
+	float scratch = max(.0,forge.a);
+	float finish = .97 + grain.r*.226 + dye.g*.24 + .12*forge.b;
+	float rough = .65;
 	float alloy = .0;
-	float bump = .25;
 	float polish = .0;
+	vec2 slope = .21*grain.gb;
 	if (kind == 14) {
-		finish = mail(p,aa) * (1. + hue.b*.38 + grain.r*.29);
-		rough = .53;
-		alloy = .28;
-		bump = .57;
-	} else if (metal || stone) {
+		finish = mail(p,aa) * (1. + dye.b*.41 + grain.r*.28 - stain*.13);
+		base = mix(base,vec3(.31,.22,.151),.31*stain);
+		rough = .49 + stain*.14;
+		alloy = .33;
+		slope += .19*forge.rg;
+	} else if (metal) {
+		// Darken recesses and expose bare, worn metal on the rolled edges.
 		bool dark = kind == 10 || (kind == 12 && family == 5);
-		bool gold = kind < 10 || (kind == 13 && family != 2 && family != 5);
-		float patina = smoothstep(.02,.39,wear.b-.5*grain.r);
-		float strip = 1.-smoothstep(0.,6.,d);
-		float nicks = abs(fract(dot(p,vec2(.078,.031))+.095*grain.r)-.5);
-		float scratches = (1.-smoothstep(.0,.06,nicks)) * smoothstep(.0,.14,hue.g);
-		finish += .32*wear.b-.14*patina + strip*.19 + .27*scratches*detail;
-		if (dark) {
-			finish += .33*wear.b+.16*hue.r;
-		}
-		if (lacquer && kind == 10) {
-			base = vec3(.092,.074,.095);
-		}
-		bump = dark ? .15 : .082;
-		rough = (dark ? .36 : .273) + patina*.099 - strip*.097;
-		alloy = gold ? .50 : .57;
-		polish = dark ? .42 : .63;
-		if (stone || lacquer) {
-			rough = stone ? .153 : .233;
-			alloy = .16;
-			polish = .38;
-			finish *= .93;
-			bump = .051;
+		float oxide = clamp(stain*.71 + (1.-contact)*.33 - edge*.53,0.,1.);
+		float rub = clamp(edge*(.67 + .8*dye.r) + .91*scratch,0.,1.);
+		vec3 tarnish = kind < 10 ? vec3(.19,.234,.18) : vec3(.306,.194,.118);
+		base = mix(base,tarnish,oxide * (dark ? .48 : .35));
+		base = mix(base,kind < 10 ? vec3(.84,.71,.45) : vec3(.74,.72,.663),rub*.42);
+		finish += .17*dye.r - .16*oxide - .93*cut + .69*scratch + .08*phase;
+		slope = (family == 6 ? .154 : .218)*forge.rg + .055*grain.gb;
+		rough = (dark ? .47 : .418) + .168*oxide - .109*rub + .128*cut;
+		alloy = .51 - .17*oxide + .08*rub;
+		polish = .38 - .21*oxide + .11*rub;
+		if (lacquer) {
+			base = mix(swatch_for(kind),vec3(.359,.271,.157),rub*.37+cut*.4);
+			rough = .351 + .136*oxide;
+			alloy = .11;
+			polish = .208;
+			slope *= .61;
 		}
 	} else if (textile) {
-		rough = .85;
-		finish += .089*detail*sin(6.7*(p.x+p.y))*sin(6.7*(p.x-p.y));
-		if (lining == 1 && family != 7) {
-			vec2 stitch = abs(fract(vec2(p.x+p.y,p.x-p.y)/39.+.5)-.5)*39.;
+		rough = .89;
+		float nap = sin(6.7*(p.x+p.y))*sin(6.7*(p.x-p.y));
+		finish += .11*detail*nap + .20*dye.b - .15*stain;
+		slope += forge.rg*.18;
+		if ((lining == 1 && family != 7 && family != 9) || (kind == 8 && family == 8)) {
+			vec2 stitch = abs(fract(vec2(p.x+p.y,p.x-p.y)/45.+.5)-.5)*45.;
 			float dist = min(stitch.x,stitch.y);
-			finish *= .64+.36*smoothstep(.15,5.,dist)+.11*rule(dist-2.,.7,aa);
-		}
-		if (family == 7) {
-			vec2 cell = vec2(p.x+p.y,p.x-p.y);
-			vec2 diam = abs(fract(cell / 52. + .5)-.5);
-			float brocade = min(diam.x,diam.y);
-			finish += .10*rule(brocade,.025,aa/52.)+.19*rule(length(diam-.5),.09,aa/52.);
+			finish *= .66+.34*smoothstep(.15,6.,dist)+.079*rule(dist-2.,.7,aa);
+			if (family == 8 && kind == 8) {
+				float thread = mix(.36,smoothstep(.0,.56,sin(1.43*p.x)),detail);
+				base = mix(base,swatch(thread_dye.rgb),thread*rule(dist,1.,aa)*.62);
+				slope += .058*sin(.14*p);
+			}
 		}
 		if (lining == 2) {
 			float joint = 1.-smoothstep(.0,.13,abs(UV2.y-.53));
 			finish -= .20*rule(1000.*(abs(UV2.x-.5)-.119),1.6,aa);
-			finish += .11*joint*sin(UV2.y*276.+UV2.x*172.+5.*wear.g);
+			finish += .11*joint*sin(UV2.y*276.+UV2.x*172.+5.*dye.g);
 		}
 	} else {
-		float patina = 1.-smoothstep(.0,13.,d);
-		base += vec3(.116,.059,.022)*patina*(.95+wear.r);
-		finish += .15*hue.b;
-		rough -= .105*patina;
+		// Wax darkens the seams. Scuffed grain exposes the paler hide.
+		float dry = clamp(.4*edge + .46*stain + cut + .64*scratch,0.,1.);
+		base = mix(base,vec3(.51,.32,.172),dry*.46);
+		finish += .18*dye.b+.18*forge.b+.041*phase-.49*cut+.35*scratch;
+		slope += forge.rg*.29;
+		rough = .598-.135*edge+.107*stain;
 	}
 	if ((style & 16) != 0) {
-		float dash = smoothstep(-.5,.04,cos(.94*t))*detail+.38*(1.-detail);
-		base = mix(base,swatch_for(9),rule(d-5.,.97,aa)*dash);
-		finish *= 1.-.41*rule(d-5.,1.48,aa);
+		float dash = smoothstep(-.48,.016,cos(.972*t))*detail+.38*(1.-detail);
+		float hole = rule(d-4.9,1.3,aa);
+		base = mix(base,swatch_for(9),rule(d-4.9,.78,aa)*dash*.9);
+		finish *= 1.-.39*hole;
 	}
 	if ((style & 32) != 0) {
-		float rim = rule(d-3.,1.75,aa);
-		base = mix(base,swatch_for(13),rim);
-		alloy = mix(alloy,.51,rim);
-		finish *= 1.-.37*rule(d-6.,1.22,aa);
+		float rim = rule(d-2.6,1.26,aa);
+		base = mix(base,metal ? swatch_for(13) : swatch_for(3),rim*.61);
+		finish *= 1.-.31*rule(d-5.3,1.2,aa);
 	}
 	if ((style & 64) != 0 && family == 3) {
-		// Darken the recessed root and polish the rolled lip of each scale.
-		finish *= .63 + .37*smoothstep(0.,6.,d) + .25*rule(d-2.,.67,aa);
-		finish *= 1.-.22*smoothstep(11.,45.,p.y);
+		// Paired fastening holes in each scale and the shadow from the row above.
+		float eye = length(vec2(edges.x-7.,p.y-18.5));
+		finish *= .68+.32*smoothstep(0.,4.,d)+.21*rule(d-1.2,.54,aa);
+		finish *= 1.-.23*smoothstep(12.,30.,p.y);
+		finish *= 1.-.64*rule(eye,1.56,aa)+.18*rule(eye-2.,.54,aa);
+		finish += .21*(phase-.5);
 	} else if ((style & 64) != 0) {
 		float holes = rule(abs(fract(p.x/11.+.5)-.5)*11.,2.83,aa)*rule(edges.y-9.,3.12,aa);
 		float knot = lace(p,aa)*smoothstep(5.,11.,edges.y);
-		vec3 cord = kind == 12 ? vec3(.115,.071,.122) : vec3(.671,.129,.072);
-		float gold = step(.58,fract((p.x+12.)/66.));
-		cord = mix(cord, swatch_for(5),gold*.95);
-		base = mix(base,cord,knot*.98);
+		vec3 cord = kind == 12 ? vec3(.123,.101,.084) : vec3(.411,.209,.118);
+		base = mix(base,cord,knot);
 		finish *= .75+.25*smoothstep(0.,8.,edges.y);
 		finish *= 1.-holes*.68;
 		polish *= 1.-knot;
+		rough = mix(rough,.82,knot);
 	}
 	if ((style & 128) != 0) {
-		float wire = max(scroll(vec2(t,d-11.),aa),max(rule(d-2.,1.5,aa),rule(d-20.,1.,aa)));
-		base = mix(base,swatch_for(13),wire*.95);
-		finish *= (1.-.23*rule(d-11.,8.,aa))+.31*wire;
-		alloy = mix(alloy,.44,wire);
+		float braid = max(scroll(vec2(t,d-11.),aa),max(rule(d-2.,1.5,aa),rule(d-20.,1.,aa)));
+		base = mix(base,swatch_for(13),braid*.54);
+		finish *= (1.-.19*rule(d-11.,8.,aa))+.24*braid;
 	}
-	finish *= .29+.71*smoothstep(-1.6,1.6,d);
+	float soil = low * smoothstep(-.32,.42,forge.b + .71*dye.b + .17*grain.r);
+	base = mix(base,vec3(.193,.144,.097),soil*.64);
+	finish *= (.69+.31*contact) * (.44+.56*smoothstep(-1.6,1.8,d));
 	if (!FRONT_FACING) {
-		finish *= .48;
+		finish *= .45;
 		polish *= .24;
 	}
 	vec3 n = normalize(NORMAL);
 	if (dot(n,VIEW)<0.) {
 		n = -n;
 	}
-	vec3 tx = normalize(cross(n,abs(n.y)<.94 ? vec3(0.,1.,0.) : vec3(1.,0.,0.)));
-	vec3 ty = cross(tx,n);
-	n = normalize(n+(grain.g*tx+grain.b*ty)*bump);
+	n = relief_normal(n,VERTEX,p,slope);
 	if (polish > .0) {
-		// A soft sky and ground reflection keeps the metal legible in
-		// rooms without a reflection probe, including the inventory.
+		// Soft horizon in probe-free rooms. The metal still needs incident light.
 		vec3 ray = mat3(INV_VIEW_MATRIX) * reflect(-VIEW,n);
-		float sky = smoothstep(-.13,.19,ray.y);
-		float strip = pow(max(0.,dot(ray,normalize(vec3(.61,.39,-.55)))),8.);
+		float sky = smoothstep(-.28,.25,ray.y);
+		float strip = pow(max(0.,dot(ray,normalize(vec3(.61,.39,-.55)))),7.);
 		float rim = pow(1.-clamp(dot(n,VIEW),0.,1.),3.);
-		finish += polish*(.45*sky+.62*strip+.57*rim-.31);
-		vec3 bounce = mix(vec3(.66,.38,.27),vec3(.79,.90,1.),sky);
-		EMISSION = bounce*albedo_from_swatch(base)*polish*(.055+.45*strip+.35*rim);
+		finish += contact*polish*(.46*sky+.49*strip+.57*rim-.28);
+		base *= mix(vec3(1.02,.96,.91),vec3(.945,.99,1.05),sky);
 	}
 	NORMAL = n;
-	ALBEDO = albedo_from_swatch(clamp(base*finish,vec3(.012),vec3(.99)));
-	METALLIC = alloy;
-	SPECULAR = kind == 14 ? .35 : (textile ? .19 : (metal || stone ? .68 : .34));
-	ROUGHNESS = clamp(rough+grain.r*.12+wear.b*.16,.16,.96);
+	ALBEDO = albedo_from_swatch(clamp(base*finish,vec3(.012),vec3(.98)));
+	METALLIC = alloy * (1.-.65*soil);
+	SPECULAR = textile ? .18 : (metal ? .49 : .32);
+	ROUGHNESS = clamp(rough+grain.r*.113+dye.b*.114+soil*.21+.129*(1.-contact),.26,.961);
 }

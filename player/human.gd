@@ -290,7 +290,7 @@ func wear(mask: int) -> void:
 		cloak.tailor(family, equipment)
 	rack.fit(_look, family, equipment, cloak)
 	if weapon.visible:
-		carrier.fit(_look, cloak, chest == Gear.ITEMS.Robes)
+		carrier.fit(_look, cloak, chest, off_id)
 		fit_weapon()
 	pose_details(1.0, 0.0)
 
@@ -307,8 +307,8 @@ func outer_mesh(slot: String) -> MeshInstance3D:
 
 
 func _fit_visor() -> void:
-	# Tuck the beard behind closed visors without changing the saved face.
-	var closed := bool(equipment & (Gear.ITEMS.IronHelm | Gear.ITEMS.SteelHelm))
+	# Tuck the beard behind closed visors and face wraps without changing the saved face.
+	var closed := bool(equipment & (Gear.ITEMS.IronHelm | Gear.ITEMS.SteelHelm | Gear.ITEMS.CutthroatHood))
 	if _look.beard != "None":
 		skeleton.get_node(_look.beard).visible = not closed
 		skeleton.get_node("Mustache").visible = not closed

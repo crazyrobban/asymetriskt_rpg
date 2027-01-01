@@ -13,23 +13,35 @@ func cut(rig: Skeleton3D) -> void:
 	panel(Vector2(382, 148), 36, 12, WOOL | SEWN, func(u: float, v: float) -> Vector3:
 		return Vector3((u - 0.5) * 382.0, v * 148.0, 0.0)
 	, 12)
-	# Turn the leather welt back towards the cloth. The raised edge
-	# under the clasp is visible almost edge-on in the portrait.
-	patch(Vector3(0, 15, 5), Vector2(382, 28), BARK | TOOLED, 0, 14, 36)
-	patch(Vector3(0, 138, 4), Vector2(382, 19), BARK | SEWN, 0, 8, 36)
+	# Turn the collar binding back onto the pleated cloth. Two leather
+	# points carry the load into a simple open bronze ring and pin.
+	for i in 2:
+		panel(Vector2(382, 22), 42, 4, BARK | SEWN, func(u: float, v: float) -> Vector3:
+			var t := u * 2.0 - 1
+			var y := 2.0 + 123.0 * i + v * 20.0 + 2.5 * (1.0 - t * t)
+			return Vector3(191.0 * t, y, 4 + sin(PI * v) * 2.7)
+		, 9)
 	for s in [-1, 1]:
-		line(Vector3(s * 184, 12, 4), Vector3(s * 184, 141, 4), 14, BARK | SEWN, 11)
-		line(Vector3(0, 24, 5), Vector3(s * 139, 94, 5), 22, OXBLOOD | SEWN, 15, 6, 4)
-		var pin := Vector3(s * 128, 88, 8)
-		patch(pin, Vector2(42, 42), BARK | TOOLED, 34, 9)
-		ring(pin + Vector3(0, 0, 3), 15, 3, BRONZE, 16)
-		stud(pin + Vector3(0, 0, 5), 9, BRASS, 12)
-		for edge in [42, 111, 178]:
-			stud(Vector3(s * edge, 15, 8), 3.8, BRASS)
-	var clasp := Vector3(0, 30, 11)
-	ring(clasp, 22, 6, BRONZE)
-	diamond(clasp + Vector3(0, 0, 3), Vector2(24, 42), BRASS, 6)
-	stud(clasp + Vector3(0, 0, 9), 6, BRASS, 12)
+		line(Vector3(s * 185, 13, 4), Vector3(s * 185, 139, 4), 12, BARK | SEWN, 11)
+		panel(Vector2(146, 41), 14, 6, HIDE | SEWN, func(u: float, v: float) -> Vector3:
+			var k := v * 2.0 - 1
+			var t := u if s > 0 else 1.0 - u
+			var x := 15.0 + t * (141.0 - 12.0 * k * k)
+			var y := 50.0 + 49.0 * t * t + k * (12.0 + 10.0 * t)
+			return Vector3(x * s, y, 6.0 + 2.0 * (1.0 - k * k))
+		, 12)
+		for j in 2:
+			stud(Vector3(s * (108 + 28 * j), 72 + 15 * j, 9), 4.5, BRONZE)
+		patch(Vector3(s * 34, 50, 11), Vector2(17, 35), BARK | SEWN, 7, 8, 5, 6)
+	var pin := Vector3(0, 49, 12)
+	panel(Vector2(132, 5), 28, 4, BRONZE, func(u: float, v: float) -> Vector3:
+		var angle := lerpf(-1.11, PI + 1.11, u)
+		var radius := 25.0 - 5.0 * v
+		return pin + Vector3(radius * cos(angle), radius * sin(angle), 2 * sin(PI * v))
+	, 6)
+	for s in [-1, 1]:
+		stud(pin + Vector3(22.5 * s * cos(1.11), -20, 0), 5, BRONZE)
+	line(pin + Vector3(-15, 17, 3), pin + Vector3(22, -24, 2), 4.0, BRONZE, 6)
 
 
 func _pin(p: Vector3) -> PackedVector3Array:

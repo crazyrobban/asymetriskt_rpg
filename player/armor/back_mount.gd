@@ -52,12 +52,22 @@ func fit(look: Dictionary, family: int, gear: int, cloth: Cloth) -> void:
 	_hip = 0.17 + 0.02 * fitness + 0.031 * fat + (0.014 if female else 0.0)
 	if family in [Livery.RANGER, Livery.ROBE]:
 		_hip += 0.031
+	# The leather ends meet the shoulder seam. This is shallower than
+	# the clearance at centre back used for the rigid weapon above.
+	var depth := .121 + .016 * fitness + .004 * fat - .011 * fitness * fat
+	if female:
+		depth -= .003 + .003 * fat
+	match family:
+		Livery.PLAIN: depth -= .026
+		Livery.RANGER: depth -= .003
+		Livery.BRIGANDINE: depth -= .005
+		Livery.SAMURAI: depth += .003
+		Livery.ROBE: depth += .006
 	_anchors.clear()
 	for side: int in [-1, 1]:
-		var pin := Cut.pin(0.6 * side, fitness, fat, female)
-		# Begin under the shoulder panel, including for a low-cut neckline.
-		pin.y -= 0.035
-		pin.z = 0.066 + 0.025 * fat + 0.014 * fitness
+		var pin := Cut.pin(0.58 * side, fitness, fat, female)
+		pin.y = 1.417
+		pin.z = depth
 		_anchors.append(pin)
 
 

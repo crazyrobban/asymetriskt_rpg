@@ -4,11 +4,10 @@ extends Node3D
 const BackMount := preload("res://player/armor/back_mount.gd")
 const Cloak := preload("res://player/cloak.gd")
 const Gear := preload("res://inventory/gear.gd")
-const LEATHER := Color("47291f")
-const BRASS := Color("d5a252")
+const Harness := preload("res://player/armor/harness.gd")
 const BUCKLE := 0.81
 
-
+static var _cases: Dictionary[int, ArrayMesh] = {}
 var _back := false
 var _greatsword := false
 var _socket: Vector3
@@ -17,6 +16,7 @@ var _item: int
 var _hip: Vector3
 var _axis: Vector3
 var _fold := 0.0
+var _second: MeshInstance3D
 
 
 func _init(id: int) -> void:
@@ -30,24 +30,13 @@ func _init(id: int) -> void:
 		if id == Gear.ITEMS.Greataxe:
 			# Carry the wide blade beside the helm, even on a short neck.
 			_socket.x = -0.058
-		_band(-0.08, 0.08, 0.037, 0.037, LEATHER)
-		_band(-0.09, -0.07, 0.04, 0.04, BRASS)
-		return
-	# A leather tab wraps inwards from the scabbard to the waistband.
-	_tab(Vector3(0.096, 0.058, 0.114), Vector3(-0.032, 0.216, -0.056))
-	if id in [Gear.ITEMS.Mace, Gear.ITEMS.Axe]:
-		# The haft hangs in a short leather frog, leaving the head exposed.
-		_band(0.186, 0.26, 0.045, 0.038, LEATHER)
-		_band(0.178, 0.181, 0.036, 0.036, Color("211514"))
-		_band(0.18, 0.196, 0.047, 0.047, BRASS)
-		_band(0.254, 0.27, 0.041, 0.041, BRASS)
-	else:
-		var length := 0.99 if id == Gear.ITEMS.Sword else 0.52
-		_band(0.15, length, 0.055, 0.018, LEATHER, 0.54)
-		_band(0.138, 0.141, 0.047, 0.047, Color("211514"), 0.54)
-		_band(0.14, 0.17, 0.059, 0.059, BRASS, 0.54)
-		_band(0.19, 0.20, 0.056, 0.056, BRASS, 0.54)
-		_band(length - 0.054, length + 0.006, 0.027, 0.017, BRASS, 0.54)
+	# Every party member can share the same rigid fittings.
+	var pattern := Gear.ITEMS.Staff if _back else (Gear.ITEMS.Axe if id == Gear.ITEMS.Mace else id)
+	if not _cases.has(pattern):
+		_cases[pattern] = Harness.new().carrier(pattern)
+	var sleeve := MeshInstance3D.new()
+	sleeve.mesh = _cases[pattern]
+	add_child(sleeve)
 
 
 func primary(hold: Transform3D, stow: float, mount: BackMount, crouch: float) -> Transform3D:
@@ -77,12 +66,14 @@ func primary(hold: Transform3D, stow: float, mount: BackMount, crouch: float) ->
 
 
 func secondary(hold: Transform3D, id: int, stow: float, rack: BackMount) -> Transform3D:
+	if id == Gear.ITEMS.SecondDagger:
+		# The leather is mirrored across the hips. Reverse the blade's
+		# thickness axis too so the weapon transform stays right-handed.
+		var other := _second.global_transform
+		other.basis *= Basis.FLIP_Z
+		return hold.interpolate_with(other, smoothstep(0.08, BUCKLE, stow))
 	var body := get_parent_node_3d()
 	var mount := body.global_transform.orthonormalized()
-	if id == Gear.ITEMS.SecondDagger:
-		mount.origin = body.to_global(Vector3(0.25, 1.03, -0.13))
-		mount = mount.rotated_local(Vector3.RIGHT, 2.25)
-		return hold.interpolate_with(mount, smoothstep(0.08, BUCKLE, stow))
 	var socket := Vector3(0.0, 1.18, 0.245)
 	var shield := bool(id & Gear.SHIELDS)
 	var angle := 0.0 if shield else -0.52
@@ -120,7 +111,15 @@ func _swing_to_back(hold: Transform3D, mount: Transform3D, stow: float, left: bo
 	return sweep
 
 
-func fit(look: Dictionary, cloak: Cloak = null, robe := false) -> void:
+func fit(look: Dictionary, cloak: Cloak, chest: int, off_hand: int) -> void:
+	var robe := chest == Gear.ITEMS.Robes
+	if off_hand == Gear.ITEMS.SecondDagger and not _second:
+		_second = MeshInstance3D.new()
+		_second.name = "OffHandCase"
+		_second.mesh = _cases[Gear.ITEMS.Dagger]
+		add_child(_second)
+	if _second:
+		_second.visible = off_hand == Gear.ITEMS.SecondDagger
 	if _back:
 		var body := get_parent_node_3d()
 		global_transform = Transform3D(body.global_basis.orthonormalized() * Basis(Vector3.BACK, _angle),
@@ -145,11 +144,14 @@ func fold(amount: float, cloak: Cloak) -> void:
 	# A scabbard can swing on the belt when the hips tuck. Keep the
 	# cloth collider on the shaft throughout the turn and recovery.
 	_fold = amount
-	var hip := get_parent_node_3d().to_global(_hip)
+	var body := get_parent_node_3d()
+	var frame := body.global_basis.orthonormalized()
 	var axis := _axis.slerp(Vector3.BACK, amount)
 	var across := axis.cross(Vector3.LEFT).normalized()
 	var mount := Basis(across, axis, across.cross(axis))
-	global_transform = Transform3D(get_parent_node_3d().global_basis.orthonormalized() * mount, hip)
+	global_transform = Transform3D(frame * mount, body.to_global(_hip))
+	if _second and _second.visible:
+		_second.global_transform = Transform3D(frame * Basis.FLIP_X * mount, body.to_global(Basis.FLIP_X * _hip))
 
 	if cloak:
 		# Keep the inside edge of a hanging cape off the belt scabbard.
@@ -158,34 +160,3 @@ func fold(amount: float, cloak: Cloak) -> void:
 			Gear.ITEMS.Dagger: cloak.avoid_sheath(global_transform, 0.52)
 			Gear.ITEMS.Mace: cloak.avoid_sheath(global_transform, 0.72, 0.163)
 			Gear.ITEMS.Axe: cloak.avoid_sheath(global_transform, 0.62, 0.140)
-
-
-func _tab(size: Vector3, offset: Vector3) -> MeshInstance3D:
-	var tab := BoxMesh.new()
-	tab.size = size
-	var leather := StandardMaterial3D.new()
-	leather.albedo_color = LEATHER
-	tab.material = leather
-	var strap := MeshInstance3D.new()
-	strap.mesh = tab
-	strap.position = offset
-	add_child(strap)
-	return strap
-
-
-func _band(start: float, end: float, width: float, tip: float, color: Color, depth := 1.0) -> void:
-	var shape := CylinderMesh.new()
-	shape.radial_segments = 10
-	shape.rings = 1
-	shape.height = end - start
-	shape.bottom_radius = width
-	shape.top_radius = tip
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.metallic = 0.55 if color == BRASS else 0.0
-	shape.material = material
-	var part := MeshInstance3D.new()
-	part.mesh = shape
-	part.position.y = (start + end) / 2.0
-	part.scale.z = depth
-	add_child(part)

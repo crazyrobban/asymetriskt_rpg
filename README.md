@@ -592,14 +592,15 @@ Godot stores each slot locally under `user://characters/`. Older saves keep your
 
 ### Equip weapons and clothing
 
-Press **I** to open the [inventory](docs/screenshots/inventory.png). Equipment slots sit to the left of a 16 × 16 backpack. Drag the character preview on the right to rotate it.
-The starter kit includes six complete armor sets, robes, a Ranger hood, a cape, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
+Press **I** to open the [inventory](docs/screenshots/field-stats.png). Equipment slots sit to the left of the 20 × 18 backpack. In the preview on the right, drag to rotate, scroll over a piece to [zoom in](docs/screenshots/field-inspection.png) and right-drag to pan. Scroll back out to see the whole outfit. The same controls work on the **P** character page.
 
-- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Every item shows its remaining durability. Weapons also show the damage breakdown and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The Ranger hood and cape are cosmetic.
+The starter kit includes eight complete armor sets, robes, a Ranger hood, a cape, a torch, a sword, a mace, an axe, two daggers, a greatsword, a greataxe, a staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
+
+- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/field-stats.png). Every item shows its remaining durability. Weapons also show the damage breakdown and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The Ranger hood and cape are cosmetic.
 - Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. Headgear, handwear and footwear take 2 × 2 cells. Chest armor, pants, cape, shield and weapons take 2 × 3 cells.
-- Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a pouch. Browse dropped items beneath the backpack to see their direction and distance. Close with **I** or **Esc**, walk within two metres and press **F** to collect the named pouch.
+- Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a pouch. Light, medium and heavy armor pouches have one, two and three straps respectively. Browse dropped items beneath the backpack to see their direction and distance. Close with **I** or **Esc**, walk within two metres and press **F** to collect the named pouch.
 
-Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves automatically pack the items in your bag. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
+Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves keep valid item positions and use the extra columns for new pieces if their usual places are full. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
 
 #### Placeholder weapon stats
 
@@ -619,37 +620,46 @@ Every item starts at **100 / 100 durability**. Only shields currently lose durab
 
 #### Armor sets and protection
 
-Press **I** to try on a set. The first six pairs of backpack columns hold complete sets on a new character. Each helmet, chest piece, pair of gloves, pair of pants and pair of boots fits your character independently. Try a scale helmet with plate gauntlets and robes, then drag the preview to see the fit. Closed plate helmets tuck away facial hair until you remove them.
+![Brigandine and Cutthroat armor, front and back with matching capes](docs/screenshots/field-armor.jpg)
 
-[Compare the original and fitted sets](docs/screenshots/armor-collection.jpg) · [Watch the armor and cloaks in motion](docs/screenshots/armor-collection.mp4) · [Fit another set](tools/armor/README.md)
+Hover over a piece or focus it with the keyboard. **Hold Shift** to [preview the complete set](docs/screenshots/field-preview.png). The five matching pieces light up. Rotate or zoom while holding Shift, then release to see your own gear again. This leaves your save, damage reduction and appearance in co-op unchanged. Retrieve any dropped pieces first.
+
+On a new character, each set occupies two backpack columns. Equip any combination of head, chest, hand, leg and foot pieces. The closed plate helms and Cutthroat mask hide facial hair until removed.
+
+- **Cutthroat** (columns 3–4) pairs a masked hood with a laced leather jack, cloth wraps, breeches and soft-soled boots. It suits Rogues and Assassins. All classes can wear it. Equip both daggers and press **H** to see a sheath at each hip.
+- **Brigandine** (columns 9–10) combines a kettle helm, a coat of plates riveted under cloth, steel half-vambraces, tassets and half-greaves. Turn the model to see the two straps on the inside of each arm. The metal protects the outside.
+
+[Compare the seven refitted outfits](docs/screenshots/field-lineup.jpg) · [See four players in Highhaven](docs/screenshots/field-party.jpg) · [Watch the armor and cloaks in motion](docs/screenshots/field-armor.mp4) · [Fit another set](tools/armor/README.md)
 
 The inventory header shows the combined protection. Each point absorbs 1% of incoming damage. The game rounds the amount absorbed to the nearest HP and leaves at least 1 HP of damage on an unblocked hit. Weight classes do not change movement speed.
 
 | Tier | Set | Helmet | Chest | Gloves or gauntlets | Pants | Boots | Total |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Light | Robes | — | 10 | — | Locked | — | 10% |
+| Light | Cutthroat | 2 | 11 | 2 | 3 | 2 | 20% |
 | Light | Leather | 2 | 15 | 2 | 4 | 2 | 25% |
 | Medium | Iron chain mail | 3 | 20 | 3 | 6 | 3 | 35% |
+| Medium | Brigandine | 4 | 22 | 4 | 7 | 3 | 40% |
 | Medium | Iron scale mail | 4 | 25 | 4 | 8 | 4 | 45% |
 | Heavy | Oriental (samurai) | 5 | 30 | 5 | 10 | 5 | 55% |
 | Heavy | Iron plate | 6 | 35 | 6 | 12 | 6 | 65% |
 | Heavy | Steel plate | 7 | 40 | 7 | 14 | 7 | 75% |
 
-[Robes](docs/screenshots/armor-inventory.png) return any equipped pants to the backpack and lock the leg slot until you remove or replace the robes. If the pants cannot fit, the swap leaves the current outfit intact. You can still wear a helmet, gloves or gauntlets, and boots from any set with robes.
+**Robes** return any equipped pants to the backpack and lock the leg slot until you remove or replace the robes. If the pants cannot fit, the swap leaves the current outfit intact. You can still wear a helmet, gloves or gauntlets, and boots from any set with robes.
 
 #### Ranger leather
 
 Equip the five leather pieces in the first pair of backpack columns for **25% protection**. Drag the preview to see how the layered shoulders, belt, gloves, knee guards and boots fit your character. Swap the helmet for the **Ranger hood** to leave **23% protection**. Older saves keep the same items. The old wide-brimmed hat becomes the hood.
 
-[Compare the old and new models](docs/screenshots/ranger-comparison.jpg) · [See all three classes](docs/screenshots/ranger-armor.jpg) · [Watch the set in motion](docs/screenshots/ranger-armor.mp4)
+[Original Ranger fitting study](docs/screenshots/ranger-comparison.jpg) · [Current outfits](docs/screenshots/field-lineup.jpg)
 
 #### Cloaks
 
-Equip **Brown cape** in the Back slot. Its [color and crest](docs/screenshots/cloak-livery.jpg) follow the chest piece, even in a mixed set. Try a blue sun with steel plate or a [purple moon and stars with robes](docs/screenshots/cloak-inventory.png). Remove the chest piece or put the cape back in your pack to restore the brown fabric.
+Equip **Brown cape** in the Back slot. Its [color and crest](docs/screenshots/field-crests.jpg) follow the chest piece, even in a mixed set. Look for a key on the Cutthroat cape or a chevron and studs on the Brigandine cape. Remove the chest piece or put the cape back in your pack to restore the brown fabric.
 
 Sprint, turn sharply, crouch and stop. The shoulders stay pinned as the cloth moves around the legs and settles. Out in the valley, gusts catch the folds. Back up to a village wall or turn beside a tree to see the hem slide over it. Press **H** to stow a greatsword, greataxe, staff or shield and watch the straps and fabric move together. Each co-op client simulates the cloth locally. It adds no armor or movement penalty.
 
-[Arming sword](docs/screenshots/sword.png) · [Inventory](docs/screenshots/ranger-inventory.png) · [Clothing fit](docs/screenshots/ranger-fit.jpg) · [Picking up a drop](docs/screenshots/pickup.png)
+[Arming sword](docs/screenshots/sword.png) · [Inventory](docs/screenshots/field-stats.png) · [Clothing fit](docs/screenshots/field-inspection.png) · [Picking up a drop](docs/screenshots/pickup.png)
 
 ### Shield blocking
 
@@ -796,9 +806,9 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder pins, wind, body and scenery contact, weapon draws and stows, rolling, slopes, settling, frame rates and respawns |
 | `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |
 | `godot --headless --path . --fixed-fps 60 --script tests/fitted_armor.gd` | Armor clearance on twelve body variants and 2,016 animated poses, mixed slots, cape attachment and impact marks in the inventory preview |
-| `godot --headless --path . --fixed-fps 60 --script tests/armor_collection.gd` | Measure 290,304 clearances across 12,096 poses for chain, scale, samurai, both plate sets and robes. Check mixed outfits, visors and the moving robe hem |
-| `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Six full sets, mixed gear, cloak icons and tooltips, previews, robe lock, damage, drops and saves |
-| `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, damage types, durability, grid placement, torch hand conflicts, drops and legacy saves |
+| `godot --headless --path . --fixed-fps 60 --script tests/armor_collection.gd` | Measure 387,072 clearances across 16,128 poses for eight outfits. Check mixed sets, half-vambrace coverage, mask clearance, visors and the moving robe hem |
+| `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Eight full sets, mixed gear, cloak icons, read-only set previews, zoom and pan, robe lock, damage, drops and older saves |
+| `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, tooltip placement, Shift preview, damage types, durability, grid placement, torch hand conflicts, drops and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/landscape.gd` | Check seeded daylight, terrain materials, contact maps and cleanup on reroll. Omit `--headless` to read back every mesh join and the contact textures on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass contact and recovery, airborne particle visibility, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |

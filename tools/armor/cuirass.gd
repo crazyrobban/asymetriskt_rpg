@@ -1,183 +1,216 @@
 @tool
 extends "res://tools/armor/coat.gd"
-## The iron harness has a squared breastplate with reinforcing ribs and
-## a shallow overlap. Steel has a fluted, gilt shell with a high plackart.
+## Blackened field harness with a shoulder belt, or a fluted steel harness.
+## The curves are pressed into each sheet, including the back and arm plates.
 
 var steel := false
+var _rear := false
 
 
 func cut(forms: Forms) -> void:
 	use(forms.chest())
 	foundation(MAIL, 6.0)
-	band(1002, 52, 16, WOOL | SEWN, 52, 4, 9)
-	use(chart, _shell_surface)
-	for x: float in [0.0, chart.width * 0.5]:
-		_breast(x)
-		_plackart(x)
-		_fasteners(x)
+	band(995, 41, 12, WOOL | SEWN, 52, 4, 9)
+	for rear in [false, true]:
+		_rear = rear
+		use(forms.chest(), _shell_surface)
+		_breast()
+		_plackart()
+		_fasteners()
+		if not steel:
+			use(forms.chest(), _strap)
+			_baldric()
 	use(forms.chest())
 	_faulds()
-	girdle(WOOL | ETCHED if steel else BARK | SEWN, 37, EDGE, 50.0)
+	girdle(BARK | SEWN, 31.0, BRONZE if steel else EDGE, 41.0)
+	purse(145 if steel else -165, 996, 37, 104 if steel else 134, 101)
 	for s: int in [-1, 1]:
 		use(forms.sleeve(s, true))
 		_rerebrace()
 		pauldrons(forms, s)
-		if steel:
-			_wing()
-		else:
-			_spaulder()
+		_spaulder()
 	collar(forms)
 	# A mail standard spans the moving gap under the helmet rim.
-	band(105, 78, 4, MAIL, 52, 9, 8)
-	band(48, 101, 9, WOOL | SEWN, 48, 9, 10)
+	band(101, 83, 4, MAIL, 52, 9, 8)
+	band(44, 94, 6, WOOL | SEWN, 48, 9, 10)
 	for j in 3:
-		band(13 + j * 25, 49, 18 - 3 * j, PLATE | TOOLED, 56, 5, 11)
-	band(88, 8, 15, EDGE, 48, 2, 7)
+		band(15 + j * 25, 45, 15 - 3 * j, PLATE | TOOLED, 56, 6, 8)
+	band(87, 7, 11, IRON, 48, 2, 6)
 
 
 func _shell_surface(p: Vector3) -> PackedVector3Array:
 	var a := p.x / chart.radius
-	var vertical := smoothstep(1070, 1237, p.y) * (1.0 - smoothstep(1338, 1463, p.y))
-	var peak := pow(absf(cos(a)), 6.0)
-	var ridge := pow(maxf(0.0, 1.0 - absf(sin(a)) * 2.0), 3.0)
-	# Soften the transition across the chest and raise a central ridge.
-	p.z += (_shell(p.x, p.y) - 14.0) * 0.75
-	p.z += vertical * (peak * 15.0 + ridge * (15.0 if steel else 8.0))
+	var t := absf(sin(a))
+	var height := smoothstep(1070, 1237, p.y) * (1.0 - smoothstep(1338, 1463, p.y))
+	var ridge := pow(maxf(0.0, 1.0 - 1.86 * t), 2.4)
+	var arch := 1.0 - smoothstep(0.0, 0.96, t)
+	if _rear:
+		p.z += height * (12.0 * arch + 4.0 * ridge)
+		p.z += 4.0 * sin(t * PI) * smoothstep(1260, 1420, p.y)
+		if steel:
+			var flute := absf(p.x) / lerpf(23, 54, smoothstep(1160, 1480, p.y))
+			p.z += 7.7 * pow(0.5 + 0.5 * cos(flute * TAU), 2) * height * arch
+	else:
+		p.z += (_shell(p.x, p.y) - 14.0) * 0.69
+		p.z += height * (18.0 * arch + (12.0 if steel else 5.0) * ridge)
+		if steel:
+			# Draw the flutes outwards from the waist. They fade at both
+			# ends, so the top roll and the faulds have a continuous seat.
+			var rise := smoothstep(1110, 1450, p.y)
+			var spread := lerpf(23, 50, rise)
+			var cut := absf(p.x) / spread
+			var flute := pow(0.5 + 0.5 * cos(cut * TAU), 3.0)
+			p.z += 9.0 * flute * sin(PI * rise) * (1.0 - smoothstep(2.8, 3.8, cut))
+	p.z -= 3.0 * smoothstep(0.89, 1.0, t)
+	p.x += chart.width * 0.5 if _rear else 0.0
 	return chart.at(p)
 
 
-func _breast(center: float) -> void:
+func _breast() -> void:
 	var w := chart.width * 0.25
-	panel(Vector2(w * 2.0, 320), 52, 23, PLATE | (ETCHED if steel else TOOLED),
+	panel(Vector2(w * 2.0, 323), 80 if steel else 56, 28, PLATE | TOOLED,
 			func(u: float, v: float) -> Vector3:
 		var t := u * 2.0 - 1.0
-		var x := center + t * w * (1.0 - 0.24 * smoothstep(0.37, 1.0, v))
-		var y := lerpf(1120.0, _neckline(x) + 3.0, v)
-		var rib := 0.0
-		if steel:
-			var a := absf(t) * lerpf(6.0, 3.0, v)
-			rib = 6.0 * pow(absf(cos(PI * a)), 4.0) * (1.0 - absf(t))
-		return Vector3(x, y, 23.0 + rib)
-	, 14.0)
-	if steel:
-		for s: int in [-1, 1]:
-			for j in 3:
-				panel(Vector2(15, 172), 4, 14, EDGE if j == 0 else PLATE,
-						func(u: float, v: float) -> Vector3:
-					var x := lerpf(8.0 + j * 29.0, 80.0 + j * 46.0, v)
-					var y := 1192.0 + j * 36.0 + (226.0 - 69.0 * j) * v
-					return Vector3(center + s * x + (u - 0.5) * (14.0 - 10.0 * v),
-							y, 29.0 + 5.0 * (1.0 - absf(2.0 * u - 1.0)))
-				, 7.0)
-		compass(Vector3(center, 1358, 31), 73.0, 12)
-	else:
-		for s: int in [-1, 1]:
-			line(Vector3(center, 1289, 29), Vector3(center + s * 153.0, 1397, 29),
-					21, IRON | TOOLED, 20, 10, 4)
-			for j in 4:
-				stud(Vector3(center + s * (47 + j * 31), 1322 + j * 22, 30), 4.4, BRONZE)
-		patch(Vector3(center, 1352, 28), Vector2(26, 209), EDGE, 8, 8, 6, 18)
-		diamond(Vector3(center, 1358, 34), Vector2(97, 123), IRON | TOOLED, 6, 9)
-		diamond(Vector3(center, 1358, 41), Vector2(41, 58), GEM, 4, 7)
+		var x := t * w * (1.0 - 0.27 * smoothstep(0.34, 0.87, v))
+		var y := lerpf(1113.0, _neckline(x) + 2.0, v)
+		var roll := 2.4 * smoothstep(0.94, 1.0, v)
+		return Vector3(x, y, 18.5 + roll + 3.0 * sin(PI * v))
+	, 10.0)
+	for s: int in [-1, 1]:
+		for j in 3:
+			var x := s * (97 + j * 20)
+			stud(Vector3(x, _neckline(x) - 16, 20.5), 4, BRONZE if steel else EDGE)
+		if _rear:
+			# Flush rivets follow the edge of the arm opening.
+			for i in 4:
+				stud(Vector3(s * (170 + i * 12), 1358 - i * 36, 21), 4, IRON)
 
 
-func _plackart(center: float) -> void:
+func _crest(t: float) -> float:
+	var peak := 49.0 if _rear else (125.0 if steel else 69.0)
+	var center := pow(1.0 - absf(t), 1.44) if steel else 0.5 + 0.5 * cos(t * PI)
+	return 1169.0 + peak * center
+
+
+func _plackart() -> void:
 	var w := chart.width * 0.25
-	var top := 122.0 if steel else 61.0
-	panel(Vector2(w * 2.0, 214), 44, 16, PLATE | TOOLED, func(u: float, v: float) -> Vector3:
+	panel(Vector2(w * 2.0, 193), 68, 16, PLATE | TOOLED, func(u: float, v: float) -> Vector3:
 		var t := u * 2.0 - 1.0
-		var y := 1170.0 + top * pow(1.0 - absf(t), 1.33)
-		return Vector3(center + w * t, lerpf(1065.0, y, v), 22.0 + 11.0 * v)
-	, 13)
+		var y := lerpf(1061.0, _crest(t), v)
+		return Vector3(w * t, y, 18.0 + 11.0 * v + 3.1 * sin(PI * v))
+	, 9)
 	for s: int in [-1, 1]:
 		for i in 4:
-			var t := 0.21 + i * 0.21
-			var y := 1157.0 + top * pow(1.0 - t, 1.33)
-			stud(Vector3(center + w * s * t, y, 33), 4.2, EDGE)
-		if steel:
-			for j in 3:
-				var a := Vector3(center + s * (11 + j * 20), 1110, 30)
-				var b := Vector3(center + s * (26 + j * 47), 1252 - j * 31, 35)
-				line(a, b, 7.0, EDGE, 9, 6.0)
-	if steel:
-		diamond(Vector3(center, 1221, 36), Vector2(57, 98), EDGE, 3.0, 9.0)
-		diamond(Vector3(center, 1221, 41), Vector2(31, 63), GEM)
+			var t := 0.18 + i * 0.209
+			stud(Vector3(w * s * t, _crest(t) - 14, 29), 4, BRONZE if steel else EDGE)
 
 
-func _fasteners(center: float) -> void:
+func _fasteners() -> void:
 	for s: int in [-1, 1]:
-		var a := Vector3(center + s * 155, 1400, 32)
-		line(a, a + Vector3(-s * 29, 68, 0), 34, BARK | SEWN, 6, 16, 5)
-		stud(a + Vector3(0, 4, 2), 8.0, EDGE)
-	# Opposing hinges are shared by the front and back plates.
-	var side := center + chart.width * 0.25
-	for h in [1131, 1218, 1280]:
-		patch(Vector3(side, h, 31), Vector2(91, 29), BARK | SEWN, 13, 15, 8)
-		buckle(Vector3(side, h, 34), Vector2(37, 31), 5, false, EDGE)
+		var a := Vector3(s * 144, 1393, 25)
+		line(a, a + Vector3(-s * 24, 76, -6), 31, BARK | SEWN, 9, 12, 6)
+		for y in [7, 27]:
+			stud(a + Vector3(-s * y * 0.32, y, 1.0 - y * .065), 4.9, BRONZE)
+	# Each side closes at the meeting of the breastplate and backplate.
+	var side := chart.width * 0.25
+	for h in [1135, 1218, 1280]:
+		var depth := 31 if h == 1135 else 25
+		patch(Vector3(side, h, depth), Vector2(102, 27), BARK | SEWN, 11, 12, 8)
+		buckle(Vector3(side, h, depth + 3), Vector2(32, 29), 4, false, EDGE)
+
+
+# Project an entire strap, including its keeper, onto the same curved shell.
+func _strap(p: Vector3) -> PackedVector3Array:
+	var side := -1.0 if _rear else 1.0
+	var x := side * lerpf(-201.0, 112.0, p.y / 522.0) + p.x * .77
+	var y := lerpf(1052.0, 1467.0, p.y / 522.0) - side * p.x * .63
+	var relief := smoothstep(-27.0, 4.0, _crest(clampf(x / (chart.width * .25), -1, 1)) - y)
+	return _shell_surface(Vector3(x, y, p.z + 26.0 + relief * 9.0))
+
+
+func _baldric() -> void:
+	patch(Vector3(0, 260, 0), Vector2(47, 524), HIDE | SEWN, 5, 9, 8, 54)
+	if _rear:
+		return
+	patch(Vector3(0, 286, 4), Vector2(42, 155), BARK | SEWN, 14, 7, 8, 16)
+	buckle(Vector3(0, 349, 10), Vector2(52, 43), 5, true, BRONZE)
+	patch(Vector3(0, 279, 9), Vector2(54, 15), HIDE, 6, 9, 7, 3)
+	for j in 4:
+		stud(Vector3(0, 234 + j * 21, 4.5), 2.8, WELT, 6)
 
 
 func _faulds() -> void:
 	for i in 3:
-		panel(Vector2(chart.width, 61), 64, 5, PLATE | TOOLED, func(u: float, v: float) -> Vector3:
+		panel(Vector2(chart.width, 68), 64, 6, PLATE | TOOLED, func(u: float, v: float) -> Vector3:
 			var x := chart.width * (u - 0.5)
-			var y := 983 + i * 55 + 12 * absf(sin(x / chart.radius)) + 68 * v
-			return Vector3(x, y, 33.0 - 10.0 * v)
-		, 12, true)
+			var side := sin(x / chart.radius)
+			var y := 978 + i * 48 + 13 * side * side + 71 * v
+			return Vector3(x, y, 28.0 - 10.0 * v - i * 1.6)
+		, 9, true)
 	for x in [-385, -131, 131, 385]:
 		for j in [0, 2]:
-			stud(Vector3(x, 1002 + j * 55, 33), 5.0, EDGE)
+			stud(Vector3(x, 1000 + j * 48, 27 - j), 4.7, EDGE)
 
 
 func _rerebrace() -> void:
-	band(1224, 84, 9.0, PLATE | TOOLED, 32, 6, 11)
-	band(1200, 24, 13.0, WOOL | SEWN, 32, 3, 8)
+	band(1244, 112, 7, PLATE, 36, 9, 9)
+	band(1199, 20, 10, BARK | SEWN, 36, 3, 7)
 	var mid := chart.width * 0.25
 	for i in 3:
-		panel(Vector2(242, 116), 24, 9, PLATE | TOOLED, func(u: float, v: float) -> Vector3:
-			var t := 2.0 * u - 1.0
-			var y := 1199.0 + 55.0 * i + (46.0 * t * t if steel else 16.0 * absf(t))
-			return Vector3(mid + t * (117.0 + 9.0 * i), y + (121.0 - 39.0 * absf(t)) * v,
-					25.0 + 6.0 * i - 22.0 * v + (6.0 - 3.0 * i) * (1.0 - absf(t)))
-		, 11)
+		panel(Vector2(230, 82), 26, 8, PLATE | TOOLED, func(u: float, v: float) -> Vector3:
+			var t := u * 2.0 - 1.0
+			var rise := 22.0 * t * t + 7.0 * pow(t, 6)
+			var y := 1215.0 + 43.0 * i + rise * (1 - 0.72 * v)
+			var z := 17.0 + 2.4 * i - 11.0 * v + 2.4 * cos(PI * t * 0.65)
+			return Vector3(mid + t * (106.0 + 6.0 * i), y + 85.0 * v, z)
+		, 8)
 		for s in [-1, 1]:
-			stud(Vector3(mid + s * (93 + 8 * i), (1245 if steel else 1228) + 55 * i, 25 + 6 * i), 4.8, EDGE)
+			stud(Vector3(mid + s * (85 + 6 * i), 1245 + 43 * i, 16 + 2.4 * i), 4.3, EDGE)
 
 
 func _spaulder() -> void:
+	turn_sleeve(198, 55)
 	var mid := chart.width * 0.25
-	panel(Vector2(412, 192), 38, 17, PLATE | TOOLED, func(u: float, v: float) -> Vector3:
-		var t := u * 2.0 - 1.0
-		var x := mid + (216.0 - 46.0 * v) * t
-		return Vector3(x, lerpf(-314.0 + 73.0 * absf(t), -98.0 - 52.0 * t * t, v),
-				44.0 + 6.0 * cos(t * PI) - 19.0 * v)
-	, 19)
-	for s: int in [-1, 1]:
-		var x := mid + 124 * s
-		line(Vector3(x, -271, 44), Vector3(x, -128, 24), 22.0, IRON | TOOLED, 14, 11.0, 4)
-		for j in 4:
-			stud(Vector3(x, -255 + 39 * j, 45 - 5 * j), 5.0, BRONZE)
-	for j in 5:
-		var x := (j - 2) * 43
-		stud(Vector3(mid + x, -301 + absf(x) * 0.37, 50 - absf(x) * 0.07), 5.7, EDGE)
-
-
-func _wing() -> void:
-	var mid := chart.width * 0.25
-	panel(Vector2(427, 203), 44, 18, PLATE | ETCHED, func(u: float, v: float) -> Vector3:
-		var t := u * 2.0 - 1.0
-		var x := mid + t * (213.0 - 43.0 * v)
-		var y := lerpf(-317.0 + 104.0 * t * t, -103.0 - 46.0 * t * t, v)
-		var rib := pow(0.5 + 0.5 * cos(t * PI * 6.0), 2.0) * 10.0 * (1.0 - absf(t))
-		return Vector3(x, y, 45.0 + rib - 23.0 * v)
-	, 20)
-	for s: int in [-1, 1]:
-		# Swept, layered flukes with a gold ridge along the lower edge.
+	if steel:
+		panel(Vector2(396, 183), 56, 23, PLATE | TOOLED, _shoulder, 12)
+		# Fluted spaulders have a rolled hem where the sheet turns
+		# down to meet the arm lames.
+		panel(Vector2(390, 14), 56, 4, IRON, func(u: float, v: float) -> Vector3:
+			var p := _shoulder(u, .046 + .058 * v)
+			p.z += 2.4 + 1.5 * sin(v * PI)
+			return p
+		, 5)
+	else:
+		# Articulated iron caps. The three broad courses overlap by
+		# 15 mm, with the upper plate laid over the one below.
 		for j in 3:
-			var a := Vector3(mid + s * (126 - j * 30), -169, 34)
-			var b := Vector3(mid + s * (177 - j * 52), -264 - j * 29, 51 + j * 5)
-			panel(Vector2(48, 145), 6, 12, PLATE | TOOLED, func(u: float, v: float) -> Vector3:
-				var t := (2.0 * u - 1.0)
-				return a.lerp(b, v) + Vector3(-t * (27.0 - 26.0 * v),
-						0, 7.0 * (1.0 - absf(t)) + 17.0 * v * v)
-			, 11)
-		compass(Vector3(mid + 144 * s, -173, 46), 40.0)
+			panel(Vector2(391 - 25 * j, 78), 42, 9, PLATE | TOOLED,
+					func(u: float, v: float) -> Vector3:
+				var t := u * 2.0 - 1
+				var fraction := lerpf(j * .31, .38 + j * .31, v)
+				fraction += .048 * sin(fraction * PI) * (1.0 - t * t)
+				var p := _shoulder(u, fraction)
+				p.z += lerpf(3.9, -1.7, v)
+				return p
+			, 10)
+		for j: int in [1, 2]:
+			for t: float in [-.76, -.43, .43, .76]:
+				var v: float = j * .31 + .071 + .04 * (1.0 - t * t)
+				var p := _shoulder(t * .5 + .5, v)
+				stud(p + Vector3(0, 0, 3.2), 4.0, BRONZE)
+	for i in 7:
+		var t := (i - 3) * .271
+		stud(Vector3(mid + 196 * t, -282 + 55 * t * t, (25.0 if steel else 24.0) - 3 * t * t), 4, BRONZE if steel else EDGE)
+
+
+func _shoulder(u: float, v: float) -> Vector3:
+	var t := u * 2.0 - 1.0
+	var blend := sin(PI * v)
+	var x := chart.width * .25 + (198.0 - 51.0 * v + 14 * blend) * t
+	var y := lerpf(-298.0 + 55.0 * t * t, -108.0 - 38 * pow(t, 4), v)
+	var flute := 0.0
+	if steel:
+		flute = 7.8 * pow(0.5 + 0.5 * cos(t * PI * 7.0), 2.0) * (1.0 - t * t)
+	var z := 19.0 + 6.5 * blend + flute * blend - 4.0 * v - 3.0 * t * t
+	z += 2.8 * smoothstep(.83, 1.0, absf(t)) + 2.1 * (1.0 - smoothstep(.01,.095,v))
+	return Vector3(x, y, z)
