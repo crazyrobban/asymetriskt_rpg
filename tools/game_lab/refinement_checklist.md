@@ -744,6 +744,8 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 
 ### Flat points and percentages
 
+Use the [shared calculation settings](#automatic-grouping-by-property) for armour penetration. Default to **Remaining percentage** for both increases and decreases in percentage penetration and **Add together** for both directions in flat points. Limit percentage penetration to 0–100%. Start without specialised groups. Keep these defaults configurable outside the weapon form.
+
 - [ ] In **Game Data → Calculations → Damage & Armour**, compare ignoring 40 points with ignoring 40% of the current protection. Show the protection remaining before Option C. Clamp protection at zero so excess penetration cannot amplify a hit against an unarmoured target.
 
 | Starting protection | After 40 points | After 40% |
@@ -753,7 +755,7 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 | 200 | 160 | 120 |
 | 400 | 360 | 240 |
 
-- [ ] Apply shared armour reductions first. For each defence, apply the combined percentage penetration for this attack, then subtract flat penetration points. Stop at zero protection and use the result to calculate damage. Test 150 protection with a skill that ignores 40% and a weapon that ignores 20 points. Expect 150 → 90 → 70 regardless of equip order. Keep the rule for combining multiple percentage bonuses separate.
+- [ ] Apply shared armour reductions first. For each defence, apply the combined percentage penetration for this attack, then subtract flat penetration points. Stop at zero protection and use the result to calculate damage. Test 150 protection with a skill that ignores 40% and a weapon that ignores 20 points. Expect 150 → 90 → 70 regardless of equip order.
 - [ ] Try **Armour Piercer** (15% ignored), **Needle Point** (thrust bonus), **Exploit Weakness** (bonus against Exposed) and **Relentless Strikes** (repeated hits on the same body part). Compare **Sunder** (chance of shared reduction), **Corrosive** (gradual reduction) and **Ethereal Edge** (part of the damage bypasses physical armour). Show the difference between ignoring protection points and bypassing armour with a portion of the damage.
 
 ### Warrior and rogue against a knight
@@ -808,7 +810,7 @@ Extend the existing stacking calculations beyond ongoing effects to eligible equ
 **Examples for the audit**
 
 - [ ] On movement speed, choose **Add together** for increases and **Remaining percentage** for decreases. Check that +10% and +20% combine to +30%, while slows of 20% and 30% combine to a 44% reduction. Changing the rule for one direction leaves the other rule intact.
-- [ ] For this test only, use **Remaining percentage** for armour penetration. Give Erik 40% from Frostbite, 20% from a trait and 10%, 25% and 15% from magical accessories. With no specialised group, expect 72.46%. Use **Strongest wins** for magical accessories alone and expect 64%. Remove the 25% amulet and confirm the 15% bracelet takes over for a total of 59.2%. Check that equipping the same items in reverse order gives the same results.
+- [ ] Use the default **Remaining percentage** rule for armour penetration. Give Erik 40% from Frostbite, 20% from a trait and 10%, 25% and 15% from magical accessories. With no specialised group, expect 72.46%. Use **Strongest wins** for magical accessories alone and expect 64%. Remove the 25% amulet and confirm the 15% bracelet takes over for a total of 59.2%. Check that equipping the same items in reverse order gives the same results.
 
 ### Configure groups in Game Lab
 
