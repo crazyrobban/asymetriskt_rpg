@@ -2,7 +2,7 @@
 
 **First on 2027-01-02** investigate the Godot shutdown errors and warnings. Compare the automated UI tests with a normal Game Lab session, including repeated editor visits. The reports predate the modifier redesign. Whether resources accumulate during normal use is still unknown.
 
-Then follow the [editor completion checklist](tools/game_lab/refinement_checklist.md#editor-completion-order) in order. Finish Modifiers → Conditions → Statuses → Effects → Traits → Weapons → Armour → Accessories → Skills.
+Then follow the [editor completion checklist](tools/game_lab/refinement_checklist.md#editor-completion-order) in order. Finish Modifiers → Conditions → Statuses → Triggers → Effects → Traits → Weapons → Armour → Accessories → Skills.
 
 Updated 2027-01-01. The [RPG-171 redesign](tools/game_lab/README.md#review-a-change-before-confirming) adds manual groups, target-specific choices, compact actions, calculation settings, inspection and temporary examples. Follow [designer control](tools/game_lab/README.md#designer-control) during each remaining editor review. Try [Groups](tools/game_lab/README.md#manage-manual-groups) and [skill targeting](tools/game_lab/README.md#choose-who-receives-a-modifier). Publication remains separate. These notes supersede earlier references to the generic Advanced and Targets panels.
 

@@ -29,6 +29,7 @@ Start with the shutdown reports, then finish one editor at a time. Use the [usab
 - [ ] Modifiers — finish the [acceptance checks](#modifier-editor-acceptance-checks) on the redesigned editor.
 - [ ] Conditions
 - [ ] Statuses
+- [ ] Triggers
 - [ ] Effects
 - [ ] Traits
 - [ ] Weapons
