@@ -540,7 +540,7 @@ Repeat the same heavy hit at impact 80 on level, dry ground. Keep the starting p
 
 ## Combat Skills window and progression
 
-Prototype the player window under **Game Lab → Character**. Give the lab extra controls to simulate levels, proficiency and temporary traits. The player window should explain available choices and their consequences.
+Prototype the player window under **Game Lab → Characters**. Give the lab extra controls to simulate levels, proficiency and temporary traits. The player window should explain available choices and their consequences.
 
 ### Loadout and skill availability
 
@@ -571,7 +571,7 @@ Prototype the player window under **Game Lab → Character**. Give the lab extra
 - [ ] Under **Game Data → Skills**, choose Active or Passive. For a passive, choose Permanent or Equippable. A passive needs no manual input. It can grant a trait, modifier, triggered effect or skill. A trait describes a characteristic that several sources can share. A passive is an ability a character can learn and develop.
 - [ ] Use property groups for General, Requirements, Modifiers, Traits, Effects, Conditions, Granted skills, Progression, Tags and References. Show capacity cost only for equippable passives. Skip attack animation, collision and playback requirements for passives. A granted active skill keeps its own requirements.
 - [ ] **Permanent passives** work once learned whenever their requirements are met. They consume no capacity. Try basic armour training, basic weapon familiarity, swimming, herbal knowledge and riding. Keep a learned passive when the character changes equipment. Show why it is inactive and when it will work again.
-- [ ] **Equippable passives** draw from one shared point budget. Try Shield Mastery, Controlled Momentum, Opening Maker, Escape Artist, Bloodlust and Elemental Affinity. In **Character → Passive Skills**, show learned, equipped and inactive abilities, individual costs and remaining capacity. Preview the change before **Save** and let **Cancel** restore the original build.
+- [ ] **Equippable passives** draw from one shared point budget. Try Shield Mastery, Controlled Momentum, Opening Maker, Escape Artist, Bloodlust and Elemental Affinity. In **Characters → Passive Skills**, show learned, equipped and inactive abilities, individual costs and remaining capacity. Preview the change before **Save** and let **Cancel** restore the original build.
 - [ ] In Game Data, adjust capacity by level and try class or subclass discounts for selected categories. Show the original cost, discount and final cost. Test a respec or lost discount that leaves a build over budget. Flag the affected selection and offer a way to rebalance it without forgetting learned skills.
 
 #### Example with ten capacity points
@@ -684,7 +684,7 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 - [ ] In **Weapons → Damage**, automatically calculate **Base damage** by multiplying the base damage of the weapon type by the damage multiplier of the material. Show both inputs. Verify that changing only the [weight multiplier](#weapon-material-and-weight) leaves damage unchanged.
 - [ ] Let a designer override base damage on one weapon. Show the automatic value alongside the change. **Restore base** or manually entering the current automatic value restores inheritance. Change the type or material again and check that the weapon follows it.
 - [ ] Include attribute scaling under **Damage modifiers** in **Weapons → Damage**. Show which attribute affects damage and where the rule comes from. Editing a Strength bonus here and following it to the modifier editor should open the same rule.
-- [ ] Keep the weapon damage breakdown [independent of the wielder](#inspecting-a-weapon-on-its-own). In **Character**, reuse the attack preview with character and attack selectors. Previewing Erik with the Iron Great Axe should leave his saved equipment and the weapon definition unchanged.
+- [ ] Keep the weapon damage breakdown [independent of the wielder](#inspecting-a-weapon-on-its-own). In **Playtest**, reuse the attack preview with character and attack selectors. Previewing Erik with the Iron Great Axe should leave his saved equipment and the weapon definition unchanged.
 - [ ] Use the planned [cooperative combat examples](#cooperative-combat-and-critical-hits) to check the preview when status conditions are supported. Show which status an attack can apply, which status it needs and whether it consumes that status. Explain an ally requirement only when the rule specifies one. Keep live timing and coordination tests in Playtest.
 - [ ] Apply eligible traits and modifiers through the shared damage calculation. Keep attack multipliers in **Skills → Damage**. Check that wear changes the attack result while preserving base damage. With no other bonuses or defences, an axe with 80 base damage at 50% effectiveness deals 40 on a 100% attack and 48 on a 120% attack. Its base damage remains 80.
 - [ ] Multiply weapon type damage by the material factor. Try dagger 30, sword 50, great axe 80 and warhammer 70 with iron ×1, steel ×1.2 and mithril ×1.4. An iron great axe gives 80. Try Light Attack at 70% (56), Heavy Attack at 120% (96), Pommel Strike at 25% (20) and Executioner at 150% (120).
@@ -1297,7 +1297,7 @@ The data model and existing picker writes are in place. Keep the following inter
 
 - [ ] Start with a mace whose Concussive trait grants +20% stagger strength and a 5% base chance to apply Exposed. Give its material a modifier adding 10 percentage points to the stagger bonus and an enchantment adding 5 percentage points to the base chance. The result is one trait with +30% stagger strength and 10% base chance. Roll once on a qualifying hit before any separate follow-up.
 - [ ] Target the existing trait's specific stat on the correct owner. Removing the enchantment returns the base chance to 5%. If the final Concussive source disappears, show both the missing requirement and any inactive modifiers. A modifier alone must never grant the trait or trigger its effect.
-- [ ] In **Character → Inspect** and **Playtest**, show active copies, granting sources, inherited values, applied modifiers and skipped contributions with reasons. Compare different equip orders, removing and restoring each source, two weapons with the same trait, save and reload, and the host and client event logs. Check for extra rolls, duplicate rewards and stale bonuses.
+- [ ] In **Characters → Inspect** and **Playtest**, show active copies, granting sources, inherited values, applied modifiers and skipped contributions with reasons. Compare different equip orders, removing and restoring each source, two weapons with the same trait, save and reload, and the host and client event logs. Check for extra rolls, duplicate rewards and stale bonuses.
 
 ## Local and reusable resources
 
@@ -1376,7 +1376,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 ### Inspecting a weapon on its own
 
 - [ ] In **Game Data → Weapons**, show the weapon’s own values, including inherited properties, material, local changes and applicable bonuses from the weapon itself. Do not select or apply a character. Inspect the same Iron Great Axe after switching characters and changing their stats, equipment, proficiency and active effects. Verify that every weapon value stays the same.
-- [ ] Show character-dependent rules as written, such as **Requires 15 Strength** or **+2 damage per point of Strength**. Keep those rules visible without adding a wielder’s bonus to the total or judging eligibility. Use **Character** for the result on a particular wielder.
+- [ ] Show character-dependent rules as written, such as **Requires 15 Strength** or **+2 damage per point of Strength**. Keep those rules visible without adding a wielder’s bonus to the total or judging eligibility. Use **Characters** for equipment eligibility and **Playtest** for the attack result.
 
 ### Conditional weapon properties
 
@@ -1407,7 +1407,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] In **Weapons → Requirements**, let designers leave the list empty. Use **+ Add requirement** to set a condition on who can equip the weapon. Use the existing condition editor for local rules and links to reusable conditions. Keep advanced settings and nested **All** and **Any** groups collapsed by default.
 - [ ] Inherit requirements from the weapon type and show each source. Allow additions, overrides and disabling individual inherited requirements on one weapon. Offer a reset to the inherited rule. Verify that changing the Iron Great Axe leaves other Great Axes untouched.
 - [ ] Give each entry a **Requirement behaviour** dropdown. Default to **Required**. An unmet **Required** condition prevents equipping. **Recommended** allows equipping with a [penalty to be designed](IDEAS.md#penalties-for-unmet-recommendations). **Informational** gives advice without a penalty. Label unsupported behaviour clearly.
-- [ ] In **Character**, open the collapsed **Can this character equip the weapon?** preview for Erik and compare his values with the requirements. Try 13 Strength against a minimum of 15. Show what he lacks and whether it prevents equipping. Change the behaviour and check that only **Required** blocks him. Keep the preview separate from his saved equipment.
+- [ ] In **Characters**, open the collapsed **Can this character equip the weapon?** preview for Erik and compare his values with the requirements. Try 13 Strength against a minimum of 15. Show what he lacks and whether it prevents equipping. Change the behaviour and check that only **Required** blocks him. Keep the preview separate from his saved equipment.
 
 ### Example of creating Frostbite
 
@@ -1541,7 +1541,7 @@ For the animation system discussion, extend [attack speed and handling](#attack-
 
 ### Five main tabs
 
-- [ ] Open **Game Data** first. Keep **Character** for builds, equipment, proficiency and loadouts. Expand **Actions** into **Animation**, add **AI & Behaviour** for decision-making and keep **Playtest** for testing the result. Retire the separate **Combos** main tab once both of its tools have moved.
+- [ ] Open **Game Data** first. Use [Characters](#characters-and-template-inheritance) for NPCs, templates, builds, equipment and proficiency. Expand **Actions** into **Animation**, add **AI & Behaviour** for decision-making and keep **Playtest** for testing the result. Retire the separate **Combos** main tab once both of its tools have moved.
 - [ ] Move **Action Design** to **Animation**. Compare the end of Heavy Diagonal with the start of Underhand in full screen. Scrub across the transition, check hand positions, foot placement and swing direction, and explain how the second swing carries the first swing's momentum. Compare with repeating a strike from the same side, which may need time to bring the axe back.
 - [ ] Move **Chain Builder** to **Game Data**. Choose allowed follow-ups, requirements and benefits for each chain. Try allowing Heavy Attack → Underhand and giving the second strike a damage bonus. Open the pair in **Action Design** to review the transition. Verify that previewing a pair never unlocks a follow-up or changes its bonus.
 
@@ -1770,12 +1770,20 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 
 - [ ] Add a comparison scenario for deciding whether to take a hit. An armoured Berserker is about to land a heavy blow when a player threatens a light dagger strike. Compare with an agile fighter. Inspect estimated incoming damage, structural damage, interruption risk, remaining health, the likely benefit of finishing the attack, personality and experience. Try a feint and a teammate's follow-up. Leave the risk calculation open for discussion.
 
+## Characters and template inheritance
+
+- [ ] Bring the Game NPC catalogue and character templates together in **Characters**. Preserve existing identities and links. Support combatants, merchants, animals, monsters, demons, other NPCs, player templates and test builds in the same workspace.
+- [ ] Filter by kind, race or species, combat role, faction and disposition. Try Combat and Demon together. Keep friendly, neutral and hostile relationships independent of species. Verify that a wolf can be a companion, a neutral animal or an enemy.
+- [ ] Create a template from scratch or inherit from another template. Create individual characters from templates. Reuse existing inheritance, source links, local overrides and resets. Try **Troll → Frost Troll → Hrimnir**. Change the shared base health, override only Hrimnir’s weapon, then restore the inherited weapon. Check that the health change reaches both and the weapon override never changes other trolls.
+- [ ] Configure identity, appearance, stats, optional class, progression, proficiency, equipment, loadout, skills, traits, AI, perception, animations, dialogue, loot pools and tags where applicable. Hide irrelevant sections on a deer. Assign shared definitions here and follow their links to edit them in **Game Data**, **AI & Behaviour** or **Animation**. Preserve the character draft on return.
+- [ ] Check [equipment eligibility](#weapon-equip-requirements) in **Characters**. Send the selected character and loadout to **Playtest** for attack previews. Try Erik with the Iron Great Axe and verify that changing the test setup leaves the saved character and weapon untouched.
+
 ## Game Data categories, layout and filters
 
 ### Left menu
 
 - [ ] Use **Core**, **Content**, **Systems** and **Assets** as the four expandable groups inside Game Data. Keep navigation dedicated to resource categories. Limit the tree to three levels, highlight the selected category and allow scrolling. Leave favourites, recent items, saved filters and a second search box out of this first layout.
-- [ ] Try the following category map. Treat it as a design for the full library. Review the placement of character definitions before finalising the menu.
+- [ ] Try the following category map. Treat it as a design for the full library. Keep each definition independent of the selected character.
 
 | Group | Category | Examples |
 | --- | --- | --- |
@@ -1784,11 +1792,11 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 | Core | Stats | Attributes, combat stats, resistances, stat sets, resource pools |
 | Core | Traits | Functional traits and their configurable parameters |
 | Core | Tags | Shared classifications |
-| Core | Character foundations | Races, classes, subclasses |
+| Core | Character foundations | Races, species, classes, subclasses, factions and relationships |
 | Content | Equipment | Weapons, armour, accessories, shields |
 | Content | Items | Consumables, ammunition, crafting ingredients, quest items |
 | Content | Skills | Active and passive skills |
-| Content | NPCs | Combat and non-combat NPC definitions and templates |
+| Content | Loot pools | Shared loot tables for characters and containers |
 | Content | Environment | Interactive objects, surface types, environmental hazards |
 | Systems | Effects | Effects, statuses, modifiers |
 | Systems | Logic | Conditions, triggers, requirements |
@@ -1801,7 +1809,7 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 | Assets | Audio | Sound effects and sound collections |
 | Assets | Visual effects | Particles, magical effects and impact effects |
 
-- [ ] Compare **Core → Character foundations** and **Content → NPCs** with a single **Content → Characters** branch for races, classes, subclasses, NPCs and character templates. Give each definition one home. Keep individual builds, loadouts and proficiency scores in **Character**.
+- [ ] Edit shared character foundations and loot pools in **Game Data**. Create and edit NPCs and their templates in [Characters](#characters-and-template-inheritance). Verify that selecting a different character leaves Game Data values unchanged.
 - [ ] Find Great Axe under **Core → Types → Weapon types**, Frostbite under **Content → Equipment → Weapons** and Frozen under **Systems → Effects → Statuses**. When creating a weapon, allow a missing type or material to be created inline. Return to the weapon draft with the new definition selected and verify that it appears under Core.
 - [ ] Keep animation editing in **Animation**, behaviour profiles, personality, strategy and perception in **AI & Behaviour**, and temporary experiments in **Playtest**. Preserve links from the relevant Game Data definitions to those editors.
 
@@ -1830,7 +1838,6 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 | Weapon types | Wielding, combat method |
 | Armour | Slot, armour type, material |
 | Skills | Active or passive, category, compatible weapon type |
-| NPCs | Combat or non-combat, type, race. Try Combat and Demon together. |
 | Traits | Category, compatible resources |
 | Statuses | Beneficial or harmful, category |
 | Materials | Material category, compatible equipment |
