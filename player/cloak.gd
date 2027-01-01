@@ -63,6 +63,7 @@ func tailor(family: int, gear: int) -> void:
 	_contact.hip_gear(Vector3.ZERO, Vector3.ZERO, 0.0)
 	_backed = bool(gear & (Gear.HEAVY | Gear.ITEMS.Staff | Gear.SHIELDS))
 	_contact.shield = bool(gear & Gear.SHIELDS)
+	_contact.paired_daggers = bool(gear & Gear.ITEMS.SecondDagger)
 	if not _backed:
 		_contact.tension = 0.0
 	if family == _contact.family:

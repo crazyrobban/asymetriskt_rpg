@@ -290,7 +290,7 @@ func wear(mask: int) -> void:
 		cloak.tailor(family, equipment)
 	rack.fit(_look, family, equipment, cloak)
 	if weapon.visible:
-		carrier.fit(_look, cloak, chest == Gear.ITEMS.Robes)
+		carrier.fit(_look, cloak, chest, off_id)
 		fit_weapon()
 	pose_details(1.0, 0.0)
 

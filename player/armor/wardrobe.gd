@@ -4,8 +4,9 @@ extends RefCounted
 
 const Gear := preload("res://inventory/gear.gd")
 const Livery := preload("res://player/armor/livery.gd")
-enum { PANEL, TUNIC, TROUSERS, GLOVE, BOOT, CUFF, TRIM, SOLE }
-const LININGS := {"Hat": PANEL, "Shirt": TUNIC, "Pants": TROUSERS, "Gloves": GLOVE, "Shoes": BOOT}
+const Finish := preload("res://player/armor/finish.gd")
+const LININGS := {"Hat": Finish.PANEL, "Shirt": Finish.TUNIC, "Pants": Finish.TROUSERS,
+		"Gloves": Finish.GLOVE, "Shoes": Finish.BOOT}
 # These four old IDs also name the bare lining on the skeleton.
 const RANGER := {"Shirt": "LeatherVest", "Pants": "LeatherKnees",
 		"Gloves": "LeatherBracers", "Shoes": "LeatherGaiters"}
@@ -22,7 +23,6 @@ class Layer:
 
 
 static var LAYERS := _catalog()
-static var _finishes: Dictionary[int, ShaderMaterial] = {}
 
 var _layers: Dictionary[int, MeshInstance3D] = {}
 var _linings: Dictionary[String, MeshInstance3D] = {}
@@ -55,17 +55,6 @@ static func hair_clearance(chest: int, look: Dictionary) -> Vector2:
 	return shell * 1.08
 
 
-static func _finish(family: int, lining: int) -> ShaderMaterial:
-	var key := family * (SOLE + 1) + lining
-	if not _finishes.has(key):
-		var material := ShaderMaterial.new()
-		material.shader = preload("res://player/armor/armory.gdshader")
-		Livery.dye(material, family)
-		material.set_shader_parameter("lining", lining)
-		_finishes[key] = material
-	return _finishes[key]
-
-
 func _init(rig: Skeleton3D) -> void:
 	_cape = rig.get_node("Cape")
 	_cape_layers = _cape.layers
@@ -76,7 +65,7 @@ func _init(rig: Skeleton3D) -> void:
 		var layer := LAYERS[bit]
 		var part: MeshInstance3D = rig.get_node(layer.node_name)
 		_layers[bit] = part
-		part.set_surface_override_material(0, _finish(layer.family, PANEL))
+		part.set_surface_override_material(0, Finish.for_family(layer.family))
 		for index in part.get_blend_shape_count():
 			var key: StringName = part.mesh.get_blend_shape_name(index)
 			if String(key).get_slice("_", 0) in CORRECTIONS:
@@ -90,7 +79,7 @@ func dress(mask: int, complexion: Material) -> void:
 	_mantle.visible = bool(chest) and bool(mask & Gear.ITEMS.Cape)
 	_cape.layers = 0 if _mantle.visible else _cape_layers
 	if _mantle.visible:
-		_mantle.set_surface_override_material(0, _finish(LAYERS[chest].family, PANEL))
+		_mantle.set_surface_override_material(0, Finish.for_family(LAYERS[chest].family))
 	for bit: int in _layers:
 		_layers[bit].visible = bool(mask & bit)
 	var hands: int = mask & Gear.SLOT_MASKS.Gloves
@@ -110,7 +99,7 @@ func dress(mask: int, complexion: Material) -> void:
 		base.get_parent().get_node(Gear.COVERED[slot]).visible = not base.visible
 		var original := complexion if slot != "Shoes" else null
 		for i in base.mesh.get_surface_count():
-			var finish := _finish(LAYERS[bit].family, LININGS[slot] + i) if bit else original
+			var finish := Finish.for_family(LAYERS[bit].family, LININGS[slot] + i) if bit else original
 			base.set_surface_override_material(i, finish)
 
 

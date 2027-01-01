@@ -1,17 +1,9 @@
 @tool
-extends RefCounted
+extends "res://player/armor/finish.gd"
 ## Cut rolled-edge panels, straps and hardware on a measured fitting chart.
 ## Geometry and blend shapes are baked once at import, never in the game.
 
 const Tailor := preload("res://tools/armor/tailor.gd")
-# The low nibble selects the substrate in armory.gdshader.
-# The other bits describe the work on the surface of that material.
-enum { HIDE, OXBLOOD, BARK, TAN, WELT, BRASS, BRONZE, WOOL, FOLD, LINEN, IRON, VELVET,
-		PLATE, EDGE, MAIL, THREAD }
-const SEWN := 16
-const TOOLED := 32
-const CORDED := 64
-const ETCHED := 128
 
 var chart: Tailor
 var project: Callable
