@@ -3,7 +3,7 @@
 Keep future Game Lab ideas here in English. For a proposal that spans the editor and the game, describe the tool or experiment here and link to the [gameplay idea in Swedish](../../IDEAS.md). The [guide](README.md) describes the current beta. The [refinement checklist](refinement_checklist.md#proposed-implementation-priorities) sets the agreed priorities. Earlier design sketches below may overlap work already done. Names, layouts and numbers are examples to try.
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
-- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
+- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
@@ -116,6 +116,16 @@ Try health = 100 + 10 × Endurance and carrying capacity = 20 + 3 × Strength. E
 For each modifier, show the target, operation, amount, source, condition, duration and applicable actions. Berserker’s Rage could add 15% melee speed below 30% health. Fear could reduce courage. Show how flat additions and deductions, percentages, multipliers, overrides and limits apply in order. Trace weapon speed through character bonuses, skill multipliers, gear and temporary effects. A right-hand sword bonus should leave the left-hand dagger alone.
 
 Keep phase timing, contact, cancellation, chains and AI rules separate. A 25% bonus on a 200 ms parry window gives 250 ms while keeping the shared animation intact. Track health, stamina, cooldowns, bleed timers, learned techniques and decisions per actor, and wear per physical weapon.
+
+#### Expandable stat details
+
+Try a small disclosure arrow beside each editable stat. Keep it closed by default. When editing an NPC, expand **Strength** without leaving the character. Use the existing [calculation breakdown](README.md#how-a-value-is-calculated) and reference information to answer three questions.
+
+- **Where does this value come from?** Show the inherited or local base, each change and its source, then the final value. Expand the arithmetic, rounding and limits on demand. Explain why inactive bonuses do not count.
+- **What does Strength affect?** Show this NPC’s results first, including indirect changes and requirements that would become satisfied or fail. Preview the old and new values as Strength changes. Offer **See all uses** for other definitions and conditional uses, separate from what is active on this NPC.
+- **Where can I change this?** Use specific actions such as **Open ring**, **Edit carrying capacity rule** and **Add a Strength bonus**. Explain whether a change affects only this NPC or a shared definition. Where a direct link is unavailable, show the editor and setting to look for. Return to the expanded stat with unsaved edits intact.
+
+Try the example above with a base Strength of 10 and a ring granting 5. Show **10 + 5 = 15 Strength**. Raising the base to 11 previews **15 → 16 Strength** and **65 → 68 carrying capacity** using the example rule **20 + 3 × Strength**. Let the designer follow that rule, return and cancel the edit.
 
 ### Non-numerical properties and behaviour overrides
 
