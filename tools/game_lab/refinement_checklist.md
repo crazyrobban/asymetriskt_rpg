@@ -1420,7 +1420,14 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] Expand an assigned trait to edit only its [exposed numeric settings](#assign-a-trait-and-override-individual-settings). Show the inherited value, highlight individual changes and offer a reset for each one. List the modifiers, effects, conditions and skills the trait provides. Link any [damage additions or conversions](#primary-damage-type-and-additional-damage) to the weapon damage breakdown. [Open linked definitions](#following-links-between-editors) in their dedicated editors.
 - [ ] Show the same trait once with all its sources. If both Great Axe and Iron grant it, removing one source leaves the trait active. Hide the properties it supplies when the last active source is removed or disabled.
 - [ ] Give Great Axe a Concussive stagger bonus of 25%. On the Iron Great Axe, change the bonus to 40% under **This weapon**. Keep the same trait and inherit all other settings. Other axes still use 25%. **Reset** or entering the current inherited value restores inheritance. Use the same editing rules when following links from Stats.
-- [ ] To add, remove or swap an effect or status for this weapon, use **Replace trait**. Choose an existing trait or create one in the trait editor. For example, replace Concussive with Freezing Impact to apply Chilled instead of Exposed. Check that only the replacement applies on this axe, other axes retain Concussive and **Restore inherited** brings Concussive back.
+- [ ] To change which effects or statuses an assigned trait provides on this weapon, use **Replace trait**. Choose an existing trait or create one in the trait editor. For example, replace Concussive with Freezing Impact to apply Chilled instead of Exposed. Check that only the replacement applies on this axe, other axes retain Concussive and **Restore inherited** brings Concussive back.
+
+### Trait compatibility
+
+- [ ] In **Game Data → Traits**, keep **Compatibility** optional and collapsed by default. Allow direct trait links and reuse existing selections and conditions for broader rules. Check active traits from the weapon, its type and its material together. Show problems beside the affected assignments even when the rules are collapsed.
+- [ ] **Incompatible traits** — Mark Permanently Dull as incompatible with Sharpenable. Try both assignment orders and an inherited conflict. Explain which traits conflict and link to both sources. Offer to disable or replace one. Never silently remove a trait.
+- [ ] **Required traits** — Make Edge Retention require Sharpenable. Inheriting Sharpenable satisfies the rule. Disabling its last active source should show “Edge Retention requires Sharpenable” with a way to add or restore it. Allow draft saves but block publication for missing required traits or incompatible pairs.
+- [ ] **Optional warnings** — Try a designer warning when two traits convert all physical damage to different types. Show the explanation and links to both traits. A warning alone allows publication and leaves damage calculations unchanged.
 
 ### Weapon stats overview
 
