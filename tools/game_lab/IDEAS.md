@@ -4,7 +4,7 @@ Keep future Game Lab ideas here in English. For a proposal that spans the editor
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
 - [Itemization](#itemization) · [Weapon materials](#materials-by-weapon-part) · [Material cost and item value](#material-cost-and-item-value) · [Craftsmanship](#craftsmanship) · [Rarity blueprints](#rarity-blueprints)
-- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
+- [Workspace](#workspace) · [Model inspection](#interactive-model-inspection) · [Icon generation](#generate-an-icon-from-a-model) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
@@ -47,6 +47,14 @@ Build on Combat Lab so a designer can create, inspect and try weapons, skills an
 | Playtest | Move freely, attack a dummy, spar with the knight or test an NPC group. Adjust speed, damage or stamina temporarily. |
 
 Return to the same selection and control after testing. Keep published values, editable drafts and temporary experiments separate. Offer undo, redo, discard and saved experiment profiles. Half speed and unlimited stamina belong to the test. Publishing takes an explicit decision.
+
+### Interactive model inspection
+
+Keep the [weapon preview in Identity](refinement_checklist.md#example-of-creating-frostbite) simple. Explore a separate viewer where a designer can rotate the Iron Great Axe, zoom in on the blade and reset the view. Try inspecting grip points and attachment positions while the weapon is equipped. Changing the view should leave the model and its settings untouched.
+
+### Generate an icon from a model
+
+Let designers frame the weapon in the [model viewer](#interactive-model-inspection), then capture the current angle as an icon with a transparent background. Preview it at inventory size before assigning it. If the axe already has an icon, show both versions and let the designer keep the original. Assigning an icon to one axe should leave the shared weapon type unchanged.
 
 ### Finding and editing content
 

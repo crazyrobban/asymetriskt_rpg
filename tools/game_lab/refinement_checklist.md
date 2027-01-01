@@ -1322,6 +1322,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 ### Example of creating Frostbite
 
+- [ ] In **Identity**, show a collapsible static preview that automatically fits the entire weapon. Show a placeholder and **Choose model** when no model is assigned. Let designers replace a model or restore the inherited one. Show the icon separately. Keep [interactive inspection](IDEAS.md#interactive-model-inspection) and [icon generation](IDEAS.md#generate-an-icon-from-a-model) for future discussion.
 - [ ] Show one primary **Material** field beside **Weapon type** in Identity. Use the existing material link and show its source. Keep [materials by weapon part](IDEAS.md#materials-by-weapon-part) for future discussion.
 
 - [ ] Choose Great Axe and Mithril, enter Frostbite and save without changing any inherited values. When the type and material already meet the requirements, the designer should be able to stop here. Then add Frozen Cleave to this weapon alone.
