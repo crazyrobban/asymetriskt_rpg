@@ -6,6 +6,9 @@ const Wounds := preload("res://enemies/gore/wounds.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Tailor := preload("res://inventory/tailor.gd")
 const Bundle := preload("res://inventory/bundle.gd")
+const LOAN_CONDITION := {Gear.Tailoring.DAMAGED: 20, Gear.Tailoring.NORMAL: 60, Gear.Tailoring.PRISTINE: 100}
+const OFFER := "Borrow three Very Rare sets. Changes are temporary and rewards pause until you return the gear."
+const TRIAL_HINT := "Borrowed gear   ·   XP and loot paused"
 const DEFAULT_HINT := "Click to equip / remove  ·  Drag to move  ·  Right-click or Del to drop"
 
 @export var travel_kit := false
@@ -15,6 +18,7 @@ var tailor := Tailor.new()
 var _facing := 0.0
 var drop_visible: Callable
 var _owned_kit: Gear
+var _owned_sheathed := false
 var _loot := RandomNumberGenerator.new()
 var _focused: Bundle
 var _notice := ""
@@ -53,7 +57,12 @@ func _ready() -> void:
 func offer_relics() -> void:
 	var button: Button = $Screen/Kit/Relics
 	button.show()
+	button.tooltip_text = OFFER
 	button.pressed.connect(_switch_kit)
+	var choices: PopupMenu = $Screen/Kit/Rack/Condition.get_popup()
+	for grade: int in LOAN_CONDITION:
+		choices.add_item("%s   ·   %d / 100" % [Gear.Tailoring.CONDITIONS[grade], LOAN_CONDITION[grade]], grade)
+	choices.id_pressed.connect(_try_condition)
 	for style: String in Gear.RELICS:
 		var option := Button.new()
 		option.name = style
@@ -71,6 +80,7 @@ func _switch_kit() -> void:
 	var borrowing := _owned_kit == null
 	if borrowing:
 		_owned_kit = gear
+		_owned_sheathed = player.model.human.sheathed
 		gear = Gear.new({})
 		gear.relics.assign(Gear.RELIC_ITEMS)
 		gear.worn = _owned_kit.worn
@@ -82,6 +92,7 @@ func _switch_kit() -> void:
 	player.gear = gear
 	board.gear = gear
 	$Screen/Kit/Relics.text = "End trial" if borrowing else "Try relics"
+	$Screen/Kit/Relics.tooltip_text = "Return the loan and restore your own gear." if borrowing else OFFER
 	$Screen/Kit/Rack.visible = borrowing
 	$Screen/Kit/Hint.visible = not borrowing
 	$Screen/Kit/Hint.text = DEFAULT_HINT
@@ -89,7 +100,7 @@ func _switch_kit() -> void:
 	if borrowing:
 		_borrow(Gear.RELICS[0])
 	else:
-		_refresh()
+		_refresh(true)
 
 
 func _borrow(style: String) -> void:
@@ -104,7 +115,20 @@ func _borrow(style: String) -> void:
 	_refresh()
 
 
-# Pay XP and roll a personal drop on the same one-shot defeat as XP.
+# This menu exists only in solo practice. Every borrowed garment can be
+# tested at the same grade, even after changing families or mixing pieces.
+func _try_condition(grade: int) -> void:
+	if not _owned_kit or not LOAN_CONDITION.has(grade) or get_viewport().gui_is_dragging():
+		return
+	board.finish_trial()
+	for item in gear.durability:
+		if Gear.can_dye(item):
+			gear.durability[item] = LOAN_CONDITION[grade]
+	player.model.human.refinish(gear.tailoring(gear.worn))
+	_update_view()
+
+
+# Pay XP and roll a personal drop on the same one-shot defeat.
 # Party practice guards this with its host migration kill counter.
 func combat_reward(xp: int, enemy: Node3D) -> void:
 	if xp <= 0 or _owned_kit:
@@ -133,10 +157,14 @@ func reset_travel_drops() -> void:
 		_refresh()
 
 
-func _refresh() -> void:
+func _refresh(returning_loan := false) -> void:
 	if (player.model.human.equipment & Gear.WEAPONS) != (gear.worn & Gear.WEAPONS):
 		player.attack.cancel()
 	player.refresh_gear()
+	if returning_loan:
+		var human = player.model.human
+		human.sheathed = _owned_sheathed and human.weapon_id != 0
+		human.stow = 1.0 if human.sheathed else 0.0
 	_update_view()
 
 
@@ -179,10 +207,11 @@ func _update_view() -> void:
 func refresh_drops() -> void:
 	for item in Gear.ITEMS:
 		if gear.ground.has(item) and (not drop_visible.is_valid() or drop_visible.call(gear.ground[item])):
-			if not bundles.has_node(item):
-				var bundle := Bundle.new(item)
-				bundle.position = gear.ground[item]
+			var bundle := bundles.get_node_or_null(item) as Bundle
+			if not bundle:
+				bundle = Bundle.new(item)
 				bundles.add_child(bundle)
+			bundle.position = gear.ground[item]
 		elif bundles.has_node(item):
 			bundles.get_node(item).free()
 
@@ -303,7 +332,8 @@ func _process(_delta: float) -> void:
 		_focused = focus
 		if _focused:
 			_focused.highlight(true)
-	$Prompt.display(player, item, _notice if Time.get_ticks_msec() < _notice_until else "")
+	var hint := TRIAL_HINT if _owned_kit else ""
+	$Prompt.display(player, item, _notice if Time.get_ticks_msec() < _notice_until else hint)
 
 
 func _prepare_spell(spell: StringName) -> void:

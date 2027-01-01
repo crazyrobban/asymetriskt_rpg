@@ -109,7 +109,6 @@ mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(0.85, 0.74, 0.99, 1)
 theme_override_font_sizes/font_size = 16
 text = "Try relics"
-tooltip_text = "Borrow three Very Rare sets. Changes are temporary and rewards pause until you return the gear."
 
 [node name="Rack" type="HBoxContainer" parent="Screen/Kit"]
 visible = false
@@ -123,7 +122,17 @@ theme_override_constants/separation = 10
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.85, 0.74, 0.99, 1)
 theme_override_font_sizes/font_size = 16
-text = "Borrowed gear    ·    XP and loot paused"
+text = "XP and loot paused"
+
+[node name="Condition" type="MenuButton" parent="Screen/Kit/Rack"]
+custom_minimum_size = Vector2(157, 0)
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Normal")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_font_sizes/font_size = 16
+flat = false
+text = "Set condition  ▾"
+tooltip_text = "Set the condition of all borrowed clothing, including spare armor."
 
 [node name="Bag" type="Label" parent="Screen/Kit"]
 offset_left = 310.0
@@ -141,7 +150,7 @@ offset_bottom = 126.0
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 16
 text = "Tailor   [T]"
-tooltip_text = "Try dyes and cape lengths. Press T over an item to edit it."
+tooltip_text = "Dye or mend clothing and choose a cape length. Press T over an item to edit it."
 
 [node name="Count" type="Label" parent="Screen/Kit"]
 offset_left = 602.0

@@ -671,7 +671,7 @@ The inventory header shows the current combined protection. The table gives full
 | ![Silver winged plate with pale stones](docs/screenshots/relics/Celestial.jpg) | ![Blackened plate with a horned helm](docs/screenshots/relics/Infernal.jpg) | ![Dark plate with ribbed chest and skull visor](docs/screenshots/relics/Death.jpg) |
 | Small inlaid stones give off a faint light. | A few embers rise from the armor. | Raised ribs and an ivory-colored visor catch the light. |
 
-To try all three, open **Combat Practice → I → [Try relics](docs/screenshots/relics/trial.jpg)**. Choose a set below the backpack, mix pieces and dyes, then close the inventory to fight. XP and loot pause while the kit is on loan. **End trial** restores the original inventory, including dropped gear. Leaving the arena also returns the loan.
+To try all three, open **Combat Practice → I → [Try relics](docs/screenshots/relics/trial.jpg)**. Choose a set below the backpack, mix pieces and dyes, then close the inventory to fight. **Set condition** changes every borrowed garment to [Damaged](docs/screenshots/relics/borrowed-wear.jpg) (20), Normal (60) or Pristine (100). It leaves your own kit untouched. XP and loot pause while the kit is on loan. **End trial** restores the original inventory, including dropped gear. Leaving the arena also returns the loan.
 
 Each XP-paying defeat in Combat Practice or against the co-op raider gives each player one personal roll. Each family has a **1 in 500** chance. A win selects a piece you have yet to find with 18–100 durability. A completed family gives no more drops. Revived imps grant no second reward.
 

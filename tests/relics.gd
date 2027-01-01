@@ -25,7 +25,7 @@ func run() -> void:
 	var path := Slots.slot_path(0).path_join("inventory.json")
 	check_catalog(path)
 	check_odds()
-	check(Slots.write_json(path, {"Nightjar": "worn", "Cape": "worn", "Sword": [4, 3],
+	check(Slots.write_json(path, {"Nightjar": "worn", "Cape": "worn", "Sword": [4, 3], "Dagger": "worn",
 			"dyes": {"Nightjar": 8}, "cape_length": 2}) == OK, "Practice fixture")
 	change_scene_to_file("res://levels/block_practice.tscn")
 	await scene_changed
@@ -108,6 +108,8 @@ func check_trial(panel: Node, path: String) -> void:
 	var actual: Gear = panel.gear
 	var saved := FileAccess.get_file_as_bytes(path)
 	var human = panel.player.model.human
+	human.sheathed = true
+	human.stow = 1.0
 	var live: int = human.equipment
 	var cloth: int = human.tailoring
 	panel.open()
@@ -116,6 +118,8 @@ func check_trial(panel: Node, path: String) -> void:
 	loan.pressed.emit()
 	check(panel.gear != actual and panel.player.gear == panel.gear and panel.board.gear == panel.gear,
 			"Practice kit leaked")
+	var wear: PopupMenu = panel.get_node("Screen/Kit/Rack/Condition").get_popup()
+	check(wear.item_count == 3, "Missing practice conditions")
 	for style: String in Gear.RELICS:
 		panel.get_node("Screen/Kit/Rack/" + style).pressed.emit()
 		for piece: String in Gear.SETS[style]:
@@ -125,12 +129,24 @@ func check_trial(panel: Node, path: String) -> void:
 		if human.cinders:
 			check(human.cinders.amount == 6 and human.cinders.emission_points.size() == 10,
 					"Wrong number of sparks or anchors")
+		for i in wear.item_count:
+			var grade := wear.get_item_id(i)
+			wear.id_pressed.emit(grade)
+			for slot in Gear.Tailoring.SHIFTS:
+				check(Gear.Tailoring.grade(human.tailoring, slot) == grade, "Wrong loan condition for " + slot)
+			var protection := Gear.armor_rating(human.equipment, human.tailoring)
+			check(protection < 78 if grade == Gear.Tailoring.DAMAGED else protection == 78,
+					"Practice condition left wrong protection")
+	panel._toggle("Axe")
+	check(not human.sheathed, "New weapon was not drawn")
 	panel._toggle("InfernalGloves")
 	check(human.cinders is Cinders and human.cinders.emission_points.size() == 2, "Solo ember sources")
 	panel._open_tailor("Death")
 	panel.tailor._paint(1)
 	panel.tailor.apply()
 	panel.board.get_node("Death").drop_requested.emit()
+	panel.board.get_node("Sword").drop_requested.emit()
+	check(panel.bundles.get_node("Sword").position != actual.ground.Sword, "Loan reused personal drop")
 	panel.combat_reward(50, current_scene.raider)
 	check(panel.gear.ground.has("Death") and panel.gear.dyes.Death == 1, "Trial operations")
 	check(panel.player.progression.total_xp == 0 and FileAccess.get_file_as_bytes(path) == saved,
@@ -140,6 +156,10 @@ func check_trial(panel: Node, path: String) -> void:
 			"Failed to restore personal kit")
 	check(actual.ground.keys() == ["Sword"] and panel.bundles.has_node("Sword")
 			and not panel.bundles.has_node("Death"), "Original drops")
+	check(panel.bundles.get_node("Sword").position == actual.ground.Sword, "Did not restore original drop")
+	wear.id_pressed.emit(Gear.Tailoring.DAMAGED)
+	check(not actual.needs_mending() and FileAccess.get_file_as_bytes(path) == saved, "Trial modified saved wear")
+	check(human.sheathed and human.stow == 1.0, "Lost sheathed weapon when returning loan")
 	check(human.equipment == live and human.tailoring == cloth and not human.cinders,
 			"Returning loan changed outfit")
 
