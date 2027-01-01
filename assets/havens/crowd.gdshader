@@ -16,7 +16,9 @@ void fragment() {
 	} else if (pigment == 3) {
 		base *= swatch(sleeves);
 	}
-	float metal = float(pigment == 4);
+	// The individual links are subpixel across the street. Broaden the
+	// reflection so an entire sleeve of mail doesn't read as one plate.
+	float metal = float(pigment == 4) + .43 * float(pigment == 5);
 	ALBEDO = albedo_from_swatch(base);
 	METALLIC = .44 * metal;
 	ROUGHNESS = .77 - .32 * metal;
