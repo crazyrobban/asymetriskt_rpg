@@ -2,6 +2,7 @@ extends SceneTree
 ## Use temporary slots for inventory actions, reloads and body shape checks.
 
 const Gear := preload("res://inventory/gear.gd")
+const Bundle := preload("res://inventory/bundle.gd")
 const Slots := preload("res://characters/slots.gd")
 const Model := preload("res://player/class_model.gd")
 const Dyes := preload("res://player/armor/livery.gd")
@@ -82,9 +83,13 @@ func run() -> void:
 	await key(KEY_ESCAPE)
 	check(not paused and not current_scene.escape_menu.visible, "Esc should close only inventory")
 	await process_frame
-	check(panel.bundles.get_node(first).label.text == Gear.item_name(first) and
-			panel.bundles.get_children().filter(func(drop): return drop.label.text == "◆").size() == 1,
+	var markers: Array = panel.bundles.get_children().filter(func(drop): return drop.label.text == Bundle.MARKER)
+	check(panel.bundles.get_node(first).label.text == Gear.item_name(first) and markers.size() == 1,
 			"The F target alone should have a nameplate")
+	if markers.size() == 1:
+		var label: Label3D = markers[0].label
+		check(label.font == Bundle.MARKER_FONT and Bundle.MARKER_FONT.has_char(Bundle.MARKER.unicode_at(0)),
+				"Drop markers must have a glyph in the bundled font")
 	await key(KEY_F)
 	check(gear.ground.size() == 1 and panel.bundles.get_child_count() == 1, "Expected exactly one pickup")
 	var remaining: String = gear.ground.keys()[0]

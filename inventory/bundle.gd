@@ -5,6 +5,10 @@ extends Node3D
 const Gear := preload("res://inventory/gear.gd")
 const Livery := preload("res://player/armor/livery.gd")
 const Pouch := preload("res://inventory/tied_pouch.gd")
+# Use a lozenge present in the shipped font. A system fallback for a filled
+# diamond can leave Label3D without a glyph on a minimal Windows install.
+const MARKER_FONT := preload("res://assets/menu/cinzel.ttf")
+const MARKER := "◊"
 const BANDS := {"Light": 1, "Medium": 2, "Heavy": 3}
 static var _shapes: Dictionary[int, ArrayMesh] = {}
 var label := Label3D.new()
@@ -34,8 +38,9 @@ func _init(item: String) -> void:
 
 
 func highlight(selected: bool) -> void:
-	label.text = Gear.item_name(name) if selected else "◆"
+	label.font = null if selected else MARKER_FONT
+	label.text = Gear.item_name(name) if selected else MARKER
 	label.position.y = 0.80 if selected else 0.39
-	label.font_size = 30 if selected else 19
+	label.font_size = 30 if selected else 23
 	label.modulate = Color("ffe4af") if selected else Color("f5c376")
 	label.outline_size = 8 if selected else 4
