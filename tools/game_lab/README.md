@@ -1,6 +1,6 @@
 # Game Lab beta
 
-[Session handover](../../SESSION_HANDOVER.md) · [Refinement checklist](refinement_checklist.md) · [Game Lab ideas](IDEAS.md) · [Publish one definition](#publish-one-definition)
+[Session handover](../../SESSION_HANDOVER.md) · [Modifier editor scope](modifier_editor_scope.md) · [Refinement checklist](refinement_checklist.md) · [Game Lab ideas](IDEAS.md) · [Publish one definition](#publish-one-definition)
 
 Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this command from the repository root.
 
@@ -96,7 +96,7 @@ Open the Iron great axe with **80** base damage. In this example the test trait 
 - Change the weapon’s base using **Base Damage** or the **Edit** button on the Damage row in Stats.
 - Choose **Edit** beside a bonus to [change only this assignment](../../docs/screenshots/game-lab-weapon-damage-trait-edit.png). Confirm 20% and check for **96** in both windows and 20% on the assigned trait. Restore the inherited percentage or type 10 again. Other bonuses stay in place.
 - A modifier targeting the weapon’s **Base Damage** applies first. With +10 points, [the modified base is 90](../../docs/screenshots/game-lab-weapon-shared-calculation.png). Heavy Hitter now adds 9, for **99**. A modifier targeting the wielder, such as the starter **Increased axe damage**, stays under **Wielder modifiers** in Stats. Its effect on an attack depends on the character and skill.
-- Damage additions and conversions use the modified primary amount. Conversion moves points between types. Percentage changes to an existing type add together on that type after additions and conversions. A missing type shows **Inactive**. If conversions exceed 100%, both windows show **Check** until the conflict is resolved.
+- Damage additions and conversions use the modified primary amount. Conversion moves points between types. Percentage changes to an existing type add together on that type after additions and conversions. A missing type shows **Inactive**. If conversions exceed 100%, both windows currently show **Check**. Decision 7 in the [modifier editor scope](modifier_editor_scope.md#editor-decisions) calls for proportional distribution and a warning.
 
 These examples use isolated drafts. The weapon preview excludes character bonuses, attack conditions and the target’s defences. Penetration remains separate in Damage.
 
@@ -246,7 +246,7 @@ A trait can grant properties, modifiers and effects. Its optional activation con
 
 Only a trait can add a new damage type to a weapon. For example, **Frozen Edge** grants 4–10 frost damage. A +50% frost modifier changes that range to 6–15. Remove Frozen Edge and the modifier stays inactive unless another source supplies frost damage. Traits and modifiers share numerical range support. The system using the range decides when to roll.
 
-**Current beta.** Existing modifiers and assignments can still carry conditions. General trait activation and migration of these uses are [open implementation work](refinement_checklist.md#verify-conditional-bonuses). The examples above describe the intended behavior.
+**Current beta.** Existing modifiers and assignments can still carry conditions. [General trait activation](refinement_checklist.md#verify-conditional-bonuses) remains open. The [clean start](modifier_editor_scope.md#clean-start-inventory) retires the conditional Berserker speed example without migrating it. The examples above describe the intended behavior.
 
 ### Which stats accept modifiers
 
@@ -337,6 +337,8 @@ Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. S
 - Changing category parks incompatible settings. Inspect **Inactive settings** to restore or discard them. The editor shows incomplete configurations before publication.
 
 ### Shared and local modifiers
+
+**Current beta walkthrough.** The [agreed modifier design](modifier_editor_scope.md) retires standalone modifier authoring. **+ Add modifier** will start with the owner's compatible properties. The available operations, value types, formulas and targets must work even when there are no saved modifiers. New compatible stats automatically become choices. This workflow is pending implementation.
 
 Use **Link reusable** on an owner or create a definition in **Game Data → Modifiers**. **Edit locally** changes one grant. **Edit shared** opens the definition independently. Use **Back** to return. **Make reusable** saves a local modifier as a shared definition and keeps the link in the owner draft. **Make local copy** detaches a directly linked grant.
 

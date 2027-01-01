@@ -8,11 +8,11 @@ The architecture audit puts the data model first. Keep the existing beta usable 
 
 ### Before creating game content
 
-**Finish traits before the team starts using Game Lab to author game content.** Keep the beta available for editor development, test definitions and isolated playtests. Review modifier responsibilities first, then conditions. Keep the current conditional modifier workflow working until traits can replace it.
+**Finish traits before the team starts using Game Lab to author game content.** Keep the beta available for editor development, test definitions and isolated playtests. Review modifier responsibilities first, then conditions. Use [the agreed clean start](modifier_editor_scope.md#clean-start-inventory) for the three starter modifiers. Keep the condition engine for traits, effects and other supported uses.
 
 - [ ] Complete [Step 15](#configurable-trait-parameters-and-inheritance). Create, assign, inherit and remove a reusable trait. Verify that inherited traits remain read-only and can be disabled and re-enabled independently of local additions.
 - [ ] Verify [conditional bonuses](#verify-conditional-bonuses) with Frostbite and Erik, including an unconditional trait, a conditional passive bonus, a triggered action and a temporary status. Check that removing the last source of a property leaves its modifiers inactive.
-- [ ] Verify existing conditional modifiers through migration, save, reopen and isolated publication. Compare the results before and after the change. Confirm the same bonus applies once and that other weapons keep their settings.
+- [ ] Verify conditional traits through save, reopen and isolated publication when supported. Confirm the same grant applies once and other weapons keep their settings.
 
 ### Phase 1 — Data foundation
 
@@ -69,7 +69,7 @@ Complete this audit after Step 12 and before starting Phase 3. Keep the existing
 
 - [ ] Follow up on [RPG-167 interface findings](wording_audit.md#remaining-work). Include discoverable help for keyboard users, linked definition details and comparisons that preserve current work. Test long names and narrow screens.
 
-- [ ] **Compare shared workflows across Game Lab.** Start with modifiers, conditions, formulas and stacking groups. Try linking a reusable entry, changing one value locally, finding and resetting the change, previewing the result and cancelling or applying the edit. Reuse the same interface for equivalent steps. Keep specialised tools such as formula graphs where they help. Repeat the [interface review](#final-team-review) when the remaining screens are in place.
+- [ ] **Compare shared workflows across Game Lab.** Start with modifiers, conditions, formulas and stacking groups. Try linking a reusable formula or selection, changing one local modifier, finding and resetting the change, previewing the result and cancelling or applying the edit. Reuse the same interface for equivalent steps. Keep specialised tools such as formula graphs where they help. Repeat the [interface review](#final-team-review) when the remaining screens are in place.
 
 - [ ] 19. Reorganise [Game Data navigation, filtering and overview](#game-data-categories-layout-and-filters). Find an axe, inspect its weight source and return from editing without losing the selection.
 - [ ] 20. Build the universal property editor around [required, suggested, conditional and optional properties](#mandatory-and-optional-properties).
@@ -740,7 +740,7 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 - [ ] Where a modifier reads existing damage, allow one type such as **Slashing**, **Piercing**, **Blunt** or **Frost**, or a category such as **All physical damage**, **All elemental damage** or **All damage**. For additions and conversions, specify the single damage type produced. Try Deep Freeze gaining 20% of all physical damage as frost on an axe, spear and hammer.
 - [ ] Keep an increase or decrease visible when its damage type is missing. Show “This axe has no blunt damage to increase.” Add a second trait granting 20 blunt and check that the existing 25% increase now gives 25 blunt. Remove that trait and verify the bonus stops applying. The original 80 slashing stays unchanged.
 - [ ] Let the trait designer expose [numeric settings](#assign-a-trait-and-override-individual-settings) such as amounts, range limits and percentages. Keep the behaviour, source category and damage types on the trait definition.
-- [ ] Flag competing conversions that exceed 100% of a source. Verify the total amount converted never exceeds the amount available.
+- [ ] When eligible conversions exceed 100% of an original type, warn and distribute the available amount proportionally. Preserve requested values and show effective shares. See [the modifier checks](#modifier-editor-acceptance-checks).
 
 ### Verify damage origin
 
@@ -1147,12 +1147,23 @@ Concussive combines a stagger modifier and an Expose effect. Expose the five set
 
 ## Direct item bonuses, modifiers and effects in the editor
 
-Let designers finish common tasks inside the item or skill editor. A direct bonus is a local modifier. Use the same calculations, targeting and stacking rules for local and shared modifiers.
+Let designers finish common tasks inside the item or skill editor. A direct bonus is a local modifier. Use the same calculations, targeting and stacking rules for all grants.
+
+### Modifier editor acceptance checks
+
+- [x] Record [the 17 modifier decisions](modifier_editor_scope.md). The design is agreed. The implementation and checks below remain open.
+- [ ] Verify the [clean start inventory](modifier_editor_scope.md#clean-start-inventory) against the working library and seeds. Remove the three starter modifiers and their four assignments. Check 109 remaining editable definitions from the original 112, no broken references and no standalone modifier category. Verify Gruk’s updated baseline. Recreate needed test cases in isolated fixtures. Preserve unrelated work, old backups and published data.
+- [ ] Start with zero saved modifiers. Add a compatible Corruption resistance stat and verify the owner’s property picker offers it without a new modifier definition. Test point increases, percentage points, relative percentages, bounds, locked controls and incompatible targets.
+- [ ] Try fixed, ranged, scaled and formula inputs. Roll two 4–10 ranges independently. Check 8–20 in the preview. With 20 base Strength, 30 persistent and 36 current, a factor of 0.5 adds 10, 15 or 18. Verify a circular calculation explains the cycle and blocks publication. Save an incomplete draft safely.
+- [ ] Test an inactive frost modifier before, during and after a trait supplies frost damage. Explain the missing property. Permit publication of an otherwise valid inactive modifier. Keep activation separate from selections. Verify specific, all-compatible and selected targets. Test automatic stacking, an explicit group where supported, suppressed values and independent duplicates.
+- [ ] Verify [damage origin](#verify-damage-origin) and percentage limits. On 80 slashing, requests of 50%, 50% and 25% become 40%, 40% and 20%, producing 32, 32 and 16 points. Remove the third source and verify the original two shares return to 50%. Reject a friendly conversion by default while retaining independent benefits. Test consent and hostile rules with their gameplay consumers.
+- [ ] Inspect the source groups, collapsed counts and warnings. Check immediate property search, a suggested name without an amount, custom naming, field guide, inline and expanded editing, duplicate, remove and [whole-entry inheritance](#inherit-individual-entries). Test an edit from 10% to 15% to 20%. Both comparisons must use 10% until Confirm. Cancel must leave the baseline intact. Reopen after saving and compare Stats and Damage.
+- [ ] Once traits support activation, test a trait-wide requirement and multiple matching groups. Show simultaneous matches. Verify that only active groups contribute and explicit exclusions work. Confirm the timing and value source in Playtest when supported.
 
 ### Verify conditional bonuses
 
 - [x] Record [which system owns a conditional bonus](README.md#conditional-bonuses). Modifiers change existing numbers. Traits grant capabilities and control passive activation. Triggers identify events, effects perform actions and statuses own ongoing changes.
-- [ ] Before changing the editor, inventory conditions on both modifier definitions and individual assignments. Verify that migration preserves targeting, timing, shared links, local overrides and existing published behavior. Check for duplicate bonuses.
+- [ ] Check that new modifiers and their assignments have no activation condition. Recreate the low-health example as an isolated trait test once trait activation is available.
 - [ ] Give Cold Blooded an optional activation condition. Check Erik’s 80 damage against an ordinary target and 96 against a Chilled one. With no condition, the trait stays active while granted. Confirm a direct bonus follows its source without a separate activation condition.
 - [ ] In Steps 13 and 14, verify a qualifying hit restores 10 stamina once. Separately test a hit that grants Frost Fury for five seconds. Let Chilled expire first and confirm Erik keeps the bonus until Frost Fury expires.
 - [ ] Verify Frozen Edge grants 4–10 frost damage and +50% frost damage produces 6–15. Remove the last frost source. The modifier must stay inactive and cannot create frost damage. Use shared range handling for traits and modifiers.
@@ -1170,7 +1181,7 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 
 ### Add a bonus without leaving the item
 
-- [ ] In weapon and armour editors, offer **Add bonus** and **Link reusable modifier**. List each bonus with its source and a plain-language summary. Try +10 Strength, +15 percentage points of fire resistance and +50 maximum health.
+- [ ] In weapon and armour editors, offer **+ Add modifier** and open property search. List each bonus with its source and a plain-language summary. Try +10 Strength, +15 percentage points of fire resistance and +50 maximum health.
 - [ ] Choose **Character → Attributes → Strength → Increase by value → 10**. Show a preview of 25 → 35. **Add** puts the local bonus in the current draft. **Cancel** returns to the editor with the previous inputs intact. A local bonus needs no separate name.
 - [ ] Offer increase or decrease by value or percentage. For percentage stats, distinguish percentage points from relative changes. Starting at 20% fire resistance, +10 percentage points gives 30% and a 10% relative increase gives 22%. Show the calculation before saving. Keep Multiply, Set fixed value, Set minimum and Set maximum under **Advanced**.
 - [ ] Use automatic activation defaults. Character bonuses apply while the source item is equipped, including when sheathed. Weapon bonuses apply when using that weapon. Skill bonuses apply when using that skill. Show a short summary instead of another mandatory dropdown.
@@ -1182,7 +1193,7 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 - [ ] Offer **Add effect** and **Link reusable effect** in trait, skill and other supported item editors. On weapons, [choose a trait first](#adding-effects-to-a-weapon). In a flaming sword's trait, choose **On successful hit → Apply status → Burning → 25% chance**. Default to the struck enemy and show Burning's inherited settings. Confirm a miss makes no roll and a qualifying hit rolls once. Use a repeatable seed to inspect both successful and failed applications.
 - [ ] Select an existing trigger in place. Where a new trigger is needed, let designers name it, choose a supported event and return to the same draft. Explain when the event fires. A new trigger label alone cannot create a new gameplay event.
 - [ ] Compare an immediate effect, a status application and a change to the current hit. Restore 10 stamina on a successful parry, have Ignite apply Burning after contact and evaluate Backstab against Exposed before damage. Show only the relevant controls. Allow inline conditions under **Advanced**.
-- [ ] Offer **Save as reusable modifier**, **Save as reusable effect** and **Save as reusable condition**. Name the shared definition, return to the same editor and replace the local copy with a link. Check that the bonus or effect still applies once. Preview affected users before editing a shared definition. Keep local edits scoped to the definition that owns the effect, modifier or condition.
+- [ ] Offer **Save as reusable effect** and **Save as reusable condition**. Name the shared definition, return to the same editor and replace the local copy with a link. Check that the bonus or effect still applies once. Preview affected users before editing a shared definition. Keep local edits scoped to the definition that owns the effect or condition.
 
 ### Inherit individual entries
 
@@ -1361,7 +1372,8 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 | What the designer adds | Where to keep it |
 | --- | --- |
-| A modifier, effect, condition or trigger setting | Start locally. Offer a reusable definition and allow selected overrides when several owners need the same rule. |
+| A modifier | Create and duplicate within the owner. Reuse through inheritance, traits, formulas and selections. |
+| An effect, condition or trigger setting | Start locally. Offer a reusable definition and allow selected overrides when several owners need the same rule. |
 | A trait, status or skill, even one used by a single weapon | Keep a shared identity. Expose selected parameters on each use. All effects that check Burning should recognise the same status. |
 | A stat | Share its meaning, units and limits. Store the value on the relevant owner or inherit it. |
 | A material or calculation profile | Link a shared definition. Allow changes only to parameters the definition exposes. |

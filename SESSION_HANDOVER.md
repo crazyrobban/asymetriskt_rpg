@@ -8,13 +8,15 @@ Try [Change a modifier on one weapon](tools/game_lab/README.md#change-a-modifier
 
 [Compare weapon damage in Stats and Damage](tools/game_lab/README.md#compare-weapon-damage-in-stats-and-damage). Both windows now use one weapon-only calculation and edit the same assignment. In the test draft, 80 slashing with Heavy Hitter at +10% shows 88. A separate +10 base modifier changes it to 99. The starter Increased axe damage applies to the wielder. The game and Playtest attack rules are unchanged.
 
-The [conditional bonus rule](tools/game_lab/README.md#conditional-bonuses) is agreed. Use traits for conditional passive bonuses, triggered effects for actions and statuses for lasting bonuses. Modifiers only change existing numbers. The beta still accepts conditions on modifiers and their assignments. Review [the migration and checks](tools/game_lab/refinement_checklist.md#verify-conditional-bonuses) before redesigning the condition editor.
+The [conditional bonus rule](tools/game_lab/README.md#conditional-bonuses) is agreed. Use traits for conditional passive bonuses, triggered effects for actions and statuses for lasting bonuses. Modifiers only change existing numbers. The beta still accepts conditions on modifiers and their assignments. See the [trait checks](tools/game_lab/refinement_checklist.md#verify-conditional-bonuses) for the intended replacement.
 
-**Before creating game content**, complete [the trait readiness checks](tools/game_lab/refinement_checklist.md#before-creating-game-content) in Phase 3, Step 15. The beta remains available for testing. Start the design review with the modifier editor, then the condition editor. Preserve existing conditional modifiers until the replacement works.
+**Before creating game content**, complete [the trait readiness checks](tools/game_lab/refinement_checklist.md#before-creating-game-content) in Phase 3, Step 15. The beta remains available for testing. Review the modifier editor before the condition editor. Keep the beta available for testing.
 
 **Modifier review, decision 1.** [Inherited modifiers and traits](tools/game_lab/README.md#inherited-modifiers-and-traits) are read-only on the receiver. Disable or re-enable a whole grant and add local entries independently. No replacement action. The beta still has earlier controls. Follow the [migration checks](tools/game_lab/refinement_checklist.md#inherit-individual-entries) before changing them.
 
-**Modifier review, decision 6.** [Damage origin](tools/game_lab/README.md#damage-origin) applies to both conversion and additional damage. Use the same starting amounts, preserve origin for offensive bonuses and use the final type for defence. [Implementation and verification](tools/game_lab/refinement_checklist.md#verify-damage-origin) remain open. Continue with decision 7.
+**Modifier review, decision 6.** [Damage origin](tools/game_lab/README.md#damage-origin) applies to both conversion and additional damage. Use the same starting amounts, preserve origin for offensive bonuses and use the final type for defence. [Implementation and verification](tools/game_lab/refinement_checklist.md#verify-damage-origin) remain open. Decisions 7 and 8 cover proportional conversion and friendly consent.
+
+**Modifier editor scope review.** [All 17 decisions](tools/game_lab/modifier_editor_scope.md) are recorded. No editor or data changes have been made for this review. Decision 17 supersedes the earlier requirement to migrate all starter modifiers or freeze the 112-definition baseline. During implementation remove only the three named starter modifiers and four assignments, including their seeds. Preserve the operation definitions and authoring capability. Follow the [acceptance checks](tools/game_lab/refinement_checklist.md#modifier-editor-acceptance-checks). The next step is implementation after the scope review.
 
 ## Start here
 
@@ -43,7 +45,7 @@ Godot 4.8 passed all 29 Game Lab suites, the game smoke test and a 1280 × 720 O
 ### Individual list inheritance
 
 - [Inheritance](game_data/inheritance.gd) resolves grant sources and filters for linked lists. Inherit all is the default. Inherit selected keeps current active grants. Preview mode changes before applying them. Existing arrays in fields retain their replacement semantics until reset. New edits live in entries. The UUID codec converts additions and patch targets. Filter and source IDs are already UUIDs and may outlive their grants.
-- [Tests](tests/game_lab_inheritance.gd) exercise Frostbite, armour with type and material, real numeric fields on effects and modifiers, backups, conflict handling and publication. Keep the 112 shared files unchanged. Weapon materials can supply tags and traits, scale weight and base damage, and set base durability. Exposed trait and effect numbers can vary per weapon.
+- [Tests](tests/game_lab_inheritance.gd) exercise Frostbite, armour with type and material, real numeric fields on effects and modifiers, backups, conflict handling and publication. The original tests used 112 shared files. Weapon materials can supply tags and traits, scale weight and base damage, and set base durability. Exposed trait and effect numbers can vary per weapon.
 - The existing pickers use per-entry edits. [Selective resets and source comparisons](tools/game_lab/inheritance_changes.gd) are available to code. The [agreed interface](tools/game_lab/refinement_checklist.md#agreed-inheritance-controls-after-rpg-150) still needs controls, indicators and review history. Test Save, Cancel and individual resets when building it.
 
 ### Local and reusable entries
@@ -55,14 +57,14 @@ Godot 4.8 passed all 29 Game Lab suites, the game smoke test and a 1280 × 720 O
 ### Stat ownership
 
 - [Try the Frostbite and Erik preview](tools/game_lab/README.md#stats-on-weapons-characters-and-skills-rpg-154). The [example screenshot](docs/screenshots/game-lab-stats.png) uses an isolated +20 wielder bonus. The original Erik still uses his steel great axe. Frostbite has 100 base damage and Heavy costs 24.
-- [Shared rules and owner resolution](game_data/stat_owners.gd) use optional stat_config and stat_entries dictionaries. The [editor tab](tools/game_lab/stat_editor.gd) creates shared bindings on demand. New stats are Universal on Characters by default. Keep the 112 original definitions intact. No approvals or published data were written to the project.
+- [Shared rules and owner resolution](game_data/stat_owners.gd) use optional stat_config and stat_entries dictionaries. The [editor tab](tools/game_lab/stat_editor.gd) creates shared bindings on demand. New stats are Universal on Characters by default. The baseline at this step was 112 definitions. No approvals or published data were written to the project.
 - [Stat ownership tests](tests/game_lab_stats.gd) cover conflicting grants, inheritance, effective limits, corrections, reload and publication. [Editor tests](tests/game_lab_stats_ui.gd) check the controls. Step 8 splits Item and Wielder recipients. Extended conditions, common temporary calculations and stacking profiles remain in steps 10–12.
 
 ### Modifier targets and shared flags
 
 - [Try the Frostbite walkthrough](tools/game_lab/README.md#target-one-attack-rpg-156). The [matcher](game_data/modifier_targets.gd) uses stable UUID selectors, independent grant identities and slot keys. The [editor](tools/game_lab/modifier_editor.gd) stages changes separately. Test selection, inherited overrides and combined preview independently.
 - [Outstanding work](tools/game_lab/README.md#outstanding-work) replaces nested resource editors. [Flags](game_data/work_flags.gd) belong to draft definitions. [The board](tools/game_lab/work_board.gd) groups requests by kind and proposed name. Keep linking explicit, undoable and separate from publishing. Everyone shares flags. Personal reminders remain an idea.
-- The example modifier and flags exist only in tests and screenshots. Preserve the 112 original definitions. Published game support is still limited to existing game consumers. The preview can model incoming effects. A full two-combatant effect pipeline, independent statuses and inventory activation are future work.
+- The example modifier and flags exist only in tests and screenshots. Decision 17 changes the starter inventory during modifier editor implementation. Published game support is still limited to existing game consumers. The preview can model incoming effects. A full two-combatant effect pipeline, independent statuses and inventory activation are future work.
 
 ### Conditions and tags
 
@@ -123,7 +125,7 @@ Follow the [guide](tools/game_lab/README.md#stacking-groups-rpg-166) and [exampl
 
 **Step 7 decisions and limits**
 
-- Keep the 112 existing definitions awaiting review. **Initial review** offers bulk confirmation. Tests use an isolated copy. No shared definition has been approved or published by this implementation.
+- The original 112 definitions started awaiting review. **Initial review** offers bulk confirmation. Tests use an isolated copy. No shared definition has been approved or published by this implementation.
 - When unpublishing, update matching working references alongside the published ones. Preserve unrelated edits and flag divergent drafts. For example, Erik keeps his draft weapon if it already differs from Frostbite.
 - Apply checks to supported fields. Future model, NPC-use and ammunition requirements need their own data when those features arrive. Keep named review history deferred.
 - Require confirmation before publication. Distinguish required fields, suggested defaults and optional fields. Accept valid zeroes. Allow confirmation by field, group or definition and carry approved values through inheritance.
