@@ -1388,6 +1388,13 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] Mark local changes and offer selective reset for slot availability and skill assignment independently. Test changing the Iron Great Axe’s Overhead assignment and disabling that slot. Restore only its inherited availability and verify the custom skill is still assigned. Reset the assignment separately. Leave other slots and other weapons untouched.
 - [ ] Keep character-specific unlocks, temporary restrictions and learned replacements in the [character loadout](#loadout-and-skill-availability). Verify that an eligible character can choose another compatible skill without changing the weapon or shared moveset.
 
+### Skill compatibility with weapons and slots
+
+- [ ] In **Skills → Compatibility**, use existing selections, conditions and tags to match weapons automatically. Choose one or more compatible attack slots. Support individual weapon exceptions under **Always include** and **Exclude**. Show which weapons match and explain the rule or exception behind each result.
+- [ ] Try Frozen Cleave with two-handed axes in **Heavy basic** and **Overhead**. Verify that a new matching axe qualifies automatically. Exclude the Iron Great Axe, check the explanation and remove the exception to restore automatic matching. Test including an individual weapon outside the normal selection.
+- [ ] In **Weapons → Skills**, show compatible skills for the chosen slot first. Keep other skills discoverable with a reason for each unavailable choice. Distinguish an equipment restriction, an incompatible slot and a missing or incompatible animation. A weapon exception cannot supply a missing animation.
+- [ ] Keep compatibility separate from granting, learning and equipping a skill. Verify that matching Frozen Cleave makes it an option for the designer without adding it to the weapon or teaching it to Erik.
+
 ### Inspecting a weapon on its own
 
 - [ ] In **Game Data → Weapons**, show the weapon’s own values, including inherited properties, material, local changes and applicable bonuses from the weapon itself. Do not select or apply a character. Inspect the same Iron Great Axe after switching characters and changing their stats, equipment, proficiency and active effects. Verify that every weapon value stays the same.
