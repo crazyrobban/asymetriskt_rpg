@@ -106,7 +106,7 @@ These are open design and balance decisions for the team. Use the existing Game 
 
 #### Durability and effectiveness
 
-In the [current design](refinement_checklist.md#item-durability), material sets base durability. Traits and other modifiers can change maximum durability. Items stay usable at zero. [Structural damage](refinement_checklist.md#character-structural-damage-and-item-durability) tracks the impact of repeated hits on the character separately.
+In the [current design](refinement_checklist.md#item-durability), material sets base durability. Traits and other modifiers can change maximum durability. At zero durability, an item becomes **unusable**. The player keeps the item and all its properties. [Structural damage](refinement_checklist.md#character-structural-damage-and-item-durability) tracks the impact of repeated hits on the character separately.
 
 If wear is enabled, **durability** tracks how much wear an item can still take. **Effectiveness** tells us how much of its usual performance it retains. Define the affected property on the equipment type so individual items inherit it. Start with one property per type.
 
@@ -117,7 +117,7 @@ If wear is enabled, **durability** tracks how much wear an item can still take. 
 | Shields | Damage blocked | A shield that normally blocks 90% of incoming damage blocks 72%. |
 | Tools | Gathering or crafting efficiency, depending on the tool | A tool that normally gathers 10 units per minute gathers 8. |
 
-For future discussion, should effectiveness stay constant, decrease gradually or drop at specific durability levels? Would designers want an optional breakage rule later? Revisit whether any equipment type needs more than one affected property.
+For future discussion, should effectiveness stay constant, decrease gradually or drop at specific durability levels? How should players restore durability? Revisit whether any equipment type needs more than one affected property.
 
 #### Materials by weapon part
 

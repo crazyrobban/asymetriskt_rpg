@@ -110,7 +110,7 @@ With these values, a Mithril plate breastplate gives 150 protection. At 150% sla
 
 ### Character structural damage and item durability
 
-- [ ] Keep structural damage on the character separate from [item durability](#item-durability). Load a legacy save with a shield at zero durability and verify that it remains equipped and can still block. Preserve ownership, enchantments and unrelated progress.
+- [ ] Keep structural damage on the character separate from [item durability](#item-durability). Load a legacy save with a shield at zero durability and verify that the player still owns the shield but cannot use it to block. Preserve ownership, enchantments and unrelated progress.
 - [ ] Track structural damage on the character. Health tracks injury and stamina pays for exertion. Repeated impacts can destabilise the defender, increasing susceptibility to interruptions, stagger, pushback, knockdown and cooperative openings. Changing equipment should leave the character's accumulated structural damage intact.
 - [ ] Keep armour protection constant as structural damage rises. Test how much armour reduces incoming structural damage separately. Try Cloth 0%, Padded 15%, Leather 10%, Chainmail 15% and Plate 30%. A hit worth 40 structural damage would add 28 through plate. Count each source once.
 - [ ] Compare the same chest hit at 0%, 50% and 100% structural damage. Against 150 slashing protection, a 100-point slash should deal 40 health damage in all three trials. Disable critical hits and temporary modifiers for the comparison. Log interruption resistance and opening chances alongside the unchanged protection.
@@ -1331,7 +1331,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 - [ ] In **Physical properties**, show the maximum durability and how it was calculated. The selected material supplies the base durability. Apply eligible modifiers, including those granted by traits, through the existing modifier rules.
 - [ ] Try an Iron Great Axe with example values. Iron supplies 100 durability and a Reinforced trait adds 20, giving a maximum of 120. Remove the trait and verify the maximum returns to 100.
-- [ ] Track current durability on each individual item. At zero, verify that the axe stays equipped and can still attack. Keep effectiveness separate. Leave wear rates, performance changes and optional breakage for [future discussion](IDEAS.md#durability-and-effectiveness).
+- [ ] Track current durability on each individual item. At zero durability, the item becomes unusable and stays in the inventory. Verify that the player cannot attack with the axe and that saving and reloading preserves the same axe, its traits and its enchantments. Keep effectiveness separate. Leave wear rates, performance changes and repairs for [future discussion](IDEAS.md#durability-and-effectiveness).
 
 ### Example of creating Frostbite
 
