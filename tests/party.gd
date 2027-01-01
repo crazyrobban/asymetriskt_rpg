@@ -617,6 +617,10 @@ func check_world() -> void:
 		"move_right": Blade.Move.RIGHT, "move_left": Blade.Move.LEFT,
 		"move_forward": Blade.Move.OVERHEAD, "move_back": Blade.Move.STAB,
 	}
+	# Independent frame timers drift across a long series of attacks. Align
+	# the test drivers between swings, keeping the in-swing checks timed.
+	if not await sync_pose("ready to sprint"):
+		return
 	# Start the first swing at a sprint. Replicas must stop interpolating too.
 	if local_id == attacker:
 		Input.action_press("sprint")
@@ -663,6 +667,8 @@ func check_world() -> void:
 		elif not swordsman.position.is_equal_approx(stop):
 			fail("Released movement resumed after " + key)
 			return
+		if not await sync_pose("recovered from " + key):
+			return
 	if local_id == attacker:
 		inventory.open()
 		inventory.board.get_node("Sword").activated.emit()
@@ -676,6 +682,8 @@ func check_world() -> void:
 			inventory.close()
 		await create_timer(0.35).timeout
 		for left in [false, true]:
+			if not await sync_pose("paired attack %s left=%s" % [pair[1], left]):
+				return
 			if local_id == attacker:
 				Input.action_press("attack")
 			await create_timer(0.19).timeout
