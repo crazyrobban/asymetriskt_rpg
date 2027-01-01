@@ -35,6 +35,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 
 Complete this audit after Step 12 and before starting Phase 3. Keep the existing step numbers.
 
+- [ ] Review [automatic grouping by property](#automatic-grouping-by-property) against the shared stat and stacking calculations. Check separate rules for increases and decreases and identify remaining work for permanent modifiers and attack-specific bonuses.
 - [ ] Recheck the [selection and targeting dependencies](selection_and_targeting.md#checks-for-later-consumers). Verify that two grants using one definition stay distinct, a repeated match counts once and later runtime features have an owner.
 - [ ] Verify [Step 12B.2](#save-matching-rules-as-a-reusable-selection) in [stacking groups](README.md#stacking-groups-rpg-166). Let designers configure matching rules locally first. Suggest a name from the group, copy the supported filters into a [reusable selection](README.md#shared-selections-rpg-163) and explain which checks stay with the group. Offer to link the group or keep its local rules. Cancelling leaves the draft unchanged.
 - [ ] Compare **Cold Slows** before and after linking. Check both eligible effects and the group that actually wins when rules overlap. A selection currently outranks a tag alone, even when both match the same effects. Flag any differences before linking. Verify manual assignments, exclusions, reset, reload and isolated publication. Reuse the selection for Winterborn and confirm that moving Frostbound to another stacking group alone leaves its eligibility for Winterborn unchanged.
@@ -790,6 +791,24 @@ RPG-158 adds the [shared calculation](../../game_data/stat_calculation.gd), [sta
 | 5 | 200 | 249 |
 | 10 | 300 | 619 |
 | 15 | 400 | 1,541 |
+
+### Automatic grouping by property
+
+Extend the existing stacking calculations beyond ongoing effects to eligible equipment bonuses, permanent modifiers and individual attacks. Use the same rules in Game Lab previews and gameplay. These checks cover planned work.
+
+- [ ] Give each applicable numerical property a default calculation. Let designers set different rules for **Increases** and **Decreases**. Determine direction by how the value changes, even when a decrease benefits the player. Keep existing calculation stages, units and defaults unless explicitly configured.
+- [ ] Automatically collect compatible changes to the same property for the same target and action. Require no manually created group. Keep flat points separate from percentages, physical penetration separate from frost penetration and weapon-only bonuses out of unrelated spells.
+- [ ] Offer specialised stacking groups only when a subset needs different rules. Keep the ordinary property workflow usable without opening the group editor.
+- [ ] Match eligible sources through existing selection rules. Reuse local filters or a saved selection. Check that a newly equipped matching item participates automatically.
+- [ ] Assign each eligible change to at most one specialised group. Follow the [existing matching and conflict rules](#configure-groups-in-game-lab). Keep groups independent of one another without nesting.
+- [ ] Resolve each specialised group first. Feed its single result into the appropriate property calculation alongside ungrouped changes. Apply final stat limits after the property calculation.
+- [ ] Preserve every original source. Count each eligible value once, either directly or through its group. Suppressed values stay available for recalculation. Never include a group result and its original inputs together.
+- [ ] Let designers inspect the calculation, see which sources counted or were suppressed and why, and follow the link to the rule responsible.
+
+**Examples for the audit**
+
+- [ ] On movement speed, choose **Add together** for increases and **Remaining percentage** for decreases. Check that +10% and +20% combine to +30%, while slows of 20% and 30% combine to a 44% reduction. Changing the rule for one direction leaves the other rule intact.
+- [ ] For this test only, use **Remaining percentage** for armour penetration. Give Erik 40% from Frostbite, 20% from a trait and 10%, 25% and 15% from magical accessories. With no specialised group, expect 72.46%. Use **Strongest wins** for magical accessories alone and expect 64%. Remove the 25% amulet and confirm the 15% bracelet takes over for a total of 59.2%. Check that equipping the same items in reverse order gives the same results.
 
 ### Configure groups in Game Lab
 
