@@ -210,7 +210,7 @@ func guest(nickname: String, invite: String) -> void:
 	quit()
 
 
-# Exercise every slot on one guest, including bits above 43 for brigandine.
+# Exercise every slot on one guest, including bit 53 for the Cutthroat boots.
 func check_fitted_set(inventory: Node, player: Node, local_id: int, owner_id: int, style: String) -> bool:
 	var pieces: Array = inventory.Gear.SETS[style]
 	var outfit: Array = pieces + ["Cape"]
@@ -409,7 +409,7 @@ func check_world() -> void:
 		if session.players[id].appearance.gender == "Female":
 			wearer = id
 			break
-	for style in ["Shirt", "Brigandine"]:
+	for style in ["Shirt", "Brigandine", "Cutthroat"]:
 		if not await check_fitted_set(inventory, player, local_id, wearer, style):
 			return
 	if not await check_cloaks(inventory, player, ids, local_id):

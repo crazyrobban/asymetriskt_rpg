@@ -4,7 +4,7 @@ extends Control
 signal activated
 signal drop_requested
 
-const CELL := 28
+const CELL := 25
 
 var icon: Texture2D
 var rating := 0

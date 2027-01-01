@@ -82,6 +82,16 @@ func run() -> void:
 		for label in board.details.find_children("*", "Label", true, false):
 			text += label.text
 		check(text.contains("Durability   100 / 100"), "Missing durability on " + item)
+		var rect: Rect2 = board.details.get_global_rect()
+		check(Rect2(Vector2.ZERO, viewport.size).encloses(rect) and not tile.get_global_rect().intersects(rect),
+				"Inspection panel clipped or hid " + item)
+		if Gear.ARMOR.has(item):
+			var icons: Array[Node] = board.details.find_children("*", "TextureRect", true, false)
+			check(icons.size() == 1 and icons[0].texture == tile.icon and icons[0].size.x >= 100,
+					"Missing detail icon for " + item)
+			check(text.contains("Total if equipped   %d%%" % Gear.ARMOR[item].rating), "Wrong preview " + item)
+			if Gear.SETS.has(Gear.ARMOR[item].style):
+				check(text.contains("0/5 worn"), "Missing set on " + item)
 		var bit: int = Gear.ITEMS[item]
 		if bit & (Gear.PRIMARY | Gear.ITEMS.SecondDagger):
 			check_weapon(item, text)

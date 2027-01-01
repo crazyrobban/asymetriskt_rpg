@@ -32,6 +32,7 @@ belt.bake(rig, "ScoutBelt")
 - [Armory](../../player/armor/armory.gdshader) reads millimetres from UV, edge distances from UV2, contact shading, height and pattern variation from vertex RGB, and material and stitch flags from alpha. Keep the numbers in sync with `pattern.gd`.
 - Project arm guards through `cinched` so they tighten when the shirt comes off. A second fitting adjustment tucks the [robe](robes.gd) sleeves inside any equipped guards. These changes apply on top of the player’s build.
 - The [brigandine](brigandine.gd) hides plates behind a riveted cover. On [half-vambraces](half_guards.gd) only the straps surround the arm. Keep the inside open and check both arms in a high guard.
+- [Cutthroat](cutthroat.gd) pairs an asymmetric jack with [cloth wraps](wraps.gd) and a [masked hood](masked_hood.gd). Keep the brow above both eyelids and the veil in front of the longest nose. The face slider tests in [armor_collection.gd](../../tests/armor_collection.gd) verify both extremes. Hide facial hair only while the face is covered.
 
 The [wear map](../../player/armor/patina.png) holds surface slopes in RG, oxidation in B and signed scratches in A. To rebuild it, run `python3 tools/armor/patina.py` with NumPy installed. Keep mipmaps enabled and alpha-border correction disabled. The game uses the checked-in texture and needs no Python installation.
 

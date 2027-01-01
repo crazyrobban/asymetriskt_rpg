@@ -110,6 +110,17 @@ float rivets(vec2 p, float aa) {
 	return max(max(roof,seam),max(rule(disk-.024,.004,aa),rule(disk,.014,aa)));
 }
 
+// A warded key, stitched in two thicknesses of linen thread.
+float key_mark(vec2 p, float aa) {
+	vec2 q = vec2(p.x-p.y,p.y+p.x)*.7071;
+	float bow = rule(length(q+vec2(.0,.093))-.057,.009,aa);
+	float stem = thread_line(q,vec2(.0,-.035),vec2(.0,.142),.010,aa);
+	float bit = thread_line(q,vec2(.0,.078),vec2(.058,.078),.009,aa);
+	bit = max(bit,thread_line(q,vec2(.0,.119),vec2(.05,.119),.009,aa));
+	float ward = thread_line(q,vec2(-.024,.0),vec2(.024,.0),.007,aa);
+	return max(max(ward,bit),max(bow,stem));
+}
+
 float insignia(vec2 p, float aa) {
 	if (family == 0 || abs(p.y) > .3 || abs(p.x) > .25) {
 		return 0.;
@@ -123,6 +134,7 @@ float insignia(vec2 p, float aa) {
 		case 5: return max(citadel(p,aa),lozenge(p,.204,.0045,aa));
 		case 6: return max(sun(p,12.,.188,aa),rule(r-.12,.004,aa));
 		case 8: return rivets(p,aa);
+		case 9: return key_mark(p,aa);
 		default: return stars(p,aa);
 	}
 }

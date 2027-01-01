@@ -117,7 +117,8 @@ func refresh() -> void:
 	var title := "Unarmored"
 	if styles.size() == 1:
 		var style: String = styles.keys()[0]
-		title = "%s   ·   %s" % [Gear.item_name(style), styles[style]]
+		var group: String = Gear.PROFILES.get(style, Gear.ARMOR[style]).name
+		title = "%s   ·   %s" % [group, styles[style]]
 	elif styles.size() > 1:
 		title = "Mixed armor"
 	$"../Armor".text = "%s   ·   %d%% protection" % [title, Gear.armor_rating(gear.worn)]
@@ -183,20 +184,7 @@ func _inspect(item: String) -> void:
 	_separator()
 	var bit: int = Gear.ITEMS[item]
 	if Gear.ARMOR.has(item):
-		var armor: Dictionary = Gear.ARMOR[item]
-		_line("%s armor    ·    %d" % [armor.tier, armor.rating])
-		_line("Adds %d%% protection" % armor.rating)
-		if armor.style == "Brigandine":
-			_line("Brigandine set", GOLD)
-		if not tile.equipped and not Gear.locked(item, gear.worn):
-			var replace: int = Gear.SLOT_MASKS[armor.slot]
-			if item == "Robes":
-				replace |= Gear.SLOT_MASKS.Pants
-			_line("Total if equipped   %d%%" % Gear.armor_rating((gear.worn & ~replace) | bit))
-		if item == "Robes":
-			_line("Stores pants and locks the leg slot", GOLD)
-	elif Gear.locked(item, gear.worn):
-		_line("Remove robes to unlock this slot", GOLD)
+		_armor_details(item, tile)
 	elif bit & Gear.SHIELDS:
 		var stats: Dictionary = Gear.SHIELD_STATS[item]
 		var remaining := gear.durability[item]
@@ -232,10 +220,11 @@ func _inspect(item: String) -> void:
 			Gear.ITEMS.Greatsword, Gear.ITEMS.Greataxe:
 				_line("Uses both hands")
 	else:
-		_line("Armor        0")
-		_line("Cosmetic clothing")
+		var column := _illustrate(tile)
+		_line("Cosmetic clothing", IVORY, 16, column)
+		_line("Armor        0", IVORY, 16, column)
 		if item == "Cape":
-			_line("Matches your chest armor" if cape.is_empty() else "Crest   " + Gear.item_name(cape), GOLD)
+			_line("Matches your chest armor" if cape.is_empty() else "Crest   " + Gear.item_name(cape), GOLD, 16, column)
 	_line("Durability   %d / %d" % [gear.durability[item], Gear.MAX_DURABILITY])
 	_line("Bag size     %d × %d   (%d cells)" % [cells.x, cells.y, cells.x * cells.y])
 	_separator()
@@ -244,8 +233,56 @@ func _inspect(item: String) -> void:
 	details.show()
 	details.reset_size()
 	details.position = tile.position + Vector2(tile.size.x + 10, 0)
-	details.position.x = minf(details.position.x, 1260 - global_position.x - details.size.x)
+	# Open towards the equipment slots at the far end of the bag. Keep the 3D fitting visible.
+	var left := tile.position.x - 10.0 - details.size.x
+	if details.position.x + details.size.x > size.x and left >= 0.0:
+		details.position.x = left
 	details.position.y = minf(details.position.y, size.y - details.size.y)
+
+
+func _armor_details(item: String, tile: Tile) -> void:
+	var armor: Dictionary = Gear.ARMOR[item]
+	var column := _illustrate(tile)
+	_line(armor.tier + " armor", IVORY, 16, column)
+	_line("Adds %d%% protection" % armor.rating, IVORY, 16, column)
+	if not tile.equipped and not Gear.locked(item, gear.worn):
+		var replace: int = Gear.SLOT_MASKS[armor.slot]
+		if item == "Robes":
+			replace |= Gear.SLOT_MASKS.Pants
+		var total := Gear.armor_rating((gear.worn & ~replace) | Gear.ITEMS[item])
+		var current := Gear.armor_rating(gear.worn)
+		var color := IVORY if total == current else (Color("abe2a6") if total > current else Color("ffac93"))
+		_line("Total if equipped   %d%%" % total, color, 16, column)
+	if Gear.SETS.has(armor.style):
+		var worn := 0
+		for piece: String in Gear.SETS[armor.style]:
+			if gear.worn & Gear.ITEMS[piece]:
+				worn += 1
+		_line("%s   ·   %d/%d worn" % [Gear.PROFILES[armor.style].name, worn, Gear.PIECES.size()], GOLD, 16, column)
+	if item == "Robes":
+		_line("Stores pants and locks the leg slot", GOLD)
+	elif Gear.locked(item, gear.worn):
+		_line("Remove robes to unlock this slot", GOLD)
+
+
+func _illustrate(tile: Tile) -> VBoxContainer:
+	var row := HBoxContainer.new()
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 12)
+	_description.add_child(row)
+	var picture := TextureRect.new()
+	picture.custom_minimum_size = Vector2(108, 108)
+	picture.texture = tile.icon
+	picture.texture_filter = tile.texture_filter
+	picture.mouse_filter = MOUSE_FILTER_IGNORE
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(picture)
+	var column := VBoxContainer.new()
+	column.mouse_filter = MOUSE_FILTER_IGNORE
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(column)
+	return column
 
 
 func _separator() -> void:
@@ -254,7 +291,7 @@ func _separator() -> void:
 	_description.add_child(separator)
 
 
-func _line(text: String, color := IVORY, font_size := 16) -> void:
+func _line(text: String, color := IVORY, font_size := 16, parent: Control = _description) -> void:
 	var label := Label.new()
 	label.text = text
 	label.mouse_filter = MOUSE_FILTER_IGNORE
@@ -262,7 +299,7 @@ func _line(text: String, color := IVORY, font_size := 16) -> void:
 	label.add_theme_font_size_override("font_size", font_size)
 	if font_size > 16:
 		label.add_theme_font_override("font", FONT)
-	_description.add_child(label)
+	parent.add_child(label)
 
 
 func _dismiss(item: String) -> void:

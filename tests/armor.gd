@@ -3,7 +3,7 @@ extends SceneTree
 const Gear := preload("res://inventory/gear.gd")
 const Slots := preload("res://characters/slots.gd")
 const RATINGS := {
-	"Robes": 10, "Shirt": 15, "IronChain": 20, "Brigandine": 22, "IronScale": 25,
+	"Robes": 10, "Shirt": 15, "Cutthroat": 11, "IronChain": 20, "Brigandine": 22, "IronScale": 25,
 	"Oriental": 30, "IronPlate": 35, "SteelPlate": 40,
 }
 var saves := DirAccess.create_temp("armor")
@@ -119,7 +119,7 @@ func check_crests(panel: Node) -> void:
 func check_sets(panel: Node) -> void:
 	var gear: Gear = panel.gear
 	var player: CharacterBody3D = panel.player
-	var totals := {"Shirt": 25, "IronChain": 35, "Brigandine": 40, "IronScale": 45,
+	var totals := {"Shirt": 25, "Cutthroat": 20, "IronChain": 35, "Brigandine": 40, "IronScale": 45,
 			"Oriental": 55, "IronPlate": 65, "SteelPlate": 75}
 	for style in totals:
 		var expected: int = Gear.ITEMS.Sword | Gear.ITEMS.Shield
@@ -134,6 +134,12 @@ func check_sets(panel: Node) -> void:
 				check(node.visible and node.get_skin_reference() != null, "Missing " + item)
 		check(gear.worn == expected and Gear.armor_rating(expected) == totals[style], "Wrong total " + style)
 		check(gear.cells.size() + 7 == Gear.ITEMS.size(), "Lost piece in " + style)
+		panel.board._inspect(Gear.SETS[style][0])
+		var worn_set := false
+		for label in panel.board.details.find_children("*", "Label", true, false):
+			if label.text.begins_with(Gear.PROFILES[style].name) and label.text.ends_with("5/5 worn"):
+				worn_set = true
+		check(worn_set, "Missing full set count " + style)
 		var loaded := Gear.new(Slots.active)
 		check(loaded.worn == expected and loaded.cells == gear.cells, "Set did not persist " + style)
 		player.health = 100
@@ -162,7 +168,7 @@ func check_sets(panel: Node) -> void:
 
 func check_upgrade(path: String) -> void:
 	# Populate every column of the old 16 × 16 bag, including the column
-	# that a fresh character would use for the new medium set.
+	# used for each new set when starting with an empty bag.
 	var old := {}
 	var x := 0
 	for style in ["Shirt", "IronChain", "IronScale", "Oriental", "IronPlate", "SteelPlate"]:
@@ -179,11 +185,13 @@ func check_upgrade(path: String) -> void:
 	for item in old:
 		check(gear.cells.get(item) == Vector2i(old[item][0], old[item][1]), "Moved old item " + item)
 	check(gear.worn == Gear.ITEMS.Sword and gear.ground.has("Shield"), "Lost a weapon during upgrade")
-	for item in Gear.SETS.Brigandine:
-		check(gear.cells[item].x == 16 and gear.fits(item, gear.cells[item]), "Missing space for " + item)
-		check(gear.toggle(item), "Could not put on " + item)
-		check(Gear.ARMOR[item].tier == "Medium", "Wrong weight for " + item)
-	check(Gear.armor_rating(gear.worn) == 40, "Wrong protection on upgrade")
-	for item in Gear.SETS.Brigandine:
-		check(gear.toggle(item), "Could not take off " + item)
-	check(Gear.armor_rating(gear.worn) == 0 and gear.worn == Gear.ITEMS.Sword, "Stale protection")
+	for spec in [["Brigandine", 16, "Medium", 40], ["Cutthroat", 18, "Light", 20]]:
+		for item in Gear.SETS[spec[0]]:
+			check(gear.cells[item].x == spec[1] and gear.fits(item, gear.cells[item]), "Missing space for " + item)
+			check(gear.toggle(item), "Could not put on " + item)
+			check(Gear.ARMOR[item].tier == spec[2], "Wrong weight for " + item)
+		check(Gear.armor_rating(gear.worn) == spec[3], "Wrong protection on upgrade")
+		check(Gear.new(Slots.active).worn == gear.worn, "Upgraded set did not round-trip")
+		for item in Gear.SETS[spec[0]]:
+			check(gear.toggle(item), "Could not take off " + item)
+		check(Gear.armor_rating(gear.worn) == 0 and gear.worn == Gear.ITEMS.Sword, "Stale protection")

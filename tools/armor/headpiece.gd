@@ -119,11 +119,15 @@ const LOFT := [
 
 
 func _hood(p: Vector3) -> PackedVector3Array:
+	return hood_panel(p, LOFT)
+
+
+func hood_panel(p: Vector3, sections: Array) -> PackedVector3Array:
 	var i := 1
-	while p.y > LOFT[i][0] and i < LOFT.size() - 1:
+	while i < sections.size() - 1 and p.y > sections[i][0]:
 		i += 1
-	var a: Array = LOFT[i - 1]
-	var b: Array = LOFT[i]
+	var a: Array = sections[i - 1]
+	var b: Array = sections[i]
 	var t := inverse_lerp(a[0], b[0], p.y)
 	var x := lerpf(a[1], b[1], t)
 	var f := lerpf(a[2], b[2], t)

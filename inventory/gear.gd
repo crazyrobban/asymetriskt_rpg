@@ -16,6 +16,8 @@ const ITEMS := {
 	"RoundShield": 1 << 42, "Torch": 1 << 43,
 	"KettleHelm": 1 << 44, "Brigandine": 1 << 45, "HalfVambraces": 1 << 46,
 	"BrigandinePants": 1 << 47, "BrigandineBoots": 1 << 48,
+	"CutthroatHood": 1 << 49, "Cutthroat": 1 << 50, "CutthroatGloves": 1 << 51,
+	"CutthroatPants": 1 << 52, "CutthroatBoots": 1 << 53,
 }
 const SHIELD_PARTNERS := ITEMS.Sword | ITEMS.Mace | ITEMS.Axe
 const HEAVY := ITEMS.Greatsword | ITEMS.Greataxe
@@ -44,6 +46,7 @@ const WEAPONS := PRIMARY | SECONDARY
 # leather IDs for old saves and keep the cosmetic hood under its original Hat ID.
 const SETS := {
 	"Shirt": ["LeatherHelm", "Shirt", "Gloves", "Pants", "Shoes"],
+	"Cutthroat": ["CutthroatHood", "Cutthroat", "CutthroatGloves", "CutthroatPants", "CutthroatBoots"],
 	"IronChain": ["ChainHelm", "IronChain", "ChainGloves", "ChainPants", "ChainBoots"],
 	"IronScale": ["ScaleHelm", "IronScale", "ScaleGloves", "ScalePants", "ScaleBoots"],
 	"Brigandine": ["KettleHelm", "Brigandine", "HalfVambraces", "BrigandinePants", "BrigandineBoots"],
@@ -54,6 +57,8 @@ const SETS := {
 const PIECES := ["Hat", "Shirt", "Gloves", "Pants", "Shoes"]
 const PROFILES := {
 	"Shirt": {"name": "Leather", "tier": "Light", "ratings": [2, 15, 2, 4, 2]},
+	"Cutthroat": {"name": "Cutthroat", "tier": "Light", "ratings": [2, 11, 2, 3, 2],
+		"pieces": ["Cutthroat hood", "Cutthroat jack", "Cutthroat wraps", "Cutthroat breeches", "Soft-soled boots"]},
 	"IronChain": {"name": "Iron chain mail", "tier": "Medium", "ratings": [3, 20, 3, 6, 3]},
 	"IronScale": {"name": "Iron scale mail", "tier": "Medium", "ratings": [4, 25, 4, 8, 4]},
 	"Brigandine": {"name": "Brigandine", "tier": "Medium", "ratings": [4, 22, 4, 7, 3],
@@ -63,8 +68,9 @@ const PROFILES := {
 	"SteelPlate": {"name": "Steel plate", "tier": "Heavy", "ratings": [7, 40, 7, 14, 7]},
 }
 const CLOTHES := ITEMS.Hat | ITEMS.Cape | ITEMS.Shirt | ITEMS.Gloves | ITEMS.Pants | ITEMS.Shoes
-# One extra pair of columns keeps every position from older saves usable.
-const GRID := Vector2i(18, 16)
+# Two new pairs of columns preserve existing positions on upgrade.
+const GRID := Vector2i(20, 18)
+const EXTRA_COLUMNS := {"Brigandine": 16, "Cutthroat": 18}
 const SLOTS := {
 	"Hat": "Head", "Shirt": "Chest", "Cape": "Back", "Gloves": "Hands",
 	"Pants": "Legs", "Shoes": "Feet", "Sword": "Weapon", "Mace": "Weapon", "Dagger": "Weapon",
@@ -82,6 +88,7 @@ const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "
 const Slots := preload("res://characters/slots.gd")
 const REACH := 2.0
 const EDGE := 49.75
+const BUNDLE_GAP := .24
 
 var place_drop: Callable
 var worn := 0
@@ -212,11 +219,12 @@ func _free_cell(item: String, layout := cells) -> Vector2i:
 		var cell: Vector2i = ARMOR[item].cell
 		if fits(item, cell, layout):
 			return cell
-		# An older pack can already have gear in the new set's column.
-		# Keep that gear exactly where it was and group the new kit at right.
-		cell.x = GRID.x - 2
-		if ARMOR[item].style == "Brigandine" and fits(item, cell, layout):
-			return cell
+		# New sets can share their preferred column with a previous save.
+		# Use their reserve space before taking arbitrary free cells.
+		if EXTRA_COLUMNS.has(ARMOR[item].style):
+			cell.x = EXTRA_COLUMNS[ARMOR[item].style]
+			if fits(item, cell, layout):
+				return cell
 	for y in GRID.y:
 		for x in GRID.x:
 			if fits(item, Vector2i(x, y), layout):
@@ -346,8 +354,35 @@ func toggle(item: String) -> bool:
 func drop(item: String, origin: Vector3, heading: float) -> bool:
 	if not ITEMS.has(item) or ground.has(item) or not origin.is_finite() or not is_finite(heading):
 		return false
+	var point := _drop_point(origin, heading)
+	if not point.is_finite():
+		return false
 	var next := ground.duplicate()
-	# Fan bundles out around the player and keep every drop on the test plane.
+	next[item] = point
+	var layout := cells.duplicate()
+	layout.erase(item)
+	return _commit(worn & ~ITEMS[item], next, layout)
+
+
+func _drop_point(origin: Vector3, heading: float) -> Vector3:
+	var occupied := ground.values()
+	# At a corner, clamping most of a ring to two edges leaves too few
+	# positions for a full pack. Stagger short rows towards the interior.
+	if not place_drop.is_valid() and minf(absf(origin.x), absf(origin.z)) > EDGE - REACH:
+		var anchor := origin.clamp(Vector3(-EDGE, 0, -EDGE), Vector3(EDGE, 0, EDGE))
+		var pitch := BUNDLE_GAP + .001
+		var rise := pitch * sin(PI / 3)
+		var rows := ceili(REACH / rise)
+		for index in rows:
+			var row := (index + rows / 2) % rows
+			for col in ceili(REACH / pitch):
+				var x := pitch * (col + .5 * (row % 2))
+				var z := row * rise
+				var point := anchor - Vector3(signf(origin.x) * x, 0, signf(origin.z) * z)
+				if point.distance_to(origin) <= REACH and _clear(point, occupied):
+					return point
+	# Fan bundles around the player in open space. Respect the world's
+	# floor and obstacle checks when it provides a placement callback.
 	for radius in [1.25, 1.0, 1.5, 1.75, 1.99, 0.75, 0.5, 0.25]:
 		for step in range(-12, 60):
 			var point: Vector3 = origin + Vector3.FORWARD.rotated(Vector3.UP, heading + step * PI / 36) * radius
@@ -357,13 +392,16 @@ func drop(item: String, origin: Vector3, heading: float) -> bool:
 					continue
 			else:
 				point = point.clamp(Vector3(-EDGE, 0, -EDGE), Vector3(EDGE, 0, EDGE))
-			if ground.values().any(func(other): return point.distance_to(other) < 0.24):
-				continue
-			next[item] = point
-			var layout := cells.duplicate()
-			layout.erase(item)
-			return _commit(worn & ~ITEMS[item], next, layout)
-	return false
+			if _clear(point, occupied):
+				return point
+	return Vector3.INF
+
+
+static func _clear(point: Vector3, occupied: Array) -> bool:
+	for other: Vector3 in occupied:
+		if point.distance_squared_to(other) < BUNDLE_GAP * BUNDLE_GAP:
+			return false
+	return true
 
 
 func nearest(origin: Vector3) -> String:

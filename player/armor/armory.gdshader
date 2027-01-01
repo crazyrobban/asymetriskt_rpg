@@ -13,9 +13,9 @@ void vertex() {
 
 vec3 swatch_for(int kind) {
 	switch (kind) {
-		case 0: return vec3(.34,.181,.099);
-		case 1: return vec3(.25,.105,.076);
-		case 2: return vec3(.187,.119,.084);
+		case 0: return family == 9 ? vec3(.218,.157,.129) : vec3(.34,.181,.099);
+		case 1: return family == 9 ? vec3(.282,.125,.095) : vec3(.25,.105,.076);
+		case 2: return family == 9 ? vec3(.135,.118,.111) : vec3(.187,.119,.084);
 		case 3: return vec3(.45,.297,.165);
 		case 4: return vec3(.071,.058,.048);
 		case 5: return vec3(.636,.49,.286);
@@ -153,7 +153,7 @@ void fragment() {
 		float nap = sin(6.7*(p.x+p.y))*sin(6.7*(p.x-p.y));
 		finish += .11*detail*nap + .20*dye.b - .15*stain;
 		slope += forge.rg*.18;
-		if ((lining == 1 && family != 7) || (kind == 8 && family == 8)) {
+		if ((lining == 1 && family != 7 && family != 9) || (kind == 8 && family == 8)) {
 			vec2 stitch = abs(fract(vec2(p.x+p.y,p.x-p.y)/45.+.5)-.5)*45.;
 			float dist = min(stitch.x,stitch.y);
 			finish *= .66+.34*smoothstep(.15,6.,dist)+.079*rule(dist-2.,.7,aa);

@@ -104,7 +104,13 @@ func run() -> void:
 	var other := Gear.new(Slots.active)
 	check(other.worn == 0 and other.ground.is_empty(), "Slot inventories leaked")
 	for item in Gear.ITEMS:
-		check(other.drop(item, Vector3(49.8, 0, 49.8), 0), "Drop failed at edge")
+		check(other.drop(item, Vector3(49.8, 0, 49.8), 0), "Drop failed at edge for " + item)
+		if not other.ground.has(item):
+			quit(1)
+			return
+		for previous in other.ground:
+			if item != previous:
+				check(other.ground[item].distance_to(other.ground[previous]) >= .24, "Overlapping drops")
 		check(absf(other.ground[item].x) <= Gear.EDGE and absf(other.ground[item].z) <= Gear.EDGE,
 				"Lost drop off edge")
 	for item in Gear.ITEMS:
