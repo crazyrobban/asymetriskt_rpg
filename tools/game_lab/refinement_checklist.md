@@ -21,6 +21,21 @@ Before marking an editor complete, try its common and exceptional paths without 
 - Why isn't something working?
 - How do I undo or reset my changes?
 
+## Editor completion order
+
+Start with the shutdown reports, then finish one editor at a time. Use the [usability check](#usability-check-for-every-editor) for each editor. The numbered system roadmap below tracks dependencies separately.
+
+- [ ] **Errors and warnings** — Reproduce the Godot shutdown reports with `--verbose` in `tests/game_lab_targets_ui.gd` and `tests/game_lab_weapon_design.gd`. Compare with normal exit and repeated visits to the Iron Great Axe. Trace retained objects, fix confirmed causes and rerun both paths. Record any remaining reports.
+- [ ] Modifiers — finish the [acceptance checks](#modifier-editor-acceptance-checks) on the redesigned editor.
+- [ ] Conditions
+- [ ] Statuses
+- [ ] Effects
+- [ ] Traits
+- [ ] Weapons
+- [ ] Armour
+- [ ] Accessories
+- [ ] Skills
+
 ## Proposed implementation priorities
 
 See the [project dependency review](../../GAME_SYSTEM_DEPENDENCIES.md#recommended-sequence) for the suggested order across systems, separate co-op task dependencies and checks for reuse. The numbered steps and audit below remain the agreed sequence.

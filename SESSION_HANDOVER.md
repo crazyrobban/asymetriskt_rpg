@@ -1,5 +1,9 @@
 # Game Lab session handover
 
+**First on 2027-01-02** investigate the Godot shutdown errors and warnings. Compare the automated UI tests with a normal Game Lab session, including repeated editor visits. The reports predate the modifier redesign. Whether resources accumulate during normal use is still unknown.
+
+Then follow the [editor completion checklist](tools/game_lab/refinement_checklist.md#editor-completion-order) in order. Finish Modifiers → Conditions → Statuses → Effects → Traits → Weapons → Armour → Accessories → Skills.
+
 Updated 2027-01-01. The [RPG-171 redesign](tools/game_lab/README.md#review-a-change-before-confirming) adds manual groups, target-specific choices, compact actions, calculation settings, inspection and temporary examples. Follow [designer control](tools/game_lab/README.md#designer-control) during each remaining editor review. Try [Groups](tools/game_lab/README.md#manage-manual-groups) and [skill targeting](tools/game_lab/README.md#choose-who-receives-a-modifier). Publication remains separate. These notes supersede earlier references to the generic Advanced and Targets panels.
 
 RPG-171 adds the [local modifier editor](tools/game_lab/README.md#change-a-modifier-on-one-weapon) to the RPG-169 weapon editor. Use **Game Data → Weapons → Iron great axe → Modifiers → + Add modifier**. Try **Base Damage**, increase by 10% and confirm. Edit again and compare 15% and 20% against the same 88-point opening value. **Cancel** returns to 88. Save writes the owner and any new stat binding. Publishing remains separate.
@@ -12,7 +16,7 @@ The working library has 109 editable definitions and no starter modifiers. Gruk 
 
 [Stats and Damage](tools/game_lab/README.md#compare-weapon-damage-in-stats-and-damage) share the damage report with attack inspection. Damage retains origin through conversion and gain. Excess conversion splits proportionally. Range previews use endpoints. A consumer can supply its random stream for a roll. The game’s published bindings remain separate.
 
-**Next discussion** is the condition editor and the [trait readiness checks](tools/game_lab/refinement_checklist.md#before-creating-game-content). New modifiers use numerical changes and target filters only. Keep the optional trait-wide condition, simultaneous groups, triggered actions, status lifetimes and live allied permissions with their respective systems. Keep the beta available for testing. Complete traits before authoring production content. Phase 2 Step 12B.2 and the architecture audit remain open.
+Review the [trait readiness checks](tools/game_lab/refinement_checklist.md#before-creating-game-content) before creating production content. New modifiers use numerical changes and target filters only. Keep the optional trait-wide condition, simultaneous groups, triggered actions, status lifetimes and live allied permissions with their respective systems. Keep the beta available for testing. Complete traits before authoring production content. Phase 2 Step 12B.2 and the architecture audit remain open.
 
 Review the [17 decisions](tools/game_lab/modifier_editor_scope.md) and [acceptance checks](tools/game_lab/refinement_checklist.md#modifier-editor-acceptance-checks). The earlier RPG-169 and RPG-158 notes below describe their original releases. The RPG-171 walkthrough supersedes their shared modifier and local override controls.
 
@@ -28,7 +32,7 @@ RPG-171 verification on Godot 4.8 covered 30 Game Lab suites, the data baseline 
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on the Game Lab beta. Open the Iron Great Axe editor with `--iron-axe`. Let's review local editing across Modifiers, Traits and Effects.
+> Read SESSION_HANDOVER.md on the Game Lab beta. Start with the Godot shutdown errors and warnings. Then return to the modifier editor.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
