@@ -37,19 +37,21 @@ float march_cross(vec2 p, float aa) {
 }
 
 float scales_mark(vec2 p, float aa) {
-	vec2 q = abs(p);
-	float stitch = lozenge(p,.134,.004,aa);
-	stitch = max(stitch,lozenge(p,.112,.002,aa));
-	stitch = max(stitch,lozenge(p,.055,.009,aa));
-	stitch = max(stitch,thread_line(q,vec2(.012,.029),vec2(.075,.029),.004,aa));
+	// Three staggered rows like the lapped scales on the coat.
+	float mark = .0;
 	for (int i=0; i<3; i++) {
-		float h = float(i)*.045;
-		stitch = max(stitch, thread_line(q,vec2(.12-h,.106+h),vec2(.203-h,.042+h),.009,aa));
+		float offset = .088-.044*float(i);
+		vec2 q = abs(p-vec2(.0,.082*float(i)-.098));
+		q.x = abs(q.x-offset);
+		if (i == 0) q.x = min(q.x,abs(p.x));
+		float toe = max(q.x-.036,length(vec2(q.x,q.y*.74))-.042);
+		mark = max(mark,rule(toe,.004,aa));
+		mark = max(mark,rule(length(vec2(q.x-.015,p.y+.12-.082*float(i))),.006,aa));
 	}
-	return stitch;
+	return mark;
 }
 
-// A five-petal mon, echoing the lamellar cuirass.
+// A five-petal mon, echoing the badge on the helmet.
 float blossom(vec2 p, float aa) {
 	float r = length(p);
 	float a = mod(atan(p.x, -p.y+.00001) + PI*.2, TAU*.2) - PI*.2;
@@ -99,6 +101,26 @@ float stars(vec2 p, float aa) {
 	return max(silk,lozenge(p-vec2(0.,.206),.022,.005,aa));
 }
 
+// A carpenter's chevron over the three rivets of a coat of plates.
+float rivets(vec2 p, float aa) {
+	p.x = abs(p.x);
+	float roof = thread_line(p,vec2(0.,-.124),vec2(.144,.012),.013,aa);
+	float seam = thread_line(p,vec2(0.,-.079),vec2(.129,.042),.004,aa);
+	float disk = min(length(p-vec2(.066,.077)),length(p-vec2(0.,.015)));
+	return max(max(roof,seam),max(rule(disk-.024,.004,aa),rule(disk,.014,aa)));
+}
+
+// A warded key, stitched in two thicknesses of linen thread.
+float key_mark(vec2 p, float aa) {
+	vec2 q = vec2(p.x-p.y,p.y+p.x)*.7071;
+	float bow = rule(length(q+vec2(.0,.093))-.057,.009,aa);
+	float stem = thread_line(q,vec2(.0,-.035),vec2(.0,.142),.010,aa);
+	float bit = thread_line(q,vec2(.0,.078),vec2(.058,.078),.009,aa);
+	bit = max(bit,thread_line(q,vec2(.0,.119),vec2(.05,.119),.009,aa));
+	float ward = thread_line(q,vec2(-.024,.0),vec2(.024,.0),.007,aa);
+	return max(max(ward,bit),max(bow,stem));
+}
+
 float insignia(vec2 p, float aa) {
 	if (family == 0 || abs(p.y) > .3 || abs(p.x) > .25) {
 		return 0.;
@@ -111,6 +133,9 @@ float insignia(vec2 p, float aa) {
 		case 4: return blossom(p,aa);
 		case 5: return max(citadel(p,aa),lozenge(p,.204,.0045,aa));
 		case 6: return max(sun(p,12.,.188,aa),rule(r-.12,.004,aa));
-		default: return stars(p,aa);
+		case 8: return rivets(p,aa);
+		case 9: return key_mark(p,aa);
+		case 7: return stars(p,aa);
+		default: return 0.;
 	}
 }

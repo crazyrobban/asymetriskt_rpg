@@ -249,6 +249,14 @@ func check_outfit(actor: Model) -> void:
 	var rig := human.skeleton
 	var cape: MeshInstance3D = rig.get_node("Cape")
 	var mantle: MeshInstance3D = rig.get_node("CloakYoke")
+	human.wear(Gear.ITEMS.Cape)
+	check(cape.visible and cape.layers != 0 and not mantle.visible and human.cloak.is_visible_in_tree(),
+			"Plain cape should have an independent shoulder wrap")
+	check(cape.get_active_material(0) is ShaderMaterial and cape.skin == human._shirt.skin,
+			"Plain cape lost its fitted finish")
+	for key in ["Fit", "Fat", "Female", "Soft", "Breast_Size", "Lift_Left", "Lift_Right",
+			"Overhead_Left", "Overhead_Right"]:
+		check(cape.find_blend_shape_by_name(key) >= 0, "Plain cape lost " + key)
 	human.wear(FULL | Gear.ITEMS.Cape)
 	check(mantle.visible and cape.layers == 0 and human.cloak.is_visible_in_tree(), "Missing cape yoke")
 	check(Gear.armor_rating(human.equipment) == 25, "Leather rating changed")
@@ -264,6 +272,10 @@ func check_outfit(actor: Model) -> void:
 			for i in part.get_blend_shape_count():
 				var key: StringName = part.mesh.get_blend_shape_name(i)
 				var source: MeshInstance3D = rig.get_node(pair[1])
+				if key == &"Cinch":
+					check(part.name == &"LeatherBracers" and part.get_blend_shape_value(i) == 0,
+							"Leather bracers tightened over a shirt")
+					continue
 				if part.name == &"LeatherBracers" and String(key).get_slice("_", 0) in ["Reach", "Flex"]:
 					source = human._shirt
 				var j := source.find_blend_shape_by_name(key)
@@ -273,6 +285,8 @@ func check_outfit(actor: Model) -> void:
 	check(mantle.visible and cape.layers == 0 and human.cloak.is_visible_in_tree(), "Missing plate mantle")
 	check(rig.get_node("Hat").visible and not rig.get_node("LeatherHelm").visible, "Stale helmet")
 	check(rig.get_node("LeatherBracers").visible and not rig.get_node("LeatherVest").visible, "Mixed set")
+	human.wear(Gear.ITEMS.Cape)
+	check(cape.layers != 0 and not mantle.visible, "Removing armor left the plain cape hidden")
 	human.wear(0)
 	for layer in Wardrobe.LAYERS.values():
 		check(not rig.get_node(layer.node_name).visible, "Still wearing " + layer.node_name)

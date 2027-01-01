@@ -40,6 +40,7 @@ func run() -> void:
 		check_roll(cape)
 		check_sword_arc(cape)
 	check_handoff()
+	check_daggers()
 	check_sprint()
 	for gear in [G.Sword | G.Shield, G.Sword | G.RoundShield, G.Staff, G.Sword | G.Staff]:
 		check_mount(gear)
@@ -101,7 +102,7 @@ func check_scenery() -> void:
 	scenery.free()
 
 
-func check_carry(actor: Model, weapon: int) -> void:
+func check_carry(actor: Model, weapon: int, cloth := 0) -> void:
 	var human := actor.human
 	human.wear(weapon)
 	# The uncovered support follows the torso now. Compare at rest on
@@ -114,7 +115,7 @@ func check_carry(actor: Model, weapon: int) -> void:
 	for tick in 45:
 		actor.animate_motion(0.0, STEP, false, false)
 	var thickness := 0.072 if weapon == Gear.ITEMS.Greatsword else 0.0662
-	human.wear(weapon | Gear.ITEMS.Cape)
+	human.wear(weapon | Gear.ITEMS.Cape, cloth)
 	human.sheathed = true
 	for tick in 180:
 		var speed := 6.5 if tick >= 40 and tick < 100 else 0.0
@@ -134,7 +135,7 @@ func check_carry(actor: Model, weapon: int) -> void:
 			check(human.weapon.to_global(Vector3.UP * 1.57).y > 0.0, "Stowed blade below floor")
 	human.wear(weapon)
 	check(human.carrier.transform.is_equal_approx(bare), "Removing cloak left weapon floating")
-	human.wear(weapon | Gear.ITEMS.Cape)
+	human.wear(weapon | Gear.ITEMS.Cape, cloth)
 	human.sheathed = false
 	for tick in 30:
 		actor.animate_motion(0.0, STEP, false, false)
@@ -367,6 +368,44 @@ func check_handoff() -> void:
 	actor.free()
 
 
+func check_daggers() -> void:
+	var kit := G.Cape | G.Dagger
+	for item in Gear.SETS.Cutthroat:
+		kit |= Gear.ITEMS[item]
+	for size in [0, 100]:
+		var actor := Model.new("Rogue", {"height": 160 if size == 0 else 205,
+				"gender": "Male" if size == 0 else "Female", "fat": size, "fit": size})
+		root.add_child(actor)
+		var human := actor.human
+		human.wear(kit)
+		human.wear(kit | G.SecondDagger)
+		human.sheathed = true
+		var second: MeshInstance3D = human.carrier.get_node("OffHandCase")
+		check(second.mesh == human.carrier.get_child(0).mesh, "Mismatched dagger cases")
+		for tick in 154:
+			var speed := 4.0 if tick in range(40, 100) else 1.25
+			actor.position -= actor.basis.z * speed * STEP
+			actor.rotate_y(.04)
+			actor.animate_motion(speed, STEP, false, tick >= 100)
+			if human.stow < 1:
+				continue
+			var blade := human.off_weapon.global_transform
+			check(second.is_visible_in_tree() and blade.origin.is_equal_approx(second.global_position)
+					and blade.basis.y.is_equal_approx(second.global_basis.y)
+					and is_equal_approx(blade.basis.determinant(), 1), "Loose off-hand dagger")
+			for item: Node3D in [human.weapon, human.off_weapon]:
+				var local := item.global_transform.affine_inverse() * human.skeleton.global_transform
+				for point in human.cloak.points:
+					var p := local * point
+					if p.y >= .14 and p.y < .52:
+						check(Vector2(p.x, p.z).length() > .052, "Dagger case through cloak")
+			if failed:
+				break
+		human.wear(kit)
+		check(not second.visible, "Left a second sheath on a single dagger")
+		actor.free()
+
+
 func check_mount(gear: int) -> void:
 	var actor := Model.new("Mage", {"height": 205, "gender": "Female", "fat": 100, "fit": 100})
 	root.add_child(actor)
@@ -430,7 +469,7 @@ func check_roll(cape: int) -> void:
 				"fat": size, "fit": size, "gender": "Male" if size == 0 else "Female"})
 		root.add_child(actor)
 		var human := actor.human
-		for gear in [G.Greatsword, G.Greataxe, G.Staff, G.Sword | G.Shield, G.Mace]:
+		for gear in [G.Greatsword, G.Greataxe, G.Staff, G.Sword | G.Shield, G.Mace, G.Dagger | G.SecondDagger]:
 			human.wear(G.Robes | cape | gear)
 			human.sheathed = true
 			var item := human.off_weapon if human.off_weapon else human.weapon

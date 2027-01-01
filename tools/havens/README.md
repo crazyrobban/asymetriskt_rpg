@@ -17,6 +17,7 @@ For a quick fitting, run `python3 -B tools/havens/build.py --draft broom pail`. 
 | --- | --- |
 | Walls, shops and ruins | [fortress.py](fortress.py), [houses.py](houses.py), [abbey.py](abbey.py) and [camp.py](camp.py) |
 | Work clothes, tools and props | [clothes.py](clothes.py), [benchwork.py](benchwork.py), [handwork.py](handwork.py), [workshop.py](workshop.py) and [harvest.py](harvest.py) |
+| Guard armor | After rebuilding [the fitted collection](../armor/README.md), run `python3 -B tools/havens/build.py --crowd` and `python3 -B tools/havens/build.py veteran watchman levy outrider` for the distant guards and casualties. Check the surcoat cross and scale rows on both sides of the distance change. |
 | Wounded and fallen | [hospital.py](hospital.py) fits dressings. [rest.gd](rest.gd) poses the clothed rig before [fallen.py](fallen.py) bakes the casualties. |
 | Graveyard and procession | [burial.py](burial.py) builds the crosses, offerings, shovel, shroud and bier. Keep the handle positions aligned with [procession.gd](../../levels/world/north_road/havens/procession.gd). |
 | Crows | [birds.py](birds.py) models the body, folding wings, head and feet. Check neck and beak alignment in [crow.gd](../../levels/world/north_road/havens/crow.gd). |

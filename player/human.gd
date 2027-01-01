@@ -8,6 +8,7 @@ const BackMount := preload("res://player/armor/back_mount.gd")
 const Carrier := preload("res://player/weapon_carrier.gd")
 const Cloak := preload("res://player/cloak.gd")
 const HairMotion := preload("res://player/hair_motion.gd")
+const Cinders := preload("res://player/armor/cinders.gd")
 const Wardrobe := preload("res://player/armor/wardrobe.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
@@ -26,9 +27,11 @@ var _blink_in := 2.2 + (get_instance_id() % 217) * 0.01
 var _blinking := false
 var _drivers: Dictionary[int, Node3D] = {}
 var equipment := 0
+var tailoring := 0
 var _look: Dictionary
 var _muscle_tone := 0.0
 var cloak: Cloak
+var cinders: Cinders
 var sword: Node3D = Sword.instantiate()
 var mace: Node3D = preload("res://assets/weapons/mace.glb").instantiate()
 var dagger: Node3D = preload("res://assets/weapons/dagger.glb").instantiate()
@@ -223,10 +226,22 @@ func apply(base_class: String, look: Dictionary) -> void:
 	var shift: float = 0.0264 * look.fat / 100.0 - 0.016 * float(female)
 	_grip = Vector3(shift - 0.005, -0.073, -0.024)
 	_look = look
-	wear(equipment)
+	wear(equipment, tailoring)
 
 
-func wear(mask: int) -> void:
+# Condition changes during a swing must not move either weapon, reset the
+# stance or restart the cloth simulation. Size changes still go through wear().
+func refinish(cloth: int) -> void:
+	if cloth == tailoring or not Gear.Tailoring.valid(cloth):
+		return
+	tailoring = cloth
+	_wardrobe.dress(equipment, _complexion, tailoring)
+	if cloak:
+		cloak.refinish(Gear.Tailoring.read(tailoring, "Cape"))
+
+
+func wear(mask: int, cloth := 0) -> void:
+	tailoring = cloth if Gear.Tailoring.valid(cloth) else 0
 	var previous := weapon_id
 	equipment = mask & Gear.ALL
 	if not Gear.valid_armor(equipment):
@@ -252,7 +267,15 @@ func wear(mask: int) -> void:
 	for item in Gear.ITEMS:
 		if Gear.ITEMS[item] & (Gear.WEAPONS | Gear.ITEMS.Cape):
 			skeleton.get_node(item).visible = bool(equipment & Gear.ITEMS[item])
-	_wardrobe.dress(equipment, _complexion)
+	_wardrobe.dress(equipment, _complexion, tailoring)
+	if Cinders.worn(equipment):
+		if not cinders:
+			cinders = Cinders.new()
+			skeleton.add_child(cinders)
+		cinders.fit(skeleton, equipment, _look)
+	elif cinders:
+		cinders.free()
+		cinders = null
 	_complexion.set_shader_parameter("shirt", _shirt.visible)
 	_complexion.set_shader_parameter("pants", _pants.visible)
 	_complexion.set_shader_parameter("gloves", _gloves.visible)
@@ -287,10 +310,10 @@ func wear(mask: int) -> void:
 		cloak = null
 	var family := Wardrobe.LAYERS[chest].family if chest else 0
 	if cloak:
-		cloak.tailor(family, equipment)
+		cloak.tailor(family, equipment, tailoring)
 	rack.fit(_look, family, equipment, cloak)
 	if weapon.visible:
-		carrier.fit(_look, cloak, chest == Gear.ITEMS.Robes)
+		carrier.fit(_look, cloak, chest, off_id)
 		fit_weapon()
 	pose_details(1.0, 0.0)
 
@@ -307,8 +330,10 @@ func outer_mesh(slot: String) -> MeshInstance3D:
 
 
 func _fit_visor() -> void:
-	# Tuck the beard behind closed visors without changing the saved face.
-	var closed := bool(equipment & (Gear.ITEMS.IronHelm | Gear.ITEMS.SteelHelm))
+	# Tuck the beard behind closed visors and face wraps without changing the saved face.
+	var helm: int = equipment & Gear.SLOT_MASKS.Hat
+	var closed := helm in [Gear.ITEMS.IronHelm, Gear.ITEMS.SteelHelm, Gear.ITEMS.CutthroatHood,
+			Gear.ITEMS.NightjarHood, Gear.ITEMS.CelestialHelm, Gear.ITEMS.InfernalHelm, Gear.ITEMS.DeathHelm]
 	if _look.beard != "None":
 		skeleton.get_node(_look.beard).visible = not closed
 		skeleton.get_node("Mustache").visible = not closed
@@ -420,6 +445,8 @@ func apply_pose(breath := 0.0) -> void:
 			Grip.fit(self, left_target.translated(rise), true, 0.0)
 	_shape_arm("Left", _left)
 	_shape_arm("Right", _hand)
+	if cinders:
+		cinders.follow(skeleton)
 
 
 func _shape_arm(side: String, hand: int) -> void:

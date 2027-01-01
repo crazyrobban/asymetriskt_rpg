@@ -135,3 +135,27 @@ func girdle(style: int, depth: float, metal: int, wide := 54.0) -> void:
 func pauldrons(forms: Forms, s: int) -> void:
 	_arm = forms.sleeve(s, true)
 	use(forms.shoulder(s), _dome)
+
+
+## A two-loop belt purse. The gusset is deeper below the flap and the
+## fastening strap stays attached to the crown of the bag on broad hips.
+func purse(x: float, y: float, depth: float, width: float, height: float) -> void:
+	var mid := Vector3(x, y, depth)
+	for s in [-1, 1]:
+		var loop := mid + Vector3(width * 0.30 * s, height * 0.37, 1)
+		patch(loop, Vector2(18, 68), HIDE | SEWN, 9.0, 10.0, 3, 5)
+		stud(loop + Vector3(0, 21, 1), 3.2, BRONZE)
+	panel(Vector2(width, height), 12, 9, HIDE | SEWN, func(u: float, v: float) -> Vector3:
+		var t := u * 2.0 - 1.0
+		var h := v * 2.0 - 1.0
+		var bulge := (1.0 - t * t) * (1.0 - 0.56 * h * h)
+		return mid + Vector3(t * width * (0.50 - 0.10 * h * h),
+				height * (h * 0.43 + t * t * 0.11 - 0.17), 11 + 12 * bulge)
+	, 27)
+	panel(Vector2(width, height * 0.60), 14, 8, BARK | SEWN, func(u: float, v: float) -> Vector3:
+		var t := u * 2.0 - 1.0
+		return mid + Vector3(t * width * (0.455 + v * 0.05),
+				height * lerpf(0.13 * t * t - 0.25, 0.43, v), 27 - 8 * t * t - 15 * pow(v, 4))
+	, 16)
+	patch(mid + Vector3(0, -0.22 * height, 29), Vector2(22, 53), OXBLOOD | SEWN, 15, 13, 4, 6)
+	stud(mid + Vector3(0, -0.31 * height, 30), 5, BRONZE, 10)

@@ -122,6 +122,7 @@ static func surface(vertices: PackedVector3Array, indices: PackedInt32Array, uv:
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	if shader == Ground:
+		result.add_to_group(&"weather_ground")
 		material.set_shader_parameter("grain", preload("res://levels/world/weathering.tres"))
 		material.set_shader_parameter("sod", preload("res://assets/world/turf.png"))
 		material.set_shader_parameter("soil", preload("res://assets/world/track.png"))

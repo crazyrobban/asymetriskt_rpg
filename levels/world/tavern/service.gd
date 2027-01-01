@@ -88,14 +88,18 @@ func _arrived() -> void:
 
 
 # The party loads the road at different times. Send one clock sample to
-# ready guests, never a stream of individual NPC positions.
-@rpc("authority", "call_remote", "unreliable_ordered")
+# ready guests. These sparse samples also drive the weather. Keep them
+# off the ordered, lossy pose stream, where a newer pose can discard one.
+@rpc("authority", "call_remote", "reliable")
 func _chime(seconds: float) -> void:
 	_level.set_street_time(seconds)
 
 
 func _roster_changed() -> void:
-	if not _lobby.level or local_id != 1:
+	# The host sends its roster and the next tab snapshot as separate
+	# messages. A guest can render between them. Immediately release the
+	# absent seat and mug on every peer using the confirmed roster.
+	if not _lobby.level or not _lobby.session.players.has(local_id):
 		return
 	var changed := false
 	for id: int in tab.coins.keys():
@@ -104,7 +108,10 @@ func _roster_changed() -> void:
 			tab.remove(id)
 			changed = true
 	if changed:
-		_publish(0)
+		if local_id == 1:
+			_publish(0)
+		else:
+			_present(0)
 
 
 func checkpoint() -> Dictionary:

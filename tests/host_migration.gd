@@ -141,7 +141,9 @@ func run() -> void:
 		if mode == "crash":
 			# The relay never sees this last step or the hat.
 			player.position.x += 1.0
+			level.inventory.gear.tailor({"Hat": 6, "Cape": 5}, Gear.Tailoring.LONG)
 			level.inventory._toggle("Hat")
+			level.inventory._toggle("Cape")
 	if mode == "partial" and seat == 2:
 		await _lost_seat()
 	else:
@@ -189,6 +191,9 @@ func _prepare() -> void:
 		await _prepare_inn()
 		return
 	level.inventory._toggle("Shirt")
+	if mode == "respawn":
+		# Everyone gets one personal roll before the host fails.
+		preload("res://tests/relics.gd").seed_family(level.inventory._loot, seat % Gear.RELICS.size())
 	player.position += Vector3(0, 0, 3.0 + seat)
 	player.orbit.rotation.y = 0.21 * seat
 	await create_timer(0.48).timeout
@@ -377,6 +382,12 @@ func _survive() -> void:
 		if host.position.distance_to(last + Vector3.RIGHT) > 0.05 or not host.model.human.equipment & Gear.ITEMS.Hat:
 			fail("A stale position or outfit survived the handoff")
 			return
+		var human = host.model.human
+		if not human.cloak or human.cloak.length != Gear.Tailoring.LONG \
+				or Gear.Tailoring.read(human.tailoring, "Hat") % Gear.Tailoring.DYES.size() != 6 \
+				or Gear.Tailoring.read(human.tailoring, "Cape") % Gear.Tailoring.DYES.size() != 5:
+			fail("Cape and hood dyes did not survive the handoff")
+			return
 	for old: int in previous:
 		if ids.has(old) and (lobby.companions.get(ids[old]) != previous[old] \
 				or level.get_node_or_null("Companion_%d" % ids[old]) != previous[old]):
@@ -463,11 +474,17 @@ func _check_combat() -> void:
 	var practice: Node = level.get_node("Practice")
 	var enemy: Node = practice.raider
 	if mode == "respawn":
+		var items: Array = level.inventory.gear.relics
+		var family: String = Gear.RELICS[seat % Gear.RELICS.size()]
+		if items.size() != 1 or items[0] not in Gear.SETS[family] or not level.inventory.gear.ground.has(items[0]):
+			fail("Unexpected personal loot after handoff")
+			return
 		if enemy.health != 0 or player.progression.total_xp != 50:
 			fail("Death replayed or kill reward changed")
 			return
 		await create_timer(3.2).timeout
-		if is_instance_valid(enemy) or practice.raider.health != 100 or player.progression.total_xp != 50:
+		if is_instance_valid(enemy) or practice.raider.health != 100 or player.progression.total_xp != 50 \
+				or level.inventory.gear.relics.size() != 1:
 			fail("A replacement host lost the respawn timer or paid extra XP")
 		return
 	if enemy.helmet_on or enemy.health > 80 or enemy.health < 68:

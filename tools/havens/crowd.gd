@@ -6,10 +6,12 @@ const Model := preload("res://player/class_model.gd")
 const Fitting := preload("res://tools/havens/fitting.gd")
 const Kit := preload("res://inventory/gear.gd").ITEMS
 const Tailor := preload("res://levels/world/north_road/havens/tailor.gd")
+const Finish := preload("res://player/armor/finish.gd")
 const Livery := preload("res://player/armor/livery.gd")
 const PATH := "res://assets/havens/crowd.res"
-const PIGMENT := ["612f18", "441812", "2e1b14", "8c5227", "110d0e", "e8ab51", "9a5828",
-		"", "", "eace97", "525762", "", "", "", "5a6065", ""]
+# Approximate the field dyes from armory.gdshader in the single distant draw.
+const PIGMENT := ["572e19", "401b13", "301e15", "734c2a", "120f0c", "a27d49", "754f2a",
+		"", "", "ad8f63", "3e3d39", "", "", "", "575652", ""]
 
 var _library := MeshLibrary.new()
 
@@ -103,7 +105,9 @@ class Batch:
 		var ink: PackedColorArray = attr[Mesh.ARRAY_COLOR] if attr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 		var faces: PackedInt32Array = attr[Mesh.ARRAY_INDEX]
 		var reduce_cards := hair or part.name == &"Brows"
-		if not reduce_cards and faces.size() > 990:
+		if part.name in [&"IronChain", &"IronScale"]:
+			faces = Fitting.coat(src, normal, faces, ink, attr[Mesh.ARRAY_TEX_UV2])
+		elif not reduce_cards and faces.size() > 990:
 			faces = Fitting.simplify(src, normal, faces, 0.114 if armor else 0.078)
 		var remap := {}
 		var size := 0.019 if hair else 0.007
@@ -156,7 +160,11 @@ class Batch:
 		var hex: String = PIGMENT[code]
 		if hex.is_empty():
 			hex = colorset[{7:2,8:3,11:2,12:0,13:1,15:4}[code]]
-		return Color(hex, 4.0/255.0 if code in [5,6,10,12,13,14] else 0.0)
+		var light := .69 + .31 * ink.r
+		var pigment := 4 if code in [Finish.BRASS, Finish.BRONZE, Finish.IRON, Finish.PLATE, Finish.EDGE] else 0
+		if code == Finish.MAIL:
+			pigment = 5
+		return Color(Color(hex) * light, pigment / 255.0)
 
 	func finish() -> ArrayMesh:
 		var mesh := ArrayMesh.new()

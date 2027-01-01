@@ -1,7 +1,7 @@
 @tool
 extends "res://tools/armor/helms.gd"
-## Closed helms. The iron helm has an almost flat top and two oculars.
-## The steel one carries a high comb and a pointed, hinged visor.
+## A domed great helm with a riveted cross and a close-fitting steel armet.
+## The eye openings are actual gaps, carried on the head and ear morphs.
 
 var steel: bool
 
@@ -22,7 +22,6 @@ func _profile(p: Vector3, sex: int) -> Vector3:
 	var s := sin(a)
 	var front := maxf(c, 0.0)
 	var jaw := 1.0 - smoothstep(1540, 1640, h)
-	var top := smoothstep(1710, 1825, h)
 	var r := _ears[sex].x + 10.0 - (17.0 if steel else 10.0) * jaw
 	var f := _brow[sex].y + 22.0
 	var b := _brow[sex].z + 11.0
@@ -39,18 +38,18 @@ func _profile(p: Vector3, sex: int) -> Vector3:
 			return Vector3(s * (r + p.z) * radius, 1702.0 + (131.0 + p.z) * crown,
 					center - c * (0.5 * (f + b) + p.z) * radius + 19.0 * crown)
 		var prow := clampf(1.0 - absf(h - 1658.0) / 103.0, 0.0, 1.0)
-		f += 48.0 * prow * (0.22 + 0.78 * ridge)
+		f += 34.0 * prow * (0.22 + 0.78 * ridge)
 	else:
-		r -= top * 14.0
-		f += 18.0 * ridge - 12.0 * top - 14.0 * jaw
-		b -= 8.0 * top
-		var bevel := smoothstep(1810.0, 1832.0, h)
-		r -= 13.0 * bevel
-		f -= 12.0 * bevel
-		b -= 12.0 * bevel
-		if h > 1832.0:
-			var cap := minf(1.0, (h - 1832.0) / 95.0)
-			return Vector3(s * r * (1.0 - cap), 1832.0 + 8.0 * cap + p.z, (b - f) * 0.5 - c * (b + f) * 0.5 * (1.0 - cap))
+		f += 17.0 * ridge - 13.0 * jaw
+		r -= 5.0 * smoothstep(1689.0, 1750.0, h)
+		if h > 1740.0:
+			# Eased crown. The last ring is nearly closed at the centre.
+			var turn := minf(PI * .5, (h - 1740.0) / 115.0)
+			var radius := cos(turn)
+			var arc := sin(turn)
+			var center := (b - f) * 0.5
+			return Vector3(s * (r + p.z) * radius, 1740.0 + (108.0 + p.z) * arc,
+					center - c * (0.5 * (b + f) + p.z) * radius + 10 * arc)
 	var z := (b - f) * 0.5 - c * ((b + f) * 0.5 + p.z)
 	var y := h + 18.0 * jaw * (1.0 - front)
 	return Vector3(s * (r + p.z), y, z)
@@ -66,35 +65,45 @@ func _surface_point(p: Vector3) -> PackedVector3Array:
 
 func _great_helm() -> void:
 	# Leave the oculars open. The projecting brows shade the eyes.
-	band(1811.0, 232.0, 0.0, PLATE, 56, 22, 6)
+	band(1808.0, 226.0, 0.0, PLATE, 64, 24, 6)
 	band(1615.0, 121.0, 0.0, PLATE, 56, 12, 9)
 	patch(Vector3(chart.width * 0.5, 1685, 0), Vector2(chart.width - 153, 32), PLATE, 0, 6, 48)
-	band(1803, 25, 4, IRON | TOOLED, 56, 4, 7)
-	band(1707, 26, 6, EDGE, 56, 4, 9)
-	band(1564, 26, 5, IRON | TOOLED, 56, 5, 9)
+	# Bind the brow with a narrow favor under the cross and side stays.
+	band(1733, 29, 1.9, WOOL | SEWN, 72, 5, 3.2)
+	band(1760, 21, 4, IRON | TOOLED, 64, 4, 6)
+	band(1705, 23, 5, PLATE | TOOLED, 64, 4, 8)
+	band(1566, 22, 5, IRON | TOOLED, 64, 5, 8)
 	# Brow, nasal and cheek straps form a single cross.
-	patch(Vector3(0, 1679, 9), Vector2(32, 235), EDGE, 12, 12, 6, 20)
+	panel(Vector2(33, 223), 8, 24, EDGE, func(u: float, v: float) -> Vector3:
+		var width := 11.0 + 8.0 * pow(absf(2.0 * v - 1.0), 5)
+		var t := u * 2.0 - 1.0
+		return Vector3(t * width, 1563 + 214 * v + t * t * 5, 8 + 5 * (1.0 - absf(t)))
+	, 10)
 	patch(Vector3(0, 1668, 5), Vector2(179, 18), EDGE, 6, 7, 24, 3)
-	patch(Vector3(0, 1718, 10), Vector2(114, 12), EDGE, 4, 6, 16, 3)
+	patch(Vector3(0, 1705, 7), Vector2(175, 19), EDGE, 4, 6, 22, 3)
 	for j in 12:
 		var x := chart.width * j / 12.0
-		for y in [1565, 1706, 1802]:
-			stud(Vector3(x, y, 10 if j == 0 else 6), 4, BRONZE)
+		for y in [1566, 1705, 1760]:
+			stud(Vector3(x, y, 13 if j == 0 else 6), 3.65, BRONZE)
 	for s: int in [-1, 1]:
 		# Rounded ends to the slits. Recessed breath holes in the lower plate.
 		patch(Vector3(s * 84, 1686, 4), Vector2(22, 51), EDGE, 5, 10, 4, 8)
-		for j in 4:
+		for j in 5:
 			for k in 3:
-				var pos := Vector3(s * (27 + 18 * j), 1644 - 21 * k - j * 4, 0.9)
-				_vent(pos, 5.6)
+				var pos := Vector3(s * (23 + 15 * j), 1644 - 19 * k - j * 3 + (j % 2) * 8, 1.1)
+				_vent(pos, 4.5)
 		for x in [166, 261]:
-			line(Vector3(x * s, 1580, 4), Vector3(x * s, 1792, 4), 19, IRON, 18, 8)
+			line(Vector3(x * s, 1575, 3), Vector3(x * s, 1762, 3), 15, IRON, 18, 7)
 			for y in [1591, 1653, 1757]:
 				stud(Vector3(x * s, y, 5), 4, EDGE)
-	for y in [1584, 1654, 1778]:
-		stud(Vector3(0, y, 11), 4.7, BRONZE)
-	diamond(Vector3(0, 1710, 12), Vector2(47, 64), IRON | TOOLED)
-	stud(Vector3(0, 1710, 16), 6, EDGE)
+	for y in [1584, 1654, 1737]:
+		stud(Vector3(0, y, 13), 4.3, BRONZE)
+	for x in [0.0, chart.width * 0.5]:
+		panel(Vector2(30, 151), 6, 19, IRON, func(u: float, v: float) -> Vector3:
+			var t := u * 2.0 - 1.0
+			return Vector3(x + t * 14.0 * (1 + v * v * 3.0),
+					1764 + v * 154, 4.0 + 2.5 * (1.0 - t * t))
+		, 6)
 
 
 func _vent(pos: Vector3, r: float) -> void:
@@ -125,28 +134,43 @@ func _armet() -> void:
 			var b := Vector3(x + side * 7.0, 1662.0 + j * 2.0, 17)
 			line(a, b, 10, IRON, 5, 4)
 			line(a + Vector3(0, 0, 1.3), b + Vector3(0, 0, 1.3), 6, WELT, 5, 2)
-		# Lamellar neck and engraved temple pivot with swept feathers.
-		for j in 3:
-			var start := Vector3(side * 145.0, 1682 + j * 9, 16)
-			var end := Vector3(side * (244.0 - 19.0 * j), 1742.0 + j * 24.0, 13)
-			panel(Vector2(29, 114), 5, 10, EDGE, func(u: float, v: float) -> Vector3:
-				var t := u * 2.0 - 1.0
-				return start.lerp(end, v) + Vector3((16.0 - 15.0 * v) * t, -side * t * (10.0 - 9.0 * v) - 12.0 * sin(v * PI),
-						3.0 * (1.0 - absf(t)))
-			, 9)
-		var pivot := Vector3(side * 142, 1683, 24)
-		ring(pivot, 33, 33, IRON, 24)
-		ring(pivot + Vector3(0, 0, 3), 32, 6, EDGE)
-		stud(pivot + Vector3(0, 0, 4), 16, BRONZE, 14)
-		stud(pivot + Vector3(0, 0, 12), 9, GEM, 12)
+		# Hinge strap, washer and peened pivot. The pegs at the jaw lock
+		# the cheek plates against the lower edge of the visor.
+		var pivot := Vector3(side * 144, 1684, 18)
+		line(Vector3(side * 112, 1665, 16), Vector3(side * 153, 1690, 15),
+				29, PLATE | TOOLED, 6, 14, 5)
+		ring(pivot - Vector3(0, 0, 3), 22, 22, IRON, 20, 2)
+		ring(pivot, 19, 5, EDGE, 18)
+		stud(pivot + Vector3(0, 0, 1), 10, BRONZE, 12)
+		line(Vector3(side * 183, 1624, 7), Vector3(side * 105, 1585, 8),
+				20, BARK | SEWN, 9, 9, 5)
+		stud(Vector3(side * 119, 1592, 10), 5.5, BRONZE)
+		for j in 4:
+			_vent(Vector3(side * (157.0 + 17 * (j % 2)), 1655.0 - 16 * (j / 2), 5), 4.9)
 	# A low rolled comb continues down the nape.
 	for x in [0.0, chart.width * 0.5]:
-		panel(Vector2(47, 126), 10, 16, EDGE, func(u: float, v: float) -> Vector3:
+		panel(Vector2(38, 126), 10, 18, PLATE, func(u: float, v: float) -> Vector3:
 			var t := u * 2.0 - 1.0
-			return Vector3(x + t * 20.0 * (1.0 + v), 1706.0 + 125.0 * v,
-					7.0 + (14.0 + 18.0 * v) * pow(1.0 - absf(t), 1.7))
+			return Vector3(x + t * 16.0 * (1.0 + 2.0 * v), 1715.0 + 116.0 * v,
+					4.0 + (6.0 + 8.0 * v) * pow(1.0 - absf(t), 1.7))
 		, 10)
+		# Sew a tapered welt along either side of the comb. Keep the
+		# polished visor, hinges and engraved metal free of dye.
+		for side in [-1, 1]:
+			panel(Vector2(15, 103), 4, 17, VELVET, func(u: float, v: float) -> Vector3:
+				var t := .19 + .68 * v
+				var half_width := 16.0 * (1.0 + 2.0 * t)
+				return Vector3(x + side * (half_width - .7 + u * (11.0 + 8.0 * sin(PI * v))),
+						1715.0 + 116.0 * t, 3.6 + sin(u * PI))
+			, 4)
 	# A transverse roll covers the ends of the comb at the crown.
-	band(1829, 5, 24, EDGE, 32, 3, 20)
-	diamond(Vector3(0, 1726, 26), Vector2(45, 50), EDGE)
-	diamond(Vector3(0, 1726, 32), Vector2(23, 31), GEM)
+	band(1829, 5, 14, PLATE, 32, 3, 12)
+	var nape := chart.width * 0.5
+	for i in 2:
+		panel(Vector2(238, 62), 26, 7, PLATE | TOOLED, func(u: float, v: float) -> Vector3:
+			var t := u * 2.0 - 1.0
+			return Vector3(nape + t * (117 - i * 6), 1532 + i * 38 + 28 * t * t + 61 * v,
+					12 + 6 * (1.0 - t * t) + 2 * i - 12 * v)
+		, 8)
+		for s in [-1, 1]:
+			stud(Vector3(nape + 89 * s, 1564 + i * 38, 12 + i * 2), 4.3, BRONZE)

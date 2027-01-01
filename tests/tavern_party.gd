@@ -245,10 +245,23 @@ func check_world() -> void:
 		await process_frame
 	if not await sync_pose("departure mid-round"):
 		return
+	if count > 2 and mine != buyer:
+		# Check the first authoritative roster before a second RPC can
+		# hide a stale seat or glass within the same frame.
+		session.changed.connect(_first_roster, CONNECT_ONE_SHOT)
+
+
+func _first_roster() -> void:
+	if session.state == Session.State.PLAYING and not session.players.has(buyer):
+		_check_tab()
 
 
 func check_departure() -> void:
 	super()
+	_check_tab()
+
+
+func _check_tab() -> void:
 	var tab := inn.service.tab
 	if tab.seats.has(buyer) or tab.coins.has(buyer) or tab.mugs.has(buyer) \
 			or tab.line.has(buyer) or tab.coasters.has(buyer) or tab.mugs.size() != count - 1:

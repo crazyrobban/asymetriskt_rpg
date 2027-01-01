@@ -1,162 +1,149 @@
 @tool
 extends "res://tools/armor/coat.gd"
-## The ranger's hardened breast and back, three floating lames, belt,
-## shoulder harness and overlapping spaulders.
+## Stitched leather jack with a laced closure. The bow arm carries an
+## extra overlapping shoulder leaf. The other side has room to draw.
+
 
 func cut(forms: Forms) -> void:
 	use(forms.chest())
 	_corselet()
 	_belt()
-	_badge()
+	use(chart, _hide)
+	_lacing()
 	for s in [-1, 1]:
 		_harness(s)
 	for s in [-1, 1]:
-		_arm = forms.sleeve(s, true)
-		use(_arm)
-		_lames()
-		var cap := forms.shoulder(s)
-		use(cap, _dome)
-		_spaulder()
-	use(Tailor.new(forms.shirt.skin, Forms.VEST, ["Torso", "Head"]), _collar)
-	_gorget()
+		use(forms.sleeve(s, true))
+		_lames(s)
+		pauldrons(forms, s)
+		_spaulder(s)
+	collar(forms)
+	_wrap()
+
+
+func _hide(p: Vector3) -> PackedVector3Array:
+	var v := clampf(inverse_lerp(_hem(p.x), _neckline(p.x), p.y), 0.0, 1.0)
+	var ripple := 1.45 * sin(.062 * p.x + 1.1 * v) * sin(PI * v)
+	p.z += _shell(p.x, p.y) + 10 * (1.0 - v) + ripple
+	return chart.at(p)
 
 
 func _corselet() -> void:
 	var w := chart.width
 	panel(Vector2(w, 120), 56, 9, OXBLOOD | SEWN, func(u: float, v: float) -> Vector3:
-		var x := w * (u - 0.5)
+		var x := w * (u - .5)
 		return Vector3(x, 980.0 + 125.0 * v - 13.0 * pow(cos(x / chart.radius), 2.0),
 				12.0 + 6.0 * (1.0 - v))
 	, 12, true)
 	for i in 3:
-		panel(Vector2(w, 94), 60, 6, (BARK if i == 0 else HIDE) | SEWN,
+		panel(Vector2(w, 94), 60, 9, (BARK if i == 0 else HIDE) | SEWN,
 				func(u: float, v: float) -> Vector3:
-					var x := w * (u - 0.5)
-					var y := 1040.0 + 53.0 * i + v * 97.0 + (_hem(x) - 1194.0) * (i + 1) / 3.0
-					return Vector3(x, y, 18.0 - v * 11.0 + 2.0 * i)
+			var x := w * (u - .5)
+			var y := 1040.0 + 53.0 * i + v * 97.0 + (_hem(x) - 1194.0) * (i + 1) / 3.0
+			return Vector3(x, y, 18.0 - v * 11.0 + 2.0 * i + 1.9 * sin(x * .046 + i * .72))
 		, 9, true)
-	panel(Vector2(w, 243), 72, 16, HIDE | TOOLED, func(u: float, v: float) -> Vector3:
-		var x := w * (u - 0.5)
+	use(chart, _hide)
+	panel(Vector2(w, 243), 80, 21, HIDE | SEWN, func(u: float, v: float) -> Vector3:
+		var x := w * (u - .5)
 		var y := lerpf(_hem(x), _neckline(x), v)
-		return Vector3(x, y, _shell(x, y) + 10.0 * (1.0 - v))
-	, 14, true)
-	# Doubled edge wraps and fine brass fillets follow the two cuts.
+		return Vector3(x, y, 0)
+	, 12, true)
+	use(chart)
+	# Sew back the edge binding. Keep the studs at the stressed seams.
 	for high in [false, true]:
-		panel(Vector2(w, 21), 72, 4, OXBLOOD | TOOLED, func(u: float, v: float) -> Vector3:
-			var x := w * (u - 0.5)
+		panel(Vector2(w, 21), 80, 4, BARK | SEWN, func(u: float, v: float) -> Vector3:
+			var x := w * (u - .5)
 			var y := (_neckline(x) - 18 if high else _hem(x) - 3) + 21.0 * v
-			return Vector3(x, y, _shell(x, y) + (5 if high else 15))
+			return Vector3(x, y, _shell(x, y) + (4 if high else 14))
 		, 8, true)
 		for n in 14:
 			var x := w * (n - 7) / 14.0
-			var y := (_neckline(x) - 8 if high else _hem(x) + 7)
-			stud(Vector3(x, y, _shell(x, y) + (5 if high else 15)), 3.8)
+			if absf(x) > 40:
+				var y := _neckline(x) - 8 if high else _hem(x) + 7
+				stud(Vector3(x, y, _shell(x, y) + (5 if high else 15)), 3.4, BRONZE)
 	for s in [-1, 1]:
 		for i in 2:
 			var x := 215.0 + i * 31.0
 			line(Vector3(s * x, 1072, 20), Vector3(s * x, 1285, 28), 21, BARK | SEWN, 14, 8)
 			for y in [1096, 1150, 1203, 1255]:
-				stud(Vector3(s * x, y, 20 + (y - 1072) * 0.04))
+				stud(Vector3(s * x, y, 20 + (y - 1072) * 0.04), 3.8, BRONZE)
 
 
 func _belt() -> void:
-	band(1046, 84, 23, BARK | SEWN, 64, 6, 13)
-	band(1046, 51, 29, OXBLOOD | TOOLED, 64, 5, 8)
-	patch(Vector3(29, 1046, 34), Vector2(189, 43), HIDE | SEWN, 13, 6, 14)
-	for x in [-63, 81, -200, 200, -390, 390]:
-		patch(Vector3(x, 1046, 39), Vector2(21, 76), BARK | SEWN, 7, 16)
-		for s in [-1, 1]:
-			stud(Vector3(x, 1046 + s * 27, 39), 3.6)
-	buckle(Vector3(0, 1046, 43), Vector2(75, 55), 8)
-	for x in [9, 54, 105, -106, -143]:
-		stud(Vector3(x, 1046, 35 if x > 0 else 30), 3, WELT)
-	# Flap and box gusset of the belt purse on the unarmed hip.
-	patch(Vector3(-300, 1019, 61), Vector2(115, 111), BARK | SEWN, 21, 43, 10, 8)
-	patch(Vector3(-300, 1033, 67), Vector2(120, 80), OXBLOOD | SEWN, 25, 16, 10, 6)
-	patch(Vector3(-300, 1000, 73), Vector2(25, 65), TAN | SEWN, 12, 12)
-	stud(Vector3(-300, 992, 74), 6.5)
+	girdle(BARK | SEWN, 31.0, BRONZE, 40.0)
+	purse(-248, 998, 37, 132, 124)
+	purse(147, 1000, 37, 92, 83)
 
 
-func _badge() -> void:
-	# A split feather on a lozenge echoes the title screen's device.
-	for back in [false, true]:
-		var x := chart.width * 0.5 if back else 0.0
-		var h := 1330.0 if back else 1352.0
-		var z := 30.0 if back else 39.0
-		panel(Vector2(96, 123), 10, 10, OXBLOOD | TOOLED,
-				func(u: float, v: float) -> Vector3:
-					var w := 95.0 - 81.0 * absf(2.0 * v - 1.0)
-					return Vector3(x + w * (u - 0.5), h + 123.0 * (v - 0.5), z)
-		, 10)
-		line(Vector3(x, h - 40, z + 6), Vector3(x, h + 35, z + 6), 5, BRASS)
-		stud(Vector3(x, h + 39, z + 5), 5.2)
-		for s in [-1, 1]:
-			for i in 3:
-				var p := Vector3(x + 4 * s, h - 21 + i * 13, z + 5)
-				var q := p + Vector3((21 - abs(i - 1) * 5) * s, 18, 0)
-				line(p, q, 5.5, BRASS, 2)
+func _lacing() -> void:
+	patch(Vector3(0, 1309, 3.0), Vector2(26, 256), WELT, 13, 6, 6, 29)
+	for s in [-1, 1]:
+		patch(Vector3(20 * s, 1312, 6), Vector2(31, 251), OXBLOOD | SEWN, 14, 7, 6, 30)
+		for i in 9:
+			var at := Vector3(17 * s, 1214 + i * 24, 6.4)
+			ring(at, 5.3, 2.2, BRONZE, 9)
+			if i != 8:
+				var end := Vector3(-17 * s, at.y + 24, 7.0)
+				line(at + Vector3(0, 0, 2.0 + s), end, 5.3, TAN if s > 0 else HIDE, 6, 4)
 
 
 func _harness(s: int) -> void:
-	# Short straps over the collarbones and a Y-shaped yoke on the back.
-	for back in [false, true]:
-		var x := chart.width * 0.5 if back else 0.0
-		var a := Vector3(x + s * (31 if back else 92), 1322 if back else 1291, 31)
-		var b := Vector3(x + s * 119, 1466, 22)
-		line(a, b, 48, BARK | SEWN, 14, 12, 5)
-		if back:
-			stud(a.lerp(b, 0.19), 5)
-		else:
-			var t := a.lerp(b, 0.42)
-			var p := a.lerp(b, 0.06)
-			line(p, t + Vector3(0, 30, 3), 34, OXBLOOD | SEWN, 7, 5, 4)
-			stud(p + Vector3(2 * s, 12, 3), 5)
-			buckle(t + Vector3(0, 0, 10), Vector2(44, 32), 5, true)
-			for i in [0.76, 0.86]:
-				stud(a.lerp(b, i), 3, WELT, 6)
+	# Two short buckle straps in front, a single forked yoke behind.
+	var mid := chart.width * .5
+	var anchor := Vector3(mid + s * 12, 1293, 5)
+	line(anchor, Vector3(mid + s * 123, 1463, 4), 35, BARK | SEWN, 20, 9, 6)
+	stud(anchor + Vector3(4 * s, 9, 1), 4, BRONZE)
+	var mount := Vector3(119 * s, 1308, 6)
+	line(mount, mount + Vector3(-11 * s, 159, -1), 34, BARK | SEWN, 19, 9, 6)
+	var slot := mount + Vector3(-3 * s, 47, 5)
+	patch(slot, Vector2(30, 66), HIDE | SEWN, 13, 7, 6, 7)
+	buckle(slot + Vector3(0, 10, 4), Vector2(39, 29), 4.3, true, BRONZE)
+	stud(slot + Vector3(0, -22, 1), 3.8, BRONZE)
 
 
-func _lames() -> void:
-	band(1264, 33, 6, BARK | SEWN, 28, 4)
-	for i in 2:
-		var w := 238.0 + i * 16
-		panel(Vector2(w, 108), 24, 7, (OXBLOOD if i == 0 else HIDE) | SEWN,
+func _lames(s: int) -> void:
+	band(1264, 29, 6, BARK | SEWN, 32, 4, 7)
+	for i in (2 if s < 0 else 1):
+		var mid := chart.width * .25
+		var h := 1238 + 56 * i if s < 0 else 1291
+		var w := 108.0 + i * 9.0
+		panel(Vector2(w * 2, 106), 24, 11, (OXBLOOD if i == 0 else HIDE) | SEWN,
 				func(u: float, v: float) -> Vector3:
-					var t := u * 2.0 - 1.0
-					var x := chart.width * 0.25 + 0.5 * w * t * (1.0 - 0.28 * pow(1.0 - v, 4))
-					var h := 1230.0 + 61.0 * i + 37.0 * t * t + v * 113.0
-					return Vector3(x, h, 20.0 - 16.0 * v + 5.0 * i)
-		, 10)
-		for t in [-0.71, 0.0, 0.71]:
-			stud(Vector3(chart.width * 0.25 + 0.44 * w * t, 1246 + 61 * i + 37 * t * t,
-					18 + 5 * i), 4.3)
+			var t := u * 2.0 - 1
+			var x := mid + w * t * (1.0 - .145 * pow(1.0 - v, 4))
+			var y := h + 26 * t * t + 11 * pow(t, 6) + v * 101.0
+			return Vector3(x, y, 16.0 - 10.0 * v + 3.0 * i)
+		, 8)
+		for t in [-.61, .61]:
+			stud(Vector3(mid + w * t, h + 26, 15 + 3 * i), 4, BRONZE)
 
 
-func _spaulder() -> void:
-	var mid := chart.width * 0.25
-	# The suspension strap runs over the shoulder and under the cap.
-	patch(Vector3(mid, -115, 17), Vector2(304, 49), BARK | SEWN, 8, 12, 24)
-	panel(Vector2(424, 168), 32, 13, HIDE | TOOLED, func(u: float, v: float) -> Vector3:
-		var t := 2.0 * u - 1.0
-		var x := mid + (215.0 - 45.0 * pow(v, 3)) * t
-		var y := lerpf(-302.0 + 83.0 * t * t, -105.0 - 40.0 * t * t, v)
-		return Vector3(x, y, 23.0 + 8.0 * (1.0 - v))
-	, 16)
-	panel(Vector2(422, 25), 32, 4, OXBLOOD | TOOLED, func(u: float, v: float) -> Vector3:
-		var t := 2.0 * u - 1.0
-		return Vector3(mid + t * 215, -304.0 + 83.0 * t * t + 23.0 * v, 35.0)
-	, 10)
-	for t in [-0.9, -0.62, -0.32, 0.0, 0.32, 0.62, 0.9]:
-		stud(Vector3(mid + t * 215, -292.0 + 83.0 * t * t, 35.0), 4.8)
-	for s in [-1, 1]:
-		stud(Vector3(mid + s * 152, -151, 24), 6.5)
+func _spaulder(s: int) -> void:
+	var mid := chart.width * .25
+	var width := 190.0 if s < 0 else 176.0
+	turn_sleeve(width, 52)
+	var style := HIDE if s < 0 else BARK
+	panel(Vector2(366, 173), 42, 18, style | SEWN, func(u: float, v: float) -> Vector3:
+		var t := u * 2.0 - 1
+		var x := mid + (width - 36 * v + 9 * sin(PI * v)) * t
+		var y := lerpf(-298 + 52 * t * t, -112 - 31 * t * t, v)
+		var depth := 15.0 + (3 if s < 0 else 0) + 3 * sin(PI * v) - 7 * v
+		return Vector3(x, y, depth)
+	, 9)
+	panel(Vector2(361, 24), 40, 4, OXBLOOD | SEWN, func(u: float, v: float) -> Vector3:
+		var t := u * 2.0 - 1
+		return Vector3(mid + t * width, -299 + 52 * t * t + 24 * v, 19 + (3 if s < 0 else 0))
+	, 8)
+	for t in [-.84, -.42, 0.0, .42, .84]:
+		stud(Vector3(mid + t * width, -287 + 52 * t * t, 19 + (3 if s < 0 else 0)), 4.2, BRONZE)
 
 
-func _gorget() -> void:
-	chart.width = 104.0 * TAU
-	band(49, 102, 3, FOLD | SEWN, 48, 9, 10)
-	band(85, 30, 8, BARK | SEWN, 48, 5, 8)
-	band(98, 7, 9, OXBLOOD, 48, 2, 12)
-	patch(Vector3(0, 81, 11), Vector2(63, 24), OXBLOOD | SEWN, 12, 6)
-	for s in [-1, 1]:
-		stud(Vector3(s * 19, 81, 12), 4.7)
+func _wrap() -> void:
+	band(50, 102, 3, FOLD, 48, 9, 9)
+	for i in 3:
+		panel(Vector2(chart.width, 51), 58, 8, WOOL if i != 1 else FOLD,
+				func(u: float, v: float) -> Vector3:
+			var x := chart.width * (u - .5)
+			var y := 4 + 24 * i + 48 * v + 8.0 * sin(TAU * u + 2.3 * i)
+			return Vector3(x, y, 10 + 3.0 * sin(9.0 * TAU * u + v) + 6.0 * sin(PI * v))
+		, 7, true)

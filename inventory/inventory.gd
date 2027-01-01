@@ -4,13 +4,22 @@ const Skills := preload("res://characters/skill_slots.gd")
 const Nav := preload("res://interface/navigation.gd")
 const Wounds := preload("res://enemies/gore/wounds.gd")
 const Gear := preload("res://inventory/gear.gd")
+const Tailor := preload("res://inventory/tailor.gd")
 const Bundle := preload("res://inventory/bundle.gd")
+const LOAN_CONDITION := {Gear.Tailoring.DAMAGED: 20, Gear.Tailoring.NORMAL: 60, Gear.Tailoring.PRISTINE: 100}
+const OFFER := "Borrow three Very Rare sets. Changes are temporary and rewards pause until you return the gear."
+const TRIAL_HINT := "Borrowed gear   ·   XP and loot paused"
 const DEFAULT_HINT := "Click to equip / remove  ·  Drag to move  ·  Right-click or Del to drop"
 
 @export var travel_kit := false
 var gear: Gear
 var online := false
+var tailor := Tailor.new()
+var _facing := 0.0
 var drop_visible: Callable
+var _owned_kit: Gear
+var _owned_sheathed := false
+var _loot := RandomNumberGenerator.new()
 var _focused: Bundle
 var _notice := ""
 var _notice_until := 0
@@ -26,15 +35,120 @@ var _notice_until := 0
 func _ready() -> void:
 	gear = Gear.new(player.character, travel_kit)
 	player.gear = gear
+	player.equipment_worn.connect(_show_wear)
 	screen.navigation.closed.connect(_cancel)
 	screen.navigation.selected.connect(open)
 	screen.sheet.inspect.connect(_inspect_equipment)
 	screen.spell_book.prepare_requested.connect(_prepare_spell)
 	board.setup(gear, player.model.base_class == "Rogue", player.skill_slots)
+	screen.add_child(tailor)
+	tailor.preview.connect(_fit_preview)
+	tailor.finished.connect(_leave_tailor)
+	$Screen/Kit/Tailor.pressed.connect(_open_tailor)
 	board.toggle.connect(_toggle)
+	board.preview_outfit.connect(_preview_outfit)
 	board.drop.connect(func(item): _finish(gear.drop(item, player.position, player.model.rotation.y)))
 	board.move.connect(func(item, cell): _finish(gear.move_to_bag(item, cell)))
 	_refresh()
+
+
+# Solo Combat Practice offers a throwaway inventory. Keep the saved
+# kit and all its dropped items intact, even if the player leaves early.
+func offer_relics() -> void:
+	var button: Button = $Screen/Kit/Relics
+	button.show()
+	button.tooltip_text = OFFER
+	button.pressed.connect(_switch_kit)
+	var choices: PopupMenu = $Screen/Kit/Rack/Condition.get_popup()
+	for grade: int in LOAN_CONDITION:
+		choices.add_item("%s   ·   %d / 100" % [Gear.Tailoring.CONDITIONS[grade], LOAN_CONDITION[grade]], grade)
+	choices.id_pressed.connect(_try_condition)
+	for style: String in Gear.RELICS:
+		var option := Button.new()
+		option.name = style
+		option.text = style
+		option.custom_minimum_size.x = 130
+		option.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		option.pressed.connect(_borrow.bind(style))
+		$Screen/Kit/Rack.add_child(option)
+
+
+func _switch_kit() -> void:
+	if online or travel_kit or tailor.visible or get_viewport().gui_is_dragging():
+		return
+	board.finish_trial()
+	var borrowing := _owned_kit == null
+	if borrowing:
+		_owned_kit = gear
+		_owned_sheathed = player.model.human.sheathed
+		gear = Gear.new({})
+		gear.relics.assign(Gear.RELIC_ITEMS)
+		gear.worn = _owned_kit.worn
+		gear.dyes = _owned_kit.dyes.duplicate()
+		gear.cape_length = _owned_kit.cape_length
+	else:
+		gear = _owned_kit
+		_owned_kit = null
+	player.gear = gear
+	board.gear = gear
+	$Screen/Kit/Relics.text = "End trial" if borrowing else "Try relics"
+	$Screen/Kit/Relics.tooltip_text = "Return the loan and restore your own gear." if borrowing else OFFER
+	$Screen/Kit/Rack.visible = borrowing
+	$Screen/Kit/Hint.visible = not borrowing
+	$Screen/Kit/Hint.text = DEFAULT_HINT
+	_notice_until = 0
+	if borrowing:
+		_borrow(Gear.RELICS[0])
+	else:
+		_refresh(true)
+
+
+func _borrow(style: String) -> void:
+	if not _owned_kit or style not in Gear.RELICS or get_viewport().gui_is_dragging():
+		return
+	board.finish_trial()
+	gear.worn &= Gear.WEAPONS | Gear.ITEMS.Cape
+	for item: String in Gear.SETS[style]:
+		gear.worn |= Gear.ITEMS[item]
+	gear.cells.clear()
+	gear.recover_drops()
+	_refresh()
+
+
+# This menu exists only in solo practice. Every borrowed garment can be
+# tested at the same grade, even after changing families or mixing pieces.
+func _try_condition(grade: int) -> void:
+	if not _owned_kit or not LOAN_CONDITION.has(grade) or get_viewport().gui_is_dragging():
+		return
+	board.finish_trial()
+	for item in gear.durability:
+		if Gear.can_dye(item):
+			gear.durability[item] = LOAN_CONDITION[grade]
+	player.model.human.refinish(gear.tailoring(gear.worn))
+	_update_view()
+
+
+# Pay XP and roll a personal drop on the same one-shot defeat.
+# Party practice guards this with its host migration kill counter.
+func combat_reward(xp: int, enemy: Node3D) -> void:
+	if xp <= 0 or _owned_kit:
+		return
+	player.gain_xp(xp)
+	if travel_kit:
+		return
+	var piece := gear.roll_relic(_loot)
+	if piece.is_empty():
+		return
+	var at := enemy.global_position
+	at.y = 0.0
+	if gear.discover(piece, at, _loot.randi_range(18, Gear.MAX_DURABILITY)):
+		refresh_drops()
+		if screen.visible:
+			$Screen/Kit/Ground.display(gear, player.position, player.orbit.rotation.y)
+		_notice = "Very Rare drop   ·   " + Gear.item_name(piece)
+	else:
+		_notice = "Could not save rare drop"
+	_notice_until = Time.get_ticks_msec() + 4200
 
 
 func reset_travel_drops() -> void:
@@ -43,21 +157,39 @@ func reset_travel_drops() -> void:
 		_refresh()
 
 
-func _refresh() -> void:
+func _refresh(returning_loan := false) -> void:
 	if (player.model.human.equipment & Gear.WEAPONS) != (gear.worn & Gear.WEAPONS):
 		player.attack.cancel()
 	player.refresh_gear()
+	if returning_loan:
+		var human = player.model.human
+		human.sheathed = _owned_sheathed and human.weapon_id != 0
+		human.stow = 1.0 if human.sheathed else 0.0
 	_update_view()
+
+
+func _show_wear() -> void:
+	if not screen.visible:
+		return
+	if tailor.visible:
+		tailor.refresh()
+		return
+	if preview.model and preview.visible:
+		var human = preview.model.human
+		human.refinish(gear.tailoring(human.equipment))
+	board.refresh_wear()
+	screen.refresh(board)
 
 
 func _update_view() -> void:
 	# Opening a read-only page must not re-fit the live character mid-attack.
 	if preview.model and screen.visible and preview.visible:
-		if preview.model.human.equipment != gear.worn:
-			preview.model.human.wear(gear.worn)
+		var cloth := gear.tailoring(gear.worn)
+		if preview.model.human.equipment != gear.worn or preview.model.human.tailoring != cloth:
+			preview.model.human.wear(gear.worn, cloth)
 		# The portrait shares the actual blade's stain, including off-hand daggers.
 		for item in ["Sword", "Greatsword", "Dagger", "SecondDagger", "Axe", "Greataxe"]:
-			if gear.worn & Gear.ITEMS[item]:
+			if gear.wearing(item):
 				var mesh: MeshInstance3D = player.model.human.weapons[item].get_child(0)
 				preview.model.human.weapons[item].get_child(0).material_overlay = mesh.material_overlay
 		preview.model.human.sheathed = player.model.human.sheathed
@@ -75,12 +207,18 @@ func _update_view() -> void:
 func refresh_drops() -> void:
 	for item in Gear.ITEMS:
 		if gear.ground.has(item) and (not drop_visible.is_valid() or drop_visible.call(gear.ground[item])):
-			if not bundles.has_node(item):
-				var bundle := Bundle.new(item)
-				bundle.position = gear.ground[item]
+			var bundle := bundles.get_node_or_null(item) as Bundle
+			if not bundle:
+				bundle = Bundle.new(item)
 				bundles.add_child(bundle)
+			bundle.position = gear.ground[item]
 		elif bundles.has_node(item):
 			bundles.get_node(item).free()
+
+
+func _preview_outfit(mask: int) -> void:
+	preview.model.human.wear(mask, gear.tailoring(mask))
+	screen.refresh(board)
 
 
 func _toggle(item: String) -> void:
@@ -103,8 +241,39 @@ func _finish(ok: bool) -> void:
 	_refresh()
 
 
+func _open_tailor(item := "") -> void:
+	if not screen.visible or screen.page != Nav.Page.INVENTORY or get_viewport().gui_is_dragging():
+		return
+	board.finish_trial()
+	board.details.hide()
+	_facing = preview.model.rotation.y
+	tailor.display(board, item)
+	if tailor.visible:
+		$Screen/Kit.hide()
+		tailor.get_node("Original").grab_focus()
+
+
+func _fit_preview(mask: int, cloth: int, turn: bool) -> void:
+	preview.model.human.wear(mask, cloth)
+	if turn:
+		preview.model.rotation.y = PI - 0.32 if tailor.item == "Cape" else 0.25
+	screen.refresh(board)
+
+
+func _leave_tailor(applied: bool) -> void:
+	tailor.hide()
+	$Screen/Kit.show()
+	preview.model.rotation.y = _facing
+	if applied:
+		player.refresh_gear()
+	_update_view()
+	$Screen/Kit/Tailor.grab_focus()
+
+
 func _cancel() -> void:
-	if not screen.return_to_sheet():
+	if tailor.visible:
+		_leave_tailor(false)
+	elif not screen.return_to_sheet():
 		close()
 
 
@@ -119,7 +288,13 @@ func _input(event: InputEvent) -> void:
 		return
 	var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
 	var page := Nav.KEYS.find(key)
-	if page >= 0:
+	if screen.visible and screen.page == Nav.Page.INVENTORY and key == KEY_T:
+		get_viewport().set_input_as_handled()
+		if tailor.visible:
+			_leave_tailor(false)
+		else:
+			_open_tailor(board.inspected_item())
+	elif page >= 0:
 		get_viewport().set_input_as_handled()
 		if screen.visible and screen.page == page:
 			_cancel()
@@ -157,7 +332,8 @@ func _process(_delta: float) -> void:
 		_focused = focus
 		if _focused:
 			_focused.highlight(true)
-	$Prompt.display(player, item, _notice if Time.get_ticks_msec() < _notice_until else "")
+	var hint := TRIAL_HINT if _owned_kit else ""
+	$Prompt.display(player, item, _notice if Time.get_ticks_msec() < _notice_until else hint)
 
 
 func _prepare_spell(spell: StringName) -> void:
@@ -177,6 +353,9 @@ func _inspect_equipment(item: String, slot: String) -> void:
 
 
 func _leave_page() -> void:
+	if tailor.visible:
+		_leave_tailor(false)
+	board.finish_trial()
 	screen.subclasses.dismiss()
 	if get_viewport().gui_is_dragging():
 		get_viewport().gui_cancel_drag()

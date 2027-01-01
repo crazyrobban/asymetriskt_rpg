@@ -45,7 +45,7 @@ func display(player: CharacterBody3D, item: String, feedback: String) -> void:
 	_pickup = ""
 	if feedback:
 		lines.append(feedback)
-	elif item:
+	if item:
 		_pickup = "Pick up " + Gear.item_name(item).to_lower()
 		lines.append("[F]   " + _pickup)
 
@@ -83,10 +83,11 @@ func _draw() -> void:
 			Style.key(self, "I", 232, y, 29)
 			Style.text(self, "Change gear", 273, y, 128)
 		y += ROW
-	if _pickup or _feedback:
+	if _feedback:
 		Style.mark(self, Style.Mark.BAG, Vector2(29, y), 24)
-		if _pickup:
-			Style.key(self, "F", 53, y, 42, true)
-			Style.text(self, _pickup, 107, y, 293)
-		else:
-			Style.text(self, _feedback, 53, y, 345, 16, Style.GOLD)
+		Style.text(self, _feedback, 53, y, 345, 16, Style.GOLD)
+		y += ROW
+	if _pickup:
+		Style.mark(self, Style.Mark.BAG, Vector2(29, y), 24)
+		Style.key(self, "F", 53, y, 42, true)
+		Style.text(self, _pickup, 107, y, 293)

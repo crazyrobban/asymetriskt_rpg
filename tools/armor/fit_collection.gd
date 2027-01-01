@@ -13,7 +13,15 @@ const Coat := preload("res://tools/armor/coat.gd")
 const Limbs := preload("res://tools/armor/limbs.gd")
 const Cuirass := preload("res://tools/armor/cuirass.gd")
 const Harness := preload("res://tools/armor/plate_guards.gd")
+const Relic := preload("res://tools/armor/relic_harness.gd")
+const RelicGuards := preload("res://tools/armor/relic_guards.gd")
 const CUTS := {
+	Livery.CELESTIAL: [Relic, RelicGuards],
+	Livery.INFERNAL: [Relic, RelicGuards],
+	Livery.DEATH: [Relic, RelicGuards],
+	Livery.NIGHTJAR: [preload("res://tools/armor/nightjar.gd"), preload("res://tools/armor/nightjar_guards.gd")],
+	Livery.CUTTHROAT: [preload("res://tools/armor/cutthroat.gd"), preload("res://tools/armor/wraps.gd")],
+	Livery.BRIGANDINE: [preload("res://tools/armor/brigandine.gd"), preload("res://tools/armor/half_guards.gd")],
 	Livery.IRON: [Cuirass, Harness],
 	Livery.STEEL: [Cuirass, Harness],
 	Livery.CHAIN: [Hauberk, preload("res://tools/armor/mail_guards.gd")],
@@ -47,6 +55,9 @@ func _post_import(scene: Node) -> Object:
 	var hood := Headpiece.new()
 	hood.hood(rig)
 	hood.bake(rig, "Hat")
+	var collar := preload("res://tools/armor/travel_collar.gd").new()
+	collar.cut(rig)
+	collar.bake(rig, "Cape")
 	var mantle := Mantle.new()
 	mantle.cut(rig)
 	mantle.bake(rig, "CloakYoke")
@@ -62,12 +73,27 @@ func _post_import(scene: Node) -> Object:
 func _suit(rig: Skeleton3D, forms: Forms, key: String) -> void:
 	var family: int = Livery.OUTFITS[key]
 	var pieces: Array = Gear.SETS[key]
-	var helm := Visors.new() if family in [Livery.IRON, Livery.STEEL] else Helms.new()
-	helm.cut(rig, family)
+	var helm: Headpiece
+	if key in Gear.RELICS:
+		var mask := preload("res://tools/armor/relic_helm.gd").new()
+		mask.cut(rig, family)
+		helm = mask
+	elif family == Livery.NIGHTJAR:
+		helm = preload("res://tools/armor/nightjar_cowl.gd").new()
+		helm.hood(rig)
+	elif family == Livery.CUTTHROAT:
+		helm = preload("res://tools/armor/masked_hood.gd").new()
+		helm.hood(rig)
+	else:
+		var metal := Visors.new() if family in [Livery.IRON, Livery.STEEL] else Helms.new()
+		metal.cut(rig, family)
+		helm = metal
 	helm.bake(rig, pieces[0])
 	var cuts: Array = CUTS[family]
 	var chest := cuts[0].new() as Coat
-	if chest is Cuirass:
+	if chest is Relic:
+		chest.family = family
+	elif chest is Cuirass:
 		chest.steel = family == Livery.STEEL
 	chest.cut(forms)
 	chest.bake(rig, pieces[1])

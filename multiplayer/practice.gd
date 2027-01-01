@@ -116,7 +116,7 @@ func _set_kills(total: int) -> void:
 	# when the new host restores an earlier snapshot of the same raider.
 	_kills = total
 	if _kills > _paid_kills:
-		get_parent().player.gain_xp(raider.xp_reward)
+		get_parent().inventory.combat_reward(raider.xp_reward, raider)
 		_paid_kills = _kills
 
 

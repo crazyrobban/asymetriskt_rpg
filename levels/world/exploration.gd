@@ -1,9 +1,16 @@
 extends "res://levels/test_level.gd"
 
+const Day := preload("res://levels/world/north_road/havens/day.gd")
+const Forecast := preload("res://levels/world/weather/forecast.gd")
+const Shower := preload("res://levels/world/weather/shower.gd")
 const Layout := preload("res://levels/world/valley_layout.gd")
 
 @export var world_seed := 0
 var party_seed := 0
+var day: Day
+var weather := Forecast.new()
+var shower: Shower
+var _forecast_preview := ""
 var _land: Node3D
 var _grass := preload("res://levels/world/grass.gd").material()
 var _trail := Vector3.ZERO
@@ -28,7 +35,11 @@ func _ready() -> void:
 	material.set_shader_parameter("clouds", preload("res://levels/world/weathering.tres"))
 	sky.sky_material = material
 	$WorldEnvironment.environment.sky = sky
+	day = Day.new($WorldEnvironment.environment, $Sun)
+	shower = Shower.new($Player/Orbit/Shoulder/Camera3D)
 	for argument in OS.get_cmdline_user_args():
+		if not party_seed and argument.begins_with("--weather="):
+			_forecast_preview = argument.trim_prefix("--weather=")
 		if argument.begins_with("--seed="):
 			world_seed = argument.trim_prefix("--seed=").to_int()
 	if party_seed:
@@ -37,7 +48,7 @@ func _ready() -> void:
 
 
 func _detail_setting() -> void:
-	_airborne.visible = get_node("/root/Preferences").values.grass
+	_airborne.visible = get_node("/root/Preferences").values.grass and not weather.exposed()
 
 
 func _daylight(value: int) -> void:
@@ -76,6 +87,8 @@ func generate(value: int) -> void:
 	_tracks.clear()
 	$RiverReflection.reset_rivers()
 	_daylight(value)
+	day.sunrise()
+	weather.start(value, _forecast_preview)
 	await _build(value)
 	player.transform = spawn
 	_trail = player.global_position
@@ -85,6 +98,17 @@ func generate(value: int) -> void:
 	player.model.rotation.y = player.orbit.rotation.y
 	player.reset_physics_interpolation()
 	inventory.gear.place_drop = _drop_point
+	_detail_setting()
+
+
+func _weather_at(seconds: float, z: float, indoors := 0.0, darkness := 0.0, underground := false) -> void:
+	var falling := weather.exposed()
+	weather.sample(seconds, indoors >= 0.5 or underground)
+	day.illuminate(z, indoors, darkness, weather.clouds, weather.rain)
+	shower.apply(weather)
+	player.in_rain = weather.exposed()
+	if falling != weather.exposed():
+		_detail_setting()
 
 
 func _build(_value: int) -> void:

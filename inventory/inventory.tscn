@@ -99,18 +99,63 @@ theme_override_colors/font_color = Color(0.95, 0.79, 0.52, 1)
 theme_override_font_sizes/font_size = 21
 text = "Equipment"
 
+[node name="Relics" type="Button" parent="Screen/Kit"]
+visible = false
+offset_left = 177.0
+offset_top = 92.0
+offset_right = 291.0
+offset_bottom = 126.0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.85, 0.74, 0.99, 1)
+theme_override_font_sizes/font_size = 16
+text = "Try relics"
+
+[node name="Rack" type="HBoxContainer" parent="Screen/Kit"]
+visible = false
+offset_left = 46.0
+offset_top = 637.0
+offset_right = 812.0
+offset_bottom = 677.0
+theme_override_constants/separation = 10
+
+[node name="Borrowed" type="Label" parent="Screen/Kit/Rack"]
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.85, 0.74, 0.99, 1)
+theme_override_font_sizes/font_size = 16
+text = "XP and loot paused"
+
+[node name="Condition" type="MenuButton" parent="Screen/Kit/Rack"]
+custom_minimum_size = Vector2(157, 0)
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Normal")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_font_sizes/font_size = 16
+flat = false
+text = "Set condition  ▾"
+tooltip_text = "Set the condition of all borrowed clothing, including spare armor."
+
 [node name="Bag" type="Label" parent="Screen/Kit"]
-offset_left = 338.0
+offset_left = 310.0
 offset_top = 96.0
 theme_override_fonts/font = ExtResource("3")
 theme_override_colors/font_color = Color(0.95, 0.79, 0.52, 1)
 theme_override_font_sizes/font_size = 21
 text = "Backpack"
 
+[node name="Tailor" type="Button" parent="Screen/Kit"]
+offset_left = 454.0
+offset_top = 92.0
+offset_right = 599.0
+offset_bottom = 126.0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 16
+text = "Tailor   [T]"
+tooltip_text = "Dye or mend clothing and choose a cape length. Press T over an item to edit it."
+
 [node name="Count" type="Label" parent="Screen/Kit"]
-offset_left = 510.0
+offset_left = 602.0
 offset_top = 99.0
-offset_right = 784.0
+offset_right = 812.0
 offset_bottom = 123.0
 modulate = Color(0.81, 0.87, 0.93, 1)
 horizontal_alignment = 2
@@ -119,7 +164,7 @@ vertical_alignment = 1
 [node name="Hint" type="Label" parent="Screen/Kit"]
 offset_left = 46.0
 offset_top = 632.0
-offset_right = 784.0
+offset_right = 812.0
 offset_bottom = 679.0
 theme_override_font_sizes/font_size = 16
 modulate = Color(0.83, 0.88, 0.95, 1)
@@ -129,14 +174,14 @@ autowrap_mode = 2
 [node name="Board" type="Control" parent="Screen/Kit"]
 offset_left = 44.0
 offset_top = 135.0
-offset_right = 784.0
+offset_right = 812.0
 offset_bottom = 618.0
 script = ExtResource("4")
 
 [node name="Ground" type="Control" parent="Screen/Kit"]
-offset_left = 338.0
+offset_left = 310.0
 offset_top = 585.0
-offset_right = 784.0
+offset_right = 812.0
 offset_bottom = 625.0
 script = ExtResource("11")
 

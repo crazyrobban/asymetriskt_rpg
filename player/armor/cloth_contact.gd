@@ -7,11 +7,12 @@ const Obstacles := preload("res://player/armor/cloth_obstacles.gd")
 const Livery := preload("res://player/armor/livery.gd")
 
 
-# Depth beyond the shirt at the shoulder blades. The decorative
-# spine of a fluted cuirass stands proud of the chain or robe.
+# Allow for armor, straps and the gathered hood over the shoulder blades.
 const EASE := {
 	Livery.PLAIN: 0.0, Livery.RANGER: 0.031, Livery.CHAIN: 0.026, Livery.SCALE: 0.036,
-	Livery.SAMURAI: 0.037, Livery.IRON: 0.051, Livery.STEEL: 0.063, Livery.ROBE: 0.021,
+	Livery.SAMURAI: 0.037, Livery.IRON: 0.043, Livery.STEEL: 0.039, Livery.ROBE: 0.036,
+	Livery.BRIGANDINE: 0.032, Livery.CUTTHROAT: 0.030, Livery.NIGHTJAR: 0.038,
+	Livery.CELESTIAL: 0.045, Livery.INFERNAL: 0.049, Livery.DEATH: 0.045,
 }
 
 
@@ -80,6 +81,7 @@ var tuck := 0.0
 var rake := 0.1
 var tension := 0.0
 var shield := false
+var paired_daggers := false
 var _scenery := Obstacles.new()
 var _scabbard: Capsule
 var _head: Capsule
@@ -222,6 +224,9 @@ func resolve(p: Vector3, floor_y: float) -> Vector3:
 		p.x = _scabbard.contact(Vector3(p.z, p.y, p.x))
 		if _head:
 			p.x = _head.contact(Vector3(p.z, p.y, p.x))
+	elif paired_daggers and _scabbard and p.x > 0.04:
+		# Both cases swing on the same angle. Reflect the contact plane.
+		p.x = -_scabbard.contact(Vector3(p.z, p.y, -p.x))
 	if _scenery.count:
 		p = _scenery.project(incoming, p)
 	return p + floor_axis * maxf(0.0, floor_y - floor_axis.dot(p))

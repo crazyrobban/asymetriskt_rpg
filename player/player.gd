@@ -1,5 +1,6 @@
 extends CharacterBody3D
 
+signal equipment_worn
 signal attack_started(weapon_id: int, move: int, origin: Vector3, left: bool)
 
 const Stasis := preload("res://spells/stasis.gd")
@@ -60,6 +61,9 @@ var spell_ready: bool:
 	get: return door != null and (door.armed or stasis.armed)
 var mana := MAX_MANA
 var gear: Gear
+var in_rain := false
+var soaked: bool:
+	get: return in_rain and gear != null and not (gear.worn & Gear.ITEMS.Cape)
 var drawn_shield: String:
 	get:
 		if gear and model.human.drawn_id and model.human.off_id & Gear.SHIELDS:
@@ -142,7 +146,7 @@ func refresh_gear() -> void:
 		worn &= ~Gear.WEAPONS
 	if seated:
 		worn &= ~Gear.ITEMS.Cape
-	model.human.wear(worn)
+	model.human.wear(worn, gear.tailoring(worn))
 
 
 func can_prepare_spell() -> bool:
@@ -213,16 +217,21 @@ func take_damage(amount: int) -> void:
 	if amount <= 0 or health <= 0 or dodge.evading:
 		return
 	# Apply armor first. An active block reduces the remaining damage, even to zero.
-	var armor := Gear.armor_rating(model.human.equipment)
+	var human := model.human
+	var armor := Gear.armor_rating(human.equipment, human.tailoring)
+	var shield_item := ""
 	amount = maxi(1, amount - roundi(amount * armor / 100.0))
 	if is_blocking:
 		var rating := ORDINARY_BLOCK
-		var item := drawn_shield
-		if not item.is_empty():
-			rating = Gear.SHIELD_STATS[item].rating
-			gear.wear_shield(item)
+		shield_item = drawn_shield
+		if not shield_item.is_empty():
+			rating = Gear.SHIELD_STATS[shield_item].rating
 		amount = roundi(amount * (100 - rating) / 100.0)
 	health = maxi(0, health - amount)
+	# The blow that crosses a threshold still gets the old protection.
+	if gear and gear.wear_from_hit(shield_item, amount > 0):
+		human.refinish(gear.tailoring(human.equipment))
+		equipment_worn.emit()
 	if health == 0:
 		climb.reset()
 		target_lock.clear()
@@ -391,7 +400,7 @@ func _physics_process(delta: float) -> void:
 	target_lock.validate()
 	if door:
 		_advance_spells(delta)
-	stamina.advance(delta)
+	stamina.advance(delta, soaked)
 	if seated:
 		attack.advance(delta)
 		return
