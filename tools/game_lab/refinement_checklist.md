@@ -1322,6 +1322,8 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 ### Example of creating Frostbite
 
+- [ ] Show one primary **Material** field beside **Weapon type** in Identity. Use the existing material link and show its source. Keep [materials by weapon part](IDEAS.md#materials-by-weapon-part) for future discussion.
+
 - [ ] Choose Great Axe and Mithril, enter Frostbite and save without changing any inherited values. When the type and material already meet the requirements, the designer should be able to stop here. Then add Frozen Cleave to this weapon alone.
 - [ ] Try the following values before any fixed damage override. Keep the example separate from the trial with Frostbite's base damage fixed at 120.
 

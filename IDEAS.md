@@ -34,6 +34,10 @@ Med högre skicklighet kan smeden uppgradera runan. En möjlig utveckling för *
 
 Ska en skicklig runsmed kunna erbjuda två olika ristningar så att Erik kan välja mellan ett motanfall när en förbannelse får fäste och ett skydd som hindrar den?
 
+### Material i olika vapendelar
+
+Om spelarna får tillverka egna vapen, ska de kunna välja material för varje del? Frostbite skulle kunna ha ett yxhuvud av mithril, ett skaft av ek, ett grepp lindat i läder och silverbeslag. Vilka val ska påverka vapnets egenskaper och vilka ska bara ändra utseendet? Se [förslaget för Game Lab](tools/game_lab/IDEAS.md#materials-by-weapon-part).
+
 ### Klassbundna vapen
 
 - **Magikern** kan använda en stav för sig eller slåss med ett svärd i ena handen och en stav i den andra. Ett tvåhandssvärd (*greatsword*) är däremot för tungt. Försöker spelaren utrusta magikern med ett sådant kan magikern säga “That's too heavy for me.”
