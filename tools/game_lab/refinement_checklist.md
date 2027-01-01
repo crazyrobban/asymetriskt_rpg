@@ -706,10 +706,26 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 ### Primary damage type and additional damage
 
 - [ ] Choose exactly one **Primary physical damage type** on each weapon type. Try Great Axe with Slashing. In **Weapons → Damage**, show **Slashing · Inherited from Great Axe** as read-only during creation and editing. Allow the base amount to be overridden and reset. Verify that a change on the type reaches every axe, including one with a different base amount.
-- [ ] Use [traits](#weapon-traits-and-linked-properties) for permanent additions and conversions, including other physical damage types. Assign a trait on the weapon or inherit it from its type or material. Remove direct damage type additions from the weapon editor. Show each damage type, amount, linked source and the total before defences. Keep the primary type visible even after full conversion.
+- [ ] Use [traits](#weapon-traits-and-linked-properties) for permanent [damage additions and conversions](#damage-modifiers-in-the-trait-editor), including other physical damage types. Assign a trait on the weapon or inherit it from its type or material. Remove direct damage type additions from the weapon editor. Show each damage type, amount, linked source and the total before defences. Keep the primary type visible even after full conversion.
 - [ ] Try three separate traits on an axe with 80 slashing. Adding 20 flat frost gives 80 slashing and 20 frost. Adding 20% of base damage as frost gives 80 slashing and 16 frost. Converting 20% to frost gives 64 slashing and 16 frost. At 100% conversion, all 80 points are frost.
 - [ ] Give Frostbite 80 slashing. Inherit Heavy Head from Great Axe (+20% of base as blunt) and assign Deep Freeze (+20% of base as frost and 40% frost penetration). Check for 80 slashing, 16 blunt and 16 frost, totalling 112. Use 96 physical damage for armour. Show frost penetration separately. Save and reopen, then remove Deep Freeze. Both its frost damage and penetration disappear. Heavy Head remains.
 - [ ] In **Skills → Damage**, inherit the primary type by default. Allow a skill to change it for one attack. Try a slashing sword with Thrust (piercing) and Pommel Strike (blunt). Check that a subsequent ordinary slash still deals slashing damage. In Playtest, let a temporary status add or convert damage until it expires. Neither action changes the weapon definition.
+
+### Damage modifiers in the trait editor
+
+- [ ] In **Game Data → Traits → Add damage modifier**, ask **What should this modifier do?** Show only the settings used by that choice. Use the [shared calculation system](#a-predictable-calculation-order). Compare the following choices separately on an Iron Great Axe with 80 slashing damage.
+
+| Choice | Example settings | Damage before defences |
+|---|---|---|
+| Increase or decrease existing damage | Increase blunt damage by 25% | 80 slashing. The axe has no blunt damage to increase. |
+| Add damage | Add 20 blunt, or choose a range of 10–20 blunt | 80 slashing plus 20 blunt, or 80 slashing plus 10–20 blunt |
+| Gain additional damage from another damage type | Gain 25% of slashing damage as blunt | 80 slashing plus 20 blunt |
+| Convert damage into another damage type | Convert 25% of slashing damage to blunt | 60 slashing plus 20 blunt |
+
+- [ ] Where a modifier reads existing damage, allow one type such as **Slashing**, **Piercing**, **Blunt** or **Frost**, or a category such as **All physical damage**, **All elemental damage** or **All damage**. For additions and conversions, specify the single damage type produced. Try Deep Freeze gaining 20% of all physical damage as frost on an axe, spear and hammer.
+- [ ] Keep an increase or decrease visible when its damage type is missing. Show “This axe has no blunt damage to increase.” Add a second trait granting 20 blunt and check that the existing 25% increase now gives 25 blunt. Remove that trait and verify the bonus stops applying. The original 80 slashing stays unchanged.
+- [ ] Let the trait designer expose [numeric settings](#assign-a-trait-and-override-individual-settings) such as amounts, range limits and percentages. Keep the behaviour, source category and damage types on the trait definition.
+- [ ] During the damage system review, decide which values each calculation reads when several additions and conversions interact. Test circular dependencies, including a bonus based on **All damage** feeding itself, and competing conversions that exceed 100%.
 
 ### Sharpness as an optional trait
 
