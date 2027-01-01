@@ -27,7 +27,8 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 - [x] 12A. Build the [formula engine](README.md#formula-engine-rpg-162). Try templates, local and shared uses, explanations, graph comparison and isolated publication.
 - [x] 12A.1. Build [shared selections](README.md#shared-selections-rpg-163) for definitions and modifiers. Check local and reusable rules, inheritance, ranked previews, exclusions, explanations and isolated publication. Track live targeting separately in the [twelve decisions](selection_and_targeting.md#twelve-decisions).
 - [x] 12B. Configure [stacking groups](#configure-groups-in-game-lab) to match, select, combine and limit effective contributions on one target. Test with example values before independent statuses arrive in Step 14.
-- [ ] 12B.1. Run the [Game Lab wording audit](#game-lab-wording-audit) across all existing editors before starting 12C.
+- [ ] 12B.1. Run the [Game Lab wording audit](#game-lab-wording-audit) across all existing editors.
+- [ ] 12B.2. Let designers [save stacking group matching rules as a reusable selection](#save-matching-rules-as-a-reusable-selection) before starting 12C.
 - [ ] 12C. Make reusable calculation profiles for groups. Connect them to the shared formula engine and explain the result for each contribution.
 
 ### Phase 1 and 2 audit
@@ -35,7 +36,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 Complete this audit after Step 12 and before starting Phase 3. Keep the existing step numbers.
 
 - [ ] Recheck the [selection and targeting dependencies](selection_and_targeting.md#checks-for-later-consumers). Verify that two grants using one definition stay distinct, a repeated match counts once and later runtime features have an owner.
-- [ ] Verify **Save as reusable selection** in [stacking groups](README.md#stacking-groups-rpg-166). Let designers configure matching rules locally first. Suggest a name from the group, copy the supported filters into a [reusable selection](README.md#shared-selections-rpg-163) and explain which checks stay with the group. Offer to link the group or keep its local rules. Cancelling leaves the draft unchanged.
+- [ ] Verify [Step 12B.2](#save-matching-rules-as-a-reusable-selection) in [stacking groups](README.md#stacking-groups-rpg-166). Let designers configure matching rules locally first. Suggest a name from the group, copy the supported filters into a [reusable selection](README.md#shared-selections-rpg-163) and explain which checks stay with the group. Offer to link the group or keep its local rules. Cancelling leaves the draft unchanged.
 - [ ] Compare **Cold Slows** before and after linking. Check both eligible effects and the group that actually wins when rules overlap. A selection currently outranks a tag alone, even when both match the same effects. Flag any differences before linking. Verify manual assignments, exclusions, reset, reload and isolated publication. Reuse the selection for Winterborn and confirm that moving Frostbound to another stacking group alone leaves its eligibility for Winterborn unchanged.
 - [ ] Review shared collection references after testing selection reuse. Identify which consumers actually need direct membership and which collections to support first. Let each system supply its own members and let selections filter them. Distinguish all members, active effects on one target and values counted in the calculation. Check affected definitions before changes and prevent direct and indirect circular references. Keep live queries with the systems that provide the required state.
 - [ ] Revisit the original goals and decisions added during Steps 1–12. For each commitment, record what is complete, partial, missing or deliberately deferred. Keep optional [Game Lab ideas](IDEAS.md) separate from agreed work.
@@ -839,7 +840,9 @@ Step 12B decision 5. Offer **Strongest wins**, **Weakest wins**, **Add together*
 
 ### Game Lab wording audit
 
-Run Step 12B.1 after stacking groups and before calculation profiles. Review the current editors in place. Keep the broader layout redesign separate.
+Run Step 12B.1 after stacking groups and before Step 12B.2. Review the current editors in place. Keep the broader layout redesign separate.
+
+**Decision 1 · Audience.** Write for RPG players with no development experience. Assume familiarity with damage, cooldowns, traits and buffs. Explain concepts such as inheritance, overrides and calculation order through gameplay examples. A player should be able to create Frostbite and predict what changes for Erik without knowing Godot, programming or advanced mathematics.
 
 - [ ] Walk through each Game Lab editor without the guide. Record unclear labels, settings, summaries, warnings, validation errors and confirmations. Track the proposed wording and verify the result in context.
 - [ ] Keep familiar labels such as **Weight** and **Duration** short. Phrase relationships as sentences with the value and unit in place. Try **Each additional slow applies at [25%] of its normal strength.**
@@ -848,6 +851,14 @@ Run Step 12B.1 after stacking groups and before calculation profiles. Review the
 - [ ] Provide short hints for unfamiliar settings and optional worked examples using the current values where possible. Label invented values. Show that a 20% slow at 25% strength adds **5 percentage points**. Check that the summary explains the outcome, scope and how to reset an override.
 - [ ] Have someone try the Frostbite and Ice Nova example without prior discussion. Ask them to predict the result, change a setting, explain the difference and restore the original value. Record misunderstandings and recheck revised text.
 - [ ] Carry the agreed wording conventions into [AGENTS.md](../../AGENTS.md#game-lab-beta) and the [Game Lab usability guidelines](README.md#game-lab-usability) for future editors.
+
+### Save matching rules as a reusable selection
+
+Step 12B.2 follows the wording audit. Let designers start with local rules and reuse them later without re-entering their work.
+
+- [ ] Offer **Save as reusable selection** in the stacking group editor. Suggest a name from the group. Show which filters can be copied and which checks stay with the group, including stat, direction and units. Explain any differences in what the selection alone matches.
+- [ ] Let the designer link the new selection or keep the local rules. Compare matches and competing groups before linking. Preserve the winning group and flag any conflicts. Cancelling leaves the draft unchanged.
+- [ ] Try **Cold Slows** with Chilled and Frostbound. Check that Winterborn can reuse the filters independently of group assignment. Verify reset, save, reload and isolated publication. Leave direct collection references for the [Phase 1 and 2 audit](#phase-1-and-2-audit).
 
 ## Limits and diminishing returns
 
