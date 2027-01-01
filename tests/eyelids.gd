@@ -5,6 +5,7 @@ extends SceneTree
 const Portrait := preload("res://characters/portrait.tscn")
 const Appearance := preload("res://characters/appearance.gd")
 const Keeper := preload("res://levels/world/north_road/shopkeeper.gd")
+const PRESETS := preload("res://characters/customizer.gd").FACES
 # Aperture, tilt and spacing. Include neutral, all corners and two wide-set variants.
 const SETTINGS := [
 	Vector3i(46, 48, 42), Vector3i(100, 48, 100), Vector3i(46, 0, 100),
@@ -52,6 +53,19 @@ func run() -> void:
 						[0.0, -0.77, 0.77, -1.23, 1.23], [-0.35, 0.0, 0.33]):
 					quit(1)
 					return
+	# The base lids are shared. Look up under the outer corner on the
+	# narrowest spacing, where a downward tilt can leave a small gap.
+	for size in [0, 100]:
+		var actor = portrait.display("Test", "Warrior", {
+			"gender": "Male", "height": 160, "fit": size, "fat": 100 - size,
+			"eye_size": size, "eye_tilt": 0, "eye_spacing": 0, "cheeks": size,
+			"brow_height": 100, "brow_angle": 100 - size, "nose": 100 - size,
+		})
+		actor.human._sclera.material_override = marker
+		if not await check_blink(portrait, stage, "Narrow spacing, size %s" % size,
+				[0.0, -0.26, 0.26, -0.82, 0.82], [-0.49, -0.35, 0.0]):
+			quit(1)
+			return
 	# The shopkeepers use the opposite end of the focus morph to smile.
 	# Check the inner corners from below as well as a normal standing view.
 	for role: String in ["Warrior", "Rogue"]:
@@ -64,9 +78,46 @@ func run() -> void:
 					[0.0, -0.26, 0.26, -0.82, 0.82], [-0.49, 0.0, 0.33]):
 				quit(1)
 				return
+	# A preset can combine a contour, sliders and hairstyle. Exercise the
+	# complete look with the same eyelid animation used by the editor.
+	for title: String in PRESETS:
+		var look: Dictionary = PRESETS[title].merged({"gender": "Female"}, true)
+		var actor = portrait.display(title, "Rogue", look)
+		actor.human._sclera.material_override = marker
+		if not await check_blink(portrait, stage, title,
+				[0.0, -0.5, 0.5, -0.93, 0.93], [-0.31, 0.0, 0.28]):
+			quit(1)
+			return
+	var framed := await check_framing(portrait, stage)
 	portrait.free()
+	if not framed:
+		quit(1)
+		return
 	print("PASS: ", views, " closed-eye views and all open-eye controls")
 	quit()
+
+
+# Catch cropped crowns with the normal Face tab lens. Exercise both ends
+# of the height slider as the portrait turns from the front to the back.
+func check_framing(portrait: Control, stage: SubViewport) -> bool:
+	portrait.allow_zoom = true
+	stage.size = Vector2i(320, 400)
+	var frames := 0
+	for height: int in Appearance.LIMITS.height:
+		for hair: String in Appearance.OPTIONS.hair:
+			var actor = portrait.display("Test", "Rogue", {"gender": "Female", "hair": hair, "height": height})
+			portrait.frame(true, height)
+			for angle in [0, -53, 90, 180]:
+				actor.rotation_degrees.y = angle
+				await process_frame
+				RenderingServer.force_draw(false, 1.0 / 60.0)
+				var bounds := stage.get_texture().get_image().get_used_rect()
+				if bounds.position.y < 3 or bounds.size.y < stage.size.y * 0.7:
+					push_error("Face tab framing at %s cm, %s, yaw %s: %s" % [height, hair, angle, bounds])
+					return false
+				frames += 1
+	print("PASS: ", frames, " framed editor portraits")
+	return true
 
 
 func check_blink(portrait: Control, stage: SubViewport, label: String, angles: Array, pitches: Array) -> bool:

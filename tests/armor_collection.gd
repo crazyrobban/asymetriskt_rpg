@@ -91,7 +91,8 @@ func run() -> void:
 							check(absf(fold - sleeve) < 3.0, "Robe still flares through the guard")
 							for origin in TRIM:
 								check(extent(style, origin, Vector3.BACK, "", 0) > 0.0, "Missing robe trim")
-					if role == "Rogue" and (style in ["Cutthroat", "Nightjar"] or style in Gear.RELICS):
+					if role == "Rogue" and (style in ["Cutthroat", "Nightjar", "IronPlate", "SteelPlate"]
+							or style in Gear.RELICS):
 						check_mask(actor.human.skeleton, pieces[0])
 					if robe and role == "Mage":
 						check_hem(actor)
@@ -216,7 +217,8 @@ func check_mask(rig: Skeleton3D, piece: String) -> void:
 		if v.z < tip.z:
 			tip = v
 	tip *= 1000.0
-	var hit := shell.intersect_segment(tip, tip + (90 if Gear.ARMOR[piece].style in Gear.RELICS else 36) * Vector3.FORWARD)
+	var reach := 36 if piece in ["CutthroatHood", "NightjarHood"] else 90
+	var hit := shell.intersect_segment(tip, tip + reach * Vector3.FORWARD)
 	check(not hit.is_empty() and tip.z - hit.position.z > 1, "Nose outside " + piece)
 
 

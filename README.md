@@ -581,12 +581,12 @@ Open **Characters** on the main menu. Solo and co-op also open the picker when y
 1. Choose one of four empty slots. Enter a name of 1–16 characters and select **Warrior**, **Rogue**, or **Mage**.
 2. Select **Review character**. Use **Body** for gender, height (160–205 cm), body fat, fitness and skin tone. **Breast size** appears only after you select **Female**. Drag to turn, scroll to zoom and select **Preview walk** to check the stride and hair in motion.
 3. Choose **Face presets** to try one of eight faces and hairstyles without changing your build or skin tone. **Restore original face** returns to the face you started editing.
-4. On **Face**, female characters can start from an [oval, heart, angular or round face](docs/screenshots/face-shapes.png). Adjust proportions on **Face** and **Eyes**. Use **Details** for lips, freckles, cheek warmth and scars. **Hair** offers eleven styles, seven colors and optional facial hair for male characters.
+4. On **Face**, female characters can start from an [oval, heart, angular or round face](docs/screenshots/face-shapes.png). Adjust proportions on **Face** and **Eyes**. On **Details**, adjust [mouth width, lip fullness and lip tint](docs/screenshots/scout-lips.png), freckles, cheek warmth and scars. **Hair** offers eleven styles, seven colors and optional facial hair for male characters.
 5. Choose **Edit character** to go back or **Create character** to save. Name and class are permanent. To change appearance later, open **Characters** and click **Customize** beneath a filled slot. Click the slot itself to play.
 
 All three classes share one [player rig](tools/avatar/README.md). Warriors start broad and tall (190 cm), Rogues in between (180 cm), and Mages lean (175 cm). Fitness and body fat affect muscle definition. Underwear is red for Warriors, green for Rogues and purple for Mages. Female characters wear a matching bra. Clothes fit the selected build. Appearance leaves stats, reach and collision unchanged.
 
-To recreate the [Scout](docs/screenshots/female-turnaround.png), start with a Rogue, select **Female**, pick the second **Skin tone** swatch and choose **Face presets → Scout**. [View the portrait](docs/screenshots/scout-portrait.png) or [watch the Scout turn and blink](docs/screenshots/scout-turn.mp4).
+To recreate the [Scout](docs/screenshots/female-turnaround.png), start with a Rogue, select **Female**, pick the second **Skin tone** swatch and choose **Face presets → Scout**. Compare the [front and three-quarter views](docs/screenshots/scout-portrait.png) with the [Face tab](docs/screenshots/scout-editor.png), or [watch the Scout turn, blink and smile](docs/screenshots/scout-turn.mp4).
 
 Try [Long Braid, Twin Braids, Crown Braid, Loose Waves and Ringlets](docs/screenshots/hairstyles.jpg) on the Hair tab. Hats and helmets tuck the hair away until removed. Compare [walks and hairstyles in the studio](docs/screenshots/female-walk.mp4) or [watch all three classes in the valley](docs/screenshots/female-gameplay.mp4).
 
@@ -795,7 +795,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/sanctuary_party.gd -- 4` | Repeat with four players starting at Dunmourn’s gate. |
 | `godot --headless --path . --fixed-fps 60 --script tests/tavern.gd -- --seed=667` | Walk from the street, reach all free chairs, order, check hand contact and clothing motion, toast, leave during a pour, return for the mug and reroll. Repeat with seed 669 for the opposite side. |
 | `godot --headless --path . --fixed-fps 60 --script tests/tavern_pacing.gd -- --seed=667` | Check the door, camera, order, seat, drink, exit and restoration of viewport settings. [Use a display](#the-amber-hart) for frame times. |
-| `godot --path . --disable-render-loop --audio-driver Dummy --script tests/tavern_portrait.gd` | Check Astrid’s and Maren’s custom faces from 15 angles in four expressions each. |
+| `godot --path . --disable-render-loop --audio-driver Dummy --script tests/tavern_portrait.gd` | Check Astrid’s and Maren’s eyelids from 28 angles in four expressions each. |
 | `godot --headless --path . --script tests/tavern_party.gd -- 2` | Move and look independently, contest a seat, order a round with the host outside Highhaven, recover a private pouch and disconnect. |
 | `godot --headless --path . --script tests/tavern_party.gd -- 3` | Pause host networking for eleven seconds during arrival, then serve a round and share a table. |
 | `godot --headless --path . --script tests/tavern_party.gd -- 4` | Serve four separate mugs, drink together and release the departing guest’s chair and order mid-round. |
@@ -865,7 +865,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/landscape.gd` | Check seeded daylight, terrain materials, contact maps and cleanup on reroll. Omit `--headless` to read back every mesh join and the contact textures on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass contact and recovery, airborne particle visibility, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Check facial sliders, skin, blinks, expressions, hands, outfit fit and saved appearances |
-| `godot --path . --disable-render-loop --audio-driver Dummy --script tests/eyelids.gd` | Check 990 player and 90 shopkeeper views on a graphics driver, including smiles, and confirm both eyes reopen |
+| `godot --path . --disable-render-loop --audio-driver Dummy --script tests/eyelids.gd` | Check 1,230 closed-eye views including the presets and shopkeepers, confirm both eyes reopen and check 88 hair and height combinations on the Face tab |
 | `godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd` | Check hair meshes, hat changes, braid clearance, walking, spring damping and teleport recovery |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, character switching, masked invites, retries, host-only start, leaving and rejoining |

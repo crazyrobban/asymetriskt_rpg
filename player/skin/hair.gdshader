@@ -34,6 +34,12 @@ void fragment() {
 	float end_density = smoothstep(.0,.135,min(t,1.0-t));
 	float edge = mix(.87+.13*coverage, .42+.58*coverage, close);
 	float cut = sample_fiber.b*end_density*edge;
+	if (female && strip > .5) {
+		// Interrupt straight root edges with fibres settling at different depths.
+		float root_curve = (sin(49.*u+seed*27.)+.69*sin(93.*u-13.*seed))*.017;
+		float taper = smoothstep(.034, .16, t + root_curve + .065 * seed);
+		cut *= mix(1., .17 + .94 * taper, close);
+	}
 	if (strip > .5 && cut < .168) {
 		discard;
 	}
@@ -66,11 +72,18 @@ void fragment() {
 		sheen *= 1.08 + .56 * sin(flow + band);
 		if (female) {
 			// Keep the shorter temple strands visible against dark roots.
-			float edge_root = 1.-smoothstep(.0,.185,t);
+			float edge_root = 1.-smoothstep(.0,.256,t);
 			float filament = .11*cos(2.4*band-.5*flow)+.078*sin(4.29*band+flow);
-			value = mix(.83,value,.62) + filament*detail;
-			root = mix(root,1.12,.59)*1.077;
-			sheen *= 1.04-.21*edge_root-.18*value;
+			// A lock has a muted core and a few brighter flyaways.
+			float tone = smoothstep(.335,.838,COLOR.r);
+			float ribbon = .5+.5*cos(TAU*(u-.5)+.46*sin(flow));
+			value = mix(.914,value,.69) + filament * detail;
+			value *= .71+.31*tone+.13*ribbon*close;
+			root = mix(root,1.05,.68)*(1.-.17*edge_root);
+			sheen *= (.44+.78*tone+.17*ribbon)*(.82-.54*edge_root);
+			sheen *= 1.+.21*detail*sin(39.*u+flow*.47);
+			value *= 1.+.17*close*(1.-smoothstep(1.,2.,strip));
+			value *= .95+.092*detail*cos(31.*u+.45*flow)+.19*detail*cos(73.*u+1.6*flow);
 		}
 	}
 	vec3 color = swatch(tint.rgb) * root * hue * value * (brow ? .617 : .514)
@@ -87,19 +100,22 @@ void light() {
 	float scatter = sqrt(max(.0,1.0-slope*slope));
 	vec3 h = normalize(VIEW+LIGHT);
 	float th = dot(strand,h);
-	float lobe = pow(max(.0,1.0-th*th),7.3);
+	float lobe = pow(max(.0,1.0-th*th),female ? 13. : 7.3);
 	vec3 radiance = LIGHT_COLOR * (ATTENUATION/PI);
-	DIFFUSE_LIGHT += radiance * (.784*ndotl+.174*scatter);
+	DIFFUSE_LIGHT += radiance * (.784*ndotl+(female ? .285 : .174)*scatter);
 	SPECULAR_LIGHT += radiance * lobe * sheen * .108 * (ndotl+.205);
 	if (layered) {
 		float grazing = 1.-clamp(dot(NORMAL,VIEW),.0,1.);
 		float rim = grazing*grazing*max(.0,-dot(VIEW,LIGHT));
 		SPECULAR_LIGHT += radiance * rim * (.012+.091*sheen) * vec3(1.,.79,.65);
 		if (female) {
+			// Transmitted light softens the wisps in front of the temples.
+			float transmit = scatter * max(.0, -dot(VIEW, LIGHT));
+			DIFFUSE_LIGHT += radiance * transmit * (.15+.34*sheen) * vec3(1.,.78,.6);
 			// A second, warmer highlight along the curved locks.
-			float highlight = pow(max(.0,1.0-(th-.11)*(th-.11)),17.);
-			SPECULAR_LIGHT += radiance * highlight * sheen * .224 * vec3(1.,.77,.67) * ndotl;
-			SPECULAR_LIGHT += radiance * rim * rim * (.037+.106*sheen) * vec3(1.,.75,.71);
+			float highlight = pow(max(.0,1.0-(th-.13)*(th-.13)),29.);
+			SPECULAR_LIGHT += radiance * highlight * sheen * .16 * vec3(1.,.692,.469) * ndotl;
+			SPECULAR_LIGHT += radiance * rim * rim * (.035+.098*sheen) * vec3(1.,.75,.71);
 		}
 	}
 }
