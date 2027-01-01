@@ -127,6 +127,14 @@ Try a small disclosure arrow beside each editable stat. Keep it closed by defaul
 
 Try the example above with a base Strength of 10 and a ring granting 5. Show **10 + 5 = 15 Strength**. Raising the base to 11 previews **15 → 16 Strength** and **65 → 68 carrying capacity** using the example rule **20 + 3 × Strength**. Let the designer follow that rule, return and cancel the edit.
 
+#### Following derived values
+
+**Future discussion.** How far should a designer be able to follow a calculation without leaving the current draft? Try both directions. From **Strength**, follow **Melee damage bonus → Frostbite damage**. From the final damage, work back through the bonus to Strength, the ring and training. Show the rule, the actual inputs and the intermediate result at each step. Generate explanations from the calculation that produced the value so they follow changes to the formula.
+
+For example, 15 Strength at 0.5% per point gives 7.5%. Weapons training adds 0.5 percentage points for a total of 8%. Frostbite’s base damage of 100 then becomes 108. Change the ring bonus and check that every affected step updates.
+
+Discuss when to **Expand** a value inline, **Inspect** it in a focused panel with a navigation trail and Back, or **Open editor** to change the underlying rule. How can we avoid deeply nested panels, handle repeated references and preserve unsaved changes? Would the same approach help explain properties, modifiers, conditions, status strengths, stacking groups and skills?
+
 ### Non-numerical properties and behaviour overrides
 
 Explore whether traits, equipment or temporary effects could change a choice or behaviour. Examples include making Bleeding stackable, converting fire damage to frost, changing a single-target skill into an area attack or switching reapplication from Refresh to Extend. Keep this experiment separate from [numerical modifier support](README.md#which-stats-accept-modifiers).
