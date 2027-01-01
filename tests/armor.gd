@@ -3,7 +3,7 @@ extends SceneTree
 const Gear := preload("res://inventory/gear.gd")
 const Slots := preload("res://characters/slots.gd")
 const RATINGS := {
-	"Robes": 10, "Shirt": 15, "IronChain": 20, "IronScale": 25,
+	"Robes": 10, "Shirt": 15, "IronChain": 20, "Brigandine": 22, "IronScale": 25,
 	"Oriental": 30, "IronPlate": 35, "SteelPlate": 40,
 }
 var saves := DirAccess.create_temp("armor")
@@ -25,6 +25,7 @@ func run() -> void:
 	Slots.directory = saves.get_current_dir()
 	check(Slots.create(0, "Rook", "Warrior", {"gender": "Female", "fat": 80}) == OK, "Save slot")
 	var path := Slots.slot_path(0).path_join("inventory.json")
+	check_upgrade(path)
 	check(Slots.write_json(path, {"Shirt": "worn", "Pants": "worn"}) == OK, "Legacy save")
 	change_scene_to_file("res://levels/block_practice.tscn")
 	await scene_changed
@@ -89,7 +90,7 @@ func run() -> void:
 	check(not Gear.valid_loadout(Gear.ITEMS.Robes | Gear.ITEMS.Pants), "Invalid robe save")
 	check_sets(panel)
 	if not failed:
-		print("PASS: six full armor sets, mixed gear, cloak crests, previews, robe lock, damage, swaps, drops and saves")
+		print("PASS: all full armor sets, mixed gear, cloak crests, previews, robe lock, damage, swaps, drops and saves")
 	quit(1 if failed else 0)
 
 
@@ -118,7 +119,8 @@ func check_crests(panel: Node) -> void:
 func check_sets(panel: Node) -> void:
 	var gear: Gear = panel.gear
 	var player: CharacterBody3D = panel.player
-	var totals := {"Shirt": 25, "IronChain": 35, "IronScale": 45, "Oriental": 55, "IronPlate": 65, "SteelPlate": 75}
+	var totals := {"Shirt": 25, "IronChain": 35, "Brigandine": 40, "IronScale": 45,
+			"Oriental": 55, "IronPlate": 65, "SteelPlate": 75}
 	for style in totals:
 		var expected: int = Gear.ITEMS.Sword | Gear.ITEMS.Shield
 		for item in Gear.SETS[style]:
@@ -156,3 +158,32 @@ func check_sets(panel: Node) -> void:
 	check(gear.pickup("SteelBoots", player.position), "Boot pickup")
 	check(not Gear.valid_loadout(Gear.ITEMS.IronPants | Gear.ITEMS.ChainPants), "Two pairs of pants")
 	check(not Gear.valid_loadout(Gear.ITEMS.Hat | Gear.ITEMS.SteelHelm), "Hat and helmet")
+
+
+func check_upgrade(path: String) -> void:
+	# Populate every column of the old 16 × 16 bag, including the column
+	# that a fresh character would use for the new medium set.
+	var old := {}
+	var x := 0
+	for style in ["Shirt", "IronChain", "IronScale", "Oriental", "IronPlate", "SteelPlate"]:
+		var y := 0
+		for item in Gear.SETS[style]:
+			old[item] = [x, y]
+			y += Gear.footprint(item).y
+		x += 2
+	old.Robes = [12, 0]
+	old.Torch = [14, 0]
+	old.Hat = [14, 14]
+	check(Slots.write_json(path, {"cells": old, "Sword": "worn", "Shield": [-2, 1]}) == OK, "Save pack")
+	var gear := Gear.new(Slots.active)
+	for item in old:
+		check(gear.cells.get(item) == Vector2i(old[item][0], old[item][1]), "Moved old item " + item)
+	check(gear.worn == Gear.ITEMS.Sword and gear.ground.has("Shield"), "Lost a weapon during upgrade")
+	for item in Gear.SETS.Brigandine:
+		check(gear.cells[item].x == 16 and gear.fits(item, gear.cells[item]), "Missing space for " + item)
+		check(gear.toggle(item), "Could not put on " + item)
+		check(Gear.ARMOR[item].tier == "Medium", "Wrong weight for " + item)
+	check(Gear.armor_rating(gear.worn) == 40, "Wrong protection on upgrade")
+	for item in Gear.SETS.Brigandine:
+		check(gear.toggle(item), "Could not take off " + item)
+	check(Gear.armor_rating(gear.worn) == 0 and gear.worn == Gear.ITEMS.Sword, "Stale protection")

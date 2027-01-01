@@ -99,6 +99,15 @@ float stars(vec2 p, float aa) {
 	return max(silk,lozenge(p-vec2(0.,.206),.022,.005,aa));
 }
 
+// A carpenter's chevron over the three rivets of a coat of plates.
+float rivets(vec2 p, float aa) {
+	p.x = abs(p.x);
+	float roof = thread_line(p,vec2(0.,-.124),vec2(.144,.012),.013,aa);
+	float seam = thread_line(p,vec2(0.,-.079),vec2(.129,.042),.004,aa);
+	float disk = min(length(p-vec2(.066,.077)),length(p-vec2(0.,.015)));
+	return max(max(roof,seam),max(rule(disk-.024,.004,aa),rule(disk,.014,aa)));
+}
+
 float insignia(vec2 p, float aa) {
 	if (family == 0 || abs(p.y) > .3 || abs(p.x) > .25) {
 		return 0.;
@@ -111,6 +120,7 @@ float insignia(vec2 p, float aa) {
 		case 4: return blossom(p,aa);
 		case 5: return max(citadel(p,aa),lozenge(p,.204,.0045,aa));
 		case 6: return max(sun(p,12.,.188,aa),rule(r-.12,.004,aa));
+		case 8: return rivets(p,aa);
 		default: return stars(p,aa);
 	}
 }

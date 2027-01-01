@@ -12,7 +12,7 @@ const Melee := preload("res://player/melee.gd")
 const FONT := preload("res://assets/menu/cinzel.ttf")
 const PLAIN_CAPE := preload("res://assets/inventory/cape.png")
 const CELL := Tile.CELL
-const BAG := Vector2(292, 0)
+const BAG := Vector2(264, 0)
 const GOLD := Color("f1c782")
 const IVORY := Color("fff0d6")
 const POSITIONS := {
@@ -186,6 +186,8 @@ func _inspect(item: String) -> void:
 		var armor: Dictionary = Gear.ARMOR[item]
 		_line("%s armor    ·    %d" % [armor.tier, armor.rating])
 		_line("Adds %d%% protection" % armor.rating)
+		if armor.style == "Brigandine":
+			_line("Brigandine set", GOLD)
 		if not tile.equipped and not Gear.locked(item, gear.worn):
 			var replace: int = Gear.SLOT_MASKS[armor.slot]
 			if item == "Robes":

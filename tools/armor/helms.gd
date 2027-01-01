@@ -11,6 +11,7 @@ func cut(rig: Skeleton3D, style: int) -> void:
 	family = style
 	use(_measure(rig), _shell)
 	match family:
+		Livery.BRIGANDINE: _kettle()
 		Livery.SCALE: _scale_helm()
 		Livery.SAMURAI: _kabuto()
 		_: _nasal_helm()
@@ -20,6 +21,10 @@ func _shell(p: Vector3) -> PackedVector3Array:
 	var data := _helmet(p)
 	# Raise the apex to a shallow cone. Match the round cap at the brow.
 	var t := smoothstep(1722, 1895, p.y)
+	if family == Livery.BRIGANDINE:
+		data[0].y -= 7.0 * t
+		data[0].z += 8.0 * t
+		return data
 	if family == Livery.SAMURAI:
 		data[0].y -= t * 9.0
 		data[0].z += t * 18.0
@@ -181,3 +186,47 @@ func _crest(p: Vector3) -> PackedVector3Array:
 	chart.weights = Vector4(1, 0, 0, 0)
 	return PackedVector3Array([Vector3(p.x, p.y, -165.0 + 0.0017 * p.x * p.x - p.z),
 			Vector3(0, 0, _brow[0].y - _brow[1].y), Vector3.ZERO])
+
+
+func _kettle() -> void:
+	_cap(PLATE, 4)
+	# Two narrow iron strips follow the skull, meeting above the crown.
+	for x in [0.0, chart.width * 0.5]:
+		panel(Vector2(24, 166), 6, 18, IRON, func(u: float, v: float) -> Vector3:
+			return Vector3(x + (u - 0.5) * 24.0 * (1.0 + v * v * 3.0),
+					1736.0 + v * 145, 7.0 + sin(PI * u) * 2.2)
+		, 6)
+		for y in [1759, 1820]:
+			stud(Vector3(x, y, 10), 3.7, EDGE)
+	band(1731, 23, 8, IRON | TOOLED, 72, 4, 6)
+	for i in 12:
+		stud(Vector3(chart.width * (i + 0.5) / 12.0, 1731, 9.5), 3.5, EDGE)
+	# Padded cap underneath the broad brim. Leave the face open.
+	panel(Vector2(411, 151), 48, 16, FOLD | SEWN, func(u: float, v: float) -> Vector3:
+		var t := 2.0 * u - 1.0
+		var edge := 1565.0 + 29.0 * pow(absf(t), 6)
+		var pleat := sin(13.0 * PI * t)
+		return Vector3(chart.width * 0.5 + 211.0 * t, lerpf(edge, 1718, v),
+				9.7 + 7.0 * (1.0 - v) + 1.6 * pleat)
+	, 8)
+	for s in [-1, 1]:
+		line(Vector3(s * 104, 1581, 21), Vector3(s * 157, 1709, 13), 20, BARK | SEWN, 13, 9, 4)
+		stud(Vector3(s * 133, 1652, 20), 4.0, BRONZE)
+	use(chart, _brim)
+	panel(Vector2(chart.width * 1.4, 74), 80, 8, PLATE, func(u: float, v: float) -> Vector3:
+		return Vector3(u * chart.width, 74 * v, 0)
+	, 4, true)
+	band(4, 9, 2.0, IRON | TOOLED, 80, 4, 8)
+
+
+# Fold the edge down more at the nape, but keep the frontal arc above
+# the eyes. Depth is now measured vertically to make a proper rolled lip.
+func _brim(p: Vector3) -> PackedVector3Array:
+	var a := p.x / chart.radius
+	var t := 1.0 - p.y / 74.0
+	var data := _helmet(Vector3(p.x, 1718, 2))
+	var reach := (68.0 + 9.0 * pow(cos(a), 2)) * t
+	var fall := 32.0 - 10.0 * cos(a)
+	var lip := 3.4 * smoothstep(0.9, 1.0, t)
+	data[0] += Vector3(sin(a) * reach, 4.0 - fall * t + lip + p.z, -cos(a) * reach)
+	return data

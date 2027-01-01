@@ -210,38 +210,41 @@ func guest(nickname: String, invite: String) -> void:
 	quit()
 
 
-# Exercise all five fitted pieces on one guest, before any personal drops.
-func check_leather(inventory: Node, player: Node, local_id: int, owner_id: int) -> bool:
-	var outfit: Array = inventory.Gear.SETS.Shirt + ["Cape"]
+# Exercise every slot on one guest, including bits above 43 for brigandine.
+func check_fitted_set(inventory: Node, player: Node, local_id: int, owner_id: int, style: String) -> bool:
+	var pieces: Array = inventory.Gear.SETS[style]
+	var outfit: Array = pieces + ["Cape"]
 	if local_id == owner_id:
 		for item in outfit:
 			inventory._toggle(item)
 	await create_timer(0.48).timeout
 	var actor: Node = player if local_id == owner_id else lobby.companions[owner_id]
 	var rig: Skeleton3D = actor.model.human.skeleton
-	for name in ["LeatherVest", "LeatherKnees", "LeatherBracers", "LeatherGaiters",
-			"LeatherHelm", "CloakYoke"]:
+	var names := pieces if style != "Shirt" else [
+		"LeatherHelm", "LeatherVest", "LeatherBracers", "LeatherKnees", "LeatherGaiters"]
+	for name in names + ["CloakYoke"]:
 		var part := rig.get_node(name) as MeshInstance3D
 		if not part or not part.is_visible_in_tree() or not part.get_skin_reference():
 			fail("Missing fitted piece on peer " + name)
 			return false
-	var chest := rig.get_node("LeatherVest") as MeshInstance3D
+	var chest := rig.get_node(names[1]) as MeshInstance3D
 	var shirt := rig.get_node("Shirt") as MeshInstance3D
 	for key in ["Fat", "Fit", "Soft", "Female", "Female_Fit", "Female_Fat", "Female_Soft", "Breast_Size"]:
 		if not is_equal_approx(chest.get_blend_shape_value(chest.find_blend_shape_by_name(key)),
 				shirt.get_blend_shape_value(shirt.find_blend_shape_by_name(key))):
 			fail("Wrong fitted shape on peer " + key)
 			return false
-	if not await sync_pose("leather worn"):
+	if not await sync_pose(style + " worn"):
 		return false
 	if local_id == owner_id:
 		for item in outfit:
 			inventory._toggle(item)
 	await create_timer(0.35).timeout
-	if rig.get_node("LeatherVest").visible or rig.get_node("CloakYoke").visible:
-		fail("Fitted leather remained visible after removal")
-		return false
-	return await sync_pose("leather removed")
+	for name in names + ["CloakYoke"]:
+		if rig.get_node(name).visible:
+			fail(name + " remained visible after removal")
+			return false
+	return await sync_pose(style + " removed")
 
 
 # Simultaneously dress every participant before any item has been dropped.
@@ -406,8 +409,9 @@ func check_world() -> void:
 		if session.players[id].appearance.gender == "Female":
 			wearer = id
 			break
-	if not await check_leather(inventory, player, local_id, wearer):
-		return
+	for style in ["Shirt", "Brigandine"]:
+		if not await check_fitted_set(inventory, player, local_id, wearer, style):
+			return
 	if not await check_cloaks(inventory, player, ids, local_id):
 		return
 	inventory.board.get_node(own).activated.emit()

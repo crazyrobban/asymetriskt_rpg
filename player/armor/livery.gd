@@ -3,10 +3,10 @@ extends RefCounted
 ## One dye lot per outfit, shared by its guards, lining, yoke and cloak.
 ## Family numbers also select patterns in armory.gdshader and cloak.gdshader.
 
-enum { PLAIN, RANGER, CHAIN, SCALE, SAMURAI, IRON, STEEL, ROBE }
+enum { PLAIN, RANGER, CHAIN, SCALE, SAMURAI, IRON, STEEL, ROBE, BRIGANDINE }
 const OUTFITS := {
 	"Shirt": RANGER, "IronChain": CHAIN, "IronScale": SCALE, "Oriental": SAMURAI,
-	"IronPlate": IRON, "SteelPlate": STEEL, "Robes": ROBE,
+	"IronPlate": IRON, "SteelPlate": STEEL, "Robes": ROBE, "Brigandine": BRIGANDINE,
 }
 # Body of plate, metal edging, facing cloth, shadow cloth, enamel or stone.
 const SWATCHES := [
@@ -18,6 +18,7 @@ const SWATCHES := [
 	["454e5e", "9ea7aa", "6e2121", "261d22", "a72d1e"],
 	["aec6d9", "e7af52", "244983", "101e3e", "388bfc"],
 	["8c6656", "dca655", "51316e", "221937", "55dee7"],
+	["75746d", "ac986e", "895033", "39332b", "b19d75"],
 ]
 
 

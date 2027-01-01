@@ -14,6 +14,7 @@ const Limbs := preload("res://tools/armor/limbs.gd")
 const Cuirass := preload("res://tools/armor/cuirass.gd")
 const Harness := preload("res://tools/armor/plate_guards.gd")
 const CUTS := {
+	Livery.BRIGANDINE: [preload("res://tools/armor/brigandine.gd"), preload("res://tools/armor/half_guards.gd")],
 	Livery.IRON: [Cuirass, Harness],
 	Livery.STEEL: [Cuirass, Harness],
 	Livery.CHAIN: [Hauberk, preload("res://tools/armor/mail_guards.gd")],

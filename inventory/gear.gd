@@ -14,6 +14,8 @@ const ITEMS := {
 	"IronHelm": 1 << 34, "IronGloves": 1 << 35, "IronPants": 1 << 36, "IronBoots": 1 << 37,
 	"SteelHelm": 1 << 38, "SteelGloves": 1 << 39, "SteelPants": 1 << 40, "SteelBoots": 1 << 41,
 	"RoundShield": 1 << 42, "Torch": 1 << 43,
+	"KettleHelm": 1 << 44, "Brigandine": 1 << 45, "HalfVambraces": 1 << 46,
+	"BrigandinePants": 1 << 47, "BrigandineBoots": 1 << 48,
 }
 const SHIELD_PARTNERS := ITEMS.Sword | ITEMS.Mace | ITEMS.Axe
 const HEAVY := ITEMS.Greatsword | ITEMS.Greataxe
@@ -44,6 +46,7 @@ const SETS := {
 	"Shirt": ["LeatherHelm", "Shirt", "Gloves", "Pants", "Shoes"],
 	"IronChain": ["ChainHelm", "IronChain", "ChainGloves", "ChainPants", "ChainBoots"],
 	"IronScale": ["ScaleHelm", "IronScale", "ScaleGloves", "ScalePants", "ScaleBoots"],
+	"Brigandine": ["KettleHelm", "Brigandine", "HalfVambraces", "BrigandinePants", "BrigandineBoots"],
 	"Oriental": ["OrientalHelm", "Oriental", "OrientalGloves", "OrientalPants", "OrientalBoots"],
 	"IronPlate": ["IronHelm", "IronPlate", "IronGloves", "IronPants", "IronBoots"],
 	"SteelPlate": ["SteelHelm", "SteelPlate", "SteelGloves", "SteelPants", "SteelBoots"],
@@ -53,12 +56,15 @@ const PROFILES := {
 	"Shirt": {"name": "Leather", "tier": "Light", "ratings": [2, 15, 2, 4, 2]},
 	"IronChain": {"name": "Iron chain mail", "tier": "Medium", "ratings": [3, 20, 3, 6, 3]},
 	"IronScale": {"name": "Iron scale mail", "tier": "Medium", "ratings": [4, 25, 4, 8, 4]},
+	"Brigandine": {"name": "Brigandine", "tier": "Medium", "ratings": [4, 22, 4, 7, 3],
+		"pieces": ["Kettle helm", "Brigandine", "Steel half-vambraces", "Brigandine tassets", "Half-greaves"]},
 	"Oriental": {"name": "Oriental (samurai)", "tier": "Heavy", "ratings": [5, 30, 5, 10, 5]},
 	"IronPlate": {"name": "Iron plate", "tier": "Heavy", "ratings": [6, 35, 6, 12, 6]},
 	"SteelPlate": {"name": "Steel plate", "tier": "Heavy", "ratings": [7, 40, 7, 14, 7]},
 }
 const CLOTHES := ITEMS.Hat | ITEMS.Cape | ITEMS.Shirt | ITEMS.Gloves | ITEMS.Pants | ITEMS.Shoes
-const GRID := Vector2i(16, 16)
+# One extra pair of columns keeps every position from older saves usable.
+const GRID := Vector2i(18, 16)
 const SLOTS := {
 	"Hat": "Head", "Shirt": "Chest", "Cape": "Back", "Gloves": "Hands",
 	"Pants": "Legs", "Shoes": "Feet", "Sword": "Weapon", "Mace": "Weapon", "Dagger": "Weapon",
@@ -143,6 +149,8 @@ static func _catalog() -> Dictionary:
 		for i in PIECES.size():
 			var piece: String = PIECES[i]
 			var title: String = profile.name if names[i].is_empty() else profile.name + " " + names[i]
+			if profile.has("pieces"):
+				title = profile.pieces[i]
 			entries[SETS[style][i]] = {"name": title, "tier": profile.tier, "rating": profile.ratings[i],
 					"style": style, "slot": piece, "cell": Vector2i(x, y)}
 			y += 3 if piece in ["Shirt", "Pants"] else 2
@@ -200,8 +208,15 @@ func fits(item: String, cell: Vector2i, layout := cells) -> bool:
 
 
 func _free_cell(item: String, layout := cells) -> Vector2i:
-	if ARMOR.has(item) and fits(item, ARMOR[item].cell, layout):
-		return ARMOR[item].cell
+	if ARMOR.has(item):
+		var cell: Vector2i = ARMOR[item].cell
+		if fits(item, cell, layout):
+			return cell
+		# An older pack can already have gear in the new set's column.
+		# Keep that gear exactly where it was and group the new kit at right.
+		cell.x = GRID.x - 2
+		if ARMOR[item].style == "Brigandine" and fits(item, cell, layout):
+			return cell
 	for y in GRID.y:
 		for x in GRID.x:
 			if fits(item, Vector2i(x, y), layout):

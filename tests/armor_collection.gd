@@ -34,9 +34,11 @@ const FIT := [
 
 
 func run() -> void:
+	var outfits := 0
 	for style: String in Livery.OUTFITS:
 		if style == "Shirt":
 			continue # Ranger and hood have dedicated probes in fitted_armor.
+		outfits += 1
 		var probes: Array = []
 		var robe := style == "Robes"
 		var pieces: Array = Gear.SETS.get(style, [style])
@@ -49,6 +51,10 @@ func run() -> void:
 			var shell: String = style if robe else pieces[point[0]]
 			var limit: int = point[6] if robe and point.size() > 6 else point[5]
 			probes.append([shell, point[1], point[2], point[3], point[4], limit])
+		if style == "Brigandine":
+			for side in [-1, 1]:
+				probes.append(["HalfVambraces", "Shirt", Vector3(side * 269, 1000, -23),
+						Vector3.RIGHT * side, 12, 32])
 		if robe:
 			# The split skirts change from thigh to pelvis weights here.
 			probes.append_array([
@@ -75,6 +81,8 @@ func run() -> void:
 					root.add_child(actor)
 					if surfaces.is_empty():
 						check_fit(actor.human.skeleton, probes)
+						if style == "Brigandine":
+							check_half_plates(actor.human.skeleton)
 						if robe:
 							for origin in TRIM:
 								check(extent(style, origin, Vector3.BACK, "", 0) > 0.0, "Missing robe trim")
@@ -87,7 +95,8 @@ func run() -> void:
 					if failed:
 						quit(1)
 						return
-	print("PASS: %d clearances across %d poses, six outfits, mix-and-match and visors" % [measurements, samples])
+	print("PASS: %d clearances across %d poses, %d outfits, mix-and-match and visors"
+			% [measurements, samples, outfits])
 	quit()
 
 
@@ -163,3 +172,22 @@ func check_layers(actor: Model, kit: int, style: String) -> void:
 			check(inner.get_shader_parameter("family") == dye.get_shader_parameter("family"), "Mixed lining")
 	human.wear(0)
 	check(not human._pants.visible and not human._shirt.visible, "Stale lining")
+
+
+func check_half_plates(rig: Skeleton3D) -> void:
+	var guards := rig.get_node("HalfVambraces") as MeshInstance3D
+	# Cast finite segments in millimetres. A longer ray crosses the opposite arm,
+	# and the narrow triangles of a strap are below the tolerance in metres.
+	var faces := guards.mesh.get_faces()
+	for i in faces.size():
+		faces[i] *= 1000.0
+	var surface := TriangleMesh.new()
+	surface.create_from_faces(faces)
+	for side in [-1, 1]:
+		var origin := Vector3(269 * side, 1000, -23)
+		var reach := Vector3(130 * side, 0, 0)
+		check(not surface.intersect_segment(origin, origin + reach).is_empty(), "Missing outer plate")
+		check(surface.intersect_segment(origin, origin - reach).is_empty(), "Inner forearm is closed")
+		for height in [938, 1067]:
+			origin.y = height
+			check(not surface.intersect_segment(origin, origin - reach).is_empty(), "Missing wrist or elbow strap")

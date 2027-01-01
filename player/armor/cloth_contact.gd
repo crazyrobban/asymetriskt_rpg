@@ -12,6 +12,7 @@ const Livery := preload("res://player/armor/livery.gd")
 const EASE := {
 	Livery.PLAIN: 0.0, Livery.RANGER: 0.031, Livery.CHAIN: 0.026, Livery.SCALE: 0.036,
 	Livery.SAMURAI: 0.037, Livery.IRON: 0.051, Livery.STEEL: 0.063, Livery.ROBE: 0.021,
+	Livery.BRIGANDINE: 0.032,
 }
 
 
