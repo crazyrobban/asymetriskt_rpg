@@ -1132,7 +1132,7 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 | Increase damage only for this axe's Heavy Attack | Override that skill's damage setting on the axe. |
 | Give the wielder 10 Strength or improve all their fire damage | Add a character bonus under **Bonuses & Modifiers**. |
 | Grant several weapons +15% damage against demons | Link a reusable modifier with a target condition. |
-| Give a sword a chance to ignite enemies | Add a triggered effect to that sword. |
+| Give a sword a chance to ignite enemies | Use [Weapons → Effects](#adding-effects-to-a-weapon) to assign a trait that triggers Ignite. |
 | Reuse a package of rules, modifiers and effects | Assign a trait such as Vampiric Weapon. |
 
 ### Add a bonus without leaving the item
@@ -1146,14 +1146,14 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 
 ### Add an effect and choose its trigger
 
-- [ ] Offer **Add effect** and **Link reusable effect** directly in the item and skill editors. On a flaming sword choose **On successful hit → Apply status → Burning → 25% chance**. Default to the struck enemy and show Burning's inherited settings. Confirm a miss makes no roll and a qualifying hit rolls once. Use a repeatable seed to inspect both successful and failed applications.
+- [ ] Offer **Add effect** and **Link reusable effect** in trait, skill and other supported item editors. On weapons, [choose a trait first](#adding-effects-to-a-weapon). In a flaming sword's trait, choose **On successful hit → Apply status → Burning → 25% chance**. Default to the struck enemy and show Burning's inherited settings. Confirm a miss makes no roll and a qualifying hit rolls once. Use a repeatable seed to inspect both successful and failed applications.
 - [ ] Select an existing trigger in place. Where a new trigger is needed, let designers name it, choose a supported event and return to the same draft. Explain when the event fires. A new trigger label alone cannot create a new gameplay event.
 - [ ] Compare an immediate effect, a status application and a change to the current hit. Restore 10 stamina on a successful parry, have Ignite apply Burning after contact and evaluate Backstab against Exposed before damage. Show only the relevant controls. Allow inline conditions under **Advanced**.
-- [ ] Offer **Save as reusable modifier**, **Save as reusable effect** and **Save as reusable condition**. Name the shared definition, return to the same editor and replace the local copy with a link. Check that the bonus or effect still applies once. Preview affected users before editing a shared definition. Keep local edits scoped to the current item or skill.
+- [ ] Offer **Save as reusable modifier**, **Save as reusable effect** and **Save as reusable condition**. Name the shared definition, return to the same editor and replace the local copy with a link. Check that the bonus or effect still applies once. Preview affected users before editing a shared definition. Keep local edits scoped to the definition that owns the effect, modifier or condition.
 
 ### Inherit individual entries
 
-- [ ] Show **Override**, **Disable** and **Restore** on inherited entries and **Edit** and **Remove** on local additions. Store changes per entry so adding a local bonus keeps future links to the type and material. Apply this approach to modifiers, traits, effects, skills and tags.
+- [ ] Show **Override**, **Disable** and **Restore** on inherited entries and **Edit** and **Remove** on local additions. Store changes per entry so adding a local bonus keeps future links to the type and material. Apply this approach to modifiers, traits, effects, skills and tags. For a trait's effects on a weapon, manage inheritance through the trait assignment.
 - [ ] Give Great Axe +5 Strength, its material +10 percentage points of fire resistance and one Iron Great Axe +15 maximum stamina locally. Disable the inherited Strength bonus on that axe, add a new bonus to the type and confirm the new bonus still arrives. Restore Strength and verify the current inherited value returns. Check that other axes never receive the local stamina bonus.
 - [ ] Save and reopen the item. In Character and Playtest, equip, sheathe, switch and unequip it. Show which modifiers are active, which conditions failed and where each triggered effect came from. Confirm removing the item removes its equipment bonuses while an existing status follows its own expiry rules.
 
@@ -1445,6 +1445,14 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] **Required traits** — Make Edge Retention require Sharpenable. Inheriting Sharpenable satisfies the rule. Disabling its last active source should show “Edge Retention requires Sharpenable” with a way to add or restore it. Allow draft saves but block publication for missing required traits or incompatible pairs.
 - [ ] **Optional warnings** — Try a designer warning when two traits convert all physical damage to different types. Show the explanation and links to both traits. A warning alone allows publication and leaves damage calculations unchanged.
 
+### Adding effects to a weapon
+
+- [ ] In **Weapons → Effects**, use **+ Add effect** to assign permanent weapon effects through traits. The trait can own a local effect or link a reusable one. Keep effects on skills and statuses with their respective definitions. Offer the following three choices.
+- [ ] **Add to an existing trait** — Open the chosen trait and [configure the effect](#add-an-effect-and-choose-its-trigger). Show which other items use the trait before changing its shared definition. For a change to this axe alone, offer to create a separate trait and [replace the assignment](#weapon-traits-and-linked-properties).
+- [ ] **Create a new trait with this effect** — From the Iron Great Axe draft, create Executioner. Restore 10 stamina to the wielder when this axe kills an enemy. Return to the draft with Executioner assigned and show it as the source.
+- [ ] **Find a trait with this effect** — Search for traits that restore stamina. Show their triggers and amounts. Choose the existing Executioner and check [compatibility](#trait-compatibility) before assignment. Keep a single active copy if already inherited.
+- [ ] Test each route separately. Preserve unsaved weapon edits on return or cancellation. Verify that one qualifying kill restores 10 stamina once. Removing the last source of Executioner removes the benefit and leaves no independent effect on the axe.
+
 ### Weapon stats overview
 
 - [ ] In **Weapons → Stats**, list all numerical weapon stats, including optional and trait-granted stats. Keep **+ Add stat** available for optional stats. Show **Stat**, **Base**, **Modifiers**, **Source** and **Total** directly in the table. Give each modifier its own line with its source. Display the base and total once per stat without requiring expansion.
@@ -1478,7 +1486,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] Set the base maximum effectiveness to **100%** for every item. Check that changing the equipment type or material leaves this base unchanged. Let traits and other modifiers raise or lower **Maximum effectiveness** independently of maximum durability and both loss rates. Show the base maximum, each adjustment and the resulting limit. Respect the existing permission to modify this property.
 - [ ] Try an Iron Great Axe with a maximum effectiveness of 100%. A trait adding 10 percentage points raises the limit to 110%. Remove the trait and verify the limit returns to 100%. Check the limit separately from the axe’s current effectiveness.
 - [ ] While durability is above zero, let wear reduce attack damage to a minimum of **10% of normal weapon attack damage**. Apply this limit to wear alone. Resolve defences and each effect’s own conditions as usual.
-- [ ] Try Frostbite at minimum effectiveness with durability remaining. A 100-damage attack starts at 10 damage before target defences. Give it a test effect with a 25% chance to apply Chilled on a successful hit. Verify one roll at 25% per qualifying hit and no roll on a miss. At zero durability the attack is unavailable.
+- [ ] Try Frostbite at minimum effectiveness with durability remaining. A 100-damage attack starts at 10 damage before target defences. Give it a test trait with a 25% chance to apply Chilled on a successful hit. Verify one roll at 25% per qualifying hit and no roll on a miss. At zero durability the attack is unavailable.
 - [ ] Let traits and other modifiers increase or decrease **durability loss** and **effectiveness loss** independently. A trait can affect either rate or both. Apply the existing modifier rules and respect each rate’s permission to receive modifiers. Changing a rate affects future losses while preserving current values and maximum durability.
 - [ ] Try an Iron Great Axe that loses 2 durability points and 2 percentage points of effectiveness per hit in this example. Start at 100 durability and 100% effectiveness. A trait that halves durability loss should leave 99 durability and 98% effectiveness after one hit. Repeat from the same starting values with a modifier that halves only effectiveness loss and expect 98 durability and 99% effectiveness. With both active, expect 99 durability and 99% effectiveness.
 
