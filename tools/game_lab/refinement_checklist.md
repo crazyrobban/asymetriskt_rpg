@@ -735,7 +735,9 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 
 ## Armour penetration and team armour reduction
 
-- [ ] Give weapon types such as war picks an optional **Armour Piercing** trait. Start at zero penetration when no source grants it. Keep flat points and percentage penetration as distinct options on traits and modifiers. Show the resolved values and their sources on the attack. Review existing weapon values before retiring the ordinary editor field so that no bonus is lost or applied twice.
+- [ ] Under **Weapons → Damage**, start with no penetration entries unless inherited. **Add penetration** lets the designer choose the defence to ignore and enter points, a percentage or both directly on the weapon. Use the same controls for new defences. Support individual overrides and resetting to the inherited entry.
+- [ ] Test Frostbite with 10 points and 15% penetration against physical armour and a separate 20% penetration against frost resistance. Verify that changing one entry leaves the other defence untouched. Resolve the order of points and percentages in the [calculation trial](#flat-points-and-percentages).
+- [ ] Use the shared modifier system for direct entries and other sources such as an optional **Armour Piercing** trait on war picks. Show the resolved values and their sources on the attack. Review existing weapon values before replacing the old percentage field so that no bonus is lost or applied twice.
 - [ ] Try a material trait, a concentrated thrust, proficiency, the Knowledge of Armour passive, an enchantment and a bonus against Exposed. Piercing damage already uses the armour's piercing protection. Require an explicit source for any extra penetration. Leave hardness, sharpness, contact angle and velocity as possible future experiments.
 - [ ] **Penetration** lets one attack ignore protection. **Armour reduction** weakens the target's protection for everyone within the status's scope. Track the affected body part and duration. Verify the reduction expires even if the wearer remains unstable.
 
