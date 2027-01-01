@@ -121,6 +121,8 @@ If wear is enabled, **durability** tracks how much wear an item can still take. 
 | Shields | Damage blocked | A shield that normally blocks 90% of incoming damage blocks 72%. |
 | Tools | Gathering or crafting efficiency, depending on the tool | A tool that normally gathers 10 units per minute gathers 8. |
 
+For weapons, wear can reduce attack damage to **10% of normal** while durability remains above zero. A worn weapon can still trigger effects on a successful hit. Each effect keeps its own conditions and chance.
+
 For future discussion, should effectiveness stay constant, decrease gradually or drop at specific durability levels? How should players restore durability? Revisit whether any equipment type needs more than one affected property.
 
 #### Materials by weapon part
