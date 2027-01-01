@@ -198,16 +198,17 @@ func _weapon_overview(row: Dictionary) -> void:
 	if row.note: info(row.note, INK, 54)
 	var grip := Layout.Weapon.summary(data, Layout.Weapon.GRIPS)
 	var method := Layout.Weapon.summary(data, Layout.Weapon.METHODS)
-	var groups := Layout.Weapon.GROUPS.keys().filter(func(k): return Layout.Weapon.active(book, selected, k))
+	var groups := ["Identity","Physical properties","Damage","Impact","Defence","Requirements"]
+	if Layout.Weapon.active(book,selected,"Ammunition"): groups.append("Ammunition")
 	label(body, Rect2(16, y, 745, 35), grip + "     /     " + method, 16, GOLD)
 	y += 42
-	for pair in [["Weight", str(data.mass) + " kg"], ["Reach", str(data.reach) + " cm"], ["Base damage", str(data.base_damage)], ["Skills", str(book.slots(selected).size())]]:
+	for pair in [["Weight", str(data.mass) + " kg"], ["Reach", str(data.reach) + " cm"], ["Base damage", str(data.base_damage)+"  ·  "+data.get("primary_damage","Slashing")], ["Skills", str(book.slots(selected).size())]]:
 		label(body, Rect2(18, y, 241, 30), pair[0], 14, DIM)
 		label(body, Rect2(270, y, 450, 30), pair[1], 15, INK)
 		y += 33
 	y += 10
 	info("Property groups    /    " + "   ·   ".join(groups), DIM, 54)
-	tint(btn(16, 252, "Edit property groups  ›", build_weapon.emit.bind(category, selected)), true)
+	tint(btn(16, 252, "Open weapon editor  ›", build_weapon.emit.bind(category, selected)), true)
 	if row.parent: btn(279, 293, "Open parent   ·   " + book.title(row.parent), jump.bind(row.parent))
 	y += 56
 

@@ -1,5 +1,6 @@
 extends Resource
 ## Authoring data only. Current health, timers and stacks live on each combatant.
+const Weapons := preload("res://game_data/weapon_design.gd")
 const Tags := preload("res://game_data/tag_library.gd")
 const Timing := preload("res://game_data/condition_timing.gd")
 const Groups := preload("res://game_data/stacking_groups.gd")
@@ -161,7 +162,13 @@ func values(id: String) -> Dictionary:
 		if rows[k].fields.has("targeting"): result = Targets.merge(result, rows[k].fields)
 		else: result.merge(rows[k].fields, true)
 		edited.merge(rows[k].get("entries", {}))
-	if rows[id].kind in ["Weapons","Weapon types"] and result.get("material",""): edited.tags = {}
+	if rows[id].kind in ["Weapons","Weapon types"] and result.get("material",""):
+		edited.tags = {}
+		edited.traits = {}
+		if rows[id].kind == "Weapons":
+			for key in Weapons.SCALED:
+				if not rows[id].fields.has(key):
+					result[key] = Weapons.automatic(self, id, key, result.material)
 	for key in edited: result[key] = Entries.resolve(self, id, key).ids
 	return result
 
@@ -169,6 +176,8 @@ func values(id: String) -> Dictionary:
 func inherited(id: String, key: String) -> Variant:
 	var row: Dictionary = rows[id]
 	if row.kind == "Armour": return S.Armour.resolve(self, id, key).data[key]
+	if row.kind == "Weapons" and key in Weapons.SCALED:
+		return Weapons.automatic(self, id, key, values(id).material)
 	return values(row.parent).get(key, properties(row.kind)[key].default_value)
 
 
@@ -470,6 +479,10 @@ func slots(id: String, include_removed := false, skip_patch := "") -> Dictionary
 					v = change(entry.fields[key], pair[0], v)
 				entry.fields[key] = v
 				entry.from[key] = k
+	if rows.get(id, {}).get("kind") in ["Weapons", "Weapon types"]:
+		var config := values(id)
+		for slot in result:
+			if config.get("slot_" + slot, "Enabled") != "Enabled": result[slot].removed = true
 	if not include_removed:
 		for slot in result.keys():
 			if result[slot].removed: result.erase(slot)
@@ -631,6 +644,8 @@ func validate(require_starter := true, draft := false) -> String:
 	for id in rows:
 		if not draft and rows[id].kind in ["Weapons", "Weapon types"]:
 			var gear := values(id)
+			var problem := Weapons.problem(self,id,gear)
+			if problem: return problem
 			if not S.Gear.has_mode(gear, S.Gear.GRIPS): return "Choose how to wield " + title(id)
 			if not S.Gear.has_mode(gear, S.Gear.METHODS): return "Choose a combat method for " + title(id)
 		if rows[id].kind == "Animations":

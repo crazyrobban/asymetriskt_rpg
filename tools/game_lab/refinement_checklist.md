@@ -1393,13 +1393,15 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 ### Weapon editor navigation
 
-- [ ] Under **Properties**, show **Identity**, **Physical properties**, **Damage** and **Requirements** for the Iron Great Axe. Include durability and effectiveness in Physical properties. Show **Ammunition** only when relevant.
-- [ ] Under **Abilities**, group **Skills**, **Traits**, [Effects](#weapon-effects-overview) and **Modifiers**. Under **Additional**, group [Stats](#weapon-stats-overview), **Proficiency**, **Tags** and **References**. Use the same organisation when creating and editing a weapon.
+RPG-169 implements the first [weapon editor walkthrough](README.md#try-the-iron-great-axe-editor). The [automated test](../../tests/game_lab_weapon_design.gd) covers the existing trigger and stat system. Keep checks for future combat behaviour and user walkthroughs open. The Stats page currently lists weapon values. A full source breakdown, round trips into Animation and Playtest, broader validation reuse, standalone status links and the Modifiers review remain open.
+
+- [x] Under **Properties**, show **Identity**, **Physical properties**, **Damage** and **Requirements** for the Iron Great Axe. Include durability and effectiveness in Physical properties. Show **Ammunition** only when relevant.
+- [x] Under **Abilities**, group **Skills**, **Traits**, [Effects](#weapon-effects-overview) and **Modifiers**. Under **Additional**, group [Stats](#weapon-stats-overview), **Proficiency**, **Tags** and **References**. Use the same organisation when creating and editing a weapon.
 - [ ] Offer **Open in Animation** and **Try in Playtest** for the selected weapon. Follow the [navigation rules](#following-links-between-editors) on return. Keep character data out of weapon inspection. Review existing settings before relocating fields so that saved values and overrides survive.
 
 ### Weapon skill slots
 
-- [ ] Start with seven fixed core attack slots for all weapon types. Use **Light basic**, **Heavy basic**, **Horizontal**, **Underhand**, **Overhead**, **Thrust** and **Special**. Let weapon types disable slots they do not use. Keep the existing moveset assignments available for review when mapping older records, including non-attack skills.
+- [x] Start with seven fixed core attack slots for all weapon types. Use **Light basic**, **Heavy basic**, **Horizontal**, **Underhand**, **Overhead**, **Thrust** and **Special**. Let weapon types disable slots they do not use. Keep the existing moveset assignments available for review when mapping older records, including non-attack skills.
 - [ ] Try the same slot names with a bow. Test filtering compatible skills by weapon category and slot, for example **Light basic → Quick Shot** and **Heavy basic → Charged Shot**. Leave unrelated slots disabled. For future discussion, could the game display the assigned skill name or a weapon-specific label while the editor and saved slot identifiers stay consistent?
 - [ ] Use one default moveset per weapon. Inherit it from the weapon type and allow individual slot changes. Replace Overhead on the Iron Great Axe, check that other axes keep their defaults and restore that slot without changing the rest. Keep [learnable fighting styles](IDEAS.md#learnable-fighting-styles) for later discussion.
 
@@ -1463,14 +1465,14 @@ In **Weapons → Iron Great Axe → Effects**, show **Effect**, **Trigger**, **C
 Reuse search and filtering across Game Lab where it helps, including Traits, Skills and Modifiers. Share the controls and behaviour, with relevant fields and separate state for each list. Keep the [category browser](#one-filters-dropdown) compact. Searching the selected axe’s effects should leave the weapon list unchanged.
 
 - [ ] Search by effect, status, source, trigger and condition names. On the Iron Great Axe, try Chilled, Deep Freeze, Critical hit and Target is wet.
-- [ ] Keep search visible and advanced filters collapsed by default.
+- [x] Keep search visible and advanced filters collapsed by default.
 - [ ] Populate filter choices from the available entries. Offer relevant sources, triggers, effect types, applied statuses, targets, activation conditions and enabled states.
 - [ ] Combine search with multiple filters. Try Chilled with **Critical hit** and **Traits**. Verify that a single source meets all criteria, even when several sources grant the same effect.
 - [ ] Show each active filter as a removable selection. Remove the trigger filter and keep the search text and source filter.
 - [ ] Show matches and totals for each section, such as **Weapon effects (1 of 8)**. Count a grouped effect once, regardless of how many sources match.
 - [ ] Temporarily expand collapsed sections containing matches, including Skill effects and Disabled effects. Searching leaves the effects themselves unchanged.
 - [ ] Highlight matching sources within a [grouped effect](#shared-effects-with-multiple-sources). Search for Deep Freeze and check that other sources of Apply Chilled remain distinguishable.
-- [ ] Restore the previous expansion state when the search and filters are cleared.
+- [x] Restore the previous expansion state when the search and filters are cleared.
 - [ ] [Follow a link and return](#following-links-between-editors). Keep the search, applied filters and expanded results intact.
 - [ ] Offer **Clear all** to clear the search and filters for this list in one action, including when nothing matches.
 
@@ -1529,7 +1531,7 @@ In **Weapons → Effects**, expand Apply Chilled and choose **Change how this we
 
 ### Adding effects to a weapon
 
-- [ ] In **Weapons → Effects**, use **+ Add effect** to assign permanent weapon effects through traits. The trait can own a local effect or link a reusable one. Keep effects on skills and statuses with their respective definitions. Offer the following three choices.
+- [x] In **Weapons → Effects**, use **+ Add effect** to assign permanent weapon effects through traits. The trait can own a local effect or link a reusable one. Keep effects on skills and statuses with their respective definitions. Offer the following three choices.
 - [ ] **Add to an existing trait** — Open the chosen trait and [configure the effect](#add-an-effect-and-choose-its-trigger). Show which other items use the trait before changing its shared definition. For a change to this axe alone, offer [**Create a variant**](#changing-a-trait-that-grants-an-effect) and replace the assignment.
 - [ ] **Create a new trait with this effect** — From the Iron Great Axe draft, create Executioner. Restore 10 stamina to the wielder when this axe kills an enemy. Return to the draft with Executioner assigned and show it as the source.
 - [ ] **Find a trait with this effect** — Search for traits that restore stamina. Show their triggers and amounts. Choose the existing Executioner and check [compatibility](#trait-compatibility) before assignment. Keep a single active copy if already inherited.

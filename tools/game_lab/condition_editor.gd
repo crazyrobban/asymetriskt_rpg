@@ -138,7 +138,7 @@ func commit() -> void:
 	if error:
 		message.text = error
 		return
-	if not field:
+	if not field and not host.begins_with("@"):
 		var refs := book.references(host)
 		if refs:
 			_ask("Edit shared condition?", "Review changes to " + ", ".join(refs.map(book.title)) + " when saving.", _store)
@@ -148,7 +148,13 @@ func commit() -> void:
 
 func _store() -> void:
 	var before := book.snapshot()
-	if not field:
+	if not field and host.begins_with("@"):
+		var record := book.record(host)
+		var behaviour = record.fields.get("requirement_behaviour","Required")
+		record.fields = {"logic":root.duplicate(true),"requirement_behaviour":behaviour}
+		record.shared = ""
+		B.Local.prune(book,book.rows[B.Local.owner_of(book,host)])
+	elif not field:
 		book.edit_field(host,"logic",root.duplicate(true))
 		# Old comparison fields are superseded, including inactive child links.
 		for k in ["negate","mode","children","compare","threshold","stat"]:
@@ -163,8 +169,9 @@ func _store() -> void:
 		record.shared = ""
 		record.fields = {"logic":root.duplicate(true)}
 		if not _assign(token): error = "Cannot assign local condition"
-	B.Local.prune(book,book.rows[host])
-	B.Work.reconcile(book,host)
+	if not host.begins_with("@"):
+		B.Local.prune(book,book.rows[host])
+		B.Work.reconcile(book,host)
 	if not error: error = book.validate(false,true)
 	if error:
 		book.install(before)

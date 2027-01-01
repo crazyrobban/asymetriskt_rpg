@@ -76,7 +76,10 @@ func _ready() -> void:
 		desk.refresh_status(book.error)
 		desk.ask("Unable to load project definitions", book.error + "\n\nProject saves and publishing are blocked. Correct the files and use Reload to try again.", desk.reload_project)
 	var args := OS.get_cmdline_user_args()
-	if "--armour" in args: desk.browse("Armour")
+	if "--iron-axe" in args and book.rows.has("iron_axe"):
+		desk.jump("iron_axe")
+		builder.start(book,"Weapons","iron_axe")
+	elif "--armour" in args: desk.browse("Armour")
 	elif "--proficiency" in args: desk.browse("Proficiency")
 	elif "--weapon-types" in args: desk.browse("Weapon types")
 	elif "--animations" in args: desk.browse("Animations")

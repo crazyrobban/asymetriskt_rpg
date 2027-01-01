@@ -131,7 +131,7 @@ func _identity() -> void:
 	for key in types.slice(1): names.append(work.type_label(key))
 	type_field = options(form, Rect2(22, 49, 528, 41), names, maxi(0, types.find(parent_id)), func(i):
 		parent_id = types[i]
-		_identity_info())
+		_wizard_identity_info())
 	for i in range(1, types.size()):
 		type_field.set_item_tooltip(i, "  ›  ".join(work.lineage(types[i]).map(work.title)))
 	type_field.disabled = types.size() == 1
@@ -142,7 +142,7 @@ func _identity() -> void:
 	name_field.text = title_text
 	name_field.text_changed.connect(func(value):
 		title_text = value
-		_identity_info())
+		_wizard_identity_info())
 	put(form, name_field, Rect2(22, 139, 528, 41))
 	label(form, Rect2(24, 198, 480, 28), "Description   ·   Optional", 14, DIM)
 	note_field = TextEdit.new()
@@ -151,17 +151,17 @@ func _identity() -> void:
 	note_field.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	note_field.text_changed.connect(func():
 		description = note_field.text
-		_identity_info())
+		_wizard_identity_info())
 	put(form, note_field, Rect2(22, 232, 528, 141))
 	var side := _card(stage, Rect2(671, 205, 527, 401))
 	label(side, Rect2(24, 15, 479, 34), "When to create a type", 19, GOLD)
 	var help := "A type is a blueprint for a family of weapons. Start with Sword if several blades share the same setup.\n\nPlanning several scimitars or rapiers? Create Scimitar or Rapier as a type too. Choose Sword above to reuse its settings, or start independently.\n\nIron Scimitar is an individual weapon. You can make one later under Game Data → Weapons."
 	_words(side, Rect2(24, 63, 472, 310), help, 15, INK)
-	_identity_info()
+	_wizard_identity_info()
 	name_field.grab_focus()
 
 
-func _identity_info() -> void:
+func _wizard_identity_info() -> void:
 	var issue := _name_error(title_text)
 	if description.length() > 240: issue = "Shorten the description to 240 characters or fewer."
 	next_button.disabled = not issue.is_empty()

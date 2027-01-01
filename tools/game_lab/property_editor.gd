@@ -79,6 +79,7 @@ func _warn(message: String) -> void:
 func _commit(profiles: Array = []) -> bool:
 	var row: Dictionary = work.rows[id]
 	var key := id if live.rows.has(id) else live.unique_key(row.title)
+	if key in profiles: key = work.unique_key(row.title)
 	var changes := {key: row}
 	for profile in profiles: changes[profile] = work.rows[profile]
 	if persist.is_valid() and not persist.call(changes):
@@ -204,8 +205,7 @@ func _help(title: String, text: String, context := "", note := "") -> void:
 
 
 func _base(key: String):
-	var row: Dictionary = work.rows[id]
-	return work.values(row.parent).get(key, work.properties(kind)[key].default_value)
+	return work.inherited(id, key)
 
 
 func _source(key: String) -> String:

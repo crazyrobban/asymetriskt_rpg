@@ -27,6 +27,7 @@ static func groups(kind: String) -> Dictionary:
 	if kind == "Armour":
 		result["Durability"] = ["durability"]
 		result["Requirements"] = ["min_level", "min_strength"]
+	if kind == "Materials": result["Weapon properties"] = ["weight_factor","damage_factor","weapon_durability","material_value"]
 	if kind != "Armour types": result["Resistances"] = RESISTS
 	return result
 

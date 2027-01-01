@@ -91,11 +91,17 @@ func run() -> void:
 	b.fields.spell_power.value = 25
 	for title in b.LINKS:
 		b.open_group(title)
-		select_option(b.fields[b.LINKS[title][0]], 1)
+		if title == "Effects":
+			b.fields.add_effect.pressed.emit()
+			b.fields.create_with_effect.pressed.emit()
+			b.fields.trait_name.text_changed.emit("Sword effect")
+			b.fields.create_trait.pressed.emit()
+			select_option(b.fields.link_effect, 1)
+		else: select_option(b.fields[b.LINKS[title][0]], 1)
 	b.next_button.pressed.emit()
 	check(not b.visible and d.selected == "sword" and book.past.size() == 1, "Save all groups in one edit")
 	check(book.values("sword").one_handed and book.values("sword").two_handed, "Both grips")
-	check(book.values("sword").effects.size() == 1 and book.values("sword").profile != "", "Resources saved")
+	check(book.values("sword").effects.is_empty() and "sword_effect" in book.values("sword").traits and book.values("sword_effect").effects.size() == 1 and book.values("sword").profile != "", "Resources saved")
 	check(book.slots("sword").heavy.fields.animation == "greataxe_heavy_1", "Motion assigned")
 	d.create_button.pressed.emit()
 	b.checks.one_handed.button_pressed = true

@@ -58,3 +58,7 @@ Other accessible entries include resource pools, progression, combat rules, beha
 - [ ] Compare their prediction with the preview. At 25% additional strength the total is 55%. At 50% it reaches 65% before the 60% cap. Recheck any revised wording with another new player.
 
 Tester, date and observations are pending.
+
+### Weapon editor follow-up for RPG-169
+
+Use the [Iron Great Axe walkthrough](README.md#try-the-iron-great-axe-editor) in an isolated draft. Ask a new designer to identify the primary damage type, change only one axe, then explain which weapons will change after editing a shared trait. Check whether the labels for **Create a variant**, **Edit trait**, **Restore list** and **Restore base** help them predict the result. Ask whether two sources of Freeze mean two independent activation rolls. The editor lists references and makes no combined probability claim. Record confusion before revising labels.

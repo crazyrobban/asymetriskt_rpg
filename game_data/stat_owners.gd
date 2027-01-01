@@ -220,6 +220,9 @@ static func resolve(book, id: String, stat: String, skip_local := false) -> Dict
 				continue
 			base = stored
 			origin = owner
+	if cfg.field in book.Weapons.SCALED and row.kind == "Weapons" and cfg.inherit and book.values(id).material:
+		base = book.inherited(id,cfg.field)
+		origin = book.values(id).material
 	if cfg.field and row.kind == "Armour" and cfg.inherit:
 		var inherited := S.Armour.resolve(book, id, cfg.field)
 		if inherited.sources.has(cfg.field): base = inherited.data[cfg.field]

@@ -1,0 +1,336 @@
+extends "res://tools/game_lab/weapon_workspace.gd"
+## Trait changes are part of the private weapon draft. No per-effect enable flags.
+var replacing := ""
+var adding_effect := false
+
+
+func _design_page(title: String) -> bool:
+	match title:
+		"Traits":
+			path_stack.clear()
+			linked = ""
+			_trait_list()
+		"Trait": _trait()
+		"New trait","Create a variant": _create_trait(title)
+		"Replace trait","Find a trait": _pick_trait(title)
+		"Edit trait": _trait_editor()
+		"Add effect": _effect_choices()
+		"New effect": _new_effect()
+		_: return super._design_page(title)
+	return true
+
+
+func _trait_list() -> void:
+	_help("Traits","Traits bundle effects, modifiers and skills. Open a trait to see what it gives this weapon. Only settings the designer exposed can be changed here.",
+		"Disable a grant to stop inheriting it. If two sources give the same trait, the other source still works.",
+		"Create a variant copies the values shown on this weapon into a separate trait. The original stays unchanged.")
+	var grants := Book.Entries.resolve(work,id,"traits")
+	var row: Dictionary = work.rows[id]
+	var selected: bool = Book.Entries.rule(row,"traits").get("selected",false)
+	if row.fields.has("traits"):
+		label(body,Rect2(11,y,218,34),"Custom list",14,DIM)
+	else:
+		_action("Selected only" if selected else "Inherit all",10,165,func():
+			Book.Entries.set_selected(work,id,"traits",not selected)
+			_refresh(),"trait_mode").tooltip_text = "Switch to Inherit all" if selected else "Keep current traits and select future ones manually"
+	_action("+ Create trait",246,165,_new_trait_page.bind("",false),"new_trait")
+	_action("Restore list",422,169,func():
+		row.erase("trait_variants")
+		_restore("traits")).disabled = not work.customised(id,"traits")
+	y += 45
+	var available := work.ids("Traits").filter(func(k): return k not in grants.ids)
+	var ok := []
+	for k in available:
+		var check := Design.compatibility(work,grants.ids,k)
+		if check.errors: _line(work.title(k)+"   ·   "+", ".join(check.errors),GOLD)
+		else: ok.append(k)
+	fields.traits = _pick_one(ok,"+ Add trait",func(k):
+		Design.restore(work,id,k)
+		_refresh())
+	var records := []
+	for k in grants.ids:
+		var data := work.values(k)
+		records.append({"key":k,"criteria":{"Effects":"Has effects" if data.effects else "No effects","Damage":"Modifies damage" if data.damage_rule!="None" else "No damage modifier"},
+			"search":work.title(k)+" "+_contents(k)})
+	var visible_ids: Array = _search_list("traits",records,"Find a trait or benefit") if records else []
+	_bar("Active traits    %s of %s" % [visible_ids.size(),grants.ids.size()])
+	if not grants.ids: _line("No traits yet. Add one above or create a new trait.")
+	for k in visible_ids:
+		var sources := []
+		for g in grants.active:
+			if g.id == k: sources.append(("this type" if is_type else "this weapon") if g.source == id else work.title(g.source))
+		var b := _action(work.title(k)+"   ›",9,263,_enter.bind("Trait",k),"trait_"+k)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_action("Create a variant",280,166,_new_trait_page.bind(k,false))
+		_action("Replace",454,136,_replace_page.bind(k))
+		y += 39
+		_line("From "+", ".join(sources)+"   ·   "+_contents(k),MINT)
+		var check := Design.compatibility(work,grants.ids,k)
+		for issue in check.errors: _issue("Error",issue+". Resolve before publishing.",work.title(k))
+		for issue in check.warnings: _issue("Warning",issue,work.title(k))
+	if grants.disabled and _fold("disabled_traits","Disabled traits  ("+str(grants.disabled.size())+")"):
+		for g in grants.disabled:
+			_action("Restore "+work.title(g.id)+"   ·   "+work.title(g.source),10,580,func():
+				Design.restore(work,id,g.id)
+				_refresh())
+			y += 40
+
+
+func _contents(k: String) -> String:
+	var data := work.values(k)
+	var parts: Array = (data.modifiers+data.effects+data.grants).map(work.title)
+	if data.damage_rule == "Increase or decrease": parts.append(data.damage_source)
+	elif data.damage_rule != "None": parts.append(data.damage_type+" damage")
+	if data.penetration: parts.append(data.damage_type+" penetration")
+	return ", ".join(parts) if parts else "No bonuses yet"
+
+
+func _replace_page(k: String) -> void:
+	replacing = k
+	_enter("Replace trait")
+
+
+func _new_trait_page(source: String, with_effect: bool) -> void:
+	adding_effect = with_effect
+	draft_name = ""
+	_enter("Create a variant" if source else "New trait",source)
+
+
+func _finish_trait(key: String) -> void:
+	path_stack.clear()
+	open_group("Traits")
+	_enter("Trait",key)
+
+
+func _create_trait(title: String) -> void:
+	_back_row()
+	var original := linked
+	_help(title,"Give this reusable trait a name. Changes stay private until you save the weapon.",
+		"Cancel the weapon to discard the whole draft. Other weapons keep the original trait.")
+	if original:
+		_line("Copy "+work.title(original)+" with this weapon’s current values. Keep or remove individual parts before saving.",INK)
+		_line(_contents(original),MINT)
+	_text_input("trait_name","New trait name",draft_name,func(t): draft_name = t)
+	_action("Continue to trait editor",10,238,func():
+		var caption := draft_name.strip_edges()
+		if not caption or work.ids("Traits").any(func(k): return work.title(k).nocasecmp_to(caption)==0):
+			_warn("Enter a new trait name.")
+			return
+		var copy := work.create("Traits",caption,original)
+		if not copy: return
+		if original:
+			Design.apply_variant(work,id,original,copy)
+			Design.replace(work,id,original,copy)
+		else: work.edit_field(id,"traits",work.values(id).traits+[copy])
+		draft_name = ""
+		_finish_trait(copy)
+		_enter("Edit trait",copy)
+		if adding_effect: _enter("New effect",copy),"create_trait")
+	y += 45
+
+
+func _pick_trait(title: String) -> void:
+	_back_row()
+	var current: Array = work.values(id).traits.duplicate()
+	if title == "Replace trait":
+		current.erase(replacing)
+		_line("Replacing "+work.title(replacing)+" changes these benefits: "+_contents(replacing),GOLD)
+	var search := _text_input("find","Search by trait or effect",draft_name,func(t): draft_name = t,445)
+	y -= 43
+	_action("Find",465,122,_refresh)
+	y += 46
+	search.text_submitted.connect(func(_t): _refresh())
+	for k in work.ids("Traits"):
+		if k in current or (title == "Replace trait" and k == replacing): continue
+		var details := _contents(k)
+		if title == "Find a trait" and work.values(k).effects.is_empty(): continue
+		var words := [work.title(k),details]
+		for fx in work.values(k).effects:
+			var effect := work.values(fx)
+			words.append_array([work.title(effect.stat),work.title(effect.trigger),work.title(effect.condition),effect.operation])
+		if not draft_name.is_empty() and " ".join(words).findn(draft_name)<0: continue
+		var issues := Design.compatibility(work,current,k)
+		var b := _action(work.title(k),10,540,func():
+			if title == "Replace trait": _confirm_change(replacing,k)
+			else:
+				Design.restore(work,id,k)
+				_finish_trait(k),"choose_"+k)
+		b.disabled = not issues.errors.is_empty()
+		y += 40
+		_line(details)
+		for fx in work.values(k).effects:
+			var data := work.values(fx)
+			_line("%s  ·  %s  ·  %s %s" % [work.title(fx),work.title(data.trigger),data.amount,work.title(data.stat)])
+		for issue in issues.errors: _issue("Error",issue,work.title(k))
+		for issue in issues.warnings: _issue("Warning",issue,work.title(k))
+
+
+func _confirm_change(original: String, other: String) -> void:
+	var msg := "Remove "+work.title(original)+" from this weapon?\n"+_contents(original)
+	if other: msg += "\n\nReplace with "+work.title(other)+"\n"+_contents(other)
+	var old := work.values(original)
+	var remain: Array = work.values(id).traits.duplicate()
+	remain.erase(original)
+	if other: remain.append(other)
+	for k in remain:
+		for token in work.values(k).effects:
+			if token in old.effects: msg += "\n"+work.title(k)+" still grants "+work.title(token)+"."
+	for entry in work.slots(id).values():
+		for token in entry.fields.effects:
+			if token in old.effects: msg += "\n"+work.title(entry.skill)+" still grants "+work.title(token)+"."
+	_confirm("Review changes",msg,func():
+		Design.replace(work,id,original,other)
+		open_group("Traits"))
+
+
+func _trait() -> void:
+	var key := linked
+	var data := Design.trait_data(work,id,key)
+	var grants := Book.Entries.resolve(work,id,"traits")
+	heading.text = work.title(key)
+	_back_row()
+	_help("This weapon","Only exposed numbers can be changed here. Reset each change independently. To change the effect itself, replace the trait or create a variant.",
+		"Editing a shared definition affects other users. Creating a variant leaves them unchanged.")
+	_action("Create a variant",10,174,_new_trait_page.bind(key,false),"variant")
+	_action("Replace trait",194,158,_replace_page.bind(key))
+	_action("Edit trait…",362,150,_edit_trait.bind(key))
+	y += 48
+	for g in grants.active:
+		if g.id != key: continue
+		_action("Remove" if g.source == id else "Disable",442,140,func():
+			if grants.active.filter(func(a): return a.id == key).size()==1:
+				_confirm_change(key,"")
+			else:
+				_confirm("Keep the other sources","Only this grant will be removed. "+work.title(key)+" will remain active.",func():
+					if g.source == id:
+						var next: Array = grants.ids.duplicate()
+						next.erase(key)
+						work.edit_field(id,"traits",next)
+					else: Book.Entries.enable(work,id,"traits",g.source,key,false)
+					open_group("Traits")),"disable_"+g.source)
+		_bar("From "+work.title(g.source))
+		if data.allow_damage_override:
+			_param(g,"damage_amount")
+			if data.damage_max: _param(g,"damage_max")
+		if data.allow_penetration_override: _param(g,"penetration")
+		for fx in data.effects:
+			for field in ["chance","amount","duration"]:
+				if work.values(fx).get("expose_"+field,false): _param(g,field,fx)
+	if data.damage_rule != "None":
+		var text: String = data.damage_rule
+		if data.damage_rule != "Add damage": text += "   ·   "+data.damage_source
+		if data.damage_rule != "Increase or decrease": text += "   →   "+data.damage_type
+		if not data.allow_damage_override: text += "    "+str(data.damage_amount)+(" pts" if data.damage_rule=="Add damage" else "%")
+		_line(text,MINT)
+	if data.penetration and not data.allow_penetration_override: _line("%s penetration   %s%%" % [data.damage_type,data.penetration])
+	for section in ["effects","modifiers","grants"]:
+		if data[section]: _bar("Granted skills" if section=="grants" else section.capitalize())
+		for target in data[section]:
+			_action(work.title(target)+"   ›",10,569,_enter.bind("Definition",target))
+			y += 41
+			var details := work.values(target)
+			if section=="modifiers":
+				_line("%s  %s  ·  %s" % [details.operation,details.amount,work.title(details.stat)])
+			elif section=="effects":
+				_line("%s  ·  %s%%  ·  %s" % [work.title(details.trigger),details.chance,details.target])
+
+
+func _param(g: Dictionary, field: String, fx := "") -> void:
+	var key := Design.param(work,fx,field) if fx else field
+	var base = work.values(g.id).get(field)
+	if fx: base = Book.Entries.resolve(work,g.id,"effects").settings.get(fx,{}).get(field,work.values(fx)[field])
+	if g.source != id:
+		for parent in Book.Entries.resolve(work,id,"traits",true).active:
+			if parent.id == g.id and parent.source == g.source: base = parent.params.get(key,base)
+	var spec = work.properties("Effects" if fx else "Traits")[field]
+	var value = g.params.get(key,base)
+	var reset := _action("Reset",477,108,func():
+		Book.Entries.override_value(work,id,"traits",g.source,g.id,field,base,fx)
+		_refresh(),"reset_"+key)
+	reset.disabled = value == base
+	var caption := (work.title(fx)+" · " if fx else "")+field.capitalize()
+	_edit_number(key,caption,spec,value,func(n):
+		Book.Entries.override_value(work,id,"traits",g.source,g.id,field,n,fx)
+		reset.disabled = is_equal_approx(n,float(base))
+		_marks())
+	_line("Base   "+str(base)+" "+spec.unit,DIM if value==base else MINT)
+
+
+func _edit_trait(k: String) -> void:
+	if not live.rows.has(k):
+		_enter("Edit trait",k)
+		return
+	var refs := work.references(k)
+	_confirm("Edit shared trait","Changes affect all users of "+work.title(k)+".\n"+", ".join(refs.map(work.title)),_enter.bind("Edit trait",k))
+
+
+func _trait_editor() -> void:
+	var k := linked
+	_back_row()
+	heading.text = "Edit   /   "+work.title(k)
+	_help("Trait definition","Changes apply to this trait wherever it is used. Use a variant for an individual weapon.",
+		"Expose only the numbers that should vary by item. Keep other settings shared.",
+		"Damage composition is a design preview. Timed status definitions are planned.")
+	var data := work.values(k)
+	_action("+ New effect",10,175,_enter.bind("New effect",k),"new_effect")
+	_action("View on weapon",199,170,_finish_trait.bind(k))
+	y += 43
+	for section in ["effects","modifiers","grants","required_traits","incompatible_traits","warn_traits"]:
+		if section == "required_traits" and not _fold("compatibility","Compatibility"): break
+		var target: String = work.properties("Traits")[section].target_kind
+		var candidates := work.ids(target).filter(func(t): return t != k and t not in data[section])
+		_bar("Granted skills" if section=="grants" else section.capitalize())
+		for t in data[section]:
+			_action(work.title(t),10,420,_enter.bind("Definition",t))
+			_action("Remove",445,139,func():
+				var next: Array = data[section].duplicate()
+				next.erase(t)
+				work.edit_field(k,section,next)
+				_refresh(),"unlink_"+t)
+			y += 41
+		fields[section] = _pick_one(candidates,"+ Link from "+target,func(t):
+			work.edit_field(k,section,data[section]+[t])
+			_refresh())
+	if data.warn_traits: _control(k,"compatibility_note")
+	_bar("Damage modifier")
+	_control(k,"damage_rule","Behaviour")
+	if data.damage_rule != "None":
+		if data.damage_rule != "Add damage": _control(k,"damage_source","Calculate from")
+		if data.damage_rule != "Increase or decrease": _control(k,"damage_type","Damage type")
+		_control(k,"damage_amount","Amount" if data.damage_rule=="Add damage" else "Percentage")
+		if data.damage_rule=="Add damage": _control(k,"damage_max","Range maximum (0 for fixed)")
+		_control(k,"allow_damage_override","Allow this weapon to change the amount")
+	if data.damage_rule in ["None","Increase or decrease"]: _control(k,"damage_type","Penetration type")
+	_control(k,"penetration",data.damage_type+" penetration")
+	_control(k,"allow_penetration_override","Allow this weapon to change penetration")
+	_control(k,"trait_value","Added value")
+
+
+func _effect_choices() -> void:
+	_back_row()
+	_help("Add effect","Permanent weapon effects belong to a trait. A skill can also supply its own effects.")
+	fields.existing_trait = _pick_one(work.values(id).traits,"Add to an existing trait…",_edit_trait)
+	_action("Create a new trait with this effect",10,558,_new_trait_page.bind("",true),"create_with_effect")
+	y += 44
+	_action("Find a trait with this effect",10,558,func():
+		draft_name = ""
+		_enter("Find a trait"),"find_with_effect")
+	y += 42
+
+
+func _new_effect() -> void:
+	_back_row()
+	heading.text = "Add effect   /   "+work.title(linked)
+	var current: Array = work.values(linked).effects
+	fields.link_effect = _pick_one(work.ids("Effects").filter(func(k): return k not in current),"Link a reusable effect",func(k):
+		work.edit_field(linked,"effects",current+[k])
+		_return_page())
+	_bar("Or create a local effect")
+	_text_input("local_name","Optional effect name",draft_name,func(t): draft_name = t)
+	_action("Choose trigger, target and action  ›",10,420,func():
+		var token := Book.Local.add(work,linked,"effects",{},draft_name)
+		draft_name = ""
+		if not token: return
+		expanded["edit:"+token] = true
+		_enter("Definition",token),"create_local")
+	y += 46

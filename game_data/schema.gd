@@ -127,6 +127,7 @@ static func fields(kind: String) -> Dictionary:
 	if kind in Armour.KINDS:
 		f.merge(Armour.fields(kind))
 		f.merge(COMMON)
+	Gear.extend(kind, f)
 	return f
 
 

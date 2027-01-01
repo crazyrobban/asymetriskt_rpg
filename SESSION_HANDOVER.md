@@ -1,18 +1,18 @@
 # Game Lab session handover
 
-Updated 2027-01-01 for Paul, Robert and Linus. RPG-167 covers Phase 2, Step 12B.1. See the [wording report](tools/game_lab/wording_audit.md) and the [dependency review](GAME_SYSTEM_DEPENDENCIES.md). The independent user walkthrough is open. Next is Step 12B.2.
+Updated 2027-01-01 for Paul, Robert and Linus. RPG-169 builds the first weapon editor pass on the RPG-167 beta. See the [wording report](tools/game_lab/wording_audit.md) and the [dependency review](GAME_SYSTEM_DEPENDENCIES.md). The independent user walkthrough is open. Try the [Iron Great Axe walkthrough](tools/game_lab/README.md#try-the-iron-great-axe-editor) first. The Modifiers redesign and Phase 2 Step 12B.2 are still open.
 
 ## Start here
 
-1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-167-wording` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
-2. The latest beta is [paul/RPG-167-wording](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-167-wording). Use the branch tip. Commit `9826d40` includes the previous beta `7787e56` and task claim `79a2301` from `origin/main`. Fetch and check ancestry again before starting work.
-3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-167 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
+1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-169-weapon-editor` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
+2. The latest beta is [paul/RPG-169-weapon-editor](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-169-weapon-editor). Use the branch tip. Commit `32c7502` includes the previous beta `7f015e5` and task claim `927746b` from `origin/main`. Fetch and check ancestry again before starting work.
+3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-169 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
 4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [Game Lab ideas](tools/game_lab/IDEAS.md) for **future possibilities**, including movement. Treat example values as test cases. Check the library for current values.
 5. During Game Lab discussions, “add to ideas” means update the English Game Lab board. Keep gameplay on the [Swedish general board](IDEAS.md). For mixed ideas, split the gameplay rule from its editor or test proposal and cross-link them.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md and GAME_SYSTEM_DEPENDENCIES.md on the Game Lab beta. Let's discuss Step 12B.2 before implementing anything. Walk me through saving Cold Slows as a reusable selection and what happens to Frostbound and Winterborn if the group changes.
+> Read SESSION_HANDOVER.md on the Game Lab beta. Open the Iron Great Axe editor with `--iron-axe`. Let's review the new editor before moving on to Modifiers.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
@@ -20,10 +20,16 @@ If the next request already asks for implementation, follow that request. Paul p
 
 RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and layouts are separate. Shared property definitions supply defaults, limits, units, link targets and validation. Individual records support versioned migration. RPG-148 then reduced the sample library and verified the retained data. RPG-149 completed step 4. RPG-150 completed step 5. RPG-151 completed step 6. RPG-152 completed step 7. RPG-154 completed step 8. RPG-156 completed step 9. RPG-157 completed step 10. RPG-158 completed step 11. RPG-162 completed step 12A. RPG-163 completed step 12A.1. RPG-166 completed Step 12B. RPG-167 reviewed the wording in Step 12B.1.
 
+### RPG-169 weapon editor
+
+Use `godot --path . tools/game_lab/game_lab.tscn -- --iron-axe`. See the [editor checklist](tools/game_lab/refinement_checklist.md#weapon-editor-navigation) for outstanding work. [The regression test](tests/game_lab_weapon_design.gd) uses an isolated library, including the example material and traits shown in the guide. It checks all three routes to adding effects, shared sources, independent variants, nested requirements, saving, reopening and cancelling. The on-kill check exercises the stat engine directly. It does not simulate a combat round.
+
+Godot 4.8 passed all 29 Game Lab suites, the game smoke test and a 1280 × 720 OpenGL walkthrough. Several UI runs still report leaked resources at shutdown. Inspect the detached model and torch nodes and a Control during a separate cleanup. No published definitions changed.
+
 ### Individual list inheritance
 
 - [Inheritance](game_data/inheritance.gd) resolves grant sources and filters for linked lists. Inherit all is the default. Inherit selected keeps current active grants. Preview mode changes before applying them. Existing arrays in fields retain their replacement semantics until reset. New edits live in entries. The UUID codec converts additions and patch targets. Filter and source IDs are already UUIDs and may outlive their grants.
-- [Tests](tests/game_lab_inheritance.gd) exercise Frostbite, armour with type and material, real numeric fields on effects and modifiers, backups, conflict handling and publication. Keep the 112 shared files unchanged. Weapon materials can supply tags. Full material calculations and exposed trait settings remain later work.
+- [Tests](tests/game_lab_inheritance.gd) exercise Frostbite, armour with type and material, real numeric fields on effects and modifiers, backups, conflict handling and publication. Keep the 112 shared files unchanged. Weapon materials can supply tags and traits, scale weight and base damage, and set base durability. Exposed trait and effect numbers can vary per weapon.
 - The existing pickers use per-entry edits. [Selective resets and source comparisons](tools/game_lab/inheritance_changes.gd) are available to code. The [agreed interface](tools/game_lab/refinement_checklist.md#agreed-inheritance-controls-after-rpg-150) still needs controls, indicators and review history. Test Save, Cancel and individual resets when building it.
 
 ### Local and reusable entries

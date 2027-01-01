@@ -50,6 +50,7 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 	categories.append_array(unit.traits + unit.perks + unit.armour + unit.accessories)
 	for trait_id in equipment.get("traits", []):
 		if trait_id not in categories: categories.append(trait_id)
+	var trait_settings: Dictionary = Library.Entries.resolve(book,weapon,"traits").settings if weapon in book.rows else {}
 	var tags: Array = equipment.get("tags", []).duplicate()
 	tags.append_array(extra.get("tags", []))
 	for piece in unit.armour:
@@ -98,6 +99,8 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 				# inline entries retain separate identities even with equal fields.
 				var fx: String = token
 				var params: Dictionary = settings.get(token, {})
+				if trait_settings.has(id):
+					params = params.merged(Library.Weapons.parameters(book,id,token,trait_settings[id]),true)
 				if token.begins_with("@"):
 					var use := book.record(token)
 					if use.shared:

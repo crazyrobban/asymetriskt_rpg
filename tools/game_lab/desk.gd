@@ -149,8 +149,8 @@ func _ready() -> void:
 	surface(Rect2(0, 660, 1280, 60), Color("142332"))
 	discard_button = button(self, Rect2(12, 672, 97, 35), "Discard", discard)
 	status = label(self, Rect2(122, 662, 291, 54), "", 13, DIM)
-	toggle = button(self, Rect2(419, 672, 98, 35), "Extend", func(): view(0 if view_mode == 1 else 1))
-	full = button(self, Rect2(524, 672, 120, 35), "Full screen", func(): view(0 if view_mode == 2 else 2))
+	toggle = button(self, Rect2(419, 672, 98, 35), "Extend", func(): view([1,0,3,2][view_mode]))
+	full = button(self, Rect2(524, 672, 120, 35), "Full screen", func(): view([3,2,1,0][view_mode]))
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	last_weapon = button(self, Rect2(652, 672, 238, 35), "", func(): jump(weapon, "Moveset"))
 	last_weapon.clip_text = true
@@ -407,6 +407,8 @@ func populate() -> void:
 	duplicate_button.position.x = 11 if equipment else 130
 	duplicate_button.size.x = 232 if equipment else 113
 	duplicate_button.disabled = not selected
+	duplicate_button.text = "Create variant" if category=="Traits" else "Duplicate"
+	duplicate_button.add_theme_font_size_override("font_size",13 if category=="Traits" else 14)
 	list.position.y = 212 if category in ["Weapons", "Armour"] else (171 if gear else (131 if motions else 93))
 	list.size.y = (501 if equipment else 544) - list.position.y
 	search.placeholder_text = "Find a motion or variant" if motions else "Search in list"
@@ -491,21 +493,23 @@ func redraw_all() -> void:
 
 func view(mode: int) -> void:
 	view_mode = mode
-	column.visible = mode != 2
-	side.visible = mode == 0
+	column.visible = mode in [0,1]
+	side.visible = mode in [0,3]
 	column.position.x = 213 if mode == 0 else 0
-	inspector.position.x = [469, 256, 0][mode]
+	inspector.position.x = [469, 256, 0, 213][mode]
 	guidance.visible = mode != 0
 	guidance.position.x = inspector.position.x + 814
-	focused.size.x = 176 if mode == 1 else 427
+	focused.size.x = [427,176,427,219][mode]
 	var tip := guidance.get_node("Tip") as Label
 	tip.size.x = focused.size.x
 	tip.text = "Save as draft saves this entry. Save all saves every edit. Publish separately to update the game."
 	focused.text = "Hover over a setting to see what it does and where the value comes from.\n\nEnter a value to change it here. Restore base follows the parent or default again."
-	toggle.text = "Collapse" if mode == 1 else "Extend"
-	full.text = "Exit full" if mode == 2 else "Full screen"
-	tint(toggle, mode == 1)
-	tint(full, mode == 2)
+	toggle.text = "‹ Library" if side.visible else "Library ›"
+	full.text = "‹ List" if column.visible else "List ›"
+	toggle.tooltip_text = "Hide the library" if side.visible else "Show the library"
+	full.tooltip_text = "Hide the entry list" if column.visible else "Show the entry list"
+	tint(toggle, not side.visible)
+	tint(full, not column.visible)
 
 
 func _backup_path(index: int) -> String:
@@ -768,7 +772,7 @@ func prompt(action: String) -> void:
 		build_weapon.emit(category, "")
 		return
 	intent = action
-	ask_name.title = action + "   ·   " + category
+	ask_name.title = "Create a variant" if category=="Traits" and action=="Duplicate" else action + "   ·   " + category
 	input.text = book.title(selected) if action == "Rename" else (book.title(selected) + " copy" if action == "Duplicate" else "")
 	input.placeholder_text = "Name"
 	ask_name.popup_centered(Vector2i(430, 125))

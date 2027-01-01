@@ -46,7 +46,23 @@ A type holds the settings a family of weapons shares. A weapon is an individual 
 
 Try linking a trait on Great Axe, then adding another in **Frostbite → Traits**. Later additions on Great Axe reach Frostbite alongside its own trait. Other axes do not gain Frostbite’s addition. The same trait granted twice is active once. Independent numerical modifiers can stack. Save keeps edits in the working library. Cancel discards the editor session. Publishing remains separate.
 
-The [inheritance model](../../game_data/inheritance.gd) supports selected grants, individual sources, numeric entry overrides and conflict checks. The [change inventory](inheritance_changes.gd) supports selective resets. Their dedicated controls are planned for the editor phase. Weapon materials and configurable trait parameters are still pending.
+The [inheritance model](../../game_data/inheritance.gd) supports selected grants, individual sources, numeric entry overrides and conflict checks. The [change inventory](inheritance_changes.gd) supports selective resets. In Traits, switch between inheriting all traits and keeping selected ones. Disabled grants can be restored individually.
+
+### Try the Iron Great Axe editor
+
+Open **Game Data → Weapons → Iron great axe → Edit weapon** or launch `godot --path . tools/game_lab/game_lab.tscn -- --iron-axe`. The two arrows in the browser collapse the library and item list independently. In the editor a dot marks a changed section. **Save weapon** saves the weapon and linked edits to the project draft together. **Cancel** discards this session. Publish separately.
+
+1. In [Physical properties](../../docs/screenshots/game-lab-weapon-physical.png), select or create one material. It supplies durability and scales type weight and base damage. Entering the inherited amount again restores inheritance. An existing override stays fixed while its base changes. Set a project icon and model under [Identity](../../docs/screenshots/game-lab-weapon-identity.png). The minimum price sums material and trait values. Add a bonus to raise it.
+2. In [Skills](../../docs/screenshots/game-lab-weapon-skills.png), expand **Overhead**, disable it and restore its availability. Compare the assignment with **Additional granted skills**, which expands the pool without filling a slot. Check inherited and locally authored conditions under **Requirements**.
+3. In **Effects → + Add effect**, choose an assigned trait, create a new trait or search for a trait that already grants the effect. Try **Create a new trait with this effect**, enter **Executioner**, continue and link **Second wind**. Its on-kill reward adds 10 stamina to the wielder. [Expand the effect](../../docs/screenshots/game-lab-weapon-effects.png) to inspect its source, trigger and explanation.
+4. In [Traits](../../docs/screenshots/game-lab-weapon-traits.png), edit only the numbers the trait exposes or create a variant to change its contents for this axe. A variant keeps links to shared effects and copies owned effects independently. Editing a shared definition affects other users when saved. Try assigning a second trait linked to the same effect. [Expand the grouped row](../../docs/screenshots/game-lab-weapon-groups.png) to compare both sources. Search and filters apply to one source at a time.
+5. The weapon type supplies one physical damage type. Inspect the [damage breakdown](../../docs/screenshots/game-lab-weapon-damage.png) after adding a trait. In this example, 30% additional frost damage from 80 slashing gives 24 frost and 104 total. Increasing an absent damage type has no effect. Damage conversion takes from the primary amount.
+
+The screenshots use isolated example data. No character bonuses are included. The damage breakdown and asset preview are for authoring. Wear, equipment checks, progression unlocks, new combat events and standalone statuses still need gameplay support. The existing Modifiers editor remains available. Older direct weapon effects remain visible.
+
+Run `godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapon_design.gd` to repeat the isolated test. For screen captures, replace `--headless` with `--rendering-method gl_compatibility --resolution 1280x720` and append `-- --screenshot`. Images go under `.godot/`.
+
+### Create a weapon family
 
 Use search, wielding and combat method together in [Weapon types](../../docs/screenshots/game-lab-type-filters.png) or **Weapons**. A type that supports both grips matches either grip filter. The weapon list also filters by type, including its descendants. Try this example on a feature branch.
 

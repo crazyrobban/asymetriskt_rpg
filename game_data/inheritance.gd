@@ -36,6 +36,11 @@ static func valid(book, row: Dictionary) -> bool:
 				elif not book.Ids.valid(source): return false
 				if not changes[source] is Dictionary: return false
 				for field in changes[source]:
+					if key == "traits" and str(field).begins_with("fx:"):
+						var parts: PackedStringArray = field.split(":")
+						if parts.size() != 3 or not book.Ids.valid(parts[1]) or parts[2] not in ["chance","amount","duration"]: return false
+						if not book._valid_property(book.properties("Effects")[parts[2]],changes[source][field]): return false
+						continue
 					if not fields.has(field) or not book._valid_property(fields[field], changes[source][field]): return false
 					if not fields[field].numeric and specs[key].target_kind not in book.Local.KINDS: return false
 				if not book.Local.owned(row, book.Local.field_links(book, specs[key].target_kind, changes[source])): return false
@@ -84,7 +89,7 @@ static func resolve(book, id: String, key: String, skip_local := false) -> Dicti
 	var disabled := []
 	var missing := []
 	var material_owner := ""
-	if key == "tags" and book.rows[id].kind in ["Weapons","Weapon types"]:
+	if key in ["tags","traits"] and book.rows[id].kind in ["Weapons","Weapon types"]:
 		material_owner = book.origin(id,"material")
 	if book.rows[id].kind == "Armour" and key in book.S.Armour.COMBINED_LINKS:
 		var links := {}
@@ -247,8 +252,16 @@ static func _clear_patch(edit: Dictionary, target: String, source: String) -> vo
 
 # Reusable entries accept any schema-valid field. Other resource kinds
 # retain the original numeric parameter rules.
-static func override_value(book, id: String, key: String, source: String, target: String, field: String, value: Variant) -> bool:
+static func override_value(book, id: String, key: String, source: String, target: String, field: String, value: Variant, effect := "") -> bool:
 	var spec = book.properties(book.record(target).kind).get(field)
+	var base_value = book.values(target).get(field)
+	if effect:
+		if key != "traits" or effect not in book.values(target).effects: return false
+		var fx: Dictionary = book.values(effect).merged(resolve(book,target,"effects").settings.get(effect,{}),true)
+		if not fx.get("expose_" + field,false): return false
+		spec = book.properties("Effects")[field]
+		base_value = fx[field]
+		field = book.Weapons.param(book,effect,field)
 	if not spec or not book._valid_property(spec, value): return false
 	if not spec.numeric and book.record(target).kind not in book.Local.KINDS: return false
 	var row: Dictionary = book.rows[id]
@@ -256,7 +269,7 @@ static func override_value(book, id: String, key: String, source: String, target
 	var origin: String = LOCAL if source == id else book.rows[source].uuid
 	for grant in resolve(book, id, key, source != id).active:
 		if grant.source != source or grant.id != target: continue
-		var base = book.values(target)[field]
+		var base = base_value
 		if source != id: base = grant.params.get(field, base)
 		var patch: Dictionary = edit.get_or_add("patches", {}).get_or_add(target, {}).get_or_add(origin, {})
 		if book.Store._equivalent(value, base):

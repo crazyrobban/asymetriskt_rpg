@@ -10,6 +10,7 @@ func _editor() -> void:
 	if creating: _shell("NEW WEAPON    /    " + work.title(parent_id), "Create weapon", _save)
 	else: _shell(prefix + "    /    " + work.title(id), "Save weapon type" if is_type else "Save weapon", _save)
 	_layout()
+	_begin_design()
 	_nav()
 	open_group("Identity" if creating else "Physical")
 	notice.text = "Save writes this definition to the project library. Publish separately when you are ready."
@@ -25,11 +26,14 @@ func _save() -> void:
 	var issue := _name_error(row.title)
 	if row.note.length() > 240: issue = "Shorten the description in Identity to 240 characters or fewer."
 	if not is_type and not row.parent: issue = "Choose a weapon type in Identity."
-	if not issue: issue = work.validate()
+	if not issue: issue = work.validate(true, true)
 	if issue:
 		_warn(issue)
 		return
-	if not _commit(_changed_profiles()): return
+	var changes := _changed_profiles()
+	for key in work.rows:
+		if key != id and key not in changes and work.rows[key] != live.rows.get(key): changes.append(key)
+	if not _commit(changes): return
 	if pending_weapon:
 		applied.emit(id)
 		_resume_weapon(id)
@@ -39,12 +43,13 @@ func _save() -> void:
 
 
 func _nav() -> void:
-	var groups := ["Identity"]
-	for name_text in Gear.GROUPS:
-		if Gear.active(work, id, name_text): groups.append(name_text)
-	groups.append("Property groups")
-	var sections := {"PROPERTIES": groups, "COMBAT": ["Skills", "Animations", "Proficiency", "AI behaviour"],
-		"ADDITIONAL": ["Traits", "Effects", "Modifiers", "Tags"]}
+	var groups := ["Identity","Physical","Damage","Impact","Defence","Requirements"]
+	if Gear.active(work,id,"Ammunition"): groups.append("Ammunition")
+	var sections := {"PROPERTIES": groups, "ABILITIES": ["Skills","Traits","Effects","Modifiers"],
+		"ADDITIONAL": ["Stats","Proficiency","Tags","References","Animations","AI behaviour","Property groups"]}
+	if is_type:
+		for key in ["Ranged combat","Magic"]:
+			if Gear.active(work,id,key): sections.ADDITIONAL.append(key)
 	_menu(sections)
 
 
@@ -63,19 +68,36 @@ func _marks() -> void:
 	for title in markers:
 		var b: Button = markers[title]
 		var dirty := false
-		var keys: Array = property_groups.get(title, [])
+		var keys: Array = property_groups.get(title, []).duplicate()
+		keys.append_array(_extra_keys(title))
 		if title == "Proficiency":
 			dirty = row.get("levels") != initial.get("levels") or not _changed_profiles().is_empty()
 		elif title == "Identity":
 			dirty = row.title != initial.title or row.note != initial.note or row.parent != initial.parent
 		elif title in ["Skills", "Animations"]:
 			dirty = row.moves != initial.moves
-			keys = ["moveset"]
+			keys.append("moveset")
 		for key in keys:
 			if row.fields.get(key) != initial.fields.get(key) or Book.Entries.rule(row, key) != Book.Entries.rule(initial, key): dirty = true
-		b.text = "  " + ("+  Property groups" if title == "Property groups" else title) + ("    •" if dirty else "")
+		b.text = "  " + _page_label(title) + ("    •" if dirty else "")
 		tint(b, group == title)
 		if group != title: b.add_theme_stylebox_override("normal", style(PANEL, 4, 3))
+
+
+func _begin_design() -> void:
+	pass
+
+
+func _extra_keys(_title: String) -> Array:
+	return []
+
+
+func _page_label(title: String) -> String:
+	return title
+
+
+func _design_page(_title: String) -> bool:
+	return false
 
 
 func open_group(title: String) -> void:
@@ -87,7 +109,8 @@ func open_group(title: String) -> void:
 	scroll.scroll_vertical = 0
 	y = 0
 	_marks()
-	if title == "Identity": _identity_page()
+	if _design_page(title): pass
+	elif title == "Identity": _identity_page()
 	elif title == "Property groups": _group_page()
 	elif Gear.GROUPS.has(title):
 		_intro("Enter a different value to change it here. Restore base follows the original setting again.")
@@ -105,7 +128,7 @@ func _explain(key: String) -> void:
 	var spec: Book.S.Property = work.properties(kind)[key]
 	var shared := work.affected_weapons(id, "", key)
 	var note := "Saved for balancing. This setting has no gameplay effect yet."
-	if not Gear.EXTRA.has(key):
+	if Book.S.WEAPON.has(key):
 		note = "This setting affects axe combat in Playtest."
 		if key in ["reach", "mass", "push", "stagger"]: note += " Test its effect against the training dummy."
 	var context := "Default    " + _value(spec.default_value, spec.unit) + "\nBase    " + _value(_base(key), spec.unit) + "   ·   " + _source(key)
@@ -181,7 +204,6 @@ func _identity_page() -> void:
 			put(body, check, Rect2(8 + i * 182, y, 181, 37))
 			fields[key] = check
 		y += 56
-	_identity_info()
 
 
 func _group_page() -> void:
