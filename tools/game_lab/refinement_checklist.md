@@ -1394,7 +1394,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 ### Weapon editor navigation
 
 - [ ] Under **Properties**, show **Identity**, **Physical properties**, **Damage** and **Requirements** for the Iron Great Axe. Include durability and effectiveness in Physical properties. Show **Ammunition** only when relevant.
-- [ ] Under **Abilities**, group **Skills**, **Traits**, **Effects** and **Modifiers**. Under **Additional**, group [Stats](#weapon-stats-overview), **Proficiency**, **Tags** and **References**. Use the same organisation when creating and editing a weapon.
+- [ ] Under **Abilities**, group **Skills**, **Traits**, [Effects](#weapon-effects-overview) and **Modifiers**. Under **Additional**, group [Stats](#weapon-stats-overview), **Proficiency**, **Tags** and **References**. Use the same organisation when creating and editing a weapon.
 - [ ] Offer **Open in Animation** and **Try in Playtest** for the selected weapon. Follow the [navigation rules](#following-links-between-editors) on return. Keep character data out of weapon inspection. Review existing settings before relocating fields so that saved values and overrides survive.
 
 ### Weapon skill slots
@@ -1444,6 +1444,19 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] **Incompatible traits** — Mark Permanently Dull as incompatible with Sharpenable. Try both assignment orders and an inherited conflict. Explain which traits conflict and link to both sources. Offer to disable or replace one. Never silently remove a trait.
 - [ ] **Required traits** — Make Edge Retention require Sharpenable. Inheriting Sharpenable satisfies the rule. Disabling its last active source should show “Edge Retention requires Sharpenable” with a way to add or restore it. Allow draft saves but block publication for missing required traits or incompatible pairs.
 - [ ] **Optional warnings** — Try a designer warning when two traits convert all physical damage to different types. Show the explanation and links to both traits. A warning alone allows publication and leaves damage calculations unchanged.
+
+### Weapon effects overview
+
+In **Weapons → Iron Great Axe → Effects**, show **Effect**, **Trigger**, **Chance** and **Source** in a read-only overview. Keep [**+ Add effect**](#adding-effects-to-a-weapon) available. Make changes through the source or effect editor.
+
+- [ ] Expand **Weapon effects** by default. Try Apply Chilled on a successful hit with a 25% chance from Deep Freeze.
+- [ ] Collapse **Skill effects** by default and show the count. Expand to see Knock Down from Heavy Cleave.
+- [ ] Collapse **Disabled effects** by default and show the count. Disable the only source of an effect and verify that it moves here. Restore the source and verify the counts update.
+- [ ] [Link each effect and its sources](#following-links-between-editors). Open Apply Chilled to inspect the effect or Deep Freeze to inspect the trait that grants it.
+- [ ] Link the applied status separately. Open Chilled to see what the status does and return to the same weapon draft.
+- [ ] Keep permanent numerical modifiers in their property sections. Show Deep Freeze’s added frost damage and penetration under **Damage** without duplicating them as triggered effects.
+- [ ] Show the [weapon on its own](#inspecting-a-weapon-on-its-own). Changing the wielder or applying a temporary buff during Playtest must leave the overview unchanged.
+- [ ] Show each shared effect once with all its sources. Disable one source and check that another active source keeps the effect active. Keep independent local effects separate even if their names match.
 
 ### Adding effects to a weapon
 
