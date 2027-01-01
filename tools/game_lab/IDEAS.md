@@ -3,7 +3,8 @@
 Keep future Game Lab ideas here in English. For a proposal that spans the editor and the game, describe the tool or experiment here and link to the [gameplay idea in Swedish](../../IDEAS.md). The [guide](README.md) describes the current beta. The [refinement checklist](refinement_checklist.md#proposed-implementation-priorities) sets the agreed priorities. Earlier design sketches below may overlap work already done. Names, layouts and numbers are examples to try.
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
-- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Weapon materials](#materials-by-weapon-part) · [Material cost and item value](#material-cost-and-item-value) · [Craftsmanship](#craftsmanship) · [Rarity blueprints](#rarity-blueprints) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
+- [Itemization](#itemization) · [Weapon materials](#materials-by-weapon-part) · [Material cost and item value](#material-cost-and-item-value) · [Craftsmanship](#craftsmanship) · [Rarity blueprints](#rarity-blueprints)
+- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
@@ -80,6 +81,48 @@ Start with predefined kinds and a common editor. Later, let designers build cate
 
 New behaviours such as placement, weight detection or restraint still need Godot code.
 
+## Itemization
+
+These are open design and balance decisions for the team. Use the existing Game Lab definitions to record agreed values where possible. The examples below are discussion material. No new editor features are required to make these decisions.
+
+- [ ] **Base properties by item type.** Which values should every axe of the same type inherit? Agree on starting damage, weight, reach and other relevant properties for each type. How should a Great Axe differ from a Hand Axe before materials and traits apply?
+- [ ] **Material values.** What unit do we use for each material? How much is one unit of iron, mithril, oak or leather worth? Which item properties does each material change, and by how much?
+- [ ] **Crafting.** What does it take to make each item? Which ingredients and quantities are required, and what can the crafter choose?
+- [ ] **[One or several materials](#materials-by-weapon-part).** Does one material describe the whole axe, or can the head, shaft and grip use different materials? Which choices affect gameplay?
+- [ ] **[Rarity](#rarity-blueprints).** What makes an item Common, Uncommon or Rare? Should its material or traits set a minimum rarity?
+- [ ] **[Craftsmanship](#craftsmanship).** Can two otherwise identical axes differ in quality? What determines that quality, and what does it change?
+- [ ] **[Item value calculation](#material-cost-and-item-value).** How do the item type, materials, traits, craftsmanship and rarity affect the finished item's gold value? Should the team be able to set a higher value for an individual item?
+
+### Ideas to consider
+
+#### Materials by weapon part
+
+Keep one primary material in the [initial weapon editor](refinement_checklist.md#example-of-creating-frostbite). If [crafting with multiple materials](../../IDEAS.md#material-i-olika-vapendelar) becomes useful, try an optional **Materials by part** section. For example, Frostbite could have a mithril head, an oak shaft, a leather grip and silver decoration.
+
+Change only the shaft and preview which properties would change and why. Check that the same material bonus cannot apply twice through the primary material and a part. Existing weapons should keep their values without requiring parts.
+
+#### Material cost and item value
+
+Show **Material cost** beside the finished item's **Gold value**. Give each material a price per unit. Multiply that price by the quantity the recipe uses and add up the costs for all materials. Use the recipe quantities even if the finished item weighs less.
+
+Try an Iron Great Axe with these example prices. Two iron ingots at 5 gold each cost **10 gold**. If the axe type is worth 40 gold with ordinary iron included and a trait adds 10 gold, the axe is worth **50 gold**. Adding the iron again would charge for it twice.
+
+Compare the planned [item valuation and merchant prices](refinement_checklist.md#item-valuation-and-merchant-prices) with an alternative that starts from material cost and adds the value of the work and any extra traits. Show how each result was calculated. Discuss whether the calculated value should be a minimum designers can raise and reset to automatic. Keep merchant offers separate.
+
+#### Craftsmanship
+
+Revisit whether **Craftsmanship** belongs in Identity as an optional measure of how well an item was made. Keep it out of the initial weapon form.
+
+Compare two Iron Great Axes of the same type, material and rarity. Try Standard and Masterwork and show how each affects the [calculated gold value](refinement_checklist.md#item-valuation-and-merchant-prices). Check that quality is counted only once. Discuss separately whether craftsmanship should affect combat properties or come from crafting.
+
+#### Rarity blueprints
+
+Explore reusable definitions for Common, Uncommon, Rare and other tiers. Let designers set their order, colour and guidance for typical materials, traits and effects. Compare items with those guidelines and explain unusual choices. A future loot generator could use the same definitions. Keep scarcity separate from combat power and [craftsmanship](#craftsmanship). A ceremonial axe can be harder to find than a stronger iron axe.
+
+**Simpler option to discuss.** A material or trait can specify the lowest rarity an item with it can have. Use the highest requirement among the material and distinct traits the item actually grants, including inherited ones. Default to Common when nothing requires a higher tier. Show what set the minimum, let the designer choose a higher tier and offer a reset to automatic. Test Frostbite with an Uncommon material and a Rare trait. Removing the trait should lower the automatic minimum while preserving a deliberate higher choice.
+
+Keep [gold value](refinement_checklist.md#item-valuation-and-merchant-prices) out of the rarity calculation. If rarity influences price, check that the material or trait has not already been priced for the same scarcity.
+
 ## Shared definitions
 
 Keep linked definitions in separate Godot `.tres` resources that open from the editor. Let runtime nodes handle movement, animation and hit detection. Use the same resolver for the game and the lab. Heavy Attack combines an animation, requirements, stamina cost, a swept weapon hit check, physical damage, Stagger, interruption rules, follow-ups and AI guidance.
@@ -91,34 +134,6 @@ Keep linked definitions in separate Godot `.tres` resources that open from the e
 | Crushing Strike | 130% | 35 | 0 | Armour damage and a chance of knockdown |
 
 Parry could use different clips for an axe, sword, dagger or shield. A warhammer might share Light Attack, Heavy Attack, Shaft Bash and Parry while adding a smashing overhead blow. Try the same components on a locked door with an animation, a consumed lockpick and an unlock effect.
-
-### Materials by weapon part
-
-Keep one primary material in the [initial weapon editor](refinement_checklist.md#example-of-creating-frostbite). If [crafting with multiple materials](../../IDEAS.md#material-i-olika-vapendelar) becomes useful, try an optional **Materials by part** section. For example, Frostbite could have a mithril head, an oak shaft, a leather grip and silver decoration.
-
-Change only the shaft and preview which properties would change and why. Check that the same material bonus cannot apply twice through the primary material and a part. Existing weapons should keep their values without requiring parts.
-
-### Material cost and item value
-
-Show **Material cost** beside the finished item's **Gold value**. Give each material a price per unit. Multiply that price by the quantity the recipe uses and add up the costs for all materials. Use the recipe quantities even if the finished item weighs less.
-
-Try an Iron Great Axe with these example prices. Two iron ingots at 5 gold each cost **10 gold**. If the axe type is worth 40 gold with ordinary iron included and a trait adds 10 gold, the axe is worth **50 gold**. Adding the iron again would charge for it twice.
-
-Compare the planned [item valuation and merchant prices](refinement_checklist.md#item-valuation-and-merchant-prices) with an alternative that starts from material cost and adds the value of the work and any extra traits. Show how each result was calculated. Discuss whether the calculated value should be a minimum designers can raise and reset to automatic. Keep merchant offers separate.
-
-### Craftsmanship
-
-Revisit whether **Craftsmanship** belongs in Identity as an optional measure of how well an item was made. Keep it out of the initial weapon form.
-
-Compare two Iron Great Axes of the same type, material and rarity. Try Standard and Masterwork and show how each affects the [calculated gold value](refinement_checklist.md#item-valuation-and-merchant-prices). Check that quality is counted only once. Discuss separately whether craftsmanship should affect combat properties or come from crafting.
-
-### Rarity blueprints
-
-Explore reusable definitions for Common, Uncommon, Rare and other tiers. Let designers set their order, colour and guidance for typical materials, traits and effects. Compare items with those guidelines and explain unusual choices. A future loot generator could use the same definitions. Keep scarcity separate from combat power and [craftsmanship](#craftsmanship). A ceremonial axe can be harder to find than a stronger iron axe.
-
-**Simpler option to discuss.** A material or trait can specify the lowest rarity an item with it can have. Use the highest requirement among the material and distinct traits the item actually grants, including inherited ones. Default to Common when nothing requires a higher tier. Show what set the minimum, let the designer choose a higher tier and offer a reset to automatic. Test Frostbite with an Uncommon material and a Rare trait. Removing the trait should lower the automatic minimum while preserving a deliberate higher choice.
-
-Keep [gold value](refinement_checklist.md#item-valuation-and-merchant-prices) out of the rarity calculation. If rarity influences price, check that the material or trait has not already been priced for the same scarcity.
 
 ### Hierarchical tags
 
