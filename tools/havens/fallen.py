@@ -8,8 +8,9 @@ FLESH, VISAGE, MAIL, HAIR = range(40,44)
 SKIN = ['b88d76','8b604c','cea891','aa7e68']
 HAIR_TONE = ['766159','35231c','70533e','48291e']
 WARDS = ['824238','3d5962','856544','613538']
-LEATHERS = ['613728','4e2421','331e18','845832','241819','c69455','855027',
-            '453333','38333c','c8ac89','51545c','4b3432','777b89','aba07d','858382','705347']
+# Worn hide and dark fittings follow the same dyes as the living watch.
+LEATHERS = ['572e19','401b13','301e15','734c2a','120f0c','a27d49','754f2a',
+            '453333','38333c','ad8f63','3e3d39','4b3432','555753','a89f81','77766f','705347']
 
 
 def read(file):
@@ -41,8 +42,8 @@ def dressed(layer, surface, p, color, uv, index):
         style = (color[:,3]*255).round().astype(int)%16
         tones = [rgb(s) for s in LEATHERS]
         tones[7] = rgb(WARDS[index])
-        dye = np.array(tones)[style]
-        kind = np.where(style==14,MAIL,np.where(np.isin(style,[5,6,12,13]),METAL,LEATHER))
+        dye = np.array(tones)[style]*(.69+.31*color[:,0:1])
+        kind = np.where(style==14,MAIL,np.where(np.isin(style,[5,6,10,12,13]),METAL,LEATHER))
         uv = uv/1000.
     return np.column_stack((dye,np.broadcast_to(kind,count)/255.)),uv
 

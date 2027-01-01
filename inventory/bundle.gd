@@ -3,15 +3,34 @@ extends Node3D
 ## nearby alternatives so a pile of drops cannot obscure the fight.
 
 const Gear := preload("res://inventory/gear.gd")
+const Livery := preload("res://player/armor/livery.gd")
+const Pouch := preload("res://inventory/tied_pouch.gd")
+# Use a lozenge present in the shipped font. A system fallback for a filled
+# diamond can leave Label3D without a glyph on a minimal Windows install.
+const MARKER_FONT := preload("res://assets/menu/cinzel.ttf")
+const MARKER := "◊"
+const BANDS := {"Light": 1, "Medium": 2, "Heavy": 3}
+static var _shapes: Dictionary[int, ArrayMesh] = {}
 var label := Label3D.new()
 
 
 func _init(item: String) -> void:
 	name = item
-	_section(0.0, 0.17, 0.1, 0.165, "8b4e2c")
-	_section(0.17, 0.23, 0.165, 0.08, "6c3921")
-	_section(0.23, 0.25, 0.085, 0.085, "edbc70")
-	_section(0.25, 0.305, 0.06, 0.105, "a76238")
+	var piece := MeshInstance3D.new()
+	var bands := 0
+	var dye := Livery.PLAIN
+	if Gear.ARMOR.has(item):
+		var armor: Dictionary = Gear.ARMOR[item]
+		bands = BANDS[armor.tier]
+		dye = Livery.OUTFITS[armor.style]
+	elif item == "Hat":
+		dye = Livery.RANGER
+	if not _shapes.has(bands):
+		_shapes[bands] = Pouch.new().tie(bands)
+	piece.mesh = _shapes[bands]
+	piece.material_override = Pouch.for_family(dye)
+	piece.rotation.y = TAU * fposmod(item.hash() * 0.618034, 1.0)
+	add_child(piece)
 	highlight(false)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.visibility_range_end = 10
@@ -19,24 +38,11 @@ func _init(item: String) -> void:
 
 
 func highlight(selected: bool) -> void:
-	label.text = Gear.item_name(name) if selected else "◆"
+	label.font = null if selected else MARKER_FONT
+	label.text = Gear.item_name(name) if selected else MARKER
 	label.position.y = 0.80 if selected else 0.39
-	label.font_size = 30 if selected else 19
+	label.font_size = 30 if selected else 23
 	label.modulate = Color("ffe4af") if selected else Color("f5c376")
+	if String(name) in Gear.RELIC_ITEMS:
+		label.modulate = Color("ecd9ff") if selected else Color("cea0ff")
 	label.outline_size = 8 if selected else 4
-
-
-func _section(low: float, high: float, bottom: float, top: float, color: String) -> void:
-	var shape := CylinderMesh.new()
-	shape.radial_segments = 10
-	shape.height = high - low
-	shape.bottom_radius = bottom * 0.7
-	shape.top_radius = top * 0.7
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(color)
-	shape.material = material
-	var piece := MeshInstance3D.new()
-	piece.mesh = shape
-	piece.position.y = (low + high) / 2.0
-	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	add_child(piece)

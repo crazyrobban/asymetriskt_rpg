@@ -2,8 +2,10 @@ extends SceneTree
 ## Use temporary slots for inventory actions, reloads and body shape checks.
 
 const Gear := preload("res://inventory/gear.gd")
+const Bundle := preload("res://inventory/bundle.gd")
 const Slots := preload("res://characters/slots.gd")
 const Model := preload("res://player/class_model.gd")
+const Dyes := preload("res://player/armor/livery.gd")
 const Footwork := preload("res://player/footwork.gd")
 
 const OUTFIT := Gear.CLOTHES
@@ -35,6 +37,7 @@ func key(code: Key) -> void:
 func run() -> void:
 	Slots.directory = saves.get_current_dir()
 	check_fit()
+	check_bundles()
 	check_torch_motion()
 	check(Slots.create(0, "Astrid", "Mage", {"height": 205, "gender": "Female"}) == OK, "Slot creation")
 	change_scene_to_file("res://levels/test_level.tscn")
@@ -43,7 +46,7 @@ func run() -> void:
 	var panel: Node = current_scene.inventory
 	await key(KEY_I)
 	check(paused and panel.get_node("Screen").visible, "Inventory should pause solo play")
-	check(panel.gear.cells.size() == Gear.ITEMS.size() and panel.gear.worn == 0, "Starter items missing")
+	check(panel.gear.cells.size() == Gear.STARTER_COUNT and panel.gear.worn == 0, "Starter items missing")
 	for item in ["Hat", "Cape", "Shirt", "Gloves", "Pants", "Shoes", "Axe", "Greatsword",
 			"Greataxe", "Staff", "Sword", "Shield", "RoundShield", "Mace", "Dagger", "SecondDagger"]:
 		var tile := panel.board.get_node(item) as Control
@@ -80,9 +83,13 @@ func run() -> void:
 	await key(KEY_ESCAPE)
 	check(not paused and not current_scene.escape_menu.visible, "Esc should close only inventory")
 	await process_frame
-	check(panel.bundles.get_node(first).label.text == Gear.item_name(first) and
-			panel.bundles.get_children().filter(func(drop): return drop.label.text == "◆").size() == 1,
+	var markers: Array = panel.bundles.get_children().filter(func(drop): return drop.label.text == Bundle.MARKER)
+	check(panel.bundles.get_node(first).label.text == Gear.item_name(first) and markers.size() == 1,
 			"The F target alone should have a nameplate")
+	if markers.size() == 1:
+		var label: Label3D = markers[0].label
+		check(label.font == Bundle.MARKER_FONT and Bundle.MARKER_FONT.has_char(Bundle.MARKER.unicode_at(0)),
+				"Drop markers must have a glyph in the bundled font")
 	await key(KEY_F)
 	check(gear.ground.size() == 1 and panel.bundles.get_child_count() == 1, "Expected exactly one pickup")
 	var remaining: String = gear.ground.keys()[0]
@@ -103,11 +110,24 @@ func run() -> void:
 	check(Slots.create(1, "Paul", "Rogue") == OK, "Second slot")
 	var other := Gear.new(Slots.active)
 	check(other.worn == 0 and other.ground.is_empty(), "Slot inventories leaked")
-	for item in Gear.ITEMS:
-		check(other.drop(item, Vector3(49.8, 0, 49.8), 0), "Drop failed at edge")
+	check(other.cells.size() == Gear.STARTER_COUNT, "Wrong starter kit")
+	other.relics.assign(Gear.RELIC_ITEMS)
+	other.recover_drops()
+	var collection := other.cells.keys()
+	check(collection.size() == Gear.ITEMS.size(), "Full collection does not fit")
+	for item in collection:
+		check(other.drop(item, Vector3(49.8, 0, 49.8), 0), "Drop failed at edge for " + item)
+		if not other.ground.has(item):
+			quit(1)
+			return
+		for previous in other.ground:
+			if item != previous:
+				check(other.ground[item].distance_to(other.ground[previous]) >= .24, "Overlapping drops")
 		check(absf(other.ground[item].x) <= Gear.EDGE and absf(other.ground[item].z) <= Gear.EDGE,
 				"Lost drop off edge")
-	for item in Gear.ITEMS:
+	other = Gear.new(Slots.active)
+	check(other.ground.size() == collection.size(), "Reload lost pouches at corner")
+	for item in collection:
 		check(other.pickup(item, Vector3(49.8, 0, 49.8)), "Edge pickup failed")
 	var broken := Gear.new({"slot": 3})
 	check(not broken.toggle("Shirt") and not broken.drop("Hat", Vector3.ZERO, 0)
@@ -116,6 +136,29 @@ func run() -> void:
 	if not failed:
 		print("PASS: wardrobe fit, item ownership, equipment, drop, pickup, slot isolation and reload")
 	quit(1 if failed else 0)
+
+
+func check_bundles() -> void:
+	var shapes := {}
+	for item in Gear.ITEMS:
+		var drop := preload("res://inventory/bundle.gd").new(item)
+		var pouch: MeshInstance3D = drop.get_child(0)
+		var tier := ""
+		var family := Dyes.RANGER if item == "Hat" else Dyes.PLAIN
+		if Gear.ARMOR.has(item):
+			tier = Gear.ARMOR[item].tier
+			family = Dyes.OUTFITS[Gear.ARMOR[item].style]
+		check(pouch.material_override.get_shader_parameter("family") == family, "Pouch dye " + item)
+		if shapes.has(tier):
+			check(shapes[tier] == pouch.mesh, "Unshared pouch " + item)
+		else:
+			var radius := 0.0
+			for p: Vector3 in pouch.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				radius = maxf(radius, Vector2(p.x, p.z).length())
+			check(radius * 2.0 < Gear.BUNDLE_GAP, "Pouch can overlap another drop")
+			check(not shapes.values().has(pouch.mesh), "Missing tier straps " + tier)
+			shapes[tier] = pouch.mesh
+		drop.free()
 
 
 func check_torch_motion() -> void:

@@ -8,7 +8,6 @@ const HighhavenLife := preload("res://levels/world/north_road/havens/highhaven_l
 const Ashwick := preload("res://levels/world/north_road/havens/ashwick.gd")
 const Dunmourn := preload("res://levels/world/north_road/havens/dunmourn.gd")
 const StreetWear := preload("res://levels/world/north_road/havens/street_wear.gd")
-const Day := preload("res://levels/world/north_road/havens/day.gd")
 const Inn := preload("res://levels/world/tavern/inn.gd")
 const Arrival := preload("res://levels/world/north_road/arrival.gd")
 const Journey := preload("res://interface/journey.gd")
@@ -34,7 +33,6 @@ var current_zone := -1
 var _sails: Array[Node3D] = []
 var directions: Wayfinder
 var route_map: RouteMap
-var day: Day
 var quarters: Array[Quarter] = []
 var street_time := 0.0
 var _drift := 0.0
@@ -155,9 +153,6 @@ func _build(value: int) -> void:
 	$Player/Orbit/Shoulder/Camera3D.far = Stream.SIGHT
 	$Sun.light_cull_mask &= ~Inn.INSIDE
 	plan = Route.new(value)
-	if not day:
-		day = Day.new($WorldEnvironment.environment, $Sun)
-	day.sunrise()
 	_sails.clear()
 	quarters.clear()
 	street_time = 0.0
@@ -175,7 +170,7 @@ func _build(value: int) -> void:
 	if is_queued_for_deletion():
 		return
 	tavern.open_for_business(self)
-	day.illuminate(spawn.origin.z, 0.0, 0.0)
+	_weather_at(0.0, spawn.origin.z, tavern.shelter(spawn.origin))
 	_update_area(spawn.origin, true)
 
 
@@ -309,9 +304,10 @@ func _process(delta: float) -> void:
 	for bird in _crows:
 		bird.advance(street_time, delta, p, guests)
 	var darkness := 0.0
-	if plan.cave.contains(p.x, p.z) and p.y < plan.height(p.x, p.z) - 1.0:
+	var underground := plan.cave.contains(p.x, p.z) and p.y < plan.height(p.x, p.z) - 1.0
+	if underground:
 		darkness = smoothstep(4.0, 9.0, plan.cave.entrance.y - p.y)
-	day.illuminate(p.z, indoors, darkness)
+	_weather_at(street_time, p.z, indoors, darkness, underground)
 	for sail in _sails:
 		sail.rotate_z(delta * 0.31)
 	if tavern.service.ordering:

@@ -2,6 +2,7 @@ extends MeshInstance3D
 ## A tailored wool sheet simulated locally on each observer. Pin the
 ## shoulder seam to the final animated torso, then fit the weapon carrier.
 
+const Tailoring := preload("res://inventory/tailoring.gd")
 const Weave := preload("res://player/armor/cloth_weave.gd")
 const Contact := preload("res://player/armor/cloth_contact.gd")
 const Livery := preload("res://player/armor/livery.gd")
@@ -25,6 +26,12 @@ var _solved := PackedVector3Array()
 var _pending := 0.0
 var _rig: Skeleton3D
 var _weave: Weave
+var _pattern: Dictionary
+var _treatment := 0
+var length: int:
+	get: return _weave.cut
+var wind_response: float:
+	get: return 0.16 if length == Tailoring.LONG else 1.45
 var _contact: Contact
 var _fabric := ShaderMaterial.new()
 var _time := 0.0
@@ -40,6 +47,7 @@ func _init(rig: Skeleton3D, look: Dictionary) -> void:
 	var fit: float = look.fit / 100.0
 	var fat: float = look.fat / 100.0
 	var female: bool = look.gender == "Female"
+	_pattern = {"fit": fit, "fat": fat, "female": female}
 	_weave = Weave.new(fit, fat, female)
 	_contact = Contact.new(rig, fit, fat, female)
 	points.resize(COUNT)
@@ -53,23 +61,37 @@ func _init(rig: Skeleton3D, look: Dictionary) -> void:
 	mesh = panel
 	custom_aabb = AABB(Vector3(-1.3, -0.2, -0.7), Vector3(2.6, 2.2, 2.4))
 	_fabric.shader = FABRIC
-	_fabric.set_shader_parameter("relief", preload("res://player/skin/relief.png"))
 	material_override = _fabric
 	cast_shadow = SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	Livery.dye(_fabric, Livery.PLAIN)
 	reset()
 
 
-func tailor(family: int, gear: int) -> void:
+func refinish(treatment: int) -> void:
+	if treatment == _treatment:
+		return
+	_treatment = treatment
+	Livery.dye(_fabric, _contact.family, treatment)
+
+
+func tailor(family: int, gear: int, cloth := 0) -> void:
 	_contact.hip_gear(Vector3.ZERO, Vector3.ZERO, 0.0)
 	_backed = bool(gear & (Gear.HEAVY | Gear.ITEMS.Staff | Gear.SHIELDS))
 	_contact.shield = bool(gear & Gear.SHIELDS)
+	_contact.paired_daggers = bool(gear & Gear.ITEMS.SecondDagger)
 	if not _backed:
 		_contact.tension = 0.0
-	if family == _contact.family:
+	var treatment := Tailoring.read(cloth, "Cape")
+	var cut := Tailoring.cut(cloth)
+	if family == _contact.family and treatment == _treatment and cut == length:
 		return
 	_contact.family = family
-	Livery.dye(_fabric, family)
+	_treatment = treatment
+	Livery.dye(_fabric, family, treatment)
+	if cut != length:
+		_weave = Weave.new(_pattern.fit, _pattern.fat, _pattern.female, cut)
+		reset()
+		return
 	_contact.pose()
 	for i in range(COLS, COUNT):
 		points[i] = _contact.resolve(points[i], 0.04)
@@ -119,7 +141,7 @@ func advance(delta: float, speed: float, floor_y: float, stow := 0.0,
 	# Solve at a fixed rate even on a variable-refresh display. Only the
 	# completed steps feed back into the integrator. Between those steps
 	# display a short prediction with the *current* shoulder pins.
-	var air := frame.basis.inverse() * Wind.at(_rig) * 2.2
+	var air := frame.basis.inverse() * Wind.at(_rig) * wind_response
 	_pending += delta
 	points = _solved
 	while _pending >= STEP - 0.0000001:
@@ -175,7 +197,7 @@ func _finish(i: int, p: Vector3, floor_y: float) -> Vector3:
 	edge.y = minf(edge.y, -0.012)
 	var result := above + edge.limit_length(_weave.drop[i - COLS] * 1.045)
 	result = _contact.resolve(result, floor_y)
-	if _contact.floor_axis.y > 0.99:
+	if _contact.floor_axis.y > 0.99999:
 		result.y = minf(result.y, above.y)
 	return result
 
@@ -218,6 +240,13 @@ func _step(pins: Transform3D, motion: Transform3D, air: Vector3, floor_y: float)
 		# Light bias toward the cut of the fabric, strongest near the yoke.
 		var target := rest.lerp(pins * rest, upper)
 		var bias := (target - p) * Vector3(23.0, 5.0, 6.0) * (1.0 + 4.0 * upper)
+		if length == Tailoring.LONG and rest.y < 0.38:
+			# Heavier cloth at the back resists flipping forward between
+			# the ankles. Ground drag dissipates a turn without pinning it.
+			var grounded := 1.0 - smoothstep(floor_y, floor_y + 0.13, _contact.floor_axis.dot(p))
+			velocity *= 1.0 - 0.31 * grounded
+			bias.z += (rest.z - p.z) * 58.0
+			bias += _gravity * 1.4 * (1.0 - smoothstep(0.04, 0.33, rest.y))
 		var shelter := _contact.tension * (smoothstep(0.59, 0.77, p.y) if _contact.shield else 1.0)
 		var force := _gravity + drag * (1.0 - 0.71 * shelter) + bias
 		var prediction := p + velocity * STEP + force * STEP * STEP

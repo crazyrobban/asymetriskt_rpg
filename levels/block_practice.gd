@@ -23,6 +23,7 @@ const PACK_LIMIT := 6
 func _ready() -> void:
 	super()
 	_prepare_materials()
+	inventory.offer_relics()
 	_track_enemy(raider)
 	imp_timer.timeout.connect(_spawn_imp)
 	$ClearResult.timeout.connect(result.hide)
@@ -94,7 +95,7 @@ func _track_enemy(enemy: Enemy) -> void:
 	if enemy is Demon:
 		enemy.weapon_deflected.connect(player.attack.deflect)
 	if enemy.xp_reward > 0:
-		enemy.defeated.connect(player.gain_xp.bind(enemy.xp_reward), CONNECT_ONE_SHOT)
+		enemy.defeated.connect(inventory.combat_reward.bind(enemy.xp_reward, enemy), CONNECT_ONE_SHOT)
 	enemy.defeated.connect(_show_result.bind(enemy.display_name + " defeated"))
 
 

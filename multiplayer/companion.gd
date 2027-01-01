@@ -56,7 +56,7 @@ func restore_pose(pose: Dictionary) -> void:
 	rotation.y = pose.heading
 	var climb: Vector4 = pose.get("climb", Vector4.ZERO)
 	update_target(position, rotation.y, 0.0, jumping or climb != Vector4.ZERO, sneaking, is_blocking,
-			pose.gear, dodge.move, dodge.phase, pose.sheathed, climb)
+			pose.gear, dodge.move, dodge.phase, pose.sheathed, climb, pose.get("cloth", 0))
 	model.climb.follow(_climb, 1.0)
 	reset_physics_interpolation()
 
@@ -77,7 +77,7 @@ func start_attack(weapon_id: int, move: int, origin: Vector3, left: bool) -> voi
 
 func update_target(destination: Vector3, heading: float, speed: float,
 		in_jump: bool, in_sneak: bool, blocking: bool, equipment: int,
-		dodge_move: int, dodge_phase: float, sheathed := false, climb := Vector4.ZERO) -> void:
+		dodge_move: int, dodge_phase: float, sheathed := false, climb := Vector4.ZERO, cloth := 0) -> void:
 	_climb = climb if model.base_class == "Rogue" else Vector4.ZERO
 	if _climb.x != 0.0:
 		attack.cancel()
@@ -100,9 +100,13 @@ func update_target(destination: Vector3, heading: float, speed: float,
 	sneaking = in_sneak
 	is_blocking = blocking
 	brandish.sync(equipment, sheathed)
-	if equipment != model.human.equipment or model.human.sheathed != sheathed:
-		if equipment != model.human.equipment:
-			model.human.wear(equipment)
+	var changed := equipment != model.human.equipment or \
+			Melee.Gear.Tailoring.cut(model.human.tailoring) != Melee.Gear.Tailoring.cut(cloth)
+	if not changed:
+		model.human.refinish(cloth)
+	if changed or model.human.sheathed != sheathed:
+		if changed:
+			model.human.wear(equipment, cloth)
 		model.human.sheathed = sheathed and model.human.weapon_id != 0
 		var staff_strike := attack.use_left and attack.weapon_id == Melee.Gear.ITEMS.Staff
 		var active_id := model.human.off_id if staff_strike and not sheathed else model.human.drawn_id

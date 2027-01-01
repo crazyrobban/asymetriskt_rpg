@@ -100,6 +100,9 @@ func _outfit_fov() -> float:
 	var model = portrait.model
 	var human = model.human
 	var body := clampf(model.appearance.height * 0.146, 25.0, 31.0)
+	# Let brims and crests clear the armor heading at maximum height.
+	if human.equipment & Gear.SLOT_MASKS.Hat:
+		body *= 1.055
 	# Keep both tips in view after a half turn, including a staff in the off hand.
 	if human.off_id == Gear.ITEMS.Staff:
 		return 43.0

@@ -4,12 +4,17 @@ extends Control
 signal activated
 signal drop_requested
 
-const CELL := 28
+const CELL := 21
 
 var icon: Texture2D
+var original: Texture2D
 var rating := 0
+var rare := false
+var damaged := false
+var dye := Color.TRANSPARENT
 var equipped := false
 var suggested := false
+var previewed := false
 var _held := false
 var _hovered := false
 
@@ -21,7 +26,24 @@ static func weapon_icon(item: String) -> Texture2D:
 	return load("res://assets/inventory/%s.png" % icon_name)
 
 
+# A dye sheet contains two rows of four transparent renderings. The sheet
+# is loaded only while a matching icon is displayed.
+func dyed_icon(shade: int, cut: String) -> Texture2D:
+	if not shade:
+		return original
+	var item := String(name)
+	if item == "Cape":
+		item += cut
+	var picture := AtlasTexture.new()
+	picture.atlas = load("res://assets/inventory/dyes/%s.webp" % item.to_snake_case())
+	var extent := picture.atlas.get_width() / 4
+	picture.region = Rect2(((shade - 1) % 4) * extent, ((shade - 1) / 4) * extent, extent, extent)
+	picture.filter_clip = true
+	return picture
+
+
 func _ready() -> void:
+	original = icon
 	focus_mode = FOCUS_ALL
 	visibility_changed.connect(_clear_pointer)
 	mouse_filter = MOUSE_FILTER_PASS
@@ -78,19 +100,25 @@ func _draw() -> void:
 	var bounds := Rect2(Vector2.ZERO, size).grow(-2)
 	var fill := Color("393023") if equipped else Color("1a2830")
 	var edge := Color("cd9d56") if equipped else Color("657078")
+	if rare:
+		fill = Color("392f3d") if equipped else Color("292135")
+		edge = Color("b18bd4")
 	draw_rect(bounds, fill.lightened(0.08) if bright else fill)
 	draw_rect(bounds, Color("ffd58c") if bright else edge, false, 1.5 if bright else 1.0)
-	if suggested:
+	if previewed:
+		draw_rect(bounds, Color("72d2bb42"))
+		draw_rect(bounds, Color("9cebd4"), false, 2.0)
+	elif suggested:
 		draw_rect(bounds, Color("f6c3672c"))
 		draw_rect(bounds, Color("fff1bf") if bright else Color("f8c569"), false, 2.0)
-	var area := bounds.grow(-6 if equipped else -3)
+	var area := bounds.grow(-6 if equipped else -1)
 	if equipped:
 		area.size.y -= 21
 	else:
 		if rating:
-			area.size.y -= 14
-			draw_string(ThemeDB.fallback_font, Vector2(0, bounds.end.y - 3), "%d%%" % rating,
-					HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color("f1c782"))
+			area.size.y -= 11
+			draw_string(ThemeDB.fallback_font, Vector2(0, bounds.end.y - 2), "%d%%" % rating,
+					HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color("ffac93") if damaged else Color("f1c782"))
 		# Short marks keep the underlying cell dimensions legible.
 		for x in [bounds.position.x, bounds.end.x - 6]:
 			for y in range(CELL, int(size.y), CELL):
@@ -100,3 +128,13 @@ func _draw() -> void:
 	var ratio := area.size / icon.get_size()
 	var scaled := icon.get_size() * minf(ratio.x, ratio.y)
 	draw_texture_rect(icon, Rect2(area.get_center() - scaled / 2, scaled), false)
+	if damaged:
+		var chip := bounds.position + Vector2(7, 7)
+		draw_circle(chip, 6, Color("351917"))
+		draw_circle(chip, 5, Color("ff946b"))
+		draw_line(chip - Vector2(0, 3.5), chip + Vector2(0, 0.75), Color("351917"), 2)
+		draw_circle(chip + Vector2(0, 2.8), 1, Color("351917"))
+	if dye.a > 0.0:
+		var center := Vector2(bounds.end.x - 7, bounds.position.y + 7)
+		draw_circle(center, 6, Color("f5e1b4"))
+		draw_circle(center, 5, dye)

@@ -99,7 +99,14 @@ func lighting(level: Node) -> Array:
 	var environment: Environment = level.get_node("WorldEnvironment").environment
 	var sky := environment.sky.sky_material as ShaderMaterial
 	check(sky != null and sky.get_shader_parameter("clouds") is Texture2D, "Missing cloud layers")
-	return [level.get_node("Sun").rotation, environment.fog_light_color,
+	# Walking all ten sections takes longer than jumping straight to section
+	# three. Compare the same seed at the same two times in the forecast.
+	var z: float = level.player.position.z if level.scene_file_path == Road.resource_path else 0.0
+	level._weather_at(0.0, z)
+	var clear := environment.fog_light_color
+	level._weather_at(level.weather.ends[1] + 1.0, z)
+	check(clear != environment.fog_light_color, "Rain did not change the valley haze")
+	return [level.get_node("Sun").rotation, clear, environment.fog_light_color,
 			sky.get_shader_parameter("offset"), sky.get_shader_parameter("cover")]
 
 

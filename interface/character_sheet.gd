@@ -36,7 +36,7 @@ class WornItem extends BaseButton:
 		icon = board.get_node(item).icon if bit else null
 		detail = ""
 		if bit and Gear.ARMOR.has(item):
-			detail = "%d%%" % Gear.ARMOR[item].rating
+			detail = "%d%%" % board.gear.protection(bit)
 		elif bit & Gear.SHIELDS:
 			detail = "%d/%d" % [board.gear.durability[item], Gear.MAX_DURABILITY]
 		elif bit & Gear.WEAPONS:
@@ -227,7 +227,7 @@ func _combat() -> void:
 	Style.text(self, "Combat", 56, 486, 316, 25, Style.GOLD, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
 	Style.rule(self, 56, 511, 316)
 	_stat(539, weapon, "%d dmg   ·   %.2f s" % [damage, cooldown])
-	_stat(572, "Armor protection", "%d%%" % Gear.armor_rating(human.equipment))
+	_stat(572, "Armor protection", "%d%%" % Gear.armor_rating(human.equipment, human.tailoring))
 	_stat(605, "Block reduction", block)
 	_stat(638, DODGES[_dodge], "%d stamina" % Dodge.COST)
 

@@ -225,6 +225,16 @@ Use `--cave` instead of `--zone=1` to start near the cave for a playtest. See [t
 
 Edit [the area profiles](levels/world/north_road/biomes.gd) to tune the eight 500 × 800 m terrain sections and two side valleys. Each section has five sites. Keep fields and rivers on `LOWLAND` or `WOODS` terrain. Place side exits between sites, away from bridge landings. Use `Route.area_at(x, z)` to distinguish a side valley from the main road at the same latitude.
 
+#### Weather on the road
+
+North Road and Explore Valley alternate between sun, overcast skies and [rain](docs/screenshots/environment/rain.jpg). Each seed has its own timing. The party shares the forecast through the town clock. Step inside the Amber Hart or descend into the cave for shelter. Rain on the roof grows quieter. The **Sound effects** slider controls the [rain loop](tools/environment/rain.py).
+
+For a solo playtest, add `-- --weather=fast` to run six times faster through the forecast. Use `--weather=clear`, `--weather=clouds` or `--weather=rain` to hold one sky. These switches have no effect in co-op.
+
+```sh
+godot --path . levels/world/valley.tscn -- --seed=681 --weather=rain
+```
+
 ### The three sanctuaries
 
 [Watch the 90-second tour](docs/screenshots/sanctuaries.mp4) · [Starting points](docs/screenshots/sanctuary-menu.jpg) · [Art sources](tools/havens/README.md)
@@ -588,14 +598,15 @@ Godot stores each slot locally under `user://characters/`. Older saves keep your
 
 ### Equip weapons and clothing
 
-Press **I** to open the [inventory](docs/screenshots/inventory.png). Equipment slots sit to the left of a 16 × 16 backpack. Drag the character preview on the right to rotate it.
-The starter kit includes six complete armor sets, robes, a Ranger hood, a cape, a sword, mace, axe, two daggers, a greatsword, greataxe, staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
+Press **I** to open the [inventory](docs/screenshots/field-stats.png). Equipment slots sit to the left of the 24 × 21 backpack. In the preview on the right, drag to rotate, scroll over a piece to [zoom in](docs/screenshots/field-inspection.png) and right-drag to pan. Scroll back out to see the whole outfit. The same controls work on the **P** character page.
 
-- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/item-stats.png). Every item shows its remaining durability. Weapons also show the damage breakdown and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The Ranger hood and cape are cosmetic.
+The starter kit includes nine complete armor sets, robes, a Ranger hood, a cape, a torch, a sword, a mace, an axe, two daggers, a greatsword, a greataxe, a staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
+
+- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/field-stats.png). Every item shows its remaining durability. Weapons also show the damage breakdown and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The Ranger hood is cosmetic. A cape prevents the rain penalty to stamina recovery.
 - Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. Headgear, handwear and footwear take 2 × 2 cells. Chest armor, pants, cape, shield and weapons take 2 × 3 cells.
-- Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a pouch. Browse dropped items beneath the backpack to see their direction and distance. Close with **I** or **Esc**, walk within two metres and press **F** to collect the named pouch.
+- Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a pouch. Light, medium and heavy armor pouches have one, two and three straps respectively. Browse dropped items beneath the backpack to see their direction and distance. Close with **I** or **Esc**, walk within two metres and press **F** to collect the named pouch.
 
-Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves automatically pack the items in your bag. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
+Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves keep valid item positions and use the extra columns for new pieces if their usual places are full. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
 
 #### Placeholder weapon stats
 
@@ -611,41 +622,90 @@ Normal hits deal the sum of the three damage types. Both daggers use the same va
 | Greataxe | 0 | 7 | 3 | 10 |
 | Staff | 0 | 0 | 10 | 10 |
 
-Every item starts at **100 / 100 durability**. Only shields currently lose durability. Older saves convert each shield’s remaining durability to the same percentage on the new scale, rounded to the nearest point.
+#### Armor condition and repair
+
+[Compare the three conditions on Celestial plate](docs/screenshots/tailoring/condition.jpg)
+
+Starter gear begins at **100 / 100 durability**. A hit that costs HP takes one point from each worn garment, including your hood and cape. Dodged and fully blocked hits spare clothing. [Shields](#shield-blocking) wear separately.
+
+| Condition | Durability | Protection |
+| --- | ---: | --- |
+| Pristine | 90–100 | Full, with crisp edges and polished hardware |
+| Normal | 31–89 | Full, with scuffed edges and worn fabric |
+| Damaged | 0–30 | Lose a quarter of the piece’s rating, rounded to the nearest point with a minimum loss of one for armor |
+
+A [damaged piece](docs/screenshots/tailoring/damaged.jpg) has an orange marker. Hover to compare its current and repaired ratings. A 40% steel chest piece still absorbs 40% on the hit that drops it to 30 durability, then absorbs 30% on subsequent hits. Garments stay usable at zero.
+
+**I → Tailor → [Mend all](docs/screenshots/tailoring/mend.jpg) → Apply** restores the armor and clothing you wear or carry to 100 for free in the prototype. Shields and dropped gear keep their condition. **Undo mend** keeps your other edits. **Escape** discards everything in the preview.
 
 #### Armor sets and protection
 
-Press **I** to try on a set. The first six pairs of backpack columns hold complete sets on a new character. Each helmet, chest piece, pair of gloves, pair of pants and pair of boots fits your character independently. Try a scale helmet with plate gauntlets and robes, then drag the preview to see the fit. Closed plate helmets tuck away facial hair until you remove them.
+![Brigandine and Cutthroat armor, front and back with matching capes](docs/screenshots/field-armor.jpg)
 
-[Compare the original and fitted sets](docs/screenshots/armor-collection.jpg) · [Watch the armor and cloaks in motion](docs/screenshots/armor-collection.mp4) · [Fit another set](tools/armor/README.md)
+Hover over a piece or focus it with the keyboard. **Hold Shift** to [preview the complete set](docs/screenshots/field-preview.png). The five matching pieces light up. Rotate or zoom while holding Shift, then release to see your own gear again. This leaves your save, damage reduction and appearance in co-op unchanged. Retrieve any dropped pieces first.
 
-The inventory header shows the combined protection. Each point absorbs 1% of incoming damage. The game rounds the amount absorbed to the nearest HP and leaves at least 1 HP of damage on an unblocked hit. Weight classes do not change movement speed.
+On a new character, each set occupies two backpack columns. Equip any combination of head, chest, hand, leg and foot pieces. The closed plate helms and both masked hoods hide facial hair until removed.
+
+- [**Nightjar**](docs/screenshots/nightjar.jpg) (columns 17–18) is a second light set for Rogues and Assassins. The reinforced cowl, pointed leather shoulders and knife harness leave both hands free. Its three sheathed throwing knives are decorative. All classes can wear the set.
+- **Cutthroat** (columns 3–4) pairs a masked hood with a laced leather jack, cloth wraps, breeches and soft-soled boots. It suits Rogues and Assassins. All classes can wear it. Equip both daggers and press **H** to see a sheath at each hip.
+- **Brigandine** (columns 9–10) combines a kettle helm, a coat of plates riveted under cloth, steel half-vambraces, tassets and half-greaves. Turn the model to see the two straps on the inside of each arm. The metal protects the outside.
+
+[Compare the seven refitted outfits](docs/screenshots/field-lineup.jpg) · [See four players in Highhaven](docs/screenshots/field-party.jpg) · [Watch the armor and cloaks in motion](docs/screenshots/field-armor.mp4) · [Fit another set](tools/armor/README.md)
+
+The inventory header shows the current combined protection. The table gives full values. Each point absorbs 1% of incoming damage. The game rounds the amount absorbed to the nearest HP and leaves at least 1 HP of damage on an unblocked hit. Weight classes do not change movement speed.
 
 | Tier | Set | Helmet | Chest | Gloves or gauntlets | Pants | Boots | Total |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Light | Robes | — | 10 | — | Locked | — | 10% |
+| Light | Cutthroat | 2 | 11 | 2 | 3 | 2 | 20% |
+| Light | Nightjar | 3 | 12 | 2 | 4 | 2 | 23% |
 | Light | Leather | 2 | 15 | 2 | 4 | 2 | 25% |
 | Medium | Iron chain mail | 3 | 20 | 3 | 6 | 3 | 35% |
+| Medium | Brigandine | 4 | 22 | 4 | 7 | 3 | 40% |
 | Medium | Iron scale mail | 4 | 25 | 4 | 8 | 4 | 45% |
 | Heavy | Oriental (samurai) | 5 | 30 | 5 | 10 | 5 | 55% |
 | Heavy | Iron plate | 6 | 35 | 6 | 12 | 6 | 65% |
 | Heavy | Steel plate | 7 | 40 | 7 | 14 | 7 | 75% |
+| Heavy | Celestial | 8 | 40 | 7 | 15 | 8 | 78% |
+| Heavy | Infernal | 7 | 42 | 8 | 14 | 7 | 78% |
+| Heavy | Death | 8 | 39 | 8 | 14 | 9 | 78% |
 
-[Robes](docs/screenshots/armor-inventory.png) return any equipped pants to the backpack and lock the leg slot until you remove or replace the robes. If the pants cannot fit, the swap leaves the current outfit intact. You can still wear a helmet, gloves or gauntlets, and boots from any set with robes.
+**Robes** return any equipped pants to the backpack and lock the leg slot until you remove or replace the robes. If the pants cannot fit, the swap leaves the current outfit intact. You can still wear a helmet, gloves or gauntlets, and boots from any set with robes.
+
+#### Very Rare armor
+
+[Compare all three with Nightjar light armor](docs/screenshots/relics/armory.jpg)
+
+| [Celestial](docs/screenshots/relics/Celestial.jpg) | [Infernal](docs/screenshots/relics/Infernal.jpg) | [Death](docs/screenshots/relics/Death.jpg) |
+| --- | --- | --- |
+| ![Silver winged plate with pale stones](docs/screenshots/relics/Celestial.jpg) | ![Blackened plate with a horned helm](docs/screenshots/relics/Infernal.jpg) | ![Dark plate with ribbed chest and skull visor](docs/screenshots/relics/Death.jpg) |
+| Small inlaid stones give off a faint light. | A few embers rise from the armor. | Raised ribs and an ivory-colored visor catch the light. |
+
+To try all three, open **Combat Practice → I → [Try relics](docs/screenshots/relics/trial.jpg)**. Choose a set below the backpack, mix pieces and dyes, then close the inventory to fight. **Set condition** changes every borrowed garment to [Damaged](docs/screenshots/relics/borrowed-wear.jpg) (20), Normal (60) or Pristine (100). It leaves your own kit untouched. XP and loot pause while the kit is on loan. **End trial** restores the original inventory, including dropped gear. Leaving the arena also returns the loan.
+
+Each XP-paying defeat in Combat Practice or against the co-op raider gives each player one personal roll. Each family has a **1 in 500** chance. A win selects a piece you have yet to find with 18–100 durability. A completed family gives no more drops. Revived imps grant no second reward.
+
+Look for the purple [pouch marker](docs/screenshots/relics/pickup.jpg) near the enemy and press **F** within two metres. Check **I** for direction and distance. [Very Rare gear](docs/screenshots/relics/details.jpg) has a violet border. Finds, including uncollected pouches, belong to the character who rolled them.
 
 #### Ranger leather
 
 Equip the five leather pieces in the first pair of backpack columns for **25% protection**. Drag the preview to see how the layered shoulders, belt, gloves, knee guards and boots fit your character. Swap the helmet for the **Ranger hood** to leave **23% protection**. Older saves keep the same items. The old wide-brimmed hat becomes the hood.
 
-[Compare the old and new models](docs/screenshots/ranger-comparison.jpg) · [See all three classes](docs/screenshots/ranger-armor.jpg) · [Watch the set in motion](docs/screenshots/ranger-armor.mp4)
+[Original Ranger fitting study](docs/screenshots/ranger-comparison.jpg) · [Current outfits](docs/screenshots/field-lineup.jpg)
 
 #### Cloaks
 
-Equip **Brown cape** in the Back slot. Its [color and crest](docs/screenshots/cloak-livery.jpg) follow the chest piece, even in a mixed set. Try a blue sun with steel plate or a [purple moon and stars with robes](docs/screenshots/cloak-inventory.png). Remove the chest piece or put the cape back in your pack to restore the brown fabric.
+Equip the cape in **Back** to stay dry. Outdoors in the rain, an uncovered player becomes [Soaked](docs/screenshots/tailoring/soaked.jpg). Stamina recovers at **14 instead of 20 points per second**. Any [cape](docs/screenshots/tailoring/tooltip.jpg) prevents this, even when damaged. Remove it in the rain to reapply the penalty. Enter the inn or cave, or wait for the rain to stop, to clear it.
+
+Open **I → Tailor** or press **T** over clothing in the bag or on your character. Turn the model to check the fit. Use the slot buttons and arrows to try other pieces without equipping them.
+
+- [Short](docs/screenshots/tailoring/Short.jpg) reaches the thighs and [Medium](docs/screenshots/tailoring/Medium.jpg) reaches the calves. Both stir in the breeze. [Long](docs/screenshots/tailoring/Long.jpg) trails on the ground and hardly moves in the wind.
+- Each cut, hood and armor piece shares eight dyes. Choose Crimson, Amber, Moss, Teal, Indigo, Plum, Ivory or Charcoal. **Match outfit** uses the selected dye on all displayed clothing. **Original** restores the piece's own palette. The original cape follows the chest piece, including [existing crests](docs/screenshots/field-crests.jpg). Nightjar, the rare sets and all dyed capes use plain cloth.
+- **Apply** saves colors, length and any requested repairs. Previewing a condition alone never alters durability. Changes in a travel kit last for that trip. Other players see your equipped choices, including after a host change.
 
 Sprint, turn sharply, crouch and stop. The shoulders stay pinned as the cloth moves around the legs and settles. Out in the valley, gusts catch the folds. Back up to a village wall or turn beside a tree to see the hem slide over it. Press **H** to stow a greatsword, greataxe, staff or shield and watch the straps and fabric move together. Each co-op client simulates the cloth locally. It adds no armor or movement penalty.
 
-[Arming sword](docs/screenshots/sword.png) · [Inventory](docs/screenshots/ranger-inventory.png) · [Clothing fit](docs/screenshots/ranger-fit.jpg) · [Picking up a drop](docs/screenshots/pickup.png)
+[Arming sword](docs/screenshots/sword.png) · [Inventory](docs/screenshots/field-stats.png) · [Clothing fit](docs/screenshots/field-inspection.png) · [Picking up a drop](docs/screenshots/pickup.png)
 
 ### Shield blocking
 
@@ -714,11 +774,15 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | Command | Checks |
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Check the effects preview, Apply, Cancel, display rollback, shadows, volume and persistence across restarts |
+| `godot --path . --audio-driver Dummy --script tests/armor_finishes.gd` | Render every piece with eight dyes, three conditions and the three Very Rare effects. Run with a display. |
 | `godot --path . --audio-driver Dummy --script tests/world_effects.gd` | Measure sharpening at 0, 50 and 100, check light spill and compare HUD pixels. Repeat with `--rendering-method forward_plus --rendering-driver vulkan` for FSR. Append `-- --full-hd` for 1080p. |
 | `godot --headless --path . --script tests/graphics_drivers.gd` | Check driver filtering, pending changes, startup settings and recovery. Omit `--headless` to test the installed graphics drivers. |
 | `godot --path . --audio-driver Dummy --script tests/frame_limits.gd` | Measure FPS in the solo level with VSync off and on. Run on a display above 30 Hz without forced frame timing. |
 | `godot --headless --path . --script tests/upscaling.gd` | Load invalid and unsupported FSR presets. Repeat on OpenGL to check the disabled selector. |
 | `godot --path . --audio-driver Dummy --rendering-method forward_plus --rendering-driver vulkan --script tests/upscaling.gd -- --full-hd` | Check the actual 3D buffers, compare HUD pixels across presets and restore the original resolution and MSAA. Omit `-- --full-hd` on smaller displays. |
+| `godot --headless --path . --fixed-fps 60 --script tests/weather.gd` | Check 40 forecasts, wet terrain, shelter, cape changes and stamina recovery |
+| `godot --headless --path . --script tests/weather_party.gd -- 2` | Share a forecast between the inn and the street |
+| `godot --headless --path . --script tests/weather_party.gd -- 4` | Check four players, local exposure and a dyed hood and cape during transitions |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all eight terrain sections and both bridges in both directions while tracking camps, vendors and dropped gear |
 | `godot --headless --path . --fixed-fps 60 --script tests/market.gd` | Check vendor positions, civilian clothing, displays, side access and greeting clearance across four town seeds |
 | `godot --headless --path . --fixed-fps 60 --script tests/streaming.gd` | Check section limits, memory, rapid reversals, dropped gear, river effects, town services, respawn and interrupted builds |
@@ -786,12 +850,17 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/cinder_duel.gd` | Fight with all three classes using player inputs and check pursuit against sprinting opponents |
 | `godot --headless --path . --fixed-fps 60 --script tests/shields.gd` | Shield armor, durability, breakage, swaps, drops, legacy saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
+| `godot --headless --path . --fixed-fps 60 --script tests/relics.gd` | Drop odds, one payout per enemy, trial kit isolation, pouch pickup and per-character ownership |
+| `godot --headless --path . --fixed-fps 60 --script tests/equipment_codes.gd` | Check every garment pair, weapon slots, dropped items and saved equipment |
+| `godot --headless --path . --fixed-fps 60 --script tests/armor_wear.gd` | Check armor wear, protection thresholds, co-op tooltips, mending and failed saves |
+| `godot --headless --path . --fixed-fps 60 --script tests/tailoring.gd` | Use mouse and keyboard to try dyes, cancel edits and reload saved pieces |
+| `godot --headless --path . --fixed-fps 60 --script tests/cloak_lengths.gd` | Measure hem height, ground contact, wind response and weapon clearance for three cuts |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder pins, wind, body and scenery contact, weapon draws and stows, rolling, slopes, settling, frame rates and respawns |
 | `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |
 | `godot --headless --path . --fixed-fps 60 --script tests/fitted_armor.gd` | Armor clearance on twelve body variants and 2,016 animated poses, mixed slots, cape attachment and impact marks in the inventory preview |
-| `godot --headless --path . --fixed-fps 60 --script tests/armor_collection.gd` | Measure 290,304 clearances across 12,096 poses for chain, scale, samurai, both plate sets and robes. Check mixed outfits, visors and the moving robe hem |
-| `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Six full sets, mixed gear, cloak icons and tooltips, previews, robe lock, damage, drops and saves |
-| `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, damage types, durability, grid placement, torch hand conflicts, drops and legacy saves |
+| `godot --headless --path . --fixed-fps 60 --script tests/armor_collection.gd` | Measure fitted clearances across 24,192 poses for twelve outfits. Check mixed sets, half-vambrace coverage, mask clearance, visors and the moving robe hem |
+| `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Twelve full sets, mixed gear, cloak icons, read-only set previews, zoom and pan, robe lock, damage, drops and older saves |
+| `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, tooltip placement, Shift preview, damage types, durability, grid placement, torch hand conflicts, drops and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/landscape.gd` | Check seeded daylight, terrain materials, contact maps and cleanup on reroll. Omit `--headless` to read back every mesh join and the contact textures on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass contact and recovery, airborne particle visibility, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |

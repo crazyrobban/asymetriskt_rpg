@@ -177,6 +177,7 @@ func run() -> void:
 	level._process(0)
 	check(level.get_node("WorldEnvironment").environment.ambient_light_energy > 0.4,
 			"Daylight did not return after leaving the cave")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
 		print("PASS: underground cave seeds, collision, player traversal, darkness and torch")
 	quit(1 if failed else 0)

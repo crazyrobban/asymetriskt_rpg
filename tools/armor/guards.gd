@@ -7,23 +7,24 @@ const Forms := preload("res://tools/armor/forms.gd")
 
 func bracers(forms: Forms) -> void:
 	for s in [-1, 1]:
-		use(forms.sleeve(s, false))
+		use(forms.sleeve(s, false), cinched)
 		band(975, 176, 5, BARK | SEWN, 32, 13, 9)
 		var center := 62.0
-		panel(Vector2(185, 196), 20, 12, HIDE | TOOLED, func(u: float, v: float) -> Vector3:
+		panel(Vector2(179, 192), 24, 16, HIDE | SEWN, func(u: float, v: float) -> Vector3:
 			var t := 2.0 * u - 1.0
-			var w := lerpf(69.0, 107.0, v)
-			return Vector3(center + t * w, lerpf(895 + 14 * t * t, 1102 - 61 * absf(t), v),
+			var w := lerpf(67.0, 100.0, v) - 9 * pow(v * 2 - 1, 6)
+			return Vector3(center + t * w, lerpf(895 + 14 * t * t, 1099 - 41 * t * t, v),
 					9.0 + 5.0 * (1.0 - t * t))
 		, 10)
 		for y in [922, 1030]:
 			_strap(y, 21, 18, 9, center)
-			buckle(Vector3(113, y, 22), Vector2(26, 23), 4.2)
+			buckle(Vector3(122, y, 21), Vector2(28, 22), 3.9, false, BRONZE)
 			for x in [9, 81]:
 				stud(Vector3(x, y, 16), 3.9)
-		patch(Vector3(center, 974, 17), Vector2(28, 80), OXBLOOD | TOOLED, 18)
-		for y in [950, 995, 1073]:
-			stud(Vector3(center, y, 17 if y < 1040 else 14), 4.5)
+		for i in [-1, 1]:
+			var a := Vector3(center + 19 * i, 918, 15)
+			line(a, a + Vector3(8 * i, 148, 0), 15, BARK | SEWN, 13, 5, 4)
+			stud(a + Vector3(7 * i, 137, 1), 3.5, BRONZE)
 		use(forms.hand(s))
 		band(882, 23, 8, OXBLOOD | SEWN, 26, 4, 9)
 		panel(Vector2(84, 82), 13, 9, HIDE | SEWN, func(u: float, v: float) -> Vector3:
@@ -56,16 +57,16 @@ func breeches(forms: Forms) -> void:
 			var t := u * 2.0 - 1.0
 			var k := v * 2.0 - 1.0
 			return Vector3(t * (105 - 50 * k * k), 533 + k * (86 - 29 * t * t),
-					15 + 13.0 * (1.0 - t * t) * (1.0 - k * k))
+					12 + 11.0 * (1.0 - t * t) * (1.0 - k * k))
 		, 11)
-		panel(Vector2(149, 100), 14, 8, OXBLOOD | TOOLED, func(u: float, v: float) -> Vector3:
+		panel(Vector2(151, 110), 18, 12, BARK | SEWN, func(u: float, v: float) -> Vector3:
 			var t := u * 2.0 - 1.0
 			var k := v * 2.0 - 1.0
-			return Vector3(t * (78 - 15 * k * k), 535 + k * (52 - 24 * t * t),
-					23 + 13.0 * (1.0 - t * t) * (1.0 - 0.6 * k * k))
+			return Vector3(t * (78 - 15 * k * k), 535 + k * (55 - 18 * t * t),
+					17 + 12.0 * (1.0 - t * t) * (1.0 - 0.6 * k * k))
 		, 10)
 		for x in [-82, 82]:
-			stud(Vector3(x, 535, 22), 4.8)
+			stud(Vector3(x, 535, 16), 4.3, BRONZE)
 
 
 func _tassets() -> void:
@@ -77,11 +78,11 @@ func _tassets() -> void:
 		panel(Vector2(234, 187), 22, 12, tone | SEWN, func(u: float, v: float) -> Vector3:
 			var t := 2.0 * u - 1.0
 			var x := 95 + t * (107.0 + 17 * v) - 16 * (1.0 - v)
-			var bottom := y + 51.0 * absf(t) + 10 * t
+			var bottom := y + 38.0 * t * t + 18.0 * pow(t, 6) + 11 * t
 			return Vector3(x, lerpf(bottom, y + 187.0, v), 20 - 16 * v + i * 2)
 		, 9)
 		for t in [-0.74, 0.0, 0.74]:
-			var p := Vector3(81 + 109 * t, y + 51 * absf(t) + 10 * t + 16, 17 + i * 2)
+			var p := Vector3(81 + 109 * t, y + 38 * t * t + 18 * pow(t, 6) + 11 * t + 16, 17 + i * 2)
 			stud(p, 4.0)
 	line(Vector3(104, 885, 18), Vector3(78, 993, 12), 28, BARK | SEWN, 9, 10)
 	stud(Vector3(100, 905, 16), 4.8)
@@ -95,21 +96,26 @@ func gaiters(forms: Forms) -> void:
 					var z := 8.0 + 1.8 * cos(TAU * v) + 1.2 * sin(TAU * v * 3)
 					return Vector3((u - 0.5) * chart.width, 132 + v * 285, z)
 		, 11, true)
-		panel(Vector2(152, 238), 16, 15, HIDE | TOOLED, func(u: float, v: float) -> Vector3:
+		panel(Vector2(152, 238), 22, 21, HIDE | SEWN, func(u: float, v: float) -> Vector3:
 			var t := u * 2.0 - 1.0
 			var x := t * (53.0 + 42.0 * v)
 			var z := 12.0 + 4.0 * (1.0 - t * t)
 			return Vector3(x, 158.0 + 25.0 * t * t + v * (281.0 - 49.0 * t * t), z)
 		, 9)
-		band(399, 49, 18, OXBLOOD | SEWN, 36, 5, 21)
-		band(419, 11, 21, TAN, 36, 2)
+		band(398, 42, 16, BARK | SEWN, 38, 6, 14)
+		band(418, 13, 18, HIDE, 38, 3)
 		for y in [193, 340]:
 			var z := 18
 			_strap(y, 26, z, 12, 0)
 			buckle(Vector3(73, y, z + 3), Vector2(29, 27), 4.5)
 			stud(Vector3(30, y, z), 4)
-		for y in [212, 318, 399]:
-			stud(Vector3(0, y, 18 if y == 399 else 16), 4.2)
+		for j in 4:
+			for dir in [-1, 1]:
+				var pos := Vector3(dir * 18, 217 + j * 32, 16)
+				ring(pos, 5, 2.4, BRONZE, 10)
+				if j < 3:
+					line(pos + Vector3(0, 0, 1 + dir), pos + Vector3(-dir * 36, 32, 1),
+							4.6, BARK, 7, 4)
 		use(forms.foot(s))
 		_vamp()
 

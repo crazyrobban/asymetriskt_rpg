@@ -1,5 +1,7 @@
 # Beastiary
 
+The loot column describes general loot. An XP-paying defeat in Combat Practice or the co-op arena also rolls for [Very Rare armor](README.md#very-rare-armor). Each incomplete set has a separate 0.2% share of that roll.
+
 | Image | Name | XP per kill | Chance to drop loot | Implemented |
 | :---: | --- | ---: | ---: | :---: |
 | <img src="docs/screenshots/demon-imp.png" alt="Demon Imp raising its hatchet" width="128"> | [Demon Imp](README.md#fighting-demon-imps) | 20 | 2% | Yes (Combat Practice) |

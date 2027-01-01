@@ -8,6 +8,7 @@ uniform sampler2D crag_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D shade_map : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform vec4 bounds;
 uniform float route_length = 0.0;
+uniform float rain = 0.0;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform vec2 northern_borders;
 varying vec3 pos;
@@ -61,6 +62,19 @@ vec3 cliffs(vec3 p, vec3 n, float drift, float patch) {
 	vec3 tint = mix(vec3(0.52, 0.59, 0.68), vec3(1.28, 1.19, 1.07),
 			smoothstep(-0.49, 0.42, drift * 0.67 + 0.8 * patch + 0.9 * strata));
 	return (face * 1.16 - 0.068) * tint;
+}
+
+// Each wet patch gets a different impact time, centre and ring speed.
+// The smooth radius fade hides cell borders at grazing angles.
+float raindrop(vec2 spot) {
+	vec2 cell = floor(spot);
+	vec3 random = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	random += dot(random, random.yzx + 33.33);
+	random = fract((random.xxy + random.yzz) * random.zyx);
+	float dt = fract(random.y + TIME * (0.78 + 0.51 * random.x)) * 3.74;
+	float distance_to_center = length(fract(spot) - 0.5 - (random.xz - 0.5) * 0.51);
+	float line = 1.0 - smoothstep(0.0, 0.034, abs(distance_to_center - dt * 0.193));
+	return line * (1.0 - smoothstep(0.04, 1.0, dt));
 }
 
 void fragment() {
@@ -165,6 +179,12 @@ void fragment() {
 	float contact = texture(shade_map, local / bounds.zw).r;
 	ground *= mix(1.0, max(0.52, contact), end_fade);
 	ground = max(ground * COLOR.a, vec3(0.02));
+	float film = rain * (1.0 - snow) * smoothstep(0.46, 0.92, n.y) * (0.84 + 0.3 * patch);
+	ground *= 1.0 - 0.23 * film;
+	if (film > 0.003 && length(VERTEX) < 14.0) {
+		float drop = raindrop(pos.xz * 1.62) * (1.0 - smoothstep(7.0, 14.0, length(VERTEX)));
+		ground += vec3(0.16, 0.20, 0.23) * film * drop;
+	}
 	ALBEDO = OUTPUT_IS_SRGB ? ground : pow(ground, vec3(2.2));
-	ROUGHNESS = 0.966 - 0.52 * bank * wet - 0.12 * snow - 0.73 * puddle;
+	ROUGHNESS = max(0.20, 0.966 - 0.52 * bank * wet - 0.12 * snow - 0.73 * puddle - 0.54 * film);
 }

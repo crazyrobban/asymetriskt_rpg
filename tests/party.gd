@@ -50,7 +50,7 @@ func sync_pose(label: String, timeout := 3.0) -> bool:
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(72.0).timeout.connect(func(): fail("Timed out"))
+	create_timer(85.0).timeout.connect(func(): fail("Timed out"))
 
 
 func fail(message: String) -> void:
@@ -210,38 +210,62 @@ func guest(nickname: String, invite: String) -> void:
 	quit()
 
 
-# Exercise all five fitted pieces on one guest, before any personal drops.
-func check_leather(inventory: Node, player: Node, local_id: int, owner_id: int) -> bool:
-	var outfit: Array = inventory.Gear.SETS.Shirt + ["Cape"]
+# Exercise every slot on one guest, including the high bits for fitted boots and chests.
+func check_fitted_set(inventory: Node, player: Node, local_id: int, owner_id: int, style: String) -> bool:
+	var pieces: Array = inventory.Gear.SETS[style]
+	var outfit: Array = pieces + ["Cape"]
+	var rare: bool = style in inventory.Gear.RELICS
 	if local_id == owner_id:
+		if rare:
+			for piece: String in pieces:
+				if not inventory.gear.discover(piece, Vector3.ZERO, 23) or not inventory.gear.pickup(piece, Vector3.ZERO):
+					fail("Could not stage personal drop " + piece)
+					return false
+			if not inventory.gear.tailor({style: 6}, 0):
+				fail("Could not dye " + style)
+				return false
 		for item in outfit:
 			inventory._toggle(item)
 	await create_timer(0.48).timeout
 	var actor: Node = player if local_id == owner_id else lobby.companions[owner_id]
 	var rig: Skeleton3D = actor.model.human.skeleton
-	for name in ["LeatherVest", "LeatherKnees", "LeatherBracers", "LeatherGaiters",
-			"LeatherHelm", "CloakYoke"]:
+	var names := pieces if style != "Shirt" else [
+		"LeatherHelm", "LeatherVest", "LeatherBracers", "LeatherKnees", "LeatherGaiters"]
+	for name in names + ["CloakYoke"]:
 		var part := rig.get_node(name) as MeshInstance3D
 		if not part or not part.is_visible_in_tree() or not part.get_skin_reference():
 			fail("Missing fitted piece on peer " + name)
 			return false
-	var chest := rig.get_node("LeatherVest") as MeshInstance3D
+	if rare:
+		var human = actor.model.human
+		var cloth = inventory.Gear.Tailoring
+		if cloth.read(human.tailoring, "Shirt") != cloth.finish(6, 23):
+			fail("Wrong dye or wear grade on " + style)
+			return false
+		if (human.cinders != null) != (style == "Infernal"):
+			fail("Mismatched sparks on " + style)
+			return false
+		if local_id != owner_id and inventory.gear.owns(style):
+			fail("Received another player's inventory item")
+			return false
+	var chest := rig.get_node(names[1]) as MeshInstance3D
 	var shirt := rig.get_node("Shirt") as MeshInstance3D
 	for key in ["Fat", "Fit", "Soft", "Female", "Female_Fit", "Female_Fat", "Female_Soft", "Breast_Size"]:
 		if not is_equal_approx(chest.get_blend_shape_value(chest.find_blend_shape_by_name(key)),
 				shirt.get_blend_shape_value(shirt.find_blend_shape_by_name(key))):
 			fail("Wrong fitted shape on peer " + key)
 			return false
-	if not await sync_pose("leather worn"):
+	if not await sync_pose(style + " worn"):
 		return false
 	if local_id == owner_id:
 		for item in outfit:
 			inventory._toggle(item)
 	await create_timer(0.35).timeout
-	if rig.get_node("LeatherVest").visible or rig.get_node("CloakYoke").visible:
-		fail("Fitted leather remained visible after removal")
-		return false
-	return await sync_pose("leather removed")
+	for name in names + ["CloakYoke"]:
+		if rig.get_node(name).visible:
+			fail(name + " remained visible after removal")
+			return false
+	return await sync_pose(style + " removed")
 
 
 # Simultaneously dress every participant before any item has been dropped.
@@ -406,8 +430,9 @@ func check_world() -> void:
 		if session.players[id].appearance.gender == "Female":
 			wearer = id
 			break
-	if not await check_leather(inventory, player, local_id, wearer):
-		return
+	for style in ["Shirt", "Brigandine", "Cutthroat", "Nightjar", "Celestial", "Infernal", "Death"]:
+		if not await check_fitted_set(inventory, player, local_id, wearer, style):
+			return
 	if not await check_cloaks(inventory, player, ids, local_id):
 		return
 	inventory.board.get_node(own).activated.emit()
