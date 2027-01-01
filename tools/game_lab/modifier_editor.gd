@@ -150,7 +150,7 @@ func _change_kind(kind: String) -> void:
 			cfg = parked[kind].rule
 			parked.erase(kind)
 	if not restored:
-		var field: String = {"Weapons": "base_damage", "Skills": "damage_scale", "Effects": "duration", "Armour": "base_protection"}.get(kind, "")
+		var field: String = {"Weapons": "base_damage", "Skills": "damage_scale", "Effects": "duration", "Stacking groups":"strength_cap", "Armour": "base_protection"}.get(kind, "")
 		restored = Book.Owners.register_field(work, kind, field) if field else "strength"
 		cfg.mode = "Specific" if kind == "Skills" or prior.mode != "All" else "All"
 		for key in ["include", "exclude"]:
@@ -167,11 +167,14 @@ func _change_kind(kind: String) -> void:
 
 func _stat_options() -> void:
 	var ids := work.stat_ids().filter(func(k): return Book.Owners.mode(work, k, cfg.kind) != "Incompatible" and work.values(k).modifiable)
+	if cfg.kind == "Stacking groups":
+		ids = ids.filter(func(k): return Book.Owners.policy(work,k).field in Book.Groups.Math.SETTINGS)
 	var names := ids.map(work.title)
 	var native := []
 	var props := work.properties(cfg.kind)
 	for field in props:
 		if not props[field].numeric: continue
+		if cfg.kind == "Stacking groups" and field not in Book.Groups.Math.SETTINGS: continue
 		if ids.any(func(k): return Book.Owners.policy(work, k).field == field): continue
 		native.append(field)
 		names.append(field.capitalize() + "   ·   Define stat")

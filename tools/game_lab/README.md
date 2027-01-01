@@ -159,6 +159,35 @@ A lock applies to the targeted value. Other bonuses from the same trait still wo
 
 The beta currently has an on/off switch. Publication validation can also reject an existing modifier targeting a locked stat. The [Phase 1 and 2 audit](refinement_checklist.md#phase-1-and-2-audit) tracks the change to treat an otherwise valid modifier as inactive while locked and preserve existing settings.
 
+## Stacking groups (RPG-166)
+
+Use a group when several changes to the same stat should compete or share a limit. A fire reaction belongs on a trigger. The number of times Chilled can stack belongs on the status. A group decides how the resulting Chilled slow interacts with Frostbound.
+
+### Try Frostbite and Ice Nova
+
+1. Open **Game Data → Mechanics → Stacking groups → + New** and call it **Movement Slows**. The suggested preset keeps the strongest slow at full strength. Each additional slow applies at 25% of its normal strength. The suggested maximum is 60%.
+2. In the [example preview](../../docs/screenshots/game-lab-stacking.png), Frostbite applies three Chilled stacks at 15% each. They add up to 45%. Ice Nova supplies one 40% Frostbound slow. The extra slow adds 10 percentage points, so the total is **55%**. The example starts at 100 movement speed and ends at 45. These are editable examples. They do not add skills or change the saved axe.
+3. Change the additional strength to 50%. The uncapped slow reaches 65%. The preview shows the 60% cap and the original result. Reset just that field. Limit the group to two different slows and add Frozen Ground at 50%. Frostbound now drops out. Disable Frozen Ground and Frostbound counts again.
+4. Expand **Example settings**. Try **Remaining percentage** under Chilled. Three applications leave 85% × 85% × 85% of the original speed. Chilled now supplies 38.5875%. Frostbound wins at 40% and Chilled adds about 9.65 points. Check the result under **Show calculation and limits**. Set a target to include that character's group modifiers. The preview does not run combat or timers.
+5. Use **Compare presets** for other approaches. Each button copies starting values. Switching warns before replacing edits. The preset's name and specific settings are saved. A linked formula follows edits to its definition. A local expression stays with this group.
+6. Review **Affected effects** before applying. A broad movement rule can include the existing Freeze effect. **Apply to draft** creates one undo step. **Cancel** drops the editor's changes. **Save** persists definitions. [Review and publish](#publish-one-definition) separately. Example inputs, temporary toggles and the preview target never enter the saved group.
+
+### Decide which effects count
+
+- In **Mechanics → Effects**, use **Automatic** to follow matching rules, choose one compatible group manually or choose **Excluded**. Create a group inline to suggest the effect's stat, units and direction. If a group already applies, **Create separate group** compares the same examples under both sets of rules. **Keep existing group** discards the proposed group. Applying the new group links this effect to it. Return to **Automatic** to clear that assignment.
+- Only ongoing flat or percentage changes with a duration and no tick interval can enter these groups. A flat change on a percentage stat is measured in percentage points. A Percent operation scales the base. Keep those calculations separate. Immediate pool changes, periodic damage, final-stage adjustments and unmatched effects keep their existing paths.
+- Under **Match**, narrow by tag or a reusable [Effects selection](#shared-selections-rpg-163). A direct definition match takes precedence over a broader selection. A selection narrows further than a tag alone. Higher matching priority resolves equal specificity. Unresolved ties can be saved in drafts and block publication. Manual assignment bypasses the tag and selection filters while retaining compatibility checks.
+- **Matching priority** chooses a group. **Stack priority** on an effect orders eligible values inside a group when you choose **Highest priority**. Zero for the count means unlimited. Use Advanced for additional sort keys. Stable IDs break remaining ties. The four single-winner methods choose one automatically. The clock stays with each effect.
+- **Use matching effects** loads editable copies of the current matches. Enter one example per distinct slow. For arrival order, higher numbers mean later applications. Saved comparisons use the same sample values. At runtime the [shared calculation](../../game_data/stack_math.gd) accepts one effective strength per active entry. Existing continuous effects sum their current copies first. Independent status rules and repeat-hit reactions belong to [Step 14](refinement_checklist.md#status-stacking-and-reapplication).
+
+### Configure calculations and limits
+
+**Boost strongest** increases the strongest value by a share of itself. A 40% slow boosted by 20% becomes 48%. **Reduced additional values** takes a share of each weaker value. At 25% strength, another 20% adds five points to 40%, giving 45%. **Remaining percentage** applies to what remains, giving 52%.
+
+Use **Edit as a custom formula** to start with the current calculation. In a local expression, `x` and `total` mean the selected total. Available names include `strongest`, `weakest`, `others` (total excluding one strongest), `average`, `count`, `oldest`, `newest`, `remaining` (the combined reduction using remaining percentage) and `rate` (additional strength). For example, `strongest + others * rate / 100`. A linked [formula](#formula-engine-rpg-162) receives the total as x and the corresponding values for declared parameters with those names. Other parameters retain their defaults. Empty groups produce zero. Use matching units and non-negative strengths.
+
+In the modifier editor choose **Stacking groups**, then a cap, maximum count or additional strength. Choose the specific group or use **All**. Per-setting permissions appear under **Advanced settings**. Automatic allows changes. A locked field ignores modifiers. Safety bounds apply last. A finite count rounds to at least one. Use a fixed override to set a specific count on an unlimited group. A character's own bonuses can affect their outgoing effect values. Group settings come from the affected target. Cooperative changes must be supplied explicitly in that target's context. A group never uses an attacker's private limit automatically.
+
 ## Shared selections (RPG-163)
 
 A selection answers “Which entries qualify?” Use one when several modifiers need the same filter or when you want to rank matches. For a single attack you can still pick the attack directly.
@@ -402,7 +431,7 @@ For example, when extending Frostbite's damage scaling, verify that a designer c
 
 - [Schema](../../game_data/schema.gd) lists the supported kinds and compact field declarations. [Property definitions](../../game_data/property_definition.gd) expose their defaults, numeric bounds, units, choices and link targets by name. Use `book.properties(kind)` in editors and validation.
 - [Navigation](navigation.gd) controls menu placement. [Editor layout](editor_layout.gd) groups fields and supplies help, with dedicated [weapon](weapon_layout.gd) and [armour](armour_layout.gd) pages. Moving a menu entry or changing a caption leaves the stored kind and field keys intact.
-- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. Version 8 introduced optional formula fields. New and edited files use version 9 with optional selection links. Older definitions keep their links, list order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
+- [Record migrations](../../game_data/definition_migrations.gd) handle each definition before resolving its links. Existing files without `schema_version` are version 0. Version 8 introduced optional formula fields. Version 9 added optional selection links. New and edited files use version 10 with optional stacking groups. Older definitions keep their links, list order and replacement behaviour. Unchanged files keep their original bytes, so teammates can work with mixed versions. A newer unsupported version stops loading and leaves the working library intact. Version 7 still applies to private backups and the previous full publication.
 - For a future format change, add an ordered migration step and test an older record beside a current one. Preserve UUIDs, relationships and slot order. Use the same upgrade for project files, backup entries and published snapshots.
 
 ## Local and reusable entries (RPG-151)
@@ -439,6 +468,8 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations_ui.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_stacking.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_stacking_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_selections.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_selections_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_formulas.gd

@@ -26,7 +26,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 - [x] 11. Unify [permanent and temporary calculations](README.md#stat-calculations-rpg-158). Check two ordinary +20% bonuses on 100 give 140 regardless of source.
 - [x] 12A. Build the [formula engine](README.md#formula-engine-rpg-162). Try templates, local and shared uses, explanations, graph comparison and isolated publication.
 - [x] 12A.1. Build [shared selections](README.md#shared-selections-rpg-163) for definitions and modifiers. Check local and reusable rules, inheritance, ranked previews, exclusions, explanations and isolated publication. Track live targeting separately in the [twelve decisions](selection_and_targeting.md#twelve-decisions).
-- [ ] 12B. Configure [stacking groups](#configure-groups-in-game-lab) to match, select, combine and limit effective contributions on one target. Test with example values before independent statuses arrive in Step 14.
+- [x] 12B. Configure [stacking groups](#configure-groups-in-game-lab) to match, select, combine and limit effective contributions on one target. Test with example values before independent statuses arrive in Step 14.
 - [ ] 12B.1. Run the [Game Lab wording audit](#game-lab-wording-audit) across all existing editors before starting 12C.
 - [ ] 12C. Make reusable calculation profiles for groups. Connect them to the shared formula engine and explain the result for each contribution.
 
@@ -44,7 +44,7 @@ Complete this audit after Step 12 and before starting Phase 3. Keep the existing
 
 ### Phase 3 — Gameplay resources
 
-- [ ] 13. Extend [triggers and effects](#effects-conditions-and-statuses). Catch incompatible event assignments such as an On hit effect intended for On parry.
+- [ ] 13. Extend [triggers and effects](#effects-conditions-and-statuses). Include [status and stack events](#step-13-status-and-stack-events). Catch incompatible event assignments such as an On hit effect intended for On parry.
 - [ ] 14. Implement independent [statuses](#status-editor-and-control-restrictions), including [stacking and reapplication](#status-stacking-and-reapplication), removal, control limits and interactions.
 - [ ] 15. Expose [trait parameters](#configurable-trait-parameters-and-inheritance) and allow local adjustments.
 - [ ] 16. Implement passive skills and [migrate perks](#future-migration-from-perks). Preserve Riposte's ID and single stamina reward when renamed Parry Recovery.
@@ -758,7 +758,7 @@ A group compares effective contributions to the same stat on one target. A [stat
 
 ### A predictable calculation order
 
-RPG-158 adds the [shared calculation](../../game_data/stat_calculation.gd), [stat dependencies](../../game_data/stat_graph.gd) and [static inspection](README.md#stat-calculations-rpg-158). RPG-162 adds the [formula library](README.md#formula-engine-rpg-162) under Calculations. Group membership and applying a calculation across multiple contributions remain open. Keep the existing fixed override distinct from a modifiable base replacement.
+RPG-158 adds the [shared calculation](../../game_data/stat_calculation.gd), [stat dependencies](../../game_data/stat_graph.gd) and [static inspection](README.md#stat-calculations-rpg-158). RPG-162 adds the [formula library](README.md#formula-engine-rpg-162) under Calculations. RPG-166 adds [group matching](../../game_data/stacking_groups.gd) and [shared stacking calculations](../../game_data/stack_math.gd). Keep the existing fixed override distinct from a modifiable base replacement.
 
 - [x] Check mixed permanent and temporary percentages, explicit multipliers, forced and negative overrides, final points, rounding and caps. [Test scaling and publication](../../tests/game_lab_calculations.gd) independently of the original library.
 - [x] Inspect sources, suppression and dependencies, compare excluded grants and preview player descriptions without changing the owner. [Check the editor](../../tests/game_lab_calculations_ui.gd).
@@ -777,26 +777,29 @@ RPG-158 adds the [shared calculation](../../game_data/stat_calculation.gd), [sta
 
 ### Configure groups in Game Lab
 
+The [RPG-166 walkthrough](README.md#stacking-groups-rpg-166) covers the editor, shared calculations, existing continuous effects and isolated publication. Test live status events in [Step 14](#status-stacking-and-reapplication).
+
 Step 12B decision 1, revised. Start with presets and a fixed editor order of **Match → Select → Combine → Limit**. Collapse advanced settings and show active changes. Keep status timers and repeat applications in Step 14.
 
 Step 12B decision 2. Default to **Automatic** matching. When creating a group from an effect, suggest matching rules and preview the affected contributions. Explain why each contribution matches. Allow **Manual** assignment or **Excluded** to opt out. Mark overrides and offer a reset to Automatic.
 
 Step 12B decision 3. Assign at most one primary group per effect. Resolve the stacks of a status before comparing its contribution with others. Prefer the most specific match. For equally specific matches, use optional matching priority under Advanced. Explain the selection and flag unresolved ties. Allow draft saves but block publication until the conflict is resolved. Keep [simultaneous membership](IDEAS.md#simultaneous-membership-in-multiple-stacking-groups) for future exploration.
 
-- [ ] Under **Game Data → Stacking Groups**, provide reusable definitions such as Cold Slow, Physical Slow and Armour Reduction. Create, duplicate, rename and save custom groups using permanent definition IDs. List affected effects before changing a shared rule. Keep current per-effect behaviour available for ungrouped effects.
-- [ ] Under **Game Data → Effects**, select a group or create one inline. Show which rules apply to the contribution. Link to the status for its own stack and timer settings when available.
-- [ ] Explain each setting with a live example, default, current value and reset button. Preview the old and new results side by side. **Save** updates the draft, **Cancel** discards edits and publishing remains separate.
+- [x] Under **Game Data → Mechanics → Stacking groups**, provide reusable definitions such as Cold Slow, Physical Slow and Armour Reduction. Create, duplicate, rename and save custom groups using permanent definition IDs. List affected effects before changing a shared rule. Keep current per-effect behaviour available for ungrouped effects.
+- [x] Under **Game Data → Mechanics → Effects**, select a group or create one inline. Show which rules apply to the contribution. Link to the status for its own stack and timer settings when available.
+- [x] Show editable settings, individual resets, help and a live comparison. **Apply to draft** updates the draft, **Cancel** discards edits and publishing remains separate.
 
-- [ ] While creating a slow or a slow group, suggest **Movement Slows** by default. Keep the settings individually editable. Offer **View stacking rules** and **Compare with existing slows**. Put the full summary and examples behind an information button. Avoid a mandatory questionnaire.
-- [ ] Explain when to keep the suggested group and when to create another. Chilled reacting to fire needs a trigger and an effect. Changing its own stack limit belongs on Chilled. Cold slows needing a separate cap or combining independently of physical slows can justify a new group. Keep classification tags independent of the primary stacking group.
-- [ ] Preview the consequences before choosing **Keep existing group** or **Create separate group**. For example, Chilled at 30% and Crippled at 40% give 40% when the strongest wins in one group. Separate groups give 58% only if each reduces the remaining speed. Use the actual configured rules where supported. Clearly label illustrative calculations. Leave final movement limits to the stat system.
+- [x] While creating a slow or a slow group, suggest **Movement Slows** by default. Keep the settings individually editable. Offer **View stacking rules and compare**. Put the full summary and examples behind an information button. Avoid a mandatory questionnaire.
+- [x] Explain when to keep the suggested group and when to create another. Chilled reacting to fire needs a trigger and an effect. Changing its own stack limit belongs on Chilled. Cold slows needing a separate cap or combining independently of physical slows can justify a new group. Keep classification tags independent of the primary stacking group.
+- [x] Compare the same example inputs under the existing and proposed rules when using **Create separate group**. Offer **Keep existing group**. For example, Chilled at 30% and Crippled at 40% give 40% when the strongest wins in one group. Separate groups give 58% only if each reduces the remaining speed. Use the actual configured rules where supported. Clearly label illustrative calculations. Leave final movement limits to the stat system.
 
 Step 12B decision 4 moves to [Step 14](#status-stacking-and-reapplication). Repeated applications inherit their defaults from the status.
 
-Step 12B decision 5. Offer **Strongest wins**, **Weakest wins**, **Add together**, **Remaining percentage**, **Boost strongest**, **Average**, **Newest wins** and **Oldest wins**. Support local and reusable custom formulas, visual editing from a built-in method, reset, automatic worked examples, explanations and side-by-side comparisons.
+Step 12B decision 5. Offer **Strongest wins**, **Weakest wins**, **Add together**, **Remaining percentage**, **Boost strongest**, **Reduced additional values**, **Average**, **Newest wins** and **Oldest wins**. Support local and reusable custom formulas, visual editing from a built-in method, reset, automatic worked examples, explanations and side-by-side comparisons.
 
-- [ ] Give formulas the strongest, weakest, total, average, count, total excluding the strongest, newest and oldest of the selected contributions. Name what counts in context. For a slow group, show **Different slow statuses** and explain that multiple stacks of one status count once. Three Chilled stacks worth 15% each supply one 45% value. With Frostbound at 40%, a group considering both sees two values. Show the underlying stacks in the explanation.
-- [ ] For Step 12B, preview Chilled at 15%, 30%, 45% and 30% against a constant 40% Frostbound. **Strongest wins** should show 40%, 40%, 45% and 40%. Repeat with actual applications and expiry in Step 14.
+- [x] Give formulas the strongest, weakest, total, average, count, total excluding the strongest, newest and oldest of the selected contributions. Name what counts in context. For a slow group, show **Different slow statuses** and explain that multiple stacks of one status count once. Three Chilled stacks worth 15% each supply one 45% value. With Frostbound at 40%, a group considering both sees two values. Show the underlying stacks in the explanation.
+- [x] For Step 12B, preview Chilled at 15%, 30%, 45% and 30% against a constant 40% Frostbound. **Strongest wins** should show 40%, 40%, 45% and 40%.
+- [ ] Repeat with actual applications and expiry in Step 14.
 
 **Shared calculation decision — Option C.** Share the numerical calculation between groups and [individual status stacks](#status-stacking-and-reapplication). Reuse the formula engine, allow independent settings at each level, preserve the original values, generate explanations from the actual calculation and apply the final combined result exactly once. Use example inputs in 12B. Step 14 owns status instances, repeat hits and timers.
 
@@ -815,7 +818,7 @@ Step 12B decision 5. Offer **Strongest wins**, **Weakest wins**, **Add together*
 9. Reuse shared modifier calculations and inspection. Show the base, sources, changes, limits and result.
 10. Collapse advanced settings by default. Keep active overrides and problems visible.
 
-- [ ] Preview a 45% slow plus a 40% slow at one quarter strength. Show 55% before the 50% cap. Raise the cap by 15 percentage points for one target and verify 55% there and 50% on a second target. Lock the cap or remove the bonus and verify 50% on both.
+- [x] Preview a 45% slow plus a 40% slow at one quarter strength. Show 55% before the 50% cap. Raise the cap by 15 percentage points for one target and verify 55% there and 50% on a second target. Lock the cap or remove the bonus and verify 50% on both.
 
 **Step 12B decision 6C — Option C.** Resolve settings per target and keep shared definitions intact. Apply personal bonuses to that character’s own values. Require an explicit target modifier for a cooperative change to the group. It affects everyone participating on that target. Follow the existing modifier priorities and safety limits. Explain whose modifier changed the result and why. Check both application orders unless the rule explicitly depends on order. Recalculate when a modifier becomes inactive or expires.
 
@@ -823,9 +826,13 @@ Step 12B decision 5. Offer **Strongest wins**, **Weakest wins**, **Add together*
 
 **Step 12B decision 8 — Option A.** Select eligible statuses regardless of origin. Keep available source information for inspection, conditions, triggers and other mechanics. [Step 14](#status-stacking-and-reapplication) handles repeated applications of the same status. Leave per-source group limits out of 12B. Defer [individual stack attribution and per-source group limits](IDEAS.md#stack-ownership-and-source-limits) for future discussion.
 
-- [ ] Give Frostbite Chilled at 45% and Numbing Cold at 35%. Give Ice Nova Frostbound at 20%. When the two strongest different slows count, both Frostbite statuses qualify. When Chilled expires, Frostbound takes its place.
+- [x] Give Frostbite Chilled at 45% and Numbing Cold at 35%. Give Ice Nova Frostbound at 20%. When the two strongest different slows count, both Frostbite statuses qualify. When Chilled expires, Frostbound takes its place.
 
 - [ ] Apply Frostbite (20% slow), Ice Nova (30%) and Frozen Ground (40%) in Cold Slow. With **Strongest wins**, show 40% and explain why the others are suppressed. Test whether a still-active 30% slow takes over when 40% expires. Apply Crippled from Physical Slow separately and preview the final movement limit after both groups contribute.
+
+**Step 12B decision 9 — Option C.** Suggest compatible presets and existing groups, explain purpose and use, provide worked examples, populate sensible defaults and hide irrelevant settings. Mark changes, allow individual and full resets, update the preview immediately, compare defaults and changes side by side, warn before replacing edits and keep saved settings independent of later preset revisions.
+
+**Step 12B decision 10 — Option C.** Suggest editable examples with add, remove, values, stack counts and temporary toggles. Recalculate immediately. Explain the steps, omissions and limits. Compare saved settings with edits. Reset one example or the whole preview. Use contextual wording and units. Label examples, use the shared calculation, keep sample edits out of definitions and publication, and collapse advanced controls and details initially. Reserve timers and combat simulation for Playtest.
 
 ### Game Lab wording audit
 
@@ -887,6 +894,13 @@ Run Step 12B.1 after stacking groups and before calculation profiles. Review the
 ## Effects, conditions and statuses
 
 Extend the existing Game Lab resources. A trigger says when to check, conditions decide whether the effect applies and the effect specifies what happens. A modifier changes a value. A status records a state such as Exposed on a particular target. Traits bundle reusable rules and effects. Build the **Interactions** view from those links so designers can find each rule where they need it without maintaining a second copy.
+
+### Step 13 status and stack events
+
+- [ ] Offer separate triggers for a successful application, a stack added, **Reaches maximum stacks**, **Applied while already at maximum stacks**, a stack removed, a stack expiring and the status ending. Explain the difference between reaching the cap and applying again while full. Show which events happen before a change and which report a completed change.
+- [ ] Expose the target, incoming character and source when available, previous count, incoming stack count, effective maximum and reason for removal or expiry. Supply the actual new count after resolution. For a pending application show the proposed change. Keep the event independent of any future history of who applied each stack.
+- [ ] Allow a valid incoming application to be prevented or replaced by a supported reaction. Resolve immunity and failed applications before the at-cap reaction. Guard against immediate and indirect reaction loops. Ensure a cancelled application never reports a successful stack gain.
+- [ ] Author **Shattering Ice** on Erik. When he applies Chilled to an already full target, deal 50 frost damage per existing stack, consume the stacks and prevent the incoming stack. Read the count before consumption. Link this rule to the [Step 14 lifecycle checks](#status-stacking-and-reapplication).
 
 ### Authoring in Game Data
 
@@ -1052,6 +1066,8 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 
 Step 14 owns the rules for repeated applications of the same status on one target. The [stacking group](#configure-groups-in-game-lab) receives the resulting value for each affected stat.
 
+- [ ] Emit the [Step 13 events](#step-13-status-and-stack-events) from the status system. Compare the count before a valid application with the target's current effective maximum. Fire the at-cap reaction once before ordinary refresh, replacement or overflow. Keep removal, expiration and consumption reasons distinct. Group suppression alone never removes a stack.
+- [ ] Test **Shattering Ice** on one target while a second stays unchanged. With a maximum of three, the third application reaches the maximum. The fourth deals 150 damage and leaves zero stacks. With a trait raising the maximum to five, the sixth deals 250 and leaves zero. Check immunity, multi-stack applications, removal, independent expiration and a reaction attempting to reapply itself.
 - [ ] Under **Duration & Stacking**, configure whether the status stacks, its stack limit, behaviour when full, duration, expiry, stack count display and how stacks determine strength. Allow a formula for the strength of the status. Show relevant settings only.
 - [ ] Keep all six reapplication behaviours from decision 4. Inherit the status defaults, mark local changes to exposed settings and offer **Restore inherited**. Decide how to handle repeats by the same attacker and by different attackers, independent timers, overflow and any dynamic stack limits here.
 - [ ] Apply Erik’s Chilled from Frostbite three times at 15% per stack while Ice Nova’s Frostbound remains at 40%. Verify that suppressed statuses still gain stacks and their timers keep running. At 45%, Chilled wins. After one stack expires, Frostbound wins again. Other effects of either status remain active.

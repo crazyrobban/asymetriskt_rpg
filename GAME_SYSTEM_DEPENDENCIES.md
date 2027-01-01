@@ -2,7 +2,7 @@
 
 31 December 2026 · [Checklist](GAME_SYSTEMS.md) · [Inventory and evidence](SYSTEM_INVENTORY.md) · [Game Lab steps](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) · [Main tasks at 8410ccf](https://github.com/crazyrobban/asymetriskt_rpg/blob/8410ccf6126c03088bd9d241c0d03fbf8196316a/TASKS.md)
 
-**Next up is Step 12B decision 6.** [Step 12A.1](tools/game_lab/selection_and_targeting.md) extracted shared matching and added reusable definition selections. Use those rules for eligibility. Compare the effective contributions of independent grants separately. Finish 12C and the Phase 1–2 audit before moving to events and statuses. Defer surfaces until movement and effect handling can consume their data.
+**Next up is the [Step 12B.1 wording audit](tools/game_lab/refinement_checklist.md#game-lab-wording-audit).** [Step 12B](tools/game_lab/README.md#stacking-groups-rpg-166) now combines active values and keeps target-specific settings separate. Finish 12C and the Phase 1–2 audit before moving to events and statuses. Defer surfaces until movement and effect handling can consume their data.
 
 This is a proposed order for the 191 review entries at [beta daaa648](https://github.com/crazyrobban/asymetriskt_rpg/tree/daaa648fafe045b8579eb7e5f0765955ef332ea3). Related entries can share one implementation. The review leaves the team's task claims, completion states, numbered Lab steps and checklist approvals intact. Main and the beta are different snapshots. Compare their behaviour before integrating changes.
 
@@ -11,7 +11,7 @@ This is a proposed order for the 191 review entries at [beta daaa648](https://gi
 | Order | Work to do | Evidence that the next step can use it |
 | --- | --- | --- |
 | 1 | Verify [data](#data) and [shared rules](#rules) already present through 12A.1. Start with IDs, source identity, grants, matching and calculation order. | One inherited grant matched by ID and tag counts once. Two independent copies remain distinct. An excluded match explains why. |
-| 2 | Finish [12B and 12C](#groups) with example values. Then run the [Phase 1–2 audit](tools/game_lab/refinement_checklist.md#phase-1-and-2-audit). | The winner changes as values change. An unrelated stat stays unchanged. Record gaps by preview, publication and runtime support. |
+| 2 | Run the wording audit and finish [12C](#groups) with example values. Then run the [Phase 1–2 audit](tools/game_lab/refinement_checklist.md#phase-1-and-2-audit). | The winner changes as values change. An unrelated stat stays unchanged. Record gaps by preview, publication and runtime support. |
 | 3 | Extend [events and effects](#events) in Step 13, then [independent statuses](#state) in 14. | An immediate hit runs once. Two enemies can have different stack counts and timers. Removing one source reveals the correct remaining value. |
 | 4 | Complete [trait parameters, passives, active skills](#build) and [equipment calculations](#items) in Steps 15–18. Reuse shared authoring and grant rules. | A designer assigns one reusable component with a local adjustment, resets it and removes the grant without changing the source. |
 | 5 | Verify the [published item path](#g154) with a real game consumer. The plain axe test can start as soon as its inputs exist. | Erik can keep a normal axe and Frostbite. Only the intended item changes. Old saves and draft isolation hold. Check the same result with a peer before relying on it in co-op. |
@@ -42,13 +42,15 @@ flowchart TD
     status --> wet
 ```
 
-## First decision before resuming 12B
+<a id="first-decision-before-resuming-12b"></a>
 
-**What is being matched?** A definition can belong to several classifications. A single active contribution can have one primary combination rule under the current 12B proposal. Keep that restriction local to stacking. It need not restrict tags, immunity checks, skill eligibility or AI.
+## Matching and stacking in 12B
+
+**What is being matched?** A definition can belong to several classifications. A single active contribution can have one primary combination rule in Step 12B. Keep that restriction local to stacking. It need not restrict tags, immunity checks, skill eligibility or AI.
 
 | Question | Existing work to reuse | Remaining work and timing |
 | --- | --- | --- |
-| Does this definition qualify? | [Selections](game_data/selection_rules.gd) support IDs, inherited types, grouped tags, exclusions, conditions, numeric filters, priorities and limits. [Modifiers](game_data/modifier_targets.gd) own move slots and activation. | Reuse the local or named selection for skills, characters, weapons, armour and effects. Step 12B needs a distinct identity for each active grant. Add status instances with Step 14. |
+| Does this definition qualify? | [Selections](game_data/selection_rules.gd) support IDs, inherited types, grouped tags, exclusions, conditions, numeric filters, priorities and limits. [Modifiers](game_data/modifier_targets.gd) own move slots and activation. | Reuse the local or named selection for skills, characters, weapons, armour and effects. Step 12B uses a distinct identity for each active grant. Add status instances with Step 14. |
 | Which live values compete? | [Step 11](game_data/stat_calculation.gd) resolves stat arithmetic. [Step 12A](game_data/formula_math.gd) evaluates formulas. | **12B** compares eligible contributions to one stat on one target. Keep the source, effective value and information needed by the chosen method, such as application order. Select, combine and cap once. Preserve ungrouped behaviour. |
 | Where does the comparison input come from? | [Current effects](game_data/character_stats.gd) already track some timed changes and repeat modes. | Use example contributions now. In **14**, let each status resolve its own stacks and expiry before handing a value to the same comparison. Preserve old effect data while testing the transition. |
 | How do different systems reuse Hard Control? | Tags identify Frozen, Stunned and Petrified. A cleanse can check the same classification as immunity. | Step 14 owns consecutive applications, recovery windows and release per victim. A tag match or strongest-value calculation cannot remember how often Erik was stunned. |
@@ -59,7 +61,7 @@ flowchart TD
 **What to do first**
 
 1. Keep the [selection tests](tests/game_lab_selections.gd) and [modifier checks](tests/game_lab_targets.gd) passing. In the 12B example, pass two independent grants of one definition to the group. Verify that multiple matching paths count each grant once.
-2. Resume [12B decision 6](tools/game_lab/refinement_checklist.md#configure-groups-in-game-lab). Distinguish the maximum number of selected contributions from a cap on their combined strength. Leave repeat, overflow and expiry on the status. Decide source selection and tie handling before storing a comparison rule. Keep the existing automatic suggestions, explicit inclusions, exclusions and reset. Verify that equal-priority ambiguities are reported.
+2. Verify [Step 12B](tools/game_lab/refinement_checklist.md#configure-groups-in-game-lab) with the [stacking checks](tests/game_lab_stacking.gd). Keep the limit on selected values separate from the cap on combined strength. Leave repeat, overflow and expiry on the status.
 3. For 12C, apply a calculation profile to Strength → damage and verify unchanged carrying capacity. At the audit, check locked modifiers, incomplete authoring controls, draft versus publication and the deferred team review of override priority. Update later phase dependencies from actual results.
 4. Keep local effects promotable. Statuses, traits and skills created inline retain their own shared identities. Use per-assignment parameters for permitted differences. Review which existing timed effects should become statuses before migrating anything. Keep the current editor and saved content usable.
 
@@ -172,7 +174,7 @@ Each of the 191 checklist entries appears once below. The number is its position
 
 | ID and capability | Role | Evidence | Needs | Next use or check |
 | --- | --- | --- | --- | --- |
-| <a name="g162"></a>**162** Stacking groups | Shared | Plan + Idea | [157](#g157 "Modifier targeting and scope"), [163](#g163 "Duplicate grant handling"), [159](#g159 "Stat resolution and precision"), [160](#g160 "Dependencies and inspection"), [161](#g161 "Formula engine") | Group effective values on one target and stat. Demonstrate automatic matches, exclusions, deterministic selection, combination and caps on example inputs. |
+| <a name="g162"></a>**162** Stacking groups | Shared | Beta + Idea | [157](#g157 "Modifier targeting and scope"), [163](#g163 "Duplicate grant handling"), [159](#g159 "Stat resolution and precision"), [160](#g160 "Dependencies and inspection"), [161](#g161 "Formula engine") | Group effective values on one target and stat. Demonstrate automatic matches, exclusions, deterministic selection, combination and caps on example inputs. |
 | <a name="g164"></a>**164** Reusable calculation profiles | Shared | Plan | [161](#g161 "Formula engine"), [162](#g162 "Stacking groups") | Reuse a standalone curve for one benefit and verify it on a 12B group. Change its curve without altering the input stat or unrelated benefits. |
 
 [Map index](#reading-the-map) · [Recommended sequence](#recommended-sequence)

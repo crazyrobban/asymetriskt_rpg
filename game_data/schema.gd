@@ -7,7 +7,7 @@ const Property := preload("res://game_data/property_definition.gd")
 const KINDS := [
 	"Weapons", "Weapon types", "Armour", "Armour types", "Materials", "Accessories", "Consumables",
 	"Skills", "Movesets", "Animations", "Proficiency", "Skill pools",
-	"Effects", "Modifiers", "Selections", "Formulas", "Conditions", "Triggers", "Combat rules",
+	"Effects", "Modifiers", "Selections", "Stacking groups", "Formulas", "Conditions", "Triggers", "Combat rules",
 	"Stats", "Stat sets", "Tags", "Resource pools", "Progression",
 	"Characters", "Races", "Classes", "Subclasses", "Traits", "Perks",
 	"Behaviour", "Personalities", "Strategies", "Perception"
@@ -67,6 +67,20 @@ static func fields(kind: String) -> Dictionary:
 			"input_label":["Input","text"], "input_unit":["Any", units], "output_unit":["Any", units],
 			"sample":[10,-1000000,1000000,0.001,""], "expression":["x * rate","text"], "parameters":["rate=2","text"],
 			"bounds":["","text"], "calls":[[], "@Formulas"]}
+	elif kind == "Stacking groups":
+		var stack := preload("res://game_data/stack_math.gd")
+		f = {"stat":["","@Stats"], "direction":["Reduction",["Reduction","Increase"]],
+			"basis":["Points",["Points","Percent"]], "selection":["","@Selections"], "match_tag":["","@Tags"],
+			"match_priority":[0,-10000,10000,1,""], "preset":["Strongest wins",stack.METHODS],
+			"method":["Strongest wins",stack.METHODS], "max_count":[0,0,10000,1,""],
+			"capped":[false], "strength_cap":[100,0,100000,0.01,""], "secondary_rate":[25,0,100,0.1,"%"],
+			"rank_by":[[]], "formula":["","@Formulas"], "expression":["total","text"]}
+		for key in stack.SETTINGS:
+			f[key + "_access"] = ["Automatic",stack.ACCESS]
+			for suffix in ["_min","_max"]:
+				var bounds: Array = f[key].duplicate()
+				bounds[0] = bounds[1 if suffix == "_min" else 2]
+				f[key + suffix] = bounds
 	elif kind == "Selections":
 		f = {"targeting": [preload("res://game_data/modifier_targets.gd").rule("Skills")],
 			"condition": ["", "@Conditions"], "filter_by": ["", "text"],
@@ -80,7 +94,8 @@ static func fields(kind: String) -> Dictionary:
 			"stage": ["Automatic", Calc.STAGES], "polarity": ["Automatic", Calc.TYPES], "force_base": [false],
 			"condition": ["", "@Conditions"], "scope": ["", "@Tags"], "timing":["Automatic", ["Automatic","On attack start","On hit"]], "recipient": ["Wielder", ["Wielder", "Item"]], "targeting": [{}], "selection": ["", "@Selections"]}
 	elif kind == "Effects":
-		f = {"trigger": ["hit", "@Triggers"], "target": ["Enemy", ["Enemy", "Self"]], "condition": ["", "@Conditions"],
+		f = {"assignment":["Automatic",["Automatic","Manual","Excluded"]], "stack_group":["","@Stacking groups"],
+			"stack_priority":[0,-10000,10000,1,""], "trigger": ["hit", "@Triggers"], "target": ["Enemy", ["Enemy", "Self"]], "condition": ["", "@Conditions"],
 			"stat": ["health", "@Stats"], "operation": ["Subtract", OPS], "polarity": ["Automatic", Calc.TYPES], "force_base": [false], "stage": ["Automatic", Calc.STAGES], "amount": [5, -10000, 10000, 0.1, ""],
 			"chance": [100, 0, 100, 1, "%"], "duration": [0, 0, 600, 0.1, "s"], "interval": [0, 0, 60, 0.1, "s"],
 			"stacking": ["Refresh", STACK], "max_stacks": [1, 1, 100, 1, ""], "tags": [[], "@Tags"]}

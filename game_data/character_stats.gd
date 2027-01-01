@@ -15,6 +15,8 @@ var active_links := []
 var effect_params := {}
 var grants := []
 var pending := {}
+var group_reports := {}
+var enemy_group_context := {}
 var effect_sources := {}
 var target_context := {}
 var target_trace := []
@@ -36,6 +38,7 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 	var unit := book.values(actor)
 	var equipment := Library.Owners.effective(book, weapon)
 	stats.clear()
+	group_reports.clear()
 	details.clear()
 	inactive.clear()
 	sources.clear()
@@ -165,7 +168,12 @@ func buffs(target: String, stat: String) -> Array:
 			if stat in ["health", "stamina"]: continue # Pools are changed by the event itself.
 			var token := "%s/%s" % [id, fx.get("sequence", 0)]
 			result.append([fx.merged({"temporary": true}), book.title(id), token, id])
-	return result
+	var ctx := target_context if target == "Self" else enemy_group_context
+	var reports := {}
+	var grouped := Library.Groups.group_buffs(book,result,ctx,reports)
+	if reports: group_reports[[target,stat]] = reports
+	else: group_reports.erase([target,stat])
+	return grouped
 
 
 # Contextual preview. Do not assign the weapon, edit a skill or save the result.

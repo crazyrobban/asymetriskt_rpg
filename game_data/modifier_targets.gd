@@ -1,7 +1,7 @@
 extends RefCounted
 ## Rules store stable UUIDs. A move slot is deliberately a key, not a skill ID.
 ## No editor previews, transient activation or calculated values enter the resource.
-const KINDS := ["Skills", "Characters", "Weapons", "Armour", "Effects"]
+const KINDS := ["Skills", "Characters", "Weapons", "Armour", "Effects", "Stacking groups"]
 const MODES := ["All", "Specific", "Tags", "Custom"]
 const REACH := ["Automatic", "Source only", "Using weapon", "Wielder", "Sources", "Source tags"]
 const WHEN := ["Automatic", "On item", "Equipped", "Using weapon", "Using skill"]
@@ -167,6 +167,8 @@ static func issue(book, mod: Dictionary) -> String:
 	if not cfg: return ""
 	if not book.rows.has(mod.stat) or book.Owners.mode(book, mod.stat, cfg.kind) == "Incompatible":
 		return "Select a compatible stat"
+	if cfg.kind == "Stacking groups" and book.Owners.policy(book, mod.stat).field not in book.Groups.Math.SETTINGS:
+		return "Choose a group limit or additional strength"
 	if not book.values(mod.stat).modifiable: return "Stat does not allow modifiers"
 	if cfg.mode != "All" and not cfg.include: return "Select targets or explicitly choose All"
 	if cfg.reach in ["Sources", "Source tags"] and not cfg.sources: return "Select a source"
@@ -235,6 +237,10 @@ static func check(book, mod: Dictionary, owner: String, id: String, ctx: Diction
 	if problem: return {"state": "Invalid", "reason": problem}
 	var match_result := selected(book, mod, id, ctx.get("slot", ""), ctx)
 	if match_result.state != "Applied": return match_result
+	if cfg.kind == "Stacking groups":
+		var key: String = book.Owners.policy(book, mod.stat).field
+		var reason: String = book.Groups.blocked(book.values(id),key)
+		if reason: return {"state":"Inactive","reason":reason}
 	var flags := defaults(book, cfg, owner)
 	var weapon: String = ctx.get("weapon", "")
 	var source: String = ctx.get("source", weapon)

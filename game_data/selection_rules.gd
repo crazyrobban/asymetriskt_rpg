@@ -146,6 +146,16 @@ static func _inspect(book, data: Dictionary, id: String, ctx: Dictionary) -> Dic
 	return result
 
 
+# Runtime grants can share a definition. The provider chooses the identity.
+static func rank(ids: Array, details: Dictionary, priorities: Array, identity: Callable) -> void:
+	ids.sort_custom(func(a, b):
+		for i in priorities.size():
+			var x = details[a].scores[i]
+			var y = details[b].scores[i]
+			if x != y: return x > y if priorities[i].descending else x < y
+		return identity.call(a) < identity.call(b))
+
+
 static func evaluate(book, data: Dictionary, candidates: Array, ctx := {}) -> Dictionary:
 	var out := {"ids":[], "details":{}, "problem":issue(book, data)}
 	if out.problem: return out
@@ -155,12 +165,7 @@ static func evaluate(book, data: Dictionary, candidates: Array, ctx := {}) -> Di
 		var detail := _inspect(book, data, id, ctx)
 		out.details[id] = detail
 		if detail.state == "Applied": ranked.append(id)
-	ranked.sort_custom(func(a, b):
-		for i in data.priorities.size():
-			var x = out.details[a].scores[i]
-			var y = out.details[b].scores[i]
-			if x != y: return x > y if data.priorities[i].descending else x < y
-		return book.rows[a].uuid < book.rows[b].uuid)
+	rank(ranked, out.details, data.priorities, func(k): return book.rows[k].uuid)
 	for id in ranked:
 		var detail: Dictionary = out.details[id]
 		if data.limit > 0 and out.ids.size() >= data.limit:

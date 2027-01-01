@@ -37,6 +37,9 @@ static func _add(fields: Dictionary, key: String, value: Variant, group: String,
 
 
 static func _active(key: String, data: Dictionary) -> bool:
+	if key == "assignment" and data[key] == "Automatic": return false
+	if key == "stack_group" and data.assignment != "Manual": return false
+	if key == "stack_priority" and data[key] == 0: return false
 	if key == "selection" and not data.get(key): return false
 	if key == "timing" and data.get(key) == "Automatic": return false
 	if key == "logic": return not data.get("logic",{}).is_empty()
@@ -131,6 +134,13 @@ static func describe(book: Book, row: Dictionary) -> Dictionary:
 	var issue := Book.Entries.problem(book, id)
 	if issue: missing.append(issue)
 	var data := book.values(id)
+	if kind == "Stacking groups":
+		var issue_text := Book.Groups.issue(book,data)
+		if issue_text: missing.append(issue_text)
+	if kind == "Effects" and book.ids("Stacking groups"):
+		var membership := Book.Groups.find_group(book,id,data)
+		if membership.error: missing.append(membership.error)
+		if membership.id: _add(fields, "Stacking group", book.rows[membership.id].uuid, "Links")
 	if kind == "Selections":
 		var selection_issue := Book.Selections.issue(book, data)
 		if selection_issue: missing.append(selection_issue)

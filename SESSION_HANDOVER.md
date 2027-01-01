@@ -1,24 +1,24 @@
 # Game Lab session handover
 
-Updated 2026-12-31 for Paul, Robert and Linus. RPG-163 completes Phase 2, Step 12A.1 on the beta branch. See [shared selections](tools/game_lab/README.md#shared-selections-rpg-163), the [twelve decisions](tools/game_lab/selection_and_targeting.md) and the [dependency review](GAME_SYSTEM_DEPENDENCIES.md) of all 191 [Game Systems](GAME_SYSTEMS.md) entries. Resume Step 12B decision 6. Keep 12C and the Phase 1–2 audit before Phase 3.
+Updated 2027-01-01 for Paul, Robert and Linus. RPG-166 completes Phase 2, Step 12B on the beta branch. See the [stacking guide](tools/game_lab/README.md#stacking-groups-rpg-166) and [dependency review](GAME_SYSTEM_DEPENDENCIES.md) of all 191 [Game Systems](GAME_SYSTEMS.md) entries. Next is the Step 12B.1 wording audit.
 
 ## Start here
 
-1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-163-selections` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
-2. The latest beta is [paul/RPG-163-selections](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-163-selections). Use the branch tip. Commit `29c3e4d` brings together the previous beta at `45c85b3` and the task claim from `origin/main` at `562da7f`. Fetch and check ancestry again before starting work.
-3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-163 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
+1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-166-stacking` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
+2. The latest beta is [paul/RPG-166-stacking](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-166-stacking). Use the branch tip. Commit `12538c8` includes beta `8b6d313` and claim `93da81e` from `origin/main`. Fetch and check ancestry again before starting work.
+3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-166 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
 4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [Game Lab ideas](tools/game_lab/IDEAS.md) for **future possibilities**, including movement. Treat example values as test cases. Check the library for current values.
 5. During Game Lab discussions, “add to ideas” means update the English Game Lab board. Keep gameplay on the [Swedish general board](IDEAS.md). For mixed ideas, split the gameplay rule from its editor or test proposal and cross-link them.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md and GAME_SYSTEM_DEPENDENCIES.md on the Game Lab beta and follow the linked project instructions. Resume Step 12B decision 6. Discuss which contributions count at the limit and how to cap combined strength. Walk me through one decision at a time with Erik, Chilled and Frostbound. Keep surface work and interface design for later. Discuss only, no edits yet.
+> Read SESSION_HANDOVER.md and GAME_SYSTEM_DEPENDENCIES.md on the Game Lab beta and follow the linked project instructions. Let's discuss the Step 12B.1 wording audit before editing. Walk me through one editor at a time with Erik, Frostbite and Ice Nova. Keep the layout redesign for later.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
 ## Where to continue
 
-RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and layouts are separate. Shared property definitions supply defaults, limits, units, link targets and validation. Individual records support versioned migration. RPG-148 then reduced the sample library and verified the retained data. RPG-149 completed step 4. RPG-150 completed step 5. RPG-151 completed step 6. RPG-152 completed step 7. RPG-154 completed step 8. RPG-156 completed step 9. RPG-157 completed step 10. RPG-158 completed step 11. RPG-162 completed step 12A. RPG-163 completed step 12A.1.
+RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and layouts are separate. Shared property definitions supply defaults, limits, units, link targets and validation. Individual records support versioned migration. RPG-148 then reduced the sample library and verified the retained data. RPG-149 completed step 4. RPG-150 completed step 5. RPG-151 completed step 6. RPG-152 completed step 7. RPG-154 completed step 8. RPG-156 completed step 9. RPG-157 completed step 10. RPG-158 completed step 11. RPG-162 completed step 12A. RPG-163 completed step 12A.1. RPG-166 completed Step 12B.
 
 ### Individual list inheritance
 
@@ -70,11 +70,17 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 - [Shared rules](game_data/selection_rules.gd) evaluate candidate definitions. A modifier's limit applies across its library of that kind. Automatic uses inherited base values. Condition Source is the candidate. Missing context stays unavailable. Existing activation and move slot restrictions still apply. Record schema v9 adds optional selection links. Older modifiers keep their scope. Keep runtime targets and grant identities separate from definition identity.
 - Use the [seven scope questions](AGENTS.md#scope-review-for-shared-mechanics) for future shared mechanics. Track spatial queries, event contexts, live selection updates and other dependencies in [selection and targeting](tools/game_lab/selection_and_targeting.md#checks-for-later-consumers).
 
+### Stacking groups (RPG-166)
+
+Follow the [guide](tools/game_lab/README.md#stacking-groups-rpg-166) and [example preview](docs/screenshots/game-lab-stacking.png). Three example Chilled stacks add up to 45%. A separate 40% Frostbound slow adds 10 points at quarter strength. The result is 55%. Change the group settings, compare the same inputs and cancel without saving. Examples remain outside definitions.
+
+[Stacking groups](game_data/stacking_groups.gd) match eligible continuous effects, use [shared calculations](game_data/stack_math.gd) and apply one result per group. Existing effects retain their own timers and stack counts. Unmatched effects retain their previous calculations. A target's modifiers can change permitted numerical settings. Callers must supply the affected target's context for enemy modifiers. Status instances, reapplication and reactions remain future work.
+
 ### Then follow the checklist
 
-- **Step 12B** can resume after [the overlap review](GAME_SYSTEM_DEPENDENCIES.md#first-decision-before-resuming-12b). Reuse 12A.1 matching and keep effective values and target-specific state with their consumers. [Decisions 1–5 and the scope of 6](tools/game_lab/refinement_checklist.md#configure-groups-in-game-lab) keep **Match → Select → Combine → Limit** in the group editor. A status resolves its own stacks first. Compare Chilled at 15%, 30%, 45% and 30% with Frostbound at 40%. Use example values until statuses exist. Preserve Step 11 defaults for ungrouped modifiers.
+- Run [the wording audit](tools/game_lab/refinement_checklist.md#game-lab-wording-audit) on the current editors. Use examples to make the distinction between stacks of one status and different statuses easy to see.
 - Agreed authoring direction for future steps. Create effects locally by default with optional promotion. Statuses, traits and skills created inline have independent definitions. Allow selected per-use settings. Decide how to migrate legacy timed effects before moving any behaviour. Keep character-specific runtime state separate from definitions.
-- When stacking work resumes, continue decision 6 with group contribution limits and combined strength caps. Decision 4 on reapplication, status overflow, decision 7 on timers and the repeat-hit part of decision 8 belong to [Step 14](tools/game_lab/refinement_checklist.md#status-stacking-and-reapplication). Still discuss source selection across different contributions, presets and the group preview before implementing 12B. Continue with **12C** for reusable calculation profiles.
+- Continue with **12C** for reusable calculation profiles. In Phase 3 use [Step 13 events](tools/game_lab/refinement_checklist.md#step-13-status-and-stack-events) and [Step 14 lifecycle checks](tools/game_lab/refinement_checklist.md#status-stacking-and-reapplication) to distinguish reaching maximum stacks from applying Chilled again while full. Test Shattering Ice at both three and five stacks.
 - Complete the [Phase 1 and 2 audit](tools/game_lab/refinement_checklist.md#phase-1-and-2-audit) before Phase 3.
 - **Later phases** cover calculations, gameplay resources, then the Game Data interface and creation flows. The planned Animation and AI & Behaviour tabs, Action Design under Animation and Chain Builder under Game Data are future changes. Keep [movement experiments](tools/game_lab/IDEAS.md#movement) in the ideas backlog until requested. Compare equivalent workflows in Phase 4 and [review all Game Lab interfaces](tools/game_lab/refinement_checklist.md#final-team-review) once the remaining screens are available.
 
@@ -90,7 +96,7 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 **Working today**
 
 - Save writes Git-tracked `game_data/definitions/<category>/<uuid>.tres` files. [Project storage](game_data/project_library.gd) discovers them on open or reload. Commit linked resources together. After merge and pull, teammates can reload them without publishing. Two people editing the same file may need to resolve conflicts.
-- Preserve permanent definition UUIDs, references and move order. [ID mapping](game_data/definition_ids.gd) converts internal names to links on disk. [Record migration](game_data/definition_migrations.gd) currently treats a missing record version as 0 and upgrades it to 6. The backup and snapshot format is version 7. Keep untouched files unchanged. [Private backups](game_data/definition_store.gd) are separate from project data. Use the previous beta for raw JSON conversion.
+- Preserve permanent definition UUIDs, references and move order. [ID mapping](game_data/definition_ids.gd) converts internal names to links on disk. [Record migration](game_data/definition_migrations.gd) currently treats a missing record version as 0 and upgrades it to 10. The backup and snapshot format is version 7. Keep untouched files unchanged. [Private backups](game_data/definition_store.gd) are separate from project data. Use the previous beta for raw JSON conversion.
 - [Review and publish](tools/game_lab/README.md#publish-one-definition) opens the [panel](tools/game_lab/publish_panel.gd) and [review dialog](tools/game_lab/review_dialog.gd). [Review records](tools/game_lab/definition_reviews.gd) live separately from definitions and game files. [Publication](tools/game_lab/publication.gd) validates the proposed set, checks stale files and applies the approved changes as a group. Use [the review tests](tests/game_lab_review.gd) for the Erik and Frostbite examples.
 - Published resources use `game_data/published/<category>/<uuid>.tres` with the same permanent IDs as their working copies. [Game rules](game_data/game_rules.gd) load the [published library](game_data/published_library.gd) on the next launch. An empty set uses original game values. A populated version 7 [old snapshot](game_data/published.tres) is a fallback only until individual files exist. **Migrate snapshot** splits that snapshot without taking any working edits. The checked-in snapshot was empty. No game content was published in RPG-149.
 - Commit a migrated set together. Rebinding the game axe can change two published files. Gameplay still consumes only bound axe light, heavy and overhead damage and timing plus supported Raider and Imp overrides. Publishing alone does not add items to inventories or implement new mechanics.
@@ -108,6 +114,8 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 - See the [publishing examples](tools/game_lab/refinement_checklist.md#individual-publishing) for comparing and restoring Frostbite, checking Freezing → Frozen, avoiding silent publication of shared Heavy Attack changes and reporting inherited changes. Of 12 weapons, 9 inherit Great Axe's damage change from 100 to 120 and 3 keep their overrides.
 
 ## Verification and Git workflow
+
+RPG-166 passed 38 headless suites and a separate storage baseline check on Godot 4.8. The [stacking calculations](tests/game_lab_stacking.gd) cover all ten methods, target modifiers, publication and matching. The [editor checks](tests/game_lab_stacking_ui.gd) exercise comparison, reset, cancellation, draft saving and reload. Verified the preview in OpenGL at 1280 × 720. Several scene tests still report resource and RID diagnostics at shutdown as on the previous beta.
 
 RPG-163 passed 35 headless suites and a separate storage baseline check on Godot 4.8. The [selection tests](tests/game_lab_selections.gd) include draft validation, isolated publication and Erik's damage. The [editor tests](tests/game_lab_selections_ui.gd) cover local changes, reset, cancellation, promotion and reload. Verified the preview in OpenGL at 1280 × 720. Godot still reports resource and RID leaks on shutdown in several scene suites. The previous beta also reproduces these diagnostics.
 
@@ -136,6 +144,8 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations_ui.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_stacking.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_stacking_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_selections.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_selections_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_formulas.gd

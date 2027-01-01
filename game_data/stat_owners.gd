@@ -8,7 +8,7 @@ const OWNERS := ["Characters", "Weapon types", "Weapons", "Armour types", "Armou
 	"Accessories", "Consumables", "Skills", "Effects", "Traits", "Perks", "Races", "Classes",
 	"Subclasses", "Conditions", "Animations", "Combat rules", "Resource pools", "Progression",
 	"Behaviour", "Strategies", "Personalities", "Perception", "Stat sets", "Movesets", "Skill pools",
-	"Proficiency", "Modifiers", "Triggers", "Tags"]
+	"Proficiency", "Modifiers", "Triggers", "Tags", "Stacking groups"]
 const TYPES := ["Weapons", "Weapon types"]
 
 

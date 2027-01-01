@@ -9,7 +9,7 @@ const SECTIONS := {
 		"Costs": ["cost", "mana_cost", "miss_fee", "cancel_fee"],
 		"Impact": ["stagger_scale", "push_scale", "pause_scale"],
 		"Rules": ["cooldown", "ai_weight", "requires", "follow_ups"]},
-	"Effects": {"Activation": ["trigger", "target", "condition"],
+	"Effects": {"Group": ["assignment", "stack_group", "stack_priority"], "Activation": ["trigger", "target", "condition"],
 		"Change": ["stat", "operation", "polarity", "force_base", "stage", "amount"], "Timing": ["chance", "duration", "interval"],
 		"Stacking": ["stacking", "max_stacks"]},
 	"Modifiers": {"Change": ["stat", "operation", "amount", "scale_stat", "scale_owner", "read_value", "formula", "arguments", "stage", "polarity", "force_base"], "Rules": ["condition", "scope"]},

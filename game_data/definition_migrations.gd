@@ -2,7 +2,7 @@ extends RefCounted
 ## Record format is independent of the version 7 snapshot container.
 ## Upgrade owned dictionaries only. Stores compare upgraded records so loading
 ## or saving another definition never rewrites an untouched legacy file.
-const CURRENT := 9
+const CURRENT := 10
 
 
 static func upgrade(record: Dictionary) -> String:
@@ -26,5 +26,6 @@ static func upgrade(record: Dictionary) -> String:
 	# v8 adds optional formula links. Unlinked grants keep their original factor.
 	# v9 adds selection definitions and optional links. Omitted links keep the
 	# existing modifier scope and require no new resources.
+	# v10 adds opt-in groups. With no matching group the old effect is unchanged.
 	record.schema_version = CURRENT
 	return ""

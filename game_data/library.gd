@@ -2,6 +2,7 @@ extends Resource
 ## Authoring data only. Current health, timers and stacks live on each combatant.
 const Tags := preload("res://game_data/tag_library.gd")
 const Timing := preload("res://game_data/condition_timing.gd")
+const Groups := preload("res://game_data/stacking_groups.gd")
 const Selections := preload("res://game_data/selection_rules.gd")
 const Conditions := preload("res://game_data/condition_tree.gd")
 const Checks := preload("res://game_data/condition_values.gd")
@@ -265,6 +266,17 @@ func links(id: String, direct_only := false) -> Array:
 	if row.kind == "Conditions": Conditions.references(self, values(id).logic, result)
 	if row.kind in ["Modifiers", "Selections"]: result.append_array(Targets.references(self, values(id).targeting))
 	if row.kind == "Selections": result.append_array(Selections.stat_links(self, values(id)))
+	# Publish the rule selected by an automatic match alongside a new effect.
+	# This is an inferred dependency, not an authored link or deletion lock.
+	if direct_only and ids(Groups.KIND):
+		var effects := [id] if row.kind == "Effects" else []
+		for token in row.get("local_entries", {}):
+			if row.local_entries[token].kind == "Effects": effects.append(token)
+		for key in effects:
+			var fx := values(key)
+			if fx.assignment != "Automatic": continue
+			var membership := Groups.find_group(self,key,fx)
+			if membership.id: result.append(membership.id)
 	result.append_array(row.get("scores", {}).keys())
 	result.append_array(row.get("weights", {}).keys())
 	for level in row.get("levels", []):
@@ -634,6 +646,8 @@ func validate(require_starter := true, draft := false) -> String:
 					if not _valid_property(patch_specs[key], entry.fields[key]): return "Outside limits: " + title(id) + " / " + key
 	var selection_problem := Selections.validate(self, draft)
 	if selection_problem: return selection_problem
+	var group_problem := Groups.validate(self, draft)
+	if group_problem: return group_problem
 	if not draft:
 		var calculation_problem := Formulas.validate(self)
 		if calculation_problem: return calculation_problem

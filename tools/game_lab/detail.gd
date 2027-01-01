@@ -345,6 +345,20 @@ func properties(row: Dictionary) -> void:
 			refresh_status())
 	put(body, note, Rect2(16, y, 762, 34))
 	y += 40
+	if category == Book.Groups.KIND:
+		var data := book.values(selected)
+		var matches := Book.Groups.affected(book,selected)
+		btn(16,370,"Edit rules and preview",stacking.open.bind(self,selected)).name = "EditStackGroup"
+		btn(397,370,"References",jump.bind(selected,"References"))
+		y += 42
+		info(book.title(data.stat) + "   ·   " + data.direction + "   ·   " + data.method,MINT)
+		info(Book.Groups.Math.HELP[Book.Groups.Math.METHODS.find(data.method)])
+		info("Affected effects and conflicts   ·   " + str(matches.size()),MINT)
+		for entry in matches:
+			btn(16,752,book.title(entry.id) + "    /    " + entry.reason,jump.bind(entry.id))
+			y += 38
+		return
+	if category == "Effects": _effect_group()
 	if category == "Selections":
 		var data := book.values(selected)
 		var matches := Book.Selections.evaluate(book, data, book.ids(data.targeting.kind))
@@ -384,7 +398,7 @@ func properties(row: Dictionary) -> void:
 	var definitions := book.properties(category)
 	for keys in Layout.groups(category, definitions).values():
 		for k in keys:
-			if k in ["targeting", "selection", "tags", "logic", "timing", "scale_stat", "scale_owner", "read_value", "formula", "arguments"] or (category == "Skills" and k == "animation"): continue
+			if k in ["assignment", "stack_group", "stack_priority", "targeting", "selection", "tags", "logic", "timing", "scale_stat", "scale_owner", "read_value", "formula", "arguments"] or (category == "Skills" and k == "animation"): continue
 			if category in ["Modifiers", "Effects"]:
 				if k in ["polarity", "force_base"] and fields.operation != "Set base": continue
 				if k == "stage" and fields.operation not in ["Add", "Subtract"]: continue
@@ -394,6 +408,41 @@ func properties(row: Dictionary) -> void:
 			if category == "Characters" and k == "weapon":
 				var direct := book.type_of(fields.weapon)
 				if direct: _score_row(direct, true)
+
+
+func _assign_group(mode: String, key: String) -> void:
+	book.checkpoint()
+	book.edit_field(selected,"assignment",mode)
+	book.edit_field(selected,"stack_group",key)
+	redraw_all()
+
+
+func _effect_group() -> void:
+	var fx := book.values(selected)
+	var membership := Book.Groups.find_group(book,selected,fx)
+	info("Stacking group   ·   " + fx.assignment + ("   ·   Modified" if fx.assignment != "Automatic" else ""),MINT)
+	var ids := book.ids(Book.Groups.KIND).filter(func(k): return Book.Groups.compatible(book.values(k),fx))
+	var choices := ["Automatic","Excluded"]
+	for k in ids: choices.append("Manual   /   " + book.title(k))
+	var current := choices.find(fx.assignment) if fx.assignment != "Manual" else (2+ids.find(fx.stack_group) if fx.stack_group in ids else -1)
+	options(body,Rect2(16,y,378,34),choices,current,func(i):
+		_assign_group(choices[i] if i < 2 else "Manual","" if i < 2 else ids[i-2]))
+	btn(402,124,"Automatic",_assign_group.bind("Automatic",""))
+	var suggested := Book.Groups.signature(fx)
+	var caption: String = "Movement Slows" if Book.Groups.is_slow(suggested) else book.title(fx.stat) + " " + suggested.direction
+	btn(536,232,"Create separate group" if membership.id else "+ Create group",stacking.open.bind(self,"",caption,selected)).disabled = not Book.Groups.compatible(suggested,fx)
+	y += 40
+	if membership.id:
+		btn(16,752,"View stacking rules and compare   /   " + book.title(membership.id),stacking.open.bind(self,membership.id))
+		y += 39
+		info(membership.reason + ". Reuse this group to compete, or create one for an independent limit.")
+	elif membership.error: info(membership.error,GOLD)
+	elif not Book.Groups.compatible(suggested,fx):
+		info("Groups support continuous changes with a duration. Choose Add, Subtract or Percent and no interval.")
+	else: info(membership.reason + ". Use a separate group only for an independent calculation.")
+	if ids or fx.stack_priority:
+		var spec: S.Property = book.properties("Effects").stack_priority
+		field("stack_priority",spec,fx.stack_priority,book.inherited(selected,"stack_priority"),book.customised(selected,"stack_priority"))
 
 
 func _character_scores() -> void:
@@ -627,11 +676,18 @@ func reset_field(k: String, slot: String, local: bool, base: Variant, at: int) -
 
 
 func write(key: String, value: Variant, slot: String = "", op: String = "Override", rebuild := true) -> void:
+	var check_match := category == "Effects" and key in ["amount","duration","interval"] and not rebuild
+	var previous := book.values(selected).duplicate() if check_match else {}
 	book.checkpoint()
 	if slot:
 		if op == "Override" and book.slots(selected, true, slot)[slot].fields[key] == value: op = ""
 		book.patch(selected, slot, key, op, value)
 	else: book.edit_field(selected, key, value)
+	if check_match:
+		var fx := book.values(selected)
+		var signature := Book.Groups.signature(fx)
+		if signature != Book.Groups.signature(previous) or Book.Groups.compatible(signature,previous) != Book.Groups.compatible(signature,fx):
+			redraw_all.call_deferred()
 	if category == "Skill pools": _clean_pool_weights()
 	if category == "Characters" and key == "weapon": weapon = value
 	if key == "derived_from" and book.validate() != "":

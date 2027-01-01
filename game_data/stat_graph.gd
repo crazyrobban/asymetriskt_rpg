@@ -135,6 +135,13 @@ static func validate(book) -> String:
 				if not target: target = "Characters" if mod.recipient == "Wielder" else kind
 				var source: String = {"Same owner": target, "Wielder": "Characters", "Weapon": "Weapons"}[mod.scale_owner]
 				edges.get_or_add([target, mod.stat], []).append([source, mod.scale_stat])
+				# A group's final result can affect the stat a limit reads.
+				# Include that edge in the same graph as scaled and derived values.
+				if target == book.Groups.KIND:
+					for group_id in book.ids(target):
+						if book.Targets.selected(book,mod,group_id).state != "Applied": continue
+						var field: String = book.values(group_id).stat
+						if field: edges.get_or_add(["Characters",field], []).append([target,mod.stat])
 	var finished := {}
 	for stat in edges:
 		var problem := _check(book, edges, stat, [], finished)
