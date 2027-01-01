@@ -50,7 +50,31 @@ func penetration_checks() -> void:
 	check(not Design.damage(book,"iron_axe").penetration.has(shared),"Disabling a trait removes both bonuses")
 
 
+func thrust_checks() -> void:
+	var book := Book.new()
+	check(book.values("bash").fits_thrust and Design.skill_issue(book,"iron_axe","thrust","bash").is_empty(),"Shaft bash fits Thrust")
+	var attack: Dictionary = book.slots("iron_axe").thrust
+	check(attack.skill=="bash" and attack.fields.clip=="Bash" and attack.fields.animation=="bash_motion","Thrust keeps the dedicated shaft bash motion")
+	check("thrust" not in book.slots("executioner"),"Executioner still trades away its shaft bash")
+	book.patch("iron_axe","thrust","cost","Override",17)
+	var old := Book.Ids.new().encode(book.data())
+	for record in old.definitions:
+		record.schema_version = 10
+		if record.internal_name=="bash": record.fields.erase("fits_thrust")
+		if record.get("moves",{}).has("thrust"):
+			record.moves.bash = record.moves.thrust
+			record.moves.erase("thrust")
+			record.slot_order[record.slot_order.find("thrust")] = "bash"
+	var restored := Book.new(false)
+	check(restored.restore_data(old),"Read older moveset: "+restored.error)
+	var actions := restored.slots("iron_axe")
+	check(actions.keys()==book.slots("iron_axe").keys() and actions.thrust.fields.cost==17,"Keep move order and per-weapon changes")
+	check("bash" not in actions and "thrust" not in restored.slots("executioner"),"No duplicate action or restored removal")
+	check(restored.values("bash").fits_thrust,"Upgrade the skill's compatibility")
+
+
 func model_checks() -> void:
+	thrust_checks()
 	penetration_checks()
 	var book := Book.new()
 	var weapon := "iron_axe"
@@ -153,6 +177,16 @@ func run() -> void:
 	await capture("weapon-identity")
 	for page in ["Requirements","Impact","Defence","Damage","Stats","References","Skills"]: b.open_group(page)
 	check(not b.next_button.disabled,"Identity keeps Save available on an existing weapon")
+	check(b.fields.open_thrust.text.contains("Shaft bash"),"Thrust displays the inherited skill")
+	check(not b.body.get_children().any(func(node): return node is Button and node.text=="Shaft bash"),"Shaft bash has no Other actions row")
+	b.fields.open_thrust.pressed.emit()
+	select_text(b.fields.skill_thrust,"Empty")
+	check("thrust" not in b.work.slots("iron_axe"),"Unequip Shaft bash")
+	select_text(b.fields.skill_thrust,"Shaft bash")
+	check(b.work.slots("iron_axe").thrust.skill=="bash" and not b.work.slots("iron_axe").has("bash"),"Equip Shaft bash directly in Thrust")
+	b.fields.reset_slot_thrust.pressed.emit()
+	check(b.work.slots("iron_axe").thrust.source=="axe_set","Reset restores the moveset assignment")
+	b.fields.open_thrust.pressed.emit()
 	b.fields.open_overhead.pressed.emit()
 	select_text(b.fields.slot_overhead,"Disabled")
 	check(b.work.slots("iron_axe",true).overhead.removed and not b.work.slots("iron_axe").has("overhead"),"Disabled slot retains skill")
@@ -161,6 +195,7 @@ func run() -> void:
 	check(b.work.slots("iron_axe").overhead.skill=="overhead","Availability reset")
 	select_text(b.fields.grant_skill,"Frost nova")
 	check("frost_nova" in b.work.values("iron_axe").grants,"Grant separately")
+	b.fields.open_overhead.pressed.emit()
 	await capture("weapon-skills")
 	b.open_group("Effects")
 	b.fields.add_effect.pressed.emit()

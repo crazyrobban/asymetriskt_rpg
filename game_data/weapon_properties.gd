@@ -21,6 +21,11 @@ const EXTRA := {
 }
 
 
+# The combat action and animation stay Bash. The loadout slot is Thrust.
+static func default_slot(skill: String) -> String:
+	return "thrust" if skill == "bash" else skill
+
+
 static func extend(kind: String, fields: Dictionary) -> void:
 	match kind:
 		"Weapons", "Weapon types":

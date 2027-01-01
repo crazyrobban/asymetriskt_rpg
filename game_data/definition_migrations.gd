@@ -2,7 +2,7 @@ extends RefCounted
 ## Record format is independent of the version 7 snapshot container.
 ## Upgrade owned dictionaries only. Stores compare upgraded records so loading
 ## or saving another definition never rewrites an untouched legacy file.
-const CURRENT := 10
+const CURRENT := 11
 
 
 static func upgrade(record: Dictionary) -> String:
@@ -27,5 +27,22 @@ static func upgrade(record: Dictionary) -> String:
 	# v9 adds selection definitions and optional links. Omitted links keep the
 	# existing modifier scope and require no new resources.
 	# v10 adds opt-in groups. With no matching group the old effect is unchanged.
+	# v11 moves the legacy Bash assignment and its overrides, including
+	# removals, without changing the skill, controller or animation IDs.
+	if version < 11:
+		if record.get("kind") == "Skills" and record.get("internal_name") == "bash" and record.get("fields") is Dictionary:
+			record.fields.get_or_add("fits_thrust",true)
+		var moves = record.get("moves",{})
+		if moves is Dictionary and moves.has("bash"):
+			var order = record.get("slot_order",moves.keys())
+			if not order is Array or "bash" not in order: return "Invalid Bash slot order"
+			if moves.has("thrust"):
+				# Keep a designer's existing Thrust assignment ahead of the old default.
+				order.erase("bash")
+			else:
+				moves.thrust = moves.bash
+				order[order.find("bash")] = "thrust"
+			moves.erase("bash")
+			record.slot_order = order
 	record.schema_version = CURRENT
 	return ""

@@ -74,9 +74,10 @@ func build() -> Dictionary:
 		var values := {"animation": key + "_motion", "damage_scale": [60, 100, 70, 120, 25, 15, 0, 0][i], "cost": [10, 24, 16, 28, 12, 10, 0, 0][i], "push_scale": 150 if i in [4, 5] else 100, "stagger_scale": 50 if i == 0 else 100}
 		if i == 1: values.follow_ups = ["underhand"]
 		if i == 2: values.follow_ups = ["overhead"]
+		if key == "bash": values.fits_thrust = true
 		if i == 6: values.effects = ["parry_stun"]
 		add(key, "Skills", ["Light attack", "Heavy attack", "Underhand", "Overhead", "Shaft bash", "Front kick", "Parry", "Dodge"][i], values)
-		moves[key] = {"skill": key}
+		moves[S.Gear.default_slot(key)] = {"skill": key}
 	add("axe_set", "Movesets", "Great axe", {}, "", moves)
 	for special in ["Execution", "Horizontal cleave", "Flaming strike", "Crushing strike", "Hook and pull", "Whirlwind", "Frost nova", "False commitment"]:
 		var id: String = special.to_lower().replace(" ", "_")
@@ -101,7 +102,7 @@ func build() -> Dictionary:
 	add("iron_axe", "Weapons", "Iron great axe", {"base_damage": 80, "mass": 8}, "great_axe")
 	add("steel_axe", "Weapons", "Steel great axe", {}, "great_axe")
 	add("executioner", "Weapons", "Executioner’s great axe", {"base_damage": 120, "mass": 10, "reach": 125, "effects": ["kill_energy"]}, "heavy_axe",
-		{"heavy": {"patch": {"damage_scale": ["Override", 180], "cost": ["Override", 30], "effects": ["Add", ["dot_bleed"]]}}, "bash": {"removed": true}, "execution": {"skill": "execution"}},
+		{"heavy": {"patch": {"damage_scale": ["Override", 180], "cost": ["Override", 30], "effects": ["Add", ["dot_bleed"]]}}, "thrust": {"removed": true}, "execution": {"skill": "execution"}},
 		"A hooked blade that trades the shaft bash for Execution. Its heavy attack can cause bleeding.")
 	add("frost", "Weapons", "Frostbite", {}, "great_axe", {"frost_nova": {"skill": "frost_nova"}, "parry": {"patch": {"effects": ["Add", ["fx_freeze"]]}}})
 	add("human", "Races", "Human")

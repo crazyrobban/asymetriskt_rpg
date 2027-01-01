@@ -726,7 +726,8 @@ func moveset(row: Dictionary) -> void:
 	for id in book.lineage(selected): line.append(book.title(id))
 	label(body, Rect2(18, 0, 578, 31), "   ›   ".join(line), 13, DIM)
 	tint(btn(619, 156, "+ Add attack", func():
-		pick("Add an attack", book.ids("Skills").filter(func(k): return not k in all), replace_slot.bind(true))), true)
+		pick("Add an attack", book.ids("Skills").filter(func(k):
+			return S.Gear.default_slot(k) not in all and not all.values().any(func(entry): return entry.skill == k)), replace_slot.bind(true))), true)
 	y = 44
 	var idx := 0
 	for k in all:
@@ -821,7 +822,7 @@ func compatible_skills(clip: String) -> Array:
 
 func replace_slot(id: String, add: bool) -> void:
 	book.checkpoint()
-	if add: move = id
+	if add: move = S.Gear.default_slot(id)
 	book.rows[selected].moves[move] = {"skill": id}
 	redraw_all()
 

@@ -55,9 +55,9 @@ func _link(key: String) -> void:
 func _skills() -> void:
 	var all := work.slots(id, true)
 	var used := all.values().map(func(entry): return entry.skill)
-	var available := work.ids("Skills").filter(func(k): return k not in all and k not in used)
+	var available := work.ids("Skills").filter(func(k): return Book.S.Gear.default_slot(k) not in all and k not in used)
 	fields.add_skill = _pick_one(available, "+  Add an existing skill", func(key):
-		work.rows[id].moves[key] = {"skill": key}
+		work.rows[id].moves[Book.S.Gear.default_slot(key)] = {"skill": key}
 		_refresh())
 	if not all: _intro("No skills yet. Choose a moveset or add individual skills above.")
 	for key in all:

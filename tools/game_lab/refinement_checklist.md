@@ -1403,6 +1403,7 @@ RPG-169 implements the first [weapon editor walkthrough](README.md#try-the-iron-
 ### Weapon skill slots
 
 - [x] Start with seven fixed core attack slots for all weapon types. Use **Light basic**, **Heavy basic**, **Horizontal**, **Underhand**, **Overhead**, **Thrust** and **Special**. Let weapon types disable slots they do not use. Keep the existing moveset assignments available for review when mapping older records, including non-attack skills.
+- [x] Equip **Shaft bash** through **Thrust** on the Great Axe moveset. Keep its dedicated Bash animation. Verify the same move no longer appears under Other actions and the Executioner’s Great Axe still omits it.
 - [ ] Try the same slot names with a bow. Test filtering compatible skills by weapon category and slot, for example **Light basic → Quick Shot** and **Heavy basic → Charged Shot**. Leave unrelated slots disabled. For future discussion, could the game display the assigned skill name or a weapon-specific label while the editor and saved slot identifiers stay consistent?
 - [ ] Use one default moveset per weapon. Inherit it from the weapon type and allow individual slot changes. Replace Overhead on the Iron Great Axe, check that other axes keep their defaults and restore that slot without changing the rest. Keep [learnable fighting styles](IDEAS.md#learnable-fighting-styles) for later discussion.
 
