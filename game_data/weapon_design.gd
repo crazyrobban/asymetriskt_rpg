@@ -266,7 +266,28 @@ static func parameters(book, _target: String, token: String, patches: Dictionary
 	return result
 
 
+# A trait can inherit and add distinct uses of the same modifier. Both
+# identities survive renames. The outer trait patch identifies the weapon.
+static func modifier_key(book, grant: Dictionary) -> String:
+	return "mod:%s:%s" % [book.rows[grant.source].uuid,book.record(grant.id).uuid]
+
+
+static func modifier_data(book, grant: Dictionary, trait_settings := {}) -> Dictionary:
+	var data: Dictionary = book.Targets.merge(book.values(grant.id),grant.params)
+	if trait_settings:
+		data.amount = trait_settings.get(modifier_key(book,grant),data.amount)
+	return data
+
+
 static func apply_variant(book, weapon: String, original: String, copy: String) -> void:
+	var mods: Array = book.Entries.resolve(book,original,"modifiers").active
+	var copies: Array = book.Entries.resolve(book,copy,"modifiers").active
+	var settings: Dictionary = book.Entries.resolve(book,weapon,"traits").settings.get(original,{})
+	for i in mods.size():
+		var key := modifier_key(book,mods[i])
+		if not settings.has(key): continue
+		var grant: Dictionary = copies[i]
+		book.Entries.override_value(book,copy,"modifiers",grant.source,grant.id,"amount",settings[key])
 	var cfg := trait_data(book,weapon,original)
 	for k in ["damage_amount","damage_max","penetration","flat_penetration"]:
 		book.edit_field(copy,k,cfg[k])

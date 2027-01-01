@@ -2014,6 +2014,9 @@ Apply this principle across Game Lab wherever an editor can change more than one
 - [x] Keep everyday changes and resets together. Put shared definitions in a separate section, closed by default. Opening a link shows a read-only inspection. Require a deliberate edit action with the definition name, linked count and examples before editing an existing shared definition. Returning to inspection must restore read-only mode.
 - [x] Explain overrides, local copies, variants, replacement, restoring inheritance and shared edits in plain language next to the relevant choices. Say what changes, who else may be affected and whether future changes are inherited.
 - [x] Preserve the original draft and return path. Keep pending shared changes visible after returning. Save or discard the whole draft together.
+- [x] Local editing is the default in the weapon editor. Wherever a value is shown for editing, write to the same assignment on the current owner. Editing or restoring it in any window must update the others, the calculation and the saved draft. Keep separate grants of the same definition independent.
+- [x] Expose only numbers the creator allows. Show the inherited value, current value and changed state. Restore one value at a time, including automatically when the inherited number is entered. Keep the target, operation, trigger and conditions on the source. Keep overview screens read-only.
+- [ ] Apply this principle across Game Lab. Test direct, inherited and trait-provided assignments, changes from both windows, variant creation, save, reopen and cancel.
 - [ ] Check the same safeguards in other editors during the interface review. Reuse the wording and behaviour where appropriate, keeping controls specific to the task.
 
 ### Following links between editors

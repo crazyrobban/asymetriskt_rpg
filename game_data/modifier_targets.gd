@@ -281,6 +281,7 @@ static func context(book, actor: String, weapon: String, skill := "", slot := ""
 	var owners := [actor, weapon, skill]
 	for field in ["stat_set", "race", "class_id", "subclass"]: owners.append(unit.get(field, ""))
 	for field in ["traits", "perks", "armour", "accessories"]: owners.append_array(unit.get(field, []))
+	var trait_settings: Dictionary = book.Entries.resolve(book,weapon,"traits").settings if weapon in book.rows else {}
 	var tags: Array = book.values(weapon).get("tags", []).duplicate()
 	tags.append_array(book.values(skill).get("tags", []))
 	for item in [weapon] + unit.get("armour", []):
@@ -297,7 +298,7 @@ static func context(book, actor: String, weapon: String, skill := "", slot := ""
 			var token := "%s/%s/%s" % [owner, grant.source, grant.id]
 			if seen.has(token): continue
 			seen[token] = true
-			var mod := merge(book.values(grant.id), grant.params)
+			var mod: Dictionary = book.Weapons.modifier_data(book,grant,trait_settings.get(owner,{}))
 			if not mod.get("targeting", {}): continue
 			grants.append({"mod": mod, "owner": owner, "id": grant.id, "token": token})
 	return {"actor": actor, "weapon": weapon, "skill": skill, "slot": slot, "source": weapon,

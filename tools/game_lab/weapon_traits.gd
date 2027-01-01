@@ -1,11 +1,16 @@
 extends "res://tools/game_lab/weapon_workspace.gd"
 ## Trait changes are part of the private weapon draft. No per-effect enable flags.
+const ModifierList := preload("res://tools/game_lab/weapon_modifier_list.gd")
 var replacing := ""
 var adding_effect := false
 
 
 func _design_page(title: String) -> bool:
 	match title:
+		"Modifiers":
+			path_stack.clear()
+			linked = ""
+			ModifierList.page(self)
 		"Traits":
 			path_stack.clear()
 			linked = ""
@@ -221,8 +226,10 @@ func _trait() -> void:
 			_param(g,"penetration")
 			_param(g,"flat_penetration")
 		for fx in data.effects:
-			for field in ["chance","amount","duration"]:
-				if work.values(fx).get("expose_"+field,false): _param(g,field,fx)
+			_effect_params(g,fx)
+		if data.modifiers: _bar("Modifiers")
+		for modifier in Book.Entries.resolve(work,key,"modifiers").active:
+			ModifierList.row(self,modifier,g)
 	if data.damage_rule != "None":
 		var text: String = data.damage_rule
 		if data.damage_rule != "Add damage": text += "   ·   "+data.damage_source
@@ -231,16 +238,21 @@ func _trait() -> void:
 		_line(text,MINT)
 	var entry := Design.effective_penetration(work,id,key,data)
 	if entry.percent or entry.points: _line(_penetration_text(entry),MINT)
-	for section in ["effects","modifiers","grants"]:
+	for section in ["effects","grants"]:
 		if data[section]: _bar("Granted skills" if section=="grants" else section.capitalize())
 		for target in data[section]:
 			_action(work.title(target)+"   ›",10,569,_enter.bind("Definition",target))
 			y += 41
-			var details := work.values(target)
-			if section=="modifiers":
-				_line("%s  %s  ·  %s" % [details.operation,details.amount,work.title(details.stat)])
-			elif section=="effects":
-				_line("%s  ·  %s%%  ·  %s" % [work.title(details.trigger),details.chance,details.target])
+			if section=="effects":
+				var details := work.values(target)
+				_line("%s  ·  %s" % [work.title(details.trigger),details.target])
+
+
+func _effect_params(g: Dictionary, fx: String) -> void:
+	var settings: Dictionary = Book.Entries.resolve(work,g.id,"effects").settings.get(fx,{})
+	var data := work.values(fx).merged(settings,true)
+	for field in ["chance","amount","duration"]:
+		if data.get("expose_"+field,false): _param(g,field,fx)
 
 
 func _param(g: Dictionary, field: String, fx := "") -> void:
@@ -262,10 +274,23 @@ func _param(g: Dictionary, field: String, fx := "") -> void:
 	if field == "flat_penetration": caption = "Points ignored"
 	_edit_number(key,caption,spec,value,func(n):
 		Book.Entries.override_value(work,id,"traits",g.source,g.id,field,n,fx)
-		reset.disabled = is_equal_approx(n,float(base))
-		_marks())
+		reset.disabled = Book.Store._equivalent(n,base)
+		_marks()
+		if fx and group=="Effects": _update_effect.call_deferred(fields[key]))
 	fields[key].tooltip_text = Scope.HELP["Override"]
-	_line("Base   "+str(base)+" "+spec.unit,DIM if value==base else MINT)
+	var status := _line("Inherited")
+	var show_status := func(n):
+		var changed: bool = not Book.Store._equivalent(n,base)
+		status.text = ("Modified   ·   Inherited   " if changed else "Inherited   ")+str(base)+" "+spec.unit
+		status.add_theme_color_override("font_color",MINT if changed else DIM)
+	show_status.call(value)
+	fields[key].value_changed.connect(show_status)
+
+
+func _update_effect(control: SpinBox) -> void:
+	# Refresh the chance column, warnings and explanation after an edit.
+	# Another page may have opened while the spin box was releasing focus.
+	if work and group=="Effects" and is_instance_valid(control) and control.get_parent()==body: _refresh()
 
 
 func _edit_trait(k: String) -> void:

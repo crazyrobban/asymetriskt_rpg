@@ -111,7 +111,7 @@ static func field_name(k: String, category := "") -> String:
 		"pool": "Skill pool", "from": "Source", "parry_stagger": "Parry stagger", "buffer_ms": "Input buffer",
 		"hitstop": "Hit pause", "preferred_gap": "Ideal distance", "first_level": "First level cost",
 		"level_cap": "Maximum level", "growth": "XP multiplier", "grants": "Skills granted",
-		"modifiable": "Allow modifiers", "negate": "Reverse check", "stacking": "On repeat", "max_stacks": "Max stacks",
+		"expose_amount": "Allow weapons to change the amount", "modifiable": "Allow modifiers", "negate": "Reverse check", "stacking": "On repeat", "max_stacks": "Max stacks",
 		"trigger": "When?", "target": "Who is affected?", "interval": "Repeat every", "force_base": "Force within type",
 		"stage": "Apply during", "polarity": "Bonus or penalty", "scale_owner": "Whose stat?",
 		"read_value": "Which value?", "scope": "Required tag", "miss_fee": "Cost on miss", "cancel_fee": "Cost to cancel"

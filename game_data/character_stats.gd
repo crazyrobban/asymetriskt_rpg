@@ -117,8 +117,7 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 		else:
 			grants_here = Library.Entries.resolve(book, id, "modifiers").active
 		for grant in grants_here:
-			var mod := book.values(grant.id)
-			mod.merge(grant.params, true)
+			var mod := Library.Weapons.modifier_data(book,grant,trait_settings.get(id,{}))
 			if mod.get("targeting", {}) or mod.get("recipient", "Wielder") == "Item": continue
 			if mod.stat and not inputs.has(mod.stat):
 				inactive.append(book.title(grant.id) + " / missing " + book.title(mod.stat))

@@ -1,8 +1,10 @@
 # Game Lab session handover
 
-Updated 2027-01-01 for Paul, Robert and Linus. RPG-169 builds the first weapon editor pass on the RPG-167 beta. See the [wording report](tools/game_lab/wording_audit.md) and the [dependency review](GAME_SYSTEM_DEPENDENCIES.md). The independent user walkthrough is open. Try the [Iron Great Axe walkthrough](tools/game_lab/README.md#try-the-iron-great-axe-editor) first. The Modifiers redesign and Phase 2 Step 12B.2 are still open.
+Updated 2027-01-01 for Paul, Robert and Linus. RPG-169 builds the first weapon editor pass on the RPG-167 beta. See the [wording report](tools/game_lab/wording_audit.md) and the [dependency review](GAME_SYSTEM_DEPENDENCIES.md). The independent user walkthrough is open. Try the [Iron Great Axe walkthrough](tools/game_lab/README.md#try-the-iron-great-axe-editor) first. The weapon editor now supports local modifier amounts. Phase 2 Step 12B.2 is still open.
 
 RPG-169 now separates weapon settings from shared definitions. Try [Check what you’re changing](tools/game_lab/README.md#check-what-youre-changing) with the Iron great axe. Open **Shared definitions → Great axes** and inspect the linked count. Editing the type requires confirmation. Apply to the private draft, return to the axe and check the pending name before saving or cancelling. The [general checklist principle](tools/game_lab/refinement_checklist.md#local-edits-and-shared-definitions) is implemented for weapons. Reviewing the other editors is still open.
+
+Try [Change a modifier on one weapon](tools/game_lab/README.md#change-a-modifier-on-one-weapon). Direct modifiers and each trait assignment have their own amounts. The Modifiers and Traits windows use the same local value. Effects and Traits share exposed effect numbers too. The creator can lock the modifier amount. The general principle is recorded for the wider interface review.
 
 ## Start here
 
@@ -14,7 +16,7 @@ RPG-169 now separates weapon settings from shared definitions. Try [Check what y
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on the Game Lab beta. Open the Iron Great Axe editor with `--iron-axe`. Let's review the new editor before moving on to Modifiers.
+> Read SESSION_HANDOVER.md on the Game Lab beta. Open the Iron Great Axe editor with `--iron-axe`. Let's review local editing across Modifiers, Traits and Effects.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 

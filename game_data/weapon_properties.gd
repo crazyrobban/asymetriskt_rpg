@@ -53,6 +53,9 @@ static func extend(kind: String, fields: Dictionary) -> void:
 			for slot in SLOTS: fields["fits_" + slot] = [false]
 		"Conditions":
 			fields.requirement_behaviour = ["Required", REQUIREMENTS]
+		"Modifiers":
+			# Existing modifier assignments already support overriding their amount.
+			fields.expose_amount = [true]
 		"Effects":
 			for key in ["amount","chance","duration"]: fields["expose_" + key] = [false]
 		"Traits":

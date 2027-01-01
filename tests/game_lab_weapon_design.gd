@@ -289,6 +289,110 @@ func scope_checks(b, book: Book) -> void:
 	check(book.data()==before,"Cancel discards shared, embedded and local changes together")
 
 
+func modifier_source_checks() -> void:
+	var book := Book.new()
+	var iron := book.create("Materials","Test iron")
+	var first := book.create("Traits","Sturdy")
+	var second := book.create("Traits","Solid")
+	for key in [first,second]: book.edit_field(key,"modifiers",["boost_strength"])
+	book.edit_field(iron,"traits",[first])
+	book.edit_field("iron_axe","material",iron)
+	book.edit_field("iron_axe","traits",[first,second])
+	var stats := Stats.new(book)
+	var before: float = stats.compute("erik","iron_axe").strength
+	var grants: Array = Book.Entries.resolve(book,"iron_axe","traits").active
+	for g in grants:
+		var mod: Dictionary = Book.Entries.resolve(book,g.id,"modifiers").active.front()
+		check(Book.Entries.override_modifier(book,"iron_axe",mod,g,8 if g.id==first else 12),"Override a modifier from "+book.title(g.source))
+	var settings: Dictionary = Book.Entries.resolve(book,"iron_axe","traits").settings
+	check(settings.has(first) and settings.has(second) and book.values("boost_strength").amount==5,"Separate grants keep their own overrides")
+	check(stats.compute("erik","iron_axe").strength==before+10,"Playtest applies each adjusted source once")
+	check(not book.validate(true,true),"Valid material and trait overrides")
+
+
+func modifier_checks(builder) -> void:
+	modifier_source_checks()
+	var book := Book.new()
+	var b = builder.get_script().new()
+	root.add_child(b)
+	var push := Book.Owners.register_field(book,"Weapons","push")
+	var bonus := book.create("Modifiers","Extra push")
+	book.edit_field(bonus,"stat",push)
+	book.edit_field(bonus,"targeting",Book.Targets.rule("Weapons"))
+	var shove := book.create("Traits","Heavy impact")
+	book.edit_field(shove,"modifiers",[bonus])
+	book.edit_field(shove,"effects",["fx_freeze"])
+	book.edit_field("fx_freeze","expose_chance",true)
+	book.edit_field("great_axe","traits",[shove])
+	var grant: Dictionary = Book.Entries.resolve(book,shove,"modifiers").active.front()
+	var assignment: Dictionary = Book.Entries.resolve(book,"great_axe","traits").active.front()
+	check(Book.Entries.override_modifier(book,"great_axe",grant,assignment,8),"Set type-level modifier value")
+	var key := "modifier/great_axe/heavy_impact/heavy_impact/extra_push"
+	var direct := "modifier/iron_axe/boost_strength/iron_axe/boost_strength"
+	var initial := book.snapshot()
+	b.start(book,"Weapons","iron_axe")
+	b.open_group("Modifiers")
+	check(b.fields[key].value==8,"Use the amount inherited from the type")
+	b.fields[key].value = 14
+	check(b.scope.pending_names.is_empty(),"Local edit leaves shared records untouched")
+	check(b.markers.Modifiers.text.ends_with("•") and b.markers.Traits.text.ends_with("•"),"Both pages flag a changed trait modifier")
+	b.fields["source_"+key].pressed.emit()
+	check(b.group=="Trait" and b.fields[key].value==14,"Modifiers and Traits show the same number")
+	b.fields[key].value = 18
+	b.fields.back.pressed.emit()
+	check(b.fields[key].value==18,"Return to the edited modifier")
+	var result: Dictionary = Design.overview(b.work,"iron_axe",["push"]).push
+	check(result.total==result.base+18 and result.changes.size()==1,"Use one override in Impact")
+	var sibling: Dictionary = Design.overview(b.work,"steel_axe",["push"]).push
+	check(sibling.total==sibling.base+8 and b.work.values(bonus).amount==5,"Do not change sibling weapons or shared definition")
+	b.fields["reset_"+key].pressed.emit()
+	check(b.fields[key].value==8 and not b.work.customised("iron_axe","traits"),"Reset to parent without a second patch")
+	select_text(b.fields.modifiers,"Strength +5")
+	b.fields[direct].value = 9
+	b.fields[key].value = 12
+	await capture("weapon-modifiers")
+	b.fields["source_"+key].pressed.emit()
+	await capture("weapon-trait-modifier")
+	b.fields[key].value = 8
+	check(not b.work.customised("iron_axe","traits"),"Typing the inherited amount restores inheritance")
+	b.fields[key].value = 15
+	var chance := Design.param(b.work,"fx_freeze","chance")
+	b.fields[chance].value = 25
+	b.open_group("Effects")
+	b.fields.fx_fx_freeze.pressed.emit()
+	check(b.fields[chance].value==25,"Effect inspector reads the trait override")
+	b.fields[chance].value = 40
+	b.open_group("Traits")
+	b.fields.trait_heavy_impact.pressed.emit()
+	check(b.fields[chance].value==40 and b.fields[key].value==15,"Effect and modifier overrides coexist")
+	b.fields["reset_"+key].pressed.emit()
+	check(b.fields[chance].value==40 and b.fields[key].value==8,"Selective reset leaves the other parameters intact")
+	b.fields[key].value = 15
+	check(book.data()==initial,"Editing remains private")
+	b.next_button.pressed.emit()
+	check(not b.visible,"Save the completed modifier draft")
+	var saved := Book.new()
+	check(saved.restore_data(Book.Ids.new().encode(book.data())),"Reload nested amounts by stable identities")
+	b.start(saved,"Weapons","iron_axe")
+	b.open_group("Modifiers")
+	check(b.fields[direct].value==9 and b.fields[key].value==15,"Both paths survive save and reopen")
+	b.fields[direct].value = 5
+	check(not Book.Entries.rule(b.work.rows.iron_axe,"modifiers").has("patches"),"Direct reset keeps the link")
+	var copy: String = b.work.create("Traits","Impact variant",shove)
+	Design.apply_variant(b.work,"iron_axe",shove,copy)
+	check(Book.Entries.resolve(b.work,copy,"modifiers").active.front().params.get("amount")==15,"Variant keeps displayed amount")
+	b.work.edit_field(bonus,"expose_amount",false)
+	b.open_group("Modifiers")
+	check(not b.fields.has(key) and not Book.Entries.override_modifier(b.work,"iron_axe",grant,assignment,31),"Locked amounts cannot be changed")
+	b.fields["reset_"+key].pressed.emit()
+	var field := Design.modifier_key(b.work,grant)
+	var local: Dictionary = Book.Entries.rule(b.work.rows.iron_axe,"traits").patches[shove][b.work.rows.great_axe.uuid]
+	check(not local.has(field) and Book.Entries.resolve(b.work,"iron_axe","traits").settings[shove].get(field)==8,"Restore a locked value to the type and remove only the local patch")
+	b.cancel()
+	check(saved.data()==book.data(),"Cancel discards all local changes")
+	b.queue_free()
+
+
 func run() -> void:
 	model_checks()
 	var lab = Lab.instantiate()
@@ -443,6 +547,7 @@ func run() -> void:
 	check(book.data()==before,"Cancel discards nested drafts")
 	await overview_checks(b,book)
 	await scope_checks(b,book)
+	await modifier_checks(b)
 	lab.queue_free()
 	await process_frame
 	await process_frame

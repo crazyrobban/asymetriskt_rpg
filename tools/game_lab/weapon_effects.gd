@@ -167,6 +167,9 @@ func _details(e: Dictionary, key: String) -> void:
 	y += 41
 	if expanded.get(key,false): _line(Catalog.explanation(e),INK)
 	if e.kind=="Trait" and not e.disabled:
+		for assignment in Book.Entries.resolve(work,id,"traits").active:
+			if assignment.id==e.owner and assignment.source==e.origin:
+				_effect_params(assignment,e.token)
 		_action("Open trait assignment  ›",10,232,_enter.bind("Trait",e.owner))
 		_action("Create a variant",258,188,_new_trait_page.bind(e.owner,false))
 		scope.info(self,455,"Create a variant")

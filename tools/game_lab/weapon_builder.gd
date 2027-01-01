@@ -6,7 +6,6 @@ const GUIDES := {
 	"Animations": "Pick an existing motion for each skill. Restore removes only the local motion choice. Check hit timing and follow-ups in Actions after saving.",
 	"AI behaviour": "Choose a fighting profile to influence how the sparring partner uses this weapon. The character can supply a more specific profile.",
 	"Effects": "Inspect effects granted by traits and skills. New permanent effects belong to a trait.",
-	"Modifiers": "A modifier changes a value. Check its target and conditions to see what changes while this weapon is equipped.",
 	"Tags": "Tags describe this weapon to other systems. A modifier can use a tag to apply only to matching equipment."
 }
 

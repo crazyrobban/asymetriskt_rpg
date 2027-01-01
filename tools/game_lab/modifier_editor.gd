@@ -339,6 +339,14 @@ func draw() -> void:
 		put(body, spin, Rect2(163, y, 381, 33))
 		_restore("amount", mod, inherited)
 		y += 39
+		if shared:
+			var expose := CheckBox.new()
+			expose.text = "Allow weapons to change this amount"
+			expose.button_pressed = mod.expose_amount
+			expose.toggled.connect(func(on): mod.expose_amount = on)
+			put(body,expose,Rect2(10,y,525,34))
+			_restore("expose_amount",mod,inherited)
+			y += 39
 	_calculation()
 	_membership()
 	_selection()

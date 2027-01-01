@@ -71,6 +71,16 @@ func _changed_profiles() -> Array:
 	return work.ids("Proficiency").filter(func(k): return work.rows[k] != live.rows.get(k))
 
 
+func _trait_changes(row: Dictionary, prefix: String) -> Dictionary:
+	var result := {}
+	var patches: Dictionary = Book.Entries.rule(row,"traits").get("patches",{})
+	for target in patches:
+		for source in patches[target]:
+			for key in patches[target][source]:
+				if key.begins_with(prefix): result[[target,source,key]] = patches[target][source][key]
+	return result
+
+
 func _marks() -> void:
 	scope.pending(self)
 	var row: Dictionary = work.rows[id]
@@ -85,7 +95,10 @@ func _marks() -> void:
 		var dirty := false
 		var keys: Array = property_groups.get(title, []).duplicate()
 		keys.append_array(_extra_keys(title))
-		if title == "Proficiency":
+		if title in ["Modifiers","Effects"]:
+			var prefix := "mod:" if title=="Modifiers" else "fx:"
+			dirty = _trait_changes(row,prefix)!=_trait_changes(initial,prefix)
+		elif title == "Proficiency":
 			dirty = row.get("levels") != initial.get("levels") or not _changed_profiles().is_empty()
 		elif title == "Identity":
 			dirty = row.title != initial.title or row.note != initial.note or row.parent != initial.parent

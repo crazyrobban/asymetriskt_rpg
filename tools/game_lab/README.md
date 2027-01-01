@@ -59,6 +59,14 @@ Open **Game Data → Weapons → Iron great axe → Edit weapon** or launch `god
 - Open [Shared definitions](../../docs/screenshots/game-lab-weapon-shared.png) below the navigation. Choose **Great axes** to [inspect the type](../../docs/screenshots/game-lab-weapon-inspect.png). The count includes direct and indirect links. An override can keep an individual value unchanged. Inspection alone never enables editing. Where supported, choose **Edit shared definition** and confirm the named source to edit it. Other definitions have their full editor in Game Data.
 - **Apply to draft** in the type editor returns to the original draft. **Back** from a shared edit restores read-only inspection. The [pending changes](../../docs/screenshots/game-lab-weapon-pending.png) stay visible after you return to your weapon. Save once to keep everything or cancel to discard the entire draft.
 
+#### Change a modifier on one weapon
+
+1. Open **Modifiers → Add modifier** and select **Strength +5**. The source keeps its name when you change **Amount** to 9. The weapon now grants 9 points. **Restore** or typing 5 again makes the value follow the source.
+2. Open **Traits** and assign **Strong**. It also supplies **Strength +5**. These are two separate bonuses. Remove the direct modifier if you only want the trait’s bonus.
+3. In **Modifiers → From traits**, change the amount and follow the trait link. The [Modifiers window](../../docs/screenshots/game-lab-weapon-modifiers.png) and the [trait window](../../docs/screenshots/game-lab-weapon-trait-modifier.png) edit the same assignment. In the illustrated test, Great axes grants **Heavy impact** with 8 cm of extra push. The Iron great axe changes it to 12 cm. Impact includes the 12 cm once. Restore returns to 8 cm. The example uses test data.
+4. To change the rule, inspect the source in **Shared definitions**. The creator can turn off **Allow weapons to change the amount**. Existing changes remain visible and can still be restored. For a scaled modifier, edit the multiplier. If a formula reads a stat directly, that stat supplies the input.
+5. For a trait effect, **Effects** and **Traits** share the chance, amount and duration the creator allows you to edit. Other effect settings belong to the source. Save the draft to keep your changes.
+
 #### Try the weapon settings
 
 1. In [Physical properties](../../docs/screenshots/game-lab-weapon-physical.png), select or create one material. It supplies durability and scales type weight and base damage. Entering the inherited amount again restores inheritance. An existing override stays fixed while its base changes. Set a project icon and model under [Identity](../../docs/screenshots/game-lab-weapon-identity.png). The minimum price sums material and trait values. Add a bonus to raise it.

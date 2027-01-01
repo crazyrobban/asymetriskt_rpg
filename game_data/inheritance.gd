@@ -36,6 +36,11 @@ static func valid(book, row: Dictionary) -> bool:
 				elif not book.Ids.valid(source): return false
 				if not changes[source] is Dictionary: return false
 				for field in changes[source]:
+					if key == "traits" and str(field).begins_with("mod:"):
+						var ids: PackedStringArray = field.split(":")
+						if ids.size()!=3 or not book.Ids.valid(ids[1]) or not book.Ids.valid(ids[2]): return false
+						if not book._valid_property(book.properties("Modifiers").amount,changes[source][field]): return false
+						continue
 					if key == "traits" and str(field).begins_with("fx:"):
 						var parts: PackedStringArray = field.split(":")
 						if parts.size() != 3 or not book.Ids.valid(parts[1]) or parts[2] not in ["chance","amount","duration"]: return false
@@ -103,8 +108,12 @@ static func resolve(book, id: String, key: String, skip_local := false) -> Dicti
 			active.append_array(shared.active)
 			missing.append_array(shared.missing)
 	for owner in chain:
-		if skip_local and owner == id: break
 		var row: Dictionary = book.rows[owner]
+		if skip_local and owner == id:
+			# A locally selected material still supplies inherited trait values.
+			if owner == material_owner and book.rows.get(row.fields.material,{}).get("kind")=="Materials":
+				active.append_array(resolve(book,row.fields.material,key).active)
+			break
 		var edit := rule(row, key)
 		if row.fields.has(key):
 			active = []
@@ -264,6 +273,24 @@ static func override_value(book, id: String, key: String, source: String, target
 		field = book.Weapons.param(book,effect,field)
 	if not spec or not book._valid_property(spec, value): return false
 	if not spec.numeric and book.record(target).kind not in book.Local.KINDS: return false
+	return _override(book,id,key,source,target,field,value,base_value)
+
+
+static func override_modifier(book, id: String, grant: Dictionary, assignment: Dictionary, amount: float) -> bool:
+	var owner: String = id if not assignment else assignment.id
+	if not book._valid_property(book.properties("Modifiers").amount,amount): return false
+	for current in resolve(book,owner,"modifiers").active:
+		if current.id != grant.id or current.source != grant.source: continue
+		var mod: Dictionary = book.Weapons.modifier_data(book,current)
+		if mod.formula and mod.scale_stat: return false
+		var target: Dictionary = assignment if assignment else current
+		var field: String = book.Weapons.modifier_key(book,current) if assignment else "amount"
+		var base: float = mod.amount if assignment else book.values(grant.id).amount
+		return _override(book,id,"traits" if assignment else "modifiers",target.source,target.id,field,amount,base,not mod.expose_amount)
+	return false
+
+
+static func _override(book, id: String, key: String, source: String, target: String, field: String, value: Variant, base_value: Variant, restore_only := false) -> bool:
 	var row: Dictionary = book.rows[id]
 	var edit := rule(row, key)
 	var origin: String = LOCAL if source == id else book.rows[source].uuid
@@ -271,8 +298,10 @@ static func override_value(book, id: String, key: String, source: String, target
 		if grant.source != source or grant.id != target: continue
 		var base = base_value
 		if source != id: base = grant.params.get(field, base)
+		var restoring: bool = book.Store._equivalent(value,base)
+		if restore_only and not restoring: return false
 		var patch: Dictionary = edit.get_or_add("patches", {}).get_or_add(target, {}).get_or_add(origin, {})
-		if book.Store._equivalent(value, base):
+		if restoring:
 			patch.erase(field)
 			if not patch: _clear_patch(edit, target, origin)
 		else:
