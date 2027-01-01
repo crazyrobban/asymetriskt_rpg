@@ -545,7 +545,7 @@ Prototype the player window under **Game Lab → Characters**. Give the lab extr
 - [ ] Provide **Combat Loadout**, **Combos**, **Passive Skills**, **Traits**, **Modifiers** and **Proficiency** views. Show equipped gear, compatible choices, animations, descriptions, requirements and effects. Start with dedicated slots. Compare flexible slots later, such as a rogue exchanging Block for a second parry or a knight exchanging Dodge for Brace.
 - [ ] Equip an Iron Sword and Round Shield. Offer Sword Block, Sword Parry and Riposte alongside Shield Block, Shield Parry, Shield Bash and Brace. Compare Shield Block + Sword Parry + Riposte with Shield Block + Shield Parry + Shield Bash. Use the selected equipment's hand and animation for each action.
 - [ ] Remember choices per equipment loadout. Remove the shield and fall back to Sword Block while keeping Sword Parry. If no compatible option exists, show the empty slot and explain why. Restore the shield and verify the previous choices return.
-- [ ] Distinguish locked, available to learn, learned, temporarily granted, equipped and currently unavailable skills. Explain grants from equipment, proficiency, class, subclass, race, trainers and traits. Equip Frostbite to gain Frozen Cleave in a special attack slot. Removing it should preserve any independently learned skills.
+- [ ] Distinguish locked, available to learn, learned, temporarily granted, equipped and currently unavailable skills. Explain grants from equipment, proficiency, class, subclass, race, trainers and traits. Equip Frostbite and verify that Frozen Cleave appears in [Available skills](#available-skills-and-default-assignments) without replacing any assigned skill.
 - [ ] Try Quick Slash, Heavy Attack (Overhead Strike), Shield Bash, Shield Block, Sword Parry and Sidestep. Preview a Slash → Thrust chain, Controlled Momentum using passive capacity and locked slots with their unlock requirements. Try a character who knows 30 techniques but can equip only eight.
 - [ ] Under **Game Data**, configure slot categories, requirements, progression, default loadouts, passive capacity and combo length. Expand options through branches, contextual actions and passives while keeping basic inputs consistent.
 
@@ -1394,6 +1394,14 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] Try Frozen Cleave with two-handed axes in **Heavy basic** and **Overhead**. Verify that a new matching axe qualifies automatically. Exclude the Iron Great Axe, check the explanation and remove the exception to restore automatic matching. Test including an individual weapon outside the normal selection.
 - [ ] In **Weapons → Skills**, show compatible skills for the chosen slot first. Keep other skills discoverable with a reason for each unavailable choice. Distinguish an equipment restriction, an incompatible slot and a missing or incompatible animation. A weapon exception cannot supply a missing animation.
 - [ ] Keep compatibility separate from granting, learning and equipping a skill. Verify that matching Frozen Cleave makes it an option for the designer without adding it to the weapon or teaching it to Erik.
+
+### Available skills and default assignments
+
+- [ ] Use the moveset for default slot assignments. In **Weapons → Skills**, list **Additional granted skills** separately and offer **+ Grant skill** without requiring a slot. Try granting Frozen Cleave and Ice Nova through Frostbite. Neither grant should change the moveset.
+- [ ] Apply the same rules to all skill sources, including equipment, classes, traits, progression and temporary statuses. Add a grant to **Available skills** when its source becomes active. Keep **Skill pools** for choosing progression rewards. Show each skill once with every source listed.
+- [ ] Let the player choose a compatible slot. Gaining a skill leaves existing valid assignments untouched. Equip Frostbite, check that Frozen Cleave is available for both Overhead and Special, then assign it to one of them using the [move and swap rules](#moving-and-swapping-skills).
+- [ ] When a source is lost, remove only its grant. Check that an independently learned copy or another active grant keeps the skill available, subject to its requirements. Test a status expiring and a trait being removed as well as a weapon change.
+- [ ] Remember assignments per weapon loadout. If an assigned skill becomes unavailable, restore the previous compatible and available choice, then try the moveset default. If neither works, show an empty slot and explain why. Re-equip Frostbite and restore its valid choices without duplicating skills.
 
 ### Moving and swapping skills
 
