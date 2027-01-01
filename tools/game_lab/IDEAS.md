@@ -108,6 +108,8 @@ These are open design and balance decisions for the team. Use the existing Game 
 
 In the [current design](refinement_checklist.md#item-durability), material sets base durability. Traits and other modifiers can change maximum durability. At zero durability, an item becomes **unusable**. The player keeps the item and all its properties. [Structural damage](refinement_checklist.md#character-structural-damage-and-item-durability) tracks the impact of repeated hits on the character separately.
 
+Traits and other modifiers can raise or lower **maximum effectiveness**. If an axe is at 80% effectiveness and its maximum rises from 100% to 110%, should the axe gain any effectiveness immediately? What happens if a temporary bonus expires while the axe is above its usual limit?
+
 Traits and other modifiers can speed up or slow down durability loss, effectiveness loss or both. For example, an axe with a **Keen Edge** trait could retain its attack damage longer while losing durability at the usual rate.
 
 If wear is enabled, **durability** tracks how much wear an item can still take. **Effectiveness** tells us how much of its usual performance it retains. Define the affected property on the equipment type so individual items inherit it. Start with one property per type.
