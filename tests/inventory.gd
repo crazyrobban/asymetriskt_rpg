@@ -46,7 +46,7 @@ func run() -> void:
 	var panel: Node = current_scene.inventory
 	await key(KEY_I)
 	check(paused and panel.get_node("Screen").visible, "Inventory should pause solo play")
-	check(panel.gear.cells.size() == Gear.ITEMS.size() and panel.gear.worn == 0, "Starter items missing")
+	check(panel.gear.cells.size() == Gear.STARTER_COUNT and panel.gear.worn == 0, "Starter items missing")
 	for item in ["Hat", "Cape", "Shirt", "Gloves", "Pants", "Shoes", "Axe", "Greatsword",
 			"Greataxe", "Staff", "Sword", "Shield", "RoundShield", "Mace", "Dagger", "SecondDagger"]:
 		var tile := panel.board.get_node(item) as Control
@@ -110,7 +110,9 @@ func run() -> void:
 	check(Slots.create(1, "Paul", "Rogue") == OK, "Second slot")
 	var other := Gear.new(Slots.active)
 	check(other.worn == 0 and other.ground.is_empty(), "Slot inventories leaked")
-	for item in Gear.ITEMS:
+	var starter := other.cells.keys()
+	check(starter.size() == Gear.STARTER_COUNT, "Wrong starter kit")
+	for item in starter:
 		check(other.drop(item, Vector3(49.8, 0, 49.8), 0), "Drop failed at edge for " + item)
 		if not other.ground.has(item):
 			quit(1)
@@ -120,7 +122,7 @@ func run() -> void:
 				check(other.ground[item].distance_to(other.ground[previous]) >= .24, "Overlapping drops")
 		check(absf(other.ground[item].x) <= Gear.EDGE and absf(other.ground[item].z) <= Gear.EDGE,
 				"Lost drop off edge")
-	for item in Gear.ITEMS:
+	for item in starter:
 		check(other.pickup(item, Vector3(49.8, 0, 49.8)), "Edge pickup failed")
 	var broken := Gear.new({"slot": 3})
 	check(not broken.toggle("Shirt") and not broken.drop("Hat", Vector3.ZERO, 0)

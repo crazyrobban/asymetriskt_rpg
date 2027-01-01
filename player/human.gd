@@ -8,6 +8,7 @@ const BackMount := preload("res://player/armor/back_mount.gd")
 const Carrier := preload("res://player/weapon_carrier.gd")
 const Cloak := preload("res://player/cloak.gd")
 const HairMotion := preload("res://player/hair_motion.gd")
+const Cinders := preload("res://player/armor/cinders.gd")
 const Wardrobe := preload("res://player/armor/wardrobe.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
@@ -30,6 +31,7 @@ var tailoring := 0
 var _look: Dictionary
 var _muscle_tone := 0.0
 var cloak: Cloak
+var cinders: Cinders
 var sword: Node3D = Sword.instantiate()
 var mace: Node3D = preload("res://assets/weapons/mace.glb").instantiate()
 var dagger: Node3D = preload("res://assets/weapons/dagger.glb").instantiate()
@@ -255,6 +257,14 @@ func wear(mask: int, cloth := 0) -> void:
 		if Gear.ITEMS[item] & (Gear.WEAPONS | Gear.ITEMS.Cape):
 			skeleton.get_node(item).visible = bool(equipment & Gear.ITEMS[item])
 	_wardrobe.dress(equipment, _complexion, tailoring)
+	if Cinders.worn(equipment):
+		if not cinders:
+			cinders = Cinders.new()
+			skeleton.add_child(cinders)
+		cinders.fit(skeleton, equipment, _look)
+	elif cinders:
+		cinders.free()
+		cinders = null
 	_complexion.set_shader_parameter("shirt", _shirt.visible)
 	_complexion.set_shader_parameter("pants", _pants.visible)
 	_complexion.set_shader_parameter("gloves", _gloves.visible)
@@ -312,7 +322,7 @@ func _fit_visor() -> void:
 	# Tuck the beard behind closed visors and face wraps without changing the saved face.
 	var helm: int = equipment & Gear.SLOT_MASKS.Hat
 	var closed := helm in [Gear.ITEMS.IronHelm, Gear.ITEMS.SteelHelm, Gear.ITEMS.CutthroatHood,
-			Gear.ITEMS.NightjarHood]
+			Gear.ITEMS.NightjarHood, Gear.ITEMS.CelestialHelm, Gear.ITEMS.InfernalHelm, Gear.ITEMS.DeathHelm]
 	if _look.beard != "None":
 		skeleton.get_node(_look.beard).visible = not closed
 		skeleton.get_node("Mustache").visible = not closed
@@ -424,6 +434,8 @@ func apply_pose(breath := 0.0) -> void:
 			Grip.fit(self, left_target.translated(rise), true, 0.0)
 	_shape_arm("Left", _left)
 	_shape_arm("Right", _hand)
+	if cinders:
+		cinders.follow(skeleton)
 
 
 func _shape_arm(side: String, hand: int) -> void:

@@ -616,7 +616,7 @@ Normal hits deal the sum of the three damage types. Both daggers use the same va
 | Greataxe | 0 | 7 | 3 | 10 |
 | Staff | 0 | 0 | 10 | 10 |
 
-Every item starts at **100 / 100 durability**. Only shields currently lose durability. Older saves convert each shield’s remaining durability to the same percentage on the new scale, rounded to the nearest point.
+Starter gear begins at **100 / 100 durability**. Only shields currently lose durability. Older saves convert each shield’s remaining durability to the same percentage on the new scale, rounded to the nearest point.
 
 #### Armor sets and protection
 
@@ -646,8 +646,24 @@ The inventory header shows the combined protection. Each point absorbs 1% of inc
 | Heavy | Oriental (samurai) | 5 | 30 | 5 | 10 | 5 | 55% |
 | Heavy | Iron plate | 6 | 35 | 6 | 12 | 6 | 65% |
 | Heavy | Steel plate | 7 | 40 | 7 | 14 | 7 | 75% |
+| Heavy | Celestial | 8 | 40 | 7 | 15 | 8 | 78% |
+| Heavy | Infernal | 7 | 42 | 8 | 14 | 7 | 78% |
+| Heavy | Death | 8 | 39 | 8 | 14 | 9 | 78% |
 
 **Robes** return any equipped pants to the backpack and lock the leg slot until you remove or replace the robes. If the pants cannot fit, the swap leaves the current outfit intact. You can still wear a helmet, gloves or gauntlets, and boots from any set with robes.
+
+#### Very Rare armor
+
+| [Celestial](docs/screenshots/relics/Celestial.jpg) | [Infernal](docs/screenshots/relics/Infernal.jpg) | [Death](docs/screenshots/relics/Death.jpg) |
+| --- | --- | --- |
+| ![Silver winged plate with pale stones](docs/screenshots/relics/Celestial.jpg) | ![Blackened plate with a horned helm](docs/screenshots/relics/Infernal.jpg) | ![Dark plate with ribbed chest and skull visor](docs/screenshots/relics/Death.jpg) |
+| Small inlaid stones give off a faint light. | A few embers rise from the armor. | Raised ribs and an ivory-colored visor catch the light. |
+
+To try all three, open **Combat Practice → I → [Try relics](docs/screenshots/relics/trial.jpg)**. Choose a set below the backpack, mix pieces and dyes, then close the inventory to fight. XP and loot pause while the kit is on loan. **End trial** restores the original inventory, including dropped gear. Leaving the arena also returns the loan.
+
+Each XP-paying defeat in Combat Practice or against the co-op raider gives each player one personal roll. Each family has a **1 in 500** chance. A win selects a piece you have yet to find with 18–100 durability. A completed family gives no more drops. Revived imps grant no second reward.
+
+Look for the purple [pouch marker](docs/screenshots/relics/pickup.jpg) near the enemy and press **F** within two metres. Check **I** for direction and distance. [Very Rare gear](docs/screenshots/relics/details.jpg) has a violet border. Finds, including uncollected pouches, belong to the character who rolled them.
 
 #### Ranger leather
 
@@ -662,7 +678,7 @@ Equip the cape in **Back** to stay dry. Outdoors in the rain, an uncovered playe
 Open **I → Tailor** or press **T** over clothing in the bag or on your character. Turn the model to check the fit. Use the slot buttons and arrows to try other pieces without equipping them.
 
 - [Short](docs/screenshots/tailoring/Short.jpg) reaches the thighs and [Medium](docs/screenshots/tailoring/Medium.jpg) reaches the calves. Both stir in the breeze. [Long](docs/screenshots/tailoring/Long.jpg) trails on the ground and hardly moves in the wind.
-- Each cut, hood and armor piece shares eight dyes. Choose Crimson, Amber, Moss, Teal, Indigo, Plum, Ivory or Charcoal. **Match outfit** uses the selected dye on all displayed clothing. **Original** restores the piece's own palette. The original cape follows the [chest piece and its crest](docs/screenshots/field-crests.jpg). Dyed capes are plain.
+- Each cut, hood and armor piece shares eight dyes. Choose Crimson, Amber, Moss, Teal, Indigo, Plum, Ivory or Charcoal. **Match outfit** uses the selected dye on all displayed clothing. **Original** restores the piece's own palette. The original cape follows the chest piece, including [existing crests](docs/screenshots/field-crests.jpg). Nightjar, the rare sets and all dyed capes use plain cloth.
 - **Apply** saves colors and length. **Escape** cancels. Previewing a condition never alters durability. Changes in a travel kit last for that trip. Other players see your equipped choices, including after a host change.
 
 Sprint, turn sharply, crouch and stop. The shoulders stay pinned as the cloth moves around the legs and settles. Out in the valley, gusts catch the folds. Back up to a village wall or turn beside a tree to see the hem slide over it. Press **H** to stow a greatsword, greataxe, staff or shield and watch the straps and fabric move together. Each co-op client simulates the cloth locally. It adds no armor or movement penalty.
@@ -811,14 +827,15 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/cinder_duel.gd` | Fight with all three classes using player inputs and check pursuit against sprinting opponents |
 | `godot --headless --path . --fixed-fps 60 --script tests/shields.gd` | Shield armor, durability, breakage, swaps, drops, legacy saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
+| `godot --headless --path . --fixed-fps 60 --script tests/relics.gd` | Drop odds, one payout per enemy, trial kit isolation, pouch pickup and per-character ownership |
 | `godot --headless --path . --fixed-fps 60 --script tests/equipment_codes.gd` | Check every garment pair, weapon slots, dropped items and saved equipment |
 | `godot --headless --path . --fixed-fps 60 --script tests/tailoring.gd` | Use mouse and keyboard to try dyes, cancel edits and reload saved pieces |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak_lengths.gd` | Measure hem height, ground contact, wind response and weapon clearance for three cuts |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder pins, wind, body and scenery contact, weapon draws and stows, rolling, slopes, settling, frame rates and respawns |
 | `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |
 | `godot --headless --path . --fixed-fps 60 --script tests/fitted_armor.gd` | Armor clearance on twelve body variants and 2,016 animated poses, mixed slots, cape attachment and impact marks in the inventory preview |
-| `godot --headless --path . --fixed-fps 60 --script tests/armor_collection.gd` | Measure 387,072 clearances across 16,128 poses for eight outfits. Check mixed sets, half-vambrace coverage, mask clearance, visors and the moving robe hem |
-| `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Eight full sets, mixed gear, cloak icons, read-only set previews, zoom and pan, robe lock, damage, drops and older saves |
+| `godot --headless --path . --fixed-fps 60 --script tests/armor_collection.gd` | Measure fitted clearances across 24,192 poses for twelve outfits. Check mixed sets, half-vambrace coverage, mask clearance, visors and the moving robe hem |
+| `godot --headless --path . --fixed-fps 60 --script tests/armor.gd` | Twelve full sets, mixed gear, cloak icons, read-only set previews, zoom and pan, robe lock, damage, drops and older saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd` | Item icons, tooltip placement, Shift preview, damage types, durability, grid placement, torch hand conflicts, drops and legacy saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` | Clothing fit, equipping, pickup range, duplicates, failed saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/landscape.gd` | Check seeded daylight, terrain materials, contact maps and cleanup on reroll. Omit `--headless` to read back every mesh join and the contact textures on the GPU. |

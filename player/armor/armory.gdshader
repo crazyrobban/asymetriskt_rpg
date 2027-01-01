@@ -12,6 +12,7 @@ void vertex() {
 }
 
 vec3 swatch_for(int kind) {
+	if (family == 13 && kind == 10) { return vec3(.159,.162,.188); }
 	if (family == 10) {
 		if (kind == 0) { return vec3(.197,.183,.156); }
 		if (kind == 1) { return vec3(.247,.144,.082); }
@@ -83,7 +84,7 @@ void fragment() {
 	vec2 p = UV;
 	vec2 edges = UV2;
 	int style = int(round(COLOR.a*255.));
-	bool lining_mail = family == 2 || family == 5 || family == 6;
+	bool lining_mail = family == 2 || family == 5 || family == 6 || (family >= 11 && family <= 13);
 	if (lining > 0) {
 		p = UV * 1875.;
 		edges = vec2(85.);
@@ -155,7 +156,7 @@ void fragment() {
 		slope += .19*forge.rg;
 	} else if (metal) {
 		// Darken recesses and expose bare, worn metal on the rolled edges.
-		bool dark = kind == 10 || (kind == 12 && family == 5);
+		bool dark = kind == 10 || (kind == 12 && (family == 5 || family == 12 || family == 13));
 		float oxide = clamp(stain*.71 + (1.-contact)*.33 - edge*.53,0.,1.);
 		float rub = clamp(edge*(.67 + .8*dye.r) + .91*scratch,0.,1.);
 		vec3 tarnish = kind < 10 ? vec3(.19,.234,.18) : vec3(.306,.194,.118);
@@ -229,7 +230,18 @@ void fragment() {
 		polish *= 1.-knot;
 		rough = mix(rough,.82,knot);
 	}
-	if ((style & 128) != 0) {
+	// Tiny stones are set into real bezels. Only the pale ones emit.
+	if (style == 143) {
+		if (family == 11) {
+			base = vec3(.68, .87, .96);
+			float light = wear_grade == 1 ? .23 : (wear_grade == 2 ? .54 : .4);
+			EMISSION = vec3(.49, .81, 1.) * light * contact;
+		} else {
+			base = family == 12 ? vec3(.77,.267,.074) : vec3(.73,.666,.548);
+		}
+		rough = .39;
+		slope *= .36;
+	} else if ((style & 128) != 0) {
 		float braid = max(scroll(vec2(t,d-11.),aa),max(rule(d-2.,1.5,aa),rule(d-20.,1.,aa)));
 		base = mix(base,swatch_for(13),braid*.54);
 		finish *= (1.-.19*rule(d-11.,8.,aa))+.24*braid;

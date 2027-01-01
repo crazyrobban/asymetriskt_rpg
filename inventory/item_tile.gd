@@ -9,6 +9,7 @@ const CELL := 21
 var icon: Texture2D
 var original: Texture2D
 var rating := 0
+var rare := false
 var dye := Color.TRANSPARENT
 var equipped := false
 var suggested := false
@@ -98,6 +99,9 @@ func _draw() -> void:
 	var bounds := Rect2(Vector2.ZERO, size).grow(-2)
 	var fill := Color("393023") if equipped else Color("1a2830")
 	var edge := Color("cd9d56") if equipped else Color("657078")
+	if rare:
+		fill = Color("392f3d") if equipped else Color("292135")
+		edge = Color("b18bd4")
 	draw_rect(bounds, fill.lightened(0.08) if bright else fill)
 	draw_rect(bounds, Color("ffd58c") if bright else edge, false, 1.5 if bright else 1.0)
 	if previewed:

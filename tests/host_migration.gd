@@ -191,6 +191,9 @@ func _prepare() -> void:
 		await _prepare_inn()
 		return
 	level.inventory._toggle("Shirt")
+	if mode == "respawn":
+		# Everyone gets one personal roll before the host fails.
+		preload("res://tests/relics.gd").seed_family(level.inventory._loot, seat % Gear.RELICS.size())
 	player.position += Vector3(0, 0, 3.0 + seat)
 	player.orbit.rotation.y = 0.21 * seat
 	await create_timer(0.48).timeout
@@ -471,11 +474,17 @@ func _check_combat() -> void:
 	var practice: Node = level.get_node("Practice")
 	var enemy: Node = practice.raider
 	if mode == "respawn":
+		var items: Array = level.inventory.gear.relics
+		var family: String = Gear.RELICS[seat % Gear.RELICS.size()]
+		if items.size() != 1 or items[0] not in Gear.SETS[family] or not level.inventory.gear.ground.has(items[0]):
+			fail("Unexpected personal loot after handoff")
+			return
 		if enemy.health != 0 or player.progression.total_xp != 50:
 			fail("Death replayed or kill reward changed")
 			return
 		await create_timer(3.2).timeout
-		if is_instance_valid(enemy) or practice.raider.health != 100 or player.progression.total_xp != 50:
+		if is_instance_valid(enemy) or practice.raider.health != 100 or player.progression.total_xp != 50 \
+				or level.inventory.gear.relics.size() != 1:
 			fail("A replacement host lost the respawn timer or paid extra XP")
 		return
 	if enemy.helmet_on or enemy.health > 80 or enemy.health < 68:

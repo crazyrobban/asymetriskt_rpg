@@ -14,6 +14,8 @@ const SEWN := 16
 const TOOLED := 32
 const CORDED := 64
 const ETCHED := 128
+# Inlaid stone in these tiny fittings has a separate finish from cloth or dye.
+const STONE := THREAD | ETCHED
 
 static var _finishes: Dictionary[int, ShaderMaterial] = {}
 

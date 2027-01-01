@@ -14,6 +14,8 @@ var online := false
 var tailor := Tailor.new()
 var _facing := 0.0
 var drop_visible: Callable
+var _owned_kit: Gear
+var _loot := RandomNumberGenerator.new()
 var _focused: Bundle
 var _notice := ""
 var _notice_until := 0
@@ -43,6 +45,85 @@ func _ready() -> void:
 	board.drop.connect(func(item): _finish(gear.drop(item, player.position, player.model.rotation.y)))
 	board.move.connect(func(item, cell): _finish(gear.move_to_bag(item, cell)))
 	_refresh()
+
+
+# Solo Combat Practice offers a throwaway inventory. Keep the saved
+# kit and all its dropped items intact, even if the player leaves early.
+func offer_relics() -> void:
+	var button: Button = $Screen/Kit/Relics
+	button.show()
+	button.pressed.connect(_switch_kit)
+	for style: String in Gear.RELICS:
+		var option := Button.new()
+		option.name = style
+		option.text = style
+		option.custom_minimum_size.x = 130
+		option.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		option.pressed.connect(_borrow.bind(style))
+		$Screen/Kit/Rack.add_child(option)
+
+
+func _switch_kit() -> void:
+	if online or travel_kit or tailor.visible or get_viewport().gui_is_dragging():
+		return
+	board.finish_trial()
+	var borrowing := _owned_kit == null
+	if borrowing:
+		_owned_kit = gear
+		gear = Gear.new({})
+		gear.relics.assign(Gear.RELIC_ITEMS)
+		gear.worn = _owned_kit.worn
+		gear.dyes = _owned_kit.dyes.duplicate()
+		gear.cape_length = _owned_kit.cape_length
+	else:
+		gear = _owned_kit
+		_owned_kit = null
+	player.gear = gear
+	board.gear = gear
+	$Screen/Kit/Relics.text = "End trial" if borrowing else "Try relics"
+	$Screen/Kit/Rack.visible = borrowing
+	$Screen/Kit/Hint.visible = not borrowing
+	$Screen/Kit/Hint.text = DEFAULT_HINT
+	_notice_until = 0
+	if borrowing:
+		_borrow(Gear.RELICS[0])
+	else:
+		_refresh()
+
+
+func _borrow(style: String) -> void:
+	if not _owned_kit or style not in Gear.RELICS or get_viewport().gui_is_dragging():
+		return
+	board.finish_trial()
+	gear.worn &= Gear.WEAPONS | Gear.ITEMS.Cape
+	for item: String in Gear.SETS[style]:
+		gear.worn |= Gear.ITEMS[item]
+	gear.cells.clear()
+	gear.recover_drops()
+	_refresh()
+
+
+# Pay XP and roll a personal drop on the same one-shot defeat as XP.
+# Party practice guards this with its host migration kill counter.
+func combat_reward(xp: int, enemy: Node3D) -> void:
+	if xp <= 0 or _owned_kit:
+		return
+	player.gain_xp(xp)
+	if travel_kit:
+		return
+	var piece := gear.roll_relic(_loot)
+	if piece.is_empty():
+		return
+	var at := enemy.global_position
+	at.y = 0.0
+	if gear.discover(piece, at, _loot.randi_range(18, Gear.MAX_DURABILITY)):
+		refresh_drops()
+		if screen.visible:
+			$Screen/Kit/Ground.display(gear, player.position, player.orbit.rotation.y)
+		_notice = "Very Rare drop   ·   " + Gear.item_name(piece)
+	else:
+		_notice = "Could not save rare drop"
+	_notice_until = Time.get_ticks_msec() + 4200
 
 
 func reset_travel_drops() -> void:

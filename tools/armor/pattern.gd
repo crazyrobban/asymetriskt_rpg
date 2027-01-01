@@ -315,3 +315,26 @@ func _contact(normals: PackedVector3Array) -> void:
 		var light := (_color[pair.x].r + _color[pair.y].r) * 0.5
 		_color[pair.x].r = light
 		_color[pair.y].r = light
+
+
+
+## A stamped metal leaf. The folded ridge and the taper follow a curved
+## seam on the fitted garment, including when a body slider is changed.
+func lancet(root: Vector3, tip: Vector3, width: float, lift: float, metal: int,
+		bend := 0.0, steps := 10) -> void:
+	var direction := Vector2(tip.x - root.x, tip.y - root.y)
+	var axis := direction.orthogonal().normalized()
+	var across := Vector3(axis.x, axis.y, 0)
+	panel(Vector2(width, direction.length()), 6, steps, metal, func(u: float, v: float) -> Vector3:
+		var t := u * 2 - 1
+		var bow := sin(PI * v)
+		var taper := .04 + .47 * pow(maxf(0, bow), .67) * (1.33 - .77 * v)
+		var p := root.lerp(tip, v) + across * (t * width * taper + bow * bend)
+		p.z += lift * (1 - absf(t)) * bow
+		return p
+	, maxf(4, lift * .67))
+
+
+func cabochon(p: Vector3, radius: float) -> void:
+	ring(p, radius * 1.08, radius * .42, EDGE, 14)
+	stud(p + Vector3(0, 0, 1), radius * .85, STONE, 12)

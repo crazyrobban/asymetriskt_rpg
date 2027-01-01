@@ -36,6 +36,12 @@ const ITEMS := {
 	"CutthroatPants": 10 << LEGS, "CutthroatBoots": 10 << FEET,
 	"NightjarHood": 12 << HEAD, "Nightjar": 12 << CHEST, "NightjarGloves": 12 << HANDS,
 	"NightjarPants": 12 << LEGS, "NightjarBoots": 12 << FEET,
+	"CelestialHelm": 17 << HEAD, "Celestial": 17 << CHEST, "CelestialGloves": 17 << HANDS,
+	"CelestialPants": 17 << LEGS, "CelestialBoots": 17 << FEET,
+	"InfernalHelm": 18 << HEAD, "Infernal": 18 << CHEST, "InfernalGloves": 18 << HANDS,
+	"InfernalPants": 18 << LEGS, "InfernalBoots": 18 << FEET,
+	"DeathHelm": 20 << HEAD, "Death": 20 << CHEST, "DeathGloves": 20 << HANDS,
+	"DeathPants": 20 << LEGS, "DeathBoots": 20 << FEET,
 }
 const SHIELD_PARTNERS := ITEMS.Sword | ITEMS.Mace | ITEMS.Axe
 const HEAVY := ITEMS.Greatsword | ITEMS.Greataxe
@@ -72,6 +78,9 @@ const SETS := {
 	"IronPlate": ["IronHelm", "IronPlate", "IronGloves", "IronPants", "IronBoots"],
 	"SteelPlate": ["SteelHelm", "SteelPlate", "SteelGloves", "SteelPants", "SteelBoots"],
 	"Nightjar": ["NightjarHood", "Nightjar", "NightjarGloves", "NightjarPants", "NightjarBoots"],
+	"Celestial": ["CelestialHelm", "Celestial", "CelestialGloves", "CelestialPants", "CelestialBoots"],
+	"Infernal": ["InfernalHelm", "Infernal", "InfernalGloves", "InfernalPants", "InfernalBoots"],
+	"Death": ["DeathHelm", "Death", "DeathGloves", "DeathPants", "DeathBoots"],
 }
 const PIECES := ["Hat", "Shirt", "Gloves", "Pants", "Shoes"]
 const PROFILES := {
@@ -87,7 +96,18 @@ const PROFILES := {
 	"SteelPlate": {"name": "Steel plate", "tier": "Heavy", "ratings": [7, 40, 7, 14, 7]},
 	"Nightjar": {"name": "Nightjar", "tier": "Light", "ratings": [3, 12, 2, 4, 2],
 		"pieces": ["Nightjar cowl", "Nightjar doublet", "Nightjar bracers", "Nightjar breeches", "Nightjar boots"]},
+	"Celestial": {"name": "Celestial", "tier": "Heavy", "ratings": [8, 40, 7, 15, 8],
+		"pieces": ["Celestial sallet", "Celestial cuirass", "Celestial gauntlets", "Celestial cuisses", "Celestial greaves"]},
+	"Infernal": {"name": "Infernal", "tier": "Heavy", "ratings": [7, 42, 8, 14, 7],
+		"pieces": ["Infernal helm", "Infernal harness", "Infernal fists", "Infernal tassets", "Infernal sabatons"]},
+	"Death": {"name": "Death", "tier": "Heavy", "ratings": [8, 39, 8, 14, 9],
+		"pieces": ["Death mask", "Death cuirass", "Death gauntlets", "Death cuisses", "Death greaves"]},
 }
+const RELICS := ["Celestial", "Infernal", "Death"]
+const RELIC_ITEMS := SETS.Celestial + SETS.Infernal + SETS.Death
+# One face on a 500-sided roll for each family, with no duplicate pieces.
+const RELIC_ODDS := 500
+static var STARTER_COUNT := ITEMS.size() - RELIC_ITEMS.size()
 const CLOTHES := ITEMS.Hat | ITEMS.Cape | ITEMS.Shirt | ITEMS.Gloves | ITEMS.Pants | ITEMS.Shoes
 # Preserve existing coordinates when upgrading an older pack.
 const GRID := Vector2i(24, 21)
@@ -114,6 +134,7 @@ const EDGE := 49.75
 const BUNDLE_GAP := .24
 
 var place_drop: Callable
+var relics: Array[String] = []
 var worn := 0
 var cape_length := Tailoring.MEDIUM
 var dyes: Dictionary[String, int] = {}
@@ -134,11 +155,16 @@ func _init(character: Dictionary, travel := false) -> void:
 				saved = data
 	if travel:
 		_path = ""
+	var finds = saved.get("relics", [])
+	if finds is Array:
+		for piece in finds:
+			if piece is String and piece in RELIC_ITEMS and piece not in relics:
+				relics.append(piece)
 	cape_length = _index(saved.get("cape_length"), Tailoring.LENGTHS.size())
 	var colors = saved.get("dyes")
 	if colors is Dictionary:
 		for item in colors:
-			if can_dye(item):
+			if owns(item) and can_dye(item):
 				var color := _index(colors[item], Tailoring.DYES.size())
 				if color:
 					dyes[item] = color
@@ -146,6 +172,8 @@ func _init(character: Dictionary, travel := false) -> void:
 	var layout = saved.get("cells", {})
 	for item in ITEMS:
 		durability[item] = MAX_DURABILITY
+		if not owns(item):
+			continue
 		var remaining = condition.get(item) if condition is Dictionary else null
 		if (remaining is int or remaining is float) and is_finite(remaining):
 			# RPG-102 saved shield points without recording the old maximum.
@@ -173,6 +201,41 @@ static func _index(value: Variant, count: int) -> int:
 	if (value is float or value is int) and value >= 0 and value < count and value == floor(value):
 		return int(value)
 	return 0
+
+
+func owns(item: String) -> bool:
+	return ITEMS.has(item) and (item not in RELIC_ITEMS or item in relics)
+
+
+# Only choose unclaimed armor from the family we rolled. A completed
+# family never increases the odds of finding a different one.
+func roll_relic(rng: RandomNumberGenerator) -> String:
+	var face := rng.randi_range(0, RELIC_ODDS - 1)
+	if face >= RELICS.size():
+		return ""
+	var choices: Array = SETS[RELICS[face]].duplicate()
+	for item in relics:
+		choices.erase(item)
+	return choices[rng.randi_range(0, choices.size() - 1)] if not choices.is_empty() else ""
+
+
+# Use the same clear, reachable floor positions as normal drops. Record
+# the find and its condition in the same transaction as the pouch.
+func discover(item: String, origin: Vector3, condition: int) -> bool:
+	if item not in RELIC_ITEMS or owns(item) or not origin.is_finite():
+		return false
+	var point := _drop_point(origin, 0)
+	if not point.is_finite():
+		return false
+	var drops := ground.duplicate()
+	drops[item] = point
+	relics.append(item)
+	durability[item] = clampi(condition, 0, MAX_DURABILITY)
+	if _commit(worn, drops, cells):
+		return true
+	relics.erase(item)
+	durability[item] = MAX_DURABILITY
+	return false
 
 
 static func can_dye(item: String) -> bool:
@@ -204,7 +267,7 @@ func tailor(changes: Dictionary, length: int) -> bool:
 	var next := dyes.duplicate()
 	for item in changes:
 		var color = changes[item]
-		if not item is String or not can_dye(item) or ground.has(item) or not color is int \
+		if not item is String or not owns(item) or not can_dye(item) or ground.has(item) or not color is int \
 				or color < 0 or color >= Tailoring.DYES.size():
 			return false
 		if color:
@@ -346,14 +409,14 @@ func _free_cell(item: String, layout := cells) -> Vector2i:
 
 func _fill_bag() -> void:
 	for item in PACK_ORDER:
-		if wearing(item) or ground.has(item) or cells.has(item):
+		if not owns(item) or wearing(item) or ground.has(item) or cells.has(item):
 			continue
 		var cell := _free_cell(item)
 		if cell.x < 0:
 			# Recover a corrupted or fragmented layout by packing the starter kit afresh.
 			cells.clear()
 			for piece in PACK_ORDER:
-				if not wearing(piece) and not ground.has(piece):
+				if owns(piece) and not wearing(piece) and not ground.has(piece):
 					cells[piece] = _free_cell(piece)
 			return
 		cells[item] = cell
@@ -365,7 +428,7 @@ func recover_drops() -> void:
 
 
 func move_to_bag(item: String, cell: Vector2i) -> bool:
-	if ground.has(item) or not fits(item, cell):
+	if not owns(item) or ground.has(item) or not fits(item, cell):
 		return false
 	var next := cells.duplicate()
 	next[item] = cell
@@ -417,7 +480,7 @@ static func valid_loadout(mask: int) -> bool:
 
 
 func toggle(item: String) -> bool:
-	if not ITEMS.has(item) or ground.has(item):
+	if not owns(item) or ground.has(item):
 		return false
 	var bit: int = ITEMS[item]
 	if equipped(worn, bit):
@@ -464,7 +527,7 @@ func toggle(item: String) -> bool:
 
 
 func drop(item: String, origin: Vector3, heading: float) -> bool:
-	if not ITEMS.has(item) or ground.has(item) or not origin.is_finite() or not is_finite(heading):
+	if not owns(item) or ground.has(item) or not origin.is_finite() or not is_finite(heading):
 		return false
 	var point := _drop_point(origin, heading)
 	if not point.is_finite():
@@ -557,7 +620,7 @@ func _commit(mask: int, drops: Dictionary[String, Vector3],
 		layout[item] = free
 	if not _path.is_empty():
 		var data := {"cells": {}, "durability": durability, "durability_max": MAX_DURABILITY,
-				"dyes": dyes, "cape_length": cape_length}
+				"dyes": dyes, "cape_length": cape_length, "relics": relics}
 		for item in ITEMS:
 			if drops.has(item):
 				data[item] = [drops[item].x, drops[item].z]

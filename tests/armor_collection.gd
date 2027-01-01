@@ -91,7 +91,7 @@ func run() -> void:
 							check(absf(fold - sleeve) < 3.0, "Robe still flares through the guard")
 							for origin in TRIM:
 								check(extent(style, origin, Vector3.BACK, "", 0) > 0.0, "Missing robe trim")
-					if style in ["Cutthroat", "Nightjar"] and role == "Rogue":
+					if role == "Rogue" and (style in ["Cutthroat", "Nightjar"] or style in Gear.RELICS):
 						check_mask(actor.human.skeleton, pieces[0])
 					if robe and role == "Mage":
 						check_hem(actor)
@@ -158,7 +158,7 @@ func check_layers(actor: Model, kit: int, style: String) -> void:
 		var material := layer.get_active_material(0) as ShaderMaterial
 		check(material.get_shader_parameter("family") == Livery.OUTFITS[style], "Wrong dye " + layer.name)
 		check(layer.skin == human._shirt.skin and layer.get_skin_reference() != null, "Skin " + layer.name)
-	var closed := style in ["IronPlate", "SteelPlate", "Cutthroat", "Nightjar"]
+	var closed := style in ["IronPlate", "SteelPlate", "Cutthroat", "Nightjar"] or style in Gear.RELICS
 	var beard: bool = actor.appearance.beard != "None"
 	for part in ["FullBeard", "Mustache"]:
 		check(rig.get_node(part).visible == (beard and not closed), "Visor fit " + part)
@@ -209,15 +209,15 @@ func check_mask(rig: Skeleton3D, piece: String) -> void:
 	for v: Vector3 in edge[Mesh.ARRAY_VERTEX]:
 		var p := v * 1000.0
 		if not shell.intersect_segment(p, p + 180 * Vector3.FORWARD).is_empty():
-			check(false, "Hood blocks the eyes at " + str(p))
+			check(false, piece + " blocks the eyes at " + str(p))
 			break
 	var tip := Vector3.ZERO
 	for v: Vector3 in face.bake_mesh_from_current_blend_shape_mix().surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		if v.z < tip.z:
 			tip = v
 	tip *= 1000.0
-	var hit := shell.intersect_segment(tip, tip + 36 * Vector3.FORWARD)
-	check(not hit.is_empty() and tip.z - hit.position.z > 1, "Nose outside the face wrap")
+	var hit := shell.intersect_segment(tip, tip + (90 if Gear.ARMOR[piece].style in Gear.RELICS else 36) * Vector3.FORWARD)
+	check(not hit.is_empty() and tip.z - hit.position.z > 1, "Nose outside " + piece)
 
 
 # The narrow triangles of straps are below the ray tolerance in metres.

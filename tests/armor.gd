@@ -4,7 +4,7 @@ const Gear := preload("res://inventory/gear.gd")
 const Slots := preload("res://characters/slots.gd")
 const RATINGS := {
 	"Robes": 10, "Shirt": 15, "Cutthroat": 11, "Nightjar": 12, "IronChain": 20, "Brigandine": 22, "IronScale": 25,
-	"Oriental": 30, "IronPlate": 35, "SteelPlate": 40,
+	"Oriental": 30, "Celestial": 40, "Infernal": 42, "Death": 39, "IronPlate": 35, "SteelPlate": 40,
 }
 var saves := DirAccess.create_temp("armor")
 var failed := false
@@ -32,8 +32,10 @@ func run() -> void:
 	var panel: Node = current_scene.inventory
 	var player: CharacterBody3D = panel.player
 	var gear: Gear = panel.gear
-	check(Gear.armor_rating(gear.worn) == 19 and gear.cells.size() == Gear.ITEMS.size() - 2,
+	check(Gear.armor_rating(gear.worn) == 19 and gear.cells.size() == Gear.STARTER_COUNT - 2,
 			"Legacy shirt should be leather")
+	for piece: String in Gear.RELIC_ITEMS:
+		check(gear.discover(piece, Vector3.ZERO, 100) and gear.pickup(piece, Vector3.ZERO), "Find " + piece)
 	panel.open()
 	check_inspection(panel)
 	check_fitting(panel, path)
@@ -207,7 +209,7 @@ func check_sets(panel: Node) -> void:
 	var gear: Gear = panel.gear
 	var player: CharacterBody3D = panel.player
 	var totals := {"Shirt": 25, "Cutthroat": 20, "Nightjar": 23, "IronChain": 35, "Brigandine": 40, "IronScale": 45,
-			"Oriental": 55, "IronPlate": 65, "SteelPlate": 75}
+			"Oriental": 55, "Celestial": 78, "Infernal": 78, "Death": 78, "IronPlate": 65, "SteelPlate": 75}
 	for style in totals:
 		var expected: int = Gear.ITEMS.Sword | Gear.ITEMS.Shield
 		for item in Gear.SETS[style]:

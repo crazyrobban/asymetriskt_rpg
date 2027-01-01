@@ -43,4 +43,6 @@ func highlight(selected: bool) -> void:
 	label.position.y = 0.80 if selected else 0.39
 	label.font_size = 30 if selected else 23
 	label.modulate = Color("ffe4af") if selected else Color("f5c376")
+	if String(name) in Gear.RELIC_ITEMS:
+		label.modulate = Color("ecd9ff") if selected else Color("cea0ff")
 	label.outline_size = 8 if selected else 4

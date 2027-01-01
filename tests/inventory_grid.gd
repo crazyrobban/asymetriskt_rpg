@@ -50,6 +50,8 @@ func drag(tile: Control, target: Vector2) -> void:
 func run() -> void:
 	Slots.directory = saves.get_current_dir()
 	check(Slots.create(0, "Sigrid", "Rogue") == OK, "Could not create test slot")
+	var path := Slots.slot_path(0).path_join("inventory.json")
+	check(Slots.write_json(path, {"relics": Gear.RELIC_ITEMS}) == OK, "Full catalog fixture")
 	change_scene_to_file("res://levels/test_level.tscn")
 	await scene_changed
 	await physics_frame
@@ -184,10 +186,9 @@ func run() -> void:
 			"Dropping torch did not unequip it")
 	check(gear.pickup("Torch", Vector3.ZERO) and gear.cells.has("Torch"),
 			"Dropped torch could not be collected")
-	var path := Slots.slot_path(0).path_join("inventory.json")
 	check(Slots.write_json(path, {"Cape": "worn", "Hat": [1.0, 0.0]}) == OK, "Legacy fixture failed")
 	var legacy := Gear.new(Slots.active)
-	check(legacy.cells.size() == Gear.ITEMS.size() - 2 and legacy.worn == Gear.ITEMS.Cape and legacy.ground.has("Hat"),
+	check(legacy.cells.size() == Gear.STARTER_COUNT - 2 and legacy.worn == Gear.ITEMS.Cape and legacy.ground.has("Hat"),
 			"Legacy inventory lost ownership")
 	check(Slots.write_json(path, {"Sword": "worn", "Mace": "worn", "Dagger": "worn"}) == OK,
 			"Could not write duplicate weapon fixture")

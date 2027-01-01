@@ -224,6 +224,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 
 ## Blockers and playtest notes
 
+**RPG-16** — Equip [Nightjar](docs/screenshots/nightjar.jpg) for 23% protection. In **Combat Practice → I → [Try relics](docs/screenshots/relics/trial.jpg)**, compare Celestial, Infernal and Death. Return the loan before hunting for [personal drops](README.md#very-rare-armor).
+
 **RPG-16** — [See the new sets](docs/screenshots/field-armor.jpg) or [watch the refit](docs/screenshots/field-armor.mp4). Open **I**, point at a piece and hold **Shift** to preview the full set. Release to return to your gear. Equip all five Brigandine pieces and remove the steel half-vambraces to see protection fall from 40% to 36%. A full Cutthroat set gives 20%. Both outfits passed the fit, damage, save and co-op checks.
 
 **RPG-91** — [Watch the first pass](docs/screenshots/north-road-streaming.mp4) or [run with the terrain display](docs/streaming.md). Leave a pouch in Goldfields, run at least 32 metres past the Reedford sign and return to collect it. In co-op, have the guest order a round in Highhaven while the host is away. Check both players can collect their drinks on return. The [measured trips](docs/streaming.md#measured-round-trips) cover every main and side connection in both directions.

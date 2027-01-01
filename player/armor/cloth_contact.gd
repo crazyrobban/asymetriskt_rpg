@@ -12,6 +12,7 @@ const EASE := {
 	Livery.PLAIN: 0.0, Livery.RANGER: 0.031, Livery.CHAIN: 0.026, Livery.SCALE: 0.036,
 	Livery.SAMURAI: 0.037, Livery.IRON: 0.043, Livery.STEEL: 0.039, Livery.ROBE: 0.036,
 	Livery.BRIGANDINE: 0.032, Livery.CUTTHROAT: 0.030, Livery.NIGHTJAR: 0.038,
+	Livery.CELESTIAL: 0.045, Livery.INFERNAL: 0.049, Livery.DEATH: 0.045,
 }
 
 

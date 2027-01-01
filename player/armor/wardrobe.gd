@@ -53,7 +53,7 @@ static func hair_clearance(chest: int, look: Dictionary) -> Vector2:
 	var shell := Vector2(0.178, 0.138) + Vector2(0.035, 0.020) * fit + Vector2(0.025, 0.01) * bulk
 	if look.gender == "Female":
 		shell.x += look.breast_size * 0.00042 - 0.012
-	if LAYERS[chest].family in [Livery.IRON, Livery.STEEL]:
+	if LAYERS[chest].family in [Livery.IRON, Livery.STEEL, Livery.CELESTIAL, Livery.INFERNAL, Livery.DEATH]:
 		shell += Vector2(0.012, 0.008)
 	return shell * 1.08
 

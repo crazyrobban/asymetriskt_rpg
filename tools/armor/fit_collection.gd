@@ -13,7 +13,12 @@ const Coat := preload("res://tools/armor/coat.gd")
 const Limbs := preload("res://tools/armor/limbs.gd")
 const Cuirass := preload("res://tools/armor/cuirass.gd")
 const Harness := preload("res://tools/armor/plate_guards.gd")
+const Relic := preload("res://tools/armor/relic_harness.gd")
+const RelicGuards := preload("res://tools/armor/relic_guards.gd")
 const CUTS := {
+	Livery.CELESTIAL: [Relic, RelicGuards],
+	Livery.INFERNAL: [Relic, RelicGuards],
+	Livery.DEATH: [Relic, RelicGuards],
 	Livery.NIGHTJAR: [preload("res://tools/armor/nightjar.gd"), preload("res://tools/armor/nightjar_guards.gd")],
 	Livery.CUTTHROAT: [preload("res://tools/armor/cutthroat.gd"), preload("res://tools/armor/wraps.gd")],
 	Livery.BRIGANDINE: [preload("res://tools/armor/brigandine.gd"), preload("res://tools/armor/half_guards.gd")],
@@ -69,7 +74,11 @@ func _suit(rig: Skeleton3D, forms: Forms, key: String) -> void:
 	var family: int = Livery.OUTFITS[key]
 	var pieces: Array = Gear.SETS[key]
 	var helm: Headpiece
-	if family == Livery.NIGHTJAR:
+	if key in Gear.RELICS:
+		var mask := preload("res://tools/armor/relic_helm.gd").new()
+		mask.cut(rig, family)
+		helm = mask
+	elif family == Livery.NIGHTJAR:
 		helm = preload("res://tools/armor/nightjar_cowl.gd").new()
 		helm.hood(rig)
 	elif family == Livery.CUTTHROAT:
@@ -82,7 +91,9 @@ func _suit(rig: Skeleton3D, forms: Forms, key: String) -> void:
 	helm.bake(rig, pieces[0])
 	var cuts: Array = CUTS[family]
 	var chest := cuts[0].new() as Coat
-	if chest is Cuirass:
+	if chest is Relic:
+		chest.family = family
+	elif chest is Cuirass:
 		chest.steel = family == Livery.STEEL
 	chest.cut(forms)
 	chest.bake(rig, pieces[1])

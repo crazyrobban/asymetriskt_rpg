@@ -58,6 +58,7 @@ func setup(inventory: Gear, is_rogue: bool, bindings: Skills) -> void:
 	for item in Gear.ITEMS:
 		var tile := Tile.new()
 		tile.name = item
+		tile.rare = item in Gear.RELIC_ITEMS
 		if Gear.ARMOR.has(item):
 			tile.rating = Gear.ARMOR[item].rating
 		if item == "Cape":
@@ -140,7 +141,7 @@ func refresh() -> void:
 		var dye: int = gear.dyes.get(item, 0)
 		tile.dye = Gear.Tailoring.COLORS[dye]
 		tile.icon = tile.dyed_icon(dye, Gear.Tailoring.LENGTHS[gear.cape_length])
-		tile.visible = not gear.ground.has(item)
+		tile.visible = gear.wearing(item) or gear.cells.has(item)
 		if not tile.visible:
 			continue
 		tile.equipped = gear.wearing(item)
@@ -204,7 +205,7 @@ func _trial_outfit(style: String) -> int:
 		return 0
 	var mask := gear.worn & (Gear.WEAPONS | Gear.ITEMS.Cape)
 	for piece: String in Gear.SETS[style]:
-		if gear.ground.has(piece):
+		if not gear.owns(piece) or gear.ground.has(piece):
 			return 0
 		mask |= Gear.ITEMS[piece]
 	return mask
@@ -322,7 +323,11 @@ func _inspect(item: String) -> void:
 func _armor_details(item: String, tile: Tile) -> void:
 	var armor: Dictionary = Gear.ARMOR[item]
 	var column := _illustrate(tile)
-	_line(armor.tier + " armor", IVORY, 16, column)
+	var rare := item in Gear.RELIC_ITEMS
+	if rare:
+		_line("Very Rare   ·   " + armor.tier, Color("d2b4ff"), 16, column)
+	else:
+		_line(armor.tier + " armor", IVORY, 16, column)
 	_line("Adds %d%% protection" % armor.rating, IVORY, 16, column)
 	if not tile.equipped and not Gear.locked(item, gear.worn):
 		var replace: int = Gear.SLOT_MASKS[armor.slot]
@@ -340,8 +345,8 @@ func _armor_details(item: String, tile: Tile) -> void:
 		_line("%s   ·   %d/%d worn" % [Gear.PROFILES[armor.style].name, worn, Gear.PIECES.size()], GOLD, 16, column)
 		if worn != Gear.PIECES.size():
 			var available := _trial_outfit(armor.style) != 0
-			_line("Hold Shift to preview the set" if available else "Recover dropped pieces to preview the set",
-					Color("9cebd4") if available else GOLD)
+			var missing := "Collect all five pieces to preview" if rare else "Recover dropped pieces to preview the set"
+			_line("Hold Shift to preview the set" if available else missing, Color("9cebd4") if available else GOLD)
 	if item == "Robes":
 		_line("Stores pants and locks the leg slot", GOLD)
 	elif Gear.locked(item, gear.worn):

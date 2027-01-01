@@ -50,7 +50,7 @@ func sync_pose(label: String, timeout := 3.0) -> bool:
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(72.0).timeout.connect(func(): fail("Timed out"))
+	create_timer(85.0).timeout.connect(func(): fail("Timed out"))
 
 
 func fail(message: String) -> void:
@@ -214,7 +214,16 @@ func guest(nickname: String, invite: String) -> void:
 func check_fitted_set(inventory: Node, player: Node, local_id: int, owner_id: int, style: String) -> bool:
 	var pieces: Array = inventory.Gear.SETS[style]
 	var outfit: Array = pieces + ["Cape"]
+	var rare: bool = style in inventory.Gear.RELICS
 	if local_id == owner_id:
+		if rare:
+			for piece: String in pieces:
+				if not inventory.gear.discover(piece, Vector3.ZERO, 23) or not inventory.gear.pickup(piece, Vector3.ZERO):
+					fail("Could not stage personal drop " + piece)
+					return false
+			if not inventory.gear.tailor({style: 6}, 0):
+				fail("Could not dye " + style)
+				return false
 		for item in outfit:
 			inventory._toggle(item)
 	await create_timer(0.48).timeout
@@ -226,6 +235,18 @@ func check_fitted_set(inventory: Node, player: Node, local_id: int, owner_id: in
 		var part := rig.get_node(name) as MeshInstance3D
 		if not part or not part.is_visible_in_tree() or not part.get_skin_reference():
 			fail("Missing fitted piece on peer " + name)
+			return false
+	if rare:
+		var human = actor.model.human
+		var cloth = inventory.Gear.Tailoring
+		if cloth.read(human.tailoring, "Shirt") != cloth.finish(6, 23):
+			fail("Wrong dye or wear grade on " + style)
+			return false
+		if (human.cinders != null) != (style == "Infernal"):
+			fail("Mismatched sparks on " + style)
+			return false
+		if local_id != owner_id and inventory.gear.owns(style):
+			fail("Received another player's inventory item")
 			return false
 	var chest := rig.get_node(names[1]) as MeshInstance3D
 	var shirt := rig.get_node("Shirt") as MeshInstance3D
@@ -409,7 +430,7 @@ func check_world() -> void:
 		if session.players[id].appearance.gender == "Female":
 			wearer = id
 			break
-	for style in ["Shirt", "Brigandine", "Cutthroat"]:
+	for style in ["Shirt", "Brigandine", "Cutthroat", "Nightjar", "Celestial", "Infernal", "Death"]:
 		if not await check_fitted_set(inventory, player, local_id, wearer, style):
 			return
 	if not await check_cloaks(inventory, player, ids, local_id):

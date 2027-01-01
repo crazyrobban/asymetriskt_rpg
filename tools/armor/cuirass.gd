@@ -17,13 +17,10 @@ func cut(forms: Forms) -> void:
 		_breast()
 		_plackart()
 		_fasteners()
-		if not steel:
-			use(forms.chest(), _strap)
-			_baldric()
+		_trim()
 	use(forms.chest())
 	_faulds()
-	girdle(BARK | SEWN, 31.0, BRONZE if steel else EDGE, 41.0)
-	purse(145 if steel else -165, 996, 37, 104 if steel else 134, 101)
+	_belt()
 	for s: int in [-1, 1]:
 		use(forms.sleeve(s, true))
 		_rerebrace()
@@ -36,6 +33,17 @@ func cut(forms: Forms) -> void:
 	for j in 3:
 		band(15 + j * 25, 45, 15 - 3 * j, PLATE | TOOLED, 56, 6, 8)
 	band(87, 7, 11, IRON, 48, 2, 6)
+
+
+func _trim() -> void:
+	if not steel:
+		use(chart, _strap)
+		_baldric()
+
+
+func _belt() -> void:
+	girdle(BARK | SEWN, 31.0, BRONZE if steel else EDGE, 41.0)
+	purse(145 if steel else -165, 996, 37, 104 if steel else 134, 101)
 
 
 func _shell_surface(p: Vector3) -> PackedVector3Array:

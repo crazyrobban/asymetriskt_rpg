@@ -5,11 +5,13 @@ extends RefCounted
 
 const Tailoring := preload("res://inventory/tailoring.gd")
 
-enum { PLAIN, RANGER, CHAIN, SCALE, SAMURAI, IRON, STEEL, ROBE, BRIGANDINE, CUTTHROAT, NIGHTJAR }
+enum { PLAIN, RANGER, CHAIN, SCALE, SAMURAI, IRON, STEEL, ROBE, BRIGANDINE, CUTTHROAT, NIGHTJAR,
+		CELESTIAL, INFERNAL, DEATH }
 const OUTFITS := {
 	"Shirt": RANGER, "IronChain": CHAIN, "IronScale": SCALE, "Oriental": SAMURAI,
 	"IronPlate": IRON, "SteelPlate": STEEL, "Robes": ROBE, "Brigandine": BRIGANDINE,
 	"Cutthroat": CUTTHROAT, "Nightjar": NIGHTJAR,
+	"Celestial": CELESTIAL, "Infernal": INFERNAL, "Death": DEATH,
 }
 # Body of plate, metal edging, facing cloth, shadow cloth, repair thread.
 const SWATCHES := [
@@ -24,6 +26,9 @@ const SWATCHES := [
 	["74736c", "a5906c", "703823", "37332b", "a68a62"], # Russet canvas
 	["3a3b3b", "8f8776", "333e49", "1f232a", "725949"], # Woad and soot
 	["414141", "a5815f", "29534e", "182a2c", "a38657"], # Pine and copper
+	["b5bbc0", "cfab68", "375575", "202d42", "d1b278"], # Argent, gilt and lapis
+	["393132", "a35f39", "792e22", "2d1f20", "a77144"], # Forge scale, copper and madder
+	["353d4b", "b6a588", "40354c", "211f2a", "96867e"], # Gunmetal, bone and mulberry
 ]
 
 
