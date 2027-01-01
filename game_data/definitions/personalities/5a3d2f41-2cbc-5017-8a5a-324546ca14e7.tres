@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"aggression": 85,
+"parry": 25
+},
+&"internal_name": "reckless",
+"kind": "Personalities",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Reckless",
+&"uuid": "5a3d2f41-2cbc-5017-8a5a-324546ca14e7"
+}

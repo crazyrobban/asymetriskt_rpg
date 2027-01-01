@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"animation": "88ac4f11-0f4a-533d-a9df-7b5ccabd557a",
+"cost": 12,
+"damage_scale": 25,
+"push_scale": 150,
+"stagger_scale": 100
+},
+&"internal_name": "bash",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Shaft bash",
+&"uuid": "32b4628d-1939-5e82-bbdd-b5f3c5962ab6"
+}

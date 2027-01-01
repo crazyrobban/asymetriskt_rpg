@@ -1,0 +1,286 @@
+extends RefCounted
+## Changes belong to a definition, never to the shared links it references.
+## Source and filter UUIDs are weak identities. They can outlive a removed
+## grant. Additions and customised definitions are strong links in the codec.
+const LOCAL := "local"
+
+
+static func valid(book, row: Dictionary) -> bool:
+	if not row.get("entries", {}) is Dictionary: return false
+	var specs: Dictionary = book.properties(row.kind)
+	for key in row.get("entries", {}):
+		var edit = row.entries[key]
+		if not specs.has(key) or not specs[key].multiple or not edit is Dictionary: return false
+		for part in edit:
+			if part not in ["selected", "add", "filters", "patches"]: return false
+		if not edit.get("selected", false) is bool or not edit.get("filters", {}) is Dictionary: return false
+		if not book._valid_property(specs[key], edit.get("add", [])): return false
+		if not book.Local.owned(row, edit.get("add", [])): return false
+		if row.fields.has(key) and (edit.has("add") or edit.has("selected") or edit.has("filters")): return false
+		for source in edit.get("filters", {}):
+			var filter = edit.filters[source]
+			if not book.Ids.valid(source) or not filter is Dictionary: return false
+			if not filter.get("selected") is bool or not filter.get("ids") is Array: return false
+			var seen := {}
+			for uuid in filter.ids:
+				if not book.Ids.valid(uuid) or seen.has(uuid): return false
+				seen[uuid] = true
+		if not edit.get("patches", {}) is Dictionary: return false
+		for target in edit.get("patches", {}):
+			var changes = edit.patches[target]
+			if not book._valid_property(specs[key], [target]) or not changes is Dictionary: return false
+			var fields: Dictionary = book.properties(book.record(target).kind)
+			for source in changes:
+				if source == LOCAL:
+					if target not in row.fields.get(key, edit.get("add", [])): return false
+				elif not book.Ids.valid(source): return false
+				if not changes[source] is Dictionary: return false
+				for field in changes[source]:
+					if not fields.has(field) or not book._valid_property(fields[field], changes[source][field]): return false
+					if not fields[field].numeric and specs[key].target_kind not in book.Local.KINDS: return false
+				if not book.Local.owned(row, book.Local.field_links(book, specs[key].target_kind, changes[source])): return false
+	return true
+
+
+static func problem(book, id: String) -> String:
+	for key in book.properties(book.rows[id].kind):
+		if not book.properties(book.rows[id].kind)[key].multiple: continue
+		var state := resolve(book, id, key)
+		if state.missing:
+			return "%s / %s: resolve the removed grant of %s" % [book.title(id), key, book.title(state.missing[0].id)]
+		if state.conflicts:
+			return "%s / %s: conflicting values for %s" % [book.title(id), key, book.title(state.conflicts[0].id)]
+	return ""
+
+
+static func rule(row: Dictionary, key: String) -> Dictionary:
+	return row.get("entries", {}).get(key, {})
+
+
+static func _store(row: Dictionary, key: String, edit: Dictionary) -> void:
+	for part in edit.keys():
+		if not edit[part]: edit.erase(part)
+	if edit:
+		row.get_or_add("entries", {})[key] = edit
+	elif row.has("entries"):
+		row.entries.erase(key)
+		if not row.entries: row.erase("entries")
+
+
+static func _enabled(edit: Dictionary, source: String, uuid: String) -> bool:
+	var filter: Dictionary = edit.get("filters", {}).get(source, {})
+	return (uuid in filter.get("ids", [])) == filter.get("selected", edit.get("selected", false))
+
+
+static func _grant(owner: String, target: String) -> Dictionary:
+	return {"source": owner, "id": target, "params": {}}
+
+
+# Build the two armour branches independently, then apply piece edits from
+# oldest to newest. A legacy fields array always starts a replacement list.
+static func resolve(book, id: String, key: String, skip_local := false) -> Dictionary:
+	var chain: Array = book.lineage(id)
+	var active := []
+	var disabled := []
+	var missing := []
+	var material_owner := ""
+	if key == "tags" and book.rows[id].kind in ["Weapons","Weapon types"]:
+		material_owner = book.origin(id,"material")
+	if book.rows[id].kind == "Armour" and key in book.S.Armour.COMBINED_LINKS:
+		var links := {}
+		for owner in chain:
+			links.merge(book.rows[owner].fields, true)
+		for link in ["armour_type", "material"]:
+			var branch = links.get(link, "")
+			if not book.rows.has(branch): continue
+			if book.rows[branch].kind != ("Materials" if link == "material" else "Armour types"): continue
+			var shared := resolve(book, branch, key)
+			active.append_array(shared.active)
+			missing.append_array(shared.missing)
+	for owner in chain:
+		if skip_local and owner == id: break
+		var row: Dictionary = book.rows[owner]
+		var edit := rule(row, key)
+		if row.fields.has(key):
+			active = []
+			for target in row.fields[key]: active.append(_grant(owner, target))
+		# A weapon's explicit material is a new grant even when its type
+		# uses a legacy replacement list for its own tags.
+		if owner == material_owner and book.rows.get(row.fields.material, {}).get("kind") == "Materials":
+			active.append_array(resolve(book, row.fields.material, key).active)
+		if not edit: continue
+		var incoming := active
+		active = []
+		for target in edit.get("add", []): incoming.append(_grant(owner, target))
+		var unmatched: Dictionary = edit.get("patches", {}).duplicate(true)
+		for grant in incoming:
+			var source: String = LOCAL if grant.source == owner else book.rows[grant.source].uuid
+			var patches: Dictionary = unmatched.get(grant.id, {})
+			if patches.has(source):
+				var patch: Dictionary = patches[source]
+				if patch.has("targeting"):
+					var prior: Dictionary = grant.params.get("targeting", book.values(grant.id).targeting)
+					grant.params.targeting = book.Targets.combine(prior, patch.targeting)
+				for k in patch:
+					if k != "targeting": grant.params[k] = patch[k]
+				patches.erase(source)
+			if source == LOCAL or _enabled(edit, source, book.record(grant.id).uuid):
+				active.append(grant)
+			elif owner == id:
+				disabled.append(grant)
+		for target in unmatched:
+			for source in unmatched[target]:
+				missing.append({"owner": owner, "id": target, "source": source, "params": unmatched[target][source]})
+	var ids := []
+	var settings := {}
+	var conflicts := []
+	var ambiguous := {}
+	for grant in active:
+		if grant.id not in ids: ids.append(grant.id)
+		# Independent modifiers stack. For unique entries, ambiguous values
+		# fall back to the shared definition while the draft is unresolved.
+		if key == "modifiers": continue
+		combine(settings, ambiguous, grant.id, grant.params)
+	for target in ambiguous:
+		for field in ambiguous[target]: conflicts.append({"id": target, "field": field})
+	return {"ids": ids, "active": active, "disabled": disabled, "missing": missing,
+		"conflicts": conflicts, "settings": settings}
+
+
+static func combine(settings: Dictionary, ambiguous: Dictionary, target: String, params: Dictionary) -> void:
+	var combined: Dictionary = settings.get_or_add(target, {})
+	for field in params:
+		if field in ambiguous.get(target, []): continue
+		if combined.has(field) and combined[field] != params[field]:
+			ambiguous.get_or_add(target, []).append(field)
+			combined.erase(field)
+		else:
+			combined[field] = params[field]
+
+
+static func _filter(edit: Dictionary, source: String, selected: bool, ids: Array) -> void:
+	if not ids and selected == edit.get("selected", false):
+		edit.get("filters", {}).erase(source)
+	else:
+		edit.get_or_add("filters", {})[source] = {"selected": selected, "ids": ids}
+
+
+static func enable(book, id: String, key: String, source: String, target: String, on: bool) -> void:
+	var row: Dictionary = book.rows[id]
+	var edit := rule(row, key)
+	if row.fields.has(key) or id == source: return
+	var origin: String = book.rows[source].uuid
+	var uuid: String = book.record(target).uuid
+	var filter: Dictionary = edit.get("filters", {}).get(origin, {})
+	var selected: bool = filter.get("selected", edit.get("selected", false))
+	var ids: Array = filter.get("ids", [])
+	ids.erase(uuid)
+	if selected == on: ids.append(uuid)
+	_filter(edit, origin, selected, ids)
+	_store(row, key, edit)
+
+
+# An empty source changes the whole list, including future sources.
+static func set_selected(book, id: String, key: String, selected: bool, source := "") -> void:
+	var row: Dictionary = book.rows[id]
+	if row.fields.has(key): return # Explicitly restore a legacy replacement first.
+	var before := resolve(book, id, key)
+	var edit := rule(row, key)
+	if not source:
+		edit.erase("filters")
+		edit.selected = selected
+	else:
+		_filter(edit, book.rows[source].uuid, selected, [])
+	_store(row, key, edit)
+	if selected:
+		for grant in before.active:
+			if grant.source != id and (not source or grant.source == source):
+				enable(book, id, key, grant.source, grant.id, true)
+
+
+static func preview_mode(book, id: String, key: String, selected: bool, source := "") -> Dictionary:
+	var preview = book.get_script().new(false)
+	preview.rows = book.rows.duplicate()
+	preview.rows[id] = book.rows[id].duplicate(true)
+	set_selected(preview, id, key, selected, source)
+	return resolve(preview, id, key)
+
+
+# Existing pickers edit visible membership. Removing a duplicate local grant
+# first reveals the surviving source. Re-adding a disabled link restores it.
+static func edit_list(book, id: String, key: String, next: Array) -> void:
+	var row: Dictionary = book.rows[id]
+	var before := resolve(book, id, key)
+	var edit := rule(row, key)
+	var additions: Array = row.fields.get(key, edit.get("add", []))
+	for target in before.ids:
+		if target in next: continue
+		if target in additions:
+			additions.erase(target)
+			_clear_patch(edit, target, LOCAL)
+		else:
+			for grant in before.active:
+				if grant.id == target: enable(book, id, key, grant.source, target, false)
+	for target in next:
+		if target in before.ids: continue
+		var restored := false
+		for grant in before.disabled:
+			if grant.id == target:
+				enable(book, id, key, grant.source, target, true)
+				restored = true
+		if not restored: additions.append(target)
+	# Inherited entries retain source order. The editor can reorder local
+	# uses without regenerating the identities that descendants override.
+	additions.sort_custom(func(a, b): return next.find(a) < next.find(b))
+	if not row.fields.has(key):
+		edit = rule(row, key)
+		edit.add = additions
+	_store(row, key, edit)
+
+
+static func _clear_patch(edit: Dictionary, target: String, source: String) -> void:
+	var patches: Dictionary = edit.get("patches", {})
+	var sources: Dictionary = patches.get(target, {})
+	sources.erase(source)
+	if not sources: patches.erase(target)
+
+
+# Reusable entries accept any schema-valid field. Other resource kinds
+# retain the original numeric parameter rules.
+static func override_value(book, id: String, key: String, source: String, target: String, field: String, value: Variant) -> bool:
+	var spec = book.properties(book.record(target).kind).get(field)
+	if not spec or not book._valid_property(spec, value): return false
+	if not spec.numeric and book.record(target).kind not in book.Local.KINDS: return false
+	var row: Dictionary = book.rows[id]
+	var edit := rule(row, key)
+	var origin: String = LOCAL if source == id else book.rows[source].uuid
+	for grant in resolve(book, id, key, source != id).active:
+		if grant.source != source or grant.id != target: continue
+		var base = book.values(target)[field]
+		if source != id: base = grant.params.get(field, base)
+		var patch: Dictionary = edit.get_or_add("patches", {}).get_or_add(target, {}).get_or_add(origin, {})
+		if book.Store._equivalent(value, base):
+			patch.erase(field)
+			if not patch: _clear_patch(edit, target, origin)
+		else:
+			patch[field] = value
+		_store(row, key, edit)
+		return true
+	return false
+
+
+static func resolve_missing(book, id: String, key: String, target: String, source: String, keep: bool) -> bool:
+	var row: Dictionary = book.rows[id]
+	var edit := rule(row, key)
+	for issue in resolve(book, id, key).missing:
+		if issue.owner != id or issue.id != target or issue.source != source: continue
+		if keep:
+			var added: Array = row.fields[key] if row.fields.has(key) else edit.get_or_add("add", [])
+			if target in added: return false
+			var retained: String = book.Local._copy_link(book, row, target, {})
+			added.append(retained)
+			edit.patches.get_or_add(retained, {})[LOCAL] = issue.params
+		_clear_patch(edit, target, source)
+		_store(row, key, edit)
+		return true
+	return false

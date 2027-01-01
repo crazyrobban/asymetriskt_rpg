@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 100,
+"category": "Pools",
+"maximum": 100,
+"unit": "%"
+},
+&"internal_name": "stamina",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Stamina",
+&"uuid": "a0c48a14-3073-5a63-95c8-b73b75ac1a61"
+}
