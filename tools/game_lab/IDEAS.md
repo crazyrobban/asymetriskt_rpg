@@ -101,8 +101,15 @@ These are open design and balance decisions for the team. Use the existing Game 
 - [ ] **[Craftsmanship](#craftsmanship).** Can two otherwise identical axes differ in quality? What determines that quality, and what does it change?
 - [ ] **[Item value calculation](#material-cost-and-item-value).** How do the item type, materials, traits, craftsmanship and rarity affect the finished item's gold value? Should the team be able to set a higher value for an individual item?
 - [ ] **[Durability and effectiveness](#durability-and-effectiveness).** What causes each value to decrease, and how quickly should each decline?
+- [ ] **[Penalties for unmet recommendations](#penalties-for-unmet-recommendations).** What happens when a character equips an item without meeting its recommended requirements?
 
 ### Ideas to consider
+
+#### Penalties for unmet recommendations
+
+Erik has 13 Strength and the Iron Great Axe recommends 15. He can equip it. What should the shortfall cost him? Compare a higher stamina cost with slower recovery. Should the penalty be fixed or depend on how many points he lacks? If he misses several recommendations, how should penalties combine?
+
+Discuss how to show the trade-off before equipping and what happens when Erik gains enough Strength. Keep this discussion specific to **Recommended** in [weapon equip requirements](refinement_checklist.md#weapon-equip-requirements).
 
 #### Durability and effectiveness
 

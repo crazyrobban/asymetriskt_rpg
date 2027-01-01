@@ -1392,6 +1392,13 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] Let traits and other modifiers increase or decrease **durability loss** and **effectiveness loss** independently. A trait can affect either rate or both. Apply the existing modifier rules and respect each rate’s permission to receive modifiers. Changing a rate affects future losses while preserving current values and maximum durability.
 - [ ] Try an Iron Great Axe that loses 2 durability points and 2 percentage points of effectiveness per hit in this example. Start at 100 durability and 100% effectiveness. A trait that halves durability loss should leave 99 durability and 98% effectiveness after one hit. Repeat from the same starting values with a modifier that halves only effectiveness loss and expect 98 durability and 99% effectiveness. With both active, expect 99 durability and 99% effectiveness.
 
+### Weapon equip requirements
+
+- [ ] In **Weapons → Requirements**, let designers leave the list empty. Use **+ Add requirement** to set a condition on who can equip the weapon. Use the existing condition editor for local rules and links to reusable conditions. Keep advanced settings and nested **All** and **Any** groups collapsed by default.
+- [ ] Inherit requirements from the weapon type and show each source. Allow additions, overrides and disabling individual inherited requirements on one weapon. Offer a reset to the inherited rule. Verify that changing the Iron Great Axe leaves other Great Axes untouched.
+- [ ] Give each entry a **Requirement behaviour** dropdown. Default to **Required**. An unmet **Required** condition prevents equipping. **Recommended** allows equipping with a [penalty to be designed](IDEAS.md#penalties-for-unmet-recommendations). **Informational** gives advice without a penalty. Label unsupported behaviour clearly.
+- [ ] In the collapsed **Can this character equip the weapon?** preview, select Erik and compare his values with the requirements. Try 13 Strength against a minimum of 15. Show what he lacks and whether it prevents equipping. Change the behaviour and check that only **Required** blocks him. Keep the preview separate from his saved equipment.
+
 ### Example of creating Frostbite
 
 - [ ] In **Identity**, show a collapsible static preview that automatically fits the entire weapon. Show a placeholder and **Choose model** when no model is assigned. Let designers replace a model or restore the inherited one. Show the icon separately. Keep [interactive inspection](IDEAS.md#interactive-model-inspection) and [icon generation](IDEAS.md#generate-an-icon-from-a-model) for future discussion.
