@@ -1409,6 +1409,15 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] Offer **Move here** for a compatible destination. Show which assignment it replaces and which slot will become empty. Offer **Swap skills** only when both skills fit their new slots. **Cancel** leaves both assignments untouched.
 - [ ] Try moving Frozen Cleave from Overhead to Heavy basic and swapping it with a compatible Heavy Cleave. Preserve inherited assignments and show local changes. Test selective reset after a move or swap. Check that the active loadout stays free of duplicates and that unrelated slots and the shared moveset stay unchanged.
 
+### Weapon traits and linked properties
+
+- [ ] In **Weapons → Traits**, show inherited traits from the weapon type and material, with the source beside each. Default to **Inherit all**. Switching to **Selected only** keeps all currently active traits selected.
+- [ ] Allow additions on **This weapon** and let designers disable inherited traits individually. Show **Disabled traits** collapsed with a count and a restore action. In **+ Add trait**, show compatible choices first. Explain unavailable choices and provide a link to create a trait.
+- [ ] Expand an assigned trait to edit only its [exposed settings](#assign-a-trait-and-override-individual-settings). Show the inherited value, highlight individual changes and offer a reset for each one. List the modifiers, effects, conditions and skills the trait provides. [Open linked definitions](#following-links-between-editors) in their dedicated editors.
+- [ ] Show the same trait once with all its sources. If both Great Axe and Iron grant it, removing one source leaves the trait active. Hide the properties it supplies when the last active source is removed or disabled.
+- [ ] Under **Physical properties**, group relevant trait values under the trait name. Make the values read-only links to the same settings, without storing a second copy. Click a value to open the assigned trait under **Traits** on this weapon, expand it and focus that setting. Keep **Open shared trait** separate. **Back** restores the previous view and unsaved edits.
+- [ ] Try an Iron Great Axe inheriting **Sharpenable**. Click **Maximum damage bonus · 20%** in Physical properties, change it to 25% on this weapon and return. Verify that Physical properties shows 25%, other axes still show 20% and resetting only that setting restores 20% in both views.
+
 ### Inspecting a weapon on its own
 
 - [ ] In **Game Data → Weapons**, show the weapon’s own values, including inherited properties, material, local changes and applicable bonuses from the weapon itself. Do not select or apply a character. Inspect the same Iron Great Axe after switching characters and changing their stats, equipment, proficiency and active effects. Verify that every weapon value stays the same.
