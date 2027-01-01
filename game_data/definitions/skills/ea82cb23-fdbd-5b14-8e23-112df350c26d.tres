@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"animation": "026dd443-f738-5d0b-b19e-642e668b73c0",
+"cost": 28,
+"damage_scale": 120,
+"push_scale": 100,
+"stagger_scale": 100
+},
+&"internal_name": "overhead",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Overhead",
+&"uuid": "ea82cb23-fdbd-5b14-8e23-112df350c26d"
+}

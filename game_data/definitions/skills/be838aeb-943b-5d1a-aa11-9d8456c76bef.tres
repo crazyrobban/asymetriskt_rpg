@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"animation": "1eea0233-fde4-57f4-8e2f-d35d1bade8ab",
+"cost": 16,
+"damage_scale": 70,
+&"follow_ups": ["ea82cb23-fdbd-5b14-8e23-112df350c26d"],
+"push_scale": 100,
+"stagger_scale": 100
+},
+&"internal_name": "underhand",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Underhand",
+&"uuid": "be838aeb-943b-5d1a-aa11-9d8456c76bef"
+}

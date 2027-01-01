@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"event": "On kill"
+},
+&"internal_name": "kill",
+"kind": "Triggers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "On kill",
+&"uuid": "7db6b254-b7d4-54dd-9408-72a5b376b41c"
+}

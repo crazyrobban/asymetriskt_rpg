@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 10,
+"category": "Attributes",
+"maximum": 10000,
+"unit": "pts"
+},
+&"internal_name": "strength",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Strength",
+&"uuid": "94313d55-5dc2-5f52-8810-615e797f4811"
+}

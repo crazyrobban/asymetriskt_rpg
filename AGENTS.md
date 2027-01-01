@@ -19,6 +19,52 @@ The single-player prototype uses Godot 4.8. Open `project.godot` and press F5 fo
 
 The planned build script will export Linux and Windows executables into `build/`. Track the script and keep `build/`, `.godot/`, and export credentials out of Git.
 
+Before building a foundational system, check what the project's Godot version and shared code already provide. Prefer reuse, extension or a combination when it serves the requested design, usability, performance and technical needs. Choose custom code when it serves those needs better. Preserve requested behaviour and future design options. Explain significant trade-offs. Keep gameplay calculations shared across [Game Lab and the game](tools/game_lab/README.md#reusing-godot-and-shared-gameplay-code).
+
+### Scope review for shared mechanics
+
+For a new mechanic or a significant extension, cover these seven questions in the [guideline conflict check](#guideline-conflict-check). Keep the review brief for small changes.
+
+1. What does the project's Godot version already handle? Check the relevant API and project settings.
+2. What shared game or Game Lab code already solves this? Trace the actual callers and tests.
+3. What partially working behaviour can be extended while keeping existing data and defaults usable?
+4. Which [planned systems](GAME_SYSTEM_DEPENDENCIES.md) depend on the result or already own part of the behaviour?
+5. Which game rules need custom code? Give each rule one owner. Keep shared evaluation separate from side effects.
+6. What should designers configure, inspect, reset and test in Game Lab? Verify the same rules against isolated published data where supported.
+7. What needs a future consumer or runtime context? Record the dependency and a concrete example in the checklist. Keep unavailable controls hidden.
+
+For [selection and targeting](tools/game_lab/selection_and_targeting.md), let providers supply candidates and context, shared rules select them and the consuming mechanic act on the result. Keep live state off shared definitions. Use Godot for spatial queries when a consumer needs them. Preserve independent grants even when they refer to the same definition.
+
+### Gameplay modifier support
+
+Follow the [modifier editor architecture and scope](tools/game_lab/modifier_editor_scope.md). Keep the definitions of operations, value types, targets and compatibility independent of saved modifier instances. Generate compatible choices from the owner's context and the available stats, properties and damage types, even with zero completed modifiers. New modifiers belong to their owner. Reuse through inheritance, traits, formulas and selections. Keep the underlying numerical and targeting capabilities when retiring the standalone library.
+
+When adding or changing numerical gameplay properties, make suitable values available to the shared modifier system by default. Give designers control over [which stats accept modifiers](tools/game_lab/README.md#which-stats-accept-modifiers). Apply the same rule to every source, including traits, equipment and temporary effects. A locked stat ignores attempted modifiers. Leave its value and unrelated effects intact. Preserve technical safety limits and existing explicit choices. Verify both allowed and locked cases in the supported preview and gameplay paths.
+
+Follow the [Game Lab rule for conditional bonuses](tools/game_lab/README.md#conditional-bonuses). Modifiers change existing numerical values only. Keep activation conditions off new modifiers and their assignments. Use a trait for a conditional passive bonus, a trigger and effect for an event-driven action, and a status for a bonus that persists. Decision 17 allows a clean start for the [three named starter modifiers and their four assignments](tools/game_lab/modifier_editor_scope.md#clean-start-inventory) during implementation. Preserve unrelated data and published snapshots.
+
+Follow the [ownership rule for inherited modifiers and traits](tools/game_lab/README.md#inherited-modifiers-and-traits). On the receiving entity, keep each inherited grant read-only. Disable or re-enable the whole grant by source. Re-enabling uses current source values and preserves independent local additions. Do not offer replacement or inherited entry overrides. Preserve ordinary property overrides.
+
+Follow the [damage origin rule](tools/game_lab/README.md#damage-origin) for both conversion and additional damage. Read the same starting values once. Preserve each component’s original and final types for offensive bonuses, counting each modifier application once per component. Use the final type for defence. Keep this calculation shared across previews and gameplay.
+
+## Guideline conflict check
+
+Keep the check proportional to the change. It is part of the work and adds no approval step.
+
+1. Before implementation, compare the proposed approach with the user's intended outcome, task completion checks and relevant guidelines. Look for lost functionality, unnecessary complexity and conflicting requirements.
+2. Resolve implementation choices within the agreed scope. If a design preference conflicts with an explicit requirement, preserve the requirement and explain the trade-off. Ask only when an unresolved choice needs the user's decision.
+3. Before completion, verify the result against the same requirements and the affected workflows. Report material conflicts, how they were resolved and any remaining gaps.
+
+## Game Lab beta
+
+Follow the [Game Lab usability guidelines](tools/game_lab/README.md#game-lab-usability). Keep common tasks simple with sensible defaults, familiar controls and plain language. Make advanced settings discoverable and collapsed by default. Keep active changes, their scope and errors visible. Let designers inspect, override and reset automatic choices where applicable. Check the ordinary workflow as well as the advanced one.
+
+For new and changed Game Lab controls, follow the [terminology guide](tools/game_lab/terminology.md) and [wording review](tools/game_lab/README.md#wording-review). Write for RPG players without development experience. Keep display text separate from saved keys. Explain what changes, who is affected and how to undo it. Verify the wording in the rendered ordinary and advanced paths, including relevant defaults, errors, resets and comparisons. Record remaining usability issues and their planned step in the [audit report](tools/game_lab/wording_audit.md). Review consistency between related editors at each phase boundary. Use the existing completion checks for this review.
+
+When asked to “add to ideas” during Game Lab work, use [Game Lab ideas](tools/game_lab/IDEAS.md) in English. Keep gameplay proposals on the [general idea board](IDEAS.md) in Swedish. Split mixed proposals by topic and link between the two boards. Use the [refinement checklist](tools/game_lab/refinement_checklist.md) for agreed work.
+
+Game Lab saves editable resources under `game_data/definitions/`. Gameplay reads the separate `game_data/published/` resources. The previous `game_data/published.tres` is a migration source. Preserve UUIDs across both copies. Use isolated paths under `.godot/` for publication tests. See [the publishing guide](tools/game_lab/README.md#publish-one-definition) and [session handover](SESSION_HANDOVER.md).
+
 ## Structure and style
 
 When adding gameplay code, group related scenes and scripts by feature. Use `assets/` for shared resources and `tests/` for automated checks. For GDScript, use tabs for indentation, `snake_case` for files and functions, and `PascalCase` for classes. No formatter or linter is configured.
