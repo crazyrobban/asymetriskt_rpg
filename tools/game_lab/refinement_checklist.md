@@ -1374,7 +1374,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 ### Weapon editor navigation
 
 - [ ] Under **Properties**, show **Identity**, **Physical properties**, **Damage** and **Requirements** for the Iron Great Axe. Include durability and effectiveness in Physical properties. Show **Ammunition** only when relevant.
-- [ ] Under **Abilities**, group **Skills**, **Traits**, **Effects** and **Modifiers**. Under **Additional**, group **Optional stats**, **Proficiency**, **Tags** and **References**. Use the same organisation when creating and editing a weapon.
+- [ ] Under **Abilities**, group **Skills**, **Traits**, **Effects** and **Modifiers**. Under **Additional**, group [Stats](#weapon-stats-overview), **Proficiency**, **Tags** and **References**. Use the same organisation when creating and editing a weapon.
 - [ ] Offer **Open in Animation** and **Try in Playtest** for the selected weapon. Follow the [navigation rules](#following-links-between-editors) on return. Keep character data out of weapon inspection. Review existing settings before relocating fields so that saved values and overrides survive.
 
 ### Weapon skill slots
@@ -1415,8 +1415,15 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] Allow additions on **This weapon** and let designers disable inherited traits individually. Show **Disabled traits** collapsed with a count and a restore action. In **+ Add trait**, show compatible choices first. Explain unavailable choices and provide a link to create a trait.
 - [ ] Expand an assigned trait to edit only its [exposed settings](#assign-a-trait-and-override-individual-settings). Show the inherited value, highlight individual changes and offer a reset for each one. List the modifiers, effects, conditions and skills the trait provides. [Open linked definitions](#following-links-between-editors) in their dedicated editors.
 - [ ] Show the same trait once with all its sources. If both Great Axe and Iron grant it, removing one source leaves the trait active. Hide the properties it supplies when the last active source is removed or disabled.
-- [ ] Under **Physical properties**, group relevant trait values under the trait name. Make the values read-only links to the same settings, without storing a second copy. Click a value to open the assigned trait under **Traits** on this weapon, expand it and focus that setting. Keep **Open shared trait** separate. **Back** restores the previous view and unsaved edits.
-- [ ] Try an Iron Great Axe inheriting **Sharpenable**. Click **Maximum damage bonus · 20%** in Physical properties, change it to 25% on this weapon and return. Verify that Physical properties shows 25%, other axes still show 20% and resetting only that setting restores 20% in both views.
+- [ ] In **Traits**, show what each trait provides. Offer **+ Add** to link an existing entry or create one where editing is allowed. Clearly distinguish changes to **This weapon** from editing the shared trait. Follow the same scope when navigating back from Stats.
+
+### Weapon stats overview
+
+- [ ] In **Weapons → Stats**, list all numerical weapon stats, including optional and trait-granted stats. Keep **+ Add stat** available for optional stats. Show **Stat**, **Base**, **Modifiers**, **Source** and **Total** directly in the table. Give each modifier its own line with its source. Display the base and total once per stat without requiring expansion.
+- [ ] Offer **All stats**, **Modified only**, **Positive**, **Negative** and **Overridden** filters. Show beneficial changes in green and detrimental changes in red using the stat’s beneficial direction. Use blue for overrides and yellow for conditional or unresolved changes. Keep signs, units and text labels visible. Show the total in bold.
+- [ ] Click **Base** to open the supplying property, **Modifier** to open its settings, **Source** to open the granting trait, material or effect, and **Total** to inspect the full calculation. For a trait on this weapon, focus the relevant setting on the assignment. Keep **Open shared trait** separate. **Back** preserves filters, position and unsaved edits.
+- [ ] Try an Iron Great Axe with 80 damage, +15 from Heavy Hitter and −5 from Poor Craftsmanship. Verify that both sources are visible together and the total is 90. Filtering only changes what is shown. Keep [character-dependent rules](#inspecting-a-weapon-on-its-own) out of weapon totals.
+- [ ] Grant **Sharpenable** and verify its numerical properties appear in Stats without a duplicate Sharpness section under Physical properties. Follow the maximum damage bonus to the assigned trait, change 20% to 25% on this weapon and return. Confirm other axes still show 20%. Reset that setting and confirm Stats returns to 20%.
 
 ### Inspecting a weapon on its own
 
