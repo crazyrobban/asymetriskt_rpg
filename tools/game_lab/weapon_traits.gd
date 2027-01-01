@@ -61,8 +61,10 @@ func _trait_list() -> void:
 			if g.id == k: sources.append(("this type" if is_type else "this weapon") if g.source == id else work.title(g.source))
 		var b := _action(work.title(k)+"   ›",9,263,_enter.bind("Trait",k),"trait_"+k)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_action("Create a variant",280,166,_new_trait_page.bind(k,false))
-		_action("Replace",454,136,_replace_page.bind(k))
+		_action("Create a variant",280,145,_new_trait_page.bind(k,false))
+		scope.info(self,430,"Create a variant")
+		_action("Replace",475,80,_replace_page.bind(k))
+		scope.info(self,560,"Replace")
 		y += 39
 		_line("From "+", ".join(sources)+"   ·   "+_contents(k),MINT)
 		var check := Design.compatibility(work,grants.ids,k)
@@ -190,11 +192,12 @@ func _trait() -> void:
 	var grants := Book.Entries.resolve(work,id,"traits")
 	heading.text = work.title(key)
 	_back_row()
-	_help("This weapon","Only exposed numbers can be changed here. Reset each change independently. To change the effect itself, replace the trait or create a variant.",
+	_help("This weapon type" if is_type else "This weapon","Only exposed numbers can be changed here. Reset each change independently. To change the effect itself, replace the trait or create a variant.",
 		"Editing a shared definition affects other users. Creating a variant leaves them unchanged.")
 	_action("Create a variant",10,174,_new_trait_page.bind(key,false),"variant")
-	_action("Replace trait",194,158,_replace_page.bind(key))
-	_action("Edit trait…",362,150,_edit_trait.bind(key))
+	scope.info(self,190,"Create a variant")
+	_action("Replace trait",245,158,_replace_page.bind(key))
+	scope.info(self,409,"Replace")
 	y += 48
 	for g in grants.active:
 		if g.id != key: continue
@@ -252,6 +255,7 @@ func _param(g: Dictionary, field: String, fx := "") -> void:
 	var reset := _action("Reset",477,108,func():
 		Book.Entries.override_value(work,id,"traits",g.source,g.id,field,base,fx)
 		_refresh(),"reset_"+key)
+	reset.tooltip_text = Scope.HELP["Restore inherited"]
 	reset.disabled = value == base
 	var caption := (work.title(fx)+" · " if fx else "")+field.capitalize()
 	if field == "penetration": caption = "Percentage ignored"
@@ -260,6 +264,7 @@ func _param(g: Dictionary, field: String, fx := "") -> void:
 		Book.Entries.override_value(work,id,"traits",g.source,g.id,field,n,fx)
 		reset.disabled = is_equal_approx(n,float(base))
 		_marks())
+	fields[key].tooltip_text = Scope.HELP["Override"]
 	_line("Base   "+str(base)+" "+spec.unit,DIM if value==base else MINT)
 
 
@@ -267,8 +272,7 @@ func _edit_trait(k: String) -> void:
 	if not live.rows.has(k):
 		_enter("Edit trait",k)
 		return
-	var refs := work.references(k)
-	_confirm("Edit shared trait","Changes affect all users of "+work.title(k)+".\n"+", ".join(refs.map(work.title)),_enter.bind("Edit trait",k))
+	_enter("Definition",k)
 
 
 func _trait_editor() -> void:
@@ -280,7 +284,8 @@ func _trait_editor() -> void:
 		"Damage composition is a design preview. Timed status definitions are planned.")
 	var data := work.values(k)
 	_action("+ New effect",10,175,_enter.bind("New effect",k),"new_effect")
-	_action("View on weapon",199,170,_finish_trait.bind(k))
+	if k in work.values(id).traits:
+		_action("View assignment",199,170,_finish_trait.bind(k))
 	y += 43
 	for section in ["effects","modifiers","grants","required_traits","incompatible_traits","warn_traits"]:
 		if section == "required_traits" and not _fold("compatibility","Compatibility"): break
@@ -326,7 +331,7 @@ func _trait_editor() -> void:
 func _effect_choices() -> void:
 	_back_row()
 	_help("Add effect","Permanent weapon effects belong to a trait. A skill can also supply its own effects.")
-	fields.existing_trait = _pick_one(work.values(id).traits,"Add to an existing trait…",_edit_trait)
+	fields.existing_trait = _pick_one(work.values(id).traits,"Choose an existing trait to review…",_edit_trait)
 	_action("Create a new trait with this effect",10,558,_new_trait_page.bind("",true),"create_with_effect")
 	y += 44
 	_action("Find a trait with this effect",10,558,func():
@@ -343,11 +348,12 @@ func _new_effect() -> void:
 		work.edit_field(linked,"effects",current+[k])
 		_return_page())
 	_bar("Or create a local effect")
+	_line("Stored in "+work.title(linked)+". Every weapon using this trait can receive the effect.",GOLD)
 	_text_input("local_name","Optional effect name",draft_name,func(t): draft_name = t)
 	_action("Choose trigger, target and action  ›",10,420,func():
 		var token := Book.Local.add(work,linked,"effects",{},draft_name)
 		draft_name = ""
 		if not token: return
-		expanded["edit:"+token] = true
-		_enter("Definition",token),"create_local")
+		_enter("Edit definition",token),"create_local")
+	scope.info(self,440,"Local effect")
 	y += 46

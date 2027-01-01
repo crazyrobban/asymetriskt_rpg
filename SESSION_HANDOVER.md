@@ -2,6 +2,8 @@
 
 Updated 2027-01-01 for Paul, Robert and Linus. RPG-169 builds the first weapon editor pass on the RPG-167 beta. See the [wording report](tools/game_lab/wording_audit.md) and the [dependency review](GAME_SYSTEM_DEPENDENCIES.md). The independent user walkthrough is open. Try the [Iron Great Axe walkthrough](tools/game_lab/README.md#try-the-iron-great-axe-editor) first. The Modifiers redesign and Phase 2 Step 12B.2 are still open.
 
+RPG-169 now separates weapon settings from shared definitions. Try [Check what you’re changing](tools/game_lab/README.md#check-what-youre-changing) with the Iron great axe. Open **Shared definitions → Great axes** and inspect the linked count. Editing the type requires confirmation. Apply to the private draft, return to the axe and check the pending name before saving or cancelling. The [general checklist principle](tools/game_lab/refinement_checklist.md#local-edits-and-shared-definitions) is implemented for weapons. Reviewing the other editors is still open.
+
 ## Start here
 
 1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-169-weapon-editor` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.

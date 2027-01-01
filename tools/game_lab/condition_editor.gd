@@ -24,6 +24,8 @@ var context := {}
 var left := Control.new()
 var right := Control.new()
 var heading: Label
+var scope_note := ""
+var scope_shared := false
 var message: Label
 var summary: Label
 var apply_button: Button
@@ -384,6 +386,11 @@ func draw() -> void:
 	y = 14
 	disabled = []
 	heading.text = book.title(host) + ("   /   Local changes" if parents else ("   /   Shared condition" if not field else "   /   " + field.capitalize()))
+	if scope_note:
+		heading.text = scope_note+"    /    "+book.title(host)
+		heading.add_theme_color_override("font_color",GOLD if scope_shared else MINT)
+		heading.tooltip_text = heading.text
+		heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label(left,Rect2(15,line,477,32),"CONDITION TREE" if not base else "LOCAL CHANGES   ·   " + book.title(B.Targets.name_for(book,parents.back().link.link)),14,MINT)
 	line += 40
 	_row(root,0)
@@ -443,10 +450,11 @@ func _edit() -> void:
 				_action("Reset local changes",func():
 					n.erase("edits")
 					draw())
-			_action("Edit shared definition…",func():
-				_ask("Open shared condition?", "Discard changes in this editor? Editing the shared condition can affect all linked uses.",func():
-					close()
-					d.jump(id)))
+			if not scope_note:
+				_action("Edit shared definition…",func():
+					_ask("Open shared condition?", "Discard changes in this editor? Editing the shared condition can affect all linked uses.",func():
+						close()
+						d.jump(id)))
 			if not inherited:
 				_action("Make independent",func():
 					var copy := C.fresh(book,C.resolve(book,n))

@@ -2006,6 +2006,16 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 - [ ] Find Great Axe under **Core → Types → Weapon types**, Frostbite under **Content → Equipment → Weapons** and Frozen under **Systems → Effects → Statuses**. When creating a weapon, allow a missing type or material to be created inline. Return to the weapon draft with the new definition selected and verify that it appears under Core.
 - [ ] Keep animation editing in **Animation**, behaviour profiles, personality, strategy and perception in **AI & Behaviour**, and temporary experiments in **Playtest**. Preserve links from the relevant Game Data definitions to those editors.
 
+### Local edits and shared definitions
+
+Apply this principle across Game Lab wherever an editor can change more than one definition.
+
+- [x] Weapon editor. Keep the current scope visible while scrolling, following links and returning to a draft. Use words and the owner’s name as well as colour. Green identifies changes to the current weapon. Amber identifies shared changes, including entries stored inside a shared definition.
+- [x] Keep everyday changes and resets together. Put shared definitions in a separate section, closed by default. Opening a link shows a read-only inspection. Require a deliberate edit action with the definition name, linked count and examples before editing an existing shared definition. Returning to inspection must restore read-only mode.
+- [x] Explain overrides, local copies, variants, replacement, restoring inheritance and shared edits in plain language next to the relevant choices. Say what changes, who else may be affected and whether future changes are inherited.
+- [x] Preserve the original draft and return path. Keep pending shared changes visible after returning. Save or discard the whole draft together.
+- [ ] Check the same safeguards in other editors during the interface review. Reuse the wording and behaviour where appropriate, keeping controls specific to the task.
+
 ### Following links between editors
 
 - [ ] **Hover** over a linked name to see a short explanation of the entity and its role here. Offer the same information on keyboard focus.

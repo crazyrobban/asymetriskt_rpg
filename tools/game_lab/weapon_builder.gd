@@ -131,19 +131,18 @@ func _proficiency() -> void:
 	if local: source = "Local table"
 	label(body, Rect2(11, y, 580, 35), "Levels from   ·   " + source, 15, MINT)
 	y += 45
-	var edit := button(body, Rect2(10, y, 168, 37), "Edit profile", _edit_rules.bind(rule.profile))
-	edit.name = "EditProfile"
-	edit.disabled = not rule.profile or local
-	var customise := button(body, Rect2(188, y, 184, 37), "Edit local rules" if local else "Customise locally", _edit_rules.bind(id))
+	scope.info(self,205,"Local copy")
+	scope.info(self,480,"Restore inherited")
+	var customise := button(body, Rect2(10, y, 184, 37), "Edit local rules" if local else "Customise locally", _edit_rules.bind(id))
 	customise.name = "LocalRules"
 	tint(customise, true)
-	var restore := button(body, Rect2(382, y, 217, 37), "Restore inherited rules", func():
+	var restore := button(body, Rect2(255, y, 217, 37), "Restore inherited rules", func():
 		work.rows[id].erase("levels")
 		_refresh())
 	restore.name = "RestoreRules"
 	restore.disabled = not local
 	y += 45
-	var hint := "Edit profile changes the shared levels. Customise locally copies the full table here. The selected pool replaces the profile’s main pool."
+	var hint := "Customise locally copies the full table here. To inspect or change the original profile, open Shared definitions."
 	if local: hint = "Only this record and its descendants use these levels. Restore inherited rules to follow the profile or parent again."
 	_empty(guide)
 	label(guide, Rect2(21, 17, 290, 25), "PROFICIENCY   /   FIELD GUIDE", 12, GOLD)

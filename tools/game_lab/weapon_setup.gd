@@ -70,6 +70,7 @@ func cancel() -> void:
 
 func _functionality() -> void:
 	_shell("NEW WEAPON TYPE    /    1 of 3    Wielding and combat", "Next   ·   Name weapon type  ›", _identity)
+	label(stage,Rect2(970,0,290,62),"CREATING   /   Shared weapon type",15,GOLD)
 	label(stage, Rect2(90, 94, 1030, 46), "How can this weapon family be used?", 29)
 	_words(stage, Rect2(92, 151, 1100, 44), "Choose what weapons of this type have in common. You can edit these shared settings later.", 16)
 	label(stage, Rect2(92, 210, 900, 33), "Wielding", 19)
@@ -120,6 +121,7 @@ func _check_function() -> void:
 
 func _identity() -> void:
 	_shell("NEW WEAPON TYPE    /    2 of 3    Name and inheritance", "Open type editor  ›", _configure)
+	label(stage,Rect2(970,0,290,62),"CREATING   /   Shared weapon type",15,GOLD)
 	button(stage, Rect2(27, 666, 119, 40), "‹  Back", _functionality)
 	label(stage, Rect2(82, 91, 1120, 47), "Name your weapon type", 29)
 	var intro := Gear.summary(choices, Gear.GRIPS) + "     /     " + Gear.summary(choices, Gear.METHODS)

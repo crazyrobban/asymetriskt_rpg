@@ -169,6 +169,7 @@ func _details(e: Dictionary, key: String) -> void:
 	if e.kind=="Trait" and not e.disabled:
 		_action("Open trait assignment  ›",10,232,_enter.bind("Trait",e.owner))
 		_action("Create a variant",258,188,_new_trait_page.bind(e.owner,false))
+		scope.info(self,455,"Create a variant")
 		y += 42
 	elif e.disabled:
 		_action("Review source  ›",10,256,open_group.bind("Skills" if e.kind=="Skill" else "Traits"))

@@ -44,6 +44,10 @@ func _edit_rule(key: String) -> void:
 	if not rule_editor:
 		rule_editor = preload("res://tools/game_lab/condition_editor.gd").new()
 		put(self,rule_editor,Rect2(0,0,1280,720))
+	var target := scope.owner(self,key)
+	var shared := is_type or target!=id
+	rule_editor.scope_note = ("Shared   ·   " if shared else "Local   ·   ")+work.title(target)
+	rule_editor.scope_shared = shared
 	rule_editor.start(RuleSession.new(self,key))
 
 
@@ -327,7 +331,8 @@ func _design_page(title: String) -> bool:
 			for key in work.properties(kind):
 				var spec = work.properties(kind)[key]
 				if spec.numeric: _line(key.capitalize()+"    ·    "+_value(data[key],spec.unit),INK)
-		"Materials","Definition": _definition()
+		"Materials","Definition","Edit definition": _definition()
+		"Shared definitions": scope.directory(self)
 		_: return false
 	return true
 
@@ -402,8 +407,8 @@ func _material_source(data: Dictionary, key: String) -> void:
 	if key != "mass": return
 	_line("Material from "+(work.title(work.origin(id,"material")) if data.material else "no assignment")+"    ·    Base durability "+str(work.values(data.material).get("weapon_durability",work.inherited(id,"durability"))))
 	_action("Restore material",10,160,_restore.bind("material")).disabled = not work.customised(id,"material")
-	_action("Edit material",180,150,_enter.bind("Definition",data.material)).disabled = not data.material
-	_action("+ New material",340,154,_enter.bind("Materials",""))
+	scope.info(self,180,"Restore inherited")
+	_action("+ New material",240,154,_enter.bind("Materials",""))
 	y += 43
 
 
@@ -487,7 +492,7 @@ func _requirements() -> void:
 			_refresh())
 		if work.values(k).logic: _line(Book.Conditions.summary(work,work.values(k).logic))
 		_action("Open condition",10,160,_enter.bind("Definition",k))
-		if source == id or not k.begins_with("@"):
+		if k.begins_with("@") and Book.Local.owner_of(work,k)==id:
 			_action("Edit rules…",319,158,_edit_rule.bind(k),"rules_"+k)
 		_action("Reset",484,100,func():
 			var base = work.values(k).requirement_behaviour
@@ -530,29 +535,15 @@ func _definition() -> void:
 	var row := work.record(linked)
 	var data := work.values(linked)
 	heading.text = work.title(linked)
-	_help(row.kind,"Changes stay in this draft until you save the weapon. Shared edits affect every user of this definition.",
-		"Follow links to see what the definition uses. Return to keep editing the weapon.")
+	var editable := group in ["Materials","Edit definition"]
+	if editable:
+		_help(row.kind,"Changes stay in your draft until you save. Back returns to the previous page.",
+			"Check the scope above before making changes. A local effect belongs to its owner.")
+	else:
+		scope.preview(self,linked)
 	if row.kind=="Conditions":
 		_line(Book.Conditions.summary(work,Book.Conditions.expression(work,linked)),INK)
-		if not linked.begins_with("@") or Book.Local.owner_of(work,linked)==id:
-			_action("Edit condition…",10,180,_edit_rule.bind(linked))
-			y += 47
 		return
-	var editable := not live.rows.has(linked) and (not linked.begins_with("@") or Book.Local.owner_of(work,linked) == id)
-	if row.kind in ["Stats","Weapons","Weapon types"]:
-		_help(row.kind,"You are inspecting a linked definition. Use Back to return to the weapon and its unsaved changes.",
-			"Open the definition in Game Data to edit its shared settings.")
-	elif not editable:
-		var owner := Book.Local.owner_of(work,linked) if linked.begins_with("@") else linked
-		var refs := work.references(owner)
-		_line("Used by "+(", ".join(refs.map(work.title)) if refs else work.title(owner)),GOLD)
-		if not expanded.get("edit:"+linked,false):
-			_action("Edit shared definition…",10,241,func():
-				_confirm("Edit "+work.title(linked),"This changes the definition for all its users.\n"+", ".join(refs.map(work.title)),func():
-					expanded["edit:"+linked] = true
-					_refresh()))
-			y += 44
-		else: editable = true
 	var advanced := false
 	if row.kind=="Effects":
 		_bar("What happens")
@@ -568,6 +559,10 @@ func _definition() -> void:
 	for key in work.properties(row.kind):
 		if row.kind=="Effects" and key in ["trigger","condition","target","stat","operation","amount","chance","duration"]: continue
 		var spec = work.properties(row.kind)[key]
+		if not editable and spec.multiple and spec.target_kind and data[key] is Array:
+			for ref in data[key]:
+				_action(key.capitalize()+"   ·   "+work.title(ref),10,558,_enter.bind("Definition",ref))
+				y += 40
 		if spec.multiple or spec.expression or data[key] is Dictionary: continue
 		if editable and row.kind in ["Effects","Conditions","Traits","Skills","Materials","Triggers","Modifiers"]:
 			_control(linked,key)

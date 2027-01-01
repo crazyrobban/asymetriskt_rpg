@@ -222,6 +222,73 @@ func overview_checks(b, book: Book) -> void:
 	check(book.data()==original,"Overview fixtures stay isolated")
 
 
+func approve_edit(b) -> void:
+	b.fields.edit_shared.pressed.emit()
+	check(b.confirmation.visible and b.group=="Definition","Review shared impact before editing")
+	b.confirmation.confirmed.emit()
+	b.confirmation.hide()
+
+
+func scope_checks(b, book: Book) -> void:
+	var before := book.snapshot()
+	b.start(book,"Weapons","iron_axe")
+	b.open_group("Traits")
+	b.fields.trait_winter_edge_ii.pressed.emit()
+	check("Local" in b.scope.badge.text and not b.fields.has("edit_shared"),"Local trait controls stay separate")
+	b.fields.penetration.value = 52
+	b.scope.explain("Create a variant")
+	check(b.scope.explanation.visible and "original" in b.scope.explanation.dialog_text,"Explain what a variant keeps")
+	b.scope.explanation.hide()
+	await capture("weapon-scope")
+	b.scope.shared_button.pressed.emit()
+	check(b.fields.has("inspect_great_axe") and b.fields.has("inspect_winter_edge_ii"),"List type and linked trait")
+	check("iron_axe" in b.scope.linked_users("great_axe") and "steel_axe" in b.scope.linked_users("great_axe"),"Count linked weapons")
+	await capture("weapon-shared")
+	b.fields.inspect_great_axe.pressed.emit()
+	check("VIEW ONLY" in b.scope.badge.text and not b.fields.has("mass"),"Open the type read-only")
+	await capture("weapon-inspect")
+	b.fields.edit_shared.pressed.emit()
+	b.confirmation.hide()
+	check(b.group=="Definition","Declining an edit keeps inspection read-only")
+	approve_edit(b)
+	var child = b.get_node("TypeEditor")
+	check(child.nested_type and "Shared" in child.scope.badge.text,"Type has its own editing scope")
+	var old_mass: float = child.fields.mass.value
+	child.fields.mass.value = old_mass+1
+	child.next_button.pressed.emit()
+	await process_frame
+	check(b.work.values("great_axe").mass==old_mass+1 and book.data()==before,"Apply shared type to private draft only")
+	b.fields.back.pressed.emit()
+	b.fields.inspect_winter_edge_ii.pressed.emit()
+	check(not b.fields.has("penetration"),"Trait inspection is read-only")
+	approve_edit(b)
+	b.fields.penetration.value = 55
+	check("Shared" in b.scope.badge.text and b.scope.pending_names.size()==2,"Shared edits remain visible")
+	await capture("weapon-shared-edit")
+	b.fields.new_effect.pressed.emit()
+	b.fields.create_local.pressed.emit()
+	check("Shared" in b.scope.badge.text and "Winter edge II" in b.scope.badge.text,"Local effect belongs to shared trait")
+	b.fields.back.pressed.emit()
+	b.fields.back.pressed.emit()
+	b.fields.back.pressed.emit()
+	check(b.group=="Definition" and not b.fields.has("penetration"),"Leaving shared edit returns to inspection")
+	b.fields.back.pressed.emit()
+	b.fields.back.pressed.emit()
+	check(b.group=="Trait" and b.fields.penetration.value==52 and "Local" in b.scope.badge.text,"Preserve local draft and return path")
+	check("2 shared" in b.next_button.text and "Winter edge II" in b.scope.detail.text,"Keep pending edits visible on local pages")
+	await capture("weapon-pending")
+	b.scope.explain("")
+	check(b.scope.explanation.visible and "Winter edge II" in b.scope.explanation.dialog_text,"Scope lists unsaved sources")
+	b.scope.explanation.hide()
+	b._enter("Definition","fx_freeze")
+	approve_edit(b)
+	check(b.fields.has("chance"),"Explicitly edit shared effect")
+	b.fields.back.pressed.emit()
+	check(not b.fields.has("chance") and b.fields.has("edit_shared"),"Effect edit permission never sticks")
+	b.cancel()
+	check(book.data()==before,"Cancel discards shared, embedded and local changes together")
+
+
 func run() -> void:
 	model_checks()
 	var lab = Lab.instantiate()
@@ -338,6 +405,7 @@ func run() -> void:
 	var condition: String = b.work.values("iron_axe").requirements[0]
 	select_text(b.fields["rule_"+condition],"Recommended")
 	b.fields["rules_"+condition].pressed.emit()
+	check("Local" in b.rule_editor.heading.text,"Local requirement shows the weapon owner")
 	b.rule_editor.root = Book.Conditions.group(b.work,[b.rule_editor.root])
 	b.rule_editor.commit()
 	check(not b.rule_editor.visible and b.work.values(condition).logic.type=="Group","Nested requirement in private draft")
@@ -374,6 +442,7 @@ func run() -> void:
 	b.cancel()
 	check(book.data()==before,"Cancel discards nested drafts")
 	await overview_checks(b,book)
+	await scope_checks(b,book)
 	lab.queue_free()
 	await process_frame
 	await process_frame

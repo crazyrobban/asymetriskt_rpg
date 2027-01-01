@@ -33,7 +33,9 @@ func start(source, target: String, inside_weapon := false) -> void:
 	surface(Rect2(0, 0, 1280, 65))
 	var scope := "SHARED PROFILE" if shared else "LOCAL RULES"
 	label(self, Rect2(26, 0, 204, 65), "PROFICIENCY   /", 18)
-	label(self, Rect2(193, 0, 230, 65), scope, 16, MINT)
+	var shared_type: bool = book.rows[target_id].kind == "Weapon types"
+	if shared_type: scope = "SHARED TYPE RULES"
+	label(self, Rect2(193, 0, 230, 65), scope, 16, GOLD if shared or shared_type else MINT)
 	label(self, Rect2(420, 0, 825, 65), book.title(target_id), 21)
 	surface(Rect2(14, 80, 264, 558))
 	label(self, Rect2(34, 96, 220, 32), "SCORE NEEDED PER LEVEL", 13, GOLD)

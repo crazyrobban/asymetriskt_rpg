@@ -134,7 +134,8 @@ func cancel() -> void:
 
 func _layout() -> void:
 	property_groups = Layout.groups(kind, work.properties(kind))
-	label(stage, Rect2(895, 0, 350, 62), "Editing project content", 14, DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if kind not in ["Weapons", "Weapon types"]:
+		label(stage, Rect2(895, 0, 350, 62), "Editing project content", 14, DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_card(stage, Rect2(13, 75, 243, 564))
 	menu = ScrollContainer.new()
 	menu.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

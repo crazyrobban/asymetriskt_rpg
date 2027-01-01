@@ -1,6 +1,9 @@
 extends "res://tools/game_lab/weapon_setup.gd"
 ## Property pages stay in the same editing session until Save or Cancel.
 const LINKS := Gear.LINKS
+const Scope := preload("res://tools/game_lab/weapon_scope.gd")
+var scope := Scope.new()
+var nested_type := false
 
 
 func _editor() -> void:
@@ -11,12 +14,23 @@ func _editor() -> void:
 	else: _shell(prefix + "    /    " + work.title(id), "Save weapon type" if is_type else "Save weapon", _save)
 	_layout()
 	_begin_design()
+	scope.setup(self)
 	_nav()
 	open_group("Identity" if creating else "Physical")
 	notice.text = "Save writes this definition to the project library. Publish separately when you are ready."
+	if nested_type:
+		notice.text = "Apply returns to your draft. Save the original draft to keep these shared changes."
 	if creating:
 		notice.text = "Name your weapon. You can keep every setting from its type or customise any group."
 		name_field.grab_focus()
+
+
+func _number(key: String, gap := 10) -> void:
+	super._number(key,gap)
+	var box := fields[key].get_parent() as Control
+	var help := button(box,Rect2(392,46,38,38),"?",scope.explain.bind("Override"))
+	help.tooltip_text = Scope.HELP["Override"]
+	help.accessibility_name = "About overriding a value"
 
 
 func _save() -> void:
@@ -58,6 +72,7 @@ func _changed_profiles() -> Array:
 
 
 func _marks() -> void:
+	scope.pending(self)
 	var row: Dictionary = work.rows[id]
 	if not is_type and not live.rows.has(id):
 		var problem := _name_error(row.title)
@@ -118,6 +133,7 @@ func open_group(title: String) -> void:
 		_explain(property_groups[title].front())
 	else: _resources(title)
 	body.custom_minimum_size = Vector2(606, y + 5)
+	scope.refresh(self)
 
 
 func _resources(_title: String) -> void:
