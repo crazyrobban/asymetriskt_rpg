@@ -98,7 +98,10 @@ func run() -> void:
 			b.fields.create_trait.pressed.emit()
 			select_option(b.fields.link_effect, 1)
 		elif title == "Modifiers":
-			select_option(b.fields.modifiers,1)
+			b.fields.modifiers.pressed.emit()
+			var form = b.fields.modifier_form
+			form.choose(form.options_list.filter(func(item): return item.field=="base_damage" and not item.damage).front())
+			form.amount_input.value = 5
 			check(b.next_button.disabled,"Finish the open modifier before saving the type")
 			var confirm: Array = b.fields.keys().filter(func(k): return k.begins_with("confirm_modifier/"))
 			check(confirm.size()==1,"Only the new modifier is open")

@@ -26,6 +26,7 @@ static func modified(ui, rule: Dictionary) -> bool:
 static func _caption(ui, data: Dictionary) -> String:
 	var pct: String = ui._value(data.damage_amount,"")+"%"
 	match data.damage_rule:
+		"Points": return data.damage_source+" points"
 		"Add damage": return "Add "+data.damage_type
 		"Convert damage": return "Convert "+pct+" to "+data.damage_type
 		"Gain additional damage": return "Gain "+pct+" as "+data.damage_type
@@ -47,7 +48,7 @@ static func draw(ui, report: Dictionary, expanded: bool) -> void:
 		var inactive: bool = rule.id in report.inactive
 		var delta := amount(ui,minf(rule.low,rule.high),maxf(rule.low,rule.high))
 		var tone: Color = ui.MINT if rule.high > 0 else LOSS
-		if inactive or report.conflict:
+		if inactive:
 			delta = "Inactive" if inactive else "Check"
 			tone = ui.GOLD
 		elif conversion:
@@ -62,7 +63,12 @@ static func draw(ui, report: Dictionary, expanded: bool) -> void:
 		_cell(ui,22,171,title,LOCAL if changed else ui.INK)
 		ui.fields["change_"+key] = _cell(ui,200,119,delta,tone)
 		_cell(ui,322,192,ui.work.title(rule.id),ui.DIM)
-		if not data.allow_damage_override:
+		if rule.has("modifier") and rule.modifier.owner==ui.id and rule.id.begins_with("@"):
+			var grant: Dictionary = ui.Book.Entries.resolve(ui.work,ui.id,"modifiers").active.filter(func(g): return g.id==rule.id).front()
+			var item := Rows.describe(ui,grant,{})
+			if not item.locked: ui._action("Edit",522,70,Rows.expand.bind(ui,item,ui.y+38,false),"edit_"+item.key)
+			else: _cell(ui,522,72,"Locked",ui.DIM)
+		elif not data.allow_damage_override:
 			_cell(ui,522,72,"Locked",ui.DIM)
 		elif rule.grants.size()==1:
 			_button(ui,rule.grants[0],data,key)
@@ -73,8 +79,12 @@ static func draw(ui, report: Dictionary, expanded: bool) -> void:
 				_cell(ui,30,478,"From "+ui.work.title(grant.source),ui.DIM)
 				_button(ui,grant,data,key+"/"+grant.source)
 				ui.y += 39
-		if inactive: ui._line("No matching "+data.damage_source.to_lower()+" damage to change.",ui.GOLD)
-		elif expanded and not report.conflict:
+		if inactive: ui._line(rule.reason if rule.reason else "No matching "+data.damage_source.to_lower().trim_suffix(" damage")+" damage to change.",ui.GOLD)
+		elif conversion and rule.limited:
+			for source in rule.shares:
+				var share: Vector2 = rule.shares[source]
+				ui._line("%s   ·   %s%% requested, %s%% applied. Requests share the available damage proportionally." % [source,str(data.damage_amount),String.num(share.x,2)],ui.GOLD)
+		elif expanded:
 			var detail := title+"   ·   "+delta
 			if rule.limited:
 				detail += "   ·   Damage cannot fall below zero."
@@ -82,7 +92,10 @@ static func draw(ui, report: Dictionary, expanded: bool) -> void:
 				var basis := amount(ui,rule.basis_low,rule.basis_high)
 				detail = ui._value(data.damage_amount,"")+"% of "+basis+" = "+delta
 			ui._line(ui.work.title(rule.id)+"   ·   "+detail)
-	if report.conflict: return
+	if expanded:
+		for part in report.portions:
+			var names: Array = part.bonuses.map(ui.work.title)
+			ui._line(part.origin+" → "+part.type+"   ·   "+amount(ui,part.initial.x,part.initial.y)+" → "+amount(ui,part.result.x,part.result.y)+"   "+", ".join(names))
 	if expanded or ui.group=="Damage" or report.rules:
 		var types := PackedStringArray()
 		for kind in report.low:
@@ -91,6 +104,9 @@ static func draw(ui, report: Dictionary, expanded: bool) -> void:
 
 
 static func _button(ui, grant: Dictionary, data: Dictionary, key: String) -> void:
+	if grant.source!=ui.id:
+		_cell(ui,522,72,"Locked",ui.DIM)
+		return
 	var edit: Button = ui._action("Edit",522,70,_edit.bind(ui,grant,data,key,ui.y+38),"edit_"+key)
 	edit.tooltip_text = "Edit "+ui.work.title(grant.id)+" on "+ui.work.title(ui.id)
 

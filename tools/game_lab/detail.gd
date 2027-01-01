@@ -408,12 +408,12 @@ func properties(row: Dictionary) -> void:
 	info(hint)
 	if category == "Modifiers":
 		modifiers.listing(self)
-		if book.values(selected).targeting: return
+		return
 	var fields := book.values(selected)
 	var definitions := book.properties(category)
 	for keys in Layout.groups(category, definitions).values():
 		for k in keys:
-			if k in ["assignment", "stack_group", "stack_priority", "targeting", "selection", "tags", "logic", "timing", "scale_stat", "scale_owner", "read_value", "formula", "arguments"] or (category == "Skills" and k == "animation"): continue
+			if k in ["modifiers", "assignment", "stack_group", "stack_priority", "targeting", "selection", "tags", "logic", "timing", "scale_stat", "scale_owner", "read_value", "formula", "arguments"] or (category == "Skills" and k == "animation"): continue
 			if category in ["Modifiers", "Effects"]:
 				if k in ["polarity", "force_base"] and fields.operation != "Set base": continue
 				if k == "stage" and fields.operation not in ["Add", "Subtract"]: continue
@@ -808,7 +808,7 @@ func moveset(row: Dictionary) -> void:
 		hint = "Shared with %d other weapons. Local values stay fixed. Hover over a field to see who follows it." % users.size()
 	info(hint + " Edit skill opens the shared definition.", GOLD if users else DIM, 39)
 	var specs := book.properties("Skills").merged(book.properties("Animations"))
-	var order := ["damage_scale", "cost", "effects", "modifiers", "stagger_scale", "push_scale", "pause_scale", "miss_fee", "cancel_fee"]
+	var order := ["damage_scale", "cost", "effects", "stagger_scale", "push_scale", "pause_scale", "miss_fee", "cancel_fee"]
 	if f.clip in S.CLIPS.slice(0, 4): order.append_array(S.PHASES)
 	for k in order:
 		field(k, specs[k], f[k], base.fields[k], local.get("patch", {}).has(k), move)

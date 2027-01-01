@@ -19,6 +19,7 @@ func check(ok: bool, message: String) -> void:
 
 func _initialize() -> void:
 	Fixtures.add_armour(book)
+	Fixtures._add(book.rows,"boost_strength","Modifiers","Legacy strength",{"stat":"strength"})
 	weapons()
 	sources()
 	persistence()
@@ -155,6 +156,7 @@ func persistence() -> void:
 
 func publication() -> void:
 	var owner := Book.new()
+	Fixtures._add(owner.rows,"boost_strength","Modifiers","Legacy strength",{"stat":"strength"})
 	var path := root_path + "-project"
 	var release := root_path + "-game.tres"
 	var stage := Publisher.new()

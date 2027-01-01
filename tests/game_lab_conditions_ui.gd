@@ -40,7 +40,10 @@ func run() -> void:
 	ed.close()
 	check(book.snapshot() == before, "Cancel leaves no field definitions behind")
 	ed.start(d)
-	ed.actor = "erik"
+	ed._change_kind("Skills")
+	ed.cfg.mode = "Specific"
+	ed.mod.operation = "Percent"
+	ed.mod.amount = 20
 	ed.folded.Matching = true
 	ed.folded.Skipped = true
 	ed._add("include", book.Targets.one(book, "heavy"))
@@ -52,6 +55,8 @@ func run() -> void:
 	check(ed.cfg.include.size() == 1, "Restore selection")
 	ed.commit()
 	var grant = book.Entries.resolve(book,"frost","modifiers").active.back()
+	# Preserve condition editing coverage on pre-existing legacy data only.
+	book.Local.edit(book,grant.id,"numeric_only",false)
 	var editor = d.conditions
 	var C = book.Conditions
 	var P = book.Checks

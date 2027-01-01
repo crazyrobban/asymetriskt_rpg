@@ -2,9 +2,7 @@
 
 [resource]
 metadata/definition = {
-"fields": {
-"modifiers": ["295b9e91-3f79-5f50-90ab-7a787e2d1bb7"]
-},
+"fields": {},
 &"internal_name": "strong",
 "kind": "Traits",
 "moves": {},

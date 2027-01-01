@@ -184,14 +184,15 @@ func draw() -> void:
 			draw())
 		y += 39
 	_membership()
-	_label("Condition")
-	var ids := [""] + work.ids("Conditions")
-	if data.condition not in ids: ids.append(data.condition)
-	_choice(163, 381, ids.map(work.title), ids.find(data.condition), func(i):
-		data.condition = ids[i]
-		draw())
-	_restore("condition", data, inherited)
-	y += 39
+	if not host:
+		_label("Condition")
+		var ids := [""] + work.ids("Conditions")
+		if data.condition not in ids: ids.append(data.condition)
+		_choice(163, 381, ids.map(work.title), ids.find(data.condition), func(i):
+			data.condition = ids[i]
+			draw())
+		_restore("condition", data, inherited)
+		y += 39
 	_label("Check a number")
 	var keys := [""] + fields
 	if data.filter_by not in keys: keys.append(data.filter_by)

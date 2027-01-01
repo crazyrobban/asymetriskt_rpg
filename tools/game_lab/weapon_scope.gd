@@ -5,8 +5,7 @@ const HELP := {
 	"Override": "Change one value here. Other values still follow their source. Restore inherited to follow the source again.",
 	"Local copy": "Copy the current rules into this weapon or type. Future changes to the shared table will no longer update this copy.",
 	"Local effect": "The effect belongs to the trait. Every weapon using that trait can receive it. For one weapon, create a variant of the trait first.",
-	"Create a variant": "Create a separate reusable trait from the values shown here and use it in place of the original. Other weapons keep the original. Linked effects can still be shared.",
-	"Replace": "Use a different existing trait here. The original trait and its other assignments stay unchanged.",
+	"Create a variant": "Create a separate reusable trait from the values shown here and add it alongside the original. Disable or remove the original separately. Linked effects can still be shared.",
 	"Restore inherited": "Remove your change and follow the source again, including future updates.",
 	"Edit shared definition": "Change the source for everyone who uses it. Linked definitions can inherit changes directly or indirectly. Overrides may keep their own values."
 }
@@ -55,7 +54,7 @@ func explain(topic: String) -> void:
 	if topic: parts.append(HELP[topic])
 	else:
 		parts.append("Local changes stay on this weapon. Shared changes can affect other definitions. View only lets you inspect a source safely.")
-		for key in ["Override","Local copy","Create a variant","Replace","Restore inherited","Edit shared definition"]:
+		for key in ["Override","Local copy","Create a variant","Restore inherited","Edit shared definition"]:
 			parts.append(key+"\n"+HELP[key])
 	explanation.dialog_text = "\n\n".join(parts)
 	explanation.dialog_autowrap = true
@@ -192,7 +191,7 @@ func preview(ui, key: String) -> void:
 	if kind=="Proficiency":
 		for level in ui.work.rows[key].get("levels",[]):
 			ui._line("%s   ·   %s points" % [level.name,level.score])
-	if kind not in ["Traits","Materials","Effects","Modifiers","Triggers","Skills","Conditions","Proficiency","Weapon types"] or key==ui.id:
+	if kind not in ["Traits","Materials","Effects","Triggers","Skills","Conditions","Proficiency","Weapon types"] or key==ui.id:
 		ui._line("Inspect the values below. The full editor is in Game Data.")
 		return
 	if local:

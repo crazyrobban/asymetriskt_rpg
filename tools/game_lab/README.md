@@ -16,7 +16,7 @@ The [original beta](../combat_lab_beta/README.md) remains available. Each lab ha
 
 ## Playtest baseline (RPG-148)
 
-The clean beta starts with 112 shared definitions. It keeps all four axes, their types, 16 animations, the skills, movesets, proficiency rules and the three character templates. Playtest also uses the training dummy, the sparring knight and the 34 entries in the NPC catalogue, including the Raider and Demon Imp. Their scenes and AI are independent of the sample definitions.
+The clean beta starts with 109 shared definitions. It keeps all four axes, their types, 16 animations, the skills, movesets, proficiency rules and the three character templates. Playtest also uses the training dummy, the sparring knight and the 34 entries in the NPC catalogue, including the Raider and Demon Imp. Their scenes and AI are independent of the sample definitions.
 
 Empty categories still support creation. The armour examples below use [isolated test data](../../tests/game_lab_fixtures.gd). You can create your own types and materials directly from the armour form.
 
@@ -50,7 +50,7 @@ The [inheritance model](../../game_data/inheritance.gd) supports selected grants
 
 ### Inherited modifiers and traits
 
-**Agreed design.** Edit an entry where it is owned. On a weapon that inherits a modifier or trait from its type or material, show the source and keep the entry read-only. Offer **Disable** and **Re-enable** per source. Keep disabled entries in a collapsed list with a count. Re-enabling uses the source’s current settings. The weapon keeps its type throughout.
+Edit an entry where it is owned. On a weapon that inherits a modifier or trait from its type or material, show the source and keep the entry read-only. Offer **Disable** and **Re-enable** per source. Keep disabled entries in a collapsed list with a count. Re-enabling uses the source’s current settings. The weapon keeps its type throughout.
 
 - Add an independent local modifier to increase a bonus. Edit or remove that modifier freely. Active modifiers combine according to their stacking rules.
 - Treat a trait as a complete package. Disable the whole inherited grant or remove a direct assignment. Manage the trait’s contents in the trait editor. An inherited trait has no local controls for individual modifiers, effects or exposed numbers.
@@ -59,7 +59,7 @@ The [inheritance model](../../game_data/inheritance.gd) supports selected grants
 
 For a Frost Dagger with additive stacking, +20% inherited and +15% local give +35%. Disable the inherited bonus and the dagger keeps +15%. If the type changes to +10%, re-enabling it gives +25%.
 
-**Current beta.** The walkthroughs below still describe existing assignment overrides. See the [implementation and migration checks](refinement_checklist.md#inherit-individual-entries) before changing saved data.
+Existing shared entries and old assignment data can still load. The [modifier editor](modifier_editor_scope.md) creates local entries only. Test a new definition in a private draft before changing shared data.
 
 ### Try the Iron Great Axe editor
 
@@ -68,24 +68,25 @@ Open **Game Data → Weapons → Iron great axe → Edit weapon** or launch `god
 #### Check what you’re changing
 
 - The fixed header names the owner. Green **Local** means the [weapon assignment](../../docs/screenshots/game-lab-weapon-scope.png). Amber **Shared** means the [source definition](../../docs/screenshots/game-lab-weapon-shared-edit.png). An effect stored inside a shared trait can affect every weapon using that trait.
-- Open **Scope ?** for a guide to the choices and a list of pending changes. Use **?** beside a choice for a shorter explanation. An override changes one value. A local proficiency copy stops following the whole level table. A trait variant creates a separate reusable trait and replaces the current assignment.
+- Open **Scope ?** for a guide to the choices and a list of pending changes. Use **?** beside a choice for a shorter explanation. An override changes one value. A local proficiency copy stops following the whole level table. A trait variant adds a separate reusable trait. Disable or remove the original separately if both should not apply.
 - Open [Shared definitions](../../docs/screenshots/game-lab-weapon-shared.png) below the navigation. Choose **Great axes** to [inspect the type](../../docs/screenshots/game-lab-weapon-inspect.png). The count includes direct and indirect links. An override can keep an individual value unchanged. Inspection alone never enables editing. Where supported, choose **Edit shared definition** and confirm the named source to edit it. Other definitions have their full editor in Game Data.
 - **Apply to draft** in the type editor returns to the original draft. **Back** from a shared edit restores read-only inspection. The [pending changes](../../docs/screenshots/game-lab-weapon-pending.png) stay visible after you return to your weapon. Save once to keep everything or cancel to discard the entire draft.
 
 #### Change a modifier on one weapon
 
-1. Open **Modifiers → Add modifier** and select **Increased strength**. The new row opens automatically. Type 10 and click **Confirm**. The [compact row](../../docs/screenshots/game-lab-weapon-modifiers.png) now shows **Increased strength** and **+10 pts**. The existing library definition is still named **Strength +5**.
-2. Click **Edit** to [expand a row](../../docs/screenshots/game-lab-weapon-modifier-edit.png). Choose **Restore inherited** or enter the inherited amount and confirm. **Cancel** leaves the previous value alone. Cancelling a new row discards the proposed link. **Save weapon** commits confirmed changes to the draft library.
-3. Choose **Use suggestion** or type a **Local name**. Clear it to follow the source again. This changes the label on the assignment. The original definition keeps its name. When creating a shared modifier in Game Data, leave the name blank for a suggestion that follows the stat and operation. Enter a custom name at any time during creation.
-4. Assign **Strong** in **Traits**. It also supplies **Increased strength**. Remove the direct modifier if you only want the trait’s bonus. The **Applies to** column identifies what receives the bonus. Choose **Edit** or **Details** to see who provides it. You can also open **Traits → Strong** to see [the same assignment in Traits](../../docs/screenshots/game-lab-weapon-trait-modifier.png). The screenshots use a test trait, **Heavy impact**. Its modifier has a local name, **Heavy shove**, and adds 12 cm of push in place of the inherited 8 cm. Impact includes the 12 cm once.
-5. To inspect or change the rule, open **Shared definitions** below the navigation. The creator can turn off **Allow weapons to change the amount**. Existing changes remain visible and can still be restored. For a scaled modifier, edit the multiplier. If a formula reads a stat directly, that stat supplies the input.
+1. Open **Modifiers → + Add modifier**. [Search for damage](../../docs/screenshots/game-lab-weapon-modifier-search.png). Choose **Base Damage** to adjust the weapon before type bonuses. Choose **Slashing damage** to adjust matching damage portions.
+2. Select **Increase by percentage**, enter **10** and choose **Confirm**. On the Iron great axe, 80 damage becomes 88. The modifier belongs to the axe. A new field binding may also appear under pending shared changes.
+3. Choose **Edit** and try 15%, then [20%](../../docs/screenshots/game-lab-weapon-modifier-edit.png). The comparison starts at 88 both times. It shows 92 and then 96. **Cancel** returns to 88. **Confirm** keeps 96 in the draft. Save the weapon to keep it after reopening.
+4. The suggested name describes the change. Enter a custom name or clear the field to restore the suggestion. **Duplicate** creates a second independent entry on this owner. **Remove** deletes only the selected entry.
+5. For Strength, choose **Wielder** and search for Strength. Character equipment and team bonuses belong in Playtest. The weapon preview excludes them. For frost, expand the inactive count or search. You can save the adjustment before adding a trait that supplies frost.
+6. Try **Range** for two independent endpoints, **Scale from a stat** for a multiplier or **Use a formula** for a linked calculation. **Advanced** includes timing guidance and compatible stacking groups. **Targets** offers individual definitions, matching rules and reusable selections. The full owner form also supports local selection and formula editing.
 6. For a trait effect, **Effects** and **Traits** share the chance, amount and duration the creator allows you to edit. Other effect settings belong to the source. Save the draft to keep your changes.
 
 #### Edit values in Stats
 
 1. Open **Stats** on the Iron great axe. Expand a stat by its name to see the calculation. The [example draft](../../docs/screenshots/game-lab-weapon-stats.png) starts at 80 damage. Poor Craftsmanship subtracts 5 and Heavy Hitter adds 15, giving 90. These two examples belong to the test draft.
 2. Choose **Edit** on the stat to [change its base](../../docs/screenshots/game-lab-weapon-stats-edit.png). Choose **Edit** on a modifier to change only that bonus. **Confirm** updates the draft and collapses the row. **Cancel** leaves the previous value in place. Save the weapon to keep confirmed edits.
-3. Check **Damage** or **Physical properties** for the same base. For a bonus, check **Modifiers** or the granting trait in **Traits**. Choose **Restore inherited** or enter the inherited value and confirm. Only that override disappears. Locked amounts and planned settings stay read-only.
+3. Check **Damage** or **Physical properties** for the same base. For a bonus, check **Modifiers** or the granting trait in **Traits**. Restore a base value by typing the inherited amount again. Disable an inherited bonus as a whole. Locked amounts and planned settings stay read-only.
 4. If the axe grants **Increased strength**, expand **Wielder modifiers**. Changing +5 to +10 here updates the same assignment in Modifiers. The weapon totals exclude bonuses to the wielder.
 5. Use **Overridden** to find local values. **Positive** and **Negative** keep the complete calculation for each matching stat. Use **+ Add stat** when optional stats are available. Stats supplied by a trait appear automatically.
 
@@ -95,14 +96,14 @@ Open the Iron great axe with **80** base damage. In this example the test trait 
 
 - Change the weapon’s base using **Base Damage** or the **Edit** button on the Damage row in Stats.
 - Choose **Edit** beside a bonus to [change only this assignment](../../docs/screenshots/game-lab-weapon-damage-trait-edit.png). Confirm 20% and check for **96** in both windows and 20% on the assigned trait. Restore the inherited percentage or type 10 again. Other bonuses stay in place.
-- A modifier targeting the weapon’s **Base Damage** applies first. With +10 points, [the modified base is 90](../../docs/screenshots/game-lab-weapon-shared-calculation.png). Heavy Hitter now adds 9, for **99**. A modifier targeting the wielder, such as the starter **Increased axe damage**, stays under **Wielder modifiers** in Stats. Its effect on an attack depends on the character and skill.
-- Damage additions and conversions use the modified primary amount. Conversion moves points between types. Percentage changes to an existing type add together on that type after additions and conversions. A missing type shows **Inactive**. If conversions exceed 100%, both windows currently show **Check**. Decision 7 in the [modifier editor scope](modifier_editor_scope.md#editor-decisions) calls for proportional distribution and a warning.
+- A modifier targeting the weapon’s **Base Damage** applies first. With +10 points, [the modified base is 90](../../docs/screenshots/game-lab-weapon-shared-calculation.png). Heavy Hitter now adds 9, for **99**. A modifier targeting the wielder, such as a local **Increased strength**, stays under **Wielder modifiers** in Stats. Its effect on an attack depends on the character and skill.
+- A trait can introduce a damage type. An ordinary modifier on the axe can increase an existing type. Conversion and additional damage use the same starting amounts. When conversions exceed 100% of one type, both windows show the adjusted result. For 50%, 50% and 25% of 80, the three transfers are 32, 32 and 16. Removing the third restores 40 and 40.
 
 These examples use isolated drafts. The weapon preview excludes character bonuses, attack conditions and the target’s defences. Penetration remains separate in Damage.
 
 #### Damage origin
 
-**Agreed design for conversion and additional damage.** Apply these rules automatically in the shared calculation. The current beta’s damage breakdown does not yet track each component’s origin.
+The shared [damage calculation](../../game_data/damage_parts.gd) retains each portion’s original and final types. Expand Damage to inspect the portions and the bonuses that applied.
 
 1. Establish the starting amounts by damage type after base changes and before damage-type percentage bonuses. Every conversion and gain reads these same amounts. Conversion moves damage out of the source. Gaining additional damage leaves the source intact.
 2. Keep the original and final types of each portion separate until bonuses have been applied. A portion of slashing damage that becomes frost qualifies for physical and frost bonuses. Frost that started as frost only qualifies for frost and broader bonuses that cover it.
@@ -209,8 +210,8 @@ Open **Extend** or **Full screen** and hover over a property for its meaning, so
 
 Open **Game Data → Weapons → Frostbite → Stats**. The tab shows Base Damage and Weight straight away. It reads the existing properties, so opening the tab creates no data. Select **Erik** and **Heavy** in Attack preview. The current library starts with 100 weapon damage, 0% Bonus Damage and a 100% Heavy attack costing 24. Erik keeps his steel great axe.
 
-1. Choose **+ Wielder bonus → Bonus Damage**, leave the operation on Add and enter 20. The [example preview](../../docs/screenshots/game-lab-stats.png) gives Erik 20 percentage points of Bonus Damage while using Frostbite. The weapon still has 100 base damage. Heavy now previews 120 damage. Switch to **Weapon only** to see it without Erik. The preview uses the lab's damage scale limit of 300%.
-2. To change the weapon itself, select **Base Damage ›** to create its shared rules if needed. Return to Frostbite and choose **+ Item bonus**. Use the operation, amount and optional condition to control the bonus. The two recipients are independent. Remove a local bonus with **×**. A modifier never grants a missing stat.
+1. Choose **+ Add modifier**, then **Wielder → Bonus Damage**. Increase by 20 percentage points. At 100 base damage and zero previous bonus, Heavy previews 120 damage. The weapon still has 100 base damage.
+2. Choose **Weapons → Base Damage** for a separate item bonus. Confirm each entry and remove local entries independently.
 3. Edit a base locally to see its override. **Reset** or entering the inherited value restores inheritance. Use **Disabled or inactive** to inspect retained settings, restore a disabled stat, keep an optional stat locally or discard a change. Removing a source preserves a local override for its return.
 4. Save the drafts you want to keep. **Save all** includes newly created rules and any corrections. Use the normal review and publication flow for game changes. The example bonus is absent from the shared library.
 
@@ -246,7 +247,7 @@ A trait can grant properties, modifiers and effects. Its optional activation con
 
 Only a trait can add a new damage type to a weapon. For example, **Frozen Edge** grants 4–10 frost damage. A +50% frost modifier changes that range to 6–15. Remove Frozen Edge and the modifier stays inactive unless another source supplies frost damage. Traits and modifiers share numerical range support. The system using the range decides when to roll.
 
-**Current beta.** Existing modifiers and assignments can still carry conditions. [General trait activation](refinement_checklist.md#verify-conditional-bonuses) remains open. The [clean start](modifier_editor_scope.md#clean-start-inventory) retires the conditional Berserker speed example without migrating it. The examples above describe the intended behavior.
+New modifiers have no condition control. A selection containing an activation condition cannot be used for a new modifier. Existing legacy conditions remain readable. [General trait activation and conditional groups](refinement_checklist.md#verify-conditional-bonuses) are planned for the trait editor.
 
 ### Which stats accept modifiers
 
@@ -320,10 +321,10 @@ Choose **+ Local selection** inside a modifier to start privately. **Make reusab
 
 ## Target one attack (RPG-156)
 
-Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. Start with **Skills**, **Damage Scale**, **Increase by percentage**, **20** and **Specific**. Choose **+ Definition → Heavy attack** and select Erik in the [modifier preview](../../docs/screenshots/game-lab-modifiers.png).
+Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. Choose **Skills → Damage Scale**, then **Increase by percentage** and enter **20**.
 
-1. Expand **Matching targets**. The Heavy attack scale goes from 100% to 120%. Expand **Skipped targets** to see why Light attack and Frost nova stay unchanged. **Modifier off** temporarily removes the proposed contribution. The editor previews one modifier in isolation.
-2. **Apply to draft** adds a local grant and any new shared stat binding to the working copy. **Cancel** discards the editor changes. Undo reverses an application in one step. Neither action publishes data.
+1. Expand **Targets**, choose **Specific**, then **+ Definition → Heavy attack**. Inspect the matching count. A specific definition follows the skill. A slot follows whichever skill fills it.
+2. **Confirm** adds one local grant to the draft. **Cancel** discards the proposed amount and any new binding. Undo reverses a confirmed owner edit.
 3. Choose **Stats**, Erik and Heavy. Expand **How modifiers change this stat** to switch individual grants off and on for comparison. At the original 100 base damage and Erik's 0% bonus, the result is 120 damage at the same 24 stamina cost. Compare Light attack at 60 and Steel great axe Heavy at 100. Previewing a weapon leaves Erik's equipment intact.
 4. Save the draft to keep it. Review affected definitions before publishing. The example uses an isolated copy. The project still contains the original axes.
 
@@ -332,21 +333,19 @@ Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. S
 - **Specific** selects individual definitions or a move slot. An exact skill stops matching when replaced. A slot keeps matching its replacement. Weapon and armour types start with descendants included. Individual definitions start exact. Toggle this on the selection.
 - **Tags** combines tags inside a group with ANY or ALL. Matching one group is enough. **Custom** also accepts definitions and slots. Exclusions win. Each grant counts once regardless of how many selectors match. Independent grants can contribute separately.
 - **All** must be deliberate. Empty restricted selections remain incomplete drafts. A valid selection with no current matches can publish. Future matches follow the rule. A missing referenced definition requires correction. Review the gained and lost target lists in the publication impact preview.
-- Open **When it applies** to restrict the source, activation, condition or equipment tag. The default depends on the owner and target. Effects support outgoing, incoming and both in the preview. The current lab handles outgoing and self effects. A self effect counts once. Planned features are hidden until requested.
+- Use **Targets** to choose a source and matching definitions. The source determines when the modifier is active. Put conditional passive bonuses on traits when trait activation is available.
 - For a percentage stat, adding 10 percentage points takes 20% to 30%. Increasing by 10% takes it to 22%. The operation menu also offers multiplication, fixed values and bounds.
-- Changing category parks incompatible settings. Inspect **Inactive settings** to restore or discard them. The editor shows incomplete configurations before publication.
+- An empty restricted selection remains an incomplete draft. Check matching definitions before saving.
 
 ### Shared and local modifiers
 
-**Current beta walkthrough.** The [agreed modifier design](modifier_editor_scope.md) retires standalone modifier authoring. **+ Add modifier** will start with the owner's compatible properties. The available operations, value types, formulas and targets must work even when there are no saved modifiers. New compatible stats automatically become choices. This workflow is pending implementation.
+Create modifiers on their owner. A weapon type supplies a bonus to its descendants. A trait can provide the same benefit to unrelated owners. Reuse formulas and selections for shared calculation and targeting rules. There is no separate modifier menu, promotion or cross-owner copy.
 
-Use **Link reusable** on an owner or create a definition in **Game Data → Modifiers**. **Edit locally** changes one grant. **Edit shared** opens the definition independently. Use **Back** to return. **Make reusable** saves a local modifier as a shared definition and keeps the link in the owner draft. **Make local copy** detaches a directly linked grant.
-
-Inherited selections can follow future additions or keep only selected entries. Switching modes retains current choices. Disable inherited entries individually, expand the disabled count to restore them, or reset overrides. Returning a field to its inherited value removes the exception.
+A compatible modifiable stat appears in the picker automatically. The three starter modifiers and their four assignments were removed from the working library. The [test fixtures](../../tests/game_lab_modifiers.gd) use independent drafts and temporary publication paths.
 
 ### Outstanding work
 
-Use **Flag** on a definition or modifier, or the flag control beside an editable property. The header count opens that definition's flags. **Work** opens the [project overview](../../docs/screenshots/game-lab-work.png). Search by text, filter by category, inspect blockers or group by requested resource.
+Use **Flag** on a definition, or the flag control beside an editable property. The header count opens that definition's flags. **Work** opens the [project overview](../../docs/screenshots/game-lab-work.png). Search by text, filter by category, inspect blockers or group by requested resource.
 
 - A **Reminder** has a note and an optional publication block. Resolve it manually.
 - A **Missing prerequisite** specifies a typed link, a proposed resource name and a description. It blocks publication by default. For example, request a condition for a local modifier on Frostbite. An actual frozen-status check depends on future condition and status support.
@@ -356,7 +355,7 @@ Use **Flag** on a definition or modifier, or the flag control beside an editable
 
 ### Current limits
 
-Targeting supports character, weapon, armour, skill and effect stats. Preview uses the selected character, weapon and available move slots. Playtest consumes its existing combat inputs. Published gameplay still reads the bound axe's supported moves and timing. A new stat needs a game consumer to affect gameplay. Inventory and drawn-weapon states, independent statuses, unified temporary calculations and stacking profiles remain future work.
+Targeting supports character, weapon, armour, skill and effect stats. The modifier editor previews draft values and temporary examples. Check characters and attacks in Playtest. Playtest consumes its existing combat inputs. Published gameplay still reads the bound axe's supported moves and timing. A new stat needs a game consumer to affect gameplay. Inventory and drawn-weapon states, independent statuses, unified temporary calculations and stacking profiles remain future work.
 
 ## Conditions and tags (RPG-157)
 
@@ -364,9 +363,9 @@ Targeting supports character, weapon, armour, skill and effect stats. Preview us
 
 ### Try a conditional Heavy Attack
 
-This walkthrough covers the current beta’s **+ Condition** control on a modifier assignment. The [agreed design](#conditional-bonuses) places this check on the trait granting the bonus.
+This exercise builds a reusable check for a skill requirement or effect. Passive trait activation is a separate step.
 
-1. Follow [Target one attack](#target-one-attack-rpg-156) to add a Heavy Attack modifier to Frostbite. In **Modifiers**, choose **+ Condition** beside the grant. For an existing skill requirement or effect condition use **Edit…** beside the link. Create standalone rules in **Game Data → Mechanics → Conditions**.
+1. Open **Game Data → Mechanics → Conditions** and create a condition. You can also choose **Edit** beside a skill requirement or effect condition.
 2. Select the **All** group. Choose **+ Check**, then **Weapon used → Two Handed → Is → true**. Return to the group and add **Weapon used → Weight → Above → 8 kg** and **Actor → Stamina (%) → At least → 25**. Health and stamina are stored as percentages. Choose points to use the corresponding maximum.
 3. Choose **Preview / Edit**. Select Erik, Frostbite and Heavy attack. Read each result and its source. Use an existing character as the target when testing a target check. Missing subjects, absent comparison values and empty groups produce **Unavailable**, even under negation. To require an empty chest slot, check **Target → Armour / Chest → Missing** directly. A negative comparison against the material of missing armour cannot pass.
 4. Choose **Apply to draft**. **Undo** restores the whole edit. **Cancel** discards the editor session. Save and review the draft separately before publishing. The example is confined to tests and screenshots.
@@ -378,7 +377,7 @@ Use **Compare with → Another property** to compare compatible values, such as 
 - Drag a check onto a group to move it or onto a check to insert before it. Select a group to add children. Disable entries to keep their contents. Expand the disabled count to restore them. Advanced settings include negation and a list of future features.
 - Choose **Convert to reusable** to name a shared condition. **Link existing** inserts a reference. **Edit locally** keeps differences by node ID. Inspect **View changes**, reset an entry or group, or reset the whole use. Inherit all follows future additions. Selected only keeps the existing selection. **Keep local changes** returns to the containing tree. **Make independent** copies the current result. Editing the shared definition affects other uses and prompts for review.
 - Choose **+ Equipment** to count weapons, armour, accessories or the combined equipment list. Add checks with **Item** as the subject. An armour piece must meet all the checks in its All group to count. Combined equipment supports common tags. The weapon counts once regardless of grip. All fails for an empty collection and None succeeds. Select armour slots and require occupancy for a complete set.
-- In the modifier editor, expand **When it applies** to inspect automatic timing. Eligible damage checks can switch between attack start and hit. Cost checks run before payment. Conditions read the current inputs before their own modifier. Step 11 covers the unified calculation order.
+- The action or effect determines when to evaluate its inputs. Modifiers show timing guidance under **Advanced**.
 
 ### Tag library
 
@@ -396,11 +395,11 @@ See the [calculation and publication checks](../../tests/game_lab_conditions.gd)
 
 ### Try Strength scaling on Frostbite
 
-1. Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. Select **Weapons**, **Base Damage**, **Increase by value** and **All**. The default activation keeps this modifier on the axe. Select Erik and Frostbite in the preview.
-2. Expand **Calculation**. Choose **Wielder** under **Whose stat?**, then **Strength** under **Use which stat?**. Set **Multiply stat by** to 2. Choose **Final** to add the points after percentages and multipliers. With 10 Strength and 100 base damage the [isolated preview](../../docs/screenshots/game-lab-scaling.png) gives 120. **Cancel** discards the draft, including newly registered stats. **Apply to draft** creates one undoable edit.
+1. Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. Select **Weapons → Base Damage → Increase by points**.
+2. Choose **Scale from a stat**. Select **Wielder**, then **Strength**, and set the factor to 2. Under **Advanced**, choose **Final** to add the points after percentages and multipliers. With 10 example Strength and 100 base damage the result is 120. **Cancel** discards staged bindings and example inputs stay out of the draft.
 3. Open **Stats** and select Erik in **Attack preview**. Expand **Calculation** under Base Damage. Follow **Applied** to the source and **Dependencies** to the stat definition. **Suppressed** explains competing overrides. **Inactive** includes unmatched targets, missing inputs and unmet conditions. **Formula and limits** shows the result before gameplay rounding and caps.
 4. Open [**Compare modifiers**](../../docs/screenshots/game-lab-calculations.png) and exclude the new grant. The comparison falls from 120 to 100. Exclude more sources or use **Reset comparison**. **Player tooltip preview** describes the current calculation. Neither the comparison nor the character selection writes data, equips Frostbite or changes the live HUD.
-5. For a permanent change, edit or remove the individual grant under **Modifiers**. Save the draft, review changed definitions and publish separately. The shared sample library keeps its original values.
+5. For a permanent change, edit or remove the individual grant under **Modifiers**. Save the draft, review changed definitions and publish separately. Other owners keep their local bonuses.
 
 ### How a value is calculated
 
@@ -430,9 +429,9 @@ Use **Diminishing returns** when early points should help more than later ones. 
 
 ### Give Frostbite a formula
 
-1. Follow the [Strength walkthrough](#try-strength-scaling-on-frostbite) through **Wielder → Strength**. Inside **Calculation**, choose a shared **Formula** or click **Choose template… → Linear scaling**. Set **Rate** to 2 and select **Use local copy**. With 10 Strength the formula returns 20. The modifier adds it to 100 Base Damage. Expand [**Matching targets**](../../docs/screenshots/game-lab-formula-modifier.png) to see 120.
+1. Follow the [Strength walkthrough](#try-strength-scaling-on-frostbite) through **Wielder → Strength**. Choose **Use a formula** in the full owner form. Select a shared **Formula** or click **Choose template… → Linear scaling**. Set **Rate** to 2 and select **Use local copy**. With 10 Strength the formula returns 20. The modifier adds it to 100 Base Damage. Try 10 as a temporary input under **Advanced** to see 120.
 2. Choose **Make reusable** inside the formula editor to create a named shared copy. Or link an existing formula and change **Rate** on just this modifier. Setting 3 adds 30 instead of 20. **Reset** follows the shared rate again. **Customize copy** opens the current values for a separate formula. To change all linked uses, edit the shared definition under **Formulas**.
-3. **Cancel** in the modifier editor drops the staged formula too. **Apply to draft** makes the modifier and its new formula one undoable change. Save affected drafts and review the publication dependencies. Nothing is equipped or published by trying the example.
+3. **Cancel** in the modifier editor drops the staged formula too. **Confirm** makes the modifier and its new formula one undoable change. Save affected drafts and review the publication dependencies. Nothing is equipped or published by trying the example.
 4. **Standard calculation** keeps the existing amount or scale factor. With a formula, the chosen stat supplies `x` directly. Without a stat, enter a fixed **Input (x)**. The operation uses the result as its amount. For example, a percentage change of 20 adds 20%, while a multiplier of 1.2 multiplies the current value by 1.2. A template that returns the full adjusted value already includes its starting value.
 
 ### Customize a formula
@@ -463,7 +462,7 @@ Two branches adding weapons write different files. If two designers independentl
 
 1. Choose **Save as draft** to keep unfinished work, or **Save and confirm…** to save an entry and open [value review](../../docs/screenshots/game-lab-review.png). Cancel in this review leaves the draft saved. Save or discard other open edits before opening **Publish** in Game Data or Characters.
 2. Select **Review values**. Check a property, a group or the entire definition. **Select defaults** selects suggested values for review, including intentional zeroes. **Confirm selected** records approval without creating overrides. Fix missing requirements in the draft. A confirmed definition can still have publication status **Draft**.
-3. On the first review of the retained library, **Initial review** offers the existing 112 definitions together. Expand each entry to inspect the values. **Select all** includes all eligible pending values, including defaults. Confirm only the ones you want. Opening the library never approves anything. Later, **Review library** opens the same controls for the saved library.
+3. On the first review of the retained library, **Initial review** offers the existing 109 definitions together. Expand each entry to inspect the values. **Select all** includes all eligible pending values, including defaults. Confirm only the ones you want. Opening the library never approves anything. Later, **Review library** opens the same controls for the saved library.
 4. Choose **Review publication…** to compare the saved entry with the published one. **Include required changes** adds the proposed prerequisites to the preview. Check every path and review any pending values. Published dependencies with private edits keep their published versions unless explicitly included.
 5. Check affected entries, old and new values and unchanged references. **Publish selected** approves matching inherited and calculated changes and applies the selection together. If another editor changed files, reload and review again. Restart the game to use the published files.
 
@@ -592,7 +591,7 @@ For example, when extending Frostbite's damage scaling, verify that a designer c
 
 An embedded effect, modifier, condition, trigger, formula or selection lives in its owner's file. It can have a name or show a summary of its settings. Each use has its own stable ID. A reusable definition has a separate permanent UUID and can be linked by many owners. Stats, skills, traits and tags keep shared identities.
 
-The [entry model](../../game_data/local_entries.gd) supports local creation, linking, field edits, duplication, promotion and detaching. Use the dedicated modifier editor now. Other resource types have further editor work planned. The existing Game Data editor checks shared edits on **Save as draft** and **Save all**. When another definition would change, review the affected uses before saving. Cancelling leaves the draft editable. Renames and fully overridden changes do not prompt.
+The [entry model](../../game_data/local_entries.gd) supports local creation, linking, field edits, duplication, promotion and detaching where appropriate. New modifiers support local editing and duplication within the same owner. Reuse a trait, formula or selection to share a rule. Other resource types have further editor work planned. The existing Game Data editor checks shared edits on **Save as draft** and **Save all**. When another definition would change, review the affected uses before saving. Cancelling leaves the draft editable. Renames and fully overridden changes do not prompt.
 
 - For [selections inside modifiers](#keep-a-change-on-one-modifier), promotion stays in the modifier's working copy until you apply it. Cancelling the modifier discards that change.
 - The general entry model can also save a promoted definition independently through the editor's persistence callback. The draft keeps the same slot and now points to the shared definition. Cancel the owner and the new definition stays in the library. Nothing publishes automatically.

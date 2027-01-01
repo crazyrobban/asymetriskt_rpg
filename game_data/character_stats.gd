@@ -74,6 +74,9 @@ func compute(actor: String, weapon: String, context: Dictionary = {}, extra: Dic
 	watched.clear()
 	var modifiers := Library.Targets.collect(book, target_context, actor, "Characters", target_trace)
 	graph = Library.Graph.new(book, actor, weapon, disabled_grants)
+	if event.has("rng"):
+		graph.rng = event.rng
+		target_context.rng = event.rng
 	target_context.graph = graph
 	# Temporary weapon bonuses must join local and targeted grants before any rounding.
 	var temporary_weapon := {}
@@ -205,6 +208,9 @@ func attack(actor: String, weapon: String, slot: String, event := {}) -> Diction
 		target_context = Library.Targets.context(book, "", weapon, move.skill, slot)
 		target_context.disabled = disabled_grants
 		graph = Library.Graph.new(book, "", weapon, disabled_grants)
+		if event.has("rng"):
+			graph.rng = event.rng
+			target_context.rng = event.rng
 		target_context.graph = graph
 		var weapon_result := Library.Targets.evaluate(book, target_context, weapon, "Weapons", Library.Owners.effective(book, weapon))
 		gear = weapon_result.fields
@@ -212,11 +218,15 @@ func attack(actor: String, weapon: String, slot: String, event := {}) -> Diction
 		target_trace = weapon_result.trace
 	target_context.skill_fields = move.fields
 	var action := Library.Targets.evaluate(book, target_context, move.skill, "Skills", move.fields)
-	var physical: float = gear.base_damage * (1.0 + bonus / 100.0)
-	return {"weapon": gear.base_damage, "bonus": bonus, "actor_damage": physical,
+	var base := {"total":gear.base_damage,"calculation":{}}
+	for key in gear_details:
+		if Library.Owners.policy(book,key).field=="base_damage": base.calculation = gear_details[key]
+	var report := Library.Weapons.damage(book,weapon,base,target_context)
+	var physical: float = report.total * (1.0 + bonus / 100.0)
+	return {"damage_report":report,"weapon": report.total, "bonus": bonus, "actor_damage": physical,
 		"skill": move.skill, "scale": action.fields.damage_scale, "cost": action.fields.cost,
 		"trace": target_trace + action.trace, "calculations": action.stats,
-		"damage": gear.base_damage * clampf(action.fields.damage_scale * (1.0 + bonus / 100.0), 0, 300) / 100.0}
+		"damage": report.total * clampf(action.fields.damage_scale * (1.0 + bonus / 100.0), 0, 300) / 100.0}
 
 
 func trigger(event: String, context: Dictionary) -> Array:

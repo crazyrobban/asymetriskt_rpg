@@ -1,6 +1,9 @@
 extends RefCounted
 ## One evaluation context per attack or inspection. Never cache results in the library.
 const Calc := preload("res://game_data/stat_calculation.gd")
+const Rules := preload("res://game_data/modifier_rules.gd")
+var rng: RandomNumberGenerator
+var rolls := {}
 var book
 var actor: String
 var weapon: String
@@ -73,7 +76,14 @@ func scaled(owner: String, mod: Dictionary, persistent := false) -> Dictionary:
 			return result
 		n = other.effective
 	if mod.get("formula",""): result = _formula(mod, n)
-	else: result.amount = n * mod.amount
+	else:
+		result.amount = n * mod.amount
+		if mode != "Base":
+			var limit: float = resolve(from, source, mode=="Persistent").get("maximum",n) * mod.amount
+			if limit != result.amount:
+				result.ranged = true
+				result.amount_max = maxf(limit,result.amount)
+				result.amount = minf(limit,result.amount)
 	result.dependency = {"owner": from, "stat": source, "mode": mode, "value": n, "factor": mod.amount}
 	return result
 
@@ -105,13 +115,39 @@ func resolve(owner: String, stat: String, persistent := false) -> Dictionary:
 			if not pair[0].has("unavailable") and (pair.size() < 3 or pair[2] not in disabled):
 				copy[0] = scaled(owner, pair[0], persistent)
 			pairs.append(copy)
-	var result := Calc.calculate(base, book.Owners.policy(book, stat), pairs, disabled)
+	var cfg: Dictionary = book.Owners.policy(book,stat)
+	var ranges := false
+	for pair in pairs:
+		if pair[0].get("ranged",false) and not pair[0].has("unavailable") and pair[2] not in disabled:
+			if rng:
+				if pair[2] not in rolls: rolls[pair[2]] = Rules.roll(pair[0],rng)
+				pair[0] = pair[0].merged({"amount":rolls[pair[2]],"ranged":false},true)
+			else: ranges = true
+	var result := _endpoint(base,cfg,pairs,false)
+	result.maximum = result.effective
+	if ranges:
+		var upper := _endpoint(base,cfg,pairs,true)
+		if upper.effective < result.effective:
+			upper.maximum = result.effective
+			result = upper
+		else: result.maximum = upper.effective
+		result.display += "–"+String.num(result.maximum,cfg.decimals)
 	result.stat = stat
 	result.owner = owner
 	if errors.size() > before: result.problem = errors.back()
 	visiting.pop_back()
 	cache[key] = result
 	return result
+
+
+func _endpoint(base: float, cfg: Dictionary, pairs: Array, upper: bool) -> Dictionary:
+	var endpoint := []
+	for original in pairs:
+		var pair: Array = original.duplicate()
+		if pair[0].get("ranged",false):
+			pair[0] = pair[0].merged({"amount":Rules.endpoint(pair[0],upper)},true)
+		endpoint.append(pair)
+	return Calc.calculate(base,cfg,Rules.grouped(book,endpoint,disabled),disabled)
 
 
 # Publish only acyclic calculated reads. A raw base is a leaf, including self-reads.

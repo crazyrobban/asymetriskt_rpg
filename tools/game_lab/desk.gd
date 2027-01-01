@@ -775,8 +775,6 @@ func prompt(action: String) -> void:
 	ask_name.title = "Create a variant" if category=="Traits" and action=="Duplicate" else action + "   ·   " + category
 	input.text = book.title(selected) if action == "Rename" else (book.title(selected) + " copy" if action == "Duplicate" else "")
 	input.placeholder_text = "Name"
-	if category=="Modifiers" and action=="New":
-		input.placeholder_text = "Automatic name from the stat, or type your own"
 	ask_name.popup_centered(Vector2i(430, 125))
 	input.grab_focus()
 	input.select_all()
@@ -784,12 +782,7 @@ func prompt(action: String) -> void:
 
 func named() -> void:
 	var text := input.text.strip_edges()
-	if not text and category=="Modifiers" and intent=="New":
-		text = modifiers.default_name(book)
 	if not text: return
-	if intent == "Promote":
-		modifiers.promote(self, promote_token, text)
-		return
 	if category == "Tags":
 		var ignore := selected if intent == "Rename" else ""
 		if Book.Tags.duplicate_name(book, text, ignore):
@@ -826,11 +819,7 @@ func _apply_name(text: String) -> void:
 	search.text = ""
 	query = ""
 	choose(id)
-	if id and category == "Modifiers" and intent == "New":
-		section = "Modifiers"
-		details()
-		modifiers.start(self,{},true)
-	elif id: save_edits([id])
+	if id: save_edits([id])
 
 
 func generate() -> void:

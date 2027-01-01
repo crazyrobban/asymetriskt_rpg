@@ -75,7 +75,8 @@ func commit() -> void:
 
 
 func _button(x: int, width: int, words: String, task: Callable) -> Button:
-	var b := button(body, Rect2(x, y, width, 33), words, task)
+	if for_modifier and x+width>554: x = maxi(12,554-width)
+	var b := button(body, Rect2(x, y, mini(width,542) if for_modifier else width, 33), words, task)
 	b.clip_text = true
 	b.tooltip_text = words
 	return b
@@ -162,6 +163,19 @@ func _add(key: String, entry: Dictionary) -> void:
 	draw()
 
 
+func _pick_value(caption: String, ids: Array, task: Callable) -> void:
+	if d.has_method("pick"):
+		d.pick(caption,ids,task)
+		return
+	var menu := PopupMenu.new()
+	add_child(menu)
+	for id in ids: menu.add_item(work.title(id))
+	menu.index_pressed.connect(func(i): task.call(ids[i]))
+	menu.popup_hide.connect(menu.queue_free)
+	menu.position = Vector2i(get_viewport().get_mouse_position())
+	menu.popup()
+
+
 func _list(key: String, caption: String) -> void:
 	var entries: Array = cfg[key]
 	var base: Array = inherited.get("targeting", {}).get(key, [])
@@ -171,7 +185,7 @@ func _list(key: String, caption: String) -> void:
 		for kind in Book.S.KINDS:
 			if key == "sources" or T.compatible(cfg.kind, kind): ids.append_array(work.ids(kind))
 		_button(163, 131, "+ Definition", func():
-			d.pick("Choose a definition", ids, func(id): _add(key, T.one(work, id))))
+			_pick_value("Choose a definition", ids, func(id): _add(key, T.one(work, id))))
 		if for_modifier and cfg.kind == "Skills" and key != "sources":
 			var slots := work.slots(weapon).keys()
 			_choice(302, 119, ["+ Slot"] + slots.map(func(k): return k.capitalize()), 0, func(i):
@@ -186,7 +200,7 @@ func _list(key: String, caption: String) -> void:
 	if folded.get("tags") == key:
 		_choice(18, 102, ["ANY", "ALL"], int(all_tags), func(i): all_tags = i == 1)
 		_button(128, 178, "Add tag", func():
-			d.pick("Add a tag", work.ids("Tags"), func(id):
+			_pick_value("Add a tag", work.ids("Tags"), func(id):
 				if work.rows[id].uuid not in tag_list: tag_list.append(work.rows[id].uuid)
 				draw()))
 		_button(314, 151, "Use group", func():
@@ -212,7 +226,7 @@ func _list(key: String, caption: String) -> void:
 			var toggle := _button(329, 163, "With descendants" if entry.children else "Exact only", func():
 				entry.children = not entry.children
 				draw())
-			d.tint(toggle, entry.children)
+			tint(toggle, entry.children)
 		_button(504, 120, "Disable" if from_base else "Remove", func():
 			var remove := func():
 				entries.erase(entry)

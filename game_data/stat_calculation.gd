@@ -38,12 +38,14 @@ static func describe(row: Dictionary) -> String:
 static func calculate(base: float, cfg: Dictionary, mods: Array, disabled := []) -> Dictionary:
 	var lines := []
 	var winner := {}
+	var fixed := ""
 	var higher: bool = cfg.get("higher", true)
 	for pair in mods:
 		var mod: Dictionary = pair[0]
 		var token: String = pair[2] if pair.size() > 2 else str(pair[1], "/", lines.size())
 		var row := {"source": pair[1], "token": token, "origin": pair[3] if pair.size() > 3 else "",
 			"operation": mod.operation, "stage": stage(mod), "amount": mod.amount,
+			"requested":mod.get("requested",mod.amount),"group":mod.get("group_name",""),
 			"state": "Applied", "reason": "", "temporary": mod.get("temporary", false),
 			"formula_trace": mod.get("formula_trace", {}), "dependency": mod.get("dependency", {}), "forced": mod.get("force_base", false),
 			"sequence": mod.get("sequence", 0)}
@@ -52,6 +54,7 @@ static func calculate(base: float, cfg: Dictionary, mods: Array, disabled := [])
 			row.state = "Inactive"
 			row.reason = "Preview disabled" if token in disabled else mod.unavailable
 			continue
+		if row.stage=="Override" and (not fixed or token<fixed): fixed = token
 		if row.stage == "Set base":
 			var kind: String = mod.get("polarity", "Automatic")
 			row.negative = kind == "Negative" if kind != "Automatic" else (row.amount < base if higher else row.amount > base)
@@ -67,6 +70,10 @@ static func calculate(base: float, cfg: Dictionary, mods: Array, disabled := [])
 			if row.stage != phase: continue
 			ordered.append(row)
 			if row.state != "Applied": continue
+			if phase=="Override" and row.token!=fixed:
+				row.state = "Suppressed"
+				row.reason = "Conflicting fixed values · stable grant order"
+				continue
 			if phase == "Set base" and row.token != winner.token:
 				row.state = "Suppressed"
 				var reason := "Stronger value"

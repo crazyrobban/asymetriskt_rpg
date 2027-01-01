@@ -54,6 +54,7 @@ func run() -> void:
 	var modifier = d.modifiers
 	modifier.start(d)
 	modifier._change_kind("Weapons")
+	modifier.value_kind = "Scaled"
 	modifier.mod.scale_stat = "strength"
 	modifier.mod.scale_owner = "Wielder"
 	modifier.folded.calculation = true

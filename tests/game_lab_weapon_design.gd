@@ -289,173 +289,90 @@ func scope_checks(b, book: Book) -> void:
 	check(book.data()==before,"Cancel discards shared, embedded and local changes together")
 
 
-func modifier_source_checks() -> void:
-	var book := Book.new()
-	var iron := book.create("Materials","Test iron")
-	var first := book.create("Traits","Sturdy")
-	var second := book.create("Traits","Solid")
-	for key in [first,second]: book.edit_field(key,"modifiers",["boost_strength"])
-	book.edit_field(iron,"traits",[first])
-	book.edit_field("iron_axe","material",iron)
-	book.edit_field("iron_axe","traits",[first,second])
-	var stats := Stats.new(book)
-	var before: float = stats.compute("erik","iron_axe").strength
-	var grants: Array = Book.Entries.resolve(book,"iron_axe","traits").active
-	for g in grants:
-		var mod: Dictionary = Book.Entries.resolve(book,g.id,"modifiers").active.front()
-		check(Book.Entries.override_modifier(book,"iron_axe",mod,g,8 if g.id==first else 12),"Override a modifier from "+book.title(g.source))
-	var settings: Dictionary = Book.Entries.resolve(book,"iron_axe","traits").settings
-	check(settings.has(first) and settings.has(second) and book.values("boost_strength").amount==5,"Separate grants keep their own overrides")
-	check(stats.compute("erik","iron_axe").strength==before+10,"Playtest applies each adjusted source once")
-	check(not book.validate(true,true),"Valid material and trait overrides")
-
-
 func modifier_checks(builder) -> void:
-	modifier_source_checks()
 	var book := Book.new()
 	var b = builder.get_script().new()
 	root.add_child(b)
-	var push := Book.Owners.register_field(book,"Weapons","push")
-	var bonus := book.create("Modifiers","Extra push")
-	book.edit_field(bonus,"stat",push)
-	book.edit_field(bonus,"targeting",Book.Targets.rule("Weapons"))
-	var shove := book.create("Traits","Heavy impact")
-	book.edit_field(shove,"modifiers",[bonus])
-	book.edit_field(shove,"effects",["fx_freeze"])
-	book.edit_field("fx_freeze","expose_chance",true)
-	book.edit_field("great_axe","traits",[shove])
-	var grant: Dictionary = Book.Entries.resolve(book,shove,"modifiers").active.front()
-	var assignment: Dictionary = Book.Entries.resolve(book,"great_axe","traits").active.front()
-	check(Book.Entries.override_modifier(book,"great_axe",grant,assignment,8),"Set type-level modifier value")
-	var key := "modifier/great_axe/heavy_impact/heavy_impact/extra_push"
-	var direct := "modifier/iron_axe/boost_strength/iron_axe/boost_strength"
 	var initial := book.snapshot()
-	var names = b.ModifierNames
-	check(names.title(book,"axe_training")=="Increased axe damage","Avoid fixed amounts in starter names")
-	check(names.value(book,book.values("fury"),-15)=="-15%","Show a signed percentage")
 	b.start(book,"Weapons","iron_axe")
 	b.open_group("Modifiers")
-	check(not b.fields.has(key) and b.fields["value_"+key].text=="+8 cm","Inherited trait amount starts collapsed")
-	b.fields["edit_"+key].pressed.emit()
-	check(b.fields["provider_"+key] is Label and "Heavy impact (Trait)" in b.fields["provider_"+key].text,"Explain a trait source inline")
-	b.fields[key].value = 14
-	check(b.next_button.disabled and not b.work.customised("iron_axe","traits"),"An open edit is private until confirmed")
-	b.fields["confirm_"+key].pressed.emit()
-	check(not b.fields.has(key) and not b.next_button.disabled and b.scope.pending_names.is_empty(),"Confirm collapses the local row")
-	check(b.markers.Modifiers.text.ends_with("•") and b.markers.Traits.text.ends_with("•"),"Both pages flag a changed trait modifier")
-	b.open_group("Traits")
-	b.fields.trait_heavy_impact.pressed.emit()
-	check(b.group=="Trait" and b.fields["value_"+key].text=="+14 cm","Modifiers and Traits show the same number")
-	b.fields["edit_"+key].pressed.emit()
-	b.fields[key].value = 18
-	b.fields["confirm_"+key].pressed.emit()
-	b.open_group("Modifiers")
-	check(b.fields["value_"+key].text=="+18 cm","Return to the edited modifier")
-	var result: Dictionary = Design.overview(b.work,"iron_axe",["push"]).push
-	check(result.total==result.base+18 and result.changes.size()==1,"Use one override in Impact")
-	var sibling: Dictionary = Design.overview(b.work,"steel_axe",["push"]).push
-	check(sibling.total==sibling.base+8 and b.work.values(bonus).amount==5,"Do not change sibling weapons or shared definition")
-	b.fields["edit_"+key].pressed.emit()
-	b.fields["reset_"+key].pressed.emit()
-	b.fields["cancel_"+key].pressed.emit()
-	check(b.fields["value_"+key].text=="+18 cm","Cancel restores the previous amount after a reset")
-	b.fields["edit_"+key].pressed.emit()
-	b.fields["reset_"+key].pressed.emit()
-	b.fields["confirm_"+key].pressed.emit()
-	check(b.fields["value_"+key].text=="+8 cm" and not b.work.customised("iron_axe","traits"),"Reset to parent without a second patch")
-	select_text(b.fields.modifiers,"Increased strength")
-	check(b.fields.has(direct) and b.fields[direct].value==5,"Open a new modifier immediately")
-	b.fields[direct].value = 9
-	b.fields["cancel_"+direct].pressed.emit()
-	check(not b.work.customised("iron_axe","modifiers"),"Cancel a new assignment without linking it")
-	select_text(b.fields.modifiers,"Increased strength")
+	b.fields.modifiers.pressed.emit()
 	await process_frame
-	var input: LineEdit = b.fields[direct].get_line_edit()
-	input.grab_focus()
-	input.select_all()
-	for digit in [KEY_1,KEY_0]:
-		var press := InputEventKey.new()
-		press.pressed = true
-		press.keycode = digit
-		press.unicode = digit
-		root.push_input(press,true)
-		press.pressed = false
-		root.push_input(press,true)
-	await process_frame
-	check(input.text.begins_with("10"),"Type 10 in the amount box")
-	await click_control(b.fields["confirm_"+direct])
-	check(not b.modifier_edit and b.fields.has("value_"+direct),"Click Confirm without pressing Enter")
-	check(b.fields["value_"+direct].text=="+10 pts" and b.fields["name_"+direct].text.begins_with("Increased strength"),"Keep the current value separate from the source name")
+	var form = b.fields.modifier_form
+	check(form.search.has_focus() and b.next_button.disabled,"Focus search and pause Save")
+	form.search.text = "damage"
+	form.search.text_changed.emit("damage")
+	await capture("weapon-modifier-search")
+	form.choose(form.options_list.filter(func(v): return v.field=="base_damage" and not v.damage).front())
+	form.mod.operation = "Percent"
+	form.draw()
+	form.amount_input.value = 10
+	form.value_kind = "Scaled"
+	form.mod.scale_stat = "strength"
+	form.mod.scale_owner = "Wielder"
+	form.mod.operation = "Add"
+	form.mod.amount = 0.5
+	form.sample_values.strength = 20
+	form.draw()
+	check(form.comparison.after.low==90,"Temporary Strength changes only the preview")
+	form.close()
+	check(b.work.data()==initial,"Cancel discards binding and staged amount")
+	b.fields.modifiers.pressed.emit()
+	form = b.fields.modifier_form
+	form.choose(form.options_list.filter(func(v): return v.field=="base_damage" and not v.damage).front())
+	form.mod.operation = "Percent"
+	form.draw()
+	form.amount_input.value = 10
+	form.commit()
+	var local: String = b.work.values("iron_axe").modifiers.front()
+	var key := "modifier/iron_axe/"+local+"/iron_axe/"+local
+	check(local.begins_with("@") and not b.next_button.disabled,"Confirm one local modifier")
 	b.fields["edit_"+key].pressed.emit()
-	b.fields[key].value = 12
-	await process_frame
-	await process_frame
-	var bottom: float = b.fields["confirm_"+key].get_global_rect().end.y
-	check(bottom<=b.scroll.get_global_rect().end.y,"Expanded row scrolls its Confirm button into view")
+	form = b.fields.modifier_form
+	for amount in [15,20]:
+		form.amount_input.value = amount
+		check(form.comparison.before.low==88 and form.comparison.after.low==80+0.8*amount,"A fixed opening baseline")
+	form.title_input.text = "Honed edge"
+	form.custom_title = "Honed edge"
 	await capture("weapon-modifier-edit")
-	b.fields["suggest_"+key].pressed.emit()
-	check(b.fields["caption_"+key].text=="Increased push","Suggest a name without an amount")
-	b.fields["caption_"+key].text = "Heavy shove"
-	b.fields["confirm_"+key].pressed.emit()
-	check(b.fields["name_"+direct] is Label and b.fields["target_"+direct] is Label and b.fields["target_"+direct].text=="Wielder","Plain name and wielder target")
-	check(b.fields["target_"+key].text=="Weapon" and not b.fields.has("source_"+key),"Show the weapon target without a source link")
-	await capture("weapon-modifiers")
-	b.open_group("Traits")
-	b.fields.trait_heavy_impact.pressed.emit()
-	check(b.fields["name_"+key].text.begins_with("Heavy shove") and b.work.title(bonus)=="Extra push","Custom name follows the assignment across windows")
-	await capture("weapon-trait-modifier")
+	form.commit()
+	check(b.fields["name_"+key].text=="Honed edge","Custom name follows the entry")
+	b.fields["duplicate_"+local].pressed.emit()
+	var copy: String = b.work.values("iron_axe").modifiers.back()
+	check(copy!=local and Design.damage(b.work,"iron_axe").total==112,"Duplicate gives an independent grant")
+	b.fields["remove_"+copy].pressed.emit()
+	b.open_group("Stats")
+	check(b.fields.total_base_damage.text=="96 pts","Removing one duplicate leaves the other")
 	b.fields["edit_"+key].pressed.emit()
-	b.fields[key].value = 8
-	b.fields["caption_"+key].clear()
-	b.fields["confirm_"+key].pressed.emit()
-	check(not b.work.customised("iron_axe","traits"),"Typing the inherited amount and clearing the label restores inheritance")
-	b.fields["edit_"+key].pressed.emit()
-	b.fields[key].value = 15
-	b.fields["caption_"+key].text = "Heavy shove"
-	b.fields["confirm_"+key].pressed.emit()
-	var chance := Design.param(b.work,"fx_freeze","chance")
-	b.fields[chance].value = 25
-	b.open_group("Effects")
-	b.fields.fx_fx_freeze.pressed.emit()
-	check(b.fields[chance].value==25,"Effect inspector reads the trait override")
-	b.fields[chance].value = 40
-	b.open_group("Traits")
-	b.fields.trait_heavy_impact.pressed.emit()
-	check(b.fields[chance].value==40 and b.fields["value_"+key].text=="+15 cm","Effect and modifier overrides coexist")
-	b.fields["edit_"+key].pressed.emit()
-	b.fields["reset_"+key].pressed.emit()
-	b.fields["confirm_"+key].pressed.emit()
-	check(b.fields[chance].value==40 and b.fields["value_"+key].text=="+8 cm","Selective reset leaves the other parameters intact")
-	b.fields["edit_"+key].pressed.emit()
-	b.fields[key].value = 15
-	b.fields["confirm_"+key].pressed.emit()
-	check(book.data()==initial,"Editing remains private")
+	b.fields.modifier_form.amount_input.value = 30
+	b.fields.modifier_form.close()
+	b.open_group("Damage")
+	check(b.fields.total_base_damage.text=="96 pts","Cancel affects only the open row")
 	b.next_button.pressed.emit()
-	check(not b.visible,"Save the completed modifier draft")
-	var saved := Book.new()
-	check(saved.restore_data(Book.Ids.new().encode(book.data())),"Reload nested amounts by stable identities")
-	b.start(saved,"Weapons","iron_axe")
+	check(book.values(local).amount==20 and Design.damage(book,"steel_axe").total==book.values("steel_axe").base_damage,"Save local data only")
+	var inherited := Book.Local.add(book,"great_axe","modifiers",{"stat":book.values(local).stat,"amount":5,"numeric_only":true,"targeting":Book.Targets.rule("Weapons")})
+	b.start(book,"Weapons","iron_axe")
 	b.open_group("Modifiers")
-	check(b.fields["value_"+direct].text=="+10 pts" and b.fields["value_"+key].text=="+15 cm" and "Heavy shove" in b.fields["name_"+key].text,"Both paths survive save and reopen")
-	b.fields["edit_"+direct].pressed.emit()
-	b.fields[direct].value = 5
-	b.fields["confirm_"+direct].pressed.emit()
-	check(not Book.Entries.rule(b.work.rows.iron_axe,"modifiers").has("patches"),"Direct reset keeps the link")
-	var copy: String = b.work.create("Traits","Impact variant",shove)
-	Design.apply_variant(b.work,"iron_axe",shove,copy)
-	var variant: Dictionary = Book.Entries.resolve(b.work,copy,"modifiers").active.front().params
-	check(variant.get("amount")==15 and variant.get("weapon_label")=="Heavy shove","Variant keeps displayed name and amount")
-	b.work.edit_field(bonus,"expose_amount",false)
-	b.open_group("Modifiers")
-	b.fields["edit_"+key].pressed.emit()
-	check(not b.fields.has(key) and not Book.Entries.override_modifier(b.work,"iron_axe",grant,assignment,31),"Locked amounts cannot be changed")
-	b.fields["reset_"+key].pressed.emit()
-	b.fields["confirm_"+key].pressed.emit()
-	var field := Design.modifier_key(b.work,grant)
-	var local: Dictionary = Book.Entries.rule(b.work.rows.iron_axe,"traits").patches[shove][b.work.rows.great_axe.uuid]
-	check(not local.has(field) and Book.Entries.resolve(b.work,"iron_axe","traits").settings[shove].get(field)==8,"Restore a locked value to the type and remove only the local patch")
+	var source_key := "modifier/great_axe/"+inherited+"/great_axe/"+inherited
+	check(b.fields["edit_"+source_key].disabled,"Inherited rows stay locked")
+	b.fields["remove_"+inherited].pressed.emit()
+	b.fields.disabled_modifiers.pressed.emit()
+	Book.Local.edit(b.work,inherited,"amount",10)
+	b.fields["enable_"+inherited].pressed.emit()
+	check(Design.damage(b.work,"iron_axe").total==108,"Restore current parent value alongside the local percentage")
+	b.fields.modifiers.pressed.emit()
+	form = b.fields.modifier_form
+	form.choose(form.options_list.filter(func(v): return v.damage=="Frost").front())
+	form.amount_input.value = 50
+	check("Inactive" in form.summary.text,"Explain an absent damage type before confirmation")
+	form.commit()
+	var frost: String = b.work.values("iron_axe").modifiers.back()
+	var typed_key := "modifier/iron_axe/"+frost+"/iron_axe/"+frost
+	b.open_group("Damage")
+	check(b.fields.has("edit_"+typed_key),"Edit the same typed entry from Damage")
+	b.fields["edit_"+typed_key].pressed.emit()
+	b.fields.modifier_form.close()
 	b.cancel()
-	check(saved.data()==book.data(),"Cancel discards all local changes")
 	b.queue_free()
 
 
@@ -468,7 +385,7 @@ func damage_range_checks(builder) -> void:
 	book.rows[frost].fields = {"damage_rule":"Add damage","damage_type":"Frost","damage_amount":10,
 		"damage_max":20,"allow_damage_override":true}
 	book.rows[mastery].fields = {"damage_rule":"Increase or decrease","damage_source":"Frost","damage_amount":10}
-	book.edit_field("great_axe","traits",[frost,mastery])
+	book.edit_field("iron_axe","traits",[frost,mastery])
 	var key := "damage_trait/"+frost
 	b.start(book,"Weapons","iron_axe")
 	b.open_group("Damage")
@@ -491,18 +408,17 @@ func damage_range_checks(builder) -> void:
 	b.fields["edit_"+key].pressed.emit()
 	b.fields["reset_"+key+"/damage_max"].pressed.emit()
 	b.fields["confirm_"+key].pressed.emit()
-	check(not b.work.customised("iron_axe","traits"),"Reset the high end independently")
+	check(not Book.Entries.rule(b.work.rows.iron_axe,"traits").has("patches"),"Reset the high end independently")
 	b.cancel()
 	book.rows[frost].fields = {"damage_rule":"Convert damage","damage_source":"Slashing","damage_type":"Frost","damage_amount":25}
 	book.rows[mastery].fields = {"damage_rule":"Convert damage","damage_source":"Slashing","damage_type":"Blunt","damage_amount":75,"allow_damage_override":true}
-	book.edit_field("iron_axe","modifiers",["axe_training"])
 	var report := Design.damage(book,"iron_axe")
 	check(report.total==80 and report.low.Slashing==0 and report.low.Frost==20 and report.low.Blunt==60,"Conversion moves damage and preserves the total")
 	book.edit_field(mastery,"damage_amount",80)
 	b.start(book,"Weapons","iron_axe")
 	for page in ["Damage","Stats"]:
 		b.open_group(page)
-		check(b.fields.total_base_damage.text=="Check","Hide invalid totals above 100% conversion in "+page)
+		check(b.fields.total_base_damage.text=="80 pts","Show the proportionally adjusted total in "+page)
 	key = "damage_trait/"+mastery
 	b.fields["edit_"+key].pressed.emit()
 	b.fields[key+"/damage_amount"].value = 75
@@ -520,7 +436,7 @@ func shared_damage_checks(builder) -> void:
 	var heavy := book.create("Traits","Heavy Hitter")
 	book.rows[heavy].fields = {"damage_rule":"Increase or decrease","damage_source":"Slashing",
 		"damage_amount":10,"allow_damage_override":true}
-	book.edit_field("great_axe","traits",[heavy])
+	book.edit_field("iron_axe","traits",[heavy])
 	var key := "damage_trait/"+heavy
 	var field := key+"/damage_amount"
 	var initial := book.data()
@@ -548,7 +464,7 @@ func shared_damage_checks(builder) -> void:
 	b.fields["edit_"+key].pressed.emit()
 	b.fields["reset_"+field].pressed.emit()
 	b.fields["confirm_"+key].pressed.emit()
-	check(not b.work.customised("iron_axe","traits"),"Restore the inherited trait without leaving a patch")
+	check(not Book.Entries.rule(b.work.rows.iron_axe,"traits").has("patches"),"Restore the inherited trait without leaving a patch")
 	b.open_group("Traits")
 	b.fields.trait_heavy_hitter.pressed.emit()
 	check(b.fields.damage_amount.value==10,"Trait inspector sees Damage reset")
@@ -558,20 +474,19 @@ func shared_damage_checks(builder) -> void:
 	b.fields["edit_"+key].pressed.emit()
 	b.fields[field].value = 10
 	b.fields["confirm_"+key].pressed.emit()
-	check(not b.work.customised("iron_axe","traits"),"Typing the inherited amount restores the trait")
+	check(not Book.Entries.rule(b.work.rows.iron_axe,"traits").has("patches"),"Typing the inherited amount restores the trait")
 	b.cancel()
 	var stat := Book.Owners.register_field(book,"Weapons","base_damage")
-	var extra := book.create("Modifiers","Honed edge")
-	book.rows[extra].fields = {"stat":stat,"amount":10,"targeting":Book.Targets.rule("Weapons")}
-	book.edit_field("iron_axe","modifiers",[extra,"axe_training"])
-	var mod_key := "modifier/iron_axe/honed_edge/iron_axe/honed_edge"
+	var extra := Book.Local.add(book,"iron_axe","modifiers",{"stat":stat,"amount":10,"targeting":Book.Targets.rule("Weapons")},"Honed edge")
+	Book.Local.add(book,"iron_axe","modifiers",{"stat":"bonus_damage","amount":10})
+	var mod_key := "modifier/iron_axe/"+extra+"/iron_axe/"+extra
 	b.start(book,"Weapons","iron_axe")
 	b.open_group("Damage")
 	check(b.fields.total_base_damage.text=="99 pts","Apply weapon modifiers before damage traits and exclude the wielder")
 	b.fields.calc_base_damage.pressed.emit()
 	await capture("weapon-shared-calculation")
 	b.fields["edit_"+mod_key].pressed.emit()
-	b.fields[mod_key].value = 20
+	b.fields["amount_"+mod_key].value = 20
 	b.fields["confirm_"+mod_key].pressed.emit()
 	b.open_group("Stats")
 	check(b.fields.total_base_damage.text=="110 pts","Edit a direct modifier in Damage")
@@ -586,10 +501,10 @@ func shared_damage_checks(builder) -> void:
 		b.open_group(page)
 		check(b.fields.total_base_damage.text=="115 pts","Both overrides survive in "+page)
 		b.cancel()
-	check(saved.values(extra).amount==10 and saved.values(heavy).damage_amount==10 and Design.trait_data(saved,"steel_axe",heavy).damage_amount==10,"Shared sources and sibling stay unchanged")
+	check(saved.values(extra).amount==20 and saved.values(heavy).damage_amount==10 and Design.trait_data(saved,"steel_axe",heavy).damage_amount==10,"Shared sources and sibling stay unchanged")
 	book.edit_field(heavy,"allow_damage_override",false)
 	book.edit_field(heavy,"damage_source","Blunt")
-	book.edit_field(extra,"operation","Percent")
+	Book.Local.edit(book,extra,"operation","Percent")
 	book.edit_field(stat,"modifiable",false)
 	check(Design.damage(book,"iron_axe").total==80,"Locked base ignores a weapon modifier and an unmatched rule stays inactive")
 	book.edit_field(stat,"modifiable",true)
@@ -617,7 +532,7 @@ func stats_checks(builder) -> void:
 	book.edit_field(penalty,"recipient","Item")
 	book.edit_field(penalty,"amount",5)
 	book.edit_field("great_axe","modifiers",[penalty])
-	book.edit_field("iron_axe","modifiers",[penalty,"boost_strength"])
+	var strength := Book.Local.add(book,"iron_axe","modifiers",{"stat":"strength","amount":5})
 	var sharp := book.create("Stats","Sharpness")
 	var optional := book.create("Stats","Balance")
 	Book.Owners.configure(book,optional,{"modes":{"Weapons":"Optional"}})
@@ -655,17 +570,7 @@ func stats_checks(builder) -> void:
 	b.fields.base_damage.value = 96
 	b.open_group("Stats")
 	check(b.fields.total_base_damage.text=="106 pts","Stats follows Damage")
-	b.fields["edit_"+key].pressed.emit()
-	b.fields[key].value = 18
-	b.fields["confirm_"+key].pressed.emit()
-	check(b.fields.total_base_damage.text=="109 pts" and b.markers.Stats.text.ends_with("•"),"Edit a single modifier in Stats")
-	b.open_group("Modifiers")
-	check(b.fields["value_"+key].text=="+18 pts","Modifier edit shared with Modifiers")
-	b.fields["edit_"+key].pressed.emit()
-	b.fields["reset_"+key].pressed.emit()
-	b.fields["confirm_"+key].pressed.emit()
-	b.open_group("Stats")
-	check(b.fields.total_base_damage.text=="106 pts","Restore just the modifier from Modifiers")
+	check(not b.fields.has("edit_"+key),"Trait modifiers are read only on the weapon")
 	b.fields.edit_base_mass.pressed.emit()
 	b.fields.mass.value = 11
 	b.fields.confirm_base_mass.pressed.emit()
@@ -695,20 +600,17 @@ func stats_checks(builder) -> void:
 	Book.Owners.configure(b.work,sharp,{"overrides":false})
 	b.work.edit_field(bonus,"expose_amount",false)
 	b.open_group("Stats")
-	check(not b.fields.has("edit_base_stat/"+sharp) and b.fields["edit_"+key].text=="Details","Respect both stat and modifier locks in Stats")
+	check(not b.fields.has("edit_base_stat/"+sharp) and not b.fields.has("edit_"+key),"Respect both stat and modifier locks in Stats")
 	b.cancel()
 	check(initial==book.data(),"Cancel discards the Stats draft")
 	b.start(book,"Weapons","iron_axe")
 	b.open_group("Stats")
-	var direct := "modifier/iron_axe/boost_strength/iron_axe/boost_strength"
+	var direct := "modifier/iron_axe/"+strength+"/iron_axe/"+strength
 	b.fields.wielder_rules.pressed.emit()
 	check(b.fields["value_"+direct].text=="+5 pts" and not b.fields.has("total_stat/strength"),"Show the axe’s Strength bonus without creating a wielder")
 	b.fields["edit_"+direct].pressed.emit()
-	b.fields[direct].value = 10
+	b.fields["amount_"+direct].value = 10
 	b.fields["confirm_"+direct].pressed.emit()
-	b.fields["edit_"+key].pressed.emit()
-	b.fields[key].value = 22
-	b.fields["confirm_"+key].pressed.emit()
 	b.fields.edit_base_base_damage.pressed.emit()
 	b.fields.base_damage.value = 89
 	b.fields.confirm_base_base_damage.pressed.emit()
@@ -718,12 +620,12 @@ func stats_checks(builder) -> void:
 	check(saved.restore_data(Book.Ids.new().encode(book.data())),"Reload the saved stats")
 	b.start(saved,"Weapons","iron_axe")
 	b.open_group("Stats")
-	check(b.fields.total_base_damage.text=="106 pts","Base and bonus survive reopening")
+	check(b.fields.total_base_damage.text=="99 pts","Base and bonus survive reopening")
 	b.open_group("Modifiers")
-	check(b.fields["value_"+direct].text=="+10 pts" and b.fields["value_"+key].text=="+22 pts","Both assignments survive in Modifiers")
+	check(b.fields["value_"+direct].text=="+10 pts" and b.fields.has("mods_From traits"),"Both assignments survive in Modifiers")
 	b.open_group("Traits")
 	b.fields.trait_heavy_hitter.pressed.emit()
-	check(b.fields["value_"+key].text=="+22 pts","Traits shows the saved override")
+	check(b.fields["value_"+key].text=="+15 pts","Traits shows the inherited bonus")
 	b.cancel()
 	b.queue_free()
 
@@ -801,6 +703,8 @@ func run() -> void:
 	b.fields.trait_name.text_changed.emit("Winter edge II")
 	b.fields.create_trait.pressed.emit()
 	check(b.work.values("winter_edge_ii").damage_amount==30 and b.work.values("winter_edge").damage_amount==20,"Variant uses displayed numbers")
+	check(b.work.values("iron_axe").traits.size()==2,"A variant leaves the original active")
+	b.work.edit_field("iron_axe","traits",["winter_edge_ii"])
 	b.open_group("Traits")
 	await capture("weapon-traits")
 	b.open_group("Damage")

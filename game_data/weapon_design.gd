@@ -206,85 +206,59 @@ static func overview(book, weapon: String, keys: Array, owned := {}) -> Dictiona
 
 # Apply the weapon stat graph once, then split the resulting damage by type.
 # Both editors use this report. Stats can supply its already calculated row.
-static func damage(book, weapon: String, base_row := {}) -> Dictionary:
+static func damage(book, weapon: String, base_row := {}, context := {}) -> Dictionary:
 	if not base_row: base_row = overview(book,weapon,["base_damage"]).base_damage
-	var data: Dictionary = book.values(weapon)
-	var primary: String = data.get("primary_damage","Slashing")
-	var original: float = base_row.total
-	var low := {primary:original}
-	var high := low.duplicate()
-	var sources := {}
-	var changes := {}
-	var rules := []
-	var inactive := []
-	var piercing := {}
-	var converted := 0.0
+	var primary: String = book.values(weapon).get("primary_damage","Slashing")
 	var traits: Dictionary = book.Entries.resolve(book,weapon,"traits")
+	var report := {"base_row":base_row,"low":{},"high":{},"sources":{},"inactive":[],
+		"rules":[],"total":0.0,"maximum":0.0,"penetration":{},"conflict":false,"portions":[]}
 	for key in traits.ids:
 		var item: Dictionary = book.values(key).merged(traits.settings.get(key,{}),true)
-		var dest: String = item.damage_type
 		var entry := effective_penetration(book,weapon,key,item)
-		if entry.percent or entry.points: piercing[key] = entry
-		var op: String = item.damage_rule
-		if op == "None": continue
-		var amount: float = item.damage_amount
-		var line := {"id":key,"data":item,"low":0.0,"high":0.0,"basis_low":0.0,"basis_high":0.0,"limited":false,
-			"grants":traits.active.filter(func(g): return g.id==key)}
-		if op == "Increase or decrease":
-			changes[key] = line
-			continue
-		rules.append(line)
-		var upper: float = maxf(amount,item.damage_max)
-		if op != "Add damage":
-			if not matches_damage(item.damage_source, primary):
-				inactive.append(key)
-				continue
-			line.basis_low = original
-			line.basis_high = original
-			amount = original * amount / 100.0
-			upper = amount
-			if op == "Convert damage":
-				converted += item.damage_amount
-				low[primary] -= amount
-				high[primary] -= amount
-		line.low = amount
-		line.high = upper
-		low[dest] = low.get(dest,0.0) + amount
-		high[dest] = high.get(dest,0.0) + upper
-		sources.get_or_add(dest, []).append(key)
-	# Matching percentage changes add together on the same starting amounts.
-	# Record each step's actual change, including the zero damage floor.
-	var rates := {}
-	var start_low := low.duplicate()
-	var start_high := high.duplicate()
-	for key in changes:
-		var line: Dictionary = changes[key]
-		rules.append(line)
-		var found := false
-		for dest in low:
-			if start_high[dest] <= 0 or not matches_damage(line.data.damage_source,dest): continue
-			found = true
-			line.basis_low += start_low[dest]
-			line.basis_high += start_high[dest]
-			var prior: float = rates.get(dest,0.0)
-			rates[dest] = prior + line.data.damage_amount
-			if prior < -100 or rates[dest] < -100: line.limited = true
-			var lower := maxf(0,book.change(start_low[dest],"Percent",rates[dest]))
-			var upper := maxf(0,book.change(start_high[dest],"Percent",rates[dest]))
-			line.low += lower - low[dest]
-			line.high += upper - high[dest]
-			low[dest] = lower
-			high[dest] = upper
-			sources.get_or_add(dest, []).append(key)
-		if not found: inactive.append(key)
-	var total := 0.0
-	var maximum := 0.0
-	for kind in low:
-		total += low[kind]
-		maximum += high[kind]
-	return {"base_row":base_row,"low":low,"high":high,"sources":sources,"inactive":inactive,
-		"rules":rules,"total":total,"maximum":maximum,"penetration":piercing,
-		"conflict":converted > 100.0 and not is_equal_approx(converted,100.0)}
+		if entry.percent or entry.points: report.penetration[key] = entry
+		if item.damage_rule=="None": continue
+		var line := _line(key,item)
+		line.grants = traits.active.filter(func(g): return g.id==key)
+		report.rules.append(line)
+	var ctx: Dictionary = context if context else book.Targets.context(book,"",weapon)
+	var graph = ctx.get("graph")
+	if not graph:
+		var request: Dictionary = book.Targets.prepare(book,ctx,weapon,"Weapons",book.values(weapon))
+		graph = request.graph
+	var supported := [primary]
+	for rule in report.rules:
+		if rule.data.damage_rule in ["Add damage","Convert damage","Gain additional damage"]:
+			supported.append(rule.data.damage_type)
+	for grant in ctx.grants:
+		if book.record(grant.owner).get("kind")=="Traits" and grant.mod.get("damage_mode") in ["Convert damage","Gain additional damage"]:
+			if book.Targets.check(book,grant.mod,grant.owner,weapon,ctx).state=="Applied": supported.append(grant.mod.damage_type)
+	for grant in ctx.grants:
+		var mod: Dictionary = grant.mod
+		if mod.get("damage_mode","None")=="None": continue
+		var check: Dictionary = book.Targets.check(book,mod,grant.owner,weapon,ctx)
+		var calculated: Dictionary = graph.scaled(weapon,mod)
+		var operation: String = mod.damage_mode
+		if operation=="Adjust": operation = "Increase or decrease" if mod.operation=="Percent" else "Points"
+		var item := {"damage_rule":operation,"damage_type":mod.damage_type,"damage_source":mod.damage_source,
+			"damage_amount":calculated.amount,"damage_max":calculated.get("amount_max",0),"allow_damage_override":false}
+		var line := _line(grant.id,item)
+		line.modifier = grant
+		line.calculated = calculated
+		if operation in ["Convert damage","Gain additional damage"] and mod.damage_type not in supported:
+			line.reason = "Add a trait that supplies "+mod.damage_type.to_lower()+" damage or define the transfer on a trait."
+		if check.state!="Applied": line.reason = check.reason
+		if grant.token in ctx.get("disabled",[]): line.reason = "Disabled"
+		if calculated.has("unavailable"): line.reason = calculated.unavailable
+		if operation=="Convert damage" and grant.get("friendly",false) and not grant.get("accepted",false):
+			line.reason = "Waiting for permission to convert damage"
+		report.rules.append(line)
+	preload("res://game_data/damage_parts.gd").resolve(report,primary,ctx.get("rng"))
+	return report
+
+
+static func _line(key: String, item: Dictionary) -> Dictionary:
+	return {"id":key,"data":item,"low":0.0,"high":0.0,"basis_low":0.0,"basis_high":0.0,
+		"limited":false,"grants":[],"matched":false,"reason":"","shares":{}}
 
 
 static func matches_damage(category: String, kind: String) -> bool:

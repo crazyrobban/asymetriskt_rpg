@@ -89,6 +89,10 @@ static func fields(kind: String) -> Dictionary:
 			"limit": [0, 0, 1000000, 1, ""], "value_source": ["Automatic", ["Automatic", "Base"]]}
 	elif kind == "Modifiers":
 		f = {"stat": ["strength", "@Stats"], "operation": ["Add", OPS], "amount": [5, -10000, 10000, 0.1, ""],
+			"input_mode":["",["","Fixed","Range","Scaled","Formula"]], "numeric_only":[false], "ranged":[false], "amount_max":[0,-10000,10000,0.1,""],
+			"damage_mode":["None",["None","Adjust","Convert damage","Gain additional damage"]],
+			"damage_source":["Slashing",Gear.SOURCES], "damage_type":["Frost",Gear.DAMAGE],
+			"assignment":["Automatic",["Automatic","Manual","Excluded"]], "stack_group":["","@Stacking groups"],
 			"scale_stat": ["", "@Stats"], "scale_owner": ["Same owner", Calc.SOURCES], "read_value": ["Effective", Calc.READS],
 			"formula": ["", "@Formulas"], "arguments": ["","text"],
 			"stage": ["Automatic", Calc.STAGES], "polarity": ["Automatic", Calc.TYPES], "force_base": [false],

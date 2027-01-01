@@ -2,7 +2,6 @@ extends "res://tools/game_lab/weapon_setup.gd"
 ## Property pages stay in the same editing session until Save or Cancel.
 const LINKS := Gear.LINKS
 const ModifierNames := preload("res://tools/game_lab/modifier_names.gd")
-var modifier_edit := {}
 const Scope := preload("res://tools/game_lab/weapon_scope.gd")
 var scope := Scope.new()
 var nested_type := false
@@ -116,6 +115,7 @@ func _marks() -> void:
 		elif title in ["Skills", "Animations"]:
 			dirty = row.moves != initial.moves
 			keys.append("moveset")
+		if title in ["Modifiers","Stats","Damage"] and row.get("local_entries",{})!=initial.get("local_entries",{}): dirty = true
 		for key in keys:
 			if row.fields.get(key) != initial.fields.get(key) or Book.Entries.rule(row, key) != Book.Entries.rule(initial, key): dirty = true
 		b.text = "  " + _page_label(title) + ("    •" if dirty else "")

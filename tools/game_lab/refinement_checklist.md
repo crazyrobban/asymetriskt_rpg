@@ -24,7 +24,7 @@ The architecture audit puts the data model first. Keep the existing beta usable 
 - [x] 6. Support [local and reusable entries](#local-and-reusable-resources) with stable identities. Promote Ignite to a shared effect and check that it still rolls once.
 - [x] 7. Add Stage 2 of [individual publishing](#individual-publishing) with separate draft validation, [confirmation](#confirmation-and-review-history), batch dependency checks and inherited impact reports. Preserve incomplete drafts and review only affected values when a source changes.
 
-RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 playtest baseline](README.md#playtest-baseline-rpg-148) retains 112 definitions and moves armour examples into tests. Preserve axe settings, animations, characters and Playtest through the remaining steps. Use version 7 backups for imports. Earlier drafts can be converted in the RPG-147 checkout.
+RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 playtest baseline](README.md#playtest-baseline-rpg-148) retained 112 definitions and moved armour examples into tests. RPG-171 removes the three reviewed starter modifiers, leaving 109. Preserve axe settings, animations, characters and Playtest through the remaining steps. Use version 7 backups for imports. Earlier drafts can be converted in the RPG-147 checkout.
 
 ### Phase 2 — Calculations
 
@@ -718,7 +718,7 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 ### Primary damage type and additional damage
 
 - [x] Share [one weapon damage calculation](README.md#compare-weapon-damage-in-stats-and-damage) between **Stats** and **Damage**. Show base, source, change and total. On 80 slashing, Heavy Hitter at +10% gives 88. A +10 base modifier makes that 90 + 9 = 99. Exclude wielder bonuses.
-- [x] Edit the same modifier or exposed trait value from either window. Test confirm, cancel, automatic inheritance, individual resets, locked values, sibling axes and save/reopen. Verify that only the chosen range endpoint resets and that conversions above 100% hide the invalid total in both windows.
+- [x] Edit the same modifier or exposed trait value from either window. Test confirm, cancel, automatic inheritance, individual resets, locked values, sibling axes and save/reopen. Verify that only the chosen range endpoint resets on a directly assigned trait. RPG-171 shows the proportional result when conversions exceed 100% in either window.
 
 - [ ] Choose exactly one **Primary physical damage type** on each weapon type. Try Great Axe with Slashing. In **Weapons → Damage**, show **Slashing · Inherited from Great Axe** as read-only during creation and editing. Allow the base amount to be overridden and reset. Verify that a change on the type reaches every axe, including one with a different base amount.
 - [ ] Use [traits](#weapon-traits-and-linked-properties) for permanent [damage additions and conversions](#damage-modifiers-in-the-trait-editor), including other physical damage types. Assign a trait on the weapon or inherit it from its type or material. Remove direct damage type additions from the weapon editor. Show each damage type, amount, linked source and the total before defences. Keep the primary type visible even after full conversion.
@@ -740,7 +740,7 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 - [ ] Where a modifier reads existing damage, allow one type such as **Slashing**, **Piercing**, **Blunt** or **Frost**, or a category such as **All physical damage**, **All elemental damage** or **All damage**. For additions and conversions, specify the single damage type produced. Try Deep Freeze gaining 20% of all physical damage as frost on an axe, spear and hammer.
 - [ ] Keep an increase or decrease visible when its damage type is missing. Show “This axe has no blunt damage to increase.” Add a second trait granting 20 blunt and check that the existing 25% increase now gives 25 blunt. Remove that trait and verify the bonus stops applying. The original 80 slashing stays unchanged.
 - [ ] Let the trait designer expose [numeric settings](#assign-a-trait-and-override-individual-settings) such as amounts, range limits and percentages. Keep the behaviour, source category and damage types on the trait definition.
-- [ ] When eligible conversions exceed 100% of an original type, warn and distribute the available amount proportionally. Preserve requested values and show effective shares. See [the modifier checks](#modifier-editor-acceptance-checks).
+- [x] When eligible conversions exceed 100% of an original type, warn and distribute the available amount proportionally. Preserve requested values and show effective shares. See [the modifier checks](#modifier-editor-acceptance-checks).
 
 ### Verify damage origin
 
@@ -1151,22 +1151,24 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 
 ### Modifier editor acceptance checks
 
-- [x] Record [the 17 modifier decisions](modifier_editor_scope.md). The design is agreed. The implementation and checks below remain open.
-- [ ] Verify the [clean start inventory](modifier_editor_scope.md#clean-start-inventory) against the working library and seeds. Remove the three starter modifiers and their four assignments. Check 109 remaining editable definitions from the original 112, no broken references and no standalone modifier category. Verify Gruk’s updated baseline. Recreate needed test cases in isolated fixtures. Preserve unrelated work, old backups and published data.
-- [ ] Start with zero saved modifiers. Add a compatible Corruption resistance stat and verify the owner’s property picker offers it without a new modifier definition. Test point increases, percentage points, relative percentages, bounds, locked controls and incompatible targets.
-- [ ] Try fixed, ranged, scaled and formula inputs. Roll two 4–10 ranges independently. Check 8–20 in the preview. With 20 base Strength, 30 persistent and 36 current, a factor of 0.5 adds 10, 15 or 18. Verify a circular calculation explains the cycle and blocks publication. Save an incomplete draft safely.
-- [ ] Test an inactive frost modifier before, during and after a trait supplies frost damage. Explain the missing property. Permit publication of an otherwise valid inactive modifier. Keep activation separate from selections. Verify specific, all-compatible and selected targets. Test automatic stacking, an explicit group where supported, suppressed values and independent duplicates.
-- [ ] Verify [damage origin](#verify-damage-origin) and percentage limits. On 80 slashing, requests of 50%, 50% and 25% become 40%, 40% and 20%, producing 32, 32 and 16 points. Remove the third source and verify the original two shares return to 50%. Reject a friendly conversion by default while retaining independent benefits. Test consent and hostile rules with their gameplay consumers.
-- [ ] Inspect the source groups, collapsed counts and warnings. Check immediate property search, a suggested name without an amount, custom naming, field guide, inline and expanded editing, duplicate, remove and [whole-entry inheritance](#inherit-individual-entries). Test an edit from 10% to 15% to 20%. Both comparisons must use 10% until Confirm. Cancel must leave the baseline intact. Reopen after saving and compare Stats and Damage.
+- [x] Record [the 17 modifier decisions](modifier_editor_scope.md). See the [isolated calculation and release checks](../../tests/game_lab_modifiers.gd) and [weapon walkthrough](../../tests/game_lab_weapon_design.gd).
+- [x] Verify the [clean start inventory](modifier_editor_scope.md#clean-start-inventory) against the working library and seeds. Remove the three starter modifiers and their four assignments. Check 109 remaining editable definitions from the original 112, no broken references and no standalone modifier category. Verify Gruk’s updated baseline. Recreate needed test cases in isolated fixtures. Preserve unrelated work, old backups and published data.
+- [x] Start with zero saved modifiers. Add a compatible Corruption resistance stat and verify the owner’s property picker offers it without a new modifier definition. Test point increases, percentage points, relative percentages, bounds, locked controls and incompatible targets.
+- [x] Try fixed, ranged, scaled and formula inputs. Roll two 4–10 ranges independently. Check 8–20 in the preview. With 20 base Strength, 30 persistent and 36 current, a factor of 0.5 adds 10, 15 or 18. Verify a circular calculation explains the cycle and blocks publication. Save an incomplete draft safely.
+- [x] Test an inactive frost modifier before, during and after a trait supplies frost damage. Explain the missing property. Permit publication of an otherwise valid inactive modifier. Keep activation separate from selections. Verify specific, all-compatible and selected targets. Test automatic stacking, an explicit group where supported, suppressed values and independent duplicates.
+- [x] Verify [damage origin](#verify-damage-origin) and percentage limits. On 80 slashing, requests of 50%, 50% and 25% become 40%, 40% and 20%, producing 32, 32 and 16 points. Remove the third source and verify the original two shares return to 50%. Reject a friendly conversion by default while retaining independent benefits.
+- [ ] Verify consent and hostile rules with their gameplay consumers. The calculation accepts an explicit decision. The multiplayer consent interface remains open.
+- [x] Inspect the source groups, collapsed counts and warnings. Check immediate property search, a suggested name without an amount, custom naming, field guide, inline and expanded editing, duplicate, remove and [whole-entry inheritance](#inherit-individual-entries). Test an edit from 10% to 15% to 20%. Both comparisons must use 10% until Confirm. Cancel must leave the baseline intact. Reopen after saving and compare Stats and Damage.
 - [ ] Once traits support activation, test a trait-wide requirement and multiple matching groups. Show simultaneous matches. Verify that only active groups contribute and explicit exclusions work. Confirm the timing and value source in Playtest when supported.
 
 ### Verify conditional bonuses
 
 - [x] Record [which system owns a conditional bonus](README.md#conditional-bonuses). Modifiers change existing numbers. Traits grant capabilities and control passive activation. Triggers identify events, effects perform actions and statuses own ongoing changes.
-- [ ] Check that new modifiers and their assignments have no activation condition. Recreate the low-health example as an isolated trait test once trait activation is available.
+- [x] Check that new modifiers and their assignments have no activation condition.
+- [ ] Recreate the low-health example as an isolated trait test once trait activation is available.
 - [ ] Give Cold Blooded an optional activation condition. Check Erik’s 80 damage against an ordinary target and 96 against a Chilled one. With no condition, the trait stays active while granted. Confirm a direct bonus follows its source without a separate activation condition.
 - [ ] In Steps 13 and 14, verify a qualifying hit restores 10 stamina once. Separately test a hit that grants Frost Fury for five seconds. Let Chilled expire first and confirm Erik keeps the bonus until Frost Fury expires.
-- [ ] Verify Frozen Edge grants 4–10 frost damage and +50% frost damage produces 6–15. Remove the last frost source. The modifier must stay inactive and cannot create frost damage. Use shared range handling for traits and modifiers.
+- [x] Verify Frozen Edge grants 4–10 frost damage and +50% frost damage produces 6–15. Remove the last frost source. The modifier must stay inactive and cannot create frost damage. Use shared range handling for traits and modifiers.
 
 ### Choose where to edit
 

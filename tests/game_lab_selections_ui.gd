@@ -70,7 +70,10 @@ func run() -> void:
 	d.jump("frost")
 	var m = d.modifiers
 	m.start(d)
+	m._change_kind("Skills")
 	m.cfg.mode = "All"
+	m.mod.operation = "Percent"
+	m.mod.amount = 20
 	m.mod.selection = selection
 	m._change_kind("Characters")
 	check(not m.mod.selection, "Keep selection on compatible targets only")

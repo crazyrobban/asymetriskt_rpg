@@ -1,18 +1,11 @@
 extends RefCounted
 ## Names describe the operation. Only the value column formats its magnitude.
+static func property(book, data: Dictionary) -> String:
+	return preload("res://game_data/modifier_rules.gd").property(book,data)
+
+
 static func suggest(book, data: Dictionary) -> String:
-	var stat: String = book.title(data.stat).to_lower()
-	if data.get("scope","") and data.stat=="bonus_damage":
-		stat = book.title(data.scope).to_lower()+" damage"
-	if data.get("formula","") or data.get("scale_stat",""): return (stat+" adjustment").capitalize()
-	match data.operation:
-		"Add","Subtract","Percent":
-			var amount: float = -data.amount if data.operation=="Subtract" else data.amount
-			return ("Reduced " if amount<0 else "Increased ")+stat
-		"Multiply": return (stat+" multiplier").capitalize()
-		"Set base": return "Base "+stat
-		"Minimum","Maximum": return data.operation+" "+stat
-	return "Fixed "+stat
+	return preload("res://game_data/modifier_rules.gd").suggest(book,data)
 
 
 static func title(book, key: String) -> String:
@@ -40,6 +33,9 @@ static func unit(book, data: Dictionary) -> String:
 
 static func value(book, data: Dictionary, amount: float) -> String:
 	if data.formula and data.scale_stat: return "Calculated"
+	if data.get("ranged",false):
+		var fixed := data.merged({"ranged":false},true)
+		return value(book,fixed,amount)+"–"+value(book,fixed,data.amount_max)
 	var suffix := unit(book,data)
 	if data.formula: return "Input "+str(amount)
 	if suffix=="×": return "×"+str(amount)

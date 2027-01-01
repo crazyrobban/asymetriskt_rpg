@@ -1,6 +1,14 @@
 # Modifier editor scope review
 
-**Design agreed through decision 17. Implementation pending.** This review supersedes earlier plans for a standalone modifier library, inherited modifier overrides and migration of the three starter modifiers. The [beta walkthrough](README.md#shared-and-local-modifiers) describes the software before this change.
+**RPG-171 implementation.** The [walkthrough](README.md#change-a-modifier-on-one-weapon) covers local editing. [Acceptance checks](refinement_checklist.md#modifier-editor-acceptance-checks) distinguish verified editor behaviour from follow-on work. Trait activation, timed statuses, combat integration and multiplayer permissions remain with their owning systems.
+
+## Implementation boundaries
+
+Godot supplies the controls, focus, scrolling, resource storage and optional random stream. The [modifier rules](../../game_data/modifier_rules.gd) discover properties, validate numerical choices and apply compatible stacking groups. The [stat graph](../../game_data/stat_graph.gd) resolves dependencies. The [damage report](../../game_data/damage_parts.gd) keeps the starting amounts separate from transfers. The full owner form and inline card use the same staged edit. Temporary examples, rolls and decisions about incoming conversions stay outside saved definitions.
+
+The clean start preserves the internal modifier type for embedded data and earlier files. New modifiers have no condition fields in the interface. An inactive damage adjustment can publish, while a circular calculation or a selection with an activation condition blocks release. A direct weapon transfer needs a destination type supplied by the weapon or a trait. A transfer on a trait can introduce that type.
+
+The [checks](../../tests/game_lab_modifiers.gd) use independent drafts and an isolated release. A roll requires a consumer-supplied random stream. The static report evaluates range endpoints. It does not estimate probability distributions or search for interior extrema of arbitrary formulas. Step 15 owns the activation of conditional groups. Event timing, resistance checks and player consent need their corresponding gameplay consumers.
 
 ## Architectural rule
 

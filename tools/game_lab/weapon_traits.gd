@@ -1,7 +1,6 @@
 extends "res://tools/game_lab/weapon_workspace.gd"
 ## Trait changes are part of the private weapon draft. No per-effect enable flags.
 const ModifierList := preload("res://tools/game_lab/weapon_modifier_list.gd")
-var replacing := ""
 var adding_effect := false
 
 
@@ -17,7 +16,7 @@ func _design_page(title: String) -> bool:
 			_trait_list()
 		"Trait": _trait()
 		"New trait","Create a variant": _create_trait(title)
-		"Replace trait","Find a trait": _pick_trait(title)
+		"Find a trait": _pick_trait(title)
 		"Edit trait": _trait_editor()
 		"Add effect": _effect_choices()
 		"New effect": _new_effect()
@@ -68,8 +67,6 @@ func _trait_list() -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_action("Create a variant",280,145,_new_trait_page.bind(k,false))
 		scope.info(self,430,"Create a variant")
-		_action("Replace",475,80,_replace_page.bind(k))
-		scope.info(self,560,"Replace")
 		y += 39
 		_line("From "+", ".join(sources)+"   ·   "+_contents(k),MINT)
 		var check := Design.compatibility(work,grants.ids,k)
@@ -78,7 +75,7 @@ func _trait_list() -> void:
 	if grants.disabled and _fold("disabled_traits","Disabled traits  ("+str(grants.disabled.size())+")"):
 		for g in grants.disabled:
 			_action("Restore "+work.title(g.id)+"   ·   "+work.title(g.source),10,580,func():
-				Design.restore(work,id,g.id)
+				Book.Entries.enable(work,id,"traits",g.source,g.id,true)
 				_refresh())
 			y += 40
 
@@ -95,11 +92,6 @@ func _contents(k: String) -> String:
 	var entry := Design.effective_penetration(work,id,k,data)
 	if entry.percent or entry.points: parts.append(_penetration_text(entry))
 	return ", ".join(parts) if parts else "No bonuses yet"
-
-
-func _replace_page(k: String) -> void:
-	replacing = k
-	_enter("Replace trait")
 
 
 func _new_trait_page(source: String, with_effect: bool) -> void:
@@ -132,8 +124,7 @@ func _create_trait(title: String) -> void:
 		if not copy: return
 		if original:
 			Design.apply_variant(work,id,original,copy)
-			Design.replace(work,id,original,copy)
-		else: work.edit_field(id,"traits",work.values(id).traits+[copy])
+		work.edit_field(id,"traits",work.values(id).traits+[copy])
 		draft_name = ""
 		_finish_trait(copy)
 		_enter("Edit trait",copy)
@@ -144,16 +135,13 @@ func _create_trait(title: String) -> void:
 func _pick_trait(title: String) -> void:
 	_back_row()
 	var current: Array = work.values(id).traits.duplicate()
-	if title == "Replace trait":
-		current.erase(replacing)
-		_line("Replacing "+work.title(replacing)+" changes these benefits: "+_contents(replacing),GOLD)
 	var search := _text_input("find","Search by trait or effect",draft_name,func(t): draft_name = t,445)
 	y -= 43
 	_action("Find",465,122,_refresh)
 	y += 46
 	search.text_submitted.connect(func(_t): _refresh())
 	for k in work.ids("Traits"):
-		if k in current or (title == "Replace trait" and k == replacing): continue
+		if k in current: continue
 		var details := _contents(k)
 		if title == "Find a trait" and work.values(k).effects.is_empty(): continue
 		var words := [work.title(k),details]
@@ -163,10 +151,8 @@ func _pick_trait(title: String) -> void:
 		if not draft_name.is_empty() and " ".join(words).findn(draft_name)<0: continue
 		var issues := Design.compatibility(work,current,k)
 		var b := _action(work.title(k),10,540,func():
-			if title == "Replace trait": _confirm_change(replacing,k)
-			else:
-				Design.restore(work,id,k)
-				_finish_trait(k),"choose_"+k)
+			Design.restore(work,id,k)
+			_finish_trait(k),"choose_"+k)
 		b.disabled = not issues.errors.is_empty()
 		y += 40
 		_line(details)
@@ -201,12 +187,10 @@ func _trait() -> void:
 	var grants := Book.Entries.resolve(work,id,"traits")
 	heading.text = work.title(key)
 	_back_row()
-	_help("This weapon type" if is_type else "This weapon","Only exposed numbers can be changed here. Reset each change independently. To change the effect itself, replace the trait or create a variant.",
+	_help("This weapon type" if is_type else "This weapon","Inherited traits can be disabled. Create a variant to add an independent trait. The original stays active until disabled or removed.",
 		"Editing a shared definition affects other users. Creating a variant leaves them unchanged.")
 	_action("Create a variant",10,174,_new_trait_page.bind(key,false),"variant")
 	scope.info(self,190,"Create a variant")
-	_action("Replace trait",245,158,_replace_page.bind(key))
-	scope.info(self,409,"Replace")
 	y += 48
 	for g in grants.active:
 		if g.id != key: continue
@@ -274,6 +258,9 @@ func _param(g: Dictionary, field: String, fx := "") -> void:
 	var base = _inherited_param(g,field,fx)
 	var spec = work.properties("Effects" if fx else "Traits")[field]
 	var value = g.params.get(key,base)
+	if g.source!=id:
+		_line(field.capitalize()+"   ·   "+str(value)+" "+spec.unit+"   ·   Locked by "+work.title(g.source))
+		return
 	var reset := _action("Reset",477,108,func():
 		Book.Entries.override_value(work,id,"traits",g.source,g.id,field,base,fx)
 		_refresh(),"reset_"+key)
@@ -324,6 +311,10 @@ func _trait_editor() -> void:
 	y += 43
 	for section in ["effects","modifiers","grants","required_traits","incompatible_traits","warn_traits"]:
 		if section == "required_traits" and not _fold("compatibility","Compatibility"): break
+		if section=="modifiers":
+			_bar("Modifiers")
+			ModifierList.owner_page(self,k)
+			continue
 		var target: String = work.properties("Traits")[section].target_kind
 		var candidates := work.ids(target).filter(func(t): return t != k and t not in data[section])
 		_bar("Granted skills" if section=="grants" else section.capitalize())
@@ -338,9 +329,7 @@ func _trait_editor() -> void:
 		var attach := func(t):
 			work.edit_field(k,section,data[section]+[t])
 			_refresh()
-		if section=="modifiers":
-			fields[section] = ModifierList.picker_for(self,candidates,"+ Link from "+target,attach)
-		else: fields[section] = _pick_one(candidates,"+ Link from "+target,attach)
+		fields[section] = _pick_one(candidates,"+ Link from "+target,attach)
 	if data.warn_traits: _control(k,"compatibility_note")
 	_bar("Damage modifier")
 	_control(k,"damage_rule","Behaviour")

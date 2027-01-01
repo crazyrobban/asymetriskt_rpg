@@ -146,11 +146,12 @@ func _save() -> void:
 	var row: Dictionary = work.rows[id]
 	row.title = row.title.strip_edges()
 	var issue := _issue()
-	if not issue: issue = work.validate()
+	if not issue: issue = work.validate(true,true)
 	if issue:
 		_warn(issue)
 		return
-	if not _commit(): return
+	var bindings := work.stat_ids().filter(func(k): return k not in live.rows)
+	if not _commit(bindings): return
 	if returning:
 		form[returning] = id
 		returning = ""

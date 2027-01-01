@@ -40,7 +40,10 @@ func run() -> void:
 	ed.close()
 	check(book.snapshot() == before, "Cancel leaves no field definitions behind")
 	ed.start(d)
-	ed.actor = "erik"
+	ed._change_kind("Skills")
+	ed.cfg.mode = "Specific"
+	ed.mod.operation = "Percent"
+	ed.mod.amount = 20
 	ed.folded.Matching = true
 	ed.folded.Skipped = true
 	ed._add("include", book.Targets.one(book, "heavy"))
@@ -71,35 +74,25 @@ func run() -> void:
 	ed.mod.amount = 25
 	ed.commit()
 	check(stats.attack("erik", "frost", "heavy").damage == 125, "Edit local")
-	ed.promote(d, use.id, "Power")
-	check(book.record(use.id).shared != "", "Promote")
-	ed.start(d, book.Entries.resolve(book, "frost", "modifiers").active.back())
-	ed.mod.amount = 50
+	var copy: String = book.Local.duplicate_entry(book,"frost","modifiers",use.id)
+	check(copy!=use.id and book.values(copy).amount==25,"Independent local duplicate")
+	ed.start(d,book.Entries.resolve(book,"frost","modifiers").active.back())
+	ed.amount_input.value = 50
 	ed.commit()
-	check(stats.attack("erik", "frost", "heavy").damage == 150 and book.values(book.record(use.id).shared).amount == 25, "Independent overrides")
-	d.jump(book.record(use.id).shared, "Modifiers")
-	d.back()
-	check(d.selected == "frost" and d.section == "Modifiers", "Back to owner")
-	d.jump("boost_strength","Modifiers")
-	d.prompt("New")
-	d.ask_name.hide()
-	d.named()
-	check(ed.creating and ed.title_input.placeholder_text=="Increased strength","Suggest a name for a new modifier")
+	check(book.values(use.id).amount==25 and book.values(copy).amount==50,"Edits do not change the original")
+	ed.start(d)
+	ed._change_kind("Characters")
+	check(ed.title_input.placeholder_text=="Increased strength","Suggest amount-free name")
+	ed.amount_input.value = 10
+	check(ed.comparison.after.related.carry_capacity.effective==80,"Preview indirect carry capacity without an actor")
 	ed.mod.stat = "stamina"
 	ed.mod.operation = "Subtract"
 	ed.draw()
 	check(ed.title_input.placeholder_text=="Reduced stamina","Follow stat and operation changes")
+	ed.custom_title = "Winter training"
+	ed.amount_input.value = 18
 	ed.commit()
-	check(book.title(d.selected)=="Reduced stamina","Apply the suggested name")
-	d.prompt("New")
-	d.input.text = "Winter training"
-	d.ask_name.hide()
-	d.named()
-	ed.mod.amount = 18
-	ed.draw()
-	check(ed.title_input.text=="Winter training","Keep the custom name while changing the amount")
-	ed.commit()
-	check(book.title(d.selected)=="Winter training","Apply the custom name")
+	check(book.title(book.values("frost").modifiers.back())=="Winter training","Keep a custom name")
 	print("Modifier editor checks complete, %d failures" % failures)
 	lab.queue_free()
 	await process_frame

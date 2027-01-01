@@ -264,6 +264,7 @@ static func _clear_patch(edit: Dictionary, target: String, source: String) -> vo
 # Reusable entries accept any schema-valid field. Other resource kinds
 # retain the original numeric parameter rules.
 static func override_value(book, id: String, key: String, source: String, target: String, field: String, value: Variant, effect := "") -> bool:
+	if key=="modifiers" and book.values(target).get("numeric_only",false): return false
 	var spec = book.properties(book.record(target).kind).get(field)
 	var base_value = book.values(target).get(field)
 	if effect:
@@ -279,7 +280,7 @@ static func override_value(book, id: String, key: String, source: String, target
 
 
 static func name_modifier(book, id: String, grant: Dictionary, assignment: Dictionary, caption: String) -> bool:
-	if caption.length()>55: return false
+	if caption.length()>55 or book.values(grant.id).get("numeric_only",false): return false
 	if not assignment:
 		return override_value(book,id,"modifiers",grant.source,grant.id,"weapon_label",caption)
 	var field: String = book.Weapons.modifier_key(book,grant)+":name"
@@ -288,6 +289,7 @@ static func name_modifier(book, id: String, grant: Dictionary, assignment: Dicti
 
 
 static func override_modifier(book, id: String, grant: Dictionary, assignment: Dictionary, amount: float) -> bool:
+	if book.values(grant.id).get("numeric_only",false): return false
 	var owner: String = id if not assignment else assignment.id
 	if not book._valid_property(book.properties("Modifiers").amount,amount): return false
 	for current in resolve(book,owner,"modifiers").active:

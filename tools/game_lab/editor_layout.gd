@@ -14,7 +14,6 @@ const SECTIONS := {
 	"Effects": {"Group": ["assignment", "stack_group", "stack_priority"], "Activation": ["trigger", "target", "condition"],
 		"Change": ["stat", "operation", "polarity", "force_base", "stage", "amount"], "Timing": ["chance", "duration", "interval"],
 		"Stacking": ["stacking", "max_stacks"]},
-	"Modifiers": {"Change": ["stat", "operation", "amount", "scale_stat", "scale_owner", "read_value", "formula", "arguments", "stage", "polarity", "force_base"], "Rules": ["condition", "scope"]},
 	"Characters": {"Weapon": ["weapon"], "Identity": ["race", "class_id", "subclass", "traits", "perks"],
 		"Equipment": ["armour", "accessories"], "Build": ["stat_set", "skills", "consumable"],
 		"AI behaviour": ["personality", "behaviour"], "Generation": ["level", "seed"]}
@@ -31,7 +30,7 @@ const HINTS := {
 	"windup": "Time spent drawing back. More time gives you longer to react.",
 	"stagger": "Base time the opponent reels after a hit.",
 	"effects": "Attach reusable effects. Check the trigger, target and chance on each definition.",
-	"modifiers": "Modifiers can change a stat when their conditions are met. Open a modifier to see who or what it affects.",
+	"modifiers": "Modifiers adjust numbers. Use a trait to control when a bonus is active.",
 	"multiplier": "How much each point of the chosen stat adds to this value.",
 	"moveset": "Share actions between weapon types. Individual weapons can change any slot.",
 	"bound": "This weapon supplies settings for the playable axe. Publish and restart the game to use the changes.",

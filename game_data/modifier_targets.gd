@@ -148,13 +148,15 @@ static func compatible(kind: String, other: String) -> bool:
 
 static func issue(book, mod: Dictionary) -> String:
 	var cfg: Dictionary = mod.get("targeting", {})
+	var numeric_problem := preload("res://game_data/modifier_rules.gd").issue(book, mod)
+	if numeric_problem: return numeric_problem
 	var formula_problem: String = book.Formulas.issue(book, mod)
 	if formula_problem: return formula_problem
 	if mod.get("stage", "Automatic") != "Automatic" and mod.operation not in ["Add", "Subtract"]:
 		return "Only point adjustments can move between flat and final stages"
 	if mod.get("scale_stat", ""):
 		if mod.scale_stat == mod.stat and mod.get("read_value") != "Base" and mod.get("scale_owner") == "Same owner":
-			return "Circular formula: choose Base or another source stat"
+			return "Circular formula: "+book.title(mod.stat)+" → "+book.title(mod.stat)+". Choose Base or another stat."
 		var kind: String = {"Wielder":"Characters", "Weapon":"Weapons"}.get(mod.scale_owner, cfg.get("kind", ""))
 		if kind and book.Owners.mode(book, mod.scale_stat, kind) == "Incompatible": return "Incompatible scaling source"
 	if mod.get("timing","Automatic") not in book.Timing.choices(book,mod): return "Incompatible condition timing"
@@ -309,7 +311,7 @@ static func collect(book, ctx: Dictionary, id: String, kind: String, trace: Arra
 	var result := {}
 	for grant in ctx.grants:
 		var mod: Dictionary = grant.mod
-		if mod.targeting.kind != kind: continue
+		if mod.targeting.kind != kind or mod.get("damage_mode","None") != "None": continue
 		var verdict := check(book, mod, grant.owner, id, ctx)
 		if kind == "Characters" and not ctx.inputs.has(mod.stat): verdict = {"state": "Inactive", "reason": "Missing stat"}
 		if grant.token in ctx.get("disabled", []): verdict = {"state": "Inactive", "reason": "Preview disabled"}

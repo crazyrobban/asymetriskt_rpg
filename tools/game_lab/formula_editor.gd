@@ -109,6 +109,7 @@ func commit(reusable := false) -> void:
 			id = Book.Local._new(book,book.rows[host.host_id],"Formulas",data,title,"")
 		host.mod.arguments = ""
 		host.mod.formula = id
+		host.value_kind = "Formula"
 		host.draw()
 		close()
 		return

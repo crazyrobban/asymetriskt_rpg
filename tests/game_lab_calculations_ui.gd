@@ -41,6 +41,7 @@ func run() -> void:
 	ed.cfg.mode = "All"
 	ed.mod.operation = "Add"
 	ed.mod.amount = 2
+	ed.value_kind = "Scaled"
 	ed.mod.scale_stat = "strength"
 	ed.mod.scale_owner = "Wielder"
 	ed.mod.stage = "Final"

@@ -12,7 +12,8 @@ static func signature(fx: Dictionary) -> Dictionary:
 
 static func compatible(group: Dictionary, fx: Dictionary) -> bool:
 	if fx.operation not in ["Add","Subtract","Percent"] or fx.get("stage","Automatic") == "Final": return false
-	if fx.stat in ["health","stamina"] or fx.duration <= 0 or fx.interval > 0: return false
+	if fx.stat in ["health","stamina"]: return false
+	if fx.has("duration") and (fx.duration <= 0 or fx.interval > 0): return false
 	var fields := signature(fx)
 	return group.stat == fields.stat and group.direction == fields.direction and group.basis == fields.basis
 
@@ -84,10 +85,11 @@ static func validate(book, draft: bool) -> String:
 static func _match(book, group: Dictionary, id: String, fx: Dictionary) -> Dictionary:
 	var result := {"weight":0, "why":"Same stat, direction and units"}
 	if group.match_tag:
-		if group.match_tag not in fx.tags: return {}
+		if group.match_tag not in fx.get("tags",[]): return {}
 		result.weight += 1
 		result.why += " · " + book.title(group.match_tag)
 	if group.selection:
+		if not fx.has("duration"): return {}
 		var rule: Dictionary = book.values(group.selection)
 		if rule.get("targeting",{}).get("kind") != "Effects": return {}
 		var ref: String = book.record(id).get("shared","")

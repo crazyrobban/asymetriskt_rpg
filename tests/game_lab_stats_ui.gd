@@ -42,16 +42,15 @@ func run() -> void:
 	var actor = d.body.find_children("*", "OptionButton", false, false)[0]
 	actor.item_selected.emit(1 + book.ids("Characters").find("erik"))
 	check(d.stat_editor.actor == "erik" and book.values("erik").weapon == "steel_axe", "Select Erik without equipping")
-	d.stat_editor._bonus(d, "Wielder", ["bonus_damage"])
-	d.choice.confirmed.emit()
-	d.choice.hide()
-	await process_frame
-	var amount = d.body.find_children("*", "SpinBox", false, false)[0]
-	amount.value = 20
+	d.modifiers.start(d)
+	d.modifiers._change_kind("Characters")
+	d.modifiers.mod.stat = "bonus_damage"
+	d.modifiers.mod.amount = 20
+	d.modifiers.commit()
 	await process_frame
 	check(d.Stats.new(book).attack("erik", "frost", "heavy").damage == 120, "Edit a local bonus")
 	await capture("game-lab-stats")
-	d.stat_editor._remove_bonus(d, book.values("frost").modifiers.back())
+	d.modifiers._enable(d,book.Entries.resolve(book,"frost","modifiers").active.back(),false)
 	await process_frame
 	var spin = d.body.find_children("*", "SpinBox", false, false)[0]
 	spin.value = 112

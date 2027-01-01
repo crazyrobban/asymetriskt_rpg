@@ -73,7 +73,7 @@ static func _present(ui, key: String, row: Dictionary, modifiers: Dictionary, fi
 		if ui.group=="Damage" and not cfg.get("overrides",true):
 			ui.fields.base_damage.editable = false
 		row.title = "Damage"
-		if report.conflict: row.problem = "Conversions exceed 100%. Reduce the amount converted by a trait."
+
 	if not _matches(row,modifiers,filter) and not _matches_damage(ui,report,filter): return false
 	_draw_stat(ui,key,row,cfg,modifiers,report)
 	return true
@@ -204,8 +204,9 @@ static func _modifier(ui, line: Dictionary, item: Dictionary, row: Dictionary, p
 	if item:
 		amount.tooltip_text = ui.ModifierNames.value(ui.work,item.data,item.value)+"   ·   "+text
 		ui.fields["change_"+item.key] = amount
-		if not planned:
-			ui._action("Details" if item.locked else "Edit",522,70,Rows.expand.bind(ui,item,ui.y+38,false),"edit_"+item.key)
+		if item.locked: _cell(ui,522,70,"Locked",ui.DIM)
+		elif not planned:
+			ui._action("Edit",522,70,Rows.expand.bind(ui,item,ui.y+38,false),"edit_"+item.key)
 	ui.y += 39
 	if not applied:
 		var reason: String = line.reason

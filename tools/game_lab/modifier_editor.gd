@@ -1,207 +1,505 @@
 extends "res://tools/game_lab/selection_controls.gd"
-## A private working copy keeps field registration, preview and cancel independent
-## of the open draft. Apply is one undo operation, never a project save.
+## The weapon card and the full-width owner editor share one form and one
+## transaction. Scratch bindings and nested edits are discarded on Cancel.
 const Names := preload("res://tools/game_lab/modifier_names.gd")
-var creating := false
-var custom_title := ""
-var title_input: LineEdit
-const Stats := preload("res://game_data/character_stats.gd")
-const OPS := ["Add", "Subtract", "Percent", "Percent", "Multiply", "Override", "Minimum", "Maximum", "Set base"]
+const Rules := preload("res://game_data/modifier_rules.gd")
 const Calc := Book.S.Calc
 const VALUE_NAMES := preload("res://tools/game_lab/editor_layout.gd").VALUE_NAMES
+const OPS := ["Add","Subtract","Percent","Percent","Multiply","Set base","Override","Minimum","Maximum"]
 var grant := {}
-var shared := false
 var mod := {}
 var actor := ""
-var show_planned := false
-var preview_on := true
-var using_weapon := true
-var incoming := false
+var custom_title := ""
+var title_input: LineEdit
 var pending_selections := {}
+var baseline: Book
+var destination: Book
+var inline_ui
+var panel: Panel
+var exit_card: Callable
+var choosing := false
+var query := ""
+var search: LineEdit
+var options_list := []
+var picking_kind := ""
+var value_kind := "Fixed"
+var details: Label
+var amount_input: SpinBox
+var comparison := {}
+var apply_button: Button
+var current_key := ""
+var amount_hint: Label
+var suggestions: Control
+var inactive_open := false
+var matches_open := false
+var sign_index := 0
+var actions_y := 0
+var decreasing := false
+var sample_values := {}
+var last_input := ""
 
 
 func _init() -> void:
 	for_modifier = true
 
 
-func _after_reset(key: String, base: Dictionary) -> void:
-	if key == "formula": mod.arguments = base.get("arguments","")
-
-
-func default_name(book) -> String:
-	var data := {}
-	var specs: Dictionary = book.properties("Modifiers")
-	for key in specs: data[key] = specs[key].default_value
-	return Names.suggest(book,data).left(55)
-
-
-func start(desk, use := {}, is_new := false) -> void:
+func start(desk, use := {}) -> void:
 	d = desk
 	move_to_front()
-	work = Book.new(false)
-	work.install(d.book.snapshot())
-	host_id = d.selected
-	pending_selections.clear()
-	grant = use
-	shared = d.category == "Modifiers"
-	creating = is_new and shared
-	custom_title = d.input.text.strip_edges() if creating else ""
-	inherited = {}
-	selected = []
-	folded = {}
-	tag_list = []
-	restored_mode = {}
-	preview_on = true
-	using_weapon = true
-	incoming = false
-	actor = host_id if d.category == "Characters" else d.actor
-	weapon = host_id if d.category == "Weapons" else d.weapon
-	var raw := {}
-	if shared:
-		mod = work.values(host_id).duplicate(true)
-		var parent: String = work.rows[host_id].parent
-		if parent: inherited = work.values(parent)
-		raw = work.rows[host_id].fields
-	elif grant:
-		var record := work.record(grant.id)
-		mod = T.merge(work.values(grant.id), grant.params).duplicate(true)
-		if grant.source == host_id and grant.id.begins_with("@"):
-			raw = record.fields
-			if record.shared: inherited = work.values(record.shared)
-		else:
-			inherited = work.values(grant.id)
-			if grant.source != host_id:
-				for origin in Book.Entries.resolve(work, host_id, "modifiers", true).active:
-					if origin.id == grant.id and origin.source == grant.source: inherited = T.merge(inherited, origin.params)
-			var key: String = "local" if grant.source == host_id else work.rows[grant.source].uuid
-			raw = Book.Entries.rule(work.rows[host_id], "modifiers").get("patches", {}).get(grant.id, {}).get(key, {})
-	else:
-		mod = {"timing":"Automatic", "condition": "", "scope": "", "recipient": "Wielder", "operation": "Percent", "amount": 20.0,
-			"stat": Book.Owners.register_field(work, "Skills", "damage_scale"), "targeting": T.rule("Skills")}
-		mod.targeting.mode = "Specific"
-	for key in ["scale_stat", "scale_owner", "read_value", "stage", "force_base", "polarity", "formula", "arguments", "selection"]:
-		if not mod.has(key): mod[key] = work.properties("Modifiers")[key].default_value
-	cfg = mod.targeting
-	if not cfg:
-		var kind: String = d.category if mod.recipient == "Item" else "Characters"
-		if kind not in T.KINDS: kind = "Characters"
-		cfg = T.rule(kind)
-		mod.targeting = cfg
-	for key in T.LISTS:
-		if raw.get("targeting", {}).get(key, {}) is Dictionary and raw.get("targeting", {}).get(key, {}).has("only"):
-			selected.append(key)
-	heading.text = work.title(host_id) + ("    /    Shared definition" if shared else ("    /    Local overrides" if inherited else "    /    Local modifier"))
-	if creating: heading.text = "New modifier    /    Shared definition"
+	_open(d.book,d.selected,use)
+	heading.text = work.title(host_id)+"    /    Local modifier"
+	apply_button = get_node("ApplyModifier")
+	apply_button.text = "Confirm"
 	scroll.scroll_vertical = 0
 	show()
 	draw()
 
 
-func _store() -> void:
-	var book: Book = d.book
-	book.checkpoint()
-	var bindings := [mod.stat, mod.scale_stat, mod.formula, mod.selection]
-	if mod.selection in work.rows[host_id].get("local_entries", {}):
-		book.rows[host_id].get_or_add("local_entries", {})[mod.selection] = work.record(mod.selection).duplicate(true)
-		bindings.append(work.record(mod.selection).shared)
-	if mod.formula in work.rows[host_id].get("local_entries", {}):
-		book.rows[host_id].get_or_add("local_entries", {})[mod.formula] = work.record(mod.formula).duplicate(true)
-	for old in cfg.get("parked", {}).values(): bindings.append(T.name_for(work, old.stat))
-	for key in bindings:
-		if not book.rows.has(key) and work.rows.has(key): book.rows[key] = work.rows[key].duplicate(true)
-	# Apply nested links first so editing another field cannot prune them.
-	var changes := {"formula":mod.formula, "selection":mod.selection}.merged(mod.duplicate(true),true)
-	if inherited and inherited.targeting:
-		var delta := T.override_rule(inherited.targeting, cfg, selected)
-		changes.targeting = delta if delta else inherited.targeting
-	if shared:
-		if creating:
-			var title := custom_title.strip_edges()
-			book.rows[host_id].title = title if title else Names.suggest(book,mod).left(55)
-		for key in changes:
-			if inherited and Book.Store._equivalent(changes[key], inherited[key]): book.reset_field(host_id, key)
-			else: book.rows[host_id].fields[key] = changes[key]
-	elif not grant:
-		Book.Local.add(book, host_id, "modifiers", changes, Names.suggest(work,mod).left(55))
-	elif grant.source == host_id and grant.id.begins_with("@"):
-		# Attach nested local links together before pruning either one.
-		var links: Dictionary = book.record(grant.id).fields
-		links.formula = mod.formula
-		links.selection = mod.selection
-		for key in changes: Book.Local.edit(book, grant.id, key, changes[key])
+func embed(ui, owner: String, use: Dictionary, box: Panel, key: String, finished: Callable) -> void:
+	inline_ui = ui
+	d = ui
+	panel = box
+	exit_card = finished
+	current_key = key
+	_open(ui.work,owner,use)
+	body.reparent(panel,false)
+	body.position = Vector2.ZERO
+	summary.reparent(panel,false)
+	summary.size = Vector2(557,48)
+	summary.add_theme_font_size_override("font_size",13)
+	apply_button = button(panel,Rect2(433,0,139,34),"Confirm",commit)
+	ui.fields["confirm_"+key] = apply_button
+	ui.fields["cancel_"+key] = button(panel,Rect2(305,0,118,34),"Cancel",close)
+	ui.fields.modifier_form = self
+	draw()
+
+
+func _open(book: Book, owner: String, use: Dictionary) -> void:
+	host_id = owner
+	destination = book
+	baseline = Book.new(false)
+	baseline.install(book.snapshot())
+	work = Book.new(false)
+	work.install(book.snapshot())
+	var kind: String = work.rows[owner].kind
+	weapon = owner if kind in ["Weapons","Weapon types"] else ""
+	grant = use
+	selected = []
+	folded = {}
+	tag_list = []
+	restored_mode = {}
+	inherited = {}
+	pending_selections = {}
+	sample_values = {}
+	last_input = ""
+	decreasing = false
+	inactive_open = false
+	matches_open = false
+	query = ""
+	mod = {}
+	custom_title = ""
+	if grant:
+		mod = work.values(grant.id).duplicate(true)
+		custom_title = work.record(grant.id).title
 	else:
-		for key in changes:
-			if not Book.Entries.override_value(book, host_id, "modifiers", grant.source, grant.id, key, changes[key]):
-				book.travel(true)
-				summary.text = "Could not apply " + key + ". Check the source and value."
-				return
-	Book.Local.prune(book, book.rows[host_id])
-	Book.Work.reconcile(book, host_id)
-	close()
-	d.redraw_all()
+		var props := work.properties("Modifiers")
+		for field in props: mod[field] = props[field].default_value
+		mod.numeric_only = true
+		mod.amount = 0.0
+		mod.stat = ""
+	var target: String = T.TYPES.get(kind,kind)
+	if target not in T.KINDS: target = "Characters"
+	cfg = mod.targeting
+	if not cfg:
+		cfg = T.rule("Characters" if grant and mod.recipient=="Wielder" else target)
+		mod.targeting = cfg
+	value_kind = "Formula" if mod.formula else ("Scaled" if mod.scale_stat else ("Range" if mod.ranged else "Fixed"))
+	if mod.input_mode: value_kind = mod.input_mode
+	choosing = grant.is_empty()
+	picking_kind = cfg.kind
+	if choosing: options_list = Rules.choices(work,owner,picking_kind)
+
+
+func close() -> void:
+	if inline_ui:
+		exit_card.call()
+		return
+	baseline = null
+	destination = null
+	super.close()
+
+
+func _write(book: Book) -> void:
+	var bindings := [mod.stat,mod.scale_stat,mod.formula,mod.selection]
+	for key in cfg.get("parked",{}): bindings.append(T.name_for(work,cfg.parked[key].stat))
+	for id in bindings:
+		if id.begins_with("@") and work.record(id):
+			book.rows[host_id].get_or_add("local_entries",{})[id] = work.record(id).duplicate(true)
+		elif not book.rows.has(id) and work.rows.has(id):
+			book.rows[id] = work.rows[id].duplicate(true)
+	var data := mod.duplicate(true)
+	data.input_mode = value_kind
+	var caption := custom_title.strip_edges()
+	if grant:
+		var record := book.record(grant.id)
+		record.fields = data
+		record.title = caption
+	else: Book.Local.add(book,host_id,"modifiers",data,caption)
+	Book.Local.prune(book,book.rows[host_id])
+	Book.Work.reconcile(book,host_id)
 
 
 func commit() -> void:
 	get_viewport().gui_release_focus()
-	if not work.properties("Modifiers").amount.accepts(mod.amount):
-		summary.text = "Enter an amount between −10000 and 10000."
-		return
-	if shared:
-		var count := work.references(host_id).size()
-		if count:
-			_ask("Change shared modifier?", "%s is linked in %d places. Changes apply wherever these settings\nare inherited. Review affected uses again when saving." % [work.title(host_id), count], _store)
-			return
-	_store()
+	if choosing or not mod.stat: return
+	if grant and not editable(destination,host_id,grant): return
+	mod.input_mode = value_kind
+	if not inline_ui: destination.checkpoint()
+	_write(destination)
+	close()
+	if not inline_ui: d.redraw_all()
 
 
-func _change_kind(kind: String) -> void:
-	var parked: Dictionary = cfg.get("parked", {}).duplicate(true)
-	pending_selections[cfg.kind] = mod.selection
-	var prior := cfg.duplicate(true)
-	prior.erase("parked")
-	parked[cfg.kind] = {"stat": work.rows[mod.stat].uuid, "rule": prior}
-	cfg = T.rule(kind)
-	var restored := ""
-	if parked.has(kind):
-		restored = T.name_for(work, parked[kind].stat)
-		if restored:
-			cfg = parked[kind].rule
-			parked.erase(kind)
-	if not restored:
-		var field: String = {"Weapons": "base_damage", "Skills": "damage_scale", "Effects": "duration", "Stacking groups":"strength_cap", "Armour": "base_protection"}.get(kind, "")
-		restored = Book.Owners.register_field(work, kind, field) if field else "strength"
-		cfg.mode = "Specific" if kind == "Skills" or prior.mode != "All" else "All"
-		for key in ["include", "exclude"]:
-			for entry in prior[key]:
-				if entry.has("tags") and work.properties(kind).has("tags"): cfg[key].append(entry)
-		if cfg.include: cfg.mode = "Tags"
-	cfg.parked = parked
-	mod.selection = pending_selections.get(kind, "")
-	mod.stat = restored
-	mod.targeting = cfg
-	selected.clear()
+static func editable(book, owner: String, use: Dictionary) -> bool:
+	return use.source==owner and use.id.begins_with("@") and book.Local.owner_of(book,use.id)==owner and not book.record(use.id).shared
+
+
+func _pick_kind(kind: String) -> void:
+	picking_kind = kind
+	choosing = true
+	query = ""
+	options_list = Rules.choices(work,host_id,kind)
 	draw()
 
 
-func _stat_options() -> void:
-	var ids := work.stat_ids().filter(func(k): return Book.Owners.mode(work, k, cfg.kind) != "Incompatible" and work.values(k).modifiable)
-	if cfg.kind == "Stacking groups":
-		ids = ids.filter(func(k): return Book.Owners.policy(work,k).field in Book.Groups.Math.SETTINGS)
-	var names := ids.map(work.title)
-	var native := []
-	var props := work.properties(cfg.kind)
-	for field in props:
-		if not props[field].numeric: continue
-		if cfg.kind == "Stacking groups" and field not in Book.Groups.Math.SETTINGS: continue
-		if ids.any(func(k): return Book.Owners.policy(work, k).field == field): continue
-		native.append(field)
-		names.append(field.capitalize() + "   ·   Define stat")
-	_choice(163, 381, names, ids.find(mod.stat), func(i):
-		mod.stat = ids[i] if i < ids.size() else Book.Owners.register_field(work, cfg.kind, native[i - ids.size()])
-		draw())
-	_restore("stat", mod, inherited)
-	y += 39
+func _change_kind(kind: String) -> void:
+	var parked: Dictionary = cfg.get("parked",{}).duplicate(true)
+	if mod.stat and cfg.kind!=kind:
+		var prior := cfg.duplicate(true)
+		prior.erase("parked")
+		parked[cfg.kind] = {"stat":work.rows[mod.stat].uuid,"rule":prior}
+		pending_selections[cfg.kind] = mod.selection
+	if cfg.kind!=kind or not mod.stat:
+		cfg = T.rule(kind)
+		mod.selection = pending_selections.get(kind,"")
+		if parked.has(kind):
+			mod.stat = T.name_for(work,parked[kind].stat)
+			cfg = parked[kind].rule
+			parked.erase(kind)
+		else:
+			var field: String = {"Weapons":"base_damage","Skills":"damage_scale","Effects":"duration","Armour":"base_protection","Stacking groups":"strength_cap"}.get(kind,"")
+			mod.stat = Book.Owners.register_field(work,kind,field) if field else "strength"
+		if parked: cfg.parked = parked
+		mod.targeting = cfg
+		mod.damage_mode = "None"
+	picking_kind = kind
+	choosing = false
+	draw()
 
+
+func choose(item: Dictionary) -> void:
+	if cfg.kind!=picking_kind:
+		cfg = T.rule(picking_kind)
+		mod.selection = ""
+	mod.targeting = cfg
+	mod.stat = item.id if item.id else Book.Owners.register_field(work,cfg.kind,item.field)
+	mod.damage_mode = "Adjust" if item.damage else "None"
+	if item.damage:
+		mod.damage_source = item.damage
+		mod.operation = "Percent"
+		if item.damage==mod.damage_type: mod.damage_type = "Fire" if item.damage=="Frost" else "Frost"
+	choosing = false
+	draw()
+
+
+func _clear(node: Node) -> void:
+	for child in node.get_children():
+		node.remove_child(child)
+		child.queue_free()
+
+
+func _picker() -> void:
+	_label("Applies to")
+	var names := T.KINDS.duplicate()
+	names[names.find("Characters")] = "Wielder" if weapon else "Characters"
+	_choice(163,270 if inline_ui else 381,names,T.KINDS.find(picking_kind),func(i): _pick_kind(T.KINDS[i]))
+	y += 42
+	search = LineEdit.new()
+	search.name = "PropertySearch"
+	search.placeholder_text = "Find a property or damage type…"
+	search.text = query
+	search.clear_button_enabled = true
+	put(body,search,Rect2(18,y,528,36))
+	search.text_changed.connect(func(words):
+		query = words
+		inactive_open = not query.is_empty()
+		_results())
+	search.grab_focus()
+	search.caret_column = query.length()
+	y += 44
+	suggestions = Control.new()
+	put(body,suggestions,Rect2(0,y,562,1))
+	_results()
+
+
+func _results() -> void:
+	_clear(suggestions)
+	var visible_items := []
+	var missing := []
+	for item in options_list:
+		if item.title.findn(query.strip_edges())<0: continue
+		if item.missing: missing.append(item)
+		else: visible_items.append(item)
+	var top := 0
+	if missing:
+		var toggle := button(suggestions,Rect2(18,top,528,33),("− " if inactive_open else "+ ")+"Inactive properties   ·   "+str(missing.size()),func():
+			inactive_open = not inactive_open
+			_results())
+		toggle.tooltip_text = "You can add these now. They start working once the property is present."
+		top += 38
+		if inactive_open: visible_items.append_array(missing)
+	for item in visible_items:
+		var pick := button(suggestions,Rect2(18,top,528,33),item.title+("   ·   Inactive" if item.missing else ""),choose.bind(item))
+		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		top += 37
+	if not visible_items: label(suggestions,Rect2(18,top,528,33),"No active properties match.",14,DIM)
+	suggestions.size.y = top+38
+	summary.text = "Choose a property. Set the amount on the next line. Only this draft changes."
+	_layout(y+top+38)
+
+
+func _layout(height: int) -> void:
+	body.custom_minimum_size = Vector2(562,height)
+	apply_button.disabled = choosing
+	if not inline_ui: return
+	var target_height := height+12
+	var difference: int = target_height-int(panel.size.y)
+	for control in inline_ui.body.get_children():
+		if control!=panel and control.position.y>panel.position.y: control.position.y += difference
+	inline_ui.body.custom_minimum_size.y += difference
+	panel.size.y = target_height
+	var top := height if choosing else actions_y
+	if choosing:
+		apply_button.hide()
+		summary.hide()
+		inline_ui.fields["cancel_"+current_key].position = Vector2(448,9)
+		return
+	apply_button.show()
+	inline_ui.fields["cancel_"+current_key].position.x = 305
+	summary.show()
+	summary.position = Vector2(16,top)
+	apply_button.position.y = top+49
+	inline_ui.fields["cancel_"+current_key].position.y = top+49
+
+
+func _spin(field: String, x: int, width: int, suffix: String) -> SpinBox:
+	var spin := SpinBox.new()
+	spin.min_value = 0 if sign_index<4 and not mod.formula and not mod.scale_stat and (mod[field]>=0 or sign_index==3) else -10000
+	spin.max_value = 10000
+	spin.step = 0.000001
+	spin.custom_arrow_step = 1
+	spin.value = -mod[field] if sign_index==3 else mod[field]
+	spin.suffix = suffix
+	spin.value_changed.connect(func(n):
+		mod[field] = -n if sign_index==3 else n
+		_preview())
+	put(body,spin,Rect2(x,y,width,34))
+	return spin
+
+
+func _operation() -> void:
+	var unit: String = work.values(mod.stat).get("unit","")
+	var points := "percentage points" if unit=="%" else "points"
+	var names := ["Increase by "+points,"Decrease by "+points,"Increase by percentage","Decrease by percentage"]
+	var typed: bool = mod.damage_mode!="None"
+	sign_index = 3 if mod.operation=="Percent" and (mod.amount<0 or (mod.amount==0 and decreasing)) else OPS.find(mod.operation)
+	if typed:
+		if mod.damage_mode!="Adjust": sign_index = 4 if mod.damage_mode=="Convert damage" else 5
+		names.append_array(["Convert damage","Gain additional damage"])
+	elif sign_index>=4 or folded.get("operations",false):
+		names.append_array(["Multiply","Set base · bonuses still apply","Set fixed value","Set minimum","Set maximum"])
+	else: names.append("More operations…")
+	_label("Change")
+	_choice(163,381,names,sign_index,func(i):
+		if names[i]=="More operations…":
+			folded.operations = true
+			draw()
+			return
+		if typed:
+			mod.damage_mode = names[i] if i>=4 else "Adjust"
+		decreasing = i==3
+		mod.operation = "Percent" if typed and i>=4 else OPS[i]
+		if mod.operation not in ["Add","Subtract"]: mod.stage = "Automatic"
+		if mod.operation!="Set base":
+			mod.force_base = false
+			mod.polarity = "Automatic"
+		if (i==3)!=(sign_index==3):
+			var lower: float = mod.amount
+			mod.amount = -mod.amount_max if mod.ranged else -lower
+			if mod.ranged: mod.amount_max = -lower
+		draw())
+	y += 39
+	if typed and sign_index>=4:
+		_label("New type")
+		var types: Array = Rules.Gear.DAMAGE.filter(func(t): return t!=mod.damage_source)
+		_choice(163,381,types,types.find(mod.damage_type),func(i):
+			mod.damage_type = types[i]
+			draw())
+		y += 39
+	var kinds := ["Fixed","Range","Scaled","Formula"]
+	_label("Value")
+	_choice(163,381,["Fixed amount","Minimum to maximum","Scale from a stat","Use a formula"],kinds.find(value_kind),func(i):
+		value_kind = kinds[i]
+		mod.ranged = value_kind=="Range"
+		if mod.ranged: mod.amount_max = mod.amount
+		if value_kind!="Formula":
+			mod.formula = ""
+			mod.arguments = ""
+		if value_kind not in ["Scaled","Formula"]: mod.scale_stat = ""
+		draw())
+	y += 39
+	if not (mod.formula and mod.scale_stat):
+		_label("Min  /  Max" if mod.ranged else ("Input" if mod.formula else ("Factor" if value_kind=="Scaled" else "Amount")))
+		var suffix := Names.unit(work,mod)
+		amount_input = _spin("amount_max" if mod.ranged and sign_index==3 else "amount",163,181 if mod.ranged else 381,suffix)
+		if mod.ranged: _spin("amount" if sign_index==3 else "amount_max",360,184,suffix)
+		if inline_ui: inline_ui.fields["amount_"+current_key] = amount_input
+		y += 40
+	var guide := ["20 + 5 = 25","20 − 5 = 15","20 increased by 10% gives 22.","20 reduced by 10% gives 18.",
+		"20 × 1.5 = 30.","Start at 20. A 10% bonus still gives 22.","Use 20 instead of the calculated amount.","Raise values below 20 to 20.","Reduce values above 20 to 20."]
+	if typed:
+		guide[4] = "Move 25% of 80 points. Keep 60 and move 20 to the new type."
+		guide[5] = "Keep all 80 points. Gain another 20 at 25%."
+	elif unit=="%":
+		guide[0] = "20% plus 5 percentage points gives 25%."
+		guide[1] = "20% minus 5 percentage points gives 15%."
+		guide[2] = "20% increased by 10% gives 22%."
+		guide[3] = "20% reduced by 10% gives 18%."
+	_label("Example   ·   "+guide[sign_index],DIM,18,540)
+	y += 36
+
+
+func draw() -> void:
+	if last_input!=mod.scale_stat:
+		if last_input: sample_values.clear()
+		last_input = mod.scale_stat
+	_clear(body)
+	_clear(preview)
+	_clear(results)
+	y = 8
+	if choosing:
+		_picker()
+		return
+	_label("Property")
+	var target: String = "Wielder" if cfg.kind=="Characters" and weapon else cfg.kind
+	_button(163,381,target+"   /   "+Names.property(work,mod)+"   ›",_pick_kind.bind(cfg.kind))
+	y += 40
+	_operation()
+	if value_kind in ["Scaled","Formula"]:
+		_scaling()
+		if value_kind=="Formula": _formulas()
+	_label("Name")
+	title_input = LineEdit.new()
+	title_input.max_length = 55
+	title_input.text = custom_title
+	title_input.clear_button_enabled = true
+	title_input.tooltip_text = "Clear the name to follow the suggestion. The amount is shown separately."
+	title_input.text_changed.connect(func(value): custom_title = value)
+	put(body,title_input,Rect2(163,y,381,34))
+	y += 42
+	if inline_ui:
+		details = label(body,Rect2(18,y,535,40),"",14,MINT)
+		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		y += 40
+		actions_y = y
+		y += 92
+	else:
+		details = label(preview,Rect2(18,12,535,134),"",16,MINT)
+		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var applies: String = work.title(mod.selection) if mod.selection else cfg.mode
+	if cfg.mode=="All" and not mod.selection and weapon and cfg.kind=="Weapons": applies = "This weapon"
+	if _fold("targets","Targets   ·   "+applies):
+		_membership()
+		_selection()
+		var matches := []
+		for id in work.ids(cfg.kind):
+			if T.selected(work,mod,id).state=="Applied": matches.append(work.title(id))
+		if _fold("matches","Matching definitions   ·   "+str(matches.size())):
+			for title in matches:
+				_label(title,INK,18,530)
+				y += 34
+		_setting("reach","Source",T.REACH)
+		if cfg.reach in ["Sources","Source tags"]: _list("sources","Source")
+		if cfg.kind=="Effects": _setting("direction","Direction",T.DIRECTIONS)
+	if _fold("calculation","Advanced   ·   "+Calc.stage(mod)):
+		_advanced()
+	if _fold("explain","Calculation and interactions"):
+		amount_hint = label(body,Rect2(18,y,535,105),"",14,DIM)
+		amount_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		y += 110
+	else: amount_hint = null
+	_layout(y+3)
+	_preview()
+
+
+func _advanced() -> void:
+	if mod.damage_mode=="None":
+		if mod.operation in ["Add","Subtract"]: _calculation_option("stage","Apply during",Calc.STAGES)
+		if mod.operation=="Set base":
+			_calculation_option("polarity","Type",Calc.TYPES)
+			_button(163,381,"Force within this type   ·   "+("On" if mod.force_base else "Off"),func():
+				mod.force_base = not mod.force_base
+				draw())
+			y += 39
+		var groups := work.ids(Book.Groups.KIND).filter(func(k): return Book.Groups.compatible(work.values(k),mod))
+		if groups or mod.stack_group:
+			if mod.stack_group and mod.stack_group not in groups: groups.append(mod.stack_group)
+			_label("Stacking group")
+			_choice(163,381,["Automatic","Exclude from groups"]+groups.map(work.title),0 if mod.assignment=="Automatic" else (1 if mod.assignment=="Excluded" else groups.find(mod.stack_group)+2),func(i):
+				mod.assignment = "Automatic" if i==0 else ("Excluded" if i==1 else "Manual")
+				mod.stack_group = groups[i-2] if i>=2 else ""
+				draw())
+			y += 39
+	if mod.scale_stat and (mod.scale_owner=="Wielder" or cfg.kind=="Characters"):
+		var id: String = mod.scale_stat
+		_label("Example input")
+		if id in sample_values:
+			var example := SpinBox.new()
+			example.min_value = work.values(id).minimum
+			example.max_value = work.values(id).maximum
+			example.step = 0.1
+			example.value = sample_values[id]
+			example.value_changed.connect(func(n):
+				sample_values[id] = n
+				_preview())
+			put(body,example,Rect2(163,y,196,33))
+			_button(368,176,"Clear example",func():
+				sample_values.clear()
+				draw())
+		else:
+			_button(163,381,"Try a temporary "+work.title(id)+" value",func():
+				sample_values[id] = work.values(id).base
+				draw())
+		y += 39
+	_label("Timing   ·   Automatic. The action or effect decides when to read the value.",DIM,18,540)
+	y += 36
+
+
+func _scaling() -> void:
+	_calculation_option("scale_owner","Whose stat?",Calc.SOURCES)
+	var kind: String = {"Same owner":cfg.kind,"Wielder":"Characters","Weapon":"Weapons"}[mod.scale_owner]
+	var ids := [""]+work.stat_ids().filter(func(k): return Book.Owners.mode(work,k,kind)!="Incompatible")
+	if mod.scale_stat and mod.scale_stat not in ids: ids.append(mod.scale_stat)
+	_label("Read stat")
+	_choice(163,381,ids.map(func(k): return work.title(k) if k else ("Fixed input" if value_kind=="Formula" else "Choose a stat")),ids.find(mod.scale_stat),func(i):
+		mod.scale_stat = ids[i]
+		sample_values.clear()
+		draw())
+	y += 39
+	if mod.scale_stat:
+		_calculation_option("read_value","Which value?",Calc.READS)
+		_label("Base skips bonuses. Persistent ignores temporary effects. Current includes both.",DIM,18,540)
+		y += 36
 
 func _calculation_option(key: String, caption: String, options_list: Array) -> void:
 	_label(caption)
@@ -214,44 +512,6 @@ func _calculation_option(key: String, caption: String, options_list: Array) -> v
 	if key == "read_value": choice.name = "StatValueChoice"
 	_restore(key, mod, inherited)
 	y += 39
-
-
-func _calculation() -> void:
-	var hint: String = Calc.stage(mod)
-	if mod.formula:
-		hint += "   ·   " + work.title(mod.formula)
-		if mod.arguments: hint += "   ·   Modified"
-	elif mod.scale_stat: hint += "   ·   " + work.title(mod.scale_stat) + " × " + str(mod.amount)
-	if mod.operation == "Set base" and mod.force_base: hint += "   ·   Forced"
-	if not _fold("calculation", "Calculation   ·   " + hint): return
-	if mod.operation in ["Add", "Subtract"]:
-		_calculation_option("stage", "Apply during", Calc.STAGES)
-		_label("Flat adds points before percentages. Final adds them after multipliers.", DIM, 23, 588)
-		y += 34
-	if mod.operation == "Set base":
-		_calculation_option("polarity", "Type", Calc.TYPES)
-		_button(163, 381, "Force within this type   ·   " + ("On" if mod.force_base else "Off"), func():
-			mod.force_base = not mod.force_base
-			draw())
-		_restore("force_base", mod, inherited)
-		y += 39
-		_label("Penalties win. Automatic checks whether the change helps or harms the target.", DIM, 23, 588)
-		y += 34
-	_calculation_option("scale_owner", "Whose stat?", Calc.SOURCES)
-	var kind: String = {"Same owner": cfg.kind, "Wielder": "Characters", "Weapon": "Weapons"}[mod.scale_owner]
-	var ids := [""] + work.stat_ids().filter(func(k): return Book.Owners.mode(work, k, kind) != "Incompatible")
-	if mod.scale_stat and mod.scale_stat not in ids: ids.append(mod.scale_stat)
-	_label("Use which stat?")
-	_choice(163, 381, ids.map(func(k): return work.title(k) if k else "Fixed amount"), ids.find(mod.scale_stat), func(i):
-		mod.scale_stat = ids[i]
-		draw())
-	_restore("scale_stat", mod, inherited)
-	y += 39
-	if mod.scale_stat:
-		_calculation_option("read_value", "Which value?", Calc.READS)
-		_label("Base is the starting value. Both other choices include permanent bonuses.", DIM, 23, 588)
-		y += 34
-	_formulas()
 
 
 func _formulas() -> void:
@@ -268,9 +528,9 @@ func _formulas() -> void:
 	var stat := work.title(mod.stat).to_lower()
 	if stat.contains("cooldown") and mod.operation == "Percent": preset = 3
 	elif stat.contains("resistance") or stat.contains("reduction"): preset = 7
-	_button(163,183,"Choose template…",d.formulas.start.bind(d,"",preset,self))
+	if not inline_ui: _button(163,183,"Choose template…",d.formulas.start.bind(d,"",preset,self))
 	var valid: bool = work.record(mod.formula).get("kind") == "Formulas" if mod.formula else false
-	if valid: _button(356,188,"Customize copy",d.formulas.start.bind(d,mod.formula,-1,self))
+	if valid and not inline_ui: _button(356,188,"Customize copy",d.formulas.start.bind(d,mod.formula,-1,self))
 	y += 39
 	if not valid: return
 	var defaults := Book.Formulas.Math.parameters(work.values(mod.formula).parameters)
@@ -303,259 +563,154 @@ func _formulas() -> void:
 		y += 39
 
 
-func draw() -> void:
-	d.empty(body)
-	y = 14
-	if creating:
-		_label("Name")
-		title_input = LineEdit.new()
-		title_input.max_length = 55
-		title_input.text = custom_title
-		title_input.tooltip_text = "Leave empty to use the suggestion. The amount is displayed separately."
-		title_input.text_changed.connect(func(value): custom_title = value)
-		put(body,title_input,Rect2(163,y,381,34))
-		_button(554,70,"Auto",func():
-			custom_title = ""
-			title_input.clear())
-		y += 39
-	_label("What changes?")
-	_choice(163, 381, T.KINDS, T.KINDS.find(cfg.kind), func(i):
-		draw()
-		if cfg.kind != T.KINDS[i]:
-			_ask("Change target to " + T.KINDS[i] + "?", "Keep the amount, operation and compatible tags.\nYou can restore the old target and filters before applying.", _change_kind.bind(T.KINDS[i])))
-	y += 39
-	_label("Stat")
-	_stat_options()
-	var points: bool = work.values(mod.stat).get("unit") == "%"
-	var unit := "percentage points" if points else "points"
-	var ops := ["Increase by " + unit, "Decrease by " + unit, "Increase by percentage", "Decrease by percentage",
-		"Advanced   ·   Multiply", "Advanced   ·   Set fixed value", "Advanced   ·   Set minimum", "Advanced   ·   Set maximum",
-		"Set base value   ·   Bonuses still apply"]
-	if mod.formula:
-		ops[2] = "Percentage change from formula"
-		ops.remove_at(3)
-	var op := 3 if not mod.formula and mod.operation == "Percent" and mod.amount < 0 else OPS.find(mod.operation)
-	_label("Change to apply")
-	_choice(163, 381, ops, op - 1 if mod.formula and op > 3 else op, func(i):
-		if mod.formula and i >= 3: i += 1
-		mod.operation = OPS[i]
-		if mod.operation not in ["Add", "Subtract"]: mod.stage = "Automatic"
-		if mod.operation != "Set base":
-			mod.force_base = false
-			mod.polarity = "Automatic"
-		if not mod.formula: mod.amount = absf(mod.amount) * (-1 if i == 3 else 1)
-		draw())
-	_restore("operation", mod, inherited)
-	y += 39
-	if mod.formula and mod.scale_stat:
-		_label("Formula input")
-		_label(work.title(mod.scale_stat) + "   ·   " + VALUE_NAMES.get(mod.read_value,mod.read_value), MINT, 163, 381)
-		y += 39
-	else:
-		_label("Input (x)" if mod.formula else ("Multiply stat by" if mod.scale_stat else "Amount"))
-		var spin := SpinBox.new()
-		spin.max_value = 10000
-		spin.min_value = 0 if not mod.formula and not mod.scale_stat and op < 4 and (mod.amount >= 0 or op == 3) else -10000
-		spin.step = 0.000001
-		spin.custom_arrow_step = 1
-		spin.value = -mod.amount if op == 3 else mod.amount
-		spin.suffix = "%" if op in [2,3] else ("pp" if points and op in [0,1] else work.values(mod.stat).get("unit", ""))
-		if mod.formula: spin.suffix = ""
-		elif mod.scale_stat: spin.suffix = "×"
-		spin.value_changed.connect(func(n):
-			mod.amount = -n if op == 3 else n
-			_preview())
-		put(body, spin, Rect2(163, y, 381, 33))
-		_restore("amount", mod, inherited)
-		y += 39
-		if shared:
-			var expose := CheckBox.new()
-			expose.text = "Allow weapons to change this amount"
-			expose.button_pressed = mod.expose_amount
-			expose.toggled.connect(func(on): mod.expose_amount = on)
-			put(body,expose,Rect2(10,y,525,34))
-			_restore("expose_amount",mod,inherited)
-			y += 39
-	_calculation()
-	_membership()
-	_selection()
-	var flags := T.defaults(work, cfg, host_id)
-	var count := 0
-	for key in ["reach", "activation", "direction"]:
-		if cfg[key] != "Automatic": count += 1
-	if _fold("advanced", "When it applies   ·   %s   /   %s%s" % [flags.reach, flags.activation, "   ·   %d modified" % count if count else ""]):
-		_setting("reach", "Applies to", T.REACH)
-		if cfg.reach in ["Sources", "Source tags"]: _list("sources", "Source")
-		_setting("activation", "Activation", T.WHEN)
-		if cfg.kind == "Effects": _setting("direction", "Direction", T.DIRECTIONS)
-		for key in ["condition", "scope"]:
-			_label("Condition" if key == "condition" else "Equipment tag")
-			var values := [""] + work.ids("Conditions" if key == "condition" else "Tags")
-			if mod[key] not in values: values.append(mod[key])
-			_choice(163, 381, values.map(work.title), values.find(mod[key]), func(i):
-				mod[key] = values[i]
-				draw())
-			_restore(key, mod, inherited)
-			y += 39
-		if mod.condition:
-			var timings := Book.Timing.choices(work,mod)
-			if not mod.get("timing","Automatic") in timings: mod.timing = "Automatic"
-			var labels := timings.duplicate()
-			labels[0] = "Automatic · " + Book.Timing.automatic(work,mod)
-			_label("Check timing" + (" *" if mod.get("timing","Automatic") != "Automatic" else ""))
-			_choice(163,381,labels,timings.find(mod.get("timing","Automatic")),func(i):
-				mod.timing = timings[i]
-				draw())
-			y += 39
-		_button(18, 330, ("Hide" if show_planned else "Show") + " planned functionality", func():
-			show_planned = not show_planned
-			draw())
-		y += 39
-		if show_planned:
-			_label("Planned    ·    Statuses, passive skills, drawn and inventory states", GOLD, 18, 610)
-			y += 38
-	if inherited:
-		var changes := []
-		for key in mod:
-			if not Book.Store._equivalent(inherited[key], mod[key]): changes.append(key.capitalize())
-		_label("Modified   ·   " + (", ".join(changes) if changes else "None"), GOLD, 18, 426)
-		_button(450, 174, "Reset overrides", func():
-			mod = inherited.duplicate(true)
-			cfg = mod.targeting
-			if not cfg: cfg = T.rule("Characters")
-			mod.targeting = cfg
-			selected.clear()
-			draw())
-		y += 40
-	var parked: Dictionary = cfg.get("parked", {})
-	if parked and _fold("inactive", "Inactive settings   ·   %d" % parked.size()):
-		for kind in parked:
-			_label(kind, GOLD)
-			_button(163, 150, "Restore", _change_kind.bind(kind))
-			_button(320, 150, "Discard…", func():
-				_ask("Discard inactive settings?", kind, func():
-					parked.erase(kind)
-					draw()))
-			y += 39
-	body.custom_minimum_size = Vector2(634, y + 10)
-	_preview()
-
 
 func _preview() -> void:
-	if creating:
-		title_input.placeholder_text = Names.suggest(work,mod).left(55)
-	d.empty(preview)
-	d.empty(results)
-	label(preview, Rect2(18, 7, 213, 33), "Target preview", 17, MINT)
-	var toggle := button(preview, Rect2(353, 9, 198, 31), "Modifier on" if preview_on else "Modifier off", func():
-		preview_on = not preview_on
-		_preview())
-	tint(toggle, preview_on)
-	for kind in ["Characters", "Weapons"]:
-		var ids := work.ids(kind)
-		var who: bool = kind == "Characters"
-		options(preview, Rect2(18 if who else 234, 49, 207 if who else 317, 34), ids.map(work.title), ids.find(actor if who else weapon), func(i):
-			if who: actor = ids[i]
-			else: weapon = ids[i]
-			_preview())
-	var ctx := T.context(work, actor, weapon)
-	var stats := Stats.new(work)
-	if actor:
-		stats.compute(actor, weapon)
-		ctx.inputs = stats.target_context.inputs
-	else: stats.graph = Book.Graph.new(work, actor, weapon)
-	ctx.using = using_weapon
-	ctx.direction = "Incoming" if incoming else "Outgoing"
-	ctx.equipped = shared or host_id in [actor, weapon] or (d.category != "Weapons" and d.category != "Characters")
-	button(preview, Rect2(18, 91, 207, 32), "Using weapon" if using_weapon else "Weapon idle", func():
-		using_weapon = not using_weapon
-		_preview())
-	if cfg.kind == "Effects":
-		button(preview, Rect2(234, 91, 140, 32), ctx.direction, func():
-			incoming = not incoming
-			_preview())
-	var problem := T.issue(work, mod)
-	var unit: String = work.values(mod.stat).get("unit", "")
-	var amount := str(mod.amount) + ("%" if mod.operation == "Percent" else (" pp" if unit == "%" and mod.operation in ["Add", "Subtract"] else " " + unit))
-	var target: String = cfg.mode
-	if cfg.include and cfg.mode != "All": target = ", ".join(cfg.include.map(func(e): return T.label(work, e)))
-	var meaning := {"Add": "Add", "Subtract": "Subtract", "Percent": "Increase by" if mod.amount >= 0 else "Decrease by",
-		"Multiply": "Multiply by", "Minimum": "Set minimum to", "Maximum": "Set maximum to", "Override": "Set fixed value to", "Set base": "Set base to"}
-	if mod.operation == "Percent": amount = str(absf(mod.amount)) + "%"
-	if mod.scale_stat: amount = "%s (%s) × %s" % [work.title(mod.scale_stat), VALUE_NAMES.get(mod.read_value,mod.read_value), mod.amount]
-	if mod.formula:
-		if mod.operation == "Percent": meaning.Percent = "Change % using"
-		amount = work.title(mod.formula) + " (" + (work.title(mod.scale_stat) if mod.scale_stat else str(mod.amount)) + ")"
-	if mod.stage == "Final": amount += " after multipliers"
-	summary.text = "%s   ·   %s %s   ·   %s   /   %s" % [work.title(mod.stat), meaning[mod.operation], amount, cfg.kind, target]
-	if cfg.exclude: summary.text += "   except " + ", ".join(cfg.exclude.map(func(e): return T.label(work, e)))
-	var effective := T.defaults(work, cfg, host_id)
-	summary.text += "   ·   " + (effective.direction if cfg.kind == "Effects" else effective.reach)
+	title_input.placeholder_text = Names.suggest(work,mod).left(55)
+	mod.input_mode = value_kind
+	var problem := T.issue(work,mod)
+	if value_kind=="Formula" and not mod.formula: problem = "Choose a formula."
+	if value_kind=="Scaled" and not mod.scale_stat: problem = "Choose a source stat."
+	var draft := Book.new(false)
+	draft.install(baseline.snapshot())
+	_write(draft)
+	if not problem: problem = Book.Graph.validate(draft)
+	comparison = {}
+	var hint := "Confirm keeps this change in the draft. Save the owner to keep it."
+	if mod.stage=="Final": hint = "Final adds points after multipliers."
 	if problem:
-		summary.text = "Incomplete draft    /    " + problem
-		label(preview, Rect2(18, 126, 535, 29), "Resolve before publication", 14, RED)
+		summary.text = "Error   ·   "+problem
+		details.text = "You can keep this draft. Resolve the error before publishing."
 		return
-	var targets := []
-	if cfg.kind == "Skills":
-		var moves := work.slots(weapon)
-		for slot in moves:
-			targets.append({"id": moves[slot].skill, "slot": slot, "fields": moves[slot].fields})
+	var before := Book.new(false)
+	before.install(baseline.snapshot())
+	if not before.rows.has(mod.stat): before.rows[mod.stat] = work.rows[mod.stat].duplicate(true)
+	var left := _read(before)
+	var right := _read(draft)
+	var note: String = right.get("note","")
+	if sample_values: hint = "Temporary example. The example input won’t be saved."
+	if note: hint = note
+	if mod.stage=="Final" and note: hint += " Final adds points after multipliers."
+	summary.text = hint
+	if right.has("low"):
+		var unit: String = work.values(mod.stat).unit
+		var change: float = right.low - left.low
+		var delta: float = right.high - left.high
+		var difference := _range(change,delta,true)
+		var heading_text: String = right.get("title",Names.property(work,mod))
+		details.text = heading_text+"    "+_range(left.low,left.high)+" → "+_range(right.low,right.high)+" "+unit+"    ("+difference+")"
+		var helps: bool = work.Owners.policy(work,mod.stat).higher
+		var tone := DIM if is_zero_approx(change) and is_zero_approx(delta) else (MINT if (change+delta>0)==helps else RED)
+		details.add_theme_color_override("font_color",tone)
+		comparison = {"before":left,"after":right}
+	else: details.text = "No matching value on this owner. Check the target and required properties."
+	var explanation: String = right.get("trace","")
+	for id in right.get("related",{}):
+		if not left.get("related",{}).has(id): continue
+		var previous: Dictionary = left.related[id]
+		var current: Dictionary = right.related[id]
+		if previous.effective==current.effective and previous.maximum==current.maximum: continue
+		explanation += "\n"+work.title(id)+"   "+_range(previous.effective,previous.maximum)+" → "+_range(current.effective,current.maximum)+" "+work.values(id).unit
+	if right.get("note","").begins_with("Inactive"): details.add_theme_color_override("font_color",GOLD)
+	if not explanation: explanation = "This entry changes an existing value. A trait can add the missing property."
+	if amount_hint:
+		amount_hint.clip_text = true
+		amount_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		amount_hint.text = explanation
+		amount_hint.tooltip_text = explanation
+	if not inline_ui:
+		_clear(results)
+		var guide := label(results,Rect2(18,8,521,255),explanation,15,DIM)
+		guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		guide.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		results.custom_minimum_size = Vector2(539,270)
+
+
+func _range(a: float,b: float,signed := false) -> String:
+	var low := ("+" if signed and a>0 else "")+String.num(a,2)
+	var high := ("+" if signed and b>0 else "")+String.num(b,2)
+	return low if is_equal_approx(a,b) else low+"–"+high
+
+
+func _read(book: Book) -> Dictionary:
+	var stat: String = mod.stat
+	var settings := Book.Owners.policy(book,stat)
+	var here := T.compatible(cfg.kind,book.rows[host_id].kind)
+	var result := {}
+	var related := {}
+	if weapon and cfg.kind=="Weapons":
+		var ctx := T.context(book,"",weapon)
+		if sample_values:
+			ctx.actor = "example"
+			ctx.inputs = sample_values
+		var request := T.prepare(book,ctx,host_id,"Weapons",book.values(host_id))
+		ctx.graph = request.graph
+		if settings.field=="base_damage":
+			var calc: Dictionary = request.graph.resolve(host_id,stat)
+			var base: Dictionary = {"total":calc.get("effective",book.values(weapon).base_damage),"calculation":calc}
+			var report := Book.Weapons.damage(book,weapon,base,ctx)
+			var note := ""
+			for rule in report.rules:
+				if not rule.has("modifier") or rule.id not in report.inactive: continue
+				if rule.id!=grant.get("id","") and rule.id in baseline.rows[host_id].get("local_entries",{}): continue
+				note = "Inactive   ·   "+(rule.reason if rule.reason else _missing(book,rule.data.damage_source))
+			if report.conflict: note = "Conversion requests exceed 100%. Each receives a proportional share."
+			var rows := PackedStringArray()
+			for part in report.portions:
+				rows.append("%s → %s   %s   %s" % [part.origin,part.type,_range(part.result.x,part.result.y),", ".join(part.bonuses.map(book.title))])
+			for line in calc.get("lines",[]):
+				if line.state!="Applied":
+					rows.append(line.source+"   ·   "+line.reason)
+					if not note: note = "Inactive   ·   "+line.reason
+				if line.group: rows.append(line.group+"   ·   "+str(line.requested)+" requested, "+str(line.amount)+" counted")
+				if line.dependency: rows.append(book.title(line.dependency.stat)+"   ·   "+str(line.dependency.value))
+			return {"title":"Damage","low":report.total,"high":report.maximum,"note":note,
+				"trace":calc.get("formula",str(report.base_row.total))+" before type changes\n"+"\n".join(rows)}
+		result = request.graph.resolve(host_id,stat)
+	elif here and cfg.kind!="Characters":
+		var ctx := T.context(book,"","",host_id if cfg.kind=="Skills" else "")
+		if not ctx.grants:
+			for use in Book.Entries.resolve(book,host_id,"modifiers").active:
+				var entry := book.values(use.id)
+				if entry.targeting: ctx.grants.append({"id":use.id,"owner":host_id,"mod":entry,"token":use.id})
+		var request := T.prepare(book,ctx,host_id,cfg.kind,book.values(host_id))
+		result = request.graph.resolve(host_id,stat)
 	else:
-		var ids := work.ids(cfg.kind)
-		if cfg.kind == "Characters": ids = [actor]
-		if cfg.kind == "Weapons": ids = [weapon]
-		for id in ids:
-			if id: targets.append({"id": id, "slot": "", "fields": work.values(id)})
-	var applied := []
-	var skipped := []
-	var binding := Book.Owners.policy(work, mod.stat)
-	for item in targets:
-		var id: String = item.id
-		ctx.slot = item.slot
-		ctx.skill = id if item.slot else ""
-		ctx.source = weapon if cfg.kind != "Armour" else id
-		var via := weapon if shared else host_id
-		var verdict := T.check(work, mod, via, id, ctx)
-		var base = item.fields.get(binding.field)
-		if not binding.field:
-			var resolved := Book.Owners.resolve(work, id, mod.stat)
-			if resolved.active: base = resolved.base
-		if base == null: verdict = {"state": "Inactive", "reason": "Missing stat"}
-		var line := {"name": work.title(id), "detail": verdict.state + "   ·   " + verdict.reason, "value": "—"}
-		if item.slot: line.name += "   /   " + item.slot.capitalize()
-		if verdict.state == "Applied":
-			var scaled: Dictionary = stats.graph.scaled(id, mod)
-			if scaled.has("unavailable"):
-				line.detail = scaled.unavailable
-				skipped.append(line)
-				continue
-			var calculated := Book.Owners.apply(work, mod.stat, base, [[scaled, work.title(host_id)]] if preview_on else [])
-			line.value = "%s → %s %s" % [base, calculated.display, unit]
-			line.detail += "   ·   " + (work.title(host_id) + "   ·   " + meaning[mod.operation] + " " + amount if preview_on else "Disabled in preview")
-			applied.append(line)
-		else: skipped.append(line)
-	label(preview, Rect2(18, 126, 535, 29), "%d matching    /    %d skipped    ·    Only this modifier is shown" % [applied.size(), skipped.size()], 14, MINT if applied else GOLD)
-	var at := 2
-	for key in ["Matching", "Skipped"]:
-		var lines := applied if key == "Matching" else skipped
-		var expanded: bool = folded.get(key, false)
-		var b := button(results, Rect2(18, at, 514, 34), ("−   " if expanded else "+   ") + key + " targets    ·    " + str(lines.size()), func():
-			folded[key] = not expanded
-			_preview())
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		at += 39
-		if expanded:
-			for line in lines:
-				label(results, Rect2(22, at, 316, 29), line.name, 14)
-				label(results, Rect2(344, at, 188, 29), line.value, 15, MINT)
-				var height := 47 if line.detail.length() > 66 else 26
-				var note := label(results, Rect2(22, at + 27, 509, height), line.detail, 13, DIM)
-				note.tooltip_text = line.detail
-				note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				at += 33 + height
-	var note := label(results, Rect2(22, at + 8, 504, 70), "This preview leaves the draft unchanged. Playtest uses supported combat settings. The game reads damage and timing from the published axe linked to it.", 13, DIM)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	results.custom_minimum_size = Vector2(539, at + 90)
+		var values := {}
+		var mods := {}
+		for key in book.stat_ids():
+			if Book.Owners.mode(book,key,cfg.kind)!="Incompatible":
+				values[key] = book.values(key).base
+		values.merge(sample_values,true)
+		for use in Book.Entries.resolve(book,host_id,"modifiers").active:
+			var data := book.values(use.id)
+			if data.stat in values and data.targeting.get("kind")==cfg.kind and data.damage_mode=="None":
+				mods.get_or_add(data.stat,[]).append([data,book.title(use.id),use.id,use.id])
+		var graph := Book.Graph.new(book,"example",weapon)
+		graph.bind("example",values,mods)
+		result = graph.resolve("example",stat)
+		for key in values:
+			if book.values(key).derived_from==stat:
+				var indirect := graph.resolve("example",key)
+				if indirect: related[key] = indirect
+	if not result: return {"note":"Inactive   ·   Add "+book.title(stat)+" to the owner to use this modifier."}
+	var trace := PackedStringArray([result.formula])
+	for line in result.lines:
+		if line.group: trace.append(line.group+"   ·   "+str(line.requested)+" requested, "+str(line.amount)+" applied")
+		if line.reason: trace.append(line.source+"   ·   "+line.reason)
+		if line.dependency: trace.append(book.title(line.dependency.stat)+"   ·   "+str(line.dependency.value))
+	if result.excess: trace.append("Limited by "+str(result.excess))
+	var out := {"low":result.effective,"high":result.maximum,"trace":"\n".join(trace),"related":related}
+	if (not here or cfg.kind=="Characters") and not sample_values: out.note = "Example with default stats. Check actual targets in Playtest."
+	return out
+
+
+func _missing(book: Book, damage: String) -> String:
+	var traits := []
+	for id in book.ids("Traits"):
+		var data := book.values(id)
+		if data.damage_rule=="Add damage" and Book.Weapons.matches_damage(damage,data.damage_type): traits.append(book.title(id))
+	var suggestion := ", ".join(traits.slice(0,2)) if traits else "a trait that supplies it"
+	return "No "+damage.to_lower().trim_suffix(" damage")+" damage. Add "+suggestion+"."
 
 
 func _enable(desk, use: Dictionary, enabled: bool) -> void:
@@ -568,100 +723,45 @@ func _enable(desk, use: Dictionary, enabled: bool) -> void:
 	desk.redraw_all()
 
 
-func _detach(desk, use: Dictionary) -> void:
-	var book: Book = desk.book
-	book.checkpoint()
-	if use.id.begins_with("@"): Book.Local.make_local(book, desk.selected, use.id)
-	else: Book.Local.detach_link(book, desk.selected, "modifiers", use.id)
-	desk.redraw_all()
-
-
-func promote(desk, token: String, caption: String) -> void:
-	var copy := Book.new(false)
-	copy.install(desk.book.snapshot())
-	var id := Book.Local.promote(copy, desk.book, desk.selected, token, caption, desk.persist)
-	if not id:
-		desk.refresh_status("Could not save this shared definition. Check the name and references.")
-		return
-	desk.book.rows[desk.selected] = copy.rows[desk.selected]
-	desk.redraw_all()
-	desk.refresh_status("Shared modifier saved. Save this owner to keep its link.")
-
-
-func _amount_label(book: Book, data: Dictionary) -> String:
-	if data.formula:
-		var scope := "local" if data.formula.begins_with("@") else "shared"
-		if data.arguments: scope += ", modified"
-		return book.title(data.formula) + " (" + scope + ")"
-	return str(data.amount) + ("%" if data.operation == "Percent" else "")
-
 
 func listing(desk) -> void:
 	var book: Book = desk.book
 	var id: String = desk.selected
-	if desk.category == "Modifiers":
-		desk.btn(18, 243, "Edit shared modifier…", start.bind(desk))
-		desk.btn(508, 234, "Edit condition…",desk.conditions.start.bind(desk,"condition"))
-		desk.btn(272, 225, "References   ·   %d" % book.references(id).size(), desk.jump.bind(id, "References"))
-		desk.y += 42
-		desk.info("Changes here affect every use that follows these settings. Open the item to change just its copy.", desk.GOLD)
-		var data := book.values(id)
-		desk.info("%s   ·   %s %s   ·   %s" % [book.title(data.stat), data.operation, _amount_label(book,data), data.targeting.get("kind", data.recipient)], desk.MINT)
+	if desk.category=="Modifiers":
+		desk.info("Previous shared definition. Create new modifiers directly on an owner.",desk.GOLD)
 		return
-	var current := Book.Entries.resolve(book, id, "modifiers")
-	desk.btn(18, 172, "+ Add modifier", start.bind(desk))
-	desk.btn(201, 202, "+ Link reusable", func():
-		desk.pick("Link a modifier", book.ids("Modifiers").filter(func(k): return k not in current.ids), func(k):
-			book.checkpoint()
-			book.edit_field(id, "modifiers", current.ids + [k])
-			desk.redraw_all()))
-	var select: bool = Book.Entries.rule(book.rows[id], "modifiers").get("selected", false)
-	if book.rows[id].parent and not book.rows[id].fields.has("modifiers"):
-		desk.btn(420, 193, "Inherit selected" if select else "Inherit all", func():
-			book.checkpoint()
-			Book.Entries.set_selected(book, id, "modifiers", not select)
-			desk.redraw_all())
-	desk.y += 45
-	desk.info("Bonuses and modifiers   ·   %d active grants" % current.active.size(), desk.MINT, 30)
+	var current := Book.Entries.resolve(book,id,"modifiers")
+	desk.btn(18,200,"+ Add modifier",start.bind(desk))
+	desk.y += 44
 	for use in current.active:
-		var data := T.merge(book.values(use.id), use.params)
-		var record := book.record(use.id)
-		var link: String = record.get("shared", use.id)
-		var origin: String = book.title(use.source)
-		if use.params or (record.get("shared", "") and record.fields): origin += "   ·   Modified"
-		desk.info("%s   /   %s   ·   %s %s   ·   %s   ·   %s" % [book.title(use.id), book.title(data.stat), data.operation,
-			_amount_label(book,data), data.targeting.get("kind", data.recipient), origin], desk.INK, 55 if data.formula else 35)
-		desk.btn(18, 158, "Edit locally", start.bind(desk, use))
-		if link:
-			desk.btn(186, 168, "Edit shared ›", desk.jump.bind(link, "Modifiers"))
-			if use.source == id: desk.btn(358, 131, "Make local", _detach.bind(desk, use))
-		elif use.source == id:
-			desk.btn(186, 196, "Make reusable…", func():
-				desk.intent = "Promote"
-				desk.promote_token = use.id
-				desk.input.text = Names.title(book,use.id).left(55)
-				desk.ask_name.title = "Save reusable modifier"
-				desk.ask_name.popup_centered(Vector2i(430, 125)))
-		desk.btn(491 if link else 394, 113 if link else 136, "Condition…" if data.condition else "+ Condition", desk.conditions.start.bind(desk,"condition",use))
-		desk.btn(18, 83, "Flag", desk.work_board.edit.bind(id, "condition", use), desk.y+37)
-		if data.condition:
-			var summary_text := Book.Conditions.summary(book,Book.Conditions.expression(book,data.condition))
-			desk.label(desk.body,Rect2(112,desk.y+37,655,33),summary_text,13,desk.DIM).tooltip_text = summary_text
-		desk.btn(614, 150, "Remove" if use.source == id else "Disable", _enable.bind(desk, use, false))
-		desk.y += 83
-	desk.btn(18, 326, "Disabled inherited grants   ·   %d" % current.disabled.size(), func():
-		folded.disabled = not folded.get("disabled", false)
+		var data := T.merge(book.values(use.id),use.params)
+		var origin := book.title(use.source)
+		desk.info(Names.title(book,use.id)+"   ·   "+Names.value(book,data,data.amount)+"   /   "+origin,desk.MINT)
+		if editable(book,id,use):
+			desk.btn(18,130,"Edit",start.bind(desk,use))
+			desk.btn(160,150,"Duplicate",func():
+				book.checkpoint()
+				Book.Local.duplicate_entry(book,id,"modifiers",use.id)
+				desk.redraw_all())
+		desk.btn(612,152,"Remove" if use.source==id else "Disable",_enable.bind(desk,use,false))
+		desk.y += 41
+		var issue := T.issue(book,data)
+		if issue: desk.info(issue,desk.GOLD)
+	if not current.disabled: return
+	desk.btn(18,326,"Disabled modifiers   ·   "+str(current.disabled.size()),func():
+		folded.disabled = not folded.get("disabled",false)
 		desk.details())
 	desk.y += 41
-	if folded.get("disabled", false):
+	if folded.get("disabled",false):
 		for use in current.disabled:
-			desk.btn(18, 500, "Restore   ·   " + book.title(use.id), _enable.bind(desk, use, true))
+			desk.btn(18,500,"Re-enable   ·   "+book.title(use.id),_enable.bind(desk,use,true))
 			desk.y += 39
+
 
 func _selection() -> void:
 	var ids := [""]
 	for id in work.ids("Selections"):
-		if work.values(id).targeting.kind == cfg.kind: ids.append(id)
+		if work.values(id).targeting.kind == cfg.kind and not work.values(id).condition: ids.append(id)
 	if mod.selection not in ids: ids.append(mod.selection)
 	_label("Selection")
 	_choice(163, 381, ids.map(func(k): return work.title(k) if k else "No additional filter"), ids.find(mod.selection), func(i):
@@ -669,6 +769,7 @@ func _selection() -> void:
 		draw())
 	_restore("selection", mod, inherited)
 	y += 39
+	if inline_ui: return
 	_button(163, 180, "+ Local selection", d.selections.open.bind(d, "", self))
 	if mod.selection:
 		_button(353, 191, "Inspect / adjust", d.selections.open.bind(d, mod.selection, self))

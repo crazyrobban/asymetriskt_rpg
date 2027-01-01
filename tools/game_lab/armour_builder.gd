@@ -6,6 +6,9 @@ var totals: Label
 
 
 func _editor() -> void:
+	modifier_edit.clear()
+	expanded.clear()
+	list_filters.clear()
 	var title: String = A.SINGULAR[kind]
 	var caption := ("NEW " if creating else "EDIT ") + title.to_upper()
 	if work.title(id): caption += "    /    " + work.title(id)
@@ -33,7 +36,7 @@ func _marks() -> void:
 		elif kind == "Armour": notice.text = "Save writes this piece to the project library. Variants follow inherited settings."
 		else: notice.text = "Saving updates all pieces that inherit these settings. Their individual changes stay in place."
 	for title in markers:
-		var changed := false
+		var changed: bool = title=="Modifiers" and row.get("local_entries",{})!=initial.get("local_entries",{})
 		var keys: Array = property_groups.get(title, [])
 		if title == "Identity":
 			changed = row.title != initial.title or row.note != initial.note or row.parent != initial.parent
@@ -57,7 +60,10 @@ func open_group(title: String) -> void:
 	fields.clear()
 	scroll.scroll_vertical = 0
 	y = 0
-	if title == "Identity": _identity()
+	if title == "Modifiers":
+		_help("Modifiers","Choose a stat or numerical property. Edit local bonuses here and disable inherited bonuses individually.")
+		preload("res://tools/game_lab/weapon_modifier_list.gd").owner_page(self,id)
+	elif title == "Identity": _identity()
 	elif title in groups:
 		if title == "Protection":
 			var intro := "Protection for a piece with 100 base points" if kind == "Armour types" else "Final protection   /   Base points × percentage"
@@ -160,7 +166,6 @@ func _resources(title: String) -> void:
 	var help_text: String = {
 		"Traits": "Attach traits that the wearer gains while equipped. A piece can receive traits from both its material and its construction.",
 		"Tags": "Tags describe the equipment to other rules. For example, Iron can supply Metal and Ferrous to every piece made from it.",
-		"Modifiers": "Adjust character stats while equipped. A linked modifier stays shared when you change its definition.",
 		"Effects": "Link existing effects that can trigger while this piece is equipped. Repeated links to the same effect count once."
 	}.get(title, "Link an existing definition. Use Restore base to follow the parent again.")
 	_help(title, help_text, "Source    ·    " + _source(key), "Add definitions in Game Data. Removing a link here leaves its shared definition available elsewhere.")

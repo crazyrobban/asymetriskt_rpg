@@ -30,7 +30,7 @@ func check_layout(book: Book) -> void:
 	var visible := Navigation.DEDICATED.duplicate()
 	for kinds in Navigation.GROUPS.values(): visible.append_array(kinds)
 	for kind in Book.S.KINDS:
-		check(visible.count(kind) == 1, "Existing menu entry for " + kind)
+		check(visible.count(kind) == (0 if kind=="Modifiers" else 1), "Existing menu entry for " + kind)
 		var properties := book.properties(kind)
 		var grouped := []
 		for keys in Layout.groups(kind, properties).values(): grouped.append_array(keys)

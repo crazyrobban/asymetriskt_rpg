@@ -271,54 +271,10 @@ func _grants(d) -> void:
 		d.y += 39
 
 
-func _bonus(d, recipient: String, choices: Array) -> void:
-	d.pick("Add a local bonus to " + recipient.to_lower(), choices, func(k):
-		d.book.checkpoint()
-		Book.Local.add(d.book, d.selected, "modifiers", {"stat": k, "recipient": recipient, "operation": "Add", "amount": 1.0}, d.book.title(k) + " bonus")
-		_refresh(d))
+func _bonuses(d, _active: Dictionary) -> void:
+	d.modifiers.listing(d)
 
 
-func _local_edit(d, token: String, key: String, value: Variant) -> void:
-	d.book.checkpoint()
-	if Book.Local.edit(d.book, token, key, value): _refresh(d)
-	else: d.refresh_status("Check the value range for " + key)
-
-
-func _remove_bonus(d, token: String) -> void:
-	var links: Array = d.book.values(d.selected).modifiers.duplicate()
-	links.erase(token)
-	d.book.checkpoint()
-	d.book.edit_field(d.selected, "modifiers", links)
-	_refresh(d)
-
-
-func _bonuses(d, active: Dictionary) -> void:
-	var book: Book = d.book
-	var actor_stats := book.stat_ids().filter(func(k): return Owners.mode(book, k, "Characters") != "Incompatible" and book.values(k).modifiable)
-	var own := active.keys().filter(func(k): return book.values(k).modifiable)
-	d.btn(18, 180, "+ Wielder bonus", _bonus.bind(d, "Wielder", actor_stats))
-	d.btn(207, 165, "+ Item bonus", _bonus.bind(d, "Item", own)).disabled = own.is_empty()
-	_label(d, 389, 380, "Wielder affects the character. Item affects this item.", d.DIM)
-	d.y += 40
-	for grant in Book.Entries.resolve(book, d.selected, "modifiers").active:
-		var mod := book.values(grant.id).merged(grant.params, true)
-		if mod.get("targeting", {}): continue
-		var missing: bool = mod.recipient == "Item" and not active.has(mod.stat)
-		_label(d, 24, 239, "%s   ·   %s" % ["Inactive" if missing else mod.recipient, book.title(mod.stat)], d.RED if missing else d.BLUE)
-		if grant.id.begins_with("@") and Book.Local.owner_of(book, grant.id) == d.selected:
-			var ops := Book.S.OPS
-			d.options(d.body, Rect2(265, d.y, 147, 33), ops, ops.find(mod.operation), func(i): _local_edit(d, grant.id, "operation", ops[i]))
-			_number(d, 420, mod.amount, 0.1, func(n): _local_edit(d, grant.id, "amount", n))
-			var conditions := [""] + book.ids("Conditions")
-			d.options(d.body, Rect2(553, d.y, 151, 33), conditions.map(func(k): return book.title(k) if k else "Always"), conditions.find(mod.condition), func(i): _local_edit(d, grant.id, "condition", conditions[i]))
-			d.btn(711, 53, "×", _remove_bonus.bind(d, grant.id)).tooltip_text = "Remove bonus"
-		else:
-			_label(d, 268, 270, "%s  %s" % [mod.operation, mod.amount], d.INK)
-			d.btn(544, 217, book.title(grant.id) + "  ›", d.jump.bind(grant.id))
-		d.y += 38
-
-
-# Native values are already in the schema. Opening a tab must be read-only.
 func _native(d, key: String, spec: Book.S.Property) -> void:
 	var book: Book = d.book
 	var id: String = d.selected

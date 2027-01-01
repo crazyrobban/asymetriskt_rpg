@@ -109,6 +109,15 @@ func run() -> void:
 	b.next_button.pressed.emit()
 	check(book.values(piece).slash_factor == 160 and book.values(piece).magic_resist == 15, "Restore follows both definitions")
 	d.nav.get_node("EditArmour").pressed.emit()
+	b.open_group("Modifiers")
+	b.fields.modifiers.pressed.emit()
+	var form = b.fields.modifier_form
+	form._pick_kind("Characters")
+	form.choose(form.options_list.filter(func(item): return item.id=="strength").front())
+	form.amount_input.value = 7
+	form.commit()
+	check(b.work.values(piece).modifiers.size()==1,"Armour uses the local form")
+	b.open_group("Identity")
 	select_text(b.fields.material, "Iron")
 	check(b.work.values(piece).weight == 10 and b.work.values(piece).magic_resist == 0, "Material change keeps weight")
 	b.cancel()
@@ -116,7 +125,7 @@ func run() -> void:
 	book.rows.hero.fields.armour = [piece]
 	var stats = d.Stats.new(book)
 	var totals = stats.compute("hero", "iron_axe")
-	check(totals.armour == 80 and totals.weight == 10 and totals.noise == 40 and totals.magic_resist == 15 and totals.strength == 15, "Equipped armour in Inspect")
+	check(totals.armour == 80 and totals.weight == 10 and totals.noise == 40 and totals.magic_resist == 15 and totals.strength == 10, "Equipped armour in Inspect")
 	check("parry_energy" in stats.active_links, "Material effect reaches wearer")
 	d.save_profile()
 	var loaded = lab.bridge.Book.new()

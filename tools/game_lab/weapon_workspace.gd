@@ -4,11 +4,9 @@ const Design := Book.Weapons
 const WeaponStats := preload("res://tools/game_lab/weapon_stats.gd")
 const Overview := preload("res://tools/game_lab/weapon_overview.gd")
 const Slots := Book.S.Gear.SLOTS
-var expanded := {}
 var path_stack := []
 var linked := ""
 var fx_count := 0
-var list_filters := {}
 var draft_name := ""
 var confirmation: ConfirmationDialog
 var pending_action: Callable
@@ -90,88 +88,10 @@ func _page_label(title: String) -> String:
 	return title
 
 
-func _search_list(key: String, records: Array, placeholder: String) -> Array:
-	var filter = list_filters.get_or_add(key,preload("res://tools/game_lab/catalog_filter.gd").new())
-	filter.index(records)
-	var box := _text_input("search_"+key,placeholder,filter.query,func(text):
-		filter.query = text
-		var pos: int = fields["search_"+key].caret_column
-		_refresh()
-		fields["search_"+key].grab_focus()
-		fields["search_"+key].caret_column = pos,409)
-	box.clear_button_enabled = true
-	y -= 43
-	_action("Filters",430,165,func():
-		expanded[key+"_filters"] = not expanded.get(key+"_filters",false)
-		_refresh())
-	y += 45
-	if expanded.get(key+"_filters",false):
-		for k in filter.choices:
-			var values: Array = [""] + filter.choices[k]
-			_choice(key+k,k,values,["All"]+values.slice(1),filter.filters.get(k,""),func(v):
-				if v: filter.filters[k]=v
-				else: filter.filters.erase(k)
-				_refresh())
-	if filter.active():
-		_action("Clear all",10,116,func():
-			filter.clear()
-			_refresh())
-		y += 40
-		for k in filter.filters:
-			_action(k+"   ·   "+filter.filters[k]+"    ×",10,554,func():
-				filter.filters.erase(k)
-				_refresh())
-			y += 40
-	return records.filter(filter.matches).map(func(entry): return entry.key)
-
-
-func _action(text: String, x: int, width: int, callback: Callable, key := "") -> Button:
-	var b := button(body,Rect2(x,y,width,34),text,callback)
-	b.clip_text = true
-	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.size = Vector2(width,34)
-	b.tooltip_text = text
-	b.add_theme_font_size_override("font_size",13)
-	if key: fields[key] = b
-	return b
-
-
 func _issue(severity: String, message: String, source := "") -> void:
 	var prefix: String = severity+"   ·   "
 	if source: prefix += source+"   ·   "
 	_line(prefix+message,MINT if severity=="Information" else GOLD)
-
-
-func _line(text: String, tone := DIM) -> Label:
-	var l := _words(body,Rect2(11,y+4,580,60),text,14,tone)
-	var font := l.get_theme_font("font")
-	var height := font.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,575,14).y
-	l.size.y = maxf(height+6,25)
-	y += ceili(l.size.y)+6
-	return l
-
-
-func _bar(text: String) -> void:
-	label(body,Rect2(10,y,584,34),text,14,GOLD)
-	y += 37
-
-
-func _fold(key: String, text: String, opened := false) -> bool:
-	var on: bool = expanded.get(key,opened)
-	var b := _action(("−   " if on else "+   ")+text,7,590,func():
-		expanded[key] = not on
-		_refresh(),key)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	y += 40
-	return on
-
-
-func _choice(key: String, caption: String, values: Array, names: Array, value: Variant, action: Callable) -> OptionButton:
-	label(body,Rect2(10,y,206,35),caption,14)
-	var pick := options(body,Rect2(224,y,370,34),names,values.find(value),func(i): action.call(values[i]))
-	fields[key] = pick
-	y += 42
-	return pick
 
 
 func _edit_number(key: String, caption: String, spec, value: float, action: Callable) -> SpinBox:
@@ -188,19 +108,6 @@ func _edit_number(key: String, caption: String, spec, value: float, action: Call
 	put(body,box,Rect2(310,y,155,35))
 	fields[key] = box
 	y += 42
-	return box
-
-
-func _text_input(key: String, placeholder: String, text: String, update: Callable, width := 579) -> LineEdit:
-	var box := LineEdit.new()
-	box.text = text
-	box.placeholder_text = placeholder
-	box.max_length = 55
-	box.text_changed.connect(update)
-	box.text_submitted.connect(func(_s): box.release_focus())
-	put(body,box,Rect2(10,y,width,35))
-	fields[key] = box
-	y += 43
 	return box
 
 

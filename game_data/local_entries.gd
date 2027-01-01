@@ -36,9 +36,7 @@ static func title(book, token: String) -> String:
 	if entry.shared: return book.title(entry.shared)
 	var data := values(book, token)
 	match entry.kind:
-		"Modifiers":
-			var op: String = {"Add": "+", "Subtract": "-", "Multiply": "×"}.get(data.operation, data.operation + " ")
-			return op + str(data.amount) + " " + book.title(data.stat)
+		"Modifiers": return preload("res://game_data/modifier_rules.gd").suggest(book,data)
 		"Triggers": return data.event
 		"Effects":
 			return "%s %s %s · %s%% %s" % [data.operation, data.amount, book.title(data.stat), data.chance, book.title(data.trigger)]
@@ -221,6 +219,7 @@ static func promote(work, live, owner: String, token: String, caption: String, p
 	var row: Dictionary = work.rows[owner]
 	var entry: Dictionary = row.get("local_entries", {}).get(token, {})
 	var name_text := caption.strip_edges()
+	if entry.get("kind")=="Modifiers" and values(work,token).get("numeric_only",false): return ""
 	if not entry or entry.shared or not name_text or name_text.length() > 55 or not persist.is_valid(): return ""
 	var key: String = work.unique_key(name_text)
 	if live.rows.has(key): return ""

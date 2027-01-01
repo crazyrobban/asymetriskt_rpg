@@ -2,9 +2,7 @@
 
 [resource]
 metadata/definition = {
-"fields": {
-"modifiers": ["ea218449-301a-5b56-abea-9ee1a6e531ff"]
-},
+"fields": {},
 &"internal_name": "berserker",
 "kind": "Classes",
 "moves": {},

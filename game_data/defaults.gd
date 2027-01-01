@@ -36,9 +36,6 @@ func build() -> Dictionary:
 	for event in S.EVENTS: add("dodge_event" if event == "On dodge" else "parry_event" if event == "On parry" else event.trim_prefix("On ").to_lower().replace(" ", "_"), "Triggers", event, {"event": event})
 	add("wounded", "Conditions", "Health below 30%")
 	add("tired", "Conditions", "Stamina below 20%", {"stat": "stamina", "threshold": 20})
-	add("boost_strength", "Modifiers", "Strength +5", {"stat": "strength"})
-	add("fury", "Modifiers", "Berserker speed", {"stat": "attack_speed", "amount": 15, "operation": "Percent", "condition": "wounded", "scope": "tag_melee"})
-	add("axe_training", "Modifiers", "Axe damage +10%", {"stat": "bonus_damage", "amount": 10, "scope": "tag_axe"})
 	add("stagger_hit", "Effects", "Stagger", {"stat": "poise", "amount": 300, "duration": 0.3})
 	add("parry_stun", "Effects", "Parry stagger", {"stat": "poise", "amount": 500, "trigger": "parry_event", "duration": 0.5})
 	add("parry_energy", "Effects", "Recover after parry", {"target": "Self", "trigger": "parry_event", "stat": "stamina", "operation": "Add", "amount": 10})
@@ -106,11 +103,11 @@ func build() -> Dictionary:
 		"A hooked blade that trades the shaft bash for Execution. Its heavy attack can cause bleeding.")
 	add("frost", "Weapons", "Frostbite", {}, "great_axe", {"frost_nova": {"skill": "frost_nova"}, "parry": {"patch": {"effects": ["Add", ["fx_freeze"]]}}})
 	add("human", "Races", "Human")
-	add("orc", "Races", "Orc", {"modifiers": ["boost_strength"]})
+	add("orc", "Races", "Orc", {})
 	add("knight", "Classes", "Knight", {"behaviour": "axe_ai"})
-	add("berserker", "Classes", "Berserker", {"modifiers": ["fury"]})
-	add("trained", "Traits", "Axe training", {"modifiers": ["axe_training"]})
-	add("strong", "Traits", "Strong", {"modifiers": ["boost_strength"]})
+	add("berserker", "Classes", "Berserker", {})
+	add("trained", "Traits", "Axe training", {})
+	add("strong", "Traits", "Strong", {})
 	add("ring", "Accessories", "Ring of Endurance", {"effects": ["parry_energy"]})
 	add("potion", "Consumables", "Health potion", {"effects": ["restore_health"]})
 	add("haste_potion", "Consumables", "Potion of haste", {"effects": ["fx_haste"]})
@@ -120,7 +117,6 @@ func build() -> Dictionary:
 	rows.erik["scores"] = {"great_axe": 90}
 	add("gruk", "Characters", "Gruk", {"race": "orc", "class_id": "berserker", "weapon": "iron_axe", "traits": ["strong", "trained"], "personality": "reckless", "skills": ["whirlwind"]})
 	return rows
-
 
 # Stock durations of the existing controllers, independent of the lab scene.
 static func style_times(clip: String, style: int) -> Array:
