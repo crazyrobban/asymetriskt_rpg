@@ -100,8 +100,15 @@ These are open design and balance decisions for the team. Use the existing Game 
 - [ ] **[Rarity](#rarity-blueprints).** What makes an item Common, Uncommon or Rare? Should its material or traits set a minimum rarity?
 - [ ] **[Craftsmanship](#craftsmanship).** Can two otherwise identical axes differ in quality? What determines that quality, and what does it change?
 - [ ] **[Item value calculation](#material-cost-and-item-value).** How do the item type, materials, traits, craftsmanship and rarity affect the finished item's gold value? Should the team be able to set a higher value for an individual item?
+- [ ] **[Durability and effectiveness](#durability-and-effectiveness).** Should designers be able to choose whether an item wears down, how wear affects performance and whether the item stays usable at zero durability?
 
 ### Ideas to consider
+
+#### Durability and effectiveness
+
+For the first weapon example, let effectiveness affect **attack damage only**. Durability tracks how much wear the weapon can still take. Effectiveness tells us how much of its usual attack damage it deals. For example, an Iron Great Axe that normally deals 80 damage would deal 64 at 80% effectiveness (80 × 0.8). Its attack speed and other properties stay the same.
+
+Discuss what causes wear and whether damage stays constant, decreases gradually or drops at specific durability levels. Decide separately whether reaching zero should leave the weapon usable or prevent attacks until repair. Could designers switch between these behaviours with a simple setting? Revisit which other properties, if any, should be affected later.
 
 #### Materials by weapon part
 
