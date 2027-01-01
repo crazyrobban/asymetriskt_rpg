@@ -78,9 +78,19 @@ Open **Game Data → Weapons → Iron great axe → Edit weapon** or launch `god
 2. Select **Increase by percentage**, enter **10** and choose **Confirm**. On the Iron great axe, 80 damage becomes 88. The modifier belongs to the axe. A new field binding may also appear under pending shared changes.
 3. Choose **Edit** and try 15%, then [20%](../../docs/screenshots/game-lab-weapon-modifier-edit.png). The comparison starts at 88 both times. It shows 92 and then 96. **Cancel** returns to 88. **Confirm** keeps 96 in the draft. Save the weapon to keep it after reopening.
 4. The suggested name describes the change. Enter a custom name or clear the field to restore the suggestion. **Duplicate** creates a second independent entry on this owner. **Remove** deletes only the selected entry.
-5. For Strength, choose **Wielder** and search for Strength. Character equipment and team bonuses belong in Playtest. The weapon preview excludes them. For frost, expand the inactive count or search. You can save the adjustment before adding a trait that supplies frost.
-6. Try **Range** for two independent endpoints, **Scale from a stat** for a multiplier or **Use a formula** for a linked calculation. **Advanced** includes timing guidance and compatible stacking groups. **Targets** offers individual definitions, matching rules and reusable selections. The full owner form also supports local selection and formula editing.
-6. For a trait effect, **Effects** and **Traits** share the chance, amount and duration the creator allows you to edit. Other effect settings belong to the source. Save the draft to keep your changes.
+5. For Strength, choose **Wielder** and search for Strength. Character equipment and team bonuses belong in Playtest. The weapon preview excludes them. Expand the inactive count or search to add a bonus before its property is available.
+6. Try **Minimum to maximum** for two independent endpoints, **Scale from a stat** for a multiplier or **Use a formula** for a linked calculation. **Advanced** includes timing guidance and compatible stacking groups. **Targets** offers individual definitions, matching rules and reusable selections. The full owner form also supports local selection and formula editing.
+7. For a trait effect, **Effects** and **Traits** share the chance, amount and duration the creator allows you to edit. Other effect settings belong to the source. Save the draft to keep your changes.
+
+#### Add frost damage to the Iron great axe
+
+Start with the unmodified axe at 80 slashing. Open **Modifiers → + Add modifier** and leave **Applies to** set to **This weapon**.
+
+1. **Choose the property first.** Search for **Frost damage**. Keep **Add points**. Under **Value**, choose [Minimum to maximum](../../docs/screenshots/game-lab-weapon-modifier-range.png), enter **4** and **10**, then confirm. The axe now deals **84–90** damage. The same steps work for any individual damage type.
+2. **Choose the operation first.** Add another modifier. Open **Filters**, choose **Increase by percentage**, then pick **Frost damage**. Enter **50** and confirm. The frost portion becomes **6–15**. Both **Stats** and **Damage** show **86–95** before defences.
+3. Remove the 4–10 addition. The percentage stays on the weapon and becomes inactive. To find a bonus like this before adding it, combine [search with category, operation and availability](../../docs/screenshots/game-lab-weapon-modifier-filters.png). Click **×** to remove one filter or **Clear all** to reset the filters and search.
+
+**Convert damage** and **Gain additional damage** both let you choose a new destination type. On the original axe, converting 25% of slashing to frost gives 60 slashing and 20 frost. Gaining 25% as frost keeps 80 slashing and adds 20 frost. Each operation reads the starting amounts once. A percentage can increase the new frost damage. A second conversion cannot use that new frost as its starting amount.
 
 #### Edit values in Stats
 
@@ -97,7 +107,7 @@ Open the Iron great axe with **80** base damage. In this example the test trait 
 - Change the weapon’s base using **Base Damage** or the **Edit** button on the Damage row in Stats.
 - Choose **Edit** beside a bonus to [change only this assignment](../../docs/screenshots/game-lab-weapon-damage-trait-edit.png). Confirm 20% and check for **96** in both windows and 20% on the assigned trait. Restore the inherited percentage or type 10 again. Other bonuses stay in place.
 - A modifier targeting the weapon’s **Base Damage** applies first. With +10 points, [the modified base is 90](../../docs/screenshots/game-lab-weapon-shared-calculation.png). Heavy Hitter now adds 9, for **99**. A modifier targeting the wielder, such as a local **Increased strength**, stays under **Wielder modifiers** in Stats. Its effect on an attack depends on the character and skill.
-- A trait can introduce a damage type. An ordinary modifier on the axe can increase an existing type. Conversion and additional damage use the same starting amounts. When conversions exceed 100% of one type, both windows show the adjusted result. For 50%, 50% and 25% of 80, the three transfers are 32, 32 and 16. Removing the third restores 40 and 40.
+- A trait or [direct modifier](#add-frost-damage-to-the-iron-great-axe) can introduce a damage type. Conversion and additional damage use the same starting amounts. When conversions exceed 100% of one type, both windows show the adjusted result. For 50%, 50% and 25% of 80, the three transfers are 32, 32 and 16. Removing the third restores 40 and 40.
 
 These examples use isolated drafts. The weapon preview excludes character bonuses, attack conditions and the target’s defences. Penetration remains separate in Damage.
 
@@ -126,7 +136,7 @@ In the expanded calculation, show the starting amount, original and final types,
 2. In [Skills](../../docs/screenshots/game-lab-weapon-skills.png), expand **Thrust**. The Great Axe moveset assigns **Shaft bash** here. Choose **Empty**, select **Shaft bash** again or reset the assignment. The dedicated Bash animation and its variations stay available. Expand **Overhead**, disable it and restore its availability. Compare the assignment with **Additional granted skills**, which expands the pool without filling a slot. Check inherited and locally authored conditions under **Requirements**.
 3. In **Effects → + Add effect**, choose an assigned trait, create a new trait or search for a trait that already grants the effect. Try **Create a new trait with this effect**, enter **Executioner**, continue and link **Second wind**. Its on-kill reward adds 10 stamina to the wielder. [Expand the effect](../../docs/screenshots/game-lab-weapon-effects.png) to inspect its source, trigger and explanation.
 4. In [Traits](../../docs/screenshots/game-lab-weapon-traits.png), edit only the numbers the trait exposes or create a variant to change its contents for this axe. A variant keeps links to shared effects and copies owned effects independently. Editing a shared definition affects other users when saved. Try assigning a second trait linked to the same effect. [Expand the grouped row](../../docs/screenshots/game-lab-weapon-groups.png) to compare both sources. Search and filters apply to one source at a time.
-5. The weapon type supplies one physical damage type. Inspect the [damage breakdown](../../docs/screenshots/game-lab-weapon-damage.png) after adding a trait. In this example, 30% additional frost damage from 80 slashing gives 24 frost and 104 total. Increasing an absent damage type has no effect. Damage conversion takes from the primary amount.
+5. The weapon type supplies one physical damage type. Inspect the [damage breakdown](../../docs/screenshots/game-lab-weapon-damage.png) after adding a trait. In this example, 30% additional frost damage from 80 slashing gives 24 frost and 104 total. A percentage bonus needs matching damage. Conversion takes points from the selected source.
 6. **Damage → Penetration from traits** lists each source. Click its name to open the assignment. To create **Armour Piercer**, open **Traits → + Create trait**, then set **Defence to ignore** to **Armour**. Set a percentage, points or both. A trait such as **Winter edge** can instead match its frost damage, add frost penetration and grant Freeze. Expose the numbers to let individual weapons change and reset them separately. Disabling the last grant removes all three benefits.
 7. In [Impact](../../docs/screenshots/game-lab-weapon-impact.png) or [Defence](../../docs/screenshots/game-lab-weapon-defence.png), open a row to see its meaning and where the base value comes from. **Change** is the difference between the weapon’s base and total. Follow a contributing trait or modifier to inspect it. **Back** restores the open explanations. Both overviews are read-only. Manage assignments under **Traits** and **Skills**.
 8. Expand the [impact calculations](../../docs/screenshots/game-lab-weapon-impact-help.png) for an example of a move changing stagger time. The shared impact score, interruption, structural damage and knockdown are planned. The [defence explanations](../../docs/screenshots/game-lab-weapon-defence-help.png) cover block, parry, dodge and the distinction between percentages and percentage points. A rating alone grants no action. Use Playtest to check an attack against a target.
@@ -234,7 +244,7 @@ Use **Affected entries** to inspect a shared change. **Fit to limits** moves an 
 
 ### Conditional bonuses
 
-**Agreed design for Game Lab.** A modifier describes a numerical change to an existing value. Its source determines when it applies. Keep activation conditions off both the modifier definition and the link that assigns it.
+**Agreed design for Game Lab.** A modifier describes a numerical change. Its source determines when it applies. Keep activation conditions off both the modifier definition and the link that assigns it.
 
 | What should happen? | Where the rule belongs |
 |---|---|
@@ -245,7 +255,7 @@ Use **Affected entries** to inspect a shared change. **Fit to limits** moves an 
 
 A trait can grant properties, modifiers and effects. Its optional activation condition gates the whole trait. Without one, the trait is active while granted. Each effect still waits for its trigger and checks any condition of its own. A trigger identifies an event. A condition alone never performs an action.
 
-Only a trait can add a new damage type to a weapon. For example, **Frozen Edge** grants 4–10 frost damage. A +50% frost modifier changes that range to 6–15. Remove Frozen Edge and the modifier stays inactive unless another source supplies frost damage. Traits and modifiers share numerical range support. The system using the range decides when to roll.
+Add a numerical bonus directly or bundle it with other changes in a trait. For example, **Frozen Edge** grants 4–10 frost damage. A +50% frost modifier changes that range to 6–15. Remove Frozen Edge and the modifier stays inactive unless another source supplies frost damage. Traits and modifiers share numerical range support. The system using the range decides when to roll.
 
 New modifiers have no condition control. A selection containing an activation condition cannot be used for a new modifier. Existing legacy conditions remain readable. [General trait activation and conditional groups](refinement_checklist.md#verify-conditional-bonuses) are planned for the trait editor.
 

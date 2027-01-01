@@ -225,27 +225,24 @@ static func damage(book, weapon: String, base_row := {}, context := {}) -> Dicti
 	if not graph:
 		var request: Dictionary = book.Targets.prepare(book,ctx,weapon,"Weapons",book.values(weapon))
 		graph = request.graph
-	var supported := [primary]
-	for rule in report.rules:
-		if rule.data.damage_rule in ["Add damage","Convert damage","Gain additional damage"]:
-			supported.append(rule.data.damage_type)
-	for grant in ctx.grants:
-		if book.record(grant.owner).get("kind")=="Traits" and grant.mod.get("damage_mode") in ["Convert damage","Gain additional damage"]:
-			if book.Targets.check(book,grant.mod,grant.owner,weapon,ctx).state=="Applied": supported.append(grant.mod.damage_type)
 	for grant in ctx.grants:
 		var mod: Dictionary = grant.mod
 		if mod.get("damage_mode","None")=="None": continue
 		var check: Dictionary = book.Targets.check(book,mod,grant.owner,weapon,ctx)
 		var calculated: Dictionary = graph.scaled(weapon,mod)
 		var operation: String = mod.damage_mode
-		if operation=="Adjust": operation = "Increase or decrease" if mod.operation=="Percent" else "Points"
-		var item := {"damage_rule":operation,"damage_type":mod.damage_type,"damage_source":mod.damage_source,
+		var destination: String = mod.damage_type
+		if operation=="Adjust":
+			operation = "Increase or decrease" if mod.operation=="Percent" else "Points"
+			# Only a specific type has an unambiguous destination for new points.
+			if mod.operation=="Add" and mod.damage_source in Gear.DAMAGE and calculated.amount>=0:
+				operation = "Add damage"
+				destination = mod.damage_source
+		var item := {"damage_rule":operation,"damage_type":destination,"damage_source":mod.damage_source,
 			"damage_amount":calculated.amount,"damage_max":calculated.get("amount_max",0),"allow_damage_override":false}
 		var line := _line(grant.id,item)
 		line.modifier = grant
 		line.calculated = calculated
-		if operation in ["Convert damage","Gain additional damage"] and mod.damage_type not in supported:
-			line.reason = "Add a trait that supplies "+mod.damage_type.to_lower()+" damage or define the transfer on a trait."
 		if check.state!="Applied": line.reason = check.reason
 		if grant.token in ctx.get("disabled",[]): line.reason = "Disabled"
 		if calculated.has("unavailable"): line.reason = calculated.unavailable

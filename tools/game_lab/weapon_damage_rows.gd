@@ -88,7 +88,7 @@ static func draw(ui, report: Dictionary, expanded: bool) -> void:
 			var detail := title+"   ·   "+delta
 			if rule.limited:
 				detail += "   ·   Damage cannot fall below zero."
-			elif data.damage_rule != "Add damage":
+			elif data.damage_rule not in ["Add damage","Points"]:
 				var basis := amount(ui,rule.basis_low,rule.basis_high)
 				detail = ui._value(data.damage_amount,"")+"% of "+basis+" = "+delta
 			ui._line(ui.work.title(rule.id)+"   ·   "+detail)

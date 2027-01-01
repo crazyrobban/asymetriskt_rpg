@@ -34,6 +34,8 @@ static func _record(line: Dictionary, basis: Vector2, delta: Vector2) -> void:
 static func resolve(report: Dictionary, primary: String, rng: RandomNumberGenerator) -> void:
 	var base: Dictionary = report.base_row
 	var start := {primary:Vector2(base.total,base.get("calculation",{}).get("maximum",base.total))}
+	report.starting_types = []
+	report.bonus_types = []
 	var rates := []
 	var transfers := []
 	var points := []
@@ -58,6 +60,10 @@ static func resolve(report: Dictionary, primary: String, rng: RandomNumberGenera
 			pool += line.value
 			_record(line,initial,line.value)
 		pool = pool.max(Vector2.ZERO)
+		if pool.y<=0:
+			_portion(report,source,source,pool,rates)
+			continue
+		report.starting_types.append(source)
 		var requested := Vector2.ZERO
 		for line in transfers:
 			if line.data.damage_rule=="Convert damage" and _matches(line.data.damage_source,source):
@@ -79,10 +85,17 @@ static func resolve(report: Dictionary, primary: String, rng: RandomNumberGenera
 			_portion(report,source,line.data.damage_type,moved,rates)
 		_portion(report,source,source,left.max(Vector2.ZERO),rates)
 	for line in report.rules:
-		if not line.matched: report.inactive.append(line.id)
+		if line.matched: continue
+		report.inactive.append(line.id)
+		if line.reason or line.data.damage_rule not in ["Points","Convert damage","Gain additional damage"]: continue
+		if report.bonus_types.any(func(t): return _matches(line.data.damage_source,t)):
+			line.reason = "Only starting damage counts here. Converted or gained damage can receive percentage bonuses."
 
 
 static func _portion(report: Dictionary, source: String, dest: String, initial: Vector2, rates: Array) -> void:
+	if initial.y>0:
+		for kind in [source,dest]:
+			if kind not in report.bonus_types: report.bonus_types.append(kind)
 	var percent := Vector2.ZERO
 	var bonuses := []
 	for line in rates:

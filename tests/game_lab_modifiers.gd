@@ -38,6 +38,7 @@ func _initialize() -> void:
 	ranges()
 	scaling()
 	distribution()
+	direct_types()
 	origins()
 	consent()
 	publish()
@@ -105,6 +106,36 @@ func distribution() -> void:
 	book.install(before)
 
 
+func direct_types() -> void:
+	var before := book.snapshot()
+	var options := Rules.choices(book,"iron_axe","Weapons")
+	for kind in Rules.Gear.DAMAGE:
+		var choice: Dictionary = options.filter(func(v): return v.damage==kind).front()
+		check(not choice.missing and not Rules.inactive(choice,"Add"),"Offer "+kind+" without a trait")
+		check(Rules.inactive(choice,"Convert damage")==(kind!="Slashing"),"Check the original "+kind+" pool")
+		add(4,{"damage_mode":"Adjust","damage_source":kind,"ranged":true,"amount_max":10})
+		check(damage().total==84 and damage().maximum==90,"Add an independent range of "+kind)
+		book.edit_field("iron_axe","modifiers",[])
+	var subtract := add(5,{"operation":"Subtract","damage_mode":"Adjust","damage_source":"Frost"})
+	check(subtract in damage().inactive and not damage().low.has("Frost"),"Subtraction needs existing frost")
+	book.edit_field("iron_axe","modifiers",[])
+	var bonus := typed("Frost",50)
+	var extra := add(4,{"damage_mode":"Adjust","damage_source":"Frost","ranged":true,"amount_max":10})
+	check(damage().low.Frost==6 and damage().high.Frost==15,"Apply an earlier adjustment to both new endpoints")
+	Book.Local.duplicate_entry(book,"iron_axe","modifiers",extra)
+	check(damage().low.Frost==12 and damage().high.Frost==30,"Keep independent frost rolls")
+	book.edit_field("iron_axe","modifiers",[bonus])
+	check(bonus in damage().inactive and not damage().low.has("Frost"),"Remove the last source")
+	var move := typed("Slashing",25,"Convert damage")
+	var chained := typed("Frost",50,"Gain additional damage","Fire")
+	check(damage().low.Slashing==60 and damage().low.Frost==30 and chained in damage().inactive,"Convert directly without chaining")
+	var frost: Dictionary = Rules.choices(book,"iron_axe","Weapons").filter(func(v): return v.damage=="Frost").front()
+	check(Rules.inactive(frost,"Convert damage") and not Rules.inactive(frost,"Percent"),"Converted frost accepts bonuses but cannot transfer again")
+	Book.Local.edit(book,move,"damage_mode","Gain additional damage")
+	check(damage().low.Slashing==80 and damage().low.Frost==30,"Gain directly and preserve the source")
+	book.install(before)
+
+
 func origins() -> void:
 	var before := book.snapshot()
 	var frost := typed("Frost",50)
@@ -137,7 +168,7 @@ func consent() -> void:
 	var first := typed("Slashing",80,"Convert damage")
 	var second := typed("Slashing",40,"Convert damage","Fire")
 	var gain := typed("Slashing",10,"Gain additional damage","Blunt")
-	check(gain in damage().inactive,"A weapon needs a trait for a new damage type")
+	check(gain not in damage().inactive and damage().low.Blunt==8,"Direct gains introduce a damage type")
 	book.edit_field("iron_axe","modifiers",[])
 	for item in [["Frost",80],["Fire",40],["Blunt",10]]:
 		var id := add(item[1],{"operation":"Percent","damage_mode":"Convert damage" if item[1]!=10 else "Gain additional damage",

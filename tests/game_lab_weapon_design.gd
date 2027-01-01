@@ -362,7 +362,16 @@ func modifier_checks(builder) -> void:
 	check(Design.damage(b.work,"iron_axe").total==108,"Restore current parent value alongside the local percentage")
 	b.fields.modifiers.pressed.emit()
 	form = b.fields.modifier_form
-	form.choose(form.options_list.filter(func(v): return v.damage=="Frost").front())
+	form.filters_button.pressed.emit()
+	select_text(form.picker.controls.Category,"Damage")
+	select_text(form.picker.controls.Operation,"Increase by percentage")
+	select_text(form.picker.controls.Availability,"Currently inactive")
+	form.search.text = "Frost"
+	form.search.text_changed.emit("Frost")
+	check(form.picker.buttons.keys()==["Frost damage"],"Search and all three filters narrow the same list")
+	await capture("weapon-modifier-filters")
+	form.picker.buttons["Frost damage"].pressed.emit()
+	check(form.mod.operation=="Percent","Carry the filtered operation into the form")
 	form.amount_input.value = 50
 	check("Inactive" in form.summary.text,"Explain an absent damage type before confirmation")
 	form.commit()
@@ -372,6 +381,63 @@ func modifier_checks(builder) -> void:
 	check(b.fields.has("edit_"+typed_key),"Edit the same typed entry from Damage")
 	b.fields["edit_"+typed_key].pressed.emit()
 	b.fields.modifier_form.close()
+	b.cancel()
+	b.queue_free()
+
+
+func modifier_picker_checks(builder) -> void:
+	var book := Book.new()
+	var b = builder.get_script().new()
+	root.add_child(b)
+	b.start(book,"Weapons","iron_axe")
+	b.open_group("Modifiers")
+	b.fields.modifiers.pressed.emit()
+	var form = b.fields.modifier_form
+	form.filters_button.pressed.emit()
+	select_text(form.picker.controls.Operation,"Convert damage")
+	check("Slashing damage" in form.picker.buttons and "Base Damage" not in form.picker.buttons and form.picker.filter.choices.Category==["Damage"],"Show only compatible sources")
+	form.picker.buttons["Slashing damage"].pressed.emit()
+	check(form.mod.damage_mode=="Convert damage" and form.mod.damage_source=="Slashing","Choose the operation first")
+	form.close()
+	b.fields.modifiers.pressed.emit()
+	form = b.fields.modifier_form
+	form.filters_button.pressed.emit()
+	select_text(form.picker.controls.Category,"Damage")
+	select_text(form.picker.controls.Operation,"Decrease by percentage")
+	form.search.text = "Frost"
+	form.search.text_changed.emit("Frost")
+	check("Frost damage" in form.picker.buttons,"Include inactive matches while searching")
+	form.picker.controls.remove_Operation.pressed.emit()
+	check(form.picker.filter.filters=={"Category":"Damage"},"Remove just one filter")
+	form.picker.controls.clear_all.pressed.emit()
+	check(not form.picker.filter.active() and not form.search.text,"Clear all filters and search")
+	form.picker.buttons["Frost damage"].pressed.emit()
+	check(form.mod.operation=="Add","Choose the property first to add frost directly")
+	for pick in form.body.find_children("*","OptionButton",false,false):
+		if pick.item_count>1 and pick.get_item_text(1)=="Minimum to maximum":
+			select_text(pick,"Minimum to maximum")
+			break
+	form.amount_input.value = 4
+	form.body.find_children("*","SpinBox",false,false)[1].value = 10
+	check(form.comparison.after.low==84 and form.comparison.after.high==90,"Preview a new damage range")
+	await capture("weapon-modifier-range")
+	form.commit()
+	var local: String = b.work.values("iron_axe").modifiers.back()
+	b.fields.modifiers.pressed.emit()
+	form = b.fields.modifier_form
+	form.filters_button.pressed.emit()
+	select_text(form.picker.controls.Operation,"Increase by percentage")
+	select_text(form.picker.controls.Availability,"Currently applicable")
+	form.picker.buttons["Frost damage"].pressed.emit()
+	form.amount_input.value = 50
+	form.commit()
+	for group in ["Damage","Stats"]:
+		b.open_group(group)
+		check(b.fields.total_base_damage.text=="86–95 pts",group+" includes the new type with its own percentage")
+	b.open_group("Modifiers")
+	b.fields["remove_"+local].pressed.emit()
+	b.open_group("Damage")
+	check(b.fields.total_base_damage.text=="80 pts","Removing the last source deactivates the percentage")
 	b.cancel()
 	b.queue_free()
 
@@ -787,6 +853,7 @@ func run() -> void:
 	await overview_checks(b,book)
 	await scope_checks(b,book)
 	await modifier_checks(b)
+	await modifier_picker_checks(b)
 	await stats_checks(b)
 	await shared_damage_checks(b)
 	await damage_range_checks(b)

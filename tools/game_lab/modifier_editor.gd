@@ -18,7 +18,9 @@ var inline_ui
 var panel: Panel
 var exit_card: Callable
 var choosing := false
-var query := ""
+const Picker := preload("res://tools/game_lab/modifier_picker.gd")
+var picker := Picker.new()
+var filters_button: Button
 var search: LineEdit
 var options_list := []
 var picking_kind := ""
@@ -30,8 +32,6 @@ var apply_button: Button
 var current_key := ""
 var amount_hint: Label
 var suggestions: Control
-var inactive_open := false
-var matches_open := false
 var sign_index := 0
 var actions_y := 0
 var decreasing := false
@@ -93,9 +93,8 @@ func _open(book: Book, owner: String, use: Dictionary) -> void:
 	sample_values = {}
 	last_input = ""
 	decreasing = false
-	inactive_open = false
-	matches_open = false
-	query = ""
+	picker = Picker.new()
+	sign_index = 0
 	mod = {}
 	custom_title = ""
 	if grant:
@@ -167,7 +166,6 @@ static func editable(book, owner: String, use: Dictionary) -> bool:
 func _pick_kind(kind: String) -> void:
 	picking_kind = kind
 	choosing = true
-	query = ""
 	options_list = Rules.choices(work,host_id,kind)
 	draw()
 
@@ -202,12 +200,25 @@ func choose(item: Dictionary) -> void:
 		cfg = T.rule(picking_kind)
 		mod.selection = ""
 	mod.targeting = cfg
+	var first_property: bool = not mod.stat
 	mod.stat = item.id if item.id else Book.Owners.register_field(work,cfg.kind,item.field)
-	mod.damage_mode = "Adjust" if item.damage else "None"
-	if item.damage:
+	var typed: bool = not item.damage.is_empty()
+	var was_typed: bool = mod.damage_mode!="None"
+	mod.damage_mode = "Adjust" if typed else "None"
+	if typed:
 		mod.damage_source = item.damage
-		mod.operation = "Percent"
 		if item.damage==mod.damage_type: mod.damage_type = "Fire" if item.damage=="Frost" else "Frost"
+	var requested := picker.operation()
+	var index := sign_index
+	if requested in Picker.TRANSFERS:
+		index = 4+Picker.TRANSFERS.keys().find(requested)
+	elif requested:
+		index = 3 if picker.filter.filters.Operation=="Decrease by percentage" else OPS.find(requested)
+	elif first_property:
+		index = 2 if typed and item.damage not in Rules.Gear.DAMAGE else 0
+	elif typed!=was_typed and index>=4:
+		index = 0
+	_set_operation(index,typed)
 	choosing = false
 	draw()
 
@@ -219,53 +230,32 @@ func _clear(node: Node) -> void:
 
 
 func _picker() -> void:
+	picker.index(work,picking_kind,options_list)
 	_label("Applies to")
 	var names := T.KINDS.duplicate()
+	if weapon: names[names.find("Weapons")] = "This weapon type" if work.rows[weapon].kind=="Weapon types" else "This weapon"
 	names[names.find("Characters")] = "Wielder" if weapon else "Characters"
 	_choice(163,270 if inline_ui else 381,names,T.KINDS.find(picking_kind),func(i): _pick_kind(T.KINDS[i]))
 	y += 42
 	search = LineEdit.new()
 	search.name = "PropertySearch"
 	search.placeholder_text = "Find a property or damage type…"
-	search.text = query
+	search.text = picker.filter.query
 	search.clear_button_enabled = true
-	put(body,search,Rect2(18,y,528,36))
+	put(body,search,Rect2(18,y,395,36))
+	filters_button = _button(420,126,"+ Filters",func():
+		picker.expanded = not picker.expanded
+		picker.render(self))
 	search.text_changed.connect(func(words):
-		query = words
-		inactive_open = not query.is_empty()
-		_results())
+		picker.filter.query = words
+		picker.show_inactive = not words.strip_edges().is_empty() or picker.filter.filters.get("Availability","")==Picker.INACTIVE
+		picker.render(self))
 	search.grab_focus()
-	search.caret_column = query.length()
+	search.caret_column = search.text.length()
 	y += 44
 	suggestions = Control.new()
 	put(body,suggestions,Rect2(0,y,562,1))
-	_results()
-
-
-func _results() -> void:
-	_clear(suggestions)
-	var visible_items := []
-	var missing := []
-	for item in options_list:
-		if item.title.findn(query.strip_edges())<0: continue
-		if item.missing: missing.append(item)
-		else: visible_items.append(item)
-	var top := 0
-	if missing:
-		var toggle := button(suggestions,Rect2(18,top,528,33),("− " if inactive_open else "+ ")+"Inactive properties   ·   "+str(missing.size()),func():
-			inactive_open = not inactive_open
-			_results())
-		toggle.tooltip_text = "You can add these now. They start working once the property is present."
-		top += 38
-		if inactive_open: visible_items.append_array(missing)
-	for item in visible_items:
-		var pick := button(suggestions,Rect2(18,top,528,33),item.title+("   ·   Inactive" if item.missing else ""),choose.bind(item))
-		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		top += 37
-	if not visible_items: label(suggestions,Rect2(18,top,528,33),"No active properties match.",14,DIM)
-	suggestions.size.y = top+38
-	summary.text = "Choose a property. Set the amount on the next line. Only this draft changes."
-	_layout(y+top+38)
+	picker.render(self)
 
 
 func _layout(height: int) -> void:
@@ -307,15 +297,32 @@ func _spin(field: String, x: int, width: int, suffix: String) -> SpinBox:
 	return spin
 
 
+func _set_operation(i: int, typed: bool) -> void:
+	if typed:
+		mod.damage_mode = Picker.TRANSFERS.keys()[i-4] if i>=4 else "Adjust"
+	decreasing = i==3
+	mod.operation = "Percent" if typed and i>=4 else OPS[i]
+	if typed or mod.operation not in ["Add","Subtract"]: mod.stage = "Automatic"
+	if mod.operation!="Set base":
+		mod.force_base = false
+		mod.polarity = "Automatic"
+	if (i==3)!=(sign_index==3):
+		var lower: float = mod.amount
+		mod.amount = -mod.amount_max if mod.ranged else -lower
+		if mod.ranged: mod.amount_max = -lower
+
+
 func _operation() -> void:
 	var unit: String = work.values(mod.stat).get("unit","")
-	var points := "percentage points" if unit=="%" else "points"
-	var names := ["Increase by "+points,"Decrease by "+points,"Increase by percentage","Decrease by percentage"]
+	var names := Picker.BASIC.keys()
+	if unit=="%":
+		names[0] = "Increase by percentage points"
+		names[1] = "Decrease by percentage points"
 	var typed: bool = mod.damage_mode!="None"
 	sign_index = 3 if mod.operation=="Percent" and (mod.amount<0 or (mod.amount==0 and decreasing)) else OPS.find(mod.operation)
 	if typed:
 		if mod.damage_mode!="Adjust": sign_index = 4 if mod.damage_mode=="Convert damage" else 5
-		names.append_array(["Convert damage","Gain additional damage"])
+		names.append_array(Picker.TRANSFERS.keys())
 	elif sign_index>=4 or folded.get("operations",false):
 		names.append_array(["Multiply","Set base · bonuses still apply","Set fixed value","Set minimum","Set maximum"])
 	else: names.append("More operations…")
@@ -325,18 +332,9 @@ func _operation() -> void:
 			folded.operations = true
 			draw()
 			return
-		if typed:
-			mod.damage_mode = names[i] if i>=4 else "Adjust"
-		decreasing = i==3
-		mod.operation = "Percent" if typed and i>=4 else OPS[i]
-		if mod.operation not in ["Add","Subtract"]: mod.stage = "Automatic"
-		if mod.operation!="Set base":
-			mod.force_base = false
-			mod.polarity = "Automatic"
-		if (i==3)!=(sign_index==3):
-			var lower: float = mod.amount
-			mod.amount = -mod.amount_max if mod.ranged else -lower
-			if mod.ranged: mod.amount_max = -lower
+		_set_operation(i,typed)
+		if picker.filter.filters.has("Operation"):
+			picker.filter.filters.Operation = (Picker.BASIC.keys()+(Picker.TRANSFERS.keys() if typed else Picker.ADVANCED.keys()))[i]
 		draw())
 	y += 39
 	if typed and sign_index>=4:
@@ -368,6 +366,7 @@ func _operation() -> void:
 	var guide := ["20 + 5 = 25","20 − 5 = 15","20 increased by 10% gives 22.","20 reduced by 10% gives 18.",
 		"20 × 1.5 = 30.","Start at 20. A 10% bonus still gives 22.","Use 20 instead of the calculated amount.","Raise values below 20 to 20.","Reduce values above 20 to 20."]
 	if typed:
+		if mod.damage_source in Rules.Gear.DAMAGE: guide[0] = "Add 4–10 "+mod.damage_source.to_lower()+" damage even if the weapon has none."
 		guide[4] = "Move 25% of 80 points. Keep 60 and move 20 to the new type."
 		guide[5] = "Keep all 80 points. Gain another 20 at 25%."
 	elif unit=="%":
@@ -709,8 +708,8 @@ func _missing(book: Book, damage: String) -> String:
 	for id in book.ids("Traits"):
 		var data := book.values(id)
 		if data.damage_rule=="Add damage" and Book.Weapons.matches_damage(damage,data.damage_type): traits.append(book.title(id))
-	var suggestion := ", ".join(traits.slice(0,2)) if traits else "a trait that supplies it"
-	return "No "+damage.to_lower().trim_suffix(" damage")+" damage. Add "+suggestion+"."
+	var suggestion := " or use "+", ".join(traits.slice(0,2)) if traits else ""
+	return "No "+damage.to_lower().trim_suffix(" damage")+" damage. Add matching damage points"+suggestion+"."
 
 
 func _enable(desk, use: Dictionary, enabled: bool) -> void:

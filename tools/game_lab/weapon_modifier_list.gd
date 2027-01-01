@@ -17,7 +17,7 @@ const Editor := preload("res://tools/game_lab/modifier_editor.gd")
 
 
 static func page(ui) -> void:
-	ui._help("Modifiers","Choose a property, then set the amount. An inactive bonus starts working when its property becomes available.",
+	ui._help("Modifiers","Search for a property or use Filters to choose an operation first. Add points to introduce a damage type. A percentage needs damage to act on.",
 		"Confirm keeps one edit in this draft. Cancel discards it. Save writes the whole draft.",
 		"Disable a whole inherited bonus or trait. Add a separate local modifier to increase it. Re-enable the source at any time.")
 	owner_page(ui,ui.id)
@@ -41,7 +41,7 @@ static func owner_page(ui, owner: String) -> void:
 		var report: Dictionary = book.Weapons.damage(book,owner)
 		for rule in report.rules:
 			if rule.id in report.inactive:
-				inactive[rule.id] = rule.reason if rule.reason else "No matching "+rule.data.damage_source.to_lower().trim_suffix(" damage")+" damage. Add a trait that supplies it."
+				inactive[rule.id] = rule.reason if rule.reason else "No matching "+rule.data.damage_source.to_lower().trim_suffix(" damage")+" damage. Add points directly or use a trait."
 	for i in items.size():
 		var pair: Array = items[i]
 		var grant: Dictionary = pair[0]

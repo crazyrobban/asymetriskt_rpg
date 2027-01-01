@@ -2,6 +2,8 @@
 
 Updated 2027-01-01. RPG-171 adds the [local modifier editor](tools/game_lab/README.md#change-a-modifier-on-one-weapon) to the RPG-169 weapon editor. Use **Game Data → Weapons → Iron great axe → Modifiers → + Add modifier**. Try **Base Damage**, increase by 10% and confirm. Edit again and compare 15% and 20% against the same 88-point opening value. **Cancel** returns to 88. Save writes the owner and any new stat binding. Publishing remains separate.
 
+Try [both modifier workflows](tools/game_lab/README.md#add-frost-damage-to-the-iron-great-axe) on a fresh Iron great axe. Choose **Frost damage → Add points → Minimum to maximum** for 4–10. Then choose **Filters → Increase by percentage** before picking **Frost damage** and enter 50. Stats and Damage both show 86–95. Remove the points to see the percentage become inactive. A direct modifier can introduce a type through points, conversion or additional damage. Penetration still comes from traits.
+
 The working library has 109 editable definitions and no starter modifiers. Gruk keeps his class, race and traits. His starting Strength is 10, carry capacity 50, attack speed 100 and damage bonus 0. Existing backups and published data remain separate. Use the [isolated fixtures](tests/game_lab_modifiers.gd) for examples.
 
 [Inherited modifiers and traits](tools/game_lab/README.md#inherited-modifiers-and-traits) are read-only at the receiving weapon. Disable a whole grant by source. Re-enabling uses the current source value alongside local additions. Creating a variant adds a second trait. Existing property overrides still work.
