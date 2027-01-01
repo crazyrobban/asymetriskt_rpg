@@ -100,13 +100,15 @@ These are open design and balance decisions for the team. Use the existing Game 
 - [ ] **[Rarity](#rarity-blueprints).** What makes an item Common, Uncommon or Rare? Should its material or traits set a minimum rarity?
 - [ ] **[Craftsmanship](#craftsmanship).** Can two otherwise identical axes differ in quality? What determines that quality, and what does it change?
 - [ ] **[Item value calculation](#material-cost-and-item-value).** How do the item type, materials, traits, craftsmanship and rarity affect the finished item's gold value? Should the team be able to set a higher value for an individual item?
-- [ ] **[Durability and effectiveness](#durability-and-effectiveness).** What causes wear, and should it ever change how well equipment performs?
+- [ ] **[Durability and effectiveness](#durability-and-effectiveness).** What causes each value to decrease, and how quickly should each decline?
 
 ### Ideas to consider
 
 #### Durability and effectiveness
 
 In the [current design](refinement_checklist.md#item-durability), material sets base durability. Traits and other modifiers can change maximum durability. At zero durability, an item becomes **unusable**. The player keeps the item and all its properties. [Structural damage](refinement_checklist.md#character-structural-damage-and-item-durability) tracks the impact of repeated hits on the character separately.
+
+Traits and other modifiers can speed up or slow down durability loss, effectiveness loss or both. For example, an axe with a **Keen Edge** trait could retain its attack damage longer while losing durability at the usual rate.
 
 If wear is enabled, **durability** tracks how much wear an item can still take. **Effectiveness** tells us how much of its usual performance it retains. Define the affected property on the equipment type so individual items inherit it. Start with one property per type.
 
