@@ -1069,12 +1069,12 @@ RPG-156 completes [one-attack targeting](README.md#target-one-attack-rpg-156) an
 
 ## Configurable trait parameters and inheritance
 
-**The trait designer chooses which settings an item designer can edit.** Start with every setting shared. Expose a parameter only when individual assignments need to vary. One trait definition can serve many items.
+**An item or item type can override only the numbers the trait designer makes editable.** Keep every setting shared by default. To change which effects, statuses, triggers or conditions apply to one item, assign a different trait.
 
 ### Create a trait in Game Data
 
 - [ ] In **Game Data → Traits**, set the name, description and compatible entity types. Use the existing property groups to add stats, modifiers, effects, rules, granted skills, conditions and tags as needed. For example, Sharpenable applies to weapons and weapon types. Hide it from the armour and character pickers.
-- [ ] Under **Parameters**, let the designer select a setting from the trait or one of its components and enable **Allow local override**. Preview the item editor. Show a friendly label, explanation, units, limits and default from the original field. Keep unexposed settings under the trait designer's control.
+- [ ] Under **Parameters**, let the designer select a numeric value from the trait or one of its components and enable **Allow local override**. Preview the item editor. Show a friendly label, explanation, units, limits and default from the original field. Keep unexposed settings under the trait designer's control.
 - [ ] Link each parameter to one existing field. For example, expose the activation chance on the trait's Expose effect. Editing it on a mace changes that application only. Check that the game makes one chance roll and leaves other uses of Expose unchanged. Use the duration of Exposed by default unless the effect specifies a duration for that application.
 - [ ] Keep traits independent in the first version. Later, try a **Vampiric Weapon** preset that assigns Life Steal, Blood Affinity, Cursed and Sunlight Weakness together. Each assignment remains visible and editable separately.
 
@@ -1099,7 +1099,7 @@ Concussive combines a stagger modifier and an Expose effect. Expose the five set
 
 - [ ] Test stagger inheritance separately. Set the Concussive default to 30%, Mace to 50% and an individual mace to 80%. Reset the individual value to inherit 50%, then reset the type to inherit 30%. Change the default again and check that both follow it. Repeat after saving and reopening Game Lab.
 - [ ] In Playtest, use the same target, structural damage and random seed for each weapon. Test below and above the impact thresholds. Inspect the active modifier, chance, result and duration. Verify that changing one weapon's parameters never adds a second copy of the trait or changes another weapon.
-- [ ] Try other parameter types with Flammable (ignition chance and duration), Conductive (lightning susceptibility and radius), Poisonous (poison type, magnitude and chance), Reinforced (structural damage reduction), Regenerating (amount, interval and delay), Coatable (coating types and duration), Self-Illuminating (light intensity, colour and radius), Cursed (effect, trigger and removal rules) and Water Breathing (duration and stamina cost).
+- [ ] Try numeric overrides with Flammable (ignition chance and duration), Conductive (lightning susceptibility and radius), Poisonous (magnitude and chance), Reinforced (structural damage reduction), Regenerating (amount, interval and delay), Coatable (duration), Self-Illuminating (light intensity and radius) and Water Breathing (duration and stamina cost). Verify that poison type, allowed coatings, light colour and the effects, triggers and removal rules of Cursed stay in the trait definition.
 
 ## Direct item bonuses, modifiers and effects in the editor
 
@@ -1413,9 +1413,10 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 - [ ] In **Weapons → Traits**, show inherited traits from the weapon type and material, with the source beside each. Default to **Inherit all**. Switching to **Selected only** keeps all currently active traits selected.
 - [ ] Allow additions on **This weapon** and let designers disable inherited traits individually. Show **Disabled traits** collapsed with a count and a restore action. In **+ Add trait**, show compatible choices first. Explain unavailable choices and provide a link to create a trait.
-- [ ] Expand an assigned trait to edit only its [exposed settings](#assign-a-trait-and-override-individual-settings). Show the inherited value, highlight individual changes and offer a reset for each one. List the modifiers, effects, conditions and skills the trait provides. [Open linked definitions](#following-links-between-editors) in their dedicated editors.
+- [ ] Expand an assigned trait to edit only its [exposed numeric settings](#assign-a-trait-and-override-individual-settings). Show the inherited value, highlight individual changes and offer a reset for each one. List the modifiers, effects, conditions and skills the trait provides. [Open linked definitions](#following-links-between-editors) in their dedicated editors.
 - [ ] Show the same trait once with all its sources. If both Great Axe and Iron grant it, removing one source leaves the trait active. Hide the properties it supplies when the last active source is removed or disabled.
-- [ ] In **Traits**, show what each trait provides. Offer **+ Add** to link an existing entry or create one where editing is allowed. Clearly distinguish changes to **This weapon** from editing the shared trait. Follow the same scope when navigating back from Stats.
+- [ ] Give Great Axe a Concussive stagger bonus of 25%. On the Iron Great Axe, change the bonus to 40% under **This weapon**. Keep the same trait and inherit all other settings. Other axes still use 25%. **Reset** or entering the current inherited value restores inheritance. Use the same editing rules when following links from Stats.
+- [ ] To add, remove or swap an effect or status for this weapon, use **Replace trait**. Choose an existing trait or create one in the trait editor. For example, replace Concussive with Freezing Impact to apply Chilled instead of Exposed. Check that only the replacement applies on this axe, other axes retain Concussive and **Restore inherited** brings Concussive back.
 
 ### Weapon stats overview
 
