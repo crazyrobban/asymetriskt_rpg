@@ -4,6 +4,15 @@ extends RefCounted
 const Names := preload("res://tools/game_lab/modifier_names.gd")
 
 
+static func assignments(ui, direct: Array) -> Array:
+	var groups := []
+	for grant in direct: groups.append([grant,{}])
+	for assignment in ui.Book.Entries.resolve(ui.work,ui.id,"traits").active:
+		for grant in ui.Book.Entries.resolve(ui.work,assignment.id,"modifiers").active:
+			groups.append([grant,assignment])
+	return groups
+
+
 static func page(ui) -> void:
 	var book = ui.work
 	var id: String = ui.id
@@ -17,11 +26,7 @@ static func page(ui) -> void:
 		ui.fields.modifiers.select(0)
 		expand(ui,describe(ui,grant,{}),54,true))
 	ui.fields.modifiers = picker
-	var groups := []
-	for grant in direct.active: groups.append([grant,{}])
-	for assignment in book.Entries.resolve(book,id,"traits").active:
-		for grant in book.Entries.resolve(book,assignment.id,"modifiers").active:
-			groups.append([grant,assignment])
+	var groups := assignments(ui,direct.active)
 	var visible := range(groups.size())
 	if groups.size()>3 or ui.list_filters.has("modifiers"):
 		var records := []
@@ -129,13 +134,8 @@ static func row(ui, grant: Dictionary, assignment: Dictionary) -> void:
 	ui.y += 42
 
 
-# Keep the row's controls separate from the book until Confirm. Opening a
-# new row doesn't create a link, so Cancel doesn't need an undo operation.
-static func expand(ui, item: Dictionary, top: int, adding: bool) -> void:
-	if ui.modifier_edit: return
-	var book = ui.work
-	var mod: Dictionary = item.data
-	var key: String = item.key
+# Base stats and modifiers both stage a single row until Confirm.
+static func begin(ui, top: int, height: int) -> Panel:
 	var paused := []
 	for control in ui.stage.find_children("*","BaseButton",true,false):
 		if not control.disabled and (not control is Button or control.text!="Scope ?"):
@@ -143,16 +143,25 @@ static func expand(ui, item: Dictionary, top: int, adding: bool) -> void:
 			paused.append(control)
 	for control in ui.body.get_children():
 		if control is SpinBox or control is LineEdit: control.editable = false
-		if control.position.y>=top: control.position.y += 320
+		if control.position.y>=top: control.position.y += height+10
 	ui.modifier_edit = {"paused":paused,"offset":ui.scroll.scroll_vertical}
-	var box: Panel = ui._card(ui.body,Rect2(8,top,588,310),Color("1b3042"))
-	ui.body.custom_minimum_size.y += 320
+	var box: Panel = ui._card(ui.body,Rect2(8,top,588,height),Color("1b3042"))
+	ui.body.custom_minimum_size.y += height+10
 	# Wait for the scroll range to include the new card and its buttons.
 	var card: WeakRef = weakref(box)
 	var viewport: WeakRef = weakref(ui.scroll)
 	ui.get_tree().process_frame.connect(func():
 		if card.get_ref() and card.get_ref().is_inside_tree():
 			viewport.get_ref().scroll_vertical = maxi(0,top-67),CONNECT_ONE_SHOT)
+	return box
+
+
+static func expand(ui, item: Dictionary, top: int, adding: bool) -> void:
+	if ui.modifier_edit: return
+	var book = ui.work
+	var mod: Dictionary = item.data
+	var key: String = item.key
+	var box := begin(ui,top,310)
 	var heading: Label = ui.label(box,Rect2(14,6,412,32),("Add   /   " if adding else "Edit   /   ")+item.title,16,ui.INK)
 	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	heading.tooltip_text = heading.text

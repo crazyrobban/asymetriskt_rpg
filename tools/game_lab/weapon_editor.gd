@@ -102,6 +102,11 @@ func _marks() -> void:
 		if title in ["Modifiers","Effects"]:
 			var prefix := "mod:" if title=="Modifiers" else "fx:"
 			dirty = _trait_changes(row,prefix)!=_trait_changes(initial,prefix)
+		elif title == "Stats":
+			dirty = row.get("stat_entries",{}) != initial.get("stat_entries",{})
+			keys.append_array(["traits","modifiers","material"])
+			for field in work.properties(kind):
+				if work.properties(kind)[field].numeric: keys.append(field)
 		elif title == "Proficiency":
 			dirty = row.get("levels") != initial.get("levels") or not _changed_profiles().is_empty()
 		elif title == "Identity":

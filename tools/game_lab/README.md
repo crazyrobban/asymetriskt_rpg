@@ -68,6 +68,14 @@ Open **Game Data → Weapons → Iron great axe → Edit weapon** or launch `god
 5. To inspect or change the rule, open **Shared definitions** below the navigation. The creator can turn off **Allow weapons to change the amount**. Existing changes remain visible and can still be restored. For a scaled modifier, edit the multiplier. If a formula reads a stat directly, that stat supplies the input.
 6. For a trait effect, **Effects** and **Traits** share the chance, amount and duration the creator allows you to edit. Other effect settings belong to the source. Save the draft to keep your changes.
 
+#### Edit values in Stats
+
+1. Open **Stats** on the Iron great axe. Expand a stat by its name to see the calculation. The [example draft](../../docs/screenshots/game-lab-weapon-stats.png) starts at 80 damage. Poor Craftsmanship subtracts 5 and Heavy Hitter adds 15, giving 90. These two examples belong to the test draft.
+2. Choose **Edit** on the stat to [change its base](../../docs/screenshots/game-lab-weapon-stats-edit.png). Choose **Edit** on a modifier to change only that bonus. **Confirm** updates the draft and collapses the row. **Cancel** leaves the previous value in place. Save the weapon to keep confirmed edits.
+3. Check **Damage** or **Physical properties** for the same base. For a bonus, check **Modifiers** or the granting trait in **Traits**. Choose **Restore inherited** or enter the inherited value and confirm. Only that override disappears. Locked amounts and planned settings stay read-only.
+4. If the axe grants **Increased strength**, expand **Wielder modifiers**. Changing +5 to +10 here updates the same assignment in Modifiers. The weapon totals exclude bonuses to the wielder.
+5. Use **Overridden** to find local values. **Positive** and **Negative** keep the complete calculation for each matching stat. Use **+ Add stat** when optional stats are available. Stats supplied by a trait appear automatically.
+
 #### Try the weapon settings
 
 1. In [Physical properties](../../docs/screenshots/game-lab-weapon-physical.png), select or create one material. It supplies durability and scales type weight and base damage. Entering the inherited amount again restores inheritance. An existing override stays fixed while its base changes. Set a project icon and model under [Identity](../../docs/screenshots/game-lab-weapon-identity.png). The minimum price sums material and trait values. Add a bonus to raise it.

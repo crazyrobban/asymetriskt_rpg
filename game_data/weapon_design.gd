@@ -164,12 +164,13 @@ static func effective_penetration(book, weapon: String, key: String, data: Dicti
 
 # Use the same stat graph as Playtest with only the weapon and its own
 # traits in scope. No character, attack, target or temporary effects.
-static func overview(book, weapon: String, keys: Array) -> Dictionary:
+static func overview(book, weapon: String, keys: Array, owned := {}) -> Dictionary:
 	var data: Dictionary = book.values(weapon)
 	var context: Dictionary = book.Targets.context(book,"",weapon)
 	# A draft may have a modifier whose required stat has not been chosen yet.
 	context.grants = context.grants.filter(func(grant): return book.record(grant.mod.stat).get("kind") == "Stats")
-	var result: Dictionary = book.Targets.evaluate(book,context,weapon,"Weapons",data)
+	var request: Dictionary = book.Targets.prepare(book,context,weapon,"Weapons",data)
+	var result: Dictionary = book.Targets.calculate(book,request)
 	var owners := {}
 	for grant in context.grants:
 		owners[grant.token] = grant.owner
@@ -177,8 +178,16 @@ static func overview(book, weapon: String, keys: Array) -> Dictionary:
 	for key in keys:
 		rows[key] = {"base":data[key],"total":data[key],"source":book.origin(weapon,key),
 			"unit":book.properties(book.rows[weapon].kind)[key].unit,"changes":[],"calculation":{}}
+	# Additional stats may have no field or modifiers. Resolve them on the
+	# same graph so derived values and dependencies use the same inputs.
+	for stat in owned:
+		if not owned[stat].active or book.Owners.policy(book,stat).field: continue
+		rows["stat/"+stat] = {"unit":book.values(stat).unit,"changes":[]}
+		if not result.stats.has(stat):
+			result.stats[stat] = request.graph.resolve(weapon,stat)
 	for stat in result.stats:
 		var key: String = book.Owners.policy(book,stat).field
+		if not key: key = "stat/"+stat
 		if not rows.has(key): continue
 		var value: Dictionary = result.stats[stat]
 		var row: Dictionary = rows[key]

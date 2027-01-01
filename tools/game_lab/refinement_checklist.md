@@ -1560,11 +1560,12 @@ Reuse the same severity labels, explanations, links, suggested actions, counts a
 
 ### Weapon stats overview
 
-- [ ] In **Weapons → Stats**, list all numerical weapon stats, including optional and trait-granted stats. Keep **+ Add stat** available for optional stats. Show **Stat**, **Base**, **Modifiers**, **Source** and **Total** directly in the table. Give each modifier its own line with its source. Display the base and total once per stat without requiring expansion.
-- [ ] Offer **All stats**, **Modified only**, **Positive**, **Negative** and **Overridden** filters. Show beneficial changes in green and detrimental changes in red using the stat’s beneficial direction. Use blue for overrides and yellow for conditional or unresolved changes. Keep signs, units and text labels visible. Show the total in bold.
-- [ ] Click **Base** to open the supplying property, **Modifier** to open its settings, **Source** to open the granting trait, material or effect, and **Total** to inspect the full calculation. For a trait on this weapon, focus the relevant setting on the assignment. Keep **Open shared trait** separate. **Back** preserves filters, position and unsaved edits.
-- [ ] Try an Iron Great Axe with 80 damage, +15 from Heavy Hitter and −5 from Poor Craftsmanship. Verify that both sources are visible together and the total is 90. Filtering only changes what is shown. Keep [character-dependent rules](#inspecting-a-weapon-on-its-own) out of weapon totals.
-- [ ] Grant **Sharpenable** and verify its numerical properties appear in Stats without a duplicate Sharpness section under Physical properties. Follow the maximum damage bonus to the assigned trait, change 20% to 25% on this weapon and return. Confirm other axes still show 20%. Reset that setting and confirm Stats returns to 20%.
+- [x] List numeric properties and active optional and trait-granted stats in **Weapons → Stats**. Show **+ Add stat** when optional stats are available. Show the base, source and bold total once per stat, with separate lines for each modifier and its source.
+- [x] Offer **All stats**, **Modified only**, **Positive**, **Negative** and **Overridden**. Keep the whole calculation visible for matching stats. Use the stat’s beneficial direction for green and red, blue for local changes and yellow for conditional or unavailable rules. Keep signs and units visible.
+- [x] Expand a stat in place to inspect its calculation. Keep source names and totals informational. **Edit** opens the same local value used by the property, Modifiers or Traits. **Confirm** keeps it in the draft. **Cancel** discards the row edit. Restoring or retyping the inherited value clears just that override. Keep shared editing under **Shared definitions**.
+- [x] Verify the [Iron Great Axe example](README.md#edit-values-in-stats) with 80 damage, −5 from Poor Craftsmanship and +15 from Heavy Hitter. Count each bonus once for a total of 90. Change a bonus in Stats, restore it in Modifiers and verify the same assignment in Traits after saving and reopening. Keep wielder modifiers separately expandable and outside weapon totals.
+- [x] Grant Sharpness through Sharpenable. Change its base from 20 to 25 on one axe, verify a sibling still has 20 and restore inheritance. Respect locks and keep planned settings read-only.
+- [ ] During the independent walkthrough, check that the difference between editing a base and editing one of its modifiers is clear without a tour.
 
 ### Inspecting a weapon on its own
 

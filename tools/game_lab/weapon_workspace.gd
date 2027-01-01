@@ -1,6 +1,7 @@
 extends "res://tools/game_lab/weapon_editor.gd"
 ## Reuse the private builder session for linked definitions, including newly created ones.
 const Design := Book.Weapons
+const WeaponStats := preload("res://tools/game_lab/weapon_stats.gd")
 const Overview := preload("res://tools/game_lab/weapon_overview.gd")
 const Slots := Book.S.Gear.SLOTS
 var expanded := {}
@@ -326,11 +327,7 @@ func _design_page(title: String) -> bool:
 			for target in refs:
 				_action(ModifierNames.title(work,target),10,568,_enter.bind("Definition",target))
 				y += 42
-		"Stats":
-			_help(title,"These are the weapon’s own settings. The Game Data Stats tab has the full calculation inspector.")
-			for key in work.properties(kind):
-				var spec = work.properties(kind)[key]
-				if spec.numeric: _line(key.capitalize()+"    ·    "+_value(data[key],spec.unit),INK)
+		"Stats": WeaponStats.draw(self)
 		"Materials","Definition","Edit definition": _definition()
 		"Shared definitions": scope.directory(self)
 		_: return false
