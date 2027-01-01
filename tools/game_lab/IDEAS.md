@@ -400,6 +400,12 @@ Repeat a group encounter with independent attacks, at most two attackers and one
 
 Expand a value to trace [effects and modifiers](../../IDEAS.md#förmågor-effekter-och-modifierare). A heavy hit of 180 might come from 100 base plus 50% for the attack, 10% for an enchantment and 20% for a trait. Set each attack’s base effect and bonuses, build a chain in Combos and inspect transitions and each hit’s contribution. Trace a parry, who staggered, what a ring restored and when Riposte was used or expired.
 
+### Attack speed by phase
+
+Compare the same heavy axe attack at normal speed, with a curse slowing windup and with fatigue slowing recovery. Ask a teammate to speed up recovery while the curse is still active. Can both players tell which part of the attack changed?
+
+Try ×0.9 to ×1.1 around the original ×1.0. Compare time to contact and time until Erik can act again. Repeat with the strike locked and unlocked. Follow the [animation checklist](refinement_checklist.md#attack-speed-by-animation-phase) and [combat idea](../../IDEAS.md#tempo-i-attackens-olika-faser).
+
 ### Stamina and structural damage
 
 In *Game Data → Combat rules*, set costs, minimum stamina, guard recovery threshold, recovery and the split between imbalance and trauma. Allow per-NPC overrides. Toggle separate curves for interruption on hit, self-interruption, time off balance, pushes, falls, destroyed armour, lost limbs and finishing opportunities. On a hit, try 80 health damage, 25 structural damage, 40 interruption strength and 30 push force. Specify allowed reactions.

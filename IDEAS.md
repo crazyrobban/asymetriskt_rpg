@@ -54,6 +54,12 @@ Varje vapentyp får en egen stridsställning och en egen uppsättning rörelser 
 | Stavar | Stav (*staff*) |
 | Dolkar | En dolk (*dagger*) och dubbla dolkar (*dual daggers*) |
 
+### Tempo i attackens olika faser
+
+En förbannelse gör Erik svagare. Det tar längre tid för honom att lyfta tvåhandsyxan inför ett hugg. När han är utmattad behöver han i stället mer tid för att återhämta sig efter hugget. En allierad kan hjälpa Erik att bli redo för nästa slag snabbare även om förbannelsen är kvar.
+
+Prova att låta själva träffen behålla sitt vanliga tempo så att motståndaren kan läsa hugget och tajma en parering. Jämför med en effekt som påverkar hela attacken i [Game Lab](tools/game_lab/IDEAS.md#attack-speed-by-phase).
+
 ### Riktningsstyrda attacker
 
 Rörelseriktningen när spelaren trycker på vänster musknapp avgör vilken attack som börjar. Spelaren kan sedan byta riktning utan att det pågående slaget ändras.

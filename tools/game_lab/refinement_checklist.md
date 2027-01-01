@@ -1499,6 +1499,17 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 ## Animation tab and navigation from Game Data
 
+### Attack speed by animation phase
+
+For the animation system discussion, extend [attack speed and handling](#attack-speed-and-handling) with these checks. Keep **Animation phase speeds** collapsed and read-only in weapon properties. Show the selected attack’s effective speeds and link to its animation.
+
+- [ ] Let modifiers target preparation, windup, acceleration, strike, follow-through and recovery independently. At ×1.0, each phase uses its original duration.
+- [ ] Support one general attack speed modifier across all unlocked phases. Preview a general speed bonus and a windup penalty together. Show each source once.
+- [ ] Allow a minimum and maximum playback speed for each phase. Try the suggested [combat examples](IDEAS.md#attack-speed-by-phase) before choosing limits.
+- [ ] Let designers lock any phase against both general and phase-specific speed changes. Compare a locked and unlocked strike before deciding whether strike should start locked.
+- [ ] Keep the original animation and its authored timings intact. Remove the modifiers and verify that the original timing returns.
+- [ ] Keep collision checks, damage, stamina costs, cancellation, parries and combo windows aligned with animation progress. Apply and remove a slow during an attack. Verify that each intended hit and cost occurs once and that the other player sees the same timing.
+
 ### Five main tabs
 
 - [ ] Open **Game Data** first. Keep **Character** for builds, equipment, proficiency and loadouts. Expand **Actions** into **Animation**, add **AI & Behaviour** for decision-making and keep **Playtest** for testing the result. Retire the separate **Combos** main tab once both of its tools have moved.
