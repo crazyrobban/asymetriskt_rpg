@@ -88,8 +88,9 @@ func _arrived() -> void:
 
 
 # The party loads the road at different times. Send one clock sample to
-# ready guests, never a stream of individual NPC positions.
-@rpc("authority", "call_remote", "unreliable_ordered")
+# ready guests. These sparse samples also drive the weather. Keep them
+# off the ordered, lossy pose stream, where a newer pose can discard one.
+@rpc("authority", "call_remote", "reliable")
 func _chime(seconds: float) -> void:
 	_level.set_street_time(seconds)
 
