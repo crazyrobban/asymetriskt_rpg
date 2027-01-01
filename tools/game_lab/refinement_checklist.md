@@ -844,6 +844,8 @@ Run Step 12B.1 after stacking groups and before Step 12B.2. Review the current e
 
 **Decision 1 · Audience.** Write for RPG players with no development experience. Assume familiarity with damage, cooldowns, traits and buffs. Explain concepts such as inheritance, overrides and calculation order through gameplay examples. A player should be able to create Frostbite and predict what changes for Erik without knowing Godot, programming or advanced mathematics.
 
+**Decision 2 · Terminology.** Follow the [shared terminology guide](terminology.md). Keep familiar RPG terms, explain essential Game Lab concepts and replace technical wording with language specific to the task. Use one name per concept across editors.
+
 - [ ] Walk through each Game Lab editor without the guide. Record unclear labels, settings, summaries, warnings, validation errors and confirmations. Track the proposed wording and verify the result in context.
 - [ ] Keep familiar labels such as **Weight** and **Duration** short. Phrase relationships as sentences with the value and unit in place. Try **Each additional slow applies at [25%] of its normal strength.**
 - [ ] At each creation step where an existing definition could serve the same purpose, check that designers can see what exists, what it does, when to reuse it and when a new definition makes sense. Offer an optional comparison showing what each choice changes. Keep ordinary settings understandable without opening help.

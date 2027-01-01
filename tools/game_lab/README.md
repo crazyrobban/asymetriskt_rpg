@@ -416,6 +416,8 @@ For example, when adding a new way to scale Frostbite's damage, start with the [
 
 ## Game Lab usability
 
+Use the [shared terminology guide](terminology.md) for new and existing editors. Keep the same meaning in controls, previews, help and warnings.
+
 - **Start with the common task.** Let designers complete it in the editor they are using. Offer sensible defaults, suggest compatible choices and reuse existing definitions where useful. Avoid making a designer create a shared resource for a one-off change.
 - **Explain the outcome first.** Use plain language and a concrete gameplay example. Offer an explanation of how an automatic choice or calculation works, using the current inputs. Label invented example values clearly.
 - **Keep advanced controls easy to find.** Collapse them by default. Show a short summary of active overrides, disabled entries and validation errors even when the controls are closed.
