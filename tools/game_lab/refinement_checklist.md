@@ -10,7 +10,7 @@ The architecture audit puts the data model first. Keep the existing beta usable 
 
 **Finish traits before the team starts using Game Lab to author game content.** Keep the beta available for editor development, test definitions and isolated playtests. Review modifier responsibilities first, then conditions. Keep the current conditional modifier workflow working until traits can replace it.
 
-- [ ] Complete [Step 15](#configurable-trait-parameters-and-inheritance). Create, assign, inherit and remove a reusable trait. Verify that only exposed numbers can be overridden and reset independently.
+- [ ] Complete [Step 15](#configurable-trait-parameters-and-inheritance). Create, assign, inherit and remove a reusable trait. Verify that inherited traits remain read-only and can be disabled and re-enabled independently of local additions.
 - [ ] Verify [conditional bonuses](#verify-conditional-bonuses) with Frostbite and Erik, including an unconditional trait, a conditional passive bonus, a triggered action and a temporary status. Check that removing the last source of a property leaves its modifiers inactive.
 - [ ] Verify existing conditional modifiers through migration, save, reopen and isolated publication. Compare the results before and after the change. Confirm the same bonus applies once and that other weapons keep their settings.
 
@@ -1104,7 +1104,7 @@ RPG-156 completes [one-attack targeting](README.md#target-one-attack-rpg-156) an
 
 ## Configurable trait parameters and inheritance
 
-**An item or item type can override only the numbers the trait designer makes editable.** Keep every setting shared by default. To change which effects, statuses, triggers or conditions apply to one item, assign a different trait.
+**Inherited modifiers and traits are read-only on the receiving entity.** Follow the [ownership rule](README.md#inherited-modifiers-and-traits) in every editor. The parameter examples below apply only where a trait is assigned directly. A child inheriting that assignment cannot change its settings.
 
 ### Create a trait in Game Data
 
@@ -1115,9 +1115,9 @@ RPG-156 completes [one-attack targeting](README.md#target-one-attack-rpg-156) an
 
 ### Assign a trait and override individual settings
 
-- [ ] In the item or type editor, choose **Add trait** and expand the assigned trait. Show only the exposed controls. Label each **Default**, **Inherited from…** or **Local**. Provide **Reset** per parameter, **View trait definition**, **Save** and **Cancel**. Warn before changing a shared definition and list affected users.
-- [ ] Save only the trait reference and the fields explicitly overridden at each level. A local change to one parameter must preserve inheritance for every other field. Reset removes the local value and follows the current parent value. Apply live character and status modifiers after resolving the definition, type and item values.
-- [ ] Assign Sharpenable to Great Axe with maximum sharpness 100, maximum damage bonus 20% and loss of 0.5 points per qualifying hit. Keep the eligible damage types fixed in the trait. On one unique axe, set the bonus to 30% and loss to 0.2. Change the shared maximum to 120 and check that both axes inherit it. Verify the ordinary axe still uses 20% and 0.5.
+- [ ] In the item or type editor, choose **Add trait** and expand the directly assigned trait. Show only the exposed controls. Label each **Default**, **Inherited from…** or **Local**. Provide **Reset** per parameter, **View trait definition**, **Save** and **Cancel**. Warn before changing a shared definition and list affected users.
+- [ ] Store exposed settings only on the owner that made the assignment. Reset one local parameter to its shared default without changing the others. On a child, display the resulting values read-only. Apply live character and status modifiers after resolving the definition, type and item values.
+- [ ] Assign Sharpenable to Great Axe with maximum sharpness 100, a 20% bonus and loss of 0.5 points per hit. For a unique axe, disable that inherited trait and add Greater Sharpenable separately. Change the type’s bonus to 25%. Re-enable Sharpenable and verify it uses 25%. Check compatibility with Greater Sharpenable without removing it.
 - [ ] Give the Armour Piercing trait a shared default of 0 flat points and 10% penetration. Set an Iron War Pick to 15% and a Mithril War Pick to 25% using the same trait. Edit the shared flat value and check that it reaches both picks without changing either percentage.
 
 ### One Concussive trait on three weapons
@@ -1132,7 +1132,7 @@ Concussive combines a stagger modifier and an Expose effect. Expose the five set
 | Maximum activation chance | 25% | 50% | 75% |
 | Exposed duration | 2 s | 4 s | 6 s |
 
-- [ ] Test stagger inheritance separately. Set the Concussive default to 30%, Mace to 50% and an individual mace to 80%. Reset the individual value to inherit 50%, then reset the type to inherit 30%. Change the default again and check that both follow it. Repeat after saving and reopening Game Lab.
+- [ ] Test stagger inheritance separately. Set the Concussive default to 30% and assign it to Mace at 50%. Disable it on one mace. Change the type value to 80%, save and reopen. Re-enable Concussive on the mace and verify 80%. Reset the type to 30% and verify the mace follows.
 - [ ] In Playtest, use the same target, structural damage and random seed for each weapon. Test below and above the impact thresholds. Inspect the active modifier, chance, result and duration. Verify that changing one weapon's parameters never adds a second copy of the trait or changes another weapon.
 - [ ] Try numeric overrides with Flammable (ignition chance and duration), Conductive (lightning susceptibility and radius), Poisonous (magnitude and chance), Reinforced (structural damage reduction), Regenerating (amount, interval and delay), Coatable (duration), Self-Illuminating (light intensity and radius) and Water Breathing (duration and stamina cost). Verify that poison type, allowed coatings, light colour and the effects, triggers and removal rules of Cursed stay in the trait definition.
 
@@ -1177,7 +1177,11 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 
 ### Inherit individual entries
 
-- [ ] Show **Override**, **Disable** and **Restore** on inherited entries and **Edit** and **Remove** on local additions. Store changes per entry so adding a local bonus keeps future links to the type and material. Apply this approach to modifiers, traits, effects, skills and tags. For a trait's effects on a weapon, manage inheritance through the trait assignment.
+- [x] Adopt the [ownership rule for inherited modifiers and traits](README.md#inherited-modifiers-and-traits). Keep ordinary property overrides separate.
+- [ ] In Modifiers, Traits, Stats, Damage and Effects, show the granting source. Offer **Disable** and **Re-enable** for a whole inherited entry. Keep disabled entries collapsed with a count. Omit **Replace**, numeric overrides and switches for individual components inside a trait. Edit or remove an independent local modifier. Remove a directly assigned trait without changing its definition.
+- [ ] Try a Frost Dagger type granting +20% frost damage and a unique dagger adding +15% locally. With additive stacking, verify +35% together and +15% after disabling the inherited modifier. Rebalance the type to +10%, save and reopen. Re-enable it and verify +25% with the local +15% intact.
+- [ ] Repeat with Frozen Edge inherited and Greater Frozen Edge added locally. Disable Frozen Edge, change it at its source, then re-enable it. Keep Greater Frozen Edge intact. Apply both when compatible. Explain conflicts and let the designer choose which to keep active. Verify a separate grant from a material survives disabling the type grant.
+- [ ] Before retiring the beta’s inherited override and replacement controls, review saved overrides and verify migration preserves effective values, source identities and independent local additions.
 - [ ] Give Great Axe +5 Strength, its material +10 percentage points of fire resistance and one Iron Great Axe +15 maximum stamina locally. Disable the inherited Strength bonus on that axe, add a new bonus to the type and confirm the new bonus still arrives. Restore Strength and verify the current inherited value returns. Check that other axes never receive the local stamina bonus.
 - [ ] Save and reopen the item. In Character and Playtest, equip, sheathe, switch and unequip it. Show which modifiers are active, which conditions failed and where each triggered effect came from. Confirm removing the item removes its equipment bonuses while an existing status follows its own expiry rules.
 
@@ -1318,7 +1322,7 @@ The data model and existing picker writes are in place. Keep the following inter
 
 - [ ] In Game Lab, show the definition, inherited value, local override and calculated result separately. Try Great Axe base damage 80, Iron Great Axe 80, Steel Great Axe 96 with the ×1.2 material factor and Frostbite with a fixed local base of 120. Change the type to 90. Expect 90, 108 and 120 respectively. Reset Frostbite to follow its type and material again.
 - [ ] On Frostbite, inherit Sharpenable and Heavy Hitter from Great Axe and Magical Affinity from Mithril. Add Frostbound locally. Override a single Sharpenable setting, disable Heavy Hitter, then restore it. Verify that new type and material grants still reach Frostbite and that other axes remain unchanged.
-- [ ] Keep track of which source supplies each entry. A local override replaces the inherited setting on that branch. Disabling one inherited grant leaves independent sources intact. If two sources try to set different base values for the same trait, flag the conflict and offer to convert the extra adjustment into a modifier. Never let equip order choose the value.
+- [ ] Keep track of which source supplies each entry. Property overrides affect that branch. Manage inherited modifiers and traits as [whole entries](#inherit-individual-entries). Disabling one inherited grant leaves independent sources intact. If two sources try to set different base values for the same trait, flag the conflict and offer to convert the extra adjustment into a modifier. Never let equip order choose the value.
 
 ### Decide which contributions count
 
@@ -1460,15 +1464,15 @@ RPG-169 implements the first [weapon editor walkthrough](README.md#try-the-iron-
 
 - [ ] In **Weapons → Traits**, show inherited traits from the weapon type and material, with the source beside each. Default to **Inherit all**. Switching to **Selected only** keeps all currently active traits selected.
 - [ ] Allow additions on **This weapon** and let designers disable inherited traits individually. Show **Disabled traits** collapsed with a count and a restore action. In **+ Add trait**, show compatible choices first. Explain unavailable choices and provide a link to create a trait.
-- [ ] Expand an assigned trait to edit only its [exposed numeric settings](#assign-a-trait-and-override-individual-settings). Show the inherited value, highlight individual changes and offer a reset for each one. List the modifiers, effects, conditions and skills the trait provides. Link any [damage additions or conversions](#primary-damage-type-and-additional-damage) to the weapon damage breakdown. [Open linked definitions](#following-links-between-editors) in their dedicated editors.
+- [ ] Expand a directly assigned trait to edit only its [exposed numeric settings](#assign-a-trait-and-override-individual-settings). Show the inherited value, highlight individual changes and offer a reset for each one. List the modifiers, effects, conditions and skills the trait provides. Link any [damage additions or conversions](#primary-damage-type-and-additional-damage) to the weapon damage breakdown. [Open linked definitions](#following-links-between-editors) in their dedicated editors.
 - [ ] Show the same trait once with all its sources. If both Great Axe and Iron grant it, removing one source leaves the trait active. Hide the properties it supplies when the last active source is removed or disabled.
-- [ ] Give Great Axe a Concussive stagger bonus of 25%. On the Iron Great Axe, change the bonus to 40% under **This weapon**. Keep the same trait and inherit all other settings. Other axes still use 25%. **Reset** or entering the current inherited value restores inheritance. Use the same editing rules when following links from Stats.
-- [ ] To change which effects or statuses an assigned trait provides on this weapon, use **Replace trait**. Choose an existing trait, create one in the trait editor or use [**Create a variant**](#changing-a-trait-that-grants-an-effect) directly in **Weapons → Traits**. For example, replace Concussive with Freezing Impact to apply Chilled instead of Exposed. Check that only the replacement applies on this axe, other axes retain Concussive and **Restore inherited** brings Concussive back.
+- [ ] Give Great Axe a Concussive stagger bonus of 25%. Add a separate +15% stagger modifier to the Iron Great Axe. With additive stacking, verify +40% on this weapon and +25% on other axes. Disabling Concussive leaves the independent modifier in place. Apply the same rules in Stats.
+- [ ] To change the capabilities of one axe, disable inherited Concussive and add Freezing Impact independently. Other axes retain Concussive. Re-enabling Concussive keeps Freezing Impact assigned. Creating a variant must leave the original assignment untouched.
 
 ### Trait compatibility
 
 - [ ] In **Game Data → Traits**, keep **Compatibility** optional and collapsed by default. Allow direct trait links and reuse existing selections and conditions for broader rules. Check active traits from the weapon, its type and its material together. Show problems beside the affected assignments even when the rules are collapsed.
-- [ ] **Incompatible traits** — Mark Permanently Dull as incompatible with Sharpenable. Try both assignment orders and an inherited conflict. Explain which traits conflict and link to both sources. Offer to disable or replace one. Never silently remove a trait.
+- [ ] **Incompatible traits** — Mark Permanently Dull as incompatible with Sharpenable. Try both assignment orders and an inherited conflict. Explain which traits conflict and link to both sources. Offer to disable an inherited entry or remove a local assignment. Never silently remove a trait.
 - [ ] **Required traits** — Make Edge Retention require Sharpenable. Inheriting Sharpenable satisfies the rule. Disabling its last active source should show “Edge Retention requires Sharpenable” with a way to add or restore it. Allow draft saves but block publication for missing required traits or incompatible pairs.
 - [ ] **Optional warnings** — Try a designer warning when two traits convert all physical damage to different types. Show the explanation and links to both traits. A warning alone allows publication and leaves damage calculations unchanged.
 
@@ -1528,28 +1532,28 @@ Test the Iron Great Axe with three traits referencing the same **Apply Chilled**
 - [ ] Keep the condition count visible on collapsed rows. Show **1** for Apply Chilled and **None** for an unconditional effect. Expand to read “Target must be wet.”
 - [ ] Show only relevant fields. For Apply Chilled, show the struck enemy, Chilled, one stack and five seconds. For Restore Stamina, show the wielder and 10 stamina. Omit status duration and stacks for instant recovery.
 - [ ] [Link the referenced definitions](#following-links-between-editors). Let the designer inspect the effect, the Chilled status and the Deep Freeze trait separately. Show Great Axe as the source when it grants Deep Freeze.
-- [ ] Distinguish inherited values from changes on this weapon. Try a 25% chance inherited from Great Axe and an [exposed numeric override](#assign-a-trait-and-override-individual-settings) of 40% on this axe. Show both values and identify which one applies.
+- [ ] Show the 25% chance from Great Axe as read-only on the receiving axe. Explain which trait supplies it and where the shared value can be changed.
 - [ ] Offer an optional **Explanation** generated from the current settings. Before the override, show “When this axe hits a wet enemy, it has a 25% chance to apply one stack of Chilled for five seconds.” Verify the explanation follows the change to 40% and returns to 25% after reset.
 - [ ] Expand Apply Chilled and Apply Exposed together for comparison. Closing either row leaves the other open.
 - [ ] Keep details read-only. Follow the source link to change an exposed value on this axe or open the appropriate definition to edit shared behaviour. Return with expanded rows and unsaved edits intact.
 
 ### Changing a trait that grants an effect
 
-In **Weapons → Effects**, expand Apply Chilled and choose **Change how this weapon gains this effect**. For Deep Freeze, offer **Disable Deep Freeze**, **Replace trait** and **Create a variant**. Keep the effect details read-only and open the relevant trait workflow.
+In **Weapons → Effects**, show the trait granting Apply Chilled. For inherited Deep Freeze, offer **Disable Deep Freeze**. For a direct assignment, offer **Remove Deep Freeze**. Keep the effect details read-only. Assigning a different trait is a separate action.
 
 - [ ] Apply changes to the chosen weapon assignment. Never silently edit the shared trait. Cancel and verify that the weapon draft, Deep Freeze and all other weapons are unchanged.
-- [ ] Before disabling or replacing a trait, compare everything the weapon will lose, keep or gain. Disabling Deep Freeze removes its 20% additional frost damage, 40% frost penetration and 25% chance to apply Chilled.
+- [ ] Before disabling or removing a trait, compare everything the weapon will lose, keep or gain. Disabling Deep Freeze removes its 20% additional frost damage, 40% frost penetration and 25% chance to apply Chilled.
 - [ ] Open **Create a variant** from either **Effects** or **Traits**. Copy [the current configuration](#starting-values-for-a-trait-variant) of Deep Freeze into a new trait draft named Frost Infusion. Remove Apply Chilled from the copy and keep both frost bonuses.
-- [ ] Save Frost Infusion as an independent reusable trait with its own identity. Replace Deep Freeze on this axe alone. Verify that changing the original trait later does not change the variant.
-- [ ] For an inherited assignment, offer **Restore inherited**. Check that the axe regains Deep Freeze and that Frost Infusion stays available for reuse.
+- [ ] Save Frost Infusion as an independent reusable trait. Assign it separately on this axe. Verify that creating or assigning it leaves Deep Freeze untouched and that subsequent edits to Deep Freeze leave the variant unchanged.
+- [ ] Disable inherited Deep Freeze and re-enable it later. Retain the Frost Infusion assignment throughout.
 - [ ] If another active source still grants the same effect, explain why the effect will remain and link to that source. Verify that the effect stays active after the change.
-- [ ] Keep [exposed numeric settings](#assign-a-trait-and-override-individual-settings) editable on the trait assignment. Changing the chance alone needs no variant. Removing the effect requires changing the trait assignment.
+- [ ] Keep [exposed numeric settings](#assign-a-trait-and-override-individual-settings) editable only on a direct assignment at its owner. Changing the chance alone needs no variant. Removing the effect requires changing the trait assignment.
 
 ### Starting values for a trait variant
 
 **Create a variant** copies the configuration shown where the designer starts. Open an editable draft without asking which values to copy.
 
-- [ ] From **Weapons → Traits** or **Weapons → Effects**, start with Deep Freeze granting 20% additional frost damage and 40% frost penetration. Override these on the Iron Great Axe to 30% and 60%. Create Frost Infusion from this axe. Use 30% and 60% as the new defaults. Verify that a second weapon assigned Frost Infusion gets both values and the axe has no redundant overrides.
+- [ ] From **Weapons → Traits** or **Weapons → Effects**, start with a directly assigned Deep Freeze granting 20% additional frost damage and 40% frost penetration. Override these on the Iron Great Axe to 30% and 60%. Create Frost Infusion from this axe. Use 30% and 60% as the new defaults. Verify that a second weapon assigned Frost Infusion gets both values and the axe has no redundant overrides.
 - [ ] From **Game Data → Traits → Deep Freeze**, create a variant of the shared definition. Check that the draft starts at 20% and 40% regardless of the axe's changes.
 - [ ] Let the designer edit the draft before saving. Remove Apply Chilled and adjust frost penetration. Check that the removed effect leaves no overrides behind and that Deep Freeze and its other assignments remain unchanged.
 - [ ] Follow the [local entry rules](#agreed-local-entry-behaviour-rpg-151). Copy local components independently and preserve references to reusable definitions. Removing a link from the variant leaves the shared definition intact.
@@ -1557,7 +1561,7 @@ In **Weapons → Effects**, expand Apply Chilled and choose **Change how this we
 ### Adding effects to a weapon
 
 - [x] In **Weapons → Effects**, use **+ Add effect** to assign permanent weapon effects through traits. The trait can own a local effect or link a reusable one. Keep effects on skills and statuses with their respective definitions. Offer the following three choices.
-- [ ] **Add to an existing trait** — Open the chosen trait and [configure the effect](#add-an-effect-and-choose-its-trigger). Show which other items use the trait before changing its shared definition. For a change to this axe alone, offer [**Create a variant**](#changing-a-trait-that-grants-an-effect) and replace the assignment.
+- [ ] **Add to an existing trait** — Open the chosen trait and [configure the effect](#add-an-effect-and-choose-its-trigger). Show which other items use the trait before changing its shared definition. For a change to this axe alone, offer [**Create a variant**](#changing-a-trait-that-grants-an-effect) and add the variant independently.
 - [ ] **Create a new trait with this effect** — From the Iron Great Axe draft, create Executioner. Restore 10 stamina to the wielder when this axe kills an enemy. Return to the draft with Executioner assigned and show it as the source.
 - [ ] **Find a trait with this effect** — Search for traits that restore stamina. Show their triggers and amounts. Choose the existing Executioner and check [compatibility](#trait-compatibility) before assignment. Keep a single active copy if already inherited.
 - [ ] Test each route separately. Preserve unsaved weapon edits on return or cancellation. Verify that one qualifying kill restores 10 stamina once. Removing the last source of Executioner removes the benefit and leaves no independent effect on the axe.

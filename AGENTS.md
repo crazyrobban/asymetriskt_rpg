@@ -41,6 +41,8 @@ When adding or changing numerical gameplay properties, make suitable values avai
 
 Follow the [Game Lab rule for conditional bonuses](tools/game_lab/README.md#conditional-bonuses). Modifiers change existing numerical values only. Keep activation conditions off new modifiers and their assignments. Use a trait for a conditional passive bonus, a trigger and effect for an event-driven action, and a status for a bonus that persists. Preserve existing conditional modifier data until its migration is implemented and verified.
 
+Follow the [ownership rule for inherited modifiers and traits](tools/game_lab/README.md#inherited-modifiers-and-traits). On the receiving entity, keep each inherited grant read-only. Disable or re-enable the whole grant by source. Re-enabling uses current source values and preserves independent local additions. Do not offer replacement or inherited entry overrides. Preserve ordinary property overrides.
+
 ## Guideline conflict check
 
 Keep the check proportional to the change. It is part of the work and adds no approval step.

@@ -48,6 +48,19 @@ Try linking a trait on Great Axe, then adding another in **Frostbite → Traits*
 
 The [inheritance model](../../game_data/inheritance.gd) supports selected grants, individual sources, numeric entry overrides and conflict checks. The [change inventory](inheritance_changes.gd) supports selective resets. In Traits, switch between inheriting all traits and keeping selected ones. Disabled grants can be restored individually.
 
+### Inherited modifiers and traits
+
+**Agreed design.** Edit an entry where it is owned. On a weapon that inherits a modifier or trait from its type or material, show the source and keep the entry read-only. Offer **Disable** and **Re-enable** per source. Keep disabled entries in a collapsed list with a count. Re-enabling uses the source’s current settings. The weapon keeps its type throughout.
+
+- Add an independent local modifier to increase a bonus. Edit or remove that modifier freely. Active modifiers combine according to their stacking rules.
+- Treat a trait as a complete package. Disable the whole inherited grant or remove a direct assignment. Manage the trait’s contents in the trait editor. An inherited trait has no local controls for individual modifiers, effects or exposed numbers.
+- Add a different trait independently. Re-enabling Frozen Edge keeps Greater Frozen Edge assigned. Both may apply if compatible. Explain conflicts without silently changing either assignment.
+- Keep adding and disabling separate. Do not offer **Replace** or **Replace locally**. Ordinary property overrides such as weight still work independently.
+
+For a Frost Dagger with additive stacking, +20% inherited and +15% local give +35%. Disable the inherited bonus and the dagger keeps +15%. If the type changes to +10%, re-enabling it gives +25%.
+
+**Current beta.** The walkthroughs below still describe existing assignment overrides. See the [implementation and migration checks](refinement_checklist.md#inherit-individual-entries) before changing saved data.
+
 ### Try the Iron Great Axe editor
 
 Open **Game Data → Weapons → Iron great axe → Edit weapon** or launch `godot --path . tools/game_lab/game_lab.tscn -- --iron-axe`. The two arrows in the browser collapse the library and item list independently. In the editor a dot marks a changed section. **Save weapon** saves the weapon and linked edits to the project draft together. **Cancel** discards this session. Publish separately.
