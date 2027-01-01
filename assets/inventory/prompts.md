@@ -2,6 +2,8 @@
 
 These prompts describe the original transparent icons generated with imagegen. The game now uses [Godot renders of the equipped models](../../tools/armor/README.md) for all five leather pieces and the Ranger hood. Those icons live in `ranger/`. The hat, shirt, gloves, pants and shoes prompts below are kept for reference.
 
+Weapons and shields now use [the three conditions rendered in Godot](../../tools/weapons/README.md#condition-and-icons). The original weapon illustrations below remain as art references.
+
 ## hat.png
 
 Single isolated fantasy RPG inventory icon for use over a dark navy UI. A single chestnut brown felt traveler's hat. Softly dented crown with dark brown leather band and one brass buckle, wide slightly turned-up brim. Dramatic three-quarter view from just above, no feather. Hand-painted semi-realistic medieval game art, strong clean silhouette, rich warm highlights from upper left, subtle gold rim light, deep umber shadows in the creases and bold simplified forms readable at thumbnail scale. Square canvas 1:1. Centered, complete object filling 90% of frame with minimal clear padding, no cropping. Genuinely transparent background, no cast shadow, no ground, no frame, no scenery, no glow, no text, no humans, no body parts, no other items.

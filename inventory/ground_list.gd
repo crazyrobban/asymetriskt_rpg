@@ -4,6 +4,7 @@ extends Control
 const Gear := preload("res://inventory/gear.gd")
 const Style := preload("res://interface/style.gd")
 
+var _gear: Gear
 var _items: Array[String] = []
 var _positions := PackedVector3Array()
 var _index := 0
@@ -15,6 +16,7 @@ func _ready() -> void:
 
 
 func display(gear: Gear, origin: Vector3, heading: float) -> void:
+	_gear = gear
 	_items.assign(gear.ground.keys())
 	visible = not _items.is_empty()
 	if not visible:
@@ -32,12 +34,18 @@ func display(gear: Gear, origin: Vector3, heading: float) -> void:
 	_index = 0
 	$Previous.visible = _items.size() > 1
 	$Next.visible = $Previous.visible
-	_step(0)
+	refresh_wear()
 
 
 func _step(by: int) -> void:
 	_index = wrapi(_index + by, 0, _items.size())
-	accessibility_name = "On the ground, " + Gear.item_name(_items[_index])
+	refresh_wear()
+
+
+func refresh_wear() -> void:
+	if _items.is_empty():
+		return
+	accessibility_name = "On the ground, " + _gear.display_name(_items[_index])
 	queue_redraw()
 
 
@@ -46,7 +54,7 @@ func _draw() -> void:
 		return
 	var offset := _positions[_index]
 	var distance := "%.1f m" % offset.length()
-	var item := Gear.item_name(_items[_index])
+	var item := _gear.display_name(_items[_index])
 	var count := "Ground   %d/%d" % [_index + 1, _items.size()]
 	Style.text(self, count, 0, 20, 112, 14, Style.GOLD)
 	Style.text(self, item, 114, 20, 168, Style.fit(get_theme_default_font(), item, 168, 15))

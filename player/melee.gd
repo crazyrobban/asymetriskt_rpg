@@ -233,7 +233,10 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 		var token: int = _openings.get(hit.collider.get_instance_id(), 0)
 		var head: bool = hit.collider.touches_head(query.from, query.to)
 		var blade: Node3D = player.model.human.off_weapon if use_left else player.model.human.weapon
-		hit.collider.receive_hit(move, token, velocity, weapon_id, head, hit.position,
-				(query.to - query.from).normalized(), blade)
+		var grade := Gear.Tailoring.hand_grade(player.model.human.tailoring, use_left)
+		# A guard can call deflect() synchronously, before the trace closes.
+		if hit.collider.receive_hit(move, token, velocity, weapon_id, head, hit.position,
+				(query.to - query.from).normalized(), blade, grade):
+			player.wear_weapon(weapon_id, use_left)
 		_hit = true
 		return

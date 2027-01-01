@@ -37,9 +37,9 @@ func _init(item: String) -> void:
 	add_child(label)
 
 
-func highlight(selected: bool) -> void:
+func highlight(selected: bool, title := "") -> void:
 	label.font = null if selected else MARKER_FONT
-	label.text = Gear.item_name(name) if selected else MARKER
+	label.text = title if selected else MARKER
 	label.position.y = 0.80 if selected else 0.39
 	label.font_size = 30 if selected else 23
 	label.modulate = Color("ffe4af") if selected else Color("f5c376")

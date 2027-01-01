@@ -343,12 +343,13 @@ func _glow(charge: float, ash: float) -> void:
 
 
 func apply_hit(move: int, _token: int, hit_velocity: Vector3, weapon := Gear.ITEMS.Sword,
-		_head := false, point := Vector3.INF, _axis := Vector3.ZERO, _blade: Node3D = null, _part := "") -> void:
+		_head := false, point := Vector3.INF, _axis := Vector3.ZERO, _blade: Node3D = null, _part := "",
+		grade := Gear.Tailoring.NORMAL) -> void:
 	if health <= 0 or not _present():
 		return
 	# The king can't be toppled or dismembered like a raider. His recovery
 	# invites a counterattack from any weapon, including bare fists.
-	var amount := Melee.DAMAGE if move == Melee.PUNCH else Blade.base_damage(weapon)
+	var amount := Melee.DAMAGE if move == Melee.PUNCH else Blade.base_damage(weapon, grade)
 	if Blade.is_trauma(move):
 		amount = Blade.TRAUMA_DAMAGE
 	if amount <= 0:

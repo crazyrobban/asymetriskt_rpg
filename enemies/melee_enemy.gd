@@ -122,24 +122,30 @@ func touches_head(_start: Vector3, _end: Vector3) -> bool:
 
 
 func receive_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEMS.Sword,
-		head := false, point := Vector3.INF, axis := Vector3.ZERO, blade: Node3D = null) -> void:
+		head := false, point := Vector3.INF, axis := Vector3.ZERO, blade: Node3D = null,
+		grade := Gear.Tailoring.NORMAL) -> bool:
 	if move == Blade.Move.SWEEP and state in [State.PRONE, State.RISING, State.RECLAIM]:
-		return
+		return false
 	# Stabs qualify at contact, unlike overheads which lock in at windup.
 	if Blade.is_stab(move):
 		token = opening()
 	if contact.has_connections():
+		# Combat Lab and party practice own their results. A reported contact
+		# does not spend the player's durability until the host confirms it.
 		contact.emit(move, token, hit_velocity, weapon, head, point, axis)
-	else:
-		apply_hit(move, token, hit_velocity, weapon, head, point, axis, blade)
+		return false
+	var before := health
+	apply_hit(move, token, hit_velocity, weapon, head, point, axis, blade, "", grade)
+	return health < before
 
 
 func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEMS.Sword,
-		head := false, point := Vector3.INF, axis := Vector3.ZERO, blade: Node3D = null, part := "") -> void:
+		head := false, point := Vector3.INF, axis := Vector3.ZERO, blade: Node3D = null, part := "",
+		grade := Gear.Tailoring.NORMAL) -> void:
 	if health <= 0:
 		return
 	var before := health
-	_damage_hit(move, token, hit_velocity, weapon, head)
+	_damage_hit(move, token, hit_velocity, weapon, head, grade)
 	# Damage is authoritative. A miss, an armored deflection or a knockdown
 	# never leaves a wound, stains the blade or dismembers a target.
 	if health >= before or move == Melee.PUNCH or not Gore.EDGES.has(weapon):
@@ -159,7 +165,8 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEM
 		wound.show_hit(self, point, hit_velocity, axis, blade)
 
 
-func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, _head: bool) -> void:
+func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, _head: bool,
+		grade: int) -> void:
 	if health <= 0:
 		return
 	if Blade.is_trauma(move):
@@ -186,7 +193,7 @@ func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, _hea
 		Reaction.flash(self)
 		if state == State.PRONE:
 			_close_window()
-	take_damage(Blade.base_damage(weapon) * (2 if critical else 1), hit_velocity, Blade.EFFECTIVE_MASS)
+	take_damage(Blade.base_damage(weapon, grade) * (2 if critical else 1), hit_velocity, Blade.EFFECTIVE_MASS)
 	if health > 0 and weapon != Gear.ITEMS.Mace and Blade.is_stab(move) and token > 0 and token == window_id:
 		_start_bleed(BLEED_TICKS, 0.0)
 

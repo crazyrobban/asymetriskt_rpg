@@ -15,11 +15,24 @@ const HELM_DAMAGE := 5
 const EFFECTIVE_MASS := 1.55
 
 
-static func base_damage(weapon: int) -> int:
+static func base_damage(weapon: int, grade := Gear.Tailoring.NORMAL) -> int:
 	if not Gear.WEAPON_DAMAGE.has(weapon):
 		return 0
 	var damage: Dictionary = Gear.WEAPON_DAMAGE[weapon]
-	return damage.piercing + damage.slashing + damage.blunt
+	return Gear.Tailoring.adjusted_rating(damage.piercing + damage.slashing + damage.blunt, grade)
+
+
+# Round the total once, then split it along the original damage proportions.
+# Rounding cumulative boundaries keeps every tooltip equal to the hit.
+static func damage_types(weapon: int, grade: int) -> Dictionary:
+	var source: Dictionary = Gear.WEAPON_DAMAGE[weapon]
+	if grade != Gear.Tailoring.DAMAGED:
+		return source
+	var amount := base_damage(weapon, grade)
+	var full := float(base_damage(weapon))
+	var pierce := roundi(amount * source.piercing / full)
+	var cut := roundi(amount * (source.piercing + source.slashing) / full)
+	return {"piercing": pierce, "slashing": cut - pierce, "blunt": amount - cut}
 
 
 static func is_trauma(move: int) -> bool:

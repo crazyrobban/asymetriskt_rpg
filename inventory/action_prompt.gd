@@ -16,7 +16,7 @@ var _shield := ""
 var _broken := false
 
 
-func display(player: CharacterBody3D, item: String, feedback: String) -> void:
+func display(player: CharacterBody3D, title: String, feedback: String) -> void:
 	var lines := PackedStringArray()
 	_target = ""
 	if player.target_lock.target:
@@ -45,8 +45,8 @@ func display(player: CharacterBody3D, item: String, feedback: String) -> void:
 	_pickup = ""
 	if feedback:
 		lines.append(feedback)
-	if item:
-		_pickup = "Pick up " + Gear.item_name(item).to_lower()
+	if title:
+		_pickup = "Pick up " + title.to_lower()
 		lines.append("[F]   " + _pickup)
 
 	visible = not lines.is_empty()
@@ -85,9 +85,9 @@ func _draw() -> void:
 		y += ROW
 	if _feedback:
 		Style.mark(self, Style.Mark.BAG, Vector2(29, y), 24)
-		Style.text(self, _feedback, 53, y, 345, 16, Style.GOLD)
+		Style.text(self, _feedback, 53, y, 345, Style.fit(get_theme_default_font(), _feedback, 345, 16), Style.GOLD)
 		y += ROW
 	if _pickup:
 		Style.mark(self, Style.Mark.BAG, Vector2(29, y), 24)
 		Style.key(self, "F", 53, y, 42, true)
-		Style.text(self, _pickup, 107, y, 293)
+		Style.text(self, _pickup, 107, y, 293, Style.fit(get_theme_default_font(), _pickup, 293, 16))

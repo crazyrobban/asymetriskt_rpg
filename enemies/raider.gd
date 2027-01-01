@@ -97,7 +97,8 @@ func _play_contact(head: bool, move: int) -> void:
 	hit_sound.play()
 
 
-func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, head: bool) -> void:
+func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, head: bool,
+		grade: int) -> void:
 	if health <= 0:
 		return
 	if Blade.is_trauma(move) and weapon != Gear.ITEMS.Dagger:
@@ -118,7 +119,7 @@ func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, head
 				take_damage(Blade.TRAUMA_DAMAGE, hit_velocity, 0.6)
 			else:
 				Reaction.flash(self, "HEAD HIT!")
-				take_damage(Blade.base_damage(weapon), hit_velocity, 0.6)
+				take_damage(Blade.base_damage(weapon, grade), hit_velocity, 0.6)
 			return
 		if weapon == Gear.ITEMS.Mace and helmet_on and move == Blade.Move.OVERHEAD \
 				and token > 0 and token == window_id and not consumed:
@@ -129,7 +130,7 @@ func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, head
 			_knock_off_helmet()
 			take_damage(Blade.HELM_DAMAGE, hit_velocity, 2.5)
 			return
-	super._damage_hit(move, token, hit_velocity, weapon, head)
+	super._damage_hit(move, token, hit_velocity, weapon, head, grade)
 
 
 func _knock_off_helmet() -> void:

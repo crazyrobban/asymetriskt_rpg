@@ -134,6 +134,9 @@ func check_trial(panel: Node, path: String) -> void:
 			wear.id_pressed.emit(grade)
 			for slot in Gear.Tailoring.SHIFTS:
 				check(Gear.Tailoring.grade(human.tailoring, slot) == grade, "Wrong loan condition for " + slot)
+			for bit: int in Gear.WEAPON_DAMAGE:
+				check(panel.gear.condition(Gear.BY_ID[bit]) == grade, "Borrowed weapon missed trial finish")
+			check(Gear.Tailoring.hand_grade(human.tailoring, false) == grade, "Equipped trial finish")
 			var protection := Gear.armor_rating(human.equipment, human.tailoring)
 			check(protection < 78 if grade == Gear.Tailoring.DAMAGED else protection == 78,
 					"Practice condition left wrong protection")

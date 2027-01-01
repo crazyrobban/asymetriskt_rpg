@@ -115,14 +115,13 @@ func _borrow(style: String) -> void:
 	_refresh()
 
 
-# This menu exists only in solo practice. Every borrowed garment can be
-# tested at the same grade, even after changing families or mixing pieces.
+# The practice kit can show the same condition on armor and both weapons.
 func _try_condition(grade: int) -> void:
 	if not _owned_kit or not LOAN_CONDITION.has(grade) or get_viewport().gui_is_dragging():
 		return
 	board.finish_trial()
 	for item in gear.durability:
-		if Gear.can_dye(item):
+		if Gear.can_dye(item) or Gear.has_weapon_finish(item):
 			gear.durability[item] = LOAN_CONDITION[grade]
 	player.model.human.refinish(gear.tailoring(gear.worn))
 	_update_view()
@@ -171,6 +170,8 @@ func _refresh(returning_loan := false) -> void:
 func _show_wear() -> void:
 	if not screen.visible:
 		return
+	# A co-op hit can be confirmed after the weapon has been dropped.
+	$Screen/Kit/Ground.refresh_wear()
 	if tailor.visible:
 		tailor.refresh()
 		return
@@ -250,13 +251,16 @@ func _open_tailor(item := "") -> void:
 	tailor.display(board, item)
 	if tailor.visible:
 		$Screen/Kit.hide()
-		tailor.get_node("Original").grab_focus()
+		tailor.get_node("Weapons" if Gear.has_weapon_finish(tailor.item) else "Original").grab_focus()
 
 
 func _fit_preview(mask: int, cloth: int, turn: bool) -> void:
-	preview.model.human.wear(mask, cloth)
+	var human = preview.model.human
+	human.wear(mask, cloth)
+	human.sheathed = player.model.human.sheathed and not Gear.has_weapon_finish(tailor.item)
+	human.stow = 1.0 if human.sheathed else 0.0
 	if turn:
-		preview.model.rotation.y = PI - 0.32 if tailor.item == "Cape" else 0.25
+		preview.model.rotation.y = tailor.facing()
 	screen.refresh(board)
 
 
@@ -312,7 +316,7 @@ func _input(event: InputEvent) -> void:
 		if not item.is_empty():
 			if gear.pickup(item, player.position):
 				_refresh()
-				_notice = "Picked up " + Gear.item_name(item).to_lower()
+				_notice = "Picked up " + gear.display_name(item).to_lower()
 			else:
 				_notice = "Check bag space or save access"
 			_notice_until = Time.get_ticks_msec() + 1200
@@ -325,15 +329,16 @@ func _process(_delta: float) -> void:
 		$Prompt.hide()
 		return
 	var item := gear.nearest(player.position)
+	var title := gear.display_name(item) if item else ""
 	var focus: Bundle = bundles.get_node_or_null(item) if item else null
 	if focus != _focused:
 		if is_instance_valid(_focused):
 			_focused.highlight(false)
 		_focused = focus
-		if _focused:
-			_focused.highlight(true)
+	if focus and focus.label.text != title:
+		focus.highlight(true, title)
 	var hint := TRIAL_HINT if _owned_kit else ""
-	$Prompt.display(player, item, _notice if Time.get_ticks_msec() < _notice_until else hint)
+	$Prompt.display(player, title, _notice if Time.get_ticks_msec() < _notice_until else hint)
 
 
 func _prepare_spell(spell: StringName) -> void:

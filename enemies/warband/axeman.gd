@@ -52,7 +52,8 @@ func _hits_plate(point: Vector3) -> bool:
 
 
 func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEMS.Sword,
-		head := false, point := Vector3.INF, axis := Vector3.ZERO, blade: Node3D = null, part := "") -> void:
+		head := false, point := Vector3.INF, axis := Vector3.ZERO, blade: Node3D = null, part := "",
+		grade := Gear.Tailoring.NORMAL) -> void:
 	if health <= 0:
 		return
 	if point.is_finite():
@@ -60,12 +61,12 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEM
 	elif state != State.PRONE:
 		$Impact.position = IMPACT_OFFSET * stature
 	if move == Blade.Move.SWEEP or not point.is_finite() or not _hits_plate(point):
-		super(move, token, hit_velocity, weapon, head, point, axis, blade, part)
+		super(move, token, hit_velocity, weapon, head, point, axis, blade, part, grade)
 		return
 	# Keep damage consistent across random kits. Ring the plate and throw
 	# sparks at the contact without cutting through the covered limb.
 	_hit_clip = CLANG
-	_damage_hit(move, token, hit_velocity, weapon, head)
+	_damage_hit(move, token, hit_velocity, weapon, head, grade)
 	_hit_clip = FLESH
 
 

@@ -10,6 +10,7 @@ const Gear := preload("res://inventory/gear.gd")
 const Tile := preload("res://inventory/item_tile.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
+const Style := preload("res://interface/style.gd")
 const FONT := preload("res://assets/menu/cinzel.ttf")
 const PLAIN_CAPE := preload("res://assets/inventory/cape.png")
 const CELL := Tile.CELL
@@ -67,7 +68,8 @@ func setup(inventory: Gear, is_rogue: bool, bindings: Skills) -> void:
 			tile.icon = load("res://assets/inventory/%s/%s.png" % [folder, item.to_snake_case()])
 			tile.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		else:
-			tile.icon = Tile.weapon_icon(item)
+			tile.icon = Tile.weapon_icon(item, gear.condition(item))
+			tile.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		tile.activated.connect(toggle.emit.bind(item))
 		tile.drop_requested.connect(drop.emit.bind(item))
 		tile.mouse_entered.connect(_inspect.bind(item))
@@ -136,14 +138,18 @@ func refresh() -> void:
 	for item in Gear.ITEMS:
 		var tile: Tile = get_node(item)
 		tile.suggested = false
+		tile.accessibility_name = gear.display_name(item)
 		var dye: int = gear.dyes.get(item, 0)
 		tile.dye = Gear.Tailoring.COLORS[dye]
-		tile.icon = tile.dyed_icon(dye, Gear.Tailoring.LENGTHS[gear.cape_length])
+		if Gear.has_weapon_finish(item):
+			tile.icon = Tile.weapon_icon(item, gear.condition(item))
+		else:
+			tile.icon = tile.dyed_icon(dye, Gear.Tailoring.LENGTHS[gear.cape_length])
 		tile.visible = gear.wearing(item) or gear.cells.has(item)
 		if not tile.visible:
 			continue
-		if Gear.can_dye(item):
-			var grade := Gear.Tailoring.condition(gear.durability[item])
+		if Gear.can_dye(item) or Gear.has_weapon_finish(item):
+			var grade := gear.condition(item)
 			tile.damaged = grade == Gear.Tailoring.DAMAGED
 			if Gear.ARMOR.has(item):
 				tile.rating = Gear.piece_rating(item, grade)
@@ -268,8 +274,11 @@ func _inspect(item: String) -> void:
 		child.free()
 	var cells := Gear.footprint(item)
 	var cape := _cape_style() if item == "Cape" else ""
-	_line(Gear.item_name(item) if cape.is_empty() else "Cloak", GOLD, 21)
+	var title := gear.display_name(item) if cape.is_empty() else "Cloak"
+	_line(title, GOLD, Style.fit(FONT, title, 301, 21, 17))
 	var slot: String = "Chest + legs" if item == "Robes" else Gear.SLOTS[Gear.slot(item)]
+	if item == "Staff" and tile.equipped:
+		slot = "Off hand" if gear.wearing("Sword") else "Two hands"
 	_line("%s    ·    %s" % [slot, "Equipped" if tile.equipped else "In bag"])
 	_separator()
 	var bit: int = Gear.ITEMS[item]
@@ -279,6 +288,7 @@ func _inspect(item: String) -> void:
 		var stats: Dictionary = Gear.SHIELD_STATS[item]
 		var remaining := gear.durability[item]
 		_line("Armor while blocking   %d%%" % (stats.rating if remaining else 0))
+		_line("T to inspect shield", GOLD, 15)
 		if remaining:
 			_line("Pair with a sword, axe or mace")
 			_line("Hold right mouse to block")
@@ -288,9 +298,15 @@ func _inspect(item: String) -> void:
 		_line("Lights the area while held")
 		_line("Uses your off hand; replaces shields and two-handed weapons")
 	elif Gear.WEAPON_DAMAGE.has(bit):
-		var damage: Dictionary = Gear.WEAPON_DAMAGE[bit]
-		_line("Base damage   %d" % Blade.base_damage(bit))
-		_line("Piercing %d   ·   Slashing %d   ·   Blunt %d" % [damage.piercing, damage.slashing, damage.blunt], GOLD)
+		var grade := gear.condition(item)
+		var damage := Blade.damage_types(bit, grade)
+		var column := _illustrate(tile)
+		_line("Base damage   %d" % Blade.base_damage(bit, grade), IVORY, 16, column)
+		if grade == Gear.Tailoring.DAMAGED:
+			_line("%d when mended" % Blade.base_damage(bit), Color("ffac93"), 16, column)
+		_line("Piercing %d" % damage.piercing, GOLD, 15, column)
+		_line("Slashing %d" % damage.slashing, GOLD, 15, column)
+		_line("Blunt %d" % damage.blunt, GOLD, 15, column)
 		_line("Cooldown   %.2f s" % Melee.attack_cooldown(bit, rogue))
 		match bit:
 			Gear.ITEMS.SecondDagger:
@@ -322,6 +338,8 @@ func _inspect(item: String) -> void:
 		var grade := Gear.Tailoring.condition(gear.durability[item])
 		_line("%s    ·    %s    ·    T to tailor" % [Gear.Tailoring.CONDITIONS[grade],
 				Gear.Tailoring.DYES[gear.dyes.get(item, 0)]], GOLD, 15)
+	if Gear.is_weapon(item):
+		_line("T to inspect and mend", GOLD, 15)
 	_line("Durability   %d / %d" % [gear.durability[item], Gear.MAX_DURABILITY])
 	_line("Bag size     %d × %d   (%d cells)" % [cells.x, cells.y, cells.x * cells.y])
 	_separator()

@@ -11,6 +11,7 @@ const HairMotion := preload("res://player/hair_motion.gd")
 const Cinders := preload("res://player/armor/cinders.gd")
 const Wardrobe := preload("res://player/armor/wardrobe.gd")
 const Gear := preload("res://inventory/gear.gd")
+const WeaponFinish := preload("res://player/weapon_finish.gd")
 const Appearance := preload("res://characters/appearance.gd")
 
 const REST_LIDS := Vector2(Appearance.FACE_REST.eye_size, Appearance.FACE_REST.eye_tilt) / 100.0
@@ -236,10 +237,21 @@ func apply(base_class: String, look: Dictionary) -> void:
 func refinish(cloth: int) -> void:
 	if cloth == tailoring or not Gear.Tailoring.valid(cloth):
 		return
+	var changed := tailoring ^ cloth
 	tailoring = cloth
-	_wardrobe.dress(equipment, _complexion, tailoring)
-	if cloak:
-		cloak.refinish(Gear.Tailoring.read(tailoring, "Cape"))
+	if changed & ~Gear.Tailoring.CLOTH_MASK:
+		_finish_weapons()
+	if changed & Gear.Tailoring.CLOTH_MASK:
+		_wardrobe.dress(equipment, _complexion, tailoring)
+		if cloak:
+			cloak.refinish(Gear.Tailoring.read(tailoring, "Cape"))
+
+
+func _finish_weapons() -> void:
+	if weapon_id:
+		WeaponFinish.apply(weapon, Gear.Tailoring.hand_grade(tailoring, false))
+	if Gear.WEAPON_DAMAGE.has(off_id) or off_id & Gear.SHIELDS:
+		WeaponFinish.apply(off_weapon, Gear.Tailoring.hand_grade(tailoring, true))
 
 
 func wear(mask: int, cloth := 0) -> void:
@@ -262,6 +274,7 @@ func wear(mask: int, cloth := 0) -> void:
 			skeleton.add_child(carrier)
 	weapon = weapons[Gear.ITEMS.find_key(weapon_id)] if weapon_id else sword
 	off_weapon = weapons[Gear.ITEMS.find_key(off_id)] if off_id else null
+	_finish_weapons()
 	main_target = Transform3D.IDENTITY
 	left_target = Transform3D.IDENTITY
 	spacing = 0.0

@@ -32,15 +32,15 @@ class WornItem extends BaseButton:
 
 	func show_item(bit: int, board: Control) -> void:
 		item = Gear.ITEMS.find_key(bit) if bit else ""
-		title = Gear.item_name(item) if bit else "Empty"
+		title = board.gear.display_name(item) if bit else "Empty"
 		icon = board.get_node(item).icon if bit else null
 		detail = ""
 		if bit and Gear.ARMOR.has(item):
 			detail = "%d%%" % board.gear.protection(bit)
 		elif bit & Gear.SHIELDS:
 			detail = "%d/%d" % [board.gear.durability[item], Gear.MAX_DURABILITY]
-		elif bit & Gear.WEAPONS:
-			detail = "%d dmg" % Blade.base_damage(bit)
+		elif Gear.WEAPON_DAMAGE.has(bit):
+			detail = "%d dmg" % Blade.base_damage(bit, board.gear.condition(item))
 		elif slot == "Sword" and not bit:
 			title = "Unarmed"
 		elif slot == "Pants" and board.gear.worn & Gear.ITEMS.Robes:
@@ -221,9 +221,10 @@ func _combat() -> void:
 	var block := "%d%%" % _player.ORDINARY_BLOCK
 	if shield:
 		block = "%d%%" % Gear.SHIELD_STATS[shield].rating if _player.gear.durability[shield] else "Broken"
-	var damage := Blade.base_damage(attack) if attack else Melee.DAMAGE
+	var grade := Gear.Tailoring.hand_grade(human.tailoring, false)
+	var damage := Blade.base_damage(attack, grade) if attack else Melee.DAMAGE
 	var cooldown := Melee.attack_cooldown(attack, _role == "Rogue")
-	var weapon := Gear.item_name(Gear.ITEMS.find_key(attack)) if attack else "Punch"
+	var weapon := Gear.item_name(Gear.ITEMS.find_key(attack), grade) if attack else "Punch"
 	Style.text(self, "Combat", 56, 486, 316, 25, Style.GOLD, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
 	Style.rule(self, 56, 511, 316)
 	_stat(539, weapon, "%d dmg   ·   %.2f s" % [damage, cooldown])
@@ -233,5 +234,5 @@ func _combat() -> void:
 
 
 func _stat(y: int, label: String, value: String) -> void:
-	Style.text(self, label, 56, y, 185, 16, Style.DIM)
+	Style.text(self, label, 56, y, 165, Style.fit(get_theme_default_font(), label, 165, 16), Style.DIM)
 	Style.text(self, value, 224, y, 148, 16, Style.PAPER, HORIZONTAL_ALIGNMENT_RIGHT)

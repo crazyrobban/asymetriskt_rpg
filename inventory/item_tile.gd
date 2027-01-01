@@ -5,6 +5,10 @@ signal activated
 signal drop_requested
 
 const CELL := 21
+# Column order in the 3-row atlas rendered by tools/weapons/icons.gd.
+const WEAPON_ICONS := ["Sword", "Greatsword", "Dagger", "Axe", "Greataxe", "Mace", "Staff", "Shield", "RoundShield"]
+
+static var _weapons: Dictionary[Vector2i, AtlasTexture] = {}
 
 var icon: Texture2D
 var original: Texture2D
@@ -19,11 +23,18 @@ var _held := false
 var _hovered := false
 
 
-static func weapon_icon(item: String) -> Texture2D:
+static func weapon_icon(item: String, grade: int) -> Texture2D:
 	if item == "Torch":
 		return preload("res://assets/inventory/torch.svg")
-	var icon_name := "dagger" if item == "SecondDagger" else item.to_lower()
-	return load("res://assets/inventory/%s.png" % icon_name)
+	var slot := Vector2i(WEAPON_ICONS.find("Dagger" if item == "SecondDagger" else item), grade)
+	if not _weapons.has(slot):
+		var picture := AtlasTexture.new()
+		picture.atlas = load("res://assets/inventory/weapons.webp")
+		var cell := picture.atlas.get_width() / WEAPON_ICONS.size()
+		picture.region = Rect2(Vector2(slot) * cell, Vector2.ONE * cell)
+		picture.filter_clip = true
+		_weapons[slot] = picture
+	return _weapons[slot]
 
 
 # A dye sheet contains two rows of four transparent renderings. The sheet

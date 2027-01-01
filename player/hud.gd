@@ -45,6 +45,8 @@ var _subclass_notice := 0.0
 var _damage := 0.0
 var _recent_health := 0
 var _equipment := -1
+var _grade := 0
+var _off_grade := 0
 var _weapon := ""
 var _offhand := ""
 var _icon: Texture2D
@@ -55,6 +57,10 @@ var _durability := -1
 var _recovery := 1.0
 var _cooldown := 0.0
 var _base_damage := 0
+
+
+func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func show_reward(amount: int, leveled_up: bool) -> void:
@@ -142,15 +148,19 @@ func _equipped() -> void:
 	var action := ""
 	if human.weapon_id:
 		action = "Draw" if human.sheathed else "Sheathe"
-	if _equipment != human.equipment or action != weapon_action:
+	var grade := Gear.Tailoring.hand_grade(human.tailoring, false)
+	var off_grade := Gear.Tailoring.hand_grade(human.tailoring, true)
+	if _equipment != human.equipment or action != weapon_action or grade != _grade or off_grade != _off_grade:
+		_grade = grade
+		_off_grade = off_grade
 		_equipment = human.equipment
 		weapon_action = action
 		_weapon = Gear.ITEMS.find_key(human.weapon_id) if human.weapon_id else ""
 		_offhand = Gear.ITEMS.find_key(human.off_id) if human.off_id else ""
-		_icon = Tile.weapon_icon(_weapon) if _weapon else null
-		_second = Tile.weapon_icon(_offhand) if _offhand else null
+		_icon = Tile.weapon_icon(_weapon, grade) if _weapon else null
+		_second = Tile.weapon_icon(_offhand, off_grade) if _offhand else null
 		_cooldown = Melee.attack_cooldown(human.drawn_id, role == "Rogue")
-		_base_damage = Blade.base_damage(human.drawn_id) if human.drawn_id else Melee.DAMAGE
+		_base_damage = Blade.base_damage(human.drawn_id, grade) if human.drawn_id else Melee.DAMAGE
 		queue_redraw()
 	var condition := -1
 	if player.gear and _offhand in Gear.SHIELD_STATS:
@@ -272,16 +282,21 @@ func _loadout() -> void:
 			draw_texture_rect(_second, Rect2(41, 22, 38, 38), false)
 	else:
 		Style.mark(self, Style.Mark.GUARD, Vector2(42, 33), 42)
-	var title := Gear.item_name(_weapon) if _weapon else "Unarmed"
+	var title := Gear.item_name(_weapon, _grade) if _weapon else "Unarmed"
 	var detail := "%d damage   ·   %.2f s" % [_base_damage, _cooldown]
 	if weapon_action == "Draw":
 		detail = "Stowed   ·   Punch %d" % Melee.DAMAGE
 	elif _durability >= 0:
-		detail = "Shield   ·   %d / %d" % [_durability, Gear.MAX_DURABILITY] if _durability else "Shield broken"
+		detail = "%s shield   ·   %d / %d" % [Gear.Tailoring.CONDITIONS[_off_grade], _durability,
+				Gear.MAX_DURABILITY] if _durability else "Shield broken"
 	elif _offhand:
-		detail = "+ " + Gear.item_name(_offhand)
-	Style.text(self, title, 87, 22, 209, 18, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
-	Style.text(self, detail, 87, 46, 209, 14, Style.RED if not _durability else Style.DIM)
+		detail = "+ " + Gear.item_name(_offhand, _off_grade)
+	var title_color := Style.RED if _grade == Gear.Tailoring.DAMAGED else Style.PAPER
+	var warn := _durability == 0 or (_off_grade == Gear.Tailoring.DAMAGED and weapon_action != "Draw")
+	Style.text(self, title, 87, 22, 209, Style.fit(Style.TITLE, title, 209, 18), title_color,
+			HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
+	Style.text(self, detail, 87, 46, 209, Style.fit(get_theme_default_font(), detail, 209, 14),
+			Style.RED if warn else Style.DIM)
 	if weapon_action:
 		_hint(309, 33, "H", weapon_action)
 	else:

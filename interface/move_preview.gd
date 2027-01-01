@@ -15,6 +15,7 @@ const ATTACKS := {Action.SWING: Blade.Move.LEFT, Action.OVERHEAD: Blade.Move.OVE
 var action := Action.DODGE
 var kind := Dodge.Kind.NONE
 var equipped := 0
+var _gear: Gear
 var sample := false
 var weapon := 0
 var offhand := 0
@@ -32,7 +33,8 @@ var _gravity := 0.0
 func setup(player: CharacterBody3D) -> void:
 	var role: String = player.model.base_class
 	kind = Dodge.kind_for(role, player.character.get("teleport_dodge", false))
-	equipped = player.gear.worn
+	_gear = player.gear
+	equipped = _gear.worn
 	_sneak_speed = player.sneak_speed
 	_jump_speed = player.jump_speed
 	_gravity = absf(player.get_gravity().y)
@@ -49,8 +51,9 @@ func select(next: Action, model: Model) -> void:
 	weapon = Gear.main_hand(loadout)
 	offhand = Gear.off_hand(loadout)
 	cooldown = Melee.attack_cooldown(weapon, model.base_class == "Rogue")
-	if model.human.equipment != loadout:
-		model.human.wear(loadout)
+	var finish := _gear.tailoring(loadout)
+	if model.human.equipment != loadout or model.human.tailoring != finish:
+		model.human.wear(loadout, finish)
 	model.human.sheathed = false
 	model.human.stow = 0.0
 	model.striking_left = false

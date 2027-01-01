@@ -33,3 +33,19 @@ The Blender models use metres. Each origin marks the primary grip, with the stri
 | Dagger | Both hands use instances of the original dagger mesh, with mirrored palm offsets. |
 
 Run `godot --headless --path . --fixed-fps 60 --script tests/inventory.gd` to check the grips at both ends of the character size range.
+
+## Condition and icons
+
+Keep the item IDs, material names and grip coordinates stable. [The import script](finish_import.gd) collects the material swatches into one surface and [cuts the edges](edge_wear.gd) in millimetres. Each instance selects a [finish](../../player/weapon_finish.gdshader) and a weight for the `Wear` blend shape. Both daggers share the mesh. Their condition and blood overlays are independent.
+
+When changing the importer, select the nine weapon and shield GLBs in Godot and choose **Reimport**. Leave the helm and cuirass alone. If adding a material, map its Blender name in `STOCK` and keep the material and model indices aligned with the shader. Extend `CUTS` only along the striking edge or rim.
+
+Regenerate the [icon sheet](../../assets/inventory/weapons.webp) from the project root using a display. The rows follow `Tailoring` grade IDs and the columns follow `Tile.WEAPON_ICONS`.
+
+```sh
+godot --path . --audio-driver Dummy --script tools/weapons/icons.gd
+godot --headless --path . --import
+godot --path . --audio-driver Dummy --script tests/weapon_finishes.gd
+```
+
+[Compare the finishes](../../docs/screenshots/weapon-condition/armory.jpg) and verify the [damage and repair rules](../../README.md#weapon-condition-and-damage) before committing.

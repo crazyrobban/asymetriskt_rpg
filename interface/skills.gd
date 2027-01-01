@@ -282,11 +282,17 @@ func _preview() -> void:
 		_:
 			if action == Move.SWEEP:
 				_stat(0, "Effect", "Knockdown")
+			elif action == Move.TRAUMA:
+				_stat(0, "Base damage", str(Blade.TRAUMA_DAMAGE))
 			else:
-				var damage := Blade.base_damage(demo.weapon) if demo.weapon else Melee.DAMAGE
-				if action == Move.TRAUMA:
-					damage = Blade.TRAUMA_DAMAGE
-				_stat(0, "Base damage", str(damage))
+				var finish: int = _model.human.tailoring
+				var grade := Gear.Tailoring.hand_grade(finish, false)
+				var damage := Blade.base_damage(demo.weapon, grade) if demo.weapon else Melee.DAMAGE
+				if Gear.WEAPON_DAMAGE.has(demo.offhand):
+					var other := Blade.base_damage(demo.offhand, Gear.Tailoring.hand_grade(finish, true))
+					_stat(0, "Main / off hand", "%d / %d dmg" % [damage, other])
+				else:
+					_stat(0, "Base damage", str(damage))
 			_stat(1, "Cooldown", "%.2f s" % demo.cooldown)
 
 

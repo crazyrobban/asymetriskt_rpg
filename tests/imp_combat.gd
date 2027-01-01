@@ -130,12 +130,14 @@ func swing(action := "attack") -> void:
 
 func counters() -> void:
 	var imp := await prepare(G.Sword, 2.35)
+	var points: int = player.gear.durability.Sword
 	await frames(19)
 	await swing()
 	check(imp.state == State.GUARD and imp.animation.current_animation == "Guard", "No visible guard")
 	await frames(25)
 	check(blocks == 1 and imp.health == 40 and not imp.recoil.active and imp.hit_sound.stream == imp.CLANG,
 			"First cut should clang off the hatchet")
+	check(player.gear.durability.Sword == points, "A deflection spent weapon durability")
 	check(imp.animation.current_animation == "Deflect", "Missing hatchet deflection at contact")
 	var clock: float = player.attack.progress
 	var pose: float = player.attack.pose_progress(true)
@@ -149,6 +151,7 @@ func counters() -> void:
 	await frames(26)
 	check(player.attack.pose_progress(true) == player.attack.progress, "Recoil leaked into the next strike")
 	check(imp.health == 30 and imp.hit_sound.stream == imp.FLESH, "Cooldown should let a follow-up land")
+	check(player.gear.durability.Sword == points - 1, "Follow-up did not spend one durability")
 	while imp.state != State.RECOVER:
 		await physics_frame
 	while imp.state == State.RECOVER:
@@ -162,6 +165,7 @@ func counters() -> void:
 	await frames(18)
 	check(is_equal_approx(start.z - imp.global_position.z, 1.35) and imp.health == 30 and blocks == 1,
 			"Backstep must physically clear the following swing")
+	check(player.gear.durability.Sword == points - 1, "Dodged swing damaged the sword")
 	imp.queue_free()
 
 

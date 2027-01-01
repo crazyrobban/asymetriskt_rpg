@@ -222,7 +222,7 @@ func _land_steps() -> void:
 
 func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEMS.Sword,
 		head := false, point := Vector3.INF, _axis := Vector3.ZERO, blade: Node3D = null,
-		_part := "") -> void:
+		_part := "", grade := Gear.Tailoring.NORMAL) -> void:
 	if health <= 0:
 		return
 	if not point.is_finite():
@@ -230,7 +230,7 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEM
 	$Impact.global_position = point
 	_hit_direction = global_basis.inverse() * hit_velocity.normalized()
 	var before := health
-	_damage_hit(move, token, hit_velocity, weapon, head)
+	_damage_hit(move, token, hit_velocity, weapon, head, grade)
 	# These rigs have no severable imp or raider parts. Keep the shared
 	# blade stain and blood effect only for a damaging cut.
 	if health >= before or move == Melee.PUNCH or not Gore.EDGES.has(weapon):

@@ -602,19 +602,31 @@ The starter kit includes nine complete armor sets, robes, a Ranger hood, a cape,
 
 Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves keep valid item positions and use the extra columns for new pieces if their usual places are full. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
 
-#### Placeholder weapon stats
+#### Weapon condition and damage
 
-Normal hits deal the sum of the three damage types. Both daggers use the same values. Special moves such as Trauma and helmet removal keep their own damage rules.
+[Compare the nine models](docs/screenshots/weapon-condition/armory.jpg) · [Inspect a greataxe](docs/screenshots/weapon-condition/inspection.jpg) · [Check a worn sword](docs/screenshots/weapon-condition/stats.jpg)
 
-| Weapon | Piercing | Slashing | Blunt | Base damage |
-| --- | ---: | ---: | ---: | ---: |
-| Arming sword | 4 | 6 | 0 | 10 |
-| Flanged mace | 0 | 0 | 12 | 12 |
-| Dagger or off-hand dagger | 12 | 3 | 0 | 15 |
-| Bearded axe | 0 | 8 | 2 | 10 |
-| Greatsword | 2 | 7 | 1 | 10 |
-| Greataxe | 0 | 7 | 3 | 10 |
-| Staff | 0 | 0 | 10 | 10 |
+Open **I**, point at a weapon or shield and press **T**. You can also choose **Tailor & mend → Weapons**. Use the arrows to browse the items you carry. Drag the close-up to turn it, scroll over a detail to zoom and double-click to reset. The heading shows your actual item. The three buttons change only the preview and its stats.
+
+A damaging hit costs the striking weapon **one durability**. A miss, a deflection, a knockdown without damage and later Bleed ticks cost nothing. Both daggers wear independently, as do the sword and off-hand staff. In co-op the host confirms each hit. Only the owner saves the wear. In a temporary travel kit, wear and repairs last for that trip.
+
+- **Pristine** (90–100) has polished fittings, fresh grips and full damage.
+- **Normal** (31–89) has scuffs, tarnish and full damage.
+- **Damaged** (0–30) has chipped edges, cracked stones or worn handles. It loses a quarter of its base damage, rounded to the nearest point. A [sword](docs/screenshots/weapon-condition/sword.jpg) deals 10 on the hit that drops it to 30, then 7. Weapons remain usable at zero.
+
+The three damage types add up to the full rating. Hover over a damaged item for the reduced split and its repaired rating. Trauma and helmet removal keep their fixed damage.
+
+| Weapon | Piercing | Slashing | Blunt | Full | Damaged |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Arming sword | 4 | 6 | 0 | 10 | 7 |
+| Flanged mace | 0 | 0 | 12 | 12 | 9 |
+| Dagger or off-hand dagger | 12 | 3 | 0 | 15 | 11 |
+| Bearded axe | 0 | 8 | 2 | 10 | 7 |
+| Greatsword | 2 | 7 | 1 | 10 | 7 |
+| Greataxe | 0 | 7 | 3 | 10 | 7 |
+| Staff | 0 | 0 | 10 | 10 | 7 |
+
+**I → Tailor & mend → Mend all → Apply** repairs weapons along with clothing. [Shields](#shield-blocking) show the same three finishes and keep their full block rating until they break at zero. In **Combat Practice → I → Try relics**, use **Set condition** to try any finish on borrowed gear without changing your character.
 
 #### Armor condition and repair
 
@@ -630,7 +642,7 @@ Starter gear begins at **100 / 100 durability**. A hit that costs HP takes one p
 
 A [damaged piece](docs/screenshots/tailoring/damaged.jpg) has an orange marker. Hover to compare its current and repaired ratings. A 40% steel chest piece still absorbs 40% on the hit that drops it to 30 durability, then absorbs 30% on subsequent hits. Garments stay usable at zero.
 
-**I → Tailor → [Mend all](docs/screenshots/tailoring/mend.jpg) → Apply** restores the armor and clothing you wear or carry to 100 for free in the prototype. Shields and dropped gear keep their condition. **Undo mend** keeps your other edits. **Escape** discards everything in the preview.
+**I → Tailor & mend → [Mend all](docs/screenshots/tailoring/mend.jpg) → Apply** restores the weapons, armor and clothing you wear or carry to 100 for free in the prototype. Shields and dropped gear keep their condition. **Undo mend** keeps your other edits. **Escape** discards everything in the preview.
 
 #### Armor sets and protection
 
@@ -691,7 +703,7 @@ Equip the five leather pieces in the first pair of backpack columns for **25% pr
 
 Equip the cape in **Back** to stay dry. Outdoors in the rain, an uncovered player becomes [Soaked](docs/screenshots/tailoring/soaked.jpg). Stamina recovers at **14 instead of 20 points per second**. Any [cape](docs/screenshots/tailoring/tooltip.jpg) prevents this, even when damaged. Remove it in the rain to reapply the penalty. Enter the inn or cave, or wait for the rain to stop, to clear it.
 
-Open **I → Tailor** or press **T** over clothing in the bag or on your character. Turn the model to check the fit. Use the slot buttons and arrows to try other pieces without equipping them.
+Open **I → Tailor & mend** or press **T** over clothing in the bag or on your character. Turn the model to check the fit. Use the slot buttons and arrows to try other pieces without equipping them.
 
 - [Short](docs/screenshots/tailoring/Short.jpg) reaches the thighs and [Medium](docs/screenshots/tailoring/Medium.jpg) reaches the calves. Both stir in the breeze. [Long](docs/screenshots/tailoring/Long.jpg) trails on the ground and hardly moves in the wind.
 - Each cut, hood and armor piece shares eight dyes. Choose Crimson, Amber, Moss, Teal, Indigo, Plum, Ivory or Charcoal. **Match outfit** uses the selected dye on all displayed clothing. **Original** restores the piece's own palette. The original cape follows the chest piece, including [existing crests](docs/screenshots/field-crests.jpg). Nightjar, the rare sets and all dyed capes use plain cloth.
@@ -768,6 +780,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | Command | Checks |
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Check the effects preview, Apply, Cancel, display rollback, shadows, volume and persistence across restarts |
+| `godot --path . --audio-driver Dummy --script tests/weapon_finishes.gd` | Render all weapon and shield finishes and icons. Check edges and blood overlays on a display. |
 | `godot --path . --audio-driver Dummy --script tests/armor_finishes.gd` | Render every piece with eight dyes, three conditions and the three Very Rare effects. Run with a display. |
 | `godot --path . --audio-driver Dummy --script tests/world_effects.gd` | Measure sharpening at 0, 50 and 100, check light spill and compare HUD pixels. Repeat with `--rendering-method forward_plus --rendering-driver vulkan` for FSR. Append `-- --full-hd` for 1080p. |
 | `godot --headless --path . --script tests/graphics_drivers.gd` | Check driver filtering, pending changes, startup settings and recovery. Omit `--headless` to test the installed graphics drivers. |
@@ -846,6 +859,10 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
 | `godot --headless --path . --fixed-fps 60 --script tests/relics.gd` | Drop odds, one payout per enemy, trial kit isolation, pouch pickup and per-character ownership |
 | `godot --headless --path . --fixed-fps 60 --script tests/equipment_codes.gd` | Check every garment pair, weapon slots, dropped items and saved equipment |
+| `godot --headless --path . --fixed-fps 60 --script tests/weapon_wear.gd` | Check hit costs, damage splits, independent hands, repairs, drops and saves |
+| `godot --headless --path . --fixed-fps 60 --script tests/weapon_inspection.gd` | Browse weapons, turn and zoom, preview repairs, cancel, check the HUD and recover a drop |
+| `godot --headless --path . --script tests/weapon_party.gd -- 2` | Verify host and guest damage, threshold crossings and private repairs |
+| `godot --headless --path . --script tests/weapon_party.gd -- 4` | Verify mixed main and off-hand conditions on every peer |
 | `godot --headless --path . --fixed-fps 60 --script tests/armor_wear.gd` | Check armor wear, protection thresholds, co-op tooltips, mending and failed saves |
 | `godot --headless --path . --fixed-fps 60 --script tests/tailoring.gd` | Use mouse and keyboard to try dyes, cancel edits and reload saved pieces |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak_lengths.gd` | Measure hem height, ground contact, wind response and weapon clearance for three cuts |

@@ -139,11 +139,15 @@ func run() -> void:
 			return
 		children.erase(host_pid)
 		if mode == "crash":
-			# The relay never sees this last step or the hat.
+			# The relay never sees this last step, dye change or mismatched daggers.
 			player.position.x += 1.0
 			level.inventory.gear.tailor({"Hat": 6, "Cape": 5}, Gear.Tailoring.LONG)
 			level.inventory._toggle("Hat")
 			level.inventory._toggle("Cape")
+			level.inventory.gear.durability.Dagger = 19
+			level.inventory.gear.durability.SecondDagger = 97
+			level.inventory._toggle("Dagger")
+			level.inventory._toggle("SecondDagger")
 	if mode == "partial" and seat == 2:
 		await _lost_seat()
 	else:
@@ -388,6 +392,11 @@ func _survive() -> void:
 				or Gear.Tailoring.read(human.tailoring, "Cape") % Gear.Tailoring.DYES.size() != 5:
 			fail("Cape and hood dyes did not survive the handoff")
 			return
+		if human.off_id != Gear.ITEMS.SecondDagger \
+				or Gear.Tailoring.hand_grade(human.tailoring, false) != Gear.Tailoring.DAMAGED \
+				or Gear.Tailoring.hand_grade(human.tailoring, true) != Gear.Tailoring.PRISTINE:
+			fail("Mixed dagger conditions did not survive the handoff")
+			return
 	for old: int in previous:
 		if ids.has(old) and (lobby.companions.get(ids[old]) != previous[old] \
 				or level.get_node_or_null("Companion_%d" % ids[old]) != previous[old]):
@@ -509,6 +518,8 @@ func _check_combat() -> void:
 	for fighter: int in fighters:
 		var striking := session.multiplayer.get_unique_id() == fighter
 		if striking:
+			if mode == "crash":
+				level.inventory.gear.durability.Sword = 31
 			level.inventory._toggle("Sword")
 			player.position = practice.position + Vector3.BACK * 1.29
 			player.orbit.rotation.y = 0.0
@@ -526,6 +537,12 @@ func _check_combat() -> void:
 		if enemy.health != expected:
 			fail("Expected %d HP after a shared sword hit by %d, got %d" % [expected, fighter, enemy.health])
 			return
+		if mode == "crash":
+			var actor: Node = player if striking else lobby.companions[fighter]
+			if Gear.Tailoring.hand_grade(actor.model.human.tailoring, false) != Gear.Tailoring.DAMAGED \
+					or (striking and level.inventory.gear.durability.Sword != 30):
+				fail("New authority did not share exactly one point of sword wear")
+				return
 		if striking:
 			player.orbit.rotation.y = PI * 0.5
 

@@ -213,6 +213,18 @@ func gain_xp(amount: int) -> void:
 		hud.show_reward(amount, progression.level > previous)
 
 
+# Apply wear after damage so the threshold hit keeps its original strength.
+func wear_weapon(weapon: int, left: bool) -> void:
+	if gear and gear.wear_weapon(Gear.striking_item(weapon, left)):
+		_refresh_wear()
+
+
+func _refresh_wear() -> void:
+	var human := model.human
+	human.refinish(gear.tailoring(human.equipment))
+	equipment_worn.emit()
+
+
 func take_damage(amount: int) -> void:
 	if amount <= 0 or health <= 0 or dodge.evading:
 		return
@@ -230,8 +242,7 @@ func take_damage(amount: int) -> void:
 	health = maxi(0, health - amount)
 	# The blow that crosses a threshold still gets the old protection.
 	if gear and gear.wear_from_hit(shield_item, amount > 0):
-		human.refinish(gear.tailoring(human.equipment))
-		equipment_worn.emit()
+		_refresh_wear()
 	if health == 0:
 		climb.reset()
 		target_lock.clear()

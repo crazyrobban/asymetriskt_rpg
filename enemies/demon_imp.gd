@@ -81,7 +81,8 @@ func _light_weapon(weapon: int) -> bool:
 	return Gear.WEAPON_DAMAGE.has(weapon) and not (weapon & Gear.HEAVY)
 
 
-func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, head: bool) -> void:
+func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, head: bool,
+		grade: int) -> void:
 	# Decide at contact. A backstep never disables collision or grants immunity.
 	if not in_stasis and state == State.GUARD and elapsed >= GUARD_UP and elapsed <= GUARD_DOWN \
 			and move in STRIKES and _light_weapon(weapon) \
@@ -93,7 +94,7 @@ func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, head
 		hit_sound.play()
 		strike.emit("Imp blocked")
 		return
-	super._damage_hit(move, token, hit_velocity, weapon, head)
+	super._damage_hit(move, token, hit_velocity, weapon, head, grade)
 
 
 func _react_to_hit() -> void:

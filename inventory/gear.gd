@@ -47,6 +47,9 @@ const SHIELD_PARTNERS := ITEMS.Sword | ITEMS.Mace | ITEMS.Axe
 const HEAVY := ITEMS.Greatsword | ITEMS.Greataxe
 const PRIMARY := SHIELD_PARTNERS | HEAVY | ITEMS.Dagger | ITEMS.Staff
 const DAGGER_DAMAGE := {"piercing": 12, "slashing": 3, "blunt": 0}
+const WEAPON_NAMES := {
+	"Sword": "Arming sword", "Mace": "Flanged mace", "Axe": "Bearded axe", "SecondDagger": "Off-hand dagger",
+}
 const WEAPON_DAMAGE := {
 	ITEMS.Sword: {"piercing": 4, "slashing": 6, "blunt": 0},
 	ITEMS.Mace: {"piercing": 0, "slashing": 0, "blunt": 12},
@@ -170,13 +173,13 @@ func _init(character: Dictionary, travel := false) -> void:
 				var color := _index(colors[item], Tailoring.DYES.size())
 				if color:
 					dyes[item] = color
-	var condition = saved.get("durability", {})
+	var saved_points = saved.get("durability", {})
 	var layout = saved.get("cells", {})
 	for item in ITEMS:
 		durability[item] = MAX_DURABILITY
 		if not owns(item):
 			continue
-		var remaining = condition.get(item) if condition is Dictionary else null
+		var remaining = saved_points.get(item) if saved_points is Dictionary else null
 		if (remaining is int or remaining is float) and is_finite(remaining):
 			# RPG-102 saved shield points without recording the old maximum.
 			var maximum: int = MAX_DURABILITY
@@ -244,6 +247,29 @@ static func can_dye(item: String) -> bool:
 	return ARMOR.has(item) or item in ["Hat", "Cape"]
 
 
+static func is_weapon(item: String) -> bool:
+	return WEAPON_DAMAGE.has(ITEMS.get(item, 0))
+
+
+# Shields show the same three finishes, but only wear on a block.
+static func has_weapon_finish(item: String) -> bool:
+	return is_weapon(item) or SHIELD_STATS.has(item)
+
+
+# The combat animation and hitbox use the same dagger ID in both hands.
+# Inventory keeps the two blades separate, even when only one needs repair.
+static func striking_item(weapon: int, left: bool) -> String:
+	return "SecondDagger" if left and weapon == ITEMS.Dagger else BY_ID.get(weapon, "")
+
+
+func condition(item: String) -> int:
+	return Tailoring.condition(durability[item])
+
+
+func display_name(item: String) -> String:
+	return item_name(item, condition(item)) if has_weapon_finish(item) else item_name(item)
+
+
 static func garment(mask: int, place: String) -> String:
 	var id := mask & (ITEMS.Cape if place == "Cape" else int(SLOT_MASKS[place]))
 	return BY_ID.get(id, "")
@@ -261,6 +287,14 @@ func tailoring(mask: int, changes := {}, length := -1, mend := false) -> int:
 		packet |= Tailoring.finish(dye, points) << Tailoring.SHIFTS[place]
 	if mask & ITEMS.Cape:
 		packet |= (cape_length if length < 0 else length) << Tailoring.LENGTH_SHIFT
+	var primary := main_hand(mask)
+	var secondary := off_hand(mask)
+	if WEAPON_DAMAGE.has(primary):
+		packet |= (Tailoring.PRISTINE if mend else condition(BY_ID[primary])) << Tailoring.MAIN_SHIFT
+	if secondary & SHIELDS:
+		packet |= condition(BY_ID[secondary]) << Tailoring.OFF_SHIFT
+	elif WEAPON_DAMAGE.has(secondary):
+		packet |= (Tailoring.PRISTINE if mend else condition(BY_ID[secondary])) << Tailoring.OFF_SHIFT
 	return packet
 
 
@@ -272,7 +306,7 @@ func needs_mending() -> bool:
 
 
 func _can_mend(item: String) -> bool:
-	return can_dye(item) and owns(item) and not ground.has(item)
+	return (can_dye(item) or is_weapon(item)) and owns(item) and not ground.has(item)
 
 
 func tailor(changes: Dictionary, length: int, mend := false) -> bool:
@@ -281,7 +315,7 @@ func tailor(changes: Dictionary, length: int, mend := false) -> bool:
 	var next := dyes.duplicate()
 	for item in changes:
 		var color = changes[item]
-		if not item is String or not _can_mend(item) or not color is int \
+		if not item is String or not can_dye(item) or not _can_mend(item) or not color is int \
 				or color < 0 or color >= Tailoring.DYES.size():
 			return false
 		if color:
@@ -304,6 +338,17 @@ func tailor(changes: Dictionary, length: int, mend := false) -> bool:
 	cape_length = previous
 	durability = old_wear
 	return false
+
+
+# Only confirmed, damaging contacts spend durability. The item can have
+# moved to the bag by the time the host confirms a co-op hit.
+func wear_weapon(item: String) -> bool:
+	if not is_weapon(item) or durability[item] <= 0:
+		return false
+	durability[item] -= 1
+	if not _commit(worn, ground, cells):
+		push_warning("Could not save weapon wear.")
+	return true
 
 
 # A shield can absorb a blow without the wearer's clothes taking damage.
@@ -378,10 +423,7 @@ static func slot(item: String) -> String:
 
 
 static func piece_rating(item: String, grade: int) -> int:
-	var full: int = ARMOR[item].rating
-	if grade != Tailoring.DAMAGED:
-		return full
-	return maxi(0, full - maxi(1, roundi(full * 0.25)))
+	return Tailoring.adjusted_rating(ARMOR[item].rating, grade)
 
 
 static func armor_rating(mask: int, cloth := 0) -> int:
@@ -397,14 +439,14 @@ func protection(mask: int) -> int:
 	return armor_rating(mask, tailoring(mask))
 
 
-static func item_name(item: String) -> String:
+static func item_name(item: String, grade := -1) -> String:
 	if ARMOR.has(item):
 		return ARMOR[item].name
-	if SHIELD_STATS.has(item):
-		return SHIELD_STATS[item].name
 	if ITEMS[item] & WEAPONS:
-		return {"Sword": "Arming sword", "Mace": "Flanged mace", "Axe": "Bearded axe",
-				"SecondDagger": "Off-hand dagger"}.get(item, item)
+		var title: String = SHIELD_STATS[item].name if SHIELD_STATS.has(item) else WEAPON_NAMES.get(item, item)
+		if grade >= 0 and has_weapon_finish(item):
+			return Tailoring.CONDITIONS[grade] + " " + title.to_lower()
+		return title
 	return "Ranger hood" if item == "Hat" else "Brown " + item.to_lower()
 
 

@@ -199,18 +199,32 @@ func _resolve(id: int, move: int, token: int, head: bool, point: Vector3,
 	# Resolve the posed limb once. Clients can be a few frames apart in the fall.
 	var wound := preload("res://enemies/gore/contact.gd").new()
 	wound.locate(raider, point, head)
+	# Resolve damage from the host's copy of the equipped finish. A contact
+	# report carries neither a damage amount nor a client-selected multiplier.
+	var actor := _actor(id)
+	if not actor:
+		return
+	var grade := Gear.Tailoring.hand_grade(actor.model.human.tailoring, started.left)
 	_apply.rpc(move, token, started.weapon, head, id, started.left, wound.part,
-			point, velocity.limit_length(60.0), axis.normalized())
+			point, velocity.limit_length(60.0), axis.normalized(), grade)
+
+
+func _actor(id: int) -> Node:
+	if multiplayer.get_unique_id() == id:
+		return get_parent().player
+	return get_parent().get_node_or_null("Companion_%d" % id)
 
 
 @rpc("authority", "call_local", "reliable")
 func _apply(move: int, token: int, weapon: int, head: bool, id: int, left: bool, part: String,
-		point: Vector3, velocity: Vector3, axis: Vector3) -> void:
+		point: Vector3, velocity: Vector3, axis: Vector3, grade: int) -> void:
 	_revision += 1
-	var actor: Node = get_parent().player if multiplayer.get_unique_id() == id \
-			else get_parent().get_node_or_null("Companion_%d" % id)
+	var actor := _actor(id)
 	var blade: Node3D
 	if actor and weapon:
-		var key: String = "SecondDagger" if left and weapon == Gear.ITEMS.Dagger else Gear.ITEMS.find_key(weapon)
-		blade = actor.model.human.weapons.get(key)
-	raider.apply_hit(move, token, velocity, weapon, head, point, axis, blade, part)
+		blade = actor.model.human.weapons.get(Gear.striking_item(weapon, left))
+	var before: int = raider.health
+	raider.apply_hit(move, token, velocity, weapon, head, point, axis, blade, part, grade)
+	# Replicas share damage and stains. Only the attacker writes their own kit.
+	if weapon and multiplayer.get_unique_id() == id and raider.health < before:
+		actor.wear_weapon(weapon, left)
