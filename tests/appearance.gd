@@ -133,11 +133,12 @@ func run() -> void:
 			"mouth": 77, "lips": 58, "lip_tint": 61, "freckles": 87, "flush": 71, "scar": "RightCheek"}
 	check(view.options == expected, "Controls did not update draft")
 	var rig = view.model.human
-	for key in ["Chin", "Cheeks", "Nose_Width", "Ears", "Eye_Size", "Eye_Spacing", "Eye_Tilt",
+	for key in ["Jaw", "Chin", "Cheeks", "Nose", "Nose_Width", "Ears", "Eye_Size", "Eye_Spacing", "Eye_Tilt",
 			"Brow_Height", "Brow_Angle", "Mouth", "Lips"]:
 		var shape: int = rig._face.find_blend_shape_by_name(key)
 		check(shape >= 0 and is_equal_approx(rig._face.get_blend_shape_value(shape),
-				expected[key.to_lower()] / 100.0), key + " morph did not follow its slider")
+				(expected[key.to_lower()] - Appearance.FACE_REST[key.to_lower()]) / 100.0),
+				key + " morph did not follow its slider")
 	check(is_equal_approx(shape(rig._face, "Cheek_Pad"), 0.21) and
 			is_equal_approx(shape(rig._face, "Jaw_Line"), 0.54), "Wide cheek or jaw correction missing")
 	var lid_shape: Vector2 = rig._eyes.get_shader_parameter("lid_shape")
@@ -232,6 +233,8 @@ func check_rig() -> void:
 	var male := Model.new("Mage", {"eye_size": 100})
 	root.add_child(male)
 	check_morphs(male.human._face.mesh)
+	check_lip_profile()
+	check_face_controls(male)
 	check_volume(male.human)
 	check_arm_motion()
 	check_moving_garments()
@@ -286,7 +289,7 @@ func check_eyes(rig: Node3D, closed: float, aperture: float) -> void:
 		var size := part.find_blend_shape_by_name("Eye_Size")
 		check(blink >= 0 and is_equal_approx(part.get_blend_shape_value(blink), closed),
 				str(part.name) + " fell out of sync during a blink")
-		check(size >= 0 and is_equal_approx(part.get_blend_shape_value(size), aperture),
+		check(size >= 0 and is_equal_approx(part.get_blend_shape_value(size), aperture - 0.46),
 				str(part.name) + " has the wrong aperture")
 
 
@@ -368,6 +371,69 @@ func check_hands(actor: Model) -> void:
 				"Fingers did not release a stowed grip")
 
 
+func check_face_controls(actor: Model) -> void:
+	var rig := actor.human
+	for gender in ["Female", "Male"]:
+		for value in [0, 100, -1]:
+			var look := Appearance.normalize("Mage", {"gender": gender})
+			if value >= 0:
+				for key in Appearance.FACE_REST:
+					look[key] = value
+			rig.apply("Mage", look)
+			for part in rig.skeleton.get_children():
+				if not part is MeshInstance3D:
+					continue
+				for index in part.get_blend_shape_count():
+					var key := String(part.mesh.get_blend_shape_name(index)).to_lower()
+					if key in ["cheek_pad", "jaw_line"]:
+						if gender == "Male":
+							check(is_zero_approx(part.get_blend_shape_value(index)), key + " leaked onto a male")
+							continue
+						key = "cheeks" if key == "cheek_pad" else "jaw"
+					if key in Appearance.FACE_REST:
+						var expected: float = (look[key] - Appearance.FACE_REST[key]) / 100.0
+						check(is_equal_approx(part.get_blend_shape_value(index), expected),
+								"%s %s lost slider %s at %s" % [gender, part.name, key, look[key]])
+	rig.apply("Mage", actor.appearance)
+
+
+# Use the same rest coordinates as lip_surface to track both edges of the
+# mouth while the live rig combines a saved appearance with each expression.
+func check_lip_profile() -> void:
+	var actor := Model.new("Rogue", {"gender": "Female"})
+	root.add_child(actor)
+	var face := actor.human._face as MeshInstance3D
+	var arrays := face.mesh.surface_get_arrays(0)
+	var base: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var rest: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var center := PackedInt32Array()
+	for i in rest.size():
+		if absf(rest[i].x - 0.5) <= 0.002 and absf(rest[i].y - 1.610) <= 0.010 and base[i].z < -0.10:
+			center.append(i)
+	for fullness in [0, Appearance.FACE_REST.lips, 100]:
+		actor.appearance.lips = fullness
+		actor.human.apply("Rogue", actor.appearance)
+		for expression: float in [-0.73, 0.0, 1.0]:
+			actor.human.set_focus(expression)
+			var mesh := face.bake_mesh_from_current_blend_shape_mix()
+			var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var upper_edge := INF
+			var lower_edge := -INF
+			var upper_depth := 0.0
+			var lower_depth := 0.0
+			for i in center:
+				if rest[i].y > 1.610:
+					upper_edge = minf(upper_edge, points[i].y)
+					upper_depth = maxf(upper_depth, -points[i].z)
+				else:
+					lower_edge = maxf(lower_edge, points[i].y)
+					lower_depth = maxf(lower_depth, -points[i].z)
+			var label := " at fullness %s and focus %s" % [fullness, expression]
+			check(upper_edge <= lower_edge, "Gap at the lip seam" + label)
+			check(upper_depth > lower_depth, "Lower lip projected past the upper lip" + label)
+	actor.free()
+
+
 func check_morphs(mesh: ArrayMesh) -> void:
 	var contours := {"Contour_Heart": 0.0, "Contour_Round": 0.0, "Contour_Angular": 0.0}
 	# A mixed Blender shape can accidentally inherit every preceding delta.
@@ -375,8 +441,11 @@ func check_morphs(mesh: ArrayMesh) -> void:
 	for surface in mesh.get_surface_count():
 		var base: PackedVector3Array = mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
 		var shapes := mesh.surface_get_blend_shape_arrays(surface)
+		var rest := PackedFloat32Array()
 		for i in shapes.size():
 			var key := String(mesh.get_blend_shape_name(i))
+			var slider: String = {"Cheek_Pad": "cheeks", "Jaw_Line": "jaw"}.get(key, key.to_lower())
+			rest.append(float(Appearance.FACE_REST.get(slider, 0)) / 100.0)
 			if not contours.has(key):
 				continue
 			var vertices: PackedVector3Array = shapes[i][Mesh.ARRAY_VERTEX]
@@ -389,10 +458,11 @@ func check_morphs(mesh: ArrayMesh) -> void:
 		for index in base.size():
 			var low := base[index]
 			var high := low
-			for shape in shapes:
-				var change: Vector3 = shape[Mesh.ARRAY_VERTEX][index] - base[index]
-				low += change.min(Vector3.ZERO)
-				high += change.max(Vector3.ZERO)
+			for i in shapes.size():
+				var change: Vector3 = shapes[i][Mesh.ARRAY_VERTEX][index] - base[index]
+				# At slider 0 and 100 the weights are -rest and 1-rest.
+				low += change.min(Vector3.ZERO) - change * rest[i]
+				high += change.max(Vector3.ZERO) - change * rest[i]
 			if low.x < -0.14 or high.x > 0.14 or low.y < 1.52 or high.y > 1.82 \
 					or low.z < -0.16 or high.z > 0.13 or not low.is_finite() or not high.is_finite():
 				check(false, "Combined facial morphs left the head")

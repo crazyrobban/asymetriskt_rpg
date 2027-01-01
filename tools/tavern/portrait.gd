@@ -2,6 +2,7 @@ extends RefCounted
 ## Compose the static proportions with Astrid's sculpt once, offline. Keep the
 ## four live morphs used by Human.blink and set_focus relative to this face.
 
+const Human := preload("res://player/human.gd")
 const Astrid := preload("res://levels/world/tavern/astrid.gd")
 const Appearance := preload("res://characters/appearance.gd")
 
@@ -35,5 +36,9 @@ static func _pigment(p: Vector2) -> float:
 	return 0.92 * _bell(p.x + 43, p.y + 32, 2.05, 2.25)
 
 
-static func bake(face: MeshInstance3D) -> ArrayMesh:
+static func bake(model: Node3D, root: Window) -> ArrayMesh:
+	model.set_script(Human)
+	root.add_child(model)
+	model.call("apply", "Rogue", Appearance.normalize("Rogue", Astrid.LOOK))
+	var face := model.get_node("Rig/Skeleton3D/Face") as MeshInstance3D
 	return preload("res://tools/market/portrait.gd").bake(face, "Astrid", _sculpt, _pigment)

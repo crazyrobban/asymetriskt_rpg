@@ -2,7 +2,6 @@
 
 import numpy as np
 from anatomy import bell, ramp, unit
-from body import DEFAULTS
 from groom import Scalp, bezier, coords, paired, ribbons
 from surface import join, rigid, strips
 
@@ -35,23 +34,21 @@ def brows(head, rng):
     s = root * 0.84 + (0.16 + 0.092 * np.sin(root * np.pi)) * t
     s += 0.017 * thickness * np.sin(np.pi * s)
     across = thickness * (1.0 - 0.26 * t)
-    target_x = 0.0128 + 0.0443 * s + 0.00049 * across + 0.00031 * np.cos(u * 258)
-    arch = 0.0076 * np.sin(s * 2.08) - 0.0105 * ramp(0.628, 1.14, s)
-    target_height = 1.6991 + arch + 0.00271 * across * (1 - 0.91 * s**2)
-    target_height += 0.0037 * (t - 0.32) * bell(s - 0.073, 0.257)
-    target_height += 0.00037 * np.sin(2.6 * t + 331 * u)
+    target_x = 0.0127 + 0.0429 * s + 0.00049 * across + 0.00031 * np.cos(u * 258)
+    arch = 0.0092 * np.sin(s * 1.85) - 0.0065 * ramp(0.57, 1.12, s)
+    target_height = 1.6985 + arch + 0.00326 * across * (1 - 0.93 * s**2)
+    target_height += 0.0031 * (t - 0.31) * bell(s - 0.073, 0.257)
+    target_height += 0.00057 * np.sin(2.6 * t + 331 * u)
     target, direction, _ = female.bind(coords(target_x * side, 0.094, target_height))
     target += direction * (lift * 0.39 + 0.00008)[:, :, None]
     width = rng.uniform(0.00014, 0.00051, side.shape) * (0.96 - t**2 * 0.92) * (1.0 - 0.49 * progress**2)
     shade = rng.uniform(0.41, 0.96, side.shape)
     strand = ribbons(path, normal, width, shade, keys, "Brows", 1)
-    tapered = (0.000226 + 0.000194 * shade) * (1 - 0.94 * t**2) * (0.96 - 0.54 * s**2)
-    tapered *= (0.052 + 0.948 * ramp(0, 0.38, t)) * (0.65 + 0.35 * ramp(0.015, 0.21, s))
+    tapered = (0.000251 + 0.000194 * shade) * (1 - 0.95 * t**2) * (0.94 - 0.61 * s**2)
+    tapered *= (0.052 + 0.948 * ramp(0, 0.38, t)) * (0.74 + 0.26 * ramp(0.015, 0.21, s))
     comb = ribbons(target, direction, tapered, shade, material="Brows", fibers=1)
-    # Both grooms share topology. Subtract the neutral weights already
-    # applied by the sliders before deriving the new shape.
-    base = strand.p + sum(delta * DEFAULTS.get(key, 0) for key, delta in strand.keys.items())
-    strand.keys["Female"] = comb.p - base
+    # Both grooms share the same neutral topology.
+    strand.keys["Female"] = comb.p - strand.p
     return strand
 
 
@@ -85,7 +82,7 @@ def eyelashes(head, rng):
                 if k in ("Female", "Eye_Tilt", "Eye_Size", "Eye_Spacing", "Blink", "Lid_Seal", "Focus")
             }
             u = u[:, None]
-            t = np.linspace(0, 1, 4)[None, :]
+            t = np.linspace(0, 1, 6)[None, :]
             length = (
                 (0.00326 if top else 0.00246) * rng.uniform(0.62, 1.21, u.shape) * np.sin(0.12 + u * 2.87) ** 0.48
             )
@@ -94,19 +91,33 @@ def eyelashes(head, rng):
             path = root + coords(x, length * (1.65 * t - 0.40 * t * t) - 0.0002, z)
             if top:
                 keys["Blink"] = keys["Blink"] + coords(0, 0, -length * t * 1.41)
-                keys["Female"] = keys["Female"] + coords(
-                    side * 1.16 * length * u * t, 0.39 * length * t, 0.34 * length * t**2
-                )
-                # Sweep adjoining lashes together in loose, uneven fans.
-                fan = np.sin(u * 103 + 1.27 * np.sin(31 * u))
-                keys["Female"] += coords(side * 0.22 * length * t * fan, 0, -0.17 * length * t * fan)
-            else:
-                keys["Female"] = keys["Female"] + coords(
-                    side * length * u * 0.43 * t, length * 0.31 * t, -length * 0.24 * t**2
-                )
             out = unit(coords(side * (u - 0.42), 0.63, -0.8 if top else 0.8))
             width = (0.00025 if top else 0.00018) * (1 - 0.96 * t)
-            result.append(ribbons(path, out, width, 0.52, keys, "Lash", 1))
+            strand = ribbons(path, out, width, 0.52, keys, "Lash", 1)
+
+            # Share the attachment and the live expressions, but curl the
+            # lashes in small fans. Keep the inner corner fine and short.
+            fan = np.sin(u * 128 + 1.16 * np.sin(23 * u))
+            fan_length = length * (0.77 + 0.34 * ramp(0.07, 0.74, u))
+            sweep = (-0.08 + 1.99 * u - 0.18 * fan * t) * t
+            forward = 2.12 * t - 0.74 * t**2
+            curl = 1.68 * t**1.86 - 0.31 * t + 0.157 * t * fan
+            thickness = (0.000414 + 0.000057 * fan) * (1 - 0.97 * t**1.38)
+            if top:
+                # The tips turn down as the upper lid rolls over the eye.
+                closure = -0.91 * fan_length * t**2
+                seal = keys["Lid_Seal"] + coords(0, 0, closure)
+                strand.keys["Lid_Seal"] = np.repeat(seal.reshape(-1, 3), 2, axis=0)
+            else:
+                sweep *= 0.78
+                curl = -0.98 * t**1.54 - 0.16 * fan * t
+                thickness *= 0.51
+            root = root + keys["Female"]
+            path = root + coords(sweep * side, forward, curl) * fan_length[:, :, None]
+            path[:, :, 1] -= 0.00019
+            arch = ribbons(path, out, thickness, 0.52, material="Lash", fibers=1)
+            strand.keys["Female"] = arch.p - strand.p
+            result.append(strand)
     return join(result)
 
 
@@ -170,8 +181,6 @@ def goatee(head, rng):
     ring = 52
     a = 2 * np.pi * np.arange(ring)[:, None] / ring
     path, _normal, keys = layer(a, 0.775, 0.012 + 0.018 * (1 - np.cos(a)))
-    for key, delta in keys.items():
-        path -= delta * DEFAULTS.get(key, 0)
     core = rigid(
         path.transpose(1, 0, 2).reshape(-1, 3),
         strips(1, samples, ring, True),

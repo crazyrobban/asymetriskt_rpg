@@ -13,8 +13,7 @@ const Wardrobe := preload("res://player/armor/wardrobe.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Appearance := preload("res://characters/appearance.gd")
 
-# The neutral aperture and tilt in tools/avatar/body.py, DEFAULTS.
-const REST_LIDS := Vector2(0.46, 0.48)
+const REST_LIDS := Vector2(Appearance.FACE_REST.eye_size, Appearance.FACE_REST.eye_tilt) / 100.0
 
 var _roots := StandardMaterial3D.new()
 var _complexion := ShaderMaterial.new()
@@ -200,11 +199,14 @@ func apply(base_class: String, look: Dictionary) -> void:
 		"breast_size": float(female) * look.breast_size / 100.0,
 		"soft": fit * fat,
 	}
+	# The bind pose and its normals are already the neutral face. Drive all
+	# attachments from signed offsets so old slots keep the same proportions.
+	for key in Appearance.FACE_REST:
+		weights[key] = (look[key] - Appearance.FACE_REST[key]) / 100.0
 	if female:
 		weights["contour_" + look.face_shape.to_lower()] = 1.0
-		# The correction is zero at the neutral sculpt. Old slots keep their slider values.
-		weights["cheek_pad"] = (look.cheeks - 40) / 100.0
-		weights["jaw_line"] = (look.jaw - 35) / 100.0
+		weights["cheek_pad"] = weights.cheeks
+		weights["jaw_line"] = weights.jaw
 	for part in skeleton.get_children():
 		if not part is MeshInstance3D:
 			continue
@@ -390,7 +392,7 @@ func blink(delta: float) -> void:
 
 # A sustained expression uses the same lid seal as a passing blink.
 func set_eyelids(closed: float) -> void:
-	var aperture := lerpf(_look.eye_size / 100.0, REST_LIDS.x, closed)
+	var aperture := lerpf(_look.eye_size / 100.0 - REST_LIDS.x, 0.0, closed)
 	if _look.gender == "Female":
 		_eyes.set_shader_parameter("closed", closed)
 		_face.set_blend_shape_value(_seal, closed)

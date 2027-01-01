@@ -1,8 +1,7 @@
 """Procedural hair cards, anchored to the sculpt rather than the bounding box."""
 
 import numpy as np
-from anatomy import unit
-from body import DEFAULTS
+from anatomy import ramp, unit
 from mathutils.bvhtree import BVHTree
 from surface import normals, rigid, strips
 
@@ -12,9 +11,7 @@ class Scalp:
 
     def __init__(self, face, female=False):
         self.face = face
-        self.p = face.p + sum(face.keys[k] * v for k, v in DEFAULTS.items())
-        if female:
-            self.p += face.keys["Female"]
+        self.p = face.p + face.keys["Female"] if female else face.p
         self.normals = normals(self.p, face.f)
         self.tri = np.vstack((face.f[:, [0, 1, 2]], face.f[:, [0, 2, 3]]))
         self.tree = BVHTree.FromPolygons(self.p.tolist(), self.tri.tolist(), all_triangles=True)
@@ -49,6 +46,39 @@ class Scalp:
         return np.array(hit).reshape(points.shape), unit(interp(self.normals)), deltas
 
 
+def clear_cheeks(face, styles):
+    """Fit the free sections of loose styles to the female face, once at bake time."""
+    head = Scalp(face, female=True)
+    for locks in styles:
+        # A high collar can lift the bottom of a curl as far as the
+        # lower jaw. Reserve that height for both wardrobe states.
+        positions = locks.p.copy()
+        positions[:, 2] += locks.keys["Collar"][:, 2]
+        x, y, z = positions.T
+        # The strand roots belong inside the scalp. Only push the hanging
+        # sections away from the face, leaving the collar weights alone.
+        free = ramp(1.562, 1.598, z) * ramp(1.759, 1.722, z) * ramp(0.007, 0.035, y)
+        free *= ramp(0.023, 0.045, abs(x))
+        ids = np.flatnonzero(free > 0)
+        points = positions[ids]
+        ray = unit(np.column_stack((x[ids], y[ids] - 0.018, np.zeros(len(ids)))))
+        hit, _, keys = head.bind(points, ray, ("Cheeks", "Cheek_Pad", "Jaw", "Jaw_Line"))
+        # Reserve space for the positive end of each facial control. A
+        # soft transition avoids a kink where neighbouring cards clear it.
+        width = 0.60 * (keys["Cheeks"] + keys["Cheek_Pad"])
+        width += 0.65 * (keys["Jaw"] + keys["Jaw_Line"])
+        gap = np.sum((points - hit - width) * ray, axis=1)
+        lift = 0.003 * np.logaddexp(0.0, (0.0125 - gap) / 0.003)
+        delta = np.zeros_like(positions)
+        delta[ids] = ray * (free[ids] * lift)[:, None]
+        # A strip can still obscure the outer eye if it hangs just in
+        # front of the lash tips. Sweep those sections towards the ears.
+        eye = ramp(1.63, 1.674, z) * ramp(1.739, 1.706, z)
+        room = 0.004 * np.logaddexp(0.0, (0.066 - abs(x + delta[:, 0])) / 0.004)
+        delta[:, 0] += np.sign(x) * room * free * eye
+        locks.keys["Female"] = delta
+
+
 def ribbons(path, outward, width, tint, keys=None, material="Hair", fibers=5):
     """Tapered strips with a strand-space UV for continuous highlights and roots."""
     count, samples = path.shape[:2]
@@ -73,7 +103,6 @@ def ribbons(path, outward, width, tint, keys=None, material="Hair", fibers=5):
         if np.max(np.abs(delta)) < 0.00004:
             continue
         d = np.broadcast_to(delta, path.shape)
-        p -= d[:, :, None, :] * DEFAULTS.get(key, 0)
         shapes[key] = np.repeat(d.reshape(-1, 3), 2, axis=0)
     colors = np.repeat(colors.reshape(-1, 4), 2, axis=0)
     return rigid(

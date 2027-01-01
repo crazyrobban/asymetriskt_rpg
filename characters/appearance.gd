@@ -7,6 +7,12 @@ const BUILDS := {
 	"Rogue": {"height": 180, "fat": 18, "fit": 53, "width": 1.0, "hair": "Sweep", "beard": "None"},
 	"Mage": {"height": 175, "fat": 12, "fit": 12, "width": 0.94, "hair": "Bun", "beard": "FullBeard"},
 }
+# Slider percentages at the model's resting pose. Save absolute values.
+const FACE_REST := {
+	"jaw": 35, "chin": 48, "cheeks": 40, "nose": 40, "nose_width": 34, "ears": 42,
+	"eye_size": 46, "eye_spacing": 42, "eye_tilt": 48, "brow_height": 38, "brow_angle": 40,
+	"mouth": 42, "lips": 42,
+}
 const LIMITS := {
 	"height": [160, 205], "fat": [0, 100], "fit": [0, 100], "breast_size": [0, 100],
 	"jaw": [0, 100], "chin": [0, 100], "cheeks": [0, 100], "nose": [0, 100],
@@ -38,11 +44,10 @@ static func normalize(base_class: String, data: Variant = {}) -> Dictionary:
 		"height": build.height, "fat": build.fat, "fit": build.fit, "breast_size": 40,
 		"gender": "Male", "hair": build.hair, "beard": build.beard,
 		"face_shape": "Oval",
-		"jaw": 35, "chin": 48, "cheeks": 40, "nose": 40, "nose_width": 34, "ears": 42,
-		"eye_size": 46, "eye_spacing": 42, "eye_tilt": 48, "brow_height": 38, "brow_angle": 40,
-		"mouth": 42, "lips": 42, "lip_tint": 40, "freckles": 0, "flush": 36, "scar": "None",
+		"lip_tint": 40, "freckles": 0, "flush": 36, "scar": "None",
 		"hair_color": 6 if base_class == "Mage" else 1, "skin": 2, "eyes": 3,
 	}
+	result.merge(FACE_REST)
 	if data is Dictionary:
 		for key in result:
 			var value: Variant = data.get(key)

@@ -12,8 +12,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from anatomy import KNEE_LIFT, unit
 from body import build_body
 from face import details
+from rigid_weights import pack_rigid_weights
 import hair_rig
-from surface import normals
+from surface import Topology, normals, relax_region
 from wardrobe import clothes, validate_seams
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -73,8 +74,8 @@ for name, color in PALETTE.items():
     materials[name] = material
 
 
-def occlusion(p, f, samples=36):
-    """Cosine-weighted hemisphere, falloff to 45 mm. Bake into the red channel."""
+def occlusion(p, f, samples=36, reach=0.045):
+    """Cosine-weighted hemisphere, with the distance falloff specified in metres."""
     tree = BVHTree.FromPolygons(p.tolist(), f.tolist())
     n = normals(p, f)
     seed = np.eye(3)[np.argmin(np.abs(n), 1)]
@@ -87,10 +88,25 @@ def occlusion(p, f, samples=36):
         t = (i + 0.5) / samples
         d = (u * np.cos(angle) + v * np.sin(angle)) * np.sqrt(t) + n * np.sqrt(1 - t)
         for k, (start, direction) in enumerate(zip(origins, d.tolist())):
-            dist = tree.ray_cast(start, direction, 0.045)[3]
+            dist = tree.ray_cast(start, direction, reach)[3]
             if dist is not None:
-                result[k] += (1 - dist / 0.045) ** 1.4
+                result[k] += (1 - dist / reach) ** 1.4
     return 1 - result / samples
+
+
+def facial_occlusion(body, eyes):
+    """Trace the finished face, including the surfaces underneath the lids."""
+    face = body["Face"]
+    parts = (face, body["Neck"], eyes)
+    starts = np.cumsum([0, len(face.p), len(body["Neck"].p)])
+    vertices = np.vstack([part.p + part.keys["Female"] for part in parts])
+    quads = np.vstack([part.f + start for part, start in zip(parts, starts)])
+    light = occlusion(vertices, quads, samples=96, reach=0.064)[:len(face.p)]
+    relax_region(Topology(face.f, len(face.p)).edges, light[:, None], np.ones(len(light)), 3)
+    # Store only the correction. Named portraits can still darken vertex
+    # red for their own marks. Leave room for the strap mask at the neck.
+    head = face.rest[:, 2] > 1.554
+    face.colors[head, 3] = 0.5 + 0.5 * (light[head] - face.colors[head, 0])
 
 
 def floats(values):
@@ -145,10 +161,13 @@ outfit = clothes(body)
 for part in (body["Hands"], body["Feet"], outfit["Gloves"]):
     part.reduce_extremities()
 validate_seams(body, outfit)
-for name, part in {**body, **outfit, **details(body["Face"])}.items():
+features = details(body["Face"])
+facial_occlusion(body, features["Eyes"])
+for name, part in {**body, **outfit, **features}.items():
     emit(name, part)
+target = Path(__file__).resolve().parents[2] / "player" / "human.glb"
 bpy.ops.export_scene.gltf(
-    filepath=str(Path(__file__).resolve().parents[2] / "player" / "human.glb"),
+    filepath=str(target),
     export_format="GLB",
     export_animations=False,
     export_yup=True,
@@ -157,3 +176,4 @@ bpy.ops.export_scene.gltf(
     export_try_sparse_sk=True,
     export_vertex_color="ACTIVE",
 )
+pack_rigid_weights(target)

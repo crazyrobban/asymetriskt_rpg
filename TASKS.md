@@ -222,10 +222,12 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-87 | Character sculpt and skin detail | Robert | ![Done] | 40, 86 | Compare the face, beard and textured skin in the editor and game. Check muscle definition, the female-only breast size slider, fitted clothing, saves and co-op. |
 | RPG-100 | Female character shapes, walk and hairstyles | Robert | ![Done] | 15, 87 | Refine the female body, face and walk across all three classes. Try new hairstyles in motion and with a hat and cloak. Verify fitted outfits, saved characters and co-op appearances. |
 | RPG-169 | Build the Game Lab weapon editor | Paul | In progress | 167 | Verify Iron Great Axe properties, skills, traits, linked effects, variants, filtering and validation. Test inheritance, cancellation and draft reload without changing the published library. |
-| RPG-168 | Refine the female character face | Robert | In progress | 100 | Compare the face from the front and at an angle in the character editor. Check facial shapes, skin, hairline, eyes, blink, custom features, saved characters and equipment. |
+| RPG-168 | Refine the female character face | Robert | ![Done] | 100 | Compare the face from the front and at an angle in the character editor. Check face shapes, skin, hairline, eyes, blinks, lip profile, saved characters and equipment. |
 | RPG-116 | Highhaven shopkeepers and market props | Robert | ![Done] | 99 | Give the Outfitter and Provisions keeper distinct civilian clothes. Inspect both stalls up close for detailed goods, fittings and signs. Check greetings, vendor sites and access across seeds. |
 
 ## Blockers and playtest notes
+
+**RPG-168** — Create a **Rogue**, select **Female**, pick the second **Skin tone** and choose **Face presets → Scout**. Compare the [Face tab](docs/screenshots/scout-editor.png) with the [front and three-quarter views](docs/screenshots/scout-portrait.png). On **Details**, try both ends of **Lip fullness** and **Mouth width**. Check the [lip profile](docs/screenshots/scout-lips.png) at rest and [during a smile](docs/screenshots/scout-turn.mp4). Try [hoods and visors](docs/screenshots/scout-headgear.jpg) at maximum eye spacing and nose width. Check the same character [inside the Amber Hart](docs/screenshots/scout-tavern.jpg).
 
 **RPG-16** — Equip [Nightjar](docs/screenshots/nightjar.jpg) for 23% protection. In **Combat Practice → I → [Try relics](docs/screenshots/relics/trial.jpg)**, compare Celestial, Infernal and Death. Use **Set condition** to try [damaged gear](docs/screenshots/relics/borrowed-wear.jpg). Try [mending and dyeing](README.md#armor-condition-and-repair) a mixed outfit. Return the loan before hunting for [personal drops](README.md#very-rare-armor).
 

@@ -43,20 +43,8 @@ func _eyes(actor: Model, label: String, expressions: Array) -> bool:
 	actor.human._sclera.material_override = marker
 	for expression in expressions:
 		actor.human.set_focus(expression)
-		actor.human._blink_in = 0.0
-		actor.human.blink(0.073)
-		for angle in [0.0, -0.77, 0.77, -1.23, 1.23]:
-			for pitch in [-0.35, 0.0, 0.33]:
-				var exposed := await visible_pixels(portrait, stage, angle, pitch)
-				if exposed != Vector2i.ZERO:
-					push_error("%s %s at %s, %s left %s pixels visible" % [label, expression, angle, pitch, exposed])
-					portrait.free()
-					return false
-				views += 1
-		actor.human.blink(0.15)
-		var open := await visible_pixels(portrait, stage, 0.0, 0.0)
-		if mini(open.x, open.y) < 500:
-			push_error("%s did not reopen both eyes at %s (%s)" % [label, expression, open])
+		if not await check_blink(portrait, stage, "%s focus %s" % [label, expression],
+				[0.0, -0.26, 0.26, -0.77, 0.77, -1.23, 1.23], [-0.49, -0.35, 0.0, 0.33]):
 			portrait.free()
 			return false
 	portrait.free()
