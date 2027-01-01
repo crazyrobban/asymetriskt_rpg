@@ -1,6 +1,7 @@
 extends "res://tools/game_lab/weapon_editor.gd"
 ## Reuse the private builder session for linked definitions, including newly created ones.
 const Design := Book.Weapons
+const Overview := preload("res://tools/game_lab/weapon_overview.gd")
 const Slots := Book.S.Gear.SLOTS
 var expanded := {}
 var path_stack := []
@@ -305,16 +306,7 @@ func _design_page(title: String) -> bool:
 			_bar("Planned settings")
 			for key in ["critical_chance","critical_damage","attack_speed"]:
 				_edit_number(key,key.capitalize()+"   ·   Planned",work.properties(kind)[key],data[key],func(_n): pass).editable = false
-		"Impact","Defence":
-			_help(title,"These values describe the weapon alone. Follow a trait or skill to inspect its contribution.")
-			for k in Gear.GROUPS[title]:
-				_line("%s     %s     ·     %s" % [Gear.caption(k),_value(data[k],work.properties(kind)[k].unit),work.title(work.origin(id,k)) if work.origin(id,k) else "Default"],INK)
-			_trait_links(data.traits)
-			_action("+ Add "+title.to_lower()+" trait",10,225,open_group.bind("Traits"))
-			y += 46
-			for k in work.slots(id).values():
-				_action(work.title(k.skill),10,245,_enter.bind("Definition",k.skill))
-				y += 40
+		"Impact","Defence": Overview.draw(self,title)
 		"Requirements":
 			_help(title,"Add reusable conditions or create a local check. Choose how an unmet requirement affects equipment.",
 				"Only Required should prevent equipping. Recommended penalties are planned.","Check character eligibility separately in Characters. These rules are for authoring.")
@@ -547,7 +539,10 @@ func _definition() -> void:
 			y += 47
 		return
 	var editable := not live.rows.has(linked) and (not linked.begins_with("@") or Book.Local.owner_of(work,linked) == id)
-	if not editable:
+	if row.kind in ["Stats","Weapons","Weapon types"]:
+		_help(row.kind,"You are inspecting a linked definition. Use Back to return to the weapon and its unsaved changes.",
+			"Open the definition in Game Data to edit its shared settings.")
+	elif not editable:
 		var owner := Book.Local.owner_of(work,linked) if linked.begins_with("@") else linked
 		var refs := work.references(owner)
 		_line("Used by "+(", ".join(refs.map(work.title)) if refs else work.title(owner)),GOLD)

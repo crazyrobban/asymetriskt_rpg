@@ -332,7 +332,9 @@ These are proposed Playtest rules. The numbers below are examples for comparison
 
 ### Weapon impact properties
 
-- [ ] In **Animation**, inspect contact speed, direction and timing. Use **Playtest** for impact, pushback, stagger, interruption, knockdown and structural damage against a target. Show each adjustment and its source. Keep a separate Impact page out of weapon properties.
+- [x] Keep [Weapons → Impact](../../docs/screenshots/game-lab-weapon-impact.png) read-only. Expand Interruption, Stagger, Structural damage, Pushback and Knockdown individually. Show the current base, net change and total for stagger and pushback. Mark the other three outcomes as planned until their systems supply values.
+- [x] Explain how skills, contact speed, weight, armour, blocking and character stability affect a hit. Separate current Playtest calculations from the proposed shared impact score. Include worked examples and keep character and target data out of the weapon overview.
+- [ ] In **Animation**, inspect contact speed, direction and timing. Use **Playtest** for impact, pushback, stagger, interruption, knockdown and structural damage against a target. Show each adjustment and its source.
 - [ ] Keep **+ Add impact trait** available through **Weapons → Traits**. Filter the existing picker and confirm the new link belongs to this weapon alone. Follow the source to edit the trait.
 
 ### Measure one impact per hit
@@ -462,7 +464,9 @@ Repeat the same heavy hit at impact 80 on level, dry ground. Keep the starting p
 ### Weapon defence overview
 
 - [ ] Under **Weapons → Skills**, filter for defensive skills. Show Parry and Dodge inherited from the Great Axe moveset. Derive availability from skills and their requirements. A stored block efficiency alone never grants Block.
-- [ ] Offer **+ Add defensive skill** in Skills and **+ Add defensive trait** in Traits using filtered pickers. Follow the links to edit the original rules. Keep defensive bonuses visible at their sources and test outcomes in Playtest. Omit a separate Defence page.
+- [x] Keep [Weapons → Defence](../../docs/screenshots/game-lab-weapon-defence.png) read-only. Show block and parry efficiency with a base, net change and total. Mark their combat use as planned. Expand each rating, how block, parry and dodge interact, and a worked example of percentage points versus a relative change.
+- [x] On both pages, link the definitions supplying base values and the traits or modifiers that change them. Exclude unrelated entries, inactive grants and skill lists. Return to the same expanded explanation without changing the draft. [Check both overviews](../../tests/game_lab_weapon_design.gd) with separate pushback and block bonuses.
+- [ ] Offer **+ Add defensive skill** in Skills and **+ Add defensive trait** in Traits using filtered pickers. Follow the links to edit the original rules. Keep defensive bonuses visible at their sources and test outcomes in Playtest.
 
 ### Holding a guard
 
@@ -1396,7 +1400,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 RPG-169 implements the first [weapon editor walkthrough](README.md#try-the-iron-great-axe-editor). The [automated test](../../tests/game_lab_weapon_design.gd) covers the existing trigger and stat system. Keep checks for future combat behaviour and user walkthroughs open. The Stats page currently lists weapon values. A full source breakdown, round trips into Animation and Playtest, broader validation reuse, standalone status links and the Modifiers review remain open.
 
-- [x] Under **Properties**, show **Identity**, **Physical properties**, **Damage** and **Requirements** for the Iron Great Axe. Include durability and effectiveness in Physical properties. Show **Ammunition** only when relevant.
+- [x] Under **Properties**, show **Identity**, **Physical properties**, **Damage**, **Impact**, **Defence** and **Requirements** for the Iron Great Axe. Include durability and effectiveness in Physical properties. Show **Ammunition** only when relevant.
 - [x] Under **Abilities**, group **Skills**, **Traits**, [Effects](#weapon-effects-overview) and **Modifiers**. Under **Additional**, group [Stats](#weapon-stats-overview), **Proficiency**, **Tags** and **References**. Use the same organisation when creating and editing a weapon.
 - [ ] Offer **Open in Animation** and **Try in Playtest** for the selected weapon. Follow the [navigation rules](#following-links-between-editors) on return. Keep character data out of weapon inspection. Review existing settings before relocating fields so that saved values and overrides survive.
 

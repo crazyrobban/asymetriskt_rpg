@@ -148,6 +148,80 @@ func model_checks() -> void:
 	check(not stats.trigger("On kill",{}).any(func(e): return e.id=="kill_energy"),"Removing the last source removes the reward")
 
 
+func overview_checks(b, book: Book) -> void:
+	var original := book.snapshot()
+	b.start(book,"Weapons","iron_axe")
+	var work: Book = b.work
+	var push := Book.Owners.register_field(work,"Weapons","push")
+	var block := Book.Owners.register_field(work,"Weapons","block_efficiency")
+	var shove := work.create("Traits","Repelling")
+	var guard := work.create("Traits","Reinforced guard")
+	var unrelated := work.create("Traits","Unrelated bonus")
+	var target := Book.Targets.rule("Weapons")
+	Book.Local.add(work,shove,"modifiers",{"stat":push,"targeting":target,"amount":10},"Stronger push")
+	Book.Local.add(work,guard,"modifiers",{"stat":block,"targeting":target,"amount":20,"operation":"Percent"},"Guard bonus")
+	var during_skill := Book.Targets.rule("Weapons")
+	during_skill.activation = "Using skill"
+	Book.Local.add(work,unrelated,"modifiers",{"stat":push,"targeting":during_skill,"amount":40},"Only during an attack")
+	Book.Local.add(work,"erik","modifiers",{"stat":push,"targeting":target,"amount":99},"Character bonus")
+	work.edit_field("great_axe","traits",[shove,guard])
+	work.edit_field("iron_axe","traits",work.values("iron_axe").traits+[unrelated])
+	var snapshot := work.snapshot()
+	var rows := Design.overview(work,"iron_axe",["push","stagger","block_efficiency"])
+	check(rows.push.total==rows.push.base+10 and rows.push.changes.size()==1,"Exclude skill and character bonuses while applying the weapon trait once")
+	var family := Design.overview(work,"great_axe",["push"])
+	check(family.push.total==rows.push.total,"Type and inherited weapon agree")
+	check(is_equal_approx(rows.block_efficiency.total,rows.block_efficiency.base*1.2),"Relative defence change")
+	check(rows.stagger.changes.is_empty() and rows.stagger.total==rows.stagger.base,"Unrelated outcome unchanged")
+	for page in ["Impact","Defence"]:
+		b.open_group(page)
+		var impact: bool = page=="Impact"
+		var key := "source_push_"+shove if impact else "source_block_efficiency_"+guard
+		var other := "source_block_efficiency_"+guard if impact else "source_push_"+shove
+		check(b.fields.has(key) and not b.fields.has(other),"Only relevant sources on "+page)
+		check(not b.body.get_children().any(func(node): return node is SpinBox or node is LineEdit or node is OptionButton or node is CheckBox),"No editing controls in "+page)
+		for node in b.body.get_children():
+			if node is Button:
+				check(not node.text.contains("Add ") and not node.text.contains("Unrelated bonus") and not node.text.contains("Shaft bash"),"No add actions or unrelated entries")
+		await capture("weapon-"+page.to_lower())
+		var topics := ["interruption","stagger","structural_damage","push","knockdown"] if impact else ["block_efficiency","parry_efficiency"]
+		for topic in topics:
+			var field: String = "explain_"+topic
+			check(b.fields.has(field),"Outcome for "+topic)
+			var before: int = b.body.get_child_count()
+			b.fields[field].pressed.emit()
+			check(b.body.get_child_count()>before,"Expands "+topic)
+			if topic=="push":
+				b.fields.base_source_push.pressed.emit()
+				check(b.linked==push and b.group=="Definition","Follow the stat supplying the base")
+				b.fields.back.pressed.emit()
+				check(b.group=="Impact" and b.expanded[field],"Restore the open outcome")
+			b.fields[field].pressed.emit()
+		var systems: String = page.to_lower()+"_systems"
+		var math: String = page.to_lower()+"_math"
+		b.fields[systems].pressed.emit()
+		b.fields[math].pressed.emit()
+		check(b.expanded[systems] and b.expanded[math],"Independent explanations")
+		await process_frame
+		await process_frame
+		check(b.scroll.scroll_vertical>0,"Reveal expanded help on "+page)
+		await capture("weapon-"+page.to_lower()+"-help")
+		b.fields[key].pressed.emit()
+		check(b.group=="Trait" and b.linked==(shove if impact else guard),"Open contributing trait from "+page)
+		b.fields.back.pressed.emit()
+		check(b.group==page and b.expanded[systems] and b.expanded[math],"Back restores "+page)
+		check(work.data()==snapshot,"Inspecting "+page+" leaves the draft untouched")
+	Book.Entries.enable(work,"iron_axe","traits","great_axe",shove,false)
+	work.edit_field(block,"modifiable",false)
+	rows = Design.overview(work,"iron_axe",["push","block_efficiency"])
+	check(rows.push.changes.is_empty() and rows.block_efficiency.changes.is_empty(),"Exclude disabled and locked bonuses")
+	var local := Book.Local.add(work,"iron_axe","modifiers",{"recipient":"Item","stat":push,"amount":4},"Item bonus")
+	rows = Design.overview(work,"iron_axe",["push"])
+	check(rows.push.total==rows.push.base+4 and rows.push.changes.front().source==local,"Item modifier only appears once with its own link")
+	b.cancel()
+	check(book.data()==original,"Overview fixtures stay isolated")
+
+
 func run() -> void:
 	model_checks()
 	var lab = Lab.instantiate()
@@ -299,6 +373,7 @@ func run() -> void:
 	check(b.fields.has("new_effect"),"Add to an existing trait in the current draft")
 	b.cancel()
 	check(book.data()==before,"Cancel discards nested drafts")
+	await overview_checks(b,book)
 	lab.queue_free()
 	await process_frame
 	await process_frame

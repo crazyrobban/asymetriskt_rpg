@@ -162,6 +162,39 @@ static func effective_penetration(book, weapon: String, key: String, data: Dicti
 	return penetration(result)
 
 
+# Use the same stat graph as Playtest with only the weapon and its own
+# traits in scope. No character, attack, target or temporary effects.
+static func overview(book, weapon: String, keys: Array) -> Dictionary:
+	var data: Dictionary = book.values(weapon)
+	var context: Dictionary = book.Targets.context(book,"",weapon)
+	# A draft may have a modifier whose required stat has not been chosen yet.
+	context.grants = context.grants.filter(func(grant): return book.record(grant.mod.stat).get("kind") == "Stats")
+	var result: Dictionary = book.Targets.evaluate(book,context,weapon,"Weapons",data)
+	var owners := {}
+	for grant in context.grants:
+		owners[grant.token] = grant.owner
+	var rows := {}
+	for key in keys:
+		rows[key] = {"base":data[key],"total":data[key],"source":book.origin(weapon,key),
+			"unit":book.properties(book.rows[weapon].kind)[key].unit,"changes":[],"calculation":{}}
+	for stat in result.stats:
+		var key: String = book.Owners.policy(book,stat).field
+		if not rows.has(key): continue
+		var value: Dictionary = result.stats[stat]
+		var row: Dictionary = rows[key]
+		var base: Dictionary = book.Owners.resolve(book,weapon,stat)
+		if base.active: row.source = base.origin
+		row.base = value.base
+		row.total = value.effective
+		row.calculation = value
+		for line in value.lines:
+			if line.state != "Applied" or is_equal_approx(line.before,line.after): continue
+			var owner: String = owners.get(line.token,"")
+			var source: String = owner if owner in data.traits else line.origin
+			row.changes.append({"source":source,"modifier":line.origin,"before":line.before,"after":line.after})
+	return rows
+
+
 static func damage(book, weapon: String) -> Dictionary:
 	var data: Dictionary = book.values(weapon)
 	var primary: String = data.get("primary_damage","Slashing")
