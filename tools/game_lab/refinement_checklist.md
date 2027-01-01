@@ -330,6 +330,12 @@ A **definition ID** identifies the shared design in Game Lab. An **instance ID**
 
 These are proposed Playtest rules. The numbers below are examples for comparison. Keep the existing combat values available as a baseline while the team tests the calculations.
 
+### Weapon impact properties
+
+- [ ] In **Weapons → Impact**, show a read-only summary of impact strength, pushback, stagger, interruption, knockdown and structural damage. Show the source of each adjustment and link to it for editing. Label unchanged values **Default**. Keep the existing fixed Playtest values separate from calculated outcomes.
+- [ ] Keep **Impact preview** collapsed by default. Show **Requires attack selection** for results that depend on the attack. Explain when a target is needed and grey out unavailable calculations. Never present an assumed distance or stagger duration as the actual result.
+- [ ] Offer **+ Add impact trait**. Open the existing trait picker filtered to relevant traits. Apply the selection to this weapon through its normal trait list. Verify that the summary updates, following the source opens the same trait, and removing it clears its adjustment without affecting other axes.
+
 ### Measure one impact per hit
 
 - [ ] Start with **impact = weapon mass in kg × speed at the contact point in m/s**. Use this as a simple score for comparing hits. Leave the effect on health damage and the differences between cutting, piercing and blunt damage open for separate tests.
