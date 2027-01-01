@@ -100,13 +100,13 @@ These are open design and balance decisions for the team. Use the existing Game 
 - [ ] **[Rarity](#rarity-blueprints).** What makes an item Common, Uncommon or Rare? Should its material or traits set a minimum rarity?
 - [ ] **[Craftsmanship](#craftsmanship).** Can two otherwise identical axes differ in quality? What determines that quality, and what does it change?
 - [ ] **[Item value calculation](#material-cost-and-item-value).** How do the item type, materials, traits, craftsmanship and rarity affect the finished item's gold value? Should the team be able to set a higher value for an individual item?
-- [ ] **[Durability and effectiveness](#durability-and-effectiveness).** Should designers be able to choose whether an item wears down, how wear affects performance and whether the item stays usable at zero durability?
+- [ ] **[Durability and effectiveness](#durability-and-effectiveness).** What causes wear, and should it ever change how well equipment performs?
 
 ### Ideas to consider
 
 #### Durability and effectiveness
 
-The [earlier proposal for structural damage](refinement_checklist.md#structural-damage-replaces-equipment-wear) removes equipment wear and tracks the impact of repeated hits on the character. Should equipment wear remain available as an optional mechanic alongside that system?
+In the [current design](refinement_checklist.md#item-durability), material sets base durability. Traits and other modifiers can change maximum durability. Items stay usable at zero. [Structural damage](refinement_checklist.md#character-structural-damage-and-item-durability) tracks the impact of repeated hits on the character separately.
 
 If wear is enabled, **durability** tracks how much wear an item can still take. **Effectiveness** tells us how much of its usual performance it retains. Define the affected property on the equipment type so individual items inherit it. Start with one property per type.
 
@@ -117,7 +117,7 @@ If wear is enabled, **durability** tracks how much wear an item can still take. 
 | Shields | Damage blocked | A shield that normally blocks 90% of incoming damage blocks 72%. |
 | Tools | Gathering or crafting efficiency, depending on the tool | A tool that normally gathers 10 units per minute gathers 8. |
 
-Discuss what causes wear and whether effectiveness stays constant, decreases gradually or drops at specific durability levels. Decide separately whether an item at zero durability stays usable or requires repair before use. Could designers switch between these behaviours with a simple setting? Revisit whether any equipment type needs more than one affected property.
+For future discussion, should effectiveness stay constant, decrease gradually or drop at specific durability levels? Would designers want an optional breakage rule later? Revisit whether any equipment type needs more than one affected property.
 
 #### Materials by weapon part
 

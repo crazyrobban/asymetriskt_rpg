@@ -108,9 +108,9 @@ These are proposed changes to the [armour editor](README.md#create-armour-armour
 
 With these values, a Mithril plate breastplate gives 150 protection. At 150% slashing protection it gives 225 points against slashing. A Mithril chainmail chest piece gives 90 base protection.
 
-### Structural damage replaces equipment wear
+### Character structural damage and item durability
 
-- [ ] Remove durability, wear per hit, material wear factors, repair costs and breakage from weapons, armour and shields. Retire the corresponding fields, tooltips, meters and save data. Load a legacy save with a depleted shield and verify that the shield remains equipped and usable. Preserve ownership, enchantments and unrelated progress.
+- [ ] Keep structural damage on the character separate from [item durability](#item-durability). Load a legacy save with a shield at zero durability and verify that it remains equipped and can still block. Preserve ownership, enchantments and unrelated progress.
 - [ ] Track structural damage on the character. Health tracks injury and stamina pays for exertion. Repeated impacts can destabilise the defender, increasing susceptibility to interruptions, stagger, pushback, knockdown and cooperative openings. Changing equipment should leave the character's accumulated structural damage intact.
 - [ ] Keep armour protection constant as structural damage rises. Test how much armour reduces incoming structural damage separately. Try Cloth 0%, Padded 15%, Leather 10%, Chainmail 15% and Plate 30%. A hit worth 40 structural damage would add 28 through plate. Count each source once.
 - [ ] Compare the same chest hit at 0%, 50% and 100% structural damage. Against 150 slashing protection, a 100-point slash should deal 40 health damage in all three trials. Disable critical hits and temporary modifiers for the comparison. Log interruption resistance and opening chances alongside the unchanged protection.
@@ -1326,6 +1326,12 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] Calculate weapon weight as **base weight from the weapon type × the selected material’s weight multiplier**. Default the multiplier to **1.0**. Show both inputs and the result in kilograms. Leave armour weight rules unchanged.
 - [ ] Try a Great Axe weighing 8 kg with Iron ×1.0. Change the material to Mithril ×0.5 and check that the weapon weighs 4 kg. These are example values for this test only.
 - [ ] Set the weapon to 5 kg and mark the local override. Change the material back to Iron. Keep 5 kg and show 8 kg as the automatic value. Verify that **Restore automatic** or entering 8 kg manually removes the override. Switch back to Mithril and check that the weight follows the calculation again.
+
+### Item durability
+
+- [ ] In **Physical properties**, show the maximum durability and how it was calculated. The selected material supplies the base durability. Apply eligible modifiers, including those granted by traits, through the existing modifier rules.
+- [ ] Try an Iron Great Axe with example values. Iron supplies 100 durability and a Reinforced trait adds 20, giving a maximum of 120. Remove the trait and verify the maximum returns to 100.
+- [ ] Track current durability on each individual item. At zero, verify that the axe stays equipped and can still attack. Keep effectiveness separate. Leave wear rates, performance changes and optional breakage for [future discussion](IDEAS.md#durability-and-effectiveness).
 
 ### Example of creating Frostbite
 
