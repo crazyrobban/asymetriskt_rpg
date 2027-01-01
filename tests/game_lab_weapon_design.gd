@@ -435,9 +435,112 @@ func modifier_picker_checks(builder) -> void:
 		b.open_group(group)
 		check(b.fields.total_base_damage.text=="86–95 pts",group+" includes the new type with its own percentage")
 	b.open_group("Modifiers")
+	var key := "modifier/iron_axe/"+local+"/iron_axe/"+local
+	var edit: Button = b.fields["edit_"+key]
+	check(edit.position.y==b.fields["duplicate_"+local].position.y and edit.position.y==b.fields["remove_"+local].position.y,"One row of actions")
+	await capture("weapon-modifier-list")
+	edit.pressed.emit()
+	form = b.fields.modifier_form
+	form.folded.merge({"changes":true,"explain":true,"damage_Frost":true},true)
+	form.draw()
+	form.amount_input.value = 6
+	form.body.find_children("*","SpinBox",false,false)[1].value = 14
+	check(form.comparison.before.low==86 and form.comparison.after.high==101,"Compare ranges from the original baseline")
+	var changes: Dictionary = form.comparison.report
+	check(changes.direct.size()==1 and changes.direct.front().low==2 and changes.direct.front().high==4,"Isolate direct frost changes")
+	check(changes.other.size()==1 and changes.other.front().low==1 and changes.other.front().high==2,"Trace percentage consequences")
+	form.inspect(changes.other.front().id,changes.other.front().hint)
+	check(form.inspector.pane.visible and b.next_button.disabled,"Read-only inspection protects the open edit")
+	await process_frame
+	await process_frame
+	b.scroll.scroll_vertical = 600
+	await capture("weapon-modifier-inspect")
+	form.inspector.close()
+	check(form.mod.amount==6 and form.mod.amount_max==14,"Keep editing after inspecting a dependency")
+	form.close()
 	b.fields["remove_"+local].pressed.emit()
 	b.open_group("Damage")
 	check(b.fields.total_base_damage.text=="80 pts","Removing the last source deactivates the percentage")
+	b.cancel()
+	b.queue_free()
+
+
+func modifier_settings_checks(builder) -> void:
+	var book := Book.new()
+	var stat := Book.Owners.register_field(book,"Weapons","base_damage")
+	var group := book.create("Stacking groups","Weapon damage bonuses")
+	book.rows[group].fields = {"stat":stat,"basis":"Percent","direction":"Increase","method":"Add together","capped":true,"strength_cap":25}
+	var b = builder.get_script().new()
+	root.add_child(b)
+	var formula := book.create("Formulas","Strength and endurance")
+	book.rows[formula].fields = {"expression":"x * 0.5 + rate * 0.25","parameters":"rate=10","input_unit":"Any","output_unit":"Any"}
+	b.start(book,"Weapons","iron_axe")
+	b.open_group("Modifiers")
+	b.fields.modifiers.pressed.emit()
+	var form = b.fields.modifier_form
+	check(form.body.get_node("AppliesTo").item_count==4,"Hide unrelated weapon targets")
+	form.picker.buttons["Base Damage"].pressed.emit()
+	form.folded.calculation = true
+	form.folded.order_example = true
+	form.draw()
+	select_text(form.body.get_node("Setting_stage"),"After percentage bonuses and multipliers")
+	check(form.mod.stage=="Final","Apply points after multiplication")
+	form.body.get_node("Reset_stage").pressed.emit()
+	check(form.mod.stage=="Automatic","Restore automatic order")
+	form.close()
+	var permanent := Book.Local.add(b.work,"iron_axe","modifiers",{"targeting":Book.Targets.rule("Weapons"),"numeric_only":true,"stat":stat,"operation":"Percent","amount":20})
+	b.fields.modifiers.pressed.emit()
+	form = b.fields.modifier_form
+	form.picker.buttons["Base Damage"].pressed.emit()
+	select_text(form.body.get_node("Operation"),"Increase by percentage")
+	form.amount_input.value = 15
+	check(form.comparison.after.low==100 and form.comparison.current.unused==10,"Explain the 25 percent stacking limit")
+	form.folded.merge({"calculation":true,"stacked":true},true)
+	form.draw()
+	check("unused" in form.summary.text,"Show requested and applied percentage")
+	select_text(form.body.get_node("Setting_assignment"),"Exclude from stacking groups")
+	check(form.comparison.after.low==108,"Exclusion keeps the ordinary bonus")
+	form.body.get_node("Reset_assignment").pressed.emit()
+	check(form.comparison.after.low==100,"Reset to automatic stacking")
+	form.close()
+	b.fields["remove_"+permanent].pressed.emit()
+	b.fields.modifiers.pressed.emit()
+	form = b.fields.modifier_form
+	form.picker.buttons["Base Damage"].pressed.emit()
+	select_text(form.body.get_node("Operation"),"More operations…")
+	select_text(form.body.get_node("Operation"),"Set base · bonuses still apply")
+	form.amount_input.value = 50
+	check(form.comparison.current.negative,"Explain automatic negative classification")
+	form.folded.calculation = true
+	form.draw()
+	select_text(form.body.get_node("Setting_polarity"),"Positive")
+	check(not form.comparison.current.negative,"Manual classification")
+	form.body.get_node("Reset_polarity").pressed.emit()
+	select_text(form.body.get_node("Operation"),"Add points")
+	form.value_kind = "Formula"
+	form.mod.formula = formula
+	form.mod.scale_stat = "strength"
+	form.mod.scale_owner = "Wielder"
+	form.mod.argument_sources = [{"key":"rate","uuid":book.rows.strength.uuid}]
+	form.sample_values.strength = 20
+	form.folded.examples = true
+	form.draw()
+	check(form.comparison.get("after",{}).get("low")==95,"Two formula inputs use example stats")
+	var extra: Array = book.stat_ids().filter(func(k): return k!="strength" and not book.values(k).derived_from and Book.Owners.mode(book,k,"Characters")!="Incompatible")
+	form.mod.argument_sources[0].uuid = book.rows[extra[0]].uuid
+	form.sample_values[extra[0]] = 40
+	form.draw()
+	check(form.comparison.get("after",{}).get("low")==100,"Two independent example inputs")
+	form.commit()
+	var local: String = b.work.values("iron_axe").modifiers.back()
+	check(not b.work.values(local).has("sample_values") and not b.work.record(local).fields.has("sample_values"),"Do not save temporary examples")
+	b.fields["edit_modifier/iron_axe/"+local+"/iron_axe/"+local].pressed.emit()
+	form = b.fields.modifier_form
+	form.sample_values.strength = 20
+	form.sample_values[extra[0]] = 40
+	form.draw()
+	check(form.comparison.before.low==100 and form.comparison.after.low==100,"Same temporary inputs on both sides")
+	form.close()
 	b.cancel()
 	b.queue_free()
 
@@ -677,6 +780,7 @@ func stats_checks(builder) -> void:
 	b.fields["edit_"+direct].pressed.emit()
 	b.fields["amount_"+direct].value = 10
 	b.fields["confirm_"+direct].pressed.emit()
+	check(not b.modifier_edit and b.work.values(strength).targeting.is_empty(),"Legacy Strength edit finishes and preserves recipient")
 	b.fields.edit_base_base_damage.pressed.emit()
 	b.fields.base_damage.value = 89
 	b.fields.confirm_base_base_damage.pressed.emit()
@@ -854,6 +958,7 @@ func run() -> void:
 	await scope_checks(b,book)
 	await modifier_checks(b)
 	await modifier_picker_checks(b)
+	await modifier_settings_checks(b)
 	await stats_checks(b)
 	await shared_damage_checks(b)
 	await damage_range_checks(b)

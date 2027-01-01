@@ -93,10 +93,105 @@ func run() -> void:
 	ed.amount_input.value = 18
 	ed.commit()
 	check(book.title(book.values("frost").modifiers.back())=="Winter training","Keep a custom name")
+	await group_checks(d)
+	d.jump("frost","Modifiers")
+	var old: String = book.Local.add(book,"frost","modifiers",{"stat":"strength","amount":7})
+	var saved = book.snapshot()
+	ed.start(d,book.Entries.resolve(book,"frost","modifiers").active.back())
+	check(ed.legacy_target and ed.body.get_node("Operation").disabled,"An older entry requires explicit retargeting")
+	ed.close()
+	check(book.snapshot()==saved and book.values(old).targeting.is_empty(),"Inspection and cancellation preserve legacy data")
+	ed.start(d,book.Entries.resolve(book,"frost","modifiers").active.back())
+	ed.amount_input.value = 11
+	ed.commit()
+	check(book.record(old).fields=={"stat":"strength","amount":11.0},"Edit a legacy amount without changing targeting or defaults")
 	print("Modifier editor checks complete, %d failures" % failures)
 	lab.queue_free()
 	await process_frame
 	quit(1 if failures else 0)
+
+
+func group_checks(d) -> void:
+	var book = d.book
+	var a: String = book.create("Groups","Cold spells")
+	var b: String = book.create("Groups","Breath attacks")
+	book.edit_field(b,"description","Skills that breathe fire, frost or poison.")
+	for key in [a,b]:
+		check(book.Selections.set_member(book,key,"heavy",true),"Manual membership")
+		check(not book.Selections.set_member(book,key,"heavy",true),"Reject duplicate")
+		check(not book.Selections.set_member(book,key,a,true),"Reject nested groups")
+	book.Selections.set_member(book,a,"light",true)
+	var cfg: Dictionary = book.Targets.rule("Skills")
+	cfg.mode = "Custom"
+	cfg.include = [{"groups":[book.rows[a].uuid,book.rows[b].uuid],"all":false}]
+	var selection: String = book.create("Selections","Cold or breath")
+	book.edit_field(selection,"targeting",cfg)
+	check(book.Selections.membership(book,cfg,"light").state=="Applied","Match any group")
+	cfg.include[0].all = true
+	check(book.Selections.membership(book,cfg,"light").state=="No match","Match all groups")
+	check(book.Selections.membership(book,cfg,"heavy").state=="Applied","Overlapping groups count once")
+	cfg.exclude = [{"groups":[book.rows[b].uuid]}]
+	check(book.Selections.membership(book,cfg,"heavy").state=="Excluded","Group exclusion wins")
+	cfg.exclude = []
+	check(book.Selections.set_member(book,b,"heavy",false),"Remove independently")
+	check(book.Selections.membership(book,cfg,"heavy").state=="No match","Membership is live")
+	book.Selections.set_member(book,b,"heavy",true)
+	check(selection in book.references(b) and not book.remove(b),"Protect referenced groups")
+	check(a in book.references("light"),"Membership is a stable reference")
+	d.jump(b)
+	await capture("game-lab-manual-groups")
+	d.jump("frost","Modifiers")
+	var ed = d.modifiers
+	ed.start(d)
+	ed._pick_kind("Skills")
+	ed.choose(ed.options_list.filter(func(item): return item.field=="damage_scale").front())
+	ed.audience.controls.Which.item_selected.emit(2)
+	ed.audience._pick(ed,"include","groups")
+	d.edit_link.call(a)
+	d.choice.hide()
+	ed.audience._pick(ed,"include","groups")
+	d.edit_link.call(b)
+	d.choice.hide()
+	ed.audience.controls.Matchinclude.item_selected.emit(1)
+	ed.folded.matches = true
+	ed.draw()
+	check(ed.audience.matches.Matching.size()==1,"Only the skill in both groups matches")
+	ed.audience.controls.Matchinclude.item_selected.emit(0)
+	check(ed.audience.matches.Matching.size()==2,"Any includes both skills once each")
+	ed.cfg.exclude = [{"id":book.rows.heavy.uuid,"children":false}]
+	ed.draw()
+	check(ed.audience.matches.Excluded.size()==1 and ed.audience.matches.Matching.size()==1,"Explain excluded skills in the editor")
+	ed.audience.controls.Scope.item_selected.emit(1)
+	check(ed.cfg.reach=="While equipped","Choose wider equipment scope")
+	ed.amount_input.value = 20
+	check(ed.comparison.after.low==80,"Preview the matching light attack rather than an excluded heavy attack")
+	await capture("game-lab-modifier-targets")
+	ed.close()
+	ed.start(d)
+	ed._pick_kind("Effects")
+	ed.choose(ed.options_list.filter(func(item): return item.field=="duration").front())
+	ed.audience.controls.Direction.item_selected.emit(1)
+	var fx: String = book.ids("Effects").front()
+	var ctx := {"direction":"Incoming","using":false,"equipped":true}
+	check(book.Targets.check(book,ed.mod,"frost",fx,ctx).state=="Applied","Incoming while equipped and idle")
+	ctx.equipped = false
+	check(book.Targets.check(book,ed.mod,"frost",fx,ctx).state=="Inactive","Incoming requires equipment")
+	ed.audience.controls.Direction.item_selected.emit(2)
+	ctx.merge({"equipped":true,"direction":"Self","inputs":{},"grants":[{"owner":"frost","id":fx,"token":"one","mod":ed.mod}]},true)
+	var applied: Dictionary = book.Targets.collect(book,ctx,fx,"Effects",[])
+	check(applied[ed.mod.stat].size()==1,"Both directions count self once")
+	ed.close()
+	d.jump("heavy","Groups")
+	check(d.body.has_node("AddToGroup"),"Entity-side membership")
+	var folder: String = "res://.godot/group-check-"+book.Ids.fresh()
+	var copy = book.get_script().new(false)
+	copy.install(book.snapshot())
+	copy.store = book.Project.new()
+	check(copy.save_file(folder),"Save isolated groups "+copy.error)
+	var opened = book.get_script().new(false)
+	check(opened.read_file(folder),"Reopen groups "+opened.error)
+	if opened.rows.has(selection):
+		check(opened.Selections.membership(opened,opened.values(selection).targeting,"heavy").state=="Applied","Saved group matches")
 
 
 func capture(name: String) -> void:

@@ -7,7 +7,7 @@ const Property := preload("res://game_data/property_definition.gd")
 const KINDS := [
 	"Weapons", "Weapon types", "Armour", "Armour types", "Materials", "Accessories", "Consumables",
 	"Skills", "Movesets", "Animations", "Proficiency", "Skill pools",
-	"Effects", "Modifiers", "Selections", "Stacking groups", "Formulas", "Conditions", "Triggers", "Combat rules",
+	"Effects", "Modifiers", "Selections", "Groups", "Stacking groups", "Formulas", "Conditions", "Triggers", "Combat rules",
 	"Stats", "Stat sets", "Tags", "Resource pools", "Progression",
 	"Characters", "Races", "Classes", "Subclasses", "Traits", "Perks",
 	"Behaviour", "Personalities", "Strategies", "Perception"
@@ -81,6 +81,9 @@ static func fields(kind: String) -> Dictionary:
 				var bounds: Array = f[key].duplicate()
 				bounds[0] = bounds[1 if suffix == "_min" else 2]
 				f[key + suffix] = bounds
+	elif kind == "Groups":
+		var kinds := KINDS.filter(func(k): return k not in ["Groups","Modifiers"])
+		f = {"member_type":["Skills",kinds],"members":[[]],"description":["","text"]}
 	elif kind == "Selections":
 		f = {"targeting": [preload("res://game_data/modifier_targets.gd").rule("Skills")],
 			"condition": ["", "@Conditions"], "filter_by": ["", "text"],
@@ -94,7 +97,7 @@ static func fields(kind: String) -> Dictionary:
 			"damage_source":["Slashing",Gear.SOURCES], "damage_type":["Frost",Gear.DAMAGE],
 			"assignment":["Automatic",["Automatic","Manual","Excluded"]], "stack_group":["","@Stacking groups"],
 			"scale_stat": ["", "@Stats"], "scale_owner": ["Same owner", Calc.SOURCES], "read_value": ["Effective", Calc.READS],
-			"formula": ["", "@Formulas"], "arguments": ["","text"],
+			"formula": ["", "@Formulas"], "arguments": ["","text"], "argument_sources":[[]],
 			"stage": ["Automatic", Calc.STAGES], "polarity": ["Automatic", Calc.TYPES], "force_base": [false],
 			"condition": ["", "@Conditions"], "scope": ["", "@Tags"], "timing":["Automatic", ["Automatic","On attack start","On hit"]], "recipient": ["Wielder", ["Wielder", "Item"]], "targeting": [{}], "selection": ["", "@Selections"]}
 	elif kind == "Effects":

@@ -3,7 +3,7 @@ extends RefCounted
 ## No editor previews, transient activation or calculated values enter the resource.
 const KINDS := ["Skills", "Characters", "Weapons", "Armour", "Effects", "Stacking groups"]
 const MODES := ["All", "Specific", "Tags", "Custom"]
-const REACH := ["Automatic", "Source only", "Using weapon", "Wielder", "Sources", "Source tags"]
+const REACH := ["Automatic", "Source only", "Using weapon", "Wielder", "By direction", "While equipped", "Sources", "Source tags"]
 const WHEN := ["Automatic", "On item", "Equipped", "Using weapon", "Using skill"]
 const DIRECTIONS := ["Automatic", "Outgoing", "Incoming", "Both"]
 const LISTS := ["include", "exclude", "sources"]
@@ -27,11 +27,11 @@ static func name_for(book, uuid: String) -> String:
 
 static func label(book, selector: Dictionary) -> String:
 	if selector.has("slot"): return "Slot · " + selector.slot.capitalize()
-	if selector.has("tags"):
+	if selector.has("tags") or selector.has("groups"):
 		var names := PackedStringArray()
-		for uuid in selector.tags:
+		for uuid in selector.get("groups",selector.get("tags",[])):
 			var id := name_for(book, uuid)
-			names.append(book.title(id) if id else "Missing tag")
+			names.append(book.title(id) if id else "Missing group or tag")
 		return ("ALL " if selector.get("all", false) else "ANY ") + ", ".join(names)
 	var id := name_for(book, selector.id)
 	return (book.title(id) if id else "Missing definition") + (" + descendants" if selector.children else "")
@@ -94,7 +94,7 @@ static func references(book, cfg: Dictionary) -> Array:
 	var result := []
 	for key in LISTS:
 		for entry in selectors(cfg, key):
-			for uuid in entry.get("tags", [entry.id] if entry.has("id") else []):
+			for uuid in entry.get("groups",entry.get("tags", [entry.id] if entry.has("id") else [])):
 				var id := name_for(book, uuid)
 				if id and id not in result: result.append(id)
 	return result
@@ -103,14 +103,15 @@ static func references(book, cfg: Dictionary) -> Array:
 static func valid_list(book, items: Variant) -> bool:
 	if not items is Array: return false
 	for entry in items:
-		if not entry is Dictionary or int(entry.has("id")) + int(entry.has("slot")) + int(entry.has("tags")) != 1: return false
+		if not entry is Dictionary or int(entry.has("id")) + int(entry.has("slot")) + int(entry.has("tags")) + int(entry.has("groups")) != 1: return false
 		if entry.has("id"):
 			if not book.Ids.valid(entry.id) or not entry.get("children") is bool: return false
 		elif entry.has("slot"):
 			if not entry.slot is String or not entry.slot: return false
-		elif entry.has("tags"):
-			if not entry.tags is Array or not entry.get("all", false) is bool: return false
-			for uuid in entry.tags:
+		elif entry.has("tags") or entry.has("groups"):
+			var links = entry.get("groups",entry.get("tags",[]))
+			if not links is Array or not entry.get("all", false) is bool: return false
+			for uuid in links:
 				if not book.Ids.valid(uuid): return false
 		else: return false
 	return true
@@ -181,6 +182,9 @@ static func issue(book, mod: Dictionary) -> String:
 			if key == "include":
 				if cfg.mode == "Specific" and entry.has("tags"): return "Switch to Custom to include tag groups"
 				if cfg.mode == "Tags" and not entry.has("tags"): return "Switch to Custom to include definitions"
+			if entry.has("groups"):
+				var invalid: String = book.Selections.group_issue(book,cfg.kind,entry)
+				if invalid: return invalid
 			if entry.has("slot") and (cfg.kind != "Skills" or key == "sources"): return "Slots require a skill target"
 			if entry.has("id"):
 				var id := name_for(book, entry.id)
@@ -217,6 +221,34 @@ static func selected(book, mod: Dictionary, id: String, slot := "", ctx := {}) -
 	return book.Selections.check(book, mod.selection, id, ctx)
 
 
+## Definition matching does not simulate equipment, events or an actor.
+static func overview(book, mod: Dictionary) -> Dictionary:
+	var cfg: Dictionary = mod.targeting
+	var result := {"Matching":[],"Excluded":[],"Other":[]}
+	var settings: Dictionary = book.Owners.policy(book,mod.stat)
+	var spec: Dictionary = book.values(mod.stat)
+	var ids: Array = book.ids(cfg.kind)
+	var selected_ids := {}
+	if mod.selection:
+		selected_ids = book.Selections.evaluate(book,book.values(mod.selection),ids)
+	for id in ids:
+		var verdict := selection(book,cfg,id)
+		if verdict.state=="Applied" and selected_ids:
+			verdict = selected_ids.details.get(id,{"state":"Invalid","reason":selected_ids.problem})
+		if verdict.state=="Applied":
+			if not spec.get("modifiable",false): verdict = {"state":"Unavailable","reason":"Property is locked"}
+			elif not settings.field and not book.Owners.resolve(book,id,mod.stat).active:
+				verdict = {"state":"Unavailable","reason":"Missing "+book.title(mod.stat)}
+			elif settings.field and not book.values(id).has(settings.field):
+				verdict = {"state":"Unavailable","reason":"Missing "+book.title(mod.stat)}
+		var key := "Matching" if verdict.state=="Applied" else ("Excluded" if verdict.state=="Excluded" else "Other")
+		var reason: String = verdict.reason
+		if reason=="Outside selection" and cfg.include:
+			reason = "Needs "+", ".join(cfg.include.map(func(e): return label(book,e)))
+		result[key].append({"id":id,"reason":reason})
+	return result
+
+
 static func defaults(book, cfg: Dictionary, owner: String) -> Dictionary:
 	var source: String = book.record(owner).get("kind", "")
 	var reach: String = cfg.reach
@@ -244,11 +276,17 @@ static func check(book, mod: Dictionary, owner: String, id: String, ctx: Diction
 		var reason: String = book.Groups.blocked(book.values(id),key)
 		if reason: return {"state":"Inactive","reason":reason}
 	var flags := defaults(book, cfg, owner)
+	if flags.reach=="By direction":
+		var incoming: bool = ctx.get("direction","Outgoing")=="Incoming" or (ctx.get("direction")=="Self" and flags.direction in ["Incoming","Both"])
+		flags.reach = "While equipped" if incoming else "Using weapon"
+		flags.activation = "Equipped" if incoming else "Using weapon"
 	var weapon: String = ctx.get("weapon", "")
 	var source: String = ctx.get("source", weapon)
 	var tags: Array = book.values(source).get("tags", [])
 	var reason := ""
 	match flags.reach:
+		"While equipped":
+			if not ctx.get("equipped",true): reason = "Unequipped"
 		"Source only":
 			if owner not in [id, source, ctx.get("skill", "")]: reason = "Different source"
 		"Using weapon":

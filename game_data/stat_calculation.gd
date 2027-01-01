@@ -49,6 +49,10 @@ static func calculate(base: float, cfg: Dictionary, mods: Array, disabled := [])
 			"state": "Applied", "reason": "", "temporary": mod.get("temporary", false),
 			"formula_trace": mod.get("formula_trace", {}), "dependency": mod.get("dependency", {}), "forced": mod.get("force_base", false),
 			"sequence": mod.get("sequence", 0)}
+		var unit := "%" if row.operation=="Percent" else " pts"
+		var applied: float = 0.0 if mod.get("unavailable","") or token in disabled else row.amount
+		row.unused = absf(row.requested-applied)
+		row.usage = "%s%s requested, %s%s applied, %s%s unused" % [str(row.requested),unit,str(applied),unit,str(row.unused),unit]
 		lines.append(row)
 		if token in disabled or mod.get("unavailable", ""):
 			row.state = "Inactive"
@@ -102,6 +106,8 @@ static func calculate(base: float, cfg: Dictionary, mods: Array, disabled := [])
 					n = maxf(n, x) if phase == "Minimum" else minf(n, x)
 					formula = ("max(" if phase == "Minimum" else "min(") + formula + ", " + str(x) + ")"
 			row.after = n
+			row.change = n-row.before
+			row.step = str(row.before)+"   ·   "+describe(row)+"   →   "+str(n)
 			trace.append(row.source + "   " + describe(row))
 		if percent: formula = "(" + formula + ") × " + str(1.0 + percent / 100.0)
 	var result := finish(n, cfg)

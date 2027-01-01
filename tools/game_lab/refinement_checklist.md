@@ -1,5 +1,26 @@
 # Game Lab refinement checklist
 
+## Designer control
+
+The designer stays in control. A designer should be able to tell what they are editing, what they can do, how and why to do it, who else is affected, what changed, why something did not work and how to undo it without consulting a manual. This takes precedence over individual layout conventions.
+
+Use plain language and relevant choices. Keep common tasks short. Make additional controls discoverable, explain automatic choices, show deliberate exceptions and provide selective reset. Show consequences before confirmation and keep cancellation safe. Give comparable controls consistent behaviour. Keep ownership visible and separate shared changes from local editing.
+
+Use compact rows with **Edit**, a duplicate icon and a remove icon. Provide tooltips and keyboard access. Offer four levels of detail through visible instructions, short hints, read-only inspection and deliberate navigation to a dedicated editor. Preserve drafts and the return position. Use the same calculation, comparison and feedback services across editors. Each system explains its own results. Keep specialised tools independent.
+
+### Usability check for every editor
+
+Before marking an editor complete, try its common and exceptional paths without external documentation. Record any missing answers and revisit the design.
+
+- What am I editing and who owns it?
+- What can I do here?
+- How do I do it?
+- Why would I use this setting?
+- What happens if I change it?
+- What else will be affected?
+- Why isn't something working?
+- How do I undo or reset my changes?
+
 ## Proposed implementation priorities
 
 See the [project dependency review](../../GAME_SYSTEM_DEPENDENCIES.md#recommended-sequence) for the suggested order across systems, separate co-op task dependencies and checks for reuse. The numbered steps and audit below remain the agreed sequence.
@@ -1147,6 +1168,16 @@ Concussive combines a stagger modifier and an Expose effect. Expose the five set
 
 ## Direct item bonuses, modifiers and effects in the editor
 
+### RPG-171 modifier redesign
+
+- [x] Share [manual groups](README.md#manage-manual-groups) across selection and targeting. Check manual membership from either side, one member type, multiple memberships, no nesting, references, deletion protection and isolated release.
+- [x] Test weapon, wielder, skill and effect choices. Check any and all, exclusion priority, changing membership, once per grant, source scope, direction, matching and inactive feedback.
+- [x] Check [compact actions and settings](README.md#review-a-change-before-confirming), inherited restrictions, local resets, calculation order, capped stacking, priority classification and changes that need confirmation.
+- [x] Check both range endpoints, the opening baseline, indirect bonuses, mathematical steps, read-only inspection, temporary inputs and preservation of legacy recipients.
+- [x] Run the [weapon](../../tests/game_lab_weapon_design.gd), [targeting](../../tests/game_lab_targets_ui.gd) and [publication](../../tests/game_lab_modifiers.gd) examples alongside the regression suites. Preserve the editable and released game data.
+- [ ] At each remaining editor review, apply the [designer-control check](#designer-control) and adopt the shared controls where appropriate.
+- [ ] During Playtest integration, verify a weapon modifying a separately learned skill and incoming healing when actual equipment and event context are available. Review gameplay override priority separately.
+
 Let designers finish common tasks inside the item or skill editor. A direct bonus is a local modifier. Use the same calculations, targeting and stacking rules for all grants.
 
 ### Modifier editor acceptance checks
@@ -1187,9 +1218,9 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 
 - [ ] In weapon and armour editors, offer **+ Add modifier** and open property search. List each bonus with its source and a plain-language summary. Try +10 Strength, +15 percentage points of fire resistance and +50 maximum health.
 - [ ] Choose **Character → Attributes → Strength → Increase by value → 10**. Show a preview of 25 → 35. **Add** puts the local bonus in the current draft. **Cancel** returns to the editor with the previous inputs intact. A local bonus needs no separate name.
-- [ ] Offer increase or decrease by value or percentage. For percentage stats, distinguish percentage points from relative changes. Starting at 20% fire resistance, +10 percentage points gives 30% and a 10% relative increase gives 22%. Show the calculation before saving. Keep Multiply, Set fixed value, Set minimum and Set maximum under **Advanced**.
+- [ ] Offer increase or decrease by value or percentage. For percentage stats, distinguish percentage points from relative changes. Starting at 20% fire resistance, +10 percentage points gives 30% and a 10% relative increase gives 22%. Show the calculation before saving. Keep Multiply, Set fixed value, Set minimum and Set maximum under **More operations**.
 - [ ] Use automatic activation defaults. Character bonuses apply while the source item is equipped, including when sheathed. Weapon bonuses apply when using that weapon. Skill bonuses apply when using that skill. Show a short summary instead of another mandatory dropdown.
-- [ ] Keep target restrictions and stacking groups under **Advanced**. For +10 Strength below 30% health, put the health check on a trait granted by the equipped Great Axe. Compare a sheathed sword granting +10 Strength with a bonus of +20% slashing damage restricted to strikes from that sword. Test a bow swap, an item in the backpack and a strike from the other hand.
+- [ ] Keep restrictions with the target and stacking rules under **Calculation settings**. For +10 Strength below 30% health, put the health check on a trait granted by the equipped Great Axe. Compare a sheathed sword granting +10 Strength with a bonus of +20% slashing damage restricted to strikes from that sword. Test a bow swap, an item in the backpack and a strike from the other hand.
 - [ ] Preview more targets such as equipped armour, all skill costs, Shield Bash impact, heavy attacks, outgoing Bleeding duration, incoming poison duration and nearby allies. For an aura, show how allies enter and leave its range.
 
 ### Add an effect and choose its trigger

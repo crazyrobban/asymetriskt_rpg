@@ -1,5 +1,13 @@
 # Game Lab beta
 
+## Designer control
+
+The designer stays in control. A designer should be able to tell what they are editing, what they can do, how and why to do it, who else is affected, what changed, why something did not work and how to undo it without consulting a manual. This takes precedence over individual layout conventions.
+
+Use plain language and relevant choices. Keep common tasks short. Make additional controls discoverable, explain automatic choices, show deliberate exceptions and provide selective reset. Show consequences before confirmation and keep cancellation safe. Give comparable controls consistent behaviour. Keep ownership visible and separate shared changes from local editing.
+
+Use compact rows with **Edit**, a duplicate icon and a remove icon. Provide tooltips and keyboard access. Offer four levels of detail through visible instructions, short hints, read-only inspection and deliberate navigation to a dedicated editor. Preserve drafts and the return position. Use the same calculation, comparison and feedback services across editors. Each system explains its own results. Keep specialised tools independent.
+
 [Session handover](../../SESSION_HANDOVER.md) · [Modifier editor scope](modifier_editor_scope.md) · [Refinement checklist](refinement_checklist.md) · [Game Lab ideas](IDEAS.md) · [Publish one definition](#publish-one-definition)
 
 Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this command from the repository root.
@@ -79,8 +87,33 @@ Open **Game Data → Weapons → Iron great axe → Edit weapon** or launch `god
 3. Choose **Edit** and try 15%, then [20%](../../docs/screenshots/game-lab-weapon-modifier-edit.png). The comparison starts at 88 both times. It shows 92 and then 96. **Cancel** returns to 88. **Confirm** keeps 96 in the draft. Save the weapon to keep it after reopening.
 4. The suggested name describes the change. Enter a custom name or clear the field to restore the suggestion. **Duplicate** creates a second independent entry on this owner. **Remove** deletes only the selected entry.
 5. For Strength, choose **Wielder** and search for Strength. Character equipment and team bonuses belong in Playtest. The weapon preview excludes them. Expand the inactive count or search to add a bonus before its property is available.
-6. Try **Minimum to maximum** for two independent endpoints, **Scale from a stat** for a multiplier or **Use a formula** for a linked calculation. **Advanced** includes timing guidance and compatible stacking groups. **Targets** offers individual definitions, matching rules and reusable selections. The full owner form also supports local selection and formula editing.
+6. Try **Minimum to maximum** for two independent endpoints, **Scale from a stat** for a multiplier or **Use a formula** for a linked calculation. Expand **Calculation settings** for order, priority and stacking rules where applicable. Which definitions receive the modifier depends on the selected property and target. The full owner form also supports local selection and formula editing.
 7. For a trait effect, **Effects** and **Traits** share the chance, amount and duration the creator allows you to edit. Other effect settings belong to the source. Save the draft to keep your changes.
+
+#### Choose who receives a modifier
+
+A modifier stays with the definition you are editing. On a weapon, choose **This weapon** for its properties or **Wielder** for the equipped character. To change skills or effects, choose **Skills** or **Effects** before searching. To switch later, click the property at the top. Review the prompt if a change would clear an exception. **Cancel** leaves the open draft alone.
+
+- Choose **All**, individual definitions, manual groups, tags or **Custom selection**. Use **Custom selection** to combine a reusable selection with other filters or slots. An individual list is edited by removing entries. In broader lists, **Exclusions** remove specific definitions, groups or tags from this rule alone.
+- With multiple groups or tags, **Any** matches one or more. **All** requires every chosen group or tag. A matching skill receives each modifier once even when several groups qualify. Independent modifiers can still stack.
+- The usual skill scope is **Skills used with this weapon**. Choose **All matching skills while equipped** to include independently learned skills. New weapon effects default to outgoing. New armour effects default to incoming. **Both** counts a self-targeted effect once. Incoming effects normally require the item to be equipped. Test actual events and equipment in Playtest where the game supplies that context.
+- Expand [Matching skills](../../docs/screenshots/game-lab-modifier-targets.png) to check definitions, exclusions and other results. Search by name or reason. Select **Preview with** to change the example. Seeing a match does not imply a character knows that skill. A valid rule with no current matches can be saved. An incomplete rule or missing reference needs correction before publishing.
+
+#### Manage manual groups
+
+Open **Game Data → Mechanics → Groups → + New**. Name a group, choose one member type, describe its purpose and add members. [The group page](../../docs/screenshots/game-lab-manual-groups.png) shows the definitions that use the group. Save the draft to keep the membership. Publish separately.
+
+For example, include Ice Nova and Shield Bash in a Battlemage group even if they have no tags in common. A skill can belong to several groups. Adding a tag never adds a member. Groups cannot contain other groups. To manage membership from a definition, use **Groups** where available or **References**. Confirming a membership change here saves the shared group draft. Follow **Used by** before changing a shared group. Remove references before deleting a group.
+
+Use a group to decide **who qualifies**, a selection for more complex matching and stacking rules to decide **how numerical changes combine**.
+
+#### Review a change before confirming
+
+1. Open a [modifier row](../../docs/screenshots/game-lab-weapon-modifier-list.png). **Edit** opens the local entry. The overlapping documents duplicate it and the bin removes it. Inherited rows show their source and support disabling the whole grant. Older entries without explicit targeting retain their original recipient when you edit a number. Choose **Review and enable explicit targeting** only when you intend to change how the entry works.
+2. **Calculation settings** appears when there is a relevant decision. Check the custom setting count. Reset one setting or all exceptions. Compare adding base points before percentages with adding them after multipliers. Both respect property limits. **Stacking rules** can use automatic matching, a compatible shared group or an explicit exclusion. An exclusion still follows ordinary calculation limits. **Set base** shows classification and priority within that classification. Later bonuses can still change this base.
+3. **What changed?** compares against the value when you opened the editor. On an 80-point axe with a 50% frost bonus, changing 4–10 frost to 6–14 changes the total from 86–95 to 89–101. [Inspect the two changes](../../docs/screenshots/game-lab-weapon-modifier-inspect.png). The direct increase is 2–4 and the frost bonus adds another 1–2. Reopening a confirmed edit starts a new comparison.
+4. **How is the result calculated?** shows sources, damage types, contributions, inactive or suppressed entries and detailed mathematics. Use **Show why** to investigate limits. Click a source for read-only inspection. Follow links and return without closing the edit. **Confirm and inspect** explicitly keeps the change in the draft before leaving for a definition. Saving and publishing remain separate.
+5. Under **Scale from a stat** a factor of 0.5 means half the stat. A formula can also read a wielder stat in place of a fixed parameter. Use **Try example values** to supply external values for both sides of the comparison. Reset individual values or all of them. Only the bindings are saved. The action or effect determines when live values are read.
 
 #### Add frost damage to the Iron great axe
 
@@ -304,7 +337,7 @@ Use a group when several changes to the same stat should compete or share a limi
 
 Use **Edit as a custom formula** to start with the current calculation. In a local expression, `x` and `total` mean the selected total. Available names include `strongest`, `weakest`, `others` (total excluding one strongest), `average`, `count`, `oldest`, `newest`, `remaining` (the combined reduction using remaining percentage) and `rate` (additional strength). For example, `strongest + others * rate / 100`. A linked [formula](#formula-engine-rpg-162) receives the total as x and the corresponding values for declared parameters with those names. Other parameters retain their defaults. Empty groups produce zero. Use matching units and non-negative strengths.
 
-In the modifier editor choose **Stacking groups**, then a cap, maximum count or additional strength. Choose the specific group or use **All**. Per-setting permissions appear under **Advanced settings**. Automatic allows changes. A locked field ignores modifiers. Safety bounds apply last. A finite count rounds to at least one. Use a fixed override to set a specific count on an unlimited group. A character's own bonuses can affect their outgoing effect values. Group settings come from the affected target. Cooperative changes must be supplied explicitly in that target's context. A group never uses an attacker's private limit automatically.
+On a compatible source such as a trait, choose **Stacking groups** in the modifier editor, then a cap, maximum count or additional strength. Choose the specific group or use **All**. Per-setting permissions appear under **Advanced settings**. Automatic allows changes. A locked field ignores modifiers. Safety bounds apply last. A finite count rounds to at least one. Use a fixed override to set a specific count on an unlimited group. A character's own bonuses can affect their outgoing effect values. Group settings come from the affected target. Cooperative changes must be supplied explicitly in that target's context. A group never uses an attacker's private limit automatically.
 
 ## Shared selections (RPG-163)
 
@@ -333,17 +366,17 @@ Choose **+ Local selection** inside a modifier to start privately. **Make reusab
 
 Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. Choose **Skills → Damage Scale**, then **Increase by percentage** and enter **20**.
 
-1. Expand **Targets**, choose **Specific**, then **+ Definition → Heavy attack**. Inspect the matching count. A specific definition follows the skill. A slot follows whichever skill fills it.
+1. Under **Which skills?**, choose **Specific skills**, then **+ Add skill → Heavy attack**. Inspect the matching count. A specific definition follows the skill. A slot follows whichever skill fills it.
 2. **Confirm** adds one local grant to the draft. **Cancel** discards the proposed amount and any new binding. Undo reverses a confirmed owner edit.
 3. Choose **Stats**, Erik and Heavy. Expand **How modifiers change this stat** to switch individual grants off and on for comparison. At the original 100 base damage and Erik's 0% bonus, the result is 120 damage at the same 24 stamina cost. Compare Light attack at 60 and Steel great axe Heavy at 100. Previewing a weapon leaves Erik's equipment intact.
 4. Save the draft to keep it. Review affected definitions before publishing. The example uses an isolated copy. The project still contains the original axes.
 
 ### Selection and activation
 
-- **Specific** selects individual definitions or a move slot. An exact skill stops matching when replaced. A slot keeps matching its replacement. Weapon and armour types start with descendants included. Individual definitions start exact. Toggle this on the selection.
+- **Specific skills** selects individual definitions. Use **Custom selection** to include a move slot. An exact skill stops matching when replaced. A slot keeps matching its replacement. Weapon and armour types start with descendants included. Individual definitions start exact. Toggle this on the selection.
 - **Tags** combines tags inside a group with ANY or ALL. Matching one group is enough. **Custom** also accepts definitions and slots. Exclusions win. Each grant counts once regardless of how many selectors match. Independent grants can contribute separately.
 - **All** must be deliberate. Empty restricted selections remain incomplete drafts. A valid selection with no current matches can publish. Future matches follow the rule. A missing referenced definition requires correction. Review the gained and lost target lists in the publication impact preview.
-- Use **Targets** to choose a source and matching definitions. The source determines when the modifier is active. Put conditional passive bonuses on traits when trait activation is available.
+- Use **Applies to** and the [targeting controls](#choose-who-receives-a-modifier) to choose matching definitions and scope. The source determines when the modifier is active. Put conditional passive bonuses on traits when trait activation is available.
 - For a percentage stat, adding 10 percentage points takes 20% to 30%. Increasing by 10% takes it to 22%. The operation menu also offers multiplication, fixed values and bounds.
 - An empty restricted selection remains an incomplete draft. Check matching definitions before saving.
 

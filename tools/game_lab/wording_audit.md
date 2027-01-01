@@ -4,6 +4,10 @@ RPG-167 · Phase 2, Step 12B.1 · 2027-01-01 · Godot 4.8
 
 The editorial pass and automated checks are complete. An independent player walkthrough is still open. Use the [terminology guide](terminology.md), [six decisions](refinement_checklist.md#game-lab-wording-audit) and [review checklist](README.md#wording-review) for future editors.
 
+## RPG-171 modifier editor
+
+The modifier editor now asks which skills or effects qualify, separates manual membership from stacking rules and names the example definition. Calculation settings describe order and classification. The range example separates direct changes from changes to the frost bonus. The Field Guide explains ownership and lets designers inspect a source before leaving the form. Review these conventions again with the trait and condition editors and test comprehension with other designers.
+
 ## Scope and method
 
 We reviewed the five existing tabs, including specialised editors, shared controls and the Game Data categories in [navigation](navigation.gd). The source inventory covered 41 Game Lab scripts and 34 scripts in the shared Combat Lab beta. A scan found 1,215 candidate lines in 49 scripts with quoted text in control creation, messages or text assignments. These are review locations. A line can have multiple controls and a generated caption may come from a field dictionary. We also reviewed property hints, dropdown choices, example text and representative validation and confirmation paths.

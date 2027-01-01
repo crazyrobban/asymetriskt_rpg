@@ -78,18 +78,6 @@ static func owner_page(ui, owner: String) -> void:
 			if pair[1]:
 				ui._line("From "+book.title(pair[1].id)+"   ·   Manage the whole trait in Traits.")
 				continue
-			if Editor.editable(book,owner,grant):
-				ui._action("Duplicate",310,135,func():
-					book.Local.duplicate_entry(book,owner,"modifiers",grant.id)
-					ui._refresh(),"duplicate_"+grant.id)
-			ui._action("Remove" if grant.source==owner else "Disable",453,139,func():
-				if grant.source==owner:
-					var next: Array = book.values(owner).modifiers.duplicate()
-					next.erase(grant.id)
-					book.edit_field(owner,"modifiers",next)
-				else: book.Entries.enable(book,owner,"modifiers",grant.source,grant.id,false)
-				ui._refresh(),"remove_"+grant.id)
-			ui.y += 40
 	if direct.disabled and ui._fold("disabled_modifiers","Disabled modifiers  (%d)" % direct.disabled.size()):
 		for grant in direct.disabled:
 			ui._action("Re-enable "+Names.title(book,grant.id)+"   ·   "+book.title(grant.source),10,570,func():
@@ -111,7 +99,7 @@ static func describe(ui, grant: Dictionary, assignment: Dictionary, host := "") 
 
 
 static func header(ui) -> void:
-	for column in [[10,205,"MODIFIER"],[223,105,"VALUE"],[330,158,"APPLIES TO"]]:
+	for column in [[10,205,"MODIFIER"],[223,105,"VALUE"],[330,111,"APPLIES TO"]]:
 		ui.label(ui.body,Rect2(column[0],ui.y,column[1],26),column[2],11,ui.GOLD)
 	ui.y += 28
 
@@ -138,8 +126,8 @@ static func row(ui, grant: Dictionary, assignment: Dictionary, host := "") -> vo
 	amount.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	amount.tooltip_text = text+"   ·   "+ui.work.title(assignment.get("id",grant.source))
 	ui.fields["value_"+key] = amount
-	ui.fields["target_"+key] = ui.label(ui.body,Rect2(330,top,158,34),recipient(item.data),14,ui.INK)
-	var edit: Button = ui._action("Locked" if item.locked else "Edit",496,96,expand.bind(ui,item,top+38,false),"edit_"+key)
+	ui.fields["target_"+key] = ui.label(ui.body,Rect2(330,top,106,34),recipient(item.data),14,ui.INK)
+	var edit: Button = ui._action("Locked" if item.locked else "Edit",436,72,expand.bind(ui,item,top+38,false),"edit_"+key)
 	if item.locked:
 		edit.disabled = true
 		edit.tooltip_text = "Controlled by "+ui.work.title(assignment.get("id",grant.source))
@@ -147,6 +135,25 @@ static func row(ui, grant: Dictionary, assignment: Dictionary, host := "") -> vo
 		edit.draw.connect(func():
 			edit.draw_arc(Vector2(15,15),4,PI,TAU,12,ui.GOLD,2,true)
 			edit.draw_rect(Rect2(9,15,12,9),ui.GOLD))
+	if host and not assignment:
+		var book = ui.work
+		var icons := preload("res://tools/game_lab/row_actions.gd")
+		if Editor.editable(book,host,grant):
+			var copy: Button = ui._action("",514,36,func():
+				book.Local.duplicate_entry(book,host,"modifiers",grant.id)
+				ui._refresh(),"duplicate_"+grant.id)
+			icons.decorate(copy,false,item.title)
+		if grant.source==host:
+			var remove: Button = ui._action("",556,36,func():
+				var next: Array = book.values(host).modifiers.duplicate()
+				next.erase(grant.id)
+				book.edit_field(host,"modifiers",next)
+				ui._refresh(),"remove_"+grant.id)
+			icons.decorate(remove,true,item.title)
+		else:
+			ui._action("Disable",514,78,func():
+				book.Entries.enable(book,host,"modifiers",grant.source,grant.id,false)
+				ui._refresh(),"remove_"+grant.id)
 	ui.y += 42
 
 

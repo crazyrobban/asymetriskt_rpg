@@ -4,7 +4,41 @@ extends RefCounted
 const P := preload("res://game_data/condition_values.gd")
 
 
+## Group members and selectors store definition UUIDs. The member list lives
+## only in its group, so edits take effect on the next evaluation.
+static func groups_for(book, kind: String) -> Array:
+	return book.ids("Groups").filter(func(k): return book.values(k).member_type==kind)
+
+
+static func group_issue(book, kind: String, entry: Dictionary) -> String:
+	if not entry.groups: return "Choose at least one group"
+	for uuid in entry.groups:
+		var id: String = book.Targets.name_for(book,uuid)
+		if book.record(id).get("kind")!="Groups": return "Missing group"
+		if book.values(id).member_type!=kind: return "Choose a group of "+kind.to_lower()
+	return ""
+
+
+static func set_member(book, group: String, id: String, include: bool) -> bool:
+	var data: Dictionary = book.values(group)
+	if not data.has("members") or book.record(id).get("kind")!=data.member_type or id.begins_with("@"): return false
+	var members: Array = data.members.duplicate()
+	var uuid: String = book.rows[id].uuid
+	if (uuid in members)==include: return false
+	if include: members.append(uuid)
+	else: members.erase(uuid)
+	book.checkpoint()
+	book.rows[group].fields.members = members
+	return true
+
+
 static func matches(book, entry: Dictionary, id: String, slot: String, tags: Array) -> bool:
+	if entry.has("groups"):
+		if not entry.groups: return false
+		var belongs := func(uuid):
+			var group: String = book.Targets.name_for(book,uuid)
+			return book.record(id).get("uuid") in book.values(group).get("members",[])
+		return entry.groups.all(belongs) if entry.get("all",false) else entry.groups.any(belongs)
 	if entry.has("slot"): return slot == entry.slot
 	if entry.has("tags"):
 		if not entry.tags: return false
@@ -64,7 +98,10 @@ static func issue(book, data: Dictionary) -> String:
 		return "Set activation on the modifier"
 	for entry in cfg.include + cfg.exclude:
 		if entry.has("slot"): return "Select move slots on the modifier"
-		if entry.has("tags"):
+		if entry.has("groups"):
+			var error := group_issue(book,cfg.kind,entry)
+			if error: return error
+		elif entry.has("tags"):
 			if not entry.tags: return "Empty tag group"
 			for uuid in entry.tags:
 				if book.record(book.Targets.name_for(book, uuid)).get("kind") != "Tags": return "Missing selection tag"
@@ -88,6 +125,15 @@ static func issue(book, data: Dictionary) -> String:
 static func validate(book, draft: bool) -> String:
 	for id in book.rows:
 		var row: Dictionary = book.rows[id]
+		if row.kind=="Groups":
+			var group: Dictionary = book.values(id)
+			if row.parent: return "Groups cannot inherit members"
+			var seen := {}
+			for uuid in group.members:
+				if not uuid is String or seen.has(uuid): return "Invalid or duplicate group member"
+				var member: String = book.Targets.name_for(book,uuid)
+				if book.record(member).get("kind")!=group.member_type: return "Check members of "+book.title(id)
+				seen[uuid] = true
 		var ids := [id] if row.kind == "Selections" else []
 		for token in row.get("local_entries", {}):
 			if row.local_entries[token].kind == "Selections": ids.append(token)

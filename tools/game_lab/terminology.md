@@ -20,6 +20,9 @@ Use **Damage**, **Armour**, **Weight**, **Duration**, **Cooldown**, **Skill**, *
 | Local | Stored inside the definition that uses it. | A local condition belongs to Frostbite. |
 | Reusable | A separate definition that several entries can link to. | Frostbite and Ice Nova can share a condition. |
 | Trait | Grants a capability or property. An optional condition controls when the trait is active. | Cold Blooded grants bonus damage against Chilled enemies. |
+| Group | A manually maintained collection of one kind of definition. | Breath attacks includes Fire Breath and Frost Breath. |
+| Stacking rules | How matching numerical changes combine. | Only the strongest bonus applies. |
+| Matching skills | Skill definitions that pass the current filters. | A match can exist before a character learns it. |
 | Modifier | Changes a number while its source is active. | A ring adds 5 Strength. An axe adds 4–10 frost damage. |
 | Trigger | The event that starts a check or action. | When Frostbite hits an enemy. |
 | Condition | A requirement that must be met. | The enemy is Chilled. |

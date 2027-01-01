@@ -1,4 +1,5 @@
 extends "res://tools/game_lab/motion_editor.gd"
+const ManualGroups := preload("res://tools/game_lab/manual_groups.gd")
 
 var choice := AcceptDialog.new()
 var chooser: OptionButton
@@ -71,6 +72,7 @@ func details() -> void:
 	if category == "Stats": tabs.append("Stat rules")
 	elif category in Book.Owners.OWNERS: tabs.append("Stats")
 	if category == "Modifiers" or book.properties(category).has("modifiers"): tabs.append("Modifiers")
+	if category not in ["Groups","Modifiers"] and not characters and not category in ["Weapons","Weapon types","Armour","Armour types","Materials"] and tabs.size()<7: tabs.append("Groups")
 	if not section in tabs: section = "Properties"
 	var flags := Book.Work.list(book, selected)
 	var badge := button(nav, Rect2(125, 11, 51, 32), "• " + str(flags.size()) if flags else "Flag", func():
@@ -124,6 +126,7 @@ func details() -> void:
 			else: properties(row)
 		"Proficiency": _character_scores()
 		"Moveset": moveset(row)
+		"Groups": ManualGroups.memberships(self)
 		"References": references()
 		"Inspect": inspect()
 		"Stats", "Stat rules": stat_editor.draw(self)
@@ -288,6 +291,9 @@ func _armour_overview(row: Dictionary) -> void:
 
 
 func properties(row: Dictionary) -> void:
+	if category=="Groups":
+		ManualGroups.page(self)
+		return
 	if book.properties(category).has("tags"):
 		btn(16, 750, ("− " if show_tags else "+ ") + "Tag sources and inheritance" + (" · Material" if category in ["Weapons","Weapon types"] else ""), func():
 			show_tags = not show_tags
@@ -828,6 +834,7 @@ func replace_slot(id: String, add: bool) -> void:
 
 
 func references() -> void:
+	if category not in ["Groups","Modifiers"]: ManualGroups.memberships(self)
 	var row: Dictionary = book.rows[selected]
 	var toggle := btn(17, 754, "Technical information   " + ("⌄" if technical_open else "›"), func():
 		technical_open = not technical_open

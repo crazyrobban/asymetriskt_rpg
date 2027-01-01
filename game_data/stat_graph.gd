@@ -45,6 +45,22 @@ func _formula(mod: Dictionary, x: float) -> Dictionary:
 	if not programs.has(id):
 		programs[id] = book.Formulas.compile_formula(book, book.values(id), [id])
 	var params: Dictionary = book.Formulas.Math.parameters(mod.get("arguments",""))
+	for link in mod.get("argument_sources",[]):
+		if not link is Dictionary or not link.get("uuid") is String or not link.get("key") is String:
+			result.unavailable = "Invalid formula parameter source"
+			return result
+		var stat: String = book.Targets.name_for(book,link.uuid)
+		var input = _base(actor,stat)
+		if input==null:
+			result.unavailable = "Needs the wielder’s "+book.title(stat)
+			return result
+		if mod.get("read_value","Effective")!="Base":
+			var resolved := resolve(actor,stat,mod.get("read_value")=="Persistent")
+			if not resolved or resolved.has("problem"):
+				result.unavailable = "Check formula dependency on "+book.title(stat)
+				return result
+			input = resolved.effective
+		params.values[link.key] = input
 	var output: Dictionary = params if params.error else book.Formulas.Math.evaluate(programs[id], x, params.values, true)
 	if output.error:
 		result.unavailable = book.title(id) + " / " + output.error
@@ -128,9 +144,12 @@ func resolve(owner: String, stat: String, persistent := false) -> Dictionary:
 	if ranges:
 		var upper := _endpoint(base,cfg,pairs,true)
 		if upper.effective < result.effective:
+			upper.upper_lines = result.lines
 			upper.maximum = result.effective
 			result = upper
-		else: result.maximum = upper.effective
+		else:
+			result.upper_lines = upper.lines
+			result.maximum = upper.effective
 		result.display += "–"+String.num(result.maximum,cfg.decimals)
 	result.stat = stat
 	result.owner = owner
@@ -166,6 +185,9 @@ static func validate(book) -> String:
 			for grant in book.Entries.resolve(book, id, "modifiers").active:
 				mods.append(book.Targets.merge(book.values(grant.id), grant.params))
 		for mod in mods:
+			if mod.read_value!="Base":
+				for stat in book.Formulas.source_ids(book,mod):
+					edges.get_or_add([mod.targeting.get("kind",kind),mod.stat],[]).append(["Characters",stat])
 			if mod.scale_stat and mod.read_value != "Base":
 				var target: String = mod.targeting.get("kind", "")
 				if not target: target = "Characters" if mod.recipient == "Wielder" else kind

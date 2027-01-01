@@ -23,7 +23,8 @@ static func _amount(line: Dictionary, rng: RandomNumberGenerator) -> Vector2:
 	return Vector2(Rules.endpoint(mod,false),Rules.endpoint(mod,true))*(-1 if mod.operation=="Subtract" else 1)
 
 
-static func _record(line: Dictionary, basis: Vector2, delta: Vector2) -> void:
+static func _record(line: Dictionary, basis: Vector2, delta: Vector2, origin: String, dest: String) -> void:
+	line.parts.append({"origin":origin,"type":dest,"base":basis,"delta":delta})
 	line.matched = true
 	line.low += delta.x
 	line.high += delta.y
@@ -34,19 +35,21 @@ static func _record(line: Dictionary, basis: Vector2, delta: Vector2) -> void:
 static func resolve(report: Dictionary, primary: String, rng: RandomNumberGenerator) -> void:
 	var base: Dictionary = report.base_row
 	var start := {primary:Vector2(base.total,base.get("calculation",{}).get("maximum",base.total))}
+	report.primary = primary
 	report.starting_types = []
 	report.bonus_types = []
 	var rates := []
 	var transfers := []
 	var points := []
 	for line in report.rules:
+		line.parts = []
 		if line.reason: continue
 		line.value = _amount(line,rng)
 		var data: Dictionary = line.data
 		match data.damage_rule:
 			"Add damage":
 				_add(start,data.damage_type,line.value)
-				_record(line,Vector2.ZERO,line.value)
+				_record(line,Vector2.ZERO,line.value,data.damage_type,data.damage_type)
 				report.sources.get_or_add(data.damage_type,[]).append(line.id)
 			"Points": points.append(line)
 			"Increase or decrease": rates.append(line)
@@ -58,7 +61,7 @@ static func resolve(report: Dictionary, primary: String, rng: RandomNumberGenera
 		for line in points:
 			if not _matches(line.data.damage_source,source): continue
 			pool += line.value
-			_record(line,initial,line.value)
+			_record(line,initial,line.value,source,source)
 		pool = pool.max(Vector2.ZERO)
 		if pool.y<=0:
 			_portion(report,source,source,pool,rates)
@@ -80,7 +83,7 @@ static func resolve(report: Dictionary, primary: String, rng: RandomNumberGenera
 				report.conflict = report.conflict or line.limited
 				left -= pool*share
 			var moved := pool*share
-			_record(line,pool,moved)
+			_record(line,pool,moved,source,line.data.damage_type)
 			report.sources.get_or_add(line.data.damage_type,[]).append(line.id)
 			_portion(report,source,line.data.damage_type,moved,rates)
 		_portion(report,source,source,left.max(Vector2.ZERO),rates)
@@ -106,7 +109,7 @@ static func _portion(report: Dictionary, source: String, dest: String, initial: 
 		percent += line.value
 		var floor_rate := Vector2(-100,-100)
 		if percent.x < -100 or percent.y < -100: line.limited = true
-		_record(line,initial,initial*(percent.max(floor_rate)-before.max(floor_rate))/100.0)
+		_record(line,initial,initial*(percent.max(floor_rate)-before.max(floor_rate))/100.0,source,dest)
 		var origins: Array = report.sources.get_or_add(dest,[])
 		if line.id not in origins: origins.append(line.id)
 	var amount := initial*(Vector2.ONE+percent/100.0).max(Vector2.ZERO)

@@ -52,6 +52,7 @@ static func title(book, token: String) -> String:
 static func field_links(book, kind: String, fields: Dictionary, defaults := false) -> Array:
 	var result := []
 	if kind == "Conditions": book.Conditions.references(book,fields.get("logic",{}),result)
+	if kind == "Modifiers": result.append_array(book.Formulas.source_ids(book,fields))
 	if kind == "Selections": result.append_array(book.Selections.stat_links(book, fields))
 	if kind in ["Modifiers","Selections"] and fields.has("targeting") and book.Targets.valid(book, fields.targeting):
 		result.append_array(book.Targets.references(book, fields.targeting))

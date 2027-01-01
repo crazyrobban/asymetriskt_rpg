@@ -35,6 +35,12 @@ For a new mechanic or a significant extension, cover these seven questions in th
 
 For [selection and targeting](tools/game_lab/selection_and_targeting.md), let providers supply candidates and context, shared rules select them and the consuming mechanic act on the result. Keep live state off shared definitions. Use Godot for spatial queries when a consumer needs them. Preserve independent grants even when they refer to the same definition.
 
+### Game Lab designer control
+
+The designer stays in control. A designer should be able to tell what they are editing, what they can do, how and why to do it, who else is affected, what changed, why something did not work and how to undo it without consulting a manual. This takes precedence over individual layout conventions.
+
+Follow the [interface principles](tools/game_lab/README.md#designer-control) and [usability check](tools/game_lab/refinement_checklist.md#designer-control) for every Game Lab editor. Prioritise clarity, control, guidance, transparency, discoverability, immediate feedback, reversibility, consistency, context and visible ownership. Keep shared features modular. Use the responsible system’s calculations and explanations. Opening or inspecting an existing definition must never silently change its behaviour or migrate incompatible choices.
+
 ### Gameplay modifier support
 
 Follow the [modifier editor architecture and scope](tools/game_lab/modifier_editor_scope.md). Keep the definitions of operations, value types, targets and compatibility independent of saved modifier instances. Generate compatible choices from the owner's context and the available stats, properties and damage types, even with zero completed modifiers. New modifiers belong to their owner. Reuse through inheritance, traits, formulas and selections. Keep the underlying numerical and targeting capabilities when retiring the standalone library.

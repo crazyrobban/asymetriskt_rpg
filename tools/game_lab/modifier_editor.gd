@@ -18,6 +18,10 @@ var inline_ui
 var panel: Panel
 var exit_card: Callable
 var choosing := false
+const Inputs := preload("res://tools/game_lab/modifier_inputs.gd")
+const Settings := preload("res://tools/game_lab/modifier_settings.gd")
+const Audience := preload("res://tools/game_lab/modifier_audience.gd")
+var audience := Audience.new()
 const Picker := preload("res://tools/game_lab/modifier_picker.gd")
 var picker := Picker.new()
 var filters_button: Button
@@ -30,13 +34,16 @@ var amount_input: SpinBox
 var comparison := {}
 var apply_button: Button
 var current_key := ""
-var amount_hint: Label
+var explanation_y := 0
+var reading: Book
+var inspector := preload("res://tools/game_lab/modifier_inspection.gd").new()
+const Report := preload("res://game_data/modifier_report.gd")
 var suggestions: Control
 var sign_index := 0
 var actions_y := 0
 var decreasing := false
 var sample_values := {}
-var last_input := ""
+var legacy_target := false
 
 
 func _init() -> void:
@@ -91,9 +98,9 @@ func _open(book: Book, owner: String, use: Dictionary) -> void:
 	inherited = {}
 	pending_selections = {}
 	sample_values = {}
-	last_input = ""
 	decreasing = false
 	picker = Picker.new()
+	audience = Audience.new()
 	sign_index = 0
 	mod = {}
 	custom_title = ""
@@ -109,6 +116,7 @@ func _open(book: Book, owner: String, use: Dictionary) -> void:
 	var target: String = T.TYPES.get(kind,kind)
 	if target not in T.KINDS: target = "Characters"
 	cfg = mod.targeting
+	legacy_target = not grant.is_empty() and cfg.is_empty()
 	if not cfg:
 		cfg = T.rule("Characters" if grant and mod.recipient=="Wielder" else target)
 		mod.targeting = cfg
@@ -120,6 +128,8 @@ func _open(book: Book, owner: String, use: Dictionary) -> void:
 
 
 func close() -> void:
+	inspector.close()
+	reading = null
 	if inline_ui:
 		exit_card.call()
 		return
@@ -141,7 +151,12 @@ func _write(book: Book) -> void:
 	var caption := custom_title.strip_edges()
 	if grant:
 		var record := book.record(grant.id)
-		record.fields = data
+		if legacy_target:
+			# Preserve the legacy recipient, activation and the original sparse fields.
+			for key in ["amount","amount_max"]:
+				if mod[key]!=baseline.values(grant.id)[key]: record.fields[key] = mod[key]
+		else:
+			record.fields = data
 		record.title = caption
 	else: Book.Local.add(book,host_id,"modifiers",data,caption)
 	Book.Local.prune(book,book.rows[host_id])
@@ -191,13 +206,23 @@ func _change_kind(kind: String) -> void:
 		mod.targeting = cfg
 		mod.damage_mode = "None"
 	picking_kind = kind
+	audience = Audience.new()
 	choosing = false
 	draw()
 
 
 func choose(item: Dictionary) -> void:
+	var prior := mod.duplicate()
+	var prior_audience = audience
 	if cfg.kind!=picking_kind:
-		cfg = T.rule(picking_kind)
+		if mod.stat and (cfg!=T.rule(cfg.kind) or mod.selection) and not folded.get("new_target",false):
+			_ask("Change the target?","The previous filters, exclusions and scope will be cleared. Cancel to keep them.",func():
+				folded.new_target = true
+				choose(item))
+			return
+		folded.erase("new_target")
+		audience = Audience.new()
+		cfg = Audience.fresh(work.rows[host_id].kind,picking_kind)
 		mod.selection = ""
 	mod.targeting = cfg
 	var first_property: bool = not mod.stat
@@ -219,6 +244,23 @@ func choose(item: Dictionary) -> void:
 	elif typed!=was_typed and index>=4:
 		index = 0
 	_set_operation(index,typed)
+	var incompatible := Settings.incompatible(work,mod)
+	if incompatible:
+		var proposal := mod.duplicate()
+		var next_audience = audience
+		audience = prior_audience
+		mod = prior
+		cfg = mod.targeting
+		decreasing = sign_index==3
+		_ask("Reset incompatible settings?","This property needs different settings. Reset "+", ".join(incompatible)+"?",func():
+			audience = next_audience
+			mod = proposal
+			cfg = mod.targeting
+			decreasing = index==3
+			for key in incompatible: Settings.reset(mod,key)
+			choosing = false
+			draw())
+		return
 	choosing = false
 	draw()
 
@@ -232,10 +274,11 @@ func _clear(node: Node) -> void:
 func _picker() -> void:
 	picker.index(work,picking_kind,options_list)
 	_label("Applies to")
-	var names := T.KINDS.duplicate()
-	if weapon: names[names.find("Weapons")] = "This weapon type" if work.rows[weapon].kind=="Weapon types" else "This weapon"
-	names[names.find("Characters")] = "Wielder" if weapon else "Characters"
-	_choice(163,270 if inline_ui else 381,names,T.KINDS.find(picking_kind),func(i): _pick_kind(T.KINDS[i]))
+	var owner: String = work.rows[host_id].kind
+	var kinds := Audience.targets(owner)
+	if picking_kind not in kinds: kinds.append(picking_kind)
+	var names := kinds.map(func(k): return Audience.caption(owner,k))
+	_choice(163,270 if inline_ui else 381,names,kinds.find(picking_kind),func(i): _pick_kind(kinds[i])).name = "AppliesTo"
 	y += 42
 	search = LineEdit.new()
 	search.name = "PropertySearch"
@@ -302,10 +345,6 @@ func _set_operation(i: int, typed: bool) -> void:
 		mod.damage_mode = Picker.TRANSFERS.keys()[i-4] if i>=4 else "Adjust"
 	decreasing = i==3
 	mod.operation = "Percent" if typed and i>=4 else OPS[i]
-	if typed or mod.operation not in ["Add","Subtract"]: mod.stage = "Automatic"
-	if mod.operation!="Set base":
-		mod.force_base = false
-		mod.polarity = "Automatic"
 	if (i==3)!=(sign_index==3):
 		var lower: float = mod.amount
 		mod.amount = -mod.amount_max if mod.ranged else -lower
@@ -332,10 +371,12 @@ func _operation() -> void:
 			folded.operations = true
 			draw()
 			return
+		var previous := mod.duplicate()
 		_set_operation(i,typed)
-		if picker.filter.filters.has("Operation"):
-			picker.filter.filters.Operation = (Picker.BASIC.keys()+(Picker.TRANSFERS.keys() if typed else Picker.ADVANCED.keys()))[i]
-		draw())
+		var proposal := mod.duplicate()
+		mod = previous
+		decreasing = sign_index==3
+		try_settings(proposal,i)).name = "Operation"
 	y += 39
 	if typed and sign_index>=4:
 		_label("New type")
@@ -347,14 +388,20 @@ func _operation() -> void:
 	var kinds := ["Fixed","Range","Scaled","Formula"]
 	_label("Value")
 	_choice(163,381,["Fixed amount","Minimum to maximum","Scale from a stat","Use a formula"],kinds.find(value_kind),func(i):
-		value_kind = kinds[i]
-		mod.ranged = value_kind=="Range"
-		if mod.ranged: mod.amount_max = mod.amount
-		if value_kind!="Formula":
-			mod.formula = ""
-			mod.arguments = ""
-		if value_kind not in ["Scaled","Formula"]: mod.scale_stat = ""
-		draw())
+		var change := func():
+			value_kind = kinds[i]
+			mod.ranged = value_kind=="Range"
+			if mod.ranged: mod.amount_max = mod.amount
+			if value_kind!="Formula":
+				mod.argument_sources = []
+				mod.formula = ""
+				mod.arguments = ""
+			if value_kind not in ["Scaled","Formula"]: mod.scale_stat = ""
+			draw()
+		if value_kind!=kinds[i] and (mod.formula or mod.ranged or (mod.scale_stat and kinds[i] not in ["Scaled","Formula"])):
+			draw()
+			_ask("Change the value type?","This clears the current range or calculation settings for this value. Cancel to keep them.",change)
+		else: change.call())
 	y += 39
 	if not (mod.formula and mod.scale_stat):
 		_label("Min  /  Max" if mod.ranged else ("Input" if mod.formula else ("Factor" if value_kind=="Scaled" else "Amount")))
@@ -378,25 +425,52 @@ func _operation() -> void:
 	y += 36
 
 
+func help_line(message: String, color := DIM) -> void:
+	var note := label(body,Rect2(18,y,528,24),message,13,color)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.tooltip_text = message
+	y += 24 if message.length()<72 else 44
+
+
+func inspect(id: String, reason := "") -> void:
+	inspector.show_entry(self,id,reason)
+
+
 func draw() -> void:
-	if last_input!=mod.scale_stat:
-		if last_input: sample_values.clear()
-		last_input = mod.scale_stat
+	inspector.close()
 	_clear(body)
 	_clear(preview)
 	_clear(results)
 	y = 8
 	if choosing:
+		if mod.stat and not legacy_target:
+			_button(18,134,"‹ Keep property",func():
+				picking_kind = cfg.kind
+				choosing = false
+				draw())
+			y += 39
 		_picker()
 		return
+	if legacy_target:
+		help_line("Older modifier. Edit the amount or name here. Its original target stays unchanged.",GOLD)
+		_button(18,526,"Review and enable explicit targeting…",func():
+			_ask("Use explicit targeting?","The proposed target is "+cfg.kind+". Review the target and calculation, then confirm to update this entry. Cancel leaves it untouched.",func():
+				legacy_target = false
+				draw()))
+		y += 39
 	_label("Property")
-	var target: String = "Wielder" if cfg.kind=="Characters" and weapon else cfg.kind
-	_button(163,381,target+"   /   "+Names.property(work,mod)+"   ›",_pick_kind.bind(cfg.kind))
+	var target := Audience.caption(work.rows[host_id].kind,cfg.kind)
+	_button(163,381,target+"   /   "+Names.property(work,mod)+"   ›",_pick_kind.bind(cfg.kind)).disabled = legacy_target
 	y += 40
+	if not legacy_target: audience.draw(self)
 	_operation()
-	if value_kind in ["Scaled","Formula"]:
+	if value_kind in ["Scaled","Formula"] and not legacy_target:
 		_scaling()
 		if value_kind=="Formula": _formulas()
+	if legacy_target:
+		for control in body.get_children():
+			if control is OptionButton: control.disabled = true
+			elif control is Button and not control.text.begins_with("Review and enable"): control.disabled = true
 	_label("Name")
 	title_input = LineEdit.new()
 	title_input.max_length = 55
@@ -406,6 +480,7 @@ func draw() -> void:
 	title_input.text_changed.connect(func(value): custom_title = value)
 	put(body,title_input,Rect2(163,y,381,34))
 	y += 42
+	Inputs.examples(self)
 	if inline_ui:
 		details = label(body,Rect2(18,y,535,40),"",14,MINT)
 		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -415,73 +490,33 @@ func draw() -> void:
 	else:
 		details = label(preview,Rect2(18,12,535,134),"",16,MINT)
 		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var applies: String = work.title(mod.selection) if mod.selection else cfg.mode
-	if cfg.mode=="All" and not mod.selection and weapon and cfg.kind=="Weapons": applies = "This weapon"
-	if _fold("targets","Targets   ·   "+applies):
-		_membership()
-		_selection()
-		var matches := []
-		for id in work.ids(cfg.kind):
-			if T.selected(work,mod,id).state=="Applied": matches.append(work.title(id))
-		if _fold("matches","Matching definitions   ·   "+str(matches.size())):
-			for title in matches:
-				_label(title,INK,18,530)
-				y += 34
-		_setting("reach","Source",T.REACH)
-		if cfg.reach in ["Sources","Source tags"]: _list("sources","Source")
-		if cfg.kind=="Effects": _setting("direction","Direction",T.DIRECTIONS)
-	if _fold("calculation","Advanced   ·   "+Calc.stage(mod)):
-		_advanced()
-	if _fold("explain","Calculation and interactions"):
-		amount_hint = label(body,Rect2(18,y,535,105),"",14,DIM)
-		amount_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		y += 110
-	else: amount_hint = null
-	_layout(y+3)
 	_preview()
 
 
-func _advanced() -> void:
-	if mod.damage_mode=="None":
-		if mod.operation in ["Add","Subtract"]: _calculation_option("stage","Apply during",Calc.STAGES)
-		if mod.operation=="Set base":
-			_calculation_option("polarity","Type",Calc.TYPES)
-			_button(163,381,"Force within this type   ·   "+("On" if mod.force_base else "Off"),func():
-				mod.force_base = not mod.force_base
-				draw())
-			y += 39
-		var groups := work.ids(Book.Groups.KIND).filter(func(k): return Book.Groups.compatible(work.values(k),mod))
-		if groups or mod.stack_group:
-			if mod.stack_group and mod.stack_group not in groups: groups.append(mod.stack_group)
-			_label("Stacking group")
-			_choice(163,381,["Automatic","Exclude from groups"]+groups.map(work.title),0 if mod.assignment=="Automatic" else (1 if mod.assignment=="Excluded" else groups.find(mod.stack_group)+2),func(i):
-				mod.assignment = "Automatic" if i==0 else ("Excluded" if i==1 else "Manual")
-				mod.stack_group = groups[i-2] if i>=2 else ""
-				draw())
-			y += 39
-	if mod.scale_stat and (mod.scale_owner=="Wielder" or cfg.kind=="Characters"):
-		var id: String = mod.scale_stat
-		_label("Example input")
-		if id in sample_values:
-			var example := SpinBox.new()
-			example.min_value = work.values(id).minimum
-			example.max_value = work.values(id).maximum
-			example.step = 0.1
-			example.value = sample_values[id]
-			example.value_changed.connect(func(n):
-				sample_values[id] = n
-				_preview())
-			put(body,example,Rect2(163,y,196,33))
-			_button(368,176,"Clear example",func():
-				sample_values.clear()
-				draw())
-		else:
-			_button(163,381,"Try a temporary "+work.title(id)+" value",func():
-				sample_values[id] = work.values(id).base
-				draw())
-		y += 39
-	_label("Timing   ·   Automatic. The action or effect decides when to read the value.",DIM,18,540)
-	y += 36
+func try_settings(proposed: Dictionary, index := -1) -> void:
+	var incompatible := Settings.incompatible(work,mod.merged(proposed,true))
+	var apply := func():
+		mod.merge(proposed,true)
+		for key in incompatible: Settings.reset(mod,key)
+		if index>=0:
+			decreasing = index==3
+			if picker.filter.filters.has("Operation"):
+				picker.filter.filters.Operation = (Picker.BASIC.keys()+(Picker.TRANSFERS.keys() if mod.damage_mode!="None" else Picker.ADVANCED.keys()))[index]
+		draw()
+	if incompatible:
+		draw()
+		_ask("Reset incompatible settings?","Changing this option will reset "+", ".join(incompatible)+". Cancel to keep your current choices.",apply)
+	else: apply.call()
+
+
+func stage_result(stage: String) -> Dictionary:
+	var draft := Book.new(false)
+	draft.install(baseline.snapshot())
+	var saved: String = mod.stage
+	mod.stage = stage
+	_write(draft)
+	mod.stage = saved
+	return _read(draft)
 
 
 func _scaling() -> void:
@@ -492,7 +527,6 @@ func _scaling() -> void:
 	_label("Read stat")
 	_choice(163,381,ids.map(func(k): return work.title(k) if k else ("Fixed input" if value_kind=="Formula" else "Choose a stat")),ids.find(mod.scale_stat),func(i):
 		mod.scale_stat = ids[i]
-		sample_values.clear()
 		draw())
 	y += 39
 	if mod.scale_stat:
@@ -518,9 +552,16 @@ func _formulas() -> void:
 	if mod.formula not in ids: ids.append(mod.formula)
 	_label("Formula")
 	_choice(163,381,ids.map(func(k): return work.title(k) + ("   ·   Local" if k.begins_with("@") else "   ·   Shared") if k else "Standard calculation"),ids.find(mod.formula),func(i):
-		if mod.formula != ids[i]: mod.arguments = ""
-		mod.formula = ids[i]
-		draw())
+		if mod.formula==ids[i]: return
+		var change := func():
+			mod.arguments = ""
+			mod.argument_sources = []
+			mod.formula = ids[i]
+			draw()
+		if mod.arguments or mod.argument_sources:
+			draw()
+			_ask("Switch formulas?","The new formula will use its own parameters. Cancel to keep your current choices.",change)
+		else: change.call())
 	_restore("formula",mod,inherited)
 	y += 39
 	var preset := 0
@@ -543,6 +584,7 @@ func _formulas() -> void:
 	if defaults.error or args.error: return
 	for key in defaults.values:
 		_label(key.capitalize(),GOLD if key in args.values else DIM)
+		if Inputs.argument(self,key): continue
 		var field := SpinBox.new()
 		field.min_value = -1e12
 		field.max_value = 1e12
@@ -564,6 +606,7 @@ func _formulas() -> void:
 
 
 func _preview() -> void:
+	inspector.close()
 	title_input.placeholder_text = Names.suggest(work,mod).left(55)
 	mod.input_mode = value_kind
 	var problem := T.issue(work,mod)
@@ -574,11 +617,13 @@ func _preview() -> void:
 	_write(draft)
 	if not problem: problem = Book.Graph.validate(draft)
 	comparison = {}
-	var hint := "Confirm keeps this change in the draft. Save the owner to keep it."
+	var hint := "Confirm updates this draft. Save "+work.title(host_id)+" to keep it."
 	if mod.stage=="Final": hint = "Final adds points after multipliers."
 	if problem:
 		summary.text = "Error   ·   "+problem
 		details.text = "You can keep this draft. Resolve the error before publishing."
+		details.add_theme_color_override("font_color",RED)
+		_feedback()
 		return
 	var before := Book.new(false)
 	before.install(baseline.snapshot())
@@ -586,22 +631,40 @@ func _preview() -> void:
 	var left := _read(before)
 	var right := _read(draft)
 	var note: String = right.get("note","")
-	if sample_values: hint = "Temporary example. The example input won’t be saved."
+	if sample_values: hint = "Temporary example. These inputs won’t be saved."
 	if note: hint = note
-	if mod.stage=="Final" and note: hint += " Final adds points after multipliers."
 	summary.text = hint
-	if right.has("low"):
+	if right.has("low") and left.has("low"):
 		var unit: String = work.values(mod.stat).unit
 		var change: float = right.low - left.low
 		var delta: float = right.high - left.high
 		var difference := _range(change,delta,true)
 		var heading_text: String = right.get("title",Names.property(work,mod))
+		if sample_values or not T.compatible(cfg.kind,work.rows[host_id].kind): heading_text = "Example · "+heading_text
 		details.text = heading_text+"    "+_range(left.low,left.high)+" → "+_range(right.low,right.high)+" "+unit+"    ("+difference+")"
 		var helps: bool = work.Owners.policy(work,mod.stat).higher
-		var tone := DIM if is_zero_approx(change) and is_zero_approx(delta) else (MINT if (change+delta>0)==helps else RED)
+		var tone := DIM if change*delta<0 or (is_zero_approx(change) and is_zero_approx(delta)) else (MINT if (change+delta>0)==helps else RED)
 		details.add_theme_color_override("font_color",tone)
 		comparison = {"before":left,"after":right}
 	else: details.text = "No matching value on this owner. Check the target and required properties."
+	reading = draft
+	var editing: String = grant.get("id","")
+	if not editing: editing = draft.values(host_id).modifiers.back()
+	comparison.editing = editing
+	comparison.report = Report.compare(draft,left,right,editing)
+	for line in right.get("calc",{}).get("lines",[]):
+		if line.origin==editing:
+			comparison.current = line
+
+	if not comparison.report.notice and right.has("low") and left.has("low") and is_equal_approx(right.low,left.low) and is_equal_approx(right.high,left.high) and not grant:
+		if not mod.amount and not mod.ranged and not mod.formula: hint = "Enter an amount to see how this change affects the result."
+		elif not note: hint = "No change in this example. Check the calculation and any limits."
+		if mod.stage!="Final": summary.text = hint
+	if comparison.report.notice:
+		summary.text = comparison.report.notice
+		details.add_theme_color_override("font_color",GOLD)
+	if mod.stage=="Final" and not "after multipliers" in summary.text: summary.text += " Added after multipliers."
+	_feedback()
 	var explanation: String = right.get("trace","")
 	for id in right.get("related",{}):
 		if not left.get("related",{}).has(id): continue
@@ -610,12 +673,7 @@ func _preview() -> void:
 		if previous.effective==current.effective and previous.maximum==current.maximum: continue
 		explanation += "\n"+work.title(id)+"   "+_range(previous.effective,previous.maximum)+" → "+_range(current.effective,current.maximum)+" "+work.values(id).unit
 	if right.get("note","").begins_with("Inactive"): details.add_theme_color_override("font_color",GOLD)
-	if not explanation: explanation = "This entry changes an existing value. A trait can add the missing property."
-	if amount_hint:
-		amount_hint.clip_text = true
-		amount_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		amount_hint.text = explanation
-		amount_hint.tooltip_text = explanation
+	if not explanation: explanation = "Inspect the matching definitions and check the property requirements."
 	if not inline_ui:
 		_clear(results)
 		var guide := label(results,Rect2(18,8,521,255),explanation,15,DIM)
@@ -624,10 +682,22 @@ func _preview() -> void:
 		results.custom_minimum_size = Vector2(539,270)
 
 
+func _feedback() -> void:
+	for child in body.get_children():
+		if child.has_meta("feedback"):
+			body.remove_child(child)
+			child.queue_free()
+	var start := body.get_child_count()
+	var pos := y
+	if not legacy_target: Settings.draw(self)
+	preload("res://tools/game_lab/modifier_breakdown.gd").draw(self)
+	_layout(y+3)
+	y = pos
+	for i in range(start,body.get_child_count()): body.get_child(i).set_meta("feedback",true)
+
+
 func _range(a: float,b: float,signed := false) -> String:
-	var low := ("+" if signed and a>0 else "")+String.num(a,2)
-	var high := ("+" if signed and b>0 else "")+String.num(b,2)
-	return low if is_equal_approx(a,b) else low+"–"+high
+	return Report.amount(a,b,signed)
 
 
 func _read(book: Book) -> Dictionary:
@@ -662,9 +732,23 @@ func _read(book: Book) -> Dictionary:
 					if not note: note = "Inactive   ·   "+line.reason
 				if line.group: rows.append(line.group+"   ·   "+str(line.requested)+" requested, "+str(line.amount)+" counted")
 				if line.dependency: rows.append(book.title(line.dependency.stat)+"   ·   "+str(line.dependency.value))
-			return {"title":"Damage","low":report.total,"high":report.maximum,"note":note,
+			return {"calc":calc,"damage":report,"title":"Damage","low":report.total,"high":report.maximum,"note":note,
 				"trace":calc.get("formula",str(report.base_row.total))+" before type changes\n"+"\n".join(rows)}
 		result = request.graph.resolve(host_id,stat)
+	elif not here and cfg.kind in ["Skills","Effects"]:
+		var id: String = audience.example
+		if not id: return {"note":"No matching definition. Review the filters or save for later."}
+		var ctx := T.context(book,"",weapon,id if cfg.kind=="Skills" else "")
+		ctx.direction = "Incoming" if cfg.direction=="Incoming" else "Outgoing"
+		if sample_values:
+			ctx.actor = "example"
+			ctx.inputs = sample_values
+		if not weapon:
+			for use in Book.Entries.resolve(book,host_id,"modifiers").active:
+				var entry := T.merge(book.values(use.id),use.params)
+				if entry.targeting: ctx.grants.append({"id":use.id,"owner":host_id,"mod":entry,"token":use.id})
+		var request := T.prepare(book,ctx,id,cfg.kind,book.values(id))
+		result = request.graph.resolve(id,stat)
 	elif here and cfg.kind!="Characters":
 		var ctx := T.context(book,"","",host_id if cfg.kind=="Skills" else "")
 		if not ctx.grants:
@@ -682,7 +766,8 @@ func _read(book: Book) -> Dictionary:
 		values.merge(sample_values,true)
 		for use in Book.Entries.resolve(book,host_id,"modifiers").active:
 			var data := book.values(use.id)
-			if data.stat in values and data.targeting.get("kind")==cfg.kind and data.damage_mode=="None":
+			var recipient: String = data.targeting.get("kind","Characters" if data.recipient=="Wielder" else "")
+			if data.stat in values and recipient==cfg.kind and data.damage_mode=="None":
 				mods.get_or_add(data.stat,[]).append([data,book.title(use.id),use.id,use.id])
 		var graph := Book.Graph.new(book,"example",weapon)
 		graph.bind("example",values,mods)
@@ -698,8 +783,11 @@ func _read(book: Book) -> Dictionary:
 		if line.reason: trace.append(line.source+"   ·   "+line.reason)
 		if line.dependency: trace.append(book.title(line.dependency.stat)+"   ·   "+str(line.dependency.value))
 	if result.excess: trace.append("Limited by "+str(result.excess))
-	var out := {"low":result.effective,"high":result.maximum,"trace":"\n".join(trace),"related":related}
-	if (not here or cfg.kind=="Characters") and not sample_values: out.note = "Example with default stats. Check actual targets in Playtest."
+	var out := {"calc":result,"low":result.effective,"high":result.maximum,"trace":"\n".join(trace),"related":related}
+	if not here and cfg.kind in ["Skills","Effects"]:
+		out.title = book.title(audience.example)+" · "+Names.property(book,mod)
+		out.note = "Example with this definition. Check the actual equipment and action in Playtest."
+	elif (not here or cfg.kind=="Characters") and not sample_values: out.note = "Example with default stats. Check actual targets in Playtest."
 	return out
 
 
@@ -735,14 +823,20 @@ func listing(desk) -> void:
 	for use in current.active:
 		var data := T.merge(book.values(use.id),use.params)
 		var origin := book.title(use.source)
-		desk.info(Names.title(book,use.id)+"   ·   "+Names.value(book,data,data.amount)+"   /   "+origin,desk.MINT)
+		var words := Names.title(book,use.id)+"   ·   "+Names.value(book,data,data.amount)+"   /   "+origin
+		var label_row: Label = desk.label(desk.body,Rect2(18,desk.y,538,34),words,15,desk.MINT)
+		label_row.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label_row.tooltip_text = words
+		var icons := preload("res://tools/game_lab/row_actions.gd")
 		if editable(book,id,use):
-			desk.btn(18,130,"Edit",start.bind(desk,use))
-			desk.btn(160,150,"Duplicate",func():
+			desk.btn(564,99,"Edit",start.bind(desk,use))
+			icons.decorate(desk.btn(671,41,"",func():
 				book.checkpoint()
 				Book.Local.duplicate_entry(book,id,"modifiers",use.id)
-				desk.redraw_all())
-		desk.btn(612,152,"Remove" if use.source==id else "Disable",_enable.bind(desk,use,false))
+				desk.redraw_all()),false,Names.title(book,use.id))
+		if use.source==id:
+			icons.decorate(desk.btn(720,41,"",_enable.bind(desk,use,false)),true,Names.title(book,use.id))
+		else: desk.btn(664,97,"Disable",_enable.bind(desk,use,false))
 		desk.y += 41
 		var issue := T.issue(book,data)
 		if issue: desk.info(issue,desk.GOLD)

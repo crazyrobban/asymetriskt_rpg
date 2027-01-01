@@ -141,7 +141,7 @@ func _mode(mode: String) -> void:
 
 
 func _membership() -> void:
-	_label("Applies to")
+	_label("Further limit" if for_modifier else "Applies to")
 	_choice(163, 381, T.MODES, T.MODES.find(cfg.mode), func(i):
 		draw()
 		_mode(T.MODES[i]))
@@ -197,6 +197,12 @@ func _list(key: String, caption: String) -> void:
 			all_tags = false
 			draw())
 	y += 39
+	if key!="sources" and (key=="exclude" or cfg.mode=="Custom" and not for_modifier):
+		var groups: Array = Book.Selections.groups_for(work,cfg.kind)
+		if groups:
+			_button(163,381,"+ Manual group",func():
+				_pick_value("Choose a group",groups,func(id): _add(key,{"groups":[work.rows[id].uuid],"all":false})))
+			y += 39
 	if folded.get("tags") == key:
 		_choice(18, 102, ["ANY", "ALL"], int(all_tags), func(i): all_tags = i == 1)
 		_button(128, 178, "Add tag", func():

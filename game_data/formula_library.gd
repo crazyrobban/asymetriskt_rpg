@@ -64,11 +64,29 @@ static func compile_formula(book, data: Dictionary, path := [], cache := {}) -> 
 	return program
 
 
+static func source_ids(book, mod: Dictionary) -> Array:
+	var ids := []
+	for pair in mod.get("argument_sources",[]):
+		if not pair is Dictionary or not pair.get("uuid") is String: continue
+		var id: String = book.Targets.name_for(book,pair.uuid)
+		if id and id not in ids: ids.append(id)
+	return ids
+
+
 static func issue(book, mod: Dictionary) -> String:
 	var id: String = mod.get("formula", "")
-	if not id: return ""
+	if not id: return "Choose a formula for the parameter sources" if mod.get("argument_sources",[]) else ""
 	if book.record(id).get("kind") != "Formulas": return "Missing formula"
 	var data: Dictionary = book.values(id)
+	var defaults := Math.parameters(data.parameters)
+	var used := {}
+	for link in mod.get("argument_sources",[]):
+		if not link is Dictionary or not link.get("key") is String or not link.get("uuid") is String: return "Invalid formula input"
+		var key: String = link.key
+		if used.has(key) or defaults.error or key not in defaults.values: return "Check formula parameter "+key
+		var stat: String = book.Targets.name_for(book,link.uuid)
+		if book.record(stat).get("kind")!="Stats" or book.Owners.mode(book,stat,"Characters")=="Incompatible": return "Missing wielder stat for "+key
+		used[key] = true
 	var args := Math.parameters(mod.get("arguments",""))
 	if args.error: return args.error
 	if mod.get("scale_stat","") and data.input_unit != "Any" and book.values(mod.scale_stat).get("unit") != data.input_unit:

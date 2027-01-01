@@ -274,6 +274,12 @@ func links(id: String, direct_only := false) -> Array:
 	result.append_array(Owners.links(self, id) if direct_only else row.get("stat_entries", {}).keys())
 	if row.kind == "Conditions": Conditions.references(self, values(id).logic, result)
 	if row.kind in ["Modifiers", "Selections"]: result.append_array(Targets.references(self, values(id).targeting))
+	if row.kind == "Modifiers": result.append_array(Formulas.source_ids(self,values(id)))
+	if row.kind == "Groups":
+		for uuid in values(id).members:
+			if uuid is String:
+				var member := Targets.name_for(self,uuid)
+				if member: result.append(member)
 	if row.kind == "Selections": result.append_array(Selections.stat_links(self, values(id)))
 	# Publish the rule selected by an automatic match alongside a new effect.
 	# This is an inferred dependency, not an authored link or deletion lock.

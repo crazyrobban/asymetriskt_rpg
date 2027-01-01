@@ -190,6 +190,14 @@ func consent() -> void:
 
 
 func publish() -> void:
+	var group := book.create("Groups","Blade techniques")
+	book.Selections.set_member(book,group,"heavy",true)
+	var targeting := Book.Targets.rule("Skills")
+	targeting.mode = "Custom"
+	targeting.include = [{"groups":[book.rows[group].uuid],"all":false}]
+	var skill_stat := Book.Owners.register_field(book,"Skills","damage_scale")
+	var skill_bonus := add(5,{"stat":skill_stat,"targeting":targeting})
+	check("iron_axe" in book.references(group),"References include nested modifier users")
 	var frost := typed("Frost",50)
 	var path := "res://.godot/local-modifiers-"+Book.Ids.fresh()
 	check(book.validate()=="","Allow inactive modifier "+book.validate())
@@ -205,6 +213,13 @@ func publish() -> void:
 	var issue := service.apply_plan(service.plan(ids))
 	check(not issue,"Publish an inactive modifier "+issue)
 	if not issue: check(frost in Book.Weapons.damage(service.release.library,"iron_axe").inactive,"Preserve inactive grant")
+	if not issue:
+		var published = service.release.library
+		check(published.rows.has(group),"Referenced group included in the publication")
+		check(Book.Targets.selected(published,published.values(skill_bonus),"heavy").state=="Applied","Published matching uses preserved membership")
+		book.Selections.set_member(book,group,"heavy",false)
+		check(Book.Targets.selected(book,book.values(skill_bonus),"heavy").state=="No match","Draft updates independently")
+		check(Book.Targets.selected(published,published.values(skill_bonus),"heavy").state=="Applied","Draft changes cannot leak into released data")
 	var cycle := add(1,{"scale_stat":stat})
 	check(book.validate().contains("Circular formula") and book.save_file(path),"Save incomplete calculations but block release")
 	Book.Local.edit(book,cycle,"scale_stat","")
