@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"modifiers": ["295b9e91-3f79-5f50-90ab-7a787e2d1bb7"]
+},
+&"internal_name": "orc",
+"kind": "Races",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Orc",
+&"uuid": "c3792f90-e144-57b9-a69c-870f544dab26"
+}

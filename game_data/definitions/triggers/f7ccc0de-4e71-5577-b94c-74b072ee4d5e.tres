@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"event": "On hit"
+},
+&"internal_name": "hit",
+"kind": "Triggers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "On hit",
+&"uuid": "f7ccc0de-4e71-5577-b94c-74b072ee4d5e"
+}

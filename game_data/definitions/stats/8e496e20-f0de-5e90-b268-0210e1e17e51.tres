@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Resistance",
+"maximum": 100,
+"unit": "%"
+},
+&"internal_name": "frost_resist",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Frost Resist",
+&"uuid": "8e496e20-f0de-5e90-b268-0210e1e17e51"
+}
