@@ -333,7 +333,7 @@ These are proposed Playtest rules. The numbers below are examples for comparison
 ### Weapon impact properties
 
 - [ ] In **Weapons → Impact**, show a read-only summary of impact strength, pushback, stagger, interruption, knockdown and structural damage. Show the source of each adjustment and link to it for editing. Label unchanged values **Default**. Keep the existing fixed Playtest values separate from calculated outcomes.
-- [ ] Keep **Impact preview** collapsed by default. Show **Requires attack selection** for results that depend on the attack. Explain when a target is needed and grey out unavailable calculations. Never present an assumed distance or stagger duration as the actual result.
+- [ ] Keep **Impact preview** collapsed by default and independent of the wielder. Show **Requires attack selection** for results that depend on the attack. Explain when a target is needed and grey out unavailable calculations. Never present an assumed distance or stagger duration as the actual result.
 - [ ] Offer **+ Add impact trait**. Open the existing trait picker filtered to relevant traits. Apply the selection to this weapon through its normal trait list. Verify that the summary updates, following the source opens the same trait, and removing it clears its adjustment without affecting other axes.
 
 ### Measure one impact per hit
@@ -412,7 +412,7 @@ These are proposed Playtest rules. The numbers below are examples for comparison
 
 ### From impact to movement
 
-- [ ] Use the shared impact calculation for weapon hits. Derive displacement from the hit and the target's resistance. Keep the existing fixed weapon distance available for comparison while testing the new calculation. Show the resulting distance on the weapon and action previews.
+- [ ] Use the shared impact calculation for weapon hits. Derive displacement from the hit and the target's resistance. Keep the existing fixed weapon distance available for comparison while testing the new calculation. Show the resulting distance against the selected target in the action preview.
 - [ ] Start by comparing body mass plus equipment mass, stance and bracing. Then vary movement towards or away from the hit, impact angle, ground grip, structural damage, traits and temporary effects one at a time. Check that the calculation counts equipment mass once. Test whether heavy gear's extra stability offsets its movement cost.
 - [ ] Let skills and traits modify push strength or target resistance. Support **Default**, **Allow** and **Prevent** for pushback, a direction setting and an optional maximum distance. Try Repelling at +50% push strength. Show how resistance, limits and obstacles affect the distance actually travelled.
 - [ ] Resolve displacement separately from interruption and stagger. Verify that a defender can give ground while keeping their guard and that a hit can interrupt an attack without moving the target. Avoid adding a second displacement when the reaction animation includes a step.
@@ -463,7 +463,7 @@ Repeat the same heavy hit at impact 80 on level, dry ground. Keep the starting p
 ### Weapon defence overview
 
 - [ ] In **Weapons → Defence**, show a read-only overview of assigned defensive skills and calculated properties. Derive availability from the skills and their requirements. Show Parry and Dodge from the Iron Great Axe’s moveset. If Block is unassigned, show **No block skill assigned** instead of treating a stored efficiency value as a block ability.
-- [ ] Include applicable changes from traits and modifiers. Link each skill and value to its source for editing. Grey out unavailable calculations and explain what is missing. Keep **Defence preview** collapsed by default.
+- [ ] Include applicable changes from traits and modifiers. Link each skill and value to its source for editing. Grey out unavailable calculations and explain what is missing. Keep **Defence preview** collapsed by default and limited to skills and bonuses supplied by the weapon.
 - [ ] Offer **+ Add defensive skill** and **+ Add defensive trait**. Open the existing pickers filtered to relevant entries. Verify that adding or removing a link updates the overview and the corresponding skill or trait list without duplicating it or changing other weapons.
 
 ### Holding a guard
@@ -684,7 +684,7 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 - [ ] In **Weapons → Damage**, automatically calculate **Base damage** by multiplying the base damage of the weapon type by the damage multiplier of the material. Show both inputs. Verify that changing only the [weight multiplier](#weapon-material-and-weight) leaves damage unchanged.
 - [ ] Let a designer override base damage on one weapon. Show the automatic value alongside the change. **Restore base** or manually entering the current automatic value restores inheritance. Change the type or material again and check that the weapon follows it.
 - [ ] Include attribute scaling under **Damage modifiers** in **Weapons → Damage**. Show which attribute affects damage and where the rule comes from. Editing a Strength bonus here and following it to the modifier editor should open the same rule.
-- [ ] Keep **Damage preview** collapsed by default. Reuse the attack preview with character and attack selectors. Previewing Erik with the Iron Great Axe should leave his equipment and the weapon definition unchanged.
+- [ ] Keep the weapon damage breakdown [independent of the wielder](#inspecting-a-weapon-on-its-own). In **Character**, reuse the attack preview with character and attack selectors. Previewing Erik with the Iron Great Axe should leave his saved equipment and the weapon definition unchanged.
 - [ ] Use the planned [cooperative combat examples](#cooperative-combat-and-critical-hits) to check the preview when status conditions are supported. Show which status an attack can apply, which status it needs and whether it consumes that status. Explain an ally requirement only when the rule specifies one. Keep live timing and coordination tests in Playtest.
 - [ ] Apply eligible traits and modifiers through the shared damage calculation. Keep attack multipliers in **Skills → Damage**. Check that wear changes the attack result while preserving base damage. With no other bonuses or defences, an axe with 80 base damage at 50% effectiveness deals 40 on a 100% attack and 48 on a 120% attack. Its base damage remains 80.
 - [ ] Multiply weapon type damage by the material factor. Try dagger 30, sword 50, great axe 80 and warhammer 70 with iron ×1, steel ×1.2 and mithril ×1.4. An iron great axe gives 80. Try Light Attack at 70% (56), Heavy Attack at 120% (96), Pommel Strike at 25% (20) and Executioner at 150% (120).
@@ -1373,6 +1373,11 @@ Start with the item or skill the designer is working on. A local entry belongs t
 | Ammunition compatibility and capacity | Conditional on the weapon using ammunition. |
 | Block, parry, additional attacks, traits, modifiers and special effects | Optional. A weapon can work without granting these abilities. |
 
+### Inspecting a weapon on its own
+
+- [ ] In **Game Data → Weapons**, show the weapon’s own values, including inherited properties, material, local changes and applicable bonuses from the weapon itself. Do not select or apply a character. Inspect the same Iron Great Axe after switching characters and changing their stats, equipment, proficiency and active effects. Verify that every weapon value stays the same.
+- [ ] Show character-dependent rules as written, such as **Requires 15 Strength** or **+2 damage per point of Strength**. Keep those rules visible without adding a wielder’s bonus to the total or judging eligibility. Use **Character** for the result on a particular wielder.
+
 ### Conditional weapon properties
 
 - [ ] Remove the separate **Ranged combat** and **Magic** groups from weapon properties. [Follow links](#following-links-between-editors) to the skill for range, mana cost and cooldown, to the action for projectile speed and timing, and to effects for their results. Keep weapon spell power available through optional stats and modifiers. Check for saved values before moving or hiding fields.
@@ -1402,7 +1407,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] In **Weapons → Requirements**, let designers leave the list empty. Use **+ Add requirement** to set a condition on who can equip the weapon. Use the existing condition editor for local rules and links to reusable conditions. Keep advanced settings and nested **All** and **Any** groups collapsed by default.
 - [ ] Inherit requirements from the weapon type and show each source. Allow additions, overrides and disabling individual inherited requirements on one weapon. Offer a reset to the inherited rule. Verify that changing the Iron Great Axe leaves other Great Axes untouched.
 - [ ] Give each entry a **Requirement behaviour** dropdown. Default to **Required**. An unmet **Required** condition prevents equipping. **Recommended** allows equipping with a [penalty to be designed](IDEAS.md#penalties-for-unmet-recommendations). **Informational** gives advice without a penalty. Label unsupported behaviour clearly.
-- [ ] In the collapsed **Can this character equip the weapon?** preview, select Erik and compare his values with the requirements. Try 13 Strength against a minimum of 15. Show what he lacks and whether it prevents equipping. Change the behaviour and check that only **Required** blocks him. Keep the preview separate from his saved equipment.
+- [ ] In **Character**, open the collapsed **Can this character equip the weapon?** preview for Erik and compare his values with the requirements. Try 13 Strength against a minimum of 15. Show what he lacks and whether it prevents equipping. Change the behaviour and check that only **Required** blocks him. Keep the preview separate from his saved equipment.
 
 ### Example of creating Frostbite
 
