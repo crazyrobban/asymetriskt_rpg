@@ -3,7 +3,7 @@
 Keep future Game Lab ideas here in English. For a proposal that spans the editor and the game, describe the tool or experiment here and link to the [gameplay idea in Swedish](../../IDEAS.md). The [guide](README.md) describes the current beta. The [refinement checklist](refinement_checklist.md#proposed-implementation-priorities) sets the agreed priorities. Earlier design sketches below may overlap work already done. Names, layouts and numbers are examples to try.
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
-- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Weapon materials](#materials-by-weapon-part) · [Craftsmanship](#craftsmanship) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
+- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Weapon materials](#materials-by-weapon-part) · [Craftsmanship](#craftsmanship) · [Rarity blueprints](#rarity-blueprints) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
@@ -103,6 +103,14 @@ Change only the shaft and preview which properties would change and why. Check t
 Revisit whether **Craftsmanship** belongs in Identity as an optional measure of how well an item was made. Keep it out of the initial weapon form.
 
 Compare two Iron Great Axes of the same type, material and rarity. Try Standard and Masterwork and show how each affects the [calculated gold value](refinement_checklist.md#item-valuation-and-merchant-prices). Check that quality is counted only once. Discuss separately whether craftsmanship should affect combat properties or come from crafting.
+
+### Rarity blueprints
+
+Explore reusable definitions for Common, Uncommon, Rare and other tiers. Let designers set their order, colour and guidance for typical materials, traits and effects. Compare items with those guidelines and explain unusual choices. A future loot generator could use the same definitions. Keep scarcity separate from combat power and [craftsmanship](#craftsmanship). A ceremonial axe can be harder to find than a stronger iron axe.
+
+**Simpler option to discuss.** A material or trait can specify the lowest rarity an item with it can have. Use the highest requirement among the material and distinct traits the item actually grants, including inherited ones. Default to Common when nothing requires a higher tier. Show what set the minimum, let the designer choose a higher tier and offer a reset to automatic. Test Frostbite with an Uncommon material and a Rare trait. Removing the trait should lower the automatic minimum while preserving a deliberate higher choice.
+
+Keep [gold value](refinement_checklist.md#item-valuation-and-merchant-prices) out of the rarity calculation. If rarity influences price, check that the material or trait has not already been priced for the same scarcity.
 
 ### Hierarchical tags
 
