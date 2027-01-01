@@ -3,7 +3,7 @@
 Keep future Game Lab ideas here in English. For a proposal that spans the editor and the game, describe the tool or experiment here and link to the [gameplay idea in Swedish](../../IDEAS.md). The [guide](README.md) describes the current beta. The [refinement checklist](refinement_checklist.md#proposed-implementation-priorities) sets the agreed priorities. Earlier design sketches below may overlap work already done. Names, layouts and numbers are examples to try.
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
-- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Weapon materials](#materials-by-weapon-part) · [Craftsmanship](#craftsmanship) · [Rarity blueprints](#rarity-blueprints) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
+- [Workspace](#workspace) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Weapon materials](#materials-by-weapon-part) · [Material cost and item value](#material-cost-and-item-value) · [Craftsmanship](#craftsmanship) · [Rarity blueprints](#rarity-blueprints) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
@@ -97,6 +97,14 @@ Parry could use different clips for an axe, sword, dagger or shield. A warhammer
 Keep one primary material in the [initial weapon editor](refinement_checklist.md#example-of-creating-frostbite). If [crafting with multiple materials](../../IDEAS.md#material-i-olika-vapendelar) becomes useful, try an optional **Materials by part** section. For example, Frostbite could have a mithril head, an oak shaft, a leather grip and silver decoration.
 
 Change only the shaft and preview which properties would change and why. Check that the same material bonus cannot apply twice through the primary material and a part. Existing weapons should keep their values without requiring parts.
+
+### Material cost and item value
+
+Show **Material cost** beside the finished item's **Gold value**. Give each material a price per unit. Multiply that price by the quantity the recipe uses and add up the costs for all materials. Use the recipe quantities even if the finished item weighs less.
+
+Try an Iron Great Axe with these example prices. Two iron ingots at 5 gold each cost **10 gold**. If the axe type is worth 40 gold with ordinary iron included and a trait adds 10 gold, the axe is worth **50 gold**. Adding the iron again would charge for it twice.
+
+Compare the planned [item valuation and merchant prices](refinement_checklist.md#item-valuation-and-merchant-prices) with an alternative that starts from material cost and adds the value of the work and any extra traits. Show how each result was calculated. Discuss whether the calculated value should be a minimum designers can raise and reset to automatic. Keep merchant offers separate.
 
 ### Craftsmanship
 
