@@ -8,6 +8,8 @@ Try [Change a modifier on one weapon](tools/game_lab/README.md#change-a-modifier
 
 [Compare weapon damage in Stats and Damage](tools/game_lab/README.md#compare-weapon-damage-in-stats-and-damage). Both windows now use one weapon-only calculation and edit the same assignment. In the test draft, 80 slashing with Heavy Hitter at +10% shows 88. A separate +10 base modifier changes it to 99. The starter Increased axe damage applies to the wielder. The game and Playtest attack rules are unchanged.
 
+The [conditional bonus rule](tools/game_lab/README.md#conditional-bonuses) is agreed. Use traits for conditional passive bonuses, triggered effects for actions and statuses for lasting bonuses. Modifiers only change existing numbers. The beta still accepts conditions on modifiers and their assignments. Review [the migration and checks](tools/game_lab/refinement_checklist.md#verify-conditional-bonuses) before redesigning the condition editor.
+
 ## Start here
 
 1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-169-weapon-editor` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.

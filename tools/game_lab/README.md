@@ -199,13 +199,30 @@ Use **Affected entries** to inspect a shared change. **Fit to limits** moves an 
 
 **Define shared stat…** binds a numeric property to shared rules. The original property continues to store the base. Existing schema limits still apply. The linked field, character calculations and supported lab combat inputs use the same [owner resolver](../../game_data/stat_owners.gd). Richer condition checks, temporary calculations and stacking profiles have separate checklist steps.
 
+### Conditional bonuses
+
+**Agreed design for Game Lab.** A modifier describes a numerical change to an existing value. Its source determines when it applies. Keep activation conditions off both the modifier definition and the link that assigns it.
+
+| What should happen? | Where the rule belongs |
+|---|---|
+| Frostbite always adds 10% damage while in use. | Attach the modifier directly to the weapon. |
+| Erik deals 20% more damage against a Chilled target. | Put **Target is Chilled** on the **Cold Blooded** trait. Give the trait a +20% damage modifier. An 80-point hit becomes 96 against that target. |
+| Erik recovers 10 stamina each time he hits a Chilled target. | Use the **On hit** trigger. Put **Target is Chilled** on the effect that restores stamina. |
+| After a qualifying hit, Erik deals 20% more damage for five seconds. | Have the effect apply **Frost Fury** to Erik. The status owns the five-second duration and supplies the +20% modifier. It can outlast Chilled. |
+
+A trait can grant properties, modifiers and effects. Its optional activation condition gates the whole trait. Without one, the trait is active while granted. Each effect still waits for its trigger and checks any condition of its own. A trigger identifies an event. A condition alone never performs an action.
+
+Only a trait can add a new damage type to a weapon. For example, **Frozen Edge** grants 4–10 frost damage. A +50% frost modifier changes that range to 6–15. Remove Frozen Edge and the modifier stays inactive unless another source supplies frost damage. Traits and modifiers share numerical range support. The system using the range decides when to roll.
+
+**Current beta.** Existing modifiers and assignments can still carry conditions. General trait activation and migration of these uses are [open implementation work](refinement_checklist.md#verify-conditional-bonuses). The examples above describe the intended behavior.
+
 ### Which stats accept modifiers
 
 **Current beta.** Open **Game Data → Stats**, select the stat and find **Modifiable** under **Properties**. This setting belongs to the shared stat. Check **Affected owners** before changing it. It controls gameplay modifiers independently of whether a designer can edit the base or override an inherited value.
 
 For example, give Erik a trait that adds two to **Max Stacks** on a stackable effect applied by Frost Nova. With a base of three, the effect can reach five stacks. Turn **Modifiable** off and the same hits reach three. Turn it back on and the trait can raise the limit to five again. The authored base stays at three.
 
-**Agreed design.** Make suitable numerical gameplay properties available through the existing stat and modifier system. Reuse its ownership, targeting, conditions, formulas, inheritance, validation and inspection where applicable. Offer three choices and show the effective setting.
+**Agreed design.** Make suitable numerical gameplay properties available through the existing stat and modifier system. Reuse its ownership, targeting, formulas, inheritance, validation and inspection where applicable. Follow the [conditional bonus rule](#conditional-bonuses) for activation. Offer three choices and show the effective setting.
 
 | Choice | What happens |
 |---|---|
@@ -312,6 +329,8 @@ Targeting supports character, weapon, armour, skill and effect stats. Preview us
 [Condition editor](../../docs/screenshots/game-lab-conditions.png) · [Quick preview](../../docs/screenshots/game-lab-condition-preview.png) · [Tag library](../../docs/screenshots/game-lab-tags.png)
 
 ### Try a conditional Heavy Attack
+
+This walkthrough covers the current beta’s **+ Condition** control on a modifier assignment. The [agreed design](#conditional-bonuses) places this check on the trait granting the bonus.
 
 1. Follow [Target one attack](#target-one-attack-rpg-156) to add a Heavy Attack modifier to Frostbite. In **Modifiers**, choose **+ Condition** beside the grant. For an existing skill requirement or effect condition use **Edit…** beside the link. Create standalone rules in **Game Data → Mechanics → Conditions**.
 2. Select the **All** group. Choose **+ Check**, then **Weapon used → Two Handed → Is → true**. Return to the group and add **Weapon used → Weight → Above → 8 kg** and **Actor → Stamina (%) → At least → 25**. Health and stamina are stored as percentages. Choose points to use the corresponding maximum.

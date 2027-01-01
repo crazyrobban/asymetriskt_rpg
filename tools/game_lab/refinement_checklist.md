@@ -1132,6 +1132,14 @@ Concussive combines a stagger modifier and an Expose effect. Expose the five set
 
 Let designers finish common tasks inside the item or skill editor. A direct bonus is a local modifier. Use the same calculations, targeting and stacking rules for local and shared modifiers.
 
+### Verify conditional bonuses
+
+- [x] Record [which system owns a conditional bonus](README.md#conditional-bonuses). Modifiers change existing numbers. Traits grant capabilities and control passive activation. Triggers identify events, effects perform actions and statuses own ongoing changes.
+- [ ] Before changing the editor, inventory conditions on both modifier definitions and individual assignments. Verify that migration preserves targeting, timing, shared links, local overrides and existing published behavior. Check for duplicate bonuses.
+- [ ] Give Cold Blooded an optional activation condition. Check Erik’s 80 damage against an ordinary target and 96 against a Chilled one. With no condition, the trait stays active while granted. Confirm a direct bonus follows its source without a separate activation condition.
+- [ ] In Steps 13 and 14, verify a qualifying hit restores 10 stamina once. Separately test a hit that grants Frost Fury for five seconds. Let Chilled expire first and confirm Erik keeps the bonus until Frost Fury expires.
+- [ ] Verify Frozen Edge grants 4–10 frost damage and +50% frost damage produces 6–15. Remove the last frost source. The modifier must stay inactive and cannot create frost damage. Use shared range handling for traits and modifiers.
+
 ### Choose where to edit
 
 | What the designer wants | Where to make the change |
@@ -1139,7 +1147,7 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 | Reduce one Iron Great Axe from 5 kg to 4 kg or raise its base damage from 80 to 90 | Override that property on the axe. Show the final value and **Restore base**. |
 | Increase damage only for this axe's Heavy Attack | Override that skill's damage setting on the axe. |
 | Give the wielder 10 Strength or improve all their fire damage | Add a character bonus under **Bonuses & Modifiers**. |
-| Grant several weapons +15% damage against demons | Link a reusable modifier with a target condition. |
+| Grant several weapons +15% damage against demons | Assign a reusable trait with **Target is a demon** as its activation condition and a +15% damage modifier. |
 | Give a sword a chance to ignite enemies | Use [Weapons → Effects](#adding-effects-to-a-weapon) to assign a trait that triggers Ignite. |
 | Reuse a package of rules, modifiers and effects | Assign a trait such as Vampiric Weapon. |
 
@@ -1149,7 +1157,7 @@ Let designers finish common tasks inside the item or skill editor. A direct bonu
 - [ ] Choose **Character → Attributes → Strength → Increase by value → 10**. Show a preview of 25 → 35. **Add** puts the local bonus in the current draft. **Cancel** returns to the editor with the previous inputs intact. A local bonus needs no separate name.
 - [ ] Offer increase or decrease by value or percentage. For percentage stats, distinguish percentage points from relative changes. Starting at 20% fire resistance, +10 percentage points gives 30% and a 10% relative increase gives 22%. Show the calculation before saving. Keep Multiply, Set fixed value, Set minimum and Set maximum under **Advanced**.
 - [ ] Use automatic activation defaults. Character bonuses apply while the source item is equipped, including when sheathed. Weapon bonuses apply when using that weapon. Skill bonuses apply when using that skill. Show a short summary instead of another mandatory dropdown.
-- [ ] In **Advanced**, add conditions, target restrictions and a stacking group. Try +10 Strength below 30% health with a Great Axe equipped. Compare a sheathed sword granting +10 Strength with a bonus of +20% slashing damage restricted to strikes from that sword. Test a bow swap, an item in the backpack and a strike from the other hand.
+- [ ] Keep target restrictions and stacking groups under **Advanced**. For +10 Strength below 30% health, put the health check on a trait granted by the equipped Great Axe. Compare a sheathed sword granting +10 Strength with a bonus of +20% slashing damage restricted to strikes from that sword. Test a bow swap, an item in the backpack and a strike from the other hand.
 - [ ] Preview more targets such as equipped armour, all skill costs, Shield Bash impact, heavy attacks, outgoing Bleeding duration, incoming poison duration and nearby allies. For an aura, show how allies enter and leave its range.
 
 ### Add an effect and choose its trigger

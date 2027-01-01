@@ -39,6 +39,8 @@ For [selection and targeting](tools/game_lab/selection_and_targeting.md), let pr
 
 When adding or changing numerical gameplay properties, make suitable values available to the shared modifier system by default. Give designers control over [which stats accept modifiers](tools/game_lab/README.md#which-stats-accept-modifiers). Apply the same rule to every source, including traits, equipment and temporary effects. A locked stat ignores attempted modifiers. Leave its value and unrelated effects intact. Preserve technical safety limits and existing explicit choices. Verify both allowed and locked cases in the supported preview and gameplay paths.
 
+Follow the [Game Lab rule for conditional bonuses](tools/game_lab/README.md#conditional-bonuses). Modifiers change existing numerical values only. Keep activation conditions off new modifiers and their assignments. Use a trait for a conditional passive bonus, a trigger and effect for an event-driven action, and a status for a bonus that persists. Preserve existing conditional modifier data until its migration is implemented and verified.
+
 ## Guideline conflict check
 
 Keep the check proportional to the change. It is part of the work and adds no approval step.

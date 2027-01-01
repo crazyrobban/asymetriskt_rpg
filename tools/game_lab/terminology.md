@@ -19,7 +19,8 @@ Use **Damage**, **Armour**, **Weight**, **Duration**, **Cooldown**, **Skill**, *
 | Override | A change that replaces an inherited setting for this use. | Reset Frostbite's weight to follow Great Axe again. |
 | Local | Stored inside the definition that uses it. | A local condition belongs to Frostbite. |
 | Reusable | A separate definition that several entries can link to. | Frostbite and Ice Nova can share a condition. |
-| Modifier | Changes a numerical value. | A ring adds 5 Strength. |
+| Trait | Grants a capability or property. An optional condition controls when the trait is active. | Cold Blooded grants bonus damage against Chilled enemies. |
+| Modifier | Changes an existing numerical value while its source is active. | A ring adds 5 Strength. |
 | Trigger | The event that starts a check or action. | When Frostbite hits an enemy. |
 | Condition | A requirement that must be met. | The enemy is Chilled. |
 | Effect | What happens when the rule runs. | Deal 20 frost damage. |
