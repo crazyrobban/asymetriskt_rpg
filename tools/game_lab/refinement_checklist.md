@@ -513,7 +513,7 @@ Repeat the same heavy hit at impact 80 on level, dry ground. Keep the starting p
 
 ### Calculation order comparisons still to test
 
-- [ ] Separate checking eligibility from applying the damage multiplier. For 100 damage against 150 protection, Option C deals 40. Compare a double critical before armour (114.29) with doubling the result after armour (80). Test percentage then flat armour penetration against the reverse order in the existing penetration trial.
+- [ ] Separate checking eligibility from applying the damage multiplier. For 100 damage against 150 protection, Option C deals 40. Compare a double critical before armour (114.29) with doubling the result after armour (80). Apply [percentage penetration before flat points](#flat-points-and-percentages) in both critical hit trials.
 - [ ] Compare status chance using structural damage before and after the triggering hit (40% → 70%). Show which value was sampled. Ensure an opening created after damage cannot retroactively amplify the hit that created it. Compare guaranteed application with and without an explicit immunity exception.
 
 ### Timing a parry
@@ -736,7 +736,7 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 ## Armour penetration and team armour reduction
 
 - [ ] Under **Weapons → Damage**, start with no penetration entries unless inherited. **Add penetration** lets the designer choose the defence to ignore and enter points, a percentage or both directly on the weapon. Use the same controls for new defences. Support individual overrides and resetting to the inherited entry.
-- [ ] Test Frostbite with 10 points and 15% penetration against physical armour and a separate 20% penetration against frost resistance. Verify that changing one entry leaves the other defence untouched. Resolve the order of points and percentages in the [calculation trial](#flat-points-and-percentages).
+- [ ] Test Frostbite with 10 points and 15% penetration against physical armour and a separate 20% penetration against frost resistance. Verify that changing one entry leaves the other defence untouched. Use the same [percentage-first rule](#flat-points-and-percentages) for each defence.
 - [ ] Use the shared modifier system for direct entries and other sources such as an optional **Armour Piercing** trait on war picks. Show the resolved values and their sources on the attack. Review existing weapon values before replacing the old percentage field so that no bonus is lost or applied twice.
 - [ ] Try a material trait, a concentrated thrust, proficiency, the Knowledge of Armour passive, an enchantment and a bonus against Exposed. Piercing damage already uses the armour's piercing protection. Require an explicit source for any extra penetration. Leave hardness, sharpness, contact angle and velocity as possible future experiments.
 - [ ] **Penetration** lets one attack ignore protection. **Armour reduction** weakens the target's protection for everyone within the status's scope. Track the affected body part and duration. Verify the reduction expires even if the wearer remains unstable.
@@ -752,7 +752,7 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 | 200 | 160 | 120 |
 | 400 | 360 | 240 |
 
-- [ ] Compare both orders when a weapon grants flat penetration and a skill grants a percentage. At 150 protection, applying 40% then 20 points leaves 70. Applying 20 points then 40% leaves 78. Preview both before settling the modifier stacking rule. Reversing the order in which gear was equipped should never decide the result.
+- [ ] Apply shared armour reductions first. For each defence, apply the combined percentage penetration for this attack, then subtract flat penetration points. Stop at zero protection and use the result to calculate damage. Test 150 protection with a skill that ignores 40% and a weapon that ignores 20 points. Expect 150 → 90 → 70 regardless of equip order. Keep the rule for combining multiple percentage bonuses separate.
 - [ ] Try **Armour Piercer** (15% ignored), **Needle Point** (thrust bonus), **Exploit Weakness** (bonus against Exposed) and **Relentless Strikes** (repeated hits on the same body part). Compare **Sunder** (chance of shared reduction), **Corrosive** (gradual reduction) and **Ethereal Edge** (part of the damage bypasses physical armour). Show the difference between ignoring protection points and bypassing armour with a portion of the damage.
 
 ### Warrior and rogue against a knight
