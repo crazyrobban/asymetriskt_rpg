@@ -929,6 +929,12 @@ Step 12B.2 follows the wording audit. Let designers start with local rules and r
 
 Extend the existing Game Lab resources. A trigger says when to check, conditions decide whether the effect applies and the effect specifies what happens. A modifier changes a value. A status records a state such as Exposed on a particular target. Traits bundle reusable rules and effects. Build the **Interactions** view from those links so designers can find each rule where they need it without maintaining a second copy.
 
+### Damage effects
+
+- [ ] Select the behaviour automatically from where the designer adds damage. Use the same damage types, calculations and defences for both behaviours. Start with a local effect and allow either behaviour to be saved as a reusable effect.
+- [ ] **Add damage to an attack.** In [Weapons → Damage](#option-c-and-mixed-damage), choosing **Add extra damage** creates a local effect automatically. Add 30 frost to Frostbite and verify it joins the original hit against the struck target exactly once. The extra damage must not cause another critical roll, durability loss or on-hit trigger.
+- [ ] **Deal damage independently.** When adding a standalone damage effect to Ice Nova, select this behaviour automatically. Deal 100 frost damage once to each enemy selected by the skill before resistance. Verify that casting the spell while holding Frostbite neither requires a weapon hit nor automatically adds the axe’s 30 frost damage.
+
 ### Step 13 status and stack events
 
 - [ ] Offer separate triggers for a successful application, a stack added, **Reaches maximum stacks**, **Applied while already at maximum stacks**, a stack removed, a stack expiring and the status ending. Explain the difference between reaching the cap and applying again while full. Show which events happen before a change and which report a completed change.
