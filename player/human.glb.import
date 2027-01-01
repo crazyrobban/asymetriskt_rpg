@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/human.glb-0897bd67746bad6c1f1933d54cc74481.sc
 
 [params]
 
-nodes/root_type=""
+nodes/root_type="Node3D"
 nodes/root_name="Human"
 nodes/root_script=null
 mesh_library/use_node_names_as_mesh_names=false

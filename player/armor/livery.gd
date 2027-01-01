@@ -11,7 +11,7 @@ const OUTFITS := {
 }
 # Body of plate, metal edging, facing cloth, shadow cloth, repair thread.
 const SWATCHES := [
-	["646970", "c38c46", "76402c", "38211c", "cda361"],
+	["646970", "92724b", "5a392b", "31251d", "a48558"], # Undyed brown wool
 	["633b26", "a28a62", "314033", "272921", "797856"], # Beeswax and moss
 	["656563", "a89f81", "6e2d29", "372424", "8a4c33"], # Madder and mail
 	["505854", "96957d", "494b36", "222e2b", "69796b"], # Smoked scales

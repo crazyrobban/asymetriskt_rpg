@@ -7,6 +7,7 @@ const Tailor := preload("res://tools/armor/tailor.gd")
 
 var chart: Tailor
 var project: Callable
+var close_up := false
 var _keys: Array
 var _vertices: Array[PackedVector3Array] = []
 var _bones := PackedInt32Array()
@@ -76,12 +77,24 @@ func panel(size: Vector2, cols: int, rows: int, style: int, cut: Callable,
 	var start := _uv.size()
 	var rim := int(thickness > 0.0)
 	var ends := 0 if wrap else rim
+	# Keep the middle of a ridge on a vertex. Trim dense grids on narrow
+	# bands, but always respect deliberately small counts such as scales.
+	if not close_up and cols >= 8:
+		var step := maxi(ceili(size.x / 13.0), roundi(cols * .80))
+		cols = mini(cols, step + step % 2)
+	if not close_up and rows >= 3:
+		rows = mini(rows, maxi(ceili(size.y / 18.0), maxi(2, roundi(rows * .73))))
 	var stride := cols + 1 + 2 * ends
+	var above := 0
 	for j in range(-rim, rows + 1 + rim):
 		var v := clampf(float(j) / rows, 0.0, 1.0)
 		var dy := minf(v, 1.0 - v) * size.y
 		var row := _uv.size()
-		for i in range(-ends, cols + 1 + ends):
+		# A mitred corner has no surface outside both borders. Omit
+		# the two collapsed triangles instead of skinning them in game.
+		var side := ends if j >= 0 and j <= rows else 0
+		var join := ends if j > 0 and j <= rows else 0
+		for i in range(-side, cols + 1 + side):
 			var u := clampf(float(i) / cols, 0.0, 1.0)
 			var dx := 500.0 if wrap else minf(u, 1.0 - u) * size.x
 			var edge := Vector2(dx, dy)
@@ -93,11 +106,12 @@ func panel(size: Vector2, cols: int, rows: int, style: int, cut: Callable,
 				p.z -= minf(1.5, 0.24 * thickness)
 			var k := _uv.size()
 			_vertex(p, style, Vector2(u, v) * size, edge)
-			if i > -ends and j > -rim:
-				_quad(k - stride - 1, k - stride, k - 1, k)
+			if j > -rim and i > -join and i <= cols + join:
+				_quad(above + i - 1, above + i, k - 1, k)
+		above = row + side
 		if wrap:
 			_joins.append(Vector2i(row, row + cols))
-	assert(_uv.size() == start + stride * (rows + 1 + 2 * rim))
+	assert(_uv.size() == start + stride * (rows + 1 + 2 * rim) - 4 * ends)
 
 
 func patch(center: Vector3, size: Vector2, style: int, bevel := 0.0,
@@ -130,7 +144,12 @@ func line(a: Vector3, b: Vector3, breadth: float, style: int,
 func stud(at: Vector3, r := 4.5, metal := BRASS, count := 8) -> void:
 	_phase = fposmod(_phase + 0.61803399, 1.0)
 	var start := _uv.size()
-	for j in 3:
+	# A shallow head reads as a single dome on the smallest rivets.
+	var small := not close_up and r < 4.0
+	if small:
+		count = mini(count, 6)
+	var rings := 2 if small else 3
+	for j in rings:
 		var ring := [1.14, 0.88, 0.54][j] * r as float
 		var h := [-0.40, 0.30, 0.67][j] * r as float
 		for i in count:

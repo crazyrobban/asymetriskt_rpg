@@ -8,6 +8,8 @@ var _ears: Array[Vector3] = []
 
 
 func _measure(rig: Skeleton3D) -> Tailor:
+	# Keep the full contour around the eyes and rolled rim in portraits.
+	close_up = true
 	var face: MeshInstance3D = rig.get_node("Face")
 	var model: ArrayMesh = face.mesh
 	var base: PackedVector3Array = model.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]

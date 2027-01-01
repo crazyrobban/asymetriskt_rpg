@@ -57,6 +57,7 @@ static func hair_clearance(chest: int, look: Dictionary) -> Vector2:
 
 func _init(rig: Skeleton3D) -> void:
 	_cape = rig.get_node("Cape")
+	_cape.set_surface_override_material(0, Finish.for_family(Livery.PLAIN))
 	_cape_layers = _cape.layers
 	_mantle = rig.get_node("CloakYoke")
 	for slot: String in Gear.COVERED:

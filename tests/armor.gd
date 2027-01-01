@@ -97,6 +97,7 @@ func run() -> void:
 func check_crests(panel: Node) -> void:
 	var tile: Control = panel.board.get_node("Cape")
 	var plain: Texture2D = tile.icon
+	check(maxi(plain.get_width(), plain.get_height()) == 256, "Plain cape icon size")
 	panel._toggle("Cape")
 	for item: String in RATINGS:
 		panel._toggle(item)
