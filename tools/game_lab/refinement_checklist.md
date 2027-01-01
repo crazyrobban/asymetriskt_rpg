@@ -740,7 +740,16 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 - [ ] Where a modifier reads existing damage, allow one type such as **Slashing**, **Piercing**, **Blunt** or **Frost**, or a category such as **All physical damage**, **All elemental damage** or **All damage**. For additions and conversions, specify the single damage type produced. Try Deep Freeze gaining 20% of all physical damage as frost on an axe, spear and hammer.
 - [ ] Keep an increase or decrease visible when its damage type is missing. Show “This axe has no blunt damage to increase.” Add a second trait granting 20 blunt and check that the existing 25% increase now gives 25 blunt. Remove that trait and verify the bonus stops applying. The original 80 slashing stays unchanged.
 - [ ] Let the trait designer expose [numeric settings](#assign-a-trait-and-override-individual-settings) such as amounts, range limits and percentages. Keep the behaviour, source category and damage types on the trait definition.
-- [ ] During the damage system review, decide which values each calculation reads when several additions and conversions interact. Test circular dependencies, including a bonus based on **All damage** feeding itself, and competing conversions that exceed 100%.
+- [ ] Flag competing conversions that exceed 100% of a source. Verify the total amount converted never exceeds the amount available.
+
+### Verify damage origin
+
+- [x] Agree on the [damage origin rule](README.md#damage-origin) for both conversion and additional damage. Track origin automatically in the shared calculation.
+- [ ] Run the two Frostbite examples separately. Expect **155** for conversion and **175** for additional damage. Show original frost separately from frost that started as slashing. Verify the breakdown in Stats and Damage and compare equivalent inputs in Playtest when supported.
+- [ ] Combine both rules on 80 slashing and 10 frost. Each reads the same 80. With +50% physical and +50% frost, expect 60 slashing, 15 original frost, 80 converted frost and 40 additional frost, totalling **195**. Reverse the order and verify identical results.
+- [ ] Test a single +20% All damage modifier on a 20-point portion gained from slashing with no other increases. Expect 24, even though both types match. Check independent grants separately.
+- [ ] Start with 80 slashing and 10 frost and gain 10% of All damage as frost. Verify exactly 9 additional frost. Test circular combinations and confirm no generated portion feeds another gain or conversion in the same calculation.
+- [ ] Verify physical armour affects the remaining slashing only. Frost resistance applies to all final frost portions regardless of origin.
 
 ### Sharpness as an optional trait
 

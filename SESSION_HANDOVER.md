@@ -14,6 +14,8 @@ The [conditional bonus rule](tools/game_lab/README.md#conditional-bonuses) is ag
 
 **Modifier review, decision 1.** [Inherited modifiers and traits](tools/game_lab/README.md#inherited-modifiers-and-traits) are read-only on the receiver. Disable or re-enable a whole grant and add local entries independently. No replacement action. The beta still has earlier controls. Follow the [migration checks](tools/game_lab/refinement_checklist.md#inherit-individual-entries) before changing them.
 
+**Modifier review, decision 6.** [Damage origin](tools/game_lab/README.md#damage-origin) applies to both conversion and additional damage. Use the same starting amounts, preserve origin for offensive bonuses and use the final type for defence. [Implementation and verification](tools/game_lab/refinement_checklist.md#verify-damage-origin) remain open. Continue with decision 7.
+
 ## Start here
 
 1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-169-weapon-editor` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.

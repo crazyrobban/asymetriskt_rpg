@@ -100,6 +100,25 @@ Open the Iron great axe with **80** base damage. In this example the test trait 
 
 These examples use isolated drafts. The weapon preview excludes character bonuses, attack conditions and the target’s defences. Penetration remains separate in Damage.
 
+#### Damage origin
+
+**Agreed design for conversion and additional damage.** Apply these rules automatically in the shared calculation. The current beta’s damage breakdown does not yet track each component’s origin.
+
+1. Establish the starting amounts by damage type after base changes and before damage-type percentage bonuses. Every conversion and gain reads these same amounts. Conversion moves damage out of the source. Gaining additional damage leaves the source intact.
+2. Keep the original and final types of each portion separate until bonuses have been applied. A portion of slashing damage that becomes frost qualifies for physical and frost bonuses. Frost that started as frost only qualifies for frost and broader bonuses that cover it.
+3. Add eligible percentage increases by default. Count each modifier application once per portion, even when it matches both types. An **All damage** bonus of 20% adds 20% to that portion. Independently granted bonuses still follow the stacking rules.
+4. Neither converted nor additional damage becomes a new input for gains or conversions in the same calculation. Reordering entries must leave the result unchanged.
+5. Apply defences and resistances to the final damage type. Frost gained or converted from slashing faces frost resistance. Its slashing origin does not subject it to physical armour.
+
+**Frostbite example.** Start with 80 slashing and 10 frost. Give Erik +50% physical and +50% frost damage. Compare these two alternatives separately, before defences.
+
+| Rule | Slashing after bonuses | Original frost | Frost from slashing | Total |
+|---|---:|---:|---:|---:|
+| Convert 50% of slashing to frost | 40 × 1.5 = 60 | 10 × 1.5 = 15 | 40 × (1 + 0.5 + 0.5) = 80 | **155** |
+| Gain 25% of slashing as additional frost | 80 × 1.5 = 120 | 10 × 1.5 = 15 | 20 × (1 + 0.5 + 0.5) = 40 | **175** |
+
+In the expanded calculation, show the starting amount, original and final types, applicable bonuses and result for each portion. See the [verification checklist](refinement_checklist.md#verify-damage-origin).
+
 #### Try the weapon settings
 
 1. In [Physical properties](../../docs/screenshots/game-lab-weapon-physical.png), select or create one material. It supplies durability and scales type weight and base damage. Entering the inherited amount again restores inheritance. An existing override stays fixed while its base changes. Set a project icon and model under [Identity](../../docs/screenshots/game-lab-weapon-identity.png). The minimum price sums material and trait values. Add a bonus to raise it.

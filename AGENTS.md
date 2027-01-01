@@ -43,6 +43,8 @@ Follow the [Game Lab rule for conditional bonuses](tools/game_lab/README.md#cond
 
 Follow the [ownership rule for inherited modifiers and traits](tools/game_lab/README.md#inherited-modifiers-and-traits). On the receiving entity, keep each inherited grant read-only. Disable or re-enable the whole grant by source. Re-enabling uses current source values and preserves independent local additions. Do not offer replacement or inherited entry overrides. Preserve ordinary property overrides.
 
+Follow the [damage origin rule](tools/game_lab/README.md#damage-origin) for both conversion and additional damage. Read the same starting values once. Preserve each component’s original and final types for offensive bonuses, counting each modifier application once per component. Use the final type for defence. Keep this calculation shared across previews and gameplay.
+
 ## Guideline conflict check
 
 Keep the check proportional to the change. It is part of the work and adds no approval step.
