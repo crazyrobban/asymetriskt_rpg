@@ -47,6 +47,8 @@ var _pending: Dictionary[int, float] = {}
 var _loading: Dictionary[int, ENetPacketPeer] = {}
 var _first_pose_frame := 0
 var _pose_serial := 0
+var _sent_gear := -1
+var _sent_cloth := -1
 var _last_pose: Dictionary[int, int] = {}
 var _moving := false
 var _peer: ENetMultiplayerPeer
@@ -101,6 +103,8 @@ func _clear_pose_order() -> void:
 	# Peer 1 now belongs to a different person after a handoff.
 	_last_pose.clear()
 	_pose_serial = 0
+	_sent_gear = -1
+	_sent_cloth = -1
 	_moving = false
 
 
@@ -463,7 +467,12 @@ func send_pose(position: Vector3, heading: float, speed: float,
 	# A stalled relay can drop the last steps of a walk. Guarantee the
 	# resting pose and one sample per second without queueing every frame.
 	var moving := speed > 0.02 or jumping or dodge_move != 0
-	var ensure := (_moving and not moving) or _pose_serial % 20 == 0
+	# The first pose after a wardrobe edit also carries the new cut, dye
+	# and condition reliably. Unchanged motion still uses the cheap stream.
+	var dressed := equipment != _sent_gear or cloth != _sent_cloth
+	var ensure := dressed or (_moving and not moving) or _pose_serial % 20 == 0
+	_sent_gear = equipment
+	_sent_cloth = cloth
 	_moving = moving
 	_pose_serial += 1
 	if ensure:

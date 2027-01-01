@@ -27,6 +27,15 @@ func check_world() -> void:
 		road.inventory._toggle("Cape")
 		road.inventory._toggle("Hat")
 	await Visit.at(road, inn.to_global(Vector3(0, 0, 1 if inside else 10)))
+	# The forecast barrier is separate from the 20 Hz pose stream. Each
+	# participant must actually see the new equipment before we advance time.
+	var host = road.player if session.hosting else lobby.companions[1]
+	var ready := create_timer(2.0)
+	while not host.model.human.cloak:
+		if ready.time_left <= 0.0:
+			fail("Peer %d never received the host's cape" % id)
+			return
+		await process_frame
 	if not await sync_pose("forecast %s" % [forecast.ends], 20):
 		return
 	for i in 4:
@@ -54,7 +63,6 @@ func check_world() -> void:
 			if road.player.soaked != (expected.y > 0 and not inside and not session.hosting):
 				fail("Wrong peer received the rain penalty")
 				return
-			var host = road.player if session.hosting else lobby.companions[1]
 			var cloth = host.model.human.cloak
 			if not cloth or cloth.length != 2 or cloth.material_override.get_shader_parameter("wool") \
 					!= Livery.Tailoring.COLORS[6] or Livery.Tailoring.read(host.model.human.tailoring, "Hat") % Livery.Tailoring.DYES.size() != 3:
