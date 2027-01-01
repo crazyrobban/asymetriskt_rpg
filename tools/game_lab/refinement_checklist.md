@@ -27,6 +27,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 - [x] 12A. Build the [formula engine](README.md#formula-engine-rpg-162). Try templates, local and shared uses, explanations, graph comparison and isolated publication.
 - [x] 12A.1. Build [shared selections](README.md#shared-selections-rpg-163) for definitions and modifiers. Check local and reusable rules, inheritance, ranked previews, exclusions, explanations and isolated publication. Track live targeting separately in the [twelve decisions](selection_and_targeting.md#twelve-decisions).
 - [ ] 12B. Configure [stacking groups](#configure-groups-in-game-lab) to match, select, combine and limit effective contributions on one target. Test with example values before independent statuses arrive in Step 14.
+- [ ] 12B.1. Run the [Game Lab wording audit](#game-lab-wording-audit) across all existing editors before starting 12C.
 - [ ] 12C. Make reusable calculation profiles for groups. Connect them to the shared formula engine and explain the result for each contribution.
 
 ### Phase 1 and 2 audit
@@ -796,6 +797,17 @@ Step 12B decision 5. Offer **Strongest wins**, **Weakest wins**, **Add together*
 Step 12B decision 6, scope agreed. A group can limit how many contributions count and cap their combined strength. Preserve the underlying values. Suppression affects only the contribution to this calculation. Recalculate when inputs change. Discuss selection at the limit and fixed or dynamic limits separately. Keep the question of grouping contributions by source separate from how one status handles repeat hits.
 
 - [ ] Apply Frostbite (20% slow), Ice Nova (30%) and Frozen Ground (40%) in Cold Slow. With **Strongest wins**, show 40% and explain why the others are suppressed. Test whether a still-active 30% slow takes over when 40% expires. Apply Crippled from Physical Slow separately and preview the final movement limit after both groups contribute.
+
+### Game Lab wording audit
+
+Run Step 12B.1 after stacking groups and before calculation profiles. Review the current editors in place. Keep the broader layout redesign separate.
+
+- [ ] Walk through each Game Lab editor without the guide. Record unclear labels, settings, summaries, warnings, validation errors and confirmations. Track the proposed wording and verify the result in context.
+- [ ] Keep familiar labels such as **Weight** and **Duration** short. Phrase relationships as sentences with the value and unit in place. Try **Each additional slow applies at [25%] of its normal strength.**
+- [ ] Name what each control counts. Check that a designer can distinguish **Chilled can stack up to [3] times** from **Up to [2] active slows can affect this target together**. Use consistent terms across editors, previews and explanations.
+- [ ] Provide short hints for unfamiliar settings and optional worked examples using the current values where possible. Label invented values. Show that a 20% slow at 25% strength adds **5 percentage points**. Check that the summary explains the outcome, scope and how to reset an override.
+- [ ] Have someone try the Frostbite and Ice Nova example without prior discussion. Ask them to predict the result, change a setting, explain the difference and restore the original value. Record misunderstandings and recheck revised text.
+- [ ] Carry the agreed wording conventions into [AGENTS.md](../../AGENTS.md#game-lab-beta) and the [Game Lab usability guidelines](README.md#game-lab-usability) for future editors.
 
 ## Limits and diminishing returns
 
