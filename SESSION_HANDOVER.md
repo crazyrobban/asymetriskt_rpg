@@ -10,6 +10,8 @@ Try [Change a modifier on one weapon](tools/game_lab/README.md#change-a-modifier
 
 The [conditional bonus rule](tools/game_lab/README.md#conditional-bonuses) is agreed. Use traits for conditional passive bonuses, triggered effects for actions and statuses for lasting bonuses. Modifiers only change existing numbers. The beta still accepts conditions on modifiers and their assignments. Review [the migration and checks](tools/game_lab/refinement_checklist.md#verify-conditional-bonuses) before redesigning the condition editor.
 
+**Before creating game content**, complete [the trait readiness checks](tools/game_lab/refinement_checklist.md#before-creating-game-content) in Phase 3, Step 15. The beta remains available for testing. Start the design review with the modifier editor, then the condition editor. Preserve existing conditional modifiers until the replacement works.
+
 ## Start here
 
 1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-169-weapon-editor` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.

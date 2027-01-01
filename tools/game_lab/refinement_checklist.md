@@ -6,6 +6,14 @@ See the [project dependency review](../../GAME_SYSTEM_DEPENDENCIES.md#recommende
 
 The architecture audit puts the data model first. Keep the existing beta usable while changing it. Preserve IDs, links, overrides, old backups, published snapshots and the separation between saving and publishing. Run focused tests at each step. Use Frostbite as a working example across the editor, Inspect and Playtest. Keep the original combat lab available for comparison.
 
+### Before creating game content
+
+**Finish traits before the team starts using Game Lab to author game content.** Keep the beta available for editor development, test definitions and isolated playtests. Review modifier responsibilities first, then conditions. Keep the current conditional modifier workflow working until traits can replace it.
+
+- [ ] Complete [Step 15](#configurable-trait-parameters-and-inheritance). Create, assign, inherit and remove a reusable trait. Verify that only exposed numbers can be overridden and reset independently.
+- [ ] Verify [conditional bonuses](#verify-conditional-bonuses) with Frostbite and Erik, including an unconditional trait, a conditional passive bonus, a triggered action and a temporary status. Check that removing the last source of a property leaves its modifiers inactive.
+- [ ] Verify existing conditional modifiers through migration, save, reopen and isolated publication. Compare the results before and after the change. Confirm the same bonus applies once and that other weapons keep their settings.
+
 ### Phase 1 — Data foundation
 
 - [x] 1. Separate supported resource kinds, navigation and editor configuration. Moving a menu entry must leave validation and saved definitions intact.
@@ -52,7 +60,7 @@ Complete this audit after Step 12 and before starting Phase 3. Keep the existing
 
 - [ ] 13. Extend [triggers and effects](#effects-conditions-and-statuses). Include [status and stack events](#step-13-status-and-stack-events). Catch incompatible event assignments such as an On hit effect intended for On parry.
 - [ ] 14. Implement independent [statuses](#status-editor-and-control-restrictions), including [stacking and reapplication](#status-stacking-and-reapplication), removal, control limits and interactions.
-- [ ] 15. Expose [trait parameters](#configurable-trait-parameters-and-inheritance) and allow local adjustments.
+- [ ] 15. Finish traits, including activation conditions, [trait parameters](#configurable-trait-parameters-and-inheritance) and local adjustments. Complete the [checks before creating game content](#before-creating-game-content).
 - [ ] 16. Implement passive skills and [migrate perks](#future-migration-from-perks). Preserve Riposte's ID and single stamina reward when renamed Parry Recovery.
 - [ ] 17. Extend active skills, application rules, proficiency and skill pools. Try Frozen Cleave alongside existing Frost Nova.
 - [ ] 18. Generalise materials and equipment calculations. Test a Mithril weapon and [armour protection](#armour-protection-and-structural-damage).
