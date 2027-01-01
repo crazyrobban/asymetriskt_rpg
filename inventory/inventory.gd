@@ -66,7 +66,7 @@ func _update_view() -> void:
 			preview.model.human.wear(gear.worn, cloth)
 		# The portrait shares the actual blade's stain, including off-hand daggers.
 		for item in ["Sword", "Greatsword", "Dagger", "SecondDagger", "Axe", "Greataxe"]:
-			if gear.worn & Gear.ITEMS[item]:
+			if gear.wearing(item):
 				var mesh: MeshInstance3D = player.model.human.weapons[item].get_child(0)
 				preview.model.human.weapons[item].get_child(0).material_overlay = mesh.material_overlay
 		preview.model.human.sheathed = player.model.human.sheathed

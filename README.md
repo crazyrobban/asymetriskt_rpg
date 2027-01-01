@@ -809,6 +809,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/cinder_duel.gd` | Fight with all three classes using player inputs and check pursuit against sprinting opponents |
 | `godot --headless --path . --fixed-fps 60 --script tests/shields.gd` | Shield armor, durability, breakage, swaps, drops, legacy saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
+| `godot --headless --path . --fixed-fps 60 --script tests/equipment_codes.gd` | Check every garment pair, weapon slots, dropped items and saved equipment |
 | `godot --headless --path . --fixed-fps 60 --script tests/tailoring.gd` | Use mouse and keyboard to try dyes, cancel edits and reload saved pieces |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak_lengths.gd` | Measure hem height, ground contact, wind response and weapon clearance for three cuts |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder pins, wind, body and scenery contact, weapon draws and stows, rolling, slopes, settling, frame rates and respawns |

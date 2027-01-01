@@ -87,7 +87,7 @@ func dress(mask: int, complexion: Material, cloth := 0) -> void:
 	if _mantle.visible:
 		_mantle.set_surface_override_material(0, Finish.for_family(LAYERS[chest].family, Finish.PANEL, cape))
 	for bit: int in _layers:
-		_layers[bit].visible = bool(mask & bit)
+		_layers[bit].visible = Gear.equipped(mask, bit)
 		if _layers[bit].visible:
 			var layer := LAYERS[bit]
 			var treatment := Gear.Tailoring.read(cloth, layer.slot)

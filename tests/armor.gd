@@ -211,7 +211,7 @@ func check_sets(panel: Node) -> void:
 	for style in totals:
 		var expected: int = Gear.ITEMS.Sword | Gear.ITEMS.Shield
 		for item in Gear.SETS[style]:
-			if not gear.worn & Gear.ITEMS[item]:
+			if not gear.wearing(item):
 				panel._toggle(item)
 			expected |= Gear.ITEMS[item]
 			var key := Gear.slot(item)

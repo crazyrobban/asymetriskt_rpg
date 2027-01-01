@@ -210,7 +210,7 @@ func guest(nickname: String, invite: String) -> void:
 	quit()
 
 
-# Exercise every slot on one guest, including bit 53 for the Cutthroat boots.
+# Exercise every slot on one guest, including the high bits for fitted boots and chests.
 func check_fitted_set(inventory: Node, player: Node, local_id: int, owner_id: int, style: String) -> bool:
 	var pieces: Array = inventory.Gear.SETS[style]
 	var outfit: Array = pieces + ["Cape"]

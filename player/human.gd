@@ -310,7 +310,8 @@ func outer_mesh(slot: String) -> MeshInstance3D:
 
 func _fit_visor() -> void:
 	# Tuck the beard behind closed visors and face wraps without changing the saved face.
-	var closed := bool(equipment & (Gear.ITEMS.IronHelm | Gear.ITEMS.SteelHelm | Gear.ITEMS.CutthroatHood))
+	var helm: int = equipment & Gear.SLOT_MASKS.Hat
+	var closed := helm in [Gear.ITEMS.IronHelm, Gear.ITEMS.SteelHelm, Gear.ITEMS.CutthroatHood]
 	if _look.beard != "None":
 		skeleton.get_node(_look.beard).visible = not closed
 		skeleton.get_node("Mustache").visible = not closed

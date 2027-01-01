@@ -1,7 +1,18 @@
 extends RefCounted
-## Stable IDs identify the unique personal starter items in saves and on the wire.
+## Saves always use item names. The network carries one integer loadout.
+## Keep the original clothes, weapons and early sets as single flags. Each
+## later piece has two bits in its own slot. This fits 15 more styles per
+## slot without overlapping weapons. Combining two different pieces in
+## one slot always gives three or four bits, which valid_armor rejects.
 
 const Tailoring := preload("res://inventory/tailoring.gd")
+
+const HEAD := 30
+const HANDS := 36
+# Bits 42 and 43 remain the round shield and the torch.
+const LEGS := 44
+const FEET := 50
+const CHEST := 56
 
 const ITEMS := {
 	"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32,
@@ -12,14 +23,17 @@ const ITEMS := {
 	"LeatherHelm": 1 << 21,
 	"ChainHelm": 1 << 22, "ChainGloves": 1 << 23, "ChainPants": 1 << 24, "ChainBoots": 1 << 25,
 	"ScaleHelm": 1 << 26, "ScaleGloves": 1 << 27, "ScalePants": 1 << 28, "ScaleBoots": 1 << 29,
-	"OrientalHelm": 1 << 30, "OrientalGloves": 1 << 31, "OrientalPants": 1 << 32, "OrientalBoots": 1 << 33,
-	"IronHelm": 1 << 34, "IronGloves": 1 << 35, "IronPants": 1 << 36, "IronBoots": 1 << 37,
-	"SteelHelm": 1 << 38, "SteelGloves": 1 << 39, "SteelPants": 1 << 40, "SteelBoots": 1 << 41,
 	"RoundShield": 1 << 42, "Torch": 1 << 43,
-	"KettleHelm": 1 << 44, "Brigandine": 1 << 45, "HalfVambraces": 1 << 46,
-	"BrigandinePants": 1 << 47, "BrigandineBoots": 1 << 48,
-	"CutthroatHood": 1 << 49, "Cutthroat": 1 << 50, "CutthroatGloves": 1 << 51,
-	"CutthroatPants": 1 << 52, "CutthroatBoots": 1 << 53,
+	"OrientalHelm": 3 << HEAD, "OrientalGloves": 3 << HANDS,
+	"OrientalPants": 3 << LEGS, "OrientalBoots": 3 << FEET,
+	"IronHelm": 5 << HEAD, "IronGloves": 5 << HANDS,
+	"IronPants": 5 << LEGS, "IronBoots": 5 << FEET,
+	"SteelHelm": 6 << HEAD, "SteelGloves": 6 << HANDS,
+	"SteelPants": 6 << LEGS, "SteelBoots": 6 << FEET,
+	"KettleHelm": 9 << HEAD, "Brigandine": 9 << CHEST, "HalfVambraces": 9 << HANDS,
+	"BrigandinePants": 9 << LEGS, "BrigandineBoots": 9 << FEET,
+	"CutthroatHood": 10 << HEAD, "Cutthroat": 10 << CHEST, "CutthroatGloves": 10 << HANDS,
+	"CutthroatPants": 10 << LEGS, "CutthroatBoots": 10 << FEET,
 }
 const SHIELD_PARTNERS := ITEMS.Sword | ITEMS.Mace | ITEMS.Axe
 const HEAVY := ITEMS.Greatsword | ITEMS.Greataxe
@@ -79,6 +93,7 @@ const SLOTS := {
 	"Axe": "Weapon", "Greataxe": "Two hands", "Greatsword": "Two hands", "Staff": "Weapon",
 	"Shield": "Off hand", "RoundShield": "Off hand", "SecondDagger": "Off hand", "Torch": "Off hand",
 }
+static var BY_ID := _lookup()
 static var ARMOR := _catalog()
 static var SLOT_MASKS := _slot_masks()
 static var ALL: int = WEAPONS | CLOTHES | SLOT_MASKS.Hat | SLOT_MASKS.Shirt | SLOT_MASKS.Gloves \
@@ -160,7 +175,7 @@ static func can_dye(item: String) -> bool:
 
 static func garment(mask: int, place: String) -> String:
 	var id := mask & (ITEMS.Cape if place == "Cape" else int(SLOT_MASKS[place]))
-	return ITEMS.find_key(id) if id else ""
+	return BY_ID.get(id, "")
 
 
 # A preview can change any number of dyes without touching the actual outfit.
@@ -210,6 +225,26 @@ func wear_shield(item: String) -> void:
 		push_warning("Could not save shield durability.")
 
 
+static func _lookup() -> Dictionary[int, String]:
+	var names: Dictionary[int, String] = {}
+	for item in ITEMS:
+		names[ITEMS[item]] = item
+	return names
+
+
+static func equipped(mask: int, piece: int) -> bool:
+	return piece != 0 and (mask & piece) == piece
+
+
+func wearing(item: String) -> bool:
+	return equipped(worn, ITEMS[item])
+
+
+func _without(item: String) -> int:
+	# A bagged pair of boots may share one bit with the pair in use.
+	return worn & ~ITEMS[item] if wearing(item) else worn
+
+
 static func _catalog() -> Dictionary:
 	var entries := {}
 	var x := 0
@@ -247,8 +282,8 @@ static func armor_rating(mask: int) -> int:
 	var total := 0
 	for bits: int in SLOT_MASKS.values():
 		var bit := mask & bits
-		if bit and bit != ITEMS.Hat:
-			total += ARMOR[ITEMS.find_key(bit)].rating
+		if bit and bit != ITEMS.Hat and BY_ID.has(bit):
+			total += ARMOR[BY_ID[bit]].rating
 	return total
 
 
@@ -299,14 +334,14 @@ func _free_cell(item: String, layout := cells) -> Vector2i:
 
 func _fill_bag() -> void:
 	for item in PACK_ORDER:
-		if worn & ITEMS[item] or ground.has(item) or cells.has(item):
+		if wearing(item) or ground.has(item) or cells.has(item):
 			continue
 		var cell := _free_cell(item)
 		if cell.x < 0:
 			# Recover a corrupted or fragmented layout by packing the starter kit afresh.
 			cells.clear()
 			for piece in PACK_ORDER:
-				if not (worn & ITEMS[piece]) and not ground.has(piece):
+				if not wearing(piece) and not ground.has(piece):
 					cells[piece] = _free_cell(piece)
 			return
 		cells[item] = cell
@@ -322,7 +357,7 @@ func move_to_bag(item: String, cell: Vector2i) -> bool:
 		return false
 	var next := cells.duplicate()
 	next[item] = cell
-	return _commit(worn & ~ITEMS[item], ground, next)
+	return _commit(_without(item), ground, next)
 
 
 func _valid(value: Variant) -> bool:
@@ -345,7 +380,7 @@ static func off_hand(mask: int) -> int:
 static func valid_armor(mask: int) -> bool:
 	for bits: int in SLOT_MASKS.values():
 		var equipped := mask & bits
-		if equipped & (equipped - 1):  # More than one item in this slot.
+		if equipped and not BY_ID.has(equipped):
 			return false
 	return not (mask & ITEMS.Robes and mask & SLOT_MASKS.Pants)
 
@@ -355,7 +390,7 @@ static func locked(item: String, mask: int) -> bool:
 
 
 static func valid_loadout(mask: int) -> bool:
-	if not valid_armor(mask):
+	if mask & ~ALL or not valid_armor(mask):
 		return false
 	var main := main_hand(mask)
 	if not valid_weapon(main):
@@ -373,7 +408,7 @@ func toggle(item: String) -> bool:
 	if not ITEMS.has(item) or ground.has(item):
 		return false
 	var bit: int = ITEMS[item]
-	if worn & bit:
+	if equipped(worn, bit):
 		return move_to_bag(item, _free_cell(item))
 	var next := cells.duplicate()
 	next.erase(item)
@@ -426,7 +461,7 @@ func drop(item: String, origin: Vector3, heading: float) -> bool:
 	next[item] = point
 	var layout := cells.duplicate()
 	layout.erase(item)
-	return _commit(worn & ~ITEMS[item], next, layout)
+	return _commit(_without(item), next, layout)
 
 
 func _drop_point(origin: Vector3, heading: float) -> Vector3:
@@ -514,7 +549,7 @@ func _commit(mask: int, drops: Dictionary[String, Vector3],
 		for item in ITEMS:
 			if drops.has(item):
 				data[item] = [drops[item].x, drops[item].z]
-			elif mask & ITEMS[item]:
+			elif equipped(mask, ITEMS[item]):
 				data[item] = "worn"
 		for item in layout:
 			data.cells[item] = [layout[item].x, layout[item].y]

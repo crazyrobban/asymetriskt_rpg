@@ -118,7 +118,7 @@ func refresh() -> void:
 	_legs_label.text = "Locked" if gear.worn & Gear.ITEMS.Robes else Gear.SLOTS.Pants
 	var styles := {}
 	for item in Gear.ARMOR:
-		if gear.worn & Gear.ITEMS[item]:
+		if gear.wearing(item):
 			var piece: Dictionary = Gear.ARMOR[item]
 			styles[piece.style] = piece.tier
 	var title := "Unarmored"
@@ -143,7 +143,7 @@ func refresh() -> void:
 		tile.visible = not gear.ground.has(item)
 		if not tile.visible:
 			continue
-		tile.equipped = bool(gear.worn & Gear.ITEMS[item])
+		tile.equipped = gear.wearing(item)
 		if tile.equipped:
 			tile.position = slot_position(item)
 			tile.size = SLOT_SIZE
@@ -335,7 +335,7 @@ func _armor_details(item: String, tile: Tile) -> void:
 	if Gear.SETS.has(armor.style):
 		var worn := 0
 		for piece: String in Gear.SETS[armor.style]:
-			if gear.worn & Gear.ITEMS[piece]:
+			if gear.wearing(piece):
 				worn += 1
 		_line("%s   ·   %d/%d worn" % [Gear.PROFILES[armor.style].name, worn, Gear.PIECES.size()], GOLD, 16, column)
 		if worn != Gear.PIECES.size():
