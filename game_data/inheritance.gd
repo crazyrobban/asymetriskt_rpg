@@ -38,8 +38,10 @@ static func valid(book, row: Dictionary) -> bool:
 				for field in changes[source]:
 					if key == "traits" and str(field).begins_with("mod:"):
 						var ids: PackedStringArray = field.split(":")
-						if ids.size()!=3 or not book.Ids.valid(ids[1]) or not book.Ids.valid(ids[2]): return false
-						if not book._valid_property(book.properties("Modifiers").amount,changes[source][field]): return false
+						if ids.size() not in [3,4] or not book.Ids.valid(ids[1]) or not book.Ids.valid(ids[2]): return false
+						if ids.size()==4 and ids[3]!="name": return false
+						var property := "weapon_label" if ids.size()==4 else "amount"
+						if not book._valid_property(book.properties("Modifiers")[property],changes[source][field]): return false
 						continue
 					if key == "traits" and str(field).begins_with("fx:"):
 						var parts: PackedStringArray = field.split(":")
@@ -274,6 +276,15 @@ static func override_value(book, id: String, key: String, source: String, target
 	if not spec or not book._valid_property(spec, value): return false
 	if not spec.numeric and book.record(target).kind not in book.Local.KINDS: return false
 	return _override(book,id,key,source,target,field,value,base_value)
+
+
+static func name_modifier(book, id: String, grant: Dictionary, assignment: Dictionary, caption: String) -> bool:
+	if caption.length()>55: return false
+	if not assignment:
+		return override_value(book,id,"modifiers",grant.source,grant.id,"weapon_label",caption)
+	var field: String = book.Weapons.modifier_key(book,grant)+":name"
+	var base: String = book.Weapons.modifier_data(book,grant).weapon_label
+	return _override(book,id,"traits",assignment.source,assignment.id,field,caption,base)
 
 
 static func override_modifier(book, id: String, grant: Dictionary, assignment: Dictionary, amount: float) -> bool:

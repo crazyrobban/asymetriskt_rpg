@@ -80,6 +80,26 @@ func run() -> void:
 	d.jump(book.record(use.id).shared, "Modifiers")
 	d.back()
 	check(d.selected == "frost" and d.section == "Modifiers", "Back to owner")
+	d.jump("boost_strength","Modifiers")
+	d.prompt("New")
+	d.ask_name.hide()
+	d.named()
+	check(ed.creating and ed.title_input.placeholder_text=="Increased strength","Suggest a name for a new modifier")
+	ed.mod.stat = "stamina"
+	ed.mod.operation = "Subtract"
+	ed.draw()
+	check(ed.title_input.placeholder_text=="Reduced stamina","Follow stat and operation changes")
+	ed.commit()
+	check(book.title(d.selected)=="Reduced stamina","Apply the suggested name")
+	d.prompt("New")
+	d.input.text = "Winter training"
+	d.ask_name.hide()
+	d.named()
+	ed.mod.amount = 18
+	ed.draw()
+	check(ed.title_input.text=="Winter training","Keep the custom name while changing the amount")
+	ed.commit()
+	check(book.title(d.selected)=="Winter training","Apply the custom name")
 	print("Modifier editor checks complete, %d failures" % failures)
 	lab.queue_free()
 	await process_frame

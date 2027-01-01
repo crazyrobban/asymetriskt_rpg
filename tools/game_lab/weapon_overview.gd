@@ -110,9 +110,9 @@ static func _sources(ui, rows: Dictionary, topics: Dictionary) -> void:
 			any = true
 			var source: String = change.source
 			var page := "Trait" if ui.work.record(source).get("kind")=="Traits" else "Definition"
-			var link: Button = ui._action(ui.work.title(source)+"   ›",7,224,ui._enter.bind(page,source),"source_"+key+"_"+source)
+			var link: Button = ui._action(ui.ModifierNames.title(ui.work,source)+"   ›",7,224,ui._enter.bind(page,source),"source_"+key+"_"+source)
 			link.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			link.tooltip_text = ui.work.title(source)+"   ·   "+ui.work.title(change.modifier)
+			link.tooltip_text = ui.ModifierNames.title(ui.work,source)+"   ·   "+ui.ModifierNames.title(ui.work,change.modifier)
 			var text: String = topics[key][0]+"    "+ui._value(change.before,row.unit)+" → "+ui._value(change.after,row.unit)
 			var detail: Label = ui.label(ui.body,Rect2(245,ui.y,350,34),text,13,ui.INK)
 			detail.tooltip_text = text

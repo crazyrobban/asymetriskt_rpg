@@ -1,6 +1,8 @@
 extends "res://tools/game_lab/weapon_setup.gd"
 ## Property pages stay in the same editing session until Save or Cancel.
 const LINKS := Gear.LINKS
+const ModifierNames := preload("res://tools/game_lab/modifier_names.gd")
+var modifier_edit := {}
 const Scope := preload("res://tools/game_lab/weapon_scope.gd")
 var scope := Scope.new()
 var nested_type := false
@@ -12,6 +14,7 @@ func _editor() -> void:
 	if is_type and not live.rows.has(id): prefix = "NEW WEAPON TYPE    /    3 of 3    Properties"
 	if creating: _shell("NEW WEAPON    /    " + work.title(parent_id), "Create weapon", _save)
 	else: _shell(prefix + "    /    " + work.title(id), "Save weapon type" if is_type else "Save weapon", _save)
+	modifier_edit.clear()
 	_layout()
 	_begin_design()
 	scope.setup(self)
@@ -34,6 +37,7 @@ func _number(key: String, gap := 10) -> void:
 
 
 func _save() -> void:
+	if modifier_edit: return
 	get_viewport().gui_release_focus()
 	var row: Dictionary = work.rows[id]
 	row.title = row.title.strip_edges()
@@ -129,6 +133,7 @@ func _design_page(_title: String) -> bool:
 
 
 func open_group(title: String) -> void:
+	if modifier_edit: return
 	get_viewport().gui_release_focus()
 	group = title
 	heading.text = title

@@ -72,7 +72,7 @@ func pending(ui) -> void:
 	pending_names.clear()
 	for k in ui.work.rows:
 		if k != ui.id and ui.live.rows.get(k) != ui.work.rows[k]:
-			pending_names.append(ui.work.title(k))
+			pending_names.append(ui.ModifierNames.title(ui.work,k))
 	ui.next_button.text = save_label
 	if pending_names:
 		ui.next_button.text += " + %d shared" % pending_names.size()
@@ -97,7 +97,7 @@ func refresh(ui) -> void:
 		mode = "CREATING"
 		shared = true
 	elif shared and not ui.live.rows.has(target): mode = "NEW"
-	var subject: String = ui.work.title(target) if target else ""
+	var subject: String = ui.ModifierNames.title(ui.work,target) if target else ""
 	if mode=="CREATING": subject = "Material" if ui.group=="Materials" else "Trait"
 	if ui.group=="Shared definitions": subject = "Shared definitions"
 	elif shared: subject = "Shared   ·   "+subject
@@ -168,7 +168,7 @@ func directory(ui) -> void:
 	if not keys: ui._line("No shared definitions are linked to this draft.")
 	for k in keys:
 		var changed: bool = ui.live.rows.get(k) != ui.work.rows[k]
-		var caption: String = ("•  " if changed else "") + ui.work.title(k) + "   /   " + ui.work.rows[k].kind
+		var caption: String = ("•  " if changed else "") + ui.ModifierNames.title(ui.work,k) + "   /   " + ui.work.rows[k].kind
 		var b: Button = ui._action(caption,10,363,ui._enter.bind("Definition",k),"inspect_"+k)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		ui.label(ui.body,Rect2(383,ui.y,210,34),count_text(k),13,ui.GOLD)
@@ -200,7 +200,7 @@ func preview(ui, key: String) -> void:
 	else:
 		ui._action("Edit shared definition…",10,230,func():
 			ui._confirm("Edit shared definition?",
-				"Changes to "+ui.work.title(target)+" can affect other definitions.\n"+summary+"\n\nSave the original draft to keep these edits.",
+				"Changes to "+ui.ModifierNames.title(ui.work,target)+" can affect other definitions.\n"+summary+"\n\nSave the original draft to keep these edits.",
 				edit.bind(ui,key)),"edit_shared")
 		info(ui,250,"Edit shared definition")
 	ui.y += 46

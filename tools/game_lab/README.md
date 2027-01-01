@@ -61,11 +61,12 @@ Open **Game Data → Weapons → Iron great axe → Edit weapon** or launch `god
 
 #### Change a modifier on one weapon
 
-1. Open **Modifiers → Add modifier** and select **Strength +5**. The source keeps its name when you change **Amount** to 9. The weapon now grants 9 points. **Restore** or typing 5 again makes the value follow the source.
-2. Open **Traits** and assign **Strong**. It also supplies **Strength +5**. These are two separate bonuses. Remove the direct modifier if you only want the trait’s bonus.
-3. In **Modifiers → From traits**, change the amount and follow the trait link. The [Modifiers window](../../docs/screenshots/game-lab-weapon-modifiers.png) and the [trait window](../../docs/screenshots/game-lab-weapon-trait-modifier.png) edit the same assignment. In the illustrated test, Great axes grants **Heavy impact** with 8 cm of extra push. The Iron great axe changes it to 12 cm. Impact includes the 12 cm once. Restore returns to 8 cm. The example uses test data.
-4. To change the rule, inspect the source in **Shared definitions**. The creator can turn off **Allow weapons to change the amount**. Existing changes remain visible and can still be restored. For a scaled modifier, edit the multiplier. If a formula reads a stat directly, that stat supplies the input.
-5. For a trait effect, **Effects** and **Traits** share the chance, amount and duration the creator allows you to edit. Other effect settings belong to the source. Save the draft to keep your changes.
+1. Open **Modifiers → Add modifier** and select **Increased strength**. The new row opens automatically. Type 10 and click **Confirm**. The [compact row](../../docs/screenshots/game-lab-weapon-modifiers.png) now shows **Increased strength** and **+10 pts**. The existing library definition is still named **Strength +5**.
+2. Click **Edit** to [expand a row](../../docs/screenshots/game-lab-weapon-modifier-edit.png). Choose **Restore inherited** or enter the inherited amount and confirm. **Cancel** leaves the previous value alone. Cancelling a new row discards the proposed link. **Save weapon** commits confirmed changes to the draft library.
+3. Choose **Use suggestion** or type a **Local name**. Clear it to follow the source again. This changes the label on the assignment. The original definition keeps its name. When creating a shared modifier in Game Data, leave the name blank for a suggestion that follows the stat and operation. Enter a custom name at any time during creation.
+4. Assign **Strong** in **Traits**. It also supplies **Increased strength**. Remove the direct modifier if you only want the trait’s bonus. Click a trait source to see [the same value in Traits](../../docs/screenshots/game-lab-weapon-trait-modifier.png). The screenshots use a test trait, **Heavy impact**. Its modifier has a local name, **Heavy shove**, and adds 12 cm of push in place of the inherited 8 cm. Impact includes the 12 cm once.
+5. To change the rule, inspect the source in **Shared definitions**. The creator can turn off **Allow weapons to change the amount**. Existing changes remain visible and can still be restored. For a scaled modifier, edit the multiplier. If a formula reads a stat directly, that stat supplies the input.
+6. For a trait effect, **Effects** and **Traits** share the chance, amount and duration the creator allows you to edit. Other effect settings belong to the source. Save the draft to keep your changes.
 
 #### Try the weapon settings
 

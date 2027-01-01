@@ -48,8 +48,8 @@ func inheritance() -> void:
 	check(special.heavy.fields.preparation == 250 and book.slots(second).heavy.fields.preparation == 250, "Family edit")
 	check(book.slots("iron_axe").heavy.fields.preparation != 250, "Unaffected lighter axe")
 	check(special.heavy.fields.damage_scale == 180 and special.heavy.fields.cost == 30, "Two local overrides")
-	check("dot_bleed" in special.heavy.fields.effects and "execution" in special and not "bash" in special, "Unique effects and moves")
-	check("bash" in book.slots(second) and not "execution" in book.slots(second), "Sibling unchanged")
+	check("dot_bleed" in special.heavy.fields.effects and "execution" in special and not "thrust" in special, "Unique effects and moves")
+	check(book.slots(second).get("thrust", {}).get("skill") == "bash" and not "execution" in book.slots(second), "Sibling keeps Shaft bash in Thrust")
 	book.patch("executioner", "heavy", "damage_scale", "", 0)
 	check(book.slots("executioner").heavy.fields.damage_scale == 200, "Restore current base")
 	for op in [["Add", 30, 230], ["Multiply", 1.2, 240], ["Percent", 25, 250]]:

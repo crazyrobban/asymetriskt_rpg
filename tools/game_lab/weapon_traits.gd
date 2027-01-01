@@ -85,7 +85,11 @@ func _trait_list() -> void:
 
 func _contents(k: String) -> String:
 	var data := Design.trait_data(work,id,k)
-	var parts: Array = (data.modifiers+data.effects+data.grants).map(work.title)
+	var parts: Array = []
+	for grant in Book.Entries.resolve(work,k,"modifiers").active:
+		var mod := Design.modifier_data(work,grant,data)
+		parts.append(mod.weapon_label if mod.weapon_label else ModifierNames.title(work,grant.id))
+	parts.append_array((data.effects+data.grants).map(work.title))
 	if data.damage_rule == "Increase or decrease": parts.append(data.damage_source)
 	elif data.damage_rule != "None": parts.append(data.damage_type+" damage")
 	var entry := Design.effective_penetration(work,id,k,data)
@@ -318,16 +322,19 @@ func _trait_editor() -> void:
 		var candidates := work.ids(target).filter(func(t): return t != k and t not in data[section])
 		_bar("Granted skills" if section=="grants" else section.capitalize())
 		for t in data[section]:
-			_action(work.title(t),10,420,_enter.bind("Definition",t))
+			_action(ModifierNames.title(work,t),10,420,_enter.bind("Definition",t))
 			_action("Remove",445,139,func():
 				var next: Array = data[section].duplicate()
 				next.erase(t)
 				work.edit_field(k,section,next)
 				_refresh(),"unlink_"+t)
 			y += 41
-		fields[section] = _pick_one(candidates,"+ Link from "+target,func(t):
+		var attach := func(t):
 			work.edit_field(k,section,data[section]+[t])
-			_refresh())
+			_refresh()
+		if section=="modifiers":
+			fields[section] = ModifierList.picker_for(self,candidates,"+ Link from "+target,attach)
+		else: fields[section] = _pick_one(candidates,"+ Link from "+target,attach)
 	if data.warn_traits: _control(k,"compatibility_note")
 	_bar("Damage modifier")
 	_control(k,"damage_rule","Behaviour")

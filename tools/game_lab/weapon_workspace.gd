@@ -324,7 +324,7 @@ func _design_page(title: String) -> bool:
 			var refs := work.references(id)
 			if not refs: _line("No references yet.")
 			for target in refs:
-				_action(work.title(target),10,568,_enter.bind("Definition",target))
+				_action(ModifierNames.title(work,target),10,568,_enter.bind("Definition",target))
 				y += 42
 		"Stats":
 			_help(title,"These are the weapon’s own settings. The Game Data Stats tab has the full calculation inspector.")
@@ -534,7 +534,7 @@ func _definition() -> void:
 		return
 	var row := work.record(linked)
 	var data := work.values(linked)
-	heading.text = work.title(linked)
+	heading.text = ModifierNames.title(work,linked)
 	var editable := group in ["Materials","Edit definition"]
 	if editable:
 		_help(row.kind,"Changes stay in your draft until you save. Back returns to the previous page.",
@@ -557,11 +557,12 @@ func _definition() -> void:
 		advanced = _fold("advanced_fx_"+linked,"Advanced settings and editable numbers")
 		if not advanced: return
 	for key in work.properties(row.kind):
+		if key=="weapon_label": continue
 		if row.kind=="Effects" and key in ["trigger","condition","target","stat","operation","amount","chance","duration"]: continue
 		var spec = work.properties(row.kind)[key]
 		if not editable and spec.multiple and spec.target_kind and data[key] is Array:
 			for ref in data[key]:
-				_action(key.capitalize()+"   ·   "+work.title(ref),10,558,_enter.bind("Definition",ref))
+				_action(key.capitalize()+"   ·   "+ModifierNames.title(work,ref),10,558,_enter.bind("Definition",ref))
 				y += 40
 		if spec.multiple or spec.expression or data[key] is Dictionary: continue
 		if editable and row.kind in ["Effects","Conditions","Traits","Skills","Materials","Triggers","Modifiers"]:

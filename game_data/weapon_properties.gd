@@ -56,6 +56,7 @@ static func extend(kind: String, fields: Dictionary) -> void:
 		"Modifiers":
 			# Existing modifier assignments already support overriding their amount.
 			fields.expose_amount = [true]
+			fields.weapon_label = ["","text"]
 		"Effects":
 			for key in ["amount","chance","duration"]: fields["expose_" + key] = [false]
 		"Traits":

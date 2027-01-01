@@ -67,7 +67,7 @@ static func overview(book, id: String) -> Array:
 							base.merge(grant.params, true)
 					for field in patch:
 						changes.append({"category": "parameter", "group": group, "key": key, "source": source,
-							"target": target, "field": field, "base": base[field], "value": patch[field]})
+							"target": target, "field": field, "base": base.get(field), "value": patch[field]})
 	for slot in row.moves:
 		var move: Dictionary = row.moves[slot]
 		if move.has("skill"):

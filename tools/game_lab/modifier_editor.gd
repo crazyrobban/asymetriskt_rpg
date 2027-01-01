@@ -1,6 +1,10 @@
 extends "res://tools/game_lab/selection_controls.gd"
 ## A private working copy keeps field registration, preview and cancel independent
 ## of the open draft. Apply is one undo operation, never a project save.
+const Names := preload("res://tools/game_lab/modifier_names.gd")
+var creating := false
+var custom_title := ""
+var title_input: LineEdit
 const Stats := preload("res://game_data/character_stats.gd")
 const OPS := ["Add", "Subtract", "Percent", "Percent", "Multiply", "Override", "Minimum", "Maximum", "Set base"]
 const Calc := Book.S.Calc
@@ -24,7 +28,14 @@ func _after_reset(key: String, base: Dictionary) -> void:
 	if key == "formula": mod.arguments = base.get("arguments","")
 
 
-func start(desk, use := {}) -> void:
+func default_name(book) -> String:
+	var data := {}
+	var specs: Dictionary = book.properties("Modifiers")
+	for key in specs: data[key] = specs[key].default_value
+	return Names.suggest(book,data).left(55)
+
+
+func start(desk, use := {}, is_new := false) -> void:
 	d = desk
 	move_to_front()
 	work = Book.new(false)
@@ -33,6 +44,8 @@ func start(desk, use := {}) -> void:
 	pending_selections.clear()
 	grant = use
 	shared = d.category == "Modifiers"
+	creating = is_new and shared
+	custom_title = d.input.text.strip_edges() if creating else ""
 	inherited = {}
 	selected = []
 	folded = {}
@@ -78,6 +91,7 @@ func start(desk, use := {}) -> void:
 		if raw.get("targeting", {}).get(key, {}) is Dictionary and raw.get("targeting", {}).get(key, {}).has("only"):
 			selected.append(key)
 	heading.text = work.title(host_id) + ("    /    Shared definition" if shared else ("    /    Local overrides" if inherited else "    /    Local modifier"))
+	if creating: heading.text = "New modifier    /    Shared definition"
 	scroll.scroll_vertical = 0
 	show()
 	draw()
@@ -101,11 +115,14 @@ func _store() -> void:
 		var delta := T.override_rule(inherited.targeting, cfg, selected)
 		changes.targeting = delta if delta else inherited.targeting
 	if shared:
+		if creating:
+			var title := custom_title.strip_edges()
+			book.rows[host_id].title = title if title else Names.suggest(book,mod).left(55)
 		for key in changes:
 			if inherited and Book.Store._equivalent(changes[key], inherited[key]): book.reset_field(host_id, key)
 			else: book.rows[host_id].fields[key] = changes[key]
 	elif not grant:
-		Book.Local.add(book, host_id, "modifiers", changes, book.title(mod.stat).left(49) + " bonus")
+		Book.Local.add(book, host_id, "modifiers", changes, Names.suggest(work,mod).left(55))
 	elif grant.source == host_id and grant.id.begins_with("@"):
 		# Attach nested local links together before pruning either one.
 		var links: Dictionary = book.record(grant.id).fields
@@ -289,6 +306,18 @@ func _formulas() -> void:
 func draw() -> void:
 	d.empty(body)
 	y = 14
+	if creating:
+		_label("Name")
+		title_input = LineEdit.new()
+		title_input.max_length = 55
+		title_input.text = custom_title
+		title_input.tooltip_text = "Leave empty to use the suggestion. The amount is displayed separately."
+		title_input.text_changed.connect(func(value): custom_title = value)
+		put(body,title_input,Rect2(163,y,381,34))
+		_button(554,70,"Auto",func():
+			custom_title = ""
+			title_input.clear())
+		y += 39
 	_label("What changes?")
 	_choice(163, 381, T.KINDS, T.KINDS.find(cfg.kind), func(i):
 		draw()
@@ -413,6 +442,8 @@ func draw() -> void:
 
 
 func _preview() -> void:
+	if creating:
+		title_input.placeholder_text = Names.suggest(work,mod).left(55)
 	d.empty(preview)
 	d.empty(results)
 	label(preview, Rect2(18, 7, 213, 33), "Target preview", 17, MINT)
@@ -608,7 +639,7 @@ func listing(desk) -> void:
 			desk.btn(186, 196, "Make reusable…", func():
 				desk.intent = "Promote"
 				desk.promote_token = use.id
-				desk.input.text = book.title(use.id)
+				desk.input.text = Names.title(book,use.id).left(55)
 				desk.ask_name.title = "Save reusable modifier"
 				desk.ask_name.popup_centered(Vector2i(430, 125)))
 		desk.btn(491 if link else 394, 113 if link else 136, "Condition…" if data.condition else "+ Condition", desk.conditions.start.bind(desk,"condition",use))

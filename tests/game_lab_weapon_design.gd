@@ -330,32 +330,84 @@ func modifier_checks(builder) -> void:
 	var key := "modifier/great_axe/heavy_impact/heavy_impact/extra_push"
 	var direct := "modifier/iron_axe/boost_strength/iron_axe/boost_strength"
 	var initial := book.snapshot()
+	var names = b.ModifierNames
+	check(names.title(book,"axe_training")=="Increased axe damage","Avoid fixed amounts in starter names")
+	check(names.value(book,book.values("fury"),-15)=="-15%","Show a signed percentage")
 	b.start(book,"Weapons","iron_axe")
 	b.open_group("Modifiers")
-	check(b.fields[key].value==8,"Use the amount inherited from the type")
+	check(not b.fields.has(key) and b.fields["value_"+key].text=="+8 cm","Inherited trait amount starts collapsed")
+	b.fields["edit_"+key].pressed.emit()
 	b.fields[key].value = 14
-	check(b.scope.pending_names.is_empty(),"Local edit leaves shared records untouched")
+	check(b.next_button.disabled and not b.work.customised("iron_axe","traits"),"An open edit is private until confirmed")
+	b.fields["confirm_"+key].pressed.emit()
+	check(not b.fields.has(key) and not b.next_button.disabled and b.scope.pending_names.is_empty(),"Confirm collapses the local row")
 	check(b.markers.Modifiers.text.ends_with("•") and b.markers.Traits.text.ends_with("•"),"Both pages flag a changed trait modifier")
 	b.fields["source_"+key].pressed.emit()
-	check(b.group=="Trait" and b.fields[key].value==14,"Modifiers and Traits show the same number")
+	check(b.group=="Trait" and b.fields["value_"+key].text=="+14 cm","Modifiers and Traits show the same number")
+	b.fields["edit_"+key].pressed.emit()
 	b.fields[key].value = 18
+	b.fields["confirm_"+key].pressed.emit()
 	b.fields.back.pressed.emit()
-	check(b.fields[key].value==18,"Return to the edited modifier")
+	check(b.fields["value_"+key].text=="+18 cm","Return to the edited modifier")
 	var result: Dictionary = Design.overview(b.work,"iron_axe",["push"]).push
 	check(result.total==result.base+18 and result.changes.size()==1,"Use one override in Impact")
 	var sibling: Dictionary = Design.overview(b.work,"steel_axe",["push"]).push
 	check(sibling.total==sibling.base+8 and b.work.values(bonus).amount==5,"Do not change sibling weapons or shared definition")
+	b.fields["edit_"+key].pressed.emit()
 	b.fields["reset_"+key].pressed.emit()
-	check(b.fields[key].value==8 and not b.work.customised("iron_axe","traits"),"Reset to parent without a second patch")
-	select_text(b.fields.modifiers,"Strength +5")
+	b.fields["cancel_"+key].pressed.emit()
+	check(b.fields["value_"+key].text=="+18 cm","Cancel restores the previous amount after a reset")
+	b.fields["edit_"+key].pressed.emit()
+	b.fields["reset_"+key].pressed.emit()
+	b.fields["confirm_"+key].pressed.emit()
+	check(b.fields["value_"+key].text=="+8 cm" and not b.work.customised("iron_axe","traits"),"Reset to parent without a second patch")
+	select_text(b.fields.modifiers,"Increased strength")
+	check(b.fields.has(direct) and b.fields[direct].value==5,"Open a new modifier immediately")
 	b.fields[direct].value = 9
+	b.fields["cancel_"+direct].pressed.emit()
+	check(not b.work.customised("iron_axe","modifiers"),"Cancel a new assignment without linking it")
+	select_text(b.fields.modifiers,"Increased strength")
+	await process_frame
+	var input: LineEdit = b.fields[direct].get_line_edit()
+	input.grab_focus()
+	input.select_all()
+	for digit in [KEY_1,KEY_0]:
+		var press := InputEventKey.new()
+		press.pressed = true
+		press.keycode = digit
+		press.unicode = digit
+		root.push_input(press,true)
+		press.pressed = false
+		root.push_input(press,true)
+	await process_frame
+	check(input.text.begins_with("10"),"Type 10 in the amount box")
+	await click_control(b.fields["confirm_"+direct])
+	check(not b.modifier_edit and b.fields.has("value_"+direct),"Click Confirm without pressing Enter")
+	check(b.fields["value_"+direct].text=="+10 pts" and b.fields["name_"+direct].text.begins_with("Increased strength"),"Keep the current value separate from the source name")
+	b.fields["edit_"+key].pressed.emit()
 	b.fields[key].value = 12
+	await process_frame
+	await process_frame
+	var bottom: float = b.fields["confirm_"+key].get_global_rect().end.y
+	check(bottom<=b.scroll.get_global_rect().end.y,"Expanded row scrolls its Confirm button into view")
+	await capture("weapon-modifier-edit")
+	b.fields["suggest_"+key].pressed.emit()
+	check(b.fields["caption_"+key].text=="Increased push","Suggest a name without an amount")
+	b.fields["caption_"+key].text = "Heavy shove"
+	b.fields["confirm_"+key].pressed.emit()
 	await capture("weapon-modifiers")
 	b.fields["source_"+key].pressed.emit()
+	check(b.fields["name_"+key].text.begins_with("Heavy shove") and b.work.title(bonus)=="Extra push","Custom name follows the assignment across windows")
 	await capture("weapon-trait-modifier")
+	b.fields["edit_"+key].pressed.emit()
 	b.fields[key].value = 8
-	check(not b.work.customised("iron_axe","traits"),"Typing the inherited amount restores inheritance")
+	b.fields["caption_"+key].clear()
+	b.fields["confirm_"+key].pressed.emit()
+	check(not b.work.customised("iron_axe","traits"),"Typing the inherited amount and clearing the label restores inheritance")
+	b.fields["edit_"+key].pressed.emit()
 	b.fields[key].value = 15
+	b.fields["caption_"+key].text = "Heavy shove"
+	b.fields["confirm_"+key].pressed.emit()
 	var chance := Design.param(b.work,"fx_freeze","chance")
 	b.fields[chance].value = 25
 	b.open_group("Effects")
@@ -364,10 +416,14 @@ func modifier_checks(builder) -> void:
 	b.fields[chance].value = 40
 	b.open_group("Traits")
 	b.fields.trait_heavy_impact.pressed.emit()
-	check(b.fields[chance].value==40 and b.fields[key].value==15,"Effect and modifier overrides coexist")
+	check(b.fields[chance].value==40 and b.fields["value_"+key].text=="+15 cm","Effect and modifier overrides coexist")
+	b.fields["edit_"+key].pressed.emit()
 	b.fields["reset_"+key].pressed.emit()
-	check(b.fields[chance].value==40 and b.fields[key].value==8,"Selective reset leaves the other parameters intact")
+	b.fields["confirm_"+key].pressed.emit()
+	check(b.fields[chance].value==40 and b.fields["value_"+key].text=="+8 cm","Selective reset leaves the other parameters intact")
+	b.fields["edit_"+key].pressed.emit()
 	b.fields[key].value = 15
+	b.fields["confirm_"+key].pressed.emit()
 	check(book.data()==initial,"Editing remains private")
 	b.next_button.pressed.emit()
 	check(not b.visible,"Save the completed modifier draft")
@@ -375,16 +431,21 @@ func modifier_checks(builder) -> void:
 	check(saved.restore_data(Book.Ids.new().encode(book.data())),"Reload nested amounts by stable identities")
 	b.start(saved,"Weapons","iron_axe")
 	b.open_group("Modifiers")
-	check(b.fields[direct].value==9 and b.fields[key].value==15,"Both paths survive save and reopen")
+	check(b.fields["value_"+direct].text=="+10 pts" and b.fields["value_"+key].text=="+15 cm" and "Heavy shove" in b.fields["name_"+key].text,"Both paths survive save and reopen")
+	b.fields["edit_"+direct].pressed.emit()
 	b.fields[direct].value = 5
+	b.fields["confirm_"+direct].pressed.emit()
 	check(not Book.Entries.rule(b.work.rows.iron_axe,"modifiers").has("patches"),"Direct reset keeps the link")
 	var copy: String = b.work.create("Traits","Impact variant",shove)
 	Design.apply_variant(b.work,"iron_axe",shove,copy)
-	check(Book.Entries.resolve(b.work,copy,"modifiers").active.front().params.get("amount")==15,"Variant keeps displayed amount")
+	var variant: Dictionary = Book.Entries.resolve(b.work,copy,"modifiers").active.front().params
+	check(variant.get("amount")==15 and variant.get("weapon_label")=="Heavy shove","Variant keeps displayed name and amount")
 	b.work.edit_field(bonus,"expose_amount",false)
 	b.open_group("Modifiers")
+	b.fields["edit_"+key].pressed.emit()
 	check(not b.fields.has(key) and not Book.Entries.override_modifier(b.work,"iron_axe",grant,assignment,31),"Locked amounts cannot be changed")
 	b.fields["reset_"+key].pressed.emit()
+	b.fields["confirm_"+key].pressed.emit()
 	var field := Design.modifier_key(b.work,grant)
 	var local: Dictionary = Book.Entries.rule(b.work.rows.iron_axe,"traits").patches[shove][b.work.rows.great_axe.uuid]
 	check(not local.has(field) and Book.Entries.resolve(b.work,"iron_axe","traits").settings[shove].get(field)==8,"Restore a locked value to the type and remove only the local patch")
