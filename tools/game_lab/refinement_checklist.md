@@ -1476,11 +1476,20 @@ In **Weapons → Effects**, expand Apply Chilled and choose **Change how this we
 
 - [ ] Apply changes to the chosen weapon assignment. Never silently edit the shared trait. Cancel and verify that the weapon draft, Deep Freeze and all other weapons are unchanged.
 - [ ] Before disabling or replacing a trait, compare everything the weapon will lose, keep or gain. Disabling Deep Freeze removes its 20% additional frost damage, 40% frost penetration and 25% chance to apply Chilled.
-- [ ] Open **Create a variant** from either **Effects** or **Traits**. Copy Deep Freeze into a new trait draft named Frost Infusion. Remove Apply Chilled from the copy and keep both frost bonuses.
+- [ ] Open **Create a variant** from either **Effects** or **Traits**. Copy [the current configuration](#starting-values-for-a-trait-variant) of Deep Freeze into a new trait draft named Frost Infusion. Remove Apply Chilled from the copy and keep both frost bonuses.
 - [ ] Save Frost Infusion as an independent reusable trait with its own identity. Replace Deep Freeze on this axe alone. Verify that changing the original trait later does not change the variant.
 - [ ] For an inherited assignment, offer **Restore inherited**. Check that the axe regains Deep Freeze and that Frost Infusion stays available for reuse.
 - [ ] If another active source still grants the same effect, explain why the effect will remain and link to that source. Verify that the effect stays active after the change.
 - [ ] Keep [exposed numeric settings](#assign-a-trait-and-override-individual-settings) editable on the trait assignment. Changing the chance alone needs no variant. Removing the effect requires changing the trait assignment.
+
+### Starting values for a trait variant
+
+**Create a variant** copies the configuration shown where the designer starts. Open an editable draft without asking which values to copy.
+
+- [ ] From **Weapons → Traits** or **Weapons → Effects**, start with Deep Freeze granting 20% additional frost damage and 40% frost penetration. Override these on the Iron Great Axe to 30% and 60%. Create Frost Infusion from this axe. Use 30% and 60% as the new defaults. Verify that a second weapon assigned Frost Infusion gets both values and the axe has no redundant overrides.
+- [ ] From **Game Data → Traits → Deep Freeze**, create a variant of the shared definition. Check that the draft starts at 20% and 40% regardless of the axe's changes.
+- [ ] Let the designer edit the draft before saving. Remove Apply Chilled and adjust frost penetration. Check that the removed effect leaves no overrides behind and that Deep Freeze and its other assignments remain unchanged.
+- [ ] Follow the [local entry rules](#agreed-local-entry-behaviour-rpg-151). Copy local components independently and preserve references to reusable definitions. Removing a link from the variant leaves the shared definition intact.
 
 ### Adding effects to a weapon
 
