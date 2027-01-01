@@ -106,9 +106,18 @@ These are open design and balance decisions for the team. Use the existing Game 
 
 #### Durability and effectiveness
 
-For the first weapon example, let effectiveness affect **attack damage only**. Durability tracks how much wear the weapon can still take. Effectiveness tells us how much of its usual attack damage it deals. For example, an Iron Great Axe that normally deals 80 damage would deal 64 at 80% effectiveness (80 × 0.8). Its attack speed and other properties stay the same.
+The [earlier proposal for structural damage](refinement_checklist.md#structural-damage-replaces-equipment-wear) removes equipment wear and tracks the impact of repeated hits on the character. Should equipment wear remain available as an optional mechanic alongside that system?
 
-Discuss what causes wear and whether damage stays constant, decreases gradually or drops at specific durability levels. Decide separately whether reaching zero should leave the weapon usable or prevent attacks until repair. Could designers switch between these behaviours with a simple setting? Revisit which other properties, if any, should be affected later.
+If wear is enabled, **durability** tracks how much wear an item can still take. **Effectiveness** tells us how much of its usual performance it retains. Define the affected property on the equipment type so individual items inherit it. Start with one property per type.
+
+| Equipment | What effectiveness affects | Example at 80% effectiveness |
+| --- | --- | --- |
+| Weapons | Attack damage only | An Iron Great Axe that normally deals 80 damage deals 64 (80 × 0.8). Its attack speed stays the same. |
+| Armour | Protection | A breastplate that normally absorbs 40% of incoming damage absorbs 32%. |
+| Shields | Damage blocked | A shield that normally blocks 90% of incoming damage blocks 72%. |
+| Tools | Gathering or crafting efficiency, depending on the tool | A tool that normally gathers 10 units per minute gathers 8. |
+
+Discuss what causes wear and whether effectiveness stays constant, decreases gradually or drops at specific durability levels. Decide separately whether an item at zero durability stays usable or requires repair before use. Could designers switch between these behaviours with a simple setting? Revisit whether any equipment type needs more than one affected property.
 
 #### Materials by weapon part
 
