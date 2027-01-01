@@ -1447,7 +1447,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 ### Weapon effects overview
 
-In **Weapons → Iron Great Axe → Effects**, show **Effect**, **Trigger**, **Chance** and **Source** in a read-only overview. Keep [**+ Add effect**](#adding-effects-to-a-weapon) available. Make changes through the source or effect editor.
+In **Weapons → Iron Great Axe → Effects**, show **Effect**, **Trigger**, **Chance**, **Conditions** and **Source** in a read-only overview. Keep [**+ Add effect**](#adding-effects-to-a-weapon) available. Make changes through the source or effect editor.
 
 - [ ] Expand **Weapon effects** by default. Try Apply Chilled on a successful hit with a 25% chance from Deep Freeze.
 - [ ] Collapse **Skill effects** by default and show the count. Expand to see Knock Down from Heavy Cleave.
@@ -1457,6 +1457,18 @@ In **Weapons → Iron Great Axe → Effects**, show **Effect**, **Trigger**, **C
 - [ ] Keep permanent numerical modifiers in their property sections. Show Deep Freeze’s added frost damage and penetration under **Damage** without duplicating them as triggered effects.
 - [ ] Show the [weapon on its own](#inspecting-a-weapon-on-its-own). Changing the wielder or applying a temporary buff during Playtest must leave the overview unchanged.
 - [ ] Show each shared effect once with all its sources. Disable one source and check that another active source keeps the effect active. Keep independent local effects separate even if their names match.
+
+### Inspecting a weapon effect
+
+- [ ] Start with compact rows. Expanding **Weapon effects** should leave individual rows collapsed.
+- [ ] Expand **Apply Chilled** with the arrow beside its name. Show the details directly below the row without leaving the Iron Great Axe draft.
+- [ ] Keep the condition count visible on collapsed rows. Show **1** for Apply Chilled and **None** for an unconditional effect. Expand to read “Target must be wet.”
+- [ ] Show only relevant fields. For Apply Chilled, show the struck enemy, Chilled, one stack and five seconds. For Restore Stamina, show the wielder and 10 stamina. Omit status duration and stacks for instant recovery.
+- [ ] [Link the referenced definitions](#following-links-between-editors). Let the designer inspect the effect, the Chilled status and the Deep Freeze trait separately. Show Great Axe as the source when it grants Deep Freeze.
+- [ ] Distinguish inherited values from changes on this weapon. Try a 25% chance inherited from Great Axe and an [exposed numeric override](#assign-a-trait-and-override-individual-settings) of 40% on this axe. Show both values and identify which one applies.
+- [ ] Offer an optional **Explanation** generated from the current settings. Before the override, show “When this axe hits a wet enemy, it has a 25% chance to apply one stack of Chilled for five seconds.” Verify the explanation follows the change to 40% and returns to 25% after reset.
+- [ ] Expand Apply Chilled and Apply Exposed together for comparison. Closing either row leaves the other open.
+- [ ] Keep details read-only. Follow the source link to change an exposed value on this axe or open the appropriate definition to edit shared behaviour. Return with expanded rows and unsaved edits intact.
 
 ### Adding effects to a weapon
 
