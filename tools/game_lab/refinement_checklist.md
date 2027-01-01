@@ -460,6 +460,12 @@ Repeat the same heavy hit at impact 80 on level, dry ground. Keep the starting p
 - [ ] Use the same property groups for each defence skill. Include equipment requirements, animations, timing and windows, stamina, defensive properties, movement and turning, traits and effects, and follow-up actions. Share skills between compatible types and allow individual overrides.
 - [ ] Try Basic Parry with compatible melee weapons, Precision Parry with swords, daggers or bucklers, Shield Parry with shields, Braced Guard with large shields and Unarmed Deflection with empty hands. A trait could enable Magical Parry. Show exactly which requirement is missing when a skill becomes unavailable.
 
+### Weapon defence overview
+
+- [ ] In **Weapons → Defence**, show a read-only overview of assigned defensive skills and calculated properties. Derive availability from the skills and their requirements. Show Parry and Dodge from the Iron Great Axe’s moveset. If Block is unassigned, show **No block skill assigned** instead of treating a stored efficiency value as a block ability.
+- [ ] Include applicable changes from traits and modifiers. Link each skill and value to its source for editing. Grey out unavailable calculations and explain what is missing. Keep **Defence preview** collapsed by default.
+- [ ] Offer **+ Add defensive skill** and **+ Add defensive trait**. Open the existing pickers filtered to relevant entries. Verify that adding or removing a link updates the overview and the corresponding skill or trait list without duplicating it or changing other weapons.
+
 ### Holding a guard
 
 - [ ] In **Animation → Defence**, edit raising, holding and lowering guard, receiving a hit, recovering and guard break. Show when protection begins and ends. Set movement, turning and cancellation by phase.
