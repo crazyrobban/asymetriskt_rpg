@@ -68,6 +68,8 @@ func _great_helm() -> void:
 	band(1808.0, 226.0, 0.0, PLATE, 64, 24, 6)
 	band(1615.0, 121.0, 0.0, PLATE, 56, 12, 9)
 	patch(Vector3(chart.width * 0.5, 1685, 0), Vector2(chart.width - 153, 32), PLATE, 0, 6, 48)
+	# Bind the brow with a narrow favor under the cross and side stays.
+	band(1733, 29, 1.9, WOOL | SEWN, 72, 5, 3.2)
 	band(1760, 21, 4, IRON | TOOLED, 64, 4, 6)
 	band(1705, 23, 5, PLATE | TOOLED, 64, 4, 8)
 	band(1566, 22, 5, IRON | TOOLED, 64, 5, 8)
@@ -152,6 +154,15 @@ func _armet() -> void:
 			return Vector3(x + t * 16.0 * (1.0 + 2.0 * v), 1715.0 + 116.0 * v,
 					4.0 + (6.0 + 8.0 * v) * pow(1.0 - absf(t), 1.7))
 		, 10)
+		# Sew a tapered welt along either side of the comb. Keep the
+		# polished visor, hinges and engraved metal free of dye.
+		for side in [-1, 1]:
+			panel(Vector2(15, 103), 4, 17, VELVET, func(u: float, v: float) -> Vector3:
+				var t := .19 + .68 * v
+				var half_width := 16.0 * (1.0 + 2.0 * t)
+				return Vector3(x + side * (half_width - .7 + u * (11.0 + 8.0 * sin(PI * v))),
+						1715.0 + 116.0 * t, 3.6 + sin(u * PI))
+			, 4)
 	# A transverse roll covers the ends of the comb at the crown.
 	band(1829, 5, 14, PLATE, 32, 3, 12)
 	var nape := chart.width * 0.5

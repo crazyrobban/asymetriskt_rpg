@@ -59,6 +59,7 @@ func _nasal_helm() -> void:
 			stud(Vector3(x, y, 7.0), 3.5, BRASS)
 	band(1878, 31, 8, IRON, 32, 5, 6)
 	band(1870, 7, 11, PLATE, 32, 3, 4)
+	band(1739, 14, 5, WOOL | SEWN, 64, 3, 5)
 	band(1717, 33, 10, IRON | TOOLED, 64, 6, 9)
 	for i in 12:
 		stud(Vector3(i * chart.width / 12.0, 1717, 11), 3.9, BRONZE)
@@ -98,6 +99,13 @@ func _scale_helm() -> void:
 		var brow := smoothstep(.44, .99, cos(x / chart.radius))
 		return Vector3(x, 1696 + 45 * v + 6 * brow, 11 + brow * 16 * (1.0 - v) - 5 * v)
 	, 10, true)
+	# A colored wool brow strip, sewn down between the rivets.
+	panel(Vector2(chart.width, 16), 68, 3, WOOL | SEWN, func(u: float, v: float) -> Vector3:
+		var x := chart.width * (u - 0.5)
+		var brow := smoothstep(.44, .99, cos(x / chart.radius))
+		var t := .34 + .36 * v
+		return Vector3(x, 1696 + 45 * t + 6 * brow, 13 + brow * 16 * (1.0 - t) - 5 * t)
+	, 3, true)
 	for j in 6:
 		var x := chart.width * j / 6.0
 		panel(Vector2(15, 151), 4, 17, PLATE | TOOLED, func(u: float, v: float) -> Vector3:

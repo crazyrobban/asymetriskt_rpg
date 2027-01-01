@@ -764,6 +764,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | Command | Checks |
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Check the effects preview, Apply, Cancel, display rollback, shadows, volume and persistence across restarts |
+| `godot --path . --audio-driver Dummy --script tests/armor_finishes.gd` | Render every piece with eight dyes, three conditions and the three Very Rare effects. Run with a display. |
 | `godot --path . --audio-driver Dummy --script tests/world_effects.gd` | Measure sharpening at 0, 50 and 100, check light spill and compare HUD pixels. Repeat with `--rendering-method forward_plus --rendering-driver vulkan` for FSR. Append `-- --full-hd` for 1080p. |
 | `godot --headless --path . --script tests/graphics_drivers.gd` | Check driver filtering, pending changes, startup settings and recovery. Omit `--headless` to test the installed graphics drivers. |
 | `godot --path . --audio-driver Dummy --script tests/frame_limits.gd` | Measure FPS in the solo level with VSync off and on. Run on a display above 30 Hz without forced frame timing. |

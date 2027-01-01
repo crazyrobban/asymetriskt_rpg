@@ -58,10 +58,14 @@ func render() -> void:
 		items.append_array(Gear.SETS.get(style, [style]))
 		if style == "Shirt":
 			items.append("Hat")
+	# Individual piece names let artists re-render a single modified mesh.
+	for piece: String in styles:
+		if piece not in items and (Gear.ARMOR.has(piece) or piece == "Hat"):
+			items.append(piece)
 	if dyes:
 		cloaks.assign([""] if "" in cloaks else [])
 	if items.is_empty() and cloaks.is_empty():
-		push_error("Pass a Gear.SETS key, Robes or Cape")
+		push_error("Pass an outfit key, piece name or Cape")
 		quit(1)
 		return
 	var studio := Portrait.instantiate()

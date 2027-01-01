@@ -83,6 +83,8 @@ godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd
 ```
 
-Run `godot --path . --script tools/armor/icons.gd -- --dyes` for all eight colors of every wearable. Append a set key to limit the run, or `Cape` for the three cuts. The renderer packs the eight cutouts into one 4 × 2 WebP per item. Import these after rendering.
+Run `godot --path . --script tools/armor/icons.gd -- --dyes` for all eight colors of every wearable. Append a set key, a piece name such as `IronHelm` or `Cape` for the three cuts. The renderer packs the eight cutouts into one 4 × 2 WebP per item. Import these after rendering.
+
+Run `godot --path . --script tests/armor_finishes.gd` with a display. It checks every dye and wear grade on the actual character, then removes all lighting to isolate emissive surfaces and sparks. Keep a visible area of cloth, leather or trim on every dyeable item. For combat and tooltips, use `gear.protection(mask)` for a local kit or `Gear.armor_rating(mask, cloth)` for a replicated pose.
 
 [icons.gd](icons.gd) renders selected pieces and matching crests from the equipped meshes. Pass `-- Cape` to refresh only the cloak icons or omit the arguments to render the full collection. Check the transparent edges, enable mipmaps for new PNGs and commit both the images and their `.import` files.
