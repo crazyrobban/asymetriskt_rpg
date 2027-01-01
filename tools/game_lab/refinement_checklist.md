@@ -701,12 +701,15 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 | Chainmail | 120 / 80 / 60 | 45.45 / 55.56 / 62.50 |
 | Plate | 150 / 130 / 90 | 40.00 / 43.48 / 52.63 |
 
-- [ ] In **Weapons → Damage**, use one list with **Damage type**, **Amount**, **Source**, one **+ Add damage type** action and a calculated **Total damage**. Use the same list during creation and editing. Let weapon types supply several damage types with individual base amounts. Inherit the full list and allow each inherited amount to be changed and restored independently.
-- [ ] In the weapon editor, label values added directly to the item **This weapon**. Show the actual name of a linked source, such as Great Axe, a material or a trait. Let designers select the source to see how it contributes and open its definition. Keep the inherited source and reset available when overriding an amount.
-- [ ] Try a Great Axe with 60 slashing and 20 blunt damage. Add 30 frost directly to Frostbite by choosing a type and entering an amount. Verify that only Frostbite gains the entry, the total is 110 before defences and the source is **This weapon**. Save and reopen. Removing the frost entry should restore the total to 80.
-- [ ] Include damage from materials, traits, modifiers and effects. Test a trait granting another 5 frost. Show 35 frost in total, with 30 from **This weapon** and 5 from the named trait. Removing the trait should leave the weapon’s 30 intact.
-- [ ] Under **Skills → Damage**, inherit and override the physical split. Try Sword Slash (90% slashing, 10% blunt), Sword Thrust (95% piercing, 5% blunt), Great Axe Heavy Attack (70% slashing, 30% blunt), Pommel Strike and Warhammer Strike (100% blunt), and War Pick Thrust (80% piercing, 20% blunt).
-- [ ] For mixed hits, test each component as **component damage × D / (D + protection against that component)**, then sum. A 100-point axe hit against plate gives 70 × 100 / 250 + 30 × 100 / 190 = 43.79. Verify that splitting damage against equal protections leaves the total unchanged. Resolve elemental damage separately. For Frostbite with 60 slashing, 20 blunt and 30 frost, use 80 physical and test frost against frost resistance.
+- [ ] For mixed hits, test each component as **component damage × D / (D + protection against that component)**, then sum. Try a trait converting 30% of a 100-point slashing hit to blunt. Against plate the hit gives 70 × 100 / 250 + 30 × 100 / 190 = 43.79. Verify that splitting damage against equal protections leaves the total unchanged. Resolve elemental damage separately against its resistance.
+
+### Primary damage type and additional damage
+
+- [ ] Choose exactly one **Primary physical damage type** on each weapon type. Try Great Axe with Slashing. In **Weapons → Damage**, show **Slashing · Inherited from Great Axe** as read-only during creation and editing. Allow the base amount to be overridden and reset. Verify that a change on the type reaches every axe, including one with a different base amount.
+- [ ] Use [traits](#weapon-traits-and-linked-properties) for permanent additions and conversions, including other physical damage types. Assign a trait on the weapon or inherit it from its type or material. Remove direct damage type additions from the weapon editor. Show each damage type, amount, linked source and the total before defences. Keep the primary type visible even after full conversion.
+- [ ] Try three separate traits on an axe with 80 slashing. Adding 20 flat frost gives 80 slashing and 20 frost. Adding 20% of base damage as frost gives 80 slashing and 16 frost. Converting 20% to frost gives 64 slashing and 16 frost. At 100% conversion, all 80 points are frost.
+- [ ] Give Frostbite 80 slashing. Inherit Heavy Head from Great Axe (+20% of base as blunt) and assign Deep Freeze (+20% of base as frost and 40% frost penetration). Check for 80 slashing, 16 blunt and 16 frost, totalling 112. Use 96 physical damage for armour. Show frost penetration separately. Save and reopen, then remove Deep Freeze. Both its frost damage and penetration disappear. Heavy Head remains.
+- [ ] In **Skills → Damage**, inherit the primary type by default. Allow a skill to change it for one attack. Try a slashing sword with Thrust (piercing) and Pommel Strike (blunt). Check that a subsequent ordinary slash still deals slashing damage. In Playtest, let a temporary status add or convert damage until it expires. Neither action changes the weapon definition.
 
 ### Sharpness as an optional trait
 
@@ -970,7 +973,7 @@ Extend the existing Game Lab resources. A trigger says when to check, conditions
 ### Damage effects
 
 - [ ] Select the behaviour automatically from where the designer adds damage. Use the same damage types, calculations and defences for both behaviours. Start with a local effect and allow either behaviour to be saved as a reusable effect.
-- [ ] **Add damage to an attack.** In [Weapons → Damage](#option-c-and-mixed-damage), using **+ Add damage type** on an individual weapon creates a local damage effect automatically. Add 30 frost to Frostbite and verify it joins the original hit against the struck target exactly once. The extra damage must not cause another critical roll, durability loss or on-hit trigger.
+- [ ] **Add damage to an attack.** Create an attack damage effect inside a trait that adds 30 frost. Assign the trait to Frostbite and check the [weapon damage breakdown](#primary-damage-type-and-additional-damage). Verify that the extra damage joins the original hit against the struck target exactly once without another critical roll, durability loss or on-hit trigger.
 - [ ] **Deal damage independently.** When adding a standalone damage effect to Ice Nova, select this behaviour automatically. Deal 100 frost damage once to each enemy selected by the skill before resistance. Verify that casting the spell while holding Frostbite neither requires a weapon hit nor automatically adds the axe’s 30 frost damage.
 
 ### Step 13 status and stack events
@@ -1364,6 +1367,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 | Property group | Requirement for this example |
 | --- | --- |
 | Name, wielding and combat method | Required. Choose Great Axe, Two-handed and Melee. |
+| Primary physical damage type | Required. Choose Slashing for Great Axe. All weapons of this type inherit it. |
 | Base damage, weight and proficiency profile | Required with defaults. Review once on the type. |
 | Basic attack and compatible animation | Required. Check the animation assigned to the selected attack. |
 | 3D model | Required for a playable weapon at publication. Allow a model inherited from the type. Keep drafts editable while art is missing. |
@@ -1413,7 +1417,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 - [ ] In **Weapons → Traits**, show inherited traits from the weapon type and material, with the source beside each. Default to **Inherit all**. Switching to **Selected only** keeps all currently active traits selected.
 - [ ] Allow additions on **This weapon** and let designers disable inherited traits individually. Show **Disabled traits** collapsed with a count and a restore action. In **+ Add trait**, show compatible choices first. Explain unavailable choices and provide a link to create a trait.
-- [ ] Expand an assigned trait to edit only its [exposed numeric settings](#assign-a-trait-and-override-individual-settings). Show the inherited value, highlight individual changes and offer a reset for each one. List the modifiers, effects, conditions and skills the trait provides. [Open linked definitions](#following-links-between-editors) in their dedicated editors.
+- [ ] Expand an assigned trait to edit only its [exposed numeric settings](#assign-a-trait-and-override-individual-settings). Show the inherited value, highlight individual changes and offer a reset for each one. List the modifiers, effects, conditions and skills the trait provides. Link any [damage additions or conversions](#primary-damage-type-and-additional-damage) to the weapon damage breakdown. [Open linked definitions](#following-links-between-editors) in their dedicated editors.
 - [ ] Show the same trait once with all its sources. If both Great Axe and Iron grant it, removing one source leaves the trait active. Hide the properties it supplies when the last active source is removed or disabled.
 - [ ] Give Great Axe a Concussive stagger bonus of 25%. On the Iron Great Axe, change the bonus to 40% under **This weapon**. Keep the same trait and inherit all other settings. Other axes still use 25%. **Reset** or entering the current inherited value restores inheritance. Use the same editing rules when following links from Stats.
 - [ ] To add, remove or swap an effect or status for this weapon, use **Replace trait**. Choose an existing trait or create one in the trait editor. For example, replace Concussive with Freezing Impact to apply Chilled instead of Exposed. Check that only the replacement applies on this axe, other axes retain Concussive and **Restore inherited** brings Concussive back.
