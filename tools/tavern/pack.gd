@@ -4,7 +4,6 @@ extends SceneTree
 
 const Portrait := preload("res://tools/tavern/portrait.gd")
 const Surface := preload("res://tools/market/surface.gd")
-const Human := preload("res://player/human.gd")
 const BASE := preload("res://player/human.glb")
 const DIRECTORY := "res://assets/tavern/"
 
@@ -26,10 +25,7 @@ func _run() -> void:
 			quit(1)
 			return
 	if meshes.has("bartender"):
-		model.set_script(Human)
-		root.add_child(model)
-		model.apply("Rogue", Portrait.Appearance.normalize("Rogue", Portrait.Astrid.LOOK))
-		meshes["astrid"] = Portrait.bake(model.get_node("Rig/Skeleton3D/Face"))
+		meshes["astrid"] = Portrait.bake(model, root)
 	model.free()
 	# Save at stable paths so the native resources keep their Godot UIDs.
 	for piece in meshes:

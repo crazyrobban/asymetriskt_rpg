@@ -7,6 +7,7 @@ var steel: bool
 
 
 func cut(rig: Skeleton3D, style: int) -> void:
+	family = style
 	steel = style == Livery.STEEL
 	use(_measure(rig), _surface_point)
 	if steel:
@@ -57,9 +58,20 @@ func _profile(p: Vector3, sex: int) -> Vector3:
 
 func _surface_point(p: Vector3) -> PackedVector3Array:
 	var base := _profile(p, 0)
+	var female := _profile(p, 1)
+	# Roll the slit away from the lash tips at full eye size and tilt.
+	# Keep the hinge, back plate and crown in their original positions.
+	var front := smoothstep(34, 96, -base.z)
+	var brow := smoothstep(1680, 1693, p.y) * (1.0 - smoothstep(1694, 1736, p.y))
+	if family in [Livery.IRON, Livery.STEEL]:
+		var cheek := smoothstep(1630, 1669, p.y) * (1.0 - smoothstep(1680, 1688, p.y))
+		base.y -= 5.2 * cheek * front
+		female.y += (10.4 * brow - 3.9 * cheek) * front
+	elif family == Livery.INFERNAL:
+		female.y += 4.0 * brow * front
 	var bulge := 1.0 - smoothstep(6, 48, absf(p.y - 1665.0))
 	chart.weights = Vector4(1, 0, 0, 0)
-	return PackedVector3Array([base, _profile(p, 1) - base,
+	return PackedVector3Array([base, female - base,
 			Vector3(sin(p.x / chart.radius) * bulge * 6.0, 0, 0)])
 
 

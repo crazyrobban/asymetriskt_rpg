@@ -2,7 +2,7 @@
 
 import numpy as np
 from anatomy import bell, ramp, unit
-from groom import bezier, coords, paired, ribbons
+from groom import bezier, coords, curve, paired, ribbons
 from hair_rig import bind, collar
 from surface import join, rigid, strips
 from wardrobe import lathe
@@ -33,9 +33,11 @@ def project(head, directions):
     # this same angular shift so all of them follow the new contour.
     theta = np.arctan2(directions[..., 0], directions[..., 1])
     phi = np.arcsin(np.clip(directions[..., 2], -1, 1))
-    fall = 0.014 * bell(theta, 0.15) + 0.125 * bell(abs(theta) - 0.67, 0.215)
+    fall = -0.007 * bell(theta, 0.2) + 0.125 * bell(abs(theta) - 0.67, 0.215)
     fall *= ramp(1.28, 0.59, phi) * ramp(0.02, 0.31, phi)
-    edge = fall > 0.0004
+    # Round off the short point above the ear.
+    fall -= 0.141 * bell(abs(theta) - 1.086, 0.108) * ramp(0.39, -0.06, phi)
+    edge = abs(fall) > 0.0004
     if edge.any():
         shifted = radial(theta[edge], phi[edge] - fall[edge])
         roots, _, offset = head.bind(centre[edge], shifted, ("Female",))
@@ -65,7 +67,7 @@ def comb(head, rng, tied=False):
     length = 1.0 if tied else rng.uniform(0.28, 0.569, theta.shape)
     # Give the first few millimetres more segments. The first strip should
     # already be visible as it emerges through the root cap.
-    t = np.linspace(0, 1, 16 if tied else 8)[None, :] ** (1.36 if tied else 1.08)
+    t = np.linspace(0, 1, 20 if tied else 8)[None, :] ** (1.36 if tied else 1.08)
     fraction = (length * t)[:, :, None]
     # Follow the scalp at near-constant angular speed. Linear interpolation
     # would skip the crown on strips starting opposite the ponytail.
@@ -107,18 +109,43 @@ def comb(head, rng, tied=False):
     lift -= (0.00092 if tied else 0.002) * ramp(0.102, 0.0, t)
     p += normal * lift[:, :, None]
     if tied:
-        # Fan the drawn-back locks away from the centre of the forehead.
-        fan = np.sin(6.7 * t) * ramp(0.52, 0.24, t) * ramp(1.34, 0.75, phi[:, :1])
-        fan *= ramp(1.19, 0.48, abs(theta))
-        sweep = 0.008 * np.tanh(6 * theta) + 0.0016 * np.sin(19 * theta + 6 * t)
-        keys["Female"] += coords(fan * sweep, -0.35 * fan * abs(sweep), 0.002 * fan)
+        # Separate the front in a shallow off-centre part. Let neighbouring
+        # locks travel together over the crown before entering the tie.
+        front = ramp(1.34, 0.69, phi[:, :1]) * ramp(1.29, 0.66, abs(theta))
+        fan = np.sin(6.7 * t) * ramp(0.52, 0.24, t) * front
+        sweep = 0.020 * np.tanh(9 * theta + 0.21) + 0.0058 * np.sin(11 * theta + 8.3 * t)
+        crest = bell(t - 0.171, 0.167) * ramp(-0.02, 0.067, t) * front
+        wave = 0.0022 * np.cos(18 * theta + 5.11 * t) + 0.0011 * np.sin(29 * theta + 11 * t)
+        keys["Female"] += coords(
+            fan * sweep, crest * (0.011 + wave) - 0.42 * fan * abs(sweep),
+            fan * (0.0061 + wave) + 0.0038 * crest
+        )
         # Smooth the silhouette where the forehead curves up into the crown.
-        crest = ramp(1.735, 1.80, p[:, :, 2]) * ramp(-0.02, 0.073, p[:, :, 1])
+        high = ramp(1.735, 1.80, p[:, :, 2]) * ramp(-0.02, 0.073, p[:, :, 1])
         narrow = ramp(0.026, 0.082, abs(p[:, :, 0]))
-        keys["Female"] -= normal * ((0.006 * narrow + 0.42 * (volume - 0.007)) * crest)[:, :, None]
+        keys["Female"] -= normal * ((0.004 * narrow + 0.6 * (volume - 0.007)) * high)[:, :, None]
+        # Roll the sides inward over the parietal ridge. Relax only the
+        # centreline, retaining the roots and the narrow end at the tie.
+        target = p + keys["Female"]
+        side = ramp(0.051, 0.103, abs(target[:, :, 0])) * ramp(1.698, 1.784, target[:, :, 2])
+        target[:, :, 0] *= 1 - 0.093 * side
+        # The part broadens into the crown. Turn the tall centre strands
+        # over to one side before the top layer falls back towards the tie.
+        part = bell(target[:, :, 0], 0.039) * ramp(1.746, 1.797, target[:, :, 2])
+        target[:, :, 0] -= 0.015 * part * np.sin(6.7 * t)
+        target[:, :, 2] += 0.0026 * part * np.sin(12 * t + 21 * theta)
+        target[:, :, 2] += (0.0025 - 0.0061 * narrow**2) * ramp(1.746, 1.82, target[:, :, 2])
+        for _ in range(2):
+            target[:, 1:-1] = 0.6 * target[:, 1:-1] + 0.2 * (target[:, :-2] + target[:, 2:])
+        keys["Female"] = target - p
     start_width = 0.36 if tied else 0.32
     width = rng.uniform(0.0075, 0.0153, theta.shape) * (start_width + 0.89 * np.sin(t * 2.87)) * (1 - 0.96 * t**4)
     locks = ribbons(p, normal, width, rng.uniform(0.29, 0.83, theta.shape), keys, fibers=9)
+    if tied:
+        outward = unit(target - (0.0, 0.0, 1.68))
+        # Broad cards overlap behind an irregular line of tapered roots.
+        taper = 0.16 + 0.94 * ramp(0.005, 0.115, t)
+        locks.keys["Female"] = ribbons(target, outward, width * taper, 1.0).p - locks.p
     # Let loose hairs arch away from the top layer before rejoining it.
     select = np.arange(2, count, 3)
     r = np.random.default_rng(974)
@@ -140,7 +167,13 @@ def comb(head, rng, tied=False):
     )
     fringe = join([flyaways(head, rng, tied), strands])
     if tied:
-        return join([locks, fringe, temples(head, rng)])
+        tied_hair = join([locks, fringe, temples(head, rng)])
+        # Ease the broad sweep into a rounded silhouette above the ears.
+        x, _, z = (tied_hair.p + tied_hair.keys["Female"]).T
+        curve_top = bell(x, 0.046) * ramp(1.76, 1.823, z)
+        rounded = ramp(0.026, 0.086, abs(x)) * ramp(1.73, 1.816, z)
+        tied_hair.keys["Female"][:, 2] += 0.0013 * curve_top - 0.0069 * rounded
+        return tied_hair
     # Short layered rows fall from the crown towards the nape.
     a = rng.uniform(1.63, 4.64, (217, 1))
     u = rng.random(a.shape)
@@ -172,10 +205,24 @@ def flyaways(head, rng, tied):
     lift = volume * np.sin(2.09 * t) - 0.00027
     if not tied:
         lift += 0.003 * t
-    growth = 0.0026 * bell(theta, 0.58) * ramp(0.45, 0, t)
-    keys["Female"] -= normal * growth[:, :, None]
+    if tied:
+        # Keep some curved baby hairs in front of the thicker locks.
+        edge = ramp(1.13, 0.58, abs(theta))
+        sweep = np.tanh(theta * 9.0 + 0.36)
+        fine = np.cos(48 * theta + 17 * volume)
+        root = phi - (0.019 + 0.021 * fine) * edge
+        drift = t * (0.33 + 0.14 * fine) * sweep
+        baby, outward, delta = project(head, radial(theta + drift, root + 0.42 * t))
+        depth = (lift + 0.0038 * np.sin(t * np.pi) - 0.00052)[:, :, None]
+        change = baby + delta["Female"] + outward * depth - (path + normal * lift[:, :, None])
+        keys["Female"] = keys["Female"] * (1 - edge[:, :, None]) + change * edge[:, :, None]
+    else:
+        growth = 0.0026 * bell(theta, 0.58) * ramp(0.45, 0, t)
+        keys["Female"] -= normal * growth[:, :, None]
     path += normal * lift[:, :, None]
     width = rng.uniform(0.00017, 0.00072, theta.shape) * (0.29 + 0.78 * np.sin(3 * t)) * (1 - 0.92 * t**3)
+    if tied:
+        width *= 0.59 + 0.51 * ramp(0.03, 0.52, t)
     return ribbons(path, normal, width, rng.uniform(0.22, 0.75, theta.shape), keys, fibers=1)
 
 
@@ -199,11 +246,49 @@ def sweep(rng):
     return join([locks, ribbons(path, normal, 0.00042 * (1 - t**3), 0.48 + 0.38 * v, fibers=1)])
 
 
+def crown_locks(side, root, phase, target, center_width):
+    """Sweep fine ribbons from the two sides of the part towards the tie."""
+    # Let neighbouring roots follow the same large curve without
+    # sharing a hard perpendicular edge where they emerge from the skin.
+    w = np.clip(root / 0.94, 0, 1)**1.08
+    u = phase - 0.5
+    lift = 2.6 * np.cos(root * 21.0 + 2.8 * u)
+    # Interpolate between a high crest over the centre and a lower lock
+    # crossing the temple. Offset the two sides slightly along the part.
+    paths = [
+        coords(1 + 28 * w + 9 * u, 74 - 14 * w * w, 1749 - 5 * w * w + 8 * u),
+        coords(9 + 34 * w + 7 * u, 106 - 23 * w * w + 6 * u, 1778 - 16 * w + lift),
+        coords(27 + 45 * w + 4 * u, 99 - 25 * w * w + 7 * u, 1806 - 31 * w + lift),
+        coords(41 + 43 * w + 8 * u, 69 - 26 * w, 1817 - 47 * w + lift + 4 * u),
+        coords(57 + 33 * w + 5 * u, 22 - 24 * w, 1809 - 52 * w + lift + 6 * u),
+        coords(54 + 17 * w, -37, 1799 - 50 * w + lift),
+        coords(22 + 15 * w, -69, 1764 - 19 * w),
+    ]
+    arc = curve(np.concatenate(paths, axis=1), 4) * coords(side, 1, 1)
+    t = np.linspace(0, 1, arc.shape[1])[None, :]
+    arc[:, :, 0] += (1.9 + 1.4 * w) * np.sin(11 * t + 14 * root + 0.89 * side) + 5.2
+    arc[:, :, 2] += 3.9 * np.sin(10 * t + 22 * root + 1.1 * side)
+    arc[:, :, 1] -= (4.8 * w + 4.3 * u) * np.sin(np.pi * t)
+    # Part the hair just off-centre and stagger the height of the leading row.
+    arc[:, :, 0] += (6.7 * np.sin(7 * t) - 6.1) * (1 - w)
+    arc[:, :, 2] += (4 * u + 2.8 * side) * (1 - w) * np.sin(5.2 * t)
+    # Let loose fibres catch light just above the crest.
+    lift = (2.1 + 7.3 * ramp(0.63, 0.96, phase)) * np.sin(4.6 * t) * ramp(0.75, 0.52, t)
+    arc[:, :, 1] += lift * np.cos(2.7 * t)
+    arc[:, :, 2] += lift * np.sin(2.7 * t)
+    blend = ramp(1.02, 0.87, root)[:, :, None]
+    body = target * (1 - blend) + arc * (0.001 * blend)
+    normal = unit(body - (0.0, 0.0, 1.68))
+    width = np.where(phase < 0.69, 0.0050 + phase * 0.0026, 0.00055)
+    width = width * (0.06 + np.sin(t * np.pi)**1.18) * (0.12 + 0.9 * ramp(0.096, 0.225, t))
+    return ribbons(body, normal, np.where(root < 0.94, width, center_width), 1.0).p
+
+
 def temples(head, rng):
     """Finer swept strands at the leading edge of a tied hairstyle."""
     side = paired(94)
     a = side * rng.uniform(0, 1.26, side.shape)
-    t = np.linspace(0, 1, 13)[None, :]
+    t = np.linspace(0, 1, 25)[None, :]
     u = rng.random(side.shape)
     temple = ramp(0.61, 1.09, abs(a))
     angle = a + side * t * (0.17 + 0.29 * temple + 0.15 * u)
@@ -222,41 +307,70 @@ def temples(head, rng):
     lift = (0.0042 * bell(a, 0.28) + 0.00046) * ramp(0.32, 0, t)
     target = path + keys["Female"] - normal * lift[:, :, None]
     target[:, :, 2] += 0.0034 * bell(a, 0.25) * ramp(0.4, 0, t)
-    locks.keys["Female"] = ribbons(target, normal, 0.48 * width, shade).p - locks.p
+    locks.keys["Female"] = crown_locks(side, abs(a), u, target, 0.48 * width) - locks.p
     return locks
 
 
 def fringe(rng):
-    side = paired(43)
+    side = paired(74)
     u = rng.random(side.shape)
     v = rng.random(side.shape)
     root = coords(side * 0.043, 0.065, 1.753 + 0.014 * v)
     b = coords(side * (0.078 + 0.012 * v), 0.109 - 0.037 * v, 1.74)
     c = coords(side * (0.065 + 0.024 * v), 0.043, 1.619 - 0.016 * u)
     tip = coords(side * (0.067 + 0.021 * v), 0.077 - 0.035 * v, 1.614 - 0.052 * u)
-    path = bezier(root, b, c, tip, 21)
-    t = np.linspace(0, 1, 21)[None, :]
+    path = bezier(root, b, c, tip, 31)
+    t = np.linspace(0, 1, 31)[None, :]
     path[:, :, 0] += 0.009 * side * np.sin(t * 11 + 3.8 * v + side * 0.6) * t
     path[:, :, 1] += 0.012 * np.cos(t * 11 + 3 * u) * t
     path[:, :, 0] += side * 0.004 * np.sin(t * 18 + 5.1 * u) * t
     normal = unit(coords(side, 0.69, 0.2 - t))
     width = np.where(v < 0.31, 0.0026, 0.00054) * (1 - t**1.25 * 0.98)
-    shade = 0.39 + 0.4 * u
+    shade = 0.42 + 0.41 * np.mod(3.41 * v + 1.77 * u, 1.0)
     locks = ribbons(path, normal, width, shade, fibers=5)
 
-    # Curve short wisps toward the ear and let a few fine locks fall
-    # alongside the cheek. Keep the rig and existing collar adjustment.
-    root = coords(side * (0.042 + 0.012 * v), 0.063, 1.745 + 0.014 * v)
-    b = coords(side * (0.071 + 0.011 * v), 0.096 - 0.021 * v, 1.745 - 0.015 * u)
-    c = coords(side * (0.071 + 0.008 * u), 0.039 + 0.019 * u, 1.668 - 0.046 * u)
-    tip = coords(side * (0.064 + 0.019 * v), 0.060 - 0.011 * v, 1.656 - 0.108 * u**1.5)
-    fringe = bezier(root, b, c, tip, t.size)
-    phase = 0.41 * side + 2.4 * v
-    fringe[:, :, 0] += side * t * (0.012 * np.sin(10.8 * t + phase) + 0.003 * np.sin(17 * t + 4.4 * u))
-    fringe[:, :, 1] += 0.015 * np.cos(t * 9.7 + 4.3 * u) * t
-    fine = (0.00033 + 0.00048 * v) * (1 - 0.96 * t**1.5)
-    fine[::4] *= 1.94
-    locks.keys["Female"] = ribbons(fringe, normal, fine, shade).p - locks.p
+    # Loose strands rooted just to either side of the part. On one side
+    # the long curl falls forward, the other sweeps back towards the ear.
+    away = (1 - side) * 0.5
+    w = v - 0.5
+    temple = ramp(0.52, 0.83, v)
+    phase = 0.58 * np.sin(12 * v) + 2.1 * u + 2.14 * temple
+    length = u**1.08
+    points = [
+        coords(21 + 26 * w + 11 * temple, 80 - 9 * w, 1751 + 9 * u),
+        coords(34 + 19 * w + 8 * temple, 92 - 10 * w - 3 * away - 14 * temple, 1770 + 8 * u - 12 * temple),
+        coords(56 + 15 * w + 14 * away + 9 * temple, 107 - 7 * w - 22 * away - 29 * temple, 1729 + 8 * v),
+        coords(68 + 12 * w + 18 * away + 11 * temple, 98 - 7 * w - 32 * away - 28 * temple, 1676 + 12 * v),
+        coords(83 + 3 * away + 4 * np.sin(phase), 80 - 21 * away + 6 * w - 17 * temple, 1637 - 43 * length),
+        coords(82 + 17 * w + 5 * away, 96 - 31 * away + 15 * w - 24 * temple, 1611 - 72 * length),
+    ]
+    target = curve(np.concatenate(points, axis=1), 6)
+    # The outer wisps separate gradually from the two main curls.
+    loose = ramp(0.33, 0.83, u)
+    sway = t * (3.3 + 8.8 * u)
+    ripple = np.sin(12 * t + 12 * u + 17 * v) * t
+    target[:, :, 0] += sway * np.sin(14 * t + phase + 1.81 * away) + 0.85 * ripple
+    target[:, :, 0] += (3.3 * np.sin(9 * t + 5 * v) + 3.2 * away * np.sin(t * np.pi)) * loose
+    target[:, :, 1] += sway * np.cos(14 * t + 1.6 * phase) + 1.9 * np.cos(12 * t + 7 * v)
+    target[:, :, 1] += 5.2 * ripple * loose + 3.65 * np.cos(9 * t + 21 * v)
+    target[:, :, 1] += 4.3 * np.sin(9.1 * t + 35 * u) * ramp(0.76, 0.41, t)
+    target[:, :, 2] += 7 * ripple * loose
+    # Uneven ends and a single longer curl in front of one ear.
+    curl = bell(v - 0.17, 0.115) * ramp(0.06, 0.65, u) * ramp(0.51, 0.98, t) * (1 - away)
+    target[:, :, 2] -= 35 * curl
+    target[:, :, 0] -= 16 * np.cos(12 * t + 1.1) * curl
+    wave = np.sin(13 * t + phase) * ramp(0.35, 0.87, t)
+    target[:, :, 0] -= 5.2 * wave * (1 - away)
+    target[:, :, 1] += 7 * wave * (1 - away)
+    target[:, :, 1] += 12 * np.sin(11 * t + 1.4) * curl
+    target *= coords(side, 1, 1) * 0.001
+    # Taper the broader ribbons more quickly below the cheekbone.
+    fine = np.where(u < 0.31, 0.0033 - 0.0028 * u, 0.00039 + 0.00059 * (1 - u))
+    fine *= 1.0 - 0.39 * ramp(0.61, 0.87, v)
+    width = fine * (1 - 0.97 * t**1.56) * (1 - 0.63 * ramp(0.33, 0.83, t))
+    width *= 0.13 + 0.94 * ramp(0.07, 0.32, t)
+    outward = unit(coords(side * (0.62 + 0.45 * t + 0.22 * np.cos(14 * v)), 0.89 + 0.36 * w, 0.24 - 0.42 * t))
+    locks.keys["Female"] = ribbons(target, outward, width, shade).p - locks.p
     return collar(locks)
 
 
@@ -378,23 +492,50 @@ def ponytail(rng):
     )
     a = rng.uniform(-np.pi, np.pi, (197, 1))
     v = rng.random(a.shape)
-    t = np.linspace(0, 1, 32)[None, :]
-    b = coords(0.004, -0.206, 1.831)
-    c = coords(-0.02, -0.198, 1.554 + 0.017 * np.sin(6.0 * a))
-    end = coords(0.012, -0.165, 1.371 + 0.072 * v)
+    # Keep neighbouring strips grouped at the cuff. The larger curl opens
+    # below the tie and tapers into several loose tips on the same bones.
+    locks = tail_locks(a, v, False)
+    locks.keys["Female"] = tail_locks(a, v, True).p - locks.p
+    return join([locks, tie])
+
+
+def tail_locks(a, v, female):
+    t = np.linspace(0, 1, 39)[None, :]
+    if female:
+        b = coords(0.006, -0.212, 1.846)
+        c = coords(-0.006, -0.177, 1.566 + 0.008 * np.cos(4 * a))
+        end = coords(0.009, -0.168, 1.356 + 0.083 * v)
+    else:
+        b = coords(0.004, -0.206, 1.831)
+        c = coords(-0.02, -0.198, 1.554 + 0.017 * np.sin(6.0 * a))
+        end = coords(0.012, -0.165, 1.371 + 0.072 * v)
     path = bezier(coords(0, -0.094, 1.745), b, c, end, t.size)
     twist = a + 0.87 * t + 0.2 * np.sin(t * 8 + 0.43 * a)
+    if female:
+        twist = a + 0.84 * t + 0.18 * np.sin(8 * t + 1.63 * a)
     across = unit(np.gradient(path, axis=1))
     normal = coords(np.sin(twist), -across[:, :, 2] * np.cos(twist), across[:, :, 1] * np.cos(twist))
-    fan = ramp(0.066, 0.36, t)
-    radius = (0.007 + 0.015 * v) * (1.0 + fan * 1.25) * (1 - 0.84 * t**5)
+    fan = ramp(0.06, 0.34, t)
+    taper = 0.7 if female else 0.84
+    radius = (0.007 + 0.015 * v) * (1.0 + fan * 1.25) * (1 - taper * t**5)
     path += normal * radius[:, :, None]
-    path[:, :, 0] += (0.009 * np.sin(17 * t + 4 * a) + 0.006 * np.sin(16 * t)) * fan
-    path[:, :, 1] += (0.013 * np.sin(15 * t + 7 * a) + 0.013 * np.cos(16 * t)) * fan
-    width = (0.005 + 0.004 * v) * (1 - 0.97 * t**4)
-    width[1::4] *= 0.09
-    locks = ribbons(path, unit(normal), width, 0.29 + 0.49 * v, fibers=8)
-    return join([locks, tie])
+    if female:
+        wave = ramp(0.23, 0.56, t)
+        path[:, :, 0] += fan * (0.008 * np.sin(15 * t + 4 * a) + 0.011 * np.sin(13 * t - 0.45))
+        path[:, :, 1] += fan * (0.009 * np.sin(13 * t + 4.7 * a) + 0.0105 * np.cos(15 * t))
+        path[:, :, 1] += wave * (0.0089 * np.sin(20.3 * t + 1.45 * a) - 0.0075)
+        # Fine flyaways follow the same cuff and bones. Spread them out
+        # at the sides of each curl to keep the silhouette from going flat.
+        loose = fan * (0.012 + 0.011 * np.sin(17 * t + a))
+        path[1::4] += normal[1::4] * loose[1::4, :, None]
+        width = (0.0083 + 0.0047 * v) * (1 - 0.98 * t**4)
+        width[1::4] *= 0.067
+    else:
+        path[:, :, 0] += fan * (0.009 * np.sin(17 * t + 4 * a) + 0.006 * np.sin(16 * t))
+        path[:, :, 1] += fan * (0.013 * np.sin(15 * t + 7 * a) + 0.013 * np.cos(16 * t))
+        width = (0.005 + 0.004 * v) * (1 - 0.97 * t**4)
+        width[1::4] *= 0.09
+    return ribbons(path, unit(normal), width, 0.29 + 0.49 * v, fibers=8)
 
 
 def styles(head, rng):

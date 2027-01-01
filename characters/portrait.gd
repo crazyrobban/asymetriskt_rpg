@@ -173,6 +173,10 @@ func frame(face: bool, height_cm: int, hair := false) -> void:
 			if model.appearance.hair in ["Bun", "Sweep"]:
 				center += 0.023
 				distance += 0.085
+			# Leave room for the lifted crown and the back of a bun during a turn.
+			if model.appearance.gender == "Female" and model.appearance.hair in ["Ponytail", "Bob", "Bun"]:
+				center += 0.008
+				distance += 0.054
 			if model.appearance.beard == "FullBeard":
 				center -= 0.014
 				distance += 0.10

@@ -5,11 +5,14 @@ import numpy as np
 from anatomy import bell, ramp
 from surface import relax_region
 
+EYE_SPREAD = 1.95
+EYE_LIFT = 1.35
 
-def face(surface, defaults, edges):
+
+def face(surface, edges):
     """Work on the neutral female face after subdivision. Leave slider ranges intact."""
     keys = surface.keys
-    neutral = surface.p + keys["Female"] + sum(keys[name] * value for name, value in defaults.items())
+    neutral = surface.p + keys["Female"]
     x, y, z = (neutral * 1000).T
     r, sign = abs(x), np.sign(x)
     front = ramp(24, 80, y)
@@ -68,8 +71,11 @@ def face(surface, defaults, edges):
     refine_nose(sculpt)
     relax_region(edges, sculpt, nose, 5)
     finish_face(sculpt, edges)
+    profile(sculpt, edges)
+    alar_rim(sculpt, edges)
     round_ear(sculpt)
     fit_blink(keys, sculpt)
+    orbital_arc(sculpt, keys)
     support_cheeks(keys, sculpt)
     keys["Female"] += sculpt - neutral
 
@@ -93,6 +99,53 @@ def face(surface, defaults, edges):
     )) * 0.001
 
 
+def orbital_arc(sculpt, keys):
+    """Shift the eye, lash roots and socket together, including the closed pose."""
+    x, y, z = (sculpt * 1000).T
+    r = abs(x)
+    orbit = ramp(3, 17, r) * ramp(69, 51, r) * ramp(42, 78, y)
+    orbit *= ramp(1657, 1678, z) * ramp(1728, 1696, z)
+    # Open the almond at its centre. Reverse the added aperture on closure
+    # so both rims still land together at the end of the blink.
+    centre = bell(r - 33.3, 12.5) * orbit
+    arch = z - 1691.7 + 0.020 * (r - 34)**2
+    shelf = z - 1681.9 - 0.012 * (r - 33)**2
+    aperture = (0.89 * bell(arch, 4.4) - 0.83 * bell(shelf, 3.7)) * centre
+    keys["Lid_Seal"][:, 2] -= aperture * 0.001
+    sculpt[:, 0] += 0.001 * EYE_SPREAD * np.sign(x) * orbit
+    sculpt[:, 2] += 0.001 * (EYE_LIFT * orbit + aperture)
+
+
+def profile(sculpt, edges):
+    """Flow the chin into the jaw, the upper cheeks into the temple."""
+    x, y, z = (sculpt * 1000).T
+    r = abs(x)
+    lower = ramp(8, 44, y) * ramp(1549, 1580, z)
+    jaw = bell(z - 1600, 20.5) * bell(r - 47, 21) * ramp(13, 36, r) * lower
+    chin = bell(z - 1592, 15) * bell(r, 24) * ramp(45, 93, y)
+    underside = bell(z - 1581, 21) * bell(y - 54, 27) * ramp(47, 17, r) * lower
+    temple = bell(r - 63, 24) * bell(z - 1697, 44) * ramp(11, 58, y)
+    cheek = bell(r - 46, 23) * bell(z - 1658, 17.4) * ramp(25, 82, y)
+    mid_face = bell(r - 56, 20) * bell(z - 1634, 25.8) * ramp(6, 51, y)
+    brow = bell(r - 26, 34) * bell(z - 1706, 13) * ramp(1692, 1702, z) * ramp(55, 93, y)
+    dx = 2.36 * jaw + 2.45 * temple + 1.47 * cheek + 1.94 * mid_face
+    dy = 4.9 * chin + 1.9 * jaw + 2.05 * cheek - 0.92 * underside
+    dy += 2.18 * brow + 0.91 * mid_face
+    dz = -0.03 * jaw - 1.86 * chin + 5.19 * underside
+    # Release the corners of the mouth into a neutral expression. Carry
+    # both lips together to keep their seam closed through a smile.
+    mouth = bell(r - 21.4, 10.1) * bell(z - 1621, 8.5) * ramp(79, 99, y)
+    upper = bell(r, 21) * bell(z - 1629, 5) * ramp(90, 106, y)
+    cushion = bell(r, 17) * bell(z - 1616, 5.2) * ramp(92, 102, y)
+    dx += 0.11 * mouth
+    dy += 2.53 * cushion + 0.83 * upper + 0.63 * mouth
+    dz -= 3.52 * mouth - 0.23 * upper + 1.12 * cushion
+    dz -= 0.91 * bell(r, 7.8) * bell(z - 1620.7, 3.9) * ramp(92, 102, y)
+    dz += 0.67 * bell(r - 12, 6.3) * bell(z - 1621, 4.3) * ramp(92, 102, y)
+    sculpt += np.column_stack((dx * np.sign(x), dy, dz)) * 0.001
+    relax_region(edges, sculpt, np.maximum(jaw, underside), 4)
+
+
 def round_ear(sculpt):
     """Turn the rim forward at the top and tuck the lobe toward the jaw."""
     x, y, z = (sculpt * 1000).T
@@ -100,8 +153,8 @@ def round_ear(sculpt):
     ear = ramp(59, 78, r) * ramp(36, 12, y) * ramp(-44, -15, y) * bell(z - 1665, 48)
     lobe = bell(z - 1643, 17)
     dx = -0.14 * (y - 5) - 5.41 * lobe + 0.48
-    dy = 0.14 * (r - 73) + 2.64 * lobe
-    dz = 1.87 * lobe - 2.4 * ramp(1674, 1696, z)
+    dy = 0.14 * (r - 73) + 2.64 * lobe - 3.20
+    dz = 2.91 + 1.87 * lobe - 2.4 * ramp(1674, 1696, z)
     sculpt += np.column_stack((dx * np.sign(x), dy, dz)) * (0.001 * ear[:, None])
 
 
@@ -138,10 +191,10 @@ def eyelids(r, y, z, front):
     # Ease the lower orbital pad into the cheek.
     orbit = bell(r - 35, 22) * front
     dx = 0.051 * (32 - r) * orbit * bell(z - 1686, 12)
-    dy = -2.85 * orbit * bell(z - 1676, 7.7) + 0.58 * orbit * bell(z - 1664, 9.2)
-    dy -= 4.85 * bell(r - 51, 10.1) * bell(z - 1686, 13) * front
+    dy = -2.25 * orbit * bell(z - 1676, 7.7) + 0.58 * orbit * bell(z - 1664, 9.2)
+    dy -= 3.06 * bell(r - 51, 11.6) * bell(z - 1686, 14) * front
     dy -= 0.87 * bell(r - 40, 14) * bell(z - 1684, 6) * front
-    dz = 0.045 * (r - 32) * bell(z - 1688, 12) * ramp(6, 17, r) * ramp(65, 53, r) * front
+    dz = 0.082 * (r - 32) * bell(z - 1688, 12) * ramp(6, 17, r) * ramp(65, 53, r) * front
     dz += 0.53 * bell(r - 44, 9.5) * bell(z - 1683, 5.6) * front
     dz -= 0.13 * bell(r - 31, 11) * bell(z - 1680, 5.6) * front
     dz += 0.18 * bell(r - 32, 13) * bell(z - 1693, 5.9) * front
@@ -152,8 +205,8 @@ def eyelids(r, y, z, front):
     contour = bell(along, 16.4) * ramp(10, 20, r) * ramp(61, 47, r) * front
     upper = z - 1693 + 0.019 * along**2 - 0.048 * along
     lower = z - 1681.6 - 0.020 * along**2
-    dy += contour * (0.50 * bell(upper - 1.5, 1.8) - 0.77 * bell(upper - 4.1, 1.7))
-    dy += contour * (0.92 * bell(lower + 2.45, 2.37) - 0.31 * bell(lower + 5.3, 2.53))
+    dy += contour * (0.74 * bell(upper - 1.5, 1.8) - 1.18 * bell(upper - 4.1, 1.7))
+    dy += contour * (0.72 * bell(lower + 2.45, 2.51) - 0.38 * bell(lower + 5.3, 2.53))
     dz -= 0.64 * contour * bell(upper, 3.5)
     dz -= 0.82 * bell(r - 38, 6.8) * bell(z - 1692.3, 5) * front
     dz -= 0.08 * bell(r - 31, 7.1) * bell(z - 1681.6, 4.9) * front
@@ -169,7 +222,7 @@ def eyelids(r, y, z, front):
 
     temple = ramp(49, 62, r) * bell(z - 1682, 13) * ramp(24, 58, y)
     dx += 1.16 * temple
-    dy += 1.06 * temple
+    dy += 1.48 * temple
     return dx, dy, dz
 
 
@@ -219,7 +272,8 @@ def finish_face(sculpt, edges):
     relax_region(edges, sculpt, mask, 10)
     ridge = bell(z - 1670, 24) * bell(r, 11) * front
     pad = bell(z - 1668, 10) * bell(r - 37, 25) * ramp(1679, 1672, z) * front
-    relax_region(edges, sculpt, np.maximum(ridge, pad), 8)
+    temple = bell(r - 56, 9.5) * bell(z - 1677, 11.4) * ramp(48, 55, r) * front
+    relax_region(edges, sculpt, np.maximum.reduce((ridge, pad, temple)), 8)
 
 
 def refine_nose(sculpt):
@@ -241,8 +295,8 @@ def refine_nose(sculpt):
 
     # Work in the three axes of the neutral face. Positive X is away from
     # the midline, positive Y toward the camera and positive Z up.
-    dx = -2.04 * base + 1.32 * wing - 0.43 * groove - 1.94 * rim - 1.04 * bridge + 0.91 * tip
-    dy = -4.73 * bridge - 2.69 * dome - 4.68 * wall + 2.21 * wing - 2.91 * groove
+    dx = -2.04 * base + 1.21 * wing - 0.32 * groove - 1.94 * rim - 1.04 * bridge + 0.91 * tip
+    dy = -3.87 * bridge - 2.69 * dome - 4.68 * wall + 2.04 * wing - 2.56 * groove
     dy += 2.22 * sill - 1.71 * base - 2.18 * crease + 0.27 * tip
     dz = -1.42 * dome - 0.87 * rim + 2.05 * sill + 0.69 * wing - 2.55 * scroll
     dz += 1.21 * bell(r, 6.5) * bell(z - 1641.6, 6.3) * front
@@ -258,7 +312,45 @@ def refine_nose(sculpt):
     dy -= 1.43 * curl
     dx -= 0.94 * curl
     dz -= 0.41 * curl
+    # Lead the high bridge into a rounded, slightly lifted tip. Its
+    # highlight turns over the dome before meeting the recessed openings.
+    cap = bell(z - 1650.8, 8.7) * bell(r, 11) * ramp(100, 117, y)
+    arch = bell(z - 1649, 7.3) * bell(r - 11.6, 6.1) * ramp(97, 106, y)
+    ala = bell(z - 1646, 6.4) * bell(r - 14.2, 5.4) * ramp(95, 106, y)
+    septum = bell(z - 1640, 6.5) * bell(r, 6) * ramp(93, 110, y)
+    lip = bell(z - 1644.8, 4.1) * bell(r - 10.1, 4.6) * ramp(103, 113, y)
+    dx += 1.85 * cap + 1.18 * ala
+    dy += 2.86 * cap + 2.44 * arch + 1.91 * ala + 0.61 * septum
+    dz += 3.55 * cap + 1.62 * ala + 0.79 * septum - 1.33 * lip
+    # Roll the wing under the nostril. A shallow furrow separates the
+    # paired alar cartilages from the softer dome above the openings.
+    cup = bell(z - 1646.8, 4.4) * bell(r - 13.9, 3.7) * ramp(103, 111, y)
+    rim_edge = bell(z - 1644.8, 4.1) * bell(r - 9.3, 3.6) * ramp(99, 110, y)
+    furrow = bell(z - 1649, 7.3) * bell(r - 9.4, 2.8) * ramp(104, 115, y)
+    dy += 1.28 * cup - 1.73 * furrow + 0.75 * bell(z - 1658, 8.3) * bell(r, 7.8) * front
+    dz += 1.12 * rim_edge - 0.52 * cup
+    dy += 0.88 * bell(z - 1634.5, 6.1) * bell(r - 4.8, 2.41) * ramp(99, 109, y)
     sculpt += np.column_stack((dx * np.sign(x) * ramp(0, 6, r), dy, dz)) * 0.001
+
+
+def alar_rim(sculpt, edges):
+    """Round the wings over the nostrils on the finished profile."""
+    x, y, z = (sculpt * 1000).T
+    r = abs(x)
+    front = ramp(98, 109, y)
+    wing = bell(r - 13.2, 4.1) * bell(z - 1644.8, 5.3) * front
+    dome = bell(r, 8.6) * bell(z - 1651, 7.8) * ramp(110, 122, y)
+    sill = bell(r - 8.9, 5.8) * bell(z - 1641.1, 3.8) * ramp(103, 111, y) * ramp(115, 111, y)
+    tip = bell(r - 6, 4.5) * bell(z - 1648, 6.8) * ramp(109, 117, y)
+    # Keep a convex edge above the crease at the base of each wing.
+    edge = bell(r - 14.5, 3.9) * bell(z - 1644.7, 5.6) * ramp(102, 110, y)
+    rim = bell(r - 9.2, 4.1) * bell(z - 1643.6, 3.1) * ramp(109, 115, y)
+    dx = 0.34 * edge + 0.42 * tip - 0.75 * rim
+    dy = 1.55 * wing + 3.05 * sill + 0.66 * tip - 0.29 * dome - 0.68 * edge
+    dz = -0.58 * wing + 0.70 * dome + 1.33 * sill - 0.79 * tip + 0.29 * rim
+    sculpt += np.column_stack((dx * np.sign(x) * ramp(0, 3, r), dy, dz)) * 0.001
+    side = bell(r - 11.6, 6.8) * bell(z - 1654.7, 9.0) * front
+    relax_region(edges, sculpt, np.maximum(side, 0.62 * wing), 8)
 
 
 def physique(surface):

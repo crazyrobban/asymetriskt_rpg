@@ -69,7 +69,9 @@ func _cloth(p: Vector3) -> PackedVector3Array:
 	var cut := hood_panel(p, CUT)
 	# The female lids sit higher and farther out toward the temples.
 	var brow := smoothstep(1660, 1696, p.y) * (1.0 - smoothstep(1702, 1750, p.y))
-	cut[1].y += 6.0 * brow * smoothstep(240, 324, absf(p.x))
+	var edge := brow * smoothstep(240, 324, absf(p.x))
+	cut[1].x += 9.0 * clampf(cut[0].x / 48.0, -1.0, 1.0) * edge
+	cut[1].y += 10.5 * edge
 	return cut
 
 

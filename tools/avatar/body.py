@@ -248,29 +248,13 @@ def features(p, keys, topo):
     seal = ramp(0.035, 0.015, abs(x)) * bell(z - 1.61, 0.005) * ramp(0.103, 0.116, y)
     keys["Lips"][:, 2] *= 1 - 0.89 * seal
     p[:, 2] -= 0.00114 * seal * np.tanh((z - 1.61) * 1350)
-    keys["Blink"] = delta("blink")
+    # Let the upper lid just overlap the lower rim at full closure.
+    # A smile and a low side view can expose the insert at the outer corner.
+    outer_lid = bell(abs(x) - 0.044, 0.0085)
+    keys["Blink"] = delta("blink") * (1.064 + 0.18 * outer_lid)[:, None]
     keys["Focus"] = 0.78 * delta("glare") + 0.24 * delta("squint")
     corner = bell(abs(x) - 0.025, 0.014) * bell(z - 1.605, 0.011) * ramp(0.055, 0.105, y)
     keys["Focus"][:, 2] -= 0.0035 * corner
-    for name, value in DEFAULTS.items():
-        p -= keys[name] * value
-
-
-DEFAULTS = {
-    "Jaw": 0.35,
-    "Chin": 0.48,
-    "Cheeks": 0.4,
-    "Nose": 0.4,
-    "Nose_Width": 0.34,
-    "Ears": 0.42,
-    "Eye_Size": 0.46,
-    "Eye_Spacing": 0.42,
-    "Eye_Tilt": 0.48,
-    "Brow_Height": 0.38,
-    "Brow_Angle": 0.4,
-    "Mouth": 0.42,
-    "Lips": 0.42,
-}
 
 
 def carve(surface):
@@ -403,7 +387,7 @@ def build_body(occlusion):
     colors = np.stack((ao, np.clip(0.5 + 3 * y, 0, 1), zone, local), 1)
     whole = Surface(p, quads, "Skin", skin, keys, uv, rest, colors).refine()
     edges = Topology(whole.f, len(whole.p)).edges
-    female_form.face(whole, DEFAULTS, edges)
+    female_form.face(whole, edges)
     carve(whole)
     smooth_panel(whole)
     build_volume(whole)
