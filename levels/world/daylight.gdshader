@@ -6,6 +6,7 @@ uniform sampler2D clouds : filter_linear_mipmap, repeat_enable;
 uniform vec2 offset;
 uniform float cover = 0.49;
 uniform float overcast = 0.0;
+uniform float squall = 0.0;
 uniform float afternoon = 0.62;
 uniform vec3 haze = vec3(0.61, 0.72, 0.82);
 
@@ -73,6 +74,16 @@ void sky() {
 		shroud *= 1.09 - .56*ceiling + (density-occluder)*.86 + .21*(lace-.5);
 		shroud += daylight*pow(sun,9.)*(.44 - .22*north)*(1. - .68*ceiling);
 		color = mix(color, shroud, min(1., overcast)*(.85 + .15*north));
+	}
+	if (squall > 0.0) {
+		float layer = cloud(p * 0.73 + vec2(0.17, 0.38));
+		float dark = smoothstep(0.28, 0.80, density * 0.6 + layer * 0.4);
+		float fringe = 0.9 * (density - occluder) + 0.17 * (lace - 0.5);
+		vec3 gray = mix(vec3(0.51, 0.60, 0.68), vec3(0.115, 0.154, 0.198), sqrt(h));
+		gray *= 1.23 - 0.65 * dark + fringe + (1.0 - squall) * 0.2;
+		float bank = smoothstep(0.50 - 0.31 * squall, 0.78 - 0.35 * squall, layer + density * 0.18);
+		color = mix(color, gray, clamp(squall * (0.66 + 0.88 * bank + 0.22 * squall), 0.0, 1.0));
+		mist = mix(mist, vec3(0.40, 0.47, 0.53), squall);
 	}
 	if (h < 0.325 && d.y > -0.05) {
 		color = ranges(color, d, mist, light);

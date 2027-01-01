@@ -1,0 +1,50 @@
+extends "res://tests/party.gd"
+## Only the host moves the town clock. Guests should see the same seeded
+## precipitation through the real clock RPC, including partial showers.
+
+const Visit := preload("res://tests/road_visit.gd")
+const Road := preload("res://levels/world/north_road/north_road.gd")
+
+
+func start_destination() -> void:
+	lobby.get_node("%Tavern").pressed.emit()
+
+
+func report_success() -> void:
+	print("PASS: %d peers share cloud and rain transitions, shelter stays local" % count)
+
+
+func check_world() -> void:
+	while not session._loading.is_empty():
+		await process_frame
+	var road: Road = lobby.level
+	var forecast := road.weather
+	var inn := road.tavern
+	var inside: bool = session.players[session.multiplayer.get_unique_id()].name == "Paul"
+	await Visit.at(road, inn.to_global(Vector3(0, 0, 1 if inside else 10)))
+	if not await sync_pose("forecast %s" % [forecast.ends], 20):
+		return
+	for i in 4:
+		for transition in [true, false]:
+			var sample_time := forecast.ends[i] - (forecast.fades[i] * 0.54 if transition else -0.5)
+			if session.hosting:
+				road.set_street_time(sample_time, true)
+				inn.service._next_chime = 0.0
+			var deadline := create_timer(2.0)
+			while road.street_time < sample_time - 0.025 and deadline.time_left > 0.0:
+				await process_frame
+			await process_frame
+			await process_frame
+			if absf(road.street_time - sample_time) > 0.54:
+				fail("Weather clock did not follow host")
+				return
+			var blend := 0.44 if transition else 1.0
+			var expected: Vector2 = forecast.PHASES[i].lerp(forecast.PHASES[(i + 1) % 4], blend)
+			if expected.distance_to(Vector2(forecast.clouds, forecast.rain)) > 0.125:
+				fail("Party disagreed on a weather transition")
+				return
+			if forecast.sheltered != inside or road.shower.drops.visible != (expected.y > 0 and not inside):
+				fail("Weather crossed the inn threshold incorrectly")
+				return
+			if not await sync_pose("front %d %s" % [i, transition], 4):
+				return

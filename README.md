@@ -225,6 +225,16 @@ Use `--cave` instead of `--zone=1` to start near the cave for a playtest. See [t
 
 Edit [the area profiles](levels/world/north_road/biomes.gd) to tune the eight 500 × 800 m terrain sections and two side valleys. Each section has five sites. Keep fields and rivers on `LOWLAND` or `WOODS` terrain. Place side exits between sites, away from bridge landings. Use `Route.area_at(x, z)` to distinguish a side valley from the main road at the same latitude.
 
+#### Weather on the road
+
+North Road and Explore Valley alternate between sun, overcast skies and [rain](docs/screenshots/environment/rain.jpg). Each seed has its own timing. The party shares the forecast through the town clock. Step inside the Amber Hart or descend into the cave for shelter. Rain on the roof grows quieter. The **Sound effects** slider controls the [rain loop](tools/environment/rain.py).
+
+For a solo playtest, add `-- --weather=fast` to run six times faster through the forecast. Use `--weather=clear`, `--weather=clouds` or `--weather=rain` to hold one sky. These switches have no effect in co-op.
+
+```sh
+godot --path . levels/world/valley.tscn -- --seed=681 --weather=rain
+```
+
 ### The three sanctuaries
 
 [Watch the 90-second tour](docs/screenshots/sanctuaries.mp4) · [Starting points](docs/screenshots/sanctuary-menu.jpg) · [Art sources](tools/havens/README.md)
@@ -713,6 +723,9 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --path . --audio-driver Dummy --script tests/frame_limits.gd` | Measure FPS in the solo level with VSync off and on. Run on a display above 30 Hz without forced frame timing. |
 | `godot --headless --path . --script tests/upscaling.gd` | Load invalid and unsupported FSR presets. Repeat on OpenGL to check the disabled selector. |
 | `godot --path . --audio-driver Dummy --rendering-method forward_plus --rendering-driver vulkan --script tests/upscaling.gd -- --full-hd` | Check the actual 3D buffers, compare HUD pixels across presets and restore the original resolution and MSAA. Omit `-- --full-hd` on smaller displays. |
+| `godot --headless --path . --fixed-fps 60 --script tests/weather.gd` | Check 40 forecasts, wet ground across streams, cave, ridge, inn and clearing rain |
+| `godot --headless --path . --script tests/weather_party.gd -- 2` | Share a forecast between the inn and the street |
+| `godot --headless --path . --script tests/weather_party.gd -- 4` | Check all four clients through every weather transition |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all eight terrain sections and both bridges in both directions while tracking camps, vendors and dropped gear |
 | `godot --headless --path . --fixed-fps 60 --script tests/market.gd` | Check vendor positions, civilian clothing, displays, side access and greeting clearance across four town seeds |
 | `godot --headless --path . --fixed-fps 60 --script tests/streaming.gd` | Check section limits, memory, rapid reversals, dropped gear, river effects, town services, respawn and interrupted builds |
