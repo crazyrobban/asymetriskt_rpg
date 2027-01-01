@@ -1358,7 +1358,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 | --- | --- | --- |
 | Required | Flag a missing value on save. Require a valid value before publishing. | Name, weapon type on a weapon, wielding on a type |
 | Required with default | Supply a starting value. Ask the designer to review or accept it once. | Weight, base damage, proficiency profile |
-| Conditional | Explain what activates the requirement. Check it only when that feature is in use. | Projectile speed for a bow that fires arrows |
+| Conditional | Explain what activates the requirement. Check it only when that feature is in use. | Compatible ammunition for a bow that fires arrows |
 | Optional | Allow the field to stay empty without a warning. | Description, bonuses, unique skills |
 
 ### Example of creating the Great Axe weapon type
@@ -1370,8 +1370,13 @@ Start with the item or skill the designer is working on. A local entry belongs t
 | Basic attack and compatible animation | Required. Check the animation assigned to the selected attack. |
 | 3D model | Required for a playable weapon at publication. Allow a model inherited from the type. Keep drafts editable while art is missing. |
 | AI behaviour | Conditional on NPC use. Check for compatible behaviour when enabled. |
-| Ammunition and magic properties | Conditional on using ammunition or casting spells respectively. |
+| Ammunition compatibility and capacity | Conditional on the weapon using ammunition. |
 | Block, parry, additional attacks, traits, modifiers and special effects | Optional. A weapon can work without granting these abilities. |
+
+### Conditional weapon properties
+
+- [ ] Remove the separate **Ranged combat** and **Magic** groups from weapon properties. [Follow links](#following-links-between-editors) to the skill for range, mana cost and cooldown, to the action for projectile speed and timing, and to effects for their results. Keep weapon spell power available through optional stats and modifiers. Check for saved values before moving or hiding fields.
+- [ ] Show **Ammunition** only when relevant. Edit compatible ammunition through the existing selection system and set capacity on the weapon or its type. Keep consumption on the skill, reload timing on the action and ammunition effects on the ammunition item. Verify that an ordinary Iron Great Axe shows none of these groups.
 
 ### Weapon material and weight
 
@@ -1794,6 +1799,12 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 - [ ] Compare **Core → Character foundations** and **Content → NPCs** with a single **Content → Characters** branch for races, classes, subclasses, NPCs and character templates. Give each definition one home. Keep individual builds, loadouts and proficiency scores in **Character**.
 - [ ] Find Great Axe under **Core → Types → Weapon types**, Frostbite under **Content → Equipment → Weapons** and Frozen under **Systems → Effects → Statuses**. When creating a weapon, allow a missing type or material to be created inline. Return to the weapon draft with the new definition selected and verify that it appears under Core.
 - [ ] Keep animation editing in **Animation**, behaviour profiles, personality, strategy and perception in **AI & Behaviour**, and temporary experiments in **Playtest**. Preserve links from the relevant Game Data definitions to those editors.
+
+### Following links between editors
+
+- [ ] **Hover** over a linked name to see a short explanation of the entity and its role here. Offer the same information on keyboard focus.
+- [ ] **Click** the name to open that entity in its dedicated editor. Show the path in breadcrumbs. Try **Weapons › Frostbite › Ice Nova › Apply Chilled › Chilled**. Each link should open the definition already referenced by the previous editor.
+- [ ] **Back** returns to the previous editor with its selection, filters, scroll position, expanded sections and unsaved edits intact. Follow the example path and return one step at a time. Verify that navigation alone never saves or discards a draft.
 
 ### Three-panel layout
 
