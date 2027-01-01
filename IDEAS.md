@@ -54,6 +54,10 @@ Varje vapentyp får en egen stridsställning och en egen uppsättning rörelser 
 | Stavar | Stav (*staff*) |
 | Dolkar | En dolk (*dagger*) och dubbla dolkar (*dual daggers*) |
 
+### Stridsstilar att lära sig
+
+Kan Erik lära sig en hel stridsstil genom sin klass, träning hos en mästare eller ökad vapenvana? Med samma tvåhandsyxa kan han välja mellan en defensiv stil med kontringar och en offensiv stil med breda svep. När får han byta stil, och vilka tekniker får han själv byta ut? Jämför med att lära sig en teknik i taget i [Game Lab](tools/game_lab/IDEAS.md#learnable-fighting-styles).
+
 ### Tempo i attackens olika faser
 
 En förbannelse gör Erik svagare. Det tar längre tid för honom att lyfta tvåhandsyxan inför ett hugg. När han är utmattad behöver han i stället mer tid för att återhämta sig efter hugget. En allierad kan hjälpa Erik att bli redo för nästa slag snabbare även om förbannelsen är kvar.

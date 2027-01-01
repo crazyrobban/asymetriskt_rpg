@@ -407,6 +407,10 @@ Repeat a group encounter with independent attacks, at most two attackers and one
 
 Expand a value to trace [effects and modifiers](../../IDEAS.md#förmågor-effekter-och-modifierare). A heavy hit of 180 might come from 100 base plus 50% for the attack, 10% for an enchantment and 20% for a trait. Set each attack’s base effect and bonuses, build a chain in Combos and inspect transitions and each hit’s contribution. Trace a parry, who staggered, what a ring restored and when Riposte was used or expired.
 
+### Learnable fighting styles
+
+Explore [fighting styles learned through progression](../../IDEAS.md#stridsstilar-att-lära-sig) in **Characters**. Give Erik a defensive style through training and a berserker style through Great Axe proficiency. Preview which attacks each style would replace and which slots would stay the same. What should happen to his individual choices when he switches styles? Verify that the [default moveset](refinement_checklist.md#weapon-skill-slots) on the Iron Great Axe stays unchanged for other characters.
+
 ### Attack speed by phase
 
 Compare the same heavy axe attack at normal speed, with a curse slowing windup and with fatigue slowing recovery. Ask a teammate to speed up recovery while the curse is still active. Can both players tell which part of the attack changed?
