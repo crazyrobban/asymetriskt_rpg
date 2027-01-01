@@ -1320,10 +1320,16 @@ Start with the item or skill the designer is working on. A local entry belongs t
 | Ammunition and magic properties | Conditional on using ammunition or casting spells respectively. |
 | Block, parry, additional attacks, traits, modifiers and special effects | Optional. A weapon can work without granting these abilities. |
 
+### Weapon material and weight
+
+- [ ] In **Physical properties**, show one **Material** beside **Weight**. Use the existing material link and show its source. Keep **Weapon type** in Identity. Leave [materials by weapon part](IDEAS.md#materials-by-weapon-part) for future discussion.
+- [ ] Calculate weapon weight as **base weight from the weapon type × the selected material’s weight multiplier**. Default the multiplier to **1.0**. Show both inputs and the result in kilograms. Leave armour weight rules unchanged.
+- [ ] Try a Great Axe weighing 8 kg with Iron ×1.0. Change the material to Mithril ×0.5 and check that the weapon weighs 4 kg. These are example values for this test only.
+- [ ] Set the weapon to 5 kg and mark the local override. Change the material back to Iron. Keep 5 kg and show 8 kg as the automatic value. Verify that **Restore automatic** or entering 8 kg manually removes the override. Switch back to Mithril and check that the weight follows the calculation again.
+
 ### Example of creating Frostbite
 
 - [ ] In **Identity**, show a collapsible static preview that automatically fits the entire weapon. Show a placeholder and **Choose model** when no model is assigned. Let designers replace a model or restore the inherited one. Show the icon separately. Keep [interactive inspection](IDEAS.md#interactive-model-inspection) and [icon generation](IDEAS.md#generate-an-icon-from-a-model) for future discussion.
-- [ ] Show one primary **Material** field beside **Weapon type** in Identity. Use the existing material link and show its source. Keep [materials by weapon part](IDEAS.md#materials-by-weapon-part) for future discussion.
 
 - [ ] Choose Great Axe and Mithril, enter Frostbite and save without changing any inherited values. When the type and material already meet the requirements, the designer should be able to stop here. Then add Frozen Cleave to this weapon alone.
 - [ ] Try the following values before any fixed damage override. Keep the example separate from the trial with Frostbite's base damage fixed at 120.
@@ -1334,7 +1340,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 | Weapon type and material | Great Axe and Mithril | Selected here |
 | Wielding | Two-handed | Inherited from Great Axe |
 | Base damage | 96 | Calculated from 80 × 1.2 in this trial |
-| Weight | 6 kg | Inherited from Great Axe |
+| Weight | 6 kg | Great Axe base weight × the default multiplier of 1.0 in this trial |
 | Basic attacks | 3 | Inherited from Great Axe |
 | Special skill | Frozen Cleave | Granted locally by linking the shared skill |
 | Description | Empty | Optional |
@@ -1371,7 +1377,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 | Name | Frostbite | Local |
 | Weapon type | Great Axe | Selected |
 | Material | Mithril | Selected |
-| Weight | 6 kg | Inherited |
+| Weight | 6 kg | Inherited base weight from Great Axe, with a weight multiplier of 1.0 |
 | Heavy Attack | Heavy Diagonal | Inherited |
 | Stamina cost | 20 | Inherited |
 | 3D model | Great Axe | Inherited |
