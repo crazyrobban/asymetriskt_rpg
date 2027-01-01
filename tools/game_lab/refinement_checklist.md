@@ -1436,7 +1436,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] Expand an assigned trait to edit only its [exposed numeric settings](#assign-a-trait-and-override-individual-settings). Show the inherited value, highlight individual changes and offer a reset for each one. List the modifiers, effects, conditions and skills the trait provides. Link any [damage additions or conversions](#primary-damage-type-and-additional-damage) to the weapon damage breakdown. [Open linked definitions](#following-links-between-editors) in their dedicated editors.
 - [ ] Show the same trait once with all its sources. If both Great Axe and Iron grant it, removing one source leaves the trait active. Hide the properties it supplies when the last active source is removed or disabled.
 - [ ] Give Great Axe a Concussive stagger bonus of 25%. On the Iron Great Axe, change the bonus to 40% under **This weapon**. Keep the same trait and inherit all other settings. Other axes still use 25%. **Reset** or entering the current inherited value restores inheritance. Use the same editing rules when following links from Stats.
-- [ ] To change which effects or statuses an assigned trait provides on this weapon, use **Replace trait**. Choose an existing trait or create one in the trait editor. For example, replace Concussive with Freezing Impact to apply Chilled instead of Exposed. Check that only the replacement applies on this axe, other axes retain Concussive and **Restore inherited** brings Concussive back.
+- [ ] To change which effects or statuses an assigned trait provides on this weapon, use **Replace trait**. Choose an existing trait, create one in the trait editor or use [**Create a variant**](#changing-a-trait-that-grants-an-effect) directly in **Weapons → Traits**. For example, replace Concussive with Freezing Impact to apply Chilled instead of Exposed. Check that only the replacement applies on this axe, other axes retain Concussive and **Restore inherited** brings Concussive back.
 
 ### Trait compatibility
 
@@ -1470,10 +1470,22 @@ In **Weapons → Iron Great Axe → Effects**, show **Effect**, **Trigger**, **C
 - [ ] Expand Apply Chilled and Apply Exposed together for comparison. Closing either row leaves the other open.
 - [ ] Keep details read-only. Follow the source link to change an exposed value on this axe or open the appropriate definition to edit shared behaviour. Return with expanded rows and unsaved edits intact.
 
+### Changing a trait that grants an effect
+
+In **Weapons → Effects**, expand Apply Chilled and choose **Change how this weapon gains this effect**. For Deep Freeze, offer **Disable Deep Freeze**, **Replace trait** and **Create a variant**. Keep the effect details read-only and open the relevant trait workflow.
+
+- [ ] Apply changes to the chosen weapon assignment. Never silently edit the shared trait. Cancel and verify that the weapon draft, Deep Freeze and all other weapons are unchanged.
+- [ ] Before disabling or replacing a trait, compare everything the weapon will lose, keep or gain. Disabling Deep Freeze removes its 20% additional frost damage, 40% frost penetration and 25% chance to apply Chilled.
+- [ ] Open **Create a variant** from either **Effects** or **Traits**. Copy Deep Freeze into a new trait draft named Frost Infusion. Remove Apply Chilled from the copy and keep both frost bonuses.
+- [ ] Save Frost Infusion as an independent reusable trait with its own identity. Replace Deep Freeze on this axe alone. Verify that changing the original trait later does not change the variant.
+- [ ] For an inherited assignment, offer **Restore inherited**. Check that the axe regains Deep Freeze and that Frost Infusion stays available for reuse.
+- [ ] If another active source still grants the same effect, explain why the effect will remain and link to that source. Verify that the effect stays active after the change.
+- [ ] Keep [exposed numeric settings](#assign-a-trait-and-override-individual-settings) editable on the trait assignment. Changing the chance alone needs no variant. Removing the effect requires changing the trait assignment.
+
 ### Adding effects to a weapon
 
 - [ ] In **Weapons → Effects**, use **+ Add effect** to assign permanent weapon effects through traits. The trait can own a local effect or link a reusable one. Keep effects on skills and statuses with their respective definitions. Offer the following three choices.
-- [ ] **Add to an existing trait** — Open the chosen trait and [configure the effect](#add-an-effect-and-choose-its-trigger). Show which other items use the trait before changing its shared definition. For a change to this axe alone, offer to create a separate trait and [replace the assignment](#weapon-traits-and-linked-properties).
+- [ ] **Add to an existing trait** — Open the chosen trait and [configure the effect](#add-an-effect-and-choose-its-trigger). Show which other items use the trait before changing its shared definition. For a change to this axe alone, offer [**Create a variant**](#changing-a-trait-that-grants-an-effect) and replace the assignment.
 - [ ] **Create a new trait with this effect** — From the Iron Great Axe draft, create Executioner. Restore 10 stamina to the wielder when this axe kills an enemy. Return to the draft with Executioner assigned and show it as the source.
 - [ ] **Find a trait with this effect** — Search for traits that restore stamina. Show their triggers and amounts. Choose the existing Executioner and check [compatibility](#trait-compatibility) before assignment. Keep a single active copy if already inherited.
 - [ ] Test each route separately. Preserve unsaved weapon edits on return or cancellation. Verify that one qualifying kill restores 10 stamina once. Removing the last source of Executioner removes the benefit and leaves no independent effect on the axe.
