@@ -1395,6 +1395,12 @@ Start with the item or skill the designer is working on. A local entry belongs t
 - [ ] In **Weapons → Skills**, show compatible skills for the chosen slot first. Keep other skills discoverable with a reason for each unavailable choice. Distinguish an equipment restriction, an incompatible slot and a missing or incompatible animation. A weapon exception cannot supply a missing animation.
 - [ ] Keep compatibility separate from granting, learning and equipping a skill. Verify that matching Frozen Cleave makes it an option for the designer without adding it to the weapon or teaching it to Erik.
 
+### Moving and swapping skills
+
+- [ ] In movesets and character loadouts, allow each skill in only one active slot at a time. When the designer selects a skill already assigned elsewhere, show its current slot, for example **Frozen Cleave is already assigned to Overhead**.
+- [ ] Offer **Move here** for a compatible destination. Show which assignment it replaces and which slot will become empty. Offer **Swap skills** only when both skills fit their new slots. **Cancel** leaves both assignments untouched.
+- [ ] Try moving Frozen Cleave from Overhead to Heavy basic and swapping it with a compatible Heavy Cleave. Preserve inherited assignments and show local changes. Test selective reset after a move or swap. Check that the active loadout stays free of duplicates and that unrelated slots and the shared moveset stay unchanged.
+
 ### Inspecting a weapon on its own
 
 - [ ] In **Game Data → Weapons**, show the weapon’s own values, including inherited properties, material, local changes and applicable bonuses from the weapon itself. Do not select or apply a character. Inspect the same Iron Great Axe after switching characters and changing their stats, equipment, proficiency and active effects. Verify that every weapon value stays the same.
