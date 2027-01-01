@@ -3,6 +3,7 @@ extends Control
 signal toggle(item: String)
 signal drop(item: String)
 signal move(item: String, cell: Vector2i)
+signal preview_outfit(mask: int)
 
 const Skills := preload("res://characters/skill_slots.gd")
 const Gear := preload("res://inventory/gear.gd")
@@ -33,6 +34,10 @@ var _description := VBoxContainer.new()
 var _target := Rect2()
 var _valid := false
 var _inspecting := ""
+var _trial := ""
+var _outfit_title := ""
+@onready var _heading: Label = $"../Armor"
+@onready var _title_color := _heading.get_theme_color("font_color")
 
 
 # The sword marks the shared weapon slot when it is empty.
@@ -107,6 +112,8 @@ func _cape_style() -> String:
 
 
 func refresh() -> void:
+	# A successful equip, move or drop already restored the live outfit.
+	_mark_trial("")
 	details.hide()
 	_legs_label.text = "Locked" if gear.worn & Gear.ITEMS.Robes else Gear.SLOTS.Pants
 	var styles := {}
@@ -121,7 +128,8 @@ func refresh() -> void:
 		title = "%s   ·   %s" % [group, styles[style]]
 	elif styles.size() > 1:
 		title = "Mixed armor"
-	$"../Armor".text = "%s   ·   %d%% protection" % [title, Gear.armor_rating(gear.worn)]
+	_outfit_title = "%s   ·   %d%% protection" % [title, Gear.armor_rating(gear.worn)]
+	_heading.text = _outfit_title
 	var cape := _cape_style()
 	$Cape.icon = PLAIN_CAPE if cape.is_empty() else load(
 			"res://assets/inventory/cloaks/%s.png" % cape.to_snake_case())
@@ -169,10 +177,67 @@ func highlight_slot(slot: String) -> String:
 	return "%s   ·   %d matching %s highlighted. Click to equip." % [title, count, label]
 
 
+# Pin the outfit while Shift is down so crossing the bag to rotate the
+# portrait does not change it. Only the portrait receives the proposed mask.
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not event is InputEventKey or event.echo:
+		return
+	if event.keycode != KEY_SHIFT and event.physical_keycode != KEY_SHIFT:
+		return
+	if not event.pressed:
+		finish_trial()
+	elif details.visible and Gear.ARMOR.has(_inspecting):
+		var style: String = Gear.ARMOR[_inspecting].style
+		var mask := _trial_outfit(style)
+		if mask and mask != gear.worn:
+			details.hide()
+			_mark_trial(style)
+			_heading.text = "Preview   ·   %s   ·   %d%%" % [Gear.PROFILES[style].name, Gear.armor_rating(mask)]
+			preview_outfit.emit(mask)
+
+
+func _trial_outfit(style: String) -> int:
+	if not Gear.SETS.has(style):
+		return 0
+	var mask := gear.worn & (Gear.WEAPONS | Gear.ITEMS.Cape)
+	for piece: String in Gear.SETS[style]:
+		if gear.ground.has(piece):
+			return 0
+		mask |= Gear.ITEMS[piece]
+	return mask
+
+
+func _mark_trial(style: String) -> void:
+	if style == _trial:
+		return
+	var group := _trial if style.is_empty() else style
+	_trial = style
+	for piece: String in Gear.SETS[group]:
+		var tile: Tile = get_node(piece)
+		tile.previewed = not style.is_empty()
+		tile.queue_redraw()
+	if style.is_empty():
+		_heading.text = _outfit_title
+		_heading.add_theme_color_override("font_color", _title_color)
+	else:
+		_heading.add_theme_color_override("font_color", Color("9cebd4"))
+
+
+func finish_trial() -> void:
+	if _trial.is_empty():
+		return
+	_mark_trial("")
+	preview_outfit.emit(gear.worn)
+	if not _inspecting.is_empty():
+		_inspect(_inspecting)
+
+
 func _inspect(item: String) -> void:
 	if get_viewport().gui_is_dragging():
 		return
 	_inspecting = item
+	if not _trial.is_empty():
+		return
 	var tile: Tile = get_node(item)
 	for child in _description.get_children():
 		child.free()
@@ -233,9 +298,9 @@ func _inspect(item: String) -> void:
 	details.show()
 	details.reset_size()
 	details.position = tile.position + Vector2(tile.size.x + 10, 0)
-	# Open towards the equipment slots at the far end of the bag. Keep the 3D fitting visible.
+	# Leave a 16 px window margin when a wide tooltip needs the outer gutter.
 	var left := tile.position.x - 10.0 - details.size.x
-	if details.position.x + details.size.x > size.x and left >= 0.0:
+	if details.position.x + details.size.x > size.x and global_position.x + left >= 16.0:
 		details.position.x = left
 	details.position.y = minf(details.position.y, size.y - details.size.y)
 
@@ -259,6 +324,10 @@ func _armor_details(item: String, tile: Tile) -> void:
 			if gear.worn & Gear.ITEMS[piece]:
 				worn += 1
 		_line("%s   ·   %d/%d worn" % [Gear.PROFILES[armor.style].name, worn, Gear.PIECES.size()], GOLD, 16, column)
+		if worn != Gear.PIECES.size():
+			var available := _trial_outfit(armor.style) != 0
+			_line("Hold Shift to preview the set" if available else "Recover dropped pieces to preview the set",
+					Color("9cebd4") if available else GOLD)
 	if item == "Robes":
 		_line("Stores pants and locks the leg slot", GOLD)
 	elif Gear.locked(item, gear.worn):
@@ -304,6 +373,7 @@ func _line(text: String, color := IVORY, font_size := 16, parent: Control = _des
 
 func _dismiss(item: String) -> void:
 	if item == _inspecting:
+		_inspecting = ""
 		details.hide()
 
 
@@ -345,6 +415,8 @@ func _drop_data(at: Vector2, data: Variant) -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_DRAG_BEGIN:
+		finish_trial()
 	if what == NOTIFICATION_DRAG_BEGIN or what == NOTIFICATION_DRAG_END:
 		details.hide()
 		_clear_target()

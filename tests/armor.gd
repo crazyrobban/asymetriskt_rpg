@@ -36,6 +36,7 @@ func run() -> void:
 			"Legacy shirt should be leather")
 	panel.open()
 	check_inspection(panel)
+	check_fitting(panel, path)
 	check_crests(panel)
 	panel._toggle("Sword")
 	panel._toggle("Shield")
@@ -128,6 +129,55 @@ func check_inspection(panel: Node) -> void:
 	for i in 4:
 		view.gui_input.emit(wheel)
 	check(camera.position.is_equal_approx(start) and view.material == null, "Could not return to the whole outfit")
+
+
+func check_fitting(panel: Node, path: String) -> void:
+	var board = panel.board
+	var gear: Gear = panel.gear
+	var turntable = panel.preview.model.human
+	var live = panel.player.model.human
+	var key := InputEventKey.new()
+	key.keycode = KEY_SHIFT
+	for item in ["Dagger", "SecondDagger", "Cape"]:
+		panel._toggle(item)
+	var original := gear.worn
+	var on_disk := FileAccess.get_file_as_bytes(path)
+	for style: String in Gear.SETS:
+		var pieces: Array = Gear.SETS[style]
+		var expected := original & (Gear.WEAPONS | Gear.ITEMS.Cape)
+		for piece: String in pieces:
+			expected |= Gear.ITEMS[piece]
+		board._inspect(pieces[2])
+		key.pressed = true
+		board._input(key)
+		check(turntable.equipment == expected and not board.details.visible, "Preview failed for " + style)
+		check(board.get_node(pieces[4]).previewed and board._heading.text.contains("Preview"),
+				"Matching items missing from trial")
+		board._dismiss(pieces[2])
+		board._inspect("Robes")
+		check(turntable.equipment == expected, "Pointer changed the pinned set")
+		check(live.equipment == original and gear.worn == original and FileAccess.get_file_as_bytes(path) == on_disk,
+				"Preview changed real equipment or save")
+		key.pressed = false
+		board._input(key)
+		check(turntable.equipment == original and not board._heading.text.contains("Preview")
+				and not board.get_node(pieces[4]).previewed, "Preview stuck after release")
+	key.pressed = true
+	board._inspect("Cutthroat")
+	board._input(key)
+	board.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	check(turntable.equipment == original, "Focus loss left a preview active")
+	board._input(key)
+	check(turntable.equipment != original, "Could not repeat preview")
+	panel._leave_page()
+	check(turntable.equipment == original, "Leaving the inventory kept the preview")
+	board.get_node("CutthroatHood").drop_requested.emit()
+	board._inspect("Cutthroat")
+	board._input(key)
+	check(turntable.equipment == original, "Preview used a dropped hood")
+	check(gear.pickup("CutthroatHood", panel.player.position), "Hood pickup")
+	for item in ["Cape", "SecondDagger", "Dagger"]:
+		panel._toggle(item)
 
 
 func check_crests(panel: Node) -> void:

@@ -91,7 +91,8 @@ func run() -> void:
 					"Missing detail icon for " + item)
 			check(text.contains("Total if equipped   %d%%" % Gear.ARMOR[item].rating), "Wrong preview " + item)
 			if Gear.SETS.has(Gear.ARMOR[item].style):
-				check(text.contains("0/5 worn"), "Missing set on " + item)
+				check(text.contains("0/5 worn") and text.contains("Hold Shift"), "Missing set on " + item)
+				check(rect.end.x <= board.get_global_rect().end.x, "Tooltip covered the portrait for " + item)
 		var bit: int = Gear.ITEMS[item]
 		if bit & (Gear.PRIMARY | Gear.ITEMS.SecondDagger):
 			check_weapon(item, text)
@@ -99,6 +100,19 @@ func run() -> void:
 			check(not text.contains("Base damage"), "Unexpected damage on " + item)
 	await mouse(Vector2(815, 500))
 	check(not board.details.visible, "Stats did not close on exit")
+	# Hold a set while crossing another item to reach the turntable.
+	await mouse(board.get_node("CutthroatBoots").get_global_rect().get_center())
+	var shift := InputEventKey.new()
+	shift.physical_keycode = KEY_SHIFT
+	shift.pressed = true
+	viewport.push_input(shift, true)
+	await mouse(board.get_node("Brigandine").get_global_rect().get_center())
+	await mouse(Vector2(1050, 320))
+	check(Gear.armor_rating(panel.preview.model.human.equipment) == 20 and not gear.worn,
+			"Mouse movement replaced the preview or actually equipped the set")
+	shift.pressed = false
+	viewport.push_input(shift, true)
+	check(not board.details.visible and not panel.preview.model.human.equipment, "Shift release kept a preview")
 	var last_cell := Gear.GRID - Gear.footprint("Hat")
 	var corner: Vector2 = board.global_position + board.BAG + Vector2(Gear.GRID - Vector2i.ONE) * board.CELL
 	await drag(hat, corner)
