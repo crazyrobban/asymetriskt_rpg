@@ -141,8 +141,9 @@ static func begin(ui, top: int, height: int) -> Panel:
 		if not control.disabled and (not control is Button or control.text!="Scope ?"):
 			control.disabled = true
 			paused.append(control)
+	for spin in ui.body.find_children("*","SpinBox",true,false): spin.editable = false
 	for control in ui.body.get_children():
-		if control is SpinBox or control is LineEdit: control.editable = false
+		if control is LineEdit: control.editable = false
 		if control.position.y>=top: control.position.y += height+10
 	ui.modifier_edit = {"paused":paused,"offset":ui.scroll.scroll_vertical}
 	var box: Panel = ui._card(ui.body,Rect2(8,top,588,height),Color("1b3042"))

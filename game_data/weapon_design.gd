@@ -204,56 +204,87 @@ static func overview(book, weapon: String, keys: Array, owned := {}) -> Dictiona
 	return rows
 
 
-static func damage(book, weapon: String) -> Dictionary:
+# Apply the weapon stat graph once, then split the resulting damage by type.
+# Both editors use this report. Stats can supply its already calculated row.
+static func damage(book, weapon: String, base_row := {}) -> Dictionary:
+	if not base_row: base_row = overview(book,weapon,["base_damage"]).base_damage
 	var data: Dictionary = book.values(weapon)
 	var primary: String = data.get("primary_damage","Slashing")
-	var original := {primary:float(data.base_damage)}
-	var low := original.duplicate()
+	var original: float = base_row.total
+	var low := {primary:original}
 	var high := low.duplicate()
 	var sources := {}
 	var changes := {}
+	var rules := []
 	var inactive := []
 	var piercing := {}
 	var converted := 0.0
-	for key in data.traits:
-		var item := trait_data(book,weapon,key)
+	var traits: Dictionary = book.Entries.resolve(book,weapon,"traits")
+	for key in traits.ids:
+		var item: Dictionary = book.values(key).merged(traits.settings.get(key,{}),true)
 		var dest: String = item.damage_type
 		var entry := effective_penetration(book,weapon,key,item)
 		if entry.percent or entry.points: piercing[key] = entry
 		var op: String = item.damage_rule
 		if op == "None": continue
 		var amount: float = item.damage_amount
+		var line := {"id":key,"data":item,"low":0.0,"high":0.0,"basis_low":0.0,"basis_high":0.0,"limited":false,
+			"grants":traits.active.filter(func(g): return g.id==key)}
 		if op == "Increase or decrease":
-			changes[key] = [item.damage_source, amount]
+			changes[key] = line
 			continue
+		rules.append(line)
 		var upper: float = maxf(amount,item.damage_max)
 		if op != "Add damage":
 			if not matches_damage(item.damage_source, primary):
 				inactive.append(key)
 				continue
-			amount = original[primary] * amount / 100.0
+			line.basis_low = original
+			line.basis_high = original
+			amount = original * amount / 100.0
 			upper = amount
 			if op == "Convert damage":
-				converted += amount
+				converted += item.damage_amount
 				low[primary] -= amount
 				high[primary] -= amount
+		line.low = amount
+		line.high = upper
 		low[dest] = low.get(dest,0.0) + amount
 		high[dest] = high.get(dest,0.0) + upper
 		sources.get_or_add(dest, []).append(key)
+	# Matching percentage changes add together on the same starting amounts.
+	# Record each step's actual change, including the zero damage floor.
 	var rates := {}
+	var start_low := low.duplicate()
+	var start_high := high.duplicate()
 	for key in changes:
+		var line: Dictionary = changes[key]
+		rules.append(line)
 		var found := false
 		for dest in low:
-			if high[dest] <= 0 or not matches_damage(changes[key][0],dest): continue
+			if start_high[dest] <= 0 or not matches_damage(line.data.damage_source,dest): continue
 			found = true
-			rates[dest] = rates.get(dest,0.0) + changes[key][1]
+			line.basis_low += start_low[dest]
+			line.basis_high += start_high[dest]
+			var prior: float = rates.get(dest,0.0)
+			rates[dest] = prior + line.data.damage_amount
+			if prior < -100 or rates[dest] < -100: line.limited = true
+			var lower := maxf(0,book.change(start_low[dest],"Percent",rates[dest]))
+			var upper := maxf(0,book.change(start_high[dest],"Percent",rates[dest]))
+			line.low += lower - low[dest]
+			line.high += upper - high[dest]
+			low[dest] = lower
+			high[dest] = upper
 			sources.get_or_add(dest, []).append(key)
 		if not found: inactive.append(key)
-	for dest in rates:
-		for totals in [low, high]:
-			totals[dest] = maxf(0,book.change(totals[dest],"Percent",rates[dest]))
-	return {"low":low,"high":high,"sources":sources,"inactive":inactive,"penetration":piercing,
-		"conflict":converted > original[primary]}
+	var total := 0.0
+	var maximum := 0.0
+	for kind in low:
+		total += low[kind]
+		maximum += high[kind]
+	return {"base_row":base_row,"low":low,"high":high,"sources":sources,"inactive":inactive,
+		"rules":rules,"total":total,"maximum":maximum,"penetration":piercing,
+		"conflict":converted > 100.0 and not is_equal_approx(converted,100.0)}
 
 
 static func matches_damage(category: String, kind: String) -> bool:

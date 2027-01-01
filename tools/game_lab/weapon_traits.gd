@@ -224,7 +224,7 @@ func _trait() -> void:
 		_bar("From "+work.title(g.source))
 		if data.allow_damage_override:
 			_param(g,"damage_amount")
-			if data.damage_max: _param(g,"damage_max")
+			if data.damage_max or g.params.has("damage_max"): _param(g,"damage_max")
 		if data.allow_penetration_override:
 			_line(Design.penetration(data).target+" penetration",MINT)
 			_param(g,"penetration")
@@ -259,13 +259,19 @@ func _effect_params(g: Dictionary, fx: String) -> void:
 		if data.get("expose_"+field,false): _param(g,field,fx)
 
 
-func _param(g: Dictionary, field: String, fx := "") -> void:
+func _inherited_param(g: Dictionary, field: String, fx := ""):
 	var key := Design.param(work,fx,field) if fx else field
 	var base = work.values(g.id).get(field)
 	if fx: base = Book.Entries.resolve(work,g.id,"effects").settings.get(fx,{}).get(field,work.values(fx)[field])
 	if g.source != id:
 		for parent in Book.Entries.resolve(work,id,"traits",true).active:
 			if parent.id == g.id and parent.source == g.source: base = parent.params.get(key,base)
+	return base
+
+
+func _param(g: Dictionary, field: String, fx := "") -> void:
+	var key := Design.param(work,fx,field) if fx else field
+	var base = _inherited_param(g,field,fx)
 	var spec = work.properties("Effects" if fx else "Traits")[field]
 	var value = g.params.get(key,base)
 	var reset := _action("Reset",477,108,func():

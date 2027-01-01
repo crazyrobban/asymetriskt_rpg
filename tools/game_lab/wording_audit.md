@@ -51,6 +51,10 @@ Other accessible entries include resource pools, progression, combat rules, beha
 | Independent statuses, reactions and timers have separate lifecycle rules. | Steps 13 and 14 | Repeat the examples with real status applications and expiration. Keep the current preview labelled as examples. |
 | Automated checking of every generated label is incomplete. | Future phase reviews | Extend checks for recurring issues. Recheck wording across related editors after each phase. |
 
+### Weapon damage follow-up
+
+The RPG-169 walkthrough checks the same 80 → 88 example in Stats and Damage. The expanded example shows how +10 to the base changes the bonus to 10% of 90. Both windows show the source, the change in points and the total before defences. During the independent player check, ask the designer to increase slashing by 10% and explain why a bonus to the wielder leaves the weapon total unchanged. Keep this check open until a new player tries it.
+
 ## Independent walkthrough
 
 - [ ] Give an RPG player unfamiliar with these decisions an isolated draft. Keep the guide and expected answers out of sight. Ask them to open Movement Slows, predict what happens to Erik when Frostbite supplies three 15% Chilled stacks and Ice Nova supplies a 40% Frostbound slow, then change how much the weaker slow counts. Ask them to explain the limit, restore the original rule and cancel.

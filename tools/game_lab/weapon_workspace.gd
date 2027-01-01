@@ -294,7 +294,7 @@ func _design_page(title: String) -> bool:
 			_trait_links(data.traits)
 		"Damage":
 			_help("Weapon damage","The weapon type sets one physical damage type. Add permanent damage through Traits.",
-				"Amounts use the weapon alone. Inspect the sources below. Conditional bonuses depend on the attack.",
+				"Expand Damage to follow the calculation. Edit a bonus here or in Stats. Both change the same value on this weapon.",
 				"Damage types and conversion are design previews. Critical hits and animation speed are reserved for later systems.")
 			if is_type: _control(id,"primary_damage")
 			else: _line("Primary damage    ·    "+data.get("primary_damage","Slashing")+"    /    "+work.title(work.type_of(id)),MINT)
@@ -302,7 +302,7 @@ func _design_page(title: String) -> bool:
 			_number("base_damage")
 			var first := body.get_child_count()
 			var report := Design.damage(work,id)
-			_damage_report(report)
+			WeaponStats.draw_damage(self,report)
 			_bar("Penetration from traits")
 			var boundary := body.get_child(-1)
 			fields.base_damage.value_changed.connect(func(_value):
@@ -419,7 +419,7 @@ func _redraw_damage(first: int, last: int) -> void:
 		body.remove_child(child)
 		child.queue_free()
 	y = int(start)
-	_damage_report(Design.damage(work,id))
+	WeaponStats.draw_damage(self,Design.damage(work,id))
 	var delta := y-int(end)
 	for child in suffix:
 		body.move_child(child,-1)
@@ -427,24 +427,6 @@ func _redraw_damage(first: int, last: int) -> void:
 	y = previous+delta
 	body.custom_minimum_size.y = y+5
 
-
-func _damage_report(calc: Dictionary) -> void:
-	_bar("Damage before defences")
-	if calc.conflict:
-		_line("Conversions exceed the available base. Review your traits.",GOLD)
-		return
-	var total := 0.0
-	var upper := 0.0
-	for k in calc.low:
-		total += calc.low[k]
-		upper += calc.high[k]
-		var text := _value(calc.low[k],"")
-		if calc.low[k] != calc.high[k]: text += " – "+_value(calc.high[k],"")
-		_line(k+"    "+text,INK)
-		_trait_links(calc.sources.get(k,[]))
-	_line("Total    "+_value(total,"")+(" – "+_value(upper,"") if upper != total else ""),MINT)
-	for k in calc.inactive:
-		_line(work.title(k)+"   ·   No matching damage to change.", GOLD)
 
 func _penetration_text(entry: Dictionary) -> String:
 	var amounts := []

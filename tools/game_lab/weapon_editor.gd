@@ -102,6 +102,8 @@ func _marks() -> void:
 		if title in ["Modifiers","Effects"]:
 			var prefix := "mod:" if title=="Modifiers" else "fx:"
 			dirty = _trait_changes(row,prefix)!=_trait_changes(initial,prefix)
+		elif title == "Damage":
+			keys.append_array(["traits","modifiers","material"])
 		elif title == "Stats":
 			dirty = row.get("stat_entries",{}) != initial.get("stat_entries",{})
 			keys.append_array(["traits","modifiers","material"])

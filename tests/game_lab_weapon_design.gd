@@ -459,6 +459,147 @@ func modifier_checks(builder) -> void:
 	b.queue_free()
 
 
+func damage_range_checks(builder) -> void:
+	var book := Book.new()
+	var b = builder.get_script().new()
+	root.add_child(b)
+	var frost := book.create("Traits","Ice edge")
+	var mastery := book.create("Traits","Frost mastery")
+	book.rows[frost].fields = {"damage_rule":"Add damage","damage_type":"Frost","damage_amount":10,
+		"damage_max":20,"allow_damage_override":true}
+	book.rows[mastery].fields = {"damage_rule":"Increase or decrease","damage_source":"Frost","damage_amount":10}
+	book.edit_field("great_axe","traits",[frost,mastery])
+	var key := "damage_trait/"+frost
+	b.start(book,"Weapons","iron_axe")
+	b.open_group("Damage")
+	check(b.fields.total_base_damage.text=="91–102 pts","Apply matching percentages to both ends of a damage range")
+	b.fields["edit_"+key].pressed.emit()
+	b.fields[key+"/damage_amount"].value = 15
+	b.fields[key+"/damage_max"].value = 25
+	b.fields["confirm_"+key].pressed.emit()
+	b.open_group("Stats")
+	check(b.fields.total_base_damage.text=="96.5–107.5 pts","Stats follows both changed endpoints")
+	b.fields["edit_"+key].pressed.emit()
+	b.fields["reset_"+key+"/damage_amount"].pressed.emit()
+	b.fields["confirm_"+key].pressed.emit()
+	b.open_group("Damage")
+	check(b.fields.total_base_damage.text=="91–107.5 pts","Reset only the low end")
+	b.fields["edit_"+key].pressed.emit()
+	b.fields[key+"/damage_max"].value = 0
+	b.fields["confirm_"+key].pressed.emit()
+	check(b.fields.total_base_damage.text=="91 pts","A fixed value can be restored to a range")
+	b.fields["edit_"+key].pressed.emit()
+	b.fields["reset_"+key+"/damage_max"].pressed.emit()
+	b.fields["confirm_"+key].pressed.emit()
+	check(not b.work.customised("iron_axe","traits"),"Reset the high end independently")
+	b.cancel()
+	book.rows[frost].fields = {"damage_rule":"Convert damage","damage_source":"Slashing","damage_type":"Frost","damage_amount":25}
+	book.rows[mastery].fields = {"damage_rule":"Convert damage","damage_source":"Slashing","damage_type":"Blunt","damage_amount":75,"allow_damage_override":true}
+	book.edit_field("iron_axe","modifiers",["axe_training"])
+	var report := Design.damage(book,"iron_axe")
+	check(report.total==80 and report.low.Slashing==0 and report.low.Frost==20 and report.low.Blunt==60,"Conversion moves damage and preserves the total")
+	book.edit_field(mastery,"damage_amount",80)
+	b.start(book,"Weapons","iron_axe")
+	for page in ["Damage","Stats"]:
+		b.open_group(page)
+		check(b.fields.total_base_damage.text=="Check","Hide invalid totals above 100% conversion in "+page)
+	key = "damage_trait/"+mastery
+	b.fields["edit_"+key].pressed.emit()
+	b.fields[key+"/damage_amount"].value = 75
+	b.fields["confirm_"+key].pressed.emit()
+	b.open_group("Damage")
+	check(b.fields.total_base_damage.text=="80 pts","Resolve the conflict using the same local assignment")
+	b.cancel()
+	b.queue_free()
+
+
+func shared_damage_checks(builder) -> void:
+	var book := Book.new()
+	var b = builder.get_script().new()
+	root.add_child(b)
+	var heavy := book.create("Traits","Heavy Hitter")
+	book.rows[heavy].fields = {"damage_rule":"Increase or decrease","damage_source":"Slashing",
+		"damage_amount":10,"allow_damage_override":true}
+	book.edit_field("great_axe","traits",[heavy])
+	var key := "damage_trait/"+heavy
+	var field := key+"/damage_amount"
+	var initial := book.data()
+	b.start(book,"Weapons","iron_axe")
+	for page in ["Damage","Stats"]:
+		b.open_group(page)
+		check(b.fields.total_base_damage.text=="88 pts" and b.fields["change_"+key].text=="+8 pts","Show the same 10% slashing increase in "+page)
+		await capture("weapon-shared-"+page.to_lower())
+	check(b.work.data()==initial,"Viewing damage leaves the draft unchanged")
+	b.fields["edit_"+key].pressed.emit()
+	b.fields[field].value = 20
+	check(Design.damage(b.work,"iron_axe").total==88,"Stage the local damage rule")
+	b.fields["confirm_"+key].pressed.emit()
+	b.open_group("Damage")
+	check(b.fields.total_base_damage.text=="96 pts" and b.markers.Damage.text.ends_with("•"),"Stats change reaches Damage")
+	b.fields.base_damage.value = 100
+	check(b.fields.total_base_damage.text=="120 pts","Base input recalculates the entire report")
+	b.fields.base_damage.value = 80
+	b.fields["edit_"+key].pressed.emit()
+	check(not b.fields.base_damage.editable,"Pause live base input during inline edits")
+	b.fields[field].value = 15
+	await capture("weapon-damage-trait-edit")
+	b.fields["cancel_"+key].pressed.emit()
+	check(b.fields.total_base_damage.text=="96 pts" and b.fields.base_damage.editable,"Cancel keeps the earlier override")
+	b.fields["edit_"+key].pressed.emit()
+	b.fields["reset_"+field].pressed.emit()
+	b.fields["confirm_"+key].pressed.emit()
+	check(not b.work.customised("iron_axe","traits"),"Restore the inherited trait without leaving a patch")
+	b.open_group("Traits")
+	b.fields.trait_heavy_hitter.pressed.emit()
+	check(b.fields.damage_amount.value==10,"Trait inspector sees Damage reset")
+	b.fields.damage_amount.value = 25
+	b.open_group("Stats")
+	check(b.fields.total_base_damage.text=="100 pts","Stats follows the assigned trait")
+	b.fields["edit_"+key].pressed.emit()
+	b.fields[field].value = 10
+	b.fields["confirm_"+key].pressed.emit()
+	check(not b.work.customised("iron_axe","traits"),"Typing the inherited amount restores the trait")
+	b.cancel()
+	var stat := Book.Owners.register_field(book,"Weapons","base_damage")
+	var extra := book.create("Modifiers","Honed edge")
+	book.rows[extra].fields = {"stat":stat,"amount":10,"targeting":Book.Targets.rule("Weapons")}
+	book.edit_field("iron_axe","modifiers",[extra,"axe_training"])
+	var mod_key := "modifier/iron_axe/honed_edge/iron_axe/honed_edge"
+	b.start(book,"Weapons","iron_axe")
+	b.open_group("Damage")
+	check(b.fields.total_base_damage.text=="99 pts","Apply weapon modifiers before damage traits and exclude the wielder")
+	b.fields.calc_base_damage.pressed.emit()
+	await capture("weapon-shared-calculation")
+	b.fields["edit_"+mod_key].pressed.emit()
+	b.fields[mod_key].value = 20
+	b.fields["confirm_"+mod_key].pressed.emit()
+	b.open_group("Stats")
+	check(b.fields.total_base_damage.text=="110 pts","Edit a direct modifier in Damage")
+	b.fields["edit_"+key].pressed.emit()
+	b.fields[field].value = 15
+	b.fields["confirm_"+key].pressed.emit()
+	b.next_button.pressed.emit()
+	var saved := Book.new()
+	check(not b.visible and saved.restore_data(Book.Ids.new().encode(book.data())),"Save and reopen shared damage")
+	for page in ["Damage","Stats"]:
+		b.start(saved,"Weapons","iron_axe")
+		b.open_group(page)
+		check(b.fields.total_base_damage.text=="115 pts","Both overrides survive in "+page)
+		b.cancel()
+	check(saved.values(extra).amount==10 and saved.values(heavy).damage_amount==10 and Design.trait_data(saved,"steel_axe",heavy).damage_amount==10,"Shared sources and sibling stay unchanged")
+	book.edit_field(heavy,"allow_damage_override",false)
+	book.edit_field(heavy,"damage_source","Blunt")
+	book.edit_field(extra,"operation","Percent")
+	book.edit_field(stat,"modifiable",false)
+	check(Design.damage(book,"iron_axe").total==80,"Locked base ignores a weapon modifier and an unmatched rule stays inactive")
+	book.edit_field(stat,"modifiable",true)
+	b.start(book,"Weapons","iron_axe")
+	b.open_group("Damage")
+	check(not b.fields.has("edit_"+key) and b.fields["change_"+key].text=="Inactive" and b.fields.total_base_damage.text=="96 pts","Locked trait stays visible and percent modifier applies to the weapon")
+	b.cancel()
+	b.queue_free()
+
+
 func stats_checks(builder) -> void:
 	var book := Book.new()
 	var b = builder.get_script().new()
@@ -743,6 +884,8 @@ func run() -> void:
 	await scope_checks(b,book)
 	await modifier_checks(b)
 	await stats_checks(b)
+	await shared_damage_checks(b)
+	await damage_range_checks(b)
 	lab.queue_free()
 	await process_frame
 	await process_frame

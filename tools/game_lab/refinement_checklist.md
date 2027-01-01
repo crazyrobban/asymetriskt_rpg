@@ -709,6 +709,9 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 
 ### Primary damage type and additional damage
 
+- [x] Share [one weapon damage calculation](README.md#compare-weapon-damage-in-stats-and-damage) between **Stats** and **Damage**. Show base, source, change and total. On 80 slashing, Heavy Hitter at +10% gives 88. A +10 base modifier makes that 90 + 9 = 99. Exclude wielder bonuses.
+- [x] Edit the same modifier or exposed trait value from either window. Test confirm, cancel, automatic inheritance, individual resets, locked values, sibling axes and save/reopen. Verify that only the chosen range endpoint resets and that conversions above 100% hide the invalid total in both windows.
+
 - [ ] Choose exactly one **Primary physical damage type** on each weapon type. Try Great Axe with Slashing. In **Weapons → Damage**, show **Slashing · Inherited from Great Axe** as read-only during creation and editing. Allow the base amount to be overridden and reset. Verify that a change on the type reaches every axe, including one with a different base amount.
 - [ ] Use [traits](#weapon-traits-and-linked-properties) for permanent [damage additions and conversions](#damage-modifiers-in-the-trait-editor), including other physical damage types. Assign a trait on the weapon or inherit it from its type or material. Remove direct damage type additions from the weapon editor. Show each damage type, amount, linked source and the total before defences. Keep the primary type visible even after full conversion.
 - [ ] Try three separate traits on an axe with 80 slashing. Adding 20 flat frost gives 80 slashing and 20 frost. Adding 20% of base damage as frost gives 80 slashing and 16 frost. Converting 20% to frost gives 64 slashing and 16 frost. At 100% conversion, all 80 points are frost.

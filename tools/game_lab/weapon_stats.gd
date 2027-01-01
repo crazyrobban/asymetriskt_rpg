@@ -1,5 +1,6 @@
 extends RefCounted
 ## A view of the current weapon draft. No stat definitions are created on open.
+const Damage := preload("res://tools/game_lab/weapon_damage_rows.gd")
 const Rows := preload("res://tools/game_lab/weapon_modifier_list.gd")
 const FILTERS := ["All stats","Modified only","Positive","Negative","Overridden"]
 const PLANNED := ["critical_chance","critical_damage","attack_speed"]
@@ -43,22 +44,48 @@ static func draw(ui) -> void:
 	var shown := 0
 	for key in rows:
 		var row: Dictionary = rows[key]
-		var stat: String = row.calculation.get("stat","")
-		var cfg: Dictionary = book.Owners.policy(book,stat) if stat else {}
-		var state: Dictionary = owned.get(stat,{})
-		row.title = book.title(stat) if key.begins_with("stat/") else ui.Gear.caption(key)
-		row.local = state.get("local",book.customised(ui.id,key))
-		if not row.local and not ui.is_type and key in book.Weapons.SCALED and book.values(ui.id).material:
-			row.source = book.values(ui.id).material
-		row.problem = state.get("error","")
-		if not row.problem: row.problem = row.calculation.get("problem","")
-		row.higher = cfg.get("higher",true)
-		row.stat = stat
-		row.lines = row.calculation.get("lines",[])
-		if not _matches(row,modifiers,filter): continue
-		_draw_stat(ui,key,row,cfg,modifiers)
+		var report: Dictionary = book.Weapons.damage(book,ui.id,row) if key=="base_damage" else {}
+		if not _present(ui,key,row,modifiers,filter,report): continue
 		shown += 1
 	if not shown: ui._line("No stats match this filter.")
+
+
+static func draw_damage(ui, report: Dictionary) -> void:
+	_header(ui,["STAT","BASE","SOURCE","TOTAL"])
+	_present(ui,"base_damage",report.base_row,_modifiers(ui),0,report)
+
+
+static func _present(ui, key: String, row: Dictionary, modifiers: Dictionary, filter: int, report: Dictionary) -> bool:
+	var book = ui.work
+	var stat: String = row.calculation.get("stat","")
+	var cfg: Dictionary = book.Owners.policy(book,stat) if stat else {}
+	var state: Dictionary = book.Owners.resolve(book,ui.id,stat) if stat else {}
+	row.title = book.title(stat) if key.begins_with("stat/") else ui.Gear.caption(key)
+	row.local = state.get("local",book.customised(ui.id,key))
+	if not row.local and not ui.is_type and key in book.Weapons.SCALED and book.values(ui.id).material:
+		row.source = book.values(ui.id).material
+	row.problem = state.get("error","")
+	if not row.problem: row.problem = row.calculation.get("problem","")
+	row.higher = cfg.get("higher",true)
+	row.stat = stat
+	row.lines = row.calculation.get("lines",[])
+	if report:
+		if ui.group=="Damage" and not cfg.get("overrides",true):
+			ui.fields.base_damage.editable = false
+		row.title = "Damage"
+		if report.conflict: row.problem = "Conversions exceed 100%. Reduce the amount converted by a trait."
+	if not _matches(row,modifiers,filter) and not _matches_damage(ui,report,filter): return false
+	_draw_stat(ui,key,row,cfg,modifiers,report)
+	return true
+
+
+static func _matches_damage(ui, report: Dictionary, filter: int) -> bool:
+	if not report: return false
+	for rule in report.rules:
+		if filter==1 or (filter==4 and Damage.modified(ui,rule)): return true
+		if rule.id in report.inactive or rule.data.damage_rule=="Convert damage": continue
+		if (filter==2 and rule.high>0) or (filter==3 and rule.high<0): return true
+	return false
 
 
 # Match the calculator's source token, including the trait assignment. The
@@ -86,8 +113,8 @@ static func _matches(row: Dictionary, modifiers: Dictionary, filter: int) -> boo
 	return false
 
 
-static func _header(ui, titles: Array) -> void:
-	var positions := [14,200,295,430]
+static func _header(ui, titles: Array, source := 295) -> void:
+	var positions := [14,200,source,430]
 	for i in titles.size():
 		ui.label(ui.body,Rect2(positions[i],ui.y,140,24),titles[i],11,ui.GOLD)
 	ui.y += 25
@@ -106,7 +133,7 @@ static func _source(ui, id: String) -> String:
 	return ui.work.title(id)
 
 
-static func _draw_stat(ui, key: String, row: Dictionary, cfg: Dictionary, modifiers: Dictionary) -> void:
+static func _draw_stat(ui, key: String, row: Dictionary, cfg: Dictionary, modifiers: Dictionary, report: Dictionary) -> void:
 	var planned := key in PLANNED
 	var tone: Color = ui.DIM if planned else ui.INK
 	var opened: bool = ui.Overview._toggle(ui,"calc_"+key,row.title,182)
@@ -114,6 +141,7 @@ static func _draw_stat(ui, key: String, row: Dictionary, cfg: Dictionary, modifi
 	var total: String = ui._value(row.total,row.unit)
 	if row.calculation:
 		total = row.calculation.display + (" "+row.unit if row.unit else "")
+	if report: total = Damage.amount(ui,report.total,report.maximum)
 	var origin := _source(ui,row.source)
 	if row.source == row.stat: origin = "Default"
 	ui.fields["base_"+key] = _cell(ui,200,91,base,LOCAL if row.local else tone)
@@ -126,13 +154,13 @@ static func _draw_stat(ui, key: String, row: Dictionary, cfg: Dictionary, modifi
 	ui.fields["total_"+key] = result
 	if planned or not cfg.get("overrides",true):
 		_cell(ui,520,76,"Planned" if planned else "Locked",ui.DIM)
-	else:
+	elif ui.group=="Stats":
 		var edit: Button = ui._action("Edit",522,70,_edit.bind(ui,key,row,cfg,ui.y+38),"edit_base_"+key)
 		edit.tooltip_text = "Edit the base value for "+row.title
 	ui.y += 39
 	if row.problem: ui._line(row.problem,ui.GOLD)
-	if row.lines:
-		_header(ui,["   MODIFIERS","CHANGE","SOURCE"])
+	if row.lines or (report and report.rules):
+		_header(ui,["   MODIFIERS","CHANGE","SOURCE"],322)
 		for line in row.lines:
 			_modifier(ui,line,modifiers.get(line.token,{}),row,planned)
 	if opened:
@@ -145,11 +173,13 @@ static func _draw_stat(ui, key: String, row: Dictionary, cfg: Dictionary, modifi
 				ui._line(label+"   ·   "+line.operation+" "+amount+"   ·   "+ui._value(line.before,row.unit)+" → "+ui._value(line.after,row.unit))
 		if row.calculation:
 			var calc: Dictionary = row.calculation
-			ui._line("Calculation   ·   "+calc.formula+" = "+str(calc.calculated))
+			var heading := "Modified base" if report and report.rules else "Calculation"
+			ui._line(heading+"   ·   "+calc.formula+" = "+str(calc.calculated))
 			if calc.rounded != calc.calculated: ui._line("Rounded to "+str(calc.rounded))
-			if calc.effective != calc.rounded: ui._line("Limited to "+total)
-		else: ui._line("No modifiers apply. The total equals the base value.")
+			if calc.effective != calc.rounded: ui._line("Limited to "+ui._value(calc.effective,row.unit))
+		elif not report or not report.rules: ui._line("No modifiers apply. The total equals the base value.")
 		ui.y += 6
+	if report: Damage.draw(ui,report,opened)
 
 
 static func _modifier(ui, line: Dictionary, item: Dictionary, row: Dictionary, planned: bool) -> void:
@@ -166,9 +196,11 @@ static func _modifier(ui, line: Dictionary, item: Dictionary, row: Dictionary, p
 		var delta: float = line.after-line.before
 		tone = ui.DIM if is_zero_approx(delta) else (ui.MINT if (delta>0)==row.higher else LOSS)
 		text = ("+" if delta>0 else "")+ui._value(delta,row.unit)
+	if applied and line.operation=="Percent":
+		text += " ("+str(line.amount).trim_suffix(".0")+"%)"
 	_cell(ui,26,168,title,LOCAL if changed else ui.INK)
-	var amount := _cell(ui,200,91,text,tone)
-	_cell(ui,295,220,source,ui.DIM)
+	var amount := _cell(ui,200,119,text,tone)
+	_cell(ui,322,192,source,ui.DIM)
 	if item:
 		amount.tooltip_text = ui.ModifierNames.value(ui.work,item.data,item.value)+"   ·   "+text
 		ui.fields["change_"+item.key] = amount

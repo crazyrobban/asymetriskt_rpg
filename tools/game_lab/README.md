@@ -76,6 +76,17 @@ Open **Game Data → Weapons → Iron great axe → Edit weapon** or launch `god
 4. If the axe grants **Increased strength**, expand **Wielder modifiers**. Changing +5 to +10 here updates the same assignment in Modifiers. The weapon totals exclude bonuses to the wielder.
 5. Use **Overridden** to find local values. **Positive** and **Negative** keep the complete calculation for each matching stat. Use **+ Add stat** when optional stats are available. Stats supplied by a trait appear automatically.
 
+#### Compare weapon damage in Stats and Damage
+
+Open the Iron great axe with **80** base damage. In this example the test trait **Heavy Hitter** increases slashing by **10%**. In the trait editor choose **Increase or decrease**, select **Slashing**, enter **10** and allow local damage changes. [Damage](../../docs/screenshots/game-lab-weapon-shared-damage.png) and [Stats](../../docs/screenshots/game-lab-weapon-shared-stats.png) both show **+8** from Heavy Hitter and **88** before defences. Expand **Damage** in either window to see the calculation.
+
+- Change the weapon’s base using **Base Damage** or the **Edit** button on the Damage row in Stats.
+- Choose **Edit** beside a bonus to [change only this assignment](../../docs/screenshots/game-lab-weapon-damage-trait-edit.png). Confirm 20% and check for **96** in both windows and 20% on the assigned trait. Restore the inherited percentage or type 10 again. Other bonuses stay in place.
+- A modifier targeting the weapon’s **Base Damage** applies first. With +10 points, [the modified base is 90](../../docs/screenshots/game-lab-weapon-shared-calculation.png). Heavy Hitter now adds 9, for **99**. A modifier targeting the wielder, such as the starter **Increased axe damage**, stays under **Wielder modifiers** in Stats. Its effect on an attack depends on the character and skill.
+- Damage additions and conversions use the modified primary amount. Conversion moves points between types. Percentage changes to an existing type add together on that type after additions and conversions. A missing type shows **Inactive**. If conversions exceed 100%, both windows show **Check** until the conflict is resolved.
+
+These examples use isolated drafts. The weapon preview excludes character bonuses, attack conditions and the target’s defences. Penetration remains separate in Damage.
+
 #### Try the weapon settings
 
 1. In [Physical properties](../../docs/screenshots/game-lab-weapon-physical.png), select or create one material. It supplies durability and scales type weight and base damage. Entering the inherited amount again restores inheritance. An existing override stays fixed while its base changes. Set a project icon and model under [Identity](../../docs/screenshots/game-lab-weapon-identity.png). The minimum price sums material and trait values. Add a bonus to raise it.
