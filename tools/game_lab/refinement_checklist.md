@@ -685,6 +685,10 @@ Use **Option C** as the first model to test. The numbers below are tuning exampl
 | Chainmail | 120 / 80 / 60 | 45.45 / 55.56 / 62.50 |
 | Plate | 150 / 130 / 90 | 40.00 / 43.48 / 52.63 |
 
+- [ ] During weapon creation and editing, let designers set damage directly in **Weapons → Damage** without creating a trait, skill or effect. Inherit the default damage types and shares from the weapon type. Let an individual weapon override them and restore inheritance. A skill can override the split for that attack alone.
+- [ ] For one type, show its name and damage without percentage controls. Use **Split base damage** to add another type and automatically keep the shares at 100%. With 80 base damage, choosing 25% blunt leaves 75% slashing. Show 20 blunt and 60 slashing.
+- [ ] Use **Add extra damage** to choose a type and amount directly on the weapon. In the example above, add 30 frost to Frostbite during creation. Check that the preview shows 60 slashing + 20 blunt + 30 frost = 110 before defences. Save and reopen the weapon. Verify the extra damage belongs to Frostbite alone and removing it restores the total to 80.
+- [ ] Also accept extra damage from traits, modifiers and effects. Show each amount, damage type and source in the breakdown. Test a trait granting another 5 frost. Show 35 frost in total, with 30 from the weapon and 5 from the trait. Removing the trait should leave the weapon’s 30 intact.
 - [ ] Under **Skills → Damage**, inherit and override the physical split. Try Sword Slash (90% slashing, 10% blunt), Sword Thrust (95% piercing, 5% blunt), Great Axe Heavy Attack (70% slashing, 30% blunt), Pommel Strike and Warhammer Strike (100% blunt), and War Pick Thrust (80% piercing, 20% blunt).
 - [ ] For mixed hits, test each component as **component damage × D / (D + protection against that component)**, then sum. A 100-point axe hit against plate gives 70 × 100 / 250 + 30 × 100 / 190 = 43.79. Verify that splitting damage against equal protections leaves the total unchanged. Resolve elemental damage separately. For Frostbite with 60 slashing, 20 blunt and 30 frost, use 80 physical and test frost against frost resistance.
 
