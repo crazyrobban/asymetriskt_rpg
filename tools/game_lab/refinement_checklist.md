@@ -1456,7 +1456,27 @@ In **Weapons → Iron Great Axe → Effects**, show **Effect**, **Trigger**, **C
 - [ ] Link the applied status separately. Open Chilled to see what the status does and return to the same weapon draft.
 - [ ] Keep permanent numerical modifiers in their property sections. Show Deep Freeze’s added frost damage and penetration under **Damage** without duplicating them as triggered effects.
 - [ ] Show the [weapon on its own](#inspecting-a-weapon-on-its-own). Changing the wielder or applying a temporary buff during Playtest must leave the overview unchanged.
-- [ ] Show each shared effect once with all its sources. Disable one source and check that another active source keeps the effect active. Keep independent local effects separate even if their names match.
+- [ ] Show [each shared effect once with all its sources](#shared-effects-with-multiple-sources). Disable one source and check that another active source keeps the effect active. Keep independent local effects separate even if their names match.
+
+### Shared effects with multiple sources
+
+Test the Iron Great Axe with three traits referencing the same **Apply Chilled** effect.
+
+| Source | Trigger | Condition | Chance |
+|---|---|---|---|
+| Deep Freeze | Successful hit | Target is wet | 25% |
+| Frostbite | Critical hit | None | 100% |
+| Winter’s Wrath | Successful hit | Target is bleeding | 40% |
+
+- [ ] Group references to the same reusable effect automatically by definition ID. Expand **Apply Chilled** to compare its sources and inspect each source separately.
+- [ ] Add an independent local effect also called Apply Chilled to a trait. Verify it gets its own row even if its settings match.
+- [ ] Show **3 sources** on the collapsed shared effect. Keep the independent effect out of this count.
+- [ ] Show each value the active sources share directly in the row. Try setting every chance to 25% while leaving the triggers different.
+- [ ] Show **Multiple** for different triggers and **Varies** for differing chances or conditions. Restore the example values and verify the expanded rows still show each actual setting.
+- [ ] [Link each source](#following-links-between-editors) to its own assignment. Verify that opening Winter’s Wrath takes the designer to the correct trait.
+- [ ] Mark disabled sources clearly. With Deep Freeze disabled, show **2 active, 1 disabled** and keep the shared effect active. Move the effect to **Disabled effects** only when its last active source is disabled.
+- [ ] Before removing a source, explain which sources will still grant the effect or that the weapon will lose it. Recalculate the summary after removal.
+- [ ] Show a combined activation chance only when the shared calculation can establish it for the stated conditions. Never add the displayed percentages together. Grouping rows leaves the [existing activation rules](#agreed-local-entry-behaviour-rpg-151) unchanged.
 
 ### Inspecting a weapon effect
 
