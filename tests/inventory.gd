@@ -4,6 +4,7 @@ extends SceneTree
 const Gear := preload("res://inventory/gear.gd")
 const Slots := preload("res://characters/slots.gd")
 const Model := preload("res://player/class_model.gd")
+const Dyes := preload("res://player/armor/livery.gd")
 const Footwork := preload("res://player/footwork.gd")
 
 const OUTFIT := Gear.CLOTHES
@@ -35,6 +36,7 @@ func key(code: Key) -> void:
 func run() -> void:
 	Slots.directory = saves.get_current_dir()
 	check_fit()
+	check_bundles()
 	check_torch_motion()
 	check(Slots.create(0, "Astrid", "Mage", {"height": 205, "gender": "Female"}) == OK, "Slot creation")
 	change_scene_to_file("res://levels/test_level.tscn")
@@ -122,6 +124,29 @@ func run() -> void:
 	if not failed:
 		print("PASS: wardrobe fit, item ownership, equipment, drop, pickup, slot isolation and reload")
 	quit(1 if failed else 0)
+
+
+func check_bundles() -> void:
+	var shapes := {}
+	for item in Gear.ITEMS:
+		var drop := preload("res://inventory/bundle.gd").new(item)
+		var pouch: MeshInstance3D = drop.get_child(0)
+		var tier := ""
+		var family := Dyes.RANGER if item == "Hat" else Dyes.PLAIN
+		if Gear.ARMOR.has(item):
+			tier = Gear.ARMOR[item].tier
+			family = Dyes.OUTFITS[Gear.ARMOR[item].style]
+		check(pouch.material_override.get_shader_parameter("family") == family, "Pouch dye " + item)
+		if shapes.has(tier):
+			check(shapes[tier] == pouch.mesh, "Unshared pouch " + item)
+		else:
+			var radius := 0.0
+			for p: Vector3 in pouch.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				radius = maxf(radius, Vector2(p.x, p.z).length())
+			check(radius * 2.0 < Gear.BUNDLE_GAP, "Pouch can overlap another drop")
+			check(not shapes.values().has(pouch.mesh), "Missing tier straps " + tier)
+			shapes[tier] = pouch.mesh
+		drop.free()
 
 
 func check_torch_motion() -> void:
