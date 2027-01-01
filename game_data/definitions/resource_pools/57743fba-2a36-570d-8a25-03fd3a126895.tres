@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"maximum": "dc970dd7-4c3b-5bd5-85e9-469ffc11f29c",
+"regeneration": 0
+},
+&"internal_name": "pool_health",
+"kind": "Resource pools",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Health",
+&"uuid": "57743fba-2a36-570d-8a25-03fd3a126895"
+}

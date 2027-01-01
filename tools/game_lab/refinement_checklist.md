@@ -1,0 +1,1724 @@
+# Game Lab refinement checklist
+
+## Proposed implementation priorities
+
+See the [project dependency review](../../GAME_SYSTEM_DEPENDENCIES.md#recommended-sequence) for the suggested order across systems, separate co-op task dependencies and checks for reuse. The numbered steps and audit below remain the agreed sequence.
+
+The architecture audit puts the data model first. Keep the existing beta usable while changing it. Preserve IDs, links, overrides, old backups, published snapshots and the separation between saving and publishing. Run focused tests at each step. Use Frostbite as a working example across the editor, Inspect and Playtest. Keep the original combat lab available for comparison.
+
+### Phase 1 — Data foundation
+
+- [x] 1. Separate supported resource kinds, navigation and editor configuration. Moving a menu entry must leave validation and saved definitions intact.
+- [x] 2. Add [versioned migrations](#persistent-storage-and-publishing) for individual definitions. Load mixed versions, preserve reference identity, reject unsupported future data safely and check that loading twice changes nothing.
+- [x] 3. Generalise property definitions and groups for predefined categories. Share defaults, bounds, units, link targets and validation between editors. Keep the existing layout and behaviour.
+- [x] 4. Implement [individual publishing, Stage 1](#individual-publishing). Load only published resources in the game and protect the last good versions.
+- [x] 5. Extend [inheritance](#inheritance-duplicate-sources-and-stacking) to individual list entries. Add, disable and restore one grant while keeping future updates from the type and material.
+- [x] 6. Support [local and reusable entries](#local-and-reusable-resources) with stable identities. Promote Ignite to a shared effect and check that it still rolls once.
+- [x] 7. Add Stage 2 of [individual publishing](#individual-publishing) with separate draft validation, [confirmation](#confirmation-and-review-history), batch dependency checks and inherited impact reports. Preserve incomplete drafts and review only affected values when a source changes.
+
+RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 playtest baseline](README.md#playtest-baseline-rpg-148) retains 112 definitions and moves armour examples into tests. Preserve axe settings, animations, characters and Playtest through the remaining steps. Use version 7 backups for imports. Earlier drafts can be converted in the RPG-147 checkout.
+
+### Phase 2 — Calculations
+
+- [x] 8. Connect [properties and stats](#properties-stats-and-modifier-targeting) to their owners. Distinguish item damage from an actor's damage bonus.
+- [x] 9. Give modifiers explicit targets. Verify an adjustment to Frostbite's Heavy Attack leaves other attacks alone.
+- [x] 10. Extend [conditions and tag checks](#tags-and-property-checks-in-conditions) to properties, sources and targets.
+- [x] 11. Unify [permanent and temporary calculations](README.md#stat-calculations-rpg-158). Check two ordinary +20% bonuses on 100 give 140 regardless of source.
+- [x] 12A. Build the [formula engine](README.md#formula-engine-rpg-162). Try templates, local and shared uses, explanations, graph comparison and isolated publication.
+- [x] 12A.1. Build [shared selections](README.md#shared-selections-rpg-163) for definitions and modifiers. Check local and reusable rules, inheritance, ranked previews, exclusions, explanations and isolated publication. Track live targeting separately in the [twelve decisions](selection_and_targeting.md#twelve-decisions).
+- [x] 12B. Configure [stacking groups](#configure-groups-in-game-lab) to match, select, combine and limit effective contributions on one target. Test with example values before independent statuses arrive in Step 14.
+- [ ] 12B.1. Run the [Game Lab wording audit](#game-lab-wording-audit) across all existing editors.
+- [ ] 12B.2. Let designers [save stacking group matching rules as a reusable selection](#save-matching-rules-as-a-reusable-selection) before starting 12C.
+- [ ] 12C. Make reusable calculation profiles for groups. Connect them to the shared formula engine and explain the result for each contribution.
+
+### Phase 1 and 2 audit
+
+Complete this audit after Step 12 and before starting Phase 3. Keep the existing step numbers.
+
+- [ ] Recheck the [selection and targeting dependencies](selection_and_targeting.md#checks-for-later-consumers). Verify that two grants using one definition stay distinct, a repeated match counts once and later runtime features have an owner.
+- [ ] Verify [Step 12B.2](#save-matching-rules-as-a-reusable-selection) in [stacking groups](README.md#stacking-groups-rpg-166). Let designers configure matching rules locally first. Suggest a name from the group, copy the supported filters into a [reusable selection](README.md#shared-selections-rpg-163) and explain which checks stay with the group. Offer to link the group or keep its local rules. Cancelling leaves the draft unchanged.
+- [ ] Compare **Cold Slows** before and after linking. Check both eligible effects and the group that actually wins when rules overlap. A selection currently outranks a tag alone, even when both match the same effects. Flag any differences before linking. Verify manual assignments, exclusions, reset, reload and isolated publication. Reuse the selection for Winterborn and confirm that moving Frostbound to another stacking group alone leaves its eligibility for Winterborn unchanged.
+- [ ] Review shared collection references after testing selection reuse. Identify which consumers actually need direct membership and which collections to support first. Let each system supply its own members and let selections filter them. Distinguish all members, active effects on one target and values counted in the calculation. Check affected definitions before changes and prevent direct and indirect circular references. Keep live queries with the systems that provide the required state.
+- [ ] Revisit the original goals and decisions added during Steps 1–12. For each commitment, record what is complete, partial, missing or deliberately deferred. Keep optional [Game Lab ideas](IDEAS.md) separate from agreed work.
+- [ ] Verify the results against the code, tests and a Frostbite and Erik walkthrough. Check the data model, editor controls, inheritance and resets, reusable entries, review and publishing, calculations and the behaviour available in Playtest and the game. Record gaps even when the parent step is checked off.
+- [ ] Audit [gameplay modifier support](README.md#which-stats-accept-modifiers) across numerical properties. Record which properties already support targeting, which should be exposed and which are technical safeguards. Check ownership, inheritance, conditions, formulas, inspection and circular dependencies. Preserve explicit choices when introducing **Automatic**, **Allowed** and **Locked**. Verify reset to Automatic and ensure safety limits always apply.
+- [ ] Test Erik's Deep Freeze trait granting +2 Max Stacks to a Frost Nova effect with a base of three. Check five when allowed, three when locked and five after unlocking. Keep the base at three, other skills unaffected and unrelated bonuses active. Repeat with equipment and temporary effects. Check the preview and an isolated published copy. Reuse this test for [status limits in Step 14](#status-stacking-and-reapplication).
+- [ ] Resolve the current publication conflict for locked stats. Keep otherwise valid modifiers attached, explain inactivity in inspection and allow publication when the lock is the only issue. Check that ignored attempts cause no value change or reaction. Keep validation for invalid links, incompatible targets and malformed calculations.
+- [ ] Update the roadmap for Phases 3–9. Give each outstanding commitment a phase, dependencies and a testable completion check. Flag any gaps that need attention before Phase 3 and record open decisions in the [handover](../../SESSION_HANDOVER.md).
+
+### Phase 3 — Gameplay resources
+
+- [ ] 13. Extend [triggers and effects](#effects-conditions-and-statuses). Include [status and stack events](#step-13-status-and-stack-events). Catch incompatible event assignments such as an On hit effect intended for On parry.
+- [ ] 14. Implement independent [statuses](#status-editor-and-control-restrictions), including [stacking and reapplication](#status-stacking-and-reapplication), removal, control limits and interactions.
+- [ ] 15. Expose [trait parameters](#configurable-trait-parameters-and-inheritance) and allow local adjustments.
+- [ ] 16. Implement passive skills and [migrate perks](#future-migration-from-perks). Preserve Riposte's ID and single stamina reward when renamed Parry Recovery.
+- [ ] 17. Extend active skills, application rules, proficiency and skill pools. Try Frozen Cleave alongside existing Frost Nova.
+- [ ] 18. Generalise materials and equipment calculations. Test a Mithril weapon and [armour protection](#armour-protection-and-structural-damage).
+
+### Phase 4 — Interface and creation
+
+- [ ] **Compare shared workflows across Game Lab.** Start with modifiers, conditions, formulas and stacking groups. Try linking a reusable entry, changing one value locally, finding and resetting the change, previewing the result and cancelling or applying the edit. Reuse the same interface for equivalent steps. Keep specialised tools such as formula graphs where they help. Repeat the [interface review](#final-team-review) when the remaining screens are in place.
+
+- [ ] 19. Reorganise [Game Data navigation, filtering and overview](#game-data-categories-layout-and-filters). Find an axe, inspect its weight source and return from editing without losing the selection.
+- [ ] 20. Build the universal property editor around [required, suggested, conditional and optional properties](#mandatory-and-optional-properties).
+- [ ] 21. Add the confirmation and review interface. Try Great Axe changing from 6 to 8 kg and preview the [impact of publishing a type change](#impact-report-for-inherited-changes).
+- [ ] 22. Unify creation flows starting with weapons and armour. Create a missing type or material inline and return to the item.
+- [ ] 23. Add the [model library and attachment points](#3d-model-library-and-attachment-points). Replace a placeholder and check individual grip overrides.
+
+### After the foundations
+
+Focus on Character, [Animation and combo tools](#animation-tab-and-navigation-from-game-data), [AI & Behaviour](#ai--behaviour-editor-and-reusable-profiles) and [Playtest](#playtest-simulation-and-debugging) in turn. Keep testing supported mechanics as they arrive. Verify published gameplay independently of the [lab simulation](README.md#scope-of-the-simulation) and check networked changes with two clients before promoting the beta.
+
+Use separate trials for damage and armour, block before armour, impact, interruptions, cooperative openings and status interactions. Keep movement, environmental interactions and economy as follow-up projects. Editable resource categories remain in [Game Lab ideas](IDEAS.md#custom-resource-categories).
+
+## Playtest simulation and debugging
+
+Reserve these tools for Playtest after the foundations. Use the same condition evaluator as the [Game Data preview](#condition-preview-in-game-data). With the same inputs and evaluation timing, both views should show the same result and sources.
+
+- [ ] **Interactive simulation** — Run, pause and step through Erik’s Heavy Attack with Frostbite against a selected target. Change equipment between attacks and inspect the next hit.
+- [ ] **Temporary overrides** — Change stats and properties for the current trial. Mark each override and allow individual resets or a full reset. Verify that ending the trial leaves drafts and published definitions unchanged.
+- [ ] **Apply and remove statuses** — Once statuses are supported, freeze one target, inspect Shatter on impact, then remove Frozen and repeat. Leave other targets unchanged.
+- [ ] **Compare scenarios** — Repeat an attack with Erik at 24% and 25% stamina at impact. Compare the result of a ≥25% check and the resulting damage side by side.
+- [ ] **Combat debugging** — Inspect one hit per target. Show the attack source, values at the time of each check, reasons for failed or unavailable checks and how each modifier affected the damage.
+- [ ] **Event history and replay** — Replay a recorded attack from start through impact. Verify that a stamina cost of 24 takes Erik from 48/100 to 24/100 and that the history explains why the ≥25% check passed at the start but would fail at impact.
+- [ ] **Open in Playtest** — Carry the selected actor, weapon, skill, target and condition from the Game Data preview into Playtest. Return to the same editor selection without losing unsaved work.
+
+## Armour protection and structural damage
+
+These are proposed changes to the [armour editor](README.md#create-armour-armour-types-and-materials). All numbers below are starting values for playtesting.
+
+- [ ] Give each armour type base protection. Try Plate at 100 and Chainmail at 60. Keep the existing slashing, piercing and blunt percentages on the type.
+- [ ] Give materials a protection multiplier. Use 100% when no material is selected. Keep weight in kilograms on each piece.
+- [ ] For comparison with whole-set protection only, test how much each slot contributes. Try Chest 100%, Legs 70%, Head 50%, Hands 20% and Feet 20%. For a direct hit, use the protection of the piece covering that location with no coverage discount.
+- [ ] Show each step and its source in the property editor. Calculate protection at the hit location as type base × material percentage. Apply the damage-specific percentage once to that result.
+- [ ] Let an individual piece override protection. Check that changing the shared material updates only values that still inherit it. **Restore base** should recalculate the current inherited value.
+- [ ] Compare the same construction in different materials, then compare a chest piece with gloves. Check that changing material keeps the piece's weight unchanged.
+
+### Example values to test
+
+| Material | Protection multiplier | Plate chest protection | Chainmail chest protection |
+|---|---:|---:|---:|
+| Iron | 100% | 100 | 60 |
+| Steel | 120% | 120 | 72 |
+| Mithril | 150% | 150 | 90 |
+| Adamantine | 180% | 180 | 108 |
+
+With these values, a Mithril plate breastplate gives 150 protection. At 150% slashing protection it gives 225 points against slashing. A Mithril chainmail chest piece gives 90 base protection.
+
+### Structural damage replaces equipment wear
+
+- [ ] Remove durability, wear per hit, material wear factors, repair costs and breakage from weapons, armour and shields. Retire the corresponding fields, tooltips, meters and save data. Load a legacy save with a depleted shield and verify that the shield remains equipped and usable. Preserve ownership, enchantments and unrelated progress.
+- [ ] Track structural damage on the character. Health tracks injury and stamina pays for exertion. Repeated impacts can destabilise the defender, increasing susceptibility to interruptions, stagger, pushback, knockdown and cooperative openings. Changing equipment should leave the character's accumulated structural damage intact.
+- [ ] Keep armour protection constant as structural damage rises. Test how much armour reduces incoming structural damage separately. Try Cloth 0%, Padded 15%, Leather 10%, Chainmail 15% and Plate 30%. A hit worth 40 structural damage would add 28 through plate. Count each source once.
+- [ ] Compare the same chest hit at 0%, 50% and 100% structural damage. Against 150 slashing protection, a 100-point slash should deal 40 health damage in all three trials. Disable critical hits and temporary modifiers for the comparison. Log interruption resistance and opening chances alongside the unchanged protection.
+- [ ] Apply Armour Fractured, Sunder or Corrosion separately. Show the explicit temporary reduction, its source and expiry. Verify full protection returns even if structural damage stays high. If a future skill dislodges a helmet, only the uncovered head loses its protection.
+- [ ] Repeat shield blocks with full stamina, then while exhausted. Replace the one-point loss per blocked hit with the existing guard, stamina and structural damage rules. Test that a guard break opens the defender briefly and that the same shield works again when the defender recovers. Try an ally using Stabilize and verify that the character regains stability without changing equipment.
+
+## Item valuation and merchant prices
+
+Proposed for Game Lab. All prices and multipliers below are examples for playtesting.
+
+- [ ] Give combat effectiveness and rarity independent controls. Try a rare ceremonial golden sword that sells for more than a common iron sword even though the iron sword performs better in combat. Changing rarity should leave combat stats alone.
+- [ ] Calculate an item's gold value once, then use it to calculate what each merchant will pay or charge. Visiting a different shop should leave the item's underlying value unchanged.
+- [ ] Price each benefit once. If Mithril's multiplier already covers its extra protection, skip any extra charge for that inherited benefit. Apply a separate rarity premium only for scarcity the material price does not already cover.
+
+### Economy settings in the property editor
+
+- [ ] Add an **Economy** group to the relevant Game Data editors. Show where each value comes from and which items inherit a change.
+
+| Where to edit | Setting | Example |
+|---|---|---|
+| Weapon types and armour types | Base gold value for the ordinary item | Plate costs 100 gold |
+| Materials | Value multiplier | Iron ×1, Mithril ×3 |
+| Equipment slots | Price multiplier independent of protection coverage | Chest ×1, gloves ×0.25 |
+| Craftsmanship | Quality multiplier | Standard ×1, masterwork ×1.5 |
+| Rarity | Separate scarcity multiplier | Ordinary ×1, rare ×2 |
+| Enchantments, traits, skills and effects | Optional gold added when an item grants the benefit | Fire resistance +50, water breathing +100 |
+| Individual items | Calculated value, optional fixed value, **Can be sold** and **Can be traded** | Give a unique relic a fixed value of 2,000 gold |
+
+- [ ] Show the full calculation on the item. Explain that ×1 leaves a value unchanged, ×1.5 raises it by half and +50 adds 50 gold. Let **Restore base** remove a local override and show the recalculated value. For a fixed value, show which steps it replaces and keep merchant prices separate.
+
+### Adjust calculations in Game Lab
+
+- [ ] Under **Game Data → Calculations → Item valuation**, let designers pick a sample item and adjust shared pricing rules with labelled numbers, sliders and switches. Show the default, current value and a reset button for each setting. Preview before and after prices side by side. **Save** applies the changes to the draft and **Cancel** discards the edits.
+- [ ] Start with this order. Multiply the type's base value by material, slot, craftsmanship and rarity. Add the gold from extra benefits. Use ×1 for any unused multiplier and zero for missing bonuses. Round once at the end.
+- [ ] Let designers adjust how strongly craftsmanship and rarity affect price and edit slot factors. Keep each material's own multiplier in **Materials → Economy**. Show a link to that setting from the calculation breakdown.
+- [ ] Check that repeated combat and changes to the owner’s structural damage leave the base resale value of the same item unchanged.
+
+### Worked example for a Mithril breastplate
+
+| Step | Calculation | Running value |
+|---|---|---:|
+| Plate | Base value | 100 gold |
+| Mithril | 100 × 3 | 300 gold |
+| Chest | 300 × 1 | 300 gold |
+| Masterwork | 300 × 1.5 | 450 gold |
+| No extra rarity premium | 450 × 1 | 450 gold |
+| Fire resistance enchantment | 450 + 50 | **500 gold** |
+
+- [ ] Change Mithril from ×3 to ×2 in the preview. With all other settings unchanged, the breastplate should fall from 500 to 350 gold. Check that an iron piece and a relic with a fixed value stay unchanged.
+- [ ] Restore Mithril to ×3. Check that the enchantment adds 50 gold once, bringing the total back to 500 gold.
+
+### Merchant offers
+
+- [ ] Add a merchant preview beside the item value. Show **You receive** when selling and **You pay** when buying. Adjust the merchant's buying and selling rates separately, then test bargaining skill, reputation, local supply and demand, merchant specialisation and whether the goods are stolen. Show each adjustment in gold.
+- [ ] Try selling the same 500-gold breastplate to a blacksmith who pays 75% and an innkeeper who pays 50%. The player should receive 375 or 250 gold respectively. If the blacksmith charges 125% to sell it back, the player pays 625 gold.
+- [ ] Check that the **Can be sold** and **Can be traded** settings work independently and that changing merchants never changes the item's stats or rarity.
+
+## Persistent storage and publishing
+
+See the [beta storage guide](README.md#definition-ids-and-project-storage) for the current workflow. A designer should be able to save one definition, close the lab and come back to it without publishing unfinished work.
+
+### Save, reopen and publish
+
+- [x] Give the Game Data library a common way to load, save, find and delete definitions. Keep those operations independent of the file format or database so the editors can use the same controls if storage changes.
+- [x] Store one text resource per definition in `game_data/definitions/<category>/<uuid>.tres`. Discover files on open or reload without a shared index.
+- [x] Verify two branches can add weapons and same-name skills independently, merge through Git and retain the correct skill links without publishing.
+- [x] Keep earlier local slots available through Backups. Show additions and differences before importing them into the project.
+- [x] Make **Save** persist the current definition immediately. Require no second **Save draft** step. **Cancel** discards only unsaved edits. If a write fails, preserve the previous file and keep the editor open with the work recoverable.
+- [x] Try creating Mithril from the breastplate form. Save the material, cancel the breastplate and restart Game Lab. Mithril should still be available. The unfinished breastplate should be absent.
+
+### Individual publishing
+
+**Stage 1 is implemented in RPG-149.** See [Publish one definition](README.md#publish-one-definition) for the controls and [publication tests](../../tests/game_lab_publishing.gd) for migration, failures, dependency isolation and runtime loading. Stage 2 uses per-entry inheritance and the review model.
+
+- [x] Open the selected saved entry in the publication panel. Search, filter by publication status or NPC settings, compare the two copies and publish one definition at a time. Show **Publish changes** after an edit.
+- [x] Offer **Restore published** with a preview and confirmation. Test restoring Raider health from 420 to 245 and cancelling without changing either copy. Verify restoring an axe keeps other skill edits.
+- [x] Validate the proposed published set. Review missing prerequisites individually. Keep published versions of modified direct and indirect dependencies and warn about the difference. Reject stale files, unresolved links, duplicate IDs and circular inheritance. Test an unwritable destination and verify the last published set still loads.
+- [x] Check the game loads without the editor's starter records. Test no definitions, a single Raider override, an axe with its prerequisites and a binding change that preserves unrelated weapon edits.
+
+- [x] Keep the working copy in `game_data/definitions/<category>/<uuid>.tres` and the last published copy in `game_data/published/<category>/<uuid>.tres`. Track both in Git under the same permanent definition ID. The first publication creates the second file. Later saves change only the working copy.
+- [x] Migrate the previous snapshot using its published values and links. Verify a newer working edit stays private to the lab. Game Lab and Playtest can use working copies. The game loads only published definitions and their published dependencies on the next launch. Keep temporary Playtest settings out of both copies.
+- [x] Show Draft, Published, Modified and Invalid in the review list, on the selected entry and in the publishing filter. A dependency issue found during review can block publication even when a previous version is playable.
+
+**Stage 2 · RPG-152**
+
+The [review and publication guide](README.md#publish-one-definition) covers the current data model and controls. [Service tests](../../tests/game_lab_review.gd) and [panel tests](../../tests/game_lab_review_ui.gd) use isolated copies. Future field types, editor refinements and illustrative balance trials below stay open until tested.
+
+- [x] Start the existing 112 definitions awaiting review. Offer one initial bulk selection with field and group controls. Preserve approval across reloads without creating overrides.
+- [x] Keep structurally sound incomplete project drafts editable. Require review of active values, including suggested defaults, before publishing. Preserve intentional zeroes and ignore inactive weapon groups.
+- [x] Update references that still match in working copies during unpublishing. Protect unrelated edits and show which drafts already have a different choice.
+
+- [x] Add **Publish selected** for a reviewed group. Keep [Save, Confirm item and Publish](#save-confirm-and-publish) separate. Show exactly which saved revisions will go into the game.
+- [x] Show publication status separately from review status in the main **Filters** dropdown. A confirmed item can still be an unpublished draft.
+
+| Publication status | What the designer sees |
+| --- | --- |
+| Draft | The definition has no published copy. |
+| Published | Its saved content matches the published copy. |
+| Modified | The working copy contains unpublished changes. **Compare with published** shows the differences. |
+| Invalid | A problem blocks publication. Show the reason, the field to fix and whether an earlier version is still in use. |
+
+#### Edit an already published weapon
+
+- [ ] In a separate balance test, publish Frostbite, then edit and save the working version below. Reopen Game Lab and check that Frostbite shows **Modified**. Compare both versions side by side.
+
+| Frostbite property | Published game | Working version in Playtest |
+| --- | ---: | ---: |
+| Base damage | 100 | 120 |
+| Weight | 8 kg | 9 kg |
+| Freezing chance | 15% | 25% |
+
+- [ ] Commit and merge the working file alone. Robert and Linus should see the new numbers in Game Lab after pulling and reloading. Their game should still use the published values. Choose **Publish changes**, review the differences and verify the new values on the next launch. Share the published file through Git as a separate step.
+- [ ] To roll back a published balance change, use Git to restore an earlier revision into the working copy, review it and publish again. Try this with a Mithril protection multiplier. Keep the UUID throughout. Defer [in-app publication history](IDEAS.md#publication-history).
+- [x] Offer **Unpublish** with an impact overview. List every published reference to Frostbite. Let the designer choose a compatible replacement or remove an optional reference directly in the overview. Block confirmation while any required reference is unresolved. Defer [automatic replacement suggestions](IDEAS.md#automatic-replacement-suggestions).
+- [x] Preview the exact reference changes and removal together. On confirmation, validate and apply the entire set together. Cancelling or failing must leave the published set unchanged. Keep Frostbite’s dependencies published. Draft-only references can stay in place.
+- [ ] Reopen Frostbite in Game Lab and Playtest. Verify its publication status is **Draft** and its ID, edits, inheritance and existing review status are preserved. Republish unchanged without repeating valid confirmations.
+
+#### Check dependencies before publishing
+
+- [x] Extend the single-entry checks to a whole selection, including conditional requirements and version conflicts. Link each problem to its source. If validation or writing fails, leave the entire previous published set playable.
+- [ ] Try publishing Frostbite with Great Axe, Mithril, Heavy Attack and its animation already published. Its **Freezing** trait applies the **Frozen** status. Both are drafts. Show “Frostbite requires two unpublished definitions” and list both, including the path **Frostbite → Freezing → Frozen**. Offer **Review dependencies**, **Publish all required** and **Cancel**. Verify that approval publishes all three together and cancellation changes nothing.
+- [ ] Now give Heavy Attack an experimental edit shared by 20 weapons. Use its last published version by default. Show any resulting difference from Playtest. Require explicit selection and a separate impact review to include the edit. If Frostbite needs the newer version, explain why and block publication until the designer resolves the dependency.
+
+#### Impact report for inherited changes
+
+- [x] Before publishing a shared definition, compare effective values in the existing and proposed published sets. Include indirect users, respect local overrides and exclude unrelated working edits. Let designers expand each group, inspect the source and old and new values, then proceed or cancel.
+- [ ] Change Great Axe base damage from 100 to 120. Show **12 published weapons reference Great Axe · 9 inherit 100 → 120 · 3 keep their overrides**. Check that the three unchanged weapons keep their review status. Cancel and verify all game values stay unchanged.
+- [ ] Publish the type alone. On the next launch the nine inheriting weapons should receive 120 without republishing each weapon. Preserve their links and any unrelated draft edits. In Game Lab, flag only changed inherited values for [review](#review-changed-values-and-their-history). Verify the game works without the editor or a database connection.
+
+### Search and impact preview
+
+- [ ] Before saving a shared change, list direct and indirect users by category. For Mithril, follow links to breastplates, helmets, gloves, great axes, swords, recipes, loot tables, merchants and NPC loadouts. Distinguish references from values that actually change because some pieces override the shared setting.
+- [ ] Try a sample preview such as “This change affects 37 items, 12 crafting recipes and 8 NPCs.” Let designers open each list and inspect the old and new values.
+- [ ] Test searches for two-handed weapons with more than 100 damage, Mithril armour, enemies that can inflict bleeding, skills missing animations, items with manual gold values and unused materials.
+
+### Storage options and collaboration
+
+- [ ] Compare approaches using the same sample library. Start with text files for offline work, readable Git changes and per-file history. Evaluate local SQLite if indexed searches or relationship queries become slow. Compare loading time, search speed, migration effort and merging concurrent edits. SQLite still works offline, but sharing one database file through Git makes changes harder to review.
+- [ ] Consider a shared database if the team needs live collaboration. Try Paul creating Mithril, Robert equipping an NPC with Mithril armour and Linus designing a Mithril weapon. Confirm both editors see the saved material with the same ID before anyone publishes it to the game.
+- [ ] Test two designers editing the same material. Warn before overwriting a newer revision, let them compare changes and handle lost connections without losing drafts. Track creator, last editor, timestamps, revision history and review status. Restore an earlier revision without changing its ID.
+
+## Permanent definition IDs and instance IDs
+
+A **definition ID** identifies the shared design in Game Lab. An **instance ID** identifies one particular item or character in a saved world. Many instances can refer to one definition.
+
+### Identity in Game Lab
+
+- [x] Assign permanent UUIDs to all current Game Lab definitions. New definitions and duplicates receive fresh IDs.
+- [ ] Extend the same approach as more systems arrive. Cover weapons, armour, accessories, types, materials, skills, actions, animations, effects, modifiers, traits, stats, calculations, classes, races, proficiency profiles, NPC and character templates, quests, dialogue, loot tables and crafting recipes.
+- [x] Separate the three fields below. Designers should be able to select a definition by name without typing or memorising a UUID.
+
+| Field | Iron Great Axe example | Editing rule |
+|---|---|---|
+| Definition ID | `550e8400-e29b-41d4-a716-446655440000` | Generated once, read-only and used for references |
+| Internal name | `iron_great_axe` | Readable developer label. Check for conflicts and warn about scripts or tools using the old name before renaming. |
+| Display name | Iron Great Axe | Editable player-facing name that can be translated |
+
+- [x] Show the UUID and **Copy ID** under **Identity → Technical information** for equipment. Show internal names, dates, links and reference counts under **References** for every definition.
+- [x] Keep the ID when editing, renaming, saving, reloading, publishing or restoring a revision. Give duplicates and new variants fresh IDs while keeping their intended links. Never assign a deleted definition's ID to a new record. Block deletion while references remain or offer an explicit replacement.
+- [ ] Link a Mithril Breastplate to the Plate type, Mithril material, Magic Resistance trait and Reflect Damage effect by definition ID. Rename Mithril to Moonsteel. Verify that armour, weapons, crafting recipes and merchants still reference the same material and that the other three links remain intact.
+
+### Migrate and verify existing content
+
+- [x] Back up older drafts and build an old-key-to-UUID map once for shared definitions. Migrate references together, including parents, equipment, movesets, animation assignments, proficiency scores and skill pools. Preserve existing readable keys such as `iron_great_axe` as internal names. Check built-in IDs used directly by scripts.
+- [ ] Reuse the same mapping across the team's drafts for confirmed shared definitions. Flag ambiguous matches for review. Two people may have independently created different records called `heavy_attack`. Verify they remain distinct after combining their work.
+- [x] Compare record counts, links, inherited values and calculated stats before and after migration. Reopen, migrate again and publish a test copy. IDs must stay unchanged. Report unresolved links and keep the original draft recoverable.
+
+### Individual items in inventories and multiplayer
+
+| Saved property | Robert's axe | Paul's axe |
+|---|---|---|
+| Shared definition ID | Same Iron Great Axe UUID | Same Iron Great Axe UUID |
+| Instance ID (shortened for display) | `a31f…` | `b72c…` |
+| Sharpness (Sharpenable trait) | 85/100 | 32/100 |
+| Enchantment | Fire | Frost |
+| Owner | Robert | Paul |
+
+- [ ] When implementing inventories, give each newly created axe its own instance ID and store its definition ID alongside it. Keep owner, current sharpness for weapons with the Sharpenable trait and individual enchantments on the instance. Sharpening Robert's axe should leave Paul's axe and the shared design unchanged.
+- [ ] Trade Robert's axe to Paul, drop it, pick it up, save, reload and reconnect both players. Verify that both clients agree on the same two instance IDs and their individual state. Trading transfers ownership while preserving identity. Creating a third axe gives it a new instance ID.
+
+## Attack speed and handling
+
+- [ ] Let the chosen animation and its phase timings in **Animation** set the natural pace of each attack at ×1.0 (100%). Remove the standard weapon attack speed field. For a faster axe, choose a quicker swing or adjust that action's timings. A magical axe can grant a haste effect while equipped.
+- [ ] Give characters an attack speed multiplier starting at ×1.0. Let skills, traits and effects change it. Under **Game Data → Calculations**, try limits of ×0.5 to ×1.25 in Playtest. Treat a complete freeze as its own status. Keep attack, defence, movement and overall action speed distinct from the global Playtest speed control.
+- [ ] Keep damage, stamina spending, cancellation, parry and combo events aligned with their positions in the affected animation. Apply and remove a slow partway through a swing. Check that events happen once and the opponent's own timing stays independent.
+- [ ] Test a 1.80 s Great Axe Heavy Attack at constant speed. Divide the original duration by the multiplier. Chilled (×0.8) takes 2.25 s, normal (×1.0) takes 1.80 s and Berserk (×1.2) takes 1.50 s. Try a frost spell that slows attacks by 15% and movement by 40% independently.
+- [ ] Remove **Handling** from weapon types, individual weapons, Playtest and timing calculations. Check existing overrides and flag any non-standard speed or handling values for review before retiring them. Verify that preparation and windup use the same playback rate as the remaining phases in the lab and published game.
+- [ ] Give each action separate movement and turning limits per phase. Try allowing 80% movement and 100% turning during preparation, then 10% movement and 5% turning during the strike. Check whether a sidestepping opponent can escape once the axe gains momentum. Avoid adding another automatic timing penalty for weapon weight.
+- [ ] Test a proficiency passive such as **Controlled Momentum** that improves turning during windup by 15%, reduces stamina cost by 10% and opens an extra cancellation opportunity. Show which settings the passive changes.
+
+## Weapon length and attack reach
+
+- [ ] Under **Model & Collision**, edit the model, scale, grip points and damaging areas. Show the model's total length and primary grip-to-tip distance as calculated measurements. Keep the axe head and shaft distinguishable when checking contact.
+- [ ] In **Animation**, trace the damaging areas during active frames. Measure minimum and maximum reach from the character's starting position and show the sweep from above. Include grip, pose, body rotation and forward movement. Compare a slash and a lunge with the same sword. Use these measurements to help AI choose an attack at a given distance.
+- [ ] Keep calculated measurements read-only on the weapon and action. Give **Playtest → Weapon adjustments** temporary controls with original values, current values, a reset for each control and **Reset all**.
+
+| Playtest control | Starting value | What to try |
+|---|---:|---|
+| Weapon length | 100% | Stretch the preview along the weapon from the grip. Show the change in centimetres and update the matching collision areas. |
+| Grip position | 0 cm offset | Move the hand along the handle and compare the distance to the tip. |
+| Additional reach | 0 cm | Extend or shorten the test hit area independently. Show any extension beyond the model as a transparent shape. |
+| Forward movement | 100% | Change how far the attacker steps during this action. Show the distance travelled in centimetres. |
+| Collision width | 100% | Try a wider or narrower hit area against a sidestepping target. |
+
+- [ ] Toggle the original outline, adjusted model, damaging areas, attack trajectory, maximum reach and distance to the opponent. Let designers compare the same attack from the same starting position against a stationary dummy and a moving opponent. Keep weight, playback speed and timing fixed while testing reach, then vary them separately.
+- [ ] Save an optional **test preset** with the weapon and action, original measurements, adjustments, measured result and designer notes. Reload it for comparison. Confirm that resetting or leaving Playtest restores normal behaviour and that saving a preset or publishing leaves the original definitions, models, animations and collision shapes unchanged.
+
+### Iron Great Axe reach experiment
+
+- [ ] Start with a Heavy Attack that falls short. Try lengthening the weapon by 15 cm, then reset and try a 15 cm longer step. Compare both with a 5 cm longer handle and a 10 cm longer step. Reset the extra hit area to zero for these trials so every hit has a visible explanation.
+- [ ] Record the measured reach for each attempt. A sample preset might show 2.10 m originally and 2.25 m after the combined change. Measure the result because the angle of the swing affects how much extra length reaches the target.
+- [ ] Use the preferred measurements to guide the model or animation revision in Blender. Reimport the asset, disable all temporary adjustments and compare the revised attack with the saved trial. Check contact against both targets and verify that the visible blade reaches the point of impact.
+
+## Impact, interruptions and reactions
+
+These are proposed Playtest rules. The numbers below are examples for comparison. Keep the existing combat values available as a baseline while the team tests the calculations.
+
+### Measure one impact per hit
+
+- [ ] Start with **impact = weapon mass in kg × speed at the contact point in m/s**. Use this as a simple score for comparing hits. Leave the effect on health damage and the differences between cutting, piercing and blunt damage open for separate tests.
+- [ ] Sample the blade, shaft and grip in world space each physics step. Follow the same point on the moving weapon across samples. Divide its displacement by elapsed game time to get velocity. At a hit, estimate velocity where contact occurred and display both speed and direction. Include the step, body rotation, arm motion, grip and weapon length once.
+- [ ] Keep the action's active damage window in charge of when a hit counts. Track one contact per intended hit even if several measurement points touch. Reset samples after a teleport or animation seek. Test smoothing and limits against sudden pose changes without losing genuine peaks.
+- [ ] Compare a 0.5 kg dagger at 12 m/s (6), a 1.5 kg sword at 10 m/s (15), a 3 kg great sword at 12 m/s (36), a 4 kg warhammer at 10 m/s (40) and a 5 kg great axe at 14 m/s (70). Check that a slower swing with the same weapon changes the score.
+
+| Great Axe Heavy Attack trial, 5 kg | Speed | Impact score |
+|---|---:|---:|
+| Early acceleration | 6 m/s | 30 |
+| Blade at peak strike | 16 m/s | 80 |
+| Blade late in the strike | 12 m/s | 60 |
+| Upper shaft at the peak of the same swing | 11 m/s | 55 |
+| Lower shaft at the peak of the same swing | 5 m/s | 25 |
+| Follow-through | 5 m/s | 25 |
+
+- [ ] Compare the blade and shaft at different distances. Show potential impact outside the active window without awarding a hit. Try a 50% slow (8 m/s, 40) and 10% haste (17.6 m/s, 88) on a stationary swing peaking at 16 m/s. Let designers test how strongly these effects influence impact. Changing global Playtest slow motion alone should leave the score at 80.
+- [ ] In **Animation → Impact Analysis**, graph speed over the animation with phase boundaries and active windows. Scrub or step through contact. Show current and peak speed, hit location, direction, mass, impact and predicted reaction against the selected target.
+
+### Traits, modifiers and rules
+
+- [ ] Derive interruption, stagger, structural damage, pushback and knockdown from the shared impact score. Show each outcome's adjustments and relevant target resistance separately. Use **Add modifier** for individual exceptions. A 0% adjustment leaves the calculated value intact. Label temporary calculations and show the source of each change.
+- [ ] In **Game Data → Traits**, combine numeric modifiers, rules and triggered effects. For example, give a skill +50% interrupt strength, prevent knockdown and restore 10 stamina only when it actually interrupts an action. Support **Default** (inherit), **Allow** (eligible after resistance checks) and **Prevent** (exclude the outcome).
+- [ ] Try traits on a weapon type, unique weapon, skill, material, class, passive and temporary effect. Compare an Iron Warhammer with Crushing and Concussive against Earthbreaker, which inherits both and adds Repelling, Brutal and an earthquake effect. Show a breakdown such as 40 base structural damage × 1.25 from Crushing = 50.
+
+| Example trait | Adjustment to test |
+|---|---|
+| Disruptive | +50% interrupt strength |
+| Concussive | +50% stagger strength |
+| Crushing | +50% structural damage |
+| Repelling | +50% pushback |
+| Unrelenting | Ignore 20% of interrupt resistance |
+| Destabilizing | +50% knockdown strength |
+
+- [ ] Compare skills on the same warhammer. Use Light Attack and Heavy Attack as baselines, Armour Breaker for structural damage, Concussive Blow for stagger and Shove for displacement with reduced health damage.
+- [ ] Give **Pommel Strike** the **Disrupting Strike** trait. At impact 30, +100% interrupt strength gives 60 and −50% structural damage gives 15 before target defences. Prevent pushback and knockdown. On a successful interruption, play exactly one light stagger. Its brief recovery replaces the earlier idea of instant control. Even a very strong hit with this skill cannot cause a longer stagger.
+
+### When does an action stop?
+
+- [ ] Treat interruption as the decision to stop the current action. Stagger is the reaction that follows. Keep this separate from the player's voluntary cancellation windows. A flinch can play over an attack that continues.
+- [ ] In **Animation → Interruptions**, show the target's resistance by phase, including character, armour, stance, traits, effects and structural damage. In the baseline test the hit must exceed resistance. Try just below, equal to and just above the threshold.
+- [ ] Strike a knight performing a Great Axe Heavy Attack with interrupt strength 40. Try resistance 10 in preparation, 30 in windup, 80 in acceleration and strike, 50 in follow-through and 15 in recovery. The hit stops preparation, windup and recovery. The knight can take damage while completing the swing.
+- [ ] In **Game Data → Calculations**, test resistance 80, 72, 64, 56 and 48 at 0%, 25%, 50%, 75% and 100% structural damage. A warhammer user builds 75% structural damage so an ally's sword strike of strength 60 can stop a swing that previously resisted it. Have an enemy priest restore balance and repeat. Test any chance of interruption at extreme damage separately with repeatable random seeds.
+- [ ] Test the full range of reactions for each skill. If the action continues, allow no reaction or a flinch. If it stops, use stagger resistance and the skill's limits to select light stagger or a stronger reaction. Try Light Attack from flinch to medium stagger, Heavy Attack from flinch to heavy stagger, Pommel Strike fixed at light stagger, Shield Bash from light stagger to knockdown and Earthquake from medium stagger to knockdown. Respect immunities and explain the final result.
+- [ ] In **Playtest**, choose both characters and actions, adjust impact and resistance temporarily, move contact across a phase boundary and step through the result. Log the impact, traits, current resistance, interruption decision, reaction and time until control returns.
+- [ ] Have three goblins attack repeatedly. Compare +50% interrupt resistance for one second after a light stagger with shortening repeated staggers. Test each protection separately. Check whether the player gets a chance to defend and whether a heavy hit can still break through.
+
+### Shared reaction animations
+
+- [ ] In **Animation → Reactions**, start with one shared clip for each reaction below. Begin with a default humanoid set. Let heavily armoured, agile and undead humanoids override individual clips. Allow separate orc and demon sets. Later compare front, back, left and right reactions using the incoming direction.
+
+| Reaction | Example time before full control | Motion |
+|---|---:|---|
+| Flinch | No lost control | Upper-body twitch while the current action continues |
+| Light stagger | 150 ms | Brief recoil, then regain the ready stance |
+| Medium stagger | 400 ms | Recoil and take one corrective step |
+| Heavy stagger | 800 ms | Stumble several steps and regain balance |
+| Knockdown | 1,500 ms or longer including getting up | Fall to the ground |
+| Get up | Part of the knockdown trial | Rise into the appropriate stance |
+
+- [ ] Give stagger reactions three editable phases. **Impact** shows the initial recoil. **Imbalance** shows the struggle to stay upright. **Recovery** returns the character to a usable stance. Show phase boundaries, movement limits, cancellation windows and when each control returns on the Animation timeline. Count the reaction's recovery once.
+- [ ] Create weight shifts, footwork and recovery poses in Blender. In Godot, interrupt the axe at several points, blend from the current pose into the reaction, preserve plausible weapon momentum and blend back to the equipped stance. Check for snapping and sliding feet. Try upper-body overlays, directional adjustments and modest playback speed changes.
+- [ ] Test these control windows with the camera free throughout. Keep attacks locked until recovery ends. Let a rogue roll out of a heavy stagger or a knight recover into guard through an optional skill. Try shortening only Recovery so the initial recoil keeps its timing.
+
+| Reaction | Turning | Movement | Block | Parry | Dodge |
+|---|---|---|---|---|---|
+| Light stagger | Free | Limited | Immediately | Locked | Late recovery |
+| Medium stagger | Limited | Locked | Late recovery | Locked | Late recovery |
+| Heavy stagger | Locked | Locked | Locked | Locked | Locked |
+
+## Pushback
+
+**Keep ordinary hits subtle.** A fighter starting a combo at a comfortable distance should be able to land the intended follow-up without chasing a stationary opponent. Reserve large displacements for heavy impacts, deliberate shoves, special abilities and environmental collisions. All distances below are trial values.
+
+### From impact to movement
+
+- [ ] Use the shared impact calculation for weapon hits. Derive displacement from the hit and the target's resistance. Keep the existing fixed weapon distance available for comparison while testing the new calculation. Show the resulting distance on the weapon and action previews.
+- [ ] Start by comparing body mass plus equipment mass, stance and bracing. Then vary movement towards or away from the hit, impact angle, ground grip, structural damage, traits and temporary effects one at a time. Check that the calculation counts equipment mass once. Test whether heavy gear's extra stability offsets its movement cost.
+- [ ] Let skills and traits modify push strength or target resistance. Support **Default**, **Allow** and **Prevent** for pushback, a direction setting and an optional maximum distance. Try Repelling at +50% push strength. Show how resistance, limits and obstacles affect the distance actually travelled.
+- [ ] Resolve displacement separately from interruption and stagger. Verify that a defender can give ground while keeping their guard and that a hit can interrupt an attack without moving the target. Avoid adding a second displacement when the reaction animation includes a step.
+
+### Great Axe comparison
+
+Repeat the same heavy hit at impact 80 on level, dry ground. Keep the starting positions and direction fixed. These example distances illustrate a heavy impact. Use the ordinary combo test below to tune light attacks separately.
+
+| Target | Body and gear combined | Example displacement |
+|---|---:|---:|
+| Goblin | 35 kg | 90 cm |
+| Lightly equipped rogue | 70 kg | 45 cm |
+| Armoured knight | 110 kg | 25 cm |
+| Same knight, braced | 110 kg | 5 cm |
+| Troll | 350 kg | 3 cm |
+
+- [ ] Compare the two knight trials to isolate bracing. Repeat from the side and behind to see when the planted stance should help. Repeat on mud and ice, then vary structural damage while holding the surface constant.
+
+### Independent reactions and directions
+
+| Example | Displacement | Reaction |
+|---|---|---|
+| Pommel Strike | None | Light stagger |
+| Shield shove | High | Light stagger |
+| Concussive hammer strike | Low | Heavy stagger |
+| Charging shoulder bash | High | Heavy stagger |
+| Magical repulsion | Very high | No stagger |
+| Earthquake | None | Knockdown |
+
+- [ ] Test a horizontal axe swing along the contact velocity, a shield bash away from the attacker, a shoulder charge along the run, an explosion away from its origin and a magical pull towards the caster. Allow a custom direction for special abilities. Preview the direction with an arrow before contact.
+- [ ] Match the visible response to the distance. Try a weight shift or corrective foot placement for small movements, directional steps for moderate ones, and stumbling, sliding or falling for large ones. Check foot contact in slow motion. Stop or adapt the animation when a wall cuts a step short.
+- [ ] Use the speed and direction remaining at the next collision. Compare a hard wall impact that adds structural damage or stagger, another character receiving some momentum, stairs that can cause a tumble, a ledge with a fall and a breakable obstacle. Check that a glancing contact can continue along a wall and that the same collision never applies twice.
+
+### Game Lab tests
+
+- [ ] In **Game Data → Calculations**, compare the existing fixed distances with impact-based movement. Show the source of each adjustment, including resistance and any cap. Keep skill direction and exceptions in the skill editor. Preview reaction steps alongside the trajectory in **Animation**.
+- [ ] In **Playtest**, choose attacker, target, attack or chain and starting separation. Temporarily adjust impact, push strength, resistance, gear, bracing, facing and approach speed. Use the shared environment controls to select the surface, slope and obstacles. Provide individual resets and **Reset all**.
+- [ ] Compare the same ordinary attack chain with pushback disabled and with subtle pushback. Start inside comfortable reach, then repeat at the edge of reach. Keep the target stationary except for hit reactions and use identical inputs. Log distance after each hit, remaining reach and whether the next strike connects without an extra step. Repeat with a shield shove to verify that deliberate separation still works.
+- [ ] Draw the contact point, push direction, predicted path and actual start and end positions. Step through the replay. Log impact, resistance, predicted and actual distance, remaining speed at obstacles, guard state, stagger and time until control returns. Save paired presets without changing the source definitions.
+- [ ] Repeat a shove into a second character on two computers. Check that both players see the same final positions, reactions and damage, with one application per contact.
+
+## Block and parry as skills
+
+- [ ] Define reusable **Block** and **Parry** skills under Defence alongside dodges and counterattacks. Equipment supplies compatible skills, the player picks a loadout and the selected skill owns its timing and effects. Derive availability from those skills and requirements. Check for redundant weapon flags or duplicated defensive stats.
+- [ ] Use the same property groups for each defence skill. Include equipment requirements, animations, timing and windows, stamina, defensive properties, movement and turning, traits and effects, and follow-up actions. Share skills between compatible types and allow individual overrides.
+- [ ] Try Basic Parry with compatible melee weapons, Precision Parry with swords, daggers or bucklers, Shield Parry with shields, Braced Guard with large shields and Unarmed Deflection with empty hands. A trait could enable Magical Parry. Show exactly which requirement is missing when a skill becomes unavailable.
+
+### Holding a guard
+
+- [ ] In **Animation → Defence**, edit raising, holding and lowering guard, receiving a hit, recovering and guard break. Show when protection begins and ends. Set movement, turning and cancellation by phase.
+- [ ] On contact, test direction and coverage first. Use impact, defensive equipment, strength, stance, structural damage and traits to evaluate the block. Show absorption, stamina cost, remaining health damage and displacement separately. Show how block efficiency changes the cost.
+- [ ] Start with 20 stamina against the same heavy axe hit. A sword costs 35 and ends at −15, a small shield costs 22 and ends at −2, and a tower shield costs 15 and leaves 5. All three protect against this hit. Only the tower shield holds guard afterwards.
+- [ ] Try reaching exactly zero. Let this hit receive protection and break guard. If already exhausted, let the hit bypass guard while armour still applies. Check that repeated hits during the break neither restart the animation nor deepen stamina debt through another block.
+- [ ] Compare Basic Block, Fortified Block (more protection, less mobility), Mobile Guard (faster movement), Braced Guard (resists displacement), Reflective Guard (returns damage), Perfect Guard (rewards raising guard just before impact) and Protective Stance (covers allies).
+
+### Block before armour
+
+- [ ] Resolve a successful block before armour. Confirm a valid guard, direction and coverage after checking dodge and parry. Calculate the stamina cost against the incoming attack. Apply the block to this hit even if paying that cost breaks guard. For example, 20 stamina − 35 leaves −15. The next hit bypasses guard during recovery and still encounters armour.
+- [ ] For each damage type, take the incoming amount × (1 − block mitigation). Use the remaining physical total as **D** in Option C and the effective protection at the struck location as **P**. Keep calculations unrounded until the end. At 100% physical mitigation, physical health damage is zero, including against zero armour.
+- [ ] Compare a 100-point physical hit, 60% block mitigation and 150 protection. Expect 100 without defence, 40 with only the shield and 40 with only armour. Applying armour first in the comparison gives 16. Blocking first leaves 40 for armour, so **40 × 40 / (40 + 150) = 8.42** health damage.
+- [ ] Keep damage mitigation, impact mitigation and stamina efficiency separate on the block skill. Try these values with the same attacker, defender and hit. Higher stamina efficiency lowers the cost. Show the resulting cost in points separately from the temporary cost multiplier in Playtest.
+
+| Block skill | Damage mitigated | Impact mitigated | Stamina efficiency |
+|---|---:|---:|---:|
+| Sword Block | 50% | 15% | 60% |
+| Great Axe Block | 65% | 30% | 75% |
+| Buckler Block | 70% | 25% | 80% |
+| Round Shield Block | 90% | 50% | 100% |
+| Tower Shield Block | 100% | 75% | 130% |
+
+- [ ] Test a flaming sword dealing 80 slashing, 20 blunt and 40 fire. Block 100%, 80% and 25% respectively. Pass 0 slashing and 4 blunt to armour and 30 fire to fire resistance. Try Fireproof, Shock Absorbing and Spell Ward separately to see which components each changes.
+
+### Playtest block settings
+
+- [ ] Add independent temporary controls to **Playtest → Defence → Block**. Allow the full test ranges even when normal equipment has lower limits. Show each original value, current value and reset button. Include **Reset all** and restore the normal values on exit. Keep the saved skill, item and published game unchanged.
+
+| Control | Test range | What to check |
+|---|---:|---|
+| Damage mitigation | 0–100% | Health damage that passes a valid block, with optional per-type settings |
+| Impact mitigation | 0–100% | How much of the incoming impact reaches the defender |
+| Structural damage mitigation | 0–100% | Additional reduction to structural damage derived from the remaining impact |
+| Stamina cost multiplier | 0–300% | Zero cost, normal cost at 100% and triple cost at 300% |
+| Pushback resistance | 0–100% | How far the defender moves after the block |
+
+- [ ] Save four damage/impact comparisons. Try 50%/25% for partial protection, 100%/30% for a shield that transfers substantial force, 100%/75% for a defensive specialist and 100%/100% for full absorption. Hold stamina, structural and pushback settings constant, then vary each separately.
+- [ ] At 100% damage and 30% impact mitigation, an impact of 80 still transmits 56. Confirm zero physical health loss on the block while stamina can fall, structural damage can build and pushback can move the defender. Compare one heavy hit with repeated hits until guard breaks. Avoid applying the same mitigation twice.
+- [ ] Repeat from the front, outside guard coverage, during recovery and with no block. Confirm the override affects only qualifying blocks. In the combat log show incoming components, shield absorption, damage reaching armour, effective protection, health lost, transmitted impact, stamina, structural damage, displacement and guard state. Compare the same event on host and client.
+
+### Block Penetration and transferred force
+
+- [ ] Use the attack trajectory and guard coverage to distinguish a miss, an unguarded hit and contact with a shield or defending weapon. For a covered hit, resolve interception, transmitted force and any portion that reaches the body separately. Record the contact surface, body contact, transmitted impact, wound damage by type and whether guard broke. Health loss from force alone does not establish blade contact.
+- [ ] Trial **Block Penetration** on specialised traits and skills. Expose eligible attack types, minimum impact, penetration strength and the percentage that passes the guard. Compare strength with the blocking skill's Guard Resistance. Try dagger 15, sword 30, great axe 40, buckler 50, round shield 70 and tower shield 90. Test just below, equal to and above each threshold. Keep armour penetration separate.
+- [ ] Use a 100-point piercing spear thrust with at least 25 impact against a round shield with resistance 70. At strength 40 the shield stops the point. At strength 80 with 30% passing, send 30 piercing damage to the struck armour and resolve the remaining 70 against the block. The passing portion bypasses shield mitigation once. A 100% block setting still stops the entire intercepted portion.
+- [ ] Compare the ordinary mitigation model with a transferred-force trial. When a blade stops on the shield, test converting remaining impact into blunt damage against the defender's armour. Replace the intercepted physical damage calculation for that portion so a single impact cannot deal both a cut and the same injury again as blunt damage. Keep elemental damage separate. Set the force damage multiplier to zero to isolate structural damage and pushback.
+- [ ] In **Playtest → Defence → Block**, add temporary guard resistance, penetration strength, passing percentage and force damage multiplier controls. Visualise guard coverage and contact points. Force interception or penetration for comparison, then reset. Compare Guard Breaker increasing stamina cost, Reinforced Guard resisting penetration, Shock Absorbing reducing transmitted force and Hooked pulling the shield aside.
+
+### Application Rules on each skill
+
+- [ ] Under **Game Data → Skills → [selected skill] → Application Rules**, select the effect to configure. Show only relevant fields. Hide the tab when there are no applicable effects. Inherit defaults from the effect, mark local changes and provide plain-language help, **Restore defaults**, **Save** and **Cancel**. Test changing Guarantee Bleeding on Blood Curse without changing its healing reduction, other skills or the shared Bleeding definition.
+- [ ] Choose the required contact, minimum qualifying damage and damage types, minimum transmitted impact, successful block or guard break. Let designers specify whether blocking, armour, status resistance and immunity can prevent this application. Show chance, duration, charges, who can exploit it (caster, allies or enemies) and whether success or a failed attempt spends a charge. An exception for status application leaves physical damage mitigation intact.
+- [ ] Compare three starting configurations. Physical requires body contact and injury and uses the ordinary chance. Tactical requires body contact and guarantees the effect on an eligible target. For a guaranteed application on any connecting attack, count shield contact, waive the injury check and skip the ordinary chance roll. Respect immunity by default and test a deliberate immunity exception separately.
+- [ ] For Serrated Strike, require body contact and at least 5 slashing or piercing damage for a 30% Bleeding roll. For a poisoned dagger, require body contact and at least 1 wound damage. Check full interception, transferred blunt damage, penetration stopped by armour, a penetrating wound and an unblocked wound. An eligible hit grants the normal roll unless a guarantee applies.
+- [ ] Compare an electrified mace hitting a conductive shield with a wooden or insulated shield. Test a 50% discharge chance on a conductive contact. Try Burning, Frozen, Electrified or temporary Corrosion on the shield itself. For Concussive requiring 40 transmitted impact, start at 80. A 50% reduction leaves 40 and qualifies, while a 75% reduction leaves 20 and fails.
+- [ ] Test **Expose Arteries** granting Vulnerable to Bleeding for five seconds. The next eligible wound from a bleeding attack guarantees Bleeding once. A miss or fully intercepted strike preserves the opening. Compare **Blood Curse** with an eight-second window, one charge, caster and allies allowed. Let a bleeding attack hitting a shield apply Bleeding even at zero damage. A miss preserves the charge. Compare Ritual of Blood within an area and Shadow Strike requiring a rear attack.
+- [ ] In the inspector show each check, whether it passed or was bypassed, the rule source, final chance, actual application and charge consumption. Test ordinary rolls, guaranteed success, immunity, an already-active status and simultaneous allied hits. Let the host resolve one use of a shared charge. Confirm a rejected application preserves it under **Consume on success**.
+
+### Calculation order comparisons still to test
+
+- [ ] Separate checking eligibility from applying the damage multiplier. For 100 damage against 150 protection, Option C deals 40. Compare a double critical before armour (114.29) with doubling the result after armour (80). Test percentage then flat armour penetration against the reverse order in the existing penetration trial.
+- [ ] Compare status chance using structural damage before and after the triggering hit (40% → 70%). Show which value was sampled. Ensure an opening created after damage cannot retroactively amplify the hit that created it. Compare guaranteed application with and without an explicit immunity exception.
+
+### Timing a parry
+
+- [ ] Edit preparation, the active deflection window, success, miss, recovery and counterattack windows. Test charging stamina on the attempt. Show what happens when the input is early, on time or late and which attacks are eligible.
+- [ ] Compare timing alone, a required deflection strength and a hybrid rule. In the hybrid trial, a well-timed dagger parry can redirect a troll's club while costing ground or structural damage. A knight with a large shield may hold position. Test the same hit and timing with both defenders.
+- [ ] Compare Basic Parry with Precision Parry (narrow window, stronger counterattack) and Defensive Parry (wider window, smaller opening). Try Disarming Parry, Stunning Parry, Redirecting Parry, Magical Parry and Absorbing Parry for disarm, stagger, sideways redirection, spell deflection and stamina recovery respectively.
+- [ ] Test Desperate Parry as a learned exception while exhausted. Try restoring a little stamina on success and check whether the player can afford the follow-up. Compare a manually triggered Riposte with Counterstrike, which attacks automatically after success.
+- [ ] Assign Reinforced to reduce structural damage on block, Deflecting to improve deflection, Braced to resist pushback and Spell Deflection to enable eligible spells. Test Riposte unlocking a counterattack, Stamina Siphon restoring stamina on parry and the attacker's Shield Breaker increasing the cost of blocking. Confirm each triggered effect fires once from its source.
+
+## Combat Skills window and progression
+
+Prototype the player window under **Game Lab → Character**. Give the lab extra controls to simulate levels, proficiency and temporary traits. The player window should explain available choices and their consequences.
+
+### Loadout and skill availability
+
+- [ ] Provide **Combat Loadout**, **Combos**, **Passive Skills**, **Traits**, **Modifiers** and **Proficiency** views. Show equipped gear, compatible choices, animations, descriptions, requirements and effects. Start with dedicated slots. Compare flexible slots later, such as a rogue exchanging Block for a second parry or a knight exchanging Dodge for Brace.
+- [ ] Equip an Iron Sword and Round Shield. Offer Sword Block, Sword Parry and Riposte alongside Shield Block, Shield Parry, Shield Bash and Brace. Compare Shield Block + Sword Parry + Riposte with Shield Block + Shield Parry + Shield Bash. Use the selected equipment's hand and animation for each action.
+- [ ] Remember choices per equipment loadout. Remove the shield and fall back to Sword Block while keeping Sword Parry. If no compatible option exists, show the empty slot and explain why. Restore the shield and verify the previous choices return.
+- [ ] Distinguish locked, available to learn, learned, temporarily granted, equipped and currently unavailable skills. Explain grants from equipment, proficiency, class, subclass, race, trainers and traits. Equip Frostbite to gain Frozen Cleave in a special attack slot. Removing it should preserve any independently learned skills.
+- [ ] Try Quick Slash, Heavy Attack (Overhead Strike), Shield Bash, Shield Block, Sword Parry and Sidestep. Preview a Slash → Thrust chain, Controlled Momentum using passive capacity and locked slots with their unlock requirements. Try a character who knows 30 techniques but can equip only eight.
+- [ ] Under **Game Data**, configure slot categories, requirements, progression, default loadouts, passive capacity and combo length. Expand options through branches, contextual actions and passives while keeping basic inputs consistent.
+
+| Progression trial | Examples to unlock |
+|---|---|
+| Character level | Basic actions at 1, initial passive capacity at 5, extra special attack at 10, combo chain at 15, defensive slot at 20 and more passive capacity at 25 |
+| Sword proficiency | Untrained gives Basic Slash and Basic Block. Novice adds Heavy Slash and Basic Parry. Adept adds Thrust and Riposte. Expert adds Precision Parry and Feint. Master adds Disarming Parry and Master Strike. |
+| Class and subclass | Special techniques, passives, transitions, finishers and conditional rules |
+
+- [ ] Give a high-level character an unfamiliar sword. Confirm extra capacity still requires compatible techniques. Generate NPC loadouts with the same rules using gear, class, subclass, proficiency and personality. Compare a novice bandit with a master swordsman.
+
+### Traits, modifiers and previews
+
+- [ ] Group traits by source. Try Mountain Born and Natural Resilience (race), Heavy Armour Training and Defensive Specialist (class), Battle Hardened and Fear of Fire (acquired), Crushing and Reinforced (equipment), and Blessed with 2 min 30 sec remaining (temporary). Explain how each is gained, changed or lost. Use passive capacity for selectable abilities and show the traits they grant.
+- [ ] Show the difference between using Shield Bash, equipping Shield Mastery, gaining Reinforced, receiving +20% block efficiency and triggering 10 stamina recovery on a successful block. Let passive skills grant traits that bundle modifiers, rules and triggered effects.
+- [ ] Filter modifiers by offence, defence, movement, resources, resistances, utility and positive or negative effects. Show the sign, source and stacking rule for each contribution. Try interrupt resistance 30 base + 10 Mountain Born + 15 Heavy Armour Training + 20 Plate Armour + 10 Defensive Specialist = 85. Test additive attack speed at 100% + 10% Haste − 20% Chilled = 90% before choosing a stacking rule.
+- [ ] Preview Shield Mastery → Controlled Momentum before confirming. Compare block efficiency 120% → 100%, windup turning allowance 100% → 115% of its base and Heavy Attack stamina cost 30 → 27. Cancel and verify all values and assignments are restored.
+
+### Passive skills and shared capacity
+
+- [ ] Under **Game Data → Skills**, choose Active or Passive. For a passive, choose Permanent or Equippable. A passive needs no manual input. It can grant a trait, modifier, triggered effect or skill. A trait describes a characteristic that several sources can share. A passive is an ability a character can learn and develop.
+- [ ] Use property groups for General, Requirements, Modifiers, Traits, Effects, Conditions, Granted skills, Progression, Tags and References. Show capacity cost only for equippable passives. Skip attack animation, collision and playback requirements for passives. A granted active skill keeps its own requirements.
+- [ ] **Permanent passives** work once learned whenever their requirements are met. They consume no capacity. Try basic armour training, basic weapon familiarity, swimming, herbal knowledge and riding. Keep a learned passive when the character changes equipment. Show why it is inactive and when it will work again.
+- [ ] **Equippable passives** draw from one shared point budget. Try Shield Mastery, Controlled Momentum, Opening Maker, Escape Artist, Bloodlust and Elemental Affinity. In **Character → Passive Skills**, show learned, equipped and inactive abilities, individual costs and remaining capacity. Preview the change before **Save** and let **Cancel** restore the original build.
+- [ ] In Game Data, adjust capacity by level and try class or subclass discounts for selected categories. Show the original cost, discount and final cost. Test a respec or lost discount that leaves a build over budget. Flag the affected selection and offer a way to rebalance it without forgetting learned skills.
+
+#### Example with ten capacity points
+
+| Equippable passive | Cost |
+|---|---:|
+| Shield Mastery | 3 |
+| Controlled Momentum | 2 |
+| Bloodlust | 4 |
+| Escape Artist | 2 |
+| Advanced Weapon Familiarity | 1 |
+
+- [ ] Equip Shield Mastery, Controlled Momentum, Bloodlust and Advanced Weapon Familiarity for 10/10. Adding Escape Artist would cost 12/10. Explain the two-point shortfall and preview swapping out Controlled Momentum. Keep basic weapon familiarity as a separate permanent benefit.
+
+#### Shield Mastery progression
+
+- [ ] Require a shield and 30 shield proficiency. Try a standalone build with 15% lower block stamina cost, 20% pushback resistance, Reinforced Guard and five stamina restored on a perfect block. Unequip and re-equip the shield. Confirm each benefit disappears and returns once.
+- [ ] Compare that build with a separate five-rank progression. Use the highest unlocked value for each upgraded bonus. At rank 4 a 100-stamina block costs 80. Check that earlier reductions do not accumulate on top of it.
+
+| Rank | Benefit |
+|---|---|
+| 1 | Blocking costs 5% less stamina |
+| 2 | Increase the saving to 10% |
+| 3 | Add 15% pushback resistance |
+| 4 | Increase the stamina saving to 20% |
+| 5 | Restore five stamina on a perfect block |
+
+- [ ] Explore two later branches. Guardian improves stability and stamina efficiency and protects nearby allies. Retaliation reflects damage, strengthens counterattacks and improves Shield Bash impact. Preview the requirements, capacity and benefit changes for each branch.
+- [ ] In cooperative Playtest, compare Opening Maker extending an ally's opportunity, Opportunist increasing the follow-up damage and Coordinated Assault restoring stamina to both participants. Try Protector near a blocking ally, Field Medic for healing and structural recovery, Elemental Conductor for allied elemental combinations and Last Stand when an ally is incapacitated. Check source attribution and expiry on both clients.
+
+#### Future migration from Perks
+
+- [ ] Migrate existing Perks into Passive Skills and retire the separate Perks category. Preserve permanent definition IDs, character links, effects and existing access when loading shared definitions or older saves. Verify a second import creates no duplicates.
+- [ ] Reserve **Riposte** for the counterattack. Give the existing perk a descriptive passive name such as **Parry Recovery**. Preserve its link to Recover after parry (+10 stamina). Test it alone, with the Ring of Endurance and after removing each source. Preserve the current single payout for the shared effect unless its stacking rule explicitly changes.
+
+### Subclasses and the Combo Builder
+
+- [ ] Reuse transitions and chains from Game Data. Weapon types provide the starting moves, individual weapons add exceptions, proficiency opens techniques and longer chains, levels add capacity, and classes and subclasses grant skills, transitions, finishers or rules. Check pose and momentum compatibility before unlocking any link.
+- [ ] Let players name chains, choose follow-ups, branches and finishers, preview the animation and inspect cost, bonuses and locked requirements. Try Quick Slash → Underhand Swing → Overhead Strike with a fourth step locked until Master. After Heavy Attack, show Underhand Swing available, Overhead Strike requiring Expert, Shoulder Charge requiring Berserker, Defensive Parry requiring Weapon Master and Ground Slam requiring Guardian.
+- [ ] Compare three characters with the same Iron Great Axe. Give each only their own compatible transitions and test the same loadouts with NPCs.
+
+| Subclass | Example chain | What to test |
+|---|---|---|
+| Berserker | Heavy Attack → Underhand Swing → Overhead Strike → Executioner | Consecutive hits build rage and structural damage, lower chain stamina cost and empower the finisher against vulnerable targets. Try extending the chain on a kill. |
+| Guardian | Successful Block → Pommel Strike → Heavy Attack → Ground Slam | Open from defence, resist interruption during selected attacks and push nearby enemies away with the finisher. |
+| Weapon Master | Heavy Attack → Feint → Quick Strike, Underhand Swing or Defensive Parry | Branch into a different attack or defence. Check hand placement and momentum on every branch. |
+
+- [ ] Show the source of each bonus. Heavy Attack deals structural damage, following Underhand Swing improves impact, completing three attacks restores stamina, a subclass grants rage, a passive reduces finisher cost and a trait builds bleeding on consecutive hits against the same target. Check each trigger independently and avoid counting a bonus twice.
+- [ ] Try a Duelist starting a chain after a parry, a Rogue continuing through a dodge, a Battlemage weaving spells between swings and a Paladin spending holy energy on a finisher. Verify what breaks or preserves each chain after a miss, an interrupt or an equipment change.
+
+## Cooperative combat and critical hits
+
+**A team can plan an opening or react to one.** Once a player meets the follow-up conditions, grant the stated reward without a second chance roll. The numbers below are starting points for Playtest.
+
+### Two ways to create Exposed
+
+- [ ] **Planned opening.** A warrior calls out Crushing Blow. The rogue moves behind the knight and signals readiness. A qualifying Crushing Blow applies Exposed for four seconds with 100% certainty. Backstab from behind during that window deals 200% of normal damage and consumes Exposed. Check that the guaranteed setup still requires the warrior to land the skill.
+- [ ] **Unexpected opening.** Give the warrior's mace a Concussive trait that can apply the same Exposed status on a regular hit. When it triggers, the rogue recognises the cue, moves into position and earns the same guaranteed critical. An unrelated hit or a Backstab from the front should leave the opening available.
+- [ ] In **Game Data → Traits**, try an on-hit trigger with minimum impact 25, no minimum structural damage, 5% base chance, 50% maximum, four seconds of Exposed and a three-second internal cooldown. Show the probability at the target's current structural damage on an editable curve. Give guaranteed skills a 100% setting after their conditions pass.
+- [ ] Compare the following curve against a flat chance. Try a support unit restoring structural damage and check whether the party notices fewer openings. Compare chances per hit and openings per minute for slow and fast weapons.
+
+| Target structural damage | Chance per eligible mace hit |
+|---|---:|
+| 0% | 5% |
+| 25% | 10% |
+| 50% | 20% |
+| 75% | 35% |
+| 100% | 50% |
+
+- [ ] Try other inputs separately. Low health can enable executions, low stamina can increase guard breaks, stronger impacts can cause fractures and existing bleeding can encourage a deep wound. Compare proficiency and successive hits as additional ways to create openings.
+
+### Choosing a follow-up
+
+- [ ] Let each skill specify its required status, position, source restrictions, reward and whether it spends the opening. Let a solo character use their own setup by default. Try an optional **Applied by ally** condition for specialised team skills. Preview the choices different players have against the same Exposed target.
+
+| Follow-up against Exposed | Reward to test |
+|---|---|
+| Rogue's Backstab from behind | Guaranteed critical for double damage |
+| Warrior's Heavy Attack | Extra structural damage |
+| Mage's Lightning Bolt | Stronger stun |
+| Archer's Piercing Shot | Ignore part of the armour |
+| Guardian's Shield Bash | Guaranteed interruption if the target is susceptible |
+
+- [ ] Compare a single use of Exposed, ten seconds of Armour Fractured, three charges of Marked, Chilled turning into Frozen and a second crushing hit extending Exposed. Define when eligibility is checked and when charges are spent. Test a miss, an expired window and two allies hitting at once. Let the host award a single-use opening only once.
+- [ ] Preserve the existing sweep example as a comparison. An ally starts an overhead attack during the prone opening, lands it just after the window closes and deals double damage once. Compare checking at windup with checking at contact for new statuses. Explain the chosen timing in the skill preview.
+- [ ] Try critical rewards for a well-placed weak-point hit, a finisher against a staggered target, a riposte after parrying and an ambush against an unaware enemy. Compare a frozen target shattering under a heavy blow. Test random critical hits as an optional trait or skill. Show whether a conditional bonus takes priority if both qualify.
+- [ ] Compare the existing Game Data defaults of 5% critical chance and 150% damage with the optional Playtest setting that makes every fifth hit deal 150%. Keep this repeatable test separate from the guaranteed double-damage Backstab. Show the rule that actually triggered.
+
+### Other team interactions
+
+- [ ] Try Crushing → Armour Fractured → stronger physical hits, Serrated → Bleeding → enhanced blood skills, Hooked → Off Balance → easier knockdown, Piercing → Deep Wound → stronger poison, Frostbound → Chilled → stronger shatter and Electrified → Disoriented → easier interruption. Let water magic or terrain apply Soaked for a lightning follow-up. Try a ranger marking a target for precision attacks.
+- [ ] Test **Opportunist** for extra damage against an ally's setup, **Opening Maker** for longer windows near teammates, **Coordinated Assault** for stamina returned to both participants and **Team Execution** for a nearby ally bonus on a cooperative kill. Record who created and who used the opening.
+- [ ] Try a guardian creating an opening, an assassin exploiting it and a weapon master extending it. Reverse the roles against a goblin mace fighter and an assassin. Verify that the player can recognise the threat and respond before the assassin reaches their back.
+
+### Feedback and Playtest
+
+- [ ] In each status's **Feedback** group, choose reaction animation, visual effect, sound, icon and duration display. Let designers preview the affected character's view, the attacker's view and a nearby ally's view. Offer highlights only for compatible equipped abilities. Distinguish an available opportunity from a condition still missing, such as getting behind the enemy.
+- [ ] Give both paths a readable physical reaction and status indicator. For planned setups, let players coordinate through voice or a contextual ping and confirm success through the normal hit feedback. For chance triggers, try a distinct sound and subtle visual cue so an ally looking elsewhere can react. Keep a visual cue available with audio off.
+- [ ] Compare an open guard for Exposed, stumbling for Off Balance, a temporary visual cue on the affected piece for Armour Fractured, a head shake for Disoriented, heavy breathing and a lowered weapon for Exhausted, and a distinct magical mark for Condemned.
+- [ ] Repeat the same encounter solo, with two players using voice and with two players using only in-game cues. Compare minimal interface, status icons and compatible skill highlights. Use a repeatable random seed or force a trigger for rehearsal. Log eligible hits, rolled chance, source, remaining time, attempts, successful follow-ups, missed opportunities and final damage. Verify that both players see the same consumption and reward.
+
+## Physical damage and armour calculations
+
+Use **Option C** as the first model to test. The numbers below are tuning examples. Keep penetration, critical hit stacking and the final balance of sharpness bonuses open for separate decisions.
+
+### From weapon to incoming hit
+
+- [ ] In **Game Data → Calculations → Damage & Armour**, show the weapon type, material, local overrides, selected skill, attributes, sharpness and contact modifiers in order. Offer defaults, reset and a before/after preview. Keep health damage separate from impact, structural damage and the chance to create a team opening.
+- [ ] Multiply weapon type damage by the material factor. Try dagger 30, sword 50, great axe 80 and warhammer 70 with iron ×1, steel ×1.2 and mithril ×1.4. An iron great axe gives 80. Try Light Attack at 70% (56), Heavy Attack at 120% (96), Pommel Strike at 25% (20) and Executioner at 150% (120).
+- [ ] Start with a combined attribute bonus of up to 25% and compare caps of 20% and 30%. Try Strength/Dexterity shares of 20/80 for daggers, 50/50 for swords, 90/10 for great axes, 100/0 for warhammers and 40/60 for bows. These shares divide one bonus. Check that improvements to attributes leave animation speed unchanged.
+- [ ] Use the armour covering the struck body part. A bare head receives no protection from a breastplate. Treat padding as part of the equipped piece. For this trial leave the whole-set slot weights in the earlier armour example at ×1. A helmet's smaller area alone should not reduce its protection against a direct hit.
+
+### Option C and mixed damage
+
+- [ ] Let **D** be incoming physical damage and **P** the protection against that damage type. Health damage is **D × D / (D + P)**. Return zero for zero incoming damage and the full hit for zero protection. Keep intermediate values unrounded. Compare flat absorption, fixed percentage reduction and Option C on the same target. Graph damage taken, damage absorbed and hits to defeat.
+- [ ] At 100 protection compare hits of 20, 50, 100 and 200. Option C gives 3.33, 16.67, 50 and 133.33 health damage. Against 150 slashing protection, four hits of 25 deal 14.29 in total before rounding, two of 50 deal 25 and one of 100 deals 40. Check whether faster builds still contribute through openings, poison or bleeding.
+- [ ] Apply each armour factor once. Give the following constructions equal base protection of 100 to isolate their differences. A plate factor of 150% means 150 protection points in this example.
+
+| Construction | Slashing / piercing / blunt protection | Health damage from a pure 100-point hit in the same order |
+|---|---|---|
+| Padded | 80 / 70 / 120 | 55.56 / 58.82 / 45.45 |
+| Chainmail | 120 / 80 / 60 | 45.45 / 55.56 / 62.50 |
+| Plate | 150 / 130 / 90 | 40.00 / 43.48 / 52.63 |
+
+- [ ] Under **Skills → Damage**, inherit and override the physical split. Try Sword Slash (90% slashing, 10% blunt), Sword Thrust (95% piercing, 5% blunt), Great Axe Heavy Attack (70% slashing, 30% blunt), Pommel Strike and Warhammer Strike (100% blunt), and War Pick Thrust (80% piercing, 20% blunt).
+- [ ] For mixed hits, test each component as **component damage × D / (D + protection against that component)**, then sum. A 100-point axe hit against plate gives 70 × 100 / 250 + 30 × 100 / 190 = 43.79. Verify that splitting damage against equal protections leaves the total unchanged. Resolve elemental damage separately. For Frostbite with 60 slashing, 20 blunt and 30 frost, use 80 physical and test frost against frost resistance.
+
+### Sharpness as an optional trait
+
+- [ ] In **Game Data → Traits**, create **Sharpenable** for weapon types or individual weapons such as swords, axes, daggers and spears. Show a sharpness meter only when the trait is present. Try a mace, warhammer, staff and bow without the trait and verify they require no upkeep.
+- [ ] Start with 100 maximum sharpness, a 20% maximum bonus and a loss of 0.5 points per qualifying hit. Let designers select eligible damage types, such as slashing and piercing. Show defaults, current values, a reset button and a preview. Store current sharpness on each weapon instance. At zero, the weapon remains usable at its full base damage.
+- [ ] In Playtest, set sharpness to 0%, 25%, 50%, 75% and 100%. For a 100-point slash, expect 100, 105, 110, 115 and 120 damage before armour. Verify that blunt and elemental components receive no sharpening bonus. Compare the same axe at both extremes. Keep physical impact, structural damage, skills and cooperative status opportunities unchanged.
+- [ ] Try whetstones, camp sharpening and blacksmiths. Compare **Ever-Sharp** (retains sharpness), **Edge Retention** (slower loss) and **Honeable** (extra sharpening bonus). Keep **Coatable** available separately for oils, poisons and temporary enchantments.
+- [ ] Reproduce a single-type Steel Great Axe trial at 50% sharpness. Type 80 × steel 1.2 × Heavy Attack 1.2 × attributes 1.2 × sharpening 1.1 × velocity 1.05 = 159.6672 incoming. Against 150 slashing protection this gives **82.33** health damage. Then enable the mixed split and compare.
+
+### Contact quality and build variety
+
+- [ ] For slashes, try a small velocity adjustment. For thrusts, start with optional sharpness, penetration and positioning. For blunt hits, compare measured impact with the expected impact for that attack. Test a ±20% limit on the blunt adjustment. Avoid multiplying by mass or velocity again when impact already includes both.
+- [ ] Compare direct velocity scaling off and on. At 50%, 75%, 100%, 125% and 150% of the intended contact speed, try −10%, −5%, 0%, +5% and +10% damage. Use a valid reference speed for the attack, with a neutral fallback. Check combined bonuses and confirm global slow motion leaves damage unchanged.
+- [ ] Compare three great axe builds with the same equipment. Try Heavy Hitter for strength, Momentum Mastery for a velocity bonus cap of 25% and Perfect Timing for peak contact. Test Controlled Swing for reduced penalties, Crushing Momentum for an Exposed opportunity, Kinetic Transfer for structural damage and Charging Blows for forward movement. Check that a faster playback rate cannot add the same benefit twice.
+- [ ] In **Animation → Contact Analysis**, display actual and reference speed, impact, hit point, surface angle and damage breakdown. Draw the intended cutting direction in green, travel in yellow and flag poor alignment in red with a text label. Compare a 14.2 m/s hit with a 12 m/s reference. A 5 kg weapon gives an impact score of 71.
+- [ ] Keep edge alignment, thrust alignment and surface angle diagnostic at first. Compare the cutting direction or grip-to-tip axis with travel. A simple cosine preview gives 100%, 87%, 71% and 0% at 0°, 30°, 45° and 90°. Inspect drawing cuts, flat strikes and tip-first contact separately. Fix unintended poses before testing ±10% alignment effects or proficiency that softens errors. Keep player precision tied to positioning, skills and statuses.
+
+## Baking animation data and testing multiplayer performance
+
+### Bake once and check against live animation
+
+- [ ] In Game Lab, sample the authored attack through its phases. Save reference velocity, edge and thrust alignment, trajectory, reach, height and angles as curves in a Godot resource. Identify the clip, rig, weapon geometry, grip and timing used. Flag stale curves after edits and rebuild affected profiles before publishing.
+- [ ] Scrub this example Great Axe Heavy Attack at the listed times and between samples. Show reference impact as a preview for a 5 kg weapon. Derive impact from the equipped mass and adjusted speed once. At 60% progress, 15.8 m/s × 5 kg gives 79.
+
+| Attack progress | Reference speed | Edge alignment | Reference impact |
+|---|---:|---:|---:|
+| 40% | 6.2 m/s | 85% | 31 |
+| 50% | 11.4 m/s | 93% | 57 |
+| 60% | 15.8 m/s | 98% | 79 |
+| 70% | 13.2 m/s | 94% | 66 |
+| 80% | 7.6 m/s | 81% | 38 |
+
+- [ ] During play, look up the curve at the current animation time. Keep actual collision, active windows, contact location, movement and target state live. Verify the same swing at multiple distances, with different grips, a moving target, a mid-swing slow and an interrupted blend. Compare full sampling, baked lookup and a simple baseline. Check for missed contacts and double-counted motion before choosing the runtime approach.
+- [ ] Let the local player see the swing immediately. Have the host validate the action, resolve contact, apply damage, statuses and reactions, then confirm outcomes to clients. Use shared definitions and animation timing for visuals. Measure the traffic required for attack and result messages without streaming individual bones, analysis curves or each intermediate calculation.
+
+### Playtest performance monitor
+
+- [ ] Record a repeatable scenario, loadouts, random seed, host and client hardware, build, run length and graphics settings. Repeat each case with live sampling and baked data. Turn detailed overlays off for timing runs. Use independent clients on at least two computers to check replication and input responsiveness.
+- [ ] Compare four players against one boss, four against twenty enemies, fifty NPCs fighting each other, simultaneous area attacks and hundreds of active effects. Increase one load at a time. Include a shared Exposed opening with two allies attempting the same follow-up.
+- [ ] Start on a local network and add latency, jitter and packet loss separately, then together. Record host physics time, combat processing time, client frame time and FPS, incoming and outgoing bytes per second, input-to-animation delay and contact-to-confirmation delay. Compare median and 95th percentile times plus the worst spikes against the chosen frame and physics budgets.
+- [ ] Save paired results. Compare confirmed hits, damage, stagger, status duration, opening consumption and final health across machines. Flag duplicate hits, lost reactions, disagreement and visible corrections. A faster run that changes the outcome needs investigation.
+
+## Armour penetration and team armour reduction
+
+- [ ] Give weapon types such as war picks an optional **Armour Piercing** trait. Start at zero penetration when no source grants it. Keep flat points and percentage penetration as distinct options on traits and modifiers. Show the resolved values and their sources on the attack. Review existing weapon values before retiring the ordinary editor field so that no bonus is lost or applied twice.
+- [ ] Try a material trait, a concentrated thrust, proficiency, the Knowledge of Armour passive, an enchantment and a bonus against Exposed. Piercing damage already uses the armour's piercing protection. Require an explicit source for any extra penetration. Leave hardness, sharpness, contact angle and velocity as possible future experiments.
+- [ ] **Penetration** lets one attack ignore protection. **Armour reduction** weakens the target's protection for everyone within the status's scope. Track the affected body part and duration. Verify the reduction expires even if the wearer remains unstable.
+
+### Flat points and percentages
+
+- [ ] In **Game Data → Calculations → Damage & Armour**, compare ignoring 40 points with ignoring 40% of the current protection. Show the protection remaining before Option C. Clamp protection at zero so excess penetration cannot amplify a hit against an unarmoured target.
+
+| Starting protection | After 40 points | After 40% |
+|---:|---:|---:|
+| 30 | 0 | 18 |
+| 100 | 60 | 60 |
+| 200 | 160 | 120 |
+| 400 | 360 | 240 |
+
+- [ ] Compare both orders when a weapon grants flat penetration and a skill grants a percentage. At 150 protection, applying 40% then 20 points leaves 70. Applying 20 points then 40% leaves 78. Preview both before settling the modifier stacking rule. Reversing the order in which gear was equipped should never decide the result.
+- [ ] Try **Armour Piercer** (15% ignored), **Needle Point** (thrust bonus), **Exploit Weakness** (bonus against Exposed) and **Relentless Strikes** (repeated hits on the same body part). Compare **Sunder** (chance of shared reduction), **Corrosive** (gradual reduction) and **Ethereal Edge** (part of the damage bypasses physical armour). Show the difference between ignoring protection points and bypassing armour with a portion of the damage.
+
+### Warrior and rogue against a knight
+
+- [ ] In Playtest, give the knight 200 piercing protection on the chest. The warrior applies **Armour Fractured** for 25% shared reduction. Everyone now faces 150 protection on that area. The rogue's thrust ignores 40% of the remaining 150, leaving 90 for that attack. Keep the incoming hit at 100 piercing damage throughout and disable other bonuses.
+
+| Trial | Protection used for this hit | Health damage using Option C |
+|---|---:|---:|
+| Ordinary hit | 200 | 33.33 |
+| Warrior's reduction only | 150 | 40.00 |
+| Rogue's penetration only | 120 | 45.45 |
+| Both together | 90 | 52.63 |
+
+- [ ] Switch back to the warrior during the status and verify the chest still has 150 protection against an ordinary hit. Check that the helmet is unaffected. After expiry the chest returns to 200 for the warrior and 120 for the rogue's penetrating thrust. Compare the combat log on both clients and show which ally created the opening.
+
+## Modifier stacking and reusable stacking groups
+
+A group compares effective contributions to the same stat on one target. A [status](#status-stacking-and-reapplication) first resolves its own stacks into a value for that stat. The group selects and combines eligible values, then applies its combined limit. Apply final stat limits after accounting for other groups and ungrouped modifiers. Game Lab defines and previews the rules. Gameplay tracks active instances and timers and runs the shared calculations.
+
+### A predictable calculation order
+
+RPG-158 adds the [shared calculation](../../game_data/stat_calculation.gd), [stat dependencies](../../game_data/stat_graph.gd) and [static inspection](README.md#stat-calculations-rpg-158). RPG-162 adds the [formula library](README.md#formula-engine-rpg-162) under Calculations. RPG-166 adds [group matching](../../game_data/stacking_groups.gd) and [shared stacking calculations](../../game_data/stack_math.gd). Keep the existing fixed override distinct from a modifiable base replacement.
+
+- [x] Check mixed permanent and temporary percentages, explicit multipliers, forced and negative overrides, final points, rounding and caps. [Test scaling and publication](../../tests/game_lab_calculations.gd) independently of the original library.
+- [x] Inspect sources, suppression and dependencies, compare excluded grants and preview player descriptions without changing the owner. [Check the editor](../../tests/game_lab_calculations_ui.gd).
+
+- [ ] In **Game Data → Calculations → Modifiers**, use the same calculation for equipment, passives and temporary buffs. Start with the resolved base, add and subtract flat points, sum ordinary percentage changes and apply that sum once, apply explicit multipliers, then enforce the stat's limits. Show an inherited base or local item value separately from combat modifiers. Flag conflicting fixed-value effects for review.
+- [ ] Walk through 100 base + 20 points − 10 points = 110. A combined +50% gives 165, then ×1.2 gives 198. A maximum of 250 leaves 198 unchanged. Lower it to 180 and show where 18 points were lost. Try changing equipment order and applying the same bonuses through different sources.
+- [ ] Add ordinary percentages by default. A weapon trait (+20%), passive (+30%) and blessing (+50%) on 100 damage give 200. Compare multiplying each separately for 234. Reserve explicit multipliers for deliberate scaling such as materials, skills and critical rewards. Show where each factor applies so it counts only once.
+
+| Copies of +20% on 100 | Added percentages | Separate multipliers, rounded |
+|---:|---:|---:|
+| 1 | 120 | 120 |
+| 3 | 160 | 173 |
+| 5 | 200 | 249 |
+| 10 | 300 | 619 |
+| 15 | 400 | 1,541 |
+
+### Configure groups in Game Lab
+
+The [RPG-166 walkthrough](README.md#stacking-groups-rpg-166) covers the editor, shared calculations, existing continuous effects and isolated publication. Test live status events in [Step 14](#status-stacking-and-reapplication).
+
+Step 12B decision 1, revised. Start with presets and a fixed editor order of **Match → Select → Combine → Limit**. Collapse advanced settings and show active changes. Keep status timers and repeat applications in Step 14.
+
+Step 12B decision 2. Default to **Automatic** matching. When creating a group from an effect, suggest matching rules and preview the affected contributions. Explain why each contribution matches. Allow **Manual** assignment or **Excluded** to opt out. Mark overrides and offer a reset to Automatic.
+
+Step 12B decision 3. Assign at most one primary group per effect. Resolve the stacks of a status before comparing its contribution with others. Prefer the most specific match. For equally specific matches, use optional matching priority under Advanced. Explain the selection and flag unresolved ties. Allow draft saves but block publication until the conflict is resolved. Keep [simultaneous membership](IDEAS.md#simultaneous-membership-in-multiple-stacking-groups) for future exploration.
+
+- [x] Under **Game Data → Mechanics → Stacking groups**, provide reusable definitions such as Cold Slow, Physical Slow and Armour Reduction. Create, duplicate, rename and save custom groups using permanent definition IDs. List affected effects before changing a shared rule. Keep current per-effect behaviour available for ungrouped effects.
+- [x] Under **Game Data → Mechanics → Effects**, select a group or create one inline. Show which rules apply to the contribution. Link to the status for its own stack and timer settings when available.
+- [x] Show editable settings, individual resets, help and a live comparison. **Apply to draft** updates the draft, **Cancel** discards edits and publishing remains separate.
+
+- [x] While creating a slow or a slow group, suggest **Movement Slows** by default. Keep the settings individually editable. Offer **View stacking rules and compare**. Put the full summary and examples behind an information button. Avoid a mandatory questionnaire.
+- [x] Explain when to keep the suggested group and when to create another. Chilled reacting to fire needs a trigger and an effect. Changing its own stack limit belongs on Chilled. Cold slows needing a separate cap or combining independently of physical slows can justify a new group. Keep classification tags independent of the primary stacking group.
+- [x] Compare the same example inputs under the existing and proposed rules when using **Create separate group**. Offer **Keep existing group**. For example, Chilled at 30% and Crippled at 40% give 40% when the strongest wins in one group. Separate groups give 58% only if each reduces the remaining speed. Use the actual configured rules where supported. Clearly label illustrative calculations. Leave final movement limits to the stat system.
+
+Step 12B decision 4 moves to [Step 14](#status-stacking-and-reapplication). Repeated applications inherit their defaults from the status.
+
+Step 12B decision 5. Offer **Strongest wins**, **Weakest wins**, **Add together**, **Remaining percentage**, **Boost strongest**, **Reduced additional values**, **Average**, **Newest wins** and **Oldest wins**. Support local and reusable custom formulas, visual editing from a built-in method, reset, automatic worked examples, explanations and side-by-side comparisons.
+
+- [x] Give formulas the strongest, weakest, total, average, count, total excluding the strongest, newest and oldest of the selected contributions. Name what counts in context. For a slow group, show **Different slow statuses** and explain that multiple stacks of one status count once. Three Chilled stacks worth 15% each supply one 45% value. With Frostbound at 40%, a group considering both sees two values. Show the underlying stacks in the explanation.
+- [x] For Step 12B, preview Chilled at 15%, 30%, 45% and 30% against a constant 40% Frostbound. **Strongest wins** should show 40%, 40%, 45% and 40%.
+- [ ] Repeat with actual applications and expiry in Step 14.
+
+**Shared calculation decision — Option C.** Share the numerical calculation between groups and [individual status stacks](#status-stacking-and-reapplication). Reuse the formula engine, allow independent settings at each level, preserve the original values, generate explanations from the actual calculation and apply the final combined result exactly once. Use example inputs in 12B. Step 14 owns status instances, repeat hits and timers.
+
+**Step 12B decision 6A — Option C.** Reuse [shared selection rules](selection_and_targeting.md) for active values on one target. Count all eligible values by default. Suggest ordering from the calculation method, collapse advanced priorities, allow multiple ordered priorities, break ties consistently, reconsider skipped values when inputs change, explain each inclusion or omission, offer reset to Automatic and hide redundant settings when the calculation already picks a winner. Preserve distinct grant identities. A skipped value stays active for other purposes.
+
+**Step 12B decision 6B — Option C.** Support fixed defaults and gameplay modifiers for suitable numerical settings. Test the number of different statuses that can count, the maximum combined slow and how much of each additional slow applies. Keep changes to the calculation method itself outside this step.
+
+1. Supply fixed base values that work without any modifiers.
+2. Default each suitable numerical setting to **Automatic** and show whether it currently accepts modifiers.
+3. Let designers choose **Allowed** or **Locked** for each setting and reset it to **Automatic**.
+4. Preserve shared settings and original inputs. Calculate effective values separately for each affected target.
+5. Recalculate when modifiers change or expire. Check that removing a bonus restores the previous limit.
+6. Ignore locked or incompatible changes and explain why. Keep unrelated effects active.
+7. Prevent direct and indirect calculation loops, including a result changing its own limit.
+8. Enforce technical bounds and any absolute safety limits set by the designer.
+9. Reuse shared modifier calculations and inspection. Show the base, sources, changes, limits and result.
+10. Collapse advanced settings by default. Keep active overrides and problems visible.
+
+- [x] Preview a 45% slow plus a 40% slow at one quarter strength. Show 55% before the 50% cap. Raise the cap by 15 percentage points for one target and verify 55% there and 50% on a second target. Lock the cap or remove the bonus and verify 50% on both.
+
+**Step 12B decision 6C — Option C.** Resolve settings per target and keep shared definitions intact. Apply personal bonuses to that character’s own values. Require an explicit target modifier for a cooperative change to the group. It affects everyone participating on that target. Follow the existing modifier priorities and safety limits. Explain whose modifier changed the result and why. Check both application orders unless the rule explicitly depends on order. Recalculate when a modifier becomes inactive or expires.
+
+**Step 12B decision 7 — Option A.** Statuses own their durations and handle reapplication and duration changes. Groups have no timer. A suppressed status keeps counting down. Remove expired values from the calculation and immediately reconsider the remaining statuses. Preview these transitions with example values in 12B and exercise real timers in Step 14.
+
+**Step 12B decision 8 — Option A.** Select eligible statuses regardless of origin. Keep available source information for inspection, conditions, triggers and other mechanics. [Step 14](#status-stacking-and-reapplication) handles repeated applications of the same status. Leave per-source group limits out of 12B. Defer [individual stack attribution and per-source group limits](IDEAS.md#stack-ownership-and-source-limits) for future discussion.
+
+- [x] Give Frostbite Chilled at 45% and Numbing Cold at 35%. Give Ice Nova Frostbound at 20%. When the two strongest different slows count, both Frostbite statuses qualify. When Chilled expires, Frostbound takes its place.
+
+- [ ] Apply Frostbite (20% slow), Ice Nova (30%) and Frozen Ground (40%) in Cold Slow. With **Strongest wins**, show 40% and explain why the others are suppressed. Test whether a still-active 30% slow takes over when 40% expires. Apply Crippled from Physical Slow separately and preview the final movement limit after both groups contribute.
+
+**Step 12B decision 9 — Option C.** Suggest compatible presets and existing groups, explain purpose and use, provide worked examples, populate sensible defaults and hide irrelevant settings. Mark changes, allow individual and full resets, update the preview immediately, compare defaults and changes side by side, warn before replacing edits and keep saved settings independent of later preset revisions.
+
+**Step 12B decision 10 — Option C.** Suggest editable examples with add, remove, values, stack counts and temporary toggles. Recalculate immediately. Explain the steps, omissions and limits. Compare saved settings with edits. Reset one example or the whole preview. Use contextual wording and units. Label examples, use the shared calculation, keep sample edits out of definitions and publication, and collapse advanced controls and details initially. Reserve timers and combat simulation for Playtest.
+
+### Game Lab wording audit
+
+Run Step 12B.1 after stacking groups and before Step 12B.2. Review the current editors in place. Keep the broader layout redesign separate.
+
+**Decision 1 · Audience.** Write for RPG players with no development experience. Assume familiarity with damage, cooldowns, traits and buffs. Explain concepts such as inheritance, overrides and calculation order through gameplay examples. A player should be able to create Frostbite and predict what changes for Erik without knowing Godot, programming or advanced mathematics.
+
+**Decision 2 · Terminology.** Follow the [shared terminology guide](terminology.md). Keep familiar RPG terms, explain essential Game Lab concepts and replace technical wording with language specific to the task. Use one name per concept across editors.
+
+- [ ] Walk through each Game Lab editor without the guide. Record unclear labels, settings, summaries, warnings, validation errors and confirmations. Track the proposed wording and verify the result in context.
+- [ ] Keep familiar labels such as **Weight** and **Duration** short. Phrase relationships as sentences with the value and unit in place. Try **Each additional slow applies at [25%] of its normal strength.**
+- [ ] At each creation step where an existing definition could serve the same purpose, check that designers can see what exists, what it does, when to reuse it and when a new definition makes sense. Offer an optional comparison showing what each choice changes. Keep ordinary settings understandable without opening help.
+- [ ] Name what each control counts and what counts as one. Compare **Chilled can stack up to [3] times** with **How many different slow statuses can affect the target at the same time?** Adapt the question to the group, for example **How many different cold slow statuses can affect the target at the same time?** Explain that three stacks of Chilled count as one status. Use consistent terms across editors, previews and explanations.
+- [ ] Provide short hints for unfamiliar settings and optional worked examples using the current values where possible. Label invented values. Show that a 20% slow at 25% strength adds **5 percentage points**. Check that the summary explains the outcome, scope and how to reset an override.
+- [ ] Have someone try the Frostbite and Ice Nova example without prior discussion. Ask them to predict the result, change a setting, explain the difference and restore the original value. Record misunderstandings and recheck revised text.
+- [ ] Carry the agreed wording conventions into [AGENTS.md](../../AGENTS.md#game-lab-beta) and the [Game Lab usability guidelines](README.md#game-lab-usability) for future editors.
+
+### Save matching rules as a reusable selection
+
+Step 12B.2 follows the wording audit. Let designers start with local rules and reuse them later without re-entering their work.
+
+- [ ] Offer **Save as reusable selection** in the stacking group editor. Suggest a name from the group. Show which filters can be copied and which checks stay with the group, including stat, direction and units. Explain any differences in what the selection alone matches.
+- [ ] Let the designer link the new selection or keep the local rules. Compare matches and competing groups before linking. Preserve the winning group and flag any conflicts. Cancelling leaves the draft unchanged.
+- [ ] Try **Cold Slows** with Chilled and Frostbound. Check that Winterborn can reuse the filters independently of group assignment. Verify reset, save, reload and isolated publication. Leave direct collection references for the [Phase 1 and 2 audit](#phase-1-and-2-audit).
+
+## Limits and diminishing returns
+
+**Apply diminishing returns to individual benefits.** Keep the full attribute value available to every calculation that uses it. A warrior with 500 Strength can keep gaining carrying capacity at a steady rate while each additional point contributes less to weapon damage. All thresholds below are examples for playtesting.
+
+### Reusable calculation profiles in Game Lab
+
+- [ ] Under **Game Data → Calculations → Calculation Profiles**, let designers create, duplicate and edit named profiles. Offer Linear, Hard cap, Attribute soft cap, Standard resistance and gentle or aggressive diminishing returns. Later, try a custom curve with draggable points. Store profiles as shared definitions and reference them from individual benefits.
+- [ ] In the stat editor, select the input attribute and the benefit it affects. Assign Linear to Strength → Carry capacity and a soft cap to Strength → Damage bonus. Preview Strength at 50, 100 and 500. Check that changing the damage profile leaves the displayed Strength, equipment requirements and carrying capacity unchanged.
+- [ ] Show the relevant settings for the selected method. Include units, minimum, maximum, thresholds, benefit per point in each range and the rating needed for half the maximum. Explain that raising the half-effect rating makes the same benefit take more investment. Give each control a default, current value and reset button.
+- [ ] Add a test input and graph with input on the horizontal axis and effective benefit on the vertical axis. Show the previous and proposed results and what the next point would add. Display the calculation from source values through stacking, curve and final limits. Warn about invalid ranges or a zero half-effect rating.
+- [ ] List every benefit using a shared profile before saving. Let a designer duplicate it to tune one benefit separately. **Save** updates the draft, **Cancel** discards edits and publishing stays separate. Use the same calculation in the preview, Playtest and the host's game simulation.
+
+### Worked comparisons
+
+- [ ] **Linear.** Every additional point grants the same benefit. Try three extra units of carrying capacity per point of Strength. Going from 499 to 500 should still add three.
+- [ ] **Hard cap.** Limit fire resistance to 80%. Inputs of 30%, 60%, 80%, 100% and 150% should give 30%, 60%, 80%, 80% and 80%.
+- [ ] **Soft cap.** Give full benefit for the first 50 points, half for the next 30 and one quarter for each point above 80. The reduced rate applies only to points in that range. Check 20 → 20, 50 → 50, 60 → 55, 80 → 65, 100 → 70 and 120 → 75. Test just below and above each threshold.
+- [ ] **Smooth diminishing returns.** For a nonnegative rating starting at zero, use maximum benefit × rating / (rating + half-effect rating). Set the half-effect rating to 100. Change the maximum from 100% to 90% and compare the columns below. At rating 200 the second profile gives 60%.
+
+| Rating | Maximum 100% | Maximum 90% |
+|---:|---:|---:|
+| 25 | 20% | 18% |
+| 50 | 33.3% | 30% |
+| 100 | 50% | 45% |
+| 200 | 66.7% | 60% |
+| 400 | 80% | 72% |
+| 800 | 88.9% | 80% |
+
+### Starting profiles to compare
+
+| Method | Candidates |
+|---|---|
+| Linear, no extra balance cap initially | Health, mana, stamina, experience gain and carrying capacity |
+| Hard cap | Attack speed, armour penetration, cooldown reduction, status chance and stamina cost reduction |
+| Soft cap | Damage bonuses from Strength or Dexterity, critical damage and healing effectiveness |
+| Soft cap with a final maximum | Movement speed and life steal |
+| Smooth diminishing returns | Damage resistance and interrupt resistance |
+| Existing damage-dependent calculation | Armour protection already uses Option C. Check that another resistance curve is not applied accidentally. |
+
+### Excess bonuses and exceptions
+
+- [ ] Preview a ring adding 20 percentage points to 75% fire resistance with an 80% cap. Show 95% total, 80% effective, 5 points gained and 15 above the cap. Compare applying a 15-point enemy reduction before the cap (80% remains) and after it (65% remains). Make this order explicit in Game Lab and the player's equipment preview.
+- [ ] Try named exceptions through traits or effects. Test Fire Elemental granting immunity, a legendary spear bypassing armour for one skill, Berserker temporarily exceeding normal attack speed and Frozen preventing movement despite a slow limit. Show the source and duration, restore normal rules on expiry and keep engine safety checks active.
+- [ ] In Playtest, equip, remove and reapply the same bonuses in different orders. Check that preview and gameplay agree at thresholds, that extra points still benefit other calculations and that clients see the host's result when a temporary exception ends.
+
+## Effects, conditions and statuses
+
+Extend the existing Game Lab resources. A trigger says when to check, conditions decide whether the effect applies and the effect specifies what happens. A modifier changes a value. A status records a state such as Exposed on a particular target. Traits bundle reusable rules and effects. Build the **Interactions** view from those links so designers can find each rule where they need it without maintaining a second copy.
+
+### Step 13 status and stack events
+
+- [ ] Offer separate triggers for a successful application, a stack added, **Reaches maximum stacks**, **Applied while already at maximum stacks**, a stack removed, a stack expiring and the status ending. Explain the difference between reaching the cap and applying again while full. Show which events happen before a change and which report a completed change.
+- [ ] Expose the target, incoming character and source when available, previous count, incoming stack count, effective maximum and reason for removal or expiry. Supply the actual new count after resolution. For a pending application show the proposed change. Keep the event independent of any future history of who applied each stack.
+- [ ] Allow a valid incoming application to be prevented or replaced by a supported reaction. Resolve immunity and failed applications before the at-cap reaction. Guard against immediate and indirect reaction loops. Ensure a cancelled application never reports a successful stack gain.
+- [ ] Author **Shattering Ice** on Erik. When he applies Chilled to an already full target, deal 50 frost damage per existing stack, consume the stacks and prevent the incoming stack. Read the count before consumption. Link this rule to the [Step 14 lifecycle checks](#status-stacking-and-reapplication).
+
+### Authoring in Game Data
+
+- [ ] In **Conditions**, keep numerical comparisons and add checks for a named status or tag, equipment, damage type, skill category, position, distance, animation phase, hit location, source or ally, environment, previous action and structural damage. Pick whose value to inspect. Support **All**, **Any** and **Not**. Try “behind the target AND (Exposed OR Guard Broken) AND NOT immune to critical hits”.
+- [ ] Try creating a local condition inside the effect editor, such as health below 30%, with **Save as reusable condition** when another effect needs it. Compare the same workflow for effects and modifiers. Show the source and affected definitions before saving a shared change.
+- [ ] In **Effects**, show only fields relevant to each selected result. Support stat changes, temporary modifiers, applying, removing, consuming, transforming or extending a status, changing the incoming hit, guaranteeing a critical, triggering a reaction, granting a temporary skill and triggering another effect. Let one activation have several results. Preview chance, cooldown, duration, interval and stacking behaviour.
+- [ ] In **Statuses**, edit name, description, category, tags, icon, duration, stacks, effects, modifiers, immunity, removal and dispel rules. Add animation, visual and sound cues and visibility by audience. Store remaining time, stacks, source and target per active instance. Applying a status to one enemy must leave other enemies and the shared definition unchanged.
+- [ ] In the status editor's **Interactions** view, group incoming references by what applies, exploits, changes or removes the status. Include rules that match through a tag. For Exposed, follow links to Crushing Blow or Concussive, Backstab or Piercing Shot, and Cleanse or Defensive Recovery. Let designers open the linked effect directly.
+
+### Timing and worked examples
+
+- [ ] In Playtest, step from attack start through confirmed contact, before dealing or receiving damage, damage calculation, damage applied, after-hit effects, reactions and death rewards. Resolve critical bonuses before calculating the hit. Log status application, active ticks, refresh, consumption, removal and natural expiry separately.
+- [ ] Recheck the Ring of Endurance's 10 stamina on parry, timed Burning ticks, stack limits and expiry. Compare Crushing Blow granting four seconds of Exposed with the mace's minimum impact of 25 and 5–50% chance from structural damage. Before damage, a Backstab from behind against Exposed guarantees 200% damage and spends one opening. A miss or frontal hit should leave it available.
+- [ ] Create **Conductivity** once. Before receiving damage, check for Wet and incoming lightning. Try 100% activation, +50% lightning damage and +25 percentage points of stun chance. Keep Wet active. Test minimum lightning damage of 10 and a two-second cooldown. Compare Soaked, Drenched, Submerged and Rain Exposure. Applying two Wet sources must not double the same bonus.
+- [ ] Test buildup and transformations. Try Chilled → Frostbitten → Frozen, then Shatter on heavy impact. Compare Bleeding → Heavy Bleeding → Blood Loss → Unconscious. Vary stack count, magnitude, elapsed time or a qualifying follow-up. Preview each stage's feedback, recovery and removal.
+- [ ] Compare Off Balance + Shield Bash for knockdown, Rooted + charge for impact, and Guard Broken + Heavy Attack for structural damage. Try Bleeding reducing healing, a bandage removing Bleeding, an antidote removing Poisoned, Courage suppressing Fear, Rally restoring stamina and fire immunity preventing Burning. Check whether a suppressed status remains after the suppressing effect expires.
+
+## Environmental interactions and surface types
+
+- [ ] Use the same triggers, conditions, tags, effects and statuses for characters, equipment, doors, breakable objects, traps, weather and terrain. In **Game Data → Surface Types**, create Water, Ice, Mud, Oil, Grass and Stone. Edit movement, friction, footsteps, traits, effects, statuses and feedback. Keep the surface definition reusable across areas.
+- [ ] Add effect targets for self, attacker, struck entity, surface, current occupants, nearby entities, connected surfaces and an area. Preview the selected region, affected occupants and propagation boundary in the shared Playtest environment.
+
+### Electrified pool trial
+
+- [ ] Choose Water as the surface type and use Wet and Liquid as shared classifications. Give the pool a Conductive Surface trait and an effect that extinguishes Burning. When lightning hits the water, apply Electrified to that pool for four seconds. Every 0.5 seconds, damage occupants and roll for stun. Show sparks on the affected area and play a sound while the danger lasts.
+- [ ] Test an empty pool, a character already inside and one who enters halfway through. Leave before the next tick, re-enter and compare with standing on the bank. Verify one application per eligible occupant per tick, no hits after expiry and no duplicated timer on re-entry. Recast lightning and check the chosen stacking rule.
+- [ ] Stage a Guardian pushing enemies into the pool, a Mage electrifying it, a Ranger keeping enemies inside and a Rogue exploiting the resulting opening. Repeat against players. Compare friendly-fire settings, cues without sound and credit for setup, displacement and damage.
+- [ ] Use a single area and timer for a puddle. Split a river or lake into regions. Strike near a boundary and check that only explicitly connected regions within the configured range react. Test movement across overlapping areas and confirm the same occupant never takes a duplicate hit from one pulse.
+
+### Other environmental tests
+
+| Setup | Result to try |
+|---|---|
+| Rain → puddle → frost → fire → lightning | Freeze a crossing, melt it into water and steam, then electrify the water. Check footing and occupants at each change. |
+| Burning + water or rain | Extinguish fire. Compare steam, wet ground and the end of burning ticks. |
+| Ice + heavy impact | Crack or break the surface. Check what happens to anyone standing on it. |
+| Oil + fire or frost | Ignite or explode with fire. Try a thick slowing surface with frost. |
+| Poison cloud + fire | Only combustible poison types explode. |
+| Dry grass + fire + wind | Spread fire downwind. Check that rain and nonflammable terrain stop propagation. |
+| Wooden door, metal fence, frozen lock, cursed chest | Test ignition, conduction, brittleness and a triggered curse through the same effect editor. |
+
+- [ ] Give the host responsibility for resolving interactions. Define priority for simultaneous fire and frost, prevent circular trigger chains and log why propagation stops. Use a repeatable seed, pause and step through the event history. Show the source, target, matched conditions, roll, changes, expiry and credit.
+- [ ] Repeat on two clients with latency and packet loss. Compare surface state, status lifetimes, damage, control changes and one-use opening consumption. Measure host physics time and network traffic while increasing active regions and occupants. Compare the preview with published gameplay before marking these tests complete.
+
+## Properties, stats and modifier targeting
+
+**Each entity type supplies its required stats.** Designers can add compatible optional stats when an item, skill or other definition needs them. Use a stat for any numerical property that gameplay modifiers should be able to change. Editing a number in Game Lab alone does not make it a stat.
+
+### Where a value belongs
+
+| Kind | Purpose | Examples |
+|---|---|---|
+| Property | Describe or configure a definition | Display name, material link, 3D model, animation clip, fixed level requirement |
+| Stat | Give a numerical property units, limits and rules for modifiers | Weight, base damage, Strength, gold value, attack speed, duration, maximum stacks |
+| Calculated value | Show a result derived from other inputs | Reach measured from the animation, impact from mass and contact speed |
+| Runtime state | Track what is happening to one particular item, character or status | Current health, current sharpness, stacks remaining, time left on Exposed |
+
+- [ ] Show calculated values with their inputs. If a designer needs modifiers on a result, expose it as a derived stat with a calculation profile. Check that the calculation applies each bonus once. Keep current values on the instance. For example, Maximum Sharpness can change through modifiers while sharpening one axe changes only its own current sharpness.
+- [ ] Keep responsibilities visible in the editor. A trait bundles reusable capabilities, rules, modifiers and effects. A modifier changes a stat. A trigger and conditions decide when an effect acts. A status holds an ongoing state. Tags classify the sources and targets. Stacking groups choose which contributions count and calculation profiles determine the resulting benefit.
+
+### Required and optional stats in Game Data
+
+RPG-154 adds the [Stats tab and Stat rules](README.md#stats-on-weapons-characters-and-skills-rpg-154). The tab exposes required weapon, skill and effect values alongside optional and granted stats. See the [Frostbite example](../../docs/screenshots/game-lab-stats.png). The grouped editors, calculation profiles and status examples below still have follow-up work.
+
+- [ ] Start each editor with the required stats in their property groups. Show the effective value and its source. For a Great Axe, include Weight and Base Damage automatically. Accept valid inherited values. Flag any missing required value in its group and prevent removing a required stat from an individual weapon.
+- [ ] Use **Add stat** to offer compatible optional stats, excluding duplicates. Try adding Spell Power to an enchanted axe. Keep the ordinary axe unchanged. Show Maximum Sharpness through Sharpenable and avoid adding a second copy manually. Explain which game rule uses an optional stat or flag that it currently has no gameplay effect.
+- [ ] In **Game Data → Stats**, edit name, description, category, unit, default, minimum, maximum, calculation profile, supported entity types and permissions for modifiers, inheritance and local overrides. Try **Duration** under Timing, measured in seconds, default 4, range 0–600, Linear, available to skills, effects, statuses and traits.
+- [ ] Reuse the same Duration definition for Burning, Poisoned, Bleeding, Frozen and Exposed. Give Burning six seconds and Exposed four seconds. Editing Burning must leave Exposed unchanged. An effect applying a status uses its default duration unless it explicitly changes that application. Show the resolved duration before starting the timer.
+
+| Editor | Other stat examples |
+|---|---|
+| Character | Strength, Dexterity, maximum health and stamina, movement speed, interrupt resistance |
+| Equipment | Weight, base damage, protection, gold value |
+| Skill | Damage multiplier, stamina and mana costs, cooldown |
+| Effect or status | Activation chance, magnitude, tick interval, damage per tick and the maximum stacks set on the status |
+| Trait | Maximum sharpness, loss per hit, flat or percentage penetration |
+| Surface | Friction, conductivity, flammability, movement restriction |
+
+### Target a modifier and verify its scope
+
+RPG-156 completes [one-attack targeting](README.md#target-one-attack-rpg-156) and [shared outstanding work](README.md#outstanding-work) on the beta branch. Exact definitions and slots, inherited selections, grouped tags, exclusions and independent grants use the same matcher in preview and supported runtime paths. Compare the [editor preview](../../docs/screenshots/game-lab-modifiers.png) with the combined attack in Stats. The broader examples below still depend on later gameplay resources and calculation steps.
+
+- [ ] In **Game Data → Modifiers**, select target category, compatible stat, operation, amount and scope. Offer all compatible targets, matching tags or specific definitions. Distinguish outgoing effects applied by the owner from incoming effects received by the owner. Show matching examples and warn when nothing matches.
+- [ ] Try **Statuses → Duration → Increase by 25% → Bleeding tag → Applied by owner**. A four-second bleed inflicted by the owner lasts five seconds. Verify incoming bleeds, an ally's independently applied bleed and Burning remain unchanged. Keep shared definitions and other active instances intact.
+- [ ] Compare outgoing fire damage, damage with two-handed weapons, defensive skill stamina costs, outgoing beneficial durations, incoming harmful durations, one named skill and one specific weapon. Show why each modifier matched or was skipped. If the same modifier matches through both a tag and an explicit selection, count that grant once.
+- [ ] Preview the proposed two-stage duration calculation for Exposed. Four seconds × 1.50 from the warrior's Opening Maker × 0.75 from the knight's Composure gives 4.5 seconds. Sum ordinary percentages within each stage. Compare with putting both in one additive group, which gives five seconds. Show the difference in Game Lab before choosing the rule.
+- [ ] Trace a Steel Great Axe from the Base Damage stat's default of 10 to the Great Axe type's 80. Steel at ×1.2 gives 96. Axe Mastery adds 15% for an effective 110.4 before skill scaling and armour. Unequip the passive to return to 96. Override the type value on one axe, then **Restore base** and verify other axes never changed.
+
+## Configurable trait parameters and inheritance
+
+**The trait designer chooses which settings an item designer can edit.** Start with every setting shared. Expose a parameter only when individual assignments need to vary. One trait definition can serve many items.
+
+### Create a trait in Game Data
+
+- [ ] In **Game Data → Traits**, set the name, description and compatible entity types. Use the existing property groups to add stats, modifiers, effects, rules, granted skills, conditions and tags as needed. For example, Sharpenable applies to weapons and weapon types. Hide it from the armour and character pickers.
+- [ ] Under **Parameters**, let the designer select a setting from the trait or one of its components and enable **Allow local override**. Preview the item editor. Show a friendly label, explanation, units, limits and default from the original field. Keep unexposed settings under the trait designer's control.
+- [ ] Link each parameter to one existing field. For example, expose the activation chance on the trait's Expose effect. Editing it on a mace changes that application only. Check that the game makes one chance roll and leaves other uses of Expose unchanged. Use the duration of Exposed by default unless the effect specifies a duration for that application.
+- [ ] Keep traits independent in the first version. Later, try a **Vampiric Weapon** preset that assigns Life Steal, Blood Affinity, Cursed and Sunlight Weakness together. Each assignment remains visible and editable separately.
+
+### Assign a trait and override individual settings
+
+- [ ] In the item or type editor, choose **Add trait** and expand the assigned trait. Show only the exposed controls. Label each **Default**, **Inherited from…** or **Local**. Provide **Reset** per parameter, **View trait definition**, **Save** and **Cancel**. Warn before changing a shared definition and list affected users.
+- [ ] Save only the trait reference and the fields explicitly overridden at each level. A local change to one parameter must preserve inheritance for every other field. Reset removes the local value and follows the current parent value. Apply live character and status modifiers after resolving the definition, type and item values.
+- [ ] Assign Sharpenable to Great Axe with maximum sharpness 100, maximum damage bonus 20% and loss of 0.5 points per qualifying hit. Keep the eligible damage types fixed in the trait. On one unique axe, set the bonus to 30% and loss to 0.2. Change the shared maximum to 120 and check that both axes inherit it. Verify the ordinary axe still uses 20% and 0.5.
+- [ ] Give Armour Piercing a shared default of 0 flat points and 10% penetration. Set an Iron War Pick to 15% and a Mithril War Pick to 25% using the same trait. Edit the shared flat value and check that it reaches both picks without changing either percentage.
+
+### One Concussive trait on three weapons
+
+Concussive combines a stagger modifier and an Expose effect. Expose the five settings below and keep the requirement for physical contact fixed. The following values are examples for Playtest.
+
+| Exposed parameter | Wooden club | Iron mace | Earthbreaker |
+|---|---:|---:|---:|
+| Stagger bonus | 15% | 50% | 80% |
+| Minimum impact | 15 | 25 | 30 |
+| Base activation chance | 3% | 5% | 15% |
+| Maximum activation chance | 25% | 50% | 75% |
+| Exposed duration | 2 s | 4 s | 6 s |
+
+- [ ] Test stagger inheritance separately. Set the Concussive default to 30%, Mace to 50% and an individual mace to 80%. Reset the individual value to inherit 50%, then reset the type to inherit 30%. Change the default again and check that both follow it. Repeat after saving and reopening Game Lab.
+- [ ] In Playtest, use the same target, structural damage and random seed for each weapon. Test below and above the impact thresholds. Inspect the active modifier, chance, result and duration. Verify that changing one weapon's parameters never adds a second copy of the trait or changes another weapon.
+- [ ] Try other parameter types with Flammable (ignition chance and duration), Conductive (lightning susceptibility and radius), Poisonous (poison type, magnitude and chance), Reinforced (structural damage reduction), Regenerating (amount, interval and delay), Coatable (coating types and duration), Self-Illuminating (light intensity, colour and radius), Cursed (effect, trigger and removal rules) and Water Breathing (duration and stamina cost).
+
+## Direct item bonuses, modifiers and effects in the editor
+
+Let designers finish common tasks inside the item or skill editor. A direct bonus is a local modifier. Use the same calculations, targeting and stacking rules for local and shared modifiers.
+
+### Choose where to edit
+
+| What the designer wants | Where to make the change |
+|---|---|
+| Reduce one Iron Great Axe from 5 kg to 4 kg or raise its base damage from 80 to 90 | Override that property on the axe. Show the final value and **Restore base**. |
+| Increase damage only for this axe's Heavy Attack | Override that skill's damage setting on the axe. |
+| Give the wielder 10 Strength or improve all their fire damage | Add a character bonus under **Bonuses & Modifiers**. |
+| Grant several weapons +15% damage against demons | Link a reusable modifier with a target condition. |
+| Give a sword a chance to ignite enemies | Add a triggered effect to that sword. |
+| Reuse a package of rules, modifiers and effects | Assign a trait such as Vampiric Weapon. |
+
+### Add a bonus without leaving the item
+
+- [ ] In weapon and armour editors, offer **Add bonus** and **Link reusable modifier**. List each bonus with its source and a plain-language summary. Try +10 Strength, +15 percentage points of fire resistance and +50 maximum health.
+- [ ] Choose **Character → Attributes → Strength → Increase by value → 10**. Show a preview of 25 → 35. **Add** puts the local bonus in the current draft. **Cancel** returns to the editor with the previous inputs intact. A local bonus needs no separate name.
+- [ ] Offer increase or decrease by value or percentage. For percentage stats, distinguish percentage points from relative changes. Starting at 20% fire resistance, +10 percentage points gives 30% and a 10% relative increase gives 22%. Show the calculation before saving. Keep Multiply, Set fixed value, Set minimum and Set maximum under **Advanced**.
+- [ ] Use automatic activation defaults. Character bonuses apply while the source item is equipped, including when sheathed. Weapon bonuses apply when using that weapon. Skill bonuses apply when using that skill. Show a short summary instead of another mandatory dropdown.
+- [ ] In **Advanced**, add conditions, target restrictions and a stacking group. Try +10 Strength below 30% health with a Great Axe equipped. Compare a sheathed sword granting +10 Strength with a bonus of +20% slashing damage restricted to strikes from that sword. Test a bow swap, an item in the backpack and a strike from the other hand.
+- [ ] Preview more targets such as equipped armour, all skill costs, Shield Bash impact, heavy attacks, outgoing Bleeding duration, incoming poison duration and nearby allies. For an aura, show how allies enter and leave its range.
+
+### Add an effect and choose its trigger
+
+- [ ] Offer **Add effect** and **Link reusable effect** directly in the item and skill editors. On a flaming sword choose **On successful hit → Apply status → Burning → 25% chance**. Default to the struck enemy and show Burning's inherited settings. Confirm a miss makes no roll and a qualifying hit rolls once. Use a repeatable seed to inspect both successful and failed applications.
+- [ ] Select an existing trigger in place. Where a new trigger is needed, let designers name it, choose a supported event and return to the same draft. Explain when the event fires. A new trigger label alone cannot create a new gameplay event.
+- [ ] Compare an immediate effect, a status application and a change to the current hit. Restore 10 stamina on a successful parry, have Ignite apply Burning after contact and evaluate Backstab against Exposed before damage. Show only the relevant controls. Allow inline conditions under **Advanced**.
+- [ ] Offer **Save as reusable modifier**, **Save as reusable effect** and **Save as reusable condition**. Name the shared definition, return to the same editor and replace the local copy with a link. Check that the bonus or effect still applies once. Preview affected users before editing a shared definition. Keep local edits scoped to the current item or skill.
+
+### Inherit individual entries
+
+- [ ] Show **Override**, **Disable** and **Restore** on inherited entries and **Edit** and **Remove** on local additions. Store changes per entry so adding a local bonus keeps future links to the type and material. Apply this approach to modifiers, traits, effects, skills and tags.
+- [ ] Give Great Axe +5 Strength, its material +10 percentage points of fire resistance and one Iron Great Axe +15 maximum stamina locally. Disable the inherited Strength bonus on that axe, add a new bonus to the type and confirm the new bonus still arrives. Restore Strength and verify the current inherited value returns. Check that other axes never receive the local stamina bonus.
+- [ ] Save and reopen the item. In Character and Playtest, equip, sheathe, switch and unequip it. Show which modifiers are active, which conditions failed and where each triggered effect came from. Confirm removing the item removes its equipment bonuses while an existing status follows its own expiry rules.
+
+## Status editor and control restrictions
+
+### Status stacking and reapplication
+
+Step 14 owns the rules for repeated applications of the same status on one target. The [stacking group](#configure-groups-in-game-lab) receives the resulting value for each affected stat.
+
+- [ ] Emit the [Step 13 events](#step-13-status-and-stack-events) from the status system. Compare the count before a valid application with the target's current effective maximum. Fire the at-cap reaction once before ordinary refresh, replacement or overflow. Keep removal, expiration and consumption reasons distinct. Group suppression alone never removes a stack.
+- [ ] Test **Shattering Ice** on one target while a second stays unchanged. With a maximum of three, the third application reaches the maximum. The fourth deals 150 damage and leaves zero stacks. With a trait raising the maximum to five, the sixth deals 250 and leaves zero. Check immunity, multi-stack applications, removal, independent expiration and a reaction attempting to reapply itself.
+- [ ] Under **Duration & Stacking**, configure whether the status stacks, its stack limit, behaviour when full, duration, expiry, stack count display and how stacks determine strength. Allow a formula for the strength of the status. Show relevant settings only.
+- [ ] Keep all six reapplication behaviours from decision 4. Inherit the status defaults, mark local changes to exposed settings and offer **Restore inherited**. Decide how to handle repeats by the same attacker and by different attackers, independent timers, overflow and any dynamic stack limits here.
+- [ ] Apply Erik’s Chilled from Frostbite three times at 15% per stack while Ice Nova’s Frostbound remains at 40%. Verify that suppressed statuses still gain stacks and their timers keep running. At 45%, Chilled wins. After one stack expires, Frostbound wins again. Other effects of either status remain active.
+- [ ] Preserve the existing behaviour of saved effects, including **Unique** and **Keep strongest**, when connecting the status editor to earlier definitions.
+
+| Reapplication | What happens when applied again | Example |
+|---|---|---|
+| Refresh | Restart the timer without adding a stack | Exposed |
+| Extend | Add time to the remaining duration | Burning |
+| Stack | Add a stack subject to the status limit | Bleeding |
+| Ignore | Leave the active status unchanged | Temporary immunity |
+| Replace | Remove the previous application and use the incoming one | Weapon enchantment |
+| Independent | Track each application and its expiry separately | Poison |
+
+### Cooperative stacking trials
+
+- [ ] In **Playtest**, have four warriors each apply 25% Armour Fractured to the same chest piece with 200 protection. Compare how the status combines four applications with no group limit. Apply personal penetration after the shared reduction.
+
+| Reduction rule | Protection remaining |
+|---|---:|
+| Add all four reductions | 0 |
+| Multiply the remaining protection by 0.75 four times | 63.28 |
+| Keep only the strongest | 150 |
+| Add reductions up to 50% | 100 |
+
+- [ ] If [per-attacker tracking](IDEAS.md#stack-ownership-and-source-limits) is adopted later, set Armour Fractured to three stacks with one per attacker, a visible count and refresh on repeat hits by that attacker. At 25% per stack, the status supplies 75% for three allies. Cap the Armour Reduction group at 60% to leave 80 protection. Repeated hits from one warrior alone should leave 150.
+- [ ] In the event history, show available source information, active count, time remaining, ignored or replaced applications and the amount lost to the cap. Test simultaneous hits, expiry, reapplication and different body parts. Check that the host and both clients agree. Compare identical modifiers from gear and temporary effects and verify the stat returns to its original value after they expire or are removed.
+
+### Shared statuses and application settings
+
+- [ ] In **Game Data → Statuses**, group fields under General, Stats, Duration & Stacking, Modifiers, Effects, Removal, Immunities, Feedback, Tags, Interactions and References. Show Control Restrictions when a status limits movement or actions. Classify statuses as beneficial (Blessed), harmful (Burning) or neutral (Wet). Use tags such as Fire, Heat and Damage over Time for interactions.
+- [ ] In the effect editor, let **Apply status → Create status** open the same editor and return to the draft with the new shared status selected. The effect decides when and how often to apply it. The status owns its default behaviour. Let its designer expose selected parameters for individual applications.
+- [ ] For Burning, expose duration, damage per tick, interval and spread chance. Try defaults of six seconds, 10 damage per tick, one second between ticks and 10% spread chance. Keep the three-stack limit and extinguishing rules shared. Compare Flaming Sword (3 s, 5 damage per tick), Fireball (6 s, 15), burning ground (4 s, 8) and dragon breath (10 s, 30). Water should extinguish all four.
+- [ ] In Playtest, apply the sword first and dragon breath second, then reverse them. Compare replacement, independent timers, strongest active source with the weaker one resuming for its remaining time, and combining intensity up to a cap. Log which source supplies each tick and when each expires. Configure how these applications interact on the shared Burning status.
+- [ ] Show only relevant stats. Try Poisoned with healing reduction, Exposed with exploitation charges, Frozen with a break threshold, Electrified with radius and stun chance, Bleeding with a movement damage multiplier and Fractured Armour with protection reduction and an affected body part.
+- [ ] Support timed, consumed, cleansed, source-dependent, area-dependent, threshold-based and permanent statuses. Try Exposed ending after four seconds or the first qualifying exploit, a curse ending on cleansing, Wet ending on leaving water, an aura ending on unequip and a permanent injury. Every control restriction must still have a finite release time.
+- [ ] Preview the lifecycle. Play ignition audio on application, deal damage on ticks, reduce healing while active, intensify flames as stacks increase and transform at maximum stacks. Try stamina on consumption, sound on removal and immunity on natural expiry. Verify each ending pays its rewards once.
+
+### Guarantee a return to player control
+
+- [ ] Let designers restrict movement, attacking, blocking, dodging, item use and special abilities individually. Keep camera movement and menus available by default. Display which actions remain usable, how to escape and how long the restriction can last.
+- [ ] Require a positive maximum duration for every loss of control. Show the default, current setting, units, reset and an explanation. Reject missing or unlimited release times when publishing. End the restriction at the earliest valid release, even if a separate ongoing effect persists.
+- [ ] Let the designer choose early removal on source death, disappearance, interruption of a channel, leaving an area or combat ending. Release a grab if its source disappears. Compare Frozen persisting briefly with immediate thaw on caster death. Burning and poison can continue independently of the caster.
+
+| Restriction | Example early release or normal ending | Trial maximum |
+|---|---|---:|
+| Frozen | Heat or sufficient impact breaks the ice | 6 s |
+| Stunned | Timer expires | 3 s |
+| Rooted | Escape skill or roots destroyed | 8 s |
+| Petrified | Ally cleanses the target | 10 s |
+| Fear | Leave the source's influence | 5 s |
+| Knockdown | Get-up animation completes | 4 s |
+| Grabbed | Attacker releases, is interrupted or disappears | 5 s |
+
+### Diminishing returns and recovery
+
+- [ ] Assign related restrictions such as Frozen, Stunned and Petrified to a shared **Hard control** group. Track consecutive applications per affected character across all casters. Under **Game Data → Calculations**, expose the duration steps, recovery window, group maximum for uninterrupted control and immunity after release. Show these settings from the status editor.
+- [ ] Test 100%, 50%, 25% and then immunity. For separate six-second freezes within the same diminishing returns window, expect 6 s, 3 s, 1.5 s and then no freeze. Wait out any brief release immunity between attempts. Restore the first duration after the configured recovery window. Keep this reset separate from the trial two-second immunity immediately after release.
+- [ ] Start the safety timer when control is first lost. Refreshes, extra stacks, duration modifiers, alternating spells, new casters and repeated area ticks cannot restart or extend that deadline. At the limit, release all overlapping restrictions on the affected controls and allow time to act before reapplication. Do not remove unrelated statuses.
+- [ ] Test spending stamina to struggle free, an escape skill, a usable consumable, an ally breaking the ice or cleansing, and a heavy impact. Try Unstoppable, Escape Artist and Strong Will. Compare a mage casting while rooted and a berserker spending rage to break ice. Automatic release must work without any escape skill, ally or resource.
+
+### Game Lab recovery tests
+
+- [ ] In **Playtest**, select the status, target and source. Display ordinary duration, effective duration, remaining safety time, current diminishing returns step, immunity, blocked inputs and release reason. Pause, step and replay. Verify actual movement and action inputs after release.
+- [ ] Freeze a solo player and let poison kill the last enemy. With no allies or escape resources, confirm control returns within the configured maximum. Repeat with a disconnected grabber, an interrupted grab animation and a missing get-up event.
+- [ ] Alternate five frost mages with stun and petrification sources, then leave the target inside a persistent frost field. Check that the player can move during the recovery interval, leave the field and resume normal actions. Verify the deadline survives refreshes and extended duration bonuses.
+- [ ] Test host migration during a restriction and reconnect during recovery. Preserve time remaining, group history and immunity on the new host. Compare both clients' release times and confirm no full-duration restart, stuck input or duplicate release reward.
+
+## Tags and property checks in conditions
+
+**Check an existing property first.** Use tags for additional classifications shared by otherwise different definitions. Tags alone grant no behaviour. Traits provide capabilities, stats measure their strength and effects act on events.
+
+### Condition preview in Game Data
+
+- [x] In Step 10, select existing definitions for the actor, weapon, skill and target. Show a quick evaluation with the result, explanation and effective value sources for each check. Mark missing context as unavailable. Keep [interactive simulation and debugging](#playtest-simulation-and-debugging) in Playtest.
+
+### Step 10 verification
+
+[Try the RPG-157 editor](README.md#conditions-and-tags-rpg-157). The [shared checks](../../tests/game_lab_conditions.gd) and [editor checks](../../tests/game_lab_conditions_ui.gd) cover the following cases.
+
+- [x] Compare compatible properties, references and stat units. Keep unavailable inputs distinct from zero and false. Support explicit existence checks.
+- [x] Combine local and reusable checks, All, Any, None and negation. Preserve local changes by stable entry ID. Review removed overrides and reject cycles.
+- [x] Count qualifying equipment pieces once, test individual slots and require occupancy when requested. Leave unrestricted inventory checks for an inventory provider.
+- [x] Resolve relevant actor inputs at attack start, before stamina consumption and on impact. Check Erik at 24% and 25% stamina. Keep a projectile's original weapon and evaluate each supplied target independently.
+- [x] Inspect sources, control duplicate tag grants, filter categories, preview replacements and test shared changes across save, reload, review and publication. Leave hierarchical tags in [Game Lab ideas](IDEAS.md#hierarchical-tags).
+
+### Choosing a condition
+
+- [x] In **Game Data → Conditions**, choose the acting character, weapon used, skill, source, target or related equipment. Offer compatible properties, references, stats, tags and traits.
+- [ ] Register active statuses and surfaces when their systems can supply them.
+- [ ] Read the effective value after inheritance and local overrides. Use existing references for weapon type, material, armour slot, class, subclass and race. Read wielding, combat method and damage type directly. Avoid maintaining extra tags for these same facts. Show the property and its source when explaining a match.
+- [x] For a bonus to two-handed great axes, require **Weapon used → Wielding = Two-handed** AND **Weapon used → Weapon type = Great Axe**. Changing the grip or type must update eligibility without editing tags. A two-handed sword and an axe sitting in the backpack should fail this check.
+- [x] For **Demon Slayer**, grant +25% damage when the struck target has the Demon tag. Use this cross-cutting tag when demons span multiple races or creature types. If Demon is a single race, check that race directly. Try a new tagged enemy and an untagged control. The same 100-damage hit should give 125 and 100 before defences. Tagging the attacker or their armour must never qualify the target.
+- [ ] Check a capability through the relevant trait, such as Flammable or Sharpenable. For a required active status, check the status itself. Use a shared tag like Wet when Soaked, Drenched and Rain Exposure should all qualify for one effect.
+
+### Examples for the editor
+
+| Entity | Existing property or reference | Additional classification | Functional trait | Stat |
+|---|---|---|---|---|
+| Iron Sword | Material = Iron | Metal | Sharpenable | Weight |
+| Warhammer | Damage type = Blunt | Royal equipment | Concussive | Base damage |
+| Wooden door | Material = Wood | Ancient | Flammable, Lockable | Health |
+| River | Surface type = Water | Liquid | Conductive Surface | Conductivity |
+| Fire elemental | Creature type = Fire elemental | Elemental | Fire Immunity | Maximum health |
+| Wolf | Creature type = Wolf | Beast | Pack Hunter | Movement speed |
+| Plate armour | Armour type = Plate | Heavy armour | Reinforced | Protection |
+
+- [ ] Compare an ordinary wooden door with an enchanted wooden door that has Flammable disabled. Both should match a Wood material check for crafting. Only the ordinary door should ignite. Adding an Ancient tag should leave both behaviours unchanged unless a rule explicitly checks it.
+- [ ] In **Game Data → Tags**, group and filter tags by materials, equipment, combat, elemental properties, creatures, factions, environment, crafting, lore and custom categories. Allow inline selection and creation. Try Ancient, Sacred, Dragon-forged, Royal equipment, Quest-related and Goblin craftsmanship. Show **Used by** before changing a shared tag.
+- [x] Change a Great Axe material to Mithril and verify that tags supplied only by the previous material disappear, other inherited tags stay current and the local Royal equipment tag remains.
+- [ ] In **Inspect** and **Playtest**, trace each matched property, tag and source. Test two sources granting Metal. Removing one source must leave Metal available through the other. A single bonus matching by both tag and property should apply once. Audit existing tag-based rules and migrate references before retiring any redundant tags.
+
+## Inheritance, duplicate sources and stacking
+
+**Keep one active copy of each trait per entity.** Track all sources that grant it. Improve its exposed stats with modifiers when a material, enchantment or passive should make it stronger. Two different weapons can each have their own Concussive trait. A character can have Water Breathing from several sources and still breathe underwater only once.
+
+### Agreed inheritance controls after RPG-150
+
+The data model and existing picker writes are in place. Keep the following interface work for the editor phase.
+
+- [ ] Allow direct edits. Highlight changed fields and show the current inherited value and Reset. Typing that value restores inheritance. A source change that happens to match a local override keeps the override. Reset follows the immediate parent through every generation.
+- [ ] Default to **Inherit all** per list. Allow selection per source. Entering **Inherit selected** keeps every currently active grant checked. Preview the switch back to all, restore excluded grants and retain parameter edits. Show a custom indicator, a collapsed disabled section with a count and a separate review flag for new grants, even excluded ones.
+- [ ] When a customised grant disappears, keep it inactive and offer **Keep as local** and **Discard**. Allow saving the unresolved draft. Block publishing it or breaking an existing published item. Show active duplicate sources separately and let designers disable one. Flag conflicting explicit values. A modifier that requires a missing trait should stay inactive until the trait exists.
+- [ ] Show the full changes overview with counts per group and links to the affected entries. Offer individual, group and item resets with a preview and category selection. Protect identity, type and material. Leave local additions and inheritance modes unchecked by default. Keep resets in the editing session until Save and allow Cancel.
+
+### Resolve inherited values and entries
+
+- [ ] In Game Lab, show the definition, inherited value, local override and calculated result separately. Try Great Axe base damage 80, Iron Great Axe 80, Steel Great Axe 96 with the ×1.2 material factor and Frostbite with a fixed local base of 120. Change the type to 90. Expect 90, 108 and 120 respectively. Reset Frostbite to follow its type and material again.
+- [ ] On Frostbite, inherit Sharpenable and Heavy Hitter from Great Axe and Magical Affinity from Mithril. Add Frostbound locally. Override a single Sharpenable setting, disable Heavy Hitter, then restore it. Verify that new type and material grants still reach Frostbite and that other axes remain unchanged.
+- [ ] Keep track of which source supplies each entry. A local override replaces the inherited setting on that branch. Disabling one inherited grant leaves independent sources intact. If two sources try to set different base values for the same trait, flag the conflict and offer to convert the extra adjustment into a modifier. Never let equip order choose the value.
+
+### Decide which contributions count
+
+| Kind | Default to test | Example |
+|---|---|---|
+| Tags and skills | One entry per identity, with all sources listed | A learned skill remains available after removing an item granting the same skill if its requirements are met. |
+| Traits | One active copy per entity | Water Breathing from ancestry and a helmet works until the last source is gone. |
+| Numerical modifiers | Add independent contributions under the stat's stacking rules | A helmet, breastplate, ring and passive granting +5 Strength each give +20. Removing the ring leaves +15. |
+| Triggered effects | Run the same shared effect once per event unless explicitly configured otherwise | Ring of Endurance and Parry Recovery both link to Recover after parry. |
+| Status applications | Resolve repeats on the status, then pass its effective contribution to the group | Refresh Exposed, track separate poison timers or cap the combined armour reduction across statuses. |
+
+- [ ] Count one grant once even when several conditions match it. Distinguish two independent equipped items using the same bonus from two paths to the same inherited entry. Use stable IDs to track definitions and individual sources through equipment changes and save/load.
+- [ ] Compare unique Water Breathing with Night Vision from race, helmet and passive. For Night Vision, try a Keep strongest group on the intensity modifiers. Removing the strongest source should reveal the next strongest intensity while keeping one active trait. Compare with additive fire resistance up to its cap.
+- [ ] On a successful parry with enough missing stamina, verify the ring and passive restore 10 stamina together by default. In a separate trial enable one contribution per independent source, capped at three. Expect 20 with both, 30 with three and still 30 with four. Show the difference between repeated grants on one event and repeated events over time.
+
+### Improve an existing trait with modifiers
+
+- [ ] Start with a mace whose Concussive trait grants +20% stagger strength and a 5% base chance to apply Exposed. Give its material a modifier adding 10 percentage points to the stagger bonus and an enchantment adding 5 percentage points to the base chance. The result is one trait with +30% stagger strength and 10% base chance. Roll once on a qualifying hit before any separate follow-up.
+- [ ] Target the existing trait's specific stat on the correct owner. Removing the enchantment returns the base chance to 5%. If the final Concussive source disappears, show both the missing requirement and any inactive modifiers. A modifier alone must never grant the trait or trigger its effect.
+- [ ] In **Character → Inspect** and **Playtest**, show active copies, granting sources, inherited values, applied modifiers and skipped contributions with reasons. Compare different equip orders, removing and restoring each source, two weapons with the same trait, save and reload, and the host and client event logs. Check for extra rolls, duplicate rewards and stale bonuses.
+
+## Local and reusable resources
+
+Start with the item or skill the designer is working on. A local entry belongs to that definition. A shared entry points to one reusable definition. A shared entry with overrides follows the original everywhere except the fields the designer changes for this use.
+
+### Choose where a setting belongs
+
+| What the designer adds | Where to keep it |
+| --- | --- |
+| A modifier, effect, condition or trigger setting | Start locally. Offer a reusable definition and allow selected overrides when several owners need the same rule. |
+| A trait, status or skill, even one used by a single weapon | Keep a shared identity. Expose selected parameters on each use. All effects that check Burning should recognise the same status. |
+| A stat | Share its meaning, units and limits. Store the value on the relevant owner or inherit it. |
+| A material or calculation profile | Link a shared definition. Allow changes only to parameters the definition exposes. |
+| A weapon type or armour type | Inherit its settings and grants. Keep individual changes on the item. |
+| A tag or stacking group | Link the shared definition so every rule can recognise it. |
+| An animation | Share the clip. Keep playback adjustments on the action that uses it. |
+
+### Agreed local entry behaviour (RPG-151)
+
+- [x] Keep optional names and generated summaries for local effects, modifiers, conditions and triggers. Require a name when promoting. Save the new shared definition independently, preserve the original slot, and leave the draft unchanged if the save fails.
+- [x] Allow schema-valid overrides without designer permissions. Duplicate local entries and their nested conditions independently. Keep shared references, disabled grants, selections and per-use overrides.
+- [x] Evaluate nested All and Any groups with optional negation of comparisons or groups. Allow mixed shared and local children. Count each shared effect once per eligible event. Roll independent local effects separately and stack independent numerical modifiers.
+- [x] Check effective changes to other definitions before saving shared effects, modifiers, conditions or triggers. Keep metadata-only edits and fully masked changes quiet.
+- [ ] Add the dedicated controls below during the editor phase, including full affected-user details. Keep [designer profiles](IDEAS.md#designer-profiles) in Game Lab ideas.
+
+### Create, reuse and edit safely
+
+- [ ] In an item or skill editor, offer **Add locally** and **Link existing**. Leave **Save as reusable** unchecked for local entries. Try +10 Strength or a condition that checks whether health is below 30%. Neither should need a separate library name. For shared-only resources, offer **Create new** and return to the same draft with the new definition selected.
+- [ ] Give each local entry a stable ID inside its owner. Reorder the list and verify that an inherited override still points to the correct entry. When promoting an entry, give the shared definition its own permanent UUID and store it in its own UUID-named `.tres` file. Keep the original entry ID for the link and preserve existing overrides.
+- [ ] On Flaming Sword add **On successful hit → 25% chance → Apply Burning**. Choose **Save as reusable**, name the effect **Ignite** and replace the inline effect with a link in the same slot. Verify one chance roll per qualifying hit, including after saving and reloading. A miss makes no roll.
+- [ ] Show **Default**, **Inherited from…**, **Shared**, **Local**, **Modified**, **Disabled** and **Calculated** where relevant. Show the source alongside changes, for example **Shared · Ignite** with **Chance · Modified here**. Offer **View original**. If saving **Edit original** changes another definition's effective behaviour, show affected users, for example 12 weapons, 4 skills and 3 NPCs, and identify which values will stay overridden.
+- [ ] Let **Make local** detach a copy with the current values where local entries are allowed. Keep links to shared identities such as Burning. **Duplicate** creates an independent definition with a new ID. **Restore inherited** removes only the chosen override and follows the current source again. Verify that cancelling any of these operations leaves the draft intact.
+
+### Example of a shared effect with overrides
+
+- [ ] Expose application chance and Burning duration on Ignite. Start with 25% chance and 6 seconds. Chance controls whether Ignite applies Burning. Duration controls how long this application lasts. Other sources of Burning keep their own settings or follow the status default.
+
+| Weapon | Chance | Duration | After changing Ignite to 8 seconds |
+| --- | --- | --- | --- |
+| Flaming Sword | 25% shared | 6 s shared | 25% for 8 s |
+| Fire Axe | 40% local | 6 s shared | 40% for 8 s |
+| Dragon Spear | 60% local | 10 s local | 60% for 10 s |
+
+- [ ] Restore only Dragon Spear's duration. Expect 60% for 8 seconds. Change the shared chance and confirm that only Flaming Sword follows it. Verify that each weapon still applies the same Burning status and that interactions recognise it.
+
+### Visibility for unique skills
+
+- [ ] Give Frostbite's **Frozen Cleave** a shared skill ID so loadouts, AI, combos, progression and animation assignments can all refer to it. Show its source in the skill editor and provide a link back to Frostbite.
+- [ ] Offer **General** and **Unique to…** visibility. Show Frozen Cleave when editing Frostbite. Hide it by default when browsing ordinary Great Axe skills. Let designers include unique skills in the full library, search by skill or source and inspect existing links even when a filter would hide the skill.
+- [ ] Check gameplay availability separately through grants and requirements. Including unique skills in a search should never grant one or add it to a random skill pool. Equip Frostbite, verify the grant, then unequip it. Remove only Frostbite's grant, preserve any independent learning or grants and recheck equipment requirements.
+
+## Mandatory and optional properties
+
+- [ ] Show the requirement beside each property and a count of unresolved requirements beside each property group. Keep the source of a value separate from its review state. A designer should be able to see both **Inherited from Great Axe** and **Needs review**.
+- [ ] Check the value the item will actually use after resolving shared links, inheritance, local changes and calculations. A valid inherited value satisfies the field requirement. Each child still tracks whether its creator has confirmed that inherited value. Show where to fix a missing or invalid value.
+
+| Requirement | What the editor should do | Example |
+| --- | --- | --- |
+| Required | Flag a missing value on save. Require a valid value before publishing. | Name, weapon type on a weapon, wielding on a type |
+| Required with default | Supply a starting value. Ask the designer to review or accept it once. | Weight, base damage, proficiency profile |
+| Conditional | Explain what activates the requirement. Check it only when that feature is in use. | Projectile speed for a bow that fires arrows |
+| Optional | Allow the field to stay empty without a warning. | Description, bonuses, unique skills |
+
+### Example of creating the Great Axe weapon type
+
+| Property group | Requirement for this example |
+| --- | --- |
+| Name, wielding and combat method | Required. Choose Great Axe, Two-handed and Melee. |
+| Base damage, weight and proficiency profile | Required with defaults. Review once on the type. |
+| Basic attack and compatible animation | Required. Check the animation assigned to the selected attack. |
+| 3D model | Required for a playable weapon at publication. Allow a model inherited from the type. Keep drafts editable while art is missing. |
+| AI behaviour | Conditional on NPC use. Check for compatible behaviour when enabled. |
+| Ammunition and magic properties | Conditional on using ammunition or casting spells respectively. |
+| Block, parry, additional attacks, traits, modifiers and special effects | Optional. A weapon can work without granting these abilities. |
+
+### Example of creating Frostbite
+
+- [ ] Choose Great Axe and Mithril, enter Frostbite and save without changing any inherited values. When the type and material already meet the requirements, the designer should be able to stop here. Then add Frozen Cleave to this weapon alone.
+- [ ] Try the following values before any fixed damage override. Keep the example separate from the trial with Frostbite's base damage fixed at 120.
+
+| Property | Example value | Source |
+| --- | --- | --- |
+| Name | Frostbite | Entered here |
+| Weapon type and material | Great Axe and Mithril | Selected here |
+| Wielding | Two-handed | Inherited from Great Axe |
+| Base damage | 96 | Calculated from 80 × 1.2 in this trial |
+| Weight | 6 kg | Inherited from Great Axe |
+| Basic attacks | 3 | Inherited from Great Axe |
+| Special skill | Frozen Cleave | Granted locally by linking the shared skill |
+| Description | Empty | Optional |
+
+### Accepting defaults and save warnings
+
+- [ ] Mark suggested values **Needs review**. Offer **Accept default** per field and **Accept defaults** for a property group. Show which values will be accepted. Approve 6 kg directly without changing it to 6.1 kg and back. Keep the source and inheritance intact. Confirm acceptance survives reopening the editor.
+- [ ] On save, distinguish missing requirements from unreviewed suggestions. Link each warning to its field. When both occur, list missing requirements first. Accepting defaults cannot resolve missing links. **Cancel** returns to the current draft with all edits intact.
+- [ ] **Missing requirements** — Show “This weapon is missing 2 required properties.” List Basic attack and Compatible animation. Offer **Review properties**, **Save as draft** and **Cancel**. Reopen the draft, fix the two entries and verify the warnings clear. Keep incomplete content out of the published game.
+- [ ] **Unreviewed defaults** — Show “This weapon type has 4 properties using suggested default values.” Offer **Review values**, **Accept defaults and save** and **Cancel**. Check that accepting the defaults on the type resolves those default warnings without confirming inherited values on individual items.
+- [ ] **Complete item** — Show “All required properties are configured.” Try a summary of **18 inherited properties · 2 local changes**. Save without a confirmation prompt. Leave inherited values awaiting review until the creator uses **Confirm item**. Verify that empty optional fields, unused conditional groups and unchanged reviewed values produce no warnings.
+- [ ] Enable NPC use on a weapon without compatible AI behaviour. Verify the editor explains the new requirement. Disable NPC use and confirm it clears. Repeat with ammunition on a ranged weapon. Before publishing, recheck all active requirements and leave the previous published version intact if any fail.
+
+## Confirmation and review history
+
+### Save, confirm and publish
+
+| Operation | What it records | What stays separate |
+| --- | --- | --- |
+| Save | Store the current definition, even when unfinished. | Keep outstanding review markers and the current published version. |
+| Confirm item | Record that the creator has reviewed the inherited values shown for this item. | Preserve inheritance, outstanding defaults, missing requirements and the published version. |
+| [Publish](#individual-publishing) | Validate the selected definitions and make the approved content available to the game. | Keep unfinished drafts separate. If validation fails, retain the previous published version. |
+
+- [ ] Give **Confirm item** its own button beside the review summary. Keep **Save** and **Cancel** available independently. Use the same review process for weapon and armour types, items, skills, traits, NPCs, behaviour profiles and other definitions with inherited values or defaults. Adapt the button label to the resource.
+- [ ] Mark every inherited value awaiting confirmation. Use text or icons alongside colour. Clear the attention marker after review and keep the source visible in the field details or tooltip. Confirming an inherited value must never create a local override.
+- [ ] Distinguish **Local** or **Selected** values from **Inherited**, **Default**, **Missing** and **Calculated** values. Show the inputs for a calculation. Flag missing mandatory values separately. If a parent supplies an unreviewed system default, keep its default warning visible even after the inherited entries are confirmed.
+
+### Confirm Frostbite
+
+- [ ] Use the following sample of fields to test the review summary. Count the four inherited entries shown here. In the full editor calculate the totals from the entire definition, including collapsed groups.
+
+| Property | Value | Source or review indicator |
+| --- | --- | --- |
+| Name | Frostbite | Local |
+| Weapon type | Great Axe | Selected |
+| Material | Mithril | Selected |
+| Weight | 6 kg | Inherited |
+| Heavy Attack | Heavy Diagonal | Inherited |
+| Stamina cost | 20 | Inherited |
+| 3D model | Great Axe | Inherited |
+| Base damage | 96 | Calculated from 80 × 1.2 |
+| Gold value | 0 | Default awaiting approval |
+
+- [ ] Choose **Confirm item**. Show “Frostbite has 4 inherited properties, 1 unreviewed default and 0 missing requirements. Confirming will mark the inherited values as reviewed. Future changes may require another review.” Offer **Review values**, **Confirm** and **Cancel**. Cancel should leave every marker unchanged.
+- [ ] Confirm and reopen Frostbite. Only the gold value should still need attention in this example. Offer **Accept default** beside 0 gold. Preserve the value and its source when the creator accepts that the item is intentionally worthless. Test an intentional stamina cost of 0 as well. A forgotten suggestion should remain flagged and a missing calculation should be reported as unavailable.
+- [ ] Keep default approval separate from item confirmation. Show the exact suggestions covered by a group approval. Neither approval can supply missing data. Check that saving a draft, closing and reopening it preserves both accepted and outstanding values.
+
+### Review changed values and their history
+
+- [ ] Have Paul confirm Frostbite at 6 kg. Then have Linus change Great Axe to 8 kg. In Game Lab, Frostbite should inherit 8 kg immediately and show **Needs review**. The game keeps 6 kg until the type change is published. Display **Weight · 6 kg → 8 kg · From Great Axe**, with **Review changes** and **Confirm changes**. Keep the approved gold value and unrelated inherited fields clear.
+- [ ] Repeat with a local weight override on another axe. If its weight stays the same, leave its review intact. Check a change to a shared skill or material that affects several items. Reopen review only for affected values and show any resulting change to calculated values.
+- [ ] Add a collapsible **Review history** section to the overview. Defer named attribution until [designer profiles](IDEAS.md#designer-profiles) can identify the user. With profiles, record who confirmed which values and when. Distinguish the reviewer from the contributor who changed the source. For example, show Paul's confirmation, Linus's later change to Great Axe with previous and current weight, and the next confirmation in chronological order. Verify history survives saving and reloading.
+- [ ] Show review status in the resource list and the existing **Filters** dropdown. Let designers find **Draft** (saved, awaiting confirmation), **Confirmed** (reviewed and complete), **Needs review** (previously approved values changed), **Defaults remaining** (suggestions still awaiting approval) and **Incomplete** (required data missing). Allow multiple outstanding issues to be visible together. Confirming inherited values alone must never label an incomplete item **Confirmed**.
+- [ ] Try Iron Great Axe and Steel Great Axe as confirmed items, Frostbite after the weight change, Executioner's Axe as a draft and Unfinished Warhammer with a missing requirement. Filter to items needing review, confirm the changed weight and check that Frostbite leaves that result once the change has been reviewed.
+
+## 3D model library and attachment points
+
+### Reuse a model or choose a predefined placeholder
+
+- [ ] Add **Game Data → 3D Models** for weapons and armour. Give each model a permanent ID, a name, an asset reference, compatible equipment categories, measured dimensions, attachment points and a **Placeholder** checkbox. Allow imported rough models to be marked as placeholders too. Show a preview and list the types and items using the model before editing it.
+- [ ] Start with a small library of predefined shapes. Check existing assets such as the great axe, sword, staff, shields, helm and cuirass for reuse. Fill gaps with simple models as needed. Leave procedural model generation for later. Allow the library to expand to consumables, quest items and environmental objects.
+- [ ] In the type editor, choose a library model or leave it unassigned. On a weapon or armour piece offer **Inherit**, **Custom model**, **Choose placeholder** and **None**. Show the effective model, its source and whether it is temporary, including when a type supplies a placeholder. **None** explicitly clears the model for this item. **Restore inherited** follows the type again.
+
+| Category | Suggested placeholders |
+| --- | --- |
+| Swords | Shortsword, longsword, greatsword |
+| Axes | Hand axe, great axe |
+| Blunt weapons | Mace, warhammer |
+| Polearms | Spear, halberd |
+| Ranged weapons | Bow, crossbow |
+| Magic | Staff, wand |
+| Shields | Round shield, large shield |
+| Other | Dagger, torch |
+
+### Attachment points and individual overrides
+
+- [ ] Store the default attachment points on the model. Let the type adjust them for its family and the item override individual settings. Show the source and **Reset** beside each value. Changing one grip on an item should leave the shared model and other items untouched. Verify that updates to other inherited points still reach the item.
+- [ ] Under **Model & Attachment**, put the property groups on the left and a rotatable, zoomable character preview on the right. Show named markers for the selected group. Drag or rotate a marker in the preview and fine-tune its position in centimetres and rotation in degrees. Include **Idle**, **Attack**, **Block**, **Draw** and **Sheathe** where available, plus **Reset**, **Save** and **Cancel**.
+- [ ] **Grip points** — Set primary hand position and orientation. For a two-handed weapon, show the second hand and allowed sliding distance. Check that the hands stay on the handle through the entire attack.
+- [ ] **Carrying positions** — Try back, left hip, right hip and a custom attachment. Adjust position and rotation. Preview drawing and sheathing to check for clipping through the body or other equipment.
+- [ ] **Functional points and collision** — Show only relevant markers and areas, such as a weapon tip, cutting edge, hammer impact area, projectile origin or magic effect origin. Display the damaging areas separately from the handle. Check a bow's arrow origin and a staff's spell origin in the preview.
+- [ ] Allow adjustments to overall scale, length, width and colour on a placeholder. Recalculate measurements and preview the matching grips and collision areas. Keep these saved model adjustments separate from temporary [Playtest reach experiments](#weapon-length-and-attack-reach). Continue to calculate reach from the resulting geometry and motion.
+
+### Warhammer and frost hammer examples
+
+- [ ] Assign the predefined Warhammer placeholder to a new two-handed type. Try a 140 cm total length, a 4 cm thick handle and a head 35 cm wide and 20 cm high. Measure the primary and secondary grips 20 cm and 65 cm from the bottom of the handle. Use the preview to check both hands and test contact against a dummy.
+- [ ] Create a two-handed frost hammer using that type. Increase the placeholder length by 15% to 161 cm, move the secondary grip and choose light blue. Verify that a second hammer still measures 140 cm and uses the original grip and colour. Reset one adjustment at a time and confirm all other choices are preserved.
+- [ ] In a separate trial, replace the original 140 cm placeholder with a finished Blender model. Preview the same animation side by side before accepting the change. Use the following sample measurements.
+
+| Measurement | Placeholder | Finished model |
+| --- | ---: | ---: |
+| Total length | 140 cm | 145 cm |
+| Primary grip | 20 cm | 20 cm |
+| Secondary grip | 65 cm | 65 cm |
+| Head width | 35 cm | 38 cm |
+
+- [ ] Show “The new model is 5 cm longer. Review attachment points, collision and attack reach.” Flag missing attachment points and local adjustments that need checking on the replacement. Compare the swing and impact against the same target, recheck affected items and refresh any outdated animation measurements. Keep the original setup if the designer cancels.
+
+### Saving, testing and publishing
+
+- [ ] Allow drafts at every stage. With no model, keep data editing and tests that need no geometry available. Explain why grip, reach and contact checks are unavailable. With a placeholder, enable visual Playtest and allow development builds with a visible warning.
+- [ ] Check the resolved model before publishing playable equipment. Accept an inherited or custom finished model with valid required attachments. Flag missing models and placeholders, including inherited ones, before a release build. Link directly to the setting that needs attention.
+
+## Animation tab and navigation from Game Data
+
+### Five main tabs
+
+- [ ] Open **Game Data** first. Keep **Character** for builds, equipment, proficiency and loadouts. Expand **Actions** into **Animation**, add **AI & Behaviour** for decision-making and keep **Playtest** for testing the result. Retire the separate **Combos** main tab once both of its tools have moved.
+- [ ] Move **Action Design** to **Animation**. Compare the end of Heavy Diagonal with the start of Underhand in full screen. Scrub across the transition, check hand positions, foot placement and swing direction, and explain how the second swing carries the first swing's momentum. Compare with repeating a strike from the same side, which may need time to bring the axe back.
+- [ ] Move **Chain Builder** to **Game Data**. Choose allowed follow-ups, requirements and benefits for each chain. Try allowing Heavy Attack → Underhand and giving the second strike a damage bonus. Open the pair in **Action Design** to review the transition. Verify that previewing a pair never unlocks a follow-up or changes its bonus.
+
+### What to edit where
+
+| Editor | What to change |
+| --- | --- |
+| Game Data | Skill names, descriptions, damage, stamina costs, traits, modifiers, statuses, application rules, moveset membership and the moveset assigned to a weapon or type |
+| Animation | Clip assignments, variations, phase timing, cancellation windows, movement and turning by phase, active hit windows, collision during the action, transitions and the timing of visual and sound effects |
+
+- [ ] Keep the animation summary in **Game Data** read-only. Link each row to **Animation** with **Open**. For Frozen Cleave, set frost damage and its application rules in Game Data. In Animation, line up axe contact, the frost particles and the impact sound. Check that changing the clip leaves damage, stamina cost and application rules intact.
+- [ ] Distinguish a **Moveset** containing assigned skills from an **Animation Set** supplying shared poses and movement. Try a Great Axe and Warhammer with different attacks and the same Heavy Two-Handed animation set. Changing the shared idle pose should leave both movesets intact.
+
+### Open the right selection
+
+- [ ] Under **Game Data → Weapons → Frostbite**, show **Animation & Moveset** with the following example links. Display the source and flag temporary or missing clips. Keep the selected item, filters, scroll position and unsaved draft when opening Animation and returning with **Back to item**.
+
+| Open from Frostbite | Initial selection in Animation |
+| --- | --- |
+| Moveset | Standard Great Axe, with all assigned actions visible |
+| Animation set | Heavy Two-Handed, with its stance and movement clips |
+| Light Attack | Horizontal Swing |
+| Heavy Attack | Heavy Diagonal with Explosive Diagonal selected |
+| Frozen Cleave | Heavy Diagonal marked as a placeholder for this skill |
+| Block | Raised Guard |
+| Parry | Deflection |
+
+- [ ] Open **Heavy Attack**. Show **Editing Frostbite → Heavy Attack** above the preview. Start with only Heavy Diagonal in the left list. Offer **Standard** and **Explosive Diagonal** in a variation dropdown. Hide the dropdown for a single version such as Heavy Overhead. Opening a skill without an animation should still target that skill and offer **Show compatible**.
+- [ ] Open **Standard Great Axe**. Start with **Selected moveset** and group Light Attack, Heavy Attack and Shaft Bash under Melee, Block and Parry under Defence, and Draw and Sheathe under Utility when assigned. Keep the moveset visible while switching actions. Opening a shared moveset directly should identify it by name. Opening it through Frostbite should retain the item as the default editing scope.
+
+### Animation categories and filters
+
+| Category | Examples |
+| --- | --- |
+| Melee | Slash, thrust, overhead attack, kick |
+| Ranged | Draw a bow, aim, fire, reload |
+| Magic | Cast, channel, release a spell |
+| Defence | Block, parry, dodge, counterattack |
+| Movement | Walk, run, strafe, jump, swim |
+| Utility | Draw a weapon, sheathe it, drink a potion, interact |
+| Reactions | Stagger, interruption, knockdown, death |
+| Idle & Stances | Relaxed stance, combat stance, weapon-specific poses |
+
+- [ ] Put the searchable list on the left, character preview and timeline in the centre and settings on the right. Keep **Collision**, **Visual effects** and **Sound** inside each relevant action. Try a sword's active edge during a swing and a fireball's release point during casting. Preserve playback controls, **Extend**, **Full screen**, explanations, default values, **Reset**, **Save** and **Cancel**.
+- [ ] Offer **Show → Selected skill / Selected moveset / Selected weapon / Compatible animations / All animations**. Choose the initial filter from the entry point. Add **Show compatible** and **Show all** shortcuts plus search and filters for weapon type, category, skeleton compatibility and placeholder status. Let designers return to the original selection in one step.
+- [ ] Keep browsing separate from editing. From Frostbite's Heavy Attack, widen the list, preview an alternative and return. Verify that browsing leaves the target, assignment and editing scope unchanged. Require an explicit selection to assign a different clip, then **Save** to keep it. **Cancel** restores the previous assignment.
+
+### Editing scope and shared changes
+
+- [ ] Keep **Editing scope** visible. From Frostbite's Heavy Attack offer **Frostbite only** by default, **Great Axe weapon type**, **Shared Heavy Attack skill** and **Original animation**. Explain who will receive each change. When opening a shared skill directly from Game Data, show the shared skill as the target and provide **Back to skill**.
+- [ ] Switch Frostbite alone from Standard to Explosive Diagonal. Verify that Iron Great Axe still uses Standard, unrelated inherited settings still update and **Restore inherited** removes only Frostbite's variation choice. Compare with changing the Great Axe type and check that local exceptions remain intact.
+- [ ] Before saving a shared edit, list affected users and preserved overrides. For example, “This animation is used by 14 weapons and 6 skills. Changes will affect everyone who inherits these settings.” Calculate the counts from actual links. Verify that cancelling leaves the shared animation and every user unchanged.
+
+## AI & Behaviour editor and reusable profiles
+
+### Open behaviour from Game Data
+
+- [ ] Give **AI & Behaviour** its own main tab. In Game Data, show a read-only behaviour summary and **Open behaviour editor** on the relevant definition. Open the selected source directly, show the editing scope and offer **Back to item** or **Back to skill**. Preserve the draft, selection and filters on return.
+- [ ] Try **Game Data → Weapon types → Great Axe**. Show the Heavy Two-Handed behaviour profile, a preferred distance of 1.8–2.4 m, a preference for heavy attacks and sweeping attacks against groups. Open the editor with Great Axe selected. Keep the behaviour profile separate from an animation set with the same name.
+- [ ] In **Overview**, select an NPC and inspect its combined behaviour. Show the source of each rule, why it is active or unavailable and a link to edit that source. Keep personality separate from proficiency. Test a reckless master swordsman who takes risks while still timing parries and managing stamina well.
+
+| Subtab | What to inspect or edit |
+| --- | --- |
+| Overview | Combined behaviour, sources and active overrides |
+| Combat | Aggression, positioning, attack selection and defence |
+| Movement | Pursuit, retreat, strafing and preferred distance |
+| Awareness | Vision, hearing, detection and threat assessment |
+| Social | Responses to players, allies, enemies and crimes |
+| Routines | Patrols, work, sleep and wandering |
+| Personality | Courage, caution, aggression and individual variation |
+| Coordination | Teamwork, protecting allies and group tactics |
+
+### Reusable profiles and sources
+
+- [ ] Create, assign, inherit and duplicate reusable behaviour profiles. Try Cautious Melee Fighter, Aggressive Melee Fighter, Defensive Shield Fighter, Ranged Skirmisher, Protective Healer, Cowardly Civilian and Territorial Animal. Allow a single local rule without requiring a new profile.
+- [ ] Show **Inherited behaviour** and **Local behaviour**. Offer **Add behaviour**, **Link existing behaviour**, **Override**, **Disable** and **Restore inherited**. Default to the source the designer opened. For Frostbite, offer **Frostbite only**, **Great Axe weapon type** and **Shared behaviour profile**. Preview affected users before saving a shared change.
+- [ ] Build an Orc Berserker with a great axe. Let Orc increase aggression, Berserker encourage risk at low health, Great Axe suggest distance and sweeping attacks, Master proficiency improve timing and selection, Reckless reduce retreat and the individual NPC protect a particular ally. Change one source at a time and inspect the difference.
+- [ ] Let each source contribute rules while relevant. Try a trait that favours structurally damaged targets, heavy armour that encourages blocking when available and a healing potion used below 30% health. Remove the source and verify that unrelated rules remain. Behaviour can suggest using an available skill. It cannot grant the skill or bypass its requirements.
+
+### Create an item rule on Frostbite
+
+- [ ] In **Game Data → Weapons → Frostbite**, show Great Axe as inherited behaviour with no additions or overrides. Open **AI & Behaviour** to see inherited rules for maintaining distance, sweeping groups, using heavy attacks against vulnerable opponents and avoiding attacks at low stamina.
+- [ ] Choose **Add behaviour**. Offer **Action** to propose a move such as Frozen Cleave, **Preference** to favour an existing option such as attacking frozen enemies, and **Restriction** to forbid a choice such as using fire attacks against fire-immune targets. Reuse existing properties, stats, statuses, tags and conditions.
+- [ ] Name the rule **Freeze vulnerable opponents**. Choose **Combat → Action → Use skill → Frozen Cleave**. Try High priority, 80% chance and a 10-second behaviour cooldown. Keep these separate from the skill's own cooldown, resource cost and chance to apply Frozen.
+
+| Target | Condition | Value |
+| --- | --- | --- |
+| Enemy | Health below | 50% |
+| Enemy | Does not have status | Frozen |
+| Self | Stamina above | 40% |
+| Enemy | Within range of | Frozen Cleave |
+
+- [ ] Provide **Add condition**, **Save as reusable behaviour** (off by default), **Save** and **Cancel**. Generate a readable summary such as “When an enemy in range has less than half health and is not frozen, consider Frozen Cleave if your stamina is above 40%.” Show chance and cooldown beside it.
+- [ ] Verify the rule stays on Frostbite alone. Promote it to a reusable rule and replace the local entry with a link. Confirm that it runs once. Disable and restore an inherited rule without changing other axes. Unequip Frostbite and check that its item rule disappears even if the NPC knows Frozen Cleave independently.
+
+### Teach a skill how to be used
+
+- [ ] Open **Game Data → Skills → Greater Heal → Open behaviour editor**. Keep the 150 health restored, 40 mana cost and 15-second cooldown in Game Data. In AI & Behaviour, prefer an injured ally below 40% health, enable **Avoid overhealing** and set High priority.
+- [ ] Grant Greater Heal through a class, weapon, proficiency reward and another independent source in separate trials. Check that the same guidance follows the skill. Verify that insufficient mana, an active cooldown or losing the last grant prevents use. Try a group preference on Frozen Cleave alongside Frostbite's item rule and inspect both contributions to the same action.
+- [ ] Try **Heavy Attack** against a staggered opponent in range with stamina above 40%, High priority, 85% chance and a 3-second behaviour cooldown. For a civilian attacked by a player, try **Flee towards nearest guard** with 100% chance. Show which conditions passed and whether a valid destination exists.
+
+### Scenario preview and Playtest
+
+- [ ] Set health to 30%, stamina to 65%, enemy distance to 2.1 m, enemy status to Exposed and nearby allies to two. Offer **Simulate decision**, **Run 100 simulations** and **Open in Playtest**. Show why each option was considered or rejected. Distinguish a rule's configured chance from how often an action was actually selected.
+- [ ] Example results from 100 trials might show 65 heavy attacks, 20 light attacks, 10 blocks and 5 retreats. Calculate results from the trials. Compare with the behaviour monitor and event history in Playtest using the same starting conditions.
+- [ ] Prepare a competing-behaviours trial where all four choices are possible. Give the NPC low health, a wounded ally, an exposed opponent and three enemies in reach of Frozen Cleave. Compare healing the ally, exploiting Exposed, retreating and striking the group. Use the [competing behaviours trial](#competing-behaviours-and-weighted-decisions) below to check how each choice is made.
+
+## Competing behaviours and weighted decisions
+
+Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide which choices can compete. Scores describe how useful each choice is right now. Decision variation controls how close an alternative must be to the best score to get a chance. Treat all numbers below as starting values for Playtest.
+
+### Check availability and priority first
+
+- [ ] In the Orc Berserker trial, allow healing an injured ally with enough mana, exploiting an Exposed enemy in range, retreating along a clear route and using Frozen Cleave against three nearby enemies. Set stamina high enough for Frozen Cleave but too low for Heavy Attack. Reject Heavy Attack for insufficient stamina and Parry because no attack is incoming. Show the reason beside each rejected action.
+- [ ] Check restrictions, targets, costs, cooldowns and whether the current action allows the requested transition. Group eligible actions by priority. Use the highest available category and compare candidates within it. Show when an unavailable higher priority leaves a lower category free to act.
+
+| Priority category | How to use it | Example to test |
+| --- | --- | --- |
+| Normal | Compare ordinary choices using scores and variation. | Attack, heal or reposition. |
+| Urgent | Take precedence over Normal while the emergency applies. | Avoid a lethal strike, protect a quest character or flee when morale breaks. |
+| Forced | Use sparingly. Act as soon as the game rules allow it. | Escape a burning building. |
+
+- [ ] Keep priority category separate from the numeric base score. A strong preference for healing can still compete with other Normal actions. Verify that even Forced behaviour respects physical limits, cancellation windows and the same combat costs as a player.
+
+### Score the Orc Berserker's choices
+
+- [ ] Put the four available options in Normal for this comparison. Add the situational adjustments to each base score, then show how class and personality change the decision. List each contribution once and let the designer open its source. Use the same starting conditions for a protective knight and test whether a stronger preference for protecting allies makes healing more likely.
+
+| Action | Base | Situation | Before class and personality | Berserker | Reckless | Final score |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Heal ally | 50 | +35 | 85 | −20 | 0 | 65 |
+| Exploit Exposed | 60 | +30 | 90 | +15 | +10 | 115 |
+| Retreat | 40 | +40 | 80 | −20 | −30 | 30 |
+| Frozen Cleave | 50 | +45 | 95 | +15 | +10 | 120 |
+
+### Controlled randomness
+
+- [ ] Explain **Decision variation** as “Increase this to let the NPC consider more alternatives. Lower it to favour the best-scoring choices.” At 20% variation the minimum score is 120 × (1 − 0.20) = 96. Keep Frozen Cleave at 120 and Exploit Exposed at 115. Exclude Heal ally at 65 and Retreat at 30.
+- [ ] Weight the remaining choices by their scores. In this example Frozen Cleave has 120 / 235 ≈ 51.1% and Exploit Exposed has 115 / 235 ≈ 48.9%. Show these chances alongside observed counts from repeated trials. They apply when both choices are eligible. Keep any earlier rule chance, such as Frostbite's 80%, visible separately. Set rule chances to 100% to isolate the weighted choice in this trial.
+- [ ] Compare 0% variation with 20%, then widen the range enough to admit healing. Check the exact cutoff, tied leaders, a single viable action, no available actions and no positive weights. Explain the fallback in the preview and avoid dividing by zero. Repeat a decision with the same random seed to reproduce it.
+
+### Decision quality and timing
+
+- [ ] Let general decision-making ability affect tactical choices and weapon proficiency improve decisions involving that weapon. Keep personality independent. Compare a reckless master and a cautious novice with the same equipment. Test the following presets separately from reaction time and animation timing.
+
+| Decision-making ability | Variation | Reassess every |
+| --- | ---: | ---: |
+| Poor | 50% | 1.0 s |
+| Average | 30% | 0.6 s |
+| Skilled | 20% | 0.4 s |
+| Exceptional | 10% | 0.2 s |
+
+### Configure and test Frozen Cleave
+
+- [ ] In **AI & Behaviour → Combat → Frozen Cleave**, choose Normal and base score 50. Provide **Add adjustment** using existing conditions and modifiers. Show the target, condition, signed change, source and running total. Explain that both enemy-count bonuses apply at three enemies, giving +45 before class and personality.
+
+| Condition | Score adjustment |
+| --- | ---: |
+| At least two enemies in reach | +20 |
+| At least three enemies in reach | +25 |
+| Target already Frozen | −40 |
+| Target vulnerable to frost | +30 |
+| Own stamina below 30% | −20 |
+
+- [ ] Test these adjustments separately from Frostbite's stricter item rule. If that rule requires an unfrozen target and more than 40% stamina, explain why the Frozen and low-stamina penalties cannot affect that rule. Compare excluding an option with simply making it less attractive.
+- [ ] Under **Advanced**, try a 2-second decision cooldown and **Allow interruption** enabled. Explain what can trigger reconsideration. Keep the decision cooldown distinct from the example item's 10-second behaviour cooldown and the skill's own cooldown. Offer **Simulate decision**, **Save** and **Cancel**.
+- [ ] In Playtest, watch for rapid switching between attacking, retreating and attacking again. Compare a skilled fighter who spots danger in time to cancel with a novice who recognises it too late. Log the preferred response and whether the current phase permits it. Use the same cancellation rules as players and keep involuntary interruption from incoming hits separate.
+
+## AI commitment, reaction time and personality
+
+- [ ] In **AI & Behaviour → Decision Making → Commitment**, distinguish three questions. **Decision commitment** asks whether the NPC wants to change its plan. **Reaction time** determines when it can respond to something it noticed. **Physical commitment** checks whether the current animation allows the intended move at that moment. Link to the cancellation settings in **Animation**.
+- [ ] Show the source, default, current value and a plain-language explanation for each setting. Offer **Reset**, **Save** and **Cancel**. Use the following values as Playtest starting points.
+
+| Setting | Example | What to test |
+| --- | ---: | --- |
+| Commitment bonus | 25 points | Give the current action a temporary advantage over alternatives. |
+| Minimum commitment | 0.3 s | Give a plan time to start before switching for an ordinary reason. |
+| Bonus decay time | 1.5 s | Gradually reduce the advantage so a better plan can take over. |
+| Target commitment | 30 points | Make the NPC less likely to switch targets over a small difference. |
+| Base reaction time | 350 ms | Delay the response to a noticed threat. |
+| Reaction variation | ±15% | Try slightly earlier and later reactions to the same cue. |
+| Reassessment interval | 400 ms | Set how often the NPC reviews its plan under ordinary conditions. |
+
+### Staying with a plan or switching targets
+
+- [ ] Isolate the 25-point action bonus by turning off target commitment and decision variation. While approaching player A, compare continuing at 80 + 25 = 105, switching to player B at 90 and retreating at 40. Keep attacking A. Now give B the Exposed status and raise the score to 130. After minimum commitment, check that the NPC wants to switch and verify whether the move is physically possible.
+- [ ] Repeat with the bonus decaying, then enable target commitment separately. Show both adjustments in the score breakdown. Check that the NPC can change tactics against the same target without accidentally losing its preference for that target.
+- [ ] Provide separate switches for reconsidering when threatened, when the target becomes invalid and when an ally is endangered. Let urgent behaviour override ordinary decision commitment. A vanished target should stop being eligible immediately. Recheck the intended response after the reaction delay and respect the current cancellation rules even in an emergency.
+
+### Physical commitment and reaction time
+
+- [ ] Test Heavy Attack with a sample setup that allows Dodge or Parry in preparation, selected defensive actions in early windup, fewer options in late windup, no voluntary cancellation during the active swing and a return of defensive options in recovery. Use the actual skill's phase and cancellation settings for every trial. Check the same action, direction, costs and timing for the player and the sparring partner.
+- [ ] Start an attack that will connect 600 ms after the NPC detects it. For this comparison, disable reaction variation and allow the threat to prompt immediate reconsideration. Measure time left to begin the response. Check whether the required cancellation window is still open and whether the defence can become active before impact.
+
+| Opponent | Reaction time | Time remaining before contact |
+| --- | ---: | ---: |
+| Inexperienced recruit | 500 ms | 100 ms |
+| Regular soldier | 350 ms | 250 ms |
+| Veteran knight | 220 ms | 380 ms |
+| Master swordsman | 150 ms | 450 ms |
+
+- [ ] Repeat with variation enabled. Show detection, reaction and the next routine review separately on the timeline. Check whether a skilled opponent can cancel in time while a slower opponent has to finish the swing. Keep voluntary cancellation separate from an incoming hit interrupting the attack.
+
+### Personality and commitment
+
+| Personality | Behaviour to compare |
+| --- | --- |
+| Reckless | Finish a risky attack more often. |
+| Cautious | Abandon an unsafe attack more readily. |
+| Stubborn | Keep pursuing the same target. |
+| Disciplined | Stay focused on an assigned objective. |
+| Protective | Break off an attack to help an endangered ally. |
+| Cowardly | Give up the fight sooner when threatened. |
+
+- [ ] Compare a stubborn master swordsman who sees danger early and deliberately continues with a recruit who wants to parry but reacts too late. Keep the incoming attack identical. In **Playtest → Behaviour monitor**, explain whether the NPC preferred to continue, reacted too late or was physically unable to change actions.
+
+### Behaviour monitor example
+
+| Time in seconds | Event |
+| ---: | --- |
+| 12.10 | Heavy Attack selected. |
+| 12.35 | Incoming attack detected. |
+| 12.57 | Reaction completed after 220 ms. Parry preferred. |
+| 12.57 | Parry cancellation window already closed. Heavy Attack continues. |
+| 12.82 | Hit received. The impact interrupts Heavy Attack. |
+
+- [ ] Add a comparison scenario for deciding whether to take a hit. An armoured Berserker is about to land a heavy blow when a player threatens a light dagger strike. Compare with an agile fighter. Inspect estimated incoming damage, structural damage, interruption risk, remaining health, the likely benefit of finishing the attack, personality and experience. Try a feint and a teammate's follow-up. Leave the risk calculation open for discussion.
+
+## Game Data categories, layout and filters
+
+### Left menu
+
+- [ ] Use **Core**, **Content**, **Systems** and **Assets** as the four expandable groups inside Game Data. Keep navigation dedicated to resource categories. Limit the tree to three levels, highlight the selected category and allow scrolling. Leave favourites, recent items, saved filters and a second search box out of this first layout.
+- [ ] Try the following category map. Treat it as a design for the full library. Review the placement of character definitions before finalising the menu.
+
+| Group | Category | Examples |
+| --- | --- | --- |
+| Core | Types | Weapon types, armour types, accessory types, consumable types, ammunition types |
+| Core | Materials | Iron, steel, mithril, leather, wood |
+| Core | Stats | Attributes, combat stats, resistances, stat sets, resource pools |
+| Core | Traits | Functional traits and their configurable parameters |
+| Core | Tags | Shared classifications |
+| Core | Character foundations | Races, classes, subclasses |
+| Content | Equipment | Weapons, armour, accessories, shields |
+| Content | Items | Consumables, ammunition, crafting ingredients, quest items |
+| Content | Skills | Active and passive skills |
+| Content | NPCs | Combat and non-combat NPC definitions and templates |
+| Content | Environment | Interactive objects, surface types, environmental hazards |
+| Systems | Effects | Effects, statuses, modifiers |
+| Systems | Logic | Conditions, triggers, requirements |
+| Systems | Combat | Movesets, Chain Builder, combat rules |
+| Systems | Progression | Proficiency profiles, skill pools, levelling |
+| Systems | Calculations | Formulas, calculation profiles, stacking groups, limits, diminishing returns |
+| Systems | Economy | Currencies, valuation, merchant rules |
+| Assets | 3D Models | Model library, placeholders, attachment points |
+| Assets | Icons | Inventory, skill and status icons |
+| Assets | Audio | Sound effects and sound collections |
+| Assets | Visual effects | Particles, magical effects and impact effects |
+
+- [ ] Compare **Core → Character foundations** and **Content → NPCs** with a single **Content → Characters** branch for races, classes, subclasses, NPCs and character templates. Give each definition one home. Keep individual builds, loadouts and proficiency scores in **Character**.
+- [ ] Find Great Axe under **Core → Types → Weapon types**, Frostbite under **Content → Equipment → Weapons** and Frozen under **Systems → Effects → Statuses**. When creating a weapon, allow a missing type or material to be created inline. Return to the weapon draft with the new definition selected and verify that it appears under Core.
+- [ ] Keep animation editing in **Animation**, behaviour profiles, personality, strategy and perception in **AI & Behaviour**, and temporary experiments in **Playtest**. Preserve links from the relevant Game Data definitions to those editors.
+
+### Three-panel layout
+
+- [ ] On the left, expand **Content → Equipment** and select **Weapons**. In the centre, show the category name, a persistent search field for that category, one **Filters** button, **+ New** and the scrollable list. Try Iron Great Axe, Steel Great Axe, Frostbite and Executioner's Axe. Keep individual weapon types out of the navigation tree.
+- [ ] Select Frostbite and show a compact overview on the right. Try its name, 3D preview, Great Axe type, Mithril material, 6 kg weight, **Edit** and **Duplicate**. Switch to Steel Great Axe and verify the preview and both actions follow the selection. Keep the final overview contents open for review.
+- [ ] Check the empty list and no-results cases. Clear the previous selection and overview when that item is no longer visible. Keep **+ New** available in an empty category and make it easy to clear filters or search when nothing matches.
+
+### One Filters dropdown
+
+- [ ] Open **Filters** in a floating panel above the list. Keep the navigation and list in place. In **Filter weapons**, start Wielding, Combat method, Weapon type, Material and Rarity at **All**. Include checkboxes for **Missing model**, **Missing animations** and **Incomplete definitions**. Put **Reset** and **Apply** at the bottom.
+- [ ] Choose **Great Axe**, **Mithril** and **Missing model**, then apply. Show only weapons matching all three criteria and label the closed button **Filters (3)**. Keep search visible. Try searching for Frostbite within those results. Keep filter controls and individual filter labels inside the dropdown.
+- [ ] Reopen the dropdown to inspect or adjust the selection. Let **Reset** restore the panel defaults and **Apply** update the list. Provide a small **×** beside the closed button to clear all active filters in one step. Keep the separately entered search text intact.
+- [ ] Remember applied filters separately for each category during the session. Switch from Weapons to Armour, filter by Chest and Plate, then return to Weapons. Verify that **Filters (3)** and the previous weapon results return without armour criteria leaking into the list.
+- [ ] Adapt the dropdown to the selected category. Try the examples below and keep choices inside the dropdown even when a category has only two filters.
+
+| Category | Example filters |
+| --- | --- |
+| Weapon types | Wielding, combat method |
+| Armour | Slot, armour type, material |
+| Skills | Active or passive, category, compatible weapon type |
+| NPCs | Combat or non-combat, type, race. Try Combat and Demon together. |
+| Traits | Category, compatible resources |
+| Statuses | Beneficial or harmful, category |
+| Materials | Material category, compatible equipment |
+| 3D Models | Category, compatibility, placeholder status |
+
+## Final team review
+
+- [ ] **Review every Game Lab interface for consistency.** Include screens added after [Phase 4](#phase-4--interface-and-creation). Compare how the same task works across screens. Reuse the same layout, labels, controls and behaviour wherever the task is the same. Record which differences serve a specific need and which should be brought into line.
+- [ ] **Review and revise the override and priority rules together.** Walk through Erik wielding Frostbite while a ring, an aura, an activated ability and a curse compete to set the same base damage. Decide when the strongest value wins, whether negative effects always take priority, and when a forced override can take over. Check ties and what returns when an effect expires. Record the team's decisions before revising the [Step 11 rules](README.md#stat-calculations-rpg-158) and their tests.
+- [ ] **Review the formula library after the gameplay systems are in place.** Research useful calculations for actual design tasks, check what Godot and shared gameplay code already cover, and keep a small set of worthwhile templates. Give each a purpose, when to use it, invented starting values, a worked example and an optional explanation. Verify the results against the supported gameplay paths.
