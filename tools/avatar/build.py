@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from anatomy import KNEE_LIFT, unit
 from body import build_body
 from face import details
+from rigid_weights import pack_rigid_weights
 import hair_rig
 from surface import Topology, normals, relax_region
 from wardrobe import clothes, validate_seams
@@ -164,8 +165,9 @@ features = details(body["Face"])
 facial_occlusion(body, features["Eyes"])
 for name, part in {**body, **outfit, **features}.items():
     emit(name, part)
+target = Path(__file__).resolve().parents[2] / "player" / "human.glb"
 bpy.ops.export_scene.gltf(
-    filepath=str(Path(__file__).resolve().parents[2] / "player" / "human.glb"),
+    filepath=str(target),
     export_format="GLB",
     export_animations=False,
     export_yup=True,
@@ -174,3 +176,4 @@ bpy.ops.export_scene.gltf(
     export_try_sparse_sk=True,
     export_vertex_color="ACTIVE",
 )
+pack_rigid_weights(target)

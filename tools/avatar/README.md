@@ -4,7 +4,7 @@ The game, inventory, character editor and co-op players use [human.glb](../../pl
 
 ## Rebuild the assets
 
-Run these commands from the repository root with Blender 5.3 and Godot 4.8. Change the generator and commit the regenerated assets. Blender includes the required NumPy version.
+Run these commands from the repository root with Blender 5.3 and Godot 4.8. Change the generator and commit the regenerated assets. Blender includes the required NumPy version. The build packs rigid bone weights as normalized bytes in `human.glb`. It keeps floating-point weights on any surface that blends bones.
 
 ```sh
 # Bake skin relief, facial lines, muscle shading and hair fibres after changes to those maps.
