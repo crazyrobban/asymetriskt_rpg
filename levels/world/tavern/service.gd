@@ -96,7 +96,10 @@ func _chime(seconds: float) -> void:
 
 
 func _roster_changed() -> void:
-	if not _lobby.level or local_id != 1:
+	# The host sends its roster and the next tab snapshot as separate
+	# messages. A guest can render between them. Immediately release the
+	# absent seat and mug on every peer using the confirmed roster.
+	if not _lobby.level or not _lobby.session.players.has(local_id):
 		return
 	var changed := false
 	for id: int in tab.coins.keys():
@@ -105,7 +108,10 @@ func _roster_changed() -> void:
 			tab.remove(id)
 			changed = true
 	if changed:
-		_publish(0)
+		if local_id == 1:
+			_publish(0)
+		else:
+			_present(0)
 
 
 func checkpoint() -> Dictionary:
