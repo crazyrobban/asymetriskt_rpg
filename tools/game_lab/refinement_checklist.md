@@ -787,14 +787,37 @@ Step 12B decision 3. Assign at most one primary group per effect. Resolve the st
 - [ ] Under **Game Data → Effects**, select a group or create one inline. Show which rules apply to the contribution. Link to the status for its own stack and timer settings when available.
 - [ ] Explain each setting with a live example, default, current value and reset button. Preview the old and new results side by side. **Save** updates the draft, **Cancel** discards edits and publishing remains separate.
 
+- [ ] While creating a slow or a slow group, suggest **Movement Slows** by default. Keep the settings individually editable. Offer **View stacking rules** and **Compare with existing slows**. Put the full summary and examples behind an information button. Avoid a mandatory questionnaire.
+- [ ] Explain when to keep the suggested group and when to create another. Chilled reacting to fire needs a trigger and an effect. Changing its own stack limit belongs on Chilled. Cold slows needing a separate cap or combining independently of physical slows can justify a new group. Keep classification tags independent of the primary stacking group.
+- [ ] Preview the consequences before choosing **Keep existing group** or **Create separate group**. For example, Chilled at 30% and Crippled at 40% give 40% when the strongest wins in one group. Separate groups give 58% only if each reduces the remaining speed. Use the actual configured rules where supported. Clearly label illustrative calculations. Leave final movement limits to the stat system.
+
 Step 12B decision 4 moves to [Step 14](#status-stacking-and-reapplication). Repeated applications inherit their defaults from the status.
 
 Step 12B decision 5. Offer **Strongest wins**, **Weakest wins**, **Add together**, **Remaining percentage**, **Boost strongest**, **Average**, **Newest wins** and **Oldest wins**. Support local and reusable custom formulas, visual editing from a built-in method, reset, automatic worked examples, explanations and side-by-side comparisons.
 
-- [ ] Give formulas the strongest, weakest, total, average, count, total excluding the strongest, newest and oldest of the selected contributions. Label the count **Contributions**. Three Chilled stacks worth 15% each supply one 45% value. With Frostbound at 40%, a group considering both sees two values. Show the underlying stacks in the explanation.
+- [ ] Give formulas the strongest, weakest, total, average, count, total excluding the strongest, newest and oldest of the selected contributions. Name what counts in context. For a slow group, show **Different slow statuses** and explain that multiple stacks of one status count once. Three Chilled stacks worth 15% each supply one 45% value. With Frostbound at 40%, a group considering both sees two values. Show the underlying stacks in the explanation.
 - [ ] For Step 12B, preview Chilled at 15%, 30%, 45% and 30% against a constant 40% Frostbound. **Strongest wins** should show 40%, 40%, 45% and 40%. Repeat with actual applications and expiry in Step 14.
 
-Step 12B decision 6, scope agreed. A group can limit how many contributions count and cap their combined strength. Preserve the underlying values. Suppression affects only the contribution to this calculation. Recalculate when inputs change. Discuss selection at the limit and fixed or dynamic limits separately. Keep the question of grouping contributions by source separate from how one status handles repeat hits.
+**Shared calculation decision — Option C.** Share the numerical calculation between groups and [individual status stacks](#status-stacking-and-reapplication). Reuse the formula engine, allow independent settings at each level, preserve the original values, generate explanations from the actual calculation and apply the final combined result exactly once. Use example inputs in 12B. Step 14 owns status instances, repeat hits and timers.
+
+**Step 12B decision 6A — Option C.** Reuse [shared selection rules](selection_and_targeting.md) for active values on one target. Count all eligible values by default. Suggest ordering from the calculation method, collapse advanced priorities, allow multiple ordered priorities, break ties consistently, reconsider skipped values when inputs change, explain each inclusion or omission, offer reset to Automatic and hide redundant settings when the calculation already picks a winner. Preserve distinct grant identities. A skipped value stays active for other purposes.
+
+**Step 12B decision 6B — Option C.** Support fixed defaults and gameplay modifiers for suitable numerical settings. Test the number of different statuses that can count, the maximum combined slow and how much of each additional slow applies. Keep changes to the calculation method itself outside this step.
+
+1. Supply fixed base values that work without any modifiers.
+2. Default each suitable numerical setting to **Automatic** and show whether it currently accepts modifiers.
+3. Let designers choose **Allowed** or **Locked** for each setting and reset it to **Automatic**.
+4. Preserve shared settings and original inputs. Calculate effective values separately for each affected target.
+5. Recalculate when modifiers change or expire. Check that removing a bonus restores the previous limit.
+6. Ignore locked or incompatible changes and explain why. Keep unrelated effects active.
+7. Prevent direct and indirect calculation loops, including a result changing its own limit.
+8. Enforce technical bounds and any absolute safety limits set by the designer.
+9. Reuse shared modifier calculations and inspection. Show the base, sources, changes, limits and result.
+10. Collapse advanced settings by default. Keep active overrides and problems visible.
+
+- [ ] Preview a 45% slow plus a 40% slow at one quarter strength. Show 55% before the 50% cap. Raise the cap by 15 percentage points for one target and verify 55% there and 50% on a second target. Lock the cap or remove the bonus and verify 50% on both.
+
+**Step 12B decision 6C — Open.** When several characters slow one target, whose modifiers can change the shared rules? Distinguish bonuses to one character’s own slow from changes that benefit everyone. Check the result in both application orders and after one source expires.
 
 - [ ] Apply Frostbite (20% slow), Ice Nova (30%) and Frozen Ground (40%) in Cold Slow. With **Strongest wins**, show 40% and explain why the others are suppressed. Test whether a still-active 30% slow takes over when 40% expires. Apply Crippled from Physical Slow separately and preview the final movement limit after both groups contribute.
 
@@ -804,7 +827,8 @@ Run Step 12B.1 after stacking groups and before calculation profiles. Review the
 
 - [ ] Walk through each Game Lab editor without the guide. Record unclear labels, settings, summaries, warnings, validation errors and confirmations. Track the proposed wording and verify the result in context.
 - [ ] Keep familiar labels such as **Weight** and **Duration** short. Phrase relationships as sentences with the value and unit in place. Try **Each additional slow applies at [25%] of its normal strength.**
-- [ ] Name what each control counts. Check that a designer can distinguish **Chilled can stack up to [3] times** from **Up to [2] active slows can affect this target together**. Use consistent terms across editors, previews and explanations.
+- [ ] At each creation step where an existing definition could serve the same purpose, check that designers can see what exists, what it does, when to reuse it and when a new definition makes sense. Offer an optional comparison showing what each choice changes. Keep ordinary settings understandable without opening help.
+- [ ] Name what each control counts and what counts as one. Compare **Chilled can stack up to [3] times** with **How many different slow statuses can affect the target at the same time?** Adapt the question to the group, for example **How many different cold slow statuses can affect the target at the same time?** Explain that three stacks of Chilled count as one status. Use consistent terms across editors, previews and explanations.
 - [ ] Provide short hints for unfamiliar settings and optional worked examples using the current values where possible. Label invented values. Show that a 20% slow at 25% strength adds **5 percentage points**. Check that the summary explains the outcome, scope and how to reset an override.
 - [ ] Have someone try the Frostbite and Ice Nova example without prior discussion. Ask them to predict the result, change a setting, explain the difference and restore the original value. Record misunderstandings and recheck revised text.
 - [ ] Carry the agreed wording conventions into [AGENTS.md](../../AGENTS.md#game-lab-beta) and the [Game Lab usability guidelines](README.md#game-lab-usability) for future editors.
