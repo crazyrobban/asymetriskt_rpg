@@ -233,6 +233,7 @@ func check_rig() -> void:
 	var male := Model.new("Mage", {"eye_size": 100})
 	root.add_child(male)
 	check_morphs(male.human._face.mesh)
+	check_lip_profile()
 	check_face_controls(male)
 	check_volume(male.human)
 	check_arm_motion()
@@ -394,6 +395,43 @@ func check_face_controls(actor: Model) -> void:
 						check(is_equal_approx(part.get_blend_shape_value(index), expected),
 								"%s %s lost slider %s at %s" % [gender, part.name, key, look[key]])
 	rig.apply("Mage", actor.appearance)
+
+
+# Use the same rest coordinates as lip_surface to track both edges of the
+# mouth while the live rig combines a saved appearance with each expression.
+func check_lip_profile() -> void:
+	var actor := Model.new("Rogue", {"gender": "Female"})
+	root.add_child(actor)
+	var face := actor.human._face as MeshInstance3D
+	var arrays := face.mesh.surface_get_arrays(0)
+	var base: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var rest: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var center := PackedInt32Array()
+	for i in rest.size():
+		if absf(rest[i].x - 0.5) <= 0.002 and absf(rest[i].y - 1.610) <= 0.010 and base[i].z < -0.10:
+			center.append(i)
+	for fullness in [0, Appearance.FACE_REST.lips, 100]:
+		actor.appearance.lips = fullness
+		actor.human.apply("Rogue", actor.appearance)
+		for expression: float in [-0.73, 0.0, 1.0]:
+			actor.human.set_focus(expression)
+			var mesh := face.bake_mesh_from_current_blend_shape_mix()
+			var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var upper_edge := INF
+			var lower_edge := -INF
+			var upper_depth := 0.0
+			var lower_depth := 0.0
+			for i in center:
+				if rest[i].y > 1.610:
+					upper_edge = minf(upper_edge, points[i].y)
+					upper_depth = maxf(upper_depth, -points[i].z)
+				else:
+					lower_edge = maxf(lower_edge, points[i].y)
+					lower_depth = maxf(lower_depth, -points[i].z)
+			var label := " at fullness %s and focus %s" % [fullness, expression]
+			check(upper_edge <= lower_edge, "Gap at the lip seam" + label)
+			check(upper_depth > lower_depth, "Lower lip projected past the upper lip" + label)
+	actor.free()
 
 
 func check_morphs(mesh: ArrayMesh) -> void:

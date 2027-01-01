@@ -24,7 +24,7 @@ void fragment() {
 			+.128*sin(74.*a+sin(36.*a)+r*7.+rings);
 	float fine = 1.-smoothstep(.075,.205,length(fwidth(p)));
 	float inner = r+.05*sin(25.*a+3.*sin(18.*a))+.055*rings;
-	vec3 color = mix(swatch(iris.rgb),vec3(.264,.297,.323),female ? .402 : .299);
+	vec3 color = mix(swatch(iris.rgb),vec3(.264,.297,.323),female ? .336 : .299);
 	color *= 1.0+.51*p.y+fine*(fibres+.064*rings);
 	color = mix(color, vec3(.48,.34,.173), .51*(1.-smoothstep(.41,.67,inner)));
 	color *= 1.-.68*smoothstep(.76,1.01,r+.022*rings);
@@ -65,16 +65,16 @@ void fragment() {
 		float d = p.y-mix(top,bottom,closed);
 		float lower = bottom-p.y;
 		duct = smoothstep(1.33,1.98,-x+.32*p.y);
-		white = mix(vec3(.724,.707,.69),vec3(.572,.284,.255),.30*corner+.69*duct);
+		white = mix(vec3(.724,.707,.69),vec3(.572,.284,.255),.42*corner+.57*duct);
 		// Thin capillaries run in from the corners and fade before the iris.
 		float strand = sin(9.7*p.y+sin(4.3*p.x+.8)+.53*cos(7.*p.x)+1.4*x);
 		white.gb *= 1.-.083*fine*corner*smoothstep(.94,1.,strand);
 		meniscus = exp(-169.*lower*lower);
 		water = 1.-smoothstep(-.31,-.025,lower);
-		float light = smoothstep(-.13,1.57,d);
-		shadow = mix(.113+.844*light,.273+.468*light,smoothstep(.94,1.10,r));
-		shadow *= .83+.17*smoothstep(-.05,.41,lower);
-		shadow *= 1.-.21*corner;
+		float light = smoothstep(-.21,1.43,d);
+		shadow = mix(.103+.744*light,.233+.560*light,smoothstep(.94,1.10,r));
+		shadow *= .60+.40*smoothstep(-.096,.311,lower);
+		shadow *= 1.-.31*corner;
 	} else {
 		white = mix(vec3(.71,.681,.641),vec3(.61,.282,.243),corner);
 		water = smoothstep(.69,1.06,p.y+.074*abs(p.x));
@@ -109,7 +109,7 @@ void fragment() {
 		vec2 gleam = (q-vec2(-.36,-.208))/vec2(.191,.052);
 		reflection *= .96;
 		reflection += sky*(.012+.033*broken)+.078*exp(-dot(gleam,gleam));
-		reflection += .205*meniscus*(.29+.71*speck)+.044*duct*speck;
+		reflection += .164*meniscus*(.29+.71*speck)+.044*duct*speck;
 		reflection *= 1.-smoothstep(.24,.89,closed);
 	}
 	ROUGHNESS = .239;

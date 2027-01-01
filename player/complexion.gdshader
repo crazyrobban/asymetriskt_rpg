@@ -78,6 +78,56 @@ float healed_cut(vec2 p, inout vec3 pigment) {
 	return 0.187*edge-0.414*groove;
 }
 
+// The mouth is measured on the undeformed face in millimetres. Use the same
+// borders through width, fullness and expression changes, even in profile.
+float lip_surface(vec2 p, float front, vec3 grain, vec3 mottling,
+		inout vec3 pigment, inout float cavity, inout float relief, inout float gloss) {
+	float x = abs(p.x);
+	float y = -p.y;
+	float fine = 1.-smoothstep(.26,1.05,fwidth(p.x));
+	if (front <= 0. || x > 52. || y < 44. || y > 108.) {
+		return 0.;
+	}
+	vec2 point = vec2(x,y);
+	float column = exp(-.092*(x-5.35)*(x-5.35));
+	float bow = 66.31 + .0087*x*x - 1.38*column;
+	float roll = 86.27 - x*x*(.0091+.000017*x*x);
+	float edge = min(y-bow,roll-y) + .49*mottling.g;
+	float span = front*(1.-smoothstep(20.2,25.9,x));
+	float body = span*smoothstep(-1.36,1.63,edge);
+	float lower = smoothstep(74.1,77.4,y);
+	float margin = span*exp(-1.27*(y-bow+.61)*(y-bow+.61));
+	float seal = span*exp(-.125*(y-75.35)*(y-75.35));
+	float corners = front*patch(point,vec2(22.9,75.4),vec2(3.43,3.25));
+	float groove = front*patch(point,vec2(2.67,62.1),vec2(6.6,5.23));
+	float fold = front*patch(point,vec2(0.,87.9),vec2(12.,4.7));
+	// A deeper shade on the top plane and a soft, warm edge under the lower lip.
+	vec3 tint = mix(vec3(1.019,.977,1.029),vec3(.861,.833,.867),lower);
+	tint *= mix(vec3(1.),vec3(.94,.51,.61),lip_tint*mix(.56,1.,lower));
+	pigment *= mix(vec3(1.),tint,body);
+	// Give the raised bow a narrow rim and shade the corners of the mouth.
+	float wing = front*patch(point,vec2(15.7,70.9),vec2(4.97,3.77));
+	pigment *= 1.-wing*vec3(.114,.173,.187);
+	pigment *= 1.-groove*vec3(.163,.241,.254)-fold*vec3(.091,.164,.236);
+	pigment *= 1.+margin*(1.-smoothstep(2.7,11.,x))*vec3(.119,.108,.096);
+	float centre = span*patch(point,vec2(0.,69.9),vec2(3.85,2.22));
+	pigment *= 1.-centre*vec3(.205,.294,.311);
+	pigment *= 1.-seal*mix(vec3(.332,.562,.574),vec3(.172,.269,.288),smoothstep(5.,17.,x));
+	pigment *= 1.-corners*vec3(.397,.565,.61);
+	cavity += .78*groove+.98*seal+.91*corners+.37*margin;
+	// Break up the reflection on the lower lip. Fade the creases before a
+	// pixel covers more than one, so highlights stay still at play distance.
+	float bands = p.x*(.49-.007*(y-81.)) + .135*sin(.98*p.x) + .237*mottling.g;
+	float crease = .5+.5*cos(TAU*bands+.65*grain.r);
+	float ridges = (crease*crease-.34)*fine;
+	float light = body*patch(point,vec2(3.98,79.86),vec2(5.48,1.23));
+	float cleft = body*patch(point,vec2(0.,80.1),vec2(.65,3.6));
+	pigment *= 1.+.014*ridges*body+light*(1.+1.06*ridges)*vec3(.129,.259,.303)-.127*cleft;
+	relief += .035*margin + body*(.006+.029*lower)*ridges - .041*cleft;
+	gloss += light*(1.12+.83*ridges);
+	return body;
+}
+
 void fragment() {
 	vec2 p = (UV2-vec2(.5, 1.685))*1000.0;
 	vec2 side = vec2(abs(p.x), p.y);
@@ -134,21 +184,23 @@ void fragment() {
 			float zone = (.59*cheek+.71*bridge)*front;
 			pigment *= 1.+blood*vec3(.035,-.054,-.066)*front;
 			pigment *= 1.-zone*pores*vec3(.215,.247,.302);
-			pigment *= mix(vec3(1.),vec3(.987,.993,1.021),soft_skin);
-			warm = flush*(.81*cheek+.82*pad+.435*bridge)*(1.+blood);
+			pigment *= mix(vec3(1.),vec3(.977,.977,1.006),soft_skin);
+			warm = flush*(.69*cheek+.89*pad+.288*bridge)*(1.+blood);
 			relief -= .086*zone*pores;
 			gloss -= .71*zone*pores;
 			float planes = patch(side,vec2(52.,-16.),vec2(18.,11.));
-			pigment *= 1.+front*planes*vec3(.044,.045,.045);
+			pigment *= 1.+front*planes*vec3(-.051,-.041,-.027);
 			// Give the lower lid a gradual transition into the cheek.
 			float eye_bag = patch(side,vec2(31.,-13.),vec2(23.,10.));
 			float lower = patch(side,vec2(31.,-9.),vec2(15.,3.7));
-			pigment *= 1.+front*(eye_bag*vec3(.031,.057,.086)-lower*vec3(.064,.112,.13));
+			pigment *= 1.+front*(eye_bag*vec3(.018,.04,.055)+lower*vec3(.036,.024,.041));
 		}
 		float brow = patch(side,vec2(31.,4.),vec2(27.,7.));
 		pigment *= 1.0 - front*(.088*socket+.138*brow)*(female ? .58 : 1.);
 		pigment *= mix(vec3(1.0),vec3(1.04, .82, .741),warm*front);
-		pigment *= mix(vec3(1.0),vec3(.89,.46,.54),lip*lip_tint*front);
+		if (!female) {
+			pigment *= mix(vec3(1.0),vec3(.89,.46,.54),lip*lip_tint*front);
+		}
 		// Use surface UVs so the size of each freckle follows the bridge of the nose.
 		vec2 local = UV*2048.0+vec2(grain.r,mottling.r)*2.1;
 		float specks = spots(local/8.87)+.68*spots(local/5.99)+.64*spots(local/3.8);
@@ -185,23 +237,29 @@ void fragment() {
 		nostril *= smoothstep(111.,118.,depth)*(1.-smoothstep(126.,134.,depth));
 		nostril = smoothstep(.052,.51,nostril);
 		if (female) {
-			nostril *= 1.0-smoothstep(10.,15.4,side.x);
-			nostril *= smoothstep(2.4, 6.7, side.x);
-			float opening = patch(side,vec2(9.4,-47.1),vec2(5.1,2.17));
-			nostril = max(1.33*opening*front,nostril);
+			// Give the opening a curved roof. Let the alar wing and sill
+			// catch light, even when viewed from the side.
+			float arch_depth = side.y+.043*(side.x-8.3)*(side.x-8.3);
+			float opening = patch(vec2(side.x,arch_depth),vec2(8.7,-48.7),vec2(3.79,2.64));
+			nostril = max(1.74*opening*front,.18*nostril);
+			nostril *= smoothstep(2.8,6.8,side.x)*(1.-smoothstep(9.1,13.,side.x));
+			float sill = patch(side,vec2(13.9,-46.5),vec2(3.4,2.15))*front;
+			pigment *= 1.+sill*vec3(.254,.282,.294);
 			// A soft transition across the sides of the nose.
 			float wing = patch(side,vec2(13.4,-40.2),vec2(6.4,8.9))*front;
 			float arch = side.x+.052*(side.y+42.)*(side.y+42.);
 			float rim = patch(vec2(arch,side.y),vec2(17.,-43.),vec2(1.94,8.5))*front;
 			float base = patch(side,vec2(14.1,-48.),vec2(6.4,3.8))*front;
 			float tip = patch(side,vec2(2.,-42.),vec2(9.,9.1))*front;
-			float sidewall = patch(side,vec2(10.,-35.),vec2(6.4,8.9))*front;
-			float column = patch(side,vec2(0.,-50.7),vec2(6.,4.7))*front;
-			gloss += .77*tip*sqrt(tip)-.35*bridge-.29*sidewall;
+			float sidewall = patch(side,vec2(11.9,-31.),vec2(6.3,12.7))*front;
+			float bridge_top = patch(side,vec2(0.,-23.),vec2(11.,16.8))*front;
+			float column = patch(side,vec2(0.,-51.2),vec2(6.,4.9))*front;
+			gloss += .81*tip*sqrt(tip)-.42*bridge-.29*sidewall;
+			pigment *= 1.-bridge_top*vec3(.078,.08,.096);
 			cavity += .68*wing+.56*rim+.61*base+.23*bridge+.68*sidewall;
-			pigment *= 1.+column*vec3(.18,.21,.206)-sidewall*vec3(.027,.079,.114);
-			pigment *= 1.-base*vec3(.093,.155,.184)-rim*vec3(.221,.244,.261);
-			pigment *= 1.+tip*vec3(.024,-.024,-.019)+wing*vec3(.075,.019,.027);
+			pigment *= 1.-column*vec3(.121,.215,.199)-sidewall*vec3(.091,.109,.13);
+			pigment *= 1.-base*vec3(.027,.088,.083)-rim*vec3(.197,.226,.237);
+			pigment *= 1.+tip*vec3(.065,.022,.051)+wing*vec3(.054,.083,.086);
 		}
 		pigment *= 1.-(female ? .449 : .792)*nostril;
 		cavity += (female ? 1.01 : 1.38)*nostril+.61*patch(side,vec2(7.9,-50.),vec2(7.,4.3))*front;
@@ -268,36 +326,16 @@ void fragment() {
 		}
 		float marks = specks * min(1.0, 1.47*(cheek + .59*bridge));
 		pigment *= 1.0 - freckles*front*marks*vec3(.23,.353,.406);
-		smooth_lip = lip*front;
-		pigment *= 1.+front*patch(side,vec2(0.,-81.7),vec2(14.,4.8))*vec3(.079,.026,.067);
-		float wet_line = patch(side,vec2(0.,-74.),vec2(23.,2.9));
-		pigment *= 1.0-(female ? .27 : .39)*wet_line*front;
 		if (female) {
-			// Occlude the folded edge of the lower lip at the corners.
-			float seal = front * patch(side,vec2(16.,-76.5),vec2(9.,2.5));
-			cavity += 1.65*seal;
-			// Follow the Cupid's bow with a narrow, warm vermilion border.
-			float bow = 66.9+.014*side.x*side.x-.88*exp(-.109*(side.x-5.4)*(side.x-5.4));
-			float rim = side.y + bow;
-			float center = front*(1.-smoothstep(15.,25.,side.x));
-			float margin = center*exp(-.14*rim*rim);
-			float upper_lip = front*patch(side,vec2(6.,-70.6),vec2(16.5,3.8));
-			float philtrum = front*patch(side,vec2(4.,-62.2),vec2(13.9,5.3));
-			pigment *= 1.-.275*seal-.056*philtrum;
-			pigment *= 1.-margin*vec3(.073,.139,.159);
-			pigment *= 1.+upper_lip*vec3(.134,.103,.119);
-			pigment *= 1.-smooth_lip*vec3(.118,.058,.044);
-			float roll = patch(side,vec2(4.,-81.),vec2(13.6,3.8))*front;
-			float groove = .5+.5*cos(p.x*3.1+.218*p.y+.91*mottling.r+grain.g);
-			float volume = roll*groove*(1.-smoothstep(.31,1.05,fwidth(p.x)));
-			relief += .054*volume;
-			gloss += .74*volume;
-			pigment *= 1.+.037*volume;
-			cavity += .68*philtrum+.19*margin;
-			relief += .033*margin;
+			smooth_lip = lip_surface(p,front,grain,mottling,pigment,cavity,relief,gloss);
+		} else {
+			smooth_lip = lip*front;
+			pigment *= 1.+front*patch(side,vec2(0.,-81.7),vec2(14.,4.8))*vec3(.079,.026,.067);
+			float wet_line = patch(side,vec2(0.,-74.),vec2(23.,2.9));
+			pigment *= 1.-.39*wet_line*front;
 		}
 		float lip_lines = sin(6.3*p.x+.49*p.y+7.0*grain.g);
-		relief += .032*lip_lines*lip*front;
+		relief += (female ? .009 : .032)*lip_lines*lip*front;
 		gloss += -.94*ear+front*(.54*bridge+.09*cheek+.33*lip+.26*patch(side,vec2(0.,42.),vec2(47.,28.)));
 		// Lower lid margin and the softer, rounded inner corner. These
 		// landmarks use the same coordinates on both sides of a blink.
@@ -317,7 +355,7 @@ void fragment() {
 			// A softly shaded lash bed. The bend follows the lid margin
 			// in rest coordinates and travels with the skin during a blink.
 			float arch = side.x-39.;
-			float height = side.y-14.9+.010*arch*arch+.026*pow(max(0.,arch),2.);
+			float height = side.y-15.5+.010*arch*arch+.026*pow(max(0.,arch),2.);
 			float roots_mask = patch(vec2(arch,height),vec2(-7.,0.),vec2(23.,3.7))*front;
 			roots_mask *= 1.-smoothstep(50.,58.,side.x);
 			pigment *= 1.-roots_mask*vec3(.39,.412,.45);
@@ -325,15 +363,15 @@ void fragment() {
 			// across the temple draws a false crease down the cheek.
 			float eye = front*smoothstep(12.,18.,side.x)*(1.-smoothstep(41.,48.,side.x));
 			float bend = side.y-2.27+.021*x*x+.014*x;
-			float line = patch(vec2(x,bend),vec2(3.8,.22),vec2(16.7,1.69))*eye;
-			float fold = patch(vec2(x,bend),vec2(.2,4.9),vec2(15.,1.7))*eye;
-			pigment *= 1.-line*vec3(.74,.768,.761)-fold*vec3(.134,.184,.198);
-			pigment *= 1.-lid*vec3(.21,.22,.21);
+			float line = patch(vec2(x,bend),vec2(3.8,.22),vec2(16.87,1.90))*eye;
+			float fold = patch(vec2(x,bend),vec2(.2,4.9),vec2(15.8,1.72))*eye;
+			pigment *= 1.-line*vec3(.803,.832,.852)-fold*vec3(.211,.258,.28);
+			pigment *= 1.-lid*vec3(.329,.396,.408);
 			gloss += .48*water;
 			relief += .17*lid;
 			float fold_lower = patch(vec2(x,rim+.053*x),vec2(.4,-3.85),vec2(14.,.95))*eye;
 			pigment *= 1.-.086*fold_lower;
-			pigment *= 1.+water*vec3(.103,.078,.045);
+			pigment *= 1.-water*vec3(.031,.084,.085);
 			relief -= .14*fold_lower;
 			gloss -= .56*line;
 			cavity += .65*line;

@@ -82,7 +82,9 @@ func _mask(p: Vector3) -> PackedVector3Array:
 	var top := 1643 + 20 * nose + 16 * pow(absf(t), 4)
 	var y := lerpf(1540 + 8 * t * t, top, p.y)
 	var bridge := smoothstep(1577, 1647, y)
-	var reach := 130.0 + 19 * nose * bridge - 30 * (1.0 - smoothstep(1540, 1586, y))
+	# The wrap follows the head, not the nose sliders. Clear the widest tip
+	# under the flat lining as well as the raised pleats on both hoods.
+	var reach := 130.0 + 24 * nose * bridge - 30 * (1.0 - smoothstep(1540, 1586, y))
 	var pleat := 1.4 * sin(14 * t - 3 * p.y)
 	var front := cos(a)
 	var base := Vector3((86 + p.z) * sin(a), y, -20.0 - (reach + p.z + pleat - 20.0) * front)

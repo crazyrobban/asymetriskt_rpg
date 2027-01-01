@@ -9,6 +9,7 @@ const OUTPUT := "res://build/portraits/"
 const FACE_SIZE := Vector2i(1290, 1290)
 const BODY_SIZE := Vector2i(1050, 1440)
 const PORTRAIT_SIZE := Vector2i(960, 960)
+const LIP_SIZE := Vector2i(640, 396)
 const TURN_SIZE := Vector2i(426, 906)
 const CONTOUR_SIZE := Vector2i(320, 428)
 const CONTOURS := ["Oval", "Heart", "Angular", "Round"]
@@ -90,6 +91,8 @@ func scout_views(portrait: Portrait, stage: SubViewport) -> bool:
 		pair.blit_rect(view, Rect2i(Vector2i.ZERO, PORTRAIT_SIZE), Vector2i(i * PORTRAIT_SIZE.x, 0))
 	if not save_image(pair, "scout-portrait"):
 		return false
+	if not await scout_lips(portrait, stage):
+		return false
 
 	var strip := Image.create_empty(TURN_SIZE.x * 3, TURN_SIZE.y, false, Image.FORMAT_RGBA8)
 	backdrop = background(TURN_SIZE * 2)
@@ -100,6 +103,24 @@ func scout_views(portrait: Portrait, stage: SubViewport) -> bool:
 		var view := await capture(stage, backdrop)
 		strip.blit_rect(view, Rect2i(Vector2i.ZERO, TURN_SIZE), Vector2i(i * TURN_SIZE.x, 0))
 	return save_image(strip, "female-turnaround")
+
+
+# Follow the mouth as the head turns so the close-ups share a scale.
+func scout_lips(portrait: Portrait, stage: SubViewport) -> bool:
+	var actor := portrait.model
+	var strip := Image.create_empty(LIP_SIZE.x * 3, LIP_SIZE.y, false, Image.FORMAT_RGBA8)
+	var backdrop := background(LIP_SIZE * 2)
+	portrait.camera.fov = 2.85
+	for i in 3:
+		actor.rotation_degrees.y = -53.0 if i == 1 else 0.0
+		actor.human.set_focus(-0.73 if i == 2 else 0.0)
+		var center := actor.to_global(Vector3(0, 1.619, -0.109))
+		portrait.camera.position = center + Vector3(0, 0.035, -1.446)
+		portrait.camera.look_at(center)
+		var view := await capture(stage, backdrop)
+		strip.blit_rect(view, Rect2i(Vector2i.ZERO, LIP_SIZE), Vector2i(i * LIP_SIZE.x, 0))
+	actor.human.set_focus(0.0)
+	return save_image(strip, "scout-lips")
 
 
 func frame_face(portrait: Portrait, shot: Array) -> void:

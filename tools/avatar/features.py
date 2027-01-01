@@ -34,11 +34,11 @@ def brows(head, rng):
     s = root * 0.84 + (0.16 + 0.092 * np.sin(root * np.pi)) * t
     s += 0.017 * thickness * np.sin(np.pi * s)
     across = thickness * (1.0 - 0.26 * t)
-    target_x = 0.0122 + 0.0445 * s + 0.00049 * across + 0.00031 * np.cos(u * 258)
-    arch = 0.0096 * np.sin(s * 1.84) - 0.0079 * ramp(0.63, 1.11, s)
-    target_height = 1.6995 + arch + 0.00334 * across * (1 - 0.93 * s**2)
+    target_x = 0.0127 + 0.0429 * s + 0.00049 * across + 0.00031 * np.cos(u * 258)
+    arch = 0.0092 * np.sin(s * 1.85) - 0.0065 * ramp(0.57, 1.12, s)
+    target_height = 1.6985 + arch + 0.00326 * across * (1 - 0.93 * s**2)
     target_height += 0.0031 * (t - 0.31) * bell(s - 0.073, 0.257)
-    target_height += 0.00044 * np.sin(2.6 * t + 331 * u)
+    target_height += 0.00057 * np.sin(2.6 * t + 331 * u)
     target, direction, _ = female.bind(coords(target_x * side, 0.094, target_height))
     target += direction * (lift * 0.39 + 0.00008)[:, :, None]
     width = rng.uniform(0.00014, 0.00051, side.shape) * (0.96 - t**2 * 0.92) * (1.0 - 0.49 * progress**2)
@@ -101,7 +101,7 @@ def eyelashes(head, rng):
             fan_length = length * (0.77 + 0.34 * ramp(0.07, 0.74, u))
             sweep = (-0.08 + 1.99 * u - 0.18 * fan * t) * t
             forward = 2.12 * t - 0.74 * t**2
-            curl = 1.78 * t**1.85 - 0.33 * t + 0.156 * t * fan
+            curl = 1.68 * t**1.86 - 0.31 * t + 0.157 * t * fan
             thickness = (0.000414 + 0.000057 * fan) * (1 - 0.97 * t**1.38)
             if top:
                 # The tips turn down as the upper lid rolls over the eye.
@@ -111,7 +111,7 @@ def eyelashes(head, rng):
             else:
                 sweep *= 0.78
                 curl = -0.98 * t**1.54 - 0.16 * fan * t
-                thickness *= 0.39
+                thickness *= 0.51
             root = root + keys["Female"]
             path = root + coords(sweep * side, forward, curl) * fan_length[:, :, None]
             path[:, :, 1] -= 0.00019
