@@ -1458,6 +1458,22 @@ In **Weapons → Iron Great Axe → Effects**, show **Effect**, **Trigger**, **C
 - [ ] Show the [weapon on its own](#inspecting-a-weapon-on-its-own). Changing the wielder or applying a temporary buff during Playtest must leave the overview unchanged.
 - [ ] Show [each shared effect once with all its sources](#shared-effects-with-multiple-sources). Disable one source and check that another active source keeps the effect active. Keep independent local effects separate even if their names match.
 
+### Search and filter weapon effects
+
+Reuse search and filtering across Game Lab where it helps, including Traits, Skills and Modifiers. Share the controls and behaviour, with relevant fields and separate state for each list. Keep the [category browser](#one-filters-dropdown) compact. Searching the selected axe’s effects should leave the weapon list unchanged.
+
+- [ ] Search by effect, status, source, trigger and condition names. On the Iron Great Axe, try Chilled, Deep Freeze, Critical hit and Target is wet.
+- [ ] Keep search visible and advanced filters collapsed by default.
+- [ ] Populate filter choices from the available entries. Offer relevant sources, triggers, effect types, applied statuses, targets, activation conditions and enabled states.
+- [ ] Combine search with multiple filters. Try Chilled with **Critical hit** and **Traits**. Verify that a single source meets all criteria, even when several sources grant the same effect.
+- [ ] Show each active filter as a removable selection. Remove the trigger filter and keep the search text and source filter.
+- [ ] Show matches and totals for each section, such as **Weapon effects (1 of 8)**. Count a grouped effect once, regardless of how many sources match.
+- [ ] Temporarily expand collapsed sections containing matches, including Skill effects and Disabled effects. Searching leaves the effects themselves unchanged.
+- [ ] Highlight matching sources within a [grouped effect](#shared-effects-with-multiple-sources). Search for Deep Freeze and check that other sources of Apply Chilled remain distinguishable.
+- [ ] Restore the previous expansion state when the search and filters are cleared.
+- [ ] [Follow a link and return](#following-links-between-editors). Keep the search, applied filters and expanded results intact.
+- [ ] Offer **Clear all** to clear the search and filters for this list in one action, including when nothing matches.
+
 ### Shared effects with multiple sources
 
 Test the Iron Great Axe with three traits referencing the same **Apply Chilled** effect.
@@ -1980,6 +1996,8 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 - [ ] Check the empty list and no-results cases. Clear the previous selection and overview when that item is no longer visible. Keep **+ New** available in an empty category and make it easy to clear filters or search when nothing matches.
 
 ### One Filters dropdown
+
+Reuse the [shared search and filtering behaviour](#search-and-filter-weapon-effects) where appropriate. Keep category filters separate from filters inside a selected item.
 
 - [ ] Open **Filters** in a floating panel above the list. Keep the navigation and list in place. In **Filter weapons**, start Wielding, Combat method, Weapon type, Material and Rarity at **All**. Include checkboxes for **Missing model**, **Missing animations** and **Incomplete definitions**. Put **Reset** and **Apply** at the bottom.
 - [ ] Choose **Great Axe**, **Mithril** and **Missing model**, then apply. Show only weapons matching all three criteria and label the closed button **Filters (3)**. Keep search visible. Try searching for Frostbite within those results. Keep filter controls and individual filter labels inside the dropdown.
