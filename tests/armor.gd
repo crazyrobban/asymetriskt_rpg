@@ -35,6 +35,7 @@ func run() -> void:
 	check(Gear.armor_rating(gear.worn) == 19 and gear.cells.size() == Gear.ITEMS.size() - 2,
 			"Legacy shirt should be leather")
 	panel.open()
+	check_inspection(panel)
 	check_crests(panel)
 	panel._toggle("Sword")
 	panel._toggle("Shield")
@@ -92,6 +93,41 @@ func run() -> void:
 	if not failed:
 		print("PASS: all full armor sets, mixed gear, cloak crests, previews, robe lock, damage, swaps, drops and saves")
 	quit(1 if failed else 0)
+
+
+func check_inspection(panel: Node) -> void:
+	var turntable: Control = panel.preview
+	var camera: Camera3D = turntable.camera
+	var start := camera.position
+	var view: Control = turntable.get_node("View")
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	# Follow the boot rather than the portrait's usual head close-up.
+	panel._toggle("BrigandineBoots")
+	for i in 4:
+		wheel.position = camera.unproject_position(Vector3(0.13, 0.21, 0))
+		view.gui_input.emit(wheel)
+	check(camera.position.y < 0.36, "Scroll missed the greave")
+	var boot := camera.position
+	var drag := InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	drag.position = view.size * 0.5
+	drag.relative = Vector2(59, 130)
+	view.gui_input.emit(drag)
+	check(camera.position.y > boot.y and camera.position.x > boot.x, "Could not pan up the leg")
+	var detail := camera.position
+	panel._toggle("CutthroatBoots")
+	check(camera.position.is_equal_approx(detail), "Changing boots lost the close-up")
+	panel._toggle("CutthroatBoots")
+	panel._toggle("Greatsword")
+	check(camera.position.is_equal_approx(detail) and view.material != null,
+			"Wide weapon framing changed a close-up")
+	panel._toggle("Greatsword")
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	for i in 4:
+		view.gui_input.emit(wheel)
+	check(camera.position.is_equal_approx(start) and view.material == null, "Could not return to the whole outfit")
 
 
 func check_crests(panel: Node) -> void:
