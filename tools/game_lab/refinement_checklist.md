@@ -27,7 +27,7 @@ RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 pl
 - [x] 12A. Build the [formula engine](README.md#formula-engine-rpg-162). Try templates, local and shared uses, explanations, graph comparison and isolated publication.
 - [x] 12A.1. Build [shared selections](README.md#shared-selections-rpg-163) for definitions and modifiers. Check local and reusable rules, inheritance, ranked previews, exclusions, explanations and isolated publication. Track live targeting separately in the [twelve decisions](selection_and_targeting.md#twelve-decisions).
 - [x] 12B. Configure [stacking groups](#configure-groups-in-game-lab) to match, select, combine and limit effective contributions on one target. Test with example values before independent statuses arrive in Step 14.
-- [ ] 12B.1. Run the [Game Lab wording audit](#game-lab-wording-audit) across all existing editors.
+- [x] 12B.1. Review wording across all five tabs. See the [audit results](wording_audit.md) and [independent walkthrough still to do](wording_audit.md#independent-walkthrough).
 - [ ] 12B.2. Let designers [save stacking group matching rules as a reusable selection](#save-matching-rules-as-a-reusable-selection) before starting 12C.
 - [ ] 12C. Make reusable calculation profiles for groups. Connect them to the shared formula engine and explain the result for each contribution.
 
@@ -39,6 +39,7 @@ Complete this audit after Step 12 and before starting Phase 3. Keep the existing
 - [ ] Verify [Step 12B.2](#save-matching-rules-as-a-reusable-selection) in [stacking groups](README.md#stacking-groups-rpg-166). Let designers configure matching rules locally first. Suggest a name from the group, copy the supported filters into a [reusable selection](README.md#shared-selections-rpg-163) and explain which checks stay with the group. Offer to link the group or keep its local rules. Cancelling leaves the draft unchanged.
 - [ ] Compare **Cold Slows** before and after linking. Check both eligible effects and the group that actually wins when rules overlap. A selection currently outranks a tag alone, even when both match the same effects. Flag any differences before linking. Verify manual assignments, exclusions, reset, reload and isolated publication. Reuse the selection for Winterborn and confirm that moving Frostbound to another stacking group alone leaves its eligibility for Winterborn unchanged.
 - [ ] Review shared collection references after testing selection reuse. Identify which consumers actually need direct membership and which collections to support first. Let each system supply its own members and let selections filter them. Distinguish all members, active effects on one target and values counted in the calculation. Check affected definitions before changes and prevent direct and indirect circular references. Keep live queries with the systems that provide the required state.
+- [ ] Check the ownership of [validation messages and stored keys](wording_audit.md#remaining-work) before changing any wording that doubles as an identifier.
 - [ ] Revisit the original goals and decisions added during Steps 1–12. For each commitment, record what is complete, partial, missing or deliberately deferred. Keep optional [Game Lab ideas](IDEAS.md) separate from agreed work.
 - [ ] Verify the results against the code, tests and a Frostbite and Erik walkthrough. Check the data model, editor controls, inheritance and resets, reusable entries, review and publishing, calculations and the behaviour available in Playtest and the game. Record gaps even when the parent step is checked off.
 - [ ] Audit [gameplay modifier support](README.md#which-stats-accept-modifiers) across numerical properties. Record which properties already support targeting, which should be exposed and which are technical safeguards. Check ownership, inheritance, conditions, formulas, inspection and circular dependencies. Preserve explicit choices when introducing **Automatic**, **Allowed** and **Locked**. Verify reset to Automatic and ensure safety limits always apply.
@@ -56,6 +57,8 @@ Complete this audit after Step 12 and before starting Phase 3. Keep the existing
 - [ ] 18. Generalise materials and equipment calculations. Test a Mithril weapon and [armour protection](#armour-protection-and-structural-damage).
 
 ### Phase 4 — Interface and creation
+
+- [ ] Follow up on [RPG-167 interface findings](wording_audit.md#remaining-work). Include discoverable help for keyboard users, linked definition details and comparisons that preserve current work. Test long names and narrow screens.
 
 - [ ] **Compare shared workflows across Game Lab.** Start with modifiers, conditions, formulas and stacking groups. Try linking a reusable entry, changing one value locally, finding and resetting the change, previewing the result and cancelling or applying the edit. Reuse the same interface for equivalent steps. Keep specialised tools such as formula graphs where they help. Repeat the [interface review](#final-team-review) when the remaining screens are in place.
 
@@ -840,19 +843,27 @@ Step 12B decision 5. Offer **Strongest wins**, **Weakest wins**, **Add together*
 
 ### Game Lab wording audit
 
-Run Step 12B.1 after stacking groups and before Step 12B.2. Review the current editors in place. Keep the broader layout redesign separate.
+RPG-167 reviewed existing editors in place. See the [audit report](wording_audit.md) and [ongoing usability checks](README.md#wording-review). Keep the broader layout redesign separate.
 
 **Decision 1 · Audience.** Write for RPG players with no development experience. Assume familiarity with damage, cooldowns, traits and buffs. Explain concepts such as inheritance, overrides and calculation order through gameplay examples. A player should be able to create Frostbite and predict what changes for Erik without knowing Godot, programming or advanced mathematics.
 
 **Decision 2 · Terminology.** Follow the [shared terminology guide](terminology.md). Keep familiar RPG terms, explain essential Game Lab concepts and replace technical wording with language specific to the task. Use one name per concept across editors.
 
-- [ ] Walk through each Game Lab editor without the guide. Record unclear labels, settings, summaries, warnings, validation errors and confirmations. Track the proposed wording and verify the result in context.
-- [ ] Keep familiar labels such as **Weight** and **Duration** short. Phrase relationships as sentences with the value and unit in place. Try **Each additional slow applies at [25%] of its normal strength.**
-- [ ] At each creation step where an existing definition could serve the same purpose, check that designers can see what exists, what it does, when to reuse it and when a new definition makes sense. Offer an optional comparison showing what each choice changes. Keep ordinary settings understandable without opening help.
-- [ ] Name what each control counts and what counts as one. Compare **Chilled can stack up to [3] times** with **How many different slow statuses can affect the target at the same time?** Adapt the question to the group, for example **How many different cold slow statuses can affect the target at the same time?** Explain that three stacks of Chilled count as one status. Use consistent terms across editors, previews and explanations.
-- [ ] Provide short hints for unfamiliar settings and optional worked examples using the current values where possible. Label invented values. Show that a 20% slow at 25% strength adds **5 percentage points**. Check that the summary explains the outcome, scope and how to reset an override.
+**Decision 3 · Presentation.** Use concise labels, questions, editable sentences, descriptive checkboxes and optional summaries. Express one relationship per editable sentence.
+
+**Decision 4 · Information.** Use a self-contained setting, quick hint, optional explanation and interactive example as needed. Explain the purpose first. Label invented values, use current inputs where possible and keep previews isolated.
+
+**Decision 5 · Context.** Follow the [eleven principles](README.md#wording-review). Describe what the designer controls and who or what changes. Keep specific configurations and invented numbers in optional examples.
+
+**Decision 6 · Consistency.** Maintain the vocabulary and usability guidelines. Reuse shared explanations and keep editor-specific context. Check new features before completion, automate recurring checks and compare editors at each phase boundary.
+
+- [x] Review the existing editor paths, including settings, summaries, warnings, validation errors and confirmations. Record before and after examples, evidence and remaining issues in the [report](wording_audit.md).
+- [x] Keep familiar labels such as **Weight** and **Duration** short. Phrase relationships as sentences with the value and unit in place. Try **Each additional slow applies at [25%] of its normal strength.**
+- [x] Review reuse guidance in existing creation paths. Explain what belongs together, what changes elsewhere and how to keep a local edit. Track missing comparison tools in Phase 4.
+- [x] Name what counts as one in the stacking editor. Ask **How many different slow statuses in this group can count at once?** Explain that three stacks of Chilled count as one status. In Step 14, give the separate per-status maximum its own label, such as **Chilled can stack up to [3] times**.
+- [x] Provide short hints for unfamiliar settings and optional worked examples using the current values where possible. Label invented values. Show that a 20% slow at 25% strength adds **5 percentage points**. Check that the summary explains the outcome, scope and how to reset an override.
 - [ ] Have someone try the Frostbite and Ice Nova example without prior discussion. Ask them to predict the result, change a setting, explain the difference and restore the original value. Record misunderstandings and recheck revised text.
-- [ ] Carry the agreed wording conventions into [AGENTS.md](../../AGENTS.md#game-lab-beta) and the [Game Lab usability guidelines](README.md#game-lab-usability) for future editors.
+- [x] Carry the agreed wording conventions into [AGENTS.md](../../AGENTS.md#game-lab-beta) and the [Game Lab usability guidelines](README.md#game-lab-usability) for future editors.
 
 ### Save matching rules as a reusable selection
 

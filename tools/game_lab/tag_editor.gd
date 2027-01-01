@@ -35,7 +35,7 @@ func library(d) -> void:
 			d.redraw_all()))
 	d.y += 44
 	var allowed := Array(fields.applies_to.split(",", false))
-	d.btn(15, 755, ("− " if expanded else "+ ") + ("Applicable to all supported definitions" if not allowed else "Applicable to " + ", ".join(allowed)), func():
+	d.btn(15, 755, ("− " if expanded else "+ ") + ("All supported entries can use this tag." if not allowed else "Applicable to " + ", ".join(allowed)), func():
 		expanded = not expanded
 		d.details()).clip_text = true
 	d.y += 40
@@ -55,7 +55,7 @@ func library(d) -> void:
 		if index % 4: d.y += 38
 	var refs := book.references(id)
 	d.label(d.body, Rect2(18,d.y,420,34), "Used by %d definitions" % refs.size(), 16, d.MINT)
-	d.btn(460, 310, "Replace references and merge…", func():
+	d.btn(460, 310, "Merge and replace links…", func():
 		d.pick("Keep which tag?", book.ids("Tags").filter(func(t): return t != id), func(next): merge(d, id, next)))
 	d.y += 42
 	for ref in refs:
@@ -70,7 +70,7 @@ func merge(d, old: String, next: String) -> void:
 		d.refresh_status(preview.error)
 		return
 	var prompt := "Replace %s with %s and remove the old tag from the draft?\n" % [book.title(old), book.title(next)]
-	prompt += "Changes in " + ", ".join(preview.affected.map(book.title)) + "\nReview before Save all. Published data stays unchanged."
+	prompt += "Changes in " + ", ".join(preview.affected.map(book.title)) + "\nReview the draft before saving. Published data stays unchanged."
 	d.ask("Merge tags", prompt, func():
 		book.checkpoint()
 		book.install(preview.state)
@@ -107,7 +107,7 @@ func assignments(d) -> void:
 		book.reset_field(id,"tags")
 		d.details()).disabled = not book.customised(id,"tags")
 	d.y += 45
-	if row.fields.has("tags"): d.info("This list replaces inherited tags. Reset tags to follow inherited sources.")
+	if row.fields.has("tags"): d.info("These tags replace the inherited list. Reset tags to follow the parent again.")
 	for grant in state.active + (state.disabled if disabled_open else []):
 		var off: bool = grant in state.disabled
 		var own: bool = grant.source == id

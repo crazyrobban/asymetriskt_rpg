@@ -52,7 +52,7 @@ func motion_assignment(skill: String, slot := "") -> void:
 		var variation := options(card, Rect2(246, 33, 252, 36), variants.map(book.title), variants.find(id), func(i):
 			if variants[i] != id: _assign(slot, variants[i]))
 		variation.name = "MotionVariation"
-		variation.tooltip_text = "This version plays every time. Open the library to inspect it."
+		variation.tooltip_text = "This action always uses this animation. Open the library to see its settings."
 	else:
 		label(card, Rect2(248, 3, 245, 27), "One available motion", 13, DIM)
 		label(card, Rect2(248, 33, 245, 36), book.title(id), 14, MINT)
@@ -66,7 +66,7 @@ func motion_assignment(skill: String, slot := "") -> void:
 	restore.name = "RestoreMotion"
 	restore.disabled = not local or (not slot and not book.rows[skill].parent and id == skill + "_motion")
 	if restore.disabled: restore.text = "Using base"
-	restore.tooltip_text = "Remove just this animation choice. Keep the skill's other settings."
+	restore.tooltip_text = "Restore the inherited animation. Keep all other skill settings."
 	y += 93
 
 
@@ -100,7 +100,7 @@ func _register(clip: String, index: int) -> void:
 	for i in times.size(): row.fields[S.PHASES[i]] = times[i]
 	motion_filter.select(0)
 	redraw_all()
-	if save_edits([selected]): refresh_status("Registered. Choose this variation in a skill or weapon moveset.")
+	if save_edits([selected]): refresh_status("Animation registered. Select it on a skill or in a weapon’s moveset.")
 
 
 func motion_page() -> void:

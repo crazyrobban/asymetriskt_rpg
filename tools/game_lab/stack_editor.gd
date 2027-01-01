@@ -1,10 +1,11 @@
 extends "res://tools/combat_lab_beta/chrome.gd"
 ## Staged editor. The preview and matching list use a separate definition library.
 const Book := preload("res://game_data/library.gd")
+const Layout := preload("res://tools/game_lab/editor_layout.gd")
 const G := Book.Groups
 const M := G.Math
 const Preview := preload("res://tools/game_lab/stack_preview.gd")
-const LABELS := {"max_count":"Number that count", "strength_cap":"Combined limit", "secondary_rate":"Additional strength"}
+const LABELS := {"max_count":"How many effects count", "strength_cap":"Maximum total change", "secondary_rate":"Strength of extra effects"}
 var d
 var work: Book
 var saved: Book
@@ -126,10 +127,28 @@ func _sync() -> void:
 
 
 func _help() -> void:
-	help.title = "When to use a separate group"
-	var method: String = M.HELP[M.METHODS.find(data.method)]
-	help.dialog_text = caption + "\n" + method + "\n" + preview.summary + "\n\nUse the same group when the effects should compete. Create another\nfor an independent limit or separate calculation. A reaction to fire\nbelongs on a trigger. The status sets its own stack limit.\n\nExample with two slows of 30% and 40%\nStrongest wins in one group gives 40%. Separate groups give 58%\nonly if each reduces the remaining speed. Final stat limits still apply.\n\nAutomatic matching uses stat, direction and units, then tag and selection.\nAn exact selection wins over a general one. Matching priority breaks ties."
-	help.popup_centered(Vector2i(640,375))
+	help.title = "How does this group work?"
+	var lines := PackedStringArray([caption, Layout.stacking_hint(data.method)])
+	if not preview.problem: lines.append(preview.summary)
+	if G.is_slow(data):
+		lines.append("\nWhen should I create a separate group?")
+		lines.append("Keep slows together if they should share the same rules.")
+		lines.append("Create another group to decide separately how many slows count,")
+		lines.append("how much each adds and how far they can reduce movement speed.")
+		lines.append("To identify cold slows for other rules, use tags and selections.")
+		lines.append("\nExample with invented values")
+		lines.append("If a 40% slow already applies and extra slows count at 25% strength,")
+		lines.append("a 20% slow adds 5 percentage points. The total is 45% before limits.")
+	else:
+		lines.append("\nKeep effects together if they share the same calculation and limit.")
+		lines.append("Use tags and selections to identify effects without changing their rules.")
+	lines.append("\nHow does an effect join this group?")
+	lines.append("Automatic checks the stat, direction and units, then the tag and selection.")
+	lines.append("More specific matches win. Higher priority breaks ties.")
+	lines.append("Each effect uses one group. Use Manual on the effect to choose it.")
+	help.dialog_text = "\n".join(lines)
+
+	help.popup_centered(Vector2i(700,440))
 
 
 func _label(words: String, x := 18, width := 560, color := INK, height := 34) -> Label:
@@ -176,8 +195,9 @@ func _update() -> void:
 	if source: notes.append("Assigns " + work.title(source) + " to this group")
 	if previous_group: notes.append("Same examples compared with " + d.book.title(previous_group))
 	if changed_settings(): notes.append("Advanced settings changed")
-	if members: notes.append("%d affected · review before saving" % members.size())
+	if members: notes.append(("%d effect to review" if members.size() == 1 else "%d effects to review") % members.size())
 	status.text = problem if problem else "   ·   ".join(notes + ["Apply first, then save the draft."])
+	status.tooltip_text = status.text
 
 
 func _default(key: String) -> Variant:
@@ -270,10 +290,13 @@ func _presets() -> void:
 	var list := options(body,Rect2(196,y,310,33),methods,methods.find(data.preset),func(i): select_preset(methods[i]))
 	list.name = "StackPreset"
 	for i in methods.size():
-		list.get_popup().set_item_tooltip(i,M.HELP[M.METHODS.find(methods[i])])
+		list.get_popup().set_item_tooltip(i,Layout.stacking_hint(methods[i]))
 	_btn(513,79,"Restore",select_preset.bind(data.preset))
 	y += 37
-	_note(M.HELP[M.METHODS.find(data.method)],DIM,52)
+	var description := Layout.stacking_hint(data.method)
+	if data.method == "Reduced additional values":
+		description = "Use this when extra slows should still matter, but have less impact." if G.is_slow(data) else "Use this to give weaker effects a smaller share of the total."
+	_note(description,DIM,52)
 	if _fold("presets","Compare presets with these examples"):
 		for method in methods:
 			var opts := data.duplicate(true)
@@ -283,7 +306,7 @@ func _presets() -> void:
 			_btn(18,293,method,select_preset.bind(method))
 			_label(example,325,190,MINT)
 			y += 38
-			_note(M.HELP[M.METHODS.find(method)],DIM,52)
+			_note(Layout.stacking_hint(method),DIM,52)
 
 
 func _match_rules() -> void:
@@ -296,8 +319,8 @@ func _match_rules() -> void:
 	_choice("basis","How is the change applied?",["Points","Percent"])
 	_link("match_tag","Require a tag",work.ids("Tags"),"Any tag")
 	_link("selection","Narrow with a selection",work.ids("Selections").filter(func(k): return work.values(k).targeting.kind == "Effects"),"All matching effects")
-	_note("Matches continuous effects only. Points include changes to a percentage stat. Percent scales the current base.")
-	_label("Matching priority",18,245)
+	_note("Only continuous changes count. Points add or subtract a fixed amount. Percent scales the base value.")
+	_label("Priority if groups tie",18,245)
 	_number("match_priority",260,195)
 	y += 40
 	_note("The more specific rule wins. Higher priority breaks ties. Use Manual on an effect to choose explicitly.")
@@ -308,16 +331,17 @@ func _selection(slow: bool) -> void:
 		_note("Only one " + ("slow" if slow else "value") + " counts. " + data.method + ".",MINT,31)
 		return
 	var noun := "slow statuses" if slow else "effects"
-	_label("How many different " + noun + " can affect the target at once?")
+	_label("How many different " + noun + " in this group can count at once?").tooltip_text = (
+		"Each distinct effect counts once, even with multiple stacks. Others stay active and can count later.")
 	y += 34
 	_number("max_count",18,132)
-	_label("0 means all. Stacks of one status count once." if slow else "0 means all. Repeated copies count once.",164,350,DIM)
+	_label("0 means all. Stacks of one status count once." if slow else "0 means all. Stacks of one effect count once.",164,350,DIM)
 	y += 40
 	_choice_priority()
 
 
 func _choice_priority() -> void:
-	_label("Choose first when limited",18,240)
+	_label("Which count first?",18,240)
 	var orders := ["Automatic · Strongest"] + M.RANKS
 	options(body,Rect2(260,y,254,33),orders,0 if not data.rank_by else orders.find(data.rank_by.front()),func(i):
 		data.rank_by = [orders[i]] if i else []
@@ -362,11 +386,11 @@ func _advanced() -> void:
 			if i:
 				data.rank_by = keys + [extra[i-1]]
 				draw())
-		_btn(323,267,"Automatic ordering",func():
+		_btn(323,267,"Reset to automatic order",func():
 			data.rank_by = []
 			draw())
 		y += 42
-	_note("Can gameplay change these settings? Automatic allows changes. Limits still apply after modifiers.",MINT)
+	_note("Can modifiers change these settings? Automatic allows changes. Locked ignores them. Limits always apply.",MINT)
 	for key in M.SETTINGS:
 		if G.blocked(data.merged({key+"_access":"Allowed"},true),key): continue
 		_choice(key+"_access",LABELS[key],M.ACCESS)
@@ -420,12 +444,13 @@ func draw() -> void:
 	_reset("capped")
 	y += 38
 	if data.capped:
-		_label("The result cannot exceed",18,244)
+		_label("The total cannot exceed",18,244)
 		_number("strength_cap",263,175,G.unit(work,data))
 		y += 39
 	_formula()
 	_advanced()
 	if _fold("members","Affected effects   ·   " + str(members.size())):
+		_note("Check which effects share these rules. An effect can use only one group. Resolve ties before publishing.")
 		for entry in members: _note(work.title(entry.id) + "   ·   " + entry.reason,GOLD if entry.conflict else DIM)
 		if not members: _note("No matching effects in the draft yet.")
 	body.custom_minimum_size = Vector2(598,y+12)

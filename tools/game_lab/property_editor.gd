@@ -244,6 +244,8 @@ func _number(key: String, gap := 10) -> void:
 	label(box, Rect2(207, 46, 224, 38), "Base   " + _value(_base(key), spec.unit), 14, DIM)
 	var reset := button(box, Rect2(440, 46, 140, 38), "Restore base", _restore.bind(key))
 	reset.name = "Restore_" + key
+	reset.tooltip_text = "Follow %s again. This resets only %s." % [source, _caption(key)]
+	status.tooltip_text = "Base value from " + source
 	reset.disabled = not local
 	spin.value_changed.connect(func(n):
 		work.edit_field(id, key, n)
@@ -295,6 +297,6 @@ func _links(key: String) -> void:
 			_refresh())
 		y += 60
 	if work.rows[id].fields.has(key):
-		_intro("This saved list replaces inherited links. Restore base to follow the sources again.")
+		_intro("This list replaces all inherited links. Restore base to follow the parent again.")
 	else:
-		_intro("Edits affect individual links. Restore base clears all changes to this list.")
+		_intro("Change one link at a time. Restore base resets the entire list, including disabled links.")

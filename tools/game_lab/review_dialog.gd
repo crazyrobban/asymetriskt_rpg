@@ -1,6 +1,7 @@
 extends ConfirmationDialog
 ## The same review window handles individual fields, a selected batch and
 ## replacements. Nothing is written while selecting or changing the preview.
+const Layout := preload("res://tools/game_lab/editor_layout.gd")
 const Publisher := preload("res://tools/game_lab/publication.gd")
 signal finished(message: String, removed: bool)
 const Chrome := preload("res://tools/combat_lab_beta/chrome.gd")
@@ -167,7 +168,7 @@ func _count() -> void:
 		var counts: Array = totals[parent]
 		parent.set_checked(0, counts[1] == counts[0])
 		parent.set_indeterminate(0, counts[1] > 0 and counts[1] < counts[0])
-	summary.text = "%s  ·  %d of %d pending values selected  ·  Suggested defaults included  %d\nConfirm only the checked values. Missing requirements must be fixed in the draft." % [service.title(entries[0]) if entries.size() == 1 else "%d entries" % entries.size(), count, checks.size(), defaults]
+	summary.text = "%s  ·  %d of %d pending values selected  ·  Suggested defaults included  %d\nConfirm checks the selected values without publishing. Fix missing requirements in the draft." % [service.title(entries[0]) if entries.size() == 1 else "%d entries" % entries.size(), count, checks.size(), defaults]
 	get_ok_button().disabled = count == 0
 
 
@@ -178,7 +179,7 @@ func review_values(ids: Array, resume := false, save_mode := false) -> void:
 	var root := _reset("Review saved values", ["Definition and property", "Source", "Value to approve"])
 	ok_button_text = "Confirm selected"
 	_button("Select all", _all.bind(true))
-	_button("Accept defaults", _all.bind(true, true))
+	_button("Select defaults", _all.bind(true, true))
 	_button("Clear", _all.bind(false))
 	var ordered := entries.duplicate()
 	ordered.sort_custom(func(a, b): return not service.inspection(a).missing.is_empty() and service.inspection(b).missing.is_empty())
@@ -204,7 +205,7 @@ func review_values(ids: Array, resume := false, save_mode := false) -> void:
 			var unit: String = field.get("unit", "")
 			var value := service._display(field.value) + unit
 			if pending and field.before != null: value = service._display(field.before) + unit + " → " + value
-			var item := _row(groups[field.group], field.get("caption", str(key).capitalize()), field.source, value)
+			var item := _row(groups[field.group], field.get("caption", Layout.field_name(str(key), service.entry(uuid).kind)), field.source, value)
 			if pending and not report.missing:
 				_tick(groups[field.group])
 				_tick(item)
@@ -217,7 +218,7 @@ func review_values(ids: Array, resume := false, save_mode := false) -> void:
 	_count()
 	if save_mode:
 		_all(true)
-		detail.text = "The draft is saved. Cancel leaves it awaiting confirmation."
+		detail.text = "Your draft is saved. Cancel closes this review without confirming values."
 	if not visible: popup_centered(Vector2i(1050, 620))
 
 
@@ -241,7 +242,7 @@ func _replacement(root: TreeItem, uuid: String) -> void:
 		if id == removal or service.live[id].kind != service.live[removal].kind: continue
 		options.append(id)
 		names.append(service.title(id).replace(",", " ") + " · " + id.left(6))
-	var note := "Keep different draft" if uuid in preview.preserved else "Published reference"
+	var note := "Keep draft edits" if uuid in preview.preserved else "Published reference"
 	var item := _row(root, service.title(uuid), note)
 	item.set_metadata(0, uuid)
 	item.set_metadata(2, options)
@@ -265,7 +266,7 @@ func _refresh() -> void:
 		for change in service.comparison(uuid): _row(group, change[0], change[1], change[2])
 		group.collapsed = entries.size() > 1
 	for uuid in preview.differences:
-		var group := _row(root, service.title(uuid), "Playtest value", "With published dependencies")
+		var group := _row(root, service.title(uuid), "Playtest value", "Using published versions")
 		for key in preview.differences[uuid]:
 			var pair: Array = preview.differences[uuid][key]
 			_row(group, str(key).capitalize(), service._display(pair[0]), service._display(pair[1]))
@@ -279,7 +280,7 @@ func _refresh() -> void:
 	if preview.suggested:
 		_button("Include required changes (%d)…" % preview.suggested.size(), _include)
 		for uuid in preview.suggested:
-			if not preview.paths.has(uuid): _row(root, service.title(uuid), "Proposed dependency", "Include working copy")
+			if not preview.paths.has(uuid): _row(root, service.title(uuid), "Required entry", "Include saved draft")
 	if preview.unconfirmed:
 		_button("Review values…", review_values.bind(entries.duplicate(), true))
 	for uuid in preview.impact:
@@ -291,8 +292,8 @@ func _refresh() -> void:
 		var group := _row(root, "Unchanged references", str(preview.unchanged.size()), "Keep current values")
 		for uuid in preview.unchanged: _row(group, service.title(uuid))
 		group.collapsed = true
-	var info := "Approve matching inherited and calculated changes together. Other draft edits stay private."
-	if removal: info = "Keep the draft and its dependencies. Update matching draft references only."
+	var info := "Check inherited and calculated changes. Other draft edits stay unpublished."
+	if removal: info = "The draft stays saved. Only matching draft links will change. Other draft edits stay intact."
 	summary.text = "%d selected  ·  %d affected  ·  %d unchanged\n" % [entries.size(), preview.impact.size(), preview.unchanged.size()] + info
 	get_ok_button().disabled = not preview.problem.is_empty()
 	if preview.problem: detail.text = preview.problem

@@ -152,9 +152,9 @@ func draw() -> void:
 	button(body,Rect2(288,y,144,31),"+ Add example",func():
 		add_example("Effect " + str(next+1),10)
 		draw())
-	button(body,Rect2(440,y,134,31),"Reset preview",reset_all)
+	button(body,Rect2(440,y,134,31),"Reset preview",reset_all).tooltip_text = "Restore the starting examples and clear the preview target. Your group rules stay unchanged."
 	y += 36
-	label(body,Rect2(50,y,158,30),"Active effects",14,DIM)
+	label(body,Rect2(50,y,158,30),"Effects to test",14,DIM)
 	label(body,Rect2(224,y,130,30),"Per stack · " + G.unit(editor.work,editor.data),14,DIM)
 	label(body,Rect2(361,y,87,30),"Stacks",14,DIM)
 	y += 30
@@ -167,14 +167,16 @@ func draw() -> void:
 		label(body,Rect2(18,y,550,30),"Below each example, set how stacks combine, arrival order and priority.",14,DIM)
 		y += 33
 		var ids: Array = [""] + editor.work.ids("Characters")
-		label(body,Rect2(18,y,163,34),"Target modifiers",14)
+		label(body,Rect2(18,y,163,34),"Use modifiers from",14)
 		options(body,Rect2(190,y,221,34),ids.map(editor.work.title),ids.find(actor),func(i):
 			actor = ids[i]
 			calculate())
 		y += 39
 		label(body,Rect2(18,y,165,34),"Starting value",14)
 		_number(start_value,0,100000,0.01,190,170,func(v): start_value = v)
-		button(body,Rect2(375,y,198,33),"Use matching effects",load_effects).disabled = not editor.members
+		var load_examples := button(body,Rect2(375,y,198,33),"Use matching effects",load_effects)
+		load_examples.tooltip_text = "Replace these examples with copies of matching effects. This leaves the effects unchanged."
+		load_examples.disabled = not editor.members
 		y += 42
 	button(body,Rect2(16,y,558,33),("−   " if expanded else "+   ") + "Show calculation and limits",func():
 		expanded = not expanded
@@ -235,20 +237,22 @@ func calculate() -> void:
 		for line in outcome.lines:
 			var note: String = line.reason
 			if not note and line.has("applied"): note = format_value(line.applied) + " applied"
-			if not note: note = "Selected for formula"
+			if not note: note = "Used in formula"
 			var row_text := str(line.name, "   ·   ", format_value(line.amount))
 			var item := label(report,Rect2(18,at,281,30),row_text,15,DIM if line.reason else INK)
 			item.tooltip_text = row_text
 			label(report,Rect2(305,at,270,30),note,14,GOLD if line.reason else MINT).tooltip_text = note
 			at += 30
 			if expanded:
-				var desc := "%d stacks at %s   ·   %s" % [line.count,format_value(line.strength),line.stack_method]
+				var desc := "%d %s at %s   ·   %s" % [line.count,"stack" if line.count == 1 else "stacks",format_value(line.strength),line.stack_method]
 				label(report,Rect2(34,at,533,27),desc,14,DIM)
 				at += 29
 		if expanded:
-			var details := [M.HELP[M.METHODS.find(data.method)],"Selection order   ·   " + " → ".join(M.order_for(data)) + " → Stable ID"]
+			var details := [editor.Layout.stacking_hint(data.method),"Which effects count first   ·   " + " → ".join(M.order_for(data)) + " → Entry ID"]
 			if data.method == "Reduced additional values":
-				details.append("Additional values apply at %s%% of normal strength." % String.num(outcome.settings.secondary_rate,2))
+				for line in outcome.lines:
+					if line.has("applied") and line.applied != line.amount:
+						details.append("%s × %s%% = %s added before limits" % [format_value(line.amount),String.num(outcome.settings.secondary_rate,2),format_value(line.applied)])
 			if outcome.count:
 				var operands := []
 				for line in outcome.lines:

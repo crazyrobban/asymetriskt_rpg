@@ -71,7 +71,7 @@ func _setup_form() -> void:
 	box.add_child(location_choice)
 	box.add_child(title_field)
 	title_field.max_length = 55
-	title_field.placeholder_text = "Proposed resource name"
+	title_field.placeholder_text = "Name of the missing entry"
 	note.placeholder_text = "Describe what is missing or what to revisit"
 	note.custom_minimum_size.y = 90
 	box.add_child(note)
@@ -174,12 +174,12 @@ func _hint() -> void:
 		help.text = "No link fields available here. Add a reminder instead."
 		return
 	if kind_choice.selected == 0:
-		help.text = "This reminder is visible to everyone after the draft is saved and shared."
+		help.text = "Everyone who receives this saved draft can see the reminder."
 		return
 	var kind: String = locations[location_choice.selected].kind
 	var query := title_field.text.strip_edges()
 	var matches: Array = d.book.ids(kind).filter(func(id): return query and d.book.title(id).containsn(query))
-	help.text = "Request in " + kind + ". Matching requests appear together in Outstanding work."
+	help.text = "Choose a name in " + kind + ". Outstanding work groups matching requests."
 	if matches: help.text = "Possible match   ·   " + d.book.title(matches[0]) + ". Choose Link existing in Outstanding work."
 
 
@@ -190,7 +190,7 @@ func _save_flag() -> void:
 	var state: Dictionary = d.book.snapshot()
 	var uuid := Work.assign(d.book, editing.id, loc.field, note.text, blocking.button_pressed, kind, title_field.text, loc.use, editing.uuid)
 	if not uuid:
-		help.text = "Enter a reminder or a proposed resource name."
+		help.text = "Write a reminder or name the missing entry."
 		return
 	d.book.past.append(state)
 	if d.book.past.size() > 40: d.book.past.pop_front()
@@ -235,7 +235,7 @@ func _create(item: Dictionary) -> void:
 	pending[d.book.rows[id].uuid] = Work.request_key(flag)
 	hide()
 	d.jump(id)
-	d.refresh_status("Complete this draft. Saving offers to link requesting definitions.")
+	d.refresh_status("Finish and save this draft to choose which requests to link.")
 
 
 func _link_existing(item: Dictionary) -> void:

@@ -181,7 +181,7 @@ func _ready() -> void:
 	work_board.d = self
 	put(get_parent(), work_board, Rect2(0, 0, 1280, 720))
 	work_button = button(self, Rect2(1096, 10, 83, 34), "Work 0", work_board.open.bind(self))
-	work_button.tooltip_text = "Outstanding work across all drafts"
+	work_button.tooltip_text = "Review reminders and missing requirements across all drafts."
 	publish_button = button(self, Rect2(1186, 10, 82, 34), "Publish to game…", publish)
 	tint(publish_button, true)
 	put(get_parent(), publication, Rect2(0, 0, 1280, 720))
@@ -500,8 +500,8 @@ func view(mode: int) -> void:
 	focused.size.x = 176 if mode == 1 else 427
 	var tip := guidance.get_node("Tip") as Label
 	tip.size.x = focused.size.x
-	tip.text = "Save entry writes one definition. Save all writes all edits. Commit the files in Git to share. Publish separately to update gameplay."
-	focused.text = "Hover over a field for help and the source of its value.\n\nType the final value you want. Restore base follows future changes to the source again."
+	tip.text = "Save as draft saves this entry. Save all saves every edit. Publish separately to update the game."
+	focused.text = "Hover over a setting to see what it does and where the value comes from.\n\nEnter a value to change it here. Restore base follows the parent or default again."
 	toggle.text = "Collapse" if mode == 1 else "Extend"
 	full.text = "Exit full" if mode == 2 else "Full screen"
 	tint(toggle, mode == 1)
@@ -631,7 +631,7 @@ func _review_shared(keys: Array, proceed: Callable) -> bool:
 		var count := affected.filter(func(u): return u.item.error != "").size()
 		var before := Book.Owners.impact(previous, stat).size() if previous.rows.has(stat) else 0
 		if before or affected:
-			lines.append("%s   ·   %d → %d owners   ·   %d invalid. Review in Stat rules." % [book.title(stat), before, affected.size(), count])
+			lines.append("%s   ·   %d → %d affected entries   ·   %d need fixes in Stat rules." % [book.title(stat), before, affected.size(), count])
 	if not lines: return false
 	ask("Save changes to shared definitions?", "\n".join(lines), proceed)
 	return true
@@ -651,7 +651,7 @@ func save_edits(keys: Array, save_npcs := false, reviewed := false, confirm_valu
 	elif keys.size() == 1:
 		var review := publication.service.inspection(baseline.rows[keys[0]].uuid)
 		if review.missing: refresh_status("Draft saved. " + review.missing[0])
-		elif review.pending: refresh_status("Draft saved. %d pending values, including %d defaults." % [review.pending.size(), review.defaults.size()])
+		elif review.pending: refresh_status("Draft saved. Review %d values, including %d defaults." % [review.pending.size(), review.defaults.size()])
 	return true
 
 
@@ -659,7 +659,7 @@ func _entry_state() -> void:
 	if not is_instance_valid(save_entry) or not selected: return
 	var binding_edit: bool = book.bound != baseline.bound and (book.bound == selected or (not book.bound and baseline.bound == selected))
 	save_entry.disabled = not binding_edit and book.rows.get(selected) == baseline.rows.get(selected)
-	save_entry.tooltip_text = "Save this definition and its new dependencies to project files."
+	save_entry.tooltip_text = "Save this entry and any new definitions it needs. Review and publish separately to update the game."
 	tint(save_entry, not save_entry.disabled)
 
 
@@ -673,7 +673,7 @@ func refresh_status(msg: String = "") -> void:
 	redo.disabled = book.future.is_empty()
 	discard_button.disabled = book.data() == baseline
 	last_weapon.text = "Test   ·   " + book.title(weapon)
-	status.text = msg if msg else ("Project library   ·   No open edits" if discard_button.disabled else "Unsaved project edits")
+	status.text = msg if msg else ("Project library   ·   No unsaved changes" if discard_button.disabled else "Unsaved project edits")
 	status.tooltip_text = status.text
 	status.add_theme_color_override("font_color", GOLD if msg else DIM)
 
@@ -691,7 +691,7 @@ func ask(caption: String, text: String, task: Callable) -> void:
 
 
 func discard() -> void:
-	ask("Discard unsaved edits?", "Restore the last saved library, including all weapon and character edits?", func():
+	ask("Discard unsaved edits?", "Discard unsaved changes across the entire library, including weapons and characters? Saved drafts stay intact.", func():
 		book.checkpoint()
 		book.install(baseline.duplicate(true))
 		explicit_action = false
@@ -714,7 +714,7 @@ func save_profile(reviewed := false) -> void:
 
 
 func load_profile() -> void:
-	ask("Reload project library?", "Read all definitions from the project folder? Unsaved edits and undo history will be cleared.", reload_project)
+	ask("Reload project library?", "Reload all saved definitions? This clears unsaved edits and undo history across the library.", reload_project)
 
 
 func reload_project() -> void:
@@ -738,7 +738,7 @@ func publish() -> void:
 		refresh_status("Reload the project before publishing.")
 		return
 	if book.data() != baseline:
-		refresh_status("Save or discard open edits before publishing.")
+		refresh_status("Save or discard unsaved changes before publishing.")
 		return
 	var uuid: String = book.rows[selected].uuid if book.rows.has(selected) else ""
 	publication.show_entry(uuid)

@@ -58,7 +58,7 @@ func details() -> void:
 		body.custom_minimum_size = Vector2(780, y + 15)
 		return
 	if not selected:
-		var empty_text := "Create the first entry in " + category
+		var empty_text := "No entries in " + category + " yet. Choose " + create_button.text + " to create one."
 		if category in ["Weapons", "Weapon types", "Armour"]: empty_text = "No matches. Try another filter or search."
 		label(nav, Rect2(22, 12, 716, 40), empty_text, 19)
 		return
@@ -115,9 +115,9 @@ func details() -> void:
 			book.checkpoint()
 			book.bound = "" if linked else selected
 			details()
-			refresh_status("Save this entry, then publish the weapon to update the game binding."))
+			refresh_status("Save and publish this weapon to update the link to the playable axe."))
 		tint(b, linked)
-		b.tooltip_text = "Bind the existing game Greataxe to this weapon’s damage and timing on publication."
+		b.tooltip_text = ("Stop using these settings for the playable axe." if linked else "Use this weapon’s damage and timing for the playable axe.") + " Save and publish to update the game."
 	match section:
 		"Properties":
 			if category == "Formulas": formulas.catalogue(self)
@@ -136,11 +136,11 @@ func erase_record() -> void:
 	if refs or selected in [book.bound, "hero"]:
 		section = "References"
 		details()
-		refresh_status("In use. Reassign references first. The default character is required.")
+		refresh_status("Check References and replace any links first. The default character must stay in the library.")
 		return
-	ask("Delete " + book.title(selected) + "?", "Remove this project file? Undo restores the entry in the editor. Save all writes it back.", func():
+	ask("Delete " + book.title(selected) + "?", "Delete this definition from the project? To recover it, choose Undo and then Save all.", func():
 		if not book.remove(selected):
-			refresh_status("This record is required by a default or linked definition.")
+			refresh_status("Another entry or a default setting needs this definition. Check References before deleting it.")
 			return
 		if not persist({}, false, selected):
 			book.travel(true)
@@ -162,7 +162,7 @@ func reset_record() -> void:
 			book.rows[selected].erase("tuning")
 			redraw_all())
 		return
-	ask("Reset " + book.title(selected) + "?", "Clear all local properties and moves on this record? Its parent stays linked.", func():
+	ask("Reset " + book.title(selected) + "?", "Reset local settings, links and moves on this entry? It keeps its parent. You can undo this reset.", func():
 		book.checkpoint()
 		var keep := {}
 		if category == "Armour":
@@ -186,7 +186,7 @@ func reset_record() -> void:
 
 
 func field_name(k: String) -> String:
-	return {"class_id": "Class", "damage_scale": "Damage", "cost": "Stamina cost", "mass": "Weight", "pool": "Skill pool", "from": "Source", "parry_stagger": "Parry stagger"}.get(k, k.capitalize())
+	return Layout.field_name(k,category)
 
 
 func _weapon_overview(row: Dictionary) -> void:
@@ -328,7 +328,7 @@ func properties(row: Dictionary) -> void:
 				book.travel(true)
 				book.future.clear()
 				redraw_all()
-				refresh_status("This parent would make a formula or local override invalid.")
+				refresh_status("Check the formula and local changes before choosing this parent. The previous parent is still in use.")
 				return
 			redraw_all())
 		if row.parent: btn(532, 246, "Edit base   ›   " + book.title(row.parent), jump.bind(row.parent))
@@ -352,7 +352,7 @@ func properties(row: Dictionary) -> void:
 		btn(397,370,"References",jump.bind(selected,"References"))
 		y += 42
 		info(book.title(data.stat) + "   ·   " + data.direction + "   ·   " + data.method,MINT)
-		info(Book.Groups.Math.HELP[Book.Groups.Math.METHODS.find(data.method)])
+		info(Layout.stacking_hint(data.method))
 		info("Affected effects and conflicts   ·   " + str(matches.size()),MINT)
 		for entry in matches:
 			btn(16,752,book.title(entry.id) + "    /    " + entry.reason,jump.bind(entry.id))
@@ -382,14 +382,28 @@ func properties(row: Dictionary) -> void:
 	var hint: String = {
 		"Skills": "This skill is shared. To change one weapon, open that weapon’s Moveset and type the new value there.",
 		"Characters": "Each weapon type has its own score. Open Proficiency to edit them all. Generate fighter uses the equipped weapon’s rules.",
-		"Skill pools": "Set each skill’s weight in this pool. A weight of 80 is twice as likely as 40. Zero skips the skill. Reset uses the parent pool or the skill’s AI weight.",
+		"Skill pools": "Higher weight makes a skill more likely to be drawn. Zero skips it. Reset follows the parent pool or the skill’s AI weight.",
 		"Animations": "The six phases drive the four axe swings. Bash, kick, parry and dodge use their dedicated controllers.",
-		"Modifiers": "Set base keeps later bonuses. Fixed Override replaces the calculated value. Open the modifier editor for scaling and final adjustments.",
-		"Effects": "Inspect simulates this definition. Live practice supports health, stamina, stagger, movement, speed and damage. Other effects are design data.",
-		"Stats": "Use a source stat for a formula. The result is the base plus the source times the multiplier, before modifiers and limits.",
-		"Combat rules": "The Axe combat entry sets parry stagger, input buffer and hitstop for the lab.",
-		"Behaviour": "The character’s behaviour sets knight preferences in Sparring. A personality can vary those preferences."
-	}.get(category, "Link this definition to other records. References shows where it is used. Hover over a field for help.")
+		"Modifiers": "Set base lets bonuses change the value. Override replaces the calculated result. Open the editor to scale a bonus with another stat.",
+		"Effects": "Use Inspect to preview this effect. Playtest supports health, stamina, stagger, movement, speed and damage. Other changes are saved for later.",
+		"Stats": "To use another stat, choose it under Derived From. Each point adds the multiplier to the base before bonuses and limits.",
+		"Combat rules": "Axe combat controls how long a parry staggers an opponent, how early a button press counts and how long a hit pauses the action.",
+		"Behaviour": "These settings guide the knight in Sparring. A personality can vary those preferences.",
+		"Personalities": "A personality can vary how a character behaves. Check References before editing one used by several characters.",
+		"Strategies": "Describe how a character should fight. Check References to see which entries use this strategy.",
+		"Perception": "Describe how characters should notice their surroundings. Check References to see who uses these settings.",
+		"Resource pools": "Choose the stat that sets the maximum, how quickly the resource recovers and how long recovery waits.",
+		"Progression": "Set the experience needed to level up and how it grows. The maximum level limits how far characters can progress.",
+		"Triggers": "Choose the event that starts a check. On each effect, set who it affects and which conditions must pass.",
+		"Traits": "Use a trait to share skills, modifiers or effects. Check References before changing a trait used by several entries.",
+		"Perks": "Choose what the perk grants. Edit a linked skill or effect only if the change should apply to its other uses too.",
+		"Stat sets": "Choose the stats characters start with. Edit one character to change that character’s values.",
+		"Consumables": "Link an effect with the On use trigger. Equip the consumable on a character and press U in Playtest to try it.",
+		"Accessories": "Choose what this accessory gives its wearer. Use a condition to limit when a bonus applies.",
+		"Classes": "Choose skills and traits characters share through this class. Check References to see who uses it.",
+		"Subclasses": "Choose the skills and traits this subclass adds. Check References before changing shared settings.",
+		"Races": "Set the traits and skills characters share through this race. Open an individual character to customise its own settings."
+	}.get(category, "Open References to see where this entry is used. Hover over a setting to see what it changes.")
 	info(hint)
 	if category == "Modifiers":
 		modifiers.listing(self)
@@ -435,11 +449,11 @@ func _effect_group() -> void:
 	if membership.id:
 		btn(16,752,"View stacking rules and compare   /   " + book.title(membership.id),stacking.open.bind(self,membership.id))
 		y += 39
-		info(membership.reason + ". Reuse this group to compete, or create one for an independent limit.")
+		info(membership.reason + ". Keep this group to share its rules. Create another to set a separate combined limit.")
 	elif membership.error: info(membership.error,GOLD)
 	elif not Book.Groups.compatible(suggested,fx):
-		info("Groups support continuous changes with a duration. Choose Add, Subtract or Percent and no interval.")
-	else: info(membership.reason + ". Use a separate group only for an independent calculation.")
+		info("Use a timed stat change with Add, Subtract or Percent and a repeat interval of 0.")
+	else: info(membership.reason + ". Create a group to decide which changes count and how they combine.")
 	if ids or fx.stack_priority:
 		var spec: S.Property = book.properties("Effects").stack_priority
 		field("stack_priority",spec,fx.stack_priority,book.inherited(selected,"stack_priority"),book.customised(selected,"stack_priority"))
@@ -535,7 +549,9 @@ func _pool_weight(skill: String) -> void:
 
 
 func field(k: String, spec: S.Property, value: Variant, base: Variant, local: bool, slot: String = "") -> void:
-	var help_text: String = Layout.HINTS.get(k, "Reset removes this local change. The value then follows its parent or default.")
+	var help_text: String = Layout.HINTS.get(k, "Restore base removes this change and follows the parent or default again.")
+	if category == "Resource pools" and k == "maximum":
+		help_text = "Which stat sets how much of this resource the character can hold?"
 	var source := book.origin(book.rows[selected].parent, k)
 	if slot:
 		var entry: Dictionary = book.slots(selected, true, slot)[slot]
@@ -560,10 +576,11 @@ func field(k: String, spec: S.Property, value: Variant, base: Variant, local: bo
 		var b := btn(147, 36, str(flagged) if flagged else "+", func():
 			if flagged: work_board.open(self, selected)
 			else: work_board.edit(selected, k), y + 6)
-		b.tooltip_text = "Flags for " + field_name(k)
+		b.tooltip_text = "Reminders and missing requirements for " + field_name(k)
 		tint(b, flagged > 0)
 	var caption := label(body, Rect2(22, y, 165 if slot else 124, 44), field_name(k), 14)
-	caption.tooltip_text = help_text
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caption.tooltip_text = field_name(k) + "\n" + help_text
 	if spec.multiple:
 		var kind: String = spec.target_kind
 		var links: Array = value

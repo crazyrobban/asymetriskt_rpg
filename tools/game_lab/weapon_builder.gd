@@ -1,12 +1,12 @@
 extends "res://tools/game_lab/weapon_editor.gd"
 ## Resource assignments use the same IDs and slot overrides as the Moveset editor.
 const GUIDES := {
-	"Traits": "Traits can come from the weapon type or this weapon. Remove an inherited trait to disable its grant here.",
+	"Traits": "Traits can come from the weapon type or this weapon. Disable an inherited trait here to remove it from this weapon only.",
 	"Skills": "Start with a shared moveset, add individual skills, or do both. Each skill brings its default motion, damage, cost and effects.",
 	"Animations": "Pick an existing motion for each skill. Restore removes only the local motion choice. Check hit timing and follow-ups in Actions after saving.",
 	"AI behaviour": "Choose a fighting profile to influence how the sparring partner uses this weapon. The character can supply a more specific profile.",
-	"Effects": "These effects can trigger across the weapon. For bleeding on Heavy attack alone, change the effect in that attack’s Moveset settings.",
-	"Modifiers": "A modifier adjusts a character stat while this weapon is equipped. Its conditions and tags still determine when it applies.",
+	"Effects": "Choose effects for the whole weapon here. For one attack, edit that attack in Moveset instead.",
+	"Modifiers": "A modifier changes a value. Check its target and conditions to see what changes while this weapon is equipped.",
 	"Tags": "Tags describe this weapon to other systems. A modifier can use a tag to apply only to matching equipment."
 }
 

@@ -2,6 +2,7 @@ extends RefCounted
 ## Pure preview state. Neither exclusions nor expansion state belong to the book.
 const Book := preload("res://game_data/library.gd")
 const Calc := Book.S.Calc
+const VALUE_NAMES := preload("res://tools/game_lab/editor_layout.gd").VALUE_NAMES
 var expanded := {}
 var excluded := {}
 var sample := ""
@@ -39,7 +40,7 @@ func _path(d, graph, value: Dictionary, path: Array) -> void:
 		var title: String = d.book.title(dep.owner) + "   /   " + d.book.title(dep.stat)
 		var calculation := "%s × %s" % [dep.value, dep.factor]
 		if row.formula_trace: calculation = "%s(%s)" % [row.formula_trace.title, dep.value]
-		_source(d, dep.stat, "%s    ·    %s %s = %s" % [title, dep.mode, calculation, row.amount], 44 + mini(7, path.size()) * 20)
+		_source(d, dep.stat, "%s    ·    %s %s = %s" % [title, VALUE_NAMES.get(dep.mode,dep.mode), calculation, row.amount], 44 + mini(7, path.size()) * 20)
 		var key := [dep.owner, dep.stat]
 		if key in path or dep.mode == "Base" or not graph: continue
 		var next: Dictionary = graph.resolve(dep.owner, dep.stat, dep.mode == "Persistent")
@@ -59,7 +60,7 @@ static func tooltip(book, value: Dictionary) -> String:
 		if row.formula_trace: description += " (" + row.formula_trace.title + ")"
 		elif row.dependency:
 			var dep: Dictionary = row.dependency
-			description += " (%s %s × %s)" % [dep.mode, book.title(dep.stat), dep.factor]
+			description += " (%s × %s, %s)" % [book.title(dep.stat), dep.factor, VALUE_NAMES.get(dep.mode,dep.mode)]
 		if row.temporary: description += "  ·  temporary"
 		words.append("• %s    %s" % [row.source, description])
 	if suppressed: words.append("%d suppressed" % suppressed)
@@ -101,9 +102,9 @@ func draw(d, value: Dictionary, graph, prefix := "") -> void:
 	var title: String = prefix + d.book.title(stat)
 	if not _fold(d, key, "Calculation    ·    %s     %s %s" % [title, value.display, d.book.values(stat).unit]): return
 	if value.has("problem"): d.info(value.problem, d.RED)
-	d.info("Base    %s      /      Calculated    %s      /      Rounded    %s      /      Effective    %s" % [
+	d.info("Base    %s      /      Calculated    %s      /      Rounded    %s      /      Final    %s" % [
 		value.base, value.calculated, value.rounded, value.effective], d.MINT, 35)
-	if value.excess: d.info("Limit applied    ·    %s unused" % absf(value.excess), d.GOLD, 30)
+	if value.excess: d.info("Limit reached    ·    %s unused" % absf(value.excess), d.GOLD, 30)
 	if _fold(d, key + "/formula", "Formula and limits", 40):
 		var cfg := Book.Owners.policy(d.book, stat)
 		d.info(value.formula + "  =  " + str(value.calculated), d.INK, 52)
@@ -121,7 +122,7 @@ func draw(d, value: Dictionary, graph, prefix := "") -> void:
 					for step in row.formula_trace.steps: d.info(step, d.DIM, 28)
 				d.info("%s      %s → %s%s" % [row.stage, row.before, row.after, "   ·   Temporary" if row.temporary else ""], d.DIM, 28)
 			else: d.info(row.reason, d.GOLD, 33)
-	if value.lines.any(func(line): return not line.dependency.is_empty()) and _fold(d, key + "/sources", "Dependencies", 40):
+	if value.lines.any(func(line): return not line.dependency.is_empty()) and _fold(d, key + "/sources", "Which other stats affect this value?", 40):
 		_path(d, graph, value, [])
 	if graph and value.lines and _fold(d, key + "/compare", "Compare modifiers", 40):
 		_compare(d, key, graph, value)
@@ -140,7 +141,7 @@ func sample_effect(d, stats) -> void:
 	d.options(d.body, Rect2(18, d.y, 352, 33), ids.map(func(id): return d.book.title(id) if id else "No sample effect"), ids.find(sample), func(i):
 		sample = ids[i]
 		d.details())
-	d.label(d.body, Rect2(382, d.y, 380, 33), "Assume one active effect on this character", 13, d.DIM)
+	d.label(d.body, Rect2(382, d.y, 380, 33), "Preview one active effect on this character", 13, d.DIM)
 	d.y += 40
 	if sample:
 		var fx: Dictionary = d.book.values(sample)

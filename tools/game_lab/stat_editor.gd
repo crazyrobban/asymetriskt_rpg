@@ -57,6 +57,7 @@ func _mode(d, kind: String, cfg: Dictionary, x: int) -> void:
 		if i == 0: modes.erase(kind)
 		else: modes[kind] = Owners.MODES[i]
 		_config(d, {"modes": modes}))
+	choice.tooltip_text = "Incompatible excludes this type. Universal gives every entry the stat. Optional lets you add it individually. Granted requires another entry to supply it."
 	choice.disabled = Owners.builtin(d.book, d.selected) and kind == "Characters"
 
 
@@ -84,14 +85,14 @@ func _rules(d) -> void:
 		d.options(d.body, Rect2(620, d.y, 146, 33), Owners.ROUNDING, Owners.ROUNDING.find(cfg.rounding), func(i):
 			_config(d, {"rounding": Owners.ROUNDING[i]}))
 		d.y += 39
-		_label(d, 18, 188, "Beneficial direction", d.DIM)
+		_label(d, 18, 188, "Which is better?", d.DIM)
 		d.btn(205, 197, "Higher is better" if cfg.higher else "Lower is better", func(): _config(d, {"higher": not cfg.higher}))
-		_label(d, 420, 345, "Decimals affect display. Rounding affects play.", d.DIM)
+		_label(d, 420, 345, "Decimals change the display. Rounding affects play.", d.DIM)
 		d.y += 39
 		for k in ["floor", "ceiling"]:
 			var x := 18 if k == "floor" else 400
 			var enabled: bool = cfg[k] != null
-			d.btn(x, 201, ("Remove " if enabled else "Set ") + "effective " + k, func():
+			d.btn(x, 201, ("Remove " if enabled else "Set ") + ("final minimum" if k == "floor" else "final maximum"), func():
 				_config(d, {k: null if enabled else (data.minimum if k == "floor" else data.maximum)}))
 			if enabled: _number(d, x + 215, cfg[k], cfg.increment, func(n): _config(d, {k: n}))
 		d.y += 39
@@ -103,10 +104,10 @@ func _rules(d) -> void:
 	if cfg.field:
 		d.info("Required on " + ", ".join(cfg.modes.keys()) + ". The linked property and this stat share one value.", d.GOLD)
 		return
-	d.btn(18, 227, "Owner categories  " + ("−" if all_kinds else "+"), func():
+	d.btn(18, 227, "Who can use this stat?  " + ("−" if all_kinds else "+"), func():
 		all_kinds = not all_kinds
 		d.details())
-	_label(d, 259, 510, "Universal on every owner   ·   Optional by choice   ·   Granted by source", d.DIM)
+	_label(d, 259, 510, "Universal for all   ·   Optional by choice   ·   Granted by another entry", d.DIM)
 	d.y += 39
 	var i := 0
 	for kind in Owners.OWNERS:
@@ -122,7 +123,7 @@ func _fix(d, stat: String, users: Array, scale: float) -> void:
 	var changes := PackedStringArray()
 	for u in selected:
 		changes.append("%s   %s → %s" % [d.book.title(u.id), u.item.base, Owners.correction(d.book, stat, u.item.base, scale)])
-	d.ask("Update %d local values?" % selected.size(), "\n".join(changes.slice(0, 8)) + "\nSave all to keep the corrections.", func():
+	d.ask("Update %d local values?" % selected.size(), "\n".join(changes.slice(0, 8)) + "\nChoose Save all to keep these corrections.", func():
 		d.book.checkpoint()
 		Owners.correct(d.book, stat, selected, scale)
 		_refresh(d))
@@ -131,23 +132,23 @@ func _fix(d, stat: String, users: Array, scale: float) -> void:
 func _impact(d, stat: String) -> void:
 	var users := Owners.impact(d.book, stat)
 	var invalid := users.filter(func(user): return user.item.error != "")
-	d.btn(18, 225, "Affected owners  ·  %d   %s" % [users.size(), "−" if show_users else "+"], func():
+	d.btn(18, 225, "Affected entries  ·  %d   %s" % [users.size(), "−" if show_users else "+"], func():
 		show_users = not show_users
 		d.details())
 	_label(d, 260, 490, "%d need correction before publication" % invalid.size(), d.RED if invalid else d.MINT)
 	d.y += 40
 	if invalid.any(func(u): return u.item.local and u.item.error == "Base value outside permitted limits"):
-		d.btn(18, 184, "Clamp invalid values…", _fix.bind(d, stat, invalid, 1.0))
+		d.btn(18, 184, "Fit values to limits…", _fix.bind(d, stat, invalid, 1.0))
 		_label(d, 220, 95, "Scale by", d.DIM)
 		_number(d, 310, factor, 0.01, func(n): factor = n)
-		d.btn(452, 250, "Scale invalid values and clamp…", func(): _fix(d, stat, invalid, factor))
+		d.btn(452, 250, "Scale, then fit to limits…", func(): _fix(d, stat, invalid, factor))
 		d.y += 40
 	for user in (users if show_users else invalid):
 		var item: Dictionary = user.item
 		d.btn(18, 198, d.book.title(user.id) + "  ›", d.jump.bind(user.id, "Stats"))
 		_label(d, 232, 396, "%s   ·   %s" % [item.base, item.error if item.error else item.mode], d.RED if item.error else d.DIM)
 		if item.local and item.error == "Base value outside permitted limits":
-			d.btn(635, 126, "Clamp…", _fix.bind(d, stat, [user], 1.0))
+			d.btn(635, 126, "Fit to limits…", _fix.bind(d, stat, [user], 1.0))
 		d.y += 38
 
 
@@ -173,7 +174,7 @@ func _attack(d, stats: Stats) -> void:
 	if actor: d.info("Bonus Damage   ·   " + stats.sources.get("bonus_damage", "Unavailable"), d.DIM, 26)
 	for note in stats.inactive: d.info("Inactive   ·   " + note, d.RED, 25)
 	if value.trace:
-		d.btn(18, 336, "Modifier contributions   ·   %d   %s" % [value.trace.size(), "−" if show_contributions else "+"], func():
+		d.btn(18, 336, "How modifiers change this stat   ·   %d   %s" % [value.trace.size(), "−" if show_contributions else "+"], func():
 			show_contributions = not show_contributions
 			d.details())
 		if disabled_grants:
@@ -247,7 +248,7 @@ func _inactive(d, stat: String, item: Dictionary) -> void:
 		d.btn(465, 141, "Keep locally", _assign.bind(d, stat, {"add": true, "source": null}))
 	if entry:
 		d.btn(624, 138, "Discard…", func():
-			d.ask("Discard local settings?", d.book.title(stat), _assign.bind(d, stat, {"value": null, "source": null, "add": null, "required": null, "disabled": null})))
+			d.ask("Discard local settings?", "Restore the inherited or default settings for " + d.book.title(stat) + " on this entry?", _assign.bind(d, stat, {"value": null, "source": null, "add": null, "required": null, "disabled": null})))
 	d.y += 39
 
 
@@ -255,8 +256,8 @@ func _grants(d) -> void:
 	var id: String = d.selected
 	var entries: Dictionary = d.book.rows[id].get("stat_entries", {})
 	var choices: Array = d.book.stat_ids().filter(func(k): return not entries.has(k) and not Owners.policy(d.book, k).field)
-	d.btn(18, 210, "+ Grant a stat", d.pick.bind("Stat supplied to owners", choices, func(k): _assign(d, k, {"grant": true})))
-	_label(d, 243, 520, "Grants apply to compatible owners carrying this trait or perk.", d.DIM)
+	d.btn(18, 210, "+ Grant a stat", d.pick.bind("Which stat should this grant?", choices, func(k): _assign(d, k, {"grant": true})))
+	_label(d, 243, 520, "This stat is available to compatible entries that have this trait or perk.", d.DIM)
 	d.y += 39
 	for stat in entries:
 		if not entries[stat].get("grant", false): continue
@@ -389,7 +390,7 @@ func draw(d) -> void:
 	elif kind == "Skills": native = ["damage_scale", "cost"]
 	elif kind == "Effects": native = ["duration", "chance"]
 	native = native.filter(func(k): return k in numeric)
-	if kind == "Characters": d.info("Effective with " + book.title(book.values(id).weapon) + ". Use Inspect for calculated contributions.", d.MINT, 32)
+	if kind == "Characters": d.info("Values with " + book.title(book.values(id).weapon) + " equipped. Open Inspect to see how each is calculated.", d.MINT, 32)
 	if kind in ["Weapons", "Armour", "Accessories", "Consumables"] and properties.has("modifiers"):
 		_bonuses(d, active)
 	d.btn(18, 180, "+ Optional stat", d.pick.bind("Add a stat", choices, func(k): _assign(d, k, {"add": true}))).disabled = choices.is_empty()
@@ -400,9 +401,9 @@ func draw(d) -> void:
 			if stat: d.jump(stat, "Stat rules"))
 	d.y += 41
 	if active or native:
-		_label(d, 24, 154, "Owned stat", d.DIM)
+		_label(d, 24, 154, "Stat", d.DIM)
 		_label(d, 194, 110, "Base", d.DIM)
-		_label(d, 332, 168, "Effective", d.DIM)
+		_label(d, 332, 168, "Final value", d.DIM)
 		_label(d, 462, 140, "Availability", d.DIM)
 		d.y += 34
 		for stat in active:

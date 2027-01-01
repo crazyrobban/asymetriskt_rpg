@@ -46,7 +46,7 @@ func _ready() -> void:
 		setup.roll += 1
 		_update_formation())
 	shuffle.hide()
-	var hint := label(self, Rect2(14, 492, 230, 52), "Edits reset the round. Stationary enemies attack within reach.", 13, DIM)
+	var hint := label(self, Rect2(14, 492, 230, 52), "Changes restart the round. Stationary enemies can still attack in reach.", 13, DIM)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build()
 

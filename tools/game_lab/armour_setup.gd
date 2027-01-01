@@ -74,7 +74,7 @@ func _preview() -> void:
 	var top := 57
 	for key in TARGET:
 		var link: String = form[key]
-		var desc := "Choose a construction such as Plate or Chainmail. It sets protection percentages, mobility restriction and noise." if key == "armour_type" else "A material can supply resistances, traits and effects. You can also leave it empty."
+		var desc := "Choose a construction such as Plate or Chainmail. It sets protection percentages, mobility restriction and noise." if key == "armour_type" else "Choose a material to inherit its resistances, traits and effects. Leave it empty to skip these bonuses."
 		if link:
 			var data := work.values(link)
 			var lines := []

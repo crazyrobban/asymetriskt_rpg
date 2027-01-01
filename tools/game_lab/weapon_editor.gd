@@ -90,7 +90,7 @@ func open_group(title: String) -> void:
 	if title == "Identity": _identity_page()
 	elif title == "Property groups": _group_page()
 	elif Gear.GROUPS.has(title):
-		_intro("Type a value to customise it here. Restore base removes that change.")
+		_intro("Enter a different value to change it here. Restore base follows the original setting again.")
 		for key in property_groups[title]: _number(key)
 		_explain(property_groups[title].front())
 	else: _resources(title)
@@ -104,9 +104,9 @@ func _resources(_title: String) -> void:
 func _explain(key: String) -> void:
 	var spec: Book.S.Property = work.properties(kind)[key]
 	var shared := work.affected_weapons(id, "", key)
-	var note := "Design data. This value is saved for balancing and has no gameplay effect yet."
+	var note := "Saved for balancing. This setting has no gameplay effect yet."
 	if not Gear.EXTRA.has(key):
-		note = "This setting is used by the existing axe simulation."
+		note = "This setting affects axe combat in Playtest."
 		if key in ["reach", "mass", "push", "stagger"]: note += " Test its effect against the training dummy."
 	var context := "Default    " + _value(spec.default_value, spec.unit) + "\nBase    " + _value(_base(key), spec.unit) + "   ·   " + _source(key)
 	if shared: context += "\n\nAlso used by " + ", ".join(shared.map(work.title))
@@ -117,7 +117,7 @@ func _explain(key: String) -> void:
 func _identity_page() -> void:
 	var row: Dictionary = work.rows[id]
 	if is_type:
-		_help("Identity", "A type defines a family of weapons. Scimitar can be its own type, with Sword as its optional parent. Iron Scimitar is an individual weapon.", "Changing the parent updates inherited values. Local edits stay in place.", "Wielding and combat methods describe the equipment. They do not create new grips, attacks or spell mechanics.")
+		_help("Identity", "Use an existing type when weapons share their rules. Create a new type when several weapons need their own shared defaults.", "Changing the parent updates inherited values. Local edits stay in place.", "Wielding and combat methods describe the equipment. They do not create new grips, attacks or spell mechanics.")
 	else:
 		_help("Individual weapon", "Give this weapon a unique name. It already has the type’s stats, skills, animations and proficiency rules. Change only what makes it different.", "Restore base removes one local change. Inherited settings continue to follow the selected type.", "Wielding and combat methods come from the weapon type. Edit the type to change them for the whole family.")
 	label(body, Rect2(10, y, 154, 38), "Name", 14)

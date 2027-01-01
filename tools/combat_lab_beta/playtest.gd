@@ -72,7 +72,7 @@ func _ready() -> void:
 	header = Chrome.new()
 	put(self, header, Rect2(0, 0, 1280, 104))
 	header.mouse_filter = MOUSE_FILTER_IGNORE
-	var top := label(header, Rect2(699, 0, 396, 54), "PLAYTEST    /    Temporary settings   ·   Local draft", 14, DIM)
+	var top := label(header, Rect2(699, 0, 396, 54), "PLAYTEST    /    Draft preview   ·   Temporary settings", 14, DIM)
 	top.name = "DraftTitle"
 	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	header.surface(Rect2(0, 56, 1280, 48), Color("142332"))

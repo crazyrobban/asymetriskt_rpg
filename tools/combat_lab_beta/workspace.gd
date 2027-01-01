@@ -95,7 +95,7 @@ func build() -> void:
 	else:
 		_settings()
 	surface(Rect2(0, h - 54, w, 54), Color("0d1823"))
-	button(self, Rect2(left, h - 44, 142, 34), "Reset section", _reset_section).tooltip_text = "Restore all controls in this section. Use a row’s Reset button to change only that value."
+	button(self, Rect2(left, h - 44, 142, 34), "Reset section", _reset_section).tooltip_text = "Reset this entire section. To restore one value, use Reset on its row."
 	status = label(self, Rect2(left + 157, h - 44, w - left - 425, 34), "", 14, GOLD)
 	cancel_button = button(self, Rect2(w - 258, h - 44, 95, 34), "Cancel", cancel_requested.emit)
 	save_button = button(self, Rect2(w - 155, h - 44, 138, 34), "Save changes", save_requested.emit)

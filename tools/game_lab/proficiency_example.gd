@@ -56,7 +56,7 @@ func roll() -> void:
 	last = Rules.draw(book, rule, int(score.value), rng, weapon)
 	var lines := []
 	if last.missing:
-		lines.append("Short by %d. Add more eligible skills to the pools." % last.missing)
+		lines.append("Missing %d skills. Add more choices with a weight above zero." % last.missing)
 	if last.always: lines.append("Guaranteed   ·   " + ", ".join(last.always.map(book.title)))
 	if last.random: lines.append("Random   ·   " + ", ".join(last.random.map(book.title)))
 	if not lines: lines.append("No additional skills at this level.")

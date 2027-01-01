@@ -332,7 +332,12 @@ func _choose(title: String, choices: Array, current: Variant, setter: Callable, 
 	var picker := options(right,Rect2(176,y,480,35),labels,choices.find(current),func(i):
 		setter.call(choices[i])
 		draw())
-	picker.tooltip_text = title
+	picker.tooltip_text = {
+		"What to check":"Actor is the character taking action. Target is the one affected. Source is the entry being tested or providing the effect.",
+		"Which must pass?":"All requires every check. Any requires at least one. None requires every check to fail. Missing information can leave the result unknown.",
+		"Follow a link":"Check a property of a linked entry, such as the weapon a character has equipped.",
+		"New checks":"Inherit all includes new checks added to the shared condition. Selected only keeps your current choices."
+	}.get(title,title)
 	y += 42
 
 
@@ -357,7 +362,7 @@ func _update() -> void:
 	var warnings := C.warnings(book,root)
 	summary.text = C.summary(book,root)
 	summary.tooltip_text = summary.text
-	message.text = error if error else (" · ".join(warnings) if warnings else "Drag checks to reorder or move into groups. Apply updates the draft only.")
+	message.text = error if error else (" · ".join(warnings) if warnings else "Drag a check to reorder it or move it into a group. Apply changes the draft only.")
 	message.tooltip_text = message.text
 	apply_button.disabled = not error.is_empty()
 	apply_button.text = "Keep local changes" if parents else "Apply to draft"
@@ -432,7 +437,7 @@ func _edit() -> void:
 					n.erase("edits")
 					draw())
 			_action("Edit shared definition…",func():
-				_ask("Open shared condition?", "Leave this editor and discard unapplied edits? Changes to the shared condition affect every linked use.",func():
+				_ask("Open shared condition?", "Discard changes in this editor? Editing the shared condition can affect all linked uses.",func():
 					close()
 					d.jump(id)))
 			if not inherited:
@@ -444,9 +449,10 @@ func _edit() -> void:
 					draw())
 		_:
 			if n.type == "Collection": _collection(n)
-			_choose("Require",C.GROUPS,n.op,func(op): n.op = op)
+			_choose("Which must pass?",C.GROUPS,n.op,func(op): n.op = op,
+				C.GROUPS.map(func(op): return {"All":"All checks", "Any":"At least one check", "None":"None of the checks"}[op]))
 			if inherited:
-				_choose("Future entries",["Inherit all","Selected only"],"Selected only" if n.has("only") else "Inherit all",func(mode):
+				_choose("New checks",["Inherit all","Selected only"],"Selected only" if n.has("only") else "Inherit all",func(mode):
 					if mode == "Selected only": n.only = C.child_ids(inherited)
 					else:
 						n.erase("only")
@@ -463,7 +469,7 @@ func _edit() -> void:
 			root = C.group(book,[root])
 			_select(root))
 	if not inherited and n.type != "Link" and (field or n != root) and not _item():
-		_action("Convert to reusable…",func():
+		_action("Make reusable…",func():
 			title_field.text = ""
 			promotion.popup_centered(Vector2i(430,130)))
 	if n != root:
@@ -515,7 +521,7 @@ func _link(n: Dictionary) -> void:
 
 
 func _collection(n: Dictionary) -> void:
-	_choose("Subject",["Actor","Target"],n.subject,func(v): n.subject = v)
+	_choose("Whose equipment?",["Actor","Target"],n.subject,func(v): n.subject = v)
 	_choose("Collection",["Armour","Weapons","Accessories","Equipment"],n.collection,func(v):
 		n.collection = v
 		n.erase("slots")
@@ -571,7 +577,7 @@ func _operand(n: Dictionary, key: String, compatible := {}) -> void:
 	var o: Dictionary = n[key]
 	var subjects := P.ROOTS.keys() + ["Source"]
 	if _item(): subjects.push_front("Item")
-	_choose("Subject",subjects,o.subject,func(v):
+	_choose("What to check",subjects,o.subject,func(v):
 		var next := P.operand(v,"tags" if v == "Item" else "definition")
 		if v == "Source": next.kind = "Weapons"
 		_pick_first(n,key,next,compatible))
@@ -586,7 +592,7 @@ func _operand(n: Dictionary, key: String, compatible := {}) -> void:
 	if kind and kind != "Equipment":
 		var paths := P.relations(book,kind).keys()
 		if paths:
-			_choose("Related",[""]+paths,"",func(k):
+			_choose("Follow a link",[""]+paths,"",func(k):
 				if k:
 					var down := o.duplicate(true)
 					down.path.append(k)
@@ -599,7 +605,7 @@ func _operand(n: Dictionary, key: String, compatible := {}) -> void:
 		names.append(pair[0])
 		options_list.append(pair[1])
 	if not names:
-		_label("No compatible properties here. Choose another subject or relationship.",GOLD)
+		_label("No compatible properties here. Choose another entry or follow a different link.",GOLD)
 	else:
 		_choose("Property",options_list,o,func(v):
 			n[key] = v

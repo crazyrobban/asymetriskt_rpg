@@ -36,7 +36,7 @@ func start(source, target: String, inside_weapon := false) -> void:
 	label(self, Rect2(193, 0, 230, 65), scope, 16, MINT)
 	label(self, Rect2(420, 0, 825, 65), book.title(target_id), 21)
 	surface(Rect2(14, 80, 264, 558))
-	label(self, Rect2(34, 96, 220, 32), "LEVELS   /   MIN. SCORE", 13, GOLD)
+	label(self, Rect2(34, 96, 220, 32), "SCORE NEEDED PER LEVEL", 13, GOLD)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	put(self, scroll, Rect2(25, 143, 242, 419))
@@ -53,7 +53,7 @@ func start(source, target: String, inside_weapon := false) -> void:
 	preview.setup(book, rule, "" if shared else target_id, int(levels[current].score))
 	label(self, Rect2(935, 390, 310, 29), "HOW REWARDS WORK", 13, GOLD)
 	var tip := label(self, Rect2(936, 427, 305, 192),
-		"The highest level you qualify for gives all your rewards. Earlier levels don’t stack.\n\nGuaranteed skills come first. The other draws use pool weights. A weight of 80 is twice as likely as 40. Zero skips the skill. The first pool listing a skill sets its weight.", 14, DIM)
+		"Only the highest level reached gives rewards.\n\nGuaranteed skills come first. The rest are drawn from pools. Higher weight means a better chance. Zero skips the skill. If a skill appears in several pools, the first sets its weight.", 14, DIM)
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	surface(Rect2(0, 652, 1280, 68))
@@ -110,7 +110,7 @@ func _remove() -> void:
 func _update() -> void:
 	var issue := Rules.validate(book, levels)
 	apply_button.disabled = not issue.is_empty()
-	var impact := "Changes affect every weapon using this shared profile." if shared else "These levels replace the full table here and on descendants. Shared levels stay unchanged."
+	var impact := "Changes affect every weapon using this shared profile." if shared else "This table replaces inherited levels here and for entries that follow it. The original stays unchanged."
 	if nested: impact += " Save the weapon or type to keep this edit."
 	notice.text = issue if issue else impact
 	for i in levels.size():
@@ -178,7 +178,7 @@ func _rebuild() -> void:
 			_update())
 	else:
 		label(form, Rect2(8, 236, 545, 37), book.title(rule.pool), 15)
-	label(form, Rect2(8, 278, 552, 32), "A weapon’s own pool takes priority. Edit pools in Game Data → Skill pools.", 13, DIM)
+	label(form, Rect2(8, 278, 552, 32), "A weapon’s own pool takes priority. Edit pools under Abilities → Skill pools.", 13, DIM)
 	var y := 327
 	for key in ["pools", "always"]:
 		var extra: bool = key == "pools"

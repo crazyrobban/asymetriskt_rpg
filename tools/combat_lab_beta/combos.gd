@@ -78,7 +78,7 @@ func _ready() -> void:
 	_badge(1108, 12, 156, "CONCEPT PREVIEW", GOLD)
 	_library()
 	stage_label = label(self, Rect2(232, 106, 300, 30), "", 14, MINT)
-	instructions = label(self, Rect2(490, 106, 470, 30), "Select an attack or a diamond below to inspect it", 13, DIM)
+	instructions = label(self, Rect2(490, 106, 470, 30), "Select an attack or a diamond to inspect the link between attacks.", 13, DIM)
 	instructions.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	orbit_hint = label(self, Rect2(924, 488, 220, 54), "Drag to orbit   ·   Scroll to zoom", 13, DIM)
 	_builder()
@@ -126,7 +126,7 @@ func _layout_stage() -> void:
 		holder.size.x = 764
 		purpose.text = "Plan attack order, allowed follow-ups and combo effects."
 		status.text = "Example settings and effects"
-		instructions.text = "Select an attack or a diamond below to inspect it"
+		instructions.text = "Select an attack or a diamond to inspect the link between attacks."
 	if fallback:
 		status.text = "Chain missed · stock preview"
 		status.tooltip_text = "The draft could not complete all three moves at 2 m. Showing the original timings."

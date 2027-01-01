@@ -34,9 +34,9 @@ var motion_link: Button
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	filters = surface(Rect2(0, 54, 1280, 666), Color("09141f"))
-	label(filters, Rect2(95, 55, 500, 24), "ACTIONS     /     EDITING SCOPE", 13, MINT)
+	label(filters, Rect2(95, 55, 500, 24), "ACTIONS     /     WEAPONS", 13, MINT)
 	label(filters, Rect2(94, 88, 1040, 49), "Choose what to edit", 32)
-	label(filters, Rect2(96, 142, 1060, 32), "Choose a weapon for local changes, or open a shared type to change its defaults.", 16, DIM)
+	label(filters, Rect2(96, 142, 1060, 32), "Edit one weapon or change the defaults for all weapons that inherit them from a type.", 16, DIM)
 	var form := _card(Rect2(95, 204, 504, 352))
 	label(form, Rect2(25, 16, 445, 27), "Item category", 13, DIM)
 	var category := options(form, Rect2(24, 45, 456, 40), ["Weapons"], 0, func(_i): pass)
@@ -157,7 +157,7 @@ func _weapon_changed(weapon_index: int) -> void:
 	summary.text = "Changes stay on this weapon. Restore base to follow the shared value again."
 	if not item or affected:
 		summary.text = "Shared defaults for %d weapons. Existing local changes stay in place. %s" % [affected.size(), names]
-	if not moves: summary.text = "No actions assigned. Add a skill in Game Data → Moveset first."
+	if not moves: summary.text = "No actions yet. Add a skill in this weapon’s Moveset in Game Data."
 	summary.tooltip_text = summary.text
 	var index := 0
 	for key in moves:
@@ -244,7 +244,7 @@ func _list() -> void:
 	search.visible = slot != "@preview"
 	if slot == "@preview":
 		rows.custom_minimum_size = Vector2(188, 180)
-		var note := label(rows, Rect2(11, 0, 174, 180), "Changes to this animation apply to every skill using it. Local settings still take priority.\n\nChoose Change to edit just one weapon.", 13, GOLD)
+		var note := label(rows, Rect2(11, 0, 174, 180), "This animation is shared. Skills using it follow these changes unless they have their own settings.\n\nChoose Change to edit just one weapon.", 13, GOLD)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		return
 	var query := search.text.strip_edges()

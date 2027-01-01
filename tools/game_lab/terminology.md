@@ -1,6 +1,6 @@
 # Game Lab terminology
 
-Use this guide when writing or reviewing editor labels, choices, explanations, previews, warnings and confirmations. It records the [wording audit](refinement_checklist.md#game-lab-wording-audit) decisions. Some examples describe planned status behaviour.
+Use this guide when writing or reviewing editor labels, choices, explanations, previews, warnings and confirmations. See the [wording review](README.md#wording-review) and [audit results](wording_audit.md). Some examples describe planned status behaviour.
 
 Write for RPG players with no development experience. **Give each concept a consistent name.** Adapt the surrounding words to the task. For example, in a weapon editor the wielder is the character holding the weapon. In Erik's preview, name Erik when he is the wielder.
 
@@ -29,6 +29,8 @@ Use **Damage**, **Armour**, **Weight**, **Duration**, **Cooldown**, **Skill**, *
 | Selection | Rules that identify which entries qualify. | Cold Slows selects effects tagged both Cold and Slow. |
 | Stacking group | Rules that decide which eligible values count and how to combine them. | Movement Slows combines the slows from Chilled and Frostbound. |
 | Formula | A calculation that turns inputs into a result. | A 20% slow at 25% strength adds 5 percentage points. |
+
+**Matching**, **active** and **counted** answer different questions. A slow might match a group, be active on Erik and still add nothing to the total because stronger slows count first. Say what the limit controls. Use “how many” for a number of effects, “how much” for the combined strength and “how many stacks” for copies of a single status.
 
 **Reusable** describes a definition that can be linked. **Shared** describes the effect of editing that definition across its linked uses. Tell designers which uses will change. A local override can keep the link. Making a local copy removes it.
 
@@ -59,6 +61,6 @@ A preview can show the actual numbers when the inputs are available. Keep the sa
 
 ## Keep actions distinct
 
-- **Reset** explains what will be restored, such as an inherited value, preset or example.
-- **Apply to draft** accepts changes in the open draft. **Save** writes the draft to storage. **Publish** updates the game data used by the game.
+- **Reset** restores the stated starting point. Use **Restore base** when the setting will follow the parent or default again.
+- **Apply to draft** accepts changes in the open draft. **Save** writes the draft to storage. **Confirm selected** records which saved values were reviewed. **Publish** updates the data used on the next game launch.
 - **Cancel** discards the pending edits in the current editor. State what will be discarded when another editor or draft remains open.

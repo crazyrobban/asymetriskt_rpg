@@ -53,7 +53,7 @@ func run() -> void:
 	await capture("game-lab-formula-graph")
 	ed.folded.graph = false
 	for child in ed.left.get_children():
-		if child is Button and child.text.begins_with("Calculate half"):
+		if child is Button and child.name == "CalculateRating":
 			child.pressed.emit()
 			break
 	check(ed.last_calibration and ed.last_calibration.contains("700"),"Calibrate using a target")

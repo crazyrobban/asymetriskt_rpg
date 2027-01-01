@@ -126,7 +126,7 @@ Open **Game Data → Weapons → Frostbite → Stats**. The tab shows Base Damag
 
 ### Define a stat
 
-In **Game Data → Stats**, create a definition. Use **Properties** for the design note, category, unit, default, base limits and permission to modify it. **Stat rules → Owner categories** controls availability independently by kind. New custom stats start Universal on Characters, including existing and future characters. Custom stats need a rule that uses them before they affect gameplay.
+In **Game Data → Stats**, create a definition. Use **Properties** for the design note, category, unit, default, base limits and permission to modify it. **Stat rules → Who can use this stat?** controls availability independently by kind. New custom stats start Universal on Characters, including existing and future characters. Custom stats need a rule that uses them before they affect gameplay.
 
 | Mode | How an owner gets the stat |
 |---|---|
@@ -137,7 +137,7 @@ In **Game Data → Stats**, create a definition. Use **Properties** for the desi
 
 Several grants share one value. Equal bases agree. If bases differ, choose a source or enter a local value. **Number and inheritance** controls inheritance, local overrides, step size, display precision, rounding and optional effective limits. Base limits validate authored values. Effective limits apply after modifiers and rounding. The preview reports unused excess. Existing character stats retain their earlier effective limits until edited.
 
-Use **Affected owners** to inspect a shared change. Invalid local bases can be clamped individually, or corrected as a group by clamping or scaling and then clamping. Review the proposed values before applying them. Correct inherited values at their source. Invalid drafts stay editable. Publication checks the combined result and can suggest including corrected owners. Selecting and confirming that group remains a separate decision.
+Use **Affected entries** to inspect a shared change. **Fit to limits** moves an out-of-range value to the nearest allowed value. Fix one entry or the group. You can also scale the values before applying the limits. Review the proposed values before applying them. Correct inherited values at their source. Invalid drafts stay editable. Publication checks the combined result and can suggest including corrected owners. Selecting and confirming that group remains a separate decision.
 
 **Define shared stat…** binds a numeric property to shared rules. The original property continues to store the base. Existing schema limits still apply. The linked field, character calculations and supported lab combat inputs use the same [owner resolver](../../game_data/stat_owners.gd). Richer condition checks, temporary calculations and stacking profiles have separate checklist steps.
 
@@ -217,7 +217,7 @@ Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. S
 
 1. Expand **Matching targets**. The Heavy attack scale goes from 100% to 120%. Expand **Skipped targets** to see why Light attack and Frost nova stay unchanged. **Modifier off** temporarily removes the proposed contribution. The editor previews one modifier in isolation.
 2. **Apply to draft** adds a local grant and any new shared stat binding to the working copy. **Cancel** discards the editor changes. Undo reverses an application in one step. Neither action publishes data.
-3. Choose **Stats**, Erik and Heavy. Expand **Modifier contributions** to switch individual grants off and on for comparison. At the original 100 base damage and Erik's 0% bonus, the result is 120 damage at the same 24 stamina cost. Compare Light attack at 60 and Steel great axe Heavy at 100. Previewing a weapon leaves Erik's equipment intact.
+3. Choose **Stats**, Erik and Heavy. Expand **How modifiers change this stat** to switch individual grants off and on for comparison. At the original 100 base damage and Erik's 0% bonus, the result is 120 damage at the same 24 stamina cost. Compare Light attack at 60 and Steel great axe Heavy at 100. Previewing a weapon leaves Erik's equipment intact.
 4. Save the draft to keep it. Review affected definitions before publishing. The example uses an isolated copy. The project still contains the original axes.
 
 ### Selection and activation
@@ -225,7 +225,7 @@ Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. S
 - **Specific** selects individual definitions or a move slot. An exact skill stops matching when replaced. A slot keeps matching its replacement. Weapon and armour types start with descendants included. Individual definitions start exact. Toggle this on the selection.
 - **Tags** combines tags inside a group with ANY or ALL. Matching one group is enough. **Custom** also accepts definitions and slots. Exclusions win. Each grant counts once regardless of how many selectors match. Independent grants can contribute separately.
 - **All** must be deliberate. Empty restricted selections remain incomplete drafts. A valid selection with no current matches can publish. Future matches follow the rule. A missing referenced definition requires correction. Review the gained and lost target lists in the publication impact preview.
-- Open **Scope and activation** to restrict the source, activation, condition or equipment tag. The default depends on the owner and target. Effects support outgoing, incoming and both in the preview. The current lab handles outgoing and self effects. A self effect counts once. Planned features are hidden until requested.
+- Open **When it applies** to restrict the source, activation, condition or equipment tag. The default depends on the owner and target. Effects support outgoing, incoming and both in the preview. The current lab handles outgoing and self effects. A self effect counts once. Planned features are hidden until requested.
 - For a percentage stat, adding 10 percentage points takes 20% to 30%. Increasing by 10% takes it to 22%. The operation menu also offers multiplication, fixed values and bounds.
 - Changing category parks incompatible settings. Inspect **Inactive settings** to restore or discard them. The editor shows incomplete configurations before publication.
 
@@ -267,7 +267,7 @@ Use **Compare with → Another property** to compare compatible values, such as 
 - Drag a check onto a group to move it or onto a check to insert before it. Select a group to add children. Disable entries to keep their contents. Expand the disabled count to restore them. Advanced settings include negation and a list of future features.
 - Choose **Convert to reusable** to name a shared condition. **Link existing** inserts a reference. **Edit locally** keeps differences by node ID. Inspect **View changes**, reset an entry or group, or reset the whole use. Inherit all follows future additions. Selected only keeps the existing selection. **Keep local changes** returns to the containing tree. **Make independent** copies the current result. Editing the shared definition affects other uses and prompts for review.
 - Choose **+ Equipment** to count weapons, armour, accessories or the combined equipment list. Add checks with **Item** as the subject. An armour piece must meet all the checks in its All group to count. Combined equipment supports common tags. The weapon counts once regardless of grip. All fails for an empty collection and None succeeds. Select armour slots and require occupancy for a complete set.
-- In the modifier editor, expand **Scope and activation** to inspect automatic timing. Eligible damage checks can switch between attack start and hit. Cost checks run before payment. Conditions read the current inputs before their own modifier. Step 11 covers the unified calculation order.
+- In the modifier editor, expand **When it applies** to inspect automatic timing. Eligible damage checks can switch between attack start and hit. Cost checks run before payment. Conditions read the current inputs before their own modifier. Step 11 covers the unified calculation order.
 
 ### Tag library
 
@@ -286,7 +286,7 @@ See the [calculation and publication checks](../../tests/game_lab_conditions.gd)
 ### Try Strength scaling on Frostbite
 
 1. Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. Select **Weapons**, **Base Damage**, **Increase by value** and **All**. The default activation keeps this modifier on the axe. Select Erik and Frostbite in the preview.
-2. Expand **Calculation**. Choose **Wielder** under **Read from**, then **Strength** under **Scale from**. Enter a scale factor of 2. Choose **Final** to add the points after percentages and multipliers. With 10 Strength and 100 base damage the [isolated preview](../../docs/screenshots/game-lab-scaling.png) gives 120. **Cancel** discards the draft, including newly registered stats. **Apply to draft** creates one undoable edit.
+2. Expand **Calculation**. Choose **Wielder** under **Whose stat?**, then **Strength** under **Use which stat?**. Set **Multiply stat by** to 2. Choose **Final** to add the points after percentages and multipliers. With 10 Strength and 100 base damage the [isolated preview](../../docs/screenshots/game-lab-scaling.png) gives 120. **Cancel** discards the draft, including newly registered stats. **Apply to draft** creates one undoable edit.
 3. Open **Stats** and select Erik in **Attack preview**. Expand **Calculation** under Base Damage. Follow **Applied** to the source and **Dependencies** to the stat definition. **Suppressed** explains competing overrides. **Inactive** includes unmatched targets, missing inputs and unmet conditions. **Formula and limits** shows the result before gameplay rounding and caps.
 4. Open [**Compare modifiers**](../../docs/screenshots/game-lab-calculations.png) and exclude the new grant. The comparison falls from 120 to 100. Exclude more sources or use **Reset comparison**. **Player tooltip preview** describes the current calculation. Neither the comparison nor the character selection writes data, equips Frostbite or changes the live HUD.
 5. For a permanent change, edit or remove the individual grant under **Modifiers**. Save the draft, review changed definitions and publish separately. The shared sample library keeps its original values.
@@ -298,7 +298,7 @@ The initial base comes from the owner's resolved field or stat, including inheri
 Two ordinary +20% effects on 100 give 140, even when one is temporary. Two explicit ×1.2 factors give 144. With +50%, a flat +20 gives 180 and a final +20 gives 170. Each stat is independent. A final adjustment to weapon Base Damage still precedes the wielder's separate Bonus Damage and the selected skill's scale.
 
 - **Competing bases.** Negative wins over positive. Within a type, the strongest wins across all sources. Automatic type compares the proposed value with the original base using the stat's beneficial direction. Choose Positive or Negative explicitly when intent differs. **Force within this type** beats ordinary replacements of that type. The newest forced application wins. Simultaneous or untimed ties use stable grant identity. A suppressed effect can return while eligible. Existing effect timers continue to run.
-- **Reading another stat.** Use Same owner, Wielder or Weapon. **Base** reads the original resolved input. **Persistent** excludes temporary effects throughout the dependency chain. **Effective** includes them and is the default. Add separate grants for multiple inputs. A missing input leaves the grant inactive. A circular calculated dependency blocks publication. Reading an original base breaks that dependency.
+- **Reading another stat.** Use Same owner, Wielder or Weapon. **Base value** reads the starting input. **Without temporary effects** excludes temporary effects from every stat in the calculation. **Including temporary effects** uses the current values and is the default. Add separate grants for multiple inputs. A missing input leaves the grant inactive. A circular calculated dependency blocks publication. Reading an original base breaks that dependency.
 - **Precision.** Under **Stats → Stat rules → Number and inheritance**, choose the beneficial direction, display decimals, gameplay rounding and optional effective floor and ceiling. Base limits remain separate. A 115 result capped at 100 shows 15 unused.
 - **Static inspection.** In **Inspect** try one ongoing effect as an active grant where available. This assumes application to the selected character, independently of trigger chance. Periodic damage and direct health or stamina events stay separate. Conditions continue to read pre-modifier inputs. The bound gameplay axe has no live character context, so a wielder-dependent grant requires a character preview. New timelines, combat triggers and the in-game tooltip remain future work.
 
@@ -312,7 +312,7 @@ Open [**Game Data → Calculations → Formulas**](../../docs/screenshots/game-l
 
 Use **Diminishing returns** when early points should help more than later ones. These numbers are invented for the example. At 100 armour you want 10% protection, so a 100 damage hit deals 90 damage. You want protection to approach 80% as armour increases.
 
-1. Set **Armour** to 100 and **Maximum** to 80. Expand **Choose the benefit at this input**, enter 10 and click **Calculate half-benefit rating**. Game Lab works out 700. At 700 armour the player gets half the maximum, or 40% protection.
+1. Set **Armour** to 100 and **Maximum** to 80. Expand **Set protection for this example**, enter 10 and click **Calculate the rating**. Game Lab works out 700. At 700 armour the player gets half the maximum, or 40% protection.
 2. Open [**Explain calculation**](../../docs/screenshots/game-lab-formula-steps.png) to see the inputs and arithmetic. Ten is one eighth of 80, so the 100 armour must represent one eighth of the denominator. The denominator is 800. Subtract the 100 armour to get the rating of 700. The result is `80 × 100 ÷ (100 + 700) = 10%`.
 3. Try 300 for **Half benefit at**. At 100 armour the result is now 20%. Expand [**Graph and comparison**](../../docs/screenshots/game-lab-formula-graph.png), click **Keep this curve** and change the rating back to 700. Hover to compare results at the same input or click a point to try it. Compare up to four curves. The graph samples the selected range and leaves gaps for invalid samples.
 4. **Restore original** returns to the opening values. **Cancel** discards the experiment. **Apply to draft** creates or updates a reusable definition. Saving, reviewing and publishing are separate. Check **Where used** or **References** for direct uses and uses through another definition.
@@ -351,7 +351,7 @@ Two branches adding weapons write different files. If two designers independentl
 ### Publish one definition
 
 1. Choose **Save as draft** to keep unfinished work, or **Save and confirm…** to save an entry and open [value review](../../docs/screenshots/game-lab-review.png). Cancel in this review leaves the draft saved. Save or discard other open edits before opening **Publish** in Game Data or Characters.
-2. Select **Review values**. Check a property, a group or the entire definition. **Accept defaults** selects suggested values for review, including intentional zeroes. **Confirm selected** records approval without creating overrides. Fix missing requirements in the draft. A confirmed definition can still have publication status **Draft**.
+2. Select **Review values**. Check a property, a group or the entire definition. **Select defaults** selects suggested values for review, including intentional zeroes. **Confirm selected** records approval without creating overrides. Fix missing requirements in the draft. A confirmed definition can still have publication status **Draft**.
 3. On the first review of the retained library, **Initial review** offers the existing 112 definitions together. Expand each entry to inspect the values. **Select all** includes all eligible pending values, including defaults. Confirm only the ones you want. Opening the library never approves anything. Later, **Review library** opens the same controls for the saved library.
 4. Choose **Review publication…** to compare the saved entry with the published one. **Include required changes** adds the proposed prerequisites to the preview. Check every path and review any pending values. Published dependencies with private edits keep their published versions unless explicitly included.
 5. Check affected entries, old and new values and unchanged references. **Publish selected** approves matching inherited and calculated changes and applies the selection together. If another editor changed files, reload and review again. Restart the game to use the published files.
@@ -423,6 +423,47 @@ Use the [shared terminology guide](terminology.md) for new and existing editors.
 - **Keep advanced controls easy to find.** Collapse them by default. Show a short summary of active overrides, disabled entries and validation errors even when the controls are closed.
 - **Keep changes predictable.** Follow existing editor conventions. Show what is inherited, what changed and which other definitions a shared edit affects. Offer manual choices, reset, undo and cancel where applicable. Keep previews isolated and distinguish draft saves from publication.
 
+### Wording review
+
+Follow the [terminology guide](terminology.md) and the [Step 12B.1 audit](wording_audit.md). Write for an RPG player who has never used Godot. Keep familiar RPG terms. Teach essential Game Lab concepts in context. Replace internal wording with the player's task. Keep calculation keys and saved IDs independent of display text.
+
+**Choose a presentation that fits the decision.**
+
+| Use | Example |
+|---|---|
+| A short label for a familiar property | Duration [5 seconds] |
+| A question when choosing behaviour | Which checks must pass? |
+| One relationship per editable sentence | Each additional slow applies at [25%] of its normal strength. |
+| A descriptive checkbox for an on/off choice | Limit the combined slow |
+| An optional generated summary for interacting choices | Describe which effects count, how they combine and where the limit applies. |
+
+**Use four levels of information as needed.** The setting itself should let someone complete an ordinary task. A quick hint can explain an unfamiliar term. Optional detail explains the purpose, consequences and alternatives. A worked example can show the calculation and, where a preview exists, let the user change the inputs. Keep experimental values separate from the draft. Reuse shared explanations and the actual calculation code. Prefer the configured values, label invented examples, and explain when a setting helps before showing the mathematics. A familiar field such as Weight usually needs only a label and unit.
+
+**Offer guidance where someone makes a choice.**
+
+1. Start with a sensible default.
+2. Identify existing definitions and features that could do the job.
+3. Explain why the suggestion applies.
+4. Explain when a separate definition would help.
+5. Offer the relevant action directly when available.
+6. Keep edits intact during inspection. Warn before leaving if edits would be lost.
+7. Respect explicit choices. Show what a reset restores.
+8. Keep information available on request. Make suggestions optional, warnings visible and blocking errors actionable. State what is blocked, such as publication.
+9. Keep ordinary creation free of mandatory questionnaires.
+10. Base suggestions on known matches and rules. Let the designer decide what they intend.
+11. Explain what the designer controls and what it affects. Put specific configurations and invented numbers in optional examples.
+
+**Before finishing an editor change**
+
+- [ ] Walk the ordinary path without the guide. Check concise labels, shared terminology, units, defaults and what counts as one.
+- [ ] Check the advanced path. Explain which values interact, who is affected, what is inherited and how to reset an override.
+- [ ] Check what can be reused, what is local and what will change elsewhere. Distinguish applying, saving, confirming and publishing.
+- [ ] Try an empty state and an invalid choice. Verify the message explains the consequence and a way to proceed.
+- [ ] Verify examples against actual calculations. Confirm preview changes stay isolated and cancel leaves the expected draft.
+- [ ] Render at the supported size. Check readability, clipping, wrapping, warnings and access to help. Keep stable control identifiers in behaviour tests when captions can change.
+
+Reuse shared labels and explanations when their meanings agree. Keep the specific mechanic with its editor. Add focused automated checks for recurring errors and record gaps in the audit report. At phase boundaries compare related editors for consistent terms and outcomes. Repeat across the whole lab at the [final interface review](refinement_checklist.md#final-team-review).
+
 ### Check for conflicts
 
 Apply the [guideline conflict check](../../AGENTS.md#guideline-conflict-check) when planning and verifying a Game Lab change. Pick a representative task and compare the ordinary path with the advanced one. A new capability should preserve the existing simple path. If an automatic choice can produce a surprising result, show its effect and how to change it.
@@ -472,6 +513,7 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_stacking.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_stacking_ui.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_wording.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_selections.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_selections_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_formulas.gd

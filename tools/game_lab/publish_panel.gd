@@ -58,7 +58,7 @@ func _ready() -> void:
 	advice = label(self, Rect2(405, 131, 798, 63), "", 14, DIM)
 	advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for i in 3:
-		label(self, Rect2(416 + i * 258, 207, 250, 28), ["CHANGED PROPERTY", "PUBLISHED", "SAVED WORKING COPY"][i], 12, GOLD)
+		label(self, Rect2(416 + i * 258, 207, 250, 28), ["CHANGED PROPERTY", "PUBLISHED", "SAVED DRAFT"][i], 12, GOLD)
 	changes.max_columns = 3
 	changes.fixed_column_width = 248
 	changes.add_theme_constant_override("h_separation", 10)
@@ -152,7 +152,7 @@ func _select(uuid: String) -> void:
 	var entry: Dictionary = service.entry(uuid)
 	heading.text = service.title(uuid) + "   /   " + entry.kind
 	heading.tooltip_text = heading.text + "\n" + uuid
-	badge.text = state if not report.missing else "Needs dependencies"
+	badge.text = state if not report.missing else "Missing links"
 	badge.add_theme_color_override("font_color", _color(state))
 	for i in items.get_selected_items(): _mark(i, uuid)
 	var diff := service.comparison(uuid)
@@ -169,19 +169,19 @@ func _select(uuid: String) -> void:
 		if review.missing: advice.text += "\n" + review.missing[0]
 		elif report.kept: advice.text += "\nKeeping published versions of " + _names(report.kept)
 		if entry.get("game_axe", false) and not service.live.get(uuid, {}).get("game_axe", false):
-			advice.text += "\nThis replaces the game axe binding."
+			advice.text += "\nThis changes which weapon supplies the playable axe settings."
 	advice.tooltip_text = advice.text
 	action.text = "Publish batch (%d)…" % queue.size() if queue else "Review publication…"
 	action.disabled = service.error != "" or (not queue and (state == "Published" or not service.drafts.has(uuid)))
 	restore.disabled = not service.live.has(uuid) or not diff or service.error != ""
 	if report.missing:
-		_message("Include required definitions in the preview or inspect the next one.\n" + _names(report.missing), true)
+		_message("Some linked entries are missing. Include them in the preview or review the next one.\n" + _names(report.missing), true)
 		required = report.missing.front()
 		follow.text = "Review next required"
 		follow.tooltip_text = service.title(required)
 		follow.show()
 	elif report.problem: _message(report.problem, true)
-	else: _message("Review saved values separately from publication. Publishing updates game files for the next launch.")
+	else: _message("Review values to confirm the draft. Publish to use those changes the next time the game starts.")
 	if service.release.legacy and not service.error:
 		action.text = "Migrate snapshot"
 		action.disabled = false
@@ -255,6 +255,6 @@ func _finished(message: String, removed: bool) -> void:
 func _restore() -> void:
 	confirm.title = "Restore published version?"
 	confirm.ok_button_text = "Restore published"
-	confirm.dialog_text = "Replace the saved working copy of " + service.title(selected) + " with the published version?\nThis discards its working changes. The published files stay unchanged."
-	if service.live[selected].get("game_axe", false): confirm.dialog_text += "\nThis also restores its game axe binding."
+	confirm.dialog_text = "Replace the saved draft of " + service.title(selected) + " with the published version?\nThis removes unpublished changes to this entry. Published files stay unchanged."
+	if service.live[selected].get("game_axe", false): confirm.dialog_text += "\nThis also restores the link to the playable axe."
 	confirm.popup_centered(Vector2i(610, 190))

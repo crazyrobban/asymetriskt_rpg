@@ -124,12 +124,12 @@ func _setting(key: String, caption: String, choices: Array) -> void:
 func _mode(mode: String) -> void:
 	if mode == cfg.mode: return
 	if mode == "All" and cfg.mode != "All":
-		_ask("Apply to all compatible targets?", "This broadens the selection. Existing exclusions still apply.", func():
+		_ask("Apply to all compatible targets?", "All matching entries will qualify except those you excluded.", func():
 			cfg.mode = mode
 			draw())
 		return
 	if mode == "Specific" and cfg.include.any(func(v): return v.has("tags")) or mode == "Tags" and cfg.include.any(func(v): return not v.has("tags")):
-		_ask("Change selection?", "Only compatible selectors will remain active. You can restore the\nprevious selection before applying. Custom keeps all selectors.", func():
+		_ask("Change selection?", "Only compatible choices stay active. Restore the previous selection\nbefore applying, or choose Custom to keep all choices.", func():
 			restored_mode = {"kind": cfg.kind, "mode": cfg.mode, "include": cfg.include.duplicate(true)}
 			cfg.mode = mode
 			cfg.include = cfg.include.filter(func(v): return v.has("tags") == (mode == "Tags"))
@@ -202,7 +202,7 @@ func _list(key: String, caption: String) -> void:
 		_button(18, 240, "Inherit selected" if key in selected else "Inherit all", func():
 			if key in selected: selected.erase(key)
 			else: selected.append(key)
-			draw()).tooltip_text = "Switch mode and keep all current selections"
+			draw()).tooltip_text = "Change mode and keep the current choices"
 		_restore(key, cfg, inherited.targeting)
 		y += 39
 	for entry in entries:

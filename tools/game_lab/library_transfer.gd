@@ -30,11 +30,11 @@ func _ready() -> void:
 	records.add_theme_constant_override("h_separation", 7)
 	records.add_theme_font_size_override("font_size", 14)
 	put(self, records, Rect2(237, 237, 805, 256))
-	include_changes.text = "Also replace differing definitions and the game axe binding"
+	include_changes.text = "Also replace changed entries and the link to the playable axe"
 	include_changes.add_theme_font_size_override("font_size", 15)
 	put(self, include_changes, Rect2(237, 503, 800, 36))
 	include_changes.toggled.connect(func(_value): _update())
-	label(self, Rect2(240, 545, 800, 28), "Import writes project files. Your backup and the published game stay unchanged.", 14, DIM)
+	label(self, Rect2(240, 545, 800, 28), "Import changes saved drafts. Your backup and published game stay unchanged.", 14, DIM)
 	button(self, Rect2(676, 592, 136, 40), "Cancel", hide)
 	apply_button = button(self, Rect2(825, 592, 218, 40), "Import to project", _apply)
 

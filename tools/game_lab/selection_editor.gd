@@ -169,11 +169,11 @@ func draw() -> void:
 	edit.text_changed.connect(func(v): caption = v)
 	put(body, edit, Rect2(163, y, 461, 33))
 	y += 39
-	_label("Candidates")
+	_label("What to select")
 	var kind := _choice(163, 381, T.KINDS, T.KINDS.find(cfg.kind), func(i):
 		draw()
 		if cfg.kind != T.KINDS[i]:
-			_ask("Change candidate type?", "This resets the filters and priorities in this draft.", _change_type.bind(T.KINDS[i])))
+			_ask("Change what this selection looks for?", "The new type starts with empty filters and priorities. Cancel the editor to keep the previous draft.", _change_type.bind(T.KINDS[i])))
 	kind.disabled = host != null or not link.is_empty()
 	y += 39
 	if link:
@@ -192,7 +192,7 @@ func draw() -> void:
 		draw())
 	_restore("condition", data, inherited)
 	y += 39
-	_label("Numeric filter")
+	_label("Check a number")
 	var keys := [""] + fields
 	if data.filter_by not in keys: keys.append(data.filter_by)
 	_choice(163, 381, keys.map(func(key): return Rules.title(work,key) if key else "None"), keys.find(data.filter_by), func(i):
@@ -213,10 +213,10 @@ func draw() -> void:
 		y += 39
 	if data.filter_by or data.priorities:
 		_setting_source()
-	_label("Limit · 0 = all")
+	_label("How many? 0 = all")
 	_number("limit", 163, 381)
 	y += 39
-	_label("Priorities", MINT)
+	_label("Which come first?", MINT)
 	_restore("priorities", data, inherited)
 	var free := fields.filter(func(key): return not data.priorities.any(func(r): return r.key == key))
 	_choice(163, 381, ["+ Add priority"] + free.map(func(key): return Rules.title(work,key)), 0, func(i):
@@ -242,7 +242,7 @@ func draw() -> void:
 
 
 func _setting_source() -> void:
-	_label("Read values")
+	_label("Which values?")
 	_choice(163,381,["Automatic · Base before modifiers","Base before modifiers"], int(data.value_source == "Base"), func(i):
 		data.value_source = ["Automatic","Base"][i]
 		draw())
@@ -255,12 +255,12 @@ func _preview() -> void:
 	d.empty(results)
 	var ids := work.ids(cfg.kind)
 	var out := Rules.evaluate(work, data, ids)
-	label(preview, Rect2(18, 8, 530, 34), "Definition preview    ·    %d of %d selected" % [out.ids.size(), ids.size()], 18, MINT)
-	var guide := "Source in a condition is the candidate. Missing context is unavailable. Ties use stable definition IDs."
-	if host: guide += " The modifier applies extra restrictions after this library selection."
+	label(preview, Rect2(18, 8, 530, 34), "Matching entries    ·    %d of %d selected" % [out.ids.size(), ids.size()], 18, MINT)
+	var guide := "Each entry is the Source when testing a condition. Missing information can leave a check undecided. Entry IDs break ties."
+	if host: guide += " The modifier can narrow these matches further."
 	var hint := label(preview, Rect2(18, 46, 524, 104), guide, 15, DIM)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	summary.text = out.problem if out.problem else ("Local changes · " + ", ".join(_patch().keys()) if link and _patch() else "Preview uses inherited values before modifiers. Save separately after applying.")
+	summary.text = out.problem if out.problem else ("Local changes · " + ", ".join(_patch().keys()) if link and _patch() else "The preview includes inherited values before modifiers. Apply changes, then save the draft.")
 	var at := 0
 	if not out.problem:
 		for id in out.ids + ids.filter(func(k): return k not in out.ids):

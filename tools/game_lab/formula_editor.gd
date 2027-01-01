@@ -209,7 +209,7 @@ func draw() -> void:
 	desk.empty(left)
 	input = null
 	y = 14
-	hint.text = "Local modifier    /    Changes stay in this draft until you apply the modifier." if host else "Shared formula    /    Experiment here before applying changes to the draft."
+	hint.text = "Local formula    /    Apply the modifier to keep this change in the draft." if host else "Shared formula    /    Experiment here before applying changes to the draft."
 	_templates()
 	label(left,Rect2(20,y,125,34),"Name",14,DIM)
 	_text(left,Rect2(162,y,437,34),title,func(v): title = v,55)
@@ -253,7 +253,7 @@ func draw() -> void:
 	if source and not host:
 		var direct := book.references(source)
 		var indirect := F.indirect(book,source)
-		if _fold("references","Where used   ·   %d direct   /   %d indirect" % [direct.size(),indirect.size()]):
+		if _fold("references","Used directly by %d entries   ·   %d more through links" % [direct.size(),indirect.size()]):
 			for id in direct: _note(book.title(id), MINT)
 			for entry in indirect: _note(book.title(entry.id) + "   via   " + book.title(entry.via))
 	left.custom_minimum_size = Vector2(607,y + 18)
@@ -261,20 +261,20 @@ func draw() -> void:
 
 
 func _calibrate(values: Dictionary) -> void:
-	if not _fold("calibration","Choose the benefit at this input"):
+	if not _fold("calibration","Set protection for this example"):
 		return
 	_note("At the example input above, how much protection should the player gain?", INK,37)
 	_spin(left,Rect2(20,y,178,34),threshold,func(v): threshold = v)
-	button(left,Rect2(211,y,245,34),"Calculate half-benefit rating",func():
+	button(left,Rect2(211,y,245,34),"Calculate the rating",func():
 		var result := F.rating(values.maximum,data.sample,threshold)
 		if result.error:
 			message.text = result.error
 			return
 		values.rating = result.value
 		data.parameters = Math.settings(values)
-		last_calibration = "%s ÷ %s = %s shares. Multiply %s by that number and subtract %s. The rating is %s." % [values.maximum,threshold,values.maximum/threshold,data.sample,data.sample,result.value]
+		last_calibration = "Maximum ÷ desired protection = %s ÷ %s = %s. Rating = %s × that result − %s = %s." % [values.maximum,threshold,values.maximum/threshold,data.sample,data.sample,result.value]
 		folded.explain = true
-		draw())
+		draw()).name = "CalculateRating"
 	y += 42
 
 
@@ -293,7 +293,7 @@ func _builder(args: Dictionary) -> void:
 		if parsed.error: _note(parsed.error + " Switch to Expression editor.",WARN,47)
 		else:
 			_note(data.expression,MINT,38)
-			_note("Choose an operation or input. Use + to extend a branch.",DIM)
+			_note("Choose an input or calculation. Use + to add another part.",DIM)
 			_node(parsed.tree,parsed.tree,["x"] + args.values.keys(),0)
 	else:
 		_line("expression","Expression")
@@ -405,7 +405,7 @@ func update_preview() -> void:
 		_info("Result     %s %s" % [String.num(out.value,6), "" if data.output_unit == "Any" else data.output_unit],MINT,38,22)
 		var more := Math.evaluate(program,data.sample+1)
 		var change := "Outside the valid range" if more.error else String.num(more.value-out.value,6)
-		_info("%s = %s     ·     Change at the next point    %s" % [data.input_label,data.sample,change],INK)
+		_info("%s = %s     ·     Change if x increases by 1    %s" % [data.input_label,data.sample,change],INK)
 		var previous := Math.evaluate(F.compile_formula(book,original), data.sample)
 		if not previous.error and not is_equal_approx(previous.value,out.value):
 			_info("Original at this input    %s     →     Proposed    %s" % [String.num(previous.value,5),String.num(out.value,5)],GOLD)
@@ -413,7 +413,7 @@ func update_preview() -> void:
 			_info("Starting values   ·   Invented for this example",GOLD)
 			_info("x = %s      %s" % [data.sample,data.parameters],INK,43)
 			if data.expression == F.CURVE:
-				_info("The rating is the input that earns half the maximum. A larger rating requires more armour for the same benefit.",DIM,50)
+				_info("The rating is how much armour gives half the maximum protection. Raise it to require more armour for the same protection.",DIM,50)
 			if last_calibration: _info(last_calibration,GOLD,60)
 			_info(data.expression,MINT,45)
 			for step in out.steps: _info(step,INK,30)

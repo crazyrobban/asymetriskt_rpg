@@ -4,6 +4,7 @@ extends "res://tools/game_lab/selection_controls.gd"
 const Stats := preload("res://game_data/character_stats.gd")
 const OPS := ["Add", "Subtract", "Percent", "Percent", "Multiply", "Override", "Minimum", "Maximum", "Set base"]
 const Calc := Book.S.Calc
+const VALUE_NAMES := preload("res://tools/game_lab/editor_layout.gd").VALUE_NAMES
 var grant := {}
 var shared := false
 var mod := {}
@@ -131,7 +132,7 @@ func commit() -> void:
 	if shared:
 		var count := work.references(host_id).size()
 		if count:
-			_ask("Change shared modifier?", "%s has %d references. Their inherited settings will follow this draft.\nReview the changes again when saving." % [work.title(host_id), count], _store)
+			_ask("Change shared modifier?", "%s is linked in %d places. Changes apply wherever these settings\nare inherited. Review affected uses again when saving." % [work.title(host_id), count], _store)
 			return
 	_store()
 
@@ -187,9 +188,13 @@ func _stat_options() -> void:
 
 func _calculation_option(key: String, caption: String, options_list: Array) -> void:
 	_label(caption)
-	_choice(163, 381, options_list, options_list.find(mod[key]), func(i):
+	var labels := options_list
+	if key == "read_value":
+		labels = options_list.map(func(value): return VALUE_NAMES.get(value,value))
+	var choice := _choice(163, 381, labels, options_list.find(mod[key]), func(i):
 		mod[key] = options_list[i]
 		draw())
+	if key == "read_value": choice.name = "StatValueChoice"
 	_restore(key, mod, inherited)
 	y += 39
 
@@ -204,7 +209,7 @@ func _calculation() -> void:
 	if not _fold("calculation", "Calculation   ·   " + hint): return
 	if mod.operation in ["Add", "Subtract"]:
 		_calculation_option("stage", "Apply during", Calc.STAGES)
-		_label("Flat points go before percentages. Final points go after multipliers.", DIM, 23, 588)
+		_label("Flat adds points before percentages. Final adds them after multipliers.", DIM, 23, 588)
 		y += 34
 	if mod.operation == "Set base":
 		_calculation_option("polarity", "Type", Calc.TYPES)
@@ -213,21 +218,21 @@ func _calculation() -> void:
 			draw())
 		_restore("force_base", mod, inherited)
 		y += 39
-		_label("Negative wins. Automatic uses the original base and stat direction.", DIM, 23, 588)
+		_label("Penalties win. Automatic checks whether the change helps or harms the target.", DIM, 23, 588)
 		y += 34
-	_calculation_option("scale_owner", "Read from", Calc.SOURCES)
+	_calculation_option("scale_owner", "Whose stat?", Calc.SOURCES)
 	var kind: String = {"Same owner": cfg.kind, "Wielder": "Characters", "Weapon": "Weapons"}[mod.scale_owner]
 	var ids := [""] + work.stat_ids().filter(func(k): return Book.Owners.mode(work, k, kind) != "Incompatible")
 	if mod.scale_stat and mod.scale_stat not in ids: ids.append(mod.scale_stat)
-	_label("Scale from")
+	_label("Use which stat?")
 	_choice(163, 381, ids.map(func(k): return work.title(k) if k else "Fixed amount"), ids.find(mod.scale_stat), func(i):
 		mod.scale_stat = ids[i]
 		draw())
 	_restore("scale_stat", mod, inherited)
 	y += 39
 	if mod.scale_stat:
-		_calculation_option("read_value", "Value source", Calc.READS)
-		_label("Base is unmodified. Persistent excludes temporary effects.", DIM, 23, 588)
+		_calculation_option("read_value", "Which value?", Calc.READS)
+		_label("Base is the starting value. Both other choices include permanent bonuses.", DIM, 23, 588)
 		y += 34
 	_formulas()
 
@@ -284,16 +289,16 @@ func _formulas() -> void:
 func draw() -> void:
 	d.empty(body)
 	y = 14
-	_label("Target")
+	_label("What changes?")
 	_choice(163, 381, T.KINDS, T.KINDS.find(cfg.kind), func(i):
 		draw()
 		if cfg.kind != T.KINDS[i]:
-			_ask("Change target to " + T.KINDS[i] + "?", "Keep the amount, operation and compatible tags. Store the old stat and scope.\nThe additional filter can be restored until you apply the modifier.", _change_kind.bind(T.KINDS[i])))
+			_ask("Change target to " + T.KINDS[i] + "?", "Keep the amount, operation and compatible tags.\nYou can restore the old target and filters before applying.", _change_kind.bind(T.KINDS[i])))
 	y += 39
 	_label("Stat")
 	_stat_options()
 	var points: bool = work.values(mod.stat).get("unit") == "%"
-	var unit := "percentage points" if points else "value"
+	var unit := "percentage points" if points else "points"
 	var ops := ["Increase by " + unit, "Decrease by " + unit, "Increase by percentage", "Decrease by percentage",
 		"Advanced   ·   Multiply", "Advanced   ·   Set fixed value", "Advanced   ·   Set minimum", "Advanced   ·   Set maximum",
 		"Set base value   ·   Bonuses still apply"]
@@ -301,7 +306,7 @@ func draw() -> void:
 		ops[2] = "Percentage change from formula"
 		ops.remove_at(3)
 	var op := 3 if not mod.formula and mod.operation == "Percent" and mod.amount < 0 else OPS.find(mod.operation)
-	_label("Operation")
+	_label("Change to apply")
 	_choice(163, 381, ops, op - 1 if mod.formula and op > 3 else op, func(i):
 		if mod.formula and i >= 3: i += 1
 		mod.operation = OPS[i]
@@ -315,10 +320,10 @@ func draw() -> void:
 	y += 39
 	if mod.formula and mod.scale_stat:
 		_label("Formula input")
-		_label(work.title(mod.scale_stat) + "   ·   " + mod.read_value, MINT, 163, 381)
+		_label(work.title(mod.scale_stat) + "   ·   " + VALUE_NAMES.get(mod.read_value,mod.read_value), MINT, 163, 381)
 		y += 39
 	else:
-		_label("Input (x)" if mod.formula else ("Scale factor" if mod.scale_stat else "Amount"))
+		_label("Input (x)" if mod.formula else ("Multiply stat by" if mod.scale_stat else "Amount"))
 		var spin := SpinBox.new()
 		spin.max_value = 10000
 		spin.min_value = 0 if not mod.formula and not mod.scale_stat and op < 4 and (mod.amount >= 0 or op == 3) else -10000
@@ -341,8 +346,8 @@ func draw() -> void:
 	var count := 0
 	for key in ["reach", "activation", "direction"]:
 		if cfg[key] != "Automatic": count += 1
-	if _fold("advanced", "Scope and activation   ·   %s   /   %s%s" % [flags.reach, flags.activation, "   ·   %d modified" % count if count else ""]):
-		_setting("reach", "Scope", T.REACH)
+	if _fold("advanced", "When it applies   ·   %s   /   %s%s" % [flags.reach, flags.activation, "   ·   %d modified" % count if count else ""]):
+		_setting("reach", "Applies to", T.REACH)
 		if cfg.reach in ["Sources", "Source tags"]: _list("sources", "Source")
 		_setting("activation", "Activation", T.WHEN)
 		if cfg.kind == "Effects": _setting("direction", "Direction", T.DIRECTIONS)
@@ -438,7 +443,7 @@ func _preview() -> void:
 	var meaning := {"Add": "Add", "Subtract": "Subtract", "Percent": "Increase by" if mod.amount >= 0 else "Decrease by",
 		"Multiply": "Multiply by", "Minimum": "Set minimum to", "Maximum": "Set maximum to", "Override": "Set fixed value to", "Set base": "Set base to"}
 	if mod.operation == "Percent": amount = str(absf(mod.amount)) + "%"
-	if mod.scale_stat: amount = "%s %s × %s" % [mod.read_value, work.title(mod.scale_stat), mod.amount]
+	if mod.scale_stat: amount = "%s (%s) × %s" % [work.title(mod.scale_stat), VALUE_NAMES.get(mod.read_value,mod.read_value), mod.amount]
 	if mod.formula:
 		if mod.operation == "Percent": meaning.Percent = "Change % using"
 		amount = work.title(mod.formula) + " (" + (work.title(mod.scale_stat) if mod.scale_stat else str(mod.amount)) + ")"
@@ -490,7 +495,7 @@ func _preview() -> void:
 			line.detail += "   ·   " + (work.title(host_id) + "   ·   " + meaning[mod.operation] + " " + amount if preview_on else "Disabled in preview")
 			applied.append(line)
 		else: skipped.append(line)
-	label(preview, Rect2(18, 126, 535, 29), "%d matching    /    %d skipped    ·    Selected modifier in isolation" % [applied.size(), skipped.size()], 14, MINT if applied else GOLD)
+	label(preview, Rect2(18, 126, 535, 29), "%d matching    /    %d skipped    ·    Only this modifier is shown" % [applied.size(), skipped.size()], 14, MINT if applied else GOLD)
 	var at := 2
 	for key in ["Matching", "Skipped"]:
 		var lines := applied if key == "Matching" else skipped
@@ -509,7 +514,7 @@ func _preview() -> void:
 				note.tooltip_text = line.detail
 				note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				at += 33 + height
-	var note := label(results, Rect2(22, at + 8, 504, 70), "Preview only changes this view. Playtest uses supported combat fields. Published gameplay uses bound axe damage and timing.", 13, DIM)
+	var note := label(results, Rect2(22, at + 8, 504, 70), "This preview leaves the draft unchanged. Playtest uses supported combat settings. The game reads damage and timing from the published axe linked to it.", 13, DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	results.custom_minimum_size = Vector2(539, at + 90)
 
@@ -560,7 +565,7 @@ func listing(desk) -> void:
 		desk.btn(508, 234, "Edit condition…",desk.conditions.start.bind(desk,"condition"))
 		desk.btn(272, 225, "References   ·   %d" % book.references(id).size(), desk.jump.bind(id, "References"))
 		desk.y += 42
-		desk.info("Shared definition   ·   Edit from an item to override one use. Changes here apply to all inheriting uses.", desk.GOLD)
+		desk.info("Changes here affect every use that follows these settings. Open the item to change just its copy.", desk.GOLD)
 		var data := book.values(id)
 		desk.info("%s   ·   %s %s   ·   %s" % [book.title(data.stat), data.operation, _amount_label(book,data), data.targeting.get("kind", data.recipient)], desk.MINT)
 		return

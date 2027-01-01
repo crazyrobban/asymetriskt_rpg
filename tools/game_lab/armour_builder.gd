@@ -29,9 +29,9 @@ func _marks() -> void:
 	next_button.disabled = not issue.is_empty()
 	notice.text = issue
 	if not issue:
-		if returning: notice.text = "Save this definition to the project and return to your armour. Cancelling the piece later keeps this definition."
+		if returning: notice.text = "Save and return to the armour piece. This entry stays saved even if you cancel the piece."
 		elif kind == "Armour": notice.text = "Save writes this piece to the project library. Variants follow inherited settings."
-		else: notice.text = "Save writes this project definition and updates pieces that follow its settings."
+		else: notice.text = "Saving updates all pieces that inherit these settings. Their individual changes stay in place."
 	for title in markers:
 		var changed := false
 		var keys: Array = property_groups.get(title, [])
@@ -91,10 +91,10 @@ func _explain(key: String) -> void:
 	var help_text: String = A.HELP.get(key, "")
 	var note := "Design setting. This saves the value for later balancing. It does not change movement, wear or equipment restrictions yet."
 	if key in A.FACTORS:
-		help_text = "100% keeps the base protection. At 120%, a piece with 80 base points gives 96 points against this damage type."
+		help_text = "100% keeps the base protection. Example with 80 base points at 120% gives 80 × 1.2 = 96 protection points."
 		note = "These are protection points for comparing designs in Game Lab. They do not determine hit damage in the game yet."
 	elif key in A.RESISTS:
-		help_text = "Raise this value to give the wearer more resistance. For example, 15 adds 15 percentage points when the piece is equipped."
+		help_text = "This adds percentage points to the wearer’s resistance while equipped."
 	if key in A.RESISTS or key in ["weight", "noise", "base_protection"]:
 		note = "Equip the piece in Characters to include its values in the lab’s calculated stats. This does not change the live game."
 	var context := "Default    " + _value(spec.default_value, spec.unit) + "\nBase    " + _value(_base(key), spec.unit) + "   ·   " + _source(key)

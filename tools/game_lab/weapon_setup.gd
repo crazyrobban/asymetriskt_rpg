@@ -71,7 +71,7 @@ func cancel() -> void:
 func _functionality() -> void:
 	_shell("NEW WEAPON TYPE    /    1 of 3    Wielding and combat", "Next   ·   Name weapon type  ›", _identity)
 	label(stage, Rect2(90, 94, 1030, 46), "How can this weapon family be used?", 29)
-	_words(stage, Rect2(92, 151, 1100, 44), "A type is a reusable blueprint. Select all the options you want its weapons to share. You can change them later.", 16)
+	_words(stage, Rect2(92, 151, 1100, 44), "Choose what weapons of this type have in common. You can edit these shared settings later.", 16)
 	label(stage, Rect2(92, 210, 900, 33), "Wielding", 19)
 	label(stage, Rect2(92, 391, 900, 33), "Combat methods", 19)
 	var hints := {
