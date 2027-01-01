@@ -60,6 +60,9 @@ var spell_ready: bool:
 	get: return door != null and (door.armed or stasis.armed)
 var mana := MAX_MANA
 var gear: Gear
+var in_rain := false
+var soaked: bool:
+	get: return in_rain and gear != null and not (gear.worn & Gear.ITEMS.Cape)
 var drawn_shield: String:
 	get:
 		if gear and model.human.drawn_id and model.human.off_id & Gear.SHIELDS:
@@ -142,7 +145,7 @@ func refresh_gear() -> void:
 		worn &= ~Gear.WEAPONS
 	if seated:
 		worn &= ~Gear.ITEMS.Cape
-	model.human.wear(worn)
+	model.human.wear(worn, gear.tailoring(worn))
 
 
 func can_prepare_spell() -> bool:
@@ -391,7 +394,7 @@ func _physics_process(delta: float) -> void:
 	target_lock.validate()
 	if door:
 		_advance_spells(delta)
-	stamina.advance(delta)
+	stamina.advance(delta, soaked)
 	if seated:
 		attack.advance(delta)
 		return

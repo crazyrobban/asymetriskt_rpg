@@ -8,7 +8,7 @@ signal ended(reason: String)
 signal attack_received(id: int, weapon_id: int, move: int, origin: Vector3, left: bool)
 signal pose_received(id: int, position: Vector3, heading: float, speed: float,
 		jumping: bool, sneaking: bool, blocking: bool, equipment: int, dodge_move: int, dodge_phase: float,
-		sheathed: bool, climb: Vector4)
+		sheathed: bool, climb: Vector4, cloth: int)
 
 const ClimbMotion := preload("res://player/climbing/motion.gd")
 const Dodge := preload("res://player/dodge.gd")
@@ -457,7 +457,7 @@ func _receive_attack(weapon_id: int, move: int, origin: Vector3, left: bool) -> 
 
 func send_pose(position: Vector3, heading: float, speed: float,
 		jumping: bool, sneaking: bool, blocking: bool, equipment: int, dodge_move: int, dodge_phase: float,
-		sheathed: bool, climb := Vector4.ZERO) -> void:
+		sheathed: bool, climb := Vector4.ZERO, cloth := 0) -> void:
 	if state != State.PLAYING or Engine.get_process_frames() < _first_pose_frame:
 		return
 	# A stalled relay can drop the last steps of a walk. Guarantee the
@@ -468,23 +468,23 @@ func send_pose(position: Vector3, heading: float, speed: float,
 	_pose_serial += 1
 	if ensure:
 		_confirm_pose.rpc(_pose_serial, position, heading, speed, jumping, sneaking, blocking,
-				equipment, dodge_move, dodge_phase, sheathed, climb)
+				equipment, dodge_move, dodge_phase, sheathed, climb, cloth)
 	else:
 		_receive_pose.rpc(_pose_serial, position, heading, speed, jumping, sneaking, blocking,
-				equipment, dodge_move, dodge_phase, sheathed, climb)
+				equipment, dodge_move, dodge_phase, sheathed, climb, cloth)
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func _confirm_pose(serial: int, position: Vector3, heading: float, speed: float,
 		jumping: bool, sneaking: bool, blocking: bool, equipment: int, dodge_move: int, dodge_phase: float,
-		sheathed: bool, climb := Vector4.ZERO) -> void:
-	_receive_pose(serial, position, heading, speed, jumping, sneaking, blocking, equipment, dodge_move, dodge_phase, sheathed, climb)
+		sheathed: bool, climb := Vector4.ZERO, cloth := 0) -> void:
+	_receive_pose(serial, position, heading, speed, jumping, sneaking, blocking, equipment, dodge_move, dodge_phase, sheathed, climb, cloth)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _receive_pose(serial: int, position: Vector3, heading: float, speed: float,
 		jumping: bool, sneaking: bool, blocking: bool, equipment: int, dodge_move: int, dodge_phase: float,
-		sheathed: bool, climb := Vector4.ZERO) -> void:
+		sheathed: bool, climb := Vector4.ZERO, cloth := 0) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if state != State.PLAYING or not players.has(sender) or serial <= _last_pose.get(sender, 0):
 		return
@@ -493,7 +493,7 @@ func _receive_pose(serial: int, position: Vector3, heading: float, speed: float,
 		return
 	if kind != 0 and kind != Dodge.kind_for(players[sender].base_class, kind == Dodge.Kind.BLINK):
 		return
-	if not ClimbMotion.valid(climb):
+	if not ClimbMotion.valid(climb) or not Gear.Tailoring.valid(cloth):
 		return
 	if climb != Vector4.ZERO and (not jumping or kind != 0 or players[sender].base_class != "Rogue"):
 		return
@@ -509,7 +509,7 @@ func _receive_pose(serial: int, position: Vector3, heading: float, speed: float,
 			_loading.erase(sender)
 		pose_received.emit(sender, position, heading, clampf(speed, 0.0, 10.0),
 			jumping and players[sender].base_class == "Rogue", sneaking and not jumping, blocking and climb.x == 0.0, equipment,
-			dodge_move, dodge_phase, sheathed, climb)
+			dodge_move, dodge_phase, sheathed, climb, cloth)
 
 
 func _on_disconnected(id: int) -> void:

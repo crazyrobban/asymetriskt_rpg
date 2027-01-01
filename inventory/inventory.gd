@@ -4,12 +4,15 @@ const Skills := preload("res://characters/skill_slots.gd")
 const Nav := preload("res://interface/navigation.gd")
 const Wounds := preload("res://enemies/gore/wounds.gd")
 const Gear := preload("res://inventory/gear.gd")
+const Tailor := preload("res://inventory/tailor.gd")
 const Bundle := preload("res://inventory/bundle.gd")
 const DEFAULT_HINT := "Click to equip / remove  ·  Drag to move  ·  Right-click or Del to drop"
 
 @export var travel_kit := false
 var gear: Gear
 var online := false
+var tailor := Tailor.new()
+var _facing := 0.0
 var drop_visible: Callable
 var _focused: Bundle
 var _notice := ""
@@ -31,6 +34,10 @@ func _ready() -> void:
 	screen.sheet.inspect.connect(_inspect_equipment)
 	screen.spell_book.prepare_requested.connect(_prepare_spell)
 	board.setup(gear, player.model.base_class == "Rogue", player.skill_slots)
+	screen.add_child(tailor)
+	tailor.preview.connect(_fit_preview)
+	tailor.finished.connect(_leave_tailor)
+	$Screen/Kit/Tailor.pressed.connect(_open_tailor)
 	board.toggle.connect(_toggle)
 	board.preview_outfit.connect(_preview_outfit)
 	board.drop.connect(func(item): _finish(gear.drop(item, player.position, player.model.rotation.y)))
@@ -54,8 +61,9 @@ func _refresh() -> void:
 func _update_view() -> void:
 	# Opening a read-only page must not re-fit the live character mid-attack.
 	if preview.model and screen.visible and preview.visible:
-		if preview.model.human.equipment != gear.worn:
-			preview.model.human.wear(gear.worn)
+		var cloth := gear.tailoring(gear.worn)
+		if preview.model.human.equipment != gear.worn or preview.model.human.tailoring != cloth:
+			preview.model.human.wear(gear.worn, cloth)
 		# The portrait shares the actual blade's stain, including off-hand daggers.
 		for item in ["Sword", "Greatsword", "Dagger", "SecondDagger", "Axe", "Greataxe"]:
 			if gear.worn & Gear.ITEMS[item]:
@@ -85,7 +93,7 @@ func refresh_drops() -> void:
 
 
 func _preview_outfit(mask: int) -> void:
-	preview.model.human.wear(mask)
+	preview.model.human.wear(mask, gear.tailoring(mask))
 	screen.refresh(board)
 
 
@@ -109,8 +117,39 @@ func _finish(ok: bool) -> void:
 	_refresh()
 
 
+func _open_tailor(item := "") -> void:
+	if not screen.visible or screen.page != Nav.Page.INVENTORY or get_viewport().gui_is_dragging():
+		return
+	board.finish_trial()
+	board.details.hide()
+	_facing = preview.model.rotation.y
+	tailor.display(board, item)
+	if tailor.visible:
+		$Screen/Kit.hide()
+		tailor.get_node("Original").grab_focus()
+
+
+func _fit_preview(mask: int, cloth: int, turn: bool) -> void:
+	preview.model.human.wear(mask, cloth)
+	if turn:
+		preview.model.rotation.y = PI - 0.32 if tailor.item == "Cape" else 0.25
+	screen.refresh(board)
+
+
+func _leave_tailor(applied: bool) -> void:
+	tailor.hide()
+	$Screen/Kit.show()
+	preview.model.rotation.y = _facing
+	if applied:
+		player.refresh_gear()
+	_update_view()
+	$Screen/Kit/Tailor.grab_focus()
+
+
 func _cancel() -> void:
-	if not screen.return_to_sheet():
+	if tailor.visible:
+		_leave_tailor(false)
+	elif not screen.return_to_sheet():
 		close()
 
 
@@ -125,7 +164,13 @@ func _input(event: InputEvent) -> void:
 		return
 	var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
 	var page := Nav.KEYS.find(key)
-	if page >= 0:
+	if screen.visible and screen.page == Nav.Page.INVENTORY and key == KEY_T:
+		get_viewport().set_input_as_handled()
+		if tailor.visible:
+			_leave_tailor(false)
+		else:
+			_open_tailor(board.inspected_item())
+	elif page >= 0:
 		get_viewport().set_input_as_handled()
 		if screen.visible and screen.page == page:
 			_cancel()
@@ -183,6 +228,8 @@ func _inspect_equipment(item: String, slot: String) -> void:
 
 
 func _leave_page() -> void:
+	if tailor.visible:
+		_leave_tailor(false)
 	board.finish_trial()
 	screen.subclasses.dismiss()
 	if get_viewport().gui_is_dragging():

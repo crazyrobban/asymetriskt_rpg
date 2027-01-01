@@ -4,6 +4,9 @@ extends SceneTree
 
 const Gear := preload("res://inventory/gear.gd")
 const Portrait := preload("res://characters/portrait.tscn")
+const Finish := preload("res://player/armor/finish.gd")
+const Cloth := Gear.Tailoring
+const DYE_SIZE := 144
 const Wardrobe := preload("res://player/armor/wardrobe.gd")
 const OUTPUT := "res://assets/inventory"
 const MANNEQUIN := {"height": 180, "fit": 62, "fat": 20}
@@ -33,9 +36,12 @@ func render() -> void:
 		push_error("Run the icon renderer with a display driver")
 		quit(1)
 		return
-	for folder in ["ranger", "armor", "cloaks"]:
+	for folder in ["ranger", "armor", "cloaks", "dyes"]:
 		DirAccess.make_dir_recursive_absolute(OUTPUT.path_join(folder))
 	var styles := OS.get_cmdline_user_args()
+	var dyes := styles.has("--dyes")
+	if dyes:
+		styles.remove_at(styles.find("--dyes"))
 	var items: Array[String] = []
 	var cloaks: Array[String] = []
 	if styles.is_empty() or styles.has("Cape"):
@@ -48,6 +54,8 @@ func render() -> void:
 		items.append_array(Gear.SETS.get(style, [style]))
 		if style == "Shirt":
 			items.append("Hat")
+	if dyes:
+		cloaks.assign([""] if "" in cloaks else [])
 	if items.is_empty() and cloaks.is_empty():
 		push_error("Pass a Gear.SETS key, Robes or Cape")
 		quit(1)
@@ -59,7 +67,7 @@ func render() -> void:
 	stage.get_node("Key").light_energy = 1.9
 	stage.get_node("Fill").light_energy = 0.50
 	stage.get_node("Edge").light_energy = 1.9
-	stage.size = Vector2i(1024, 1024)
+	stage.size = Vector2i(512, 512) if dyes else Vector2i(1024, 1024)
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	studio.camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	for item: String in items:
@@ -82,11 +90,33 @@ func render() -> void:
 				var delta := skeleton.get_bone_global_rest(parent).basis.inverse() * offset
 				skeleton.set_bone_pose_position(arm, skeleton.get_bone_pose_position(arm) + delta)
 		var depth := -0.051 if slot == "Shoes" else -0.02
+		if dyes:
+			if not await _sheet(studio, stage, item, view, depth):
+				quit(1)
+				return
+			continue
 		var folder := "ranger" if item == "Hat" or item in Gear.SETS.Shirt else "armor"
 		var path := OUTPUT.path_join(folder).path_join(item.to_snake_case() + ".png")
 		if not await _capture(stage, studio.camera, view, depth, path):
 			quit(1)
 			return
+	if dyes and "" in cloaks:
+		for cut in Cloth.LENGTHS.size():
+			var actor = studio.display("Rook", "Rogue", MANNEQUIN)
+			actor.rotation.y = PI + 0.22
+			actor.human.wear(Gear.ITEMS.Cape, cut << Cloth.LENGTH_SHIFT)
+			var skeleton: Skeleton3D = actor.human.skeleton
+			skeleton.reset_bone_poses()
+			for part in skeleton.get_children():
+				part.visible = part.name == "Cape"
+			for frame in 55:
+				actor.human.cloak.advance(1.0 / 60.0, 0.0, 0.024)
+			var name_tag: String = "Cape" + Cloth.LENGTHS[cut]
+			var view: Array = [[0.94, 1.48, 0.0, 0.11], [1.12, 1.15, 0.0, 0.11], [0.77, 1.82, 0.0, 0.11]][cut]
+			if not await _sheet(studio, stage, name_tag, view, -0.16):
+				quit(1)
+				return
+		cloaks.clear()
 	for chest in cloaks:
 		# Let the cloth fall against this cuirass before hiding the rest
 		# of the figure. The Back tile shows the same crest as the preview.
@@ -100,7 +130,7 @@ func render() -> void:
 			actor.human.cloak.advance(1.0 / 60.0, 0.0, 0.04)
 		for part in skeleton.get_children():
 			part.visible = part.name == "Cape" or (part.name == "CloakYoke" and not chest.is_empty())
-		var view := [1.01, 1.32, 0.0, 0.11]
+		var view := [0.94, 1.48, 0.0, 0.11]
 		var path := OUTPUT.path_join("cape.png")
 		if not chest.is_empty():
 			path = OUTPUT.path_join("cloaks").path_join(chest.to_snake_case() + ".png")
@@ -112,6 +142,46 @@ func render() -> void:
 
 
 func _capture(stage: SubViewport, camera: Camera3D, view: Array, depth: float, path: String) -> bool:
+	var icon := await _cutout(stage, camera, view, depth, path, 256)
+	if icon == null:
+		return false
+	if _unchanged(icon, path):
+		print("Up to date ", path)
+		return true
+	if icon.save_png(path) != OK:
+		return false
+	print("Rendered ", path)
+	return true
+
+
+# Bake each dye from its real materials so bare steel, stitching and buckles
+# retain their colors even in the smallest tile. One small atlas per piece.
+func _sheet(studio: Control, stage: SubViewport, item: String, view: Array, depth: float) -> bool:
+	var image := Image.create_empty(DYE_SIZE * 4, DYE_SIZE * 2, false, Image.FORMAT_RGBA8)
+	var human = studio.model.human
+	var path := OUTPUT.path_join("dyes").path_join(item.to_snake_case() + ".webp")
+	for i in 8:
+		for part in human.skeleton.get_children():
+			if not part.visible or not part is MeshInstance3D:
+				continue
+			for surface in part.mesh.get_surface_count():
+				var source: ShaderMaterial = part.get_active_material(surface)
+				var family: int = source.get_shader_parameter("family")
+				var lining: int = source.get_shader_parameter("lining")
+				part.set_surface_override_material(surface, Finish.for_family(family, lining, i + 1))
+		if human.cloak:
+			Wardrobe.Livery.dye(human.cloak.material_override, Wardrobe.Livery.PLAIN, i + 1)
+		var icon := await _cutout(stage, studio.camera, view, depth, path, DYE_SIZE)
+		if icon == null:
+			return false
+		icon.convert(Image.FORMAT_RGBA8)
+		var at := Vector2i(i % 4, i / 4) * DYE_SIZE + (Vector2i.ONE * DYE_SIZE - icon.get_size()) / 2
+		image.blit_rect(icon, Rect2i(Vector2i.ZERO, icon.get_size()), at)
+	print("Rendered ", path)
+	return image.save_webp(path, true, 0.93) == OK
+
+
+func _cutout(stage: SubViewport, camera: Camera3D, view: Array, depth: float, path: String, span: int) -> Image:
 	var aim := Vector3(0, view[0], depth)
 	camera.size = view[1]
 	camera.position = aim + Vector3(sin(view[2]), view[3], -cos(view[2])) * 2.5
@@ -123,18 +193,12 @@ func _capture(stage: SubViewport, camera: Camera3D, view: Array, depth: float, p
 	var rect := render_icon.get_used_rect().grow(12)
 	if not Rect2i(Vector2i.ZERO, stage.size).encloses(rect) or rect.get_area() < 10000:
 		push_error("Invalid icon framing for " + path + " " + str(rect))
-		return false
+		return null
 	var icon := render_icon.get_region(rect)
-	var scale := 256.0 / rect.size[rect.size.max_axis_index()]
+	var scale := float(span) / rect.size[rect.size.max_axis_index()]
 	icon.fix_alpha_edges()
 	icon.resize(roundi(rect.size.x * scale), roundi(rect.size.y * scale), Image.INTERPOLATE_LANCZOS)
-	if _unchanged(icon, path):
-		print("Up to date ", path)
-		return true
-	if icon.save_png(path) != OK:
-		return false
-	print("Rendered ", path)
-	return true
+	return icon
 
 
 # Rasterization can round a few channels differently on successive

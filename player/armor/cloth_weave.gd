@@ -2,6 +2,9 @@ extends RefCounted
 ## A small inextensible warp with more give on the bias and across the
 ## pleats. Rest lengths are measured once on the wearer's actual pattern.
 
+const Tailoring := preload("res://inventory/tailoring.gd")
+# Drop in the 1.8 m skeleton's local space. The root scales with the wearer.
+const FALL := [1.068, 0.721, 1.402]
 const Cut := preload("res://player/armor/cloak_cut.gd")
 # Keep the point count in player/cloak.gdshader in sync with these two.
 const COLS := 11
@@ -9,6 +12,7 @@ const ROWS := 13
 const COUNT := COLS * ROWS
 const ITERATIONS := 2
 
+var cut: int
 var rest := PackedVector3Array()
 var drop := PackedFloat32Array()
 var _links: Array[Vector2i] = []
@@ -17,12 +21,14 @@ var _compliance := PackedFloat32Array()
 var _tension := PackedFloat32Array()
 
 
-func _init(fit: float, fat: float, female: bool) -> void:
+func _init(fit: float, fat: float, female: bool, length := Tailoring.MEDIUM) -> void:
+	cut = length
 	var shoulder := Cut.width(fit, fat, female)
 	var waist := 0.028 * fit + 0.048 * fat
 	for row in ROWS:
 		var t := float(row) / (ROWS - 1)
-		var width := lerpf(shoulder, 0.323 + 0.51 * waist, pow(t, 0.73))
+		var flare := 0.293 if cut == Tailoring.SHORT else 0.323
+		var width := lerpf(shoulder, flare + 0.51 * waist, pow(t, 0.73))
 		for col in COLS:
 			var u := 2.0 * col / (COLS - 1) - 1.0
 			var pin := Cut.pin(u, fit, fat, female)
@@ -32,9 +38,13 @@ func _init(fit: float, fat: float, female: bool) -> void:
 			# Cut a rounded hem. The folds give the fabric excess width to
 			# gather on the inside of a turn and open on the outside.
 			var folds := cos(u * PI * 4.0 + 0.48 * t) * (0.009 + 0.012 * t)
-			var fall := 0.932 - 0.044 * u * u
+			var fall: float = FALL[cut] - (0.008 if cut == Tailoring.LONG else 0.044) * u * u
 			var back := 0.158 + 0.3 * waist + 0.035 * t - (0.084 + 0.022 * t) * u * u + folds
 			var depth := lerpf(pin.z, back, smoothstep(0.0, 0.18, t))
+			if cut == Tailoring.LONG:
+				# Distribute a small train over three rows instead of stretching
+				# a single row onto the ground. Keep the corners rounded.
+				depth += (0.285 - 0.049 * u * u) * pow(maxf(0.0, (t - 0.67) / 0.33), 1.23)
 			var i := rest.size()
 			rest.append(Vector3(u * width, pin.y - fall * t, depth))
 			drop.append(rest[i].distance_to(rest[i - COLS]))

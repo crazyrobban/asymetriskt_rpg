@@ -131,12 +131,15 @@ func refresh() -> void:
 	_outfit_title = "%s   ·   %d%% protection" % [title, Gear.armor_rating(gear.worn)]
 	_heading.text = _outfit_title
 	var cape := _cape_style()
-	$Cape.icon = PLAIN_CAPE if cape.is_empty() else load(
+	$Cape.original = PLAIN_CAPE if cape.is_empty() else load(
 			"res://assets/inventory/cloaks/%s.png" % cape.to_snake_case())
 	var used := 0
 	for item in Gear.ITEMS:
 		var tile: Tile = get_node(item)
 		tile.suggested = false
+		var dye: int = gear.dyes.get(item, 0)
+		tile.dye = Gear.Tailoring.COLORS[dye]
+		tile.icon = tile.dyed_icon(dye, Gear.Tailoring.LENGTHS[gear.cape_length])
 		tile.visible = not gear.ground.has(item)
 		if not tile.visible:
 			continue
@@ -232,6 +235,10 @@ func finish_trial() -> void:
 		_inspect(_inspecting)
 
 
+func inspected_item() -> String:
+	return _inspecting if details.visible else ""
+
+
 func _inspect(item: String) -> void:
 	if get_viewport().gui_is_dragging():
 		return
@@ -286,10 +293,17 @@ func _inspect(item: String) -> void:
 				_line("Uses both hands")
 	else:
 		var column := _illustrate(tile)
-		_line("Cosmetic clothing", IVORY, 16, column)
+		_line("Rain protection   100%" if item == "Cape" else "Cosmetic clothing", IVORY, 16, column)
 		_line("Armor        0", IVORY, 16, column)
 		if item == "Cape":
-			_line("Matches your chest armor" if cape.is_empty() else "Crest   " + Gear.item_name(cape), GOLD, 16, column)
+			_line("%s cape" % Gear.Tailoring.LENGTHS[gear.cape_length], GOLD, 16, column)
+			if not gear.dyes.has(item):
+				_line("Matches your chest armor" if cape.is_empty() else "Crest   " + Gear.item_name(cape), GOLD, 16, column)
+			_line("Prevents slower stamina recovery in rain", IVORY, 15)
+	if Gear.can_dye(item):
+		var grade := Gear.Tailoring.condition(gear.durability[item])
+		_line("%s    ·    %s    ·    T to tailor" % [Gear.Tailoring.CONDITIONS[grade],
+				Gear.Tailoring.DYES[gear.dyes.get(item, 0)]], GOLD, 15)
 	_line("Durability   %d / %d" % [gear.durability[item], Gear.MAX_DURABILITY])
 	_line("Bag size     %d × %d   (%d cells)" % [cells.x, cells.y, cells.x * cells.y])
 	_separator()

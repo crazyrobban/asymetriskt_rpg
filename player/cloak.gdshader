@@ -37,6 +37,12 @@ void vertex() {
 	vec2 grid = UV * vec2(float(LAST_X),float(LAST_Y));
 	float notch = max(.0,1.-31.*abs(UV.x-.28)) + .66*max(.0,1.-46.*abs(UV.x-.79));
 	float hem = .003 + .0021*sin(UV.x*117.) + .0009*sin(UV.x*28.) + .012*notch;
+	if (wear_grade == 2) {
+		hem = .0008;
+	} else if (wear_grade == 1) {
+		hem = .018 + .084*notch + .009*sin(115.*UV.x) + .008*sin(171.*UV.x) +
+				.037*max(.0,1.-24.*abs(UV.x-.49));
+	}
 	grid.y -= float(LAST_Y) * smoothstep(.93,1.,UV.y)*hem;
 	ivec2 cell = min(ivec2(grid),ivec2(LAST_X-1,LAST_Y-1));
 	vec2 f = grid-vec2(cell);
@@ -88,11 +94,11 @@ void fragment() {
 	// A small, flat embroidered device high between the shoulders.
 	// Keep the bottom clear for the worn hem and a repaired tear.
 	vec2 p = (uv - vec2(.32,.33) + wear.rg*.002) * 1.53;
-	float badge = clamp(insignia(p,aa*1.53),0.,1.);
+	float badge = custom_dye ? 0. : clamp(insignia(p,aa*1.53),0.,1.);
 	float binding_edge = distance_in+.002*wear.b;
 	float bound = 1.-smoothstep(.029-aa,.029+aa,binding_edge);
 	vec3 cloth = mix(pigment,binding,bound*.84);
-	if (family == 4) {
+	if (family == 4 && !custom_dye) {
 		cloth = mix(cloth,swatch(plate.rgb),1.-smoothstep(.155-aa,.155+aa,length(p)));
 	}
 	float run = mix(.46,smoothstep(-.4,.15,sin(863.*along)),detail);
@@ -106,7 +112,7 @@ void fragment() {
 	cloth = mix(cloth,thread,embroidery);
 	// A few lengths of diagonal whipstitch across a mended split.
 	float join = uv.x-.124 + .173*(uv.y-.86) + .002*wear.r;
-	float split = 1.-smoothstep(.048,.054,abs(uv.y-.865));
+	float split = wear_grade == 2 ? .0 : 1.-smoothstep(.048,.054,abs(uv.y-.865));
 	float darn = rule(join,.010,aa)*rule(sin(723.*(uv.y+.42*join)),.49,aa*470.);
 	cloth *= 1.-.52*split*rule(join,.003,aa);
 	cloth = mix(cloth,cotton,split*darn*detail);
@@ -116,6 +122,17 @@ void fragment() {
 	fibre *= 1.-.34*rule(binding_edge-.031,.0018,aa);
 	fibre *= fold_shadow*(.58+.42*smoothstep(.03,.19,UV.y));
 	float mud = smoothstep(.69,1.02,uv.y + .17*wear.b + .11*fray.b);
+	if (wear_grade == 2) {
+		fibre = mix(fibre,fold_shadow,.43) * 1.055;
+		mud = 0.;
+	} else if (wear_grade == 1) {
+		float tear = abs(uv.x-.477+.33*(uv.y-.708)+.001*grain.g);
+		float frayed = rule(tear,.009,aa) * (1.-smoothstep(.096,.117,abs(uv.y-.708)));
+		float wear_map = smoothstep(.0,.25,wear.r+.59*fray.b-.3*grain.g);
+		cloth = mix(cloth,vec3(.49,.395,.267),wear_map*.38+.49*frayed);
+		fibre *= .86-.74*frayed*rule(tear,.003,aa)+.23*wear.g;
+		mud = smoothstep(.46,1.0,uv.y + .21*wear.g + .22*fray.b);
+	}
 	cloth = mix(cloth,vec3(.18,.131,.086),mud*(.27+.63*pulled));
 	NORMAL = normalize(n+.114*grain);
 	ALBEDO = albedo_from_swatch(clamp(cloth*fibre,vec3(.01),vec3(.97)));

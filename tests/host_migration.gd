@@ -141,7 +141,9 @@ func run() -> void:
 		if mode == "crash":
 			# The relay never sees this last step or the hat.
 			player.position.x += 1.0
+			level.inventory.gear.tailor({"Hat": 6, "Cape": 5}, Gear.Tailoring.LONG)
 			level.inventory._toggle("Hat")
+			level.inventory._toggle("Cape")
 	if mode == "partial" and seat == 2:
 		await _lost_seat()
 	else:
@@ -376,6 +378,12 @@ func _survive() -> void:
 		var host: Node3D = lobby.companions[1]
 		if host.position.distance_to(last + Vector3.RIGHT) > 0.05 or not host.model.human.equipment & Gear.ITEMS.Hat:
 			fail("A stale position or outfit survived the handoff")
+			return
+		var human = host.model.human
+		if not human.cloak or human.cloak.length != Gear.Tailoring.LONG \
+				or Gear.Tailoring.read(human.tailoring, "Hat") % Gear.Tailoring.DYES.size() != 6 \
+				or Gear.Tailoring.read(human.tailoring, "Cape") % Gear.Tailoring.DYES.size() != 5:
+			fail("Cape and hood dyes did not survive the handoff")
 			return
 	for old: int in previous:
 		if ids.has(old) and (lobby.companions.get(ids[old]) != previous[old] \

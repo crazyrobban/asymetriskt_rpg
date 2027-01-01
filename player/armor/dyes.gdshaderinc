@@ -1,4 +1,6 @@
 uniform int family = 0;
+uniform bool custom_dye = false;
+uniform int wear_grade = 0; // 0 field-worn, 1 damaged, 2 pristine
 uniform vec4 plate : source_color;
 uniform vec4 edging : source_color;
 uniform vec4 wool : source_color;

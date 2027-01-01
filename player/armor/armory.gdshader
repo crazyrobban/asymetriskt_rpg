@@ -106,6 +106,11 @@ void fragment() {
 	float aa = clamp(.43*scale,.19,4.5);
 	float detail = 1.-smoothstep(.97,5.75,scale);
 	vec3 base = swatch_for(kind);
+	if (custom_dye && (kind < 3 || kind == 9)) {
+		// The hide still has a warm undertone. Welts and brass stay natural.
+		vec3 tint = kind == 2 ? swatch(lining_dye.rgb) : swatch(wool.rgb);
+		base = mix(base, tint * (kind == 1 ? .79 : 1.), kind == 9 ? .48 : .76);
+	}
 	float contact = lining > 0 ? 1. : COLOR.r;
 	float phase = lining > 0 ? .0 : COLOR.b;
 	float low = lining > 0 ? .0 : 1.-smoothstep(.032,.237,COLOR.g);
@@ -117,6 +122,16 @@ void fragment() {
 	float stain = smoothstep(.042,.43,forge.b+.29*dye.r+.12*grain.b);
 	float cut = max(.0,-forge.a);
 	float scratch = max(.0,forge.a);
+	if (wear_grade == 2) {
+		stain *= .12;
+		cut *= .13;
+		scratch *= .21;
+		edge *= .58;
+	} else if (wear_grade == 1) {
+		stain = clamp(.28 + stain + .46*dye.r,0.,1.);
+		cut *= 2.45;
+		scratch *= 1.53;
+	}
 	float finish = .97 + grain.r*.226 + dye.g*.24 + .12*forge.b;
 	float rough = .65;
 	float alloy = .0;
@@ -210,6 +225,31 @@ void fragment() {
 		finish *= (1.-.19*rule(d-11.,8.,aa))+.24*braid;
 	}
 	float soil = low * smoothstep(-.32,.42,forge.b + .71*dye.b + .17*grain.r);
+	if (wear_grade == 2) {
+		// Burnished high spots, fresh wax and an intact, even nap.
+		soil *= .04;
+		finish = mix(finish,1.10,kind == 14 ? .06 : .26);
+		finish += .05;
+		slope *= .69;
+		rough -= metal ? .115 : .084;
+		polish += metal ? .14 : .035;
+	} else if (wear_grade == 1) {
+		// Local to the cutting pattern so a scrape travels with the skin.
+		// Oxide gathers at the rolled margins. Cloth fades to the warp.
+		vec2 sw = surface_uv * mat2(vec2(.82,.57),vec2(-.57,.82));
+		vec2 cell = fract(sw / vec2(108.,57.) + .5) - .5;
+		float gouge = (1.-smoothstep(.19,.42,abs(cell.x))) * rule(cell.y*57. +
+				2.3*forge.r + .9*grain.g,1.07,aa);
+		float damage = smoothstep(.026,.26,forge.b*.71+dye.r+.42*grain.g+.47*edge);
+		vec3 frayed = textile ? vec3(.56,.49,.39) : vec3(.49,.31,.187);
+		base = mix(base,metal ? vec3(.32,.182,.098) : frayed,damage*(metal ? .68 : .43));
+		base = mix(base,metal ? vec3(.74,.67,.55) : frayed,gouge*.69);
+		finish *= .81 + .23*dye.b - .22*damage + .32*gouge;
+		rough += .13;
+		slope += .28*forge.rg + .38*gouge*vec2(.57,.82);
+		polish *= .49;
+		soil = min(1.,soil * 1.55 + .15*damage);
+	}
 	base = mix(base,vec3(.193,.144,.097),soil*.64);
 	finish *= (.69+.31*contact) * (.44+.56*smoothstep(-1.6,1.8,d));
 	if (!FRONT_FACING) {

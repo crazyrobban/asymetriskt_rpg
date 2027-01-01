@@ -106,6 +106,7 @@ func _weather_at(seconds: float, z: float, indoors := 0.0, darkness := 0.0, unde
 	weather.sample(seconds, indoors >= 0.5 or underground)
 	day.illuminate(z, indoors, darkness, weather.clouds, weather.rain)
 	shower.apply(weather)
+	player.in_rain = weather.exposed()
 	if falling != weather.exposed():
 		_detail_setting()
 

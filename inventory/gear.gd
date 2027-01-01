@@ -1,6 +1,8 @@
 extends RefCounted
 ## Stable IDs identify the unique personal starter items in saves and on the wire.
 
+const Tailoring := preload("res://inventory/tailoring.gd")
+
 const ITEMS := {
 	"Hat": 1, "Cape": 2, "Shirt": 4, "Gloves": 8, "Pants": 16, "Shoes": 32,
 	"Sword": 64, "Mace": 128, "Dagger": 256, "Axe": 512, "Greatsword": 1024,
@@ -92,6 +94,8 @@ const BUNDLE_GAP := .24
 
 var place_drop: Callable
 var worn := 0
+var cape_length := Tailoring.MEDIUM
+var dyes: Dictionary[String, int] = {}
 var durability: Dictionary[String, int] = {}
 var ground: Dictionary[String, Vector3] = {}
 var cells: Dictionary[String, Vector2i] = {}
@@ -109,6 +113,14 @@ func _init(character: Dictionary, travel := false) -> void:
 				saved = data
 	if travel:
 		_path = ""
+	cape_length = _index(saved.get("cape_length"), Tailoring.LENGTHS.size())
+	var colors = saved.get("dyes")
+	if colors is Dictionary:
+		for item in colors:
+			if can_dye(item):
+				var color := _index(colors[item], Tailoring.DYES.size())
+				if color:
+					dyes[item] = color
 	var condition = saved.get("durability", {})
 	var layout = saved.get("cells", {})
 	for item in ITEMS:
@@ -134,6 +146,59 @@ func _init(character: Dictionary, travel := false) -> void:
 				if fits(item, cell):
 					cells[item] = cell
 	_fill_bag()
+
+
+static func _index(value: Variant, count: int) -> int:
+	if (value is float or value is int) and value >= 0 and value < count and value == floor(value):
+		return int(value)
+	return 0
+
+
+static func can_dye(item: String) -> bool:
+	return ARMOR.has(item) or item in ["Hat", "Cape"]
+
+
+static func garment(mask: int, place: String) -> String:
+	var id := mask & (ITEMS.Cape if place == "Cape" else int(SLOT_MASKS[place]))
+	return ITEMS.find_key(id) if id else ""
+
+
+# A preview can change any number of dyes without touching the actual outfit.
+func tailoring(mask: int, changes := {}, length := -1) -> int:
+	var packet := 0
+	for place: String in Tailoring.SHIFTS:
+		var item := garment(mask, place)
+		if item.is_empty():
+			continue
+		var dye: int = changes.get(item, dyes.get(item, 0))
+		packet |= Tailoring.finish(dye, durability[item]) << Tailoring.SHIFTS[place]
+	if mask & ITEMS.Cape:
+		packet |= (cape_length if length < 0 else length) << Tailoring.LENGTH_SHIFT
+	return packet
+
+
+func tailor(changes: Dictionary, length: int) -> bool:
+	if length < 0 or length >= Tailoring.LENGTHS.size():
+		return false
+	var next := dyes.duplicate()
+	for item in changes:
+		var color = changes[item]
+		if not item is String or not can_dye(item) or ground.has(item) or not color is int \
+				or color < 0 or color >= Tailoring.DYES.size():
+			return false
+		if color:
+			next[item] = color
+		else:
+			next.erase(item)
+	var old := dyes
+	var previous := cape_length
+	dyes = next
+	cape_length = length
+	if _commit(worn, ground, cells):
+		return true
+	dyes = old
+	cape_length = previous
+	return false
 
 
 func wear_shield(item: String) -> void:
@@ -444,7 +509,8 @@ func _commit(mask: int, drops: Dictionary[String, Vector3],
 			return false
 		layout[item] = free
 	if not _path.is_empty():
-		var data := {"cells": {}, "durability": durability, "durability_max": MAX_DURABILITY}
+		var data := {"cells": {}, "durability": durability, "durability_max": MAX_DURABILITY,
+				"dyes": dyes, "cape_length": cape_length}
 		for item in ITEMS:
 			if drops.has(item):
 				data[item] = [drops[item].x, drops[item].z]

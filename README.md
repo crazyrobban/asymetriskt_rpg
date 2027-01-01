@@ -655,7 +655,13 @@ Equip the five leather pieces in the first pair of backpack columns for **25% pr
 
 #### Cloaks
 
-Equip **Brown cape** in the Back slot. Its [color and crest](docs/screenshots/field-crests.jpg) follow the chest piece, even in a mixed set. Look for a key on the Cutthroat cape or a chevron and studs on the Brigandine cape. Remove the chest piece or put the cape back in your pack to restore the brown fabric.
+Equip the cape in **Back** to stay dry. Outdoors in the rain, an uncovered player becomes [Soaked](docs/screenshots/tailoring/soaked.jpg). Stamina recovers at **14 instead of 20 points per second**. Any [cape](docs/screenshots/tailoring/tooltip.jpg) prevents this, even when damaged. Remove it in the rain to reapply the penalty. Enter the inn or cave, or wait for the rain to stop, to clear it.
+
+Open **I → Tailor** or press **T** over clothing in the bag or on your character. Turn the model to check the fit. Use the slot buttons and arrows to try other pieces without equipping them.
+
+- [Short](docs/screenshots/tailoring/Short.jpg) reaches the thighs and [Medium](docs/screenshots/tailoring/Medium.jpg) reaches the calves. Both stir in the breeze. [Long](docs/screenshots/tailoring/Long.jpg) trails on the ground and hardly moves in the wind.
+- Each cut, hood and armor piece shares eight dyes. Choose Crimson, Amber, Moss, Teal, Indigo, Plum, Ivory or Charcoal. **Match outfit** uses the selected dye on all displayed clothing. **Original** restores the piece's own palette. The original cape follows the [chest piece and its crest](docs/screenshots/field-crests.jpg). Dyed capes are plain.
+- **Apply** saves colors and length. **Escape** cancels. Previewing a condition never alters durability. Changes in a travel kit last for that trip. Other players see your equipped choices, including after a host change.
 
 Sprint, turn sharply, crouch and stop. The shoulders stay pinned as the cloth moves around the legs and settles. Out in the valley, gusts catch the folds. Back up to a village wall or turn beside a tree to see the hem slide over it. Press **H** to stow a greatsword, greataxe, staff or shield and watch the straps and fabric move together. Each co-op client simulates the cloth locally. It adds no armor or movement penalty.
 
@@ -733,9 +739,9 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --path . --audio-driver Dummy --script tests/frame_limits.gd` | Measure FPS in the solo level with VSync off and on. Run on a display above 30 Hz without forced frame timing. |
 | `godot --headless --path . --script tests/upscaling.gd` | Load invalid and unsupported FSR presets. Repeat on OpenGL to check the disabled selector. |
 | `godot --path . --audio-driver Dummy --rendering-method forward_plus --rendering-driver vulkan --script tests/upscaling.gd -- --full-hd` | Check the actual 3D buffers, compare HUD pixels across presets and restore the original resolution and MSAA. Omit `-- --full-hd` on smaller displays. |
-| `godot --headless --path . --fixed-fps 60 --script tests/weather.gd` | Check 40 forecasts, wet ground across streams, cave, ridge, inn and clearing rain |
+| `godot --headless --path . --fixed-fps 60 --script tests/weather.gd` | Check 40 forecasts, wet terrain, shelter, cape changes and stamina recovery |
 | `godot --headless --path . --script tests/weather_party.gd -- 2` | Share a forecast between the inn and the street |
-| `godot --headless --path . --script tests/weather_party.gd -- 4` | Check all four clients through every weather transition |
+| `godot --headless --path . --script tests/weather_party.gd -- 4` | Check four players, local exposure and a dyed hood and cape during transitions |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all eight terrain sections and both bridges in both directions while tracking camps, vendors and dropped gear |
 | `godot --headless --path . --fixed-fps 60 --script tests/market.gd` | Check vendor positions, civilian clothing, displays, side access and greeting clearance across four town seeds |
 | `godot --headless --path . --fixed-fps 60 --script tests/streaming.gd` | Check section limits, memory, rapid reversals, dropped gear, river effects, town services, respawn and interrupted builds |
@@ -803,6 +809,8 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/cinder_duel.gd` | Fight with all three classes using player inputs and check pursuit against sprinting opponents |
 | `godot --headless --path . --fixed-fps 60 --script tests/shields.gd` | Shield armor, durability, breakage, swaps, drops, legacy saves and slot isolation |
 | `godot --headless --path . --fixed-fps 60 --script tests/raider.gd` | Raider detection, chase, damage, blocking, dodging and escape |
+| `godot --headless --path . --fixed-fps 60 --script tests/tailoring.gd` | Use mouse and keyboard to try dyes, cancel edits and reload saved pieces |
+| `godot --headless --path . --fixed-fps 60 --script tests/cloak_lengths.gd` | Measure hem height, ground contact, wind response and weapon clearance for three cuts |
 | `godot --headless --path . --fixed-fps 60 --script tests/cloak.gd` | Shoulder pins, wind, body and scenery contact, weapon draws and stows, rolling, slopes, settling, frame rates and respawns |
 | `godot --headless --path . --fixed-fps 60 --script tests/loot_chest.gd` | Chest scale, floor contact, visibility, glow, rising dust and reversible lid motion |
 | `godot --headless --path . --fixed-fps 60 --script tests/fitted_armor.gd` | Armor clearance on twelve body variants and 2,016 animated poses, mixed slots, cape attachment and impact marks in the inventory preview |

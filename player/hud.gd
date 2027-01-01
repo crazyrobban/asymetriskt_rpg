@@ -34,6 +34,7 @@ var _hint_wait := 0.0
 var _spell_hint := ""
 var _spell_range := 0.0
 var _aim := Vector2.INF
+var soaked := false
 var walking := false
 var running := false
 var trauma_ready := false
@@ -104,12 +105,13 @@ func _process(delta: float) -> void:
 	var sprint: bool = Input.is_action_pressed("sprint") and not player.sneaking
 	var walk: bool = player.slow_walk_enabled and not sprint and not player.sneaking
 	if current != values or maximum != limits or level != progress.level or subclass != progress.subclass \
-			or sprint != running \
+			or soaked != player.soaked or sprint != running \
 			or walk != walking or _sneak != player.sneaking or _block != player.is_blocking:
 		level = progress.level
 		subclass = progress.subclass
 		values = current
 		limits = maximum
+		soaked = player.soaked
 		running = sprint
 		walking = walk
 		_sneak = player.sneaking
@@ -166,6 +168,11 @@ func _draw() -> void:
 	_identity()
 	for i in NAMES.size():
 		_meter(i, 53 + i * 21 if compact else 66 + i * 27)
+	if soaked:
+		var y := -78 if _reward_time > 0.0 or _subclass_notice > 0.0 or player.progression.save_error != OK else -34
+		draw_rect(Rect2(0, y, 294, 28), Color(Style.INK, 0.94))
+		draw_rect(Rect2(0, y, 3, 28), Style.AQUA)
+		Style.text(self, "Soaked    ·    Stamina recovery −30%", 14, y + 14, 273, 15, Style.AQUA)
 	if player.progression.save_error != OK or _reward_time > 0.0 or _subclass_notice > 0.0:
 		_reward_banner()
 	if values.x <= 0 or player.hands_busy:

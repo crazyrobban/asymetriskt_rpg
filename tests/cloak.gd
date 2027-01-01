@@ -102,7 +102,7 @@ func check_scenery() -> void:
 	scenery.free()
 
 
-func check_carry(actor: Model, weapon: int) -> void:
+func check_carry(actor: Model, weapon: int, cloth := 0) -> void:
 	var human := actor.human
 	human.wear(weapon)
 	# The uncovered support follows the torso now. Compare at rest on
@@ -115,7 +115,7 @@ func check_carry(actor: Model, weapon: int) -> void:
 	for tick in 45:
 		actor.animate_motion(0.0, STEP, false, false)
 	var thickness := 0.072 if weapon == Gear.ITEMS.Greatsword else 0.0662
-	human.wear(weapon | Gear.ITEMS.Cape)
+	human.wear(weapon | Gear.ITEMS.Cape, cloth)
 	human.sheathed = true
 	for tick in 180:
 		var speed := 6.5 if tick >= 40 and tick < 100 else 0.0
@@ -135,7 +135,7 @@ func check_carry(actor: Model, weapon: int) -> void:
 			check(human.weapon.to_global(Vector3.UP * 1.57).y > 0.0, "Stowed blade below floor")
 	human.wear(weapon)
 	check(human.carrier.transform.is_equal_approx(bare), "Removing cloak left weapon floating")
-	human.wear(weapon | Gear.ITEMS.Cape)
+	human.wear(weapon | Gear.ITEMS.Cape, cloth)
 	human.sheathed = false
 	for tick in 30:
 		actor.animate_motion(0.0, STEP, false, false)

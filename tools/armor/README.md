@@ -41,7 +41,9 @@ The [wear map](../../player/armor/patina.png) holds surface slopes in RG, oxidat
 
 ## Fit a cloak
 
-The Back slot holds one cape. The equipped chest piece supplies the [colors and crest](../../docs/screenshots/field-crests.jpg). Add the motif in [crests.gdshaderinc](../../player/armor/crests.gdshaderinc) and measure the depth over the shoulder blades for `EASE` in [cloth_contact.gd](../../player/armor/cloth_contact.gd). The same allowance places stowed weapons when the cape is off.
+The Back slot holds one cape. Its original finish matches the [chest piece and crest](../../docs/screenshots/field-crests.jpg). Player-selected dyes suppress the badge. Add the motif in [crests.gdshaderinc](../../player/armor/crests.gdshaderinc) and measure the depth over the shoulder blades for `EASE` in [cloth_contact.gd](../../player/armor/cloth_contact.gd). The same allowance places stowed weapons when the cape is off.
+
+[Tailoring](../../inventory/tailoring.gd) stores a dye per item and one length per cape. The pose packet packs each slot's dye and condition into five bits. The two high bits select the cut. Treat the slot order and palette order as save and network data. Key material caches by family, lining and finish so one wearer cannot recolor another.
 
 [ClothWeave](../../player/armor/cloth_weave.gd) cuts an 11 × 13 grid. [Cloak](../../player/cloak.gd) pins the top row after animation, solves stretch, shear and bending constraints at 60 Hz and predicts between steps. Keep the point count and row stride in [cloak.gdshader](../../player/cloak.gdshader) in sync with the grid.
 
@@ -72,8 +74,11 @@ godot --path . --script tools/armor/preview.gd -- Robes --cape
 godot --path . --script tools/armor/preview.gd -- Brigandine
 godot --path . --script tools/armor/preview.gd -- Cutthroat --cape
 godot --path . --script tools/armor/icons.gd -- Brigandine Cutthroat
+godot --path . --script tools/armor/icons.gd -- --dyes Cutthroat
 godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script tests/inventory_grid.gd
 ```
+
+Run `godot --path . --script tools/armor/icons.gd -- --dyes` for all eight colors of every wearable. Append a set key to limit the run, or `Cape` for the three cuts. The renderer packs the eight cutouts into one 4 × 2 WebP per item. Import these after rendering.
 
 [icons.gd](icons.gd) renders selected pieces and matching crests from the equipped meshes. Pass `-- Cape` to refresh only the cloak icons or omit the arguments to render the full collection. Check the transparent edges, enable mipmaps for new PNGs and commit both the images and their `.import` files.

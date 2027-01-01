@@ -26,6 +26,7 @@ var _blink_in := 2.2 + (get_instance_id() % 217) * 0.01
 var _blinking := false
 var _drivers: Dictionary[int, Node3D] = {}
 var equipment := 0
+var tailoring := 0
 var _look: Dictionary
 var _muscle_tone := 0.0
 var cloak: Cloak
@@ -223,10 +224,11 @@ func apply(base_class: String, look: Dictionary) -> void:
 	var shift: float = 0.0264 * look.fat / 100.0 - 0.016 * float(female)
 	_grip = Vector3(shift - 0.005, -0.073, -0.024)
 	_look = look
-	wear(equipment)
+	wear(equipment, tailoring)
 
 
-func wear(mask: int) -> void:
+func wear(mask: int, cloth := 0) -> void:
+	tailoring = cloth if Gear.Tailoring.valid(cloth) else 0
 	var previous := weapon_id
 	equipment = mask & Gear.ALL
 	if not Gear.valid_armor(equipment):
@@ -252,7 +254,7 @@ func wear(mask: int) -> void:
 	for item in Gear.ITEMS:
 		if Gear.ITEMS[item] & (Gear.WEAPONS | Gear.ITEMS.Cape):
 			skeleton.get_node(item).visible = bool(equipment & Gear.ITEMS[item])
-	_wardrobe.dress(equipment, _complexion)
+	_wardrobe.dress(equipment, _complexion, tailoring)
 	_complexion.set_shader_parameter("shirt", _shirt.visible)
 	_complexion.set_shader_parameter("pants", _pants.visible)
 	_complexion.set_shader_parameter("gloves", _gloves.visible)
@@ -287,7 +289,7 @@ func wear(mask: int) -> void:
 		cloak = null
 	var family := Wardrobe.LAYERS[chest].family if chest else 0
 	if cloak:
-		cloak.tailor(family, equipment)
+		cloak.tailor(family, equipment, tailoring)
 	rack.fit(_look, family, equipment, cloak)
 	if weapon.visible:
 		carrier.fit(_look, cloak, chest, off_id)

@@ -16,6 +16,7 @@ const CORRECTIONS := ["Clench", "Relax", "Flex", "Reach", "Knee"]
 class Layer:
 	var node_name: String
 	var family: int
+	var slot: String
 
 	func _init(mesh: String, outfit: int) -> void:
 		node_name = mesh
@@ -38,6 +39,8 @@ static func _catalog() -> Dictionary[int, Layer]:
 		var pieces: Array = Gear.SETS.get(style, [style])
 		for item: String in pieces:
 			parts[Gear.ITEMS[item]] = Layer.new(RANGER.get(item, item), Livery.OUTFITS[style])
+	for bit in parts:
+		parts[bit].slot = Gear.slot(Gear.ITEMS.find_key(bit))
 	return parts
 
 
@@ -75,14 +78,20 @@ func _init(rig: Skeleton3D) -> void:
 				_drivers[key][part] = index
 
 
-func dress(mask: int, complexion: Material) -> void:
+func dress(mask: int, complexion: Material, cloth := 0) -> void:
+	var cape := Gear.Tailoring.read(cloth, "Cape")
+	_cape.set_surface_override_material(0, Finish.for_family(Livery.PLAIN, Finish.PANEL, cape))
 	var chest: int = mask & Gear.SLOT_MASKS.Shirt
 	_mantle.visible = bool(chest) and bool(mask & Gear.ITEMS.Cape)
 	_cape.layers = 0 if _mantle.visible else _cape_layers
 	if _mantle.visible:
-		_mantle.set_surface_override_material(0, Finish.for_family(LAYERS[chest].family))
+		_mantle.set_surface_override_material(0, Finish.for_family(LAYERS[chest].family, Finish.PANEL, cape))
 	for bit: int in _layers:
 		_layers[bit].visible = bool(mask & bit)
+		if _layers[bit].visible:
+			var layer := LAYERS[bit]
+			var treatment := Gear.Tailoring.read(cloth, layer.slot)
+			_layers[bit].set_surface_override_material(0, Finish.for_family(layer.family, Finish.PANEL, treatment))
 	var hands: int = mask & Gear.SLOT_MASKS.Gloves
 	if hands:
 		var guards := _layers[hands]
@@ -99,8 +108,9 @@ func dress(mask: int, complexion: Material) -> void:
 		base.visible = bool(bit)
 		base.get_parent().get_node(Gear.COVERED[slot]).visible = not base.visible
 		var original := complexion if slot != "Shoes" else null
+		var treatment := Gear.Tailoring.read(cloth, LAYERS[bit].slot) if bit else 0
 		for i in base.mesh.get_surface_count():
-			var finish := Finish.for_family(LAYERS[bit].family, LININGS[slot] + i) if bit else original
+			var finish := Finish.for_family(LAYERS[bit].family, LININGS[slot] + i, treatment) if bit else original
 			base.set_surface_override_material(i, finish)
 
 

@@ -18,12 +18,12 @@ const ETCHED := 128
 static var _finishes: Dictionary[int, ShaderMaterial] = {}
 
 
-static func for_family(family: int, lining := PANEL) -> ShaderMaterial:
-	var key := family * (SOLE + 1) + lining
+static func for_family(family: int, lining := PANEL, treatment := 0) -> ShaderMaterial:
+	var key := (family * 32 + treatment) * (SOLE + 1) + lining
 	if not _finishes.has(key):
 		var material := ShaderMaterial.new()
 		material.shader = preload("res://player/armor/armory.gdshader")
-		Dyes.dye(material, family)
+		Dyes.dye(material, family, treatment)
 		material.set_shader_parameter("lining", lining)
 		_finishes[key] = material
 	return _finishes[key]

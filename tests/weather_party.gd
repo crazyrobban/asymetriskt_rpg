@@ -20,7 +20,12 @@ func check_world() -> void:
 	var road: Road = lobby.level
 	var forecast := road.weather
 	var inn := road.tavern
-	var inside: bool = session.players[session.multiplayer.get_unique_id()].name == "Paul"
+	var id := session.multiplayer.get_unique_id()
+	var inside: bool = session.players[id].name == "Paul"
+	if session.hosting:
+		road.inventory.gear.tailor({"Cape": 6, "Hat": 3}, 2)
+		road.inventory._toggle("Cape")
+		road.inventory._toggle("Hat")
 	await Visit.at(road, inn.to_global(Vector3(0, 0, 1 if inside else 10)))
 	if not await sync_pose("forecast %s" % [forecast.ends], 20):
 		return
@@ -36,7 +41,7 @@ func check_world() -> void:
 			await process_frame
 			await process_frame
 			if absf(road.street_time - sample_time) > 0.54:
-				fail("Weather clock did not follow host")
+				fail("Peer %d showed %.3f at %.3f for front %d" % [id, road.street_time, sample_time, i])
 				return
 			var blend := 0.44 if transition else 1.0
 			var expected: Vector2 = forecast.PHASES[i].lerp(forecast.PHASES[(i + 1) % 4], blend)
@@ -45,6 +50,15 @@ func check_world() -> void:
 				return
 			if forecast.sheltered != inside or road.shower.drops.visible != (expected.y > 0 and not inside):
 				fail("Weather crossed the inn threshold incorrectly")
+				return
+			if road.player.soaked != (expected.y > 0 and not inside and not session.hosting):
+				fail("Wrong peer received the rain penalty")
+				return
+			var host = road.player if session.hosting else lobby.companions[1]
+			var cloth = host.model.human.cloak
+			if not cloth or cloth.length != 2 or cloth.material_override.get_shader_parameter("wool") \
+					!= Livery.Tailoring.COLORS[6] or Livery.Tailoring.read(host.model.human.tailoring, "Hat") % Livery.Tailoring.DYES.size() != 3:
+				fail("Cloak cut or dyes absent on a party member")
 				return
 			if not await sync_pose("front %d %s" % [i, transition], 4):
 				return

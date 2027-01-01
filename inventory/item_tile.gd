@@ -7,7 +7,9 @@ signal drop_requested
 const CELL := 25
 
 var icon: Texture2D
+var original: Texture2D
 var rating := 0
+var dye := Color.TRANSPARENT
 var equipped := false
 var suggested := false
 var previewed := false
@@ -22,7 +24,24 @@ static func weapon_icon(item: String) -> Texture2D:
 	return load("res://assets/inventory/%s.png" % icon_name)
 
 
+# A dye sheet contains two rows of four transparent renderings. The sheet
+# is loaded only while a matching icon is displayed.
+func dyed_icon(shade: int, cut: String) -> Texture2D:
+	if not shade:
+		return original
+	var item := String(name)
+	if item == "Cape":
+		item += cut
+	var picture := AtlasTexture.new()
+	picture.atlas = load("res://assets/inventory/dyes/%s.webp" % item.to_snake_case())
+	var extent := picture.atlas.get_width() / 4
+	picture.region = Rect2(((shade - 1) % 4) * extent, ((shade - 1) / 4) * extent, extent, extent)
+	picture.filter_clip = true
+	return picture
+
+
 func _ready() -> void:
+	original = icon
 	focus_mode = FOCUS_ALL
 	visibility_changed.connect(_clear_pointer)
 	mouse_filter = MOUSE_FILTER_PASS
@@ -104,3 +123,7 @@ func _draw() -> void:
 	var ratio := area.size / icon.get_size()
 	var scaled := icon.get_size() * minf(ratio.x, ratio.y)
 	draw_texture_rect(icon, Rect2(area.get_center() - scaled / 2, scaled), false)
+	if dye.a > 0.0:
+		var center := Vector2(bounds.end.x - 9, bounds.position.y + 9)
+		draw_circle(center, 6, Color("f5e1b4"))
+		draw_circle(center, 5, dye)

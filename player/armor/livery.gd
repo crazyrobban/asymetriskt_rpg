@@ -3,6 +3,8 @@ extends RefCounted
 ## One dye lot per outfit, shared by its guards, lining, yoke and cloak.
 ## Family numbers also select patterns in armory.gdshader and cloak.gdshader.
 
+const Tailoring := preload("res://inventory/tailoring.gd")
+
 enum { PLAIN, RANGER, CHAIN, SCALE, SAMURAI, IRON, STEEL, ROBE, BRIGANDINE, CUTTHROAT }
 const OUTFITS := {
 	"Shirt": RANGER, "IronChain": CHAIN, "IronScale": SCALE, "Oriental": SAMURAI,
@@ -24,13 +26,18 @@ const SWATCHES := [
 ]
 
 
-static func dye(material: ShaderMaterial, family: int) -> void:
+static func dye(material: ShaderMaterial, family: int, treatment := 0) -> void:
 	var colors: Array = SWATCHES[family]
 	material.set_shader_parameter("family", family)
 	material.set_shader_parameter("patina", preload("res://player/armor/patina.png"))
 	material.set_shader_parameter("relief", preload("res://player/skin/relief.png"))
-	material.set_shader_parameter("plate", Color(colors[0]))
+	var dye_id := treatment % Tailoring.DYES.size()
+	var pigment: Color = Tailoring.COLORS[dye_id]
+	material.set_shader_parameter("custom_dye", dye_id != 0)
+	material.set_shader_parameter("wear_grade", treatment / Tailoring.DYES.size())
+	var lacquer := pigment.darkened(0.18) if dye_id and family == SAMURAI else Color(colors[0])
+	material.set_shader_parameter("plate", lacquer)
 	material.set_shader_parameter("edging", Color(colors[1]))
-	material.set_shader_parameter("wool", Color(colors[2]))
-	material.set_shader_parameter("lining_dye", Color(colors[3]))
-	material.set_shader_parameter("thread_dye", Color(colors[4]))
+	material.set_shader_parameter("wool", pigment if dye_id else Color(colors[2]))
+	material.set_shader_parameter("lining_dye", pigment.darkened(0.43) if dye_id else Color(colors[3]))
+	material.set_shader_parameter("thread_dye", pigment.lightened(0.35) if dye_id else Color(colors[4]))
