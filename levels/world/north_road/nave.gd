@@ -26,7 +26,6 @@ func build(church: MeshInstance3D, cloth: Color, tower := false) -> void:
 	_back = 6.49 if tower else 5.76
 	var door := 10.1 if tower else 6.34
 	var front := 4.57 if tower else _back
-	church.add_to_group(&"open_churches")
 	church.set_meta(&"porch", door)
 	var rear := Vector3(0, 3.46, -_back - 0.36)
 	Craft.solid(church, rear, Vector3(2 * _width, 7.12, 0.74), "Apse")
@@ -62,14 +61,16 @@ func build(church: MeshInstance3D, cloth: Color, tower := false) -> void:
 
 func _floor(door: float) -> void:
 	# A shallow sill, including a continuous ramp for the non-jumping classes.
-	var length := _back + door
-	var middle := (door - _back) * 0.5
+	# Join the porch to the edge of the nave. A second collider under
+	# the runner would duplicate every contact across the centre aisle.
+	var length := door - _back
+	var middle := (door + _back) * 0.5
 	var size := Vector3(2.94, 0.16, length)
 	var center := Vector3(0, -0.02, middle)
 	Craft.solid(_church, center, size, "Aisle")
 	Craft.solid(_church, Vector3.DOWN * 0.02, Vector3(2 * _width, 0.16, _back * 2), "Flagstones")
 	_work.box(Vector3.DOWN * 0.021, Vector3(2 * _width, 0.16, _back * 2), TILE)
-	_work.box(Vector3(0, -0.022, middle), size, TILE)
+	_work.box(Vector3(0, -0.021, middle), size, TILE)
 	var sill := Vector3(0, -0.059, door + 0.51)
 	var ramp := Vector3(2.94, 0.14, 1.35)
 	var tilt := 0.101

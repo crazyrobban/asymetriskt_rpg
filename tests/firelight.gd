@@ -18,14 +18,34 @@ func check(ok: bool, message: String) -> void:
 
 
 func capture(label: String, eye: Vector3, aim: Vector3) -> void:
-	if DisplayServer.get_name() == "headless" or not OS.has_environment("RPG_CAPTURES"):
+	if DisplayServer.get_name() == "headless":
 		return
 	camera.global_position = eye
 	camera.look_at(aim)
 	for frame in 6:
 		await RenderingServer.frame_post_draw
-	var path := OS.get_environment("RPG_CAPTURES").path_join(label + ".png")
-	check(root.get_texture().get_image().save_png(path) == OK, "Could not capture " + label)
+	if OS.has_environment("RPG_CAPTURES"):
+		var path := OS.get_environment("RPG_CAPTURES").path_join(label + ".png")
+		check(root.get_texture().get_image().save_png(path) == OK, "Could not capture " + label)
+
+
+func check_cloth() -> void:
+	# Count the changing red silhouette at the split tips. The distant
+	# tower fires, sparks and sky lie outside this patch of the frame.
+	var before := root.get_texture().get_image()
+	for i in 26:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var after := root.get_texture().get_image()
+	var changed := 0
+	for y in range(24, 73):
+		for x in range(53, 70):
+			var pixel := before.get_size() * Vector2i(x, y) / 100
+			var a := before.get_pixelv(pixel)
+			var b := after.get_pixelv(pixel)
+			if (a.r > a.b + 0.13) != (b.r > b.b + 0.13):
+				changed += 1
+	check(changed > 5, "Cairn flag remained rigid")
 
 
 func run() -> void:
@@ -104,8 +124,10 @@ func run() -> void:
 	moon.light_energy = 1.64
 	moon.rotation = Vector3(-0.49, 0.5, 0.0)
 	await capture("pennant", Vector3(-4.3, 3.06, 1.55), Vector3(-4.55, 3.22, 0))
+	if DisplayServer.get_name() != "headless":
+		await check_cloth()
 	if not failed:
-		print("PASS: night camp, tower bonfires, moving hand torch, sparks and flicker")
+		print("PASS: night camp, tower bonfires, moving hand torch, sparks and flowing pennant")
 	land.queue_free()
 	await process_frame
 	quit(1 if failed else 0)
