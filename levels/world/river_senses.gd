@@ -43,6 +43,15 @@ func _process(delta: float) -> void:
 		_mix(0.0, delta)
 
 
+func depth_at(feet: Vector3) -> float:
+	var depth := WATER - feet.y
+	if depth < 0.015 or depth > 1.5 or not _rivers._surface or absf(feet.x) >= _rivers.extent:
+		return 0.0
+	if _level.plan.bank_distance(feet.x, feet.z) > Layout.RIVER_HALF_WIDTH:
+		return 0.0
+	return depth
+
+
 func listen(eye: Vector3, delta: float) -> void:
 	var bank: float = _level.plan.bank_distance(eye.x, eye.z)
 	var edge := maxf(bank - 4.65, 0.0)

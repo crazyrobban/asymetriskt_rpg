@@ -1,3 +1,5 @@
+#include "res://player/waterline.gdshaderinc"
+
 // Each wearer dries independently, even when two outfits share a dye material.
 instance uniform float rain_wetness : instance_index(6) = 0.0;
 

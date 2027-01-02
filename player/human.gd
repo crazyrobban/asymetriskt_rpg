@@ -31,6 +31,7 @@ var _look: Dictionary
 var _muscle_tone := 0.0
 var cloak: Cloak
 var wetness := 0.0
+var wading := preload("res://player/wading.gd").new()
 var rain_layers: Array[MeshInstance3D] = []
 var _film := 0.0
 var cinders: Cinders
@@ -333,11 +334,15 @@ func rainfall(strength: float, delta: float) -> void:
 
 
 func _wet_gear() -> void:
-	_wardrobe.wet(_film)
+	_wardrobe.wet(_film, wading.film)
+	for part in [_legs, skeleton.get_node("Feet"), _body]:
+		if part.visible:
+			part.set_instance_shader_parameter(&"wading", wading.film)
 	for layer in rain_layers:
 		layer.set_instance_shader_parameter(&"rain_wetness", _film)
 	if cloak:
 		cloak.set_instance_shader_parameter(&"rain_wetness", _film)
+		cloak.set_instance_shader_parameter(&"wading", wading.film)
 
 
 ## Resolve the visible mesh for hit effects. The shirt and glove nodes can

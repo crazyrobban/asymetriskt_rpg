@@ -52,6 +52,56 @@ func shot(label: String) -> void:
 		check(picture.save_png(path) == OK, "Could not capture river")
 
 
+func check_wading(water: Vector3) -> void:
+	var human: Node3D = road.player.model.human
+	var film = human.wading
+	check(film.wetness == 0.0, "A bridge or submerged camera soaked the player")
+	var bed := water
+	bed.y = road.plan.height(bed.x, bed.z)
+	await Visit.at(road, bed)
+	await frames(24)
+	check(film.wetness == 1.0 and film.waterline > 0.76 and film.waterline <= 1.0,
+			"Wading did not soak the lower body")
+	if DisplayServer.get_name() != "headless":
+		var legs: MeshInstance3D = human.outer_mesh("Pants")
+		check(legs.get_instance_shader_parameter(&"wading") == film.film, "Dry bare legs")
+	road.inventory._toggle("Pants")
+	road.inventory._toggle("Shoes")
+	road.player.orbit.rotation.y = 0.0
+	Input.action_press("move_forward")
+	for tick in 230:
+		await physics_frame
+		if road.player.global_position.z < bed.z - 5.88:
+			break
+	Input.action_release("move_forward")
+	await frames(14)
+	var p: Vector3 = road.player.global_position
+	check(p.y > water.y and human.wetness == 0.0 and film.wetness > 0.65 and film.wetness < 1.0,
+			"Dry upper body or gradual drying after a river crossing failed")
+	check(film.drips.size() == 2 and film.drips.all(func(s): return s.emitting and not s.local_coords),
+			"Boots did not drip in world space")
+	if DisplayServer.get_name() != "headless":
+		for slot in ["Pants", "Shoes"]:
+			var part: MeshInstance3D = human.outer_mesh(slot)
+			check(part.get_instance_shader_parameter(&"wading") == film.film, "Dry " + slot)
+		RenderingServer.frame_pre_draw.connect(func():
+			if is_instance_valid(road):
+				road.get_node("HUD").hide()
+				road.player.show_game_hud(false))
+		# Use the open path for the comparison, clear of the reeds and bank stones.
+		await Visit.at(road, road.plan.route_point(bed.z - 10.0))
+		await frames(24)
+		p = road.player.global_position
+		camera.global_position = p + Vector3(-0.88, 0.57, -1.61)
+		camera.look_at(p + Vector3.UP * 0.63)
+		await shot("wading")
+	road._rain_on_party(film.DRY_SECONDS + 1.0)
+	check(film.film == Vector2.ZERO and film.drips.all(func(s): return not s.emitting),
+			"Water film or drops persisted after drying")
+	await frames(22)
+	await shot("boots-dry")
+
+
 func run() -> void:
 	Slots.directory = saves.get_current_dir()
 	check(Slots.create(0, "Finch", "Rogue") == OK, "No test slot")
@@ -142,6 +192,8 @@ func run() -> void:
 	if DisplayServer.get_name() != "headless":
 		check(is_zero_approx(human.outer_mesh("Gloves").get_instance_shader_parameter("rain_wetness"))
 				and is_zero_approx(human.cloak.get_instance_shader_parameter("rain_wetness")), "Dry gear kept its rain sheen")
+	var ford_x := crossing.x + 5.5
+	await check_wading(Vector3(ford_x, Layout.WATER_LEVEL, road.plan.river_z(ford_x, crossing)))
 	camera.global_position = water + Vector3.DOWN * 0.26
 	await frames(3)
 	check(senses.underwater, "Cannot submerge a second time")

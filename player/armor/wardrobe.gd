@@ -114,16 +114,21 @@ func dress(mask: int, complexion: Material, cloth := 0) -> void:
 			base.set_surface_override_material(i, finish)
 
 
-func wet(amount: float) -> void:
+func wet(amount: float, wade: Vector2) -> void:
 	for part in [_cape, _mantle]:
 		if part.visible:
-			part.set_instance_shader_parameter(&"rain_wetness", amount)
+			_film(part, amount, wade)
 	for bit in _layers:
 		if _layers[bit].visible:
-			_layers[bit].set_instance_shader_parameter(&"rain_wetness", amount)
+			_film(_layers[bit], amount, wade)
 	for part in _linings.values():
 		if part.visible:
-			part.set_instance_shader_parameter(&"rain_wetness", amount)
+			_film(part, amount, wade)
+
+
+func _film(part: MeshInstance3D, rain: float, wade: Vector2) -> void:
+	part.set_instance_shader_parameter(&"rain_wetness", rain)
+	part.set_instance_shader_parameter(&"wading", wade)
 
 
 func pose(source: MeshInstance3D, key: StringName, amount: float) -> void:

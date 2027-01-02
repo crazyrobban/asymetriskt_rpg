@@ -206,13 +206,17 @@ func _rain_on_party(delta: float) -> void:
 	elif not weather.rain and not _covered.is_empty():
 		_covered.clear()
 		_canopy_origin = Vector3.INF
-	if not party_seed and weather.rain == 0.0 and player.model.human.wetness == 0.0:
+	if not party_seed and weather.rain == 0.0 and player.model.human.wetness == 0.0 \
+			and player.model.human.wading.wetness == 0.0 and player.global_position.y >= Layout.WATER_LEVEL:
 		return
 	var actors: Array = [player]
 	if party_seed:
 		actors.append_array(get_tree().get_nodes_in_group("tavern_guests"))
 	for actor: Node3D in actors:
 		var human: Node3D = actor.model.human
+		var depth := river_senses.depth_at(actor.global_position)
+		if (depth > 0.0 or human.wading.wetness > 0.0) and human.wading.advance(human, depth, delta):
+			human._wet_gear()
 		if not weather.rain and not human.wetness:
 			continue
 		var id := actor.get_instance_id()
