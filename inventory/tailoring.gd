@@ -12,9 +12,10 @@ const COLORS := [
 	Color.TRANSPARENT, Color("992e33"), Color("c08333"), Color("536938"),
 	Color("227276"), Color("39558d"), Color("773962"), Color("d9cdb0"), Color("33353d"),
 ]
-# Six five-bit fields (9 finishes x 3 conditions), then two bits for the cut.
+# Six five-bit fields (9 finishes x 3 conditions), then two bits for the cut and one for headgear visibility.
 const SHIFTS := {"Hat": 0, "Shirt": 5, "Gloves": 10, "Pants": 15, "Shoes": 20, "Cape": 25}
 const LENGTH_SHIFT := 30
+const HIDE_HELMET := 1 << 32
 
 
 static func condition(durability: int) -> int:
@@ -37,11 +38,11 @@ static func grade(packet: int, slot: String) -> int:
 
 
 static func cut(packet: int) -> int:
-	return packet >> LENGTH_SHIFT
+	return (packet >> LENGTH_SHIFT) & 3
 
 
 static func valid(packet: int) -> bool:
-	if packet < 0 or cut(packet) >= LENGTHS.size():
+	if packet < 0 or packet >> 33 or cut(packet) >= LENGTHS.size():
 		return false
 	for slot in SHIFTS:
 		if read(packet, slot) >= DYES.size() * CONDITIONS.size():

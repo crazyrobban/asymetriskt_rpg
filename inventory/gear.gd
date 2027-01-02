@@ -142,6 +142,8 @@ var relics: Array[String] = []
 var spares: Dictionary[String, int] = {}
 var worn := 0
 var cape_length := Tailoring.MEDIUM
+var hide_helmet := false
+var _display_path := ""
 var dyes: Dictionary[String, int] = {}
 var durability: Dictionary[String, int] = {}
 var ground: Dictionary[String, Vector3] = {}
@@ -152,7 +154,16 @@ var _path := ""
 func _init(character: Dictionary, travel := false) -> void:
 	var saved := {}
 	if character.has("slot"):
-		_path = Slots.slot_path(character.slot).path_join("inventory.json")
+		# A North Road travel kit is temporary. Keep the display preference
+		# with the character without writing the kit back to inventory.json.
+		var folder := Slots.slot_path(character.slot)
+		_display_path = folder.path_join("wardrobe.json")
+		var display := FileAccess.open(_display_path, FileAccess.READ)
+		if display:
+			var json := JSON.new()
+			if json.parse(display.get_as_text()) == OK and json.data is Dictionary:
+				hide_helmet = json.data.get("hide_helmet") is bool and json.data.hide_helmet
+		_path = folder.path_join("inventory.json")
 		var file := FileAccess.open(_path, FileAccess.READ)
 		if file:
 			var data = JSON.parse_string(file.get_as_text())
@@ -252,9 +263,16 @@ static func garment(mask: int, place: String) -> String:
 	return BY_ID.get(id, "")
 
 
+func set_helmet_hidden(hidden: bool) -> bool:
+	if not _display_path.is_empty() and Slots.write_json(_display_path, {"hide_helmet": hidden}) != OK:
+		return false
+	hide_helmet = hidden
+	return true
+
+
 # A preview can change any number of dyes without touching the actual outfit.
 func tailoring(mask: int, changes := {}, length := -1, mend := false) -> int:
-	var packet := 0
+	var packet := Tailoring.HIDE_HELMET if hide_helmet and mask & SLOT_MASKS.Hat else 0
 	for place: String in Tailoring.SHIFTS:
 		var item := garment(mask, place)
 		if item.is_empty():

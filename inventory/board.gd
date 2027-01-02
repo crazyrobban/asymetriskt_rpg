@@ -26,6 +26,8 @@ const SLOT_SIZE := Vector2(118, 102)
 const DROP := Rect2(0, 438, 248, 44)
 
 var _legs_label: Label
+var _head_label: Label
+var helmet := CheckBox.new()
 var gear: Gear
 var _bindings: Skills
 var rogue: bool
@@ -79,6 +81,8 @@ func setup(inventory: Gear, is_rogue: bool, bindings: Skills) -> void:
 		var label := Label.new()
 		if item == "Pants":
 			_legs_label = label
+		elif item == "Hat":
+			_head_label = label
 		label.text = Gear.SLOTS[item]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.position = POSITIONS[item] + Vector2(0, 75)
@@ -87,6 +91,19 @@ func setup(inventory: Gear, is_rogue: bool, bindings: Skills) -> void:
 		label.add_theme_font_size_override("font_size", 15)
 		label.add_theme_color_override("font_color", GOLD)
 		add_child(label)
+	# Replace the caption on a filled head slot, leaving the full icon
+	# for inspection, drag-and-drop and unequipping.
+	helmet.name = "HideHelmet"
+	helmet.position = POSITIONS.Hat + Vector2(3, 73)
+	helmet.size = Vector2(SLOT_SIZE.x - 6, 26)
+	helmet.text = "Hide helmet"
+	helmet.tooltip_text = "Show your hair instead. Keep all armor protection."
+	helmet.add_theme_font_size_override("font_size", 14)
+	helmet.add_theme_color_override("font_color", GOLD)
+	helmet.add_theme_color_override("font_pressed_color", IVORY)
+	helmet.add_theme_color_override("checkbox_checked_color", GOLD)
+	helmet.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	add_child(helmet)
 	var border := StyleBoxFlat.new()
 	border.bg_color = Color("09141afa")
 	border.border_color = GOLD
@@ -114,6 +131,9 @@ func refresh() -> void:
 	# A successful equip, move or drop already restored the live outfit.
 	_mark_trial("")
 	details.hide()
+	helmet.visible = bool(gear.worn & Gear.SLOT_MASKS.Hat)
+	helmet.set_pressed_no_signal(gear.hide_helmet)
+	_head_label.visible = not helmet.visible
 	_legs_label.text = "Locked" if gear.worn & Gear.ITEMS.Robes else Gear.SLOTS.Pants
 	var styles := {}
 	for item in Gear.ARMOR:
@@ -461,6 +481,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_DRAG_BEGIN:
 		finish_trial()
 	if what == NOTIFICATION_DRAG_BEGIN or what == NOTIFICATION_DRAG_END:
+		helmet.mouse_filter = MOUSE_FILTER_IGNORE if what == NOTIFICATION_DRAG_BEGIN else MOUSE_FILTER_STOP
 		details.hide()
 		_clear_target()
 

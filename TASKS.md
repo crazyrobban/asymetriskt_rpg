@@ -159,7 +159,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
 | RPG-226 | Improve rain depth and motion | Robert | In progress | 74, 211 | Compare light and heavy rain against bright sky and dark ground. Vary droplet appearance, wind, depth and impacts while respecting shelter. |
-| RPG-229 | Hide equipped headgear | Robert | In progress | 14, 110 | Toggle a checkbox on the inventory head slot. Restore hair, keep armor stats and remember the choice for that character, including in co-op. |
+| RPG-229 | Hide equipped headgear | Robert | ![Done] | 14, 110 | Toggle a checkbox on the inventory head slot. Restore hair, keep armor stats and remember the choice for that character, including in co-op. |
 | RPG-232 | Recover mana slowly outside spell use | Robert | In progress | 111, 161 | Stop casting and watch mana return gradually to its cap. Recovery pauses during channeling and repeated casts. |
 | RPG-234 | Add quiet fire ambience | Robert | ![Done] | 117, 197 | Convert campfire.mp3 to a looping Ogg. Listen near road campfires and tavern hearths, then move away or mute effects. |
 | RPG-235 | Add town fountain ambience | Robert | ![Done] | 199 | Convert water_fountain.mp3 to a looping Ogg and verify gentle local sound at town fountains with distance falloff. |

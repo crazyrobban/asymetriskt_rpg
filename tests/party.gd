@@ -261,6 +261,16 @@ func check_fitted_set(inventory: Node, player: Node, local_id: int, owner_id: in
 			return false
 	if not await sync_pose(style + " worn"):
 		return false
+	if style == "Cutthroat":
+		for hidden in [true, false]:
+			if local_id == owner_id:
+				inventory.board.helmet.button_pressed = hidden
+			await create_timer(0.42).timeout
+			if rig.get_node(names[0]).visible == hidden or not actor.model.human.equipment & inventory.Gear.ITEMS[names[0]]:
+				fail("Hide helmet changed the loadout or failed to reach the party")
+				return false
+			if not await sync_pose("Hood hidden %s" % hidden):
+				return false
 	if local_id == owner_id:
 		for item in outfit:
 			inventory._toggle(item)

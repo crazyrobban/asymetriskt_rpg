@@ -26,6 +26,9 @@ var _blink_in := 2.2 + (get_instance_id() % 217) * 0.01
 var _blinking := false
 var _drivers: Dictionary[int, Node3D] = {}
 var equipment := 0
+# Keep the real loadout for armor, durability and weapon validation.
+var visible_equipment: int:
+	get: return equipment & ~Gear.SLOT_MASKS.Hat if tailoring & Gear.Tailoring.HIDE_HELMET else equipment
 var tailoring := 0
 var _look: Dictionary
 var _muscle_tone := 0.0
@@ -240,8 +243,12 @@ func apply(base_class: String, look: Dictionary) -> void:
 func refinish(cloth: int) -> void:
 	if cloth == tailoring or not Gear.Tailoring.valid(cloth):
 		return
+	if (tailoring ^ cloth) & Gear.Tailoring.HIDE_HELMET:
+		# A remote player can toggle the checkbox with the same armor on.
+		wear(equipment, cloth)
+		return
 	tailoring = cloth
-	_wardrobe.dress(equipment, _complexion, tailoring)
+	_wardrobe.dress(visible_equipment, _complexion, tailoring)
 	if cloak:
 		cloak.refinish(Gear.Tailoring.read(tailoring, "Cape"))
 
@@ -273,12 +280,12 @@ func wear(mask: int, cloth := 0) -> void:
 	for item in Gear.ITEMS:
 		if Gear.ITEMS[item] & (Gear.WEAPONS | Gear.ITEMS.Cape):
 			skeleton.get_node(item).visible = bool(equipment & Gear.ITEMS[item])
-	_wardrobe.dress(equipment, _complexion, tailoring)
-	if Cinders.worn(equipment):
+	_wardrobe.dress(visible_equipment, _complexion, tailoring)
+	if Cinders.worn(visible_equipment):
 		if not cinders:
 			cinders = Cinders.new()
 			skeleton.add_child(cinders)
-		cinders.fit(skeleton, equipment, _look)
+		cinders.fit(skeleton, visible_equipment, _look)
 	elif cinders:
 		cinders.free()
 		cinders = null
@@ -287,7 +294,7 @@ func wear(mask: int, cloth := 0) -> void:
 	_complexion.set_shader_parameter("gloves", _gloves.visible)
 	_complexion.set_shader_parameter("boots", bool(equipment & Gear.SLOT_MASKS.Shoes))
 	_fit_visor()
-	var hat := bool(equipment & Gear.SLOT_MASKS.Hat)
+	var hat := bool(visible_equipment & Gear.SLOT_MASKS.Hat)
 	var shell := Wardrobe.hair_clearance(chest, _look)
 	var collar_height := 1.0 if _cape.visible else (0.68 if shell.x > 0.0 else 0.0)
 	var tied: bool = _look.hair in ["Ponytail", "Bun"]
@@ -348,7 +355,7 @@ func _wet_gear() -> void:
 ## Resolve the visible mesh for hit effects. The shirt and glove nodes can
 ## still be visible as linings beneath an independently animated shell.
 func outer_mesh(slot: String) -> MeshInstance3D:
-	var bit: int = equipment & Gear.SLOT_MASKS[slot]
+	var bit: int = visible_equipment & Gear.SLOT_MASKS[slot]
 	if slot == "Pants" and equipment & Gear.ITEMS.Robes:
 		bit = Gear.ITEMS.Robes
 	if bit:
@@ -358,7 +365,7 @@ func outer_mesh(slot: String) -> MeshInstance3D:
 
 func _fit_visor() -> void:
 	# Tuck the beard behind closed visors and face wraps without changing the saved face.
-	var helm: int = equipment & Gear.SLOT_MASKS.Hat
+	var helm: int = visible_equipment & Gear.SLOT_MASKS.Hat
 	var closed := helm in [Gear.ITEMS.IronHelm, Gear.ITEMS.SteelHelm, Gear.ITEMS.CutthroatHood,
 			Gear.ITEMS.NightjarHood, Gear.ITEMS.CelestialHelm, Gear.ITEMS.InfernalHelm, Gear.ITEMS.DeathHelm]
 	if _look.beard != "None":
