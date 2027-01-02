@@ -126,6 +126,7 @@ func refresh(tab: Tab, id: int, within_reach: bool) -> void:
 
 
 func open() -> void:
+	get_node("/root/Preferences").fit_window(self)
 	_open = true
 	_fade = 0.0
 	back.show()
@@ -139,6 +140,7 @@ func open() -> void:
 
 
 func close() -> void:
+	scale = Vector2.ONE
 	_open = false
 	for button in [one, rounds, collect, back]:
 		button.hide()
@@ -202,7 +204,7 @@ func _draw() -> void:
 	if _coaster.is_finite():
 		var camera := get_viewport().get_camera_3d()
 		if camera and not camera.is_position_behind(_coaster):
-			var pos := camera.unproject_position(_coaster).round()
+			var pos := (get_global_transform().affine_inverse() * camera.unproject_position(_coaster)).round()
 			Style.panel(self, Rect2(pos + Vector2(-40, -36), Vector2(80, 29)), HONEY, DARK)
 			Style.text(self, "Yours", pos.x - 39, pos.y - 22, 78, 16, PAPER, MIDDLE)
 			Style.diamond(self, pos + Vector2.UP * 6, 5, HONEY)

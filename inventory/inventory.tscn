@@ -52,6 +52,13 @@ visible = false
 mouse_filter = 2
 script = ExtResource("12")
 
+[node name="Shade" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.01, 0.024, 0.05, 0.7)
+
 [node name="Screen" type="ColorRect" parent="."]
 visible = false
 offset_right = 1280.0

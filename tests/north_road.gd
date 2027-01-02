@@ -23,7 +23,17 @@ func run() -> void:
 	check(Slots.create(0, "Rook", "Warrior") == OK, "Could not create test character")
 	change_scene_to_file("res://menu/main_menu.tscn")
 	await scene_changed
-	current_scene.get_node("Actions/NorthRoad").pressed.emit()
+	await process_frame
+	check(not current_scene.has_node("Actions/Explore"), "Retired valley still in the menu")
+	check(current_scene.get_node("Actions/Play").find_valid_focus_neighbor(SIDE_BOTTOM) ==
+			current_scene.get_node("Actions/NorthRoad"), "North Road is unreachable by keyboard")
+	for down in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = current_scene.get_node("Actions/NorthRoad").get_global_rect().get_center()
+		click.global_position = click.position
+		root.push_input(click, true)
 	check(root.has_node("Departure"), "No loading card on departure")
 	await scene_changed
 	var level := current_scene

@@ -90,6 +90,7 @@ func _get_drag_data(at: Vector2) -> Variant:
 	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	image.size = size - Vector2(8, 8)
 	image.position = Vector2(4, 4) - at
+	preview.scale = get_global_transform().get_scale()
 	preview.add_child(image)
 	set_drag_preview(preview)
 	return {"item": str(name), "offset": at, "equipped": equipped}

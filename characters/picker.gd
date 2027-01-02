@@ -25,6 +25,7 @@ var _draft := {}
 
 
 func _ready() -> void:
+	get_node("/root/Preferences").fit_window(self)
 	$Name.max_length = Slots.MAX_NAME
 	$Name.text_changed.connect(func(_value): _validate())
 	$Name.text_submitted.connect(func(_value): $Cards.get_child(0).grab_focus())

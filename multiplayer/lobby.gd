@@ -36,6 +36,9 @@ var _seats: Array[int] = []
 
 
 func _ready() -> void:
+	for block in $Screen.get_children():
+		if block is Control and block.name not in [&"Backdrop", &"Motes"]:
+			get_node("/root/Preferences").fit_window(block)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	LobbyTheme.apply($Screen, %Action)
 	$Screen/Header.draw.connect(func(): Style.rule($Screen/Header, 0, 105, 498))

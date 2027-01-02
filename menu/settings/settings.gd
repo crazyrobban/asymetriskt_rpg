@@ -75,16 +75,17 @@ func _show_page(index: int) -> void:
 
 func _display_page(sizes: Array) -> void:
 	_section("Window", 123)
-	_choice("display", "Display mode", 155, prefs.MODES.keys())
-	_choice("resolution", "Resolution", 201, sizes)
-	_label(form, "Graphics driver", Rect2(38, 247, 250, 40), 20)
-	driver_button = _button(form, "driver", Rect2(286, 247, 306, 40), _open_drivers)
+	_choice("display", "Display mode", 152, prefs.MODES.keys(), 36)
+	_choice("resolution", "Resolution", 193, sizes, 36)
+	_label(form, "Graphics driver", Rect2(38, 234, 250, 36), 20)
+	driver_button = _button(form, "driver", Rect2(286, 234, 306, 36), _open_drivers)
 	driver_button.disabled = prefs.drivers.current.is_empty()
 	prefs.drivers.checked.connect(_list_drivers)
-	_section("Performance", 297)
-	_choice("vsync", "VSync", 329, [false, true])
-	_choice("fps_limit", "Frame limit", 375, prefs.FRAME_LIMITS)
-	_choice("fsr", "FSR 2.2", 421, prefs.FSR_PRESETS.keys())
+	_choice("ui_scale", "UI window scale", 275, prefs.UI_SCALES, 36)
+	_section("Performance", 315)
+	_choice("vsync", "VSync", 344, [false, true], 36)
+	_choice("fps_limit", "Frame limit", 385, prefs.FRAME_LIMITS, 36)
+	_choice("fsr", "FSR 2.2", 426, prefs.FSR_PRESETS.keys(), 36)
 	var refresh := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
 	var screen := "Screen refresh" if refresh <= 0 else "Screen refresh   ·   %d Hz" % roundi(refresh)
 	_section(screen, 467)
@@ -215,6 +216,7 @@ func _refresh() -> void:
 				else:
 					field.text = "%d × %d" % [value.x, value.y]
 			"display": field.text = value
+			"ui_scale": field.text = "%d%%" % value
 			"fps_limit": field.text = "%d FPS" % value if value > 0 else "Unlimited"
 			"fsr":
 				field.disabled = not fsr_available
@@ -400,6 +402,8 @@ func _panel(id: String, bounds: Rect2, parent: Control = self) -> Panel:
 	panel.name = id
 	panel.add_theme_stylebox_override("panel", _box(Color("09141bf5"), LINE))
 	_place(parent, panel, bounds)
+	if parent == self:
+		prefs.fit_window(panel)
 	panel.draw.connect(func():
 		var inner := Rect2(Vector2.ZERO, panel.size).grow(-6)
 		panel.draw_rect(inner, Color(LINE, 0.45), false, 1)

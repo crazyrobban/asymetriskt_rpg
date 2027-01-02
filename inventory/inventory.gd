@@ -36,6 +36,7 @@ func _ready() -> void:
 	gear = Gear.new(player.character, travel_kit)
 	player.gear = gear
 	player.equipment_worn.connect(_show_wear)
+	screen.visibility_changed.connect(func(): $Shade.visible = screen.visible)
 	screen.navigation.closed.connect(_cancel)
 	screen.navigation.selected.connect(open)
 	screen.sheet.inspect.connect(_inspect_equipment)
