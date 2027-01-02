@@ -434,15 +434,20 @@ func joint(bone: String) -> Node3D:
 	return control
 
 
+# The clavicles ride the chest, with only a little extra lift of their own.
+# Apply the same offset to IK grips so a held weapon stays in the hands.
+const SHOULDER_RISE := 0.18
+
+
 func apply_pose(breath := 0.0) -> void:
 	# Offset from rest on every frame so the chest never drifts after a long idle.
 	for bone in ["Torso", "LeftArm", "RightArm"]:
 		var joint_id := skeleton.find_bone(bone)
 		var rest := skeleton.get_bone_rest(joint_id).origin
-		skeleton.set_bone_pose_position(joint_id, rest + Vector3.UP * breath * (1.0 if bone == "Torso" else 0.35))
+		skeleton.set_bone_pose_position(joint_id, rest + Vector3.UP * breath * (1.0 if bone == "Torso" else SHOULDER_RISE))
 	for index in _drivers:
 		skeleton.set_bone_pose_rotation(index, _drivers[index].quaternion)
-	var rise := Vector3.UP * breath * 1.35
+	var rise := Vector3.UP * breath * (1.0 + SHOULDER_RISE)
 	var main_rise := rise
 	if reverse_grip and main_target == Transform3D.IDENTITY and stow < 1.0:
 		# Preserve the animated point path on the single knife and special attacks.

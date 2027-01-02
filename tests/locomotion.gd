@@ -38,6 +38,7 @@ func run() -> void:
 		controller.add_child(model)
 		if role != "Warrior":
 			model.human.wear(OUTFIT)
+		check_breath(model)
 		check_crouch(model)
 		var walk := cycle(model, 3.4, false)
 		if model.appearance.gender == "Female":
@@ -58,9 +59,14 @@ func run() -> void:
 		model.rotation.y = 0.0
 		transitions(model)
 		model.human.wear(OUTFIT | G.Sword)
+		check_breath(model)
+		model.human.sheathed = true
+		check_breath(model)
+		model.human.sheathed = false
 		for sneak in [false, true]:
 			check_restart(model, sneak)
 		controller.free()
+	check_remote_takeoff()
 	await check_incline()
 	if failed.is_empty():
 		print("PASS: foot plants, toe roll, gait timing, counter-rotation, restarts and co-op slope contact")
@@ -242,6 +248,50 @@ func check_incline() -> void:
 	player.queue_free()
 	guest.queue_free()
 	await preload("res://tests/audio_cleanup.gd").drain(self)
+
+
+func check_breath(model: Model) -> void:
+	var rig := model.human.skeleton
+	for i in 60:
+		model.animate_motion(0.0, STEP, false, false)
+	var foot := bone(rig, "LeftFoot").origin
+	var low := INF
+	var high := -INF
+	var low_arm := INF
+	var high_arm := -INF
+	for tick in 216:
+		model.animate_motion(0.0, STEP, false, false)
+		var chest := bone(rig, "Torso").origin.y
+		var arm := bone(rig, "RightArm").origin.y
+		low = minf(low, chest)
+		high = maxf(high, chest)
+		low_arm = minf(low_arm, arm)
+		high_arm = maxf(high_arm, arm)
+		check(foot.distance_to(bone(rig, "LeftFoot").origin) < 0.001, "Idle breath moved a planted foot")
+	check(high - low > 0.009 and high - low < 0.021, "Missing or exaggerated chest movement")
+	check(high_arm - low_arm > 0.01 and high_arm - low_arm < 0.024, "Missing or exaggerated shoulder lift")
+
+
+func check_remote_takeoff() -> void:
+	# Two jumps, three simulation ticks per packet. The sender landed
+	# between packets so no grounded flag reaches this character.
+	var guest := Companion.new({"name": "Guest", "base_class": "Rogue"}, Vector3.ZERO)
+	root.add_child(guest)
+	for bounce in 2:
+		var previous := 0.0
+		for tick in 45:
+			if tick % 3 == 0:
+				var phase := (tick + 1.0) / 45.0
+				var y := 1.32 * 4.0 * phase * (1.0 - phase)
+				guest.update_target(Vector3(0, y, -tick * 0.05 - bounce * 2.25), 0.0, 3.0,
+						true, false, false, 0, 0, 0.0)
+			guest._physics_process(STEP)
+			var bend := guest.model.left_thigh.rotation.x
+			check(absf(bend - previous) < 0.32, "Remote knee snapped on takeoff")
+			if tick == 16:
+				check(bend > 1.0, "Missed a second jump between network updates")
+			previous = bend
+	guest.free()
 
 
 func check_restart(model: Model, sneak: bool) -> void:

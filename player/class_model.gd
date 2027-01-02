@@ -52,6 +52,7 @@ var crouch := 0.0
 var _guard := 0.0
 var _jump := 0.0
 var _air_time := 0.0
+var _descending := false
 var _blink_stage := 0
 
 
@@ -83,6 +84,7 @@ func _joint(bone: String) -> Node3D:
 func reset_airborne() -> void:
 	_jump = 0.0
 	_air_time = 0.0
+	_descending = false
 	if _climb_pose:
 		_climb_pose.reset()
 		climbing_sounds.sync(climb)
@@ -111,10 +113,13 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	var settle := 3.15 if armed else 3.72
 	gait = move_toward(gait, target_gait, delta * (settle if target_gait < gait else 5.7))
 	crouch = move_toward(crouch, 1.0 if sneaking else 0.0, delta * 3.5)
-	# A one-tick landing must restart the tuck even if the previous
-	# airborne pose hasn't finished blending back to the ground.
-	if not jumping:
+	# A guest's one-tick landing can fall between two 20 Hz snapshots.
+	# In that case the ascent after a descent is the new takeoff.
+	if not jumping or (_descending and motion.y > 0.35):
 		_air_time = 0.0
+		_descending = false
+	elif motion.y < -0.35:
+		_descending = true
 	_jump = move_toward(_jump, 1.0 if jumping else 0.0, delta * 9.5)
 	rig.quaternion = Quaternion.IDENTITY
 	var ground := 0.0 if dodging else 1.0 - _jump
@@ -355,7 +360,7 @@ func _animate_jump(delta: float, jumping: bool) -> void:
 	# Tuck one knee on takeoff, then extend the legs before touching down.
 	if jumping:
 		_air_time += delta
-	var tuck := 1.0 - smoothstep(0.31, 0.74, _air_time) if jumping else 0.0
+	var tuck := smoothstep(0.0, 0.14, _air_time) * (1.0 - smoothstep(0.31, 0.74, _air_time))
 	left_arm.rotation.z -= (0.32 + 0.23 * tuck) * _jump
 	right_arm.rotation.z += (0.29 + 0.12 * tuck) * _jump
 	left_thigh.rotation.x = lerpf(left_thigh.rotation.x, 0.18 + 1.1 * tuck, _jump)
