@@ -85,7 +85,10 @@ func visit() -> void:
 	await shot("bar-" + inn.town)
 	await key(KEY_F)
 	await key(KEY_G)
-	await frames(211)
+	await frames(51)
+	var gulp := service.glasses[1].get_node_or_null("Gulp") as AudioStreamPlayer3D
+	check(gulp and gulp.bus == &"SFX" and not gulp.stream.loop, "Missing single gulp at " + inn.town)
+	await frames(160)
 	check(service.glasses.is_empty() and not player.hands_busy, "Hands stuck at " + inn.town)
 	var glasses := get_nodes_in_group("empty_tankards")
 	check(not glasses.is_empty() and absf(inn.to_local(glasses.back().global_position).y - 0.1) < 0.09,

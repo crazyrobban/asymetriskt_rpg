@@ -248,6 +248,11 @@ func check_world() -> void:
 	if tab.mugs.values().count(Tab.Mug.DRINKING) != count:
 		fail("Party did not see each drink")
 		return
+	await create_timer(0.52).timeout
+	for glass in service.glasses.values():
+		if not glass.has_node("Gulp") or glass.get_node("Gulp").bus != &"SFX":
+			fail("A seated drink was silent")
+			return
 	while not tab.mugs.is_empty():
 		await process_frame
 	if not service.glasses.is_empty() or not player.seated or get_nodes_in_group("empty_tankards").size() != count:

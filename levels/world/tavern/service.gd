@@ -5,6 +5,7 @@ extends Node3D
 const Tab := preload("res://levels/world/tavern/tab.gd")
 const Pose := preload("res://levels/world/tavern/pose.gd")
 const Counter := preload("res://levels/world/tavern/counter.gd")
+const GULP_AT := 0.62
 const Action = Tab.Action
 const Mug = Tab.Mug
 
@@ -321,6 +322,20 @@ func _move_to(index: int) -> void:
 	_seat = index
 
 
+func _gulp(id: int) -> void:
+	# The mug follows either the local hand or its mirrored companion.
+	var voice := AudioStreamPlayer3D.new()
+	voice.name = "Gulp"
+	voice.stream = preload("res://assets/audio/tavern/glugg.ogg")
+	voice.bus = &"SFX"
+	voice.volume_db = -6
+	voice.unit_size = 3.2 if id == local_id else 1.65
+	voice.max_distance = 11
+	glasses[id].add_child(voice)
+	voice.finished.connect(voice.queue_free)
+	voice.play()
+
+
 func _physics_process(delta: float) -> void:
 	if not is_inside_tree() or _level.is_queued_for_deletion():
 		return
@@ -332,6 +347,8 @@ func _physics_process(delta: float) -> void:
 	if local_id == 1 and tab.advance(delta):
 		_publish(0)
 	for id: int in _sips:
+		if _sips[id] < GULP_AT and _sips[id] + delta >= GULP_AT and glasses.has(id):
+			_gulp(id)
 		_sips[id] += delta
 	for id: int in tab.seats:
 		var actor := _actor(id)

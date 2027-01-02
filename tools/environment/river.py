@@ -47,7 +47,9 @@ for _ in range(740):
         start += rng.integers(35, 2050)
 stereo *= 0.96 + 0.09 * np.sin(t * np.pi * 6 / 17)[:, None]
 stereo *= 0.72 / np.abs(stereo).max()
-target = Path("assets/audio/road/river.ogg")
+# Keep synthesized reference audio separate from the recorded game loops.
+target = Path("build/river-prototype.ogg")
+target.parent.mkdir(exist_ok=True)
 subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(RATE),
                 "-ac", "2", "-i", "-", "-c:a", "libvorbis", "-q:a", "4", "-fflags",
                 "+bitexact", "-y", str(target)], input=stereo.astype("<f4").tobytes(), check=True)
