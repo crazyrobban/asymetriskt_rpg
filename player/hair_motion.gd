@@ -79,7 +79,10 @@ class Chain:
 				var goal := target.lerp(parent, 0.52)
 				var accel := (goal - angles[i]) * freq * freq - rates[i] * (1.13 * freq)
 				rates[i] += accel * dt
-				angles[i] = (angles[i] + rates[i] * dt).limit_length(0.13 + 0.38 * t)
+				# The free tail can sweep almost level with its tie on
+				# descent. Keep the much shorter face locks close to skin.
+				var limit := (0.50 + 0.97 * t) if tail else (0.13 + 0.38 * t)
+				angles[i] = (angles[i] + rates[i] * dt).limit_length(limit)
 				parent = angles[i]
 
 
@@ -124,7 +127,7 @@ func reset() -> void:
 	_started = false
 
 
-func advance(delta: float, speed: float) -> void:
+func advance(delta: float, speed: float, phase := 0.0, jumping := false, vertical := 0.0) -> void:
 	if _chains.is_empty():
 		return
 	var head := _rig.get_bone_global_pose(_head) * _rig.get_bone_global_rest(_head).affine_inverse()
@@ -147,9 +150,20 @@ func advance(delta: float, speed: float) -> void:
 			chain.velocity = velocity
 			var rest := target
 			if chain.tail:
-				# Use actual vertical motion so that remote players, ordinary
-				# ledge drops and standing jumps all produce the same lift.
-				rest.y += minf(0.13, speed * 0.023) + 0.45 * smoothstep(0.85, 3.65, -velocity.y)
+				# Use the foot solver's actual contact rhythm. Each plant
+				# rolls the bundle sideways and sends a pulse down the tail.
+				var pace := smoothstep(0.5, 6.5, speed)
+				var wave := TAU * phase
+				var stride := 0.0 if jumping else smoothstep(0.4, 3.2, speed)
+				rest.x -= sin(wave + 0.54) * stride * (0.18 + 0.07 * pace)
+				rest.y += cos(wave * 2.0 + 0.48) * stride * (0.37 + 0.33 * pace)
+				if jumping:
+					# The controller's vertical speed excludes head bob. Air
+					# catches the curl slightly off centre as the body drops.
+					var fall := smoothstep(-0.15, 3.4, -vertical)
+					rest += Vector2(-0.29 * fall, 1.27 * fall - 0.07 * pace)
+				else:
+					rest.y += 0.10 * pace + 0.035 * minf(speed, 5.0)
 			chain.integrate(delta, impulse, rest)
 		_pose(chain, to_body)
 	_last_frame = frame
