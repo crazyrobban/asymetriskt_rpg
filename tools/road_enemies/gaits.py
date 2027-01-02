@@ -93,15 +93,55 @@ def chase_step(rat, rear, sign, frame, point):
 
 
 def actions(rat):
-    length = 11 if rat else 15
+    length = 11
     strikes = RAT_BITE if rat else WOLF_BITE
-    return {
+    clips = {
         "Idle-loop": (72 if rat else 102, partial(pose, rat, "idle")),
         "Run-loop": (length, partial(pose, rat, "run")),
         "Attack": (strikes[-1][0], partial(pose, rat, "attack")),
         "Alternate": (38 if rat else 35, partial(pose, rat, "alternate")),
         "Fall": (23 if rat else 29, partial(fall, rat)),
-    }, {"Attack": 13 if rat else 17, "Alternate": 16 if rat else 14}
+    }
+    if not rat:
+        clips["Sleep-loop"] = (108, sleep)
+        clips["Pounce"] = (strikes[-1][0], partial(pose, False, "pounce"))
+    return clips, {"Attack": 13 if rat else 17, "Alternate": 16 if rat else 14}
+
+
+def sleep(s, frame, total):
+    """Rest the chin between extended forepaws. Hocks fold beside the belly."""
+    p = Pose(s)
+    t = frame / total
+    breath = sin(tau*t)
+    # Plant the paws, not the tips of the long belly and tail fur.
+    p.place("Hips", (0, -.475, .355), turn(3, 1))
+    p.bend("Spine", turn(-6, 1.7*breath))
+    p.bend("Chest", turn(-2, -.8*breath))
+    p.bend("Neck", turn(-10, -58-3.1*breath))
+    p.bend("Head", turn(7, 52+2.2*breath, -4))
+    for sign, side in SIDES:
+        twitch = pulse(t, .66, .72, .79) if sign > 0 else 0
+        p.bend("Ear."+side, turn(15*sign, 22-18*twitch, sign*21))
+        for rear in (False, True):
+            names = [name+"."+side for name in LEGS[rear]]
+            if rear:
+                target = Vector((sign*.285, -.285+.04*sign, .084))
+                pastern = rx(55)
+            else:
+                target = Vector((sign*.203-.076, .91+.04*sign, .079))
+                pastern = rx(53)
+            wrist = target - pastern.to_3x3() @ (s.joints[names[3]] - s.joints[names[2]])
+            p.solve(names[:3], wrist, (sign*.53, 1 if rear else -1, -.62))
+            p.place(names[2], p.pos(names[2]), pastern)
+            p.place(names[3], p.pos(names[3]), turn(sign*(12 if rear else 4)))
+    # Curl the brush around the right flank with the feathering on the ground.
+    for i, angle in enumerate((16, 25, 30, 32, 24, 21, 12)):
+        name = "Tail%d"%i
+        p.bend(name, rz(angle + .6*sin(tau*t-i*.4)))
+        at = p.pos(name)
+        at.z = (.36, .26, .184, .142, .135, .111, .077)[i]
+        p.place(name, at, p.frame(name).to_3x3().to_4x4())
+    return p
 
 
 def pose(rat, action, s, frame, total):
@@ -110,7 +150,8 @@ def pose(rat, action, s, frame, total):
     phase = tau*t
     run = action == "run"
     second = action == "alternate"
-    strike = action == "attack" or second
+    pounce = action == "pounce"
+    strike = action == "attack" or second or pounce
     shift = Vector()
     swing = tilt = yaw = 0.
     if run:
@@ -133,6 +174,11 @@ def pose(rat, action, s, frame, total):
     elif strike:
         keys = RAT_BITE if rat else WOLF_BITE
         shift.y, shift.z, tilt, neck, nod, gape = sample(keys,frame)
+        if pounce:
+            # The collision body travels in Godot. This arc stays on the
+            # rig, with the teeth back on the bite line at contact.
+            shift.z += .39*pulse(frame, 9, 13.5, 18)
+            tilt += 9*pulse(frame, 8, 11, 14) - 6*pulse(frame, 13, 15, 17)
         swing = 3*sin(phase)
         yaw = -5*pulse(t,0,.25,.4) + 10*pulse(t,.4,.52,.73)
     else:
@@ -165,7 +211,7 @@ def pose(rat, action, s, frame, total):
             pitch = flex = 0.
             if run:
                 cycle = t + (.48*rear + (.115 if sign>0 else 0) if rat else (.5*rear + (.5 if sign>0 else 0)))
-                stride = (2.85 if rat else 4.25) * total/30.
+                stride = (2.85 if rat else 5.8) * total/30.
                 stride_y, lift, progress = step(cycle, stride, .34 if rat else .387, .076 if rat else .166)
                 ground.y += stride_y
                 ground.z += lift
@@ -199,6 +245,10 @@ def pose(rat, action, s, frame, total):
                 advance = smooth((r-start-.5)/(finish-start-2.7))
                 recover = smooth((r-reset-.72)/(stop-reset-1.6))
                 ground.y += distance*(advance-recover)
+                if pounce:
+                    flight = pulse(r, 10 if rear else 8.5, 14, 20 if rear else 18)
+                    ground.z += (.53 if rear else .48)*flight
+                    ground.y += (-.24 if rear else .38)*flight
                 pitch = (-41 if rear else -17)*leap
                 flex = (-21 if rear else 16)*leap
             pastern = rx(flex)

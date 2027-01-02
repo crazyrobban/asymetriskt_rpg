@@ -5,6 +5,8 @@ extends RefCounted
 
 const Posts := preload("res://levels/world/north_road/encounters/posts.gd")
 const Enemy := preload("res://enemies/road/road_enemy.gd")
+const Wolf := preload("res://enemies/road/dire_wolf.gd")
+const Motion := Enemy.Motion
 const State := Enemy.State
 const MODELS := [preload("res://enemies/road/dire_wolf.tscn"),
 		preload("res://enemies/road/bandit.tscn"), preload("res://enemies/road/bandit_archer.tscn")]
@@ -28,6 +30,7 @@ var _side := 1
 var _idle := 0.0
 var _stuck := 0.0
 var _send_in := 0.0
+var _last_pose := 0
 var _obstacle := KinematicCollision3D.new()
 
 
@@ -53,12 +56,18 @@ func _init(site: Posts.Post, parent: Node3D, index: int) -> void:
 		# Ash-grey through russet, reproducible without rolling another RNG.
 		var shade := Vector3(0.61, 0.73, 0.87).lerp(Vector3(1.32, 0.95, 0.76), fposmod(home.z, 1.0))
 		actor.motion.finish.set_shader_parameter(&"coat", shade)
+		if post.asleep:
+			(actor as Wolf).rest(fposmod(absf(home.z), 3.6))
+
+
+func sleeping() -> bool:
+	return actor is Wolf and actor.sleeping
 
 
 func nearby(eye: Vector3, resident: bool, exclude: Array[RID]) -> void:
 	var range_limit := VISIBLE_DISTANCE + (12.0 if here else 0.0)
-	var near := resident and eye.distance_squared_to(home) < range_limit * range_limit
-	if near and not _placed:
+	var near := resident and eye.distance_squared_to(actor.position) < range_limit * range_limit
+	if near and not _placed and not driver and actor.health > 0 and actor.position == post.point:
 		_place(exclude)
 	if here != near:
 		here = near
@@ -101,6 +110,8 @@ func _place(exclude: Array[RID]) -> void:
 		query.transform = Transform3D(Basis.IDENTITY, floor_hit.position + Vector3.UP * (shape.radius + 0.13))
 		if space.intersect_shape(query, 1).is_empty():
 			home = floor_hit.position
+			if sleeping():
+				actor.lie_on(floor_hit.normal)
 			break
 	if not driver and actor.health > 0:
 		actor.position = home
@@ -108,12 +119,15 @@ func _place(exclude: Array[RID]) -> void:
 
 func assign(peer: int, local_id: int, player: CharacterBody3D) -> void:
 	driver = peer
+	if driver and sleeping():
+		actor.wake()
 	_remote = peer != 0 and peer != local_id
 	actor.target = player if peer == local_id else null
 	_goal = actor.position
 	_heading = actor.rotation.y
 	_pace = Vector3.ZERO
 	_send_in = 0.0
+	_last_pose = Time.get_ticks_msec()
 	_stuck = 0.0
 	if actor.state not in [State.PRONE, State.RISING]:
 		actor.state = State.CHASE if peer else State.IDLE
@@ -128,21 +142,20 @@ func advance(delta: float) -> void:
 	if driver and here and actor.target and actor.target.health > 0:
 		var offset := actor.target.global_position - actor.global_position
 		var distance := offset.length()
-		if distance <= GIVE_UP and actor.position.distance_to(home) <= LEASH:
-			offset.y = 0
-			actor.velocity = Vector3.ZERO
-			if actor.state == State.IDLE:
-				actor.state = State.CHASE
-			actor.elapsed += delta
-			actor._fight(delta, offset, distance)
-			_walk(delta)
-			return
+		offset.y = 0
+		actor.velocity = Vector3.ZERO
+		if actor.state == State.IDLE:
+			actor.state = State.CHASE
+		actor.elapsed += delta
+		actor._fight(delta, offset, distance)
+		_walk(delta)
+		return
 	_return(delta)
 
 
 func _return(delta: float) -> void:
 	var way := home - actor.position
-	if not here or way.length_squared() > (LEASH + 3.0) * (LEASH + 3.0) or _stuck > 2.2:
+	if not here or _stuck > 2.2:
 		actor.position = home
 		actor.reset_physics_interpolation()
 		_stuck = 0.0
@@ -174,7 +187,8 @@ func _walk(delta: float, probe := 0.65) -> void:
 	var pose := actor.global_transform.translated(Vector3.UP * 0.15)
 	# A steep but walkable upslope can touch the bottom of the probe.
 	# Let move_and_slide handle the floor instead of sidestepping it.
-	if actor.test_move(pose, direction * probe, _obstacle) and _obstacle.get_normal().y < cos(actor.floor_max_angle):
+	if actor.state == State.CHASE and actor.test_move(pose, direction * probe, _obstacle) \
+			and _obstacle.get_normal().y < cos(actor.floor_max_angle):
 		for turn in [0.87, -0.87, 1.5, -1.5]:
 			var detour := direction.rotated(Vector3.UP, turn * _side)
 			if not actor.test_move(pose, detour * 0.48):
@@ -201,17 +215,25 @@ func needs_update(delta: float) -> bool:
 	return true
 
 
-func receive(point: Vector3, angle: float, velocity: Vector3, state: int, time: float, alternate: bool) -> void:
+func receive(point: Vector3, angle: float, velocity: Vector3, state: int, time: float, swing: StringName) -> void:
 	if not _remote or actor.health <= 0 or actor.in_stasis or actor.state in [State.PRONE, State.RISING]:
 		return
+	# Validate travel since the last packet, not distance from the den.
+	# Allow the initial ground correction, dropped packets and a full leap.
+	var now := Time.get_ticks_msec()
+	var travel := 4.0 + actor.chase_speed * (now - _last_pose) * 0.001
 	if not point.is_finite() or not velocity.is_finite() or not is_finite(angle) or not is_finite(time) \
-			or point.distance_to(post.point) > LEASH + 4.0 or state not in [State.CHASE, State.SWING, State.RECOVER]:
+			or point.distance_to(_goal) > travel or state not in [State.CHASE, State.SWING, State.RECOVER]:
 		return
+	if swing not in [Motion.ATTACK, Motion.ALTERNATE] and not (actor is Wolf and swing == Motion.POUNCE):
+		return
+	_last_pose = now
 	_goal = point
 	_heading = angle
-	_pace = velocity.limit_length(actor.chase_speed)
-	if state in [State.SWING, State.RECOVER] and alternate != (actor.motion.swing == actor.Motion.ALTERNATE):
-		actor.choose_strike(alternate)
+	_pace = velocity.limit_length(16.0 if swing == Motion.POUNCE else actor.chase_speed)
+	if state in [State.SWING, State.RECOVER] and actor.motion.swing != swing:
+		actor.choose_strike(swing == Motion.ALTERNATE)
+		actor.motion.swing = swing
 	actor.state = state
 	actor.elapsed = clampf(time, 0.0, 3.0)
 

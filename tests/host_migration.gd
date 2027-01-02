@@ -308,7 +308,7 @@ func _ambush() -> void:
 		return
 	# On seed 33, the second camp has two swordsmen and a bowman.
 	# Simulate a long trip. Record a wound at every post and finish one
-	# swordsman. The resulting backup no longer fits in a single packet.
+	# swordsman and a wolf. The resulting backup no longer fits in a single packet.
 	var combat: Node = level.encounters.fight
 	var total: int = level.encounters.patrols.size()
 	if session.hosting:
@@ -316,11 +316,17 @@ func _ambush() -> void:
 			combat.scorch.rpc(i, Vector3.FORWARD)
 		for i in 3:
 			combat.scorch.rpc(1, Vector3.FORWARD)
-	while combat.revision < total + 3:
+		# Wolves are placed after the camp rosters. Three firebolts kill one.
+		for i in 2:
+			combat.scorch.rpc(total - 1, Vector3.FORWARD)
+	while combat.revision < total + 5:
 		await process_frame
+	if player.progression.total_xp != 25:
+		fail("Missing wolf XP before migration")
+		return
 	if seat == 1:
 		var wait := create_timer(3.0)
-		while session.migration._checkpoint.get("encounters", {}).get("revision", 0) < total + 3:
+		while session.migration._checkpoint.get("encounters", {}).get("revision", 0) < total + 5:
 			if wait.time_left <= 0.0:
 				fail("The backup missed a large combat checkpoint")
 				return
@@ -331,16 +337,19 @@ func _ambush() -> void:
 func _check_ambush() -> void:
 	var combat: Node = level.encounters.fight
 	var enemies: Array = level.encounters.patrols
-	if combat.revision != enemies.size() + 3 or enemies[1].actor.health != 0 or enemies[2].actor.health != 28 \
+	if combat.revision != enemies.size() + 5 or enemies[1].actor.health != 0 or enemies[2].actor.health != 28 \
 			or combat.checkpoint().wounds.size() != enemies.size():
 		fail("The host handoff forgot a camp kill or an injury")
+		return
+	if enemies.back().actor.health != 0 or player.progression.total_xp != 25:
+		fail("A host handoff revived the wolf or changed the XP reward")
 		return
 	if not await sync_pose("same camp"):
 		return
 	if session.hosting:
 		combat.scorch.rpc(2, Vector3.FORWARD)
 	await create_timer(0.39).timeout
-	if enemies[2].actor.health != 4 or lobby._checkpoint().encounters.revision != enemies.size() + 4:
+	if enemies[2].actor.health != 4 or lobby._checkpoint().encounters.revision != enemies.size() + 6:
 		fail("The new host failed to continue the ambush")
 
 

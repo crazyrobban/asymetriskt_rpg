@@ -11,6 +11,7 @@ const HairMotion := preload("res://player/hair_motion.gd")
 const Cinders := preload("res://player/armor/cinders.gd")
 const Wardrobe := preload("res://player/armor/wardrobe.gd")
 const Gear := preload("res://inventory/gear.gd")
+const FireStaff := preload("res://spells/firebolt_staff.gd")
 const Appearance := preload("res://characters/appearance.gd")
 
 const REST_LIDS := Vector2(Appearance.FACE_REST.eye_size, Appearance.FACE_REST.eye_tilt) / 100.0
@@ -34,6 +35,9 @@ var _look: Dictionary
 var _muscle_tone := 0.0
 var cloak: Cloak
 var wetness := 0.0
+var _head_wetness := 0.0
+var _skin_film := Vector2.ZERO
+var _steam: FireStaff.Steam
 var wading := preload("res://player/wading.gd").new()
 var rain_layers: Array[MeshInstance3D] = []
 var _film := 0.0
@@ -48,7 +52,7 @@ var weapons := {
 	"Greataxe": preload("res://assets/weapons/greataxe.glb").instantiate(),
 	"RoundShield": preload("res://assets/weapons/round_shield.glb").instantiate(),
 	"Shield": preload("res://assets/weapons/shield.glb").instantiate(),
-	"FireboltStaff": preload("res://spells/firebolt_staff.gd").create(),
+	"FireboltStaff": FireStaff.create(),
 	"Staff": preload("res://assets/weapons/staff.glb").instantiate(),
 	"SecondDagger": preload("res://assets/weapons/dagger.glb").instantiate(),
 	"Torch": preload("res://levels/world/north_road/torch.gd").new(),
@@ -335,6 +339,19 @@ func wear(mask: int, cloth := 0) -> void:
 
 func rainfall(strength: float, delta: float) -> void:
 	wetness = move_toward(wetness, strength, delta * (0.25 if strength > wetness else 0.085))
+	# Skin under a visible hood dries independently. A cape draped over
+	# the back, or a head item hidden in the inventory, leaves the face open.
+	var exposed := 0.0 if visible_equipment & Gear.SLOT_MASKS.Hat else strength
+	_head_wetness = move_toward(_head_wetness, exposed, delta * (0.25 if exposed > _head_wetness else 0.085))
+	var skin := Vector2(wetness, _head_wetness).snapped(Vector2(0.02, 0.02))
+	if skin != _skin_film:
+		_skin_film = skin
+		_complexion.set_shader_parameter(&"rain_film", skin)
+	if strength > 0.0 and drawn_id == Gear.ITEMS.FireboltStaff and weapon.is_visible_in_tree():
+		if not _steam:
+			_steam = FireStaff.Steam.new()
+			weapon.add_child(_steam)
+		_steam.advance(strength, delta)
 	var amount := snappedf(wetness, 0.02)
 	if _film != amount:
 		_film = amount

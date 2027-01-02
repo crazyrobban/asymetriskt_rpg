@@ -104,6 +104,8 @@ Choose a **Mage**, open **I** and equip the [Firebolt Staff](docs/screenshots/wi
 
 Mana returns at **5 per second** after two seconds without casting. There is no charge for a blocked input or cancelled windup. Sweep still uses its assigned skill key. Other classes can strike with the shaft. The blue staff keeps its melee moves and sword pairing.
 
+Rain hitting the drawn Firebolt Staff produces [brief puffs of steam](docs/screenshots/road-encounters/staff-steam.jpg) at the crystal. They become less frequent in light rain and stop under cover or when you stow the staff.
+
 [Watch a shot clear a fence and ignite wheat](docs/screenshots/wildfire/firebolt-field.mp4). Fire spreads between neighbouring stalks of wheat, barley and flax, stops at gaps and leaves stubble. Rain puts the flames out and prevents fresh ignitions. When the shower passes, unburned rows and lightly scorched wood can catch again.
 
 Bushes burn for 24 seconds and trees for 42 in dry weather. [Charred trees](docs/screenshots/road-encounters/smouldering-oak.mp4) hold still in the wind and smoke for another two minutes, then the last wisps fade over 15 seconds. Burned plants stay charred for that journey, including after travel and host migration.
@@ -111,6 +113,8 @@ Bushes burn for 24 seconds and trees for 42 in dry weather. [Charred trees](docs
 Contact costs **4 health per second**. Staying in burning crops for 1.8 seconds triggers [Enflamed](status.md#enflamed). Steer away from other plants and wade into the river or stand in rain to put out the flames.
 
 ### Leveling and XP
+
+On the [North Road](#roadside-encounters), a dire wolf awards **25 XP** to each party member once. Blackpine Pass remains a practice arena with no XP rewards.
 
 In Combat Practice, defeat a raider for **50 XP** or an [imp](BEASTIARY.md) for **20–50 XP**. A resurrected imp awards no additional XP. Each co-op player earns **50 XP** when the shared practice raider falls, including kills from Bleed or Trauma. The reward appears above the HUD.
 
@@ -228,13 +232,17 @@ Follow the wheel ruts uphill into Frostgate Pass. Look back after a few steps to
 
 #### Roadside encounters
 
-[Watch a wolf and a camp fight](docs/screenshots/road-encounters/roadside-encounters.mp4) · [Try both layouts](docs/playtest.md#roadside-encounters)
+[Watch a wolf pounce and see the rain effects](docs/screenshots/road-encounters/wolves-and-rain.mp4) · [Try the hunt](docs/playtest.md#wolves-and-rain) · [Find the camps](docs/playtest.md#roadside-encounters)
 
-Look for [dire wolves](docs/screenshots/road-encounters/wolf.jpg) along the verges of the main road and both side routes. Stay near the centre or sneak with **C** to get closer. A wolf will give chase if it spots you or takes a hit. Outrun it to send it home. The three sanctuaries are safe.
+Look for dire wolves about **20–30 m** from the main road and both side routes. Roughly a third start [asleep](docs/screenshots/road-encounters/sleeping-wolf.jpg). Sneak with **C** to slip past. Moving normally within four metres or hitting the wolf wakes it.
+
+Wolves chase at **5.8 m/s**. When **Pounce** appears, sidestep the [leap](docs/screenshots/road-encounters/wolf-pounce.jpg) or hold block. A blocked leap pushes you back about a metre, less if a wall or tree stops you.
+
+Wolves and bandits keep fighting while a party member stays close. To break pursuit, draw the enemy at least **21 m** from home and get everyone more than **15 m** away. The three sanctuaries remain safe.
 
 Either Reedford campfire can be empty. At least one has [one to three bandits](docs/screenshots/road-encounters/bandits.jpg). Alert one and the others at that fire can join in. Press **Tab** to change targets. Watch for **Aim locked** and sidestep the archer’s shot.
 
-The seed sets the initial positions and camp guards. A party shares the fight, and defeated enemies stay down for the rest of the trip, including after a change of host. These first road encounters give no XP or loot. In solo play, **R** rolls a fresh journey.
+The seed sets the initial positions, sleeping wolves and camp guards. Defeated enemies stay down for the rest of the trip, including after a change of host. Each wolf awards **25 XP** per player. Bandits give no XP and neither drops loot. In solo play, **R** rolls a fresh journey.
 
 #### Searching the barns
 
@@ -727,6 +735,8 @@ Equip the five leather pieces in the first pair of backpack columns for **25% pr
 
 #### Cloaks
 
+Rain [beads on exposed skin](docs/playtest.md#wolves-and-rain). A visible hood or helmet shelters your head. A cape alone leaves your face exposed, as does hiding the head item in your inventory. Skin dries gradually under shelter.
+
 Equip the cape in **Back** to stay dry. Outdoors in the rain, an uncovered player becomes [Soaked](docs/screenshots/tailoring/soaked.jpg). Stamina recovers at **14 instead of 20 points per second**. Any [cape](docs/screenshots/tailoring/tooltip.jpg) prevents this, even when damaged. Remove it in the rain to reapply the penalty. Enter the inn or cave, or wait for the rain to stop, to clear it.
 
 Open **I → Tailor** or press **T** over clothing in the bag or on your character. Turn the model to check the fit. Use the slot buttons and arrows to try other pieces without equipping them.
@@ -821,6 +831,9 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --path . --fixed-fps 60 --audio-driver Dummy --script tests/fire_weather.gd` | Ignite five successive plots, interrupt a sixth with rain, return to a smoking trunk and compare oak silhouettes in the wind. |
 | `godot --headless --path . --script tests/wildfire_party.gd -- 4` | Cast while the host is away, then compare the last scorched row after rain. Repeat with `-- 2` for a host cast. |
 | `godot --headless --path . --fixed-fps 60 --script tests/road_encounters.gd` | Compare 96 seeds. Sneak up on a wolf, fight, return and visit empty and guarded camps. |
+| `godot --headless --path . --fixed-fps 60 --script tests/wolf_hunt.gd` | Test sleeping wolves, movement, pounces, sidesteps and a blocked leap against a wall. |
+| `godot --headless --path . --script tests/pursuit_party.gd -- 2` | Kite a wolf across its old boundary, switch targets and escape together. |
+| `godot --headless --path . --fixed-fps 60 --script tests/rain_exposure.gd` | Check skin exposure, drying, hidden hoods and crystal steam. |
 | `godot --headless --path . --script tests/encounter_party.gd -- 4` | Fight a wolf while the host is away. Use `-- 2` to have the host join in. |
 | `godot --headless --path . --script tests/camp_party.gd -- 4` | Observe one archer hit across the party, then draw pursuit away from a guest. Also works with `-- 2`. |
 | `godot --headless --path . --script tests/host_migration.gd -- 3 encounters` | Lose the host at a camp and check kills and injuries on both remaining peers. |

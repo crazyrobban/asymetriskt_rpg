@@ -10,6 +10,7 @@ const Enemy := preload("res://enemies/road/road_enemy.gd")
 const Fight := preload("res://levels/world/north_road/encounters/shared_fight.gd")
 const SIGHT := 8.6
 const CAMP_SIGHT := 7.3
+const WAKE_RANGE := 4.0
 const CHECK_INTERVAL := 0.1
 
 var patrols: Array[Patrol] = []
@@ -90,8 +91,7 @@ func _physics_process(delta: float) -> void:
 			var p := patrols[i]
 			if p.needs_update(delta):
 				var foe := p.actor
-				_pose.rpc(i, foe.position, foe.rotation.y, foe.velocity, foe.state, foe.elapsed,
-						foe.motion.swing == foe.Motion.ALTERNATE)
+				_pose.rpc(i, foe.position, foe.rotation.y, foe.velocity, foe.state, foe.elapsed, foe.motion.swing)
 
 
 func _process(_delta: float) -> void:
@@ -112,7 +112,7 @@ func _process(_delta: float) -> void:
 func _watch() -> void:
 	for i in patrols.size():
 		var p := patrols[i]
-		p.nearby(player.position, road.stream.contains(p.home), _ignore)
+		p.nearby(player.position, road.stream.contains(p.actor.position), _ignore)
 		if _me != 1 or p.actor.health <= 0:
 			continue
 		var driver := _choose(p)
@@ -139,15 +139,11 @@ func _alert(id: int) -> void:
 
 
 func _choose(p: Patrol) -> int:
-	# Once alerted, keep the same quarry through a dodge or the moment
-	# somebody else overtakes them. A retreat breaks pursuit.
-	if p.driver:
-		var actor := traveller(p.driver)
-		if actor and _up(p.driver):
-			var point: Vector3 = actor.position
-			if point.distance_to(p.actor.position) < Patrol.GIVE_UP and point.distance_to(p.home) < Patrol.LEASH \
-					and not Route.is_safe(point.z, point.x):
-				return p.driver
+	# Don't drag an enemy home in the middle of a fight. Prefer the
+	# current quarry, then a nearby party member, then the fleeing quarry
+	# until the enemy itself has left its territory.
+	var pursuing := p.driver != 0
+	var fallback := 0
 	var nearest := INF
 	var chosen := 0
 	var radius := SIGHT if p.post.camp < 0 else CAMP_SIGHT
@@ -158,16 +154,26 @@ func _choose(p: Patrol) -> int:
 			continue
 		var point: Vector3 = actor.position
 		var distance := p.actor.position.distance_squared_to(point)
-		var sight: float = Patrol.GIVE_UP if p.alerted > 0 else radius * (0.5 if actor.sneaking else 1.0)
-		if distance >= sight * sight or distance >= nearest or point.distance_to(p.home) >= Patrol.LEASH:
+		if distance >= Patrol.VISIBLE_DISTANCE ** 2 or Route.is_safe(point.z, point.x):
 			continue
-		if Route.is_safe(point.z, point.x) or absf(point.y - p.actor.position.y) > 3.5:
+		if pursuing and id == p.driver:
+			if distance <= Patrol.GIVE_UP ** 2:
+				return id
+			if p.actor.position.distance_squared_to(p.home) < Patrol.LEASH ** 2:
+				fallback = id
+		var sight := radius * (0.5 if actor.sneaking else 1.0)
+		if pursuing or p.alerted > 0:
+			sight = Patrol.GIVE_UP
+		elif p.sleeping():
+			sight = 0.0 if actor.sneaking else WAKE_RANGE
+		if distance >= sight * sight or distance >= nearest:
 			continue
-		if road.stream.contains(point) and not _in_sight(p, point):
+		if not pursuing and (absf(point.y - p.actor.position.y) > 3.5 \
+				or (road.stream.contains(point) and not _in_sight(p, point))):
 			continue
 		nearest = distance
 		chosen = id
-	return chosen
+	return chosen if chosen else fallback
 
 
 func _in_sight(p: Patrol, point: Vector3) -> bool:
@@ -187,8 +193,13 @@ func traveller(id: int) -> Node3D:
 
 
 func _fell(id: int) -> void:
-	patrols[id].driver = 0
-	patrols[id].actor.target = null
+	var p := patrols[id]
+	p.driver = 0
+	p.actor.target = null
+	# Hosts and guests apply the same confirmed death. Restoring a
+	# checkpoint skips already dead enemies, so it cannot pay twice.
+	if p.actor.xp_reward > 0:
+		road.inventory.combat_reward(p.actor.xp_reward, p.actor)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -208,10 +219,10 @@ func _assign(id: int, peer: int) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _pose(id: int, point: Vector3, angle: float, velocity: Vector3, action: int, time: float, alternate: bool) -> void:
+func _pose(id: int, point: Vector3, angle: float, velocity: Vector3, action: int, time: float, swing: StringName) -> void:
 	if not lobby or id < 0 or id >= patrols.size() or patrols[id].driver != multiplayer.get_remote_sender_id():
 		return
-	patrols[id].receive(point, angle, velocity, action, time, alternate)
+	patrols[id].receive(point, angle, velocity, action, time, swing)
 
 
 func _loosed(arrow: MeshInstance3D, id: int) -> void:

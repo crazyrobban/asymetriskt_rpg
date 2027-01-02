@@ -4,6 +4,7 @@ extends SceneTree
 
 const Roster := preload("res://levels/road_practice/roster.gd")
 const Enemy := preload("res://enemies/road/road_enemy.gd")
+const Wolf := preload("res://enemies/road/dire_wolf.gd")
 const Motion := preload("res://enemies/road/motion.gd")
 
 var failed := false
@@ -38,13 +39,16 @@ func run() -> void:
 		meshes.append(skin.mesh)
 		check(not surfaces.has(m.finish), "a flinch would be shared between actors")
 		surfaces.append(m.finish)
-		for clip in [Motion.IDLE, Motion.RUN, Motion.ATTACK, Motion.ALTERNATE, Motion.HIT, Motion.FALL]:
+		var clips := [Motion.IDLE, Motion.RUN, Motion.ATTACK, Motion.ALTERNATE, Motion.HIT, Motion.FALL]
+		if actor is Wolf:
+			clips.append_array([Motion.SLEEP, Motion.POUNCE])
+		for clip: StringName in clips:
 			check(m.player.has_animation(clip), "missing " + clip)
 			if not m.player.has_animation(clip):
 				continue
 			var action := m.player.get_animation(clip)
 			check(action.get_track_count() >= m.rig.get_bone_count() / 2, "empty " + clip)
-			var loop: bool = clip in [Motion.IDLE, Motion.RUN]
+			var loop: bool = clip in [Motion.IDLE, Motion.RUN, Motion.SLEEP]
 			check((action.loop_mode == Animation.LOOP_LINEAR) == loop, "wrong playback mode for " + clip)
 			if loop:
 				check_loop(actor, clip, action.length)
@@ -69,7 +73,7 @@ func run() -> void:
 		actor.free()
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
-		print("PASS: five rigs, six actions each, loop seams, feet, weapon contacts, recoil and recovery")
+		print("PASS: five rigs, wolf sleep and pounce, loop seams, feet, weapon contacts, recoil and recovery")
 	quit(1 if failed else 0)
 
 
@@ -107,7 +111,9 @@ func check_loop(actor: Enemy, clip: StringName, duration: float) -> void:
 		check(first[i].origin.distance_to(final.origin) < 0.001, "jump in " + clip)
 		check(first[i].basis.get_rotation_quaternion().angle_to(
 				final.basis.get_rotation_quaternion()) < 0.003, "twist in " + clip)
-	if clip == Motion.IDLE:
+	if clip == Motion.SLEEP:
+		check(head.y < 0.53 and breathing > 0.002 and lift < 0.01, "wolf should rest and breathe")
+	elif clip == Motion.IDLE:
 		check(breathing > 0.008 and lift < 0.01, "idle should breathe with feet grounded")
 	else:
 		check(lift > 0.035 and plants > 0, "running feet should lift and plant at pursuit speed")

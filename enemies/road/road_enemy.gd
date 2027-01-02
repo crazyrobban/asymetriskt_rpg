@@ -147,7 +147,7 @@ func _touches_player() -> bool:
 	var pair := Geometry3D.get_closest_points_between_segments(
 			line[0], line[1], centre - half, centre + half)
 	$Contact.global_position = pair[0]
-	var width := strike_radius.x if motion.swing == Motion.ATTACK else strike_radius.y
+	var width := strike_radius.y if motion.swing == Motion.ALTERNATE else strike_radius.x
 	return pair[0].distance_squared_to(pair[1]) <= pow(capsule.radius + width, 2)
 
 
@@ -173,7 +173,7 @@ func _animate(delta: float) -> void:
 		return
 	_fall_time = 0.0
 	if state == State.SWING:
-		if is_zero_approx(elapsed):
+		if is_zero_approx(elapsed) and motion.swing != Motion.POUNCE:
 			choose_strike(_next_alternate)
 			_next_alternate = not _next_alternate
 		swing(elapsed)

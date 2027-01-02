@@ -11,6 +11,8 @@ uniform sampler2D micro : filter_linear_mipmap, repeat_enable;
 uniform sampler2D anatomy : filter_linear_mipmap, repeat_disable;
 uniform sampler2D body_detail : filter_linear_mipmap, repeat_disable;
 uniform float definition;
+// Body and head are independently sheltered, per character.
+uniform vec2 rain_film = vec2(0.);
 uniform vec4 skin : source_color;
 uniform vec4 cloth : source_color;
 uniform bool female;
@@ -528,6 +530,21 @@ void fragment() {
 		ao = mix(ao,1.,.51);
 		relief *= .48;
 	}
+	skin_area = 1.0-step(.1,outfit.a);
+	float rain = mix(rain_film.x, rain_film.y, smoothstep(1.47,1.56,h)) * skin_area;
+	if (rain_film.x > 0.) {
+		// Form beads in skin UVs, so they follow the character through a
+		// turn. Fade out subpixel highlights before they start to sparkle.
+		vec2 cells = UV * vec2(98.,78.);
+		vec3 seed = cell_noise(floor(cells));
+		vec2 offset = fract(cells)-(.24 + .52*seed.xy);
+		float radius = .072 + .087*seed.z;
+		float close = 1.-smoothstep(.047,.23,length(fwidth(cells)));
+		float bead = max(0.,1.-dot(offset,offset)/(radius*radius))*close;
+		float upward = (INV_VIEW_MATRIX * vec4(NORMAL,0.)).y;
+		rain *= clamp(.79+.23*upward+.36*mottling.g+.15*grain.r+.49*bead,0.,1.);
+		relief = relief*(1.-.33*rain) + .36*rain*bead;
+	}
 	// Surface gradient in view space, independent of UV island rotation and scale.
 	vec3 dx = dFdx(VERTEX);
 	vec3 dy = dFdy(VERTEX);
@@ -537,16 +554,15 @@ void fragment() {
 	vec3 grad = (dFdx(relief)*du + dFdy(relief)*dv)*.001;
 	NORMAL = normalize(NORMAL - grad*sign(det)/max(1e-10,abs(det)));
 	ALBEDO = pigment * mix(vec3(.32,.213,.18),vec3(1.0),ao);
-	float damp = leg_film(h, grain.r + .5);
+	float damp = max(rain, leg_film(h, grain.r + .5));
 	ALBEDO *= 1. - .21 * damp;
 	ROUGHNESS = mix(rough, .28, damp);
-	skin_area = 1.0-step(.1,outfit.a);
 	// Allow headroom for the sky, direct light and specular response together.
 	float diffuse = mix(.897,.767,smoothstep(.46,1.,base_skin.r));
 	ALBEDO = albedo_from_swatch(ALBEDO * mix(.91,diffuse,skin_area));
-	SPECULAR = .21;
+	SPECULAR = .21 + .15*rain;
 	sheen = (1.-.81*neck)*(1.-.21*smooth_lip)*mix(.16,1.,ao)*mix(.33,1.,skin_area);
-	sheen *= 1. + .53 * damp;
+	sheen *= 1. + .53*damp + .32*rain;
 	sheen *= (1.-clamp(cavity,0.,.97))*mix(.69,1.,smoothstep(.19,.62,base_skin.r));
 	if (female) {
 		sheen *= 1.-.36*skin_area+.091*soft_skin+.41*smooth_lip;
