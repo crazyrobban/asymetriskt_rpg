@@ -16,7 +16,7 @@ var outcome := {}
 var compare := {}
 var scroll := ScrollContainer.new()
 var body := Control.new()
-var report := Control.new()
+var report: Control
 var header := Control.new()
 var y := 0
 
@@ -145,7 +145,6 @@ func _sample(row: Dictionary) -> void:
 
 
 func draw() -> void:
-	if report.get_parent(): report.get_parent().remove_child(report)
 	editor.d.empty(body)
 	y = 3
 	label(body,Rect2(18,y,266,32),"Example inputs only",17,MINT)
@@ -182,6 +181,7 @@ func draw() -> void:
 		expanded = not expanded
 		draw()).alignment = HORIZONTAL_ALIGNMENT_LEFT
 	y += 39
+	report = Control.new()
 	put(body,report,Rect2(0,y,578,100))
 	calculate()
 	editor._update()

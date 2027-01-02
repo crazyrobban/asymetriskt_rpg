@@ -72,8 +72,10 @@ class LabMelee extends Melee:
 # The stance belongs to the fighter, independent of the current clip,
 # last swing direction and the temporary handoff in the legacy studies.
 var grip := Tuning.Grip.RIGHT
-var grip_space := Node3D.new()
-var model := Model.new("Warrior")
+# Preview scenes can replace the stage script before it enters the tree.
+# Only the final script should create the fighter and its equipment.
+@onready var grip_space := Node3D.new()
+@onready var model := Model.new("Warrior")
 var swing := Swing.new(preload("res://tools/combat_lab/offset.glb"))
 var guard := Guard.new()
 var action := Action.IDLE

@@ -1,8 +1,12 @@
 # Game Lab session handover
 
-**First on 2027-01-02** investigate the Godot shutdown errors and warnings. Compare the automated UI tests with a normal Game Lab session, including repeated editor visits. The reports predate the modifier redesign. Whether resources accumulate during normal use is still unknown.
+**Next on 2027-01-02** finish the [modifier editor acceptance checks](tools/game_lab/refinement_checklist.md#modifier-editor-acceptance-checks) with the Iron Great Axe.
 
-Then follow the [editor completion checklist](tools/game_lab/refinement_checklist.md#editor-completion-order) in order. Finish Modifiers → Conditions → Statuses → Triggers → Effects → Traits → Weapons → Armour → Accessories → Skills.
+Follow the [editor completion checklist](tools/game_lab/refinement_checklist.md#editor-completion-order) in order. Finish Modifiers → Conditions → Statuses → Triggers → Effects → Traits → Weapons → Armour → Accessories → Skills.
+
+RPG-172 fixed the Game Lab shutdown reports. Before the fix, Game Lab started with 245 detached nodes. The count stayed at 245 over five visits to the Iron Great Axe. Inherited preview scenes created spare fighters and equipment before the final script took over. Playtest also created spare footstep and weapon audio nodes. Both now wait until the scene is ready. The stacking preview creates its report only when drawing it.
+
+The [cleanup regression test](tests/game_lab_cleanup.gd) checks startup, five open and cancel cycles, Playtest, return to Game Data and teardown without ever opening the stacking editor. It passed headless and in OpenGL with zero additional detached nodes. Direct Iron Great Axe and Playtest launches and the modifier and weapon UI tests exited cleanly on Godot 4.8. Check the shutdown log as well as the exit code.
 
 Updated 2027-01-01. The [RPG-171 redesign](tools/game_lab/README.md#review-a-change-before-confirming) adds manual groups, target-specific choices, compact actions, calculation settings, inspection and temporary examples. Follow [designer control](tools/game_lab/README.md#designer-control) during each remaining editor review. Try [Groups](tools/game_lab/README.md#manage-manual-groups) and [skill targeting](tools/game_lab/README.md#choose-who-receives-a-modifier). Publication remains separate. These notes supersede earlier references to the generic Advanced and Targets panels.
 
@@ -20,19 +24,19 @@ Review the [trait readiness checks](tools/game_lab/refinement_checklist.md#befor
 
 Review the [17 decisions](tools/game_lab/modifier_editor_scope.md) and [acceptance checks](tools/game_lab/refinement_checklist.md#modifier-editor-acceptance-checks). The earlier RPG-169 and RPG-158 notes below describe their original releases. The RPG-171 walkthrough supersedes their shared modifier and local override controls.
 
-RPG-171 verification on Godot 4.8 covered 30 Game Lab suites, the data baseline and smoke checks, and a 1280 × 720 OpenGL walkthrough. Isolated publication tests leave the project release untouched. The UI runs still report resource warnings during shutdown. See [property search](docs/screenshots/game-lab-weapon-modifier-search.png) and [the comparison](docs/screenshots/game-lab-weapon-modifier-edit.png).
+RPG-171 verification on Godot 4.8 covered 30 Game Lab suites, the data baseline and smoke checks, and a 1280 × 720 OpenGL walkthrough. Isolated publication tests leave the project release untouched. See [property search](docs/screenshots/game-lab-weapon-modifier-search.png) and [the comparison](docs/screenshots/game-lab-weapon-modifier-edit.png).
 
 ## Start here
 
-1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-171-modifier-editor` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
-2. Use [paul/RPG-171-modifier-editor](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-171-modifier-editor). This worktree includes RPG-169 through `59ef6a8` and the task claim `0019c64` on main. Fetch and check ancestry before starting a new task.
-3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-171 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
+1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-172-lab-cleanup` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
+2. Use [paul/RPG-172-lab-cleanup](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-172-lab-cleanup). This worktree includes RPG-171 through `0c6d70d` and the task claim `28619eb` on main. Fetch and check ancestry before starting a new task.
+3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-172 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
 4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [Game Lab ideas](tools/game_lab/IDEAS.md) for **future possibilities**, including movement. Treat example values as test cases. Check the library for current values.
 5. During Game Lab discussions, “add to ideas” means update the English Game Lab board. Keep gameplay on the [Swedish general board](IDEAS.md). For mixed ideas, split the gameplay rule from its editor or test proposal and cross-link them.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on the Game Lab beta. Start with the Godot shutdown errors and warnings. Then return to the modifier editor.
+> Read SESSION_HANDOVER.md on the Game Lab beta. Let's review the modifier editor with the Iron Great Axe, one decision at a time.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
@@ -167,6 +171,8 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_stats.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_stats_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets_ui.gd
+godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_weapon_design.gd
+godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_cleanup.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_work.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions_ui.gd
