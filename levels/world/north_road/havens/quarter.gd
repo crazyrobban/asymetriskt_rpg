@@ -100,7 +100,9 @@ func update(now: float, delta: float, at: Vector3, indoors := 0.0,
 		guests := PackedVector3Array(), preview := Preview.OFF) -> void:
 	var preparing := preview != Preview.OFF
 	var observer := at - global_position
-	if observer.length_squared() > 137.0 * 137.0:
+	# Include a full street beyond the furthest worker's draw distance.
+	var extent := Shift.RELEASE + 65.0
+	if observer.length_squared() > extent * extent:
 		if _active:
 			_sounds.stop()
 			for worker in people:

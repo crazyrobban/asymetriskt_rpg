@@ -58,7 +58,9 @@ static func banner(parent: Node3D, p: Vector3, yaw: float, width: float, dye: Co
 static func abbey(q: Quarter, x: float, z: float, yaw: float) -> void:
 	var church := B.plot(q, PRIORY, x, z, yaw, 342)
 	q.belfry(church)
-	Craft.solid(church, Vector3(0, 5.3, 0), Vector3(9.37, 10.64, 13.41), "Priory")
+	Craft.solid(church, Vector3(0, 4.11, 0), Vector3(9.37, 8.26, 13.41), "Priory")
+	Craft.roof(church, Vector3.UP * 8.28, 4.84, 4.34, 13.21)
+	Craft.column(church, Vector3(0, 8.2, -3.071), 2.52, 6.6, "Belfry")
 	for s: int in [-1, 1]:
 		for i in range(-1, 3):
 			Craft.column(church, Vector3(4.81*s, 0, (i-0.5)*3.69), 0.78, 7.69, "Buttress")

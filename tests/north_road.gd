@@ -200,7 +200,8 @@ func traverse(level: Node) -> void:
 	Input.action_press("move_forward")
 	Input.action_press("sprint")
 	for direction in [-1, 1]:
-		for tick in Route.TOTAL * 12:
+		# Allow the character to recover between sprints on the long slopes.
+		for tick in Route.TOTAL * 16:
 			var next := plan.route_point(p.position.z + direction * 1.05)
 			p.orbit.rotation.y = atan2(p.position.x - next.x, p.position.z - next.z)
 			await physics_frame

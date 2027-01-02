@@ -180,6 +180,25 @@ func finial(p: Vector3, size: float) -> void:
 	taper(p + Vector3.UP * 1.12 * size, size * 0.45, 0, size * 3.4, BRASS, 8)
 
 
+# Collision follows both planes of a pitched roof. Keep the space underneath
+# free for doorways, tent interiors and an open barn's hayloft.
+static func roof(parent: Node3D, eaves: Vector3, half_width: float, rise: float,
+		length: float, across_z := false, thickness := 0.18) -> void:
+	var pitch := atan2(rise, half_width)
+	var slope := Vector2(half_width, rise).length()
+	for side: int in [-1, 1]:
+		var tilt := Basis(Vector3.BACK, -side * pitch)
+		var center := Vector3(side * half_width * 0.5, rise * 0.5, 0.0)
+		if across_z:
+			var turn := Basis(Vector3.UP, PI * 0.5)
+			tilt = turn * tilt
+			center = turn * center
+		center -= tilt.y * (0.5 * thickness)
+		var panel := solid(parent, eaves + center, Vector3(slope + thickness, thickness, length), "Roof")
+		panel.basis = tilt
+		panel.set_meta(&"footstep_surface", &"wood")
+
+
 static func column(parent: Node3D, p: Vector3, radius: float, height: float, label: String) -> void:
 	var body := StaticBody3D.new()
 	body.name = label

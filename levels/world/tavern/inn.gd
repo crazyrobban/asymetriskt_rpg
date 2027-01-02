@@ -278,6 +278,8 @@ func _walls() -> void:
 	sill.rotation.x = deg_to_rad(4.0)
 	sill.set_meta(&"footstep_surface", &"wood")
 	_wall(Vector3(0, 3.85, 0), Vector3(15.59, 0.49, 9.78), "Ceiling")
+	Craft.roof(_house, Vector3.UP * 3.95, 5.54, 3.92, 16.65, true, 0.26)
+	Craft.solid(_house, Vector3(-7.03, 7.69, 0), Vector3(1.52, 2.55, 1.44), "Chimney")
 	_wall(Vector3(0, 2.0, -4.75), Vector3(15.58, 4.0, 0.42), "Rear")
 	_wall(Vector3(0, 3.49, 4.78), Vector3(2.84, 1.37, 0.52), "Lintel")
 	for s in [-1, 1]:

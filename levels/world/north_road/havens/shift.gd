@@ -7,6 +7,9 @@ const Rounds := preload("res://levels/world/north_road/havens/rounds.gd")
 const Procession := preload("res://levels/world/north_road/havens/procession.gd")
 
 const STEP := 0.84
+# Start building the low-detail rig outside the visible fade in crowd.gdshader.
+const APPROACH := 108.0
+const RELEASE := 121.0
 
 var job: StringName
 var seed_value: int
@@ -74,12 +77,12 @@ func step(now: float, delta: float, visitor: Vector3, allow_spawn: bool,
 		_walk_from_route(delta, closest)
 	var offset := closest - position
 	var distance := visitor.distance_squared_to(rounds.center if rounds is Procession else position)
-	if distance > 79.0 * 79.0:
+	if distance > RELEASE * RELEASE:
 		dismiss()
 		return false
 	var created := false
 	if not actor:
-		if distance > 67.0 * 67.0 or (not allow_spawn and not rounds is Procession):
+		if distance > APPROACH * APPROACH or (not allow_spawn and not rounds is Procession):
 			return false
 		actor = Resident.new(job, seed_value, hardship)
 		add_child(actor)
@@ -87,6 +90,8 @@ func step(now: float, delta: float, visitor: Vector3, allow_spawn: bool,
 		reset_physics_interpolation()
 	_elapsed += delta
 	var interval := 0.0 if distance < 10.0*10.0 else (0.044 if distance < 23.0*23.0 else 0.089)
+	if distance > 60.0 * 60.0:
+		interval = 0.16
 	# Don't reskin every passer-by on the same frame after a busy arrival.
 	# Walking and avoidance still track the shared street clock every frame.
 	var beat := now + phase

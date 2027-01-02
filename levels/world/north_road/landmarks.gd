@@ -52,6 +52,7 @@ func build(root: Node3D, plan: Route, zone: int, tavern: Inn, budget := Budget.n
 					_cairn(p + Vector3.RIGHT * side * 5)
 			"gate":
 				_summit(p)
+				Passages.curtain(_root, plan, p, 6.63, 6.48)
 			"barn":
 				_barn(p + Vector3.RIGHT * site.side * 14)
 			"wagon":
@@ -138,6 +139,7 @@ func _barn(p: Vector3) -> void:
 	barn.box(Vector3.UP * 1.9, Vector3(10, 4, 13), red)
 	barn.box(Vector3.UP * 0.14, Vector3(10.43, 0.61, 13.41), Craft.ASHLAR)
 	barn.box(Vector3.UP * 7.13, Vector3(0.26, 0.31, 14.68), BEAM)
+	Craft.roof(_root, p + Vector3.UP * 3.75, 5.57, 3.55, 14.33, false, 0.33)
 	for side: int in [-1, 1]:
 		var z := side * 6.54
 		barn.box(Vector3(side * 5.538, 3.565, 0), Vector3(0.17, 0.21, 14.54), BEAM)
@@ -275,7 +277,7 @@ func _shelter(p: Vector3, side: int) -> void:
 		hut.beam(Vector3(2, 4.14, 0), Vector3(2, 2.85, face * 2.1), 0.2, BEAM)
 		Craft.solid(_root, p + Vector3(0, 1.4, face * 2), Vector3(4.2, 2.8, 0.28), "SideWall")
 	Craft.solid(_root, p + Vector3(side * 2, 1.4, 0), Vector3(0.28, 2.8, 4.2), "BackWall")
-	Craft.solid(_root, p + Vector3.UP * 3.15, Vector3(5.3, 0.25, 4.6), "Roof")
+	Craft.roof(_root, p + Vector3.UP * 2.77, 2.49, 1.53, 5.5, true)
 	for i in 3:
 		for j in 4 - i:
 			var log_pos := Vector3(j * 0.48 - 0.72 + i * 0.24, 0.22 + i * 0.4, 3.4)
