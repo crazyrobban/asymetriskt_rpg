@@ -17,6 +17,7 @@ const Budget := preload("res://levels/world/build_budget.gd")
 const Landscape := preload("res://levels/world/north_road/landscape.gd")
 const Landmarks := preload("res://levels/world/north_road/landmarks.gd")
 const Wayfinder := preload("res://levels/world/north_road/wayfinder.gd")
+const Encounters := preload("res://levels/world/north_road/encounters/encounters.gd")
 const CacheService := preload("res://loot/cache_service.gd")
 const RouteMap := preload("res://levels/world/north_road/route_map.gd")
 
@@ -27,6 +28,7 @@ var _preview: Arrival
 var stream: Stream
 var sanctuary := ""
 var barns: CacheService
+var encounters: Encounters
 var tavern: Inn
 var inns: Dictionary[String, Inn] = {}
 var party_index := -1
@@ -111,6 +113,7 @@ func generate(value: int) -> void:
 	if stream:
 		stream.free()
 		# Free the service while every seat and venue is still accessible.
+		encounters.free()
 		barns.free()
 		tavern.service.free()
 		for place in inns.values():
@@ -185,6 +188,8 @@ func _build(value: int) -> void:
 	tavern.open_for_business(self)
 	barns = CacheService.new()
 	add_child(barns)
+	encounters = Encounters.new()
+	add_child(encounters)
 	for place in inns.values():
 		place.service = tavern.service
 		if place.room and place != tavern and place.to_local(spawn.origin).length_squared() < 47.0 * 47.0:

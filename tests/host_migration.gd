@@ -9,8 +9,8 @@ const Tab := preload("res://levels/world/tavern/tab.gd")
 const Cleanup := preload("res://tests/audio_cleanup.gd")
 const Court := preload("res://levels/rooftops/court.gd")
 const Climb := preload("res://player/climbing/motion.gd")
-const MODES := ["quit", "crash", "tavern", "road", "rooftop", "stream", "barns", "wildfire", "respawn", "chain", "partial", "backup", "late"]
-const CRASH := ["crash", "road", "rooftop", "stream", "barns", "wildfire"]
+const MODES := ["quit", "crash", "tavern", "road", "rooftop", "stream", "barns", "wildfire", "encounters", "respawn", "chain", "partial", "backup", "late"]
+const CRASH := ["crash", "road", "rooftop", "stream", "barns", "wildfire", "encounters"]
 
 var mode := "quit"
 var seat := 1
@@ -57,7 +57,7 @@ func run() -> void:
 	if mode in ["partial", "backup", "late"] and count != 4:
 		fail("The %s test needs four seats" % mode)
 		return
-	journey = mode in ["tavern", "road", "rooftop", "stream", "barns", "wildfire"]
+	journey = mode in ["tavern", "road", "rooftop", "stream", "barns", "wildfire", "encounters"]
 	var directory := saves.get_current_dir()
 	if args.size() == 4:
 		seat = args[2].to_int()
@@ -88,7 +88,7 @@ func run() -> void:
 		while session.players.size() != count:
 			await process_frame
 		await create_timer(0.35).timeout
-		seed(16294)
+		seed(2694787 if mode == "encounters" else 16294)
 		session.launch(journey, {"road": "dunmourn", "rooftop": "highhaven"}.get(mode, ""))
 	else:
 		while not FileAccess.file_exists(exchange) or not "#" in FileAccess.get_file_as_string(exchange):
@@ -120,7 +120,7 @@ func run() -> void:
 		await process_frame
 	await create_timer(0.5).timeout
 	await _prepare()
-	if failed or not await sync_pose("primed", 20.0 if mode in ["stream", "barns", "wildfire"] else 3.0):
+	if failed or not await sync_pose("primed", 20.0 if mode in ["stream", "barns", "wildfire", "encounters"] else 3.0):
 		return
 	started_at = Time.get_ticks_msec()
 	if seat == 0:
@@ -184,6 +184,9 @@ func _strike(weapon: int, move: int, head := false) -> void:
 
 
 func _prepare() -> void:
+	if mode == "encounters":
+		await _ambush()
+		return
 	if mode == "wildfire":
 		await _ignite_field()
 		return
@@ -296,6 +299,49 @@ func _finish_climb() -> void:
 	await create_timer(1.72).timeout
 	if not _at_gallery(false):
 		fail("The Rogues could not pull up after the host changed")
+
+
+func _ambush() -> void:
+	var camp: Vector3 = level.plan.destination(level.plan.sites[14])
+	await Visit.at(level, level.plan.route_point(camp.z + 24.0 + seat * 1.4))
+	if not await sync_pose("at the second tent", 29.0):
+		return
+	# On seed 33, the second camp has two swordsmen and a bowman.
+	# Simulate a long trip. Record a wound at every post and finish one
+	# swordsman. The resulting backup no longer fits in a single packet.
+	var combat: Node = level.encounters.fight
+	var total: int = level.encounters.patrols.size()
+	if session.hosting:
+		for i in total:
+			combat.scorch.rpc(i, Vector3.FORWARD)
+		for i in 3:
+			combat.scorch.rpc(1, Vector3.FORWARD)
+	while combat.revision < total + 3:
+		await process_frame
+	if seat == 1:
+		var wait := create_timer(3.0)
+		while session.migration._checkpoint.get("encounters", {}).get("revision", 0) < total + 3:
+			if wait.time_left <= 0.0:
+				fail("The backup missed a large combat checkpoint")
+				return
+			await process_frame
+		print("Journey backup with %d wounds, %d bytes" % [total, var_to_bytes(session.migration._checkpoint).size()])
+
+
+func _check_ambush() -> void:
+	var combat: Node = level.encounters.fight
+	var enemies: Array = level.encounters.patrols
+	if combat.revision != enemies.size() + 3 or enemies[1].actor.health != 0 or enemies[2].actor.health != 28 \
+			or combat.checkpoint().wounds.size() != enemies.size():
+		fail("The host handoff forgot a camp kill or an injury")
+		return
+	if not await sync_pose("same camp"):
+		return
+	if session.hosting:
+		combat.scorch.rpc(2, Vector3.FORWARD)
+	await create_timer(0.39).timeout
+	if enemies[2].actor.health != 4 or lobby._checkpoint().encounters.revision != enemies.size() + 4:
+		fail("The new host failed to continue the ambush")
 
 
 func _ignite_field() -> void:
@@ -481,6 +527,8 @@ func _survive() -> void:
 				or not level.wildfire.blaze.visible or lobby._checkpoint().fires != level.wildfire.roots:
 			fail("Lost live fire during host migration")
 			return
+	elif mode == "encounters":
+		await _check_ambush()
 	elif mode == "rooftop":
 		await _finish_climb()
 	elif mode == "barns":

@@ -10,6 +10,8 @@ const GATHER_MS := 11500
 const TIMEOUT_MS := 16000
 const RETRY_MS := 1900
 const SNAPSHOT_INTERVAL := 0.25
+# Leave space for the RPC and ENet headers in a single datagram.
+const SNAPSHOT_BUDGET := 1200
 
 signal began(character: String, local: bool)
 signal progress(connected: int, expected: int)
@@ -94,13 +96,27 @@ func _process(delta: float) -> void:
 			# events may already be newer when this datagram arrives.
 			var id := spare.leader
 			if id and not _session._loading.has(id) and multiplayer.get_peers().has(id) and read_world.is_valid():
-				_save.rpc_id(id, read_world.call())
+				var frame: Dictionary = read_world.call()
+				# A full table, burned fields and a trail of defeated enemies
+				# can outgrow a single datagram. ENet can safely fragment a
+				# reliable copy on the backup channel without stalling poses.
+				if var_to_bytes(frame).size() > SNAPSHOT_BUDGET:
+					_save_large.rpc_id(id, frame)
+				else:
+					_save.rpc_id(id, frame)
+
+
+@rpc("authority", "call_remote", "reliable", 1)
+func _save_large(frame: Dictionary) -> void:
+	_save(frame)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
 func _save(frame: Dictionary) -> void:
 	if not active and successor == _local and _session.state == _session.State.PLAYING:
-		_checkpoint = frame
+		# Different delivery modes can arrive out of order.
+		if frame.revision >= _checkpoint.get("revision", -1):
+			_checkpoint = frame
 
 
 func announce() -> void:

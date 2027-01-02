@@ -8,6 +8,22 @@ The clip uses the game’s movement and interactions with the HUD hidden and the
 | --- | --- |
 | ![Rogue sprinting along the road](screenshots/playtest/sprint.jpg) | ![Warrior clearing a rail](screenshots/playtest/vault.jpg) |
 
+## Roadside encounters
+
+[Watch the 13.5-second playtest](screenshots/road-encounters/roadside-encounters.mp4). The close-ups use a separate camera. Both fights use the normal view and controls.
+
+| A wolf in the Goldfields | Bandits in Reedford |
+| --- | --- |
+| ![A dire wolf waiting in the grass](screenshots/road-encounters/wolf.jpg) | ![Two swordsmen and a hooded archer beside the fire](screenshots/road-encounters/bandits.jpg) |
+
+1. Start in the Goldfields with `--seed=681 --zone=1`. Follow the road north for about 175 metres. Look to the left. Sneak with **C** to within six metres of the wolf, then stand up. Retreat to break pursuit or press **Tab** to fight.
+2. Visit Reedford on the same seed. The [first camp](screenshots/road-encounters/empty-camp.jpg) is empty. The second has a single guard.
+3. Try the command below. The second fire has two swordsmen and a bowman. In a co-op camp fight, have one player fall back while another steps in. Look for [the current target and attack hint](screenshots/road-encounters/reedford.jpg) below the seed. Return after a trip to town and check that defeated guards stay down.
+
+```sh
+godot --path . levels/world/north_road/north_road.tscn -- --seed=33 --zone=3
+```
+
 ## Fire in the Goldfields
 
 [Watch the 21-second fire test](screenshots/wildfire/firebolt-field.mp4). The opening uses normal gameplay. The camera moves closer for the field, bush and tree shots. The later burn stages use an accelerated world clock. The clip is silent.
@@ -22,7 +38,7 @@ The clip uses the game’s movement and interactions with the HUD hidden and the
 4. Look for [bare twigs](screenshots/wildfire/brush-after.jpg) and a [burning crown](screenshots/wildfire/oak-crown.jpg). Travel far enough to unload the field, then return. The stubble should still be there.
 5. On seed 681, fire into each of the first five plots during clear weather. Wheat, barley and flax all burn. Run with `--weather=fast` to see a front move in. Wait under cover and watch the exposed rows go out. Try another shot during the shower and a third on unburned stalks once it clears.
 6. [Watch the oak burn and cool](screenshots/road-encounters/smouldering-oak.mp4). Compare the bare branches to the tree behind them. The world clock skips ahead, then returns to normal speed two minutes after burnout. The smoke has no light, sound or contact damage.
-5. In co-op, have a guest Mage fire while the host visits another town. Check the same field on return. Only players who touched fire should lose health.
+7. In co-op, have a guest Mage fire while the host visits another town. Check the same field on return. Only players who touched fire should lose health.
 
 ## Crossing in a storm
 
@@ -100,7 +116,7 @@ One barn starts open and one locked. Press **F** at the [lock](screenshots/playt
 
 - Hold **W** to jog. Press **V** to [walk without a popup](screenshots/walk-toggle.png). Press **C** to [sneak with the indicator visible](screenshots/sneaking.png). Return to a jog and hold **Shift** to lean into a sprint and spend eight stamina per second. Listen for softer steps as you cross grass, wood and water.
 - Tap **Space** beside a low fence as a Warrior or [Mage](screenshots/playtest/vault-mage.jpg). Both need room above the fence and a clear landing. Try again on open ground as a Rogue. Jump from a standstill and press **W + Shift** in midair. You should land in place. Sprint into the next jump and release the keys. The arc should carry you forward. Each takeoff costs 30 stamina.
-- Select **Ponytail** and use **Tailor** to choose a long cape. [Watch the rear and side views](screenshots/wildfire/cloak-and-ponytail.mp4) during a walk, jog, sprint and jump. The hem should lift over the boots. The tie stays in place as the tail swings back, then settles on landing.
+- Select **Ponytail** and use **Tailor** to choose a long cape. [Watch the rear and side views](screenshots/wildfire/cloak-and-ponytail.mp4) during a walk, jog, sprint and jump. The hem should lift over the boots. Compare [the old and new motion](screenshots/road-encounters/rogue-ponytail.mp4) on a Rogue. The tie stays in place as the tail swings with the stride, lifts on descent and settles after landing.
 - Equip [two daggers](screenshots/playtest/paired-guard.jpg) on a Rogue. Hold block, release, then sheathe with **H**. Watch the chest and shoulders rise while the feet stay planted. A cape stirs slightly in the breeze.
 - Try both the compact and standard HUD at each [in-game UI scale](#second-playtest).
 
@@ -112,7 +128,7 @@ Use `--zone=3 --weather=rain` in the command above. Compare [clear water](screen
 | --- | --- |
 | ![Dry armour and ground](screenshots/playtest/camp-clear.jpg) | ![Rain on a cape and firelight reflected in wet ground](screenshots/playtest/camp-rain.jpg) |
 
-Step under canvas with a [lit torch](screenshots/playtest/torch.jpg). Check that your gear dries and the rain penalty clears. Use `--weather=fast` to watch [puddles](screenshots/playtest/wet-road.jpg) recede. Omit the override for slower weather. Walk uphill to see the grass blend into the distance, then through wheat and bushes to see them part and recover.
+At the empty camp, step under canvas with a [lit torch](screenshots/playtest/torch.jpg). Check that your gear dries and the rain penalty clears. Use `--weather=fast` to watch [puddles](screenshots/playtest/wet-road.jpg) recede. Omit the override for slower weather. Walk uphill to see the grass blend into the distance, then through wheat and bushes to see them part and recover.
 
 ## Visit the sanctuaries
 
@@ -135,6 +151,8 @@ Run the [regression commands](../README.md#from-a-fresh-clone) after importing t
 ```sh
 godot --headless --path . --fixed-fps 60 --script tests/movement.gd
 godot --headless --path . --fixed-fps 60 --script tests/survey.gd
+godot --headless --path . --fixed-fps 60 --script tests/road_encounters.gd
+godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd
 godot --headless --path . --fixed-fps 60 --script tests/ui_scale.gd
 godot --headless --path . --fixed-fps 60 --script tests/churches.gd
 godot --headless --path . --fixed-fps 60 --script tests/sanctuary_routes.gd -- 250
@@ -149,6 +167,7 @@ godot --path . --fixed-fps 60 --script tests/vegetation.gd
 godot --path . --fixed-fps 60 --script tests/river_weather.gd
 godot --path . --fixed-fps 60 --script tests/firelight.gd
 godot --path . --fixed-fps 60 --script tests/rain_street.gd
+godot --path . --fixed-fps 60 --script tests/fire_weather.gd
 godot --path . --rendering-method forward_plus --script tests/world_effects.gd
 ```
 
@@ -162,6 +181,9 @@ godot --headless --path . --script tests/north_road_party.gd -- 4
 godot --headless --path . --script tests/weather_party.gd -- 4
 godot --headless --path . --script tests/tavern_party.gd -- 4
 godot --headless --path . --script tests/host_migration.gd -- 3 barns
+godot --headless --path . --script tests/encounter_party.gd -- 4
+godot --headless --path . --script tests/camp_party.gd -- 4
+godot --headless --path . --script tests/host_migration.gd -- 3 encounters
 ```
 
 ### Frame times

@@ -17,7 +17,6 @@ var _elapsed := 0.0
 var _until_tick := 0.0
 var _until_hurt := 0.0
 var _exposure := 0.0
-var _respawn := 0.0
 var _scorched := {}
 var _shared_clock := false
 @onready var level: Node = get_parent()
@@ -42,9 +41,6 @@ func clear() -> void:
 	_until_tick = 0.0
 	_until_hurt = 0.0
 	_exposure = 0.0
-	if _respawn > 0.0:
-		player.health = player.MAX_HEALTH
-		_respawn = 0.0
 	player.firebolts.reset()
 	player.enflamed = 0.0
 	_clear_effects()
@@ -115,14 +111,6 @@ func restore(saved: Dictionary) -> void:
 
 func _physics_process(delta: float) -> void:
 	_elapsed += delta
-	if _respawn > 0.0:
-		_respawn = maxf(0.0, _respawn - delta)
-		if _respawn == 0.0:
-			player.health = player.MAX_HEALTH
-			player.transform = level.spawn
-			player.velocity = Vector3.ZERO
-			player.reset_traversal()
-			player.reset_physics_interpolation()
 	if not fuel.pending() and fuel.active.is_empty() and fuel.smoking.is_empty() \
 			and _scorched.is_empty() and not blaze.visible and _exposure <= 0.0:
 		return
@@ -176,7 +164,6 @@ func _contact(in_fire: bool, crops: bool, time: float) -> void:
 		player.singe((CONTACT if in_fire else 0) + (BURN if player.enflamed > 0.0 else 0))
 		if player.health <= 0:
 			_publish(0.0)
-			_respawn = 2.0
 
 
 func _kindle_nearby() -> void:

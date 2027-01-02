@@ -226,7 +226,15 @@ Your dropped gear stays where you left it for the rest of the trip, even if ever
 
 Follow the wheel ruts uphill into Frostgate Pass. Look back after a few steps to see footprints in the snow. The prints fade after 4.5 seconds and clear immediately when you reroll. The same seed restores the layout and daylight.
 
-Danger labels indicate planned difficulty. Camps have no enemies yet.
+#### Roadside encounters
+
+[Watch a wolf and a camp fight](docs/screenshots/road-encounters/roadside-encounters.mp4) · [Try both layouts](docs/playtest.md#roadside-encounters)
+
+Look for [dire wolves](docs/screenshots/road-encounters/wolf.jpg) along the verges of the main road and both side routes. Stay near the centre or sneak with **C** to get closer. A wolf will give chase if it spots you or takes a hit. Outrun it to send it home. The three sanctuaries are safe.
+
+Either Reedford campfire can be empty. At least one has [one to three bandits](docs/screenshots/road-encounters/bandits.jpg). Alert one and the others at that fire can join in. Press **Tab** to change targets. Watch for **Aim locked** and sidestep the archer’s shot.
+
+The seed sets the initial positions and camp guards. A party shares the fight, and defeated enemies stay down for the rest of the trip, including after a change of host. These first road encounters give no XP or loot. In solo play, **R** rolls a fresh journey.
 
 #### Searching the barns
 
@@ -593,7 +601,7 @@ Press **8** in **Combat Practice** or open `levels/road_practice/road.tscn` with
 
 During a duel, Mages can press **2** and hold left-click to [freeze an attack](docs/screenshots/blackpine-stasis.jpg) with [Stasis](#stasis). The attack resumes when you let go.
 
-The pass uses a temporary copy of your gear and supplies a starter weapon if needed. These encounters grant no XP or loot. World populations are tracked under RPG-93.
+The pass uses a temporary copy of your gear and supplies a starter weapon if needed. These encounters grant no XP or loot. The [North Road](#roadside-encounters) also uses the wolf and both bandits. Wider enemy populations and patrols are tracked under RPG-93.
 
 [Edit the rigs, attacks and contact frames in Blender](tools/road_enemies/README.md).
 
@@ -611,7 +619,7 @@ All three classes share one [player rig](tools/avatar/README.md). Warriors start
 
 To recreate the [Scout](docs/screenshots/female-turnaround.png), start with a Rogue, select **Female**, pick the second **Skin tone** swatch and choose **Face presets → Scout**. Compare the [front and three-quarter views](docs/screenshots/scout-portrait.png) with the [Face tab](docs/screenshots/scout-editor.png), or [watch the Scout turn, blink and smile](docs/screenshots/scout-turn.mp4).
 
-Try [Long Braid, Twin Braids, Crown Braid, Loose Waves and Ringlets](docs/screenshots/hairstyles.jpg) on the Hair tab. Hats and helmets tuck the hair away until removed. The [ponytail and long cloak](docs/screenshots/wildfire/cloak-and-ponytail.mp4) follow your stride, takeoff and landing. Compare [walks and hairstyles in the studio](docs/screenshots/female-walk.mp4) or [watch all three classes in the valley](docs/screenshots/female-gameplay.mp4).
+Try [Long Braid, Twin Braids, Crown Braid, Loose Waves and Ringlets](docs/screenshots/hairstyles.jpg) on the Hair tab. Hats and helmets tuck the hair away until removed. Watch the [ponytail swing with each step and lift during a fall](docs/screenshots/road-encounters/rogue-ponytail.mp4). Compare [walks and hairstyles in the studio](docs/screenshots/female-walk.mp4) or [watch all three classes in the valley](docs/screenshots/female-gameplay.mp4).
 
 For the [full-body Veteran](docs/screenshots/veteran-body.png), start with a male Warrior, choose **Face presets → Veteran**, then set [Body](docs/screenshots/veteran-editor.png) to **190 cm**, **15% body fat** and **88% fitness**.
 
@@ -812,6 +820,10 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --path . --fixed-fps 60 --audio-driver Dummy --script tests/wildfire.gd` | Check crop colour, spread, burns, water, regrowth, defeat and travel. Run headless for simulation only. |
 | `godot --path . --fixed-fps 60 --audio-driver Dummy --script tests/fire_weather.gd` | Ignite five successive plots, interrupt a sixth with rain, return to a smoking trunk and compare oak silhouettes in the wind. |
 | `godot --headless --path . --script tests/wildfire_party.gd -- 4` | Cast while the host is away, then compare the last scorched row after rain. Repeat with `-- 2` for a host cast. |
+| `godot --headless --path . --fixed-fps 60 --script tests/road_encounters.gd` | Compare 96 seeds. Sneak up on a wolf, fight, return and visit empty and guarded camps. |
+| `godot --headless --path . --script tests/encounter_party.gd -- 4` | Fight a wolf while the host is away. Use `-- 2` to have the host join in. |
+| `godot --headless --path . --script tests/camp_party.gd -- 4` | Observe one archer hit across the party, then draw pursuit away from a guest. Also works with `-- 2`. |
+| `godot --headless --path . --script tests/host_migration.gd -- 3 encounters` | Lose the host at a camp and check kills and injuries on both remaining peers. |
 | `godot --headless --path . --script tests/host_migration.gd -- 3 wildfire` | Lose the host while a field is burning and check the new host keeps the fire. |
 | `godot --headless --path . --fixed-fps 60 --script tests/mana.gd` | Check recovery timing, repeated casts, interrupted channels and the HUD. |
 | `godot --headless --path . --fixed-fps 60 --script tests/river_weather.gd` | Check wading, drying, river audio, rain, underwater effects and equipment changes. |

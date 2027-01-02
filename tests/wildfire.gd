@@ -289,7 +289,7 @@ func check_defeat() -> void:
 	player.health = fire.CONTACT
 	fire.ignite({"key": Fuel.key(plant.point), "kind": plant.kind})
 	await frames(14)
-	check(player.health == 0 and fire._respawn > 0.0, "No recovery after a fatal burn")
+	check(player.health == 0 and road._respawn > 0.0, "No recovery after a fatal burn")
 	var here := player.position
 	Input.action_press("move_forward")
 	await frames(12)

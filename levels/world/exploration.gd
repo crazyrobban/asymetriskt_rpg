@@ -15,6 +15,7 @@ var _forecast_preview := ""
 var _land: Node3D
 var _grass := preload("res://levels/world/grass.gd").material()
 var _trail := Vector3.ZERO
+var _respawn := 0.0
 var _plants := preload("res://levels/world/vegetation.gd").Library.new()
 @onready var wildfire := preload("res://levels/world/fire/wildfire.gd").new()
 var _canopy_time := 0.0
@@ -91,6 +92,9 @@ func generate(value: int) -> void:
 	if _land:
 		_land.free()
 		inventory.reset_travel_drops()
+	if _respawn > 0.0:
+		player.health = player.MAX_HEALTH
+		_respawn = 0.0
 	wildfire.clear()
 	_land = Node3D.new()
 	_land.name = "Valley"
@@ -232,6 +236,24 @@ func _rain_on_party(delta: float) -> void:
 			_covered[id] = not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 		var sheltered: bool = _covered.get(id, false) or (actor == player and weather.sheltered)
 		human.rainfall(0.0 if sheltered else weather.rain, delta)
+
+
+func _physics_process(delta: float) -> void:
+	# Both weapon damage and contact with fire lead back to the same
+	# entry point. The North Road holds gravity until that ground streams in.
+	if player.health <= 0:
+		if _respawn == 0.0:
+			_respawn = 2.0
+			player.attack.cancel()
+		_respawn = maxf(0.0, _respawn - delta)
+		if _respawn == 0.0:
+			player.health = player.MAX_HEALTH
+			player.transform = spawn
+			player.velocity = Vector3.ZERO
+			player.reset_traversal()
+			player.reset_physics_interpolation()
+		return
+	super(delta)
 
 
 func _process(delta: float) -> void:

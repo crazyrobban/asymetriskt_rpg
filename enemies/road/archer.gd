@@ -63,7 +63,7 @@ func _can_step(direction: Vector3) -> bool:
 		return false
 	var foot := global_position + direction * 1.18
 	var ground := PhysicsRayQueryParameters3D.create(foot + Vector3.UP * 0.25,
-			foot - Vector3.UP * 0.25, 2, [get_rid()])
+			foot - Vector3.UP * 0.25, 1 if patrol.is_valid() else 2, [get_rid(), target.get_rid()])
 	return not get_world_3d().direct_space_state.intersect_ray(ground).is_empty()
 
 

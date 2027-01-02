@@ -15,6 +15,7 @@ const VANES := Color("e34524")
 
 static var _mesh: ArrayMesh
 var _target: CharacterBody3D
+var _visual_only := false
 var _damage: int
 var _direction: Vector3
 var _previous: Vector3
@@ -34,7 +35,8 @@ func _ready() -> void:
 	set_physics_process(false)
 
 
-func launch(shooter: CharacterBody3D, muzzle: Vector3, aim: Vector3, origin_height := 0.88) -> void:
+func launch(shooter: CharacterBody3D, muzzle: Vector3, aim: Vector3, origin_height := 0.88, visual_only := false) -> void:
+	_visual_only = visual_only
 	_target = shooter.target
 	_damage = shooter.damage
 	_remaining = shooter.reach
@@ -42,11 +44,13 @@ func launch(shooter: CharacterBody3D, muzzle: Vector3, aim: Vector3, origin_heig
 	_direction = muzzle.direction_to(aim)
 	# If the player crowds the stock, trace forward from the body instead
 	# of letting the muzzle start inside or beyond their collision capsule.
-	if (aim - muzzle).dot(-shooter.global_basis.z) <= 0.01:
+	if not _visual_only and (aim - muzzle).dot(-shooter.global_basis.z) <= 0.01:
 		_direction = -shooter.global_basis.z
 	_ray = PhysicsRayQueryParameters3D.create(_previous, muzzle, shooter.collision_mask, [shooter.get_rid()])
 	_ray.hit_from_inside = true
-	reparent(get_tree().current_scene)
+	# Outlive the shooter, but leave with its arena or journey. A co-op
+	# lobby stays the current scene even when the party leaves the road.
+	reparent(shooter.get_parent())
 	add_to_group("flying_bolts")
 	var right := _direction.cross(Vector3.UP).normalized()
 	global_transform = Transform3D(Basis(right, _direction, right.cross(_direction)), muzzle)
@@ -56,7 +60,7 @@ func launch(shooter: CharacterBody3D, muzzle: Vector3, aim: Vector3, origin_heig
 
 
 func _physics_process(delta: float) -> void:
-	if not is_instance_valid(_target) or _target.health <= 0:
+	if not _visual_only and (not is_instance_valid(_target) or _target.health <= 0):
 		queue_free()
 		return
 	var step := minf(SPEED * delta, _remaining)
@@ -77,7 +81,7 @@ func _finish(collider: Object) -> void:
 	_trail.fade()
 	var outcome := "Miss"
 	var linger := 0.55 if collider is StaticBody3D else 0.14
-	if collider == _target:
+	if not _visual_only and collider == _target:
 		if _target.dodge.evading:
 			outcome = "Dodged"
 		else:

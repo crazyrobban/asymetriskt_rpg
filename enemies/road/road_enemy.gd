@@ -3,6 +3,7 @@ extends "res://enemies/melee_enemy.gd"
 ## The contact frame marks the bite, blade pass or release at 30 fps.
 
 signal landed(point: Vector3, weight: float)
+signal hurt
 
 const Motion := preload("res://enemies/road/motion.gd")
 const Blood := preload("res://enemies/gore/blood.gd")
@@ -31,6 +32,9 @@ var melee_height: float:
 		return 2.0 * body_radius if state == State.PRONE else body_height
 
 var motion: Motion
+# The North Road adds a home position, a leash and replicated movement.
+var patrol: Callable
+var wetness := 0.0
 var _fall_time := 0.0
 var _last_swing := -1.0
 var _next_alternate := false
@@ -69,6 +73,12 @@ func _ready() -> void:
 	choose_strike(false)
 
 
+func rainfall(strength: float, delta: float) -> void:
+	wetness = move_toward(wetness, strength, delta * (0.25 if strength > wetness else 0.085))
+	var skin: MeshInstance3D = motion.rig.get_node("Skin")
+	skin.set_instance_shader_parameter(&"rain_wetness", snappedf(wetness, 0.02))
+
+
 func choose_strike(alternate: bool) -> void:
 	motion.swing = Motion.ALTERNATE if alternate else Motion.ATTACK
 	windup = (alternate_frame if alternate else contact_frame) / Motion.FPS
@@ -98,6 +108,13 @@ func _physics_process(delta: float) -> void:
 	$Model.position = _drift * smoothstep(0.0, 0.45, _fall_time)
 	if _fall_time >= motion.fall_length:
 		set_physics_process(false)
+
+
+func _advance_pursuit(delta: float) -> void:
+	if patrol.is_valid():
+		patrol.call(delta)
+	else:
+		super(delta)
 
 
 func _fight(delta: float, offset: Vector3, distance: float) -> void:
@@ -242,6 +259,7 @@ func apply_hit(move: int, token: int, hit_velocity: Vector3, weapon := Gear.ITEM
 
 func _react_to_hit() -> void:
 	recoil(_hit_direction.x)
+	hurt.emit()
 
 
 func recoil(side := 0.0) -> void:

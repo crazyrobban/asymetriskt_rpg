@@ -414,6 +414,7 @@ func _start() -> void:
 	if session.tavern_seed:
 		level.tavern.service.party(self)
 		level.barns.party(self)
+		level.encounters.party(self)
 	_journey.release(true)
 	_send_interval = 0.0
 
@@ -428,7 +429,8 @@ func _checkpoint() -> Dictionary:
 		var frame: Dictionary = level.tavern.service.checkpoint()
 		frame.barns = level.barns.snapshot()
 		frame.fires = level.wildfire.roots.duplicate()
-		frame.revision += frame.barns.revision + frame.fires.size()
+		frame.encounters = level.encounters.fight.checkpoint()
+		frame.revision += frame.barns.revision + frame.fires.size() + frame.encounters.revision
 		return frame
 	return level.get_node("Practice").checkpoint()
 
@@ -475,10 +477,11 @@ func _restore(ids: Dictionary, world: Dictionary) -> void:
 	level.escape_menu.configure_for_party(session.hosting, companions.is_empty())
 	if session.tavern_seed:
 		var service_frame := world.duplicate()
-		service_frame.revision -= world.barns.revision + world.fires.size()
+		service_frame.revision -= world.barns.revision + world.fires.size() + world.encounters.revision
 		level.tavern.service.restore(ids, service_frame)
 		level.barns.restore(ids, world.barns)
 		level.wildfire.restore(world.fires)
+		level.encounters.restore(ids, world.encounters)
 	else:
 		var practice: Practice = level.get_node("Practice")
 		practice.restore(world)

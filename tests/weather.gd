@@ -67,8 +67,14 @@ func check_rain_gear(road: Node) -> void:
 
 func check_shelters(road: Node) -> void:
 	var targets: Dictionary[String, Vector3] = {}
-	for site in road.plan.sites:
-		if site.kind == "camp":
+	# Use an unoccupied tent. The weather probe can stand still for
+	# over twenty game seconds while the next stretch of road loads.
+	var guarded := {}
+	for patrol in road.encounters.patrols:
+		guarded[patrol.post.camp] = true
+	for i in road.plan.sites.size():
+		var site: Dictionary = road.plan.sites[i]
+		if site.kind == "camp" and not guarded.has(i):
 			targets["tent"] = road.plan.destination(site) + Vector3.FORWARD * 3.2
 	for cache in road.plan.barns.values():
 		if not cache.locked:

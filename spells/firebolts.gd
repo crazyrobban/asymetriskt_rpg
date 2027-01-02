@@ -1,6 +1,6 @@
 extends Node3D
 ## Only the local caster reads the camera. The host checks a shot, then
-## everyone flies the same ray. Practice damage is resolved on the host.
+## everyone flies the same ray. The host resolves damage on every map.
 
 const Gear := preload("res://inventory/gear.gd")
 const Staff := preload("res://spells/firebolt_staff.gd")
@@ -120,6 +120,14 @@ func _impact(point: Vector3, direction: Vector3, target: Object, plant: Dictiona
 	elif is_instance_valid(target) and target.is_in_group(&"enemies"):
 		if not lobby:
 			target.take_damage(Staff.DAMAGE, direction * 7.0)
+		elif wildfire:
+			var index: int = lobby.level.encounters.opponents.get(target, -1)
+			if index < 0:
+				return
+			if multiplayer.is_server() and lobby.level.stream.contains(point):
+				lobby.level.encounters.fight.scorch.rpc(index, direction)
+			elif caster == multiplayer.get_unique_id():
+				_report_hit.rpc_id(1, index, point)
 		elif multiplayer.is_server() and lobby.level.has_node("Practice"):
 			var practice: Node = lobby.level.get_node("Practice")
 			if practice.raider == target:
@@ -137,12 +145,34 @@ func _report(id: Vector2i, kind: int, point: Vector3) -> void:
 	var reach := 3.2 if kind == wildfire.Fuel.Kind.TREE else 1.05
 	if Vector2(point.x, point.z).distance_to(Vector2(id) * 0.01) > reach:
 		return
-	for path: Array in _remote_paths[sender]:
+	if _claim_shot(sender, point) != Vector3.ZERO:
+		wildfire.ignite({"key": id, "kind": kind})
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _report_hit(index: int, point: Vector3) -> void:
+	if not lobby or not multiplayer.is_server() or not wildfire or not point.is_finite() \
+			or lobby.session.state != lobby.session.State.PLAYING or lobby.level.stream.contains(point):
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	var guards: Node = lobby.level.encounters
+	if not lobby.companions.has(sender) or index < 0 or index >= guards.patrols.size():
+		return
+	var foe: CharacterBody3D = guards.patrols[index].actor
+	if foe.health <= 0 or foe.position.distance_to(point) > 2.6:
+		return
+	var direction := _claim_shot(sender, point)
+	if direction != Vector3.ZERO:
+		guards.fight.scorch.rpc(index, direction)
+
+
+func _claim_shot(sender: int, point: Vector3) -> Vector3:
+	for path: Array in _remote_paths.get(sender, []):
 		if Time.get_ticks_msec() - path[2] > 2200:
 			continue
 		# As in the local sweep, a plant has to meet the released bolt.
 		var shot := Geometry3D.get_closest_point_to_segment(point, path[0], path[1])
 		if point.distance_to(shot) < 0.1:
 			_remote_paths[sender].erase(path)
-			wildfire.ignite({"key": id, "kind": kind})
-			return
+			return path[0].direction_to(path[1])
+	return Vector3.ZERO

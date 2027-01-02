@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "res://levels/world/relief.gdshaderinc"
+#include "res://assets/havens/fade.gdshaderinc"
+#include "res://assets/havens/wet_cloth.gdshaderinc"
 
 // Grain stores three tiling height fields, with UV axes in bind-space metres.
 // The surface IDs and roughness in Finish match tools/road_enemies/sculpt.py.
@@ -9,6 +11,7 @@ uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform float blink : hint_range(0.0, 1.0) = 0.0;
 uniform float recoil : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 glance;
+uniform vec3 coat = vec3(1.0);
 
 
 vec3 iris(vec2 uv, vec3 tint) {
@@ -31,6 +34,9 @@ vec3 iris(vec2 uv, vec3 tint) {
 
 
 void fragment() {
+	if (outside_crowd(VERTEX, FRAGCOORD.xy)) {
+		discard;
+	}
 	int surface = int(UV2.x * 16. + .5);
 	vec3 data = texture(grain, UV * 2.67).rgb - .5;
 	vec3 small = texture(grain, UV * 5.35 + .38).rgb - .5;
@@ -41,6 +47,7 @@ void fragment() {
 	float metal = 0.;
 	vec3 light = vec3(0.);
 	if (surface == 1) {
+		color *= coat;
 		float hair = data.r + .43*small.r;
 		variation = 1.52*hair + .41*data.g;
 		relief = hair * .00275;
@@ -97,5 +104,9 @@ void fragment() {
 	NORMAL = relief_normal(VERTEX, NORMAL, relief);
 	METALLIC = metal;
 	ROUGHNESS = clamp(rough,.17,.94);
+	SPECULAR = .5;
+	if (rain_wetness > 0. && surface != 6 && surface != 13) {
+		wet_cloth(ALBEDO, ROUGHNESS, SPECULAR, METALLIC, (mat3(INV_VIEW_MATRIX) * NORMAL).y);
+	}
 	EMISSION = light + recoil * (.025 + .25 * ALBEDO) * vec3(1.,.37,.19);
 }
