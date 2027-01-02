@@ -65,13 +65,16 @@ void fragment() {
 	float line = 1.0 - smoothstep(0.038, 0.17, abs(edge_flow - 4.77 + 0.46 * (seams - 0.5)));
 	float foam = bars * (0.022 + 0.39 * crest + line * smoothstep(0.38, 0.77, swells)) * detail;
 	foam = clamp(foam + wake * 0.47 + drops * 0.31, 0.0, 0.86);
-	vec3 water = mix(vec3(0.038, 0.246, 0.435), vec3(0.225, 0.555, 0.645), bars);
+	vec3 water = mix(vec3(0.035, 0.285, 0.487), vec3(0.197, 0.585, 0.693), bars);
 	water += vec3(0.077, 0.16, 0.23) * (swells - 0.2) + vec3(0.045) * (seams - 0.5);
 	float grazing = 1.0 - clamp(dot(VIEW, NORMAL), 0.0, 1.0);
 	float strength = (0.25 + 0.63 * grazing * grazing) * (1.0 - foam);
 	vec3 pigment = mix(water * (1.0 - strength), vec3(0.853, 0.951, 0.918), foam);
 	ALBEDO = OUTPUT_IS_SRGB ? pigment : pow(max(pigment, vec3(0.0)), vec3(2.2));
-	EMISSION = mirror * strength;
+	// The planar camera already returns a display-referred reflection.
+	// Tint and weight it before converting to the linear scene buffer.
+	vec3 reflected = mirror * strength * vec3(0.82, 0.94, 1.0);
+	EMISSION = OUTPUT_IS_SRGB ? reflected : pow(max(reflected, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.25 + 0.52 * foam;
-	SPECULAR = 0.39;
+	SPECULAR = 0.27;
 }

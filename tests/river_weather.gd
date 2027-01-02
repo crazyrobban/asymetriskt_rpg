@@ -30,12 +30,26 @@ func frames(n: int) -> void:
 
 
 func shot(label: String) -> void:
-	if not capture:
+	if DisplayServer.get_name() == "headless":
 		return
 	await frames(4)
 	await RenderingServer.frame_post_draw
-	var path := OS.get_environment("RPG_CAPTURES").path_join(label + ".png")
-	check(root.get_texture().get_image().save_png(path) == OK, "Could not capture river")
+	var picture := root.get_texture().get_image()
+	if label.begins_with("river-"):
+		# Compare the open channel below the bridge, excluding shoreline,
+		# sky and HUD. The linear renderer used to wash it out to silver.
+		var sample := Color.BLACK
+		var amount := 0
+		for i in range(37, 64):
+			for j in range(57, 73):
+				sample += picture.get_pixel(i * picture.get_width() / 100, j * picture.get_height() / 100)
+				amount += 1
+		sample /= amount
+		print("%s mean water colour %s" % [label, sample.to_html(false)])
+		check(sample.b - sample.r > 0.095 and sample.b > sample.g, "River lost its blue tint in " + label)
+	if capture:
+		var path := OS.get_environment("RPG_CAPTURES").path_join(label + ".png")
+		check(picture.save_png(path) == OK, "Could not capture river")
 
 
 func run() -> void:
