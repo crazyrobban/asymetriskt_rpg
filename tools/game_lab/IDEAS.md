@@ -53,6 +53,7 @@ Return to the same selection and control after testing. Keep published values, e
 Keep independently collapsible sections and subsections for the first Library revision. Revisit these additions as the Library grows.
 
 - Search category names and alternative terms. For example, “bonus” could find Modifiers and Traits. Temporarily expand matching sections and restore the previous layout when the search clears.
+- Consider a separate search across definitions. A search for Frostbite could show its category and base type before opening it. Keep this distinct from filtering one entry list and preserve the current draft when following a result.
 - Highlight the selected category. Show a star on hover or keyboard focus to add or remove a favourite. Hide Favourites when empty and let designers hide the section in settings.
 - Offer **Expand all** and **Collapse all**. Restore the scroll position when reopening the Library. Remember favourites and navigation preferences on the same computer between sessions, outside shared project data.
 - Keep the selected entry and any unsaved edits intact while searching, expanding sections or managing favourites. Try all three with an unsaved change to Frostbite.

@@ -1,15 +1,7 @@
 extends RefCounted
-## Menu ordering only. Unlisted kinds remain valid in files and references.
+const Catalog := preload("res://tools/game_lab/library_catalog.gd")
 const DEDICATED := ["Characters"]
-const GROUPS := {
-	"Equipment": ["Weapons", "Weapon types", "Armour", "Armour types", "Materials", "Accessories", "Consumables"],
-	"Abilities": ["Skills", "Movesets", "Animations", "Proficiency", "Skill pools"],
-	"Mechanics": ["Effects", "Groups", "Stacking groups", "Selections", "Conditions", "Triggers", "Combat rules"],
-	"Calculations": ["Formulas"],
-	"General": ["Stats", "Stat sets", "Tags", "Resource pools", "Progression"],
-	"Characters": ["Races", "Classes", "Subclasses", "Traits", "Perks"],
-	"Intelligence": ["Behaviour", "Personalities", "Strategies", "Perception"]
-}
+static var GROUPS := Catalog.definition_groups()
 
 
 ## One per editor session. Pinning affects automatic navigation only.

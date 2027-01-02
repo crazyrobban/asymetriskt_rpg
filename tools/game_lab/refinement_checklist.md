@@ -24,7 +24,7 @@ Before marking an editor complete, try its common and exceptional paths without 
 
 ### Navigation panels across Game Lab
 
-Use this pattern wherever a designer moves from a category through a list to an editor. The [weapon editor](README.md#try-the-iron-great-axe-editor) is the first implementation. Verify each applicable behaviour when integrating another editor. Keep navigation choices local to the session and separate from content, undo history and publication.
+Use the [shared Library](README.md#navigation-panels) wherever a designer moves from a category through a list to an editor. The [weapon editor](README.md#try-the-iron-great-axe-editor) uses the embedded editor route. Verify each applicable behaviour when integrating another editor. Keep navigation choices local to the session and separate from content, undo history and publication.
 
 1. Start with the Library and a single prompt. Choosing a category collapses the unpinned Library and shows the entry list. Wait for an explicit choice even when only one result matches.
 2. Choosing an entry collapses unpinned navigation panels and keeps the editor visible.
@@ -975,7 +975,7 @@ Step 12B decision 2. Default to **Automatic** matching. When creating a group fr
 Step 12B decision 3. Assign at most one primary group per effect. Resolve the stacks of a status before comparing its contribution with others. Prefer the most specific match. For equally specific matches, use optional matching priority under Advanced. Explain the selection and flag unresolved ties. Allow draft saves but block publication until the conflict is resolved. Keep [simultaneous membership](IDEAS.md#simultaneous-membership-in-multiple-stacking-groups) for future exploration.
 
 - [x] Under **Game Data → Mechanics → Stacking groups**, provide reusable definitions such as Cold Slow, Physical Slow and Armour Reduction. Create, duplicate, rename and save custom groups using permanent definition IDs. List affected effects before changing a shared rule. Keep current per-effect behaviour available for ungrouped effects.
-- [x] Under **Game Data → Mechanics → Effects**, select a group or create one inline. Show which rules apply to the contribution. Link to the status for its own stack and timer settings when available.
+- [x] Under **Game Data → Core → Effects**, select a group or create one inline. Show which rules apply to the contribution. Link to the status for its own stack and timer settings when available.
 - [x] Show editable settings, individual resets, help and a live comparison. **Apply to draft** updates the draft, **Cancel** discards edits and publishing remains separate.
 
 - [x] While creating a slow or a slow group, suggest **Movement Slows** by default. Keep the settings individually editable. Offer **View stacking rules and compare**. Put the full summary and examples behind an information button. Avoid a mandatory questionnaire.
@@ -1190,7 +1190,7 @@ RPG-154 adds the [Stats tab and Stat rules](README.md#stats-on-weapons-character
 
 - [ ] Start each editor with the required stats in their property groups. Show the effective value and its source. For a Great Axe, include Weight and Base Damage automatically. Accept valid inherited values. Flag any missing required value in its group and prevent removing a required stat from an individual weapon.
 - [ ] Use **Add stat** to offer compatible optional stats, excluding duplicates. Try adding Spell Power to an enchanted axe. Keep the ordinary axe unchanged. Show Maximum Sharpness through Sharpenable and avoid adding a second copy manually. Explain which game rule uses an optional stat or flag that it currently has no gameplay effect.
-- [ ] In **Game Data → Stats**, edit name, description, category, unit, default, minimum, maximum, calculation profile, supported entity types and permissions for modifiers, inheritance and local overrides. Try **Duration** under Timing, measured in seconds, default 4, range 0–600, Linear, available to skills, effects, statuses and traits.
+- [ ] In **Game Data → Core → Stats**, edit name, description, category, unit, default, minimum, maximum, calculation profile, supported entity types and permissions for modifiers, inheritance and local overrides. Try **Duration** under Timing, measured in seconds, default 4, range 0–600, Linear, available to skills, effects, statuses and traits.
 - [ ] Reuse the same Duration definition for Burning, Poisoned, Bleeding, Frozen and Exposed. Give Burning six seconds and Exposed four seconds. Editing Burning must leave Exposed unchanged. An effect applying a status uses its default duration unless it explicitly changes that application. Show the resolved duration before starting the timer.
 
 | Editor | Other stat examples |
@@ -1885,7 +1885,7 @@ Reuse the same severity labels, explanations, links, suggested actions, counts a
 
 ### Inspecting a weapon on its own
 
-- [ ] In **Game Data → Weapons**, show the weapon’s own values, including inherited properties, material, local changes and applicable bonuses from the weapon itself. Do not select or apply a character. Inspect the same Iron Great Axe after switching characters and changing their stats, equipment, proficiency and active effects. Verify that every weapon value stays the same.
+- [ ] In **Game Data → Items → Item definitions → Weapons**, show the weapon’s own values, including inherited properties, material, local changes and applicable bonuses from the weapon itself. Do not select or apply a character. Inspect the same Iron Great Axe after switching characters and changing their stats, equipment, proficiency and active effects. Verify that every weapon value stays the same.
 - [ ] Show character-dependent rules as written, such as **Requires 15 Strength** or **+2 damage per point of Strength**. Keep those rules visible without adding a wielder’s bonus to the total or judging eligibility. Use **Characters** for equipment eligibility and **Playtest** for the attack result.
 
 ### Conditional weapon properties
@@ -2073,7 +2073,7 @@ For the animation system discussion, extend [attack speed and handling](#attack-
 
 ### Open the right selection
 
-- [ ] Under **Game Data → Weapons → Frostbite**, show **Animation & Moveset** with the following example links. Display the source and flag temporary or missing clips. Keep the selected item, filters, scroll position and unsaved draft when opening Animation and returning with **Back to item**.
+- [ ] Under **Game Data → Items → Item definitions → Weapons → Frostbite**, show **Animation & Moveset** with the following example links. Display the source and flag temporary or missing clips. Keep the selected item, filters, scroll position and unsaved draft when opening Animation and returning with **Back to item**.
 
 | Open from Frostbite | Initial selection in Animation |
 | --- | --- |
@@ -2116,7 +2116,7 @@ For the animation system discussion, extend [attack speed and handling](#attack-
 ### Open behaviour from Game Data
 
 - [ ] Give **AI & Behaviour** its own main tab. In Game Data, show a read-only behaviour summary and **Open behaviour editor** on the relevant definition. Open the selected source directly, show the editing scope and offer **Back to item** or **Back to skill**. Preserve the draft, selection and filters on return.
-- [ ] Try **Game Data → Weapon types → Great Axe**. Show the Heavy Two-Handed behaviour profile, a preferred distance of 1.8–2.4 m, a preference for heavy attacks and sweeping attacks against groups. Open the editor with Great Axe selected. Keep the behaviour profile separate from an animation set with the same name.
+- [ ] Try **Game Data → Items → Base types → Weapon types → Great Axe**. Show the Heavy Two-Handed behaviour profile, a preferred distance of 1.8–2.4 m, a preference for heavy attacks and sweeping attacks against groups. Open the editor with Great Axe selected. Keep the behaviour profile separate from an animation set with the same name.
 - [ ] In **Overview**, select an NPC and inspect its combined behaviour. Show the source of each rule, why it is active or unavailable and a link to edit that source. Keep personality separate from proficiency. Test a reckless master swordsman who takes risks while still timing parries and managing stamina well.
 
 | Subtab | What to inspect or edit |
@@ -2139,7 +2139,7 @@ For the animation system discussion, extend [attack speed and handling](#attack-
 
 ### Create an item rule on Frostbite
 
-- [ ] In **Game Data → Weapons → Frostbite**, show Great Axe as inherited behaviour with no additions or overrides. Open **AI & Behaviour** to see inherited rules for maintaining distance, sweeping groups, using heavy attacks against vulnerable opponents and avoiding attacks at low stamina.
+- [ ] In **Game Data → Items → Item definitions → Weapons → Frostbite**, show Great Axe as inherited behaviour with no additions or overrides. Open **AI & Behaviour** to see inherited rules for maintaining distance, sweeping groups, using heavy attacks against vulnerable opponents and avoiding attacks at low stamina.
 - [ ] Choose **Add behaviour**. Offer **Action** to propose a move such as Frozen Cleave, **Preference** to favour an existing option such as attacking frozen enemies, and **Restriction** to forbid a choice such as using fire attacks against fire-immune targets. Reuse existing properties, stats, statuses, tags and conditions.
 - [ ] Name the rule **Freeze vulnerable opponents**. Choose **Combat → Action → Use skill → Frozen Cleave**. Try High priority, 80% chance and a 10-second behaviour cooldown. Keep these separate from the skill's own cooldown, resource cost and chance to apply Frozen.
 
@@ -2298,8 +2298,22 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 
 ### Left menu
 
-- [ ] Use **Core**, **Content**, **Systems** and **Assets** as the four expandable groups inside Game Data. Keep navigation dedicated to resource categories. Limit the tree to three levels, highlight the selected category and allow scrolling. Leave favourites, recent items, saved filters and a second search box out of this first layout.
-- [ ] Try the following category map. Treat it as a design for the full library. Keep each definition independent of the selected character.
+#### RPG-243 shared Library
+
+- [x] **1. Register categories.** Keep a [single catalogue](library_catalog.gd) with stable saved kinds, one placement per category and valid related links. Keep guides and catalogues outside saved definitions. Preserve existing entries, UUIDs, references and specialist forms.
+- [x] **2. Organise the Library.** Start with Core and Items open. Fold Base types and Item definitions independently and remember their state when Items closes. Keep every other section reachable. Group Tags, Groups and Selections under Organisation & Targeting. Retain Movesets, Skill pools, Stat sets and Resource pools while their designs are reviewed.
+- [x] **3. Explain a category.** Start with purpose and a labelled example. For Core and Items, explain when to use it, show how to build the example and offer comparisons, compatible users and related guides. Distinguish what can be edited from what works in gameplay. Keep About read-only while editing. Verify that opening another guide preserves a changed value and the current section.
+- [x] **4. Respect availability.** Hide planned categories by default. Allow an independent switch for development labels. Keep planned pages informational even with labels hidden. Explain partial support and entries under review. Show the Modifiers catalogue with operations, ranges, targeting and damage calculations. Create local modifiers on their owners. Keep the formula template browser available.
+- [x] **5. Share the navigation.** Apply the [panel checks](#navigation-panels-across-game-lab). Wait for an explicit choice, explain empty lists, preserve search and scroll per category, keep sections when switching entries and respect both pins. Verify reference links, Characters and the return path. Protect pending edits before switching. Keep editing, saving and publishing separate.
+- [x] **6. Check the real interface.** Run the [all-category walkthrough](../../tests/game_lab_navigation.gd) and [weapon walkthrough](../../tests/game_lab_weapon_navigation.gd) with isolated data and at 1280 × 720. Check both panels pinned, keyboard-accessible controls, disabled actions and the unchanged draft snapshot after browsing. Run Game Lab, game data and smoke regressions.
+- [ ] Revisit [Library search and favourites](IDEAS.md#library-search-and-favourites) as the number of definitions grows. Review specialised editor layouts individually during completion checks.
+
+#### Earlier long-term category sketch
+
+The following table records possible future content. The [current Library](README.md#navigation-panels) supersedes its proposed menu structure.
+
+- [x] Highlight the selected category and allow scrolling. Keep the Library focused on categories. Search and filter in the entry list.
+- [ ] Reassess the remaining categories as their systems are designed. Keep each definition independent of the selected character.
 
 | Group | Category | Examples |
 | --- | --- | --- |
@@ -2326,7 +2340,7 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 | Assets | Visual effects | Particles, magical effects and impact effects |
 
 - [ ] Edit shared character foundations and loot pools in **Game Data**. Create and edit NPCs and their templates in [Characters](#characters-and-template-inheritance). Verify that selecting a different character leaves Game Data values unchanged.
-- [ ] Find Great Axe under **Core → Types → Weapon types**, Frostbite under **Content → Equipment → Weapons** and Frozen under **Systems → Effects → Statuses**. When creating a weapon, allow a missing type or material to be created inline. Return to the weapon draft with the new definition selected and verify that it appears under Core.
+- [ ] Find Great Axe under **Items → Base types → Weapon types** and Frostbite under **Items → Item definitions → Weapons**. When creating a weapon, allow a missing type or material to be created inline. Return to the draft with the new definition selected and verify it appears under Base types or **Core → Materials**. Check Frozen under **Core → Statuses** once supported.
 - [ ] Keep animation editing in **Animation**, behaviour profiles, personality, strategy and perception in **AI & Behaviour**, and temporary experiments in **Playtest**. Preserve links from the relevant Game Data definitions to those editors.
 
 ### Keep users in their current editing context

@@ -1,5 +1,11 @@
 # Game Lab session handover
 
+**RPG-243** brings the [shared Library](tools/game_lab/README.md#navigation-panels) to Game Data. Launch the scene without arguments. Try [Core → Traits](docs/screenshots/game-lab-library-traits.png), expand **How is this built?** and follow **Modifiers**. Add the actual modifier on its owner. Open **Items → Item definitions → Weapons → Frostbite**, change a value and use **About weapons**. Close it and check the draft. Switch categories to check the unsaved changes prompt. See the [six stages](tools/game_lab/refinement_checklist.md#rpg-243-shared-library).
+
+The [catalogue](tools/game_lab/library_catalog.gd) covers 40 categories. The five planned pages are hidden until **View → Show planned categories** is enabled. Modifiers is a reference page. Existing editors retain their own forms. No resource migration, gameplay, publication or pool replacement is part of this change.
+
+Godot 4.8 passed all 36 Game Lab suites, the game data baseline and smoke checks for RPG-243. The [Library](tests/game_lab_navigation.gd) and [weapon](tests/game_lab_weapon_navigation.gd) walkthroughs also passed at 1280 × 720 with OpenGL. The Library test checks all 40 categories, including empty lists, draft protection, filters, pinned panels, About, reference links and returning from Characters. Navigation leaves the isolated definitions unchanged.
+
 **Next** try [Frostbite’s requirements](tools/game_lab/README.md#condition-editor-walkthrough-rpg-206) with Erik. Review the [remaining checks](tools/game_lab/refinement_checklist.md#remaining-checks-with-other-systems) before discussing Statuses. Keep Triggers before Effects.
 
 RPG-208 implements the [navigation checklist](tools/game_lab/refinement_checklist.md#navigation-panels-across-game-lab) for Weapons. Launch without arguments to try the full path. Choose **Weapons** in the [Library](docs/screenshots/game-lab-weapon-library.png), then select **Iron great axe** from the [filtered list](docs/screenshots/game-lab-weapon-choose.png). The [editor](docs/screenshots/game-lab-weapon-navigation.png) opens only after selection. Use the far-left vertical strips **Open Library** and **Choose a new weapon** to toggle panels. Pin the weapon list to [compare Damage](docs/screenshots/game-lab-weapon-navigation-filtered.png) across entries. Fold Properties, Abilities and Additional independently.
@@ -24,7 +30,7 @@ The [cleanup regression test](tests/game_lab_cleanup.gd) checks startup, five op
 
 Updated 2027-01-01. The [RPG-171 redesign](tools/game_lab/README.md#review-a-change-before-confirming) adds manual groups, target-specific choices, compact actions, calculation settings, inspection and temporary examples. Follow [designer control](tools/game_lab/README.md#designer-control) during each remaining editor review. Try [Groups](tools/game_lab/README.md#manage-manual-groups) and [skill targeting](tools/game_lab/README.md#choose-who-receives-a-modifier). Publication remains separate. These notes supersede earlier references to the generic Advanced and Targets panels.
 
-RPG-171 adds the [local modifier editor](tools/game_lab/README.md#change-a-modifier-on-one-weapon) to the RPG-169 weapon editor. Use **Game Data → Weapons → Iron great axe → Modifiers → + Add modifier**. Try **Base Damage**, increase by 10% and confirm. Edit again and compare 15% and 20% against the same 88-point opening value. **Cancel** returns to 88. Save writes the owner and any new stat binding. Publishing remains separate.
+RPG-171 adds the [local modifier editor](tools/game_lab/README.md#change-a-modifier-on-one-weapon) to the RPG-169 weapon editor. Use **Game Data → Items → Item definitions → Weapons → Iron great axe → Modifiers → + Add modifier**. Try **Base Damage**, increase by 10% and confirm. Edit again and compare 15% and 20% against the same 88-point opening value. **Cancel** returns to 88. Save writes the owner and any new stat binding. Publishing remains separate.
 
 Try [both modifier workflows](tools/game_lab/README.md#add-frost-damage-to-the-iron-great-axe) on a fresh Iron great axe. Choose **Frost damage → Add points → Range** for 4–10. Then choose **Filters → Increase by percentage** before picking **Frost damage** and enter 50. Stats and Damage both show 86–95. Remove the points to see the percentage become inactive. A direct modifier can introduce a type through points, conversion or additional damage. Penetration still comes from traits.
 
@@ -42,15 +48,15 @@ RPG-171 verification on Godot 4.8 covered 30 Game Lab suites, the data baseline 
 
 ## Start here
 
-1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-208-weapon-panels` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
-2. Use [paul/RPG-208-weapon-panels](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-208-weapon-panels). This worktree includes RPG-207 through `074dc48` and the task claim `8f5899a` on main. Fetch and check ancestry before starting a new task.
-3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-208 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
+1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-243-library` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
+2. Use [paul/RPG-243-library](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-243-library). This worktree includes RPG-208 through `b73eee7` and the task claim `8b2781c` on main. Fetch and check ancestry before starting a new task.
+3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-243 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
 4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [Game Lab ideas](tools/game_lab/IDEAS.md) for **future possibilities**, including movement. Treat example values as test cases. Check the library for current values.
 5. During Game Lab discussions, “add to ideas” means update the English Game Lab board. Keep gameplay on the [Swedish general board](IDEAS.md). For mixed ideas, split the gameplay rule from its editor or test proposal and cross-link them.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on paul/RPG-208-weapon-panels. Let's try the Condition editor with Frostbite and Erik, then discuss Statuses one decision at a time.
+> Read SESSION_HANDOVER.md on paul/RPG-243-library. Let's try the Condition editor with Frostbite and Erik, then discuss Statuses one decision at a time.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
@@ -110,7 +116,7 @@ Godot 4.8 passed all 29 Game Lab suites, the game smoke test and a 1280 × 720 O
 
 ### Shared selections (RPG-163)
 
-- Try **Game Data → Mechanics → Selections**. Follow the [Frostbite example](tools/game_lab/README.md#shared-selections-rpg-163) and [editor screenshot](docs/screenshots/game-lab-selections.png). Inside a modifier, create a local selection, promote it or adjust a link. Returning to the inherited setting clears the override. Apply, Save and Publish remain separate. Test data stayed under `.godot/`.
+- Try **Game Data → Organisation & Targeting → Selections**. Follow the [Frostbite example](tools/game_lab/README.md#shared-selections-rpg-163) and [editor screenshot](docs/screenshots/game-lab-selections.png). Inside a modifier, create a local selection, promote it or adjust a link. Returning to the inherited setting clears the override. Apply, Save and Publish remain separate. Test data stayed under `.godot/`.
 - [Shared rules](game_data/selection_rules.gd) evaluate candidate definitions. A modifier's limit applies across its library of that kind. Automatic uses inherited base values. Condition Source is the candidate. Missing context stays unavailable. Existing activation and move slot restrictions still apply. Record schema v9 adds optional selection links. Older modifiers keep their scope. Keep runtime targets and grant identities separate from definition identity.
 - Use the [seven scope questions](AGENTS.md#scope-review-for-shared-mechanics) for future shared mechanics. Track spatial queries, event contexts, live selection updates and other dependencies in [selection and targeting](tools/game_lab/selection_and_targeting.md#checks-for-later-consumers).
 
@@ -186,6 +192,7 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_stats_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets_ui.gd
 godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_weapon_design.gd
+godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_navigation.gd
 godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_weapon_navigation.gd
 godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_cleanup.gd
 godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_modifier_workflow.gd

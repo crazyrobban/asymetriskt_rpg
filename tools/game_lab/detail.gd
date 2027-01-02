@@ -233,7 +233,7 @@ func _profile_page() -> void:
 	var pool := button(body, Rect2(222, 5, 292, 39), "Pool   ·   " + book.title(rule.pool), jump.bind(rule.pool))
 	pool.clip_text = true
 	pool.disabled = not rule.pool
-	button(body, Rect2(526, 5, 250, 39), "Browse skill pools  ›", browse.bind("Skill pools"))
+	button(body, Rect2(526, 5, 250, 39), "Browse skill pools  ›", library_nav.category.bind("Skill pools"))
 	y = 57
 	info("A profile sets the rewards for each score. Edit it once to update every weapon that follows it. A weapon can supply its own pool or use local levels.", DIM, 54)
 	var box := backdrop(body, Rect2(16, y, 761, 182), Color("182838"))

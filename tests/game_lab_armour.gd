@@ -16,7 +16,7 @@ func run() -> void:
 	var book = lab.book
 	var original = book.snapshot()
 	check(book.validate() == "", "Valid initial library")
-	d.browse("Armour")
+	d.library_nav.category("Armour")
 	await process_frame
 	await click_control(d.create_button)
 	check(b.visible and b.next_button.disabled, "Start with slot and construction")
@@ -79,7 +79,7 @@ func run() -> void:
 	check(d.keys == [piece], "Combine slot, type and material")
 	await capture("game-lab-armour")
 	select_text(d.armour_filters.material, "Iron")
-	check(d.keys.is_empty() and not d.selected, "Empty results clear selection")
+	check(d.keys.is_empty() and d.selected == piece and d.library_nav.empty_hint.visible, "Empty results keep the open armour piece")
 	d.jump(piece)
 	d.history(true)
 	check(not book.rows.has(piece) and book.rows.has("royal_plate"), "Undo piece keeps saved definitions")

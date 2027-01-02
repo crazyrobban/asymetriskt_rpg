@@ -67,6 +67,7 @@ func _ready() -> void:
 	armour_builder.applied.connect(func(id):
 		desk.jump(id, "Properties")
 		desk.refresh_status("Saved to project files. Commit in Git to share."))
+	desk.library_nav.setup(desk)
 	desk.weapon_nav.setup(desk,builder)
 	desk.build_weapon.connect(func(kind, id):
 		if kind=="Weapons" and id: desk.weapon_nav.open(id,"",true)
@@ -75,7 +76,7 @@ func _ready() -> void:
 		if desk.weapon_nav.active:
 			desk.weapon_nav.saved(id)
 			return
-		var from_picker: bool = desk.weapon_nav.step == desk.weapon_nav.Step.WEAPONS and book.rows[id].kind=="Weapons"
+		var from_picker: bool = desk.library_nav.step == desk.library_nav.Step.LIST and book.rows[id].kind=="Weapons"
 		desk.weapon_filter_id = ""
 		desk.jump(id, "Properties")
 		if from_picker: desk.weapon_nav.open(id,"Identity")
@@ -88,10 +89,10 @@ func _ready() -> void:
 	if "--iron-axe" in args and book.rows.has("iron_axe"):
 		desk.jump("iron_axe")
 		desk.weapon_nav.open("iron_axe")
-	elif "--armour" in args: desk.browse("Armour")
-	elif "--proficiency" in args: desk.browse("Proficiency")
-	elif "--weapon-types" in args: desk.browse("Weapon types")
-	elif "--animations" in args: desk.browse("Animations")
+	elif "--armour" in args: desk.library_nav.category("Armour")
+	elif "--proficiency" in args: desk.library_nav.category("Proficiency")
+	elif "--weapon-types" in args: desk.library_nav.category("Weapon types")
+	elif "--animations" in args: desk.library_nav.category("Animations")
 	elif "--characters" in args: go(4)
 	elif "--actions" in args: go(0)
 	elif "--playtest" in args: go(3)
@@ -263,7 +264,7 @@ func _enter(destination: int, target := "", key := "") -> void:
 		desk.open(destination == 4)
 		if destination==2 and return_to_weapons:
 			return_to_weapons = false
-			if desk.category=="Weapons": desk.weapon_nav.category("Weapons")
+			if desk.category=="Weapons": desk.library_nav.show_list("Weapons")
 	else:
 		if actual == 0:
 			var shared: bool = book.rows[target].kind in ["Skills", "Animations"]

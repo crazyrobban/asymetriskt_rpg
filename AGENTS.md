@@ -53,6 +53,12 @@ The designer stays in control. A designer should be able to tell what they are e
 
 Follow the [interface principles](tools/game_lab/README.md#designer-control) and [usability check](tools/game_lab/refinement_checklist.md#designer-control) for every Game Lab editor. Prioritise clarity, control, guidance, transparency, discoverability, immediate feedback, reversibility, consistency, context and visible ownership. Keep shared features modular. Use the responsible system’s calculations and explanations. Opening or inspecting an existing definition must never silently change its behaviour or migrate incompatible choices.
 
+### Game Data Library
+
+Register each category once in the [Library catalogue](tools/game_lab/library_catalog.gd). Use the [shared navigation](tools/game_lab/library_navigation.gd) for browsing, filtering, pins and draft protection. Keep specialised forms and validation in their editors. Use an adapter for an embedded editor. Changing where a category appears must preserve saved kinds, UUIDs, references and publication behaviour.
+
+Follow the [navigation checks](tools/game_lab/refinement_checklist.md#navigation-panels-across-game-lab). A category opens guidance and any applicable list. Wait for the designer to choose an entry. Keep examples read-only and distinguish editor support from gameplay support even when development labels are hidden. Test through the actual Library, including a pending edit, direct links and the return path. Use isolated data.
+
 ### Game Lab editor completion
 
 Use the [seven completion checks](tools/game_lab/refinement_checklist.md#standard-editor-completion-process) for every editor. Record **Editor complete** and **Gameplay integration complete** separately. Give deferred checks a consumer, example and expected outcome.
