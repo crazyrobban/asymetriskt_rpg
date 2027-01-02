@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "berserker",
+"kind": "Classes",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Berserker",
+&"uuid": "d58cdfb2-22b3-5363-ace8-0463e9a472ba"
+}

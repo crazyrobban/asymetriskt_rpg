@@ -1,0 +1,22 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"acceleration": 110,
+"clip": "Light",
+"follow_through": 100,
+"preparation": 75,
+"recovery": 310,
+"strike": 150,
+&"style": 0,
+"windup": 155
+},
+&"internal_name": "greataxe_light_0",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Original cut",
+&"uuid": "7021533a-2e2d-5b16-a59d-262934db61fd"
+}

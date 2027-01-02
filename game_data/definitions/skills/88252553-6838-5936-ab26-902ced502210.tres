@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"cost": 25,
+"damage_scale": 150
+},
+&"internal_name": "execution",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "82151fdf-9c84-53be-9311-e6c4eab98bca",
+"title": "Execution",
+&"uuid": "88252553-6838-5936-ab26-902ced502210"
+}

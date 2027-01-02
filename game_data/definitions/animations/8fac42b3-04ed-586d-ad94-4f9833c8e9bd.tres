@@ -1,0 +1,22 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"acceleration": 110,
+"clip": "Light",
+"follow_through": 100,
+"preparation": 75,
+"recovery": 310,
+"strike": 150,
+&"style": 1,
+"windup": 205
+},
+&"internal_name": "greataxe_light_1",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Weighted cut",
+&"uuid": "8fac42b3-04ed-586d-ad94-4f9833c8e9bd"
+}

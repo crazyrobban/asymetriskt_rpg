@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"clip": "Bash",
+&"style": 0
+},
+&"internal_name": "greataxe_bash_0",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Hop back",
+&"uuid": "ca242051-54b7-57c6-8b73-d5a036fae07a"
+}

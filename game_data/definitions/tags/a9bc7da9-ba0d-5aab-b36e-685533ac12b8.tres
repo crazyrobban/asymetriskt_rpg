@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "tag_axe",
+"kind": "Tags",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Axe",
+&"uuid": "a9bc7da9-ba0d-5aab-b36e-685533ac12b8"
+}

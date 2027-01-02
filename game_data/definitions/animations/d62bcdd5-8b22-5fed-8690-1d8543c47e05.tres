@@ -1,0 +1,22 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"acceleration": 195,
+"clip": "Heavy",
+"follow_through": 210,
+"preparation": 180,
+"recovery": 620,
+"strike": 215,
+&"style": 0,
+"windup": 400
+},
+&"internal_name": "greataxe_heavy_0",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Original diagonal",
+&"uuid": "d62bcdd5-8b22-5fed-8690-1d8543c47e05"
+}

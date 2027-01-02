@@ -28,8 +28,6 @@ var skill_slots := SkillSlots.new(character)
 var progression := Progression.new(character)
 var model: ClassModel
 var attack: Melee
-var footsteps := Footsteps.new()
-var brandish := Brandish.new()
 var stamina := Stamina.new()
 var dodge := Dodge.new()
 var climb := Climbing.new()
@@ -86,6 +84,9 @@ var is_blocking: bool:
 @export var acceleration := 24.0
 @export var sensitivity := 0.0025
 
+# Inherited player scenes can replace the script before the player enters the tree.
+@onready var footsteps := Footsteps.new()
+@onready var brandish := Brandish.new()
 @onready var hud := $HUD
 @onready var target_lock := $TargetLock
 @onready var _capsule: CapsuleShape3D = $Collision.shape
