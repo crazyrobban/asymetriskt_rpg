@@ -4,7 +4,7 @@ Keep future Game Lab ideas here in English. For a proposal that spans the editor
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
 - [Itemization](#itemization) · [Weapon materials](#materials-by-weapon-part) · [Material cost and item value](#material-cost-and-item-value) · [Craftsmanship](#craftsmanship) · [Rarity blueprints](#rarity-blueprints)
-- [Workspace](#workspace) · [Library search and favourites](#library-search-and-favourites) · [Model inspection](#interactive-model-inspection) · [Icon generation](#generate-an-icon-from-a-model) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
+- [Workspace](#workspace) · [Crash recovery](#automatic-crash-recovery) · [Restore a workspace](#restore-a-previous-workspace) · [Library search and favourites](#library-search-and-favourites) · [Model inspection](#interactive-model-inspection) · [Icon generation](#generate-an-icon-from-a-model) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat) · [Incoming effects from allies](#incoming-effects-from-allies)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
@@ -47,6 +47,16 @@ Build on Combat Lab so a designer can create, inspect and try weapons, skills an
 | Playtest | Move freely, attack a dummy, spar with the knight or test an NPC group. Adjust speed, damage or stamina temporarily. |
 
 Return to the same selection and control after testing. Keep published values, editable drafts and temporary experiments separate. Offer undo, redo, discard and saved experiment profiles. Half speed and unlimited stamina belong to the test. Publishing takes an explicit decision.
+
+### Automatic crash recovery
+
+Explore keeping a temporary local copy of unfinished edits so a designer can recover work after an unexpected shutdown. Try crashing while editing a requirement on Frostbite. On restart, offer to review the weapon and its unfinished requirement together. Check for changes to the project before restoring. Respect an intentional **Discard and close** and never offer discarded work again.
+
+### Restore a previous workspace
+
+Consider an optional **Keep for later** choice for designers who want to resume after closing Game Lab normally. Let them reopen one unfinished definition or the whole workspace, including the current editor section, navigation path, filters and pinned panels. For example, return directly to Frostbite’s Requirements with the same condition open.
+
+Keep both features optional and local to the computer, outside Git. Restoring a workspace should never save project definitions or publish changes. The initial close workflow only offers saving, discarding or cancelling.
 
 ### Library search and favourites
 
