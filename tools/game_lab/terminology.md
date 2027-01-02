@@ -16,6 +16,22 @@ When fields hold the same kind of information, name each one by the part it play
 
 Use **Compare with** to choose the method. Label the input **Comparison value**, **Comparison property** or **Comparison formula** to match that choice. For a range, label both ends **Minimum value** and **Maximum value**. Keep the same roles in previews and error messages.
 
+## Make relationships explicit
+
+Name the connection when a label could be read in two ways. **Statuses on the target** tells the designer whose statuses the check reads. **Target statuses** could sound like an instruction to select statuses.
+
+| What the designer wants to know | Example label |
+|---|---|
+| Who has the status? | Statuses on the target |
+| What applied it? | Chilled applied by Ice Nova |
+| Where did the damage come from? | Damage from Frostbite |
+| What grants the skill? | Skills granted by Frostbite |
+| What changes movement speed? | Modifiers affecting movement speed |
+| Which weapon requires this much Strength? | Strength required by Frostbite |
+| Who wears the armour? | Armour equipped by Erik |
+
+Use the same relationship in suggested group names, collapsed summaries, choices and previews. Only mention the source when it matters. **Chilled on the target** can come from any source. **Chilled on the target applied by Ice Nova** checks a specific source.
+
 ## Keep familiar RPG terms
 
 Use **Damage**, **Armour**, **Weight**, **Duration**, **Cooldown**, **Skill**, **Trait**, **Buff** and **Debuff** directly. Show units where they matter. Explain game-specific rules, such as whether an extra hit refreshes a duration.

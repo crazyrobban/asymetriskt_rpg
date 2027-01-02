@@ -18,6 +18,7 @@ Before marking an editor complete, try its common and exceptional paths without 
 - Why would I use this setting?
 - What happens if I change it?
 - What else will be affected?
+- Can I tell [who has something, what granted it and what it affects](terminology.md#make-relationships-explicit) from the wording, even with details collapsed?
 - Why isn't something working?
 - How do I undo or reset my changes?
 
@@ -27,7 +28,7 @@ Use these seven checks for each editor. Record the tested owner, example, suppor
 
 1. **First use.** Answer the usability questions above from the screen, including when a change is saved. Read similar fields out of order. Can you tell [what each one does](terminology.md#name-fields-by-their-role) from its label alone? Repeat after switching modes.
 2. **Progressive disclosure.** Show essentials, then contextual consequences. Keep advanced configuration collapsed and detailed calculations available on demand.
-3. **Visual consistency.** Pair colour with words, signs or icons. Distinguish beneficial and detrimental changes, errors, warnings, exceptions, links, disabled entries and unavailable choices.
+3. **Visual consistency.** Pair colour with words, signs or icons. Distinguish beneficial and detrimental changes, errors, warnings, exceptions, links, disabled entries and unavailable choices. Check that labels, collapsed summaries and previews [describe the same relationship](terminology.md#make-relationships-explicit).
 4. **Editing consistency.** Check Edit, Confirm, Cancel, Save, Publish, Reset, Disable, Re-enable, Remove, Undo and view-only inspection wherever applicable.
 5. **Practical scenarios.** Try common and exceptional workflows with named entities. Include changes that indirectly affect another value.
 6. **Technical acceptance.** Check shared calculations, identity, links, save and reload, isolated publication, cancellation and repeated visits. Check rendered controls at the supported size, keyboard access, error logs and shutdown. Treat unexpected warnings and errors as failures.
@@ -41,7 +42,7 @@ Finish one editor at a time. Use the [usability check](#usability-check-for-ever
 
 - [x] **Errors and warnings** — RPG-172 fixed detached fighter models, equipment, Playtest audio and the unused stacking preview control. Verified clean exits in the modifier and weapon UI tests and direct scene launches. The [cleanup regression test](../../tests/game_lab_cleanup.gd) covers five Iron Great Axe visits and a trip to Playtest and back.
 - [x] Modifiers — [RPG-205 editor checks](#rpg-205-modifier-workflows) complete. Track gameplay integration separately.
-- [ ] Conditions — [creation and comparison decisions](#condition-editor-decisions)
+- [ ] Conditions — [condition editor decisions](#condition-editor-decisions)
 - [ ] Statuses
 - [ ] Triggers
 - [ ] Effects
@@ -1378,6 +1379,17 @@ These are agreed design choices. Keep the checks open until verified in the edit
 - [ ] Show both example values, update immediately when either changes, explain the result and quantify the required change where possible. Distinguish an unmet requirement from a missing input.
 - [ ] Keep optional calculations collapsed. Remember unfinished inputs within the edit, warn before discarding incompatible choices and generate a readable requirement.
 - [ ] Reuse the formula engine for calculated comparisons. Evaluation must only read inputs. With 30 stamina and a Heavy Attack cost of 24, requiring twice the cost gives a threshold of 48 and a shortfall of 18. Verify that Erik's stamina and the skill cost remain unchanged.
+
+### 3. Combine requirements
+
+- [ ] Default to **All must be met**. Hide the relationship picker for a single ordinary check. Offer **All**, **At least one** and **None** with explanations generated from the actual requirements.
+- [ ] Under **More options**, offer **At least**, **At most**, **Exactly** and **Between** with numerical counts. Explain what counts and include both endpoints for **Between**.
+- [ ] Create groups while adding requirements or group existing selections. Support nesting. Suggest an explicit name such as **Statuses on the target** and allow a custom name.
+- [ ] Move requirements by dragging or using a menu. Collapse groups into readable summaries. Show how many enabled requirements are met in each group.
+- [ ] Disable and restore checks or whole groups. Exclude disabled entries from counts and evaluation. Warn when disabling or removing an entry changes the rule. Preview the consequences of ungrouping and retain all child requirements.
+- [ ] Distinguish **Not met**, **Not needed** and **Cannot check yet**. With Chilled or Frozen required, Chilled alone satisfies the group. A missing target leaves the check unavailable even if reversed.
+- [ ] Warn about contradictory, empty or impossible groups. Allow a group to be saved as a reusable condition.
+- [ ] Keep evaluation read-only. Verify that testing Frozen Execution with Erik and Frostbite reads stamina, wielding and statuses without spending stamina, applying a status or executing an effect.
 
 ## Tags and property checks in conditions
 

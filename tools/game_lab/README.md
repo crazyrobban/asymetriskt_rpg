@@ -638,6 +638,7 @@ Follow the [terminology guide](terminology.md) and the [Step 12B.1 audit](wordin
 
 - [ ] Walk the ordinary path without the guide. Check concise labels, shared terminology, units, defaults and what counts as one.
 - [ ] Check that [each field's name explains its role](terminology.md#name-fields-by-their-role). Change the comparison method and check the labels, preview and error messages again.
+- [ ] Check that [relationships are explicit](terminology.md#make-relationships-explicit). Read a suggested group name with the group collapsed. Can you tell who is affected and whether the source matters?
 - [ ] Check the advanced path. Explain which values interact, who is affected, what is inherited and how to reset an override.
 - [ ] Check what can be reused, what is local and what will change elsewhere. Distinguish applying, saving, confirming and publishing.
 - [ ] Try an empty state and an invalid choice. Verify the message explains the consequence and a way to proceed.
