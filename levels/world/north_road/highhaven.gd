@@ -6,6 +6,7 @@ const Budget := preload("res://levels/world/build_budget.gd")
 const Village := preload("res://levels/world/settlement.gd")
 const Wayside := preload("res://levels/world/north_road/wayside.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
+const Nave := preload("res://levels/world/north_road/nave.gd")
 const Craft := preload("res://levels/world/architecture.gd")
 const Inn := preload("res://levels/world/tavern/inn.gd")
 const ClimbPrompt := preload("res://player/climbing/prompt.gd")
@@ -110,9 +111,14 @@ func build(root: Node3D, village: Village, p: Vector3, side: int, rng: RandomNum
 
 func _chapel(p: Vector3) -> void:
 	var chapel := Craft.new()
-	chapel.box(Vector3(0, 3.47, 0), Vector3(9.25, 7.24, 14), STONE)
-	chapel.box(Vector3(0, 0.31, 0), Vector3(9.78, 0.91, 14.45), STONE.darkened(0.21))
+	# Keep a clear path through the tower and the front wall of the nave.
+	chapel.box(Vector3(0, 3.47, -6.75), Vector3(8.42, 7.24, 0.5), STONE)
+	chapel.box(Vector3(0, 0.31, -6.96), Vector3(9.78, 0.91, 0.53), STONE.darkened(0.21))
 	for side: int in [-1, 1]:
+		chapel.box(Vector3(4.397 * side, 3.47, 0), Vector3(0.456, 7.24, 14), STONE)
+		chapel.box(Vector3(4.6 * side, 0.31, 0), Vector3(0.58, 0.91, 14.45), STONE.darkened(0.21))
+		chapel.box(Vector3(3.37 * side, 3.47, 6.75), Vector3(1.68, 7.24, 0.5), STONE)
+		chapel.box(Vector3(3.66 * side, 0.31, 6.96), Vector3(2.42, 0.91, 0.53), STONE.darkened(0.21))
 		var z := side * 7.04
 		chapel.triangle(Vector3(4.61 * side, 7, z), Vector3(0, 12.15, z),
 				Vector3(-4.61 * side, 7, z), STONE)
@@ -130,8 +136,9 @@ func _chapel(p: Vector3) -> void:
 		chapel.box(Vector3(3.54 * side, 6.32, 7.39), Vector3(2.11, 0.094, 0.2), GOLD)
 	chapel.box(Vector3(0, 12.31, 0), Vector3(0.44, 0.36, 15.54), GOLD)
 	# Square entry tower, rose window and a visible brass bell in the open belfry.
-	chapel.box(Vector3(0, 6.85, 7.28), Vector3(5.42, 13.95, 5.43), STONE.lightened(0.06))
+	chapel.box(Vector3(0, 9.323, 7.28), Vector3(5.42, 9.0, 5.43), STONE.lightened(0.06))
 	for side: int in [-1, 1]:
+		chapel.box(Vector3(side * 2.07, 2.36, 7.28), Vector3(1.28, 4.98, 5.43), STONE.lightened(0.06))
 		chapel.box(Vector3(side * 2.53, 6.95, 9.93), Vector3(0.57, 14.12, 0.55), TRIM.darkened(0.1))
 		chapel.box(Vector3(side * 1.64, 1.43, 10.04), Vector3(0.41, 2.88, 0.58), TRIM)
 		chapel.lantern(Vector3(side * 2.39, 3.05, 10.44), 1.25)
@@ -139,13 +146,15 @@ func _chapel(p: Vector3) -> void:
 			var pillar := Vector3(side * 2.26, 15.53, 7.28 + sign_value * 2.26)
 			chapel.box(pillar, Vector3(0.54, 4.15, 0.54), TRIM)
 			chapel.box(pillar + Vector3.UP * 1.39, Vector3(0.89, 0.58, 0.89), STONE)
+	chapel.arch(Vector3(0, 2.83, 7.28), 1.43, 0.42, 5.43, STONE, 13, 2.01)
 	chapel.arch(Vector3(0, 2.83, 10.07), 1.43, 0.42, 0.58, TRIM, 13)
-	for i in range(-5, 6):
-		var x := i * 0.256
-		var h := 2.81 + sqrt(1.43 * 1.43 - x * x)
-		chapel.box(Vector3(x, h * 0.5, 10.06), Vector3(0.251, h, 0.17), BEAM)
-	for y in [0.6, 2.3]:
-		chapel.box(Vector3(0, y, 10.16), Vector3(2.79, 0.14, 0.12), Craft.IRON)
+	for side: int in [-1, 1]:
+		# The oak leaves are pinned open against the tower walls.
+		for i in 6:
+			chapel.box(Vector3(side * 1.35, 1.42, 9.84 - 0.22 * i), Vector3(0.12, 2.69, 0.215), BEAM)
+		for y in [0.55, 2.28]:
+			chapel.box(Vector3(side * 1.28, y, 9.29), Vector3(0.056, 0.13, 1.33), Craft.IRON)
+		chapel.ring(Vector3(side * 1.28, 1.29, 8.86), Basis(Vector3.UP, PI/2), 0.101, 0.026, GOLD)
 	for y in [5.26, 10.82, 13.52, 17.27]:
 		chapel.box(Vector3(0, y, 7.32), Vector3(5.96, 0.36, 6.07), TRIM)
 	for i in 12:
@@ -163,11 +172,12 @@ func _chapel(p: Vector3) -> void:
 	chapel.taper(Vector3(0, 17.49, 7.28), 4.82, 2.82, 1.73, TILE, 4)
 	chapel.taper(Vector3(0, 19.19, 7.28), 2.84, 0.13, 6.68, TILE, 4)
 	chapel.finial(Vector3(0, 25.78, 7.28), 0.48)
-	chapel.place(_root, "Belfry", p)
-	Craft.solid(_root, p + Vector3.UP * 3.49, Vector3(9.83, 7.19, 14.2), "Chapel")
+	var church := chapel.place(_root, "Belfry", p)
+	Nave.new().build(church, TEAL, true)
 	Craft.roof(_root, p + Vector3.UP * 7.0, 5.0, 5.58, 15.26, false, 0.42)
 	Craft.gable(_root, p + Vector3.UP * 7.0, 4.61, 5.15, 14.06)
-	Craft.solid(_root, p + Vector3(0, 6.89, 7.64), Vector3(5.54, 14.1, 5.2), "BellTower")
+	Craft.solid(church, Vector3(0, 9.06, 7.28), Vector3(5.54, 9.81, 5.43), "BellTower")
+
 
 
 func _window(chapel: Craft, p: Vector3, facing: Basis) -> void:

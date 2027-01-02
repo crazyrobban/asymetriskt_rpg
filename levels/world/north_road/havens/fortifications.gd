@@ -4,6 +4,7 @@ extends RefCounted
 
 const Quarter := preload("res://levels/world/north_road/havens/quarter.gd")
 const B := preload("res://levels/world/north_road/havens/buildings.gd")
+const Nave := preload("res://levels/world/north_road/nave.gd")
 const Craft := preload("res://levels/world/architecture.gd")
 const Embers := preload("res://levels/world/north_road/havens/embers.gd")
 const Roosts := preload("res://levels/world/north_road/havens/roosts.gd")
@@ -58,7 +59,8 @@ static func banner(parent: Node3D, p: Vector3, yaw: float, width: float, dye: Co
 static func abbey(q: Quarter, x: float, z: float, yaw: float) -> void:
 	var church := B.plot(q, PRIORY, x, z, yaw, 342)
 	q.belfry(church)
-	Craft.solid(church, Vector3(0, 4.11, 0), Vector3(9.37, 8.26, 13.41), "Priory")
+	var hue := HUE if q.hardship == 2 else Color("315253")
+	Nave.new().build(church, hue)
 	Craft.roof(church, Vector3.UP * 8.28, 4.84, 4.34, 13.21)
 	Craft.gable(church, Vector3.UP * 8.18, 4.65, 4.18, 13.17)
 	Craft.column(church, Vector3(0, 8.2, -3.071), 2.52, 6.6, "Belfry")
@@ -66,7 +68,6 @@ static func abbey(q: Quarter, x: float, z: float, yaw: float) -> void:
 		for i in range(-1, 3):
 			Craft.column(church, Vector3(4.81*s, 0, (i-0.5)*3.69), 0.78, 7.69, "Buttress")
 		Craft.column(church, Vector3(s*3.69, 0, 6.78), 0.659, 7.69, "Pillar")
-		var hue := HUE if q.hardship == 2 else Color("315253")
 		banner(church, Vector3(s*2.47, 7.96, 6.88), 0, 1.56, hue, 0.47*q.hardship)
 	for i in 3:
 		Roosts.perch(church, Vector3(0, 12.65, 5.97 - i*0.839), 0.0, q.rng, i)
