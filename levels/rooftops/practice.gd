@@ -21,6 +21,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	super()
+	get_node("/root/Preferences").applied.connect($HUD/Guide.queue_redraw)
 	player.shoulder.rotation.x = -0.085
 	var gear: Gear = inventory.gear
 	if not gear.worn & Gear.SLOT_MASKS.Shirt:

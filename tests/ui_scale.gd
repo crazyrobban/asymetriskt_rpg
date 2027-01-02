@@ -87,6 +87,8 @@ func run() -> void:
 		check(hud.scale.is_equal_approx(Vector2.ONE * value / 125.0)
 				and hud.get_global_rect().is_equal_approx(root.get_visible_rect()), "HUD lost its edge anchors")
 		check(is_equal_approx(hud.hotbar.get_global_rect().get_center().x, 640.0), "Hotbar shifted sideways")
+		check(current_scene.player.target_lock.scale == hud.scale and current_scene.player.shield.scale == hud.scale,
+				"Combat markers stayed at the wrong size")
 		check(hud.is_visible_in_tree(), "HUD did not return after closing inventory")
 		await capture("hud")
 		panel.open()

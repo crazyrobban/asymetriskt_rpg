@@ -25,8 +25,7 @@ func _ready() -> void:
 	var prefs := get_node("/root/Preferences")
 	for panel in [$HUD/Guide, $HUD/Cooldown, $HUD/Controls, $HUD/NextImp]:
 		prefs.fit_window(panel, Vector2.ZERO)
-	for panel in [$HUD/EnemyHealth, $HUD/EnemyHP]:
-		prefs.fit_window(panel, Vector2(1280, 0))
+	prefs.fit_window($HUD/EnemyHP, Vector2(1280, 0))
 	for panel in [$HUD/Hint, $HUD/Result]:
 		prefs.fit_window(panel, Vector2(640, 0))
 	_prepare_materials()

@@ -6,6 +6,7 @@ const Style := preload("res://interface/style.gd")
 
 
 func _ready() -> void:
+	get_node("/root/Preferences").fit_window(self, Vector2(1280, 0))
 	$Frame.draw.connect(_backdrop)
 
 

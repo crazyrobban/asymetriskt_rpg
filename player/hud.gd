@@ -75,6 +75,8 @@ func _fit() -> void:
 	var pace := player.get_node("PaceIndicator") as Control
 	pace.pivot_offset = Vector2(0.5 * pace.size.x, -pace.offset_top)
 	pace.scale = scale
+	player.get_node("BlockShield").scale = scale
+	player.get_node("TargetLock").scale = scale
 	queue_redraw()
 
 

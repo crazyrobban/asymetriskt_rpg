@@ -247,8 +247,8 @@ func _process(_delta: float) -> void:
 	shield.visible = hud.visible and is_blocking
 	if shield.visible:
 		var feet := get_viewport().get_camera_3d().unproject_position(global_position)
-		var below := feet + Vector2(-shield.size.x / 2.0, 16.0)
-		shield.position = below.clamp(Vector2.ZERO, get_viewport().get_visible_rect().size - shield.size)
+		var below := feet + Vector2(-shield.size.x / 2.0, 16.0) * shield.scale
+		shield.position = below.clamp(Vector2.ZERO, get_viewport().get_visible_rect().size - shield.size * shield.scale)
 
 
 func _ready() -> void:

@@ -37,6 +37,7 @@ func _ready() -> void:
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.add_child(_canvas)
 	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_node("/root/Preferences").fit_window(_canvas)
 	_canvas.draw.connect(_draw_panel)
 	_canvas.resized.connect(_layout)
 	_label(heading, 32, Style.PAPER)
@@ -67,6 +68,7 @@ func _label(label: Label, pixels: int, color: Color) -> void:
 
 func _layout() -> void:
 	var center := _canvas.size * 0.5
+	_canvas.pivot_offset = center
 	var width := minf(700, _canvas.size.x - 56)
 	heading.add_theme_font_size_override("font_size", Style.fit(Style.TITLE, TITLE, width, 34))
 	heading.size = Vector2(width, 54)
