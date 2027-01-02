@@ -164,6 +164,7 @@ func house(p: Vector3, face: int, tall: bool) -> void:
 	ridges.append(p + Vector3.UP * (h + 2.99))
 	Geo.solid(_root, p + Vector3.UP * h / 2, Vector3(6.6, h + 0.3, 7.95), "House")
 	Craft.roof(_root, p + Vector3.UP * (h - 0.18), 3.62, 3.12, 8.67)
+	Craft.gable(_root, p + Vector3.UP * h, 3.04, 2.77, 7.79)
 	Geo.solid(_root, p + chimney + Vector3.UP * 0.26, Vector3(0.89, 4.65, 0.95), "Chimney")
 	var canopy := Geo.solid(_root, p + Vector3(face * 3.60, 2.6, 0), Vector3(1.35, 0.2, 2.4), "Awning")
 	canopy.rotation.z = -face * 0.26

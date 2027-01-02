@@ -159,6 +159,12 @@ func run() -> void:
 		await land_on(landing.position, "move_left")
 	var house: Node3D = town.get_node("Cottage")
 	var ridge := hit(house.global_position + Vector3.UP * 13, house.global_position)
+	if not ridge.is_empty():
+		# A Rogue can approach from an adjacent roof, below the ridge.
+		var attic: Vector3 = ridge.position + Vector3(0.7, -1.6, 0)
+		for side: int in [-1, 1]:
+			var end := hit(attic + Vector3.BACK * (4.8 * side), attic + Vector3.BACK * (3.4 * side))
+			check(not end.is_empty(), "Open end below the cottage roof")
 	var slope := hit(house.global_position + Vector3(2, 13, 1), house.global_position + Vector3(2, 0, 1))
 	check(not ridge.is_empty() and not slope.is_empty() and ridge.position.y > slope.position.y + 1.4
 			and slope.normal.y > 0.71 and slope.normal.y < 0.85, "Roof collision missed the pitch")

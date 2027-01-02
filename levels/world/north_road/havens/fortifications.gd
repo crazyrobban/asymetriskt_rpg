@@ -60,6 +60,7 @@ static func abbey(q: Quarter, x: float, z: float, yaw: float) -> void:
 	q.belfry(church)
 	Craft.solid(church, Vector3(0, 4.11, 0), Vector3(9.37, 8.26, 13.41), "Priory")
 	Craft.roof(church, Vector3.UP * 8.28, 4.84, 4.34, 13.21)
+	Craft.gable(church, Vector3.UP * 8.18, 4.65, 4.18, 13.17)
 	Craft.column(church, Vector3(0, 8.2, -3.071), 2.52, 6.6, "Belfry")
 	for s: int in [-1, 1]:
 		for i in range(-1, 3):

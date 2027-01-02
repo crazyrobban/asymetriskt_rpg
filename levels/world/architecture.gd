@@ -200,6 +200,27 @@ static func roof(parent: Node3D, eaves: Vector3, half_width: float, rise: float,
 		panel.set_meta(&"footstep_surface", &"wood")
 
 
+# Close the triangular space below a ridge. Use the building depth for a
+# sealed attic, or just the wall thickness for each end of an open loft.
+static func gable(parent: Node3D, base: Vector3, half_width: float, rise: float,
+		depth: float, across_z := false) -> void:
+	var points := PackedVector3Array()
+	for z: float in [-depth * 0.5, depth * 0.5]:
+		points.append(Vector3(-half_width, 0, z))
+		points.append(Vector3(half_width, 0, z))
+		points.append(Vector3(0, rise, z))
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = points
+	var blocker := CollisionShape3D.new()
+	blocker.shape = shape
+	var body := StaticBody3D.new()
+	body.name = "Gable"
+	body.add_child(blocker)
+	body.position = base
+	body.rotation.y = PI * 0.5 if across_z else 0.0
+	parent.add_child(body, true)
+
+
 static func column(parent: Node3D, p: Vector3, radius: float, height: float, label: String) -> void:
 	var body := StaticBody3D.new()
 	body.name = label

@@ -64,6 +64,14 @@ func visit(cache: Cache) -> void:
 	var opening := PhysicsRayQueryParameters3D.create(point + Vector3.BACK * 7.6, point + Vector3.BACK * 5.5,
 			1, [player.get_rid()])
 	var space := road.get_world_3d().direct_space_state
+	var loft := cache.origin + Vector3(1.26, 5.0, 0)
+	for side: int in [-1, 1]:
+		var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+				loft + Vector3.BACK * (side * 7.6), loft + Vector3.BACK * (side * 5.9), 1))
+		check(not wall.is_empty(), "Missing barn gable above the doors or back wall")
+	var ceiling := space.intersect_ray(PhysicsRayQueryParameters3D.create(point, point + Vector3.UP * 8, 1))
+	check(not ceiling.is_empty() and ceiling.position.y > cache.origin.y + 6.5,
+			"Barn aisle is blocked or lacks a roof")
 	if cache.locked:
 		check(not space.intersect_ray(opening).is_empty(), "Closed door has no collision")
 		await shot("barn-door")

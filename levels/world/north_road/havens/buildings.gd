@@ -60,8 +60,10 @@ static func lot(q: Quarter, model: ArrayMesh, x: float, z: float, yaw: float) ->
 	var home := plot(q, model, x, z, yaw, 279)
 	if model == FORGE:
 		Craft.roof(home, Vector3(0, 3.18, 0.415), 3.373, 1.53, 5.806)
+		Craft.solid(home, Vector3(0, 6.28, -0.16), Vector3(0.93, 4.45, 0.93), "Chimney")
 		Craft.solid(home, Vector3(0, 1.53, -0.02), Vector3(5.64, 3.13, 4.12), "Foundry")
 		for s in [-1, 1]:
+			Craft.solid(home, Vector3(s*1.577, 3.57, -1.848), Vector3(0.93, 3.30, 0.93), "Chimney")
 			Craft.column(home, Vector3(2.83*s, 0, 2.85), 0.18, 3.12, "Pillar")
 		Embers.plume(home, Vector3(0, 8.44, -0.16), 1.93, 16.8)
 		Embers.flame(home, Vector3(0, 1.071, 1.57), 0.87)
@@ -88,6 +90,8 @@ static func lot(q: Quarter, model: ArrayMesh, x: float, z: float, yaw: float) ->
 		if not wreck:
 			Craft.roof(home, Vector3.UP * wall, 4.36 if tall else 4.245,
 					ridge(model).y - wall, 8.66 if tall else 8.424)
+			Craft.gable(home, Vector3.UP * wall, 3.73 if tall else 3.62,
+					ridge(model).y - wall - 0.16, 7.63 if tall else 7.39)
 			Craft.solid(home, Vector3(2.06, wall + 2.31, -1.743), Vector3(0.79, 4.68, 0.79), "Chimney")
 		else:
 			# The burnt-out shell has only a ridge beam and exposed rafters.

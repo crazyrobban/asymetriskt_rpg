@@ -18,6 +18,21 @@ func passage() -> Dictionary:
 	return road.get_world_3d().direct_space_state.intersect_ray(query)
 
 
+func check_roof() -> void:
+	# Work in inn space. The building is mirrored across the street between seeds.
+	var space := road.get_world_3d().direct_space_state
+	for side: int in [-1, 1]:
+		var wall := PhysicsRayQueryParameters3D.create(inn.to_global(Vector3(side * 9, 5.2, 1.36)),
+				inn.to_global(Vector3(side * 6.7, 5.2, 1.36)), 1)
+		var end := space.intersect_ray(wall)
+		check(not end.is_empty() and absf(inn.to_local(end.position).x) > 7.6, "Open gable at " + inn.title)
+		for z in [0.44, 2.4, 5.1]:
+			var high := inn.to_global(Vector3(1.0, 9.0, side * z))
+			var panel := space.intersect_ray(PhysicsRayQueryParameters3D.create(high, high + Vector3.DOWN * 5, 1))
+			check(not panel.is_empty() and absf(inn.to_local(panel.position).y - (7.82 - 0.70 * z)) < 0.13
+					and panel.normal.y > 0.8, "Missing pitched roof at " + inn.title)
+
+
 func shot(label: String) -> void:
 	if capture:
 		await RenderingServer.frame_post_draw
@@ -34,6 +49,7 @@ func visit() -> void:
 	await frames(24)
 	check(inn.keeper and inn.keeper.name == inn.innkeeper, "Missing " + inn.innkeeper)
 	check(road.inn_at(player.position) == inn, "Wrong nearest town")
+	check_roof()
 	check(not passage().is_empty() and passage().collider.name == &"DoorCollision", "Missing door in " + inn.town)
 	await shot("street-" + inn.town)
 	Input.action_press("move_forward")

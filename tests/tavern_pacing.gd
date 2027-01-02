@@ -43,8 +43,10 @@ func run() -> void:
 	while road.arriving:
 		check(not player._controls_enabled, "Walked behind the arrival screen")
 		await process_frame
-	inn = road.tavern
+	inn = road.inn_at(player.global_position) if from_street else road.tavern
 	if from_street:
+		if not road.sanctuary.is_empty():
+			check(inn.town == road.sanctuary, "Approach led to a tavern in a different town")
 		if player.global_position.distance_to(inn.global_position) > 74.0:
 			check(not inn.keeper, "Kept distant tavern actors after the preview")
 		_place(Vector3(0, 0.12, 10.35), inn.rotation.y)
@@ -60,7 +62,8 @@ func run() -> void:
 	check(root.use_occlusion_culling, "Tavern walls cannot occlude the street")
 	check(inn._opening == 0.0 and not inn.room.visible, "Preparation left the door open")
 	if graphical:
-		print("Seed %d at %s. Load and settle %d ms" % [road.world_seed, root.size, Time.get_ticks_msec() - start])
+		print("%s. Seed %d at %s. Load and settle %d ms" % [
+				inn.title, road.world_seed, root.size, Time.get_ticks_msec() - start])
 		process_frame.connect(_sample)
 	_phase = "Street"
 	await create_timer(1.0).timeout
@@ -69,7 +72,7 @@ func run() -> void:
 	for tick in 270:
 		await physics_frame
 		var z := inn.to_local(player.position).z
-		if inn.to_local(player.position).z < 6.69 and not inn.door_target:
+		if z < 6.69 and not inn.door_target:
 			Input.action_release("move_forward")
 			await frames(9)
 			check(inn._opening == 0.0, "Door opened without input")
@@ -125,7 +128,7 @@ func run() -> void:
 	# culling that the viewport already had when the player came into range.
 	_place(Vector3(0, 0.1, 52), heading)
 	await frames(3)
-	check(root.use_occlusion_culling == culling, "Kept street culling outside Highhaven")
+	check(root.use_occlusion_culling == culling, "Kept street culling away from the tavern")
 	root.use_occlusion_culling = true
 	_place(Vector3(0, 0.1, 10.35), heading)
 	await frames(3)

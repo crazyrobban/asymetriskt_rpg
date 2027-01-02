@@ -139,6 +139,7 @@ func _shell() -> void:
 	Craft.roof(self, Vector3.UP * 3.75, 5.57, 3.55, 14.33, false, 0.33)
 	for side: int in [-1, 1]:
 		var z := side * 6.54
+		Craft.gable(self, Vector3(0, 3.89, z - side * 0.06), 5.0, 3.16, 0.21)
 		barn.box(Vector3(side * 5.538, 3.565, 0), Vector3(0.17, 0.21, 14.54), BEAM)
 		barn.triangle(Vector3(-5 * side, 3.9, z), Vector3(5 * side, 3.9, z), Vector3(0, 7, z), red)
 		var inside := z - side * 0.12

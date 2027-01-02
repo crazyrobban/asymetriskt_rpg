@@ -166,6 +166,7 @@ func _chapel(p: Vector3) -> void:
 	chapel.place(_root, "Belfry", p)
 	Craft.solid(_root, p + Vector3.UP * 3.49, Vector3(9.83, 7.19, 14.2), "Chapel")
 	Craft.roof(_root, p + Vector3.UP * 7.0, 5.0, 5.58, 15.26, false, 0.42)
+	Craft.gable(_root, p + Vector3.UP * 7.0, 4.61, 5.15, 14.06)
 	Craft.solid(_root, p + Vector3(0, 6.89, 7.64), Vector3(5.54, 14.1, 5.2), "BellTower")
 
 
