@@ -23,7 +23,7 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
-| RPG-222 | Choose Combat Practice or North Road in co-op | Robert | In progress | 08 | The host selects either destination. Every player starts together, can move independently and sees the same encounter or road seed. |
+| RPG-222 | Choose Combat Practice or North Road in co-op | Robert | ![Done] | 08 | The host selects either destination. Every player starts together, can move independently and sees the same encounter or road seed. |
 | RPG-05 | Block out a medieval courtyard | Unclaimed | Open | 03 | The scene has two spawn points, a gate, stairs, and solid walls. |
 | RPG-06 | Add third-person movement | Unclaimed | ![Done] | 03 | A player can walk, sprint, turn, and stop against obstacles. |
 | RPG-07 | Build the over-the-shoulder camera | Unclaimed | ![Done] | 05, 06 | The camera follows behind the character, rotates freely, and stays clear of walls at the gate. |
@@ -154,12 +154,12 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
-| RPG-215 | Open Settings from the game menu | Robert | In progress | 30 | Press Esc in solo and co-op. Change settings, test display rollback and return to the same session with the correct mouse and pause state. |
-| RPG-216 | Replace placeholder rainfall | Robert | In progress | 74 | Loop relaxing-rain.ogg during rain. Verify fades, shelter and the Sound effects slider. |
-| RPG-217 | Replace placeholder river audio | Robert | In progress | 195 | Loop the supplied river recording near crossings and fade out as the listener walks away. |
-| RPG-218 | Play the gulp sound when drinking ale | Robert | In progress | 200 | Hear the supplied glugg recording once while a standing or seated character tips the mug, including nearby guests. |
-| RPG-220 | Carry wetness and drips out of water | Robert | In progress | 186 | Wade out onto dry land. Soaked legs and boots glisten and drip briefly, then dry. Shallow water leaves the upper body dry. |
-| RPG-221 | Replace rigid red cairn flags | Robert | In progress | 203 | Inspect the small red flags atop stone piles. Cloth stays pinned at the pole while the free edge flows with wind. |
+| RPG-215 | Open Settings from the game menu | Robert | ![Done] | 30 | Press Esc in solo and co-op. Change settings, test display rollback and return to the same session with the correct mouse and pause state. |
+| RPG-216 | Replace placeholder rainfall | Robert | ![Done] | 74 | Loop the supplied `relaxing-rain.mp3` as `rain.ogg` during rain. Verify fades, shelter and the Sound effects slider. |
+| RPG-217 | Replace placeholder river audio | Robert | ![Done] | 195 | Loop the supplied river recording near crossings and fade out as the listener walks away. |
+| RPG-218 | Play the gulp sound when drinking ale | Robert | ![Done] | 200 | Hear the supplied glugg recording once while a standing or seated character tips the mug, including nearby guests. |
+| RPG-220 | Carry wetness and drips out of water | Robert | ![Done] | 186 | Wade out onto dry land. Soaked legs and boots glisten and drip briefly, then dry. Shallow water leaves the upper body dry. |
+| RPG-221 | Replace rigid red cairn flags | Robert | ![Done] | 203 | Inspect the small red flags atop stone piles. Cloth stays pinned at the pole while the free edge flows with wind. |
 | RPG-30 | Settings menu | Robert | ![Done] | 03 | The player can open Settings from the main menu, apply or cancel changes, and see saved preferences after restarting the game. |
 | RPG-31 | Display driver selection (DirectX 12, Vulkan, OpenGL) | Robert | ![Done] | 30 | Settings offers only drivers supported on the current system. Verify that the game uses the selected driver after restart and falls back safely if it becomes unavailable. |
 | RPG-119 | VSync and frame rate limits | Robert | ![Done] | 30 | Let players toggle VSync and select a frame rate cap or Unlimited. With VSync off, measure FPS in a scene that can exceed the cap. Check that the selected cap still applies when VSync is enabled and that both settings survive a restart. |
@@ -207,7 +207,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
-| RPG-219 | Make churches enterable | Robert | In progress | 99 | Walk through the church entrances, explore the interiors and return to the street. Verify collision and shelter on mirrored layouts. |
+| RPG-219 | Make churches enterable | Robert | ![Done] | 99 | Walk through the church entrances, explore the interiors and return to the street. Verify collision and shelter on mirrored layouts. |
 | RPG-89 | Fixed world map and first four connected zones | Robert | ![Done] | 68, 72, 73 | Walk a continuous road through three distinct farmland zones into a fourth, safe sanctuary. Keep zone IDs, names, connections, danger and required landmarks fixed across sessions. Verify different seeds vary the layout, the same seed replays it, and walking back preserves it. Reserve sites for encounters and vendors. |
 | RPG-90 | Modular terrain and biome generation | Robert | ![Done] | 89 | Make terrain, field, water, vegetation and settlement rules configurable per zone. Generate a woodland and a mountain pass alongside the farmland profiles. Verify required crossings, landmark clearances and matching terrain edges over multiple seeds. |
 | RPG-113 | Seeded cave prototype | Linus | ![Done] | 90 | Generate a small connected cave in North Road. Replay and vary the layout by seed, and walk between the surface and every chamber without loading screens or collision gaps. |
@@ -263,12 +263,12 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
-| RPG-209 | Fit the torch flame to the cup | Robert | In progress | 197 | View a carried torch from behind and from the side. The base of the fire fits the metal rim at rest and in motion. |
-| RPG-210 | Apply UI scale to the in-game HUD | Robert | In progress | 188 | Change the scale from 50% to 125%. Gameplay panels and key hints resize around their anchors. The title menu retains its original layout. |
-| RPG-211 | Keep rain visible outside cover | Robert | In progress | 186 | Stand below an arch, gate and awning. Rain falls on exposed ground nearby while the player and sheltered space stay dry. |
-| RPG-212 | Wet NPC clothing in rain | Robert | In progress | 186 | Compare a resident outside in rain with one under a roof. Wet fabric darkens, catches the light and dries under shelter. |
-| RPG-213 | Remove bright distant bloom spots | Robert | In progress | 153 | Look down the road in fog and rain. Distant lamps and effects fade with distance while nearby lights retain a soft glow. |
-| RPG-214 | Lower the staff ready pose | Robert | In progress | 52 | Hold a solo staff upright with separated grips and a low butt. Check movement, guard, attacks and the return to idle. |
+| RPG-209 | Fit the torch flame to the cup | Robert | ![Done] | 197 | View a carried torch from behind and from the side. The base of the fire fits the metal rim at rest and in motion. |
+| RPG-210 | Apply UI scale to the in-game HUD | Robert | ![Done] | 188 | Change the scale from 50% to 125%. Gameplay panels and key hints resize around their anchors. The title menu retains its original layout. |
+| RPG-211 | Keep rain visible outside cover | Robert | ![Done] | 186 | Stand below an arch, gate and awning. Rain falls on exposed ground nearby while the player and sheltered space stay dry. |
+| RPG-212 | Wet NPC clothing in rain | Robert | ![Done] | 186 | Compare a resident outside in rain with one under a roof. Wet fabric darkens, catches the light and dries under shelter. |
+| RPG-213 | Remove bright distant bloom spots | Robert | ![Done] | 153 | Look down the road in fog and rain. Distant lamps and effects fade with distance while nearby lights retain a soft glow. |
+| RPG-214 | Lower the staff ready pose | Robert | ![Done] | 52 | Hold a solo staff upright with separated grips and a low butt. Check movement, guard, attacks and the return to idle. |
 | RPG-173 | Stop footprints glowing with bloom enabled | Robert | ![Done] | 153 | Leave tracks in the snow at Frostgate Pass and toggle bloom. The prints stay visible without a luminous halo and fade naturally in both modes. |
 | RPG-174 | Replace the sped-up walk with a proper jog | Robert | ![Done] | 15, 105 | Hold W at the default pace. Check for bent elbows, a brief airborne phase and footfalls that match travel speed. Compare the jog with walking (V) and sprinting (Shift) on all three classes. |
 | RPG-175 | Reduce the Rogue's floaty jump | Robert | ![Done] | 27 | Compare jumps from the same flat spot. Keep the current peak height while shortening the time in the air and giving the descent more weight. |
@@ -284,6 +284,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-185 | Ensure every sanctuary has a tavern | Robert | ![Done] | 117, 118 | The playtest found no tavern in Ashwick or Dunmourn. Visit both towns and Highhaven across several seeds. In every sanctuary, follow a clear route to a tavern, enter and order ale. |
 
 ## Blockers and playtest notes
+
+**RPG-209 through RPG-222** — [Second playtest](docs/playtest.md#second-playtest) with six bug fixes and eight additions. Verified on the feature branch with Godot 4.8, OpenGL, Vulkan and up to four local co-op clients.
 
 **2 January 2027** — [13 reported bugs](#7-playtest-bugs) cover RPG-173 through RPG-185. The 19 follow-up tasks (RPG-186 through RPG-204) are grouped under [Gameplay mechanics](#4-gameplay-mechanics), [Game systems](#5-game-systems), [Connected world](#connected-world) and [Assets](#6-assets).
 

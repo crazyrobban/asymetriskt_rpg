@@ -2,7 +2,7 @@
 
 Robert, Paul and Linus are building a 3D medieval co-op RPG in Godot. Each player explores the world from an over-the-shoulder perspective.
 
-[Review the January playtest changes and verification steps](docs/playtest.md)
+[Review the January playtest](docs/playtest.md) · [Watch the second pass](docs/screenshots/playtest/second-pass.mp4) · [Try the latest changes](docs/playtest.md#second-playtest)
 
 ## Run the prototype
 
@@ -50,7 +50,7 @@ As a Warrior or Mage, face a low farm fence at arm’s length and tap **Space**.
 
 Sneaking slows you down. The **Sneaking** indicator stays visible until you toggle it off or leave the ground. A Rogue who jumps while sneaking resumes sneaking on landing. Other players see both poses in co-op.
 
-**Esc** releases the mouse and pauses solo play and Combat Practice. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. If the host quits during play, the remaining players [switch hosts](#host-migration).
+**Esc** releases the mouse and pauses solo play. Open [Settings](#settings) to adjust the game without leaving the level. Select **Resume** or press **Esc** again to recapture the mouse. **Quit** returns to the main menu. In co-op, the game continues while your menu is open. Quitting as a guest leaves the party. If the host quits during play, the remaining players [switch hosts](#host-migration).
 
 ### Character, Skills and Spell Book
 
@@ -160,14 +160,14 @@ In solo or co-op, follow the road north through Highhaven’s market and turn ea
 
 ### Settings
 
-Open [Settings](docs/screenshots/settings.png) on the main menu. Choose **Display** or [Effects & audio](docs/screenshots/settings-effects.jpg) with the tabs or **Page Up** and **Page Down**. Use the arrows or click a value to change it. **Apply** saves both tabs to `user://settings.cfg`. **Cancel** or **Esc** discards your changes.
+Open **Settings** from the main menu or press **Esc → [Settings](docs/screenshots/playtest/settings-100.jpg)** during play. In co-op, your changes apply only to your screen and the world keeps moving. Choose **Display** or [Effects & audio](docs/screenshots/settings-effects.jpg) with the tabs or **Page Up** and **Page Down**. Use the arrows or click a value to change it. **Apply** saves both tabs to `user://settings.cfg`. **Cancel** or **Esc** discards your changes.
 
 Changing display mode or resolution opens a [10-second preview](docs/screenshots/display-confirmation.png). Choose **Keep** to save. **Revert**, **Esc** or letting the timer expire restores the previous display and leaves other edits pending.
 
-- **UI window scale** offers 50%, 75%, 100% and 125%. Choose **125%** for the original size. The HUD stays at its usual scale.
+- **In-game UI scale** adjusts the HUD, map, inventory, skill pages and game menu. Choose **50%**, **75%**, **100%** or **125%** (the original size). The title screen and Settings stay full size. [Compare the HUD sizes](docs/playtest.md#second-playtest).
 - **Windowed** resizes the window. **Bordered fullscreen** maximizes it with a frame. **Fullscreen** requests exclusive mode and **Borderless fullscreen** uses desktop fullscreen. Some desktops handle both fullscreen modes identically.
 - With **FSR off**, the resolution setting scales the 3D world in maximized and fullscreen modes. The interface stays at the window or desktop resolution.
-- **[Graphics driver](docs/screenshots/settings-drivers.jpg)** checks the current machine the first time you open it. Pick a verified OpenGL, Vulkan or Windows DirectX 12 backend. **Apply**, then **Restart now** or **Later**. In the editor, stop and run the game again. Reopen the picker to see which driver started.
+- **[Graphics driver](docs/screenshots/settings-drivers.jpg)** checks the current machine the first time you open it. Pick a verified OpenGL, Vulkan or Windows DirectX 12 backend. **Apply**, then **Restart now** or **Later**. During play, **Continue** keeps your session open. The driver changes on the next launch. In the editor, stop and run the game again. Reopen the picker to see which driver started.
 - **VSync** starts on to reduce tearing. **Frame limit** starts at **Unlimited**. Pick a cap from 30 to 240 FPS to reduce GPU work. A lower cap still applies when VSync is on. Launch flags `--max-fps` and `--disable-vsync` take priority for that session.
 - **FSR 2.2** starts **Off**. Choose **Quality** (67%), **Balanced** (59%) or **Performance** (50%) on Forward+ with Vulkan or DirectX 12. Each percentage sets the width and height of the 3D input. The HUD stays at full output resolution. Compare [native](docs/screenshots/fsr-native.webp) and [Quality](docs/screenshots/fsr-quality.webp) in the Amber Hart.
 - You can choose a verified driver and FSR together before restarting. OpenGL keeps your saved preset inactive. In fullscreen, FSR uses the desktop output and replaces the custom 3D resolution. Switch FSR off to restore that resolution and MSAA.
@@ -238,9 +238,9 @@ Edit [the area profiles](levels/world/north_road/biomes.gd) to tune the eight 50
 
 #### Weather on the road
 
-The party shares a seeded forecast. Clear and rainy spells usually last several minutes, with gradual transitions. Exposed gear grows darker and shinier. Puddles collect in low spots and wheel ruts. Watch rain rings on puddles and rivers. Shelter under a roof to let gear dry. The ground stays damp after the shower passes.
+The party shares a seeded forecast. Clear and rainy spells usually last several minutes, with gradual transitions. Exposed gear and [villagers’ clothing](docs/screenshots/playtest/rain-resident.jpg) grow darker and shinier. Puddles collect in low spots and wheel ruts. Watch rain rings on puddles and rivers. Stand under an [awning](docs/screenshots/playtest/awning.jpg) or [gate](docs/screenshots/playtest/rain-gate.jpg) to dry off while rain continues outside. The ground stays damp after the shower passes.
 
-At the bridge in Reedford, move the camera below the waterline to see the underwater tint and hear the sound change. The **Sound effects** slider controls both [rain](tools/environment/rain.py) and [river ambience](tools/environment/river.py).
+At the bridge in Reedford, lower the camera below the surface to see the underwater tint and hear the sound change. Wade through the river and return to land. Your [wet boots and clothes](docs/screenshots/playtest/wading.jpg) drip and dry over about 12 seconds. The **Sound effects** slider controls the recorded [rain](assets/audio/road/rain.ogg), [river](assets/audio/road/river.ogg) and [drinking sound](assets/audio/tavern/glugg.ogg).
 
 For a solo playtest, add `-- --weather=fast` to run six times faster through the forecast. Use `--weather=clear`, `--weather=clouds` or `--weather=rain` to hold one sky. These switches have no effect in co-op.
 
@@ -253,6 +253,8 @@ godot --path . levels/world/north_road/north_road.tscn -- --seed=681 --zone=3 --
 [Watch the 90-second tour](docs/screenshots/sanctuaries.mp4) · [Starting points](docs/screenshots/sanctuary-menu.jpg) · [Art sources](tools/havens/README.md)
 
 Compare the [town entrances](docs/screenshots/compare-streets.jpg), [residents](docs/screenshots/compare-residents.jpg) and [portraits](docs/screenshots/compare-portraits.jpg) side by side on seed 667. As the light fades, the [crows](docs/screenshots/compare-crows.jpg) descend from the rooftops to the roadside.
+
+Walk through the open church doors in [Highhaven](docs/screenshots/playtest/highhaven-nave.jpg), [Ashwick](docs/screenshots/playtest/ashwick-porch.jpg) and [Dunmourn](docs/screenshots/playtest/dunmourn-nave.jpg). The aisle leads to the altar. You can walk back outside through the same doorway.
 
 Use the arrows beside **Visit Tavern** or focus the button and press **Left** or **Right**. Choose the middle button to enter the named town. In co-op the host picks the destination. Everyone shares the road layout and the town clock. Compare the same four players in [Highhaven](docs/screenshots/party-highhaven.jpg), [Ashwick](docs/screenshots/party-ashwick.jpg) and [Dunmourn](docs/screenshots/party-dunmourn.jpg) on seed 806756.
 
@@ -355,7 +357,7 @@ Press **I** and equip a weapon to draw it. Press **H** to stow your gear at the 
 - With a sword, axe or mace and shield, the shield-side foot leads. Hold **right-click** to [raise the guard](docs/screenshots/shield-guard.png).
 - The Rogue uses a reverse grip with one or two daggers. Equip **Dagger** followed by **Off-hand dagger**. All classes cross both blades when blocking.
 - The greatsword sweeps out to the character’s right at rest. Press **H** to [carry it point down](docs/screenshots/weapon-carry.png).
-- A staff uses both hands alone. Equip a sword as well to [move the staff to the left hand](docs/screenshots/weapon-pairs.png). Normal attacks alternate hands for both dual-wield combinations.
+- A solo [staff](docs/screenshots/playtest/staff.jpg) rests upright in both hands with the end just above the ground. Equip a sword as well to [move the staff to the left hand](docs/screenshots/weapon-pairs.png). Normal attacks alternate hands for both dual-wield combinations.
 
 #### Greataxe combat lab
 
@@ -507,7 +509,7 @@ To inflict **Bleed**, land **S + left-click** while the enemy is still prone. Th
 
 [Prone stab](docs/screenshots/prone-stab.png) · [Bleed after recovery](docs/screenshots/bleeding.png) · [Prone timer](docs/screenshots/prone.png) · [Critical hit](docs/screenshots/critical.png)
 
-In the co-op test level, walk eight metres straight ahead from spawn to find a stationary practice raider. The [raider’s health bar](docs/screenshots/party-health.png) appears in the upper right for everyone, even before the first hit. It hides on defeat and returns at full health when the raider respawns three seconds later. The host resolves reported hits for the whole party. Teammates take no damage. Use Combat Practice solo to fight moving opponents.
+In co-op **Combat Practice**, walk eight metres straight ahead from spawn to find a stationary practice raider. The [raider’s health bar](docs/screenshots/party-health.png) appears in the upper right for everyone, even before the first hit. It hides on defeat and returns at full health when the raider respawns three seconds later. The host resolves reported hits for the whole party. Teammates take no damage. Use Combat Practice solo to fight moving opponents.
 
 [All four attacks at half speed](docs/screenshots/directional.mp4) · [Fight an imp](docs/screenshots/slash.mp4) · [Sword windup](docs/screenshots/slash.png) · [Edit the sword in Blender](tools/weapons/README.md)
 
@@ -745,7 +747,7 @@ Instance `loot/loot_chest.tscn` with its origin on the ground. Call `set_open(tr
 2. The host chooses **Host** and selects **Create lobby**. Leave **Automatic port forwarding (UPnP)** enabled for internet play.
 3. Wait for the **Internet** address, then select **Copy invite**. Send the same invite privately to up to three guests. For the same network choose **Local**, or choose **This PC** for multiple instances on one computer.
 4. Each guest selects **Join**, pastes the full invite into the masked field and selects **Join lobby**. Use **Cancel connection** to stop waiting.
-5. Once everyone appears in the roster, the host selects **Start test level** for practice or uses the arrows beside **Visit tavern** to choose [the inn or a sanctuary](#the-three-sanctuaries). You can start with one, two, or three guests. Each player controls one character and camera.
+5. With one to three guests in the [roster](docs/screenshots/playtest/lobby.jpg), choose **Combat Practice** for the shared sparring raider or **The North Road** to start at the southern trailhead with a common world seed. The host can also use **Visit Tavern** to start in [a sanctuary](#the-three-sanctuaries). Each player controls one character and camera.
 6. Check the [party loading screen](docs/screenshots/party-loading.jpg). Each portrait has its own progress bar. Percentages track completed work, so preparing lighting can take longer than building a street. A green **Ready** means that player has drawn the first view. The host releases the party when everyone is ready. [Watch a four-player launch](docs/screenshots/party-loading.mp4).
 
 Press **Esc** during loading to leave. If a guest disconnects, the remaining party can continue. If every guest leaves, the host returns to the lobby. A guest who stops making progress for 90 seconds can time out once the host is ready. If the host leaves before play, guests return to setup. [Host migration](#host-migration) applies once play starts.
@@ -756,7 +758,7 @@ The host controls admission and scene changes. Each client reports its own chara
 
 Each player who enables [UPnP](https://docs.godotengine.org/en/stable/classes/class_upnp.html) requests one UDP mapping and removes it on normal exit. The requested lease is 24 hours, with a permanent mapping fallback for routers that require it. After a crash, check the router for a leftover rule. If the router cannot map the port, local invites still work. Firewalls and upstream NAT can prevent internet connections even if mapping succeeds. There is no relay.
 
-[Watch four players join and use a portal](docs/screenshots/party-preview.mp4) (19 seconds) · [Lobby setup](docs/screenshots/lobby.png) · [Full party](docs/screenshots/lobby-party.png) · [Party HUD](docs/screenshots/coop.png)
+[Watch four players join and use a portal](docs/screenshots/party-preview.mp4) (19 seconds) · [Lobby setup](docs/screenshots/lobby.png) · [Full party](docs/screenshots/playtest/lobby.jpg) · [Party HUD](docs/screenshots/coop.png)
 
 #### Host migration
 
@@ -784,12 +786,17 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | --- | --- |
 | `godot --headless --path . --script tests/settings.gd` | Check the effects preview, Apply, Cancel, display rollback, shadows, volume and persistence across restarts |
 | `godot --path . --audio-driver Dummy --script tests/armor_finishes.gd` | Render every piece with eight dyes, three conditions and the three Very Rare effects. Run with a display. |
-| `godot --path . --audio-driver Dummy --script tests/world_effects.gd` | Measure sharpening at 0, 50 and 100, check light spill and compare HUD pixels. Repeat with `--rendering-method forward_plus --rendering-driver vulkan` for FSR. Append `-- --full-hd` for 1080p. |
+| `godot --path . --audio-driver Dummy --script tests/world_effects.gd` | Measure sharpening at 0, 50 and 100, check light spill and compare HUD pixels. Repeat with `--rendering-method forward_plus --rendering-driver vulkan` for FSR and the isolated bloom regression. Append `-- --full-hd` for 1080p. |
 | `godot --headless --path . --script tests/graphics_drivers.gd` | Check driver filtering, pending changes, startup settings and recovery. Omit `--headless` to test the installed graphics drivers. |
 | `godot --path . --audio-driver Dummy --script tests/frame_limits.gd` | Measure FPS in the solo level with VSync off and on. Run on a display above 30 Hz without forced frame timing. |
 | `godot --headless --path . --script tests/upscaling.gd` | Load invalid and unsupported FSR presets. Repeat on OpenGL to check the disabled selector. |
 | `godot --path . --audio-driver Dummy --rendering-method forward_plus --rendering-driver vulkan --script tests/upscaling.gd -- --full-hd` | Check the actual 3D buffers, compare HUD pixels across presets and restore the original resolution and MSAA. Omit `-- --full-hd` on smaller displays. |
 | `godot --headless --path . --fixed-fps 60 --script tests/weather.gd` | Check 40 forecasts, wet terrain, shelter, cape changes and stamina recovery |
+| `godot --headless --path . --fixed-fps 60 --script tests/rain_street.gd` | Check gate and awning cover, rain outside, puddles and clothing on near and distant residents. |
+| `godot --headless --path . --fixed-fps 60 --script tests/river_weather.gd` | Check wading, drying, river audio, rain, underwater effects and equipment changes. |
+| `godot --headless --path . --fixed-fps 60 --script tests/churches.gd` | Walk into and out of all three churches in both orientations. |
+| `godot --path . --fixed-fps 60 --audio-driver Dummy --script tests/firelight.gd` | Check flame placement and measure the movement of the red pennant. |
+| `godot --headless --path . --script tests/north_road_party.gd -- 4` | Start at the trailhead, compare the seed and spawns, change menus and check independent controls. |
 | `godot --headless --path . --script tests/weather_party.gd -- 2` | Share a forecast between the inn and the street |
 | `godot --headless --path . --script tests/weather_party.gd -- 4` | Check four players, local exposure and a dyed hood and cape during transitions |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all eight terrain sections and both bridges in both directions while tracking camps, vendors and dropped gear |
@@ -797,7 +804,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/inns.gd` | Open both sides of the doors, order and throw mugs in all three towns. |
 | `godot --headless --path . --fixed-fps 60 --script tests/barns.gd` | Check open and locked barns, partial withdrawals, re-entry and spare gear. |
 | `godot --headless --path . --fixed-fps 60 --script tests/vault.gd` | Check both sides of fences, headroom, blocked landings and Rogue jumps. |
-| `godot --headless --path . --fixed-fps 60 --script tests/ui_scale.gd` | Click controls at all four window scales. |
+| `godot --headless --path . --fixed-fps 60 --script tests/ui_scale.gd` | Check the fixed menu, HUD anchors and inventory clicks at all four scales. |
 | `godot --headless --path . --script tests/vault_party.gd -- 3` | Observe both classes vault from a third player’s view. |
 | `godot --headless --path . --script tests/barn_party.gd -- 2` | Compete for a chest with a distant host and verify separate travel kits. |
 | `godot --headless --path . --script tests/host_migration.gd -- 3 barns` | Lose the host during a search. Check that the lock releases and claimed loot stays taken. |
@@ -817,7 +824,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/tavern_party.gd -- 3` | Pause host networking for eleven seconds during arrival, then serve a round and share a table. |
 | `godot --headless --path . --script tests/tavern_party.gd -- 4` | Serve four separate mugs, drink together and release the departing guest’s chair and order mid-round. |
 | `godot --headless --path . --fixed-fps 60 --script tests/world.gd` | Generate three valleys, replay seeds, check reflections and obstacles, then verify surface sounds, fading tracks, wading ripples and dry bridge crossings |
-| `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Fades, pausing, input isolation, Resume and Quit. Omit `--headless` to check mouse capture. |
+| `godot --headless --path . --fixed-fps 60 --script tests/escape_menu.gd` | Pause, Settings, interrupted display previews, Resume and Quit. Omit `--headless` to check mouse capture. |
 | `godot --headless --path . --fixed-fps 240 --script tests/crowd.gd` | Lethal strike in a group, single-hit swings, health bar fallback and retargeting between physics ticks |
 | `godot --headless --path . --fixed-fps 60 --script tests/target_lock.gd` | Acquisition, switching, camera, orbit radius, approach, retreat, dodge, directional hits and release |
 | `godot --headless --path . --fixed-fps 60 --script tests/dodge.gd` | Double taps, stamina, class poses, saved Mage perk, collision and evasion |

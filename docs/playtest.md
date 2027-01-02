@@ -8,6 +8,52 @@ The clip uses the game’s movement and interactions with the HUD hidden and the
 | --- | --- |
 | ![Rogue sprinting along the road](screenshots/playtest/sprint.jpg) | ![Warrior clearing a rail](screenshots/playtest/vault.jpg) |
 
+## Second playtest
+
+[Watch the 19-second preview](screenshots/playtest/second-pass.mp4). This silent clip uses the game’s Forward+ renderer with a moving camera and the HUD hidden. It shows the torch, staff, sheltered market, church interior, dripping boots and cairn flag on seed 681.
+
+Open [the game menu](screenshots/playtest/game-menu.jpg) with **Esc**. Select [Settings → Display](screenshots/playtest/settings-100.jpg) and apply a new **In-game UI scale**. Check the compass, health bars, hotbar, map and inventory. The title menu and Settings keep their original size.
+
+| Highhaven at 50% | The original 125% |
+| --- | --- |
+| ![Small HUD anchored to the screen edges](screenshots/playtest/hud-50.jpg) | ![Full-size HUD with the same view](screenshots/playtest/hud-125.jpg) |
+
+Invite up to three friends. From the [host’s lobby](screenshots/playtest/lobby.jpg), choose **Combat Practice** to fight the shared raider or **The North Road** for a fresh journey. Check that the seed matches for everyone. Opening Settings pauses solo play. In co-op, your friends can keep moving.
+
+| Mage with the staff drawn | Cairn on the mountain road |
+| --- | --- |
+| ![Separated hands and low ferrule](screenshots/playtest/staff.jpg) | ![Gilded red swallowtail on a brass-capped pole](screenshots/playtest/pennant.jpg) |
+
+### Try the weather
+
+Start in Highhaven during a storm.
+
+```sh
+godot --path . levels/world/north_road/north_road.tscn -- --seed=681 --zone=4 --weather=rain
+```
+
+Walk under the gate, then under the [market awning](screenshots/playtest/awning.jpg). Listen for muffled rain and look for dry stone under cover. Compare the sheltered shopkeeper with a passing villager. Enable bloom and look down the road through the fog. Nearby lamps should glow without distant white discs.
+
+| Under the gate | Out in the rain |
+| --- | --- |
+| ![Rain continues outside the dry passage](screenshots/playtest/rain-gate.jpg) | ![A resident in wet clothing in the market](screenshots/playtest/rain-resident.jpg) |
+
+Repeat with `--zone=3 --weather=clear`. Cross the river beside the bridge and stand on the bank. Watch the waterline on your boots and trousers, then wait about 12 seconds for the last drops. Compare with a dry crossing over the bridge.
+
+| After wading | After drying |
+| --- | --- |
+| ![Wet leather and falling drops](screenshots/playtest/wading.jpg) | ![Dry leather on the same boots](screenshots/playtest/boots-dry.jpg) |
+
+Listen to the [rain](../assets/audio/road/rain.ogg) and [river](../assets/audio/road/river.ogg) loops. The recordings use crossfades at the loop points, with a steady section of the longer rain track. Take an ale with **F** and press **G**. Each drink should play the [gulp](../assets/audio/tavern/glugg.ogg) once as the mug tips. Adjust all three with **Sound effects**.
+
+### Walk into a church
+
+Walk straight through the open doors in Highhaven, Ashwick and [Dunmourn](screenshots/playtest/dunmourn-nave.jpg). Follow the runner between the pews to the altar. Turn around and walk out. Seeds 667 and 669 put the buildings on opposite sides of the street.
+
+| Ashwick entrance | Highhaven interior |
+| --- | --- |
+| ![Open doors beneath the priory arch](screenshots/playtest/ashwick-porch.jpg) | ![Pews, candles and a rose window above the altar](screenshots/playtest/highhaven-nave.jpg) |
+
 ## Start in Alder Downs
 
 Select a character in Godot 4.8. Choose **North Road** for a fresh layout or run the following command from the project root to replay the pictured farms.
@@ -29,7 +75,7 @@ One barn starts open and one locked. Press **F** at the [lock](screenshots/playt
 - Hold **W** to jog. Press **V** to [walk without a popup](screenshots/walk-toggle.png). Press **C** to [sneak with the indicator visible](screenshots/sneaking.png). Return to a jog and hold **Shift** to lean into a sprint and spend eight stamina per second. Listen for softer steps as you cross grass, wood and water.
 - Tap **Space** beside a low fence as a Warrior or [Mage](screenshots/playtest/vault-mage.jpg). Both need room above the fence and a clear landing. Try again on open ground as a Rogue. Jump on the first frame after landing to check the faster arc and recovery.
 - Equip [two daggers](screenshots/playtest/paired-guard.jpg) on a Rogue. Hold block, release, then sheathe with **H**. Watch the chest and shoulders rise while the feet stay planted. A cape stirs slightly in the breeze.
-- Try each [UI window scale](screenshots/playtest/settings-100.jpg) under **Settings → Display**. The original size is **125%**. The in-game HUD keeps its own sizing.
+- Try both the compact and standard HUD at each [in-game UI scale](#second-playtest).
 
 ## Follow the weather to Reedford
 
@@ -62,6 +108,8 @@ Run the [regression commands](../README.md#from-a-fresh-clone) after importing t
 ```sh
 godot --headless --path . --fixed-fps 60 --script tests/movement.gd
 godot --headless --path . --fixed-fps 60 --script tests/survey.gd
+godot --headless --path . --fixed-fps 60 --script tests/ui_scale.gd
+godot --headless --path . --fixed-fps 60 --script tests/churches.gd
 godot --headless --path . --fixed-fps 60 --script tests/sanctuary_routes.gd -- 250
 ```
 
@@ -73,12 +121,18 @@ godot --path . --fixed-fps 60 --script tests/crowd_visibility.gd
 godot --path . --fixed-fps 60 --script tests/vegetation.gd
 godot --path . --fixed-fps 60 --script tests/river_weather.gd
 godot --path . --fixed-fps 60 --script tests/firelight.gd
+godot --path . --fixed-fps 60 --script tests/rain_street.gd
+godot --path . --rendering-method forward_plus --script tests/world_effects.gd
 ```
+
+To measure the rain pass, run `godot --path . --disable-vsync --audio-driver Dummy --rendering-method forward_plus --script tests/road_pacing.gd -- --seed=667 --full-hd --weather=rain`. On an RTX 4070 SUPER at 1080p, 95% of the 25,856 running and turning frames took at most 3.52 ms. The longest took 9.43 ms. During separate instant transfers between distant regions, four frames exceeded 33 ms and the slowest took 41.43 ms.
 
 The co-op checks ran two to four Godot processes over loopback on a single Linux PC. Host migration covered a player searching a chest, a tavern visit and travel between regions. Windows and separate internet connections remain untested.
 
 ```sh
 godot --headless --path . --script tests/vault_party.gd -- 3
+godot --headless --path . --script tests/north_road_party.gd -- 4
+godot --headless --path . --script tests/weather_party.gd -- 4
 godot --headless --path . --script tests/tavern_party.gd -- 4
 godot --headless --path . --script tests/host_migration.gd -- 3 barns
 ```
