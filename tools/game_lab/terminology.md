@@ -4,6 +4,18 @@ Use this guide when writing or reviewing editor labels, choices, explanations, p
 
 Write for RPG players with no development experience. **Give each concept a consistent name.** Adapt the surrounding words to the task. For example, in a weapon editor the wielder is the character holding the weapon. In Erik's preview, name Erik when he is the wielder.
 
+## Name fields by their role
+
+When fields hold the same kind of information, name each one by the part it plays. A designer should be able to tell them apart even if the layout changes.
+
+| Task | First field | Second field |
+|---|---|---|
+| Compare the attacker's stamina with the target's | Property to check | Comparison property |
+| Convert slashing damage to frost | Source damage type | Destination damage type |
+| Check whether a skill is affordable | Remaining stamina | Required stamina |
+
+Use **Compare with** to choose the method. Label the input **Comparison value**, **Comparison property** or **Comparison formula** to match that choice. For a range, label both ends **Minimum value** and **Maximum value**. Keep the same roles in previews and error messages.
+
 ## Keep familiar RPG terms
 
 Use **Damage**, **Armour**, **Weight**, **Duration**, **Cooldown**, **Skill**, **Trait**, **Buff** and **Debuff** directly. Show units where they matter. Explain game-specific rules, such as whether an extra hit refreshes a duration.

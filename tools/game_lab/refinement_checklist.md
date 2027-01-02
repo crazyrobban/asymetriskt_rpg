@@ -25,7 +25,7 @@ Before marking an editor complete, try its common and exceptional paths without 
 
 Use these seven checks for each editor. Record the tested owner, example, supported contexts and remaining gaps. See the [editor guide](README.md#editor-completion).
 
-1. **First use.** Answer the usability questions above from the screen, including when a change is saved.
+1. **First use.** Answer the usability questions above from the screen, including when a change is saved. Read similar fields out of order. Can you tell [what each one does](terminology.md#name-fields-by-their-role) from its label alone? Repeat after switching modes.
 2. **Progressive disclosure.** Show essentials, then contextual consequences. Keep advanced configuration collapsed and detailed calculations available on demand.
 3. **Visual consistency.** Pair colour with words, signs or icons. Distinguish beneficial and detrimental changes, errors, warnings, exceptions, links, disabled entries and unavailable choices.
 4. **Editing consistency.** Check Edit, Confirm, Cancel, Save, Publish, Reset, Disable, Re-enable, Remove, Undo and view-only inspection wherever applicable.
@@ -41,7 +41,7 @@ Finish one editor at a time. Use the [usability check](#usability-check-for-ever
 
 - [x] **Errors and warnings** — RPG-172 fixed detached fighter models, equipment, Playtest audio and the unused stacking preview control. Verified clean exits in the modifier and weapon UI tests and direct scene launches. The [cleanup regression test](../../tests/game_lab_cleanup.gd) covers five Iron Great Axe visits and a trip to Playtest and back.
 - [x] Modifiers — [RPG-205 editor checks](#rpg-205-modifier-workflows) complete. Track gameplay integration separately.
-- [ ] Conditions
+- [ ] Conditions — [creation and comparison decisions](#condition-editor-decisions)
 - [ ] Statuses
 - [ ] Triggers
 - [ ] Effects
@@ -1360,6 +1360,24 @@ Step 14 owns the rules for repeated applications of the same status on one targe
 - [ ] Freeze a solo player and let poison kill the last enemy. With no allies or escape resources, confirm control returns within the configured maximum. Repeat with a disconnected grabber, an interrupted grab animation and a missing get-up event.
 - [ ] Alternate five frost mages with stun and petrification sources, then leave the target inside a persistent frost field. Check that the player can move during the recovery interval, leave the field and resume normal actions. Verify the deadline survives refreshes and extended duration bonuses.
 - [ ] Test host migration during a restriction and reconnect during recovery. Preserve time remaining, group history and immunity on the new host. Compare both clients' release times and confirm no full-duration restart, stuck input or duplicate release reward.
+
+## Condition editor decisions
+
+These are agreed design choices. Keep the checks open until verified in the editor.
+
+### 1. Find a property or an existing condition
+
+- [ ] Offer relevant subjects, group properties by subject, and support immediate search with configured synonyms. Let designers find a reusable condition in the same place.
+- [ ] Show short explanations, examples from selected definitions, compatible comparisons and units. Explain missing context without blocking creation. Expand new checks for editing and generate a readable sentence.
+- [ ] Share property discovery, filtering, descriptions and numerical inputs with Modifiers. Discover new compatible properties automatically. Conditions may read properties that modifiers cannot change.
+
+### 2. Compare values
+
+- [ ] Offer comparisons appropriate to the property. Default numerical checks to a specific value. Select the unit automatically, offer points and percentages where meaningful and explain whether boundary values count.
+- [ ] Offer compatible comparison properties. Use **Property to check** and **Comparison property** when comparing two stats. Adapt [field names](terminology.md#name-fields-by-their-role) to the selected method.
+- [ ] Show both example values, update immediately when either changes, explain the result and quantify the required change where possible. Distinguish an unmet requirement from a missing input.
+- [ ] Keep optional calculations collapsed. Remember unfinished inputs within the edit, warn before discarding incompatible choices and generate a readable requirement.
+- [ ] Reuse the formula engine for calculated comparisons. Evaluation must only read inputs. With 30 stamina and a Heavy Attack cost of 24, requiring twice the cost gives a threshold of 48 and a shortfall of 18. Verify that Erik's stamina and the skill cost remain unchanged.
 
 ## Tags and property checks in conditions
 
