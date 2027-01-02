@@ -6,6 +6,22 @@ Step 12A.1 (RPG-163) covers definition selection and its first use in modifiers.
 
 **Example.** Erik equips Frostbite. A modifier selects Heavy attack once even if both an explicit choice and a tag match. A separate ring that grants its own bonus remains independent. When Ice Nova eventually finds enemies in an area, a world query will supply the candidates. Each hit can then apply Chilled. Chilled will own repeat applications on each enemy. A stacking group will compare the resulting slow with other slows.
 
+## Shared random selection
+
+**Agreed architecture, pending implementation.** A group provides named members. A selection filters candidates. Each requesting rule owns its draw count, duplicate policy and weights. The shared draw logic chooses from the eligible candidates. The requesting system decides how to use the result.
+
+For example, Erik's proficiency reward and a berserker generation rule can use the same group of great axe techniques. Changing the chance of Whirlwind for the berserker leaves Erik's reward chances unchanged.
+
+| Weight method | What the designer controls |
+|---|---|
+| Equal chance | Default. Each eligible entry gets the same weight. |
+| Calculated weight | Choose a property, stat or formula to calculate each eligible entry's weight, including new matches. |
+| Individual weight | Assign weights directly or override a calculated weight for one entry. Reset it to follow the rule again. |
+
+Use the same controls wherever designers configure a draw. Show each effective weight and its chance on the first draw. With weights of 80 and 40, the two chances are about 66.7% and 33.3%. Recalculate after each pick without replacement. Keep exclusions and guaranteed rewards visible. Offer a repeatable example without changing saved data.
+
+The [current proficiency implementation](../../game_data/proficiency.gd) still uses skill pools and falls back to the skill's AI weight. Follow the [migration checks](refinement_checklist.md#shared-random-selection) before retiring pools.
+
 ## Twelve decisions
 
 1. **Share selection rules.** **Now** the [shared evaluator](../../game_data/selection_rules.gd) accepts candidates and context. [Modifiers](../../game_data/modifier_targets.gd) keep activation, source restrictions, direction and move slots. Use specialised providers for contributions, event recipients and world targets as their systems arrive. A provider decides where to look. A rule decides which candidates qualify.

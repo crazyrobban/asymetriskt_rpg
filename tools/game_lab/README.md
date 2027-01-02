@@ -239,6 +239,8 @@ The preview still uses the great axe rig. Grip and method choices help organise 
 
 ## Set up proficiency rewards
 
+**Current workflow.** Skill pools still supply candidates and weights. The [planned shared random selection system](selection_and_targeting.md#shared-random-selection) will let each reward rule set its own chances independently of AI preferences.
+
 Open **Game Data → Proficiency** or run `godot --path . tools/game_lab/game_lab.tscn -- --proficiency`.
 
 1. Select [Standard weapons](../../docs/screenshots/game-lab-proficiency.png). Try **Generate example** with a score of 10 for one random skill or 90 for three. This preview uses the profile’s pool. The preview in a weapon editor also checks the weapon’s own pool and excludes moves it already has.

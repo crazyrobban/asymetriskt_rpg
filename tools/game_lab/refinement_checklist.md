@@ -82,6 +82,14 @@ The editor order is still open for Resources. Use the existing stat and modifier
 - [ ] Discuss whether Frostbite’s durability and effectiveness should use the shared resource system. Keep the [agreed item behaviour](#item-durability) as the comparison criteria.
 - [ ] Decide whether a resource can temporarily exceed its maximum. Compare giving Erik stamina above his current limit with temporarily raising that limit.
 
+### Shared random selection
+
+- [ ] Follow the [weight ownership rules](selection_and_targeting.md#shared-random-selection). Use groups and selections for candidates and eligibility. Keep weights, count and duplicate policy on each requesting rule. Use one draw implementation for previews and gameplay.
+- [ ] Share the Game Lab controls for **Equal chance** (default), **Calculated weight** from a property, stat or formula, and **Individual weight**. Test a new match, a manual exception to a calculation and resetting the exception.
+- [ ] Show actual first-draw chances without requiring weights to total 100. Offer **Generate example** and **Reset weights**. Check zero weights, no eligible choices, too few candidates, draws with and without replacement and reproducibility with the same seed and inputs.
+- [ ] Use the same great axe techniques for Erik's proficiency and berserker generation. Change Whirlwind's weight in one rule and verify the other rule is unchanged. Check that changing AI preferences leaves both distributions unchanged.
+- [ ] Migrate existing skill pools before retiring their Library entry. Preserve members, references and effective weights, including inherited values and the current AI fallback. Preserve guaranteed skills, equipped skill exclusions and priority across overlapping pools. Check save, reload and isolated publication.
+
 ## Proposed implementation priorities
 
 See the [project dependency review](../../GAME_SYSTEM_DEPENDENCIES.md#recommended-sequence) for the suggested order across systems, separate co-op task dependencies and checks for reuse. The numbered steps and audit below remain the agreed sequence.
@@ -147,7 +155,7 @@ Complete this audit after Step 12 and before starting Phase 3. Keep the existing
 - [ ] 14. Implement independent [statuses](#status-editor-and-control-restrictions), including [stacking and reapplication](#status-stacking-and-reapplication), removal, control limits and interactions.
 - [ ] 15. Finish traits, including activation conditions, [trait parameters](#configurable-trait-parameters-and-inheritance) and local adjustments. Complete the [checks before creating game content](#before-creating-game-content).
 - [ ] 16. Implement passive skills and [migrate perks](#future-migration-from-perks). Preserve Riposte's ID and single stamina reward when renamed Parry Recovery.
-- [ ] 17. Extend active skills, application rules, proficiency and skill pools. Try Frozen Cleave alongside existing Frost Nova.
+- [ ] 17. Extend active skills, application rules and proficiency. Follow the [shared random selection checks](#shared-random-selection) for skill rewards. Try Frozen Cleave alongside existing Frost Nova.
 - [ ] 18. Generalise materials and equipment calculations. Test a Mithril weapon and [armour protection](#armour-protection-and-structural-damage).
 
 ### Phase 4 — Interface and creation
@@ -1734,7 +1742,7 @@ RPG-169 implements the first [weapon editor walkthrough](README.md#try-the-iron-
 ### Available skills and default assignments
 
 - [ ] Use the moveset for default slot assignments. In **Weapons → Skills**, list **Additional granted skills** separately and offer **+ Grant skill** without requiring a slot. Try granting Frozen Cleave and Ice Nova through Frostbite. Neither grant should change the moveset.
-- [ ] Apply the same rules to all skill sources, including equipment, classes, traits, progression and temporary statuses. Add a grant to **Available skills** when its source becomes active. Keep **Skill pools** for choosing progression rewards. Show each skill once with every source listed.
+- [ ] Apply the same rules to all skill sources, including equipment, classes, traits, progression and temporary statuses. Add a grant to **Available skills** when its source becomes active. Keep [progression reward draws](#shared-random-selection) separate from active grants. Show each skill once with every source listed.
 - [ ] Let the player choose a compatible slot. Gaining a skill leaves existing valid assignments untouched. Equip Frostbite, check that Frozen Cleave is available for both Overhead and Special, then assign it to one of them using the [move and swap rules](#moving-and-swapping-skills).
 - [ ] When a source is lost, remove only its grant. Check that an independently learned copy or another active grant keeps the skill available, subject to its requirements. Test a status expiring and a trait being removed as well as a weapon change.
 - [ ] Remember assignments per weapon loadout. If an assigned skill becomes unavailable, restore the previous compatible and available choice, then try the moveset default. If neither works, show an empty slot and explain why. Re-equip Frostbite and restore its valid choices without duplicating skills.
@@ -2309,7 +2317,7 @@ Use **AI & Behaviour** to test a scoring system (utility AI). Priorities decide 
 | Systems | Effects | Effects, statuses, modifiers |
 | Systems | Logic | Conditions, triggers, requirements |
 | Systems | Combat | Movesets, Chain Builder, combat rules |
-| Systems | Progression | Proficiency profiles, skill pools, levelling |
+| Systems | Progression | Proficiency profiles, [skill rewards](#shared-random-selection), levelling |
 | Systems | Calculations | Formulas, calculation profiles, stacking groups, limits, diminishing returns |
 | Systems | Economy | Currencies, valuation, merchant rules |
 | Assets | 3D Models | Model library, placeholders, attachment points |

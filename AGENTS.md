@@ -45,6 +45,8 @@ For a new mechanic or a significant extension, cover these seven questions in th
 
 For [selection and targeting](tools/game_lab/selection_and_targeting.md), let providers supply candidates and context, shared rules select them and the consuming mechanic act on the result. Keep live state off shared definitions. Use Godot for spatial queries when a consumer needs them. Preserve independent grants even when they refer to the same definition.
 
+For [random selection](tools/game_lab/selection_and_targeting.md#shared-random-selection), keep weights, draw count and duplicate policy on the individual rule requesting the draw. Groups define membership and selections determine eligibility. Share the draw logic and Game Lab controls for equal chances, calculated weights and individual overrides. Keep AI preferences independent of reward chances.
+
 ### Game Lab designer control
 
 The designer stays in control. A designer should be able to tell what they are editing, what they can do, how and why to do it, who else is affected, what changed, why something did not work and how to undo it without consulting a manual. This takes precedence over individual layout conventions.
