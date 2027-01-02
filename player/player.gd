@@ -155,7 +155,7 @@ func refresh_gear() -> void:
 
 
 func can_prepare_spell() -> bool:
-	return door != null and not hands_busy and health > 0 and mana > 0 \
+	return door != null and not hands_busy and not climb.active and health > 0 and mana > 0 \
 			and not dodge.active and attack.progress >= 1.0
 
 
@@ -412,8 +412,13 @@ func _physics_process(delta: float) -> void:
 	var axis := Vector2.ZERO
 	if _controls_enabled and not focusing:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	if model.base_class == "Rogue" and climb.advance(self, delta, axis,
-			_controls_enabled and _window_focused and not hands_busy and health > 0):
+	var can_traverse := _controls_enabled and _window_focused and not hands_busy and health > 0
+	var traversing := false
+	if model.base_class == "Rogue":
+		traversing = climb.advance(self, delta, axis, can_traverse)
+	else:
+		traversing = climb.vault(self, delta, axis, can_traverse and not spell_ready)
+	if traversing:
 		attack.advance(delta)
 		_climbing_motion(delta)
 		return
@@ -505,7 +510,7 @@ func _physics_process(delta: float) -> void:
 			reset_physics_interpolation()
 	if is_on_floor():
 		jumping = false
-	elif jumping and not striking and not dodge.active and not is_blocking and _controls_enabled \
+	elif jumping and model.base_class == "Rogue" and not striking and not dodge.active and not is_blocking and _controls_enabled \
 			and not hands_busy and health > 0 and attack.progress >= 1.0:
 		climb.contact(self, horizontal)
 		if climb.active:

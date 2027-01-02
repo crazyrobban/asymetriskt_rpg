@@ -237,7 +237,9 @@ func fence_at(field: Rect2) -> void:
 			fence.box(Vector3(pos, 3.53, z), Vector3(0.16, 1.26, 0.16), OAK)
 		for h in [3.42, 3.87]:
 			fence.box(Vector3(field.get_center().x, h, z), Vector3(field.size.x, 0.13, 0.11), WOOD)
-		Geo.solid(_root, Vector3(field.get_center().x, 3.5, z), Vector3(field.size.x, 1.1, 0.16), "Fence")
+		var rail := Geo.solid(_root, Vector3(field.get_center().x, 3.5, z),
+				Vector3(field.size.x, 1.1, 0.16), "Fence")
+		rail.add_to_group(&"vaultable")
 	fence.place(_root, "FarmRails")
 
 
