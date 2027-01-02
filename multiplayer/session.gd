@@ -19,7 +19,8 @@ const Progression := preload("res://characters/progression.gd")
 const Subclasses := preload("res://characters/subclasses.gd")
 const Mapping := preload("res://multiplayer/port_mapping.gd")
 const Migration := preload("res://multiplayer/host_migration.gd")
-const STOPS := preload("res://levels/world/north_road/biomes.gd").STOPS
+const Biomes := preload("res://levels/world/north_road/biomes.gd")
+const STOPS := Biomes.STOPS + [Biomes.TRAILHEAD]
 const MAX_PLAYERS := 4
 const TIMEOUT := 12.0
 const LOAD_TIMEOUT_MS := 90000
@@ -290,15 +291,15 @@ func _sync_roster(roster: Dictionary, plan: Dictionary) -> void:
 	changed.emit()
 
 
-func launch(visit_tavern := false, town := "") -> void:
-	if town not in STOPS or (not visit_tavern and not town.is_empty()):
+func launch(travel := false, town := "") -> void:
+	if town not in STOPS or (not travel and not town.is_empty()):
 		return
 	if hosting and state == State.READY:
 		_peer.refuse_new_connections = true
 		for id in _pending.keys():
 			_peer.disconnect_peer(id)
 		_pending.clear()
-		var road_seed := randi_range(1, 999999) if visit_tavern else 0
+		var road_seed := randi_range(1, 999999) if travel else 0
 		for id in players:
 			if id != 1:
 				_enter_level.rpc_id(id, road_seed, town)

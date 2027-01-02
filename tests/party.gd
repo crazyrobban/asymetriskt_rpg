@@ -153,7 +153,11 @@ func host() -> void:
 
 
 func start_destination() -> void:
-	lobby.get_node("%Action").pressed.emit()
+	var practice: Button = lobby.get_node("%Action")
+	if practice.text != "Combat Practice" or not lobby.get_node("%NorthRoad").is_visible_in_tree():
+		fail("The host is missing a destination")
+		return
+	practice.pressed.emit()
 
 
 func report_success() -> void:
@@ -173,8 +177,8 @@ func guest(nickname: String, invite: String) -> void:
 		print("PASS: fifth player refused")
 		quit()
 		return
-	if session.state != Session.State.READY:
-		fail("Could not join")
+	if session.state != Session.State.READY or lobby.get_node("%NorthRoad").is_visible_in_tree():
+		fail("Could not join as a guest")
 		return
 	await session.started
 	await check_world()

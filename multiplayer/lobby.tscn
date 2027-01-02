@@ -256,7 +256,7 @@ offset_bottom = 625.0
 theme_override_fonts/font = ExtResource("5")
 theme_override_font_sizes/font_size = 22
 
-[node name="Tavern" type="Button" parent="Screen"]
+[node name="NorthRoad" type="Button" parent="Screen"]
 unique_name_in_owner = true
 visible = false
 offset_left = 327.0
@@ -265,6 +265,18 @@ offset_right = 570.0
 offset_bottom = 625.0
 theme_override_fonts/font = ExtResource("5")
 theme_override_font_sizes/font_size = 22
+text = "The North Road"
+tooltip_text = "Begin the journey together in the Goldfields."
+
+[node name="Tavern" type="Button" parent="Screen"]
+unique_name_in_owner = true
+visible = false
+offset_left = 327.0
+offset_top = 639.0
+offset_right = 570.0
+offset_bottom = 682.0
+theme_override_fonts/font = ExtResource("5")
+theme_override_font_sizes/font_size = 19
 text = "Visit tavern"
 tooltip_text = "Travel together to the Amber Hart in Highhaven."
 

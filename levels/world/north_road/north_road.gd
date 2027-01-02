@@ -257,6 +257,9 @@ func _start_position() -> void:
 	if _start_at_inn() or not sanctuary.is_empty():
 		spawn.origin = arrival(party_index)
 		player.orbit.rotation.y = tavern.rotation.y if sanctuary.is_empty() else 0.0
+		if sanctuary == Route.Biomes.TRAILHEAD:
+			var z := -Route.START
+			player.orbit.rotation.y = atan2(plan.road_x(z) - plan.road_x(z - 3), 3)
 	elif cave_start:
 		spawn.origin = plan.cave.entrance + Vector3.LEFT * 8.0
 		# The approach slopes away from the cave mouth on some seeds.
@@ -282,6 +285,11 @@ func _start_position() -> void:
 func arrival(index: int) -> Vector3:
 	if sanctuary.is_empty():
 		return tavern.arrival(index)
+	if sanctuary == Route.Biomes.TRAILHEAD:
+		var point := plan.route_point(-Route.START)
+		point.x += (index - 1.5) * 1.22
+		point.y = plan.height(point.x, point.z)
+		return point
 	return plan.sanctuary_approach(sanctuary, index)
 
 
