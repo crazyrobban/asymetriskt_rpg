@@ -94,13 +94,24 @@ func check_world() -> void:
 		Input.action_press("move_forward")
 	await create_timer(0.47).timeout
 	Input.action_release("move_forward")
+	# Pose updates are interpolated on a different channel from test RPCs.
+	# Everyone must observe the walk before anyone moves on to the doors.
+	if not session.hosting:
+		var wait := create_timer(2.0)
+		while lobby.companions[1].position.distance_to(inn.arrival(0)) < 0.56:
+			if wait.time_left <= 0.0:
+				fail("Peer %d never saw the host walk on seed %d" % [index, lobby.level.world_seed])
+				return
+			await process_frame
+	var moved := player.position.distance_to(start)
+	if session.hosting != (moved > 0.72) or session.hosting == is_equal_approx(yaw, player.orbit.rotation.y):
+		fail("Coupled input on seed %d, peer %d moved %.3f m and turned %.3f" % [
+				lobby.level.world_seed, index, moved, player.orbit.rotation.y - yaw])
+		return
 	if not await sync_pose("independent walk"):
 		return
-	if tab.coins[mine] != Tab.PURSE or not tab.mugs.is_empty() \
-			or session.hosting != (player.position.distance_to(start) > 0.72) \
-			or session.hosting == is_equal_approx(yaw, player.orbit.rotation.y) \
-			or (not session.hosting and lobby.companions[1].position.distance_to(inn.arrival(0)) < 0.56):
-		fail("Remote sale or coupled input")
+	if tab.coins[mine] != Tab.PURSE or not tab.mugs.is_empty():
+		fail("Sale outside the tavern")
 		return
 	await _place(Vector3(0, 0, 6.56))
 	if not await sync_pose("at the doors"):
