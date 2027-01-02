@@ -155,8 +155,8 @@ func _ready() -> void:
 	surface(Rect2(0, 660, 1280, 60), Color("142332"))
 	discard_button = button(self, Rect2(12, 672, 97, 35), "Discard", discard)
 	status = label(self, Rect2(122, 662, 291, 54), "", 13, DIM)
-	toggle = button(self, Rect2(419, 672, 98, 35), "Extend", func(): view([1,0,3,2][view_mode]))
-	full = button(self, Rect2(524, 672, 120, 35), "Full screen", func(): view([3,2,1,0][view_mode]))
+	toggle = button(self, Rect2(419, 672, 98, 35), "Extend", func(): view(Navigation.Panels.mode(not side.visible,column.visible)))
+	full = button(self, Rect2(524, 672, 120, 35), "Full screen", func(): view(Navigation.Panels.mode(side.visible,not column.visible)))
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	last_weapon = button(self, Rect2(652, 672, 238, 35), "", func(): jump(weapon, "Moveset"))
 	last_weapon.clip_text = true
@@ -499,6 +499,7 @@ func redraw_all() -> void:
 
 
 func view(mode: int) -> void:
+	weapon_nav.sync_pins()
 	view_mode = mode
 	column.visible = mode in [0,1]
 	side.visible = mode in [0,3]

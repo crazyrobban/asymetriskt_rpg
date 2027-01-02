@@ -22,6 +22,22 @@ Before marking an editor complete, try its common and exceptional paths without 
 - Why isn't something working?
 - How do I undo or reset my changes?
 
+### Navigation panels across Game Lab
+
+Use this pattern wherever a designer moves from a category through a list to an editor. The [weapon editor](README.md#try-the-iron-great-axe-editor) is the first implementation. Verify each applicable behaviour when integrating another editor. Keep navigation choices local to the session and separate from content, undo history and publication.
+
+1. Choosing a category collapses the unpinned Library and shows the entry list.
+2. Choosing an entry collapses unpinned navigation panels and keeps the editor visible.
+3. Keep a clearly labelled button for each panel available in the editor, including when both are closed.
+4. Allow either panel or both to stay pinned. Make the current state and how to unpin clear.
+5. Remember pin and section preferences for the current session. A temporary view change preserves those choices.
+6. Reopening a panel restores search, filters and scroll position. Filtering alone must leave the open draft intact.
+7. Switching entries keeps the current editor section when available. Resolve unsaved edits before switching.
+8. Give the Field Guide space automatically when it fits. When space is tight, let the designer show it and restore the previous layout.
+9. Allow each editor menu group to collapse independently. Keep the current page open and show a change marker on collapsed groups with edits.
+
+- [ ] Apply the relevant checks to each subsequent editor during its [completion review](#standard-editor-completion-process). Verify with a list long enough to scroll, a filtered list and a pending edit.
+
 ### Standard editor completion process
 
 Use these seven checks for each editor. Record the tested owner, example, supported contexts and remaining gaps. See the [editor guide](README.md#editor-completion).
@@ -1677,6 +1693,8 @@ Start with the item or skill the designer is working on. A local entry belongs t
 | Block, parry, additional attacks, traits, modifiers and special effects | Optional. A weapon can work without granting these abilities. |
 
 ### Weapon editor navigation
+
+- [x] RPG-208. Verify the [nine navigation behaviours](#navigation-panels-across-game-lab) in Weapons. Try editing one weapon, pinning the list to compare Damage and reopening a filtered, scrolled list. See the [interaction test](../../tests/game_lab_weapon_navigation.gd).
 
 - [x] RPG-207. Click a weapon in the Game Data list to edit it directly. Keep the Library, weapon search, filters and main tabs accessible. Verify switching weapons with changes, staying after a failed save, restoring panels and opening Requirements. See the [rendered walkthrough](README.md#try-the-iron-great-axe-editor) and [list interaction test](../../tests/game_lab_weapon_navigation.gd).
 

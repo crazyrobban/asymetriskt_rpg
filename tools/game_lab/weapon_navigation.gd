@@ -10,13 +10,21 @@ var prompt := ConfirmationDialog.new()
 var library_button: Button
 var list_button: Button
 var guide_button: Button
-var previous_mode := 0
+var panels := preload("res://tools/game_lab/navigation.gd").Panels.new()
+var library_pin: Button
+var list_pin: Button
+var browser := {}
+var last_section := ""
+var previous_mode := -1
 var queued := ""
 
 
 func setup(source, builder) -> void:
 	desk = source
 	editor = builder
+	library_pin = _pin_button(desk.side,132,true)
+	list_pin = _pin_button(desk.column,127,false)
+	sync_pins()
 	desk.add_child(prompt)
 	prompt.get_ok_button().text = "Save and continue"
 	prompt.get_cancel_button().text = "Keep editing"
@@ -31,12 +39,65 @@ func setup(source, builder) -> void:
 		if active: _detach())
 
 
+func _pin_button(parent: Control, x: int, library: bool) -> Button:
+	var pin: Button = desk.button(parent,Rect2(x,6,69,32),"",func():
+		if library: panels.library_pinned = not panels.library_pinned
+		else: panels.list_pinned = not panels.list_pinned
+		sync_pins())
+	pin.name = "PinLibrary" if library else "PinWeapons"
+	pin.focus_mode = Control.FOCUS_ALL
+	pin.add_theme_font_size_override("font_size",13)
+	return pin
+
+
+func sync_pins() -> void:
+	if not library_pin: return
+	var enabled: bool = desk.category=="Weapons" and not desk.characters
+	desk.title_label.size.x = 110 if enabled else 183
+	for pin in [library_pin,list_pin]:
+		pin.visible = enabled
+		var library: bool = pin==library_pin
+		var pinned: bool = panels.library_pinned if library else panels.list_pinned
+		var panel := "Library" if library else "weapon list"
+		pin.text = "Unpin" if pinned else "Pin"
+		pin.accessibility_name = pin.text+" "+panel
+		pin.tooltip_text = ("Let the "+panel+" close on your next selection." if pinned else "Keep the "+panel+" open when you make a selection this session.")
+		desk.tint(pin,pinned)
+
+
+func _remember_browser() -> void:
+	browser = {"id":desk.selected,"query":desk.query,"grip":desk.grip_filter.selected,
+		"combat":desk.combat_filter.selected,"type":desk.weapon_filter_id,
+		"scroll":desk.list.get_v_scroll_bar().value}
+
+
+func _restore_browser() -> void:
+	desk.browse("Weapons")
+	if not browser: return
+	desk.query = browser.query
+	desk.search.text = browser.query
+	desk.grip_filter.select(browser.grip)
+	desk.combat_filter.select(browser.combat)
+	desk.weapon_filter_id = browser.type if desk.book.rows.has(browser.type) else ""
+	desk.choose(browser.id if desk.book.rows.has(browser.id) else "")
+
+
 func category(kind: String) -> void:
-	if active:
-		if kind != "Weapons": leave(desk.browse.bind(kind))
+	if kind != "Weapons":
+		if active: leave(desk.browse.bind(kind))
+		else:
+			if desk.category=="Weapons": _remember_browser()
+			desk.browse(kind)
 		return
-	desk.browse(kind)
-	if kind == "Weapons" and desk.selected: open(desk.selected)
+	if active:
+		_show(panels.after_category())
+		return
+	var returning: bool = desk.category!="Weapons" and not browser.is_empty()
+	if desk.category!="Weapons": _restore_browser()
+	if desk.selected: open(desk.selected,last_section,false,panels.after_category())
+	else: desk.view(panels.after_category())
+	# Selecting and opening both rebuild the list. Restore after the last rebuild.
+	if returning: desk.list.get_v_scroll_bar().set_deferred("value",browser.scroll)
 
 
 func create(action: String) -> void:
@@ -67,18 +128,22 @@ func _activate() -> void:
 	queued = ""
 	if not desk.visible or desk.category != "Weapons" or id not in desk.keys: return
 	if active:
-		if editor.id == id: return
+		if editor.id == id:
+			_show(panels.after_selection())
+			return
 		desk.list.deselect_all()
 		var current: int = desk.keys.find(editor.id)
 		if current >= 0: desk.list.select(current)
-		leave(open.bind(id,editor.group))
-	else: open(id)
+		leave(open.bind(id,editor.group,false,-1,desk.list.get_v_scroll_bar().value))
+	else: open(id,last_section)
 
 
-func open(id: String, section := "", from_details := false) -> void:
+func open(id: String, section := "", from_details := false, mode := -1, offset := -1.0) -> void:
 	if active or not desk.book.rows.has(id): return
 	return_to_details = from_details
+	if offset < 0: offset = desk.list.get_v_scroll_bar().value
 	if not from_details: desk.choose(id)
+	desk.list.get_v_scroll_bar().set_deferred("value",offset)
 	editor.start(desk.book,"Weapons",id)
 	if section and section in editor.markers: editor.open_group(section)
 	active = true
@@ -95,7 +160,7 @@ func open(id: String, section := "", from_details := false) -> void:
 	var tools: Button = editor.button(editor.stage,Rect2(250,670,131,39),"Library tools",func(): leave(_tools.bind(editor.id)))
 	tools.tooltip_text = "Inspect this weapon, undo changes, review drafts or publish."
 	for b in [library_button,list_button,guide_button,tools]: b.focus_mode = Control.FOCUS_ALL
-	_layout()
+	_show(panels.after_selection() if mode<0 else mode)
 
 
 func _tools(id: String) -> void:
@@ -136,15 +201,21 @@ func _finish() -> void:
 
 
 func _detach() -> void:
+	_remember_browser()
+	if editor.group in editor.markers: last_section = editor.group
 	active = false
+	desk.view(0)
 	editor.mouse_filter = Control.MOUSE_FILTER_STOP
 	editor.stage.mouse_filter = Control.MOUSE_FILTER_STOP
 	editor.background.show()
 	desk.inspector.show()
 	desk.redraw_all()
+	desk.list.get_v_scroll_bar().set_deferred("value",browser.scroll)
 
 
 func saved(id: String) -> void:
+	var mode: int = desk.view_mode
+	var restore := previous_mode
 	var section: String = editor.group
 	var next := pending
 	pending = Callable()
@@ -157,21 +228,31 @@ func saved(id: String) -> void:
 		return
 	# A rename or a change of weapon type can invalidate the current filter.
 	if not desk._matches_gear(id): desk.jump(id)
-	open(id,section)
+	open(id,section,false,mode,browser.scroll)
+	previous_mode = restore
+	_layout()
 	editor.notice.text = "Saved to the project library. Publish separately to update the game."
 
 
-func _toggle(library: bool) -> void:
-	desk.view([1,0,3,2][desk.view_mode] if library else [3,2,1,0][desk.view_mode])
+func _show(mode: int) -> void:
+	previous_mode = -1
+	desk.view(mode)
 	_layout()
+
+
+func _toggle(library: bool) -> void:
+	var side: bool = desk.side.visible
+	var column: bool = desk.column.visible
+	_show(panels.mode(not side if library else side,column if library else not column))
 
 
 func _guide() -> void:
-	if desk.view_mode == 2: desk.view(previous_mode)
+	if previous_mode >= 0:
+		_show(previous_mode)
 	else:
 		previous_mode = desk.view_mode
 		desk.view(2)
-	_layout()
+		_layout()
 
 
 func _place(control: Control, rect: Rect2) -> void:
@@ -195,13 +276,7 @@ func _layout() -> void:
 	_place(editor.notice,Rect2(395,662,482,55))
 	_place(editor.menu_panel,Rect2(left,56,width,602))
 	_place(editor.menu,Rect2(left+3,63,width-6,539))
-	var pages: Control = editor.menu.get_child(0)
-	pages.custom_minimum_size.x = width-24
-	for item in pages.get_children():
-		item.size.x = width-27
-		if item is Button:
-			item.clip_text = true
-			item.add_theme_font_size_override("font_size",12 if width<200 else 13)
+	editor.fit_menu()
 	_place(editor.scope.shared_button,Rect2(left+5,609,width-10,40))
 	editor.scope.shared_button.add_theme_font_size_override("font_size",12 if width<200 else 14)
 	editor.scope.shared_button.clip_text = true
@@ -214,6 +289,9 @@ func _layout() -> void:
 	_place(editor.scroll,Rect2(mid,131,624,516))
 	_place(guide_button,Rect2(end-150,74,137,37))
 	editor.guide.visible = full
+	guide_button.visible = not full or previous_mode >= 0
 	guide_button.text = "Restore panels" if full else "Field guide  ›"
+	library_button.tooltip_text = "Show or hide the Library. Pin it to keep it open after selecting a category."
+	list_button.tooltip_text = "Show or hide the weapon list. Pin it to compare weapons side by side with the editor."
 	library_button.text = "‹  Library" if desk.side.visible else "Library  ›"
 	list_button.text = "‹  Weapons" if desk.column.visible else "Weapons  ›"

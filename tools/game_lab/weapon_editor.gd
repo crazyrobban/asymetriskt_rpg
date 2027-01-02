@@ -67,7 +67,7 @@ func _nav() -> void:
 	if is_type:
 		for key in ["Ranged combat","Magic"]:
 			if Gear.active(work,id,key): sections.ADDITIONAL.append(key)
-	_menu(sections)
+	_menu(sections,not is_type)
 
 
 func _changed_profiles() -> Array:
@@ -121,6 +121,7 @@ func _marks() -> void:
 		b.text = "  " + _page_label(title) + ("    •" if dirty else "")
 		tint(b, group == title)
 		if group != title: b.add_theme_stylebox_override("normal", style(PANEL, 4, 3))
+	_refresh_headers()
 
 
 func _begin_design() -> void:

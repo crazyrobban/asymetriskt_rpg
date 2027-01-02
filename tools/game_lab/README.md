@@ -22,6 +22,10 @@ Game Lab opens on **Game Data**. Use **Characters** to choose a fighter, **Actio
 
 The [original beta](../combat_lab_beta/README.md) remains available. Each lab has separate local settings.
 
+### Navigation panels
+
+Follow the [shared panel checklist](refinement_checklist.md#navigation-panels-across-game-lab) in editors that use a Library and an entry list. The [weapon walkthrough](#try-the-iron-great-axe-editor) shows how to keep the current page visible, compare entries and restore panels.
+
 ### One editing session across views
 
 Where an editor offers both compact and expanded views, give the designer control over when to switch. Keep one edit open across both views. Share the working values, temporary examples, opening comparison, validation, calculations and actions. Remember the selection, expanded groups and scroll position. Changing views or returning to a parent group must never confirm, cancel or save an edit.
@@ -95,9 +99,12 @@ Existing shared entries and old assignment data can still load. The [modifier ed
 
 ### Try the Iron Great Axe editor
 
-Select **Game Data → Weapons → Iron great axe** to [edit the weapon beside the list](../../docs/screenshots/game-lab-weapon-navigation.png). You can also launch `godot --path . tools/game_lab/game_lab.tscn -- --iron-axe`. Choose **Damage**, search for Frostbite and click it to [compare the same section](../../docs/screenshots/game-lab-weapon-navigation-filtered.png). Filtering alone keeps the current draft open.
+Select **Game Data → Weapons**. The Library closes and the weapon list stays visible. Choose **Iron great axe** to [edit with the Field Guide](../../docs/screenshots/game-lab-weapon-navigation.png). You can also launch `godot --path . tools/game_lab/game_lab.tscn -- --iron-axe`.
 
-- Collapse **Library** and **Weapons** independently. **Field guide** makes room for explanations. **Restore panels** brings back your layout.
+- **Library** and **Weapons** at the bottom reopen either panel. Search, filters and list position are kept. Searching alone leaves your draft open.
+- Choose **Pin** at the top of a panel to keep it open after selection. Each panel has its own pin. **Unpin** restores automatic closing on the next selection. To [compare weapons](../../docs/screenshots/game-lab-weapon-navigation-filtered.png), pin **Weapons**, open **Damage** and choose Frostbite. The editor stays on Damage.
+- Choose **Field guide** to make room for explanations while a navigation panel is visible. **Restore panels** brings your previous layout back. With both panels closed the guide appears automatically.
+- Click **Properties**, **Abilities** or **Additional** to fold or expand just that group. The open page stays visible. A dot marks changes even on a folded group. Pins and folds last until you close Game Lab. They are never published with the weapon.
 - A dot marks a changed section. **Save weapon** saves the weapon and linked edits together. **Cancel** discards your changes. When switching with unsaved edits, choose **Save and continue**, **Discard changes** or **Keep editing**. If saving fails, the current weapon stays open.
 - Choose **Library tools** for inspection, detailed moveset controls, undo, draft review and publishing. Publishing remains separate. Opening an editor through **Edit weapon** there returns to those tools after saving.
 

@@ -32,6 +32,9 @@ var menu: ScrollContainer
 var guide: Panel
 var heading: Label
 var markers := {}
+var menu_sections := {}
+var section_headers := {}
+var folded_sections := {}
 var fields := {}
 var expanded := {}
 var list_filters := {}
@@ -163,26 +166,78 @@ func _layout() -> void:
 	notice.size.x = 844
 
 
-func _menu(sections: Dictionary) -> void:
+func _menu(sections: Dictionary, foldable := false) -> void:
 	var offset := menu.scroll_vertical
 	_empty(menu)
 	markers.clear()
+	section_headers.clear()
+	menu_sections = sections
 	var list := Control.new()
 	menu.add_child(list)
-	var top := 0
 	for section in sections:
-		label(list, Rect2(12, top, 200, 25), section, 11, GOLD)
-		top += 27
+		if foldable:
+			var header := button(list,Rect2(4,0,207,30),"",_toggle_section.bind(section))
+			header.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			header.focus_mode = Control.FOCUS_ALL
+			header.add_theme_font_size_override("font_size",11)
+			header.add_theme_color_override("font_color",GOLD)
+			header.add_theme_stylebox_override("normal",style(PANEL,4,3))
+			section_headers[section] = header
+		else:
+			section_headers[section] = label(list, Rect2(12,0,200,25), section, 11, GOLD)
 		for title in sections[section]:
-			var b := button(list, Rect2(4, top, 207, 32), "", open_group.bind(title))
+			var b := button(list, Rect2(4,0,207,32), "", open_group.bind(title))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.add_theme_font_size_override("font_size", 13)
 			markers[title] = b
-			top += 34
-		top += 5
-	list.custom_minimum_size = Vector2(214, top)
+	fit_menu()
 	menu.set_deferred("scroll_vertical", offset)
 	_marks()
+
+
+func _toggle_section(section: String) -> void:
+	folded_sections[section] = not folded_sections.get(section,false)
+	fit_menu()
+	_refresh_headers()
+
+
+func _refresh_headers() -> void:
+	for section in menu_sections:
+		var header: Control = section_headers[section]
+		if not header is Button: continue
+		var folded: bool = folded_sections.get(section,false)
+		var entries: Array = menu_sections[section]
+		var changed := entries.any(func(key): return markers[key].text.ends_with("•"))
+		header.text = ("+  " if folded else "−  ")+section+("  •" if folded and changed else "")
+		header.tooltip_text = ("Expand " if folded else "Collapse ")+section.capitalize()
+		if folded and group in entries: header.tooltip_text += "   ·   Viewing "+heading.text
+		if folded and changed: header.tooltip_text += "   ·   Unsaved changes"
+		header.accessibility_name = header.tooltip_text
+		header.add_theme_stylebox_override("normal",style(ACTIVE if folded and group in entries else PANEL,4,3))
+
+
+func fit_menu() -> void:
+	var list: Control = menu.get_child(0)
+	var width := int(menu.size.x)-27
+	var top := 0
+	for section in menu_sections:
+		var header: Control = section_headers[section]
+		var collapsible := header is Button
+		header.position.y = top
+		header.size.x = width
+		top += 32 if collapsible else 27
+		var hidden: bool = collapsible and folded_sections.get(section,false)
+		for title in menu_sections[section]:
+			var item: Button = markers[title]
+			item.visible = not hidden
+			item.size.x = width
+			item.clip_text = true
+			item.add_theme_font_size_override("font_size",12 if width<180 else 13)
+			if not hidden:
+				item.position.y = top
+				top += 34
+		top += 5
+	list.custom_minimum_size = Vector2(width+7,top)
 
 
 func _marks() -> void:

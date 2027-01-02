@@ -2,9 +2,11 @@
 
 **Next** try [Frostbite’s requirements](tools/game_lab/README.md#condition-editor-walkthrough-rpg-206) with Erik. Review the [remaining checks](tools/game_lab/refinement_checklist.md#remaining-checks-with-other-systems) before discussing Statuses. Keep Triggers before Effects.
 
-RPG-207 integrates the [weapon editor](tools/game_lab/README.md#try-the-iron-great-axe-editor) into Game Data. Click **Weapons** or a weapon row. The [Iron Great Axe](docs/screenshots/game-lab-weapon-navigation.png) opens alongside the list. Switch to [Frostbite](docs/screenshots/game-lab-weapon-navigation-filtered.png) without leaving the selected section. **Library tools** returns to inspection and publishing. The [navigation test](tests/game_lab_weapon_navigation.gd) sends pointer clicks to the actual list and saves to a private library.
+RPG-208 applies the [nine navigation behaviours](tools/game_lab/refinement_checklist.md#navigation-panels-across-game-lab) to Weapons. Selecting **Weapons** leaves the list open. Selecting [Iron Great Axe](docs/screenshots/game-lab-weapon-navigation.png) closes unpinned panels and reveals the Field Guide. Reopen **Weapons** and choose **Pin** to [compare Damage](docs/screenshots/game-lab-weapon-navigation-filtered.png) across entries. Fold Properties, Abilities and Additional independently. Other editors should follow the same principle during their own integration reviews.
 
-RPG-207 passed 35 Game Lab suites, the game data baseline and smoke checks in Godot 4.8. The 1280 × 720 OpenGL navigation test also passed. Check the list directly on future changes. Opening the builder by script alone skips selection, filtering and the prompt for unsaved changes.
+RPG-207 integrates the [weapon editor](tools/game_lab/README.md#try-the-iron-great-axe-editor) into Game Data. Click **Weapons** or a weapon row. The [Iron Great Axe](docs/screenshots/game-lab-weapon-navigation.png) opens alongside the list when pinned. Switch to [Frostbite](docs/screenshots/game-lab-weapon-navigation-filtered.png) without leaving the selected section. **Library tools** returns to inspection and publishing. The [navigation test](tests/game_lab_weapon_navigation.gd) sends pointer clicks to the actual list and saves to a private library.
+
+RPG-208 passed 35 Game Lab suites, the game data baseline and smoke checks in Godot 4.8. The 1280 × 720 OpenGL walkthrough also passed. It uses 20 extra weapons in a private library to check that the list keeps its position when switching, saving and returning from Armour. Keep testing through the actual list so the checks cover selection, filters and the prompt for unsaved changes.
 
 RPG-206 adds a compact and expanded Condition editor, calculated comparisons, matching equipment counts, temporary examples, validation links and reversible local edits. Try **Weapons → Frostbite → Requirements → + Add requirement**. Set 15 Strength and confirm. Edit to 25 and try Erik with a temporary 18. The [comparison](docs/screenshots/game-lab-condition-comparison.png) should show the old rule passing and the new rule missing 7 points. Cancel to leave the original draft unchanged.
 
@@ -40,15 +42,15 @@ RPG-171 verification on Godot 4.8 covered 30 Game Lab suites, the data baseline 
 
 ## Start here
 
-1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-207-weapon-navigation` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
-2. Use [paul/RPG-207-weapon-navigation](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-207-weapon-navigation). This worktree includes RPG-206 through `a796be0` and the task claim `bd466f7` on main. Fetch and check ancestry before starting a new task.
-3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-207 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
+1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-208-weapon-panels` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
+2. Use [paul/RPG-208-weapon-panels](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-208-weapon-panels). This worktree includes RPG-207 through `074dc48` and the task claim `8f5899a` on main. Fetch and check ancestry before starting a new task.
+3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-208 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
 4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [Game Lab ideas](tools/game_lab/IDEAS.md) for **future possibilities**, including movement. Treat example values as test cases. Check the library for current values.
 5. During Game Lab discussions, “add to ideas” means update the English Game Lab board. Keep gameplay on the [Swedish general board](IDEAS.md). For mixed ideas, split the gameplay rule from its editor or test proposal and cross-link them.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on paul/RPG-207-weapon-navigation. Let's try the Condition editor with Frostbite and Erik, then discuss Statuses one decision at a time.
+> Read SESSION_HANDOVER.md on paul/RPG-208-weapon-panels. Let's try the Condition editor with Frostbite and Erik, then discuss Statuses one decision at a time.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
