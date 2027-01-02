@@ -791,6 +791,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --path . --audio-driver Dummy --script tests/frame_limits.gd` | Measure FPS in the solo level with VSync off and on. Run on a display above 30 Hz without forced frame timing. |
 | `godot --headless --path . --script tests/upscaling.gd` | Load invalid and unsupported FSR presets. Repeat on OpenGL to check the disabled selector. |
 | `godot --path . --audio-driver Dummy --rendering-method forward_plus --rendering-driver vulkan --script tests/upscaling.gd -- --full-hd` | Check the actual 3D buffers, compare HUD pixels across presets and restore the original resolution and MSAA. Omit `-- --full-hd` on smaller displays. |
+| `godot --headless --path . --script tests/fire_audio.gd` | Measure fire and fountain loops, distance, mute and release in real time |
 | `godot --headless --path . --fixed-fps 60 --script tests/weather.gd` | Check 40 forecasts, wet terrain, shelter, cape changes and stamina recovery |
 | `godot --headless --path . --fixed-fps 60 --script tests/rain_street.gd` | Check gate and awning cover, rain outside, puddles and clothing on near and distant residents. |
 | `godot --headless --path . --fixed-fps 60 --script tests/river_weather.gd` | Check wading, drying, river audio, rain, underwater effects and equipment changes. |

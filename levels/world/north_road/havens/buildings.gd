@@ -4,6 +4,7 @@ extends RefCounted
 
 const Quarter := preload("res://levels/world/north_road/havens/quarter.gd")
 const Roosts := preload("res://levels/world/north_road/havens/roosts.gd")
+const Sounds := preload("res://levels/world/north_road/havens/street_sounds.gd")
 const Craft := preload("res://levels/world/architecture.gd")
 const Embers := preload("res://levels/world/north_road/havens/embers.gd")
 const FINISH := preload("res://assets/tavern/finish.tres")
@@ -136,5 +137,6 @@ static func cargo(q: Quarter, model: ArrayMesh, x: float, z: float, yaw := 0.0) 
 	elif model == FIRE:
 		Craft.column(load, Vector3.ZERO, 0.569, 0.248, "Coals")
 		Embers.flame(load, Vector3.UP*0.116, 0.745)
+		Sounds.ambience(load, Sounds.FIRE, 0.42)
 		Embers.plume(load, Vector3.UP*0.51, 0.73, 4.9)
 	return load

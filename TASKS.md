@@ -161,8 +161,8 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-226 | Improve rain depth and motion | Robert | In progress | 74, 211 | Compare light and heavy rain against bright sky and dark ground. Vary droplet appearance, wind, depth and impacts while respecting shelter. |
 | RPG-229 | Hide equipped headgear | Robert | In progress | 14, 110 | Toggle a checkbox on the inventory head slot. Restore hair, keep armor stats and remember the choice for that character, including in co-op. |
 | RPG-232 | Recover mana slowly outside spell use | Robert | In progress | 111, 161 | Stop casting and watch mana return gradually to its cap. Recovery pauses during channeling and repeated casts. |
-| RPG-234 | Add quiet fire ambience | Robert | In progress | 117, 197 | Convert campfire.mp3 to a looping Ogg. Listen near road campfires and tavern hearths, then move away or mute effects. |
-| RPG-235 | Add town fountain ambience | Robert | In progress | 199 | Convert water_fountain.mp3 to a looping Ogg and verify gentle local sound at town fountains with distance falloff. |
+| RPG-234 | Add quiet fire ambience | Robert | ![Done] | 117, 197 | Convert campfire.mp3 to a looping Ogg. Listen near road campfires and tavern hearths, then move away or mute effects. |
+| RPG-235 | Add town fountain ambience | Robert | ![Done] | 199 | Convert water_fountain.mp3 to a looping Ogg and verify gentle local sound at town fountains with distance falloff. |
 | RPG-215 | Open Settings from the game menu | Robert | ![Done] | 30 | Press Esc in solo and co-op. Change settings, test display rollback and return to the same session with the correct mouse and pause state. |
 | RPG-216 | Replace placeholder rainfall | Robert | ![Done] | 74 | Loop the supplied `relaxing-rain.mp3` as `rain.ogg` during rain. Verify fades, shelter and the Sound effects slider. |
 | RPG-217 | Replace placeholder river audio | Robert | ![Done] | 195 | Loop the supplied river recording near crossings and fade out as the listener walks away. |

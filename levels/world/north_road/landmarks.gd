@@ -8,6 +8,7 @@ const Highhaven := preload("res://levels/world/north_road/highhaven.gd")
 const Route := preload("res://levels/world/north_road/route.gd")
 const Village := preload("res://levels/world/settlement.gd")
 const Geometry := preload("res://levels/world/geometry.gd")
+const Sounds := preload("res://levels/world/north_road/havens/street_sounds.gd")
 const Craft := preload("res://levels/world/architecture.gd")
 const Heraldry := preload("res://levels/world/north_road/heraldry.gd")
 const Market := preload("res://levels/world/north_road/market.gd")
@@ -202,6 +203,7 @@ func _camp(p: Vector3) -> void:
 	Craft.gable(_root, p + Vector3(0, 0, -4.78), 1.39, 2.36, 0.11)
 	Craft.solid(_root, p + Vector3(0, 0.025, -3.2), Vector3(2.69, 0.115, 3.14), "Bedroll")
 	Wayside.light_fire(fire, Vector3.ZERO, 0.83)
+	Sounds.ambience(fire, Sounds.FIRE, 0.45)
 	var marker := Marker3D.new()
 	marker.name = "Encounter"
 	marker.position.z = 2.5

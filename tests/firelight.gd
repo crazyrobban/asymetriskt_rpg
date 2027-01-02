@@ -128,6 +128,5 @@ func run() -> void:
 		await check_cloth()
 	if not failed:
 		print("PASS: night camp, tower bonfires, moving hand torch, sparks and flowing pennant")
-	land.queue_free()
-	await process_frame
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)

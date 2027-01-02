@@ -44,6 +44,8 @@ Repeat with `--zone=3 --weather=clear`. Cross the river beside the bridge and st
 | --- | --- |
 | ![Wet leather and falling drops](screenshots/playtest/wading.jpg) | ![Dry leather on the same boots](screenshots/playtest/boots-dry.jpg) |
 
+Approach the [fountain](../assets/audio/road/water_fountain.ogg) in Highhaven’s square. Stop beside a roadside or refugee camp and listen for [crackling logs](../assets/audio/tavern/hearth.ogg). The same recording plays by the tavern hearth. Walk away or mute **Sound effects** to check the falloff. The supplied campfire and fountain recordings use mono Vorbis with a short crossfade across each loop.
+
 Listen to the [rain](../assets/audio/road/rain.ogg) and [river](../assets/audio/road/river.ogg) loops. The recordings use crossfades at the loop points, with a steady section of the longer rain track. Take an ale with **F** and press **G**. Each drink should play the [gulp](../assets/audio/tavern/glugg.ogg) once as the mug tips. Adjust all three with **Sound effects**.
 
 ### Walk into a church

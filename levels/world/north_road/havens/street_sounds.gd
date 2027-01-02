@@ -18,6 +18,7 @@ const WIND := preload("res://assets/audio/havens/chill.ogg")
 const MEADOW := preload("res://assets/audio/havens/orchard.ogg")
 const MARKET := preload("res://assets/audio/havens/square.ogg")
 const FIRE := preload("res://assets/audio/tavern/hearth.ogg")
+const FOUNTAIN := preload("res://assets/audio/road/water_fountain.ogg")
 
 var bell: AudioStreamPlayer3D
 var _toll := -1.0
@@ -25,6 +26,40 @@ var _loop: AudioStreamPlayer3D
 var _distant: AudioStreamPlayer3D
 var _next := 0.0
 var _faded := 0.0
+
+
+# Leaving a town should release the decoders, even while the street is
+# still loaded. Godot handles the continuous falloff inside the radius.
+class LocalLoop extends AudioStreamPlayer3D:
+	var check_in := 0.0
+
+	func _process(delta: float) -> void:
+		check_in -= delta
+		if check_in > 0.0:
+			return
+		check_in = 0.2
+		var ear := get_viewport().get_camera_3d()
+		if not ear or not is_visible_in_tree() or global_position.distance_squared_to(ear.global_position) > max_distance * max_distance:
+			if playing:
+				stop()
+		elif not playing:
+			# Separate nearby pits in the same camp to avoid doubling crackles.
+			play(fposmod(global_position.x + global_position.z, stream.get_length()))
+
+
+static func ambience(parent: Node3D, clip: AudioStream, height: float) -> AudioStreamPlayer3D:
+	var water := clip == FOUNTAIN
+	var node := LocalLoop.new()
+	node.name = "Basin" if water else "Crackle"
+	node.stream = clip
+	node.bus = &"SFX"
+	node.position.y = height
+	node.volume_db = -13.0 if water else -17.0
+	node.max_db = node.volume_db
+	node.max_distance = 17.0 if water else 13.0
+	node.unit_size = 4.2
+	parent.add_child(node)
+	return node
 
 
 static func source(parent: Node3D, clip: AudioStream, at: Vector3,
