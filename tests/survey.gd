@@ -88,6 +88,11 @@ func run() -> void:
 	await Visit.settled(road)
 	var original := details()
 	await create_timer(0.7).timeout
+	for side in [-1, 1]:
+		for x in [198, 208, 222]:
+			var point := Vector3(side * x, 0, -1170)
+			road.route_map.locate(road.plan, point, 0.1)
+			check(chart._here == Vector2(point.x, point.z), "Local marker stuck at edge of overview")
 	await view("start")
 	var barn: Survey.Sight
 	for sight in chart.places:
@@ -101,6 +106,9 @@ func run() -> void:
 	check(not barn.known and chart._roads[0][roundi(-start.z / 2)].distance_to(Vector2(start.x, start.z)) < 1.5,
 			"Road or discovery radius does not match the terrain")
 	await view("barn")
+	var last_position := player.position
+	var last_yaw: float = player.orbit.rotation.y
+	check(chart._nearest == barn, "The bearing did not point to the barn")
 	var found := chart.found
 	player.orbit.rotation.y = -signf(barn.point.x - start.x) * PI * 0.5
 	Input.action_press("move_forward")
@@ -110,6 +118,8 @@ func run() -> void:
 			break
 	Input.action_release("move_forward")
 	check(barn.known and chart.found == found + 1, "Walking to a question mark did not reveal the barn")
+	road.route_map.locate(road.plan, last_position, last_yaw)
+	check(chart._nearest != barn, "An old bearing survived a round trip with the map closed")
 	await view("found")
 	await Visit.at(road, road.plan.route_point(road.plan.crossings[0].y + 61))
 	await view("river")

@@ -19,7 +19,8 @@ const END := 584.0
 
 var survey := Survey.new()
 var plan: Route
-var _marker: Vector2
+var _world_point: Vector2
+var _shown_count := 0
 var _yaw: float
 var _area := -1
 var _tracks: Array[PackedVector2Array] = []
@@ -65,13 +66,17 @@ func trace(route: Route, inns := {}) -> void:
 
 
 func locate(route: Route, position_3d: Vector3, yaw: float) -> void:
-	var p := _project(Vector2(position_3d.x, position_3d.z))
+	# The overview clamps its edges. The local map must still follow the
+	# player there and refresh after a discovery made with the map closed.
+	var p := Vector2(position_3d.x, position_3d.z)
 	var region := Route.area_at(position_3d.x, position_3d.z)
-	if route == plan and _marker.is_equal_approx(p) and _area == region and is_equal_approx(_yaw, yaw):
+	if route == plan and _world_point == p and _area == region and is_equal_approx(_yaw, yaw) \
+			and _shown_count == survey.found:
 		return
 	if route != plan:
 		trace(route)
-	_marker = p
+	_world_point = p
+	_shown_count = survey.found
 	_yaw = yaw
 	_area = region
 	survey.locate(position_3d, yaw, region)
@@ -114,7 +119,7 @@ func _draw() -> void:
 	var cave := _project(Vector2(plan.cave.entrance.x, plan.cave.entrance.z))
 	_diamond(cave, 4.5, TEXT)
 	_caption("Cave" if survey.cave.known else "?", cave + Vector2(18, -8), 12, TEXT)
-	_mark(_marker, _yaw)
+	_mark(_project(_world_point), _yaw)
 	_legend()
 
 
