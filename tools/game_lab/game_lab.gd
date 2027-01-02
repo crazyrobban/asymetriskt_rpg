@@ -12,6 +12,7 @@ var bridge := Bridge.new(book)
 var header: Panel
 var tabs: Dictionary = {}
 var page := -1
+var workspace := preload("res://tools/game_lab/workspace.gd").new()
 var return_to_weapons := false
 var library_path := Book.Project.ROOT
 var local_path := Book.LOCAL
@@ -72,15 +73,9 @@ func _ready() -> void:
 	desk.build_weapon.connect(func(kind, id):
 		if kind=="Weapons" and id: desk.weapon_nav.open(id,"",true)
 		else: builder.start(book, kind, id))
-	builder.applied.connect(func(id):
-		if desk.weapon_nav.active:
-			desk.weapon_nav.saved(id)
-			return
-		var from_picker: bool = desk.library_nav.step == desk.library_nav.Step.LIST and book.rows[id].kind=="Weapons"
-		desk.weapon_filter_id = ""
-		desk.jump(id, "Properties")
-		if from_picker: desk.weapon_nav.open(id,"Identity")
-		desk.refresh_status("Saved to project files. Commit in Git to share."))
+	bind_builder()
+	put(self,workspace,Rect2(0,0,1280,720))
+	workspace.setup(self)
 	go(2)
 	if not loaded:
 		desk.refresh_status(book.error)
@@ -96,6 +91,20 @@ func _ready() -> void:
 	elif "--characters" in args: go(4)
 	elif "--actions" in args: go(0)
 	elif "--playtest" in args: go(3)
+
+
+func bind_builder() -> void:
+	builder.persist = desk.persist
+	desk.weapon_nav.attach(builder)
+	builder.applied.connect(func(id):
+		if desk.weapon_nav.active:
+			desk.weapon_nav.saved(id)
+			return
+		var from_picker: bool = desk.library_nav.step == desk.library_nav.Step.LIST and book.rows[id].kind=="Weapons"
+		desk.weapon_filter_id = ""
+		desk.jump(id, "Properties")
+		if from_picker: desk.weapon_nav.open(id,"Identity")
+		desk.refresh_status("Saved to project files. Commit in Git to share."))
 
 
 func _process(_delta: float) -> void:
@@ -202,6 +211,11 @@ func _invalidate_combos() -> void:
 func go(destination: int) -> void:
 	get_viewport().gui_release_focus()
 	if page == destination and not browser.choosing: return
+	if desk.visible and not desk.characters and desk.selected and (desk.weapon_nav.active or workspace.sessions.form()):
+		workspace.sessions.remember()
+		workspace.sessions.suspend()
+		return_to_weapons = false
+		workspace.resume_on_return = desk.selected
 	if desk.weapon_nav.active:
 		desk.weapon_nav.leave(func():
 			return_to_weapons = not desk.weapon_nav.return_to_details
@@ -262,6 +276,8 @@ func _enter(destination: int, target := "", key := "") -> void:
 	beta.set_process_unhandled_key_input(not in_desk)
 	if in_desk:
 		desk.open(destination == 4)
+		if destination==2 and workspace.resume_on_return:
+			workspace.resume_editor()
 		if destination==2 and return_to_weapons:
 			return_to_weapons = false
 			if desk.category=="Weapons": desk.library_nav.show_list("Weapons")

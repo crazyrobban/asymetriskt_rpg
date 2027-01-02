@@ -77,7 +77,8 @@ func run() -> void:
 	editor.commit()
 	var group: String = book.values("fx_freeze").stack_group
 	check(book.values("fx_freeze").assignment == "Manual" and group in book.links("fx_freeze"),"Create group inline")
-	check(d.persist({"fx_freeze":book.rows.fx_freeze}),"Save group and owner " + book.error)
+	check(not d.persist({"fx_freeze":book.rows.fx_freeze}) and book.error.contains("Movement Slows"),"Explicitly include new shared dependencies")
+	check(d.persist({"fx_freeze":book.rows.fx_freeze,group:book.rows[group]}),"Save group and owner " + book.error)
 	d.jump(group)
 	editor.open(d,group)
 	editor.data.secondary_rate = 50

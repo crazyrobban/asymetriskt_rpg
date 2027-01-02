@@ -1,5 +1,6 @@
 extends "res://tools/game_lab/property_editor.gd"
 signal cancelled
+var session_start := {}
 var choices := {}
 var title_text := ""
 var description := ""
@@ -13,11 +14,14 @@ var is_type: bool:
 	get: return kind == "Weapon types"
 
 
-func start(source: Book, category: String, existing := "") -> void:
+func start(source: Book, category: String, existing := "", saved := {}) -> void:
 	get_viewport().gui_release_focus()
 	live = source
 	work = Book.new()
 	work.install(source.snapshot())
+	for key in saved:
+		if key!=existing and work.rows.has(key): work.rows[key] = saved[key].duplicate(true)
+	session_start = work.rows.duplicate(true)
 	kind = category
 	id = existing
 	choices = {}

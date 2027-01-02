@@ -32,7 +32,7 @@ Use the [shared Library](README.md#navigation-panels) wherever a designer moves 
 4. Allow either panel or both to stay pinned. Make the current state and how to unpin clear.
 5. Remember pin and section preferences for the current session. A temporary view change preserves those choices.
 6. Reopening a panel restores search, filters and scroll position. Filtering alone must leave the open draft intact.
-7. Switching entries keeps the current editor section when available. Resolve unsaved edits before switching.
+7. Switching entries keeps the current editor section when available. Preserve unfinished work in the workspace and offer a way to resume it.
 8. Give the Field Guide space automatically when it fits. When space is tight, let the designer show it and restore the previous layout.
 9. Allow each editor menu group to collapse independently. Keep the current page open and show a change marker on collapsed groups with edits.
 
@@ -58,6 +58,17 @@ For each editor migrated to the shared workspace, include the [retirement checks
 - [ ] Keep notes with their owner. Verify that editing a local note leaves shared definitions unchanged. Keep unfinished notes across compact and expanded views. Test Cancel, Confirm, Save and reopen. A blank note never blocks creation.
 - [ ] Change a rule and check that its generated summary updates while the custom name and note stay intact. Verify that changing a note alone has no effect on evaluation or player-facing text. Keep design notes separate from outstanding work flags.
 
+## RPG-244 shared workspace
+
+Use the [18 safeguards and three additional checks](shared_workspace.md#implementation-and-safeguards) for every migration. Repeat the [workspace test](../../tests/game_lab_workspace.gd) through Game Data with a private library.
+
+- [x] Stage 1. Share Library navigation, owner and scope, commands, filters, focus and return paths. Keep specialised controls in the content area.
+- [x] Stage 2. Suspend and resume unfinished weapon edits, local modifiers and conditions. Review unfinished work on close and guard incompatible undo.
+- [x] Stage 3. Share Information, Changes, Problems and Reminders. Pin a definition or follow the editor. Compare saved weapon damage with current and temporary dependency edits.
+- [x] Stage 4. Separate local application, draft saving, completion and publication. Test selected owners, external changes, unresolved conflicts and explicit resolution.
+- [ ] Stage 5. Continue specialised editor migrations. Start with Modifiers and the agreed creation shortcuts, then Conditions. Test both direct and owner-based workflows.
+- [ ] Stage 6. Complete the cross-editor review and [retirement checks](#retiring-replaced-editors-and-workspaces). Keep the final cleanup on its own branch.
+
 ## Editor completion order
 
 Finish one editor at a time. Use the [usability check](#usability-check-for-every-editor) for each editor. The numbered system roadmap below tracks dependencies separately.
@@ -79,7 +90,7 @@ Finish one editor at a time. Use the [usability check](#usability-check-for-ever
 
 **During each migration**
 
-- [ ] Establish the shared workspace first. Track migration separately from earlier authoring checks, including for Modifiers and Conditions. Keep each existing editor available until its replacement covers the required workflows.
+- [x] Establish the shared workspace in RPG-244. Track migration separately from earlier authoring checks, including for Modifiers and Conditions. Keep each existing editor available until its replacement covers the required workflows.
 - [ ] Map every way to reach the old editor. Verify creation, editing, local and shared uses, direct links and returning to an unfinished parent draft. For example, open a condition from the Library and from Frostbite’s Requirements. Check that both paths reach the intended editor with the correct scope.
 - [ ] Trace dependencies before removing code. Preserve shared calculations, validation, gameplay consumers, saved definitions, UUIDs and published data. Move any still-needed functionality out of the old interface first.
 - [ ] Run regression checks before and after each significant removal. Remove obsolete routes and code used only by the retired editor. Update tests, screenshots and documentation. Record any remaining dependency and what must migrate before it can be removed.

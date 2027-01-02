@@ -26,6 +26,10 @@ func setup(source, builder) -> void:
 		if action == "discard":
 			prompt.hide()
 			_finish())
+
+
+func attach(builder) -> void:
+	editor = builder
 	editor.cancelled.connect(func():
 		if active:
 			_detach()
@@ -62,12 +66,15 @@ func open(id: String, section := "", from_details := false, mode := -1, offset :
 	if offset < 0: offset = desk.list.get_v_scroll_bar().value
 	if not from_details: desk.choose(id)
 	desk.list.get_v_scroll_bar().set_deferred("value",offset)
-	editor.start(desk.book,"Weapons",id)
+	editor.start(desk.book,"Weapons",id,desk.baseline.rows if not from_details else {})
+	editor.scope.save_label = "Save draft"
+	editor.next_button.text = "Save draft"
 	if section and section in editor.markers: editor.open_group(section)
 	active = true
 	desk.library_nav.adapter = self
 	editor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	editor.stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	editor.top_bar.hide()
 	editor.background.hide()
 	editor.brand.hide()
 	editor.step_label.move_to_front()
@@ -170,40 +177,5 @@ func _guide() -> void:
 		_layout()
 
 
-func _place(control: Control, rect: Rect2) -> void:
-	control.position = rect.position
-	control.size = rect.size
-
-
 func _layout() -> void:
-	desk.guidance.hide()
-	var left: int = desk.library_nav.content_left
-	var full: bool = desk.view_mode == 2
-	var width := 215 if full else (156 if desk.view_mode == 0 else 237)
-	var start := left+width+4
-	var end := 919 if full else 1278
-	var mid := int((start+end-624)/2.0)
-	_place(editor.top_bar,Rect2(677,0,603,54))
-	_place(editor.scope.badge,Rect2(688,1,470,27))
-	_place(editor.scope.detail,Rect2(688,27,470,24))
-	_place(editor.scope.info_button,Rect2(1175,8,90,37))
-	_place(editor.bottom_bar,Rect2(0,660,1280,60))
-	_place(editor.notice,Rect2(321,662,553,55))
-	_place(editor.menu_panel,Rect2(left,56,width,602))
-	editor.menu.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_place(editor.menu,Rect2(left+3,63,width-6,539))
-	editor.fit_menu()
-	_place(editor.scope.shared_button,Rect2(left+5,609,width-10,40))
-	editor.scope.shared_button.add_theme_font_size_override("font_size",12 if width<200 else 14)
-	editor.scope.shared_button.clip_text = true
-	_place(editor.body_panel,Rect2(start,56,end-start,602))
-	_place(editor.step_label,Rect2(mid+10,62,450,26))
-	editor.step_label.add_theme_color_override("font_color",editor.MINT)
-	editor.step_label.add_theme_font_size_override("font_size",13)
-	_place(editor.heading,Rect2(mid+10,86,451,39))
-	editor.heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_place(editor.scroll,Rect2(mid,131,624,516))
-	_place(guide_button,Rect2(end-150,74,137,37))
-	editor.guide.visible = full
-	guide_button.visible = not full or previous_mode >= 0
-	guide_button.text = "Restore panels" if full else "Field guide  ›"
+	if desk.workspace: desk.workspace.arrange()

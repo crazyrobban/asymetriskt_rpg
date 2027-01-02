@@ -14,6 +14,7 @@ signal visit(tab: int)
 signal draft_replaced
 signal build_armour(kind: String, id: String)
 signal build_weapon(kind: String, id: String)
+var workspace
 var book: Book
 var conditions := preload("res://tools/game_lab/condition_editor.gd").new()
 var formulas := preload("res://tools/game_lab/formula_editor.gd").new()
@@ -180,7 +181,7 @@ func _ready() -> void:
 	backups.id_pressed.connect(_backup_action)
 	put(get_parent(), transfer, Rect2(0, 0, 1280, 720))
 	transfer.reviewed.connect(_import)
-	button(self, Rect2(913, 10, 81, 34), "Reload", load_profile).tooltip_text = "Read the project files again after pulling changes from Git."
+	button(self, Rect2(913, 10, 81, 34), "Reload", func(): workspace.review.external() if workspace else load_profile()).tooltip_text = "Read the project files again after pulling changes from Git."
 	button(self, Rect2(999, 10, 90, 34), "Save all", save_profile).tooltip_text = "Write all edited definitions to project files. Commit and push them in Git to share."
 	work_board.d = self
 	put(get_parent(), work_board, Rect2(0, 0, 1280, 720))
@@ -414,6 +415,19 @@ func _armour_filters() -> void:
 
 
 func populate() -> void:
+	var owner := category
+	var pinned := library_nav.list_kind() if library_nav.desk else category
+	category = pinned
+	_populate_entries()
+	category = owner
+	title_label.text = pinned
+	if pinned!=owner:
+		create_button.text = "Show "+owner.to_lower()+" instead"
+		create_button.clip_text = true
+		duplicate_button.disabled = true
+
+
+func _populate_entries() -> void:
 	if library_nav.choosing() and not Navigation.Catalog.has_entries(category):
 		list.clear()
 		keys = []
@@ -455,6 +469,12 @@ func populate() -> void:
 	for id in records:
 		if (gear or category == "Armour") and not _matches_gear(id): continue
 		var r: Dictionary = book.rows[id]
+		if workspace and workspace.status_filter and not characters:
+			var service = publication.service
+			var complete: bool = service.drafts.has(r.uuid) and service.inspection(r.uuid).state=="Confirmed"
+			if workspace.status_filter==1 and complete: continue
+			if workspace.status_filter==2 and not complete: continue
+			if workspace.status_filter==3 and service.status(r.uuid)!="Modified": continue
 		var family := ""
 		var words: String = r.title + " " + id + " " + r.note
 		if category == "Formulas":
@@ -488,6 +508,7 @@ func populate() -> void:
 			var state := publication.service.status(r.uuid)
 			var review := "Unsaved"
 			if publication.service.drafts.has(r.uuid): review = publication.service.inspection(r.uuid).state
+			if review=="Incomplete": list.set_item_text(index,caption+"   ·   Incomplete")
 			list.set_item_tooltip(index, state + "   ·   " + review + "   ·   " + id + "\n" + r.note)
 			list.set_item_custom_fg_color(index, publication._color(state))
 			if id == selected: list.select(index)
@@ -542,7 +563,7 @@ func view(mode: int) -> void:
 	focused.size.x = [427,176,427,219][mode]
 	var tip := guidance.get_node("Tip") as Label
 	tip.size.x = focused.size.x
-	tip.text = "Save as draft saves this entry. Save all saves every edit. Publish separately to update the game."
+	tip.text = "Save draft keeps this entry in the project. Review unfinished work to save several drafts. Publish separately to update the game."
 	focused.text = "Hover over a setting to see what it does and where the value comes from.\n\nEnter a value to change it here. Restore base follows the parent or default again."
 	toggle.text = "‹ Library" if side.visible else "Library ›"
 	full.text = "‹ List" if column.visible else "List ›"
@@ -551,6 +572,7 @@ func view(mode: int) -> void:
 	tint(toggle, not side.visible)
 	tint(full, not column.visible)
 	library_nav.arrange_panels()
+	if workspace: workspace.arrange()
 
 
 func _backup_path(index: int) -> String:
@@ -612,6 +634,12 @@ func _import(candidate: Book) -> void:
 # A property editor saves only its own records, including any newly created
 # dependencies. A separate, unconfirmed change elsewhere remains unsaved.
 func persist(changes: Dictionary, save_npcs := false, removed := "") -> bool:
+	if workspace:
+		for id in changes:
+			if workspace.store.conflicts.has(id):
+				book.error = "Resolve changes on disk before saving "+book.title(id)+"."
+				refresh_status(book.error)
+				return false
 	var candidate := Book.new()
 	candidate.install(baseline.duplicate(true))
 	candidate.store = book.store
@@ -628,6 +656,10 @@ func persist(changes: Dictionary, save_npcs := false, removed := "") -> bool:
 		var key: String = pending.pop_back()
 		for link in candidate.links(key):
 			if candidate.rows.has(link) or not book.rows.has(link): continue
+			if workspace and not changes.has(link) and not Book.Owners.builtin(book,link):
+				book.error = "Save "+book.title(link)+" first or include it in Save selected."
+				refresh_status(book.error)
+				return false
 			candidate.rows[link] = book.rows[link].duplicate(true)
 			pending.append(link)
 	if book.bound != baseline.bound and (book.bound in changes or (not book.bound and baseline.bound in changes)):
@@ -639,6 +671,12 @@ func persist(changes: Dictionary, save_npcs := false, removed := "") -> bool:
 
 
 func _commit(candidate: Book) -> bool:
+	if workspace:
+		for key in workspace.store.conflicts:
+			if candidate.rows.get(key)!=baseline.rows.get(key):
+				book.error = "Resolve the project conflict for "+book.title(key)+" before saving."
+				refresh_status(book.error)
+				return false
 	if not candidate.store is Book.Project or not candidate.store.opened(library_path):
 		book.error = "Unable to open the project. Fix the library files and reload."
 		refresh_status(book.error)
@@ -704,7 +742,7 @@ func _entry_state() -> void:
 	if not is_instance_valid(save_entry) or not selected: return
 	var binding_edit: bool = book.bound != baseline.bound and (book.bound == selected or (not book.bound and baseline.bound == selected))
 	save_entry.disabled = not binding_edit and book.rows.get(selected) == baseline.rows.get(selected)
-	save_entry.tooltip_text = "Save this entry and any new definitions it needs. Review and publish separately to update the game."
+	save_entry.tooltip_text = "Save this entry. Save new dependencies separately or select them together. Review and publish separately to update the game."
 	tint(save_entry, not save_entry.disabled)
 
 
@@ -776,6 +814,9 @@ func reload_project() -> void:
 
 
 func publish() -> void:
+	if workspace and (workspace.store.conflicts or workspace.sessions.unfinished()):
+		refresh_status("Review unfinished edits and conflicts before publishing.")
+		return
 	if not OS.has_feature("editor"):
 		refresh_status("Publish from the development project in Godot.")
 		return
@@ -859,6 +900,9 @@ func _apply_name(text: String) -> void:
 	motion_filter.select(0)
 	search.text = ""
 	query = ""
+	if workspace and category=="Conditions" and id and not library_nav.automatic_selection:
+		workspace.sessions.open(id,false)
+		return
 	choose(id)
 	if id: save_edits([id])
 

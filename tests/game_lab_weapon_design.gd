@@ -900,8 +900,13 @@ func run() -> void:
 	b.fields.clear.pressed.emit()
 	check(not b.query.active() and b.expanded.fx_fx_freeze,"Restore expansion")
 	check(book.data()==start,"Private changes")
-	await click_control(b.next_button)
-	check(not b.visible,"Save all edits: "+b.notice.text if b.visible else "Saved")
+	await click_control(lab.workspace.commands.unfinished)
+	var review = lab.workspace.review
+	check(review.boxes.has("winter_edge_ii") and not review.boxes.winter_edge_ii.button_pressed,"Select the shared variant explicitly")
+	for box in review.boxes.values(): box.button_pressed = true
+	review.accept()
+	check(not review.dialog.visible,"Save selected related definitions "+review.notice.text)
+	b.cancel()
 	var reopened := Book.new()
 	check(reopened.read_file(lab.library_path),"Reopen "+reopened.error)
 	check(reopened.values("iron_axe").traits==["winter_edge_ii"],"Assignment saved")

@@ -59,6 +59,12 @@ Register each category once in the [Library catalogue](tools/game_lab/library_ca
 
 Follow the [navigation checks](tools/game_lab/refinement_checklist.md#navigation-panels-across-game-lab). A category opens guidance and any applicable list. Wait for the designer to choose an entry. Keep examples read-only and distinguish editor support from gameplay support even when development labels are hidden. Test through the actual Library, including a pending edit, direct links and the return path. Use isolated data.
 
+### Shared Game Data workspace
+
+Follow the [workspace safeguards](tools/game_lab/shared_workspace.md#implementation-and-safeguards) and [migration checks](tools/game_lab/refinement_checklist.md#rpg-244-shared-workspace). Open editors through the real Library and workspace. Keep navigation, scope, session controls, supporting information, conflict review and save actions shared. Keep domain fields, validation and calculations in their existing owners. Preserve unfinished local input, stable identity, filters and return paths. Pinned information and temporary previews must never change what is edited or saved.
+
+Keep **Apply**, **Save draft**, **Save as complete** and **Publish** distinct. Save selected definitions from the last saved baseline. Require explicit selection for other authored definitions. Check for external changes before writing, protect unresolved conflicts and confirm destructive choices. Test the actual routes, close and reload with isolated files. Verify what was written and that publication stayed unchanged. Retain necessary compatibility routes until their replacements are verified.
+
 ### Game Lab editor completion
 
 Use the [seven completion checks](tools/game_lab/refinement_checklist.md#standard-editor-completion-process) for every editor. Record **Editor complete** and **Gameplay integration complete** separately. Give deferred checks a consumer, example and expected outcome.

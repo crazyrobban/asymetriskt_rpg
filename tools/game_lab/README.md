@@ -22,6 +22,10 @@ Game Lab opens on **Game Data**. Use **Characters** to choose a fighter, **Actio
 
 The [original beta](../combat_lab_beta/README.md) remains available. Each lab has separate local settings.
 
+### Shared editor workspace
+
+Start with the [Frostbite walkthrough and workspace safeguards](shared_workspace.md). Game Data keeps the Library, active owner, scope and save state visible while you edit. Use **Information**, **Changes**, **Problems** or **Reminders** for details. Pin **••• → Calculation** to compare weapon damage while inspecting a linked definition. See the [embedded modifier](../../docs/screenshots/game-lab-workspace-modifier.png).
+
 ### Navigation panels
 
 Open [Game Data](../../docs/screenshots/game-lab-weapon-library.png). Choose a category to see what it does and an example. Where entries exist, use the list to choose one. Even a single search result waits for your click. Open **About** while editing to read the same guide or explore a related guide. **Back to editing** returns to the current draft. Examples use invented values and never create definitions.
@@ -42,7 +46,7 @@ Open [Game Data](../../docs/screenshots/game-lab-weapon-library.png). Choose a c
 
 **Keep your place.** Core and Items start expanded. Fold each section independently. Use the far-left strips to reopen the Library or entry list and **Pin** to [keep both visible](../../docs/screenshots/game-lab-library-pinned.png). Search, filters and list position are remembered per category for this session. Filtering never switches the entry being edited. A direct reference opens its destination without the introduction. Existing specialised forms keep their own controls.
 
-**Before switching**, **Stay here** keeps the current inspector open. **Keep changes and continue** retains edits in memory. Use **Save all** to write them to the project. The embedded weapon editor offers **Save and continue**, **Keep editing** and **Discard changes** instead. Confirm or cancel an open numerical edit first. Saving a draft and publishing remain separate actions.
+**Switching entries** keeps unfinished work in memory. Use the arrows to return, or choose **Unfinished** to resume, discard or selectively save drafts. Apply or cancel local input before saving its owner. Specialist creation tools may ask you to finish their form first.
 
 The [catalogue](library_catalog.gd) supplies category placement, support information and editor routes. The [navigation controller](library_navigation.gd) shares panels and the [category guide](category_intro.gd) across editors. [Weapon navigation](weapon_navigation.gd) handles the embedded form. Keep explicit Library choices separate from programmatic inspection for previews. See the [panel checklist](refinement_checklist.md#navigation-panels-across-game-lab) and [weapon walkthrough](#try-the-iron-great-axe-editor).
 
@@ -125,7 +129,7 @@ Open [Game Data](../../docs/screenshots/game-lab-weapon-library.png) and choose 
 - Choose **Pin** at the top of a panel to keep it open after selection. You can [pin both panels](../../docs/screenshots/game-lab-weapon-both-pinned.png). **Unpin** restores automatic closing on the next selection. To [compare weapons](../../docs/screenshots/game-lab-weapon-navigation-filtered.png), pin **Weapons**, open **Damage** and choose Frostbite. The editor stays on Damage.
 - Choose **Field guide** to make room for explanations while a navigation panel is visible. **Restore panels** brings your previous layout back. With both panels closed the guide appears automatically.
 - Click **Properties**, **Abilities** or **Additional** to fold or expand just that group. The open page stays visible. A dot marks changes even on a folded group. Pins and folds last until you close Game Lab. They are never published with the weapon.
-- A dot marks a changed section. **Save weapon** saves the weapon and linked edits together. **Cancel** discards your changes. When switching with unsaved edits, choose **Save and continue**, **Discard changes** or **Keep editing**. If saving fails, the current weapon stays open.
+- A dot marks a changed section. **Save draft** writes the weapon. Use **Unfinished** to review and select separate shared definitions. **Discard** asks before reverting local changes.
 - Choose **Library tools** for inspection, detailed moveset controls, undo, draft review and publishing. Publishing remains separate. Opening an editor through **Edit weapon** there returns to those tools after saving.
 
 #### Check what you’re changing
@@ -595,7 +599,7 @@ Two branches adding weapons write different files. If two designers independentl
 
 ### Publish one definition
 
-1. Choose **Save as draft** to keep unfinished work, or **Save and confirm…** to save an entry and open [value review](../../docs/screenshots/game-lab-review.png). Cancel in this review leaves the draft saved. Save or discard other open edits before opening **Publish** in Game Data or Characters.
+1. Choose **Save draft** to keep unfinished work or **Save as complete** to confirm the current values, including defaults. The older inspection tools can also open a detailed value review.
 2. Select **Review values**. Check a property, a group or the entire definition. **Select defaults** selects suggested values for review, including intentional zeroes. **Confirm selected** records approval without creating overrides. Fix missing requirements in the draft. A confirmed definition can still have publication status **Draft**.
 3. On the first review of the retained library, **Initial review** offers the existing 109 definitions together. Expand each entry to inspect the values. **Select all** includes all eligible pending values, including defaults. Confirm only the ones you want. Opening the library never approves anything. Later, **Review library** opens the same controls for the saved library.
 4. Choose **Review publication…** to compare the saved entry with the published one. **Include required changes** adds the proposed prerequisites to the preview. Check every path and review any pending values. Published dependencies with private edits keep their published versions unless explicitly included.
@@ -629,15 +633,17 @@ The [ID converter](../../game_data/definition_ids.gd) maps internal keys to UUID
 
 | Control | Scope |
 | --- | --- |
-| Save as draft | Saves one project definition and new dependencies. Other unsaved entries remain open. |
+| Save draft | Writes this definition. Select new shared dependencies explicitly. |
+| Save as complete | Checks requirements, saves and confirms the current values after review. Publication stays separate. |
+| Unfinished → Save selected | Writes the selected drafts and keeps other work open. |
 | Save all | Writes changed project resources, including changes made with Undo or Redo. |
-| Reload | Reopens project files and clears unsaved edits and undo history. |
+| Project → Review external changes | Reviews disk changes and conflicts before reloading. Preserves unrelated edits and compatible history. |
 | Backups | Imports old work or saves a private snapshot without publishing. |
-| Undo, Redo, Discard | Undo and redo retain up to 40 edits. Discard restores the last loaded or saved library. |
+| Undo, Redo, Discard | The workspace only offers compatible history for this owner. Discard confirms the affected definition. |
 | Save changes in Actions or Tuning | Saves affected weapon, action, damage, cost, combat rule and NPC records to project files. |
 | Playtest settings | Temporary test conditions such as slowed time or unlimited stamina stay in the arena. |
 | Bind to axe | Chooses the one weapon profile to bind when publishing. Unbind to return the game axe to its original settings after publishing. |
-| Save and confirm | Saves the draft and opens the value review. Cancelling leaves the draft saved. |
+| Save and confirm in older inspection tools | Saves the draft and opens the detailed value review. Cancelling leaves the draft saved. |
 | Publish | Previews one or more saved entries, validates the combined selection and writes the approved changes together. |
 | Unpublish | Resolves published references and removes the published copy while keeping the draft. |
 | Restore published | Replaces the saved working copy after confirmation. The game files stay unchanged. |

@@ -87,7 +87,9 @@ func templates() -> void:
 func _pin_button(parent: Control, x: int, library: bool) -> Button:
 	var pin: Button = desk.button(parent,Rect2(x,6,69,32),"",func():
 		if library: panels.library_pinned = not panels.library_pinned
-		else: panels.list_pinned = not panels.list_pinned
+		else:
+			panels.list_pinned = not panels.list_pinned
+			if not panels.list_pinned: follow_editor()
 		sync_pins())
 	pin.name = "PinLibrary" if library else "PinWeapons"
 	pin.focus_mode = Control.FOCUS_ALL
@@ -110,16 +112,32 @@ func sync_pins() -> void:
 		desk.tint(pin,pinned)
 
 
+func list_kind() -> String:
+	if desk.workspace and not desk.characters and not choosing() and desk.workspace.sessions.frozen_list:
+		return desk.workspace.sessions.frozen_list
+	return desk.category
+
+
+func follow_editor() -> void:
+	if not desk.workspace or not desk.workspace.sessions.frozen_list: return
+	remember()
+	desk.workspace.sessions.frozen_list = ""
+	restore_filters(desk.category)
+	desk.view(desk.view_mode)
+	desk.populate()
+	restore_scroll()
+
+
 func remember() -> void:
 	if in_library() or desk.characters or not Catalog.has_entries(desk.category): return
-	remembered[desk.category] = {"query":desk.query,"grip":desk.grip_filter.selected,
+	remembered[list_kind()] = {"query":desk.query,"grip":desk.grip_filter.selected,
 		"combat":desk.combat_filter.selected,"type":desk.weapon_filter_id,
 		"motion":desk.motion_filter.selected,"armour":desk.armour_choices.duplicate(),
 		"scroll":desk.list.get_v_scroll_bar().value}
 
 
 func restore_scroll() -> void:
-	var state: Dictionary = remembered.get(desk.category,{})
+	var state: Dictionary = remembered.get(list_kind(),{})
 	desk.list.get_v_scroll_bar().set_deferred("value",state.get("scroll",0))
 
 
@@ -149,9 +167,12 @@ func category(kind: String) -> void:
 	if not Catalog.PAGES.has(kind): return
 	if Catalog.PAGES[kind].state=="Planned" and not menu.show_planned: return
 	if kind==desk.category and not choosing() and desk.selected:
+		follow_editor()
 		_show(panels.after_category())
 		return
-	if adapter:
+	if desk.workspace:
+		desk.workspace.sessions.browse(kind)
+	elif adapter:
 		adapter.leave(show_list.bind(kind))
 	else:
 		remember()
@@ -229,7 +250,9 @@ func _activate() -> void:
 	for i in desk.list.item_count:
 		if desk.list.get_item_metadata(i)==desk.selected: desk.list.select(i)
 	remember()
-	if adapter:
+	if desk.workspace:
+		desk.workspace.sessions.open(id,false)
+	elif adapter:
 		adapter.switch_to(id)
 	elif routes.has(route):
 		_guard(routes[route].bind(id))
@@ -245,6 +268,10 @@ func _edit(id: String, section: String) -> void:
 
 
 func create(action: String) -> void:
+	if list_kind()!=desk.category:
+		follow_editor()
+		return
+	if desk.workspace and desk.workspace.sessions.form(): return
 	if desk.characters: desk.prompt(action)
 	elif not Catalog.has_entries(desk.category): return
 	elif adapter: adapter.create(action)
@@ -271,7 +298,7 @@ func _fit_panels(compact: bool) -> void:
 	desk.list.size.x = 236-reduction
 	for field in desk.armour_filters.values()+[desk.motion_filter]:
 		field.size.x = 232-reduction
-	var equipment: bool = desk.category in desk.S.Armour.KINDS or desk.category in ["Weapons","Weapon types"]
+	var equipment: bool = list_kind()!=desk.category or list_kind() in desk.S.Armour.KINDS or list_kind() in ["Weapons","Weapon types"]
 	desk.create_button.size.x = 232-reduction if equipment else 111-(reduction>>1)
 	desk.duplicate_button.position.x = 11 if equipment else 130-(reduction>>1)
 	desk.duplicate_button.size.x = 232-reduction if equipment else 113-(reduction>>1)
@@ -311,13 +338,13 @@ func arrange_panels() -> void:
 		desk.side.position.x = 0
 		desk.title_label.size.x = 183
 		return
-	var kind: String = desk.category
+	var kind: String = list_kind()
 	var single: String = Catalog.PAGES.get(kind,{}).get("single","entry")
 	var choose := "Choose a new "+single
 	if kind=="Combat rules": choose = "Choose combat rules"
 	library_button.update_label(side,"Open Library","Close Library")
 	list_button.update_label(column,choose,"Close "+single+" list")
-	about_button.text = "About "+kind.to_lower()
+	about_button.text = "About "+desk.category.to_lower()
 	var x := Strip.STEP * (2 if editing else (0 if in_library() else 1))
 	desk.side.position.x = x
 	if side: x += int(desk.side.size.x)+2

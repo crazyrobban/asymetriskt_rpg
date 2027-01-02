@@ -4,6 +4,14 @@ Use this guide when writing or reviewing editor labels, choices, explanations, p
 
 Write for RPG players with no development experience. **Give each concept a consistent name.** Adapt the surrounding words to the task. For example, in a weapon editor the wielder is the character holding the weapon. In Erik's preview, name Erik when he is the wielder.
 
+## Workspace actions
+
+- **Apply to Frostbite** changes the local component in Frostbite's draft. Name the owner.
+- **Save draft** writes the selected definition to the project. **Save as complete** also confirms the current values. **Publish** updates the game separately.
+- **Unfinished** counts unsaved work. A saved draft can be incomplete without having unsaved edits.
+- **Uses** shows what this definition depends on. **Used by** shows what depends on it.
+- **Last saved**, **Current weapon** and **Preview with unfinished edits** identify the three inputs to a [damage comparison](shared_workspace.md#try-it-with-frostbite).
+
 ## Name fields by their role
 
 When fields hold the same kind of information, name each one by the part it plays. A designer should be able to tell them apart even if the layout changes.

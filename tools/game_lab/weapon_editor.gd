@@ -49,7 +49,7 @@ func _save() -> void:
 		return
 	var changes := _changed_profiles()
 	for key in work.rows:
-		if key != id and key not in changes and work.rows[key] != live.rows.get(key): changes.append(key)
+		if key != id and key not in changes and work.rows[key] != session_start.get(key): changes.append(key)
 	if not _commit(changes): return
 	if pending_weapon:
 		applied.emit(id)
@@ -71,7 +71,7 @@ func _nav() -> void:
 
 
 func _changed_profiles() -> Array:
-	return work.ids("Proficiency").filter(func(k): return work.rows[k] != live.rows.get(k))
+	return work.ids("Proficiency").filter(func(k): return work.rows[k] != session_start.get(k))
 
 
 func _trait_changes(row: Dictionary, prefix: String) -> Dictionary:

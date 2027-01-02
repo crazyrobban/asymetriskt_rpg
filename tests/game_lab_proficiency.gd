@@ -44,6 +44,7 @@ func run() -> void:
 	d.body.get_node("Reset_execution").pressed.emit()
 	check(Rules.draw(book, tiny, 10, rng).missing == 0, "Restore AI weight")
 	await capture("game-lab-skill-pools")
+	check(d.save_edits([custom]),"Save the new shared pool before assigning it")
 	d.browse("Proficiency")
 	await process_frame
 	await click_control(d.body.get_node("EditProfile"))
@@ -148,6 +149,7 @@ func run() -> void:
 	var frost_profile: String = book.create("Proficiency", "Frostbite training")
 	book.rows[frost_profile].levels.back().score = 95
 	book.rows[frost_profile].levels.back().count = 2
+	check(d.save_edits([frost_profile]),"Select the new profile for saving before assigning it")
 	d.jump("frost")
 	d.nav.get_node("EditWeapon").pressed.emit()
 	b.open_group("Proficiency")

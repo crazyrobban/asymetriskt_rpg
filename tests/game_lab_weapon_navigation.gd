@@ -95,12 +95,10 @@ func run() -> void:
 	await process_frame
 	check(d.keys==["frost"] and b.id=="iron_axe","Filtering leaves draft open")
 	await pick(d,"frost")
-	check(d.weapon_nav.prompt.visible and b.id=="iron_axe" and d.column.visible,"Guard unsaved draft before switch")
-	d.weapon_nav.prompt.get_cancel_button().pressed.emit()
-	await process_frame
-	check(not d.weapon_nav.prompt.visible and b.fields.base_damage.value==old+7,"Keep editing preserves the local change")
-	await pick(d,"frost")
-	d.weapon_nav.prompt.custom_action.emit("discard")
+	check(not d.weapon_nav.prompt.visible and lab.builder.id=="frost" and lab.workspace.sessions.parked.has("iron_axe"),"Switch directly while retaining the other weapon")
+	check(b.fields.base_damage.value==old+7,"Suspended weapon keeps its draft")
+	lab.workspace.sessions.discard("iron_axe")
+	b = lab.builder
 	await process_frame
 	check(b.id=="frost" and b.group=="Damage" and lab.book.values("iron_axe").base_damage==old,"Discard leaves original intact")
 	check(d.column.visible and not d.side.visible and not b.guide.visible,"Pinned list stays open")
@@ -109,17 +107,19 @@ func run() -> void:
 	b.open_group("Damage")
 	var initial: float = b.fields.base_damage.value
 	b.fields.base_damage.value = initial+3
-	b.next_button.pressed.emit()
+	lab.workspace.commands.save.pressed.emit()
 	await process_frame
 	check(b.visible and b.id=="frost" and b.group=="Damage" and d.query=="Frost","Save stays on weapon and preserves search")
 	d.search.clear()
 	d.search.text_changed.emit("")
 	await process_frame
 	b.fields.base_damage.value = initial+5
-	await pick(d,"iron_axe")
-	d.weapon_nav.prompt.get_ok_button().pressed.emit()
+	lab.workspace.commands.save.pressed.emit()
 	await process_frame
-	check(b.id=="iron_axe" and lab.book.values("frost").base_damage==initial+5,"Save then switch")
+	await process_frame
+	await pick(d,"iron_axe")
+	await process_frame
+	check(b.id=="iron_axe" and lab.book.values("frost").base_damage==initial+5,"Save then switch "+str([b.id,lab.builder.id,lab.book.values("frost").base_damage,initial+5]))
 	check(b.group=="Damage" and not b.markers.Stats.visible and d.column.visible,"Keep section, folded groups and pins")
 	await click_control(nav.library_button)
 	await click_control(nav.library_pin)
@@ -130,8 +130,7 @@ func run() -> void:
 	check(loaded.read_file(lab.library_path) and loaded.values("frost").base_damage==initial+5,"Persist to private library")
 	b.open_group("Identity")
 	enter_name(b,"")
-	await pick(d,"frost")
-	d.weapon_nav.prompt.get_ok_button().pressed.emit()
+	lab.workspace.commands.save.pressed.emit()
 	await process_frame
 	check(b.visible and b.id=="iron_axe" and b.name_field.text=="" and not d.weapon_nav.pending.is_valid(),"Failed validation keeps the draft on screen")
 	enter_name(b,lab.book.title("iron_axe"))
@@ -153,8 +152,7 @@ func run() -> void:
 	check(d.search.text=="iron" and d.keys==["iron_axe"],"Search remains after showing panel")
 	d.search.clear()
 	d.search.text_changed.emit("")
-	var tools: Button = b.stage.get_children().filter(func(node): return node is Button and node.text=="Library tools").front()
-	await click_control(tools)
+	await click_control(lab.workspace.commands.tools)
 	check(not d.weapon_nav.active and d.inspector.visible and d.section=="Properties","Inspect the selected weapon from Library tools")
 	# Enough rows to scroll and a real filter. Track the on-screen position
 	# across a click, a manual toggle and a trip to a different category.
@@ -203,7 +201,7 @@ func run() -> void:
 	check(not b.visible and d.characters,"Main navigation works")
 	await click_control(lab.tabs[2])
 	await process_frame
-	check(not b.visible and not d.selected and d.column.visible and not d.inspector.visible and bar.value==offset,"Return to the list from Characters without opening the old inspector")
+	check(b.visible and d.selected==next_id and d.column.visible and not d.inspector.visible and bar.value==offset,"Return from Characters to the same weapon and offset")
 	await click_at(d.list.global_position+point)
 	await process_frame
 	check(d.weapon_nav.active and b.id==expected and b.group=="Damage","Select again after changing tabs")

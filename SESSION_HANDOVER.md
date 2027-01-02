@@ -1,12 +1,23 @@
 # Game Lab session handover
 
-**RPG-243** brings the [shared Library](tools/game_lab/README.md#navigation-panels) to Game Data. Launch the scene without arguments. Try [Core → Traits](docs/screenshots/game-lab-library-traits.png), expand **How is this built?** and follow **Modifiers**. Add the actual modifier on its owner. Open **Items → Item definitions → Weapons → Frostbite**, change a value and use **About weapons**. Close it and check the draft. Switch categories to check the unsaved changes prompt. See the [six stages](tools/game_lab/refinement_checklist.md#rpg-243-shared-library).
+**RPG-244 · Shared editor workspace, stages 1–4.** Start [Game Lab](tools/game_lab/game_lab.tscn) on the feature branch below. Read the [Frostbite walkthrough](tools/game_lab/shared_workspace.md), [workspace checklist](tools/game_lab/refinement_checklist.md#rpg-244-shared-workspace) and [repository rules](AGENTS.md). Use **Game Data → Items → Item definitions → Weapons → Frostbite**. Change Damage, pin Calculation, begin a requirement, browse Stats and return. Open a shared condition through Core. **Unfinished** lists work across owners. Review the selected drafts before closing. A saved draft persists on disk. Completion also confirms values. Publication remains an explicit separate operation.
+
+**Next discussion** review the integrated workspace before continuing the specialised editor migrations. Start with Modifiers, including creation shortcuts that preselect compatible settings and preserve entered values. Review Conditions next. Keep Triggers before Effects. Stages 5 and 6 and the final cleanup branch remain open. The existing specialist creation flows and inspection tools still have callers. The shared calculation panel covers weapon damage. Session recovery after closing is deferred.
+
+Godot 4.8 passed 37 Game Lab suites plus the game data baseline and smoke checks. The workspace, Library and weapon navigation also passed at 1280 × 720 with OpenGL. Check the [damage comparison](docs/screenshots/game-lab-workspace-damage.png), [shared condition](docs/screenshots/game-lab-workspace-shared-condition.png) and [unfinished work](docs/screenshots/game-lab-workspace-review.png).
+
+Run the [workspace regression](tests/game_lab_workspace.gd) in an isolated library. It covers interrupted edits, linked previews, saved files, dependency conflicts, completion and publication isolation. Keep local drafts out of baseline commits. Paul's previous worktree has an untracked Frost condition. Preserve it separately from the checked-in fixtures.
+
+## Earlier Game Lab work
+
+
+**RPG-243** brings the [shared Library](tools/game_lab/README.md#navigation-panels) to Game Data. Launch the scene without arguments. Try [Core → Traits](docs/screenshots/game-lab-library-traits.png), expand **How is this built?** and follow **Modifiers**. Add the actual modifier on its owner. Open **Items → Item definitions → Weapons → Frostbite**, change a value and use **About weapons**. Close it and check the draft. RPG-244 now keeps unfinished workspace edits in memory when switching categories. See the [six stages](tools/game_lab/refinement_checklist.md#rpg-243-shared-library).
 
 The [catalogue](tools/game_lab/library_catalog.gd) covers 40 categories. The five planned pages are hidden until **View → Show planned categories** is enabled. Modifiers is a reference page. Existing editors retain their own forms. No resource migration, gameplay, publication or pool replacement is part of this change.
 
 Godot 4.8 passed all 36 Game Lab suites, the game data baseline and smoke checks for RPG-243. The [Library](tests/game_lab_navigation.gd) and [weapon](tests/game_lab_weapon_navigation.gd) walkthroughs also passed at 1280 × 720 with OpenGL. The Library test checks all 40 categories, including empty lists, draft protection, filters, pinned panels, About, reference links and returning from Characters. Navigation leaves the isolated definitions unchanged.
 
-**Next** try [Frostbite’s requirements](tools/game_lab/README.md#condition-editor-walkthrough-rpg-206) with Erik. Review the [remaining checks](tools/game_lab/refinement_checklist.md#remaining-checks-with-other-systems) before discussing Statuses. Keep Triggers before Effects.
+**RPG-243 follow-up** Try [Frostbite’s requirements](tools/game_lab/README.md#condition-editor-walkthrough-rpg-206) with Erik. Review the [remaining checks](tools/game_lab/refinement_checklist.md#remaining-checks-with-other-systems) before discussing Statuses. Keep Triggers before Effects.
 
 RPG-208 implements the [navigation checklist](tools/game_lab/refinement_checklist.md#navigation-panels-across-game-lab) for Weapons. Launch without arguments to try the full path. Choose **Weapons** in the [Library](docs/screenshots/game-lab-weapon-library.png), then select **Iron great axe** from the [filtered list](docs/screenshots/game-lab-weapon-choose.png). The [editor](docs/screenshots/game-lab-weapon-navigation.png) opens only after selection. Use the far-left vertical strips **Open Library** and **Choose a new weapon** to toggle panels. Pin the weapon list to [compare Damage](docs/screenshots/game-lab-weapon-navigation-filtered.png) across entries. Fold Properties, Abilities and Additional independently.
 
@@ -48,15 +59,15 @@ RPG-171 verification on Godot 4.8 covered 30 Game Lab suites, the data baseline 
 
 ## Start here
 
-1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-243-library` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
-2. Use [paul/RPG-243-library](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-243-library). This worktree includes RPG-208 through `b73eee7` and the task claim `8b2781c` on main. Fetch and check ancestry before starting a new task.
-3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-243 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
+1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-244-workspace` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
+2. Use [paul/RPG-244-workspace](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-244-workspace). It includes RPG-243 through `fa36b6e` and the task claim `03bd791` on main. Fetch and check ancestry before starting a new task.
+3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-244 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
 4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [Game Lab ideas](tools/game_lab/IDEAS.md) for **future possibilities**, including movement. Treat example values as test cases. Check the library for current values.
 5. During Game Lab discussions, “add to ideas” means update the English Game Lab board. Keep gameplay on the [Swedish general board](IDEAS.md). For mixed ideas, split the gameplay rule from its editor or test proposal and cross-link them.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on paul/RPG-243-library. Let's try the Condition editor with Frostbite and Erik, then discuss Statuses one decision at a time.
+> Read SESSION_HANDOVER.md on paul/RPG-244-workspace. Let’s review the shared workspace with Frostbite, then discuss the next Modifier editor changes before implementing anything.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
@@ -157,7 +168,7 @@ Follow the [guide](tools/game_lab/README.md#stacking-groups-rpg-166) and [exampl
 - When unpublishing, update matching working references alongside the published ones. Preserve unrelated edits and flag divergent drafts. For example, Erik keeps his draft weapon if it already differs from Frostbite.
 - Apply checks to supported fields. Future model, NPC-use and ammunition requirements need their own data when those features arrive. Keep named review history deferred.
 - Require confirmation before publication. Distinguish required fields, suggested defaults and optional fields. Accept valid zeroes. Allow confirmation by field, group or definition and carry approved values through inheritance.
-- Offer **Save as draft** and **Save and confirm** for gameplay edits. Reopen review only for effective changes. Allow batch review of affected inherited and calculated values without confirming unrelated local drafts.
+- Offer **Save draft** and **Save as complete** for gameplay edits. Reopen review only for effective changes. Allow batch review of affected inherited and calculated values without confirming unrelated local drafts.
 - If the selected dependencies would make publication invalid, propose a revised set for explicit approval. Publish the approved changes together or leave everything unchanged.
 - In the impact overview, let the designer replace or remove published references directly. Block unresolved references and confirm the complete change together. Keep Frostbite as an editable draft with its ID and review status intact. Leave its dependencies published and allow draft-only references. Defer [automatic replacement suggestions](tools/game_lab/IDEAS.md#automatic-replacement-suggestions).
 - Use Git for earlier revisions and retain the existing restore-from-published workflow. Keep [in-app publication history](tools/game_lab/IDEAS.md#publication-history) and [designer profiles](tools/game_lab/IDEAS.md#designer-profiles) deferred. Leave named attribution out until Game Lab can identify the designer.

@@ -53,7 +53,7 @@ const PAGES := {
 		"related": ["Stats","Traits","Weapons"],
 	},
 	"Conditions": {
-		"single": "condition", "editor": "details", "state": "",
+		"single": "condition", "editor": "condition", "state": "",
 		"purpose": "Check whether a rule should apply or a requirement is met.",
 		"use": "Use a condition to require enough Strength, check equipment or combine several requirements.",
 		"title": "Who can equip Frostbite?",

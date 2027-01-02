@@ -7,6 +7,8 @@ const P := B.Checks
 const Actions := preload("res://tools/game_lab/condition_actions.gd")
 const RED := Color("ffac8f")
 var d
+var session_start := {}
+var workspace_apply: Callable
 var book: B
 var host := ""
 var field := ""
@@ -50,6 +52,8 @@ var layer_cache := {}
 var show_before := false
 var method_memory := {}
 var compact := false
+var narrow_workspace := false
+var tree_only := false
 var preview_button: Button
 var size_button: Button
 var cancel_button: Button
@@ -109,8 +113,10 @@ func _ready() -> void:
 		right_scroll.scroll_vertical = 0
 		draw())
 	review_button.name = "ReviewProblems"
-	cancel_button = _button(self,Rect2(),"Cancel",close)
-	apply_button = _button(self,Rect2(),"Confirm",commit)
+	cancel_button = _button(self,Rect2(),"Cancel",cancel_edit)
+	apply_button = _button(self,Rect2(),"Confirm",func():
+		if workspace_apply.is_valid() and not parents: workspace_apply.call()
+		else: commit())
 	apply_button.name = "ApplyCondition"
 	tint(apply_button,true)
 	add_child(confirm)
@@ -157,6 +163,9 @@ func layout_session() -> void:
 
 func toggle_view() -> void:
 	get_viewport().gui_release_focus()
+	if narrow_workspace:
+		tree_only = not tree_only
+		return
 	compact = not compact
 	var offset := right_scroll.scroll_vertical
 	var other := left_scroll.scroll_vertical
@@ -180,6 +189,9 @@ func start(desk, key := "", use := {}, new_weapon_rule := false) -> void:
 	creating = new_weapon_rule
 	var focused := get_viewport().gui_get_focus_owner()
 	prior_focus = weakref(focused) if focused else null
+	tree_only = false
+	narrow_workspace = false
+	workspace_apply = Callable()
 	compact = not scope_note.is_empty()
 	example.reset()
 	layer_cache.clear()
@@ -201,6 +213,7 @@ func start(desk, key := "", use := {}, new_weapon_rule := false) -> void:
 	host = d.selected
 	book = B.new(false)
 	book.install(d.book.snapshot())
+	session_start = book.rows.duplicate(true)
 	field = key
 	grant = use
 	parents.clear()
@@ -238,6 +251,12 @@ func start(desk, key := "", use := {}, new_weapon_rule := false) -> void:
 	move_to_front()
 	show()
 	draw()
+
+
+func cancel_edit() -> void:
+	if workspace_apply.is_valid() and (root!=opening or picker_key or book.rows!=session_start):
+		_ask("Discard condition changes?", "Close this condition and discard its unfinished changes?",close)
+	else: close()
 
 
 func close() -> void:
@@ -281,6 +300,15 @@ func commit() -> void:
 	_store()
 
 
+func draft_row() -> Dictionary:
+	if field or host.begins_with("@") or not book.rows.has(host): return {}
+	var row: Dictionary = book.rows[host].duplicate(true)
+	if root==opening: return row
+	for key in ["negate","mode","children","compare","threshold","stat"]: row.fields.erase(key)
+	row.fields.logic = root.duplicate(true)
+	return row
+
+
 func _store() -> void:
 	var before := book.snapshot()
 	if not field and host.begins_with("@"):
@@ -315,7 +343,9 @@ func _store() -> void:
 		message.text = error
 		return
 	d.book.checkpoint()
-	d.book.install(book.snapshot())
+	# Applying a component may only write the rows touched by this form.
+	for id in book.rows:
+		if book.rows[id]!=session_start.get(id): d.book.rows[id] = book.rows[id].duplicate(true)
 	close()
 	d.redraw_all()
 
@@ -552,7 +582,8 @@ func _update() -> void:
 	summary.text = "Choose a property to continue." if picker_key else C.summary(book,root)
 	summary.tooltip_text = summary.text
 	var hint := "Confirm keeps this edit in the draft. Save the owner separately."
-	if scope_note: hint = "Confirm keeps the requirement in the draft. Save "+book.title(d.weapon)+" separately."
+	if not field and not scope_note: hint = "Save this condition as a draft or confirm its values to mark it complete."
+	if scope_note: hint = "Apply updates the requirement. Save "+book.title(d.weapon)+" separately."
 	message.text = notice if notice else (error if error else hint)
 	if picker_key: message.text = "Search or select a property. Nothing changes until you confirm."
 	preview_button.disabled = not picker_key.is_empty()

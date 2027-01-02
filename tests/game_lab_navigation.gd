@@ -78,7 +78,7 @@ func run() -> void:
 	await pick(d,d.keys.front())
 	var first: String = d.selected
 	d.write("amount",23)
-	await click_control(n.about_button)
+	await click_control(lab.workspace.commands.about)
 	check(n.about.visible and n.about_page.kind=="Effects","About during editing")
 	if n.about.visible:
 		n.about_page.related.Conditions.pressed.emit()
@@ -89,14 +89,12 @@ func run() -> void:
 		n.about.hide()
 	await process_frame
 	await pick(d,d.keys[1])
-	check(n.draft.visible and d.selected==first,"Protect changed entry on switch")
-	n.draft.get_cancel_button().pressed.emit()
+	check(not n.draft.visible and d.selected!=first and first in lab.workspace.sessions.unfinished(),"Switch without discarding the first session")
 	await process_frame
 	check(lab.book.values(first).amount==23 and not n.pending.is_valid(),"Stay here keeps local edit")
 	await click_control(n.library_button)
 	await choose_category(d,"Materials")
-	check(n.draft.visible and d.selected==first,"Guard category switch")
-	n.draft.get_ok_button().pressed.emit()
+	check(not n.draft.visible and first in lab.workspace.sessions.unfinished(),"Keep unfinished edits across categories")
 	await process_frame
 	check(d.category=="Materials" and d.query=="mith" and not d.selected and d.keys==["material_mithril"],"Restore search with no implicit selection")
 	check(lab.book.values(first).amount==23,"Keep changes while browsing")
@@ -109,8 +107,7 @@ func run() -> void:
 	if n.adapter:
 		b.open_group("Damage")
 		b.fields.base_damage.value = 83
-		var about: Button = b.stage.get_children().filter(func(node): return node is Button and node.text=="About weapons").front()
-		await click_control(about)
+		await click_control(lab.workspace.commands.about)
 		check(n.about.visible and n.about_page.kind=="Weapons","Weapon About")
 		n.about.hide()
 		check(b.fields.base_damage.value==83 and b.group=="Damage","About leaves weapon draft intact")
@@ -154,7 +151,7 @@ func run() -> void:
 			n.select_row(index)
 			await process_frame
 			await process_frame
-			check(d.selected in d.keys and (d.inspector.visible or b.visible),"Open "+kind)
+			check(d.selected in d.keys and (d.inspector.visible or b.visible or d.conditions.visible),"Open "+kind)
 			check(d.side.visible and d.column.visible and n.list_button.visible,"Both pins "+kind)
 			if d.inspector.visible: check(d.inspector.get_global_rect().end.x<=1280,"Fit inspector "+kind)
 			if kind=="Effects": await capture("library-pinned")

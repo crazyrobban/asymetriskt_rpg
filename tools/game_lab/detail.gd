@@ -85,12 +85,19 @@ func details() -> void:
 	title.tooltip_text = row.title
 	save_entry = button(nav, Rect2(345, 11, 112, 32), "Save as draft", func():
 		if save_edits([selected]): details())
-	button(nav, Rect2(181, 11, 157, 32), "Save and confirm…", func():
-		if save_edits([selected], false, false, true): details()).tooltip_text = "Save the draft, then choose which values to confirm."
+	var confirm_values := button(nav, Rect2(181, 11, 157, 32), "Save and confirm…", func():
+		if save_edits([selected], false, false, true): details())
+	confirm_values.tooltip_text = "Save the draft, then choose which values to confirm."
+	if workspace and not characters:
+		save_entry.hide()
+		confirm_values.hide()
+		title.size.x = 365
+		badge.position.x = 394
 	_entry_state()
 	if previous_path and book.rows.has(previous_path[0]): button(nav, Rect2(465, 11, 69, 32), "‹ Back", back)
-	button(nav, Rect2(542, 11, 86, 32), "Rename", prompt.bind("Rename"))
-	button(nav, Rect2(636, 11, 78, 32), "Delete", erase_record)
+	if not workspace or characters:
+		button(nav, Rect2(542, 11, 86, 32), "Rename", prompt.bind("Rename"))
+		button(nav, Rect2(636, 11, 78, 32), "Delete", erase_record)
 	button(nav, Rect2(722, 11, 74, 32), "Reset", reset_record)
 	for i in tabs.size():
 		var tab: String = tabs[i]
