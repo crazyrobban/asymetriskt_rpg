@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 0,
+"category": "Equipment",
+"maximum": 10000,
+"unit": "kg"
+},
+&"internal_name": "weight",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Weight",
+&"uuid": "83221a0c-ace2-55e2-8ea8-e85e35717765"
+}

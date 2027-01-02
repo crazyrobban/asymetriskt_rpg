@@ -1,0 +1,22 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"acceleration": 155,
+"clip": "Underhand",
+"follow_through": 225,
+"preparation": 175,
+"recovery": 790,
+"strike": 150,
+&"style": 2,
+"windup": 240
+},
+&"internal_name": "greataxe_underhand_2",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Grounded long step",
+&"uuid": "a6146a7d-0db4-5bc0-8d1d-bbf56afb5c8f"
+}

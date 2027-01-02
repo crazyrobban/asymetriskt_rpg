@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"acceleration": 170,
+"clip": "Overhead",
+"follow_through": 245,
+"preparation": 130,
+"recovery": 805,
+"strike": 190,
+"windup": 210
+},
+&"internal_name": "overhead_motion",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Grounded overhead",
+&"uuid": "026dd443-f738-5d0b-b19e-642e668b73c0"
+}
