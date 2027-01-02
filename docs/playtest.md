@@ -8,6 +8,12 @@ The clip uses the game’s movement and interactions with the HUD hidden and the
 | --- | --- |
 | ![Rogue sprinting along the road](screenshots/playtest/sprint.jpg) | ![Warrior clearing a rail](screenshots/playtest/vault.jpg) |
 
+## Crossing in a storm
+
+[Watch the bridge in rain](screenshots/wildfire/bridge-storm.mp4). The eight-second clip uses Compatibility with the HUD hidden. Compare the wood grain on [a dry day](screenshots/wildfire/bridge-deck-clear.jpg) with the [wet deck](screenshots/wildfire/bridge-deck-rain.jpg) and [stone caps](screenshots/wildfire/bridge-stone-rain.jpg). Watch for shorter drops further away, wind gusts, small sprays and rings on the planks.
+
+Try seed 681 in zone 3 with `--weather=fast`. Stand beside a lamp post as the sky clears. The last drops should stop while the bridge is still wet, then the wood should lighten. Go under the gate in zone 4 and check that the sprays stay outside with the rain.
+
 ## Second playtest
 
 [Watch the 19-second preview](screenshots/playtest/second-pass.mp4). This silent clip uses the game’s Forward+ renderer with a moving camera and the HUD hidden. It shows the torch, staff, sheltered market, church interior, dripping boots and cairn flag on seed 681.

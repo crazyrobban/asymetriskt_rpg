@@ -89,8 +89,8 @@ func bridge_at(point: Vector2) -> void:
 				fittings.finial(Vector3(x, 3.14, z), 0.147)
 				Geo.solid(_root, p + Vector3(x, 1.34, z), Vector3(0.61, 2.69, 0.73), "LampPost")
 		Geo.solid(_root, p + Vector3(x, 0.54, 0), Vector3(0.31, 1.1, length), "Railing")
-	bridge.place(_root, "TimberBridge", p, true)
-	fittings.place(_root, "CrossingLanterns", p)
+	bridge.place(_root, "TimberBridge", p, true).add_to_group(&"weather_bridge")
+	fittings.place(_root, "CrossingLanterns", p).add_to_group(&"weather_bridge")
 	var deck := Geo.solid(_root, p - Vector3.UP * 0.16, Vector3(4.6, 0.32, length), "Deck")
 	deck.set_meta(&"footstep_surface", &"wood")
 

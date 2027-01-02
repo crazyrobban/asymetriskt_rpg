@@ -1,6 +1,7 @@
 shader_type spatial;
 #include "waterline.gdshaderinc"
 #include "relief.gdshaderinc"
+#include "weather/bridge_film.gdshaderinc"
 
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D timber : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -80,6 +81,9 @@ void fragment() {
 			tint = mix(tint, vec3(0.164, 0.146, 0.135), pin);
 			ROUGHNESS -= 0.22 * wear + 0.33 * pin;
 			relief -= 0.012 * pin;
+		}
+		if (bridge_rain.y > 0.0) {
+			wet_surface(world, axis.y, dot(NORMAL, VIEW), wood.r + stain - 0.8, length(VERTEX), tint, ROUGHNESS, relief);
 		}
 	}
 	NORMAL = relief_normal(VERTEX, NORMAL, relief * (1.0 - smoothstep(11.0, 48.0, -VERTEX.z)));

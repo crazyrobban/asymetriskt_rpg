@@ -158,7 +158,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
-| RPG-226 | Improve rain depth and motion | Robert | In progress | 74, 211 | Compare light and heavy rain against bright sky and dark ground. Vary droplet appearance, wind, depth and impacts while respecting shelter. |
+| RPG-226 | Improve rain depth and motion | Robert | ![Done] | 74, 211 | Compare light and heavy rain against bright sky and dark ground. Vary droplet appearance, wind, depth and impacts while respecting shelter. |
 | RPG-229 | Hide equipped headgear | Robert | ![Done] | 14, 110 | Toggle a checkbox on the inventory head slot. Restore hair, keep armor stats and remember the choice for that character, including in co-op. |
 | RPG-232 | Recover mana slowly outside spell use | Robert | In progress | 111, 161 | Stop casting and watch mana return gradually to its cap. Recovery pauses during channeling and repeated casts. |
 | RPG-234 | Add quiet fire ambience | Robert | ![Done] | 117, 197 | Convert campfire.mp3 to a looping Ogg. Listen near road campfires and tavern hearths, then move away or mute effects. |
@@ -274,7 +274,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | --- | --- | --- | --- | --- | --- |
 | RPG-223 | Lock airborne movement to takeoff velocity | Robert | ![Done] | 27, 15 | Jump from rest, a walk, a jog or a sprint. Press, turn, release or change pace in midair without changing horizontal velocity. Landing restores control. |
 | RPG-225 | Prevent feet clipping through long cloaks | Robert | ![Done] | 43, 165 | Check boots and bare heels during walking, jogging, sprinting, takeoff and landing across body sizes. The hem clears the moving legs. |
-| RPG-228 | Show wetness on bridge planks and stone | Robert | In progress | 186 | Compare a dry bridge with rain and gradual drying. Check the wood deck and stone supports from the road and the bank. |
+| RPG-228 | Show wetness on bridge planks and stone | Robert | ![Done] | 186 | Compare a dry bridge with rain and gradual drying. Check the wood deck and stone supports from the road and the bank. |
 | RPG-230 | Animate the ponytail | Robert | ![Done] | 40, 100 | The tie stays attached while the hair trails, swings on jumps and settles after landing. Check local and remote characters. |
 | RPG-236 | Remove church stonework flicker | Robert | ![Done] | 219 | Look up under the entrance arch and move past the interior wall emblem. Inspect both mirrored layouts for overlapping surfaces. |
 | RPG-209 | Fit the torch flame to the cup | Robert | ![Done] | 197 | View a carried torch from behind and from the side. The base of the fire fits the metal rim at rest and in motion. |

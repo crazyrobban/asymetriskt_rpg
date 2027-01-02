@@ -102,6 +102,19 @@ func check_wading(water: Vector3) -> void:
 	await shot("boots-dry")
 
 
+func bridge_film() -> void:
+	var batches := get_nodes_in_group(&"weather_bridge")
+	var wood := false
+	var stone := false
+	for mesh: MeshInstance3D in batches:
+		var film = mesh.get_instance_shader_parameter(&"bridge_rain")
+		check(film is Vector2 and film.is_equal_approx(Vector2(road.weather.rain, road.weather.wetness)),
+				"%s did not follow rain and drying" % mesh.name)
+		wood = wood or mesh.name == &"TimberBridge"
+		stone = stone or mesh.name == &"CrossingLanterns"
+	check(wood and stone, "Missing deck or stone supports")
+
+
 func run() -> void:
 	Slots.directory = saves.get_current_dir()
 	check(Slots.create(0, "Finch", "Rogue") == OK, "No test slot")
@@ -143,6 +156,7 @@ func run() -> void:
 	road.set_street_time(weather.ends[1] - weather.fades[1] * 0.5, true)
 	await frames(5)
 	check(weather.wetness > 0.0 and weather.wetness < weather.rain, "Puddles should lag the first drops")
+	bridge_film()
 	road.set_street_time(weather.ends[1] + 32, true)
 	await frames(257)
 	check(weather.wetness >= 0.99 and human.wetness > 0.99, "No wetness in the open")
@@ -159,6 +173,7 @@ func run() -> void:
 		check(human.outer_mesh("Gloves").get_instance_shader_parameter("rain_wetness") > 0.95
 				and human.cloak.get_instance_shader_parameter("rain_wetness") > 0.95, "Changing gear lost the rain sheen")
 	await shot("river-rain")
+	bridge_film()
 	camera.global_position = road.plan.route_point(crossing.y + 14) + Vector3(0, 1.52, -2.41)
 	camera.look_at(camera.global_position + Vector3(0.09, -1.5, 3.15))
 	await shot("wet-road")
@@ -182,11 +197,13 @@ func run() -> void:
 	road.set_street_time(weather.ends[2] + 0.1, true)
 	await frames(2)
 	check(weather.rain == 0.0 and weather.wetness > 0.1, "Pools vanished with the first dry frame")
+	bridge_film()
 	camera.global_position = bank + Vector3.BACK * 44.0
 	road.set_street_time(weather.ends[2] + 32, true)
 	await frames(32)
 	check(not senses.brook.playing and not senses.underwater, "Distant river is still audible")
 	check(weather.wetness == 0.0 and surface.get_shader_parameter("rain") == 0.0, "Pools did not recede")
+	bridge_film()
 	human.rainfall(0.0, 14.0)
 	check(human.wetness == 0.0, "Gear did not dry")
 	if DisplayServer.get_name() != "headless":

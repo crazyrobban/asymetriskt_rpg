@@ -61,6 +61,13 @@ func run() -> void:
 	road.get_node("WorldEnvironment").configure(65, true)
 	road.set_street_time(road.weather.ends[1] + 35.0, true)
 	await shelter("awning", stall.to_global(Vector3(1.0, 0, -0.07)), Vector3.BACK)
+	var batch: MeshInstance3D = road.shower.drops
+	var planes := batch.mesh.get_aabb()
+	check(batch.mesh.get_surface_count() == 1 and planes.position.z == 0.0 and planes.end.z == 1.0,
+			"Missing rain or impact layer in the shared batch")
+	check(batch.material_override.get_shader_parameter("strength") > 0.95 and
+			batch.material_override.get_shader_parameter("roof_map") == road.shower.cover._map,
+			"Drops and splashes lost local roof heights or intensity")
 	var vendor := stall.get_node("Vendor/Tailor")
 	var marker: Vector3 = road.plan.route_point(stall.global_position.z)
 	await Visit.at(road, marker)
