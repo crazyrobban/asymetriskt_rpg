@@ -54,9 +54,11 @@ var _turn_rate := 0.0
 var _climb_camera := false
 var _view_y := 0.0
 var health := MAX_HEALTH
+var enflamed := 0.0
 var stasis: Stasis
 var door: Door
 var magic := Mana.new()
+@onready var firebolts := preload("res://spells/firebolts.gd").new()
 var in_door := false
 var focusing: bool:
 	get: return door != null and (door.channeling or stasis.channeling)
@@ -223,6 +225,17 @@ func take_damage(amount: int) -> void:
 	if gear and gear.wear_from_hit(shield_item, amount > 0):
 		human.refinish(gear.tailoring(human.equipment))
 		equipment_worn.emit()
+	_check_death()
+
+
+func singe(amount: int) -> void:
+	# Contact with flames bypasses the weapon guard and does not wear
+	# armor once for every stalk a character brushes against.
+	health = maxi(0, health - amount)
+	_check_death()
+
+
+func _check_death() -> void:
 	if health == 0:
 		climb.reset()
 		target_lock.clear()
@@ -258,6 +271,7 @@ func _ready() -> void:
 	model.human.add_to_group("blood_targets")
 	add_child(footsteps)
 	add_child(brandish)
+	add_child(firebolts)
 	if base_class == "Mage":
 		door = Door.new()
 		add_child(door)
@@ -401,7 +415,7 @@ func _move_player(delta: float) -> void:
 		attack.advance(delta)
 		return
 	var axis := Vector2.ZERO
-	if _controls_enabled and not focusing:
+	if _controls_enabled and health > 0 and not focusing:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var can_traverse := _controls_enabled and _window_focused and not hands_busy and health > 0
 	var traversing := false
@@ -428,11 +442,15 @@ func _move_player(delta: float) -> void:
 	var skill := skill_slots.pressed() if _controls_enabled and not hands_busy and not spell_ready else ""
 	var sweep := drawn and skill == SkillSlots.SWEEP
 	var trauma := trauma_move() if skill == SkillSlots.TRAUMA else -1
+	var cast := door != null and model.human.drawn_id == Gear.ITEMS.FireboltStaff and not sweep
 	if not hands_busy and not spell_ready and not dodge.active and _controls_enabled and (trauma >= 0 or sweep or Input.is_action_just_pressed("attack")) \
+			and (not cast or mana >= firebolts.Staff.COST) \
 			and attack.progress >= 1.0 and not is_blocking and health > 0:
 		_strike_heading = _aim_heading()
 		var move := Blade.Move.SWEEP if sweep else Blade.select_move(axis)
-		if trauma >= 0:
+		if cast:
+			move = Blade.Move.STAB
+		elif trauma >= 0:
 			move = trauma
 		elif drawn and move == Blade.Move.STAB:
 			var forward := strike_direction()
@@ -443,6 +461,7 @@ func _move_player(delta: float) -> void:
 					break
 		model.low_aim = target_lock.low_aim_weight(strike_direction())
 		attack.begin(model.human, move)
+		attack.casting = cast
 		attack_started.emit(attack.weapon_id, attack.move, position, attack.use_left)
 
 	model.striking_left = attack.use_left and attack.locks_movement() and model.human.off_weapon != null
@@ -484,10 +503,17 @@ func _move_player(delta: float) -> void:
 			direction = Vector3(axis.x, 0, axis.y).rotated(Vector3.UP, target_lock.heading())
 			target_lock.stop()
 		horizontal = direction * speed * JUMP_RATE
-	elif target_lock.target and not striking:
-		horizontal = target_lock.walk(axis, speed, delta)
 	elif not striking:
-		horizontal = Vector3(velocity.x, 0, velocity.z).move_toward(direction * speed, acceleration * delta)
+		# Aim for brief, involuntary steps while burning. Adding a push to
+		# the previous velocity every tick would turn panic into acceleration.
+		var panic := Vector3.ZERO
+		if enflamed > 0.0 and not (focusing or hands_busy) and _controls_enabled and health > 0:
+			panic = Vector3(sin(enflamed * 7.7), 0.0, cos(enflamed * 4.7)) * 0.79
+		if target_lock.target:
+			horizontal = target_lock.walk(axis, speed, delta) + panic
+		else:
+			var current := Vector3(velocity.x, 0, velocity.z)
+			horizontal = current.move_toward(direction * speed + panic, acceleration * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if not is_on_floor():

@@ -16,6 +16,7 @@ var _land: Node3D
 var _grass := preload("res://levels/world/grass.gd").material()
 var _trail := Vector3.ZERO
 var _plants := preload("res://levels/world/vegetation.gd").Library.new()
+@onready var wildfire := preload("res://levels/world/fire/wildfire.gd").new()
 var _canopy_time := 0.0
 var _canopy_origin := Vector3.INF
 var _resident_tick := 0.0
@@ -29,6 +30,8 @@ func _ready() -> void:
 	super()
 	add_child(_tracks)
 	add_child(river_senses)
+	add_child(wildfire)
+	_plants.wildfire = wildfire
 	player.footsteps.planted.connect(_tracks.plant)
 	player.footsteps.splashed.connect($RiverReflection.splash)
 	_airborne = preload("res://levels/world/wind.gd").airborne($Player/Orbit/Shoulder/Camera3D)
@@ -88,6 +91,7 @@ func generate(value: int) -> void:
 	if _land:
 		_land.free()
 		inventory.reset_travel_drops()
+	wildfire.clear()
 	_land = Node3D.new()
 	_land.name = "Valley"
 	add_child(_land)

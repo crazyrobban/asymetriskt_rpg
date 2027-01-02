@@ -25,7 +25,7 @@ func _hanger(radius: float) -> void:
 
 
 func carrier(id: int) -> ArrayMesh:
-	if id & (Gear.HEAVY | Gear.ITEMS.Staff):
+	if id & (Gear.HEAVY | Gear.STAVES):
 		# Hand wrap under the stowed grip.
 		_tube([Vector3(31, -82, 31), Vector3(36, -79, 36), Vector3(37, -67, 37),
 				Vector3(34, 65, 34), Vector3(34, 78, 34), Vector3(31, 82, 31)], BARK | SEWN)

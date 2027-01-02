@@ -8,10 +8,14 @@ uniform bool bloom;
 uniform bool bracken;
 uniform bool shrub;
 uniform sampler2D bark : filter_linear_mipmap, repeat_enable;
+varying flat vec2 burn;
+varying vec3 local;
 
 void vertex() {
 	vec3 base = MODEL_MATRIX[3].xyz;
+	burn = INSTANCE_CUSTOM.rg;
 	float scale = length(MODEL_MATRIX[1].xyz);
+	local = (VERTEX - base) / scale;
 	float height = max(0.0, VERTEX.y - base.y);
 	float flex = smoothstep(1.8, 9.0, height / scale);
 	float phase = dot(base.xz, vec2(2.31, 4.77));
@@ -54,6 +58,10 @@ void vertex() {
 		COLOR.rgb *= mix(0.38, 1.0, smoothstep(-0.15, 1.42, height));
 	}
 	COLOR.rgb *= 1.0 + (0.045 + COLOR.a * 0.06) * sin(phase);
+	if (burn.x >= .89 && COLOR.a > 0.05) {
+		// Retire leaf cards only after they have all burned through.
+		VERTEX = base;
+	}
 }
 
 void fragment() {
@@ -73,6 +81,22 @@ void fragment() {
 		vec3 wood = texture(bark, UV).rgb;
 		tint *= vec3(0.43) + wood * vec3(1.32, 1.52, 1.89);
 		NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+	}
+	if (burn.x > 0.0 || burn.y > 0.0) {
+		// Burn upwards in patches. Vary the edge with bark grain so the
+		// whole crown never glows as a single solid block.
+		vec2 grain = vec2(local.x + .64 * local.z, local.y - .37 * local.z);
+		float noise = texture(bark, grain * .31).r;
+		float top = clamp(local.y / (shrub ? 1.14 : 8.6), 0., 1.);
+		float front = burn.x - .34 * top + .34 * (noise - .47);
+		vec3 charcoal = vec3(.061, .05, .044) + .11 * tint.g + .05 * noise;
+		tint = mix(tint, charcoal, smoothstep(-.12, .29, front));
+		if (COLOR.a > .05) {
+			coverage *= 1. - smoothstep(.06, .37, front);
+		}
+		float cracks = smoothstep(.58, .81, texture(bark, grain * .91 + TIME * vec2(.1,-.38)).r);
+		float edge = 1. - smoothstep(0.,.16,abs(front - .13));
+		EMISSION = vec3(1.,.165,.019) * burn.y * edge * (.028 + 1.3 * cracks);
 	}
 	ALPHA = coverage;
 	ALPHA_SCISSOR_THRESHOLD = 0.48;

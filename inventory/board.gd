@@ -8,6 +8,7 @@ signal preview_outfit(mask: int)
 const Skills := preload("res://characters/skill_slots.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Tile := preload("res://inventory/item_tile.gd")
+const Firebolt := preload("res://spells/firebolt_staff.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const FONT := preload("res://assets/menu/cinzel.ttf")
@@ -310,7 +311,8 @@ func _inspect(item: String) -> void:
 		_line("Uses your off hand; replaces shields and two-handed weapons")
 	elif Gear.WEAPON_DAMAGE.has(bit):
 		var damage: Dictionary = Gear.WEAPON_DAMAGE[bit]
-		_line("Base damage   %d" % Blade.base_damage(bit))
+		var kind := "   (melee)" if bit == Gear.ITEMS.FireboltStaff else ""
+		_line("Base damage   %d%s" % [Blade.base_damage(bit), kind])
 		_line("Piercing %d   ·   Slashing %d   ·   Blunt %d" % [damage.piercing, damage.slashing, damage.blunt], GOLD)
 		_line("Cooldown   %.2f s" % Melee.attack_cooldown(bit, rogue))
 		match bit:
@@ -324,6 +326,11 @@ func _inspect(item: String) -> void:
 				_line("Can knock off helmets")
 			Gear.ITEMS.Sword:
 				_line("Pairs with a shield or staff")
+			Gear.ITEMS.FireboltStaff:
+				_line("Mage   ·   Left click to cast", GOLD)
+				_line("%d fire damage   ·   %d mana" % [Firebolt.DAMAGE, Firebolt.COST], GOLD)
+				_line("Range   %d m   ·   Sets plants alight" % Firebolt.RANGE)
+				_line("Other classes strike with the staff")
 			Gear.ITEMS.Staff:
 				_line("Pair with a sword to alternate")
 			Gear.ITEMS.Axe:

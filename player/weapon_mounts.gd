@@ -10,7 +10,7 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 	human.main_target = Transform3D.IDENTITY
 	human.left_target = Transform3D.IDENTITY
 	human.spacing = 0.0
-	human.grip_slide = 0.43 if human.weapon_id == Gear.ITEMS.Staff else 0.0
+	human.grip_slide = 0.43 if human.weapon_id & Gear.STAVES else 0.0
 	if human.off_id == Gear.ITEMS.Torch:
 		human.left_target = Grip.frame(Vector3(-0.38, 1.10, -0.27), Vector3.UP, Vector3.FORWARD)
 	if not human.weapon_id or human.stow >= 1.0:
@@ -39,7 +39,7 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 			human.main_target = Arc.strike(axe.interpolate_with(guard, block), progress, move, true)
 			if human.stow > 0.0:
 				_sheathe_heavy(human)
-		Gear.ITEMS.Staff:
+		Gear.ITEMS.Staff, Gear.ITEMS.FireboltStaff:
 			# Carry the ferrule just clear of the trail. Move the hands
 			# down the shaft when bracing or winding up for a strike.
 			human.spacing = 0.30
@@ -76,7 +76,7 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 			human.left_target = _knife(-1.0, left, progress, move, block, human.reverse_grip)
 			if move <= Blade.Move.STAB or progress >= Blade.READY:
 				human.main_target = _knife(1.0, not left, progress, move, block, human.reverse_grip)
-		Gear.ITEMS.Staff:
+		Gear.ITEMS.Staff, Gear.ITEMS.FireboltStaff:
 			var blade := Grip.frame(Vector3(0.38, 1.14, -0.26), Vector3(0.63, -0.30, -0.77))
 			var guard := Grip.frame(Vector3(0.34, 1.28, -0.36), Vector3(0.30, 0.97, 0.14))
 			# Turn the sword upright before the staff sweeps across it.
@@ -94,7 +94,7 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 				human.left_target = staff.interpolate_with(clear, power)
 
 	if human.stow > 0.0:
-		if human.weapon_id == Gear.ITEMS.Staff:
+		if human.weapon_id & Gear.STAVES:
 			_raise_staff(human)
 		elif human.off_id & (Gear.SHIELDS | Gear.ITEMS.Staff):
 			_swing_left(human)
@@ -202,7 +202,7 @@ static func travel(human, swing: float, crouch: float) -> void:
 		var step := swing * (0.55 if human.spacing > 0.0 else 1.0)
 		human.main_target.origin += Vector3(0.018, 0.032, -0.066) * step
 		human.main_target.basis = human.main_target.basis.rotated(Vector3.UP, 0.085 * step)
-		if human.weapon_id == Gear.ITEMS.Staff:
+		if human.weapon_id & Gear.STAVES:
 			# Keep lifting the low end after the second hand releases it.
 			var lift := 1.0 - smoothstep(0.10, 0.46, human.stow)
 			human.grip_slide += 0.29 * crouch * lift * (1.0 - smoothstep(-0.15, 0.43, human.grip_slide))

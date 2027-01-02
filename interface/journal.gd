@@ -108,10 +108,10 @@ func _outfit_fov() -> float:
 	if human.off_id == Gear.ITEMS.Staff:
 		return 43.0
 	if not human.drawn_id:
-		return 39.0 if human.weapon_id & (Gear.HEAVY | Gear.ITEMS.Staff) else body
+		return 39.0 if human.weapon_id & (Gear.HEAVY | Gear.STAVES) else body
 	match human.weapon_id:
 		Gear.ITEMS.Greatsword: return 53.0
-		Gear.ITEMS.Staff: return 49.0
+		Gear.ITEMS.Staff, Gear.ITEMS.FireboltStaff: return 49.0
 		Gear.ITEMS.Greataxe: return 45.0
 		Gear.ITEMS.Sword: return 36.0 if human.off_id else 40.0
 		Gear.ITEMS.Dagger: return maxf(body, 30.0)

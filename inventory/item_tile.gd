@@ -21,6 +21,8 @@ var _hovered := false
 
 
 static func weapon_icon(item: String) -> Texture2D:
+	if item == "FireboltStaff":
+		return preload("res://assets/inventory/firebolt_staff.png")
 	if item == "Torch":
 		return preload("res://assets/inventory/torch.svg")
 	var icon_name := "dagger" if item == "SecondDagger" else item.to_lower()

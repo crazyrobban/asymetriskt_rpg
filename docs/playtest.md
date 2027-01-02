@@ -8,6 +8,20 @@ The clip uses the game’s movement and interactions with the HUD hidden and the
 | --- | --- |
 | ![Rogue sprinting along the road](screenshots/playtest/sprint.jpg) | ![Warrior clearing a rail](screenshots/playtest/vault.jpg) |
 
+## Fire in the Goldfields
+
+[Watch the 21-second fire test](screenshots/wildfire/firebolt-field.mp4). The opening uses normal gameplay. The camera moves closer for the field, bush and tree shots. The later burn stages use an accelerated world clock. The clip is silent.
+
+| Aim above the fence | Watch the field burn | Inspect the bare branches |
+| --- | --- | --- |
+| ![Mage casting from outside the field](screenshots/wildfire/road-shot.jpg) | ![Fire spreading through the wheat](screenshots/wildfire/wheat-spread.jpg) | ![Charred tree beside green trees](screenshots/wildfire/oak-after.jpg) |
+
+1. Select a Mage. Equip the [orange Firebolt Staff](screenshots/wildfire/firebolt-gear.jpg) in **I**. Check **B** for the [cost and range](screenshots/wildfire/firebolt-book.jpg).
+2. In Combat Practice, lock onto a raider with **Tab** and click once. Watch for one hit and a 15-point mana drop. Wait two seconds for recovery to begin.
+3. On the North Road, aim at a fence rail, then just above it at the wheat. Check that the first shot stops. Walk into the flames, wait for [**Enflamed**](screenshots/wildfire/enflamed.jpg) and step away. You can still steer. Wading puts you out.
+4. Look for [bare twigs](screenshots/wildfire/brush-after.jpg) and a [burning crown](screenshots/wildfire/oak-crown.jpg). Travel far enough to unload the field, then return. The stubble should still be there.
+5. In co-op, have a guest Mage fire while the host visits another town. Check the same field on return. Only players who touched fire should lose health.
+
 ## Crossing in a storm
 
 [Watch the bridge in rain](screenshots/wildfire/bridge-storm.mp4). The eight-second clip uses Compatibility with the HUD hidden. Compare the wood grain on [a dry day](screenshots/wildfire/bridge-deck-clear.jpg) with the [wet deck](screenshots/wildfire/bridge-deck-rain.jpg) and [stone caps](screenshots/wildfire/bridge-stone-rain.jpg). Watch for shorter drops further away, wind gusts, small sprays and rings on the planks.

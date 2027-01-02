@@ -42,10 +42,12 @@ const ITEMS := {
 	"InfernalPants": 18 << LEGS, "InfernalBoots": 18 << FEET,
 	"DeathHelm": 20 << HEAD, "Death": 20 << CHEST, "DeathGloves": 20 << HANDS,
 	"DeathPants": 20 << LEGS, "DeathBoots": 20 << FEET,
+	"FireboltStaff": 1 << 62,
 }
 const SHIELD_PARTNERS := ITEMS.Sword | ITEMS.Mace | ITEMS.Axe
 const HEAVY := ITEMS.Greatsword | ITEMS.Greataxe
-const PRIMARY := SHIELD_PARTNERS | HEAVY | ITEMS.Dagger | ITEMS.Staff
+const STAVES := ITEMS.Staff | ITEMS.FireboltStaff
+const PRIMARY := SHIELD_PARTNERS | HEAVY | ITEMS.Dagger | STAVES
 const DAGGER_DAMAGE := {"piercing": 12, "slashing": 3, "blunt": 0}
 const WEAPON_DAMAGE := {
 	ITEMS.Sword: {"piercing": 4, "slashing": 6, "blunt": 0},
@@ -56,6 +58,7 @@ const WEAPON_DAMAGE := {
 	ITEMS.Greatsword: {"piercing": 2, "slashing": 7, "blunt": 1},
 	ITEMS.Greataxe: {"piercing": 0, "slashing": 7, "blunt": 3},
 	ITEMS.Staff: {"piercing": 0, "slashing": 0, "blunt": 10},
+	ITEMS.FireboltStaff: {"piercing": 0, "slashing": 0, "blunt": 10},
 }
 const MAX_DURABILITY := 100
 const LEGACY_SHIELD_MAX := {"RoundShield": 60, "Shield": 120}
@@ -115,7 +118,7 @@ const EXTRA_COLUMNS := {"Brigandine": 16, "Cutthroat": 18, "Nightjar": 20}
 const SLOTS := {
 	"Hat": "Head", "Shirt": "Chest", "Cape": "Back", "Gloves": "Hands",
 	"Pants": "Legs", "Shoes": "Feet", "Sword": "Weapon", "Mace": "Weapon", "Dagger": "Weapon",
-	"Axe": "Weapon", "Greataxe": "Two hands", "Greatsword": "Two hands", "Staff": "Weapon",
+	"Axe": "Weapon", "Greataxe": "Two hands", "Greatsword": "Two hands", "Staff": "Weapon", "FireboltStaff": "Two hands",
 	"Shield": "Off hand", "RoundShield": "Off hand", "SecondDagger": "Off hand", "Torch": "Off hand",
 }
 static var BY_ID := _lookup()
@@ -124,7 +127,7 @@ static var SLOT_MASKS := _slot_masks()
 static var ALL: int = WEAPONS | CLOTHES | SLOT_MASKS.Hat | SLOT_MASKS.Shirt | SLOT_MASKS.Gloves \
 		| SLOT_MASKS.Pants | SLOT_MASKS.Shoes
 const EXTRAS := ["Hat", "Cape", "Sword", "Mace", "Axe", "Dagger", "SecondDagger",
-	"Greatsword", "Greataxe", "Staff", "Torch", "Shield", "RoundShield"]
+	"Greatsword", "Greataxe", "Staff", "Torch", "Shield", "RoundShield", "FireboltStaff"]
 static var PACK_ORDER := ARMOR.keys() + EXTRAS
 const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "Hands"}
 
@@ -428,7 +431,7 @@ static func item_name(item: String) -> String:
 		return SHIELD_STATS[item].name
 	if ITEMS[item] & WEAPONS:
 		return {"Sword": "Arming sword", "Mace": "Flanged mace", "Axe": "Bearded axe",
-				"SecondDagger": "Off-hand dagger"}.get(item, item)
+				"FireboltStaff": "Firebolt Staff", "SecondDagger": "Off-hand dagger"}.get(item, item)
 	return "Ranger hood" if item == "Hat" else "Brown " + item.to_lower()
 
 
@@ -581,7 +584,7 @@ func toggle(item: String) -> bool:
 	elif not valid_loadout(equipped):
 		var main := main_hand(worn)
 		var off := off_hand(worn)
-		if bit == ITEMS.Torch and main & (HEAVY | ITEMS.Staff):
+		if bit == ITEMS.Torch and main & (HEAVY | STAVES):
 			equipped = (worn & ~WEAPONS) | bit
 		elif bit & SECONDARY or (bit == ITEMS.Staff and main == ITEMS.Sword):
 			equipped = (worn & ~WEAPONS) | main | bit
@@ -619,7 +622,7 @@ func _drop_point(origin: Vector3, heading: float) -> Vector3:
 	# positions for a full pack. Stagger short rows towards the interior.
 	if not place_drop.is_valid() and minf(absf(origin.x), absf(origin.z)) > EDGE - REACH:
 		# Use the narrow strip between the player and the edge, too. This
-		# leaves room for all 74 pouches without enlarging pickup range.
+		# leaves room for the whole pack without enlarging pickup range.
 		var outward := Vector3(signf(origin.x), 0, signf(origin.z))
 		var anchor := (origin + outward * BUNDLE_GAP).clamp(Vector3(-EDGE, 0, -EDGE), Vector3(EDGE, 0, EDGE))
 		var pitch := BUNDLE_GAP + .001

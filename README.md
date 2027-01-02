@@ -38,7 +38,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | **H** | Draw or sheathe the equipped weapon |
 | **Q** | Use the first active skill (default **Sweep** with a drawn weapon) |
 | **E** | Use the second active skill (default [Trauma Attack](#dagger-trauma) with a dagger) |
-| Left mouse button | [Attack](#directional-attacks) with the drawn weapon or punch with empty hands |
+| Left mouse button | [Attack](#directional-attacks) or punch. Mages cast [Firebolt](#firebolt-staff) with its staff drawn. |
 | Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and [reduce incoming damage](#shield-blocking). A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Close a character page, open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
 
@@ -60,7 +60,7 @@ Press **P**, **I**, **K** or **B** during play. Use the tabs to switch pages. Pr
 
 - **[Character](docs/screenshots/subclass-sheet.jpg)** shows your class, subclass, level, resources, next XP goal, damage, armor and block reduction. Select worn gear to inspect it in the inventory. Select an empty slot to [highlight matching items](docs/screenshots/equipment-options.png) in the backpack.
 - **[Skills](docs/screenshots/skills.png)** lets you [drag Sweep or Trauma Attack](docs/screenshots/skill-slots.png) to **Q** or **E**. You can also select a skill and press its new key or click a slot. Moving a bound skill swaps the slots. Right-click a slot or focus it and press **Delete** to clear it. An empty slot does nothing.
-- **[Spell Book](docs/screenshots/stasis-book.jpg)** shows your current mana. Mages can ready [Dimension Door](#dimension-door) or [Stasis](#stasis) directly from the book. Other classes see “No spells found yet”.
+- **[Spell Book](docs/screenshots/wildfire/firebolt-book.jpg)** shows your current mana. Mages can ready [Dimension Door](#dimension-door) or [Stasis](#stasis) directly from the book. The [Firebolt Staff](#firebolt-staff) entry explains how to cast from the weapon. Other classes see “No spells found yet”.
 
 Both active skills are marked **Placeholder** so you can test the slots before learning skills. Basic moves are for practice previews only. Drag to rotate and scroll to zoom. You can pause the demonstration or watch at half speed. A sample weapon appears if the move needs one. Previews leave your gear and resources unchanged.
 
@@ -76,7 +76,7 @@ The middle slots show your current skills, cooldowns and what you need to use ea
 
 ### Dimension Door
 
-Choose a **Mage** and press **1** or select **Ready · 1** in the [spell book](docs/screenshots/stasis-book.jpg) to preview a pointed doorway. No staff or perk is required. You can try placement solo. To walk through a pair, start a co-op session with a second player of any class.
+Choose a **Mage** and press **1** or select **Ready · 1** in the [spell book](docs/screenshots/wildfire/firebolt-book.jpg) to preview a pointed doorway. No staff or perk is required. You can try placement solo. To walk through a pair, start a co-op session with a second player of any class.
 
 1. Stand on clear ground, aim at the first location and **hold left-click**. The first opening stays fixed. The Mage cannot move, dodge, sneak, jump or fight while channeling.
 2. Keep holding the button and move the mouse away from the first opening. Turn to place the second door to either side or look up to suspend it in the air. Scroll up to move it farther away and down to bring it closer. The wheel sets a range of **2–20 metres** from the Mage.
@@ -90,13 +90,23 @@ Channeling costs **4 mana per second**. A full bar lasts 25 seconds. Mana recove
 
 ### Stasis
 
-Try it as a **Mage** in Combat Practice. Press **2** or open the [spell book](docs/screenshots/stasis-book.jpg) with **B** and select **Ready · 2**.
+Try it as a **Mage** in Combat Practice. Press **2** or open the [spell book](docs/screenshots/wildfire/firebolt-book.jpg) with **B** and select **Ready · 2**.
 
 1. Stand on solid ground within **14 metres** of a small monster, animal or humanoid enemy. Aim until a blue diamond marks the target, or press **Tab** to lock on. You need a clear line of sight. Party members and enemies taller than 2.1 metres, including the Cinder King, are immune.
 2. **Hold left-click** to apply [Stasis](status.md#stasis). [Blue rings](docs/screenshots/stasis.jpg) surround the enemy. Its movement and animation freeze mid-frame, even during an attack. You can look around, but you cannot move or fight. Allies can still damage the target.
 3. **Release left-click** to let the enemy resume its action. A frozen swing can still hit you when it resumes. If two Mages hold the same enemy, it stays frozen until both release it.
 
 Stasis costs **20 mana per second**, so a full bar lasts **five seconds**. Right-click or press **2** to cancel. Losing sight behind cover, running out of mana, opening a menu, switching spells or losing window focus also ends the hold.
+
+### Firebolt Staff
+
+Choose a **Mage**, open **I** and equip the [Firebolt Staff](docs/screenshots/wildfire/firebolt-gear.jpg) with the orange crystal. Press **H** if it is stowed. Aim at the centre mark or lock onto an enemy with **Tab**, then **left-click**. A bolt costs **15 mana** on release, deals **24 fire damage** and travels up to **32 m**. The first solid object stops it. Allow 0.92 seconds between casts.
+
+Mana returns at **5 per second** after two seconds without casting. There is no charge for a blocked input or cancelled windup. Sweep still uses its assigned skill key. Other classes can strike with the shaft. The blue staff keeps its melee moves and sword pairing.
+
+[Watch a shot clear a fence and ignite wheat](docs/screenshots/wildfire/firebolt-field.mp4). Fire spreads through neighbouring wheat, stops at gaps and leaves stubble. Bushes burn for 24 seconds and trees for 42. A burned plant stays charred for that journey, including after travelling away, returning or changing hosts. Starting a new world clears fires.
+
+Contact costs **4 health per second**. Staying in burning wheat for 1.8 seconds triggers [Enflamed](status.md#enflamed). Steer away from other plants and wade into the river to put out the flames.
 
 ### Leveling and XP
 
@@ -611,7 +621,7 @@ Godot stores each slot locally under `user://characters/`. Older saves keep your
 
 Press **I** to open the [inventory](docs/screenshots/field-stats.png). Equipment slots sit to the left of the 24 × 21 backpack. In the preview on the right, drag to rotate, scroll over a piece to [zoom in](docs/screenshots/field-inspection.png) and right-drag to pan. Scroll back out to see the whole outfit. The same controls work on the **P** character page.
 
-The starter kit includes nine complete armor sets, robes, a Ranger hood, a cape, a torch, a sword, a mace, an axe, two daggers, a greatsword, a greataxe, a staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
+The starter kit includes nine complete armor sets, robes, a Ranger hood, a cape, a torch, a sword, a mace, an axe, two daggers, a greatsword, a greataxe, a staff, a Firebolt Staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
 
 - Equip a hat, hood or helmet and tick [Hide helmet](docs/screenshots/wildfire/hidden-helmet.jpg) under its icon to show your hair. You keep the protection, condition and color. Your party sees the change and each character remembers it in `wardrobe.json`. The tailor still shows the piece while you dye it.
 - Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/field-stats.png). Every item shows its remaining durability. Weapons also show the damage breakdown and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The Ranger hood is cosmetic. A cape prevents the rain penalty to stamina recovery.
@@ -632,7 +642,7 @@ Normal hits deal the sum of the three damage types. Both daggers use the same va
 | Bearded axe | 0 | 8 | 2 | 10 |
 | Greatsword | 2 | 7 | 1 | 10 |
 | Greataxe | 0 | 7 | 3 | 10 |
-| Staff | 0 | 0 | 10 | 10 |
+| Staff or Firebolt Staff (melee) | 0 | 0 | 10 | 10 |
 
 #### Armor condition and repair
 
@@ -795,6 +805,11 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/fire_audio.gd` | Measure fire and fountain loops, distance, mute and release in real time |
 | `godot --headless --path . --fixed-fps 60 --script tests/weather.gd` | Check 40 forecasts, wet terrain, shelter, cape changes and stamina recovery |
 | `godot --headless --path . --fixed-fps 60 --script tests/rain_street.gd` | Check gate and awning cover, rain outside, puddles and clothing on near and distant residents. |
+| `godot --headless --path . --fixed-fps 60 --script tests/firebolt.gd` | Check the staff, targeting, collision, cooldown, mana, sheathing and interruptions. |
+| `godot --headless --path . --script tests/firebolt_party.gd -- 4` | Check both Mages, personal mana and a single shared hit per bolt. |
+| `godot --path . --fixed-fps 60 --audio-driver Dummy --script tests/wildfire.gd` | Check crop colour, spread, burns, water, regrowth, defeat and travel. Run headless for simulation only. |
+| `godot --headless --path . --script tests/wildfire_party.gd -- 4` | Ignite a crop while the host is away. Repeat with `-- 2` for a host cast. |
+| `godot --headless --path . --script tests/host_migration.gd -- 3 wildfire` | Lose the host while a field is burning and check the new host keeps the fire. |
 | `godot --headless --path . --fixed-fps 60 --script tests/mana.gd` | Check recovery timing, repeated casts, interrupted channels and the HUD. |
 | `godot --headless --path . --fixed-fps 60 --script tests/river_weather.gd` | Check wading, drying, river audio, rain, underwater effects and equipment changes. |
 | `godot --headless --path . --fixed-fps 60 --script tests/churches.gd` | Walk into and out of all three churches in both orientations. |

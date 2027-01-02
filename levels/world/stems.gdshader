@@ -49,6 +49,12 @@ void vertex() {
 			}
 		}
 		COLOR.rgb *= mix(0.57, 1.0, smoothstep(-0.15, 0.38, h)) + 0.09 * sin(phase);
+		// Only wheat uses instance data. Shorten it above the root so the
+		// blackened stubble still sits in the original furrow.
+		float ash = INSTANCE_CUSTOM.r;
+		VERTEX.y -= h * ash * (0.81 + 0.086 * sin(phase * 2.3));
+		COLOR.rgb = mix(COLOR.rgb, vec3(.128, .096, .075) + .05 * sin(phase), sqrt(ash));
+		COLOR.rgb += vec3(.73, .098, .015) * INSTANCE_CUSTOM.g * (0.21 + 0.57 * h);
 	}
 }
 

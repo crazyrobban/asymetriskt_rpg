@@ -9,8 +9,8 @@ const Tab := preload("res://levels/world/tavern/tab.gd")
 const Cleanup := preload("res://tests/audio_cleanup.gd")
 const Court := preload("res://levels/rooftops/court.gd")
 const Climb := preload("res://player/climbing/motion.gd")
-const MODES := ["quit", "crash", "tavern", "road", "rooftop", "stream", "barns", "respawn", "chain", "partial", "backup", "late"]
-const CRASH := ["crash", "road", "rooftop", "stream", "barns"]
+const MODES := ["quit", "crash", "tavern", "road", "rooftop", "stream", "barns", "wildfire", "respawn", "chain", "partial", "backup", "late"]
+const CRASH := ["crash", "road", "rooftop", "stream", "barns", "wildfire"]
 
 var mode := "quit"
 var seat := 1
@@ -57,7 +57,7 @@ func run() -> void:
 	if mode in ["partial", "backup", "late"] and count != 4:
 		fail("The %s test needs four seats" % mode)
 		return
-	journey = mode in ["tavern", "road", "rooftop", "stream", "barns"]
+	journey = mode in ["tavern", "road", "rooftop", "stream", "barns", "wildfire"]
 	var directory := saves.get_current_dir()
 	if args.size() == 4:
 		seat = args[2].to_int()
@@ -120,7 +120,7 @@ func run() -> void:
 		await process_frame
 	await create_timer(0.5).timeout
 	await _prepare()
-	if failed or not await sync_pose("primed", 20.0 if mode in ["stream", "barns"] else 3.0):
+	if failed or not await sync_pose("primed", 20.0 if mode in ["stream", "barns", "wildfire"] else 3.0):
 		return
 	started_at = Time.get_ticks_msec()
 	if seat == 0:
@@ -184,6 +184,9 @@ func _strike(weapon: int, move: int, head := false) -> void:
 
 
 func _prepare() -> void:
+	if mode == "wildfire":
+		await _ignite_field()
+		return
 	if mode == "barns":
 		await _open_barn()
 		return
@@ -293,6 +296,24 @@ func _finish_climb() -> void:
 	await create_timer(1.72).timeout
 	if not _at_gallery(false):
 		fail("The Rogues could not pull up after the host changed")
+
+
+func _ignite_field() -> void:
+	var field := preload("res://tests/wildfire.gd").first_field(level)
+	var p := field.get_center()
+	await Visit.at(level, level.plan.route_point(p.y + 1.4 * seat))
+	player.orbit.rotation.y = 0.0
+	if not await sync_pose("at field", 29.0):
+		return
+	if session.hosting:
+		var origin := Vector3(p.x, 3.42, p.y)
+		var plant: Dictionary = level.wildfire.trace(origin, origin + Vector3.RIGHT)
+		if plant.is_empty():
+			fail("Cannot light migration field")
+			return
+		level.wildfire.ignite(plant)
+	while level.wildfire.roots.is_empty() or level.wildfire.fuel.active.size() < 4:
+		await process_frame
 
 
 func _barn() -> RefCounted:
@@ -455,7 +476,12 @@ func _survive() -> void:
 		if _door_linked():
 			fail("The Mage could not close the portal after migrating")
 			return
-	if mode == "rooftop":
+	if mode == "wildfire":
+		if level.wildfire.roots.size() != 1 or level.wildfire.fuel.active.size() < 5 \
+				or not level.wildfire.blaze.visible or lobby._checkpoint().fires != level.wildfire.roots:
+			fail("Lost live fire during host migration")
+			return
+	elif mode == "rooftop":
 		await _finish_climb()
 	elif mode == "barns":
 		await _check_barn()

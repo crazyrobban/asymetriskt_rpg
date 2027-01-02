@@ -388,6 +388,7 @@ func _populate_party() -> void:
 	level.escape_menu.configure_for_party(session.hosting)
 	level.escape_menu.quit_requested.connect(_quit_to_menu)
 	level.player.attack_started.connect(session.send_attack)
+	level.player.firebolts.lobby = self
 	level.player.progression.subclass_chosen.connect(_share_subclass)
 	for index in _seats.size():
 		var id := _seats[index]
@@ -426,12 +427,14 @@ func _checkpoint() -> Dictionary:
 	if session.tavern_seed:
 		var frame: Dictionary = level.tavern.service.checkpoint()
 		frame.barns = level.barns.snapshot()
-		frame.revision += frame.barns.revision
+		frame.fires = level.wildfire.roots.duplicate()
+		frame.revision += frame.barns.revision + frame.fires.size()
 		return frame
 	return level.get_node("Practice").checkpoint()
 
 
 func _pause_for_host(character: String, local: bool) -> void:
+	level.player.firebolts.reset()
 	_migration_screen.open(level, character, local)
 
 
@@ -472,9 +475,10 @@ func _restore(ids: Dictionary, world: Dictionary) -> void:
 	level.escape_menu.configure_for_party(session.hosting, companions.is_empty())
 	if session.tavern_seed:
 		var service_frame := world.duplicate()
-		service_frame.revision -= world.barns.revision
+		service_frame.revision -= world.barns.revision + world.fires.size()
 		level.tavern.service.restore(ids, service_frame)
 		level.barns.restore(ids, world.barns)
+		level.wildfire.restore(world.fires)
 	else:
 		var practice: Practice = level.get_node("Practice")
 		practice.restore(world)

@@ -247,7 +247,7 @@ func _aim_down(progress: float, move: int, armed: bool) -> void:
 			match item:
 				Gear.ITEMS.Greatsword:
 					lean = 0.31
-				Gear.ITEMS.Staff, Gear.ITEMS.Greataxe:
+				Gear.ITEMS.Staff, Gear.ITEMS.FireboltStaff, Gear.ITEMS.Greataxe:
 					lean = 0.38
 				Gear.ITEMS.Sword:
 					lean = 0.31 if move == Blade.Move.RIGHT else 0.385

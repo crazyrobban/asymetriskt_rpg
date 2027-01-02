@@ -48,6 +48,7 @@ var weapons := {
 	"Greataxe": preload("res://assets/weapons/greataxe.glb").instantiate(),
 	"RoundShield": preload("res://assets/weapons/round_shield.glb").instantiate(),
 	"Shield": preload("res://assets/weapons/shield.glb").instantiate(),
+	"FireboltStaff": preload("res://spells/firebolt_staff.gd").create(),
 	"Staff": preload("res://assets/weapons/staff.glb").instantiate(),
 	"SecondDagger": preload("res://assets/weapons/dagger.glb").instantiate(),
 	"Torch": preload("res://levels/world/north_road/torch.gd").new(),
@@ -265,7 +266,7 @@ func wear(mask: int, cloth := 0) -> void:
 	if previous != weapon_id:
 		sheathed = false
 		stow = 0.0
-		grip_slide = 0.43 if weapon_id == Gear.ITEMS.Staff else 0.0
+		grip_slide = 0.43 if weapon_id & Gear.STAVES else 0.0
 		if carrier:
 			carrier.free()
 		if weapon_id:

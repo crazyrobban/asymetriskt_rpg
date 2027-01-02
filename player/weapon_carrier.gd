@@ -23,7 +23,7 @@ func _init(id: int) -> void:
 	name = "WeaponCarrier"
 	_item = id
 	_greatsword = id == Gear.ITEMS.Greatsword
-	_back = bool(id & (Gear.HEAVY | Gear.ITEMS.Staff))
+	_back = bool(id & (Gear.HEAVY | Gear.STAVES))
 	if _back:
 		_angle = PI - 0.63 if _greatsword else -0.63
 		_socket = Vector3(0.32, 1.56, 0.26) if _greatsword else Vector3(-0.16, 1.00, 0.24)
@@ -46,7 +46,7 @@ func primary(hold: Transform3D, stow: float, mount: BackMount, crouch: float) ->
 		global_transform = mount.place(_socket, angle, _item)
 	var socket := global_transform
 	var pose: Transform3D
-	if _item == Gear.ITEMS.Staff:
+	if _item & Gear.STAVES:
 		visible = stow >= BUCKLE
 		pose = _swing_to_back(hold, socket, stow, false)
 	elif _greatsword:
