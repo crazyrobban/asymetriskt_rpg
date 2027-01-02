@@ -97,9 +97,17 @@ func run() -> void:
 	await frames(257)
 	check(weather.wetness >= 0.99 and human.wetness > 0.99, "No wetness in the open")
 	check(surface.get_shader_parameter("rain") > 0.99, "Missing river ripples")
-	if capture:
+	if DisplayServer.get_name() != "headless":
 		check(human.outer_mesh("Shirt").get_instance_shader_parameter("rain_wetness") > 0.95
 				and human.cloak.get_instance_shader_parameter("rain_wetness") > 0.95, "Armour and cape did not get wet")
+		# At saturation no further rain updates are needed. Newly equipped
+		# meshes must still inherit the current wetness on their first frame.
+		road.inventory._toggle("Gloves")
+		road.inventory._toggle("Cape")
+		check(not human.cloak, "Cape did not come off")
+		road.inventory._toggle("Cape")
+		check(human.outer_mesh("Gloves").get_instance_shader_parameter("rain_wetness") > 0.95
+				and human.cloak.get_instance_shader_parameter("rain_wetness") > 0.95, "Changing gear lost the rain sheen")
 	await shot("river-rain")
 	camera.global_position = road.plan.route_point(crossing.y + 14) + Vector3(0, 1.52, -2.41)
 	camera.look_at(camera.global_position + Vector3(0.09, -1.5, 3.15))
@@ -112,10 +120,15 @@ func run() -> void:
 			"Submerged camera did not tint and muffle the scene")
 	check(still.distance_to(road.player.global_position) < 0.05, "Camera test moved the player")
 	await shot("underwater")
+	# Another effect can join the master bus while the camera is submerged.
+	var other := AudioEffectAmplify.new()
+	AudioServer.add_bus_effect(0, other)
 	camera.global_position = water + Vector3.UP * 0.04
 	await frames(3)
-	check(not senses.underwater and not senses.visible and AudioServer.get_bus_effect_count(0) == mixer,
+	check(not senses.underwater and not senses.visible and AudioServer.get_bus_effect_count(0) == mixer + 1
+			and AudioServer.get_bus_effect(0, mixer) == other,
 			"Water effects lingered on resurfacing")
+	AudioServer.remove_bus_effect(0, mixer)
 	road.set_street_time(weather.ends[2] + 0.1, true)
 	await frames(2)
 	check(weather.rain == 0.0 and weather.wetness > 0.1, "Pools vanished with the first dry frame")
@@ -126,6 +139,9 @@ func run() -> void:
 	check(weather.wetness == 0.0 and surface.get_shader_parameter("rain") == 0.0, "Pools did not recede")
 	human.rainfall(0.0, 14.0)
 	check(human.wetness == 0.0, "Gear did not dry")
+	if DisplayServer.get_name() != "headless":
+		check(is_zero_approx(human.outer_mesh("Gloves").get_instance_shader_parameter("rain_wetness"))
+				and is_zero_approx(human.cloak.get_instance_shader_parameter("rain_wetness")), "Dry gear kept its rain sheen")
 	camera.global_position = water + Vector3.DOWN * 0.26
 	await frames(3)
 	check(senses.underwater, "Cannot submerge a second time")
