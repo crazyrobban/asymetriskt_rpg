@@ -48,6 +48,8 @@ func _ready() -> void:
 	garment.lod_bias = 0.42
 	garment.material_override = FINISH
 	skeleton.add_child(garment)
+	human.rain_layers.append(garment)
+	human.add_to_group(&"weather_residents")
 	# Keep the base garments for pose corrections, skip unused skinned meshes.
 	for part in skeleton.get_children():
 		if part is MeshInstance3D and not part.visible and part.name not in [&"Shirt", &"Pants"]:

@@ -10,10 +10,17 @@ var party_seed := 0
 var day: Day
 var weather := Forecast.new()
 var shower: Shower
+@onready var river_senses := preload("res://levels/world/river_senses.gd").new()
 var _forecast_preview := ""
 var _land: Node3D
 var _grass := preload("res://levels/world/grass.gd").material()
 var _trail := Vector3.ZERO
+var _plants := preload("res://levels/world/vegetation.gd").Library.new()
+var _canopy_time := 0.0
+var _canopy_origin := Vector3.INF
+var _resident_tick := 0.0
+var _residents_dry := true
+var _covered: Dictionary[int, bool] = {}
 var _airborne: MeshInstance3D
 @onready var _tracks := preload("res://levels/world/tracks.gd").new()
 
@@ -21,6 +28,7 @@ var _airborne: MeshInstance3D
 func _ready() -> void:
 	super()
 	add_child(_tracks)
+	add_child(river_senses)
 	player.footsteps.planted.connect(_tracks.plant)
 	player.footsteps.splashed.connect($RiverReflection.splash)
 	_airborne = preload("res://levels/world/wind.gd").airborne($Player/Orbit/Shoulder/Camera3D)
@@ -36,7 +44,7 @@ func _ready() -> void:
 	sky.sky_material = material
 	$WorldEnvironment.environment.sky = sky
 	day = Day.new($WorldEnvironment.environment, $Sun)
-	shower = Shower.new($Player/Orbit/Shoulder/Camera3D)
+	shower = Shower.new($Player/Orbit/Shoulder/Camera3D, player)
 	for argument in OS.get_cmdline_user_args():
 		if not party_seed and argument.begins_with("--weather="):
 			_forecast_preview = argument.trim_prefix("--weather=")
@@ -85,9 +93,11 @@ func generate(value: int) -> void:
 	add_child(_land)
 	world_seed = value
 	_tracks.clear()
+	_plants.trails.clear()
 	$RiverReflection.reset_rivers()
 	_daylight(value)
 	day.sunrise()
+	shower.cover.reset()
 	weather.start(value, _forecast_preview)
 	await _build(value)
 	player.transform = spawn
@@ -103,9 +113,13 @@ func generate(value: int) -> void:
 
 func _weather_at(seconds: float, z: float, indoors := 0.0, darkness := 0.0, underground := false) -> void:
 	var falling := weather.exposed()
-	weather.sample(seconds, indoors >= 0.5 or underground)
+	var under_roof: bool = _covered.get(player.get_instance_id(), false)
+	weather.sample(seconds, indoors >= 0.5 or underground or under_roof)
 	day.illuminate(z, indoors, darkness, weather.clouds, weather.rain)
-	shower.apply(weather)
+	shower.apply(weather, indoors >= 0.5 or underground)
+	var surface: ShaderMaterial = $RiverReflection._surface
+	if surface and surface.get_shader_parameter("rain") != weather.rain:
+		surface.set_shader_parameter("rain", weather.rain)
 	player.in_rain = weather.exposed()
 	if falling != weather.exposed():
 		_detail_setting()
@@ -143,10 +157,83 @@ func _brush_grass(delta: float) -> void:
 		_trail = _trail.lerp(feet, 1.0 - exp(-6.0 * delta))
 	_grass.set_shader_parameter("walker", feet)
 	_grass.set_shader_parameter("trail", _trail)
+	var actors: Array = [player]
+	if party_seed:
+		actors.append_array(get_tree().get_nodes_in_group("tavern_guests"))
+	_plants.bend(actors, delta)
+
+
+func _rain_on_residents(delta: float) -> void:
+	if _residents_dry and weather.rain == 0.0:
+		return
+	_resident_tick += delta
+	if _resident_tick < 0.21:
+		return
+	var space := get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.UP, 1, [player.get_rid()])
+	_residents_dry = true
+	for human: Node3D in get_tree().get_nodes_in_group(&"weather_residents"):
+		if human.get_world_3d() != get_world_3d():
+			continue
+		var strength := weather.rain
+		if strength > 0.0:
+			ray.from = human.global_position + Vector3.UP * 1.58
+			ray.to = ray.from + Vector3.UP * 36.0
+			if not space.intersect_ray(ray).is_empty():
+				strength = 0.0
+		# Newly streamed residents should already match the street.
+		if not human.has_meta(&"was_outside"):
+			human.wetness = minf(strength, weather.wetness)
+			human.set_meta(&"was_outside", true)
+		human.rainfall(strength, _resident_tick)
+		if human.wetness > 0.0:
+			_residents_dry = false
+	_resident_tick = 0.0
+
+
+func _rain_on_party(delta: float) -> void:
+	# A companion may be outdoors while we are at the bar. Sample actual
+	# cover infrequently, including awnings and enterable outbuildings.
+	_canopy_time -= delta
+	# Recheck immediately after fast movement or crossing into a new area.
+	# The same cover drives gear drying, falling drops and stamina recovery.
+	var moved := player.global_position.distance_squared_to(_canopy_origin) > 0.54 * 0.54
+	var check_cover := (_canopy_time <= 0.0 or moved) and weather.rain > 0.0
+	if check_cover:
+		_covered.clear()
+		_canopy_time = 0.18
+		_canopy_origin = player.global_position
+	elif not weather.rain and not _covered.is_empty():
+		_covered.clear()
+		_canopy_origin = Vector3.INF
+	if not party_seed and weather.rain == 0.0 and player.model.human.wetness == 0.0 \
+			and player.model.human.wading.wetness == 0.0 and player.global_position.y >= Layout.WATER_LEVEL:
+		return
+	var actors: Array = [player]
+	if party_seed:
+		actors.append_array(get_tree().get_nodes_in_group("tavern_guests"))
+	for actor: Node3D in actors:
+		var human: Node3D = actor.model.human
+		var depth := river_senses.depth_at(actor.global_position)
+		if (depth > 0.0 or human.wading.wetness > 0.0) and human.wading.advance(human, depth, delta):
+			human._wet_gear()
+		if not weather.rain and not human.wetness:
+			continue
+		var id := actor.get_instance_id()
+		if check_cover:
+			var start := actor.global_position + Vector3.UP * 1.75
+			var ray := PhysicsRayQueryParameters3D.create(start, start + Vector3.UP * 36.0, 1)
+			if actor is CollisionObject3D:
+				ray.exclude = [actor.get_rid()]
+			_covered[id] = not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+		var sheltered: bool = _covered.get(id, false) or (actor == player and weather.sheltered)
+		human.rainfall(0.0 if sheltered else weather.rain, delta)
 
 
 func _process(delta: float) -> void:
 	_brush_grass(delta)
+	_rain_on_party(delta)
+	_rain_on_residents(delta)
 	$HUD.visible = not escape_menu.visible and not inventory.screen.visible
 	if $HUD.visible:
 		$HUD/Travel.face(player.orbit.rotation.y)

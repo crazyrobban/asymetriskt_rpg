@@ -4,6 +4,7 @@ extends Control
 
 const Route := preload("res://levels/world/north_road/route.gd")
 const Byway := preload("res://levels/world/north_road/byway.gd")
+const Survey := preload("res://levels/world/north_road/survey.gd")
 const Title := preload("res://assets/menu/cinzel.ttf")
 const INK := Color("0d1822f7")
 const TRIM := Color("ad8651")
@@ -12,11 +13,14 @@ const ROAD := Color("e6bd77")
 const SAFE := Color("88dccc")
 const TRAILS := [Color("e1a8da"), Color("f28d5a")]
 const CENTER := 230.0
+const WIDTH := CENTER * 2 + 16 + 660
 const TOP := 84.0
 const END := 584.0
 
+var survey := Survey.new()
 var plan: Route
-var _marker: Vector2
+var _world_point: Vector2
+var _shown_count := 0
 var _yaw: float
 var _area := -1
 var _tracks: Array[PackedVector2Array] = []
@@ -27,6 +31,8 @@ func _init() -> void:
 	name = "RouteMap"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = Vector2(CENTER * 2, 648)
+	survey.position.x = WIDTH - survey.size.x
+	add_child(survey)
 	hide()
 
 
@@ -37,8 +43,10 @@ func _project(p: Vector2) -> Vector2:
 	return Vector2(CENTER + signf(p.x) * minf(x, CENTER - 22), END + p.y * (END - TOP) / Route.TOTAL)
 
 
-func _trace(route: Route) -> void:
+func trace(route: Route, inns := {}) -> void:
 	plan = route
+	_area = -1
+	survey.trace(route, inns)
 	_tracks.clear()
 	_squares.clear()
 	for site in plan.sites:
@@ -58,15 +66,20 @@ func _trace(route: Route) -> void:
 
 
 func locate(route: Route, position_3d: Vector3, yaw: float) -> void:
-	var p := _project(Vector2(position_3d.x, position_3d.z))
+	# The overview clamps its edges. The local map must still follow the
+	# player there and refresh after a discovery made with the map closed.
+	var p := Vector2(position_3d.x, position_3d.z)
 	var region := Route.area_at(position_3d.x, position_3d.z)
-	if route == plan and _marker.is_equal_approx(p) and _area == region and is_equal_approx(_yaw, yaw):
+	if route == plan and _world_point == p and _area == region and is_equal_approx(_yaw, yaw) \
+			and _shown_count == survey.found:
 		return
 	if route != plan:
-		_trace(route)
-	_marker = p
+		trace(route)
+	_world_point = p
+	_shown_count = survey.found
 	_yaw = yaw
 	_area = region
+	survey.locate(position_3d, yaw, region)
 	queue_redraw()
 
 
@@ -85,6 +98,11 @@ func _draw() -> void:
 	_rule(66)
 	_rule(603)
 	_land()
+	var window := _project(Vector2(0, survey.center_z - Survey.HALF))
+	var height := Survey.HALF * 2 * (END - TOP) / Route.TOTAL
+	draw_rect(Rect2(18, window.y, size.x - 36, height), Color("e6bd7721"))
+	for x in [18, size.x - 21]:
+		draw_rect(Rect2(x, window.y, 3, height), ROAD)
 	for i in _tracks.size():
 		var ink: Color = ROAD if i == 0 else TRAILS[(i - 1) / 2]
 		draw_polyline(_tracks[i], Color("091419"), 6, true)
@@ -100,8 +118,8 @@ func _draw() -> void:
 		draw_circle(dot, 3.1, TEXT)
 	var cave := _project(Vector2(plan.cave.entrance.x, plan.cave.entrance.z))
 	_diamond(cave, 4.5, TEXT)
-	_caption("Cave", cave + Vector2(18, -8), 12, TEXT)
-	_mark(_marker, _yaw)
+	_caption("Cave" if survey.cave.known else "?", cave + Vector2(18, -8), 12, TEXT)
+	_mark(_project(_world_point), _yaw)
 	_legend()
 
 
@@ -130,7 +148,7 @@ func _land() -> void:
 	for river in plan.crossings:
 		var points := PackedVector2Array()
 		for x in range(-60, 61, 2):
-			points.append(_project(Vector2(x, plan.river_z(x, river))) + Vector2.DOWN * sin(x * 0.17) * 2)
+			points.append(_project(Vector2(x, plan.river_z(x, river))))
 		draw_polyline(points, Color("558691"), 3, true)
 	for i in plan.byways.size():
 		var trail := plan.byways[i]

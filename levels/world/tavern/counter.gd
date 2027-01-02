@@ -17,6 +17,8 @@ const DARK := Color("161114f7")
 const MIDDLE := HORIZONTAL_ALIGNMENT_CENTER
 const RIGHT := HORIZONTAL_ALIGNMENT_RIGHT
 
+var venue := "The Amber Hart"
+var innkeeper := "Astrid"
 var one := Button.new()
 var rounds := Button.new()
 var collect := Button.new()
@@ -39,6 +41,7 @@ var _fade := 0.0
 func _ready() -> void:
 	name = "AleMenu"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_node("/root/Preferences").fit_window(self, Vector2(640, 720))
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for button in [one, rounds, collect, back]:
 		add_child(button)
@@ -124,6 +127,7 @@ func refresh(tab: Tab, id: int, within_reach: bool) -> void:
 
 
 func open() -> void:
+	get_node("/root/Preferences").fit_window(self)
 	_open = true
 	_fade = 0.0
 	back.show()
@@ -137,6 +141,7 @@ func open() -> void:
 
 
 func close() -> void:
+	get_node("/root/Preferences").fit_window(self, Vector2(640, 720))
 	_open = false
 	for button in [one, rounds, collect, back]:
 		button.hide()
@@ -200,7 +205,7 @@ func _draw() -> void:
 	if _coaster.is_finite():
 		var camera := get_viewport().get_camera_3d()
 		if camera and not camera.is_position_behind(_coaster):
-			var pos := camera.unproject_position(_coaster).round()
+			var pos := (get_global_transform().affine_inverse() * camera.unproject_position(_coaster)).round()
 			Style.panel(self, Rect2(pos + Vector2(-40, -36), Vector2(80, 29)), HONEY, DARK)
 			Style.text(self, "Yours", pos.x - 39, pos.y - 22, 78, 16, PAPER, MIDDLE)
 			Style.diamond(self, pos + Vector2.UP * 6, 5, HONEY)
@@ -224,8 +229,8 @@ func _card() -> void:
 	draw_arc(center, 51, 0.0, TAU, 70, HONEY, 1.5, true)
 	draw_arc(center, 46, 0.0, TAU, 70, OAK, 0.8, true)
 	draw_texture_rect(HART, Rect2(982, 95, 88, 88), false)
-	Style.text(self, "The Amber Hart", 821, 221, 410, 32, PAPER, MIDDLE, TITLE)
-	Style.text(self, "Astrid    ·    Innkeeper", 821, 254, 410, 17, DIM, MIDDLE)
+	Style.text(self, venue, 821, 221, 410, 32, PAPER, MIDDLE, TITLE)
+	Style.text(self, innkeeper + "    ·    Innkeeper", 821, 254, 410, 17, DIM, MIDDLE)
 	Style.rule(self, 854, 279, 344, OAK)
 	Style.text(self, "Honeygold Ale", 854, 313, 227, 22, HONEY, HORIZONTAL_ALIGNMENT_LEFT, TITLE)
 	Style.text(self, "%d copper" % _purse, 1072, 313, 126, 16, PAPER, RIGHT)
@@ -238,7 +243,7 @@ func _card() -> void:
 func _receipt() -> void:
 	Style.panel(self, Rect2(199, 588, 882, 96), OAK, DARK)
 	draw_texture_rect(HART, Rect2(220, 605, 60, 60), false)
-	var line := "Astrid is pouring your ale"
+	var line := innkeeper + " is pouring your ale"
 	if _ready_to_take:
 		line = "Your ale is on the bar" if not collect.disabled else "Move closer to your ale"
 	Style.text(self, line, 302, 619, 428, 22, HONEY, HORIZONTAL_ALIGNMENT_LEFT, TITLE)
@@ -252,7 +257,7 @@ func _prompt() -> void:
 	if _marker.is_finite():
 		var camera := get_viewport().get_camera_3d()
 		if camera and not camera.is_position_behind(_marker):
-			var pos := camera.unproject_position(_marker)
+			var pos := get_global_transform().affine_inverse() * camera.unproject_position(_marker)
 			Style.diamond(self, pos, 8.0, DARK)
 			Style.diamond(self, pos, 6.0, HONEY)
 			Style.diamond(self, pos, 3.0, DARK)

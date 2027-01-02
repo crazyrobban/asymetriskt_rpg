@@ -22,6 +22,7 @@ var _health := -1
 
 
 func _ready() -> void:
+	get_node("/root/Preferences").fit_window(self)
 	_light.shader = preload("res://interface/backdrop.gdshader")
 	$Backdrop.material = _light
 	skills.preview_changed.connect(_frame_move)

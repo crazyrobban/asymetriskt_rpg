@@ -57,6 +57,29 @@ var _cooldown := 0.0
 var _base_damage := 0
 
 
+func _ready() -> void:
+	# Keep the scaled canvas covering the viewport. The equipment panel
+	# and hotbar then keep their original bottom and centre anchors.
+	set_anchors_preset(PRESET_TOP_LEFT)
+	get_node("/root/Preferences").applied.connect(_fit)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+func _fit() -> void:
+	var prefs := get_node("/root/Preferences")
+	compact = prefs.values.compact_hud
+	scale = Vector2.ONE * prefs.window_factor()
+	size = get_viewport_rect().size / scale
+	position = Vector2.ZERO
+	var pace := player.get_node("PaceIndicator") as Control
+	pace.pivot_offset = Vector2(0.5 * pace.size.x, -pace.offset_top)
+	pace.scale = scale
+	player.get_node("BlockShield").scale = scale
+	player.get_node("TargetLock").scale = scale
+	queue_redraw()
+
+
 func show_reward(amount: int, leveled_up: bool) -> void:
 	_reward = "+%d XP" % amount
 	if leveled_up:
@@ -77,7 +100,7 @@ func _process(delta: float) -> void:
 		var enemy: CharacterBody3D = player.stasis.target
 		if is_instance_valid(enemy):
 			var point: Vector3 = enemy.get_node("Collision").global_position
-			aim = get_viewport().get_camera_3d().unproject_position(point).round()
+			aim = get_global_transform().affine_inverse() * get_viewport().get_camera_3d().unproject_position(point).round()
 	if hint != _spell_hint or reach != _spell_range or aim != _aim:
 		_aim = aim
 		_spell_hint = hint

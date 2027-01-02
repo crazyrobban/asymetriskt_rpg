@@ -44,7 +44,7 @@ func _ready() -> void:
 
 func destination(town: String, inn: bool, practice := false) -> void:
 	_practice = practice
-	_title = "Test level" if practice else "The Amber Hart" if inn else town.capitalize()
+	_title = "Combat Practice" if practice else "The Amber Hart" if inn else town.capitalize()
 	_art = CAMP if practice else ROOM if inn else ROAD
 	refresh()
 

@@ -10,6 +10,10 @@ const MAX_MANA := 100
 const MANA_RECOVERY := 5.0
 const MANA_DELAY := 2.0
 const ORDINARY_BLOCK := 50
+# Scale launch speed and gravity together to preserve the Rogue's reach.
+const JUMP_RATE := 1.32
+const SPRINT_COST := 8.0
+const SPRINT_RECOVER := 20.0
 const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
@@ -40,6 +44,7 @@ var _return_sheathed := false
 var jumping := false
 var sneaking := false
 var slow_walk_enabled := false
+var _winded := false
 var _sneak_enabled := false
 var _controls_enabled := true
 var _window_focused := true
@@ -150,7 +155,7 @@ func refresh_gear() -> void:
 
 
 func can_prepare_spell() -> bool:
-	return door != null and not hands_busy and health > 0 and mana > 0 \
+	return door != null and not hands_busy and not climb.active and health > 0 and mana > 0 \
 			and not dodge.active and attack.progress >= 1.0
 
 
@@ -242,8 +247,8 @@ func _process(_delta: float) -> void:
 	shield.visible = hud.visible and is_blocking
 	if shield.visible:
 		var feet := get_viewport().get_camera_3d().unproject_position(global_position)
-		var below := feet + Vector2(-shield.size.x / 2.0, 16.0)
-		shield.position = below.clamp(Vector2.ZERO, get_viewport().get_visible_rect().size - shield.size)
+		var below := feet + Vector2(-shield.size.x / 2.0, 16.0) * shield.scale
+		shield.position = below.clamp(Vector2.ZERO, get_viewport().get_visible_rect().size - shield.size * shield.scale)
 
 
 func _ready() -> void:
@@ -407,8 +412,13 @@ func _physics_process(delta: float) -> void:
 	var axis := Vector2.ZERO
 	if _controls_enabled and not focusing:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	if model.base_class == "Rogue" and climb.advance(self, delta, axis,
-			_controls_enabled and _window_focused and not hands_busy and health > 0):
+	var can_traverse := _controls_enabled and _window_focused and not hands_busy and health > 0
+	var traversing := false
+	if model.base_class == "Rogue":
+		traversing = climb.advance(self, delta, axis, can_traverse)
+	else:
+		traversing = climb.vault(self, delta, axis, can_traverse and not spell_ready)
+	if traversing:
 		attack.advance(delta)
 		_climbing_motion(delta)
 		return
@@ -450,12 +460,23 @@ func _physics_process(delta: float) -> void:
 
 	var striking := attack.locks_movement()
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)
-	var sprinting := not hands_busy and Input.is_action_pressed("sprint")
+	if stamina.current >= SPRINT_RECOVER:
+		_winded = false
+	var sprinting := not (_winded or hands_busy or striking or dodge.active or _sneak_enabled) \
+			and health > 0 and not axis.is_zero_approx() and Input.is_action_pressed("sprint") \
+			and stamina.current > 0.0
 	var speed := slow_walk_speed if slow_walk_enabled else walk_speed
 	if _sneak_enabled:
 		speed = sneak_speed
 	elif sprinting:
 		speed = sprint_speed
+	# Keep the existing horizontal range of jumps between authored ledges.
+	# The body covers the same arc in less time, including the run-up from
+	# rest. Never apply the extra pace to walking off an edge or wall kicks.
+	var launching := is_on_floor() and health > 0 and not hands_busy and not focusing \
+			and not dodge.active and not striking and _controls_enabled and model.base_class == "Rogue" \
+			and Input.is_action_just_pressed("jump")
+	var jump_rate := JUMP_RATE if launching or jumping else 1.0
 	# Stop immediately, even at full sprint. Gravity still applies in midair.
 	var horizontal := Vector3.ZERO
 	if focusing:
@@ -469,17 +490,15 @@ func _physics_process(delta: float) -> void:
 		horizontal = target_lock.walk(axis, speed, delta)
 	elif not striking:
 		horizontal = Vector3(velocity.x, 0, velocity.z).move_toward(
-			direction * speed, acceleration * delta)
+			direction * speed * jump_rate, acceleration * jump_rate * jump_rate * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if not is_on_floor():
-		velocity += get_gravity() * delta
-	elif health > 0 and not hands_busy and not focusing and not dodge.active and not striking \
-			and _controls_enabled and model.base_class == "Rogue" \
-			and Input.is_action_just_pressed("jump"):
+		velocity += get_gravity() * delta * (JUMP_RATE * JUMP_RATE if jumping else 1.0)
+	elif launching:
 		_takeoff_y = position.y
 		jumping = true
-		velocity.y = jump_speed
+		velocity.y = jump_speed * JUMP_RATE
 	var previous_feet := global_position
 	if not focusing:
 		move_and_slide()
@@ -491,7 +510,7 @@ func _physics_process(delta: float) -> void:
 			reset_physics_interpolation()
 	if is_on_floor():
 		jumping = false
-	elif jumping and not striking and not dodge.active and not is_blocking and _controls_enabled \
+	elif jumping and model.base_class == "Rogue" and not striking and not dodge.active and not is_blocking and _controls_enabled \
 			and not hands_busy and health > 0 and attack.progress >= 1.0:
 		climb.contact(self, horizontal)
 		if climb.active:
@@ -499,9 +518,8 @@ func _physics_process(delta: float) -> void:
 			return
 	# Keep the toggle through jumps, but only grant stealth on the ground.
 	sneaking = not dodge.active and _sneak_enabled and is_on_floor()
-	$PaceIndicator.visible = hud.visible and not dodge.active and is_on_floor() \
-			and (sneaking or (slow_walk_enabled and not sprinting))
-	$PaceIndicator.text = "Sneaking" if sneaking else "Walking"
+	$PaceIndicator.visible = hud.visible and sneaking
+	$PaceIndicator.text = "Sneaking"
 	# Let the Rogue rise in frame instead of locking the camera to the jump.
 	var lift := maxf(position.y - _takeoff_y, 0.0) if jumping else 0.0
 
@@ -517,6 +535,11 @@ func _physics_process(delta: float) -> void:
 		attack.punch(self, -model.global_basis.z)
 	var motion := Vector3.ZERO if focusing else get_real_velocity()
 	var pace := Vector2(motion.x, motion.z).length()
+	# Only charge for real travel. Requiring a reserve after exhaustion
+	# prevents rapid alternation between the two gaits while holding Shift.
+	if sprinting and is_on_floor() and pace > 0.25:
+		stamina.spend(minf(stamina.current, SPRINT_COST * delta))
+		_winded = stamina.current <= 0.0
 	var normal := get_floor_normal() if is_on_floor() else Vector3.UP
 	model.animate_motion(pace, delta, jumping, sneaking,
 			attack.pose_progress(drawn), is_blocking, attack.move, motion, dodge, normal)

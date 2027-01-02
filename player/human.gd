@@ -30,6 +30,10 @@ var tailoring := 0
 var _look: Dictionary
 var _muscle_tone := 0.0
 var cloak: Cloak
+var wetness := 0.0
+var wading := preload("res://player/wading.gd").new()
+var rain_layers: Array[MeshInstance3D] = []
+var _film := 0.0
 var cinders: Cinders
 var sword: Node3D = Sword.instantiate()
 var mace: Node3D = preload("res://assets/weapons/mace.glb").instantiate()
@@ -313,11 +317,32 @@ func wear(mask: int, cloth := 0) -> void:
 	var family := Wardrobe.LAYERS[chest].family if chest else 0
 	if cloak:
 		cloak.tailor(family, equipment, tailoring)
+	_wet_gear()
 	rack.fit(_look, family, equipment, cloak)
 	if weapon.visible:
 		carrier.fit(_look, cloak, chest, off_id)
 		fit_weapon()
 	pose_details(1.0, 0.0)
+
+
+func rainfall(strength: float, delta: float) -> void:
+	wetness = move_toward(wetness, strength, delta * (0.25 if strength > wetness else 0.085))
+	var amount := snappedf(wetness, 0.02)
+	if _film != amount:
+		_film = amount
+		_wet_gear()
+
+
+func _wet_gear() -> void:
+	_wardrobe.wet(_film, wading.film)
+	for part in [_legs, skeleton.get_node("Feet"), _body]:
+		if part.visible:
+			part.set_instance_shader_parameter(&"wading", wading.film)
+	for layer in rain_layers:
+		layer.set_instance_shader_parameter(&"rain_wetness", _film)
+	if cloak:
+		cloak.set_instance_shader_parameter(&"rain_wetness", _film)
+		cloak.set_instance_shader_parameter(&"wading", wading.film)
 
 
 ## Resolve the visible mesh for hit effects. The shirt and glove nodes can
@@ -417,15 +442,20 @@ func joint(bone: String) -> Node3D:
 	return control
 
 
+# The clavicles ride the chest, with only a little extra lift of their own.
+# Apply the same offset to IK grips so a held weapon stays in the hands.
+const SHOULDER_RISE := 0.18
+
+
 func apply_pose(breath := 0.0) -> void:
 	# Offset from rest on every frame so the chest never drifts after a long idle.
 	for bone in ["Torso", "LeftArm", "RightArm"]:
 		var joint_id := skeleton.find_bone(bone)
 		var rest := skeleton.get_bone_rest(joint_id).origin
-		skeleton.set_bone_pose_position(joint_id, rest + Vector3.UP * breath * (1.0 if bone == "Torso" else 0.35))
+		skeleton.set_bone_pose_position(joint_id, rest + Vector3.UP * breath * (1.0 if bone == "Torso" else SHOULDER_RISE))
 	for index in _drivers:
 		skeleton.set_bone_pose_rotation(index, _drivers[index].quaternion)
-	var rise := Vector3.UP * breath * 1.35
+	var rise := Vector3.UP * breath * (1.0 + SHOULDER_RISE)
 	var main_rise := rise
 	if reverse_grip and main_target == Transform3D.IDENTITY and stow < 1.0:
 		# Preserve the animated point path on the single knife and special attacks.

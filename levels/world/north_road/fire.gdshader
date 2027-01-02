@@ -1,28 +1,20 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
-varying float height;
+#include "res://player/skin/palette.gdshaderinc"
+
+uniform sampler2D clouds : repeat_enable, filter_linear_mipmap;
+varying vec3 coal;
 
 void vertex() {
-	float t = TIME * 5.0 + dot(MODEL_MATRIX[3].xz, vec2(0.4, 0.73));
-	if (COLOR.a < 0.95) {
-		// Rising sparks share the fire mesh and draw call. A spark starts
-		// and ends inside the plume or at zero size to hide the wrap.
-		float seed = COLOR.a * 71.53;
-		float u = fract(TIME * (0.45 + 0.23 * sin(seed)) + seed);
-		VERTEX *= (1.0 - smoothstep(0.61, 1.0, u));
-		VERTEX.y += 0.41 + 2.55 * u;
-		VERTEX.xz += vec2(sin(seed + u * 4.0), cos(seed + u * 2.1)) * (0.33 + u * 0.42);
-		VERTEX.x += 0.29 * u;
-	} else {
-		float tip = smoothstep(0.2, 1.35, VERTEX.y);
-		float phase = t + VERTEX.z * 11.0 + VERTEX.x * 5.83;
-		VERTEX.xz += tip * 0.18 * vec2(sin(phase) + 0.46, cos(phase + 2.0));
-		VERTEX.y *= 1.0 + tip * 0.26 * sin(1.7 * t + VERTEX.x * 9.0);
-	}
-	height = VERTEX.y;
+	coal = VERTEX;
 }
 
 void fragment() {
-	vec3 flame = mix(vec3(1.0, 0.83, 0.24), COLOR.rgb, smoothstep(0.11, 0.91, height));
-	ALBEDO = flame * vec3(1.58, 1.12, 0.82);
+	vec2 p = coal.xz + coal.y*vec2(.31,.67);
+	float cinder = texture(clouds, p*1.6).r;
+	float ash = texture(clouds, p*4.3).r;
+	float heat = .82*cinder + .24*ash + .11*sin(TIME*3.+coal.x*24.+ash*4.);
+	float edge = 1.-smoothstep(.41,.66,length(coal.xz));
+	vec3 charred = mix(vec3(.07,.036,.034), vec3(.87,.094,.018), smoothstep(.27,.58,heat)*edge);
+	ALBEDO = albedo_from_swatch(mix(charred,vec3(1.23,.66,.08),smoothstep(.55,.84,heat)*edge));
 }

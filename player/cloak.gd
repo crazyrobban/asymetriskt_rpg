@@ -142,6 +142,7 @@ func advance(delta: float, speed: float, floor_y: float, stow := 0.0,
 	# completed steps feed back into the integrator. Between those steps
 	# display a short prediction with the *current* shoulder pins.
 	var air := frame.basis.inverse() * Wind.at(_rig) * wind_response
+	air *= lerpf(0.39, 1.0, smoothstep(0.0, 1.6, speed))
 	_pending += delta
 	points = _solved
 	while _pending >= STEP - 0.0000001:

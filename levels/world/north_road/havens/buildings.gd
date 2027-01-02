@@ -59,8 +59,11 @@ static func plot(q: Quarter, model: ArrayMesh, x: float, z: float, yaw: float,
 static func lot(q: Quarter, model: ArrayMesh, x: float, z: float, yaw: float) -> MeshInstance3D:
 	var home := plot(q, model, x, z, yaw, 279)
 	if model == FORGE:
+		Craft.roof(home, Vector3(0, 3.18, 0.415), 3.373, 1.53, 5.806)
+		Craft.solid(home, Vector3(0, 6.28, -0.16), Vector3(0.93, 4.45, 0.93), "Chimney")
 		Craft.solid(home, Vector3(0, 1.53, -0.02), Vector3(5.64, 3.13, 4.12), "Foundry")
 		for s in [-1, 1]:
+			Craft.solid(home, Vector3(s*1.577, 3.57, -1.848), Vector3(0.93, 3.30, 0.93), "Chimney")
 			Craft.column(home, Vector3(2.83*s, 0, 2.85), 0.18, 3.12, "Pillar")
 		Embers.plume(home, Vector3(0, 8.44, -0.16), 1.93, 16.8)
 		Embers.flame(home, Vector3(0, 1.071, 1.57), 0.87)
@@ -70,6 +73,7 @@ static func lot(q: Quarter, model: ArrayMesh, x: float, z: float, yaw: float) ->
 		Embers.plume(home, Vector3.UP*4.44, 2.31, q.rng.randf_range(12.1, 19.2))
 		Embers.flame(home, Vector3(0, 0.022, 2.49), 0.58)
 	elif model == TENT:
+		Craft.roof(home, Vector3.UP * 1.82, 2.246, 1.32, 4.7, false, 0.095)
 		Embers.lamp(home, Vector3(0, 2.44, 2.381), 4.72, 1.12)
 		for s in [-1, 1]:
 			Craft.solid(home, Vector3(s*1.83, 1.0, 0), Vector3(0.65, 2.21, 4.61), "Canvas")
@@ -83,6 +87,15 @@ static func lot(q: Quarter, model: ArrayMesh, x: float, z: float, yaw: float) ->
 		var wreck := model == RUIN
 		var wall := 8.67 if tall else 5.91
 		Craft.solid(home, Vector3.UP*(wall*0.5), Vector3(7.43, wall, 7.43), "Walls")
+		if not wreck:
+			Craft.roof(home, Vector3.UP * wall, 4.36 if tall else 4.245,
+					ridge(model).y - wall, 8.66 if tall else 8.424)
+			Craft.gable(home, Vector3.UP * wall, 3.73 if tall else 3.62,
+					ridge(model).y - wall - 0.16, 7.63 if tall else 7.39)
+			Craft.solid(home, Vector3(2.06, wall + 2.31, -1.743), Vector3(0.79, 4.68, 0.79), "Chimney")
+		else:
+			# The burnt-out shell has only a ridge beam and exposed rafters.
+			Craft.solid(home, Vector3.UP * 8.431, Vector3(0.21, 0.21, 7.43), "Ridge")
 		if wreck:
 			Craft.solid(home, Vector3(0, 0.34, 3.94), Vector3(6.99, 0.72, 1.12), "Collapse")
 			if q.rng.randf() < 0.51:

@@ -73,30 +73,30 @@ def steeple(m, bottom, height, radius, sides=8):
 
 
 def portal(m):
-    m.box((0,1911,0),(3340,3613,123),CHAR,WOOD)
+    # The oak leaves open inward against the jambs. Keep both sets of
+    # wrought-iron straps and the hanging pulls on the moving wood.
     for s in SIDES:
         with m.at(basis=np.diag([s,1,1])):
-            for i in range(7):
-                m.box((111+i*215,1899,102),(209,3470,161),tint(IRONWOOD,1+.11*sin(i)),WOOD,6)
+            with m.at((1465,0,-12),ry(-94)), m.at((-1465,0,-102)):
+                for i in range(7):
+                    m.box((111+i*215,1899,102),(209,3470,161),tint(IRONWOOD,1+.11*sin(i)),WOOD,6)
+                for y in (681,2286,3296):
+                    m.box((854,y,212),(1414,114,74),IRON,METAL,9)
+                    for x in (264,667,1043,1522):
+                        rivet(m,(x,y,251),37,BRONZE)
+                    m.oval((127,y,214),(114,153,51),IRON,METAL,8,4)
+                rivet(m,(243,1552,203),116,BRONZE)
+                m.ring((243,1447,319),139,29,IRON,METAL,18,6,rx(90))
             for x in (1617,1911,2151):
                 m.box((x,1791,167),(227,3673,311),SAND,STONE,16)
                 m.box((x,311,169),(356,696,443),ASH,STONE,24)
                 m.box((x,3511,124),(373,281,510),IVORY,STONE,17)
-            for y in (681,2286,3296):
-                m.box((854,y,212),(1414,114,74),IRON,METAL,9)
-                for x in (264,667,1043,1522):
-                    rivet(m,(x,y,251),37,BRONZE)
-                m.oval((127,y,214),(114,153,51),IRON,METAL,8,4)
-            rivet(m,(243,1552,203),116,BRONZE)
-            m.ring((243,1447,319),139,29,IRON,METAL,18,6,rx(90))
             for x in (1648,2020):
                 for i in range(10):
                     a = (i+.5)*pi/20
                     m.box((x*cos(a),3539+x*sin(a),144),(385,x*.142,388),SAND,STONE,11,rz(degrees(a)))
             lantern(m,(2663,2413,442),1.85)
             m.box((2663,2774,223),(79,74,514),IRON,METAL)
-    for i in range(4):
-        m.box((0,31+i*88,391-i*89),(4936-i*126,94,981-i*139),SAND,STONE,11)
     for r in (369,712):
         m.ring((0,4234,116),r,49,BRONZE,BRASS,24,7,rx(90))
     for i in range(8):
@@ -106,14 +106,29 @@ def portal(m):
 
 def priory(m):
     rng = np.random.default_rng(763)
-    m.box((0,4031,0),(8761,8308,12411),MORTAR,STONE,cuts=6)
+    # A stone shell with a clear 2.9 m entrance, matching the playable nave.
+    for s in SIDES:
+        m.box((s*4160,4031,0),(441,8308,12411),MORTAR,STONE,cuts=3)
+        m.box((s*2695,4031,5990),(2490,8308,431),MORTAR,STONE,cuts=3)
+    m.box((0,4031,-5990),(7880,8308,431),MORTAR,STONE,cuts=3)
+    m.box((0,5914,5990),(2900,4542,431),MORTAR,STONE,cuts=2)
     for side in range(4):
         with m.at(basis=ry(90*side)):
             w,d = (6210,4383) if side%2 else (4383,6210)
             with m.at((0,0,d)):
-                bond(m,rng,w*2,8023,863,461,CHALK,132)
+                if side == 0:
+                    for s in SIDES:
+                        with m.at((s*(w+1450)/2,0,0)):
+                            bond(m,rng,w-1450,3688,863,461,CHALK,132)
+                    with m.at((0,3688,0)):
+                        bond(m,rng,w*2,4335,863,461,CHALK,132)
+                else:
+                    bond(m,rng,w*2,8023,863,461,CHALK,132)
                 for y in (255,779,1488,7865,8189):
-                    m.box((0,y,91),(2*w+316,224,288),ASH if y<300 else SAND,STONE,14)
+                    gap = 1590 if side == 0 and y < 3600 else 0
+                    width = w + 158 - gap
+                    for s in SIDES:
+                        m.box((s*(gap+width/2),y,91),(width,224,288),ASH if y<300 else SAND,STONE,14)
                 for x in ([-5548,-1867,1867,5548] if side%2 else [-3698,3698]):
                     m.box((x,4112,279),(916,8409,842),CHALK,STONE,32)
                     m.box((x,387,468),(1368,929,1214),ASH,STONE,21)

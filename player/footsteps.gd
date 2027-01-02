@@ -99,7 +99,7 @@ func sync(model, speed: float, sneaking: bool, grounded: bool) -> void:
 		_climb = model.climb.move
 		if grounded and _climb == Climb.FREE and last in [Climb.DROP, Climb.PULL]:
 			var dropped := last == Climb.DROP
-			var volume := -6.0 if dropped else -10.0
+			var volume := -12.0 if dropped else -16.0
 			plant(int(dropped), global_position, -model.global_basis.z, volume - (4.0 if sneaking else 0.0), 1.15)
 			return
 	var contact: int = model.stride.touchdown
@@ -108,7 +108,7 @@ func sync(model, speed: float, sneaking: bool, grounded: bool) -> void:
 	var voice := voices[contact]
 	var rig: Skeleton3D = model.human.skeleton
 	var foot := rig.to_global(rig.get_bone_global_pose(rig.find_bone(voice.name)).origin)
-	var volume := -16.0 if sneaking else lerpf(-7.0, -3.0, smoothstep(3.4, 6.5, speed))
+	var volume := -22.0 if sneaking else lerpf(-15.0, -11.0, smoothstep(3.4, 6.5, speed))
 	plant(contact, foot, -model.global_basis.z, volume)
 
 

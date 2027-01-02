@@ -286,4 +286,6 @@ func shrub() -> ArrayMesh:
 		var out := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
 		var p := out * 0.42 + Vector3.UP * _rng.randf_range(0.17, 0.47)
 		_sprays(plant, p, Vector3(0.74, 0.88, 0.74), Color("9bb05d"), 7)
-	return _finish(plant, LEAVES)
+	var mesh := _finish(plant, LEAVES)
+	mesh.surface_get_material(0).set_shader_parameter("shrub", true)
+	return mesh

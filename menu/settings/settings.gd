@@ -10,6 +10,7 @@ const LINE := Color("947643")
 const COUNTDOWN_MS := 10000
 
 @onready var prefs := get_node("/root/Preferences")
+var in_game := false
 var draft: Dictionary
 var choices: Array[String] = []
 var form: Panel
@@ -75,16 +76,17 @@ func _show_page(index: int) -> void:
 
 func _display_page(sizes: Array) -> void:
 	_section("Window", 123)
-	_choice("display", "Display mode", 155, prefs.MODES.keys())
-	_choice("resolution", "Resolution", 201, sizes)
-	_label(form, "Graphics driver", Rect2(38, 247, 250, 40), 20)
-	driver_button = _button(form, "driver", Rect2(286, 247, 306, 40), _open_drivers)
+	_choice("display", "Display mode", 152, prefs.MODES.keys(), 36)
+	_choice("resolution", "Resolution", 193, sizes, 36)
+	_label(form, "Graphics driver", Rect2(38, 234, 250, 36), 20)
+	driver_button = _button(form, "driver", Rect2(286, 234, 306, 36), _open_drivers)
 	driver_button.disabled = prefs.drivers.current.is_empty()
 	prefs.drivers.checked.connect(_list_drivers)
-	_section("Performance", 297)
-	_choice("vsync", "VSync", 329, [false, true])
-	_choice("fps_limit", "Frame limit", 375, prefs.FRAME_LIMITS)
-	_choice("fsr", "FSR 2.2", 421, prefs.FSR_PRESETS.keys())
+	_choice("ui_scale", "In-game UI scale", 275, prefs.UI_SCALES, 36)
+	_section("Performance", 315)
+	_choice("vsync", "VSync", 344, [false, true], 36)
+	_choice("fps_limit", "Frame limit", 385, prefs.FRAME_LIMITS, 36)
+	_choice("fsr", "FSR 2.2", 426, prefs.FSR_PRESETS.keys(), 36)
 	var refresh := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
 	var screen := "Screen refresh" if refresh <= 0 else "Screen refresh   ·   %d Hz" % roundi(refresh)
 	_section(screen, 467)
@@ -215,6 +217,7 @@ func _refresh() -> void:
 				else:
 					field.text = "%d × %d" % [value.x, value.y]
 			"display": field.text = value
+			"ui_scale": field.text = "%d%%" % value
 			"fps_limit": field.text = "%d FPS" % value if value > 0 else "Unlimited"
 			"fsr":
 				field.disabled = not fsr_available
@@ -307,12 +310,13 @@ func _process(_delta: float) -> void:
 		dialog.queue_redraw()
 
 
-func _revert() -> void:
-	set_process(false)
-	deadline = 0
-	dialog.hide()
-	queue_redraw()
-	dialog.queue_free()
+func _exit_tree() -> void:
+	# A disconnection can remove the whole level during confirmation.
+	if deadline and is_instance_valid(prefs) and prefs.is_inside_tree():
+		_restore_display()
+
+
+func _restore_display() -> void:
 	draft.display = prefs.values.display
 	draft.resolution = prefs.values.resolution
 	var size_before: Vector2i = previous_size if draft.display == "Windowed" else draft.resolution
@@ -320,6 +324,15 @@ func _revert() -> void:
 	# A player may have maximized the window using the title bar.
 	if draft.display == "Windowed" and previous_mode == Window.MODE_MAXIMIZED:
 		get_window().mode = previous_mode
+
+
+func _revert() -> void:
+	set_process(false)
+	deadline = 0
+	dialog.hide()
+	queue_redraw()
+	dialog.queue_free()
+	_restore_display()
 	form.show()
 	_refresh()
 	if preview_image.is_visible_in_tree():
@@ -358,7 +371,7 @@ func _prompt_restart() -> void:
 	var detail := _label(dialog, message, Rect2(20, 86, 580, 40), 19)
 	detail.add_theme_font_override("font", ThemeDB.fallback_font)
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if OS.has_feature("editor"):
+	if OS.has_feature("editor") or in_game:
 		# Keep the editor's debugger and embedded window under the user's control.
 		_button(dialog, "Continue", Rect2(180, 164, 260, 50), _cancel, true).grab_focus()
 	else:

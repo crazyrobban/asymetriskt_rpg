@@ -41,7 +41,9 @@ for i in range(2500):
     stereo[at] += drop[:, None] * np.sqrt([pan, 1 - pan])
 stereo *= gusts[:, None]
 stereo *= 0.85 / np.abs(stereo).max()
-target = Path("assets/audio/road/rain.ogg")
+# Keep synthesized reference audio separate from the recorded game loops.
+target = Path("build/rain-prototype.ogg")
+target.parent.mkdir(exist_ok=True)
 subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(RATE),
                 "-ac", "2", "-i", "-", "-c:a", "libvorbis", "-q:a", "4", "-fflags",
                 "+bitexact", "-y", str(target)], input=stereo.astype("<f4").tobytes(), check=True)

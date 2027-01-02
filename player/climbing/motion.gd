@@ -2,7 +2,7 @@ extends RefCounted
 ## Compact visual state shared by the local controller and remote puppets.
 ## The two distances are measured from the feet to the rim in the wall plane.
 
-enum { FREE, BRACE, KICK, CATCH, HANG, LEFT, RIGHT, PULL, LOWER, DROP }
+enum { FREE, BRACE, KICK, CATCH, HANG, LEFT, RIGHT, PULL, LOWER, DROP, VAULT }
 
 # Reserve the next bit of the move ID for dangling feet. The sign still
 # encodes the contact material. Neither flag needs a second network update.
@@ -50,11 +50,21 @@ func snapshot() -> Vector4:
 	return Vector4(-kind if wood else kind, phase, height, distance)
 
 
+static func allowed(data: Vector4, role: String) -> bool:
+	if not valid(data):
+		return false
+	if data == Vector4.ZERO:
+		return true
+	if data.x == -VAULT:
+		return role in ["Warrior", "Mage"]
+	return role == "Rogue"
+
+
 static func valid(data: Vector4) -> bool:
 	if not data.is_finite() or data.x != roundf(data.x) or absf(data.x) > OVERHANG + LOWER:
 		return false
 	var kind := absi(int(data.x))
-	return (kind <= DROP or (kind >= OVERHANG + CATCH and kind <= OVERHANG + LOWER)) \
+	return (kind <= DROP or data.x == -VAULT or (kind >= OVERHANG + CATCH and kind <= OVERHANG + LOWER)) \
 			and data.y >= 0.0 and data.y <= 1.0 and absf(data.z) < 2.5 and absf(data.w) < 1.5
 
 

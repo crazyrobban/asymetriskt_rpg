@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+#include "res://assets/havens/fade.gdshaderinc"
 #include "res://player/skin/palette.gdshaderinc"
+#include "res://assets/havens/wet_cloth.gdshaderinc"
 
 // The upper body uses the original rig's elbow folds. The tunic, belts
 // and mantle have their occlusion baked into UV2.x in the mesh builder.
@@ -11,6 +13,9 @@ uniform float worn = 0.0;
 uniform bool sleeves = false;
 
 void fragment() {
+	if (outside_crowd(VERTEX, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 base = swatch(dye);
 	vec3 trim_color = swatch(trim);
 	vec3 cloth = COLOR.rgb;
@@ -47,4 +52,5 @@ void fragment() {
 	METALLIC = metal*.55;
 	RIM = .12*(1.-metal);
 	RIM_TINT = .65;
+	wet_cloth(ALBEDO, ROUGHNESS, SPECULAR, METALLIC, (mat3(INV_VIEW_MATRIX) * NORMAL).y);
 }

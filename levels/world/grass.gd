@@ -43,6 +43,9 @@ func follow_settings() -> void:
 
 func _apply() -> void:
 	visible = get_node("/root/Preferences").values.grass
+	var ground := get_parent().get_node_or_null("Terrain") as MeshInstance3D
+	if ground:
+		ground.material_override.set_shader_parameter("distant_grass", visible)
 	if not visible or _mesh or not _plan:
 		return
 	_rng.seed = _plan.seed_value
@@ -131,7 +134,9 @@ func upload(left: int, top: int, transforms: Array[Transform3D], variation: Pack
 	tile.layers = Reflection.DETAIL_MASK
 	tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tile.extra_cull_margin = 0.5
-	tile.visibility_range_end = 58
+	# North Road batches span up to 84 m across the road. Cull only
+	# after the last visible tuft on the near side has faded.
+	tile.visibility_range_end = 106 if _plan else 142
 	add_child(tile)
 
 
