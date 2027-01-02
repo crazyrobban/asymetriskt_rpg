@@ -22,6 +22,12 @@ Game Lab opens on **Game Data**. Use **Characters** to choose a fighter, **Actio
 
 The [original beta](../combat_lab_beta/README.md) remains available. Each lab has separate local settings.
 
+### One editing session across views
+
+Where an editor offers both compact and expanded views, give the designer control over when to switch. Keep one edit open across both views. Share the working values, temporary examples, opening comparison, validation, calculations and actions. Remember the selection, expanded groups and scroll position. Changing views or returning to a parent group must never confirm, cancel or save an edit.
+
+For example, in the [planned Condition editor](refinement_checklist.md#11-edit-in-compact-and-expanded-views), start with Frostbite requiring 15 Strength. Change it to 20 inline, expand the editor, change it to 25 and return. The field should show 25 and the comparison should still start at 15. **Cancel** restores 15. **Confirm** keeps 25 in Frostbite's draft. **Save weapon** writes that draft to the library.
+
 ## Editor completion
 
 Use the [seven checks](refinement_checklist.md#standard-editor-completion-process) for every editor. Start with a named example and follow it from a new draft through inspection, cancellation, saving and reopening. Test publication in an isolated library. Check the rendered screen and the shutdown log. An editor can be ready for authoring while some gameplay systems still need live tests.

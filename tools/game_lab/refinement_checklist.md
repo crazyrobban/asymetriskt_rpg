@@ -29,7 +29,7 @@ Use these seven checks for each editor. Record the tested owner, example, suppor
 1. **First use.** Answer the usability questions above from the screen, including when a change is saved. Read similar fields out of order. Can you tell [what each one does](terminology.md#name-fields-by-their-role) from its label alone? Repeat after switching modes.
 2. **Progressive disclosure.** Show essentials, then contextual consequences. Keep advanced configuration collapsed and detailed calculations available on demand.
 3. **Visual consistency.** Pair colour with words, signs or icons. Distinguish beneficial and detrimental changes, errors, warnings, exceptions, links, disabled entries and unavailable choices. Check that labels, collapsed summaries and previews [describe the same relationship](terminology.md#make-relationships-explicit).
-4. **Editing consistency.** Check Edit, Confirm, Cancel, Save, Publish, Reset, Disable, Re-enable, Remove, Undo and view-only inspection wherever applicable.
+4. **Editing consistency.** Check Edit, Confirm, Cancel, Save, Publish, Reset, Disable, Re-enable, Remove, Undo and view-only inspection wherever applicable. Where both views exist, switch between compact and expanded editing mid-change and verify [one editing session across views](README.md#one-editing-session-across-views).
 5. **Practical scenarios.** Try common and exceptional workflows with named entities. Include changes that indirectly affect another value.
 6. **Technical acceptance.** Check shared calculations, identity, links, save and reload, isolated publication, cancellation and repeated visits. Check rendered controls at the supported size, keyboard access, error logs and shutdown. Treat unexpected warnings and errors as failures.
 7. **Safeguards.** Remove unnecessary decisions by providing explained defaults. Reuse shared controls while keeping each specialist editor independently maintainable. Start with the simplest workflow that serves the task. Before adding a separate creation process, identify a concrete example the current workflow handles poorly.
@@ -1441,6 +1441,15 @@ These are agreed design choices. Keep the checks open until verified in the edit
 - [ ] Offer the character performing the action, target, weapon, skill, equipment and participants supplied by a trigger or effect where available. Use explicit labels and supported relationships such as self, ally, enemy and neutral.
 - [ ] For **The target is Frozen**, read the current status regardless of who applied it. Use a [cooperative event trigger](#cooperative-event-triggers) to react when another player applies it. Defer checking who originally applied an existing status until gameplay requires that history.
 - [ ] Reuse the participant and targeting information supplied by the owning system. Show **Cannot check yet** when a required participant is unavailable. Keep trigger and effect conditions separate so each can be checked at its own event.
+
+### 11. Edit in compact and expanded views
+
+- [ ] Show ordinary requirements as compact rows. **Edit** opens a row inline. Open new requirements for editing immediately.
+- [ ] Offer **Expand editor** and a return to compact editing. Suggest expansion when space is tight and let the designer choose. Keep ordinary controls accessible in either view.
+- [ ] Use one session for both views. Keep unfinished changes, temporary example values, the original comparison baseline, expanded groups, selection and scroll position. Show the same calculations and validation issues in both views.
+- [ ] Navigate into a nested group and back to its parent without opening stacked windows or confirming changes. Keep the current group, owning entity and editing scope visible. Separate local edits from shared definition editing.
+- [ ] Try the [Frostbite example](README.md#one-editing-session-across-views) with both Confirm and Cancel. Return to the original location in either case. After confirmation, collapse the entry into a readable summary and mark pending changes on the owner.
+- [ ] Verify keyboard access, accessible controls and focus restoration. Protect unfinished changes when leaving the session. Switching views alone must never discard work or prompt to save.
 
 ## Tags and property checks in conditions
 

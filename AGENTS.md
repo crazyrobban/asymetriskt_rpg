@@ -55,6 +55,7 @@ Follow the [interface principles](tools/game_lab/README.md#designer-control) and
 
 Use the [seven completion checks](tools/game_lab/refinement_checklist.md#standard-editor-completion-process) for every editor. Record **Editor complete** and **Gameplay integration complete** separately. Give deferred checks a consumer, example and expected outcome.
 
+- Where compact and expanded views suit an editor, use [one editing session](tools/game_lab/README.md#one-editing-session-across-views). Switching views must preserve the draft, examples, comparison baseline, validation and navigation state. Share the same Confirm and Cancel actions. Keep ownership visible and leave expansion to the designer.
 - Keep calculation results transparent. The system that evaluates a rule provides its inputs, applied and ignored sources, limits, intermediate steps and result. Use that report for previews and inspection. Compare against a fixed opening snapshot. Label temporary examples explicitly and never persist them.
 - Reuse [numerical inputs](tools/game_lab/numerical_value_editor.gd) and other controls where they fit. Keep unfinished methods in the open session. Confirm only the chosen method. Preserve existing choices, references and saved data when opening or cancelling.
 - Support reversible disabling wherever an entry can remain valid without taking effect. Keep its identity, settings and owner. Distinguish deliberate disabling from a missing prerequisite, suppression by another rule and permanent removal. Change a trait as a whole on its recipient.
