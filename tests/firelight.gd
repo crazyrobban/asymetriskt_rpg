@@ -1,0 +1,85 @@
+extends SceneTree
+## Inspect the actual camp and pass at night and track a moving hand light.
+
+const Sites := preload("res://levels/world/north_road/landmarks.gd")
+const Torch := preload("res://levels/world/north_road/torch.gd")
+var failed := false
+var camera := Camera3D.new()
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		push_error(message)
+		failed = true
+
+
+func capture(label: String, eye: Vector3, aim: Vector3) -> void:
+	if DisplayServer.get_name() == "headless" or not OS.has_environment("RPG_CAPTURES"):
+		return
+	camera.global_position = eye
+	camera.look_at(aim)
+	for frame in 6:
+		await RenderingServer.frame_post_draw
+	var path := OS.get_environment("RPG_CAPTURES").path_join(label + ".png")
+	check(root.get_texture().get_image().save_png(path) == OK, "Could not capture " + label)
+
+
+func run() -> void:
+	var land := Node3D.new()
+	root.add_child(land)
+	current_scene = land
+	var night := Environment.new()
+	night.background_mode = Environment.BG_COLOR
+	night.background_color = Color("10192e")
+	night.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	night.ambient_light_color = Color("55597b")
+	night.ambient_light_energy = 0.6
+	camera.environment = night
+	camera.fov = 52.0
+	land.add_child(camera)
+	var moon := DirectionalLight3D.new()
+	moon.rotation = Vector3(-0.9, 0.76, 0)
+	moon.light_color = Color("a1bcfc")
+	moon.light_energy = 0.38
+	land.add_child(moon)
+	var field := MeshInstance3D.new()
+	field.mesh = PlaneMesh.new()
+	field.mesh.size = Vector2(160,160)
+	land.add_child(field)
+	var sites := Sites.new()
+	sites._root = land
+	sites._camp(Vector3.ZERO)
+	sites._summit(Vector3(0,0,-38))
+	var torch := Torch.new()
+	land.add_child(torch)
+	torch.position = Vector3(3.0,0.82,1.05)
+	torch.show()
+	var lamps := land.find_children("*", "OmniLight3D", true, false)
+	var batches := land.find_children("Embers*", "MultiMeshInstance3D", true, false)
+	check(lamps.size() == 4 and batches.size() == 4, "Expected fire and light at every source")
+	for batch in batches:
+		check(batch.multimesh.instance_count >= 30 and batch.multimesh.get_instance_custom_data(22).b > 0.5,
+				"Missing flame or sparks")
+	var initial := lamps.map(func(lamp): return lamp.light_energy)
+	for frame in 22:
+		torch.position.x += 0.044
+		torch.rotation.z -= 0.014
+		await process_frame
+	for i in lamps.size():
+		check(not is_equal_approx(lamps[i].light_energy, initial[i]), "Light did not flicker")
+	check(torch.get_node("Embers").global_position.is_equal_approx(torch.to_global(Torch.WICK))
+			and torch._trail.x < -0.02, "Torch does not follow the hand")
+	await capture("torch", Vector3(4.4,1.42,2.1), torch.to_global(Torch.WICK))
+	torch.hide()
+	check(not torch.light.is_visible_in_tree() and not torch.is_processing(), "Stowed torch is still lit")
+	await capture("campfire", Vector3(1.7,1.36,3.54), Vector3(0,0.78,-0.36))
+	await capture("bonfire", Vector3(6.75,11.86,-31.2), Vector3(5.16,12.1,-38))
+	if not failed:
+		print("PASS: night camp, tower bonfires, moving hand torch, sparks and flicker")
+	land.queue_free()
+	await process_frame
+	quit(1 if failed else 0)
