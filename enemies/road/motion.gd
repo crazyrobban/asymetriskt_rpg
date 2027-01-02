@@ -9,6 +9,8 @@ const IDLE := &"Idle"
 const RUN := &"Run"
 const ATTACK := &"Attack"
 const ALTERNATE := &"Alternate"
+const POUNCE := &"Pounce"
+const SLEEP := &"Sleep"
 const HIT := &"Hit"
 const FALL := &"Fall"
 
@@ -69,6 +71,11 @@ func idle(delta: float) -> void:
 	_loop(IDLE, delta, 1.0)
 
 
+func sleep(delta: float) -> void:
+	_loop(SLEEP, delta, 1.0)
+	finish.set_shader_parameter(&"blink", 1.0)
+
+
 func move(delta: float, pace: float) -> void:
 	_end_trail()
 	_loop(RUN, delta, pace)
@@ -85,6 +92,9 @@ func attack(seconds: float, contact: float) -> void:
 	if player.current_animation != swing:
 		player.play(swing, 0.065)
 		player.advance(0.0)
+	elif seconds == 0.0 and player.current_animation_position > 0.0:
+		# A target handoff may interrupt recovery with the same attack.
+		player.seek(0.0, true)
 	var dt := seconds - player.current_animation_position
 	if dt > 0.000001:
 		player.advance(dt)

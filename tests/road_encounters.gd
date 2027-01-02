@@ -26,6 +26,7 @@ func check_posts() -> void:
 	var seen := [0, 0, 0, 0]
 	var locations := {}
 	var regions := {}
+	var sleeping := 0
 	for seed_value in range(1, 97):
 		var route := Route.new(seed_value)
 		var a := Posts.new(route)
@@ -44,7 +45,9 @@ func check_posts() -> void:
 			check(not Route.is_safe(p.z, p.x) and not route.is_field(p.x, p.z), "Enemy in a town or a crop")
 			if post.kind == Posts.Kind.WOLF:
 				var distance := minf(route.trail_distance(p.x, p.z), absf(p.x - route.road_x(p.z)) / route.road_stretch(p.z))
-				check(distance > 9.0 and distance < 13.5, "Wolf off the verge at %s" % p)
+				check(distance >= Posts.MIN_ROAD - 0.01 and distance <= Posts.MAX_ROAD + 0.01, "Wolf outside den range at %s, distance %.2f" % [p, distance])
+				check(post.asleep == b.posts[i].asleep, "Peers disagreed about a sleeping wolf")
+				sleeping += int(post.asleep)
 				locations[p] = true
 				regions[Route.area_at(p.x, p.z)] = true
 			else:
@@ -57,19 +60,20 @@ func check_posts() -> void:
 		if failed:
 			return
 	print("Camp counts for 0/1/2/3 occupants ", seen, ", wolf locations ", locations.size())
+	check(sleeping > locations.size() / 5.0 and sleeping < locations.size() / 2.0, "Missing sleep variation")
 	check(seen.min() >= 10 and regions.size() == 7 and locations.size() > 900, "Repetitive journeys or missing byway")
 
 
 static func first_wolf(level: Node) -> Patrol:
 	for p: Patrol in level.encounters.patrols:
-		if p.post.kind == Posts.Kind.WOLF:
+		if p.post.kind == Posts.Kind.WOLF and not p.post.asleep:
 			return p
 	return null
 
 
-static func approach(level: Node, p: Patrol, meters: float) -> Vector3:
+static func approach(level: Node, p: Patrol, meters: float, flank := 0.0) -> Vector3:
 	var road_point: Vector3 = level.plan.route_point(p.home.z)
-	var at := p.home.move_toward(road_point, meters)
+	var at := p.home.move_toward(road_point, meters) + Vector3.BACK * flank
 	at.y = level.plan.height(at.x, at.z)
 	return at
 
@@ -80,6 +84,7 @@ func check_wolf() -> void:
 	await Visit.at(road, road.plan.route_point(p.post.point.z))
 	await frames(36)
 	check(p.here and wolf.visible and not p.driver, "Wolf missing or already chasing down the road")
+	await Visit.at(road, approach(road, p, 10.1))
 	Input.action_press("sneak")
 	await frames(3)
 	Input.action_release("sneak")
@@ -107,11 +112,11 @@ func check_wolf() -> void:
 	var factor: float = root.get_node("Preferences").window_factor()
 	check(bar.get_node("Frame").get_global_rect().position.y > 66.0 * factor, "Readout covers seed")
 	await Visit.at(road, road.plan.route_point(p.home.z + 38.0))
-	await frames(180)
+	await frames(730)
 	check(not p.driver and wolf.position.distance_to(p.home) < 0.19, "Wolf kept chasing after a retreat")
 	var health: int = player.health
-	# The shrub directly between this oak and the road catches a bolt.
-	await Visit.at(road, approach(road, p, 9.65) + Vector3.BACK * 4.3)
+	var xp: int = player.progression.total_xp
+	await Visit.at(road, approach(road, p, 9.65, 4.3))
 	road.inventory._toggle("FireboltStaff")
 	await frames(12)
 	player.target_lock.cycle()
@@ -133,6 +138,7 @@ func check_wolf() -> void:
 	await frames(35)
 	check(wolf.health == 0 and not wolf.is_in_group("enemies") and player.target_lock.target == null,
 			"Three firebolts did not down the wolf and release Tab")
+	check(player.progression.total_xp == xp + 25, "Wolf should pay 25 XP once")
 	print("After the hunt the wolf has ", wolf.health, " HP and the Mage has ", player.health, " (was ", health, ")")
 	await frames(80)
 	check(not wolf.is_physics_processing(), "The fallen wolf is still updating")
@@ -141,6 +147,8 @@ func check_wolf() -> void:
 	await Visit.at(road, road.plan.route_point(p.home.z))
 	await frames(20)
 	check(p.here and wolf.health == 0 and not p.driver, "Leaving and returning revived the wolf")
+	var saved := preload("res://characters/progression.gd").new(player.character)
+	check(saved.total_xp == xp + 25, "Wolf XP was lost or paid twice on return")
 
 
 func check_camps() -> void:
@@ -190,7 +198,7 @@ func check_camps() -> void:
 
 
 func check_hillside() -> void:
-	# The post above the west fork sits on a 26-degree bank. Walking
+	# The post above the west fork sits on a steep bank. Walking
 	# uphill used to trigger a sidestep on each of the last few strides.
 	await road.generate(1024)
 	await Visit.settled(road)
@@ -209,7 +217,7 @@ func check_hillside() -> void:
 		await frames(90)
 		check(p.driver == 1 and p.actor.position.distance_to(p.home) > 2.0, "Wolf stayed on the bank")
 		await Visit.at(road, trail + Vector3.BACK * 29.0)
-		await frames(210)
+		await frames(730)
 		check(p.actor.state == Patrol.State.IDLE and p.actor.position.distance_to(p.home) < 0.2,
 				"Wolf failed to stop on the slope")
 		return

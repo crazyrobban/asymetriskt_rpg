@@ -28,6 +28,7 @@ func check_world() -> void:
 		await process_frame
 	var road: Road = lobby.level
 	var player := road.player
+	var xp: int = player.progression.total_xp
 	var guard := Hunt.first_wolf(road)
 	var wolf := guard.actor
 	var id := session.multiplayer.get_unique_id()
@@ -46,7 +47,7 @@ func check_world() -> void:
 		await Visit.at(road, edge)
 	if casting:
 		road.inventory._toggle("FireboltStaff")
-		await Visit.at(road, Hunt.approach(road, guard, 9.65) + Vector3.BACK * 4.3)
+		await Visit.at(road, Hunt.approach(road, guard, 10.8, -4.1))
 	await create_timer(0.65).timeout
 	if not await sync_pose("ready for the hunt", 30):
 		return
@@ -76,6 +77,9 @@ func check_world() -> void:
 		return
 	if casting:
 		press(KEY_TAB)
+		if not player.is_on_floor() or not player.stasis._reachable(wolf):
+			fail("The Mage needs solid ground and a clear line to the wolf")
+			return
 		press(KEY_2)
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
@@ -119,6 +123,10 @@ func check_world() -> void:
 	if not await sync_pose("return", 32):
 		return
 	var record: Dictionary = lobby._checkpoint().encounters
+	var saved := preload("res://characters/progression.gd").new(player.character)
+	if player.progression.total_xp != xp + 25 or saved.total_xp != xp + 25:
+		fail("Missing or repeated party reward on %d" % id)
+		return
 	if not guard.here or guard.driver or wolf.is_in_group("enemies") or record.revision != 4 \
 			or record.wounds.size() != 1 or record.wounds.values()[0][0] != 0:
 		fail("Stale defeat or duplicate hit on %d, checkpoint %s" % [id, record])

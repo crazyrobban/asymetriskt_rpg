@@ -14,6 +14,7 @@ const JUMP_RATE := 1.32
 const JUMP_COST := 30.0
 const SPRINT_COST := 8.0
 const SPRINT_RECOVER := 20.0
+const PUSH_TIME := 0.24
 const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
@@ -45,6 +46,8 @@ var jumping := false
 var sneaking := false
 var slow_walk_enabled := false
 var _winded := false
+var _push := Vector3.ZERO
+var _push_left := 0.0
 var _sneak_enabled := false
 var _controls_enabled := true
 var _window_focused := true
@@ -204,6 +207,11 @@ func gain_xp(amount: int) -> void:
 	progression.grant(amount)
 	if progression.total_xp > before:
 		hud.show_reward(amount, progression.level > previous)
+
+
+func push_back(direction: Vector3) -> void:
+	_push = Vector3(direction.x, 0.0, direction.z).normalized()
+	_push_left = PUSH_TIME
 
 
 func take_damage(amount: int) -> void:
@@ -374,6 +382,7 @@ func reset_traversal() -> void:
 	# A retry or a new map can teleport the player in the middle of a pull.
 	# Avoid blending from the old ledge or sounding a landing at the spawn.
 	climb.reset()
+	_push_left = 0.0
 	footsteps.reset_climb()
 	model.reset_airborne()
 	jumping = false
@@ -417,7 +426,7 @@ func _move_player(delta: float) -> void:
 	var axis := Vector2.ZERO
 	if _controls_enabled and health > 0 and not focusing:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var can_traverse := _controls_enabled and _window_focused and not hands_busy and health > 0
+	var can_traverse := _controls_enabled and _window_focused and not hands_busy and health > 0 and _push_left <= 0.0
 	var traversing := false
 	if model.base_class == "Rogue":
 		traversing = climb.advance(self, delta, axis, can_traverse)
@@ -427,7 +436,7 @@ func _move_player(delta: float) -> void:
 		attack.advance(delta)
 		_climbing_motion(delta)
 		return
-	var ready := not hands_busy and not spell_ready and _controls_enabled and is_on_floor() and health > 0 and not is_blocking and attack.progress >= 1.0
+	var ready := not hands_busy and not spell_ready and _controls_enabled and is_on_floor() and health > 0 and not is_blocking and attack.progress >= 1.0 and _push_left <= 0.0
 	var slide := dodge.advance(delta, ready, _dodge_kind, _aim_heading(), stamina)
 	if focusing:
 		_sneak_enabled = false
@@ -482,7 +491,7 @@ func _move_player(delta: float) -> void:
 		speed = sprint_speed
 	# Choose the arc once, on the ground. Wall kicks and ledge grabs
 	# consume traversal input separately from a normal jump.
-	var launching := is_on_floor() and health > 0 and not hands_busy and not focusing \
+	var launching := is_on_floor() and health > 0 and not hands_busy and not focusing and _push_left <= 0.0 \
 			and not dodge.active and not striking and _controls_enabled and model.base_class == "Rogue" \
 			and Input.is_action_just_pressed("jump") and stamina.spend(JUMP_COST)
 	var horizontal := Vector3.ZERO
@@ -514,6 +523,14 @@ func _move_player(delta: float) -> void:
 		else:
 			var current := Vector3(velocity.x, 0, velocity.z)
 			horizontal = current.move_toward(direction * speed + panic, acceleration * delta)
+	var pushed := _push_left > 0.0
+	if pushed:
+		# Integrate one metre of decelerating motion through the same
+		# swept capsule as normal movement. No impulse carries past a wall.
+		var before := _push_left / PUSH_TIME
+		_push_left = maxf(0.0, _push_left - delta)
+		var after := _push_left / PUSH_TIME
+		horizontal = _push * (before * before - after * after) / delta
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if not is_on_floor():
@@ -526,6 +543,11 @@ func _move_player(delta: float) -> void:
 	if not focusing:
 		move_and_slide()
 		Door.travel(self, previous_feet)
+	if pushed:
+		if is_on_wall():
+			_push_left = 0.0
+		velocity.x = 0.0
+		velocity.z = 0.0
 	if dodge.active:
 		velocity.x = 0.0
 		velocity.z = 0.0

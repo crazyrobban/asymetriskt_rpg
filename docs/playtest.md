@@ -8,6 +8,29 @@ The clip uses the game’s movement and interactions with the HUD hidden and the
 | --- | --- |
 | ![Rogue sprinting along the road](screenshots/playtest/sprint.jpg) | ![Warrior clearing a rail](screenshots/playtest/vault.jpg) |
 
+## Wolves and rain
+
+[Watch the 12-second Godot capture](screenshots/road-encounters/wolves-and-rain.mp4). The camera moves in for the sleeping wolf, the blocked leap, the change in skin sheen and steam rising from the crystal. The clip is silent. To repeat the encounter, start in the Goldfields.
+
+```sh
+godot --path . levels/world/north_road/north_road.tscn -- --seed=681 --zone=1
+```
+
+| Sleeping on the hillside | Pouncing at a raised guard |
+| --- | --- |
+| ![A sleeping wolf with its head by its paws](screenshots/road-encounters/sleeping-wolf.jpg) | ![A wolf leaping at a blocking Mage](screenshots/road-encounters/wolf-pounce.jpg) |
+
+1. Follow the road north for about 175 m. Search the hillside 20–30 m to the left. Press **C** and sneak past the sleeping wolf. Walk or run back within four metres to wake it.
+2. Leave a few metres between you and the wolf. Sidestep when **Pounce** appears. On its next leap, hold **right mouse**. Check the one-metre shove on open ground, then block with your back to a tree.
+3. Lead it more than 21 m from its den. Keep a friend nearby while you escape. The wolf should switch targets. Once both players are over 15 m away, it should head home. Repeat with a camp guard in Reedford.
+4. Defeat the wolf. Check for **25 XP** on each character. Leave the area and return, then reload the character. The reward should appear only once.
+
+| First drops | After four seconds of heavy rain | Firebolt Staff |
+| --- | --- | --- |
+| ![Dry skin as the shower begins](screenshots/road-encounters/mage-dry.jpg) | ![Droplets catching light on the forehead and nose](screenshots/road-encounters/mage-wet.jpg) | ![Steam rising from the orange crystal](screenshots/road-encounters/staff-steam.jpg) |
+
+In rain, compare a bare head with a visible Ranger hood. Hide the hood in **I** to expose the face. Draw the orange staff with **H** and look for short puffs of steam. Step under cover. New puffs should stop immediately and the sheen should fade over about 12 seconds.
+
 ## Roadside encounters
 
 [Watch the 13.5-second playtest](screenshots/road-encounters/roadside-encounters.mp4). The close-ups use a separate camera. Both fights use the normal view and controls.
@@ -16,7 +39,7 @@ The clip uses the game’s movement and interactions with the HUD hidden and the
 | --- | --- |
 | ![A dire wolf waiting in the grass](screenshots/road-encounters/wolf.jpg) | ![Two swordsmen and a hooded archer beside the fire](screenshots/road-encounters/bandits.jpg) |
 
-1. Start in the Goldfields with `--seed=681 --zone=1`. Follow the road north for about 175 metres. Look to the left. Sneak with **C** to within six metres of the wolf, then stand up. Retreat to break pursuit or press **Tab** to fight.
+1. On seed 681, continue north past the [sleeping wolf](#wolves-and-rain). Look to the right about 130 m before the next pass. Sneak within six metres of the awake wolf, then stand up. Press **Tab** to lock on.
 2. Visit Reedford on the same seed. The [first camp](screenshots/road-encounters/empty-camp.jpg) is empty. The second has a single guard.
 3. Try the command below. The second fire has two swordsmen and a bowman. In a co-op camp fight, have one player fall back while another steps in. Look for [the current target and attack hint](screenshots/road-encounters/reedford.jpg) below the seed. Return after a trip to town and check that defeated guards stay down.
 
@@ -152,6 +175,9 @@ Run the [regression commands](../README.md#from-a-fresh-clone) after importing t
 godot --headless --path . --fixed-fps 60 --script tests/movement.gd
 godot --headless --path . --fixed-fps 60 --script tests/survey.gd
 godot --headless --path . --fixed-fps 60 --script tests/road_encounters.gd
+godot --headless --path . --fixed-fps 60 --script tests/wolf_hunt.gd
+godot --headless --path . --fixed-fps 60 --script tests/rain_exposure.gd
+godot --headless --path . --script tests/pursuit_party.gd -- 2
 godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd
 godot --headless --path . --fixed-fps 60 --script tests/ui_scale.gd
 godot --headless --path . --fixed-fps 60 --script tests/churches.gd

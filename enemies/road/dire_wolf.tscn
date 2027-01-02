@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://enemies/road/road_enemy.gd" id="1"]
+[ext_resource type="Script" path="res://enemies/road/dire_wolf.gd" id="1"]
 [ext_resource type="PackedScene" path="res://enemies/road/dire_wolf.glb" id="2"]
 [ext_resource type="PackedScene" path="res://enemies/road/actor.tscn" id="3"]
 [ext_resource type="AudioStream" path="res://assets/audio/road/wolf.ogg" id="4"]
@@ -13,8 +13,9 @@ height = 1.73
 script = ExtResource("1")
 display_name = "Dire Wolf"
 max_health = 68
+xp_reward = 25
 damage = 13
-chase_speed = 4.25
+chase_speed = 5.8
 attack_distance = 1.49
 reach = 1.73
 contact_frame = 17

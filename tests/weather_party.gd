@@ -73,6 +73,14 @@ func check_world() -> void:
 				if host.model.human.wetness < 0.075 or (inside and road.player.model.human.wetness > 0.01):
 					fail("Wetness leaked between the outdoor host and a sheltered party member")
 					return
+				var covered: Vector2 = host.model.human._skin_film
+				var local: Vector2 = road.player.model.human._skin_film
+				if covered.x < 0.06 or covered.y != 0.0:
+					fail("The host's hood should shelter the face independently on every peer")
+					return
+				if (inside and local != Vector2.ZERO) or (not inside and not session.hosting and local.y < 0.06):
+					fail("Skin exposure did not match the guest's own shelter")
+					return
 			if not await sync_pose("front %d %s" % [i, transition], 4):
 				return
 	await check_ford(road, host)
