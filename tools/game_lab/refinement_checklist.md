@@ -32,7 +32,7 @@ Use these seven checks for each editor. Record the tested owner, example, suppor
 4. **Editing consistency.** Check Edit, Confirm, Cancel, Save, Publish, Reset, Disable, Re-enable, Remove, Undo and view-only inspection wherever applicable.
 5. **Practical scenarios.** Try common and exceptional workflows with named entities. Include changes that indirectly affect another value.
 6. **Technical acceptance.** Check shared calculations, identity, links, save and reload, isolated publication, cancellation and repeated visits. Check rendered controls at the supported size, keyboard access, error logs and shutdown. Treat unexpected warnings and errors as failures.
-7. **Safeguards.** Remove unnecessary decisions by providing explained defaults. Reuse shared controls while keeping each specialist editor independently maintainable.
+7. **Safeguards.** Remove unnecessary decisions by providing explained defaults. Reuse shared controls while keeping each specialist editor independently maintainable. Start with the simplest workflow that serves the task. Before adding a separate creation process, identify a concrete example the current workflow handles poorly.
 
 Record **Editor complete** for verified authoring and supported calculations. Record **Gameplay integration complete** only after testing the responsible gameplay consumers with live inputs.
 
@@ -1082,7 +1082,7 @@ Extend the existing Game Lab resources. A trigger says when to check, conditions
 ### Authoring in Game Data
 
 - [ ] In **Conditions**, keep numerical comparisons and add checks for a named status or tag, equipment, damage type, skill category, position, distance, animation phase, hit location, source or ally, environment, previous action and structural damage. Pick whose value to inspect. Support **All**, **Any** and **Not**. Try “behind the target AND (Exposed OR Guard Broken) AND NOT immune to critical hits”.
-- [ ] Try creating a local condition inside the effect editor, such as health below 30%, with **Save as reusable condition** when another effect needs it. Compare the same workflow for effects and modifiers. Show the source and affected definitions before saving a shared change.
+- [ ] Try creating a local condition inside the effect editor, such as health below 30%. When several skills use the same effect, check that they follow the condition on that effect. Show the source and affected definitions before saving a shared change.
 - [ ] In **Effects**, show only fields relevant to each selected result. Support stat changes, temporary modifiers, applying, removing, consuming, transforming or extending a status, changing the incoming hit, guaranteeing a critical, triggering a reaction, granting a temporary skill and triggering another effect. Let one activation have several results. Preview chance, cooldown, duration, interval and stacking behaviour.
 - [ ] In **Statuses**, edit name, description, category, tags, icon, duration, stacks, effects, modifiers, immunity, removal and dispel rules. Add animation, visual and sound cues and visibility by audience. Store remaining time, stacks, source and target per active instance. Applying a status to one enemy must leave other enemies and the shared definition unchanged.
 - [ ] In the status editor's **Interactions** view, group incoming references by what applies, exploits, changes or removes the status. Include rules that match through a tag. For Exposed, follow links to Crushing Blow or Concussive, Backstab or Piercing Shot, and Cleanse or Defensive Recovery. Let designers open the linked effect directly.
@@ -1274,7 +1274,7 @@ Use the [workflow test](../../tests/game_lab_modifier_workflow.gd), [weapon walk
 - [ ] Offer **Add effect** and **Link reusable effect** in trait, skill and other supported item editors. On weapons, [choose a trait first](#adding-effects-to-a-weapon). In a flaming sword's trait, choose **On successful hit → Apply status → Burning → 25% chance**. Default to the struck enemy and show Burning's inherited settings. Confirm a miss makes no roll and a qualifying hit rolls once. Use a repeatable seed to inspect both successful and failed applications.
 - [ ] Select an existing trigger in place. Where a new trigger is needed, let designers name it, choose a supported event and return to the same draft. Explain when the event fires. A new trigger label alone cannot create a new gameplay event.
 - [ ] Compare an immediate effect, a status application and a change to the current hit. Restore 10 stamina on a successful parry, have Ignite apply Burning after contact and evaluate Backstab against Exposed before damage. Show only the relevant controls. Allow inline conditions under **Advanced**.
-- [ ] Offer **Save as reusable effect** and **Save as reusable condition**. Name the shared definition, return to the same editor and replace the local copy with a link. Check that the bonus or effect still applies once. Preview affected users before editing a shared definition. Keep local edits scoped to the definition that owns the effect or condition.
+- [ ] Offer **Save as reusable effect**. Name the shared definition, return to the same editor and replace the local copy with a link. Keep the effect's local condition with it. Check that the effect still applies once. Preview affected uses before editing a shared definition.
 
 ### Inherit individual entries
 
@@ -1368,7 +1368,7 @@ These are agreed design choices. Keep the checks open until verified in the edit
 
 ### 1. Find a property or an existing condition
 
-- [ ] Offer relevant subjects, group properties by subject, and support immediate search with configured synonyms. Let designers find a reusable condition in the same place.
+- [ ] Offer relevant subjects, group properties by subject, and support immediate search with configured synonyms. Let designers create a local check directly.
 - [ ] Show short explanations, examples from selected definitions, compatible comparisons and units. Explain missing context without blocking creation. Expand new checks for editing and generate a readable sentence.
 - [ ] Share property discovery, filtering, descriptions and numerical inputs with Modifiers. Discover new compatible properties automatically. Conditions may read properties that modifiers cannot change.
 
@@ -1388,8 +1388,16 @@ These are agreed design choices. Keep the checks open until verified in the edit
 - [ ] Move requirements by dragging or using a menu. Collapse groups into readable summaries. Show how many enabled requirements are met in each group.
 - [ ] Disable and restore checks or whole groups. Exclude disabled entries from counts and evaluation. Warn when disabling or removing an entry changes the rule. Preview the consequences of ungrouping and retain all child requirements.
 - [ ] Distinguish **Not met**, **Not needed** and **Cannot check yet**. With Chilled or Frozen required, Chilled alone satisfies the group. A missing target leaves the check unavailable even if reversed.
-- [ ] Warn about contradictory, empty or impossible groups. Allow a group to be saved as a reusable condition.
+- [ ] Warn about contradictory, empty or impossible groups. Keep groups local by default, following [Decision 4](#4-keep-conditions-with-their-owner).
 - [ ] Keep evaluation read-only. Verify that testing Frozen Execution with Erik and Frostbite reads stamina, wielding and statuses without spending stamina, applying a status or executing an effect.
+
+### 4. Keep conditions with their owner
+
+**Guideline.** Create the check where its meaning belongs. A skill checks whether it can be used, a trigger checks whether to respond to an event and an effect checks whether it should run. Share the owning behaviour when that also shares the rule.
+
+- [ ] Add, edit, duplicate, disable and remove local checks without naming a separate definition or deciding about reuse. Verify that changing Heavy Attack's stamina requirement leaves Ice Nova unchanged.
+- [ ] Verify that existing shared conditions, links and saved customisations still work. Keep inherited checks read-only on the recipient and allow disabling them. Preserve the existing shared editor.
+- [ ] During a walkthrough, check whether anyone needs to maintain the same rule across unrelated owners. Record the example if it arises. [Separate creation of reusable conditions](IDEAS.md#separate-creation-of-reusable-conditions) is a future idea. Completing the editor does not depend on building it.
 
 ## Tags and property checks in conditions
 
@@ -1483,7 +1491,8 @@ Start with the item or skill the designer is working on. A local entry belongs t
 | What the designer adds | Where to keep it |
 | --- | --- |
 | A modifier | Create and duplicate within the owner. Reuse through inheritance, traits, formulas and selections. |
-| An effect, condition or trigger setting | Start locally. Offer a reusable definition and allow selected overrides when several owners need the same rule. |
+| An effect or trigger setting | Start locally. Offer a reusable definition and allow selected overrides when several owners need the same rule. |
+| A condition | [Keep the check with its owner](#4-keep-conditions-with-their-owner). Preserve existing links and customisations. |
 | A trait, status or skill, even one used by a single weapon | Keep a shared identity. Expose selected parameters on each use. All effects that check Burning should recognise the same status. |
 | A stat | Share its meaning, units and limits. Store the value on the relevant owner or inherit it. |
 | A material or calculation profile | Link a shared definition. Allow changes only to parameters the definition exposes. |
@@ -1501,7 +1510,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 ### Create, reuse and edit safely
 
-- [ ] In an item or skill editor, offer **Add locally** and **Link existing**. Leave **Save as reusable** unchecked for local entries. Try +10 Strength or a condition that checks whether health is below 30%. Neither should need a separate library name. For shared-only resources, offer **Create new** and return to the same draft with the new definition selected.
+- [ ] In an item or skill editor, offer **Add locally** and **Link existing** where appropriate. Try +10 Strength or a condition that checks whether health is below 30%. Neither should need a separate library name or a decision about reuse. For shared-only resources, offer **Create new** and return to the same draft with the new definition selected.
 - [ ] Give each local entry a stable ID inside its owner. Reorder the list and verify that an inherited override still points to the correct entry. When promoting an entry, give the shared definition its own permanent UUID and store it in its own UUID-named `.tres` file. Keep the original entry ID for the link and preserve existing overrides.
 - [ ] On Flaming Sword add **On successful hit → 25% chance → Apply Burning**. Choose **Save as reusable**, name the effect **Ignite** and replace the inline effect with a link in the same slot. Verify one chance roll per qualifying hit, including after saving and reloading. A miss makes no roll.
 - [ ] Show **Default**, **Inherited from…**, **Shared**, **Local**, **Modified**, **Disabled** and **Calculated** where relevant. Show the source alongside changes, for example **Shared · Ignite** with **Chance · Modified here**. Offer **View original**. If saving **Edit original** changes another definition's effective behaviour, show affected users, for example 12 weapons, 4 skills and 3 NPCs, and identify which values will stay overridden.

@@ -172,6 +172,18 @@ Keep linked definitions in separate Godot `.tres` resources that open from the e
 
 Parry could use different clips for an axe, sword, dagger or shield. A warhammer might share Light Attack, Heavy Attack, Shaft Bash and Parry while adding a smashing overhead blow. Try the same components on a locked door with an animation, a consumed lockpick and an unlock effect.
 
+### Separate creation of reusable conditions
+
+**Deferred.** Follow the [local condition guideline](refinement_checklist.md#4-keep-conditions-with-their-owner). Revisit this if designers repeatedly update the same rule across unrelated skills, traits or effects and cannot share the behaviour through a common owner.
+
+For example, Frostbite and Ice Nova could both use **Shatter**. If only Shatter requires a Frozen target, keep the check on that effect. If many unrelated actions must follow the same execution rules, a shared **Eligible for execution** condition might be worth maintaining separately.
+
+If that need arises, try a separate workflow in **Game Data → Conditions** using the same editor as local checks. Let designers start empty, copy an existing condition or copy requirements from an entity. Give the shared rule a name and show where it is used.
+
+When adding it elsewhere, distinguish **Link condition** (follow shared changes) from **Use as starting point** (make an independent, editable copy). Keep linked rules read-only at the point of use, with options to disable the link or open the shared definition. Preview affected uses before a shared edit. Keep existing data and links intact.
+
+Assess effects, formulas, selections and triggers individually if a similar need arises. Existing reuse features can stay available.
+
 ### Hierarchical tags
 
 In Step 10, categories only organise the tag library. Later, consider letting designers explicitly link a tag to a parent. If *Frost* has the parent *Elemental*, assigning *Frost* to Frostbite would let Erik use a ring that requires *Elemental*. A weapon tagged only *Elemental* would still fail a *Frost* check. Moving a tag between categories would leave these relationships unchanged.
