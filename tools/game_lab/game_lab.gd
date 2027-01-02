@@ -12,6 +12,7 @@ var bridge := Bridge.new(book)
 var header: Panel
 var tabs: Dictionary = {}
 var page := -1
+var return_to_weapons := false
 var library_path := Book.Project.ROOT
 var local_path := Book.LOCAL
 var project_path := Book.PROJECT
@@ -74,8 +75,10 @@ func _ready() -> void:
 		if desk.weapon_nav.active:
 			desk.weapon_nav.saved(id)
 			return
+		var from_picker: bool = desk.weapon_nav.step == desk.weapon_nav.Step.WEAPONS and book.rows[id].kind=="Weapons"
 		desk.weapon_filter_id = ""
 		desk.jump(id, "Properties")
+		if from_picker: desk.weapon_nav.open(id,"Identity")
 		desk.refresh_status("Saved to project files. Commit in Git to share."))
 	go(2)
 	if not loaded:
@@ -199,7 +202,9 @@ func go(destination: int) -> void:
 	get_viewport().gui_release_focus()
 	if page == destination and not browser.choosing: return
 	if desk.weapon_nav.active:
-		desk.weapon_nav.leave(go.bind(destination))
+		desk.weapon_nav.leave(func():
+			return_to_weapons = not desk.weapon_nav.return_to_details
+			go(destination))
 		return
 	if beta.visible and beta.unsaved:
 		beta._guard(go.bind(destination))
@@ -256,6 +261,9 @@ func _enter(destination: int, target := "", key := "") -> void:
 	beta.set_process_unhandled_key_input(not in_desk)
 	if in_desk:
 		desk.open(destination == 4)
+		if destination==2 and return_to_weapons:
+			return_to_weapons = false
+			if desk.category=="Weapons": desk.weapon_nav.category("Weapons")
 	else:
 		if actual == 0:
 			var shared: bool = book.rows[target].kind in ["Skills", "Animations"]

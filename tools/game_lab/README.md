@@ -16,7 +16,7 @@ Open [game_lab.tscn](game_lab.tscn) in Godot 4.8 and press **F6**, or run this c
 godot --path . tools/game_lab/game_lab.tscn
 ```
 
-[Game Data](../../docs/screenshots/game-lab-weapons.png) · [Field guide](../../docs/screenshots/game-lab-focus.png) · [Weapon picker](../../docs/screenshots/game-lab-picker.png) · [Actions](../../docs/screenshots/game-lab-actions.png) · [Characters](../../docs/screenshots/game-lab-characters.png) · [Inspect](../../docs/screenshots/game-lab-inspect.png)
+[Game Data](../../docs/screenshots/game-lab-weapon-library.png) · [Field guide](../../docs/screenshots/game-lab-focus.png) · [Weapon picker](../../docs/screenshots/game-lab-picker.png) · [Actions](../../docs/screenshots/game-lab-actions.png) · [Characters](../../docs/screenshots/game-lab-characters.png) · [Inspect](../../docs/screenshots/game-lab-inspect.png)
 
 Game Lab opens on **Game Data**. Use **Characters** to choose a fighter, **Actions** to tune a move, **Combos** to compare poses and **Playtest** to try the draft.
 
@@ -99,10 +99,10 @@ Existing shared entries and old assignment data can still load. The [modifier ed
 
 ### Try the Iron Great Axe editor
 
-Select **Game Data → Weapons**. The Library closes and the weapon list stays visible. Choose **Iron great axe** to [edit with the Field Guide](../../docs/screenshots/game-lab-weapon-navigation.png). You can also launch `godot --path . tools/game_lab/game_lab.tscn -- --iron-axe`.
+Open [Game Data](../../docs/screenshots/game-lab-weapon-library.png) and choose **Weapons** from the Library. The [weapon list and filters](../../docs/screenshots/game-lab-weapon-choose.png) open. Nothing is selected yet. Choose **Iron great axe** to [edit with the Field Guide](../../docs/screenshots/game-lab-weapon-navigation.png). The shortcut `godot --path . tools/game_lab/game_lab.tscn -- --iron-axe` skips both choices.
 
-- **Library** and **Weapons** at the bottom reopen either panel. Search, filters and list position are kept. Searching alone leaves your draft open.
-- Choose **Pin** at the top of a panel to keep it open after selection. Each panel has its own pin. **Unpin** restores automatic closing on the next selection. To [compare weapons](../../docs/screenshots/game-lab-weapon-navigation-filtered.png), pin **Weapons**, open **Damage** and choose Frostbite. The editor stays on Damage.
+- **Open Library** and **Choose a new weapon** are vertical strips on the far left. Hover to highlight a strip. Click anywhere on it to open or close its panel. Your draft, search, filters and list position stay in place.
+- Choose **Pin** at the top of a panel to keep it open after selection. You can [pin both panels](../../docs/screenshots/game-lab-weapon-both-pinned.png). **Unpin** restores automatic closing on the next selection. To [compare weapons](../../docs/screenshots/game-lab-weapon-navigation-filtered.png), pin **Weapons**, open **Damage** and choose Frostbite. The editor stays on Damage.
 - Choose **Field guide** to make room for explanations while a navigation panel is visible. **Restore panels** brings your previous layout back. With both panels closed the guide appears automatically.
 - Click **Properties**, **Abilities** or **Additional** to fold or expand just that group. The open page stays visible. A dot marks changes even on a folded group. Pins and folds last until you close Game Lab. They are never published with the weapon.
 - A dot marks a changed section. **Save weapon** saves the weapon and linked edits together. **Cancel** discards your changes. When switching with unsaved edits, choose **Save and continue**, **Discard changes** or **Keep editing**. If saving fails, the current weapon stays open.

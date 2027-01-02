@@ -1,5 +1,5 @@
 extends "res://tests/game_lab_weapons.gd"
-## Use the real Game Data list, including a click on the preselected row.
+## Drive the real Library, weapon filters and vertical strips through pointer input.
 
 
 func pick(d, key: String) -> void:
@@ -23,9 +23,25 @@ func run() -> void:
 	var d = lab.desk
 	var b = lab.builder
 	var nav = d.weapon_nav
-	var first: String = d.selected
-	await pick(d,first)
-	check(b.visible and b.id==first and nav.active,"Click highlighted weapon to open editor")
+	check(nav.in_library() and d.side.visible and not d.column.visible and not d.inspector.visible and not d.selected,"Library only on startup")
+	check(not nav.library_button.visible and not nav.list_button.visible and not d.selection_actions.visible,"No navigation for an unchosen entry")
+	await capture("weapon-library")
+	await click_control(d.category_buttons.Weapons)
+	check(d.column.visible and not d.side.visible and not b.visible and not d.selected,"Choosing Weapons only opens filters")
+	check(nav.library_button.visible and not nav.list_button.visible and nav.library_button.caption.text=="Open Library","Only the Library strip before selection")
+	await capture("weapon-choose")
+	d.search.text = "iron"
+	d.search.text_changed.emit("iron")
+	check(d.keys==["iron_axe"] and not d.list.is_anything_selected() and not d.selected and not b.visible,"A single match still requires a choice")
+	await click_control(nav.library_button)
+	check(d.side.visible and d.column.visible and not b.visible,"Reopen Library beside filters")
+	await click_control(nav.library_button)
+	check(not d.side.visible and d.search.text=="iron","Close the strip without losing search")
+	d.search.clear()
+	d.search.text_changed.emit("")
+	await process_frame
+	await pick(d,"frost")
+	check(b.visible and b.id=="frost" and nav.active,"Open only the chosen weapon")
 	if not nav.active:
 		quit(1)
 		return
@@ -44,6 +60,8 @@ func run() -> void:
 	await click_control(b.section_headers.PROPERTIES)
 	check(b.markers.Identity.visible and not b.markers.Skills.visible,"Reopen one group only")
 	await click_control(b.section_headers.ABILITIES)
+	check(nav.library_button.global_position.x==0 and nav.list_button.global_position.x==34 and b.menu_panel.position.x==68,"Both strips stay at the far left")
+	check(nav.list_button.caption.text=="Choose a new weapon" and nav.list_button.caption.rotation_degrees==-90,"Vertical weapon selection label")
 	await capture("weapon-navigation")
 	await click_control(b.markers.Requirements)
 	check(b.group=="Requirements","Open real requirements page")
@@ -60,6 +78,9 @@ func run() -> void:
 	await click_control(b.markers.Damage)
 	var old: float = b.fields.base_damage.value
 	b.fields.base_damage.value = old+7
+	await click_control(nav.library_button)
+	await click_control(nav.library_button)
+	check(not d.side.visible and d.column.visible and b.fields.base_damage.value==old+7 and not nav.prompt.visible,"Library toggle leaves pending edit intact")
 	await click_control(b.section_headers.PROPERTIES)
 	check(b.section_headers.PROPERTIES.text.ends_with("•") and b.fields.base_damage.value==old+7,"Folding retains edits and marks the group")
 	await click_control(b.section_headers.PROPERTIES)
@@ -98,6 +119,7 @@ func run() -> void:
 	await click_control(nav.library_pin)
 	await pick(d,"iron_axe")
 	check(d.column.visible and d.side.visible and b.group=="Damage","Both pins also apply to already selected row")
+	await capture("weapon-both-pinned")
 	var loaded = lab.bridge.Book.new(false)
 	check(loaded.read_file(lab.library_path) and loaded.values("frost").base_damage==initial+5,"Persist to private library")
 	b.open_group("Identity")
@@ -112,8 +134,8 @@ func run() -> void:
 	await click_control(d.category_buttons.Armour)
 	check(not b.visible and d.category=="Armour" and d.inspector.visible,"Return to another category")
 	await click_control(d.category_buttons.Weapons)
-	check(b.visible and b.id==d.selected,"Weapons category opens the new interface")
-	check(d.side.visible and d.column.visible and d.search.text=="iron" and not b.markers.Stats.visible,"Return to pins, group folds and search")
+	check(not b.visible and not d.selected and not d.inspector.visible,"Reentering Weapons waits for a new selection")
+	check(d.side.visible and d.column.visible and d.search.text=="iron","Return to pins and search")
 	await click_control(nav.list_pin)
 	await pick(d,"iron_axe")
 	check(d.side.visible and not d.column.visible,"Library can stay pinned alone")
@@ -156,7 +178,7 @@ func run() -> void:
 	await click_control(d.category_buttons.Armour)
 	await click_control(d.category_buttons.Weapons)
 	await process_frame
-	check(bar.value==offset and d.grip_filter.selected==2 and b.id==expected,"Return to scrolled category "+str(bar.value)+" vs "+str(offset))
+	check(bar.value==offset and d.grip_filter.selected==2 and not b.visible and not d.selected,"Return to scrolled category "+str(bar.value)+" vs "+str(offset))
 	await click_control(nav.list_pin)
 	var next_point := point+Vector2(0,55)
 	var next_id: String = d.keys[d.list.get_item_at_position(next_point)]
@@ -172,6 +194,25 @@ func run() -> void:
 	check(b.visible and b.id==next_id and bar.value==offset and b.group=="Damage","Save without losing scroll or current page")
 	await click_control(lab.tabs[4])
 	check(not b.visible and d.characters,"Main navigation works")
+	await click_control(lab.tabs[2])
+	await process_frame
+	check(not b.visible and not d.selected and d.column.visible and not d.inspector.visible and bar.value==offset,"Return to the list from Characters without opening the old inspector")
+	await click_at(d.list.global_position+point)
+	await process_frame
+	check(nav.active and b.id==expected and b.group=="Damage","Select again after changing tabs")
+	b.cancel()
+	await process_frame
+	check(not b.visible and not d.selected and d.column.visible and bar.value==offset,"Cancel returns to weapon selection")
+	await click_control(d.create_button)
+	check(b.visible and b.picker.visible,"Create a weapon from the empty workspace")
+	b.cancel()
+	check(not d.selected and d.column.visible and nav.choosing(),"Cancelling creation leaves the list open")
+	await click_control(d.create_button)
+	b.picker.buttons.great_axe.pressed.emit()
+	enter_name(b,"Training weapon")
+	b.next_button.pressed.emit()
+	await process_frame
+	check(nav.active and b.id=="training_weapon" and b.group=="Identity" and nav.list_button.visible,"New weapon opens with the same vertical navigation")
 	lab.queue_free()
 	await process_frame
 	print("Weapon navigation checks complete, %d failures" % failures)

@@ -50,6 +50,7 @@ var keys := []
 var category_buttons := {}
 var categories := ScrollContainer.new()
 var side := Control.new()
+var selection_actions := Control.new()
 var column := Control.new()
 var nav := Control.new()
 var inspector := Control.new()
@@ -91,7 +92,9 @@ func _ready() -> void:
 	put(self, side, Rect2(0, 56, 211, 602))
 	backdrop(side, Rect2(0, 0, 211, 602), PANEL)
 	label(side, Rect2(15, 6, 175, 32), "LIBRARY", 12, DIM)
+	side.get_child(0).set_anchor(SIDE_RIGHT,1.0)
 	put(side, categories, Rect2(6, 43, 203, 555))
+	categories.set_anchor(SIDE_RIGHT,1.0)
 	var tree := Control.new()
 	categories.add_child(tree)
 	var h := 0
@@ -146,6 +149,11 @@ func _ready() -> void:
 	put(column, list, Rect2(9, 93, 236, 451))
 	create_button = button(column, Rect2(11, 553, 111, 36), "+ New", weapon_nav.create.bind("New"))
 	duplicate_button = button(column, Rect2(130, 553, 113, 36), "Duplicate", weapon_nav.create.bind("Duplicate"))
+	# Leave room for both strips when the Library and filters are pinned.
+	for field in [column.get_child(0),search,grip_filter,combat_filter,weapon_filter]:
+		field.set_anchor(SIDE_RIGHT,1.0)
+	count_label.set_anchor(SIDE_LEFT,1.0)
+	count_label.set_anchor(SIDE_RIGHT,1.0)
 	put(self, inspector, Rect2(469, 56, 811, 602))
 	backdrop(inspector, Rect2(0, 0, 811, 602), PANEL)
 	put(inspector, nav, Rect2(0, 0, 811, 105))
@@ -155,14 +163,16 @@ func _ready() -> void:
 	surface(Rect2(0, 660, 1280, 60), Color("142332"))
 	discard_button = button(self, Rect2(12, 672, 97, 35), "Discard", discard)
 	status = label(self, Rect2(122, 662, 291, 54), "", 13, DIM)
-	toggle = button(self, Rect2(419, 672, 98, 35), "Extend", func(): view(Navigation.Panels.mode(not side.visible,column.visible)))
-	full = button(self, Rect2(524, 672, 120, 35), "Full screen", func(): view(Navigation.Panels.mode(side.visible,not column.visible)))
+	put(self, selection_actions, Rect2(0,660,1280,60))
+	selection_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toggle = button(selection_actions, Rect2(419, 12, 98, 35), "Extend", func(): view(Navigation.Panels.mode(not side.visible,column.visible)))
+	full = button(selection_actions, Rect2(524, 12, 120, 35), "Full screen", func(): view(Navigation.Panels.mode(side.visible,not column.visible)))
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	last_weapon = button(self, Rect2(652, 672, 238, 35), "", func(): jump(weapon, "Moveset"))
+	last_weapon = button(selection_actions, Rect2(652, 12, 238, 35), "", func(): jump(weapon, "Moveset"))
 	last_weapon.clip_text = true
-	button(self, Rect2(898, 672, 115, 35), "Tuning", visit.emit.bind(5)).tooltip_text = "Open combat rules, stamina and NPC configuration"
-	button(self, Rect2(1021, 672, 115, 35), "Preview", visit.emit.bind(8))
-	tint(button(self, Rect2(1144, 672, 124, 35), "Playtest  ›", visit.emit.bind(3)), true)
+	button(selection_actions, Rect2(898, 12, 115, 35), "Tuning", visit.emit.bind(5)).tooltip_text = "Open combat rules, stamina and NPC configuration"
+	button(selection_actions, Rect2(1021, 12, 115, 35), "Preview", visit.emit.bind(8))
+	tint(button(selection_actions, Rect2(1144, 12, 124, 35), "Playtest  ›", visit.emit.bind(3)), true)
 	put(self, guidance, Rect2(815, 56, 465, 602))
 	backdrop(guidance, Rect2(0, 0, 465, 602), PANEL)
 	label(guidance, Rect2(15, 9, 180, 38), "FIELD GUIDE", 13, GOLD)
@@ -188,7 +198,7 @@ func _ready() -> void:
 	put(get_parent(), work_board, Rect2(0, 0, 1280, 720))
 	work_button = button(self, Rect2(1096, 10, 83, 34), "Work 0", work_board.open.bind(self))
 	work_button.tooltip_text = "Review reminders and missing requirements across all drafts."
-	publish_button = button(self, Rect2(1186, 10, 82, 34), "Publish to game…", publish)
+	publish_button = button(self, Rect2(1186, 10, 82, 34), "Publish…", publish)
 	tint(publish_button, true)
 	put(get_parent(), publication, Rect2(0, 0, 1280, 720))
 	put(get_parent(), conditions, Rect2(0,0,1280,720))
@@ -274,12 +284,18 @@ func open(char_view: bool) -> void:
 		search.text = ""
 		view_mode = 0
 	show()
+	if char_view:
+		weapon_nav.end_choice()
+	elif not selected and not weapon_nav.choosing():
+		weapon_nav.start_library()
 	redraw_all()
 
 
 func _filter_gear() -> void:
 	populate()
-	if not weapon_nav.active and selected not in keys: choose(keys.front() if keys else "")
+	if weapon_nav.choosing():
+		weapon_nav.update_hint()
+	elif not weapon_nav.active and selected not in keys: choose(keys.front() if keys else "")
 
 
 func _matches_gear(key: String) -> bool:
@@ -311,6 +327,7 @@ func browse(kind: String) -> void:
 
 
 func choose(id: String) -> void:
+	weapon_nav.end_choice()
 	explicit_action = id != "" and category in ["Weapons", "Weapon types", "Skills", "Animations"]
 	selected = id
 	section = "Moveset" if category in POOL else "Properties"
@@ -409,16 +426,16 @@ func populate() -> void:
 	var equipment := gear or category in S.Armour.KINDS
 	if category in S.Armour.KINDS: create_button.text = "+ Create " + Layout.Armour.SINGULAR[category]
 	create_button.position.y = 510 if equipment else 553
-	create_button.size.x = 232 if equipment else 111
+	create_button.size.x = column.size.x-22 if equipment else 111
 	duplicate_button.position.x = 11 if equipment else 130
-	duplicate_button.size.x = 232 if equipment else 113
+	duplicate_button.size.x = column.size.x-22 if equipment else 113
 	duplicate_button.disabled = not selected
 	duplicate_button.text = "Create variant" if category=="Traits" else "Duplicate"
 	duplicate_button.add_theme_font_size_override("font_size",13 if category=="Traits" else 14)
 	list.focus_mode = Control.FOCUS_ALL if category=="Weapons" else Control.FOCUS_NONE
 	list.position.y = 212 if category in ["Weapons", "Armour"] else (171 if gear else (131 if motions else 93))
 	list.size.y = (501 if equipment else 544) - list.position.y
-	search.placeholder_text = "Find a motion or variant" if motions else "Search in list"
+	search.placeholder_text = "Search weapons" if category=="Weapons" else ("Find a motion or variant" if motions else "Search in list")
 	if category == "Formulas": search.placeholder_text = "Search formulas and uses"
 	list.clear()
 	keys = []
@@ -478,7 +495,9 @@ func redraw_all() -> void:
 	for field in ["material", "armour_type"]:
 		if not book.rows.has(armour_choices.get(field, "")): armour_choices.erase(field)
 	if not book.rows.has(weapon_filter_id): weapon_filter_id = ""
-	if not book.rows.has(selected) or (gear and book.rows[selected].kind == category and not _matches_gear(selected)):
+	if weapon_nav.choosing():
+		selected = ""
+	elif not book.rows.has(selected) or (gear and book.rows[selected].kind == category and not _matches_gear(selected)):
 		var choices := book.ids(category)
 		if gear: choices = choices.filter(_matches_gear)
 		selected = choices.front() if not choices.is_empty() else ""
@@ -491,9 +510,10 @@ func redraw_all() -> void:
 	categories.visible = not characters
 	view(view_mode)
 
-	for kind in category_buttons: tint(category_buttons[kind], kind == category)
+	for kind in category_buttons: tint(category_buttons[kind], kind == category and not weapon_nav.in_library())
 	title_label.text = "Great axes" if category == "Animations" else category
 	populate()
+	if weapon_nav.choosing(): weapon_nav.update_hint()
 	details()
 	refresh_status()
 
@@ -518,6 +538,7 @@ func view(mode: int) -> void:
 	full.tooltip_text = "Hide the entry list" if column.visible else "Show the entry list"
 	tint(toggle, not side.visible)
 	tint(full, not column.visible)
+	weapon_nav.arrange_panels()
 
 
 func _backup_path(index: int) -> String:

@@ -26,9 +26,9 @@ Before marking an editor complete, try its common and exceptional paths without 
 
 Use this pattern wherever a designer moves from a category through a list to an editor. The [weapon editor](README.md#try-the-iron-great-axe-editor) is the first implementation. Verify each applicable behaviour when integrating another editor. Keep navigation choices local to the session and separate from content, undo history and publication.
 
-1. Choosing a category collapses the unpinned Library and shows the entry list.
+1. Start with the Library and a single prompt. Choosing a category collapses the unpinned Library and shows the entry list. Wait for an explicit choice even when only one result matches.
 2. Choosing an entry collapses unpinned navigation panels and keeps the editor visible.
-3. Keep a clearly labelled button for each panel available in the editor, including when both are closed.
+3. Keep two narrow, labelled vertical strips on the far left once editing starts. For Weapons, use **Open Library** and **Choose a new weapon**. Highlight the whole strip on hover. Click anywhere on it to open the panel and again to close it. Keep the current page and draft intact. Remove duplicate navigation buttons from the footer.
 4. Allow either panel or both to stay pinned. Make the current state and how to unpin clear.
 5. Remember pin and section preferences for the current session. A temporary view change preserves those choices.
 6. Reopening a panel restores search, filters and scroll position. Filtering alone must leave the open draft intact.
@@ -1694,7 +1694,7 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 ### Weapon editor navigation
 
-- [x] RPG-208. Verify the [nine navigation behaviours](#navigation-panels-across-game-lab) in Weapons. Try editing one weapon, pinning the list to compare Damage and reopening a filtered, scrolled list. See the [interaction test](../../tests/game_lab_weapon_navigation.gd).
+- [x] RPG-208. Check the [Library](../../docs/screenshots/game-lab-weapon-library.png), [weapon filters](../../docs/screenshots/game-lab-weapon-choose.png) and [editor](../../docs/screenshots/game-lab-weapon-navigation.png) in sequence. Check the [nine navigation behaviours](#navigation-panels-across-game-lab) with both panels pinned, a scrolled list and a pending edit. See the [interaction test](../../tests/game_lab_weapon_navigation.gd).
 
 - [x] RPG-207. Click a weapon in the Game Data list to edit it directly. Keep the Library, weapon search, filters and main tabs accessible. Verify switching weapons with changes, staying after a failed save, restoring panels and opening Requirements. See the [rendered walkthrough](README.md#try-the-iron-great-axe-editor) and [list interaction test](../../tests/game_lab_weapon_navigation.gd).
 

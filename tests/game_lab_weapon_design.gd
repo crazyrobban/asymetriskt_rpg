@@ -810,12 +810,13 @@ func run() -> void:
 	var b = lab.builder
 	var book: Book = lab.book
 	var start := book.snapshot()
+	# These controls belong to Library tools, after choosing an entry.
+	lab.desk.jump("iron_axe")
 	lab.desk.full.pressed.emit()
 	check(not lab.desk.column.visible and lab.desk.side.visible,"Collapse list independently")
 	lab.desk.toggle.pressed.emit()
 	check(not lab.desk.side.visible and not lab.desk.column.visible,"Collapse both panes")
 	lab.desk.view(0)
-	lab.desk.jump("iron_axe")
 	lab.desk.nav.get_node("EditWeapon").pressed.emit()
 	check(b.visible and b.group=="Physical","Open the real builder")
 	select_text(b.fields.material,"Iron")
