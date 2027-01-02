@@ -11,7 +11,7 @@ func start_destination() -> void:
 
 
 func report_success() -> void:
-	print("PASS: %d peers share cloud and rain transitions, shelter stays local" % count)
+	print("PASS: %d peers share rain, shelter stays local and only the wader drips" % count)
 
 
 func check_world() -> void:
@@ -75,3 +75,39 @@ func check_world() -> void:
 					return
 			if not await sync_pose("front %d %s" % [i, transition], 4):
 				return
+	await check_ford(road, host)
+
+
+func check_ford(road: Road, host: Node3D) -> void:
+	# All clients should derive the same immersion from the shared river.
+	# A guest on the bridge stays dry even when next to the wading host.
+	var crossing: Vector2 = road.plan.crossings[0]
+	var bridge: Vector3 = road.plan.route_point(crossing.y)
+	await Visit.at(road, bridge)
+	if not await sync_pose("on bridge", 20.0):
+		return
+	if session.hosting:
+		var x := crossing.x + 9.0
+		var z: float = road.plan.river_z(x, crossing)
+		await Visit.at(road, Vector3(x, road.plan.height(x, z), z))
+	var soak = host.model.human.wading
+	var waiting := create_timer(5.0)
+	while soak.wetness == 0.0 or soak.waterline < 0.46:
+		if waiting.time_left <= 0.0:
+			fail("A peer saw a dry host in the ford")
+			return
+		await process_frame
+	if not session.hosting and road.player.model.human.wading.wetness != 0.0:
+		fail("The host soaked a guest on the bridge")
+		return
+	if not await sync_pose("in ford", 6.0):
+		return
+	if session.hosting:
+		await Visit.at(road, road.plan.route_point(bridge.z - 12.0))
+	waiting = create_timer(5.0)
+	while soak.wetness >= 1.0 or soak.drips.size() != 2 or not soak.drips[0].emitting:
+		if waiting.time_left <= 0.0:
+			fail("Another player could not see the host drip on shore")
+			return
+		await process_frame
+	await sync_pose("on shore", 6.0)
