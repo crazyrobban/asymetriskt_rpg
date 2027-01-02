@@ -35,6 +35,7 @@ var previous := ["executioner", "Moveset", "heavy"]
 var query := ""
 var search := LineEdit.new()
 var list := ItemList.new()
+var weapon_nav := preload("res://tools/game_lab/weapon_navigation.gd").new()
 var motion_filter: OptionButton
 var motion_groups := ["All categories"] + S.Motions.GROUPS.keys() + ["Unassigned"]
 var create_button: Button
@@ -98,7 +99,7 @@ func _ready() -> void:
 		label(tree, Rect2(10, h, 160, 29), group.to_upper(), 11, GOLD)
 		h += 29
 		for k in Navigation.GROUPS[group]:
-			var entry := button(tree, Rect2(0, h, 185, 31), "  " + k, browse.bind(k))
+			var entry := button(tree, Rect2(0, h, 185, 31), "  " + k, weapon_nav.category.bind(k))
 			entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			category_buttons[k] = entry
 			h += 34
@@ -134,12 +135,17 @@ func _ready() -> void:
 	list.add_theme_font_size_override("font_size", 14)
 	list.add_theme_constant_override("v_separation", 15)
 	list.add_theme_stylebox_override("panel", style(DARK, 5, 9))
-	list.add_theme_stylebox_override("selected", style(ACTIVE, 4))
+	for state in ["selected","selected_focus","hovered_selected","hovered_selected_focus"]:
+		list.add_theme_stylebox_override(state,style(ACTIVE,4))
 	list.add_theme_color_override("font_selected_color", MINT)
-	list.item_selected.connect(func(i): choose(list.get_item_metadata(i)))
+	list.item_selected.connect(weapon_nav.select_row)
+	list.item_clicked.connect(func(i,_pos,mouse):
+		if category=="Weapons" and mouse==MOUSE_BUTTON_LEFT: weapon_nav.select_row(i))
+	list.item_activated.connect(func(i):
+		if category=="Weapons": weapon_nav.select_row(i))
 	put(column, list, Rect2(9, 93, 236, 451))
-	create_button = button(column, Rect2(11, 553, 111, 36), "+ New", prompt.bind("New"))
-	duplicate_button = button(column, Rect2(130, 553, 113, 36), "Duplicate", prompt.bind("Duplicate"))
+	create_button = button(column, Rect2(11, 553, 111, 36), "+ New", weapon_nav.create.bind("New"))
+	duplicate_button = button(column, Rect2(130, 553, 113, 36), "Duplicate", weapon_nav.create.bind("Duplicate"))
 	put(self, inspector, Rect2(469, 56, 811, 602))
 	backdrop(inspector, Rect2(0, 0, 811, 602), PANEL)
 	put(inspector, nav, Rect2(0, 0, 811, 105))
@@ -273,7 +279,7 @@ func open(char_view: bool) -> void:
 
 func _filter_gear() -> void:
 	populate()
-	if selected not in keys: choose(keys.front() if keys else "")
+	if not weapon_nav.active and selected not in keys: choose(keys.front() if keys else "")
 
 
 func _matches_gear(key: String) -> bool:
@@ -409,6 +415,7 @@ func populate() -> void:
 	duplicate_button.disabled = not selected
 	duplicate_button.text = "Create variant" if category=="Traits" else "Duplicate"
 	duplicate_button.add_theme_font_size_override("font_size",13 if category=="Traits" else 14)
+	list.focus_mode = Control.FOCUS_ALL if category=="Weapons" else Control.FOCUS_NONE
 	list.position.y = 212 if category in ["Weapons", "Armour"] else (171 if gear else (131 if motions else 93))
 	list.size.y = (501 if equipment else 544) - list.position.y
 	search.placeholder_text = "Find a motion or variant" if motions else "Search in list"

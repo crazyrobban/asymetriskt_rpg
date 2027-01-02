@@ -13,6 +13,12 @@ var kind := ""
 var id := ""
 var initial := {}
 var stage := Control.new()
+var background: Panel
+var top_bar: Panel
+var bottom_bar: Panel
+var brand: Label
+var menu_panel: Panel
+var body_panel: Panel
 var step_label: Label
 var notice: Label
 var next_button: Button
@@ -36,7 +42,7 @@ var y := 0
 
 
 func _ready() -> void:
-	surface(Rect2(0, 0, 1280, 720), DARK)
+	background = surface(Rect2(0, 0, 1280, 720), DARK)
 	put(self, stage, Rect2(0, 0, 1280, 720))
 	hide()
 
@@ -65,10 +71,10 @@ func _words(node: Control, rect: Rect2, words: String, px := 14, color := DIM) -
 func _shell(step: String, action: String, callback: Callable) -> void:
 	get_viewport().gui_release_focus()
 	_empty(stage)
-	_card(stage, Rect2(0, 0, 1280, 62))
-	label(stage, Rect2(28, 0, 120, 62), "GAME LAB", 19)
+	top_bar = _card(stage, Rect2(0, 0, 1280, 62))
+	brand = label(stage, Rect2(28, 0, 120, 62), "GAME LAB", 19)
 	step_label = label(stage, Rect2(162, 0, 710, 62), step, 15, MINT)
-	_card(stage, Rect2(0, 652, 1280, 68))
+	bottom_bar = _card(stage, Rect2(0, 652, 1280, 68))
 	notice = label(stage, Rect2(170, 655, 702, 58), "", 14, DIM)
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button(stage, Rect2(889, 666, 125, 40), "Cancel", cancel)
@@ -141,11 +147,11 @@ func _layout() -> void:
 	property_groups = Layout.groups(kind, work.properties(kind))
 	if kind not in ["Weapons", "Weapon types"]:
 		label(stage, Rect2(895, 0, 350, 62), "Editing project content", 14, DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_card(stage, Rect2(13, 75, 243, 564))
+	menu_panel = _card(stage, Rect2(13, 75, 243, 564))
 	menu = ScrollContainer.new()
 	menu.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	put(stage, menu, Rect2(18, 83, 234, 548))
-	_card(stage, Rect2(267, 75, 650, 564))
+	body_panel = _card(stage, Rect2(267, 75, 650, 564))
 	heading = label(stage, Rect2(290, 89, 588, 42), "", 23)
 	scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

@@ -2,6 +2,10 @@
 
 **Next** try [Frostbite’s requirements](tools/game_lab/README.md#condition-editor-walkthrough-rpg-206) with Erik. Review the [remaining checks](tools/game_lab/refinement_checklist.md#remaining-checks-with-other-systems) before discussing Statuses. Keep Triggers before Effects.
 
+RPG-207 integrates the [weapon editor](tools/game_lab/README.md#try-the-iron-great-axe-editor) into Game Data. Click **Weapons** or a weapon row. The [Iron Great Axe](docs/screenshots/game-lab-weapon-navigation.png) opens alongside the list. Switch to [Frostbite](docs/screenshots/game-lab-weapon-navigation-filtered.png) without leaving the selected section. **Library tools** returns to inspection and publishing. The [navigation test](tests/game_lab_weapon_navigation.gd) sends pointer clicks to the actual list and saves to a private library.
+
+RPG-207 passed 35 Game Lab suites, the game data baseline and smoke checks in Godot 4.8. The 1280 × 720 OpenGL navigation test also passed. Check the list directly on future changes. Opening the builder by script alone skips selection, filtering and the prompt for unsaved changes.
+
 RPG-206 adds a compact and expanded Condition editor, calculated comparisons, matching equipment counts, temporary examples, validation links and reversible local edits. Try **Weapons → Frostbite → Requirements → + Add requirement**. Set 15 Strength and confirm. Edit to 25 and try Erik with a temporary 18. The [comparison](docs/screenshots/game-lab-condition-comparison.png) should show the old rule passing and the new rule missing 7 points. Cancel to leave the original draft unchanged.
 
 The [rules](tests/game_lab_condition_rules.gd) and [workflow](tests/game_lab_condition_workflow.gd) tests cover the editor and an isolated publication. Automatic weapon examples include other equipment and exclude the candidate’s own bonuses. The live equip policy, status history, cooperative event participants and per-tick sampling still belong to their consumers. Preserve the existing shared conditions and use local checks by default.
@@ -36,15 +40,15 @@ RPG-171 verification on Godot 4.8 covered 30 Game Lab suites, the data baseline 
 
 ## Start here
 
-1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-206-condition-editor` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
-2. Use [paul/RPG-206-condition-editor](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-206-condition-editor). This worktree includes RPG-205 through `88825ea` and the task claim `f0b2c51` on main. Fetch and check ancestry before starting a new task.
-3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-206 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
+1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-207-weapon-navigation` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
+2. Use [paul/RPG-207-weapon-navigation](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-207-weapon-navigation). This worktree includes RPG-206 through `a796be0` and the task claim `bd466f7` on main. Fetch and check ancestry before starting a new task.
+3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-207 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
 4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [Game Lab ideas](tools/game_lab/IDEAS.md) for **future possibilities**, including movement. Treat example values as test cases. Check the library for current values.
 5. During Game Lab discussions, “add to ideas” means update the English Game Lab board. Keep gameplay on the [Swedish general board](IDEAS.md). For mixed ideas, split the gameplay rule from its editor or test proposal and cross-link them.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on paul/RPG-206-condition-editor. Let's try the Condition editor with Frostbite and Erik, then discuss Statuses one decision at a time.
+> Read SESSION_HANDOVER.md on paul/RPG-207-weapon-navigation. Let's try the Condition editor with Frostbite and Erik, then discuss Statuses one decision at a time.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
@@ -180,6 +184,7 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_stats_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets_ui.gd
 godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_weapon_design.gd
+godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_weapon_navigation.gd
 godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_cleanup.gd
 godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_modifier_workflow.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_work.gd

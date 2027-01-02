@@ -11,6 +11,7 @@ const HELP := {
 }
 
 var badge: Label
+var info_button: Button
 var detail: Label
 var shared_button: Button
 var pending_names := []
@@ -30,7 +31,7 @@ func setup(ui) -> void:
 	for item in [badge,detail]:
 		item.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		item.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	ui.button(ui.stage,Rect2(1175,12,85,38),"Scope ?",explain.bind(""))
+	info_button = ui.button(ui.stage,Rect2(1175,12,85,38),"Scope ?",explain.bind(""))
 	ui.menu.size.y = 490
 	shared_button = ui.button(ui.stage,Rect2(24,587,219,38),"Shared definitions   ›",toggle.bind(ui))
 	shared_button.add_theme_color_override("font_color",ui.GOLD)

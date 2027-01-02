@@ -66,8 +66,14 @@ func _ready() -> void:
 	armour_builder.applied.connect(func(id):
 		desk.jump(id, "Properties")
 		desk.refresh_status("Saved to project files. Commit in Git to share."))
-	desk.build_weapon.connect(func(kind, id): builder.start(book, kind, id))
+	desk.weapon_nav.setup(desk,builder)
+	desk.build_weapon.connect(func(kind, id):
+		if kind=="Weapons" and id: desk.weapon_nav.open(id,"",true)
+		else: builder.start(book, kind, id))
 	builder.applied.connect(func(id):
+		if desk.weapon_nav.active:
+			desk.weapon_nav.saved(id)
+			return
 		desk.weapon_filter_id = ""
 		desk.jump(id, "Properties")
 		desk.refresh_status("Saved to project files. Commit in Git to share."))
@@ -78,7 +84,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--iron-axe" in args and book.rows.has("iron_axe"):
 		desk.jump("iron_axe")
-		builder.start(book,"Weapons","iron_axe")
+		desk.weapon_nav.open("iron_axe")
 	elif "--armour" in args: desk.browse("Armour")
 	elif "--proficiency" in args: desk.browse("Proficiency")
 	elif "--weapon-types" in args: desk.browse("Weapon types")
@@ -192,6 +198,9 @@ func _invalidate_combos() -> void:
 func go(destination: int) -> void:
 	get_viewport().gui_release_focus()
 	if page == destination and not browser.choosing: return
+	if desk.weapon_nav.active:
+		desk.weapon_nav.leave(go.bind(destination))
+		return
 	if beta.visible and beta.unsaved:
 		beta._guard(go.bind(destination))
 		return

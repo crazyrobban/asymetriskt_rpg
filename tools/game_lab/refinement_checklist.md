@@ -1678,6 +1678,8 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 ### Weapon editor navigation
 
+- [x] RPG-207. Click a weapon in the Game Data list to edit it directly. Keep the Library, weapon search, filters and main tabs accessible. Verify switching weapons with changes, staying after a failed save, restoring panels and opening Requirements. See the [rendered walkthrough](README.md#try-the-iron-great-axe-editor) and [list interaction test](../../tests/game_lab_weapon_navigation.gd).
+
 RPG-169 implements the first [weapon editor walkthrough](README.md#try-the-iron-great-axe-editor). The [automated test](../../tests/game_lab_weapon_design.gd) covers the existing trigger and stat system. Keep checks for future combat behaviour and user walkthroughs open. The Stats page currently lists weapon values. A full source breakdown, round trips into Animation and Playtest, broader validation reuse, standalone status links and the Modifiers review remain open.
 
 - [x] Under **Properties**, show **Identity**, **Physical properties**, **Damage**, **Impact**, **Defence** and **Requirements** for the Iron Great Axe. Include durability and effectiveness in Physical properties. Show **Ammunition** only when relevant.

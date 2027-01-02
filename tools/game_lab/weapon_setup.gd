@@ -1,4 +1,5 @@
 extends "res://tools/game_lab/property_editor.gd"
+signal cancelled
 var choices := {}
 var title_text := ""
 var description := ""
@@ -66,6 +67,7 @@ func cancel() -> void:
 		_resume_weapon()
 		return
 	_close()
+	cancelled.emit()
 
 
 func _functionality() -> void:

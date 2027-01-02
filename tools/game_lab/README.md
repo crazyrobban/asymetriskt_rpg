@@ -95,7 +95,11 @@ Existing shared entries and old assignment data can still load. The [modifier ed
 
 ### Try the Iron Great Axe editor
 
-Open **Game Data → Weapons → Iron great axe → Edit weapon** or launch `godot --path . tools/game_lab/game_lab.tscn -- --iron-axe`. The two arrows in the browser collapse the library and item list independently. In the editor a dot marks a changed section. **Save weapon** saves the weapon and linked edits to the project draft together. **Cancel** discards this session. Publish separately.
+Select **Game Data → Weapons → Iron great axe** to [edit the weapon beside the list](../../docs/screenshots/game-lab-weapon-navigation.png). You can also launch `godot --path . tools/game_lab/game_lab.tscn -- --iron-axe`. Choose **Damage**, search for Frostbite and click it to [compare the same section](../../docs/screenshots/game-lab-weapon-navigation-filtered.png). Filtering alone keeps the current draft open.
+
+- Collapse **Library** and **Weapons** independently. **Field guide** makes room for explanations. **Restore panels** brings back your layout.
+- A dot marks a changed section. **Save weapon** saves the weapon and linked edits together. **Cancel** discards your changes. When switching with unsaved edits, choose **Save and continue**, **Discard changes** or **Keep editing**. If saving fails, the current weapon stays open.
+- Choose **Library tools** for inspection, detailed moveset controls, undo, draft review and publishing. Publishing remains separate. Opening an editor through **Edit weapon** there returns to those tools after saving.
 
 #### Check what you’re changing
 
@@ -233,7 +237,7 @@ Open **Game Data → Proficiency** or run `godot --path . tools/game_lab/game_la
 1. Select [Standard weapons](../../docs/screenshots/game-lab-proficiency.png). Try **Generate example** with a score of 10 for one random skill or 90 for three. This preview uses the profile’s pool. The preview in a weapon editor also checks the weapon’s own pool and excludes moves it already has.
 2. Choose **+ New** for a fresh profile or **Duplicate** to start with an existing one. In [Edit profile](../../docs/screenshots/game-lab-edit-profile.png), select a level on the left. Give it a name, minimum score and number of random skills. Add levels between the existing scores or above the top one. The first level starts at zero. Only the highest level reached grants rewards. Add guaranteed skills to each level that should grant them.
 3. In [Game Data → Skill pools](../../docs/screenshots/game-lab-skill-pools.png), create a pool or choose one. Use **+ Link** to add eligible skills. A weight of 80 gives a skill twice the chance of a skill weighted 40 on the next draw. Zero excludes it. **Reset** follows the parent pool or the skill’s AI weight. A skill can appear in multiple pools. The main pool takes priority, followed by extra pools in the displayed order. Each skill can be granted only once.
-4. Choose **Weapons → Iron great axe → Edit weapon → Proficiency**. The weapon follows its type until you pick another profile or pool. A weapon pool replaces the profile’s main pool. Extra pools still apply at their chosen levels. To change shared levels, open **Shared definitions**, inspect the profile and confirm **Edit shared definition**. [Customise locally](../../docs/screenshots/game-lab-weapon-rules.png) copies the full level table for this weapon or type and descendants that follow it. **Restore inherited rules** removes the copy. **Restore base** separately resets the profile or pool selection.
+4. Choose **Weapons → Iron great axe → Proficiency**. The weapon follows its type until you pick another profile or pool. A weapon pool replaces the profile’s main pool. Extra pools still apply at their chosen levels. To change shared levels, open **Shared definitions**, inspect the profile and confirm **Edit shared definition**. [Customise locally](../../docs/screenshots/game-lab-weapon-rules.png) copies the full level table for this weapon or type and descendants that follow it. **Restore inherited rules** removes the copy. **Restore base** separately resets the profile or pool selection.
 5. Apply changes in the level editor, then **Save weapon** or **Save weapon type** to commit all changes made from that editor together. **Cancel** in the weapon editor discards the entire session, including staged profile changes. The editor saves the weapon and its changed profiles together.
 
 Under [Characters → Proficiency](../../docs/screenshots/game-lab-type-scores.png), set a score from 0 to 100 for each exact weapon type. A new type starts at zero even if it inherits its moveset from another type. Erik can train Great axes to 95 while Heavy great axes stays at 10. Iron great axe and Frostbite both use his Great axes score. To give Frostbite different rewards, choose a profile and pool on that weapon alone. A separate mastery track for individual weapons remains an idea.
@@ -242,7 +246,7 @@ Under [Characters → Proficiency](../../docs/screenshots/game-lab-type-scores.p
 
 Open **Game Data → Animations** or start the scene with `godot --path . tools/game_lab/game_lab.tscn -- --animations`. Search for a motion or filter by category. The [library](../../docs/screenshots/game-lab-library.png) groups 16 existing controller variations into light attacks, heavy attacks, secondary attacks and defence. Select a record to see its ID, underlying controller, timing and linked skills and weapons. Renaming a record keeps its ID. **Preview in Actions** shows the shared motion. The animation button in Actions returns to that record.
 
-1. Choose **Weapons → Iron great axe → Moveset → Heavy attack**. Under **Animation**, pick **Heavy diagonal**. Under [Animation variation](../../docs/screenshots/game-lab-variation.png), pick **Explosive diagonal**. Each playback uses this fixed choice.
+1. Choose **Weapons → Iron great axe → Library tools → Moveset → Heavy attack**. Under **Animation**, pick **Heavy diagonal**. Under [Animation variation](../../docs/screenshots/game-lab-variation.png), pick **Explosive diagonal**. Each playback uses this fixed choice.
 2. Select **Heavy overhead** instead. It has a single version, so the variation list disappears. Damage, cost, effects and explicit phase changes stay with the skill. Check the grip, weapon path, hit window and next attack after changing a motion.
 3. **Restore base** beside the animation removes just this choice. In **Skills**, a change updates every inheriting user of the skill. **Weapon types** sets a family default, and **Weapons** sets a local exception. **Save as draft** keeps the result for later sessions.
 
@@ -257,7 +261,7 @@ Importing a version 1 draft adds the extra built-in variations to the converted 
 
 ## Try changing one axe and a whole family
 
-1. Open **Game Data → Weapons → Executioner’s great axe → Moveset**. Select **Heavy attack**. The weapon deals 180% of its 120 base damage, spends 30 stamina and has a 20% chance to cause bleeding. The axe trades Shaft bash for Execution.
+1. Open **Game Data → Weapons → Executioner’s great axe → Library tools → Moveset**. Select **Heavy attack**. The weapon deals 180% of its 120 base damage, spends 30 stamina and has a 20% chance to cause bleeding. The axe trades Shaft bash for Execution.
 2. Select **Edit base** to reach **Heavy great axes**. Change Preparation to 250 ms, then use **Back**. The axe inherits the new time and keeps its damage, stamina and bleed rules. Iron and steel axes belong to another branch.
 3. Type **140** in Damage to make this weapon’s Heavy attack deal 140% of its base damage. **Restore base** removes the local value and follows future changes again. Hover over the field to see which other weapons follow it. An older draft can show **Saved rule**. Its calculated value is shown and the rule stays intact until you change that field. Modifiers and effects still offer arithmetic operations.
 4. **Replace** assigns another skill to a slot. **Remove** hides it on this branch. **Restore slot** drops that local change. **Detach** copies the effective skill and freezes the six phase lengths. Linked animations, modifiers and effects can still be shared. **References** shows incoming and outgoing links. A definition in use must be unlinked before deletion.
@@ -283,7 +287,7 @@ Open **Extend** or **Full screen** and hover over a property for its meaning, so
 
 ## Stats on weapons, characters and skills (RPG-154)
 
-Open **Game Data → Weapons → Frostbite → Stats**. The tab shows Base Damage and Weight straight away. It reads the existing properties, so opening the tab creates no data. Select **Erik** and **Heavy** in Attack preview. The current library starts with 100 weapon damage, 0% Bonus Damage and a 100% Heavy attack costing 24. Erik keeps his steel great axe.
+Open **Game Data → Weapons → Frostbite → Library tools → Stats**. The tab shows Base Damage and Weight straight away. It reads the existing properties, so opening the tab creates no data. Select **Erik** and **Heavy** in Attack preview. The current library starts with 100 weapon damage, 0% Bonus Damage and a 100% Heavy attack costing 24. Erik keeps his steel great axe.
 
 1. Choose **+ Add modifier**, then **Wielder → Bonus Damage**. Increase by 20 percentage points. At 100 base damage and zero previous bonus, Heavy previews 120 damage. The weapon still has 100 base damage.
 2. Choose **Weapons → Base Damage** for a separate item bonus. Confirm each entry and remove local entries independently.
@@ -749,6 +753,7 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_formulas_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_animations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapons.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapon_navigation.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_armour.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_proficiency.gd
 godot --headless --path . --fixed-fps 60 --script tests/smoke.gd
