@@ -567,6 +567,18 @@ Keep calculations that both Game Lab and gameplay need in a shared module. Game 
 
 For example, when adding a new way to scale Frostbite's damage, start with the [stat dependencies](../../game_data/stat_graph.gd) and [shared calculation](../../game_data/stat_calculation.gd). Use Godot's math operations where appropriate. Feed the preview and its explanation from that calculation, then test the same inputs against an isolated published copy. If the game lacks an input such as the wielder's Strength, identify that limitation in the preview and guide.
 
+## Resource lifecycle
+
+Apply the [project lifecycle principles](../../AGENTS.md#resource-lifecycle) when adding editors, previews and Playtest features.
+
+1. **Keep definitions independent of live scenes.** Reading Erik’s equipment list should only require data. His current health, equipped models and active effects belong to a running session.
+2. **Create only what the current view needs.** Build a stacking report when drawing its preview. Use Godot’s `@onready` for scene-dependent nodes that a derived scene would otherwise create twice.
+3. **Give each object an owner.** Attach preview nodes to the scene that uses them. On redraw, cancel or exit, release old nodes and references. Removing a child alone leaves it alive.
+4. **Repeat the workflow.** Use the [cleanup test](../../tests/game_lab_cleanup.gd) as an example. Open and cancel the Iron Great Axe five times, enter Playtest, return to Game Data and close Game Lab. Compare settled counts after each visit. Check that closing the lab restores the starting node count and leaves no new detached nodes. Also test exiting without opening optional views.
+5. **Read the shutdown log.** Run `godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_cleanup.gd` and check the affected workflow with rendering enabled. Unexpected warnings or errors fail verification even with zero assertion failures. Trace each report to its owner and rerun the affected paths.
+
+Compare how Game Lab and gameplay create and control the same character during the [Phase 1 and 2 audit](refinement_checklist.md#phase-1-and-2-audit).
+
 ## Game Lab usability
 
 Use the [shared terminology guide](terminology.md) for new and existing editors. Keep the same meaning in controls, previews, help and warnings.

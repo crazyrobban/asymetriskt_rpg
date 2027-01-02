@@ -21,6 +21,16 @@ The planned build script will export Linux and Windows executables into `build/`
 
 Before building a foundational system, check what the project's Godot version and shared code already provide. Prefer reuse, extension or a combination when it serves the requested design, usability, performance and technical needs. Choose custom code when it serves those needs better. Preserve requested behaviour and future design options. Explain significant trade-offs. Keep gameplay calculations shared across [Game Lab and the game](tools/game_lab/README.md#reusing-godot-and-shared-gameplay-code).
 
+### Resource lifecycle
+
+Apply these principles across the game, tools and tests. See [Game Lab lifecycle checks](tools/game_lab/README.md#resource-lifecycle).
+
+1. Keep saved definitions separate from live objects. Reading character or item data must work without spawning a character or equipping an item.
+2. Create runtime resources when needed. In inherited scenes, wait until the final script is in place before creating models, audio nodes or previews.
+3. Give each resource a clear owner. Make the owner responsible for cleanup on cancellation, replacement and exit. When detaching a node, reattach it or free it.
+4. Test repeated use. Compare live objects and detached nodes after warm-up, repeated open and close cycles and teardown. Investigate continued growth.
+5. Treat unexpected Godot errors and warnings as failed verification, even when assertions pass and the process exits successfully. Check the full log through shutdown. Identify expected diagnostics explicitly in tests that deliberately provoke them.
+
 ### Scope review for shared mechanics
 
 For a new mechanic or a significant extension, cover these seven questions in the [guideline conflict check](#guideline-conflict-check). Keep the review brief for small changes.
