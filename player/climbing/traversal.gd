@@ -78,6 +78,13 @@ func _measure(player) -> void:
 
 
 func _try_grip(player) -> bool:
+	# A descending capsule can meet the very top of a ledge on a
+	# diagonal. The wall removes inward velocity on this tick, so
+	# remember the contact until the probe can actually see the lip.
+	if not active and player.velocity.y < 0.0 and _contact.y - player.global_position.y < Ledge.MIN_LIP:
+		_skimming = true
+		_last_position = player.global_position
+		return true
 	var edge := Ledge.new()
 	if not edge.catch_from(player, _wall, _contact, normal):
 		return false
@@ -132,7 +139,8 @@ func contact(player, approach: Vector3) -> void:
 		if not body is StaticBody3D or not body.is_in_group(&"climbable"):
 			continue
 		var face := hit.get_normal()
-		if absf(face.y) > 0.05:
+		var rim: bool = face.y > 0.05 and face.y < 0.65 and player.velocity.y < 0.0
+		if absf(face.y) > 0.05 and not rim:
 			continue
 		# A boot grazing the rim can remove the inward velocity before the
 		# hands reach the wall. Keep a descending grip if still steering in.
@@ -144,7 +152,7 @@ func contact(player, approach: Vector3) -> void:
 		normal = face.slide(Vector3.UP).normalized()
 		if _try_grip(player):
 			return
-		if direct and not _wall_used:
+		if direct and not rim and not _wall_used:
 			var rise: float = player.velocity.y
 			_wall_used = true
 			_kick_queued = _tap_left > 0.0 and _air_direction.dot(normal) >= 0.52
