@@ -412,6 +412,7 @@ func _share_subclass(id: String) -> void:
 func _start() -> void:
 	if session.tavern_seed:
 		level.tavern.service.party(self)
+		level.barns.party(self)
 	_journey.release(true)
 	_send_interval = 0.0
 
@@ -423,7 +424,10 @@ func _host_practice(practice: Practice) -> void:
 
 func _checkpoint() -> Dictionary:
 	if session.tavern_seed:
-		return level.tavern.service.checkpoint()
+		var frame: Dictionary = level.tavern.service.checkpoint()
+		frame.barns = level.barns.snapshot()
+		frame.revision += frame.barns.revision
+		return frame
 	return level.get_node("Practice").checkpoint()
 
 
@@ -467,7 +471,10 @@ func _restore(ids: Dictionary, world: Dictionary) -> void:
 	_send_interval = 0.0
 	level.escape_menu.configure_for_party(session.hosting, companions.is_empty())
 	if session.tavern_seed:
-		level.tavern.service.restore(ids, world)
+		var service_frame := world.duplicate()
+		service_frame.revision -= world.barns.revision
+		level.tavern.service.restore(ids, service_frame)
+		level.barns.restore(ids, world.barns)
 	else:
 		var practice: Practice = level.get_node("Practice")
 		practice.restore(world)

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Barn := preload("res://levels/world/north_road/barn.gd")
 const Budget := preload("res://levels/world/build_budget.gd")
 const Inn := preload("res://levels/world/tavern/inn.gd")
 const Roosts := preload("res://levels/world/north_road/havens/roosts.gd")
@@ -54,7 +55,9 @@ func build(root: Node3D, plan: Route, zone: int, tavern: Inn, budget := Budget.n
 				_summit(p)
 				Passages.curtain(_root, plan, p, 6.63, 6.48)
 			"barn":
-				_barn(p + Vector3.RIGHT * site.side * 14)
+				var cache: Route.FarmCache = plan.barns[int(site.point.y)]
+				_root.add_child(Barn.new(cache), true)
+				_hay(cache.origin + Vector3(3.54, 0, 8.82))
 			"wagon":
 				_cart(p + Vector3.RIGHT * site.side * 6)
 			"camp":
@@ -130,59 +133,6 @@ func _hay(p: Vector3) -> void:
 	hay.taper(Vector3.UP * 2.26, 0.121, 0.113, 0.093, Craft.IRON)
 	hay.place(_root, "Hay", p)
 	Craft.column(_root, p, 1.37, 1.75, "Haystack")
-
-
-func _barn(p: Vector3) -> void:
-	var barn := Craft.new()
-	var red := Color("913825", 0.55)
-	var rim := Color("d6bc8e", 0.6)
-	barn.box(Vector3.UP * 1.9, Vector3(10, 4, 13), red)
-	barn.box(Vector3.UP * 0.14, Vector3(10.43, 0.61, 13.41), Craft.ASHLAR)
-	barn.box(Vector3.UP * 7.13, Vector3(0.26, 0.31, 14.68), BEAM)
-	Craft.roof(_root, p + Vector3.UP * 3.75, 5.57, 3.55, 14.33, false, 0.33)
-	for side: int in [-1, 1]:
-		var z := side * 6.54
-		barn.box(Vector3(side * 5.538, 3.565, 0), Vector3(0.17, 0.21, 14.54), BEAM)
-		barn.triangle(Vector3(-5 * side, 3.9, z), Vector3(5 * side, 3.9, z), Vector3(0, 7, z), red)
-		barn.box(Vector3(side * 2.7, 5.41, 0), Vector3(6.88, 0.33, 14.33), Craft.SLATE,
-				Basis(Vector3.BACK, -side * 0.57))
-		barn.box(Vector3(0, 3.86, z), Vector3(10.72, 0.29, 0.42), rim)
-		barn.box(Vector3(0, 4.93, z), Vector3(1.86, 1.92, 0.24), BEAM)
-		for slat in range(-3, 4):
-			barn.box(Vector3(slat * 0.22, 4.89, z * 1.022), Vector3(0.165, 1.56, 0.09), WOOD)
-		for half: int in [-1, 1]:
-			barn.beam(Vector3(0, 7.1, z * 1.11), Vector3(half * 5.51, 3.61, z * 1.11), 0.21, rim)
-			barn.box(Vector3(half * 2.08, 1.92, z), Vector3(0.26, 3.82, 0.38), rim)
-			barn.box(Vector3(half * 1.01, 1.82, z * 1.022), Vector3(1.93, 3.72, 0.26), Color(BEAM, 0.55))
-			barn.beam(Vector3(0, 0.12, z * 1.045), Vector3(half * 1.94, 3.64, z * 1.045), 0.159, WOOD)
-			for y in [0.26, 3.48]:
-				barn.box(Vector3(half * 1.01, y, z * 1.045), Vector3(1.92, 0.16, 0.14), WOOD)
-			barn.lantern(Vector3(half * 2.5, 2.82, z * 1.045))
-		barn.box(Vector3(0, 6.28, z + side * 0.31), Vector3(0.219, 0.19, 1.42), BEAM)
-		barn.box(Vector3(0, 6.28, z + side * 0.877), Vector3(0.25, 0.24, 0.101), Craft.IRON)
-		barn.ring(Vector3(0, 6.104, z + side * 0.88), Basis(Vector3.UP, PI if side < 0 else 0.0),
-				0.15, 0.037, Craft.IRON)
-		for half: int in [-1, 1]:
-			barn.box(Vector3(half * 2.5, 3.25, z + side * 0.167), Vector3(0.107, 0.096, 0.57), Craft.IRON)
-			barn.box(Vector3(half * 4.92, 1.99, z), Vector3(0.225, 3.97, 0.217), BEAM)
-			barn.beam(Vector3(half * 2.11, 0.38, z), Vector3(half * 4.97, 3.84, z), 0.143, BEAM)
-			for y in [0.71, 3.12]:
-				barn.box(Vector3(half * 1.84, y, z + side * 0.327), Vector3(0.74, 0.121, 0.109), Craft.IRON)
-				barn.box(Vector3(half * 1.978, y, z + side * 0.381), Vector3(0.097, 0.31, 0.11), Craft.IRON)
-			barn.box(Vector3(half * 0.206, 1.62, z + side * 0.319), Vector3(0.211, 0.299, 0.09), Craft.IRON)
-			barn.ring(Vector3(half * 0.204, 1.573, z + side * 0.408),
-					Basis(Vector3.UP, PI if side < 0 else 0.0), 0.123, 0.025, Craft.BRASS)
-		for i in range(-3, 4):
-			barn.box(Vector3(side * 5, 2, i * 2.13), Vector3(0.24, 4.1, 0.24), BEAM)
-			if i < 3:
-				barn.beam(Vector3(side * 5, 0.46, i * 2.13), Vector3(side * 5, 3.78, (i + 1) * 2.13), 0.16, BEAM)
-				barn.box(Vector3(side * 5.07, 2.79, i * 2.13 + 1.07), Vector3(0.17, 0.87, 0.81), BEAM)
-				for gap in [-0.18, 0.18]:
-					barn.pane(Vector3(side * 5.175, 2.79, i * 2.13 + 1.07 + gap),
-							Vector2(0.261, 0.635), Basis(Vector3.UP, side * PI * 0.5), Craft.AMBER)
-	barn.place(_root, "Barn", p)
-	Craft.solid(_root, p + Vector3.UP * 2, Vector3(10.4, 4, 13.51), "BarnWalls")
-	_hay(p + Vector3(3.54, 0, 8.82))
 
 
 func _cart(p: Vector3) -> void:

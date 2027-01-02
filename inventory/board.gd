@@ -135,6 +135,7 @@ func refresh() -> void:
 	var used := 0
 	for item in Gear.ITEMS:
 		var tile: Tile = get_node(item)
+		tile.spares = gear.spares.get(item, 0)
 		tile.suggested = false
 		var dye: int = gear.dyes.get(item, 0)
 		tile.dye = Gear.Tailoring.COLORS[dye]
@@ -348,6 +349,8 @@ func _armor_details(item: String, tile: Tile) -> void:
 	var grade := Gear.Tailoring.condition(gear.durability[item])
 	var rating := Gear.piece_rating(item, grade)
 	_line("Adds %d%% protection" % rating, IVORY, 16, column)
+	if tile.spares:
+		_line("%d spare · Replaces at zero durability" % tile.spares, GOLD, 15, column)
 	if rating < armor.rating:
 		_line("%d%% when mended" % armor.rating, Color("ffac93"), 16, column)
 	if not tile.equipped and not Gear.locked(item, gear.worn):

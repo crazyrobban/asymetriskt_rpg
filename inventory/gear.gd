@@ -137,6 +137,9 @@ const EDGE := 50.0 - .125
 
 var place_drop: Callable
 var relics: Array[String] = []
+# North Road uses a temporary copy of the kit. Each spare is another
+# unworn piece in its matching stack, never a change to the character save.
+var spares: Dictionary[String, int] = {}
 var worn := 0
 var cape_length := Tailoring.MEDIUM
 var dyes: Dictionary[String, int] = {}
@@ -318,6 +321,9 @@ func wear_from_hit(shield: String, hurt: bool) -> bool:
 			var item := garment(worn, place)
 			if item and durability[item] > 0:
 				durability[item] -= 1
+				if durability[item] == 0 and spares.get(item, 0) > 0:
+					spares[item] -= 1
+					durability[item] = MAX_DURABILITY
 				changed = true
 	if changed and not _commit(worn, ground, cells):
 		push_warning("Could not save equipment wear.")
@@ -463,7 +469,16 @@ func _fill_bag() -> void:
 		cells[item] = cell
 
 
+func collect_leather(item: String) -> void:
+	assert(item in SETS.Shirt and _path.is_empty())
+	if durability[item] <= 0:
+		durability[item] = MAX_DURABILITY
+	else:
+		spares[item] = spares.get(item, 0) + 1
+
+
 func recover_drops() -> void:
+	spares.clear()
 	ground.clear()
 	_fill_bag()
 

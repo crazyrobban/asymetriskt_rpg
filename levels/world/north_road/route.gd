@@ -1,7 +1,8 @@
 extends RefCounted
-## The map is permanent. Only the terrain and placement of sites depend on the session.
+## Area names are permanent. Generate terrain, sites and their supplies from one seed.
 ## Travel north along negative Z. Every zone samples the same world coordinates.
 
+const FarmCache := preload("res://loot/farm_cache.gd")
 const Layout := preload("res://levels/world/valley_layout.gd")
 const Biomes := preload("res://levels/world/north_road/biomes.gd")
 const Byway := preload("res://levels/world/north_road/byway.gd")
@@ -82,6 +83,7 @@ class Junction:
 
 var seed_value: int
 var sites: Array[Dictionary] = []
+var barns: Dictionary[int, FarmCache] = {}
 var crossings: Array[Vector2] = []
 var passes: Array[Pass] = []
 var byways: Array[Byway] = []
@@ -133,6 +135,15 @@ func _init(session_seed: int) -> void:
 					field_count += 1
 			sites.append({"kind": kind, "point": Vector2(x, z), "side": side, "fields": fields, "crops": crop_types})
 	_trace_road()
+	# The two Alder Downs lots trade roles with the seed. Always leave a
+	# walk-in chest and a locked one, without consuming the terrain RNG.
+	var sealed := bool(random_stream("locks", 0).randi() % 2)
+	for site in sites:
+		if site.kind == "barn":
+			var id := int(site.point.y)
+			var center: Vector3 = route_point(id) + Vector3.RIGHT * site.side * 14
+			barns[id] = FarmCache.new(id, center, sealed, random_stream("leather", id))
+			sealed = not sealed
 	for data in Biomes.BYWAYS:
 		var trail := Byway.new(data, road_x, random_stream("byway", data.side))
 		byways.append(trail)

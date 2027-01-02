@@ -152,6 +152,12 @@ func combat_reward(xp: int, enemy: Node3D) -> void:
 	_notice_until = Time.get_ticks_msec() + 4200
 
 
+func receive_leather(item: String) -> void:
+	if travel_kit:
+		gear.collect_leather(item)
+		_refresh()
+
+
 func reset_travel_drops() -> void:
 	if travel_kit:
 		gear.recover_drops()

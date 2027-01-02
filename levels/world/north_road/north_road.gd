@@ -17,6 +17,7 @@ const Budget := preload("res://levels/world/build_budget.gd")
 const Landscape := preload("res://levels/world/north_road/landscape.gd")
 const Landmarks := preload("res://levels/world/north_road/landmarks.gd")
 const Wayfinder := preload("res://levels/world/north_road/wayfinder.gd")
+const CacheService := preload("res://loot/cache_service.gd")
 const RouteMap := preload("res://levels/world/north_road/route_map.gd")
 
 @export var visit_tavern := false
@@ -25,6 +26,7 @@ var journey: Journey
 var _preview: Arrival
 var stream: Stream
 var sanctuary := ""
+var barns: CacheService
 var tavern: Inn
 var inns: Dictionary[String, Inn] = {}
 var party_index := -1
@@ -108,6 +110,7 @@ func generate(value: int) -> void:
 	if stream:
 		stream.free()
 		# Free the service while every seat and venue is still accessible.
+		barns.free()
 		tavern.service.free()
 		for place in inns.values():
 			place.free()
@@ -176,6 +179,8 @@ func _build(value: int) -> void:
 	if is_queued_for_deletion():
 		return
 	tavern.open_for_business(self)
+	barns = CacheService.new()
+	add_child(barns)
 	for place in inns.values():
 		place.service = tavern.service
 		if place.room and place != tavern and place.to_local(spawn.origin).length_squared() < 47.0 * 47.0:
@@ -331,7 +336,7 @@ func _process(delta: float) -> void:
 	_weather_at(street_time, p.z, indoors, darkness, underground)
 	for sail in _sails:
 		sail.rotate_z(delta * 0.31)
-	if tavern.service.ordering:
+	if tavern.service.ordering or barns.active:
 		$HUD.hide()
 	route_map.visible = $HUD.visible and Input.is_key_pressed(KEY_M)
 	player.show_game_hud($HUD.visible and not route_map.visible)
