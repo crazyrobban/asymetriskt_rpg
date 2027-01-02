@@ -2081,6 +2081,17 @@ Reuse the same severity labels, explanations, links, suggested actions, counts a
 
 ## Animation tab and navigation from Game Data
 
+### Animation pools and shared animation selection
+
+For the animation system discussion, distinguish the data a designer configures from the system that chooses a variation during play. See the [animation library ideas](IDEAS.md#animation-library).
+
+- [ ] Give each animated skill a pool of one or more animation references. Keep a single choice simple. Allow skills that need no animation without an empty pool. Try configuring a pool directly and saving it for reuse.
+- [ ] Inherit the skill's pool on its moveset assignment. Let the moveset or individual weapon override it. On Frostbite, turn off inheritance, preserve the current entries locally and restore the source without changing the original skill.
+- [ ] Check whether an assignment has compatible animations for the weapon and slot. Show missing coverage separately from conditions that depend on the current fight.
+- [ ] Design one shared animation selection system for attacks, defence, movement and reactions. Reuse condition evaluation and [shared random selection](selection_and_targeting.md#shared-random-selection). Discuss priorities, weights, repeat prevention and fallback rules for zero, one or several eligible variations.
+- [ ] Preview Erik parrying with Frostbite. Try two eligible left-side parries weighted 70 and 30, one right-side parry and an unknown direction. Explain each choice and why other variations were excluded. Test overlapping conditions such as exhaustion.
+- [ ] Keep combat outcomes, animation selection and Godot playback distinct. Check which variations affect timing, movement or collision. Verify that co-op clients agree on the chosen variation and hit sequence.
+
 ### Attack speed by animation phase
 
 For the animation system discussion, extend [attack speed and handling](#attack-speed-and-handling) with these checks. Keep **Animation phase speeds** in **Animation**. Show the effective speeds for the selected attack alongside its original timings.
