@@ -40,6 +40,8 @@ func run() -> void:
 	var terrain: ShaderMaterial = level.get_node("Valley/Terrain").material_override
 	check(terrain.get_shader_parameter("distant_grass"), "Distant meadow disabled")
 	check_grass(level, first)
+	if readback:
+		await check_contact_frames(level)
 	prefs.values.grass = false
 	prefs.applied.emit()
 	check(not level._airborne.is_visible_in_tree(), "Disabling grass left airborne particles active")
@@ -116,6 +118,71 @@ func check_grass(level: Node, first: MultiMeshInstance3D) -> void:
 	check(material.get_shader_parameter("trail") == level.player.position, "Teleport left a long grass trail")
 	level.player.position = origin
 	level._brush_grass(0.0)
+
+
+# Compare two identical batches on the same frame so wind and plant phase
+# cancel out. Only the fourth member of the party is near the actual stalks.
+func check_contact_frames(level: Node) -> void:
+	var views: Array[SubViewport] = []
+	var crops: Array[MultiMeshInstance3D] = []
+	for i in 2:
+		var view := SubViewport.new()
+		view.own_world_3d = true
+		view.size = Vector2i(232, 232)
+		view.transparent_bg = true
+		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		root.add_child(view)
+		var eye := Camera3D.new()
+		eye.projection = Camera3D.PROJECTION_ORTHOGONAL
+		eye.size = 2.64
+		eye.position = Vector3(0, 1.16, 5)
+		view.add_child(eye)
+		var crop := MultiMeshInstance3D.new()
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.instance_count = 1
+		batch.set_instance_transform(0, Transform3D.IDENTITY)
+		crop.multimesh = batch
+		view.add_child(crop)
+		views.append(view)
+		crops.append(crop)
+	var party := []
+	for i in 4:
+		var walker := Node3D.new()
+		level.add_child(walker)
+		walker.position = Vector3(19 + i, 0, 0)
+		party.append(walker)
+	level.set_process(false)
+	for kind in ["Wheat", "Shrub"]:
+		var mesh: ArrayMesh = level._plants.meshes[kind]
+		for crop in crops:
+			crop.multimesh.mesh = mesh
+		var control := mesh.surface_get_material(0).duplicate() as ShaderMaterial
+		control.set_shader_parameter("walker_count", 0)
+		crops[0].material_override = control
+		for x in [-1.23, -0.29, 9.0]:
+			party[3].position.x = x
+			level._plants.bend(party, 1.0 / 60.0)
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			if x < -1:
+				continue
+			var source := views[0].get_texture().get_image()
+			var contact := views[1].get_texture().get_image()
+			var changed := 0
+			for y in source.get_height():
+				for u in source.get_width():
+					if absf(source.get_pixel(u, y).a - contact.get_pixel(u, y).a) > 0.4:
+						changed += 1
+			print(kind, " at ", x, " changed ", changed, " silhouette pixels")
+			check(changed > 200 if x < 0 else changed < 15, "Contact or recovery failed for " + kind)
+	for visitor in party:
+		visitor.queue_free()
+	for view in views:
+		view.queue_free()
+	level.set_process(true)
+	level._brush_grass(0.0)
+	await process_frame
 
 
 func inspect_valley(level: Node) -> Array:
