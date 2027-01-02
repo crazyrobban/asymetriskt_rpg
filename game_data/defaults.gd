@@ -85,23 +85,16 @@ func build() -> Dictionary:
 		add(id, "Skills", special, values, "heavy")
 	add("mastery", "Skill pools", "Great axe mastery", {"skills": ["execution", "hook_and_pull", "whirlwind", "false_commitment"]})
 	add("standard_profile", "Proficiency", "Standard weapons", {"pool": "mastery"})
-	add("heavy_profile", "Proficiency", "Heavy weapons", {"pool": "mastery"})
-	for key in ["standard_profile", "heavy_profile"]:
-		rows[key].levels = preload("res://game_data/proficiency.gd").START.duplicate(true)
-	rows.heavy_profile.levels[3].always = ["crushing_strike"]
-	rows.heavy_profile.levels[4].always = ["crushing_strike"]
+	rows.standard_profile.levels = preload("res://game_data/proficiency.gd").START.duplicate(true)
+	add("great_axe_training", "Weapon proficiencies", "Great Axes")
 	add("axe_ai", "Behaviour", "Great axe fighter")
 	add("cautious", "Personalities", "Cautious", {"aggression": 40, "parry": 80})
 	add("reckless", "Personalities", "Reckless", {"aggression": 85, "parry": 25})
-	add("two_handed", "Weapon types", "Two-handed weapons", {"moveset": "axe_set", "tags": ["tag_melee", "tag_physical"]})
-	add("great_axe", "Weapon types", "Great axes", {"profile": "standard_profile", "pool": "mastery", "behaviour": "axe_ai", "tags": ["tag_melee", "tag_physical", "tag_axe", "tag_slashing"]}, "two_handed")
-	add("heavy_axe", "Weapon types", "Heavy great axes", {"mass": 9, "profile": "heavy_profile"}, "great_axe")
-	add("iron_axe", "Weapons", "Iron great axe", {"base_damage": 80, "mass": 8}, "great_axe")
-	add("steel_axe", "Weapons", "Steel great axe", {}, "great_axe")
-	add("executioner", "Weapons", "Executioner’s great axe", {"base_damage": 120, "mass": 10, "reach": 125, "effects": ["kill_energy"]}, "heavy_axe",
-		{"heavy": {"patch": {"damage_scale": ["Override", 180], "cost": ["Override", 30], "effects": ["Add", ["dot_bleed"]]}}, "thrust": {"removed": true}, "execution": {"skill": "execution"}},
-		"A hooked blade that trades the shaft bash for Execution. Its heavy attack can cause bleeding.")
-	add("frost", "Weapons", "Frostbite", {}, "great_axe", {"frost_nova": {"skill": "frost_nova"}, "parry": {"patch": {"effects": ["Add", ["fx_freeze"]]}}})
+	add("great_axe", "Weapon types", "Great Axe", {"training": "great_axe_training", "moveset": "axe_set",
+		"base_damage": 117.0, "two_handed": true, "melee": true, "primary_damage": "Slashing",
+		"profile": "standard_profile", "pool": "mastery", "behaviour": "axe_ai",
+		"tags": ["tag_melee", "tag_physical", "tag_axe", "tag_slashing"]})
+	add("frost", "Weapons", "Frostbite", {}, "great_axe", {"frost_nova": {"skill": "frost_nova"}})
 	add("human", "Races", "Human")
 	add("orc", "Races", "Orc", {})
 	add("knight", "Classes", "Knight", {"behaviour": "axe_ai"})
@@ -112,10 +105,10 @@ func build() -> Dictionary:
 	add("potion", "Consumables", "Health potion", {"effects": ["restore_health"]})
 	add("haste_potion", "Consumables", "Potion of haste", {"effects": ["fx_haste"]})
 	add("stamina_potion", "Consumables", "Stamina potion", {"effects": ["restore_stamina"]})
-	add("hero", "Characters", "Practice warrior", {"consumable": "potion", "race": "human", "class_id": "knight", "weapon": "executioner", "accessories": ["ring"]})
-	add("erik", "Characters", "Erik", {"race": "human", "class_id": "knight", "personality": "cautious", "weapon": "steel_axe", "skills": ["false_commitment"]})
-	rows.erik["scores"] = {"great_axe": 90}
-	add("gruk", "Characters", "Gruk", {"race": "orc", "class_id": "berserker", "weapon": "iron_axe", "traits": ["strong", "trained"], "personality": "reckless", "skills": ["whirlwind"]})
+	add("hero", "Characters", "Practice warrior", {"consumable": "potion", "race": "human", "class_id": "knight", "weapon": "frost", "accessories": ["ring"]})
+	add("erik", "Characters", "Erik", {"race": "human", "class_id": "knight", "personality": "cautious", "weapon": "frost", "skills": ["false_commitment"]})
+	rows.erik["scores"] = {"great_axe_training": 90}
+	add("gruk", "Characters", "Gruk", {"race": "orc", "class_id": "berserker", "weapon": "frost", "traits": ["strong", "trained"], "personality": "reckless", "skills": ["whirlwind"]})
 	return rows
 
 # Stock durations of the existing controllers, independent of the lab scene.

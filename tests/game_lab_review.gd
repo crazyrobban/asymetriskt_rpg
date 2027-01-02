@@ -29,7 +29,7 @@ func reload_data() -> void:
 
 
 func _initialize() -> void:
-	check(book.read_file(Book.Project.ROOT), "Read the real baseline without writing to it")
+	book.install(preload("res://tests/game_lab_fixtures.gd").library().snapshot())
 	book.store = Book.Project.new()
 	service.open(snapshot)
 	save()

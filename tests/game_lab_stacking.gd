@@ -26,7 +26,7 @@ func sample(n: float, key: String, sequence: int) -> Dictionary:
 
 
 func _initialize() -> void:
-	check(book.read_file(Book.Project.ROOT), "Read existing content")
+	book.install(preload("res://tests/game_lab_fixtures.gd").library().snapshot())
 	book.store = Book.Project.new()
 	id = book.create(G.KIND,"Movement Slows")
 	book.rows[id].fields = M.preset("Reduced additional values",true).merged({"stat":"movement_speed"})

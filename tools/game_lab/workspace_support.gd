@@ -314,9 +314,22 @@ func calculation(id: String,rows: Dictionary) -> void:
 	var saved: Dictionary = Book.Weapons.damage(desk.publication.service.working,id) if desk.baseline.rows.has(id) else current_damage
 	preview_totals.saved = saved.total
 	preview_totals.current = current_damage.total
-	line("Attack damage",ui.MINT)
-	line("Last saved    "+amount(saved))
-	line("Current weapon    "+amount(current_damage))
+	line(book.title(id)+" · attack damage    "+amount(current_damage),ui.MINT)
+	if amount(saved)!=amount(current_damage): line("Saved damage on "+book.title(id)+"    "+amount(saved))
+	var type_id: String = book.type_of(id)
+	var type_title: String = book.title(type_id)
+	var base = book.values(id).base_damage
+	if book.customised(id,"base_damage"):
+		var original = book.rows[id].fields.base_damage
+		book.rows[id].fields.erase("base_damage")
+		var reset_damage: Dictionary = Book.Weapons.damage(book,id)
+		book.rows[id].fields.base_damage = original
+		preview_totals.inherited = reset_damage.total
+		line("Base damage is set to "+str(base)+" on "+book.title(id)+". Changes to "+type_title+" base damage won’t change it.",ui.GOLD)
+		line("If you restore inherited base damage, attack damage will be "+amount(reset_damage)+".")
+	else:
+		line("Base damage    "+str(base)+" · follows "+type_title+(" and the material" if book.values(id).material else ""))
+	row("Open weapon type · "+type_title,go.bind(type_id))
 	var used := false
 	for dep in rows:
 		if dep==id or not deps.has(dep): continue
@@ -338,8 +351,10 @@ func calculation(id: String,rows: Dictionary) -> void:
 	var result: Dictionary = Book.Weapons.damage(book,id)
 	preview_totals.preview = result.total
 	if used: line("Preview with unfinished edits    "+amount(result),ui.GOLD)
+	if result.low.size()>1: line("Damage by type",ui.MINT)
 	for kind in result.low:
-		line(str(kind)+"    "+amount({"total":result.low[kind],"maximum":result.high[kind]}))
+		if result.low.size()==1: line("Damage type    "+str(kind))
+		else: line(str(kind)+"    "+amount({"total":result.low[kind],"maximum":result.high[kind]}))
 	var material: String = book.values(id).get("material","")
 	if material: row("Open material · "+book.title(material),go.bind(material))
 	row("Edit damage on "+book.title(id),edit_damage.bind(id))

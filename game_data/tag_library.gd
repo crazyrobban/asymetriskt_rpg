@@ -90,7 +90,7 @@ static func preview(book, old: String, next: String) -> Dictionary:
 		var edits: Dictionary = row.get("entries", {}).get("tags", {})
 		_replace(edits.get("add", []), old, next)
 		if old in edits.get("patches", {}): return {"error":"Resolve local tag patches on " + book.title(id)}
-		for move in row.moves.values():
+		for move in row.get("action_settings",{}).values():
 			if move.get("patch", {}).has("tags"): _replace(move.patch.tags[1], old, next)
 		_rewrite(row, old, next, uuid, replacement)
 		if row != book.rows[id]: affected.append(id)

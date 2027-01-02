@@ -14,7 +14,7 @@ func check(ok: bool, msg: String) -> void:
 
 
 func _initialize() -> void:
-	check(book.read_file(Book.Project.ROOT), "Read project")
+	book.install(preload("res://tests/game_lab_fixtures.gd").library().snapshot())
 	book.store = Book.Project.new()
 	var path := "res://.godot/targets-" + Book.Ids.fresh()
 	var stats := Stats.new(book)

@@ -21,7 +21,7 @@ func _resources(title: String) -> void:
 	var context := "Parent    " + (work.title(parent) if parent else "None") + "\n\nLocal changes stay on this record and its descendants."
 	_help(title, GUIDES[title], context, note)
 	if title == "Skills":
-		_link("moveset")
+		_moveset_source()
 		_skills_page()
 		if is_type: _skills()
 	elif title == "Animations": _animations()
@@ -35,7 +35,7 @@ func _link(key: String) -> void:
 	var target: String = work.properties(kind)[key].target_kind
 	var ids := [""] + work.ids(target)
 	var box := _card(body, Rect2(5, y, 597, 101), Color("182838"))
-	label(box, Rect2(15, 7, 275, 34), "Proficiency profile" if key == "profile" else Gear.caption(key), 15)
+	label(box, Rect2(15, 7, 275, 34), "Reward profile" if key == "profile" else Gear.caption(key), 15)
 	var local: bool = work.rows[id].fields.has(key)
 	var source := "Local" if local else _source(key)
 	label(box, Rect2(316, 7, 263, 34), source, 13, MINT if local else DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -101,7 +101,10 @@ func _animations() -> void:
 				names.append(Book.S.Motions.FAMILIES[clip] + "   /   " + work.title(motion))
 		var choices := options(box, Rect2(12, 41, 414, 37), names, variants.find(entry.fields.animation), func(i):
 			if variants[i] != entry.fields.animation:
-				work.assign_motion(id, key, variants[i])
+				var extras: Array = entry.fields.variations.duplicate()
+				extras.erase(variants[i])
+				if extras: work.assign_pool(id,key,[variants[i]]+extras)
+				else: work.assign_motion(id, key, variants[i])
 				_refresh())
 		fields[key] = choices
 		choices.disabled = variants.size() < 2
@@ -109,6 +112,25 @@ func _animations() -> void:
 			work.assign_motion(id, key, "")
 			_refresh()).disabled = not local
 		y += 102
+		if variants.size()<2: continue
+		var extra: Array = entry.fields.variations
+		if not _fold("pool_"+key,"Additional animations   ("+str(extra.size())+")"): continue
+		_line("The first animation plays in preview. Selection by chance or condition is planned.")
+		for motion in variants:
+			if motion==entry.fields.animation: continue
+			var tick := CheckBox.new()
+			tick.text = work.title(motion)
+			tick.button_pressed = motion in extra
+			tick.toggled.connect(func(on):
+				var pool: Array = [entry.fields.animation]+extra
+				if on: pool.append(motion)
+				else: pool.erase(motion)
+				work.assign_pool(id,key,pool)
+				_refresh())
+			put(body,tick,Rect2(14,y,560,34))
+			fields["pool_"+key+"_"+motion] = tick
+			y += 36
+
 
 func _edit_rules(target: String) -> void:
 	var editor := preload("res://tools/game_lab/proficiency_editor.gd").new()
@@ -122,6 +144,7 @@ func _edit_rules(target: String) -> void:
 
 
 func _proficiency() -> void:
+	_line("Trains " + work.title(work.training_for(id)) + "   ·   Set on "+work.title(work.type_of(id)))
 	var rule := Book.Rewards.resolve(work, id)
 	var local: bool = work.rows[id].has("levels")
 	_link("profile")

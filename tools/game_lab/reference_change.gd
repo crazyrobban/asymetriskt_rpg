@@ -64,6 +64,9 @@ func replace_in(book, row: Dictionary) -> Dictionary:
 	for edit in next.get("entries", {}).values():
 		_check_key(edit.get("patches", {}))
 	if not replacement:
+		for slot in next.get("action_settings",{}).keys():
+			if next.action_settings[slot].get("for_skill")==target: next.action_settings.erase(slot)
+		if not next.get("action_settings",{}): next.erase("action_settings")
 		for slot in next.moves.keys():
 			var move: Dictionary = next.moves[slot]
 			if move.get("skill") == target or move.get("for_skill") == target:
@@ -71,6 +74,7 @@ func replace_in(book, row: Dictionary) -> Dictionary:
 				next.slot_order.erase(slot)
 			elif move.get("motion") == target:
 				move.erase("motion")
+				move.erase("variations")
 				move.erase("for_skill")
 		if not next.moves: next.erase("slot_order")
 	_convert(next)

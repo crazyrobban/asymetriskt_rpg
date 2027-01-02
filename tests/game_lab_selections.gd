@@ -16,7 +16,7 @@ func check(ok: bool, message: String) -> void:
 
 
 func _initialize() -> void:
-	check(book.read_file(Book.Project.ROOT), "Read prototype")
+	book.install(preload("res://tests/game_lab_fixtures.gd").library().snapshot())
 	book.store = Book.Project.new()
 	var legacy := {"kind":"Modifiers","schema_version":8,"fields":{"amount":20.0}}
 	check(not Book.Ids.Migrations.upgrade(legacy) and legacy.schema_version == Book.Ids.Migrations.CURRENT and legacy.fields == {"amount":20.0}, "Keep v8 modifiers unfiltered")

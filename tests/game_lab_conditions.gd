@@ -13,7 +13,7 @@ func check(ok: bool, message: String) -> void:
 
 
 func _initialize() -> void:
-	check(book.read_file(Book.Project.ROOT), "Read beta")
+	book.install(preload("res://tests/game_lab_fixtures.gd").library().snapshot())
 	book.store = Book.Project.new()
 	var ctx := Book.Targets.context(book, "erik", "frost", "heavy", "heavy", {"stamina":25, "max_stamina":200})
 	var test := {"left":P.stat(book, "Actor", "stamina"), "op":"Between", "value":25, "until":50}
@@ -205,6 +205,7 @@ func _initialize() -> void:
 	var is_axe := C.group(book,[grip,axe])
 	check(C.evaluate(book,is_axe,ctx).state == P.YES,"Two-handed great axe")
 	var sword_type := book.create("Weapon types","Test sword type")
+	book.rows[sword_type].fields.training = "great_axe_training"
 	var sword := book.create("Weapons","Test sword","",sword_type)
 	check(C.evaluate(book,is_axe,ctx.merged({"weapon":sword},true)).state == P.NO,"Other two-handed weapon")
 	book.edit_field("frost","two_handed",false)

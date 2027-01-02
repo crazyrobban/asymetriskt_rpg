@@ -1,8 +1,18 @@
 # Game Lab session handover
 
+**RPG-262 · Item definitions.** Open [Game Lab](tools/game_lab/game_lab.tscn) from `paul/RPG-262-items`. Follow the [item walkthrough](tools/game_lab/item_definitions.md) and [checklist](tools/game_lab/refinement_checklist.md#rpg-262-item-definitions). Under **Game Data → Items → Item definitions → Weapons**, Frostbite inherits 117 slashing damage directly from Great Axe. It retains Frost nova. Freeze on parry is deferred until the Traits editor. Erik, Gruk and the Practice warrior carry Frostbite. Erik has 90 in Great Axes. Extra sample weapons live in private test fixtures.
+
+**Resume here.** Discuss interconnectedness and navigation before redesigning the type editor. Pin [Calculation](docs/screenshots/game-lab-items-pinned.png), follow the type, change its damage, return and try a local override. Compare the inheritance chain with the history path. Then continue the specialist editor pipeline with Modifiers and Conditions. Keep Triggers before Effects. Workspace stages 5 and 6 and cleanup remain separate.
+
+**Migration.** The original worktree and verified pre-migration backup remain separate. Keep Paul’s local Frost condition and type review out of the committed starter. Run baseline verification on a clean checkout. Use [the item regression](tests/game_lab_items.gd) for an isolated walkthrough. The published game data stays unchanged.
+
+**Verification.** Godot 4.8 imported cleanly. All 38 Game Lab suites, the game data baseline and smoke passed without logged warnings, errors or leaks. OpenGL at 1280 × 720 passed the item, workspace, Library and weapon navigation walkthroughs. The published resource matched the recovery copy.
+
+## Previous workspace milestone
+
 **RPG-244 · Shared editor workspace, stages 1–4.** Start [Game Lab](tools/game_lab/game_lab.tscn) on the feature branch below. Read the [Frostbite walkthrough](tools/game_lab/shared_workspace.md), [workspace checklist](tools/game_lab/refinement_checklist.md#rpg-244-shared-workspace) and [repository rules](AGENTS.md). Use **Game Data → Items → Item definitions → Weapons → Frostbite**. Change Damage, pin Calculation, begin a requirement, browse Stats and return. Open a shared condition through Core. **Unfinished** lists work across owners. Review the selected drafts before closing. A saved draft persists on disk. Completion also confirms values. Publication remains an explicit separate operation.
 
-**Next discussion** review the integrated workspace before continuing the specialised editor migrations. Start with Modifiers, including creation shortcuts that preselect compatible settings and preserve entered values. Review Conditions next. Keep Triggers before Effects. Stages 5 and 6 and the final cleanup branch remain open. The existing specialist creation flows and inspection tools still have callers. The shared calculation panel covers weapon damage. Session recovery after closing is deferred.
+**Earlier plan** review the integrated workspace before continuing the specialised editor migrations. Start with Modifiers, including creation shortcuts that preselect compatible settings and preserve entered values. Review Conditions next. Keep Triggers before Effects. Stages 5 and 6 and the final cleanup branch remain open. The existing specialist creation flows and inspection tools still have callers. The shared calculation panel covers weapon damage. Session recovery after closing is deferred.
 
 Godot 4.8 passed 37 Game Lab suites plus the game data baseline and smoke checks. The workspace, Library and weapon navigation also passed at 1280 × 720 with OpenGL. Check the [damage comparison](docs/screenshots/game-lab-workspace-damage.png), [shared condition](docs/screenshots/game-lab-workspace-shared-condition.png) and [unfinished work](docs/screenshots/game-lab-workspace-review.png).
 
@@ -45,7 +55,7 @@ RPG-171 adds the [local modifier editor](tools/game_lab/README.md#change-a-modif
 
 Try [both modifier workflows](tools/game_lab/README.md#add-frost-damage-to-the-iron-great-axe) on a fresh Iron great axe. Choose **Frost damage → Add points → Range** for 4–10. Then choose **Filters → Increase by percentage** before picking **Frost damage** and enter 50. Stats and Damage both show 86–95. Remove the points to see the percentage become inactive. A direct modifier can introduce a type through points, conversion or additional damage. Penetration still comes from traits.
 
-The working library has 109 editable definitions and no starter modifiers. Gruk keeps his class, race and traits. His starting Strength is 10, carry capacity 50, attack speed 100 and damage bonus 0. Existing backups and published data remain separate. Use the [isolated fixtures](tests/game_lab_modifiers.gd) for examples.
+At RPG-171 the working library had 109 editable definitions and no starter modifiers. Gruk keeps his class, race and traits. His starting Strength is 10, carry capacity 50, attack speed 100 and damage bonus 0. Existing backups and published data remain separate. Use the [isolated fixtures](tests/game_lab_modifiers.gd) for examples.
 
 [Inherited modifiers and traits](tools/game_lab/README.md#inherited-modifiers-and-traits) are read-only at the receiving weapon. Disable a whole grant by source. Re-enabling uses the current source value alongside local additions. Creating a variant adds a second trait. Existing property overrides still work.
 
@@ -59,15 +69,15 @@ RPG-171 verification on Godot 4.8 covered 30 Game Lab suites, the data baseline 
 
 ## Start here
 
-1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-244-workspace` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
-2. Use [paul/RPG-244-workspace](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-244-workspace). It includes RPG-243 through `fa36b6e` and the task claim `03bd791` on main. Fetch and check ancestry before starting a new task.
-3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-244 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
+1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-262-items` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
+2. Use [paul/RPG-262-items](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-262-items). It includes RPG-244 through `9bfec59` and the RPG-262 claim `1aa2e79`. Fetch and check ancestry before starting a new task.
+3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-262 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
 4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [Game Lab ideas](tools/game_lab/IDEAS.md) for **future possibilities**, including movement. Treat example values as test cases. Check the library for current values.
 5. During Game Lab discussions, “add to ideas” means update the English Game Lab board. Keep gameplay on the [Swedish general board](IDEAS.md). For mixed ideas, split the gameplay rule from its editor or test proposal and cross-link them.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on paul/RPG-244-workspace. Let’s review the shared workspace with Frostbite, then discuss the next Modifier editor changes before implementing anything.
+> Read SESSION_HANDOVER.md on paul/RPG-262-items. Let’s review how Frostbite and Great Axe connect in the editor and discuss navigation before implementing anything.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
@@ -77,7 +87,7 @@ RPG-147 completed Phase 1 steps 1–3. Resource kinds, editor navigation and lay
 
 ### RPG-169 weapon editor
 
-Use `godot --path . tools/game_lab/game_lab.tscn -- --iron-axe`. See the [editor checklist](tools/game_lab/refinement_checklist.md#weapon-editor-navigation) for outstanding work. [The regression test](tests/game_lab_weapon_design.gd) uses an isolated library, including the example material and traits shown in the guide. It checks all three routes to adding effects, shared sources, independent variants, nested requirements, saving, reopening and cancelling. Impact and Defence are read-only weapon overviews. Expand an outcome or rating for its source and meaning. Check the worked examples under the table. Three impact outcomes and the combat use of defence ratings are marked planned. Edit grants in Traits and assignments in Skills. All weapon penetration now belongs to traits. Click a source in **Damage → Penetration from traits** to inspect or adjust exposed values. The test covers flat points, percentages, linked damage types, independent resets and conversion of older drafts. No combat penetration calculation has been added. The on-kill check exercises the stat engine directly. It does not simulate a combat round.
+Use `godot --path . tools/game_lab/game_lab.tscn -- --frostbite`. See the [editor checklist](tools/game_lab/refinement_checklist.md#weapon-editor-navigation) for outstanding work. [The regression test](tests/game_lab_weapon_design.gd) uses an isolated library, including the example material and traits shown in the guide. It checks all three routes to adding effects, shared sources, independent variants, nested requirements, saving, reopening and cancelling. Impact and Defence are read-only weapon overviews. Expand an outcome or rating for its source and meaning. Check the worked examples under the table. Three impact outcomes and the combat use of defence ratings are marked planned. Edit grants in Traits and assignments in Skills. All weapon penetration now belongs to traits. Click a source in **Damage → Penetration from traits** to inspect or adjust exposed values. The test covers flat points, percentages, linked damage types, independent resets and conversion of older drafts. No combat penetration calculation has been added. The on-kill check exercises the stat engine directly. It does not simulate a combat round.
 
 Godot 4.8 passed all 29 Game Lab suites, the game smoke test and a 1280 × 720 OpenGL walkthrough. Several UI runs still report leaked resources at shutdown. Inspect the detached model and torch nodes and a Control during a separate cleanup. No published definitions changed.
 
@@ -147,7 +157,7 @@ Follow the [guide](tools/game_lab/README.md#stacking-groups-rpg-166) and [exampl
 
 ## Protect the playable baseline
 
-- **112 shared definitions** remain from 343. Keep all four axes (Iron, Steel, Executioner's and Frostbite), their settings, moves, skills, proficiency profiles and pools, all 16 registered animation variations and all underlying animation assets. Keep the Practice warrior, Erik and Gruk.
+- Historical RPG-148 baseline. RPG-262 supersedes the earlier requirement to keep four axes in the live starter. See [item definitions](tools/game_lab/item_definitions.md).
 - Preserve the training dummy, the original sparring knight with its AI and weapon choices, NPC Testing and Encounter. All **34 NPC catalogue entries** were verified, including the Raider, Demon Imp and civilians. They use game scenes and the [NPC catalogue](tools/combat_lab_beta/npc_catalog.gd). The shared definitions folder alone cannot tell you which NPCs exist.
 - Empty categories such as Materials, Armour types and Armour are intentional. Keep creation usable from an empty list. Use [test fixtures](tests/game_lab_fixtures.gd) for examples. The earlier beta on `paul/RPG-147-data-foundation` at `c175642` preserves the old library and pre-UUID converters. Importing that whole library would bring back the removed examples.
 - Launch [Game Lab](tools/game_lab/game_lab.tscn) with F6 in Godot 4.8 or run `godot --path . tools/game_lab/game_lab.tscn` from the beta root. F5 opens the game. Game Data opens first, followed by Characters, Actions, Combos and Playtest. [Game Lab](tools/game_lab/game_lab.gd) uses [bridge.gd](tools/game_lab/bridge.gd) and reuses [Combat Lab beta](tools/combat_lab_beta/combat_lab_beta.tscn). Keep the [original Combat Lab](tools/combat_lab/combat_lab.tscn) available for comparison.

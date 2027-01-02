@@ -30,6 +30,7 @@ func _ready() -> void:
 	_dodge_kind = Dodge.Kind.HOP
 	add_child(footsteps)
 	add_child(brandish)
+	add_child(firebolts)
 	base_speeds = Vector3(walk_speed, slow_walk_speed, sprint_speed)
 	eye = shoulder.get_node("Camera3D")
 	shoulder.add_excluded_object(get_rid())

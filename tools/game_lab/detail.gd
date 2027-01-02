@@ -175,6 +175,8 @@ func reset_record() -> void:
 	ask("Reset " + book.title(selected) + "?", "Reset local settings, links and moves on this entry? It keeps its parent. You can undo this reset.", func():
 		book.checkpoint()
 		var keep := {}
+		if category=="Weapon types": keep["training"] = book.training_for(selected)
+		if category=="Characters" and not book.rows[selected].parent: keep["weapon"] = book.values(selected).weapon
 		if category == "Armour":
 			for key in ["slot", "armour_type", "material"]:
 				if book.rows[selected].fields.has(key): keep[key] = book.rows[selected].fields[key]
@@ -191,6 +193,7 @@ func reset_record() -> void:
 		if category == "Skills" and selected in Book.Defaults.SKILLS and book.rows.has(selected + "_motion"):
 			book.rows[selected].fields.animation = selected + "_motion"
 		book.rows[selected].moves = {}
+		book.rows[selected].erase("action_settings")
 		book.rows[selected].erase("tuning")
 		redraw_all())
 
@@ -329,9 +332,9 @@ func properties(row: Dictionary) -> void:
 				field(k, spec, motion[k], base, motion[k] != base or (row.parent != "" and book.customised(selected, k)))
 		return
 	if category == "Skills": motion_assignment(selected)
-	if category not in ["Combat rules","Tags"]:
+	if category not in ["Combat rules","Tags","Weapon types","Weapon proficiencies","Movesets"]:
 		label(body, Rect2(18, y, 164, 34), "Inherit from", 14, MINT)
-		var parents := [""]
+		var parents := [] if category=="Weapons" else [""]
 		for k in book.rows:
 			if book.compatible(category, k) and selected not in book.lineage(k): parents.append(k)
 		options(body, Rect2(188, y, 332, 34), parents.map(book.title), parents.find(row.parent), func(i):
@@ -395,7 +398,7 @@ func properties(row: Dictionary) -> void:
 		return
 	var hint: String = {
 		"Skills": "This skill is shared. To change one weapon, open that weapon’s Moveset and type the new value there.",
-		"Characters": "Each weapon type has its own score. Open Proficiency to edit them all. Generate fighter uses the equipped weapon’s rules.",
+		"Characters": "A character has one score per proficiency. Open Proficiency to edit them all. Generate fighter uses the equipped weapon’s rules.",
 		"Skill pools": "Higher weight makes a skill more likely to be drawn. Zero skips it. Reset follows the parent pool or the skill’s AI weight.",
 		"Animations": "The six phases drive the four axe swings. Bash, kick, parry and dodge use their dedicated controllers.",
 		"Modifiers": "Set base lets bonuses change the value. Override replaces the calculated result. Open the editor to scale a bonus with another stat.",
@@ -434,7 +437,7 @@ func properties(row: Dictionary) -> void:
 			var inherited = book.values(row.parent).get(k, spec.default_value)
 			field(k, spec, fields[k], inherited, book.customised(selected, k))
 			if category == "Characters" and k == "weapon":
-				var direct := book.type_of(fields.weapon)
+				var direct := book.training_for(fields.weapon)
 				if direct: _score_row(direct, true)
 
 
@@ -475,28 +478,28 @@ func _effect_group() -> void:
 
 func _character_scores() -> void:
 	var item: String = book.values(selected).weapon
-	var direct := book.type_of(item)
+	var direct := book.training_for(item)
 	label(body, Rect2(17, 0, 751, 35), "Equipped    /    " + book.title(item), 17, MINT)
 	y = 41
-	info("All weapons of the same type share one score. A type that inherits from another starts at zero. Each weapon can still use its own profile and skill pool.", DIM, 53)
-	for pair in [[19, "Weapon type"], [265, "Score   /   100"], [398, "Reward level"]]:
+	info("Weapons that use the same proficiency share one score. The weapon type decides which proficiency you train.", DIM, 53)
+	for pair in [[19, "Proficiency"], [265, "Score   /   100"], [398, "Reward level"]]:
 		label(body, Rect2(pair[0], y, 212, 30), pair[1], 13, GOLD)
 	y += 36
 	if direct: _score_row(direct)
-	for type_id in book.weapon_types():
+	for type_id in book.ids("Weapon proficiencies"):
 		if type_id != direct: _score_row(type_id)
-	info("The equipped row shows the weapon’s own reward level. Other rows use each type’s default rules. Generate fighter rolls extra skills once.", DIM, 58)
+	info("The equipped row shows the weapon’s own reward level. Other proficiencies show their scores without weapon rewards. Generate fighter rolls extra skills once.", DIM, 58)
 
 
 func _score_row(type_id: String, compact := false) -> void:
 	var row: Dictionary = book.rows[selected]
 	var item: String = book.values(selected).weapon
-	var equipped := type_id == book.type_of(item)
+	var equipped := type_id == book.training_for(item)
 	var rule := Book.Rewards.resolve(book, item if equipped else type_id)
 	var base := book.proficiency(row.parent, type_id)
 	var caption := book.title(type_id)
 	var box := backdrop(body, Rect2(12, y, 771, 49), ACTIVE if equipped else Color("162636"))
-	box.tooltip_text = "Training with " + caption + " applies only to this exact type. Reset follows the parent character or zero."
+	box.tooltip_text = "Training with " + caption + " applies to every weapon using this proficiency. Reset follows the parent character or zero."
 	var title := label(body, Rect2(22, y, 229, 49), ("Score   ·   " if compact else "") + caption, 14, MINT if equipped else INK)
 	title.tooltip_text = box.tooltip_text
 	var spin := SpinBox.new()
@@ -576,7 +579,7 @@ func field(k: String, spec: S.Property, value: Variant, base: Variant, local: bo
 	if category in POOL:
 		var affected := book.affected_weapons(selected, slot, k)
 		help_text += "\nOther weapons following this field: " + (", ".join(affected.map(book.title)) if affected else "None")
-	var rule: Array = book.rows[selected].moves.get(slot, {}).get("patch", {}).get(k, ["Override", value])
+	var rule: Array = book.rows[selected].get("action_settings",{}).get(slot, {}).get("patch", {}).get(k, ["Override", value])
 	var op: String = rule[0]
 	if spec.numeric and op != "Override":
 		help_text += "\nSaved rule: %s %s. Typing a new value replaces this rule with a fixed value here." % rule
@@ -642,7 +645,7 @@ func field(k: String, spec: S.Property, value: Variant, base: Variant, local: bo
 		present(badge, base, spec.unit, source_name, local, op)
 		spin.value_changed.connect(func(n):
 			write(k, n, slot, "Override", false)
-			var changed: bool = book.customised(selected, k) if not slot else book.rows[selected].moves.get(slot, {}).get("patch", {}).has(k)
+			var changed: bool = book.customised(selected, k) if not slot else book.rows[selected].get("action_settings",{}).get(slot, {}).get("patch", {}).has(k)
 			present(badge, base, spec.unit, source_name, changed, "Override")
 			reset.disabled = not changed
 			reset.text = "Restore base" if changed else "Using base"
@@ -824,7 +827,7 @@ func moveset(row: Dictionary) -> void:
 	var order := ["damage_scale", "cost", "effects", "stagger_scale", "push_scale", "pause_scale", "miss_fee", "cancel_fee"]
 	if f.clip in S.CLIPS.slice(0, 4): order.append_array(S.PHASES)
 	for k in order:
-		field(k, specs[k], f[k], base.fields[k], local.get("patch", {}).has(k), move)
+		field(k, specs[k], f[k], base.fields[k], row.get("action_settings",{}).get(move,{}).get("patch", {}).has(k), move)
 
 
 func compatible_skills(clip: String) -> Array:

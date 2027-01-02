@@ -7,7 +7,7 @@ const VALUE_NAMES := {"Base":"Base value", "Persistent":"Without temporary effec
 const SECTIONS := {
 	"Stats": {"Definition": ["category", "unit"], "Range": ["base", "minimum", "maximum"],
 		"Calculation": ["modifiable", "derived_from", "multiplier"]},
-	"Skills": {"Animation": ["animation"], "Damage": ["damage_scale"],
+	"Skills": {"Animation": ["animation","variations"], "Damage": ["damage_scale"],
 		"Costs": ["cost", "mana_cost", "miss_fee", "cancel_fee"],
 		"Impact": ["stagger_scale", "push_scale", "pause_scale"],
 		"Rules": ["cooldown", "ai_weight", "requires", "follow_ups"]},

@@ -7,7 +7,7 @@ const Publisher := preload("res://tools/game_lab/publication.gd")
 const Stats := preload("res://game_data/character_stats.gd")
 const Fixtures := preload("res://tests/game_lab_fixtures.gd")
 var failures := 0
-var book := Book.new()
+var book := preload("res://tests/game_lab_fixtures.gd").library()
 var root_path := "res://.godot/inheritance-" + Book.Ids.fresh()
 
 
@@ -57,7 +57,7 @@ func weapons() -> void:
 	book.edit_field("executioner", "mass", 9.0)
 	check(not book.customised("executioner", "mass"), "Typing the intermediate value restores inheritance")
 	book.reset_field("heavy_axe", "mass")
-	check(book.values("executioner").mass == book.values("great_axe").mass, "Three generations")
+	check(book.values("executioner").mass == book.properties("Weapon types").mass.default_value, "Follow the type after its reset")
 	book.edit_field("frost", "mass", 6)
 	book.edit_field("great_axe", "mass", 6)
 	check(book.customised("frost", "mass"), "Source matching an override leaves it intact")
@@ -155,7 +155,7 @@ func persistence() -> void:
 
 
 func publication() -> void:
-	var owner := Book.new()
+	var owner := preload("res://tests/game_lab_fixtures.gd").library()
 	Fixtures._add(owner.rows,"boost_strength","Modifiers","Legacy strength",{"stat":"strength"})
 	var path := root_path + "-project"
 	var release := root_path + "-game.tres"

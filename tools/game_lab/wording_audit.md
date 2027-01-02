@@ -2,6 +2,8 @@
 
 RPG-167 · Phase 2, Step 12B.1 · 2027-01-01 · Godot 4.8
 
+**RPG-262 follow-up.** The [Skills page](../../docs/screenshots/game-lab-items-skills.png) names the assignment source. The [pinned result](../../docs/screenshots/game-lab-items-pinned.png) distinguishes saved damage from a local override and shows the effect of restoring it. During the next navigation review, check whether designers can tell a weapon type from a weapon, a proficiency from a reward profile, and browsing history from the inheritance chain.
+
 The editorial pass and automated checks are complete. An independent player walkthrough is still open. Use the [terminology guide](terminology.md), [six decisions](refinement_checklist.md#game-lab-wording-audit) and [review checklist](README.md#wording-review) for future editors.
 
 RPG-205 uses **Fixed**, **Range**, **Scaling** and **Formula** with short explanations and current values. Keep **Disabled** for a deliberate choice and **Inactive** for a missing prerequisite. Explain the missing value and how to restore it. See the [weapon example](README.md#manage-the-modifier-list).
@@ -73,4 +75,4 @@ Tester, date and observations are pending.
 
 ### Weapon editor follow-up for RPG-169
 
-Use the [Iron Great Axe walkthrough](README.md#try-the-iron-great-axe-editor) in an isolated draft. Ask a new designer to identify the primary damage type, change only one axe, then explain which weapons will change after editing a shared trait. Check whether the labels for **Create a variant**, **Edit trait**, **Restore list** and **Restore base** help them predict the result. Ask whether two sources of Freeze mean two independent activation rolls. The editor lists references and makes no combined probability claim. Record confusion before revising labels.
+Use the [Frostbite walkthrough](README.md#try-the-frostbite-editor) in an isolated draft. Ask a new designer to identify the primary damage type, change only one axe, then explain which weapons will change after editing a shared trait. Check whether the labels for **Create a variant**, **Edit trait**, **Restore list** and **Restore base** help them predict the result. Ask whether two sources of Freeze mean two independent activation rolls. The editor lists references and makes no combined probability claim. Record confusion before revising labels.

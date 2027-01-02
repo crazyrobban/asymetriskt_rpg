@@ -133,7 +133,7 @@ func capture(rig: Preview) -> bool:
 		if key == "@preview":
 			record = book.rows[slots[key].fields.animation]
 		else:
-			record = book.rows[weapon].moves.get_or_add(key, {})
+			record = book.rows[weapon].get_or_add("action_settings",{}).get_or_add(key,{"for_skill":book.slots(weapon)[key].skill})
 		record.get_or_add("tuning", {}).merge(patch, true)
 	for key in B.WEAPON:
 		if now.balance[key] != before.balance[key]: book.rows[weapon].fields[key] = now.balance[key]

@@ -5,6 +5,7 @@ var choices := {}
 var title_text := ""
 var description := ""
 var parent_id := ""
+var training := ""
 var types := []
 var checks := {}
 var type_field: OptionButton
@@ -28,6 +29,7 @@ func start(source: Book, category: String, existing := "", saved := {}) -> void:
 	title_text = ""
 	description = ""
 	parent_id = ""
+	training = ""
 	show()
 	if id:
 		initial = work.rows[id].duplicate(true)
@@ -122,27 +124,25 @@ func _show_choice(box: Panel, selected: bool) -> void:
 
 func _check_function() -> void:
 	next_button.disabled = not Gear.summary(choices, Gear.GRIPS) or not Gear.summary(choices, Gear.METHODS)
-	notice.text = "Choose at least one grip and one combat method." if next_button.disabled else "Next, name your weapon type and choose whether it inherits settings."
+	notice.text = "Choose at least one grip and one combat method." if next_button.disabled else "Next, name your weapon type and choose a proficiency."
 
 
 func _identity() -> void:
-	_shell("NEW WEAPON TYPE    /    2 of 3    Name and inheritance", "Open type editor  ›", _configure)
+	_shell("NEW WEAPON TYPE    /    2 of 3    Name and proficiency", "Open type editor  ›", _configure)
 	label(stage,Rect2(970,0,290,62),"CREATING   /   Shared weapon type",15,GOLD)
 	button(stage, Rect2(27, 666, 119, 40), "‹  Back", _functionality)
 	label(stage, Rect2(82, 91, 1120, 47), "Name your weapon type", 29)
 	var intro := Gear.summary(choices, Gear.GRIPS) + "     /     " + Gear.summary(choices, Gear.METHODS)
 	label(stage, Rect2(84, 146, 1112, 31), intro, 16, DIM)
 	var form := _card(stage, Rect2(82, 205, 573, 401))
-	label(form, Rect2(24, 16, 510, 28), "Inherit from an existing type   ·   Optional", 14, MINT)
-	types = [""] + work.weapon_types()
-	var names := ["None   ·   Start independently"]
-	for key in types.slice(1): names.append(work.type_label(key))
-	type_field = options(form, Rect2(22, 49, 528, 41), names, maxi(0, types.find(parent_id)), func(i):
-		parent_id = types[i]
+	label(form, Rect2(24, 16, 510, 28), "Which proficiency do these weapons train?", 14, MINT)
+	types = [""] + work.ids("Weapon proficiencies")
+	if types.size()==2: training = types[1]
+	var names := ["Choose a proficiency…"] + types.slice(1).map(work.title)
+	type_field = options(form, Rect2(22, 49, 528, 41), names, maxi(0, types.find(training)), func(i):
+		training = types[i]
 		_wizard_identity_info())
-	for i in range(1, types.size()):
-		type_field.set_item_tooltip(i, "  ›  ".join(work.lineage(types[i]).map(work.title)))
-	type_field.disabled = types.size() == 1
+	type_field.set_item_disabled(0,true)
 	label(form, Rect2(24, 105, 520, 27), "Type name", 14, MINT)
 	name_field = LineEdit.new()
 	name_field.max_length = 55
@@ -163,7 +163,7 @@ func _identity() -> void:
 	put(form, note_field, Rect2(22, 232, 528, 141))
 	var side := _card(stage, Rect2(671, 205, 527, 401))
 	label(side, Rect2(24, 15, 479, 34), "When to create a type", 19, GOLD)
-	var help := "A type is a blueprint for a family of weapons. Start with Sword if several blades share the same setup.\n\nPlanning several scimitars or rapiers? Create Scimitar or Rapier as a type too. Choose Sword above to reuse its settings, or start independently.\n\nIron Scimitar is an individual weapon. You can make one later under Game Data → Weapons."
+	var help := "A type supplies shared settings for individual weapons. For example, Frostbite uses Great Axe.\n\nGive Scimitar and Rapier separate types. Use tags or groups to find swords together.\n\nTypes can share a proficiency without sharing damage, skills or other settings. Create a proficiency in the Library first if you need a new one."
 	_words(side, Rect2(24, 63, 472, 310), help, 15, INK)
 	_wizard_identity_info()
 	name_field.grab_focus()
@@ -172,20 +172,21 @@ func _identity() -> void:
 func _wizard_identity_info() -> void:
 	var issue := _name_error(title_text)
 	if description.length() > 240: issue = "Shorten the description to 240 characters or fewer."
+	if not training: issue = "Choose a proficiency. Add one under Weapon proficiencies if needed."
 	next_button.disabled = not issue.is_empty()
 	notice.text = issue
-	if not issue and parent_id: notice.text = "Inherit settings from " + work.title(parent_id) + ". The grips and methods you chose take priority."
+	if not issue: notice.text = "Every weapon of this type trains " + work.title(training) + "."
 
 
 func _configure() -> void:
 	if next_button.disabled: return
-	id = work.create(kind, title_text, "", parent_id)
+	id = work.create(kind, title_text)
 	if not id: return
 	var row: Dictionary = work.rows[id]
 	row.note = description
+	row.fields.training = training
 	for keys in [Gear.GRIPS, Gear.METHODS]:
-		if not parent_id or Gear.summary(choices, keys) != Gear.summary(work.values(parent_id), keys):
-			for key in keys: row.fields[key] = choices.get(key, false)
+		for key in keys: row.fields[key] = choices.get(key, false)
 	initial = row.duplicate(true)
 	_editor()
 

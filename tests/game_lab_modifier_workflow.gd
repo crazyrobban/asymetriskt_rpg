@@ -152,7 +152,7 @@ func run() -> void:
 
 
 func examples(lab) -> void:
-	var book := Book.new()
+	var book := preload("res://tests/game_lab_fixtures.gd").library()
 	var intelligence := book.create("Stats","Intelligence")
 	var b = lab.builder
 	b.start(book,"Weapons",AXE)

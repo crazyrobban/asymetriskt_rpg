@@ -4,7 +4,7 @@ const Stats := preload("res://game_data/character_stats.gd")
 const Rules := preload("res://game_data/game_rules.gd")
 const Melee := preload("res://player/melee.gd")
 const Raider := preload("res://enemies/raider.tscn")
-var book := Book.new()
+var book := preload("res://tests/game_lab_fixtures.gd").library()
 var failures := 0
 
 
@@ -30,9 +30,9 @@ func run() -> void:
 	for kind in ["Armour", "Armour types", "Materials", "Perks", "Subclasses", "Progression"]:
 		check(book.ids(kind).is_empty(), "No starter examples for " + kind)
 	inheritance()
-	book = Book.new()
+	book = preload("res://tests/game_lab_fixtures.gd").library()
 	mechanics()
-	book = Book.new()
+	book = preload("res://tests/game_lab_fixtures.gd").library()
 	files()
 	game()
 	await process_frame
@@ -63,6 +63,7 @@ func inheritance() -> void:
 	check(not book.rows.has(copy), "Undo detach")
 	book.travel(false)
 	check(book.rows.has(copy), "Redo detach")
+	book.rows[second].erase("action_settings")
 	book.rows[second].moves.heavy = {"skill": "flaming_strike"}
 	check("dot_burn" in book.slots(second).heavy.fields.effects, "Replacement")
 	check(book.remove(copy), "Delete unused copy")
@@ -80,7 +81,7 @@ func inheritance() -> void:
 	state.rows.heavy.fields.animation = "missing"
 	check(not book.restore_data(state), "Reject broken link")
 	state = book.snapshot()
-	state.rows.executioner.moves.heavy.patch.cost = ["Multiply", 10000]
+	state.rows.executioner.action_settings.heavy.patch.cost = ["Multiply", 10000]
 	check(not book.restore_data(state), "Reject invalid resolved cost")
 
 
@@ -119,7 +120,7 @@ func files() -> void:
 		check(book.save_file(path), book.error)
 		book.patch("heavy_axe", "heavy", "preparation", "Override", 250)
 		check(book.save_file(path), "Overwrite " + ext + " " + book.error)
-		var other := Book.new()
+		var other := preload("res://tests/game_lab_fixtures.gd").library()
 		check(other.read_file(path), "Reopen " + ext + " " + other.error)
 		check(other.bound == book.bound and other.slots("executioner").heavy.fields.preparation == 250, "Preserve edits")
 		check(other.npcs.raider.max_health == 500 and other.npcs.raider.damage == 17 and other.npcs.raider.sight_range == 8.0, "NPC round trip")

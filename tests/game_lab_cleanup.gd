@@ -33,7 +33,7 @@ func run() -> void:
 	lab.project_path = path + "-published.tres"
 	lab.local_path = path + ".json"
 	lab.tuning_path = path + ".cfg"
-	check(lab.bridge.Book.new().save_file(path), "Create isolated starter definitions")
+	check(preload("res://tests/game_lab_fixtures.gd").library().save_file(path), "Create isolated starter definitions")
 	root.add_child(lab)
 	current_scene = lab
 	await check_cleanup("Starting Game Lab")

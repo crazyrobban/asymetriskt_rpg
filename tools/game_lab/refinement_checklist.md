@@ -24,7 +24,7 @@ Before marking an editor complete, try its common and exceptional paths without 
 
 ### Navigation panels across Game Lab
 
-Use the [shared Library](README.md#navigation-panels) wherever a designer moves from a category through a list to an editor. The [weapon editor](README.md#try-the-iron-great-axe-editor) uses the embedded editor route. Verify each applicable behaviour when integrating another editor. Keep navigation choices local to the session and separate from content, undo history and publication.
+Use the [shared Library](README.md#navigation-panels) wherever a designer moves from a category through a list to an editor. The [weapon editor](README.md#try-the-frostbite-editor) uses the embedded editor route. Verify each applicable behaviour when integrating another editor. Keep navigation choices local to the session and separate from content, undo history and publication.
 
 1. Start with the Library and a single prompt. Choosing a category collapses the unpinned Library and shows the entry list. Wait for an explicit choice even when only one result matches.
 2. Choosing an entry collapses unpinned navigation panels and keeps the editor visible.
@@ -60,12 +60,26 @@ For each editor migrated to the shared workspace, include the [retirement checks
 
 ## Inheritance checks for every editor
 
-- [ ] Check the [three reuse actions](README.md#link-copy-and-save-as-reusable) wherever configurations can be shared. Link a definition, copy its settings to another owner and save customised settings as reusable. Verify which edits propagate, that shared component references survive and that the original owner stays unchanged unless explicitly relinked.
+- [ ] Review direct configuration, following a source, keeping assignments locally and saving as reusable in each suitable editor. Verify which changes propagate and that shared links survive. See [Frostbite](item_definitions.md).
 
 - [ ] Apply the [two inheritance rules](README.md#inheritance-across-game-lab) to each field. Check a single slot assignment separately from its available skill pool.
 - [ ] Show the source, local change, effective result and preview of restoring inheritance. Check that selective reset leaves unrelated edits intact.
 - [ ] Disable and re-enable one inherited grant after adding a local one. Verify that both entries retain their own identities and that re-enabling uses the current source.
 - [ ] Pin Frostbite, change Great Axes from 100 to 117 and save the type. Test inheritance, an unrelated unfinished edit, an unsaved override and a saved override. Explain which value changed and why. Separate damage by type from the saved versus draft comparison.
+
+## RPG-262 item definitions
+
+Review [Frostbite](item_definitions.md), the [ten safeguards](item_definitions.md#ownership-and-migration-safeguards) and [three release checks](item_definitions.md#three-release-checks) before changing other item types.
+
+- [x] 1. Inventory references and verify a recovery copy before migrating.
+- [x] 2. Keep Great Axe and Frostbite. Verify one direct type, stable IDs, 117 damage and independent duplication.
+- [x] 3. Equip the three starter characters. Preserve Frost nova and remove Freeze on parry from Frostbite.
+- [x] 4. Check Erik’s score of 90, shared and independent training, zero-score use and independent reward rules.
+- [x] 5. Exercise direct assignments, optional reuse, source change, disabled slots, conditions, duplicate prevention and compatible animation pools.
+- [x] 6. Check creation, editing, references and the [pinned result](../../docs/screenshots/game-lab-items-pinned.png) with and without an override.
+- [x] 7. Check project storage, isolated fixtures, Playtest cleanup and publication isolation through [the actual workspace](../../tests/game_lab_items.gd).
+- [ ] Resume editor refinement with navigation between type and item. Distinguish the inheritance chain from browsing history and offer a clear return path. Check shared definition labels and calculation explanations with the team.
+- [ ] Apply these rules to armour and accessories during their editor reviews. Discuss progression, animation pool selection and live availability checks with their owning systems.
 
 ## RPG-244 shared workspace
 
@@ -150,7 +164,7 @@ The architecture audit puts the data model first. Keep the existing beta usable 
 - [x] 6. Support [local and reusable entries](#local-and-reusable-resources) with stable identities. Promote Ignite to a shared effect and check that it still rolls once.
 - [x] 7. Add Stage 2 of [individual publishing](#individual-publishing) with separate draft validation, [confirmation](#confirmation-and-review-history), batch dependency checks and inherited impact reports. Preserve incomplete drafts and review only affected values when a source changes.
 
-RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 playtest baseline](README.md#playtest-baseline-rpg-148) retained 112 definitions and moved armour examples into tests. RPG-171 removes the three reviewed starter modifiers, leaving 109. Preserve axe settings, animations, characters and Playtest through the remaining steps. Use version 7 backups for imports. Earlier drafts can be converted in the RPG-147 checkout.
+RPG-147 completed steps 1–3 with all 343 original definitions. The [RPG-148 playtest baseline](README.md#playtest-baseline-rpg-148) retained 112 definitions and moved armour examples into tests. RPG-171 removes the three reviewed starter modifiers, leaving 109. RPG-262 keeps 104 shared definitions and moves the additional example axes to tests. Use version 7 backups for imports. Earlier drafts can be converted in the RPG-147 checkout.
 
 ### Phase 2 — Calculations
 
@@ -1748,9 +1762,9 @@ Start with the item or skill the designer is working on. A local entry belongs t
 
 - [x] RPG-208. Check the [Library](../../docs/screenshots/game-lab-weapon-library.png), [weapon filters](../../docs/screenshots/game-lab-weapon-choose.png) and [editor](../../docs/screenshots/game-lab-weapon-navigation.png) in sequence. Check the [nine navigation behaviours](#navigation-panels-across-game-lab) with both panels pinned, a scrolled list and a pending edit. See the [interaction test](../../tests/game_lab_weapon_navigation.gd).
 
-- [x] RPG-207. Click a weapon in the Game Data list to edit it directly. Keep the Library, weapon search, filters and main tabs accessible. Verify switching weapons with changes, staying after a failed save, restoring panels and opening Requirements. See the [rendered walkthrough](README.md#try-the-iron-great-axe-editor) and [list interaction test](../../tests/game_lab_weapon_navigation.gd).
+- [x] RPG-207. Click a weapon in the Game Data list to edit it directly. Keep the Library, weapon search, filters and main tabs accessible. Verify switching weapons with changes, staying after a failed save, restoring panels and opening Requirements. See the [rendered walkthrough](README.md#try-the-frostbite-editor) and [list interaction test](../../tests/game_lab_weapon_navigation.gd).
 
-RPG-169 implements the first [weapon editor walkthrough](README.md#try-the-iron-great-axe-editor). The [automated test](../../tests/game_lab_weapon_design.gd) covers the existing trigger and stat system. Keep checks for future combat behaviour and user walkthroughs open. The Stats page currently lists weapon values. A full source breakdown, round trips into Animation and Playtest, broader validation reuse, standalone status links and the Modifiers review remain open.
+RPG-169 implements the first [weapon editor walkthrough](README.md#try-the-frostbite-editor). The [automated test](../../tests/game_lab_weapon_design.gd) covers the existing trigger and stat system. Keep checks for future combat behaviour and user walkthroughs open. The Stats page currently lists weapon values. A full source breakdown, round trips into Animation and Playtest, broader validation reuse, standalone status links and the Modifiers review remain open.
 
 - [x] Under **Properties**, show **Identity**, **Physical properties**, **Damage**, **Impact**, **Defence** and **Requirements** for the Iron Great Axe. Include durability and effectiveness in Physical properties. Show **Ammunition** only when relevant.
 - [x] Under **Abilities**, group **Skills**, **Traits**, [Effects](#weapon-effects-overview) and **Modifiers**. Under **Additional**, group [Stats](#weapon-stats-overview), **Proficiency**, **Tags** and **References**. Use the same organisation when creating and editing a weapon.

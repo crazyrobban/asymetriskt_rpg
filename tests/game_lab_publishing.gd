@@ -6,7 +6,7 @@ const Npcs := preload("res://tools/combat_lab_beta/npc_catalog.gd")
 var base := "res://.godot/release-" + Book.Ids.fresh()
 var project := base + "-working"
 var snapshot := base + "-published.tres"
-var book := Book.new()
+var book := preload("res://tests/game_lab_fixtures.gd").library()
 var publisher := Publisher.new()
 var failures := 0
 
@@ -105,7 +105,7 @@ func _initialize() -> void:
 
 func migration() -> void:
 	var old := base + "-legacy.tres"
-	var original := Book.new()
+	var original := preload("res://tests/game_lab_fixtures.gd").library()
 	original.bound = "executioner"
 	original.npcs.raider = {"max_health": 333}
 	check(original.save_file(old), "Create previous snapshot")

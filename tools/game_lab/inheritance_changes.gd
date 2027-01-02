@@ -76,6 +76,8 @@ static func overview(book, id: String) -> Array:
 			changes.append({"category": "disabled_skill", "group": "Skills", "slot": slot})
 		if move.has("motion"):
 			changes.append({"category": "animation", "group": "Animations", "slot": slot, "value": move.motion})
+	for slot in row.get("action_settings",{}):
+		var move: Dictionary = row.action_settings[slot]
 		for field in move.get("patch", {}):
 			changes.append({"category": "move_override", "group": "Skills", "slot": slot,
 				"field": field, "value": move.patch[field]})
@@ -99,7 +101,8 @@ static func reset(book, id: String, categories := DEFAULT_RESET, group := "") ->
 static func reset_one(book, id: String, change: Dictionary) -> void:
 	var row: Dictionary = book.rows[id]
 	if change.has("slot"):
-		var move: Dictionary = row.moves.get(change.slot, {})
+		var table: Dictionary = row.get("action_settings",{}) if change.category in ["move_override","tuning"] else row.moves
+		var move: Dictionary = table.get(change.slot, {})
 		match change.category:
 			"skill":
 				row.moves.erase(change.slot)
@@ -107,13 +110,15 @@ static func reset_one(book, id: String, change: Dictionary) -> void:
 			"disabled_skill": move.erase("removed")
 			"animation":
 				move.erase("motion")
+				move.erase("variations")
 				move.erase("for_skill")
 			"move_override":
 				if not move.has("patch"): return
 				move.patch.erase(change.field)
 				if not move.patch: move.erase("patch")
 			"tuning": move.erase("tuning")
-		if not move: row.moves.erase(change.slot)
+		if not move or move.keys()==["for_skill"]: table.erase(change.slot)
+		if not row.get("action_settings",{}): row.erase("action_settings")
 		return
 	var key: String = change.key
 	var edit := Entries.rule(row, key)

@@ -16,7 +16,7 @@ func check(ok: bool, message: String) -> void:
 
 
 func _initialize() -> void:
-	var book := Book.new()
+	var book := preload("res://tests/game_lab_fixtures.gd").library()
 	check_layout(book)
 	check_properties(book)
 	check_migrations(book)
@@ -113,7 +113,7 @@ func check_backup(book: Book) -> void:
 
 func check_project_files() -> void:
 	var path := "res://.godot/foundation-" + Ids.fresh()
-	var book := Book.new()
+	var book := preload("res://tests/game_lab_fixtures.gd").library()
 	check(book.save_file(path), "Create sandbox")
 	var file := path.path_join("weapons/" + book.rows.frost.uuid + ".tres")
 	var record := Store._load(file, "definition")

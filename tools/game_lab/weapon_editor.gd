@@ -111,6 +111,7 @@ func _marks() -> void:
 		elif title == "Proficiency":
 			dirty = row.get("levels") != initial.get("levels") or not _changed_profiles().is_empty()
 		elif title == "Identity":
+			keys.append("training")
 			dirty = row.title != initial.title or row.note != initial.note or row.parent != initial.parent
 		elif title in ["Skills", "Animations"]:
 			dirty = row.moves != initial.moves
@@ -182,7 +183,7 @@ func _explain(key: String) -> void:
 func _identity_page() -> void:
 	var row: Dictionary = work.rows[id]
 	if is_type:
-		_help("Identity", "Use an existing type when weapons share their rules. Create a new type when several weapons need their own shared defaults.", "Changing the parent updates inherited values. Local edits stay in place.", "Wielding and combat methods describe the equipment. They do not create new grips, attacks or spell mechanics.")
+		_help("Identity", "A weapon inherits directly from one type.", "Choose which proficiency all weapons of this type train. Changing it preserves existing scores under their original proficiency.", "Use tags and groups for broader categories such as two-handed weapons.")
 	else:
 		_help("Individual weapon", "Give this weapon a unique name. It already has the type’s stats, skills, animations and proficiency rules. Change only what makes it different.", "Restore base removes one local change. Inherited settings continue to follow the selected type.", "Wielding and combat methods come from the weapon type. Edit the type to change them for the whole family.")
 	label(body, Rect2(10, y, 154, 38), "Name", 14)
@@ -196,19 +197,19 @@ func _identity_page() -> void:
 		_marks())
 	put(body, edit, Rect2(165, y, 431, 37))
 	y += 47
-	label(body, Rect2(10, y, 154, 38), "Inherit from" if is_type else "Weapon type", 14)
-	var parents := [""] + work.weapon_types(id)
-	if row.parent and not row.parent in parents: parents.append(row.parent)
-	var names := ["None" if is_type else "Choose a weapon type…"]
-	for key in parents.slice(1): names.append(work.type_label(key))
-	type_field = options(body, Rect2(165, y, 431, 37), names, parents.find(row.parent), func(i):
-		row.parent = parents[i]
-		if not is_type and not live.rows.has(id):
-			parent_id = row.parent
-			step_label.text = "NEW WEAPON    /    " + work.title(parent_id)
+	label(body, Rect2(10, y, 154, 38), "Proficiency" if is_type else "Weapon type", 14)
+	var targets := work.ids("Weapon proficiencies") if is_type else work.weapon_types()
+	var selected: String = work.training_for(id) if is_type else row.parent
+	var names := targets.map(work.title) if is_type else targets.map(work.type_label)
+	type_field = options(body, Rect2(165, y, 431, 37), names, targets.find(selected), func(i):
+		if is_type: row.fields.training = targets[i]
+		else:
+			row.parent = targets[i]
+			if not live.rows.has(id):
+				parent_id = row.parent
+				step_label.text = "NEW WEAPON    /    " + work.title(parent_id)
 		_nav()
 		open_group(group))
-	if not is_type: type_field.set_item_disabled(0, true)
 	y += 47
 	label(body, Rect2(10, y, 154, 38), "Description", 14)
 	var notes := TextEdit.new()

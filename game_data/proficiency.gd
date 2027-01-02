@@ -90,4 +90,4 @@ static func for_fighter(book, actor: String, rng: RandomNumberGenerator) -> Dict
 	var rule := resolve(book, unit.weapon) if unit.weapon else {}
 	if not rule.get("levels"):
 		return {"name": "No profile", "always": [], "random": [], "missing": 0, "available": 0}
-	return draw(book, rule, book.proficiency(actor, book.type_of(unit.weapon)), rng, unit.weapon)
+	return draw(book, rule, book.proficiency(actor, book.training_for(unit.weapon)), rng, unit.weapon)

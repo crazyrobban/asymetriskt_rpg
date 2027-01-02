@@ -8,13 +8,14 @@ metadata/definition = {
 "race": "c3792f90-e144-57b9-a69c-870f544dab26",
 "skills": ["12b22d61-d170-51e2-8919-8fc77a19995e"],
 "traits": ["d8f32b1f-43d1-55f9-847b-4b4eb2d8b70e", "0a876b0c-9e57-5ff4-9d5d-fd5c6604e08a"],
-"weapon": "4dd8ef86-6429-58fc-a7cb-b9385d0fce52"
+"weapon": "6d3c5d54-8772-5c8d-82b3-eb8ab18d8dee"
 },
 &"internal_name": "gruk",
 "kind": "Characters",
 "moves": {},
 "note": "",
 "parent": "",
+&"schema_version": 12,
 "title": "Gruk",
 &"uuid": "33386697-ded3-50aa-af34-789b79ca3f84"
 }

@@ -4,7 +4,7 @@ const Book := preload("res://game_data/library.gd")
 const Rules := preload("res://game_data/modifier_rules.gd")
 const Publication := preload("res://tools/game_lab/publication.gd")
 var failures := 0
-var book := Book.new()
+var book := preload("res://tests/game_lab_fixtures.gd").library()
 var stat := ""
 
 
@@ -28,7 +28,7 @@ func damage() -> Dictionary:
 
 
 func _initialize() -> void:
-	check(book.ids("Modifiers").is_empty() and book.rows.size()==109,"109 editable definitions and no modifiers")
+	check(book.ids("Modifiers").is_empty() and book.rows.size()==110,"Isolated example library has no modifiers")
 	var resistance := book.create("Stats","Corruption resistance")
 	var items := Rules.choices(book,"iron_axe","Characters")
 	check(items.any(func(item): return item.id==resistance),"Discover new compatible stats")

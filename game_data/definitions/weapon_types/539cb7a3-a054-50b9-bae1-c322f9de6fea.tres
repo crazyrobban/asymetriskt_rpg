@@ -3,16 +3,23 @@
 [resource]
 metadata/definition = {
 "fields": {
+"base_damage": 117.0,
 "behaviour": "61860d7b-c6b0-5603-91b8-e4da81f8c90b",
+"melee": true,
+"moveset": "eeee6b5c-d83f-582b-bb77-a7d5b5e6adc7",
 "pool": "a6f8e85e-c11d-5470-8698-d491febee697",
+"primary_damage": "Slashing",
 "profile": "99aa630d-6336-51e0-9238-a2c2cee26a49",
-"tags": ["dc56d910-eae0-5a93-8689-64df88e625d7", "1392c3ed-a4ba-5a4e-8ec4-e531d10fc117", "a9bc7da9-ba0d-5aab-b36e-685533ac12b8", "0897a578-2e2c-5182-95ad-ab0d8b9ede0c"]
+"tags": ["dc56d910-eae0-5a93-8689-64df88e625d7", "1392c3ed-a4ba-5a4e-8ec4-e531d10fc117", "a9bc7da9-ba0d-5aab-b36e-685533ac12b8", "0897a578-2e2c-5182-95ad-ab0d8b9ede0c"],
+"training": "cd36412c-d0f7-55df-9f54-4f4f0c79859a",
+"two_handed": true
 },
 &"internal_name": "great_axe",
 "kind": "Weapon types",
 "moves": {},
 "note": "",
-"parent": "201f231d-bf52-5e69-9eb0-50a2db824ba1",
-"title": "Great axes",
+"parent": "",
+&"schema_version": 12,
+"title": "Great Axe",
 &"uuid": "539cb7a3-a054-50b9-bae1-c322f9de6fea"
 }

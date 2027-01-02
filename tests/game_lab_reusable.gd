@@ -6,7 +6,7 @@ const Impact := preload("res://tools/game_lab/entry_impact.gd")
 const Stats := preload("res://game_data/character_stats.gd")
 const Publisher := preload("res://tools/game_lab/publication.gd")
 var path := "res://.godot/reusable-" + Book.Ids.fresh()
-var live := Book.new()
+var live := preload("res://tests/game_lab_fixtures.gd").library()
 var failures := 0
 
 
@@ -89,7 +89,7 @@ func rolls(book: Book, chance: int) -> void:
 
 
 func conditions() -> void:
-	var b := Book.new()
+	var b := preload("res://tests/game_lab_fixtures.gd").library()
 	var mod := Local.add(b, "frost", "modifiers", {"amount": 10})
 	var group := Local.add(b, "frost", "condition", {"mode": "All"}, "", "", mod)
 	var nested := Local.add(b, "frost", "children", {"mode": "Any"}, "", "", group)
@@ -122,7 +122,7 @@ func conditions() -> void:
 
 
 func duplicates() -> void:
-	var b := Book.new()
+	var b := preload("res://tests/game_lab_fixtures.gd").library()
 	var first := Local.add(b, "frost", "effects", {"chance": 25})
 	var second := Local.duplicate_entry(b, "frost", "effects", first)
 	check(first != second and b.values("frost").effects == [first, second], "Duplicate one local entry in place")
@@ -139,7 +139,7 @@ func duplicates() -> void:
 
 
 func impact() -> void:
-	var before := Book.new()
+	var before := preload("res://tests/game_lab_fixtures.gd").library()
 	var effect := Local.add(before, "frost", "effects", {"chance": 40}, "", "dot_burn")
 	var after := Book.new(false)
 	after.install(before.snapshot())
@@ -163,7 +163,7 @@ func impact() -> void:
 
 
 func orphans() -> void:
-	var b := Book.new()
+	var b := preload("res://tests/game_lab_fixtures.gd").library()
 	var effect := Local.add(b, "great_axe", "effects", {"chance": 25})
 	Book.Entries.override_value(b, "frost", "effects", "great_axe", effect, "chance", 40)
 	b.edit_field("great_axe", "effects", [])
@@ -175,7 +175,7 @@ func orphans() -> void:
 
 
 func publication() -> void:
-	var b := Book.new()
+	var b := preload("res://tests/game_lab_fixtures.gd").library()
 	var trigger_effect := Local.add(b, "ring", "effects", {"amount": 7})
 	Local.add(b, "ring", "trigger", {"event": "On dodge"}, "", "", trigger_effect)
 	var group := Local.add(b, "ring", "condition", {"mode": "Any"}, "", "", trigger_effect)

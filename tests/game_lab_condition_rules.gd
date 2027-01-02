@@ -13,7 +13,7 @@ func check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	var b := Book.new(false)
-	check(b.read_file(Book.Project.ROOT),"Read isolated base")
+	b.install(preload("res://tests/game_lab_fixtures.gd").library().snapshot())
 	var ctx := {"actor":"erik","weapon":"frost","skill":"heavy","inputs":{"strength":18,"max_stamina":100,"stamina":30},"skill_fields":{"cost":24}}
 	var strength := C.node(b,"Test",{"left":P.stat(b,"Actor","strength"),"op":"At least","value":15})
 	check(C.evaluate(b,strength,ctx).state==P.YES,"1. Erik meets 15")

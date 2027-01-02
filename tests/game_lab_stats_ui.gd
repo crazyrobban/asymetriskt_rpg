@@ -23,7 +23,7 @@ func run() -> void:
 	lab.project_path = path + "-published.tres"
 	lab.tuning_path = path + ".cfg"
 	var book = lab.bridge.Book.new(false)
-	check(book.read_file(book.Project.ROOT), "Read baseline")
+	book.install(preload("res://tests/game_lab_fixtures.gd").library().snapshot())
 	book.store = book.Project.new()
 	check(book.save_file(path), "Create isolated copy " + book.error)
 	root.add_child(lab)

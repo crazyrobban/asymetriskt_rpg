@@ -34,9 +34,9 @@ Open [Game Data](../../docs/screenshots/game-lab-weapon-library.png). Choose a c
 | --- | --- |
 | Core | Stats, Materials, Modifiers, Conditions, Statuses, Triggers, Effects and Traits |
 | Items → Base types | Shared designs such as Weapon types and Armour types |
-| Items → Item definitions | Individual items such as Frostbite and the Iron great axe |
+| Items → Item definitions | Individual items such as Frostbite |
 | Organisation & Targeting | Tags describe things, Groups list hand-picked members and Selections find entries that match rules |
-| Abilities | Skills, Movesets, Animations, Proficiency and Skill pools |
+| Abilities | Skills, Movesets, Animations, Weapon proficiencies, Proficiency and Skill pools |
 | Mechanics and Calculations | Stacking groups and Combat rules under Mechanics, Formulas under Calculations |
 | General, Characters and Intelligence | Existing definitions for resources, progression, character foundations and behaviour. Edit individual characters in the Characters tab. |
 
@@ -48,7 +48,7 @@ Open [Game Data](../../docs/screenshots/game-lab-weapon-library.png). Choose a c
 
 **Switching entries** keeps unfinished work in memory. Use the arrows to return, or choose **Unfinished** to resume, discard or selectively save drafts. Apply or cancel local input before saving its owner. Specialist creation tools may ask you to finish their form first.
 
-The [catalogue](library_catalog.gd) supplies category placement, support information and editor routes. The [navigation controller](library_navigation.gd) shares panels and the [category guide](category_intro.gd) across editors. [Weapon navigation](weapon_navigation.gd) handles the embedded form. Keep explicit Library choices separate from programmatic inspection for previews. See the [panel checklist](refinement_checklist.md#navigation-panels-across-game-lab) and [weapon walkthrough](#try-the-iron-great-axe-editor).
+The [catalogue](library_catalog.gd) supplies category placement, support information and editor routes. The [navigation controller](library_navigation.gd) shares panels and the [category guide](category_intro.gd) across editors. [Weapon navigation](weapon_navigation.gd) handles the embedded form. Keep explicit Library choices separate from programmatic inspection for previews. See the [panel checklist](refinement_checklist.md#navigation-panels-across-game-lab) and [weapon walkthrough](#try-the-frostbite-editor).
 
 ### One editing session across views
 
@@ -76,7 +76,9 @@ See [modifier verification](refinement_checklist.md#rpg-205-modifier-workflows).
 
 ## Playtest baseline (RPG-148)
 
-The clean beta starts with 109 shared definitions. It keeps all four axes, their types, 16 animations, the skills, movesets, proficiency rules and the three character templates. Playtest also uses the training dummy, the sparring knight and the 34 entries in the NPC catalogue, including the Raider and Demon Imp. Their scenes and AI are independent of the sample definitions.
+The [RPG-262 starter](item_definitions.md) contains 104 shared definitions. Great Axe supplies Frostbite’s base damage of 117 and its default attacks. Frostbite adds Frost nova. Erik, Gruk and the Practice warrior use Frostbite. All 16 animation variations remain. The Playtest opponents and NPC catalogue remain independent of these examples.
+
+Older walkthroughs and screenshots use private examples. To follow an Iron great axe example, duplicate Frostbite, name the copy Iron great axe and set its base damage to 80. The [fixture library](../../tests/game_lab_fixtures.gd) keeps the extra axes for regression tests.
 
 Empty categories still support creation. The armour examples below use [isolated test data](../../tests/game_lab_fixtures.gd). You can create your own types and materials directly from the armour form.
 
@@ -102,7 +104,7 @@ Equip the piece in **Characters** to check weight, base protection, noise, resis
 
 ## Create a weapon type and a weapon
 
-A type holds the settings a family of weapons shares. A weapon is an individual item you can equip.
+A weapon inherits from exactly one independent type. Use tags or groups for broader categories. **Duplicate** creates an independent weapon that still follows the same type. See the [ownership rules, migration and example](item_definitions.md).
 
 Try linking a trait on Great Axe, then adding another in **Frostbite → Traits**. Later additions on Great Axe reach Frostbite alongside its own trait. Other axes do not gain Frostbite’s addition. The same trait granted twice is active once. Independent numerical modifiers can stack. Save keeps edits in the working library. Cancel discards the editor session. Publishing remains separate.
 
@@ -112,7 +114,7 @@ The [inheritance model](../../game_data/inheritance.gd) supports selected grants
 
 Let designers configure settings on the definition they are working on. Offer **Save as reusable…** when the same setup would help elsewhere. Use the same controls, data structure and validation for both workflows. Make the owner and the source of each inherited setting visible.
 
-The following ten rules guide the planned moveset workflow.
+Use these rules for direct and reusable assignment editing. The older Movesets inspector still provides its own controls over the same assignment data.
 
 1. Assign skills directly to supported slots on a weapon type.
 2. Allow slots to remain empty.
@@ -127,17 +129,17 @@ The following ten rules guide the planned moveset workflow.
 
 For example, Great Axe can assign Shaft Bash to Thrust directly. Frostbite can inherit that choice and change only Overhead. Selecting a reusable moveset should never silently discard those choices.
 
-### Link, copy and save as reusable
+### Inherit, keep locally and save as reusable
 
-Use these three actions consistently across Game Lab wherever a configuration can be reused. Name the settings being shared and explain what will follow future changes. The planned moveset workflow illustrates the difference.
+Choose a source in **Skills**. Turning inheritance off preserves the current assignments. Selecting a source again offers to keep local differences or take the source assignments.
 
 | Action | What happens | What changes later |
 |---|---|---|
-| Link moveset | Frostbite references the reusable Frost Warrior moveset. | Frostbite follows assignment changes in Frost Warrior except in slots with local overrides. |
-| Copy assignments | Winter’s Wrath takes Frostbite’s current assignments, including its custom Overhead skill, as its own settings. | Editing Frostbite or its moveset leaves the copied assignments alone. Both weapons still reference the same shared skills. |
+| Inherit skill assignments | Follow Great Axe or select an independent reusable moveset. | Future changes reach slots without local overrides. |
+| Turn inheritance off | Keep the current assignments on Frostbite. | The skills stay shared. Source changes no longer alter the assigned slots. |
 | Save as reusable moveset | Create a named, independent moveset from Frostbite’s current assignments. | The new moveset can be linked by other weapons. Creating it leaves Frostbite’s existing links intact unless the designer chooses to change them. |
 
-Use the same assignment data and validation for all three actions. Copying an individual weapon’s assignments never makes that weapon a parent. Keep character loadouts and temporary choices out of the saved defaults.
+The [assignment resolver](../../game_data/weapon_assignments.gd) separates slot settings and action adjustments from skills and animation overrides. Character loadouts stay separate.
 
 ### Inheritance across Game Lab
 
@@ -148,11 +150,11 @@ Choose the editing behaviour by asking how many values can occupy this particula
 | One value | Inherit from the source or override locally. Restore inheritance for this field alone. | Frostbite's base damage or the skill assigned to its thrust slot |
 | A collection | Keep inherited entries read-only. Disable or re-enable a grant locally without editing its source. Add independent local entries. | Available skills, traits, modifiers and effects |
 
-Show where each value comes from, what changed locally and the effective result. Before restoring inheritance, show what the current source would give. Changing Frostbite must leave Great Axes and other weapons alone. Re-enabling a grant keeps local entries, subject to the normal combination rules.
+Show where each value comes from, what changed locally and the effective result. Before restoring inheritance, show what the current source would give. Changing Frostbite must leave Great Axe and other weapons alone. Re-enabling a grant keeps local entries, subject to the normal combination rules.
 
-For example, if Great Axes changes from 100 to 117, an inheriting Frostbite follows it to 117. A local base damage override of 100 keeps the weapon at 100. Clearly distinguish an unsaved override in an open draft from one saved on the weapon. In the Calculation panel, explain the difference and show how restoring inheritance would change the total after modifiers. A pin keeps the selected weapon in view while the designer edits its source.
+For example, if Great Axe changes from 100 to 117, an inheriting Frostbite follows it to 117. A local base damage override of 100 keeps the weapon at 100. Clearly distinguish an unsaved override in an open draft from one saved on the weapon. In the Calculation panel, explain the difference and show how restoring inheritance would change the total after modifiers. A pin keeps the selected weapon in view while the designer edits its source.
 
-These are design rules for editor reviews. The current Calculation panel still labels the two results **Last saved** and **Current weapon**. It does not yet explain the cause of the difference.
+The [pinned result](../../docs/screenshots/game-lab-items-pinned.png) shows the current attack damage, a saved comparison when it differs, the source of base damage and the result of restoring an override. Previewing unfinished changes to a dependency remains optional.
 
 ### Inherited modifiers and traits
 
@@ -167,9 +169,9 @@ For a Frost Dagger with additive stacking, +20% inherited and +15% local give +3
 
 Existing shared entries and old assignment data can still load. The [modifier editor](modifier_editor_scope.md) creates local entries only. Test a new definition in a private draft before changing shared data.
 
-### Try the Iron Great Axe editor
+### Try the Frostbite editor
 
-Open [Game Data](../../docs/screenshots/game-lab-weapon-library.png) and choose **Items → Item definitions → Weapons**. The [weapon list and filters](../../docs/screenshots/game-lab-weapon-choose.png) open. Nothing is selected yet. Choose **Iron great axe** to [edit with the Field Guide](../../docs/screenshots/game-lab-weapon-navigation.png). The shortcut `godot --path . tools/game_lab/game_lab.tscn -- --iron-axe` skips both choices.
+Open **Game Data → Items → Item definitions → Weapons**. Choose **Frostbite**. The shortcut `godot --path . tools/game_lab/game_lab.tscn -- --frostbite` opens the same weapon. See [Skills](../../docs/screenshots/game-lab-items-skills.png) and the [pinned comparison](../../docs/screenshots/game-lab-items-pinned.png).
 
 - **Open Library** and **Choose a new weapon** are vertical strips on the far left. Hover to highlight a strip. Click anywhere on it to open or close its panel. Your draft, search, filters and list position stay in place.
 - Choose **Pin** at the top of a panel to keep it open after selection. You can [pin both panels](../../docs/screenshots/game-lab-weapon-both-pinned.png). **Unpin** restores automatic closing on the next selection. To [compare weapons](../../docs/screenshots/game-lab-weapon-navigation-filtered.png), pin **Weapons**, open **Damage** and choose Frostbite. The editor stays on Damage.
@@ -182,7 +184,7 @@ Open [Game Data](../../docs/screenshots/game-lab-weapon-library.png) and choose 
 
 - The fixed header names the owner. Green **Local** means the [weapon assignment](../../docs/screenshots/game-lab-weapon-scope.png). Amber **Shared** means the [source definition](../../docs/screenshots/game-lab-weapon-shared-edit.png). An effect stored inside a shared trait can affect every weapon using that trait.
 - Open **Scope ?** for a guide to the choices and a list of pending changes. Use **?** beside a choice for a shorter explanation. An override changes one value. A local proficiency copy stops following the whole level table. A trait variant adds a separate reusable trait. Disable or remove the original separately if both should not apply.
-- Open [Shared definitions](../../docs/screenshots/game-lab-weapon-shared.png) below the navigation. Choose **Great axes** to [inspect the type](../../docs/screenshots/game-lab-weapon-inspect.png). The count includes direct and indirect links. An override can keep an individual value unchanged. Inspection alone never enables editing. Where supported, choose **Edit shared definition** and confirm the named source to edit it. Other definitions have their full editor in Game Data.
+- Open [Shared definitions](../../docs/screenshots/game-lab-weapon-shared.png) below the navigation. Choose **Great Axe** to [inspect the type](../../docs/screenshots/game-lab-weapon-inspect.png). The count includes direct and indirect links. An override can keep an individual value unchanged. Inspection alone never enables editing. Where supported, choose **Edit shared definition** and confirm the named source to edit it. Other definitions have their full editor in Game Data.
 - **Apply to draft** in the type editor returns to the original draft. **Back** from a shared edit restores read-only inspection. The [pending changes](../../docs/screenshots/game-lab-weapon-pending.png) stay visible after you return to your weapon. Save once to keep everything or cancel to discard the entire draft.
 
 #### Change a modifier on one weapon
@@ -295,13 +297,13 @@ Run `godot --headless --path . --fixed-fps 60 --script tests/game_lab_weapon_des
 
 ### Create a weapon family
 
-Use search, wielding and combat method together in [Weapon types](../../docs/screenshots/game-lab-type-filters.png) or **Weapons**. A type that supports both grips matches either grip filter. The weapon list also filters by type, including its descendants. Try this example on a feature branch.
+Use search, wielding and combat method together in Weapon types or Weapons. A type that supports both grips matches either grip filter. The type filter matches only that direct type.
 
-1. Open **Game Data → Items → Base types → Weapon types → + Create weapon type**. Choose [how it is held and used](../../docs/screenshots/game-lab-wielding.png). Select both grips if the weapon can be used either way. Pick at least one combat method. Choose **Next**, name the type **Sword** and leave the parent empty.
+1. Create a proficiency named **Swords** under **Abilities → Weapon proficiencies**. Open **Items → Base types → Weapon types → + Create weapon type**. Choose at least one grip and combat method. Select **Next**, name the type **Sword** and choose **Swords**.
 2. Choose **Open type editor**. Select a group on the left and change its settings in the middle. The guide on the right explains each value. Set base damage to 40. In **Skills**, choose a shared moveset or link a skill. In **Animations**, check its motion and choose a variation where available. Use [**+ Property groups**](../../docs/screenshots/game-lab-property-groups.png) to show or hide optional settings. Hiding a group keeps its values. Click **Save weapon type**.
-3. Planning several scimitars? [Create another type](../../docs/screenshots/game-lab-weapon-type.png) called **Scimitar** and select **Sword** as its optional parent. Your grip and combat choices take priority. Save the type. For a single unusual sword you can skip this step and use Sword directly.
+3. Create **Scimitar** as a separate type. Select **Swords** if you want both types to share training. Set damage to 40 on Scimitar. Sharing proficiency leaves all weapon stats independent.
 4. Choose **Weapons → + Create weapon**. Point to a type in the [filtered picker](../../docs/screenshots/game-lab-new-weapon.png) to preview its stats, skills and rewards. Click **Scimitar** to open [Identity](../../docs/screenshots/game-lab-new-identity.png) and name the item **Iron Scimitar**. Creating a missing type from this picker opens the new weapon editor as soon as you save the type.
-5. You can keep all inherited settings or change any group in the [weapon editor](../../docs/screenshots/game-lab-weapon-editor.png). Try increasing damage to 45. **Create weapon** applies all groups together. Now change Sword damage to 42. The [individual weapon](../../docs/screenshots/game-lab-weapon-summary.png) keeps 45 until you choose **Restore base** on its damage field. It then follows the family again.
+5. You can keep all inherited settings or change any group in the [weapon editor](../../docs/screenshots/game-lab-weapon-editor.png). Try increasing damage to 45. **Create weapon** applies all groups together. Now change Scimitar damage to 42. The [individual weapon](../../docs/screenshots/game-lab-weapon-summary.png) keeps 45 until you choose **Restore base** on its damage field. It then follows the family again.
 
 **Cancel** discards the current editor session. Each saved weapon or type is one **Undo** step in the editor. A type saved while creating a weapon remains available if you cancel the weapon. Choose **Save all** after Undo or Redo to keep that change.
 
@@ -316,16 +318,16 @@ Open **Game Data → Abilities → Proficiency** or run `godot --path . tools/ga
 1. Select [Standard weapons](../../docs/screenshots/game-lab-proficiency.png). Try **Generate example** with a score of 10 for one random skill or 90 for three. This preview uses the profile’s pool. The preview in a weapon editor also checks the weapon’s own pool and excludes moves it already has.
 2. Choose **+ New** for a fresh profile or **Duplicate** to start with an existing one. In [Edit profile](../../docs/screenshots/game-lab-edit-profile.png), select a level on the left. Give it a name, minimum score and number of random skills. Add levels between the existing scores or above the top one. The first level starts at zero. Only the highest level reached grants rewards. Add guaranteed skills to each level that should grant them.
 3. In [Game Data → Abilities → Skill pools](../../docs/screenshots/game-lab-skill-pools.png), create a pool or choose one. Use **+ Link** to add eligible skills. A weight of 80 gives a skill twice the chance of a skill weighted 40 on the next draw. Zero excludes it. **Reset** follows the parent pool or the skill’s AI weight. A skill can appear in multiple pools. The main pool takes priority, followed by extra pools in the displayed order. Each skill can be granted only once.
-4. Choose **Weapons → Iron great axe → Proficiency**. The weapon follows its type until you pick another profile or pool. A weapon pool replaces the profile’s main pool. Extra pools still apply at their chosen levels. To change shared levels, open **Shared definitions**, inspect the profile and confirm **Edit shared definition**. [Customise locally](../../docs/screenshots/game-lab-weapon-rules.png) copies the full level table for this weapon or type and descendants that follow it. **Restore inherited rules** removes the copy. **Restore base** separately resets the profile or pool selection.
+4. Choose **Weapons → Frostbite → Proficiency**. The weapon follows its type until you pick another profile or pool. A weapon pool replaces the profile’s main pool. Extra pools still apply at their chosen levels. To change shared levels, open **Shared definitions**, inspect the profile and confirm **Edit shared definition**. [Customise locally](../../docs/screenshots/game-lab-weapon-rules.png) copies the full level table for this weapon or type and descendants that follow it. **Restore inherited rules** removes the copy. **Restore base** separately resets the profile or pool selection.
 5. Apply changes in the level editor, then **Save weapon** or **Save weapon type** to commit all changes made from that editor together. **Cancel** in the weapon editor discards the entire session, including staged profile changes. The editor saves the weapon and its changed profiles together.
 
-Under [Characters → Proficiency](../../docs/screenshots/game-lab-type-scores.png), set a score from 0 to 100 for each exact weapon type. A new type starts at zero even if it inherits its moveset from another type. Erik can train Great axes to 95 while Heavy great axes stays at 10. Iron great axe and Frostbite both use his Great axes score. To give Frostbite different rewards, choose a profile and pool on that weapon alone. A separate mastery track for individual weapons remains an idea.
+Under **Characters → Proficiency**, set a score from 0 to 100 for each proficiency. Erik starts with 90 in Great Axes. Weapons sharing that proficiency use the same score. A different proficiency starts at zero and the weapon remains usable. A reward profile can change what a score grants without changing which score is used.
 
 ## Browse and assign great axe animations
 
 Open **Game Data → Abilities → Animations** or start the scene with `godot --path . tools/game_lab/game_lab.tscn -- --animations`. Search for a motion or filter by category. The [library](../../docs/screenshots/game-lab-library.png) groups 16 existing controller variations into light attacks, heavy attacks, secondary attacks and defence. Select a record to see its ID, underlying controller, timing and linked skills and weapons. Renaming a record keeps its ID. **Preview in Actions** shows the shared motion. The animation button in Actions returns to that record.
 
-1. Choose **Weapons → Iron great axe → Library tools → Moveset → Heavy attack**. Under **Animation**, pick **Heavy diagonal**. Under [Animation variation](../../docs/screenshots/game-lab-variation.png), pick **Explosive diagonal**. Each playback uses this fixed choice.
+1. Choose **Weapons → Frostbite → Library tools → Moveset → Heavy attack**. Under **Animation**, pick **Heavy diagonal**. Under [Animation variation](../../docs/screenshots/game-lab-variation.png), pick **Explosive diagonal**. Each playback uses this fixed choice.
 2. Select **Heavy overhead** instead. It has a single version, so the variation list disappears. Damage, cost, effects and explicit phase changes stay with the skill. Check the grip, weapon path, hit window and next attack after changing a motion.
 3. **Restore base** beside the animation removes just this choice. In **Skills**, a change updates every inheriting user of the skill. **Weapon types** sets a family default, and **Weapons** sets a local exception. **Save as draft** keeps the result for later sessions.
 
@@ -340,8 +342,8 @@ Importing a version 1 draft adds the extra built-in variations to the converted 
 
 ## Try changing one axe and a whole family
 
-1. Open **Game Data → Items → Item definitions → Weapons → Executioner’s great axe → Library tools → Moveset**. Select **Heavy attack**. The weapon deals 180% of its 120 base damage, spends 30 stamina and has a 20% chance to cause bleeding. The axe trades Shaft bash for Execution.
-2. Select **Edit base** to reach **Heavy great axes**. Change Preparation to 250 ms, then use **Back**. The axe inherits the new time and keeps its damage, stamina and bleed rules. Iron and steel axes belong to another branch.
+1. Open **Game Data → Items → Item definitions → Weapons → Frostbite → Library tools → Moveset**. Select **Heavy attack**. Check its source and action settings.
+2. Select **Edit base** to reach **Great Axe**. Change Preparation, then use **Back**. Frostbite inherits the new time unless it has its own override.
 3. Type **140** in Damage to make this weapon’s Heavy attack deal 140% of its base damage. **Restore base** removes the local value and follows future changes again. Hover over the field to see which other weapons follow it. An older draft can show **Saved rule**. Its calculated value is shown and the rule stays intact until you change that field. Modifiers and effects still offer arithmetic operations.
 4. **Replace** assigns another skill to a slot. **Remove** hides it on this branch. **Restore slot** drops that local change. **Detach** copies the effective skill and freezes the six phase lengths. Linked animations, modifiers and effects can still be shared. **References** shows incoming and outgoing links. A definition in use must be unlinked before deletion.
 5. Use **Preview** to check the animation and stamina timeline. In **Playtest** turn off unlimited stamina and dummy health to see the costs and damage. Use **Tuning** for the detailed combat and NPC editors. See the [beta controls](../combat_lab_beta/README.md) for movement and camera controls.
@@ -350,10 +352,10 @@ Open **Extend** or **Full screen** and hover over a property for its meaning, so
 
 ## Choose what Actions edits
 
-- From **Actions**, select **Weapons → Great axes → Iron great axe**. Click a move or choose **Edit weapon**. You can also choose a weapon and move under **Game Data → Moveset** and click **Open in Actions**.
-- To edit a family, choose **Change**, select **Great axes**, leave the weapon blank and click **Edit shared type**. Check the names in the preview first. The type supplies defaults to its descendants. A local value takes priority for that field.
-- Expand a group or search by name, group or status. **Inherited** follows a parent, **Changed** has local edits and **Local** is an added or replaced skill. Heavy attack and Execution on the Executioner’s great axe can use the same clip and have different timings. Removed actions stay in the Game Data moveset for restoration.
-- **Save changes** writes the edited definitions to project files. **Cancel** returns to the last applied values. **Save all** in Actions applies pending changes and writes all open edits to the project. Use **Game Data → Moveset → Restore slot** to drop all local changes to a slot, including timing and cancellation. Restoring a locally added slot removes it.
+- From **Actions**, select **Weapons → Great Axe → Frostbite**. Click a move or choose **Edit weapon**. You can also choose a weapon and move under **Game Data → Moveset** and click **Open in Actions**.
+- To edit a family, choose **Change**, select **Great Axe**, leave the weapon blank and click **Edit shared type**. Check the names in the preview first. The type supplies defaults to each weapon of this type. A local value takes priority for that field.
+- Expand a group or search by name, group or status. **Inherited** follows a parent, **Changed** has local edits and **Local** is an added or replaced skill. Heavy attack and Frost nova on Frostbite can use the same clip and have different timings. Removed actions stay in the Game Data moveset for restoration.
+- **Save changes** writes the edited definitions to project files. **Cancel** returns to the last applied values. **Save all** in Actions applies pending changes and writes all open edits to the project. Use **Game Data → Moveset → Restore slot** to drop the local assignment and its animation override. Reset timing and cancellation separately in Actions. Restoring a locally added slot removes it.
 - Phases, hit and combo windows and cancellation settings follow the selected action. Opening a shared skill or animation directly edits its shared motion. The global input buffer remains under **Game Data → Mechanics → Combat rules**. Preview speed and grip stay in local lab settings. The standalone Combat Lab beta keeps its own preset controls.
 
 ## Build a character
@@ -361,7 +363,7 @@ Open **Extend** or **Full screen** and hover over a property for its meaning, so
 - In **Characters**, select Gruk and choose **Inspect**. Orc and Strong each grant five Strength. Carry capacity becomes 20 + 3 × 20 = 80. Switch to 20% health to inspect the conditional Berserker speed bonus.
 - Equip the Ring of Endurance to get 10 stamina on a successful parry. Unequip it to remove that benefit. An effect linked through several sources is triggered once per event. Distinct modifiers from separate equipped sources can stack.
 - Choose a consumable and press **U** during Playtest. Try a health potion after taking damage or use the potion of haste for a four-second speed boost. The lab permits repeated use without managing an inventory.
-- **Generate fighter** copies the selected template, chooses a seed and personality, and draws techniques without replacement from its proficiency pool. Set the [equipped type’s score](../../docs/screenshots/game-lab-character-proficiency.png) just below Weapon on the character template. Without a profile or local rules, the weapon grants no extra skills. Generated skills stay with that fighter. Editing a profile affects future draws. In Sparring the template supplies the player's axe and pools. Its behaviour settings tune the opposing knight. An explicit behaviour profile takes priority over the blend of weapon, class, subclass and race. Personality adjusts pressure, reaction, accuracy and parry.
+- **Generate fighter** copies the selected template, chooses a seed and personality, and draws techniques without replacement from its proficiency pool. Set the [equipped proficiency’s score](../../docs/screenshots/game-lab-character-proficiency.png) just below Weapon on the character template. Without a profile or local rules, the weapon grants no extra skills. Generated skills stay with that fighter. Editing a profile affects future draws. In Sparring the template supplies the player's axe and pools. Its behaviour settings tune the opposing knight. An explicit behaviour profile takes priority over the blend of weapon, class, subclass and race. Personality adjusts pressure, reaction, accuracy and parry.
 - **Game NPCs** opens the separate catalog of game actors. Combat templates share the Warrior preview rig. They do not spawn new actors in the world.
 
 ## Stats on weapons, characters and skills (RPG-154)
@@ -647,7 +649,7 @@ Two branches adding weapons write different files. If two designers independentl
 
 1. Choose **Save draft** to keep unfinished work or **Save as complete** to confirm the current values, including defaults. The older inspection tools can also open a detailed value review.
 2. Select **Review values**. Check a property, a group or the entire definition. **Select defaults** selects suggested values for review, including intentional zeroes. **Confirm selected** records approval without creating overrides. Fix missing requirements in the draft. A confirmed definition can still have publication status **Draft**.
-3. On the first review of the retained library, **Initial review** offers the existing 109 definitions together. Expand each entry to inspect the values. **Select all** includes all eligible pending values, including defaults. Confirm only the ones you want. Opening the library never approves anything. Later, **Review library** opens the same controls for the saved library.
+3. On the first review of the retained library, **Initial review** offers the existing definitions together. Expand each entry to inspect the values. **Select all** includes all eligible pending values, including defaults. Confirm only the ones you want. Opening the library never approves anything. Later, **Review library** opens the same controls for the saved library.
 4. Choose **Review publication…** to compare the saved entry with the published one. **Include required changes** adds the proposed prerequisites to the preview. Check every path and review any pending values. Published dependencies with private edits keep their published versions unless explicitly included.
 5. Check affected entries, old and new values and unchanged references. **Publish selected** approves matching inherited and calculated changes and applies the selection together. If another editor changed files, reload and review again. Restart the game to use the published files.
 

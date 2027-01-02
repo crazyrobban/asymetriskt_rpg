@@ -21,7 +21,7 @@ func evaluate(expr: String) -> Dictionary:
 
 
 func _initialize() -> void:
-	check(book.read_file(Book.Project.ROOT), "Load original library")
+	book.install(preload("res://tests/game_lab_fixtures.gd").library().snapshot())
 	book.store = Book.Project.new()
 	var expected := [20,120,150,60,48,100,110,10,121,10 * log(10),25,70,20,15]
 	for i in F.TEMPLATES.size():

@@ -18,7 +18,7 @@ func _initialize() -> void:
 func setup_library(lab, path: String, with_armour := false) -> void:
 	lab.local_path = path + ".json"
 	lab.library_path = path + "-" + lab.book.Ids.fresh()
-	var fixture = lab.bridge.Book.new()
+	var fixture = preload("res://tests/game_lab_fixtures.gd").library()
 	if with_armour: preload("res://tests/game_lab_fixtures.gd").add_armour(fixture)
 	check(fixture.save_file(lab.library_path), "Create isolated project files " + fixture.error)
 
@@ -243,7 +243,7 @@ func editor_checks(lab) -> void:
 	lab.tabs[0].pressed.emit()
 	check(browser.choosing and not beta.visible and browser.open_weapon.disabled and browser.open_type.disabled, "Actions requires a choice")
 	select_option(browser.type_field, browser.types.find("great_axe"))
-	check(browser.weapons.has("executioner") and browser.open_weapon.disabled, "Includes subtypes without selecting an item")
+	check(not browser.weapons.has("executioner") and browser.open_weapon.disabled, "Only the exact type is shown")
 	select_option(browser.weapon_field, browser.weapons.find("iron_axe"))
 	check(browser.open_type.disabled and not browser.open_weapon.disabled, "Selecting a weapon locks shared editing")
 	await capture("game-lab-picker")
@@ -276,9 +276,10 @@ func editor_checks(lab) -> void:
 	check(book.slots("steel_axe").heavy.fields.preparation == 260 and book.slots("iron_axe").heavy.fields.preparation == 211, "Local timing survives a shared edit")
 	var affected = book.affected_weapons("great_axe", "heavy", "preparation")
 	check("steel_axe" in affected and "iron_axe" not in affected, "Only inheriting weapons listed")
+	var original_heavy: int = book.slots("executioner").heavy.fields.preparation
 	lab._pick("executioner", "heavy")
 	check(browser.buttons.has("execution") and not browser.buttons.has("bash"), "Added and removed actions")
-	check(rig.tuning.values.parry_heavy_pct == 65, "Inherited cancellation")
+	check(rig.tuning.values.parry_heavy_pct == 40, "Independent type keeps its own cancellation")
 	browser.buttons.execution.pressed.emit()
 	check(lab.bridge.by_id[rig.Action.HEAVY] == "execution" and rig.edit_title == "Execution", "Two actions with one clip")
 	rig.tuning.profiles[1][0] = 333
@@ -290,7 +291,7 @@ func editor_checks(lab) -> void:
 	lab._save_draft()
 	check(d.baseline == book.data(), "Action header saves the open draft")
 	browser.buttons.heavy.pressed.emit()
-	check(book.slots("executioner").execution.fields.preparation == 333 and rig.tuning.profiles[1][0] == 260, "Shared clips have separate edits")
+	check(book.slots("executioner").execution.fields.preparation == 333 and rig.tuning.profiles[1][0] == original_heavy, "Shared clips have separate edits")
 	lab._pick("frost", "frost_nova")
 	check(browser.buttons.has("frost_nova") and browser.buttons.has("heavy"), "Unique attack alongside standard heavy")
 	lab.go(2)
@@ -304,10 +305,10 @@ func editor_checks(lab) -> void:
 	d.move = "heavy"
 	d.details()
 	var spin = d.body.find_children("*", "SpinBox", false, false)[0]
-	check(spin.value == 125 and book.rows.iron_axe.moves.heavy.patch.damage_scale[0] == "Multiply", "Show result and keep saved rule")
+	check(spin.value == 125 and book.rows.iron_axe.action_settings.heavy.patch.damage_scale[0] == "Multiply", "Show result and keep saved rule")
 	check(d.body.find_children("*", "OptionButton", false, false).is_empty(), "No arithmetic selector for weapon damage")
 	spin.value = 140
-	check(book.rows.iron_axe.moves.heavy.patch.damage_scale == ["Override", 140.0] and book.slots("steel_axe").heavy.fields.damage_scale == 100, "Typed values stay local")
+	check(book.rows.iron_axe.action_settings.heavy.patch.damage_scale == ["Override", 140.0] and book.slots("steel_axe").heavy.fields.damage_scale == 100, "Typed values stay local")
 	for button in d.body.get_children():
 		if button is Button and button.text == "Restore base":
 			button.pressed.emit()

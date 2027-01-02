@@ -38,7 +38,7 @@ static func extend(kind: String, fields: Dictionary) -> void:
 				"grants":[[], "@Skills"], "requirements":[[], "@Conditions"], "ammunition":["","@Selections"]
 			})
 			for slot in SLOTS:
-				fields["slot_" + slot] = ["Enabled", ["Enabled","Disabled","Locked"]]
+				fields["slot_" + slot] = ["Enabled", ["Enabled","Disabled"]]
 				fields["unlock_" + slot] = ["","@Conditions"]
 		"Materials":
 			fields.weight_factor = [1.0,0.01,100,0.01,"×"]

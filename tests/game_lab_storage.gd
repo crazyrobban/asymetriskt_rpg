@@ -26,6 +26,7 @@ func run() -> void:
 		check(project.data() == book.data(), "Exact starter definitions, UUIDs and links")
 		for key in book.ids("Weapons"):
 			check(project.slots(key) == book.slots(key) and project.slots(key).keys() == book.slots(key).keys(), "Axe moves and order")
+	preload("res://tests/game_lab_fixtures.gd").add_examples(book)
 	var uuid_set := {}
 	for key in book.rows:
 		var uuid: String = book.rows[key].uuid
@@ -78,10 +79,10 @@ func round_trip(book: Book, piece: String, one: String) -> void:
 	check(disk.bound == records.executioner.uuid, "Bound weapon uses UUID")
 	check(records[piece].fields.material == records[one].uuid and records[piece].parent == records.mail.uuid, "Armour links and parent")
 	check(records.hero.fields.armour == [records[piece].uuid] and records.hero.note == "heavy", "References migrate, free text stays intact")
-	check(records.erik.scores.has(records.great_axe.uuid) and records.mastery.weights.has(records.execution.uuid), "Keyed proficiency and weight links")
+	check(records.erik.scores.has(records.great_axe_training.uuid) and records.mastery.weights.has(records.execution.uuid), "Keyed proficiency and weight links")
 	check(records.heavy_profile.levels[3].always == [records.crushing_strike.uuid], "Proficiency level links")
 	check(records.iron_axe.moves.heavy.for_skill == records.heavy.uuid and records.iron_axe.moves.heavy.motion == records.greataxe_heavy_1.uuid, "Motion and associated skill")
-	check(records.axe_set.moves.heavy.skill == records.heavy.uuid and records.executioner.moves.heavy.patch.effects[1] == [records.dot_bleed.uuid], "Slot name, skill and patch")
+	check(records.axe_set.moves.heavy.skill == records.heavy.uuid and records.executioner.action_settings.heavy.patch.effects[1] == [records.dot_bleed.uuid], "Slot name, skill and patch")
 	var copy := Book.new()
 	check(copy.read_file(profile) and copy.data() == snapshot, "Round trip all definitions and references")
 	check(copy.slots("iron_axe").keys() == book.slots("iron_axe").keys(), "Preserve slot order")
@@ -169,7 +170,7 @@ func backup_import(book: Book, piece: String, one: String) -> void:
 	var base := root_path + "-backup"
 	lab.local_path = base + ".json"
 	lab.library_path = base + "-project"
-	check(Book.new().save_file(lab.library_path), "Isolated project library")
+	check(preload("res://tests/game_lab_fixtures.gd").library().save_file(lab.library_path), "Isolated project library")
 	lab.project_path = base + "-published.tres"
 	lab.tuning_path = base + ".cfg"
 	check(book.save_file(lab.project_path), "Published fixture")

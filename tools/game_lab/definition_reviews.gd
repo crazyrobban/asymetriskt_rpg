@@ -186,6 +186,7 @@ static func describe(book: Book, row: Dictionary) -> Dictionary:
 		for factor in S.Armour.FACTORS:
 			_add(fields, "protection / " + factor, S.Armour.protection(data, factor), "Calculated", "Calculated")
 	if kind in S.TYPES:
+		missing.append_array(Book.Assignments.issues(book,id))
 		var slots := book.slots(id)
 		if kind == "Weapons":
 			if not book.type_of(id): missing.append("Choose a weapon type")
@@ -196,7 +197,7 @@ static func describe(book: Book, row: Dictionary) -> Dictionary:
 			values.skill = book.record(move.skill).uuid
 			values.tuning = move.tuning
 			_add(fields, "attack / " + slot, values, "Calculated", "Calculated")
-	for key in ["scores", "levels", "weights", "tuning", "moves", "slot_order", "local_entries", "entries"]:
+	for key in ["scores", "levels", "weights", "tuning", "moves", "action_settings", "slot_order", "local_entries", "entries"]:
 		if row.has(key): _add(fields, key, row[key], "Configuration")
 	return report
 

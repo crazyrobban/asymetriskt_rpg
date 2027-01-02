@@ -99,6 +99,8 @@ func run() -> void:
 	d.move = "heavy"
 	d.replace_slot("overhead", false)
 	check(not control(d, "MotionVariation") and book.slots("iron_axe").heavy.fields.animation == "overhead_motion", "Replacement clears the previous variation")
+	check(not book.validate().is_empty(),"Reject the same Overhead skill in two active slots")
+	book.rows.iron_axe.moves.erase("heavy")
 	d.browse("Animations")
 	d.intent = "New"
 	d.input.text = "My custom diagonal"

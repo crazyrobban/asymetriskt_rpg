@@ -7,7 +7,7 @@ const Catalog := preload("res://tools/game_lab/weapon_effect_catalog.gd")
 
 
 func penetration_checks() -> void:
-	var book := Book.new()
+	var book := preload("res://tests/game_lab_fixtures.gd").library()
 	for kind in ["Weapons","Weapon types"]:
 		for field in ["armour_penetration","flat_penetration","penetration"]:
 			check(not book.properties(kind).has(field),"No direct "+field+" on "+kind)
@@ -23,7 +23,7 @@ func penetration_checks() -> void:
 	var steel: Dictionary = Design.damage(book,"steel_axe").penetration
 	check(iron.size()==1 and iron.values()[0].points==9 and iron.values()[0].target=="Armour","Local points replace inherited points and zero suppresses inherited percent")
 	check(steel.size()==2 and steel.values().any(func(e): return e.percent==15) and steel.values().any(func(e): return e.points==5),"Other axes inherit the original amounts")
-	var restored := Book.new()
+	var restored := preload("res://tests/game_lab_fixtures.gd").library()
 	var codec := Book.Ids.new()
 	check(restored.restore_data(codec.encode(book.data())) and Design.damage(restored,"iron_axe").penetration==iron,"Converted values survive reload once")
 	check(restored.restore_data(old) and restored.rows==book.rows,"Migration uses the same identities every time")
@@ -51,7 +51,7 @@ func penetration_checks() -> void:
 
 
 func thrust_checks() -> void:
-	var book := Book.new()
+	var book := preload("res://tests/game_lab_fixtures.gd").library()
 	check(book.values("bash").fits_thrust and Design.skill_issue(book,"iron_axe","thrust","bash").is_empty(),"Shaft bash fits Thrust")
 	var attack: Dictionary = book.slots("iron_axe").thrust
 	check(attack.skill=="bash" and attack.fields.clip=="Bash" and attack.fields.animation=="bash_motion","Thrust keeps the dedicated shaft bash motion")
@@ -76,7 +76,7 @@ func thrust_checks() -> void:
 func model_checks() -> void:
 	thrust_checks()
 	penetration_checks()
-	var book := Book.new()
+	var book := preload("res://tests/game_lab_fixtures.gd").library()
 	var weapon := "iron_axe"
 	var iron := book.create("Materials","Test iron")
 	book.edit_field(iron,"weight_factor",0.5)
@@ -290,7 +290,7 @@ func scope_checks(b, book: Book) -> void:
 
 
 func modifier_checks(builder) -> void:
-	var book := Book.new()
+	var book := preload("res://tests/game_lab_fixtures.gd").library()
 	var b = builder.get_script().new()
 	root.add_child(b)
 	var initial := book.snapshot()
@@ -386,7 +386,7 @@ func modifier_checks(builder) -> void:
 
 
 func modifier_picker_checks(builder) -> void:
-	var book := Book.new()
+	var book := preload("res://tests/game_lab_fixtures.gd").library()
 	var b = builder.get_script().new()
 	root.add_child(b)
 	b.start(book,"Weapons","iron_axe")
@@ -463,7 +463,7 @@ func modifier_picker_checks(builder) -> void:
 
 
 func modifier_settings_checks(builder) -> void:
-	var book := Book.new()
+	var book := preload("res://tests/game_lab_fixtures.gd").library()
 	var stat := Book.Owners.register_field(book,"Weapons","base_damage")
 	var group := book.create("Stacking groups","Weapon damage bonuses")
 	book.rows[group].fields = {"stat":stat,"basis":"Percent","direction":"Increase","method":"Add together","capped":true,"strength_cap":25}
@@ -543,7 +543,7 @@ func modifier_settings_checks(builder) -> void:
 
 
 func damage_range_checks(builder) -> void:
-	var book := Book.new()
+	var book := preload("res://tests/game_lab_fixtures.gd").library()
 	var b = builder.get_script().new()
 	root.add_child(b)
 	var frost := book.create("Traits","Ice edge")
@@ -596,7 +596,7 @@ func damage_range_checks(builder) -> void:
 
 
 func shared_damage_checks(builder) -> void:
-	var book := Book.new()
+	var book := preload("res://tests/game_lab_fixtures.gd").library()
 	var b = builder.get_script().new()
 	root.add_child(b)
 	var heavy := book.create("Traits","Heavy Hitter")
@@ -660,7 +660,7 @@ func shared_damage_checks(builder) -> void:
 	b.fields[field].value = 15
 	b.fields["confirm_"+key].pressed.emit()
 	b.next_button.pressed.emit()
-	var saved := Book.new()
+	var saved := preload("res://tests/game_lab_fixtures.gd").library()
 	check(not b.visible and saved.restore_data(Book.Ids.new().encode(book.data())),"Save and reopen shared damage")
 	for page in ["Damage","Stats"]:
 		b.start(saved,"Weapons","iron_axe")
@@ -682,7 +682,7 @@ func shared_damage_checks(builder) -> void:
 
 
 func stats_checks(builder) -> void:
-	var book := Book.new()
+	var book := preload("res://tests/game_lab_fixtures.gd").library()
 	var b = builder.get_script().new()
 	root.add_child(b)
 	var damage := Book.Owners.register_field(book,"Weapons","base_damage")
@@ -783,7 +783,7 @@ func stats_checks(builder) -> void:
 	b.fields.confirm_base_base_damage.pressed.emit()
 	b.next_button.pressed.emit()
 	check(not b.visible,"Save the Stats draft")
-	var saved := Book.new()
+	var saved := preload("res://tests/game_lab_fixtures.gd").library()
 	check(saved.restore_data(Book.Ids.new().encode(book.data())),"Reload the saved stats")
 	b.start(saved,"Weapons","iron_axe")
 	b.open_group("Stats")
@@ -842,7 +842,7 @@ func run() -> void:
 	check(b.work.slots("iron_axe").thrust.source=="axe_set","Reset restores the moveset assignment")
 	b.fields.open_thrust.pressed.emit()
 	b.fields.open_overhead.pressed.emit()
-	select_text(b.fields.slot_overhead,"Disabled")
+	b.fields.slot_overhead.button_pressed = false
 	check(b.work.slots("iron_axe",true).overhead.removed and not b.work.slots("iron_axe").has("overhead"),"Disabled slot retains skill")
 	b.fields.off_slots.pressed.emit()
 	b.fields.reset_state_overhead.pressed.emit()
@@ -907,7 +907,7 @@ func run() -> void:
 	review.accept()
 	check(not review.dialog.visible,"Save selected related definitions "+review.notice.text)
 	b.cancel()
-	var reopened := Book.new()
+	var reopened := preload("res://tests/game_lab_fixtures.gd").library()
 	check(reopened.read_file(lab.library_path),"Reopen "+reopened.error)
 	check(reopened.values("iron_axe").traits==["winter_edge_ii"],"Assignment saved")
 	check(reopened.values("winter_edge_ii").effects==["fx_freeze"],"Shared link survived")

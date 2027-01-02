@@ -139,10 +139,14 @@ func _convert(row: Dictionary) -> void:
 			error = "Invalid proficiency level"
 			return
 		for field in ["always", "pools"]: level[field] = _many(level.get(field))
-	for move in row.moves.values():
+	if not row.get("action_settings",{}) is Dictionary:
+		error = "Invalid action settings"
+		return
+	for move in row.moves.values()+row.get("action_settings",{}).values():
 		if not move is Dictionary or not move.get("patch", {}) is Dictionary:
 			error = "Invalid move"
 			return
+		if move.has("variations"): move.variations = _many(move.variations)
 		for field in ["skill", "motion", "for_skill"]:
 			if move.has(field): move[field] = _one(move[field])
 		for key in move.get("patch", {}):

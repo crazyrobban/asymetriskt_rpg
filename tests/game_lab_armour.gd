@@ -128,7 +128,7 @@ func run() -> void:
 	check(totals.armour == 80 and totals.weight == 10 and totals.noise == 40 and totals.magic_resist == 15 and totals.strength == 10, "Equipped armour in Inspect")
 	check("parry_energy" in stats.active_links, "Material effect reaches wearer")
 	d.save_profile()
-	var loaded = lab.bridge.Book.new()
+	var loaded = preload("res://tests/game_lab_fixtures.gd").library()
 	check(loaded.read_file(lab.library_path) and loaded.values(piece).pierce_factor == 140, "Draft persists")
 	for kind in ["Armour types", "Materials"]:
 		d.browse(kind)

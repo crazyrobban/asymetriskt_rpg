@@ -2,7 +2,7 @@ extends RefCounted
 ## Record format is independent of the version 7 snapshot container.
 ## Upgrade owned dictionaries only. Stores compare upgraded records so loading
 ## or saving another definition never rewrites an untouched legacy file.
-const CURRENT := 11
+const CURRENT := 12
 
 
 static func upgrade(record: Dictionary) -> String:
@@ -44,5 +44,7 @@ static func upgrade(record: Dictionary) -> String:
 				order[order.find("bash")] = "thrust"
 			moves.erase("bash")
 			record.slot_order = order
+	# v12 resolves assignment patches after UUID conversion and slot ordering.
+	# Equipment links and training identities require explicit project migration.
 	record.schema_version = CURRENT
 	return ""

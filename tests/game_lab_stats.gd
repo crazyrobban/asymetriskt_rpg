@@ -33,7 +33,7 @@ const Stats := preload("res://game_data/character_stats.gd")
 
 
 func _initialize() -> void:
-	check(book.read_file(Book.Project.ROOT), "Read the baseline")
+	book.install(preload("res://tests/game_lab_fixtures.gd").library().snapshot())
 	book.store = Book.Project.new()
 	service.open(snapshot)
 	var original := book.snapshot()

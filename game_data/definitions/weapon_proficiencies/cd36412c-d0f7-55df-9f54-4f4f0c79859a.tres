@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "great_axe_training",
+"kind": "Weapon proficiencies",
+"moves": {},
+"note": "",
+"parent": "",
+&"schema_version": 12,
+"title": "Great Axes",
+&"uuid": "cd36412c-d0f7-55df-9f54-4f4f0c79859a"
+}

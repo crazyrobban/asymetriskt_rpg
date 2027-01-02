@@ -106,6 +106,7 @@ static func skill_issue(book, weapon: String, slot: String, skill: String) -> St
 	if weapon not in data.always_include and data.weapon_selection:
 		var result: Dictionary = book.Selections.check(book, data.weapon_selection, weapon, {})
 		if result.state != "Applied": return result.reason
+	if slot not in Gear.SLOTS: return ""
 	if Gear.SLOTS.keys().any(func(k): return data["fits_" + k]):
 		if not data.get("fits_" + slot, false): return "Incompatible attack slot"
 	elif slot != "special" and clip.to_lower() != slot:
@@ -122,9 +123,6 @@ static func problem(book, weapon: String, data: Dictionary) -> String:
 		if item.damage_rule=="Add damage" and (item.damage_amount < 0 or (item.damage_max and item.damage_max < item.damage_amount)):
 			return book.title(key)+" · Check the damage range."
 		if check.errors: return book.title(key) + " · " + check.errors.front()
-	for key in Gear.SLOTS:
-		if data["slot_" + key] == "Locked" and not data["unlock_" + key]:
-			return book.title(weapon) + " · Choose an unlock condition for " + Gear.SLOTS[key]
 	return ""
 
 

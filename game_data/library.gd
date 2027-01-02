@@ -1,5 +1,6 @@
 extends Resource
 ## Authoring data only. Current health, timers and stacks live on each combatant.
+const Assignments := preload("res://game_data/weapon_assignments.gd")
 const Weapons := preload("res://game_data/weapon_design.gd")
 const Tags := preload("res://game_data/tag_library.gd")
 const Timing := preload("res://game_data/condition_timing.gd")
@@ -100,29 +101,21 @@ func stat_ids() -> Array:
 
 
 func weapon_types(exclude := "") -> Array:
-	var result := []
-	var types := ids("Weapon types")
-	_append_types(result, types, "", exclude)
-	return result
-
-
-func _append_types(result: Array, types: Array, parent: String, exclude: String) -> void:
-	for id in types:
-		if id == exclude or rows[id].parent != parent: continue
-		result.append(id)
-		_append_types(result, types, id, exclude)
+	return ids("Weapon types").filter(func(key): return key != exclude)
 
 
 func type_of(weapon: String) -> String:
-	# A type may inherit properties from another type, but never its training.
-	var chain := lineage(weapon)
-	chain.reverse()
-	for key in chain:
-		if rows[key].kind == "Weapon types": return key
-	return ""
+	var row: Dictionary = rows.get(weapon,{})
+	if row.get("kind") == "Weapon types": return weapon
+	return row.parent if row.get("kind") == "Weapons" else ""
+
+
+func training_for(weapon: String) -> String:
+	return rows.get(type_of(weapon),{}).get("fields",{}).get("training","")
 
 
 func proficiency(actor: String, type_id: String) -> int:
+	if rows.get(type_id,{}).get("kind") == "Weapon types": type_id = training_for(type_id)
 	var points := 0
 	for key in lineage(actor):
 		points = int(rows[key].get("scores", {}).get(type_id, points))
@@ -130,7 +123,7 @@ func proficiency(actor: String, type_id: String) -> int:
 
 
 func type_label(id: String) -> String:
-	return "    ".repeat(maxi(0, lineage(id).size() - 1)) + title(id)
+	return title(id)
 
 
 func record(id: String) -> Dictionary:
@@ -223,8 +216,9 @@ func origin(id: String, key: String) -> String:
 
 
 func compatible(kind: String, parent: String) -> bool:
-	if parent == "": return true
-	return rows.has(parent) and (rows[parent].kind == kind or (kind == "Weapons" and rows[parent].kind == "Weapon types"))
+	if kind == "Weapons": return rows.get(parent,{}).get("kind") == "Weapon types"
+	if kind in ["Weapon types","Movesets","Weapon proficiencies"]: return parent.is_empty()
+	return parent == "" or rows.get(parent,{}).get("kind") == kind
 
 
 func unique_key(caption: String) -> String:
@@ -244,6 +238,9 @@ func unique_key(caption: String) -> String:
 
 func create(kind: String, name_text: String, copy := "", parent := "") -> String:
 	var caption := name_text.strip_edges()
+	if copy:
+		if rows.get(copy,{}).get("kind") != kind: return ""
+		parent = rows[copy].parent
 	if kind not in S.KINDS or caption.is_empty() or caption.length() > 55 or not compatible(kind, parent): return ""
 	if kind == "Tags" and Tags.duplicate_name(self, caption): return ""
 	var id := unique_key(caption)
@@ -255,6 +252,9 @@ func create(kind: String, name_text: String, copy := "", parent := "") -> String
 	rows[id].title = caption
 	Ids.stamp(rows[id])
 	_stat_count = -1
+	if kind == "Characters" and not copy and not parent:
+		var options := ids("Weapons")
+		if options: rows[id].fields.weapon = options.front()
 	if kind == "Stats":
 		if copy:
 			if rows[id].has("stat_config"): rows[id].stat_config.erase("field")
@@ -312,8 +312,8 @@ func links(id: String, direct_only := false) -> Array:
 		var value = row.fields[k] if k in row.fields else values(id)[k]
 		if value is Array: result.append_array(value)
 		elif value != "": result.append(value)
-	for slot in row.moves:
-		var m: Dictionary = row.moves[slot]
+	for m in row.moves.values() + row.get("action_settings",{}).values():
+		result.append_array(m.get("variations",[]))
 		if m.has("skill"): result.append(m.skill)
 		if m.has("motion"): result.append(m.motion)
 		if m.has("for_skill"): result.append(m.for_skill)
@@ -343,7 +343,7 @@ func affected_weapons(id: String, slot := "", key := "") -> Array:
 	var result := []
 	for item in ids("Weapons"):
 		if item == id: continue
-		var chain := lineage(values(item).moveset) + lineage(item)
+		var chain := Assignments.sources(self,item) if slot else lineage(values(item).moveset) + lineage(item)
 		if id not in chain: continue
 		if slot and not slots(item).has(slot): continue
 		var follows := true
@@ -352,7 +352,7 @@ func affected_weapons(id: String, slot := "", key := "") -> Array:
 			var change_set: Dictionary = row.moves.get(slot, {})
 			if slot and (change_set.has("skill") or change_set.get("removed", false)):
 				follows = false
-			if key and (change_set.get("patch", {}).get(key, [""])[0] == "Override" if slot else row.fields.has(key)):
+			if key and (row.get("action_settings",{}).get(slot,{}).get("patch", {}).get(key, [""])[0] == "Override" if slot else row.fields.has(key)):
 				follows = false
 		if follows: result.append(item)
 	return result
@@ -411,6 +411,7 @@ func assign_motion(owner: String, slot: String, motion: String) -> bool:
 	checkpoint()
 	if slot:
 		var m: Dictionary = record.moves.get_or_add(slot, {})
+		m.erase("variations")
 		if motion:
 			# Compare the chosen clip with the inherited assignment, including
 			# the skill's own default when the slot was added on this item.
@@ -431,6 +432,23 @@ func assign_motion(owner: String, slot: String, motion: String) -> bool:
 	return true
 
 
+func assign_pool(owner: String, slot: String, motions: Array) -> bool:
+	var entry: Dictionary = slots(owner).get(slot,{})
+	if not entry or not motions or not valid_field([[], "@Animations"],motions): return false
+	for motion in motions:
+		if not accepts_motion(entry.skill,values(motion).clip): return false
+	checkpoint()
+	var move: Dictionary = rows[owner].moves.get_or_add(slot,{})
+	for key in ["motion","for_skill","variations"]: move.erase(key)
+	var inherited_pool: Dictionary = slots(owner)[slot].fields
+	if motions!=[inherited_pool.animation]+inherited_pool.variations:
+		move.motion = motions.front()
+		move.for_skill = entry.skill
+		if motions.size()>1: move.variations = motions.slice(1)
+	if not move: rows[owner].moves.erase(slot)
+	return true
+
+
 func motion_settings(animation: String) -> Dictionary:
 	var settings := {}
 	for id in lineage(animation): settings.merge(rows[id].get("tuning", {}), true)
@@ -440,9 +458,8 @@ func motion_settings(animation: String) -> Dictionary:
 func slots(id: String, include_removed := false, skip_patch := "") -> Dictionary:
 	# Slot identity survives a replacement. A tombstone also masks later base edits.
 	var result := {}
-	var sources := lineage(id)
-	var set_id: String = values(id).get("moveset", "")
-	if set_id: sources = lineage(set_id) + sources
+	if not rows.has(id): return result
+	var sources := Assignments.sources(self,id)
 	for k in sources:
 		var moves: Dictionary = rows[k].moves
 		for slot in moves:
@@ -450,6 +467,7 @@ func slots(id: String, include_removed := false, skip_patch := "") -> Dictionary
 			if m.get("removed", false):
 				if result.has(slot):
 					result[slot].removed = true
+					result[slot].suppressed = true
 					result[slot].source = k
 				continue
 			if m.has("skill"):
@@ -460,8 +478,13 @@ func slots(id: String, include_removed := false, skip_patch := "") -> Dictionary
 			var entry: Dictionary = result[slot]
 			if m.has("motion") and m.get("for_skill") == entry.skill:
 				entry.fields.animation = m.motion
+				entry.fields.variations = m.get("variations",[]).duplicate()
 				entry.from.animation = k
-			if k != id or slot != skip_patch: entry.layers.append(k)
+		for slot in rows[k].get("action_settings",{}):
+			if not result.has(slot) or result[slot].removed: continue
+			var action: Dictionary = rows[k].action_settings[slot]
+			if action.get("for_skill",result[slot].skill)!=result[slot].skill: continue
+			if k != id or slot != skip_patch: result[slot].layers.append(k)
 	# Resolve the final clip first. Apply all explicit phase and balance changes
 	# afterwards, including inherited rules, so a swap never resets the skill.
 	for slot in result:
@@ -471,7 +494,7 @@ func slots(id: String, include_removed := false, skip_patch := "") -> Dictionary
 		var layers: Array = entry.layers
 		entry.erase("layers")
 		for k in layers:
-			var m: Dictionary = rows[k].moves[slot]
+			var m: Dictionary = rows[k].action_settings[slot]
 			entry.tuning.merge(m.get("tuning", {}), true)
 			for key in m.get("patch", {}):
 				var pair: Array = m.patch[key]
@@ -488,7 +511,9 @@ func slots(id: String, include_removed := false, skip_patch := "") -> Dictionary
 	if rows.get(id, {}).get("kind") in ["Weapons", "Weapon types"]:
 		var config := values(id)
 		for slot in result:
-			if config.get("slot_" + slot, "Enabled") != "Enabled": result[slot].removed = true
+			result[slot].disabled = config.get("slot_" + slot, "Enabled") == "Disabled"
+			result[slot].condition = config.get("unlock_"+slot,"")
+			if result[slot].disabled: result[slot].removed = true
 	if not include_removed:
 		for slot in result.keys():
 			if result[slot].removed: result.erase(slot)
@@ -496,15 +521,17 @@ func slots(id: String, include_removed := false, skip_patch := "") -> Dictionary
 
 
 func patch(id: String, slot: String, key: String, op: String, value: Variant) -> void:
-	var moves: Dictionary = rows[id].moves
-	if not moves.has(slot): moves[slot] = {}
-	if not moves[slot].has("patch"): moves[slot].patch = {}
-	if op:
-		moves[slot].patch[key] = [op, value]
-	else:
-		moves[slot].patch.erase(key)
-		if moves[slot].patch.is_empty(): moves[slot].erase("patch")
-		if moves[slot].is_empty(): moves.erase(slot)
+	var current: Dictionary = slots(id,true).get(slot,{})
+	if not current: return
+	var settings: Dictionary = rows[id].get_or_add("action_settings",{})
+	var action: Dictionary = settings.get_or_add(slot,{"for_skill":current.skill})
+	if action.get("for_skill",current.skill)!=current.skill: return
+	if op: action.get_or_add("patch",{})[key] = [op,value]
+	elif action.has("patch"):
+		action.patch.erase(key)
+		if not action.patch: action.erase("patch")
+	if not action.has("patch") and not action.has("tuning"): settings.erase(slot)
+	if not settings: rows[id].erase("action_settings")
 
 
 func detach(id: String, slot: String) -> String:
@@ -516,7 +543,8 @@ func detach(id: String, slot: String) -> String:
 	rows[copy].erase("local_entries")
 	rows[copy].fields = Local._copy_fields(self, rows[copy], "Skills", entry.fields, {})
 	rows[id].moves[slot] = {"skill": copy}
-	if entry.tuning: rows[id].moves[slot].tuning = entry.tuning.duplicate(true)
+	rows[id].get_or_add("action_settings",{})[slot] = {"for_skill":copy}
+	if entry.tuning: rows[id].action_settings[slot].tuning = entry.tuning.duplicate(true)
 	for phase in S.PHASES: patch(id, slot, phase, "Override", entry.fields[phase])
 	return copy
 
@@ -592,7 +620,7 @@ func validate(require_starter := true, draft := false) -> String:
 		if r.has("scores"):
 			if r.kind != "Characters" or not r.scores is Dictionary: return "Invalid proficiency scores"
 			for type_id in r.scores:
-				if not type_id or not valid_field(["", "@Weapon types"], type_id) or not valid_field([0, 0, 100, 1, ""], r.scores[type_id]):
+				if not type_id or not valid_field(["", "@Weapon proficiencies"], type_id) or not valid_field([0, 0, 100, 1, ""], r.scores[type_id]):
 					return "Check weapon proficiency for " + r.title
 		if r.has("weights"):
 			if r.kind != "Skill pools" or not r.weights is Dictionary: return "Invalid pool weights"
@@ -603,10 +631,23 @@ func validate(require_starter := true, draft := false) -> String:
 			if r.kind not in ["Weapons", "Weapon types", "Proficiency"]: return "Unexpected proficiency rules"
 			var issue := Rewards.validate(self, r.get("levels"))
 			if issue: return r.title + " / " + issue
-		if not r.moves.is_empty() and not r.kind in S.TYPES: return "Unexpected moves"
+		if r.kind == "Weapon types" and not r.fields.get("training",""): return "Choose a proficiency for "+r.title
+		if not r.get("action_settings",{}) is Dictionary: return "Invalid action settings"
+		if (r.moves or r.has("action_settings")) and not r.kind in S.TYPES: return "Unexpected moves"
 		for slot in r.moves:
-			var m = r.moves[slot]
-			if not slot is String or not slot or not m is Dictionary or not m.get("patch", {}) is Dictionary or not m.get("removed", false) is bool: return "Bad move"
+			var move = r.moves[slot]
+			if not move is Dictionary: return "Invalid assignment"
+			for field in move:
+				if field not in ["skill","removed","motion","for_skill","variations"]: return "Unexpected assignment field "+str(field)
+			if move.has("variations") and (not move.has("motion") or not valid_field([[], "@Animations"],move.variations)): return "Invalid animation pool"
+		for action in r.get("action_settings",{}).values():
+			if not action is Dictionary: return "Invalid action"
+			for field in action:
+				if field not in ["patch","tuning","for_skill"]: return "Unexpected action field "+str(field)
+		for slot in r.moves.keys()+r.get("action_settings",{}).keys():
+			if not slot is String or not slot: return "Invalid slot"
+		for m in r.moves.values()+r.get("action_settings",{}).values():
+			if not m is Dictionary or not m.get("patch", {}) is Dictionary or not m.get("removed", false) is bool: return "Bad move"
 			if m.has("for_skill") and (not rows.has(m.for_skill) or rows[m.for_skill].kind != "Skills"): return "Missing skill for animation"
 			if m.has("motion") and (not m.get("for_skill") is String or not rows.has(m.motion) or rows[m.motion].kind != "Animations"): return "Missing animation"
 			if not _valid_tuning(m.get("tuning", {})): return "Invalid action settings"
@@ -614,7 +655,7 @@ func validate(require_starter := true, draft := false) -> String:
 			for key in m.get("patch", {}):
 				var p = m.patch[key]
 				if not patch_specs.has(key) or not p is Array or p.size() != 2 or not p[0] in S.PATCH_OPS: return "Invalid override"
-				if key in ["animation", "clip", "style"]: return "Use the animation selector"
+				if key in ["animation", "variations", "clip", "style"]: return "Use the animation selector"
 				if patch_specs[key].numeric:
 					if not (p[1] is int or p[1] is float) or not is_finite(p[1]): return "Invalid number"
 				elif not _valid_property(patch_specs[key], p[1]) or not (p[0] == "Override" or (p[0] == "Add" and p[1] is Array)): return "Missing override link"
@@ -648,6 +689,7 @@ func validate(require_starter := true, draft := false) -> String:
 			if not require_starter and spec.target_kind and origin(id, key): continue
 			if not _valid_property(spec, spec.default_value): return "Missing default " + key + " for " + r.title
 	for id in rows:
+		if not draft and rows[id].kind=="Characters" and not values(id).weapon: return "Choose a weapon for "+title(id)
 		if not draft and rows[id].kind in ["Weapons", "Weapon types"]:
 			var gear := values(id)
 			var problem := Weapons.problem(self,id,gear)
@@ -657,8 +699,16 @@ func validate(require_starter := true, draft := false) -> String:
 		if rows[id].kind == "Animations":
 			var motion := values(id)
 			if motion.clip != "Unassigned" and S.Motions.style(motion) >= S.Motions.STYLES[motion.clip].size(): return "Invalid variation for " + title(id)
-		if not draft and rows[id].kind == "Skills" and values(values(id).animation).clip == "Unassigned": return "Unassigned animation for " + title(id)
+		if not draft and rows[id].kind == "Skills":
+			var skill := values(id)
+			if values(skill.animation).clip == "Unassigned": return "Unassigned animation for " + title(id)
+			for variant in skill.variations:
+				if variant==skill.animation or not accepts_motion(id,values(variant).clip):
+					return "Check animation pool for "+title(id)
 		if rows[id].kind in S.TYPES:
+			if not draft:
+				var issues := Assignments.issues(self,id)
+				if issues: return title(id)+" / "+issues.front()
 			for entry in slots(id).values():
 				var original := values(values(entry.skill).animation)
 				if draft and (not original.has("clip") or not entry.fields.has("clip")): continue
@@ -695,7 +745,8 @@ func restore_data(state: Variant, require_starter := true, draft := false) -> bo
 		return false
 	var original := data()
 	install(state)
-	rows = rows.duplicate()
+	rows = rows.duplicate(true)
+	Assignments.upgrade(rows)
 	var legacy := Weapons.extract_legacy(rows)
 	error = validate(require_starter, draft)
 	if not error and legacy:

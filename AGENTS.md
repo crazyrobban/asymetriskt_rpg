@@ -55,9 +55,13 @@ Follow the [interface principles](tools/game_lab/README.md#designer-control) and
 
 ### Game Data Library
 
-Use the [three reuse actions](tools/game_lab/README.md#link-copy-and-save-as-reusable) wherever settings can be shared. **Link** follows a reusable definition. **Copy** takes independent settings while preserving references to shared components. **Save as reusable** creates a definition from the current settings. Explain which future changes will propagate. Never silently link the original owner or create a dependency between individual items.
+Follow the [item definition safeguards](tools/game_lab/item_definitions.md#ownership-and-migration-safeguards). Use one direct base type per item definition. Keep types independent and represent broader classifications with tags, groups or selections. When duplicating an item, preserve its type and shared links, give the item and its owned entries fresh identities and leave reviews, publication and work flags behind. Verify the copy can be changed without affecting its source. Apply this model as other item editors are revised.
 
-Follow [direct configuration and optional reuse](tools/game_lab/README.md#direct-configuration-and-optional-reuse). When a designer can configure something on its owner, let them start there and offer to save the settings as a reusable definition when useful. Share the data structure, editing controls and validation. Avoid introducing a separate local entity solely to support reuse. Keep existing ownership rules for components that require their own identity.
+Use [direct configuration and optional reuse](tools/game_lab/README.md#direct-configuration-and-optional-reuse). Following a source keeps inheritance live. Turning it off preserves the current assignments locally. Saving as reusable creates a separate definition without relinking the author. Explain the effect of restoring a source and protect local changes before clearing them.
+
+A weapon type determines the proficiency a character trains. Keep scores on the character, keyed by proficiency. Keep rewards separate. Slot availability belongs to equipment. A moveset carries skill assignments and optional animation overrides. Use shared resolution for previews and saves, preserve existing authored data and verify the [three release checks](tools/game_lab/item_definitions.md#three-release-checks).
+
+Keep specialised controls where appropriate. Share validation and ownership rules. Creating settings directly on their owner should not require a separate local entity.
 
 Apply the [two inheritance rules](tools/game_lab/README.md#inheritance-across-game-lab) across Game Lab. Single values inherit or use a local override. Collections keep inherited entries read-only and support disabling, re-enabling and adding independent local entries. Show the source, effective result and consequences of restoring inheritance. A pool of available skills is a collection. The skill assigned to one slot is a single value.
 

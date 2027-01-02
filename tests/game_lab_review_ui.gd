@@ -28,7 +28,7 @@ func run() -> void:
 	current_scene = panel
 	var book := Book.new(false)
 	var path := "res://.godot/approval-ui-" + Book.Ids.fresh()
-	check(book.read_file(Book.Project.ROOT), "Read baseline")
+	book.install(preload("res://tests/game_lab_fixtures.gd").library().snapshot())
 	book.store = Book.Project.new()
 	book.rows.erik.fields.weapon = "frost"
 	check(book.save_file(path), "Create isolated copy")

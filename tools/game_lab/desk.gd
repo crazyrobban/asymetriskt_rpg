@@ -24,15 +24,15 @@ var modifiers := preload("res://tools/game_lab/modifier_editor.gd").new()
 var promote_token := ""
 var work_board := preload("res://tools/game_lab/work_board.gd").new()
 var work_button: Button
-var selected := "executioner"
+var selected := ""
 var explicit_action := false
-var weapon := "executioner"
+var weapon := ""
 var actor := "hero"
 var move := "heavy"
 var section := "Moveset"
 var category := "Weapons"
 var characters := false
-var previous := ["executioner", "Moveset", "heavy"]
+var previous := ["", "Moveset", "heavy"]
 var query := ""
 var search := LineEdit.new()
 var list := ItemList.new()
@@ -90,6 +90,10 @@ var last_weapon: Button
 
 
 func _ready() -> void:
+	weapon = book.values(actor).get("weapon","")
+	if not weapon and book.ids("Weapons"): weapon = book.ids("Weapons")[0]
+	selected = weapon
+	previous[0] = weapon
 	surface(Rect2(0, 54, 1280, 666), Color("08111b"))
 	put(self, side, Rect2(0, 56, 211, 602))
 	backdrop(side, Rect2(0, 0, 211, 602), PANEL)

@@ -113,7 +113,7 @@ func run() -> void:
 	check(book.rows.iron_axe.has("levels") and book.rows.standard_profile.levels.back().count == 2, "Undo weapon and profile together")
 	d.history(false)
 	d.save_profile()
-	var loaded = lab.bridge.Book.new()
+	var loaded = preload("res://tests/game_lab_fixtures.gd").library()
 	check(loaded.read_file(lab.library_path), "Load saved rules")
 	check(loaded.rows.standard_profile.levels.back().always == ["execution"], "Persisted guarantees")
 	check(Rules.weight(loaded, custom, "horizontal_cleave") == 75, "Pool weight persists")
@@ -133,16 +133,16 @@ func run() -> void:
 	await capture("game-lab-character-proficiency")
 	d.section = "Proficiency"
 	d.details()
-	check(d.body.get_node("Score_great_axe").value == 90 and d.body.get_node("Score_heavy_axe").value == 0, "Type inheritance does not share training")
-	d.body.get_node("Score_heavy_axe").value = 10
-	d.body.get_node("Score_great_axe").value = 95
+	check(d.body.get_node("Score_great_axe_training").value == 90 and d.body.get_node("Score_heavy_training").value == 0, "Distinct proficiencies keep separate scores")
+	d.body.get_node("Score_heavy_training").value = 10
+	d.body.get_node("Score_great_axe_training").value = 95
 	await capture("game-lab-type-scores")
 	d.write("weapon", "executioner")
 	check(Rules.for_fighter(book, "erik", rng).random.size() == 1, "Use only the equipped type")
 	d.write("weapon", "iron_axe")
 	check(Rules.for_fighter(book, "erik", rng).random.size() == 3, "Switch back to another weapon of the trained type")
 	check(book.proficiency("hero", "great_axe") == 0, "Scores are private to the character")
-	d.body.get_node("ResetScore_heavy_axe").pressed.emit()
+	d.body.get_node("ResetScore_heavy_training").pressed.emit()
 	check(book.proficiency("erik", "heavy_axe") == 0 and book.proficiency("erik", "great_axe") == 95, "Reset one type")
 	d.history(true)
 	check(book.proficiency("erik", "heavy_axe") == 10, "Undo one type")

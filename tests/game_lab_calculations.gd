@@ -92,7 +92,7 @@ func check_frostbite() -> void:
 
 func _initialize() -> void:
 	check_math()
-	check(book.read_file(Book.Project.ROOT), "Load original library")
+	book.install(preload("res://tests/game_lab_fixtures.gd").library().snapshot())
 	book.store = Book.Project.new()
 	damage = Book.Owners.register_field(book, "Weapons", "base_damage")
 	check_frostbite()

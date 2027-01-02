@@ -6,7 +6,7 @@ const Property := preload("res://game_data/property_definition.gd")
 # Persistent kind names. UI labels, order and visibility belong to Game Lab.
 const KINDS := [
 	"Weapons", "Weapon types", "Armour", "Armour types", "Materials", "Accessories", "Consumables",
-	"Skills", "Movesets", "Animations", "Proficiency", "Skill pools",
+	"Skills", "Movesets", "Animations", "Weapon proficiencies", "Proficiency", "Skill pools",
 	"Effects", "Modifiers", "Selections", "Groups", "Stacking groups", "Formulas", "Conditions", "Triggers", "Combat rules",
 	"Stats", "Stat sets", "Tags", "Resource pools", "Progression",
 	"Characters", "Races", "Classes", "Subclasses", "Traits", "Perks",
@@ -28,7 +28,7 @@ const WEAPON := {
 	"behaviour": ["", "@Behaviour"]
 }
 const SKILL := {
-	"animation": ["heavy_motion", "@Animations"], "damage_scale": [100, 0, 300, 1, "%"], "cost": [20, 0, 150, 1, "pts"],
+	"animation": ["heavy_motion", "@Animations"], "variations": [[], "@Animations"], "damage_scale": [100, 0, 300, 1, "%"], "cost": [20, 0, 150, 1, "pts"],
 	"mana_cost": [0, 0, 500, 1, "pts"], "miss_fee": [5, 0, 100, 1, "pts"], "cancel_fee": [0, 0, 100, 1, "pts"],
 	"stagger_scale": [100, 0, 200, 1, "%"], "push_scale": [100, 0, 200, 1, "%"], "pause_scale": [100, 0, 200, 1, "%"],
 	"cooldown": [0, 0, 600, 0.1, "s"], "ai_weight": [50, 0, 100, 1, "%"], "requires": ["", "@Conditions"],
@@ -50,6 +50,7 @@ static func fields(kind: String) -> Dictionary:
 		f.material = ["", "@Materials"]
 		f.traits = [[], "@Traits"]
 		f.profile = ["", "@Proficiency"]
+		if kind == "Weapon types": f.training = ["", "@Weapon proficiencies"]
 		for flag in GROUP_FLAGS: f[flag] = [false]
 	elif kind == "Skills": f = SKILL.duplicate()
 	elif kind == "Animations":
@@ -111,7 +112,7 @@ static func fields(kind: String) -> Dictionary:
 		f = {"logic":[{}, "logic"], "mode": ["Compare", ["Compare", "All", "Any"]], "negate": [false], "children": [[], "@Conditions"],
 			"stat": ["health", "@Stats"], "compare": ["Below", ["Below", "At least", "Equal"]], "threshold": [30, -100000, 100000, 0.1, ""]}
 	elif kind == "Characters":
-		f = {"weapon": ["iron_axe", "@Weapons"], "race": ["", "@Races"], "class_id": ["", "@Classes"],
+		f = {"weapon": ["", "@Weapons"], "race": ["", "@Races"], "class_id": ["", "@Classes"],
 			"subclass": ["", "@Subclasses"], "traits": [[], "@Traits"], "perks": [[], "@Perks"],
 			"armour": [[], "@Armour"], "accessories": [[], "@Accessories"], "stat_set": ["warrior", "@Stat sets"],
 			"skills": [[], "@Skills"], "consumable": ["", "@Consumables"], "personality": ["", "@Personalities"],

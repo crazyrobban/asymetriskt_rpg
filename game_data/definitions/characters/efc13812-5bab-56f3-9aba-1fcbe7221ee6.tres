@@ -7,15 +7,16 @@ metadata/definition = {
 "personality": "29ca0c36-38ae-59e4-bcbb-5b29f4405e22",
 "race": "31faef12-e5f0-590c-9909-7c47c8bdf785",
 "skills": ["32e22479-3d51-5bac-b80f-839bb8b4e9e5"],
-"weapon": "1955c6a8-e701-5a98-8f0d-b5deab91eed2"
+"weapon": "6d3c5d54-8772-5c8d-82b3-eb8ab18d8dee"
 },
 &"internal_name": "erik",
 "kind": "Characters",
 "moves": {},
 "note": "",
 "parent": "",
+&"schema_version": 12,
 "scores": {
-"539cb7a3-a054-50b9-bae1-c322f9de6fea": 90
+"cd36412c-d0f7-55df-9f54-4f4f0c79859a": 90
 },
 "title": "Erik",
 &"uuid": "efc13812-5bab-56f3-9aba-1fcbe7221ee6"
