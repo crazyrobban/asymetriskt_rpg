@@ -55,6 +55,8 @@ Follow the [interface principles](tools/game_lab/README.md#designer-control) and
 
 ### Game Data Library
 
+Use the [three reuse actions](tools/game_lab/README.md#link-copy-and-save-as-reusable) wherever settings can be shared. **Link** follows a reusable definition. **Copy** takes independent settings while preserving references to shared components. **Save as reusable** creates a definition from the current settings. Explain which future changes will propagate. Never silently link the original owner or create a dependency between individual items.
+
 Follow [direct configuration and optional reuse](tools/game_lab/README.md#direct-configuration-and-optional-reuse). When a designer can configure something on its owner, let them start there and offer to save the settings as a reusable definition when useful. Share the data structure, editing controls and validation. Avoid introducing a separate local entity solely to support reuse. Keep existing ownership rules for components that require their own identity.
 
 Apply the [two inheritance rules](tools/game_lab/README.md#inheritance-across-game-lab) across Game Lab. Single values inherit or use a local override. Collections keep inherited entries read-only and support disabling, re-enabling and adding independent local entries. Show the source, effective result and consequences of restoring inheritance. A pool of available skills is a collection. The skill assigned to one slot is a single value.

@@ -60,6 +60,8 @@ For each editor migrated to the shared workspace, include the [retirement checks
 
 ## Inheritance checks for every editor
 
+- [ ] Check the [three reuse actions](README.md#link-copy-and-save-as-reusable) wherever configurations can be shared. Link a definition, copy its settings to another owner and save customised settings as reusable. Verify which edits propagate, that shared component references survive and that the original owner stays unchanged unless explicitly relinked.
+
 - [ ] Apply the [two inheritance rules](README.md#inheritance-across-game-lab) to each field. Check a single slot assignment separately from its available skill pool.
 - [ ] Show the source, local change, effective result and preview of restoring inheritance. Check that selective reset leaves unrelated edits intact.
 - [ ] Disable and re-enable one inherited grant after adding a local one. Verify that both entries retain their own identities and that re-enabling uses the current source.

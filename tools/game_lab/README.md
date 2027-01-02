@@ -125,7 +125,19 @@ The following ten rules guide the planned moveset workflow.
 9. Keep reusable movesets independent of one another. A moveset cannot inherit from another moveset.
 10. Store direct assignments on their owner without creating a separate local moveset entity.
 
-For example, Great Axe can assign Shaft Bash to Thrust directly. Frostbite can inherit that choice and change only Overhead. Selecting a reusable moveset should never silently discard those choices. The selection workflow is still under discussion.
+For example, Great Axe can assign Shaft Bash to Thrust directly. Frostbite can inherit that choice and change only Overhead. Selecting a reusable moveset should never silently discard those choices.
+
+### Link, copy and save as reusable
+
+Use these three actions consistently across Game Lab wherever a configuration can be reused. Name the settings being shared and explain what will follow future changes. The planned moveset workflow illustrates the difference.
+
+| Action | What happens | What changes later |
+|---|---|---|
+| Link moveset | Frostbite references the reusable Frost Warrior moveset. | Frostbite follows assignment changes in Frost Warrior except in slots with local overrides. |
+| Copy assignments | Winter’s Wrath takes Frostbite’s current assignments, including its custom Overhead skill, as its own settings. | Editing Frostbite or its moveset leaves the copied assignments alone. Both weapons still reference the same shared skills. |
+| Save as reusable moveset | Create a named, independent moveset from Frostbite’s current assignments. | The new moveset can be linked by other weapons. Creating it leaves Frostbite’s existing links intact unless the designer chooses to change them. |
+
+Use the same assignment data and validation for all three actions. Copying an individual weapon’s assignments never makes that weapon a parent. Keep character loadouts and temporary choices out of the saved defaults.
 
 ### Inheritance across Game Lab
 
