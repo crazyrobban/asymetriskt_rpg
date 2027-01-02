@@ -51,6 +51,15 @@ The designer stays in control. A designer should be able to tell what they are e
 
 Follow the [interface principles](tools/game_lab/README.md#designer-control) and [usability check](tools/game_lab/refinement_checklist.md#designer-control) for every Game Lab editor. Prioritise clarity, control, guidance, transparency, discoverability, immediate feedback, reversibility, consistency, context and visible ownership. Keep shared features modular. Use the responsible system’s calculations and explanations. Opening or inspecting an existing definition must never silently change its behaviour or migrate incompatible choices.
 
+### Game Lab editor completion
+
+Use the [seven completion checks](tools/game_lab/refinement_checklist.md#standard-editor-completion-process) for every editor. Record **Editor complete** and **Gameplay integration complete** separately. Give deferred checks a consumer, example and expected outcome.
+
+- Keep calculation results transparent. The system that evaluates a rule provides its inputs, applied and ignored sources, limits, intermediate steps and result. Use that report for previews and inspection. Compare against a fixed opening snapshot. Label temporary examples explicitly and never persist them.
+- Reuse [numerical inputs](tools/game_lab/numerical_value_editor.gd) and other controls where they fit. Keep unfinished methods in the open session. Confirm only the chosen method. Preserve existing choices, references and saved data when opening or cancelling.
+- Support reversible disabling wherever an entry can remain valid without taking effect. Keep its identity, settings and owner. Distinguish deliberate disabling from a missing prerequisite, suppression by another rule and permanent removal. Change a trait as a whole on its recipient.
+- Provide sensible defaults with visible exceptions and resets. Share components for demonstrated needs. Keep specialist editors independent and avoid a universal form that dictates every editor's layout.
+
 ### Gameplay modifier support
 
 Follow the [modifier editor architecture and scope](tools/game_lab/modifier_editor_scope.md). Keep the definitions of operations, value types, targets and compatibility independent of saved modifier instances. Generate compatible choices from the owner's context and the available stats, properties and damage types, even with zero completed modifiers. New modifiers belong to their owner. Reuse through inheritance, traits, formulas and selections. Keep the underlying numerical and targeting capabilities when retiring the standalone library.

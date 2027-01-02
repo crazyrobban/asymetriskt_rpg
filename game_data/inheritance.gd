@@ -12,10 +12,14 @@ static func valid(book, row: Dictionary) -> bool:
 		var edit = row.entries[key]
 		if not specs.has(key) or not specs[key].multiple or not edit is Dictionary: return false
 		for part in edit:
-			if part not in ["selected", "add", "filters", "patches"]: return false
+			if part not in ["selected", "add", "filters", "patches", "disabled_local"]: return false
 		if not edit.get("selected", false) is bool or not edit.get("filters", {}) is Dictionary: return false
 		if not book._valid_property(specs[key], edit.get("add", [])): return false
 		if not book.Local.owned(row, edit.get("add", [])): return false
+		var muted = edit.get("disabled_local", [])
+		if not muted is Array: return false
+		for target in muted:
+			if target not in row.fields.get(key, edit.get("add", [])) or muted.count(target) != 1: return false
 		if row.fields.has(key) and (edit.has("add") or edit.has("selected") or edit.has("filters")): return false
 		for source in edit.get("filters", {}):
 			var filter = edit.filters[source]
@@ -140,7 +144,8 @@ static func resolve(book, id: String, key: String, skip_local := false) -> Dicti
 				for k in patch:
 					if k != "targeting": grant.params[k] = patch[k]
 				patches.erase(source)
-			if source == LOCAL or _enabled(edit, source, book.record(grant.id).uuid):
+			var enabled: bool = grant.id not in edit.get("disabled_local", []) if source == LOCAL else _enabled(edit, source, book.record(grant.id).uuid)
+			if enabled:
 				active.append(grant)
 			elif owner == id:
 				disabled.append(grant)
@@ -184,7 +189,16 @@ static func _filter(edit: Dictionary, source: String, selected: bool, ids: Array
 static func enable(book, id: String, key: String, source: String, target: String, on: bool) -> void:
 	var row: Dictionary = book.rows[id]
 	var edit := rule(row, key)
-	if row.fields.has(key) or id == source: return
+	# Keep the original local link, position and payload while it is disabled.
+	# Selecting inherited sources must never erase a local switch.
+	if id == source:
+		if target not in row.fields.get(key, edit.get("add", [])): return
+		var muted: Array = edit.get_or_add("disabled_local", [])
+		if on: muted.erase(target)
+		elif target not in muted: muted.append(target)
+		_store(row, key, edit)
+		return
+	if row.fields.has(key): return
 	var origin: String = book.rows[source].uuid
 	var uuid: String = book.record(target).uuid
 	var filter: Dictionary = edit.get("filters", {}).get(origin, {})
@@ -231,7 +245,7 @@ static func edit_list(book, id: String, key: String, next: Array) -> void:
 	var additions: Array = row.fields.get(key, edit.get("add", []))
 	for target in before.ids:
 		if target in next: continue
-		if target in additions:
+		if target in additions and target not in edit.get("disabled_local",[]):
 			additions.erase(target)
 			_clear_patch(edit, target, LOCAL)
 		else:
@@ -247,11 +261,53 @@ static func edit_list(book, id: String, key: String, next: Array) -> void:
 		if not restored: additions.append(target)
 	# Inherited entries retain source order. The editor can reorder local
 	# uses without regenerating the identities that descendants override.
-	additions.sort_custom(func(a, b): return next.find(a) < next.find(b))
+	var ordered := next.filter(func(item): return item in additions)
+	for i in additions.size():
+		if additions[i] in next: additions[i] = ordered.pop_front()
 	if not row.fields.has(key):
 		edit = rule(row, key)
 		edit.add = additions
 	_store(row, key, edit)
+
+
+## Return only what this removal detached. Undo can then coexist with edits
+## to other rows and never restores an old snapshot over the current draft.
+static func remove_local(book, owner: String, key: String, target: String) -> Dictionary:
+	var row: Dictionary = book.rows[owner]
+	var edit := rule(row,key)
+	var additions: Array = row.fields.get(key,edit.get("add",[]))
+	if target not in additions: return {}
+	var payload: Dictionary = row.get("local_entries",{}).duplicate()
+	var ticket := {"id":target, "position":additions.find(target), "key":key, "owner":owner,
+		"patch":edit.get("patches",{}).get(target,{}).get(LOCAL,{}).duplicate(true),
+		"disabled":target in edit.get("disabled_local",[]), "entries":payload}
+	additions.erase(target)
+	edit.get("disabled_local",[]).erase(target)
+	_clear_patch(edit,target,LOCAL)
+	_store(row,key,edit)
+	book.Local.prune(book,row)
+	for token in row.get("local_entries",{}): payload.erase(token)
+	if row.has("work_flags"): book.Work.reconcile(book,owner)
+	return ticket
+
+
+static func undo_remove(book, ticket: Dictionary) -> bool:
+	if not ticket or not book.rows.has(ticket.owner): return false
+	var row: Dictionary = book.rows[ticket.owner]
+	var edit := rule(row,ticket.key)
+	var additions: Array = row.fields.get(ticket.key,edit.get("add",[]))
+	if ticket.id in additions: return false
+	for token in ticket.entries:
+		if book.record(token): return false
+	if not ticket.entries.has(ticket.id) and not book.record(ticket.id): return false
+	if ticket.entries: row.get_or_add("local_entries",{}).merge(ticket.entries)
+	additions.insert(mini(ticket.position,additions.size()),ticket.id)
+	if not row.fields.has(ticket.key): edit.add = additions
+	if ticket.patch: edit.get_or_add("patches",{}).get_or_add(ticket.id,{})[LOCAL] = ticket.patch
+	if ticket.disabled: edit.get_or_add("disabled_local",[]).append(ticket.id)
+	_store(row,ticket.key,edit)
+	if row.has("work_flags"): book.Work.reconcile(book,ticket.owner)
+	return true
 
 
 static func _clear_patch(edit: Dictionary, target: String, source: String) -> void:

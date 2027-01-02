@@ -3,6 +3,7 @@ extends RefCounted
 ## button focus, activation, accessible names and tooltips.
 static func decorate(control: Button, remove: bool, subject: String) -> void:
 	control.text = ""
+	control.focus_mode = Control.FOCUS_ALL
 	control.tooltip_text = ("Remove " if remove else "Duplicate ")+subject
 	control.accessibility_name = control.tooltip_text
 	control.mouse_entered.connect(control.queue_redraw)

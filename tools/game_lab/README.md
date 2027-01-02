@@ -22,6 +22,14 @@ Game Lab opens on **Game Data**. Use **Characters** to choose a fighter, **Actio
 
 The [original beta](../combat_lab_beta/README.md) remains available. Each lab has separate local settings.
 
+## Editor completion
+
+Use the [seven checks](refinement_checklist.md#standard-editor-completion-process) for every editor. Start with a named example and follow it from a new draft through inspection, cancellation, saving and reopening. Test publication in an isolated library. Check the rendered screen and the shutdown log. An editor can be ready for authoring while some gameplay systems still need live tests.
+
+Each calculation preview should tell you what changed, which sources counted and why others did nothing. The preview and the detailed explanation use the same calculation. Temporary examples let you test a value without changing a character or saving the example. Use the same controls for similar tasks and keep each editor's specialist choices where they belong.
+
+See [modifier verification](refinement_checklist.md#rpg-205-modifier-workflows). To repeat the Iron great axe workflow in a temporary library, run `godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_modifier_workflow.gd` from the project root.
+
 ## Playtest baseline (RPG-148)
 
 The clean beta starts with 109 shared definitions. It keeps all four axes, their types, 16 animations, the skills, movesets, proficiency rules and the three character templates. Playtest also uses the training dummy, the sparring knight and the 34 entries in the NPC catalogue, including the Raider and Demon Imp. Their scenes and AI are independent of the sample definitions.
@@ -87,8 +95,16 @@ Open **Game Data → Weapons → Iron great axe → Edit weapon** or launch `god
 3. Choose **Edit** and try 15%, then [20%](../../docs/screenshots/game-lab-weapon-modifier-edit.png). The comparison starts at 88 both times. It shows 92 and then 96. **Cancel** returns to 88. **Confirm** keeps 96 in the draft. Save the weapon to keep it after reopening.
 4. The suggested name describes the change. Enter a custom name or clear the field to restore the suggestion. **Duplicate** creates a second independent entry on this owner. **Remove** deletes only the selected entry.
 5. For Strength, choose **Wielder** and search for Strength. Character equipment and team bonuses belong in Playtest. The weapon preview excludes them. Expand the inactive count or search to add a bonus before its property is available.
-6. Try **Minimum to maximum** for two independent endpoints, **Scale from a stat** for a multiplier or **Use a formula** for a linked calculation. Expand **Calculation settings** for order, priority and stacking rules where applicable. Which definitions receive the modifier depends on the selected property and target. The full owner form also supports local selection and formula editing.
+6. Choose **Fixed** for one amount, **Range** for two limits, **Scaling** for a multiple of another stat or **Formula** for a calculation. You can try different methods and return to your earlier inputs while this edit stays open. **Confirm** keeps only the selected method. A range shows its average roll and requires the maximum to be at least the minimum.
 7. For a trait effect, **Effects** and **Traits** share the chance, amount and duration the creator allows you to edit. Other effect settings belong to the source. Save the draft to keep your changes.
+
+#### Manage the modifier list
+
+Use **Group by** to organise the [list](../../docs/screenshots/game-lab-weapon-modifier-list.png) by source, property or category. Choose **None** for a flat list. Grouping changes the view only. Select a name to inspect its source without editing it.
+
+- **Disable** keeps the entry and stops applying it. Save the weapon to keep that choice. Expand **Disabled modifiers** to re-enable it. An inherited entry follows its current source. Disable an entire trait to stop its grants.
+- **Inactive** means a prerequisite is missing. For example, [disable the only source of frost damage](../../docs/screenshots/game-lab-modifier-disabled.png) and the percentage bonus has nothing to increase. Re-enable the points and both count again.
+- **Remove** takes a local entry out of the draft. **Undo removal** restores that entry and keeps changes to other rows. This history lasts for the open weapon draft.
 
 #### Choose who receives a modifier
 
@@ -110,20 +126,20 @@ Use a group to decide **who qualifies**, a selection for more complex matching a
 #### Review a change before confirming
 
 1. Open a [modifier row](../../docs/screenshots/game-lab-weapon-modifier-list.png). **Edit** opens the local entry. The overlapping documents duplicate it and the bin removes it. Inherited rows show their source and support disabling the whole grant. Older entries without explicit targeting retain their original recipient when you edit a number. Choose **Review and enable explicit targeting** only when you intend to change how the entry works.
-2. **Calculation settings** appears when there is a relevant decision. Check the custom setting count. Reset one setting or all exceptions. Compare adding base points before percentages with adding them after multipliers. Both respect property limits. **Stacking rules** can use automatic matching, a compatible shared group or an explicit exclusion. An exclusion still follows ordinary calculation limits. **Set base** shows classification and priority within that classification. Later bonuses can still change this base.
+2. **Calculation settings** appears when there is a relevant decision. Check the custom setting count. Reset one setting or all exceptions. Use **Compare both orders** to see how adding points before percentages differs from adding them after multipliers. Choose an order directly from the comparison. Both respect property limits. **Stacking rules** can use automatic matching, a compatible shared group or an explicit exclusion. An exclusion still follows ordinary calculation limits. **Set base** shows classification and priority within that classification. Later bonuses can still change this base.
 3. **What changed?** compares against the value when you opened the editor. On an 80-point axe with a 50% frost bonus, changing 4–10 frost to 6–14 changes the total from 86–95 to 89–101. [Inspect the two changes](../../docs/screenshots/game-lab-weapon-modifier-inspect.png). The direct increase is 2–4 and the frost bonus adds another 1–2. Reopening a confirmed edit starts a new comparison.
 4. **How is the result calculated?** shows sources, damage types, contributions, inactive or suppressed entries and detailed mathematics. Use **Show why** to investigate limits. Click a source for read-only inspection. Follow links and return without closing the edit. **Confirm and inspect** explicitly keeps the change in the draft before leaving for a definition. Saving and publishing remain separate.
-5. Under **Scale from a stat** a factor of 0.5 means half the stat. A formula can also read a wielder stat in place of a fixed parameter. Use **Try example values** to supply external values for both sides of the comparison. Reset individual values or all of them. Only the bindings are saved. The action or effect determines when live values are read.
+5. Under **Scaling** a factor of 0.5 means half the stat. A formula can also read a wielder stat in place of a fixed parameter. Use **Try example values** to supply external values for both sides of the comparison. Reset individual values or all of them. Only the bindings are saved. The action or effect determines when live values are read.
 
 #### Add frost damage to the Iron great axe
 
 Start with the unmodified axe at 80 slashing. Open **Modifiers → + Add modifier** and leave **Applies to** set to **This weapon**.
 
-1. **Choose the property first.** Search for **Frost damage**. Keep **Add points**. Under **Value**, choose [Minimum to maximum](../../docs/screenshots/game-lab-weapon-modifier-range.png), enter **4** and **10**, then confirm. The axe now deals **84–90** damage. The same steps work for any individual damage type.
+1. **Choose the property first.** Search for **Frost damage**. Keep **Add points**. Choose [Range](../../docs/screenshots/game-lab-weapon-modifier-range.png), enter **4** and **10**, then confirm. The axe now deals **84–90** damage. The same steps work for any individual damage type.
 2. **Choose the operation first.** Add another modifier. Open **Filters**, choose **Increase by percentage**, then pick **Frost damage**. Enter **50** and confirm. The frost portion becomes **6–15**. Both **Stats** and **Damage** show **86–95** before defences.
 3. Remove the 4–10 addition. The percentage stays on the weapon and becomes inactive. To find a bonus like this before adding it, combine [search with category, operation and availability](../../docs/screenshots/game-lab-weapon-modifier-filters.png). Click **×** to remove one filter or **Clear all** to reset the filters and search.
 
-**Convert damage** and **Gain additional damage** both let you choose a new destination type. On the original axe, converting 25% of slashing to frost gives 60 slashing and 20 frost. Gaining 25% as frost keeps 80 slashing and adds 20 frost. Each operation reads the starting amounts once. A percentage can increase the new frost damage. A second conversion cannot use that new frost as its starting amount.
+**Convert damage** and **Gain additional damage** both let you choose a new destination type. Choose Frost damage first to suggest frost as the destination and the primary type as the source. On the original axe, [converting 25% of slashing to frost](../../docs/screenshots/game-lab-modifier-conversion.png) gives 60 slashing and 20 frost. Gaining 25% as frost keeps 80 slashing and adds 20 frost. Each operation reads the starting amounts once. A percentage can increase the new frost damage. A second conversion cannot use that new frost as its starting amount.
 
 #### Edit values in Stats
 
@@ -438,9 +454,9 @@ See the [calculation and publication checks](../../tests/game_lab_conditions.gd)
 
 ### Try Strength scaling on Frostbite
 
-1. Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. Select **Weapons → Base Damage → Increase by points**.
-2. Choose **Scale from a stat**. Select **Wielder**, then **Strength**, and set the factor to 2. Under **Advanced**, choose **Final** to add the points after percentages and multipliers. With 10 example Strength and 100 base damage the result is 120. **Cancel** discards staged bindings and example inputs stay out of the draft.
-3. Open **Stats** and select Erik in **Attack preview**. Expand **Calculation** under Base Damage. Follow **Applied** to the source and **Dependencies** to the stat definition. **Suppressed** explains competing overrides. **Inactive** includes unmatched targets, missing inputs and unmet conditions. **Formula and limits** shows the result before gameplay rounding and caps.
+1. Open **Game Data → Weapons → Frostbite → Modifiers → + Add modifier**. Select **This weapon → Base Damage → Add points**.
+2. Choose **Scaling**. Select **Wielder**, then **Strength**, and set the factor to 2. Under **Calculation settings → Order**, choose **After percentage bonuses and multipliers** to add the points after percentages and multipliers. With 10 example Strength and 100 base damage the result is 120. **Cancel** discards staged bindings and example inputs stay out of the draft.
+3. To try character inputs, use the full stat editor’s **Attack preview** and select Erik. The weapon editor uses temporary examples. Expand **Calculation** under Base Damage. Follow **Applied** to the source and **Dependencies** to the stat definition. **Suppressed** explains competing overrides. **Inactive** includes unmatched targets, missing inputs and unmet conditions. **Formula and limits** shows the result before gameplay rounding and caps.
 4. Open [**Compare modifiers**](../../docs/screenshots/game-lab-calculations.png) and exclude the new grant. The comparison falls from 120 to 100. Exclude more sources or use **Reset comparison**. **Player tooltip preview** describes the current calculation. Neither the comparison nor the character selection writes data, equips Frostbite or changes the live HUD.
 5. For a permanent change, edit or remove the individual grant under **Modifiers**. Save the draft, review changed definitions and publish separately. Other owners keep their local bonuses.
 
@@ -472,10 +488,10 @@ Use **Diminishing returns** when early points should help more than later ones. 
 
 ### Give Frostbite a formula
 
-1. Follow the [Strength walkthrough](#try-strength-scaling-on-frostbite) through **Wielder → Strength**. Choose **Use a formula** in the full owner form. Select a shared **Formula** or click **Choose template… → Linear scaling**. Set **Rate** to 2 and select **Use local copy**. With 10 Strength the formula returns 20. The modifier adds it to 100 Base Damage. Try 10 as a temporary input under **Advanced** to see 120.
-2. Choose **Make reusable** inside the formula editor to create a named shared copy. Or link an existing formula and change **Rate** on just this modifier. Setting 3 adds 30 instead of 20. **Reset** follows the shared rate again. **Customize copy** opens the current values for a separate formula. To change all linked uses, edit the shared definition under **Formulas**.
-3. **Cancel** in the modifier editor drops the staged formula too. **Confirm** makes the modifier and its new formula one undoable change. Save affected drafts and review the publication dependencies. Nothing is equipped or published by trying the example.
-4. **Standard calculation** keeps the existing amount or scale factor. With a formula, the chosen stat supplies `x` directly. Without a stat, enter a fixed **Input (x)**. The operation uses the result as its amount. For example, a percentage change of 20 adds 20%, while a multiplier of 1.2 multiplies the current value by 1.2. A template that returns the full adjusted value already includes its starting value.
+1. Open the [Base Damage modifier](#try-strength-scaling-on-frostbite) and choose **Formula**. Select **Wielder → Strength** as the input. Link a shared formula or choose **Create formula… → Linear scaling**, set **Rate** to 2 and select **Use local copy**. Under **Try example values**, enter 10 Strength. The formula returns 20, which adds to 100 Base Damage for a total of 120.
+2. Create shared definitions in **Formulas**. In the weapon editor, link an existing formula and change **Rate** on just this modifier. Setting 3 adds 30 instead of 20. **Reset** follows the shared rate again. **Customize copy** keeps stat links for parameters with matching names. If a link would be lost, you can cancel before changing the modifier. To change all linked uses, edit the shared definition under **Formulas**.
+3. **Cancel** in the modifier editor drops the staged formula too. **Confirm** keeps the modifier and its local formula together in the owner draft. Save affected drafts and review the publication dependencies. Nothing is equipped or published by trying the example.
+4. Choose **Fixed** or **Scaling** to return to a simpler method. With a formula, the chosen stat supplies `x` directly. Without a stat, enter a fixed **Input (x)**. The operation uses the result as its amount. For example, a percentage change of 20 adds 20%, while a multiplier of 1.2 multiplies the current value by 1.2. A template that returns the full adjusted value already includes its starting value.
 
 ### Customize a formula
 

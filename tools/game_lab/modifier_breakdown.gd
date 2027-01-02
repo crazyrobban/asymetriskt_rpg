@@ -23,6 +23,11 @@ static func _row(ui, item: Dictionary) -> void:
 static func draw(ui) -> void:
 	var report: Dictionary = ui.comparison.get("report",{})
 	if not report: return
+	for change in report.changed_types:
+		if report.changed_types.size()<=2 and not report.notice: continue
+		ui.help_line(change.type+" damage    "+change.before+" → "+change.after+"    ("+change.delta+")",ui.INK)
+	if report.other:
+		ui.help_line("Other bonuses or derived values also changed. Expand What changed? for the sources.")
 	if report.notice:
 		ui._button(18,526,"Show why    ›",func():
 			ui.folded.explain = true
@@ -34,7 +39,7 @@ static func draw(ui) -> void:
 			var offset: int = ui.panel.position.y if ui.inline_ui else 0
 			view.set_deferred("scroll_vertical",offset+ui.explanation_y-6)).name = "ShowWhy"
 		ui.y += 40
-	if ui._fold("changes","What changed?"):
+	if ui._fold("changes","What changed?    ·    "+str(report.direct.size()+report.other.size())):
 		if not report.direct and not report.other: ui.help_line("No numerical change from the opening values.")
 		for key in ["direct","other"]:
 			if not report[key]: continue

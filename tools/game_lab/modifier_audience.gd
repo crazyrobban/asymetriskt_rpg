@@ -26,6 +26,17 @@ static func caption(owner: String, kind: String) -> String:
 	return kind
 
 
+static func describe(owner: String, kind: String, name: String) -> String:
+	if kind=="Characters" and (owner in WEAPONS or owner in ARMOUR):
+		return "Changes the character’s stats while "+name+" is equipped."
+	if kind=="Skills" and owner!="Skills": return "Changes properties of skills that match your rules."
+	if kind=="Effects" and owner!="Effects": return "Changes matching effects. Choose which direction counts."
+	if owner in ["Weapon types","Armour types"] and T.compatible(kind,owner):
+		return "Items that inherit this bonus from "+name+" will change."
+	if T.compatible(kind,owner): return "Changes properties of "+name+" itself."
+	return "Changes matching "+kind.to_lower()+" granted this bonus."
+
+
 static func fresh(owner: String, kind: String) -> Dictionary:
 	var cfg := T.rule(kind)
 	if kind=="Effects" and (owner in WEAPONS or owner in ARMOUR):

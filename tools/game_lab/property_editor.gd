@@ -30,6 +30,8 @@ var fields := {}
 var expanded := {}
 var list_filters := {}
 var modifier_edit := {}
+var modifier_grouping := "Source"
+var removed_modifiers := {}
 var y := 0
 
 

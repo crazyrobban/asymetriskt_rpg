@@ -11,6 +11,67 @@ const TRANSFERS := {"Convert damage":"Convert damage", "Gain additional damage":
 const APPLICABLE := "Currently applicable"
 const INACTIVE := "Currently inactive"
 
+const Report := preload("res://game_data/modifier_report.gd")
+const EXPLANATIONS := {
+	"base_damage":"Starting damage before damage types and their bonuses.",
+	"All damage":"Affects every damage type on this weapon.",
+	"All physical damage":"Affects slashing, piercing and blunt damage.",
+	"All elemental damage":"Affects frost, fire, lightning and poison damage.",
+	"strength":"Changes the character’s Strength and values derived from it.",
+	"max_health":"How much health the character can have.",
+	"movement_speed":"How fast the character can move.",
+	"damage_scale":"How much of the weapon’s damage this attack uses.",
+	"duration":"How long the effect lasts.",
+	"max_effectiveness":"The highest effectiveness this weapon can reach.",
+	"effectiveness_loss":"How much effectiveness the weapon loses with use."
+}
+
+
+static func explanation(item: Dictionary, target: String) -> String:
+	if item.damage:
+		return EXPLANATIONS.get(item.damage, "Add or adjust "+item.damage.to_lower()+" damage on the weapon.")
+	var key: String = item.field if item.field else item.id
+	if key in EXPLANATIONS: return EXPLANATIONS[key]
+	if target=="Weapons" and key in Weapons.HELP: return Weapons.HELP[key].get_slice(". ",0).trim_suffix(".")+"."
+	return "Changes "+item.title.to_lower()+" for "+{"Characters":"the character","Skills":"matching skills","Effects":"matching effects"}.get(target,"this "+target.to_lower().trim_suffix("s"))+"."
+
+
+# Resolve once per target, never on a search keystroke. Do not bind a new
+# stat or choose a real character to populate a picker.
+func describe(book, owner: String, kind: String) -> void:
+	var here: bool = book.Targets.compatible(kind,book.rows[owner].kind)
+	var fields: Dictionary = book.values(owner)
+	var damage := {}
+	var stats := {}
+	if here:
+		var ctx: Dictionary = book.Targets.context(book,"",owner if kind=="Weapons" else "")
+		var request: Dictionary = book.Targets.prepare(book,ctx,owner,kind,fields.duplicate())
+		stats = book.Targets.calculate(book,request).stats
+		if kind=="Weapons": damage = book.Weapons.damage(book,owner)
+	for record in records:
+		var item: Dictionary = record.item
+		item.help = explanation(item,kind)
+		item.current = "Depends on target"
+		if not here:
+			if kind=="Characters": item.current = "Depends on wielder"
+			continue
+		if item.damage:
+			var amount := Vector2.ZERO
+			for type in damage.low:
+				if book.Weapons.matches_damage(item.damage,type):
+					amount += Vector2(damage.low[type],damage.high[type])
+			item.current = Report.amount(amount.x,amount.y)+" pts"
+		elif item.id in stats and stats[item.id]:
+			var stat: Dictionary = stats[item.id]
+			var displayed: String = stat.display if is_equal_approx(stat.effective,stat.maximum) else Report.amount(stat.effective,stat.maximum)
+			item.current = (displayed+" "+book.values(item.id).unit).strip_edges()
+		elif item.field in fields:
+			item.current = (str(fields[item.field]).trim_suffix(".0")+" "+book.properties(kind)[item.field].unit).strip_edges()
+		elif item.id:
+			var current: Dictionary = book.Owners.resolve(book,owner,item.id)
+			item.current = (str(current.base)+" "+book.values(item.id).unit).strip_edges() if current.active else "Not assigned"
+
+
 var filter := Filter.new()
 var expanded := false
 var show_inactive := false
@@ -128,10 +189,19 @@ func _control(ui, key: String, caption: String, x: int, width: int) -> void:
 
 func _row(ui, item: Dictionary, top: int, inactive: bool) -> void:
 	var words: String = item.title+("   ·   Inactive" if inactive else "")
-	var pick: Button = ui.button(ui.suggestions,Rect2(18,top,528,33),words,ui.choose.bind(item))
+	var pick: Button = ui.button(ui.suggestions,Rect2(18,top,528,55)," ",ui.choose.bind(item))
 	pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	pick.clip_text = true
-	pick.tooltip_text = words
+	pick.tooltip_text = words+"   ·   "+item.current+"\n"+item.help
+	pick.accessibility_name = pick.tooltip_text
+	pick.focus_mode = Control.FOCUS_ALL
+	var title: Label = ui.label(pick,Rect2(12,2,325,26),words,15,ui.GOLD if inactive else ui.INK)
+	var amount: Label = ui.label(pick,Rect2(340,2,174,26),item.current,14,ui.MINT if not inactive else ui.DIM)
+	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var help: Label = ui.label(pick,Rect2(12,26,504,25),item.help,13,ui.DIM)
+	for part in [title,amount,help]:
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		part.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	buttons[item.title] = pick
 
 
@@ -161,7 +231,7 @@ func render(ui) -> void:
 			controls["remove_"+key] = chip
 			x += width+6
 		controls.clear_all = ui.button(ui.suggestions,Rect2(445,top,101,31),"Clear all",_clear_all.bind(ui))
-		top += 37
+		top += 59
 	var result := matches()
 	var categories: Array = result.groups.keys()
 	categories.sort()
@@ -173,7 +243,7 @@ func render(ui) -> void:
 		top += 30
 		for item in result.groups[category]:
 			_row(ui,item,top,false)
-			top += 37
+			top += 59
 	if result.inactive:
 		var toggle: Button = ui.button(ui.suggestions,Rect2(18,top,528,33),("− " if show_inactive else "+ ")+"Inactive properties   ·   "+str(result.inactive.size()),func():
 			show_inactive = not show_inactive
@@ -184,7 +254,7 @@ func render(ui) -> void:
 		if show_inactive:
 			for item in result.inactive:
 				_row(ui,item,top,true)
-				top += 37
+				top += 59
 	elif not result.groups:
 		ui.label(ui.suggestions,Rect2(18,top,528,33),"No matching properties. Try a different search or clear the filters.",14,ui.DIM)
 		top += 38

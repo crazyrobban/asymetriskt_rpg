@@ -413,10 +413,7 @@ func modifier_picker_checks(builder) -> void:
 	check(not form.picker.filter.active() and not form.search.text,"Clear all filters and search")
 	form.picker.buttons["Frost damage"].pressed.emit()
 	check(form.mod.operation=="Add","Choose the property first to add frost directly")
-	for pick in form.body.find_children("*","OptionButton",false,false):
-		if pick.item_count>1 and pick.get_item_text(1)=="Minimum to maximum":
-			select_text(pick,"Minimum to maximum")
-			break
+	form.body.get_node("ValueMethods/Range").pressed.emit()
 	form.amount_input.value = 4
 	form.body.find_children("*","SpinBox",false,false)[1].value = 10
 	check(form.comparison.after.low==84 and form.comparison.after.high==90,"Preview a new damage range")

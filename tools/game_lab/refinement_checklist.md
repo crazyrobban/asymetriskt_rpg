@@ -21,12 +21,26 @@ Before marking an editor complete, try its common and exceptional paths without 
 - Why isn't something working?
 - How do I undo or reset my changes?
 
+### Standard editor completion process
+
+Use these seven checks for each editor. Record the tested owner, example, supported contexts and remaining gaps. See the [editor guide](README.md#editor-completion).
+
+1. **First use.** Answer the usability questions above from the screen, including when a change is saved.
+2. **Progressive disclosure.** Show essentials, then contextual consequences. Keep advanced configuration collapsed and detailed calculations available on demand.
+3. **Visual consistency.** Pair colour with words, signs or icons. Distinguish beneficial and detrimental changes, errors, warnings, exceptions, links, disabled entries and unavailable choices.
+4. **Editing consistency.** Check Edit, Confirm, Cancel, Save, Publish, Reset, Disable, Re-enable, Remove, Undo and view-only inspection wherever applicable.
+5. **Practical scenarios.** Try common and exceptional workflows with named entities. Include changes that indirectly affect another value.
+6. **Technical acceptance.** Check shared calculations, identity, links, save and reload, isolated publication, cancellation and repeated visits. Check rendered controls at the supported size, keyboard access, error logs and shutdown. Treat unexpected warnings and errors as failures.
+7. **Safeguards.** Remove unnecessary decisions by providing explained defaults. Reuse shared controls while keeping each specialist editor independently maintainable.
+
+Record **Editor complete** for verified authoring and supported calculations. Record **Gameplay integration complete** only after testing the responsible gameplay consumers with live inputs.
+
 ## Editor completion order
 
 Finish one editor at a time. Use the [usability check](#usability-check-for-every-editor) for each editor. The numbered system roadmap below tracks dependencies separately.
 
 - [x] **Errors and warnings** — RPG-172 fixed detached fighter models, equipment, Playtest audio and the unused stacking preview control. Verified clean exits in the modifier and weapon UI tests and direct scene launches. The [cleanup regression test](../../tests/game_lab_cleanup.gd) covers five Iron Great Axe visits and a trip to Playtest and back.
-- [ ] Modifiers — finish the [acceptance checks](#modifier-editor-acceptance-checks) on the redesigned editor.
+- [x] Modifiers — [RPG-205 editor checks](#rpg-205-modifier-workflows) complete. Track gameplay integration separately.
 - [ ] Conditions
 - [ ] Statuses
 - [ ] Triggers
@@ -1198,6 +1212,18 @@ Concussive combines a stagger modifier and an Expose effect. Expose the five set
 - [ ] During Playtest integration, verify a weapon modifying a separately learned skill and incoming healing when actual equipment and event context are available. Review gameplay override priority separately.
 
 Let designers finish common tasks inside the item or skill editor. A direct bonus is a local modifier. Use the same calculations, targeting and stacking rules for all grants.
+
+### RPG-205 modifier workflows
+
+Use the [workflow test](../../tests/game_lab_modifier_workflow.gd), [weapon walkthrough](../../tests/game_lab_weapon_design.gd), [targeting checks](../../tests/game_lab_targets_ui.gd) and [calculation checks](../../tests/game_lab_modifiers.gd). Use isolated drafts and release paths.
+
+- [x] 1–3. Add physical points, then 4–10 frost and 50% increased frost. Check both endpoints and the indirect bonus.
+- [x] 4–7. Use temporary Intelligence to scale frost damage, compare conversion with gain and add five Strength to the wielder. Verify that example inputs never reach the saved owner.
+- [x] 8–10. Target manual skill groups, apply a compatible stacking rule and choose the order from the comparison. Verify reset and the original baseline.
+- [x] 11–14. Disable an inherited grant alongside an independent local one, disable a prerequisite, inspect trait sources, duplicate, edit, remove and undo. Check that undo preserves intervening edits.
+- [x] 15–18. Reopen saved disabled entries, cancel a draft, inspect inactive and invalid changes, and compare Modifiers, Stats and Damage. Verify release isolation.
+- [x] **Editor complete.** Review search, explanations, method switching, the four grouping choices, formula creation, clean shutdown and rendered layouts.
+- [ ] **Gameplay integration complete.** Verify separately learned skills and incoming effects with real equipment and events, friendly and hostile conversion with multiplayer consent, and activation groups once traits support them. Retain the override priority review.
 
 ### Modifier editor acceptance checks
 

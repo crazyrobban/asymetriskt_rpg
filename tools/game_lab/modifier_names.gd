@@ -35,7 +35,14 @@ static func value(book, data: Dictionary, amount: float) -> String:
 	if data.formula and data.scale_stat: return "Calculated"
 	if data.get("ranged",false):
 		var fixed := data.merged({"ranged":false},true)
-		return value(book,fixed,amount)+"–"+value(book,fixed,data.amount_max)
+		var first := value(book,fixed,amount)
+		var last := value(book,fixed,data.amount_max)
+		var units := unit(book,data)
+		if units=="×": return first+"–"+last.trim_prefix("×")
+		if units: first = first.trim_suffix(units).strip_edges()
+		if first.begins_with("+") and last.begins_with("+"): last = last.trim_prefix("+")
+		if first.begins_with("-") and last.begins_with("-"): return first+" to "+last
+		return first+"–"+last
 	var suffix := unit(book,data)
 	if data.formula: return "Input "+str(amount)
 	if suffix=="×": return "×"+str(amount)

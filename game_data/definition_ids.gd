@@ -103,6 +103,7 @@ func _convert(row: Dictionary) -> void:
 			error = "Invalid grant edits"
 			return
 		if edit.has("add"): edit.add = _many(edit.add)
+		if edit.has("disabled_local"): edit.disabled_local = _many(edit.disabled_local)
 		if edit.has("patches"):
 			var patches := {}
 			var spec = schema.get(key)

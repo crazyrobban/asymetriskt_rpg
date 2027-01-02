@@ -1,5 +1,7 @@
 # Modifier editor scope review
 
+**RPG-205 editor completion.** See the [verified workflows](refinement_checklist.md#rpg-205-modifier-workflows). The [value editor](numerical_value_editor.gd) keeps unfinished methods in the open edit. Only the confirmed method belongs to the owner. Example inputs and removal history stay temporary. A saved disabled entry retains its identity and settings. The [calculation report](../../game_data/modifier_report.gd) compares damage by type even when the total stays the same.
+
 **RPG-171 implementation.** The [walkthrough](README.md#change-a-modifier-on-one-weapon) covers local editing. [Acceptance checks](refinement_checklist.md#modifier-editor-acceptance-checks) distinguish verified editor behaviour from follow-on work. Trait activation, timed statuses, combat integration and multiplayer permissions remain with their owning systems.
 
 ## Designer control and compatibility

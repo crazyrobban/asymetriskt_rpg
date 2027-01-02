@@ -99,6 +99,25 @@ func commit(reusable := false) -> void:
 	if not title or title.length() > 55:
 		message.text = "Enter a name of up to 55 characters."
 		return
+	var retained := []
+	if host:
+		var parameters := Math.parameters(data.parameters)
+		var copying: bool = source != "" and host.mod.formula == source
+		var removed := PackedStringArray()
+		for binding in host.mod.argument_sources:
+			if copying and not parameters.error and binding.key in parameters.values:
+				retained.append(binding)
+			else:
+				removed.append(binding.key.capitalize())
+		if not copying and host.mod.arguments: removed.append("local parameter values")
+		if not removed.is_empty():
+			host._ask("Replace formula inputs?", "This change will remove " + ", ".join(removed) +
+				". Cancel to keep your current inputs.", _apply_formula.bind(reusable, retained))
+			return
+	_apply_formula(reusable, retained)
+
+
+func _apply_formula(reusable: bool, retained: Array) -> void:
 	if host:
 		var id: String
 		if reusable:
@@ -108,6 +127,7 @@ func commit(reusable := false) -> void:
 		else:
 			id = Book.Local._new(book,book.rows[host.host_id],"Formulas",data,title,"")
 		host.mod.arguments = ""
+		host.mod.argument_sources = retained
 		host.mod.formula = id
 		host.value_kind = "Formula"
 		host.draw()
@@ -206,8 +226,14 @@ func _templates() -> void:
 	y += 42
 
 
+static func _clear(container: Control) -> void:
+	for child in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
+
+
 func draw() -> void:
-	desk.empty(left)
+	_clear(left)
 	input = null
 	y = 14
 	hint.text = "Local formula    /    Apply the modifier to keep this change in the draft." if host else "Shared formula    /    Experiment here before applying changes to the draft."
@@ -393,7 +419,7 @@ func _section(key: String, caption: String) -> bool:
 
 
 func update_preview() -> void:
-	desk.empty(right)
+	_clear(right)
 	r = 12
 	var program := F.compile_formula(book,data,[source] if source else [])
 	var out := Math.evaluate(program,data.sample,{},true)

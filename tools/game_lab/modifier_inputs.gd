@@ -26,18 +26,11 @@ static func examples(ui) -> void:
 	ui.help_line("Temporary values for both sides of the comparison. They are never saved.",ui.GOLD)
 	for id in inputs:
 		var spec: Dictionary = ui.work.values(id)
-		var editor := SpinBox.new()
-		editor.min_value = spec.minimum
-		editor.max_value = spec.maximum
-		editor.step = 0.001
-		editor.custom_arrow_step = 1
-		editor.value = ui.sample_values[id]
-		editor.suffix = spec.unit
-		editor.value_changed.connect(func(value):
-			ui.sample_values[id] = value
-			ui._preview())
 		ui._label(ui.work.title(id))
-		ui.put(ui.body,editor,Rect2(163,ui.y,265,34))
+		var editor := preload("res://tools/game_lab/numerical_value_editor.gd").number(
+			ui.body, Rect2(163,ui.y,265,34), ui.sample_values[id], spec.unit, spec.minimum, spec.maximum, func(value):
+				ui.sample_values[id] = value
+				ui._preview())
 		ui._button(436,108,"Reset",func(): editor.value = spec.base)
 		ui.y += 39
 	if inputs.size()>1:

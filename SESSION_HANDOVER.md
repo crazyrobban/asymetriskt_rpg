@@ -1,8 +1,12 @@
 # Game Lab session handover
 
-**Next on 2027-01-02** finish the [modifier editor acceptance checks](tools/game_lab/refinement_checklist.md#modifier-editor-acceptance-checks) with the Iron Great Axe.
+**Next** review Conditions with Frostbite and Erik, one decision at a time. Follow the [standard completion process](tools/game_lab/refinement_checklist.md#standard-editor-completion-process).
 
-Follow the [editor completion checklist](tools/game_lab/refinement_checklist.md#editor-completion-order) in order. Finish Modifiers → Conditions → Statuses → Triggers → Effects → Traits → Weapons → Armour → Accessories → Skills.
+RPG-205 completed the [modifier editor workflows](tools/game_lab/refinement_checklist.md#rpg-205-modifier-workflows). Try the [range example](tools/game_lab/README.md#add-frost-damage-to-the-iron-great-axe), a [conversion with an unchanged total](docs/screenshots/game-lab-modifier-conversion.png) and [disabling a prerequisite](docs/screenshots/game-lab-modifier-disabled.png). A saved disabled modifier keeps its identity. Example inputs, unconfirmed value methods and removal history stay temporary. Live equipment, multiplayer permissions and trait activation still need integration tests.
+
+Godot 4.8 verification covered 32 Game Lab suites, the game data baseline and smoke checks. The modifier workflow, targeting and weapon design suites also passed in OpenGL at 1280 × 720. The workflow test uses an isolated library and release.
+
+Follow the [editor completion checklist](tools/game_lab/refinement_checklist.md#editor-completion-order) in order. Continue with Conditions → Statuses → Triggers → Effects → Traits → Weapons → Armour → Accessories → Skills.
 
 RPG-172 fixed the Game Lab shutdown reports. Before the fix, Game Lab started with 245 detached nodes. The count stayed at 245 over five visits to the Iron Great Axe. Inherited preview scenes created spare fighters and equipment before the final script took over. Playtest also created spare footstep and weapon audio nodes. Both now wait until the scene is ready. The stacking preview creates its report only when drawing it.
 
@@ -12,7 +16,7 @@ Updated 2027-01-01. The [RPG-171 redesign](tools/game_lab/README.md#review-a-cha
 
 RPG-171 adds the [local modifier editor](tools/game_lab/README.md#change-a-modifier-on-one-weapon) to the RPG-169 weapon editor. Use **Game Data → Weapons → Iron great axe → Modifiers → + Add modifier**. Try **Base Damage**, increase by 10% and confirm. Edit again and compare 15% and 20% against the same 88-point opening value. **Cancel** returns to 88. Save writes the owner and any new stat binding. Publishing remains separate.
 
-Try [both modifier workflows](tools/game_lab/README.md#add-frost-damage-to-the-iron-great-axe) on a fresh Iron great axe. Choose **Frost damage → Add points → Minimum to maximum** for 4–10. Then choose **Filters → Increase by percentage** before picking **Frost damage** and enter 50. Stats and Damage both show 86–95. Remove the points to see the percentage become inactive. A direct modifier can introduce a type through points, conversion or additional damage. Penetration still comes from traits.
+Try [both modifier workflows](tools/game_lab/README.md#add-frost-damage-to-the-iron-great-axe) on a fresh Iron great axe. Choose **Frost damage → Add points → Range** for 4–10. Then choose **Filters → Increase by percentage** before picking **Frost damage** and enter 50. Stats and Damage both show 86–95. Remove the points to see the percentage become inactive. A direct modifier can introduce a type through points, conversion or additional damage. Penetration still comes from traits.
 
 The working library has 109 editable definitions and no starter modifiers. Gruk keeps his class, race and traits. His starting Strength is 10, carry capacity 50, attack speed 100 and damage bonus 0. Existing backups and published data remain separate. Use the [isolated fixtures](tests/game_lab_modifiers.gd) for examples.
 
@@ -28,15 +32,15 @@ RPG-171 verification on Godot 4.8 covered 30 Game Lab suites, the data baseline 
 
 ## Start here
 
-1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-172-lab-cleanup` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
-2. Use [paul/RPG-172-lab-cleanup](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-172-lab-cleanup). This worktree includes RPG-171 through `0c6d70d` and the task claim `28619eb` on main. Fetch and check ancestry before starting a new task.
-3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-172 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
+1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-205-modifier-workflow` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
+2. Use [paul/RPG-205-modifier-workflow](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-205-modifier-workflow). This worktree includes RPG-172 through `34f2740` and the task claim `4595d79` on main. Fetch and check ancestry before starting a new task.
+3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-205 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
 4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [Game Lab ideas](tools/game_lab/IDEAS.md) for **future possibilities**, including movement. Treat example values as test cases. Check the library for current values.
 5. During Game Lab discussions, “add to ideas” means update the English Game Lab board. Keep gameplay on the [Swedish general board](IDEAS.md). For mixed ideas, split the gameplay rule from its editor or test proposal and cross-link them.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on the Game Lab beta. Let's review the modifier editor with the Iron Great Axe, one decision at a time.
+> Read SESSION_HANDOVER.md on the Game Lab beta. Let's review the condition editor with Frostbite and Erik, one decision at a time.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
@@ -173,6 +177,7 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets_ui.gd
 godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_weapon_design.gd
 godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_cleanup.gd
+godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_modifier_workflow.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_work.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions_ui.gd

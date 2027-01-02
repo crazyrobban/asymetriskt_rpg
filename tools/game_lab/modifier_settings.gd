@@ -73,7 +73,12 @@ static func draw(ui) -> void:
 			for stage in ["Flat","Final"]:
 				var shown: Dictionary = ui.stage_result(stage)
 				var result: String = ui._range(shown.low,shown.high) if shown.has("low") else "Needs context"
-				ui.help_line(ORDER[Calc.STAGES.find(stage)]+"    ·    "+result,ui.MINT)
+				var caption: String = ORDER[Calc.STAGES.find(stage)]
+				var pick: Button = ui._button(18,526,caption+"    ·    "+result,ui.try_settings.bind({"stage":stage}))
+				pick.name = "UseOrder_"+stage
+				pick.focus_mode = Control.FOCUS_ALL
+				ui.tint(pick, mod.stage==stage or (mod.stage=="Automatic" and stage=="Flat"))
+				ui.y += 39
 	if mod.operation=="Set base":
 		_option(ui,"polarity","Classification",Calc.TYPES,Calc.TYPES,mod.polarity,func(i):
 			mod.polarity = Calc.TYPES[i]
@@ -113,7 +118,7 @@ static func draw(ui) -> void:
 			if lines and ui._fold("stacked","Matching modifiers    ·    "+str(lines.size())):
 				for line in lines: ui.help_line(line.source+"    ·    "+line.usage)
 		elif found.get("error",""): ui.help_line(found.error,ui.GOLD)
-		else: ui.help_line("Ordinary calculation rules apply. This change uses no stacking group.")
+		else: ui.help_line("No group matches. Ordinary limits still apply." if mod.assignment=="Automatic" else "Excluded from stacking groups. Ordinary limits still apply.")
 	if modified.size()>1:
 		ui._button(392,152,"Reset all",func():
 			for key in modified: reset(mod,key)

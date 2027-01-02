@@ -178,6 +178,10 @@ static func rekey_copy(book, row: Dictionary) -> void:
 		var edit: Dictionary = row.entries[key]
 		if edit.has("add"):
 			for i in edit.add.size(): edit.add[i] = _copy_link(book, row, edit.add[i], mapping)
+		if edit.has("disabled_local"):
+			for i in edit.disabled_local.size():
+				var old_id: String = edit.disabled_local[i]
+				edit.disabled_local[i] = mapping.get(old_id, old_id)
 		for target in edit.get("patches", {}).keys():
 			var kind: String = book.properties(row.kind)[key].target_kind
 			var patches: Dictionary = edit.patches[target]
@@ -255,6 +259,8 @@ static func detach_link(book, owner: String, key: String, target: String) -> Str
 	var token := _new(book, row, spec.target_kind, _copy_fields(book, row, spec.target_kind, fields, {}), book.title(target), "")
 	if spec.multiple:
 		items[items.find(target)] = token
+		if target in edit.get("disabled_local",[]):
+			edit.disabled_local[edit.disabled_local.find(target)] = token
 		book.Entries._clear_patch(edit, target, "local")
 		book.Entries._store(row, key, edit)
 	else:

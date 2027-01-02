@@ -4,6 +4,8 @@ RPG-167 · Phase 2, Step 12B.1 · 2027-01-01 · Godot 4.8
 
 The editorial pass and automated checks are complete. An independent player walkthrough is still open. Use the [terminology guide](terminology.md), [six decisions](refinement_checklist.md#game-lab-wording-audit) and [review checklist](README.md#wording-review) for future editors.
 
+RPG-205 uses **Fixed**, **Range**, **Scaling** and **Formula** with short explanations and current values. Keep **Disabled** for a deliberate choice and **Inactive** for a missing prerequisite. Explain the missing value and how to restore it. See the [weapon example](README.md#manage-the-modifier-list).
+
 ## RPG-171 modifier editor
 
 The modifier editor now asks which skills or effects qualify, separates manual membership from stacking rules and names the example definition. Calculation settings describe order and classification. The range example separates direct changes from changes to the frost bonus. The Field Guide explains ownership and lets designers inspect a source before leaving the form. Review these conventions again with the trait and condition editors and test comprehension with other designers.

@@ -54,6 +54,8 @@ func _begin_design() -> void:
 	expanded = {}
 	path_stack = []
 	list_filters = {}
+	removed_modifiers.clear()
+	modifier_grouping = "Source"
 	linked = ""
 	draft_name = ""
 	fx_count = 0

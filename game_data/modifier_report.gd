@@ -91,6 +91,20 @@ static func explain(book, result: Dictionary, editing: String) -> Dictionary:
 static func compare(book, baseline: Dictionary, current: Dictionary, editing: String) -> Dictionary:
 	var old := explain(book,baseline,editing)
 	var now := explain(book,current,editing)
+	# Compare the union so conversion and removal show both sides, even if
+	# total damage stays unchanged or a type has disappeared completely.
+	now.changed_types = []
+	var prior_damage: Dictionary = baseline.get("damage",{})
+	var next_damage: Dictionary = current.get("damage",{})
+	var types: Dictionary = prior_damage.get("low",{}).merged(next_damage.get("low",{}))
+	for kind in types:
+		var low: float = prior_damage.get("low",{}).get(kind,0.0)
+		var high: float = prior_damage.get("high",{}).get(kind,0.0)
+		var next_low: float = next_damage.get("low",{}).get(kind,0.0)
+		var next_high: float = next_damage.get("high",{}).get(kind,0.0)
+		if is_equal_approx(low,next_low) and is_equal_approx(high,next_high): continue
+		now.changed_types.append({"type":kind,"before":amount(low,high),"after":amount(next_low,next_high),
+			"delta":amount(next_low-low,next_high-high,true)})
 	now.direct = []
 	now.other = []
 	for key in now.items:
