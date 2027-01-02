@@ -11,6 +11,7 @@ uniform float route_length = 0.0;
 #include "weather/ripples.gdshaderinc"
 uniform float rain = 0.0;
 uniform float wetness = 0.0;
+uniform bool distant_grass = false;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform vec2 northern_borders;
 varying vec3 pos;
@@ -91,6 +92,14 @@ void fragment() {
 	field = mix(field, vec3(0.305, 0.496, 0.177) + 0.29 * patch, COLOR.g * 0.48);
 	field *= 0.42 + 1.32 * turf.g;
 	field += 0.19 * patch + 0.087 * fleck + 0.085 * drift;
+	// Beyond the cards, broad wind bands preserve the meadow colour.
+	// Keep the same slope, planting, path and snow masks as the turf.
+	if (distant_grass) {
+		float band = smoothstep(33.,80.,length(VERTEX)) * (1.-smoothstep(140.,255.,length(VERTEX)));
+		float gust = sin(dot(pos.xz,vec2(.37,.19)) - TIME*1.65 + .7*sin(pos.z*.51 - TIME*.81));
+		float sprigs = texture(sod,verge * vec2(.15,.43) + vec2(.08*patch)).g - .47;
+		field += vec3(.083,.103,.015) * band * (.23 + 1.86*sprigs + .18*gust);
+	}
 	float till = sin(pos.x * 8.98 + patch) * (1.0 - smoothstep(0.11, 0.37, fwidth(pos.x)));
 	vec3 bed = vec3(0.36, 0.243, 0.121) + 0.052 * till + 0.14 * fleck;
 	field = mix(field, bed, max(UV2.y, 0.0));

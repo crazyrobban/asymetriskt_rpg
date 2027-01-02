@@ -272,6 +272,7 @@ func _fountain(p: Vector3) -> void:
 
 func _fair(p: Vector3, span: float, court_turn := false) -> void:
 	var posts := Craft.new()
+	var silk := Craft.new()
 	for side: int in [-1, 1]:
 		var base := Vector3.RIGHT * span * side
 		posts.taper(base - Vector3.UP * 0.16, 0.44, 0.32, 0.97, STONE)
@@ -299,9 +300,20 @@ func _fair(p: Vector3, span: float, court_turn := false) -> void:
 		var c := (a + b) / 2 + Vector3(0.034, -0.57, _rng.randf_range(-0.15, 0.17))
 		var color: Color = dyes[(i + start) % dyes.size()]
 		posts.beam(a, b, 0.032, CORD)
-		posts.triangle(a, c, b, color)
-		posts.triangle(a, b, c, color)
-	posts.place(_root, "Pennants", p)
+		# A strip per fold, with the attachment line at V=0. One draw
+		# for the entire garland, independent of the rigid posts and cord.
+		for row in 7:
+			var v := row / 7.0
+			var w := (row + 1) / 7.0
+			silk.quad(a.lerp(c, v), b.lerp(c, v), b.lerp(c, w), a.lerp(c, w), color)
+			silk.map_quad(Vector2(0, v), Vector2(1, w))
+	posts.place(_root, "FairPosts", p)
+	var cloth := silk.place(_root, "Pennants", p)
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://levels/world/north_road/pennant.gdshader")
+	cloth.material_override = material
+	cloth.extra_cull_margin = 0.65
+	cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _garden(p: Vector3, budget: Budget) -> void:

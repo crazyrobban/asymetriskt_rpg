@@ -26,6 +26,7 @@ func run() -> void:
 	var level := Valley.instantiate()
 	level.world_seed = 681
 	root.add_child(level)
+	current_scene = level
 	await process_frame
 	var meadow := level.get_node("Valley/Meadow")
 	check(not meadow.visible and meadow.get_child_count() == 0, "Disabled grass built batches")
@@ -33,11 +34,16 @@ func run() -> void:
 	prefs.applied.emit()
 	check(level._airborne.is_visible_in_tree(), "Missing airborne particles when grass is on")
 	var signature := inspect_valley(level)
+	if readback and OS.has_environment("RPG_CAPTURES"):
+		await view_fields(level)
 	var first := meadow.get_child(0)
+	var terrain: ShaderMaterial = level.get_node("Valley/Terrain").material_override
+	check(terrain.get_shader_parameter("distant_grass"), "Distant meadow disabled")
 	check_grass(level, first)
 	prefs.values.grass = false
 	prefs.applied.emit()
 	check(not level._airborne.is_visible_in_tree(), "Disabling grass left airborne particles active")
+	check(not terrain.get_shader_parameter("distant_grass"), "Distant grass ignored preferences")
 	check(not first.is_visible_in_tree(), "Grass was not hidden")
 	for kind in ["Spruce", "Fir", "Oak", "Birch", "Fern", "Wheat", "Flowers", "Reeds"]:
 		var node: MultiMeshInstance3D = level.get_node("Valley/" + kind)
@@ -69,6 +75,7 @@ func run() -> void:
 		print("PASS: grass contact, banks, seed replay, wind materials and grass toggle")
 		if readback:
 			print("PASS: farm edges, clear paths and rivers, and per-instance wind phases")
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
 
 
@@ -93,6 +100,14 @@ func check_grass(level: Node, first: MultiMeshInstance3D) -> void:
 	var feet: Vector3 = material.get_shader_parameter("walker")
 	var trail: Vector3 = material.get_shader_parameter("trail")
 	check(feet == level.player.position and trail.x < feet.x, "Missing response to a short step")
+	for kind in ["Wheat", "Shrub", "Barley", "Flax", "Reeds", "Fern"]:
+		var stalk: ShaderMaterial = level._plants.meshes[kind].surface_get_material(0)
+		var contacts: PackedVector4Array = stalk.get_shader_parameter("brush")
+		check(stalk.get_shader_parameter("walker_count") == 1 and contacts.size() == 8
+				and is_equal_approx(contacts[0].x, feet.x) and contacts[0].w > 0.36 and contacts[1].x < feet.x,
+				"Missing contact on " + kind)
+	level._brush_grass(1.0)
+	check(level._plants.brush[0].w == 0.0, "Crops stayed bent after a stop")
 	level._brush_grass(0.5)
 	var settled: Vector3 = material.get_shader_parameter("trail")
 	check(feet.distance_to(settled) < 0.06, "Bent grass did not recover")
@@ -117,7 +132,7 @@ func inspect_valley(level: Node) -> Array:
 		var batch: MultiMesh = tile.multimesh
 		check(batch.use_custom_data and batch.mesh.surface_get_material(0).shader == GrassWind,
 				"Missing wind data or shader")
-		check(tile.visibility_range_end > 0 and batch.instance_count <= 4096, "Unbounded tile")
+		check(tile.visibility_range_end >= 101 and batch.instance_count <= 4096, "Unbounded tile")
 		count += batch.instance_count
 		if not readback:
 			signature.append(batch.instance_count)
@@ -140,3 +155,26 @@ func inspect_valley(level: Node) -> Array:
 		check(edges > 100, "Missing field edge grass")
 		check(max_phase - min_phase > 0.5, "Wind phases too similar")
 	return signature
+
+
+func view_fields(level: Node) -> void:
+	var camera := Camera3D.new()
+	level.add_child(camera)
+	camera.make_current()
+	camera.fov = 49
+	var centre: Vector2 = level.plan.fields[0].get_center()
+	var spot := Vector3(centre.x, 3.09, centre.y)
+	level.player.position = spot
+	level.player.model.rotation.y = PI
+	level.player.orbit.rotation.y = PI
+	camera.global_position = spot + Vector3(1.65, 2.71, 2.87)
+	camera.look_at(spot + Vector3.UP * 0.79)
+	for kind in ["wheat", "meadow"]:
+		if kind == "meadow":
+			camera.global_position = spot + Vector3(0, 9.0, 24.0)
+			camera.look_at(spot + Vector3.FORWARD * 20.0)
+		for frame in 7:
+			await RenderingServer.frame_post_draw
+		var path := OS.get_environment("RPG_CAPTURES").path_join(kind + ".png")
+		check(root.get_texture().get_image().save_png(path) == OK, "Could not capture plants")
+	camera.queue_free()

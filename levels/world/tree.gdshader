@@ -1,10 +1,12 @@
 shader_type spatial;
 render_mode world_vertex_coords, specular_disabled, cull_disabled;
 #include "res://levels/world/wind.gdshaderinc"
+#include "res://levels/world/brush.gdshaderinc"
 
 uniform sampler2D foliage : filter_linear_mipmap, repeat_disable;
 uniform bool bloom;
 uniform bool bracken;
+uniform bool shrub;
 uniform sampler2D bark : filter_linear_mipmap, repeat_enable;
 
 void vertex() {
@@ -31,6 +33,9 @@ void vertex() {
 	// The root and collision trunk stay planted. Branches lag the tips.
 	vec2 branch = VERTEX.xz - base.xz;
 	float flutter = sin(phase + dot(branch, vec2(1.2, 1.7)) + TIME * 2.7);
+	if (bracken || shrub) {
+		VERTEX += part_foliage(base, mix(base,VERTEX,.81), .92, height, shrub ? .74 : .87);
+	}
 	VERTEX.xz += height * flex * wind * 0.055;
 	VERTEX.y += length(branch) * flex * flutter * 0.045;
 	if (COLOR.a > 0.7 && COLOR.a < 0.9) {

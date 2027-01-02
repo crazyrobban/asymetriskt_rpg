@@ -24,7 +24,6 @@ var arriving := false
 var journey: Journey
 var _preview: Arrival
 var stream: Stream
-var _plants := Landscape.Vegetation.Library.new()
 var sanctuary := ""
 var tavern: Inn
 var inns: Dictionary[String, Inn] = {}

@@ -58,7 +58,7 @@ func listen(eye: Vector3, delta: float) -> void:
 
 func _mix(level: float, delta: float) -> void:
 	_gain = move_toward(_gain, level, delta * 2.7)
-	if _gain > 0.001:
+	if _gain > 0.04 or (brook.playing and _gain > 0.001):
 		brook.volume_linear = _gain * 0.174
 		if not brook.playing:
 			brook.play()

@@ -31,8 +31,8 @@ void vertex() {
 	VERTEX.xz += height * tip * bend;
 	VERTEX.y -= height * tip * dot(bend, bend) * 0.52;
 	// Sink tips into the soil before the entire tile leaves visibility range.
-	float far_edge = 39.0 + INSTANCE_CUSTOM.x * 6.0;
-	float fade = smoothstep(23.0, far_edge, distance(CAMERA_POSITION_WORLD, base));
+	float far_edge = 74.0 + INSTANCE_CUSTOM.x * 17.0;
+	float fade = smoothstep(41.0, far_edge, distance(CAMERA_POSITION_WORLD, base));
 	VERTEX.y -= fade * (height + 0.18);
 	vec3 hue = mix(vec3(0.24, 0.409, 0.139), vec3(0.618, 0.674, 0.25), INSTANCE_CUSTOM.y);
 	hue = mix(hue, mix(vec3(0.46, 0.36, 0.16), vec3(0.83, 0.64, 0.29), INSTANCE_CUSTOM.y), INSTANCE_CUSTOM.z);

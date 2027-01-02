@@ -15,6 +15,7 @@ var _forecast_preview := ""
 var _land: Node3D
 var _grass := preload("res://levels/world/grass.gd").material()
 var _trail := Vector3.ZERO
+var _plants := preload("res://levels/world/vegetation.gd").Library.new()
 var _canopy_time := 0.0
 var _covered: Dictionary[int, bool] = {}
 var _airborne: MeshInstance3D
@@ -89,6 +90,7 @@ func generate(value: int) -> void:
 	add_child(_land)
 	world_seed = value
 	_tracks.clear()
+	_plants.trails.clear()
 	$RiverReflection.reset_rivers()
 	_daylight(value)
 	day.sunrise()
@@ -150,6 +152,10 @@ func _brush_grass(delta: float) -> void:
 		_trail = _trail.lerp(feet, 1.0 - exp(-6.0 * delta))
 	_grass.set_shader_parameter("walker", feet)
 	_grass.set_shader_parameter("trail", _trail)
+	var actors: Array = [player]
+	if party_seed:
+		actors.append_array(get_tree().get_nodes_in_group("tavern_guests"))
+	_plants.bend(actors, delta)
 
 
 func _rain_on_party(delta: float) -> void:
