@@ -26,7 +26,7 @@ One barn starts open and one locked. Press **F** at the [lock](screenshots/playt
 
 ## Compare the three classes
 
-- Hold **W** to jog. Press **V** to walk without a popup. Hold **Shift** to lean into a sprint and spend eight stamina per second. Listen for softer steps as you cross grass, wood and water.
+- Hold **W** to jog. Press **V** to [walk without a popup](screenshots/walk-toggle.png). Press **C** to [sneak with the indicator visible](screenshots/sneaking.png). Return to a jog and hold **Shift** to lean into a sprint and spend eight stamina per second. Listen for softer steps as you cross grass, wood and water.
 - Tap **Space** beside a low fence as a Warrior or [Mage](screenshots/playtest/vault-mage.jpg). Both need room above the fence and a clear landing. Try again on open ground as a Rogue. Jump on the first frame after landing to check the faster arc and recovery.
 - Equip [two daggers](screenshots/playtest/paired-guard.jpg) on a Rogue. Hold block, release, then sheathe with **H**. Watch the chest and shoulders rise while the feet stay planted. A cape stirs slightly in the breeze.
 - Try each [UI window scale](screenshots/playtest/settings-100.jpg) under **Settings → Display**. The original size is **125%**. The in-game HUD keeps its own sizing.
@@ -57,7 +57,15 @@ Press **F** from either side of the door. It stays where you leave it. Order ale
 
 ## Verification
 
-Run the [regression commands](../README.md#from-a-fresh-clone) after importing the project. These checks also exercise the renderer with a display attached.
+Run the [regression commands](../README.md#from-a-fresh-clone) after importing the project. For a quick check, run the movement and map tests. The extended route test passed 15,595,795 checks across 264 layouts. It covers arrivals, residents’ work and walking routes, and the path from the street to each tavern door.
+
+```sh
+godot --headless --path . --fixed-fps 60 --script tests/movement.gd
+godot --headless --path . --fixed-fps 60 --script tests/survey.gd
+godot --headless --path . --fixed-fps 60 --script tests/sanctuary_routes.gd -- 250
+```
+
+With a display attached, check the rendered snow tracks, roof collisions, residents, foliage, water, wet gear and fire.
 
 ```sh
 godot --path . --fixed-fps 60 --script tests/playtest_world.gd
@@ -67,6 +75,26 @@ godot --path . --fixed-fps 60 --script tests/river_weather.gd
 godot --path . --fixed-fps 60 --script tests/firelight.gd
 ```
 
-The January checks used Linux, Godot 4.8, OpenGL Compatibility and Vulkan Forward+ on an RTX 4070 SUPER. Two to four game processes shared a local network connection. Host migration covered a player searching a chest, a tavern visit and travel between regions. Windows and separate internet connections remain untested.
+The co-op checks ran two to four Godot processes over loopback on a single Linux PC. Host migration covered a player searching a chest, a tavern visit and travel between regions. Windows and separate internet connections remain untested.
 
-At 1920 × 1080 with VSync off, the seed 667 street-to-bar test recorded no frames over 33.3 ms after loading in any of the three towns on either renderer. Two forced long-distance transfers in the OpenGL road stress test took 41.04 ms and 36.38 ms at their slowest. Running and turning stayed below 33.3 ms in that run.
+```sh
+godot --headless --path . --script tests/vault_party.gd -- 3
+godot --headless --path . --script tests/tavern_party.gd -- 4
+godot --headless --path . --script tests/host_migration.gd -- 3 barns
+```
+
+### Frame times
+
+These are the slowest frames after loading on Linux with Godot 4.8, an RTX 4070 SUPER, 1920 × 1080 and VSync off. The tavern test covers the street, entrance, order, drink and exit in all three towns. The road test visits seven locations twice. Only forced long-distance transfers produced frames above 33.3 ms.
+
+| Renderer | Tavern visit | Running or turning | Transfer frames over 33.3 ms | Slowest transfer frame |
+| --- | ---: | ---: | ---: | ---: |
+| OpenGL Compatibility | 29.63 ms | 18.36 ms | 2 | 41.04 ms |
+| Vulkan Forward+ | 7.39 ms | 16.30 ms | 3 | 41.97 ms |
+
+Use the same seed and let the game run in real time. Repeat with `gl_compatibility` and substitute `highhaven` or `dunmourn` for `ashwick` to compare towns.
+
+```sh
+godot --path . --rendering-method forward_plus --disable-vsync --audio-driver Dummy --script tests/road_pacing.gd -- --seed=667 --full-hd
+godot --path . --rendering-method forward_plus --disable-vsync --audio-driver Dummy --script tests/tavern_pacing.gd -- --seed=667 --from-street --full-hd --sanctuary=ashwick
+```
