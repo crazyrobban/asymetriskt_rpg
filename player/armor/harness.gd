@@ -25,7 +25,7 @@ func _hanger(radius: float) -> void:
 
 
 func carrier(id: int) -> ArrayMesh:
-	if id & (Gear.HEAVY | Gear.ITEMS.Staff):
+	if id & (Gear.HEAVY | Gear.STAVES):
 		# Hand wrap under the stowed grip.
 		_tube([Vector3(31, -82, 31), Vector3(36, -79, 36), Vector3(37, -67, 37),
 				Vector3(34, 65, 34), Vector3(34, 78, 34), Vector3(31, 82, 31)], BARK | SEWN)
@@ -47,9 +47,13 @@ func carrier(id: int) -> ArrayMesh:
 
 func _scabbard(short: bool) -> void:
 	var length := 520.0 if short else 990.0
-	var lip := 176 if short else 144
+	var lip := 108 if short else 144
 	var shoulder := length - (108 if short else 169)
 	_hanger(25)
+	if short:
+		# Narrow both mirrored cases around the 46 mm blade. Keep the
+		# belt attachment, length and contact point at their original scale.
+		_units *= Vector3(0.65, 1.0, 0.56)
 	# Recess the open mouth so the leather doesn't read as a solid plug
 	# when the weapon is drawn. A rolled chape protects the tip.
 	_tube([Vector3(.1, lip + 45, .1), Vector3(42, lip + 35, 18),

@@ -26,10 +26,17 @@ var _blink_in := 2.2 + (get_instance_id() % 217) * 0.01
 var _blinking := false
 var _drivers: Dictionary[int, Node3D] = {}
 var equipment := 0
+# Keep the real loadout for armor, durability and weapon validation.
+var visible_equipment: int:
+	get: return equipment & ~Gear.SLOT_MASKS.Hat if tailoring & Gear.Tailoring.HIDE_HELMET else equipment
 var tailoring := 0
 var _look: Dictionary
 var _muscle_tone := 0.0
 var cloak: Cloak
+var wetness := 0.0
+var wading := preload("res://player/wading.gd").new()
+var rain_layers: Array[MeshInstance3D] = []
+var _film := 0.0
 var cinders: Cinders
 var sword: Node3D = Sword.instantiate()
 var mace: Node3D = preload("res://assets/weapons/mace.glb").instantiate()
@@ -41,6 +48,7 @@ var weapons := {
 	"Greataxe": preload("res://assets/weapons/greataxe.glb").instantiate(),
 	"RoundShield": preload("res://assets/weapons/round_shield.glb").instantiate(),
 	"Shield": preload("res://assets/weapons/shield.glb").instantiate(),
+	"FireboltStaff": preload("res://spells/firebolt_staff.gd").create(),
 	"Staff": preload("res://assets/weapons/staff.glb").instantiate(),
 	"SecondDagger": preload("res://assets/weapons/dagger.glb").instantiate(),
 	"Torch": preload("res://levels/world/north_road/torch.gd").new(),
@@ -236,8 +244,12 @@ func apply(base_class: String, look: Dictionary) -> void:
 func refinish(cloth: int) -> void:
 	if cloth == tailoring or not Gear.Tailoring.valid(cloth):
 		return
+	if (tailoring ^ cloth) & Gear.Tailoring.HIDE_HELMET:
+		# A remote player can toggle the checkbox with the same armor on.
+		wear(equipment, cloth)
+		return
 	tailoring = cloth
-	_wardrobe.dress(equipment, _complexion, tailoring)
+	_wardrobe.dress(visible_equipment, _complexion, tailoring)
 	if cloak:
 		cloak.refinish(Gear.Tailoring.read(tailoring, "Cape"))
 
@@ -254,7 +266,7 @@ func wear(mask: int, cloth := 0) -> void:
 	if previous != weapon_id:
 		sheathed = false
 		stow = 0.0
-		grip_slide = 0.43 if weapon_id == Gear.ITEMS.Staff else 0.0
+		grip_slide = 0.43 if weapon_id & Gear.STAVES else 0.0
 		if carrier:
 			carrier.free()
 		if weapon_id:
@@ -269,12 +281,12 @@ func wear(mask: int, cloth := 0) -> void:
 	for item in Gear.ITEMS:
 		if Gear.ITEMS[item] & (Gear.WEAPONS | Gear.ITEMS.Cape):
 			skeleton.get_node(item).visible = bool(equipment & Gear.ITEMS[item])
-	_wardrobe.dress(equipment, _complexion, tailoring)
-	if Cinders.worn(equipment):
+	_wardrobe.dress(visible_equipment, _complexion, tailoring)
+	if Cinders.worn(visible_equipment):
 		if not cinders:
 			cinders = Cinders.new()
 			skeleton.add_child(cinders)
-		cinders.fit(skeleton, equipment, _look)
+		cinders.fit(skeleton, visible_equipment, _look)
 	elif cinders:
 		cinders.free()
 		cinders = null
@@ -283,7 +295,7 @@ func wear(mask: int, cloth := 0) -> void:
 	_complexion.set_shader_parameter("gloves", _gloves.visible)
 	_complexion.set_shader_parameter("boots", bool(equipment & Gear.SLOT_MASKS.Shoes))
 	_fit_visor()
-	var hat := bool(equipment & Gear.SLOT_MASKS.Hat)
+	var hat := bool(visible_equipment & Gear.SLOT_MASKS.Hat)
 	var shell := Wardrobe.hair_clearance(chest, _look)
 	var collar_height := 1.0 if _cape.visible else (0.68 if shell.x > 0.0 else 0.0)
 	var tied: bool = _look.hair in ["Ponytail", "Bun"]
@@ -313,6 +325,7 @@ func wear(mask: int, cloth := 0) -> void:
 	var family := Wardrobe.LAYERS[chest].family if chest else 0
 	if cloak:
 		cloak.tailor(family, equipment, tailoring)
+	_wet_gear()
 	rack.fit(_look, family, equipment, cloak)
 	if weapon.visible:
 		carrier.fit(_look, cloak, chest, off_id)
@@ -320,10 +333,30 @@ func wear(mask: int, cloth := 0) -> void:
 	pose_details(1.0, 0.0)
 
 
+func rainfall(strength: float, delta: float) -> void:
+	wetness = move_toward(wetness, strength, delta * (0.25 if strength > wetness else 0.085))
+	var amount := snappedf(wetness, 0.02)
+	if _film != amount:
+		_film = amount
+		_wet_gear()
+
+
+func _wet_gear() -> void:
+	_wardrobe.wet(_film, wading.film)
+	for part in [_legs, skeleton.get_node("Feet"), _body]:
+		if part.visible:
+			part.set_instance_shader_parameter(&"wading", wading.film)
+	for layer in rain_layers:
+		layer.set_instance_shader_parameter(&"rain_wetness", _film)
+	if cloak:
+		cloak.set_instance_shader_parameter(&"rain_wetness", _film)
+		cloak.set_instance_shader_parameter(&"wading", wading.film)
+
+
 ## Resolve the visible mesh for hit effects. The shirt and glove nodes can
 ## still be visible as linings beneath an independently animated shell.
 func outer_mesh(slot: String) -> MeshInstance3D:
-	var bit: int = equipment & Gear.SLOT_MASKS[slot]
+	var bit: int = visible_equipment & Gear.SLOT_MASKS[slot]
 	if slot == "Pants" and equipment & Gear.ITEMS.Robes:
 		bit = Gear.ITEMS.Robes
 	if bit:
@@ -333,7 +366,7 @@ func outer_mesh(slot: String) -> MeshInstance3D:
 
 func _fit_visor() -> void:
 	# Tuck the beard behind closed visors and face wraps without changing the saved face.
-	var helm: int = equipment & Gear.SLOT_MASKS.Hat
+	var helm: int = visible_equipment & Gear.SLOT_MASKS.Hat
 	var closed := helm in [Gear.ITEMS.IronHelm, Gear.ITEMS.SteelHelm, Gear.ITEMS.CutthroatHood,
 			Gear.ITEMS.NightjarHood, Gear.ITEMS.CelestialHelm, Gear.ITEMS.InfernalHelm, Gear.ITEMS.DeathHelm]
 	if _look.beard != "None":
@@ -417,15 +450,20 @@ func joint(bone: String) -> Node3D:
 	return control
 
 
+# The clavicles ride the chest, with only a little extra lift of their own.
+# Apply the same offset to IK grips so a held weapon stays in the hands.
+const SHOULDER_RISE := 0.18
+
+
 func apply_pose(breath := 0.0) -> void:
 	# Offset from rest on every frame so the chest never drifts after a long idle.
 	for bone in ["Torso", "LeftArm", "RightArm"]:
 		var joint_id := skeleton.find_bone(bone)
 		var rest := skeleton.get_bone_rest(joint_id).origin
-		skeleton.set_bone_pose_position(joint_id, rest + Vector3.UP * breath * (1.0 if bone == "Torso" else 0.35))
+		skeleton.set_bone_pose_position(joint_id, rest + Vector3.UP * breath * (1.0 if bone == "Torso" else SHOULDER_RISE))
 	for index in _drivers:
 		skeleton.set_bone_pose_rotation(index, _drivers[index].quaternion)
-	var rise := Vector3.UP * breath * 1.35
+	var rise := Vector3.UP * breath * (1.0 + SHOULDER_RISE)
 	var main_rise := rise
 	if reverse_grip and main_target == Transform3D.IDENTITY and stow < 1.0:
 		# Preserve the animated point path on the single knife and special attacks.

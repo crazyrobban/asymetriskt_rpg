@@ -70,7 +70,7 @@ func field_of_view() -> float:
 	# Angles cover the furthest limb or weapon tip at any turntable rotation.
 	var wide := action in ATTACKS or action in [Action.DODGE, Action.JUMP]
 	match weapon:
-		Gear.ITEMS.Staff, Gear.ITEMS.Greatsword:
+		Gear.ITEMS.Staff, Gear.ITEMS.FireboltStaff, Gear.ITEMS.Greatsword:
 			return 69.0 if wide else 55.0
 		Gear.ITEMS.Greataxe:
 			return 62.0 if wide else 46.0

@@ -47,7 +47,7 @@ static func pose(model, progress: float, swing: float, guard: float, move: Move)
 	var weapon: int = model.human.weapon_id
 	var club := weapon == Gear.ITEMS.Mace
 	var heavy := bool(weapon & Gear.HEAVY)
-	var staff := weapon == Gear.ITEMS.Staff
+	var staff := bool(weapon & Gear.STAVES)
 	var lateral := move == Move.LEFT or move == Move.RIGHT
 	if club and lateral:
 		cut = smoothstep(WINDUP + 0.035, FOLLOW, progress)
@@ -246,7 +246,7 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 	var off_arm := Vector3(-0.15, 0.08, -0.53)
 	var off_elbow := 1.20
 	match model.human.weapon_id:
-		Gear.ITEMS.Staff:
+		Gear.ITEMS.Staff, Gear.ITEMS.FireboltStaff:
 			turn = 0.46
 			bend = 0.14
 			off_arm = Vector3(0.41, 0.1, -0.34)
@@ -302,7 +302,7 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 		Gear.ITEMS.SecondDagger:
 			turn = -0.47
 			bend = 0.55
-		Gear.ITEMS.Staff:
+		Gear.ITEMS.Staff, Gear.ITEMS.FireboltStaff:
 			turn = 0.17
 			bend = 0.12
 	var stow: float = model.human.stow
@@ -335,7 +335,7 @@ static func _ready_pose(model, swing: float, guard: float, strike: float) -> flo
 	model.right_forearm.rotation.x = lerpf(model.right_forearm.rotation.x, lerpf(elbow, bent, guard), ready)
 	model.right_hand.rotation = wrist.lerp(parry, guard) * ready
 
-	if model.human.weapon_id in [Gear.ITEMS.Greatsword, Gear.ITEMS.Staff]:
+	if model.human.weapon_id & (Gear.ITEMS.Greatsword | Gear.STAVES):
 		return plant
 	# Reach across the belt, then let go. Drawing plays the same arc in reverse.
 	var reach := smoothstep(0.0, 0.62, stow) * (1.0 - smoothstep(0.68, 1.0, stow))

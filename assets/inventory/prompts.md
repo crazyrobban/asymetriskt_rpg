@@ -57,3 +57,9 @@ Single isolated fantasy RPG inventory icon for use over a dark navy UI. One roun
 ## staff.png
 
 Single isolated fantasy RPG inventory icon for use over a dark navy UI. One tall walnut mage staff, slim wooden shaft with brass end caps and a faceted luminous turquoise crystal held between three gold prongs at its crown. Show the complete weapon on a diagonal from lower left to upper right. Hand-painted semi-realistic medieval game art. Strong clean silhouette, warm highlights from upper left, subtle gold rim light, deep umber shadows, simplified forms readable at thumbnail scale. Portrait 2:3 canvas, centered with minimal padding. Genuine transparent background. No cropping, shadows on the ground, frame, text, hands, humans or other items.
+
+## firebolt_staff.png
+
+Built-in imagegen edit of [staff.png](staff.png), scaled to 213 × 320 for the bag.
+
+> Edit the supplied blue staff inventory icon into a Firebolt Staff variant for the same medieval RPG. Preserve the full diagonal staff, dark carved wooden shaft, gold ferrule and claw, illustrated style and tall 2:3 composition. Change the crystal to a glowing ember-red and flame-orange faceted crystal with a hot yellow core, a few sparks, and a small curling flame. Keep a crisp silhouette readable at 42 × 63 pixels. Leave a thin transparent margin around every tip. Transparent background, no frame, lettering, scenery or other objects.

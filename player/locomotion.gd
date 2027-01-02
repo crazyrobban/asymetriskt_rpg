@@ -164,14 +164,23 @@ func _pace(speed: float, delta: float, velocity: Vector3, scale: Vector3) -> voi
 		_direction = _direction.lerp(_heading, follow)
 		_side = lerpf(_side, smoothstep(0.26, 1.0, absf(heading.x)), follow)
 	_reverse = smoothstep(0.0, 0.8, _direction.z)
-	_run = move_toward(_run, smoothstep(3.55, 6.4, speed), delta * 6.0)
+	# At the default 3.4 m/s, recover the heel and leave the ground
+	# between supports. Reserve the full arm drive and lean for Shift.
+	var jog := smoothstep(1.95, WALK_SPEED, speed)
+	var sprint := smoothstep(WALK_SPEED, 6.4, speed)
+	_run = move_toward(_run, 0.54 * jog + 0.46 * sprint, delta * 6.0)
 	_walk = float(_female) * (1.0 - _run) * (1.0 - _side) * (1.0 - 0.72 * _low)
 	_walk *= (1.0 - 0.75 * _reverse) * (1.0 - 0.64 * _curve)
 	_pace_ratio = smoothstep(0.45, WALK_SPEED, speed)
 	# At full pace the stride lengthens and there is a short flight phase.
 	# Sideways travel calls for a quicker, shorter step to keep the feet apart.
 	var length := lerpf(0.36, 0.95, smoothstep(0.0, WALK_SPEED, speed))
+	# Relax the walk by keeping a natural step length at 1.35 m/s.
+	# Contacts, shoe sounds and arm swings all use this distance.
+	var relaxed := 0.71 * smoothstep(0.0, 1.35, speed)
+	length = lerpf(maxf(length, relaxed), length, smoothstep(0.05, 0.2, _grade))
 	length = lerpf(length, 1.435, _run)
+	length -= 0.095 * jog * (1.0 - sprint)
 	length = lerpf(length, 0.41 + 0.30 * smoothstep(0.0, SNEAK_SPEED, speed), _low)
 	length *= 1.0 - 0.055 * _walk
 	# A taller model takes slightly longer steps at the same game speed.
@@ -179,7 +188,7 @@ func _pace(speed: float, delta: float, velocity: Vector3, scale: Vector3) -> voi
 	_stride = 2.0 * length * (1.0 - (0.256 + 0.168 * _low) * _side)
 	_stride *= 1.0 - 0.09 * _reverse
 	_stride *= 1.0 - 0.48 * _grade
-	_stride *= 1.0 - 0.104 * _curve
+	_stride *= 1.0 - (0.104 + 0.08 * _run) * _curve
 	_support = lerpf(lerpf(0.5, 0.26, _run), 0.594, _low)
 	_support += 0.041 * _walk * (1.0 - _pace_ratio) * (1.0 - _low)
 	_support -= 0.036 * _run * _reverse
@@ -414,7 +423,8 @@ func _roll_angle(leg: Leg, flight: float) -> float:
 func _lower_body(model, shift: Vector3, wave: float, delta: float) -> void:
 	# Sink into the leading knee after contact, rise over the planted foot.
 	# Running reaches its lowest point at mid-stance, then leaves the floor.
-	var dip := 0.05 + 0.025 * cos(2.0 * wave + 0.174)
+	var bounce := lerpf(0.014, 0.025, smoothstep(0.25, 0.80, _pace_ratio))
+	var dip := 0.05 + bounce * cos(2.0 * wave + 0.174)
 	# Rise onto a straighter supporting leg. A short, slow step needs
 	# less knee compression than a full stride at the same gait weight.
 	var landing := 0.020 + 0.025 * _pace_ratio + (0.001 + 0.020 * _pace_ratio) * cos(2.0 * wave + 0.61)
@@ -446,7 +456,7 @@ func _lower_body(model, shift: Vector3, wave: float, delta: float) -> void:
 
 
 func _upper_body(model, wave: float, swing: float, sway: float) -> void:
-	var pitch := lerpf(-0.086, -0.296, _run) * _weight * -_direction.z
+	var pitch := (-0.086 - 0.14 * _run - 0.17 * _run * _run) * _weight * -_direction.z
 	pitch -= 0.017 * sin(2.0 * wave - 0.38) * _weight
 	pitch += _walk * _weight * (0.032 - 0.011 * _pace_ratio + 0.008 * sin(2.0 * wave - 0.38))
 	pitch = lerpf(pitch, -0.57 - 0.022 * cos(2.0 * wave) * _weight, _low)
@@ -468,7 +478,7 @@ func _upper_body(model, wave: float, swing: float, sway: float) -> void:
 		var drive := side * swing
 		var reach := lerpf(0.324, 0.637, _run) * drive
 		var balance := _direction.x * side * _weight * cos(wave - 0.20)
-		var fold := lerpf(0.335, 1.14, _run) * _weight + 0.21 * drive + 0.42 * _side * _weight
+		var fold := lerpf(0.335, 1.23, smoothstep(0.0, 0.73, _run)) * _weight + 0.21 * drive + 0.42 * _side * _weight
 		var lift := reach - lerpf(0.145, 0.37, _run) * _weight - pitch + 0.125 * balance
 		var spread := (0.068 + 0.194 * _side) * _weight + 0.072 * balance
 		var lag := sin(wave - 0.23) * _weight * -_direction.z * side

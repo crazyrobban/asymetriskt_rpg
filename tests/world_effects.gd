@@ -27,6 +27,7 @@ func run() -> void:
 	prefs.path = saves.get_current_dir().path_join("settings.cfg")
 	prefs.load_settings()
 	await check_low_steps()
+	await check_isolated_highlight()
 	root.borderless = true
 	if "--full-hd" in OS.get_cmdline_user_args():
 		prefs.set_display("Windowed", Vector2i(1920, 1080))
@@ -50,6 +51,61 @@ func run() -> void:
 	if not failed:
 		print("PASS: sharpening response, bloom spill and unchanged HUD")
 	quit(1 if failed else 0)
+
+
+func check_isolated_highlight() -> void:
+	# Introduce one invalid fragment on a distant plane. In Forward+ a
+	# single black sample could otherwise bloom over a 36-pixel disc.
+	if RenderingServer.get_current_rendering_method() != "forward_plus":
+		return
+	var scene := Node3D.new()
+	root.add_child(scene)
+	var effects := preload("res://menu/settings/world_effects.gd").new()
+	effects.environment = Environment.new()
+	effects.environment.background_mode = Environment.BG_COLOR
+	effects.environment.background_color = Color("657b88")
+	scene.add_child(effects)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 7.2
+	scene.add_child(camera)
+	var target := MeshInstance3D.new()
+	target.position.z = -80
+	var quad := QuadMesh.new()
+	quad.size = Vector2(12.8, 7.2)
+	var material := ShaderMaterial.new()
+	material.shader = Shader.new()
+	material.shader.code = """
+shader_type spatial;
+render_mode unshaded;
+uniform float below_zero = -1.;
+void fragment() {
+	vec2 pixel = floor(FRAGCOORD.xy);
+	if (pixel.y != 360. || (pixel.x != 256. && pixel.x != 512.)) discard;
+	ALBEDO = vec3(pixel.x == 256. ? 32. : sqrt(below_zero));
+}
+"""
+	quad.material = material
+	target.mesh = quad
+	scene.add_child(target)
+	effects.configure(0, false)
+	effects.configure(0, true)
+	for i in 12:
+		await RenderingServer.frame_post_draw
+	var frame := root.get_texture().get_image()
+	var y := frame.get_height() - 360
+	var normal := frame.get_pixel(607, y)
+	var bright := 0
+	for row in range(y - 28, y + 28):
+		for x in range(484, 541):
+			if absf(frame.get_pixel(x, row).r - normal.r) > 0.045:
+				bright += 1
+	print("Outlying pixels around isolated sample: ", bright)
+	check(bright == 0, "One non-finite pixel affected distant bloom")
+	check(maxf(frame.get_pixel(256, y).r, frame.get_pixel(256, y - 1).r) > 0.94,
+			"A real highlight disappeared")
+	scene.queue_free()
+	await process_frame
 
 
 func check_low_steps() -> void:

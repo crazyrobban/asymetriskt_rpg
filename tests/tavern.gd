@@ -145,8 +145,8 @@ func check_return(camera: Camera3D, worn: int) -> void:
 			break
 	Input.action_release("move_forward")
 	await frames(60)
-	check(inn.to_local(player.position).z > 9.7 and inn._opening == 0.0 and not inn.room.visible,
-			"Could not walk out or doors stayed open")
+	check(inn.to_local(player.position).z > 9.7 and inn._opening == 1.0 and inn.room.visible,
+			"Door closed automatically or blocked the exit")
 	check(current_scene.get_node("Sun").visible and current_scene.get_node("Sun").light_energy > 0.1,
 			"Daylight did not return")
 	# Let the cast unload, as it would on a trip outside Highhaven.
@@ -163,6 +163,7 @@ func check_return(camera: Camera3D, worn: int) -> void:
 	await key(KEY_G)
 	check(not player.seated and player.hands_busy and service.tab.mug(1) == Mug.DRINKING, "Standing toast failed")
 	await frames(150)
+	check(get_nodes_in_group("empty_tankards").size() > 0, "No standing throw")
 	check(not player.hands_busy and service.glasses.is_empty() and player.model.human.sheathed
 			and player.model.human.equipment == worn, "Lost gear or weapon stance after a standing toast")
 
@@ -201,6 +202,15 @@ func run() -> void:
 	Input.action_press("move_forward")
 	for i in 235:
 		await physics_frame
+		if inn.to_local(player.position).z < 6.69 and not inn.door_target:
+			Input.action_release("move_forward")
+			await frames(9)
+			check(inn._opening == 0.0, "Door opened without input")
+			await key(KEY_F)
+			await frames(20)
+			check(inn._opening > 0.0 and inn._opening < 0.59, "Door opened too quickly")
+			await frames(43)
+			Input.action_press("move_forward")
 		if inn.to_local(player.position).z < -0.61:
 			break
 	Input.action_release("move_forward")
@@ -274,7 +284,12 @@ func run() -> void:
 	await key(KEY_G)
 	await frames(32)
 	check(service.tab.mug(1) == Mug.DRINKING, "No toast")
-	await frames(124)
+	await frames(69)
+	check(service.glasses[1].material_override.get_shader_parameter("drained") > 0.99, "Full glass after drinking")
+	await frames(55)
+	var empty := get_first_node_in_group("empty_tankards") as RigidBody3D
+	check(empty != null and empty.linear_velocity.length() > 0.9 and empty.collision_layer == 0,
+			"Empty glass was not thrown")
 	check(service.tab.mug(1) == Mug.NONE and service.glasses.is_empty() and player.seated, "Mug not consumed")
 	await key(KEY_F)
 	await frames(12)

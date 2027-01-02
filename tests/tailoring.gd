@@ -107,10 +107,12 @@ func check_data(path: String) -> void:
 	check(gear.dyes.is_empty() and gear.cape_length == Cloth.MEDIUM, "Malformed save leaked into clothing")
 	check(not gear.tailor({"Cape": 7, "Dagger": 1}, 1) and not gear.tailor({"Hat": 9}, 0)
 			and not gear.tailor({"Shirt": 1}, -1) and gear.dyes.is_empty(), "Non-atomic changes")
-	for packet in [-1, 1 << 32, 3 << 30, 31 << 20, 27]:
+	for packet in [-1, 1 << 33, 3 << 30, 31 << 20, 27]:
 		check(not Cloth.valid(packet), "Invalid packet accepted")
 	for slot in Cloth.SHIFTS:
 		for i in 27:
 			var bits: int = (i << Cloth.SHIFTS[slot]) | (Cloth.LONG << Cloth.LENGTH_SHIFT)
+			check(Cloth.valid(bits | Cloth.HIDE_HELMET) and Cloth.cut(bits | Cloth.HIDE_HELMET) == Cloth.LONG,
+					"Helmet flag changed cape length")
 			check(Cloth.valid(bits) and Cloth.read(bits, slot) == i and Cloth.cut(bits) == Cloth.LONG,
 					"Lost a treatment on the wire")

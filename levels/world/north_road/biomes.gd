@@ -23,6 +23,7 @@ const CITY_WALL := {"kind": "gatehouse", "width": 12.0, "rise": 3.2, "ridge": 25
 const NORTH_WALL := {"kind": "gatehouse", "width": 10.0, "rise": 4.4, "ridge": 35.0}
 const HIGH_PASS := {"kind": "stones", "width": 7.5, "rise": 5.2, "ridge": 49.0}
 
+const TRAILHEAD := "the_north_road"
 # Empty string retains the original Visit Tavern arrival.
 const STOPS := ["", "highhaven", "ashwick", "dunmourn"]
 

@@ -3,6 +3,7 @@ extends WorldEnvironment
 
 const SHARPEN := preload("res://menu/settings/sharpen.gdshader")
 
+var _guard: CompositorEffect
 var sharpen_layer: CanvasLayer
 var sharpen_material: ShaderMaterial
 
@@ -12,6 +13,7 @@ func _ready() -> void:
 	var compatibility := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	environment.glow_hdr_threshold = 0.88 if compatibility else 0.7
 	environment.glow_hdr_scale = 0.36
+	environment.glow_hdr_luminance_cap = 3.2
 	environment.glow_intensity = 0.72 if compatibility else 0.6
 	# The settings preview owns its own environment and follows the unsaved draft.
 	if get_viewport() == get_tree().root:
@@ -26,6 +28,14 @@ func _apply() -> void:
 
 func configure(sharpening: int, bloom: bool) -> void:
 	environment.glow_enabled = bloom
+	if bloom and not _guard and RenderingServer.get_current_rendering_method() == "forward_plus" \
+			and RenderingServer.get_rendering_device():
+		_guard = preload("res://menu/settings/bloom_guard.gd").new()
+		if not compositor:
+			compositor = Compositor.new()
+		compositor.compositor_effects = compositor.compositor_effects + [_guard]
+	if _guard:
+		_guard.enabled = bloom
 	if sharpening == 0:
 		# An invisible layer skips the shader and Godot's screen copy.
 		if sharpen_layer:

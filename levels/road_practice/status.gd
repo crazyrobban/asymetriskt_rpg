@@ -22,6 +22,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var factor: Vector2 = level.player.hud.scale
+	draw_set_transform(Vector2.ZERO, 0, factor)
 	var gauntlet: bool = level.mode == level.Mode.GAUNTLET
 	var title := "Blackpine Pass"
 	if gauntlet:
@@ -58,6 +60,7 @@ func _draw() -> void:
 		if level.recovered > 0:
 			banner = "+%d HP   ·   " % level.recovered + banner
 	if banner:
+		draw_set_transform(Vector2(640, 0) * (Vector2.ONE - factor), 0, factor)
 		var width := Style.TITLE.get_string_size(banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 48
 		var box := Rect2(640 - width / 2.0, 38, width, 48)
 		Style.panel(self, box, color)

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Exercise the imported skin, including the weights of the moving tips.
 
+const Companion := preload("res://multiplayer/companion.gd")
 const Model := preload("res://player/class_model.gd")
 const Hair := preload("res://player/hair_motion.gd")
 const Appearance := preload("res://characters/appearance.gd")
@@ -57,9 +58,62 @@ func run() -> void:
 		check_collar(rig, style, 0.0)
 	check_armor(model)
 	carrier.free()
+	check_ponytail()
 	if failed.is_empty():
 		print("PASS: hairstyles, hat, weights, cloak clearance, inertia, frame rates, walking and teleports")
 	quit(0 if failed.is_empty() else 1)
+
+
+func check_ponytail() -> void:
+	var look := {"hair": "Ponytail", "gender": "Female"}
+	var carrier := Node3D.new()
+	root.add_child(carrier)
+	var model := Model.new("Rogue", look)
+	carrier.add_child(model)
+	var guest := Companion.new({"base_class": "Rogue", "appearance": look}, Vector3.ZERO)
+	root.add_child(guest)
+	var worn: int = Gear.ITEMS.Cutthroat | Gear.ITEMS.Cape | Gear.ITEMS.CutthroatBoots
+	model.human.wear(worn)
+	for remote in [false, true]:
+		var actor := guest.model if remote else model
+		var rig := actor.human.skeleton
+		var base := Vector3.ZERO
+		var lift := 0.0
+		var sway := Vector2.ZERO
+		var position := Vector3.ZERO
+		for i in range(-60, 300):
+			var jump := i >= 0 and i < 46
+			var speed := 3.4 if i >= 150 else 0.0
+			var velocity := Vector3(0, 6.6 - 17.08 * i / 60.0 if jump else 0.0, -speed)
+			position += velocity / 60.0
+			if not jump:
+				position.y = 0.0
+			if remote:
+				# The network only supplies a fresh position every third tick.
+				if i % 3 == 0:
+					guest.update_target(position, 0, speed, jump, false, false, worn, 0, 0.0)
+				guest._physics_process(1.0 / 60)
+			else:
+				carrier.position = position
+				model.animate_motion(speed, 1.0 / 60, jump, false, 1.0, false, 0, velocity)
+			var head := rig.find_bone("Head")
+			var cuff := rig.find_bone("HairBack1")
+			var guide := rig.get_bone_global_rest(head) * rig.get_bone_global_pose(head).affine_inverse()
+			var root_pos := guide * rig.get_bone_global_pose(cuff).origin
+			check(root_pos.distance_to(rig.get_bone_global_rest(cuff).origin) < 0.0001, "Ponytail tie slipped")
+			var end := tip(rig, "HairBack5")
+			if i == -1:
+				base = end
+			if jump:
+				lift = maxf(lift, end.z - base.z)
+			if i == 149:
+				check(end.distance_to(base) < 0.004, "Ponytail did not settle on landing")
+			if i > 200:
+				sway = Vector2(minf(sway.x, end.x), maxf(sway.y, end.x))
+		check(lift > 0.032 and lift < 0.17, "Missing or excessive ponytail lift, remote=%s" % remote)
+		check(sway.y - sway.x > 0.037, "Ponytail was rigid while jogging, remote=%s" % remote)
+	guest.free()
+	carrier.free()
 
 
 func check_styles(rig: Skeleton3D, style: String) -> void:

@@ -9,7 +9,7 @@ const Contact := preload("res://player/armor/cloth_contact.gd")
 const Cut := preload("res://player/armor/cloak_cut.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Livery := preload("res://player/armor/livery.gd")
-const BACK := Gear.HEAVY | Gear.ITEMS.Staff | Gear.SHIELDS
+const BACK := Gear.HEAVY | Gear.STAVES | Gear.SHIELDS
 
 var _rig: Skeleton3D
 var _cloth: Cloth
@@ -151,7 +151,7 @@ func place(socket: Vector3, angle: float, item: int, padding := 0.095) -> Transf
 			depth = maxf(depth, tilt.z.dot(point * size - pivot))
 	var along := lerpf(socket.y * size.y - pivot.y, reach, fold)
 	var offset := tilt * Vector3(socket.x * size.x, along, depth + padding)
-	if fold < 0.5 and (sword or item == Gear.ITEMS.Staff):
+	if fold < 0.5 and (sword or item & Gear.STAVES):
 		# Swing the tip uphill in the plane of the rack. Projecting the
 		# floor into that plane also handles a short wearer on a slope.
 		var n := tilt.inverse() * _floor.normal

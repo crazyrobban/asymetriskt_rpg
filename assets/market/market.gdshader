@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 #include "res://player/skin/palette.gdshaderinc"
+#include "res://assets/havens/wet_cloth.gdshaderinc"
 #include "res://levels/world/wind.gdshaderinc"
 
 // UVs are in metres. The finish is packed into alpha, so each piece draws
@@ -242,4 +243,5 @@ void fragment() {
 	RIM = rim;
 	RIM_TINT = .72;
 	EMISSION = glow;
+	wet_cloth(ALBEDO, ROUGHNESS, SPECULAR, METALLIC, (mat3(INV_VIEW_MATRIX) * NORMAL).y);
 }

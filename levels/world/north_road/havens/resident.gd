@@ -63,6 +63,11 @@ func _ready() -> void:
 	var base := human.skeleton.get_children()
 	Tailor.dress(self, job, dye, hardship)
 	detail = Distant.new(self, base)
+	human.add_to_group(&"weather_residents")
+	for piece in ["Livery", "StrawHat", "Cap", "Dirndl", "Apron"]:
+		var garment := human.skeleton.get_node_or_null(piece) as MeshInstance3D
+		if garment:
+			human.rain_layers.append(garment)
 	_hands = human.skeleton.get_node("Gloves")
 	if not _hands.visible:
 		_hands = human.skeleton.get_node("Hands")

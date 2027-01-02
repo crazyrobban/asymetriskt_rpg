@@ -1,7 +1,8 @@
 extends RefCounted
-## The map is permanent. Only the terrain and placement of sites depend on the session.
+## Area names are permanent. Generate terrain, sites and their supplies from one seed.
 ## Travel north along negative Z. Every zone samples the same world coordinates.
 
+const FarmCache := preload("res://loot/farm_cache.gd")
 const Layout := preload("res://levels/world/valley_layout.gd")
 const Biomes := preload("res://levels/world/north_road/biomes.gd")
 const Byway := preload("res://levels/world/north_road/byway.gd")
@@ -11,6 +12,12 @@ const AREAS := Biomes.SOUTH + Biomes.BYWAYS + Biomes.MARCHES
 const BYWAY_START := len(Biomes.SOUTH)
 const NORTH_START := BYWAY_START + len(Biomes.BYWAYS)
 const DISTRICTS := preload("res://levels/world/north_road/havens/plots.gd")
+# Side offsets from the street to the doorstep or courtyard of a discoverable site.
+const VISITS := {
+	"camp": 10.0, "shelter": 10.0, "wagon": 6.0, "barn": 14.0, "well": 0.0, "orchard": 0.0,
+	"guardhouse": 0.0, "kilns": 8.87, "refuge": 10.71, "sawyard": -9.68, "abbey": 13.79,
+	"infirmary": 11.87, "burial": 11.62, "pyres": 9.0,
+}
 const APPROACH := {"market": 24.0, "smithy": 36.0, "citadel": 51.0}
 const WIDTH := 500
 const LENGTH := 800
@@ -82,6 +89,7 @@ class Junction:
 
 var seed_value: int
 var sites: Array[Dictionary] = []
+var barns: Dictionary[int, FarmCache] = {}
 var crossings: Array[Vector2] = []
 var passes: Array[Pass] = []
 var byways: Array[Byway] = []
@@ -133,6 +141,15 @@ func _init(session_seed: int) -> void:
 					field_count += 1
 			sites.append({"kind": kind, "point": Vector2(x, z), "side": side, "fields": fields, "crops": crop_types})
 	_trace_road()
+	# The two Alder Downs lots trade roles with the seed. Always leave a
+	# walk-in chest and a locked one, without consuming the terrain RNG.
+	var sealed := bool(random_stream("locks", 0).randi() % 2)
+	for site in sites:
+		if site.kind == "barn":
+			var id := int(site.point.y)
+			var center := destination(site)
+			barns[id] = FarmCache.new(id, center, sealed, random_stream("leather", id))
+			sealed = not sealed
 	for data in Biomes.BYWAYS:
 		var trail := Byway.new(data, road_x, random_stream("byway", data.side))
 		byways.append(trail)
@@ -310,6 +327,20 @@ func _elevation(d: float) -> float:
 
 func route_point(z: float) -> Vector3:
 	return Vector3(road_x(z), road_height(z), z)
+
+
+# Map markers and the actual structures share the same off-road offsets.
+static func yard_offset(rng: RandomNumberGenerator) -> float:
+	return rng.randf_range(12.1, 13.7)
+
+
+func destination(site: Dictionary) -> Vector3:
+	var across: float = VISITS[site.kind]
+	if site.kind in ["well", "orchard", "guardhouse"]:
+		across = yard_offset(random_stream(site.kind, zone_at(site.point.y)))
+		if site.kind == "well":
+			across -= 3.3
+	return route_point(site.point.y) + Vector3.RIGHT * (across * site.side)
 
 
 func river_z(x: float, crossing: Vector2) -> float:

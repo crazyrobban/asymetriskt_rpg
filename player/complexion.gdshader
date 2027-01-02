@@ -1,6 +1,7 @@
 shader_type spatial;
 
 #include "res://player/skin/palette.gdshaderinc"
+#include "res://player/waterline.gdshaderinc"
 
 // UV follows the original seams. UV2 and COLOR carry bind-space landmarks
 // through the appearance morphs, skinning, turns and the inventory camera.
@@ -536,13 +537,16 @@ void fragment() {
 	vec3 grad = (dFdx(relief)*du + dFdy(relief)*dv)*.001;
 	NORMAL = normalize(NORMAL - grad*sign(det)/max(1e-10,abs(det)));
 	ALBEDO = pigment * mix(vec3(.32,.213,.18),vec3(1.0),ao);
-	ROUGHNESS = rough;
+	float damp = leg_film(h, grain.r + .5);
+	ALBEDO *= 1. - .21 * damp;
+	ROUGHNESS = mix(rough, .28, damp);
 	skin_area = 1.0-step(.1,outfit.a);
 	// Allow headroom for the sky, direct light and specular response together.
 	float diffuse = mix(.897,.767,smoothstep(.46,1.,base_skin.r));
 	ALBEDO = albedo_from_swatch(ALBEDO * mix(.91,diffuse,skin_area));
 	SPECULAR = .21;
 	sheen = (1.-.81*neck)*(1.-.21*smooth_lip)*mix(.16,1.,ao)*mix(.33,1.,skin_area);
+	sheen *= 1. + .53 * damp;
 	sheen *= (1.-clamp(cavity,0.,.97))*mix(.69,1.,smoothstep(.19,.62,base_skin.r));
 	if (female) {
 		sheen *= 1.-.36*skin_area+.091*soft_skin+.41*smooth_lip;

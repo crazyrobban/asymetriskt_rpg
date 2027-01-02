@@ -1,18 +1,13 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
-#include "res://levels/world/wind.gdshaderinc"
+#include "res://levels/world/north_road/flag_motion.gdshaderinc"
 
 uniform vec3 dye : source_color = vec3(0.055, 0.30, 0.36);
 
 void vertex() {
 	vec2 anchor = MODEL_MATRIX[3].xz;
 	float phase = dot(anchor, vec2(0.346, 0.691));
-	vec2 gust = wind_at(anchor, phase, TIME);
-	float fold = sin(15.7 * UV.x + TIME * 1.7 + phase - UV.y * 3.4);
-	VERTEX.z += UV.y * (0.075 * fold + 0.19 * gust.x);
-	VERTEX.x += UV.y * UV.y * 0.24 * gust.y;
-	VERTEX.y += UV.y * 0.058 * (1.0 + fold) + abs(UV.x - 0.5) * 0.55 * pow(UV.y, 4.0);
-	NORMAL.x += UV.y * -0.38 * cos(15.7 * UV.x + TIME * 1.7 + phase - UV.y * 3.4);
+	wave_flag(VERTEX, NORMAL, UV, MODEL_MATRIX[3].xz, phase);
 }
 
 void fragment() {

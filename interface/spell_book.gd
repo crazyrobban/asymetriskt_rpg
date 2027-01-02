@@ -5,6 +5,8 @@ signal prepare_requested(spell: StringName)
 
 const Style := preload("res://interface/style.gd")
 const Stasis := preload("res://spells/stasis.gd")
+const Firebolt := preload("res://spells/firebolt_staff.gd")
+const FireIcon := preload("res://assets/inventory/firebolt_staff.png")
 const Door := preload("res://spells/dimension_door.gd")
 const EMPTY := "No spells found yet"
 
@@ -15,8 +17,8 @@ var _stasis := Button.new()
 
 
 func _ready() -> void:
-	_button(_door, "Ready", 249, &"dimension_door")
-	_button(_stasis, "ReadyStasis", 396, &"stasis")
+	_button(_door, "Ready", 218, &"dimension_door")
+	_button(_stasis, "ReadyStasis", 354, &"stasis")
 
 
 func _button(button: Button, label: String, y: int, spell: StringName) -> void:
@@ -61,26 +63,34 @@ func _draw() -> void:
 		return
 	var nameplate := "%s   ·   %s" % [_player.character.get("name", "Player"), _player.model.base_class]
 	var font := get_theme_default_font()
-	var y := 115 if _player.door else 172
+	var y := 108 if _player.door else 172
 	Style.text(self, nameplate, 72, y, 390, Style.fit(font, nameplate, 390, 18), Style.GOLD)
-	Style.text(self, "Spell Book", 69, y + 55, 426, 57, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
-	Style.rule(self, 72, y + 105, 354)
+	Style.text(self, "Spell Book", 69, y + 47, 426, 52, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
+	Style.rule(self, 72, y + 91, 354)
 	if _player.door:
-		_entry(263, Style.Mark.DOOR, "Dimension Door", Door.DRAIN)
-		Style.text(self, "Hold left-click to anchor a two-way door.", 72, 330, 375, 17)
-		Style.text(self, "Aim and scroll to place the other end.", 72, 355, 375, 17, Style.DIM)
-		Style.rule(self, 72, 379, 358)
-		_entry(410, Style.Mark.STAR, "Stasis", Stasis.DRAIN)
-		Style.text(self, "Hold left-click to freeze a foe within %d m." % Stasis.RANGE, 72, 477, 384, 17)
-		Style.text(self, "You stay rooted while channeling.", 72, 502, 380, 17, Style.DIM)
+		_entry(232, Style.Mark.DOOR, "Dimension Door", Door.DRAIN)
+		Style.text(self, "Hold left-click to anchor a two-way door.", 72, 294, 375, 17)
+		Style.text(self, "Aim and scroll to place the other end.", 72, 317, 375, 17, Style.DIM)
+		Style.rule(self, 72, 340, 358)
+		_entry(368, Style.Mark.STAR, "Stasis", Stasis.DRAIN)
+		Style.text(self, "Hold left-click to freeze a foe within %d m." % Stasis.RANGE, 72, 430, 384, 17)
+		Style.text(self, "You stay rooted while channeling.", 72, 453, 380, 17, Style.DIM)
+		Style.rule(self, 72, 476, 358)
+		draw_texture_rect(FireIcon, Rect2(74, 490, 38, 57), false)
+		Style.text(self, "Firebolt", 126, 505, 195, 21, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
+		Style.text(self, "%d mana per shot" % Firebolt.COST, 127, 534, 195, 16, Style.AQUA)
+		Style.text(self, "%d fire   ·   %d m" % [Firebolt.DAMAGE, Firebolt.RANGE], 298, 518, 130, 16,
+				Style.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+		Style.text(self, "Left-click with the Firebolt Staff drawn.", 72, 567, 384, 17)
 	else:
 		Style.text(self, EMPTY, 72, 337, 395, 24)
 		Style.text(self, "Spells you discover will appear here.", 72, 375, 396, 18, Style.DIM)
-	draw_texture_rect_region(Style.RESOURCES, Rect2(72, 557, 23, 23), Rect2(64, 0, 32, 32))
-	Style.text(self, "Mana", 103, 568, 120, 19, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
-	Style.text(self, "%d / %d" % [_mana, _player.MAX_MANA], 242, 568, 184, 18,
+	var bar := 625 if _player.door else 568
+	draw_texture_rect_region(Style.RESOURCES, Rect2(72, bar - 11, 23, 23), Rect2(64, 0, 32, 32))
+	Style.text(self, "Mana", 103, bar, 120, 19, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
+	Style.text(self, "%d / %d" % [_mana, _player.MAX_MANA], 242, bar, 184, 18,
 			Style.AQUA, HORIZONTAL_ALIGNMENT_RIGHT)
-	Style.bar(self, Rect2(74, 596, 350, 10), float(_mana) / _player.MAX_MANA, Style.TINT[2])
+	Style.bar(self, Rect2(74, bar + 28, 350, 10), float(_mana) / _player.MAX_MANA, Style.TINT[2])
 
 
 func _entry(y: int, icon: int, title: String, rate: float) -> void:

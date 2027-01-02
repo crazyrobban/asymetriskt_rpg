@@ -32,6 +32,9 @@ func _ready() -> void:
 	if get_node("/root/Preferences").values.gore and DisplayServer.get_name() != "headless":
 		preload("res://enemies/gore/blade.gdshader").get_rid()
 	super()
+	var prefs := get_node("/root/Preferences")
+	prefs.fit_window($HUD/EnemyHP, Vector2(1280, 0))
+	prefs.fit_window(guide, Vector2(0, 360))
 	escape_menu.controls_enabled.disconnect(player.set_controls_enabled)
 	escape_menu.controls_enabled.connect(_controls)
 	player.footsteps.planted.connect($Woodland.tracks.plant)

@@ -18,6 +18,7 @@ var armed: bool:
 		return weapon_id != 0
 var weapon_id := 0
 var use_left := false
+var casting := false
 var _next_offhand := 0
 var move := Blade.Move.LEFT
 var _swing: AudioStreamPlayer3D = SwingSound.instantiate()
@@ -42,7 +43,7 @@ static func attack_cooldown(weapon: int, rogue: bool) -> float:
 	match weapon:
 		Gear.ITEMS.Dagger, Gear.ITEMS.SecondDagger:
 			return 0.53
-		Gear.ITEMS.Staff:
+		Gear.ITEMS.Staff, Gear.ITEMS.FireboltStaff:
 			return 0.92
 		Gear.ITEMS.Greatsword:
 			return 1.10
@@ -67,6 +68,7 @@ func begin(human, direction: int) -> void:
 func start(weapon: int, direction := Blade.Move.LEFT, left := false,
 		preview_times: Array = []) -> void:
 	use_left = left
+	casting = false
 	weapon_id = weapon
 	# Snapshot each enemy's opening at windup. A late impact can still qualify,
 	# but another knockdown or another player's critical cannot reuse it.
@@ -179,6 +181,12 @@ func _weapon_trace(space: PhysicsDirectSpaceState3D, query: PhysicsRayQueryParam
 func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current: Transform3D, delta: float) -> void:
 	if not in_contact_window():
 		return
+	if casting:
+		# Use the animated crystal's position at the start of the thrust.
+		# A cast cannot also strike the enemy for a second melee hit.
+		_hit = true
+		player.firebolts.cast()
+		return
 	# Trace only the striking surface through the space between frames.
 	var space := player.get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.new()
@@ -196,7 +204,7 @@ func strike_with_weapon(player: CharacterBody3D, previous: Transform3D, current:
 		start_distance = 0.40
 		end_distance = 0.70
 		edge = Vector3(0.256, 0.54, 0)
-	elif weapon_id == Gear.ITEMS.Staff:
+	elif weapon_id & Gear.STAVES:
 		# Let the visible shaft hit at close range. Leave the grip and
 		# lower haft out of the trace in either hand.
 		start_distance = 0.28 - player.model.human.grip_slide

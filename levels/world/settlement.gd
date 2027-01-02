@@ -89,8 +89,8 @@ func bridge_at(point: Vector2) -> void:
 				fittings.finial(Vector3(x, 3.14, z), 0.147)
 				Geo.solid(_root, p + Vector3(x, 1.34, z), Vector3(0.61, 2.69, 0.73), "LampPost")
 		Geo.solid(_root, p + Vector3(x, 0.54, 0), Vector3(0.31, 1.1, length), "Railing")
-	bridge.place(_root, "TimberBridge", p, true)
-	fittings.place(_root, "CrossingLanterns", p)
+	bridge.place(_root, "TimberBridge", p, true).add_to_group(&"weather_bridge")
+	fittings.place(_root, "CrossingLanterns", p).add_to_group(&"weather_bridge")
 	var deck := Geo.solid(_root, p - Vector3.UP * 0.16, Vector3(4.6, 0.32, length), "Deck")
 	deck.set_meta(&"footstep_surface", &"wood")
 
@@ -163,6 +163,11 @@ func house(p: Vector3, face: int, tall: bool) -> void:
 	house.place(_root, "Cottage", p)
 	ridges.append(p + Vector3.UP * (h + 2.99))
 	Geo.solid(_root, p + Vector3.UP * h / 2, Vector3(6.6, h + 0.3, 7.95), "House")
+	Craft.roof(_root, p + Vector3.UP * (h - 0.18), 3.62, 3.12, 8.67)
+	Craft.gable(_root, p + Vector3.UP * h, 3.04, 2.77, 7.79)
+	Geo.solid(_root, p + chimney + Vector3.UP * 0.26, Vector3(0.89, 4.65, 0.95), "Chimney")
+	var canopy := Geo.solid(_root, p + Vector3(face * 3.60, 2.6, 0), Vector3(1.35, 0.2, 2.4), "Awning")
+	canopy.rotation.z = -face * 0.26
 	if tall:
 		_hearth(p + chimney + Vector3.UP * 2.51)
 
@@ -233,7 +238,9 @@ func fence_at(field: Rect2) -> void:
 			fence.box(Vector3(pos, 3.53, z), Vector3(0.16, 1.26, 0.16), OAK)
 		for h in [3.42, 3.87]:
 			fence.box(Vector3(field.get_center().x, h, z), Vector3(field.size.x, 0.13, 0.11), WOOD)
-		Geo.solid(_root, Vector3(field.get_center().x, 3.5, z), Vector3(field.size.x, 1.1, 0.16), "Fence")
+		var rail := Geo.solid(_root, Vector3(field.get_center().x, 3.5, z),
+				Vector3(field.size.x, 1.1, 0.16), "Fence")
+		rail.add_to_group(&"vaultable")
 	fence.place(_root, "FarmRails")
 
 
@@ -259,6 +266,19 @@ func mill_at(p: Vector3) -> Node3D:
 	tower.box(Vector3(0, 8.67, 2.89), Vector3(0.48, 0.48, 2.21), OAK)
 	tower.place(_root, "Windmill", p)
 	Craft.column(_root, p - Vector3.UP, 2.76, 11, "Mill")
+	var cone := ConvexPolygonShape3D.new()
+	var points := PackedVector3Array()
+	for i in 12:
+		points.append(Vector3.BACK.rotated(Vector3.UP, (i - 0.5) * TAU / 12) * 3.14)
+	points.append(Vector3.UP * 4.12)
+	cone.points = points
+	var top := StaticBody3D.new()
+	top.name = "MillRoof"
+	var surface := CollisionShape3D.new()
+	surface.shape = cone
+	top.add_child(surface)
+	top.position = p + Vector3.UP * 9.78
+	_root.add_child(top, true)
 	var sails := Craft.new()
 	for i in 4:
 		var angle := Basis(Vector3.BACK, PI / 2 * i)

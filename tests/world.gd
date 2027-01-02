@@ -22,17 +22,14 @@ func run() -> void:
 	Slots.directory = saves.get_current_dir()
 	root.get_node("Preferences").values.grass = true
 	check(Slots.create(0, "Rook", "Warrior") == OK, "Could not create test character")
-	change_scene_to_file("res://menu/main_menu.tscn")
-	await scene_changed
-	current_scene.get_node("Actions/Explore").pressed.emit()
-	check(root.has_node("Departure"), "No loading card on departure")
+	# Keep the valley available as a standalone terrain regression fixture.
+	change_scene_to_packed(Valley)
 	await scene_changed
 	var level := current_scene
 	check(level.scene_file_path == Valley.resource_path, "Wrong exploration scene")
 	var old_seed: int = level.plan.seed_value
 	for i in 22:
 		await physics_frame
-	check(not root.has_node("Departure"), "Loading card did not clear")
 	var panel: Node = level.inventory
 	var player: CharacterBody3D = level.player
 	panel.open()

@@ -97,8 +97,7 @@ func _draw() -> void:
 		return
 	if king.health <= 0:
 		return
-	_shade()
-	_keys(23, 33)
+	_top_bar()
 	_title(king.display_name, 640, 26, 22, Style.PAPER)
 	_health()
 	var tag: String = CAPTIONS.get(king.action, "")
@@ -113,7 +112,20 @@ func _draw() -> void:
 		elif king.state == King.State.SWING:
 			_meter(king.assault.windup(), HOT)
 	if _feedback > 0.0:
+		_anchor(Vector2(_message_x, 543))
 		_result()
+
+
+func _anchor(point: Vector2) -> void:
+	var factor: Vector2 = hero.hud.scale
+	draw_set_transform(point * (Vector2.ONE - factor), 0, factor)
+
+
+func _top_bar() -> void:
+	_shade()
+	_anchor(Vector2.ZERO)
+	_keys(23, 33)
+	_anchor(Vector2(640, 0))
 
 
 func _result() -> void:
@@ -233,14 +245,14 @@ func _keys(x: float, y: float) -> void:
 func _conclusion() -> void:
 	if _victory:
 		# Keep the middle of the screen clear for the chest and free movement.
-		_shade()
-		_keys(23, 33)
+		_top_bar()
 		var alpha := smoothstep(0.0, 0.46, _down)
 		_title("Cinder King defeated", 640, 39, 32, Color(Style.GOLD, alpha))
 		Style.rule(self, 418, 71, 444, Color(Style.BRASS, alpha))
 		return
 	var fade := smoothstep(0.18, 0.88, _down)
 	draw_rect(Rect2(0, 534, 1280, 186), Color(DIM, 0.82 * fade))
+	_anchor(Vector2(640, 624))
 	_title("You have fallen", 640, 575, 37, Color(Style.RED, fade))
 	if _last_attack in HINTS:
 		_title(CAPTIONS[_last_attack] + "   ·   " + HINTS[_last_attack],

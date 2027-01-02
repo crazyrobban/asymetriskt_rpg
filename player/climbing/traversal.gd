@@ -1,5 +1,5 @@
 extends RefCounted
-## The local Rogue owns collision and input. Only Motion travels over the wire.
+## The local player owns collision and input. Only Motion travels over the wire.
 
 const Ledge := preload("res://player/climbing/ledge.gd")
 const Motion := preload("res://player/climbing/motion.gd")
@@ -28,6 +28,9 @@ var _release_side := false
 var _pull_queued := false
 var _last_position: Vector3
 var _probe := KinematicCollision3D.new()
+var _vault_top: Vector3
+var _vault_exit: Vector3
+var _land: Vector3
 
 
 func reset() -> void:
@@ -75,6 +78,13 @@ func _measure(player) -> void:
 
 
 func _try_grip(player) -> bool:
+	# A descending capsule can meet the very top of a ledge on a
+	# diagonal. The wall removes inward velocity on this tick, so
+	# remember the contact until the probe can actually see the lip.
+	if not active and player.velocity.y < 0.0 and _contact.y - player.global_position.y < Ledge.MIN_LIP:
+		_skimming = true
+		_last_position = player.global_position
+		return true
 	var edge := Ledge.new()
 	if not edge.catch_from(player, _wall, _contact, normal):
 		return false
@@ -129,7 +139,8 @@ func contact(player, approach: Vector3) -> void:
 		if not body is StaticBody3D or not body.is_in_group(&"climbable"):
 			continue
 		var face := hit.get_normal()
-		if absf(face.y) > 0.05:
+		var rim: bool = face.y > 0.05 and face.y < 0.65 and player.velocity.y < 0.0
+		if absf(face.y) > 0.05 and not rim:
 			continue
 		# A boot grazing the rim can remove the inward velocity before the
 		# hands reach the wall. Keep a descending grip if still steering in.
@@ -141,7 +152,7 @@ func contact(player, approach: Vector3) -> void:
 		normal = face.slide(Vector3.UP).normalized()
 		if _try_grip(player):
 			return
-		if direct and not _wall_used:
+		if direct and not rim and not _wall_used:
 			var rise: float = player.velocity.y
 			_wall_used = true
 			_kick_queued = _tap_left > 0.0 and _air_direction.dot(normal) >= 0.52
@@ -372,4 +383,83 @@ func advance(player, delta: float, axis: Vector2, enabled: bool) -> bool:
 	if active:
 		_face_wall(player)
 	_last_position = player.global_position
+	return true
+
+
+# A marked farm rail is the only take-off point. Sweep the full capsule
+# up, across and down before lifting either foot. Never disable collision.
+func _rail(player: CharacterBody3D, direction: Vector3) -> bool:
+	var start := player.global_position
+	var ray := start + Vector3.UP * 0.74
+	var world := player.get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.create(ray, ray + direction * 1.0,
+			player.collision_mask, [player.get_rid()])
+	var hit := world.intersect_ray(query)
+	if hit.is_empty() or not hit.collider.is_in_group(&"vaultable"):
+		return false
+	normal = hit.normal
+	if absf(normal.y) > 0.02 or normal.dot(direction) > -0.61:
+		return false
+	var fence: StaticBody3D = hit.collider
+	var gap := (start - fence.global_position).dot(normal)
+	var local := fence.to_local(start)
+	var shape: BoxShape3D = fence.get_child(0).shape
+	if absf(local.x) > shape.size.x * 0.5 - 0.19 or gap < 0.37:
+		return false
+	_contact = start - normal * gap
+	_contact.y = fence.global_position.y + 0.435 # Upper face of the wooden rail.
+	var rise := _contact.y - start.y
+	if rise < 0.67 or rise > 1.14:
+		return false
+	_vault_top = start + Vector3.UP * (rise + 0.28)
+	_vault_exit = _vault_top - normal * (gap + 0.86)
+	var at := player.global_transform
+	if player.test_move(at, _vault_top - start):
+		return false
+	at.origin = _vault_top
+	if player.test_move(at, _vault_exit - _vault_top):
+		return false
+	at.origin = _vault_exit
+	if not player.test_move(at, Vector3.DOWN * 1.75, _probe) or _probe.get_normal().y < 0.89:
+		return false
+	_land = _vault_exit + _probe.get_travel()
+	if absf(_land.y - start.y) > 0.26:
+		return false
+	_wall = fence
+	return true
+
+
+func vault(player, delta: float, axis: Vector2, enabled: bool) -> bool:
+	if not active:
+		if not enabled or not Input.is_action_just_pressed("jump") or not player.is_on_floor() \
+				or player.dodge.active or player.is_blocking or player.attack.progress < 1.0:
+			return false
+		var forward: Vector3 = player.orbit.basis * Vector3(axis.x, 0, axis.y)
+		if not _rail(player, -player.orbit.basis.z if axis.is_zero_approx() else forward.normalized()):
+			return false
+		_begin(player, Motion.VAULT)
+		pose.wood = true
+		pose.open_below = false
+	if not is_instance_valid(_wall) or not _wall.is_inside_tree() or player.health <= 0 \
+			or player.global_position.distance_to(_last_position) > 0.25:
+		reset()
+		return false
+	_advance(delta, 0.86)
+	var t := pose.phase
+	var point := _start.lerp(_vault_top, smoothstep(0.10, 0.36, t))
+	point = point.lerp(_vault_exit, smoothstep(0.36, 0.68, t))
+	point = point.lerp(_land, smoothstep(0.68, 0.93, t))
+	player.model.rotation.y = lerp_angle(_facing, atan2(normal.x, normal.z), smoothstep(0.0, 0.24, t))
+	var contact: KinematicCollision3D = player.move_and_collide(point - player.global_position)
+	_last_position = player.global_position
+	if contact and contact.get_normal().y < 0.89:
+		# A dynamic obstacle appeared after takeoff. Release gravity here.
+		reset()
+		return false
+	pose.height = _contact.y - _last_position.y
+	pose.distance = (_last_position - _contact).dot(normal)
+	if t >= 1.0:
+		player.velocity = Vector3.DOWN * (0.05 / delta)
+		player.move_and_slide()
+		reset()
 	return true

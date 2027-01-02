@@ -100,7 +100,9 @@ func update(now: float, delta: float, at: Vector3, indoors := 0.0,
 		guests := PackedVector3Array(), preview := Preview.OFF) -> void:
 	var preparing := preview != Preview.OFF
 	var observer := at - global_position
-	if observer.length_squared() > 137.0 * 137.0:
+	# Include a full street beyond the furthest worker's draw distance.
+	var extent := Shift.RELEASE + 65.0
+	if observer.length_squared() > extent * extent:
 		if _active:
 			_sounds.stop()
 			for worker in people:
@@ -136,6 +138,11 @@ func update(now: float, delta: float, at: Vector3, indoors := 0.0,
 				worker.actor.detail.update(0.0 if preview == Preview.CLOSE else worker.position.distance_squared_to(observer))
 			elif worker.rounds and indoors < 0.75 and worker.position.distance_squared_to(observer) < 64.0:
 				_step_sound(worker, indoors)
+			var distance := worker.position.distance_to(observer)
+			if distance >= 102.0:
+				continue
+			var opacity := 0.53 * (1.0 - smoothstep(82.0, 102.0, distance))
+			_shade.set_instance_custom_data(count, Color(opacity, 0.073, 0.0, 0.0))
 			var base := worker.position + Vector3.UP*0.012
 			var pose := Transform3D(Basis.from_scale(Vector3(0.55, 1.0, 0.37)), base)
 			_shade.set_instance_transform(count, pose)
@@ -179,8 +186,6 @@ func _shadows() -> void:
 	_shade.use_custom_data = true
 	_shade.mesh = plane
 	_shade.instance_count = people.size()
-	for i in people.size():
-		_shade.set_instance_custom_data(i, Color(0.53, 0.073, 0.0, 0.0))
 	patches.multimesh = _shade
 	patches.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(patches)

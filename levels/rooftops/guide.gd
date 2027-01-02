@@ -92,6 +92,8 @@ func update_step(player, checkpoint: bool, crossed: bool, returned: bool) -> voi
 
 
 func _draw() -> void:
+	var factor: float = get_node("/root/Preferences").window_factor()
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * factor)
 	var title := ""
 	var line := ""
 	var hint := ""
@@ -161,8 +163,9 @@ func _draw() -> void:
 	Style.text(self, title, 39, 78, 382, 23, Style.PAPER, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
 	Style.text(self, line, 39, 111, 382, 16, Style.PAPER)
 	Style.text(self, hint, 39, 135, 382, 16, accent)
-	var x := size.x - (474 if _retry else 314)
-	Style.panel(self, Rect2(x, 20, size.x - x - 20, 48))
+	var width := size.x / factor
+	var x := width - (474 if _retry else 314)
+	Style.panel(self, Rect2(x, 20, width - x - 20, 48))
 	Style.key(self, "R", x + 17, 44, 25)
 	Style.text(self, "Retry", x + 51, 44, 58, 15)
 	if _retry:

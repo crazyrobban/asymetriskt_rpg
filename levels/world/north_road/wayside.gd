@@ -2,6 +2,7 @@ extends RefCounted
 ## Small, non-interactive landmarks on the level plots beside both alternatives.
 ## Their local +Z always points at the track, including on the outside of a bend.
 
+const Embers := preload("res://levels/world/north_road/havens/embers.gd")
 const Craft := preload("res://levels/world/architecture.gd")
 const Heraldry := preload("res://levels/world/north_road/heraldry.gd")
 const Market := preload("res://levels/world/north_road/market.gd")
@@ -123,29 +124,20 @@ func _signal() -> void:
 
 
 static func light_fire(parent: Node3D, base: Vector3, size: float) -> void:
-	var flames := Craft.new()
-	for i in 7:
-		var offset := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 7) * 0.313
-		flames.crown(offset + Vector3.UP * 0.41, Vector3(0.24, 0.62, 0.28), Color("e34613"), true)
-		flames.crown(offset + Vector3.UP * 0.25, Vector3(0.26, 0.47, 0.27), Color("ffa91a"), true)
-	flames.crown(Vector3.UP * 0.61, Vector3(0.32, 0.83, 0.29), Color("ffdd61"), true)
-	for i in 27:
-		var tint := Color("ff931a", (i + 1) / 31.0)
-		flames.crown(Vector3.ZERO, Vector3(0.017, 0.039, 0.017), tint, true, 3)
-	var fire := flames.place(parent, "Flames", base)
-	fire.extra_cull_margin = size * 2.25
+	var coals := Craft.new()
+	for i in 21:
+		var offset := Vector3.RIGHT.rotated(Vector3.UP, i * 2.39) * (0.50 * sqrt(i / 21.0))
+		coals.crown(offset + Vector3.UP * 0.06, Vector3(0.148, 0.081, 0.176), IRON, false, 6)
+	var fire := coals.place(parent, "Cinders", base)
 	fire.scale = Vector3.ONE * size
-	var ember := ShaderMaterial.new()
-	ember.shader = preload("res://levels/world/north_road/fire.gdshader")
-	fire.material_override = ember
+	var glow := ShaderMaterial.new()
+	glow.shader = preload("res://levels/world/north_road/fire.gdshader")
+	glow.set_shader_parameter("clouds", preload("res://levels/world/weathering.tres"))
+	fire.material_override = glow
 	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var light := OmniLight3D.new()
-	light.light_color = Color("ff922f")
-	light.omni_range = 4 * size
-	light.position = base + Vector3.UP * size
-	light.distance_fade_enabled = true
+	var light := Embers.flame(parent, base + Vector3.UP * 0.08 * size, size, size*5.2, 2.7 + 0.3*size)
 	light.distance_fade_begin = 64
-	parent.add_child(light)
+	Embers.plume(parent, base + Vector3.UP * 0.72 * size, 1.05 * size, 5.2 * size)
 
 
 func _derrick() -> void:

@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
-#include "res://levels/world/wind.gdshaderinc"
+#include "res://levels/world/north_road/flag_motion.gdshaderinc"
 #include "res://player/skin/palette.gdshaderinc"
 
 uniform sampler2D clouds : repeat_enable, filter_linear_mipmap;
@@ -9,13 +9,7 @@ uniform float phase;
 uniform float torn = 1.0;
 
 void vertex() {
-	vec2 gust = wind_at(MODEL_MATRIX[3].xz, phase, TIME);
-	float fold = UV.x * 17.4 + phase + TIME*2.7 - UV.y*3.1;
-	float belly = sin(UV.y*2.96)*.15;
-	VERTEX.z += UV.y*(.133*sin(fold) + .27*gust.x) + belly;
-	VERTEX.x += UV.y*UV.y*(.31*gust.y+.06*cos(fold*1.6));
-	VERTEX.y += UV.y*(.068*sin(fold)+.129*gust.x)+abs(UV.x-.5)*.51*pow(UV.y,4.);
-	NORMAL.x += UV.y * -.73*cos(fold);
+	wave_flag(VERTEX, NORMAL, UV, MODEL_MATRIX[3].xz, phase);
 }
 
 void fragment() {

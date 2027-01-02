@@ -164,7 +164,13 @@ func run() -> void:
 	check(help.visible and help._bindings == player.skill_slots, "Controls should show active bindings")
 	await tap(KEY_ESCAPE)
 	await tap(KEY_DOWN)
-	check(current_scene.escape_menu.get_node("%Quit").has_focus(), "Quit should follow Controls")
+	check(current_scene.escape_menu.get_node("%Settings").has_focus(), "Settings should follow Controls")
+	await tap(KEY_ENTER)
+	check(is_instance_valid(current_scene.escape_menu.settings), "Keyboard could not open Settings")
+	await tap(KEY_ESCAPE)
+	check(current_scene.escape_menu.get_node("%Settings").has_focus(), "Settings lost return focus")
+	await tap(KEY_DOWN)
+	check(current_scene.escape_menu.get_node("%Quit").has_focus(), "Quit should follow Settings")
 	await tap(KEY_ENTER)
 	for i in 4:
 		await process_frame

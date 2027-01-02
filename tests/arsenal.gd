@@ -91,6 +91,8 @@ func check_kit(model: Model, kit: int, length: float, offset := false) -> void:
 		check(ready.basis.y.x > 0.85 and ready.origin.x > 0.1, name + " right-side greatsword")
 	if kit == G.Staff:
 		check(human.spacing > 0.28, name + " hands too close together")
+		var butt := ready * (Vector3.DOWN * 0.812)
+		check(ready.basis.y.y > 0.93 and butt.y > 0 and butt.y < 0.22, name + " high staff " + str(butt))
 	elif human.off_id == G.Staff:
 		check(human.spacing == 0.0, name + " paired staff must stay one-handed")
 	if human.off_id == G.SecondDagger:

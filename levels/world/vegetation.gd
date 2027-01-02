@@ -8,18 +8,58 @@ const Trees := preload("res://levels/world/trees.gd")
 const Reflection := preload("res://levels/world/river_reflection.gd")
 const Scree := preload("res://levels/world/scree.gd")
 const Herbs := preload("res://levels/world/herbs.gd")
+const Fuel := preload("res://levels/world/fire/fuel.gd")
 const CROPS := ["Wheat", "Barley", "Flax"]
 
 # One library per landscape. Each released section returns its contact
 # texture for reuse. Uploading new pixels avoids a GPU allocation stall.
 class Library:
 	var meshes := {}
+	var wildfire: Node
 	var available: Array[ImageTexture] = []
+	var trails: Dictionary[int, Vector3] = {}
+	var brush := PackedVector4Array()
+	var _count := -1
+
+	# Two points per walker, shared by every batch in the loaded world.
+	# Avoid per-stem scripts and reset the segment on teleports.
+	func bend(actors: Array, delta: float) -> void:
+		if meshes.is_empty():
+			return
+		var count := mini(4, actors.size())
+		if brush.is_empty():
+			brush.resize(8)
+		var changed := count != _count
+		for i in count:
+			var actor: Node3D = actors[i]
+			var id := actor.get_instance_id()
+			var feet := actor.global_position
+			var last: Vector3 = trails.get(id, feet)
+			if feet.distance_squared_to(last) > 9.0:
+				last = feet
+			var tail := last.lerp(feet, 1.0 - exp(-5.4 * delta))
+			if feet.distance_squared_to(tail) < 0.00001:
+				tail = feet
+			trails[id] = tail
+			var head := Vector4(feet.x, feet.y, feet.z, minf(1.0, feet.distance_to(tail)))
+			var end := Vector4(tail.x, tail.y, tail.z, 0.0)
+			changed = changed or brush[i*2] != head or brush[i*2+1] != end
+			brush[i*2] = head
+			brush[i*2+1] = end
+		if not changed:
+			return
+		for kind in ["Wheat", "Barley", "Flax", "Flowers", "Shrub", "Fern", "Reeds"]:
+			var material: ShaderMaterial = meshes[kind].surface_get_material(0)
+			if count != _count:
+				material.set_shader_parameter("walker_count", count)
+			material.set_shader_parameter("brush", brush)
+		_count = count
 
 
 var _rng := RandomNumberGenerator.new()
 var _detail := RandomNumberGenerator.new()
 var _batches := {}
+var _field := 0
 var _meshes := {}
 var _groves: Dictionary[Vector2i, PackedVector4Array] = {}
 
@@ -53,14 +93,15 @@ func _build_meshes(library: Dictionary) -> void:
 func crops(fields: Array[Rect2], harvest: Array = []) -> void:
 	for k in fields.size():
 		var field := fields[k]
+		_field += 1
 		var crop: String = harvest[k] if not harvest.is_empty() else "Wheat"
-		for i in range(1, int(field.size.x / 0.7)):
-			for j in range(1, int(field.size.y / 0.52)):
-				var p := field.position + Vector2(0.7 * i, 0.52 * j)
+		for i in range(1, int(field.size.x / Fuel.STEP_X)):
+			for j in range(1, int(field.size.y / Fuel.STEP_Z)):
+				var p := field.position + Vector2(Fuel.STEP_X * i, Fuel.STEP_Z * j)
 				add_prop(crop, Vector3(p.x, 3.0, p.y), _rng.randf_range(0.85, 1.24))
 
 
-func build(root: Node3D, plan: Layout) -> void:
+func build(root: Node3D, plan: Layout, library := Library.new()) -> void:
 	seed_plants(plan.seed_value)
 	crops(plan.fields)
 	# Keep trees apart without a quadratic search. Jitter inside each planting cell.
@@ -112,7 +153,7 @@ func build(root: Node3D, plan: Layout) -> void:
 			add_prop("Fern", point, _detail.randf_range(0.64, 1.22))
 	_river_plants(plan)
 	var edge := Vector2(Layout.HALF_X, Layout.HALF_Z)
-	await finish(root, Rect2(-edge, edge * 2))
+	await finish(root, Rect2(-edge, edge * 2), library)
 
 
 func _river_plants(plan: Layout) -> void:
@@ -165,7 +206,7 @@ func finish(root: Node3D, bounds: Rect2, library := Library.new(), budget := Bud
 		if _batches.has(kind):
 			for transforms in _batches[kind].values():
 				await budget.pause()
-				_flush(root, kind, transforms)
+				await _flush(root, kind, transforms, library.wildfire, budget)
 
 
 func _settled(plan: Layout, x: float, z: float) -> bool:
@@ -182,6 +223,10 @@ func _instance(kind: String, p: Vector3, size: float, angle: float) -> void:
 	# Cull distant ground cover by tile without making one node per tuft.
 	var cell := 32.0 if kind in ["Flowers", "Gravel", "Fern"] else 80.0
 	var tile := Vector2i(floori(p.x / cell), floori(p.z / cell))
+	# Keep one connected plot together. A fire can resume from its first
+	# sheaf without waiting for another tile to finish installing.
+	if kind == "Wheat":
+		tile = Vector2i(_field, 0)
 	if not _batches.has(kind):
 		_batches[kind] = {}
 	var tiles: Dictionary = _batches[kind]
@@ -190,13 +235,22 @@ func _instance(kind: String, p: Vector3, size: float, angle: float) -> void:
 	tiles[tile].append(Transform3D(basis, p))
 
 
-func _flush(root: Node3D, kind: String, transforms: Array) -> void:
+func _flush(root: Node3D, kind: String, transforms: Array, wildfire: Node, budget: Budget) -> void:
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.mesh = _meshes[kind]
+	batch.use_custom_data = wildfire != null and Fuel.SPECIES.has(kind)
+	# Compatibility multiplies the mesh vertex tint by the first
+	# instance channel. Keep the leaf and stalk tags separate from heat.
+	batch.use_colors = batch.use_custom_data
 	batch.instance_count = transforms.size()
 	for i in transforms.size():
+		if i % 512 == 0:
+			await budget.pause()
 		batch.set_instance_transform(i, transforms[i])
+		if batch.use_custom_data:
+			batch.set_instance_color(i, Color.WHITE)
+			batch.set_instance_custom_data(i, Color(0, 0, 0, 0))
 	var node := MultiMeshInstance3D.new()
 	node.name = kind
 	node.multimesh = batch
@@ -212,11 +266,14 @@ func _flush(root: Node3D, kind: String, transforms: Array) -> void:
 		node.extra_cull_margin = 1.8
 		node.visibility_range_end = 76
 	elif kind in CROPS or kind in ["Reeds", "Shrub"]:
+		node.extra_cull_margin = 1.0
 		node.visibility_range_end = 187
 	else:
 		node.visibility_range_end = 385
 	node.visibility_range_end_margin = 8.0
 	root.add_child(node, true)
+	if batch.use_custom_data:
+		await wildfire.register_batch(node, kind, transforms, budget)
 
 
 func _gravel() -> ArrayMesh:

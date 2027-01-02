@@ -6,6 +6,7 @@ const Brandish := preload("res://player/brandish.gd")
 const Footsteps := preload("res://player/footsteps.gd")
 const Dodge := preload("res://player/dodge.gd")
 const Melee := preload("res://player/melee.gd")
+const Motion := preload("res://player/climbing/motion.gd")
 const ClassModel := preload("res://player/class_model.gd")
 
 var door: Door
@@ -78,7 +79,7 @@ func start_attack(weapon_id: int, move: int, origin: Vector3, left: bool) -> voi
 func update_target(destination: Vector3, heading: float, speed: float,
 		in_jump: bool, in_sneak: bool, blocking: bool, equipment: int,
 		dodge_move: int, dodge_phase: float, sheathed := false, climb := Vector4.ZERO, cloth := 0) -> void:
-	_climb = climb if model.base_class == "Rogue" else Vector4.ZERO
+	_climb = climb if Motion.allowed(climb, model.base_class) else Vector4.ZERO
 	if _climb.x != 0.0:
 		attack.cancel()
 		blocking = false

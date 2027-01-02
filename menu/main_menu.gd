@@ -10,7 +10,6 @@ const LOBBY := "res://multiplayer/lobby.tscn"
 const PRACTICE := "res://levels/block_practice.tscn"
 const TAVERN := "res://levels/world/tavern/visit.tscn"
 const NORTH_ROAD := "res://levels/world/north_road/north_road.tscn"
-const VALLEY := "res://levels/world/valley.tscn"
 const LEVEL := "res://levels/test_level.tscn"
 
 var destination := ""
@@ -25,11 +24,6 @@ func _ready() -> void:
 		tree.set_meta(&"opened_rooftops", true)
 		tree.change_scene_to_file.call_deferred("res://levels/rooftops/practice.tscn")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var explore: Button = $Actions/Play.duplicate()
-	explore.name = "Explore"
-	explore.text = "Explore Valley"
-	$Actions.add_child(explore)
-	$Actions.move_child(explore, 1)
 	var road: Button = $Actions/Play.duplicate()
 	road.name = "NorthRoad"
 	road.text = "North Road"
@@ -53,7 +47,6 @@ func _ready() -> void:
 	for button in $Actions.get_children():
 		button.add_theme_font_size_override("font_size", 22)
 		button.custom_minimum_size.y = 37
-	explore.pressed.connect(_choose.bind(VALLEY))
 	$Actions/Play.pressed.connect(_choose.bind(LEVEL))
 	$Actions/Lobby.pressed.connect(_choose.bind(LOBBY))
 	$Actions/Practice.pressed.connect(_choose.bind(PRACTICE))
@@ -112,9 +105,9 @@ func _selected() -> void:
 		var road := (load(NORTH_ROAD) as PackedScene).instantiate()
 		road.sanctuary = stops.destination()
 		get_tree().change_scene_to_node(road)
-	elif destination in [NORTH_ROAD, VALLEY]:
+	elif destination == NORTH_ROAD:
 		if not get_tree().root.has_node("Departure"):
-			Departure.new().depart(get_tree(), destination, destination == NORTH_ROAD)
+			Departure.new().depart(get_tree(), destination)
 	else:
 		get_tree().change_scene_to_file(destination)
 

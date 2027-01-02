@@ -10,6 +10,7 @@ const Progression := preload("res://characters/progression.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Melee := preload("res://player/melee.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
+const Firebolt := preload("res://spells/firebolt_staff.gd")
 const Dodge := preload("res://player/dodge.gd")
 const SLOTS := ["Sword", "Shield", "Hat", "Cape", "Shirt", "Gloves", "Pants", "Shoes"]
 const VITALS := ["Health", "Stamina", "Mana", "Experience"]
@@ -30,7 +31,7 @@ class WornItem extends BaseButton:
 		focus_mode = FOCUS_ALL
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND
 
-	func show_item(bit: int, board: Control) -> void:
+	func show_item(bit: int, board: Control, mage: bool) -> void:
 		item = Gear.ITEMS.find_key(bit) if bit else ""
 		title = Gear.item_name(item) if bit else "Empty"
 		icon = board.get_node(item).icon if bit else null
@@ -39,6 +40,8 @@ class WornItem extends BaseButton:
 			detail = "%d%%" % board.gear.protection(bit)
 		elif bit & Gear.SHIELDS:
 			detail = "%d/%d" % [board.gear.durability[item], Gear.MAX_DURABILITY]
+		elif mage and bit == Gear.ITEMS.FireboltStaff:
+			detail = "%d fire" % Firebolt.DAMAGE
 		elif bit & Gear.WEAPONS:
 			detail = "%d dmg" % Blade.base_damage(bit)
 		elif slot == "Sword" and not bit:
@@ -160,7 +163,7 @@ func display(player: CharacterBody3D, board: Control) -> void:
 			"Shield": bit = Gear.off_hand(worn)
 			"Cape": bit = worn & Gear.ITEMS.Cape
 			_: bit = worn & Gear.SLOT_MASKS[row.slot]
-		row.show_item(bit, board)
+		row.show_item(bit, board, _role == "Mage")
 	_sync()
 	subclass_button.display(_role, _player.progression)
 	queue_redraw()
@@ -226,7 +229,10 @@ func _combat() -> void:
 	var weapon := Gear.item_name(Gear.ITEMS.find_key(attack)) if attack else "Punch"
 	Style.text(self, "Combat", 56, 486, 316, 25, Style.GOLD, HORIZONTAL_ALIGNMENT_LEFT, Style.TITLE)
 	Style.rule(self, 56, 511, 316)
-	_stat(539, weapon, "%d dmg   ·   %.2f s" % [damage, cooldown])
+	if _role == "Mage" and attack == Gear.ITEMS.FireboltStaff:
+		_stat(539, weapon, "%d fire   ·   %d mana" % [Firebolt.DAMAGE, Firebolt.COST])
+	else:
+		_stat(539, weapon, "%d dmg   ·   %.2f s" % [damage, cooldown])
 	_stat(572, "Armor protection", "%d%%" % Gear.armor_rating(human.equipment, human.tailoring))
 	_stat(605, "Block reduction", block)
 	_stat(638, DODGES[_dodge], "%d stamina" % Dodge.COST)

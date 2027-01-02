@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, depth_draw_never;
+render_mode unshaded, blend_mul, depth_draw_never, fog_disabled;
 
 uniform float now;
 uniform float lifetime;
@@ -24,9 +24,12 @@ void fragment() {
 	float bed = 1.0 - smoothstep(-aa, aa, edge);
 	float rim = 1.0 - smoothstep(0.005, 0.014 + aa, edge);
 	float compacted = 1.0 - smoothstep(-0.022 - aa, -0.004 + aa, edge);
-	vec3 tint = mix(vec3(0.117, 0.063, 0.034), vec3(0.166, 0.245, 0.347), imprint.y);
-	tint += 0.148 * compacted + 0.071 * grain;
-	tint = mix(vec3(0.99, 0.962, 0.86), tint, bed);
-	ALBEDO = OUTPUT_IS_SRGB ? tint : pow(tint, vec3(2.2));
-	ALPHA = mix(0.28 * rim, 0.59, bed) * imprint.x * (1.0 - smoothstep(5.5, 12.0, -VERTEX.z));
+	// Attenuate the light already on the terrain. Even the rim can only
+	// darken the surface, and a fully faded stamp multiplies by exactly one.
+	vec3 tint = mix(vec3(0.63, 0.54, 0.46), vec3(0.57, 0.68, 0.79), imprint.y);
+	tint += 0.093 * compacted + 0.053 * grain;
+	float strength = mix(0.16 * rim, 1.0, bed) * imprint.x * (1.0 - smoothstep(5.5, 12.0, -VERTEX.z));
+	vec3 shade = mix(vec3(1.0), tint, strength);
+	ALBEDO = OUTPUT_IS_SRGB ? shade : pow(shade, vec3(2.2));
+	ALPHA = 1.0;
 }

@@ -152,6 +152,10 @@ func record_remote(id: int, weapon: int, move: int, origin: Vector3, left: bool)
 
 func record(weapon: int, move: int, origin: Vector3, left: bool, id: int) -> void:
 	_pending.erase(id)
+	if weapon == Gear.ITEMS.FireboltStaff and move == Blade.Move.STAB:
+		var actor: Node = get_parent().player if id == 1 else get_parent().get_node_or_null("Companion_%d" % id)
+		if not actor or actor.door:
+			return
 	if raider.health <= 0 or origin.distance_to(position) > 2.5:
 		return
 	# Allow a guest's last-moment input to arrive during the get-up animation.
@@ -160,6 +164,12 @@ func record(weapon: int, move: int, origin: Vector3, left: bool, id: int) -> voi
 		window = raider.window_id
 	_pending[id] = {"weapon": weapon, "move": move if weapon else Melee.PUNCH, "tick": Engine.get_physics_frames(),
 			"window": window, "left": left}
+
+
+@rpc("authority", "call_local", "reliable")
+func scorch(direction: Vector3) -> void:
+	_revision += 1
+	raider.take_damage(preload("res://spells/firebolt_staff.gd").DAMAGE, direction * 7.0)
 
 
 func _contact(move: int, token: int, velocity: Vector3, _weapon: int, head: bool,

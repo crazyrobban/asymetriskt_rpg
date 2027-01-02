@@ -8,6 +8,7 @@ signal preview_outfit(mask: int)
 const Skills := preload("res://characters/skill_slots.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Tile := preload("res://inventory/item_tile.gd")
+const Firebolt := preload("res://spells/firebolt_staff.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const FONT := preload("res://assets/menu/cinzel.ttf")
@@ -26,6 +27,8 @@ const SLOT_SIZE := Vector2(118, 102)
 const DROP := Rect2(0, 438, 248, 44)
 
 var _legs_label: Label
+var _head_label: Label
+var helmet := CheckBox.new()
 var gear: Gear
 var _bindings: Skills
 var rogue: bool
@@ -79,6 +82,8 @@ func setup(inventory: Gear, is_rogue: bool, bindings: Skills) -> void:
 		var label := Label.new()
 		if item == "Pants":
 			_legs_label = label
+		elif item == "Hat":
+			_head_label = label
 		label.text = Gear.SLOTS[item]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.position = POSITIONS[item] + Vector2(0, 75)
@@ -87,6 +92,19 @@ func setup(inventory: Gear, is_rogue: bool, bindings: Skills) -> void:
 		label.add_theme_font_size_override("font_size", 15)
 		label.add_theme_color_override("font_color", GOLD)
 		add_child(label)
+	# Replace the caption on a filled head slot, leaving the full icon
+	# for inspection, drag-and-drop and unequipping.
+	helmet.name = "HideHelmet"
+	helmet.position = POSITIONS.Hat + Vector2(3, 73)
+	helmet.size = Vector2(SLOT_SIZE.x - 6, 26)
+	helmet.text = "Hide helmet"
+	helmet.tooltip_text = "Show your hair instead. Keep all armor protection."
+	helmet.add_theme_font_size_override("font_size", 14)
+	helmet.add_theme_color_override("font_color", GOLD)
+	helmet.add_theme_color_override("font_pressed_color", IVORY)
+	helmet.add_theme_color_override("checkbox_checked_color", GOLD)
+	helmet.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	add_child(helmet)
 	var border := StyleBoxFlat.new()
 	border.bg_color = Color("09141afa")
 	border.border_color = GOLD
@@ -114,6 +132,9 @@ func refresh() -> void:
 	# A successful equip, move or drop already restored the live outfit.
 	_mark_trial("")
 	details.hide()
+	helmet.visible = bool(gear.worn & Gear.SLOT_MASKS.Hat)
+	helmet.set_pressed_no_signal(gear.hide_helmet)
+	_head_label.visible = not helmet.visible
 	_legs_label.text = "Locked" if gear.worn & Gear.ITEMS.Robes else Gear.SLOTS.Pants
 	var styles := {}
 	for item in Gear.ARMOR:
@@ -135,6 +156,7 @@ func refresh() -> void:
 	var used := 0
 	for item in Gear.ITEMS:
 		var tile: Tile = get_node(item)
+		tile.spares = gear.spares.get(item, 0)
 		tile.suggested = false
 		var dye: int = gear.dyes.get(item, 0)
 		tile.dye = Gear.Tailoring.COLORS[dye]
@@ -289,7 +311,8 @@ func _inspect(item: String) -> void:
 		_line("Uses your off hand; replaces shields and two-handed weapons")
 	elif Gear.WEAPON_DAMAGE.has(bit):
 		var damage: Dictionary = Gear.WEAPON_DAMAGE[bit]
-		_line("Base damage   %d" % Blade.base_damage(bit))
+		var kind := "   (melee)" if bit == Gear.ITEMS.FireboltStaff else ""
+		_line("Base damage   %d%s" % [Blade.base_damage(bit), kind])
 		_line("Piercing %d   ·   Slashing %d   ·   Blunt %d" % [damage.piercing, damage.slashing, damage.blunt], GOLD)
 		_line("Cooldown   %.2f s" % Melee.attack_cooldown(bit, rogue))
 		match bit:
@@ -303,6 +326,11 @@ func _inspect(item: String) -> void:
 				_line("Can knock off helmets")
 			Gear.ITEMS.Sword:
 				_line("Pairs with a shield or staff")
+			Gear.ITEMS.FireboltStaff:
+				_line("Mage   ·   Left click to cast", GOLD)
+				_line("%d fire damage   ·   %d mana" % [Firebolt.DAMAGE, Firebolt.COST], GOLD)
+				_line("Range   %d m   ·   Sets plants alight" % Firebolt.RANGE)
+				_line("Other classes strike with the staff")
 			Gear.ITEMS.Staff:
 				_line("Pair with a sword to alternate")
 			Gear.ITEMS.Axe:
@@ -348,6 +376,8 @@ func _armor_details(item: String, tile: Tile) -> void:
 	var grade := Gear.Tailoring.condition(gear.durability[item])
 	var rating := Gear.piece_rating(item, grade)
 	_line("Adds %d%% protection" % rating, IVORY, 16, column)
+	if tile.spares:
+		_line("%d spare · Replaces at zero durability" % tile.spares, GOLD, 15, column)
 	if rating < armor.rating:
 		_line("%d%% when mended" % armor.rating, Color("ffac93"), 16, column)
 	if not tile.equipped and not Gear.locked(item, gear.worn):
@@ -458,6 +488,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_DRAG_BEGIN:
 		finish_trial()
 	if what == NOTIFICATION_DRAG_BEGIN or what == NOTIFICATION_DRAG_END:
+		helmet.mouse_filter = MOUSE_FILTER_IGNORE if what == NOTIFICATION_DRAG_BEGIN else MOUSE_FILTER_STOP
 		details.hide()
 		_clear_target()
 

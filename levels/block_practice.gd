@@ -22,6 +22,12 @@ const PACK_LIMIT := 6
 
 func _ready() -> void:
 	super()
+	var prefs := get_node("/root/Preferences")
+	for panel in [$HUD/Guide, $HUD/Cooldown, $HUD/Controls, $HUD/NextImp]:
+		prefs.fit_window(panel, Vector2.ZERO)
+	prefs.fit_window($HUD/EnemyHP, Vector2(1280, 0))
+	for panel in [$HUD/Hint, $HUD/Result]:
+		prefs.fit_window(panel, Vector2(640, 0))
 	_prepare_materials()
 	inventory.offer_relics()
 	_track_enemy(raider)

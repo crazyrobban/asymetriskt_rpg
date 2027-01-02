@@ -32,6 +32,8 @@ func check_schedule() -> void:
 		b.start(seed_value)
 		check(a.ends == b.ends and a.fades == b.fades, "Irreproducible forecast")
 		for i in a.ends.size():
+			var start: float = 0.0 if i == 0 else a.ends[i - 1]
+			check(a.ends[i] - a.fades[i] - start >= 75.0, "Rapid weather change")
 			var previous: Vector2 = Forecast.PHASES[i % 4]
 			var next: Vector2 = Forecast.PHASES[(i + 1) % 4]
 			for f in [0.0, 0.1, 0.5, 0.9, 1.0]:
@@ -61,6 +63,35 @@ func check_rain_gear(road: Node) -> void:
 		check(player.soaked, "Removing cape failed to reapply rain debuff")
 	bag.close()
 	stamina.current = old
+
+
+func check_shelters(road: Node) -> void:
+	var targets: Dictionary[String, Vector3] = {}
+	for site in road.plan.sites:
+		if site.kind == "camp":
+			targets["tent"] = road.plan.destination(site) + Vector3.FORWARD * 3.2
+	for cache in road.plan.barns.values():
+		if not cache.locked:
+			targets["barn"] = cache.origin
+	check(targets.size() == 2, "Missing sheltered places")
+	for place in targets:
+		var point := targets[place]
+		await Visit.at(road, point)
+		for i in 20:
+			await physics_frame
+		check(road.player.is_on_floor() and absf(road.player.position.y - point.y) < 0.16,
+				"Could not stand inside the " + place)
+		check(road.weather.sheltered and road.weather.rain > 0.9 and not road.player.soaked
+				and road.shower.drops.visible, "A sheltered player stopped the surrounding rain at " + place)
+		var cover = road.shower.cover
+		var cell := Vector2i((Vector2(point.x, point.z) / cover.CELL).floor()) - Vector2i(cover.corner)
+		check(cover.heights.get_pixelv(cell).r > point.y + 1.8, "Missing rain cover on " + place)
+		var outside := point + Vector3.BACK * (8.5 if place == "barn" else 5.0)
+		await Visit.at(road, outside)
+		cell = Vector2i((Vector2(outside.x, outside.z) / cover.CELL).floor()) - Vector2i(cover.corner)
+		check(cover.heights.get_pixelv(cell).r < outside.y + 1.8, "No rain beside " + place)
+		check(road.weather.exposed() and road.player.soaked and road.shower.drops.visible,
+				"No rain after leaving the " + place)
 
 
 func run() -> void:
@@ -106,6 +137,7 @@ func run() -> void:
 			"Indoor rain")
 	await Visit.at(road, outdoors)
 	check(weather.exposed() and road.player.soaked and road.shower.drops.visible, "Rain never resumed")
+	await check_shelters(road)
 	var cave = road.plan.cave
 	var below: Vector3 = cave.entrance + Vector3.RIGHT * 18
 	below.y = cave.floor_height(below.x)
@@ -133,5 +165,5 @@ func run() -> void:
 	check(not rain_sound.playing, "Rain sound in clear weather")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
-		print("PASS: 40 forecasts, gradual clouds and rain, all cape lengths, stamina, inn, cave and clear skies")
+		print("PASS: 40 forecasts, gradual clouds and rain, capes, stamina, inn, tent, barn, cave and clear skies")
 	quit(1 if failed else 0)
