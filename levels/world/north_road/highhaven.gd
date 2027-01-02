@@ -165,6 +165,8 @@ func _chapel(p: Vector3) -> void:
 	chapel.finial(Vector3(0, 25.78, 7.28), 0.48)
 	chapel.place(_root, "Belfry", p)
 	Craft.solid(_root, p + Vector3.UP * 3.49, Vector3(9.83, 7.19, 14.2), "Chapel")
+	Craft.roof(_root, p + Vector3.UP * 7.0, 5.0, 5.58, 15.26, false, 0.42)
+	Craft.gable(_root, p + Vector3.UP * 7.0, 4.61, 5.15, 14.06)
 	Craft.solid(_root, p + Vector3(0, 6.89, 7.64), Vector3(5.54, 14.1, 5.2), "BellTower")
 
 
@@ -177,42 +179,101 @@ func _window(chapel: Craft, p: Vector3, facing: Basis) -> void:
 		chapel.box(p + facing * Vector3(0, y, 0.19), Vector3(1.88, 0.21, 0.43), TRIM, facing)
 
 
-func _fountain(p: Vector3) -> void:
-	var stone := Craft.new()
-	var flow := Craft.new()
-	stone.taper(Vector3.DOWN * 0.1, 2.71, 2.66, 0.26, TRIM, 16)
-	stone.taper(Vector3.UP * 0.15, 2.44, 2.39, 0.44, STONE, 16)
-	flow.taper(Vector3.UP * 0.61, 2.32, 2.32, 0.047, Color.BLACK, 16)
-	stone.taper(Vector3.UP * 0.55, 0.61, 0.36, 1.21, TRIM)
-	stone.taper(Vector3.UP * 1.73, 0.38, 1.09, 0.36, STONE, 16)
-	stone.taper(Vector3.UP * 2.08, 1.13, 1.12, 0.16, TRIM, 16)
-	flow.taper(Vector3.UP * 2.22, 1.09, 1.08, 0.043, Color.BLACK, 16)
-	stone.taper(Vector3.UP * 2.21, 0.38, 0.19, 0.79, TRIM)
-	stone.finial(Vector3.UP * 2.96, 0.26)
-	for i in 16:
-		var q := Basis(Vector3.UP, i * TAU / 16)
-		stone.box(q * Vector3(0, 0.65, 2.32), Vector3(0.94, 0.28, 0.32), TRIM, q)
-		if i % 2:
-			continue
-		var prev := Vector3(0, 2.21, 0.99)
-		for j in 10:
-			var u := (j + 1) / 10.0
-			var stream := Vector3(0, 2.27 + 0.51 * u - 2.14 * u * u, 1.02 + 0.84 * u)
-			flow.beam(q * prev, q * stream, 0.058 + 0.025 * u, Color.WHITE)
-			prev = stream
-		flow.crown(q * prev, Vector3(0.18, 0.092, 0.18), Color.WHITE)
-	stone.place(_root, "Fountain", p)
-	var water := flow.place(_root, "FountainWater", p)
+# Wedge-shaped blocks meet around a hollow centre. A narrow recessed
+# mortar line separates adjacent faces, including the inside of the well.
+func _course(stone: Craft, inner: float, outer: float, base: float, height: float,
+		tint: Color, count: int, turn := 0.0) -> void:
+	var bevel := minf(0.026, height * 0.19)
+	for i in count:
+		var theta := TAU * (i + turn) / count
+		var a := Vector3.BACK.rotated(Vector3.UP, theta - PI / count + 0.003)
+		var b := Vector3.BACK.rotated(Vector3.UP, theta + PI / count - 0.003)
+		var low := Vector3.UP * base
+		var high := low + Vector3.UP * (height - bevel)
+		var top := low + Vector3.UP * height
+		var color := tint.darkened(0.043 + 0.041 * sin(i * 9.5 + base))
+		stone.quad(low + a * outer, low + b * outer, high + b * outer, high + a * outer, color)
+		stone.quad(low + b * inner, low + a * inner, top + a * inner, top + b * inner, color.darkened(0.16))
+		var lip := outer - bevel
+		stone.quad(high + a * outer, high + b * outer, top + b * lip, top + a * lip, color.lightened(0.08))
+		stone.quad(top + a * lip, top + b * lip, top + b * inner, top + a * inner, color)
+		for edge in [a, b]:
+			var r0 := inner if edge == a else outer
+			var r1 := outer if edge == a else inner
+			stone.quad(low + edge * r0, low + edge * r1, high + edge * r1, high + edge * r0, color.darkened(0.35))
+
+
+func _pool(flow: Craft, y: float, radius: float) -> void:
+	var center := Vector3.UP * y
+	for i in 48:
+		var a := Vector3.BACK.rotated(Vector3.UP, TAU * i / 48) * radius
+		var b := a.rotated(Vector3.UP, TAU / 48)
+		flow.triangle(center, center + a, center + b, Color.BLACK)
+
+
+func _water(flow: Craft, p: Vector3, well := false) -> void:
+	var water := flow.place(_root, "WellWater" if well else "FountainWater", p)
 	var material := ShaderMaterial.new()
 	material.shader = Flow
 	material.set_shader_parameter("ripples", preload("res://levels/world/weathering.tres"))
+	material.set_shader_parameter("well", well)
 	water.material_override = material
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	Craft.column(_root, p, 2.49, 0.77, "Basin")
+
+
+func _fountain(p: Vector3) -> void:
+	var stone := Craft.new()
+	var flow := Craft.new()
+	var limestone := Color("ceb999", 0.2)
+	var granite := Color("625e5a", 0.2)
+	# Broad flagstone apron, inset carved panels and a bevelled coping.
+	stone.taper(Vector3.DOWN * 0.18, 2.82, 2.78, 0.31, granite, 32)
+	stone.taper(Vector3.UP * 0.115, 2.64, 2.51, 0.14, limestone, 32)
+	stone.taper(Vector3.UP * 0.24, 2.425, 2.425, 0.38, granite, 32)
+	_course(stone, 2.15, 2.49, 0.257, 0.35, STONE, 32)
+	_course(stone, 2.13, 2.56, 0.611, 0.17, limestone, 32, 0.5)
+	_pool(flow, 0.663, 2.17)
+	stone.taper(Vector3.UP * 0.56, 0.68, 0.61, 0.29, granite, 16)
+	stone.taper(Vector3.UP * 0.82, 0.57, 0.45, 0.16, limestone, 16)
+	stone.taper(Vector3.UP * 0.96, 0.415, 0.325, 0.79, STONE, 24)
+	for y in [0.97, 1.53]:
+		stone.taper(Vector3.UP * y, 0.45, 0.45, 0.059, GOLD, 24)
+	stone.taper(Vector3.UP * 1.58, 0.44, 1.09, 0.48, limestone, 32)
+	stone.taper(Vector3.UP * 2.04, 1.12, 1.14, 0.095, granite, 32)
+	_course(stone, 0.94, 1.17, 2.13, 0.12, limestone, 24)
+	_pool(flow, 2.208, 0.98)
+	stone.taper(Vector3.UP * 2.12, 0.38, 0.185, 0.71, STONE, 16)
+	stone.taper(Vector3.UP * 2.82, 0.24, 0.29, 0.13, limestone, 16)
+	stone.finial(Vector3.UP * 2.945, 0.184)
+	for i in 16:
+		var q := Basis(Vector3.UP, i * TAU / 16)
+		stone.beam(q * Vector3(0, 1.01, 0.397), q * Vector3(0, 1.54, 0.336), 0.081, limestone)
+		stone.beam(q * Vector3(0, 1.61, 0.463), q * Vector3(0, 2.035, 1.077), 0.084, STONE)
+		var badge := q * Vector3(0, 0.431, 2.47)
+		stone.ring(badge, q, 0.135, 0.025, GOLD)
+		stone.box(badge, Vector3(0.117, 0.117, 0.066), GOLD, q * Basis(Vector3.BACK, PI / 4))
+		if i % 2:
+			continue
+		var outlet := q * Vector3(0, 2.176, 1.167)
+		stone.beam(q * Vector3(0, 2.176, 1.036), outlet, 0.166, GOLD)
+		stone.ring(outlet, q, 0.106, 0.03, GOLD)
+		var prev := outlet
+		for j in 17:
+			var u := (j + 1) / 17.0
+			var stream := q * Vector3(0, 2.176 + 0.48 * u - 2.006 * u * u, 1.17 + 0.69 * u)
+			flow.beam(prev, stream, 0.072 - 0.032 * u, Color.WHITE)
+			prev = stream
+		flow.crown(prev, Vector3(0.13, 0.084, 0.13), Color.WHITE)
+	stone.place(_root, "Fountain", p)
+	_water(flow, p)
+	Craft.column(_root, p, 2.51, 0.78, "Basin")
+	Craft.column(_root, p + Vector3.UP * 0.78, 0.45, 2.28, "FountainStem")
+	Craft.column(_root, p + Vector3.UP * 1.9, 1.13, 0.35, "UpperBasin")
 
 
 func _fair(p: Vector3, span: float, court_turn := false) -> void:
 	var posts := Craft.new()
+	var silk := Craft.new()
 	for side: int in [-1, 1]:
 		var base := Vector3.RIGHT * span * side
 		posts.taper(base - Vector3.UP * 0.16, 0.44, 0.32, 0.97, STONE)
@@ -240,9 +301,20 @@ func _fair(p: Vector3, span: float, court_turn := false) -> void:
 		var c := (a + b) / 2 + Vector3(0.034, -0.57, _rng.randf_range(-0.15, 0.17))
 		var color: Color = dyes[(i + start) % dyes.size()]
 		posts.beam(a, b, 0.032, CORD)
-		posts.triangle(a, c, b, color)
-		posts.triangle(a, b, c, color)
-	posts.place(_root, "Pennants", p)
+		# A strip per fold, with the attachment line at V=0. One draw
+		# for the entire garland, independent of the rigid posts and cord.
+		for row in 7:
+			var v := row / 7.0
+			var w := (row + 1) / 7.0
+			silk.quad(a.lerp(c, v), b.lerp(c, v), b.lerp(c, w), a.lerp(c, w), color)
+			silk.map_quad(Vector2(0, v), Vector2(1, w))
+	posts.place(_root, "FairPosts", p)
+	var cloth := silk.place(_root, "Pennants", p)
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://levels/world/north_road/pennant.gdshader")
+	cloth.material_override = material
+	cloth.extra_cull_margin = 0.65
+	cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _garden(p: Vector3, budget: Budget) -> void:
@@ -292,7 +364,7 @@ func outskirts(root: Node3D, village: Village, site: Dictionary, p: Vector3, rng
 	_root = root
 	_rng = rng
 	var side: int = site.side
-	var yard := p + Vector3.RIGHT * side * _rng.randf_range(12.1, 13.7)
+	var yard := p + Vector3.RIGHT * side * Route.yard_offset(_rng)
 	var tall: bool = site.kind == "guardhouse"
 	for direction: int in [-1, 1]:
 		var lot := yard + Vector3.RIGHT * side * _rng.randf_range(0.7, 3.34)
@@ -320,12 +392,12 @@ func outskirts(root: Node3D, village: Village, site: Dictionary, p: Vector3, rng
 
 func _well(p: Vector3) -> void:
 	var model := Craft.new()
-	model.taper(Vector3.DOWN * 0.21, 1.53, 1.43, 0.87, STONE, 12)
-	model.taper(Vector3.UP * 0.66, 1.4, 1.41, 0.07, Color("244348"), 12)
-	for i in 12:
-		var q := Basis(Vector3.UP, i * TAU / 12)
-		model.box(q * Vector3(0, 0.691, 1.29), Vector3(0.72, 0.23, 0.33), STONE, q)
-		model.box(q * Vector3(0, 0.94, 1.29), Vector3(0.72, 0.31, 0.33), TRIM, q)
+	model.taper(Vector3.DOWN * 0.21, 1.53, 1.43, 0.68, STONE, 24)
+	_course(model, 1.09, 1.44, 0.44, 0.31, STONE, 16)
+	_course(model, 1.065, 1.475, 0.752, 0.342, Color("c2b092", 0.2), 16, 0.5)
+	var flow := Craft.new()
+	_pool(flow, 0.706, 1.12)
+	_water(flow, p, true)
 	for side: int in [-1, 1]:
 		var pole := Vector3.RIGHT * 1.46 * side
 		model.box(pole + Vector3.UP * 1.75, Vector3(0.24, 3.57, 0.24), BEAM)
@@ -336,7 +408,10 @@ func _well(p: Vector3) -> void:
 				Color("803b26", 0.4), Basis(Vector3.RIGHT, 0.55 * side))
 	model.box(Vector3.UP * 3.82, Vector3(4.16, 0.24, 0.29), BEAM)
 	model.place(_root, "VillageWell", p)
-	Craft.column(_root, p, 1.58, 2.34, "Well")
+	Craft.column(_root, p, 1.46, 1.095, "Well")
+	for side: int in [-1, 1]:
+		Craft.solid(_root, p + Vector3(side * 1.46, 1.75, 0), Vector3(0.24, 3.57, 0.24), "WellPost")
+	Craft.roof(_root, p + Vector3.UP * 2.70, 1.88, 1.15, 3.84, true)
 
 
 func _border(a: Vector3, b: Vector3, lit: bool) -> void:

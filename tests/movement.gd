@@ -45,6 +45,7 @@ func run() -> void:
 		await check_jump(current_scene.player, role == "Rogue")
 		await check_sneak(current_scene.player, role == "Rogue")
 		await check_walk(current_scene.player)
+		await check_sprint(current_scene.player)
 	if not failed:
 		print("PASS: Rogue-only jumps, landing, V walk toggle, C toggle, sneak poses, speed and detection range for all classes")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
@@ -75,12 +76,30 @@ func check_jump(player: CharacterBody3D, rogue: bool) -> void:
 	key(KEY_SPACE, false)
 	check(player.jumping, "Rogue should jump again after landing")
 	await frames(75)
+	for attempt in 3:
+		if attempt == 1:
+			key(KEY_W, true)
+		key(KEY_SPACE, true)
+		await frames(2)
+		key(KEY_SPACE, false)
+		var peak := 0.0
+		var ticks := 2
+		while player.jumping and ticks < 80:
+			peak = maxf(peak, player.position.y)
+			if ticks == 12:
+				check(player.model.left_thigh.rotation.x > 1.0, "Immediate jump lost the knee tuck")
+				check(absf(player.model.left_arm.rotation.z) < 0.7, "Jump spread the arms into a T-pose")
+			await physics_frame
+			ticks += 1
+		check(peak > 1.26 and peak < 1.37 and ticks < 52, "Jump height or air time changed")
+	key(KEY_W, false)
+	await frames(16)
 
 
 func check_sneak(player: CharacterBody3D, rogue: bool) -> void:
 	var observer := Detection.new()
 	current_scene.add_child(observer)
-	observer.position = Vector3(0, 0, -8)
+	observer.position = player.position + Vector3(0, 0, -8)
 	observer.sight_range = 10.0
 	check(observer.in_detection_range(player), "Observer should detect a standing player")
 	key(KEY_C, true)
@@ -130,8 +149,8 @@ func check_walk(player: CharacterBody3D) -> void:
 	key(KEY_V, false)
 	check(is_equal_approx(-player.velocity.z, player.slow_walk_speed) and player.slow_walk_speed < player.walk_speed,
 		"V should slow forward movement without releasing W")
-	check(not player.sneaking and is_zero_approx(player.model.crouch) and indicator.visible
-		and indicator.text == "Walking", "Walking should stay upright with no stealth")
+	check(not player.sneaking and is_zero_approx(player.model.crouch) and not indicator.visible,
+			"Walking should stay upright without a popup")
 	if "--capture" in OS.get_cmdline_user_args() and Slots.active.base_class == "Warrior":
 		RenderingServer.force_draw()
 		root.get_texture().get_image().save_png("res://docs/screenshots/walk-toggle.png")
@@ -169,3 +188,22 @@ func check_walk(player: CharacterBody3D) -> void:
 	check(is_equal_approx(-player.velocity.z, player.walk_speed) and not indicator.visible,
 		"Second V should restore normal movement")
 	key(KEY_W, false)
+
+
+func check_sprint(player: CharacterBody3D) -> void:
+	await frames(18)
+	player.stamina.current = player.stamina.MAXIMUM
+	Input.action_press("sprint")
+	await frames(8)
+	check(player.stamina.current == player.stamina.MAXIMUM, "Standing still spent stamina")
+	key(KEY_W, true)
+	await frames(28)
+	check(player.model.torso.rotation.x < -0.32 and player.stamina.current < 99.0, "Missing sprint lean or cost")
+	player.stamina.current = 0.25
+	await frames(18)
+	check(player.stamina.current == 0.0 and player.velocity.length() <= player.walk_speed + 0.01,
+			"Exhaustion did not end sprint")
+	Input.action_release("sprint")
+	key(KEY_W, false)
+	await frames(72)
+	check(player.stamina.current > 0.0, "No recovery after exhaustion")

@@ -2,37 +2,39 @@
 
 Robert, Paul and Linus are building a 3D medieval co-op RPG in Godot. Each player explores the world from an over-the-shoulder perspective.
 
+[Review the January playtest changes and verification steps](docs/playtest.md)
+
 ## Run the prototype
 
-Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-road) for ten connected areas, the arrows beside [Visit Tavern](#the-three-sanctuaries) for a sanctuary start, **Explore Valley** for a single valley, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
+Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-road) for ten connected areas, the arrows beside [Visit Tavern](#the-three-sanctuaries) for a sanctuary start, **Solo Test Level** for the sandbox or **Co-op Lobby** to play together. The sandbox is a flat 100 × 100 metre plane with a one-metre grid. Walk off an edge to respawn at your starting point.
 
 | Input | Action |
 | --- | --- |
 | Mouse or arrow keys and Enter | Navigate the menu |
-| W A S D | Move relative to the camera or your locked target |
+| W A S D | Jog relative to the camera or your locked target |
 | Tab | [Lock onto an enemy](#target-lock) or cycle to the next one |
 | Middle mouse button | Release target lock and resume free camera movement |
 | V | Toggle a slower [upright walk](docs/screenshots/walk-toggle.png) for all movement directions |
-| Shift | Hold to sprint while standing |
+| Shift | Sprint while moving, spending 8 stamina per second |
 | Double-tap A or D | Dodge left or right relative to the camera |
 | **P** | Open the [character sheet](#character-skills-and-spell-book) and [choose a subclass](#subclasses-at-level-10) |
 | **I** | Open the [inventory](#equip-weapons-and-clothing) |
 | **K** | Preview moves and assign active skills to **Q** and **E** |
 | **B** | Open the spell book |
-| **F** | Interact or pick up the nearest personal item within two metres |
+| **F** | Open or close a tavern door, interact with a lock or chest, or pick up a personal item |
 | **1** / **2** at the bar | Buy one ale / buy a round for the party |
-| **G** | Drink a tankard you’re carrying, standing or seated |
+| **G** | Drain a tankard and toss the empty mug, standing or seated |
 | 1 | Ready [Dimension Door](#dimension-door) or cancel it (Mage only) |
 | 2 | Ready [Stasis](#stasis) or cancel it (Mage only) |
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
-| Space | [Jump from the ground](docs/screenshots/rogue-jump.png) (Rogue only) |
+| Space | [Jump](docs/screenshots/rogue-jump.png) as a Rogue or vault a low farm fence as a Warrior or Mage |
 | A / D on a ledge | [Move along the rim](#rogue-climbing) as a Rogue |
 | Space on a ledge | Pull up onto the roof |
 | Away + Space on wall contact | Kick off toward a higher ledge |
 | Ctrl at an edge / while hanging | Lower into a hang / let go |
 | Mouse | Orbit the character when unlocked |
-| M | Hold to see the [North Road map](docs/screenshots/sanctuary-map.jpg) |
-| R | Generate a new layout in solo North Road or Explore Valley |
+| M | Hold to see the [North Road map](docs/screenshots/playtest/map-highhaven.jpg) |
+| R | Reroll the solo North Road layout and reset discoveries |
 | **H** | Draw or sheathe the equipped weapon |
 | **Q** | Use the first active skill (default **Sweep** with a drawn weapon) |
 | **E** | Use the second active skill (default [Trauma Attack](#dagger-trauma) with a dagger) |
@@ -40,7 +42,9 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and [reduce incoming damage](#shield-blocking). A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Close a character page, open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
 
-Press **V** while holding **W** to slow down. Press **V** again to return to normal speed. Stopping, sprinting or sneaking preserves your selected pace.
+Start at a jog. Press **V** to walk or press it again to jog. Stopping, sprinting or sneaking preserves your pace. Hold **Shift** to lean into a sprint. Running out of stamina drops you back to your selected pace until you recover 20 stamina.
+
+As a Warrior or Mage, face a low farm fence at arm’s length and tap **Space**. You need clearance above the rail and a clear landing. Rogues can jump freely and take off again immediately on landing. [See the changes in motion](docs/playtest.md).
 
 [Compare walking and sneaking](docs/screenshots/player-movement.mp4) for all three classes. Walking rolls from heel to toe, with the opposite arm swinging forward. Press **C** to shift your weight, bend your knees and take shorter steps on the balls of your feet. Both gaits adjust to your height, speed, turns and the slope underfoot.
 
@@ -160,6 +164,7 @@ Open [Settings](docs/screenshots/settings.png) on the main menu. Choose **Displa
 
 Changing display mode or resolution opens a [10-second preview](docs/screenshots/display-confirmation.png). Choose **Keep** to save. **Revert**, **Esc** or letting the timer expire restores the previous display and leaves other edits pending.
 
+- **UI window scale** offers 50%, 75%, 100% and 125%. Choose **125%** for the original size. The HUD stays at its usual scale.
 - **Windowed** resizes the window. **Bordered fullscreen** maximizes it with a frame. **Fullscreen** requests exclusive mode and **Borderless fullscreen** uses desktop fullscreen. Some desktops handle both fullscreen modes identically.
 - With **FSR off**, the resolution setting scales the 3D world in maximized and fullscreen modes. The interface stays at the window or desktop resolution.
 - **[Graphics driver](docs/screenshots/settings-drivers.jpg)** checks the current machine the first time you open it. Pick a verified OpenGL, Vulkan or Windows DirectX 12 backend. **Apply**, then **Restart now** or **Later**. In the editor, stop and run the game again. Reopen the picker to see which driver started.
@@ -171,24 +176,24 @@ Changing display mode or resolution opens a [10-second preview](docs/screenshots
 - **Sharpening** starts at **25**. Drag the slider from **0** to **100**, or use the arrow keys for one-point steps. Zero skips the extra pass. Sharpening works with or without FSR and leaves the HUD and menus unchanged.
 - In **Effects & audio**, use **Hold for original** to see the candlelight and metalwork with both effects off. Release the mouse button or **Enter** to return to your edits. Only **Apply** changes the game.
 - **Gore** defaults to on. Turn it off to hide blood and dismemberment on your screen. Damage, Bleed and the status timer stay the same for everyone.
-- **Grass effect** controls windblown grass, drifting pollen and falling snow on North Road and in Explore Valley. Switch it off to reduce rendering work. Crops, flowers, trees and ground snow stay visible.
+- **Grass effect** controls windblown grass, drifting pollen and falling snow on North Road. Distant grass blends into the hillside beyond the individual blades. Nearby wheat and bushes bend around passing players. Switch it off to reduce rendering work. Crops, flowers, trees and ground snow stay visible.
 - **Sound effects** controls footsteps, combat, villagers, bells and ambient sounds. **Music** controls a separate bus for future tracks. Set either to zero to mute it.
 
 If a driver disappears, check **Display** for the fallback driver and choose **Apply** to keep it. For manual recovery, launch once with `--rendering-method gl_compatibility --rendering-driver opengl3` and apply OpenGL. The game reads the renderer section of `user://settings.cfg` [before startup](https://docs.godotengine.org/en/4.8/classes/class_projectsettings.html#class-projectsettings-property-application-config-project-settings-override).
 
 On Linux the game tries X11 or XWayland first to avoid an intermittent [Godot Wayland shutdown hang](https://github.com/godotengine/godot/issues/123059). Godot tries native Wayland if X11 is unavailable. Use `--display-driver wayland` to request it directly.
 
-Footstep sounds play when each foot lands. Sprint for faster, louder steps or sneak for quieter ones. In **Explore Valley**, walk from grass onto a dirt road and cross a wooden bridge. Wade through the river beside it to hear splashes until you reach dry ground. The test and combat floors sound like stone. In co-op, footsteps come from each player’s position and fade out over 20 metres.
+Footstep sounds play when each foot lands. Sprint for faster, louder steps or sneak for quieter ones. In Reedford, walk from grass onto a dirt road and cross a wooden bridge. Wade through the river beside it to hear splashes until you reach dry ground. The test and combat floors sound like stone. In co-op, footsteps come from each player’s position and fade out over 20 metres.
 
 ### North Road
 
 [Watch the new 44-second landscape tour](docs/screenshots/environment/landscape.mp4) · [Compare the visuals and frame times](docs/environment.md)
 
-[Watch the southern journey](docs/screenshots/north-road.mp4) · [See the route map](docs/screenshots/sanctuary-map.jpg) · [Visit all three sanctuaries](#the-three-sanctuaries)
+[Watch the southern journey](docs/screenshots/north-road.mp4) · [See the route map](docs/screenshots/playtest/map-highhaven.jpg) · [Visit all three sanctuaries](#the-three-sanctuaries)
 
 Choose **North Road** for solo exploration. At the [first fork](docs/screenshots/north-road-fork.jpg), continue north through Alder Downs or turn west into Briar Glen. Both routes reach Reedford. From there you can enter Highhaven through its [south gate](docs/screenshots/north-road-gatehouse.jpg) or take Ember Ridge to the [east gate](docs/screenshots/north-road-east-gate.jpg). Stay on the ridge to bypass the sanctuary and reach Thornwood directly.
 
-Read the signs from any approach. At the [junction inside the east gate](docs/screenshots/north-road-east-fork.jpg), turn left for the market or right for Thornwood. Arrows turn with the camera. Hold **M** for a north-up map of your position, heading, forks, passes and the three town centres. The map stretches east–west distances for readability.
+Read the signs from any approach. At the [junction inside the east gate](docs/screenshots/north-road-east-fork.jpg), turn left for the market or right for Thornwood. Arrows turn with the camera. Hold **M** for two north-up maps. The route overview stretches east–west distances for readability. The local map shows the actual terrain, paths, buildings, rivers and tavern doors at a uniform scale. Use the bearing and distance at the bottom to find the nearest **?**. Walk to it to reveal the site, even with the map closed. Each traveller keeps their discoveries until the trip ends or the host starts a new world.
 
 | Area | Direct connections | Landmarks |
 | --- | --- | --- |
@@ -211,9 +216,15 @@ Follow the wheel ruts uphill into Frostgate Pass. Look back after a few steps to
 
 Danger labels indicate planned difficulty. Camps have no enemies yet.
 
+#### Searching the barns
+
+Follow the question marks beside the road in **Alder Downs**. Each trip has one open barn and one locked barn. Press **F** at the locked door. Set each of the three pins with **F** when the pointer crosses the gold band. A miss resets the lock.
+
+Press **F** beside the chest, then click an item or press **1** or **2** to take it. Press **Esc** to leave. One player can search at a time. Remaining items stay in the chest for the next visitor. An empty chest disappears when you close it. The leather pieces are travel supplies. A spare replaces the matching piece when it wears out.
+
 Meet [Highhaven’s shopkeepers](docs/screenshots/north-road-shopkeepers.jpg) in the sanctuary square. Look for wheat on the green [Provisions](docs/screenshots/north-road-provisions.jpg) awning and shears on the red [Outfitter](docs/screenshots/north-road-outfitter.jpg) awning. Walk up to the front of either counter to see the grocer wave or the tailor present his wares. The displays are decorative. Trading is planned for RPG-94. See [market art and previews](tools/market/README.md) to rebuild the props or take screenshots.
 
-Thornwood has a small underground cave east of the road, marked on the map. Its descending entrance and three connected chambers vary with the world seed. The cave is almost completely dark: open the inventory with **I** and equip the torch from your bag. It occupies the off hand, replacing a shield or other off-hand item and leaving no room for a two-handed weapon. Walk inside and back out without a loading screen. The cave prototype has no enemies or loot.
+In Thornwood, follow the **?** east of the road to reveal the cave entrance. Its descending entrance and three connected chambers vary with the world seed. The cave is almost completely dark: open the inventory with **I** and equip the torch from your bag. It occupies the off hand, replacing a shield or other off-hand item and leaving no room for a two-handed weapon. Walk inside and back out without a loading screen. The cave prototype has no enemies or loot.
 
 To replay the pictured route, choose an area number with `--zone=1` through `--zone=10`. Start at `--zone=7` or `--zone=8` to try a three-way junction immediately. Omit `--seed=681` to randomize the terrain, bends, building plots, harvests and daylight.
 
@@ -227,12 +238,14 @@ Edit [the area profiles](levels/world/north_road/biomes.gd) to tune the eight 50
 
 #### Weather on the road
 
-North Road and Explore Valley alternate between sun, overcast skies and [rain](docs/screenshots/environment/rain.jpg). Each seed has its own timing. The party shares the forecast through the town clock. Step inside the Amber Hart or descend into the cave for shelter. Rain on the roof grows quieter. The **Sound effects** slider controls the [rain loop](tools/environment/rain.py).
+The party shares a seeded forecast. Clear and rainy spells usually last several minutes, with gradual transitions. Exposed gear grows darker and shinier. Puddles collect in low spots and wheel ruts. Watch rain rings on puddles and rivers. Shelter under a roof to let gear dry. The ground stays damp after the shower passes.
+
+At the bridge in Reedford, move the camera below the waterline to see the underwater tint and hear the sound change. The **Sound effects** slider controls both [rain](tools/environment/rain.py) and [river ambience](tools/environment/river.py).
 
 For a solo playtest, add `-- --weather=fast` to run six times faster through the forecast. Use `--weather=clear`, `--weather=clouds` or `--weather=rain` to hold one sky. These switches have no effect in co-op.
 
 ```sh
-godot --path . levels/world/valley.tscn -- --seed=681 --weather=rain
+godot --path . levels/world/north_road/north_road.tscn -- --seed=681 --zone=3 --weather=rain
 ```
 
 ### The three sanctuaries
@@ -251,7 +264,7 @@ Use the arrows beside **Visit Tavern** or focus the button and press **Left** or
 
 The [procession](docs/screenshots/dunmourn-procession.jpg) starts at 1:06 in the film. At 1:13, watch Maren bow, cry and wipe her cheek. Her face is unique to her.
 
-Switch **Gore** off to hide blood on the wounded, the dead and the ground. The carts, graves and shrouds stay visible. The residents are ambient characters. The Amber Hart still serves ale.
+Switch **Gore** off to hide blood on the wounded, the dead and the ground. The carts, graves and shrouds stay visible. The residents are ambient characters. You can order ale in all three towns.
 
 To replay the tour layout, substitute `highhaven`, `ashwick` or `dunmourn` for the starting town.
 
@@ -261,27 +274,29 @@ godot --path . levels/world/north_road/north_road.tscn -- --seed=667 --sanctuary
 
 ### The Amber Hart
 
+Every sanctuary has a tavern. Look for the door symbol on the local map. Astrid runs **The Amber Hart** in Highhaven, Hilda runs **The Bell and Anvil** opposite Ashwick’s forge and Rowan runs **The Last Lantern** near Dunmourn’s citadel. Doors, seats and orders are shared within each venue.
+
 [Watch a four-player visit](docs/screenshots/amber-hart.mp4) (37 seconds) · [The five residents](docs/screenshots/amber-hart.jpg) · [Astrid at the bar](docs/screenshots/amber-hart-astrid.jpg) · [A round for four](docs/screenshots/amber-hart-round.jpg) · [Sharing a table](docs/screenshots/amber-hart-toast.jpg) · [Art sources](tools/tavern/README.md)
 
-From the North Road, look for the gold stag on the windmill side of Highhaven’s main street. The doors swing open as you approach. **Visit Tavern** starts you outside the same building. In the **Co-op Lobby** the host can take everyone there together. All players get the same road layout. Rerolling is disabled in co-op.
+From the North Road, look for the gold stag on the windmill side of Highhaven’s main street. Press **F** from either side to open or close the doors. Step clear of the swing. Walking away leaves them as you set them. **Visit Tavern** starts you outside the same building. In the **Co-op Lobby** the host can take everyone there together. All players get the same road layout. Rerolling is disabled in co-op.
 
 The North Road [prepares the room](docs/screenshots/amber-hart-arrival.jpg), the streets and the river behind the loading screen on OpenGL, Vulkan and DirectX 12. The first visit can take longer while the driver compiles the shaders. You can still walk into the tavern without a second loading screen. In solo play, rerolling the road with **R** also shows progress.
 
 - Press **F** at the bar to talk to Astrid. Choose **1** for your own Honeygold Ale or **2** to buy one per party member, including yourself. Click the buttons to order with the mouse. **Esc** leaves the bar without cancelling a paid order.
-- Astrid slides each foamy tankard onto a coaster. Look for **Yours** in co-op. Press **F** nearby to take it, then **G** when you want to drink. Finish your ale before ordering another. A new round needs everyone’s mug to be empty.
+- Astrid slides each foamy tankard onto a coaster. Look for **Yours** in co-op. Press **F** nearby to take it. Press **G** to tip it back and throw the empty mug onto the floor. Finish your ale before ordering another. A new round needs everyone’s mug to be empty.
 - Press **F** beside a free chair to sit or stand. Look around with the mouse. Four regulars keep their seats, leaving twelve for visitors.
 
 Ale costs **2 copper** per mug. The buyer pays for the whole order. Until the game has a shared currency system, each character gets a separate 24-copper tavern purse for the current world. Leaving the building preserves your tab. Starting a new world resets it.
 
 To start outside the door on a repeatable layout, run `godot --path . levels/world/tavern/visit.tscn -- --seed=667`.
 
-To check stutter, run `godot --path . --disable-vsync --script tests/tavern_pacing.gd -- --seed=667` with a real display. It reports loading time separately, then the 95th percentile, slowest frame and count over 33.3 ms for each part of the visit. Repeat with the same settings to check the second visit. Seed `669` puts the inn on the other side of the road.
+To check stutter, run `godot --path . --disable-vsync --script tests/tavern_pacing.gd -- --seed=667 --from-street --sanctuary=highhaven --full-hd` with a real display. Substitute `ashwick` or `dunmourn` to time the other inns. It reports loading time separately, then the 95th percentile, slowest frame and count over 33.3 ms for each part of the visit. Repeat with the same settings to check the second visit. Seed `669` puts the inn on the other side of the road.
 
 Add `--from-street --sanctuary=highhaven --full-hd` after the seed to test entering from the road at 1080p. To compare the three towns, a bridge, woodland, fields and mountains, run `godot --path . --disable-vsync --script tests/road_pacing.gd -- --seed=667 --sanctuary=highhaven --full-hd`. Use the same settings on both revisions. The test jumps between locations twice and reports arrival, running and turning separately. Add `--csv=frames.csv` for individual frame times, draw calls, primitives and video memory.
 
-### Explore Valley
+### Standalone valley test
 
-Pick a character to start on the southern approach. Follow the road across the first bridge, past the windmill and through the village. Continue over the mountain pass to the second river. You can leave the road to explore the woods, meadows and fields. The mountains mark the boundary and the cottages have no interiors.
+The main menu now uses North Road. Open `levels/world/valley.tscn` with **F6** to test the original valley in isolation. Start on the southern approach. Follow the road across the first bridge, past the windmill and through the village. Continue over the mountain pass to the second river. You can leave the road to explore the woods, meadows and fields. The mountains mark the boundary and the cottages have no interiors.
 
 [Watch the wind move through the valley](docs/screenshots/wind.mp4) · [See the woodland](docs/screenshots/woodland.png)
 
@@ -778,12 +793,20 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/weather_party.gd -- 2` | Share a forecast between the inn and the street |
 | `godot --headless --path . --script tests/weather_party.gd -- 4` | Check four players, local exposure and a dyed hood and cape during transitions |
 | `godot --headless --path . --fixed-fps 60 --script tests/north_road.gd` | Check 64 seeds and three generated layouts, compare every terrain seam, then traverse all eight terrain sections and both bridges in both directions while tracking camps, vendors and dropped gear |
+| `godot --headless --path . --fixed-fps 60 --script tests/survey.gd` | Follow a question mark, stream the region out, return and replay the seed. |
+| `godot --headless --path . --fixed-fps 60 --script tests/inns.gd` | Open both sides of the doors, order and throw mugs in all three towns. |
+| `godot --headless --path . --fixed-fps 60 --script tests/barns.gd` | Check open and locked barns, partial withdrawals, re-entry and spare gear. |
+| `godot --headless --path . --fixed-fps 60 --script tests/vault.gd` | Check both sides of fences, headroom, blocked landings and Rogue jumps. |
+| `godot --headless --path . --fixed-fps 60 --script tests/ui_scale.gd` | Click controls at all four window scales. |
+| `godot --headless --path . --script tests/vault_party.gd -- 3` | Observe both classes vault from a third player’s view. |
+| `godot --headless --path . --script tests/barn_party.gd -- 2` | Compete for a chest with a distant host and verify separate travel kits. |
+| `godot --headless --path . --script tests/host_migration.gd -- 3 barns` | Lose the host during a search. Check that the lock releases and claimed loot stays taken. |
 | `godot --headless --path . --fixed-fps 60 --script tests/market.gd` | Check vendor positions, civilian clothing, displays, side access and greeting clearance across four town seeds |
 | `godot --headless --path . --fixed-fps 60 --script tests/streaming.gd` | Check section limits, memory, rapid reversals, dropped gear, river effects, town services, respawn and interrupted builds |
 | `godot --headless --path . --fixed-fps 60 --script tests/cave.gd -- --seed=681` | Check 64 cave layouts, traverse the cave, rotate the camera near walls and equip the torch |
 | `godot --headless --path . --fixed-fps 60 --script tests/byways.gd` | Check 64 seeds, four generated layouts, 24 junction approaches, map controls, scenery access, all 13 passes and Highhaven’s safe boundary. Travel both side roads and their connecting paths in both directions |
 | `godot --headless --path . --fixed-fps 60 --script tests/sanctuaries.gd` | Check solo entry, rerolls, lighting, worker animations, wound care, the vigil, the funeral procession and crows |
-| `godot --headless --path . --fixed-fps 60 --script tests/sanctuary_routes.gd` | Check 14 layouts for blocked paths, workstations and arrivals. Append `-- 250` for 250 more seeds. |
+| `godot --headless --path . --fixed-fps 60 --script tests/sanctuary_routes.gd` | Check 14 layouts for blocked paths, workstations, arrivals and the approach to each tavern door. Append `-- 250` for 250 more seeds. |
 | `godot --headless --path . --script tests/sanctuary_party.gd -- 2` | Start in Highhaven, split the party between towns, compare the moving water carrier and startle a crow as a guest. |
 | `godot --headless --path . --script tests/sanctuary_party.gd -- 3` | Repeat with three players starting in Ashwick. |
 | `godot --headless --path . --script tests/sanctuary_party.gd -- 4` | Repeat with four players starting at Dunmourn’s gate. |

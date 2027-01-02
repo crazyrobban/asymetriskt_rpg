@@ -502,9 +502,9 @@ func _receive_pose(serial: int, position: Vector3, heading: float, speed: float,
 		return
 	if kind != 0 and kind != Dodge.kind_for(players[sender].base_class, kind == Dodge.Kind.BLINK):
 		return
-	if not ClimbMotion.valid(climb) or not Gear.Tailoring.valid(cloth):
+	if not ClimbMotion.allowed(climb, players[sender].base_class) or not Gear.Tailoring.valid(cloth):
 		return
-	if climb != Vector4.ZERO and (not jumping or kind != 0 or players[sender].base_class != "Rogue"):
+	if climb != Vector4.ZERO and (not jumping or kind != 0):
 		return
 	if position.is_finite() and is_finite(heading) and is_finite(speed):
 		_last_pose[sender] = serial
@@ -517,7 +517,8 @@ func _receive_pose(serial: int, position: Vector3, heading: float, speed: float,
 				watch_host()
 			_loading.erase(sender)
 		pose_received.emit(sender, position, heading, clampf(speed, 0.0, 10.0),
-			jumping and players[sender].base_class == "Rogue", sneaking and not jumping, blocking and climb.x == 0.0, equipment,
+			jumping and (players[sender].base_class == "Rogue" or climb.x == -ClimbMotion.VAULT),
+			sneaking and not jumping, blocking and climb.x == 0.0, equipment,
 			dodge_move, dodge_phase, sheathed, climb, cloth)
 
 

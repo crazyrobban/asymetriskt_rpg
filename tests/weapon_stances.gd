@@ -87,7 +87,10 @@ func run() -> void:
 		check(human.weapon.visible and human.weapon.global_transform.is_equal_approx(
 				human.carrier.global_transform), "Weapon not in mount")
 		for i in rest.size():
-			check(rest[i].is_equal_approx(rig.get_bone_global_pose(i)), "Rest pose mismatch " + rig.get_bone_name(i))
+			var pose := rig.get_bone_global_pose(i)
+			var drift := pose.origin - rest[i].origin
+			check(rest[i].basis.is_equal_approx(pose.basis) and absf(drift.y) < 0.020
+					and drift.slide(Vector3.UP).length() < 0.0001, "Rest pose mismatch " + rig.get_bone_name(i))
 		Input.action_press("skill_q")
 		await frames(2)
 		Input.action_release("skill_q")

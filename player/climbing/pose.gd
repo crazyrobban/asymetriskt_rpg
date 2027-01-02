@@ -89,10 +89,13 @@ func prepare(model, pose: Motion, delta: float, jumping: bool) -> void:
 	_duration = 0.0
 	match pose.move:
 		Motion.BRACE, Motion.KICK: _duration = 0.085
-		Motion.CATCH: _duration = 0.075
+		Motion.CATCH, Motion.VAULT: _duration = 0.075
 		Motion.DROP: _duration = 0.12
 		Motion.FREE:
-			if _last == Motion.PULL:
+			if _last == Motion.VAULT:
+				model._jump = 0.0
+				_duration = 0.088
+			elif _last == Motion.PULL:
 				model._jump = 0.0
 			elif _impact > 0.0:
 				_duration = 0.075
@@ -317,6 +320,41 @@ func _fall(model, t: float) -> void:
 	_feet[0].rotation.x = -0.27
 
 
+# The capsule clears the whole rail first. Move the hips in a smoother arc,
+# planting the left palm while the knees swing past on the right.
+func _vault(model, pose: Motion) -> void:
+	var scale: Vector3 = model.rig.scale
+	var t := pose.phase
+	var lean := smoothstep(0.0, 0.28, t) * (1.0 - smoothstep(0.58, 0.98, t))
+	var over := smoothstep(0.13, 0.47, t) * (1.0 - smoothstep(0.56, 0.91, t))
+	var dip := sin(PI * smoothstep(0.0, 0.27, t)) + sin(PI * smoothstep(0.77, 1.0, t))
+	var rail := Vector3(0, pose.height / scale.y, -pose.distance / scale.z)
+	var shift := Vector3(0.065 * over, -0.108 * dip, 0)
+	# Ease between the two ground positions through a rail-relative frame.
+	var weight := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.89, 1.0, t))
+	# Keep the torso independent of the capsule's rapid vertical sweep.
+	var rise := lerpf(0.935 / scale.y, _waist.y - 0.356, over)
+	shift.y += (rail.y - rise) * weight
+	shift.z = (rail.z + lerpf(0.57, -0.75, smoothstep(0.17, 0.85, t))) * lean
+	model.rig.position = shift * scale
+	model.position.y = 0.0
+	_hips.rotation = Vector3(-0.15 * over, -0.58 * over, 0.24 * over)
+	model.torso.basis = _hips.basis.inverse() * Basis.from_euler(Vector3(-0.84 * lean, 0.18 * over, 0.59 * over))
+	model.head.rotation = Vector3(0.52 * lean, -0.3 * over, -0.25 * over)
+	var release := smoothstep(0.47, 0.66, t)
+	_arm(model, -1.0, rail - shift + Vector3(-0.39, 0.038, 0), lean, release)
+	model.right_arm.rotation = Vector3(-0.42 * lean, -0.18 * over, 0.18 + 0.97 * lean)
+	model.right_forearm.rotation = Vector3(0.40 + 0.37 * over, 0, -0.18)
+	model.right_hand.rotation = Vector3.ZERO
+	for side in [-1.0, 1.0]:
+		var lead: bool = side > 0
+		var clock: float = t + (0.039 if lead else -0.038)
+		var clear := smoothstep(0.13, 0.42, clock) * (1.0 - smoothstep(0.65, 0.92, clock))
+		var ankle := Vector3(0.145 * side, 0.092 - shift.y, -0.12 * side - shift.z)
+		var tuck := Vector3(0.36 + 0.114 * side, _waist.y - 0.076, 0.15 - 0.19 * side)
+		_leg(model, side, ankle.lerp(tuck, clear), -0.09 * side - 0.88 * clear, 0.52 * clear, 0.055 * clear)
+
+
 func apply(model, pose: Motion, delta: float) -> void:
 	if not pose.active and _blend <= 0.0:
 		return
@@ -328,6 +366,7 @@ func apply(model, pose: Motion, delta: float) -> void:
 		Motion.BRACE: _brace(model, pose.phase)
 		Motion.KICK: _spring(model, pose.phase)
 		Motion.DROP: _fall(model, pose.phase)
+		Motion.VAULT: _vault(model, pose)
 		_: _support(model, pose)
 	if _blend > 0.0:
 		_blend = maxf(0.0, _blend - delta)

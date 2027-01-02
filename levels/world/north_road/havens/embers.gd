@@ -5,17 +5,26 @@ extends RefCounted
 # flicker on nearby hands and stonework, offset for each fire.
 class Firelight extends OmniLight3D:
 	var _phase: float
+	var _elapsed := 0.0
+	var energy := 0.0 # Sanctuary fires share the district clock. Others advance independently.
 
 	func _ready() -> void:
+		set_process(energy > 0.0)
 		_phase = fposmod(global_position.dot(Vector3(0.31, 0.79, 0.43)), TAU)
+
+	func _process(delta: float) -> void:
+		if is_visible_in_tree():
+			_elapsed += delta
+			advance(_elapsed)
 
 	func advance(now: float) -> void:
 		var t := now + _phase
 		var sway := sin(4.5*t + 1.7*sin(1.81*t))
-		light_energy = 2.75 + 0.274*sway + 0.168*sin(t*11.87) + 0.079*sin(t*21.31)
+		light_energy = (energy if energy > 0.0 else 2.75) * (1.0 + 0.10*sway + 0.061*sin(t*11.87) + 0.029*sin(t*21.31))
 
 
-static func flame(parent: Node3D, p: Vector3, size: float, reach := 0.0) -> void:
+static func flame(parent: Node3D, p: Vector3, size: float, reach := 0.0,
+		energy := 0.0, carried := false) -> Firelight:
 	var tongues := MultiMesh.new()
 	tongues.transform_format = MultiMesh.TRANSFORM_3D
 	tongues.use_custom_data = true
@@ -23,6 +32,7 @@ static func flame(parent: Node3D, p: Vector3, size: float, reach := 0.0) -> void
 	var heat := ShaderMaterial.new()
 	heat.shader = preload("res://assets/havens/coals.gdshader")
 	heat.set_shader_parameter("clouds", preload("res://levels/world/weathering.tres"))
+	heat.set_shader_parameter("carried", carried)
 	sprite.material = heat
 	tongues.mesh = sprite
 	tongues.instance_count = 34
@@ -42,7 +52,11 @@ static func flame(parent: Node3D, p: Vector3, size: float, reach := 0.0) -> void
 	effect.visibility_range_end = 145.0
 	parent.add_child(effect, true)
 	var radius := reach if reach > 0.0 else size*4.8
-	_place(Firelight.new(), parent, p+Vector3.UP*size*0.55, radius, 2.75, Color("ff883b"))
+	var light := Firelight.new()
+	light.energy = energy
+	_place(light, parent, p+Vector3.UP*size*0.55, radius, energy if energy > 0.0 else 2.75,
+			Color("ffbb79" if carried else "ff883b"))
+	return light
 
 
 static func lamp(parent: Node3D, p: Vector3, reach: float, energy: float, dye := Color("ffc07c")) -> void:

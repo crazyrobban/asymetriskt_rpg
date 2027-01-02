@@ -15,6 +15,43 @@ const CROPS := ["Wheat", "Barley", "Flax"]
 class Library:
 	var meshes := {}
 	var available: Array[ImageTexture] = []
+	var trails: Dictionary[int, Vector3] = {}
+	var brush := PackedVector4Array()
+	var _count := -1
+
+	# Two points per walker, shared by every batch in the loaded world.
+	# Avoid per-stem scripts and reset the segment on teleports.
+	func bend(actors: Array, delta: float) -> void:
+		if meshes.is_empty():
+			return
+		var count := mini(4, actors.size())
+		if brush.is_empty():
+			brush.resize(8)
+		var changed := count != _count
+		for i in count:
+			var actor: Node3D = actors[i]
+			var id := actor.get_instance_id()
+			var feet := actor.global_position
+			var last: Vector3 = trails.get(id, feet)
+			if feet.distance_squared_to(last) > 9.0:
+				last = feet
+			var tail := last.lerp(feet, 1.0 - exp(-5.4 * delta))
+			if feet.distance_squared_to(tail) < 0.00001:
+				tail = feet
+			trails[id] = tail
+			var head := Vector4(feet.x, feet.y, feet.z, minf(1.0, feet.distance_to(tail)))
+			var end := Vector4(tail.x, tail.y, tail.z, 0.0)
+			changed = changed or brush[i*2] != head or brush[i*2+1] != end
+			brush[i*2] = head
+			brush[i*2+1] = end
+		if not changed:
+			return
+		for kind in ["Wheat", "Barley", "Flax", "Flowers", "Shrub", "Fern", "Reeds"]:
+			var material: ShaderMaterial = meshes[kind].surface_get_material(0)
+			if count != _count:
+				material.set_shader_parameter("walker_count", count)
+			material.set_shader_parameter("brush", brush)
+		_count = count
 
 
 var _rng := RandomNumberGenerator.new()
@@ -60,7 +97,7 @@ func crops(fields: Array[Rect2], harvest: Array = []) -> void:
 				add_prop(crop, Vector3(p.x, 3.0, p.y), _rng.randf_range(0.85, 1.24))
 
 
-func build(root: Node3D, plan: Layout) -> void:
+func build(root: Node3D, plan: Layout, library := Library.new()) -> void:
 	seed_plants(plan.seed_value)
 	crops(plan.fields)
 	# Keep trees apart without a quadratic search. Jitter inside each planting cell.
@@ -112,7 +149,7 @@ func build(root: Node3D, plan: Layout) -> void:
 			add_prop("Fern", point, _detail.randf_range(0.64, 1.22))
 	_river_plants(plan)
 	var edge := Vector2(Layout.HALF_X, Layout.HALF_Z)
-	await finish(root, Rect2(-edge, edge * 2))
+	await finish(root, Rect2(-edge, edge * 2), library)
 
 
 func _river_plants(plan: Layout) -> void:
@@ -212,6 +249,7 @@ func _flush(root: Node3D, kind: String, transforms: Array) -> void:
 		node.extra_cull_margin = 1.8
 		node.visibility_range_end = 76
 	elif kind in CROPS or kind in ["Reeds", "Shrub"]:
+		node.extra_cull_margin = 1.0
 		node.visibility_range_end = 187
 	else:
 		node.visibility_range_end = 385

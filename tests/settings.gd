@@ -63,6 +63,7 @@ func run() -> void:
 
 func edit() -> void:
 	var ui := open_settings()
+	check(ui.draft.ui_scale == 125 and ui.form.scale == Vector2.ONE, "Default window size changed")
 	check(ui.draft.bloom and ui.draft.sharpening == 25 and not ui.preview,
 			"Expected default effects and no preview on the Display tab")
 	check(ui.draft.gore and not ui.draft.compact_hud and ui.form.get_node("display").has_focus(),
@@ -157,6 +158,7 @@ func edit() -> void:
 	check(ui.form.get_node("high_quality").disabled, "Quality should be disabled without shadows")
 	ui.form.get_node("grass").pressed.emit()
 	ui.form.get_node("compact_hud").pressed.emit()
+	ui.form.get_node("ui_scale").stepped.emit(-1)
 	ui.form.get_node("sfx").value = 0
 	ui.form.get_node("music").value = 37
 	ui.tabs[0].pressed.emit()
@@ -171,6 +173,8 @@ func edit() -> void:
 
 func verify_restart() -> void:
 	var ui := open_settings()
+	check(ui.draft.ui_scale == 100 and ui.form.scale.is_equal_approx(Vector2.ONE * 0.8),
+			"Window size did not persist")
 	check(ui.draft.display == "Fullscreen" and ui.draft.resolution == Vector2i(1600, 900),
 			"Display settings did not persist")
 	check(not ui.draft.vsync and ui.draft.fps_limit == 30, "VSync and frame limit did not persist")
@@ -214,6 +218,7 @@ func verify_restart() -> void:
 			and sun.directional_shadow_max_distance == 42.0, "High shadows did not restore scene range")
 	level.free()
 	var config := ConfigFile.new()
+	config.set_value("settings", "ui_scale", 0)
 	config.set_value("settings", "vsync", 1)
 	config.set_value("settings", "fps_limit", -12)
 	config.set_value("settings", "music", 55)
@@ -221,6 +226,7 @@ func verify_restart() -> void:
 	config.set_value("settings", "bloom", "off")
 	check(config.save(prefs.path) == OK, "Could not write malformed settings")
 	prefs.load_settings()
+	check(prefs.values.ui_scale == 125, "Invalid window scale could hide all controls")
 	check(prefs.values.vsync and prefs.values.fps_limit == 0 and prefs.values.music == 55,
 			"Invalid frame settings should reset independently")
 	check(prefs.values.sharpening == 100 and prefs.values.bloom, "Invalid effects were not corrected")

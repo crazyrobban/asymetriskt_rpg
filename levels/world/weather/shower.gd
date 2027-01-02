@@ -46,12 +46,16 @@ func apply(forecast: Forecast) -> void:
 			patter.play()
 	elif patter.playing:
 		patter.stop()
-	if _dry and forecast.rain == 0.0:
+	if _dry and forecast.rain == 0.0 and forecast.wetness == 0.0:
 		return
-	_dry = forecast.rain == 0.0
+	_dry = forecast.rain == 0.0 and forecast.wetness == 0.0
 	# One mesh per resident strip registers its shared ground material.
 	# Streaming can replace those materials even at constant intensity.
 	for ground: MeshInstance3D in drops.get_tree().get_nodes_in_group(GROUND):
-		if ground.get_world_3d() == drops.get_world_3d() \
-				and ground.material_override.get_shader_parameter("rain") != forecast.rain:
-			ground.material_override.set_shader_parameter("rain", forecast.rain)
+		if ground.get_world_3d() != drops.get_world_3d():
+			continue
+		var shader := ground.material_override as ShaderMaterial
+		if shader.get_shader_parameter("rain") != forecast.rain:
+			shader.set_shader_parameter("rain", forecast.rain)
+		if shader.get_shader_parameter("wetness") != forecast.wetness:
+			shader.set_shader_parameter("wetness", forecast.wetness)

@@ -4,7 +4,7 @@ extends RefCounted
 
 const Model := preload("res://player/class_model.gd")
 const Gear := preload("res://inventory/gear.gd")
-const FINISH := preload("res://assets/tavern/finish.tres")
+const FINISH := preload("res://assets/havens/carried.tres")
 const Harvest := preload("res://levels/world/north_road/havens/harvest.gd")
 const PAIRS := [
 	["97412f", "482e34"], ["315152", "a17132"], ["305273", "672c34"],

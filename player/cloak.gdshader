@@ -138,4 +138,8 @@ void fragment() {
 	ALBEDO = albedo_from_swatch(clamp(cloth*fibre,vec3(.01),vec3(.97)));
 	ROUGHNESS = .91-.14*embroidery;
 	SPECULAR = .21+.12*embroidery;
+	float film = rain_film(mat3(INV_VIEW_MATRIX) * NORMAL,grain.r);
+	ALBEDO *= 1. - .32 * film;
+	ROUGHNESS -= .56 * film;
+	SPECULAR += .27 * film;
 }

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+#include "res://assets/havens/fade.gdshaderinc"
 #include "res://player/skin/palette.gdshaderinc"
 
 uniform vec3 skin : source_color;
@@ -7,6 +8,9 @@ uniform vec3 hair : source_color;
 uniform vec3 sleeves : source_color = vec3(.32, .21, .19);
 
 void fragment() {
+	if (outside_crowd(VERTEX, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 base = COLOR.rgb;
 	int pigment = int(round(255. * COLOR.a));
 	if (pigment == 1) {

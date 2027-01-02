@@ -2,6 +2,7 @@ extends Node
 ## Machine-local preferences. Only confirmed display settings reach disk.
 
 signal applied
+signal window_scale_changed(factor: Vector2)
 
 const GraphicsDrivers := preload("res://menu/settings/graphics_drivers.gd")
 const MODES := {
@@ -14,6 +15,7 @@ const RESOLUTIONS := [
 	Vector2i(854, 480), Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1600, 900),
 	Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160),
 ]
+const UI_SCALES := [50, 75, 100, 125]
 const FRAME_LIMITS := [0, 30, 40, 60, 75, 90, 120, 144, 165, 240]
 # FSR 2.2 input size as a fraction of each output dimension.
 const FSR_PRESETS := {"Off": 1.0, "Quality": 1.0 / 1.5, "Balanced": 1.0 / 1.7, "Performance": 0.5}
@@ -22,7 +24,7 @@ const DEFAULTS := {
 	"driver": "", "vsync": true, "fps_limit": 0, "fsr": "Off",
 	"grass": true, "shadows": true, "high_quality": true, "bloom": true,
 	"sharpening": 25, "gore": true,
-	"compact_hud": false, "sfx": 100, "music": 100,
+	"compact_hud": false, "ui_scale": 125, "sfx": 100, "music": 100,
 }
 
 var path := "user://settings.cfg"
@@ -77,6 +79,8 @@ func load_settings() -> void:
 				continue
 			if key == "driver" and value not in GraphicsDrivers.LABELS:
 				continue
+			if key == "ui_scale" and value not in UI_SCALES:
+				continue
 			if key == "fps_limit" and value not in FRAME_LIMITS:
 				continue
 			if key == "fsr" and value not in FSR_PRESETS:
@@ -99,6 +103,8 @@ func load_settings() -> void:
 func save_settings(draft: Dictionary) -> Error:
 	if not draft.get("bloom") is bool or not draft.get("sharpening") is int \
 			or draft.sharpening < 0 or draft.sharpening > 100:
+		return ERR_INVALID_PARAMETER
+	if not draft.get("ui_scale") is int or draft.ui_scale not in UI_SCALES:
 		return ERR_INVALID_PARAMETER
 	if draft.get("fsr") not in FSR_PRESETS:
 		return ERR_INVALID_PARAMETER
@@ -166,6 +172,20 @@ func _scale_world() -> void:
 		window.scaling_3d_scale = clampf(maxf(ratio.x, ratio.y), 0.25, 2.0)
 
 
+# Keep windows in the same 1280 × 720 coordinate system as their artwork.
+# Control transforms also transform mouse hit tests, drag targets and focus.
+# The scene, 3D resolution, full-screen shading and HUD keep their own scale.
+func window_factor() -> float:
+	return float(values.ui_scale) / 125.0
+
+
+func fit_window(panel: Control, center := Vector2(640, 360)) -> void:
+	panel.pivot_offset = center - panel.position
+	panel.scale = Vector2.ONE * window_factor()
+	if not window_scale_changed.is_connected(panel.set_scale):
+		window_scale_changed.connect(panel.set_scale)
+
+
 func _apply() -> void:
 	if DisplayServer.get_name() != "headless":
 		_scale_world()
@@ -177,6 +197,7 @@ func _apply() -> void:
 			DisplayServer.window_set_vsync_mode(sync)
 	_set_volume("SFX", values.sfx)
 	_set_volume("Music", values.music)
+	window_scale_changed.emit(Vector2.ONE * window_factor())
 	applied.emit()
 
 

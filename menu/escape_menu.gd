@@ -11,6 +11,7 @@ var _fade: Tween
 
 
 func _ready() -> void:
+	get_node("/root/Preferences").fit_window($Overlay/Panel)
 	%Resume.pressed.connect(_toggle)
 	%Quit.pressed.connect(_quit)
 	%Controls.pressed.connect(_show_help.bind(true))

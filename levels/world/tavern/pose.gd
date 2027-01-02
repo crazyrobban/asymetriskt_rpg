@@ -55,7 +55,7 @@ static func sit(actor: Model, delta: float, phase: float, look := 0.0, lean := 0
 
 
 static func sip_weight(t: float) -> float:
-	return smoothstep(0.04, 0.88, t) * (1.0 - smoothstep(1.58, 2.37, t))
+	return smoothstep(0.04, 0.88, t) * (1.0 - smoothstep(1.53, 2.01, t))
 
 
 static func hold(actor: Model, mug: Node3D, sitting: bool, t: float, on_table := false, entry := 0.0) -> void:
@@ -67,8 +67,9 @@ static func hold(actor: Model, mug: Node3D, sitting: bool, t: float, on_table :=
 	var scale := human.scale
 	var up := sip_weight(t)
 	var mouth := (skull * Vector3(0.0, 0.086, -0.131)) * scale
-	var tilt := smoothstep(0.71, 1.12, t) * (1.0 - smoothstep(1.42, 1.88, t))
-	var turn := Basis(Vector3.RIGHT, 0.16 * up + 0.57 * tilt)
+	var tilt := smoothstep(0.69, 1.49, t) * (1.0 - smoothstep(1.54, 1.96, t))
+	var toss := smoothstep(1.99, SIP_TIME + 0.06, t) if not on_table else 0.0
+	var turn := Basis(Vector3.FORWARD, 0.86 * toss) * Basis(Vector3.RIGHT, 0.16 * up + 1.03 * tilt)
 	var rest := Vector3(0.18, 1.101, -0.396) * scale
 	if sitting:
 		rest = Vector3(0.16, 0.84 + entry * 0.21 - actor.position.y, -0.461 + 0.084 * entry)
@@ -76,6 +77,11 @@ static func hold(actor: Model, mug: Node3D, sitting: bool, t: float, on_table :=
 		rest = Vector3(0.155, 0.789 - actor.position.y, -0.534)
 	var base := rest.lerp(mouth - turn * Vector3(0, 0.209, 0.084), up)
 	base.y += 0.11 * sin(PI * up)
+	if not on_table:
+		# Draw the elbow across the chest, then sweep out and away from the table.
+		var coil := smoothstep(1.58, 2.01, t) * (1.0 - toss)
+		base += Vector3(-0.15, 0.06, -0.035) * coil
+		base += Vector3(0.46, 0.12, 0.52) * toss
 	var handle := (base + turn * HANDLE) / scale
 	var axis := -turn.y if human.reverse_grip else turn.y
 	Grip.fit(human, Grip.frame(handle, axis, -turn.z), false, 0.0)

@@ -58,6 +58,8 @@ func sync(pose: Motion) -> void:
 			_play(&"timber" if pose.wood else &"grip", pose.height, -9.0, 1.13)
 		if _phase < 0.68 and pose.phase >= 0.68:
 			_play(&"timber" if pose.wood else &"grip", pose.height, -11.0, 0.96)
+	elif _last == Motion.VAULT and _phase < 0.22 and pose.phase >= 0.22:
+		_play(&"timber", pose.height, -11.0, 1.06)
 	elif _last == Motion.LOWER and _phase < 0.46 and pose.phase >= 0.46:
 		_play(&"timber" if pose.wood else &"grip", pose.height, -6.0)
 	_phase = pose.phase

@@ -34,11 +34,17 @@ var _tankard: MeshInstance3D
 var _hands: MeshInstance3D
 
 
-func _init() -> void:
-	super("Rogue", LOOK)
-	# Install the sculpt before Human caches the four expression indices.
-	human.get_node("Rig/Skeleton3D/Face").mesh = PORTRAIT
-	name = "Astrid"
+func _init(host := "Astrid") -> void:
+	var profile := LOOK.duplicate()
+	if host == "Hilda":
+		profile.merge({"hair_color": 4, "skin": 2, "eyes": 1, "jaw": 62, "nose": 45, "freckles": 14}, true)
+	elif host == "Rowan":
+		profile.merge({"hair_color": 0, "eyes": 0, "cheeks": 42, "eye_tilt": 38, "mouth": 42}, true)
+	super("Rogue", profile)
+	# Astrid alone wears the portrait sculpt.
+	if host == "Astrid":
+		human.get_node("Rig/Skeleton3D/Face").mesh = PORTRAIT
+	name = host
 	rotation.y = PI
 
 

@@ -5,6 +5,8 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 // One batch per fire, from the buried blue foot of the flame to the
 // sparks. The socket in the grate can be rotated to any compass bearing.
 uniform sampler2D clouds : repeat_enable, filter_linear_mipmap;
+uniform bool carried = false;
+uniform vec3 trail = vec3(0.);
 varying flat vec3 state;
 varying flat float flicker;
 
@@ -12,7 +14,7 @@ void vertex() {
 	float seed = INSTANCE_CUSTOM.x;
 	float variation = INSTANCE_CUSTOM.y;
 	bool spark = INSTANCE_CUSTOM.z > 0.;
-	float t = TIME + seed*35.1 + dot(MODEL_MATRIX[3].xz, vec2(.37,.11));
+	float t = TIME + seed*35.1 + (carried ? 0. : dot(MODEL_MATRIX[3].xz, vec2(.37,.11)));
 	flicker = sin(t*5.7) + .43*sin(14.2*t+.45) + .18*sin(22.8*t);
 	vec3 origin = (MODELVIEW_MATRIX * vec4(0.,0.,0.,1.)).xyz;
 	vec2 p = VERTEX.xy;
@@ -20,7 +22,7 @@ void vertex() {
 	float life = 0.;
 	if (spark) {
 		life = fract(t*(.37+.21*variation)+seed);
-		p *= vec2(.064,.102) * (.64+.28*flicker);
+		p *= vec2(.078,.135) * (.64+.28*flicker);
 		p += vec2(.38*sin(seed*101.+life*6.)+.61*life,.28+life*(1.9+variation));
 	} else {
 		p.y += .435;
@@ -28,14 +30,18 @@ void vertex() {
 		p.x += .093*p.y*p.y*flicker;
 	}
 	state = vec3(seed,INSTANCE_CUSTOM.z,life);
-	POSITION = PROJECTION_MATRIX*vec4(origin+vec3(p*scale,0.),1.);
+	// A tilted hand rotates the wick, while convection still lifts the flame.
+	vec3 up = (VIEW_MATRIX * vec4(0.,1.,0.,0.)).xyz;
+	vec3 bend = (VIEW_MATRIX * vec4(trail,0.)).xyz * max(0.,p.y) * (spark ? 1. : .63);
+	vec3 rise = mix(vec3(0.,1.,0.),up,.79);
+	POSITION = PROJECTION_MATRIX*vec4(origin+(vec3(p.x,0.,0.)+p.y*rise+bend)*scale,1.);
 }
 
 void fragment() {
 	vec2 p = vec2(UV.x-.5,1.-UV.y);
 	if (state.y > 0.) {
 		vec2 d = vec2(p.x*1.77,p.y-.5);
-		ALBEDO = albedo_from_swatch(vec3(1.,.58,.13));
+		ALBEDO = albedo_from_swatch(vec3(1.34,.73,.11));
 		ALPHA = exp(-24.*dot(d,d)) * smoothstep(0.,.16,state.z) * (1.-smoothstep(.42,1.,state.z));
 	} else {
 		float seed = state.x;

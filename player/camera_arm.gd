@@ -74,7 +74,10 @@ func _physics_process(delta: float) -> void:
 	var player := pivot.get_parent()
 	if _ledge_turn != 0.0:
 		rotation.y = 0.0
-	_frame_wall(pivot, player.climb, delta)
+	# The Rogue reaches the wall sooner on a jump. Give the preview
+	# the same part of the arc, without speeding up a pull-up or drop.
+	var approach_rate: float = minf(player.JUMP_RATE, 1.25) if player.climb.approaching else 1.0
+	_frame_wall(pivot, player.climb, delta * approach_rate)
 	wall_preview = (player.climb.approaching or player.climb.pose.move == Motion.BRACE) and not is_zero_approx(rotation.y)
 	if player.climb.active and not wall_preview:
 		_ledge_turn = move_toward(_ledge_turn, _shared_angle(pivot, player.climb), 2.45 * delta)

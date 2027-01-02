@@ -36,6 +36,7 @@ func _ready() -> void:
 	gear = Gear.new(player.character, travel_kit)
 	player.gear = gear
 	player.equipment_worn.connect(_show_wear)
+	screen.visibility_changed.connect(func(): $Shade.visible = screen.visible)
 	screen.navigation.closed.connect(_cancel)
 	screen.navigation.selected.connect(open)
 	screen.sheet.inspect.connect(_inspect_equipment)
@@ -149,6 +150,12 @@ func combat_reward(xp: int, enemy: Node3D) -> void:
 	else:
 		_notice = "Could not save rare drop"
 	_notice_until = Time.get_ticks_msec() + 4200
+
+
+func receive_leather(item: String) -> void:
+	if travel_kit:
+		gear.collect_leather(item)
+		_refresh()
 
 
 func reset_travel_drops() -> void:

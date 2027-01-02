@@ -313,7 +313,7 @@ func follow(level: Node, trail: Byway, path: Curve2D) -> void:
 	for direction in [1, -1]:
 		var remaining := path.get_baked_length()
 		var target := 0.0 if direction == 1 else remaining
-		for tick in ceili(remaining * 12):
+		for tick in ceili(remaining * 16):
 			var pos := Vector2(player.position.x, player.position.z)
 			if pos.distance_to(finish if direction == 1 else start) < 0.22:
 				break

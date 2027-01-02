@@ -1,5 +1,5 @@
 extends Node3D
-## The Amber Hart. Local +Z points through the door towards the main road.
+## Local +Z points through the door towards the main road.
 
 const Route := preload("res://levels/world/north_road/route.gd")
 const Contact := preload("res://levels/world/tavern/contact.gd")
@@ -26,6 +26,19 @@ const THRESHOLD := Vector3(0, 0, 4.8)
 const BAR := Vector3(0, 0, -2.04)
 const KEEPER := Vector3(0, 0, -3.08)
 
+# Local X is reflected with the main street. Keep the two northern inns
+# opposite the forge and citadel so both approaches remain on level paving.
+const PLOTS := {
+	"highhaven": {"site": "market", "offset": Vector2(10.36, 5), "title": "The Amber Hart", "host": "Astrid"},
+	"ashwick": {"site": "smithy", "offset": Vector2(-11.0, -29.3), "title": "The Bell and Anvil", "host": "Hilda"},
+	"dunmourn": {"site": "citadel", "offset": Vector2(-10.15, -26.75), "title": "The Last Lantern", "host": "Rowan"},
+}
+var town: String
+var title: String
+var innkeeper: String
+var door_target := 0
+var _direction := 1
+var _preview := false
 var service: Service
 var keeper: Keeper
 var _company: Node3D
@@ -43,12 +56,16 @@ var _enabled_culling := false
 
 # The tab, RPCs and seat coordinates live for the journey, including on a
 # host far from Highhaven. Only the local strip owns the physical building.
-func _init(plan: Route) -> void:
-	name = "Inn"
+func _init(plan: Route, location := "highhaven") -> void:
+	town = location
+	var plot: Dictionary = PLOTS[town]
+	title = plot.title
+	innkeeper = plot.host
+	name = "Inn" if town == "highhaven" else town.capitalize() + "Inn"
 	for site in plan.sites:
-		if site.kind == "market":
-			position = plan.route_point(site.point.y) + Vector3(site.side * 10.36, 0.044, 5)
-			rotation.y = -site.side * PI / 2.0
+		if site.kind == plot.site:
+			position = plan.route_point(site.point.y) + Vector3(site.side * plot.offset.x, 0.044, plot.offset.y)
+			rotation.y = -signf(site.side * plot.offset.x) * PI / 2.0
 			break
 	_arrange_chairs()
 
@@ -56,7 +73,7 @@ func _init(plan: Route) -> void:
 func furnish(parent: Node3D) -> void:
 	assert(not _house)
 	_house = Node3D.new()
-	_house.name = "AmberHart"
+	_house.name = title.trim_prefix("The ").replace(" ", "")
 	_house.transform = transform
 	parent.add_child(_house)
 	_house.tree_exiting.connect(_unload, CONNECT_ONE_SHOT)
@@ -71,6 +88,10 @@ func furnish(parent: Node3D) -> void:
 	sounds.name = "Sounds"
 	_house.add_child(sounds)
 	_front()
+	_opening = float(door_target != 0)
+	if door_target:
+		_direction = door_target
+	_apply_door()
 	_furnish()
 	_walls()
 	contact.name = "ContactShadows"
@@ -113,7 +134,7 @@ func _populate(immediate := true) -> void:
 		_company = Node3D.new()
 		_company.name = "Residents"
 		room.add_child(_company)
-		keeper = Keeper.new()
+		keeper = Keeper.new(innkeeper)
 		keeper.position = KEEPER
 		_company.add_child(keeper)
 		_fit_resident(keeper)
@@ -154,6 +175,7 @@ func open_for_business(level: Node3D) -> void:
 func preview_room(active: bool) -> void:
 	# The road can reach the bar on foot from every starting point. Keep
 	# service paused while drawing the occupied room and the street beyond.
+	_preview = active
 	_leaves[0].rotation.y = -2.12 if active else 0.0
 	_leaves[1].rotation.y = PI - _leaves[0].rotation.y
 	room.visible = active
@@ -193,11 +215,12 @@ func _front() -> void:
 	var facade := piece(_house, "Facade", preload("res://assets/tavern/facade.res"), Vector3.ZERO, 0.18)
 	facade.layers = 1
 	facade.visibility_range_end = 395
-	Signs.inscription(_house, "The Amber Hart", Vector3(0, 3.42, 5.25), 2.76, 0.54, 0)
+	Signs.inscription(_house, title, Vector3(0, 3.42, 5.25), 2.76, 0.54, 0)
 	for s in [-1, 1]:
 		var leaf := piece(_house, "Door", DOOR, Vector3(1.384 * s, 0, THRESHOLD.z), 0.3)
 		leaf.layers = 1
 		leaf.rotation.y = 0.0 if s < 0 else PI
+		Craft.solid(leaf, Vector3(0.69, 1.34, 0), Vector3(1.38, 2.68, 0.14), "DoorCollision")
 		_leaves.append(leaf)
 		for edge in [-1, 1]:
 			var p := Vector3(4.545 * s + 0.075 * edge, 2.351, 6.149)
@@ -278,6 +301,9 @@ func _walls() -> void:
 	sill.rotation.x = deg_to_rad(4.0)
 	sill.set_meta(&"footstep_surface", &"wood")
 	_wall(Vector3(0, 3.85, 0), Vector3(15.59, 0.49, 9.78), "Ceiling")
+	Craft.roof(_house, Vector3.UP * 3.95, 5.54, 3.92, 16.65, true, 0.26)
+	Craft.gable(_house, Vector3.UP * 4.0, 5.17, 3.68, 15.72, true)
+	Craft.solid(_house, Vector3(-7.03, 7.69, 0), Vector3(1.52, 2.55, 1.44), "Chimney")
 	_wall(Vector3(0, 2.0, -4.75), Vector3(15.58, 4.0, 0.42), "Rear")
 	_wall(Vector3(0, 3.49, 4.78), Vector3(2.84, 1.37, 0.52), "Lintel")
 	for s in [-1, 1]:
@@ -335,26 +361,39 @@ func _process(delta: float) -> void:
 		_dismiss_residents()
 	var indoors := shelter(_visitor.global_position)
 	sounds.ambience(delta, p, _opening, indoors)
-	if distance > 33.0 * 33.0 and _opening == 0.0:
-		room.hide()
+	if not _preview:
+		room.visible = indoors > 0.0 or (_opening > 0.0 and distance < 48.0 * 48.0)
+
+
+func near_door(p: Vector3) -> bool:
+	return absf(p.x) < 1.78 and absf(p.z - THRESHOLD.z) < 2.18 and absf(p.y) < 0.46
+
+
+func set_door(target: int) -> void:
+	if target == door_target:
 		return
-	var opening := _near_door(p)
-	if not opening and distance < 33.0 * 33.0:
-		for guest in get_tree().get_nodes_in_group("tavern_guests"):
-			if _near_door(to_local(guest.global_position)):
-				opening = true
-				break
-	if opening and _opening == 0.0:
+	door_target = target
+	if sounds:
 		sounds.opening()
-	_opening = move_toward(_opening, 1.0 if opening else 0.0, 2.74 * delta)
-	room.visible = indoors > 0.0 or _opening > 0.0
-	var angle := smoothstep(0.0, 1.0, _opening) * 2.12
-	_leaves[0].rotation.y = -angle
-	_leaves[1].rotation.y = PI + angle
 
 
-func _near_door(p: Vector3) -> bool:
-	return absf(p.x) < 3.55 and absf(p.z - THRESHOLD.z) < 4.23
+func _physics_process(delta: float) -> void:
+	if not room or _preview:
+		return
+	# Finish closing before reversing the hinges on a quick interaction
+	# from the other side. The two colliders are children of the leaves.
+	if _opening == 0.0 and door_target:
+		_direction = door_target
+	var aim := 1.0 if _direction == door_target else 0.0
+	if _opening != aim:
+		_opening = move_toward(_opening, aim, delta / 1.07)
+		_apply_door()
+
+
+func _apply_door() -> void:
+	var angle := smoothstep(0.0, 1.0, _opening) * 2.06 * _direction
+	_leaves[0].rotation.y = angle
+	_leaves[1].rotation.y = PI - angle
 
 
 func _release_culling() -> void:
