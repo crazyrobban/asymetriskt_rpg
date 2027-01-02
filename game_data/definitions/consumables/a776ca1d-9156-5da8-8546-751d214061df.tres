@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"effects": ["f6b0bd48-c0f8-5e39-827e-0505062c91ab"]
+},
+&"internal_name": "stamina_potion",
+"kind": "Consumables",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Stamina potion",
+&"uuid": "a776ca1d-9156-5da8-8546-751d214061df"
+}

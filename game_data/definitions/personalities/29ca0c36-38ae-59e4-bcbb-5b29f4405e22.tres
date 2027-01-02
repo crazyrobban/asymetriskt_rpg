@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"aggression": 40,
+"parry": 80
+},
+&"internal_name": "cautious",
+"kind": "Personalities",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Cautious",
+&"uuid": "29ca0c36-38ae-59e4-bcbb-5b29f4405e22"
+}

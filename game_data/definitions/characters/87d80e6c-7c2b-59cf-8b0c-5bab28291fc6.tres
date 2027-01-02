@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"accessories": ["a78c708c-fdf7-5d28-bbbf-9cdd273cfb81"],
+"class_id": "9c9c04ef-f571-558b-b51c-511fc9bc8ab3",
+"consumable": "276e3ae9-ad53-53df-89f4-dc533f778091",
+"race": "31faef12-e5f0-590c-9909-7c47c8bdf785",
+"weapon": "6f45757a-9250-5599-be0a-ac957e8f9141"
+},
+&"internal_name": "hero",
+"kind": "Characters",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Practice warrior",
+&"uuid": "87d80e6c-7c2b-59cf-8b0c-5bab28291fc6"
+}
