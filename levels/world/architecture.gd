@@ -163,10 +163,10 @@ func _bloom(p: Vector3, n: Vector3, size: float, tint: Color) -> void:
 
 
 # Small cast hardware. The front and inner faces take the highlights.
-func ring(p: Vector3, basis: Basis, radius: float, thickness: float, tint: Color) -> void:
-	for i in 12:
-		var a := basis * Vector3.RIGHT.rotated(Vector3.BACK, i * TAU / 12)
-		var b := basis * Vector3.RIGHT.rotated(Vector3.BACK, (i + 1) * TAU / 12)
+func ring(p: Vector3, basis: Basis, radius: float, thickness: float, tint: Color, sides := 12) -> void:
+	for i in sides:
+		var a := basis * Vector3.RIGHT.rotated(Vector3.BACK, i * TAU / sides)
+		var b := basis * Vector3.RIGHT.rotated(Vector3.BACK, (i + 1) * TAU / sides)
 		var near := p + basis.z * thickness
 		var far := p - basis.z * thickness
 		var inner := radius - thickness

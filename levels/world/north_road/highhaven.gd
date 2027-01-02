@@ -141,14 +141,16 @@ func _chapel(p: Vector3) -> void:
 	for side: int in [-1, 1]:
 		chapel.box(Vector3(side * 2.07, 2.36, 7.28), Vector3(1.28, 4.98, 5.43), STONE.lightened(0.06))
 		chapel.box(Vector3(side * 2.53, 6.95, 9.93), Vector3(0.57, 14.12, 0.55), TRIM.darkened(0.1))
-		chapel.box(Vector3(side * 1.64, 1.43, 10.04), Vector3(0.41, 2.88, 0.58), TRIM)
+		chapel.box(Vector3(side * 1.607, 1.41, 10.04), Vector3(0.486, 2.84, 0.58), TRIM)
 		chapel.lantern(Vector3(side * 2.39, 3.05, 10.44), 1.25)
 		for sign_value: int in [-1, 1]:
 			var pillar := Vector3(side * 2.26, 15.53, 7.28 + sign_value * 2.26)
 			chapel.box(pillar, Vector3(0.54, 4.15, 0.54), TRIM)
 			chapel.box(pillar + Vector3.UP * 1.39, Vector3(0.89, 0.58, 0.89), STONE)
-	chapel.arch(Vector3(0, 2.83, 7.28), 1.43, 0.42, 5.43, STONE, 13, 2.01)
-	chapel.arch(Vector3(0, 2.83, 10.07), 1.43, 0.42, 0.58, TRIM, 13)
+	# The vault ends inside a narrower stone surround. Even courses
+	# keep the projecting keystone on the facade alone.
+	chapel.arch(Vector3(0, 2.83, 7.23), 1.43, 0.42, 5.33, STONE, 16, 2.01)
+	chapel.arch(Vector3(0, 2.83, 10.07), 1.364, 0.51, 0.58, TRIM, 13)
 	for side: int in [-1, 1]:
 		# The oak leaves are pinned open against the tower walls.
 		for i in 6:

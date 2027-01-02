@@ -276,7 +276,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-225 | Prevent feet clipping through long cloaks | Robert | In progress | 43, 165 | Check boots and bare heels during walking, jogging, sprinting, takeoff and landing across body sizes. The hem clears the moving legs. |
 | RPG-228 | Show wetness on bridge planks and stone | Robert | In progress | 186 | Compare a dry bridge with rain and gradual drying. Check the wood deck and stone supports from the road and the bank. |
 | RPG-230 | Animate the ponytail | Robert | In progress | 40, 100 | The tie stays attached while the hair trails, swings on jumps and settles after landing. Check local and remote characters. |
-| RPG-236 | Remove church stonework flicker | Robert | In progress | 219 | Look up under the entrance arch and move past the interior wall emblem. Inspect both mirrored layouts for overlapping surfaces. |
+| RPG-236 | Remove church stonework flicker | Robert | ![Done] | 219 | Look up under the entrance arch and move past the interior wall emblem. Inspect both mirrored layouts for overlapping surfaces. |
 | RPG-209 | Fit the torch flame to the cup | Robert | ![Done] | 197 | View a carried torch from behind and from the side. The base of the fire fits the metal rim at rest and in motion. |
 | RPG-210 | Apply UI scale to the in-game HUD | Robert | ![Done] | 188 | Change the scale from 50% to 125%. Gameplay panels and key hints resize around their anchors. The title menu retains its original layout. |
 | RPG-211 | Keep rain visible outside cover | Robert | ![Done] | 186 | Stand below an arch, gate and awning. Rain falls on exposed ground nearby while the player and sheltered space stay dry. |

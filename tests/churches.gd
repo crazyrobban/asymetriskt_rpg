@@ -26,6 +26,34 @@ func _walk(church: Node3D, action: String, goal: float) -> void:
 			"%s %s blocked at %s" % [church.get_path(), action, point])
 
 
+# Measure rendered triangles rather than the simple collision boxes.
+func _layers(faces: PackedVector3Array, eye: Vector3, direction: Vector3) -> Array[float]:
+	var layers: Array[float] = []
+	for i in range(0, faces.size(), 3):
+		var hit = Geometry3D.ray_intersects_triangle(eye, direction, faces[i], faces[i+1], faces[i+2])
+		if hit != null:
+			layers.append(eye.distance_to(hit))
+	layers.sort()
+	return layers
+
+
+func _check_stonework(church: MeshInstance3D, tower: bool) -> void:
+	var nave: MeshInstance3D = church.get_node("Nave")
+	var glass := nave.mesh.get_faces()
+	for i in 16:
+		# Just off each spoke, where the old rectangular panes overlapped.
+		var sample_point := Vector3(0, 3.979, -4.85)
+		sample_point += Vector3.UP.rotated(Vector3.BACK, TAU * (i + 0.13) / 16) * 0.709
+		var panes := _layers(glass, sample_point, Vector3.FORWARD)
+		check(panes.size() == 1, "Overlapping glass or hole near spoke %d" % i)
+	if tower:
+		var shell := church.mesh.get_faces()
+		for angle in [0.57, 0.96, 1.53, 1.84, 2.67]:
+			var layers := _layers(shell, Vector3(0, 2.83, 9.83), Vector3.RIGHT.rotated(Vector3.BACK, angle))
+			check(layers.size() >= 2 and layers[0] < 1.38 and layers[1] - layers[0] > 0.04,
+					"Arch trim touches the tunnel lining")
+
+
 func _visit(site: Dictionary, label: String) -> void:
 	await Visit.at(road, road.plan.route_point(site.point.y))
 	var town: Node = road.get_node("Valley/" + label)
@@ -33,6 +61,7 @@ func _visit(site: Dictionary, label: String) -> void:
 	check(church and church.has_node("Nave"), "No walkable church in " + label)
 	if not church:
 		return
+	_check_stonework(church, label == "highhaven")
 	var porch: float = church.get_meta(&"porch")
 	await Visit.at(road, church.to_global(Vector3(0, 0, porch + 1.15)))
 	for tick in 15:
@@ -52,6 +81,13 @@ func _visit(site: Dictionary, label: String) -> void:
 		await capture(label + "-porch", eye, church.to_global(Vector3(0, 2.19, porch - 1.87)))
 		await capture(label + "-nave", aisle, church.to_global(Vector3(0, 2.09, -3.54)))
 		await capture(label + "-out", inside, doorway)
+		if label == "highhaven":
+			camera.fov = 58.0
+			await capture("church-arch", church.to_global(Vector3(0.61, 0.89, 11.86)),
+					church.to_global(Vector3(0, 2.77, 9.87)))
+			await capture("church-glass", church.to_global(Vector3(0.5, 2.63, -1.7)),
+					church.to_global(Vector3(0, 3.8, -6.5)))
+			camera.fov = 69.0
 		return
 	road.player.orbit.rotation.y = church.global_rotation.y
 	road.set_street_time(road.weather.ends[1] + 35.0, true)

@@ -156,18 +156,27 @@ func _altar() -> void:
 	for side: int in [-1, 1]:
 		for i in 3:
 			_candle(base + Vector3(side * (0.72 + i * 0.21), 1.124, 0), 0.17 + i * 0.094)
-	# A leaded rosette faces the open doors.
-	var rose := Vector3(0, 3.979, -_back + 0.06)
-	_work.ring(rose, Basis.IDENTITY, 2.05, 0.186, STONE)
-	_work.ring(rose + Vector3.BACK * 0.18, Basis.IDENTITY, 1.868, 0.041, BRASS)
-	for i in 16:
-		var a := Vector3.UP.rotated(Vector3.BACK, TAU * i / 16)
-		var b := a.rotated(Vector3.BACK, TAU / 16)
-		var glass := Craft.AMBER if i % 2 else Color("4a85b1")
-		var spot := rose + (a + b) * 0.604 + Vector3.BACK * 0.027
-		var turn := Basis(Vector3.BACK, (i + 0.5) * TAU / 16)
-		_work.pane(spot, Vector2(0.42, 1.17), turn, glass)
-		_work.beam(rose, rose + a * 1.89, 0.062, DARK)
-		_work.beam(rose + a * 0.58, spot + Vector3.BACK * 0.054, 0.048, BRASS)
-	_work.ring(rose, Basis.IDENTITY, 0.63, 0.12, BRASS)
-	_work.pane(rose, Vector2(0.83, 0.83), Basis(Vector3.BACK, PI/4), Craft.AMBER)
+	_rosette(Vector3(0, 3.979, -_back + 0.06))
+
+
+func _rosette(rose: Vector3) -> void:
+	# The glass follows the same polygon as its frame. Each sector owns
+	# one wedge, with the lead, bands and central jewel in front of it.
+	const SIDES := 16
+	var glass := rose + Vector3.BACK * 0.029
+	var lead := rose + Vector3.BACK * 0.064
+	var boss := rose + Vector3.BACK * 0.147
+	_work.ring(rose, Basis.IDENTITY, 2.05, 0.186, STONE, SIDES)
+	_work.ring(rose + Vector3.BACK * 0.18, Basis.IDENTITY, 1.868, 0.053, BRASS, SIDES)
+	_work.ring(rose, Basis.IDENTITY, 0.63, 0.12, BRASS, SIDES)
+	_work.ring(rose + Vector3.BACK * 0.086, Basis.IDENTITY, 0.188, 0.046, BRASS, SIDES)
+	for i in SIDES:
+		var a := Vector3.UP.rotated(Vector3.BACK, TAU * i / SIDES)
+		var b := a.rotated(Vector3.BACK, TAU / SIDES)
+		var tint := Craft.AMBER if i % 2 else Color("4a85b1")
+		_work.quad(glass + b * 0.15, glass + a * 0.15, glass + a * 1.84,
+				glass + b * 1.84, Color(tint, 0.82))
+		_work.map_quad(Vector2.ZERO, Vector2.ONE)
+		_work.beam(lead + a * 0.178, lead + a * 1.835, 0.048, DARK)
+		var facet := BRASS if i % 2 else BRASS.lightened(0.31)
+		_work.triangle(boss + Vector3.BACK * 0.078, boss + a * 0.152, boss + b * 0.152, facet)
