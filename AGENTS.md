@@ -55,6 +55,8 @@ Follow the [interface principles](tools/game_lab/README.md#designer-control) and
 
 ### Game Data Library
 
+Follow [direct configuration and optional reuse](tools/game_lab/README.md#direct-configuration-and-optional-reuse). When a designer can configure something on its owner, let them start there and offer to save the settings as a reusable definition when useful. Share the data structure, editing controls and validation. Avoid introducing a separate local entity solely to support reuse. Keep existing ownership rules for components that require their own identity.
+
 Apply the [two inheritance rules](tools/game_lab/README.md#inheritance-across-game-lab) across Game Lab. Single values inherit or use a local override. Collections keep inherited entries read-only and support disabling, re-enabling and adding independent local entries. Show the source, effective result and consequences of restoring inheritance. A pool of available skills is a collection. The skill assigned to one slot is a single value.
 
 Register each category once in the [Library catalogue](tools/game_lab/library_catalog.gd). Use the [shared navigation](tools/game_lab/library_navigation.gd) for browsing, filtering, pins and draft protection. Keep specialised forms and validation in their editors. Use an adapter for an embedded editor. Changing where a category appears must preserve saved kinds, UUIDs, references and publication behaviour.

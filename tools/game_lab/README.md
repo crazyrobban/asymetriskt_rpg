@@ -108,6 +108,25 @@ Try linking a trait on Great Axe, then adding another in **Frostbite → Traits*
 
 The [inheritance model](../../game_data/inheritance.gd) supports selected grants, individual sources, numeric entry overrides and conflict checks. The [change inventory](inheritance_changes.gd) supports selective resets. In Traits, switch between inheriting all traits and keeping selected ones. Disabled grants can be restored individually.
 
+### Direct configuration and optional reuse
+
+Let designers configure settings on the definition they are working on. Offer **Save as reusable…** when the same setup would help elsewhere. Use the same controls, data structure and validation for both workflows. Make the owner and the source of each inherited setting visible.
+
+The following ten rules guide the planned moveset workflow.
+
+1. Assign skills directly to supported slots on a weapon type.
+2. Allow slots to remain empty.
+3. Make reusable movesets optional.
+4. Offer to save the current assignments as a reusable moveset.
+5. Allow selection of an existing compatible moveset.
+6. Share the assignment controls and data structure across weapon types, weapons and movesets.
+7. Let a weapon override and restore each slot independently.
+8. Keep inherited assignments linked to their source, including when a weapon type has configured its slots directly.
+9. Keep reusable movesets independent of one another. A moveset cannot inherit from another moveset.
+10. Store direct assignments on their owner without creating a separate local moveset entity.
+
+For example, Great Axe can assign Shaft Bash to Thrust directly. Frostbite can inherit that choice and change only Overhead. Selecting a reusable moveset should never silently discard those choices. The selection workflow is still under discussion.
+
 ### Inheritance across Game Lab
 
 Choose the editing behaviour by asking how many values can occupy this particular field.
