@@ -111,7 +111,11 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	var settle := 3.15 if armed else 3.72
 	gait = move_toward(gait, target_gait, delta * (settle if target_gait < gait else 5.7))
 	crouch = move_toward(crouch, 1.0 if sneaking else 0.0, delta * 3.5)
-	_jump = move_toward(_jump, 1.0 if jumping else 0.0, delta * 8.0)
+	# A one-tick landing must restart the tuck even if the previous
+	# airborne pose hasn't finished blending back to the ground.
+	if not jumping:
+		_air_time = 0.0
+	_jump = move_toward(_jump, 1.0 if jumping else 0.0, delta * 9.5)
 	rig.quaternion = Quaternion.IDENTITY
 	var ground := 0.0 if dodging else 1.0 - _jump
 	var target := 1.0 if human.sheathed or climb.active else 0.0
@@ -132,7 +136,7 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	var on_stride := not dodging and _jump == 0.0 and attack_progress >= 1.0
 	var stance_weight := drawn if on_stride else 0.0
 	var swing := stride.pose(self, speed, delta, motion, ground, floor_normal, stance_weight)
-	_animate_jump(delta)
+	_animate_jump(delta, jumping)
 	if attack_progress < Melee.RECOVERED and not armed:
 		_animate_punch(attack_progress)
 	var brace := _animate_guard(stance_weight)
@@ -161,8 +165,8 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 	_breath_phase = fmod(_breath_phase + TAU * delta / 3.6, TAU)
 	var idle := (1.0 - gait) * (1.0 - _jump) * (1.0 - _guard)
 	idle *= 1.0 - Arc.weight(attack_progress)
-	idle *= (1.0 - human.stow) if armed else 0.58 * crouch
-	if dodging:
+	idle *= 1.0 - 0.42 * crouch
+	if dodging or climb.active:
 		idle = 0.0
 	if low_aim > 0.0 and attack_progress < Blade.READY and (not armed or move <= Blade.Move.STAB):
 		_aim_down(attack_progress, move, armed)
@@ -189,7 +193,8 @@ func animate_motion(speed: float, delta: float, jumping: bool, sneaking: bool,
 		human.pose_details(1.0, 0.0, 0.4)
 		human.set_focus(0.63)
 	human.blink(delta)
-	human.apply_pose(0.006 * sin(_breath_phase) * idle)
+	var breath := sin(_breath_phase) - 0.12 * sin(2.0 * _breath_phase)
+	human.apply_pose(0.007 * breath * idle)
 	var plant := 0.0 if dodging or stance_weight > 0.0 else brace
 	var stance := 0.0
 	if drawn > 0.0 and not dodging and not on_stride:
@@ -343,15 +348,16 @@ func _animate_raider(speed: float, delta: float) -> void:
 	position.y = 0.055 * swing * swing
 
 
-func _animate_jump(delta: float) -> void:
+func _animate_jump(delta: float, jumping: bool) -> void:
 	if _jump == 0.0:
 		_air_time = 0.0
 		return
 	# Tuck one knee on takeoff, then extend the legs before touching down.
-	left_arm.rotation.z -= 0.85 * _jump
-	right_arm.rotation.z += 0.52 * _jump
-	_air_time += delta
-	var tuck := 1.0 - smoothstep(0.48, 1.0, _air_time)
+	if jumping:
+		_air_time += delta
+	var tuck := 1.0 - smoothstep(0.31, 0.74, _air_time) if jumping else 0.0
+	left_arm.rotation.z -= (0.32 + 0.23 * tuck) * _jump
+	right_arm.rotation.z += (0.29 + 0.12 * tuck) * _jump
 	left_thigh.rotation.x = lerpf(left_thigh.rotation.x, 0.18 + 1.1 * tuck, _jump)
 	right_thigh.rotation.x = lerpf(right_thigh.rotation.x, -0.28 * tuck, _jump)
 	left_shin.rotation.x = lerpf(left_shin.rotation.x, -0.32 - 1.33 * tuck, _jump)

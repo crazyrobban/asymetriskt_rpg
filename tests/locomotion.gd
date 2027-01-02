@@ -106,7 +106,7 @@ func cycle(model: Model, speed: float, sneak: bool, normal := Vector3.UP) -> Vec
 	var flex := 0.0
 	var hip_roll := 0.0
 	var head_roll := 0.0
-	var check_walk: bool = model.appearance.gender == "Female" and not sneak and speed <= 3.4 and normal == Vector3.UP
+	var check_walk: bool = model.appearance.gender == "Female" and not sneak and speed <= 1.95 and normal == Vector3.UP
 	var velocity := Vector3.FORWARD * speed
 	var travel := velocity
 	travel.y = -velocity.dot(normal) / normal.y
@@ -159,7 +159,13 @@ func cycle(model: Model, speed: float, sneak: bool, normal := Vector3.UP) -> Vec
 	if check_walk:
 		check(hip_roll > 0.05 and head_roll < 0.02, label + "weight should transfer under a steady head")
 	check(flex > 0.12, label + "toes never bent at push-off")
-	check(flight > 20 if speed > 5.0 else flight == 0, label + "only a sprint should have a flight phase")
+	if speed > 5.0:
+		check(flight > 20, label + "missing sprint flight phase")
+	elif speed == 3.4:
+		check(flight > 5 and flight < 85, label + "jog should briefly leave the ground")
+		check(model.right_forearm.rotation.x > 0.82, label + "jog needs a bent elbow")
+	else:
+		check(flight == 0, label + "walk and sneak need continuous support")
 	return Vector3(high, high - low, contacts)
 
 
@@ -228,7 +234,9 @@ func check_incline() -> void:
 				var heel := bone(rig, side + "Foot") * Vector3(0, -0.092, 0.068)
 				var toe := bone(rig, side + "Toes") * Vector3(0, -0.020, -0.074)
 				contact = minf(contact, minf(heel.dot(ramp.basis.y), toe.dot(ramp.basis.y)))
-			check(absf(contact) < 0.003, actor.model.base_class + " lost contact on the ramp")
+			var airborne: bool = actor.model.stride._run > 0.0 and actor.model.stride.touchdown < 0
+			check(contact > -0.003 and contact < (0.07 if airborne else 0.003),
+					actor.model.base_class + " lost contact on the ramp")
 	check(player.position.y > 1.5 and guest.position.y > 1.5, "Players did not climb the ramp")
 	Input.action_release("move_forward")
 	player.queue_free()

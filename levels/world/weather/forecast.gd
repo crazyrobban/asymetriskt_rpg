@@ -26,12 +26,14 @@ func start(world_seed: int, preview := "") -> void:
 	var at := 0.0
 	for i in 48:
 		var sky: Vector2 = PHASES[i % PHASES.size()]
-		var hold := rng.randf_range(24.0, 68.0)
+		# Keep a front for several minutes at normal speed. The short
+		# --weather=fast preview still samples the exact same forecast.
+		var hold := rng.randf_range(150.0, 330.0)
 		if sky == CLOUDS:
-			hold = rng.randf_range(9.0, 34.0)
+			hold = rng.randf_range(75.0, 160.0)
 		elif i == 0:
-			hold = rng.randf_range(16.0, 31.0)
-		fades.append(rng.randf_range(7.5, 14.0))
+			hold = rng.randf_range(105.0, 210.0)
+		fades.append(rng.randf_range(18.0, 32.0))
 		at += hold + fades[i]
 		ends.append(at)
 	sample(0.0, false)

@@ -39,7 +39,9 @@ func measure() -> int:
 	await frames(24)
 	capture.clear_buffer()
 	contacts.clear()
-	await frames(90)
+	# Sample enough full strides to distinguish jogging from sneaking
+	# regardless of which foot is about to land at the start of the clip.
+	await frames(150)
 	return contacts.size()
 
 

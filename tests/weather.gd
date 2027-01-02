@@ -32,6 +32,8 @@ func check_schedule() -> void:
 		b.start(seed_value)
 		check(a.ends == b.ends and a.fades == b.fades, "Irreproducible forecast")
 		for i in a.ends.size():
+			var start: float = 0.0 if i == 0 else a.ends[i - 1]
+			check(a.ends[i] - a.fades[i] - start >= 75.0, "Rapid weather change")
 			var previous: Vector2 = Forecast.PHASES[i % 4]
 			var next: Vector2 = Forecast.PHASES[(i + 1) % 4]
 			for f in [0.0, 0.1, 0.5, 0.9, 1.0]:
