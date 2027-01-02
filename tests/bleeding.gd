@@ -4,6 +4,7 @@ extends SceneTree
 const Slots := preload("res://characters/slots.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
+const Blood := preload("res://enemies/gore/blood.gd")
 var failed := false
 
 
@@ -105,10 +106,42 @@ func run() -> void:
 	check(enemy.health == 0 and not is_instance_valid(effect) and enemy.bleed_ticks == 0,
 			"Lethal tick left Bleed active")
 	await check_imp_stabs()
+	await check_hillside()
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
 		print("PASS: prone stab, particles, six 2 HP ticks, recovery, standing stab and imp hits at both height limits")
 	quit(1 if failed else 0)
+
+
+func check_hillside() -> void:
+	root.get_node("Preferences").values.gore = true
+	var scene := Node3D.new()
+	root.add_child(scene)
+	var bank := StaticBody3D.new()
+	scene.add_child(bank)
+	bank.position.y = 40.0
+	bank.rotation.z = 0.28
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(10, 0.2, 60)
+	shape.shape = box
+	shape.position.y = -0.1
+	bank.add_child(shape)
+	var actor := CharacterBody3D.new()
+	scene.add_child(actor)
+	await frames(2)
+	# Deliver an entire batch in a single frame, as on a busy peer.
+	for i in Blood.POOL_LIMIT + 5:
+		actor.position = bank.to_global(Vector3(1, 0, i - 18))
+		Blood.bleed(actor)
+	await frames(4)
+	var traces := get_nodes_in_group(Blood.POOLS)
+	check(traces.size() == Blood.POOL_LIMIT, "Simultaneous ticks exceeded the pool budget")
+	for trace in traces:
+		check(trace._pool and trace._pool.global_basis.y.dot(bank.global_basis.y) > 0.999,
+				"Blood pool did not follow the hillside")
+	scene.queue_free()
+	await process_frame
 
 
 func check_imp_stabs() -> void:

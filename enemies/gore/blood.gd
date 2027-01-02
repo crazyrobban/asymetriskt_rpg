@@ -115,7 +115,11 @@ static func bleed(actor: CharacterBody3D) -> void:
 			pool.set_physics_process(true)
 			return
 	if pools.size() >= POOL_LIMIT:
-		pools.front().queue_free()
+		# Several bleed ticks can arrive before deferred deletion runs.
+		# Retire the entry now so the next tick evicts a different pool.
+		var oldest: Node = pools.front()
+		oldest.remove_from_group(POOLS)
+		oldest.queue_free()
 	var fx = new()
 	fx.name = "BleedPool"
 	fx._pending = point
