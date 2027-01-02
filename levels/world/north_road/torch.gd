@@ -23,7 +23,11 @@ func _ready() -> void:
 		shaft.taper(Vector3.UP * (0.481 + 0.02*i), radius, radius, 0.016, tint)
 	shaft.taper(Vector3.UP * 0.426, 0.049, 0.055, 0.015, Craft.BRASS)
 	shaft.place(self, "WrappedTorch")
-	light = Embers.flame(self, WICK, 0.295, 16.0, 4.0, true)
+	# The wick is close to the face. Keep the beam useful several metres
+	# down a tunnel without blowing out skin or rain on polished armour.
+	light = Embers.flame(self, WICK, 0.295, 16.0, 1.86, true)
+	light.omni_attenuation = 0.56
+	light.light_specular = 0.46
 	_heat = get_node("Embers").multimesh.mesh.material
 	hide()
 	set_process(false)

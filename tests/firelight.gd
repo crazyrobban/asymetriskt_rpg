@@ -62,8 +62,23 @@ func run() -> void:
 	var batches := land.find_children("Embers*", "MultiMeshInstance3D", true, false)
 	check(lamps.size() == 4 and batches.size() == 4, "Expected fire and light at every source")
 	for batch in batches:
-		check(batch.multimesh.instance_count >= 30 and batch.multimesh.get_instance_custom_data(22).b > 0.5,
-				"Missing flame or sparks")
+		check(batch.multimesh.instance_count == 34 and batch.multimesh.use_custom_data,
+				"Missing fire batch or custom data")
+		# Godot's dummy renderer doesn't retain per-instance GPU buffers.
+		if DisplayServer.get_name() != "headless":
+			for i in batch.multimesh.instance_count:
+				check((batch.multimesh.get_instance_custom_data(i).b > 0.5) == (i >= 11),
+						"Expected 11 tongues of fire and 23 sparks")
+	await physics_frame
+	var space := land.get_world_3d().direct_space_state
+	for x in [-0.73, 0.0, 0.73]:
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(x, 4, -3.2), Vector3(x, 0, -3.2), 1)
+		var canvas := space.intersect_ray(ray)
+		check(not canvas.is_empty() and absf(canvas.position.y - (2.58 - absf(x) * 1.69)) < 0.10,
+				"Collision missed the tent canvas")
+	var flap := PhysicsRayQueryParameters3D.create(Vector3(0, 1.3, -0.5), Vector3(0, 1.3, -5.2), 1)
+	var back := space.intersect_ray(flap)
+	check(not back.is_empty() and back.position.z < -4.65, "Tent entrance blocked or rear panel open")
 	var initial := lamps.map(func(lamp): return lamp.light_energy)
 	for frame in 22:
 		torch.position.x += 0.044

@@ -197,7 +197,10 @@ func _camp(p: Vector3) -> void:
 	Market.barrel(camp, Vector3(-2.01, 0, -2.78), 1.21)
 	Craft.column(_root, p + Vector3(-2.01, 0, -2.78), 0.43, 1.19, "Supplies")
 	var fire := camp.place(_root, "Campfire", p)
-	Craft.solid(_root, p + Vector3(0, 0.8, -3.2), Vector3(2.8, 1.6, 3.3), "Tent")
+	# Follow the canvas down to the ground and leave the open flap clear.
+	Craft.roof(_root, p + Vector3(0, 0, -3.2), 1.53, 2.58, 3.42, false, 0.085)
+	Craft.gable(_root, p + Vector3(0, 0, -4.78), 1.39, 2.36, 0.11)
+	Craft.solid(_root, p + Vector3(0, 0.025, -3.2), Vector3(2.69, 0.115, 3.14), "Bedroll")
 	Wayside.light_fire(fire, Vector3.ZERO, 0.83)
 	var marker := Marker3D.new()
 	marker.name = "Encounter"
@@ -207,7 +210,7 @@ func _camp(p: Vector3) -> void:
 
 
 func _shelter(p: Vector3, side: int) -> void:
-	# An open-fronted timber shelter faces the track. Only the walls block travel.
+	# An open-fronted timber shelter faces the track.
 	var hut := Craft.new()
 	for x in [-2, 2]:
 		for z in [-2, 2]:

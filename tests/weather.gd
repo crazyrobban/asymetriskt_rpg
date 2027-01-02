@@ -65,6 +65,30 @@ func check_rain_gear(road: Node) -> void:
 	stamina.current = old
 
 
+func check_shelters(road: Node) -> void:
+	var targets: Dictionary[String, Vector3] = {}
+	for site in road.plan.sites:
+		if site.kind == "camp":
+			targets["tent"] = road.plan.destination(site) + Vector3.FORWARD * 3.2
+	for cache in road.plan.barns.values():
+		if not cache.locked:
+			targets["barn"] = cache.origin
+	check(targets.size() == 2, "Missing sheltered places")
+	for place in targets:
+		var point := targets[place]
+		await Visit.at(road, point)
+		for i in 20:
+			await physics_frame
+		check(road.player.is_on_floor() and absf(road.player.position.y - point.y) < 0.16,
+				"Could not stand inside the " + place)
+		check(road.weather.sheltered and road.weather.rain > 0.9 and not road.player.soaked
+				and not road.shower.drops.visible, "Rain fell inside the " + place)
+		var outside := point + Vector3.BACK * (8.5 if place == "barn" else 5.0)
+		await Visit.at(road, outside)
+		check(road.weather.exposed() and road.player.soaked and road.shower.drops.visible,
+				"No rain after leaving the " + place)
+
+
 func run() -> void:
 	check_schedule()
 	Slots.directory = saves.get_current_dir()
@@ -108,6 +132,7 @@ func run() -> void:
 			"Indoor rain")
 	await Visit.at(road, outdoors)
 	check(weather.exposed() and road.player.soaked and road.shower.drops.visible, "Rain never resumed")
+	await check_shelters(road)
 	var cave = road.plan.cave
 	var below: Vector3 = cave.entrance + Vector3.RIGHT * 18
 	below.y = cave.floor_height(below.x)
@@ -135,5 +160,5 @@ func run() -> void:
 	check(not rain_sound.playing, "Rain sound in clear weather")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
-		print("PASS: 40 forecasts, gradual clouds and rain, all cape lengths, stamina, inn, cave and clear skies")
+		print("PASS: 40 forecasts, gradual clouds and rain, capes, stamina, inn, tent, barn, cave and clear skies")
 	quit(1 if failed else 0)

@@ -17,6 +17,7 @@ var _grass := preload("res://levels/world/grass.gd").material()
 var _trail := Vector3.ZERO
 var _plants := preload("res://levels/world/vegetation.gd").Library.new()
 var _canopy_time := 0.0
+var _canopy_origin := Vector3.INF
 var _covered: Dictionary[int, bool] = {}
 var _airborne: MeshInstance3D
 @onready var _tracks := preload("res://levels/world/tracks.gd").new()
@@ -109,7 +110,8 @@ func generate(value: int) -> void:
 
 func _weather_at(seconds: float, z: float, indoors := 0.0, darkness := 0.0, underground := false) -> void:
 	var falling := weather.exposed()
-	weather.sample(seconds, indoors >= 0.5 or underground)
+	var under_roof: bool = _covered.get(player.get_instance_id(), false)
+	weather.sample(seconds, indoors >= 0.5 or underground or under_roof)
 	day.illuminate(z, indoors, darkness, weather.clouds, weather.rain)
 	shower.apply(weather)
 	var surface: ShaderMaterial = $RiverReflection._surface
@@ -162,10 +164,17 @@ func _rain_on_party(delta: float) -> void:
 	# A companion may be outdoors while we are at the bar. Sample actual
 	# cover infrequently, including awnings and enterable outbuildings.
 	_canopy_time -= delta
-	var check_cover := _canopy_time <= 0.0 and weather.rain > 0.0
+	# Recheck immediately after fast movement or crossing into a new area.
+	# The same cover drives gear drying, falling drops and stamina recovery.
+	var moved := player.global_position.distance_squared_to(_canopy_origin) > 0.54 * 0.54
+	var check_cover := (_canopy_time <= 0.0 or moved) and weather.rain > 0.0
 	if check_cover:
 		_covered.clear()
 		_canopy_time = 0.18
+		_canopy_origin = player.global_position
+	elif not weather.rain and not _covered.is_empty():
+		_covered.clear()
+		_canopy_origin = Vector3.INF
 	if not party_seed and weather.rain == 0.0 and player.model.human.wetness == 0.0:
 		return
 	var actors: Array = [player]
