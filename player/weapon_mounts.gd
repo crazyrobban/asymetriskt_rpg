@@ -40,8 +40,18 @@ static func prepare(human, block: float, progress: float, move: int, left: bool)
 			if human.stow > 0.0:
 				_sheathe_heavy(human)
 		Gear.ITEMS.Staff:
+			# Carry the ferrule just clear of the trail. Move the hands
+			# down the shaft when bracing or winding up for a strike.
 			human.spacing = 0.30
-			var staff := Grip.frame(Vector3(0.02, 1.13, -0.40), Vector3(0.87, 0.43, -0.35), Vector3.FORWARD)
+			var staff := Grip.frame(Vector3(0.15, 1.04, -0.39), Vector3(0.19, 1, -0.07), Vector3.FORWARD)
+			var low: float = 0.90 - (1.04 * human.scale.y + human.spacing * 0.5)
+			# First turn the pole across the chest, then drive the attack.
+			# Directly rotating an upright grip through a wide cut would
+			# swing the long lower end through the torso on recovery.
+			var turn := smoothstep(0.0, 0.42, Arc.weight(progress))
+			var across := Grip.frame(Vector3(0.02, 1.13, -0.40), Vector3(0.87, 0.43, -0.35), Vector3.FORWARD)
+			staff = staff.interpolate_with(across, turn)
+			human.grip_slide = lerpf(low, 0.43, maxf(turn, block))
 			var guard := Grip.frame(Vector3(0, 1.46, -0.48), Vector3(1, 0.12, 0), Vector3.FORWARD)
 			human.main_target = Arc.staff_swing(staff.interpolate_with(guard, block), progress, move)
 	match human.off_id:
@@ -120,7 +130,7 @@ static func _raise_staff(human) -> void:
 	human.main_target = grip.translated(offset).interpolate_with(side, lift)
 	human.main_target.origin += Vector3(0.12, 0.08, -0.055) * sin(PI * lift)
 	human.main_target.origin += Vector3(-0.14, 0.08, 0.20) * smoothstep(0.46, 0.66, human.stow)
-	human.grip_slide = lerpf(0.43, 0.095, lift)
+	human.grip_slide = lerpf(human.grip_slide, 0.095, lift)
 
 
 static func _sheathe_heavy(human) -> void:
@@ -192,6 +202,8 @@ static func travel(human, swing: float, crouch: float) -> void:
 		var step := swing * (0.55 if human.spacing > 0.0 else 1.0)
 		human.main_target.origin += Vector3(0.018, 0.032, -0.066) * step
 		human.main_target.basis = human.main_target.basis.rotated(Vector3.UP, 0.085 * step)
+		if human.weapon_id == Gear.ITEMS.Staff and human.spacing > 0.0:
+			human.grip_slide += 0.29 * crouch * (1.0 - smoothstep(-0.15, 0.43, human.grip_slide))
 		if human.spacing > 0.0 or human.weapon_id == Gear.ITEMS.Greatsword:
 			# The rib cage leans over the knees even while blocking. Keep
 			# the whole shaft in front of it throughout the transition.

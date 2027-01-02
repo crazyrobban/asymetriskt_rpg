@@ -47,3 +47,20 @@ static func banner(root: Node3D, p: Vector3, size: Vector2, color: Color, yaw :=
 	# Keep the fabric moving and the wall shadow stable.
 	cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(cloth, true)
+
+
+static func pennant(root: Node3D, seam: Vector3) -> void:
+	var grid := PlaneMesh.new()
+	grid.orientation = PlaneMesh.FACE_Z
+	grid.size = Vector2(0.97, 0.54)
+	grid.subdivide_width = 23
+	grid.subdivide_depth = 11
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://levels/world/north_road/cairn_flag.gdshader")
+	grid.material = material
+	var cloth := MeshInstance3D.new()
+	cloth.name = "CairnPennant"
+	cloth.mesh = grid
+	cloth.position = seam + Vector3.RIGHT * grid.size.x * 0.5
+	cloth.extra_cull_margin = 0.44
+	root.add_child(cloth, true)

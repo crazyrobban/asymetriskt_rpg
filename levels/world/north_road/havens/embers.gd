@@ -38,7 +38,9 @@ static func flame(parent: Node3D, p: Vector3, size: float, reach := 0.0,
 	tongues.instance_count = 34
 	for i in tongues.instance_count:
 		var ember := i >= 11
-		var distance := 0.39*sqrt(fposmod(i*0.68, 1.0))
+		# Keep the wick inside the 76 mm torch rim at every angle.
+		var radius_scale := 0.085 if carried else 0.39
+		var distance := radius_scale * sqrt(fposmod(i*0.68, 1.0))
 		var source := Vector3.RIGHT.rotated(Vector3.UP, i*2.39)*distance
 		var scale := size * (0.72 + 0.31*cos(i*71.0))
 		tongues.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE*scale), source*size))

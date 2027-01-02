@@ -27,6 +27,9 @@ void vertex() {
 	} else {
 		p.y += .435;
 		p *= vec2(1.,.98+.67*variation+.217*flicker);
+		if (carried) {
+			p.x *= .43 + .16*smoothstep(0., .9, p.y);
+		}
 		p.x += .093*p.y*p.y*flicker;
 	}
 	state = vec3(seed,INSTANCE_CUSTOM.z,life);
@@ -55,7 +58,7 @@ void fragment() {
 		float energy = (1.-h) - abs(x) + noise*.51 + eddy*.39;
 		vec3 hue = mix(vec3(1.,.22,.013),vec3(1.,.68,.077),smoothstep(.17,.61,energy));
 		hue = mix(hue,vec3(1.,.996,.78),smoothstep(.61,.96,energy));
-		ALBEDO = albedo_from_swatch(hue*1.2);
+		ALBEDO = albedo_from_swatch(hue*(carried ? 1.04 : 1.2));
 		ALPHA = strength*smoothstep(.021,.116,h)*(1.-smoothstep(.29,.98,h))*.79;
 	}
 }

@@ -53,6 +53,10 @@ func run() -> void:
 	var sites := Sites.new()
 	sites._root = land
 	sites._camp(Vector3.ZERO)
+	sites._cairn(Vector3(-5, 0, 0))
+	var pennant := land.get_node("CairnPennant") as MeshInstance3D
+	check(pennant and pennant.mesh.subdivide_width >= 15 and pennant.mesh.subdivide_depth >= 8,
+			"The summit flag needs enough fabric to bend")
 	sites._summit(Vector3(0,0,-38))
 	var torch := Torch.new()
 	land.add_child(torch)
@@ -67,6 +71,10 @@ func run() -> void:
 		# Godot's dummy renderer doesn't retain per-instance GPU buffers.
 		if DisplayServer.get_name() != "headless":
 			for i in batch.multimesh.instance_count:
+				if batch.get_parent() == torch and i < 11:
+					var wick: Transform3D = batch.multimesh.get_instance_transform(i)
+					check(wick.origin.length() + wick.basis.x.length() * 0.16 < 0.076,
+							"Fire base extends beyond the metal cup")
 				check((batch.multimesh.get_instance_custom_data(i).b > 0.5) == (i >= 11),
 						"Expected 11 tongues of fire and 23 sparks")
 	await physics_frame
@@ -88,11 +96,14 @@ func run() -> void:
 		check(not is_equal_approx(lamps[i].light_energy, initial[i]), "Light did not flicker")
 	check(torch.get_node("Embers").global_position.is_equal_approx(torch.to_global(Torch.WICK))
 			and torch._trail.x < -0.02, "Torch does not follow the hand")
-	await capture("torch", Vector3(4.4,1.42,2.1), torch.to_global(Torch.WICK))
+	await capture("torch", Vector3(4.12,1.42,2.1), torch.to_global(Torch.WICK))
 	torch.hide()
 	check(not torch.light.is_visible_in_tree() and not torch.is_processing(), "Stowed torch is still lit")
 	await capture("campfire", Vector3(1.7,1.36,3.54), Vector3(0,0.78,-0.36))
 	await capture("bonfire", Vector3(6.75,11.86,-31.2), Vector3(5.16,12.1,-38))
+	moon.light_energy = 1.64
+	moon.rotation = Vector3(-0.49, 0.5, 0.0)
+	await capture("pennant", Vector3(-4.3, 3.06, 1.55), Vector3(-4.55, 3.22, 0))
 	if not failed:
 		print("PASS: night camp, tower bonfires, moving hand torch, sparks and flicker")
 	land.queue_free()

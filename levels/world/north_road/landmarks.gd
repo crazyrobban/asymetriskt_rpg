@@ -248,7 +248,10 @@ func _cairn(p: Vector3) -> void:
 		cairn.crown(Vector3(0, i * 0.32, 0), Vector3(width, 0.44, width * 0.79),
 				Color("666672").lightened(0.07 * (i % 3)))
 	cairn.box(Vector3.UP * 2.5, Vector3(0.09, 2.3, 0.09), BEAM)
-	cairn.box(Vector3(0.35, 3.28, 0), Vector3(0.72, 0.49, 0.04), Color("be452b"))
+	for height in [3.04, 3.52, 3.63]:
+		cairn.taper(Vector3.UP * height, 0.067, 0.067, 0.03, Craft.BRASS)
+	cairn.taper(Vector3.UP * 3.66, 0.065, 0.002, 0.14, Craft.BRASS)
+	Heraldry.pennant(_root, p + Vector3(0.04, 3.30, 0.0))
 	cairn.place(_root, "Cairn", p)
 	Craft.solid(_root, p + Vector3.UP * 0.84, Vector3(1.25, 1.8, 1.25), "CairnBase")
 
