@@ -44,7 +44,7 @@ Finish one editor at a time. Use the [usability check](#usability-check-for-ever
 - [x] Modifiers — [RPG-205 editor checks](#rpg-205-modifier-workflows) complete. Track gameplay integration separately.
 - [ ] Conditions — [condition editor decisions](#condition-editor-decisions)
 - [ ] Statuses
-- [ ] Triggers
+- [ ] Triggers — [cooperative event triggers](#cooperative-event-triggers) and [status and stack events](#step-13-status-and-stack-events)
 - [ ] Effects
 - [ ] Traits
 - [ ] Weapons
@@ -1072,6 +1072,14 @@ Extend the existing Game Lab resources. A trigger says when to check, conditions
 - [ ] **Add damage to an attack.** Create an attack damage effect inside a trait that adds 30 frost. Assign the trait to Frostbite and check the [weapon damage breakdown](#primary-damage-type-and-additional-damage). Verify that the extra damage joins the original hit against the struck target exactly once without another critical roll, durability loss or on-hit trigger.
 - [ ] **Deal damage independently.** When adding a standalone damage effect to Ice Nova, select this behaviour automatically. Deal 100 frost damage once to each enemy selected by the skill before resistance. Verify that casting the spell while holding Frostbite neither requires a weapon hit nor automatically adds the axe’s 30 frost damage.
 
+### Cooperative event triggers
+
+- [ ] In the Trigger editor, let a designer choose the event, who performed it and who received it. Offer supported relationships relative to the character who owns the trigger. Distinguish **Another player in the party** from **Any ally** so a designer can exclude the owner and allied NPCs.
+- [ ] On Erik's trait, create **When another player in Erik's party applies Frozen to an enemy**. Preview the event with Freja casting Ice Nova on Gruk. Label Erik as the trait owner, Freja as the player who applied Frozen and Gruk as the affected enemy. Show the skill when the event supplies it.
+- [ ] Pass the participants to the [condition editor](#10-choose-who-or-what-to-check). Add **The affected enemy is within 10 metres of Erik**. Keep the event filter on the trigger, the distance check in its condition and the reward on the effect.
+- [ ] In Playtest, verify that one successful application by Freja in range grants Erik the reward once. Try Erik's own cast, an allied NPC, a player outside the party, a resisted application and an enemy out of range. Explain which event filter or condition prevented each reward.
+- [ ] Verify that hitting an already Frozen enemy with Frostbite can satisfy **The target is Frozen** without firing another application event. Use the participants supplied at the time of the event. Keep historical status attribution separate.
+
 ### Step 13 status and stack events
 
 - [ ] Offer separate triggers for a successful application, a stack added, **Reaches maximum stacks**, **Applied while already at maximum stacks**, a stack removed, a stack expiring and the status ending. Explain the difference between reaching the cap and applying again while full. Show which events happen before a change and which report a completed change.
@@ -1398,6 +1406,41 @@ These are agreed design choices. Keep the checks open until verified in the edit
 - [ ] Add, edit, duplicate, disable and remove local checks without naming a separate definition or deciding about reuse. Verify that changing Heavy Attack's stamina requirement leaves Ice Nova unchanged.
 - [ ] Verify that existing shared conditions, links and saved customisations still work. Keep inherited checks read-only on the recipient and allow disabling them. Preserve the existing shared editor.
 - [ ] During a walkthrough, check whether anyone needs to maintain the same rule across unrelated owners. Record the example if it arises. [Separate creation of reusable conditions](IDEAS.md#separate-creation-of-reusable-conditions) is a future idea. Completing the editor does not depend on building it.
+
+### 5. Try temporary examples
+
+- [ ] Share temporary example controls across editors. Start collapsed, suggest the current owner and show relevant inputs only. Start from definitions or enter values manually. Mark temporary changes and support individual resets and reset all.
+- [ ] Compare the opening rule and current edit with the same example inputs. Update both results immediately. Explain each group, show shortfalls where possible and link results to the relevant checks. Distinguish unmet, unnecessary, disabled and unavailable checks.
+- [ ] Keep examples for the open session only. Verify that navigation preserves them and closing discards them without changing any draft or release. Use the same evaluator as gameplay. Explain missing support and reserve live simulation for Playtest.
+
+### 6. Explain mistakes and conflicts
+
+- [ ] Validate edits and changed references in context. Try contradictory thresholds, redundant or inherited duplicates, impossible counts, empty groups, missing references and cycles. Respect group relationships and exclude disabled checks from active logic.
+- [ ] Show each underlying problem once, count it on collapsed groups and link to all affected controls. Explain corrections without changing rules automatically. Share the validation presentation and missing functionality tracking.
+- [ ] Keep validation separate from evaluation. A shortfall in Erik's Strength is a valid result. Only flag impossibility from known rules. Allow structurally valid drafts and unaffected previews while blocking publication of invalid or provably impossible active rules.
+
+### 7. Count matching entities
+
+- [ ] Start with equipment. Choose whose items to check, which slots or subset count and what each item must satisfy. Support groups, selections and nested checks. Count a two-handed weapon once. Distinguish checking equipped pieces from requiring occupied slots.
+- [ ] Offer all, any, none, at least, at most, exactly and between. Explain empty collections and impossible counts. Preview temporary changes, inspect matches and show why an item failed. Test two items that each meet both requirements against two that meet only one apiece.
+- [ ] Share counts with formulas and modifiers. Verify that three Winter King pieces at 5% each give 15%. The gameplay system supplies the collection, groups and selections identify matches, and the condition tests the count. Add other collections as their systems become available.
+
+### 8. Choose which value to check
+
+- [ ] Suggest a value based on the owner and purpose. Show supported choices, included and excluded sources and example values. Keep units separate. Allow independent choices on both sides of a comparison and show how a change affects eligibility.
+- [ ] Flag custom choices, support reset to automatic and preserve existing behaviour. Use the shared stat calculation. Check for circular dependencies and test [weapon requirements](#weapon-equip-requirements) with Erik's ring included and Frostbite's own bonus excluded.
+
+### 9. Decide when to check
+
+- [ ] Let the owner supply the timing. Explain automatic choices, show supported alternatives and flag exceptions with a reset. Preserve saved timing. Show when values were read in the result and explain unavailable inputs.
+- [ ] Keep one evaluation time per group. Test Erik's stamina on a trigger before paying the cost and Frozen on the effect when Frostbite hits. Verify a freeze applied between those events counts at impact.
+- [ ] Where supported, compare retaining the result at application with checking again on each tick. For ongoing conditions, recheck when relevant inputs change. Keep live timing tests in Playtest.
+
+### 10. Choose who or what to check
+
+- [ ] Offer the character performing the action, target, weapon, skill, equipment and participants supplied by a trigger or effect where available. Use explicit labels and supported relationships such as self, ally, enemy and neutral.
+- [ ] For **The target is Frozen**, read the current status regardless of who applied it. Use a [cooperative event trigger](#cooperative-event-triggers) to react when another player applies it. Defer checking who originally applied an existing status until gameplay requires that history.
+- [ ] Reuse the participant and targeting information supplied by the owning system. Show **Cannot check yet** when a required participant is unavailable. Keep trigger and effect conditions separate so each can be checked at its own event.
 
 ## Tags and property checks in conditions
 
