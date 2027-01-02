@@ -138,9 +138,17 @@ func run() -> void:
 	await create_timer(0.15).timeout
 	check(root.size == before, "An interrupted preview left the temporary resolution active")
 	ui.form.get_node("ui_scale").stepped.emit(-1)
+	await key(KEY_PAGEDOWN)
+	var world: WorldEnvironment = level.get_node("WorldEnvironment")
+	var sfx := AudioServer.get_bus_index("SFX")
+	check(ui.form.get_node("bloom").is_visible_in_tree() and ui.preview, "Missing in-game effects page")
+	ui.form.get_node("bloom").stepped.emit(1)
+	ui.form.get_node("sfx").value = 0
+	check(world.environment.glow_enabled and not AudioServer.is_bus_mute(sfx), "Draft altered the live session")
 	ui.form.get_node("compact_hud").stepped.emit(1)
 	ui.form.get_node("Apply").pressed.emit()
 	await process_frame
+	check(not world.environment.glow_enabled and AudioServer.is_bus_mute(sfx), "Live effects or audio ignored Apply")
 	check(not menu.settings and settings.has_focus() and paused and player.hud.compact
 			and player.hud.scale.is_equal_approx(Vector2.ONE * 0.8), "Settings did not apply to the live HUD")
 	check(raider.position == frozen, "Settings unpaused the game")

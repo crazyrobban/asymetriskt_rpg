@@ -17,7 +17,25 @@ func start_destination() -> void:
 			if root.get_texture().get_image().save_png(path) != OK:
 				fail("Could not save the full lobby")
 				return
-	button.pressed.emit()
+	var practice: Button = lobby.get_node("%Action")
+	practice.grab_focus()
+	press(KEY_RIGHT)
+	await process_frame
+	if not button.has_focus():
+		fail("The host could not navigate from practice to The North Road")
+		return
+	# Hit the rendered position, including when a partial party still has
+	# invite controls above the destination buttons.
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = button.get_global_rect().get_center()
+		event.global_position = event.position
+		root.push_input(event, true)
+		await process_frame
+	if session.state != Session.State.LOADING and not lobby.level:
+		fail("Clicking The North Road did not launch the party")
 
 
 func check_world() -> void:
